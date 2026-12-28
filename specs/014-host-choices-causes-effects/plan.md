@@ -13,7 +13,9 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"). FR9 (th
 | `lean/Host/Json.lean` | a small JSON value with a printer and a total reader, for the two files below | no |
 | `lean/Host/Serialize.lean` | the `*.choices` format and the observation as JSON | no |
 | `lean/Host/Observation.lean` | `Observation` | no |
-| `lean/Host/Interface.lean` | `Hooks`, `Laws`, `Host`, `toOps` | the machine's seam (spec 011 FR12) |
+| `lean/Host/Interface.lean` | `Op`, `Hooks` with one field per host-defined operation, `Environment`, `toOps`, `Laws`, `Host` | the seam (spec 011 FR12) |
+| `lean/Host/Jobs.lean` | the promise job queue, and the two callback hooks with both causes of a job | the seam |
+| `lean/Host/Machine.lean` | `Machine.host_only_through_op`, and that a step asks for a choice only where an operation does | the machine |
 
 ## Tasks, in order
 
@@ -29,6 +31,7 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"). FR9 (th
 - **Every task, job, timer callback, listener call and response gets its own cause**, with the causes it follows from as parents. A user event and the initial load have no parents. A response has the request's cause as its parent, so what a program does with an answer is caused by whatever made it ask.
 - **Promise jobs** (FR6). ECMA-262 already has the place for the second contributor: `HostMakeJobCallback` runs when a reaction is registered and returns a record with a `[[HostDefined]]` field, and `HostCallJobCallback` receives it when the job runs. The host stores the registering cause there and joins it with the cause of the code that resolved the promise. Hosts that implement the two hooks through `Host.Ledger` get this for free.
 - **Event listeners** record two contributors as well: the dispatch and the registration (`addEventListener`). A listener that a click registered and a later message triggers is caused by both.
+- **Laws are about states a run reaches.** `Laws env valid` takes a predicate on the environment's state that every operation keeps (every cause a queue remembers exists, the ledger is well formed). Two laws are ours, not ECMA-262's, and every proof about effects rests on them: the ledger only grows, and a user event is a new cause without parents.
 - **Choice points name what they accept.** An environment gives `Host.choose` the test for its current configuration and what to do with an accepted choice; there is no other way to build the machine's `choose` answer in an environment.
 - **`*.choices` files** are JSON Lines: a header object (format version, the input's content hash, the version set), then one array per choice, `["userEvent", "click", "#go"]`. One reader and one printer serve choices and observations, and other tools read them without a special parser.
 - **JSON without floating point**: numbers in these files are integers, so the reader refuses fractions and exponents instead of rounding.

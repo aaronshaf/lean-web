@@ -1,3 +1,4 @@
+import Host.Interface
 import Host.Serialize
 
 /-!
@@ -114,5 +115,28 @@ theorem join_has_every_contributor :
       l.causes.isCausedBy 3 0 = false ∧ l.causes.isCausedBy 1 2 = false ∧
       l.causes.isCausedBy 1 3 = false := by
   decide +kernel
+
+/-- The number of parameters the edition gives each hook. -/
+def hookArity : List (Ecma.Name × Nat) :=
+  [(n%"HostEnsureCanAddPrivateElement", 1), (n%"HostMakeJobCallback", 1), (n%"HostCallJobCallback", 3),
+   (n%"HostEnqueueGenericJob", 2), (n%"HostEnqueuePromiseJob", 2), (n%"HostEnqueueTimeoutJob", 3),
+   (n%"HostEnqueueFinalizationRegistryCleanupJob", 1), (n%"HostGetImportMetaProperties", 1),
+   (n%"HostFinalizeImportMeta", 2), (n%"HostLoadImportedModule", 4),
+   (n%"HostGetSupportedImportAttributes", 0), (n%"HostEnsureCanCompileStrings", 4),
+   (n%"HostHasSourceTextAvailable", 1), (n%"HostResizeArrayBuffer", 2),
+   (n%"HostGrowSharedArrayBuffer", 2), (n%"HostPromiseRejectionTracker", 2)]
+
+/-- spec 014 FR1: every name in `Hooks.names` runs its field when it gets the edition's number of
+arguments, and no field otherwise. -/
+theorem hooks_run_every_name {M : Ecma.Model} {State : Type} (h : Hooks M State) :
+    Hooks.names = hookArity.map (·.1) ∧
+    ∀ p ∈ hookArity, ∀ n ≤ 5,
+      (h.run p.1 (List.replicate n .undefined)).isSome = (n == p.2) := by
+  refine ⟨rfl, ?_⟩
+  intro p hp n hn
+  have : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 := by omega
+  simp only [hookArity, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl <;> rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 end Host.Cases
