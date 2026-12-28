@@ -1,0 +1,258 @@
+import Compression.Reader
+
+/-!
+# What a reader depends on
+
+What a reader finds follows from the bits that it passes and from no others, and an error that it finds stays one when more
+input follows (`Reader.Steady`). Everything that reads is made of the few readers of `Compression.Reader`, which are steady,
+in ways that keep them so. From that it follows for every format that a decoder uses exactly the bytes of its stream
+(`Compression.Consumption`).
+-/
+
+namespace Compression
+
+/-- Two inputs that have the same bits up to a position. -/
+structure Agree (data data' : ByteArray) (pos : Nat) : Prop where
+  left : pos ≤ 8 * data.size
+  right : pos ≤ 8 * data'.size
+  same : ∀ i < pos, bit data i = bit data' i
+
+theorem Agree.mono {data data' : ByteArray} {pos pos' : Nat} (h : Agree data data' pos) (hp : pos' ≤ pos) :
+    Agree data data' pos' :=
+  ⟨Nat.le_trans hp h.left, Nat.le_trans hp h.right, fun i hi => h.same i (Nat.lt_of_lt_of_le hi hp)⟩
+
+theorem Agree.symm {data data' : ByteArray} {pos : Nat} (h : Agree data data' pos) : Agree data' data pos :=
+  ⟨h.right, h.left, fun i hi => (h.same i hi).symm⟩
+
+/-! ## The bits of numbers -/
+
+theorem shiftRight_and_one (b : UInt8) {k : Nat} (hk : k < 8) :
+    ((b >>> k.toUInt8) &&& 1 == 1) = b.toNat.testBit k := by
+  have hk' : k.toUInt8.toNat % 8 = k := by
+    simp only [Nat.toUInt8, UInt8.toNat_ofNat']; omega
+  rw [Bool.eq_iff_iff, beq_iff_eq, ← UInt8.toNat_inj, UInt8.toNat_and, UInt8.toNat_shiftRight, hk',
+    Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq]
+  show (b.toNat >>> k) &&& 1 = 1 ↔ _
+  rw [Nat.and_one_is_mod, Nat.shiftRight_eq_div_pow]
+
+/-- A bit is the one of the value of its byte. -/
+theorem bit_eq (data : ByteArray) (pos : Nat) : bit data pos = data[pos / 8]!.toNat.testBit (pos % 8) := by
+  unfold bit
+  split
+  · next h => rw [getElem!_pos data (pos / 8) h, shiftRight_and_one _ (Nat.mod_lt _ (by decide))]
+  · next h =>
+    rw [getElem!_neg data (pos / 8) h]
+    exact (Nat.zero_testBit _).symm
+
+/-- The bits of a number of several bytes are theirs. -/
+theorem testBit_bytesFrom (data : ByteArray) (i count j : Nat) :
+    (bytesFrom data i count).testBit j = (decide (j < 8 * count) && bit data (8 * i + j)) := by
+  induction count generalizing i j with
+  | zero => simp [bytesFrom]
+  | succ count ih =>
+    have hb : data[i]!.toNat < 2 ^ 8 := data[i]!.toNat_lt
+    unfold bytesFrom
+    rw [Nat.add_comm, show (256 : Nat) = 2 ^ 8 from rfl, Nat.testBit_two_pow_mul_add _ hb]
+    split
+    · next h =>
+      rw [bit_eq, show (8 * i + j) / 8 = i by omega, show (8 * i + j) % 8 = j by omega,
+        decide_eq_true (by omega : j < 8 * (count + 1)), Bool.true_and]
+    · next h =>
+      rw [ih, show 8 * (i + 1) + (j - 8) = 8 * i + j by omega]
+      congr 1
+      rw [decide_eq_decide]
+      omega
+
+/-- The bits of a number that is read are those of the input. -/
+theorem testBit_number (data : ByteArray) (pos n i : Nat) :
+    ((bytesFrom data (pos / 8) ((pos % 8 + n + 7) / 8) >>> (pos % 8)) &&& (1 <<< n - 1)).testBit i =
+      (decide (i < n) && bit data (pos + i)) := by
+  rw [Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, testBit_bytesFrom,
+    show 8 * (pos / 8) + (pos % 8 + i) = pos + i by omega]
+  by_cases h : i < n
+  · rw [decide_eq_true h, decide_eq_true (by omega : pos % 8 + i < 8 * ((pos % 8 + n + 7) / 8))]
+    rfl
+  · rw [decide_eq_false h]
+    rfl
+
+namespace Reader
+
+variable {ε α β : Type}
+
+/-! ## Steady readers -/
+
+/-- What every reader keeps to. -/
+structure Steady (r : Reader ε α) : Prop where
+  /-- It goes forward. -/
+  forward : ∀ {data pos a pos'}, r data pos = .ok a pos' → pos ≤ pos'
+  /-- It stays inside of the input. -/
+  inside : ∀ {data pos a pos'}, pos ≤ 8 * data.size → r data pos = .ok a pos' → pos' ≤ 8 * data.size
+  /-- What it finds follows from the bits before the position it gets to. -/
+  same : ∀ {data data' pos a pos'}, r data pos = .ok a pos' → Agree data data' pos' → r data' pos = .ok a pos'
+  /-- An error stays one when more input follows. -/
+  error : ∀ {data data' pos e}, pos ≤ 8 * data.size → r data pos = .error e → Agree data data' (8 * data.size) →
+    r data' pos = .error e
+
+theorem steady_pure (a : α) : Steady (pure a : Reader ε α) where
+  forward h := by cases h; exact Nat.le_refl _
+  inside hp h := by cases h; exact hp
+  same h _ := by cases h; rfl
+  error _ h := by cases h
+
+theorem steady_fail (e : ε) : Steady (Reader.fail e : Reader ε α) where
+  forward h := by cases h
+  inside _ h := by cases h
+  same h := by cases h
+  error _ h _ := by cases h; rfl
+
+/-- What two readers do one after the other, when the first one finds something. -/
+theorem bind_ok {r : Reader ε α} {f : α → Reader ε β} {data : ByteArray} {pos : Nat} {b : β} {pos' : Nat}
+    (h : (r >>= f) data pos = .ok b pos') :
+    ∃ a mid, r data pos = .ok a mid ∧ f a data mid = .ok b pos' := by
+  replace h : Reader.bind r f data pos = .ok b pos' := h
+  unfold Reader.bind at h
+  split at h
+  · next a mid hr => exact ⟨a, mid, hr, h⟩
+  · cases h
+  · cases h
+
+theorem steady_bind {r : Reader ε α} {f : α → Reader ε β} (hr : Steady r) (hf : ∀ a, Steady (f a)) :
+    Steady (r >>= f) where
+  forward h := by
+    obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+    exact Nat.le_trans (hr.forward h1) ((hf a).forward h2)
+  inside hp h := by
+    obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+    exact (hf a).inside (hr.inside hp h1) h2
+  same h hd := by
+    obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+    show Reader.bind r f _ _ = _
+    unfold Reader.bind
+    rw [hr.same h1 (hd.mono ((hf a).forward h2))]
+    exact (hf a).same h2 hd
+  error {data data' pos e} hp h hd := by
+    replace h : Reader.bind r f data pos = .error e := h
+    show Reader.bind r f data' pos = .error e
+    unfold Reader.bind at h ⊢
+    split at h
+    · next a mid h1 =>
+      have hm := hr.inside hp h1
+      rw [hr.same h1 (hd.mono hm)]
+      exact (hf a).error hm h hd
+    · cases h
+    · next e' h1 =>
+      cases h
+      rw [hr.error hp h1 hd]
+
+theorem steady_number (n : Nat) : Steady (number n : Reader ε Nat) where
+  forward h := by
+    unfold number at h
+    split at h <;> cases h
+    omega
+  inside _ h := by
+    unfold number at h
+    split at h <;> cases h
+    assumption
+  same {data data' pos a pos'} h hd := by
+    unfold number at h ⊢
+    split at h
+    · cases h
+      rw [ite_eq_left hd.right]
+      congr 1
+      refine Nat.eq_of_testBit_eq fun i => ?_
+      rw [testBit_number, testBit_number]
+      by_cases hi : i < n
+      · rw [hd.same (pos + i) (by omega)]
+      · rw [decide_eq_false hi]; rfl
+    · cases h
+  error _ h := by
+    unfold number at h
+    split at h <;> cases h
+
+theorem steady_flag : Steady (flag : Reader ε Bool) where
+  forward h := by
+    unfold flag at h
+    split at h <;> cases h
+    omega
+  inside _ h := by
+    unfold flag at h
+    split at h <;> cases h
+    omega
+  same h hd := by
+    unfold flag at h ⊢
+    split at h
+    · cases h
+      rw [ite_eq_left (by have := hd.right; omega), hd.same _ (by omega)]
+    · cases h
+  error _ h := by
+    unfold flag at h
+    split at h <;> cases h
+
+theorem steady_align : Steady (align : Reader ε Unit) where
+  forward h := by cases h; omega
+  inside _ h := by cases h; omega
+  same h _ := by cases h; rfl
+  error _ h := by cases h
+
+theorem steady_bigEndian (count value : Nat) : Steady (bigEndian count value : Reader ε Nat) := by
+  induction count generalizing value with
+  | zero => exact steady_pure _
+  | succ count ih => exact steady_bind (steady_number _) fun _ => ih _
+
+theorem within_ok {ε' : Type} {f : ε → ε'} {r : Reader ε α} {data : ByteArray} {pos pos' : Nat} {a : α} :
+    within f r data pos = .ok a pos' ↔ r data pos = .ok a pos' := by
+  unfold within
+  split <;> simp_all
+
+theorem steady_within {ε' : Type} {f : ε → ε'} {r : Reader ε α} (hr : Steady r) : Steady (within f r) where
+  forward h := hr.forward (within_ok.1 h)
+  inside hp h := hr.inside hp (within_ok.1 h)
+  same h hd := within_ok.2 (hr.same (within_ok.1 h) hd)
+  error {data data' pos e} hp h hd := by
+    unfold within at h ⊢
+    split at h
+    · cases h
+    · cases h
+    · next e' he => cases h; rw [hr.error hp he hd]
+
+/-! ## Readers that take a bit at least -/
+
+/-- A reader that gets forward whenever it finds something. -/
+def Eager (r : Reader ε α) : Prop := ∀ {data pos a pos'}, r data pos = .ok a pos' → pos < pos'
+
+theorem eager_fail (e : ε) : Eager (Reader.fail e : Reader ε α) := fun h => by cases h
+
+theorem eager_bind {r : Reader ε α} {f : α → Reader ε β} (hr : Eager r) (hf : ∀ a, Steady (f a)) :
+    Eager (r >>= f) := fun h => by
+  obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+  exact Nat.lt_of_lt_of_le (hr h1) ((hf a).forward h2)
+
+theorem eager_number {n : Nat} (hn : 0 < n) : Eager (number n : Reader ε Nat) := fun h => by
+  unfold number at h
+  split at h <;> cases h
+  omega
+
+theorem eager_flag : Eager (flag : Reader ε Bool) := fun h => by
+  unfold flag at h
+  split at h <;> cases h
+  omega
+
+theorem eager_within {ε' : Type} {f : ε → ε'} {r : Reader ε α} (hr : Eager r) : Eager (within f r) :=
+  fun h => hr (within_ok.1 h)
+
+end Reader
+
+/-- Shows that a reader is steady when it is made of steady ones. -/
+macro "steady" : tactic => `(tactic| repeat' first
+  | with_reducible assumption
+  | with_reducible exact Reader.steady_pure _
+  | with_reducible exact Reader.steady_fail _
+  | with_reducible exact Reader.steady_number _
+  | with_reducible exact Reader.steady_flag
+  | with_reducible exact Reader.steady_align
+  | with_reducible exact Reader.steady_bigEndian _ _
+  | with_reducible refine Reader.steady_bind ?_ fun _ => ?_
+  | split
+  | dsimp only)
+
+end Compression
