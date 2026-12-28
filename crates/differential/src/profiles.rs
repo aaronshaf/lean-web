@@ -16,11 +16,9 @@
 //! ```
 
 use std::collections::BTreeMap;
-#[cfg(test)]
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, Result, ensure};
+use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Answer, Completion, Limits, Outcome, Program, Request, Worker};
 
 use crate::compare::{Engine, ended};
@@ -162,6 +160,14 @@ struct Said {
     theirs: Option<Lines>,
 }
 
+/// What an engine did. Without an answer there is nothing to hold it to, and nothing that an update could write.
+fn answered(outcome: Outcome, path: &Path) -> Result<Outcome> {
+    match &outcome {
+        Outcome::Answer(_) => Ok(outcome),
+        other => bail!("the engine gives no answer to {}: {other:?}", path.display()),
+    }
+}
+
 /// Run the programs with one profile, one after the other.
 fn say(
     profile: &str,
@@ -180,7 +186,10 @@ fn say(
             preludes: vec![prelude.to_string()],
             steps: limits.steps,
         };
-        let theirs = engine.as_mut().map(|worker| worker.ask(&request)).transpose()?.map(lines);
+        let theirs = match &mut engine {
+            Some(engine) => Some(lines(answered(engine.ask(&request)?, path)?)),
+            None => None,
+        };
         Ok(Said { ours: lines(ours.ask(&request)?), theirs })
     });
     said.collect()
@@ -330,6 +339,14 @@ mod tests {
         for wrong in ["// not yet: v9\n1;\n", "1;\n/* 2\n*/\n", "1;\n/* v8:\n1\nv8:\n2\n*/\n"] {
             assert!(Case::read(wrong).is_err(), "{wrong}");
         }
+    }
+
+    /// spec 004 FR7: an engine that gives no answer is an error, and not what it prints.
+    #[test]
+    fn an_engine_has_to_answer() {
+        let refused = answered(Outcome::Broken("it could not open the file".into()), Path::new("a.js"));
+        assert!(refused.unwrap_err().to_string().contains("a.js"));
+        assert!(answered(Outcome::OutOfTime, Path::new("a.js")).is_err());
     }
 
     /// spec 002 FR1, spec 012 FR8: a profile and its engine are held to what a program says of them, and what a

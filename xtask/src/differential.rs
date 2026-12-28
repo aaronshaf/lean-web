@@ -2,7 +2,7 @@
 //! wrote, which `crates/differential` makes and compares, and Numbers one operation at a time (spec 012 FR10), which
 //! `crates/numbers` does.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context as _, Result, bail, ensure};
@@ -56,7 +56,8 @@ pub fn profiles(repo: &Repo, args: &Args) -> Result<Verdict> {
 }
 
 /// Hold these programs to what they say, or all there are, or make them say it.
-pub fn hold_profiles(repo: &Repo, set: &str, mut paths: Vec<String>, update: bool) -> Result<Verdict> {
+pub fn hold_profiles(repo: &Repo, set: &str, named: Vec<String>, update: bool) -> Result<Verdict> {
+    let mut paths = whole_paths(&named)?;
     if paths.is_empty() {
         let directory = repo.path(PROGRAMS);
         let entries =
@@ -72,6 +73,15 @@ pub fn hold_profiles(repo: &Repo, set: &str, mut paths: Vec<String>, update: boo
     let update = update.then_some("--update");
     let cases = paths.iter().flat_map(|path| ["--case", path]);
     Ok(Verdict::pass_if(programs(repo, set, "profiles", update.into_iter().chain(cases).collect())?))
+}
+
+/// Programs as an engine finds them from whatever directory it runs in.
+fn whole_paths(named: &[String]) -> Result<Vec<String>> {
+    let whole = |path: &String| {
+        let found = Path::new(path).canonicalize().with_context(|| format!("no program {path}"))?;
+        Ok(found.to_str().context("a path is not UTF-8")?.to_string())
+    };
+    named.iter().map(whole).collect()
 }
 
 /// A seed that was not there before, so that every run looks at something new. It is printed.
@@ -143,4 +153,17 @@ fn node(repo: &Repo, set: &str) -> Result<PathBuf> {
     let set = versions.set(set)?;
     let program = format!("release/node-v{}-linux-x64/bin/node", set.version("node")?);
     Ok(set.directory("node")?.join(program))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 012 FR8: a program that is named by hand is found by an engine that runs in another directory.
+    #[test]
+    fn named_programs_are_found_from_anywhere() {
+        let paths = whole_paths(&["Cargo.toml".to_string()]).unwrap();
+        assert!(Path::new(&paths[0]).is_absolute() && paths[0].ends_with("/xtask/Cargo.toml"), "{paths:?}");
+        assert!(whole_paths(&["no.js".to_string()]).is_err());
+    }
 }
