@@ -469,6 +469,8 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hostIsBrowser, _ => .ok false
   -- "Optionally, set _F_.[[InitialName]] to _name_" (§10.2.9): every profile does.
   | .implementationDecides, _ => .ok true
+  | .canCreateDataBlock, [.math (.int (.ofNat n))] | .canCreateSharedDataBlock, [.math (.int (.ofNat n))] =>
+    .ok (Prim.fitsBlock M n)
   | .isJsonText, [v] => match Prim.codePointsVal σ v with
     | some cps => .ok (Json.isJsonText cps)
     | none => badTest
@@ -527,8 +529,6 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hasOnlyOneCharacter, _ => .error (.unsupported n%"hasOnlyOneCharacter")
   | .hasCanonical, _ => .error (.unsupported n%"hasCanonical")
   | .isPropertyValue, _ => .error (.unsupported n%"isPropertyValue")
-  | .canCreateDataBlock, _ => .error (.unsupported n%"canCreateDataBlock")
-  | .canCreateSharedDataBlock, _ => .error (.unsupported n%"canCreateSharedDataBlock")
   | .isInCriticalSection, _ => .error (.unsupported n%"isInCriticalSection")
   | _, _ => badTest
 
@@ -663,7 +663,10 @@ def makeRecord (schema : Name) (fields : List Name) : Res M (List (Value M)) →
       | (r, σ) => .ok (.record r) σ
   | .fail why σ => .fail why σ
 
-/-- `r[i]`, for the List at `r`. -/
+/-- Where the elements are that `v[i]` is about: those of a List (§6.2.2), or the bytes of a Data Block (§6.2.9). -/
+def elements? : Value M → Option Ref
+  | .list r | .record r => some r
+  | _ => none
 def elementAt (r : Ref) : Res M (Value M) → Res M (Value M)
   | .ok (.math (.int (.ofNat n))) σ => match M.elem σ r n with
     | some v => .ok v σ
@@ -673,8 +676,9 @@ def elementAt (r : Ref) : Res M (Value M) → Res M (Value M)
 
 /-- `e[i]` (§6.2.2), when `e` is evaluated and `i` is not. -/
 def getElement (i : M.Store → Res M (Value M)) : Res M (Value M) → Res M (Value M)
-  | .ok (.list r) σ => elementAt r (i σ)
-  | .ok _ σ => .fail (.stuck n%"not a List") σ
+  | .ok v σ => match elements? v with
+    | some r => elementAt r (i σ)
+    | none => .fail (.stuck n%"not a List") σ
   | .fail why σ => .fail why σ
 
 /-- The value of a primitive, when its arguments are evaluated. -/

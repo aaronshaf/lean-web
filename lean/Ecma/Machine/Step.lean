@@ -226,9 +226,11 @@ def putInField (f : Name) : Res M (List (Value M)) → StepResult M H
 
 /-- `setElem` -/
 def putInList : Res M (List (Value M)) → StepResult M H
-  | .ok [.list r, .math (.int (.ofNat n)), v] σ => match Nat.blt n (M.length σ r) with
-    | true => goOn alg pc L dst fs ag h k cx (M.setElem σ r n v)
-    | false => stopHere alg pc L dst fs cx ag h k p (.stuck n%"List index") σ
+  | .ok [l, .math (.int (.ofNat n)), v] σ => match elements? l with
+    | some r => match Nat.blt n (M.length σ r) with
+      | true => goOn alg pc L dst fs ag h k cx (M.setElem σ r n v)
+      | false => stopHere alg pc L dst fs cx ag h k p (.stuck n%"List index") σ
+    | none => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a List") σ
   | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a List") σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 

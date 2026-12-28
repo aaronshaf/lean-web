@@ -86,6 +86,8 @@ structure Limits where
   stringLength : Nat
   /-- The largest BigInt, in bits. -/
   bigIntBits : Nat
+  /-- The largest Data Block, in bytes. Creating a larger one is "impossible", and throws a *RangeError* (§6.2.9.1). -/
+  dataBlockBytes : Nat
 deriving DecidableEq, Repr
 
 /-- The carriers and operations of a model. -/

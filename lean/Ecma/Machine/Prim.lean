@@ -1,4 +1,5 @@
 import Ecma.Digits
+import Ecma.Machine.Prim.Bytes
 import Ecma.Machine.Prim.Text
 
 /-!
@@ -1082,14 +1083,9 @@ def implementationChoice (_ : Env M) (args : List (Value M)) (σ : M.Store) : Re
     | false => pure (.math b) σ
   | _ => .fail (.unsupported n%"implementation-defined choice") σ
 
-def byteCount (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.record r] => pure (nat (M.length σ r)) σ
-  | _ => badArgs σ
-
-/-- Not implemented yet: Data Blocks (§6.2.9). -/
-def dataBlocks (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  .fail (.unsupported n%"Data Block") σ
+/-- Not implemented yet: memory that several agents share (§6.2.9.2, §29). -/
+def sharedMemory (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  .fail (.unsupported n%"Shared Data Block") σ
 
 /-- A primitive that a transcribed clause uses and the machine does not implement yet. -/
 def notYet (name : Name) (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -1186,8 +1182,8 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .boundValue => boundValue
   | .indirection => indirection
   | .newPrivateName => newPrivateName
-  | .newDataBlock => dataBlocks
-  | .newSharedDataBlock => dataBlocks
+  | .newDataBlock => newDataBlock
+  | .newSharedDataBlock => sharedMemory
   | .runningContext => runningContext
   | .newContext => newContext
   | .newCodeContext => newCodeContext
@@ -1197,14 +1193,14 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .activeFunction => activeFunction
   | .agentRecord => agentRecord
   | .implementationChoice => implementationChoice
-  | .anyByte => dataBlocks
-  | .anyBytes => dataBlocks
-  | .bytesAt => notYet n%"bytesAt"
-  | .floatFromBytes => notYet n%"floatFromBytes"
-  | .floatToBytes => notYet n%"floatToBytes"
-  | .unsignedFromBytes => notYet n%"unsignedFromBytes"
-  | .signedFromBytes => notYet n%"signedFromBytes"
-  | .integerToBytes => notYet n%"integerToBytes"
+  | .anyByte => sharedMemory
+  | .bytesAt => bytesAt
+  | .floatFromBytes => floatFromBytes
+  | .floatToBytes => floatToBytes
+  | .unsignedFromBytes => unsignedFromBytes
+  | .signedFromBytes => signedFromBytes
+  | .integerToBytes => integerToBytes
+  | .anyBytes => sharedMemory
   | .parse => lowered
   | .sortedStrings => sortedStrings
   | .join => join
@@ -1239,8 +1235,8 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .approximate => notYet n%"approximate"
   | .integral => notYet n%"integral"
   | .leadingZeros => notYet n%"leadingZeros"
-  | .convert => notYet n%"convert"
-  | .numberOf => notYet n%"numberOf"
+  | .convert => convert
+  | .numberOf => numberOf
   | .currentTime => notYet n%"currentTime"
   | .yearOfTime => notYet n%"yearOfTime"
   | .monthStart => notYet n%"monthStart"
@@ -1287,10 +1283,10 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .localeCompare => notYet n%"localeCompare"
   | .waiterList => notYet n%"waiterList"
   | .additionalTimeout => notYet n%"additionalTimeout"
-  | .base64 => notYet n%"base64"
-  | .bytesOfBase64 => notYet n%"bytesOfBase64"
-  | .listPrefix => notYet n%"listPrefix"
-  | .listFrom => notYet n%"listFrom"
+  | .base64 => base64
+  | .bytesOfBase64 => bytesOfBase64
+  | .listPrefix => take
+  | .listFrom => drop
   | .resume => lowered
   | .resumeCaller => lowered
 

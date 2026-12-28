@@ -30,20 +30,27 @@ def nativeCodeOnItsLine : Utf16 := u%" {\n    [native code]\n}"
 /-- V8, as Node and Chromium run it. The stack depth is the order of magnitude of its default stack; the
 other limits are V8's own. It has no proper tail calls (§15.10.3; DIFFERENCES.md). -/
 def v8 : Profile where
-  limits := { callDepth := 10000, tailCalls := false, stringLength := 536870888, bigIntBits := 1073741824 }
+  limits := {
+    callDepth := 10000, tailCalls := false, stringLength := 536870888, bigIntBits := 1073741824
+    dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := u%" { [native code] }"
 
 /-- SpiderMonkey, as Firefox runs it. It has no proper tail calls either, and what it throws when a call does not fit on the
 stack is an *InternalError*, which the standard does not have. -/
 def spidermonkey : Profile where
-  limits := { callDepth := 10000, deepCallIsRangeError := false, tailCalls := false, stringLength := 1073741822, bigIntBits := 1048576 }
+  limits := {
+    callDepth := 10000, deepCallIsRangeError := false, tailCalls := false, stringLength := 1073741822
+    bigIntBits := 1048576
+    dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
 
 /-- JavaScriptCore, as WebKit runs it. -/
 def javascriptcore : Profile where
-  limits := { callDepth := 10000, tailCalls := true, stringLength := 2147483647, bigIntBits := 1048576 }
+  limits := {
+    callDepth := 10000, tailCalls := true, stringLength := 2147483647, bigIntBits := 1048576
+    dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
 

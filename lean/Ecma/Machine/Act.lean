@@ -369,6 +369,26 @@ def discardResources (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : Li
   | [], _, _ => .ok σ cx
   | _, _, _ => badArgs σ
 
+/-! ## Data Blocks (§6.2.9, §25.1.3) -/
+
+def zeroBytes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.record r] => .ok (M.setElems σ r (List.replicate (M.length σ r) (Prim.nat 0))) cx
+  | _ => badArgs σ
+
+/-- The store after the elements from index `i` on are the given ones. -/
+def storeElems (r : Ref) : (i : Nat) → List (Value M) → M.Store → M.Store
+  | _, [], σ => σ
+  | i, v :: vs, σ => storeElems r (i + 1) vs (M.setElem σ r i v)
+
+def storeBytes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.list bytes, .record r, .math (.int (.ofNat i))] =>
+    match Prim.natsOf (M.elems σ bytes), Nat.ble (i + M.length σ bytes) (M.length σ r) with
+    | some _, true => .ok (storeElems r i (M.elems σ bytes) σ) cx
+    | _, _ => .fail (.stuck n%"block index") σ
+  | _ => badArgs σ
+
 /-! ## Realms (§9.3) -/
 
 def createIntrinsics (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
@@ -419,8 +439,8 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .replaceEvaluation => replaceEvaluation
   | .createIntrinsics => createIntrinsics
   | .setMethodsOf => setMethodsOf
-  | .zeroBytes => notYet n%"zeroBytes"
-  | .storeBytes => notYet n%"storeBytes"
+  | .zeroBytes => zeroBytes
+  | .storeBytes => storeBytes
   | .enterCriticalSection => notYet n%"enterCriticalSection"
   | .leaveCriticalSection => notYet n%"leaveCriticalSection"
   | .suspendAgent => notYet n%"suspendAgent"

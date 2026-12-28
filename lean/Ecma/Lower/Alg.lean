@@ -273,6 +273,12 @@ def gatherArguments (c : Ctx) (t : Nat) (params : List Name) : Option (List Inst
     | some i => [.branch (.isPresent (.var i)) 1, .act .append [.var i, .var t]]
     | none => [.act .appendAll [.var (c.slot (.alias x)), .var t]])
 
+/-- A new block of a size, or a *RangeError* where it cannot be created. -/
+def blockOrThrow (c : Ctx) (new : Prim) (possible : Pred) (size : List (Piece Exp)) : L (Piece Exp) := fun s =>
+  match sequence c size s with
+  | (⟨code, es⟩, s) => (⟨code ++ [.branch (.not (.pred possible es)) 1,
+      .ret (completionOf n%"throw" (.prim .newError [.lit (.enum n%"RangeError")]))], .prim new es⟩, s)
+
 /-- The meaning of a primitive whose arguments are lowered. Most are part of an expression. -/
 def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
   match p with
@@ -320,6 +326,9 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
       | (t, s) => match gatherArguments c t params with
         | some code => (⟨code, .var t⟩, s)
         | none => (⟨[.unsupported n%"passedArguments"], .lit .undefined⟩, s)
+  -- "If it is impossible to create such a Data Block, throw a *RangeError* exception" (§6.2.9.1)
+  | .newDataBlock => blockOrThrow c .newDataBlock .canCreateDataBlock ps s
+  | .newSharedDataBlock => blockOrThrow c .newSharedDataBlock .canCreateSharedDataBlock ps s
   | .resume => instrInto c (fun t es => match es with
     | [context, value] => .resume t context value
     | _ => .unsupported n%"resume") ps s

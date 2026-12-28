@@ -47,9 +47,10 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (h : evalAll (env P c fs) L [r, e] c.store = .ok [.obj a, v] σ) :
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) L dst :: fs, store := M.setField σ a f v }
-  | setElem {c alg pc L dst fs p l j e a n v σ}
+  | setElem {c alg pc L dst fs p l j e w a n v σ}
       (i : Runs1 P c alg pc L dst fs p (.setElem l j e))
-      (h : evalAll (env P c fs) L [l, j, e] c.store = .ok [.list a, .math (.int (.ofNat n)), v] σ)
+      (h : evalAll (env P c fs) L [l, j, e] c.store = .ok [w, .math (.int (.ofNat n)), v] σ)
+      (hw : elements? w = some a)
       (hn : Nat.blt n (M.length σ a) = true) :
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) L dst :: fs, store := M.setElem σ a n v }
@@ -226,10 +227,10 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, ho, answered] at hs
     rw [before_eq i.frames] at hs
     exact .inr ⟨_, _, hs, rfl, by simp only [hx]; rfl⟩
-  | setElem i h hn =>
+  | setElem i h hw hn =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
-    simp only [exec, h, putInList, hn]
+    simp only [exec, h, putInList, hw, hn]
     rfl
   | unwrap i h | mustBeNormal i h =>
     refine .inl ⟨?_, rfl⟩
@@ -348,7 +349,10 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
     split at h
     · next hv =>
       split at h
-      · next hn => cases h; exact .setElem r hv hn
+      · next hw =>
+        split at h
+        · next hn => cases h; exact .setElem r hv hw hn
+        · cases h
       · cases h
     · cases h
     · cases h
