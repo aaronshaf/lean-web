@@ -1,4 +1,4 @@
-# Working on slean-typescript
+# Working on lean-web
 
 These rules apply to every contributor, human or agent. The specs in [specs/](specs/README.md) are the source of truth: this file summarizes them (mostly spec 002), and where the two differ, the specs win.
 

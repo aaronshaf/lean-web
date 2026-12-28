@@ -1,6 +1,6 @@
 # Prior art
 
-Projects this plan learned from, what each does, and what slean-typescript takes from it. Designs and public results are cited; no code is copied from them (spec 001 DEC-6), and none of them is a dependency (spec 003 DEC-4).
+Projects this plan learned from, what each does, and what lean-web takes from it. Designs and public results are cited; no code is copied from them (spec 001 DEC-6), and none of them is a dependency (spec 003 DEC-4).
 
 ## Checking TypeScript and JavaScript
 

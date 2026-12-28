@@ -12,7 +12,7 @@ Everything goes through one command line, `cargo xtask` (spec 003 FR6). `cargo x
 ## From a clone to a green check
 
 ```
-git clone https://github.com/vjeux/slean-typescript && cd slean-typescript
+git clone https://github.com/vjeux/lean-web && cd lean-web
 cargo xtask fetch
 cargo xtask full-check --landing
 ```

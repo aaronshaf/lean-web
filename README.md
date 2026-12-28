@@ -1,4 +1,4 @@
-# slean-typescript
+# lean-web
 
 Check and prove what TypeScript and JavaScript programs do, with Lean.
 

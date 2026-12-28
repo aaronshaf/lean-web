@@ -1,6 +1,6 @@
 # Specs
 
-A spec records a contract slean-typescript keeps, and the tests that hold it to that contract. It is how a requirement survives refactors, rewrites and new contributors: if a change breaks a requirement, a test cited by the spec fails, and the change does not land.
+A spec records a contract lean-web keeps, and the tests that hold it to that contract. It is how a requirement survives refactors, rewrites and new contributors: if a change breaks a requirement, a test cited by the spec fails, and the change does not land.
 
 Each spec has numbered requirements (in RFC 2119 terms), a verification plan naming the tests that hold them, and a decision log. Specs start as **Drafts** whose Verification cells say what test or check is to be built (`TODO …`), and become Active as those tests exist.
 

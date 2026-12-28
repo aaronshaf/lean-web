@@ -11,7 +11,7 @@ Where everything lives, how it builds, and the one command line (`cargo xtask`) 
 ## Layout
 
 ```
-slean-typescript/
+lean-web/
   README.md  AGENTS.md  DIFFERENCES.md  LICENSE
   Cargo.toml  Cargo.lock  rust-toolchain.toml  rustfmt.toml  .cargo/config.toml
                                  the Rust workspace and the `cargo xtask` alias (FR5, FR6)

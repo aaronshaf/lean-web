@@ -1,10 +1,10 @@
 # Differences from the references
 
-Every intended difference between slean-typescript's semantics and its references (ECMA-262 with the pinned profile, the pinned WHATWG standards, the pinned Node release) is listed here, in the commit that makes it, with vjeux's approval (spec 002 FR1).
+Every intended difference between lean-web's semantics and its references (ECMA-262 with the pinned profile, the pinned WHATWG standards, the pinned Node release) is listed here, in the commit that makes it, with vjeux's approval (spec 002 FR1).
 
 **vjeux's rule for the literal text against what is live.** vjeux, Dec 28 2026, 08:49 Paris, approving the first corrections: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". With his approval of proper tail calls per profile the same morning, it reads: each engine profile (v8, spidermonkey, javascriptcore) does what its live engine does, checked by running it; the test262 profile does what test262 asserts, and follows the text where test262 is silent, apart from the corrections listed here. Where the literal text and all three engines disagree, every profile follows the engines unless test262 asserts the text. Each such difference is listed here, per profile, with these words as its approval and the engine runs that show it. A case this does not settle (an engine that varies between runs or versions), a change that would make the test262 profile fail a test262 test, and any report upstream need his word for that case.
 
-Each entry gives: the reference and the clause or API, what the reference does, what slean-typescript does, why, the approval, and the tests that pin the difference.
+Each entry gives: the reference and the clause or API, what the reference does, what lean-web does, why, the approval, and the tests that pin the difference.
 
 ## ECMA-262
 
@@ -104,7 +104,7 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.
 - **What is live:** V8 (Node 26.15.1) and SpiderMonkey (Firefox 162.0.2) have no proper tail calls. After 1,000,000 calls in tail position, made in each of these ways, V8 throws a `RangeError` and SpiderMonkey an `InternalError`. JavaScriptCore (build 331672) finishes them.
-- **What slean-typescript does:** in the `v8` and `spidermonkey` profiles a call in tail position counts like any other. The `javascriptcore` and `test262` profiles do as the standard says.
+- **What lean-web does:** in the `v8` and `spidermonkey` profiles a call in tail position counts like any other. The `javascriptcore` and `test262` profiles do as the standard says.
 - **Why:** a program that needs tail calls runs out of stack in Node, Chromium and Firefox, so the semantics of these engines has to say so.
 - **Approval:** vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests:** `EcmaEngine.Test.tail_calls_are_a_profile_parameter` (each profile).

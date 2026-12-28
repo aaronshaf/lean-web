@@ -6,7 +6,7 @@
 
 ## Intent
 
-<What this spec is for, and what it changes for someone using slean-typescript, in plain words.>
+<What this spec is for, and what it changes for someone using lean-web, in plain words.>
 
 ## Terms
 

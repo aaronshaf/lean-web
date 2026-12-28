@@ -6,7 +6,7 @@
 
 ## Intent
 
-slean-typescript runs TypeScript and JavaScript programs, with the libraries they use (React first) and the environment they run in (a browser or Node), on a formal semantics written in Lean. On that one semantics it model checks (every order of events and every input within bounds, with a replayable trace when a rule breaks) and proves (a rule holds for every input, state and order, checked by Lean's kernel).
+lean-web runs TypeScript and JavaScript programs, with the libraries they use (React first) and the environment they run in (a browser or Node), on a formal semantics written in Lean. On that one semantics it model checks (every order of events and every input within bounds, with a replayable trace when a rule breaks) and proves (a rule holds for every input, state and order, checked by Lean's kernel).
 
 The project is built around one example that must work end to end: *for a React app, after a click on a given button, no network request is made because of that click*, checked within bounds and then proved for every state the app can reach.
 
@@ -106,7 +106,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 
 ### DEC-1 — The project, its name and license
 
-vjeux, Dec 28 2026: "Okay, I want this. Can you create a project called slean-typescript with MIT license on vjeux public and write down a detailed plan of how the whole project should look like with detailed specs at each level of these abstractions. That should also include the browser/node environment. Don't implement anything just yet, lay out all the pieces with testing plan so that I can have an army of agents build it later." And on scope, the same day: "yeah js and DOM is something I want to build."
+vjeux, Dec 28 2026: "Okay, I want this. Can you create a project called slean-typescript with MIT license on vjeux public and write down a detailed plan of how the whole project should look like with detailed specs at each level of these abstractions. That should also include the browser/node environment. Don't implement anything just yet, lay out all the pieces with testing plan so that I can have an army of agents build it later." And on scope, the same day: "yeah js and DOM is something I want to build." Renamed the same day, at 12:12 Paris, when the plan had grown to the whole stack under the browser (DEC-8): "can we rename to lean-web since it's now more encompassing?" The repository is github.com/vjeux/lean-web; the old address redirects there.
 
 ### DEC-2 — The example that drives the design
 

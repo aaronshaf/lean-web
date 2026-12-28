@@ -6,7 +6,7 @@
 
 ## Intent
 
-A result of slean-typescript is only worth what it rests on. This spec lists everything that is trusted, keeps that list short and fixed, and sets the rules that keep a theorem from quietly depending on something outside it.
+A result of lean-web is only worth what it rests on. This spec lists everything that is trusted, keeps that list short and fixed, and sets the rules that keep a theorem from quietly depending on something outside it.
 
 ## Terms
 
@@ -16,7 +16,7 @@ A result of slean-typescript is only worth what it rests on. This spec lists eve
 
 ## Requirements
 
-- **FR1 — The trusted base is this list.** *(review)* A theorem produced by slean-typescript MUST rest only on:
+- **FR1 — The trusted base is this list.** *(review)* A theorem produced by lean-web MUST rest only on:
   1. Lean's kernel, with the proofs also replayed by `leanchecker` (FR3);
   2. the transcription of ECMA-262 (spec 010) and of the WHATWG standards (spec 020), each checked to print back to its standard's text (spec 010 FR3) and tested by the suites (spec 004);
   3. the parts of the environments with no formal standard (Node, spec 021 FR1; implementation-defined choices fixed by a profile, spec 012 FR8), tested against the pinned engines;

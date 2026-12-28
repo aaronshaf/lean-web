@@ -15,7 +15,7 @@ Until each phase of this spec is in, spec 020 FR12 keeps what depends on it a ch
 - **CSS standards**: the CSS Working Group's specifications this spec names, each at its latest published version (spec 003 FR7): the latest W3C publication (Recommendation, Candidate Recommendation or Working Draft), or the Editor's Draft where nothing is published. Unicode data for line breaking comes from the pinned Unicode version.
 - **Style**: the cascaded, specified, computed and used values of every property for every element and pseudo-element.
 - **Box tree and fragments**: the boxes that `display` generates, and the fragments layout gives them, with geometry in CSS pixels.
-- **Reading**: where a CSS standard describes a result instead of giving steps (CSS 2's block and inline layout), the algorithm slean-typescript writes for it, in the notation, citing the sentences it implements.
+- **Reading**: where a CSS standard describes a result instead of giving steps (CSS 2's block and inline layout), the algorithm lean-web writes for it, in the notation, citing the sentences it implements.
 - **Display list**: the ordered drawing operations of one frame, after paint order, before rasterization (spec 023 FR5).
 - **Pinned fonts**: font files listed in `external.toml`, including Ahem, which WPT uses so that layout tests do not depend on font details.
 

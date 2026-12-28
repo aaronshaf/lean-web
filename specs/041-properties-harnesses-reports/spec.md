@@ -11,7 +11,7 @@ What a user writes and reads. A user (often a coding agent) states what must be 
 ## Terms
 
 - **State, action, invariant**: the conventions tla-ts introduced for a module: top-level `let` bindings are state, exported functions that change state are actions, exported functions that take no arguments and return `boolean` are invariants.
-- **Check file**: a `*.check.ts` file that imports the code under test and declares scenarios, bounds and properties with the `slean-typescript` API (FR3).
+- **Check file**: a `*.check.ts` file that imports the code under test and declares scenarios, bounds and properties with the `lean-web` API (FR3).
 - **Scenario**: a description of the world and of what can happen in it (FR6).
 - **Built-in property**: a property checked without being written (FR8).
 
@@ -19,7 +19,7 @@ What a user writes and reads. A user (often a coding agent) states what must be 
 
 - **FR1 — tla-ts's conventions for plain modules.** For a module without a check file, the conventions above MUST apply: state, actions, invariants; parameter types give the values tried (FR7). A function that returns `boolean`, takes no arguments and changes state MUST be refused with an explanation rather than guessed.
 - **FR2 — Exhaustive bounds from types.** The values tried for a parameter MUST come from its type in the type table (spec 040 FR5): every literal of a union of literals, `true` and `false`, and for open types (`number`, `string`, arrays, records, `Map`, `Set`, `bigint`) a default domain that includes the values where JavaScript surprises: for `number`, `-1`, `0`, `1`, `2`, `-0`, `NaN`, `Infinity`, `-Infinity`, `2 ** 53`, `0.5`; for `string`, `""`, `"a"`, a string with a lone surrogate, `"__proto__"`. A check file MAY narrow or widen a domain by name.
-- **FR3 — The property API.** The package `slean-typescript` (types only at runtime outside a check) MUST provide, at least:
+- **FR3 — The property API.** The package `lean-web` (types only at runtime outside a check) MUST provide, at least:
   - `invariant(name, () => boolean)`;
   - `never(effect)` and `always(predicate)` over effects and states, with effect patterns `request({ url?, method?, kind? })`, `navigation()`, `storageWrite()`, `consoleError()`, `write()`;
   - `causedBy(event)` to restrict an effect pattern to effects whose cause chain includes the event (spec 014 FR6): `never(request().causedBy(click("#save")))`;
@@ -40,7 +40,7 @@ What a user writes and reads. A user (often a coding agent) states what must be 
 
 ```ts
 // save-button.check.ts
-import { scenario, never, request, click } from "slean-typescript";
+import { scenario, never, request, click } from "lean-web";
 import { App } from "./App";
 
 export default scenario({
