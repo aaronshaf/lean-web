@@ -1,0 +1,31 @@
+# Plan: machine and model (M1)
+
+Lane: machine. Order of work; each task names the requirements it serves and the test that shows it.
+
+1. **The interfaces** (FR1, FR2, FR3, FR12, FR13): `Ecma.Val` (values), `Ecma.Ops`, `Ecma.Laws` and `Ecma.Model`, `Ecma.HostOps`, `Machine.Config`, `Machine.StepResult`, `Machine.step`, `Machine.Step`, `Machine.run`, `Machine.Runs`. Shown by `config_has_decidable_eq` and by `cargo xtask deps`.
+2. **Exact mathematical values** (FR2; §5.2.5): `Ecma.Math`, exact rationals and the two infinities. Shown by theorems that each operation is the rational one.
+3. **The code and the step** (FR5, FR6, FR7, FR9, FR10, FR12, FR14): the instructions, their total evaluation, the step relation. Shown by `theorem Machine.step_spec`, `theorem Run.deterministic`, `theorem Machine.run_spec`, `run_reports_out_of_steps`, `machine_stops_on_failed_assert`, `host_defined_calls_go_through_op`, `theorem Kernel.runs_small`.
+4. **Lowering** (FR4): `Ecma.lower` from the notation's Lean types to the machine's code. Shown by `lower_shorthands` (one case per shorthand of §5.2.3).
+5. **Limits** (FR8): the call stack and string length limits as model parameters. Shown by `limits_are_profile_parameters`.
+6. **Realm setup** (FR11): `InitializeHostDefinedRealm` and the intrinsics run by the machine from the transcription. Shown by the test262 slices.
+7. **M1's test262 slices** (spec 006), with the parser and tooling lanes.
+
+## Decisions
+
+- **Records, Lists and execution contexts live in the store.** §5.2.7 gives them identity, and §5.2 says an alias is "reference-like": a change through one alias is seen through all. A value of one of these kinds is therefore an address. Completion Records are values themselves: no algorithm changes one or compares two for identity.
+- **Mathematical values are the same in every model** (`Ecma.Math`). A model chooses how to represent what JavaScript programs hold (Numbers, BigInts, Strings, the store). It has no choice about the specification's own arithmetic, so a fixed definition is stronger than a law.
+- **Laws are stated through views.** Each carrier has a view into plain data of the specification (a Number is `NaN`, an infinity, or a sign and a rational; a String is its list of code units; a store cell is its fields, properties and bindings). A law says what an operation does to views, so two models that satisfy the laws agree on every view.
+- **Code is flat, positions are numbers.** An algorithm is lowered to a list of instructions; a frame is an algorithm id, a position and its locals. Every instruction carries the step of the specification it came from. Pure expressions are evaluated inside one step; calls, store changes and control flow are steps of their own.
+- **Calls are left to right, inside out** (§5.2, Evaluation Order): lowering names every nested call with a temporary local. `and` and `or` evaluate their right side only when it decides: the text relies on it ("If _x_ is an Object and _x_.[[F]] is ...").
+- **Suspended execution contexts keep their frames in the store**, as their "code evaluation state" (§9.4); a resumed context is a boundary in the frame stack. Generators and async functions need nothing else.
+- **A program carries its parser** (`Program.parser`), because `Ecma` cannot import `EcmaParse`.
+
+## Needed from other lanes
+
+- **notation**: the notation's Lean types (steps, expressions, the closed lists of prose primitives), and the slice's data.
+- **parser**: a value of `Ecma.ParserOps`.
+- **check**: the step's kernel speed on real programs (FR14).
+
+## Not in M1
+
+`theorem Assert.holds_*` (FR9), `theorem Realm.snapshot_eq` (FR11), several agents (spec 013 FR6), garbage collection of the store, stopping the runner at a source position (FR10; the trace itself is in M1).
