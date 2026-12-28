@@ -263,6 +263,16 @@ def instrInto (c : Ctx) (f : Nat → List Exp → Instr) (ps : List (Piece Exp))
   | (⟨code, es⟩, s) => match temp c s with
     | (t, s) => (⟨code ++ [f t es], .var t⟩, s)
 
+/-- Code that makes the List of the arguments a built-in function was passed, in the temporary `t`: what was passed for
+each parameter, where something was, and then the elements of the rest parameter, the only one without a local for what was
+passed. `none` without a rest parameter: arguments beyond the parameters are not kept. -/
+def gatherArguments (c : Ctx) (t : Nat) (params : List Name) : Option (List Instr) :=
+  match params.any fun x => (position? (.passed x) c.locals 0).isNone with
+  | false => none
+  | true => some (.eval t (.list []) :: params.flatMap fun x => match position? (.passed x) c.locals 0 with
+    | some i => [.branch (.isPresent (.var i)) 1, .act .append [.var i, .var t]]
+    | none => [.act .appendAll [.var (c.slot (.alias x)), .var t]])
+
 /-- The meaning of a primitive whose arguments are lowered. Most are part of an expression. -/
 def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
   match p with
@@ -301,7 +311,10 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
   -- With no parameters, all arguments are the rest.
   | .passedArguments => match c.params with
     | [] => (⟨[], .var (c.slot .arguments)⟩, s)
-    | _ :: _ => (⟨[.unsupported n%"passedArguments"], .lit .undefined⟩, s)
+    | params => match temp c s with
+      | (t, s) => match gatherArguments c t params with
+        | some code => (⟨code, .var t⟩, s)
+        | none => (⟨[.unsupported n%"passedArguments"], .lit .undefined⟩, s)
   | .resume => instrInto c (fun t es => match es with
     | [context, value] => .resume t context value
     | _ => .unsupported n%"resume") ps s

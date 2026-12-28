@@ -52,6 +52,16 @@ def optional : Alg :=
       .if_ 4 (.isPresent (var n%"x")) [.set 5 (var n%"n") (.prim .add [var n%"n", num 10])] [],
       .return_ 6 (var n%"n")] }
 
+/-- A built-in function that asks how many arguments it was passed, as Object.assign ( _target_, ..._sources_ ) does: that
+number, and 10 more when the first one is *undefined*. -/
+def counts : Alg :=
+  { id := n%"%Counts%", clause := n%"test", kind := .builtinFunction
+    params := [{ name := n%"x" }, { name := n%"rest", mode := .rest }], completion := true
+    body := .steps [
+      .let_ 1 n%"n" (.prim .listLength [.prim .passedArguments []]),
+      .if_ 2 (.is (var n%"x") none_) [.set 3 (var n%"n") (.prim .add [var n%"n", num 10])] [],
+      .return_ 4 (var n%"n")] }
+
 /-- What a built-in function gives when it is called with arguments. -/
 def callWith (id behaviour : Name) (args : List Expr) : Alg := alg id [] [
   .let_ 1 n%"F" (.prim .newBuiltinFunction [.lit (.algorithm behaviour), .list []]),
@@ -183,7 +193,8 @@ def parser : ParserOps where
     | false, _ => .error (.unsupported goal)
 
 def primProgram : Machine.Program :=
-  lower { algs := .ofEntries (([restThenOne, optional, returnsRecord, seven, eight, completion, generator, wrongCaller,
+  lower { algs := .ofEntries (([callWith n%"Counts0" n%"%Counts%" [], callWith n%"Counts1" n%"%Counts%" [none_],
+    callWith n%"Counts3" n%"%Counts%" [num 3, num 4, num 5], counts, restThenOne, optional, returnsRecord, seven, eight, completion, generator, wrongCaller,
     callWith n%"Rest0" n%"%RestThenOne%" [], callWith n%"Rest1" n%"%RestThenOne%" [num 5],
     callWith n%"Rest3" n%"%RestThenOne%" [num 3, num 4, num 5],
     callWith n%"Missing" n%"%Optional%" [], callWith n%"Undefined" n%"%Optional%" [none_],
@@ -210,6 +221,10 @@ present. -/
 theorem missing_arguments :
     result n%"Missing" = some 1 ∧ result n%"Undefined" = some 11 ∧ result n%"Given" = some 10 := by
   decide +kernel
+
+/-- spec 011 FR4 (§20.1.2.1): "If only one argument was passed" counts what was passed, *undefined* included. -/
+theorem passed_arguments_are_counted :
+    result n%"Counts0" = some 10 ∧ result n%"Counts1" = some 11 ∧ result n%"Counts3" = some 3 := by decide +kernel
 
 /-- spec 011 FR4 (§20.2.1.1): the parameters after a rest parameter get the last arguments. -/
 theorem rest_leaves_the_last :

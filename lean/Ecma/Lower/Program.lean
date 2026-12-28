@@ -50,9 +50,13 @@ arguments as `modes` says, and the algorithms of the closures in it. -/
 def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool) (first : List Local)
     (modes : List ParamMode) (params : List Param) (wrap : Bool) (body : List Step) (isBuiltin : Bool := false) :
     List Proc :=
-  let asked := match isBuiltin with
-    | true => (steps body).filter isPassed
-    | false => []
+  let asked := match isBuiltin, (steps body).any Local.arguments.same with
+    | false, _ => []
+    | true, false => (steps body).filter isPassed
+    -- The List of all arguments needs what was passed for each parameter.
+    | true, true => params.filterMap fun p => match p.mode with
+      | .rest => none
+      | _ => some (.passed p.name)
   let aliases := first
   let first := bindPassed asked first
   let locals := union (union first aliases) ((steps body).filter fun l => !isPassed l)
