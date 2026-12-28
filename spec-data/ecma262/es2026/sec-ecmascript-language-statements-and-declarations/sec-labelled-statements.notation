@@ -1,0 +1,75 @@
+clause sec-labelled-statements
+
+  grammar
+    LabelledStatement[Yield, Await, Return] :
+      LabelIdentifier[?Yield, ?Await] `:` LabelledItem[?Yield, ?Await, ?Return]
+
+    LabelledItem[Yield, Await, Return] :
+      Statement[?Yield, ?Await, ?Return]
+      FunctionDeclaration[?Yield, ?Await, ~Default]
+
+clause sec-labelled-statements-static-semantics-early-errors
+
+  errors LabelledItem : FunctionDeclaration
+    error if #productionMatches() and not (IsStrict(thisNode) is false and #hostSupports(~sec-labelled-function-declarations~))
+
+clause sec-islabelledfunction
+
+  operation IsLabelledFunction(stmt: |Statement|): Boolean
+    if stmt is not a |LabelledStatement| then return false
+    let item = #childOf(symbol |LabelledItem|, stmt)
+    if item derives ⟨LabelledItem : FunctionDeclaration⟩ then return true
+    let subStmt = #childOf(symbol |Statement|, item)
+    return IsLabelledFunction(subStmt)
+
+clause sec-labelled-statements-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    return ? LabelledEvaluation of this |LabelledStatement| with (« »)
+
+clause sec-runtime-semantics-labelledevaluation
+
+  sdo LabelledEvaluation(labelSet: List of String): normal(language value | ~empty~) | abrupt
+
+  rule BreakableStatement : IterationStatement
+    let stmtResult = Completion(LoopEvaluation of |IterationStatement| with (labelSet))
+    if stmtResult is a break then
+      if stmtResult.[[Target]] is ~empty~ then
+        if stmtResult.[[Value]] is ~empty~ then set stmtResult = NormalCompletion(undefined)
+        else set stmtResult = NormalCompletion(stmtResult.[[Value]])
+    return ? stmtResult
+
+  rule BreakableStatement : SwitchStatement
+    let stmtResult = Completion(Evaluation of |SwitchStatement|)
+    if stmtResult is a break then
+      if stmtResult.[[Target]] is ~empty~ then
+        if stmtResult.[[Value]] is ~empty~ then set stmtResult = NormalCompletion(undefined)
+        else set stmtResult = NormalCompletion(stmtResult.[[Value]])
+    return ? stmtResult
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    let label = StringValue of |LabelIdentifier|
+    let newLabelSet = #listConcat(labelSet, « label »)
+    let stmtResult = Completion(LabelledEvaluation of |LabelledItem| with (newLabelSet))
+    if stmtResult is a break and stmtResult.[[Target]] is label then
+      set stmtResult = NormalCompletion(stmtResult.[[Value]])
+    return ? stmtResult
+
+  rule LabelledItem : FunctionDeclaration
+    return ? Evaluation of |FunctionDeclaration|
+
+  rule Statement : BlockStatement
+  rule Statement : VariableStatement
+  rule Statement : EmptyStatement
+  rule Statement : ExpressionStatement
+  rule Statement : IfStatement
+  rule Statement : ContinueStatement
+  rule Statement : BreakStatement
+  rule Statement : ReturnStatement
+  rule Statement : WithStatement
+  rule Statement : ThrowStatement
+  rule Statement : TryStatement
+  rule Statement : DebuggerStatement
+    return ? Evaluation of symbol |Statement|

@@ -1,0 +1,11 @@
+clause sec-async-function-constructor-arguments
+
+  function AsyncFunction(rest parameterArgs, bodyArg)
+    let C = #activeFunction()
+    if bodyArg is not present then set bodyArg = ""
+    return ? CreateDynamicFunction(C, NewTarget, ~async~, parameterArgs, bodyArg)
+
+clause await
+
+  operation Await(value: language value): normal(language value | ~empty~) | throw
+    untranscribed

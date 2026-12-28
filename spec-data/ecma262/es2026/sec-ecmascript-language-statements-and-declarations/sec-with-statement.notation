@@ -1,0 +1,25 @@
+clause sec-with-statement
+
+  grammar
+    WithStatement[Yield, Await, Return] :
+      `with` `(` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+
+clause sec-with-statement-static-semantics-early-errors
+
+  errors WithStatement : `with` `(` Expression `)` Statement
+    error if IsStrict(thisNode) is true
+    error if IsLabelledFunction(|Statement|) is true
+
+clause sec-with-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule WithStatement : `with` `(` Expression `)` Statement
+    let val = ? Evaluation of |Expression|
+    let obj = ? ToObject(? GetValue(val))
+    let oldEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let newEnv = NewObjectEnvironment(obj, true, oldEnv)
+    set #component(#runningContext(), ~LexicalEnvironment~) = newEnv
+    let C = Completion(Evaluation of |Statement|)
+    set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+    return ? UpdateEmpty(C, undefined)

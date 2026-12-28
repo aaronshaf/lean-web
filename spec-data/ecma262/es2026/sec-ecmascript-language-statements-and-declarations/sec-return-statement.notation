@@ -1,0 +1,19 @@
+clause sec-return-statement
+
+  grammar
+    ReturnStatement[Yield, Await] :
+      `return` `;`
+      `return` [no LineTerminator here] Expression[+In, ?Yield, ?Await] `;`
+
+clause sec-return-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ReturnStatement : `return` `;`
+    return ReturnCompletion(undefined)
+
+  rule ReturnStatement : `return` Expression `;`
+    let exprRef = ? Evaluation of |Expression|
+    let exprValue = ? GetValue(exprRef)
+    if GetGeneratorKind() is ~async~ then set exprValue = ? Await(exprValue)
+    return ReturnCompletion(exprValue)

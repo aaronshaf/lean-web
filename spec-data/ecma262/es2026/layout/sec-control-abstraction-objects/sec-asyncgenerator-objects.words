@@ -1,0 +1,5 @@
+sec-asyncgenerator-prototype-next 1 6.2 2=user-code
+sec-asyncgeneratorcompletestep 1 7.4 2=user-code
+sec-asyncgeneratorunwrapyieldresumption 1 returns 0=either
+sec-asyncgeneratorvalidate 1 returns 0=either
+sec-asyncgeneratoryield 1 returns 0=either

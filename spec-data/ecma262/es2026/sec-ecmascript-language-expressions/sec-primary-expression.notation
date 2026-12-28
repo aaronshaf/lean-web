@@ -1,0 +1,529 @@
+clause sec-primary-expression
+
+  grammar
+    PrimaryExpression[Yield, Await] :
+      `this`
+      IdentifierReference[?Yield, ?Await]
+      Literal
+      ArrayLiteral[?Yield, ?Await]
+      ObjectLiteral[?Yield, ?Await]
+      FunctionExpression
+      ClassExpression[?Yield, ?Await]
+      GeneratorExpression
+      AsyncFunctionExpression
+      AsyncGeneratorExpression
+      RegularExpressionLiteral
+      TemplateLiteral[?Yield, ?Await, ~Tagged]
+      CoverParenthesizedExpressionAndArrowParameterList[?Yield, ?Await] #parencover
+
+    CoverParenthesizedExpressionAndArrowParameterList[Yield, Await] :
+      `(` Expression[+In, ?Yield, ?Await] `)`
+      `(` Expression[+In, ?Yield, ?Await] `,` `)`
+      `(` `)`
+      `(` `...` BindingIdentifier[?Yield, ?Await] `)`
+      `(` `...` BindingPattern[?Yield, ?Await] `)`
+      `(` Expression[+In, ?Yield, ?Await] `,` `...` BindingIdentifier[?Yield, ?Await] `)`
+      `(` Expression[+In, ?Yield, ?Await] `,` `...` BindingPattern[?Yield, ?Await] `)`
+
+  grammar
+    ParenthesizedExpression[Yield, Await] :
+      `(` Expression[+In, ?Yield, ?Await] `)`
+
+clause sec-this-keyword-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule PrimaryExpression : `this`
+    return ? ResolveThisBinding()
+
+clause sec-primary-expression-literals
+
+  grammar
+    Literal :
+      NullLiteral
+      BooleanLiteral
+      NumericLiteral
+      StringLiteral
+
+clause sec-literals-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule Literal : NullLiteral
+    return null
+
+  rule Literal : BooleanLiteral
+    if |BooleanLiteral| derives ⟨BooleanLiteral :: `false`⟩ then return false
+    if |BooleanLiteral| derives ⟨BooleanLiteral :: `true`⟩ then return true
+
+  rule Literal : NumericLiteral
+    return NumericValue of |NumericLiteral|
+
+  rule Literal : StringLiteral
+    return SV of |StringLiteral|
+
+clause sec-array-initializer
+
+  grammar
+    ArrayLiteral[Yield, Await] :
+      `[` Elision? `]`
+      `[` ElementList[?Yield, ?Await] `]`
+      `[` ElementList[?Yield, ?Await] `,` Elision? `]`
+
+    ElementList[Yield, Await] :
+      Elision? AssignmentExpression[+In, ?Yield, ?Await]
+      Elision? SpreadElement[?Yield, ?Await]
+      ElementList[?Yield, ?Await] `,` Elision? AssignmentExpression[+In, ?Yield, ?Await]
+      ElementList[?Yield, ?Await] `,` Elision? SpreadElement[?Yield, ?Await]
+
+    Elision :
+      `,`
+      Elision `,`
+
+    SpreadElement[Yield, Await] :
+      `...` AssignmentExpression[+In, ?Yield, ?Await]
+
+clause sec-runtime-semantics-arrayaccumulation
+
+  sdo ArrayAccumulation(array: Array, nextIndex: integer): normal(integer) | abrupt
+
+  rule Elision : `,`
+    let len = nextIndex + 1
+    perform ? Set(array, "length", #toNumber(len), true)
+    note "The above step throws if _len_ exceeds 2<sup>32</sup> - 1."
+    return len
+
+  rule Elision : Elision `,`
+    return ? ArrayAccumulation of |Elision| with (array, nextIndex + 1)
+
+  rule ElementList : Elision? AssignmentExpression
+    if |Elision| is present then
+      set nextIndex = ? ArrayAccumulation of |Elision| with (array, nextIndex)
+    let initResult = ? Evaluation of |AssignmentExpression|
+    let initValue = ? GetValue(initResult)
+    perform ! CreateDataPropertyOrThrow(array, ! ToString(#toNumber(nextIndex)), initValue)
+    return nextIndex + 1
+
+  rule ElementList : Elision? SpreadElement
+    if |Elision| is present then
+      set nextIndex = ? ArrayAccumulation of |Elision| with (array, nextIndex)
+    return ? ArrayAccumulation of |SpreadElement| with (array, nextIndex)
+
+  rule ElementList : ElementList `,` Elision? AssignmentExpression
+    set nextIndex = ? ArrayAccumulation of |ElementList| with (array, nextIndex)
+    if |Elision| is present then
+      set nextIndex = ? ArrayAccumulation of |Elision| with (array, nextIndex)
+    let initResult = ? Evaluation of |AssignmentExpression|
+    let initValue = ? GetValue(initResult)
+    perform ! CreateDataPropertyOrThrow(array, ! ToString(#toNumber(nextIndex)), initValue)
+    return nextIndex + 1
+
+  rule ElementList : ElementList `,` Elision? SpreadElement
+    set nextIndex = ? ArrayAccumulation of |ElementList| with (array, nextIndex)
+    if |Elision| is present then
+      set nextIndex = ? ArrayAccumulation of |Elision| with (array, nextIndex)
+    return ? ArrayAccumulation of |SpreadElement| with (array, nextIndex)
+
+  rule SpreadElement : `...` AssignmentExpression
+    let spreadRef = ? Evaluation of |AssignmentExpression|
+    let spreadObj = ? GetValue(spreadRef)
+    let iteratorRecord = ? GetIterator(spreadObj, ~sync~)
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then return nextIndex
+      perform ! CreateDataPropertyOrThrow(array, ! ToString(#toNumber(nextIndex)), next)
+      set nextIndex = nextIndex + 1
+
+clause sec-array-initializer-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ArrayLiteral : `[` Elision? `]`
+    let array = ! ArrayCreate(0)
+    if |Elision| is present then
+      perform ? ArrayAccumulation of |Elision| with (array, 0)
+    return array
+
+  rule ArrayLiteral : `[` ElementList `]`
+    let array = ! ArrayCreate(0)
+    perform ? ArrayAccumulation of |ElementList| with (array, 0)
+    return array
+
+  rule ArrayLiteral : `[` ElementList `,` Elision? `]`
+    let array = ! ArrayCreate(0)
+    let nextIndex = ? ArrayAccumulation of |ElementList| with (array, 0)
+    if |Elision| is present then
+      perform ? ArrayAccumulation of |Elision| with (array, nextIndex)
+    return array
+
+clause sec-object-initializer
+
+  grammar
+    ObjectLiteral[Yield, Await] :
+      `{` `}`
+      `{` PropertyDefinitionList[?Yield, ?Await] `}`
+      `{` PropertyDefinitionList[?Yield, ?Await] `,` `}`
+
+    PropertyDefinitionList[Yield, Await] :
+      PropertyDefinition[?Yield, ?Await]
+      PropertyDefinitionList[?Yield, ?Await] `,` PropertyDefinition[?Yield, ?Await]
+
+    PropertyDefinition[Yield, Await] :
+      IdentifierReference[?Yield, ?Await]
+      CoverInitializedName[?Yield, ?Await]
+      PropertyName[?Yield, ?Await] `:` AssignmentExpression[+In, ?Yield, ?Await]
+      MethodDefinition[?Yield, ?Await]
+      `...` AssignmentExpression[+In, ?Yield, ?Await]
+
+    PropertyName[Yield, Await] :
+      LiteralPropertyName
+      ComputedPropertyName[?Yield, ?Await]
+
+    LiteralPropertyName :
+      IdentifierName
+      StringLiteral
+      NumericLiteral
+
+    ComputedPropertyName[Yield, Await] :
+      `[` AssignmentExpression[+In, ?Yield, ?Await] `]`
+
+    CoverInitializedName[Yield, Await] :
+      IdentifierReference[?Yield, ?Await] Initializer[+In, ?Yield, ?Await]
+
+    Initializer[In, Yield, Await] :
+      `=` AssignmentExpression[?In, ?Yield, ?Await]
+
+clause sec-object-initializer-static-semantics-early-errors
+
+  errors PropertyDefinition : MethodDefinition
+    error if HasDirectSuper of |MethodDefinition| is true
+    error if not #isEmpty(PrivateBoundIdentifiers of |MethodDefinition|)
+
+  errors PropertyDefinition : CoverInitializedName
+    error if #productionMatches()
+
+  errors ObjectLiteral : `{` PropertyDefinitionList `}`
+  errors ObjectLiteral : `{` PropertyDefinitionList `,` `}`
+    error if #hasDuplicateProto(|PropertyDefinitionList|) and not #isForParseJSON()
+
+clause sec-static-semantics-iscomputedpropertykey
+
+  sdo IsComputedPropertyKey(): Boolean
+
+  rule PropertyName : LiteralPropertyName
+    return false
+
+  rule PropertyName : ComputedPropertyName
+    return true
+
+clause sec-static-semantics-propertydefinitionnodes
+
+  sdo PropertyDefinitionNodes(): List of Parse Node
+
+  rule ObjectLiteral : `{` `}`
+    return « »
+
+  rule PropertyDefinitionList : PropertyDefinition
+    return « |PropertyDefinition| »
+
+  rule PropertyDefinitionList : PropertyDefinitionList `,` PropertyDefinition
+    let head = PropertyDefinitionNodes of |PropertyDefinitionList|
+    return #listConcat(head, « |PropertyDefinition| »)
+
+clause sec-static-semantics-propertynamelist
+
+  sdo PropertyNameList(): List of String
+
+  rule PropertyDefinitionList : PropertyDefinition
+    let propName = PropName of |PropertyDefinition|
+    if propName is ~empty~ then return « »
+    return « propName »
+
+  rule PropertyDefinitionList : PropertyDefinitionList `,` PropertyDefinition
+    let list = PropertyNameList of |PropertyDefinitionList|
+    let propName = PropName of |PropertyDefinition|
+    if propName is ~empty~ then return list
+    return #listConcat(list, « propName »)
+
+clause sec-object-initializer-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ObjectLiteral : `{` `}`
+    return OrdinaryObjectCreate(%Object.prototype%)
+
+  rule ObjectLiteral : `{` PropertyDefinitionList `}`
+  rule ObjectLiteral : `{` PropertyDefinitionList `,` `}`
+    let obj = OrdinaryObjectCreate(%Object.prototype%)
+    perform ? PropertyDefinitionEvaluation of |PropertyDefinitionList| with (obj)
+    return obj
+
+  rule LiteralPropertyName : IdentifierName
+    return StringValue of |IdentifierName|
+
+  rule LiteralPropertyName : StringLiteral
+    return SV of |StringLiteral|
+
+  rule LiteralPropertyName : NumericLiteral
+    let nbr = NumericValue of |NumericLiteral|
+    return ! ToString(nbr)
+
+  rule ComputedPropertyName : `[` AssignmentExpression `]`
+    let exprValue = ? Evaluation of |AssignmentExpression|
+    let propName = ? GetValue(exprValue)
+    return ? ToPropertyKey(propName)
+
+clause sec-runtime-semantics-propertydefinitionevaluation
+
+  sdo PropertyDefinitionEvaluation(object: Object): normal(~unused~) | abrupt
+
+  rule PropertyDefinitionList : PropertyDefinitionList `,` PropertyDefinition
+    perform ? PropertyDefinitionEvaluation of |PropertyDefinitionList| with (object)
+    perform ? PropertyDefinitionEvaluation of |PropertyDefinition| with (object)
+    return ~unused~
+
+  rule PropertyDefinition : `...` AssignmentExpression
+    let exprValue = ? Evaluation of |AssignmentExpression|
+    let fromValue = ? GetValue(exprValue)
+    let excludedNames = « »
+    perform ? CopyDataProperties(object, fromValue, excludedNames)
+    return ~unused~
+
+  rule PropertyDefinition : IdentifierReference
+    let propName = StringValue of |IdentifierReference|
+    let exprValue = ? Evaluation of |IdentifierReference|
+    let propValue = ? GetValue(exprValue)
+    assert object is an ordinary extensible object and #allConfigurable(object)
+    perform ! CreateDataPropertyOrThrow(object, propName, propValue)
+    return ~unused~
+
+  rule PropertyDefinition : PropertyName `:` AssignmentExpression
+    let propKey = ? Evaluation of |PropertyName|
+    if #isForParseJSON() then
+      let isProtoSetter = false
+    else if propKey is "__proto__" and IsComputedPropertyKey of |PropertyName| is false then
+      let isProtoSetter = true
+    else
+      let isProtoSetter = false
+    if IsAnonymousFunctionDefinition(|AssignmentExpression|) is true and isProtoSetter is false then
+      let propValue = ? NamedEvaluation of |AssignmentExpression| with (propKey)
+    else
+      let exprValueRef = ? Evaluation of |AssignmentExpression|
+      let propValue = ? GetValue(exprValueRef)
+    if isProtoSetter is true then
+      if propValue is an Object or propValue is null then
+        perform ! object.[[SetPrototypeOf]](propValue)
+      return ~unused~
+    assert object is an ordinary extensible object and #allConfigurable(object)
+    perform ! CreateDataPropertyOrThrow(object, propKey, propValue)
+    return ~unused~
+
+  rule PropertyDefinition : MethodDefinition
+    perform ? MethodDefinitionEvaluation of |MethodDefinition| with (object, true)
+    return ~unused~
+
+clause sec-primary-expression-regular-expression-literals-static-semantics-early-errors
+
+  errors PrimaryExpression : RegularExpressionLiteral
+    error if IsValidRegularExpressionLiteral(|RegularExpressionLiteral|) is false
+
+clause sec-isvalidregularexpressionliteral
+
+  operation IsValidRegularExpressionLiteral(literal: |RegularExpressionLiteral|): Boolean
+    let flags = FlagText of literal
+    if #hasCodePointsOtherThan(flags, « `d`, `g`, `i`, `m`, `s`, `u`, `v`, `y` ») or #hasRepeatedCodePoint(flags) then return false
+    if flags contains `u` then let u = true else let u = false
+    if flags contains `v` then let v = true else let v = false
+    let patternText = BodyText of literal
+    if u is false and v is false then
+      let stringValue = CodePointsToString(patternText)
+      set patternText = #codeUnitsAsCodePoints(stringValue)
+    let parseResult = ParsePattern(patternText, u, v)
+    if parseResult is a Parse Node then return true
+    return false
+
+clause sec-regular-expression-literals-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule PrimaryExpression : RegularExpressionLiteral
+    let pattern = CodePointsToString(BodyText of |RegularExpressionLiteral|)
+    let flags = CodePointsToString(FlagText of |RegularExpressionLiteral|)
+    return ! RegExpCreate(pattern, flags)
+
+clause sec-template-literals
+
+  grammar
+    TemplateLiteral[Yield, Await, Tagged] :
+      NoSubstitutionTemplate
+      SubstitutionTemplate[?Yield, ?Await, ?Tagged]
+
+    SubstitutionTemplate[Yield, Await, Tagged] :
+      TemplateHead Expression[+In, ?Yield, ?Await] TemplateSpans[?Yield, ?Await, ?Tagged]
+
+    TemplateSpans[Yield, Await, Tagged] :
+      TemplateTail
+      TemplateMiddleList[?Yield, ?Await, ?Tagged] TemplateTail
+
+    TemplateMiddleList[Yield, Await, Tagged] :
+      TemplateMiddle Expression[+In, ?Yield, ?Await]
+      TemplateMiddleList[?Yield, ?Await, ?Tagged] TemplateMiddle Expression[+In, ?Yield, ?Await]
+
+clause sec-static-semantics-template-early-errors
+
+  errors TemplateLiteral[Yield, Await, Tagged] : NoSubstitutionTemplate
+    error if not #hasParameter(~Tagged~) and Contains of |NoSubstitutionTemplate| with (symbol |NotEscapeSequence|) is true
+
+  errors TemplateLiteral[Yield, Await, Tagged] : SubstitutionTemplate[?Yield, ?Await, ?Tagged]
+    error if #listLength(TemplateStrings of symbol |TemplateLiteral| with (false)) >= 2 ^ 32
+
+  errors SubstitutionTemplate[Yield, Await, Tagged] : TemplateHead Expression[+In, ?Yield, ?Await] TemplateSpans[?Yield, ?Await, ?Tagged]
+    error if not #hasParameter(~Tagged~) and Contains of |TemplateHead| with (symbol |NotEscapeSequence|) is true
+
+  errors TemplateSpans[Yield, Await, Tagged] : TemplateTail
+    error if not #hasParameter(~Tagged~) and Contains of |TemplateTail| with (symbol |NotEscapeSequence|) is true
+
+  errors TemplateMiddleList[Yield, Await, Tagged] : TemplateMiddle Expression[+In, ?Yield, ?Await]
+  errors TemplateMiddleList[Yield, Await, Tagged] : TemplateMiddleList[?Yield, ?Await, ?Tagged] TemplateMiddle Expression[+In, ?Yield, ?Await]
+    error if not #hasParameter(~Tagged~) and Contains of |TemplateMiddle| with (symbol |NotEscapeSequence|) is true
+
+clause sec-static-semantics-templatestrings
+
+  sdo TemplateStrings(raw: Boolean): List of (String | undefined)
+
+  rule TemplateLiteral : NoSubstitutionTemplate
+    return « TemplateString(|NoSubstitutionTemplate|, raw) »
+
+  rule SubstitutionTemplate : TemplateHead Expression TemplateSpans
+    let head = « TemplateString(|TemplateHead|, raw) »
+    let tail = TemplateStrings of |TemplateSpans| with (raw)
+    return #listConcat(head, tail)
+
+  rule TemplateSpans : TemplateTail
+    return « TemplateString(|TemplateTail|, raw) »
+
+  rule TemplateSpans : TemplateMiddleList TemplateTail
+    let middle = TemplateStrings of |TemplateMiddleList| with (raw)
+    let tail = « TemplateString(|TemplateTail|, raw) »
+    return #listConcat(middle, tail)
+
+  rule TemplateMiddleList : TemplateMiddle Expression
+    return « TemplateString(|TemplateMiddle|, raw) »
+
+  rule TemplateMiddleList : TemplateMiddleList TemplateMiddle Expression
+    let front = TemplateStrings of |TemplateMiddleList| with (raw)
+    let last = « TemplateString(|TemplateMiddle|, raw) »
+    return #listConcat(front, last)
+
+clause sec-templatestring
+
+  operation TemplateString(templateToken: |NoSubstitutionTemplate| | |TemplateHead| | |TemplateMiddle| | |TemplateTail|, raw: Boolean): String | undefined
+    if raw is true then
+      let string = TRV of templateToken
+    else
+      let string = TV of templateToken
+    return string
+
+clause sec-gettemplateobject
+
+  operation GetTemplateObject(templateLiteral: Parse Node): Array
+    let realm = #currentRealm()
+    let templateRegistry = realm.[[TemplateMap]]
+    for each e in templateRegistry
+      if #sameNode(e.[[Site]], templateLiteral) then
+        return e.[[Array]]
+    let rawStrings = TemplateStrings of templateLiteral with (true)
+    assert rawStrings is a List of String
+    let cookedStrings = TemplateStrings of templateLiteral with (false)
+    let count = #listLength(cookedStrings)
+    assert count <= 2 ^ 32 - 1
+    let template = ! ArrayCreate(count)
+    let rawObj = ! ArrayCreate(count)
+    let index = 0
+    while index < count
+      let prop = ! ToString(#toNumber(index))
+      let cookedValue = cookedStrings[index]
+      perform ! DefinePropertyOrThrow(template, prop, Property Descriptor { [[Value]]: cookedValue, [[Writable]]: false, [[Enumerable]]: true, [[Configurable]]: false })
+      let rawValue = rawStrings[index]
+      perform ! DefinePropertyOrThrow(rawObj, prop, Property Descriptor { [[Value]]: rawValue, [[Writable]]: false, [[Enumerable]]: true, [[Configurable]]: false })
+      set index = index + 1
+    perform ! SetIntegrityLevel(rawObj, ~frozen~)
+    perform ! DefinePropertyOrThrow(template, "raw", Property Descriptor { [[Value]]: rawObj, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    perform ! SetIntegrityLevel(template, ~frozen~)
+    #append(Record { [[Site]]: templateLiteral, [[Array]]: template }, realm.[[TemplateMap]])
+    return template
+
+clause sec-runtime-semantics-substitutionevaluation
+
+  sdo SubstitutionEvaluation(): normal(List of language value) | abrupt
+
+  rule TemplateSpans : TemplateTail
+    return « »
+
+  rule TemplateSpans : TemplateMiddleList TemplateTail
+    return ? SubstitutionEvaluation of |TemplateMiddleList|
+
+  rule TemplateMiddleList : TemplateMiddle Expression
+    let subRef = ? Evaluation of |Expression|
+    let sub = ? GetValue(subRef)
+    return « sub »
+
+  rule TemplateMiddleList : TemplateMiddleList TemplateMiddle Expression
+    let preceding = ? SubstitutionEvaluation of |TemplateMiddleList|
+    let nextRef = ? Evaluation of |Expression|
+    let next = ? GetValue(nextRef)
+    return #listConcat(preceding, « next »)
+
+clause sec-template-literals-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule TemplateLiteral : NoSubstitutionTemplate
+    return TV of |NoSubstitutionTemplate|
+
+  rule SubstitutionTemplate : TemplateHead Expression TemplateSpans
+    let head = TV of |TemplateHead|
+    let subRef = ? Evaluation of |Expression|
+    let sub = ? GetValue(subRef)
+    let middle = ? ToString(sub)
+    let tail = ? Evaluation of |TemplateSpans|
+    return #stringConcat(head, middle, tail)
+
+  rule TemplateSpans : TemplateTail
+    return TV of |TemplateTail|
+
+  rule TemplateSpans : TemplateMiddleList TemplateTail
+    let head = ? Evaluation of |TemplateMiddleList|
+    let tail = TV of |TemplateTail|
+    return #stringConcat(head, tail)
+
+  rule TemplateMiddleList : TemplateMiddle Expression
+    let head = TV of |TemplateMiddle|
+    let subRef = ? Evaluation of |Expression|
+    let sub = ? GetValue(subRef)
+    let middle = ? ToString(sub)
+    return #stringConcat(head, middle)
+
+  rule TemplateMiddleList : TemplateMiddleList TemplateMiddle Expression
+    let rest = ? Evaluation of |TemplateMiddleList|
+    let middle = TV of |TemplateMiddle|
+    let subRef = ? Evaluation of |Expression|
+    let sub = ? GetValue(subRef)
+    let last = ? ToString(sub)
+    return #stringConcat(rest, middle, last)
+
+clause sec-grouping-operator-static-semantics-early-errors
+
+  errors PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList
+    |CoverParenthesizedExpressionAndArrowParameterList| must cover |ParenthesizedExpression|
+
+clause sec-grouping-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList
+    let expr = #covered(symbol |ParenthesizedExpression|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return ? Evaluation of expr
+
+  rule ParenthesizedExpression : `(` Expression `)`
+    return ? Evaluation of |Expression|

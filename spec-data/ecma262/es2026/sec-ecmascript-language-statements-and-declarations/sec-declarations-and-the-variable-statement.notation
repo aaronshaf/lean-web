@@ -1,0 +1,206 @@
+clause sec-let-and-const-declarations
+
+  grammar
+    LexicalDeclaration[In, Yield, Await] :
+      LetOrConst BindingList[?In, ?Yield, ?Await] `;`
+
+    LetOrConst :
+      `let`
+      `const`
+
+    BindingList[In, Yield, Await] :
+      LexicalBinding[?In, ?Yield, ?Await]
+      BindingList[?In, ?Yield, ?Await] `,` LexicalBinding[?In, ?Yield, ?Await]
+
+    LexicalBinding[In, Yield, Await] :
+      BindingIdentifier[?Yield, ?Await] Initializer[?In, ?Yield, ?Await]?
+      BindingPattern[?Yield, ?Await] Initializer[?In, ?Yield, ?Await]
+
+clause sec-let-and-const-declarations-static-semantics-early-errors
+
+  errors LexicalDeclaration : LetOrConst BindingList `;`
+    error if BoundNames of |BindingList| contains "let"
+    error if #hasDuplicates(BoundNames of |BindingList|)
+
+  errors LexicalBinding : BindingIdentifier Initializer?
+    error if |Initializer| is not present and IsConstantDeclaration of #enclosing(symbol |LexicalDeclaration|, this |LexicalBinding|) is true
+
+clause sec-let-and-const-declarations-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule LexicalDeclaration : LetOrConst BindingList `;`
+    perform ? Evaluation of |BindingList|
+    return ~empty~
+
+  rule BindingList : BindingList `,` LexicalBinding
+    perform ? Evaluation of |BindingList|
+    return ? Evaluation of |LexicalBinding|
+
+  rule LexicalBinding : BindingIdentifier
+    let lhs = ! ResolveBinding(StringValue of |BindingIdentifier|)
+    perform ! InitializeReferencedBinding(lhs, undefined)
+    return ~empty~
+
+  rule LexicalBinding : BindingIdentifier Initializer
+    let bindingId = StringValue of |BindingIdentifier|
+    let lhs = ! ResolveBinding(bindingId)
+    if IsAnonymousFunctionDefinition(|Initializer|) is true then
+      let value = ? NamedEvaluation of |Initializer| with (bindingId)
+    else
+      let rhs = ? Evaluation of |Initializer|
+      let value = ? GetValue(rhs)
+    perform ! InitializeReferencedBinding(lhs, value)
+    return ~empty~
+
+  rule LexicalBinding : BindingPattern Initializer
+    let rhs = ? Evaluation of |Initializer|
+    let value = ? GetValue(rhs)
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    return ? BindingInitialization of |BindingPattern| with (value, env)
+
+clause sec-variable-statement
+
+  grammar
+    VariableStatement[Yield, Await] :
+      `var` VariableDeclarationList[+In, ?Yield, ?Await] `;`
+
+    VariableDeclarationList[In, Yield, Await] :
+      VariableDeclaration[?In, ?Yield, ?Await]
+      VariableDeclarationList[?In, ?Yield, ?Await] `,` VariableDeclaration[?In, ?Yield, ?Await]
+
+    VariableDeclaration[In, Yield, Await] :
+      BindingIdentifier[?Yield, ?Await] Initializer[?In, ?Yield, ?Await]?
+      BindingPattern[?Yield, ?Await] Initializer[?In, ?Yield, ?Await]
+
+clause sec-variable-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule VariableStatement : `var` VariableDeclarationList `;`
+    perform ? Evaluation of |VariableDeclarationList|
+    return ~empty~
+
+  rule VariableDeclarationList : VariableDeclarationList `,` VariableDeclaration
+    perform ? Evaluation of |VariableDeclarationList|
+    return ? Evaluation of |VariableDeclaration|
+
+  rule VariableDeclaration : BindingIdentifier
+    return ~empty~
+
+  rule VariableDeclaration : BindingIdentifier Initializer
+    let bindingId = StringValue of |BindingIdentifier|
+    let lhs = ? ResolveBinding(bindingId)
+    if IsAnonymousFunctionDefinition(|Initializer|) is true then
+      let value = ? NamedEvaluation of |Initializer| with (bindingId)
+    else
+      let rhs = ? Evaluation of |Initializer|
+      let value = ? GetValue(rhs)
+    [step-vardecllist-evaluation-putvalue] perform ? PutValue(lhs, value)
+    return ~empty~
+
+  rule VariableDeclaration : BindingPattern Initializer
+    let rhs = ? Evaluation of |Initializer|
+    let rVal = ? GetValue(rhs)
+    return ? BindingInitialization of |BindingPattern| with (rVal, undefined)
+
+clause sec-destructuring-binding-patterns
+
+  grammar
+    BindingPattern[Yield, Await] :
+      ObjectBindingPattern[?Yield, ?Await]
+      ArrayBindingPattern[?Yield, ?Await]
+
+    ObjectBindingPattern[Yield, Await] :
+      `{` `}`
+      `{` BindingRestProperty[?Yield, ?Await] `}`
+      `{` BindingPropertyList[?Yield, ?Await] `}`
+      `{` BindingPropertyList[?Yield, ?Await] `,` BindingRestProperty[?Yield, ?Await]? `}`
+
+    ArrayBindingPattern[Yield, Await] :
+      `[` Elision? BindingRestElement[?Yield, ?Await]? `]`
+      `[` BindingElementList[?Yield, ?Await] `]`
+      `[` BindingElementList[?Yield, ?Await] `,` Elision? BindingRestElement[?Yield, ?Await]? `]`
+
+    BindingRestProperty[Yield, Await] :
+      `...` BindingIdentifier[?Yield, ?Await]
+
+    BindingPropertyList[Yield, Await] :
+      BindingProperty[?Yield, ?Await]
+      BindingPropertyList[?Yield, ?Await] `,` BindingProperty[?Yield, ?Await]
+
+    BindingElementList[Yield, Await] :
+      BindingElisionElement[?Yield, ?Await]
+      BindingElementList[?Yield, ?Await] `,` BindingElisionElement[?Yield, ?Await]
+
+    BindingElisionElement[Yield, Await] :
+      Elision? BindingElement[?Yield, ?Await]
+
+    BindingProperty[Yield, Await] :
+      SingleNameBinding[?Yield, ?Await]
+      PropertyName[?Yield, ?Await] `:` BindingElement[?Yield, ?Await]
+
+    BindingElement[Yield, Await] :
+      SingleNameBinding[?Yield, ?Await]
+      BindingPattern[?Yield, ?Await] Initializer[+In, ?Yield, ?Await]?
+
+    SingleNameBinding[Yield, Await] :
+      BindingIdentifier[?Yield, ?Await] Initializer[+In, ?Yield, ?Await]?
+
+    BindingRestElement[Yield, Await] :
+      `...` BindingIdentifier[?Yield, ?Await]
+      `...` BindingPattern[?Yield, ?Await]
+
+clause sec-destructuring-binding-patterns-runtime-semantics-propertybindinginitialization
+
+  sdo PropertyBindingInitialization(value: language value, environment: Environment Record | undefined): normal(List of property key) | abrupt
+
+  rule BindingPropertyList : BindingPropertyList `,` BindingProperty
+    let boundNames = ? PropertyBindingInitialization of |BindingPropertyList| with (value, environment)
+    let nextNames = ? PropertyBindingInitialization of |BindingProperty| with (value, environment)
+    return #listConcat(boundNames, nextNames)
+
+  rule BindingProperty : SingleNameBinding
+    let name = #first(BoundNames of |SingleNameBinding|)
+    perform ? KeyedBindingInitialization of |SingleNameBinding| with (value, environment, name)
+    return « name »
+
+  rule BindingProperty : PropertyName `:` BindingElement
+    let P = ? Evaluation of |PropertyName|
+    perform ? KeyedBindingInitialization of |BindingElement| with (value, environment, P)
+    return « P »
+
+clause sec-destructuring-binding-patterns-runtime-semantics-restbindinginitialization
+
+  sdo RestBindingInitialization(value: language value, environment: Environment Record | undefined, excludedNames: List of property key): normal(~unused~) | abrupt
+
+  rule BindingRestProperty : `...` BindingIdentifier
+    let lhs = ? ResolveBinding(StringValue of |BindingIdentifier|, environment)
+    let restObj = OrdinaryObjectCreate(%Object.prototype%)
+    perform ? CopyDataProperties(restObj, value, excludedNames)
+    if environment is undefined then return ? PutValue(lhs, restObj)
+    return ? InitializeReferencedBinding(lhs, restObj)
+
+clause sec-runtime-semantics-keyedbindinginitialization
+
+  sdo KeyedBindingInitialization(value: language value, environment: Environment Record | undefined, propertyName: property key): normal(~unused~) | abrupt
+
+  rule BindingElement : BindingPattern Initializer?
+    let v = ? GetV(value, propertyName)
+    if |Initializer| is present and v is undefined then
+      let defaultValue = ? Evaluation of |Initializer|
+      set v = ? GetValue(defaultValue)
+    return ? BindingInitialization of |BindingPattern| with (v, environment)
+
+  rule SingleNameBinding : BindingIdentifier Initializer?
+    let bindingId = StringValue of |BindingIdentifier|
+    let lhs = ? ResolveBinding(bindingId, environment)
+    let v = ? GetV(value, propertyName)
+    if |Initializer| is present and v is undefined then
+      if IsAnonymousFunctionDefinition(|Initializer|) is true then
+        set v = ? NamedEvaluation of |Initializer| with (bindingId)
+      else
+        let defaultValue = ? Evaluation of |Initializer|
+        set v = ? GetValue(defaultValue)
+    if environment is undefined then return ? PutValue(lhs, v)
+    return ? InitializeReferencedBinding(lhs, v)

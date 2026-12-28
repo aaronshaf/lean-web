@@ -1,0 +1,22 @@
+clause sec-hostmakejobcallback
+
+  host operation HostMakeJobCallback(callback: function object): JobCallback Record
+    return JobCallback Record { [[Callback]]: callback, [[HostDefined]]: ~empty~ }
+
+clause sec-hostcalljobcallback
+
+  host operation HostCallJobCallback(jobCallback: JobCallback Record, V: language value, argumentsList: List of language value): normal(language value) | throw
+    assert IsCallable(jobCallback.[[Callback]]) is true
+    return ? Call(jobCallback.[[Callback]], V, argumentsList)
+
+clause sec-hostenqueuegenericjob
+
+  host operation HostEnqueueGenericJob(job: Job Abstract Closure, realm: Realm Record): ~unused~
+
+clause sec-hostenqueuepromisejob
+
+  host operation HostEnqueuePromiseJob(job: Job Abstract Closure, realm: Realm Record | null): ~unused~
+
+clause sec-hostenqueuetimeoutjob
+
+  host operation HostEnqueueTimeoutJob(timeoutJob: Job Abstract Closure, realm: Realm Record, milliseconds: nonnegative finite Number): ~unused~

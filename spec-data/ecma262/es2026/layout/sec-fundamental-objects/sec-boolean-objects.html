@@ -1,0 +1,88 @@
+  <emu-clause id="sec-boolean-objects">
+    <h1>Boolean Objects</h1>
+
+    <emu-clause id="sec-boolean-constructor">
+      <h1>The Boolean Constructor</h1>
+      <p>The Boolean constructor:</p>
+      <ul>
+        <li>is <dfn>%Boolean%</dfn>.</li>
+        <li>is the initial value of the *"Boolean"* property of the global object.</li>
+        <li>creates and initializes a new Boolean object when called as a constructor.</li>
+        <li>performs a type conversion when called as a function rather than as a constructor.</li>
+        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Boolean behaviour must include a `super` call to the Boolean constructor to create and initialize the subclass instance with a [[BooleanData]] internal slot.</li>
+      </ul>
+
+      <emu-clause id="sec-boolean-constructor-boolean-value" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-boolean-constructor">
+      <h1>Properties of the Boolean Constructor</h1>
+      <p>The Boolean constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-boolean.prototype">
+        <h1>Boolean.prototype</h1>
+        <p>The initial value of `Boolean.prototype` is the Boolean prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-boolean-prototype-object">
+      <h1>Properties of the Boolean Prototype Object</h1>
+      <p>The <dfn>Boolean prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%Boolean.prototype%</dfn>.</li>
+        <li>is an ordinary object.</li>
+        <li>is itself a Boolean object; it has a [[BooleanData]] internal slot with the value *false*.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+      </ul>
+
+      <emu-clause id="sec-boolean.prototype.constructor">
+        <h1>Boolean.prototype.constructor</h1>
+        <p>The initial value of `Boolean.prototype.constructor` is %Boolean%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-boolean.prototype.tostring" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _b_ be ? ThisBooleanValue(*this* value).
+          1. If _b_ is *true*, return *"true"*.
+          1. Return *"false"*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-boolean.prototype.valueof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Return ? ThisBooleanValue(*this* value).
+        </emu-alg>
+
+        <emu-clause id="sec-thisbooleanvalue" type="abstract operation" oldids="thisbooleanvalue">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-boolean-instances">
+      <h1>Properties of Boolean Instances</h1>
+      <p>Boolean instances are ordinary objects that inherit properties from the Boolean prototype object. Boolean instances have a [[BooleanData]] internal slot. The [[BooleanData]] internal slot is the Boolean value represented by this Boolean object.</p>
+    </emu-clause>
+  </emu-clause>

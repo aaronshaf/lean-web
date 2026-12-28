@@ -1,0 +1,1070 @@
+  <emu-clause id="sec-typedarray-objects">
+    <h1>TypedArray Objects</h1>
+    <p>A _TypedArray_ presents an array-like view of an underlying binary data buffer (<emu-xref href="#sec-arraybuffer-objects"></emu-xref>). A <dfn variants="TypedArray element types">TypedArray element type</dfn> is the underlying binary scalar data type that all elements of a _TypedArray_ instance have. There is a distinct _TypedArray_ constructor, listed in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>, for each of the supported element types. Each constructor in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> has a corresponding distinct prototype object.</p>
+    <emu-table id="table-the-typedarray-constructors" caption="The TypedArray Constructors" oldids="table-49">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              Constructor Name and Intrinsic
+            </th>
+            <th>
+              Element Type
+            </th>
+            <th>
+              Element Size
+            </th>
+            <th>
+              Conversion Operation
+            </th>
+            <th>
+              Description
+            </th>
+          </tr>
+        </thead>
+        <tr>
+          <td>
+            Int8Array<br>
+            <dfn>%Int8Array%</dfn>
+          </td>
+          <td>
+            ~int8~
+          </td>
+          <td>
+            1
+          </td>
+          <td>
+            ToInt8
+          </td>
+          <td>
+            8-bit two's complement signed integer
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Uint8Array<br>
+            <dfn>%Uint8Array%</dfn>
+          </td>
+          <td>
+            ~uint8~
+          </td>
+          <td>
+            1
+          </td>
+          <td>
+            ToUint8
+          </td>
+          <td>
+            8-bit unsigned integer
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Uint8ClampedArray<br>
+            <dfn>%Uint8ClampedArray%</dfn>
+          </td>
+          <td>
+            ~uint8clamped~
+          </td>
+          <td>
+            1
+          </td>
+          <td>
+            ToUint8Clamp
+          </td>
+          <td>
+            8-bit unsigned integer (clamped conversion)
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Int16Array<br>
+            <dfn>%Int16Array%</dfn>
+          </td>
+          <td>
+            ~int16~
+          </td>
+          <td>
+            2
+          </td>
+          <td>
+            ToInt16
+          </td>
+          <td>
+            16-bit two's complement signed integer
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Uint16Array<br>
+            <dfn>%Uint16Array%</dfn>
+          </td>
+          <td>
+            ~uint16~
+          </td>
+          <td>
+            2
+          </td>
+          <td>
+            ToUint16
+          </td>
+          <td>
+            16-bit unsigned integer
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Int32Array<br>
+            <dfn>%Int32Array%</dfn>
+          </td>
+          <td>
+            ~int32~
+          </td>
+          <td>
+            4
+          </td>
+          <td>
+            ToInt32
+          </td>
+          <td>
+            32-bit two's complement signed integer
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Uint32Array<br>
+            <dfn>%Uint32Array%</dfn>
+          </td>
+          <td>
+            ~uint32~
+          </td>
+          <td>
+            4
+          </td>
+          <td>
+            ToUint32
+          </td>
+          <td>
+            32-bit unsigned integer
+          </td>
+        </tr>
+        <tr>
+          <td>
+            BigInt64Array<br>
+            <dfn>%BigInt64Array%</dfn>
+          </td>
+          <td>
+            ~bigint64~
+          </td>
+          <td>
+            8
+          </td>
+          <td>
+            ToBigInt64
+          </td>
+          <td>
+            64-bit two's complement signed integer
+          </td>
+        </tr>
+        <tr>
+          <td>
+            BigUint64Array<br>
+            <dfn>%BigUint64Array%</dfn>
+          </td>
+          <td>
+            ~biguint64~
+          </td>
+          <td>
+            8
+          </td>
+          <td>
+            ToBigUint64
+          </td>
+          <td>
+            64-bit unsigned integer
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Float16Array<br>
+            <dfn>%Float16Array%</dfn>
+          </td>
+          <td>
+            ~float16~
+          </td>
+          <td>
+            2
+          </td>
+          <td>
+          </td>
+          <td>
+            16-bit IEEE floating point
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Float32Array<br>
+            <dfn>%Float32Array%</dfn>
+          </td>
+          <td>
+            ~float32~
+          </td>
+          <td>
+            4
+          </td>
+          <td>
+          </td>
+          <td>
+            32-bit IEEE floating point
+          </td>
+        </tr>
+        <tr>
+          <td>
+            Float64Array<br>
+            <dfn>%Float64Array%</dfn>
+          </td>
+          <td>
+            ~float64~
+          </td>
+          <td>
+            8
+          </td>
+          <td>
+          </td>
+          <td>
+            64-bit IEEE floating point
+          </td>
+        </tr>
+      </table>
+    </emu-table>
+    <p>In the definitions below, references to _TypedArray_ should be replaced with the appropriate constructor name from the above table.</p>
+
+    <emu-clause id="sec-%typedarray%-intrinsic-object">
+      <h1>The %TypedArray% Intrinsic Object</h1>
+      <p>The <dfn>%TypedArray%</dfn> intrinsic object:</p>
+      <ul>
+        <li>is a constructor function object that all of the _TypedArray_ constructor objects inherit from.</li>
+        <li>along with its corresponding prototype object, provides common properties that are inherited by all _TypedArray_ constructors and their instances.</li>
+        <li>does not have a global name or appear as a property of the global object.</li>
+        <li>acts as the abstract superclass of the various _TypedArray_ constructors.</li>
+        <li>will throw an error when invoked, because it is an abstract class constructor. The _TypedArray_ constructors do not perform a `super` call to it.</li>
+      </ul>
+
+      <emu-clause id="sec-%typedarray%" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>The *"length"* property of this function is *+0*<sub>𝔽</sub>.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-%typedarray%-intrinsic-object">
+      <h1>Properties of the %TypedArray% Intrinsic Object</h1>
+      <p>The %TypedArray% intrinsic object:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has a *"name"* property whose value is *"TypedArray"*.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-%typedarray%.from" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _C_ be the *this* value.
+          1. If IsConstructor(_C_) is *false*, throw a *TypeError* exception.
+          1. If _mapper_ is *undefined*, then
+            1. Let _mapping_ be *false*.
+          1. Else,
+            1. If IsCallable(_mapper_) is *false*, throw a *TypeError* exception.
+            1. Let _mapping_ be *true*.
+          1. Let _usingIterator_ be ? GetMethod(_source_, %Symbol.iterator%).
+          1. If _usingIterator_ is not *undefined*, then
+            1. Let _values_ be ? IteratorToList(? GetIteratorFromMethod(_source_, _usingIterator_)).
+            1. Let _len_ be the number of elements in _values_.
+            1. Let _targetObj_ be ? TypedArrayCreateFromConstructor(_C_, « 𝔽(_len_) »).
+            1. Let _k_ be 0.
+            1. Repeat, while _k_ &lt; _len_,
+              1. Let _Pk_ be ! ToString(𝔽(_k_)).
+              1. Let _kValue_ be the first element of _values_.
+              1. Remove the first element from _values_.
+              1. If _mapping_ is *true*, then
+                1. Let _mappedValue_ be ? Call(_mapper_, _thisArg_, « _kValue_, 𝔽(_k_) »).
+              1. Else,
+                1. Let _mappedValue_ be _kValue_.
+              1. Perform ? Set(_targetObj_, _Pk_, _mappedValue_, *true*).
+              1. Set _k_ to _k_ + 1.
+            1. Assert: _values_ is now an empty List.
+            1. Return _targetObj_.
+          1. NOTE: _source_ is not an iterable object, so assume it is already an array-like object.
+          1. Let _arrayLike_ be ! ToObject(_source_).
+          1. Let _len_ be ? LengthOfArrayLike(_arrayLike_).
+          1. Let _targetObj_ be ? TypedArrayCreateFromConstructor(_C_, « 𝔽(_len_) »).
+          1. Let _k_ be 0.
+          1. Repeat, while _k_ &lt; _len_,
+            1. Let _Pk_ be ! ToString(𝔽(_k_)).
+            1. Let _kValue_ be ? Get(_arrayLike_, _Pk_).
+            1. If _mapping_ is *true*, then
+              1. Let _mappedValue_ be ? Call(_mapper_, _thisArg_, « _kValue_, 𝔽(_k_) »).
+            1. Else,
+              1. Let _mappedValue_ be _kValue_.
+            1. Perform ? Set(_targetObj_, _Pk_, _mappedValue_, *true*).
+            1. Set _k_ to _k_ + 1.
+          1. Return _targetObj_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.of" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype">
+        <h1>%TypedArray%.prototype</h1>
+        <p>The initial value of %TypedArray%`.prototype` is the %TypedArray% prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-get-%typedarray%-@@species" id="sec-get-%typedarray%-%symbol.species%" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>%TypedArray%`[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>The value of the *"name"* property of this function is *"get [Symbol.species]"*.</p>
+        <emu-note>
+          <p>%TypedArray.prototype% methods normally use their *this* value's constructor to create a derived object. However, a subclass constructor may over-ride that default behaviour by redefining its %Symbol.species% property.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-%typedarrayprototype%-object">
+      <h1>Properties of the %TypedArray% Prototype Object</h1>
+      <p>The <dfn>%TypedArray% prototype object</dfn>:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>is <dfn>%TypedArray.prototype%</dfn>.</li>
+        <li>is an ordinary object.</li>
+        <li>does not have a [[ViewedArrayBuffer]] or any other of the internal slots that are specific to _TypedArray_ instance objects.</li>
+      </ul>
+
+      <emu-clause id="sec-%typedarray%.prototype.at" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-get-%typedarray%.prototype.buffer" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>%TypedArray%`.prototype.buffer` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-get-%typedarray%.prototype.bytelength" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>%TypedArray%`.prototype.byteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-get-%typedarray%.prototype.byteoffset" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>%TypedArray%`.prototype.byteOffset` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.constructor">
+        <h1>%TypedArray%.prototype.constructor</h1>
+        <p>The initial value of %TypedArray%`.prototype.constructor` is %TypedArray%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.copywithin" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.copyWithin` as defined in <emu-xref href="#sec-array.prototype.copywithin"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.entries" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.every" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.every` as defined in <emu-xref href="#sec-array.prototype.every"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.fill" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.fill` as defined in <emu-xref href="#sec-array.prototype.fill"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.filter" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.filter` as defined in <emu-xref href="#sec-array.prototype.filter"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.find" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.find` as defined in <emu-xref href="#sec-array.prototype.find"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.findindex" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.findIndex` as defined in <emu-xref href="#sec-array.prototype.findindex"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.findlast" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.findLast` as defined in <emu-xref href="#sec-array.prototype.findlast"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.findlastindex" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.findLastIndex` as defined in <emu-xref href="#sec-array.prototype.findlastindex"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.foreach" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.forEach` as defined in <emu-xref href="#sec-array.prototype.foreach"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.includes" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.includes` as defined in <emu-xref href="#sec-array.prototype.includes"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.indexof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.indexOf` as defined in <emu-xref href="#sec-array.prototype.indexof"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.join" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.join` as defined in <emu-xref href="#sec-array.prototype.join"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.keys" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.lastindexof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.lastIndexOf` as defined in <emu-xref href="#sec-array.prototype.lastindexof"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-get-%typedarray%.prototype.length" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>%TypedArray%`.prototype.length` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This function is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.map" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.map` as defined in <emu-xref href="#sec-array.prototype.map"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.reduce" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.reduce` as defined in <emu-xref href="#sec-array.prototype.reduce"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.reduceright" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.reduceRight` as defined in <emu-xref href="#sec-array.prototype.reduceright"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.reverse" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.reverse` as defined in <emu-xref href="#sec-array.prototype.reverse"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.set" oldids="sec-%typedarray%.prototype.set-overloaded-offset" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method sets multiple values in this _TypedArray_, reading the values from _source_. The details differ based upon the type of _source_. The optional _offset_ value indicates the first element index in this _TypedArray_ where values are written. If omitted, it is assumed to be 0.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+
+        <emu-clause id="sec-settypedarrayfromarraylike" type="abstract operation" oldids="sec-%typedarray%.prototype.set-array-offset">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It sets multiple values in _target_, starting at index _targetOffset_, reading the values from _source_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-settypedarrayfromtypedarray" type="abstract operation" oldids="sec-%typedarray%.prototype.set-typedarray-offset">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It sets multiple values in _target_, starting at index _targetOffset_, reading the values from _source_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.slice" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.slice` as defined in <emu-xref href="#sec-array.prototype.slice"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.some" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The interpretation and use of the arguments of this method are the same as for `Array.prototype.some` as defined in <emu-xref href="#sec-array.prototype.some"></emu-xref>.</p>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.sort" oldids="sec-typedarraysortcompare" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This is a distinct method that, except as described below, implements the same requirements as those of `Array.prototype.sort` as defined in <emu-xref href="#sec-array.prototype.sort"></emu-xref>. The implementation of this method may be optimized with the knowledge that the *this* value is an object that has a fixed length and whose integer-indexed properties are not sparse.</p>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>Because *NaN* always compares greater than any other value (see CompareTypedArrayElements), *NaN* property values always sort to the end of the result when _comparator_ is not provided.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.subarray" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method returns a new _TypedArray_ whose element type is the element type of this _TypedArray_ and whose ArrayBuffer is the ArrayBuffer of this _TypedArray_, referencing the elements in the interval from _start_ (inclusive) to _end_ (exclusive). If either _start_ or _end_ is negative, it refers to an index from the end of the array, as opposed to from the beginning.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.tolocalestring" type="built-in function">
+        <h1>%TypedArray%.prototype.toLocaleString ( [ _reserved1_ [ , _reserved2_ ] ] )</h1>
+        <p>This is a distinct method that implements the same algorithm as `Array.prototype.toLocaleString` as defined in <emu-xref href="#sec-array.prototype.tolocalestring"></emu-xref> except that TypedArrayLength is called in place of performing a [[Get]] of *"length"*. The implementation of the algorithm may be optimized with the knowledge that the *this* value has a fixed length when the underlying buffer is not resizable and whose integer-indexed properties are not sparse. However, such optimization must not introduce any observable changes in the specified behaviour of the algorithm.</p>
+        <p>This method is not generic. ValidateTypedArray is called with the *this* value and ~seq-cst~ as arguments prior to evaluating the algorithm. If its result is an abrupt completion that exception is thrown instead of evaluating the algorithm.</p>
+        <emu-note>
+          <p>If the ECMAScript implementation includes the ECMA-402 Internationalization API this method is based upon the algorithm for `Array.prototype.toLocaleString` that is in the ECMA-402 specification.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.toreversed" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.tosorted" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.tostring" type="built-in function">
+        <h1>%TypedArray%.prototype.toString ( )</h1>
+        <p>The initial value of the *"toString"* property is %Array.prototype.toString%, defined in <emu-xref href="#sec-array.prototype.tostring"></emu-xref>.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.values" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%typedarray%.prototype.with" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause oldids="sec-%typedarray%.prototype-@@iterator" id="sec-%typedarray%.prototype-%symbol.iterator%" type="built-in function">
+        <h1>%TypedArray%.prototype [ %Symbol.iterator% ] ( )</h1>
+        <p>The initial value of the %Symbol.iterator% property is %TypedArray.prototype.values%, defined in <emu-xref href="#sec-%typedarray%.prototype.values"></emu-xref>.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-get-%typedarray%.prototype-@@tostringtag" id="sec-get-%typedarray%.prototype-%symbol.tostringtag%" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>%TypedArray%`.prototype[%Symbol.toStringTag%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>This property has the attributes { [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <p>The initial value of the *"name"* property of this function is *"get [Symbol.toStringTag]"*.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-abstract-operations-for-typedarray-objects">
+      <h1>Abstract Operations for TypedArray Objects</h1>
+
+      <emu-clause id="sec-typedarraycreatefromconstructor" oldids="typedarray-create" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of a new TypedArray using a constructor function.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _newTypedArray_ be ? Construct(_constructor_, _argumentList_).
+          1. Let _taRecord_ be ? ValidateTypedArray(_newTypedArray_, ~seq-cst~).
+          1. Assert: _newTypedArray_ has all the internal slots mentioned in <emu-xref href="#sec-properties-of-typedarray-instances" title></emu-xref>.
+          1. If the number of elements in _argumentList_ is 1 and _argumentList_[0] is a Number, then
+            1. If IsTypedArrayOutOfBounds(_taRecord_) is *true*, throw a *TypeError* exception.
+            1. Let _length_ be TypedArrayLength(_taRecord_).
+            1. If _length_ &lt; ℝ(_argumentList_[0]), throw a *TypeError* exception.
+          1. Return _newTypedArray_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-create-same-type" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of a new TypedArray using a constructor function that is derived from _exemplar_. Unlike TypedArraySpeciesCreate, which can construct custom TypedArray subclasses through the use of %Symbol.species%, this operation always uses one of the built-in TypedArray constructors.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _constructor_ be the intrinsic object associated with the constructor name _exemplar_.[[TypedArrayName]] in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>.
+          1. Let _result_ be ? <emu-meta suppress-effects="user-code">TypedArrayCreateFromConstructor(_constructor_, « 𝔽(_length_) »)</emu-meta>.
+          1. Assert: _result_ has [[TypedArrayName]] and [[ContentType]] internal slots.
+          1. Assert: _result_.[[ContentType]] is _exemplar_.[[ContentType]].
+          1. Return _result_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="typedarray-species-create" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of a new TypedArray using a constructor function that is derived from _exemplar_. Unlike ArraySpeciesCreate, which can create non-Array objects through the use of %Symbol.species%, this operation enforces that the constructor function creates an actual TypedArray.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _defaultConstructor_ be the intrinsic object associated with the constructor name _exemplar_.[[TypedArrayName]] in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>.
+          1. Let _constructor_ be ? SpeciesConstructor(_exemplar_, _defaultConstructor_).
+          1. Let _result_ be ? TypedArrayCreateFromConstructor(_constructor_, _argumentList_).
+          1. If _result_.[[ContentType]] is not _exemplar_.[[ContentType]], throw a *TypeError* exception.
+          1. Return _result_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-validatetypedarray" type="abstract operation">
+        <h1>
+          ValidateTypedArray (
+            _O_: an ECMAScript language value,
+            _order_: ~seq-cst~ or ~unordered~,
+          ): either a normal completion containing a TypedArray With Buffer Witness Record or a throw completion
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Perform ? RequireInternalSlot(_O_, [[TypedArrayName]]).
+          1. Assert: _O_ has a [[ViewedArrayBuffer]] internal slot.
+          1. Let _taRecord_ be MakeTypedArrayWithBufferWitnessRecord(_O_, _order_).
+          1. If IsTypedArrayOutOfBounds(_taRecord_) is *true*, throw a *TypeError* exception.
+          1. Return _taRecord_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarrayelementsize" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Return the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _O_.[[TypedArrayName]].
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarrayelementtype" type="abstract operation">
+        <h1>
+          TypedArrayElementType (
+            _O_: a TypedArray,
+          ): a TypedArray element type
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Return the Element Type value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _O_.[[TypedArrayName]].
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-comparetypedarrayelements" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          This performs a numeric comparison rather than the string comparison used in <emu-xref href="#sec-comparearrayelements"></emu-xref>.
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-typedarray-constructors">
+      <h1>The _TypedArray_ Constructors</h1>
+      <p>Each _TypedArray_ constructor:</p>
+      <ul>
+        <li>is an intrinsic object that has the structure described below, differing only in the name used as the constructor name instead of _TypedArray_, in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>, except where otherwise noted.</li>
+        <li>is a function whose behaviour differs based upon the number and types of its arguments. The actual behaviour of a call of _TypedArray_ depends upon the number and kind of arguments that are passed to it.</li>
+        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _TypedArray_ behaviour must include a `super` call to the _TypedArray_ constructor to create and initialize the subclass instance with the internal state necessary to support the %TypedArray%`.prototype` built-in methods.</li>
+      </ul>
+
+      <emu-clause id="sec-typedarray" oldids="sec-typedarray-length,sec-typedarray-object" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>Each _TypedArray_ constructor performs the following steps when called:</p>
+        <emu-alg>
+          1. If NewTarget is *undefined*, throw a *TypeError* exception.
+          1. Let _constructorName_ be the String value of the Constructor Name value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for this <var>TypedArray</var> constructor.
+          1. Let _proto_ be <code>"%<var>TypedArray</var>.prototype%"</code>.
+          1. Let _numberOfArgs_ be the number of elements in _args_.
+          1. If _numberOfArgs_ = 0, return ? AllocateTypedArray(_constructorName_, NewTarget, _proto_, 0).
+          1. Let _firstArgument_ be _args_[0].
+          1. If _firstArgument_ is an Object, then
+            1. Let _O_ be ? AllocateTypedArray(_constructorName_, NewTarget, _proto_).
+            1. If _firstArgument_ has a [[TypedArrayName]] internal slot, then
+              1. Perform ? InitializeTypedArrayFromTypedArray(_O_, _firstArgument_).
+            1. Else if _firstArgument_ has an [[ArrayBufferData]] internal slot, then
+              1. If _numberOfArgs_ > 1, let _byteOffset_ be _args_[1]; else let _byteOffset_ be *undefined*.
+              1. If _numberOfArgs_ > 2, let _length_ be _args_[2]; else let _length_ be *undefined*.
+              1. Perform ? InitializeTypedArrayFromArrayBuffer(_O_, _firstArgument_, _byteOffset_, _length_).
+            1. Else,
+              1. Assert: _firstArgument_ is an Object and _firstArgument_ does not have either a [[TypedArrayName]] or an [[ArrayBufferData]] internal slot.
+              1. Let _usingIterator_ be ? GetMethod(_firstArgument_, %Symbol.iterator%).
+              1. If _usingIterator_ is not *undefined*, then
+                1. Let _values_ be ? IteratorToList(? GetIteratorFromMethod(_firstArgument_, _usingIterator_)).
+                1. Perform ? InitializeTypedArrayFromList(_O_, _values_).
+              1. Else,
+                1. NOTE: _firstArgument_ is not an iterable object, so assume it is already an array-like object.
+                1. Perform ? InitializeTypedArrayFromArrayLike(_O_, _firstArgument_).
+            1. Return _O_.
+          1. Assert: _firstArgument_ is not an Object.
+          1. Let _elementLength_ be ? ToIndex(_firstArgument_).
+          1. Return ? AllocateTypedArray(_constructorName_, NewTarget, _proto_, _elementLength_).
+        </emu-alg>
+
+        <emu-clause id="sec-allocatetypedarray" type="abstract operation">
+          <h1>
+            AllocateTypedArray (
+              _constructorName_: a String which is the name of a TypedArray constructor in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>,
+              _newTarget_: a constructor,
+              _defaultProto_: a String,
+              optional _length_: a non-negative integer,
+            ): either a normal completion containing a TypedArray or a throw completion
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It is used to validate and create an instance of a TypedArray constructor. If the _length_ argument is passed, an ArrayBuffer of that length is also allocated and associated with the new TypedArray instance. AllocateTypedArray provides common semantics that is used by _TypedArray_.</dd>
+          </dl>
+          <emu-alg>
+            1. Let _proto_ be ? GetPrototypeFromConstructor(_newTarget_, _defaultProto_).
+            1. Let _obj_ be TypedArrayCreate(_proto_).
+            1. Assert: _obj_.[[ViewedArrayBuffer]] is *undefined*.
+            1. Set _obj_.[[TypedArrayName]] to _constructorName_.
+            1. If _constructorName_ is either *"BigInt64Array"* or *"BigUint64Array"*, set _obj_.[[ContentType]] to ~bigint~.
+            1. Else, set _obj_.[[ContentType]] to ~number~.
+            1. If _length_ is not present, then
+              1. Set _obj_.[[ByteLength]] to 0.
+              1. Set _obj_.[[ByteOffset]] to 0.
+              1. Set _obj_.[[ArrayLength]] to 0.
+            1. Else,
+              1. Perform ? AllocateTypedArrayBuffer(_obj_, _length_).
+            1. Return _obj_.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-initializetypedarrayfromtypedarray" type="abstract operation" oldids="sec-typedarray-typedarray">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-initializetypedarrayfromarraybuffer" type="abstract operation" oldids="sec-typedarray-buffer-byteoffset-length">
+          <h1>
+            InitializeTypedArrayFromArrayBuffer (
+              _O_: a TypedArray,
+              _buffer_: an ArrayBuffer or a SharedArrayBuffer,
+              _byteOffset_: an ECMAScript language value,
+              _length_: an ECMAScript language value,
+            ): either a normal completion containing ~unused~ or a throw completion
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            1. Let _elementSize_ be TypedArrayElementSize(_O_).
+            1. Let _offset_ be ? ToIndex(_byteOffset_).
+            1. If _offset_ modulo _elementSize_ ≠ 0, throw a *RangeError* exception.
+            1. Let _bufferIsFixedLength_ be IsFixedLengthArrayBuffer(_buffer_).
+            1. If _length_ is not *undefined*, then
+              1. Let _newLength_ be ? ToIndex(_length_).
+            1. If IsDetachedBuffer(_buffer_) is *true*, throw a *TypeError* exception.
+            1. Let _bufferByteLength_ be ArrayBufferByteLength(_buffer_, ~seq-cst~).
+            1. If _length_ is *undefined* and _bufferIsFixedLength_ is *false*, then
+              1. If _offset_ > _bufferByteLength_, throw a *RangeError* exception.
+              1. Set _O_.[[ByteLength]] to ~auto~.
+              1. Set _O_.[[ArrayLength]] to ~auto~.
+            1. Else,
+              1. If _length_ is *undefined*, then
+                1. If _bufferByteLength_ modulo _elementSize_ ≠ 0, throw a *RangeError* exception.
+                1. Let _newByteLength_ be _bufferByteLength_ - _offset_.
+                1. If _newByteLength_ &lt; 0, throw a *RangeError* exception.
+              1. Else,
+                1. Let _newByteLength_ be _newLength_ × _elementSize_.
+                1. If _offset_ + _newByteLength_ > _bufferByteLength_, throw a *RangeError* exception.
+              1. Set _O_.[[ByteLength]] to _newByteLength_.
+              1. Set _O_.[[ArrayLength]] to _newByteLength_ / _elementSize_.
+            1. Set _O_.[[ViewedArrayBuffer]] to _buffer_.
+            1. Set _O_.[[ByteOffset]] to _offset_.
+            1. Return ~unused~.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-initializetypedarrayfromlist" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            1. Let _len_ be the number of elements in _values_.
+            1. Perform ? AllocateTypedArrayBuffer(_O_, _len_).
+            1. Let _k_ be 0.
+            1. Repeat, while _k_ &lt; _len_,
+              1. Let _Pk_ be ! ToString(𝔽(_k_)).
+              1. Let _kValue_ be the first element of _values_.
+              1. Remove the first element from _values_.
+              1. Perform ? Set(_O_, _Pk_, _kValue_, *true*).
+              1. Set _k_ to _k_ + 1.
+            1. Assert: _values_ is now an empty List.
+            1. Return ~unused~.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-initializetypedarrayfromarraylike" type="abstract operation">
+          <h1>
+            InitializeTypedArrayFromArrayLike (
+              _O_: a TypedArray,
+              _arrayLike_: an Object, but not a TypedArray or an ArrayBuffer,
+            ): either a normal completion containing ~unused~ or a throw completion
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            1. Let _len_ be ? LengthOfArrayLike(_arrayLike_).
+            1. Perform ? AllocateTypedArrayBuffer(_O_, _len_).
+            1. Let _k_ be 0.
+            1. Repeat, while _k_ &lt; _len_,
+              1. Let _Pk_ be ! ToString(𝔽(_k_)).
+              1. Let _kValue_ be ? Get(_arrayLike_, _Pk_).
+              1. Perform ? Set(_O_, _Pk_, _kValue_, *true*).
+              1. Set _k_ to _k_ + 1.
+            1. Return ~unused~.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-allocatetypedarraybuffer" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It allocates and associates an ArrayBuffer with _O_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-typedarray-constructors">
+      <h1>Properties of the _TypedArray_ Constructors</h1>
+      <p>Each _TypedArray_ constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %TypedArray%.</li>
+        <li>has a *"length"* property whose value is *3*<sub>𝔽</sub>.</li>
+        <li>has a *"name"* property whose value is the String value of the constructor name specified for it in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-typedarray.bytes_per_element">
+        <h1>_TypedArray_.BYTES_PER_ELEMENT</h1>
+        <p>The value of _TypedArray_`.BYTES_PER_ELEMENT` is the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _TypedArray_.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray.prototype">
+        <h1>_TypedArray_.prototype</h1>
+        <p>The initial value of _TypedArray_`.prototype` is the corresponding _TypedArray_ prototype intrinsic object (<emu-xref href="#sec-properties-of-typedarray-prototype-objects"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-typedarray-prototype-objects">
+      <h1>Properties of the _TypedArray_ Prototype Objects</h1>
+      <p>Each _TypedArray_ prototype object:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %TypedArray.prototype%.</li>
+        <li>is an ordinary object.</li>
+        <li>does not have a [[ViewedArrayBuffer]] or any other of the internal slots that are specific to _TypedArray_ instance objects.</li>
+      </ul>
+
+      <emu-clause id="sec-typedarray.prototype.bytes_per_element">
+        <h1>_TypedArray_.prototype.BYTES_PER_ELEMENT</h1>
+        <p>The value of _TypedArray_`.prototype.BYTES_PER_ELEMENT` is the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _TypedArray_.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray.prototype.constructor">
+        <h1>_TypedArray_.prototype.constructor</h1>
+        <p>The initial value of the *"constructor"* property of the prototype for a given _TypedArray_ constructor is the constructor itself.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-typedarray-instances">
+      <h1>Properties of _TypedArray_ Instances</h1>
+      <p>_TypedArray_ instances are TypedArrays. Each _TypedArray_ instance inherits properties from the corresponding _TypedArray_ prototype object. Each _TypedArray_ instance has the following internal slots: [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], and [[ArrayLength]].</p>
+    </emu-clause>
+  </emu-clause>

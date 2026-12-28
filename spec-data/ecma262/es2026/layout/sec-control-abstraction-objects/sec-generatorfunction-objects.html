@@ -1,0 +1,102 @@
+  <emu-clause id="sec-generatorfunction-objects">
+    <h1>GeneratorFunction Objects</h1>
+    <p>GeneratorFunctions are functions that are usually created by evaluating |GeneratorDeclaration|s, |GeneratorExpression|s, and |GeneratorMethod|s. They may also be created by calling the %GeneratorFunction% intrinsic.</p>
+    <emu-figure id="figure-2" caption="Generator Objects Relationships" informative>
+      <img alt="A staggering variety of boxes and arrows." height="700" src="img/figure-2.svg" width="900">
+    </emu-figure>
+
+    <emu-clause id="sec-generatorfunction-constructor">
+      <h1>The GeneratorFunction Constructor</h1>
+      <p>The GeneratorFunction constructor:</p>
+      <ul>
+        <li>is <dfn>%GeneratorFunction%</dfn>.</li>
+        <li>is a subclass of `Function`.</li>
+        <li>creates and initializes a new GeneratorFunction when called as a function rather than as a constructor. Thus the function call `GeneratorFunction (…)` is equivalent to the object creation expression `new GeneratorFunction (…)` with the same arguments.</li>
+        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified GeneratorFunction behaviour must include a `super` call to the GeneratorFunction constructor to create and initialize subclass instances with the internal slots necessary for built-in GeneratorFunction behaviour. All ECMAScript syntactic forms for defining generator function objects create direct instances of GeneratorFunction. There is no syntactic means to create instances of GeneratorFunction subclasses.</li>
+      </ul>
+
+      <emu-clause id="sec-generatorfunction" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The last argument (if any) specifies the body (executable code) of a generator function; any preceding arguments specify formal parameters.</p>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>See NOTE for <emu-xref href="#sec-function-p1-p2-pn-body"></emu-xref>.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-generatorfunction-constructor">
+      <h1>Properties of the GeneratorFunction Constructor</h1>
+      <p>The GeneratorFunction constructor:</p>
+      <ul>
+        <li>is a standard built-in function object that inherits from the Function constructor.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Function%.</li>
+        <li oldids="sec-generatorfunction.length">has a *"length"* property whose value is *1*<sub>𝔽</sub>.</li>
+        <li>has a *"name"* property whose value is *"GeneratorFunction"*.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-generatorfunction.prototype">
+        <h1>GeneratorFunction.prototype</h1>
+        <p>The initial value of `GeneratorFunction.prototype` is the GeneratorFunction prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-generatorfunction-prototype-object">
+      <h1>Properties of the GeneratorFunction Prototype Object</h1>
+      <p>The <dfn>GeneratorFunction prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%GeneratorFunction.prototype%</dfn> (see <emu-xref href="#figure-2"></emu-xref>).</li>
+        <li>is an ordinary object.</li>
+        <li>is not a function object and does not have an [[ECMAScriptCode]] internal slot or any other of the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref> or <emu-xref href="#table-internal-slots-of-generator-instances"></emu-xref>.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+      </ul>
+
+      <emu-clause id="sec-generatorfunction.prototype.constructor">
+        <h1>GeneratorFunction.prototype.constructor</h1>
+        <p>The initial value of `GeneratorFunction.prototype.constructor` is %GeneratorFunction%.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-generatorfunction.prototype.prototype">
+        <h1>GeneratorFunction.prototype.prototype</h1>
+        <p>The initial value of `GeneratorFunction.prototype.prototype` is %GeneratorPrototype%.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-generatorfunction.prototype-@@tostringtag" id="sec-generatorfunction.prototype-%symbol.tostringtag%">
+        <h1>GeneratorFunction.prototype [ %Symbol.toStringTag% ]</h1>
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"GeneratorFunction"*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-generatorfunction-instances">
+      <h1>GeneratorFunction Instances</h1>
+      <p>Every GeneratorFunction instance is an ECMAScript function object and has the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>. The value of the [[IsClassConstructor]] internal slot for all such instances is *false*.</p>
+      <p>Each GeneratorFunction instance has the following own properties:</p>
+
+      <emu-clause id="sec-generatorfunction-instances-length">
+        <h1>length</h1>
+        <p>The specification for the *"length"* property of Function instances given in <emu-xref href="#sec-function-instances-length"></emu-xref> also applies to GeneratorFunction instances.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-generatorfunction-instances-name">
+        <h1>name</h1>
+        <p>The specification for the *"name"* property of Function instances given in <emu-xref href="#sec-function-instances-name"></emu-xref> also applies to GeneratorFunction instances.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-generatorfunction-instances-prototype">
+        <h1>prototype</h1>
+        <p>Whenever a GeneratorFunction instance is created another ordinary object is also created and is the initial value of the generator function's *"prototype"* property. The value of the prototype property is used to initialize the [[Prototype]] internal slot of a newly created Generator when the generator function object is invoked using [[Call]].</p>
+        <p>This property has the attributes { [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <emu-note>
+          <p>Unlike Function instances, the object that is the value of a GeneratorFunction's *"prototype"* property does not have a *"constructor"* property whose value is the GeneratorFunction instance.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

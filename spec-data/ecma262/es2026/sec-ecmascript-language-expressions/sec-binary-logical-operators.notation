@@ -1,0 +1,46 @@
+clause sec-binary-logical-operators
+
+  grammar
+    LogicalANDExpression[In, Yield, Await] :
+      BitwiseORExpression[?In, ?Yield, ?Await]
+      LogicalANDExpression[?In, ?Yield, ?Await] `&&` BitwiseORExpression[?In, ?Yield, ?Await]
+
+    LogicalORExpression[In, Yield, Await] :
+      LogicalANDExpression[?In, ?Yield, ?Await]
+      LogicalORExpression[?In, ?Yield, ?Await] `||` LogicalANDExpression[?In, ?Yield, ?Await]
+
+    CoalesceExpression[In, Yield, Await] :
+      CoalesceExpressionHead[?In, ?Yield, ?Await] `??` BitwiseORExpression[?In, ?Yield, ?Await]
+
+    CoalesceExpressionHead[In, Yield, Await] :
+      CoalesceExpression[?In, ?Yield, ?Await]
+      BitwiseORExpression[?In, ?Yield, ?Await]
+
+    ShortCircuitExpression[In, Yield, Await] :
+      LogicalORExpression[?In, ?Yield, ?Await]
+      CoalesceExpression[?In, ?Yield, ?Await]
+
+clause sec-binary-logical-operators-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule LogicalANDExpression : LogicalANDExpression `&&` BitwiseORExpression
+    let lRef = ? Evaluation of |LogicalANDExpression|
+    let lVal = ? GetValue(lRef)
+    if ToBoolean(lVal) is false then return lVal
+    let rRef = ? Evaluation of |BitwiseORExpression|
+    return ? GetValue(rRef)
+
+  rule LogicalORExpression : LogicalORExpression `||` LogicalANDExpression
+    let lRef = ? Evaluation of |LogicalORExpression|
+    let lVal = ? GetValue(lRef)
+    if ToBoolean(lVal) is true then return lVal
+    let rRef = ? Evaluation of |LogicalANDExpression|
+    return ? GetValue(rRef)
+
+  rule CoalesceExpression : CoalesceExpressionHead `??` BitwiseORExpression
+    let lRef = ? Evaluation of |CoalesceExpressionHead|
+    let lVal = ? GetValue(lRef)
+    if lVal is not one of (undefined, null) then return lVal
+    let rRef = ? Evaluation of |BitwiseORExpression|
+    return ? GetValue(rRef)

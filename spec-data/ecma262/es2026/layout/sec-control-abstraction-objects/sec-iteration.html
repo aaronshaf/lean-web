@@ -1,0 +1,706 @@
+  <emu-clause id="sec-iteration">
+    <h1>Iteration</h1>
+
+    <emu-clause id="sec-common-iteration-interfaces">
+      <h1>Common Iteration Interfaces</h1>
+      <p>An interface is a set of property keys whose associated values match a specific specification. Any object that provides all the properties as described by an interface's specification <em>conforms</em> to that interface. An interface is not represented by a distinct object. There may be many separately implemented objects that conform to any interface. An individual object may conform to multiple interfaces.</p>
+
+      <emu-clause id="sec-iterable-interface">
+        <h1>The Iterable Interface</h1>
+        <p>The <dfn variants="iterable,iterables,iterable object,iterable objects">iterable interface</dfn> includes the property described in <emu-xref href="#table-iterable-interface-required-properties"></emu-xref>:</p>
+        <emu-table id="table-iterable-interface-required-properties" caption="Iterable Interface Required Properties" oldids="table-52">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Property
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Requirements
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                `%Symbol.iterator%`
+              </td>
+              <td>
+                a function that returns an iterator object
+              </td>
+              <td>
+                The returned object must conform to the iterator interface.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-iterator-interface">
+        <h1>The Iterator Interface</h1>
+        <p>An object that implements the <dfn variants="iterator object,iterator objects,iterator,iterators">iterator interface</dfn> must include the property in <emu-xref href="#table-iterator-interface-required-properties"></emu-xref>. Such objects may also implement the properties in <emu-xref href="#table-iterator-interface-optional-properties"></emu-xref>.</p>
+        <emu-table id="table-iterator-interface-required-properties" caption="Iterator Interface Required Properties" oldids="table-53">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Property
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Requirements
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                *"next"*
+              </td>
+              <td>
+                a function that returns an IteratorResult object
+              </td>
+              <td>
+                The returned object must conform to the IteratorResult interface. If a previous call to the `next` method of an iterator has returned an IteratorResult object whose *"done"* property is *true*, then all subsequent calls to the `next` method of that object should also return an IteratorResult object whose *"done"* property is *true*. However, this requirement is not enforced.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+        <emu-note>
+          <p>Arguments may be passed to the `next` function but their interpretation and validity is dependent upon the target iterator. The for-of statement and other common users of iterators do not pass any arguments, so iterator objects that expect to be used in such a manner must be prepared to deal with being called with no arguments.</p>
+        </emu-note>
+        <emu-table id="table-iterator-interface-optional-properties" caption="Iterator Interface Optional Properties" oldids="table-54">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Property
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Requirements
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                *"return"*
+              </td>
+              <td>
+                a function that returns an IteratorResult object
+              </td>
+              <td>
+                The returned object must conform to the IteratorResult interface. Invoking this method notifies the iterator object that the caller does not intend to make any more `next` method calls to the iterator. The returned IteratorResult object will typically have a *"done"* property whose value is *true*, and a *"value"* property with the value passed as the argument of the `return` method. However, this requirement is not enforced.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                *"throw"*
+              </td>
+              <td>
+                a function that returns an IteratorResult object
+              </td>
+              <td>
+                The returned object must conform to the IteratorResult interface. Invoking this method notifies the iterator object that the caller has detected an error condition. The argument may be used to identify the error condition and typically will be an exception object. A typical response is to `throw` the value passed as the argument. If the method does not `throw`, the returned IteratorResult object will typically have a *"done"* property whose value is *true*.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+        <emu-note>
+          <p>Typically callers of these methods should check for their existence before invoking them. Certain ECMAScript language features including `for`-`of`, `yield*`, and array destructuring call these methods after performing an existence check. Most ECMAScript library functions that accept iterable objects as arguments also conditionally call them.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-asynciterable-interface">
+        <h1>The Async Iterable Interface</h1>
+        <p>The <dfn variants="async iterable,async iterables,async iterable object,async iterable objects">async iterable interface</dfn> includes the properties described in <emu-xref href="#table-async-iterable"></emu-xref>:</p>
+        <emu-table id="table-async-iterable" caption="Async Iterable Interface Required Properties">
+          <table>
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Value</th>
+                <th>Requirements</th>
+              </tr>
+            </thead>
+            <tr>
+              <td>`%Symbol.asyncIterator%`</td>
+              <td>a function that returns an async iterator object</td>
+              <td>The returned object must conform to the async iterator interface.</td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-asynciterator-interface">
+        <h1>The Async Iterator Interface</h1>
+        <p>An object that implements the <dfn variants="async iterator object,async iterator objects,async iterator,async iterators">async iterator interface</dfn> must include the properties in <emu-xref href="#table-async-iterator-required"></emu-xref>. Such objects may also implement the properties in <emu-xref href="#table-async-iterator-optional"></emu-xref>.</p>
+        <emu-table id="table-async-iterator-required" caption="Async Iterator Interface Required Properties">
+          <table>
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Value</th>
+                <th>Requirements</th>
+              </tr>
+            </thead>
+            <tr>
+              <td>*"next"*</td>
+              <td>a function that returns a promise for an IteratorResult object</td>
+              <td>
+                <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. If a previous call to the `next` method of an async iterator has returned a promise for an IteratorResult object whose *"done"* property is *true*, then all subsequent calls to the `next` method of that object should also return a promise for an IteratorResult object whose *"done"* property is *true*. However, this requirement is not enforced.</p>
+
+                <p>Additionally, the IteratorResult object that serves as a fulfillment value should have a *"value"* property whose value is not a promise (or "thenable"). However, this requirement is also not enforced.</p>
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+        <emu-note>
+          <p>Arguments may be passed to the `next` function but their interpretation and validity is dependent upon the target async iterator. The `for`-`await`-`of` statement and other common users of async iterators do not pass any arguments, so async iterator objects that expect to be used in such a manner must be prepared to deal with being called with no arguments.</p>
+        </emu-note>
+        <emu-table id="table-async-iterator-optional" caption="Async Iterator Interface Optional Properties">
+          <table>
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Value</th>
+                <th>Requirements</th>
+              </tr>
+            </thead>
+            <tr>
+              <td>*"return"*</td>
+              <td>a function that returns a promise for an IteratorResult object</td>
+              <td>
+                <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. Invoking this method notifies the async iterator object that the caller does not intend to make any more `next` method calls to the async iterator. The returned promise will fulfill with an IteratorResult object which will typically have a *"done"* property whose value is *true*, and a *"value"* property with the value passed as the argument of the `return` method. However, this requirement is not enforced.</p>
+
+                <p>Additionally, the IteratorResult object that serves as a fulfillment value should have a *"value"* property whose value is not a promise (or "thenable"). If the argument value is used in the typical manner, then if it is a rejected promise, a promise rejected with the same reason should be returned; if it is a fulfilled promise, then its fulfillment value should be used as the *"value"* property of the returned promise's IteratorResult object fulfillment value. However, these requirements are also not enforced.</p>
+              </td>
+            </tr>
+            <tr>
+              <td>*"throw"*</td>
+              <td>a function that returns a promise for an IteratorResult object</td>
+              <td>
+                <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. Invoking this method notifies the async iterator object that the caller has detected an error condition. The argument may be used to identify the error condition and typically will be an exception object. A typical response is to return a rejected promise which rejects with the value passed as the argument.</p>
+
+                <p>If the returned promise is fulfilled, the IteratorResult object fulfillment value will typically have a *"done"* property whose value is *true*. Additionally, it should have a *"value"* property whose value is not a promise (or "thenable"), but this requirement is not enforced.</p>
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+        <emu-note>
+          <p>Typically callers of these methods should check for their existence before invoking them. Certain ECMAScript language features including `for`-`await`-`of` and `yield*` call these methods after performing an existence check.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-iteratorresult-interface">
+        <h1>The IteratorResult Interface</h1>
+        <p>The <dfn variants="IteratorResult object,IteratorResult objects">IteratorResult interface</dfn> includes the properties listed in <emu-xref href="#table-iteratorresult-interface-properties"></emu-xref>:</p>
+        <emu-table id="table-iteratorresult-interface-properties" caption="IteratorResult Interface Properties" oldids="table-55">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Property
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Requirements
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                *"done"*
+              </td>
+              <td>
+                a Boolean
+              </td>
+              <td>
+                This is the result status of an iterator `next` method call. If the end of the iterator was reached *"done"* is *true*. If the end was not reached *"done"* is *false* and a value is available. If a *"done"* property (either own or inherited) does not exist, it is considered to have the value *false*.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                *"value"*
+              </td>
+              <td>
+                an ECMAScript language value
+              </td>
+              <td>
+                If done is *false*, this is the current iteration element value. If done is *true*, this is the return value of the iterator, if it supplied one. If the iterator does not have a return value, *"value"* is *undefined*. In that case, the *"value"* property may be absent from the conforming object if it does not inherit an explicit *"value"* property.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-iterator-helper-objects">
+      <h1>Iterator Helper Objects</h1>
+      <p>An <dfn variants="Iterator Helper objects">Iterator Helper object</dfn> is an ordinary object that represents a lazy transformation of some specific source iterator object. There is not a named constructor for Iterator Helper objects. Instead, Iterator Helper objects are created by calling certain methods of Iterator instance objects.</p>
+
+      <emu-clause id="sec-%iteratorhelperprototype%-object">
+        <h1>The %IteratorHelperPrototype% Object</h1>
+        <p>The <dfn>%IteratorHelperPrototype%</dfn> object:</p>
+        <ul>
+          <li>has properties that are inherited by all Iterator Helper objects.</li>
+          <li>is an ordinary object.</li>
+          <li>has a [[Prototype]] internal slot whose value is %Iterator.prototype%.</li>
+          <li>has the following properties:</li>
+        </ul>
+
+        <emu-clause id="sec-%iteratorhelperprototype%.next" type="built-in function">
+          <h1>{{header}}</h1>
+          <emu-alg>
+            1. Return ? GeneratorResume(*this* value, *undefined*, *"Iterator Helper"*).
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-%iteratorhelperprototype%.return" type="built-in function">
+          <h1>{{header}}</h1>
+          <emu-alg>
+            1. Let _O_ be *this* value.
+            1. Perform ? RequireInternalSlot(_O_, [[UnderlyingIterators]]).
+            1. Assert: _O_ has a [[GeneratorState]] internal slot.
+            1. If _O_.[[GeneratorState]] is ~suspended-start~, then
+              1. Set _O_.[[GeneratorState]] to ~completed~.
+              1. NOTE: Once a generator enters the completed state it never leaves it and its associated execution context is never resumed. Any execution state associated with _O_ can be discarded at this point.
+              1. Perform ? IteratorCloseAll(_O_.[[UnderlyingIterators]], NormalCompletion(~unused~)).
+              1. Return CreateIteratorResultObject(*undefined*, *true*).
+            1. Let _C_ be ReturnCompletion(*undefined*).
+            1. Return ? GeneratorResumeAbrupt(_O_, _C_, *"Iterator Helper"*).
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-%iteratorhelperprototype%-%symbol.tostringtag%">
+          <h1>%IteratorHelperPrototype% [ %Symbol.toStringTag% ]</h1>
+          <p>The initial value of the %Symbol.toStringTag% property is the String value *"Iterator Helper"*.</p>
+          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-iterator-objects">
+      <h1>Iterator Objects</h1>
+
+      <emu-clause id="sec-iterator-constructor">
+        <h1>The Iterator Constructor</h1>
+        <p>The <dfn>Iterator</dfn> constructor:</p>
+        <ul>
+          <li>is <dfn>%Iterator%</dfn>.</li>
+          <li>is the initial value of the *"Iterator"* property of the global object.</li>
+          <li>is designed to be subclassable. It may be used as the value of an *extends* clause of a class definition.</li>
+        </ul>
+
+        <emu-clause id="sec-iterator" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This function performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-properties-of-the-iterator-constructor">
+        <h1>Properties of the Iterator Constructor</h1>
+        <p>The Iterator constructor:</p>
+        <ul>
+          <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+          <li>has the following properties:</li>
+        </ul>
+
+        <emu-clause id="sec-iterator.concat" type="built-in function">
+          <h1>{{header}}</h1>
+          <emu-alg>
+            1. Let _iterables_ be a new empty List.
+            1. For each element _item_ of _items_, do
+              1. If _item_ is not an Object, throw a *TypeError* exception.
+              1. Let _method_ be ? GetMethod(_item_, %Symbol.iterator%).
+              1. If _method_ is *undefined*, throw a *TypeError* exception.
+              1. Append the Record { [[OpenMethod]]: _method_, [[Iterable]]: _item_ } to _iterables_.
+            1. Let _closure_ be a new Abstract Closure with no parameters that captures _iterables_ and performs the following steps when called:
+              1. For each Record _iterable_ of _iterables_, do
+                1. Let _iter_ be ? Call(_iterable_.[[OpenMethod]], _iterable_.[[Iterable]]).
+                1. If _iter_ is not an Object, throw a *TypeError* exception.
+                1. Let _iteratorRecord_ be ? GetIteratorDirect(_iter_).
+                1. Let _innerAlive_ be *true*.
+                1. Repeat, while _innerAlive_ is *true*,
+                  1. Let _innerValue_ be ? IteratorStepValue(_iteratorRecord_).
+                  1. If _innerValue_ is ~done~, then
+                    1. Set _innerAlive_ to *false*.
+                  1. Else,
+                    1. Let _completion_ be Completion(Yield(_innerValue_)).
+                    1. If _completion_ is an abrupt completion, then
+                      1. Return ? IteratorClose(_iteratorRecord_, _completion_).
+              1. Return ReturnCompletion(*undefined*).
+            1. Let _gen_ be CreateIteratorFromClosure(_closure_, *"Iterator Helper"*, %IteratorHelperPrototype%, « [[UnderlyingIterators]] »).
+            1. Set _gen_.[[UnderlyingIterators]] to a new empty List.
+            1. Return _gen_.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.from" type="built-in function">
+          <h1>{{header}}</h1>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+
+          <emu-clause id="sec-%wrapforvaliditeratorprototype%-object">
+            <h1>The %WrapForValidIteratorPrototype% Object</h1>
+            <p>The <dfn>%WrapForValidIteratorPrototype%</dfn> object:</p>
+            <ul>
+              <li>is an ordinary object.</li>
+              <li>has a [[Prototype]] internal slot whose value is %Iterator.prototype%.</li>
+            </ul>
+
+            <emu-clause id="sec-%wrapforvaliditeratorprototype%.next" type="built-in function">
+              <h1>{{header}}</h1>
+              <emu-alg>
+                1. Let _O_ be *this* value.
+                1. Perform ? RequireInternalSlot(_O_, [[Iterated]]).
+                1. Let _iteratorRecord_ be _O_.[[Iterated]].
+                1. Return ? Call(_iteratorRecord_.[[NextMethod]], _iteratorRecord_.[[Iterator]]).
+              </emu-alg>
+            </emu-clause>
+
+            <emu-clause id="sec-%wrapforvaliditeratorprototype%.return" type="built-in function">
+              <h1>{{header}}</h1>
+              <emu-alg>
+                1. Let _O_ be *this* value.
+                1. Perform ? RequireInternalSlot(_O_, [[Iterated]]).
+                1. Let _iterator_ be _O_.[[Iterated]].[[Iterator]].
+                1. Assert: _iterator_ is an Object.
+                1. Let _returnMethod_ be ? GetMethod(_iterator_, *"return"*).
+                1. If _returnMethod_ is *undefined*, then
+                  1. Return CreateIteratorResultObject(*undefined*, *true*).
+                1. Return ? Call(_returnMethod_, _iterator_).
+              </emu-alg>
+            </emu-clause>
+          </emu-clause>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype">
+          <h1>Iterator.prototype</h1>
+          <p>The initial value of Iterator.prototype is the Iterator prototype object.</p>
+          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause oldids="sec-%iteratorprototype%-object" id="sec-%iterator.prototype%-object">
+        <h1>Properties of the Iterator Prototype Object</h1>
+        <p>The <dfn>Iterator prototype object</dfn>:</p>
+        <ul>
+          <li>is <dfn>%Iterator.prototype%</dfn>.</li>
+          <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+          <li>is an ordinary object.</li>
+        </ul>
+        <emu-note>
+          <p>All objects defined in this specification that implement the iterator interface also inherit from %Iterator.prototype%. ECMAScript code may also define objects that inherit from %Iterator.prototype%. %Iterator.prototype% provides a place where additional methods that are applicable to all iterator objects may be added.</p>
+          <p>The following expression is one way that ECMAScript code can access the %Iterator.prototype% object:</p>
+          <pre><code class="javascript">Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()))</code></pre>
+        </emu-note>
+
+        <emu-clause id="sec-iterator.prototype.constructor">
+          <h1>Iterator.prototype.constructor</h1>
+          <p>`Iterator.prototype.constructor` is an accessor property with attributes { [[Enumerable]]: *false*, [[Configurable]]: *true* }. The [[Get]] and [[Set]] attributes are defined as follows:</p>
+
+          <emu-clause id="sec-get-iterator.prototype.constructor" type="built-in function">
+            <h1>{{header}}</h1>
+            <p>The value of the [[Get]] attribute is a built-in function that requires no arguments. It performs the following steps when called:</p>
+            <emu-alg>
+              {{steps}}
+            </emu-alg>
+          </emu-clause>
+
+          <emu-clause id="sec-set-iterator.prototype.constructor" type="built-in function">
+            <h1>{{header}}</h1>
+            <p>The value of the [[Set]] attribute is a built-in function that takes an argument _{{param}}_. It performs the following steps when called:</p>
+            <emu-alg>
+              1. Perform ? SetterThatIgnoresPrototypeProperties(*this* value, %Iterator.prototype%, *"constructor"*, _v_).
+              1. Return *undefined*.
+            </emu-alg>
+          </emu-clause>
+
+          <emu-note>
+            <p>Unlike the *"constructor"* property on most built-in prototypes, for web-compatibility reasons this property must be an accessor.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.drop" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.every" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.filter" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.find" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.flatmap" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.foreach" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.map" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.reduce" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.some" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.take" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype.toarray" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause oldids="sec-%iteratorprototype%-@@iterator,sec-%iteratorprototype%-%symbol.iterator%" id="sec-iterator.prototype-%symbol.iterator%" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This function performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <p>The value of the *"name"* property of this function is *"[Symbol.iterator]"*.</p>
+        </emu-clause>
+
+        <emu-clause id="sec-iterator.prototype-%symbol.tostringtag%">
+          <h1>Iterator.prototype [ %Symbol.toStringTag% ]</h1>
+          <p>`Iterator.prototype[%Symbol.toStringTag%]` is an accessor property with attributes { [[Enumerable]]: *false*, [[Configurable]]: *true* }. The [[Get]] and [[Set]] attributes are defined as follows:</p>
+
+          <emu-clause id="sec-get-iterator.prototype-%symbol.tostringtag%" type="built-in function">
+            <h1>{{header}}</h1>
+            <p>The value of the [[Get]] attribute is a built-in function that requires no arguments. It performs the following steps when called:</p>
+            <emu-alg>
+              {{steps}}
+            </emu-alg>
+          </emu-clause>
+
+          <emu-clause id="sec-set-iterator.prototype-%symbol.tostringtag%" type="built-in function">
+            <h1>{{header}}</h1>
+            <p>The value of the [[Set]] attribute is a built-in function that takes an argument _{{param}}_. It performs the following steps when called:</p>
+            <emu-alg>
+              1. Perform ? SetterThatIgnoresPrototypeProperties(*this* value, %Iterator.prototype%, %Symbol.toStringTag%, _v_).
+              1. Return *undefined*.
+            </emu-alg>
+          </emu-clause>
+
+          <emu-note>
+            <p>Unlike the %Symbol.toStringTag% property on most built-in prototypes, for web-compatibility reasons this property must be an accessor.</p>
+          </emu-note>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-asynciteratorprototype">
+      <h1>The %AsyncIteratorPrototype% Object</h1>
+      <p>The <dfn>%AsyncIteratorPrototype%</dfn> object:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>is an ordinary object.</li>
+      </ul>
+      <emu-note>
+        <p>All objects defined in this specification that implement the async iterator interface also inherit from %AsyncIteratorPrototype%. ECMAScript code may also define objects that inherit from %AsyncIteratorPrototype%. The %AsyncIteratorPrototype% object provides a place where additional methods that are applicable to all async iterator objects may be added.</p>
+      </emu-note>
+
+      <emu-clause oldids="sec-asynciteratorprototype-asynciterator" id="sec-%asynciteratorprototype%-%symbol.asynciterator%" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>The value of the *"name"* property of this function is *"[Symbol.asyncIterator]"*.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-async-from-sync-iterator-objects">
+      <h1>Async-from-Sync Iterator Objects</h1>
+      <p>An <dfn variants="Async-from-Sync Iterator objects">Async-from-Sync Iterator object</dfn> is an async iterator that adapts a specific synchronous iterator. Async-from-Sync Iterator objects are never directly accessible to ECMAScript code. There is not a named constructor for Async-from-Sync Iterator objects. Instead, Async-from-Sync Iterator objects are created by the CreateAsyncFromSyncIterator abstract operation as needed.</p>
+
+      <emu-clause id="sec-createasyncfromsynciterator" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to create an async Iterator Record from a synchronous Iterator Record.</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%asyncfromsynciteratorprototype%-object">
+        <h1>The %AsyncFromSyncIteratorPrototype% Object</h1>
+        <p>The <dfn>%AsyncFromSyncIteratorPrototype%</dfn> object:</p>
+        <ul>
+          <li>has properties that are inherited by all Async-from-Sync Iterator objects.</li>
+          <li>is an ordinary object.</li>
+          <li>has a [[Prototype]] internal slot whose value is %AsyncIteratorPrototype%.</li>
+          <li>is never directly accessible to ECMAScript code.</li>
+          <li>has the following properties:</li>
+        </ul>
+
+        <emu-clause id="sec-%asyncfromsynciteratorprototype%.next" type="built-in function">
+          <h1>{{header}}</h1>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-%asyncfromsynciteratorprototype%.return" type="built-in function">
+          <h1>{{header}}</h1>
+
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-%asyncfromsynciteratorprototype%.throw" type="built-in function">
+          <h1>{{header}}</h1>
+          <emu-note>In this specification, _value_ is always provided, but is left optional for consistency with <emu-xref title href="#sec-%asyncfromsynciteratorprototype%.return"></emu-xref>.</emu-note>
+
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-properties-of-async-from-sync-iterator-instances">
+        <h1>Properties of Async-from-Sync Iterator Instances</h1>
+        <p>Async-from-Sync Iterator instances are ordinary objects that inherit properties from the %AsyncFromSyncIteratorPrototype% intrinsic object. Async-from-Sync Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-async-from-sync-iterator-internal-slots"></emu-xref>.</p>
+        <emu-table id="table-async-from-sync-iterator-internal-slots" caption="Internal Slots of Async-from-Sync Iterator Instances">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Internal Slot
+                </th>
+                <th>
+                  Type
+                </th>
+                <th>
+                  Description
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                [[SyncIteratorRecord]]
+              </td>
+              <td>
+                an Iterator Record
+              </td>
+              <td>
+                Represents the original synchronous iterator which is being adapted.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncfromsynciteratorcontinuation" type="abstract operation" oldids="sec-async-from-sync-iterator-value-unwrap-functions">
+        <h1>
+          AsyncFromSyncIteratorContinuation (
+            _result_: an Object,
+            _promiseCapability_: a PromiseCapability Record for an intrinsic %Promise%,
+            _syncIteratorRecord_: an Iterator Record,
+            _closeOnRejection_: a Boolean,
+          ): a Promise
+        </h1>
+        <dl class="header">
+        </dl>
+
+        <emu-alg>
+          1. NOTE: Because _promiseCapability_ is derived from the intrinsic %Promise%, the calls to _promiseCapability_.[[Reject]] entailed by the use IfAbruptRejectPromise below are guaranteed not to throw.
+          1. Let _done_ be Completion(IteratorComplete(_result_)).
+          1. IfAbruptRejectPromise(_done_, _promiseCapability_).
+          1. Let _value_ be Completion(IteratorValue(_result_)).
+          1. IfAbruptRejectPromise(_value_, _promiseCapability_).
+          1. Let _valueWrapper_ be Completion(PromiseResolve(%Promise%, _value_)).
+          1. If _valueWrapper_ is an abrupt completion, _done_ is *false*, and _closeOnRejection_ is *true*, then
+            1. Set _valueWrapper_ to Completion(IteratorClose(_syncIteratorRecord_, _valueWrapper_)).
+          1. IfAbruptRejectPromise(_valueWrapper_, _promiseCapability_).
+          1. Let _unwrap_ be a new Abstract Closure with parameters (_v_) that captures _done_ and performs the following steps when called:
+            1. Return CreateIteratorResultObject(_v_, _done_).
+          1. Let _onFulfilled_ be CreateBuiltinFunction(_unwrap_, 1, *""*, « »).
+          1. NOTE: _onFulfilled_ is used when processing the *"value"* property of an IteratorResult object in order to wait for its value if it is a promise and re-package the result in a new "unwrapped" IteratorResult object.
+          1. If _done_ is *true*, or if _closeOnRejection_ is *false*, then
+            1. Let _onRejected_ be *undefined*.
+          1. Else,
+            1. Let _closeIterator_ be a new Abstract Closure with parameters (_error_) that captures _syncIteratorRecord_ and performs the following steps when called:
+              1. Return ? IteratorClose(_syncIteratorRecord_, ThrowCompletion(_error_)).
+            1. Let _onRejected_ be CreateBuiltinFunction(_closeIterator_, 1, *""*, « »).
+            1. NOTE: _onRejected_ is used to close the Iterator when the *"value"* property of an IteratorResult object it yields is a rejected promise.
+          1. Perform PerformPromiseThen(_valueWrapper_, _onFulfilled_, _onRejected_, _promiseCapability_).
+          1. Return _promiseCapability_.[[Promise]].
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

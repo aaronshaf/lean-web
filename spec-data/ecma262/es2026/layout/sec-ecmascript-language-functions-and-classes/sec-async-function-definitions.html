@@ -1,0 +1,125 @@
+  <emu-clause id="sec-async-function-definitions">
+    <h1>Async Function Definitions</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+
+    <emu-note>
+      <p>`await` is parsed as a keyword of an |AwaitExpression| when the <sub>[Await]</sub> parameter is present. The <sub>[Await]</sub> parameter is present in the top level of the following contexts, although the parameter may be absent in some contexts depending on the nonterminals, such as |FunctionBody|:</p>
+      <ul>
+        <li>In an |AsyncFunctionBody|.</li>
+        <li>In the |FormalParameters| of an |AsyncFunctionDeclaration|, |AsyncFunctionExpression|, |AsyncGeneratorDeclaration|, or |AsyncGeneratorExpression|. |AwaitExpression| in this position is a Syntax error via static semantics.</li>
+        <li>In a |Module|.</li>
+      </ul>
+      <p>When |Script| is the syntactic goal symbol, `await` may be parsed as an identifier when the <sub>[Await]</sub> parameter is absent. This includes the following contexts:</p>
+      <ul>
+        <li>Anywhere outside of an |AsyncFunctionBody| or |FormalParameters| of an |AsyncFunctionDeclaration|, |AsyncFunctionExpression|, |AsyncGeneratorDeclaration|, or |AsyncGeneratorExpression|.</li>
+        <li>In the |BindingIdentifier| of a |FunctionExpression|, |GeneratorExpression|, or |AsyncGeneratorExpression|.</li>
+      </ul>
+    </emu-note>
+
+    <emu-note>
+      <p>Unlike |YieldExpression|, it is a Syntax Error to omit the operand of an |AwaitExpression|. You must await something.</p>
+    </emu-note>
+
+    <emu-clause id="sec-async-function-definitions-static-semantics-early-errors">
+      <h1>Static Semantics: Early Errors</h1>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <ul>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+      </ul>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <ul>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+      </ul>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-instantiateasyncfunctionobject" oldids="sec-async-function-definitions-InstantiateFunctionObject" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-instantiateasyncfunctionexpression" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>The |BindingIdentifier| in an |AsyncFunctionExpression| can be referenced from inside the |AsyncFunctionExpression|'s |AsyncFunctionBody| to allow the function to call itself recursively. However, unlike in a |FunctionDeclaration|, the |BindingIdentifier| in a |AsyncFunctionExpression| cannot be referenced from and does not affect the scope enclosing the |AsyncFunctionExpression|.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-evaluateasyncfunctionbody" oldids="sec-async-function-definitions-EvaluateBody" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-async-function-definitions-runtime-semantics-evaluation" type="sdo">
+      <h1>Runtime Semantics: {{rules}}</h1>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

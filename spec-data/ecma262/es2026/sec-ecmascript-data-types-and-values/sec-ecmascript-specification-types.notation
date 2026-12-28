@@ -1,0 +1,247 @@
+clause sec-normalcompletion
+
+  operation NormalCompletion(value: anything except Completion Record): normal skipping return checks
+    return Completion Record { [[Type]]: ~normal~, [[Value]]: value, [[Target]]: ~empty~ }
+
+clause sec-throwcompletion
+
+  operation ThrowCompletion(value: language value): throw
+    return Completion Record { [[Type]]: ~throw~, [[Value]]: value, [[Target]]: ~empty~ }
+
+clause sec-returncompletion
+
+  operation ReturnCompletion(value: language value): return
+    return Completion Record { [[Type]]: ~return~, [[Value]]: value, [[Target]]: ~empty~ }
+
+clause sec-updateempty
+
+  operation UpdateEmpty(completionRecord: Completion Record, value: anything except Completion Record): Completion Record
+    assert if completionRecord is a (return | throw) then completionRecord.[[Value]] is not ~empty~
+    if completionRecord.[[Value]] is not ~empty~ then return ? completionRecord
+    return Completion Record { [[Type]]: completionRecord.[[Type]], [[Value]]: value, [[Target]]: completionRecord.[[Target]] }
+
+clause sec-ispropertyreference
+
+  operation IsPropertyReference(V: Reference Record): Boolean
+    if V.[[Base]] is ~unresolvable~ then return false
+    if V.[[Base]] is an Environment Record then return false
+    return true
+
+clause sec-isunresolvablereference
+
+  operation IsUnresolvableReference(V: Reference Record): Boolean
+    if V.[[Base]] is ~unresolvable~ then return true
+    return false
+
+clause sec-issuperreference
+
+  operation IsSuperReference(V: Reference Record): Boolean
+    if V.[[ThisValue]] is ~empty~ then return false
+    return true
+
+clause sec-isprivatereference
+
+  operation IsPrivateReference(V: Reference Record): Boolean
+    if V.[[ReferencedName]] is a Private Name then return true
+    return false
+
+clause sec-getvalue
+
+  operation GetValue(V: Reference Record | language value): normal(language value) | abrupt
+    if V is not a Reference Record then return V
+    if IsUnresolvableReference(V) is true then throw ReferenceError
+    if IsPropertyReference(V) is true then
+      [step-getvalue-toobject] let baseObj = ? ToObject(V.[[Base]])
+      if IsPrivateReference(V) is true then
+        return ? PrivateGet(baseObj, V.[[ReferencedName]])
+      if V.[[ReferencedName]] is not a property key then
+        set V.[[ReferencedName]] = ? ToPropertyKey(V.[[ReferencedName]])
+      return ? baseObj.[[Get]](V.[[ReferencedName]], GetThisValue(V))
+    let base = V.[[Base]]
+    assert base is an Environment Record
+    return ? base.GetBindingValue(V.[[ReferencedName]], V.[[Strict]])
+
+clause sec-putvalue
+
+  operation PutValue(V: Reference Record | language value, W: language value): normal(~unused~) | abrupt
+    if V is not a Reference Record then throw ReferenceError
+    if IsUnresolvableReference(V) is true then
+      if V.[[Strict]] is true then throw ReferenceError
+      let globalObj = GetGlobalObject()
+      perform ? Set(globalObj, V.[[ReferencedName]], W, false)
+      return ~unused~
+    if IsPropertyReference(V) is true then
+      [step-putvalue-toobject] let baseObj = ? ToObject(V.[[Base]])
+      if IsPrivateReference(V) is true then
+        return ? PrivateSet(baseObj, V.[[ReferencedName]], W)
+      if V.[[ReferencedName]] is not a property key then
+        set V.[[ReferencedName]] = ? ToPropertyKey(V.[[ReferencedName]])
+      let succeeded = ? baseObj.[[Set]](V.[[ReferencedName]], W, GetThisValue(V))
+      if succeeded is false and V.[[Strict]] is true then throw TypeError
+      return ~unused~
+    let base = V.[[Base]]
+    assert base is an Environment Record
+    return ? base.SetMutableBinding(V.[[ReferencedName]], W, V.[[Strict]])
+
+clause sec-getthisvalue
+
+  operation GetThisValue(V: Reference Record): language value
+    assert IsPropertyReference(V) is true
+    if IsSuperReference(V) is true then return V.[[ThisValue]]
+    return V.[[Base]]
+
+clause sec-initializereferencedbinding
+
+  operation InitializeReferencedBinding(V: Reference Record, W: language value): normal(~unused~) | abrupt
+    assert IsUnresolvableReference(V) is false
+    let base = V.[[Base]]
+    assert base is an Environment Record
+    return ? base.InitializeBinding(V.[[ReferencedName]], W)
+
+clause sec-makeprivatereference
+
+  operation MakePrivateReference(baseValue: language value, privateIdentifier: String): Reference Record
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    assert privateEnv is not null
+    let privateName = ResolvePrivateIdentifier(privateEnv, privateIdentifier)
+    return Reference Record { [[Base]]: baseValue, [[ReferencedName]]: privateName, [[Strict]]: true, [[ThisValue]]: ~empty~ }
+
+clause sec-isaccessordescriptor
+
+  operation IsAccessorDescriptor(Desc: Property Descriptor): Boolean
+    if Desc has field [[Get]] then return true
+    if Desc has field [[Set]] then return true
+    return false
+
+clause sec-isdatadescriptor
+
+  operation IsDataDescriptor(Desc: Property Descriptor): Boolean
+    if Desc has field [[Value]] then return true
+    if Desc has field [[Writable]] then return true
+    return false
+
+clause sec-isgenericdescriptor
+
+  operation IsGenericDescriptor(Desc: Property Descriptor): Boolean
+    if IsAccessorDescriptor(Desc) is true then return false
+    if IsDataDescriptor(Desc) is true then return false
+    return true
+
+clause sec-frompropertydescriptor
+
+  operation FromPropertyDescriptor(Desc: Property Descriptor | undefined): Object | undefined
+    if Desc is undefined then return undefined
+    let obj = OrdinaryObjectCreate(%Object.prototype%)
+    assert obj is an ordinary extensible object and #hasNoOwnProperties(obj)
+    if Desc has field [[Value]] then
+      perform ! CreateDataPropertyOrThrow(obj, "value", Desc.[[Value]])
+    if Desc has field [[Writable]] then
+      perform ! CreateDataPropertyOrThrow(obj, "writable", Desc.[[Writable]])
+    if Desc has field [[Get]] then
+      perform ! CreateDataPropertyOrThrow(obj, "get", Desc.[[Get]])
+    if Desc has field [[Set]] then
+      perform ! CreateDataPropertyOrThrow(obj, "set", Desc.[[Set]])
+    if Desc has field [[Enumerable]] then
+      perform ! CreateDataPropertyOrThrow(obj, "enumerable", Desc.[[Enumerable]])
+    if Desc has field [[Configurable]] then
+      perform ! CreateDataPropertyOrThrow(obj, "configurable", Desc.[[Configurable]])
+    return obj
+
+clause sec-topropertydescriptor
+
+  operation ToPropertyDescriptor(Obj: language value): normal(Property Descriptor) | throw
+    if Obj is not an Object then throw TypeError
+    let desc = #newRecord(~Property Descriptor~)
+    let hasEnumerable = ? HasProperty(Obj, "enumerable")
+    if hasEnumerable is true then
+      let enumerable = ToBoolean(? Get(Obj, "enumerable"))
+      set desc.[[Enumerable]] = enumerable
+    let hasConfigurable = ? HasProperty(Obj, "configurable")
+    if hasConfigurable is true then
+      let configurable = ToBoolean(? Get(Obj, "configurable"))
+      set desc.[[Configurable]] = configurable
+    let hasValue = ? HasProperty(Obj, "value")
+    if hasValue is true then
+      let value = ? Get(Obj, "value")
+      set desc.[[Value]] = value
+    let hasWritable = ? HasProperty(Obj, "writable")
+    if hasWritable is true then
+      let writable = ToBoolean(? Get(Obj, "writable"))
+      set desc.[[Writable]] = writable
+    let hasGet = ? HasProperty(Obj, "get")
+    if hasGet is true then
+      let getter = ? Get(Obj, "get")
+      if IsCallable(getter) is false and getter is not undefined then throw TypeError
+      set desc.[[Get]] = getter
+    let hasSet = ? HasProperty(Obj, "set")
+    if hasSet is true then
+      let setter = ? Get(Obj, "set")
+      if IsCallable(setter) is false and setter is not undefined then throw TypeError
+      set desc.[[Set]] = setter
+    if desc has field [[Get]] or desc has field [[Set]] then
+      if desc has field [[Value]] or desc has field [[Writable]] then throw TypeError
+    return desc
+
+clause sec-completepropertydescriptor
+
+  operation CompletePropertyDescriptor(Desc: Property Descriptor): ~unused~
+    let like = Record { [[Value]]: undefined, [[Writable]]: false, [[Get]]: undefined, [[Set]]: undefined, [[Enumerable]]: false, [[Configurable]]: false }
+    if IsGenericDescriptor(Desc) is true or IsDataDescriptor(Desc) is true then
+      if Desc has no field [[Value]] then set Desc.[[Value]] = like.[[Value]]
+      if Desc has no field [[Writable]] then set Desc.[[Writable]] = like.[[Writable]]
+    else
+      if Desc has no field [[Get]] then set Desc.[[Get]] = like.[[Get]]
+      if Desc has no field [[Set]] then set Desc.[[Set]] = like.[[Set]]
+    if Desc has no field [[Enumerable]] then set Desc.[[Enumerable]] = like.[[Enumerable]]
+    if Desc has no field [[Configurable]] then set Desc.[[Configurable]] = like.[[Configurable]]
+    return ~unused~
+
+clause sec-createbytedatablock
+
+  operation CreateByteDataBlock(size: nonnegative integer): normal(Data Block) | throw
+    if size > 2 ^ 53 - 1 then throw RangeError
+    let db = #newDataBlock(size)
+    #zeroBytes(db)
+    return db
+
+clause sec-createsharedbytedatablock
+
+  operation CreateSharedByteDataBlock(size: nonnegative integer): normal(Shared Data Block) | throw
+    let db = #newSharedDataBlock(size)
+    let AR = #agentRecord()
+    let execution = AR.[[CandidateExecution]]
+    let eventsRecord = the r in execution.[[EventsRecords]] satisfying (r.[[AgentSignifier]] is AgentSignifier())
+    let zero = « 0 »
+    for each i in #integersFromTo(0, #byteCount(db) - 1)
+      #append(WriteSharedMemory { [[Order]]: ~init~, [[NoTear]]: true, [[Block]]: db, [[ByteIndex]]: i, [[ElementSize]]: 1, [[Payload]]: zero }, eventsRecord.[[EventList]])
+    return db
+
+clause sec-copydatablockbytes
+
+  operation CopyDataBlockBytes(toBlock: Data Block | Shared Data Block, toIndex: nonnegative integer, fromBlock: Data Block | Shared Data Block, fromIndex: nonnegative integer, count: nonnegative integer): ~unused~
+    assert fromBlock is not toBlock
+    let fromSize = #byteCount(fromBlock)
+    assert fromIndex + count <= fromSize
+    let toSize = #byteCount(toBlock)
+    assert toIndex + count <= toSize
+    while count > 0
+      if fromBlock is a Shared Data Block then
+        let AR = #agentRecord()
+        let execution = AR.[[CandidateExecution]]
+        let eventsRecord = the r in execution.[[EventsRecords]] satisfying (r.[[AgentSignifier]] is AgentSignifier())
+        let bytes = « #anyByte() »
+        note "In implementations, _bytes_ is the result of a non-atomic read instruction on the underlying hardware. The nondeterminism is a semantic prescription of the memory model to describe observable behaviour of hardware with weak consistency."
+        let readEvent = ReadSharedMemory { [[Order]]: ~unordered~, [[NoTear]]: true, [[Block]]: fromBlock, [[ByteIndex]]: fromIndex, [[ElementSize]]: 1 }
+        #append(readEvent, eventsRecord.[[EventList]])
+        #append(Chosen Value Record { [[Event]]: readEvent, [[ChosenValue]]: bytes }, execution.[[ChosenValues]])
+        if toBlock is a Shared Data Block then
+          #append(WriteSharedMemory { [[Order]]: ~unordered~, [[NoTear]]: true, [[Block]]: toBlock, [[ByteIndex]]: toIndex, [[ElementSize]]: 1, [[Payload]]: bytes }, eventsRecord.[[EventList]])
+        else
+          set toBlock[toIndex] = bytes[0]
+      else
+        assert toBlock is not a Shared Data Block
+        set toBlock[toIndex] = fromBlock[fromIndex]
+      set toIndex = toIndex + 1
+      set fromIndex = fromIndex + 1
+      set count = count - 1
+    return ~unused~

@@ -1,0 +1,30 @@
+clause sec-finalization-registry-cleanup-callback
+
+  function FinalizationRegistry(cleanupCallback)
+    if NewTarget is undefined then throw TypeError
+    if IsCallable(cleanupCallback) is false then throw TypeError
+    let finalizationRegistry = ? OrdinaryCreateFromConstructor(NewTarget, "%FinalizationRegistry.prototype%", « [[Realm]], [[CleanupCallback]], [[Cells]] »)
+    let fn = #activeFunction()
+    set finalizationRegistry.[[Realm]] = fn.[[Realm]]
+    set finalizationRegistry.[[CleanupCallback]] = HostMakeJobCallback(cleanupCallback)
+    set finalizationRegistry.[[Cells]] = « »
+    return finalizationRegistry
+
+clause sec-finalization-registry.prototype.register
+
+  function FinalizationRegistry.prototype.register(target, heldValue, optional unregisterToken)
+    let finalizationRegistry = this
+    perform ? RequireInternalSlot(finalizationRegistry, [[Cells]])
+    if CanBeHeldWeakly(target) is false then throw TypeError
+    if SameValue(target, heldValue) is true then throw TypeError
+    if CanBeHeldWeakly(unregisterToken) is false then
+      if unregisterToken is not undefined then throw TypeError
+      set unregisterToken = ~empty~
+    let cell = Record { [[WeakRefTarget]]: target, [[HeldValue]]: heldValue, [[UnregisterToken]]: unregisterToken }
+    #append(cell, finalizationRegistry.[[Cells]])
+    return undefined
+
+clause sec-finalization-registry.prototype.unregister
+
+  function FinalizationRegistry.prototype.unregister(unregisterToken)
+    untranscribed

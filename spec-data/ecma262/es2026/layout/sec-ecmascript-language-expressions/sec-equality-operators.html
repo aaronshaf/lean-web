@@ -1,0 +1,55 @@
+  <emu-clause id="sec-equality-operators">
+    <h1>Equality Operators</h1>
+    <emu-note>
+      <p>The result of evaluating an equality operator is always of type Boolean, reflecting whether the relationship named by the operator holds between its two operands.</p>
+    </emu-note>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+
+    <emu-clause id="sec-equality-operators-runtime-semantics-evaluation" type="sdo">
+      <h1>Runtime Semantics: {{rules}}</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>The equality operators maintain the following invariants:</p>
+        <ul>
+          <li>
+            `A != B` is equivalent to `!(A == B)`.
+          </li>
+          <li>
+            `A == B` is equivalent to `B == A`, except in the order of evaluation of `A` and `B`.
+          </li>
+        </ul>
+      </emu-note>
+      <emu-note>
+        <p>The equality operator is not always transitive. For example, there might be two distinct String objects, each representing the same String value; each String object would be considered equal to the String value by the `==` operator, but the two String objects would not be equal to each other. For example:</p>
+        <ul>
+          <li>
+            `new String("a") == "a"` and `"a" == new String("a")` are both *true*.
+          </li>
+          <li>
+            `new String("a") == new String("a")` is *false*.
+          </li>
+        </ul>
+      </emu-note>
+      <emu-note>
+        <p>Comparison of Strings uses a simple equality test on sequences of code unit values. There is no attempt to use the more complex, semantically oriented definitions of character or string equality and collating order defined in the Unicode specification. Therefore Strings values that are canonically equal according to the Unicode Standard could test as unequal. In effect this algorithm assumes that both Strings are already in normalized form.</p>
+      </emu-note>
+    </emu-clause>
+  </emu-clause>

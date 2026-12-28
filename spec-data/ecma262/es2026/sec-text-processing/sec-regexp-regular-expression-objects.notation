@@ -1,0 +1,942 @@
+clause sec-patterns
+
+  grammar
+    Pattern[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
+      Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
+
+    Disjunction[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
+      Alternative[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
+      Alternative[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `|` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
+
+    Alternative[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
+      [empty]
+      Alternative[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] Term[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
+
+    Term[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
+      Assertion[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
+      Atom[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
+      Atom[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] Quantifier
+
+    Assertion[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
+      `^`
+      `$`
+      `\b`
+      `\B`
+      `(?=` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?!` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?<=` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?<!` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+
+    Quantifier ::
+      QuantifierPrefix
+      QuantifierPrefix `?`
+
+    QuantifierPrefix ::
+      `*`
+      `+`
+      `?`
+      `{` DecimalDigits[~Sep] `}`
+      `{` DecimalDigits[~Sep] `,}`
+      `{` DecimalDigits[~Sep] `,` DecimalDigits[~Sep] `}`
+
+    Atom[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
+      PatternCharacter
+      `.`
+      `\` AtomEscape[?UnicodeMode, ?NamedCaptureGroups]
+      CharacterClass[?UnicodeMode, ?UnicodeSetsMode]
+      `(` GroupSpecifier[?UnicodeMode]? Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?` RegularExpressionModifiers `:` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?` RegularExpressionModifiers `-` RegularExpressionModifiers `:` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+
+    RegularExpressionModifiers ::
+      [empty]
+      RegularExpressionModifiers RegularExpressionModifier
+
+    RegularExpressionModifier :: one of
+      `i` `m` `s`
+
+    SyntaxCharacter :: one of
+      `^` `$` `\` `.` `*` `+` `?` `(` `)` `[` `]` `{` `}` `|`
+
+    PatternCharacter ::
+      SourceCharacter but not SyntaxCharacter
+
+    AtomEscape[UnicodeMode, NamedCaptureGroups] ::
+      DecimalEscape
+      CharacterClassEscape[?UnicodeMode]
+      CharacterEscape[?UnicodeMode]
+      [+NamedCaptureGroups] `k` GroupName[?UnicodeMode]
+
+    CharacterEscape[UnicodeMode] ::
+      ControlEscape
+      `c` AsciiLetter
+      `0` [lookahead ∉ DecimalDigit]
+      HexEscapeSequence
+      RegExpUnicodeEscapeSequence[?UnicodeMode]
+      IdentityEscape[?UnicodeMode]
+
+    ControlEscape :: one of
+      `f` `n` `r` `t` `v`
+
+    GroupSpecifier[UnicodeMode] ::
+      `?` GroupName[?UnicodeMode]
+
+    GroupName[UnicodeMode] ::
+      `<` RegExpIdentifierName[?UnicodeMode] `>`
+
+    RegExpIdentifierName[UnicodeMode] ::
+      RegExpIdentifierStart[?UnicodeMode]
+      RegExpIdentifierName[?UnicodeMode] RegExpIdentifierPart[?UnicodeMode]
+
+    RegExpIdentifierStart[UnicodeMode] ::
+      IdentifierStartChar
+      `\` RegExpUnicodeEscapeSequence[+UnicodeMode]
+      [~UnicodeMode] UnicodeLeadSurrogate UnicodeTrailSurrogate
+
+    RegExpIdentifierPart[UnicodeMode] ::
+      IdentifierPartChar
+      `\` RegExpUnicodeEscapeSequence[+UnicodeMode]
+      [~UnicodeMode] UnicodeLeadSurrogate UnicodeTrailSurrogate
+
+    RegExpUnicodeEscapeSequence[UnicodeMode] ::
+      [+UnicodeMode] `u` HexLeadSurrogate `\u` HexTrailSurrogate
+      [+UnicodeMode] `u` HexLeadSurrogate
+      [+UnicodeMode] `u` HexTrailSurrogate
+      [+UnicodeMode] `u` HexNonSurrogate
+      [~UnicodeMode] `u` Hex4Digits
+      [+UnicodeMode] `u{` CodePoint `}`
+
+    UnicodeLeadSurrogate ::
+      > any Unicode code point in the inclusive interval from U+D800 to U+DBFF
+
+    UnicodeTrailSurrogate ::
+      > any Unicode code point in the inclusive interval from U+DC00 to U+DFFF
+
+  grammar
+    HexLeadSurrogate ::
+      Hex4Digits [> but only if the MV of |Hex4Digits| is in the inclusive interval from 0xD800 to 0xDBFF]
+
+    HexTrailSurrogate ::
+      Hex4Digits [> but only if the MV of |Hex4Digits| is in the inclusive interval from 0xDC00 to 0xDFFF]
+
+    HexNonSurrogate ::
+      Hex4Digits [> but only if the MV of |Hex4Digits| is not in the inclusive interval from 0xD800 to 0xDFFF]
+
+    IdentityEscape[UnicodeMode] ::
+      [+UnicodeMode] SyntaxCharacter
+      [+UnicodeMode] `/`
+      [~UnicodeMode] SourceCharacter but not UnicodeIDContinue
+
+    DecimalEscape ::
+      NonZeroDigit DecimalDigits[~Sep]? [lookahead ∉ DecimalDigit]
+
+    CharacterClassEscape[UnicodeMode] ::
+      `d`
+      `D`
+      `s`
+      `S`
+      `w`
+      `W`
+      [+UnicodeMode] `p{` UnicodePropertyValueExpression `}`
+      [+UnicodeMode] `P{` UnicodePropertyValueExpression `}`
+
+    UnicodePropertyValueExpression ::
+      UnicodePropertyName `=` UnicodePropertyValue
+      LoneUnicodePropertyNameOrValue
+
+    UnicodePropertyName ::
+      UnicodePropertyNameCharacters
+
+    UnicodePropertyNameCharacters ::
+      UnicodePropertyNameCharacter UnicodePropertyNameCharacters?
+
+    UnicodePropertyValue ::
+      UnicodePropertyValueCharacters
+
+    LoneUnicodePropertyNameOrValue ::
+      UnicodePropertyValueCharacters
+
+    UnicodePropertyValueCharacters ::
+      UnicodePropertyValueCharacter UnicodePropertyValueCharacters?
+
+    UnicodePropertyValueCharacter ::
+      UnicodePropertyNameCharacter
+      DecimalDigit
+
+    UnicodePropertyNameCharacter ::
+      AsciiLetter
+      `_`
+
+    CharacterClass[UnicodeMode, UnicodeSetsMode] ::
+      `[` [lookahead != `^`] ClassContents[?UnicodeMode, ?UnicodeSetsMode] `]`
+      `[^` ClassContents[?UnicodeMode, ?UnicodeSetsMode] `]`
+
+    ClassContents[UnicodeMode, UnicodeSetsMode] ::
+      [empty]
+      [~UnicodeSetsMode] NonemptyClassRanges[?UnicodeMode]
+      [+UnicodeSetsMode] ClassSetExpression
+
+    NonemptyClassRanges[UnicodeMode] ::
+      ClassAtom[?UnicodeMode]
+      ClassAtom[?UnicodeMode] NonemptyClassRangesNoDash[?UnicodeMode]
+      ClassAtom[?UnicodeMode] `-` ClassAtom[?UnicodeMode] ClassContents[?UnicodeMode, ~UnicodeSetsMode]
+
+    NonemptyClassRangesNoDash[UnicodeMode] ::
+      ClassAtom[?UnicodeMode]
+      ClassAtomNoDash[?UnicodeMode] NonemptyClassRangesNoDash[?UnicodeMode]
+      ClassAtomNoDash[?UnicodeMode] `-` ClassAtom[?UnicodeMode] ClassContents[?UnicodeMode, ~UnicodeSetsMode]
+
+    ClassAtom[UnicodeMode] ::
+      `-`
+      ClassAtomNoDash[?UnicodeMode]
+
+    ClassAtomNoDash[UnicodeMode] ::
+      SourceCharacter but not one of `\` or `]` or `-`
+      `\` ClassEscape[?UnicodeMode]
+
+    ClassEscape[UnicodeMode] ::
+      `b`
+      [+UnicodeMode] `-`
+      CharacterClassEscape[?UnicodeMode]
+      CharacterEscape[?UnicodeMode]
+
+    ClassSetExpression ::
+      ClassUnion
+      ClassIntersection
+      ClassSubtraction
+
+    ClassUnion ::
+      ClassSetRange ClassUnion?
+      ClassSetOperand ClassUnion?
+
+    ClassIntersection ::
+      ClassSetOperand `&&` [lookahead != `&`] ClassSetOperand
+      ClassIntersection `&&` [lookahead != `&`] ClassSetOperand
+
+    ClassSubtraction ::
+      ClassSetOperand `--` ClassSetOperand
+      ClassSubtraction `--` ClassSetOperand
+
+    ClassSetRange ::
+      ClassSetCharacter `-` ClassSetCharacter
+
+    ClassSetOperand ::
+      NestedClass
+      ClassStringDisjunction
+      ClassSetCharacter
+
+    NestedClass ::
+      `[` [lookahead != `^`] ClassContents[+UnicodeMode, +UnicodeSetsMode] `]`
+      `[^` ClassContents[+UnicodeMode, +UnicodeSetsMode] `]`
+      `\` CharacterClassEscape[+UnicodeMode]
+
+  grammar
+    ClassStringDisjunction ::
+      `\q{` ClassStringDisjunctionContents `}`
+
+    ClassStringDisjunctionContents ::
+      ClassString
+      ClassString `|` ClassStringDisjunctionContents
+
+    ClassString ::
+      [empty]
+      NonEmptyClassString
+
+    NonEmptyClassString ::
+      ClassSetCharacter NonEmptyClassString?
+
+    ClassSetCharacter ::
+      [lookahead ∉ ClassSetReservedDoublePunctuator] SourceCharacter but not ClassSetSyntaxCharacter
+      `\` CharacterEscape[+UnicodeMode]
+      `\` ClassSetReservedPunctuator
+      `\b`
+
+    ClassSetReservedDoublePunctuator :: one of
+      `&&` `!!` `##`
+      `$$` `%%` `**`
+      `++` `,,` `..`
+      `::` `;;` `<<`
+      `==` `>>` `??`
+      `@@` `^^` `&grave;&grave;`
+      `~~`
+
+  grammar
+    ClassSetSyntaxCharacter :: one of
+      `(` `)` `[` `]` `{` `}` `/` `-` `\` `|`
+
+  grammar
+    ClassSetReservedPunctuator :: one of
+      `&` `-` `!` `#` `%` `,`
+      `:` `;` `<` `=` `>` `@`
+      `&grave;` `~`
+
+clause sec-patterns-static-semantics-early-errors
+
+  errors Pattern :: Disjunction
+    error if CountLeftCapturingParensWithin(symbol |Pattern|) >= 2 ^ 32 - 1
+    untranscribed
+
+  errors QuantifierPrefix :: `{` DecimalDigits `,` DecimalDigits `}`
+    error if MV of |DecimalDigits|^1 > MV of |DecimalDigits|^2
+
+  errors Atom :: `(?` RegularExpressionModifiers `:` Disjunction `)`
+    untranscribed
+
+  errors Atom :: `(?` RegularExpressionModifiers `-` RegularExpressionModifiers `:` Disjunction `)`
+    untranscribed
+    untranscribed
+    untranscribed
+    untranscribed
+
+  errors AtomEscape :: `k` GroupName
+    error if #isEmpty(GroupSpecifiersThatMatch(|GroupName|))
+
+  errors AtomEscape :: DecimalEscape
+    error if CapturingGroupNumber of |DecimalEscape| > CountLeftCapturingParensWithin(#enclosing(symbol |Pattern|, symbol |AtomEscape|))
+
+  errors NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents
+    error if IsCharacterClass of |ClassAtom|^1 is true or IsCharacterClass of |ClassAtom|^2 is true
+    error if IsCharacterClass of |ClassAtom|^1 is false and IsCharacterClass of |ClassAtom|^2 is false and CharacterValue of |ClassAtom|^1 > CharacterValue of |ClassAtom|^2
+
+  errors NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents
+    error if IsCharacterClass of |ClassAtomNoDash| is true or IsCharacterClass of |ClassAtom| is true
+    error if IsCharacterClass of |ClassAtomNoDash| is false and IsCharacterClass of |ClassAtom| is false and CharacterValue of |ClassAtomNoDash| > CharacterValue of |ClassAtom|
+
+  errors RegExpIdentifierStart :: `\` RegExpUnicodeEscapeSequence
+    untranscribed
+
+  errors RegExpIdentifierStart :: UnicodeLeadSurrogate UnicodeTrailSurrogate
+    untranscribed
+
+  errors RegExpIdentifierPart :: `\` RegExpUnicodeEscapeSequence
+    untranscribed
+
+  errors RegExpIdentifierPart :: UnicodeLeadSurrogate UnicodeTrailSurrogate
+    untranscribed
+
+  errors UnicodePropertyValueExpression :: UnicodePropertyName `=` UnicodePropertyValue
+    untranscribed
+    untranscribed
+
+  errors UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
+    untranscribed
+    untranscribed
+
+  errors CharacterClassEscape :: `P{` UnicodePropertyValueExpression `}`
+    error if MayContainStrings of |UnicodePropertyValueExpression| is true
+
+  errors CharacterClass :: `[^` ClassContents `]`
+    error if MayContainStrings of |ClassContents| is true
+
+  errors NestedClass :: `[^` ClassContents `]`
+    error if MayContainStrings of |ClassContents| is true
+
+  errors ClassSetRange :: ClassSetCharacter `-` ClassSetCharacter
+    error if CharacterValue of |ClassSetCharacter|^1 > CharacterValue of |ClassSetCharacter|^2
+
+clause sec-countleftcapturingparenswithin
+
+  operation CountLeftCapturingParensWithin(node: Parse Node): nonnegative integer
+    untranscribed
+
+clause sec-countleftcapturingparensbefore
+
+  operation CountLeftCapturingParensBefore(node: Parse Node): nonnegative integer
+    untranscribed
+
+clause sec-mightbothparticipate
+
+  operation MightBothParticipate(x: Parse Node, y: Parse Node): Boolean
+    untranscribed
+
+clause sec-patterns-static-semantics-capturing-group-number
+
+  sdo CapturingGroupNumber(): positive integer
+
+  rule DecimalEscape :: NonZeroDigit
+    return MV of |NonZeroDigit|
+
+  rule DecimalEscape :: NonZeroDigit DecimalDigits
+    let n = #codePointCount(|DecimalDigits|)
+    return MV of |NonZeroDigit| * 10 ^ n + MV of |DecimalDigits|
+
+clause sec-patterns-static-semantics-is-character-class
+
+  sdo IsCharacterClass(): Boolean
+
+  rule ClassAtom :: `-`
+  rule ClassAtomNoDash :: SourceCharacter but not one of `\` or `]` or `-`
+  rule ClassEscape :: `b`
+  rule ClassEscape :: `-`
+  rule ClassEscape :: CharacterEscape
+    return false
+
+  rule ClassEscape :: CharacterClassEscape
+    return true
+
+clause sec-patterns-static-semantics-character-value
+
+  sdo CharacterValue(): nonnegative integer
+
+  rule ClassAtom :: `-`
+    untranscribed
+
+  rule ClassAtomNoDash :: SourceCharacter but not one of `\` or `]` or `-`
+    let ch = #codePoint(|SourceCharacter|)
+    return #numericValue(ch)
+
+  rule ClassEscape :: `b`
+    untranscribed
+
+  rule ClassEscape :: `-`
+    untranscribed
+
+  rule CharacterEscape :: ControlEscape
+    untranscribed
+
+  rule CharacterEscape :: `c` AsciiLetter
+    untranscribed
+
+  rule CharacterEscape :: `0` [lookahead ∉ DecimalDigit]
+    untranscribed
+
+  rule CharacterEscape :: HexEscapeSequence
+    return MV of |HexEscapeSequence|
+
+  rule RegExpUnicodeEscapeSequence :: `u` HexLeadSurrogate `\u` HexTrailSurrogate
+    let lead = CharacterValue of |HexLeadSurrogate|
+    let trail = CharacterValue of |HexTrailSurrogate|
+    let cp = UTF16SurrogatePairToCodePoint(lead, trail)
+    return #numericValue(cp)
+
+  rule RegExpUnicodeEscapeSequence :: `u` Hex4Digits
+    return MV of |Hex4Digits|
+
+  rule RegExpUnicodeEscapeSequence :: `u{` CodePoint `}`
+    return MV of |CodePoint|
+
+  rule HexLeadSurrogate :: Hex4Digits
+  rule HexTrailSurrogate :: Hex4Digits
+  rule HexNonSurrogate :: Hex4Digits
+    return MV of |Hex4Digits|
+
+  rule CharacterEscape :: IdentityEscape
+    let ch = #codePoint(|IdentityEscape|)
+    return #numericValue(ch)
+
+  rule ClassSetCharacter :: SourceCharacter but not ClassSetSyntaxCharacter
+    let ch = #codePoint(|SourceCharacter|)
+    return #numericValue(ch)
+
+  rule ClassSetCharacter :: `\` ClassSetReservedPunctuator
+    let ch = #codePoint(|ClassSetReservedPunctuator|)
+    return #numericValue(ch)
+
+  rule ClassSetCharacter :: `\b`
+    untranscribed
+
+clause sec-static-semantics-maycontainstrings
+
+  sdo MayContainStrings(): Boolean
+
+  rule CharacterClassEscape :: `d`
+  rule CharacterClassEscape :: `D`
+  rule CharacterClassEscape :: `s`
+  rule CharacterClassEscape :: `S`
+  rule CharacterClassEscape :: `w`
+  rule CharacterClassEscape :: `W`
+  rule CharacterClassEscape :: `P{` UnicodePropertyValueExpression `}`
+  rule UnicodePropertyValueExpression :: UnicodePropertyName `=` UnicodePropertyValue
+  rule NestedClass :: `[^` ClassContents `]`
+  rule ClassContents :: [empty]
+  rule ClassContents :: NonemptyClassRanges
+  rule ClassSetOperand :: ClassSetCharacter
+    return false
+
+  rule UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
+    untranscribed
+
+  rule ClassUnion :: ClassSetRange ClassUnion?
+    if |ClassUnion| is present then return MayContainStrings of |ClassUnion|
+    return false
+
+  rule ClassUnion :: ClassSetOperand ClassUnion?
+    if MayContainStrings of |ClassSetOperand| is true then return true
+    if |ClassUnion| is present then return MayContainStrings of |ClassUnion|
+    return false
+
+  rule ClassIntersection :: ClassSetOperand `&&` ClassSetOperand
+    if MayContainStrings of |ClassSetOperand|^1 is false then return false
+    if MayContainStrings of |ClassSetOperand|^2 is false then return false
+    return true
+
+  rule ClassIntersection :: ClassIntersection `&&` ClassSetOperand
+    if MayContainStrings of |ClassIntersection| is false then return false
+    if MayContainStrings of |ClassSetOperand| is false then return false
+    return true
+
+  rule ClassSubtraction :: ClassSetOperand `--` ClassSetOperand
+    return MayContainStrings of |ClassSetOperand|^1
+
+  rule ClassSubtraction :: ClassSubtraction `--` ClassSetOperand
+    return MayContainStrings of |ClassSubtraction|
+
+  rule ClassStringDisjunctionContents :: ClassString `|` ClassStringDisjunctionContents
+    if MayContainStrings of |ClassString| is true then return true
+    return MayContainStrings of |ClassStringDisjunctionContents|
+
+  rule ClassString :: [empty]
+    return true
+
+  rule ClassString :: NonEmptyClassString
+    return MayContainStrings of |NonEmptyClassString|
+
+  rule NonEmptyClassString :: ClassSetCharacter NonEmptyClassString?
+    if |NonEmptyClassString| is present then return true
+    return false
+
+clause sec-groupspecifiersthatmatch
+
+  operation GroupSpecifiersThatMatch(thisGroupName: |GroupName|): List of |GroupSpecifier|
+    untranscribed
+
+clause sec-static-semantics-capturinggroupname
+
+  sdo CapturingGroupName(): String
+
+  rule GroupName :: `<` RegExpIdentifierName `>`
+    let idTextUnescaped = RegExpIdentifierCodePoints of |RegExpIdentifierName|
+    return CodePointsToString(idTextUnescaped)
+
+clause sec-regexpidentifiercodepoints
+
+  sdo RegExpIdentifierCodePoints(): List of code point
+
+  rule RegExpIdentifierName :: RegExpIdentifierStart
+    let cp = RegExpIdentifierCodePoint of |RegExpIdentifierStart|
+    return « cp »
+
+  rule RegExpIdentifierName :: RegExpIdentifierName RegExpIdentifierPart
+    let cps = RegExpIdentifierCodePoints of |RegExpIdentifierName|
+    let cp = RegExpIdentifierCodePoint of |RegExpIdentifierPart|
+    return #listConcat(cps, « cp »)
+
+clause sec-regexpidentifiercodepoint
+
+  sdo RegExpIdentifierCodePoint(): code point
+
+  rule RegExpIdentifierStart :: IdentifierStartChar
+    return #codePoint(|IdentifierStartChar|)
+
+  rule RegExpIdentifierPart :: IdentifierPartChar
+    return #codePoint(|IdentifierPartChar|)
+
+  rule RegExpIdentifierStart :: `\` RegExpUnicodeEscapeSequence
+  rule RegExpIdentifierPart :: `\` RegExpUnicodeEscapeSequence
+    return #toCodePoint(CharacterValue of |RegExpUnicodeEscapeSequence|)
+
+  rule RegExpIdentifierStart :: UnicodeLeadSurrogate UnicodeTrailSurrogate
+  rule RegExpIdentifierPart :: UnicodeLeadSurrogate UnicodeTrailSurrogate
+    let lead = #toCodeUnit(#numericValue(#codePoint(|UnicodeLeadSurrogate|)))
+    let trail = #toCodeUnit(#numericValue(#codePoint(|UnicodeTrailSurrogate|)))
+    return UTF16SurrogatePairToCodePoint(lead, trail)
+
+clause sec-regexpcreate
+
+  operation RegExpCreate(P: language value, F: String | undefined): normal(Object) | throw
+    let obj = ! RegExpAlloc(%RegExp%)
+    return ? RegExpInitialize(obj, P, F)
+
+clause sec-regexpalloc
+
+  operation RegExpAlloc(newTarget: constructor): normal(Object) | throw
+    let obj = ? OrdinaryCreateFromConstructor(newTarget, "%RegExp.prototype%", « [[OriginalSource]], [[OriginalFlags]], [[RegExpRecord]], [[RegExpMatcher]] »)
+    perform ! DefinePropertyOrThrow(obj, "lastIndex", Property Descriptor { [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return obj
+
+clause sec-regexpinitialize
+
+  operation RegExpInitialize(obj: Object, pattern: language value, flags: language value): normal(Object) | throw
+    untranscribed
+
+clause sec-parsepattern
+
+  operation ParsePattern(patternText: source text, u: Boolean, v: Boolean): Parse Node | nonempty List of SyntaxError object
+    untranscribed
+
+clause sec-regexp-pattern-flags
+
+  function RegExp(pattern, flags)
+    let patternIsRegExp = ? IsRegExp(pattern)
+    if NewTarget is undefined then
+      let newTarget = #activeFunction()
+      if patternIsRegExp is true and flags is undefined then
+        let patternConstructor = ? Get(pattern, "constructor")
+        if SameValue(newTarget, patternConstructor) is true then return pattern
+    else
+      let newTarget = NewTarget
+    if pattern is an Object and pattern has slot [[RegExpMatcher]] then
+      let P = pattern.[[OriginalSource]]
+      if flags is undefined then let F = pattern.[[OriginalFlags]]
+      else let F = flags
+    else if patternIsRegExp is true then
+      let P = ? Get(pattern, "source")
+      if flags is undefined then
+        let F = ? Get(pattern, "flags")
+      else
+        let F = flags
+    else
+      let P = pattern
+      let F = flags
+    let O = ? RegExpAlloc(newTarget)
+    return ? RegExpInitialize(O, P, F)
+
+clause sec-regexp.escape
+
+  function RegExp.escape(S)
+    untranscribed
+
+clause sec-encodeforregexpescape
+
+  operation EncodeForRegExpEscape(cp: code point): String
+    untranscribed
+
+clause sec-get-regexp-%symbol.species%
+
+  function get RegExp [ %Symbol.species% ]
+    return this
+
+clause sec-regexp.prototype.exec
+
+  function RegExp.prototype.exec(string)
+    let R = this
+    perform ? RequireInternalSlot(R, [[RegExpMatcher]])
+    let S = ? ToString(string)
+    return ? RegExpBuiltinExec(R, S)
+
+clause sec-get-regexp.prototype.dotAll
+
+  function get RegExp.prototype.dotAll
+    let R = this
+    let cu = <0x0073 LATIN SMALL LETTER S>
+    return ? RegExpHasFlag(R, cu)
+
+clause sec-get-regexp.prototype.flags
+
+  function get RegExp.prototype.flags
+    untranscribed
+
+clause sec-regexphasflag
+
+  operation RegExpHasFlag(R: language value, codeUnit: code unit): normal(Boolean | undefined) | throw
+    untranscribed
+
+clause sec-get-regexp.prototype.global
+
+  function get RegExp.prototype.global
+    let R = this
+    let cu = <0x0067 LATIN SMALL LETTER G>
+    return ? RegExpHasFlag(R, cu)
+
+clause sec-get-regexp.prototype.hasIndices
+
+  function get RegExp.prototype.hasIndices
+    let R = this
+    let cu = <0x0064 LATIN SMALL LETTER D>
+    return ? RegExpHasFlag(R, cu)
+
+clause sec-get-regexp.prototype.ignorecase
+
+  function get RegExp.prototype.ignoreCase
+    let R = this
+    let cu = <0x0069 LATIN SMALL LETTER I>
+    return ? RegExpHasFlag(R, cu)
+
+clause sec-regexp.prototype-%symbol.match%
+
+  function RegExp.prototype [ %Symbol.match% ] (string)
+    let rx = this
+    if rx is not an Object then throw TypeError
+    let S = ? ToString(string)
+    let flags = ? ToString(? Get(rx, "flags"))
+    if flags does not contain "g" then return ? RegExpExec(rx, S)
+    if flags contains "u" or flags contains "v" then let fullUnicode = true else let fullUnicode = false
+    perform ? Set(rx, "lastIndex", +0𝔽, true)
+    let A = ! ArrayCreate(0)
+    let n = 0
+    repeat
+      let result = ? RegExpExec(rx, S)
+      if result is null then
+        if n = 0 then return null
+        return A
+      let matchStr = ? ToString(? Get(result, "0"))
+      perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(n)), matchStr)
+      if matchStr is "" then
+        let thisIndex = #toMath(? ToLength(? Get(rx, "lastIndex")))
+        let nextIndex = AdvanceStringIndex(S, thisIndex, fullUnicode)
+        perform ? Set(rx, "lastIndex", #toNumber(nextIndex), true)
+      set n = n + 1
+
+clause sec-regexp-prototype-%symbol.matchall%
+
+  function RegExp.prototype [ %Symbol.matchAll% ] (string)
+    let R = this
+    if R is not an Object then throw TypeError
+    let S = ? ToString(string)
+    let C = ? SpeciesConstructor(R, %RegExp%)
+    let flags = ? ToString(? Get(R, "flags"))
+    let matcher = ? Construct(C, « R, flags »)
+    let lastIndex = ? ToLength(? Get(R, "lastIndex"))
+    perform ? Set(matcher, "lastIndex", lastIndex, true)
+    if flags contains "g" then let global = true
+    else let global = false
+    if flags contains "u" or flags contains "v" then let fullUnicode = true
+    else let fullUnicode = false
+    return CreateRegExpStringIterator(matcher, S, global, fullUnicode)
+
+clause sec-get-regexp.prototype.multiline
+
+  function get RegExp.prototype.multiline
+    let R = this
+    let cu = <0x006D LATIN SMALL LETTER M>
+    return ? RegExpHasFlag(R, cu)
+
+clause sec-regexp.prototype-%symbol.replace%
+
+  function RegExp.prototype [ %Symbol.replace% ] (string, replaceValue)
+    let rx = this
+    if rx is not an Object then throw TypeError
+    let S = ? ToString(string)
+    let lengthS = #stringLength(S)
+    let functionalReplace = IsCallable(replaceValue)
+    if functionalReplace is false then
+      set replaceValue = ? ToString(replaceValue)
+    let flags = ? ToString(? Get(rx, "flags"))
+    if flags contains "g" then let global = true else let global = false
+    if global is true then
+      perform ? Set(rx, "lastIndex", +0𝔽, true)
+    let results = « »
+    let done = false
+    while done is false
+      let result = ? RegExpExec(rx, S)
+      if result is null then
+        set done = true
+      else
+        #append(result, results)
+        if global is false then
+          set done = true
+        else
+          let matchStr = ? ToString(? Get(result, "0"))
+          if matchStr is "" then
+            let thisIndex = #toMath(? ToLength(? Get(rx, "lastIndex")))
+            if flags contains "u" or flags contains "v" then let fullUnicode = true else let fullUnicode = false
+            let nextIndex = AdvanceStringIndex(S, thisIndex, fullUnicode)
+            perform ? Set(rx, "lastIndex", #toNumber(nextIndex), true)
+    let accumulatedResult = ""
+    let nextSourcePosition = 0
+    for each result in results
+      let resultLength = ? LengthOfArrayLike(result)
+      let nCaptures = #max(resultLength - 1, 0)
+      let matched = ? ToString(? Get(result, "0"))
+      let matchLength = #stringLength(matched)
+      let position = ? ToIntegerOrInfinity(? Get(result, "index"))
+      set position = #clamp(position, 0, lengthS)
+      let captures = « »
+      let n = 1
+      while n <= nCaptures
+        let capN = ? Get(result, ! ToString(#toNumber(n)))
+        if capN is not undefined then
+          set capN = ? ToString(capN)
+        #append(capN, captures)
+        note "When _n_ = 1, the preceding step puts the first element into _captures_ (at index 0). More generally, the _n_<sup>th</sup> capture (the characters captured by the _n_<sup>th</sup> set of capturing parentheses) is at _captures_[_n_ - 1]."
+        set n = n + 1
+      let namedCaptures = ? Get(result, "groups")
+      if functionalReplace is true then
+        let replacerArgs = #listConcat(« matched », captures, « #toNumber(position), S »)
+        if namedCaptures is not undefined then
+          #append(namedCaptures, replacerArgs)
+        let replacementValue = ? Call(replaceValue, undefined, replacerArgs)
+        let replacementString = ? ToString(replacementValue)
+      else
+        if namedCaptures is not undefined then
+          set namedCaptures = ? ToObject(namedCaptures)
+        let replacementString = ? GetSubstitution(matched, S, position, captures, namedCaptures, replaceValue)
+      if position >= nextSourcePosition then
+        note "_position_ should not normally move backwards. If it does, it is an indication of an ill-behaving RegExp subclass or use of an access triggered side-effect to change the global flag or other characteristics of _rx_. In such cases, the corresponding substitution is ignored."
+        set accumulatedResult = #stringConcat(accumulatedResult, #substring(S, nextSourcePosition, position), replacementString)
+        set nextSourcePosition = position + matchLength
+    if nextSourcePosition >= lengthS then return accumulatedResult
+    return #stringConcat(accumulatedResult, #substringFrom(S, nextSourcePosition))
+
+clause sec-regexp.prototype-%symbol.search%
+
+  function RegExp.prototype [ %Symbol.search% ] (string)
+    let rx = this
+    if rx is not an Object then throw TypeError
+    let S = ? ToString(string)
+    let previousLastIndex = ? Get(rx, "lastIndex")
+    if previousLastIndex is not +0𝔽 then
+      perform ? Set(rx, "lastIndex", +0𝔽, true)
+    let result = ? RegExpExec(rx, S)
+    let currentLastIndex = ? Get(rx, "lastIndex")
+    if SameValue(currentLastIndex, previousLastIndex) is false then
+      perform ? Set(rx, "lastIndex", previousLastIndex, true)
+    if result is null then return -1𝔽
+    return ? Get(result, "index")
+
+clause sec-get-regexp.prototype.source
+
+  function get RegExp.prototype.source
+    untranscribed
+
+clause sec-escaperegexppattern
+
+  operation EscapeRegExpPattern(P: String, F: String): String
+    untranscribed
+
+clause sec-regexp.prototype-%symbol.split%
+
+  function RegExp.prototype [ %Symbol.split% ] (string, limit)
+    let rx = this
+    if rx is not an Object then throw TypeError
+    let S = ? ToString(string)
+    let C = ? SpeciesConstructor(rx, %RegExp%)
+    let flags = ? ToString(? Get(rx, "flags"))
+    if flags contains "u" or flags contains "v" then let unicodeMatching = true
+    else let unicodeMatching = false
+    if flags contains "y" then let newFlags = flags
+    else let newFlags = #stringConcat(flags, "y")
+    let splitter = ? Construct(C, « rx, newFlags »)
+    let A = ! ArrayCreate(0)
+    let lengthA = 0
+    if limit is undefined then let lim = 2 ^ 32 - 1 else let lim = #toMath(? ToUint32(limit))
+    if lim = 0 then return A
+    if S is "" then
+      let z = ? RegExpExec(splitter, S)
+      if z is not null then return A
+      perform ! CreateDataPropertyOrThrow(A, "0", S)
+      return A
+    let size = #stringLength(S)
+    let p = 0
+    let q = p
+    while q < size
+      perform ? Set(splitter, "lastIndex", #toNumber(q), true)
+      let z = ? RegExpExec(splitter, S)
+      if z is null then
+        set q = AdvanceStringIndex(S, q, unicodeMatching)
+      else
+        let e = #toMath(? ToLength(? Get(splitter, "lastIndex")))
+        set e = #min(e, size)
+        if e = p then
+          set q = AdvanceStringIndex(S, q, unicodeMatching)
+        else
+          let T = #substring(S, p, q)
+          perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(lengthA)), T)
+          set lengthA = lengthA + 1
+          if lengthA = lim then return A
+          set p = e
+          let numberOfCaptures = ? LengthOfArrayLike(z)
+          set numberOfCaptures = #max(numberOfCaptures - 1, 0)
+          let i = 1
+          while i <= numberOfCaptures
+            let nextCapture = ? Get(z, ! ToString(#toNumber(i)))
+            perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(lengthA)), nextCapture)
+            set i = i + 1
+            set lengthA = lengthA + 1
+            if lengthA = lim then return A
+          set q = p
+    let T = #substring(S, p, size)
+    perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(lengthA)), T)
+    return A
+
+clause sec-get-regexp.prototype.sticky
+
+  function get RegExp.prototype.sticky
+    let R = this
+    let cu = <0x0079 LATIN SMALL LETTER Y>
+    return ? RegExpHasFlag(R, cu)
+
+clause sec-regexp.prototype.test
+
+  function RegExp.prototype.test(S)
+    let R = this
+    if R is not an Object then throw TypeError
+    let string = ? ToString(S)
+    let match = ? RegExpExec(R, string)
+    if match is null then return false
+    return true
+
+clause sec-regexp.prototype.tostring
+
+  function RegExp.prototype.toString()
+    let R = this
+    if R is not an Object then throw TypeError
+    let pattern = ? ToString(? Get(R, "source"))
+    let flags = ? ToString(? Get(R, "flags"))
+    let result = #stringConcat("/", pattern, "/", flags)
+    return result
+
+clause sec-get-regexp.prototype.unicode
+
+  function get RegExp.prototype.unicode
+    let R = this
+    let cu = <0x0075 LATIN SMALL LETTER U>
+    return ? RegExpHasFlag(R, cu)
+
+clause sec-get-regexp.prototype.unicodesets
+
+  function get RegExp.prototype.unicodeSets
+    let R = this
+    let cu = <0x0076 LATIN SMALL LETTER V>
+    return ? RegExpHasFlag(R, cu)
+
+clause sec-regexpexec
+
+  operation RegExpExec(R: Object, S: String): normal(Object | null) | throw
+    let exec = ? Get(R, "exec")
+    if IsCallable(exec) is true then
+      let result = ? Call(exec, R, « S »)
+      if result is not an Object and result is not null then throw TypeError
+      return result
+    perform ? RequireInternalSlot(R, [[RegExpMatcher]])
+    return ? RegExpBuiltinExec(R, S)
+
+clause sec-advancestringindex
+
+  operation AdvanceStringIndex(S: String, index: nonnegative integer, unicode: Boolean): integer
+    assert index <= 2 ^ 53 - 1
+    if unicode is false then return index + 1
+    let length = #stringLength(S)
+    if index + 1 >= length then return index + 1
+    let cp = CodePointAt(S, index)
+    return index + cp.[[CodeUnitCount]]
+
+clause sec-getstringindex
+
+  operation GetStringIndex(S: String, codePointIndex: nonnegative integer): nonnegative integer
+    if S is "" then return 0
+    let len = #stringLength(S)
+    let codeUnitCount = 0
+    let codePointCount = 0
+    while codeUnitCount < len
+      if codePointCount = codePointIndex then return codeUnitCount
+      let cp = CodePointAt(S, codeUnitCount)
+      set codeUnitCount = codeUnitCount + cp.[[CodeUnitCount]]
+      set codePointCount = codePointCount + 1
+    return len
+
+clause sec-createregexpstringiterator
+
+  operation CreateRegExpStringIterator(R: Object, S: String, global: Boolean, fullUnicode: Boolean): Object
+    let iterator = OrdinaryObjectCreate(%RegExpStringIteratorPrototype%, « [[IteratingRegExp]], [[IteratedString]], [[Global]], [[Unicode]], [[Done]] »)
+    set iterator.[[IteratingRegExp]] = R
+    set iterator.[[IteratedString]] = S
+    set iterator.[[Global]] = global
+    set iterator.[[Unicode]] = fullUnicode
+    set iterator.[[Done]] = false
+    return iterator
+
+clause sec-%regexpstringiteratorprototype%.next
+
+  function %RegExpStringIteratorPrototype%.next()
+    untranscribed

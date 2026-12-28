@@ -1,0 +1,83 @@
+clause sec-update-expressions
+
+  grammar
+    UpdateExpression[Yield, Await] :
+      LeftHandSideExpression[?Yield, ?Await]
+      LeftHandSideExpression[?Yield, ?Await] [no LineTerminator here] `++`
+      LeftHandSideExpression[?Yield, ?Await] [no LineTerminator here] `--`
+      `++` UnaryExpression[?Yield, ?Await]
+      `--` UnaryExpression[?Yield, ?Await]
+
+clause sec-update-expressions-static-semantics-early-errors
+
+  errors UpdateExpression : LeftHandSideExpression `++`
+  errors UpdateExpression : LeftHandSideExpression `--`
+    error if AssignmentTargetType of |LeftHandSideExpression| is ~invalid~
+
+  errors UpdateExpression : `++` UnaryExpression
+  errors UpdateExpression : `--` UnaryExpression
+    error if AssignmentTargetType of |UnaryExpression| is ~invalid~
+
+clause sec-postfix-increment-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UpdateExpression : LeftHandSideExpression `++`
+    let lhs = ? Evaluation of |LeftHandSideExpression|
+    if AssignmentTargetType of |LeftHandSideExpression| is ~web-compat~ then throw ReferenceError
+    let oldValue = ? ToNumeric(? GetValue(lhs))
+    if oldValue is a Number then
+      let newValue = Number::add(oldValue, 1𝔽)
+    else
+      assert oldValue is a BigInt
+      let newValue = BigInt::add(oldValue, 1ℤ)
+    perform ? PutValue(lhs, newValue)
+    return oldValue
+
+clause sec-postfix-decrement-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UpdateExpression : LeftHandSideExpression `--`
+    let lhs = ? Evaluation of |LeftHandSideExpression|
+    if AssignmentTargetType of |LeftHandSideExpression| is ~web-compat~ then throw ReferenceError
+    let oldValue = ? ToNumeric(? GetValue(lhs))
+    if oldValue is a Number then
+      let newValue = Number::subtract(oldValue, 1𝔽)
+    else
+      assert oldValue is a BigInt
+      let newValue = BigInt::subtract(oldValue, 1ℤ)
+    perform ? PutValue(lhs, newValue)
+    return oldValue
+
+clause sec-prefix-increment-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UpdateExpression : `++` UnaryExpression
+    let expr = ? Evaluation of |UnaryExpression|
+    if AssignmentTargetType of |UnaryExpression| is ~web-compat~ then throw ReferenceError
+    let oldValue = ? ToNumeric(? GetValue(expr))
+    if oldValue is a Number then
+      let newValue = Number::add(oldValue, 1𝔽)
+    else
+      assert oldValue is a BigInt
+      let newValue = BigInt::add(oldValue, 1ℤ)
+    perform ? PutValue(expr, newValue)
+    return newValue
+
+clause sec-prefix-decrement-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UpdateExpression : `--` UnaryExpression
+    let expr = ? Evaluation of |UnaryExpression|
+    if AssignmentTargetType of |UnaryExpression| is ~web-compat~ then throw ReferenceError
+    let oldValue = ? ToNumeric(? GetValue(expr))
+    if oldValue is a Number then
+      let newValue = Number::subtract(oldValue, 1𝔽)
+    else
+      assert oldValue is a BigInt
+      let newValue = BigInt::subtract(oldValue, 1ℤ)
+    perform ? PutValue(expr, newValue)
+    return newValue

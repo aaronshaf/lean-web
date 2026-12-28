@@ -1,0 +1,388 @@
+clause sec-assignment-operators
+
+  grammar
+    AssignmentExpression[In, Yield, Await] :
+      ConditionalExpression[?In, ?Yield, ?Await]
+      [+Yield] YieldExpression[?In, ?Await]
+      ArrowFunction[?In, ?Yield, ?Await]
+      AsyncArrowFunction[?In, ?Yield, ?Await]
+      LeftHandSideExpression[?Yield, ?Await] `=` AssignmentExpression[?In, ?Yield, ?Await] #assignment
+      LeftHandSideExpression[?Yield, ?Await] AssignmentOperator AssignmentExpression[?In, ?Yield, ?Await]
+      LeftHandSideExpression[?Yield, ?Await] `&&=` AssignmentExpression[?In, ?Yield, ?Await]
+      LeftHandSideExpression[?Yield, ?Await] `||=` AssignmentExpression[?In, ?Yield, ?Await]
+      LeftHandSideExpression[?Yield, ?Await] `??=` AssignmentExpression[?In, ?Yield, ?Await]
+
+    AssignmentOperator : one of
+      `*=` `/=` `%=` `+=` `-=` `<<=` `>>=` `>>>=` `&=` `^=` `|=` `**=`
+
+clause sec-assignment-operators-static-semantics-early-errors
+
+  errors AssignmentExpression : LeftHandSideExpression `=` AssignmentExpression
+    when |LeftHandSideExpression| is an (|ObjectLiteral| | |ArrayLiteral|): |LeftHandSideExpression| must cover |AssignmentPattern|
+    when |LeftHandSideExpression| is not an (|ObjectLiteral| | |ArrayLiteral|): error if AssignmentTargetType of |LeftHandSideExpression| is ~invalid~
+
+  errors AssignmentExpression : LeftHandSideExpression AssignmentOperator AssignmentExpression
+    error if AssignmentTargetType of |LeftHandSideExpression| is ~invalid~
+
+  errors AssignmentExpression : LeftHandSideExpression `&&=` AssignmentExpression
+  errors AssignmentExpression : LeftHandSideExpression `||=` AssignmentExpression
+  errors AssignmentExpression : LeftHandSideExpression `??=` AssignmentExpression
+    error if AssignmentTargetType of |LeftHandSideExpression| is not ~simple~
+
+clause sec-assignment-operators-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule AssignmentExpression : LeftHandSideExpression `=` AssignmentExpression
+    if |LeftHandSideExpression| is not an (|ObjectLiteral| | |ArrayLiteral|) then
+      let lRef = ? Evaluation of |LeftHandSideExpression|
+      if AssignmentTargetType of |LeftHandSideExpression| is ~web-compat~ then throw ReferenceError
+      if IsAnonymousFunctionDefinition(|AssignmentExpression|) is true and IsIdentifierRef of |LeftHandSideExpression| is true then
+        let lhs = StringValue of |LeftHandSideExpression|
+        let rVal = ? NamedEvaluation of |AssignmentExpression| with (lhs)
+      else
+        let rRef = ? Evaluation of |AssignmentExpression|
+        let rVal = ? GetValue(rRef)
+      [step-assignmentexpression-evaluation-simple-putvalue] perform ? PutValue(lRef, rVal)
+      return rVal
+    let assignmentPattern = #covered(symbol |AssignmentPattern|, |LeftHandSideExpression|)
+    let rRef = ? Evaluation of |AssignmentExpression|
+    let rVal = ? GetValue(rRef)
+    perform ? DestructuringAssignmentEvaluation of assignmentPattern with (rVal)
+    return rVal
+
+  rule AssignmentExpression : LeftHandSideExpression AssignmentOperator AssignmentExpression
+    let lRef = ? Evaluation of |LeftHandSideExpression|
+    if AssignmentTargetType of |LeftHandSideExpression| is ~web-compat~ then throw ReferenceError
+    [step-assignmentexpression-evaluation-compound-getvalue] let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |AssignmentExpression|
+    let rVal = ? GetValue(rRef)
+    let assignmentOpText = #sourceText(|AssignmentOperator|)
+    let opText = table (`**=` => `**`, `*=` => `*`, `/=` => `/`, `%=` => `%`, `+=` => `+`, `-=` => `-`, `<<=` => `<<`, `>>=` => `>>`, `>>>=` => `>>>`, `&=` => `&`, `^=` => `^`, `|=` => `|`)[assignmentOpText]
+    let r = ? ApplyStringOrNumericBinaryOperator(lVal, opText, rVal)
+    [step-assignmentexpression-evaluation-compound-putvalue] perform ? PutValue(lRef, r)
+    return r
+
+  rule AssignmentExpression : LeftHandSideExpression `&&=` AssignmentExpression
+    let lRef = ? Evaluation of |LeftHandSideExpression|
+    [step-assignmentexpression-evaluation-lgcl-and-getvalue] let lVal = ? GetValue(lRef)
+    if ToBoolean(lVal) is false then return lVal
+    if IsAnonymousFunctionDefinition(|AssignmentExpression|) is true and IsIdentifierRef of |LeftHandSideExpression| is true then
+      let lhs = StringValue of |LeftHandSideExpression|
+      let rVal = ? NamedEvaluation of |AssignmentExpression| with (lhs)
+    else
+      let rRef = ? Evaluation of |AssignmentExpression|
+      let rVal = ? GetValue(rRef)
+    [step-assignmentexpression-evaluation-lgcl-and-putvalue] perform ? PutValue(lRef, rVal)
+    return rVal
+
+  rule AssignmentExpression : LeftHandSideExpression `||=` AssignmentExpression
+    let lRef = ? Evaluation of |LeftHandSideExpression|
+    [step-assignmentexpression-evaluation-lgcl-or-getvalue] let lVal = ? GetValue(lRef)
+    if ToBoolean(lVal) is true then return lVal
+    if IsAnonymousFunctionDefinition(|AssignmentExpression|) is true and IsIdentifierRef of |LeftHandSideExpression| is true then
+      let lhs = StringValue of |LeftHandSideExpression|
+      let rVal = ? NamedEvaluation of |AssignmentExpression| with (lhs)
+    else
+      let rRef = ? Evaluation of |AssignmentExpression|
+      let rVal = ? GetValue(rRef)
+    [step-assignmentexpression-evaluation-lgcl-or-putvalue] perform ? PutValue(lRef, rVal)
+    return rVal
+
+  rule AssignmentExpression : LeftHandSideExpression `??=` AssignmentExpression
+    let lRef = ? Evaluation of |LeftHandSideExpression|
+    [step-assignmentexpression-evaluation-lgcl-nullish-getvalue] let lVal = ? GetValue(lRef)
+    if lVal is not one of (undefined, null) then return lVal
+    if IsAnonymousFunctionDefinition(|AssignmentExpression|) is true and IsIdentifierRef of |LeftHandSideExpression| is true then
+      let lhs = StringValue of |LeftHandSideExpression|
+      let rVal = ? NamedEvaluation of |AssignmentExpression| with (lhs)
+    else
+      let rRef = ? Evaluation of |AssignmentExpression|
+      let rVal = ? GetValue(rRef)
+    [step-assignmentexpression-evaluation-lgcl-nullish-putvalue] perform ? PutValue(lRef, rVal)
+    return rVal
+
+clause sec-applystringornumericbinaryoperator
+
+  operation ApplyStringOrNumericBinaryOperator(lVal: language value, opText: `**` | `*` | `/` | `%` | `+` | `-` | `<<` | `>>` | `>>>` | `&` | `^` | `|`, rVal: language value): normal(String | BigInt | Number) | throw
+    if opText is `+` then
+      [step-binary-op-toprimitive-lval] let lPrim = ? ToPrimitive(lVal)
+      [step-binary-op-toprimitive-rval] let rPrim = ? ToPrimitive(rVal)
+      [step-binary-op-string-check] if lPrim is a String or rPrim is a String then
+        let lStr = ? ToString(lPrim)
+        let rStr = ? ToString(rPrim)
+        return #stringConcat(lStr, rStr)
+      set lVal = lPrim
+      set rVal = rPrim
+    note "At this point, it must be a numeric operation."
+    let lNum = ? ToNumeric(lVal)
+    let rNum = ? ToNumeric(rVal)
+    if SameType(lNum, rNum) is false then throw TypeError
+    if lNum is a BigInt then
+      if opText is `**` then return ? BigInt::exponentiate(lNum, rNum)
+      if opText is `/` then return ? BigInt::divide(lNum, rNum)
+      if opText is `%` then return ? BigInt::remainder(lNum, rNum)
+      if opText is `>>>` then return ? BigInt::unsignedRightShift(lNum, rNum)
+      let operation = table (`*` => algorithm "BigInt::multiply", `+` => algorithm "BigInt::add", `-` => algorithm "BigInt::subtract", `<<` => algorithm "BigInt::leftShift", `>>` => algorithm "BigInt::signedRightShift", `&` => algorithm "BigInt::bitwiseAND", `^` => algorithm "BigInt::bitwiseXOR", `|` => algorithm "BigInt::bitwiseOR")[opText]
+    else
+      assert lNum is a Number
+      let operation = table (`**` => algorithm "Number::exponentiate", `*` => algorithm "Number::multiply", `/` => algorithm "Number::divide", `%` => algorithm "Number::remainder", `+` => algorithm "Number::add", `-` => algorithm "Number::subtract", `<<` => algorithm "Number::leftShift", `>>` => algorithm "Number::signedRightShift", `>>>` => algorithm "Number::unsignedRightShift", `&` => algorithm "Number::bitwiseAND", `^` => algorithm "Number::bitwiseXOR", `|` => algorithm "Number::bitwiseOR")[opText]
+    return operation.(lNum, rNum)
+
+clause sec-evaluatestringornumericbinaryexpression
+
+  operation EvaluateStringOrNumericBinaryExpression(leftOperand: Parse Node, opText: source text, rightOperand: Parse Node): normal(String | BigInt | Number) | abrupt
+    let lRef = ? Evaluation of leftOperand
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of rightOperand
+    let rVal = ? GetValue(rRef)
+    return ? ApplyStringOrNumericBinaryOperator(lVal, opText, rVal)
+
+clause sec-destructuring-assignment
+
+  grammar
+    AssignmentPattern[Yield, Await] :
+      ObjectAssignmentPattern[?Yield, ?Await]
+      ArrayAssignmentPattern[?Yield, ?Await]
+
+    ObjectAssignmentPattern[Yield, Await] :
+      `{` `}`
+      `{` AssignmentRestProperty[?Yield, ?Await] `}`
+      `{` AssignmentPropertyList[?Yield, ?Await] `}`
+      `{` AssignmentPropertyList[?Yield, ?Await] `,` AssignmentRestProperty[?Yield, ?Await]? `}`
+
+    ArrayAssignmentPattern[Yield, Await] :
+      `[` Elision? AssignmentRestElement[?Yield, ?Await]? `]`
+      `[` AssignmentElementList[?Yield, ?Await] `]`
+      `[` AssignmentElementList[?Yield, ?Await] `,` Elision? AssignmentRestElement[?Yield, ?Await]? `]`
+
+    AssignmentRestProperty[Yield, Await] :
+      `...` DestructuringAssignmentTarget[?Yield, ?Await]
+
+    AssignmentPropertyList[Yield, Await] :
+      AssignmentProperty[?Yield, ?Await]
+      AssignmentPropertyList[?Yield, ?Await] `,` AssignmentProperty[?Yield, ?Await]
+
+    AssignmentElementList[Yield, Await] :
+      AssignmentElisionElement[?Yield, ?Await]
+      AssignmentElementList[?Yield, ?Await] `,` AssignmentElisionElement[?Yield, ?Await]
+
+    AssignmentElisionElement[Yield, Await] :
+      Elision? AssignmentElement[?Yield, ?Await]
+
+    AssignmentProperty[Yield, Await] :
+      IdentifierReference[?Yield, ?Await] Initializer[+In, ?Yield, ?Await]?
+      PropertyName[?Yield, ?Await] `:` AssignmentElement[?Yield, ?Await]
+
+    AssignmentElement[Yield, Await] :
+      DestructuringAssignmentTarget[?Yield, ?Await] Initializer[+In, ?Yield, ?Await]?
+
+    AssignmentRestElement[Yield, Await] :
+      `...` DestructuringAssignmentTarget[?Yield, ?Await]
+
+    DestructuringAssignmentTarget[Yield, Await] :
+      LeftHandSideExpression[?Yield, ?Await]
+
+clause sec-destructuring-assignment-static-semantics-early-errors
+
+  errors AssignmentProperty : IdentifierReference Initializer?
+    error if AssignmentTargetType of |IdentifierReference| is not ~simple~
+
+  errors AssignmentRestProperty : `...` DestructuringAssignmentTarget
+    error if |DestructuringAssignmentTarget| is an (|ArrayLiteral| | |ObjectLiteral|)
+
+  errors DestructuringAssignmentTarget : LeftHandSideExpression
+    when |LeftHandSideExpression| is an (|ObjectLiteral| | |ArrayLiteral|): |LeftHandSideExpression| must cover |AssignmentPattern|
+    when |LeftHandSideExpression| is not an (|ObjectLiteral| | |ArrayLiteral|): error if AssignmentTargetType of |LeftHandSideExpression| is not ~simple~
+
+clause sec-runtime-semantics-destructuringassignmentevaluation
+
+  sdo DestructuringAssignmentEvaluation(value: language value): normal(~unused~) | abrupt
+
+  rule ObjectAssignmentPattern : `{` `}`
+    perform ? RequireObjectCoercible(value)
+    return ~unused~
+
+  rule ObjectAssignmentPattern : `{` AssignmentPropertyList `}`
+  rule ObjectAssignmentPattern : `{` AssignmentPropertyList `,` `}`
+    perform ? RequireObjectCoercible(value)
+    perform ? PropertyDestructuringAssignmentEvaluation of |AssignmentPropertyList| with (value)
+    return ~unused~
+
+  rule ObjectAssignmentPattern : `{` AssignmentRestProperty `}`
+    perform ? RequireObjectCoercible(value)
+    let excludedNames = « »
+    return ? RestDestructuringAssignmentEvaluation of |AssignmentRestProperty| with (value, excludedNames)
+
+  rule ObjectAssignmentPattern : `{` AssignmentPropertyList `,` AssignmentRestProperty `}`
+    perform ? RequireObjectCoercible(value)
+    let excludedNames = ? PropertyDestructuringAssignmentEvaluation of |AssignmentPropertyList| with (value)
+    return ? RestDestructuringAssignmentEvaluation of |AssignmentRestProperty| with (value, excludedNames)
+
+  rule ArrayAssignmentPattern : `[` `]`
+    let iteratorRecord = ? GetIterator(value, ~sync~)
+    return ? IteratorClose(iteratorRecord, NormalCompletion(~unused~))
+
+  rule ArrayAssignmentPattern : `[` Elision `]`
+    let iteratorRecord = ? GetIterator(value, ~sync~)
+    let result = Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord))
+    if iteratorRecord.[[Done]] is false then return ? IteratorClose(iteratorRecord, result)
+    return result
+
+  rule ArrayAssignmentPattern : `[` Elision? AssignmentRestElement `]`
+    let iteratorRecord = ? GetIterator(value, ~sync~)
+    if |Elision| is present then
+      let status = Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord))
+      if status is an abrupt then
+        assert iteratorRecord.[[Done]] is true
+        return ? status
+    let result = Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentRestElement| with (iteratorRecord))
+    if iteratorRecord.[[Done]] is false then return ? IteratorClose(iteratorRecord, result)
+    return result
+
+  rule ArrayAssignmentPattern : `[` AssignmentElementList `]`
+    let iteratorRecord = ? GetIterator(value, ~sync~)
+    let result = Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentElementList| with (iteratorRecord))
+    if iteratorRecord.[[Done]] is false then return ? IteratorClose(iteratorRecord, result)
+    return result
+
+  rule ArrayAssignmentPattern : `[` AssignmentElementList `,` Elision? AssignmentRestElement? `]`
+    let iteratorRecord = ? GetIterator(value, ~sync~)
+    let status = Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentElementList| with (iteratorRecord))
+    if status is an abrupt then
+      if iteratorRecord.[[Done]] is false then return ? IteratorClose(iteratorRecord, status)
+      return ? status
+    if |Elision| is present then
+      set status = Completion(IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord))
+      if status is an abrupt then
+        assert iteratorRecord.[[Done]] is true
+        return ? status
+    if |AssignmentRestElement| is present then
+      set status = Completion(IteratorDestructuringAssignmentEvaluation of |AssignmentRestElement| with (iteratorRecord))
+    if iteratorRecord.[[Done]] is false then return ? IteratorClose(iteratorRecord, status)
+    return ? status
+
+clause sec-runtime-semantics-propertydestructuringassignmentevaluation
+
+  sdo PropertyDestructuringAssignmentEvaluation(value: language value): normal(List of property key) | abrupt
+
+  rule AssignmentPropertyList : AssignmentPropertyList `,` AssignmentProperty
+    let propertyNames = ? PropertyDestructuringAssignmentEvaluation of |AssignmentPropertyList| with (value)
+    let nextNames = ? PropertyDestructuringAssignmentEvaluation of |AssignmentProperty| with (value)
+    return #listConcat(propertyNames, nextNames)
+
+  rule AssignmentProperty : IdentifierReference Initializer?
+    let P = StringValue of |IdentifierReference|
+    let lRef = ? ResolveBinding(P)
+    let v = ? GetV(value, P)
+    if |Initializer| is present and v is undefined then
+      if IsAnonymousFunctionDefinition(|Initializer|) is true then
+        set v = ? NamedEvaluation of |Initializer| with (P)
+      else
+        let defaultValue = ? Evaluation of |Initializer|
+        set v = ? GetValue(defaultValue)
+    perform ? PutValue(lRef, v)
+    return « P »
+
+  rule AssignmentProperty : PropertyName `:` AssignmentElement
+    let name = ? Evaluation of |PropertyName|
+    perform ? KeyedDestructuringAssignmentEvaluation of |AssignmentElement| with (value, name)
+    return « name »
+
+clause sec-runtime-semantics-restdestructuringassignmentevaluation
+
+  sdo RestDestructuringAssignmentEvaluation(value: language value, excludedNames: List of property key): normal(~unused~) | abrupt
+
+  rule AssignmentRestProperty : `...` DestructuringAssignmentTarget
+    let lRef = ? Evaluation of |DestructuringAssignmentTarget|
+    let restObj = OrdinaryObjectCreate(%Object.prototype%)
+    perform ? CopyDataProperties(restObj, value, excludedNames)
+    return ? PutValue(lRef, restObj)
+
+clause sec-runtime-semantics-iteratordestructuringassignmentevaluation
+
+  sdo IteratorDestructuringAssignmentEvaluation(iteratorRecord: Iterator Record): normal(~unused~) | abrupt
+
+  rule AssignmentElementList : AssignmentElisionElement
+    return ? IteratorDestructuringAssignmentEvaluation of |AssignmentElisionElement| with (iteratorRecord)
+
+  rule AssignmentElementList : AssignmentElementList `,` AssignmentElisionElement
+    perform ? IteratorDestructuringAssignmentEvaluation of |AssignmentElementList| with (iteratorRecord)
+    return ? IteratorDestructuringAssignmentEvaluation of |AssignmentElisionElement| with (iteratorRecord)
+
+  rule AssignmentElisionElement : AssignmentElement
+    return ? IteratorDestructuringAssignmentEvaluation of |AssignmentElement| with (iteratorRecord)
+
+  rule AssignmentElisionElement : Elision AssignmentElement
+    perform ? IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord)
+    return ? IteratorDestructuringAssignmentEvaluation of |AssignmentElement| with (iteratorRecord)
+
+  rule Elision : `,`
+    if iteratorRecord.[[Done]] is false then
+      perform ? IteratorStep(iteratorRecord)
+    return ~unused~
+
+  rule Elision : Elision `,`
+    perform ? IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord)
+    if iteratorRecord.[[Done]] is false then
+      perform ? IteratorStep(iteratorRecord)
+    return ~unused~
+
+  rule AssignmentElement : DestructuringAssignmentTarget Initializer?
+    if |DestructuringAssignmentTarget| is not an (|ObjectLiteral| | |ArrayLiteral|) then
+      let lRef = ? Evaluation of |DestructuringAssignmentTarget|
+    let value = undefined
+    if iteratorRecord.[[Done]] is false then
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is not ~done~ then
+        set value = next
+    if |Initializer| is present and value is undefined then
+      if IsAnonymousFunctionDefinition(|Initializer|) is true and IsIdentifierRef of |DestructuringAssignmentTarget| is true then
+        let target = StringValue of |DestructuringAssignmentTarget|
+        let v = ? NamedEvaluation of |Initializer| with (target)
+      else
+        let defaultValue = ? Evaluation of |Initializer|
+        let v = ? GetValue(defaultValue)
+    else
+      let v = value
+    if |DestructuringAssignmentTarget| is an (|ObjectLiteral| | |ArrayLiteral|) then
+      let nestedAssignmentPattern = #covered(symbol |AssignmentPattern|, |DestructuringAssignmentTarget|)
+      return ? DestructuringAssignmentEvaluation of nestedAssignmentPattern with (v)
+    return ? PutValue(lRef, v)
+
+  rule AssignmentRestElement : `...` DestructuringAssignmentTarget
+    if |DestructuringAssignmentTarget| is not an (|ObjectLiteral| | |ArrayLiteral|) then
+      let lRef = ? Evaluation of |DestructuringAssignmentTarget|
+    let A = ! ArrayCreate(0)
+    let n = 0
+    while iteratorRecord.[[Done]] is false
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is not ~done~ then
+        perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(n)), next)
+        set n = n + 1
+    if |DestructuringAssignmentTarget| is not an (|ObjectLiteral| | |ArrayLiteral|) then
+      return ? PutValue(lRef, A)
+    let nestedAssignmentPattern = #covered(symbol |AssignmentPattern|, |DestructuringAssignmentTarget|)
+    return ? DestructuringAssignmentEvaluation of nestedAssignmentPattern with (A)
+
+clause sec-runtime-semantics-keyeddestructuringassignmentevaluation
+
+  sdo KeyedDestructuringAssignmentEvaluation(value: language value, propertyName: property key): normal(~unused~) | abrupt
+
+  rule AssignmentElement : DestructuringAssignmentTarget Initializer?
+    if |DestructuringAssignmentTarget| is not an (|ObjectLiteral| | |ArrayLiteral|) then
+      let lRef = ? Evaluation of |DestructuringAssignmentTarget|
+    let v = ? GetV(value, propertyName)
+    if |Initializer| is present and v is undefined then
+      if IsAnonymousFunctionDefinition(|Initializer|) is true and IsIdentifierRef of |DestructuringAssignmentTarget| is true then
+        let target = StringValue of |DestructuringAssignmentTarget|
+        let rhsValue = ? NamedEvaluation of |Initializer| with (target)
+      else
+        let defaultValue = ? Evaluation of |Initializer|
+        let rhsValue = ? GetValue(defaultValue)
+    else
+      let rhsValue = v
+    if |DestructuringAssignmentTarget| is an (|ObjectLiteral| | |ArrayLiteral|) then
+      let assignmentPattern = #covered(symbol |AssignmentPattern|, |DestructuringAssignmentTarget|)
+      return ? DestructuringAssignmentEvaluation of assignmentPattern with (rhsValue)
+    return ? PutValue(lRef, rhsValue)

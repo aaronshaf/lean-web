@@ -1,0 +1,21 @@
+clause sec-additive-operators
+
+  grammar
+    AdditiveExpression[Yield, Await] :
+      MultiplicativeExpression[?Yield, ?Await]
+      AdditiveExpression[?Yield, ?Await] `+` MultiplicativeExpression[?Yield, ?Await]
+      AdditiveExpression[?Yield, ?Await] `-` MultiplicativeExpression[?Yield, ?Await]
+
+clause sec-addition-operator-plus-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule AdditiveExpression : AdditiveExpression `+` MultiplicativeExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|AdditiveExpression|, `+`, |MultiplicativeExpression|)
+
+clause sec-subtraction-operator-minus-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule AdditiveExpression : AdditiveExpression `-` MultiplicativeExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|AdditiveExpression|, `-`, |MultiplicativeExpression|)

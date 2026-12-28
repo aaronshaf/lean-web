@@ -1,0 +1,16 @@
+clause sec-comma-operator
+
+  grammar
+    Expression[In, Yield, Await] :
+      AssignmentExpression[?In, ?Yield, ?Await]
+      Expression[?In, ?Yield, ?Await] `,` AssignmentExpression[?In, ?Yield, ?Await]
+
+clause sec-comma-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule Expression : Expression `,` AssignmentExpression
+    let lRef = ? Evaluation of |Expression|
+    perform ? GetValue(lRef)
+    let rRef = ? Evaluation of |AssignmentExpression|
+    return ? GetValue(rRef)

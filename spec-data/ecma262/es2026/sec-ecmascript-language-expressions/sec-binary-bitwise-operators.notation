@@ -1,0 +1,27 @@
+clause sec-binary-bitwise-operators
+
+  grammar
+    BitwiseANDExpression[In, Yield, Await] :
+      EqualityExpression[?In, ?Yield, ?Await]
+      BitwiseANDExpression[?In, ?Yield, ?Await] `&` EqualityExpression[?In, ?Yield, ?Await]
+
+    BitwiseXORExpression[In, Yield, Await] :
+      BitwiseANDExpression[?In, ?Yield, ?Await]
+      BitwiseXORExpression[?In, ?Yield, ?Await] `^` BitwiseANDExpression[?In, ?Yield, ?Await]
+
+    BitwiseORExpression[In, Yield, Await] :
+      BitwiseXORExpression[?In, ?Yield, ?Await]
+      BitwiseORExpression[?In, ?Yield, ?Await] `|` BitwiseXORExpression[?In, ?Yield, ?Await]
+
+clause sec-binary-bitwise-operators-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule BitwiseANDExpression : BitwiseANDExpression `&` EqualityExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|BitwiseANDExpression|, `&`, |EqualityExpression|)
+
+  rule BitwiseXORExpression : BitwiseXORExpression `^` BitwiseANDExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|BitwiseXORExpression|, `^`, |BitwiseANDExpression|)
+
+  rule BitwiseORExpression : BitwiseORExpression `|` BitwiseXORExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|BitwiseORExpression|, `|`, |BitwiseXORExpression|)

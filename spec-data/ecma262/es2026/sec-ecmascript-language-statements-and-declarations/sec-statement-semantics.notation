@@ -1,0 +1,16 @@
+clause sec-statement-semantics-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule HoistableDeclaration : GeneratorDeclaration
+  rule HoistableDeclaration : AsyncFunctionDeclaration
+  rule HoistableDeclaration : AsyncGeneratorDeclaration
+    return ~empty~
+
+  rule HoistableDeclaration : FunctionDeclaration
+    return ? Evaluation of |FunctionDeclaration|
+
+  rule BreakableStatement : IterationStatement
+  rule BreakableStatement : SwitchStatement
+    let newLabelSet = « »
+    return ? LabelledEvaluation of this |BreakableStatement| with (newLabelSet)

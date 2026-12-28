@@ -1,0 +1,74 @@
+clause sec-arrow-function-definitions
+
+  grammar
+    ArrowFunction[In, Yield, Await] :
+      ArrowParameters[?Yield, ?Await] [no LineTerminator here] `=>` ConciseBody[?In]
+
+    ArrowParameters[Yield, Await] :
+      BindingIdentifier[?Yield, ?Await]
+      CoverParenthesizedExpressionAndArrowParameterList[?Yield, ?Await] #parencover
+
+    ConciseBody[In] :
+      [lookahead != `{`] ExpressionBody[?In, ~Await]
+      `{` FunctionBody[~Yield, ~Await] `}`
+
+    ExpressionBody[In, Await] :
+      AssignmentExpression[?In, ~Yield, ?Await]
+
+  grammar
+    ArrowFormalParameters[Yield, Await] :
+      `(` UniqueFormalParameters[?Yield, ?Await] `)`
+
+clause sec-arrow-function-definitions-static-semantics-early-errors
+
+  errors ArrowFunction : ArrowParameters `=>` ConciseBody
+    error if Contains of |ArrowParameters| with (symbol |YieldExpression|) is true
+    error if Contains of |ArrowParameters| with (symbol |AwaitExpression|) is true
+    error if ConciseBodyContainsUseStrict of |ConciseBody| is true and IsSimpleParameterList of |ArrowParameters| is false
+    error if some name in BoundNames of |ArrowParameters| satisfies (LexicallyDeclaredNames of |ConciseBody| contains name)
+
+  errors ArrowParameters : CoverParenthesizedExpressionAndArrowParameterList
+    |CoverParenthesizedExpressionAndArrowParameterList| must cover |ArrowFormalParameters|
+
+clause sec-static-semantics-concisebodycontainsusestrict
+
+  sdo ConciseBodyContainsUseStrict(): Boolean
+
+  rule ConciseBody : ExpressionBody
+    return false
+
+  rule ConciseBody : `{` FunctionBody `}`
+    return FunctionBodyContainsUseStrict of |FunctionBody|
+
+clause sec-runtime-semantics-evaluateconcisebody
+
+  sdo EvaluateConciseBody(functionObject: ECMAScript function object, argumentsList: List of language value): return | throw
+
+  rule ConciseBody : ExpressionBody
+    perform ? FunctionDeclarationInstantiation(functionObject, argumentsList)
+    return ? Evaluation of |ExpressionBody|
+
+clause sec-runtime-semantics-instantiatearrowfunctionexpression
+
+  sdo InstantiateArrowFunctionExpression(optional name: property key | Private Name): ECMAScript function object
+
+  rule ArrowFunction : ArrowParameters `=>` ConciseBody
+    if name is not present then set name = ""
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |ArrowFunction|)
+    [step-arrowfunction-evaluation-functioncreate] let closure = OrdinaryFunctionCreate(%Function.prototype%, sourceText, |ArrowParameters|, |ConciseBody|, ~lexical-this~, env, privateEnv)
+    perform SetFunctionName(closure, name)
+    return closure
+
+clause sec-arrow-function-definitions-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ArrowFunction : ArrowParameters `=>` ConciseBody
+    return InstantiateArrowFunctionExpression of symbol |ArrowFunction|
+
+  rule ExpressionBody : AssignmentExpression
+    let exprRef = ? Evaluation of |AssignmentExpression|
+    let exprValue = ? GetValue(exprRef)
+    return ReturnCompletion(exprValue)

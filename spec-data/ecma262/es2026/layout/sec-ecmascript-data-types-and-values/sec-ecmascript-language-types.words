@@ -1,0 +1,47 @@
+sec-bigintbitwiseop 1 10 1=words
+sec-bigintbitwiseop 1 5 1=parens
+sec-numberbitwiseop 1 8 1=words
+sec-numeric-types-bigint-divide 1 returns 0=either
+sec-numeric-types-bigint-exponentiate 1 3 1=raised
+sec-numeric-types-bigint-exponentiate 1 returns 0=either
+sec-numeric-types-bigint-remainder 1 5 6=parens
+sec-numeric-types-bigint-remainder 1 returns 0=either
+sec-numeric-types-number-add 1 1 6=nan 11=nan 14=nan
+sec-numeric-types-number-add 1 2 14=nan
+sec-numeric-types-number-add 1 3 14=nan
+sec-numeric-types-number-add 1 6 1=both-finite
+sec-numeric-types-number-divide 1 1 6=nan 11=nan 14=nan
+sec-numeric-types-number-divide 1 2.1 10=nan
+sec-numeric-types-number-divide 1 5.1 10=nan
+sec-numeric-types-number-equal 1 1 4=nan
+sec-numeric-types-number-equal 1 2 4=nan
+sec-numeric-types-number-exponentiate 1 1 4=nan 7=nan
+sec-numeric-types-number-exponentiate 1 10.2 14=nan
+sec-numeric-types-number-exponentiate 1 11 1=finite-and-neither
+sec-numeric-types-number-exponentiate 1 12 16=nan
+sec-numeric-types-number-exponentiate 1 3 4=nan 7=nan
+sec-numeric-types-number-exponentiate 1 8 1=finite-and-neither
+sec-numeric-types-number-exponentiate 1 9.2 14=nan
+sec-numeric-types-number-lessThan 1 1 4=nan
+sec-numeric-types-number-lessThan 1 10 1=are-finite
+sec-numeric-types-number-lessThan 1 2 4=nan
+sec-numeric-types-number-multiply 1 1 6=nan 11=nan 14=nan
+sec-numeric-types-number-multiply 1 2.1 10=nan
+sec-numeric-types-number-multiply 1 3.1 10=nan
+sec-numeric-types-number-remainder 1 1 6=nan 11=nan 14=nan
+sec-numeric-types-number-remainder 1 2 10=nan
+sec-numeric-types-number-remainder 1 4 10=nan
+sec-numeric-types-number-remainder 1 6 1=finite-non-zero
+sec-numeric-types-number-remainder 1 9 10=parens
+sec-numeric-types-number-sameValue 1 1 6=nan 11=nan
+sec-numeric-types-number-sameValueZero 1 1 6=nan 11=nan
+sec-numeric-types-number-tostring 1 1 4=nan
+sec-numeric-types-number-tostring 1 11.1 0=bullets 4=single-digit 16=decimal
+sec-numeric-types-number-tostring 1 12 0=bullets 4=first-digit 19=other-digits 36=decimal
+sec-numeric-types-number-tostring 1 6 9=interval
+sec-numeric-types-number-tostring 1 6.1.1 0=bullets
+sec-numeric-types-number-tostring 1 6.2.1 0=bullets
+sec-numeric-types-number-tostring 1 6.4 0=bullets
+sec-numeric-types-number-unaryMinus 1 1 4=nan 7=nan
+sec-numeric-types-number-unaryMinus 1 2 1=negation
+sec-stringindexof 1 2 6=empty

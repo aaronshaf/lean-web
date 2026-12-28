@@ -1,0 +1,13 @@
+clause sec-exp-operator
+
+  grammar
+    ExponentiationExpression[Yield, Await] :
+      UnaryExpression[?Yield, ?Await]
+      UpdateExpression[?Yield, ?Await] `**` ExponentiationExpression[?Yield, ?Await]
+
+clause sec-exp-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ExponentiationExpression : UpdateExpression `**` ExponentiationExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|UpdateExpression|, `**`, |ExponentiationExpression|)

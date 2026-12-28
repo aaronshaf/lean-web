@@ -1,0 +1,412 @@
+clause sec-declarative-environment-records-hasbinding-n
+
+  method HasBinding(N: String): normal(Boolean) for Declarative Environment Record as envRec
+    if #hasBinding(envRec, N) then return true
+    return false
+
+clause sec-declarative-environment-records-createmutablebinding-n-d
+
+  method CreateMutableBinding(N: String, D: Boolean): normal(~unused~) for Declarative Environment Record as envRec
+    assert not #hasBinding(envRec, N)
+    #createMutable(envRec, N, D)
+    return ~unused~
+
+clause sec-declarative-environment-records-createimmutablebinding-n-s
+
+  method CreateImmutableBinding(N: String, S: Boolean): normal(~unused~) for Declarative Environment Record as envRec
+    assert not #hasBinding(envRec, N)
+    #createImmutable(envRec, N, S)
+    return ~unused~
+
+clause sec-declarative-environment-records-initializebinding-n-v
+
+  method InitializeBinding(N: String, V: language value): normal(~unused~) for Declarative Environment Record as envRec
+    assert #isUninitialized(envRec, N)
+    #setBoundValue(envRec, N, V)
+    #recordInitialized(envRec, N)
+    return ~unused~
+
+clause sec-declarative-environment-records-setmutablebinding-n-v-s
+
+  method SetMutableBinding(N: String, V: language value, S: Boolean): normal(~unused~) | throw for Declarative Environment Record as envRec
+    [step-setmutablebinding-missing-binding] if not #hasBinding(envRec, N) then
+      if S is true then throw ReferenceError
+      perform ! envRec.CreateMutableBinding(N, true)
+      perform ! envRec.InitializeBinding(N, V)
+      return ~unused~
+    if #isStrictBinding(envRec, N) then set S = true
+    if #isUninitialized(envRec, N) then
+      throw ReferenceError
+    else if #isMutable(envRec, N) then
+      #setBoundValue(envRec, N, V)
+    else
+      assert not #isMutable(envRec, N)
+      if S is true then throw TypeError
+    return ~unused~
+
+clause sec-declarative-environment-records-getbindingvalue-n-s
+
+  method GetBindingValue(N: String, S: Boolean): normal(language value) | throw for Declarative Environment Record as envRec
+    assert #hasBinding(envRec, N)
+    if #isUninitialized(envRec, N) then throw ReferenceError
+    return #boundValue(envRec, N)
+
+clause sec-declarative-environment-records-deletebinding-n
+
+  method DeleteBinding(N: String): normal(Boolean) for Declarative Environment Record as envRec
+    assert #hasBinding(envRec, N)
+    if not #isDeletable(envRec, N) then return false
+    #removeBinding(envRec, N)
+    return true
+
+clause sec-declarative-environment-records-hasthisbinding
+
+  method HasThisBinding(): false for Declarative Environment Record as envRec
+    return false
+
+clause sec-declarative-environment-records-hassuperbinding
+
+  method HasSuperBinding(): false for Declarative Environment Record as envRec
+    return false
+
+clause sec-declarative-environment-records-withbaseobject
+
+  method WithBaseObject(): undefined for Declarative Environment Record as envRec
+    return undefined
+
+clause sec-object-environment-records-hasbinding-n
+
+  method HasBinding(N: String): normal(Boolean) | throw for Object Environment Record as envRec
+    let bindingObject = envRec.[[BindingObject]]
+    let foundBinding = ? HasProperty(bindingObject, N)
+    if foundBinding is false then return false
+    if envRec.[[IsWithEnvironment]] is false then return true
+    let unscopables = ? Get(bindingObject, %Symbol.unscopables%)
+    if unscopables is an Object then
+      let blocked = ToBoolean(? Get(unscopables, N))
+      if blocked is true then return false
+    return true
+
+clause sec-object-environment-records-createmutablebinding-n-d
+
+  method CreateMutableBinding(N: String, D: Boolean): normal(~unused~) | throw for Object Environment Record as envRec
+    let bindingObject = envRec.[[BindingObject]]
+    perform ? DefinePropertyOrThrow(bindingObject, N, Property Descriptor { [[Value]]: undefined, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: D })
+    return ~unused~
+
+clause sec-object-environment-records-initializebinding-n-v
+
+  method InitializeBinding(N: String, V: language value): normal(~unused~) | throw for Object Environment Record as envRec
+    perform ? envRec.SetMutableBinding(N, V, false)
+    return ~unused~
+
+clause sec-object-environment-records-setmutablebinding-n-v-s
+
+  method SetMutableBinding(N: String, V: language value, S: Boolean): normal(~unused~) | throw for Object Environment Record as envRec
+    let bindingObject = envRec.[[BindingObject]]
+    let stillExists = ? HasProperty(bindingObject, N)
+    if stillExists is false and S is true then throw ReferenceError
+    perform ? Set(bindingObject, N, V, S)
+    return ~unused~
+
+clause sec-object-environment-records-getbindingvalue-n-s
+
+  method GetBindingValue(N: String, S: Boolean): normal(language value) | throw for Object Environment Record as envRec
+    let bindingObject = envRec.[[BindingObject]]
+    let value = ? HasProperty(bindingObject, N)
+    if value is false then
+      if S is false then return undefined
+      throw ReferenceError
+    return ? Get(bindingObject, N)
+
+clause sec-object-environment-records-deletebinding-n
+
+  method DeleteBinding(N: String): normal(Boolean) | throw for Object Environment Record as envRec
+    let bindingObject = envRec.[[BindingObject]]
+    return ? bindingObject.[[Delete]](N)
+
+clause sec-object-environment-records-hasthisbinding
+
+  method HasThisBinding(): false for Object Environment Record as envRec
+    return false
+
+clause sec-object-environment-records-hassuperbinding
+
+  method HasSuperBinding(): false for Object Environment Record as envRec
+    return false
+
+clause sec-object-environment-records-withbaseobject
+
+  method WithBaseObject(): Object | undefined for Object Environment Record as envRec
+    if envRec.[[IsWithEnvironment]] is true then return envRec.[[BindingObject]]
+    return undefined
+
+clause sec-bindthisvalue
+
+  operation BindThisValue(envRec: Function Environment Record, V: language value): normal(~unused~) | throw
+    assert envRec.[[ThisBindingStatus]] is not ~lexical~
+    if envRec.[[ThisBindingStatus]] is ~initialized~ then throw ReferenceError
+    set envRec.[[ThisValue]] = V
+    set envRec.[[ThisBindingStatus]] = ~initialized~
+    return ~unused~
+
+clause sec-function-environment-records-hasthisbinding
+
+  method HasThisBinding(): Boolean for Function Environment Record as envRec
+    if envRec.[[ThisBindingStatus]] is ~lexical~ then return false
+    return true
+
+clause sec-function-environment-records-getthisbinding
+
+  method GetThisBinding(): normal(language value) | throw for Function Environment Record as envRec
+    assert envRec.[[ThisBindingStatus]] is not ~lexical~
+    if envRec.[[ThisBindingStatus]] is ~uninitialized~ then throw ReferenceError
+    return envRec.[[ThisValue]]
+
+clause sec-function-environment-records-hassuperbinding
+
+  method HasSuperBinding(): Boolean for Function Environment Record as envRec
+    if envRec.[[ThisBindingStatus]] is ~lexical~ then return false
+    if envRec.[[FunctionObject]].[[HomeObject]] is undefined then return false
+    return true
+
+clause sec-getsuperbase
+
+  operation GetSuperBase(envRec: Function Environment Record): Object | null | undefined
+    let home = envRec.[[FunctionObject]].[[HomeObject]]
+    if home is undefined then return undefined
+    assert home is an ordinary object
+    return ! home.[[GetPrototypeOf]]()
+
+clause sec-global-environment-records-hasbinding-n
+
+  method HasBinding(N: String): normal(Boolean) | throw for Global Environment Record as envRec
+    let DclRec = envRec.[[DeclarativeRecord]]
+    if ! DclRec.HasBinding(N) is true then return true
+    let ObjRec = envRec.[[ObjectRecord]]
+    return ? ObjRec.HasBinding(N)
+
+clause sec-global-environment-records-createmutablebinding-n-d
+
+  method CreateMutableBinding(N: String, D: Boolean): normal(~unused~) | throw for Global Environment Record as envRec
+    let DclRec = envRec.[[DeclarativeRecord]]
+    if ! DclRec.HasBinding(N) is true then throw TypeError
+    return ! DclRec.CreateMutableBinding(N, D)
+
+clause sec-global-environment-records-createimmutablebinding-n-s
+
+  method CreateImmutableBinding(N: String, S: Boolean): normal(~unused~) | throw for Global Environment Record as envRec
+    let DclRec = envRec.[[DeclarativeRecord]]
+    if ! DclRec.HasBinding(N) is true then throw TypeError
+    return ! DclRec.CreateImmutableBinding(N, S)
+
+clause sec-global-environment-records-initializebinding-n-v
+
+  method InitializeBinding(N: String, V: language value): normal(~unused~) | throw for Global Environment Record as envRec
+    let DclRec = envRec.[[DeclarativeRecord]]
+    if ! DclRec.HasBinding(N) is true then
+      return ! DclRec.InitializeBinding(N, V)
+    assert not #hasBinding(DclRecord, N)
+    let ObjRec = envRec.[[ObjectRecord]]
+    return ? ObjRec.InitializeBinding(N, V)
+
+clause sec-global-environment-records-setmutablebinding-n-v-s
+
+  method SetMutableBinding(N: String, V: language value, S: Boolean): normal(~unused~) | throw for Global Environment Record as envRec
+    let DclRec = envRec.[[DeclarativeRecord]]
+    if ! DclRec.HasBinding(N) is true then
+      return ? DclRec.SetMutableBinding(N, V, S)
+    let ObjRec = envRec.[[ObjectRecord]]
+    return ? ObjRec.SetMutableBinding(N, V, S)
+
+clause sec-global-environment-records-getbindingvalue-n-s
+
+  method GetBindingValue(N: String, S: Boolean): normal(language value) | throw for Global Environment Record as envRec
+    let DclRec = envRec.[[DeclarativeRecord]]
+    if ! DclRec.HasBinding(N) is true then
+      return ? DclRec.GetBindingValue(N, S)
+    let ObjRec = envRec.[[ObjectRecord]]
+    return ? ObjRec.GetBindingValue(N, S)
+
+clause sec-global-environment-records-deletebinding-n
+
+  method DeleteBinding(N: String): normal(Boolean) | throw for Global Environment Record as envRec
+    let DclRec = envRec.[[DeclarativeRecord]]
+    if ! DclRec.HasBinding(N) is true then
+      return ! DclRec.DeleteBinding(N)
+    let ObjRec = envRec.[[ObjectRecord]]
+    let globalObject = ObjRec.[[BindingObject]]
+    let existingProp = ? HasOwnProperty(globalObject, N)
+    if existingProp is true then
+      return ? ObjRec.DeleteBinding(N)
+    return true
+
+clause sec-global-environment-records-hasthisbinding
+
+  method HasThisBinding(): true for Global Environment Record as envRec
+    return true
+
+clause sec-global-environment-records-getthisbinding
+
+  method GetThisBinding(): normal(Object) for Global Environment Record as envRec
+    return envRec.[[GlobalThisValue]]
+
+clause sec-global-environment-records-hassuperbinding
+
+  method HasSuperBinding(): false for Global Environment Record as envRec
+    return false
+
+clause sec-global-environment-records-withbaseobject
+
+  method WithBaseObject(): undefined for Global Environment Record as envRec
+    return undefined
+
+clause sec-haslexicaldeclaration
+
+  operation HasLexicalDeclaration(envRec: Global Environment Record, N: String): Boolean
+    let DclRec = envRec.[[DeclarativeRecord]]
+    return ! DclRec.HasBinding(N)
+
+clause sec-hasrestrictedglobalproperty
+
+  operation HasRestrictedGlobalProperty(envRec: Global Environment Record, N: String): normal(Boolean) | throw
+    let ObjRec = envRec.[[ObjectRecord]]
+    let globalObject = ObjRec.[[BindingObject]]
+    let existingProp = ? globalObject.[[GetOwnProperty]](N)
+    if existingProp is undefined then return false
+    if existingProp.[[Configurable]] is true then return false
+    return true
+
+clause sec-candeclareglobalvar
+
+  operation CanDeclareGlobalVar(envRec: Global Environment Record, N: String): normal(Boolean) | throw
+    let ObjRec = envRec.[[ObjectRecord]]
+    let globalObject = ObjRec.[[BindingObject]]
+    let hasProperty = ? HasOwnProperty(globalObject, N)
+    if hasProperty is true then return true
+    return ? IsExtensible(globalObject)
+
+clause sec-candeclareglobalfunction
+
+  operation CanDeclareGlobalFunction(envRec: Global Environment Record, N: String): normal(Boolean) | throw
+    let ObjRec = envRec.[[ObjectRecord]]
+    let globalObject = ObjRec.[[BindingObject]]
+    let existingProp = ? globalObject.[[GetOwnProperty]](N)
+    if existingProp is undefined then return ? IsExtensible(globalObject)
+    if existingProp.[[Configurable]] is true then return true
+    if IsDataDescriptor(existingProp) is true and (existingProp.[[Writable]] is true and existingProp.[[Enumerable]] is true) then return true
+    return false
+
+clause sec-createglobalvarbinding
+
+  operation CreateGlobalVarBinding(envRec: Global Environment Record, N: String, D: Boolean): normal(~unused~) | throw
+    let ObjRec = envRec.[[ObjectRecord]]
+    let globalObject = ObjRec.[[BindingObject]]
+    let hasProperty = ? HasOwnProperty(globalObject, N)
+    let extensible = ? IsExtensible(globalObject)
+    if hasProperty is false and extensible is true then
+      perform ? ObjRec.CreateMutableBinding(N, D)
+      perform ? ObjRec.InitializeBinding(N, undefined)
+    return ~unused~
+
+clause sec-createglobalfunctionbinding
+
+  operation CreateGlobalFunctionBinding(envRec: Global Environment Record, N: String, V: language value, D: Boolean): normal(~unused~) | throw
+    let ObjRec = envRec.[[ObjectRecord]]
+    let globalObject = ObjRec.[[BindingObject]]
+    let existingProp = ? globalObject.[[GetOwnProperty]](N)
+    if existingProp is undefined or existingProp.[[Configurable]] is true then
+      let desc = Property Descriptor { [[Value]]: V, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: D }
+    else
+      let desc = Property Descriptor { [[Value]]: V }
+    perform ? DefinePropertyOrThrow(globalObject, N, desc)
+    [step-createglobalfunctionbinding-set] perform ? Set(globalObject, N, V, false)
+    return ~unused~
+
+clause sec-module-environment-records-getbindingvalue-n-s
+
+  method GetBindingValue(N: String, S: Boolean): normal(language value) | throw for Module Environment Record as envRec
+    assert S is true
+    assert #hasBinding(envRec, N)
+    if #isIndirect(envRec, N) then
+      let (M, N2) = #indirection(envRec, N)
+      let targetEnv = M.[[Environment]]
+      if targetEnv is ~empty~ then throw ReferenceError
+      return ? targetEnv.GetBindingValue(N2, true)
+    if #isUninitialized(envRec, N) then throw ReferenceError
+    return #boundValue(envRec, N)
+
+clause sec-module-environment-records-hasthisbinding
+
+  method HasThisBinding(): true for Module Environment Record as envRec
+    return true
+
+clause sec-module-environment-records-getthisbinding
+
+  method GetThisBinding(): normal(undefined) for Module Environment Record as envRec
+    return undefined
+
+clause sec-createimportbinding
+
+  operation CreateImportBinding(envRec: Module Environment Record, N: String, M: Module Record, N2: String): ~unused~
+    assert not #hasBinding(envRec, N)
+    assert "When _M_.[[Environment]] is instantiated, it will have a direct binding for _N2_"
+    #createIndirect(envRec, N, M, N2)
+    return ~unused~
+
+clause sec-getidentifierreference
+
+  operation GetIdentifierReference(env: Environment Record | null, name: String, strict: Boolean): normal(Reference Record) | throw
+    if env is null then
+      return Reference Record { [[Base]]: ~unresolvable~, [[ReferencedName]]: name, [[Strict]]: strict, [[ThisValue]]: ~empty~ }
+    let exists = ? env.HasBinding(name)
+    if exists is true then
+      return Reference Record { [[Base]]: env, [[ReferencedName]]: name, [[Strict]]: strict, [[ThisValue]]: ~empty~ }
+    let outer = env.[[OuterEnv]]
+    return ? GetIdentifierReference(outer, name, strict)
+
+clause sec-newdeclarativeenvironment
+
+  operation NewDeclarativeEnvironment(E: Environment Record | null): Declarative Environment Record
+    let env = #newRecord(~Declarative Environment Record~)
+    set env.[[OuterEnv]] = E
+    return env
+
+clause sec-newobjectenvironment
+
+  operation NewObjectEnvironment(O: Object, W: Boolean, E: Environment Record | null): Object Environment Record
+    let env = #newRecord(~Object Environment Record~)
+    set env.[[BindingObject]] = O
+    set env.[[IsWithEnvironment]] = W
+    set env.[[OuterEnv]] = E
+    return env
+
+clause sec-newfunctionenvironment
+
+  operation NewFunctionEnvironment(F: ECMAScript function object, newTarget: Object | undefined): Function Environment Record
+    let env = #newRecord(~Function Environment Record~)
+    set env.[[FunctionObject]] = F
+    if F.[[ThisMode]] is ~lexical~ then set env.[[ThisBindingStatus]] = ~lexical~
+    else set env.[[ThisBindingStatus]] = ~uninitialized~
+    set env.[[NewTarget]] = newTarget
+    set env.[[OuterEnv]] = F.[[Environment]]
+    return env
+
+clause sec-newglobalenvironment
+
+  operation NewGlobalEnvironment(G: Object, thisValue: Object): Global Environment Record
+    let objRec = NewObjectEnvironment(G, false, null)
+    let dclRec = NewDeclarativeEnvironment(null)
+    let env = #newRecord(~Global Environment Record~)
+    set env.[[ObjectRecord]] = objRec
+    set env.[[GlobalThisValue]] = thisValue
+    set env.[[DeclarativeRecord]] = dclRec
+    set env.[[OuterEnv]] = null
+    return env
+
+clause sec-newmoduleenvironment
+
+  operation NewModuleEnvironment(E: Environment Record): Module Environment Record
+    let env = #newRecord(~Module Environment Record~)
+    set env.[[OuterEnv]] = E
+    return env

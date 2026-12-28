@@ -1,0 +1,422 @@
+clause sec-stringindexof
+
+  operation StringIndexOf(string: String, searchValue: String, fromIndex: nonnegative integer): nonnegative integer | ~not-found~
+    let len = #stringLength(string)
+    if searchValue is "" and fromIndex <= len then return fromIndex
+    let searchLen = #stringLength(searchValue)
+    for each i in #integersFromTo(fromIndex, len - searchLen)
+      let candidate = #substring(string, i, i + searchLen)
+      if candidate is searchValue then return i
+    return ~not-found~
+
+clause sec-stringlastindexof
+
+  operation StringLastIndexOf(string: String, searchValue: String, fromIndex: nonnegative integer): nonnegative integer | ~not-found~
+    let len = #stringLength(string)
+    let searchLen = #stringLength(searchValue)
+    assert fromIndex + searchLen <= len
+    for each i in #reverse(#integersFromTo(0, fromIndex))
+      let candidate = #substring(string, i, i + searchLen)
+      if candidate is searchValue then return i
+    return ~not-found~
+
+clause sec-numeric-types-number-unaryMinus
+
+  numeric operation Number::unaryMinus(x: Number): Number
+    if x is NaN𝔽 then return NaN𝔽
+    return - x
+
+clause sec-numeric-types-number-bitwiseNOT
+
+  numeric operation Number::bitwiseNOT(x: Number): integral Number
+    let oldValue = ! ToInt32(x)
+    return #complement32(oldValue)
+
+clause sec-numeric-types-number-exponentiate
+
+  numeric operation Number::exponentiate(base: Number, exponent: Number): Number
+    if exponent is NaN𝔽 then return NaN𝔽
+    if exponent is one of (+0𝔽, -0𝔽) then return 1𝔽
+    if base is NaN𝔽 then return NaN𝔽
+    if base is +∞𝔽 then
+      if exponent > +0𝔽 then return +∞𝔽
+      return +0𝔽
+    if base is -∞𝔽 then
+      if exponent > +0𝔽 then
+        if #isOdd(exponent) then return -∞𝔽
+        return +∞𝔽
+      if #isOdd(exponent) then return -0𝔽
+      return +0𝔽
+    if base is +0𝔽 then
+      if exponent > +0𝔽 then return +0𝔽
+      return +∞𝔽
+    if base is -0𝔽 then
+      if exponent > +0𝔽 then
+        if #isOdd(exponent) then return -0𝔽
+        return +0𝔽
+      if #isOdd(exponent) then return -∞𝔽
+      return +∞𝔽
+    assert #isFinite(base) and base is not one of (+0𝔽, -0𝔽)
+    if exponent is +∞𝔽 then
+      if #abs(#toMath(base)) > 1 then return +∞𝔽
+      if #abs(#toMath(base)) = 1 then return NaN𝔽
+      return +0𝔽
+    if exponent is -∞𝔽 then
+      if #abs(#toMath(base)) > 1 then return +0𝔽
+      if #abs(#toMath(base)) = 1 then return NaN𝔽
+      return +∞𝔽
+    assert #isFinite(exponent) and exponent is not one of (+0𝔽, -0𝔽)
+    if base < -0𝔽 and exponent is not an integral Number then return NaN𝔽
+    return #approximatePower(#toMath(base), #toMath(exponent))
+
+clause sec-numeric-types-number-multiply
+
+  numeric operation Number::multiply(x: Number, y: Number): Number
+    if x is NaN𝔽 or y is NaN𝔽 then return NaN𝔽
+    if x is one of (+∞𝔽, -∞𝔽) then
+      if y is one of (+0𝔽, -0𝔽) then return NaN𝔽
+      if y > +0𝔽 then return x
+      return - x
+    if y is one of (+∞𝔽, -∞𝔽) then
+      if x is one of (+0𝔽, -0𝔽) then return NaN𝔽
+      if x > +0𝔽 then return y
+      return - y
+    if x is -0𝔽 then
+      if y is -0𝔽 or y < -0𝔽 then return +0𝔽
+      return -0𝔽
+    if y is -0𝔽 then
+      if x < -0𝔽 then return +0𝔽
+      return -0𝔽
+    return #toNumber(#toMath(x) * #toMath(y))
+
+clause sec-numeric-types-number-divide
+
+  numeric operation Number::divide(x: Number, y: Number): Number
+    if x is NaN𝔽 or y is NaN𝔽 then return NaN𝔽
+    if x is one of (+∞𝔽, -∞𝔽) then
+      if y is one of (+∞𝔽, -∞𝔽) then return NaN𝔽
+      if y is +0𝔽 or y > +0𝔽 then return x
+      return - x
+    if y is +∞𝔽 then
+      if x is +0𝔽 or x > +0𝔽 then return +0𝔽
+      return -0𝔽
+    if y is -∞𝔽 then
+      if x is +0𝔽 or x > +0𝔽 then return -0𝔽
+      return +0𝔽
+    if x is one of (+0𝔽, -0𝔽) then
+      if y is one of (+0𝔽, -0𝔽) then return NaN𝔽
+      if y > +0𝔽 then return x
+      return - x
+    if y is +0𝔽 then
+      if x > +0𝔽 then return +∞𝔽
+      return -∞𝔽
+    if y is -0𝔽 then
+      if x > +0𝔽 then return -∞𝔽
+      return +∞𝔽
+    return #toNumber(#toMath(x) / #toMath(y))
+
+clause sec-numeric-types-number-remainder
+
+  numeric operation Number::remainder(n: Number, d: Number): Number
+    if n is NaN𝔽 or d is NaN𝔽 then return NaN𝔽
+    if n is one of (+∞𝔽, -∞𝔽) then return NaN𝔽
+    if d is one of (+∞𝔽, -∞𝔽) then return n
+    if d is one of (+0𝔽, -0𝔽) then return NaN𝔽
+    if n is one of (+0𝔽, -0𝔽) then return n
+    assert #isFinite(n) and #isFinite(d) and n is not one of (+0𝔽, -0𝔽) and d is not one of (+0𝔽, -0𝔽)
+    let quotient = #toMath(n) / #toMath(d)
+    let q = #truncate(quotient)
+    let r = #toMath(n) - #toMath(d) * q
+    if r = 0 and n < -0𝔽 then return -0𝔽
+    return #toNumber(r)
+
+clause sec-numeric-types-number-add
+
+  numeric operation Number::add(x: Number, y: Number): Number
+    if x is NaN𝔽 or y is NaN𝔽 then return NaN𝔽
+    if x is +∞𝔽 and y is -∞𝔽 then return NaN𝔽
+    if x is -∞𝔽 and y is +∞𝔽 then return NaN𝔽
+    if x is one of (+∞𝔽, -∞𝔽) then return x
+    if y is one of (+∞𝔽, -∞𝔽) then return y
+    assert #isFinite(x) and #isFinite(y)
+    if x is -0𝔽 and y is -0𝔽 then return -0𝔽
+    return #toNumber(#toMath(x) + #toMath(y))
+
+clause sec-numeric-types-number-subtract
+
+  numeric operation Number::subtract(x: Number, y: Number): Number
+    return Number::add(x, Number::unaryMinus(y))
+
+clause sec-numeric-types-number-leftShift
+
+  numeric operation Number::leftShift(x: Number, y: Number): integral Number
+    let lNum = ! ToInt32(x)
+    let rNum = ! ToUint32(y)
+    let shiftCount = #toMath(rNum) modulo 32
+    return #shiftLeft32(lNum, shiftCount)
+
+clause sec-numeric-types-number-signedRightShift
+
+  numeric operation Number::signedRightShift(x: Number, y: Number): integral Number
+    let lNum = ! ToInt32(x)
+    let rNum = ! ToUint32(y)
+    let shiftCount = #toMath(rNum) modulo 32
+    return #shiftRightSigned32(lNum, shiftCount)
+
+clause sec-numeric-types-number-unsignedRightShift
+
+  numeric operation Number::unsignedRightShift(x: Number, y: Number): integral Number
+    let lNum = ! ToUint32(x)
+    let rNum = ! ToUint32(y)
+    let shiftCount = #toMath(rNum) modulo 32
+    return #shiftRightZero32(lNum, shiftCount)
+
+clause sec-numeric-types-number-lessThan
+
+  numeric operation Number::lessThan(x: Number, y: Number): Boolean | undefined
+    if x is NaN𝔽 then return undefined
+    if y is NaN𝔽 then return undefined
+    if x is y then return false
+    if x is +0𝔽 and y is -0𝔽 then return false
+    if x is -0𝔽 and y is +0𝔽 then return false
+    if x is +∞𝔽 then return false
+    if y is +∞𝔽 then return true
+    if y is -∞𝔽 then return false
+    if x is -∞𝔽 then return true
+    assert #isFinite(x) and #isFinite(y)
+    if #toMath(x) < #toMath(y) then return true
+    return false
+
+clause sec-numeric-types-number-equal
+
+  numeric operation Number::equal(x: Number, y: Number): Boolean
+    if x is NaN𝔽 then return false
+    if y is NaN𝔽 then return false
+    if x is y then return true
+    if x is +0𝔽 and y is -0𝔽 then return true
+    if x is -0𝔽 and y is +0𝔽 then return true
+    return false
+
+clause sec-numeric-types-number-sameValue
+
+  numeric operation Number::sameValue(x: Number, y: Number): Boolean
+    if x is NaN𝔽 and y is NaN𝔽 then return true
+    if x is +0𝔽 and y is -0𝔽 then return false
+    if x is -0𝔽 and y is +0𝔽 then return false
+    if x is y then return true
+    return false
+
+clause sec-numeric-types-number-sameValueZero
+
+  numeric operation Number::sameValueZero(x: Number, y: Number): Boolean
+    if x is NaN𝔽 and y is NaN𝔽 then return true
+    if x is +0𝔽 and y is -0𝔽 then return true
+    if x is -0𝔽 and y is +0𝔽 then return true
+    if x is y then return true
+    return false
+
+clause sec-numberbitwiseop
+
+  operation NumberBitwiseOp(op: `&` | `^` | `|`, x: Number, y: Number): integral Number
+    let lNum = ! ToInt32(x)
+    let rNum = ! ToInt32(y)
+    let lBits = #bitString32(#toMath(lNum))
+    let rBits = #bitString32(#toMath(rNum))
+    if op is `&` then
+      let result = #bitAnd(lBits, rBits)
+    else if op is `^` then
+      let result = #bitXor(lBits, rBits)
+    else
+      assert op is `|`
+      let result = #bitOr(lBits, rBits)
+    return #toNumber(#ofBitString32(result))
+
+clause sec-numeric-types-number-bitwiseAND
+
+  numeric operation Number::bitwiseAND(x: Number, y: Number): integral Number
+    return NumberBitwiseOp(`&`, x, y)
+
+clause sec-numeric-types-number-bitwiseXOR
+
+  numeric operation Number::bitwiseXOR(x: Number, y: Number): integral Number
+    return NumberBitwiseOp(`^`, x, y)
+
+clause sec-numeric-types-number-bitwiseOR
+
+  numeric operation Number::bitwiseOR(x: Number, y: Number): integral Number
+    return NumberBitwiseOp(`|`, x, y)
+
+clause sec-numeric-types-number-tostring
+
+  numeric operation Number::toString(x: Number, radix: integer from 2 to 36): String
+    if x is NaN𝔽 then return "NaN"
+    if x is one of (+0𝔽, -0𝔽) then return "0"
+    if x < -0𝔽 then return #stringConcat("-", Number::toString(- x, radix))
+    if x is +∞𝔽 then return "Infinity"
+    [step-number-tostring-intermediate-values] let (n, k, s) = #shortestDigits(x, radix)
+    if radix != 10 or - 5 <= n and n <= 21 then
+      if n >= k then
+        return #stringConcat(#digits(s, radix), #replicate(<0x0030 DIGIT ZERO>, n - k))
+      if n > 0 then
+        return #stringConcat(#take(#digits(s, radix), n), <0x002E FULL STOP>, #drop(#digits(s, radix), n))
+      assert n <= 0
+      return #stringConcat(<0x0030 DIGIT ZERO>, <0x002E FULL STOP>, #replicate(<0x0030 DIGIT ZERO>, - n), #digits(s, radix))
+    note "In this case, the input will be represented using scientific E notation, such as `1.2e+3`."
+    assert radix is 10
+    if n < 0 then
+      let exponentSign = <0x002D HYPHEN-MINUS>
+    else
+      let exponentSign = <0x002B PLUS SIGN>
+    if k = 1 then
+      return #stringConcat(#digits(s, 10), <0x0065 LATIN SMALL LETTER E>, exponentSign, #digits(#abs(n - 1), 10))
+    return #stringConcat(#take(#digits(s, 10), 1), <0x002E FULL STOP>, #drop(#digits(s, 10), 1), <0x0065 LATIN SMALL LETTER E>, exponentSign, #digits(#abs(n - 1), 10))
+
+clause sec-numeric-types-bigint-unaryMinus
+
+  numeric operation BigInt::unaryMinus(x: BigInt): BigInt
+    if x = 0ℤ then return 0ℤ
+    return - x
+
+clause sec-numeric-types-bigint-bitwiseNOT
+
+  numeric operation BigInt::bitwiseNOT(x: BigInt): BigInt
+    return - x - 1ℤ
+
+clause sec-numeric-types-bigint-exponentiate
+
+  numeric operation BigInt::exponentiate(base: BigInt, exponent: BigInt): normal(BigInt) | throw
+    if exponent < 0ℤ then throw RangeError
+    if base = 0ℤ and exponent = 0ℤ then return 1ℤ
+    return base ^ exponent
+
+clause sec-numeric-types-bigint-multiply
+
+  numeric operation BigInt::multiply(x: BigInt, y: BigInt): BigInt
+    return x * y
+
+clause sec-numeric-types-bigint-divide
+
+  numeric operation BigInt::divide(x: BigInt, y: BigInt): normal(BigInt) | throw
+    if y = 0ℤ then throw RangeError
+    let quotient = #toMath(x) / #toMath(y)
+    return #toBigInt(#truncate(quotient))
+
+clause sec-numeric-types-bigint-remainder
+
+  numeric operation BigInt::remainder(n: BigInt, d: BigInt): normal(BigInt) | throw
+    if d = 0ℤ then throw RangeError
+    if n = 0ℤ then return 0ℤ
+    let quotient = #toMath(n) / #toMath(d)
+    let q = #toBigInt(#truncate(quotient))
+    return n - d * q
+
+clause sec-numeric-types-bigint-add
+
+  numeric operation BigInt::add(x: BigInt, y: BigInt): BigInt
+    return x + y
+
+clause sec-numeric-types-bigint-subtract
+
+  numeric operation BigInt::subtract(x: BigInt, y: BigInt): BigInt
+    return x - y
+
+clause sec-numeric-types-bigint-leftShift
+
+  numeric operation BigInt::leftShift(x: BigInt, y: BigInt): BigInt
+    if y < 0ℤ then
+      return #toBigInt(#floor(#toMath(x) / 2 ^ - #toMath(y)))
+    return x * 2ℤ ^ y
+
+clause sec-numeric-types-bigint-signedRightShift
+
+  numeric operation BigInt::signedRightShift(x: BigInt, y: BigInt): BigInt
+    return BigInt::leftShift(x, - y)
+
+clause sec-numeric-types-bigint-unsignedRightShift
+
+  numeric operation BigInt::unsignedRightShift(x: BigInt, y: BigInt): throw
+    throw TypeError
+
+clause sec-numeric-types-bigint-lessThan
+
+  numeric operation BigInt::lessThan(x: BigInt, y: BigInt): Boolean
+    if #toMath(x) < #toMath(y) then return true
+    return false
+
+clause sec-numeric-types-bigint-equal
+
+  numeric operation BigInt::equal(x: BigInt, y: BigInt): Boolean
+    if #toMath(x) = #toMath(y) then return true
+    return false
+
+clause sec-binaryand
+
+  operation BinaryAnd(x: 0 | 1, y: 0 | 1): 0 | 1
+    if x = 1 and y = 1 then return 1
+    return 0
+
+clause sec-binaryor
+
+  operation BinaryOr(x: 0 | 1, y: 0 | 1): 0 | 1
+    if x = 1 or y = 1 then return 1
+    return 0
+
+clause sec-binaryxor
+
+  operation BinaryXor(x: 0 | 1, y: 0 | 1): 0 | 1
+    if x = 1 and y = 0 then return 1
+    if x = 0 and y = 1 then return 1
+    return 0
+
+clause sec-bigintbitwiseop
+
+  operation BigIntBitwiseOp(op: `&` | `^` | `|`, x: BigInt, y: BigInt): BigInt
+    set x = #toMath(x)
+    set y = #toMath(y)
+    let result = 0
+    let shift = 0
+    until (x = 0 or x = - 1) and (y = 0 or y = - 1)
+      let xDigit = x modulo 2
+      let yDigit = y modulo 2
+      if op is `&` then
+        set result = result + 2 ^ shift * BinaryAnd(xDigit, yDigit)
+      else if op is `|` then
+        set result = result + 2 ^ shift * BinaryOr(xDigit, yDigit)
+      else
+        assert op is `^`
+        set result = result + 2 ^ shift * BinaryXor(xDigit, yDigit)
+      set shift = shift + 1
+      set x = (x - xDigit) / 2
+      set y = (y - yDigit) / 2
+    if op is `&` then
+      let tmp = BinaryAnd(x modulo 2, y modulo 2)
+    else if op is `|` then
+      let tmp = BinaryOr(x modulo 2, y modulo 2)
+    else
+      assert op is `^`
+      let tmp = BinaryXor(x modulo 2, y modulo 2)
+    if tmp != 0 then
+      set result = result - 2 ^ shift
+      note "This extends the sign."
+    return #toBigInt(result)
+
+clause sec-numeric-types-bigint-bitwiseAND
+
+  numeric operation BigInt::bitwiseAND(x: BigInt, y: BigInt): BigInt
+    return BigIntBitwiseOp(`&`, x, y)
+
+clause sec-numeric-types-bigint-bitwiseXOR
+
+  numeric operation BigInt::bitwiseXOR(x: BigInt, y: BigInt): BigInt
+    return BigIntBitwiseOp(`^`, x, y)
+
+clause sec-numeric-types-bigint-bitwiseOR
+
+  numeric operation BigInt::bitwiseOR(x: BigInt, y: BigInt): BigInt
+    return BigIntBitwiseOp(`|`, x, y)
+
+clause sec-numeric-types-bigint-tostring
+
+  numeric operation BigInt::toString(x: BigInt, radix: integer from 2 to 36): String
+    if x < 0ℤ then return #stringConcat("-", BigInt::toString(- x, radix))
+    return #radixString(x, radix)

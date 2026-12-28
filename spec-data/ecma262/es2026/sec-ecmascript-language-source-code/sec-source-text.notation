@@ -1,0 +1,66 @@
+clause sec-source-text
+
+  grammar
+    SourceCharacter ::
+      > any Unicode code point
+
+clause sec-utf16encodecodepoint
+
+  operation UTF16EncodeCodePoint(cp: code point): String
+    assert 0 <= cp and cp <= 0x10FFFF
+    if cp <= 0xFFFF then return #toString(#toCodeUnit(cp))
+    let cu1 = #toCodeUnit(#floor((cp - 0x10000) / 0x400) + 0xD800)
+    let cu2 = #toCodeUnit((cp - 0x10000) modulo 0x400 + 0xDC00)
+    return #stringConcat(cu1, cu2)
+
+clause sec-codepointstostring
+
+  operation CodePointsToString(text: source text): String
+    let result = ""
+    for each cp in #codePoints(text)
+      set result = #stringConcat(result, UTF16EncodeCodePoint(cp))
+    return result
+
+clause sec-utf16decodesurrogatepair
+
+  operation UTF16SurrogatePairToCodePoint(lead: code unit, trail: code unit): code point
+    assert lead is a leading surrogate and trail is a trailing surrogate
+    let cp = (lead - 0xD800) * 0x400 + (trail - 0xDC00) + 0x10000
+    return #toCodePoint(cp)
+
+clause sec-codepointat
+
+  operation CodePointAt(string: String, position: nonnegative integer): Record { [[CodePoint]]: code point, [[CodeUnitCount]]: positive integer, [[IsUnpairedSurrogate]]: Boolean }
+    let size = #stringLength(string)
+    assert position >= 0 and position < size
+    let first = #codeUnitAt(string, position)
+    let cp = #toCodePoint(#numericValue(first))
+    if first is not a (leading surrogate | trailing surrogate) then
+      return Record { [[CodePoint]]: cp, [[CodeUnitCount]]: 1, [[IsUnpairedSurrogate]]: false }
+    if first is a trailing surrogate or position + 1 = size then
+      return Record { [[CodePoint]]: cp, [[CodeUnitCount]]: 1, [[IsUnpairedSurrogate]]: true }
+    let second = #codeUnitAt(string, position + 1)
+    if second is not a trailing surrogate then
+      return Record { [[CodePoint]]: cp, [[CodeUnitCount]]: 1, [[IsUnpairedSurrogate]]: true }
+    set cp = UTF16SurrogatePairToCodePoint(first, second)
+    return Record { [[CodePoint]]: cp, [[CodeUnitCount]]: 2, [[IsUnpairedSurrogate]]: false }
+
+clause sec-stringtocodepoints
+
+  operation StringToCodePoints(string: String): List of code point
+    let codePoints = « »
+    let size = #stringLength(string)
+    let position = 0
+    while position < size
+      let cp = CodePointAt(string, position)
+      #append(cp.[[CodePoint]], codePoints)
+      set position = position + cp.[[CodeUnitCount]]
+    return codePoints
+
+clause sec-parsetext
+
+  operation ParseText(sourceText: String | source text, goalSymbol: nonterminal): Parse Node | nonempty List of SyntaxError object
+    if sourceText is a String then set sourceText = StringToCodePoints(sourceText)
+    let result = #parse(sourceText, goalSymbol)
+    if result is a Parse Node then return result
+    return result

@@ -1,0 +1,13 @@
+sec-runtime-semantics-caseblockevaluation 1 returns 0=either
+sec-runtime-semantics-caseblockevaluation 3 4 0=case-clause
+sec-runtime-semantics-caseblockevaluation 4 15 0=case-clause
+sec-runtime-semantics-caseblockevaluation 4 15.1 5=case-clause
+sec-runtime-semantics-caseblockevaluation 4 3.1 2=new
+sec-runtime-semantics-caseblockevaluation 4 5 0=case-clause
+sec-runtime-semantics-caseblockevaluation 4 8.1 2=new
+sec-runtime-semantics-caseblockevaluation 4 9.1 0=case-clause
+sec-runtime-semantics-caseblockevaluation 4 9.1.2.1 5=case-clause
+sec-runtime-semantics-caseclauseisselected 1 1 1=instance
+sec-runtime-semantics-caseclauseisselected 1 returns 0=either
+sec-switch-statement-static-semantics-early-errors 1 e1 0=both-conditions
+sec-switch-statement-static-semantics-early-errors 1 e2 1=common 3=the 10=the

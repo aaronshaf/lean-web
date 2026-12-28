@@ -1,0 +1,137 @@
+sec-ContinueModuleLoading 1 p2 3=either
+sec-EvaluateModuleSync 1 returns 0=either
+sec-FinishLoadingImportedModule 1 p4 3=either
+sec-InnerModuleLinking 1 returns 0=either
+sec-LoadRequestedModules 1 3 2=the
+sec-create-default-export-synthetic-module 1 3 1=the
+sec-execute-async-module 1 9 2=user-code
+sec-exports-runtime-semantics-evaluation 6 2 2=sole 5=the
+sec-imports-static-semantics-early-errors 1 e1 1=contains 4=the
+sec-innermoduleevaluation 1 returns 0=either
+sec-module-semantics-static-semantics-early-errors 1 e1 1=contains 4=the
+sec-module-semantics-static-semantics-early-errors 1 e2 1=common 3=the 10=the
+sec-module-semantics-static-semantics-early-errors 1 e3 1=contains 4=the
+sec-module-semantics-static-semantics-early-errors 1 e4 1=in-neither 3=the 13=the 23=the
+sec-module-semantics-static-semantics-early-errors 1 e5 1=contains
+sec-module-semantics-static-semantics-early-errors 1 e6 1=contains
+sec-moduledeclarationlinking 1 returns 0=either
+sec-parse-json-module 1 returns 0=comma-or
+sec-smr-Evaluate 1 1 2=code
+sec-smr-Evaluate 1 2 1=of
+sec-smr-Evaluate 1 3 1=of
+sec-smr-Evaluate 1 4 1=of
+sec-smr-Evaluate 1 5 1=of
+sec-smr-Evaluate 1 6 1=of
+sec-smr-Link 1 4 0=string
+sec-source-text-module-record-execute-module 1 returns 0=either
+sec-source-text-module-record-initialize-environment 1 returns 0=either
+sec-static-semantics-exportedbindings 2 1 2=the
+sec-static-semantics-exportedbindings 2 2 2=the
+sec-static-semantics-exportedbindings 3 1 1=new
+sec-static-semantics-exportedbindings 4 1 1=new
+sec-static-semantics-exportedbindings 5 1 1=the
+sec-static-semantics-exportedbindings 6 1 1=the
+sec-static-semantics-exportedbindings 7 1 1=the
+sec-static-semantics-exportedbindings 8 1 1=the
+sec-static-semantics-exportedbindings 9 1 1=new
+sec-static-semantics-exportedbindings 10 1 2=the
+sec-static-semantics-exportedbindings 10 2 2=the
+sec-static-semantics-exportedbindings 11 1 1=sole 3=the
+sec-static-semantics-exportedbindings 12 1 1=sole 3=the
+sec-static-semantics-exportednames 2 1 2=the
+sec-static-semantics-exportednames 2 2 2=the
+sec-static-semantics-exportednames 3 1 1=the
+sec-static-semantics-exportednames 4 1 1=new
+sec-static-semantics-exportednames 5 1 1=the
+sec-static-semantics-exportednames 6 1 1=new
+sec-static-semantics-exportednames 7 1 1=sole 3=the
+sec-static-semantics-exportednames 8 1 1=the
+sec-static-semantics-exportednames 9 1 1=the
+sec-static-semantics-exportednames 10 1 1=the
+sec-static-semantics-exportednames 12 1 1=new
+sec-static-semantics-exportednames 13 1 2=the
+sec-static-semantics-exportednames 13 2 2=the
+sec-static-semantics-exportednames 14 1 1=sole 3=the
+sec-static-semantics-exportednames 15 1 1=sole 3=the
+sec-static-semantics-exportentries 2 1 1=new
+sec-static-semantics-exportentries 3 1 2=the
+sec-static-semantics-exportentries 3 2 2=the
+sec-static-semantics-exportentries 4 1 1=new
+sec-static-semantics-exportentries 5 1 2=sole 5=the
+sec-static-semantics-exportentries 5 2 1=the
+sec-static-semantics-exportentries 6 1 1=the
+sec-static-semantics-exportentries 7 1 2=new
+sec-static-semantics-exportentries 7 2 2=the
+sec-static-semantics-exportentries 7 3.1 3=the
+sec-static-semantics-exportentries 8 1 2=new
+sec-static-semantics-exportentries 8 2 2=the
+sec-static-semantics-exportentries 8 3.1 3=the
+sec-static-semantics-exportentries 9 1 2=the
+sec-static-semantics-exportentries 9 2 2=sole
+sec-static-semantics-exportentries 9 3 1=sole 3=new
+sec-static-semantics-exportentries 10 1 2=the
+sec-static-semantics-exportentries 10 2 2=sole
+sec-static-semantics-exportentries 10 3 1=sole 3=new
+sec-static-semantics-exportentries 11 1 2=the
+sec-static-semantics-exportentriesformodule 2 1 2=the
+sec-static-semantics-exportentriesformodule 3 1 2=the
+sec-static-semantics-exportentriesformodule 3 2 2=the
+sec-static-semantics-exportentriesformodule 4 1 1=new
+sec-static-semantics-exportentriesformodule 5 1 2=the
+sec-static-semantics-exportentriesformodule 5 2 2=the
+sec-static-semantics-exportentriesformodule 6 1 2=the
+sec-static-semantics-exportentriesformodule 6 4 1=sole 3=new
+sec-static-semantics-exportentriesformodule 7 1 2=the
+sec-static-semantics-exportentriesformodule 7 2 2=the
+sec-static-semantics-exportentriesformodule 7 5 1=sole 3=new
+sec-static-semantics-importentries 2 1 1=new
+sec-static-semantics-importentries 3 1 2=the
+sec-static-semantics-importentries 3 2 2=the
+sec-static-semantics-importentries 4 1 1=new
+sec-static-semantics-importentries 5 1 2=sole 5=the
+sec-static-semantics-importentries 5 2 1=the
+sec-static-semantics-importentries 6 1 1=new
+sec-static-semantics-importentriesformodule 2 1 2=the
+sec-static-semantics-importentriesformodule 2 2 2=the
+sec-static-semantics-importentriesformodule 3 1 2=the
+sec-static-semantics-importentriesformodule 3 2 2=the
+sec-static-semantics-importentriesformodule 4 1 2=sole 5=the
+sec-static-semantics-importentriesformodule 4 2 2=the
+sec-static-semantics-importentriesformodule 5 1 2=the
+sec-static-semantics-importentriesformodule 5 2 2=the
+sec-static-semantics-importentriesformodule 6 1 1=new
+sec-static-semantics-importentriesformodule 7 1 2=the
+sec-static-semantics-importentriesformodule 7 2 2=the
+sec-static-semantics-importentriesformodule 8 1 2=sole 5=the
+sec-static-semantics-importentriesformodule 8 2 2=the
+sec-static-semantics-importentriesformodule 9 1 2=the
+sec-static-semantics-importentriesformodule 9 2 2=the
+sec-static-semantics-importentriesformodule 9 3 2=the
+sec-static-semantics-modulerequests 2 1 1=new
+sec-static-semantics-modulerequests 3 1 1=the
+sec-static-semantics-modulerequests 5 1 1=new
+sec-static-semantics-modulerequests 6 1 2=the
+sec-static-semantics-modulerequests 6 2 1=sole 3=the
+sec-static-semantics-modulerequests 7 1 2=the
+sec-static-semantics-modulerequests 7 3 1=sole 3=the
+sec-static-semantics-modulerequests 8 1 2=the
+sec-static-semantics-modulerequests 8 2 1=sole 3=the
+sec-static-semantics-modulerequests 9 1 2=the
+sec-static-semantics-modulerequests 9 3 1=sole 3=the
+sec-static-semantics-modulerequests 10 1 2=the
+sec-static-semantics-modulerequests 10 2 1=sole 3=the
+sec-static-semantics-modulerequests 11 1 2=the
+sec-static-semantics-modulerequests 11 3 1=sole 3=the
+sec-static-semantics-modulerequests 12 1 1=new
+sec-static-semantics-referencedbindings 2 1 1=new
+sec-static-semantics-referencedbindings 3 1 2=the
+sec-static-semantics-referencedbindings 3 2 2=the
+sec-static-semantics-referencedbindings 4 1 1=the
+sec-static-semantics-referencedbindings 5 1 1=sole 3=the
+sec-static-semantics-referencedbindings 6 1 1=sole 3=the
+sec-withclausetoattributes 2 1 1=new
+sec-withclausetoattributes 3 2 ~. NOTE: This sorting is observable only in that hosts are prohibited from changing behaviour based on the order in which attributes are enumerated.
+sec-withclausetoattributes 4 1 2=the
+sec-withclausetoattributes 4 2 2=the 11=the
+sec-withclausetoattributes 5 1 2=the
+sec-withclausetoattributes 5 2 2=the 11=the

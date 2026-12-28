@@ -1,0 +1,140 @@
+clause sec-scripts
+
+  grammar
+    Script :
+      ScriptBody?
+
+    ScriptBody :
+      StatementList[~Yield, ~Await, ~Return]
+
+clause sec-scripts-static-semantics-early-errors
+
+  errors Script : ScriptBody
+    error if #hasDuplicates(LexicallyDeclaredNames of |ScriptBody|)
+    error if some name in LexicallyDeclaredNames of |ScriptBody| satisfies (VarDeclaredNames of |ScriptBody| contains name)
+
+  errors ScriptBody : StatementList
+    error if Contains of |StatementList| with (symbol `super`) is true and not #isDirectEval()
+    error if Contains of |StatementList| with (symbol |NewTarget|) is true and not #isDirectEval()
+    error if ContainsDuplicateLabels of |StatementList| with (« ») is true
+    error if ContainsUndefinedBreakTarget of |StatementList| with (« ») is true
+    error if ContainsUndefinedContinueTarget of |StatementList| with (« », « ») is true
+    error if AllPrivateIdentifiersValid of |StatementList| with (« ») is false and not #isDirectEval()
+
+clause sec-scriptisstrict
+
+  sdo ScriptIsStrict(): Boolean
+
+  rule Script : ScriptBody?
+    if |ScriptBody| is present and #hasUseStrictDirective(|ScriptBody|) then return true
+    return false
+
+clause sec-script-semantics-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule Script : [empty]
+    return undefined
+
+clause sec-parse-script
+
+  operation ParseScript(sourceText: source text, realm: Realm Record, hostDefined): Script Record | nonempty List of SyntaxError object
+    let script = ParseText(sourceText, symbol |Script|)
+    if script is a List of SyntaxError object then return script
+    return Script Record { [[Realm]]: realm, [[ECMAScriptCode]]: script, [[LoadedModules]]: « », [[HostDefined]]: hostDefined }
+
+clause sec-runtime-semantics-scriptevaluation
+
+  operation ScriptEvaluation(scriptRecord: Script Record): normal(language value) | abrupt
+    let globalEnv = scriptRecord.[[Realm]].[[GlobalEnv]]
+    let scriptContext = #newContext()
+    set #component(scriptContext, ~Function~) = null
+    set #component(scriptContext, ~Realm~) = scriptRecord.[[Realm]]
+    set #component(scriptContext, ~ScriptOrModule~) = scriptRecord
+    set #component(scriptContext, ~VariableEnvironment~) = globalEnv
+    set #component(scriptContext, ~LexicalEnvironment~) = globalEnv
+    set #component(scriptContext, ~PrivateEnvironment~) = null
+    #suspend(#runningContext())
+    #pushContext(scriptContext)
+    let script = scriptRecord.[[ECMAScriptCode]]
+    let result = Completion(GlobalDeclarationInstantiation(script, globalEnv))
+    if result is a normal then
+      set result = Completion(Evaluation of script)
+      if result is a normal and result.[[Value]] is ~empty~ then
+        set result = NormalCompletion(undefined)
+    #suspend(scriptContext); #removeContext(scriptContext)
+    assert not #contextStackEmpty()
+    #resumeTopContext()
+    return ? result
+
+clause sec-globaldeclarationinstantiation
+
+  operation GlobalDeclarationInstantiation(script: |Script|, env: Global Environment Record): normal(~unused~) | throw
+    let lexNames = LexicallyDeclaredNames of script
+    let varNames = VarDeclaredNames of script
+    for each name in lexNames
+      if HasLexicalDeclaration(env, name) is true then throw SyntaxError
+      let hasRestrictedGlobal = ? HasRestrictedGlobalProperty(env, name)
+      note "Global `var` and `function` bindings (except those that are introduced by non-strict direct eval) are non-configurable and are therefore restricted global properties."
+      if hasRestrictedGlobal is true then throw SyntaxError
+    for each name in varNames
+      if HasLexicalDeclaration(env, name) is true then throw SyntaxError
+    let varDeclarations = VarScopedDeclarations of script
+    let functionsToInitialize = « »
+    let declaredFunctionNames = « »
+    for each d in #reverse(varDeclarations)
+      if d is not a (|VariableDeclaration| | |ForBinding| | |BindingIdentifier|) then
+        assert d is a (|FunctionDeclaration| | |GeneratorDeclaration| | |AsyncFunctionDeclaration| | |AsyncGeneratorDeclaration|)
+        note "If there are multiple function declarations for the same name, the last declaration is used."
+        let fn = #first(BoundNames of d)
+        if declaredFunctionNames does not contain fn then
+          let fnDefinable = ? CanDeclareGlobalFunction(env, fn)
+          if fnDefinable is false then throw TypeError
+          #append(fn, declaredFunctionNames)
+          #prepend(d, functionsToInitialize)
+    let declaredVarNames = « »
+    for each d in varDeclarations
+      if d is a (|VariableDeclaration| | |ForBinding| | |BindingIdentifier|) then
+        for each vn in BoundNames of d
+          if declaredFunctionNames does not contain vn then
+            let vnDefinable = ? CanDeclareGlobalVar(env, vn)
+            if vnDefinable is false then throw TypeError
+            if declaredVarNames does not contain vn then
+              #append(vn, declaredVarNames)
+    note "No abnormal terminations occur after this algorithm step if the global object is an ordinary object. However, if the global object is a Proxy exotic object it may exhibit behaviours that cause abnormal terminations in some of the following steps."
+    [step-globaldeclarationinstantiation-web-compat-insertion-point] if #hostSupports(~sec-block-level-function-declarations-web-legacy-compatibility-semantics~) then
+      let strict = ScriptIsStrict of script
+      if strict is false then
+        let declaredFunctionOrVarNames = #listConcat(declaredFunctionNames, declaredVarNames)
+        for each f in #legacyFunctions(script)
+          let F = StringValue of #childOf(symbol |BindingIdentifier|, f)
+          if #isReplaceable(f, F, script) then
+            if HasLexicalDeclaration(env, F) is false then
+              let fnDefinable = ? CanDeclareGlobalVar(env, F)
+              if fnDefinable is true then
+                note "A var binding for _F_ is only instantiated here if it is neither a VarDeclaredName nor the name of another |FunctionDeclaration|."
+                if declaredFunctionOrVarNames does not contain F then
+                  perform ? CreateGlobalVarBinding(env, F, false)
+                  #append(F, declaredFunctionOrVarNames)
+                [step-globaldeclarationinstantiation-alt-funcdecl-eval] #replaceEvaluation(f, closure() captures (F))
+                  let gEnv = #component(#runningContext(), ~VariableEnvironment~)
+                  let bEnv = #component(#runningContext(), ~LexicalEnvironment~)
+                  let fObj = ! bEnv.GetBindingValue(F, false)
+                  perform ? gEnv.SetMutableBinding(F, fObj, false)
+                  return ~unused~
+    let lexDeclarations = LexicallyScopedDeclarations of script
+    let privateEnv = null
+    for each d in lexDeclarations
+      note "Lexically declared names are only instantiated here but not initialized."
+      for each dn in BoundNames of d
+        if IsConstantDeclaration of d is true then
+          perform ? env.CreateImmutableBinding(dn, true)
+        else
+          perform ? env.CreateMutableBinding(dn, false)
+    for each f in functionsToInitialize
+      let fn = #first(BoundNames of f)
+      let fo = InstantiateFunctionObject of f with (env, privateEnv)
+      perform ? CreateGlobalFunctionBinding(env, fn, fo, false)
+    for each vn in declaredVarNames
+      perform ? CreateGlobalVarBinding(env, vn, false)
+    return ~unused~

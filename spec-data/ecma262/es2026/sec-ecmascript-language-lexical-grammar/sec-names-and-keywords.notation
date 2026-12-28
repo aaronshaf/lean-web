@@ -1,0 +1,92 @@
+clause sec-names-and-keywords
+
+  grammar
+    PrivateIdentifier ::
+      `#` IdentifierName
+
+    IdentifierName ::
+      IdentifierStart
+      IdentifierName IdentifierPart
+
+    IdentifierStart ::
+      IdentifierStartChar
+      `\` UnicodeEscapeSequence
+
+    IdentifierPart ::
+      IdentifierPartChar
+      `\` UnicodeEscapeSequence
+
+    IdentifierStartChar ::
+      UnicodeIDStart
+      `$`
+      `_`
+
+    IdentifierPartChar ::
+      UnicodeIDContinue
+      `$`
+
+    AsciiLetter :: one of
+      `a` `b` `c` `d` `e` `f` `g` `h` `i` `j` `k` `l` `m` `n` `o` `p` `q` `r` `s` `t` `u` `v` `w` `x` `y` `z`
+      `A` `B` `C` `D` `E` `F` `G` `H` `I` `J` `K` `L` `M` `N` `O` `P` `Q` `R` `S` `T` `U` `V` `W` `X` `Y` `Z`
+
+    UnicodeIDStart ::
+      > any Unicode code point with the Unicode property “ID_Start”
+
+    UnicodeIDContinue ::
+      > any Unicode code point with the Unicode property “ID_Continue”
+
+clause sec-identifier-names-static-semantics-early-errors
+
+  errors IdentifierStart :: `\` UnicodeEscapeSequence
+    error if not #isMatchedBy(IdentifierCodePoint of |UnicodeEscapeSequence|, symbol |IdentifierStartChar|)
+
+  errors IdentifierPart :: `\` UnicodeEscapeSequence
+    error if not #isMatchedBy(IdentifierCodePoint of |UnicodeEscapeSequence|, symbol |IdentifierPartChar|)
+
+clause sec-identifiercodepoints
+
+  sdo IdentifierCodePoints(): List of code point
+
+  rule IdentifierName :: IdentifierStart
+    let cp = IdentifierCodePoint of |IdentifierStart|
+    return « cp »
+
+  rule IdentifierName :: IdentifierName IdentifierPart
+    let cps = IdentifierCodePoints of |IdentifierName|
+    let cp = IdentifierCodePoint of |IdentifierPart|
+    return #listConcat(cps, « cp »)
+
+clause sec-identifiercodepoint
+
+  sdo IdentifierCodePoint(): code point
+
+  rule IdentifierStart :: IdentifierStartChar
+    return #codePoint(|IdentifierStartChar|)
+
+  rule IdentifierPart :: IdentifierPartChar
+    return #codePoint(|IdentifierPartChar|)
+
+  rule UnicodeEscapeSequence :: `u` Hex4Digits
+    return #toCodePoint(MV of |Hex4Digits|)
+
+  rule UnicodeEscapeSequence :: `u{` CodePoint `}`
+    return #toCodePoint(MV of |CodePoint|)
+
+clause sec-keywords-and-reserved-words
+
+  grammar
+    ReservedWord :: one of
+      `await`
+      `break`
+      `case` `catch` `class` `const` `continue`
+      `debugger` `default` `delete` `do`
+      `else` `enum` `export` `extends`
+      `false` `finally` `for` `function`
+      `if` `import` `in` `instanceof`
+      `new` `null`
+      `return`
+      `super` `switch`
+      `this` `throw` `true` `try` `typeof`
+      `var` `void`
+      `while` `with`
+      `yield`

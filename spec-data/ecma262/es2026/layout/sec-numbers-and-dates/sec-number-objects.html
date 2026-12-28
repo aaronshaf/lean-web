@@ -1,0 +1,344 @@
+  <emu-clause id="sec-number-objects">
+    <h1>Number Objects</h1>
+
+    <emu-clause id="sec-number-constructor">
+      <h1>The Number Constructor</h1>
+      <p>The Number constructor:</p>
+      <ul>
+        <li>is <dfn>%Number%</dfn>.</li>
+        <li>is the initial value of the *"Number"* property of the global object.</li>
+        <li>creates and initializes a new Number object when called as a constructor.</li>
+        <li>performs a type conversion when called as a function rather than as a constructor.</li>
+        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Number behaviour must include a `super` call to the Number constructor to create and initialize the subclass instance with a [[NumberData]] internal slot.</li>
+      </ul>
+
+      <emu-clause id="sec-number-constructor-number-value" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-number-constructor">
+      <h1>Properties of the Number Constructor</h1>
+      <p>The Number constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-number.epsilon">
+        <h1>Number.EPSILON</h1>
+        <p>The value of `Number.EPSILON` is the Number value for the magnitude of the difference between 1 and the smallest value greater than 1 that is representable as a Number value, which is approximately 2.2204460492503130808472633361816 × 10<sup>-16</sup>.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.isfinite" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-number.isinteger" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-number.isnan" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>This function differs from the global isNaN function (<emu-xref href="#sec-isnan-number"></emu-xref>) in that it does not convert its argument to a Number before determining whether it is *NaN*.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-number.issafeinteger" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-note>
+          <p>An integer _n_ is a "<dfn id="safe-integer">safe integer</dfn>" if and only if the Number value for _n_ is not the Number value for any other integer.</p>
+        </emu-note>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-number.max_safe_integer">
+        <h1>Number.MAX_SAFE_INTEGER</h1>
+        <emu-note>
+          <p>Due to rounding behaviour necessitated by precision limitations of IEEE 754-2019, the Number value for every integer greater than `Number.MAX_SAFE_INTEGER` is shared with at least one other integer. Such large-magnitude integers are therefore not <emu-xref href="#safe-integer">safe</emu-xref>, and are not guaranteed to be exactly representable as Number values or even to be distinguishable from each other. For example, both `9007199254740992` and `9007199254740993` evaluate to the Number value *9007199254740992*<sub>𝔽</sub>.</p>
+        </emu-note>
+        <p>The value of `Number.MAX_SAFE_INTEGER` is *9007199254740991*<sub>𝔽</sub> (𝔽(2<sup>53</sup> - 1)).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.max_value">
+        <h1>Number.MAX_VALUE</h1>
+        <p>The value of `Number.MAX_VALUE` is the largest positive finite value of the Number type, which is approximately <emu-eqn>1.7976931348623157 × 10<sup>308</sup></emu-eqn>.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.min_safe_integer">
+        <h1>Number.MIN_SAFE_INTEGER</h1>
+        <emu-note>
+          <p>Due to rounding behaviour necessitated by precision limitations of IEEE 754-2019, the Number value for every integer less than `Number.MIN_SAFE_INTEGER` is shared with at least one other integer. Such large-magnitude integers are therefore not <emu-xref href="#safe-integer">safe</emu-xref>, and are not guaranteed to be exactly representable as Number values or even to be distinguishable from each other. For example, both `-9007199254740992` and `-9007199254740993` evaluate to the Number value *-9007199254740992*<sub>𝔽</sub>.</p>
+        </emu-note>
+        <p>The value of `Number.MIN_SAFE_INTEGER` is *-9007199254740991*<sub>𝔽</sub> (𝔽(-(2<sup>53</sup> - 1))).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.min_value">
+        <h1>Number.MIN_VALUE</h1>
+        <p>The value of `Number.MIN_VALUE` is the smallest positive value of the Number type, which is approximately <emu-eqn>5 × 10<sup>-324</sup></emu-eqn>.</p>
+        <p>In the IEEE 754-2019 double precision binary representation, the smallest possible value is a denormalized number. If an implementation does not support denormalized values, the value of `Number.MIN_VALUE` must be the smallest non-zero positive value that can actually be represented by the implementation.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.nan">
+        <h1>Number.NaN</h1>
+        <p>The value of `Number.NaN` is *NaN*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.negative_infinity">
+        <h1>Number.NEGATIVE_INFINITY</h1>
+        <p>The value of `Number.NEGATIVE_INFINITY` is *-∞*<sub>𝔽</sub>.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.parsefloat" type="built-in function">
+        <h1>Number.parseFloat ( _string_ )</h1>
+        <p>The initial value of the *"parseFloat"* property is %parseFloat%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.parseint" type="built-in function">
+        <h1>Number.parseInt ( _string_, _radix_ )</h1>
+        <p>The initial value of the *"parseInt"* property is %parseInt%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.positive_infinity">
+        <h1>Number.POSITIVE_INFINITY</h1>
+        <p>The value of `Number.POSITIVE_INFINITY` is *+∞*<sub>𝔽</sub>.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.prototype">
+        <h1>Number.prototype</h1>
+        <p>The initial value of `Number.prototype` is the Number prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-number-prototype-object">
+      <h1>Properties of the Number Prototype Object</h1>
+      <p>The <dfn>Number prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%Number.prototype%</dfn>.</li>
+        <li>is an ordinary object.</li>
+        <li>is itself a Number object; it has a [[NumberData]] internal slot with the value *+0*<sub>𝔽</sub>.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+      </ul>
+      <p>Unless explicitly stated otherwise, the methods of the Number prototype object defined below are not generic and the *this* value passed to them must be either a Number value or an object that has a [[NumberData]] internal slot that has been initialized to a Number value.</p>
+      <p>The phrase “this Number value” within the specification of a method refers to the result returned by calling the abstract operation ThisNumberValue with the *this* value of the method invocation passed as the argument.</p>
+
+      <emu-clause id="sec-number.prototype.constructor">
+        <h1>Number.prototype.constructor</h1>
+        <p>The initial value of `Number.prototype.constructor` is %Number%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.prototype.toexponential" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method returns a String containing this Number value represented in decimal exponential notation with one digit before the significand's decimal point and _fractionDigits_ digits after the significand's decimal point. If _fractionDigits_ is *undefined*, it includes as many significand digits as necessary to uniquely specify the Number (just like in ToString except that in this case the Number is always output in exponential notation).</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _x_ be ? ThisNumberValue(*this* value).
+          1. Let _f_ be ? ToIntegerOrInfinity(_fractionDigits_).
+          1. Assert: If _fractionDigits_ is *undefined*, then _f_ is 0.
+          1. If _x_ is not finite, return Number::toString(_x_, 10).
+          1. If _f_ &lt; 0 or _f_ > 100, throw a *RangeError* exception.
+          1. Set _x_ to ℝ(_x_).
+          1. Let _s_ be the empty String.
+          1. If _x_ &lt; 0, then
+            1. Set _s_ to *"-"*.
+            1. Set _x_ to -_x_.
+          1. If _x_ = 0, then
+            1. Let _m_ be the String value consisting of _f_ + 1 occurrences of the code unit 0x0030 (DIGIT ZERO).
+            1. Let _e_ be 0.
+          1. Else,
+            1. If _fractionDigits_ is not *undefined*, then
+              1. Let _e_ and _n_ be integers such that 10<sup>_f_</sup> ≤ _n_ &lt; 10<sup>_f_ + 1</sup> and for which _n_ × 10<sup>_e_ - _f_</sup> - _x_ is as close to zero as possible. If there are two such sets of _e_ and _n_, pick the _e_ and _n_ for which _n_ × 10<sup>_e_ - _f_</sup> is larger.
+            1. Else,
+              1. [id="step-number-proto-toexponential-intermediate-values"] Let _e_, _n_, and _ff_ be integers such that _ff_ ≥ 0, 10<sup>_ff_</sup> ≤ _n_ &lt; 10<sup>_ff_ + 1</sup>, 𝔽(_n_ × 10<sup>_e_ - _ff_</sup>) is 𝔽(_x_), and _ff_ is as small as possible. Note that the decimal representation of _n_ has _ff_ + 1 digits, _n_ is not divisible by 10, and the least significant digit of _n_ is not necessarily uniquely determined by these criteria.
+              1. Set _f_ to _ff_.
+            1. Let _m_ be the String value consisting of the digits of the decimal representation of _n_ (in order, with no leading zeroes).
+          1. If _f_ ≠ 0, then
+            1. Let _a_ be the first code unit of _m_.
+            1. Let _b_ be the other _f_ code units of _m_.
+            1. Set _m_ to the string-concatenation of _a_, *"."*, and _b_.
+          1. If _e_ = 0, then
+            1. Let _c_ be *"+"*.
+            1. Let _d_ be *"0"*.
+          1. Else,
+            1. If _e_ > 0, then
+              1. Let _c_ be *"+"*.
+            1. Else,
+              1. Assert: _e_ &lt; 0.
+              1. Let _c_ be *"-"*.
+              1. Set _e_ to -_e_.
+            1. Let _d_ be the String value consisting of the digits of the decimal representation of _e_ (in order, with no leading zeroes).
+          1. Set _m_ to the string-concatenation of _m_, *"e"*, _c_, and _d_.
+          1. Return the string-concatenation of _s_ and _m_.
+        </emu-alg>
+        <emu-note>
+          <p>For implementations that provide more accurate conversions than required by the rules above, it is recommended that the following alternative version of step <emu-xref href="#step-number-proto-toexponential-intermediate-values"></emu-xref> be used as a guideline:</p>
+          <emu-alg replaces-step="step-number-proto-toexponential-intermediate-values">
+            1. Let _e_, _n_, and _ff_ be integers such that _ff_ ≥ 0, 10<sup>_ff_</sup> ≤ _n_ &lt; 10<sup>_ff_ + 1</sup>, 𝔽(_n_ × 10<sup>_e_ - _ff_</sup>) is 𝔽(_x_), and _ff_ is as small as possible. If there are multiple possibilities for _n_, choose the value of _n_ for which 𝔽(_n_ × 10<sup>_e_ - _ff_</sup>) is closest in value to 𝔽(_x_). If there are two such possible values of _n_, choose the one that is even.
+          </emu-alg>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-number.prototype.tofixed" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-note>
+          <p>This method returns a String containing this Number value represented in decimal fixed-point notation with _fractionDigits_ digits after the decimal point. If _fractionDigits_ is *undefined*, 0 is assumed.</p>
+        </emu-note>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _x_ be ? ThisNumberValue(*this* value).
+          1. Let _f_ be ? ToIntegerOrInfinity(_fractionDigits_).
+          1. Assert: If _fractionDigits_ is *undefined*, then _f_ is 0.
+          1. If _f_ is not finite, throw a *RangeError* exception.
+          1. If _f_ &lt; 0 or _f_ > 100, throw a *RangeError* exception.
+          1. If _x_ is not finite, return Number::toString(_x_, 10).
+          1. Set _x_ to ℝ(_x_).
+          1. Let _s_ be the empty String.
+          1. If _x_ &lt; 0, then
+            1. Set _s_ to *"-"*.
+            1. Set _x_ to -_x_.
+          1. If _x_ ≥ 10<sup>21</sup>, then
+            1. Let _m_ be ! ToString(𝔽(_x_)).
+          1. Else,
+            1. Let _n_ be an integer for which _n_ / 10<sup>_f_</sup> - _x_ is as close to zero as possible. If there are two such _n_, pick the larger _n_.
+            1. If _n_ = 0, let _m_ be *"0"*; else let _m_ be the String value consisting of the digits of the decimal representation of _n_ (in order, with no leading zeroes).
+            1. If _f_ ≠ 0, then
+              1. Let _k_ be the length of _m_.
+              1. If _k_ ≤ _f_, then
+                1. Let _z_ be the String value consisting of _f_ + 1 - _k_ occurrences of the code unit 0x0030 (DIGIT ZERO).
+                1. Set _m_ to the string-concatenation of _z_ and _m_.
+                1. Set _k_ to _f_ + 1.
+              1. Let _a_ be the first _k_ - _f_ code units of _m_.
+              1. Let _b_ be the other _f_ code units of _m_.
+              1. Set _m_ to the string-concatenation of _a_, *"."*, and _b_.
+          1. Return the string-concatenation of _s_ and _m_.
+        </emu-alg>
+        <emu-note>
+          <p>The output of `toFixed` may be more precise than `toString` for some values because toString only prints enough significant digits to distinguish the number from adjacent Number values. For example,</p>
+          <p>
+            `(1000000000000000128).toString()` returns *"1000000000000000100"*, while<br>
+            `(1000000000000000128).toFixed(0)` returns *"1000000000000000128"*.
+          </p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-number.prototype.tolocalestring" type="built-in function">
+        <h1>Number.prototype.toLocaleString ( [ _reserved1_ [ , _reserved2_ ] ] )</h1>
+        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>This method produces a String value that represents this Number value formatted according to the conventions of the host environment's current locale. This method is implementation-defined, and it is permissible, but not encouraged, for it to return the same thing as `toString`.</p>
+        <p>The meanings of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.prototype.toprecision" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method returns a String containing this Number value represented either in decimal exponential notation with one digit before the significand's decimal point and <emu-eqn>_precision_ - 1</emu-eqn> digits after the significand's decimal point or in decimal fixed notation with _precision_ significant digits. If _precision_ is *undefined*, it calls ToString instead.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _x_ be ? ThisNumberValue(*this* value).
+          1. If _precision_ is *undefined*, return ! ToString(_x_).
+          1. Let _p_ be ? ToIntegerOrInfinity(_precision_).
+          1. If _x_ is not finite, return Number::toString(_x_, 10).
+          1. If _p_ &lt; 1 or _p_ > 100, throw a *RangeError* exception.
+          1. Set _x_ to ℝ(_x_).
+          1. Let _s_ be the empty String.
+          1. If _x_ &lt; 0, then
+            1. Set _s_ to the code unit 0x002D (HYPHEN-MINUS).
+            1. Set _x_ to -_x_.
+          1. If _x_ = 0, then
+            1. Let _m_ be the String value consisting of _p_ occurrences of the code unit 0x0030 (DIGIT ZERO).
+            1. Let _e_ be 0.
+          1. Else,
+            1. Let _e_ and _n_ be integers such that 10<sup>_p_ - 1</sup> ≤ _n_ &lt; 10<sup>_p_</sup> and for which _n_ × 10<sup>_e_ - _p_ + 1</sup> - _x_ is as close to zero as possible. If there are two such sets of _e_ and _n_, pick the _e_ and _n_ for which _n_ × 10<sup>_e_ - _p_ + 1</sup> is larger.
+            1. Let _m_ be the String value consisting of the digits of the decimal representation of _n_ (in order, with no leading zeroes).
+            1. If _e_ &lt; -6 or _e_ ≥ _p_, then
+              1. Assert: _e_ ≠ 0.
+              1. If _p_ ≠ 1, then
+                1. Let _a_ be the first code unit of _m_.
+                1. Let _b_ be the other _p_ - 1 code units of _m_.
+                1. Set _m_ to the string-concatenation of _a_, *"."*, and _b_.
+              1. If _e_ > 0, then
+                1. Let _c_ be the code unit 0x002B (PLUS SIGN).
+              1. Else,
+                1. Assert: _e_ &lt; 0.
+                1. Let _c_ be the code unit 0x002D (HYPHEN-MINUS).
+                1. Set _e_ to -_e_.
+              1. Let _d_ be the String value consisting of the digits of the decimal representation of _e_ (in order, with no leading zeroes).
+              1. Return the string-concatenation of _s_, _m_, the code unit 0x0065 (LATIN SMALL LETTER E), _c_, and _d_.
+          1. If _e_ = _p_ - 1, return the string-concatenation of _s_ and _m_.
+          1. If _e_ ≥ 0, then
+            1. Set _m_ to the string-concatenation of the first _e_ + 1 code units of _m_, the code unit 0x002E (FULL STOP), and the remaining _p_ - (_e_ + 1) code units of _m_.
+          1. Else,
+            1. Set _m_ to the string-concatenation of the code unit 0x0030 (DIGIT ZERO), the code unit 0x002E (FULL STOP), -(_e_ + 1) occurrences of the code unit 0x0030 (DIGIT ZERO), and the String _m_.
+          1. Return the string-concatenation of _s_ and _m_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-number.prototype.tostring" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-note>
+          <p>The optional _radix_ should be an integral Number value in the inclusive interval from *2*<sub>𝔽</sub> to *36*<sub>𝔽</sub>. If _radix_ is *undefined* then *10*<sub>𝔽</sub> is used as the value of _radix_.</p>
+        </emu-note>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _x_ be ? ThisNumberValue(*this* value).
+          1. If _radix_ is *undefined*, let _radixMV_ be 10.
+          1. Else, let _radixMV_ be ? ToIntegerOrInfinity(_radix_).
+          1. If _radixMV_ is not in the inclusive interval from 2 to 36, throw a *RangeError* exception.
+          1. Return Number::toString(_x_, _radixMV_).
+        </emu-alg>
+        <p>This method is not generic; it throws a *TypeError* exception if its *this* value is not a Number or a Number object. Therefore, it cannot be transferred to other kinds of objects for use as a method.</p>
+        <p>The *"length"* property of this method is *1*<sub>𝔽</sub>.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.prototype.valueof" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-alg>
+          1. Return ? ThisNumberValue(*this* value).
+        </emu-alg>
+
+        <emu-clause id="sec-thisnumbervalue" type="abstract operation" oldids="thisnumbervalue">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-number-instances">
+      <h1>Properties of Number Instances</h1>
+      <p>Number instances are ordinary objects that inherit properties from the Number prototype object. Number instances also have a [[NumberData]] internal slot. The [[NumberData]] internal slot is the Number value represented by this Number object.</p>
+    </emu-clause>
+  </emu-clause>

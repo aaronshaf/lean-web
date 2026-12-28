@@ -1,0 +1,493 @@
+clause sec-class-definitions
+
+  grammar
+    ClassDeclaration[Yield, Await, Default] :
+      `class` BindingIdentifier[?Yield, ?Await] ClassTail[?Yield, ?Await]
+      [+Default] `class` ClassTail[?Yield, ?Await]
+
+    ClassExpression[Yield, Await] :
+      `class` BindingIdentifier[?Yield, ?Await]? ClassTail[?Yield, ?Await]
+
+    ClassTail[Yield, Await] :
+      ClassHeritage[?Yield, ?Await]? `{` ClassBody[?Yield, ?Await]? `}`
+
+    ClassHeritage[Yield, Await] :
+      `extends` LeftHandSideExpression[?Yield, ?Await]
+
+    ClassBody[Yield, Await] :
+      ClassElementList[?Yield, ?Await]
+
+    ClassElementList[Yield, Await] :
+      ClassElement[?Yield, ?Await]
+      ClassElementList[?Yield, ?Await] ClassElement[?Yield, ?Await]
+
+    ClassElement[Yield, Await] :
+      MethodDefinition[?Yield, ?Await]
+      `static` MethodDefinition[?Yield, ?Await]
+      FieldDefinition[?Yield, ?Await] `;`
+      `static` FieldDefinition[?Yield, ?Await] `;`
+      ClassStaticBlock
+      `;`
+
+    FieldDefinition[Yield, Await] :
+      ClassElementName[?Yield, ?Await] Initializer[+In, ?Yield, ?Await]?
+
+    ClassElementName[Yield, Await] :
+      PropertyName[?Yield, ?Await]
+      PrivateIdentifier
+
+    ClassStaticBlock :
+      `static` `{` ClassStaticBlockBody `}`
+
+    ClassStaticBlockBody :
+      ClassStaticBlockStatementList
+
+    ClassStaticBlockStatementList :
+      StatementList[~Yield, +Await, ~Return]?
+
+clause sec-class-definitions-static-semantics-early-errors
+
+  errors ClassTail : ClassHeritage? `{` ClassBody `}`
+    error if |ClassHeritage| is not present and ConstructorMethod of |ClassBody| is not ~empty~ and HasDirectSuper of (ConstructorMethod of |ClassBody|) is true
+
+  errors ClassBody : ClassElementList
+    error if #occurrences(PrototypePropertyNameList of |ClassElementList|, "constructor") > 1
+    error if #hasPrivateNameConflict(|ClassElementList|)
+
+  errors ClassElement : MethodDefinition
+    error if PropName of |MethodDefinition| is not "constructor" and HasDirectSuper of |MethodDefinition| is true
+    error if PropName of |MethodDefinition| is "constructor" and SpecialMethod of |MethodDefinition| is true
+
+  errors ClassElement : `static` MethodDefinition
+    error if HasDirectSuper of |MethodDefinition| is true
+    error if PropName of |MethodDefinition| is "prototype"
+
+  errors ClassElement : FieldDefinition `;`
+    error if PropName of |FieldDefinition| is "constructor"
+
+  errors ClassElement : `static` FieldDefinition `;`
+    error if PropName of |FieldDefinition| is one of ("prototype", "constructor")
+
+  errors FieldDefinition : ClassElementName Initializer?
+    error if |Initializer| is present and ContainsArguments of |Initializer| is true
+    error if |Initializer| is present and Contains of |Initializer| with (symbol |SuperCall|) is true
+
+  errors ClassElementName : PrivateIdentifier
+    error if StringValue of |PrivateIdentifier| is "#constructor"
+
+  errors ClassStaticBlockBody : ClassStaticBlockStatementList
+    error if #hasDuplicates(LexicallyDeclaredNames of |ClassStaticBlockStatementList|)
+    error if some name in LexicallyDeclaredNames of |ClassStaticBlockStatementList| satisfies (VarDeclaredNames of |ClassStaticBlockStatementList| contains name)
+    error if ContainsDuplicateLabels of |ClassStaticBlockStatementList| with (« ») is true
+    error if ContainsUndefinedBreakTarget of |ClassStaticBlockStatementList| with (« ») is true
+    error if ContainsUndefinedContinueTarget of |ClassStaticBlockStatementList| with (« », « ») is true
+    error if ContainsArguments of |ClassStaticBlockStatementList| is true
+    error if Contains of |ClassStaticBlockStatementList| with (symbol |SuperCall|) is true
+    error if Contains of |ClassStaticBlockStatementList| with (symbol `await`) is true
+
+clause sec-static-semantics-classelementkind
+
+  sdo ClassElementKind(): ~constructor-method~ | ~non-constructor-method~ | ~empty~
+
+  rule ClassElement : MethodDefinition
+    if PropName of |MethodDefinition| is "constructor" then return ~constructor-method~
+    return ~non-constructor-method~
+
+  rule ClassElement : `static` MethodDefinition
+  rule ClassElement : FieldDefinition `;`
+  rule ClassElement : `static` FieldDefinition `;`
+    return ~non-constructor-method~
+
+  rule ClassElement : ClassStaticBlock
+    return ~non-constructor-method~
+
+  rule ClassElement : `;`
+    return ~empty~
+
+clause sec-static-semantics-constructormethod
+
+  sdo ConstructorMethod(): |ClassElement| | ~empty~
+
+  rule ClassElementList : ClassElement
+    if ClassElementKind of |ClassElement| is ~constructor-method~ then return |ClassElement|
+    return ~empty~
+
+  rule ClassElementList : ClassElementList ClassElement
+    let head = ConstructorMethod of |ClassElementList|
+    if head is not ~empty~ then return head
+    if ClassElementKind of |ClassElement| is ~constructor-method~ then return |ClassElement|
+    return ~empty~
+
+clause sec-static-semantics-isstatic
+
+  sdo IsStatic(): Boolean
+
+  rule ClassElement : MethodDefinition
+    return false
+
+  rule ClassElement : `static` MethodDefinition
+    return true
+
+  rule ClassElement : FieldDefinition `;`
+    return false
+
+  rule ClassElement : `static` FieldDefinition `;`
+    return true
+
+  rule ClassElement : ClassStaticBlock
+    return true
+
+  rule ClassElement : `;`
+    return false
+
+clause sec-static-semantics-nonconstructorelements
+
+  sdo NonConstructorElements(): List of |ClassElement|
+
+  rule ClassElementList : ClassElement
+    if ClassElementKind of |ClassElement| is ~non-constructor-method~ then
+      return « |ClassElement| »
+    return « »
+
+  rule ClassElementList : ClassElementList ClassElement
+    let list = NonConstructorElements of |ClassElementList|
+    if ClassElementKind of |ClassElement| is ~non-constructor-method~ then
+      #append(|ClassElement|, list)
+    return list
+
+clause sec-static-semantics-prototypepropertynamelist
+
+  sdo PrototypePropertyNameList(): List of property key
+
+  rule ClassElementList : ClassElement
+    let propName = PropName of |ClassElement|
+    if propName is ~empty~ then return « »
+    if IsStatic of |ClassElement| is true then return « »
+    return « propName »
+
+  rule ClassElementList : ClassElementList ClassElement
+    let list = PrototypePropertyNameList of |ClassElementList|
+    let propName = PropName of |ClassElement|
+    if propName is ~empty~ then return list
+    if IsStatic of |ClassElement| is true then return list
+    return #listConcat(list, « propName »)
+
+clause sec-static-semantics-allprivateidentifiersvalid
+
+  sdo AllPrivateIdentifiersValid(names: List of String): Boolean
+    for each child in #children(thisNode)
+      if child is a nonterminal instance then
+        if AllPrivateIdentifiersValid of child with (names) is false then return false
+    return true
+
+  rule MemberExpression : MemberExpression `.` PrivateIdentifier
+    if names contains StringValue of |PrivateIdentifier| then
+      return AllPrivateIdentifiersValid of |MemberExpression| with (names)
+    return false
+
+  rule CallExpression : CallExpression `.` PrivateIdentifier
+    if names contains StringValue of |PrivateIdentifier| then
+      return AllPrivateIdentifiersValid of |CallExpression| with (names)
+    return false
+
+  rule OptionalChain : `?.` PrivateIdentifier
+    if names contains StringValue of |PrivateIdentifier| then return true
+    return false
+
+  rule OptionalChain : OptionalChain `.` PrivateIdentifier
+    if names contains StringValue of |PrivateIdentifier| then
+      return AllPrivateIdentifiersValid of |OptionalChain| with (names)
+    return false
+
+  rule ClassBody : ClassElementList
+    let newNames = #listConcat(names, PrivateBoundIdentifiers of symbol |ClassBody|)
+    return AllPrivateIdentifiersValid of |ClassElementList| with (newNames)
+
+  rule RelationalExpression : PrivateIdentifier `in` ShiftExpression
+    if names contains StringValue of |PrivateIdentifier| then
+      return AllPrivateIdentifiersValid of |ShiftExpression| with (names)
+    return false
+
+clause sec-static-semantics-privateboundidentifiers
+
+  sdo PrivateBoundIdentifiers(): List of String
+
+  rule FieldDefinition : ClassElementName Initializer?
+    return PrivateBoundIdentifiers of |ClassElementName|
+
+  rule ClassElementName : PrivateIdentifier
+    return « StringValue of |PrivateIdentifier| »
+
+  rule ClassElementName : PropertyName
+  rule ClassElement : ClassStaticBlock
+  rule ClassElement : `;`
+    return « »
+
+  rule ClassElementList : ClassElementList ClassElement
+    let names1 = PrivateBoundIdentifiers of |ClassElementList|
+    let names2 = PrivateBoundIdentifiers of |ClassElement|
+    return #listConcat(names1, names2)
+
+  rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+  rule MethodDefinition : `get` ClassElementName `(` `)` `{` FunctionBody `}`
+  rule MethodDefinition : `set` ClassElementName `(` PropertySetParameterList `)` `{` FunctionBody `}`
+  rule GeneratorMethod : `*` ClassElementName `(` UniqueFormalParameters `)` `{` GeneratorBody `}`
+  rule AsyncMethod : `async` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncFunctionBody `}`
+  rule AsyncGeneratorMethod : `async` `*` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncGeneratorBody `}`
+    return PrivateBoundIdentifiers of |ClassElementName|
+
+clause sec-static-semantics-containsarguments
+
+  sdo ContainsArguments(): Boolean
+    for each child in #children(thisNode)
+      if child is a nonterminal instance then
+        if ContainsArguments of child is true then return true
+    return false
+
+  rule IdentifierReference : Identifier
+    if StringValue of |Identifier| is "arguments" then return true
+    return false
+
+  rule FunctionDeclaration : `function` BindingIdentifier `(` FormalParameters `)` `{` FunctionBody `}`
+  rule FunctionDeclaration : `function` `(` FormalParameters `)` `{` FunctionBody `}`
+  rule FunctionExpression : `function` BindingIdentifier? `(` FormalParameters `)` `{` FunctionBody `}`
+  rule GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule GeneratorExpression : `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule AsyncGeneratorDeclaration : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncGeneratorDeclaration : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncGeneratorExpression : `async` `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule AsyncFunctionExpression : `async` `function` BindingIdentifier? `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    return false
+
+  rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+  rule MethodDefinition : `get` ClassElementName `(` `)` `{` FunctionBody `}`
+  rule MethodDefinition : `set` ClassElementName `(` PropertySetParameterList `)` `{` FunctionBody `}`
+  rule GeneratorMethod : `*` ClassElementName `(` UniqueFormalParameters `)` `{` GeneratorBody `}`
+  rule AsyncGeneratorMethod : `async` `*` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncMethod : `async` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncFunctionBody `}`
+    return ContainsArguments of |ClassElementName|
+
+clause sec-runtime-semantics-classfielddefinitionevaluation
+
+  sdo ClassFieldDefinitionEvaluation(homeObject: Object): normal(ClassFieldDefinition Record) | abrupt
+
+  rule FieldDefinition : ClassElementName Initializer?
+    let name = ? Evaluation of |ClassElementName|
+    if |Initializer| is present then
+      let formalParameterList = #emptyNode(symbol |FormalParameters|)
+      let env = #component(#runningContext(), ~LexicalEnvironment~)
+      let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+      let sourceText = ``
+      let initializer = OrdinaryFunctionCreate(%Function.prototype%, sourceText, formalParameterList, |Initializer|, ~non-lexical-this~, env, privateEnv)
+      perform MakeMethod(initializer, homeObject)
+      set initializer.[[ClassFieldInitializerName]] = name
+    else
+      let initializer = ~empty~
+    return ClassFieldDefinition Record { [[Name]]: name, [[Initializer]]: initializer }
+
+clause sec-runtime-semantics-classstaticblockdefinitionevaluation
+
+  sdo ClassStaticBlockDefinitionEvaluation(homeObject: Object): ClassStaticBlockDefinition Record
+
+  rule ClassStaticBlock : `static` `{` ClassStaticBlockBody `}`
+    let lex = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = ``
+    let formalParameters = #emptyNode(symbol |FormalParameters|)
+    [step-synthetic-class-static-block-fn] let bodyFunction = OrdinaryFunctionCreate(%Function.prototype%, sourceText, formalParameters, |ClassStaticBlockBody|, ~non-lexical-this~, lex, privateEnv)
+    perform MakeMethod(bodyFunction, homeObject)
+    return ClassStaticBlockDefinition Record { [[BodyFunction]]: bodyFunction }
+
+clause sec-runtime-semantics-evaluateclassstaticblockbody
+
+  sdo EvaluateClassStaticBlockBody(functionObject: ECMAScript function object): return | throw
+
+  rule ClassStaticBlockBody : ClassStaticBlockStatementList
+    assert "_functionObject_ is a synthetic function created by ClassStaticBlockDefinitionEvaluation step <emu-xref href=\"#step-synthetic-class-static-block-fn\"></emu-xref>"
+    perform ! FunctionDeclarationInstantiation(functionObject, « »)
+    perform ? Evaluation of |ClassStaticBlockStatementList|
+    return ReturnCompletion(undefined)
+
+clause sec-static-semantics-classelementevaluation
+
+  sdo ClassElementEvaluation(object: Object): normal(ClassFieldDefinition Record | ClassStaticBlockDefinition Record | PrivateElement | ~unused~) | abrupt
+
+  rule ClassElement : FieldDefinition `;`
+  rule ClassElement : `static` FieldDefinition `;`
+    return ? ClassFieldDefinitionEvaluation of |FieldDefinition| with (object)
+
+  rule ClassElement : MethodDefinition
+  rule ClassElement : `static` MethodDefinition
+    return ? MethodDefinitionEvaluation of |MethodDefinition| with (object, false)
+
+  rule ClassElement : ClassStaticBlock
+    return ClassStaticBlockDefinitionEvaluation of |ClassStaticBlock| with (object)
+
+  rule ClassElement : `;`
+    return ~unused~
+
+clause sec-runtime-semantics-classdefinitionevaluation
+
+  sdo ClassDefinitionEvaluation(classBinding: String | undefined, className: property key | Private Name, sourceText: source text): normal(function object) | abrupt
+
+  rule ClassTail : ClassHeritage? `{` ClassBody? `}`
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let classEnv = NewDeclarativeEnvironment(env)
+    if classBinding is not undefined then
+      perform ! classEnv.CreateImmutableBinding(classBinding, true)
+    let outerPrivateEnvironment = #component(#runningContext(), ~PrivateEnvironment~)
+    let classPrivateEnvironment = NewPrivateEnvironment(outerPrivateEnvironment)
+    if |ClassBody| is present then
+      for each dn in PrivateBoundIdentifiers of |ClassBody|
+        if some pn in classPrivateEnvironment.[[Names]] satisfies (pn.[[Description]] is dn) then
+          assert "This is only possible for getter/setter pairs"
+        else
+          let name = #newPrivateName(dn)
+          #append(name, classPrivateEnvironment.[[Names]])
+    if |ClassHeritage| is not present then
+      let protoParent = %Object.prototype%
+      let constructorParent = %Function.prototype%
+    else
+      set #component(#runningContext(), ~LexicalEnvironment~) = classEnv
+      note "The running execution context's PrivateEnvironment is _outerPrivateEnvironment_ when evaluating |ClassHeritage|."
+      let superclassRef = Completion(Evaluation of |ClassHeritage|)
+      set #component(#runningContext(), ~LexicalEnvironment~) = env
+      let superclass = ? GetValue(? superclassRef)
+      if superclass is null then
+        let protoParent = null
+        let constructorParent = %Function.prototype%
+      else if IsConstructor(superclass) is false then
+        throw TypeError
+      else
+        let protoParent = ? Get(superclass, "prototype")
+        if protoParent is not an Object and protoParent is not null then throw TypeError
+        let constructorParent = superclass
+    let proto = OrdinaryObjectCreate(protoParent)
+    if |ClassBody| is not present then let constructor = ~empty~
+    else let constructor = ConstructorMethod of |ClassBody|
+    set #component(#runningContext(), ~LexicalEnvironment~) = classEnv
+    set #component(#runningContext(), ~PrivateEnvironment~) = classPrivateEnvironment
+    if constructor is ~empty~ then
+      let defaultConstructor = closure()
+        let args = #passedArguments()
+        if NewTarget is undefined then throw TypeError
+        let F = #activeFunction()
+        if F.[[ConstructorKind]] is ~derived~ then
+          note "This branch behaves similarly to `constructor(...args) { super(...args); }`. The most notable distinction is that while the aforementioned ECMAScript source text observably calls the %Symbol.iterator% method on `%Array.prototype%`, this function does not."
+          let func = ! F.[[GetPrototypeOf]]()
+          if IsConstructor(func) is false then throw TypeError
+          let result = ? Construct(func, args, NewTarget)
+        else
+          note "This branch behaves similarly to `constructor() {}`."
+          let result = ? OrdinaryCreateFromConstructor(NewTarget, "%Object.prototype%")
+        perform ? InitializeInstanceElements(result, F)
+        return NormalCompletion(result)
+      let F = CreateBuiltinFunction(defaultConstructor, 0, className, « [[ConstructorKind]], [[SourceText]], [[PrivateMethods]], [[Fields]] », #currentRealm(), constructorParent)
+    else
+      let constructorInfo = ! DefineMethod of constructor with (proto, constructorParent)
+      let F = constructorInfo.[[Closure]]
+      perform MakeClassConstructor(F)
+      perform SetFunctionName(F, className)
+    set F.[[SourceText]] = sourceText
+    perform MakeConstructor(F, false, proto)
+    if |ClassHeritage| is present then set F.[[ConstructorKind]] = ~derived~
+    perform ! DefineMethodProperty(proto, "constructor", F, false)
+    if |ClassBody| is not present then let elements = « »
+    else let elements = NonConstructorElements of |ClassBody|
+    let instancePrivateMethods = « »
+    let staticPrivateMethods = « »
+    let instanceFields = « »
+    let staticElements = « »
+    for each e in elements
+      if IsStatic of e is false then
+        let element = Completion(ClassElementEvaluation of e with (proto))
+      else
+        let element = Completion(ClassElementEvaluation of e with (F))
+      if element is an abrupt then
+        set #component(#runningContext(), ~LexicalEnvironment~) = env
+        set #component(#runningContext(), ~PrivateEnvironment~) = outerPrivateEnvironment
+        return ? element
+      set element = ! element
+      if element is a PrivateElement then
+        assert element.[[Kind]] is one of (~method~, ~accessor~)
+        if IsStatic of e is false then let container = instancePrivateMethods
+        else let container = staticPrivateMethods
+        if some pe in container satisfies (pe.[[Key]] is element.[[Key]]) then
+          assert element.[[Kind]] is ~accessor~ and pe.[[Kind]] is ~accessor~
+          if element.[[Get]] is undefined then
+            let combined = PrivateElement { [[Key]]: element.[[Key]], [[Kind]]: ~accessor~, [[Get]]: pe.[[Get]], [[Set]]: element.[[Set]] }
+          else
+            let combined = PrivateElement { [[Key]]: element.[[Key]], [[Kind]]: ~accessor~, [[Get]]: element.[[Get]], [[Set]]: pe.[[Set]] }
+          #replace(pe, container, combined)
+        else
+          #append(element, container)
+      else if element is a ClassFieldDefinition Record then
+        if IsStatic of e is false then #append(element, instanceFields)
+        else #append(element, staticElements)
+      else if element is a ClassStaticBlockDefinition Record then
+        #append(element, staticElements)
+    set #component(#runningContext(), ~LexicalEnvironment~) = env
+    if classBinding is not undefined then
+      perform ! classEnv.InitializeBinding(classBinding, F)
+    set F.[[PrivateMethods]] = instancePrivateMethods
+    set F.[[Fields]] = instanceFields
+    for each method in staticPrivateMethods
+      perform ! PrivateMethodOrAccessorAdd(F, method)
+    for each elementRecord in staticElements
+      if elementRecord is a ClassFieldDefinition Record then
+        let result = Completion(DefineField(F, elementRecord))
+      else
+        assert elementRecord is a ClassStaticBlockDefinition Record
+        let result = Completion(Call(elementRecord.[[BodyFunction]], F))
+      if result is an abrupt then
+        set #component(#runningContext(), ~PrivateEnvironment~) = outerPrivateEnvironment
+        return ? result
+    set #component(#runningContext(), ~PrivateEnvironment~) = outerPrivateEnvironment
+    return F
+
+clause sec-runtime-semantics-bindingclassdeclarationevaluation
+
+  sdo BindingClassDeclarationEvaluation(): normal(function object) | abrupt
+
+  rule ClassDeclaration : `class` BindingIdentifier ClassTail
+    let className = StringValue of |BindingIdentifier|
+    let sourceText = #sourceText(symbol |ClassDeclaration|)
+    let value = ? ClassDefinitionEvaluation of |ClassTail| with (className, className, sourceText)
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    perform ? InitializeBoundName(className, value, env)
+    return value
+
+  rule ClassDeclaration : `class` ClassTail
+    let sourceText = #sourceText(symbol |ClassDeclaration|)
+    return ? ClassDefinitionEvaluation of |ClassTail| with (undefined, "default", sourceText)
+
+clause sec-class-definitions-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ClassDeclaration : `class` BindingIdentifier ClassTail
+    perform ? BindingClassDeclarationEvaluation of this |ClassDeclaration|
+    return ~empty~
+
+  rule ClassExpression : `class` ClassTail
+    let sourceText = #sourceText(symbol |ClassExpression|)
+    return ? ClassDefinitionEvaluation of |ClassTail| with (undefined, "", sourceText)
+
+  rule ClassExpression : `class` BindingIdentifier ClassTail
+    let className = StringValue of |BindingIdentifier|
+    let sourceText = #sourceText(symbol |ClassExpression|)
+    return ? ClassDefinitionEvaluation of |ClassTail| with (className, className, sourceText)
+
+  rule ClassElementName : PrivateIdentifier
+    let privateIdentifier = StringValue of |PrivateIdentifier|
+    let privateEnvRec = #component(#runningContext(), ~PrivateEnvironment~)
+    let names = privateEnvRec.[[Names]]
+    assert exactly one n in names satisfies (n.[[Description]] is privateIdentifier)
+    let privateName = the r in names satisfying (r.[[Description]] is privateIdentifier)
+    return privateName
+
+  rule ClassStaticBlockStatementList : [empty]
+    return undefined

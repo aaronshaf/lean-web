@@ -1,0 +1,16 @@
+clause sec-weak-ref-target
+
+  function WeakRef(target)
+    if NewTarget is undefined then throw TypeError
+    if CanBeHeldWeakly(target) is false then throw TypeError
+    let weakRef = ? OrdinaryCreateFromConstructor(NewTarget, "%WeakRef.prototype%", « [[WeakRefTarget]] »)
+    perform AddToKeptObjects(target)
+    set weakRef.[[WeakRefTarget]] = target
+    return weakRef
+
+clause sec-weak-ref.prototype.deref
+
+  function WeakRef.prototype.deref()
+    let weakRef = this
+    perform ? RequireInternalSlot(weakRef, [[WeakRefTarget]])
+    return WeakRefDeref(weakRef)

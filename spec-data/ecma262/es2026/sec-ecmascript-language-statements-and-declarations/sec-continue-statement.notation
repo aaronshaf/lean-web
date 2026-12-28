@@ -1,0 +1,23 @@
+clause sec-continue-statement
+
+  grammar
+    ContinueStatement[Yield, Await] :
+      `continue` `;`
+      `continue` [no LineTerminator here] LabelIdentifier[?Yield, ?Await] `;`
+
+clause sec-continue-statement-static-semantics-early-errors
+
+  errors ContinueStatement : `continue` `;`
+  errors ContinueStatement : `continue` LabelIdentifier `;`
+    error if not #isNestedWithin(thisNode, « symbol |IterationStatement| »)
+
+clause sec-continue-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ContinueStatement : `continue` `;`
+    return Completion Record { [[Type]]: ~continue~, [[Value]]: ~empty~, [[Target]]: ~empty~ }
+
+  rule ContinueStatement : `continue` LabelIdentifier `;`
+    let label = StringValue of |LabelIdentifier|
+    return Completion Record { [[Type]]: ~continue~, [[Value]]: ~empty~, [[Target]]: label }

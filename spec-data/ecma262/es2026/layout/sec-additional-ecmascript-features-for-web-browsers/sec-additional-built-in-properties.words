@@ -1,0 +1,3 @@
+sec-createhtml 1 returns 0=either
+sec-date.prototype.getyear 1 4 4=nan 7=nan
+sec-date.prototype.setyear 1 5 4=nan

@@ -1,0 +1,268 @@
+clause sec-ordinary-object-internal-methods-and-internal-slots-getprototypeof
+
+  internal method [[GetPrototypeOf]](): normal(Object | null) for ordinary object as O
+    return OrdinaryGetPrototypeOf(O)
+
+clause sec-ordinarygetprototypeof
+
+  operation OrdinaryGetPrototypeOf(O: Object): Object | null
+    return O.[[Prototype]]
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-setprototypeof-v
+
+  internal method [[SetPrototypeOf]](V: Object | null): normal(Boolean) for ordinary object as O
+    return OrdinarySetPrototypeOf(O, V)
+
+clause sec-ordinarysetprototypeof
+
+  operation OrdinarySetPrototypeOf(O: Object, V: Object | null): Boolean
+    let current = O.[[Prototype]]
+    if SameValue(V, current) is true then return true
+    let extensible = O.[[Extensible]]
+    if extensible is false then return false
+    let p = V
+    let done = false
+    [step-ordinarysetprototypeof-loop] while done is false
+      if p is null then
+        set done = true
+      else if SameValue(p, O) is true then
+        return false
+      else
+        if p.[[GetPrototypeOf]] is not algorithm "ordinary object.[[GetPrototypeOf]]" then set done = true
+        else set p = p.[[Prototype]]
+    set O.[[Prototype]] = V
+    return true
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-isextensible
+
+  internal method [[IsExtensible]](): normal(Boolean) for ordinary object as O
+    return OrdinaryIsExtensible(O)
+
+clause sec-ordinaryisextensible
+
+  operation OrdinaryIsExtensible(O: Object): Boolean
+    return O.[[Extensible]]
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-preventextensions
+
+  internal method [[PreventExtensions]](): normal(true) for ordinary object as O
+    return OrdinaryPreventExtensions(O)
+
+clause sec-ordinarypreventextensions
+
+  operation OrdinaryPreventExtensions(O: Object): true
+    set O.[[Extensible]] = false
+    return true
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-getownproperty-p
+
+  internal method [[GetOwnProperty]](P: property key): normal(Property Descriptor | undefined) for ordinary object as O
+    return OrdinaryGetOwnProperty(O, P)
+
+clause sec-ordinarygetownproperty
+
+  operation OrdinaryGetOwnProperty(O: Object, P: property key): Property Descriptor | undefined
+    if not #hasOwnProperty(O, P) then return undefined
+    let D = #newRecord(~Property Descriptor~)
+    let X = #ownProperty(O, P)
+    if #isDataProperty(X) then
+      set D.[[Value]] = #attribute(X, [[Value]])
+      set D.[[Writable]] = #attribute(X, [[Writable]])
+    else
+      assert #isAccessorProperty(X)
+      set D.[[Get]] = #attribute(X, [[Get]])
+      set D.[[Set]] = #attribute(X, [[Set]])
+    set D.[[Enumerable]] = #attribute(X, [[Enumerable]])
+    set D.[[Configurable]] = #attribute(X, [[Configurable]])
+    return D
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-defineownproperty-p-desc
+
+  internal method [[DefineOwnProperty]](P: property key, Desc: Property Descriptor): normal(Boolean) | throw for ordinary object as O
+    return ? OrdinaryDefineOwnProperty(O, P, Desc)
+
+clause sec-ordinarydefineownproperty
+
+  operation OrdinaryDefineOwnProperty(O: Object, P: property key, Desc: Property Descriptor): normal(Boolean) | throw
+    let current = ? O.[[GetOwnProperty]](P)
+    let extensible = ? IsExtensible(O)
+    return ValidateAndApplyPropertyDescriptor(O, P, extensible, Desc, current)
+
+clause sec-iscompatiblepropertydescriptor
+
+  operation IsCompatiblePropertyDescriptor(Extensible: Boolean, Desc: Property Descriptor, Current: Property Descriptor | undefined): Boolean
+    return ValidateAndApplyPropertyDescriptor(undefined, "", Extensible, Desc, Current)
+
+clause sec-validateandapplypropertydescriptor
+
+  operation ValidateAndApplyPropertyDescriptor(O: Object | undefined, P: property key, extensible: Boolean, Desc: Property Descriptor, current: Property Descriptor | undefined): Boolean
+    assert P is a property key
+    if current is undefined then
+      if extensible is false then return false
+      if O is undefined then return true
+      if IsAccessorDescriptor(Desc) is true then
+        #createAccessorProperty(P, O, Desc)
+      else
+        #createDataProperty(P, O, Desc)
+      return true
+    assert #isFullyPopulated(current)
+    if #hasNoFields(Desc) then return true
+    if current.[[Configurable]] is false then
+      if Desc has field [[Configurable]] and Desc.[[Configurable]] is true then return false
+      if Desc has field [[Enumerable]] and Desc.[[Enumerable]] is not current.[[Enumerable]] then return false
+      if IsGenericDescriptor(Desc) is false and IsAccessorDescriptor(Desc) is not IsAccessorDescriptor(current) then return false
+      if IsAccessorDescriptor(current) is true then
+        if Desc has field [[Get]] and SameValue(Desc.[[Get]], current.[[Get]]) is false then return false
+        if Desc has field [[Set]] and SameValue(Desc.[[Set]], current.[[Set]]) is false then return false
+      else if current.[[Writable]] is false then
+        if Desc has field [[Writable]] and Desc.[[Writable]] is true then return false
+        note "SameValue returns *true* for *NaN* values which may be distinguishable by other means. Returning here ensures that any existing property of _O_ remains unmodified."
+        if Desc has field [[Value]] then return SameValue(Desc.[[Value]], current.[[Value]])
+    if O is not undefined then
+      if IsDataDescriptor(current) is true and IsAccessorDescriptor(Desc) is true then
+        if Desc has field [[Configurable]] then let configurable = Desc.[[Configurable]] else let configurable = current.[[Configurable]]
+        if Desc has field [[Enumerable]] then let enumerable = Desc.[[Enumerable]] else let enumerable = current.[[Enumerable]]
+        #replaceWithAccessor(P, O, configurable, enumerable, Desc)
+      else if IsAccessorDescriptor(current) is true and IsDataDescriptor(Desc) is true then
+        if Desc has field [[Configurable]] then let configurable = Desc.[[Configurable]] else let configurable = current.[[Configurable]]
+        if Desc has field [[Enumerable]] then let enumerable = Desc.[[Enumerable]] else let enumerable = current.[[Enumerable]]
+        #replaceWithData(P, O, configurable, enumerable, Desc)
+      else
+        #setAttributes(P, O, Desc)
+    return true
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-hasproperty-p
+
+  internal method [[HasProperty]](P: property key): normal(Boolean) | throw for ordinary object as O
+    return ? OrdinaryHasProperty(O, P)
+
+clause sec-ordinaryhasproperty
+
+  operation OrdinaryHasProperty(O: Object, P: property key): normal(Boolean) | throw
+    let hasOwn = ? O.[[GetOwnProperty]](P)
+    if hasOwn is not undefined then return true
+    let parent = ? O.[[GetPrototypeOf]]()
+    if parent is not null then
+      return ? parent.[[HasProperty]](P)
+    return false
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-get-p-receiver
+
+  internal method [[Get]](P: property key, Receiver: language value): normal(language value) | throw for ordinary object as O
+    return ? OrdinaryGet(O, P, Receiver)
+
+clause sec-ordinaryget
+
+  operation OrdinaryGet(O: Object, P: property key, Receiver: language value): normal(language value) | throw
+    let desc = ? O.[[GetOwnProperty]](P)
+    if desc is undefined then
+      let parent = ? O.[[GetPrototypeOf]]()
+      if parent is null then return undefined
+      return ? parent.[[Get]](P, Receiver)
+    if IsDataDescriptor(desc) is true then return desc.[[Value]]
+    assert IsAccessorDescriptor(desc) is true
+    let getter = desc.[[Get]]
+    if getter is undefined then return undefined
+    return ? Call(getter, Receiver)
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-set-p-v-receiver
+
+  internal method [[Set]](P: property key, V: language value, Receiver: language value): normal(Boolean) | throw for ordinary object as O
+    return ? OrdinarySet(O, P, V, Receiver)
+
+clause sec-ordinaryset
+
+  operation OrdinarySet(O: Object, P: property key, V: language value, Receiver: language value): normal(Boolean) | throw
+    let ownDesc = ? O.[[GetOwnProperty]](P)
+    return ? OrdinarySetWithOwnDescriptor(O, P, V, Receiver, ownDesc)
+
+clause sec-ordinarysetwithowndescriptor
+
+  operation OrdinarySetWithOwnDescriptor(O: Object, P: property key, V: language value, Receiver: language value, ownDesc: Property Descriptor | undefined): normal(Boolean) | throw
+    if ownDesc is undefined then
+      let parent = ? O.[[GetPrototypeOf]]()
+      if parent is not null then return ? parent.[[Set]](P, V, Receiver)
+      set ownDesc = Property Descriptor { [[Value]]: undefined, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true }
+    if IsDataDescriptor(ownDesc) is true then
+      if ownDesc.[[Writable]] is false then return false
+      if Receiver is not an Object then return false
+      let existingDescriptor = ? Receiver.[[GetOwnProperty]](P)
+      if existingDescriptor is undefined then
+        assert not #hasOwnProperty(Receiver, P)
+        return ? CreateDataProperty(Receiver, P, V)
+      if IsAccessorDescriptor(existingDescriptor) is true then return false
+      if existingDescriptor.[[Writable]] is false then return false
+      let valueDesc = Property Descriptor { [[Value]]: V }
+      return ? Receiver.[[DefineOwnProperty]](P, valueDesc)
+    assert IsAccessorDescriptor(ownDesc) is true
+    let setter = ownDesc.[[Set]]
+    if setter is undefined then return false
+    perform ? Call(setter, Receiver, « V »)
+    return true
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-delete-p
+
+  internal method [[Delete]](P: property key): normal(Boolean) | throw for ordinary object as O
+    return ? OrdinaryDelete(O, P)
+
+clause sec-ordinarydelete
+
+  operation OrdinaryDelete(O: Object, P: property key): normal(Boolean) | throw
+    let desc = ? O.[[GetOwnProperty]](P)
+    if desc is undefined then return true
+    if desc.[[Configurable]] is true then
+      #removeOwnProperty(P, O)
+      return true
+    return false
+
+clause sec-ordinary-object-internal-methods-and-internal-slots-ownpropertykeys
+
+  internal method [[OwnPropertyKeys]](): normal(List of property key) for ordinary object as O
+    return OrdinaryOwnPropertyKeys(O)
+
+clause sec-ordinaryownpropertykeys
+
+  operation OrdinaryOwnPropertyKeys(O: Object): List of property key
+    let keys = « »
+    for each P in #ownArrayIndexKeys(O)
+      #append(P, keys)
+    for each P in #ownStringKeys(O)
+      #append(P, keys)
+    for each P in #ownSymbolKeys(O)
+      #append(P, keys)
+    return keys
+
+clause sec-ordinaryobjectcreate
+
+  operation OrdinaryObjectCreate(proto: Object | null, optional additionalInternalSlotsList: List of internal slot name): Object
+    let internalSlotsList = « [[Prototype]], [[Extensible]] »
+    if additionalInternalSlotsList is present then set internalSlotsList = #listConcat(internalSlotsList, additionalInternalSlotsList)
+    let O = MakeBasicObject(internalSlotsList)
+    set O.[[Prototype]] = proto
+    return O
+
+clause sec-ordinarycreatefromconstructor
+
+  operation OrdinaryCreateFromConstructor(constructor: function object, intrinsicDefaultProto: String, optional internalSlotsList: List of internal slot name): normal(Object) | throw
+    assert #isIntrinsicName(intrinsicDefaultProto)
+    let proto = ? GetPrototypeFromConstructor(constructor, intrinsicDefaultProto)
+    if internalSlotsList is present then let slotsList = internalSlotsList
+    else let slotsList = « »
+    return OrdinaryObjectCreate(proto, slotsList)
+
+clause sec-getprototypefromconstructor
+
+  operation GetPrototypeFromConstructor(constructor: function object, intrinsicDefaultProto: String): normal(Object) | throw
+    assert #isIntrinsicName(intrinsicDefaultProto)
+    let proto = ? Get(constructor, "prototype")
+    if proto is not an Object then
+      let realm = ? GetFunctionRealm(constructor)
+      set proto = #intrinsicNamed(realm, intrinsicDefaultProto)
+    return proto
+
+clause sec-requireinternalslot
+
+  operation RequireInternalSlot(O: language value, internalSlot: internal slot name): normal(~unused~) | throw
+    if O is not an Object then throw TypeError
+    if not #hasSlotNamed(O, internalSlot) then throw TypeError
+    return ~unused~

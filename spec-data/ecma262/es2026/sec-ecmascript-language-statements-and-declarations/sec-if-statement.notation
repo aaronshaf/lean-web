@@ -1,0 +1,35 @@
+clause sec-if-statement
+
+  grammar
+    IfStatement[Yield, Await, Return] :
+      `if` `(` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return] `else` Statement[?Yield, ?Await, ?Return]
+      `if` `(` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return] [lookahead != `else`]
+
+clause sec-if-statement-static-semantics-early-errors
+
+  errors IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    error if IsLabelledFunction(|Statement|^1) is true
+    error if IsLabelledFunction(|Statement|^2) is true
+
+  errors IfStatement : `if` `(` Expression `)` Statement
+    error if IsLabelledFunction(|Statement|) is true
+
+clause sec-if-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    let exprRef = ? Evaluation of |Expression|
+    let exprValue = ToBoolean(? GetValue(exprRef))
+    if exprValue is true then
+      let stmtCompletion = Completion(Evaluation of |Statement|^1)
+    else
+      let stmtCompletion = Completion(Evaluation of |Statement|^2)
+    return ? UpdateEmpty(stmtCompletion, undefined)
+
+  rule IfStatement : `if` `(` Expression `)` Statement
+    let exprRef = ? Evaluation of |Expression|
+    let exprValue = ToBoolean(? GetValue(exprRef))
+    if exprValue is false then return undefined
+    let stmtCompletion = Completion(Evaluation of |Statement|)
+    return ? UpdateEmpty(stmtCompletion, undefined)

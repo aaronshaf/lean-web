@@ -1,0 +1,176 @@
+  <emu-clause id="sec-tail-position-calls">
+    <h1>Tail Position Calls</h1>
+
+    <emu-clause id="sec-isintailposition" type="abstract operation">
+      <h1>
+        Static Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>Tail Position calls are only defined in strict mode code because of a common non-standard language extension (see <emu-xref href="#sec-addrestrictedfunctionproperties"></emu-xref>) that enables observation of the chain of caller contexts.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-hascallintailposition" type="sdo" oldids="sec-statement-rules,sec-expression-rules">
+      <h1>
+        Static Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-note>
+        <p>_call_ is a Parse Node that represents a specific range of source text. When the following algorithms compare _call_ to another Parse Node, it is a test of whether they represent the same source text.</p>
+      </emu-note>
+      <emu-note>
+        <p>A potential tail position call that is immediately followed by return GetValue of the call result is also a possible tail position call. A function call cannot return a Reference Record, so such a GetValue operation will always return the same value as the actual function call result.</p>
+      </emu-note>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule lines}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-preparefortailcall" type="abstract operation">
+      <h1>{{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <p>A tail position call must either release any transient internal resources associated with the currently executing function execution context before invoking the target function or reuse those resources in support of the target function.</p>
+      <emu-note>
+        <p>For example, a tail position call should only grow an implementation's activation record stack by the amount that the size of the target function's activation record exceeds the size of the calling function's activation record. If the target function's activation record is smaller, then the total size of the stack should decrease.</p>
+      </emu-note>
+    </emu-clause>
+  </emu-clause>

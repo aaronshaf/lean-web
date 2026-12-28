@@ -1,0 +1,81 @@
+clause sec-eval-x
+
+  function eval(x)
+    return ? PerformEval(x, false, false)
+
+clause sec-performeval
+
+  operation PerformEval(x: language value, strictCaller: Boolean, direct: Boolean): normal(language value) | throw
+    untranscribed
+
+clause sec-hostensurecancompilestrings
+
+  host operation HostEnsureCanCompileStrings(calleeRealm: Realm Record, parameterStrings: List of String, bodyString: String, direct: Boolean): normal(~unused~) | throw
+
+clause sec-evaldeclarationinstantiation
+
+  operation EvalDeclarationInstantiation(body: |ScriptBody|, varEnv: Environment Record, lexEnv: Declarative Environment Record, privateEnv: PrivateEnvironment Record | null, strict: Boolean): normal(~unused~) | throw
+    untranscribed
+
+clause sec-isfinite-number
+
+  function isFinite(number)
+    let num = ? ToNumber(number)
+    if #isFinite(num) then return true
+    return false
+
+clause sec-isnan-number
+
+  function isNaN(number)
+    let num = ? ToNumber(number)
+    if num is NaN𝔽 then return true
+    return false
+
+clause sec-parsefloat-string
+
+  function parseFloat(string)
+    untranscribed
+
+clause sec-parseint-string-radix
+
+  function parseInt(string, radix)
+    untranscribed
+
+clause sec-decodeuri-encodeduri
+
+  function decodeURI(encodedURI)
+    untranscribed
+
+clause sec-decodeuricomponent-encodeduricomponent
+
+  function decodeURIComponent(encodedURIComponent)
+    let componentString = ? ToString(encodedURIComponent)
+    let preserveEscapeSet = ""
+    return ? Decode(componentString, preserveEscapeSet)
+
+clause sec-encodeuri-uri
+
+  function encodeURI(uri)
+    untranscribed
+
+clause sec-encodeuricomponent-uricomponent
+
+  function encodeURIComponent(uriComponent)
+    let componentString = ? ToString(uriComponent)
+    let extraUnescaped = ""
+    return ? Encode(componentString, extraUnescaped)
+
+clause sec-encode
+
+  operation Encode(string: String, extraUnescaped: String): normal(String) | throw
+    untranscribed
+
+clause sec-decode
+
+  operation Decode(string: String, preserveEscapeSet: String): normal(String) | throw
+    untranscribed
+
+clause sec-parsehexoctet
+
+  operation ParseHexOctet(string: String, position: nonnegative integer): nonnegative integer | nonempty List of SyntaxError object
+    untranscribed

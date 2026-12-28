@@ -1,0 +1,19 @@
+clause sec-conditional-operator
+
+  grammar
+    ConditionalExpression[In, Yield, Await] :
+      ShortCircuitExpression[?In, ?Yield, ?Await]
+      ShortCircuitExpression[?In, ?Yield, ?Await] `?` AssignmentExpression[+In, ?Yield, ?Await] `:` AssignmentExpression[?In, ?Yield, ?Await]
+
+clause sec-conditional-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ConditionalExpression : ShortCircuitExpression `?` AssignmentExpression `:` AssignmentExpression
+    let lRef = ? Evaluation of |ShortCircuitExpression|
+    let lVal = ToBoolean(? GetValue(lRef))
+    if lVal is true then
+      let trueRef = ? Evaluation of |AssignmentExpression|^1
+      return ? GetValue(trueRef)
+    let falseRef = ? Evaluation of |AssignmentExpression|^2
+    return ? GetValue(falseRef)

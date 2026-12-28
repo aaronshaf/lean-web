@@ -1,0 +1,5 @@
+sec-runtime-semantics-catchclauseevaluation 1 returns 0=comma-or
+sec-runtime-semantics-catchclauseevaluation 2 3 2=the
+sec-try-statement-static-semantics-early-errors 1 e1 1=contains-elements 4=the
+sec-try-statement-static-semantics-early-errors 1 e2 1=common 3=the 10=the
+sec-try-statement-static-semantics-early-errors 1 e3 0=unless-optional 3=common 5=the 12=the

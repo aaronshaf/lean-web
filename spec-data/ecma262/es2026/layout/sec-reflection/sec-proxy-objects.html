@@ -1,0 +1,41 @@
+  <emu-clause id="sec-proxy-objects">
+    <h1>Proxy Objects</h1>
+
+    <emu-clause id="sec-proxy-constructor">
+      <h1>The Proxy Constructor</h1>
+      <p>The Proxy constructor:</p>
+      <ul>
+        <li>is <dfn>%Proxy%</dfn>.</li>
+        <li>is the initial value of the *"Proxy"* property of the global object.</li>
+        <li>creates and initializes a new Proxy object when called as a constructor.</li>
+        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
+      </ul>
+
+      <emu-clause id="sec-proxy-target-handler" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-proxy-constructor">
+      <h1>Properties of the Proxy Constructor</h1>
+      <p>The Proxy constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>does not have a *"prototype"* property because Proxy objects do not have a [[Prototype]] internal slot that requires initialization.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-proxy.revocable" oldids="sec-proxy-revocation-functions" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function creates a revocable Proxy object.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

@@ -1,0 +1,198 @@
+  <emu-annex id="sec-additional-syntax">
+    <h1>Additional Syntax</h1>
+
+    <emu-annex id="sec-html-like-comments">
+      <h1>HTML-like Comments</h1>
+      <p>The syntax and semantics of <emu-xref href="#sec-comments"></emu-xref> is extended as follows except that this extension is not allowed when parsing source text using the goal symbol |Module|:</p>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+      <p>Similar to a |MultiLineComment| that contains a line terminator code point, a |SingleLineHTMLCloseComment| is considered to be a |LineTerminator| for purposes of parsing by the syntactic grammar.</p>
+    </emu-annex>
+
+    <emu-annex id="sec-regular-expressions-patterns">
+      <h1>Regular Expressions Patterns</h1>
+      <p>The syntax of <emu-xref href="#sec-patterns"></emu-xref> is modified and extended as follows. These changes introduce ambiguities that are broken by the ordering of grammar productions and by contextual information. When parsing using the following grammar, each alternative is considered only if previous production alternatives do not match.</p>
+      <p>This alternative pattern grammar and semantics only changes the syntax and semantics of BMP patterns. The following grammar extensions include productions parameterized with the [UnicodeMode] parameter. However, none of these extensions change the syntax of Unicode patterns recognized when parsing with the [UnicodeMode] parameter present on the goal symbol.</p>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+      <emu-note>
+        <p>When the same left-hand sides occurs with both [+UnicodeMode] and [\~UnicodeMode] guards it is to control the disambiguation priority.</p>
+      </emu-note>
+
+      <emu-annex id="sec-patterns-static-semantics-early-errors-annexb">
+        <h1>Static Semantics: Early Errors</h1>
+        <p>The semantics of <emu-xref href="#sec-patterns-static-semantics-early-errors"></emu-xref> is extended as follows:</p>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <p>Additionally, the rules for the following productions are modified with the addition of the <ins>highlighted</ins> text:</p>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            It is a Syntax Error if IsCharacterClass of the first |ClassAtom| is *true* or IsCharacterClass of the second |ClassAtom| is *true* <ins>and this production has a <sub>[UnicodeMode]</sub> parameter</ins>.
+          </li>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            It is a Syntax Error if IsCharacterClass of |ClassAtomNoDash| is *true* or IsCharacterClass of |ClassAtom| is *true* <ins>and this production has a <sub>[UnicodeMode]</sub> parameter</ins>.
+          </li>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+      </emu-annex>
+
+      <emu-annex id="sec-countleftcapturingparens-annexb">
+        <h1>Static Semantics: CountLeftCapturingParensWithin and CountLeftCapturingParensBefore</h1>
+        <p>In the definitions of CountLeftCapturingParensWithin and CountLeftCapturingParensBefore, references to “<emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ” are to be interpreted as meaning “<emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ” or “<emu-grammar>ExtendedAtom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ”.</p>
+      </emu-annex>
+
+      <emu-annex id="sec-patterns-static-semantics-is-character-class-annexb">
+        <h1>Static Semantics: IsCharacterClass</h1>
+        <p>The semantics of <emu-xref href="#sec-patterns-static-semantics-is-character-class"></emu-xref> is extended as follows:</p>
+        <emu-grammar>
+          ClassAtomNoDash :: `\` [lookahead == `c`]
+        </emu-grammar>
+        <emu-alg>
+          1. Return *false*.
+        </emu-alg>
+      </emu-annex>
+
+      <emu-annex id="sec-patterns-static-semantics-character-value-annexb">
+        <h1>Static Semantics: CharacterValue</h1>
+        <p>The semantics of <emu-xref href="#sec-patterns-static-semantics-character-value"></emu-xref> is extended as follows:</p>
+        <emu-grammar>
+          ClassAtomNoDash :: `\` [lookahead == `c`]
+        </emu-grammar>
+        <emu-alg>
+          1. Return the numeric value of U+005C (REVERSE SOLIDUS).
+        </emu-alg>
+        <emu-grammar>ClassEscape :: `c` ClassControlLetter</emu-grammar>
+        <emu-alg>
+          1. Let _ch_ be the code point matched by |ClassControlLetter|.
+          1. Let _i_ be the numeric value of _ch_.
+          1. Return the remainder of dividing _i_ by 32.
+        </emu-alg>
+        <emu-grammar>CharacterEscape :: LegacyOctalEscapeSequence</emu-grammar>
+        <emu-alg>
+          1. Return the MV of |LegacyOctalEscapeSequence| (see <emu-xref href="#sec-string-literals-static-semantics-mv"></emu-xref>).
+        </emu-alg>
+      </emu-annex>
+
+      <emu-annex id="sec-compilesubpattern-annexb" oldids="sec-regular-expression-patterns-semantics">
+        <h1>Runtime Semantics: CompileSubpattern</h1>
+        <p>The semantics of CompileSubpattern is extended as follows:</p>
+
+        <p>The rule for <emu-grammar>Term :: QuantifiableAssertion Quantifier</emu-grammar> is the same as for <emu-grammar>Term :: Atom Quantifier</emu-grammar> but with |QuantifiableAssertion| substituted for |Atom|.</p>
+        <p>The rule for <emu-grammar>Term :: ExtendedAtom Quantifier</emu-grammar> is the same as for <emu-grammar>Term :: Atom Quantifier</emu-grammar> but with |ExtendedAtom| substituted for |Atom|.</p>
+        <p>The rule for <emu-grammar>Term :: ExtendedAtom</emu-grammar> is the same as for <emu-grammar>Term :: Atom</emu-grammar> but with |ExtendedAtom| substituted for |Atom|.</p>
+      </emu-annex>
+
+      <emu-annex id="sec-compileassertion-annexb">
+        <h1>Runtime Semantics: CompileAssertion</h1>
+        <p>CompileAssertion rules for the <emu-grammar>Assertion :: `(?=` Disjunction `)`</emu-grammar> and <emu-grammar>Assertion :: `(?!` Disjunction `)`</emu-grammar> productions are also used for the |QuantifiableAssertion| productions, but with |QuantifiableAssertion| substituted for |Assertion|.</p>
+      </emu-annex>
+
+      <emu-annex id="sec-compileatom-annexb">
+        <h1>Runtime Semantics: CompileAtom</h1>
+        <p>CompileAtom rules for the |Atom| productions except for <emu-grammar>Atom :: PatternCharacter</emu-grammar> are also used for the |ExtendedAtom| productions, but with |ExtendedAtom| substituted for |Atom|. The following rules, with parameter _direction_, are also added:</p>
+        <emu-grammar>ExtendedAtom :: `\` [lookahead == `c`]</emu-grammar>
+        <emu-alg>
+          1. Let _A_ be the CharSet containing the single character `\\` U+005C (REVERSE SOLIDUS).
+          1. Return CharacterSetMatcher(_rer_, _A_, *false*, _direction_).
+        </emu-alg>
+        <emu-grammar>ExtendedAtom :: ExtendedPatternCharacter</emu-grammar>
+        <emu-alg>
+          1. Let _ch_ be the character represented by |ExtendedPatternCharacter|.
+          1. Let _A_ be a one-element CharSet containing the character _ch_.
+          1. Return CharacterSetMatcher(_rer_, _A_, *false*, _direction_).
+        </emu-alg>
+      </emu-annex>
+
+      <emu-annex id="sec-compiletocharset-annexb">
+        <h1>Runtime Semantics: CompileToCharSet</h1>
+        <p>The semantics of <emu-xref href="#sec-compiletocharset"></emu-xref> is extended as follows:</p>
+
+        <p>The following two rules replace the corresponding rules of CompileToCharSet.</p>
+        <emu-grammar>NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents</emu-grammar>
+        <emu-alg>
+          1. Let _A_ be CompileToCharSet of the first |ClassAtom| with argument _rer_.
+          1. Let _B_ be CompileToCharSet of the second |ClassAtom| with argument _rer_.
+          1. Let _C_ be CompileToCharSet of |ClassContents| with argument _rer_.
+          1. Let _D_ be CharacterRangeOrUnion(_rer_, _A_, _B_).
+          1. Return the union of _D_ and _C_.
+        </emu-alg>
+        <emu-grammar>NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents</emu-grammar>
+        <emu-alg>
+          1. Let _A_ be CompileToCharSet of |ClassAtomNoDash| with argument _rer_.
+          1. Let _B_ be CompileToCharSet of |ClassAtom| with argument _rer_.
+          1. Let _C_ be CompileToCharSet of |ClassContents| with argument _rer_.
+          1. Let _D_ be CharacterRangeOrUnion(_rer_, _A_, _B_).
+          1. Return the union of _D_ and _C_.
+        </emu-alg>
+
+        <p>In addition, the following rules are added to CompileToCharSet.</p>
+        <emu-grammar>ClassEscape :: `c` ClassControlLetter</emu-grammar>
+        <emu-alg>
+          1. Let _cv_ be the CharacterValue of this |ClassEscape|.
+          1. Let _c_ be the character whose character value is _cv_.
+          1. Return the CharSet containing the single character _c_.
+        </emu-alg>
+        <emu-grammar>ClassAtomNoDash :: `\` [lookahead == `c`]</emu-grammar>
+        <emu-alg>
+          1. Return the CharSet containing the single character `\\` U+005C (REVERSE SOLIDUS).
+        </emu-alg>
+
+        <emu-note>This production can only be reached from the sequence `\c` within a character class where it is not followed by an acceptable control character.</emu-note>
+
+        <emu-annex id="sec-runtime-semantics-characterrangeorunion-abstract-operation" type="abstract operation">
+          <h1>
+            CharacterRangeOrUnion (
+              _rer_: a RegExp Record,
+              _A_: a CharSet,
+              _B_: a CharSet,
+            ): a CharSet
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            1. If HasEitherUnicodeFlag(_rer_) is *false*, then
+              1. If _A_ does not contain exactly one character or _B_ does not contain exactly one character, then
+                1. Let _C_ be the CharSet containing the single character `-` U+002D (HYPHEN-MINUS).
+                1. Return the union of CharSets _A_, _B_ and _C_.
+            1. Return CharacterRange(_A_, _B_).
+          </emu-alg>
+        </emu-annex>
+      </emu-annex>
+
+      <emu-annex id="sec-parsepattern-annexb">
+        <h1>Static Semantics: ParsePattern ( _patternText_, _u_, _v_ )</h1>
+        <p>The semantics of <emu-xref href="#sec-parsepattern"></emu-xref> is extended as follows:</p>
+        <p>The abstract operation ParsePattern takes arguments _patternText_ (a sequence of Unicode code points), _u_ (a Boolean), and _v_ (a Boolean). It performs the following steps when called:</p>
+        <emu-alg>
+          1. If _v_ is *true* and _u_ is *true*, then
+            1. Let _parseResult_ be a List containing one or more *SyntaxError* objects.
+          1. Else if _v_ is *true*, then
+            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[+UnicodeMode, +UnicodeSetsMode, +NamedCaptureGroups]|).
+          1. Else if _u_ is *true*, then
+            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[+UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|).
+          1. Else,
+            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[~UnicodeMode, ~UnicodeSetsMode, ~NamedCaptureGroups]|).
+            1. If _parseResult_ is a Parse Node and _parseResult_ contains a |GroupName|, then
+              1. Set _parseResult_ to ParseText(_patternText_, |Pattern[~UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|).
+          1. Return _parseResult_.
+        </emu-alg>
+      </emu-annex>
+    </emu-annex>
+  </emu-annex>

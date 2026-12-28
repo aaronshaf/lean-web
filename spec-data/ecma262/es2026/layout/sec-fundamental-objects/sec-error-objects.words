@@ -1,0 +1,4 @@
+sec-error.prototype.tostring 1 6 8=empty
+sec-error.prototype.tostring 1 7 4=empty
+sec-error.prototype.tostring 1 8 4=empty
+sec-installerrorcause 1 returns 0=either

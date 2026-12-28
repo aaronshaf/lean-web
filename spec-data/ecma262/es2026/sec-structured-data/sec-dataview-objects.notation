@@ -1,0 +1,205 @@
+clause sec-dataview-buffer-byteoffset-bytelength
+
+  function DataView(buffer, optional byteOffset, optional byteLength)
+    if NewTarget is undefined then throw TypeError
+    perform ? RequireInternalSlot(buffer, [[ArrayBufferData]])
+    let offset = ? ToIndex(byteOffset)
+    if IsDetachedBuffer(buffer) is true then throw TypeError
+    let bufferByteLength = ArrayBufferByteLength(buffer, ~seq-cst~)
+    if offset > bufferByteLength then throw RangeError
+    let bufferIsFixedLength = IsFixedLengthArrayBuffer(buffer)
+    if byteLength is undefined then
+      if bufferIsFixedLength is true then
+        let viewByteLength = bufferByteLength - offset
+      else
+        let viewByteLength = ~auto~
+    else
+      let viewByteLength = ? ToIndex(byteLength)
+      if offset + viewByteLength > bufferByteLength then throw RangeError
+    let O = ? OrdinaryCreateFromConstructor(NewTarget, "%DataView.prototype%", « [[DataView]], [[ViewedArrayBuffer]], [[ByteLength]], [[ByteOffset]] »)
+    if IsDetachedBuffer(buffer) is true then throw TypeError
+    set bufferByteLength = ArrayBufferByteLength(buffer, ~seq-cst~)
+    if offset > bufferByteLength then throw RangeError
+    if byteLength is not undefined then
+      if offset + viewByteLength > bufferByteLength then throw RangeError
+    set O.[[ViewedArrayBuffer]] = buffer
+    set O.[[ByteLength]] = viewByteLength
+    set O.[[ByteOffset]] = offset
+    return O
+
+clause sec-get-dataview.prototype.buffer
+
+  function get DataView.prototype.buffer
+    let O = this
+    perform ? RequireInternalSlot(O, [[DataView]])
+    assert O has slot [[ViewedArrayBuffer]]
+    let buffer = O.[[ViewedArrayBuffer]]
+    return buffer
+
+clause sec-get-dataview.prototype.bytelength
+
+  function get DataView.prototype.byteLength
+    let O = this
+    perform ? RequireInternalSlot(O, [[DataView]])
+    assert O has slot [[ViewedArrayBuffer]]
+    let viewRecord = MakeDataViewWithBufferWitnessRecord(O, ~seq-cst~)
+    if IsViewOutOfBounds(viewRecord) is true then throw TypeError
+    let size = GetViewByteLength(viewRecord)
+    return #toNumber(size)
+
+clause sec-get-dataview.prototype.byteoffset
+
+  function get DataView.prototype.byteOffset
+    let O = this
+    perform ? RequireInternalSlot(O, [[DataView]])
+    assert O has slot [[ViewedArrayBuffer]]
+    let viewRecord = MakeDataViewWithBufferWitnessRecord(O, ~seq-cst~)
+    if IsViewOutOfBounds(viewRecord) is true then throw TypeError
+    let offset = O.[[ByteOffset]]
+    return #toNumber(offset)
+
+clause sec-dataview.prototype.getbigint64
+
+  function DataView.prototype.getBigInt64(byteOffset, optional littleEndian)
+    let view = this
+    return ? GetViewValue(view, byteOffset, littleEndian, ~bigint64~)
+
+clause sec-dataview.prototype.getbiguint64
+
+  function DataView.prototype.getBigUint64(byteOffset, optional littleEndian)
+    let view = this
+    return ? GetViewValue(view, byteOffset, littleEndian, ~biguint64~)
+
+clause sec-dataview.prototype.getfloat16
+
+  function DataView.prototype.getFloat16(byteOffset, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? GetViewValue(view, byteOffset, littleEndian, ~float16~)
+
+clause sec-dataview.prototype.getfloat32
+
+  function DataView.prototype.getFloat32(byteOffset, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? GetViewValue(view, byteOffset, littleEndian, ~float32~)
+
+clause sec-dataview.prototype.getfloat64
+
+  function DataView.prototype.getFloat64(byteOffset, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? GetViewValue(view, byteOffset, littleEndian, ~float64~)
+
+clause sec-dataview.prototype.getint8
+
+  function DataView.prototype.getInt8(byteOffset)
+    let view = this
+    return ? GetViewValue(view, byteOffset, true, ~int8~)
+
+clause sec-dataview.prototype.getint16
+
+  function DataView.prototype.getInt16(byteOffset, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? GetViewValue(view, byteOffset, littleEndian, ~int16~)
+
+clause sec-dataview.prototype.getint32
+
+  function DataView.prototype.getInt32(byteOffset, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? GetViewValue(view, byteOffset, littleEndian, ~int32~)
+
+clause sec-dataview.prototype.getuint8
+
+  function DataView.prototype.getUint8(byteOffset)
+    let view = this
+    return ? GetViewValue(view, byteOffset, true, ~uint8~)
+
+clause sec-dataview.prototype.getuint16
+
+  function DataView.prototype.getUint16(byteOffset, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? GetViewValue(view, byteOffset, littleEndian, ~uint16~)
+
+clause sec-dataview.prototype.getuint32
+
+  function DataView.prototype.getUint32(byteOffset, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? GetViewValue(view, byteOffset, littleEndian, ~uint32~)
+
+clause sec-dataview.prototype.setbigint64
+
+  function DataView.prototype.setBigInt64(byteOffset, value, optional littleEndian)
+    let view = this
+    return ? SetViewValue(view, byteOffset, littleEndian, ~bigint64~, value)
+
+clause sec-dataview.prototype.setbiguint64
+
+  function DataView.prototype.setBigUint64(byteOffset, value, optional littleEndian)
+    let view = this
+    return ? SetViewValue(view, byteOffset, littleEndian, ~biguint64~, value)
+
+clause sec-dataview.prototype.setfloat16
+
+  function DataView.prototype.setFloat16(byteOffset, value, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? SetViewValue(view, byteOffset, littleEndian, ~float16~, value)
+
+clause sec-dataview.prototype.setfloat32
+
+  function DataView.prototype.setFloat32(byteOffset, value, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? SetViewValue(view, byteOffset, littleEndian, ~float32~, value)
+
+clause sec-dataview.prototype.setfloat64
+
+  function DataView.prototype.setFloat64(byteOffset, value, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? SetViewValue(view, byteOffset, littleEndian, ~float64~, value)
+
+clause sec-dataview.prototype.setint8
+
+  function DataView.prototype.setInt8(byteOffset, value)
+    let view = this
+    return ? SetViewValue(view, byteOffset, true, ~int8~, value)
+
+clause sec-dataview.prototype.setint16
+
+  function DataView.prototype.setInt16(byteOffset, value, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? SetViewValue(view, byteOffset, littleEndian, ~int16~, value)
+
+clause sec-dataview.prototype.setint32
+
+  function DataView.prototype.setInt32(byteOffset, value, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? SetViewValue(view, byteOffset, littleEndian, ~int32~, value)
+
+clause sec-dataview.prototype.setuint8
+
+  function DataView.prototype.setUint8(byteOffset, value)
+    let view = this
+    return ? SetViewValue(view, byteOffset, true, ~uint8~, value)
+
+clause sec-dataview.prototype.setuint16
+
+  function DataView.prototype.setUint16(byteOffset, value, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? SetViewValue(view, byteOffset, littleEndian, ~uint16~, value)
+
+clause sec-dataview.prototype.setuint32
+
+  function DataView.prototype.setUint32(byteOffset, value, optional littleEndian)
+    let view = this
+    if littleEndian is not present then set littleEndian = false
+    return ? SetViewValue(view, byteOffset, littleEndian, ~uint32~, value)

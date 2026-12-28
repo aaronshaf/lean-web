@@ -1,0 +1,11 @@
+sec-function-definitions-static-semantics-early-errors 1 e2 17=the
+sec-function-definitions-static-semantics-early-errors 1 e4 1=common 3=the 10=the
+sec-function-definitions-static-semantics-early-errors 1 e5 2=contains
+sec-function-definitions-static-semantics-early-errors 1 e6 2=contains
+sec-function-definitions-static-semantics-early-errors 1 e7 2=contains
+sec-function-definitions-static-semantics-early-errors 1 e8 2=contains
+sec-function-definitions-static-semantics-early-errors 2 e1 1=contains 4=the
+sec-function-definitions-static-semantics-early-errors 2 e2 1=common 3=the 10=the
+sec-runtime-semantics-instantiateordinaryfunctionexpression 2 2 2=of
+sec-runtime-semantics-instantiateordinaryfunctionexpression 3 2 3=the
+sec-runtime-semantics-instantiateordinaryfunctionobject 2 1 2=the

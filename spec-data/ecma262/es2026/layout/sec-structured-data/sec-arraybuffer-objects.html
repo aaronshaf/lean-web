@@ -1,0 +1,646 @@
+  <emu-clause id="sec-arraybuffer-objects">
+    <h1>ArrayBuffer Objects</h1>
+
+    <emu-clause id="sec-arraybuffer-notation">
+      <h1>Notation</h1>
+      <p>The descriptions below in this section, <emu-xref href="#sec-atomics-object"></emu-xref>, and <emu-xref href="#sec-memory-model"></emu-xref> use the read-modify-write modification function internal data structure.</p>
+      <p>A <dfn variants="read-modify-write modification functions">read-modify-write modification function</dfn> is a mathematical function that is represented as an Abstract Closure that takes two Lists of byte values as arguments and returns a List of byte values. These Abstract Closures satisfy all of the following properties:</p>
+      <ul>
+        <li>They perform all their algorithm steps atomically.</li>
+        <li>Their individual algorithm steps are not observable.</li>
+      </ul>
+      <emu-note>
+        <p>To aid verifying that a read-modify-write modification function's algorithm steps constitute a pure, mathematical function, the following editorial conventions are recommended:</p>
+        <ul>
+          <li>They do not access, directly or transitively via invoked abstract operations and Abstract Closures, any language or specification values except their parameters and captured values.</li>
+          <li>They do not invoke, directly or transitively, abstract operations and Abstract Closures that return Completion Records.</li>
+          <li>They do not return Completion Records.</li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-fixed-length-and-resizable-arraybuffer-objects">
+      <h1>Fixed-length and Resizable ArrayBuffer Objects</h1>
+      <p>A <dfn>fixed-length ArrayBuffer</dfn> is an ArrayBuffer whose byte length cannot change after creation.</p>
+      <p>A <dfn>resizable ArrayBuffer</dfn> is an ArrayBuffer whose byte length may change after creation via calls to <emu-xref href="#sec-arraybuffer.prototype.resize" title></emu-xref>.</p>
+      <p>The kind of ArrayBuffer object that is created depends on the arguments passed to <emu-xref href="#sec-arraybuffer-length" title></emu-xref>.</p>
+    </emu-clause>
+
+    <emu-clause id="sec-abstract-operations-for-arraybuffer-objects">
+      <h1>Abstract Operations For ArrayBuffer Objects</h1>
+
+      <emu-clause id="sec-allocatearraybuffer" type="abstract operation">
+        <h1>
+          AllocateArrayBuffer (
+            _constructor_: a constructor,
+            _byteLength_: a non-negative integer,
+            optional _maxByteLength_: a non-negative integer or ~empty~,
+          ): either a normal completion containing an ArrayBuffer or a throw completion
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to create an ArrayBuffer.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _slots_ be « [[ArrayBufferData]], [[ArrayBufferByteLength]], [[ArrayBufferDetachKey]] ».
+          1. If _maxByteLength_ is present and _maxByteLength_ is not ~empty~, let _allocatingResizableBuffer_ be *true*; else let _allocatingResizableBuffer_ be *false*.
+          1. If _allocatingResizableBuffer_ is *true*, then
+            1. If _byteLength_ > _maxByteLength_, throw a *RangeError* exception.
+            1. Append [[ArrayBufferMaxByteLength]] to _slots_.
+          1. Let _obj_ be ? OrdinaryCreateFromConstructor(_constructor_, *"%ArrayBuffer.prototype%"*, _slots_).
+          1. Let _block_ be ? CreateByteDataBlock(_byteLength_).
+          1. Set _obj_.[[ArrayBufferData]] to _block_.
+          1. Set _obj_.[[ArrayBufferByteLength]] to _byteLength_.
+          1. If _allocatingResizableBuffer_ is *true*, then
+            1. If it is not possible to create a Data Block _block_ consisting of _maxByteLength_ bytes, throw a *RangeError* exception.
+            1. NOTE: Resizable ArrayBuffers are designed to be implementable with in-place growth. Implementations may throw if, for example, virtual memory cannot be reserved up front.
+            1. Set _obj_.[[ArrayBufferMaxByteLength]] to _maxByteLength_.
+          1. Return _obj_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraybufferbytelength" type="abstract operation">
+        <h1>
+          ArrayBufferByteLength (
+            _arrayBuffer_: an ArrayBuffer or SharedArrayBuffer,
+            _order_: ~seq-cst~ or ~unordered~,
+          ): a non-negative integer
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. If IsGrowableSharedArrayBuffer(_arrayBuffer_) is *true*, then
+            1. Let _bufferByteLengthBlock_ be _arrayBuffer_.[[ArrayBufferByteLengthData]].
+            1. Let _rawLength_ be GetRawBytesFromSharedBlock(_bufferByteLengthBlock_, 0, ~biguint64~, *true*, _order_).
+            1. Let _AR_ be the Agent Record of the surrounding agent.
+            1. Let _isLittleEndian_ be _AR_.[[LittleEndian]].
+            1. Return ℝ(RawBytesToNumeric(~biguint64~, _rawLength_, _isLittleEndian_)).
+          1. Assert: IsDetachedBuffer(_arrayBuffer_) is *false*.
+          1. Return _arrayBuffer_.[[ArrayBufferByteLength]].
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraybuffercopyanddetach" type="abstract operation">
+        <h1>
+          ArrayBufferCopyAndDetach (
+            _arrayBuffer_: an ECMAScript language value,
+            _newLength_: an ECMAScript language value,
+            _preserveResizability_: ~preserve-resizability~ or ~fixed-length~,
+          ): either a normal completion containing an ArrayBuffer or a throw completion
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Perform ? RequireInternalSlot(_arrayBuffer_, [[ArrayBufferData]]).
+          1. If IsSharedArrayBuffer(_arrayBuffer_) is *true*, throw a *TypeError* exception.
+          1. If _newLength_ is *undefined*, then
+            1. Let _newByteLength_ be _arrayBuffer_.[[ArrayBufferByteLength]].
+          1. Else,
+            1. Let _newByteLength_ be ? ToIndex(_newLength_).
+          1. If IsDetachedBuffer(_arrayBuffer_) is *true*, throw a *TypeError* exception.
+          1. If _preserveResizability_ is ~preserve-resizability~ and IsFixedLengthArrayBuffer(_arrayBuffer_) is *false*, then
+            1. Let _newMaxByteLength_ be _arrayBuffer_.[[ArrayBufferMaxByteLength]].
+          1. Else,
+            1. Let _newMaxByteLength_ be ~empty~.
+          1. If _arrayBuffer_.[[ArrayBufferDetachKey]] is not *undefined*, throw a *TypeError* exception.
+          1. Let _newBuffer_ be ? <emu-meta suppress-effects="user-code">AllocateArrayBuffer(%ArrayBuffer%, _newByteLength_, _newMaxByteLength_)</emu-meta>.
+          1. Let _copyLength_ be min(_newByteLength_, _arrayBuffer_.[[ArrayBufferByteLength]]).
+          1. Let _fromBlock_ be _arrayBuffer_.[[ArrayBufferData]].
+          1. Let _toBlock_ be _newBuffer_.[[ArrayBufferData]].
+          1. Perform CopyDataBlockBytes(_toBlock_, 0, _fromBlock_, 0, _copyLength_).
+          1. NOTE: Neither creation of the new Data Block nor copying from the old Data Block are observable. Implementations may implement this method as a zero-copy move or a `realloc`.
+          1. Perform ! DetachArrayBuffer(_arrayBuffer_).
+          1. Return _newBuffer_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-isdetachedbuffer" type="abstract operation">
+        <h1>
+          IsDetachedBuffer (
+            _arrayBuffer_: an ArrayBuffer or a SharedArrayBuffer,
+          ): a Boolean
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. If _arrayBuffer_.[[ArrayBufferData]] is *null*, return *true*.
+          1. Return *false*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-detacharraybuffer" type="abstract operation">
+        <h1>
+          DetachArrayBuffer (
+            _arrayBuffer_: an ArrayBuffer,
+            optional _key_: anything,
+          ): either a normal completion containing ~unused~ or a throw completion
+        </h1>
+        <dl class="header">
+          <dt>skip global checks</dt>
+          <dd>true</dd>
+        </dl>
+        <emu-alg>
+          1. Assert: IsSharedArrayBuffer(_arrayBuffer_) is *false*.
+          1. If _key_ is not present, set _key_ to *undefined*.
+          1. If _arrayBuffer_.[[ArrayBufferDetachKey]] is not _key_, throw a *TypeError* exception.
+          1. Set _arrayBuffer_.[[ArrayBufferData]] to *null*.
+          1. Set _arrayBuffer_.[[ArrayBufferByteLength]] to 0.
+          1. Return ~unused~.
+        </emu-alg>
+        <emu-note>
+          <p>Detaching an ArrayBuffer instance disassociates the Data Block used as its backing store from the instance and sets the byte length of the buffer to 0.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-clonearraybuffer" type="abstract operation">
+        <h1>
+          CloneArrayBuffer (
+            _srcBuffer_: an ArrayBuffer or a SharedArrayBuffer,
+            _srcByteOffset_: a non-negative integer,
+            _srcLength_: a non-negative integer,
+          ): either a normal completion containing an ArrayBuffer or a throw completion
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It creates a new ArrayBuffer whose data is a copy of _srcBuffer_'s data over the range starting at _srcByteOffset_ and continuing for _srcLength_ bytes.</dd>
+        </dl>
+        <emu-alg>
+          1. Assert: IsDetachedBuffer(_srcBuffer_) is *false*.
+          1. Let _targetBuffer_ be ? <emu-meta suppress-effects="user-code">AllocateArrayBuffer(%ArrayBuffer%, _srcLength_)</emu-meta>.
+          1. Let _srcBlock_ be _srcBuffer_.[[ArrayBufferData]].
+          1. Let _targetBlock_ be _targetBuffer_.[[ArrayBufferData]].
+          1. Perform CopyDataBlockBytes(_targetBlock_, 0, _srcBlock_, _srcByteOffset_, _srcLength_).
+          1. Return _targetBuffer_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-getarraybuffermaxbytelengthoption" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-hostresizearraybuffer" type="host-defined abstract operation">
+        <h1>
+          HostResizeArrayBuffer (
+            _buffer_: an ArrayBuffer,
+            _newByteLength_: a non-negative integer,
+          ): either a normal completion containing either ~handled~ or ~unhandled~, or a throw completion
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It gives the host an opportunity to perform implementation-defined resizing of _buffer_. If the host chooses not to handle resizing of _buffer_, it may return ~unhandled~ for the default behaviour.</dd>
+        </dl>
+
+        <p>The implementation of HostResizeArrayBuffer must conform to the following requirements:</p>
+        <ul>
+          <li>The abstract operation does not detach _buffer_.</li>
+          <li>If the abstract operation completes normally with ~handled~, _buffer_.[[ArrayBufferByteLength]] is _newByteLength_.</li>
+        </ul>
+
+        <p>The default implementation of HostResizeArrayBuffer is to return NormalCompletion(~unhandled~).</p>
+      </emu-clause>
+
+      <emu-clause id="sec-isfixedlengtharraybuffer" type="abstract operation">
+        <h1>
+          IsFixedLengthArrayBuffer (
+            _arrayBuffer_: an ArrayBuffer or a SharedArrayBuffer,
+          ): a Boolean
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. If _arrayBuffer_ has an [[ArrayBufferMaxByteLength]] internal slot, return *false*.
+          1. Return *true*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-isunsignedelementtype" type="abstract operation">
+        <h1>
+          IsUnsignedElementType (
+            _type_: a TypedArray element type,
+          ): a Boolean
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It verifies if the argument _type_ is an unsigned TypedArray element type.</dd>
+        </dl>
+        <emu-alg>
+          1. If _type_ is one of ~uint8~, ~uint8clamped~, ~uint16~, ~uint32~, or ~biguint64~, return *true*.
+          1. Return *false*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-isunclampedintegerelementtype" type="abstract operation">
+        <h1>
+          IsUnclampedIntegerElementType (
+            _type_: a TypedArray element type,
+          ): a Boolean
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It verifies if the argument _type_ is an Integer TypedArray element type not including ~uint8clamped~.</dd>
+        </dl>
+        <emu-alg>
+          1. If _type_ is one of ~int8~, ~uint8~, ~int16~, ~uint16~, ~int32~, or ~uint32~, return *true*.
+          1. Return *false*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-isbigintelementtype" type="abstract operation">
+        <h1>
+          IsBigIntElementType (
+            _type_: a TypedArray element type,
+          ): a Boolean
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It verifies if the argument _type_ is a BigInt TypedArray element type.</dd>
+        </dl>
+        <emu-alg>
+          1. If _type_ is either ~biguint64~ or ~bigint64~, return *true*.
+          1. Return *false*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-isnotearconfiguration" type="abstract operation">
+        <h1>
+          IsNoTearConfiguration (
+            _type_: a TypedArray element type,
+            _order_: ~seq-cst~, ~unordered~, or ~init~,
+          ): a Boolean
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. If IsUnclampedIntegerElementType(_type_) is *true*, return *true*.
+          1. If IsBigIntElementType(_type_) is *true* and _order_ is neither ~init~ nor ~unordered~, return *true*.
+          1. Return *false*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-rawbytestonumeric" type="abstract operation" oldids="sec-rawbytestonumber">
+        <h1>
+          RawBytesToNumeric (
+            _type_: a TypedArray element type,
+            _rawBytes_: a List of byte values,
+            _isLittleEndian_: a Boolean,
+          ): a Number or a BigInt
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _elementSize_ be the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type _type_.
+          1. If _isLittleEndian_ is *false*, reverse the order of the elements of _rawBytes_.
+          1. If _type_ is ~float16~, then
+            1. Let _value_ be the byte elements of _rawBytes_ concatenated and interpreted as a little-endian bit string encoding of an IEEE 754-2019 binary16 value.
+            1. If _value_ is a NaN, return *NaN*.
+            1. Return the Number value that corresponds to _value_.
+          1. If _type_ is ~float32~, then
+            1. Let _value_ be the byte elements of _rawBytes_ concatenated and interpreted as a little-endian bit string encoding of an IEEE 754-2019 binary32 value.
+            1. If _value_ is a NaN, return *NaN*.
+            1. Return the Number value that corresponds to _value_.
+          1. If _type_ is ~float64~, then
+            1. Let _value_ be the byte elements of _rawBytes_ concatenated and interpreted as a little-endian bit string encoding of an IEEE 754-2019 binary64 value.
+            1. If _value_ is a NaN, return *NaN*.
+            1. Return the Number value that corresponds to _value_.
+          1. If IsUnsignedElementType(_type_) is *true*, then
+            1. Let _intValue_ be the byte elements of _rawBytes_ concatenated and interpreted as a bit string encoding of an unsigned little-endian binary number.
+          1. Else,
+            1. Let _intValue_ be the byte elements of _rawBytes_ concatenated and interpreted as a bit string encoding of a binary little-endian two's complement number of bit length _elementSize_ × 8.
+          1. If IsBigIntElementType(_type_) is *true*, return the BigInt value that corresponds to _intValue_.
+          1. Return the Number value that corresponds to _intValue_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-getrawbytesfromsharedblock" type="abstract operation">
+        <h1>
+          GetRawBytesFromSharedBlock (
+            _block_: a Shared Data Block,
+            _byteIndex_: a non-negative integer,
+            _type_: a TypedArray element type,
+            _isTypedArray_: a Boolean,
+            _order_: ~seq-cst~ or ~unordered~,
+          ): a List of byte values
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _elementSize_ be the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type _type_.
+          1. Let _AR_ be the Agent Record of the surrounding agent.
+          1. Let _execution_ be _AR_.[[CandidateExecution]].
+          1. Let _eventsRecord_ be the Agent Events Record of _execution_.[[EventsRecords]] whose [[AgentSignifier]] is AgentSignifier().
+          1. If _isTypedArray_ is *true* and IsNoTearConfiguration(_type_, _order_) is *true*, let _noTear_ be *true*; else let _noTear_ be *false*.
+          1. Let _rawValue_ be a List of length _elementSize_ whose elements are nondeterministically chosen byte values.
+          1. NOTE: In implementations, _rawValue_ is the result of a non-atomic or atomic read instruction on the underlying hardware. The nondeterminism is a semantic prescription of the memory model to describe observable behaviour of hardware with weak consistency.
+          1. Let _readEvent_ be ReadSharedMemory { [[Order]]: _order_, [[NoTear]]: _noTear_, [[Block]]: _block_, [[ByteIndex]]: _byteIndex_, [[ElementSize]]: _elementSize_ }.
+          1. Append _readEvent_ to _eventsRecord_.[[EventList]].
+          1. Append Chosen Value Record { [[Event]]: _readEvent_, [[ChosenValue]]: _rawValue_ } to _execution_.[[ChosenValues]].
+          1. Return _rawValue_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-getvaluefrombuffer" type="abstract operation">
+        <h1>
+          GetValueFromBuffer (
+            _arrayBuffer_: an ArrayBuffer or SharedArrayBuffer,
+            _byteIndex_: a non-negative integer,
+            _type_: a TypedArray element type,
+            _isTypedArray_: a Boolean,
+            _order_: ~seq-cst~ or ~unordered~,
+            optional _isLittleEndian_: a Boolean,
+          ): a Number or a BigInt
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: IsDetachedBuffer(_arrayBuffer_) is *false*.
+          1. Assert: There are sufficient bytes in _arrayBuffer_ starting at _byteIndex_ to represent a value of _type_.
+          1. Let _block_ be _arrayBuffer_.[[ArrayBufferData]].
+          1. Let _elementSize_ be the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type _type_.
+          1. If IsSharedArrayBuffer(_arrayBuffer_) is *true*, then
+            1. Assert: _block_ is a Shared Data Block.
+            1. Let _rawValue_ be GetRawBytesFromSharedBlock(_block_, _byteIndex_, _type_, _isTypedArray_, _order_).
+          1. Else,
+            1. Let _rawValue_ be a List whose elements are bytes from _block_ at indices in the interval from _byteIndex_ (inclusive) to _byteIndex_ + _elementSize_ (exclusive).
+          1. Assert: The number of elements in _rawValue_ is _elementSize_.
+          1. If _isLittleEndian_ is not present, then
+            1. Let _AR_ be the Agent Record of the surrounding agent.
+            1. Set _isLittleEndian_ to _AR_.[[LittleEndian]].
+          1. Return RawBytesToNumeric(_type_, _rawValue_, _isLittleEndian_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-numerictorawbytes" type="abstract operation" oldids="sec-numbertorawbytes">
+        <h1>
+          NumericToRawBytes (
+            _type_: a TypedArray element type,
+            _value_: a Number or a BigInt,
+            _isLittleEndian_: a Boolean,
+          ): a List of byte values
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. If _type_ is ~float16~, then
+            1. Let _rawBytes_ be a List whose elements are the 2 bytes that are the result of converting _value_ to IEEE 754-2019 binary16 format using roundTiesToEven mode. The bytes are arranged in little endian order. If _value_ is *NaN*, _rawBytes_ may be set to any implementation chosen IEEE 754-2019 binary16 format NaN encoding. An implementation must always choose the same encoding for each implementation distinguishable *NaN* value.
+          1. Else if _type_ is ~float32~, then
+            1. Let _rawBytes_ be a List whose elements are the 4 bytes that are the result of converting _value_ to IEEE 754-2019 binary32 format using roundTiesToEven mode. The bytes are arranged in little endian order. If _value_ is *NaN*, _rawBytes_ may be set to any implementation chosen IEEE 754-2019 binary32 format NaN encoding. An implementation must always choose the same encoding for each implementation distinguishable *NaN* value.
+          1. Else if _type_ is ~float64~, then
+            1. Let _rawBytes_ be a List whose elements are the 8 bytes that are the IEEE 754-2019 binary64 format encoding of _value_. The bytes are arranged in little endian order. If _value_ is *NaN*, _rawBytes_ may be set to any implementation chosen IEEE 754-2019 binary64 format NaN encoding. An implementation must always choose the same encoding for each implementation distinguishable *NaN* value.
+          1. Else,
+            1. Let _n_ be the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type _type_.
+            1. Let _conversionOperation_ be the abstract operation named in the “Conversion Operation” column of <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type _type_.
+            1. Let _intValue_ be ℝ(! _conversionOperation_(_value_)).
+            1. If _intValue_ ≥ 0, then
+              1. Let _rawBytes_ be a List whose elements are the _n_-byte binary encoding of _intValue_. The bytes are ordered in little endian order.
+            1. Else,
+              1. Let _rawBytes_ be a List whose elements are the _n_-byte binary two's complement encoding of _intValue_. The bytes are ordered in little endian order.
+          1. If _isLittleEndian_ is *false*, reverse the order of the elements of _rawBytes_.
+          1. Return _rawBytes_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-setvalueinbuffer" type="abstract operation">
+        <h1>
+          SetValueInBuffer (
+            _arrayBuffer_: an ArrayBuffer or SharedArrayBuffer,
+            _byteIndex_: a non-negative integer,
+            _type_: a TypedArray element type,
+            _value_: a Number or a BigInt,
+            _isTypedArray_: a Boolean,
+            _order_: ~seq-cst~, ~unordered~, or ~init~,
+            optional _isLittleEndian_: a Boolean,
+          ): ~unused~
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: IsDetachedBuffer(_arrayBuffer_) is *false*.
+          1. Assert: There are sufficient bytes in _arrayBuffer_ starting at _byteIndex_ to represent a value of _type_.
+          1. Assert: _value_ is a BigInt if IsBigIntElementType(_type_) is *true*; else, _value_ is a Number.
+          1. Let _block_ be _arrayBuffer_.[[ArrayBufferData]].
+          1. Let _elementSize_ be the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type _type_.
+          1. Let _AR_ be the Agent Record of the surrounding agent.
+          1. If _isLittleEndian_ is not present, then
+            1. Set _isLittleEndian_ to _AR_.[[LittleEndian]].
+          1. Let _rawBytes_ be NumericToRawBytes(_type_, _value_, _isLittleEndian_).
+          1. If IsSharedArrayBuffer(_arrayBuffer_) is *true*, then
+            1. Let _execution_ be _AR_.[[CandidateExecution]].
+            1. Let _eventsRecord_ be the Agent Events Record of _execution_.[[EventsRecords]] whose [[AgentSignifier]] is AgentSignifier().
+            1. If _isTypedArray_ is *true* and IsNoTearConfiguration(_type_, _order_) is *true*, let _noTear_ be *true*; else let _noTear_ be *false*.
+            1. Append WriteSharedMemory { [[Order]]: _order_, [[NoTear]]: _noTear_, [[Block]]: _block_, [[ByteIndex]]: _byteIndex_, [[ElementSize]]: _elementSize_, [[Payload]]: _rawBytes_ } to _eventsRecord_.[[EventList]].
+          1. Else,
+            1. Store the individual bytes of _rawBytes_ into _block_, starting at _block_[_byteIndex_].
+          1. Return ~unused~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-getmodifysetvalueinbuffer" type="abstract operation">
+        <h1>
+          GetModifySetValueInBuffer (
+            _arrayBuffer_: an ArrayBuffer or a SharedArrayBuffer,
+            _byteIndex_: a non-negative integer,
+            _type_: a TypedArray element type,
+            _value_: a Number or a BigInt,
+            _op_: a read-modify-write modification function,
+          ): a Number or a BigInt
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: IsDetachedBuffer(_arrayBuffer_) is *false*.
+          1. Assert: There are sufficient bytes in _arrayBuffer_ starting at _byteIndex_ to represent a value of _type_.
+          1. Assert: _value_ is a BigInt if IsBigIntElementType(_type_) is *true*; else, _value_ is a Number.
+          1. Let _block_ be _arrayBuffer_.[[ArrayBufferData]].
+          1. Let _elementSize_ be the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type _type_.
+          1. Let _AR_ be the Agent Record of the surrounding agent.
+          1. Let _isLittleEndian_ be _AR_.[[LittleEndian]].
+          1. Let _rawBytes_ be NumericToRawBytes(_type_, _value_, _isLittleEndian_).
+          1. If IsSharedArrayBuffer(_arrayBuffer_) is *true*, then
+            1. Let _execution_ be _AR_.[[CandidateExecution]].
+            1. Let _eventsRecord_ be the Agent Events Record of _execution_.[[EventsRecords]] whose [[AgentSignifier]] is AgentSignifier().
+            1. Let _rawBytesRead_ be a List of length _elementSize_ whose elements are nondeterministically chosen byte values.
+            1. NOTE: In implementations, _rawBytesRead_ is the result of a load-link, of a load-exclusive, or of an operand of a read-modify-write instruction on the underlying hardware. The nondeterminism is a semantic prescription of the memory model to describe observable behaviour of hardware with weak consistency.
+            1. Let _rmwEvent_ be ReadModifyWriteSharedMemory { [[Order]]: ~seq-cst~, [[NoTear]]: *true*, [[Block]]: _block_, [[ByteIndex]]: _byteIndex_, [[ElementSize]]: _elementSize_, [[Payload]]: _rawBytes_, [[ModifyOp]]: _op_ }.
+            1. Append _rmwEvent_ to _eventsRecord_.[[EventList]].
+            1. Append Chosen Value Record { [[Event]]: _rmwEvent_, [[ChosenValue]]: _rawBytesRead_ } to _execution_.[[ChosenValues]].
+          1. Else,
+            1. Let _rawBytesRead_ be a List of length _elementSize_ whose elements are the sequence of _elementSize_ bytes starting with _block_[_byteIndex_].
+            1. Let _rawBytesModified_ be _op_(_rawBytesRead_, _rawBytes_).
+            1. Store the individual bytes of _rawBytesModified_ into _block_, starting at _block_[_byteIndex_].
+          1. Return RawBytesToNumeric(_type_, _rawBytesRead_, _isLittleEndian_).
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-arraybuffer-constructor">
+      <h1>The ArrayBuffer Constructor</h1>
+      <p>The ArrayBuffer constructor:</p>
+      <ul>
+        <li>is <dfn>%ArrayBuffer%</dfn>.</li>
+        <li>is the initial value of the *"ArrayBuffer"* property of the global object.</li>
+        <li>creates and initializes a new ArrayBuffer when called as a constructor.</li>
+        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified ArrayBuffer behaviour must include a `super` call to the ArrayBuffer constructor to create and initialize subclass instances with the internal state necessary to support the `ArrayBuffer.prototype` built-in methods.</li>
+      </ul>
+
+      <emu-clause id="sec-arraybuffer-length" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-arraybuffer-constructor">
+      <h1>Properties of the ArrayBuffer Constructor</h1>
+      <p>The ArrayBuffer constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-arraybuffer.isview" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraybuffer.prototype">
+        <h1>ArrayBuffer.prototype</h1>
+        <p>The initial value of `ArrayBuffer.prototype` is the ArrayBuffer prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-get-arraybuffer-@@species" id="sec-get-arraybuffer-%symbol.species%" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>`ArrayBuffer[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>The value of the *"name"* property of this function is *"get [Symbol.species]"*.</p>
+        <emu-note>
+          <p><emu-xref href="#sec-arraybuffer.prototype.slice" title></emu-xref> normally uses its *this* value's constructor to create a derived object. However, a subclass constructor may over-ride that default behaviour for the <emu-xref href="#sec-arraybuffer.prototype.slice" title></emu-xref> method by redefining its %Symbol.species% property.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-arraybuffer-prototype-object">
+      <h1>Properties of the ArrayBuffer Prototype Object</h1>
+      <p>The <dfn>ArrayBuffer prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%ArrayBuffer.prototype%</dfn>.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>is an ordinary object.</li>
+        <li>does not have an [[ArrayBufferData]] or [[ArrayBufferByteLength]] internal slot.</li>
+      </ul>
+
+      <emu-clause id="sec-get-arraybuffer.prototype.bytelength" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>`ArrayBuffer.prototype.byteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraybuffer.prototype.constructor">
+        <h1>ArrayBuffer.prototype.constructor</h1>
+        <p>The initial value of `ArrayBuffer.prototype.constructor` is %ArrayBuffer%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-get-arraybuffer.prototype.detached" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>`ArrayBuffer.prototype.detached` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-get-arraybuffer.prototype.maxbytelength" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>`ArrayBuffer.prototype.maxByteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-get-arraybuffer.prototype.resizable" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>`ArrayBuffer.prototype.resizable` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraybuffer.prototype.resize" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraybuffer.prototype.slice" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraybuffer.prototype.transfer" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraybuffer.prototype.transfertofixedlength" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause oldids="sec-arraybuffer.prototype-@@tostringtag" id="sec-arraybuffer.prototype-%symbol.tostringtag%">
+        <h1>ArrayBuffer.prototype [ %Symbol.toStringTag% ]</h1>
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"ArrayBuffer"*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-arraybuffer-instances">
+      <h1>Properties of ArrayBuffer Instances</h1>
+      <p>ArrayBuffer instances inherit properties from the ArrayBuffer prototype object. ArrayBuffer instances each have an [[ArrayBufferData]] internal slot, an [[ArrayBufferByteLength]] internal slot, and an [[ArrayBufferDetachKey]] internal slot. ArrayBuffer instances which are resizable each have an [[ArrayBufferMaxByteLength]] internal slot.</p>
+      <p>ArrayBuffer instances whose [[ArrayBufferData]] is *null* are considered to be detached and all operators to access or modify data contained in the ArrayBuffer instance will fail.</p>
+      <p>ArrayBuffer instances whose [[ArrayBufferDetachKey]] is set to a value other than *undefined* need to have all DetachArrayBuffer calls passing that same "detach key" as an argument, otherwise a TypeError will result. This internal slot is only ever set by certain embedding environments, not by algorithms in this specification.</p>
+    </emu-clause>
+
+    <emu-clause id="sec-resizable-arraybuffer-guidelines">
+      <h1>Resizable ArrayBuffer Guidelines</h1>
+      <emu-note>
+        <p>The following are guidelines for ECMAScript programmers working with resizable ArrayBuffer.</p>
+        <p>We recommend that programs be tested in their deployment environments where possible. The amount of available physical memory differs greatly between hardware devices. Similarly, virtual memory subsystems also differ greatly between hardware devices as well as operating systems. An application that runs without out-of-memory errors on a 64-bit desktop web browser could run out of memory on a 32-bit mobile web browser.</p>
+        <p>When choosing a value for the *"maxByteLength"* option for resizable ArrayBuffer, we recommend that the smallest possible size for the application be chosen. We recommend that *"maxByteLength"* does not exceed 1,073,741,824 (2<sup>30</sup> bytes or 1GiB).</p>
+        <p>Please note that successfully constructing a resizable ArrayBuffer for a particular maximum size does not guarantee that future resizes will succeed.</p>
+      </emu-note>
+
+      <emu-note>
+        <p>The following are guidelines for ECMAScript implementers implementing resizable ArrayBuffer.</p>
+        <p>Resizable ArrayBuffer can be implemented as copying upon resize, as in-place growth via reserving virtual memory up front, or as a combination of both for different values of the constructor's *"maxByteLength"* option.</p>
+        <p>If a host is multi-tenanted (i.e. it runs many ECMAScript applications simultaneously), such as a web browser, and its implementations choose to implement in-place growth by reserving virtual memory, we recommend that both 32-bit and 64-bit implementations throw for values of *"maxByteLength"* ≥ 1GiB to 1.5GiB. This is to reduce the likelihood a single application can exhaust the virtual memory address space and to reduce interoperability risk.</p>
+        <p>If a host does not have virtual memory, such as those running on embedded devices without an MMU, or if a host only implements resizing by copying, it may accept any <emu-not-ref>Number value for</emu-not-ref> the *"maxByteLength"* option. However, we recommend a *RangeError* be thrown if a memory block of the requested size can never be allocated. For example, if the requested size is greater than the maximum amount of usable memory on the device.</p>
+      </emu-note>
+    </emu-clause>
+  </emu-clause>

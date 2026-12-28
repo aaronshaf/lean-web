@@ -1,0 +1,529 @@
+  <emu-clause id="sec-iteration-statements">
+    <h1>Iteration Statements</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+
+    <emu-clause id="sec-iteration-statements-semantics">
+      <h1>Semantics</h1>
+
+      <emu-clause id="sec-loopcontinues" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>Within the |Statement| part of an |IterationStatement| a |ContinueStatement| may be used to begin a new iteration.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-loopevaluation" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-do-while-statement">
+      <h1>The `do`-`while` Statement</h1>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+
+      <emu-clause id="sec-do-while-statement-static-semantics-early-errors">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-note>
+          <p>It is only necessary to apply this rule if the extension specified in <emu-xref href="#sec-labelled-function-declarations"></emu-xref> is implemented.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-dowhileloopevaluation" oldids="sec-do-while-statement-runtime-semantics-labelledevaluation" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-while-statement">
+      <h1>The `while` Statement</h1>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+
+      <emu-clause id="sec-while-statement-static-semantics-early-errors">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-note>
+          <p>It is only necessary to apply this rule if the extension specified in <emu-xref href="#sec-labelled-function-declarations"></emu-xref> is implemented.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-whileloopevaluation" oldids="sec-while-statement-runtime-semantics-labelledevaluation" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-for-statement">
+      <h1>The `for` Statement</h1>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+
+      <emu-clause id="sec-for-statement-static-semantics-early-errors">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-note>
+          <p>It is only necessary to apply this rule if the extension specified in <emu-xref href="#sec-labelled-function-declarations"></emu-xref> is implemented.</p>
+        </emu-note>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-forloopevaluation" oldids="sec-for-statement-runtime-semantics-labelledevaluation" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-forbodyevaluation" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-createperiterationenvironment" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-for-in-and-for-of-statements">
+      <h1>The `for`-`in`, `for`-`of`, and `for`-`await`-`of` Statements</h1>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+      <emu-note>
+        <p>This section is extended by Annex <emu-xref href="#sec-initializers-in-forin-statement-heads"></emu-xref>.</p>
+      </emu-note>
+
+      <emu-clause id="sec-for-in-and-for-of-statements-static-semantics-early-errors">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-note>
+          <p>It is only necessary to apply this rule if the extension specified in <emu-xref href="#sec-labelled-function-declarations"></emu-xref> is implemented.</p>
+        </emu-note>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+          <li>
+            {{error}}
+          </li>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+      </emu-clause>
+
+      <emu-clause id="sec-static-semantics-isdestructuring" oldids="sec-static-semantics-static-semantics-isdestructuring,sec-for-in-and-for-of-statements-static-semantics-isdestructuring" type="sdo">
+        <h1>Static Semantics: {{header}}</h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>This section is extended by Annex <emu-xref href="#sec-initializers-in-forin-statement-heads"></emu-xref>.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-fordeclarationbindinginitialization" oldids="sec-for-in-and-for-of-statements-runtime-semantics-bindinginitialization" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-note>
+          <p>*undefined* is passed for _environment_ to indicate that a PutValue operation should be used to assign the initialization value. This is the case for `var` statements and the formal parameter lists of some non-strict functions (see <emu-xref href="#sec-functiondeclarationinstantiation"></emu-xref>). In those cases a lexical binding is hoisted and preinitialized prior to evaluation of its initializer.</p>
+        </emu-note>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-fordeclarationbindinginstantiation" oldids="sec-runtime-semantics-bindinginstantiation" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-forinofloopevaluation" oldids="sec-for-in-and-for-of-statements-runtime-semantics-labelledevaluation" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>This section is extended by Annex <emu-xref href="#sec-initializers-in-forin-statement-heads"></emu-xref>.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-forinofheadevaluation" type="abstract operation" oldids="sec-runtime-semantics-forin-div-ofheadevaluation-tdznames-expr-iterationkind">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-forin-div-ofbodyevaluation-lhs-stmt-iterator-lhskind-labelset" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-for-in-and-for-of-statements-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-enumerate-object-properties" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>The iterator's `throw` and `return` methods are *null* and are never invoked. The iterator's `next` method processes object properties to determine whether the property key should be returned as an iterator value. Returned property keys do not include keys that are Symbols. Properties of the target object may be deleted during enumeration. A property that is deleted before it is processed by the iterator's `next` method is ignored. If new properties are added to the target object during enumeration, the newly added properties are not guaranteed to be processed in the active enumeration. A property name will be returned by the iterator's `next` method at most once in any enumeration.</p>
+        <p>Enumerating the properties of the target object includes enumerating properties of its prototype, and the prototype of the prototype, and so on, recursively; but a property of a prototype is not processed if it has the same name as a property that has already been processed by the iterator's `next` method. The values of [[Enumerable]] attributes are not considered when determining if a property of a prototype object has already been processed. The enumerable property names of prototype objects must be obtained by invoking EnumerateObjectProperties passing the prototype object as the argument. EnumerateObjectProperties must obtain the own property keys of the target object by calling its [[OwnPropertyKeys]] internal method. Property attributes of the target object must be obtained by calling its [[GetOwnProperty]] internal method.</p>
+        <p>In addition, if neither _O_ nor any object in its prototype chain is a Proxy exotic object, TypedArray, module namespace exotic object, or implementation provided exotic object, then the iterator must behave as would the iterator given by CreateForInIterator(_O_) until one of the following occurs:</p>
+        <ul>
+          <li>the value of the [[Prototype]] internal slot of _O_ or an object in its prototype chain changes,</li>
+          <li>a property is removed from _O_ or an object in its prototype chain,</li>
+          <li>a property is added to an object in _O_'s prototype chain, or</li>
+          <li>the value of the [[Enumerable]] attribute of a property of _O_ or an object in its prototype chain changes.</li>
+        </ul>
+
+        <emu-note>
+          <p>ECMAScript implementations are not required to implement the algorithm in <emu-xref href="#sec-%foriniteratorprototype%.next"></emu-xref> directly. They may choose any implementation whose behaviour will not deviate from that algorithm unless one of the constraints in the previous paragraph is violated.</p>
+          <p>The following is an informative definition of an ECMAScript generator function that conforms to these rules:</p>
+          <pre><code class="javascript">
+            function* EnumerateObjectProperties(obj) {
+              const visited = new Set();
+              for (const key of Reflect.ownKeys(obj)) {
+                if (typeof key === "symbol") continue;
+                const desc = Reflect.getOwnPropertyDescriptor(obj, key);
+                if (desc) {
+                  visited.add(key);
+                  if (desc.enumerable) yield key;
+                }
+              }
+              const proto = Reflect.getPrototypeOf(obj);
+              if (proto === null) return;
+              for (const protoKey of EnumerateObjectProperties(proto)) {
+                if (!visited.has(protoKey)) yield protoKey;
+              }
+            }
+          </code></pre>
+        </emu-note>
+        <emu-note>
+          The list of exotic objects for which implementations are not required to match CreateForInIterator was chosen because implementations historically differed in behaviour for those cases, and agreed in all others.
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-for-in-iterator-objects">
+        <h1>For-In Iterator Objects</h1>
+        <p>A <dfn variants="For-In Iterator object,For-In Iterator objects">For-In Iterator</dfn> is an object that represents a specific iteration over some specific object. For-In Iterator objects are never directly accessible to ECMAScript code; they exist solely to illustrate the behaviour of EnumerateObjectProperties.</p>
+
+        <emu-clause id="sec-createforiniterator" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It is used to create a For-In Iterator object which iterates over the own and inherited enumerable string properties of _object_ in a specific order.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-%foriniteratorprototype%-object">
+          <h1>The %ForInIteratorPrototype% Object</h1>
+          <p>The <dfn>%ForInIteratorPrototype%</dfn> object:</p>
+          <ul>
+            <li>has properties that are inherited by all For-In Iterator objects.</li>
+            <li>is an ordinary object.</li>
+            <li>has a [[Prototype]] internal slot whose value is %Iterator.prototype%.</li>
+            <li>is never directly accessible to ECMAScript code.</li>
+            <li>has the following properties:</li>
+          </ul>
+
+          <emu-clause id="sec-%foriniteratorprototype%.next" type="built-in function">
+            <h1>{{header}}</h1>
+            <emu-alg>
+              {{steps}}
+            </emu-alg>
+          </emu-clause>
+        </emu-clause>
+
+        <emu-clause id="sec-properties-of-for-in-iterator-instances">
+          <h1>Properties of For-In Iterator Instances</h1>
+          <p>For-In Iterator instances are ordinary objects that inherit properties from the %ForInIteratorPrototype% intrinsic object. For-In Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-for-in-iterator-instance-slots"></emu-xref>.</p>
+          <emu-table id="table-for-in-iterator-instance-slots" caption="Internal Slots of For-In Iterator Instances">
+            <table>
+              <thead>
+                <tr>
+                  <th>
+                    Internal Slot
+                  </th>
+                  <th>
+                    Type
+                  </th>
+                  <th>
+                    Description
+                  </th>
+                </tr>
+              </thead>
+              <tr>
+                <td>
+                  [[Object]]
+                </td>
+                <td>
+                  an Object
+                </td>
+                <td>
+                  The Object value whose properties are being iterated.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  [[ObjectWasVisited]]
+                </td>
+                <td>
+                  a Boolean
+                </td>
+                <td>
+                  *true* if the iterator has invoked [[OwnPropertyKeys]] on [[Object]], *false* otherwise.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  [[VisitedKeys]]
+                </td>
+                <td>
+                  a List of Strings
+                </td>
+                <td>
+                  The values that have been emitted by this iterator thus far.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  [[RemainingKeys]]
+                </td>
+                <td>
+                  a List of Strings
+                </td>
+                <td>
+                  The values remaining to be emitted for the current object, before iterating the properties of its prototype (if its prototype is not *null*).
+                </td>
+              </tr>
+            </table>
+          </emu-table>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

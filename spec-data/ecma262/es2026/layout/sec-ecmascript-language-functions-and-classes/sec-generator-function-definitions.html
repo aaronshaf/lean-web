@@ -1,0 +1,139 @@
+  <emu-clause id="sec-generator-function-definitions">
+    <h1>Generator Function Definitions</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+    <emu-note>
+      <p>The syntactic context immediately following `yield` requires use of the |InputElementRegExpOrTemplateTail| lexical goal.</p>
+    </emu-note>
+    <emu-note>
+      <p>|YieldExpression| cannot be used within the |FormalParameters| of a generator function because any expressions that are part of |FormalParameters| are evaluated before the resulting Generator is in a resumable state.</p>
+    </emu-note>
+    <emu-note>
+      <p>Abstract operations relating to Generators are defined in <emu-xref href="#sec-generator-abstract-operations"></emu-xref>.</p>
+    </emu-note>
+
+    <emu-clause id="sec-generator-function-definitions-static-semantics-early-errors">
+      <h1>Static Semantics: Early Errors</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-evaluategeneratorbody" oldids="sec-generator-function-definitions-runtime-semantics-evaluatebody" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-instantiategeneratorfunctionobject" oldids="sec-generator-function-definitions-runtime-semantics-instantiatefunctionobject" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>An anonymous |GeneratorDeclaration| can only occur as part of an `export default` declaration, and its function code is therefore always strict mode code.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-instantiategeneratorfunctionexpression" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>The |BindingIdentifier| in a |GeneratorExpression| can be referenced from inside the |GeneratorExpression|'s |FunctionBody| to allow the generator code to call itself recursively. However, unlike in a |GeneratorDeclaration|, the |BindingIdentifier| in a |GeneratorExpression| cannot be referenced from and does not affect the scope enclosing the |GeneratorExpression|.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-generator-function-definitions-runtime-semantics-evaluation" type="sdo">
+      <h1>Runtime Semantics: {{rules}}</h1>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

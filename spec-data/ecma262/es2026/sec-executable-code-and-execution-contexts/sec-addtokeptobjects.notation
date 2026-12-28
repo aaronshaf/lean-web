@@ -1,0 +1,6 @@
+clause sec-addtokeptobjects
+
+  operation AddToKeptObjects(value: Object | Symbol): ~unused~
+    let agentRecord = #agentRecord()
+    #append(value, agentRecord.[[KeptAlive]])
+    return ~unused~

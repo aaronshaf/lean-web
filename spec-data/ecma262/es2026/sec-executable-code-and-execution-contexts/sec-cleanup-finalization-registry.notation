@@ -1,0 +1,10 @@
+clause sec-cleanup-finalization-registry
+
+  operation CleanupFinalizationRegistry(finalizationRegistry: FinalizationRegistry): normal(~unused~) | throw
+    assert finalizationRegistry has slot [[Cells]] and finalizationRegistry has slot [[CleanupCallback]]
+    let callback = finalizationRegistry.[[CleanupCallback]]
+    while some cell in finalizationRegistry.[[Cells]] satisfies (cell.[[WeakRefTarget]] is ~empty~) and #implementationDecides()
+      let cell = #anyEmptyCell(finalizationRegistry.[[Cells]])
+      #remove(cell, finalizationRegistry.[[Cells]])
+      perform ? HostCallJobCallback(callback, undefined, « cell.[[HeldValue]] »)
+    return ~unused~

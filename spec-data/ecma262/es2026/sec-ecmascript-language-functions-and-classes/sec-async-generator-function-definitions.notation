@@ -1,0 +1,108 @@
+clause sec-async-generator-function-definitions
+
+  grammar
+    AsyncGeneratorDeclaration[Yield, Await, Default] :
+      `async` [no LineTerminator here] `function` `*` BindingIdentifier[?Yield, ?Await] `(` FormalParameters[+Yield, +Await] `)` `{` AsyncGeneratorBody `}`
+      [+Default] `async` [no LineTerminator here] `function` `*` `(` FormalParameters[+Yield, +Await] `)` `{` AsyncGeneratorBody `}`
+
+    AsyncGeneratorExpression :
+      `async` [no LineTerminator here] `function` `*` BindingIdentifier[+Yield, +Await]? `(` FormalParameters[+Yield, +Await] `)` `{` AsyncGeneratorBody `}`
+
+    AsyncGeneratorMethod[Yield, Await] :
+      `async` [no LineTerminator here] `*` ClassElementName[?Yield, ?Await] `(` UniqueFormalParameters[+Yield, +Await] `)` `{` AsyncGeneratorBody `}`
+
+    AsyncGeneratorBody :
+      FunctionBody[+Yield, +Await]
+
+clause sec-async-generator-function-definitions-static-semantics-early-errors
+
+  errors AsyncGeneratorMethod : `async` `*` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncGeneratorBody `}`
+    error if HasDirectSuper of symbol |AsyncGeneratorMethod| is true
+    error if Contains of |UniqueFormalParameters| with (symbol |YieldExpression|) is true
+    error if Contains of |UniqueFormalParameters| with (symbol |AwaitExpression|) is true
+    error if FunctionBodyContainsUseStrict of |AsyncGeneratorBody| is true and IsSimpleParameterList of |UniqueFormalParameters| is false
+    error if some name in BoundNames of |UniqueFormalParameters| satisfies (LexicallyDeclaredNames of |AsyncGeneratorBody| contains name)
+
+  errors AsyncGeneratorDeclaration : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  errors AsyncGeneratorDeclaration : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  errors AsyncGeneratorExpression : `async` `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    when IsStrict(|FormalParameters|) is true: rules of ⟨UniqueFormalParameters : FormalParameters⟩
+    when |BindingIdentifier| is present and IsStrict(|BindingIdentifier|) is true: error if StringValue of |BindingIdentifier| is one of ("eval", "arguments")
+    error if FunctionBodyContainsUseStrict of |AsyncGeneratorBody| is true and IsSimpleParameterList of |FormalParameters| is false
+    error if some name in BoundNames of |FormalParameters| satisfies (LexicallyDeclaredNames of |AsyncGeneratorBody| contains name)
+    error if Contains of |FormalParameters| with (symbol |YieldExpression|) is true
+    error if Contains of |FormalParameters| with (symbol |AwaitExpression|) is true
+    error if Contains of |FormalParameters| with (symbol |SuperProperty|) is true
+    error if Contains of |AsyncGeneratorBody| with (symbol |SuperProperty|) is true
+    error if Contains of |FormalParameters| with (symbol |SuperCall|) is true
+    error if Contains of |AsyncGeneratorBody| with (symbol |SuperCall|) is true
+
+clause sec-runtime-semantics-evaluateasyncgeneratorbody
+
+  sdo EvaluateAsyncGeneratorBody(functionObject: ECMAScript function object, argumentsList: List of language value): throw | return
+
+  rule AsyncGeneratorBody : FunctionBody
+    perform ? FunctionDeclarationInstantiation(functionObject, argumentsList)
+    let generator = ? OrdinaryCreateFromConstructor(functionObject, "%AsyncGeneratorPrototype%", « [[AsyncGeneratorState]], [[AsyncGeneratorContext]], [[AsyncGeneratorQueue]], [[GeneratorBrand]] »)
+    set generator.[[GeneratorBrand]] = ~empty~
+    set generator.[[AsyncGeneratorState]] = ~suspended-start~
+    perform AsyncGeneratorStart(generator, |FunctionBody|)
+    return ReturnCompletion(generator)
+
+clause sec-runtime-semantics-instantiateasyncgeneratorfunctionobject
+
+  sdo InstantiateAsyncGeneratorFunctionObject(env: Environment Record, privateEnv: PrivateEnvironment Record | null): ECMAScript function object
+
+  rule AsyncGeneratorDeclaration : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    let name = StringValue of |BindingIdentifier|
+    let sourceText = #sourceText(symbol |AsyncGeneratorDeclaration|)
+    let F = OrdinaryFunctionCreate(%AsyncGeneratorFunction.prototype%, sourceText, |FormalParameters|, |AsyncGeneratorBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(F, name)
+    let prototype = OrdinaryObjectCreate(%AsyncGeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return F
+
+  rule AsyncGeneratorDeclaration : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    let sourceText = #sourceText(symbol |AsyncGeneratorDeclaration|)
+    let F = OrdinaryFunctionCreate(%AsyncGeneratorFunction.prototype%, sourceText, |FormalParameters|, |AsyncGeneratorBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(F, "default")
+    let prototype = OrdinaryObjectCreate(%AsyncGeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return F
+
+clause sec-runtime-semantics-instantiateasyncgeneratorfunctionexpression
+
+  sdo InstantiateAsyncGeneratorFunctionExpression(optional name: property key | Private Name): ECMAScript function object
+
+  rule AsyncGeneratorExpression : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    if name is not present then set name = ""
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |AsyncGeneratorExpression|)
+    let closure = OrdinaryFunctionCreate(%AsyncGeneratorFunction.prototype%, sourceText, |FormalParameters|, |AsyncGeneratorBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(closure, name)
+    let prototype = OrdinaryObjectCreate(%AsyncGeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(closure, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return closure
+
+  rule AsyncGeneratorExpression : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    assert name is not present
+    set name = StringValue of |BindingIdentifier|
+    let outerEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let funcEnv = NewDeclarativeEnvironment(outerEnv)
+    perform ! funcEnv.CreateImmutableBinding(name, false)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |AsyncGeneratorExpression|)
+    let closure = OrdinaryFunctionCreate(%AsyncGeneratorFunction.prototype%, sourceText, |FormalParameters|, |AsyncGeneratorBody|, ~non-lexical-this~, funcEnv, privateEnv)
+    perform SetFunctionName(closure, name)
+    let prototype = OrdinaryObjectCreate(%AsyncGeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(closure, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    perform ! funcEnv.InitializeBinding(name, closure)
+    return closure
+
+clause sec-asyncgenerator-definitions-evaluation
+
+  rules Evaluation
+
+  rule AsyncGeneratorExpression : `async` `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    return InstantiateAsyncGeneratorFunctionExpression of symbol |AsyncGeneratorExpression|

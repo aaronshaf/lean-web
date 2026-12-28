@@ -1,0 +1,52 @@
+sec-gettemplateobject 1 12.4 2=string-value
+sec-gettemplateobject 1 16 3=the
+sec-gettemplateobject 1 4 2=the
+sec-gettemplateobject 1 6 2=the
+sec-gettemplateobject 1 7 2=list
+sec-grouping-operator-runtime-semantics-evaluation 3 1 ~. This may be of type Reference.
+sec-isvalidregularexpressionliteral 1 1 2=the
+sec-isvalidregularexpressionliteral 1 2 1=or-if
+sec-isvalidregularexpressionliteral 1 5 2=the
+sec-literals-runtime-semantics-evaluation 3 1 1=token
+sec-literals-runtime-semantics-evaluation 3 2 1=token
+sec-literals-runtime-semantics-evaluation 4 1 1=the ~ as defined in <emu-xref href="#sec-literals-numeric-literals"></emu-xref>.
+sec-literals-runtime-semantics-evaluation 5 1 1=the ~ as defined in <emu-xref href="#sec-static-semantics-sv"></emu-xref>.
+sec-object-initializer-runtime-semantics-evaluation 4 1 1=the
+sec-object-initializer-runtime-semantics-evaluation 5 1 1=the
+sec-object-initializer-runtime-semantics-evaluation 6 1 2=the
+sec-object-initializer-static-semantics-early-errors 1 e2 5=the
+sec-object-initializer-static-semantics-early-errors 3 e1 0=proto
+sec-runtime-semantics-arrayaccumulation 1 returns 0=either
+sec-runtime-semantics-arrayaccumulation 3 1 10=parens
+sec-runtime-semantics-arrayaccumulation 6 1 6=derived
+sec-runtime-semantics-arrayaccumulation 7 1 6=derived
+sec-runtime-semantics-propertydefinitionevaluation 1 returns 0=either
+sec-runtime-semantics-propertydefinitionevaluation 3 3 2=new
+sec-runtime-semantics-propertydefinitionevaluation 4 1 2=the
+sec-runtime-semantics-propertydefinitionevaluation 4 4 1=all-configurable
+sec-runtime-semantics-propertydefinitionevaluation 5 7.1.1 2=user-code
+sec-runtime-semantics-propertydefinitionevaluation 5 8 1=all-configurable
+sec-runtime-semantics-substitutionevaluation 1 returns 0=either
+sec-runtime-semantics-substitutionevaluation 2 1 1=new
+sec-static-semantics-propertydefinitionnodes 2 1 1=new
+sec-static-semantics-propertydefinitionnodes 4 1 2=the 4=derived
+sec-static-semantics-propertynamelist 2 1 2=the
+sec-static-semantics-propertynamelist 2 2 7=new
+sec-static-semantics-propertynamelist 3 1 2=the
+sec-static-semantics-propertynamelist 3 2 2=the
+sec-static-semantics-template-early-errors 1 e1 9=contains
+sec-static-semantics-template-early-errors 2 e1 1=words 6=the
+sec-static-semantics-template-early-errors 3 e1 9=contains
+sec-static-semantics-template-early-errors 4 e1 9=contains
+sec-static-semantics-template-early-errors 5 e1 9=contains
+sec-static-semantics-templatestrings 3 2 2=the
+sec-static-semantics-templatestrings 5 1 2=the
+sec-static-semantics-templatestrings 7 1 2=the
+sec-template-literals-runtime-semantics-evaluation 2 1 1=the ~ as defined in <emu-xref href="#sec-template-literal-lexical-components"></emu-xref>.
+sec-template-literals-runtime-semantics-evaluation 3 1 2=the ~ as defined in <emu-xref href="#sec-template-literal-lexical-components"></emu-xref>.
+sec-template-literals-runtime-semantics-evaluation 4 1 1=the ~ as defined in <emu-xref href="#sec-template-literal-lexical-components"></emu-xref>.
+sec-template-literals-runtime-semantics-evaluation 5 2 2=the ~ as defined in <emu-xref href="#sec-template-literal-lexical-components"></emu-xref>.
+sec-template-literals-runtime-semantics-evaluation 6 1 2=the ~ as defined in <emu-xref href="#sec-template-literal-lexical-components"></emu-xref>.
+sec-template-literals-runtime-semantics-evaluation 7 2 2=the ~ as defined in <emu-xref href="#sec-template-literal-lexical-components"></emu-xref>.
+sec-templatestring 1 1.1 2=the
+sec-templatestring 1 2.1 2=the

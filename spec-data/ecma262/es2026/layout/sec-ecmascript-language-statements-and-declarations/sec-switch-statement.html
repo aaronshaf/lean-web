@@ -1,0 +1,87 @@
+  <emu-clause id="sec-switch-statement">
+    <h1>The `switch` Statement</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+
+    <emu-clause id="sec-switch-statement-static-semantics-early-errors" oldids="sec-switch-duplicates-allowed-static-semantics">
+      <h1>Static Semantics: Early Errors</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          <p>{{error}}</p>
+          <ul normative-optional>
+            <li>{{more}}</li>
+            <li>{{more}}</li>
+          </ul>
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-caseblockevaluation" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-caseclauseisselected" type="abstract operation" oldids="sec-runtime-semantics-caseselectorevaluation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It determines whether _C_ matches _input_.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>This operation does not execute _C_'s |StatementList| (if any). The |CaseBlock| algorithm uses its return value to determine which |StatementList| to start executing.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-switch-statement-runtime-semantics-evaluation" type="sdo">
+      <h1>Runtime Semantics: {{rules}}</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>No matter how control leaves the |SwitchStatement| the LexicalEnvironment is always restored to its former state.</p>
+      </emu-note>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

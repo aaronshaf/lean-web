@@ -1,0 +1,470 @@
+  <emu-clause id="sec-object-objects">
+    <h1>Object Objects</h1>
+
+    <emu-clause id="sec-object-constructor">
+      <h1>The Object Constructor</h1>
+      <p>The Object constructor:</p>
+      <ul>
+        <li>is <dfn>%Object%</dfn>.</li>
+        <li>is the initial value of the *"Object"* property of the global object.</li>
+        <li>creates a new ordinary object when called as a constructor.</li>
+        <li>performs a type conversion when called as a function rather than as a constructor.</li>
+        <li>may be used as the value of an `extends` clause of a class definition.</li>
+      </ul>
+
+      <emu-clause id="sec-object-value" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-object-constructor">
+      <h1>Properties of the Object Constructor</h1>
+      <p>The Object constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has the following additional properties:</li>
+      </ul>
+
+      <emu-clause id="sec-object.assign" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function copies the values of all of the enumerable own properties from one or more source objects to a _target_ object.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _to_ be ? ToObject(_target_).
+          1. If only one argument was passed, return _to_.
+          1. For each element _nextSource_ of _sources_, do
+            1. If _nextSource_ is neither *undefined* nor *null*, then
+              1. Let _from_ be ! ToObject(_nextSource_).
+              1. Let _keys_ be ? <emu-meta effects="user-code">_from_.[[OwnPropertyKeys]]()</emu-meta>.
+              1. For each element _nextKey_ of _keys_, do
+                1. Let _desc_ be ? <emu-meta effects="user-code">_from_.[[GetOwnProperty]](_nextKey_)</emu-meta>.
+                1. If _desc_ is not *undefined* and _desc_.[[Enumerable]] is *true*, then
+                  1. Let _propValue_ be ? Get(_from_, _nextKey_).
+                  1. Perform ? Set(_to_, _nextKey_, _propValue_, *true*).
+          1. Return _to_.
+        </emu-alg>
+        <p>The *"length"* property of this function is *2*<sub>𝔽</sub>.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-object.create" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function creates a new object with a specified prototype.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.defineproperties" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function adds own properties and/or updates the attributes of existing own properties of an object.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+
+        <emu-clause id="sec-objectdefineproperties" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-object.defineproperty" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function adds an own property and/or updates the attributes of an existing own property of an object.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.entries" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.freeze" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.fromentries" oldids="sec-create-data-property-on-object-functions" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          The function created for _adder_ is never directly accessible to ECMAScript code.
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-object.getownpropertydescriptor" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.getownpropertydescriptors" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.getownpropertynames" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.getownpropertysymbols" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+
+        <emu-clause id="sec-getownpropertykeys" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-object.getprototypeof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.groupby" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-note>
+          <p>_callback_ should be a function that accepts two arguments. `groupBy` calls _callback_ once for each element in _items_, in ascending order, and constructs a new object. Each value returned by _callback_ is coerced to a property key. For each such property key, the result object has a property whose key is that property key and whose value is an array containing all the elements for which the _callback_ return value coerced to that key.</p>
+          <p>_callback_ is called with two arguments: the value of the element and the index of the element.</p>
+          <p>The return value of `groupBy` is an object that does not inherit from %Object.prototype%.</p>
+        </emu-note>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.hasown" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.is" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.isextensible" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.isfrozen" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.issealed" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.keys" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.preventextensions" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype">
+        <h1>Object.prototype</h1>
+        <p>The initial value of `Object.prototype` is the Object prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-object.seal" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.setprototypeof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.values" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-object-prototype-object" oldids="sec-additional-properties-of-the-object.prototype-object">
+      <h1>Properties of the Object Prototype Object</h1>
+      <p>The <dfn>Object prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%Object.prototype%</dfn>.</li>
+        <li>has an [[Extensible]] internal slot whose value is *true*.</li>
+        <li>has the internal methods defined for ordinary objects, except for the [[SetPrototypeOf]] method, which is as defined in <emu-xref href="#sec-immutable-prototype-exotic-objects-setprototypeof-v"></emu-xref>. (Thus, it is an immutable prototype exotic object.)</li>
+        <li>has a [[Prototype]] internal slot whose value is *null*.</li>
+      </ul>
+
+      <emu-clause id="sec-object.prototype.constructor">
+        <h1>Object.prototype.constructor</h1>
+        <p>The initial value of `Object.prototype.constructor` is %Object%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype.hasownproperty" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. [id="step-hasownproperty-topropertykey"] Let _P_ be ? ToPropertyKey(_V_).
+          1. [id="step-hasownproperty-toobject"] Let _O_ be ? ToObject(*this* value).
+          1. Return ? HasOwnProperty(_O_, _P_).
+        </emu-alg>
+        <emu-note>
+          <p>The ordering of steps <emu-xref href="#step-hasownproperty-topropertykey"></emu-xref> and <emu-xref href="#step-hasownproperty-toobject"></emu-xref> is chosen to ensure that any exception that would have been thrown by step <emu-xref href="#step-hasownproperty-topropertykey"></emu-xref> in previous editions of this specification will continue to be thrown even if the *this* value is *undefined* or *null*.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype.isprototypeof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. [id="step-isprototypeof-check-object"] If _V_ is not an Object, return *false*.
+          1. [id="step-isprototypeof-toobject"] Let _O_ be ? ToObject(*this* value).
+          1. Repeat,
+            1. Set _V_ to ? <emu-meta effects="user-code">_V_.[[GetPrototypeOf]]()</emu-meta>.
+            1. If _V_ is *null*, return *false*.
+            1. If SameValue(_O_, _V_) is *true*, return *true*.
+        </emu-alg>
+        <emu-note>
+          <p>The ordering of steps <emu-xref href="#step-isprototypeof-check-object"></emu-xref> and <emu-xref href="#step-isprototypeof-toobject"></emu-xref> preserves the behaviour specified by previous editions of this specification for the case where _V_ is not an object and the *this* value is *undefined* or *null*.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype.propertyisenumerable" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. [id="step-propertyisenumerable-topropertykey"] Let _P_ be ? ToPropertyKey(_V_).
+          1. [id="step-propertyisenumerable-toobject"] Let _O_ be ? ToObject(*this* value).
+          1. Let _desc_ be ? <emu-meta effects="user-code">_O_.[[GetOwnProperty]](_P_)</emu-meta>.
+          1. If _desc_ is *undefined*, return *false*.
+          1. Return _desc_.[[Enumerable]].
+        </emu-alg>
+        <emu-note>
+          <p>This method does not consider objects in the prototype chain.</p>
+        </emu-note>
+        <emu-note>
+          <p>The ordering of steps <emu-xref href="#step-propertyisenumerable-topropertykey"></emu-xref> and <emu-xref href="#step-propertyisenumerable-toobject"></emu-xref> is chosen to ensure that any exception that would have been thrown by step <emu-xref href="#step-propertyisenumerable-topropertykey"></emu-xref> in previous editions of this specification will continue to be thrown even if the *this* value is *undefined* or *null*.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype.tolocalestring" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>The optional parameters to this method are not used but are intended to correspond to the parameter pattern used by ECMA-402 `toLocaleString` methods. Implementations that do not include ECMA-402 support must not use those parameter positions for other purposes.</p>
+        <emu-note>
+          <p>This method provides a generic `toLocaleString` implementation for objects that have no locale-sensitive `toString` behaviour. `Array`, `Number`, `Date`, and %TypedArray% provide their own locale-sensitive `toLocaleString` methods.</p>
+        </emu-note>
+        <emu-note>
+          <p>ECMA-402 intentionally does not provide an alternative to this default implementation.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype.tostring" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. If the *this* value is *undefined*, return *"[object Undefined]"*.
+          1. If the *this* value is *null*, return *"[object Null]"*.
+          1. Let _O_ be ! ToObject(*this* value).
+          1. Let _isArray_ be ? IsArray(_O_).
+          1. If _isArray_ is *true*, let _builtinTag_ be *"Array"*.
+          1. Else if _O_ has a [[ParameterMap]] internal slot, let _builtinTag_ be *"Arguments"*.
+          1. Else if _O_ has a [[Call]] internal method, let _builtinTag_ be *"Function"*.
+          1. Else if _O_ has an [[ErrorData]] internal slot, let _builtinTag_ be *"Error"*.
+          1. Else if _O_ has a [[BooleanData]] internal slot, let _builtinTag_ be *"Boolean"*.
+          1. Else if _O_ has a [[NumberData]] internal slot, let _builtinTag_ be *"Number"*.
+          1. Else if _O_ has a [[StringData]] internal slot, let _builtinTag_ be *"String"*.
+          1. Else if _O_ has a [[DateValue]] internal slot, let _builtinTag_ be *"Date"*.
+          1. Else if _O_ has a [[RegExpMatcher]] internal slot, let _builtinTag_ be *"RegExp"*.
+          1. Else, let _builtinTag_ be *"Object"*.
+          1. Let _tag_ be ? Get(_O_, %Symbol.toStringTag%).
+          1. If _tag_ is not a String, set _tag_ to _builtinTag_.
+          1. Return the string-concatenation of *"[object "*, _tag_, and *"]"*.
+        </emu-alg>
+        <emu-note>
+          <p>Historically, this method was occasionally used to access the String value of the [[Class]] internal slot that was used in previous editions of this specification as a nominal type tag for various built-in objects. The above definition of `toString` preserves compatibility for legacy code that uses `toString` as a test for those specific kinds of built-in objects. It does not provide a reliable type testing mechanism for other kinds of built-in or program defined objects. In addition, programs can use %Symbol.toStringTag% in ways that will invalidate the reliability of such legacy type tests.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype.valueof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Return ? ToObject(*this* value).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype.__proto__" legacy normative-optional>
+        <h1>Object.prototype.__proto__</h1>
+        <p>`Object.prototype.__proto__` is an accessor property with attributes { [[Enumerable]]: *false*, [[Configurable]]: *true* }. The [[Get]] and [[Set]] attributes are defined as follows:</p>
+
+        <emu-clause id="sec-get-object.prototype.__proto__" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>The value of the [[Get]] attribute is a built-in function that requires no arguments. It performs the following steps when called:</p>
+          <emu-alg>
+            1. Let _O_ be ? ToObject(*this* value).
+            1. Return ? <emu-meta effects="user-code">_O_.[[GetPrototypeOf]]()</emu-meta>.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-set-object.prototype.__proto__" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>The value of the [[Set]] attribute is a built-in function that takes an argument _{{param}}_. It performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-object.prototype-legacy-accessor-methods" legacy normative-optional>
+        <h1>Legacy Object.prototype Accessor Methods</h1>
+
+        <emu-clause id="sec-object.prototype.__defineGetter__" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            1. Let _O_ be ? ToObject(*this* value).
+            1. If IsCallable(_getter_) is *false*, throw a *TypeError* exception.
+            1. Let _desc_ be PropertyDescriptor { [[Get]]: _getter_, [[Enumerable]]: *true*, [[Configurable]]: *true* }.
+            1. Let _key_ be ? ToPropertyKey(_P_).
+            1. Perform ? DefinePropertyOrThrow(_O_, _key_, _desc_).
+            1. Return *undefined*.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-object.prototype.__defineSetter__" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            1. Let _O_ be ? ToObject(*this* value).
+            1. If IsCallable(_setter_) is *false*, throw a *TypeError* exception.
+            1. Let _desc_ be PropertyDescriptor { [[Set]]: _setter_, [[Enumerable]]: *true*, [[Configurable]]: *true* }.
+            1. Let _key_ be ? ToPropertyKey(_P_).
+            1. Perform ? DefinePropertyOrThrow(_O_, _key_, _desc_).
+            1. Return *undefined*.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-object.prototype.__lookupGetter__" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            1. Let _O_ be ? ToObject(*this* value).
+            1. Let _key_ be ? ToPropertyKey(_P_).
+            1. Repeat,
+              1. Let _desc_ be ? <emu-meta effects="user-code">_O_.[[GetOwnProperty]](_key_)</emu-meta>.
+              1. If _desc_ is not *undefined*, then
+                1. If IsAccessorDescriptor(_desc_) is *true*, return _desc_.[[Get]].
+                1. Return *undefined*.
+              1. Set _O_ to ? <emu-meta effects="user-code">_O_.[[GetPrototypeOf]]()</emu-meta>.
+              1. If _O_ is *null*, return *undefined*.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-object.prototype.__lookupSetter__" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This method performs the following steps when called:</p>
+          <emu-alg>
+            1. Let _O_ be ? ToObject(*this* value).
+            1. Let _key_ be ? ToPropertyKey(_P_).
+            1. Repeat,
+              1. Let _desc_ be ? <emu-meta effects="user-code">_O_.[[GetOwnProperty]](_key_)</emu-meta>.
+              1. If _desc_ is not *undefined*, then
+                1. If IsAccessorDescriptor(_desc_) is *true*, return _desc_.[[Set]].
+                1. Return *undefined*.
+              1. Set _O_ to ? <emu-meta effects="user-code">_O_.[[GetPrototypeOf]]()</emu-meta>.
+              1. If _O_ is *null*, return *undefined*.
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-object-instances">
+      <h1>Properties of Object Instances</h1>
+      <p>Object instances have no special properties beyond those inherited from the Object prototype object.</p>
+    </emu-clause>
+  </emu-clause>

@@ -37,3 +37,8 @@ checks = ["gen", "lean"]
 [[rule]]
 paths = ["lean/**.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "xtask/lean/**"]
 checks = ["lean"]
+
+# Transcriptions of standards: tests read them, and Lean is generated from them.
+[[rule]]
+paths = ["spec-data/**"]
+checks = ["rust", "lean"]

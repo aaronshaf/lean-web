@@ -1,0 +1,29 @@
+clause sec-bitwise-shift-operators
+
+  grammar
+    ShiftExpression[Yield, Await] :
+      AdditiveExpression[?Yield, ?Await]
+      ShiftExpression[?Yield, ?Await] `<<` AdditiveExpression[?Yield, ?Await]
+      ShiftExpression[?Yield, ?Await] `>>` AdditiveExpression[?Yield, ?Await]
+      ShiftExpression[?Yield, ?Await] `>>>` AdditiveExpression[?Yield, ?Await]
+
+clause sec-left-shift-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ShiftExpression : ShiftExpression `<<` AdditiveExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|ShiftExpression|, `<<`, |AdditiveExpression|)
+
+clause sec-signed-right-shift-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ShiftExpression : ShiftExpression `>>` AdditiveExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|ShiftExpression|, `>>`, |AdditiveExpression|)
+
+clause sec-unsigned-right-shift-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ShiftExpression : ShiftExpression `>>>` AdditiveExpression
+    return ? EvaluateStringOrNumericBinaryExpression(|ShiftExpression|, `>>>`, |AdditiveExpression|)

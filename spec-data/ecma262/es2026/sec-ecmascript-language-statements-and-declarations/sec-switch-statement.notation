@@ -1,0 +1,118 @@
+clause sec-switch-statement
+
+  grammar
+    SwitchStatement[Yield, Await, Return] :
+      `switch` `(` Expression[+In, ?Yield, ?Await] `)` CaseBlock[?Yield, ?Await, ?Return]
+
+    CaseBlock[Yield, Await, Return] :
+      `{` CaseClauses[?Yield, ?Await, ?Return]? `}`
+      `{` CaseClauses[?Yield, ?Await, ?Return]? DefaultClause[?Yield, ?Await, ?Return] CaseClauses[?Yield, ?Await, ?Return]? `}`
+
+    CaseClauses[Yield, Await, Return] :
+      CaseClause[?Yield, ?Await, ?Return]
+      CaseClauses[?Yield, ?Await, ?Return] CaseClause[?Yield, ?Await, ?Return]
+
+    CaseClause[Yield, Await, Return] :
+      `case` Expression[+In, ?Yield, ?Await] `:` StatementList[?Yield, ?Await, ?Return]?
+
+    DefaultClause[Yield, Await, Return] :
+      `default` `:` StatementList[?Yield, ?Await, ?Return]?
+
+clause sec-switch-statement-static-semantics-early-errors
+
+  errors SwitchStatement : `switch` `(` Expression `)` CaseBlock
+    error if #hasDuplicates(LexicallyDeclaredNames of |CaseBlock|) and not (#hostSupports(~sec-block-level-function-declarations-web-legacy-compatibility-semantics~) and IsStrict(thisNode) is false and #duplicatesAreFunctions(|CaseBlock|))
+    error if some name in LexicallyDeclaredNames of |CaseBlock| satisfies (VarDeclaredNames of |CaseBlock| contains name)
+
+clause sec-runtime-semantics-caseblockevaluation
+
+  sdo CaseBlockEvaluation(input: language value): normal(language value) | abrupt
+
+  rule CaseBlock : `{` `}`
+    return undefined
+
+  rule CaseBlock : `{` CaseClauses `}`
+    let V = undefined
+    let A = #itemsIn(symbol |CaseClause|, |CaseClauses|)
+    let found = false
+    for each C in A
+      if found is false then
+        set found = ? CaseClauseIsSelected(C, input)
+      if found is true then
+        let R = Completion(Evaluation of C)
+        if R.[[Value]] is not ~empty~ then set V = R.[[Value]]
+        if R is an abrupt then return ? UpdateEmpty(R, V)
+    return V
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    let V = undefined
+    if |CaseClauses|^1 is present then
+      let A = #itemsIn(symbol |CaseClause|, |CaseClauses|^1)
+    else
+      let A = « »
+    let found = false
+    for each C in A
+      if found is false then
+        set found = ? CaseClauseIsSelected(C, input)
+      if found is true then
+        let R = Completion(Evaluation of C)
+        if R.[[Value]] is not ~empty~ then set V = R.[[Value]]
+        if R is an abrupt then return ? UpdateEmpty(R, V)
+    let foundInB = false
+    if |CaseClauses|^2 is present then
+      let B = #itemsIn(symbol |CaseClause|, |CaseClauses|^2)
+    else
+      let B = « »
+    if found is false then
+      for each C in B
+        if foundInB is false then
+          set foundInB = ? CaseClauseIsSelected(C, input)
+        if foundInB is true then
+          let R = Completion(Evaluation of C)
+          if R.[[Value]] is not ~empty~ then set V = R.[[Value]]
+          if R is an abrupt then return ? UpdateEmpty(R, V)
+    if foundInB is true then return V
+    let defaultR = Completion(Evaluation of |DefaultClause|)
+    if defaultR.[[Value]] is not ~empty~ then set V = defaultR.[[Value]]
+    if defaultR is an abrupt then return ? UpdateEmpty(defaultR, V)
+    note "The following is another complete iteration of the second |CaseClauses|."
+    for each C in B
+      let R = Completion(Evaluation of C)
+      if R.[[Value]] is not ~empty~ then set V = R.[[Value]]
+      if R is an abrupt then return ? UpdateEmpty(R, V)
+    return V
+
+clause sec-runtime-semantics-caseclauseisselected
+
+  operation CaseClauseIsSelected(C: |CaseClause|, input: language value): normal(Boolean) | abrupt
+    assert C derives ⟨CaseClause : `case` Expression `:` StatementList?⟩
+    let exprRef = ? Evaluation of #childOf(symbol |Expression|, C)
+    let clauseSelector = ? GetValue(exprRef)
+    return IsStrictlyEqual(input, clauseSelector)
+
+clause sec-switch-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule SwitchStatement : `switch` `(` Expression `)` CaseBlock
+    let exprRef = ? Evaluation of |Expression|
+    let switchValue = ? GetValue(exprRef)
+    let oldEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let blockEnv = NewDeclarativeEnvironment(oldEnv)
+    perform BlockDeclarationInstantiation(|CaseBlock|, blockEnv)
+    set #component(#runningContext(), ~LexicalEnvironment~) = blockEnv
+    let R = Completion(CaseBlockEvaluation of |CaseBlock| with (switchValue))
+    set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+    return R
+
+  rule CaseClause : `case` Expression `:`
+    return ~empty~
+
+  rule CaseClause : `case` Expression `:` StatementList
+    return ? Evaluation of |StatementList|
+
+  rule DefaultClause : `default` `:`
+    return ~empty~
+
+  rule DefaultClause : `default` `:` StatementList
+    return ? Evaluation of |StatementList|

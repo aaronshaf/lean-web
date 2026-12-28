@@ -1,0 +1,32 @@
+clause sec-comments
+
+  grammar
+    Comment ::
+      MultiLineComment
+      SingleLineComment
+
+    MultiLineComment ::
+      `/*` MultiLineCommentChars? `*/`
+
+    MultiLineCommentChars ::
+      MultiLineNotAsteriskChar MultiLineCommentChars?
+      `*` PostAsteriskCommentChars?
+
+    PostAsteriskCommentChars ::
+      MultiLineNotForwardSlashOrAsteriskChar MultiLineCommentChars?
+      `*` PostAsteriskCommentChars?
+
+    MultiLineNotAsteriskChar ::
+      SourceCharacter but not `*`
+
+    MultiLineNotForwardSlashOrAsteriskChar ::
+      SourceCharacter but not one of `/` or `*`
+
+    SingleLineComment ::
+      `//` SingleLineCommentChars?
+
+    SingleLineCommentChars ::
+      SingleLineCommentChar SingleLineCommentChars?
+
+    SingleLineCommentChar ::
+      SourceCharacter but not LineTerminator

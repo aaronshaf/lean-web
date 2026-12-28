@@ -1,0 +1,702 @@
+  <emu-clause id="sec-json-object">
+    <h1>The JSON Object</h1>
+    <p>The JSON object:</p>
+    <ul>
+      <li>is <dfn>%JSON%</dfn>.</li>
+      <li>is the initial value of the *"JSON"* property of the global object.</li>
+      <li>is an ordinary object.</li>
+      <li>contains two functions, `parse` and `stringify`, that are used to parse and construct JSON texts.</li>
+      <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+      <li>does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>
+      <li>does not have a [[Call]] internal method; it cannot be invoked as a function.</li>
+    </ul>
+    <p>The JSON Data Interchange Format is defined in ECMA-404. The JSON interchange format used in this specification is exactly that described by ECMA-404. Conforming implementations of `JSON.parse` and `JSON.stringify` must support the exact interchange format described in the ECMA-404 specification without any deletions or extensions to the format.</p>
+
+    <emu-clause id="sec-json.israwjson" type="built-in function">
+      <h1>{{header}}</h1>
+      <p>This function performs the following steps when called:</p>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-json.parse" type="built-in function">
+      <h1>{{header}}</h1>
+      <p>This function parses a JSON text (a JSON-formatted String) and produces an ECMAScript language value. The JSON format represents literals, arrays, and objects with a syntax similar to the syntax for ECMAScript literals, Array Initializers, and Object Initializers. After parsing, JSON objects are realized as ECMAScript objects. JSON arrays are realized as ECMAScript Array instances. JSON strings, numbers, booleans, and null are realized as ECMAScript Strings, Numbers, Booleans, and *null*.</p>
+      <p>The optional _reviver_ parameter is a function that can filter and transform the results. For each value produced by the parse, _reviver_ is called with three arguments (the associated property key, the value, and a context object). If the property is unmodified and its value is primitive, the provided context object has a *"source"* property containing source text of the corresponding Parse Node. If the call returns *undefined*, the property is deleted. Otherwise, the property is redefined to use the return value.</p>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <p>The *"length"* property of this function is *2*<sub>𝔽</sub>.</p>
+
+      <emu-clause id="sec-ParseJSON" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. [id="step-json-parse-validate"] If StringToCodePoints(_text_) is not a valid JSON text as specified in ECMA-404, throw a *SyntaxError* exception.
+          1. Let _scriptString_ be the string-concatenation of *"("*, _text_, and *");"*.
+          1. [id="step-json-parse-parse"] Let _script_ be ParseText(_scriptString_, |Script|).
+          1. NOTE: The early error rules defined in <emu-xref href="#sec-object-initializer-static-semantics-early-errors"></emu-xref> have special handling for the above invocation of ParseText.
+          1. Assert: _script_ is a Parse Node.
+          1. [id="step-json-parse-eval"] Let _result_ be ! <emu-meta suppress-effects="user-code">Evaluation of _script_</emu-meta>.
+          1. NOTE: The PropertyDefinitionEvaluation semantics defined in <emu-xref href="#sec-runtime-semantics-propertydefinitionevaluation"></emu-xref> have special handling for the above evaluation.
+          1. [id="step-json-parse-assert-type"] Assert: _result_ is either a String, a Number, a Boolean, an Object that is defined by either an |ArrayLiteral| or an |ObjectLiteral|, or *null*.
+          1. Return the Record { [[ParseNode]]: _script_, [[Value]]: _result_ }.
+        </emu-alg>
+        <p>It is not permitted for a conforming implementation of `JSON.parse` to extend the JSON grammars. If an implementation wishes to support a modified or extended JSON interchange format it must do so by defining a different parse function.</p>
+        <emu-note>
+          <p>Valid JSON text is a subset of the ECMAScript |PrimaryExpression| syntax. Step <emu-xref href="#step-json-parse-validate"></emu-xref> verifies that _jsonString_ conforms to that subset, and step <emu-xref href="#step-json-parse-assert-type"></emu-xref> asserts that evaluation returns a value of an appropriate type.</p>
+          <p>However, because <emu-xref href="#sec-runtime-semantics-propertydefinitionevaluation"></emu-xref> behaves differently during ParseJSON, the same source text can produce different results when evaluated as a |PrimaryExpression| rather than as JSON. Furthermore, the Early Error for duplicate *"__proto__"* properties in object literals, which likewise does not apply during ParseJSON, means that not all texts accepted by ParseJSON are valid as a |PrimaryExpression|, despite matching the grammar.</p>
+        </emu-note>
+        <emu-note>
+          <p>In the case where there are duplicate name Strings within an object, lexically preceding values for the same key shall be overwritten.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-json-parse-record">
+        <h1>JSON Parse Record</h1>
+        <p>A <dfn variants="JSON Parse Records">JSON Parse Record</dfn> is a Record value used to describe the initial state of a value parsed from JSON text.</p>
+        <p>JSON Parse Records have the fields listed in <emu-xref href="#table-json-parse-record"></emu-xref>.</p>
+        <emu-table id="table-json-parse-record" caption="JSON Parse Record Fields">
+          <table>
+            <tr>
+              <th>Field Name</th>
+              <th>Value</th>
+              <th>Meaning</th>
+            </tr>
+            <tr>
+              <td>[[ParseNode]]</td>
+              <td>a Parse Node</td>
+              <td>The context Parse Node.</td>
+            </tr>
+            <tr>
+              <td>[[Key]]</td>
+              <td>a property name</td>
+              <td>The property name with which [[Value]] is associated.</td>
+            </tr>
+            <tr>
+              <td>[[Value]]</td>
+              <td>an ECMAScript language value</td>
+              <td>The value produced by evaluation of [[ParseNode]].</td>
+            </tr>
+            <tr>
+              <td>[[Elements]]</td>
+              <td>a List of JSON Parse Records</td>
+              <td>If [[Value]] is an Array, this contains the JSON Parse Records corresponding with the elements of [[Value]]. Otherwise, this is an empty List.</td>
+            </tr>
+            <tr>
+              <td>[[Entries]]</td>
+              <td>a List of JSON Parse Records</td>
+              <td>If [[Value]] is a non-Array Object, this contains the JSON Parse Records corresponding with the entries of [[Value]]. Otherwise, this is an empty List.</td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-createjsonparserecord" type="abstract operation">
+        <h1>
+          CreateJSONParseRecord (
+            _parseNode_: a Parse Node,
+            _key_: a property name,
+            _val_: an ECMAScript language value,
+          ): a JSON Parse Record
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It recursively combines a _parseNode_ parsed from JSON text and the _val_ produced by its evaluation.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _typedValNode_ be ShallowestContainedJSONValue(_parseNode_).
+          1. Assert: _typedValNode_ is not ~empty~.
+          1. Let _elements_ be a new empty List.
+          1. Let _entries_ be a new empty List.
+          1. If _val_ is an Object, then
+            1. Let _isArray_ be ! <emu-meta suppress-effects="user-code">IsArray(_val_)</emu-meta>.
+            1. If _isArray_ is *true*, then
+              1. Assert: _typedValNode_ is an |ArrayLiteral| Parse Node.
+              1. Let _contentNodes_ be the JSONArrayLiteralContentNodes of _typedValNode_.
+              1. Let _len_ be the number of elements in _contentNodes_.
+              1. Let _valLen_ be ! <emu-meta suppress-effects="user-code">LengthOfArrayLike(_val_)</emu-meta>.
+              1. Assert: _valLen_ is _len_.
+              1. Let _index_ be 0.
+              1. Repeat, while _index_ &lt; _len_,
+                1. Let _propName_ be ! ToString(𝔽(_index_)).
+                1. Let _elementParseRecord_ be CreateJSONParseRecord(_contentNodes_[_index_], _propName_, ! <emu-meta suppress-effects="user-code">Get(_val_, _propName_)</emu-meta>).
+                1. Append _elementParseRecord_ to _elements_.
+                1. Set _index_ to _index_ + 1.
+            1. Else,
+              1. Assert: _typedValNode_ is an |ObjectLiteral| Parse Node.
+              1. Let _propertyNodes_ be the PropertyDefinitionNodes of _typedValNode_.
+              1. NOTE: Because _val_ was produced from JSON text and has not been modified, all of its property keys are Strings and will be exhaustively enumerated.
+              1. Let _keys_ be ! <emu-meta suppress-effects="user-code">EnumerableOwnProperties(_val_, ~key~)</emu-meta>.
+              1. For each String _P_ of _keys_, do
+                1. NOTE: In the case of JSON text specifying multiple name/value pairs with the same name for a single object (such as <code>{"a":"lost","a":"kept"}</code>), the value for the corresponding property of the resulting ECMAScript object is specified by the last pair with that name.
+                1. Let _propertyDefinition_ be ~empty~.
+                1. For each Parse Node _propertyNode_ of _propertyNodes_, do
+                  1. Let _propName_ be the PropName of _propertyNode_.
+                  1. If _propName_ is _P_, set _propertyDefinition_ to _propertyNode_.
+                1. Assert: _propertyDefinition_ is <emu-grammar>PropertyDefinition : PropertyName `:` AssignmentExpression</emu-grammar>.
+                1. Let _propertyValueNode_ be the |AssignmentExpression| of _propertyDefinition_.
+                1. Let _entryParseRecord_ be CreateJSONParseRecord(_propertyValueNode_, _P_, ! <emu-meta suppress-effects="user-code">Get(_val_, _P_)</emu-meta>).
+                1. Append _entryParseRecord_ to _entries_.
+          1. Else,
+            1. Assert: _typedValNode_ is neither an |ArrayLiteral| Parse Node nor an |ObjectLiteral| Parse Node.
+          1. Return the JSON Parse Record { [[ParseNode]]: _typedValNode_, [[Key]]: _key_, [[Value]]: _val_, [[Elements]]: _elements_, [[Entries]]: _entries_ }.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-internalizejsonproperty" type="abstract operation">
+        <h1>
+          InternalizeJSONProperty (
+            _holder_: an Object,
+            _name_: a String,
+            _reviver_: a function object,
+            _parseRecord_: a JSON Parse Record or ~empty~,
+          ): either a normal completion containing an ECMAScript language value or a throw completion
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-note>
+          <p>This algorithm intentionally does not throw an exception if either [[Delete]] or CreateDataProperty return *false*.</p>
+        </emu-note>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _val_ be ? Get(_holder_, _name_).
+          1. Let _context_ be OrdinaryObjectCreate(%Object.prototype%).
+          1. If _parseRecord_ is a JSON Parse Record and SameValue(_parseRecord_.[[Value]], _val_) is *true*, then
+            1. If _val_ is not an Object, then
+              1. Let _parseNode_ be _parseRecord_.[[ParseNode]].
+              1. Assert: _parseNode_ is neither an |ArrayLiteral| Parse Node nor an |ObjectLiteral| Parse Node.
+              1. Let _sourceText_ be the source text matched by _parseNode_.
+              1. Perform ! CreateDataPropertyOrThrow(_context_, *"source"*, CodePointsToString(_sourceText_)).
+            1. Let _elementRecords_ be _parseRecord_.[[Elements]].
+            1. Let _entryRecords_ be _parseRecord_.[[Entries]].
+          1. Else,
+            1. Let _elementRecords_ be a new empty List.
+            1. Let _entryRecords_ be a new empty List.
+          1. If _val_ is an Object, then
+            1. Let _isArray_ be ? IsArray(_val_).
+            1. If _isArray_ is *true*, then
+              1. Let _elementRecordsLen_ be the number of elements in _elementRecords_.
+              1. Let _len_ be ? LengthOfArrayLike(_val_).
+              1. Let _index_ be 0.
+              1. Repeat, while _index_ &lt; _len_,
+                1. Let _prop_ be ! ToString(𝔽(_index_)).
+                1. If _index_ &lt; _elementRecordsLen_, let _elementRecord_ be _elementRecords_[_index_]; else let _elementRecord_ be ~empty~.
+                1. Let _newElement_ be ? InternalizeJSONProperty(_val_, _prop_, _reviver_, _elementRecord_).
+                1. If _newElement_ is *undefined*, then
+                  1. Perform ? <emu-meta effects="user-code">_val_.[[Delete]](_prop_)</emu-meta>.
+                1. Else,
+                  1. Perform ? CreateDataProperty(_val_, _prop_, _newElement_).
+                1. Set _index_ to _index_ + 1.
+            1. Else,
+              1. Let _keys_ be ? EnumerableOwnProperties(_val_, ~key~).
+              1. For each String _P_ of _keys_, do
+                1. If there exists an element _e_ of _entryRecords_ such that _e_.[[Key]] is _P_, let _entryRecord_ be _e_; else let _entryRecord_ be ~empty~.
+                1. Let _newElement_ be ? InternalizeJSONProperty(_val_, _P_, _reviver_, _entryRecord_).
+                1. If _newElement_ is *undefined*, then
+                  1. Perform ? <emu-meta effects="user-code">_val_.[[Delete]](_P_)</emu-meta>.
+                1. Else,
+                  1. Perform ? CreateDataProperty(_val_, _P_, _newElement_).
+          1. Return ? Call(_reviver_, _holder_, « _name_, _val_, _context_ »).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-shallowestcontainedjsonvalue" type="abstract operation">
+        <h1>
+          Static Semantics: {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It performs a breadth-first search of the parse tree rooted at _root_, and returns the first node that is an instance of a nonterminal corresponding to a JSON value, or ~empty~ if there is no such node.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _F_ be the active function object.
+          1. Assert: _F_ is a `JSON.parse` built-in function object (see <emu-xref href="#sec-json.parse">JSON.parse</emu-xref>).
+          1. Let _types_ be « |NullLiteral|, |BooleanLiteral|, |NumericLiteral|, |StringLiteral|, |ArrayLiteral|, |ObjectLiteral|, |UnaryExpression| ».
+          1. Let _unaryExpression_ be ~empty~.
+          1. Let _queue_ be « _root_ ».
+          1. Repeat, while _queue_ is not empty,
+            1. Let _candidate_ be the first element of _queue_.
+            1. Remove the first element from _queue_.
+            1. Let _queuedChildren_ be *false*.
+            1. For each nonterminal _type_ of _types_, do
+              1. If _candidate_ is an instance of _type_, then
+                1. NOTE: In the JSON grammar, a <code>number</code> token may represent a negative value. In ECMAScript, negation is represented as a unary operation in which a |UnaryExpression| parses to a `-` followed by a derived |UnaryExpression|.
+                1. If _type_ is |UnaryExpression|, then
+                  1. If the parent of _candidate_ is not a |UnaryExpression| Parse Node, set _unaryExpression_ to _candidate_.
+                1. Else if _type_ is |NumericLiteral|, then
+                  1. Assert: _candidate_ is contained within _unaryExpression_.
+                  1. Return _unaryExpression_.
+                1. Else,
+                  1. Return _candidate_.
+              1. If _queuedChildren_ is *false*, _candidate_ is an instance of a nonterminal, and _candidate_ Contains _type_ is *true*, then
+                1. Let _children_ be a List containing each child node of _candidate_, in order.
+                1. Set _queue_ to the list-concatenation of _queue_ and _children_.
+                1. Set _queuedChildren_ to *true*.
+          1. Return ~empty~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-static-semantics-jsonarrayliteralcontentnodes" type="sdo">
+        <h1>Static Semantics: {{header}}</h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <emu-alg>
+          1. Assert: |Elision| is not present.
+          1. If |ElementList| is not present, return a new empty List.
+          1. Return the the JSONArrayLiteralContentNodes of |ElementList|.
+        </emu-alg>
+
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <emu-alg>
+          1. NOTE: JSON text as specified in ECMA-404 does not include |SpreadElement|.
+          1. Assert: This step is never reached.
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-json.rawjson">
+      <h1>JSON.rawJSON ( _text_ )</h1>
+      <p>This function returns an object representing raw JSON text of a string, number, boolean, or null value.</p>
+      <emu-alg>
+        1. Let _jsonString_ be ? ToString(_text_).
+        1. If _jsonString_ is the empty String, throw a *SyntaxError* exception.
+        1. If the first code unit of _jsonString_ is not either an ASCII lowercase letter code unit (0x0061 through 0x007A, inclusive), an ASCII digit code unit (0x0030 through 0x0039, inclusive), 0x0022 (QUOTATION MARK), or 0x002D (HYPHEN-MINUS), throw a *SyntaxError* exception.
+        1. If the last code unit of _jsonString_ is not either an ASCII lowercase letter code unit (0x0061 through 0x007A, inclusive), an ASCII digit code unit (0x0030 through 0x0039, inclusive), or 0x0022 (QUOTATION MARK), throw a *SyntaxError* exception.
+        1. Let _parseResult_ be ? ParseJSON(_jsonString_).
+        1. Assert: _parseResult_.[[Value]] is either a String, a Number, a Boolean, or *null*.
+        1. Let _internalSlotsList_ be « [[IsRawJSON]] ».
+        1. Let _obj_ be OrdinaryObjectCreate(*null*, _internalSlotsList_).
+        1. Perform ! CreateDataPropertyOrThrow(_obj_, *"rawJSON"*, _jsonString_).
+        1. Perform ! SetIntegrityLevel(_obj_, ~frozen~).
+        1. Return _obj_.
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-json.stringify" type="built-in function">
+      <h1>{{header}}</h1>
+      <p>This function returns a String in UTF-16 encoded JSON format representing an ECMAScript language value, or *undefined*. It can take three parameters. The _value_ parameter is an ECMAScript language value, which is usually an object or array, although it can also be a String, Boolean, Number or *null*. The optional _replacer_ parameter is either a function that alters the way objects and arrays are stringified, or an array of Strings and Numbers that acts as an inclusion list for selecting the object properties that will be stringified. The optional _space_ parameter is a String or Number that allows the result to have white space injected into it to improve human readability.</p>
+      <p>It performs the following steps when called:</p>
+      <emu-alg>
+        1. Let _stack_ be a new empty List.
+        1. Let _indent_ be the empty String.
+        1. Let _PropertyList_ be *undefined*.
+        1. Let _ReplacerFunction_ be *undefined*.
+        1. If _replacer_ is an Object, then
+          1. If IsCallable(_replacer_) is *true*, then
+            1. Set _ReplacerFunction_ to _replacer_.
+          1. Else,
+            1. Let _isArray_ be ? IsArray(_replacer_).
+            1. If _isArray_ is *true*, then
+              1. Set _PropertyList_ to a new empty List.
+              1. Let _len_ be ? LengthOfArrayLike(_replacer_).
+              1. Let _k_ be 0.
+              1. Repeat, while _k_ &lt; _len_,
+                1. Let _prop_ be ! ToString(𝔽(_k_)).
+                1. Let _v_ be ? Get(_replacer_, _prop_).
+                1. Let _item_ be *undefined*.
+                1. If _v_ is a String, then
+                  1. Set _item_ to _v_.
+                1. Else if _v_ is a Number, then
+                  1. Set _item_ to ! ToString(_v_).
+                1. Else if _v_ is an Object, then
+                  1. If _v_ has a [[StringData]] or [[NumberData]] internal slot, set _item_ to ? ToString(_v_).
+                1. If _item_ is not *undefined* and _PropertyList_ does not contain _item_, then
+                  1. Append _item_ to _PropertyList_.
+                1. Set _k_ to _k_ + 1.
+        1. If _space_ is an Object, then
+          1. If _space_ has a [[NumberData]] internal slot, then
+            1. Set _space_ to ? ToNumber(_space_).
+          1. Else if _space_ has a [[StringData]] internal slot, then
+            1. Set _space_ to ? ToString(_space_).
+        1. If _space_ is a Number, then
+          1. Let _spaceMV_ be ! ToIntegerOrInfinity(_space_).
+          1. Set _spaceMV_ to min(10, _spaceMV_).
+          1. If _spaceMV_ &lt; 1, let _gap_ be the empty String; else let _gap_ be the String value containing _spaceMV_ occurrences of the code unit 0x0020 (SPACE).
+        1. Else if _space_ is a String, then
+          1. If the length of _space_ ≤ 10, let _gap_ be _space_; else let _gap_ be the substring of _space_ from 0 to 10.
+        1. Else,
+          1. Let _gap_ be the empty String.
+        1. Let _wrapper_ be OrdinaryObjectCreate(%Object.prototype%).
+        1. Perform ! CreateDataPropertyOrThrow(_wrapper_, the empty String, _value_).
+        1. Let _state_ be the JSON Serialization Record { [[ReplacerFunction]]: _ReplacerFunction_, [[Stack]]: _stack_, [[Indent]]: _indent_, [[Gap]]: _gap_, [[PropertyList]]: _PropertyList_ }.
+        1. Return ? SerializeJSONProperty(_state_, the empty String, _wrapper_).
+      </emu-alg>
+      <p>The *"length"* property of this function is *3*<sub>𝔽</sub>.</p>
+      <emu-note>
+        <p>JSON structures are allowed to be nested to any depth, but they must be acyclic. If _value_ is or contains a cyclic structure, then this function must throw a *TypeError* exception. This is an example of a value that cannot be stringified:</p>
+        <pre><code class="javascript">
+          a = [];
+          a[0] = a;
+          my_text = JSON.stringify(a); // This must throw a TypeError.
+        </code></pre>
+      </emu-note>
+      <emu-note>
+        <p>Symbolic primitive values are rendered as follows:</p>
+        <ul>
+          <li>
+            The *null* value is rendered in JSON text as the String value *"null"*.
+          </li>
+          <li>
+            The *undefined* value is not rendered.
+          </li>
+          <li>
+            The *true* value is rendered in JSON text as the String value *"true"*.
+          </li>
+          <li>
+            The *false* value is rendered in JSON text as the String value *"false"*.
+          </li>
+        </ul>
+      </emu-note>
+      <emu-note>
+        <p>String values are wrapped in QUOTATION MARK (`"`) code units. The code units `"` and `\\` are escaped with `\\` prefixes. Control characters code units are replaced with escape sequences `\\u`HHHH, or with the shorter forms, `\\b` (BACKSPACE), `\\f` (FORM FEED), `\\n` (LINE FEED), `\\r` (CARRIAGE RETURN), `\\t` (CHARACTER TABULATION).</p>
+      </emu-note>
+      <emu-note>
+        <p>Finite numbers are stringified as if by calling ToString(_number_). *NaN* and *Infinity* regardless of sign are represented as the String value *"null"*.</p>
+      </emu-note>
+      <emu-note>
+        <p>Values that do not have a JSON representation (such as *undefined* and functions) do not produce a String. Instead they produce the *undefined* value. In arrays these values are represented as the String value *"null"*. In objects an unrepresentable value causes the property to be excluded from stringification.</p>
+      </emu-note>
+      <emu-note>
+        <p>An object is rendered as U+007B (LEFT CURLY BRACKET) followed by zero or more properties, separated with a U+002C (COMMA), closed with a U+007D (RIGHT CURLY BRACKET). A property is a quoted String representing the property name, a U+003A (COLON), and then the stringified property value. An array is rendered as an opening U+005B (LEFT SQUARE BRACKET) followed by zero or more values, separated with a U+002C (COMMA), closed with a U+005D (RIGHT SQUARE BRACKET).</p>
+      </emu-note>
+
+      <emu-clause id="sec-json-serialization-record">
+        <h1>JSON Serialization Record</h1>
+        <p>A <dfn variants="JSON Serialization Records">JSON Serialization Record</dfn> is a Record value used to enable serialization to the JSON format.</p>
+        <p>JSON Serialization Records have the fields listed in <emu-xref href="#table-json-serialization-record"></emu-xref>.</p>
+        <emu-table id="table-json-serialization-record" caption="JSON Serialization Record Fields">
+          <table>
+            <thead>
+              <tr>
+                <th>Field Name</th>
+                <th>Value</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tr>
+              <td>[[ReplacerFunction]]</td>
+              <td>a function object or *undefined*</td>
+              <td>A function that can supply replacement values for object properties (from JSON.stringify's _replacer_ parameter).</td>
+            </tr>
+            <tr>
+              <td>[[PropertyList]]</td>
+              <td>either a List of Strings or *undefined*</td>
+              <td>The names of properties to include when serializing a non-array object (from JSON.stringify's _replacer_ parameter).</td>
+            </tr>
+            <tr>
+              <td>[[Gap]]</td>
+              <td>a String</td>
+              <td>The unit of indentation (from JSON.stringify's _space_ parameter).</td>
+            </tr>
+            <tr>
+              <td>[[Stack]]</td>
+              <td>a List of Objects</td>
+              <td>The set of nested objects that are in the process of being serialized. Used to detect cyclic structures.</td>
+            </tr>
+            <tr>
+              <td>[[Indent]]</td>
+              <td>a String</td>
+              <td>The current indentation.</td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-serializejsonproperty" type="abstract operation">
+        <h1>
+          SerializeJSONProperty (
+            _state_: a JSON Serialization Record,
+            _key_: a String,
+            _holder_: an Object,
+          ): either a normal completion containing either a String or *undefined*, or a throw completion
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _value_ be ? Get(_holder_, _key_).
+          1. If _value_ is an Object or _value_ is a BigInt, then
+            1. Let _toJSON_ be ? GetV(_value_, *"toJSON"*).
+            1. If IsCallable(_toJSON_) is *true*, then
+              1. Set _value_ to ? Call(_toJSON_, _value_, « _key_ »).
+          1. If _state_.[[ReplacerFunction]] is not *undefined*, then
+            1. Set _value_ to ? Call(_state_.[[ReplacerFunction]], _holder_, « _key_, _value_ »).
+          1. If _value_ is an Object, then
+            1. If _value_ has an [[IsRawJSON]] internal slot, then
+              1. Let _rawJSON_ be ! <emu-meta suppress-effects="user-code">Get(_value_, *"rawJSON"*)</emu-meta>.
+              1. Assert: _rawJSON_ is a String.
+              1. Return _rawJSON_.
+            1. If _value_ has a [[NumberData]] internal slot, then
+              1. Set _value_ to ? ToNumber(_value_).
+            1. Else if _value_ has a [[StringData]] internal slot, then
+              1. Set _value_ to ? ToString(_value_).
+            1. Else if _value_ has a [[BooleanData]] internal slot, then
+              1. Set _value_ to _value_.[[BooleanData]].
+            1. Else if _value_ has a [[BigIntData]] internal slot, then
+              1. Set _value_ to _value_.[[BigIntData]].
+          1. If _value_ is *null*, return *"null"*.
+          1. If _value_ is *true*, return *"true"*.
+          1. If _value_ is *false*, return *"false"*.
+          1. If _value_ is a String, return QuoteJSONString(_value_).
+          1. If _value_ is a Number, then
+            1. If _value_ is finite, return ! ToString(_value_).
+            1. Return *"null"*.
+          1. If _value_ is a BigInt, throw a *TypeError* exception.
+          1. If _value_ is an Object and IsCallable(_value_) is *false*, then
+            1. Let _isArray_ be ? IsArray(_value_).
+            1. If _isArray_ is *true*, return ? SerializeJSONArray(_state_, _value_).
+            1. Return ? SerializeJSONObject(_state_, _value_).
+          1. Return *undefined*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-quotejsonstring" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It wraps _value_ in 0x0022 (QUOTATION MARK) code units and escapes certain other code units within it. This operation interprets _value_ as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _product_ be the String value consisting solely of the code unit 0x0022 (QUOTATION MARK).
+          1. For each code point _C_ of StringToCodePoints(_value_), do
+            1. If _C_ is listed in the “Code Point” column of <emu-xref href="#table-json-single-character-escapes"></emu-xref>, then
+              1. Set _product_ to the string-concatenation of _product_ and the escape sequence for _C_ as specified in the “Escape Sequence” column of the corresponding row.
+            1. Else if _C_ has a numeric value less than 0x0020 (SPACE) or _C_ has the same numeric value as a leading surrogate or trailing surrogate, then
+              1. Let _unit_ be the code unit whose numeric value is the numeric value of _C_.
+              1. Set _product_ to the string-concatenation of _product_ and UnicodeEscape(_unit_).
+            1. Else,
+              1. Set _product_ to the string-concatenation of _product_ and UTF16EncodeCodePoint(_C_).
+          1. Set _product_ to the string-concatenation of _product_ and the code unit 0x0022 (QUOTATION MARK).
+          1. Return _product_.
+        </emu-alg>
+        <emu-table id="table-json-single-character-escapes" caption="JSON Single Character Escape Sequences">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Code Point
+                </th>
+                <th>
+                  Unicode Character Name
+                </th>
+                <th>
+                  Escape Sequence
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                U+0008
+              </td>
+              <td>
+                BACKSPACE
+              </td>
+              <td>
+                `\\b`
+              </td>
+            </tr>
+            <tr>
+              <td>
+                U+0009
+              </td>
+              <td>
+                CHARACTER TABULATION
+              </td>
+              <td>
+                `\\t`
+              </td>
+            </tr>
+            <tr>
+              <td>
+                U+000A
+              </td>
+              <td>
+                LINE FEED (LF)
+              </td>
+              <td>
+                `\\n`
+              </td>
+            </tr>
+            <tr>
+              <td>
+                U+000C
+              </td>
+              <td>
+                FORM FEED (FF)
+              </td>
+              <td>
+                `\\f`
+              </td>
+            </tr>
+            <tr>
+              <td>
+                U+000D
+              </td>
+              <td>
+                CARRIAGE RETURN (CR)
+              </td>
+              <td>
+                `\\r`
+              </td>
+            </tr>
+            <tr>
+              <td>
+                U+0022
+              </td>
+              <td>
+                QUOTATION MARK
+              </td>
+              <td>
+                `\\"`
+              </td>
+            </tr>
+            <tr>
+              <td>
+                U+005C
+              </td>
+              <td>
+                REVERSE SOLIDUS
+              </td>
+              <td>
+                `\\\\`
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-unicodeescape" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It represents _C_ as a Unicode escape sequence.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _n_ be the numeric value of _C_.
+          1. Assert: _n_ ≤ 0xFFFF.
+          1. Let _hex_ be the String representation of _n_, formatted as a lowercase hexadecimal number.
+          1. Return the string-concatenation of the code unit 0x005C (REVERSE SOLIDUS), *"u"*, and StringPad(_hex_, 4, *"0"*, ~start~).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-serializejsonobject" type="abstract operation">
+        <h1>
+          SerializeJSONObject (
+            _state_: a JSON Serialization Record,
+            _value_: an Object,
+          ): either a normal completion containing a String or a throw completion
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It serializes an object.</dd>
+        </dl>
+        <emu-alg>
+          1. If _state_.[[Stack]] contains _value_, throw a *TypeError* exception because the structure is cyclical.
+          1. Append _value_ to _state_.[[Stack]].
+          1. Let _stepBack_ be _state_.[[Indent]].
+          1. Set _state_.[[Indent]] to the string-concatenation of _state_.[[Indent]] and _state_.[[Gap]].
+          1. If _state_.[[PropertyList]] is not *undefined*, then
+            1. Let _K_ be _state_.[[PropertyList]].
+          1. Else,
+            1. Let _K_ be ? EnumerableOwnProperties(_value_, ~key~).
+          1. Let _partial_ be a new empty List.
+          1. For each element _P_ of _K_, do
+            1. Let _strP_ be ? SerializeJSONProperty(_state_, _P_, _value_).
+            1. If _strP_ is not *undefined*, then
+              1. Let _member_ be QuoteJSONString(_P_).
+              1. Set _member_ to the string-concatenation of _member_ and *":"*.
+              1. If _state_.[[Gap]] is not the empty String, then
+                1. Set _member_ to the string-concatenation of _member_ and the code unit 0x0020 (SPACE).
+              1. Set _member_ to the string-concatenation of _member_ and _strP_.
+              1. Append _member_ to _partial_.
+          1. If _partial_ is empty, then
+            1. Let _final_ be *"{}"*.
+          1. Else,
+            1. If _state_.[[Gap]] is the empty String, then
+              1. Let _properties_ be the String value formed by concatenating all the element Strings of _partial_ with each adjacent pair of Strings separated with the code unit 0x002C (COMMA). A comma is not inserted either before the first String or after the last String.
+              1. Let _final_ be the string-concatenation of *"{"*, _properties_, and *"}"*.
+            1. Else,
+              1. Let _separator_ be the string-concatenation of the code unit 0x002C (COMMA), the code unit 0x000A (LINE FEED), and _state_.[[Indent]].
+              1. Let _properties_ be the String value formed by concatenating all the element Strings of _partial_ with each adjacent pair of Strings separated with _separator_. The _separator_ String is not inserted either before the first String or after the last String.
+              1. Let _final_ be the string-concatenation of *"{"*, the code unit 0x000A (LINE FEED), _state_.[[Indent]], _properties_, the code unit 0x000A (LINE FEED), _stepBack_, and *"}"*.
+          1. Remove the last element of _state_.[[Stack]].
+          1. Set _state_.[[Indent]] to _stepBack_.
+          1. Return _final_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-serializejsonarray" type="abstract operation">
+        <h1>
+          SerializeJSONArray (
+            _state_: a JSON Serialization Record,
+            _value_: an ECMAScript language value,
+          ): either a normal completion containing a String or a throw completion
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It serializes an array.</dd>
+        </dl>
+        <emu-alg>
+          1. If _state_.[[Stack]] contains _value_, throw a *TypeError* exception because the structure is cyclical.
+          1. Append _value_ to _state_.[[Stack]].
+          1. Let _stepBack_ be _state_.[[Indent]].
+          1. Set _state_.[[Indent]] to the string-concatenation of _state_.[[Indent]] and _state_.[[Gap]].
+          1. Let _partial_ be a new empty List.
+          1. Let _len_ be ? LengthOfArrayLike(_value_).
+          1. Let _index_ be 0.
+          1. Repeat, while _index_ &lt; _len_,
+            1. Let _strP_ be ? SerializeJSONProperty(_state_, ! ToString(𝔽(_index_)), _value_).
+            1. If _strP_ is *undefined*, then
+              1. Append *"null"* to _partial_.
+            1. Else,
+              1. Append _strP_ to _partial_.
+            1. Set _index_ to _index_ + 1.
+          1. If _partial_ is empty, then
+            1. Let _final_ be *"[]"*.
+          1. Else,
+            1. If _state_.[[Gap]] is the empty String, then
+              1. Let _properties_ be the String value formed by concatenating all the element Strings of _partial_ with each adjacent pair of Strings separated with the code unit 0x002C (COMMA). A comma is not inserted either before the first String or after the last String.
+              1. Let _final_ be the string-concatenation of *"["*, _properties_, and *"]"*.
+            1. Else,
+              1. Let _separator_ be the string-concatenation of the code unit 0x002C (COMMA), the code unit 0x000A (LINE FEED), and _state_.[[Indent]].
+              1. Let _properties_ be the String value formed by concatenating all the element Strings of _partial_ with each adjacent pair of Strings separated with _separator_. The _separator_ String is not inserted either before the first String or after the last String.
+              1. Let _final_ be the string-concatenation of *"["*, the code unit 0x000A (LINE FEED), _state_.[[Indent]], _properties_, the code unit 0x000A (LINE FEED), _stepBack_, and *"]"*.
+          1. Remove the last element of _state_.[[Stack]].
+          1. Set _state_.[[Indent]] to _stepBack_.
+          1. Return _final_.
+        </emu-alg>
+        <emu-note>
+          <p>The representation of arrays includes only the elements in the interval from *+0*<sub>𝔽</sub> (inclusive) to `array.length` (exclusive). Properties whose keys are not array indices are excluded from the stringification. An array is stringified as an opening LEFT SQUARE BRACKET, elements separated by COMMA, and a closing RIGHT SQUARE BRACKET.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause oldids="sec-json-@@tostringtag" id="sec-json-%symbol.tostringtag%">
+      <h1>JSON [ %Symbol.toStringTag% ]</h1>
+      <p>The initial value of the %Symbol.toStringTag% property is the String value *"JSON"*.</p>
+      <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+    </emu-clause>
+  </emu-clause>

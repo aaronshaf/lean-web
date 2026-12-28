@@ -1,0 +1,9 @@
+sec-destructuring-binding-patterns-runtime-semantics-propertybindinginitialization 1 returns 0=either
+sec-destructuring-binding-patterns-runtime-semantics-propertybindinginitialization 3 1 2=sole 5=the
+sec-destructuring-binding-patterns-runtime-semantics-restbindinginitialization 1 returns 0=either
+sec-let-and-const-declarations-runtime-semantics-evaluation 5 1 2=the
+sec-let-and-const-declarations-static-semantics-early-errors 1 e1 2=the
+sec-let-and-const-declarations-static-semantics-early-errors 1 e2 1=contains 4=the
+sec-runtime-semantics-keyedbindinginitialization 1 returns 0=either
+sec-runtime-semantics-keyedbindinginitialization 3 1 2=the
+sec-variable-statement-runtime-semantics-evaluation 5 1 2=the

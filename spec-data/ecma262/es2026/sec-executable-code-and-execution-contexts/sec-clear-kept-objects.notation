@@ -1,0 +1,6 @@
+clause sec-clear-kept-objects
+
+  operation ClearKeptObjects(): ~unused~
+    let agentRecord = #agentRecord()
+    set agentRecord.[[KeptAlive]] = « »
+    return ~unused~

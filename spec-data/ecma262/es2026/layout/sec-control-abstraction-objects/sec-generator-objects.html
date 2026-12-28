@@ -1,0 +1,287 @@
+  <emu-clause id="sec-generator-objects">
+    <h1>Generator Objects</h1>
+    <p>A Generator is created by calling a generator function and conforms to both the iterator interface and the iterable interface.</p>
+    <p>Generator instances directly inherit properties from the initial value of the *"prototype"* property of the generator function that created the instance. Generator instances indirectly inherit properties from %GeneratorPrototype%.</p>
+
+    <emu-clause id="sec-properties-of-generator-prototype">
+      <h1>The %GeneratorPrototype% Object</h1>
+      <p>The <dfn>%GeneratorPrototype%</dfn> object:</p>
+      <ul>
+        <li>is <dfn>%GeneratorFunction.prototype.prototype%</dfn>.</li>
+        <li>is an ordinary object.</li>
+        <li>is not a Generator instance and does not have a [[GeneratorState]] internal slot.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Iterator.prototype%.</li>
+        <li>has properties that are indirectly inherited by all Generator instances.</li>
+      </ul>
+
+      <emu-clause id="sec-generator.prototype.constructor">
+        <h1>%GeneratorPrototype%.constructor</h1>
+        <p>The initial value of %GeneratorPrototype%`.constructor` is %GeneratorFunction.prototype%.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-generator.prototype.next" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-alg>
+          1. Return ? GeneratorResume(*this* value, _value_, ~empty~).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-generator.prototype.return" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-generator.prototype.throw" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause oldids="sec-generator.prototype-@@tostringtag" id="sec-generator.prototype-%symbol.tostringtag%">
+        <h1>%GeneratorPrototype% [ %Symbol.toStringTag% ]</h1>
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"Generator"*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-generator-instances">
+      <h1>Properties of Generator Instances</h1>
+      <p>Generator instances are initially created with the internal slots described in <emu-xref href="#table-internal-slots-of-generator-instances"></emu-xref>.</p>
+      <emu-table id="table-internal-slots-of-generator-instances" caption="Internal Slots of Generator Instances" oldids="table-56">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Internal Slot
+              </th>
+              <th>
+                Type
+              </th>
+              <th>
+                Description
+              </th>
+            </tr>
+          </thead>
+          <tr>
+            <td>
+              [[GeneratorState]]
+            </td>
+            <td>
+              ~suspended-start~, ~suspended-yield~, ~executing~, or ~completed~
+            </td>
+            <td>
+              The current execution state of the generator.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[GeneratorContext]]
+            </td>
+            <td>
+              an execution context
+            </td>
+            <td>
+              The execution context that is used when executing the code of this generator.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[GeneratorBrand]]
+            </td>
+            <td>
+              a String or ~empty~
+            </td>
+            <td>
+              A brand used to distinguish different kinds of generators. The [[GeneratorBrand]] of generators declared by ECMAScript source text is always ~empty~.
+            </td>
+          </tr>
+        </table>
+      </emu-table>
+    </emu-clause>
+
+    <emu-clause id="sec-generator-abstract-operations">
+      <h1>Generator Abstract Operations</h1>
+
+      <emu-clause id="sec-generatorstart" type="abstract operation">
+        <h1>
+          GeneratorStart (
+            _generator_: a Generator,
+            _generatorBody_: a |FunctionBody| Parse Node or an Abstract Closure with no parameters,
+          ): ~unused~
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: _generator_.[[GeneratorState]] is ~suspended-start~.
+          1. Let _genContext_ be the running execution context.
+          1. Set the Generator component of _genContext_ to _generator_.
+          1. Let _closure_ be a new Abstract Closure with no parameters that captures _generatorBody_ and performs the following steps when called:
+            1. Let _acGenContext_ be the running execution context.
+            1. Let _acGenerator_ be the Generator component of _acGenContext_.
+            1. If _generatorBody_ is a Parse Node, then
+              1. Let _result_ be Completion(Evaluation of _generatorBody_).
+            1. Else,
+              1. Assert: _generatorBody_ is an Abstract Closure with no parameters.
+              1. Let _result_ be Completion(_generatorBody_()).
+            1. Assert: If we return here, the generator either threw an exception or performed either an implicit or explicit return.
+            1. Remove _acGenContext_ from the execution context stack and restore the execution context that is at the top of the execution context stack as the running execution context.
+            1. Set _acGenerator_.[[GeneratorState]] to ~completed~.
+            1. NOTE: Once a generator enters the ~completed~ state it never leaves it and its associated execution context is never resumed. Any execution state associated with _acGenerator_ can be discarded at this point.
+            1. If _result_ is a normal completion, then
+              1. Let _resultValue_ be *undefined*.
+            1. Else if _result_ is a return completion, then
+              1. Let _resultValue_ be _result_.[[Value]].
+            1. Else,
+              1. Assert: _result_ is a throw completion.
+              1. Return ? _result_.
+            1. Return NormalCompletion(CreateIteratorResultObject(_resultValue_, *true*)).
+          1. Set the code evaluation state of _genContext_ such that when evaluation is resumed for that execution context, _closure_ will be called with no arguments.
+          1. Set _generator_.[[GeneratorContext]] to _genContext_.
+          1. Return ~unused~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-generatorvalidate" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-generatorresume" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _state_ be ? GeneratorValidate(_generator_, _generatorBrand_).
+          1. If _state_ is ~completed~, return CreateIteratorResultObject(*undefined*, *true*).
+          1. Assert: _state_ is either ~suspended-start~ or ~suspended-yield~.
+          1. Let _genContext_ be _generator_.[[GeneratorContext]].
+          1. Let _methodContext_ be the running execution context.
+          1. Suspend _methodContext_.
+          1. Set _generator_.[[GeneratorState]] to ~executing~.
+          1. Push _genContext_ onto the execution context stack; _genContext_ is now the running execution context.
+          1. <emu-meta effects="user-code">Resume the suspended evaluation of _genContext_</emu-meta> using NormalCompletion(_value_) as the result of the operation that suspended it. Let _result_ be the value returned by the resumed computation.
+          1. Assert: When we return here, _genContext_ has already been removed from the execution context stack and _methodContext_ is the currently running execution context.
+          1. Return ? _result_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-generatorresumeabrupt" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _state_ be ? GeneratorValidate(_generator_, _generatorBrand_).
+          1. If _state_ is ~suspended-start~, then
+            1. Set _generator_.[[GeneratorState]] to ~completed~.
+            1. NOTE: Once a generator enters the ~completed~ state it never leaves it and its associated execution context is never resumed. Any execution state associated with _generator_ can be discarded at this point.
+            1. Set _state_ to ~completed~.
+          1. If _state_ is ~completed~, then
+            1. If _abruptCompletion_ is a return completion, then
+              1. Return CreateIteratorResultObject(_abruptCompletion_.[[Value]], *true*).
+            1. Return ? _abruptCompletion_.
+          1. Assert: _state_ is ~suspended-yield~.
+          1. Let _genContext_ be _generator_.[[GeneratorContext]].
+          1. Let _methodContext_ be the running execution context.
+          1. Suspend _methodContext_.
+          1. Set _generator_.[[GeneratorState]] to ~executing~.
+          1. Push _genContext_ onto the execution context stack; _genContext_ is now the running execution context.
+          1. <emu-meta effects="user-code">Resume the suspended evaluation of _genContext_</emu-meta> using _abruptCompletion_ as the result of the operation that suspended it. Let _result_ be the Completion Record returned by the resumed computation.
+          1. Assert: When we return here, _genContext_ has already been removed from the execution context stack and _methodContext_ is the currently running execution context.
+          1. Return ? _result_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-getgeneratorkind" type="abstract operation">
+        <h1>{{header}}</h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _genContext_ be the running execution context.
+          1. If _genContext_ does not have a Generator component, return ~non-generator~.
+          1. Let _generator_ be the Generator component of _genContext_.
+          1. If _generator_ has an [[AsyncGeneratorState]] internal slot, return ~async~.
+          1. Return ~sync~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-generatoryield" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>skip return checks</dt>
+          <dd>{{skip}}</dd>
+        </dl>
+        <emu-alg>
+          1. Let _genContext_ be the running execution context.
+          1. Assert: _genContext_ is the execution context of a generator.
+          1. Let _generator_ be the value of the Generator component of _genContext_.
+          1. Assert: GetGeneratorKind() is ~sync~.
+          1. Set _generator_.[[GeneratorState]] to ~suspended-yield~.
+          1. Remove _genContext_ from the execution context stack and restore the execution context that is at the top of the execution context stack as the running execution context.
+          1. Let _callerContext_ be the running execution context.
+          1. Resume _callerContext_ passing NormalCompletion(_iteratorResult_). If _genContext_ is ever resumed again, let _resumptionValue_ be the Completion Record with which it is resumed.
+          1. Assert: If control reaches here, then _genContext_ is the running execution context again.
+          1. Return _resumptionValue_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-yield" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-createiteratorfromclosure" type="abstract operation">
+        <h1>
+          CreateIteratorFromClosure (
+            _closure_: an Abstract Closure with no parameters,
+            _generatorBrand_: a String or ~empty~,
+            _generatorPrototype_: an Object,
+            optional _extraSlots_: a List of names of internal slots,
+          ): a Generator
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. NOTE: _closure_ can contain uses of the Yield operation to yield an IteratorResult object.
+          1. If _extraSlots_ is not present, set _extraSlots_ to a new empty List.
+          1. Let _internalSlotsList_ be the list-concatenation of _extraSlots_ and « [[GeneratorState]], [[GeneratorContext]], [[GeneratorBrand]] ».
+          1. Let _generator_ be OrdinaryObjectCreate(_generatorPrototype_, _internalSlotsList_).
+          1. Set _generator_.[[GeneratorBrand]] to _generatorBrand_.
+          1. Set _generator_.[[GeneratorState]] to ~suspended-start~.
+          1. Let _callerContext_ be the running execution context.
+          1. Let _calleeContext_ be a new execution context.
+          1. Set the Function of _calleeContext_ to *null*.
+          1. Set the Realm of _calleeContext_ to the current Realm Record.
+          1. Set the ScriptOrModule of _calleeContext_ to _callerContext_'s ScriptOrModule.
+          1. If _callerContext_ is not already suspended, suspend _callerContext_.
+          1. Push _calleeContext_ onto the execution context stack; _calleeContext_ is now the running execution context.
+          1. Perform GeneratorStart(_generator_, _closure_).
+          1. Remove _calleeContext_ from the execution context stack and restore _callerContext_ as the running execution context.
+          1. Return _generator_.
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

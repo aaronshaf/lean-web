@@ -1,0 +1,542 @@
+  <emu-clause id="sec-primary-expression">
+    <h1>Primary Expression</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+    <h2>Supplemental Syntax</h2>
+    <p>
+      When processing an instance of the production<br>
+      <emu-grammar>PrimaryExpression[Yield, Await] : CoverParenthesizedExpressionAndArrowParameterList[?Yield, ?Await]</emu-grammar><br>
+      the interpretation of |CoverParenthesizedExpressionAndArrowParameterList| is refined using the following grammar:
+    </p>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+
+    <emu-clause id="sec-this-keyword">
+      <h1>The `this` Keyword</h1>
+
+      <emu-clause id="sec-this-keyword-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-identifier-reference">
+      <h1>Identifier Reference</h1>
+      <p>See <emu-xref href="#sec-identifiers"></emu-xref> for |IdentifierReference|.</p>
+    </emu-clause>
+
+    <emu-clause id="sec-primary-expression-literals">
+      <h1>Literals</h1>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+
+      <emu-clause id="sec-literals-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-array-initializer">
+      <h1>Array Initializer</h1>
+      <emu-note>
+        <p>An |ArrayLiteral| is an expression describing the initialization of an Array, using a list, of zero or more expressions each of which represents an array element, enclosed in square brackets. The elements need not be literals; they are evaluated each time the array initializer is evaluated.</p>
+      </emu-note>
+      <p>Array elements may be elided at the beginning, middle or end of the element list. Whenever a comma in the element list is not preceded by an |AssignmentExpression| (i.e., a comma at the beginning or after another comma), the missing array element contributes to the length of the Array and increases the index of subsequent elements. Elided array elements are not defined. If an element is elided at the end of an array, that element does not contribute to the length of the Array.</p>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+
+      <emu-clause id="sec-runtime-semantics-arrayaccumulation" oldids="sec-static-semantics-elisionwidth" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>CreateDataPropertyOrThrow is used to ensure that own properties are defined for the array even if the standard built-in Array prototype object has been modified in a manner that would preclude the creation of new own properties using [[Set]].</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-array-initializer-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-object-initializer">
+      <h1>Object Initializer</h1>
+      <emu-note>
+        <p>An object initializer is an expression describing the initialization of an Object, written in a form resembling a literal. It is a list of zero or more pairs of property keys and associated values, enclosed in curly brackets. The values need not be literals; they are evaluated each time the object initializer is evaluated.</p>
+      </emu-note>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+      <emu-note>
+        <p>|MethodDefinition| is defined in <emu-xref href="#sec-method-definitions"></emu-xref>.</p>
+      </emu-note>
+      <emu-note>
+        <p>In certain contexts, |ObjectLiteral| is used as a cover grammar for a more restricted secondary grammar. The |CoverInitializedName| production is necessary to fully cover these secondary grammars. However, use of this production results in an early Syntax Error in normal contexts where an actual |ObjectLiteral| is expected.</p>
+      </emu-note>
+
+      <emu-clause id="sec-object-initializer-static-semantics-early-errors" oldids="sec-__proto__-property-names-in-object-initializers">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <p>In addition to describing an actual object initializer the |ObjectLiteral| productions are also used as a cover grammar for |ObjectAssignmentPattern| and may be recognized as part of a |CoverParenthesizedExpressionAndArrowParameterList|. When |ObjectLiteral| appears in a context where |ObjectAssignmentPattern| is required the following Early Error rules are <b>not</b> applied. In addition, they are not applied when initially parsing a |CoverParenthesizedExpressionAndArrowParameterList| or |CoverCallExpressionAndAsyncArrowHead|.</p>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-note>
+          <p>This production exists so that |ObjectLiteral| can serve as a cover grammar for |ObjectAssignmentPattern|. It cannot occur in an actual object initializer.</p>
+        </emu-note>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-note>
+          <p>The List returned by PropertyNameList does not include property names defined using a |ComputedPropertyName|.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-static-semantics-iscomputedpropertykey" type="sdo">
+        <h1>Static Semantics: {{header}}</h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-static-semantics-propertydefinitionnodes" type="sdo">
+        <h1>Static Semantics: {{header}}</h1>
+        <dl class="header">
+        </dl>
+
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-static-semantics-propertynamelist" type="sdo">
+        <h1>Static Semantics: {{header}}</h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-object-initializer-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-propertydefinitionevaluation" oldids="sec-object-initializer-runtime-semantics-propertydefinitionevaluation" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-function-defining-expressions">
+      <h1>Function Defining Expressions</h1>
+      <p>See <emu-xref href="#sec-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : FunctionExpression</emu-grammar>.</p>
+      <p>See <emu-xref href="#sec-generator-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : GeneratorExpression</emu-grammar>.</p>
+      <p>See <emu-xref href="#sec-class-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : ClassExpression</emu-grammar>.</p>
+      <p>See <emu-xref href="#sec-async-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : AsyncFunctionExpression</emu-grammar>.</p>
+      <p>See <emu-xref href="#sec-async-generator-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : AsyncGeneratorExpression</emu-grammar>.</p>
+    </emu-clause>
+
+    <emu-clause id="sec-primary-expression-regular-expression-literals">
+      <h1>Regular Expression Literals</h1>
+      <h2>Syntax</h2>
+      <p>See <emu-xref href="#sec-literals-regular-expression-literals"></emu-xref>.</p>
+
+      <emu-clause id="sec-primary-expression-regular-expression-literals-static-semantics-early-errors">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+      </emu-clause>
+
+      <emu-clause id="sec-isvalidregularexpressionliteral" type="abstract operation">
+        <h1>
+          Static Semantics: {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It determines if its argument is a valid regular expression literal.</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-regular-expression-literals-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-template-literals">
+      <h1>Template Literals</h1>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition">
+        {{grammar}}
+      </emu-grammar>
+
+      <emu-clause id="sec-static-semantics-template-early-errors" oldids="sec-primary-expression-template-literals-static-semantics-early-errors">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+      </emu-clause>
+
+      <emu-clause id="sec-static-semantics-templatestrings" type="sdo">
+        <h1>
+          Static Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-templatestring" type="abstract operation">
+        <h1>
+          Static Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>This operation returns *undefined* if _raw_ is *false* and _templateToken_ contains a |NotEscapeSequence|. In all other cases, it returns a String.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-gettemplateobject" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>The creation of a template object cannot result in an abrupt completion.</p>
+        </emu-note>
+        <emu-note>
+          <p>Each |TemplateLiteral| in the program code of a realm is associated with a unique template object that is used in the evaluation of tagged Templates (<emu-xref href="#sec-template-literals-runtime-semantics-evaluation"></emu-xref>). The template objects are frozen and the same template object is used each time a specific tagged Template is evaluated. Whether template objects are created lazily upon first evaluation of the |TemplateLiteral| or eagerly prior to first evaluation is an implementation choice that is not observable to ECMAScript code.</p>
+        </emu-note>
+        <emu-note>
+          <p>Future editions of this specification may define additional non-enumerable properties of template objects.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-substitutionevaluation" type="sdo">
+        <h1>Runtime Semantics: {{header}}</h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-template-literals-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>The string conversion semantics applied to the |Expression| value are like `String.prototype.concat` rather than the `+` operator.</p>
+        </emu-note>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>The string conversion semantics applied to the |Expression| value are like `String.prototype.concat` rather than the `+` operator.</p>
+        </emu-note>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>The string conversion semantics applied to the |Expression| value are like `String.prototype.concat` rather than the `+` operator.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-grouping-operator">
+      <h1>The Grouping Operator</h1>
+
+      <emu-clause id="sec-grouping-operator-static-semantics-early-errors">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+      </emu-clause>
+
+      <emu-clause id="sec-grouping-operator-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>This algorithm does not apply GetValue to Evaluation of |Expression|. The principal motivation for this is so that operators such as `delete` and `typeof` may be applied to parenthesized expressions.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

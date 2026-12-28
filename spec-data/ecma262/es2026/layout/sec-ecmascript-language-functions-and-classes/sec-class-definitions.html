@@ -1,0 +1,455 @@
+  <emu-clause id="sec-class-definitions">
+    <h1>Class Definitions</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+    <emu-note>
+      <p>A class definition is always strict mode code.</p>
+    </emu-note>
+
+    <emu-clause id="sec-class-definitions-static-semantics-early-errors">
+      <h1>Static Semantics: Early Errors</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          <p>{{error}}</p>
+          <emu-alg>
+            {{more}}
+            {{more}}
+            {{more}}
+          </emu-alg>
+        </li>
+      </ul>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>{{error}}</li>
+      </ul>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <ul>
+        <li>{{error}}</li>
+        <li>{{error}}</li>
+      </ul>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>{{error}}</li>
+      </ul>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-classelementkind" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-constructormethod" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>Early Error rules ensure that there is only one method definition named *"constructor"* and that it is not an accessor property or generator definition.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-isstatic" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-nonconstructorelements" oldids="sec-static-semantics-nonconstructormethoddefinitions" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-prototypepropertynamelist" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-allprivateidentifiersvalid" type="sdo">
+      <h1>
+        Static Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <p>Every grammar production alternative in this specification which is not listed below implicitly has the following default definition of AllPrivateIdentifiersValid:</p>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-privateboundidentifiers" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-containsarguments" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+
+      <p>Every grammar production alternative in this specification which is not listed below implicitly has the following default definition of ContainsArguments:</p>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-classfielddefinitionevaluation" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        The function created for _initializer_ is never directly accessible to ECMAScript code.
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-classstaticblockdefinitionevaluation" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>The function _bodyFunction_ is never directly accessible to ECMAScript code.</emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-evaluateclassstaticblockbody" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-classelementevaluation" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-classdefinitionevaluation" oldids="sec-default-constructor-functions" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-note>
+        <p>For ease of specification, private methods and accessors are included alongside private fields in the [[PrivateElements]] slot of class instances. However, any given object has either all or none of the private methods and accessors defined by a given class. This feature has been designed so that implementations may choose to implement private methods and accessors using a strategy which does not require tracking each method or accessor individually.</p>
+        <p>For example, an implementation could directly associate instance private methods with their corresponding Private Name and track, for each object, which class constructors have run with that object as their `this` value. Looking up an instance private method on an object then consists of checking that the class constructor which defines the method has been used to initialize the object, then returning the method associated with the Private Name.</p>
+        <p>This differs from private fields: because field initializers can throw during class instantiation, an individual object may have some proper subset of the private fields of a given class, and so private fields must in general be tracked individually.</p>
+      </emu-note>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-bindingclassdeclarationevaluation" type="sdo">
+      <h1>Runtime Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p><emu-grammar>ClassDeclaration : `class` ClassTail</emu-grammar> only occurs as part of an |ExportDeclaration| and establishing its binding is handled as part of the evaluation action for that production. See <emu-xref href="#sec-exports-runtime-semantics-evaluation"></emu-xref>.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-class-definitions-runtime-semantics-evaluation" type="sdo">
+      <h1>Runtime Semantics: {{rules}}</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p><emu-grammar>ClassDeclaration : `class` ClassTail</emu-grammar> only occurs as part of an |ExportDeclaration| and is never directly evaluated.</p>
+      </emu-note>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

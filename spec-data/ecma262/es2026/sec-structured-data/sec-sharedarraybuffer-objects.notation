@@ -1,0 +1,74 @@
+clause sec-sharedarraybuffer-length
+
+  function SharedArrayBuffer(length, optional options)
+    if NewTarget is undefined then throw TypeError
+    let byteLength = ? ToIndex(length)
+    let requestedMaxByteLength = ? GetArrayBufferMaxByteLengthOption(options)
+    return ? AllocateSharedArrayBuffer(NewTarget, byteLength, requestedMaxByteLength)
+
+clause sec-sharedarraybuffer-%symbol.species%
+
+  function get SharedArrayBuffer [ %Symbol.species% ]
+    return this
+
+clause sec-get-sharedarraybuffer.prototype.bytelength
+
+  function get SharedArrayBuffer.prototype.byteLength
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is false then throw TypeError
+    let length = ArrayBufferByteLength(O, ~seq-cst~)
+    return #toNumber(length)
+
+clause sec-sharedarraybuffer.prototype.grow
+
+  function SharedArrayBuffer.prototype.grow(newLength)
+    untranscribed
+
+clause sec-get-sharedarraybuffer.prototype.growable
+
+  function get SharedArrayBuffer.prototype.growable
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is false then throw TypeError
+    if IsFixedLengthArrayBuffer(O) is false then return true
+    return false
+
+clause sec-get-sharedarraybuffer.prototype.maxbytelength
+
+  function get SharedArrayBuffer.prototype.maxByteLength
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is false then throw TypeError
+    if IsFixedLengthArrayBuffer(O) is true then
+      let length = O.[[ArrayBufferByteLength]]
+    else
+      let length = O.[[ArrayBufferMaxByteLength]]
+    return #toNumber(length)
+
+clause sec-sharedarraybuffer.prototype.slice
+
+  function SharedArrayBuffer.prototype.slice(start, end)
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is false then throw TypeError
+    let len = ArrayBufferByteLength(O, ~seq-cst~)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let first = 0
+    else if relativeStart < 0 then let first = #max(len + relativeStart, 0)
+    else let first = #min(relativeStart, len)
+    if end is undefined then let relativeEnd = len else let relativeEnd = ? ToIntegerOrInfinity(end)
+    if relativeEnd = -∞ then let final = 0
+    else if relativeEnd < 0 then let final = #max(len + relativeEnd, 0)
+    else let final = #min(relativeEnd, len)
+    let newLen = #max(final - first, 0)
+    let ctor = ? SpeciesConstructor(O, %SharedArrayBuffer%)
+    let new = ? Construct(ctor, « #toNumber(newLen) »)
+    perform ? RequireInternalSlot(new, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(new) is false then throw TypeError
+    if new.[[ArrayBufferData]] is O.[[ArrayBufferData]] then throw TypeError
+    if ArrayBufferByteLength(new, ~seq-cst~) < newLen then throw TypeError
+    let fromBuf = O.[[ArrayBufferData]]
+    let toBuf = new.[[ArrayBufferData]]
+    perform CopyDataBlockBytes(toBuf, 0, fromBuf, first, newLen)
+    return new

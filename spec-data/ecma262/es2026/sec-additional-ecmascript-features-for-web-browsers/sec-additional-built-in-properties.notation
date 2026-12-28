@@ -1,0 +1,146 @@
+clause sec-escape-string
+
+  function escape(string)
+    untranscribed
+
+clause sec-unescape-string
+
+  function unescape(string)
+    untranscribed
+
+clause sec-string.prototype.substr
+
+  function String.prototype.substr(start, length)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let size = #stringLength(S)
+    let intStart = ? ToIntegerOrInfinity(start)
+    if intStart = -∞ then set intStart = 0
+    else if intStart < 0 then set intStart = #max(size + intStart, 0)
+    else set intStart = #min(intStart, size)
+    if length is undefined then let intLength = size else let intLength = ? ToIntegerOrInfinity(length)
+    set intLength = #clamp(intLength, 0, size)
+    let intEnd = #min(intStart + intLength, size)
+    return #substring(S, intStart, intEnd)
+
+clause sec-string.prototype.anchor
+
+  function String.prototype.anchor(name)
+    let S = this
+    return ? CreateHTML(S, "a", "name", name)
+
+clause sec-createhtml
+
+  operation CreateHTML(string: language value, tag: String, attribute: String, value: language value): normal(String) | throw
+    untranscribed
+
+clause sec-string.prototype.big
+
+  function String.prototype.big()
+    let S = this
+    return ? CreateHTML(S, "big", "", "")
+
+clause sec-string.prototype.blink
+
+  function String.prototype.blink()
+    let S = this
+    return ? CreateHTML(S, "blink", "", "")
+
+clause sec-string.prototype.bold
+
+  function String.prototype.bold()
+    let S = this
+    return ? CreateHTML(S, "b", "", "")
+
+clause sec-string.prototype.fixed
+
+  function String.prototype.fixed()
+    let S = this
+    return ? CreateHTML(S, "tt", "", "")
+
+clause sec-string.prototype.fontcolor
+
+  function String.prototype.fontcolor(colour)
+    let S = this
+    return ? CreateHTML(S, "font", "color", colour)
+
+clause sec-string.prototype.fontsize
+
+  function String.prototype.fontsize(size)
+    let S = this
+    return ? CreateHTML(S, "font", "size", size)
+
+clause sec-string.prototype.italics
+
+  function String.prototype.italics()
+    let S = this
+    return ? CreateHTML(S, "i", "", "")
+
+clause sec-string.prototype.link
+
+  function String.prototype.link(url)
+    let S = this
+    return ? CreateHTML(S, "a", "href", url)
+
+clause sec-string.prototype.small
+
+  function String.prototype.small()
+    let S = this
+    return ? CreateHTML(S, "small", "", "")
+
+clause sec-string.prototype.strike
+
+  function String.prototype.strike()
+    let S = this
+    return ? CreateHTML(S, "strike", "", "")
+
+clause sec-string.prototype.sub
+
+  function String.prototype.sub()
+    let S = this
+    return ? CreateHTML(S, "sub", "", "")
+
+clause sec-string.prototype.sup
+
+  function String.prototype.sup()
+    let S = this
+    return ? CreateHTML(S, "sup", "", "")
+
+clause sec-date.prototype.getyear
+
+  function Date.prototype.getYear()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return YearFromTime(LocalTime(t)) - 1900𝔽
+
+clause sec-date.prototype.setyear
+
+  function Date.prototype.setYear(year)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let y = ? ToNumber(year)
+    if t is NaN𝔽 then set t = +0𝔽 else set t = LocalTime(t)
+    let yyyy = MakeFullYear(y)
+    let d = MakeDay(yyyy, MonthFromTime(t), DateFromTime(t))
+    let date = MakeDate(d, TimeWithinDay(t))
+    let u = TimeClip(UTC(date))
+    set dateObject.[[DateValue]] = u
+    return u
+
+clause sec-regexp.prototype.compile
+
+  function RegExp.prototype.compile(pattern, flags)
+    let O = this
+    perform ? RequireInternalSlot(O, [[RegExpMatcher]])
+    if pattern is an Object and pattern has slot [[RegExpMatcher]] then
+      if flags is not undefined then throw TypeError
+      let P = pattern.[[OriginalSource]]
+      let F = pattern.[[OriginalFlags]]
+    else
+      let P = pattern
+      let F = flags
+    return ? RegExpInitialize(O, P, F)

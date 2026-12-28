@@ -1,0 +1,6 @@
+clause sec-canbeheldweakly
+
+  operation CanBeHeldWeakly(v: language value): Boolean
+    if v is an Object then return true
+    if v is a Symbol and KeyForSymbol(v) is undefined then return true
+    return false

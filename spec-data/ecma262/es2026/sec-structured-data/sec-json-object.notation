@@ -1,0 +1,65 @@
+clause sec-json.israwjson
+
+  function JSON.isRawJSON(O)
+    if O is an Object and O has slot [[IsRawJSON]] then return true
+    return false
+
+clause sec-json.parse
+
+  function JSON.parse(text, optional reviver)
+    let jsonString = ? ToString(text)
+    let parseResult = ? ParseJSON(jsonString)
+    let unfiltered = parseResult.[[Value]]
+    if IsCallable(reviver) is false then return unfiltered
+    let root = OrdinaryObjectCreate(%Object.prototype%)
+    let rootName = ""
+    perform ! CreateDataPropertyOrThrow(root, rootName, unfiltered)
+    let snapshot = CreateJSONParseRecord(parseResult.[[ParseNode]], rootName, unfiltered)
+    return ? InternalizeJSONProperty(root, rootName, reviver, snapshot)
+
+clause sec-ParseJSON
+
+  operation ParseJSON(text: String): normal(Record { [[ParseNode]]: Parse Node, [[Value]]: language value }) | throw
+    untranscribed
+
+clause sec-shallowestcontainedjsonvalue
+
+  operation ShallowestContainedJSONValue(root: Parse Node): Parse Node | ~empty~
+    untranscribed
+
+clause sec-static-semantics-jsonarrayliteralcontentnodes
+
+  sdo JSONArrayLiteralContentNodes(): List of Parse Node
+
+  rule ArrayLiteral : `[` Elision? `]`
+  rule ArrayLiteral : `[` ElementList `]`
+  rule ArrayLiteral : `[` ElementList `,` Elision? `]`
+    untranscribed
+
+  rule ElementList : Elision? AssignmentExpression
+    assert |Elision| is not present
+    return « |AssignmentExpression| »
+
+  rule ElementList : ElementList `,` Elision? AssignmentExpression
+    assert |Elision| is not present
+    let elements = JSONArrayLiteralContentNodes of |ElementList|
+    return #listConcat(elements, « |AssignmentExpression| »)
+
+  rule ElementList : Elision? SpreadElement
+  rule ElementList : ElementList `,` Elision? SpreadElement
+    untranscribed
+
+clause sec-json.stringify
+
+  function JSON.stringify(value, optional replacer, optional space)
+    untranscribed
+
+clause sec-quotejsonstring
+
+  operation QuoteJSONString(value: String): String
+    untranscribed
+
+clause sec-unicodeescape
+
+  operation UnicodeEscape(C: code unit): String
+    untranscribed

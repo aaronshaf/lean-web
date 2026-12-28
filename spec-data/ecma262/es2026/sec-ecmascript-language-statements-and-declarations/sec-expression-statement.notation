@@ -1,0 +1,13 @@
+clause sec-expression-statement
+
+  grammar
+    ExpressionStatement[Yield, Await] :
+      [lookahead ∉ { `{`, `function`, `async` [no LineTerminator here] `function`, `class`, `let` `[` }] Expression[+In, ?Yield, ?Await] `;`
+
+clause sec-expression-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ExpressionStatement : Expression `;`
+    let exprRef = ? Evaluation of |Expression|
+    return ? GetValue(exprRef)

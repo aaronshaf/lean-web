@@ -1,0 +1,186 @@
+  <emu-clause id="sec-async-function-objects">
+    <h1>AsyncFunction Objects</h1>
+    <p>AsyncFunctions are functions that are usually created by evaluating |AsyncFunctionDeclaration|s, |AsyncFunctionExpression|s, |AsyncMethod|s, and |AsyncArrowFunction|s. They may also be created by calling the %AsyncFunction% intrinsic.</p>
+
+    <emu-clause id="sec-async-function-constructor">
+      <h1>The AsyncFunction Constructor</h1>
+
+      <p>The AsyncFunction constructor:</p>
+      <ul>
+        <li>is <dfn>%AsyncFunction%</dfn>.</li>
+        <li>is a subclass of `Function`.</li>
+        <li>creates and initializes a new AsyncFunction when called as a function rather than as a constructor. Thus the function call `AsyncFunction(…)` is equivalent to the object creation expression `new AsyncFunction(…)` with the same arguments.</li>
+        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AsyncFunction behaviour must include a `super` call to the AsyncFunction constructor to create and initialize a subclass instance with the internal slots necessary for built-in async function behaviour. All ECMAScript syntactic forms for defining async function objects create direct instances of AsyncFunction. There is no syntactic means to create instances of AsyncFunction subclasses.</li>
+      </ul>
+
+      <emu-clause id="sec-async-function-constructor-arguments" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>The last argument (if any) specifies the body (executable code) of an async function. Any preceding arguments specify formal parameters.</p>
+        <p>This function performs the following steps when called:</p>
+
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+
+        <emu-note>See NOTE for <emu-xref href="#sec-function-p1-p2-pn-body"></emu-xref>.</emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-async-function-constructor-properties">
+      <h1>Properties of the AsyncFunction Constructor</h1>
+
+      <p>The AsyncFunction constructor:</p>
+      <ul>
+        <li>is a standard built-in function object that inherits from the Function constructor.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Function%.</li>
+        <li oldids="sec-async-function-constructor-length">has a *"length"* property whose value is *1*<sub>𝔽</sub>.</li>
+        <li>has a *"name"* property whose value is *"AsyncFunction"*.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-async-function-constructor-prototype">
+        <h1>AsyncFunction.prototype</h1>
+        <p>The initial value of `AsyncFunction.prototype` is the AsyncFunction prototype object.</p>
+
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-async-function-prototype-properties">
+      <h1>Properties of the AsyncFunction Prototype Object</h1>
+      <p>The <dfn>AsyncFunction prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%AsyncFunction.prototype%</dfn>.</li>
+        <li>is an ordinary object.</li>
+        <li>is not a function object and does not have an [[ECMAScriptCode]] internal slot or any other of the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+      </ul>
+
+      <emu-clause id="sec-async-function-prototype-properties-constructor">
+        <h1>AsyncFunction.prototype.constructor</h1>
+
+        <p>The initial value of `AsyncFunction.prototype.constructor` is %AsyncFunction%.</p>
+
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-async-function-prototype-properties-toStringTag" id="sec-async-function-prototype-%symbol.tostringtag%">
+        <h1>AsyncFunction.prototype [ %Symbol.toStringTag% ]</h1>
+
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"AsyncFunction"*.</p>
+
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-async-function-instances">
+      <h1>AsyncFunction Instances</h1>
+
+      <p>Every AsyncFunction instance is an ECMAScript function object and has the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>. The value of the [[IsClassConstructor]] internal slot for all such instances is *false*. AsyncFunction instances are not constructors and do not have a [[Construct]] internal method. AsyncFunction instances do not have a prototype property as they are not constructable.</p>
+      <p>Each AsyncFunction instance has the following own properties:</p>
+
+      <emu-clause id="sec-async-function-instances-length">
+        <h1>length</h1>
+        <p>The specification for the *"length"* property of Function instances given in <emu-xref href="#sec-function-instances-length"></emu-xref> also applies to AsyncFunction instances.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-async-function-instances-name">
+        <h1>name</h1>
+        <p>The specification for the *"name"* property of Function instances given in <emu-xref href="#sec-function-instances-name"></emu-xref> also applies to AsyncFunction instances.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-async-functions-abstract-operations">
+      <h1>Async Functions Abstract Operations</h1>
+
+      <emu-clause id="sec-async-functions-abstract-operations-async-function-start" type="abstract operation">
+        <h1>
+          AsyncFunctionStart (
+            _promiseCapability_: a PromiseCapability Record,
+            _asyncFunctionBody_: a |FunctionBody| Parse Node, an |ExpressionBody| Parse Node, or an Abstract Closure with no parameters,
+          ): ~unused~
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _runningContext_ be the running execution context.
+          1. Let _asyncContext_ be a copy of _runningContext_.
+          1. NOTE: Copying the execution state is required for AsyncBlockStart to resume its execution. It is ill-defined to resume a currently executing context.
+          1. Perform AsyncBlockStart(_promiseCapability_, _asyncFunctionBody_, _asyncContext_).
+          1. Return ~unused~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncblockstart" type="abstract operation">
+        <h1>
+          AsyncBlockStart (
+            _promiseCapability_: a PromiseCapability Record,
+            _asyncBody_: a Parse Node or an Abstract Closure with no parameters,
+            _asyncContext_: an execution context,
+          ): ~unused~
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _runningContext_ be the running execution context.
+          1. Let _closure_ be a new Abstract Closure with no parameters that captures _promiseCapability_ and _asyncBody_ and performs the following steps when called:
+            1. Let _acAsyncContext_ be the running execution context.
+            1. If _asyncBody_ is a Parse Node, then
+              1. Let _result_ be Completion(Evaluation of _asyncBody_).
+            1. Else,
+              1. Assert: _asyncBody_ is an Abstract Closure with no parameters.
+              1. Let _result_ be Completion(_asyncBody_()).
+            1. Assert: If we return here, the async function either threw an exception or performed an implicit or explicit return; all awaiting is done.
+            1. Remove _acAsyncContext_ from the execution context stack and restore the execution context that is at the top of the execution context stack as the running execution context.
+            1. If _result_ is a normal completion, then
+              1. Perform ! Call(_promiseCapability_.[[Resolve]], *undefined*, « *undefined* »).
+            1. Else if _result_ is a return completion, then
+              1. Perform ! <emu-meta effects="user-code">Call(_promiseCapability_.[[Resolve]], *undefined*, « _result_.[[Value]] »)</emu-meta>.
+            1. Else,
+              1. Assert: _result_ is a throw completion.
+              1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _result_.[[Value]] »).
+            1. [id="step-asyncblockstart-return-undefined"] Return NormalCompletion(~unused~).
+          1. Set the code evaluation state of _asyncContext_ such that when evaluation is resumed for that execution context, _closure_ will be called with no arguments.
+          1. Push _asyncContext_ onto the execution context stack; _asyncContext_ is now the running execution context.
+          1. <emu-meta effects="user-code">Resume the suspended evaluation of _asyncContext_</emu-meta>. Let _result_ be the value returned by the resumed computation.
+          1. Assert: When we return here, _asyncContext_ has already been removed from the execution context stack and _runningContext_ is the currently running execution context.
+          1. Assert: _result_ is a normal completion with a value of ~unused~. The possible sources of this value are Await or, if the async function doesn't await anything, step <emu-xref href="#step-asyncblockstart-return-undefined"></emu-xref> above.
+          1. Return ~unused~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="await" oldids="await-fulfilled,await-rejected" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _asyncContext_ be the running execution context.
+          1. Let _promise_ be ? PromiseResolve(%Promise%, _value_).
+          1. Let _fulfilledClosure_ be a new Abstract Closure with parameters (_v_) that captures _asyncContext_ and performs the following steps when called:
+            1. Let _prevContext_ be the running execution context.
+            1. Suspend _prevContext_.
+            1. Push _asyncContext_ onto the execution context stack; _asyncContext_ is now the running execution context.
+            1. <emu-meta effects="user-code">Resume the suspended evaluation of _asyncContext_</emu-meta> using NormalCompletion(_v_) as the result of the operation that suspended it.
+            1. Assert: When we reach this step, _asyncContext_ has already been removed from the execution context stack and _prevContext_ is the currently running execution context.
+            1. Return NormalCompletion(*undefined*).
+          1. Let _onFulfilled_ be CreateBuiltinFunction(_fulfilledClosure_, 1, *""*, « »).
+          1. Let _rejectedClosure_ be a new Abstract Closure with parameters (_reason_) that captures _asyncContext_ and performs the following steps when called:
+            1. Let _prevContext_ be the running execution context.
+            1. Suspend _prevContext_.
+            1. Push _asyncContext_ onto the execution context stack; _asyncContext_ is now the running execution context.
+            1. <emu-meta effects="user-code">Resume the suspended evaluation of _asyncContext_</emu-meta> using ThrowCompletion(_reason_) as the result of the operation that suspended it.
+            1. Assert: When we reach this step, _asyncContext_ has already been removed from the execution context stack and _prevContext_ is the currently running execution context.
+            1. Return NormalCompletion(*undefined*).
+          1. Let _onRejected_ be CreateBuiltinFunction(_rejectedClosure_, 1, *""*, « »).
+          1. Perform PerformPromiseThen(_promise_, _onFulfilled_, _onRejected_).
+          1. Remove _asyncContext_ from the execution context stack and restore the execution context that is at the top of the execution context stack as the running execution context.
+          1. Let _callerContext_ be the running execution context.
+          1. Resume _callerContext_ passing ~empty~. If _asyncContext_ is ever resumed again, let _completion_ be the Completion Record with which it is resumed.
+          1. Assert: If control reaches here, then _asyncContext_ is the running execution context again.
+          1. Return _completion_.
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

@@ -1,0 +1,603 @@
+  <emu-clause id="sec-math-object">
+    <h1>The Math Object</h1>
+    <p>The Math object:</p>
+    <ul>
+      <li>is <dfn>%Math%</dfn>.</li>
+      <li>is the initial value of the *"Math"* property of the global object.</li>
+      <li>is an ordinary object.</li>
+      <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+      <li>is not a function object.</li>
+      <li>does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>
+      <li>does not have a [[Call]] internal method; it cannot be invoked as a function.</li>
+    </ul>
+    <emu-note>
+      <p>In this specification, the phrase “the Number value for _x_” has a technical meaning defined in <emu-xref href="#sec-ecmascript-language-types-number-type"></emu-xref>.</p>
+    </emu-note>
+
+    <emu-clause id="sec-value-properties-of-the-math-object">
+      <h1>Value Properties of the Math Object</h1>
+
+      <emu-clause id="sec-math.e">
+        <h1>Math.E</h1>
+        <p>The Number value for <i>e</i>, the base of the natural logarithms, which is approximately 2.7182818284590452354.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-math.ln10">
+        <h1>Math.LN10</h1>
+        <p>The Number value for the natural logarithm of 10, which is approximately 2.302585092994046.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-math.ln2">
+        <h1>Math.LN2</h1>
+        <p>The Number value for the natural logarithm of 2, which is approximately 0.6931471805599453.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-math.log10e">
+        <h1>Math.LOG10E</h1>
+        <p>The Number value for the base-10 logarithm of <i>e</i>, the base of the natural logarithms; this value is approximately 0.4342944819032518.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <emu-note>
+          <p>The value of `Math.LOG10E` is approximately the reciprocal of the value of `Math.LN10`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.log2e">
+        <h1>Math.LOG2E</h1>
+        <p>The Number value for the base-2 logarithm of <i>e</i>, the base of the natural logarithms; this value is approximately 1.4426950408889634.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <emu-note>
+          <p>The value of `Math.LOG2E` is approximately the reciprocal of the value of `Math.LN2`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.pi">
+        <h1>Math.PI</h1>
+        <p>The Number value for π, the ratio of the circumference of a circle to its diameter, which is approximately 3.1415926535897932.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-math.sqrt1_2">
+        <h1>Math.SQRT1_2</h1>
+        <p>The Number value for the square root of ½, which is approximately 0.7071067811865476.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <emu-note>
+          <p>The value of `Math.SQRT1_2` is approximately the reciprocal of the value of `Math.SQRT2`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.sqrt2">
+        <h1>Math.SQRT2</h1>
+        <p>The Number value for the square root of 2, which is approximately 1.4142135623730951.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-math-@@tostringtag" id="sec-math-%symbol.tostringtag%">
+        <h1>Math [ %Symbol.toStringTag% ]</h1>
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"Math"*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-function-properties-of-the-math-object">
+      <h1>Function Properties of the Math Object</h1>
+      <emu-note>
+        <p>The behaviour of the functions `acos`, `acosh`, `asin`, `asinh`, `atan`, `atanh`, `atan2`, `cbrt`, `cos`, `cosh`, `exp`, `expm1`, `hypot`, `log`, `log1p`, `log2`, `log10`, `pow`, `random`, `sin`, `sinh`, `tan`, and `tanh` is not precisely specified here except to require specific results for certain argument values that represent boundary cases of interest. For other argument values, these functions are intended to compute approximations to the results of familiar mathematical functions, but some latitude is allowed in the choice of approximation algorithms. The general intent is that an implementer should be able to use the same mathematical library for ECMAScript on a given hardware platform that is available to C programmers on that platform.</p>
+        <p>Although the choice of algorithms is left to the implementation, it is recommended (but not specified by this standard) that implementations use the approximation algorithms for IEEE 754-2019 arithmetic contained in `fdlibm`, the freely distributable mathematical library from Sun Microsystems (<a href="http://www.netlib.org/fdlibm">http://www.netlib.org/fdlibm</a>).</p>
+      </emu-note>
+
+      <emu-clause id="sec-math.abs" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the absolute value of _x_; the result has the same magnitude as _x_ but has positive sign.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.acos" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the inverse cosine of _x_. The result is expressed in radians and is in the inclusive interval from *+0*<sub>𝔽</sub> to 𝔽(π).</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is *NaN*, _n_ > *1*<sub>𝔽</sub>, or _n_ &lt; *-1*<sub>𝔽</sub>, return *NaN*.
+          1. If _n_ is *1*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. Return an implementation-approximated Number value representing the inverse cosine of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.acosh" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the inverse hyperbolic cosine of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is either *NaN* or *+∞*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is *1*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. If _n_ &lt; *1*<sub>𝔽</sub>, return *NaN*.
+          1. Return an implementation-approximated Number value representing the inverse hyperbolic cosine of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.asin" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the inverse sine of _x_. The result is expressed in radians and is in the inclusive interval from 𝔽(-π / 2) to 𝔽(π / 2).</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ > *1*<sub>𝔽</sub> or _n_ &lt; *-1*<sub>𝔽</sub>, return *NaN*.
+          1. Return an implementation-approximated Number value representing the inverse sine of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.asinh" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the inverse hyperbolic sine of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is not finite or _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return _n_.
+          1. Return an implementation-approximated Number value representing the inverse hyperbolic sine of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.atan" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the inverse tangent of _x_. The result is expressed in radians and is in the inclusive interval from 𝔽(-π / 2) to 𝔽(π / 2).</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is *+∞*<sub>𝔽</sub>, return an implementation-approximated Number value representing π / 2.
+          1. If _n_ is *-∞*<sub>𝔽</sub>, return an implementation-approximated Number value representing -π / 2.
+          1. Return an implementation-approximated Number value representing the inverse tangent of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.atanh" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the inverse hyperbolic tangent of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ > *1*<sub>𝔽</sub> or _n_ &lt; *-1*<sub>𝔽</sub>, return *NaN*.
+          1. If _n_ is *1*<sub>𝔽</sub>, return *+∞*<sub>𝔽</sub>.
+          1. If _n_ is *-1*<sub>𝔽</sub>, return *-∞*<sub>𝔽</sub>.
+          1. Return an implementation-approximated Number value representing the inverse hyperbolic tangent of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.atan2" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the inverse tangent of the quotient <emu-eqn>_y_ / _x_</emu-eqn> of the arguments _y_ and _x_, where the signs of _y_ and _x_ are used to determine the quadrant of the result. Note that it is intentional and traditional for the two-argument inverse tangent function that the argument named _y_ be first and the argument named _x_ be second. The result is expressed in radians and is in the inclusive interval from -π to +π.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _ny_ be ? ToNumber(_y_).
+          1. Let _nx_ be ? ToNumber(_x_).
+          1. If _ny_ is *NaN* or _nx_ is *NaN*, return *NaN*.
+          1. If _ny_ is *+∞*<sub>𝔽</sub>, then
+            1. If _nx_ is *+∞*<sub>𝔽</sub>, return an implementation-approximated Number value representing π / 4.
+            1. If _nx_ is *-∞*<sub>𝔽</sub>, return an implementation-approximated Number value representing 3π / 4.
+            1. Return an implementation-approximated Number value representing π / 2.
+          1. If _ny_ is *-∞*<sub>𝔽</sub>, then
+            1. If _nx_ is *+∞*<sub>𝔽</sub>, return an implementation-approximated Number value representing -π / 4.
+            1. If _nx_ is *-∞*<sub>𝔽</sub>, return an implementation-approximated Number value representing -3π / 4.
+            1. Return an implementation-approximated Number value representing -π / 2.
+          1. If _ny_ is *+0*<sub>𝔽</sub>, then
+            1. If _nx_ > *+0*<sub>𝔽</sub> or _nx_ is *+0*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+            1. Return an implementation-approximated Number value representing π.
+          1. If _ny_ is *-0*<sub>𝔽</sub>, then
+            1. If _nx_ > *+0*<sub>𝔽</sub> or _nx_ is *+0*<sub>𝔽</sub>, return *-0*<sub>𝔽</sub>.
+            1. Return an implementation-approximated Number value representing -π.
+          1. Assert: _ny_ is finite and is neither *+0*<sub>𝔽</sub> nor *-0*<sub>𝔽</sub>.
+          1. If _ny_ > *+0*<sub>𝔽</sub>, then
+            1. If _nx_ is *+∞*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+            1. If _nx_ is *-∞*<sub>𝔽</sub>, return an implementation-approximated Number value representing π.
+            1. If _nx_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return an implementation-approximated Number value representing π / 2.
+          1. If _ny_ &lt; *-0*<sub>𝔽</sub>, then
+            1. If _nx_ is *+∞*<sub>𝔽</sub>, return *-0*<sub>𝔽</sub>.
+            1. If _nx_ is *-∞*<sub>𝔽</sub>, return an implementation-approximated Number value representing -π.
+            1. If _nx_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return an implementation-approximated Number value representing -π / 2.
+          1. Assert: _nx_ is finite and is neither *+0*<sub>𝔽</sub> nor *-0*<sub>𝔽</sub>.
+          1. Let _r_ be the inverse tangent of abs(ℝ(_ny_) / ℝ(_nx_)).
+          1. If _nx_ &lt; *-0*<sub>𝔽</sub>, then
+            1. If _ny_ > *+0*<sub>𝔽</sub>, set _r_ to π - _r_.
+            1. Else, set _r_ to -π + _r_.
+          1. Else,
+            1. If _ny_ &lt; *-0*<sub>𝔽</sub>, set _r_ to -_r_.
+          1. Return an implementation-approximated Number value representing _r_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.cbrt" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the cube root of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is not finite or _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return _n_.
+          1. Return an implementation-approximated Number value representing the cube root of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.ceil" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the smallest (closest to -∞) integral Number value that is not less than _x_. If _x_ is already an integral Number, the result is _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is not finite or _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ &lt; *-0*<sub>𝔽</sub> and _n_ > *-1*<sub>𝔽</sub>, return *-0*<sub>𝔽</sub>.
+          1. If _n_ is an integral Number, return _n_.
+          1. Return the smallest (closest to -∞) integral Number value that is not less than _n_.
+        </emu-alg>
+        <emu-note>
+          <p>The value of `Math.ceil(x)` is the same as the value of `-Math.floor(-x)`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.clz32" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToUint32(_x_).
+          1. Let _p_ be the number of leading zero bits in the unsigned 32-bit binary representation of _n_.
+          1. Return 𝔽(_p_).
+        </emu-alg>
+        <emu-note>
+          <p>If _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, this method returns *32*<sub>𝔽</sub>. If the most significant bit of the 32-bit binary encoding of _n_ is 1, this method returns *+0*<sub>𝔽</sub>.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.cos" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the cosine of _x_. The argument is expressed in radians.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is not finite, return *NaN*.
+          1. If _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return *1*<sub>𝔽</sub>.
+          1. Return an implementation-approximated Number value representing the cosine of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.cosh" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the hyperbolic cosine of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is *NaN*, return *NaN*.
+          1. If _n_ is either *+∞*<sub>𝔽</sub> or *-∞*<sub>𝔽</sub>, return *+∞*<sub>𝔽</sub>.
+          1. If _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return *1*<sub>𝔽</sub>.
+          1. Return an implementation-approximated Number value representing the hyperbolic cosine of ℝ(_n_).
+        </emu-alg>
+        <emu-note>
+          <p>The value of `Math.cosh(x)` is the same as the value of `(Math.exp(x) + Math.exp(-x)) / 2`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.exp" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the exponential function of _x_ (_e_ raised to the power of _x_, where _e_ is the base of the natural logarithms).</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is either *NaN* or *+∞*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return *1*<sub>𝔽</sub>.
+          1. If _n_ is *-∞*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. Return an implementation-approximated Number value representing the exponential function of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.expm1" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the result of subtracting 1 from the exponential function of _x_ (_e_ raised to the power of _x_, where _e_ is the base of the natural logarithms). The result is computed in a way that is accurate even when the value of _x_ is close to 0.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, *-0*<sub>𝔽</sub>, or *+∞*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is *-∞*<sub>𝔽</sub>, return *-1*<sub>𝔽</sub>.
+          1. Let _exp_ be the exponential function of ℝ(_n_).
+          1. Return an implementation-approximated Number value representing _exp_ - 1.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.floor" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the greatest (closest to +∞) integral Number value that is not greater than _x_. If _x_ is already an integral Number, the result is _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is not finite or _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ &lt; *1*<sub>𝔽</sub> and _n_ > *+0*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. If _n_ is an integral Number, return _n_.
+          1. Return the greatest (closest to +∞) integral Number value that is not greater than _n_.
+        </emu-alg>
+        <emu-note>
+          <p>The value of `Math.floor(x)` is the same as the value of `-Math.ceil(-x)`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.fround" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is *NaN*, return *NaN*.
+          1. If _n_ is one of *+0*<sub>𝔽</sub>, *-0*<sub>𝔽</sub>, *+∞*<sub>𝔽</sub>, or *-∞*<sub>𝔽</sub>, return _n_.
+          1. Let _n32_ be the result of converting _n_ to IEEE 754-2019 binary32 format using roundTiesToEven mode.
+          1. Let _n64_ be the result of converting _n32_ to IEEE 754-2019 binary64 format.
+          1. Return the ECMAScript Number value corresponding to _n64_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.f16round" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is *NaN*, return *NaN*.
+          1. If _n_ is one of *+0*<sub>𝔽</sub>, *-0*<sub>𝔽</sub>, *+∞*<sub>𝔽</sub>, or *-∞*<sub>𝔽</sub>, return _n_.
+          1. Let _n16_ be the result of converting _n_ to IEEE 754-2019 binary16 format using roundTiesToEven mode.
+          1. Let _n64_ be the result of converting _n16_ to IEEE 754-2019 binary64 format.
+          1. Return the ECMAScript Number value corresponding to _n64_.
+        </emu-alg>
+        <emu-note>
+          <p>This operation is not the same as casting to binary32 and then to binary16 because of the possibility of double-rounding: consider the number _k_ = *1.00048828125000022204*<sub>𝔽</sub>, for example, for which Math.f16round(_k_) is *1.0009765625*<sub>𝔽</sub>, but Math.f16round(Math.fround(_k_)) is *1*<sub>𝔽</sub>.</p>
+          <p>Not all platforms provide native support for casting from binary64 to binary16. There are various libraries which can provide this, including the MIT-licensed <a href="https://half.sourceforge.net/">half</a> library. Alternatively, it is possible to first cast from binary64 to binary32 under roundTiesToEven and then check whether the result could lead to incorrect double-rounding. Such cases can be handled explicitly by adjusting the mantissa of the binary32 value so that it is the value which would be produced by performing the initial cast under roundTiesToOdd. Casting the adjusted value to binary16 under roundTiesToEven then produces the correct value.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.hypot" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>Given zero or more arguments, this function returns the square root of the sum of squares of its arguments.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _coerced_ be a new empty List.
+          1. For each element _arg_ of _args_, do
+            1. Let _n_ be ? ToNumber(_arg_).
+            1. Append _n_ to _coerced_.
+          1. For each element _number_ of _coerced_, do
+            1. If _number_ is either *+∞*<sub>𝔽</sub> or *-∞*<sub>𝔽</sub>, return *+∞*<sub>𝔽</sub>.
+          1. Let _onlyZero_ be *true*.
+          1. For each element _number_ of _coerced_, do
+            1. If _number_ is *NaN*, return *NaN*.
+            1. If _number_ is neither *+0*<sub>𝔽</sub> nor *-0*<sub>𝔽</sub>, set _onlyZero_ to *false*.
+          1. If _onlyZero_ is *true*, return *+0*<sub>𝔽</sub>.
+          1. Return an implementation-approximated Number value representing the square root of the sum of squares of the mathematical values of the elements of _coerced_.
+        </emu-alg>
+        <p>The *"length"* property of this function is *2*<sub>𝔽</sub>.</p>
+        <emu-note>
+          <p>Implementations should take care to avoid the loss of precision from overflows and underflows that are prone to occur in naive implementations when this function is called with two or more arguments.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.imul" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.log" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the natural logarithm of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is either *NaN* or *+∞*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is *1*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. If _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return *-∞*<sub>𝔽</sub>.
+          1. If _n_ &lt; *-0*<sub>𝔽</sub>, return *NaN*.
+          1. Return an implementation-approximated Number value representing ln(ℝ(_n_)).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.log1p" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the natural logarithm of 1 + _x_. The result is computed in a way that is accurate even when the value of x is close to zero.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, *-0*<sub>𝔽</sub>, or *+∞*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is *-1*<sub>𝔽</sub>, return *-∞*<sub>𝔽</sub>.
+          1. If _n_ &lt; *-1*<sub>𝔽</sub>, return *NaN*.
+          1. Return an implementation-approximated Number value representing ln(1 + ℝ(_n_)).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.log10" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the base 10 logarithm of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is either *NaN* or *+∞*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is *1*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. If _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return *-∞*<sub>𝔽</sub>.
+          1. If _n_ &lt; *-0*<sub>𝔽</sub>, return *NaN*.
+          1. Return an implementation-approximated Number value representing log10(ℝ(_n_)).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.log2" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the base 2 logarithm of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is either *NaN* or *+∞*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is *1*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. If _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return *-∞*<sub>𝔽</sub>.
+          1. If _n_ &lt; *-0*<sub>𝔽</sub>, return *NaN*.
+          1. Return an implementation-approximated Number value representing log2(ℝ(_n_)).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.max" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>Given zero or more arguments, this function calls ToNumber on each of the arguments and returns the largest of the resulting values.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>The comparison of values to determine the largest value is done using the IsLessThan algorithm except that *+0*<sub>𝔽</sub> is considered to be larger than *-0*<sub>𝔽</sub>.</p>
+        </emu-note>
+        <p>The *"length"* property of this function is *2*<sub>𝔽</sub>.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-math.min" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>Given zero or more arguments, this function calls ToNumber on each of the arguments and returns the smallest of the resulting values.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>The comparison of values to determine the largest value is done using the IsLessThan algorithm except that *+0*<sub>𝔽</sub> is considered to be larger than *-0*<sub>𝔽</sub>.</p>
+        </emu-note>
+        <p>The *"length"* property of this function is *2*<sub>𝔽</sub>.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-math.pow" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.random" type="built-in function">
+        <h1>Math.random ( )</h1>
+        <p>This function returns a Number value with positive sign, greater than or equal to *+0*<sub>𝔽</sub> but strictly less than *1*<sub>𝔽</sub>, chosen randomly or pseudo randomly with approximately uniform distribution over that range, using an implementation-defined algorithm or strategy.</p>
+        <p>Each `Math.random` function created for distinct realms must produce a distinct sequence of values from successive calls.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-math.round" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the Number value that is closest to _x_ and is integral. If two integral Numbers are equally close to _x_, then the result is the Number value that is closer to +∞. If _x_ is already integral, the result is _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is not finite or _n_ is an integral Number, return _n_.
+          1. If _n_ &lt; *0.5*<sub>𝔽</sub> and _n_ > *+0*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. If _n_ &lt; *-0*<sub>𝔽</sub> and _n_ ≥ *-0.5*<sub>𝔽</sub>, return *-0*<sub>𝔽</sub>.
+          1. Return the integral Number closest to _n_, preferring the Number closer to +∞ in the case of a tie.
+        </emu-alg>
+        <emu-note>
+          <p>`Math.round(3.5)` returns 4, but `Math.round(-3.5)` returns -3.</p>
+        </emu-note>
+        <emu-note>
+          <p>The value of `Math.round(x)` is not always the same as the value of `Math.floor(x + 0.5)`. When `x` is *-0*<sub>𝔽</sub> or `x` is less than *-0*<sub>𝔽</sub> but greater than or equal to *-0.5*<sub>𝔽</sub>, `Math.round(x)` returns *-0*<sub>𝔽</sub>, but `Math.floor(x + 0.5)` returns *+0*<sub>𝔽</sub>. `Math.round(x)` may also differ from the value of `Math.floor(x + 0.5)`because of internal rounding when computing `x + 0.5`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.sign" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the sign of _x_, indicating whether _x_ is positive, negative, or zero.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.sin" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the sine of _x_. The argument is expressed in radians.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is either *+∞*<sub>𝔽</sub> or *-∞*<sub>𝔽</sub>, return *NaN*.
+          1. Return an implementation-approximated Number value representing the sine of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.sinh" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the hyperbolic sine of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is not finite or _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return _n_.
+          1. Return an implementation-approximated Number value representing the hyperbolic sine of ℝ(_n_).
+        </emu-alg>
+        <emu-note>
+          <p>The value of `Math.sinh(x)` is the same as the value of `(Math.exp(x) - Math.exp(-x)) / 2`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.sqrt" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the square root of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, *-0*<sub>𝔽</sub>, or *+∞*<sub>𝔽</sub>, return _n_.
+          1. If _n_ &lt; *-0*<sub>𝔽</sub>, return *NaN*.
+          1. Return 𝔽(the square root of ℝ(_n_)).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.sumprecise" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>Given an iterable of Numbers, this function sums each value in the iterable and returns their sum. If any value is not a Number it throws a *TypeError* exception.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>The value of _sum_ can be computed without arbitrary-precision arithmetic by a variety of algorithms. One such is the "Grow-Expansion" algorithm given in <i>Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates</i> by Jonathan Richard Shewchuk. A more recent algorithm is given in "<a href="https://arxiv.org/abs/1505.05571">Fast exact summation using small and large superaccumulators</a>", code for which is available at <a href="https://gitlab.com/radfordneal/xsum">https://gitlab.com/radfordneal/xsum</a>.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.tan" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the tangent of _x_. The argument is expressed in radians.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is either *+∞*<sub>𝔽</sub> or *-∞*<sub>𝔽</sub>, return *NaN*.
+          1. Return an implementation-approximated Number value representing the tangent of ℝ(_n_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-math.tanh" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the hyperbolic tangent of _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is one of *NaN*, *+0*<sub>𝔽</sub>, or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ is *+∞*<sub>𝔽</sub>, return *1*<sub>𝔽</sub>.
+          1. If _n_ is *-∞*<sub>𝔽</sub>, return *-1*<sub>𝔽</sub>.
+          1. Return an implementation-approximated Number value representing the hyperbolic tangent of ℝ(_n_).
+        </emu-alg>
+        <emu-note>
+          <p>The value of `Math.tanh(x)` is the same as the value of `(Math.exp(x) - Math.exp(-x)) / (Math.exp(x) + Math.exp(-x))`.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-math.trunc" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function returns the integral part of the number _x_, removing any fractional digits. If _x_ is already integral, the result is _x_.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _n_ be ? ToNumber(_x_).
+          1. If _n_ is not finite or _n_ is either *+0*<sub>𝔽</sub> or *-0*<sub>𝔽</sub>, return _n_.
+          1. If _n_ &lt; *1*<sub>𝔽</sub> and _n_ > *+0*<sub>𝔽</sub>, return *+0*<sub>𝔽</sub>.
+          1. If _n_ &lt; *-0*<sub>𝔽</sub> and _n_ > *-1*<sub>𝔽</sub>, return *-0*<sub>𝔽</sub>.
+          1. Return the integral Number nearest _n_ in the direction of *+0*<sub>𝔽</sub>.
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

@@ -1,0 +1,220 @@
+clause sec-isintailposition
+
+  operation IsInTailPosition(call: |CallExpression| | |MemberExpression| | |OptionalChain|): Boolean
+    if IsStrict(call) is false then return false
+    if not #isContainedWithin(call, « symbol |FunctionBody|, symbol |ConciseBody|, symbol |AsyncConciseBody| ») then return false
+    let body = #closest(« symbol |FunctionBody|, symbol |ConciseBody|, symbol |AsyncConciseBody| », call)
+    if #isBodyOf(body, symbol |GeneratorBody|) then return false
+    if #isBodyOf(body, symbol |AsyncFunctionBody|) then return false
+    if #isBodyOf(body, symbol |AsyncGeneratorBody|) then return false
+    if body is an |AsyncConciseBody| then return false
+    return HasCallInTailPosition of body with (call)
+
+clause sec-static-semantics-hascallintailposition
+
+  sdo HasCallInTailPosition(call: |CallExpression| | |MemberExpression| | |OptionalChain|): Boolean
+
+  rule StatementList : StatementList StatementListItem
+    let has = HasCallInTailPosition of |StatementList| with (call)
+    if has is true then return true
+    return HasCallInTailPosition of |StatementListItem| with (call)
+
+  rule FunctionStatementList : [empty]
+  rule StatementListItem : Declaration
+  rule Statement : VariableStatement
+  rule Statement : EmptyStatement
+  rule Statement : ExpressionStatement
+  rule Statement : ContinueStatement
+  rule Statement : BreakStatement
+  rule Statement : ThrowStatement
+  rule Statement : DebuggerStatement
+  rule Block : `{` `}`
+  rule ReturnStatement : `return` `;`
+  rule LabelledItem : FunctionDeclaration
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+  rule CaseBlock : `{` `}`
+    return false
+
+  rule IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    let has = HasCallInTailPosition of |Statement|^1 with (call)
+    if has is true then return true
+    return HasCallInTailPosition of |Statement|^2 with (call)
+
+  rule IfStatement : `if` `(` Expression `)` Statement
+  rule DoWhileStatement : `do` Statement `while` `(` Expression `)` `;`
+  rule WhileStatement : `while` `(` Expression `)` Statement
+  rule ForStatement : `for` `(` Expression? `;` Expression? `;` Expression? `)` Statement
+  rule ForStatement : `for` `(` `var` VariableDeclarationList `;` Expression? `;` Expression? `)` Statement
+  rule ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+  rule WithStatement : `with` `(` Expression `)` Statement
+    return HasCallInTailPosition of |Statement| with (call)
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    return HasCallInTailPosition of |LabelledItem| with (call)
+
+  rule ReturnStatement : `return` Expression `;`
+    return HasCallInTailPosition of |Expression| with (call)
+
+  rule SwitchStatement : `switch` `(` Expression `)` CaseBlock
+    return HasCallInTailPosition of |CaseBlock| with (call)
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    let has = false
+    if |CaseClauses|^1 is present then set has = HasCallInTailPosition of |CaseClauses|^1 with (call)
+    if has is true then return true
+    set has = HasCallInTailPosition of |DefaultClause| with (call)
+    if has is true then return true
+    if |CaseClauses|^2 is present then set has = HasCallInTailPosition of |CaseClauses|^2 with (call)
+    return has
+
+  rule CaseClauses : CaseClauses CaseClause
+    let has = HasCallInTailPosition of |CaseClauses| with (call)
+    if has is true then return true
+    return HasCallInTailPosition of |CaseClause| with (call)
+
+  rule CaseClause : `case` Expression `:` StatementList?
+  rule DefaultClause : `default` `:` StatementList?
+    if |StatementList| is present then return HasCallInTailPosition of |StatementList| with (call)
+    return false
+
+  rule TryStatement : `try` Block Catch
+    return HasCallInTailPosition of |Catch| with (call)
+
+  rule TryStatement : `try` Block Finally
+  rule TryStatement : `try` Block Catch Finally
+    return HasCallInTailPosition of |Finally| with (call)
+
+  rule Catch : `catch` `(` CatchParameter `)` Block
+    return HasCallInTailPosition of |Block| with (call)
+
+  rule AssignmentExpression : YieldExpression
+  rule AssignmentExpression : ArrowFunction
+  rule AssignmentExpression : AsyncArrowFunction
+  rule AssignmentExpression : LeftHandSideExpression `=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression AssignmentOperator AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `&&=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `||=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `??=` AssignmentExpression
+  rule BitwiseANDExpression : BitwiseANDExpression `&` EqualityExpression
+  rule BitwiseXORExpression : BitwiseXORExpression `^` BitwiseANDExpression
+  rule BitwiseORExpression : BitwiseORExpression `|` BitwiseXORExpression
+  rule EqualityExpression : EqualityExpression `==` RelationalExpression
+  rule EqualityExpression : EqualityExpression `!=` RelationalExpression
+  rule EqualityExpression : EqualityExpression `===` RelationalExpression
+  rule EqualityExpression : EqualityExpression `!==` RelationalExpression
+  rule RelationalExpression : RelationalExpression `<` ShiftExpression
+  rule RelationalExpression : RelationalExpression `>` ShiftExpression
+  rule RelationalExpression : RelationalExpression `<=` ShiftExpression
+  rule RelationalExpression : RelationalExpression `>=` ShiftExpression
+  rule RelationalExpression : RelationalExpression `instanceof` ShiftExpression
+  rule RelationalExpression : RelationalExpression `in` ShiftExpression
+  rule RelationalExpression : PrivateIdentifier `in` ShiftExpression
+  rule ShiftExpression : ShiftExpression `<<` AdditiveExpression
+  rule ShiftExpression : ShiftExpression `>>` AdditiveExpression
+  rule ShiftExpression : ShiftExpression `>>>` AdditiveExpression
+  rule AdditiveExpression : AdditiveExpression `+` MultiplicativeExpression
+  rule AdditiveExpression : AdditiveExpression `-` MultiplicativeExpression
+  rule MultiplicativeExpression : MultiplicativeExpression MultiplicativeOperator ExponentiationExpression
+  rule ExponentiationExpression : UpdateExpression `**` ExponentiationExpression
+  rule UpdateExpression : LeftHandSideExpression `++`
+  rule UpdateExpression : LeftHandSideExpression `--`
+  rule UpdateExpression : `++` UnaryExpression
+  rule UpdateExpression : `--` UnaryExpression
+  rule UnaryExpression : `delete` UnaryExpression
+  rule UnaryExpression : `void` UnaryExpression
+  rule UnaryExpression : `typeof` UnaryExpression
+  rule UnaryExpression : `+` UnaryExpression
+  rule UnaryExpression : `-` UnaryExpression
+  rule UnaryExpression : `~` UnaryExpression
+  rule UnaryExpression : `!` UnaryExpression
+  rule UnaryExpression : AwaitExpression
+  rule CallExpression : SuperCall
+  rule CallExpression : ImportCall
+  rule CallExpression : CallExpression `[` Expression `]`
+  rule CallExpression : CallExpression `.` IdentifierName
+  rule CallExpression : CallExpression `.` PrivateIdentifier
+  rule NewExpression : `new` NewExpression
+  rule MemberExpression : MemberExpression `[` Expression `]`
+  rule MemberExpression : MemberExpression `.` IdentifierName
+  rule MemberExpression : SuperProperty
+  rule MemberExpression : MetaProperty
+  rule MemberExpression : `new` MemberExpression Arguments
+  rule MemberExpression : MemberExpression `.` PrivateIdentifier
+  rule PrimaryExpression : `this`
+  rule PrimaryExpression : IdentifierReference
+  rule PrimaryExpression : Literal
+  rule PrimaryExpression : ArrayLiteral
+  rule PrimaryExpression : ObjectLiteral
+  rule PrimaryExpression : FunctionExpression
+  rule PrimaryExpression : ClassExpression
+  rule PrimaryExpression : GeneratorExpression
+  rule PrimaryExpression : AsyncFunctionExpression
+  rule PrimaryExpression : AsyncGeneratorExpression
+  rule PrimaryExpression : RegularExpressionLiteral
+  rule PrimaryExpression : TemplateLiteral
+    return false
+
+  rule Expression : AssignmentExpression
+  rule Expression : Expression `,` AssignmentExpression
+    return HasCallInTailPosition of |AssignmentExpression| with (call)
+
+  rule ConditionalExpression : ShortCircuitExpression `?` AssignmentExpression `:` AssignmentExpression
+    let has = HasCallInTailPosition of |AssignmentExpression|^1 with (call)
+    if has is true then return true
+    return HasCallInTailPosition of |AssignmentExpression|^2 with (call)
+
+  rule LogicalANDExpression : LogicalANDExpression `&&` BitwiseORExpression
+    return HasCallInTailPosition of |BitwiseORExpression| with (call)
+
+  rule LogicalORExpression : LogicalORExpression `||` LogicalANDExpression
+    return HasCallInTailPosition of |LogicalANDExpression| with (call)
+
+  rule CoalesceExpression : CoalesceExpressionHead `??` BitwiseORExpression
+    return HasCallInTailPosition of |BitwiseORExpression| with (call)
+
+  rule CallExpression : CoverCallExpressionAndAsyncArrowHead
+  rule CallExpression : CallExpression Arguments
+  rule CallExpression : CallExpression TemplateLiteral
+    if this |CallExpression| is call then return true
+    return false
+
+  rule OptionalExpression : MemberExpression OptionalChain
+  rule OptionalExpression : CallExpression OptionalChain
+  rule OptionalExpression : OptionalExpression OptionalChain
+    return HasCallInTailPosition of |OptionalChain| with (call)
+
+  rule OptionalChain : `?.` `[` Expression `]`
+  rule OptionalChain : `?.` IdentifierName
+  rule OptionalChain : `?.` PrivateIdentifier
+  rule OptionalChain : OptionalChain `[` Expression `]`
+  rule OptionalChain : OptionalChain `.` IdentifierName
+  rule OptionalChain : OptionalChain `.` PrivateIdentifier
+    return false
+
+  rule OptionalChain : `?.` Arguments
+  rule OptionalChain : OptionalChain Arguments
+    if this |OptionalChain| is call then return true
+    return false
+
+  rule MemberExpression : MemberExpression TemplateLiteral
+    if this |MemberExpression| is call then return true
+    return false
+
+  rule PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList
+    let expr = #covered(symbol |ParenthesizedExpression|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return HasCallInTailPosition of expr with (call)
+
+  rule ParenthesizedExpression : `(` Expression `)`
+    return HasCallInTailPosition of |Expression| with (call)
+
+clause sec-preparefortailcall
+
+  operation PrepareForTailCall(): ~unused~
+    assert "The current execution context will not subsequently be used for the evaluation of any ECMAScript code or built-in functions. The invocation of Call subsequent to the invocation of this abstract operation will create and push a new execution context before performing any such evaluation"
+    #discardResources()
+    return ~unused~

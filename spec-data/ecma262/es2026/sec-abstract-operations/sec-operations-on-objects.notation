@@ -1,0 +1,402 @@
+clause sec-makebasicobject
+
+  operation MakeBasicObject(internalSlotsList: List of internal slot name): Object
+    set internalSlotsList = #listConcat(internalSlotsList, « [[PrivateElements]] »)
+    let obj = #newObject(internalSlotsList)
+    note "As described in <emu-xref href=\"#sec-object-internal-methods-and-internal-slots\" title></emu-xref>, the initial value of each such internal slot is *undefined* unless specified otherwise."
+    set obj.[[PrivateElements]] = « »
+    #setOrdinaryMethods(obj)
+    assert "If the caller will not be overriding both _obj_'s [[GetPrototypeOf]] and [[SetPrototypeOf]] essential internal methods, then _internalSlotsList_ contains [[Prototype]]"
+    assert "If the caller will not be overriding all of _obj_'s [[SetPrototypeOf]], [[IsExtensible]], and [[PreventExtensions]] essential internal methods, then _internalSlotsList_ contains [[Extensible]]"
+    if internalSlotsList contains [[Extensible]] then set obj.[[Extensible]] = true
+    return obj
+
+clause sec-get-o-p
+
+  operation Get(O: Object, P: property key): normal(language value) | throw
+    return ? O.[[Get]](P, O)
+
+clause sec-getv
+
+  operation GetV(V: language value, P: property key): normal(language value) | throw
+    let O = ? ToObject(V)
+    return ? O.[[Get]](P, V)
+
+clause sec-set-o-p-v-throw
+
+  operation Set(O: Object, P: property key, V: language value, Throw: Boolean): normal(~unused~) | throw
+    let success = ? O.[[Set]](P, V, O)
+    if success is false and Throw is true then throw TypeError
+    return ~unused~
+
+clause sec-createdataproperty
+
+  operation CreateDataProperty(O: Object, P: property key, V: language value): normal(Boolean) | throw
+    let newDesc = Property Descriptor { [[Value]]: V, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true }
+    return ? O.[[DefineOwnProperty]](P, newDesc)
+
+clause sec-createdatapropertyorthrow
+
+  operation CreateDataPropertyOrThrow(O: Object, P: property key, V: language value): normal(~unused~) | throw
+    let success = ? CreateDataProperty(O, P, V)
+    if success is false then throw TypeError
+    return ~unused~
+
+clause sec-createnonenumerabledatapropertyorthrow
+
+  operation CreateNonEnumerableDataPropertyOrThrow(O: Object, P: property key, V: language value): ~unused~
+    assert O is an ordinary extensible object and #allConfigurable(O)
+    let newDesc = Property Descriptor { [[Value]]: V, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true }
+    perform ! DefinePropertyOrThrow(O, P, newDesc)
+    return ~unused~
+
+clause sec-definepropertyorthrow
+
+  operation DefinePropertyOrThrow(O: Object, P: property key, desc: Property Descriptor): normal(~unused~) | throw
+    let success = ? O.[[DefineOwnProperty]](P, desc)
+    if success is false then throw TypeError
+    return ~unused~
+
+clause sec-deletepropertyorthrow
+
+  operation DeletePropertyOrThrow(O: Object, P: property key): normal(~unused~) | throw
+    let success = ? O.[[Delete]](P)
+    if success is false then throw TypeError
+    return ~unused~
+
+clause sec-getmethod
+
+  operation GetMethod(V: language value, P: property key): normal(function object | undefined) | throw
+    let func = ? GetV(V, P)
+    if func is one of (undefined, null) then return undefined
+    if IsCallable(func) is false then throw TypeError
+    return func
+
+clause sec-hasproperty
+
+  operation HasProperty(O: Object, P: property key): normal(Boolean) | throw
+    return ? O.[[HasProperty]](P)
+
+clause sec-hasownproperty
+
+  operation HasOwnProperty(O: Object, P: property key): normal(Boolean) | throw
+    let desc = ? O.[[GetOwnProperty]](P)
+    if desc is undefined then return false
+    return true
+
+clause sec-call
+
+  operation Call(F: language value, V: language value, optional argumentsList: List of language value): normal(language value) | throw
+    if argumentsList is not present then set argumentsList = « »
+    if IsCallable(F) is false then throw TypeError
+    return ? F.[[Call]](V, argumentsList)
+
+clause sec-construct
+
+  operation Construct(F: constructor, optional argumentsList: List of language value, optional newTarget: constructor): normal(Object) | throw
+    if newTarget is not present then set newTarget = F
+    if argumentsList is not present then set argumentsList = « »
+    return ? F.[[Construct]](argumentsList, newTarget)
+
+clause sec-setintegritylevel
+
+  operation SetIntegrityLevel(O: Object, level: ~sealed~ | ~frozen~): normal(Boolean) | throw
+    let status = ? O.[[PreventExtensions]]()
+    if status is false then return false
+    let keys = ? O.[[OwnPropertyKeys]]()
+    if level is ~sealed~ then
+      for each k in keys
+        perform ? DefinePropertyOrThrow(O, k, Property Descriptor { [[Configurable]]: false })
+    else
+      assert level is ~frozen~
+      for each k in keys
+        let currentDesc = ? O.[[GetOwnProperty]](k)
+        if currentDesc is not undefined then
+          if IsAccessorDescriptor(currentDesc) is true then
+            let desc = Property Descriptor { [[Configurable]]: false }
+          else
+            let desc = Property Descriptor { [[Configurable]]: false, [[Writable]]: false }
+          perform ? DefinePropertyOrThrow(O, k, desc)
+    return true
+
+clause sec-testintegritylevel
+
+  operation TestIntegrityLevel(O: Object, level: ~sealed~ | ~frozen~): normal(Boolean) | throw
+    let extensible = ? IsExtensible(O)
+    if extensible is true then return false
+    note "If the object is extensible, none of its properties are examined."
+    let keys = ? O.[[OwnPropertyKeys]]()
+    for each k in keys
+      let currentDesc = ? O.[[GetOwnProperty]](k)
+      if currentDesc is not undefined then
+        if currentDesc.[[Configurable]] is true then return false
+        if level is ~frozen~ and IsDataDescriptor(currentDesc) is true then
+          if currentDesc.[[Writable]] is true then return false
+    return true
+
+clause sec-createarrayfromlist
+
+  operation CreateArrayFromList(elements: List of language value): Array
+    let array = ! ArrayCreate(0)
+    let n = 0
+    for each e in elements
+      perform ! CreateDataPropertyOrThrow(array, ! ToString(#toNumber(n)), e)
+      set n = n + 1
+    return array
+
+clause sec-lengthofarraylike
+
+  operation LengthOfArrayLike(obj: Object): normal(nonnegative integer) | throw
+    return #toMath(? ToLength(? Get(obj, "length")))
+
+clause sec-createlistfromarraylike
+
+  operation CreateListFromArrayLike(obj: language value, optional validElementTypes: ~all~ | ~property-key~): normal(List of language value) | throw
+    if validElementTypes is not present then set validElementTypes = ~all~
+    if obj is not an Object then throw TypeError
+    let len = ? LengthOfArrayLike(obj)
+    let list = « »
+    let index = 0
+    while index < len
+      let indexName = ! ToString(#toNumber(index))
+      let next = ? Get(obj, indexName)
+      if validElementTypes is ~property-key~ and next is not a property key then throw TypeError
+      #append(next, list)
+      set index = index + 1
+    return list
+
+clause sec-invoke
+
+  operation Invoke(V: language value, P: property key, optional argumentsList: List of language value): normal(language value) | throw
+    if argumentsList is not present then set argumentsList = « »
+    let func = ? GetV(V, P)
+    return ? Call(func, V, argumentsList)
+
+clause sec-ordinaryhasinstance
+
+  operation OrdinaryHasInstance(C: language value, O: language value): normal(Boolean) | throw
+    if IsCallable(C) is false then return false
+    if C has slot [[BoundTargetFunction]] then
+      let BC = C.[[BoundTargetFunction]]
+      return ? InstanceofOperator(O, BC)
+    if O is not an Object then return false
+    let P = ? Get(C, "prototype")
+    if P is not an Object then throw TypeError
+    repeat
+      set O = ? O.[[GetPrototypeOf]]()
+      if O is null then return false
+      if SameValue(P, O) is true then return true
+
+clause sec-speciesconstructor
+
+  operation SpeciesConstructor(O: Object, defaultConstructor: constructor): normal(constructor) | throw
+    let C = ? Get(O, "constructor")
+    if C is undefined then return defaultConstructor
+    if C is not an Object then throw TypeError
+    let S = ? Get(C, %Symbol.species%)
+    if S is one of (undefined, null) then return defaultConstructor
+    if IsConstructor(S) is true then return S
+    throw TypeError
+
+clause sec-enumerableownproperties
+
+  operation EnumerableOwnProperties(O: Object, kind: ~key~ | ~value~ | ~key+value~): normal(List of language value) | throw
+    let ownKeys = ? O.[[OwnPropertyKeys]]()
+    let results = « »
+    for each key in ownKeys
+      if key is a String then
+        let desc = ? O.[[GetOwnProperty]](key)
+        if desc is not undefined and desc.[[Enumerable]] is true then
+          if kind is ~key~ then
+            #append(key, results)
+          else
+            let value = ? Get(O, key)
+            if kind is ~value~ then
+              #append(value, results)
+            else
+              assert kind is ~key+value~
+              let entry = CreateArrayFromList(« key, value »)
+              #append(entry, results)
+    return results
+
+clause sec-getfunctionrealm
+
+  operation GetFunctionRealm(obj: function object): normal(Realm Record) | throw
+    if obj has slot [[Realm]] then
+      return obj.[[Realm]]
+    if obj is a bound function exotic object then
+      let boundTargetFunction = obj.[[BoundTargetFunction]]
+      return ? GetFunctionRealm(boundTargetFunction)
+    if obj is a Proxy exotic object then
+      perform ? ValidateNonRevokedProxy(obj)
+      let proxyTarget = obj.[[ProxyTarget]]
+      assert proxyTarget is a function object
+      return ? GetFunctionRealm(proxyTarget)
+    [step-getfunctionrealm-default-return] return #currentRealm()
+
+clause sec-copydataproperties
+
+  operation CopyDataProperties(target: Object, source: language value, excludedItems: List of property key): normal(~unused~) | throw
+    if source is one of (undefined, null) then return ~unused~
+    let from = ! ToObject(source)
+    let keys = ? from.[[OwnPropertyKeys]]()
+    for each nextKey in keys
+      let excluded = false
+      for each e in excludedItems
+        if SameValue(e, nextKey) is true then
+          set excluded = true
+      if excluded is false then
+        let desc = ? from.[[GetOwnProperty]](nextKey)
+        if desc is not undefined and desc.[[Enumerable]] is true then
+          let propValue = ? Get(from, nextKey)
+          perform ! CreateDataPropertyOrThrow(target, nextKey, propValue)
+    return ~unused~
+
+clause sec-privateelementfind
+
+  operation PrivateElementFind(O: Object, P: Private Name): PrivateElement | ~empty~
+    if some pe in O.[[PrivateElements]] satisfies (pe.[[Key]] is P) then
+      return pe
+    return ~empty~
+
+clause sec-privatefieldadd
+
+  operation PrivateFieldAdd(O: Object, P: Private Name, value: language value): normal(~unused~) | throw
+    if #hostIsBrowser() then
+      perform ? HostEnsureCanAddPrivateElement(O)
+    let entry = PrivateElementFind(O, P)
+    if entry is not ~empty~ then throw TypeError
+    #append(PrivateElement { [[Key]]: P, [[Kind]]: ~field~, [[Value]]: value }, O.[[PrivateElements]])
+    return ~unused~
+
+clause sec-privatemethodoraccessoradd
+
+  operation PrivateMethodOrAccessorAdd(O: Object, method: PrivateElement): normal(~unused~) | throw
+    assert method.[[Kind]] is one of (~method~, ~accessor~)
+    if #hostIsBrowser() then
+      perform ? HostEnsureCanAddPrivateElement(O)
+    let entry = PrivateElementFind(O, method.[[Key]])
+    if entry is not ~empty~ then throw TypeError
+    #append(method, O.[[PrivateElements]])
+    return ~unused~
+
+clause sec-hostensurecanaddprivateelement
+
+  host operation HostEnsureCanAddPrivateElement(O: Object): normal(~unused~) | throw
+
+clause sec-privateget
+
+  operation PrivateGet(O: Object, P: Private Name): normal(language value) | throw
+    let entry = PrivateElementFind(O, P)
+    if entry is ~empty~ then throw TypeError
+    if entry.[[Kind]] is one of (~field~, ~method~) then
+      return entry.[[Value]]
+    assert entry.[[Kind]] is ~accessor~
+    if entry.[[Get]] is undefined then throw TypeError
+    let getter = entry.[[Get]]
+    return ? Call(getter, O)
+
+clause sec-privateset
+
+  operation PrivateSet(O: Object, P: Private Name, value: language value): normal(~unused~) | throw
+    let entry = PrivateElementFind(O, P)
+    if entry is ~empty~ then throw TypeError
+    if entry.[[Kind]] is ~method~ then throw TypeError
+    if entry.[[Kind]] is ~field~ then
+      set entry.[[Value]] = value
+    else
+      assert entry.[[Kind]] is ~accessor~
+      if entry.[[Set]] is undefined then throw TypeError
+      let setter = entry.[[Set]]
+      perform ? Call(setter, O, « value »)
+    return ~unused~
+
+clause sec-definefield
+
+  operation DefineField(receiver: Object, fieldRecord: ClassFieldDefinition Record): normal(~unused~) | throw
+    let fieldName = fieldRecord.[[Name]]
+    let initializer = fieldRecord.[[Initializer]]
+    if initializer is not ~empty~ then
+      let initValue = ? Call(initializer, receiver)
+    else
+      let initValue = undefined
+    if fieldName is a Private Name then
+      perform ? PrivateFieldAdd(receiver, fieldName, initValue)
+    else
+      assert fieldName is a property key
+      perform ? CreateDataPropertyOrThrow(receiver, fieldName, initValue)
+    return ~unused~
+
+clause sec-initializeinstanceelements
+
+  operation InitializeInstanceElements(O: Object, constructor: ECMAScript function object | builtin function object): normal(~unused~) | throw
+    let methods = constructor.[[PrivateMethods]]
+    for each method in methods
+      perform ? PrivateMethodOrAccessorAdd(O, method)
+    let fields = constructor.[[Fields]]
+    for each fieldRecord in fields
+      perform ? DefineField(O, fieldRecord)
+    return ~unused~
+
+clause sec-add-value-to-keyed-group
+
+  operation AddValueToKeyedGroup(groups: List of Record { [[Key]]: language value, [[Elements]]: List of language value }, key: language value, value: language value): ~unused~
+    for each g in groups
+      if SameValue(g.[[Key]], key) is true then
+        assert exactly one h in groups satisfies (SameValue(h.[[Key]], key) is true)
+        #append(value, g.[[Elements]])
+        return ~unused~
+    let group = Record { [[Key]]: key, [[Elements]]: « value » }
+    #append(group, groups)
+    return ~unused~
+
+clause sec-groupby
+
+  operation GroupBy(items: language value, callback: language value, keyCoercion: ~property~ | ~collection~): normal(List of Record { [[Key]]: language value, [[Elements]]: List of language value }) | throw
+    perform ? RequireObjectCoercible(items)
+    if IsCallable(callback) is false then throw TypeError
+    let groups = « »
+    let iteratorRecord = ? GetIterator(items, ~sync~)
+    let k = 0
+    repeat
+      if k >= 2 ^ 53 - 1 then
+        let error = ThrowCompletion(#newError(~TypeError~))
+        return ? IteratorClose(iteratorRecord, error)
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then
+        return groups
+      let value = next
+      let key = Completion(Call(callback, undefined, « value, #toNumber(k) »))
+      IfAbruptCloseIterator(key, iteratorRecord)
+      if keyCoercion is ~property~ then
+        set key = Completion(ToPropertyKey(key))
+        IfAbruptCloseIterator(key, iteratorRecord)
+      else
+        assert keyCoercion is ~collection~
+        set key = CanonicalizeKeyedCollectionKey(key)
+      perform AddValueToKeyedGroup(groups, key, value)
+      set k = k + 1
+
+clause sec-getoptionsobject
+
+  operation GetOptionsObject(options: language value): normal(Object) | throw
+    if options is undefined then
+      return OrdinaryObjectCreate(null)
+    if options is an Object then
+      return options
+    throw TypeError
+
+clause sec-SetterThatIgnoresPrototypeProperties
+
+  operation SetterThatIgnoresPrototypeProperties(thisValue: language value, home: Object, p: property key, v: language value): normal(~unused~) | throw
+    if thisValue is not an Object then
+      throw TypeError
+    if SameValue(thisValue, home) is true then
+      note "Throwing here emulates assignment to a non-writable data property on the _home_ object in strict mode code."
+      throw TypeError
+    let desc = ? thisValue.[[GetOwnProperty]](p)
+    if desc is undefined then
+      perform ? CreateDataPropertyOrThrow(thisValue, p, v)
+    else
+      perform ? Set(thisValue, p, v, true)
+    return ~unused~

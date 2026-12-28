@@ -1,0 +1,5 @@
+sec-delete-operator-runtime-semantics-evaluation 2 4.5 3=user-code
+sec-delete-operator-runtime-semantics-evaluation 2 7 2=user-code
+sec-delete-operator-static-semantics-early-errors 1 e1 7=the 12=derived
+sec-delete-operator-static-semantics-early-errors 1 e2 0=recursive
+sec-typeof-operator-runtime-semantics-evaluation 2 12 @normative-optional

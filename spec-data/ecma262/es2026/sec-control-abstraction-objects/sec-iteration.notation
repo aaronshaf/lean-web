@@ -1,0 +1,407 @@
+clause sec-%iteratorhelperprototype%.next
+
+  function %IteratorHelperPrototype%.next()
+    untranscribed
+
+clause sec-%iteratorhelperprototype%.return
+
+  function %IteratorHelperPrototype%.return()
+    untranscribed
+
+clause sec-iterator
+
+  function Iterator()
+    if NewTarget is one of (undefined, #activeFunction()) then throw TypeError
+    return ? OrdinaryCreateFromConstructor(NewTarget, "%Iterator.prototype%")
+
+clause sec-iterator.concat
+
+  function Iterator.concat(rest items)
+    untranscribed
+
+clause sec-iterator.from
+
+  function Iterator.from(O)
+    let iteratorRecord = ? GetIteratorFlattenable(O, ~iterate-string-primitives~)
+    let hasInstance = ? OrdinaryHasInstance(%Iterator%, iteratorRecord.[[Iterator]])
+    if hasInstance is true then
+      return iteratorRecord.[[Iterator]]
+    let wrapper = OrdinaryObjectCreate(%WrapForValidIteratorPrototype%, « [[Iterated]] »)
+    set wrapper.[[Iterated]] = iteratorRecord
+    return wrapper
+
+clause sec-%wrapforvaliditeratorprototype%.next
+
+  function %WrapForValidIteratorPrototype%.next()
+    untranscribed
+
+clause sec-%wrapforvaliditeratorprototype%.return
+
+  function %WrapForValidIteratorPrototype%.return()
+    untranscribed
+
+clause sec-get-iterator.prototype.constructor
+
+  function get Iterator.prototype.constructor
+    return %Iterator%
+
+clause sec-set-iterator.prototype.constructor
+
+  function set Iterator.prototype.constructor(v)
+    untranscribed
+
+clause sec-iterator.prototype.drop
+
+  function Iterator.prototype.drop(limit)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    let numLimit = Completion(ToNumber(limit))
+    IfAbruptCloseIterator(numLimit, iterated)
+    if numLimit is NaN𝔽 then
+      let error = ThrowCompletion(#newError(~RangeError~))
+      return ? IteratorClose(iterated, error)
+    let integerLimit = ! ToIntegerOrInfinity(numLimit)
+    if integerLimit < 0 then
+      let error = ThrowCompletion(#newError(~RangeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let closure = closure() captures (iterated, integerLimit)
+      let remaining = integerLimit
+      while remaining > 0
+        if remaining != +∞ then
+          set remaining = remaining - 1
+        let next = ? IteratorStep(iterated)
+        if next is ~done~ then return ReturnCompletion(undefined)
+      repeat
+        let value = ? IteratorStepValue(iterated)
+        if value is ~done~ then return ReturnCompletion(undefined)
+        let completion = Completion(Yield(value))
+        IfAbruptCloseIterator(completion, iterated)
+    let result = CreateIteratorFromClosure(closure, "Iterator Helper", %IteratorHelperPrototype%, « [[UnderlyingIterators]] »)
+    set result.[[UnderlyingIterators]] = « iterated »
+    return result
+
+clause sec-iterator.prototype.every
+
+  function Iterator.prototype.every(predicate)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    if IsCallable(predicate) is false then
+      let error = ThrowCompletion(#newError(~TypeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let counter = 0
+    repeat
+      let value = ? IteratorStepValue(iterated)
+      if value is ~done~ then return true
+      let result = Completion(Call(predicate, undefined, « value, #toNumber(counter) »))
+      IfAbruptCloseIterator(result, iterated)
+      if ToBoolean(result) is false then return ? IteratorClose(iterated, NormalCompletion(false))
+      set counter = counter + 1
+
+clause sec-iterator.prototype.filter
+
+  function Iterator.prototype.filter(predicate)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    if IsCallable(predicate) is false then
+      let error = ThrowCompletion(#newError(~TypeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let closure = closure() captures (iterated, predicate)
+      let counter = 0
+      repeat
+        let value = ? IteratorStepValue(iterated)
+        if value is ~done~ then return ReturnCompletion(undefined)
+        let selected = Completion(Call(predicate, undefined, « value, #toNumber(counter) »))
+        IfAbruptCloseIterator(selected, iterated)
+        if ToBoolean(selected) is true then
+          let completion = Completion(Yield(value))
+          IfAbruptCloseIterator(completion, iterated)
+        set counter = counter + 1
+    let result = CreateIteratorFromClosure(closure, "Iterator Helper", %IteratorHelperPrototype%, « [[UnderlyingIterators]] »)
+    set result.[[UnderlyingIterators]] = « iterated »
+    return result
+
+clause sec-iterator.prototype.find
+
+  function Iterator.prototype.find(predicate)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    if IsCallable(predicate) is false then
+      let error = ThrowCompletion(#newError(~TypeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let counter = 0
+    repeat
+      let value = ? IteratorStepValue(iterated)
+      if value is ~done~ then return undefined
+      let result = Completion(Call(predicate, undefined, « value, #toNumber(counter) »))
+      IfAbruptCloseIterator(result, iterated)
+      if ToBoolean(result) is true then return ? IteratorClose(iterated, NormalCompletion(value))
+      set counter = counter + 1
+
+clause sec-iterator.prototype.flatmap
+
+  function Iterator.prototype.flatMap(mapper)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    if IsCallable(mapper) is false then
+      let error = ThrowCompletion(#newError(~TypeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let closure = closure() captures (iterated, mapper)
+      let counter = 0
+      repeat
+        let value = ? IteratorStepValue(iterated)
+        if value is ~done~ then return ReturnCompletion(undefined)
+        let mapped = Completion(Call(mapper, undefined, « value, #toNumber(counter) »))
+        IfAbruptCloseIterator(mapped, iterated)
+        let innerIterator = Completion(GetIteratorFlattenable(mapped, ~reject-primitives~))
+        IfAbruptCloseIterator(innerIterator, iterated)
+        let innerAlive = true
+        while innerAlive is true
+          let innerValue = Completion(IteratorStepValue(innerIterator))
+          IfAbruptCloseIterator(innerValue, iterated)
+          if innerValue is ~done~ then
+            set innerAlive = false
+          else
+            let completion = Completion(Yield(innerValue))
+            if completion is an abrupt then
+              let backupCompletion = Completion(IteratorClose(innerIterator, completion))
+              IfAbruptCloseIterator(backupCompletion, iterated)
+              return ? IteratorClose(iterated, completion)
+        set counter = counter + 1
+    let result = CreateIteratorFromClosure(closure, "Iterator Helper", %IteratorHelperPrototype%, « [[UnderlyingIterators]] »)
+    set result.[[UnderlyingIterators]] = « iterated »
+    return result
+
+clause sec-iterator.prototype.foreach
+
+  function Iterator.prototype.forEach(procedure)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    if IsCallable(procedure) is false then
+      let error = ThrowCompletion(#newError(~TypeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let counter = 0
+    repeat
+      let value = ? IteratorStepValue(iterated)
+      if value is ~done~ then return undefined
+      let result = Completion(Call(procedure, undefined, « value, #toNumber(counter) »))
+      IfAbruptCloseIterator(result, iterated)
+      set counter = counter + 1
+
+clause sec-iterator.prototype.map
+
+  function Iterator.prototype.map(mapper)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    if IsCallable(mapper) is false then
+      let error = ThrowCompletion(#newError(~TypeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let closure = closure() captures (iterated, mapper)
+      let counter = 0
+      repeat
+        let value = ? IteratorStepValue(iterated)
+        if value is ~done~ then return ReturnCompletion(undefined)
+        let mapped = Completion(Call(mapper, undefined, « value, #toNumber(counter) »))
+        IfAbruptCloseIterator(mapped, iterated)
+        let completion = Completion(Yield(mapped))
+        IfAbruptCloseIterator(completion, iterated)
+        set counter = counter + 1
+    let result = CreateIteratorFromClosure(closure, "Iterator Helper", %IteratorHelperPrototype%, « [[UnderlyingIterators]] »)
+    set result.[[UnderlyingIterators]] = « iterated »
+    return result
+
+clause sec-iterator.prototype.reduce
+
+  function Iterator.prototype.reduce(reducer, optional initialValue)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    if IsCallable(reducer) is false then
+      let error = ThrowCompletion(#newError(~TypeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    if initialValue is not present then
+      let accumulator = ? IteratorStepValue(iterated)
+      if accumulator is ~done~ then throw TypeError
+      let counter = 1
+    else
+      let accumulator = initialValue
+      let counter = 0
+    repeat
+      let value = ? IteratorStepValue(iterated)
+      if value is ~done~ then return accumulator
+      let result = Completion(Call(reducer, undefined, « accumulator, value, #toNumber(counter) »))
+      IfAbruptCloseIterator(result, iterated)
+      set accumulator = result
+      set counter = counter + 1
+
+clause sec-iterator.prototype.some
+
+  function Iterator.prototype.some(predicate)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    if IsCallable(predicate) is false then
+      let error = ThrowCompletion(#newError(~TypeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let counter = 0
+    repeat
+      let value = ? IteratorStepValue(iterated)
+      if value is ~done~ then return false
+      let result = Completion(Call(predicate, undefined, « value, #toNumber(counter) »))
+      IfAbruptCloseIterator(result, iterated)
+      if ToBoolean(result) is true then return ? IteratorClose(iterated, NormalCompletion(true))
+      set counter = counter + 1
+
+clause sec-iterator.prototype.take
+
+  function Iterator.prototype.take(limit)
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = Iterator Record { [[Iterator]]: O, [[NextMethod]]: undefined, [[Done]]: false }
+    let numLimit = Completion(ToNumber(limit))
+    IfAbruptCloseIterator(numLimit, iterated)
+    if numLimit is NaN𝔽 then
+      let error = ThrowCompletion(#newError(~RangeError~))
+      return ? IteratorClose(iterated, error)
+    let integerLimit = ! ToIntegerOrInfinity(numLimit)
+    if integerLimit < 0 then
+      let error = ThrowCompletion(#newError(~RangeError~))
+      return ? IteratorClose(iterated, error)
+    set iterated = ? GetIteratorDirect(O)
+    let closure = closure() captures (iterated, integerLimit)
+      let remaining = integerLimit
+      repeat
+        if remaining = 0 then
+          return ? IteratorClose(iterated, ReturnCompletion(undefined))
+        if remaining != +∞ then
+          set remaining = remaining - 1
+        let value = ? IteratorStepValue(iterated)
+        if value is ~done~ then return ReturnCompletion(undefined)
+        let completion = Completion(Yield(value))
+        IfAbruptCloseIterator(completion, iterated)
+    let result = CreateIteratorFromClosure(closure, "Iterator Helper", %IteratorHelperPrototype%, « [[UnderlyingIterators]] »)
+    set result.[[UnderlyingIterators]] = « iterated »
+    return result
+
+clause sec-iterator.prototype.toarray
+
+  function Iterator.prototype.toArray()
+    let O = this
+    if O is not an Object then throw TypeError
+    let iterated = ? GetIteratorDirect(O)
+    let items = « »
+    repeat
+      let value = ? IteratorStepValue(iterated)
+      if value is ~done~ then return CreateArrayFromList(items)
+      #append(value, items)
+
+clause sec-iterator.prototype-%symbol.iterator%
+
+  function Iterator.prototype [ %Symbol.iterator% ] ()
+    return this
+
+clause sec-get-iterator.prototype-%symbol.tostringtag%
+
+  function get Iterator.prototype [ %Symbol.toStringTag% ]
+    return "Iterator"
+
+clause sec-set-iterator.prototype-%symbol.tostringtag%
+
+  function set Iterator.prototype [ %Symbol.toStringTag% ] (v)
+    untranscribed
+
+clause sec-%asynciteratorprototype%-%symbol.asynciterator%
+
+  function %AsyncIteratorPrototype% [ %Symbol.asyncIterator% ] ()
+    return this
+
+clause sec-createasyncfromsynciterator
+
+  operation CreateAsyncFromSyncIterator(syncIteratorRecord: Iterator Record): Iterator Record
+    let asyncIterator = OrdinaryObjectCreate(%AsyncFromSyncIteratorPrototype%, « [[SyncIteratorRecord]] »)
+    set asyncIterator.[[SyncIteratorRecord]] = syncIteratorRecord
+    let nextMethod = ! Get(asyncIterator, "next")
+    let iteratorRecord = Iterator Record { [[Iterator]]: asyncIterator, [[NextMethod]]: nextMethod, [[Done]]: false }
+    return iteratorRecord
+
+clause sec-%asyncfromsynciteratorprototype%.next
+
+  function %AsyncFromSyncIteratorPrototype%.next(optional value)
+    let O = this
+    assert O is an Object with slot [[SyncIteratorRecord]]
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let syncIteratorRecord = O.[[SyncIteratorRecord]]
+    if value is present then
+      let result = Completion(IteratorNext(syncIteratorRecord, value))
+    else
+      let result = Completion(IteratorNext(syncIteratorRecord))
+    IfAbruptRejectPromise(result, promiseCapability)
+    return AsyncFromSyncIteratorContinuation(result, promiseCapability, syncIteratorRecord, true)
+
+clause sec-%asyncfromsynciteratorprototype%.return
+
+  function %AsyncFromSyncIteratorPrototype%.return(optional value)
+    let O = this
+    assert O is an Object with slot [[SyncIteratorRecord]]
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let syncIteratorRecord = O.[[SyncIteratorRecord]]
+    let syncIterator = syncIteratorRecord.[[Iterator]]
+    let return = Completion(GetMethod(syncIterator, "return"))
+    IfAbruptRejectPromise(return, promiseCapability)
+    if return is undefined then
+      let iteratorResult = CreateIteratorResultObject(value, true)
+      perform ! Call(promiseCapability.[[Resolve]], undefined, « iteratorResult »)
+      return promiseCapability.[[Promise]]
+    if value is present then
+      let result = Completion(Call(return, syncIterator, « value »))
+    else
+      let result = Completion(Call(return, syncIterator))
+    IfAbruptRejectPromise(result, promiseCapability)
+    if result is not an Object then
+      perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
+      return promiseCapability.[[Promise]]
+    return AsyncFromSyncIteratorContinuation(result, promiseCapability, syncIteratorRecord, false)
+
+clause sec-%asyncfromsynciteratorprototype%.throw
+
+  function %AsyncFromSyncIteratorPrototype%.throw(optional value)
+    let O = this
+    assert O is an Object with slot [[SyncIteratorRecord]]
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let syncIteratorRecord = O.[[SyncIteratorRecord]]
+    let syncIterator = syncIteratorRecord.[[Iterator]]
+    let throw = Completion(GetMethod(syncIterator, "throw"))
+    IfAbruptRejectPromise(throw, promiseCapability)
+    if throw is undefined then
+      note "If _syncIterator_ does not have a `throw` method, close it to give it a chance to clean up before we reject the capability."
+      let closeCompletion = NormalCompletion(~empty~)
+      let result = Completion(IteratorClose(syncIteratorRecord, closeCompletion))
+      IfAbruptRejectPromise(result, promiseCapability)
+      note "The next step throws a *TypeError* to indicate that there was a protocol violation: _syncIterator_ does not have a `throw` method."
+      note "If closing _syncIterator_ does not throw then the result of that operation is ignored, even if it yields a rejected promise."
+      perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
+      return promiseCapability.[[Promise]]
+    if value is present then
+      let result = Completion(Call(throw, syncIterator, « value »))
+    else
+      let result = Completion(Call(throw, syncIterator))
+    IfAbruptRejectPromise(result, promiseCapability)
+    if result is not an Object then
+      perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
+      return promiseCapability.[[Promise]]
+    return AsyncFromSyncIteratorContinuation(result, promiseCapability, syncIteratorRecord, true)

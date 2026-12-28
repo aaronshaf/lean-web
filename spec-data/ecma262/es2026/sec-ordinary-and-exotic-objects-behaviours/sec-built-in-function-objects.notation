@@ -1,0 +1,58 @@
+clause sec-built-in-function-objects-call-thisargument-argumentslist
+
+  internal method [[Call]](thisArgument: language value, argumentsList: List of language value): normal(language value) | throw for builtin function object as F
+    return ? BuiltinCallOrConstruct(F, thisArgument, argumentsList, undefined)
+
+clause sec-built-in-function-objects-construct-argumentslist-newtarget
+
+  internal method [[Construct]](argumentsList: List of language value, newTarget: constructor): normal(Object) | throw for builtin function object as F
+    let result = ? BuiltinCallOrConstruct(F, ~uninitialized~, argumentsList, newTarget)
+    assert result is an Object
+    return result
+
+clause sec-builtincallorconstruct
+
+  operation BuiltinCallOrConstruct(F: builtin function object, thisArgument: language value | ~uninitialized~, argumentsList: List of language value, newTarget: constructor | undefined): normal(language value) | throw
+    let callerContext = #runningContext()
+    if not #isSuspended(callerContext) then #suspend(callerContext)
+    let calleeContext = #newContext()
+    set #component(calleeContext, ~Function~) = F
+    let calleeRealm = F.[[Realm]]
+    set #component(calleeContext, ~Realm~) = calleeRealm
+    set #component(calleeContext, ~ScriptOrModule~) = null
+    #initializeContext(calleeContext)
+    #pushContext(calleeContext)
+    if F.[[Async]] is true then
+      let promiseCapability = ! NewPromiseCapability(%Promise%)
+      let resultsClosure = closure() captures (F, thisArgument, argumentsList, newTarget)
+        let result = #evaluateBuiltin(F, thisArgument, argumentsList, newTarget)
+        note "If _F_ is defined in this document, “the specification of _F_” is the behaviour specified for it via algorithm steps or other means."
+        return Completion(result)
+      perform AsyncFunctionStart(promiseCapability, resultsClosure)
+      #restoreContext(calleeContext, callerContext)
+      return promiseCapability.[[Promise]]
+    [step-call-builtin-function-result] let result = #evaluateBuiltin(F, thisArgument, argumentsList, newTarget)
+    note "If _F_ is defined in this document, “the specification of _F_” is the behaviour specified for it via algorithm steps or other means."
+    #restoreContext(calleeContext, callerContext)
+    return ? result
+
+clause sec-createbuiltinfunction
+
+  operation CreateBuiltinFunction(behaviour: Abstract Closure | algorithm steps | algorithm steps, length: nonnegative integer | +∞, name: property key | Private Name, additionalInternalSlotsList: List of internal slot name, optional realm: Realm Record, optional prototype: Object | null, optional prefix: String, optional async: Boolean): builtin function object
+    if realm is not present then set realm = #currentRealm()
+    if prototype is not present then set prototype = realm.[[Intrinsics]].[[%Function.prototype%]]
+    if async is not present then set async = false
+    let internalSlotsList = #slotsOf(~built-in function object~)
+    #appendAll(additionalInternalSlotsList, internalSlotsList)
+    let func = #newBuiltinFunction(behaviour, internalSlotsList)
+    set func.[[Async]] = async
+    set func.[[Prototype]] = prototype
+    set func.[[Extensible]] = true
+    set func.[[Realm]] = realm
+    set func.[[InitialName]] = null
+    perform SetFunctionLength(func, length)
+    if prefix is not present then
+      perform SetFunctionName(func, name)
+    else
+      perform SetFunctionName(func, name, prefix)
+    return func

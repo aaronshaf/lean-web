@@ -1,0 +1,338 @@
+clause sec-toprimitive
+
+  operation ToPrimitive(input: language value, optional preferredType: ~string~ | ~number~): normal(language value) | throw
+    if input is an Object then
+      let exoticToPrim = ? GetMethod(input, %Symbol.toPrimitive%)
+      if exoticToPrim is not undefined then
+        if preferredType is not present then
+          let hint = "default"
+        else if preferredType is ~string~ then
+          let hint = "string"
+        else
+          assert preferredType is ~number~
+          let hint = "number"
+        let result = ? Call(exoticToPrim, input, « hint »)
+        if result is not an Object then return result
+        throw TypeError
+      if preferredType is not present then set preferredType = ~number~
+      return ? OrdinaryToPrimitive(input, preferredType)
+    return input
+
+clause sec-ordinarytoprimitive
+
+  operation OrdinaryToPrimitive(O: Object, hint: ~string~ | ~number~): normal(language value) | throw
+    if hint is ~string~ then
+      let methodNames = « "toString", "valueOf" »
+    else
+      let methodNames = « "valueOf", "toString" »
+    for each name in methodNames
+      let method = ? Get(O, name)
+      if IsCallable(method) is true then
+        let result = ? Call(method, O)
+        if result is not an Object then return result
+    throw TypeError
+
+clause sec-toboolean
+
+  operation ToBoolean(argument: language value): Boolean
+    if argument is a Boolean then return argument
+    if argument is one of (undefined, null, +0𝔽, -0𝔽, NaN𝔽, 0ℤ, "") then return false
+    [step-to-boolean-web-compat-insertion-point] if #hostSupports(~sec-IsHTMLDDA-internal-slot~) then
+      if argument is an Object and argument has slot [[IsHTMLDDA]] then return false
+    return true
+
+clause sec-tonumeric
+
+  operation ToNumeric(value: language value): normal(Number | BigInt) | throw
+    let primValue = ? ToPrimitive(value, ~number~)
+    if primValue is a BigInt then return primValue
+    return ? ToNumber(primValue)
+
+clause sec-tonumber
+
+  operation ToNumber(argument: language value): normal(Number) | throw
+    if argument is a Number then return argument
+    if argument is a (Symbol | BigInt) then throw TypeError
+    if argument is undefined then return NaN𝔽
+    if argument is one of (null, false) then return +0𝔽
+    if argument is true then return 1𝔽
+    if argument is a String then return StringToNumber(argument)
+    assert argument is an Object
+    let primValue = ? ToPrimitive(argument, ~number~)
+    assert primValue is not an Object
+    return ? ToNumber(primValue)
+
+clause sec-tonumber-applied-to-the-string-type
+
+  grammar
+    StringNumericLiteral :::
+      StrWhiteSpace?
+      StrWhiteSpace? StrNumericLiteral StrWhiteSpace?
+
+    StrWhiteSpace :::
+      StrWhiteSpaceChar StrWhiteSpace?
+
+    StrWhiteSpaceChar :::
+      WhiteSpace
+      LineTerminator
+
+    StrNumericLiteral :::
+      StrDecimalLiteral
+      NonDecimalIntegerLiteral[~Sep]
+
+    StrDecimalLiteral :::
+      StrUnsignedDecimalLiteral
+      `+` StrUnsignedDecimalLiteral
+      `-` StrUnsignedDecimalLiteral
+
+    StrUnsignedDecimalLiteral :::
+      `Infinity`
+      DecimalDigits[~Sep] `.` DecimalDigits[~Sep]? ExponentPart[~Sep]?
+      `.` DecimalDigits[~Sep] ExponentPart[~Sep]?
+      DecimalDigits[~Sep] ExponentPart[~Sep]?
+
+clause sec-stringtonumber
+
+  operation StringToNumber(str: String): Number
+    let literal = ParseText(str, symbol |StringNumericLiteral|)
+    if literal is a List of SyntaxError object then return NaN𝔽
+    return StringNumericValue of literal
+
+clause sec-runtime-semantics-stringnumericvalue
+
+  sdo StringNumericValue(): Number
+
+  rule StringNumericLiteral ::: StrWhiteSpace?
+    return +0𝔽
+
+  rule StringNumericLiteral ::: StrWhiteSpace? StrNumericLiteral StrWhiteSpace?
+    return StringNumericValue of |StrNumericLiteral|
+
+  rule StrNumericLiteral ::: NonDecimalIntegerLiteral
+    return #toNumber(MV of |NonDecimalIntegerLiteral|)
+
+  rule StrDecimalLiteral ::: `-` StrUnsignedDecimalLiteral
+    let a = StringNumericValue of |StrUnsignedDecimalLiteral|
+    if a is +0𝔽 then return -0𝔽
+    return - a
+
+  rule StrUnsignedDecimalLiteral ::: `Infinity`
+    return +∞𝔽
+
+  rule StrUnsignedDecimalLiteral ::: DecimalDigits `.` DecimalDigits? ExponentPart?
+    let a = MV of |DecimalDigits|^1
+    if |DecimalDigits|^2 is present then
+      let b = MV of |DecimalDigits|^2
+      let n = #codePointCount(|DecimalDigits|^2)
+    else
+      let b = 0
+      let n = 0
+    if |ExponentPart| is present then let e = MV of |ExponentPart| else let e = 0
+    return RoundMVResult((a + b * 10 ^ - n) * 10 ^ e)
+
+  rule StrUnsignedDecimalLiteral ::: `.` DecimalDigits ExponentPart?
+    let b = MV of |DecimalDigits|
+    if |ExponentPart| is present then let e = MV of |ExponentPart| else let e = 0
+    let n = #codePointCount(|DecimalDigits|)
+    return RoundMVResult(b * 10 ^ (e - n))
+
+  rule StrUnsignedDecimalLiteral ::: DecimalDigits ExponentPart?
+    let a = MV of |DecimalDigits|
+    if |ExponentPart| is present then let e = MV of |ExponentPart| else let e = 0
+    return RoundMVResult(a * 10 ^ e)
+
+clause sec-roundmvresult
+
+  operation RoundMVResult(n: mathematical value): Number
+    if #hasAtMostDigits(n, 20) then return #toNumber(n)
+    let option1 = #roundDownDigits(n)
+    let option2 = #roundUpDigits(n)
+    let chosen = #implementationChoice(option1, option2)
+    return #toNumber(chosen)
+
+clause sec-tointegerorinfinity
+
+  operation ToIntegerOrInfinity(argument: language value): normal(integer | +∞ | -∞) | throw
+    let number = ? ToNumber(argument)
+    if number is one of (NaN𝔽, +0𝔽, -0𝔽) then return 0
+    if number is +∞𝔽 then return +∞
+    if number is -∞𝔽 then return -∞
+    return #truncate(#toMath(number))
+
+clause sec-toint32
+
+  operation ToInt32(argument: language value): normal(integral Number) | throw
+    let number = ? ToNumber(argument)
+    if not #isFinite(number) or number is one of (+0𝔽, -0𝔽) then return +0𝔽
+    let int = #truncate(#toMath(number))
+    let int32bit = int modulo 2 ^ 32
+    if int32bit >= 2 ^ 31 then return #toNumber(int32bit - 2 ^ 32)
+    return #toNumber(int32bit)
+
+clause sec-touint32
+
+  operation ToUint32(argument: language value): normal(integral Number) | throw
+    let number = ? ToNumber(argument)
+    if not #isFinite(number) or number is one of (+0𝔽, -0𝔽) then return +0𝔽
+    let int = #truncate(#toMath(number))
+    let int32bit = int modulo 2 ^ 32
+    [step-touint32-return] return #toNumber(int32bit)
+
+clause sec-toint16
+
+  operation ToInt16(argument: language value): normal(integral Number) | throw
+    let number = ? ToNumber(argument)
+    if not #isFinite(number) or number is one of (+0𝔽, -0𝔽) then return +0𝔽
+    let int = #truncate(#toMath(number))
+    let int16bit = int modulo 2 ^ 16
+    if int16bit >= 2 ^ 15 then return #toNumber(int16bit - 2 ^ 16)
+    return #toNumber(int16bit)
+
+clause sec-touint16
+
+  operation ToUint16(argument: language value): normal(integral Number) | throw
+    let number = ? ToNumber(argument)
+    if not #isFinite(number) or number is one of (+0𝔽, -0𝔽) then return +0𝔽
+    let int = #truncate(#toMath(number))
+    [step-touint16-mod] let int16bit = int modulo 2 ^ 16
+    return #toNumber(int16bit)
+
+clause sec-toint8
+
+  operation ToInt8(argument: language value): normal(integral Number) | throw
+    let number = ? ToNumber(argument)
+    if not #isFinite(number) or number is one of (+0𝔽, -0𝔽) then return +0𝔽
+    let int = #truncate(#toMath(number))
+    let int8bit = int modulo 2 ^ 8
+    if int8bit >= 2 ^ 7 then return #toNumber(int8bit - 2 ^ 8)
+    return #toNumber(int8bit)
+
+clause sec-touint8
+
+  operation ToUint8(argument: language value): normal(integral Number) | throw
+    let number = ? ToNumber(argument)
+    if not #isFinite(number) or number is one of (+0𝔽, -0𝔽) then return +0𝔽
+    let int = #truncate(#toMath(number))
+    let int8bit = int modulo 2 ^ 8
+    return #toNumber(int8bit)
+
+clause sec-touint8clamp
+
+  operation ToUint8Clamp(argument: language value): normal(integral Number) | throw
+    let number = ? ToNumber(argument)
+    if number is NaN𝔽 then return +0𝔽
+    let mv = #toExtendedMath(number)
+    let clamped = #clamp(mv, 0, 255)
+    let f = #floor(clamped)
+    if clamped < f + 0.5 then return #toNumber(f)
+    if clamped > f + 0.5 then return #toNumber(f + 1)
+    if #isEven(f) then return #toNumber(f)
+    return #toNumber(f + 1)
+
+clause sec-tobigint
+
+  operation ToBigInt(argument: language value): normal(BigInt) | throw
+    untranscribed
+
+clause sec-stringtobigint
+
+  operation StringToBigInt(str: String): BigInt | undefined
+    let literal = ParseText(str, symbol |StringIntegerLiteral|)
+    if literal is a List of SyntaxError object then return undefined
+    let mv = MV of literal
+    assert mv is an integer
+    return #toBigInt(mv)
+
+clause sec-stringintegerliteral-grammar
+
+  grammar
+    StringIntegerLiteral :::
+      StrWhiteSpace?
+      StrWhiteSpace? StrIntegerLiteral StrWhiteSpace?
+
+    StrIntegerLiteral :::
+      SignedInteger[~Sep]
+      NonDecimalIntegerLiteral[~Sep]
+
+clause sec-runtime-semantics-mv-for-stringintegerliteral
+
+  rules MV
+
+  rule StringIntegerLiteral ::: StrWhiteSpace?
+    return 0
+
+  rule StringIntegerLiteral ::: StrWhiteSpace? StrIntegerLiteral StrWhiteSpace?
+    return MV of |StrIntegerLiteral|
+
+clause sec-tobigint64
+
+  operation ToBigInt64(argument: language value): normal(BigInt) | throw
+    let n = ? ToBigInt(argument)
+    let int64bit = #toMath(n) modulo 2 ^ 64
+    if int64bit >= 2 ^ 63 then return #toBigInt(int64bit - 2 ^ 64)
+    return #toBigInt(int64bit)
+
+clause sec-tobiguint64
+
+  operation ToBigUint64(argument: language value): normal(BigInt) | throw
+    let n = ? ToBigInt(argument)
+    let int64bit = #toMath(n) modulo 2 ^ 64
+    return #toBigInt(int64bit)
+
+clause sec-tostring
+
+  operation ToString(argument: language value): normal(String) | throw
+    if argument is a String then return argument
+    if argument is a Symbol then throw TypeError
+    if argument is undefined then return "undefined"
+    if argument is null then return "null"
+    if argument is true then return "true"
+    if argument is false then return "false"
+    if argument is a Number then return Number::toString(argument, 10)
+    if argument is a BigInt then return BigInt::toString(argument, 10)
+    assert argument is an Object
+    let primValue = ? ToPrimitive(argument, ~string~)
+    assert primValue is not an Object
+    return ? ToString(primValue)
+
+clause sec-toobject
+
+  operation ToObject(argument: language value): normal(Object) | throw
+    if argument is one of (undefined, null) then throw TypeError
+    if argument is a Boolean then return #newWrapper(~Boolean~, [[BooleanData]], argument)
+    if argument is a Number then return #newWrapper(~Number~, [[NumberData]], argument)
+    if argument is a String then return #newWrapper(~String~, [[StringData]], argument)
+    if argument is a Symbol then return #newWrapper(~Symbol~, [[SymbolData]], argument)
+    if argument is a BigInt then return #newWrapper(~BigInt~, [[BigIntData]], argument)
+    assert argument is an Object
+    return argument
+
+clause sec-topropertykey
+
+  operation ToPropertyKey(argument: language value): normal(property key) | throw
+    let key = ? ToPrimitive(argument, ~string~)
+    if key is a Symbol then
+      return key
+    return ! ToString(key)
+
+clause sec-tolength
+
+  operation ToLength(argument: language value): normal(nonnegative integral Number) | throw
+    let len = ? ToIntegerOrInfinity(argument)
+    if len <= 0 then return +0𝔽
+    return #toNumber(#min(len, 2 ^ 53 - 1))
+
+clause sec-canonicalnumericindexstring
+
+  operation CanonicalNumericIndexString(argument: String): Number | undefined
+    if argument is "-0" then return -0𝔽
+    let n = ! ToNumber(argument)
+    if ! ToString(n) is argument then return n
+    return undefined
+
+clause sec-toindex
+
+  operation ToIndex(value: language value): normal(nonnegative integer) | throw
+    let integer = ? ToIntegerOrInfinity(value)
+    if integer < 0 or integer > 2 ^ 53 - 1 then throw RangeError
+    return integer

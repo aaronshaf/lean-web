@@ -1,0 +1,365 @@
+  <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots">
+    <h1>Ordinary Object Internal Methods and Internal Slots</h1>
+    <p>All ordinary objects have an internal slot called [[Prototype]]. The value of this internal slot is either *null* or an object and is used for implementing inheritance. Assume a property named _P_ is missing from an ordinary object _O_ but exists on its [[Prototype]] object. If _P_ refers to a data property on the [[Prototype]] object, _O_ inherits it for get access, making it behave as if _P_ was a property of _O_. If _P_ refers to a writable data property on the [[Prototype]] object, set access of _P_ on _O_ creates a new data property named _P_ on _O_. If _P_ refers to a non-writable data property on the [[Prototype]] object, set access of _P_ on _O_ fails. If _P_ refers to an accessor property on the [[Prototype]] object, the accessor is inherited by _O_ for both get access and set access.</p>
+    <p>Every ordinary object has a Boolean-valued [[Extensible]] internal slot which is used to fulfill the extensibility-related internal method invariants specified in <emu-xref href="#sec-invariants-of-the-essential-internal-methods"></emu-xref>. Namely, once the value of an object's [[Extensible]] internal slot has been set to *false*, it is no longer possible to add properties to the object, to modify the value of the object's [[Prototype]] internal slot, or to subsequently change the value of [[Extensible]] to *true*.</p>
+    <p>In the following algorithm descriptions, assume _O_ is an ordinary object, _P_ is a property key value, _V_ is any ECMAScript language value, and _Desc_ is a Property Descriptor record.</p>
+    <p>Each ordinary object internal method delegates to a similarly-named abstract operation. If such an abstract operation depends on another internal method, then the internal method is invoked on _O_ rather than calling the similarly-named abstract operation directly. These semantics ensure that exotic objects have their overridden internal methods invoked when ordinary object internal methods are applied to them.</p>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-getprototypeof" type="internal method">
+      <h1>{{header}}</h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinarygetprototypeof" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-setprototypeof-v" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinarysetprototypeof" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>The loop in step <emu-xref href="#step-ordinarysetprototypeof-loop"></emu-xref> guarantees that there will be no cycles in any prototype chain that only includes objects that use the ordinary object definitions for [[GetPrototypeOf]] and [[SetPrototypeOf]].</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-isextensible" type="internal method">
+      <h1>{{header}}</h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinaryisextensible" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-preventextensions" type="internal method">
+      <h1>{{header}}</h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinarypreventextensions" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-getownproperty-p" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinarygetownproperty" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-defineownproperty-p-desc" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinarydefineownproperty" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-iscompatiblepropertydescriptor" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-validateandapplypropertydescriptor" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It returns *true* if and only if _Desc_ can be applied as the property of an object with specified _extensibility_ and current property _current_ while upholding <emu-xref href="#sec-invariants-of-the-essential-internal-methods">invariants</emu-xref>. When such application is possible and _O_ is not *undefined*, it is performed for the property named _P_ (which is created if necessary).</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-hasproperty-p" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinaryhasproperty" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-get-p-receiver" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinaryget" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-set-p-v-receiver" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinaryset" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-ordinarysetwithowndescriptor" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-delete-p" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinarydelete" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinary-object-internal-methods-and-internal-slots-ownpropertykeys" type="internal method">
+      <h1>{{header}}</h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-ordinaryownpropertykeys" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinaryobjectcreate" type="abstract operation" oldids="sec-objectcreate">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It is used to specify the runtime creation of new ordinary objects. _additionalInternalSlotsList_ contains the names of additional internal slots that must be defined as part of the object, beyond [[Prototype]] and [[Extensible]]. If _additionalInternalSlotsList_ is not provided, a new empty List is used.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-note>
+        <p>Although OrdinaryObjectCreate does little more than call MakeBasicObject, its use communicates the intention to create an ordinary object, and not an exotic one. Thus, within this specification, it is not called by any algorithm that subsequently modifies the internal methods of the object in ways that would make the result non-ordinary. Operations that create exotic objects invoke MakeBasicObject directly.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinarycreatefromconstructor" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It creates an ordinary object whose [[Prototype]] value is retrieved from a constructor's *"prototype"* property, if it exists. Otherwise the intrinsic named by _intrinsicDefaultProto_ is used for [[Prototype]]. _internalSlotsList_ contains the names of additional internal slots that must be defined as part of the object. If _internalSlotsList_ is not provided, a new empty List is used.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-getprototypefromconstructor" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It determines the [[Prototype]] value that should be used to create an object corresponding to a specific constructor. The value is retrieved from the constructor's *"prototype"* property, if it exists. Otherwise the intrinsic named by _intrinsicDefaultProto_ is used for [[Prototype]].</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>If _constructor_ does not supply a [[Prototype]] value, the default value that is used is obtained from the realm of the _constructor_ function rather than from the running execution context.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-requireinternalslot" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It throws an exception unless _O_ is an Object and has the given internal slot.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

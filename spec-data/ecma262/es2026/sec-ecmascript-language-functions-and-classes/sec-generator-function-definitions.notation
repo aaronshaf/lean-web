@@ -1,0 +1,174 @@
+clause sec-generator-function-definitions
+
+  grammar
+    GeneratorDeclaration[Yield, Await, Default] :
+      `function` `*` BindingIdentifier[?Yield, ?Await] `(` FormalParameters[+Yield, ~Await] `)` `{` GeneratorBody `}`
+      [+Default] `function` `*` `(` FormalParameters[+Yield, ~Await] `)` `{` GeneratorBody `}`
+
+    GeneratorExpression :
+      `function` `*` BindingIdentifier[+Yield, ~Await]? `(` FormalParameters[+Yield, ~Await] `)` `{` GeneratorBody `}`
+
+    GeneratorMethod[Yield, Await] :
+      `*` ClassElementName[?Yield, ?Await] `(` UniqueFormalParameters[+Yield, ~Await] `)` `{` GeneratorBody `}`
+
+    GeneratorBody :
+      FunctionBody[+Yield, ~Await]
+
+    YieldExpression[In, Await] :
+      `yield`
+      `yield` [no LineTerminator here] AssignmentExpression[?In, +Yield, ?Await]
+      `yield` [no LineTerminator here] `*` AssignmentExpression[?In, +Yield, ?Await]
+
+clause sec-generator-function-definitions-static-semantics-early-errors
+
+  errors GeneratorMethod : `*` ClassElementName `(` UniqueFormalParameters `)` `{` GeneratorBody `}`
+    error if HasDirectSuper of symbol |GeneratorMethod| is true
+    error if Contains of |UniqueFormalParameters| with (symbol |YieldExpression|) is true
+    error if FunctionBodyContainsUseStrict of |GeneratorBody| is true and IsSimpleParameterList of |UniqueFormalParameters| is false
+    error if some name in BoundNames of |UniqueFormalParameters| satisfies (LexicallyDeclaredNames of |GeneratorBody| contains name)
+
+  errors GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+  errors GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+  errors GeneratorExpression : `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` GeneratorBody `}`
+    when IsStrict(|FormalParameters|) is true: rules of ⟨UniqueFormalParameters : FormalParameters⟩
+    when |BindingIdentifier| is present and IsStrict(|BindingIdentifier|) is true: error if StringValue of |BindingIdentifier| is one of ("eval", "arguments")
+    error if FunctionBodyContainsUseStrict of |GeneratorBody| is true and IsSimpleParameterList of |FormalParameters| is false
+    error if some name in BoundNames of |FormalParameters| satisfies (LexicallyDeclaredNames of |GeneratorBody| contains name)
+    error if Contains of |FormalParameters| with (symbol |YieldExpression|) is true
+    error if Contains of |FormalParameters| with (symbol |SuperProperty|) is true
+    error if Contains of |GeneratorBody| with (symbol |SuperProperty|) is true
+    error if Contains of |FormalParameters| with (symbol |SuperCall|) is true
+    error if Contains of |GeneratorBody| with (symbol |SuperCall|) is true
+
+clause sec-runtime-semantics-evaluategeneratorbody
+
+  sdo EvaluateGeneratorBody(functionObject: ECMAScript function object, argumentsList: List of language value): throw | return
+
+  rule GeneratorBody : FunctionBody
+    perform ? FunctionDeclarationInstantiation(functionObject, argumentsList)
+    let G = ? OrdinaryCreateFromConstructor(functionObject, "%GeneratorPrototype%", « [[GeneratorState]], [[GeneratorContext]], [[GeneratorBrand]] »)
+    set G.[[GeneratorBrand]] = ~empty~
+    set G.[[GeneratorState]] = ~suspended-start~
+    perform GeneratorStart(G, |FunctionBody|)
+    return ReturnCompletion(G)
+
+clause sec-runtime-semantics-instantiategeneratorfunctionobject
+
+  sdo InstantiateGeneratorFunctionObject(env: Environment Record, privateEnv: PrivateEnvironment Record | null): ECMAScript function object
+
+  rule GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+    let name = StringValue of |BindingIdentifier|
+    let sourceText = #sourceText(symbol |GeneratorDeclaration|)
+    let F = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |FormalParameters|, |GeneratorBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(F, name)
+    let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return F
+
+  rule GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+    let sourceText = #sourceText(symbol |GeneratorDeclaration|)
+    let F = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |FormalParameters|, |GeneratorBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(F, "default")
+    let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return F
+
+clause sec-runtime-semantics-instantiategeneratorfunctionexpression
+
+  sdo InstantiateGeneratorFunctionExpression(optional name: property key | Private Name): ECMAScript function object
+
+  rule GeneratorExpression : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+    if name is not present then set name = ""
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |GeneratorExpression|)
+    let closure = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |FormalParameters|, |GeneratorBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(closure, name)
+    let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(closure, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return closure
+
+  rule GeneratorExpression : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+    assert name is not present
+    set name = StringValue of |BindingIdentifier|
+    let outerEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let funcEnv = NewDeclarativeEnvironment(outerEnv)
+    perform ! funcEnv.CreateImmutableBinding(name, false)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |GeneratorExpression|)
+    let closure = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |FormalParameters|, |GeneratorBody|, ~non-lexical-this~, funcEnv, privateEnv)
+    perform SetFunctionName(closure, name)
+    let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(closure, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    perform ! funcEnv.InitializeBinding(name, closure)
+    return closure
+
+clause sec-generator-function-definitions-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule GeneratorExpression : `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` GeneratorBody `}`
+    return InstantiateGeneratorFunctionExpression of symbol |GeneratorExpression|
+
+  rule YieldExpression : `yield`
+    return ? Yield(undefined)
+
+  rule YieldExpression : `yield` AssignmentExpression
+    let exprRef = ? Evaluation of |AssignmentExpression|
+    let value = ? GetValue(exprRef)
+    return ? Yield(value)
+
+  rule YieldExpression : `yield` `*` AssignmentExpression
+    let generatorKind = GetGeneratorKind()
+    assert generatorKind is one of (~sync~, ~async~)
+    let exprRef = ? Evaluation of |AssignmentExpression|
+    let value = ? GetValue(exprRef)
+    let iteratorRecord = ? GetIterator(value, generatorKind)
+    let iterator = iteratorRecord.[[Iterator]]
+    let received = NormalCompletion(undefined)
+    repeat
+      if received is a normal then
+        let innerResult = ? Call(iteratorRecord.[[NextMethod]], iteratorRecord.[[Iterator]], « received.[[Value]] »)
+        if generatorKind is ~async~ then set innerResult = ? Await(innerResult)
+        if innerResult is not an Object then throw TypeError
+        let done = ? IteratorComplete(innerResult)
+        if done is true then
+          return ? IteratorValue(innerResult)
+        if generatorKind is ~async~ then set received = Completion(AsyncGeneratorYield(? IteratorValue(innerResult)))
+        else set received = Completion(GeneratorYield(innerResult))
+      else if received is a throw then
+        let throw = ? GetMethod(iterator, "throw")
+        if throw is not undefined then
+          let innerResult = ? Call(throw, iterator, « received.[[Value]] »)
+          if generatorKind is ~async~ then set innerResult = ? Await(innerResult)
+          note "Exceptions from the inner iterator `throw` method are propagated. Normal completions from an inner `throw` method are processed similarly to an inner `next`."
+          if innerResult is not an Object then throw TypeError
+          let done = ? IteratorComplete(innerResult)
+          if done is true then
+            return ? IteratorValue(innerResult)
+          if generatorKind is ~async~ then set received = Completion(AsyncGeneratorYield(? IteratorValue(innerResult)))
+          else set received = Completion(GeneratorYield(innerResult))
+        else
+          note "If _iterator_ does not have a `throw` method, this throw is going to terminate the `yield*` loop. But first we need to give _iterator_ a chance to clean up."
+          let closeCompletion = NormalCompletion(~empty~)
+          if generatorKind is ~async~ then perform ? AsyncIteratorClose(iteratorRecord, closeCompletion)
+          else perform ? IteratorClose(iteratorRecord, closeCompletion)
+          note "The next step throws a *TypeError* to indicate that there was a `yield*` protocol violation: _iterator_ does not have a `throw` method."
+          throw TypeError
+      else
+        assert received is a return
+        let return = ? GetMethod(iterator, "return")
+        if return is undefined then
+          let receivedValue = received.[[Value]]
+          if generatorKind is ~async~ then
+            set receivedValue = ? Await(receivedValue)
+          return ReturnCompletion(receivedValue)
+        let innerReturnResult = ? Call(return, iterator, « received.[[Value]] »)
+        if generatorKind is ~async~ then set innerReturnResult = ? Await(innerReturnResult)
+        if innerReturnResult is not an Object then throw TypeError
+        let done = ? IteratorComplete(innerReturnResult)
+        if done is true then
+          let returnedValue = ? IteratorValue(innerReturnResult)
+          return ReturnCompletion(returnedValue)
+        if generatorKind is ~async~ then set received = Completion(AsyncGeneratorYield(? IteratorValue(innerReturnResult)))
+        else set received = Completion(GeneratorYield(innerReturnResult))

@@ -1,0 +1,447 @@
+clause sec-iteration-statements
+
+  grammar
+    IterationStatement[Yield, Await, Return] :
+      DoWhileStatement[?Yield, ?Await, ?Return]
+      WhileStatement[?Yield, ?Await, ?Return]
+      ForStatement[?Yield, ?Await, ?Return]
+      ForInOfStatement[?Yield, ?Await, ?Return]
+
+clause sec-loopcontinues
+
+  operation LoopContinues(completion: Completion Record, labelSet: List of String): Boolean
+    if completion is a normal then return true
+    if completion is not a continue then return false
+    if completion.[[Target]] is ~empty~ then return true
+    if labelSet contains completion.[[Target]] then return true
+    return false
+
+clause sec-runtime-semantics-loopevaluation
+
+  sdo LoopEvaluation(labelSet: List of String): normal(language value) | abrupt
+
+  rule IterationStatement : DoWhileStatement
+    return ? DoWhileLoopEvaluation of |DoWhileStatement| with (labelSet)
+
+  rule IterationStatement : WhileStatement
+    return ? WhileLoopEvaluation of |WhileStatement| with (labelSet)
+
+  rule IterationStatement : ForStatement
+    return ? ForLoopEvaluation of |ForStatement| with (labelSet)
+
+  rule IterationStatement : ForInOfStatement
+    return ? ForInOfLoopEvaluation of |ForInOfStatement| with (labelSet)
+
+clause sec-do-while-statement
+
+  grammar
+    DoWhileStatement[Yield, Await, Return] :
+      `do` Statement[?Yield, ?Await, ?Return] `while` `(` Expression[+In, ?Yield, ?Await] `)` `;`
+
+clause sec-do-while-statement-static-semantics-early-errors
+
+  errors DoWhileStatement : `do` Statement `while` `(` Expression `)` `;`
+    error if IsLabelledFunction(|Statement|) is true
+
+clause sec-runtime-semantics-dowhileloopevaluation
+
+  sdo DoWhileLoopEvaluation(labelSet: List of String): normal(language value) | abrupt
+
+  rule DoWhileStatement : `do` Statement `while` `(` Expression `)` `;`
+    let V = undefined
+    repeat
+      let stmtResult = Completion(Evaluation of |Statement|)
+      if LoopContinues(stmtResult, labelSet) is false then return ? UpdateEmpty(stmtResult, V)
+      if stmtResult.[[Value]] is not ~empty~ then set V = stmtResult.[[Value]]
+      let exprRef = ? Evaluation of |Expression|
+      let exprValue = ? GetValue(exprRef)
+      if ToBoolean(exprValue) is false then return V
+
+clause sec-while-statement
+
+  grammar
+    WhileStatement[Yield, Await, Return] :
+      `while` `(` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+
+clause sec-while-statement-static-semantics-early-errors
+
+  errors WhileStatement : `while` `(` Expression `)` Statement
+    error if IsLabelledFunction(|Statement|) is true
+
+clause sec-runtime-semantics-whileloopevaluation
+
+  sdo WhileLoopEvaluation(labelSet: List of String): normal(language value) | abrupt
+
+  rule WhileStatement : `while` `(` Expression `)` Statement
+    let V = undefined
+    repeat
+      let exprRef = ? Evaluation of |Expression|
+      let exprValue = ? GetValue(exprRef)
+      if ToBoolean(exprValue) is false then return V
+      let stmtResult = Completion(Evaluation of |Statement|)
+      if LoopContinues(stmtResult, labelSet) is false then return ? UpdateEmpty(stmtResult, V)
+      if stmtResult.[[Value]] is not ~empty~ then set V = stmtResult.[[Value]]
+
+clause sec-for-statement
+
+  grammar
+    ForStatement[Yield, Await, Return] :
+      `for` `(` [lookahead != `let` `[`] Expression[~In, ?Yield, ?Await]? `;` Expression[+In, ?Yield, ?Await]? `;` Expression[+In, ?Yield, ?Await]? `)` Statement[?Yield, ?Await, ?Return]
+      `for` `(` `var` VariableDeclarationList[~In, ?Yield, ?Await] `;` Expression[+In, ?Yield, ?Await]? `;` Expression[+In, ?Yield, ?Await]? `)` Statement[?Yield, ?Await, ?Return]
+      `for` `(` LexicalDeclaration[~In, ?Yield, ?Await] Expression[+In, ?Yield, ?Await]? `;` Expression[+In, ?Yield, ?Await]? `)` Statement[?Yield, ?Await, ?Return]
+
+clause sec-for-statement-static-semantics-early-errors
+
+  errors ForStatement : `for` `(` Expression? `;` Expression? `;` Expression? `)` Statement
+  errors ForStatement : `for` `(` `var` VariableDeclarationList `;` Expression? `;` Expression? `)` Statement
+  errors ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+    error if IsLabelledFunction(|Statement|) is true
+
+  errors ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+    error if some name in BoundNames of |LexicalDeclaration| satisfies (VarDeclaredNames of |Statement| contains name)
+
+clause sec-runtime-semantics-forloopevaluation
+
+  sdo ForLoopEvaluation(labelSet: List of String): normal(language value) | abrupt
+
+  rule ForStatement : `for` `(` Expression? `;` Expression? `;` Expression? `)` Statement
+    if |Expression|^1 is present then
+      let exprRef = ? Evaluation of |Expression|^1
+      perform ? GetValue(exprRef)
+    if |Expression|^2 is present then let test = |Expression|^2 else let test = ~empty~
+    if |Expression|^3 is present then let increment = |Expression|^3 else let increment = ~empty~
+    return ? ForBodyEvaluation(test, increment, |Statement|, « », labelSet)
+
+  rule ForStatement : `for` `(` `var` VariableDeclarationList `;` Expression? `;` Expression? `)` Statement
+    perform ? Evaluation of |VariableDeclarationList|
+    if |Expression|^1 is present then let test = |Expression|^1 else let test = ~empty~
+    if |Expression|^2 is present then let increment = |Expression|^2 else let increment = ~empty~
+    return ? ForBodyEvaluation(test, increment, |Statement|, « », labelSet)
+
+  rule ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+    let oldEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let loopEnv = NewDeclarativeEnvironment(oldEnv)
+    let isConst = IsConstantDeclaration of |LexicalDeclaration|
+    let boundNames = BoundNames of |LexicalDeclaration|
+    for each dn in boundNames
+      if isConst is true then
+        perform ! loopEnv.CreateImmutableBinding(dn, true)
+      else
+        perform ! loopEnv.CreateMutableBinding(dn, false)
+    set #component(#runningContext(), ~LexicalEnvironment~) = loopEnv
+    let forDcl = Completion(Evaluation of |LexicalDeclaration|)
+    if forDcl is an abrupt then
+      set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+      return ? forDcl
+    if isConst is false then let perIterationLets = boundNames else let perIterationLets = « »
+    if |Expression|^1 is present then let test = |Expression|^1 else let test = ~empty~
+    if |Expression|^2 is present then let increment = |Expression|^2 else let increment = ~empty~
+    let bodyResult = Completion(ForBodyEvaluation(test, increment, |Statement|, perIterationLets, labelSet))
+    set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+    return ? bodyResult
+
+clause sec-forbodyevaluation
+
+  operation ForBodyEvaluation(test: |Expression| | ~empty~, increment: |Expression| | ~empty~, stmt: |Statement|, perIterationBindings: List of String, labelSet: List of String): normal(language value) | abrupt
+    let V = undefined
+    perform ? CreatePerIterationEnvironment(perIterationBindings)
+    repeat
+      if test is not ~empty~ then
+        let testRef = ? Evaluation of test
+        let testValue = ? GetValue(testRef)
+        if ToBoolean(testValue) is false then return V
+      let result = Completion(Evaluation of stmt)
+      if LoopContinues(result, labelSet) is false then return ? UpdateEmpty(result, V)
+      if result.[[Value]] is not ~empty~ then set V = result.[[Value]]
+      perform ? CreatePerIterationEnvironment(perIterationBindings)
+      if increment is not ~empty~ then
+        let incRef = ? Evaluation of increment
+        perform ? GetValue(incRef)
+
+clause sec-createperiterationenvironment
+
+  operation CreatePerIterationEnvironment(perIterationBindings: List of String): normal(~unused~) | throw
+    if not #isEmpty(perIterationBindings) then
+      let lastIterationEnv = #component(#runningContext(), ~LexicalEnvironment~)
+      let outer = lastIterationEnv.[[OuterEnv]]
+      assert outer is not null
+      let thisIterationEnv = NewDeclarativeEnvironment(outer)
+      for each bn in perIterationBindings
+        perform ! thisIterationEnv.CreateMutableBinding(bn, false)
+        let lastValue = ? lastIterationEnv.GetBindingValue(bn, true)
+        perform ! thisIterationEnv.InitializeBinding(bn, lastValue)
+      set #component(#runningContext(), ~LexicalEnvironment~) = thisIterationEnv
+    return ~unused~
+
+clause sec-for-in-and-for-of-statements
+
+  grammar
+    ForInOfStatement[Yield, Await, Return] :
+      `for` `(` [lookahead != `let` `[`] LeftHandSideExpression[?Yield, ?Await] `in` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+      `for` `(` `var` ForBinding[?Yield, ?Await] `in` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+      `for` `(` ForDeclaration[?Yield, ?Await] `in` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+      `for` `(` [lookahead ∉ { `let`, `async` `of` }] LeftHandSideExpression[?Yield, ?Await] `of` AssignmentExpression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+      `for` `(` `var` ForBinding[?Yield, ?Await] `of` AssignmentExpression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+      `for` `(` ForDeclaration[?Yield, ?Await] `of` AssignmentExpression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+      [+Await] `for` `await` `(` [lookahead != `let`] LeftHandSideExpression[?Yield, ?Await] `of` AssignmentExpression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+      [+Await] `for` `await` `(` `var` ForBinding[?Yield, ?Await] `of` AssignmentExpression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+      [+Await] `for` `await` `(` ForDeclaration[?Yield, ?Await] `of` AssignmentExpression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+
+    ForDeclaration[Yield, Await] :
+      LetOrConst ForBinding[?Yield, ?Await]
+
+    ForBinding[Yield, Await] :
+      BindingIdentifier[?Yield, ?Await]
+      BindingPattern[?Yield, ?Await]
+
+clause sec-for-in-and-for-of-statements-static-semantics-early-errors
+
+  errors ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+  errors ForInOfStatement : `for` `(` `var` ForBinding `in` Expression `)` Statement
+  errors ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+  errors ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  errors ForInOfStatement : `for` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  errors ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+  errors ForInOfStatement : `for` `await` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  errors ForInOfStatement : `for` `await` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  errors ForInOfStatement : `for` `await` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    error if IsLabelledFunction(|Statement|) is true
+
+  errors ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+  errors ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  errors ForInOfStatement : `for` `await` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+    when |LeftHandSideExpression| is an (|ObjectLiteral| | |ArrayLiteral|): |LeftHandSideExpression| must cover |AssignmentPattern|
+    when |LeftHandSideExpression| is not an (|ObjectLiteral| | |ArrayLiteral|): error if AssignmentTargetType of |LeftHandSideExpression| is ~invalid~
+
+  errors ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+  errors ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+  errors ForInOfStatement : `for` `await` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    error if BoundNames of |ForDeclaration| contains "let"
+    error if some name in BoundNames of |ForDeclaration| satisfies (VarDeclaredNames of |Statement| contains name)
+    error if #hasDuplicates(BoundNames of |ForDeclaration|)
+
+clause sec-static-semantics-isdestructuring
+
+  sdo IsDestructuring(): Boolean
+
+  rule MemberExpression : PrimaryExpression
+    if |PrimaryExpression| is an (|ObjectLiteral| | |ArrayLiteral|) then return true
+    return false
+
+  rule MemberExpression : MemberExpression `[` Expression `]`
+  rule MemberExpression : MemberExpression `.` IdentifierName
+  rule MemberExpression : MemberExpression TemplateLiteral
+  rule MemberExpression : SuperProperty
+  rule MemberExpression : MetaProperty
+  rule MemberExpression : `new` MemberExpression Arguments
+  rule MemberExpression : MemberExpression `.` PrivateIdentifier
+  rule NewExpression : `new` NewExpression
+  rule LeftHandSideExpression : CallExpression
+  rule LeftHandSideExpression : OptionalExpression
+    return false
+
+  rule ForDeclaration : LetOrConst ForBinding
+    return IsDestructuring of |ForBinding|
+
+  rule ForBinding : BindingIdentifier
+    return false
+
+  rule ForBinding : BindingPattern
+    return true
+
+clause sec-runtime-semantics-fordeclarationbindinginitialization
+
+  sdo ForDeclarationBindingInitialization(value: language value, environment: Environment Record | undefined): normal(~unused~) | abrupt
+
+  rule ForDeclaration : LetOrConst ForBinding
+    return ? BindingInitialization of |ForBinding| with (value, environment)
+
+clause sec-runtime-semantics-fordeclarationbindinginstantiation
+
+  sdo ForDeclarationBindingInstantiation(environment: Declarative Environment Record): ~unused~
+
+  rule ForDeclaration : LetOrConst ForBinding
+    for each name in BoundNames of |ForBinding|
+      if IsConstantDeclaration of |LetOrConst| is true then
+        perform ! environment.CreateImmutableBinding(name, true)
+      else
+        perform ! environment.CreateMutableBinding(name, false)
+    return ~unused~
+
+clause sec-runtime-semantics-forinofloopevaluation
+
+  sdo ForInOfLoopEvaluation(labelSet: List of String): normal(language value) | abrupt
+
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(« », |Expression|, ~enumerate~)
+    return ? ForIn/OfBodyEvaluation(|LeftHandSideExpression|, |Statement|, keyResult, ~enumerate~, ~assignment~, labelSet)
+
+  rule ForInOfStatement : `for` `(` `var` ForBinding `in` Expression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(« », |Expression|, ~enumerate~)
+    return ? ForIn/OfBodyEvaluation(|ForBinding|, |Statement|, keyResult, ~enumerate~, ~var-binding~, labelSet)
+
+  rule ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(BoundNames of |ForDeclaration|, |Expression|, ~enumerate~)
+    return ? ForIn/OfBodyEvaluation(|ForDeclaration|, |Statement|, keyResult, ~enumerate~, ~lexical-binding~, labelSet)
+
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(« », |AssignmentExpression|, ~iterate~)
+    return ? ForIn/OfBodyEvaluation(|LeftHandSideExpression|, |Statement|, keyResult, ~iterate~, ~assignment~, labelSet)
+
+  rule ForInOfStatement : `for` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(« », |AssignmentExpression|, ~iterate~)
+    return ? ForIn/OfBodyEvaluation(|ForBinding|, |Statement|, keyResult, ~iterate~, ~var-binding~, labelSet)
+
+  rule ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(BoundNames of |ForDeclaration|, |AssignmentExpression|, ~iterate~)
+    return ? ForIn/OfBodyEvaluation(|ForDeclaration|, |Statement|, keyResult, ~iterate~, ~lexical-binding~, labelSet)
+
+  rule ForInOfStatement : `for` `await` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(« », |AssignmentExpression|, ~async-iterate~)
+    return ? ForIn/OfBodyEvaluation(|LeftHandSideExpression|, |Statement|, keyResult, ~iterate~, ~assignment~, labelSet, ~async~)
+
+  rule ForInOfStatement : `for` `await` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(« », |AssignmentExpression|, ~async-iterate~)
+    return ? ForIn/OfBodyEvaluation(|ForBinding|, |Statement|, keyResult, ~iterate~, ~var-binding~, labelSet, ~async~)
+
+  rule ForInOfStatement : `for` `await` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    let keyResult = ? ForIn/OfHeadEvaluation(BoundNames of |ForDeclaration|, |AssignmentExpression|, ~async-iterate~)
+    return ? ForIn/OfBodyEvaluation(|ForDeclaration|, |Statement|, keyResult, ~iterate~, ~lexical-binding~, labelSet, ~async~)
+
+clause sec-runtime-semantics-forinofheadevaluation
+
+  operation ForIn/OfHeadEvaluation(uninitializedBoundNames: List of String, expr: |Expression| | |AssignmentExpression|, iterationKind: ~enumerate~ | ~iterate~ | ~async-iterate~): normal(Iterator Record) | abrupt
+    let oldEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    if not #isEmpty(uninitializedBoundNames) then
+      assert not #hasDuplicates(uninitializedBoundNames)
+      let newEnv = NewDeclarativeEnvironment(oldEnv)
+      for each name in uninitializedBoundNames
+        perform ! newEnv.CreateMutableBinding(name, false)
+      set #component(#runningContext(), ~LexicalEnvironment~) = newEnv
+    let exprRef = Completion(Evaluation of expr)
+    set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+    let exprValue = ? GetValue(? exprRef)
+    if iterationKind is ~enumerate~ then
+      if exprValue is one of (undefined, null) then
+        return Completion Record { [[Type]]: ~break~, [[Value]]: ~empty~, [[Target]]: ~empty~ }
+      let obj = ! ToObject(exprValue)
+      let iterator = EnumerateObjectProperties(obj)
+      let nextMethod = ! GetV(iterator, "next")
+      return Iterator Record { [[Iterator]]: iterator, [[NextMethod]]: nextMethod, [[Done]]: false }
+    assert iterationKind is one of (~iterate~, ~async-iterate~)
+    if iterationKind is ~async-iterate~ then let iteratorKind = ~async~
+    else let iteratorKind = ~sync~
+    return ? GetIterator(exprValue, iteratorKind)
+
+clause sec-runtime-semantics-forin-div-ofbodyevaluation-lhs-stmt-iterator-lhskind-labelset
+
+  operation ForIn/OfBodyEvaluation(lhs: Parse Node, stmt: |Statement|, iteratorRecord: Iterator Record, iterationKind: ~enumerate~ | ~iterate~, lhsKind: ~assignment~ | ~var-binding~ | ~lexical-binding~, labelSet: List of String, optional iteratorKind: ~sync~ | ~async~): normal(language value) | abrupt
+    if iteratorKind is not present then set iteratorKind = ~sync~
+    let oldEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let V = undefined
+    let destructuring = IsDestructuring of lhs
+    if destructuring is true and lhsKind is ~assignment~ then
+      assert lhs is a |LeftHandSideExpression|
+      let assignmentPattern = #covered(symbol |AssignmentPattern|, lhs)
+    repeat
+      let nextResult = ? Call(iteratorRecord.[[NextMethod]], iteratorRecord.[[Iterator]])
+      if iteratorKind is ~async~ then set nextResult = ? Await(nextResult)
+      if nextResult is not an Object then throw TypeError
+      let done = ? IteratorComplete(nextResult)
+      if done is true then return V
+      let nextValue = ? IteratorValue(nextResult)
+      if lhsKind is one of (~assignment~, ~var-binding~) then
+        if destructuring is true then
+          if lhsKind is ~assignment~ then
+            let status = Completion(DestructuringAssignmentEvaluation of assignmentPattern with (nextValue))
+          else
+            assert lhsKind is ~var-binding~
+            assert lhs is a |ForBinding|
+            let status = Completion(BindingInitialization of lhs with (nextValue, undefined))
+        else
+          let lhsRef = Completion(Evaluation of lhs)
+          if lhsKind is ~assignment~ and AssignmentTargetType of lhs is ~web-compat~ then throw ReferenceError
+          if lhsRef is an abrupt then
+            let status = lhsRef
+          else
+            let status = Completion(PutValue(lhsRef.[[Value]], nextValue))
+      else
+        assert lhsKind is ~lexical-binding~
+        assert lhs is a |ForDeclaration|
+        let iterationEnv = NewDeclarativeEnvironment(oldEnv)
+        perform ForDeclarationBindingInstantiation of lhs with (iterationEnv)
+        set #component(#runningContext(), ~LexicalEnvironment~) = iterationEnv
+        if destructuring is true then
+          let status = Completion(ForDeclarationBindingInitialization of lhs with (nextValue, iterationEnv))
+        else
+          assert #listLength(BoundNames of lhs) is 1
+          let lhsName = #first(BoundNames of lhs)
+          let lhsRef = ! ResolveBinding(lhsName)
+          let status = Completion(InitializeReferencedBinding(lhsRef, nextValue))
+      if status is an abrupt then
+        set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+        if iterationKind is ~enumerate~ then return ? status
+        assert iterationKind is ~iterate~
+        if iteratorKind is ~async~ then return ? AsyncIteratorClose(iteratorRecord, status)
+        return ? IteratorClose(iteratorRecord, status)
+      let result = Completion(Evaluation of stmt)
+      set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+      if LoopContinues(result, labelSet) is false then
+        set status = Completion(UpdateEmpty(result, V))
+        if iterationKind is ~enumerate~ then return ? status
+        assert iterationKind is ~iterate~
+        if iteratorKind is ~async~ then return ? AsyncIteratorClose(iteratorRecord, status)
+        return ? IteratorClose(iteratorRecord, status)
+      if result.[[Value]] is not ~empty~ then set V = result.[[Value]]
+
+clause sec-for-in-and-for-of-statements-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule BindingIdentifier : Identifier
+  rule BindingIdentifier : `yield`
+  rule BindingIdentifier : `await`
+    let bindingId = StringValue of symbol |BindingIdentifier|
+    return ? ResolveBinding(bindingId)
+
+clause sec-enumerate-object-properties
+
+  operation EnumerateObjectProperties(O: Object): iterator object
+    return CreateForInIterator(O)
+
+clause sec-createforiniterator
+
+  operation CreateForInIterator(object: Object): ForIn Iterator
+    let iterator = OrdinaryObjectCreate(%ForInIteratorPrototype%, « [[Object]], [[ObjectWasVisited]], [[VisitedKeys]], [[RemainingKeys]] »)
+    set iterator.[[Object]] = object
+    set iterator.[[ObjectWasVisited]] = false
+    set iterator.[[VisitedKeys]] = « »
+    set iterator.[[RemainingKeys]] = « »
+    return iterator
+
+clause sec-%foriniteratorprototype%.next
+
+  function %ForInIteratorPrototype%.next()
+    let O = this
+    assert O is an Object
+    assert #hasSlotsOf(O, ~For-In Iterator~)
+    let object = O.[[Object]]
+    repeat
+      if O.[[ObjectWasVisited]] is false then
+        let keys = ? object.[[OwnPropertyKeys]]()
+        for each key in keys
+          if key is a String then
+            #append(key, O.[[RemainingKeys]])
+        set O.[[ObjectWasVisited]] = true
+      while not #isEmpty(O.[[RemainingKeys]])
+        let r = #first(O.[[RemainingKeys]])
+        #removeFirst(O.[[RemainingKeys]])
+        if O.[[VisitedKeys]] does not contain r then
+          let desc = ? object.[[GetOwnProperty]](r)
+          if desc is not undefined then
+            #append(r, O.[[VisitedKeys]])
+            if desc.[[Enumerable]] is true then return CreateIteratorResultObject(r, false)
+      set object = ? object.[[GetPrototypeOf]]()
+      set O.[[Object]] = object
+      set O.[[ObjectWasVisited]] = false
+      if object is null then return CreateIteratorResultObject(undefined, true)

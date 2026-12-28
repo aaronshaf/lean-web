@@ -1,0 +1,32 @@
+clause sec-punctuators
+
+  grammar
+    Punctuator ::
+      OptionalChainingPunctuator
+      OtherPunctuator
+
+    OptionalChainingPunctuator ::
+      `?.` [lookahead ∉ DecimalDigit]
+
+    OtherPunctuator :: one of
+      `{` `(` `)` `[` `]`
+      `.` `...` `;` `,`
+      `<` `>` `<=` `>=`
+      `==` `!=` `===` `!==`
+      `+` `-` `*` `%` `**`
+      `++` `--`
+      `<<` `>>` `>>>`
+      `&` `|` `^`
+      `!` `~`
+      `&&` `||` `??`
+      `?` `:`
+      `=` `+=` `-=` `*=` `%=` `**=` `<<=` `>>=` `>>>=` `&=` `|=` `^=`
+      `&&=` `||=` `??=`
+      `=>`
+
+    DivPunctuator ::
+      `/`
+      `/=`
+
+    RightBracePunctuator ::
+      `}`

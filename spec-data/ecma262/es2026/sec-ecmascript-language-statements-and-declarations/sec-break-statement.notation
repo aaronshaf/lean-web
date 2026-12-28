@@ -1,0 +1,22 @@
+clause sec-break-statement
+
+  grammar
+    BreakStatement[Yield, Await] :
+      `break` `;`
+      `break` [no LineTerminator here] LabelIdentifier[?Yield, ?Await] `;`
+
+clause sec-break-statement-static-semantics-early-errors
+
+  errors BreakStatement : `break` `;`
+    error if not #isNestedWithin(thisNode, « symbol |IterationStatement|, symbol |SwitchStatement| »)
+
+clause sec-break-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule BreakStatement : `break` `;`
+    return Completion Record { [[Type]]: ~break~, [[Value]]: ~empty~, [[Target]]: ~empty~ }
+
+  rule BreakStatement : `break` LabelIdentifier `;`
+    let label = StringValue of |LabelIdentifier|
+    return Completion Record { [[Type]]: ~break~, [[Value]]: ~empty~, [[Target]]: label }

@@ -1,0 +1,83 @@
+sec-numeric-literals-early-errors 1 e1 5=production
+sec-numericvalue 5 1 1=words 4=the
+sec-numericvalue 7 1 1=words 4=the
+sec-numericvalue 8 2 2=plus 5=parens 8=the 21=the
+sec-static-semantics-bodytext 1 returns 0=bare
+sec-static-semantics-bodytext 2 1 1=recognized
+sec-static-semantics-flagtext 1 returns 0=bare
+sec-static-semantics-flagtext 2 1 1=recognized
+sec-static-semantics-mv 2 1 13=plus 16=the 22=parens 25=the
+sec-static-semantics-mv 3 1 14=the 4=the
+sec-static-semantics-mv 4 1 0=no-comma 24=plus 27=the 33=parens 36=the 14=the
+sec-static-semantics-mv 5 1 16=the
+sec-static-semantics-mv 6 1 24=the 14=the
+sec-static-semantics-mv 7 1 14=the 4=the
+sec-static-semantics-mv 9 1 13=plus 16=parens 19=the 32=the
+sec-static-semantics-mv 10 1 1=plus 4=parens 7=the 15=the
+sec-static-semantics-mv 11 1 1=plus 4=parens 7=the 15=the
+sec-static-semantics-mv 12 1 1=the
+sec-static-semantics-mv 13 1 1=negative 4=the
+sec-static-semantics-mv 30 1 1=plus 4=parens 7=the 15=the
+sec-static-semantics-mv 31 1 1=plus 4=parens 7=the 15=the
+sec-static-semantics-mv 32 1 1=plus 4=parens 7=the 15=the
+sec-static-semantics-mv 33 1 1=plus 4=parens 7=the 15=the
+sec-static-semantics-mv 34 1 1=plus 4=parens 4=times 7=the 15=the
+sec-static-semantics-mv 35 1 1=plus 4=parens 4=times 7=the 15=the
+sec-static-semantics-mv 36 1 1=plus 4=parens 4=times 7=the 15=the
+sec-static-semantics-mv 37 1 1=plus 4=parens 4=times 7=the 15=the
+sec-static-semantics-mv 38 1 1=plus 4=parens 7=the 15=the
+sec-static-semantics-mv 39 1 1=plus 4=parens 7=the 15=the
+sec-static-semantics-sv 2 1 1=empty
+sec-static-semantics-sv 3 1 1=empty
+sec-static-semantics-sv 4 1 4=the 10=the
+sec-static-semantics-sv 5 1 4=the 10=the
+sec-static-semantics-sv 6 1 1=performing
+sec-static-semantics-sv 9 1 1=empty
+sec-static-semantics-sv 10 1 1=performing
+sec-static-semantics-sv 13 1 1=empty
+sec-static-semantics-sv 15 1 1=by-table
+sec-static-semantics-sv 17 1 1=performing
+sec-static-semantics-sv 18 1 7=the
+sec-static-semantics-sv 21 1 7=the
+sec-static-semantics-sv 22 1 7=the
+sec-static-semantics-sv 23 1 1=performing 4=the
+sec-static-semantics-trv 2 1 1=empty
+sec-static-semantics-trv 3 1 1=empty
+sec-static-semantics-trv 4 1 1=empty
+sec-static-semantics-trv 5 1 1=empty
+sec-static-semantics-trv 6 1 4=the 10=the
+sec-static-semantics-trv 7 1 1=performing
+sec-static-semantics-trv 9 1 7=the
+sec-static-semantics-trv 10 1 7=the
+sec-static-semantics-trv 12 1 7=the
+sec-static-semantics-trv 14 1 7=the
+sec-static-semantics-trv 16 1 7=the
+sec-static-semantics-trv 17 1 7=the 13=the
+sec-static-semantics-trv 18 1 7=the 13=the 19=the
+sec-static-semantics-trv 20 1 10=the
+sec-static-semantics-trv 21 1 10=the
+sec-static-semantics-trv 22 1 1=performing 4=single 7=production
+sec-static-semantics-trv 23 1 1=the
+sec-static-semantics-trv 24 1 1=performing 4=single 7=production
+sec-static-semantics-trv 25 1 7=the 13=the
+sec-static-semantics-trv 26 1 7=the
+sec-static-semantics-trv 27 1 10=the
+sec-static-semantics-trv 28 1 4=the 10=the 16=the 22=the
+sec-static-semantics-trv 29 1 4=the 10=the
+sec-static-semantics-trv 30 1 1=performing 4=single 7=production
+sec-static-semantics-trv 31 1 7=the
+sec-static-semantics-tv 2 1 1=empty
+sec-static-semantics-tv 3 1 1=empty
+sec-static-semantics-tv 4 1 1=empty
+sec-static-semantics-tv 5 1 1=empty
+sec-static-semantics-tv 6 1 4=the 12=the 25=the 31=the
+sec-static-semantics-tv 7 1 1=performing
+sec-static-semantics-tv 9 1 1=the
+sec-static-semantics-tv 11 1 1=the
+sec-static-semantics-tv 12 1 1=empty
+sec-string-literals-early-errors 1 e1 5=production
+sec-string-literals-static-semantics-mv 2 1 1=plus 4=parens 4=times 9=the 15=the
+sec-string-literals-static-semantics-mv 3 1 1=plus 4=parens 4=times 9=the 15=the
+sec-string-literals-static-semantics-mv 4 1 1=plus 4=plus 7=parens 7=times 10=that-is 12=the 18=parens 18=times 23=the 29=the
+sec-string-literals-static-semantics-mv 13 1 1=plus 4=parens 4=times 9=the 15=the
+sec-string-literals-static-semantics-mv 14 1 1=plus 4=plus 7=plus 10=parens 15=the 21=parens 26=the 32=parens 37=the 43=the

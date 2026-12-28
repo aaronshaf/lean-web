@@ -1,0 +1,319 @@
+clause sec-setdatahas
+
+  operation SetDataHas(setData: List of (language value | ~empty~), value: language value): Boolean
+    if SetDataIndex(setData, value) is ~not-found~ then return false
+    return true
+
+clause sec-setdataindex
+
+  operation SetDataIndex(setData: List of (language value | ~empty~), value: language value): nonnegative integer | ~not-found~
+    set value = CanonicalizeKeyedCollectionKey(value)
+    let size = #listLength(setData)
+    let index = 0
+    while index < size
+      let e = setData[index]
+      if e is not ~empty~ and e is value then
+        return index
+      set index = index + 1
+    return ~not-found~
+
+clause sec-setdatasize
+
+  operation SetDataSize(setData: List of (language value | ~empty~)): nonnegative integer
+    let count = 0
+    for each e in setData
+      if e is not ~empty~ then set count = count + 1
+    return count
+
+clause sec-set-iterable
+
+  function Set(optional iterable)
+    if NewTarget is undefined then throw TypeError
+    let set = ? OrdinaryCreateFromConstructor(NewTarget, "%Set.prototype%", « [[SetData]] »)
+    set set.[[SetData]] = « »
+    if iterable is one of (undefined, null) then return set
+    let adder = ? Get(set, "add")
+    if IsCallable(adder) is false then throw TypeError
+    let iteratorRecord = ? GetIterator(iterable, ~sync~)
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then return set
+      let status = Completion(Call(adder, set, « next »))
+      IfAbruptCloseIterator(status, iteratorRecord)
+
+clause sec-get-set-%symbol.species%
+
+  function get Set [ %Symbol.species% ]
+    return this
+
+clause sec-set.prototype.add
+
+  function Set.prototype.add(value)
+    let S = this
+    perform ? RequireInternalSlot(S, [[SetData]])
+    set value = CanonicalizeKeyedCollectionKey(value)
+    for each e in S.[[SetData]]
+      if e is not ~empty~ and SameValue(e, value) is true then
+        return S
+    #append(value, S.[[SetData]])
+    return S
+
+clause sec-set.prototype.clear
+
+  function Set.prototype.clear()
+    untranscribed
+
+clause sec-set.prototype.delete
+
+  function Set.prototype.delete(value)
+    untranscribed
+
+clause sec-set.prototype.difference
+
+  function Set.prototype.difference(other)
+    let O = this
+    perform ? RequireInternalSlot(O, [[SetData]])
+    let otherRec = ? GetSetRecord(other)
+    let resultSetData = #copy(O.[[SetData]])
+    if SetDataSize(O.[[SetData]]) <= otherRec.[[Size]] then
+      let thisSize = #listLength(O.[[SetData]])
+      let index = 0
+      while index < thisSize
+        let e = resultSetData[index]
+        if e is not ~empty~ then
+          let inOther = ToBoolean(? Call(otherRec.[[Has]], otherRec.[[SetObject]], « e »))
+          if inOther is true then
+            set resultSetData[index] = ~empty~
+        set index = index + 1
+    else
+      let keysIter = ? GetIteratorFromMethod(otherRec.[[SetObject]], otherRec.[[Keys]])
+      let next = ~not-started~
+      while next is not ~done~
+        set next = ? IteratorStepValue(keysIter)
+        if next is not ~done~ then
+          set next = CanonicalizeKeyedCollectionKey(next)
+          let valueIndex = SetDataIndex(resultSetData, next)
+          if valueIndex is not ~not-found~ then
+            set resultSetData[valueIndex] = ~empty~
+    let result = OrdinaryObjectCreate(%Set.prototype%, « [[SetData]] »)
+    set result.[[SetData]] = resultSetData
+    return result
+
+clause sec-set.prototype.entries
+
+  function Set.prototype.entries()
+    let S = this
+    return ? CreateSetIterator(S, ~key+value~)
+
+clause sec-set.prototype.foreach
+
+  function Set.prototype.forEach(callback, optional thisArg)
+    let S = this
+    perform ? RequireInternalSlot(S, [[SetData]])
+    if IsCallable(callback) is false then throw TypeError
+    let entries = S.[[SetData]]
+    let numEntries = #listLength(entries)
+    let index = 0
+    while index < numEntries
+      let e = entries[index]
+      set index = index + 1
+      if e is not ~empty~ then
+        perform ? Call(callback, thisArg, « e, e, S »)
+        note "The number of elements in _entries_ may have increased during execution of _callback_."
+        set numEntries = #listLength(entries)
+    return undefined
+
+clause sec-set.prototype.has
+
+  function Set.prototype.has(value)
+    let S = this
+    perform ? RequireInternalSlot(S, [[SetData]])
+    set value = CanonicalizeKeyedCollectionKey(value)
+    for each e in S.[[SetData]]
+      if e is not ~empty~ and SameValue(e, value) is true then return true
+    return false
+
+clause sec-set.prototype.intersection
+
+  function Set.prototype.intersection(other)
+    let O = this
+    perform ? RequireInternalSlot(O, [[SetData]])
+    let otherRec = ? GetSetRecord(other)
+    let resultSetData = « »
+    if SetDataSize(O.[[SetData]]) <= otherRec.[[Size]] then
+      let thisSize = #listLength(O.[[SetData]])
+      let index = 0
+      while index < thisSize
+        let e = O.[[SetData]][index]
+        set index = index + 1
+        if e is not ~empty~ then
+          let inOther = ToBoolean(? Call(otherRec.[[Has]], otherRec.[[SetObject]], « e »))
+          if inOther is true then
+            note "It is possible for earlier calls to _otherRec_.[[Has]] to remove and re-add an element of _O_.[[SetData]], which can cause the same element to be visited twice during this iteration."
+            if SetDataHas(resultSetData, e) is false then
+              #append(e, resultSetData)
+          note "The number of elements in _O_.[[SetData]] may have increased during execution of _otherRec_.[[Has]]."
+          set thisSize = #listLength(O.[[SetData]])
+    else
+      let keysIter = ? GetIteratorFromMethod(otherRec.[[SetObject]], otherRec.[[Keys]])
+      let next = ~not-started~
+      while next is not ~done~
+        set next = ? IteratorStepValue(keysIter)
+        if next is not ~done~ then
+          set next = CanonicalizeKeyedCollectionKey(next)
+          let inThis = SetDataHas(O.[[SetData]], next)
+          if inThis is true then
+            note "Because _other_ is an arbitrary object, it is possible for its *\"keys\"* iterator to produce the same value more than once."
+            if SetDataHas(resultSetData, next) is false then
+              #append(next, resultSetData)
+    let result = OrdinaryObjectCreate(%Set.prototype%, « [[SetData]] »)
+    set result.[[SetData]] = resultSetData
+    return result
+
+clause sec-set.prototype.isdisjointfrom
+
+  function Set.prototype.isDisjointFrom(other)
+    let O = this
+    perform ? RequireInternalSlot(O, [[SetData]])
+    let otherRec = ? GetSetRecord(other)
+    if SetDataSize(O.[[SetData]]) <= otherRec.[[Size]] then
+      let thisSize = #listLength(O.[[SetData]])
+      let index = 0
+      while index < thisSize
+        let e = O.[[SetData]][index]
+        set index = index + 1
+        if e is not ~empty~ then
+          let inOther = ToBoolean(? Call(otherRec.[[Has]], otherRec.[[SetObject]], « e »))
+          if inOther is true then return false
+          note "The number of elements in _O_.[[SetData]] may have increased during execution of _otherRec_.[[Has]]."
+          set thisSize = #listLength(O.[[SetData]])
+    else
+      let keysIter = ? GetIteratorFromMethod(otherRec.[[SetObject]], otherRec.[[Keys]])
+      let next = ~not-started~
+      while next is not ~done~
+        set next = ? IteratorStepValue(keysIter)
+        if next is not ~done~ then
+          if SetDataHas(O.[[SetData]], next) is true then
+            perform ? IteratorClose(keysIter, NormalCompletion(~unused~))
+            return false
+    return true
+
+clause sec-set.prototype.issubsetof
+
+  function Set.prototype.isSubsetOf(other)
+    let O = this
+    perform ? RequireInternalSlot(O, [[SetData]])
+    let otherRec = ? GetSetRecord(other)
+    if SetDataSize(O.[[SetData]]) > otherRec.[[Size]] then return false
+    let thisSize = #listLength(O.[[SetData]])
+    let index = 0
+    while index < thisSize
+      let e = O.[[SetData]][index]
+      set index = index + 1
+      if e is not ~empty~ then
+        let inOther = ToBoolean(? Call(otherRec.[[Has]], otherRec.[[SetObject]], « e »))
+        if inOther is false then return false
+        note "The number of elements in _O_.[[SetData]] may have increased during execution of _otherRec_.[[Has]]."
+        set thisSize = #listLength(O.[[SetData]])
+    return true
+
+clause sec-set.prototype.issupersetof
+
+  function Set.prototype.isSupersetOf(other)
+    let O = this
+    perform ? RequireInternalSlot(O, [[SetData]])
+    let otherRec = ? GetSetRecord(other)
+    if SetDataSize(O.[[SetData]]) < otherRec.[[Size]] then return false
+    let keysIter = ? GetIteratorFromMethod(otherRec.[[SetObject]], otherRec.[[Keys]])
+    let next = ~not-started~
+    while next is not ~done~
+      set next = ? IteratorStepValue(keysIter)
+      if next is not ~done~ then
+        if SetDataHas(O.[[SetData]], next) is false then
+          perform ? IteratorClose(keysIter, NormalCompletion(~unused~))
+          return false
+    return true
+
+clause sec-get-set.prototype.size
+
+  function get Set.prototype.size
+    let S = this
+    perform ? RequireInternalSlot(S, [[SetData]])
+    let size = SetDataSize(S.[[SetData]])
+    return #toNumber(size)
+
+clause sec-set.prototype.symmetricdifference
+
+  function Set.prototype.symmetricDifference(other)
+    let O = this
+    perform ? RequireInternalSlot(O, [[SetData]])
+    let otherRec = ? GetSetRecord(other)
+    let keysIter = ? GetIteratorFromMethod(otherRec.[[SetObject]], otherRec.[[Keys]])
+    let resultSetData = #copy(O.[[SetData]])
+    let next = ~not-started~
+    while next is not ~done~
+      set next = ? IteratorStepValue(keysIter)
+      if next is not ~done~ then
+        set next = CanonicalizeKeyedCollectionKey(next)
+        let resultIndex = SetDataIndex(resultSetData, next)
+        if resultIndex is ~not-found~ then let alreadyInResult = false else let alreadyInResult = true
+        if SetDataHas(O.[[SetData]], next) is true then
+          if alreadyInResult is true then set resultSetData[resultIndex] = ~empty~
+        else
+          if alreadyInResult is false then #append(next, resultSetData)
+    let result = OrdinaryObjectCreate(%Set.prototype%, « [[SetData]] »)
+    set result.[[SetData]] = resultSetData
+    return result
+
+clause sec-set.prototype.union
+
+  function Set.prototype.union(other)
+    let O = this
+    perform ? RequireInternalSlot(O, [[SetData]])
+    let otherRec = ? GetSetRecord(other)
+    let keysIter = ? GetIteratorFromMethod(otherRec.[[SetObject]], otherRec.[[Keys]])
+    let resultSetData = #copy(O.[[SetData]])
+    let next = ~not-started~
+    while next is not ~done~
+      set next = ? IteratorStepValue(keysIter)
+      if next is not ~done~ then
+        set next = CanonicalizeKeyedCollectionKey(next)
+        if SetDataHas(resultSetData, next) is false then
+          #append(next, resultSetData)
+    let result = OrdinaryObjectCreate(%Set.prototype%, « [[SetData]] »)
+    set result.[[SetData]] = resultSetData
+    return result
+
+clause sec-set.prototype.values
+
+  function Set.prototype.values()
+    let S = this
+    return ? CreateSetIterator(S, ~value~)
+
+clause sec-createsetiterator
+
+  operation CreateSetIterator(set: language value, kind: ~key+value~ | ~value~): normal(Generator) | throw
+    perform ? RequireInternalSlot(set, [[SetData]])
+    let closure = closure() captures (set, kind)
+      let index = 0
+      let entries = set.[[SetData]]
+      let numEntries = #listLength(entries)
+      while index < numEntries
+        let e = entries[index]
+        set index = index + 1
+        if e is not ~empty~ then
+          if kind is ~key+value~ then
+            let result = CreateArrayFromList(« e, e »)
+            perform ? GeneratorYield(CreateIteratorResultObject(result, false))
+          else
+            assert kind is ~value~
+            perform ? GeneratorYield(CreateIteratorResultObject(e, false))
+          note "The number of elements in _entries_ may have increased while execution of this abstract operation was paused by GeneratorYield."
+          set numEntries = #listLength(entries)
+      return NormalCompletion(~unused~)
+    return CreateIteratorFromClosure(closure, "%SetIteratorPrototype%", %SetIteratorPrototype%)
+
+clause sec-%setiteratorprototype%.next
+
+  function %SetIteratorPrototype%.next()
+    untranscribed

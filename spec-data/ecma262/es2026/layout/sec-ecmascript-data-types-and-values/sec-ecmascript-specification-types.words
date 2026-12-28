@@ -1,0 +1,18 @@
+sec-completepropertydescriptor 1 1 2=the
+sec-copydatablockbytes 1 1 1=distinct
+sec-copydatablockbytes 1 6.1.4 2=sole
+sec-createbytedatablock 1 returns 0=either
+sec-createsharedbytedatablock 1 6 0=index
+sec-createsharedbytedatablock 1 returns 0=either
+sec-frompropertydescriptor 1 3 1=no-own
+sec-getvalue 1 3.4 2=user-code
+sec-getvalue 1 6 2=user-code ~ (see <emu-xref href="#sec-environment-records"></emu-xref>).
+sec-getvalue 1 returns 0=either
+sec-initializereferencedbinding 1 returns 0=either
+sec-makeprivatereference 1 4 1=the
+sec-putvalue 1 3.4 3=user-code
+sec-putvalue 1 6 2=user-code ~ (see <emu-xref href="#sec-environment-records"></emu-xref>).
+sec-putvalue 1 returns 0=either
+sec-topropertydescriptor 1 2 2=no-fields
+sec-topropertydescriptor 1 returns 0=either
+sec-updateempty 1 1 1=capital

@@ -1,0 +1,15 @@
+sec-isarray 1 returns 0=either
+sec-isextensible-o 1 1 2=user-code
+sec-isextensible-o 1 returns 0=either
+sec-islessthan 1 10 1=comma-or
+sec-islessthan 1 11 1=or-is 6=nan
+sec-islessthan 1 3.3 0=below
+sec-islessthan 1 7 3=no-user-code
+sec-islessthan 1 8 3=no-user-code
+sec-islessthan 1 returns 0=comma-or
+sec-islooselyequal 1 13 1=or-if
+sec-islooselyequal 1 4 @normative-optional
+sec-islooselyequal 1 returns 0=either
+sec-isregexp 1 returns 0=either
+sec-requireobjectcoercible 1 returns 0=either
+sec-samevaluenonnumber 1 5.1 1=both-or-both

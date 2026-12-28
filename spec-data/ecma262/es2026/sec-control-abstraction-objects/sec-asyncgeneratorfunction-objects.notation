@@ -1,0 +1,6 @@
+clause sec-asyncgeneratorfunction
+
+  function AsyncGeneratorFunction(rest parameterArgs, bodyArg)
+    let C = #activeFunction()
+    if bodyArg is not present then set bodyArg = ""
+    return ? CreateDynamicFunction(C, NewTarget, ~async-generator~, parameterArgs, bodyArg)

@@ -1,0 +1,37 @@
+sec-applystringornumericbinaryoperator 1 6.5 0=operation %tbody
+sec-applystringornumericbinaryoperator 1 7.2 0=operation %tbody
+sec-applystringornumericbinaryoperator 1 p2 27=entities 30=entities
+sec-applystringornumericbinaryoperator 1 returns 0=comma-or
+sec-assignment-operators-runtime-semantics-evaluation 2 1 8=bare-an 10=bare-an
+sec-assignment-operators-runtime-semantics-evaluation 2 1.2 2=the
+sec-assignment-operators-runtime-semantics-evaluation 2 1.3.1 2=the
+sec-assignment-operators-runtime-semantics-evaluation 3 2 2=the
+sec-assignment-operators-runtime-semantics-evaluation 3 7 0=text
+sec-assignment-operators-runtime-semantics-evaluation 4 4.1 2=the
+sec-assignment-operators-runtime-semantics-evaluation 5 4.1 2=the
+sec-assignment-operators-runtime-semantics-evaluation 6 4.1 2=the
+sec-assignment-operators-static-semantics-early-errors 1 e1 7=bare-an 9=bare-an
+sec-assignment-operators-static-semantics-early-errors 1 e2 8=bare-an 10=bare-an 14=the
+sec-assignment-operators-static-semantics-early-errors 2 e1 2=the
+sec-assignment-operators-static-semantics-early-errors 3 e1 3=the
+sec-destructuring-assignment-static-semantics-early-errors 1 e1 3=the
+sec-destructuring-assignment-static-semantics-early-errors 2 e1 7=bare-an 9=bare-an
+sec-destructuring-assignment-static-semantics-early-errors 3 e1 7=bare-an 9=bare-an
+sec-destructuring-assignment-static-semantics-early-errors 3 e2 8=bare-an 10=bare-an 15=the
+sec-evaluatestringornumericbinaryexpression 1 p2 3=sequence
+sec-evaluatestringornumericbinaryexpression 1 returns 0=comma-or
+sec-runtime-semantics-destructuringassignmentevaluation 1 returns 0=either
+sec-runtime-semantics-destructuringassignmentevaluation 4 2 2=new
+sec-runtime-semantics-iteratordestructuringassignmentevaluation 1 returns 0=either
+sec-runtime-semantics-iteratordestructuringassignmentevaluation 8 1 8=bare-an 10=bare-an
+sec-runtime-semantics-iteratordestructuringassignmentevaluation 8 4.1.1 2=the
+sec-runtime-semantics-iteratordestructuringassignmentevaluation 8 6 7=bare-an 9=bare-an
+sec-runtime-semantics-iteratordestructuringassignmentevaluation 9 1 8=bare-an 10=bare-an
+sec-runtime-semantics-iteratordestructuringassignmentevaluation 9 5 8=bare-an 10=bare-an
+sec-runtime-semantics-keyeddestructuringassignmentevaluation 1 returns 0=either
+sec-runtime-semantics-keyeddestructuringassignmentevaluation 2 1 8=bare-an 10=bare-an
+sec-runtime-semantics-keyeddestructuringassignmentevaluation 2 3.1.1 2=the
+sec-runtime-semantics-keyeddestructuringassignmentevaluation 2 5 7=bare-an 9=bare-an
+sec-runtime-semantics-propertydestructuringassignmentevaluation 1 returns 0=either
+sec-runtime-semantics-propertydestructuringassignmentevaluation 3 1 2=the
+sec-runtime-semantics-restdestructuringassignmentevaluation 1 returns 0=either

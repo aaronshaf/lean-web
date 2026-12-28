@@ -1,0 +1,3 @@
+sec-dowait 1 returns 0=comma-or
+sec-revalidateatomicaccess 1 returns 0=either
+sec-validateatomicaccessonintegertypedarray 1 returns 0=either

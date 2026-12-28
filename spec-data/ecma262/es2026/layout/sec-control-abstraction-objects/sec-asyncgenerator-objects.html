@@ -1,0 +1,273 @@
+  <emu-clause id="sec-asyncgenerator-objects">
+    <h1>AsyncGenerator Objects</h1>
+    <p>An AsyncGenerator is created by calling an async generator function and conforms to both the async iterator interface and the async iterable interface.</p>
+
+    <p>AsyncGenerator instances directly inherit properties from the initial value of the *"prototype"* property of the async generator function that created the instance. AsyncGenerator instances indirectly inherit properties from %AsyncGeneratorPrototype%.</p>
+
+    <emu-clause id="sec-properties-of-asyncgenerator-prototype">
+      <h1>The %AsyncGeneratorPrototype% Object</h1>
+      <p>The <dfn>%AsyncGeneratorPrototype%</dfn> object:</p>
+      <ul>
+        <li>is <dfn>%AsyncGeneratorFunction.prototype.prototype%</dfn>.</li>
+        <li>is an ordinary object.</li>
+        <li>is not an AsyncGenerator instance and does not have an [[AsyncGeneratorState]] internal slot.</li>
+        <li>has a [[Prototype]] internal slot whose value is %AsyncIteratorPrototype%.</li>
+        <li>has properties that are indirectly inherited by all AsyncGenerator instances.</li>
+      </ul>
+
+      <emu-clause id="sec-asyncgenerator-prototype-constructor">
+        <h1>%AsyncGeneratorPrototype%.constructor</h1>
+        <p>The initial value of %AsyncGeneratorPrototype%`.constructor` is %AsyncGeneratorFunction.prototype%.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgenerator-prototype-next" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgenerator-prototype-return" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgenerator-prototype-throw" type="built-in function">
+        <h1>{{header}}</h1>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause oldids="sec-asyncgenerator-prototype-tostringtag" id="sec-asyncgenerator-prototype-%symbol.tostringtag%">
+        <h1>%AsyncGeneratorPrototype% [ %Symbol.toStringTag% ]</h1>
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"AsyncGenerator"*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-asyncgenerator-intances">
+      <h1>Properties of AsyncGenerator Instances</h1>
+      <p>AsyncGenerator instances are initially created with the internal slots described below:</p>
+      <emu-table id="table-internal-slots-of-asyncgenerator-instances" caption="Internal Slots of AsyncGenerator Instances">
+        <table>
+          <thead>
+            <tr>
+              <th>Internal Slot</th>
+              <th>Type</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tr>
+            <td>[[AsyncGeneratorState]]</td>
+            <td>~suspended-start~, ~suspended-yield~, ~executing~, ~draining-queue~, or ~completed~</td>
+            <td>The current execution state of the async generator.</td>
+          </tr>
+          <tr>
+            <td>[[AsyncGeneratorContext]]</td>
+            <td>an execution context</td>
+            <td>The execution context that is used when executing the code of this async generator.</td>
+          </tr>
+          <tr>
+            <td>[[AsyncGeneratorQueue]]</td>
+            <td>a List of AsyncGeneratorRequest Records</td>
+            <td>Records which represent requests to resume the async generator. Except during state transitions, it is non-empty if and only if [[AsyncGeneratorState]] is either ~executing~ or ~draining-queue~.</td>
+          </tr>
+          <tr>
+            <td>[[GeneratorBrand]]</td>
+            <td>a String or ~empty~</td>
+            <td>A brand used to distinguish different kinds of async generators. The [[GeneratorBrand]] of async generators declared by ECMAScript source text is always ~empty~.</td>
+          </tr>
+        </table>
+      </emu-table>
+    </emu-clause>
+
+    <emu-clause id="sec-asyncgenerator-abstract-operations">
+      <h1>AsyncGenerator Abstract Operations</h1>
+
+      <emu-clause id="sec-asyncgeneratorrequest-records">
+        <h1>AsyncGeneratorRequest Records</h1>
+        <p>An <dfn variants="AsyncGeneratorRequests">AsyncGeneratorRequest</dfn> is a Record value used to store information about how an async generator should be resumed and contains capabilities for fulfilling or rejecting the corresponding promise.</p>
+        <p>They have the following fields:</p>
+        <emu-table caption="AsyncGeneratorRequest Record Fields">
+          <table>
+            <thead>
+              <tr>
+                <th>Field Name</th>
+                <th>Value</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tr>
+              <td>[[Completion]]</td>
+              <td>a Completion Record</td>
+              <td>The Completion Record which should be used to resume the async generator.</td>
+            </tr>
+            <tr>
+              <td>[[Capability]]</td>
+              <td>a PromiseCapability Record</td>
+              <td>The promise capabilities associated with this request.</td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratorstart" type="abstract operation">
+        <h1>
+          AsyncGeneratorStart (
+            _generator_: an AsyncGenerator,
+            _generatorBody_: a |FunctionBody| Parse Node or an Abstract Closure with no parameters,
+          ): ~unused~
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: _generator_.[[AsyncGeneratorState]] is ~suspended-start~.
+          1. Let _genContext_ be the running execution context.
+          1. Set the Generator component of _genContext_ to _generator_.
+          1. Let _closure_ be a new Abstract Closure with no parameters that captures _generatorBody_ and performs the following steps when called:
+            1. Let _acGenContext_ be the running execution context.
+            1. Let _acGenerator_ be the Generator component of _acGenContext_.
+            1. If _generatorBody_ is a Parse Node, then
+              1. Let _result_ be Completion(Evaluation of _generatorBody_).
+            1. Else,
+              1. Assert: _generatorBody_ is an Abstract Closure with no parameters.
+              1. Let _result_ be Completion(_generatorBody_()).
+            1. Assert: If we return here, the async generator either threw an exception or performed either an implicit or explicit return.
+            1. Remove _acGenContext_ from the execution context stack and restore the execution context that is at the top of the execution context stack as the running execution context.
+            1. Set _acGenerator_.[[AsyncGeneratorState]] to ~draining-queue~.
+            1. If _result_ is a normal completion, set _result_ to NormalCompletion(*undefined*).
+            1. If _result_ is a return completion, set _result_ to NormalCompletion(_result_.[[Value]]).
+            1. Perform AsyncGeneratorCompleteStep(_acGenerator_, _result_, *true*).
+            1. Perform AsyncGeneratorDrainQueue(_acGenerator_).
+            1. Return NormalCompletion(*undefined*).
+          1. Set the code evaluation state of _genContext_ such that when evaluation is resumed for that execution context, _closure_ will be called with no arguments.
+          1. Set _generator_.[[AsyncGeneratorContext]] to _genContext_.
+          1. Set _generator_.[[AsyncGeneratorQueue]] to a new empty List.
+          1. Return ~unused~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratorvalidate" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratorenqueue" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratorcompletestep" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratorresume" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: _generator_.[[AsyncGeneratorState]] is either ~suspended-start~ or ~suspended-yield~.
+          1. Let _genContext_ be _generator_.[[AsyncGeneratorContext]].
+          1. Let _callerContext_ be the running execution context.
+          1. Suspend _callerContext_.
+          1. Set _generator_.[[AsyncGeneratorState]] to ~executing~.
+          1. Push _genContext_ onto the execution context stack; _genContext_ is now the running execution context.
+          1. <emu-meta effects="user-code">Resume the suspended evaluation of _genContext_</emu-meta> using _completion_ as the result of the operation that suspended it. Let _result_ be the Completion Record returned by the resumed computation.
+          1. Assert: _result_ is never an abrupt completion.
+          1. Assert: When we return here, _genContext_ has already been removed from the execution context stack and _callerContext_ is the currently running execution context.
+          1. Return ~unused~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratorunwrapyieldresumption" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratoryield" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _genContext_ be the running execution context.
+          1. Assert: _genContext_ is the execution context of a generator.
+          1. Let _generator_ be the value of the Generator component of _genContext_.
+          1. Assert: GetGeneratorKind() is ~async~.
+          1. Let _completion_ be NormalCompletion(_value_).
+          1. Assert: The execution context stack has at least two elements.
+          1. Let _previousContext_ be the second to top element of the execution context stack.
+          1. Let _previousRealm_ be _previousContext_'s Realm.
+          1. Perform AsyncGeneratorCompleteStep(_generator_, _completion_, *false*, _previousRealm_).
+          1. Let _queue_ be _generator_.[[AsyncGeneratorQueue]].
+          1. If _queue_ is not empty, then
+            1. NOTE: Execution continues without suspending the generator.
+            1. Let _toYield_ be the first element of _queue_.
+            1. Let _resumptionValue_ be Completion(_toYield_.[[Completion]]).
+            1. Return ? AsyncGeneratorUnwrapYieldResumption(_resumptionValue_).
+          1. Set _generator_.[[AsyncGeneratorState]] to ~suspended-yield~.
+          1. Remove _genContext_ from the execution context stack and restore the execution context that is at the top of the execution context stack as the running execution context.
+          1. Let _callerContext_ be the running execution context.
+          1. Resume _callerContext_ passing *undefined*. If _genContext_ is ever resumed again, let _resumptionValue_ be the Completion Record with which it is resumed.
+          1. Assert: If control reaches here, then _genContext_ is the running execution context again.
+          1. Return ? AsyncGeneratorUnwrapYieldResumption(_resumptionValue_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratorawaitreturn" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-asyncgeneratordrainqueue" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It drains the generator's AsyncGeneratorQueue until it encounters an AsyncGeneratorRequest which holds a return completion.</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

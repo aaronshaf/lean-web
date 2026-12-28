@@ -1,0 +1,42 @@
+clause sec-weakset-iterable
+
+  function WeakSet(optional iterable)
+    if NewTarget is undefined then throw TypeError
+    let set = ? OrdinaryCreateFromConstructor(NewTarget, "%WeakSet.prototype%", « [[WeakSetData]] »)
+    set set.[[WeakSetData]] = « »
+    if iterable is one of (undefined, null) then return set
+    let adder = ? Get(set, "add")
+    if IsCallable(adder) is false then throw TypeError
+    let iteratorRecord = ? GetIterator(iterable, ~sync~)
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then return set
+      let status = Completion(Call(adder, set, « next »))
+      IfAbruptCloseIterator(status, iteratorRecord)
+
+clause sec-weakset.prototype.add
+
+  function WeakSet.prototype.add(value)
+    let S = this
+    perform ? RequireInternalSlot(S, [[WeakSetData]])
+    if CanBeHeldWeakly(value) is false then throw TypeError
+    for each e in S.[[WeakSetData]]
+      if e is not ~empty~ and SameValue(e, value) is true then
+        return S
+    #append(value, S.[[WeakSetData]])
+    return S
+
+clause sec-weakset.prototype.delete
+
+  function WeakSet.prototype.delete(value)
+    untranscribed
+
+clause sec-weakset.prototype.has
+
+  function WeakSet.prototype.has(value)
+    let S = this
+    perform ? RequireInternalSlot(S, [[WeakSetData]])
+    if CanBeHeldWeakly(value) is false then return false
+    for each e in S.[[WeakSetData]]
+      if e is not ~empty~ and SameValue(e, value) is true then return true
+    return false

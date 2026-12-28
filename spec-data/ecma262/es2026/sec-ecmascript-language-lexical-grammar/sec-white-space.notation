@@ -1,0 +1,9 @@
+clause sec-white-space
+
+  grammar
+    WhiteSpace ::
+      <TAB>
+      <VT>
+      <FF>
+      <ZWNBSP>
+      <USP>

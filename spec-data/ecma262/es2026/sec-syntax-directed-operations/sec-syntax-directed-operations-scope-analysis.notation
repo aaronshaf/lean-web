@@ -1,0 +1,845 @@
+clause sec-static-semantics-boundnames
+
+  sdo BoundNames(): List of String
+
+  rule BindingIdentifier : Identifier
+    return « StringValue of |Identifier| »
+
+  rule BindingIdentifier : `yield`
+    return « "yield" »
+
+  rule BindingIdentifier : `await`
+    return « "await" »
+
+  rule LexicalDeclaration : LetOrConst BindingList `;`
+    return BoundNames of |BindingList|
+
+  rule BindingList : BindingList `,` LexicalBinding
+    let names1 = BoundNames of |BindingList|
+    let names2 = BoundNames of |LexicalBinding|
+    return #listConcat(names1, names2)
+
+  rule LexicalBinding : BindingIdentifier Initializer?
+    return BoundNames of |BindingIdentifier|
+
+  rule LexicalBinding : BindingPattern Initializer
+    return BoundNames of |BindingPattern|
+
+  rule VariableDeclarationList : VariableDeclarationList `,` VariableDeclaration
+    let names1 = BoundNames of |VariableDeclarationList|
+    let names2 = BoundNames of |VariableDeclaration|
+    return #listConcat(names1, names2)
+
+  rule VariableDeclaration : BindingIdentifier Initializer?
+    return BoundNames of |BindingIdentifier|
+
+  rule VariableDeclaration : BindingPattern Initializer
+    return BoundNames of |BindingPattern|
+
+  rule ObjectBindingPattern : `{` `}`
+    return « »
+
+  rule ObjectBindingPattern : `{` BindingPropertyList `,` BindingRestProperty `}`
+    let names1 = BoundNames of |BindingPropertyList|
+    let names2 = BoundNames of |BindingRestProperty|
+    return #listConcat(names1, names2)
+
+  rule ArrayBindingPattern : `[` Elision? `]`
+    return « »
+
+  rule ArrayBindingPattern : `[` Elision? BindingRestElement `]`
+    return BoundNames of |BindingRestElement|
+
+  rule ArrayBindingPattern : `[` BindingElementList `,` Elision? `]`
+    return BoundNames of |BindingElementList|
+
+  rule ArrayBindingPattern : `[` BindingElementList `,` Elision? BindingRestElement `]`
+    let names1 = BoundNames of |BindingElementList|
+    let names2 = BoundNames of |BindingRestElement|
+    return #listConcat(names1, names2)
+
+  rule BindingPropertyList : BindingPropertyList `,` BindingProperty
+    let names1 = BoundNames of |BindingPropertyList|
+    let names2 = BoundNames of |BindingProperty|
+    return #listConcat(names1, names2)
+
+  rule BindingElementList : BindingElementList `,` BindingElisionElement
+    let names1 = BoundNames of |BindingElementList|
+    let names2 = BoundNames of |BindingElisionElement|
+    return #listConcat(names1, names2)
+
+  rule BindingElisionElement : Elision? BindingElement
+    return BoundNames of |BindingElement|
+
+  rule BindingProperty : PropertyName `:` BindingElement
+    return BoundNames of |BindingElement|
+
+  rule SingleNameBinding : BindingIdentifier Initializer?
+    return BoundNames of |BindingIdentifier|
+
+  rule BindingElement : BindingPattern Initializer?
+    return BoundNames of |BindingPattern|
+
+  rule ForDeclaration : LetOrConst ForBinding
+    return BoundNames of |ForBinding|
+
+  rule FunctionDeclaration : `function` BindingIdentifier `(` FormalParameters `)` `{` FunctionBody `}`
+    return BoundNames of |BindingIdentifier|
+
+  rule FunctionDeclaration : `function` `(` FormalParameters `)` `{` FunctionBody `}`
+    return « "*default*" »
+
+  rule FormalParameters : [empty]
+    return « »
+
+  rule FormalParameters : FormalParameterList `,` FunctionRestParameter
+    let names1 = BoundNames of |FormalParameterList|
+    let names2 = BoundNames of |FunctionRestParameter|
+    return #listConcat(names1, names2)
+
+  rule FormalParameterList : FormalParameterList `,` FormalParameter
+    let names1 = BoundNames of |FormalParameterList|
+    let names2 = BoundNames of |FormalParameter|
+    return #listConcat(names1, names2)
+
+  rule ArrowParameters : CoverParenthesizedExpressionAndArrowParameterList
+    let formals = #covered(symbol |ArrowFormalParameters|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return BoundNames of formals
+
+  rule GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+    return BoundNames of |BindingIdentifier|
+
+  rule GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+    return « "*default*" »
+
+  rule AsyncGeneratorDeclaration : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    return BoundNames of |BindingIdentifier|
+
+  rule AsyncGeneratorDeclaration : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    return « "*default*" »
+
+  rule ClassDeclaration : `class` BindingIdentifier ClassTail
+    return BoundNames of |BindingIdentifier|
+
+  rule ClassDeclaration : `class` ClassTail
+    return « "*default*" »
+
+  rule AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    return BoundNames of |BindingIdentifier|
+
+  rule AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    return « "*default*" »
+
+  rule CoverCallExpressionAndAsyncArrowHead : MemberExpression Arguments
+    let head = #covered(symbol |AsyncArrowHead|, symbol |CoverCallExpressionAndAsyncArrowHead|)
+    return BoundNames of head
+
+  rule ImportDeclaration : `import` ImportClause FromClause WithClause? `;`
+    return BoundNames of |ImportClause|
+
+  rule ImportDeclaration : `import` ModuleSpecifier WithClause? `;`
+    return « »
+
+  rule ImportClause : ImportedDefaultBinding `,` NameSpaceImport
+    let names1 = BoundNames of |ImportedDefaultBinding|
+    let names2 = BoundNames of |NameSpaceImport|
+    return #listConcat(names1, names2)
+
+  rule ImportClause : ImportedDefaultBinding `,` NamedImports
+    let names1 = BoundNames of |ImportedDefaultBinding|
+    let names2 = BoundNames of |NamedImports|
+    return #listConcat(names1, names2)
+
+  rule NamedImports : `{` `}`
+    return « »
+
+  rule ImportsList : ImportsList `,` ImportSpecifier
+    let names1 = BoundNames of |ImportsList|
+    let names2 = BoundNames of |ImportSpecifier|
+    return #listConcat(names1, names2)
+
+  rule ImportSpecifier : ModuleExportName `as` ImportedBinding
+    return BoundNames of |ImportedBinding|
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause WithClause? `;`
+  rule ExportDeclaration : `export` NamedExports `;`
+    return « »
+
+  rule ExportDeclaration : `export` VariableStatement
+    return BoundNames of |VariableStatement|
+
+  rule ExportDeclaration : `export` Declaration
+    return BoundNames of |Declaration|
+
+  rule ExportDeclaration : `export` `default` HoistableDeclaration
+    let declarationNames = BoundNames of |HoistableDeclaration|
+    if declarationNames does not contain "*default*" then #append("*default*", declarationNames)
+    return declarationNames
+
+  rule ExportDeclaration : `export` `default` ClassDeclaration
+    let declarationNames = BoundNames of |ClassDeclaration|
+    if declarationNames does not contain "*default*" then #append("*default*", declarationNames)
+    return declarationNames
+
+  rule ExportDeclaration : `export` `default` AssignmentExpression `;`
+    return « "*default*" »
+
+clause sec-static-semantics-declarationpart
+
+  sdo DeclarationPart(): Parse Node
+
+  rule HoistableDeclaration : FunctionDeclaration
+    return |FunctionDeclaration|
+
+  rule HoistableDeclaration : GeneratorDeclaration
+    return |GeneratorDeclaration|
+
+  rule HoistableDeclaration : AsyncFunctionDeclaration
+    return |AsyncFunctionDeclaration|
+
+  rule HoistableDeclaration : AsyncGeneratorDeclaration
+    return |AsyncGeneratorDeclaration|
+
+  rule Declaration : ClassDeclaration
+    return |ClassDeclaration|
+
+  rule Declaration : LexicalDeclaration
+    return |LexicalDeclaration|
+
+clause sec-static-semantics-isconstantdeclaration
+
+  sdo IsConstantDeclaration(): Boolean
+
+  rule LexicalDeclaration : LetOrConst BindingList `;`
+    return IsConstantDeclaration of |LetOrConst|
+
+  rule LetOrConst : `let`
+    return false
+
+  rule LetOrConst : `const`
+    return true
+
+  rule FunctionDeclaration : `function` BindingIdentifier `(` FormalParameters `)` `{` FunctionBody `}`
+  rule FunctionDeclaration : `function` `(` FormalParameters `)` `{` FunctionBody `}`
+  rule GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule AsyncGeneratorDeclaration : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncGeneratorDeclaration : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    return false
+
+  rule ClassDeclaration : `class` BindingIdentifier ClassTail
+  rule ClassDeclaration : `class` ClassTail
+    return false
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause `;`
+  rule ExportDeclaration : `export` NamedExports `;`
+  rule ExportDeclaration : `export` `default` AssignmentExpression `;`
+    return false
+
+clause sec-static-semantics-lexicallydeclarednames
+
+  sdo LexicallyDeclaredNames(): List of String
+
+  rule Block : `{` `}`
+    return « »
+
+  rule StatementList : StatementList StatementListItem
+    let names1 = LexicallyDeclaredNames of |StatementList|
+    let names2 = LexicallyDeclaredNames of |StatementListItem|
+    return #listConcat(names1, names2)
+
+  rule StatementListItem : Statement
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyDeclaredNames of symbol |LabelledStatement|
+    return « »
+
+  rule StatementListItem : Declaration
+    return BoundNames of |Declaration|
+
+  rule CaseBlock : `{` `}`
+    return « »
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    if |CaseClauses|^1 is present then let names1 = LexicallyDeclaredNames of |CaseClauses|^1
+    else let names1 = « »
+    let names2 = LexicallyDeclaredNames of |DefaultClause|
+    if |CaseClauses|^2 is present then let names3 = LexicallyDeclaredNames of |CaseClauses|^2
+    else let names3 = « »
+    return #listConcat(names1, names2, names3)
+
+  rule CaseClauses : CaseClauses CaseClause
+    let names1 = LexicallyDeclaredNames of |CaseClauses|
+    let names2 = LexicallyDeclaredNames of |CaseClause|
+    return #listConcat(names1, names2)
+
+  rule CaseClause : `case` Expression `:` StatementList?
+    if |StatementList| is present then return LexicallyDeclaredNames of |StatementList|
+    return « »
+
+  rule DefaultClause : `default` `:` StatementList?
+    if |StatementList| is present then return LexicallyDeclaredNames of |StatementList|
+    return « »
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    return LexicallyDeclaredNames of |LabelledItem|
+
+  rule LabelledItem : Statement
+    return « »
+
+  rule LabelledItem : FunctionDeclaration
+    return BoundNames of |FunctionDeclaration|
+
+  rule FunctionStatementList : [empty]
+    return « »
+
+  rule FunctionStatementList : StatementList
+    return TopLevelLexicallyDeclaredNames of |StatementList|
+
+  rule ClassStaticBlockStatementList : [empty]
+    return « »
+
+  rule ClassStaticBlockStatementList : StatementList
+    return TopLevelLexicallyDeclaredNames of |StatementList|
+
+  rule ConciseBody : ExpressionBody
+    return « »
+
+  rule AsyncConciseBody : ExpressionBody
+    return « »
+
+  rule Script : [empty]
+    return « »
+
+  rule ScriptBody : StatementList
+    return TopLevelLexicallyDeclaredNames of |StatementList|
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let names1 = LexicallyDeclaredNames of |ModuleItemList|
+    let names2 = LexicallyDeclaredNames of |ModuleItem|
+    return #listConcat(names1, names2)
+
+  rule ModuleItem : ImportDeclaration
+    return BoundNames of |ImportDeclaration|
+
+  rule ModuleItem : ExportDeclaration
+    if |ExportDeclaration| derives ⟨ExportDeclaration : `export` VariableStatement⟩ then return « »
+    return BoundNames of |ExportDeclaration|
+
+  rule ModuleItem : StatementListItem
+    return LexicallyDeclaredNames of |StatementListItem|
+
+clause sec-static-semantics-lexicallyscopeddeclarations
+
+  sdo LexicallyScopedDeclarations(): List of Parse Node
+
+  rule StatementList : StatementList StatementListItem
+    let declarations1 = LexicallyScopedDeclarations of |StatementList|
+    let declarations2 = LexicallyScopedDeclarations of |StatementListItem|
+    return #listConcat(declarations1, declarations2)
+
+  rule StatementListItem : Statement
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyScopedDeclarations of symbol |LabelledStatement|
+    return « »
+
+  rule StatementListItem : Declaration
+    return « DeclarationPart of |Declaration| »
+
+  rule CaseBlock : `{` `}`
+    return « »
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    if |CaseClauses|^1 is present then let declarations1 = LexicallyScopedDeclarations of |CaseClauses|^1
+    else let declarations1 = « »
+    let declarations2 = LexicallyScopedDeclarations of |DefaultClause|
+    if |CaseClauses|^2 is present then let declarations3 = LexicallyScopedDeclarations of |CaseClauses|^2
+    else let declarations3 = « »
+    return #listConcat(declarations1, declarations2, declarations3)
+
+  rule CaseClauses : CaseClauses CaseClause
+    let declarations1 = LexicallyScopedDeclarations of |CaseClauses|
+    let declarations2 = LexicallyScopedDeclarations of |CaseClause|
+    return #listConcat(declarations1, declarations2)
+
+  rule CaseClause : `case` Expression `:` StatementList?
+    if |StatementList| is present then return LexicallyScopedDeclarations of |StatementList|
+    return « »
+
+  rule DefaultClause : `default` `:` StatementList?
+    if |StatementList| is present then return LexicallyScopedDeclarations of |StatementList|
+    return « »
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    return LexicallyScopedDeclarations of |LabelledItem|
+
+  rule LabelledItem : Statement
+    return « »
+
+  rule LabelledItem : FunctionDeclaration
+    return « |FunctionDeclaration| »
+
+  rule FunctionStatementList : [empty]
+    return « »
+
+  rule FunctionStatementList : StatementList
+    return TopLevelLexicallyScopedDeclarations of |StatementList|
+
+  rule ClassStaticBlockStatementList : [empty]
+    return « »
+
+  rule ClassStaticBlockStatementList : StatementList
+    return TopLevelLexicallyScopedDeclarations of |StatementList|
+
+  rule ConciseBody : ExpressionBody
+    return « »
+
+  rule AsyncConciseBody : ExpressionBody
+    return « »
+
+  rule Script : [empty]
+    return « »
+
+  rule ScriptBody : StatementList
+    return TopLevelLexicallyScopedDeclarations of |StatementList|
+
+  rule Module : [empty]
+    return « »
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let declarations1 = LexicallyScopedDeclarations of |ModuleItemList|
+    let declarations2 = LexicallyScopedDeclarations of |ModuleItem|
+    return #listConcat(declarations1, declarations2)
+
+  rule ModuleItem : ImportDeclaration
+    return « »
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause WithClause? `;`
+  rule ExportDeclaration : `export` NamedExports `;`
+  rule ExportDeclaration : `export` VariableStatement
+    return « »
+
+  rule ExportDeclaration : `export` Declaration
+    return « DeclarationPart of |Declaration| »
+
+  rule ExportDeclaration : `export` `default` HoistableDeclaration
+    return « DeclarationPart of |HoistableDeclaration| »
+
+  rule ExportDeclaration : `export` `default` ClassDeclaration
+    return « |ClassDeclaration| »
+
+  rule ExportDeclaration : `export` `default` AssignmentExpression `;`
+    return « this |ExportDeclaration| »
+
+clause sec-static-semantics-vardeclarednames
+
+  sdo VarDeclaredNames(): List of String
+
+  rule Statement : EmptyStatement
+  rule Statement : ExpressionStatement
+  rule Statement : ContinueStatement
+  rule Statement : BreakStatement
+  rule Statement : ReturnStatement
+  rule Statement : ThrowStatement
+  rule Statement : DebuggerStatement
+    return « »
+
+  rule Block : `{` `}`
+    return « »
+
+  rule StatementList : StatementList StatementListItem
+    let names1 = VarDeclaredNames of |StatementList|
+    let names2 = VarDeclaredNames of |StatementListItem|
+    return #listConcat(names1, names2)
+
+  rule StatementListItem : Declaration
+    return « »
+
+  rule VariableStatement : `var` VariableDeclarationList `;`
+    return BoundNames of |VariableDeclarationList|
+
+  rule IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    let names1 = VarDeclaredNames of |Statement|^1
+    let names2 = VarDeclaredNames of |Statement|^2
+    return #listConcat(names1, names2)
+
+  rule IfStatement : `if` `(` Expression `)` Statement
+    return VarDeclaredNames of |Statement|
+
+  rule DoWhileStatement : `do` Statement `while` `(` Expression `)` `;`
+    return VarDeclaredNames of |Statement|
+
+  rule WhileStatement : `while` `(` Expression `)` Statement
+    return VarDeclaredNames of |Statement|
+
+  rule ForStatement : `for` `(` Expression? `;` Expression? `;` Expression? `)` Statement
+    return VarDeclaredNames of |Statement|
+
+  rule ForStatement : `for` `(` `var` VariableDeclarationList `;` Expression? `;` Expression? `)` Statement
+    let names1 = BoundNames of |VariableDeclarationList|
+    let names2 = VarDeclaredNames of |Statement|
+    return #listConcat(names1, names2)
+
+  rule ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+    return VarDeclaredNames of |Statement|
+
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    return VarDeclaredNames of |Statement|
+
+  rule ForInOfStatement : `for` `(` `var` ForBinding `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+    let names1 = BoundNames of |ForBinding|
+    let names2 = VarDeclaredNames of |Statement|
+    return #listConcat(names1, names2)
+
+  rule WithStatement : `with` `(` Expression `)` Statement
+    return VarDeclaredNames of |Statement|
+
+  rule SwitchStatement : `switch` `(` Expression `)` CaseBlock
+    return VarDeclaredNames of |CaseBlock|
+
+  rule CaseBlock : `{` `}`
+    return « »
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    if |CaseClauses|^1 is present then let names1 = VarDeclaredNames of |CaseClauses|^1
+    else let names1 = « »
+    let names2 = VarDeclaredNames of |DefaultClause|
+    if |CaseClauses|^2 is present then let names3 = VarDeclaredNames of |CaseClauses|^2
+    else let names3 = « »
+    return #listConcat(names1, names2, names3)
+
+  rule CaseClauses : CaseClauses CaseClause
+    let names1 = VarDeclaredNames of |CaseClauses|
+    let names2 = VarDeclaredNames of |CaseClause|
+    return #listConcat(names1, names2)
+
+  rule CaseClause : `case` Expression `:` StatementList?
+    if |StatementList| is present then return VarDeclaredNames of |StatementList|
+    return « »
+
+  rule DefaultClause : `default` `:` StatementList?
+    if |StatementList| is present then return VarDeclaredNames of |StatementList|
+    return « »
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    return VarDeclaredNames of |LabelledItem|
+
+  rule LabelledItem : FunctionDeclaration
+    return « »
+
+  rule TryStatement : `try` Block Catch
+    let names1 = VarDeclaredNames of |Block|
+    let names2 = VarDeclaredNames of |Catch|
+    return #listConcat(names1, names2)
+
+  rule TryStatement : `try` Block Finally
+    let names1 = VarDeclaredNames of |Block|
+    let names2 = VarDeclaredNames of |Finally|
+    return #listConcat(names1, names2)
+
+  rule TryStatement : `try` Block Catch Finally
+    let names1 = VarDeclaredNames of |Block|
+    let names2 = VarDeclaredNames of |Catch|
+    let names3 = VarDeclaredNames of |Finally|
+    return #listConcat(names1, names2, names3)
+
+  rule Catch : `catch` `(` CatchParameter `)` Block
+    return VarDeclaredNames of |Block|
+
+  rule FunctionStatementList : [empty]
+    return « »
+
+  rule FunctionStatementList : StatementList
+    return TopLevelVarDeclaredNames of |StatementList|
+
+  rule ClassStaticBlockStatementList : [empty]
+    return « »
+
+  rule ClassStaticBlockStatementList : StatementList
+    return TopLevelVarDeclaredNames of |StatementList|
+
+  rule ConciseBody : ExpressionBody
+    return « »
+
+  rule AsyncConciseBody : ExpressionBody
+    return « »
+
+  rule Script : [empty]
+    return « »
+
+  rule ScriptBody : StatementList
+    return TopLevelVarDeclaredNames of |StatementList|
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let names1 = VarDeclaredNames of |ModuleItemList|
+    let names2 = VarDeclaredNames of |ModuleItem|
+    return #listConcat(names1, names2)
+
+  rule ModuleItem : ImportDeclaration
+    return « »
+
+  rule ModuleItem : ExportDeclaration
+    if |ExportDeclaration| derives ⟨ExportDeclaration : `export` VariableStatement⟩ then return BoundNames of |ExportDeclaration|
+    return « »
+
+clause sec-static-semantics-varscopeddeclarations
+
+  sdo VarScopedDeclarations(): List of Parse Node
+
+  rule Statement : EmptyStatement
+  rule Statement : ExpressionStatement
+  rule Statement : ContinueStatement
+  rule Statement : BreakStatement
+  rule Statement : ReturnStatement
+  rule Statement : ThrowStatement
+  rule Statement : DebuggerStatement
+    return « »
+
+  rule Block : `{` `}`
+    return « »
+
+  rule StatementList : StatementList StatementListItem
+    let declarations1 = VarScopedDeclarations of |StatementList|
+    let declarations2 = VarScopedDeclarations of |StatementListItem|
+    return #listConcat(declarations1, declarations2)
+
+  rule StatementListItem : Declaration
+    return « »
+
+  rule VariableDeclarationList : VariableDeclaration
+    return « |VariableDeclaration| »
+
+  rule VariableDeclarationList : VariableDeclarationList `,` VariableDeclaration
+    let declarations1 = VarScopedDeclarations of |VariableDeclarationList|
+    return #listConcat(declarations1, « |VariableDeclaration| »)
+
+  rule IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    let declarations1 = VarScopedDeclarations of |Statement|^1
+    let declarations2 = VarScopedDeclarations of |Statement|^2
+    return #listConcat(declarations1, declarations2)
+
+  rule IfStatement : `if` `(` Expression `)` Statement
+    return VarScopedDeclarations of |Statement|
+
+  rule DoWhileStatement : `do` Statement `while` `(` Expression `)` `;`
+    return VarScopedDeclarations of |Statement|
+
+  rule WhileStatement : `while` `(` Expression `)` Statement
+    return VarScopedDeclarations of |Statement|
+
+  rule ForStatement : `for` `(` Expression? `;` Expression? `;` Expression? `)` Statement
+    return VarScopedDeclarations of |Statement|
+
+  rule ForStatement : `for` `(` `var` VariableDeclarationList `;` Expression? `;` Expression? `)` Statement
+    let declarations1 = VarScopedDeclarations of |VariableDeclarationList|
+    let declarations2 = VarScopedDeclarations of |Statement|
+    return #listConcat(declarations1, declarations2)
+
+  rule ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+    return VarScopedDeclarations of |Statement|
+
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    return VarScopedDeclarations of |Statement|
+
+  rule ForInOfStatement : `for` `(` `var` ForBinding `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+    let declarations1 = « |ForBinding| »
+    let declarations2 = VarScopedDeclarations of |Statement|
+    return #listConcat(declarations1, declarations2)
+
+  rule WithStatement : `with` `(` Expression `)` Statement
+    return VarScopedDeclarations of |Statement|
+
+  rule SwitchStatement : `switch` `(` Expression `)` CaseBlock
+    return VarScopedDeclarations of |CaseBlock|
+
+  rule CaseBlock : `{` `}`
+    return « »
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    if |CaseClauses|^1 is present then let declarations1 = VarScopedDeclarations of |CaseClauses|^1
+    else let declarations1 = « »
+    let declarations2 = VarScopedDeclarations of |DefaultClause|
+    if |CaseClauses|^2 is present then let declarations3 = VarScopedDeclarations of |CaseClauses|^2
+    else let declarations3 = « »
+    return #listConcat(declarations1, declarations2, declarations3)
+
+  rule CaseClauses : CaseClauses CaseClause
+    let declarations1 = VarScopedDeclarations of |CaseClauses|
+    let declarations2 = VarScopedDeclarations of |CaseClause|
+    return #listConcat(declarations1, declarations2)
+
+  rule CaseClause : `case` Expression `:` StatementList?
+    if |StatementList| is present then return VarScopedDeclarations of |StatementList|
+    return « »
+
+  rule DefaultClause : `default` `:` StatementList?
+    if |StatementList| is present then return VarScopedDeclarations of |StatementList|
+    return « »
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    return VarScopedDeclarations of |LabelledItem|
+
+  rule LabelledItem : FunctionDeclaration
+    return « »
+
+  rule TryStatement : `try` Block Catch
+    let declarations1 = VarScopedDeclarations of |Block|
+    let declarations2 = VarScopedDeclarations of |Catch|
+    return #listConcat(declarations1, declarations2)
+
+  rule TryStatement : `try` Block Finally
+    let declarations1 = VarScopedDeclarations of |Block|
+    let declarations2 = VarScopedDeclarations of |Finally|
+    return #listConcat(declarations1, declarations2)
+
+  rule TryStatement : `try` Block Catch Finally
+    let declarations1 = VarScopedDeclarations of |Block|
+    let declarations2 = VarScopedDeclarations of |Catch|
+    let declarations3 = VarScopedDeclarations of |Finally|
+    return #listConcat(declarations1, declarations2, declarations3)
+
+  rule Catch : `catch` `(` CatchParameter `)` Block
+    return VarScopedDeclarations of |Block|
+
+  rule FunctionStatementList : [empty]
+    return « »
+
+  rule FunctionStatementList : StatementList
+    return TopLevelVarScopedDeclarations of |StatementList|
+
+  rule ClassStaticBlockStatementList : [empty]
+    return « »
+
+  rule ClassStaticBlockStatementList : StatementList
+    return TopLevelVarScopedDeclarations of |StatementList|
+
+  rule ConciseBody : ExpressionBody
+    return « »
+
+  rule AsyncConciseBody : ExpressionBody
+    return « »
+
+  rule Script : [empty]
+    return « »
+
+  rule ScriptBody : StatementList
+    return TopLevelVarScopedDeclarations of |StatementList|
+
+  rule Module : [empty]
+    return « »
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let declarations1 = VarScopedDeclarations of |ModuleItemList|
+    let declarations2 = VarScopedDeclarations of |ModuleItem|
+    return #listConcat(declarations1, declarations2)
+
+  rule ModuleItem : ImportDeclaration
+    return « »
+
+  rule ModuleItem : ExportDeclaration
+    if |ExportDeclaration| derives ⟨ExportDeclaration : `export` VariableStatement⟩ then return VarScopedDeclarations of symbol |VariableStatement|
+    return « »
+
+clause sec-static-semantics-toplevellexicallydeclarednames
+
+  sdo TopLevelLexicallyDeclaredNames(): List of String
+
+  rule StatementList : StatementList StatementListItem
+    let names1 = TopLevelLexicallyDeclaredNames of |StatementList|
+    let names2 = TopLevelLexicallyDeclaredNames of |StatementListItem|
+    return #listConcat(names1, names2)
+
+  rule StatementListItem : Statement
+    return « »
+
+  rule StatementListItem : Declaration
+    if |Declaration| derives ⟨Declaration : HoistableDeclaration⟩ then
+      return « »
+    return BoundNames of |Declaration|
+
+clause sec-static-semantics-toplevellexicallyscopeddeclarations
+
+  sdo TopLevelLexicallyScopedDeclarations(): List of Parse Node
+
+  rule StatementList : StatementList StatementListItem
+    let declarations1 = TopLevelLexicallyScopedDeclarations of |StatementList|
+    let declarations2 = TopLevelLexicallyScopedDeclarations of |StatementListItem|
+    return #listConcat(declarations1, declarations2)
+
+  rule StatementListItem : Statement
+    return « »
+
+  rule StatementListItem : Declaration
+    if |Declaration| derives ⟨Declaration : HoistableDeclaration⟩ then
+      return « »
+    return « |Declaration| »
+
+clause sec-static-semantics-toplevelvardeclarednames
+
+  sdo TopLevelVarDeclaredNames(): List of String
+
+  rule StatementList : StatementList StatementListItem
+    let names1 = TopLevelVarDeclaredNames of |StatementList|
+    let names2 = TopLevelVarDeclaredNames of |StatementListItem|
+    return #listConcat(names1, names2)
+
+  rule StatementListItem : Declaration
+    if |Declaration| derives ⟨Declaration : HoistableDeclaration⟩ then
+      return BoundNames of symbol |HoistableDeclaration|
+    return « »
+
+  rule StatementListItem : Statement
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return TopLevelVarDeclaredNames of |Statement|
+    return VarDeclaredNames of |Statement|
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    return TopLevelVarDeclaredNames of |LabelledItem|
+
+  rule LabelledItem : Statement
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return TopLevelVarDeclaredNames of |Statement|
+    return VarDeclaredNames of |Statement|
+
+  rule LabelledItem : FunctionDeclaration
+    return BoundNames of |FunctionDeclaration|
+
+clause sec-static-semantics-toplevelvarscopeddeclarations
+
+  sdo TopLevelVarScopedDeclarations(): List of Parse Node
+
+  rule StatementList : StatementList StatementListItem
+    let declarations1 = TopLevelVarScopedDeclarations of |StatementList|
+    let declarations2 = TopLevelVarScopedDeclarations of |StatementListItem|
+    return #listConcat(declarations1, declarations2)
+
+  rule StatementListItem : Statement
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return TopLevelVarScopedDeclarations of |Statement|
+    return VarScopedDeclarations of |Statement|
+
+  rule StatementListItem : Declaration
+    if |Declaration| derives ⟨Declaration : HoistableDeclaration⟩ then
+      let declaration = DeclarationPart of symbol |HoistableDeclaration|
+      return « declaration »
+    return « »
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    return TopLevelVarScopedDeclarations of |LabelledItem|
+
+  rule LabelledItem : Statement
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return TopLevelVarScopedDeclarations of |Statement|
+    return VarScopedDeclarations of |Statement|
+
+  rule LabelledItem : FunctionDeclaration
+    return « |FunctionDeclaration| »

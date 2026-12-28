@@ -1,0 +1,407 @@
+clause sec-bound-function-exotic-objects-call-thisargument-argumentslist
+
+  internal method [[Call]](thisArgument: language value, argumentsList: List of language value): normal(language value) | throw for bound function exotic object as F
+    let target = F.[[BoundTargetFunction]]
+    let boundThis = F.[[BoundThis]]
+    let boundArgs = F.[[BoundArguments]]
+    let args = #listConcat(boundArgs, argumentsList)
+    return ? Call(target, boundThis, args)
+
+clause sec-bound-function-exotic-objects-construct-argumentslist-newtarget
+
+  internal method [[Construct]](argumentsList: List of language value, newTarget: constructor): normal(Object) | throw for bound function exotic object as F
+    let target = F.[[BoundTargetFunction]]
+    assert IsConstructor(target) is true
+    let boundArgs = F.[[BoundArguments]]
+    let args = #listConcat(boundArgs, argumentsList)
+    if SameValue(F, newTarget) is true then set newTarget = target
+    return ? Construct(target, args, newTarget)
+
+clause sec-boundfunctioncreate
+
+  operation BoundFunctionCreate(targetFunction: function object, boundThis: language value, boundArgs: List of language value): normal(function object) | throw
+    untranscribed
+
+clause sec-array-exotic-objects-defineownproperty-p-desc
+
+  internal method [[DefineOwnProperty]](P: property key, Desc: Property Descriptor): normal(Boolean) | throw for Array exotic object as A
+    if P is "length" then return ? ArraySetLength(A, Desc)
+    if P is an array index then
+      let lengthDesc = OrdinaryGetOwnProperty(A, "length")
+      assert lengthDesc is not undefined
+      assert IsDataDescriptor(lengthDesc) is true
+      assert lengthDesc.[[Configurable]] is false
+      let length = lengthDesc.[[Value]]
+      assert length is a nonnegative integral Number
+      let index = ! ToUint32(P)
+      if index >= length and lengthDesc.[[Writable]] is false then return false
+      let succeeded = ! OrdinaryDefineOwnProperty(A, P, Desc)
+      if succeeded is false then return false
+      if index >= length then
+        set lengthDesc.[[Value]] = index + 1𝔽
+        set succeeded = ! OrdinaryDefineOwnProperty(A, "length", lengthDesc)
+        assert succeeded is true
+      return true
+    return ? OrdinaryDefineOwnProperty(A, P, Desc)
+
+clause sec-arraycreate
+
+  operation ArrayCreate(length: nonnegative integer, optional proto: Object): normal(Array exotic object) | throw
+    untranscribed
+
+clause sec-arrayspeciescreate
+
+  operation ArraySpeciesCreate(originalArray: Object, length: nonnegative integer): normal(Object) | throw
+    untranscribed
+
+clause sec-arraysetlength
+
+  operation ArraySetLength(A: Array, Desc: Property Descriptor): normal(Boolean) | throw
+    untranscribed
+
+clause sec-string-exotic-objects-getownproperty-p
+
+  internal method [[GetOwnProperty]](P: property key): normal(Property Descriptor | undefined) for String exotic object as S
+    let desc = OrdinaryGetOwnProperty(S, P)
+    if desc is not undefined then return desc
+    return StringGetOwnProperty(S, P)
+
+clause sec-string-exotic-objects-defineownproperty-p-desc
+
+  internal method [[DefineOwnProperty]](P: property key, Desc: Property Descriptor): normal(Boolean) for String exotic object as S
+    let stringDesc = StringGetOwnProperty(S, P)
+    if stringDesc is not undefined then
+      let extensible = S.[[Extensible]]
+      return IsCompatiblePropertyDescriptor(extensible, Desc, stringDesc)
+    return ! OrdinaryDefineOwnProperty(S, P, Desc)
+
+clause sec-string-exotic-objects-ownpropertykeys
+
+  internal method [[OwnPropertyKeys]](): normal(List of property key) for String exotic object as O
+    untranscribed
+
+clause sec-stringcreate
+
+  operation StringCreate(value: String, prototype: Object): String exotic object
+    untranscribed
+
+clause sec-stringgetownproperty
+
+  operation StringGetOwnProperty(S: Object with slot [[StringData]], P: property key): Property Descriptor | undefined
+    if P is not a String then return undefined
+    let index = CanonicalNumericIndexString(P)
+    if index is not an integral Number then return undefined
+    if index is -0𝔽 or index < -0𝔽 then return undefined
+    let str = S.[[StringData]]
+    assert str is a String
+    let len = #stringLength(str)
+    if #toMath(index) >= len then return undefined
+    let resultStr = #substring(str, #toMath(index), #toMath(index) + 1)
+    return Property Descriptor { [[Value]]: resultStr, [[Writable]]: false, [[Enumerable]]: true, [[Configurable]]: false }
+
+clause sec-arguments-exotic-objects-getownproperty-p
+
+  internal method [[GetOwnProperty]](P: property key): normal(Property Descriptor | undefined) for arguments exotic object as args
+    let desc = OrdinaryGetOwnProperty(args, P)
+    if desc is undefined then return undefined
+    let map = args.[[ParameterMap]]
+    let isMapped = ! HasOwnProperty(map, P)
+    if isMapped is true then
+      set desc.[[Value]] = ! Get(map, P)
+    return desc
+
+clause sec-arguments-exotic-objects-defineownproperty-p-desc
+
+  internal method [[DefineOwnProperty]](P: property key, Desc: Property Descriptor): normal(Boolean) for arguments exotic object as args
+    untranscribed
+
+clause sec-arguments-exotic-objects-get-p-receiver
+
+  internal method [[Get]](P: property key, Receiver: language value): normal(language value) | throw for arguments exotic object as args
+    untranscribed
+
+clause sec-arguments-exotic-objects-set-p-v-receiver
+
+  internal method [[Set]](P: property key, V: language value, Receiver: language value): normal(Boolean) | throw for arguments exotic object as args
+    untranscribed
+
+clause sec-arguments-exotic-objects-delete-p
+
+  internal method [[Delete]](P: property key): normal(Boolean) | throw for arguments exotic object as args
+    let map = args.[[ParameterMap]]
+    let isMapped = ! HasOwnProperty(map, P)
+    let result = ? OrdinaryDelete(args, P)
+    if result is true and isMapped is true then
+      perform ! map.[[Delete]](P)
+    return result
+
+clause sec-createunmappedargumentsobject
+
+  operation CreateUnmappedArgumentsObject(argumentsList: List of language value): ordinary object
+    let len = #listLength(argumentsList)
+    let obj = OrdinaryObjectCreate(%Object.prototype%, « [[ParameterMap]] »)
+    set obj.[[ParameterMap]] = undefined
+    perform ! DefinePropertyOrThrow(obj, "length", Property Descriptor { [[Value]]: #toNumber(len), [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    let index = 0
+    while index < len
+      let val = argumentsList[index]
+      perform ! CreateDataPropertyOrThrow(obj, ! ToString(#toNumber(index)), val)
+      set index = index + 1
+    perform ! DefinePropertyOrThrow(obj, %Symbol.iterator%, Property Descriptor { [[Value]]: %Array.prototype.values%, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    perform ! DefinePropertyOrThrow(obj, "callee", Property Descriptor { [[Get]]: %ThrowTypeError%, [[Set]]: %ThrowTypeError%, [[Enumerable]]: false, [[Configurable]]: false })
+    return obj
+
+clause sec-createmappedargumentsobject
+
+  operation CreateMappedArgumentsObject(func: Object, formals: Parse Node, argumentsList: List of language value, env: Environment Record): arguments exotic object
+    untranscribed
+
+clause sec-makearggetter
+
+  operation MakeArgGetter(name: String, env: Environment Record): function object
+    let getterClosure = closure() captures (name, env)
+      return NormalCompletion(! env.GetBindingValue(name, false))
+    let getter = CreateBuiltinFunction(getterClosure, 0, "", « »)
+    note "_getter_ is never directly accessible to ECMAScript code."
+    return getter
+
+clause sec-makeargsetter
+
+  operation MakeArgSetter(name: String, env: Environment Record): function object
+    let setterClosure = closure(value) captures (name, env)
+      return NormalCompletion(! env.SetMutableBinding(name, value, false))
+    let setter = CreateBuiltinFunction(setterClosure, 1, "", « »)
+    note "_setter_ is never directly accessible to ECMAScript code."
+    return setter
+
+clause sec-typedarray-preventextensions
+
+  internal method [[PreventExtensions]](): normal(Boolean) for TypedArray as O
+    note "The extensibility-related invariants specified in <emu-xref href=\"#sec-invariants-of-the-essential-internal-methods\"></emu-xref> do not allow this method to return *true* when _O_ can gain (or lose and then regain) properties, which might occur for properties with integer index names when its underlying buffer is resized."
+    if IsTypedArrayFixedLength(O) is false then return false
+    return OrdinaryPreventExtensions(O)
+
+clause sec-typedarray-getownproperty
+
+  internal method [[GetOwnProperty]](P: property key): normal(Property Descriptor | undefined) for TypedArray as O
+    if P is a String then
+      let numericIndex = CanonicalNumericIndexString(P)
+      if numericIndex is not undefined then
+        let value = TypedArrayGetElement(O, numericIndex)
+        if value is undefined then return undefined
+        return Property Descriptor { [[Value]]: value, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true }
+    return OrdinaryGetOwnProperty(O, P)
+
+clause sec-typedarray-hasproperty
+
+  internal method [[HasProperty]](P: property key): normal(Boolean) | throw for TypedArray as O
+    if P is a String then
+      let numericIndex = CanonicalNumericIndexString(P)
+      if numericIndex is not undefined then return IsValidIntegerIndex(O, numericIndex)
+    return ? OrdinaryHasProperty(O, P)
+
+clause sec-typedarray-defineownproperty
+
+  internal method [[DefineOwnProperty]](P: property key, Desc: Property Descriptor): normal(Boolean) | throw for TypedArray as O
+    if P is a String then
+      let numericIndex = CanonicalNumericIndexString(P)
+      if numericIndex is not undefined then
+        if IsValidIntegerIndex(O, numericIndex) is false then return false
+        if Desc has field [[Configurable]] and Desc.[[Configurable]] is false then return false
+        if Desc has field [[Enumerable]] and Desc.[[Enumerable]] is false then return false
+        if IsAccessorDescriptor(Desc) is true then return false
+        if Desc has field [[Writable]] and Desc.[[Writable]] is false then return false
+        if Desc has field [[Value]] then perform ? TypedArraySetElement(O, numericIndex, Desc.[[Value]])
+        return true
+    return ! OrdinaryDefineOwnProperty(O, P, Desc)
+
+clause sec-typedarray-get
+
+  internal method [[Get]](P: property key, Receiver: language value): normal(language value) | throw for TypedArray as O
+    if P is a String then
+      let numericIndex = CanonicalNumericIndexString(P)
+      if numericIndex is not undefined then
+        return TypedArrayGetElement(O, numericIndex)
+    return ? OrdinaryGet(O, P, Receiver)
+
+clause sec-typedarray-set
+
+  internal method [[Set]](P: property key, V: language value, Receiver: language value): normal(Boolean) | throw for TypedArray as O
+    if P is a String then
+      let numericIndex = CanonicalNumericIndexString(P)
+      if numericIndex is not undefined then
+        if SameValue(O, Receiver) is true then
+          perform ? TypedArraySetElement(O, numericIndex, V)
+          return true
+        if IsValidIntegerIndex(O, numericIndex) is false then return true
+    return ? OrdinarySet(O, P, V, Receiver)
+
+clause sec-typedarray-delete
+
+  internal method [[Delete]](P: property key): normal(Boolean) for TypedArray as O
+    if P is a String then
+      let numericIndex = CanonicalNumericIndexString(P)
+      if numericIndex is not undefined then
+        if IsValidIntegerIndex(O, numericIndex) is false then return true
+        return false
+    return ! OrdinaryDelete(O, P)
+
+clause sec-typedarray-ownpropertykeys
+
+  internal method [[OwnPropertyKeys]](): normal(List of property key) for TypedArray as O
+    untranscribed
+
+clause sec-typedarraycreate
+
+  operation TypedArrayCreate(prototype: Object): TypedArray
+    untranscribed
+
+clause sec-istypedarrayfixedlength
+
+  operation IsTypedArrayFixedLength(O: TypedArray): Boolean
+    if O.[[ArrayLength]] is ~auto~ then return false
+    let buffer = O.[[ViewedArrayBuffer]]
+    if IsFixedLengthArrayBuffer(buffer) is false and IsSharedArrayBuffer(buffer) is false then return false
+    return true
+
+clause sec-isvalidintegerindex
+
+  operation IsValidIntegerIndex(O: TypedArray, index: Number): Boolean
+    if IsDetachedBuffer(O.[[ViewedArrayBuffer]]) is true then return false
+    if index is not an integral Number then return false
+    if index is -0𝔽 or index < -0𝔽 then return false
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~unordered~)
+    note "Bounds checking is not a synchronizing operation when _O_'s backing buffer is a growable SharedArrayBuffer."
+    if IsTypedArrayOutOfBounds(taRecord) is true then return false
+    let length = TypedArrayLength(taRecord)
+    if #toMath(index) >= length then return false
+    return true
+
+clause sec-typedarraygetelement
+
+  operation TypedArrayGetElement(O: TypedArray, index: Number): Number | BigInt | undefined
+    if IsValidIntegerIndex(O, index) is false then return undefined
+    let offset = O.[[ByteOffset]]
+    let elementSize = TypedArrayElementSize(O)
+    let byteIndexInBuffer = #toMath(index) * elementSize + offset
+    let elementType = TypedArrayElementType(O)
+    return GetValueFromBuffer(O.[[ViewedArrayBuffer]], byteIndexInBuffer, elementType, true, ~unordered~)
+
+clause sec-typedarraysetelement
+
+  operation TypedArraySetElement(O: TypedArray, index: Number, value: language value): normal(~unused~) | throw
+    if O.[[ContentType]] is ~bigint~ then let numValue = ? ToBigInt(value)
+    else let numValue = ? ToNumber(value)
+    if IsValidIntegerIndex(O, index) is true then
+      let offset = O.[[ByteOffset]]
+      let elementSize = TypedArrayElementSize(O)
+      let byteIndexInBuffer = #toMath(index) * elementSize + offset
+      let elementType = TypedArrayElementType(O)
+      perform SetValueInBuffer(O.[[ViewedArrayBuffer]], byteIndexInBuffer, elementType, numValue, true, ~unordered~)
+    return ~unused~
+
+clause sec-module-namespace-exotic-objects-getprototypeof
+
+  internal method [[GetPrototypeOf]](): normal(null) for module namespace exotic object
+    return null
+
+clause sec-module-namespace-exotic-objects-setprototypeof-v
+
+  internal method [[SetPrototypeOf]](V: Object | null): normal(Boolean) for module namespace exotic object as O
+    return ! SetImmutablePrototype(O, V)
+
+clause sec-module-namespace-exotic-objects-isextensible
+
+  internal method [[IsExtensible]](): normal(false) for module namespace exotic object
+    return false
+
+clause sec-module-namespace-exotic-objects-preventextensions
+
+  internal method [[PreventExtensions]](): normal(true) for module namespace exotic object
+    return true
+
+clause sec-module-namespace-exotic-objects-getownproperty-p
+
+  internal method [[GetOwnProperty]](P: property key): normal(Property Descriptor | undefined) | throw for module namespace exotic object as O
+    if P is a Symbol then return OrdinaryGetOwnProperty(O, P)
+    let exports = O.[[Exports]]
+    if exports does not contain P then return undefined
+    let value = ? O.[[Get]](P, O)
+    return Property Descriptor { [[Value]]: value, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: false }
+
+clause sec-module-namespace-exotic-objects-defineownproperty-p-desc
+
+  internal method [[DefineOwnProperty]](P: property key, Desc: Property Descriptor): normal(Boolean) | throw for module namespace exotic object as O
+    if P is a Symbol then return ! OrdinaryDefineOwnProperty(O, P, Desc)
+    let current = ? O.[[GetOwnProperty]](P)
+    if current is undefined then return false
+    if Desc has field [[Configurable]] and Desc.[[Configurable]] is true then return false
+    if Desc has field [[Enumerable]] and Desc.[[Enumerable]] is false then return false
+    if IsAccessorDescriptor(Desc) is true then return false
+    if Desc has field [[Writable]] and Desc.[[Writable]] is false then return false
+    if Desc has field [[Value]] then return SameValue(Desc.[[Value]], current.[[Value]])
+    return true
+
+clause sec-module-namespace-exotic-objects-hasproperty-p
+
+  internal method [[HasProperty]](P: property key): normal(Boolean) for module namespace exotic object as O
+    if P is a Symbol then return ! OrdinaryHasProperty(O, P)
+    let exports = O.[[Exports]]
+    if exports contains P then return true
+    return false
+
+clause sec-module-namespace-exotic-objects-get-p-receiver
+
+  internal method [[Get]](P: property key, Receiver: language value): normal(language value) | throw for module namespace exotic object as O
+    if P is a Symbol then
+      return ! OrdinaryGet(O, P, Receiver)
+    let exports = O.[[Exports]]
+    if exports does not contain P then return undefined
+    let m = O.[[Module]]
+    let binding = m.ResolveExport(P)
+    assert binding is a ResolvedBinding Record
+    let targetModule = binding.[[Module]]
+    assert targetModule is not undefined
+    if binding.[[BindingName]] is ~namespace~ then
+      return GetModuleNamespace(targetModule)
+    let targetEnv = targetModule.[[Environment]]
+    if targetEnv is ~empty~ then throw ReferenceError
+    return ? targetEnv.GetBindingValue(binding.[[BindingName]], true)
+
+clause sec-module-namespace-exotic-objects-set-p-v-receiver
+
+  internal method [[Set]](P: property key, V: language value, Receiver: language value): normal(false) for module namespace exotic object
+    return false
+
+clause sec-module-namespace-exotic-objects-delete-p
+
+  internal method [[Delete]](P: property key): normal(Boolean) for module namespace exotic object as O
+    if P is a Symbol then
+      return ! OrdinaryDelete(O, P)
+    let exports = O.[[Exports]]
+    if exports contains P then return false
+    return true
+
+clause sec-module-namespace-exotic-objects-ownpropertykeys
+
+  internal method [[OwnPropertyKeys]](): normal(List of property key) for module namespace exotic object as O
+    let exports = O.[[Exports]]
+    let symbolKeys = OrdinaryOwnPropertyKeys(O)
+    return #listConcat(exports, symbolKeys)
+
+clause sec-modulenamespacecreate
+
+  operation ModuleNamespaceCreate(module: Module Record, exports: List of String): module namespace exotic object
+    untranscribed
+
+clause sec-immutable-prototype-exotic-objects-setprototypeof-v
+
+  internal method [[SetPrototypeOf]](V: Object | null): normal(Boolean) | throw for immutable prototype exotic object as O
+    return ? SetImmutablePrototype(O, V)
+
+clause sec-set-immutable-prototype
+
+  operation SetImmutablePrototype(O: Object, V: Object | null): normal(Boolean) | throw
+    let current = ? O.[[GetPrototypeOf]]()
+    if SameValue(V, current) is true then return true
+    return false

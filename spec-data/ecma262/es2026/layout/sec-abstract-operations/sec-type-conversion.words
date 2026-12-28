@@ -1,0 +1,47 @@
+sec-ordinarytoprimitive 1 returns 0=either
+sec-runtime-semantics-mv-for-stringintegerliteral 3 1 1=the
+sec-runtime-semantics-stringnumericvalue 3 1 1=the
+sec-runtime-semantics-stringnumericvalue 5 1 2=the
+sec-runtime-semantics-stringnumericvalue 7 1 2=the
+sec-runtime-semantics-stringnumericvalue 7 2.1 2=the
+sec-runtime-semantics-stringnumericvalue 7 4 7=the
+sec-runtime-semantics-stringnumericvalue 7 5 12=parens
+sec-runtime-semantics-stringnumericvalue 8 1 2=the
+sec-runtime-semantics-stringnumericvalue 8 2 7=the
+sec-runtime-semantics-stringnumericvalue 9 1 2=the
+sec-runtime-semantics-stringnumericvalue 9 2 7=the
+sec-stringtobigint 1 2 1=errors
+sec-stringtobigint 1 3 2=the
+sec-stringtonumber 1 2 1=errors 8=nan
+sec-stringtonumber 1 3 1=the
+sec-tobigint 1 returns 0=either
+sec-tobigint64 1 returns 0=either
+sec-tobiguint64 1 returns 0=either
+sec-toboolean 1 2 11=nan 15=empty
+sec-toboolean 1 3 @normative-optional
+sec-toindex 1 2 1=outside
+sec-toindex 1 returns 0=either
+sec-toint16 1 returns 0=either
+sec-toint32 1 returns 0=either
+sec-toint8 1 returns 0=either
+sec-tointegerorinfinity 1 2 5=nan
+sec-tointegerorinfinity 1 returns 0=comma-or 9=entity 12=entity
+sec-tolength 1 returns 0=either
+sec-tonumber 1 3 6=nan
+sec-tonumber 1 returns 0=either
+sec-tonumeric 1 3 2=no-user-code
+sec-tonumeric 1 returns 0=comma-or
+sec-toobject 1 2 ~. See <emu-xref href="#sec-boolean-objects"></emu-xref> for a description of Boolean objects.
+sec-toobject 1 3 ~. See <emu-xref href="#sec-number-objects"></emu-xref> for a description of Number objects.
+sec-toobject 1 4 ~. See <emu-xref href="#sec-string-objects"></emu-xref> for a description of String objects.
+sec-toobject 1 5 ~. See <emu-xref href="#sec-symbol-objects"></emu-xref> for a description of Symbol objects.
+sec-toobject 1 6 ~. See <emu-xref href="#sec-bigint-objects"></emu-xref> for a description of BigInt objects.
+sec-toobject 1 returns 0=either
+sec-toprimitive 1 returns 0=either
+sec-topropertykey 1 returns 0=either
+sec-tostring 1 returns 0=either
+sec-touint16 1 returns 0=either
+sec-touint32 1 returns 0=either
+sec-touint8 1 returns 0=either
+sec-touint8clamp 1 2 4=nan
+sec-touint8clamp 1 returns 0=either

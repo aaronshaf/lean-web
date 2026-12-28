@@ -1,0 +1,14 @@
+clause sec-throw-statement
+
+  grammar
+    ThrowStatement[Yield, Await] :
+      `throw` [no LineTerminator here] Expression[+In, ?Yield, ?Await] `;`
+
+clause sec-throw-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ThrowStatement : `throw` Expression `;`
+    let exprRef = ? Evaluation of |Expression|
+    let exprValue = ? GetValue(exprRef)
+    return ThrowCompletion(exprValue)

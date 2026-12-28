@@ -1,0 +1,98 @@
+clause sec-uint8array.frombase64
+
+  function Uint8Array.fromBase64(string, optional options)
+    untranscribed
+
+clause sec-uint8array.fromhex
+
+  function Uint8Array.fromHex(string)
+    untranscribed
+
+clause sec-uint8array.prototype.setfrombase64
+
+  function Uint8Array.prototype.setFromBase64(string, optional options)
+    let into = this
+    perform ? ValidateUint8Array(into)
+    if string is not a String then throw TypeError
+    let opts = ? GetOptionsObject(options)
+    let alphabet = ? Get(opts, "alphabet")
+    if alphabet is undefined then set alphabet = "base64"
+    if alphabet is not one of ("base64", "base64url") then throw TypeError
+    let lastChunkHandling = ? Get(opts, "lastChunkHandling")
+    if lastChunkHandling is undefined then set lastChunkHandling = "loose"
+    if lastChunkHandling is not one of ("loose", "strict", "stop-before-partial") then throw TypeError
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(into, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+    let byteLength = TypedArrayLength(taRecord)
+    let result = FromBase64(string, alphabet, lastChunkHandling, byteLength)
+    let bytes = result.[[Bytes]]
+    let written = #listLength(bytes)
+    note "FromBase64 does not invoke any user code, so the ArrayBuffer backing _into_ cannot have been detached or shrunk."
+    assert written <= byteLength
+    perform SetUint8ArrayBytes(into, bytes)
+    if result.[[Error]] is not ~none~ then
+      return ThrowCompletion(result.[[Error]])
+    let resultObject = OrdinaryObjectCreate(%Object.prototype%)
+    perform ! CreateDataPropertyOrThrow(resultObject, "read", #toNumber(result.[[Read]]))
+    perform ! CreateDataPropertyOrThrow(resultObject, "written", #toNumber(written))
+    return resultObject
+
+clause sec-uint8array.prototype.setfromhex
+
+  function Uint8Array.prototype.setFromHex(string)
+    let into = this
+    perform ? ValidateUint8Array(into)
+    if string is not a String then throw TypeError
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(into, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+    let byteLength = TypedArrayLength(taRecord)
+    let result = FromHex(string, byteLength)
+    let bytes = result.[[Bytes]]
+    let written = #listLength(bytes)
+    note "FromHex does not invoke any user code, so the ArrayBuffer backing _into_ cannot have been detached or shrunk."
+    assert written <= byteLength
+    perform SetUint8ArrayBytes(into, bytes)
+    if result.[[Error]] is not ~none~ then
+      return ThrowCompletion(result.[[Error]])
+    let resultObject = OrdinaryObjectCreate(%Object.prototype%)
+    perform ! CreateDataPropertyOrThrow(resultObject, "read", #toNumber(result.[[Read]]))
+    perform ! CreateDataPropertyOrThrow(resultObject, "written", #toNumber(written))
+    return resultObject
+
+clause sec-uint8array.prototype.tobase64
+
+  function Uint8Array.prototype.toBase64(optional options)
+    untranscribed
+
+clause sec-uint8array.prototype.tohex
+
+  function Uint8Array.prototype.toHex()
+    untranscribed
+
+clause sec-validateuint8array
+
+  operation ValidateUint8Array(ta: language value): normal(~unused~) | throw
+    perform ? RequireInternalSlot(ta, [[TypedArrayName]])
+    if ta.[[TypedArrayName]] is not "Uint8Array" then throw TypeError
+    return ~unused~
+
+clause sec-skipasciiwhitespace
+
+  operation SkipAsciiWhitespace(string: String, index: nonnegative integer): nonnegative integer
+    let length = #stringLength(string)
+    while index < length
+      let char = #codeUnitAt(string, index)
+      if char is not one of (<0x0009 TAB>, <0x000A LF>, <0x000C FF>, <0x000D CR>, <0x0020 SPACE>) then
+        return index
+      set index = index + 1
+    return index
+
+clause sec-frombase64
+
+  operation FromBase64(string: String, alphabet: "base64" | "base64url", lastChunkHandling: "loose" | "strict" | "stop-before-partial", optional maxLength: nonnegative integer): Record { [[Read]]: integer, [[Bytes]]: List of byte value, [[Error]]: SyntaxError object | ~none~ }
+    untranscribed
+
+clause sec-fromhex
+
+  operation FromHex(string: String, optional maxLength: nonnegative integer): Record { [[Read]]: integer, [[Bytes]]: List of byte value, [[Error]]: SyntaxError object | ~none~ }
+    untranscribed

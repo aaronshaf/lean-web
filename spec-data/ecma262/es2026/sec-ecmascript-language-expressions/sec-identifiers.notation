@@ -1,0 +1,93 @@
+clause sec-identifiers
+
+  grammar
+    IdentifierReference[Yield, Await] :
+      Identifier
+      [~Yield] `yield`
+      [~Await] `await`
+
+    BindingIdentifier[Yield, Await] :
+      Identifier
+      `yield`
+      `await`
+
+    LabelIdentifier[Yield, Await] :
+      Identifier
+      [~Yield] `yield`
+      [~Await] `await`
+
+    Identifier :
+      IdentifierName but not ReservedWord
+
+clause sec-identifiers-static-semantics-early-errors
+
+  errors BindingIdentifier : Identifier
+    error if IsStrict(thisNode) is true and StringValue of |Identifier| is one of ("arguments", "eval")
+
+  errors IdentifierReference : `yield`
+  errors BindingIdentifier : `yield`
+  errors LabelIdentifier : `yield`
+    error if IsStrict(thisNode) is true
+
+  errors IdentifierReference : `await`
+  errors BindingIdentifier : `await`
+  errors LabelIdentifier : `await`
+    error if #goalSymbol() is symbol |Module|
+
+  errors BindingIdentifier[Yield, Await] : `yield`
+    error if #hasParameter(~Yield~)
+
+  errors BindingIdentifier[Yield, Await] : `await`
+    error if #hasParameter(~Await~)
+
+  errors IdentifierReference[Yield, Await] : Identifier
+  errors BindingIdentifier[Yield, Await] : Identifier
+  errors LabelIdentifier[Yield, Await] : Identifier
+    error if #hasParameter(~Yield~) and StringValue of |Identifier| is "yield"
+    error if #hasParameter(~Await~) and StringValue of |Identifier| is "await"
+
+  errors Identifier : IdentifierName but not ReservedWord
+    error if IsStrict(thisNode) is true and StringValue of |IdentifierName| is one of ("implements", "interface", "let", "package", "private", "protected", "public", "static", "yield")
+    error if #goalSymbol() is symbol |Module| and StringValue of |IdentifierName| is "await"
+    error if #isReservedWord(StringValue of |IdentifierName|, « `yield`, `await` »)
+
+clause sec-static-semantics-stringvalue
+
+  sdo StringValue(): String
+
+  rule IdentifierName :: IdentifierStart
+  rule IdentifierName :: IdentifierName IdentifierPart
+    let idTextUnescaped = IdentifierCodePoints of |IdentifierName|
+    return CodePointsToString(idTextUnescaped)
+
+  rule IdentifierReference : `yield`
+  rule BindingIdentifier : `yield`
+  rule LabelIdentifier : `yield`
+    return "yield"
+
+  rule IdentifierReference : `await`
+  rule BindingIdentifier : `await`
+  rule LabelIdentifier : `await`
+    return "await"
+
+  rule Identifier : IdentifierName but not ReservedWord
+    return StringValue of |IdentifierName|
+
+  rule PrivateIdentifier :: `#` IdentifierName
+    return #stringConcat(<0x0023 NUMBER SIGN>, StringValue of |IdentifierName|)
+
+  rule ModuleExportName : StringLiteral
+    return SV of |StringLiteral|
+
+clause sec-identifiers-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule IdentifierReference : Identifier
+    return ? ResolveBinding(StringValue of |Identifier|)
+
+  rule IdentifierReference : `yield`
+    return ? ResolveBinding("yield")
+
+  rule IdentifierReference : `await`
+    return ? ResolveBinding("await")

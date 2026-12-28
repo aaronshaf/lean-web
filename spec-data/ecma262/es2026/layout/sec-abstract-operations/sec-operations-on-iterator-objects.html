@@ -1,0 +1,266 @@
+  <emu-clause id="sec-operations-on-iterator-objects">
+    <h1>Operations on Iterator Objects</h1>
+    <p>See Common Iteration Interfaces (<emu-xref href="#sec-iteration"></emu-xref>).</p>
+
+    <emu-clause id="sec-iterator-records">
+      <h1>Iterator Records</h1>
+      <p>An <dfn variants="Iterator Records">Iterator Record</dfn> is a Record value used to encapsulate an iterator or async iterator along with the `next` method.</p>
+      <p>Iterator Records have the fields listed in <emu-xref href="#table-iterator-record-fields"></emu-xref>.</p>
+      <emu-table id="table-iterator-record-fields" caption="Iterator Record Fields">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Field Name
+              </th>
+              <th>
+                Value
+              </th>
+              <th>
+                Meaning
+              </th>
+            </tr>
+          </thead>
+          <tr>
+            <td>
+              [[Iterator]]
+            </td>
+            <td>
+              an Object
+            </td>
+            <td>
+              An object that conforms to the iterator interface or the async iterator interface.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[NextMethod]]
+            </td>
+            <td>
+              an ECMAScript language value
+            </td>
+            <td>
+              The `next` method of the [[Iterator]] object.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[Done]]
+            </td>
+            <td>
+              a Boolean
+            </td>
+            <td>
+              Whether the iterator has completed or been closed.
+            </td>
+          </tr>
+        </table>
+      </emu-table>
+    </emu-clause>
+
+    <emu-clause id="sec-getiteratordirect" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-getiteratorfrommethod" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-getiterator" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-getiteratorflattenable" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-iteratornext" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-iteratorcomplete" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-iteratorvalue" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-iteratorstep" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It requests the next value from _iteratorRecord_.[[Iterator]] by calling _iteratorRecord_.[[NextMethod]] and returns either ~done~ indicating that the iterator has reached its end or the IteratorResult object if a next value is available.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-iteratorstepvalue" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It requests the next value from _iteratorRecord_.[[Iterator]] by calling _iteratorRecord_.[[NextMethod]] and returns either ~done~ indicating that the iterator has reached its end or the value from the IteratorResult object if a next value is available.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-iteratorclose" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It is used to notify an iterator that it should perform any actions it would normally perform when it has reached its completed state.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-iteratorcloseall" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>skip global checks</dt>
+        <dd>true</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-ifabruptcloseiterator" aoid="IfAbruptCloseIterator">
+      <h1>{{header}}</h1>
+      <p>IfAbruptCloseIterator is a shorthand for a sequence of algorithm steps that use an Iterator Record. An algorithm step of the form:</p>
+      <emu-alg>
+        {{use}}
+      </emu-alg>
+      <p>means the same thing as:</p>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-asynciteratorclose" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It is used to notify an async iterator that it should perform any actions it would normally perform when it has reached its completed state.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-ifabruptcloseasynciterator" aoid="IfAbruptCloseAsyncIterator">
+      <h1>{{header}}</h1>
+      <p>IfAbruptCloseAsyncIterator is a shorthand for a sequence of algorithm steps that use an Iterator Record. An algorithm step of the form:</p>
+      <emu-alg>
+        {{use}}
+      </emu-alg>
+      <p>means the same thing as:</p>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-createiterresultobject" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It creates an object that conforms to the IteratorResult interface.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-createlistiteratorRecord" type="abstract operation" oldids="sec-createlistiterator,sec-listiteratornext-functions,sec-listiterator-next">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It creates an Iterator Record whose [[NextMethod]] returns the successive elements of _list_.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>The list iterator object is never directly accessible to ECMAScript code.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-iteratortolist" oldids="sec-iterabletolist" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

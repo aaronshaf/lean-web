@@ -1,0 +1,6 @@
+sec-postfix-decrement-operator-runtime-semantics-evaluation 2 2 2=the
+sec-postfix-increment-operator-runtime-semantics-evaluation 2 2 2=the
+sec-prefix-decrement-operator-runtime-semantics-evaluation 2 2 2=the
+sec-prefix-increment-operator-runtime-semantics-evaluation 2 2 2=the
+sec-update-expressions-static-semantics-early-errors 1 e1 0=early 2=the
+sec-update-expressions-static-semantics-early-errors 2 e1 0=early 2=the

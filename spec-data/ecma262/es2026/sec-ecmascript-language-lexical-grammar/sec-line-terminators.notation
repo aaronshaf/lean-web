@@ -1,0 +1,15 @@
+clause sec-line-terminators
+
+  grammar
+    LineTerminator ::
+      <LF>
+      <CR>
+      <LS>
+      <PS>
+
+    LineTerminatorSequence ::
+      <LF>
+      <CR> [lookahead != <LF>]
+      <LS>
+      <PS>
+      <CR> <LF>

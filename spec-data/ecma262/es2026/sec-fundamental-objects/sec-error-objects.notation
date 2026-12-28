@@ -1,0 +1,54 @@
+clause sec-error-message
+
+  function Error(message, optional options)
+    if NewTarget is undefined then let newTarget = #activeFunction() else let newTarget = NewTarget
+    let O = ? OrdinaryCreateFromConstructor(newTarget, "%Error.prototype%", « [[ErrorData]] »)
+    if message is not undefined then
+      let msg = ? ToString(message)
+      perform CreateNonEnumerableDataPropertyOrThrow(O, "message", msg)
+    perform ? InstallErrorCause(O, options)
+    return O
+
+clause sec-error.iserror
+
+  function Error.isError(arg)
+    untranscribed
+
+clause sec-error.prototype.tostring
+
+  function Error.prototype.toString()
+    let O = this
+    if O is not an Object then throw TypeError
+    let name = ? Get(O, "name")
+    if name is undefined then set name = "Error" else set name = ? ToString(name)
+    let msg = ? Get(O, "message")
+    if msg is undefined then set msg = "" else set msg = ? ToString(msg)
+    if name is "" then return msg
+    if msg is "" then return name
+    return #stringConcat(name, <0x003A COLON>, <0x0020 SPACE>, msg)
+
+clause sec-nativeerror
+
+  function _NativeError_(message, optional options)
+    untranscribed
+
+clause sec-aggregate-error
+
+  function AggregateError(errors, message, optional options)
+    if NewTarget is undefined then let newTarget = #activeFunction() else let newTarget = NewTarget
+    let O = ? OrdinaryCreateFromConstructor(newTarget, "%AggregateError.prototype%", « [[ErrorData]] »)
+    if message is not undefined then
+      let msg = ? ToString(message)
+      perform CreateNonEnumerableDataPropertyOrThrow(O, "message", msg)
+    perform ? InstallErrorCause(O, options)
+    let errorsList = ? IteratorToList(? GetIterator(errors, ~sync~))
+    perform ! DefinePropertyOrThrow(O, "errors", Property Descriptor { [[Configurable]]: true, [[Enumerable]]: false, [[Writable]]: true, [[Value]]: CreateArrayFromList(errorsList) })
+    return O
+
+clause sec-installerrorcause
+
+  operation InstallErrorCause(O: Object, options: language value): normal(~unused~) | throw
+    if options is an Object and ? HasProperty(options, "cause") is true then
+      let cause = ? Get(options, "cause")
+      perform CreateNonEnumerableDataPropertyOrThrow(O, "cause", cause)
+    return ~unused~

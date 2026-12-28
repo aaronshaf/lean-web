@@ -1,0 +1,88 @@
+clause sec-relational-operators
+
+  grammar
+    RelationalExpression[In, Yield, Await] :
+      ShiftExpression[?Yield, ?Await]
+      RelationalExpression[?In, ?Yield, ?Await] `<` ShiftExpression[?Yield, ?Await]
+      RelationalExpression[?In, ?Yield, ?Await] `>` ShiftExpression[?Yield, ?Await]
+      RelationalExpression[?In, ?Yield, ?Await] `<=` ShiftExpression[?Yield, ?Await]
+      RelationalExpression[?In, ?Yield, ?Await] `>=` ShiftExpression[?Yield, ?Await]
+      RelationalExpression[?In, ?Yield, ?Await] `instanceof` ShiftExpression[?Yield, ?Await]
+      [+In] RelationalExpression[+In, ?Yield, ?Await] `in` ShiftExpression[?Yield, ?Await]
+      [+In] PrivateIdentifier `in` ShiftExpression[?Yield, ?Await]
+
+clause sec-relational-operators-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule RelationalExpression : RelationalExpression `<` ShiftExpression
+    let lRef = ? Evaluation of |RelationalExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |ShiftExpression|
+    let rVal = ? GetValue(rRef)
+    let r = ? IsLessThan(lVal, rVal, true)
+    if r is undefined then return false
+    return r
+
+  rule RelationalExpression : RelationalExpression `>` ShiftExpression
+    let lRef = ? Evaluation of |RelationalExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |ShiftExpression|
+    let rVal = ? GetValue(rRef)
+    let r = ? IsLessThan(rVal, lVal, false)
+    if r is undefined then return false
+    return r
+
+  rule RelationalExpression : RelationalExpression `<=` ShiftExpression
+    let lRef = ? Evaluation of |RelationalExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |ShiftExpression|
+    let rVal = ? GetValue(rRef)
+    let r = ? IsLessThan(rVal, lVal, false)
+    if r is one of (true, undefined) then return false
+    return true
+
+  rule RelationalExpression : RelationalExpression `>=` ShiftExpression
+    let lRef = ? Evaluation of |RelationalExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |ShiftExpression|
+    let rVal = ? GetValue(rRef)
+    let r = ? IsLessThan(lVal, rVal, true)
+    if r is one of (true, undefined) then return false
+    return true
+
+  rule RelationalExpression : RelationalExpression `instanceof` ShiftExpression
+    let lRef = ? Evaluation of |RelationalExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |ShiftExpression|
+    let rVal = ? GetValue(rRef)
+    return ? InstanceofOperator(lVal, rVal)
+
+  rule RelationalExpression : RelationalExpression `in` ShiftExpression
+    let lRef = ? Evaluation of |RelationalExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |ShiftExpression|
+    let rVal = ? GetValue(rRef)
+    if rVal is not an Object then throw TypeError
+    return ? HasProperty(rVal, ? ToPropertyKey(lVal))
+
+  rule RelationalExpression : PrivateIdentifier `in` ShiftExpression
+    let privateIdentifier = StringValue of |PrivateIdentifier|
+    let rRef = ? Evaluation of |ShiftExpression|
+    let rVal = ? GetValue(rRef)
+    if rVal is not an Object then throw TypeError
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    assert privateEnv is not null
+    let privateName = ResolvePrivateIdentifier(privateEnv, privateIdentifier)
+    if PrivateElementFind(rVal, privateName) is ~empty~ then return false
+    return true
+
+clause sec-instanceofoperator
+
+  operation InstanceofOperator(V: language value, target: language value): normal(Boolean) | throw
+    if target is not an Object then throw TypeError
+    let instOfHandler = ? GetMethod(target, %Symbol.hasInstance%)
+    if instOfHandler is not undefined then
+      return ToBoolean(? Call(instOfHandler, target, « V »))
+    [step-instanceof-check-function] if IsCallable(target) is false then throw TypeError
+    [step-instanceof-fallback] return ? OrdinaryHasInstance(target, V)

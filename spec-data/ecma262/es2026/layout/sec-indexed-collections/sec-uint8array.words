@@ -1,0 +1,2 @@
+sec-skipasciiwhitespace 1 2.2 6=bare 9=bare 12=bare 15=bare 18=bare
+sec-validateuint8array 1 returns 0=either

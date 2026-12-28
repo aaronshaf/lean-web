@@ -1,0 +1,42 @@
+clause sec-ecmascript-language-lexical-grammar
+
+  grammar
+    InputElementDiv ::
+      WhiteSpace
+      LineTerminator
+      Comment
+      CommonToken
+      DivPunctuator
+      RightBracePunctuator
+
+    InputElementRegExp ::
+      WhiteSpace
+      LineTerminator
+      Comment
+      CommonToken
+      RightBracePunctuator
+      RegularExpressionLiteral
+
+    InputElementRegExpOrTemplateTail ::
+      WhiteSpace
+      LineTerminator
+      Comment
+      CommonToken
+      RegularExpressionLiteral
+      TemplateSubstitutionTail
+
+    InputElementTemplateTail ::
+      WhiteSpace
+      LineTerminator
+      Comment
+      CommonToken
+      DivPunctuator
+      TemplateSubstitutionTail
+
+    InputElementHashbangOrRegExp ::
+      WhiteSpace
+      LineTerminator
+      Comment
+      CommonToken
+      HashbangComment
+      RegularExpressionLiteral

@@ -1,0 +1,177 @@
+  <emu-clause id="sec-scripts">
+    <h1>Scripts</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+
+    <emu-clause id="sec-scripts-static-semantics-early-errors">
+      <h1>Static Semantics: Early Errors</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+    </emu-clause>
+
+    <emu-clause id="sec-scriptisstrict" oldids="sec-static-semantics-isstrict" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-script-semantics-runtime-semantics-evaluation" type="sdo">
+      <h1>Runtime Semantics: {{rules}}</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-script-records">
+      <h1>Script Records</h1>
+
+      <p>A <dfn id="script-record" variants="Script Records">Script Record</dfn> encapsulates information about a script being evaluated. Each script record contains the fields listed in <emu-xref href="#table-script-records"></emu-xref>.</p>
+
+      <emu-table id="table-script-records" caption="Script Record Fields">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Field Name
+              </th>
+              <th>
+                Value Type
+              </th>
+              <th>
+                Meaning
+              </th>
+            </tr>
+          </thead>
+          <tr>
+            <td>
+              [[Realm]]
+            </td>
+            <td>
+              a Realm Record
+            </td>
+            <td>
+              The realm within which this script was created.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[ECMAScriptCode]]
+            </td>
+            <td>
+              a |Script| Parse Node
+            </td>
+            <td>
+              The result of parsing the source text of this script.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[LoadedModules]]
+            </td>
+            <td>
+              a List of LoadedModuleRequest Records
+            </td>
+            <td>
+              A map from the specifier strings imported by this script to the resolved Module Record. The list does not contain two different Records _r1_ and _r2_ such that ModuleRequestsEqual(_r1_, _r2_) is *true*.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[HostDefined]]
+            </td>
+            <td>
+              anything (default value is ~empty~)
+            </td>
+            <td>
+              Field reserved for use by host environments that need to associate additional information with a script.
+            </td>
+          </tr>
+        </table>
+      </emu-table>
+    </emu-clause>
+
+    <emu-clause id="sec-parse-script" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It creates a Script Record based upon the result of parsing _sourceText_ as a |Script|.</dd>
+      </dl>
+
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>An implementation may parse script source text and analyse it for Early Error conditions prior to evaluation of ParseScript for that script source text. However, the reporting of any errors must be deferred until the point where this specification actually performs ParseScript upon that source text.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-scriptevaluation" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-globaldeclarationinstantiation" type="abstract operation" oldids="sec-web-compat-globaldeclarationinstantiation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>_script_ is the |Script| for which the execution context is being established. _env_ is the global environment in which bindings are to be created.</dd>
+      </dl>
+      <emu-note>
+        <p>When an execution context is established for evaluating scripts, declarations are instantiated in the current global environment. Each global binding declared in the code is instantiated.</p>
+      </emu-note>
+      <p>It performs the following steps when called:</p>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>Early errors specified in <emu-xref href="#sec-scripts-static-semantics-early-errors"></emu-xref> prevent name conflicts between function/var declarations and let/const/class declarations as well as redeclaration of let/const/class bindings for declaration contained within a single |Script|. However, such conflicts and redeclarations that span more than one |Script| are detected as runtime errors during GlobalDeclarationInstantiation. If any such errors are detected, no bindings are instantiated for the script. However, if the global object is defined using Proxy exotic objects then the runtime tests for conflicting declarations may be unreliable resulting in an abrupt completion and some global declarations not being instantiated. If this occurs, the code for the |Script| is not evaluated.</p>
+        <p>Unlike explicit var or function declarations, properties that are directly created on the global object result in global bindings that may be shadowed by let/const/class declarations.</p>
+      </emu-note>
+    </emu-clause>
+  </emu-clause>

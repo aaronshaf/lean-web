@@ -1,0 +1,19 @@
+clause sec-agentsignifier
+
+  operation AgentSignifier(): agent signifier
+    let AR = #agentRecord()
+    return AR.[[Signifier]]
+
+clause sec-agentcansuspend
+
+  operation AgentCanSuspend(): Boolean
+    let AR = #agentRecord()
+    return AR.[[CanBlock]]
+
+clause sec-IncrementModuleAsyncEvaluationCount
+
+  operation IncrementModuleAsyncEvaluationCount(): integer
+    let AR = #agentRecord()
+    let count = AR.[[ModuleAsyncEvaluationCount]]
+    set AR.[[ModuleAsyncEvaluationCount]] = count + 1
+    return count

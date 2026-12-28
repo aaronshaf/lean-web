@@ -1,0 +1,96 @@
+clause sec-reflect.apply
+
+  function Reflect.apply(target, thisArgument, argumentsList)
+    if IsCallable(target) is false then throw TypeError
+    let args = ? CreateListFromArrayLike(argumentsList)
+    perform PrepareForTailCall()
+    return ? Call(target, thisArgument, args)
+
+clause sec-reflect.construct
+
+  function Reflect.construct(target, argumentsList, optional newTarget)
+    if IsConstructor(target) is false then throw TypeError
+    if newTarget is not present then set newTarget = target
+    else if IsConstructor(newTarget) is false then throw TypeError
+    let args = ? CreateListFromArrayLike(argumentsList)
+    return ? Construct(target, args, newTarget)
+
+clause sec-reflect.defineproperty
+
+  function Reflect.defineProperty(target, propertyKey, attributes)
+    if target is not an Object then throw TypeError
+    let key = ? ToPropertyKey(propertyKey)
+    let desc = ? ToPropertyDescriptor(attributes)
+    return ? target.[[DefineOwnProperty]](key, desc)
+
+clause sec-reflect.deleteproperty
+
+  function Reflect.deleteProperty(target, propertyKey)
+    if target is not an Object then throw TypeError
+    let key = ? ToPropertyKey(propertyKey)
+    return ? target.[[Delete]](key)
+
+clause sec-reflect.get
+
+  function Reflect.get(target, propertyKey, optional receiver)
+    if target is not an Object then throw TypeError
+    let key = ? ToPropertyKey(propertyKey)
+    if receiver is not present then
+      set receiver = target
+    return ? target.[[Get]](key, receiver)
+
+clause sec-reflect.getownpropertydescriptor
+
+  function Reflect.getOwnPropertyDescriptor(target, propertyKey)
+    if target is not an Object then throw TypeError
+    let key = ? ToPropertyKey(propertyKey)
+    let desc = ? target.[[GetOwnProperty]](key)
+    return FromPropertyDescriptor(desc)
+
+clause sec-reflect.getprototypeof
+
+  function Reflect.getPrototypeOf(target)
+    if target is not an Object then throw TypeError
+    return ? target.[[GetPrototypeOf]]()
+
+clause sec-reflect.has
+
+  function Reflect.has(target, propertyKey)
+    if target is not an Object then throw TypeError
+    let key = ? ToPropertyKey(propertyKey)
+    return ? target.[[HasProperty]](key)
+
+clause sec-reflect.isextensible
+
+  function Reflect.isExtensible(target)
+    if target is not an Object then throw TypeError
+    return ? target.[[IsExtensible]]()
+
+clause sec-reflect.ownkeys
+
+  function Reflect.ownKeys(target)
+    if target is not an Object then throw TypeError
+    let keys = ? target.[[OwnPropertyKeys]]()
+    return CreateArrayFromList(keys)
+
+clause sec-reflect.preventextensions
+
+  function Reflect.preventExtensions(target)
+    if target is not an Object then throw TypeError
+    return ? target.[[PreventExtensions]]()
+
+clause sec-reflect.set
+
+  function Reflect.set(target, propertyKey, V, optional receiver)
+    if target is not an Object then throw TypeError
+    let key = ? ToPropertyKey(propertyKey)
+    if receiver is not present then
+      set receiver = target
+    return ? target.[[Set]](key, V, receiver)
+
+clause sec-reflect.setprototypeof
+
+  function Reflect.setPrototypeOf(target, proto)
+    if target is not an Object then throw TypeError
+    if proto is not an Object and proto is not null then throw TypeError
+    return ? target.[[SetPrototypeOf]](proto)

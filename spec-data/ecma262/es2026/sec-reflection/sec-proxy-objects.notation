@@ -1,0 +1,25 @@
+clause sec-proxy-target-handler
+
+  function Proxy(target, handler)
+    if NewTarget is undefined then throw TypeError
+    return ? ProxyCreate(target, handler)
+
+clause sec-proxy.revocable
+
+  function Proxy.revocable(target, handler)
+    let proxy = ? ProxyCreate(target, handler)
+    let revokerClosure = closure()
+      let F = #activeFunction()
+      let p = F.[[RevocableProxy]]
+      if p is null then return NormalCompletion(undefined)
+      set F.[[RevocableProxy]] = null
+      assert p is a Proxy exotic object
+      set p.[[ProxyTarget]] = null
+      set p.[[ProxyHandler]] = null
+      return NormalCompletion(undefined)
+    let revoker = CreateBuiltinFunction(revokerClosure, 0, "", « [[RevocableProxy]] »)
+    set revoker.[[RevocableProxy]] = proxy
+    let result = OrdinaryObjectCreate(%Object.prototype%)
+    perform ! CreateDataPropertyOrThrow(result, "proxy", proxy)
+    perform ! CreateDataPropertyOrThrow(result, "revoke", revoker)
+    return result

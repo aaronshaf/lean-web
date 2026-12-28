@@ -1,0 +1,5 @@
+clause sec-completion-ao
+
+  operation Completion(completionRecord: Completion Record): Completion Record skipping return checks
+    assert completionRecord is a Completion Record
+    return completionRecord

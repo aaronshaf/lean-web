@@ -1,0 +1,505 @@
+clause sec-ifabruptrejectpromise
+
+  shorthand IfAbruptRejectPromise(value, capability)
+    assert value is a Completion Record
+    if value is an abrupt then
+      perform ? Call(capability.[[Reject]], undefined, « value.[[Value]] »)
+      return capability.[[Promise]]
+    set value = ! value
+
+clause sec-createresolvingfunctions
+
+  operation CreateResolvingFunctions(toResolve: Promise): Record { [[Resolve]]: function object, [[Reject]]: function object }
+    let promiseOrEmpty = Record { [[Value]]: toResolve }
+    let resolveSteps = closure(resolution) captures (promiseOrEmpty)
+      if promiseOrEmpty.[[Value]] is ~empty~ then return undefined
+      let promise = promiseOrEmpty.[[Value]]
+      set promiseOrEmpty.[[Value]] = ~empty~
+      if SameValue(resolution, promise) is true then
+        let selfResolutionError = #newError(~TypeError~)
+        perform RejectPromise(promise, selfResolutionError)
+        return undefined
+      if resolution is not an Object then
+        perform FulfillPromise(promise, resolution)
+        return undefined
+      let then = Completion(Get(resolution, "then"))
+      if then is an abrupt then
+        perform RejectPromise(promise, then.[[Value]])
+        return undefined
+      let thenAction = then.[[Value]]
+      if IsCallable(thenAction) is false then
+        perform FulfillPromise(promise, resolution)
+        return undefined
+      let thenJobCallback = HostMakeJobCallback(thenAction)
+      let job = NewPromiseResolveThenableJob(promise, resolution, thenJobCallback)
+      perform HostEnqueuePromiseJob(job.[[Job]], job.[[Realm]])
+      return undefined
+    let resolve = CreateBuiltinFunction(resolveSteps, 1, "", « »)
+    let rejectSteps = closure(reason) captures (promiseOrEmpty)
+      if promiseOrEmpty.[[Value]] is ~empty~ then return undefined
+      let promise = promiseOrEmpty.[[Value]]
+      set promiseOrEmpty.[[Value]] = ~empty~
+      perform RejectPromise(promise, reason)
+      return undefined
+    let reject = CreateBuiltinFunction(rejectSteps, 1, "", « »)
+    return Record { [[Resolve]]: resolve, [[Reject]]: reject }
+
+clause sec-fulfillpromise
+
+  operation FulfillPromise(promise: Promise, value: language value): ~unused~
+    assert promise.[[PromiseState]] is ~pending~
+    let reactions = promise.[[PromiseFulfillReactions]]
+    set promise.[[PromiseResult]] = value
+    set promise.[[PromiseFulfillReactions]] = undefined
+    set promise.[[PromiseRejectReactions]] = undefined
+    set promise.[[PromiseState]] = ~fulfilled~
+    perform TriggerPromiseReactions(reactions, value)
+    return ~unused~
+
+clause sec-newpromisecapability
+
+  operation NewPromiseCapability(C: language value): normal(PromiseCapability Record) | throw
+    if IsConstructor(C) is false then throw TypeError
+    note "_C_ is assumed to be a constructor function that supports the parameter conventions of the Promise constructor (see <emu-xref href=\"#sec-promise-executor\"></emu-xref>)."
+    let resolvingFunctions = Record { [[Resolve]]: undefined, [[Reject]]: undefined }
+    let executorClosure = closure(resolve, reject) captures (resolvingFunctions)
+      if resolvingFunctions.[[Resolve]] is not undefined then throw TypeError
+      if resolvingFunctions.[[Reject]] is not undefined then throw TypeError
+      set resolvingFunctions.[[Resolve]] = resolve
+      set resolvingFunctions.[[Reject]] = reject
+      return NormalCompletion(undefined)
+    let executor = CreateBuiltinFunction(executorClosure, 2, "", « »)
+    let promise = ? Construct(C, « executor »)
+    if IsCallable(resolvingFunctions.[[Resolve]]) is false then throw TypeError
+    if IsCallable(resolvingFunctions.[[Reject]]) is false then throw TypeError
+    return PromiseCapability Record { [[Promise]]: promise, [[Resolve]]: resolvingFunctions.[[Resolve]], [[Reject]]: resolvingFunctions.[[Reject]] }
+
+clause sec-ispromise
+
+  operation IsPromise(x: language value): Boolean
+    if x is not an Object then return false
+    if x has no slot [[PromiseState]] then return false
+    return true
+
+clause sec-rejectpromise
+
+  operation RejectPromise(promise: Promise, reason: language value): ~unused~
+    assert promise.[[PromiseState]] is ~pending~
+    let reactions = promise.[[PromiseRejectReactions]]
+    set promise.[[PromiseResult]] = reason
+    set promise.[[PromiseFulfillReactions]] = undefined
+    set promise.[[PromiseRejectReactions]] = undefined
+    set promise.[[PromiseState]] = ~rejected~
+    if promise.[[PromiseIsHandled]] is false then perform HostPromiseRejectionTracker(promise, "reject")
+    perform TriggerPromiseReactions(reactions, reason)
+    return ~unused~
+
+clause sec-triggerpromisereactions
+
+  operation TriggerPromiseReactions(reactions: List of PromiseReaction Record, argument: language value): ~unused~
+    for each reaction in reactions
+      let job = NewPromiseReactionJob(reaction, argument)
+      perform HostEnqueuePromiseJob(job.[[Job]], job.[[Realm]])
+    return ~unused~
+
+clause sec-host-promise-rejection-tracker
+
+  host operation HostPromiseRejectionTracker(promise: Promise, operation: "reject" | "handle"): ~unused~
+
+clause sec-newpromisereactionjob
+
+  operation NewPromiseReactionJob(reaction: PromiseReaction Record, argument: language value): Record { [[Job]]: Job Abstract Closure, [[Realm]]: Realm Record | null }
+    let job = job closure() captures (reaction, argument)
+      let promiseCapability = reaction.[[Capability]]
+      let type = reaction.[[Type]]
+      let handler = reaction.[[Handler]]
+      if handler is ~empty~ then
+        if type is ~fulfill~ then
+          let handlerResult = NormalCompletion(argument)
+        else
+          assert type is ~reject~
+          let handlerResult = ThrowCompletion(argument)
+      else
+        let handlerResult = Completion(HostCallJobCallback(handler, undefined, « argument »))
+      if promiseCapability is undefined then
+        assert handlerResult is not an abrupt
+        return ~empty~
+      assert promiseCapability is a PromiseCapability Record
+      if handlerResult is an abrupt then
+        return ? Call(promiseCapability.[[Reject]], undefined, « handlerResult.[[Value]] »)
+      return ? Call(promiseCapability.[[Resolve]], undefined, « handlerResult.[[Value]] »)
+    let handlerRealm = null
+    if reaction.[[Handler]] is not ~empty~ then
+      let getHandlerRealmResult = Completion(GetFunctionRealm(reaction.[[Handler]].[[Callback]]))
+      if getHandlerRealmResult is a normal then set handlerRealm = getHandlerRealmResult.[[Value]]
+      else set handlerRealm = #currentRealm()
+      note "_handlerRealm_ is never *null* unless the handler is *undefined*. When the handler is a revoked Proxy and no ECMAScript code runs, _handlerRealm_ is used to create error objects."
+    return Record { [[Job]]: job, [[Realm]]: handlerRealm }
+
+clause sec-newpromiseresolvethenablejob
+
+  operation NewPromiseResolveThenableJob(promiseToResolve: Promise, thenable: Object, then: JobCallback Record): Record { [[Job]]: Job Abstract Closure, [[Realm]]: Realm Record }
+    let job = job closure() captures (promiseToResolve, thenable, then)
+      let resolvingFunctions = CreateResolvingFunctions(promiseToResolve)
+      let thenCallResult = Completion(HostCallJobCallback(then, thenable, « resolvingFunctions.[[Resolve]], resolvingFunctions.[[Reject]] »))
+      if thenCallResult is an abrupt then
+        return ? Call(resolvingFunctions.[[Reject]], undefined, « thenCallResult.[[Value]] »)
+      return ! thenCallResult
+    let getThenRealmResult = Completion(GetFunctionRealm(then.[[Callback]]))
+    if getThenRealmResult is a normal then let thenRealm = getThenRealmResult.[[Value]]
+    else let thenRealm = #currentRealm()
+    note "_thenRealm_ is never *null*. When _then_.[[Callback]] is a revoked Proxy and no code runs, _thenRealm_ is used to create error objects."
+    return Record { [[Job]]: job, [[Realm]]: thenRealm }
+
+clause sec-promise-executor
+
+  function Promise(executor)
+    if NewTarget is undefined then throw TypeError
+    if IsCallable(executor) is false then throw TypeError
+    let promise = ? OrdinaryCreateFromConstructor(NewTarget, "%Promise.prototype%", « [[PromiseState]], [[PromiseResult]], [[PromiseFulfillReactions]], [[PromiseRejectReactions]], [[PromiseIsHandled]] »)
+    set promise.[[PromiseState]] = ~pending~
+    set promise.[[PromiseResult]] = ~empty~
+    set promise.[[PromiseFulfillReactions]] = « »
+    set promise.[[PromiseRejectReactions]] = « »
+    set promise.[[PromiseIsHandled]] = false
+    let resolvingFunctions = CreateResolvingFunctions(promise)
+    let completion = Completion(Call(executor, undefined, « resolvingFunctions.[[Resolve]], resolvingFunctions.[[Reject]] »))
+    if completion is an abrupt then
+      perform ? Call(resolvingFunctions.[[Reject]], undefined, « completion.[[Value]] »)
+    return promise
+
+clause sec-promise.all
+
+  function Promise.all(iterable)
+    let C = this
+    let promiseCapability = ? NewPromiseCapability(C)
+    let promiseResolve = Completion(GetPromiseResolve(C))
+    IfAbruptRejectPromise(promiseResolve, promiseCapability)
+    let iteratorRecord = Completion(GetIterator(iterable, ~sync~))
+    IfAbruptRejectPromise(iteratorRecord, promiseCapability)
+    let result = Completion(PerformPromiseAll(iteratorRecord, C, promiseCapability, promiseResolve))
+    if result is an abrupt then
+      if iteratorRecord.[[Done]] is false then set result = Completion(IteratorClose(iteratorRecord, result))
+      IfAbruptRejectPromise(result, promiseCapability)
+    return ! result
+
+clause sec-getpromiseresolve
+
+  operation GetPromiseResolve(promiseConstructor: constructor): normal(function object) | throw
+    let promiseResolve = ? Get(promiseConstructor, "resolve")
+    if IsCallable(promiseResolve) is false then throw TypeError
+    return promiseResolve
+
+clause sec-performpromiseall
+
+  operation PerformPromiseAll(iteratorRecord: Iterator Record, constructor: constructor, resultCapability: PromiseCapability Record, promiseResolve: function object): normal(language value) | throw
+    let values = « »
+    note "_remainingElementsCount_ starts at 1 instead of 0 to ensure _resultCapability_.[[Resolve]] is only called once, even in the presence of a misbehaving *\"then\"* which calls the passed callback before the input iterator is exhausted."
+    let remainingElementsCount = Record { [[Value]]: 1 }
+    let index = 0
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then
+        set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] - 1
+        if remainingElementsCount.[[Value]] = 0 then
+          let valuesArray = CreateArrayFromList(values)
+          perform ? Call(resultCapability.[[Resolve]], undefined, « valuesArray »)
+        return resultCapability.[[Promise]]
+      #append(undefined, values)
+      let nextPromise = ? Call(promiseResolve, constructor, « next »)
+      let fulfilledSteps = closure(value) captures (values, resultCapability, remainingElementsCount)
+        let F = #activeFunction()
+        if F.[[AlreadyCalled]] is true then return undefined
+        set F.[[AlreadyCalled]] = true
+        let thisIndex = F.[[Index]]
+        set values[thisIndex] = value
+        set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] - 1
+        if remainingElementsCount.[[Value]] = 0 then
+          let valuesArray = CreateArrayFromList(values)
+          return ? Call(resultCapability.[[Resolve]], undefined, « valuesArray »)
+        return undefined
+      let onFulfilled = CreateBuiltinFunction(fulfilledSteps, 1, "", « [[AlreadyCalled]], [[Index]] »)
+      set onFulfilled.[[AlreadyCalled]] = false
+      set onFulfilled.[[Index]] = index
+      set index = index + 1
+      set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] + 1
+      perform ? Invoke(nextPromise, "then", « onFulfilled, resultCapability.[[Reject]] »)
+
+clause sec-promise.allsettled
+
+  function Promise.allSettled(iterable)
+    let C = this
+    let promiseCapability = ? NewPromiseCapability(C)
+    let promiseResolve = Completion(GetPromiseResolve(C))
+    IfAbruptRejectPromise(promiseResolve, promiseCapability)
+    let iteratorRecord = Completion(GetIterator(iterable, ~sync~))
+    IfAbruptRejectPromise(iteratorRecord, promiseCapability)
+    let result = Completion(PerformPromiseAllSettled(iteratorRecord, C, promiseCapability, promiseResolve))
+    if result is an abrupt then
+      if iteratorRecord.[[Done]] is false then set result = Completion(IteratorClose(iteratorRecord, result))
+      IfAbruptRejectPromise(result, promiseCapability)
+    return ! result
+
+clause sec-performpromiseallsettled
+
+  operation PerformPromiseAllSettled(iteratorRecord: Iterator Record, constructor: constructor, resultCapability: PromiseCapability Record, promiseResolve: function object): normal(language value) | throw
+    let values = « »
+    note "_remainingElementsCount_ starts at 1 instead of 0 to ensure _resultCapability_.[[Resolve]] is only called once, even in the presence of a misbehaving *\"then\"* which calls one of the passed callbacks before the input iterator is exhausted."
+    let remainingElementsCount = Record { [[Value]]: 1 }
+    let index = 0
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then
+        set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] - 1
+        if remainingElementsCount.[[Value]] = 0 then
+          let valuesArray = CreateArrayFromList(values)
+          perform ? Call(resultCapability.[[Resolve]], undefined, « valuesArray »)
+        return resultCapability.[[Promise]]
+      #append(undefined, values)
+      let nextPromise = ? Call(promiseResolve, constructor, « next »)
+      let alreadyCalled = Record { [[Value]]: false }
+      let fulfilledSteps = closure(value) captures (values, resultCapability, remainingElementsCount)
+        let F = #activeFunction()
+        if F.[[AlreadyCalled]].[[Value]] is true then return undefined
+        set F.[[AlreadyCalled]].[[Value]] = true
+        let obj = OrdinaryObjectCreate(%Object.prototype%)
+        perform ! CreateDataPropertyOrThrow(obj, "status", "fulfilled")
+        perform ! CreateDataPropertyOrThrow(obj, "value", value)
+        let thisIndex = F.[[Index]]
+        set values[thisIndex] = obj
+        set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] - 1
+        if remainingElementsCount.[[Value]] = 0 then
+          let valuesArray = CreateArrayFromList(values)
+          return ? Call(resultCapability.[[Resolve]], undefined, « valuesArray »)
+        return undefined
+      let onFulfilled = CreateBuiltinFunction(fulfilledSteps, 1, "", « [[AlreadyCalled]], [[Index]] »)
+      set onFulfilled.[[AlreadyCalled]] = alreadyCalled
+      set onFulfilled.[[Index]] = index
+      let rejectedSteps = closure(error) captures (values, resultCapability, remainingElementsCount)
+        let F = #activeFunction()
+        if F.[[AlreadyCalled]].[[Value]] is true then return undefined
+        set F.[[AlreadyCalled]].[[Value]] = true
+        let obj = OrdinaryObjectCreate(%Object.prototype%)
+        perform ! CreateDataPropertyOrThrow(obj, "status", "rejected")
+        perform ! CreateDataPropertyOrThrow(obj, "reason", error)
+        let thisIndex = F.[[Index]]
+        set values[thisIndex] = obj
+        set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] - 1
+        if remainingElementsCount.[[Value]] = 0 then
+          let valuesArray = CreateArrayFromList(values)
+          return ? Call(resultCapability.[[Resolve]], undefined, « valuesArray »)
+        return undefined
+      let onRejected = CreateBuiltinFunction(rejectedSteps, 1, "", « [[AlreadyCalled]], [[Index]] »)
+      set onRejected.[[AlreadyCalled]] = alreadyCalled
+      set onRejected.[[Index]] = index
+      set index = index + 1
+      set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] + 1
+      perform ? Invoke(nextPromise, "then", « onFulfilled, onRejected »)
+
+clause sec-promise.any
+
+  function Promise.any(iterable)
+    let C = this
+    let promiseCapability = ? NewPromiseCapability(C)
+    let promiseResolve = Completion(GetPromiseResolve(C))
+    IfAbruptRejectPromise(promiseResolve, promiseCapability)
+    let iteratorRecord = Completion(GetIterator(iterable, ~sync~))
+    IfAbruptRejectPromise(iteratorRecord, promiseCapability)
+    let result = Completion(PerformPromiseAny(iteratorRecord, C, promiseCapability, promiseResolve))
+    if result is an abrupt then
+      if iteratorRecord.[[Done]] is false then set result = Completion(IteratorClose(iteratorRecord, result))
+      IfAbruptRejectPromise(result, promiseCapability)
+    return ! result
+
+clause sec-performpromiseany
+
+  operation PerformPromiseAny(iteratorRecord: Iterator Record, constructor: constructor, resultCapability: PromiseCapability Record, promiseResolve: function object): normal(language value) | throw
+    let errors = « »
+    note "_remainingElementsCount_ starts at 1 instead of 0 to ensure _resultCapability_.[[Reject]] is only called once, even in the presence of a misbehaving *\"then\"* which calls the passed callback before the input iterator is exhausted."
+    let remainingElementsCount = Record { [[Value]]: 1 }
+    let index = 0
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then
+        set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] - 1
+        if remainingElementsCount.[[Value]] = 0 then
+          let aggregateError = #newError(~AggregateError~)
+          perform ! DefinePropertyOrThrow(aggregateError, "errors", Property Descriptor { [[Configurable]]: true, [[Enumerable]]: false, [[Writable]]: true, [[Value]]: CreateArrayFromList(errors) })
+          perform ? Call(resultCapability.[[Reject]], undefined, « aggregateError »)
+        return resultCapability.[[Promise]]
+      #append(undefined, errors)
+      let nextPromise = ? Call(promiseResolve, constructor, « next »)
+      let rejectedSteps = closure(error) captures (errors, resultCapability, remainingElementsCount)
+        let F = #activeFunction()
+        if F.[[AlreadyCalled]] is true then return undefined
+        set F.[[AlreadyCalled]] = true
+        let thisIndex = F.[[Index]]
+        set errors[thisIndex] = error
+        set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] - 1
+        if remainingElementsCount.[[Value]] = 0 then
+          let aggregateError = #newError(~AggregateError~)
+          perform ! DefinePropertyOrThrow(aggregateError, "errors", Property Descriptor { [[Configurable]]: true, [[Enumerable]]: false, [[Writable]]: true, [[Value]]: CreateArrayFromList(errors) })
+          return ? Call(resultCapability.[[Reject]], undefined, « aggregateError »)
+        return undefined
+      let onRejected = CreateBuiltinFunction(rejectedSteps, 1, "", « [[AlreadyCalled]], [[Index]] »)
+      set onRejected.[[AlreadyCalled]] = false
+      set onRejected.[[Index]] = index
+      set index = index + 1
+      set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] + 1
+      perform ? Invoke(nextPromise, "then", « resultCapability.[[Resolve]], onRejected »)
+
+clause sec-promise.race
+
+  function Promise.race(iterable)
+    let C = this
+    let promiseCapability = ? NewPromiseCapability(C)
+    let promiseResolve = Completion(GetPromiseResolve(C))
+    IfAbruptRejectPromise(promiseResolve, promiseCapability)
+    let iteratorRecord = Completion(GetIterator(iterable, ~sync~))
+    IfAbruptRejectPromise(iteratorRecord, promiseCapability)
+    let result = Completion(PerformPromiseRace(iteratorRecord, C, promiseCapability, promiseResolve))
+    if result is an abrupt then
+      if iteratorRecord.[[Done]] is false then set result = Completion(IteratorClose(iteratorRecord, result))
+      IfAbruptRejectPromise(result, promiseCapability)
+    return ! result
+
+clause sec-performpromiserace
+
+  operation PerformPromiseRace(iteratorRecord: Iterator Record, constructor: constructor, resultCapability: PromiseCapability Record, promiseResolve: function object): normal(language value) | throw
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then
+        return resultCapability.[[Promise]]
+      let nextPromise = ? Call(promiseResolve, constructor, « next »)
+      perform ? Invoke(nextPromise, "then", « resultCapability.[[Resolve]], resultCapability.[[Reject]] »)
+
+clause sec-promise.reject
+
+  function Promise.reject(r)
+    let C = this
+    let promiseCapability = ? NewPromiseCapability(C)
+    perform ? Call(promiseCapability.[[Reject]], undefined, « r »)
+    return promiseCapability.[[Promise]]
+
+clause sec-promise.resolve
+
+  function Promise.resolve(x)
+    let C = this
+    if C is not an Object then throw TypeError
+    return ? PromiseResolve(C, x)
+
+clause sec-promise-resolve
+
+  operation PromiseResolve(C: Object, x: language value): normal(language value) | throw
+    if IsPromise(x) is true then
+      let xConstructor = ? Get(x, "constructor")
+      if SameValue(xConstructor, C) is true then return x
+    let promiseCapability = ? NewPromiseCapability(C)
+    perform ? Call(promiseCapability.[[Resolve]], undefined, « x »)
+    return promiseCapability.[[Promise]]
+
+clause sec-promise.try
+
+  function Promise.try(callback, rest args)
+    let C = this
+    if C is not an Object then throw TypeError
+    let promiseCapability = ? NewPromiseCapability(C)
+    let status = Completion(Call(callback, undefined, args))
+    if status is an abrupt then
+      perform ? Call(promiseCapability.[[Reject]], undefined, « status.[[Value]] »)
+    else
+      perform ? Call(promiseCapability.[[Resolve]], undefined, « status.[[Value]] »)
+    return promiseCapability.[[Promise]]
+
+clause sec-promise.withResolvers
+
+  function Promise.withResolvers()
+    let C = this
+    let promiseCapability = ? NewPromiseCapability(C)
+    let obj = OrdinaryObjectCreate(%Object.prototype%)
+    perform ! CreateDataPropertyOrThrow(obj, "promise", promiseCapability.[[Promise]])
+    perform ! CreateDataPropertyOrThrow(obj, "resolve", promiseCapability.[[Resolve]])
+    perform ! CreateDataPropertyOrThrow(obj, "reject", promiseCapability.[[Reject]])
+    return obj
+
+clause sec-get-promise-%symbol.species%
+
+  function get Promise [ %Symbol.species% ]
+    return this
+
+clause sec-promise.prototype.catch
+
+  function Promise.prototype.catch(onRejected)
+    let promise = this
+    return ? Invoke(promise, "then", « undefined, onRejected »)
+
+clause sec-promise.prototype.finally
+
+  function Promise.prototype.finally(onFinally)
+    let promise = this
+    if promise is not an Object then throw TypeError
+    let C = ? SpeciesConstructor(promise, %Promise%)
+    assert IsConstructor(C) is true
+    if IsCallable(onFinally) is false then
+      let thenFinally = onFinally
+      let catchFinally = onFinally
+    else
+      let thenFinallyClosure = closure(value) captures (onFinally, C)
+        let result = ? Call(onFinally, undefined)
+        let p = ? PromiseResolve(C, result)
+        let returnValue = closure() captures (value)
+          return NormalCompletion(value)
+        let valueThunk = CreateBuiltinFunction(returnValue, 0, "", « »)
+        return ? Invoke(p, "then", « valueThunk »)
+      let thenFinally = CreateBuiltinFunction(thenFinallyClosure, 1, "", « »)
+      let catchFinallyClosure = closure(reason) captures (onFinally, C)
+        let result = ? Call(onFinally, undefined)
+        let p = ? PromiseResolve(C, result)
+        let throwReason = closure() captures (reason)
+          return ThrowCompletion(reason)
+        let thrower = CreateBuiltinFunction(throwReason, 0, "", « »)
+        return ? Invoke(p, "then", « thrower »)
+      let catchFinally = CreateBuiltinFunction(catchFinallyClosure, 1, "", « »)
+    return ? Invoke(promise, "then", « thenFinally, catchFinally »)
+
+clause sec-promise.prototype.then
+
+  function Promise.prototype.then(onFulfilled, onRejected)
+    let promise = this
+    if IsPromise(promise) is false then throw TypeError
+    let C = ? SpeciesConstructor(promise, %Promise%)
+    let resultCapability = ? NewPromiseCapability(C)
+    return PerformPromiseThen(promise, onFulfilled, onRejected, resultCapability)
+
+clause sec-performpromisethen
+
+  operation PerformPromiseThen(promise: Promise, onFulfilled: language value, onRejected: language value, optional resultCapability: PromiseCapability Record): language value
+    assert IsPromise(promise) is true
+    if resultCapability is not present then
+      set resultCapability = undefined
+    if IsCallable(onFulfilled) is false then
+      let onFulfilledJobCallback = ~empty~
+    else
+      let onFulfilledJobCallback = HostMakeJobCallback(onFulfilled)
+    if IsCallable(onRejected) is false then
+      let onRejectedJobCallback = ~empty~
+    else
+      let onRejectedJobCallback = HostMakeJobCallback(onRejected)
+    let fulfillReaction = PromiseReaction Record { [[Capability]]: resultCapability, [[Type]]: ~fulfill~, [[Handler]]: onFulfilledJobCallback }
+    let rejectReaction = PromiseReaction Record { [[Capability]]: resultCapability, [[Type]]: ~reject~, [[Handler]]: onRejectedJobCallback }
+    if promise.[[PromiseState]] is ~pending~ then
+      #append(fulfillReaction, promise.[[PromiseFulfillReactions]])
+      #append(rejectReaction, promise.[[PromiseRejectReactions]])
+    else if promise.[[PromiseState]] is ~fulfilled~ then
+      let value = promise.[[PromiseResult]]
+      let fulfillJob = NewPromiseReactionJob(fulfillReaction, value)
+      perform HostEnqueuePromiseJob(fulfillJob.[[Job]], fulfillJob.[[Realm]])
+    else
+      assert promise.[[PromiseState]] is ~rejected~
+      let reason = promise.[[PromiseResult]]
+      if promise.[[PromiseIsHandled]] is false then perform HostPromiseRejectionTracker(promise, "handle")
+      let rejectJob = NewPromiseReactionJob(rejectReaction, reason)
+      perform HostEnqueuePromiseJob(rejectJob.[[Job]], rejectJob.[[Realm]])
+    set promise.[[PromiseIsHandled]] = true
+    if resultCapability is undefined then return undefined
+    return resultCapability.[[Promise]]

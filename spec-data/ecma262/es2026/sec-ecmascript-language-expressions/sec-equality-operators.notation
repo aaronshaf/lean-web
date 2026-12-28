@@ -1,0 +1,45 @@
+clause sec-equality-operators
+
+  grammar
+    EqualityExpression[In, Yield, Await] :
+      RelationalExpression[?In, ?Yield, ?Await]
+      EqualityExpression[?In, ?Yield, ?Await] `==` RelationalExpression[?In, ?Yield, ?Await]
+      EqualityExpression[?In, ?Yield, ?Await] `!=` RelationalExpression[?In, ?Yield, ?Await]
+      EqualityExpression[?In, ?Yield, ?Await] `===` RelationalExpression[?In, ?Yield, ?Await]
+      EqualityExpression[?In, ?Yield, ?Await] `!==` RelationalExpression[?In, ?Yield, ?Await]
+
+clause sec-equality-operators-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule EqualityExpression : EqualityExpression `==` RelationalExpression
+    let lRef = ? Evaluation of |EqualityExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |RelationalExpression|
+    let rVal = ? GetValue(rRef)
+    return ? IsLooselyEqual(rVal, lVal)
+
+  rule EqualityExpression : EqualityExpression `!=` RelationalExpression
+    let lRef = ? Evaluation of |EqualityExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |RelationalExpression|
+    let rVal = ? GetValue(rRef)
+    let r = ? IsLooselyEqual(rVal, lVal)
+    if r is true then return false
+    return true
+
+  rule EqualityExpression : EqualityExpression `===` RelationalExpression
+    let lRef = ? Evaluation of |EqualityExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |RelationalExpression|
+    let rVal = ? GetValue(rRef)
+    return IsStrictlyEqual(rVal, lVal)
+
+  rule EqualityExpression : EqualityExpression `!==` RelationalExpression
+    let lRef = ? Evaluation of |EqualityExpression|
+    let lVal = ? GetValue(lRef)
+    let rRef = ? Evaluation of |RelationalExpression|
+    let rVal = ? GetValue(rRef)
+    let r = IsStrictlyEqual(rVal, lVal)
+    if r is true then return false
+    return true

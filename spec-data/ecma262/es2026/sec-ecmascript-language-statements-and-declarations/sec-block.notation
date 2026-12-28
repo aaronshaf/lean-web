@@ -1,0 +1,71 @@
+clause sec-block
+
+  grammar
+    BlockStatement[Yield, Await, Return] :
+      Block[?Yield, ?Await, ?Return]
+
+    Block[Yield, Await, Return] :
+      `{` StatementList[?Yield, ?Await, ?Return]? `}`
+
+    StatementList[Yield, Await, Return] :
+      StatementListItem[?Yield, ?Await, ?Return]
+      StatementList[?Yield, ?Await, ?Return] StatementListItem[?Yield, ?Await, ?Return]
+
+    StatementListItem[Yield, Await, Return] :
+      Statement[?Yield, ?Await, ?Return]
+      Declaration[?Yield, ?Await]
+
+clause sec-block-static-semantics-early-errors
+
+  errors Block : `{` StatementList `}`
+    error if #hasDuplicates(LexicallyDeclaredNames of |StatementList|) and not (#hostSupports(~sec-block-level-function-declarations-web-legacy-compatibility-semantics~) and IsStrict(thisNode) is false and #duplicatesAreFunctions(|StatementList|))
+    error if some name in LexicallyDeclaredNames of |StatementList| satisfies (VarDeclaredNames of |StatementList| contains name)
+
+clause sec-block-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule Block : `{` `}`
+    return ~empty~
+
+  rule Block : `{` StatementList `}`
+    let oldEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let blockEnv = NewDeclarativeEnvironment(oldEnv)
+    perform BlockDeclarationInstantiation(|StatementList|, blockEnv)
+    set #component(#runningContext(), ~LexicalEnvironment~) = blockEnv
+    let blockValue = Completion(Evaluation of |StatementList|)
+    set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+    return ? blockValue
+
+  rule StatementList : StatementList StatementListItem
+    let sl = ? Evaluation of |StatementList|
+    let s = Completion(Evaluation of |StatementListItem|)
+    return ? UpdateEmpty(s, sl)
+
+clause sec-blockdeclarationinstantiation
+
+  operation BlockDeclarationInstantiation(code: Parse Node, env: Declarative Environment Record): ~unused~
+    let declarations = LexicallyScopedDeclarations of code
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    for each d in declarations
+      for each dn in BoundNames of d
+        if IsConstantDeclaration of d is true then
+          perform ! env.CreateImmutableBinding(dn, true)
+        else
+          [step-blockdeclarationinstantiation-createmutablebinding] if #hostSupports(~sec-block-level-function-declarations-web-legacy-compatibility-semantics~) then
+            if ! env.HasBinding(dn) is false then
+              perform ! env.CreateMutableBinding(dn, false)
+          else
+            perform ! env.CreateMutableBinding(dn, false)
+      if d is a (|FunctionDeclaration| | |GeneratorDeclaration| | |AsyncFunctionDeclaration| | |AsyncGeneratorDeclaration|) then
+        let fn = #first(BoundNames of d)
+        let fo = InstantiateFunctionObject of d with (env, privateEnv)
+        [step-blockdeclarationinstantiation-initializebinding] if #hostSupports(~sec-block-level-function-declarations-web-legacy-compatibility-semantics~) then
+          if #isUninitialized(env, fn) then
+            perform ! env.InitializeBinding(fn, fo)
+          else
+            assert d is a |FunctionDeclaration|
+            perform ! env.SetMutableBinding(fn, fo, false)
+        else
+          perform ! env.InitializeBinding(fn, fo)
+    return ~unused~

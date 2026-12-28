@@ -1,0 +1,12 @@
+clause sec-empty-statement
+
+  grammar
+    EmptyStatement :
+      `;`
+
+clause sec-empty-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule EmptyStatement : `;`
+    return ~empty~

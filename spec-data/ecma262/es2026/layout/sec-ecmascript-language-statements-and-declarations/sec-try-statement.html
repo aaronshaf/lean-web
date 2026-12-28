@@ -1,0 +1,61 @@
+  <emu-clause id="sec-try-statement">
+    <h1>The `try` Statement</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+    <emu-note>
+      <p>The `try` statement encloses a block of code in which an exceptional condition can occur, such as a runtime error or a `throw` statement. The `catch` clause provides the exception-handling code. When a catch clause catches an exception, its |CatchParameter| is bound to that exception.</p>
+    </emu-note>
+
+    <emu-clause id="sec-try-statement-static-semantics-early-errors">
+      <h1>Static Semantics: Early Errors</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+    </emu-clause>
+
+    <emu-clause id="sec-runtime-semantics-catchclauseevaluation" type="sdo">
+      <h1>
+        Runtime Semantics: {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>No matter how control leaves the |Block| the LexicalEnvironment is always restored to its former state.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-try-statement-runtime-semantics-evaluation" type="sdo">
+      <h1>Runtime Semantics: {{rules}}</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

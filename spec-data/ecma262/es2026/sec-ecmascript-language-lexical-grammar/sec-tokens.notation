@@ -1,0 +1,10 @@
+clause sec-tokens
+
+  grammar
+    CommonToken ::
+      IdentifierName
+      PrivateIdentifier
+      Punctuator
+      NumericLiteral
+      StringLiteral
+      Template

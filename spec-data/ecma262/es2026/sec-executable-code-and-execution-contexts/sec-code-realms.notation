@@ -1,0 +1,43 @@
+clause sec-initializehostdefinedrealm
+
+  operation InitializeHostDefinedRealm(): normal(~unused~) | throw
+    let realm = #newRecord(~Realm Record~)
+    perform CreateIntrinsics(realm)
+    set realm.[[AgentSignifier]] = AgentSignifier()
+    set realm.[[TemplateMap]] = « »
+    let newContext = #newContext()
+    set #component(newContext, ~Function~) = null
+    set #component(newContext, ~Realm~) = realm
+    set #component(newContext, ~ScriptOrModule~) = null
+    #pushContext(newContext)
+    if HostRequiresGlobalObject(realm) is true then
+      let global = HostCreateGlobalObject(realm)
+    else
+      let global = OrdinaryObjectCreate(realm.[[Intrinsics]].[[%Object.prototype%]])
+    if HostRequiresGlobalThis(realm) is true then
+      let thisValue = HostCreateGlobalThis(realm)
+    else
+      let thisValue = global
+    set realm.[[GlobalObject]] = global
+    set realm.[[GlobalEnv]] = NewGlobalEnvironment(global, thisValue)
+    perform ? SetDefaultGlobalBindings(realm)
+    perform HostDefineGlobalProperties(global)
+    return ~unused~
+
+clause sec-createintrinsics
+
+  operation CreateIntrinsics(realmRec: Realm Record): ~unused~
+    set realmRec.[[Intrinsics]] = #newRecord(~Record~)
+    #createIntrinsics(realmRec)
+    perform AddRestrictedFunctionProperties(realmRec.[[Intrinsics]].[[%Function.prototype%]], realmRec)
+    return ~unused~
+
+clause sec-setdefaultglobalbindings
+
+  operation SetDefaultGlobalBindings(realmRec: Realm Record): normal(~unused~) | throw
+    let global = realmRec.[[GlobalObject]]
+    for each property in #globalProperties()
+      let name = #propertyName(property)
+      let desc = #propertyDescriptor(property, realmRec)
+      perform ? DefinePropertyOrThrow(global, name, desc)
+    return ~unused~

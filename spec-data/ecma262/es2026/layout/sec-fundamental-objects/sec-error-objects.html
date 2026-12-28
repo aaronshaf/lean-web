@@ -1,0 +1,291 @@
+  <emu-clause id="sec-error-objects">
+    <h1>Error Objects</h1>
+    <p>Instances of Error objects are thrown as exceptions when runtime errors occur. The Error objects may also serve as base objects for user-defined exception classes.</p>
+    <p>When an ECMAScript implementation detects a runtime error, it throws a new instance of one of the _NativeError_ objects defined in <emu-xref href="#sec-native-error-types-used-in-this-standard"></emu-xref> or a new instance of the AggregateError object defined in <emu-xref href="#sec-aggregate-error-objects"></emu-xref>.</p>
+
+    <emu-clause id="sec-error-constructor">
+      <h1>The Error Constructor</h1>
+      <p>The Error constructor:</p>
+      <ul>
+        <li>is <dfn>%Error%</dfn>.</li>
+        <li>is the initial value of the *"Error"* property of the global object.</li>
+        <li>creates and initializes a new Error object when called as a function rather than as a constructor. Thus the function call `Error(…)` is equivalent to the object creation expression `new Error(…)` with the same arguments.</li>
+        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Error behaviour must include a `super` call to the Error constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+      </ul>
+
+      <emu-clause id="sec-error-message" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-error-constructor">
+      <h1>Properties of the Error Constructor</h1>
+      <p>The Error constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-error.iserror" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          1. If _arg_ is not an Object, return *false*.
+          1. If _arg_ does not have an [[ErrorData]] internal slot, return *false*.
+          1. Return *true*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-error.prototype">
+        <h1>Error.prototype</h1>
+        <p>The initial value of `Error.prototype` is the Error prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-error-prototype-object">
+      <h1>Properties of the Error Prototype Object</h1>
+      <p>The <dfn>Error prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%Error.prototype%</dfn>.</li>
+        <li>is an ordinary object.</li>
+        <li>is not an Error instance and does not have an [[ErrorData]] internal slot.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+      </ul>
+
+      <emu-clause id="sec-error.prototype.constructor">
+        <h1>Error.prototype.constructor</h1>
+        <p>The initial value of `Error.prototype.constructor` is %Error%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-error.prototype.message">
+        <h1>Error.prototype.message</h1>
+        <p>The initial value of `Error.prototype.message` is the empty String.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-error.prototype.name">
+        <h1>Error.prototype.name</h1>
+        <p>The initial value of `Error.prototype.name` is *"Error"*.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-error.prototype.tostring" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-error-instances">
+      <h1>Properties of Error Instances</h1>
+      <p>Error instances are ordinary objects that inherit properties from the Error prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is to identify Error, AggregateError, and _NativeError_ instances as Error objects within `Object.prototype.toString` and `Error.isError`.</p>
+    </emu-clause>
+
+    <emu-clause id="sec-native-error-types-used-in-this-standard">
+      <h1>Native Error Types Used in This Standard</h1>
+      <p>A new instance of one of the _NativeError_ objects below or of the AggregateError object is thrown when a runtime error is detected. All _NativeError_ objects share the same structure, as described in <emu-xref href="#sec-nativeerror-object-structure"></emu-xref>.</p>
+
+      <emu-clause id="sec-native-error-types-used-in-this-standard-evalerror">
+        <h1>EvalError</h1>
+        <p>The EvalError constructor is <dfn>%EvalError%</dfn>.</p>
+        <p>This exception is not currently used within this specification. This object remains for compatibility with previous editions of this specification.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-native-error-types-used-in-this-standard-rangeerror">
+        <h1>RangeError</h1>
+        <p>The RangeError constructor is <dfn>%RangeError%</dfn>.</p>
+        <p>Indicates a value that is not in the set or range of allowable values.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-native-error-types-used-in-this-standard-referenceerror">
+        <h1>ReferenceError</h1>
+        <p>The ReferenceError constructor is <dfn>%ReferenceError%</dfn>.</p>
+        <p>Indicate that an invalid reference has been detected.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-native-error-types-used-in-this-standard-syntaxerror">
+        <h1>SyntaxError</h1>
+        <p>The SyntaxError constructor is <dfn>%SyntaxError%</dfn>.</p>
+        <p>Indicates that a parsing error has occurred.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-native-error-types-used-in-this-standard-typeerror">
+        <h1>TypeError</h1>
+        <p>The TypeError constructor is <dfn>%TypeError%</dfn>.</p>
+        <p>TypeError is used to indicate an unsuccessful operation when none of the other _NativeError_ objects are an appropriate indication of the failure cause.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-native-error-types-used-in-this-standard-urierror">
+        <h1>URIError</h1>
+        <p>The URIError constructor is <dfn>%URIError%</dfn>.</p>
+        <p>Indicates that one of the global URI handling functions was used in a way that is incompatible with its definition.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-nativeerror-object-structure">
+      <h1>_NativeError_ Object Structure</h1>
+      <p>Each of these objects has the structure described below, differing only in the name used as the constructor name and in the *"name"* property of the prototype object.</p>
+      <p>For each error object, references to _NativeError_ in the definition should be replaced with the appropriate error object name from <emu-xref href="#sec-native-error-types-used-in-this-standard"></emu-xref>.</p>
+
+      <emu-clause id="sec-nativeerror-constructors">
+        <h1>The _NativeError_ Constructors</h1>
+        <p>Each _NativeError_ constructor:</p>
+        <ul>
+          <li>creates and initializes a new _NativeError_ object when called as a function rather than as a constructor. A call of the object as a function is equivalent to calling it as a constructor with the same arguments. Thus the function call <code><var>NativeError</var>(&hellip;)</code> is equivalent to the object creation expression <code>new <var>NativeError</var>(&hellip;)</code> with the same arguments.</li>
+          <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _NativeError_ behaviour must include a `super` call to the _NativeError_ constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+        </ul>
+
+        <emu-clause id="sec-nativeerror" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>Each _NativeError_ function performs the following steps when called:</p>
+          <emu-alg>
+            1. If NewTarget is *undefined*, let _newTarget_ be the active function object; else let _newTarget_ be NewTarget.
+            1. [id="step-nativeerror-ordinarycreatefromconstructor"] Let _O_ be ? OrdinaryCreateFromConstructor(_newTarget_, <code>"%<var>NativeError</var>.prototype%"</code>, « [[ErrorData]] »).
+            1. If _message_ is not *undefined*, then
+              1. Let _msg_ be ? ToString(_message_).
+              1. Perform CreateNonEnumerableDataPropertyOrThrow(_O_, *"message"*, _msg_).
+            1. Perform ? InstallErrorCause(_O_, _options_).
+            1. Return _O_.
+          </emu-alg>
+          <p>The actual value of the string passed in step <emu-xref href="#step-nativeerror-ordinarycreatefromconstructor"></emu-xref> is either *"%EvalError.prototype%"*, *"%RangeError.prototype%"*, *"%ReferenceError.prototype%"*, *"%SyntaxError.prototype%"*, *"%TypeError.prototype%"*, or *"%URIError.prototype%"* corresponding to which _NativeError_ constructor is being defined.</p>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-properties-of-the-nativeerror-constructors">
+        <h1>Properties of the _NativeError_ Constructors</h1>
+        <p>Each _NativeError_ constructor:</p>
+        <ul>
+          <li>has a [[Prototype]] internal slot whose value is %Error%.</li>
+          <li>has a *"name"* property whose value is the String value <emu-val>"<var>NativeError</var>"</emu-val>.</li>
+          <li>has the following properties:</li>
+        </ul>
+
+        <emu-clause id="sec-nativeerror.prototype">
+          <h1>_NativeError_.prototype</h1>
+          <p>The initial value of <code><var>NativeError</var>.prototype</code> is a _NativeError_ prototype object (<emu-xref href="#sec-properties-of-the-nativeerror-prototype-objects"></emu-xref>). Each _NativeError_ constructor has a distinct prototype object.</p>
+          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-properties-of-the-nativeerror-prototype-objects">
+        <h1>Properties of the _NativeError_ Prototype Objects</h1>
+        <p>Each <dfn>_NativeError_ prototype object</dfn>:</p>
+        <ul>
+          <li>is an ordinary object.</li>
+          <li>is not an Error instance and does not have an [[ErrorData]] internal slot.</li>
+          <li>has a [[Prototype]] internal slot whose value is %Error.prototype%.</li>
+        </ul>
+
+        <emu-clause id="sec-nativeerror.prototype.constructor">
+          <h1>_NativeError_.prototype.constructor</h1>
+          <p>The initial value of the *"constructor"* property of the prototype for a given _NativeError_ constructor is the constructor itself.</p>
+        </emu-clause>
+
+        <emu-clause id="sec-nativeerror.prototype.message">
+          <h1>_NativeError_.prototype.message</h1>
+          <p>The initial value of the *"message"* property of the prototype for a given _NativeError_ constructor is the empty String.</p>
+        </emu-clause>
+
+        <emu-clause id="sec-nativeerror.prototype.name">
+          <h1>_NativeError_.prototype.name</h1>
+          <p>The initial value of the *"name"* property of the prototype for a given _NativeError_ constructor is the String value consisting of the name of the constructor (the name used instead of _NativeError_).</p>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-properties-of-nativeerror-instances">
+        <h1>Properties of _NativeError_ Instances</h1>
+        <p>_NativeError_ instances are ordinary objects that inherit properties from their _NativeError_ prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is by `Object.prototype.toString` (<emu-xref href="#sec-object.prototype.tostring"></emu-xref>) and `Error.isError` (<emu-xref href="#sec-error.iserror"></emu-xref>) to identify Error, AggregateError, or _NativeError_ instances.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-aggregate-error-objects">
+      <h1>AggregateError Objects</h1>
+
+      <emu-clause id="sec-aggregate-error-constructor">
+        <h1>The AggregateError Constructor</h1>
+        <p>The AggregateError constructor:</p>
+        <ul>
+          <li>is <dfn>%AggregateError%</dfn>.</li>
+          <li>is the initial value of the *"AggregateError"* property of the global object.</li>
+          <li>creates and initializes a new AggregateError object when called as a function rather than as a constructor. Thus the function call `AggregateError(…)` is equivalent to the object creation expression `new AggregateError(…)` with the same arguments.</li>
+          <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AggregateError behaviour must include a `super` call to the AggregateError constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+        </ul>
+
+        <emu-clause id="sec-aggregate-error" type="built-in function">
+          <h1>{{header}}</h1>
+          <p>This function performs the following steps when called:</p>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-properties-of-the-aggregate-error-constructors">
+        <h1>Properties of the AggregateError Constructor</h1>
+        <p>The AggregateError constructor:</p>
+        <ul>
+          <li>has a [[Prototype]] internal slot whose value is %Error%.</li>
+          <li>has the following properties:</li>
+        </ul>
+
+        <emu-clause id="sec-aggregate-error.prototype">
+          <h1>AggregateError.prototype</h1>
+          <p>The initial value of `AggregateError.prototype` is %AggregateError.prototype%.</p>
+          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-properties-of-the-aggregate-error-prototype-objects">
+        <h1>Properties of the AggregateError Prototype Object</h1>
+        <p>The <dfn>AggregateError prototype object</dfn>:</p>
+        <ul>
+          <li>is <dfn>%AggregateError.prototype%</dfn>.</li>
+          <li>is an ordinary object.</li>
+          <li>is not an Error instance or an AggregateError instance and does not have an [[ErrorData]] internal slot.</li>
+          <li>has a [[Prototype]] internal slot whose value is %Error.prototype%.</li>
+        </ul>
+
+        <emu-clause id="sec-aggregate-error.prototype.constructor">
+          <h1>AggregateError.prototype.constructor</h1>
+          <p>The initial value of `AggregateError.prototype.constructor` is %AggregateError%.</p>
+        </emu-clause>
+
+        <emu-clause id="sec-aggregate-error.prototype.message">
+          <h1>AggregateError.prototype.message</h1>
+          <p>The initial value of `AggregateError.prototype.message` is the empty String.</p>
+        </emu-clause>
+
+        <emu-clause id="sec-aggregate-error.prototype.name">
+          <h1>AggregateError.prototype.name</h1>
+          <p>The initial value of `AggregateError.prototype.name` is *"AggregateError"*.</p>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-properties-of-aggregate-error-instances">
+        <h1>Properties of AggregateError Instances</h1>
+        <p>AggregateError instances are ordinary objects that inherit properties from their AggregateError prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is by `Object.prototype.toString` (<emu-xref href="#sec-object.prototype.tostring"></emu-xref>) and `Error.isError` (<emu-xref href="#sec-error.iserror"></emu-xref>) to identify Error, AggregateError, or _NativeError_ instances.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-abstract-operations-for-error-objects">
+      <h1>Abstract Operations for Error Objects</h1>
+
+      <emu-clause id="sec-installerrorcause" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to create a *"cause"* property on _O_ when a *"cause"* property is present on _options_.</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

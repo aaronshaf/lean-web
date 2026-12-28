@@ -1,0 +1,145 @@
+  <emu-clause id="sec-identifiers">
+    <h1>Identifiers</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+
+    <emu-note>
+      <p>`yield` and `await` are permitted as |BindingIdentifier| in the grammar, and prohibited with static semantics below, to prohibit automatic semicolon insertion in cases such as</p>
+      <pre><code class="javascript">
+        let
+        await 0;
+      </code></pre>
+    </emu-note>
+
+    <emu-clause id="sec-identifiers-static-semantics-early-errors">
+      <h1>Static Semantics: Early Errors</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>
+        {{rule lines}}
+      </emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>
+        {{rule lines}}
+      </emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>
+        {{rule lines}}
+      </emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <ul>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+        <li>
+          {{error}}
+        </li>
+      </ul>
+      <emu-note>
+        <p>The StringValue of |IdentifierName| normalizes any Unicode escape sequences in |IdentifierName| hence such escapes cannot be used to write an |Identifier| whose code point sequence is the same as a |ReservedWord|.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-static-semantics-stringvalue" oldids="sec-identifiers-static-semantics-stringvalue,sec-identifier-names-static-semantics-stringvalue" type="sdo">
+      <h1>Static Semantics: {{header}}</h1>
+      <dl class="header">
+      </dl>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule lines}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule lines}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule block}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>
+        {{rule}}
+      </emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-identifiers-runtime-semantics-evaluation" type="sdo">
+      <h1>Runtime Semantics: {{rules}}</h1>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-grammar>{{rule}}</emu-grammar>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>The result of evaluating an |IdentifierReference| is always a value of type Reference.</p>
+      </emu-note>
+      <emu-note>
+        <p>In non-strict code, the keyword `yield` may be used as an identifier. Evaluating the |IdentifierReference| resolves the binding of `yield` as if it was an |Identifier|. Early Error restriction ensures that such an evaluation only can occur for non-strict code.</p>
+      </emu-note>
+    </emu-clause>
+  </emu-clause>

@@ -1,0 +1,789 @@
+clause sec-null-literals
+
+  grammar
+    NullLiteral ::
+      `null`
+
+clause sec-boolean-literals
+
+  grammar
+    BooleanLiteral ::
+      `true`
+      `false`
+
+clause sec-literals-numeric-literals
+
+  grammar
+    NumericLiteralSeparator ::
+      `_`
+
+    NumericLiteral ::
+      DecimalLiteral
+      DecimalBigIntegerLiteral
+      NonDecimalIntegerLiteral[+Sep]
+      NonDecimalIntegerLiteral[+Sep] BigIntLiteralSuffix
+      LegacyOctalIntegerLiteral
+
+    DecimalBigIntegerLiteral ::
+      `0` BigIntLiteralSuffix
+      NonZeroDigit DecimalDigits[+Sep]? BigIntLiteralSuffix
+      NonZeroDigit NumericLiteralSeparator DecimalDigits[+Sep] BigIntLiteralSuffix
+
+    NonDecimalIntegerLiteral[Sep] ::
+      BinaryIntegerLiteral[?Sep]
+      OctalIntegerLiteral[?Sep]
+      HexIntegerLiteral[?Sep]
+
+    BigIntLiteralSuffix ::
+      `n`
+
+    DecimalLiteral ::
+      DecimalIntegerLiteral `.` DecimalDigits[+Sep]? ExponentPart[+Sep]?
+      `.` DecimalDigits[+Sep] ExponentPart[+Sep]?
+      DecimalIntegerLiteral ExponentPart[+Sep]?
+
+    DecimalIntegerLiteral ::
+      `0`
+      NonZeroDigit
+      NonZeroDigit NumericLiteralSeparator? DecimalDigits[+Sep]
+      NonOctalDecimalIntegerLiteral
+
+    DecimalDigits[Sep] ::
+      DecimalDigit
+      DecimalDigits[?Sep] DecimalDigit
+      [+Sep] DecimalDigits[+Sep] NumericLiteralSeparator DecimalDigit
+
+    DecimalDigit :: one of
+      `0` `1` `2` `3` `4` `5` `6` `7` `8` `9`
+
+    NonZeroDigit :: one of
+      `1` `2` `3` `4` `5` `6` `7` `8` `9`
+
+    ExponentPart[Sep] ::
+      ExponentIndicator SignedInteger[?Sep]
+
+    ExponentIndicator :: one of
+      `e` `E`
+
+    SignedInteger[Sep] ::
+      DecimalDigits[?Sep]
+      `+` DecimalDigits[?Sep]
+      `-` DecimalDigits[?Sep]
+
+    BinaryIntegerLiteral[Sep] ::
+      `0b` BinaryDigits[?Sep]
+      `0B` BinaryDigits[?Sep]
+
+    BinaryDigits[Sep] ::
+      BinaryDigit
+      BinaryDigits[?Sep] BinaryDigit
+      [+Sep] BinaryDigits[+Sep] NumericLiteralSeparator BinaryDigit
+
+    BinaryDigit :: one of
+      `0` `1`
+
+    OctalIntegerLiteral[Sep] ::
+      `0o` OctalDigits[?Sep]
+      `0O` OctalDigits[?Sep]
+
+    OctalDigits[Sep] ::
+      OctalDigit
+      OctalDigits[?Sep] OctalDigit
+      [+Sep] OctalDigits[+Sep] NumericLiteralSeparator OctalDigit
+
+    LegacyOctalIntegerLiteral ::
+      `0` OctalDigit
+      LegacyOctalIntegerLiteral OctalDigit
+
+    NonOctalDecimalIntegerLiteral ::
+      `0` NonOctalDigit
+      LegacyOctalLikeDecimalIntegerLiteral NonOctalDigit
+      NonOctalDecimalIntegerLiteral DecimalDigit
+
+    LegacyOctalLikeDecimalIntegerLiteral ::
+      `0` OctalDigit
+      LegacyOctalLikeDecimalIntegerLiteral OctalDigit
+
+    OctalDigit :: one of
+      `0` `1` `2` `3` `4` `5` `6` `7`
+
+    NonOctalDigit :: one of
+      `8` `9`
+
+    HexIntegerLiteral[Sep] ::
+      `0x` HexDigits[?Sep]
+      `0X` HexDigits[?Sep]
+
+    HexDigits[Sep] ::
+      HexDigit
+      HexDigits[?Sep] HexDigit
+      [+Sep] HexDigits[+Sep] NumericLiteralSeparator HexDigit
+
+    HexDigit :: one of
+      `0` `1` `2` `3` `4` `5` `6` `7` `8` `9` `a` `b` `c` `d` `e` `f` `A` `B` `C` `D` `E` `F`
+
+clause sec-numeric-literals-early-errors
+
+  errors NumericLiteral :: LegacyOctalIntegerLiteral
+  errors DecimalIntegerLiteral :: NonOctalDecimalIntegerLiteral
+    error if IsStrict(thisNode) is true
+
+clause sec-static-semantics-mv
+
+  rules MV
+
+  rule DecimalLiteral :: DecimalIntegerLiteral `.` DecimalDigits
+    let n = #codePointCountExcluding(|DecimalDigits|, symbol |NumericLiteralSeparator|); return MV of |DecimalIntegerLiteral| + MV of |DecimalDigits| * 10 ^ - n
+
+  rule DecimalLiteral :: DecimalIntegerLiteral `.` ExponentPart
+    let e = MV of |ExponentPart|; return MV of |DecimalIntegerLiteral| * 10 ^ e
+
+  rule DecimalLiteral :: DecimalIntegerLiteral `.` DecimalDigits ExponentPart
+    let n = #codePointCountExcluding(|DecimalDigits|, symbol |NumericLiteralSeparator|); let e = MV of |ExponentPart|; return (MV of |DecimalIntegerLiteral| + MV of |DecimalDigits| * 10 ^ - n) * 10 ^ e
+
+  rule DecimalLiteral :: `.` DecimalDigits
+    let n = #codePointCountExcluding(|DecimalDigits|, symbol |NumericLiteralSeparator|); return MV of |DecimalDigits| * 10 ^ - n
+
+  rule DecimalLiteral :: `.` DecimalDigits ExponentPart
+    let n = #codePointCountExcluding(|DecimalDigits|, symbol |NumericLiteralSeparator|); let e = MV of |ExponentPart|; return MV of |DecimalDigits| * 10 ^ (e - n)
+
+  rule DecimalLiteral :: DecimalIntegerLiteral ExponentPart
+    let e = MV of |ExponentPart|; return MV of |DecimalIntegerLiteral| * 10 ^ e
+
+  rule DecimalIntegerLiteral :: `0`
+    return 0
+
+  rule DecimalIntegerLiteral :: NonZeroDigit NumericLiteralSeparator? DecimalDigits
+    let n = #codePointCountExcluding(|DecimalDigits|, symbol |NumericLiteralSeparator|); return MV of |NonZeroDigit| * 10 ^ n + MV of |DecimalDigits|
+
+  rule DecimalDigits :: DecimalDigits DecimalDigit
+    return MV of |DecimalDigits| * 10 + MV of |DecimalDigit|
+
+  rule DecimalDigits :: DecimalDigits NumericLiteralSeparator DecimalDigit
+    return MV of |DecimalDigits| * 10 + MV of |DecimalDigit|
+
+  rule ExponentPart :: ExponentIndicator SignedInteger
+    return MV of |SignedInteger|
+
+  rule SignedInteger :: `-` DecimalDigits
+    return - MV of |DecimalDigits|
+
+  rule DecimalDigit :: `0`
+  rule HexDigit :: `0`
+  rule OctalDigit :: `0`
+  rule LegacyOctalEscapeSequence :: `0`
+  rule BinaryDigit :: `0`
+    return 0
+
+  rule DecimalDigit :: `1`
+  rule NonZeroDigit :: `1`
+  rule HexDigit :: `1`
+  rule OctalDigit :: `1`
+  rule BinaryDigit :: `1`
+    return 1
+
+  rule DecimalDigit :: `2`
+  rule NonZeroDigit :: `2`
+  rule HexDigit :: `2`
+  rule OctalDigit :: `2`
+    return 2
+
+  rule DecimalDigit :: `3`
+  rule NonZeroDigit :: `3`
+  rule HexDigit :: `3`
+  rule OctalDigit :: `3`
+    return 3
+
+  rule DecimalDigit :: `4`
+  rule NonZeroDigit :: `4`
+  rule HexDigit :: `4`
+  rule OctalDigit :: `4`
+    return 4
+
+  rule DecimalDigit :: `5`
+  rule NonZeroDigit :: `5`
+  rule HexDigit :: `5`
+  rule OctalDigit :: `5`
+    return 5
+
+  rule DecimalDigit :: `6`
+  rule NonZeroDigit :: `6`
+  rule HexDigit :: `6`
+  rule OctalDigit :: `6`
+    return 6
+
+  rule DecimalDigit :: `7`
+  rule NonZeroDigit :: `7`
+  rule HexDigit :: `7`
+  rule OctalDigit :: `7`
+    return 7
+
+  rule DecimalDigit :: `8`
+  rule NonZeroDigit :: `8`
+  rule NonOctalDigit :: `8`
+  rule HexDigit :: `8`
+    return 8
+
+  rule DecimalDigit :: `9`
+  rule NonZeroDigit :: `9`
+  rule NonOctalDigit :: `9`
+  rule HexDigit :: `9`
+    return 9
+
+  rule HexDigit :: `a`
+  rule HexDigit :: `A`
+    return 10
+
+  rule HexDigit :: `b`
+  rule HexDigit :: `B`
+    return 11
+
+  rule HexDigit :: `c`
+  rule HexDigit :: `C`
+    return 12
+
+  rule HexDigit :: `d`
+  rule HexDigit :: `D`
+    return 13
+
+  rule HexDigit :: `e`
+  rule HexDigit :: `E`
+    return 14
+
+  rule HexDigit :: `f`
+  rule HexDigit :: `F`
+    return 15
+
+  rule BinaryDigits :: BinaryDigits BinaryDigit
+    return MV of |BinaryDigits| * 2 + MV of |BinaryDigit|
+
+  rule BinaryDigits :: BinaryDigits NumericLiteralSeparator BinaryDigit
+    return MV of |BinaryDigits| * 2 + MV of |BinaryDigit|
+
+  rule OctalDigits :: OctalDigits OctalDigit
+    return MV of |OctalDigits| * 8 + MV of |OctalDigit|
+
+  rule OctalDigits :: OctalDigits NumericLiteralSeparator OctalDigit
+    return MV of |OctalDigits| * 8 + MV of |OctalDigit|
+
+  rule LegacyOctalIntegerLiteral :: LegacyOctalIntegerLiteral OctalDigit
+    return MV of |LegacyOctalIntegerLiteral| * 8 + MV of |OctalDigit|
+
+  rule NonOctalDecimalIntegerLiteral :: LegacyOctalLikeDecimalIntegerLiteral NonOctalDigit
+    return MV of |LegacyOctalLikeDecimalIntegerLiteral| * 10 + MV of |NonOctalDigit|
+
+  rule NonOctalDecimalIntegerLiteral :: NonOctalDecimalIntegerLiteral DecimalDigit
+    return MV of |NonOctalDecimalIntegerLiteral| * 10 + MV of |DecimalDigit|
+
+  rule LegacyOctalLikeDecimalIntegerLiteral :: LegacyOctalLikeDecimalIntegerLiteral OctalDigit
+    return MV of |LegacyOctalLikeDecimalIntegerLiteral| * 10 + MV of |OctalDigit|
+
+  rule HexDigits :: HexDigits HexDigit
+    return MV of |HexDigits| * 16 + MV of |HexDigit|
+
+  rule HexDigits :: HexDigits NumericLiteralSeparator HexDigit
+    return MV of |HexDigits| * 16 + MV of |HexDigit|
+
+clause sec-numericvalue
+
+  sdo NumericValue(): Number | BigInt
+
+  rule NumericLiteral :: DecimalLiteral
+    return RoundMVResult(MV of |DecimalLiteral|)
+
+  rule NumericLiteral :: NonDecimalIntegerLiteral
+    return #toNumber(MV of |NonDecimalIntegerLiteral|)
+
+  rule NumericLiteral :: LegacyOctalIntegerLiteral
+    return #toNumber(MV of |LegacyOctalIntegerLiteral|)
+
+  rule NumericLiteral :: NonDecimalIntegerLiteral BigIntLiteralSuffix
+    return #toBigInt(MV of |NonDecimalIntegerLiteral|)
+
+  rule DecimalBigIntegerLiteral :: `0` BigIntLiteralSuffix
+    return 0ℤ
+
+  rule DecimalBigIntegerLiteral :: NonZeroDigit BigIntLiteralSuffix
+    return #toBigInt(MV of |NonZeroDigit|)
+
+  rule DecimalBigIntegerLiteral :: NonZeroDigit DecimalDigits BigIntLiteralSuffix
+  rule DecimalBigIntegerLiteral :: NonZeroDigit NumericLiteralSeparator DecimalDigits BigIntLiteralSuffix
+    let n = #codePointCountExcluding(|DecimalDigits|, symbol |NumericLiteralSeparator|)
+    let mv = MV of |NonZeroDigit| * 10 ^ n + MV of |DecimalDigits|
+    return #toBigInt(mv)
+
+clause sec-literals-string-literals
+
+  grammar
+    StringLiteral ::
+      `"` DoubleStringCharacters? `"`
+      `'` SingleStringCharacters? `'`
+
+    DoubleStringCharacters ::
+      DoubleStringCharacter DoubleStringCharacters?
+
+    SingleStringCharacters ::
+      SingleStringCharacter SingleStringCharacters?
+
+    DoubleStringCharacter ::
+      SourceCharacter but not one of `"` or `\` or LineTerminator
+      <LS>
+      <PS>
+      `\` EscapeSequence
+      LineContinuation
+
+    SingleStringCharacter ::
+      SourceCharacter but not one of `'` or `\` or LineTerminator
+      <LS>
+      <PS>
+      `\` EscapeSequence
+      LineContinuation
+
+    LineContinuation ::
+      `\` LineTerminatorSequence
+
+    EscapeSequence ::
+      CharacterEscapeSequence
+      `0` [lookahead ∉ DecimalDigit]
+      LegacyOctalEscapeSequence
+      NonOctalDecimalEscapeSequence
+      HexEscapeSequence
+      UnicodeEscapeSequence
+
+    CharacterEscapeSequence ::
+      SingleEscapeCharacter
+      NonEscapeCharacter
+
+    SingleEscapeCharacter :: one of
+      `'` `"` `\` `b` `f` `n` `r` `t` `v`
+
+    NonEscapeCharacter ::
+      SourceCharacter but not one of EscapeCharacter or LineTerminator
+
+    EscapeCharacter ::
+      SingleEscapeCharacter
+      DecimalDigit
+      `x`
+      `u`
+
+    LegacyOctalEscapeSequence ::
+      `0` [lookahead ∈ { `8`, `9` }]
+      NonZeroOctalDigit [lookahead ∉ OctalDigit]
+      ZeroToThree OctalDigit [lookahead ∉ OctalDigit]
+      FourToSeven OctalDigit
+      ZeroToThree OctalDigit OctalDigit
+
+    NonZeroOctalDigit ::
+      OctalDigit but not `0`
+
+    ZeroToThree :: one of
+      `0` `1` `2` `3`
+
+    FourToSeven :: one of
+      `4` `5` `6` `7`
+
+    NonOctalDecimalEscapeSequence :: one of
+      `8` `9`
+
+    HexEscapeSequence ::
+      `x` HexDigit HexDigit
+
+    UnicodeEscapeSequence ::
+      `u` Hex4Digits
+      `u{` CodePoint `}`
+
+    Hex4Digits ::
+      HexDigit HexDigit HexDigit HexDigit
+
+clause sec-string-literals-early-errors
+
+  errors EscapeSequence :: LegacyOctalEscapeSequence
+  errors EscapeSequence :: NonOctalDecimalEscapeSequence
+    error if IsStrict(thisNode) is true
+
+clause sec-static-semantics-sv
+
+  sdo SV(): String
+
+  rule StringLiteral :: `"` `"`
+    return ""
+
+  rule StringLiteral :: `'` `'`
+    return ""
+
+  rule DoubleStringCharacters :: DoubleStringCharacter DoubleStringCharacters
+    return #stringConcat(SV of |DoubleStringCharacter|, SV of |DoubleStringCharacters|)
+
+  rule SingleStringCharacters :: SingleStringCharacter SingleStringCharacters
+    return #stringConcat(SV of |SingleStringCharacter|, SV of |SingleStringCharacters|)
+
+  rule DoubleStringCharacter :: SourceCharacter but not one of `"` or `\` or LineTerminator
+    return UTF16EncodeCodePoint(#codePoint(|SourceCharacter|))
+
+  rule DoubleStringCharacter :: <LS>
+    return #toString(<0x2028 LINE SEPARATOR>)
+
+  rule DoubleStringCharacter :: <PS>
+    return #toString(<0x2029 PARAGRAPH SEPARATOR>)
+
+  rule DoubleStringCharacter :: LineContinuation
+    return ""
+
+  rule SingleStringCharacter :: SourceCharacter but not one of `'` or `\` or LineTerminator
+    return UTF16EncodeCodePoint(#codePoint(|SourceCharacter|))
+
+  rule SingleStringCharacter :: <LS>
+    return #toString(<0x2028 LINE SEPARATOR>)
+
+  rule SingleStringCharacter :: <PS>
+    return #toString(<0x2029 PARAGRAPH SEPARATOR>)
+
+  rule SingleStringCharacter :: LineContinuation
+    return ""
+
+  rule EscapeSequence :: `0`
+    return #toString(<0x0000 NULL>)
+
+  rule CharacterEscapeSequence :: SingleEscapeCharacter
+    return #toString(#toCodeUnit(#tableValue(~table-string-single-character-escape-sequences~, #sourceText(|SingleEscapeCharacter|))))
+
+  table table-string-single-character-escape-sequences
+    `b` => 0x0008
+    `t` => 0x0009
+    `n` => 0x000A
+    `v` => 0x000B
+    `f` => 0x000C
+    `r` => 0x000D
+    `"` => 0x0022
+    `'` => 0x0027
+    `\\` => 0x005C
+
+  rule NonEscapeCharacter :: SourceCharacter but not one of EscapeCharacter or LineTerminator
+    return UTF16EncodeCodePoint(#codePoint(|SourceCharacter|))
+
+  rule EscapeSequence :: LegacyOctalEscapeSequence
+    return #toString(#toCodeUnit(MV of |LegacyOctalEscapeSequence|))
+
+  rule NonOctalDecimalEscapeSequence :: `8`
+    return #toString(<0x0038 DIGIT EIGHT>)
+
+  rule NonOctalDecimalEscapeSequence :: `9`
+    return #toString(<0x0039 DIGIT NINE>)
+
+  rule HexEscapeSequence :: `x` HexDigit HexDigit
+    return #toString(#toCodeUnit(MV of symbol |HexEscapeSequence|))
+
+  rule Hex4Digits :: HexDigit HexDigit HexDigit HexDigit
+    return #toString(#toCodeUnit(MV of symbol |Hex4Digits|))
+
+  rule UnicodeEscapeSequence :: `u{` CodePoint `}`
+    return UTF16EncodeCodePoint(MV of |CodePoint|)
+
+  rule TemplateEscapeSequence :: `0`
+    return #toString(<0x0000 NULL>)
+
+clause sec-string-literals-static-semantics-mv
+
+  rules MV
+
+  rule LegacyOctalEscapeSequence :: ZeroToThree OctalDigit
+    return 8 * MV of |ZeroToThree| + MV of |OctalDigit|
+
+  rule LegacyOctalEscapeSequence :: FourToSeven OctalDigit
+    return 8 * MV of |FourToSeven| + MV of |OctalDigit|
+
+  rule LegacyOctalEscapeSequence :: ZeroToThree OctalDigit OctalDigit
+    return 64 * MV of |ZeroToThree| + 8 * MV of |OctalDigit|^1 + MV of |OctalDigit|^2
+
+  rule ZeroToThree :: `0`
+    return 0
+
+  rule ZeroToThree :: `1`
+    return 1
+
+  rule ZeroToThree :: `2`
+    return 2
+
+  rule ZeroToThree :: `3`
+    return 3
+
+  rule FourToSeven :: `4`
+    return 4
+
+  rule FourToSeven :: `5`
+    return 5
+
+  rule FourToSeven :: `6`
+    return 6
+
+  rule FourToSeven :: `7`
+    return 7
+
+  rule HexEscapeSequence :: `x` HexDigit HexDigit
+    return 16 * MV of |HexDigit|^1 + MV of |HexDigit|^2
+
+  rule Hex4Digits :: HexDigit HexDigit HexDigit HexDigit
+    return 0x1000 * MV of |HexDigit|^1 + 0x100 * MV of |HexDigit|^2 + 0x10 * MV of |HexDigit|^3 + MV of |HexDigit|^4
+
+clause sec-literals-regular-expression-literals
+
+  grammar
+    RegularExpressionLiteral ::
+      `/` RegularExpressionBody `/` RegularExpressionFlags
+
+    RegularExpressionBody ::
+      RegularExpressionFirstChar RegularExpressionChars
+
+    RegularExpressionChars ::
+      [empty]
+      RegularExpressionChars RegularExpressionChar
+
+    RegularExpressionFirstChar ::
+      RegularExpressionNonTerminator but not one of `*` or `\` or `/` or `[`
+      RegularExpressionBackslashSequence
+      RegularExpressionClass
+
+    RegularExpressionChar ::
+      RegularExpressionNonTerminator but not one of `\` or `/` or `[`
+      RegularExpressionBackslashSequence
+      RegularExpressionClass
+
+    RegularExpressionBackslashSequence ::
+      `\` RegularExpressionNonTerminator
+
+    RegularExpressionNonTerminator ::
+      SourceCharacter but not LineTerminator
+
+    RegularExpressionClass ::
+      `[` RegularExpressionClassChars `]`
+
+    RegularExpressionClassChars ::
+      [empty]
+      RegularExpressionClassChars RegularExpressionClassChar
+
+    RegularExpressionClassChar ::
+      RegularExpressionNonTerminator but not one of `]` or `\`
+      RegularExpressionBackslashSequence
+
+    RegularExpressionFlags ::
+      [empty]
+      RegularExpressionFlags IdentifierPartChar
+
+clause sec-static-semantics-bodytext
+
+  sdo BodyText(): source text
+
+  rule RegularExpressionLiteral :: `/` RegularExpressionBody `/` RegularExpressionFlags
+    return #sourceText(|RegularExpressionBody|)
+
+clause sec-static-semantics-flagtext
+
+  sdo FlagText(): source text
+
+  rule RegularExpressionLiteral :: `/` RegularExpressionBody `/` RegularExpressionFlags
+    return #sourceText(|RegularExpressionFlags|)
+
+clause sec-template-literal-lexical-components
+
+  grammar
+    Template ::
+      NoSubstitutionTemplate
+      TemplateHead
+
+    NoSubstitutionTemplate ::
+      ``` TemplateCharacters? ```
+
+    TemplateHead ::
+      ``` TemplateCharacters? `${`
+
+    TemplateSubstitutionTail ::
+      TemplateMiddle
+      TemplateTail
+
+    TemplateMiddle ::
+      `}` TemplateCharacters? `${`
+
+    TemplateTail ::
+      `}` TemplateCharacters? ```
+
+    TemplateCharacters ::
+      TemplateCharacter TemplateCharacters?
+
+    TemplateCharacter ::
+      `$` [lookahead != `{`]
+      `\` TemplateEscapeSequence
+      `\` NotEscapeSequence
+      LineContinuation
+      LineTerminatorSequence
+      SourceCharacter but not one of ``` or `\` or `$` or LineTerminator
+
+    TemplateEscapeSequence ::
+      CharacterEscapeSequence
+      `0` [lookahead ∉ DecimalDigit]
+      HexEscapeSequence
+      UnicodeEscapeSequence
+
+    NotEscapeSequence ::
+      `0` DecimalDigit
+      DecimalDigit but not `0`
+      `x` [lookahead ∉ HexDigit]
+      `x` HexDigit [lookahead ∉ HexDigit]
+      `u` [lookahead ∉ HexDigit] [lookahead != `{`]
+      `u` HexDigit [lookahead ∉ HexDigit]
+      `u` HexDigit HexDigit [lookahead ∉ HexDigit]
+      `u` HexDigit HexDigit HexDigit [lookahead ∉ HexDigit]
+      `u` `{` [lookahead ∉ HexDigit]
+      `u` `{` NotCodePoint [lookahead ∉ HexDigit]
+      `u` `{` CodePoint [lookahead ∉ HexDigit] [lookahead != `}`]
+
+    NotCodePoint ::
+      HexDigits[~Sep] [> but only if the MV of |HexDigits| > 0x10FFFF]
+
+    CodePoint ::
+      HexDigits[~Sep] [> but only if the MV of |HexDigits| ≤ 0x10FFFF]
+
+clause sec-static-semantics-tv
+
+  sdo TV(): String | undefined
+
+  rule NoSubstitutionTemplate :: ``` ```
+    return ""
+
+  rule TemplateHead :: ``` `${`
+    return ""
+
+  rule TemplateMiddle :: `}` `${`
+    return ""
+
+  rule TemplateTail :: `}` ```
+    return ""
+
+  rule TemplateCharacters :: TemplateCharacter TemplateCharacters
+    if TV of |TemplateCharacter| is undefined or TV of |TemplateCharacters| is undefined then return undefined else return #stringConcat(TV of |TemplateCharacter|, TV of |TemplateCharacters|)
+
+  rule TemplateCharacter :: SourceCharacter but not one of ``` or `\` or `$` or LineTerminator
+    return UTF16EncodeCodePoint(#codePoint(|SourceCharacter|))
+
+  rule TemplateCharacter :: `$`
+    return #toString(<0x0024 DOLLAR SIGN>)
+
+  rule TemplateCharacter :: `\` TemplateEscapeSequence
+    return SV of |TemplateEscapeSequence|
+
+  rule TemplateCharacter :: `\` NotEscapeSequence
+    return undefined
+
+  rule TemplateCharacter :: LineTerminatorSequence
+    return TRV of |LineTerminatorSequence|
+
+  rule LineContinuation :: `\` LineTerminatorSequence
+    return ""
+
+clause sec-static-semantics-trv
+
+  sdo TRV(): String
+
+  rule NoSubstitutionTemplate :: ``` ```
+    return ""
+
+  rule TemplateHead :: ``` `${`
+    return ""
+
+  rule TemplateMiddle :: `}` `${`
+    return ""
+
+  rule TemplateTail :: `}` ```
+    return ""
+
+  rule TemplateCharacters :: TemplateCharacter TemplateCharacters
+    return #stringConcat(TRV of |TemplateCharacter|, TRV of |TemplateCharacters|)
+
+  rule TemplateCharacter :: SourceCharacter but not one of ``` or `\` or `$` or LineTerminator
+    return UTF16EncodeCodePoint(#codePoint(|SourceCharacter|))
+
+  rule TemplateCharacter :: `$`
+    return #toString(<0x0024 DOLLAR SIGN>)
+
+  rule TemplateCharacter :: `\` TemplateEscapeSequence
+    return #stringConcat(<0x005C REVERSE SOLIDUS>, TRV of |TemplateEscapeSequence|)
+
+  rule TemplateCharacter :: `\` NotEscapeSequence
+    return #stringConcat(<0x005C REVERSE SOLIDUS>, TRV of |NotEscapeSequence|)
+
+  rule TemplateEscapeSequence :: `0`
+    return #toString(<0x0030 DIGIT ZERO>)
+
+  rule NotEscapeSequence :: `0` DecimalDigit
+    return #stringConcat(<0x0030 DIGIT ZERO>, TRV of |DecimalDigit|)
+
+  rule NotEscapeSequence :: `x` [lookahead ∉ HexDigit]
+    return #toString(<0x0078 LATIN SMALL LETTER X>)
+
+  rule NotEscapeSequence :: `x` HexDigit [lookahead ∉ HexDigit]
+    return #stringConcat(<0x0078 LATIN SMALL LETTER X>, TRV of |HexDigit|)
+
+  rule NotEscapeSequence :: `u` [lookahead ∉ HexDigit] [lookahead != `{`]
+    return #toString(<0x0075 LATIN SMALL LETTER U>)
+
+  rule NotEscapeSequence :: `u` HexDigit [lookahead ∉ HexDigit]
+    return #stringConcat(<0x0075 LATIN SMALL LETTER U>, TRV of |HexDigit|)
+
+  rule NotEscapeSequence :: `u` HexDigit HexDigit [lookahead ∉ HexDigit]
+    return #stringConcat(<0x0075 LATIN SMALL LETTER U>, TRV of |HexDigit|^1, TRV of |HexDigit|^2)
+
+  rule NotEscapeSequence :: `u` HexDigit HexDigit HexDigit [lookahead ∉ HexDigit]
+    return #stringConcat(<0x0075 LATIN SMALL LETTER U>, TRV of |HexDigit|^1, TRV of |HexDigit|^2, TRV of |HexDigit|^3)
+
+  rule NotEscapeSequence :: `u` `{` [lookahead ∉ HexDigit]
+    return #stringConcat(<0x0075 LATIN SMALL LETTER U>, <0x007B LEFT CURLY BRACKET>)
+
+  rule NotEscapeSequence :: `u` `{` NotCodePoint [lookahead ∉ HexDigit]
+    return #stringConcat(<0x0075 LATIN SMALL LETTER U>, <0x007B LEFT CURLY BRACKET>, TRV of |NotCodePoint|)
+
+  rule NotEscapeSequence :: `u` `{` CodePoint [lookahead ∉ HexDigit] [lookahead != `}`]
+    return #stringConcat(<0x0075 LATIN SMALL LETTER U>, <0x007B LEFT CURLY BRACKET>, TRV of |CodePoint|)
+
+  rule DecimalDigit :: one of `0` `1` `2` `3` `4` `5` `6` `7` `8` `9`
+    return UTF16EncodeCodePoint(#codePoint(thisNode))
+
+  rule CharacterEscapeSequence :: NonEscapeCharacter
+    return SV of |NonEscapeCharacter|
+
+  rule SingleEscapeCharacter :: one of `'` `"` `\` `b` `f` `n` `r` `t` `v`
+    return UTF16EncodeCodePoint(#codePoint(thisNode))
+
+  rule HexEscapeSequence :: `x` HexDigit HexDigit
+    return #stringConcat(<0x0078 LATIN SMALL LETTER X>, TRV of |HexDigit|^1, TRV of |HexDigit|^2)
+
+  rule UnicodeEscapeSequence :: `u` Hex4Digits
+    return #stringConcat(<0x0075 LATIN SMALL LETTER U>, TRV of |Hex4Digits|)
+
+  rule UnicodeEscapeSequence :: `u{` CodePoint `}`
+    return #stringConcat(<0x0075 LATIN SMALL LETTER U>, <0x007B LEFT CURLY BRACKET>, TRV of |CodePoint|, <0x007D RIGHT CURLY BRACKET>)
+
+  rule Hex4Digits :: HexDigit HexDigit HexDigit HexDigit
+    return #stringConcat(TRV of |HexDigit|^1, TRV of |HexDigit|^2, TRV of |HexDigit|^3, TRV of |HexDigit|^4)
+
+  rule HexDigits :: HexDigits HexDigit
+    return #stringConcat(TRV of |HexDigits|, TRV of |HexDigit|)
+
+  rule HexDigit :: one of `0` `1` `2` `3` `4` `5` `6` `7` `8` `9` `a` `b` `c` `d` `e` `f` `A` `B` `C` `D` `E` `F`
+    return UTF16EncodeCodePoint(#codePoint(thisNode))
+
+  rule LineContinuation :: `\` LineTerminatorSequence
+    return #stringConcat(<0x005C REVERSE SOLIDUS>, TRV of |LineTerminatorSequence|)
+
+  rule LineTerminatorSequence :: <LF>
+    return #toString(<0x000A LINE FEED>)
+
+  rule LineTerminatorSequence :: <CR>
+    return #toString(<0x000A LINE FEED>)
+
+  rule LineTerminatorSequence :: <LS>
+    return #toString(<0x2028 LINE SEPARATOR>)
+
+  rule LineTerminatorSequence :: <PS>
+    return #toString(<0x2029 PARAGRAPH SEPARATOR>)
+
+  rule LineTerminatorSequence :: <CR> <LF>
+    return #toString(<0x000A LINE FEED>)

@@ -1,0 +1,88 @@
+clause sec-async-arrow-function-definitions
+
+  grammar
+    AsyncArrowFunction[In, Yield, Await] :
+      `async` [no LineTerminator here] AsyncArrowBindingIdentifier[?Yield] [no LineTerminator here] `=>` AsyncConciseBody[?In]
+      CoverCallExpressionAndAsyncArrowHead[?Yield, ?Await] [no LineTerminator here] `=>` AsyncConciseBody[?In] #callcover
+
+    AsyncConciseBody[In] :
+      [lookahead != `{`] ExpressionBody[?In, +Await]
+      `{` AsyncFunctionBody `}`
+
+    AsyncArrowBindingIdentifier[Yield] :
+      BindingIdentifier[?Yield, +Await]
+
+    CoverCallExpressionAndAsyncArrowHead[Yield, Await] :
+      MemberExpression[?Yield, ?Await] Arguments[?Yield, ?Await]
+
+  grammar
+    AsyncArrowHead :
+      `async` [no LineTerminator here] ArrowFormalParameters[~Yield, +Await]
+
+clause sec-async-arrow-function-definitions-static-semantics-early-errors
+
+  errors AsyncArrowFunction : `async` AsyncArrowBindingIdentifier `=>` AsyncConciseBody
+    error if some name in BoundNames of |AsyncArrowBindingIdentifier| satisfies (LexicallyDeclaredNames of |AsyncConciseBody| contains name)
+
+  errors AsyncArrowFunction : CoverCallExpressionAndAsyncArrowHead `=>` AsyncConciseBody
+    |CoverCallExpressionAndAsyncArrowHead| must cover |AsyncArrowHead|
+    error if Contains of |CoverCallExpressionAndAsyncArrowHead| with (symbol |YieldExpression|) is true
+    error if Contains of |CoverCallExpressionAndAsyncArrowHead| with (symbol |AwaitExpression|) is true
+    error if some name in BoundNames of |CoverCallExpressionAndAsyncArrowHead| satisfies (LexicallyDeclaredNames of |AsyncConciseBody| contains name)
+    error if AsyncConciseBodyContainsUseStrict of |AsyncConciseBody| is true and IsSimpleParameterList of |CoverCallExpressionAndAsyncArrowHead| is false
+
+clause sec-static-semantics-asyncconcisebodycontainsusestrict
+
+  sdo AsyncConciseBodyContainsUseStrict(): Boolean
+
+  rule AsyncConciseBody : ExpressionBody
+    return false
+
+  rule AsyncConciseBody : `{` AsyncFunctionBody `}`
+    return FunctionBodyContainsUseStrict of |AsyncFunctionBody|
+
+clause sec-runtime-semantics-evaluateasyncconcisebody
+
+  sdo EvaluateAsyncConciseBody(functionObject: ECMAScript function object, argumentsList: List of language value): return
+
+  rule AsyncConciseBody : ExpressionBody
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let completion = Completion(FunctionDeclarationInstantiation(functionObject, argumentsList))
+    if completion is an abrupt then
+      perform ! Call(promiseCapability.[[Reject]], undefined, « completion.[[Value]] »)
+    else
+      perform AsyncFunctionStart(promiseCapability, |ExpressionBody|)
+    return ReturnCompletion(promiseCapability.[[Promise]])
+
+clause sec-runtime-semantics-instantiateasyncarrowfunctionexpression
+
+  sdo InstantiateAsyncArrowFunctionExpression(optional name: property key | Private Name): ECMAScript function object
+
+  rule AsyncArrowFunction : `async` AsyncArrowBindingIdentifier `=>` AsyncConciseBody
+    if name is not present then set name = ""
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |AsyncArrowFunction|)
+    let parameters = |AsyncArrowBindingIdentifier|
+    let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, parameters, |AsyncConciseBody|, ~lexical-this~, env, privateEnv)
+    perform SetFunctionName(closure, name)
+    return closure
+
+  rule AsyncArrowFunction : CoverCallExpressionAndAsyncArrowHead `=>` AsyncConciseBody
+    if name is not present then set name = ""
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |AsyncArrowFunction|)
+    let head = #covered(symbol |AsyncArrowHead|, |CoverCallExpressionAndAsyncArrowHead|)
+    let parameters = #childOf(symbol |ArrowFormalParameters|, head)
+    let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, parameters, |AsyncConciseBody|, ~lexical-this~, env, privateEnv)
+    perform SetFunctionName(closure, name)
+    return closure
+
+clause sec-async-arrow-function-definitions-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule AsyncArrowFunction : `async` AsyncArrowBindingIdentifier `=>` AsyncConciseBody
+  rule AsyncArrowFunction : CoverCallExpressionAndAsyncArrowHead `=>` AsyncConciseBody
+    return InstantiateAsyncArrowFunctionExpression of symbol |AsyncArrowFunction|

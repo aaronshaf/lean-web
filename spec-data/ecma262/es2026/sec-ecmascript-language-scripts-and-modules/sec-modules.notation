@@ -1,0 +1,765 @@
+clause sec-modules
+
+  grammar
+    Module :
+      ModuleBody?
+
+    ModuleBody :
+      ModuleItemList
+
+    ModuleItemList :
+      ModuleItem
+      ModuleItemList ModuleItem
+
+    ModuleItem :
+      ImportDeclaration
+      ExportDeclaration
+      StatementListItem[~Yield, +Await, ~Return]
+
+    ModuleExportName :
+      IdentifierName
+      StringLiteral
+
+clause sec-module-semantics-static-semantics-early-errors
+
+  errors ModuleBody : ModuleItemList
+    error if #hasDuplicates(LexicallyDeclaredNames of |ModuleItemList|)
+    error if some name in LexicallyDeclaredNames of |ModuleItemList| satisfies (VarDeclaredNames of |ModuleItemList| contains name)
+    error if #hasDuplicates(ExportedNames of |ModuleItemList|)
+    error if some name in ExportedBindings of |ModuleItemList| satisfies (VarDeclaredNames of |ModuleItemList| does not contain name and LexicallyDeclaredNames of |ModuleItemList| does not contain name)
+    error if Contains of |ModuleItemList| with (symbol `super`) is true
+    error if Contains of |ModuleItemList| with (symbol |NewTarget|) is true
+    error if ContainsDuplicateLabels of |ModuleItemList| with (« ») is true
+    error if ContainsUndefinedBreakTarget of |ModuleItemList| with (« ») is true
+    error if ContainsUndefinedContinueTarget of |ModuleItemList| with (« », « ») is true
+    error if AllPrivateIdentifiersValid of |ModuleItemList| with (« ») is false
+
+  errors ModuleExportName : StringLiteral
+    error if IsStringWellFormedUnicode(SV of |StringLiteral|) is false
+
+clause sec-importedlocalnames
+
+  operation ImportedLocalNames(importEntries: List of ImportEntry Record): List of String
+    untranscribed
+
+clause sec-ModuleRequestsEqual
+
+  operation ModuleRequestsEqual(left: ModuleRequest Record | LoadedModuleRequest Record, right: ModuleRequest Record | LoadedModuleRequest Record): Boolean
+    untranscribed
+
+clause sec-static-semantics-modulerequests
+
+  sdo ModuleRequests(): List of ModuleRequest Record
+
+  rule Module : [empty]
+    return « »
+
+  rule ModuleItemList : ModuleItem
+    return ModuleRequests of |ModuleItem|
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    untranscribed
+
+  rule ModuleItem : StatementListItem
+    return « »
+
+  rule ImportDeclaration : `import` ImportClause FromClause `;`
+    let specifier = SV of |FromClause|
+    return « ModuleRequest Record { [[Specifier]]: specifier, [[Attributes]]: « » } »
+
+  rule ImportDeclaration : `import` ImportClause FromClause WithClause `;`
+    let specifier = SV of |FromClause|
+    let attributes = WithClauseToAttributes of |WithClause|
+    return « ModuleRequest Record { [[Specifier]]: specifier, [[Attributes]]: attributes } »
+
+  rule ImportDeclaration : `import` ModuleSpecifier `;`
+    let specifier = SV of |ModuleSpecifier|
+    return « ModuleRequest Record { [[Specifier]]: specifier, [[Attributes]]: « » } »
+
+  rule ImportDeclaration : `import` ModuleSpecifier WithClause `;`
+    let specifier = SV of |ModuleSpecifier|
+    let attributes = WithClauseToAttributes of |WithClause|
+    return « ModuleRequest Record { [[Specifier]]: specifier, [[Attributes]]: attributes } »
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause `;`
+    let specifier = SV of |FromClause|
+    return « ModuleRequest Record { [[Specifier]]: specifier, [[Attributes]]: « » } »
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause WithClause `;`
+    let specifier = SV of |FromClause|
+    let attributes = WithClauseToAttributes of |WithClause|
+    return « ModuleRequest Record { [[Specifier]]: specifier, [[Attributes]]: attributes } »
+
+  rule ExportDeclaration : `export` NamedExports `;`
+  rule ExportDeclaration : `export` VariableStatement
+  rule ExportDeclaration : `export` Declaration
+  rule ExportDeclaration : `export` `default` HoistableDeclaration
+  rule ExportDeclaration : `export` `default` ClassDeclaration
+  rule ExportDeclaration : `export` `default` AssignmentExpression `;`
+    return « »
+
+clause sec-EvaluateModuleSync
+
+  operation EvaluateModuleSync(module: Module Record): normal(~unused~) | throw
+    assert module is not a Cyclic Module Record
+    let promise = module.Evaluate()
+    assert promise.[[PromiseState]] is one of (~fulfilled~, ~rejected~)
+    if promise.[[PromiseState]] is ~rejected~ then
+      if promise.[[PromiseIsHandled]] is false then perform HostPromiseRejectionTracker(promise, "handle")
+      set promise.[[PromiseIsHandled]] = true
+      return ThrowCompletion(promise.[[PromiseResult]])
+    return ~unused~
+
+clause sec-LoadRequestedModules
+
+  method LoadRequestedModules(optional hostDefined): Promise for Cyclic Module Record as module
+    if hostDefined is not present then set hostDefined = ~empty~
+    let pc = ! NewPromiseCapability(%Promise%)
+    let state = GraphLoadingState Record { [[IsLoading]]: true, [[PendingModulesCount]]: 1, [[Visited]]: « », [[PromiseCapability]]: pc, [[HostDefined]]: hostDefined }
+    perform InnerModuleLoading(state, module)
+    return pc.[[Promise]]
+
+clause sec-InnerModuleLoading
+
+  operation InnerModuleLoading(state: GraphLoadingState Record, module: Module Record): ~unused~
+    untranscribed
+
+clause sec-ContinueModuleLoading
+
+  operation ContinueModuleLoading(state: GraphLoadingState Record, moduleCompletion: normal(Module Record) | throw): ~unused~
+    if state.[[IsLoading]] is false then return ~unused~
+    if moduleCompletion is a normal then
+      perform InnerModuleLoading(state, moduleCompletion.[[Value]])
+    else
+      set state.[[IsLoading]] = false
+      perform ! Call(state.[[PromiseCapability]].[[Reject]], undefined, « moduleCompletion.[[Value]] »)
+    return ~unused~
+
+clause sec-moduledeclarationlinking
+
+  method Link(): normal(~unused~) | throw for Cyclic Module Record as module
+    untranscribed
+
+clause sec-InnerModuleLinking
+
+  operation InnerModuleLinking(module: Module Record, stack: List of Cyclic Module Record, index: nonnegative integer): normal(nonnegative integer) | throw
+    untranscribed
+
+clause sec-moduleevaluation
+
+  method Evaluate(): Promise for Cyclic Module Record as module
+    untranscribed
+
+clause sec-innermoduleevaluation
+
+  operation InnerModuleEvaluation(module: Module Record, stack: List of Cyclic Module Record, index: nonnegative integer): normal(nonnegative integer) | throw
+    untranscribed
+
+clause sec-execute-async-module
+
+  operation ExecuteAsyncModule(module: Cyclic Module Record): ~unused~
+    assert module.[[Status]] is one of (~evaluating~, ~evaluating-async~)
+    assert module.[[HasTLA]] is true
+    let capability = ! NewPromiseCapability(%Promise%)
+    let fulfilledClosure = closure() captures (module)
+      perform AsyncModuleExecutionFulfilled(module)
+      return NormalCompletion(undefined)
+    let onFulfilled = CreateBuiltinFunction(fulfilledClosure, 0, "", « »)
+    let rejectedClosure = closure(error) captures (module)
+      perform AsyncModuleExecutionRejected(module, error)
+      return NormalCompletion(undefined)
+    let onRejected = CreateBuiltinFunction(rejectedClosure, 0, "", « »)
+    perform PerformPromiseThen(capability.[[Promise]], onFulfilled, onRejected)
+    perform ! module.ExecuteModule(capability)
+    return ~unused~
+
+clause sec-gather-available-ancestors
+
+  operation GatherAvailableAncestors(module: Cyclic Module Record, execList: List of Cyclic Module Record): ~unused~
+    untranscribed
+
+clause sec-async-module-execution-fulfilled
+
+  operation AsyncModuleExecutionFulfilled(module: Cyclic Module Record): ~unused~
+    untranscribed
+
+clause sec-async-module-execution-rejected
+
+  operation AsyncModuleExecutionRejected(module: Cyclic Module Record, error: language value): ~unused~
+    untranscribed
+
+clause sec-parsemodule
+
+  operation ParseModule(sourceText: source text, realm: Realm Record, hostDefined): Source Text Module Record | nonempty List of SyntaxError object
+    untranscribed
+
+clause sec-getexportednames
+
+  method GetExportedNames(optional exportStarSet: List of Source Text Module Record): List of String for Source Text Module Record as module
+    untranscribed
+
+clause sec-resolveexport
+
+  method ResolveExport(exportName: String, optional resolveSet: List of Record { [[Module]]: Module Record, [[ExportName]]: String }): ResolvedBinding Record | null | ~ambiguous~ for Source Text Module Record as module
+    untranscribed
+
+clause sec-source-text-module-record-initialize-environment
+
+  method InitializeEnvironment(): normal(~unused~) | throw for Source Text Module Record as module
+    untranscribed
+
+clause sec-source-text-module-record-execute-module
+
+  method ExecuteModule(optional capability: PromiseCapability Record): normal(~unused~) | throw for Source Text Module Record as module
+    untranscribed
+
+clause sec-create-default-export-synthetic-module
+
+  operation CreateDefaultExportSyntheticModule(defaultExport: language value): Synthetic Module Record
+    let realm = #currentRealm()
+    let setDefaultExport = closure(module) captures (defaultExport)
+      perform SetSyntheticModuleExport(module, "default", defaultExport)
+      return NormalCompletion(~unused~)
+    return Synthetic Module Record { [[Realm]]: realm, [[Environment]]: ~empty~, [[Namespace]]: ~empty~, [[HostDefined]]: undefined, [[ExportNames]]: « "default" », [[EvaluationSteps]]: setDefaultExport }
+
+clause sec-parse-json-module
+
+  operation ParseJSONModule(source: String): normal(Synthetic Module Record) | throw
+    let parseResult = ? ParseJSON(source)
+    return CreateDefaultExportSyntheticModule(parseResult.[[Value]])
+
+clause sec-setsyntheticmoduleexport
+
+  operation SetSyntheticModuleExport(module: Synthetic Module Record, exportName: String, exportValue: language value): ~unused~
+    assert module.[[ExportNames]] contains exportName
+    let envRec = module.[[Environment]]
+    assert envRec is not ~empty~
+    perform ! envRec.SetMutableBinding(exportName, exportValue, true)
+    return ~unused~
+
+clause sec-smr-LoadRequestedModules
+
+  method LoadRequestedModules(optional hostDefined): Promise for Synthetic Module Record as module
+    note "This implementation of LoadRequestedModules does not use _hostDefined_."
+    return ! PromiseResolve(%Promise%, undefined)
+
+clause sec-smr-getexportednames
+
+  method GetExportedNames(optional exportStarSet: List of Source Text Module Record): List of String for Synthetic Module Record as module
+    note "This implementation of GetExportedNames does not use _exportStarSet_."
+    return module.[[ExportNames]]
+
+clause sec-smr-resolveexport
+
+  method ResolveExport(exportName: String, optional resolveSet: List of Record { [[Module]]: Module Record, [[ExportName]]: String }): ResolvedBinding Record | null | ~ambiguous~ for Synthetic Module Record as module
+    note "This implementation of ResolveExport does not use _resolveSet_."
+    if module.[[ExportNames]] does not contain exportName then return null
+    return ResolvedBinding Record { [[Module]]: module, [[BindingName]]: exportName }
+
+clause sec-smr-Link
+
+  method Link(): normal(~unused~) for Synthetic Module Record as module
+    let realm = module.[[Realm]]
+    let env = NewModuleEnvironment(realm.[[GlobalEnv]])
+    set module.[[Environment]] = env
+    for each exportName in module.[[ExportNames]]
+      perform ! env.CreateMutableBinding(exportName, false)
+      perform ! env.InitializeBinding(exportName, undefined)
+    return NormalCompletion(~unused~)
+
+clause sec-smr-Evaluate
+
+  method Evaluate(): Promise for Synthetic Module Record as module
+    let moduleContext = #newContext()
+    set #component(moduleContext, ~Function~) = null
+    set #component(moduleContext, ~Realm~) = module.[[Realm]]
+    set #component(moduleContext, ~ScriptOrModule~) = module
+    set #component(moduleContext, ~VariableEnvironment~) = module.[[Environment]]
+    set #component(moduleContext, ~LexicalEnvironment~) = module.[[Environment]]
+    #suspend(#runningContext())
+    #pushContext(moduleContext)
+    let steps = module.[[EvaluationSteps]]
+    let result = Completion(steps.(module))
+    #suspend(moduleContext); #removeContext(moduleContext)
+    #resumeTopContext()
+    let pc = ! NewPromiseCapability(%Promise%)
+    IfAbruptRejectPromise(result, pc)
+    perform ! Call(pc.[[Resolve]], undefined, « undefined »)
+    return pc.[[Promise]]
+
+clause sec-GetImportedModule
+
+  operation GetImportedModule(referrer: Cyclic Module Record, request: ModuleRequest Record): Module Record
+    untranscribed
+
+clause sec-HostLoadImportedModule
+
+  host operation HostLoadImportedModule(referrer: Script Record | Cyclic Module Record | Realm Record, moduleRequest: ModuleRequest Record, hostDefined, payload: GraphLoadingState Record | PromiseCapability Record): ~unused~
+
+clause sec-FinishLoadingImportedModule
+
+  operation FinishLoadingImportedModule(referrer: Script Record | Cyclic Module Record | Realm Record, moduleRequest: ModuleRequest Record, payload: GraphLoadingState Record | PromiseCapability Record, result: normal(Module Record) | throw): ~unused~
+    untranscribed
+
+clause sec-AllImportAttributesSupported
+
+  operation AllImportAttributesSupported(attributes: List of ImportAttribute Record): Boolean
+    untranscribed
+
+clause sec-hostgetsupportedimportattributes
+
+  host operation HostGetSupportedImportAttributes(): List of String
+
+clause sec-module-semantics-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule Module : [empty]
+    return undefined
+
+  rule ModuleBody : ModuleItemList
+    let result = Completion(Evaluation of |ModuleItemList|)
+    if result is a normal and result.[[Value]] is ~empty~ then
+      return undefined
+    return ? result
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let sl = ? Evaluation of |ModuleItemList|
+    let s = Completion(Evaluation of |ModuleItem|)
+    return ? UpdateEmpty(s, sl)
+
+  rule ModuleItem : ImportDeclaration
+    return ~empty~
+
+clause sec-imports
+
+  grammar
+    ImportDeclaration :
+      `import` ImportClause FromClause WithClause? `;`
+      `import` ModuleSpecifier WithClause? `;`
+
+    ImportClause :
+      ImportedDefaultBinding
+      NameSpaceImport
+      NamedImports
+      ImportedDefaultBinding `,` NameSpaceImport
+      ImportedDefaultBinding `,` NamedImports
+
+    ImportedDefaultBinding :
+      ImportedBinding
+
+    NameSpaceImport :
+      `*` `as` ImportedBinding
+
+    NamedImports :
+      `{` `}`
+      `{` ImportsList `}`
+      `{` ImportsList `,` `}`
+
+    FromClause :
+      `from` ModuleSpecifier
+
+    ImportsList :
+      ImportSpecifier
+      ImportsList `,` ImportSpecifier
+
+    ImportSpecifier :
+      ImportedBinding
+      ModuleExportName `as` ImportedBinding
+
+    ModuleSpecifier :
+      StringLiteral
+
+    ImportedBinding :
+      BindingIdentifier[~Yield, +Await]
+
+    WithClause :
+      `with` `{` `}`
+      `with` `{` WithEntries `,`? `}`
+
+    WithEntries :
+      AttributeKey `:` StringLiteral
+      AttributeKey `:` StringLiteral `,` WithEntries
+
+    AttributeKey :
+      IdentifierName
+      StringLiteral
+
+clause sec-imports-static-semantics-early-errors
+
+  errors ModuleItem : ImportDeclaration
+    error if #hasDuplicates(BoundNames of |ImportDeclaration|)
+
+  errors WithClause : `with` `{` WithEntries `,`? `}`
+    untranscribed
+
+clause sec-static-semantics-importentries
+
+  sdo ImportEntries(): List of ImportEntry Record
+
+  rule Module : [empty]
+    return « »
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let entries1 = ImportEntries of |ModuleItemList|
+    let entries2 = ImportEntries of |ModuleItem|
+    return #listConcat(entries1, entries2)
+
+  rule ModuleItem : ExportDeclaration
+  rule ModuleItem : StatementListItem
+    return « »
+
+  rule ImportDeclaration : `import` ImportClause FromClause WithClause? `;`
+    let module = #first(ModuleRequests of symbol |ImportDeclaration|)
+    return ImportEntriesForModule of |ImportClause| with (module)
+
+  rule ImportDeclaration : `import` ModuleSpecifier WithClause? `;`
+    return « »
+
+clause sec-static-semantics-importentriesformodule
+
+  sdo ImportEntriesForModule(module: ModuleRequest Record): List of ImportEntry Record
+
+  rule ImportClause : ImportedDefaultBinding `,` NameSpaceImport
+    let entries1 = ImportEntriesForModule of |ImportedDefaultBinding| with (module)
+    let entries2 = ImportEntriesForModule of |NameSpaceImport| with (module)
+    return #listConcat(entries1, entries2)
+
+  rule ImportClause : ImportedDefaultBinding `,` NamedImports
+    let entries1 = ImportEntriesForModule of |ImportedDefaultBinding| with (module)
+    let entries2 = ImportEntriesForModule of |NamedImports| with (module)
+    return #listConcat(entries1, entries2)
+
+  rule ImportedDefaultBinding : ImportedBinding
+    let localName = #first(BoundNames of |ImportedBinding|)
+    let defaultEntry = ImportEntry Record { [[ModuleRequest]]: module, [[ImportName]]: "default", [[LocalName]]: localName }
+    return « defaultEntry »
+
+  rule NameSpaceImport : `*` `as` ImportedBinding
+    let localName = StringValue of |ImportedBinding|
+    let entry = ImportEntry Record { [[ModuleRequest]]: module, [[ImportName]]: ~namespace-object~, [[LocalName]]: localName }
+    return « entry »
+
+  rule NamedImports : `{` `}`
+    return « »
+
+  rule ImportsList : ImportsList `,` ImportSpecifier
+    let specs1 = ImportEntriesForModule of |ImportsList| with (module)
+    let specs2 = ImportEntriesForModule of |ImportSpecifier| with (module)
+    return #listConcat(specs1, specs2)
+
+  rule ImportSpecifier : ImportedBinding
+    let localName = #first(BoundNames of |ImportedBinding|)
+    let entry = ImportEntry Record { [[ModuleRequest]]: module, [[ImportName]]: localName, [[LocalName]]: localName }
+    return « entry »
+
+  rule ImportSpecifier : ModuleExportName `as` ImportedBinding
+    let importName = StringValue of |ModuleExportName|
+    let localName = StringValue of |ImportedBinding|
+    let entry = ImportEntry Record { [[ModuleRequest]]: module, [[ImportName]]: importName, [[LocalName]]: localName }
+    return « entry »
+
+clause sec-withclausetoattributes
+
+  sdo WithClauseToAttributes(): List of ImportAttribute Record
+
+  rule WithClause : `with` `{` `}`
+    return « »
+
+  rule WithClause : `with` `{` WithEntries `,`? `}`
+    let attributes = WithClauseToAttributes of |WithEntries|
+    #sortByKey(attributes)
+    return attributes
+
+  rule WithEntries : AttributeKey `:` StringLiteral
+    let key = PropName of |AttributeKey|
+    let entry = ImportAttribute Record { [[Key]]: key, [[Value]]: SV of |StringLiteral| }
+    return « entry »
+
+  rule WithEntries : AttributeKey `:` StringLiteral `,` WithEntries
+    let key = PropName of |AttributeKey|
+    let entry = ImportAttribute Record { [[Key]]: key, [[Value]]: SV of |StringLiteral| }
+    let rest = WithClauseToAttributes of |WithEntries|
+    return #listConcat(« entry », rest)
+
+clause sec-exports
+
+  grammar
+    ExportDeclaration :
+      `export` ExportFromClause FromClause WithClause? `;`
+      `export` NamedExports `;`
+      `export` VariableStatement[~Yield, +Await]
+      `export` Declaration[~Yield, +Await]
+      `export` `default` HoistableDeclaration[~Yield, +Await, +Default]
+      `export` `default` ClassDeclaration[~Yield, +Await, +Default]
+      `export` `default` [lookahead ∉ { `function`, `async` [no LineTerminator here] `function`, `class` }] AssignmentExpression[+In, ~Yield, +Await] `;`
+
+    ExportFromClause :
+      `*`
+      `*` `as` ModuleExportName
+      NamedExports
+
+    NamedExports :
+      `{` `}`
+      `{` ExportsList `}`
+      `{` ExportsList `,` `}`
+
+    ExportsList :
+      ExportSpecifier
+      ExportsList `,` ExportSpecifier
+
+    ExportSpecifier :
+      ModuleExportName
+      ModuleExportName `as` ModuleExportName
+
+clause sec-exports-static-semantics-early-errors
+
+  errors ExportDeclaration : `export` NamedExports `;`
+    untranscribed
+    untranscribed
+
+clause sec-static-semantics-exportedbindings
+
+  sdo ExportedBindings(): List of String
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let names1 = ExportedBindings of |ModuleItemList|
+    let names2 = ExportedBindings of |ModuleItem|
+    return #listConcat(names1, names2)
+
+  rule ModuleItem : ImportDeclaration
+  rule ModuleItem : StatementListItem
+    return « »
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause WithClause? `;`
+    return « »
+
+  rule ExportDeclaration : `export` NamedExports `;`
+    return ExportedBindings of |NamedExports|
+
+  rule ExportDeclaration : `export` VariableStatement
+    return BoundNames of |VariableStatement|
+
+  rule ExportDeclaration : `export` Declaration
+    return BoundNames of |Declaration|
+
+  rule ExportDeclaration : `export` `default` HoistableDeclaration
+  rule ExportDeclaration : `export` `default` ClassDeclaration
+  rule ExportDeclaration : `export` `default` AssignmentExpression `;`
+    return BoundNames of this |ExportDeclaration|
+
+  rule NamedExports : `{` `}`
+    return « »
+
+  rule ExportsList : ExportsList `,` ExportSpecifier
+    let names1 = ExportedBindings of |ExportsList|
+    let names2 = ExportedBindings of |ExportSpecifier|
+    return #listConcat(names1, names2)
+
+  rule ExportSpecifier : ModuleExportName
+    return « StringValue of |ModuleExportName| »
+
+  rule ExportSpecifier : ModuleExportName `as` ModuleExportName
+    return « StringValue of |ModuleExportName|^1 »
+
+clause sec-static-semantics-exportednames
+
+  sdo ExportedNames(): List of String
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let names1 = ExportedNames of |ModuleItemList|
+    let names2 = ExportedNames of |ModuleItem|
+    return #listConcat(names1, names2)
+
+  rule ModuleItem : ExportDeclaration
+    return ExportedNames of |ExportDeclaration|
+
+  rule ModuleItem : ImportDeclaration
+  rule ModuleItem : StatementListItem
+    return « »
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause WithClause? `;`
+    return ExportedNames of |ExportFromClause|
+
+  rule ExportFromClause : `*`
+    return « »
+
+  rule ExportFromClause : `*` `as` ModuleExportName
+    return « StringValue of |ModuleExportName| »
+
+  rule ExportFromClause : NamedExports
+    return ExportedNames of |NamedExports|
+
+  rule ExportDeclaration : `export` VariableStatement
+    return BoundNames of |VariableStatement|
+
+  rule ExportDeclaration : `export` Declaration
+    return BoundNames of |Declaration|
+
+  rule ExportDeclaration : `export` `default` HoistableDeclaration
+  rule ExportDeclaration : `export` `default` ClassDeclaration
+  rule ExportDeclaration : `export` `default` AssignmentExpression `;`
+    return « "default" »
+
+  rule NamedExports : `{` `}`
+    return « »
+
+  rule ExportsList : ExportsList `,` ExportSpecifier
+    let names1 = ExportedNames of |ExportsList|
+    let names2 = ExportedNames of |ExportSpecifier|
+    return #listConcat(names1, names2)
+
+  rule ExportSpecifier : ModuleExportName
+    return « StringValue of |ModuleExportName| »
+
+  rule ExportSpecifier : ModuleExportName `as` ModuleExportName
+    return « StringValue of |ModuleExportName|^2 »
+
+clause sec-static-semantics-exportentries
+
+  sdo ExportEntries(): List of ExportEntry Record
+
+  rule Module : [empty]
+    return « »
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let entries1 = ExportEntries of |ModuleItemList|
+    let entries2 = ExportEntries of |ModuleItem|
+    return #listConcat(entries1, entries2)
+
+  rule ModuleItem : ImportDeclaration
+  rule ModuleItem : StatementListItem
+    return « »
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause WithClause? `;`
+    let module = #first(ModuleRequests of symbol |ExportDeclaration|)
+    return ExportEntriesForModule of |ExportFromClause| with (module)
+
+  rule ExportDeclaration : `export` NamedExports `;`
+    return ExportEntriesForModule of |NamedExports| with (null)
+
+  rule ExportDeclaration : `export` VariableStatement
+    let entries = « »
+    let names = BoundNames of |VariableStatement|
+    for each name in names
+      #append(ExportEntry Record { [[ModuleRequest]]: null, [[ImportName]]: null, [[LocalName]]: name, [[ExportName]]: name }, entries)
+    return entries
+
+  rule ExportDeclaration : `export` Declaration
+    let entries = « »
+    let names = BoundNames of |Declaration|
+    for each name in names
+      #append(ExportEntry Record { [[ModuleRequest]]: null, [[ImportName]]: null, [[LocalName]]: name, [[ExportName]]: name }, entries)
+    return entries
+
+  rule ExportDeclaration : `export` `default` HoistableDeclaration
+    let names = BoundNames of |HoistableDeclaration|
+    let localName = #first(names)
+    return « ExportEntry Record { [[ModuleRequest]]: null, [[ImportName]]: null, [[LocalName]]: localName, [[ExportName]]: "default" } »
+
+  rule ExportDeclaration : `export` `default` ClassDeclaration
+    let names = BoundNames of |ClassDeclaration|
+    let localName = #first(names)
+    return « ExportEntry Record { [[ModuleRequest]]: null, [[ImportName]]: null, [[LocalName]]: localName, [[ExportName]]: "default" } »
+
+  rule ExportDeclaration : `export` `default` AssignmentExpression `;`
+    let entry = ExportEntry Record { [[ModuleRequest]]: null, [[ImportName]]: null, [[LocalName]]: "*default*", [[ExportName]]: "default" }
+    return « entry »
+
+clause sec-static-semantics-exportentriesformodule
+
+  sdo ExportEntriesForModule(module: ModuleRequest Record | null): List of ExportEntry Record
+
+  rule ExportFromClause : `*`
+    let entry = ExportEntry Record { [[ModuleRequest]]: module, [[ImportName]]: ~all-but-default~, [[LocalName]]: null, [[ExportName]]: null }
+    return « entry »
+
+  rule ExportFromClause : `*` `as` ModuleExportName
+    let exportName = StringValue of |ModuleExportName|
+    let entry = ExportEntry Record { [[ModuleRequest]]: module, [[ImportName]]: ~all~, [[LocalName]]: null, [[ExportName]]: exportName }
+    return « entry »
+
+  rule NamedExports : `{` `}`
+    return « »
+
+  rule ExportsList : ExportsList `,` ExportSpecifier
+    let specs1 = ExportEntriesForModule of |ExportsList| with (module)
+    let specs2 = ExportEntriesForModule of |ExportSpecifier| with (module)
+    return #listConcat(specs1, specs2)
+
+  rule ExportSpecifier : ModuleExportName
+    let sourceName = StringValue of |ModuleExportName|
+    if module is null then
+      let localName = sourceName
+      let importName = null
+    else
+      let localName = null
+      let importName = sourceName
+    return « ExportEntry Record { [[ModuleRequest]]: module, [[ImportName]]: importName, [[LocalName]]: localName, [[ExportName]]: sourceName } »
+
+  rule ExportSpecifier : ModuleExportName `as` ModuleExportName
+    let sourceName = StringValue of |ModuleExportName|^1
+    let exportName = StringValue of |ModuleExportName|^2
+    if module is null then
+      let localName = sourceName
+      let importName = null
+    else
+      let localName = null
+      let importName = sourceName
+    return « ExportEntry Record { [[ModuleRequest]]: module, [[ImportName]]: importName, [[LocalName]]: localName, [[ExportName]]: exportName } »
+
+clause sec-static-semantics-referencedbindings
+
+  sdo ReferencedBindings(): List of Parse Node
+
+  rule NamedExports : `{` `}`
+    return « »
+
+  rule ExportsList : ExportsList `,` ExportSpecifier
+    let names1 = ReferencedBindings of |ExportsList|
+    let names2 = ReferencedBindings of |ExportSpecifier|
+    return #listConcat(names1, names2)
+
+  rule ExportSpecifier : ModuleExportName `as` ModuleExportName
+    return ReferencedBindings of |ModuleExportName|^1
+
+  rule ModuleExportName : IdentifierName
+    return « |IdentifierName| »
+
+  rule ModuleExportName : StringLiteral
+    return « |StringLiteral| »
+
+clause sec-exports-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ExportDeclaration : `export` ExportFromClause FromClause WithClause? `;`
+  rule ExportDeclaration : `export` NamedExports `;`
+    return ~empty~
+
+  rule ExportDeclaration : `export` VariableStatement
+    return ? Evaluation of |VariableStatement|
+
+  rule ExportDeclaration : `export` Declaration
+    return ? Evaluation of |Declaration|
+
+  rule ExportDeclaration : `export` `default` HoistableDeclaration
+    return ? Evaluation of |HoistableDeclaration|
+
+  rule ExportDeclaration : `export` `default` ClassDeclaration
+    let value = ? BindingClassDeclarationEvaluation of |ClassDeclaration|
+    let className = #first(BoundNames of |ClassDeclaration|)
+    if className is "*default*" then
+      let env = #component(#runningContext(), ~LexicalEnvironment~)
+      perform ? InitializeBoundName("*default*", value, env)
+    return ~empty~
+
+  rule ExportDeclaration : `export` `default` AssignmentExpression `;`
+    if IsAnonymousFunctionDefinition(|AssignmentExpression|) is true then
+      let value = ? NamedEvaluation of |AssignmentExpression| with ("default")
+    else
+      let rhs = ? Evaluation of |AssignmentExpression|
+      let value = ? GetValue(rhs)
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    perform ? InitializeBoundName("*default*", value, env)
+    return ~empty~

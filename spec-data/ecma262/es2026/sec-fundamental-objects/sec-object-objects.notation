@@ -1,0 +1,274 @@
+clause sec-object-value
+
+  function Object(value)
+    if NewTarget is not one of (undefined, #activeFunction()) then
+      return ? OrdinaryCreateFromConstructor(NewTarget, "%Object.prototype%")
+    if value is one of (undefined, null) then return OrdinaryObjectCreate(%Object.prototype%)
+    return ! ToObject(value)
+
+clause sec-object.assign
+
+  function Object.assign(target, rest sources)
+    untranscribed
+
+clause sec-object.create
+
+  function Object.create(O, Properties)
+    if O is not an Object and O is not null then throw TypeError
+    let obj = OrdinaryObjectCreate(O)
+    if Properties is not undefined then
+      return ? ObjectDefineProperties(obj, Properties)
+    return obj
+
+clause sec-object.defineproperties
+
+  function Object.defineProperties(O, Properties)
+    if O is not an Object then throw TypeError
+    return ? ObjectDefineProperties(O, Properties)
+
+clause sec-objectdefineproperties
+
+  operation ObjectDefineProperties(O: Object, Properties: language value): normal(Object) | throw
+    let props = ? ToObject(Properties)
+    let keys = ? props.[[OwnPropertyKeys]]()
+    let descriptors = « »
+    for each nextKey in keys
+      let propDesc = ? props.[[GetOwnProperty]](nextKey)
+      if propDesc is not undefined and propDesc.[[Enumerable]] is true then
+        let descObj = ? Get(props, nextKey)
+        let desc = ? ToPropertyDescriptor(descObj)
+        #append(Record { [[Key]]: nextKey, [[Descriptor]]: desc }, descriptors)
+    for each property in descriptors
+      perform ? DefinePropertyOrThrow(O, property.[[Key]], property.[[Descriptor]])
+    return O
+
+clause sec-object.defineproperty
+
+  function Object.defineProperty(O, P, Attributes)
+    if O is not an Object then throw TypeError
+    let key = ? ToPropertyKey(P)
+    let desc = ? ToPropertyDescriptor(Attributes)
+    perform ? DefinePropertyOrThrow(O, key, desc)
+    return O
+
+clause sec-object.entries
+
+  function Object.entries(O)
+    let obj = ? ToObject(O)
+    let entryList = ? EnumerableOwnProperties(obj, ~key+value~)
+    return CreateArrayFromList(entryList)
+
+clause sec-object.freeze
+
+  function Object.freeze(O)
+    if O is not an Object then return O
+    let status = ? SetIntegrityLevel(O, ~frozen~)
+    if status is false then throw TypeError
+    return O
+
+clause sec-object.fromentries
+
+  function Object.fromEntries(iterable)
+    perform ? RequireObjectCoercible(iterable)
+    let obj = OrdinaryObjectCreate(%Object.prototype%)
+    assert obj is an ordinary extensible object and #hasNoOwnProperties(obj)
+    let closure = closure(key, value) captures (obj)
+      let propertyKey = ? ToPropertyKey(key)
+      perform ! CreateDataPropertyOrThrow(obj, propertyKey, value)
+      return NormalCompletion(undefined)
+    let adder = CreateBuiltinFunction(closure, 2, "", « »)
+    return ? AddEntriesFromIterable(obj, iterable, adder)
+
+clause sec-object.getownpropertydescriptor
+
+  function Object.getOwnPropertyDescriptor(O, P)
+    let obj = ? ToObject(O)
+    let key = ? ToPropertyKey(P)
+    let desc = ? obj.[[GetOwnProperty]](key)
+    return FromPropertyDescriptor(desc)
+
+clause sec-object.getownpropertydescriptors
+
+  function Object.getOwnPropertyDescriptors(O)
+    let obj = ? ToObject(O)
+    let ownKeys = ? obj.[[OwnPropertyKeys]]()
+    let descriptors = OrdinaryObjectCreate(%Object.prototype%)
+    for each key in ownKeys
+      let desc = ? obj.[[GetOwnProperty]](key)
+      let descriptor = FromPropertyDescriptor(desc)
+      if descriptor is not undefined then perform ! CreateDataPropertyOrThrow(descriptors, key, descriptor)
+    return descriptors
+
+clause sec-object.getownpropertynames
+
+  function Object.getOwnPropertyNames(O)
+    return CreateArrayFromList(? GetOwnPropertyKeys(O, ~string~))
+
+clause sec-object.getownpropertysymbols
+
+  function Object.getOwnPropertySymbols(O)
+    return CreateArrayFromList(? GetOwnPropertyKeys(O, ~symbol~))
+
+clause sec-getownpropertykeys
+
+  operation GetOwnPropertyKeys(O: language value, type: ~string~ | ~symbol~): normal(List of property key) | throw
+    let obj = ? ToObject(O)
+    let keys = ? obj.[[OwnPropertyKeys]]()
+    let nameList = « »
+    for each nextKey in keys
+      if nextKey is a Symbol and type is ~symbol~ or nextKey is a String and type is ~string~ then
+        #append(nextKey, nameList)
+    return nameList
+
+clause sec-object.getprototypeof
+
+  function Object.getPrototypeOf(O)
+    let obj = ? ToObject(O)
+    return ? obj.[[GetPrototypeOf]]()
+
+clause sec-object.groupby
+
+  function Object.groupBy(items, callback)
+    let groups = ? GroupBy(items, callback, ~property~)
+    let obj = OrdinaryObjectCreate(null)
+    for each g in groups
+      let elements = CreateArrayFromList(g.[[Elements]])
+      perform ! CreateDataPropertyOrThrow(obj, g.[[Key]], elements)
+    return obj
+
+clause sec-object.hasown
+
+  function Object.hasOwn(O, P)
+    let obj = ? ToObject(O)
+    let key = ? ToPropertyKey(P)
+    return ? HasOwnProperty(obj, key)
+
+clause sec-object.is
+
+  function Object.is(value1, value2)
+    return SameValue(value1, value2)
+
+clause sec-object.isextensible
+
+  function Object.isExtensible(O)
+    if O is not an Object then return false
+    return ? IsExtensible(O)
+
+clause sec-object.isfrozen
+
+  function Object.isFrozen(O)
+    if O is not an Object then return true
+    return ? TestIntegrityLevel(O, ~frozen~)
+
+clause sec-object.issealed
+
+  function Object.isSealed(O)
+    if O is not an Object then return true
+    return ? TestIntegrityLevel(O, ~sealed~)
+
+clause sec-object.keys
+
+  function Object.keys(O)
+    let obj = ? ToObject(O)
+    let keyList = ? EnumerableOwnProperties(obj, ~key~)
+    return CreateArrayFromList(keyList)
+
+clause sec-object.preventextensions
+
+  function Object.preventExtensions(O)
+    if O is not an Object then return O
+    let status = ? O.[[PreventExtensions]]()
+    if status is false then throw TypeError
+    return O
+
+clause sec-object.seal
+
+  function Object.seal(O)
+    if O is not an Object then return O
+    let status = ? SetIntegrityLevel(O, ~sealed~)
+    if status is false then throw TypeError
+    return O
+
+clause sec-object.setprototypeof
+
+  function Object.setPrototypeOf(O, proto)
+    perform ? RequireObjectCoercible(O)
+    if proto is not an Object and proto is not null then throw TypeError
+    if O is not an Object then return O
+    let status = ? O.[[SetPrototypeOf]](proto)
+    if status is false then throw TypeError
+    return O
+
+clause sec-object.values
+
+  function Object.values(O)
+    let obj = ? ToObject(O)
+    let valueList = ? EnumerableOwnProperties(obj, ~value~)
+    return CreateArrayFromList(valueList)
+
+clause sec-object.prototype.hasownproperty
+
+  function Object.prototype.hasOwnProperty(V)
+    untranscribed
+
+clause sec-object.prototype.isprototypeof
+
+  function Object.prototype.isPrototypeOf(V)
+    untranscribed
+
+clause sec-object.prototype.propertyisenumerable
+
+  function Object.prototype.propertyIsEnumerable(V)
+    untranscribed
+
+clause sec-object.prototype.tolocalestring
+
+  function Object.prototype.toLocaleString(optional reserved1, optional reserved2)
+    let O = this
+    return ? Invoke(O, "toString")
+
+clause sec-object.prototype.tostring
+
+  function Object.prototype.toString()
+    untranscribed
+
+clause sec-object.prototype.valueof
+
+  function Object.prototype.valueOf()
+    untranscribed
+
+clause sec-get-object.prototype.__proto__
+
+  function get Object.prototype.__proto__
+    untranscribed
+
+clause sec-set-object.prototype.__proto__
+
+  function set Object.prototype.__proto__(proto)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    if proto is not an Object and proto is not null then return undefined
+    if O is not an Object then return undefined
+    let status = ? O.[[SetPrototypeOf]](proto)
+    if status is false then throw TypeError
+    return undefined
+
+clause sec-object.prototype.__defineGetter__
+
+  function Object.prototype.__defineGetter__(P, getter)
+    untranscribed
+
+clause sec-object.prototype.__defineSetter__
+
+  function Object.prototype.__defineSetter__(P, setter)
+    untranscribed
+
+clause sec-object.prototype.__lookupGetter__
+
+  function Object.prototype.__lookupGetter__(P)
+    untranscribed
+
+clause sec-object.prototype.__lookupSetter__
+
+  function Object.prototype.__lookupSetter__(P)
+    untranscribed

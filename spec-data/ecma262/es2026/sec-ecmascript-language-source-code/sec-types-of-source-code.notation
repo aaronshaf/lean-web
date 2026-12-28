@@ -1,0 +1,5 @@
+clause sec-isstrict
+
+  operation IsStrict(node: Parse Node): Boolean
+    if #isStrictModeCode(node) then return true
+    return false

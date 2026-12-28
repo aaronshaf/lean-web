@@ -1,0 +1,7 @@
+sec-identifier-names-static-semantics-early-errors 1 e1 5=the
+sec-identifier-names-static-semantics-early-errors 2 e1 5=the
+sec-identifiercodepoint 4 1 4=the
+sec-identifiercodepoint 5 1 4=the
+sec-identifiercodepoints 2 1 2=the
+sec-identifiercodepoints 3 1 2=the 4=derived
+sec-identifiercodepoints 3 2 2=the

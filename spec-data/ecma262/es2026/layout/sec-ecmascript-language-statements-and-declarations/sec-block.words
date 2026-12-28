@@ -1,0 +1,9 @@
+sec-block-static-semantics-early-errors 1 e1 0=both-conditions
+sec-block-static-semantics-early-errors 1 e2 1=common 3=the 10=the
+sec-blockdeclarationinstantiation 1 1 2=the
+sec-blockdeclarationinstantiation 1 3.1 2=the
+sec-blockdeclarationinstantiation 1 3.1.2.1 @normative-optional
+sec-blockdeclarationinstantiation 1 3.2 6=bare 8=bare 10=bare-an 12=bare-an
+sec-blockdeclarationinstantiation 1 3.2.1 2=sole 5=the
+sec-blockdeclarationinstantiation 1 3.2.3 @normative-optional
+sec-blockdeclarationinstantiation 1 3.2.3.2.1 4=bare

@@ -1,0 +1,5 @@
+clause sec-canonicalizekeyedcollectionkey
+
+  operation CanonicalizeKeyedCollectionKey(key: language value): language value
+    if key is -0𝔽 then return +0𝔽
+    return key

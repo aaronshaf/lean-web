@@ -1,0 +1,154 @@
+clause sec-method-definitions
+
+  grammar
+    MethodDefinition[Yield, Await] :
+      ClassElementName[?Yield, ?Await] `(` UniqueFormalParameters[~Yield, ~Await] `)` `{` FunctionBody[~Yield, ~Await] `}`
+      GeneratorMethod[?Yield, ?Await]
+      AsyncMethod[?Yield, ?Await]
+      AsyncGeneratorMethod[?Yield, ?Await]
+      `get` ClassElementName[?Yield, ?Await] `(` `)` `{` FunctionBody[~Yield, ~Await] `}`
+      `set` ClassElementName[?Yield, ?Await] `(` PropertySetParameterList `)` `{` FunctionBody[~Yield, ~Await] `}`
+
+    PropertySetParameterList :
+      FormalParameter[~Yield, ~Await]
+
+clause sec-method-definitions-static-semantics-early-errors
+
+  errors MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+    error if FunctionBodyContainsUseStrict of |FunctionBody| is true and IsSimpleParameterList of |UniqueFormalParameters| is false
+    error if some name in BoundNames of |UniqueFormalParameters| satisfies (LexicallyDeclaredNames of |FunctionBody| contains name)
+
+  errors MethodDefinition : `set` ClassElementName `(` PropertySetParameterList `)` `{` FunctionBody `}`
+    error if #hasDuplicates(BoundNames of |PropertySetParameterList|)
+    error if FunctionBodyContainsUseStrict of |FunctionBody| is true and IsSimpleParameterList of |PropertySetParameterList| is false
+    error if some name in BoundNames of |PropertySetParameterList| satisfies (LexicallyDeclaredNames of |FunctionBody| contains name)
+
+clause sec-static-semantics-hasdirectsuper
+
+  sdo HasDirectSuper(): Boolean
+
+  rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+    if Contains of |UniqueFormalParameters| with (symbol |SuperCall|) is true then return true
+    return Contains of |FunctionBody| with (symbol |SuperCall|)
+
+  rule MethodDefinition : `get` ClassElementName `(` `)` `{` FunctionBody `}`
+    return Contains of |FunctionBody| with (symbol |SuperCall|)
+
+  rule MethodDefinition : `set` ClassElementName `(` PropertySetParameterList `)` `{` FunctionBody `}`
+    if Contains of |PropertySetParameterList| with (symbol |SuperCall|) is true then return true
+    return Contains of |FunctionBody| with (symbol |SuperCall|)
+
+  rule GeneratorMethod : `*` ClassElementName `(` UniqueFormalParameters `)` `{` GeneratorBody `}`
+    if Contains of |UniqueFormalParameters| with (symbol |SuperCall|) is true then return true
+    return Contains of |GeneratorBody| with (symbol |SuperCall|)
+
+  rule AsyncGeneratorMethod : `async` `*` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncGeneratorBody `}`
+    if Contains of |UniqueFormalParameters| with (symbol |SuperCall|) is true then return true
+    return Contains of |AsyncGeneratorBody| with (symbol |SuperCall|)
+
+  rule AsyncMethod : `async` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncFunctionBody `}`
+    if Contains of |UniqueFormalParameters| with (symbol |SuperCall|) is true then return true
+    return Contains of |AsyncFunctionBody| with (symbol |SuperCall|)
+
+clause sec-static-semantics-specialmethod
+
+  sdo SpecialMethod(): Boolean
+
+  rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+    return false
+
+  rule MethodDefinition : GeneratorMethod
+  rule MethodDefinition : AsyncMethod
+  rule MethodDefinition : AsyncGeneratorMethod
+  rule MethodDefinition : `get` ClassElementName `(` `)` `{` FunctionBody `}`
+  rule MethodDefinition : `set` ClassElementName `(` PropertySetParameterList `)` `{` FunctionBody `}`
+    return true
+
+clause sec-runtime-semantics-definemethod
+
+  sdo DefineMethod(object: Object, optional functionPrototype: Object): normal(Record { [[Key]]: property key, [[Closure]]: ECMAScript function object }) | abrupt
+
+  rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+    let propKey = ? Evaluation of |ClassElementName|
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    if functionPrototype is present then
+      let prototype = functionPrototype
+    else
+      let prototype = %Function.prototype%
+    let sourceText = #sourceText(symbol |MethodDefinition|)
+    let closure = OrdinaryFunctionCreate(prototype, sourceText, |UniqueFormalParameters|, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
+    perform MakeMethod(closure, object)
+    return Record { [[Key]]: propKey, [[Closure]]: closure }
+
+clause sec-runtime-semantics-methoddefinitionevaluation
+
+  sdo MethodDefinitionEvaluation(object: Object, enumerable: Boolean): normal(PrivateElement | ~unused~) | abrupt
+
+  rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+    let methodDef = ? DefineMethod of symbol |MethodDefinition| with (object)
+    perform SetFunctionName(methodDef.[[Closure]], methodDef.[[Key]])
+    return ? DefineMethodProperty(object, methodDef.[[Key]], methodDef.[[Closure]], enumerable)
+
+  rule MethodDefinition : `get` ClassElementName `(` `)` `{` FunctionBody `}`
+    let propKey = ? Evaluation of |ClassElementName|
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |MethodDefinition|)
+    let formalParameterList = #emptyNode(symbol |FormalParameters|)
+    let closure = OrdinaryFunctionCreate(%Function.prototype%, sourceText, formalParameterList, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
+    perform MakeMethod(closure, object)
+    perform SetFunctionName(closure, propKey, "get")
+    if propKey is a Private Name then
+      return PrivateElement { [[Key]]: propKey, [[Kind]]: ~accessor~, [[Get]]: closure, [[Set]]: undefined }
+    let desc = Property Descriptor { [[Get]]: closure, [[Enumerable]]: enumerable, [[Configurable]]: true }
+    perform ? DefinePropertyOrThrow(object, propKey, desc)
+    return ~unused~
+
+  rule MethodDefinition : `set` ClassElementName `(` PropertySetParameterList `)` `{` FunctionBody `}`
+    let propKey = ? Evaluation of |ClassElementName|
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |MethodDefinition|)
+    let closure = OrdinaryFunctionCreate(%Function.prototype%, sourceText, |PropertySetParameterList|, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
+    perform MakeMethod(closure, object)
+    perform SetFunctionName(closure, propKey, "set")
+    if propKey is a Private Name then
+      return PrivateElement { [[Key]]: propKey, [[Kind]]: ~accessor~, [[Get]]: undefined, [[Set]]: closure }
+    let desc = Property Descriptor { [[Set]]: closure, [[Enumerable]]: enumerable, [[Configurable]]: true }
+    perform ? DefinePropertyOrThrow(object, propKey, desc)
+    return ~unused~
+
+  rule GeneratorMethod : `*` ClassElementName `(` UniqueFormalParameters `)` `{` GeneratorBody `}`
+    let propKey = ? Evaluation of |ClassElementName|
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |GeneratorMethod|)
+    let closure = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |UniqueFormalParameters|, |GeneratorBody|, ~non-lexical-this~, env, privateEnv)
+    perform MakeMethod(closure, object)
+    perform SetFunctionName(closure, propKey)
+    let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(closure, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return ? DefineMethodProperty(object, propKey, closure, enumerable)
+
+  rule AsyncGeneratorMethod : `async` `*` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncGeneratorBody `}`
+    let propKey = ? Evaluation of |ClassElementName|
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |AsyncGeneratorMethod|)
+    let closure = OrdinaryFunctionCreate(%AsyncGeneratorFunction.prototype%, sourceText, |UniqueFormalParameters|, |AsyncGeneratorBody|, ~non-lexical-this~, env, privateEnv)
+    perform MakeMethod(closure, object)
+    perform SetFunctionName(closure, propKey)
+    let prototype = OrdinaryObjectCreate(%AsyncGeneratorPrototype%)
+    perform ! DefinePropertyOrThrow(closure, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return ? DefineMethodProperty(object, propKey, closure, enumerable)
+
+  rule AsyncMethod : `async` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncFunctionBody `}`
+    let propKey = ? Evaluation of |ClassElementName|
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |AsyncMethod|)
+    let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |UniqueFormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, env, privateEnv)
+    perform MakeMethod(closure, object)
+    perform SetFunctionName(closure, propKey)
+    return ? DefineMethodProperty(object, propKey, closure, enumerable)

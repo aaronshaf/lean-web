@@ -1,0 +1,382 @@
+clause sec-static-semantics-containsduplicatelabels
+
+  sdo ContainsDuplicateLabels(labelSet: List of String): Boolean
+
+  rule Statement : VariableStatement
+  rule Statement : EmptyStatement
+  rule Statement : ExpressionStatement
+  rule Statement : ContinueStatement
+  rule Statement : BreakStatement
+  rule Statement : ReturnStatement
+  rule Statement : ThrowStatement
+  rule Statement : DebuggerStatement
+  rule Block : `{` `}`
+  rule StatementListItem : Declaration
+    return false
+
+  rule StatementList : StatementList StatementListItem
+    let hasDuplicates = ContainsDuplicateLabels of |StatementList| with (labelSet)
+    if hasDuplicates is true then return true
+    return ContainsDuplicateLabels of |StatementListItem| with (labelSet)
+
+  rule IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    let hasDuplicate = ContainsDuplicateLabels of |Statement|^1 with (labelSet)
+    if hasDuplicate is true then return true
+    return ContainsDuplicateLabels of |Statement|^2 with (labelSet)
+
+  rule IfStatement : `if` `(` Expression `)` Statement
+    return ContainsDuplicateLabels of |Statement| with (labelSet)
+
+  rule DoWhileStatement : `do` Statement `while` `(` Expression `)` `;`
+    return ContainsDuplicateLabels of |Statement| with (labelSet)
+
+  rule WhileStatement : `while` `(` Expression `)` Statement
+    return ContainsDuplicateLabels of |Statement| with (labelSet)
+
+  rule ForStatement : `for` `(` Expression? `;` Expression? `;` Expression? `)` Statement
+  rule ForStatement : `for` `(` `var` VariableDeclarationList `;` Expression? `;` Expression? `)` Statement
+  rule ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+    return ContainsDuplicateLabels of |Statement| with (labelSet)
+
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    return ContainsDuplicateLabels of |Statement| with (labelSet)
+
+  rule WithStatement : `with` `(` Expression `)` Statement
+    return ContainsDuplicateLabels of |Statement| with (labelSet)
+
+  rule SwitchStatement : `switch` `(` Expression `)` CaseBlock
+    return ContainsDuplicateLabels of |CaseBlock| with (labelSet)
+
+  rule CaseBlock : `{` `}`
+    return false
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    if |CaseClauses|^1 is present then
+      if ContainsDuplicateLabels of |CaseClauses|^1 with (labelSet) is true then return true
+    if ContainsDuplicateLabels of |DefaultClause| with (labelSet) is true then return true
+    if |CaseClauses|^2 is not present then return false
+    return ContainsDuplicateLabels of |CaseClauses|^2 with (labelSet)
+
+  rule CaseClauses : CaseClauses CaseClause
+    let hasDuplicates = ContainsDuplicateLabels of |CaseClauses| with (labelSet)
+    if hasDuplicates is true then return true
+    return ContainsDuplicateLabels of |CaseClause| with (labelSet)
+
+  rule CaseClause : `case` Expression `:` StatementList?
+    if |StatementList| is present then return ContainsDuplicateLabels of |StatementList| with (labelSet)
+    return false
+
+  rule DefaultClause : `default` `:` StatementList?
+    if |StatementList| is present then return ContainsDuplicateLabels of |StatementList| with (labelSet)
+    return false
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    let label = StringValue of |LabelIdentifier|
+    if labelSet contains label then return true
+    let newLabelSet = #listConcat(labelSet, « label »)
+    return ContainsDuplicateLabels of |LabelledItem| with (newLabelSet)
+
+  rule LabelledItem : FunctionDeclaration
+    return false
+
+  rule TryStatement : `try` Block Catch
+    let hasDuplicates = ContainsDuplicateLabels of |Block| with (labelSet)
+    if hasDuplicates is true then return true
+    return ContainsDuplicateLabels of |Catch| with (labelSet)
+
+  rule TryStatement : `try` Block Finally
+    let hasDuplicates = ContainsDuplicateLabels of |Block| with (labelSet)
+    if hasDuplicates is true then return true
+    return ContainsDuplicateLabels of |Finally| with (labelSet)
+
+  rule TryStatement : `try` Block Catch Finally
+    if ContainsDuplicateLabels of |Block| with (labelSet) is true then return true
+    if ContainsDuplicateLabels of |Catch| with (labelSet) is true then return true
+    return ContainsDuplicateLabels of |Finally| with (labelSet)
+
+  rule Catch : `catch` `(` CatchParameter `)` Block
+    return ContainsDuplicateLabels of |Block| with (labelSet)
+
+  rule FunctionStatementList : [empty]
+    return false
+
+  rule ClassStaticBlockStatementList : [empty]
+    return false
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let hasDuplicates = ContainsDuplicateLabels of |ModuleItemList| with (labelSet)
+    if hasDuplicates is true then return true
+    return ContainsDuplicateLabels of |ModuleItem| with (labelSet)
+
+  rule ModuleItem : ImportDeclaration
+  rule ModuleItem : ExportDeclaration
+    return false
+
+clause sec-static-semantics-containsundefinedbreaktarget
+
+  sdo ContainsUndefinedBreakTarget(labelSet: List of String): Boolean
+
+  rule Statement : VariableStatement
+  rule Statement : EmptyStatement
+  rule Statement : ExpressionStatement
+  rule Statement : ContinueStatement
+  rule Statement : ReturnStatement
+  rule Statement : ThrowStatement
+  rule Statement : DebuggerStatement
+  rule Block : `{` `}`
+  rule StatementListItem : Declaration
+    return false
+
+  rule StatementList : StatementList StatementListItem
+    let hasUndefinedLabels = ContainsUndefinedBreakTarget of |StatementList| with (labelSet)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedBreakTarget of |StatementListItem| with (labelSet)
+
+  rule IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    let hasUndefinedLabels = ContainsUndefinedBreakTarget of |Statement|^1 with (labelSet)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedBreakTarget of |Statement|^2 with (labelSet)
+
+  rule IfStatement : `if` `(` Expression `)` Statement
+    return ContainsUndefinedBreakTarget of |Statement| with (labelSet)
+
+  rule DoWhileStatement : `do` Statement `while` `(` Expression `)` `;`
+    return ContainsUndefinedBreakTarget of |Statement| with (labelSet)
+
+  rule WhileStatement : `while` `(` Expression `)` Statement
+    return ContainsUndefinedBreakTarget of |Statement| with (labelSet)
+
+  rule ForStatement : `for` `(` Expression? `;` Expression? `;` Expression? `)` Statement
+  rule ForStatement : `for` `(` `var` VariableDeclarationList `;` Expression? `;` Expression? `)` Statement
+  rule ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+    return ContainsUndefinedBreakTarget of |Statement| with (labelSet)
+
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    return ContainsUndefinedBreakTarget of |Statement| with (labelSet)
+
+  rule BreakStatement : `break` `;`
+    return false
+
+  rule BreakStatement : `break` LabelIdentifier `;`
+    if labelSet contains StringValue of |LabelIdentifier| then return false
+    return true
+
+  rule WithStatement : `with` `(` Expression `)` Statement
+    return ContainsUndefinedBreakTarget of |Statement| with (labelSet)
+
+  rule SwitchStatement : `switch` `(` Expression `)` CaseBlock
+    return ContainsUndefinedBreakTarget of |CaseBlock| with (labelSet)
+
+  rule CaseBlock : `{` `}`
+    return false
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    if |CaseClauses|^1 is present then
+      if ContainsUndefinedBreakTarget of |CaseClauses|^1 with (labelSet) is true then return true
+    if ContainsUndefinedBreakTarget of |DefaultClause| with (labelSet) is true then return true
+    if |CaseClauses|^2 is not present then return false
+    return ContainsUndefinedBreakTarget of |CaseClauses|^2 with (labelSet)
+
+  rule CaseClauses : CaseClauses CaseClause
+    let hasUndefinedLabels = ContainsUndefinedBreakTarget of |CaseClauses| with (labelSet)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedBreakTarget of |CaseClause| with (labelSet)
+
+  rule CaseClause : `case` Expression `:` StatementList?
+    if |StatementList| is present then return ContainsUndefinedBreakTarget of |StatementList| with (labelSet)
+    return false
+
+  rule DefaultClause : `default` `:` StatementList?
+    if |StatementList| is present then return ContainsUndefinedBreakTarget of |StatementList| with (labelSet)
+    return false
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    let label = StringValue of |LabelIdentifier|
+    let newLabelSet = #listConcat(labelSet, « label »)
+    return ContainsUndefinedBreakTarget of |LabelledItem| with (newLabelSet)
+
+  rule LabelledItem : FunctionDeclaration
+    return false
+
+  rule TryStatement : `try` Block Catch
+    let hasUndefinedLabels = ContainsUndefinedBreakTarget of |Block| with (labelSet)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedBreakTarget of |Catch| with (labelSet)
+
+  rule TryStatement : `try` Block Finally
+    let hasUndefinedLabels = ContainsUndefinedBreakTarget of |Block| with (labelSet)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedBreakTarget of |Finally| with (labelSet)
+
+  rule TryStatement : `try` Block Catch Finally
+    if ContainsUndefinedBreakTarget of |Block| with (labelSet) is true then return true
+    if ContainsUndefinedBreakTarget of |Catch| with (labelSet) is true then return true
+    return ContainsUndefinedBreakTarget of |Finally| with (labelSet)
+
+  rule Catch : `catch` `(` CatchParameter `)` Block
+    return ContainsUndefinedBreakTarget of |Block| with (labelSet)
+
+  rule FunctionStatementList : [empty]
+    return false
+
+  rule ClassStaticBlockStatementList : [empty]
+    return false
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let hasUndefinedLabels = ContainsUndefinedBreakTarget of |ModuleItemList| with (labelSet)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedBreakTarget of |ModuleItem| with (labelSet)
+
+  rule ModuleItem : ImportDeclaration
+  rule ModuleItem : ExportDeclaration
+    return false
+
+clause sec-static-semantics-containsundefinedcontinuetarget
+
+  sdo ContainsUndefinedContinueTarget(iterationSet: List of String, labelSet: List of String): Boolean
+
+  rule Statement : VariableStatement
+  rule Statement : EmptyStatement
+  rule Statement : ExpressionStatement
+  rule Statement : BreakStatement
+  rule Statement : ReturnStatement
+  rule Statement : ThrowStatement
+  rule Statement : DebuggerStatement
+  rule Block : `{` `}`
+  rule StatementListItem : Declaration
+    return false
+
+  rule Statement : BlockStatement
+    return ContainsUndefinedContinueTarget of |BlockStatement| with (iterationSet, « »)
+
+  rule BreakableStatement : IterationStatement
+    let newIterationSet = #listConcat(iterationSet, labelSet)
+    return ContainsUndefinedContinueTarget of |IterationStatement| with (newIterationSet, « »)
+
+  rule StatementList : StatementList StatementListItem
+    let hasUndefinedLabels = ContainsUndefinedContinueTarget of |StatementList| with (iterationSet, « »)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedContinueTarget of |StatementListItem| with (iterationSet, « »)
+
+  rule IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    let hasUndefinedLabels = ContainsUndefinedContinueTarget of |Statement|^1 with (iterationSet, « »)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedContinueTarget of |Statement|^2 with (iterationSet, « »)
+
+  rule IfStatement : `if` `(` Expression `)` Statement
+    return ContainsUndefinedContinueTarget of |Statement| with (iterationSet, « »)
+
+  rule DoWhileStatement : `do` Statement `while` `(` Expression `)` `;`
+    return ContainsUndefinedContinueTarget of |Statement| with (iterationSet, « »)
+
+  rule WhileStatement : `while` `(` Expression `)` Statement
+    return ContainsUndefinedContinueTarget of |Statement| with (iterationSet, « »)
+
+  rule ForStatement : `for` `(` Expression? `;` Expression? `;` Expression? `)` Statement
+  rule ForStatement : `for` `(` `var` VariableDeclarationList `;` Expression? `;` Expression? `)` Statement
+  rule ForStatement : `for` `(` LexicalDeclaration Expression? `;` Expression? `)` Statement
+    return ContainsUndefinedContinueTarget of |Statement| with (iterationSet, « »)
+
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `in` Expression `)` Statement
+  rule ForInOfStatement : `for` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` LeftHandSideExpression `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` `var` ForBinding `of` AssignmentExpression `)` Statement
+  rule ForInOfStatement : `for` `await` `(` ForDeclaration `of` AssignmentExpression `)` Statement
+    return ContainsUndefinedContinueTarget of |Statement| with (iterationSet, « »)
+
+  rule ContinueStatement : `continue` `;`
+    return false
+
+  rule ContinueStatement : `continue` LabelIdentifier `;`
+    if iterationSet contains StringValue of |LabelIdentifier| then return false
+    return true
+
+  rule WithStatement : `with` `(` Expression `)` Statement
+    return ContainsUndefinedContinueTarget of |Statement| with (iterationSet, « »)
+
+  rule SwitchStatement : `switch` `(` Expression `)` CaseBlock
+    return ContainsUndefinedContinueTarget of |CaseBlock| with (iterationSet, « »)
+
+  rule CaseBlock : `{` `}`
+    return false
+
+  rule CaseBlock : `{` CaseClauses? DefaultClause CaseClauses? `}`
+    if |CaseClauses|^1 is present then
+      if ContainsUndefinedContinueTarget of |CaseClauses|^1 with (iterationSet, « ») is true then return true
+    if ContainsUndefinedContinueTarget of |DefaultClause| with (iterationSet, « ») is true then return true
+    if |CaseClauses|^2 is not present then return false
+    return ContainsUndefinedContinueTarget of |CaseClauses|^2 with (iterationSet, « »)
+
+  rule CaseClauses : CaseClauses CaseClause
+    let hasUndefinedLabels = ContainsUndefinedContinueTarget of |CaseClauses| with (iterationSet, « »)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedContinueTarget of |CaseClause| with (iterationSet, « »)
+
+  rule CaseClause : `case` Expression `:` StatementList?
+    if |StatementList| is present then return ContainsUndefinedContinueTarget of |StatementList| with (iterationSet, « »)
+    return false
+
+  rule DefaultClause : `default` `:` StatementList?
+    if |StatementList| is present then return ContainsUndefinedContinueTarget of |StatementList| with (iterationSet, « »)
+    return false
+
+  rule LabelledStatement : LabelIdentifier `:` LabelledItem
+    let label = StringValue of |LabelIdentifier|
+    let newLabelSet = #listConcat(labelSet, « label »)
+    return ContainsUndefinedContinueTarget of |LabelledItem| with (iterationSet, newLabelSet)
+
+  rule LabelledItem : FunctionDeclaration
+    return false
+
+  rule TryStatement : `try` Block Catch
+    let hasUndefinedLabels = ContainsUndefinedContinueTarget of |Block| with (iterationSet, « »)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedContinueTarget of |Catch| with (iterationSet, « »)
+
+  rule TryStatement : `try` Block Finally
+    let hasUndefinedLabels = ContainsUndefinedContinueTarget of |Block| with (iterationSet, « »)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedContinueTarget of |Finally| with (iterationSet, « »)
+
+  rule TryStatement : `try` Block Catch Finally
+    if ContainsUndefinedContinueTarget of |Block| with (iterationSet, « ») is true then return true
+    if ContainsUndefinedContinueTarget of |Catch| with (iterationSet, « ») is true then return true
+    return ContainsUndefinedContinueTarget of |Finally| with (iterationSet, « »)
+
+  rule Catch : `catch` `(` CatchParameter `)` Block
+    return ContainsUndefinedContinueTarget of |Block| with (iterationSet, « »)
+
+  rule FunctionStatementList : [empty]
+    return false
+
+  rule ClassStaticBlockStatementList : [empty]
+    return false
+
+  rule ModuleItemList : ModuleItemList ModuleItem
+    let hasUndefinedLabels = ContainsUndefinedContinueTarget of |ModuleItemList| with (iterationSet, « »)
+    if hasUndefinedLabels is true then return true
+    return ContainsUndefinedContinueTarget of |ModuleItem| with (iterationSet, « »)
+
+  rule ModuleItem : ImportDeclaration
+  rule ModuleItem : ExportDeclaration
+    return false

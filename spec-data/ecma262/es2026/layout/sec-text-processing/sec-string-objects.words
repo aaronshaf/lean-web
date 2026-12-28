@@ -1,0 +1,22 @@
+sec-getsubstitution 1 returns 0=either
+sec-string-constructor-string-value 1 1.1 2=empty
+sec-string.fromcharcode 1 1 2=empty
+sec-string.fromcodepoint 1 1 2=empty
+sec-string.fromcodepoint 1 3 1=capital 10=empty
+sec-string.prototype.charat 1 6 16=empty
+sec-string.prototype.includes 1 8 1=capital
+sec-string.prototype.indexof 1 6 1=capital
+sec-string.prototype.lastindexof 1 6 1=capital 9=nan
+sec-string.prototype.lastindexof 1 7 4=nan
+sec-string.prototype.replace 1 14.2 2=new
+sec-string.prototype.replaceall 1 10 2=new
+sec-string.prototype.replaceall 1 14 2=empty
+sec-string.prototype.replaceall 1 15.3.2 2=new
+sec-string.prototype.slice 1 13 8=empty
+sec-string.prototype.towellformed 1 6 2=empty
+sec-string.prototype.towellformed 1 7.2.1 8=bare
+sec-string.raw 1 5 8=empty
+sec-string.raw 1 6 2=empty
+sec-stringpaddingbuiltinsimpl 1 returns 0=either
+sec-thisstringvalue 1 returns 0=either
+sec-trimstring 1 returns 0=either

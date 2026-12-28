@@ -1,0 +1,408 @@
+  <emu-clause id="sec-set-objects">
+    <h1>Set Objects</h1>
+    <p><dfn variants="Set object">Set objects</dfn> are collections of ECMAScript language values. A Set may contain each distinct value at most once. Distinct values are discriminated using the semantics of the SameValueZero comparison algorithm.</p>
+    <p>Set objects must be implemented using either hash tables or other mechanisms that, on average, provide access times that are sublinear on the number of elements in the collection. The data structure used in this specification is only intended to describe the required observable semantics of Set objects. It is not intended to be a viable implementation model.</p>
+
+    <emu-clause id="sec-abstract-operations-for-set-objects">
+      <h1>Abstract Operations For Set Objects</h1>
+
+      <emu-clause id="sec-set-records">
+        <h1>Set Records</h1>
+        <p>A <dfn variants="Set Records">Set Record</dfn> is a Record value used to encapsulate the interface of a Set or similar object.</p>
+        <p>Set Records have the fields listed in <emu-xref href="#table-set-record-fields"></emu-xref>.</p>
+        <emu-table id="table-set-record-fields" caption="Set Record Fields">
+          <table>
+            <tr>
+              <th>
+                Field Name
+              </th>
+              <th>
+                Value
+              </th>
+              <th>
+                Meaning
+              </th>
+            </tr>
+            <tr>
+              <td>
+                [[SetObject]]
+              </td>
+              <td>
+                an Object
+              </td>
+              <td>
+                the Set or similar object.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[Size]]
+              </td>
+              <td>
+                a non-negative integer or +∞
+              </td>
+              <td>
+                The reported size of the object.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[Has]]
+              </td>
+              <td>
+                a function object
+              </td>
+              <td>
+                The `has` method of the object.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[Keys]]
+              </td>
+              <td>
+                a function object
+              </td>
+              <td>
+                The `keys` method of the object.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-getsetrecord" type="abstract operation">
+        <h1>
+          GetSetRecord (
+            _obj_: an ECMAScript language value,
+          ): either a normal completion containing a Set Record or a throw completion
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. If _obj_ is not an Object, throw a *TypeError* exception.
+          1. Let _rawSize_ be ? Get(_obj_, *"size"*).
+          1. Let _numSize_ be ? ToNumber(_rawSize_).
+          1. NOTE: If _rawSize_ is *undefined*, then _numSize_ will be *NaN*.
+          1. If _numSize_ is *NaN*, throw a *TypeError* exception.
+          1. Let _intSize_ be ! ToIntegerOrInfinity(_numSize_).
+          1. If _intSize_ &lt; 0, throw a *RangeError* exception.
+          1. Let _has_ be ? Get(_obj_, *"has"*).
+          1. If IsCallable(_has_) is *false*, throw a *TypeError* exception.
+          1. Let _keys_ be ? Get(_obj_, *"keys"*).
+          1. If IsCallable(_keys_) is *false*, throw a *TypeError* exception.
+          1. Return a new Set Record { [[SetObject]]: _obj_, [[Size]]: _intSize_, [[Has]]: _has_, [[Keys]]: _keys_ }.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-setdatahas" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-setdataindex" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-setdatasize" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-set-constructor">
+      <h1>The Set Constructor</h1>
+      <p>The Set constructor:</p>
+      <ul>
+        <li>is <dfn>%Set%</dfn>.</li>
+        <li>is the initial value of the *"Set"* property of the global object.</li>
+        <li>creates and initializes a new Set object when called as a constructor.</li>
+        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Set behaviour must include a `super` call to the Set constructor to create and initialize the subclass instance with the internal state necessary to support the `Set.prototype` built-in methods.</li>
+      </ul>
+
+      <emu-clause id="sec-set-iterable" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-set-constructor">
+      <h1>Properties of the Set Constructor</h1>
+      <p>The Set constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-set.prototype">
+        <h1>Set.prototype</h1>
+        <p>The initial value of `Set.prototype` is the Set prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-get-set-@@species" id="sec-get-set-%symbol.species%" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>`Set[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>The value of the *"name"* property of this function is *"get [Symbol.species]"*.</p>
+        <emu-note>
+          <p>Methods that create derived collection objects should call %Symbol.species% to determine the constructor to use to create the derived objects. Subclass constructor may over-ride %Symbol.species% to change the default constructor assignment.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-set-prototype-object">
+      <h1>Properties of the Set Prototype Object</h1>
+      <p>The <dfn>Set prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%Set.prototype%</dfn>.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>is an ordinary object.</li>
+        <li>does not have a [[SetData]] internal slot.</li>
+      </ul>
+
+      <emu-clause id="sec-set.prototype.add" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.clear" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _S_ be the *this* value.
+          1. Perform ? RequireInternalSlot(_S_, [[SetData]]).
+          1. For each element _e_ of _S_.[[SetData]], do
+            1. Replace the element of _S_.[[SetData]] whose value is _e_ with an element whose value is ~empty~.
+          1. Return *undefined*.
+        </emu-alg>
+        <emu-note>
+          <p>The existing [[SetData]] List is preserved because there may be existing Set Iterator objects that are suspended midway through iterating over that List.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.constructor">
+        <h1>Set.prototype.constructor</h1>
+        <p>The initial value of `Set.prototype.constructor` is %Set%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.delete" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _S_ be the *this* value.
+          1. Perform ? RequireInternalSlot(_S_, [[SetData]]).
+          1. Set _value_ to CanonicalizeKeyedCollectionKey(_value_).
+          1. For each element _e_ of _S_.[[SetData]], do
+            1. If _e_ is not ~empty~ and SameValue(_e_, _value_) is *true*, then
+              1. Replace the element of _S_.[[SetData]] whose value is _e_ with an element whose value is ~empty~.
+              1. Return *true*.
+          1. Return *false*.
+        </emu-alg>
+        <emu-note>
+          <p>The value ~empty~ is used as a specification device to indicate that an entry has been deleted. Actual implementations may take other actions such as physically removing the entry from internal data structures.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.difference" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.entries" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>For iteration purposes, a Set appears similar to a Map where each entry has the same value for its key and value.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.foreach" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>_callback_ should be a function that accepts three arguments. `forEach` calls _callback_ once for each value present in the Set object, in value insertion order. _callback_ is called only for values of the Set which actually exist; it is not called for keys that have been deleted from the set.</p>
+          <p>If a _thisArg_ parameter is provided, it will be used as the *this* value for each invocation of _callback_. If it is not provided, *undefined* is used instead.</p>
+          <p>_callback_ is called with three arguments: the first two arguments are a value contained in the Set. The same value is passed for both arguments. The Set object being traversed is passed as the third argument.</p>
+          <p>The _callback_ is called with three arguments to be consistent with the call back functions used by `forEach` methods for Map and Array. For Sets, each item value is considered to be both the key and the value.</p>
+          <p>`forEach` does not directly mutate the object on which it is called but the object may be mutated by the calls to _callback_.</p>
+          <p>Each value is normally visited only once. However, a value will be revisited if it is deleted after it has been visited and then re-added before the `forEach` call completes. Values that are deleted after the call to `forEach` begins and before being visited are not visited unless the value is added again before the `forEach` call completes. New values added after the call to `forEach` begins are visited.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.has" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.intersection" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.isdisjointfrom" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.issubsetof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.issupersetof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.keys" type="built-in function">
+        <h1>Set.prototype.keys ( )</h1>
+        <p>The initial value of the *"keys"* property is %Set.prototype.values%, defined in <emu-xref href="#sec-set.prototype.values"></emu-xref>.</p>
+        <emu-note>
+          <p>For iteration purposes, a Set appears similar to a Map where each entry has the same value for its key and value.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-get-set.prototype.size" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>`Set.prototype.size` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.symmetricdifference" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.union" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set.prototype.values" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause oldids="sec-set.prototype-@@iterator" id="sec-set.prototype-%symbol.iterator%" type="built-in function">
+        <h1>Set.prototype [ %Symbol.iterator% ] ( )</h1>
+        <p>The initial value of the %Symbol.iterator% property is %Set.prototype.values%, defined in <emu-xref href="#sec-set.prototype.values"></emu-xref>.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-set.prototype-@@tostringtag" id="sec-set.prototype-%symbol.tostringtag%">
+        <h1>Set.prototype [ %Symbol.toStringTag% ]</h1>
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"Set"*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-set-instances">
+      <h1>Properties of Set Instances</h1>
+      <p>Set instances are ordinary objects that inherit properties from the Set prototype object. Set instances also have a [[SetData]] internal slot.</p>
+    </emu-clause>
+
+    <emu-clause id="sec-set-iterator-objects">
+      <h1>Set Iterator Objects</h1>
+      <p>A <dfn variants="Set Iterators,Set Iterator object,Set Iterator objects">Set Iterator</dfn> is an ordinary object, with the structure defined below, that represents a specific iteration over some specific Set instance object. There is not a named constructor for Set Iterator objects. Instead, Set Iterator objects are created by calling certain methods of Set instance objects.</p>
+
+      <emu-clause id="sec-createsetiterator" type="abstract operation" oldids="sec-properties-of-set-iterator-instances,table-51,table-internal-slots-of-set-iterator-instances">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to create iterator objects for Set methods that return such iterators.</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-%setiteratorprototype%-object">
+        <h1>The %SetIteratorPrototype% Object</h1>
+        <p>The <dfn>%SetIteratorPrototype%</dfn> object:</p>
+        <ul>
+          <li>has properties that are inherited by all Set Iterator objects.</li>
+          <li>is an ordinary object.</li>
+          <li>has a [[Prototype]] internal slot whose value is %Iterator.prototype%.</li>
+          <li>has the following properties:</li>
+        </ul>
+
+        <emu-clause id="sec-%setiteratorprototype%.next" type="built-in function">
+          <h1>{{header}}</h1>
+          <emu-alg>
+            1. Return ? <emu-meta suppress-effects="user-code">GeneratorResume(*this* value, ~empty~, *"%SetIteratorPrototype%"*)</emu-meta>.
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause oldids="sec-%setiteratorprototype%-@@tostringtag" id="sec-%setiteratorprototype%-%symbol.tostringtag%">
+          <h1>%SetIteratorPrototype% [ %Symbol.toStringTag% ]</h1>
+          <p>The initial value of the %Symbol.toStringTag% property is the String value *"Set Iterator"*.</p>
+          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

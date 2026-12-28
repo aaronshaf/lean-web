@@ -1,0 +1,119 @@
+clause sec-static-semantics-contains
+
+  sdo Contains(symbol: grammar symbol): Boolean
+    for each child in #children(thisNode)
+      if #isInstanceOf(child, symbol) then return true
+      if child is a nonterminal instance then
+        let contained = Contains of child with (symbol)
+        if contained is true then return true
+    return false
+
+  rule FunctionDeclaration : `function` BindingIdentifier `(` FormalParameters `)` `{` FunctionBody `}`
+  rule FunctionDeclaration : `function` `(` FormalParameters `)` `{` FunctionBody `}`
+  rule FunctionExpression : `function` BindingIdentifier? `(` FormalParameters `)` `{` FunctionBody `}`
+  rule GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule GeneratorExpression : `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule AsyncGeneratorDeclaration : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncGeneratorDeclaration : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncGeneratorExpression : `async` `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule AsyncFunctionExpression : `async` `function` BindingIdentifier? `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    return false
+
+  rule ClassTail : ClassHeritage? `{` ClassBody `}`
+    if symbol is symbol |ClassBody| then return true
+    if symbol is symbol |ClassHeritage| then
+      if |ClassHeritage| is present then return true
+      return false
+    if |ClassHeritage| is present then
+      if Contains of |ClassHeritage| with (symbol) is true then return true
+    return ComputedPropertyContains of |ClassBody| with (symbol)
+
+  rule ClassStaticBlock : `static` `{` ClassStaticBlockBody `}`
+    return false
+
+  rule ArrowFunction : ArrowParameters `=>` ConciseBody
+    if symbol is not one of (symbol |NewTarget|, symbol |SuperProperty|, symbol |SuperCall|, symbol `super`, symbol `this`) then return false
+    if Contains of |ArrowParameters| with (symbol) is true then return true
+    return Contains of |ConciseBody| with (symbol)
+
+  rule ArrowParameters : CoverParenthesizedExpressionAndArrowParameterList
+    let formals = #covered(symbol |ArrowFormalParameters|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return Contains of formals with (symbol)
+
+  rule AsyncArrowFunction : `async` AsyncArrowBindingIdentifier `=>` AsyncConciseBody
+    if symbol is not one of (symbol |NewTarget|, symbol |SuperProperty|, symbol |SuperCall|, symbol `super`, symbol `this`) then return false
+    return Contains of |AsyncConciseBody| with (symbol)
+
+  rule AsyncArrowFunction : CoverCallExpressionAndAsyncArrowHead `=>` AsyncConciseBody
+    if symbol is not one of (symbol |NewTarget|, symbol |SuperProperty|, symbol |SuperCall|, symbol `super`, symbol `this`) then return false
+    let head = #covered(symbol |AsyncArrowHead|, |CoverCallExpressionAndAsyncArrowHead|)
+    if Contains of head with (symbol) is true then return true
+    return Contains of |AsyncConciseBody| with (symbol)
+
+  rule PropertyDefinition : MethodDefinition
+    if symbol is symbol |MethodDefinition| then return true
+    return ComputedPropertyContains of |MethodDefinition| with (symbol)
+
+  rule LiteralPropertyName : IdentifierName
+    return false
+
+  rule MemberExpression : MemberExpression `.` IdentifierName
+    if Contains of |MemberExpression| with (symbol) is true then return true
+    return false
+
+  rule SuperProperty : `super` `.` IdentifierName
+    if symbol is symbol `super` then return true
+    return false
+
+  rule CallExpression : CallExpression `.` IdentifierName
+    if Contains of |CallExpression| with (symbol) is true then return true
+    return false
+
+  rule OptionalChain : `?.` IdentifierName
+    return false
+
+  rule OptionalChain : OptionalChain `.` IdentifierName
+    if Contains of |OptionalChain| with (symbol) is true then return true
+    return false
+
+clause sec-static-semantics-computedpropertycontains
+
+  sdo ComputedPropertyContains(symbol: grammar symbol): Boolean
+
+  rule ClassElementName : PrivateIdentifier
+  rule PropertyName : LiteralPropertyName
+    return false
+
+  rule PropertyName : ComputedPropertyName
+    return Contains of |ComputedPropertyName| with (symbol)
+
+  rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+  rule MethodDefinition : `get` ClassElementName `(` `)` `{` FunctionBody `}`
+  rule MethodDefinition : `set` ClassElementName `(` PropertySetParameterList `)` `{` FunctionBody `}`
+    return ComputedPropertyContains of |ClassElementName| with (symbol)
+
+  rule GeneratorMethod : `*` ClassElementName `(` UniqueFormalParameters `)` `{` GeneratorBody `}`
+    return ComputedPropertyContains of |ClassElementName| with (symbol)
+
+  rule AsyncGeneratorMethod : `async` `*` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncGeneratorBody `}`
+    return ComputedPropertyContains of |ClassElementName| with (symbol)
+
+  rule ClassElementList : ClassElementList ClassElement
+    let inList = ComputedPropertyContains of |ClassElementList| with (symbol)
+    if inList is true then return true
+    return ComputedPropertyContains of |ClassElement| with (symbol)
+
+  rule ClassElement : ClassStaticBlock
+    return false
+
+  rule ClassElement : `;`
+    return false
+
+  rule AsyncMethod : `async` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncFunctionBody `}`
+    return ComputedPropertyContains of |ClassElementName| with (symbol)
+
+  rule FieldDefinition : ClassElementName Initializer?
+    return ComputedPropertyContains of |ClassElementName| with (symbol)

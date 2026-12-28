@@ -1,0 +1,17 @@
+clause sec-multiplicative-operators
+
+  grammar
+    MultiplicativeExpression[Yield, Await] :
+      ExponentiationExpression[?Yield, ?Await]
+      MultiplicativeExpression[?Yield, ?Await] MultiplicativeOperator ExponentiationExpression[?Yield, ?Await]
+
+    MultiplicativeOperator : one of
+      `*` `/` `%`
+
+clause sec-multiplicative-operators-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule MultiplicativeExpression : MultiplicativeExpression MultiplicativeOperator ExponentiationExpression
+    let opText = #sourceText(|MultiplicativeOperator|)
+    return ? EvaluateStringOrNumericBinaryExpression(|MultiplicativeExpression|, opText, |ExponentiationExpression|)

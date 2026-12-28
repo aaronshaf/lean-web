@@ -1,0 +1,179 @@
+clause sec-static-semantics-hasname
+
+  sdo HasName(): Boolean
+
+  rule PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList
+    let expr = #covered(symbol |ParenthesizedExpression|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    if IsFunctionDefinition of expr is false then return false
+    return HasName of expr
+
+  rule FunctionExpression : `function` `(` FormalParameters `)` `{` FunctionBody `}`
+  rule GeneratorExpression : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule AsyncGeneratorExpression : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncFunctionExpression : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule ArrowFunction : ArrowParameters `=>` ConciseBody
+  rule AsyncArrowFunction : `async` AsyncArrowBindingIdentifier `=>` AsyncConciseBody
+  rule AsyncArrowFunction : CoverCallExpressionAndAsyncArrowHead `=>` AsyncConciseBody
+  rule ClassExpression : `class` ClassTail
+    return false
+
+  rule FunctionExpression : `function` BindingIdentifier `(` FormalParameters `)` `{` FunctionBody `}`
+  rule GeneratorExpression : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule AsyncGeneratorExpression : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncFunctionExpression : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule ClassExpression : `class` BindingIdentifier ClassTail
+    return true
+
+clause sec-static-semantics-isfunctiondefinition
+
+  sdo IsFunctionDefinition(): Boolean
+
+  rule PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList
+    let expr = #covered(symbol |ParenthesizedExpression|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return IsFunctionDefinition of expr
+
+  rule PrimaryExpression : `this`
+  rule PrimaryExpression : IdentifierReference
+  rule PrimaryExpression : Literal
+  rule PrimaryExpression : ArrayLiteral
+  rule PrimaryExpression : ObjectLiteral
+  rule PrimaryExpression : RegularExpressionLiteral
+  rule PrimaryExpression : TemplateLiteral
+  rule MemberExpression : MemberExpression `[` Expression `]`
+  rule MemberExpression : MemberExpression `.` IdentifierName
+  rule MemberExpression : MemberExpression TemplateLiteral
+  rule MemberExpression : SuperProperty
+  rule MemberExpression : MetaProperty
+  rule MemberExpression : `new` MemberExpression Arguments
+  rule MemberExpression : MemberExpression `.` PrivateIdentifier
+  rule NewExpression : `new` NewExpression
+  rule LeftHandSideExpression : CallExpression
+  rule LeftHandSideExpression : OptionalExpression
+  rule UpdateExpression : LeftHandSideExpression `++`
+  rule UpdateExpression : LeftHandSideExpression `--`
+  rule UpdateExpression : `++` UnaryExpression
+  rule UpdateExpression : `--` UnaryExpression
+  rule UnaryExpression : `delete` UnaryExpression
+  rule UnaryExpression : `void` UnaryExpression
+  rule UnaryExpression : `typeof` UnaryExpression
+  rule UnaryExpression : `+` UnaryExpression
+  rule UnaryExpression : `-` UnaryExpression
+  rule UnaryExpression : `~` UnaryExpression
+  rule UnaryExpression : `!` UnaryExpression
+  rule UnaryExpression : AwaitExpression
+  rule ExponentiationExpression : UpdateExpression `**` ExponentiationExpression
+  rule MultiplicativeExpression : MultiplicativeExpression MultiplicativeOperator ExponentiationExpression
+  rule AdditiveExpression : AdditiveExpression `+` MultiplicativeExpression
+  rule AdditiveExpression : AdditiveExpression `-` MultiplicativeExpression
+  rule ShiftExpression : ShiftExpression `<<` AdditiveExpression
+  rule ShiftExpression : ShiftExpression `>>` AdditiveExpression
+  rule ShiftExpression : ShiftExpression `>>>` AdditiveExpression
+  rule RelationalExpression : RelationalExpression `<` ShiftExpression
+  rule RelationalExpression : RelationalExpression `>` ShiftExpression
+  rule RelationalExpression : RelationalExpression `<=` ShiftExpression
+  rule RelationalExpression : RelationalExpression `>=` ShiftExpression
+  rule RelationalExpression : RelationalExpression `instanceof` ShiftExpression
+  rule RelationalExpression : RelationalExpression `in` ShiftExpression
+  rule RelationalExpression : PrivateIdentifier `in` ShiftExpression
+  rule EqualityExpression : EqualityExpression `==` RelationalExpression
+  rule EqualityExpression : EqualityExpression `!=` RelationalExpression
+  rule EqualityExpression : EqualityExpression `===` RelationalExpression
+  rule EqualityExpression : EqualityExpression `!==` RelationalExpression
+  rule BitwiseANDExpression : BitwiseANDExpression `&` EqualityExpression
+  rule BitwiseXORExpression : BitwiseXORExpression `^` BitwiseANDExpression
+  rule BitwiseORExpression : BitwiseORExpression `|` BitwiseXORExpression
+  rule LogicalANDExpression : LogicalANDExpression `&&` BitwiseORExpression
+  rule LogicalORExpression : LogicalORExpression `||` LogicalANDExpression
+  rule CoalesceExpression : CoalesceExpressionHead `??` BitwiseORExpression
+  rule ConditionalExpression : ShortCircuitExpression `?` AssignmentExpression `:` AssignmentExpression
+  rule AssignmentExpression : YieldExpression
+  rule AssignmentExpression : LeftHandSideExpression `=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression AssignmentOperator AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `&&=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `||=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `??=` AssignmentExpression
+  rule Expression : Expression `,` AssignmentExpression
+    return false
+
+  rule AssignmentExpression : ArrowFunction
+  rule AssignmentExpression : AsyncArrowFunction
+  rule FunctionExpression : `function` BindingIdentifier? `(` FormalParameters `)` `{` FunctionBody `}`
+  rule GeneratorExpression : `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule AsyncGeneratorExpression : `async` `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncFunctionExpression : `async` `function` BindingIdentifier? `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule ClassExpression : `class` BindingIdentifier? ClassTail
+    return true
+
+clause sec-isanonymousfunctiondefinition
+
+  operation IsAnonymousFunctionDefinition(expr: |AssignmentExpression| | |Initializer| | |Expression|): Boolean
+    if IsFunctionDefinition of expr is false then return false
+    let hasName = HasName of expr
+    if hasName is true then return false
+    return true
+
+clause sec-static-semantics-isidentifierref
+
+  sdo IsIdentifierRef(): Boolean
+
+  rule PrimaryExpression : IdentifierReference
+    return true
+
+  rule PrimaryExpression : `this`
+  rule PrimaryExpression : Literal
+  rule PrimaryExpression : ArrayLiteral
+  rule PrimaryExpression : ObjectLiteral
+  rule PrimaryExpression : FunctionExpression
+  rule PrimaryExpression : ClassExpression
+  rule PrimaryExpression : GeneratorExpression
+  rule PrimaryExpression : AsyncFunctionExpression
+  rule PrimaryExpression : AsyncGeneratorExpression
+  rule PrimaryExpression : RegularExpressionLiteral
+  rule PrimaryExpression : TemplateLiteral
+  rule PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList
+  rule MemberExpression : MemberExpression `[` Expression `]`
+  rule MemberExpression : MemberExpression `.` IdentifierName
+  rule MemberExpression : MemberExpression TemplateLiteral
+  rule MemberExpression : SuperProperty
+  rule MemberExpression : MetaProperty
+  rule MemberExpression : `new` MemberExpression Arguments
+  rule MemberExpression : MemberExpression `.` PrivateIdentifier
+  rule NewExpression : `new` NewExpression
+  rule LeftHandSideExpression : CallExpression
+  rule LeftHandSideExpression : OptionalExpression
+    return false
+
+clause sec-runtime-semantics-namedevaluation
+
+  sdo NamedEvaluation(name: property key | Private Name): normal(function object) | abrupt
+
+  rule PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList
+    let expr = #covered(symbol |ParenthesizedExpression|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return ? NamedEvaluation of expr with (name)
+
+  rule ParenthesizedExpression : `(` Expression `)`
+    assert IsAnonymousFunctionDefinition(|Expression|) is true
+    return ? NamedEvaluation of |Expression| with (name)
+
+  rule FunctionExpression : `function` `(` FormalParameters `)` `{` FunctionBody `}`
+    return InstantiateOrdinaryFunctionExpression of symbol |FunctionExpression| with (name)
+
+  rule GeneratorExpression : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+    return InstantiateGeneratorFunctionExpression of symbol |GeneratorExpression| with (name)
+
+  rule AsyncGeneratorExpression : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    return InstantiateAsyncGeneratorFunctionExpression of symbol |AsyncGeneratorExpression| with (name)
+
+  rule AsyncFunctionExpression : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    return InstantiateAsyncFunctionExpression of symbol |AsyncFunctionExpression| with (name)
+
+  rule ArrowFunction : ArrowParameters `=>` ConciseBody
+    return InstantiateArrowFunctionExpression of symbol |ArrowFunction| with (name)
+
+  rule AsyncArrowFunction : `async` AsyncArrowBindingIdentifier `=>` AsyncConciseBody
+  rule AsyncArrowFunction : CoverCallExpressionAndAsyncArrowHead `=>` AsyncConciseBody
+    return InstantiateAsyncArrowFunctionExpression of symbol |AsyncArrowFunction| with (name)
+
+  rule ClassExpression : `class` ClassTail
+    let sourceText = #sourceText(symbol |ClassExpression|)
+    return ? ClassDefinitionEvaluation of |ClassTail| with (undefined, name, sourceText)

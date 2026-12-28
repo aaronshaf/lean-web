@@ -1,0 +1,1124 @@
+# The words ECMA-262 uses for each construct of the notation (docs/notation.md, "The phrasebook").
+#
+# An entry is a pattern in the notation and, under it, the words that stand for it in spec.html. The
+# first wording is the usual one; the others have a label, and the words file of a clause says where
+# one of them is used.
+
+[claims]
+If the caller will not be overriding both _obj_'s [[GetPrototypeOf]] and [[SetPrototypeOf]] essential internal methods, then _internalSlotsList_ contains [[Prototype]]
+If the caller will not be overriding all of _obj_'s [[SetPrototypeOf]], [[IsExtensible]], and [[PreventExtensions]] essential internal methods, then _internalSlotsList_ contains [[Extensible]]
+When _M_.[[Environment]] is instantiated, it will have a direct binding for _N2_
+_functionObject_ is a synthetic function created by ClassStaticBlockDefinitionEvaluation step <emu-xref href="#step-synthetic-class-static-block-fn"></emu-xref>
+This is only possible for getter/setter pairs
+The current execution context will not subsequently be used for the evaluation of any ECMAScript code or built-in functions. The invocation of Call subsequent to the invocation of this abstract operation will create and push a new execution context before performing any such evaluation
+
+[host]
+sec-initializehostdefinedrealm: host operation HostRequiresGlobalObject(realm: Realm Record): Boolean
+sec-initializehostdefinedrealm: host operation HostCreateGlobalObject(realm: Realm Record): Object
+sec-initializehostdefinedrealm: host operation HostRequiresGlobalThis(realm: Realm Record): Boolean
+sec-initializehostdefinedrealm: host operation HostCreateGlobalThis(realm: Realm Record): Object
+sec-initializehostdefinedrealm: host operation HostDefineGlobalProperties(global: Object): ~unused~
+sec-debugger-statement-runtime-semantics-evaluation: implementation operation DebuggerIsEnabled(): Boolean
+sec-debugger-statement-runtime-semantics-evaluation: implementation operation RunDebugger(): ~unused~
+sec-debugger-statement-runtime-semantics-evaluation: implementation operation DebuggerCompletion(): Completion Record
+sec-weakref-host-hooks: host operation HostReportCleanupError(error: throw): ~unused~
+
+[parents]
+Declarative Environment Record: Environment Record
+Object Environment Record: Environment Record
+Global Environment Record: Environment Record
+Function Environment Record: Declarative Environment Record
+Module Environment Record: Declarative Environment Record
+Cyclic Module Record: Module Record
+Source Text Module Record: Cyclic Module Record
+Synthetic Module Record: Module Record
+
+[typenames]
+language value | an ECMAScript language value | ECMAScript language values
+Boolean | a Boolean | Booleans
+String | a String | Strings
+Symbol | a Symbol | Symbols
+Number | a Number | Numbers
+BigInt | a BigInt | BigInts
+Object | an Object | Objects
+property key | a property key | property keys
+array index | an array index | array indices
+Private Name | a Private Name | Private Names
+mathematical value | a mathematical value | mathematical values
+integer | an integer | integers
+nonnegative integer | a non-negative integer | non-negative integers
+nonnegative integral Number | a non-negative integral Number | non-negative integral Numbers
+nonnegative finite Number | a non-negative finite Number | non-negative finite Numbers
+internal slot name | an internal slot name | internal slot names
+positive integer | a positive integer | positive integers
+integral Number | an integral Number | integral Numbers
+Abstract Closure | an Abstract Closure | Abstract Closures
+Job Abstract Closure | a Job Abstract Closure | Job Abstract Closures
+execution context | an execution context | execution contexts
+Data Block | a Data Block | Data Blocks
+Shared Data Block | a Shared Data Block | Shared Data Blocks
+byte value | a byte value | byte values
+List | a List | Lists
+Record | a Record | Records
+Parse Node | a Parse Node | Parse Nodes
+grammar symbol | a grammar symbol | grammar symbols
+nonterminal | a nonterminal in one of the ECMAScript grammars | nonterminals
+code unit | a code unit | code units
+leading surrogate | a leading surrogate | leading surrogates
+trailing surrogate | a trailing surrogate | trailing surrogates
+code point | a code point | code points
+source text | ECMAScript source text | source texts
+algorithm steps | a set of algorithm steps | sets of algorithm steps
+nonterminal instance | an instance of a nonterminal | instances of nonterminals
+ordinary extensible object | an extensible ordinary object | extensible ordinary objects
+extensible object | an extensible object | extensible objects
+agent signifier | an agent signifier | agent signifiers
+function object | a function object | function objects
+constructor | a constructor | constructors
+ECMAScript function object | an ECMAScript function object | ECMAScript function objects
+builtin function object | a built-in function object | built-in function objects
+bound function exotic object | a bound function exotic object | bound function exotic objects
+ordinary object | an ordinary object | ordinary objects
+Array | an Array | Arrays
+Array exotic object | an Array exotic object | Array exotic objects
+String exotic object | a String exotic object | String exotic objects
+arguments exotic object | an arguments exotic object | arguments exotic objects
+TypedArray | a TypedArray | TypedArrays
+module namespace exotic object | a module namespace exotic object | module namespace exotic objects
+Proxy exotic object | a Proxy exotic object | Proxy exotic objects
+immutable prototype exotic object | an immutable prototype exotic object | immutable prototype exotic objects
+Promise | a Promise | Promises
+Generator | a Generator | Generators
+AsyncGenerator | an AsyncGenerator | AsyncGenerators
+IteratorResult | an Object that conforms to the IteratorResult interface | IteratorResults
+ForIn Iterator | a For-In Iterator | For-In Iterators
+iterator object | an iterator object | iterator objects
+Completion Record | a Completion Record | Completion Records
+Reference Record | a Reference Record | Reference Records
+Super Reference Record | a Super Reference Record | Super Reference Records
+Property Descriptor | a Property Descriptor | Property Descriptors
+Environment Record | an Environment Record | Environment Records
+Declarative Environment Record | a Declarative Environment Record | Declarative Environment Records
+Object Environment Record | an Object Environment Record | Object Environment Records
+Function Environment Record | a Function Environment Record | Function Environment Records
+Global Environment Record | a Global Environment Record | Global Environment Records
+Module Environment Record | a Module Environment Record | Module Environment Records
+PrivateEnvironment Record | a PrivateEnvironment Record | PrivateEnvironment Records
+PrivateElement | a PrivateElement | PrivateElements
+ClassFieldDefinition Record | a ClassFieldDefinition Record | ClassFieldDefinition Records
+ClassStaticBlockDefinition Record | a ClassStaticBlockDefinition Record | ClassStaticBlockDefinition Records
+Realm Record | a Realm Record | Realm Records
+Iterator Record | an Iterator Record | Iterator Records
+JobCallback Record | a JobCallback Record | JobCallback Records
+Script Record | a Script Record | Script Records
+Module Record | a Module Record | Module Records
+Cyclic Module Record | a Cyclic Module Record | Cyclic Module Records
+Source Text Module Record | a Source Text Module Record | Source Text Module Records
+Synthetic Module Record | a Synthetic Module Record | Synthetic Module Records
+ModuleRequest Record | a ModuleRequest Record | ModuleRequest Records
+LoadedModuleRequest Record | a LoadedModuleRequest Record | LoadedModuleRequest Records
+GraphLoadingState Record | a GraphLoadingState Record | GraphLoadingState Records
+ImportAttribute Record | an ImportAttribute Record | ImportAttribute Records
+ImportEntry Record | an ImportEntry Record | ImportEntry Records
+ExportEntry Record | an ExportEntry Record | ExportEntry Records
+ResolvedBinding Record | a ResolvedBinding Record | ResolvedBinding Records
+PromiseCapability Record | a PromiseCapability Record | PromiseCapability Records
+PromiseReaction Record | a PromiseReaction Record | PromiseReaction Records
+SyntaxError object | a *SyntaxError* object | *SyntaxError* objects
+Module Namespace Object | a Module Namespace Object | Module Namespace Objects
+FinalizationRegistry | a FinalizationRegistry | FinalizationRegistries
+
+[kind]
+anything
+  anything
+code point
+  a Unicode code point {unicode}
+source text
+  source text {bare}
+  a sequence of Unicode code points {sequence}
+algorithm steps
+  some other definition of a function's behaviour provided in this specification {other}
+@tnode($n)
+  a |$n| Parse Node
+  an |$n| Parse Node {an}
+  a |$n| {bare}
+  an |$n| {bare-an}
+List of $t
+  a List of $t:types
+nonempty List of $t
+  a non-empty List of $t:types
+normal
+  a normal completion
+normal($t)
+  a normal completion containing $t:onetype
+throw
+  a throw completion
+return
+  a return completion
+break
+  a break completion
+continue
+  a continue completion
+abrupt
+  an abrupt completion
+@trecord($fs)
+  a Record with fields $fs:fieldtype{,and}
+@tslot(Object, $s)
+  an Object that has a [[$s]] internal slot
+anything except Completion Record
+  any value except a Completion Record
+$t except $u
+  $t:kind, but not $u:onetype
+integer from $a to $b
+  an integer in the inclusive interval from $a:single to $b:single
+integral Number from $a to $b
+  an integral Number in the inclusive interval from $a:single to $b:single
+
+ordinary extensible object
+  an ordinary, extensible object {comma}
+
+[onetype]
+@tvalue($v)
+  $v:single
+@teither($ts)
+  either $ts:onetype{,or} {either}
+  one of $ts:onetype{,or} {one-of}
+$t | $u
+  either $t:onetype, or $u:onetype {comma-or}
+property key | Private Name
+  a property key or Private Name {one-article}
+$t | $u | $v
+  $t:onetype, or $u:onetype, or $v:onetype {or-or}
+
+[type]
+@teither($ts)
+  $ts:onetype{,or}
+
+[types]
+internal slot name
+  names of internal slots {names}
+@tnode($n)
+  |$n| Parse Nodes
+@tvalue($v)
+  $v:single
+@teither($ts)
+  either $ts:types{,or}
+Record { [[$f]]: $t, [[$g]]: $u }
+  Records with fields [[$f]] ($t:type) and [[$g]] ($u:type)
+
+[fieldtype]
+[[$f]]: $t
+  [[$f]] ($t:type)
+
+[param]
+@param(required, $x, $t)
+  _$x_: $t:type
+@param(optional, $x, $t)
+  optional _$x_: $t:type
+@param(required, $x)
+  _$x_
+@param(optional, $x)
+  optional _$x_
+@param(rest, $x)
+  ..._$x_
+
+[argument]
+@param(required, $x, @tany())
+  _$x_
+@param(optional, $x, @tany())
+  _$x_ {unread}
+@param(rest, $x, @tany())
+  ..._$x_
+
+[field]
+[[$f]]: $v
+  [[$f]]: $v
+
+[atom]
+@var($x)
+  _$x_
+@math($n)
+  $n:number
++∞
+  +∞
+  +&infin; {entity}
+-∞
+  -∞
+  -&infin; {entity}
+@number($n)
+  *$n*<sub>𝔽</sub>
+NaN𝔽
+  *NaN* {nan}
+@bigint($n)
+  *$n*<sub>ℤ</sub>
+@string($s)
+  *"$s"*
+@enum($e)
+  ~$e~
+@intrinsic($i)
+  %$i%
+@text($t)
+  `$t`
+  `&gt;$t` {entities}
+@fieldname($f)
+  [[$f]]
+@symbol($n)
+  |$n| {unread}
+  the grammar symbol |$n| {named}
+@terminal($t)
+  `$t` {unread}
+  the |ReservedWord| `$t` {reserved-word}
+@algorithm(ordinary object.[[GetPrototypeOf]])
+  the ordinary object internal method defined in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots-getprototypeof"></emu-xref>
+@algorithm(ECMAScript function object.[[Call]])
+  the definition specified in <emu-xref href="#sec-ecmascript-function-objects-call-thisargument-argumentslist"></emu-xref>
+@algorithm(ECMAScript function object.[[Construct]])
+  the definition specified in <emu-xref href="#sec-ecmascript-function-objects-construct-argumentslist-newtarget"></emu-xref>
+@algorithm(built-in function object.[[Construct]])
+  the definition specified in <emu-xref href="#sec-built-in-function-objects-construct-argumentslist-newtarget"></emu-xref>
+@codeunit($n, $name)
+  the code unit $n:number ($name:words)
+  $n:number ($name:words) {bare}
+64
+  64 (that is, 8<sup>2</sup>) {that-is}
+``
+  the empty sequence of Unicode code points {empty}
+undefined
+  *undefined*
+null
+  *null*
+true
+  *true*
+false
+  *false*
+this
+  the *this* value
+NewTarget
+  NewTarget
+thisNode
+  this Parse Node
+  this production {production}
+  this phrase {phrase}
+@thisnode($n)
+  this |$n|
+@child($n, )
+  |$n|
+  the |$n| {the}
+  the derived |$n| {derived}
+@child($n, 1)
+  the first |$n|
+@child($n, 2)
+  the second |$n|
+@child($n, 3)
+  the third |$n|
+@child($n, 4)
+  the fourth |$n|
+« »
+  « »
+  a new empty List {new}
+« $x »
+  a List whose sole element is $x {sole}
+@list($xs)
+  « $xs{,} »
+@record($r, $fs)
+  $r:schema { $fs{,} }
+  the $r:schema { $fs{,} } {the}
+  a new $r:schema { $fs{,} } {new}
+Record { [[$f]]: $v, [[$g]]: $w }
+  { [[$f]]: $v, [[$g]]: $w } {bare}
+$x.[[$f]]
+  $x:atom.[[$f]]
+$x[$i]
+  $x:atom[$i]
+$f($xs...)
+  $f($xs{,})
+$x.$m($xs...)
+  $x:atom.$m($xs{,})
+$x.[[$m]]($xs...)
+  $x:atom.[[$m]]($xs{,})
+$x.($xs...)
+  $x:atom($xs{,})
+$e
+  <emu-meta effects="user-code">$e:single</emu-meta> {user-code}
+  <emu-meta suppress-effects="user-code">$e:single</emu-meta> {no-user-code}
+  ($e) {parens}
+
+[single]
+$f($x)
+  the result of performing $f on $x {performing}
+$op of $n
+  $op of $n:single
+  the $op of $n:single {the}
+  the result of $op of $n:single {result}
+  $op of |CaseClause| $n:single {case-clause}
+$op of $n with ($a)
+  $op of $n:single with argument $a
+  the $op of $n:single with argument $a {the}
+  the result of $op of $n:single with argument $a {result}
+$op of $n with ($as...)
+  $op of $n:single with arguments $as{,and}
+  the $op of $n:single with arguments $as{,and} {the}
+Contains of $n with ($s)
+  $n:single Contains $s:single {contains}
+  the result of $n:single Contains $s:single {result-contains}
+$xs[$i]
+  the String value $xs:single[$i] {string-value}
+
+# Numeric values (§5.2.6)
+
+[sum]
+$a + $b
+  $a:sum + $b:product
+$a - $b
+  $a:sum - $b:product
+$a + $b
+  $a:sum plus $b:product {plus}
+
+[product]
+$a * $b
+  $a:product × $b:power
+  $a:product times $b:power {times}
+$a / $b
+  $a:product / $b:power
+$a modulo $b
+  $a:product modulo $b:power
+
+[power]
+$a ^ $b
+  $a:single<sup>$b</sup>
+  $a:single raised to the power $b:single {raised}
+- $x
+  -$x:single
+
+[prefix]
+? $e
+  ? $e:single
+! $e
+  ! $e:single
+
+[single]
+#abs($x)
+  abs($x)
+#min($xs...)
+  min($xs{,})
+#max($xs...)
+  max($xs{,})
+#floor($x)
+  floor($x)
+#truncate($x)
+  truncate($x)
+#clamp($x, $a, $b)
+  the result of clamping $x between $a and $b
+#toNumber($x)
+  𝔽($x)
+  the Number value for $x {words}
+#toBigInt($x)
+  ℤ($x)
+  the BigInt value for $x {words}
+#toMath($x)
+  ℝ($x)
+#toExtendedMath($x)
+  the extended mathematical value of $x
+- $x
+  the negation of $x; that is, compute a Number with the same magnitude but opposite sign {negation}
+  the negative of $x {negative}
+#complement32($x)
+  the bitwise complement of $x. The mathematical value of the result is exactly representable as a 32-bit two's complement bit string
+#shiftLeft32($x, $n)
+  the result of left shifting $x by $n bits. The mathematical value of the result is exactly representable as a 32-bit two's complement bit string
+#shiftRightSigned32($x, $n)
+  the result of performing a sign-extending right shift of $x by $n bits. The most significant bit is propagated. The mathematical value of the result is exactly representable as a 32-bit two's complement bit string
+#shiftRightZero32($x, $n)
+  the result of performing a zero-filling right shift of $x by $n bits. Vacated bits are filled with zero. The mathematical value of the result is exactly representable as a 32-bit unsigned bit string
+#bitString32($x)
+  the 32-bit two's complement bit string representing $x
+#bitAnd($a, $b)
+  the result of applying the bitwise AND operation to $a and $b
+#bitXor($a, $b)
+  the result of applying the bitwise exclusive OR (XOR) operation to $a and $b
+#bitOr($a, $b)
+  the result of applying the bitwise inclusive OR operation to $a and $b
+#ofBitString32($b)
+  the integer represented by the 32-bit two's complement bit string $b
+#approximatePower($a, $b)
+  an implementation-approximated Number value representing the result of raising $a to the $b power
+#digits($s, $r)
+  the code units of the _k_ digits of the representation of $s using radix $r {k-digits}
+#digits($s, 10)
+  the code units of the decimal representation of $s {decimal}
+  the code unit of the single digit of $s {single-digit}
+#take(#digits($s, $r), $n)
+  the code units of the most significant $n digits of the representation of $s using radix $r
+#drop(#digits($s, $r), $n)
+  the code units of the remaining _k_ - $n digits of the representation of $s using radix $r
+#take(#digits($s, 10), 1)
+  the code unit of the most significant digit of the decimal representation of $s {first-digit}
+#drop(#digits($s, 10), 1)
+  the code units of the remaining _k_ - 1 digits of the decimal representation of $s {other-digits}
+#radixString($x, $r)
+  the String value consisting of the representation of $x using radix $r
+#roundDownDigits($n)
+  the mathematical value denoted by the result of replacing each significant digit in the decimal representation of $n after the 20th with a 0 digit
+#roundUpDigits($n)
+  the mathematical value denoted by the result of replacing each significant digit in the decimal representation of $n after the 20th with a 0 digit and then incrementing it at the 20th position (with carrying as necessary)
+#implementationChoice($a, $b)
+  an implementation-defined choice of either $a or $b
+
+# Lists (§6.2.2)
+
+#listLength($xs)
+  the number of elements in $xs:single
+  the number of elements in the List $xs:single {list}
+@find(r, $xs, @is(@field(@var(r), $f), $v))
+  the Agent Events Record of $xs whose [[$f]] is $v {agent-events}
+  the Private Name in $xs whose [[$f]] is $v {private-name}
+#anyByte()
+  a nondeterministically chosen byte value
+#listConcat($xs...)
+  the list-concatenation of $xs{,and}
+#replicate($x, $n)
+  $n:sum occurrences of $x
+#copy($x)
+  a copy of $x
+  a copy of the List $x {list}
+#first($xs)
+  the first element of $xs:single
+  the sole element of $xs:single {sole}
+#last($xs)
+  the last element of $xs:single
+
+# Strings and source text (§6.1.4, §11.1)
+
+#stringLength($s)
+  the length of $s:single
+#stringConcat($xs...)
+  the string-concatenation of $xs{,and}
+""
+  the empty String {empty}
+#substring($s, $a, $b)
+  the substring of $s:single from $a to $b
+#substringFrom($s, $a)
+  the substring of $s:single from $a
+#codeUnitAt($s, $i)
+  the code unit at index $i within $s:single
+#numericValue($c)
+  the numeric value of $c
+#toCodeUnit($n)
+  the code unit whose numeric value is $n
+#toCodePoint($n)
+  the code point whose numeric value is $n
+#toCodePoint($n)
+  the code point $n:single {bare}
+#toString($c)
+  the String value consisting of $c
+#toString(#toCodeUnit(#tableValue(~$t~, #sourceText($n))))
+  the String value consisting of the code unit whose numeric value is determined by the $n:single according to <emu-xref href="#$t"></emu-xref> {by-table}
+#sourceText($n)
+  the source text matched by $n:single
+  the source text that was recognized as $n:single {recognized}
+#codePointCount($n)
+  the number of code points in $n:single
+#codePointCountExcluding($n, symbol |$s|)
+  the number of code points in $n:single, excluding all occurrences of |$s|
+#codePoint($n)
+  the code point matched by $n:single
+  the single code point matched by $n:single {single}
+#codeUnitsAsCodePoints($s)
+  the sequence of code points resulting from interpreting each of the 16-bit elements of $s as a Unicode BMP code point. UTF-16 decoding is not applied to the elements
+
+# Objects (§6.1.7, §10.1)
+
+#newError(~$e~)
+  a newly created *$e* object
+#newObject($xs)
+  a newly created object with an internal slot for each name in $xs
+#ownProperty($o, $p)
+  $o:single's own property whose key is $p
+#attribute($p, [[$a]])
+  the value of $p:single's [[$a]] attribute
+#intrinsicNamed($r, $n)
+  $r:single's intrinsic object named $n
+#newWrapper(~$t~, [[$s]], $v)
+  a new $t:title object whose [[$s]] internal slot is set to $v
+#newDataBlock($n)
+  a new Data Block value consisting of $n bytes. If it is impossible to create such a Data Block, throw a *RangeError* exception
+#newSharedDataBlock($n)
+  a new Shared Data Block value consisting of $n bytes. If it is impossible to create such a Shared Data Block, throw a *RangeError* exception
+#byteCount($b)
+  the number of bytes in $b
+#slotsOf(~ECMAScript function object~)
+  the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>
+#slotsOf(~built-in function object~)
+  a List containing the names of all the internal slots that <emu-xref href="#sec-built-in-function-objects"></emu-xref> requires for the built-in function object that is about to be created
+#newBuiltinFunction($b, $s)
+  a new built-in function object that, when called, performs the action described by $b using the provided arguments as the values of the corresponding parameters specified by $b. The new function object has internal slots whose names are the elements of $s, and an [[InitialName]] internal slot
+#evaluateBuiltin($f, $t, $a, $n)
+  the Completion Record that is <emu-meta effects="user-code">the result of evaluating</emu-meta> $f in a manner that conforms to the specification of $f. If $t is ~uninitialized~, the *this* value is uninitialized; else $t provides the *this* value. $a provides the named parameters. $n provides the NewTarget value
+
+# Parse Nodes (§5.1.4)
+
+#covered(symbol |$n|, $x)
+  the |$n| that is covered by $x
+#childOf(symbol |$n|, $x)
+  the |$n| of $x
+#itemsIn(symbol |$n|, $x)
+  the List of |$n| items in $x, in source text order
+#enclosing(symbol |$n|, $x)
+  the |$n| containing $x
+#closest(« $a, $b, $c », $x)
+  the $a:single, $b:single, or $c:single that most closely contains $x
+#emptyNode(symbol |FormalParameters|)
+  an instance of the production <emu-grammar>FormalParameters : [empty]</emu-grammar>
+#goalSymbol()
+  the goal symbol of the syntactic grammar
+  the syntactic goal symbol {syntactic}
+#evaluatedNode()
+  the syntactic production that is being evaluated
+
+# Records and environments (§6.2.2, §9.1)
+
+#newRecord(~$r~)
+  a new $r:title
+  a new $r:title that initially has no fields {no-fields}
+  a new $r:title containing no bindings {no-bindings}
+  a newly created $r:title with no fields {newly}
+#boundValue($env, $n)
+  the value currently bound to $n in $env
+#newPrivateName($d)
+  a new Private Name whose [[Description]] is $d
+
+# Execution contexts and agents (§9.4, §9.6)
+
+#runningContext()
+  the running execution context
+#newContext()
+  a new execution context
+  a new ECMAScript code execution context {code}
+#component($c, ~$n~)
+  $c:single's $n
+  the $n of $c:single {of}
+#topScriptContext()
+  the topmost execution context on the execution context stack whose ScriptOrModule component is not *null*
+
+#propertyName(property)
+  the String value of the property name
+#propertyDescriptor(property, $r)
+  the fully populated data Property Descriptor for the property, containing the specified attributes for the property. For properties listed in <emu-xref href="#sec-function-properties-of-the-global-object"></emu-xref>, <emu-xref href="#sec-constructor-properties-of-the-global-object"></emu-xref>, or <emu-xref href="#sec-other-properties-of-the-global-object"></emu-xref> the value of the [[Value]] attribute is the corresponding intrinsic object from $r
+#currentRealm()
+  the current Realm Record
+#activeFunction()
+  the active function object
+#passedArguments()
+  the List of arguments that was passed to this function by [[Call]] or [[Construct]]
+#agentRecord()
+  the Agent Record of the surrounding agent
+  the surrounding agent's Agent Record {agent-first}
+
+[test]
+$x is $y
+  $x is $y
+$x is not $y
+  $x is not $y
+$x is one of ($a, $b)
+  $x is either $a or $b
+$x is one of ($ys...)
+  $x is one of $ys{,or}
+  $x is either $ys{,or} {either}
+$x is not one of ($a, $b)
+  $x is neither $a nor $b
+$x is not one of ($ys...)
+  $x is not one of $ys{,or} {not-one-of}
+$x is a ($t | $u)
+  $x is either $t:onetype or $u:onetype
+$x is not a ($t | $u)
+  $x is neither $t:onetype nor $u:onetype
+$x is not a ($t | $u | $v)
+  $x is neither $t:onetype nor $u:onetype nor $v:onetype
+  $x is not either $t:onetype, $u:onetype, or $v:onetype {not-either}
+@isa($x, @teither($ts))
+  $x is either $ts:onetype{,or}
+$x is a List
+  $x is a possibly empty List {possibly-empty}
+$x is a List of SyntaxError object
+  $x is a List of errors {errors}
+$x is a $t
+  $x is $t:kind
+$x is not a $t
+  $x is not $t:kind
+$a < $b
+  $a &lt; $b
+$a <= $b
+  $a ≤ $b
+$a > $b
+  $a > $b
+$a >= $b
+  $a ≥ $b
+  $a is greater than or equal to $b {words}
+$a > $b
+  $a is strictly greater than $b {words}
+$a = $b
+  $a = $b
+$a != $b
+  $a ≠ $b
+$x is present
+  $x is present
+$x is not present
+  $x is not present
+$x has field [[$f]]
+  $x has a(n) [[$f]] field
+$x has no field [[$f]]
+  $x does not have a(n) [[$f]] field
+$x has slot [[$f]]
+  $x has a(n) [[$f]] internal slot
+$x has no slot [[$f]]
+  $x does not have a(n) [[$f]] internal slot
+$x has method [[$f]]
+  $x has a(n) [[$f]] internal method
+$x has no method [[$f]]
+  $x does not have a(n) [[$f]] internal method
+#isOdd($x)
+  $x is an odd integral Number
+#isEven($x)
+  $x is even
+#hasAtMostDigits($x, $n)
+  the decimal representation of $x has $n or fewer significant digits
+#sameCodeUnits($x, $y)
+  $x and $y have the same length and the same code units in the same positions
+$x is not $y
+  $x and $y are distinct values {distinct}
+@derives($x, $ps)
+  $x is $ps:grammar{,or}
+  $x is an instance of the production $ps:grammar{,or} {instance}
+$x derives ⟨BooleanLiteral :: `true`⟩
+  $x is the token `true` {token}
+$x derives ⟨BooleanLiteral :: `false`⟩
+  $x is the token `false` {token}
+$x derives ⟨ExportDeclaration : `export` VariableStatement⟩
+  $x is `export` |VariableStatement| {short}
+#isInstanceOf($x, $s)
+  $x is an instance of $s
+exactly one h in groups satisfies (SameValue(h.[[Key]], key) is true)
+  Exactly one element of _groups_ meets this criterion {criterion}
+$x.[[Writable]] is true and $x.[[Enumerable]] is true
+  $x has attribute values { [[Writable]]: *true*, [[Enumerable]]: *true* } {attribute-values}
+not #hasSlotNamed($o, $s)
+  $o does not have an $s internal slot
+some $r in $xs satisfies ($c)
+  $xs contains a PrivateElement _$r_ such that $c {private-element}
+  $xs contains a Record _$r_ such that $c {record}
+  $xs contains a Private Name _$r_ such that $c {private-name}
+some name in $xs satisfies ($ys contains name)
+  any element of $xs also occurs in $ys {common}
+some name in $xs satisfies ($ys does not contain name and $zs does not contain name)
+  any element of $xs does not also occur in either $ys, or $zs {in-neither}
+exactly one n in $xs satisfies (n.[[Description]] is $d)
+  Exactly one element of $xs is a Private Name whose [[Description]] is $d {private-name}
+#occurrences($xs, $x) > 1
+  $xs contains more than one occurrence of $x {more-than-one}
+Contains of $n with ($s) is true
+  $n Contains $s:single {contains}
+#sameNode($x, $y)
+  $x is the same Parse Node as $y
+#listLength(BoundNames of $n) is 1
+  $n binds a single name {single-name}
+#hasSlotsOf($x, ~For-In Iterator~)
+  $x has all of the internal slots of a For-In Iterator instance (<emu-xref href="#sec-properties-of-for-in-iterator-instances"></emu-xref>)
+#productionMatches()
+  any source text is matched by this production
+#hasParameter(~Yield~)
+  this production has a <sub>[Yield]</sub> parameter
+#hasParameter(~Await~)
+  this production has an <sub>[Await]</sub> parameter
+not #hasParameter(~Tagged~)
+  the <sub>[Tagged]</sub> parameter was not set
+not #isMatchedBy($c, symbol |$n|)
+  $c is not some Unicode code point matched by the |$n| lexical grammar production
+#isReservedWord($s, « $a, $b »)
+  $s is the StringValue of any |ReservedWord| except for $a or $b
+#hasCodePointsOtherThan($t, « $cs... »)
+  $t contains any code points other than $cs{,or}
+#hasRepeatedCodePoint($t)
+  $t contains any code point more than once
+IsStrict(thisNode) is false
+  that source text is non-strict code {non-strict}
+#isForParseJSON()
+  this |PropertyDefinition| is contained within a |Script| that is being evaluated for ParseJSON (see step <emu-xref href="#step-json-parse-eval"></emu-xref> of ParseJSON) {evaluated}
+#isDirectEval()
+  the source text containing `super` is eval code that is being processed by a direct eval {super}
+  the source text containing |NewTarget| is eval code that is being processed by a direct eval {new-target}
+  the source text containing |ScriptBody| is eval code that is being processed by a direct eval {script-body}
+not #isNestedWithin(thisNode, « $n »)
+  this |ContinueStatement| is not nested, directly or indirectly (but not crossing function or `static` initialization block boundaries), within an $n:single {continue}
+not #isNestedWithin(thisNode, « $m, $n »)
+  this |BreakStatement| is not nested, directly or indirectly (but not crossing function or `static` initialization block boundaries), within an $m:single or a $n:single {break}
+not #isContainedWithin($x, « symbol |FunctionBody|, symbol |ConciseBody|, symbol |AsyncConciseBody| »)
+  $x is not contained within a |FunctionBody|, a |ConciseBody|, or an |AsyncConciseBody|
+#isBodyOf($x, symbol |$n|)
+  $x is the |FunctionBody| of a(n) |$n|
+DebuggerIsEnabled() is true
+  an implementation-defined debugging facility is available and enabled {host}
+#isUninitialized($env, $n)
+  the binding for $n in $env is an uninitialized binding
+  $env must have an uninitialized binding for $n {must-have}
+  the binding for $n in $env has not yet been initialized {not-yet}
+not #hasBinding($env, $n)
+  $env does not already have a binding for $n {already}
+#isStrictBinding($env, $n)
+  the binding for $n in $env is a strict binding
+#isMutable($env, $n)
+  the binding for $n in $env is a mutable binding
+not #isMutable(envRec, N)
+  This is an attempt to change the value of an immutable binding {attempt}
+not #isDeletable($env, $n)
+  the binding for $n in $env cannot be deleted
+#isIndirect(envRec, $n)
+  the binding for $n is an indirect binding
+not #hasBinding(DclRecord, N)
+  If the binding exists, it must be in the Object Environment Record {in-object-record}
+$x is #runningContext()
+  $x is now the running execution context {now}
+#contextStackEmpty()
+  the execution context stack is empty
+not #contextStackEmpty()
+  the execution context stack is not empty
+  The execution context stack is not empty {capital}
+ec is ~empty~
+  no such execution context exists {none-exists}
+HostRequiresGlobalObject($r) is true
+  the host requires use of a specific object to serve as $r's global object {host}
+HostRequiresGlobalThis($r) is true
+  the host requires that the `this` binding in $r's global scope return an object other than the global object {host}
+#hasOwnProperty($o, $p)
+  $o has an own property with key $p
+not #hasOwnProperty($o, $p)
+  $o does not have an own property with key $p
+  $o does not currently have a property $p {currently}
+$o is an extensible object and not #hasOwnProperty($o, $p)
+  $o is an extensible object that does not have a $p own property {extensible}
+#isDataProperty($p)
+  $p is a data property
+#isAccessorProperty($p)
+  $p is an accessor property
+#isFullyPopulated($d)
+  $d is a fully populated Property Descriptor
+#hasNoFields($d)
+  $d does not have any fields
+$o is an ordinary extensible object and #hasNoOwnProperties($o)
+  $o is an extensible ordinary object with no own properties {no-own}
+$o is an ordinary extensible object and #allConfigurable($o)
+  $o is an ordinary, extensible object with no non-configurable properties {all-configurable}
+#isIntrinsicName($n)
+  $n is this specification's name of an intrinsic object. The corresponding object must be an intrinsic that is intended to be used as the [[Prototype]] value of an object
+$x is not $y
+  The next step never returns an abrupt completion because $x is not $y {never-abrupt}
+$x has field [[$f]]
+  $x.[[$f]] exists and has been initialized {exists}
+$x has slot [[$f]] and $x has slot [[$g]]
+  $x has [[$f]] and [[$g]] internal slots {two-slots}
+#component($c, ~VariableEnvironment~) is $e
+  The VariableEnvironment of $c and $e are the same Environment Record {same-record}
+#isReplaceable(f, F, $g)
+  replacing the |FunctionDeclaration| _f_ with a |VariableStatement| that has _F_ as a |BindingIdentifier| would not produce any Early Errors for $g
+#hasUseStrictDirective($n)
+  the Directive Prologue of $n contains a Use Strict Directive
+#isStrictModeCode($n)
+  the source text matched by $n is strict mode code
+#hostSupports(~$c~)
+  the host is a web browser or otherwise supports <emu-xref href="#$c" title></emu-xref>
+#hostIsBrowser()
+  the host is a web browser
+$xs contains $x
+  $xs contains $x
+  $xs includes $x {includes}
+$xs does not contain $x
+  $xs does not contain $x
+  $xs does not include the element $x {include-element}
+#isFinite($x)
+  $x is finite
+not #isFinite($x)
+  $x is not finite
+#isEmpty($xs)
+  $xs is empty
+  $xs has no elements {no-elements}
+not #isEmpty($xs)
+  $xs is not empty
+  $xs has any elements {any-elements}
+#hasDuplicates($xs)
+  $xs has any duplicate entries
+  $xs contains any duplicate entries {contains}
+  $xs contains any duplicate elements {contains-elements}
+not #hasDuplicates($xs)
+  $xs has no duplicate entries
+#hasBinding($env, $n)
+  $env has a binding for $n
+not #hasBinding($env, $n)
+  $env does not have a binding for $n
+
+[both]
+@and($cs)
+  $cs:test{,and}
+$x is $c and $y is $c
+  $x and $y are both $c {both-are}
+#isFinite($x) and #isFinite($y)
+  $x and $y are both finite {both-finite}
+  $x and $y are finite {are-finite}
+#isFinite($x) and $x is not one of ($a, $b)
+  $x is finite and is neither $a nor $b {finite-and-neither}
+#isFinite($x) and #isFinite($y) and $x is not one of (+0𝔽, -0𝔽) and $y is not one of (+0𝔽, -0𝔽)
+  $x and $y are finite and non-zero {finite-non-zero}
+$a <= $x and $x < $b
+  $a ≤ $x &lt; $b {chain}
+$a <= $x and $x <= $b
+  $a ≤ $x ≤ $b {chain}
+  $x is in the inclusive interval from $a to $b {interval}
+
+[either]
+@or($cs)
+  $cs:both{,or}
+$c or $d
+  $c:both, or if $d:both {or-if}
+  $c:both, or $d:both {comma-or}
+($c or $d) and ($e or $f)
+  ($c:test or $d:test) and ($e:test or $f:test) {parens}
+$x is $c or $y is $c
+  $x or $y is $c {or-is}
+$x is $c and $y is $c or $x is $d and $y is $d
+  $x and $y are both $c or both $d {both-or-both}
+$x < $a or $x > $b
+  $x is not in the inclusive interval from $a to $b {outside}
+
+[cond]
+if $c then $d
+  if $c, then $d
+  If $c, then $d {capital}
+
+[step]
+let global = HostCreateGlobalObject(realm)
+  let _global_ be such an object created in a host-defined manner {host}
+let thisValue = HostCreateGlobalThis(realm)
+  let _thisValue_ be such an object created in a host-defined manner {host}
+#zeroBytes($b)
+  set all of the bytes of $b to 0
+let $x = $e
+  let _$x_ be $e
+set $t = $e
+  set $t to $e
+return $e
+  return $e
+perform $e
+  perform $e
+throw $e
+  throw a *$e* exception
+assert $c
+  Assert: $c
+@note($t)
+  NOTE: $t:rest
+#createMutable($env, $n, $d)
+  create a mutable binding in $env for $n and record that it is uninitialized. If $d is *true*, record that the newly created binding may be deleted by a subsequent DeleteBinding call
+#createImmutable($env, $n, $s)
+  create an immutable binding in $env for $n and record that it is uninitialized. If $s is *true*, record that the newly created binding is a strict binding
+#setBoundValue($env, $n, $v)
+  set the bound value for $n in $env to $v
+#setBoundValue(envRec, N, $v)
+  change its bound value to $v {its}
+#recordInitialized($env, $n)
+  <emu-not-ref>Record</emu-not-ref> that the binding for $n in $env has been initialized
+#removeBinding($env, $n)
+  remove the binding for $n from $env
+#createIndirect($env, $n, $m, $t)
+  create an immutable indirect binding in $env for $n that references $m and $t as its target binding and record that the binding is initialized
+#pushContext($c)
+  push $c onto the execution context stack; $c is now the running execution context
+#restoreContext($c, $d)
+  remove $c from the execution context stack and restore $d as the running execution context
+#suspend($c)
+  suspend $c
+#suspend($c); #removeContext($c)
+  suspend $c and remove it from the execution context stack
+#resumeTopContext()
+  resume the context that is now on the top of the execution context stack as the running execution context
+#discardResources()
+  discard all resources associated with the current execution context
+#initializeContext($c)
+  perform any necessary implementation-defined initialization of $c
+#createIntrinsics($r)
+  set fields of $r.[[Intrinsics]] with the values listed in <emu-xref href="#table-well-known-intrinsic-objects"></emu-xref>. The field names are the names listed in the “Intrinsic Name” column of the table. The value of each field is a new object value fully and recursively populated with property values as defined by the specification of each object in clauses <emu-xref href="#sec-global-object"></emu-xref> through <emu-xref href="#sec-reflection"></emu-xref>. All object property values are newly created object values. All values that are built-in function objects are created by performing CreateBuiltinFunction(_steps_, _length_, _name_, _slots_, $r, _prototype_, _async_) where _steps_ is the definition of that function provided by this specification, _name_ is the initial value of the function's *"name"* property, _length_ is the initial value of the function's *"length"* property, _slots_ is a list of the names, if any, of the function's specified internal slots, _prototype_ is the specified value of the function's [[Prototype]] internal slot, and _async_ is *true* if the function is described as “async” and *false* otherwise. The creation of the intrinsics and their properties must be ordered to avoid any dependencies upon objects that have not yet been created
+perform HostDefineGlobalProperties($g)
+  create any host-defined global object properties on $g {host}
+perform RunDebugger()
+  perform an implementation-defined debugging action {host}
+return DebuggerCompletion()
+  return a new implementation-defined Completion Record {host}
+perform HostReportCleanupError(cleanupResult)
+  perform any host-defined steps for reporting the error {host}
+#setOrdinaryMethods($o)
+  set $o's essential internal methods to the default ordinary object definitions specified in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>
+#createDataProperty($p, $o, $d)
+  create an own data property named $p of object $o whose [[Value]], [[Writable]], [[Enumerable]], and [[Configurable]] attributes are set to the value of the corresponding field in $d if $d has that field, or to the attribute's <emu-xref href="#table-object-property-attributes">default value</emu-xref> otherwise
+#createAccessorProperty($p, $o, $d)
+  create an own accessor property named $p of object $o whose [[Get]], [[Set]], [[Enumerable]], and [[Configurable]] attributes are set to the value of the corresponding field in $d if $d has that field, or to the attribute's <emu-xref href="#table-object-property-attributes">default value</emu-xref> otherwise
+#replaceWithAccessor($p, $o, $c, $e, $d)
+  replace the property named $p of object $o with an accessor property whose [[Configurable]] and [[Enumerable]] attributes are set to $c and $e, respectively, and whose [[Get]] and [[Set]] attributes are set to the value of the corresponding field in $d if $d has that field, or to the attribute's <emu-xref href="#table-object-property-attributes">default value</emu-xref> otherwise
+#replaceWithData($p, $o, $c, $e, $d)
+  replace the property named $p of object $o with a data property whose [[Configurable]] and [[Enumerable]] attributes are set to $c and $e, respectively, and whose [[Value]] and [[Writable]] attributes are set to the value of the corresponding field in $d if $d has that field, or to the attribute's <emu-xref href="#table-object-property-attributes">default value</emu-xref> otherwise
+#setAttributes($p, $o, $d)
+  for each field name _F_ of $d, set the attribute named _F_ of the property named $p of object $o to the value of $d's _F_ field
+#removeOwnProperty($p, $o)
+  remove the own property with name $p from $o
+#appendAll($xs, $ys)
+  append to $ys the elements of $xs
+#prepend($x, $xs)
+  insert $x as the first element of $xs
+#remove($x, $xs)
+  remove $x from $xs
+#removeFirst($xs)
+  remove the first element from $xs
+#replace($x, $xs, $y)
+  replace $x in $xs with $y
+#sortByKey($xs)
+  sort $xs according to the lexicographic order of their [[Key]] field, treating the value of each such field as a sequence of UTF-16 code unit values
+#append($x, $xs)
+  append $x to $xs
+$f($xs...)
+  $f($xs{,})
+
+[line]
+let $x = closure() captures ()
+  Let _$x_ be a new Abstract Closure with no parameters that captures nothing and performs the following steps when called:
+let result = #parse($s, $g)
+  Attempt to parse $s using $g as the goal symbol, and analyse the parse result for any early error conditions. Parsing and early error detection may be interleaved in an implementation-defined manner.
+if result is a Parse Node then return result
+  If the parse succeeded and no early errors were found, return the Parse Node (an instance of _goalSymbol_) at the root of the parse tree resulting from the parse. {parsed}
+return result
+  Return a List of one or more *SyntaxError* objects representing the parsing errors and/or early errors. If more than one parsing error or early error is present, the number and ordering of error objects in the list is implementation-defined, but at least one must be present. {errors}
+let $x = table ($rows...)[$k]
+  Let _$x_ be the sequence of Unicode code points associated with $k in the following table: ¶ $k ⇒ _$x_ ¶ $rows{¶} {text}
+  Let _$x_ be the abstract operation associated with $k in the following table: ¶ $k ⇒ _$x_ ¶ $rows{¶} {operation}
+let $x = closure() captures ($cs...)
+  Let _$x_ be a new Abstract Closure with no parameters that captures $cs{,and} and performs the following steps when called:
+let $x = closure($ps...) captures ($cs...)
+  Let _$x_ be a new Abstract Closure with parameters ($ps{,}) that captures $cs{,and} and performs the following steps when called:
+let $x = job closure() captures ($cs...)
+  Let _$x_ be a new Job Abstract Closure with no parameters that captures $cs{,and} and performs the following steps when called:
+@note($t)
+  NOTE: $t:rest
+@claim($t)
+  Assert: $t:rest. {unread}
+if #implementationDecides() then $s
+  Optionally, $s. {optionally}
+if not #isSuspended($c) then #suspend($c)
+  If $c is not already suspended, suspend $c.
+if $c then
+  If $c, then
+if $c then $s
+  If $c, $s.
+if $c then $s else $t
+  If $c, $s; else $t.
+else if $c then
+  Else if $c, then
+else if $c then $s
+  Else if $c, $s.
+else
+  Else,
+else $s
+  Else, $s.
+while (some $r in $xs satisfies ($c)) and #implementationDecides()
+  While $xs contains a Record _$r_ such that $c, an implementation may perform the following steps: {may}
+let cell = #anyEmptyCell(finalizationRegistry.[[Cells]])
+  Choose any such _cell_. {choose}
+return CreateForInIterator(O)
+  Return an iterator object whose `next` method iterates over all the String-valued keys of enumerable properties of _O_. The iterator object is never directly accessible to ECMAScript code. The mechanics and order of enumerating the properties is not specified but must conform to the rules specified below. {enumerate}
+while $c
+  Repeat, while $c,
+until $c
+  Repeat, until $c,
+repeat
+  Repeat,
+for each $x in #children(thisNode)
+  For each child node _$x_ of this Parse Node, do
+for each property in #globalProperties()
+  For each property of the Global Object specified in clause <emu-xref href="#sec-global-object"></emu-xref>, do
+for each $p in #ownArrayIndexKeys($o)
+  For each own property key _$p_ of $o such that _$p_ is an array index, in ascending numeric index order, do
+for each $p in #ownStringKeys($o)
+  For each own property key _$p_ of $o such that _$p_ is a String and _$p_ is not an array index, in ascending chronological order of property creation, do
+for each $p in #ownSymbolKeys($o)
+  For each own property key _$p_ of $o such that _$p_ is a Symbol, in ascending chronological order of property creation, do
+for each $f in #legacyFunctions($c)
+  For each |FunctionDeclaration| _$f_ that is directly contained in the |StatementList| of any |Block|, |CaseClause|, or |DefaultClause| _x_ such that $c Contains _x_ is *true*, do
+#replaceEvaluation($f, closure() captures (F))
+  When the |FunctionDeclaration| $f is evaluated, perform the following steps in place of the |FunctionDeclaration| Evaluation algorithm provided in <emu-xref href="#sec-function-definitions-runtime-semantics-evaluation"></emu-xref>:
+let ($m, $n) = #indirection(envRec, $x)
+  Let _$m_ and _$n_ be the indirection values provided when this binding for $x was created.
+for each $x in $xs
+  For each element _$x_ of $xs, do
+  For each PrivateElement _$x_ of $xs, do {private-element}
+  For each Record { [[Key]], [[Elements]] } _$x_ of $xs, do {key-elements}
+  For each String _$x_ of $xs, do {string}
+  For each Parse Node _$x_ of $xs, do {parse-node}
+  For each Private Name _$x_ of $xs, do {private-name}
+  For each Record { [[Key]], [[Value]] } _$x_ of $xs, do {key-value}
+  For each |CaseClause| _$x_ of $xs, do {case-clause}
+  For each |ClassElement| _$x_ of $xs, do {class-element}
+for each $x in #codePoints($t)
+  For each code point _$x_ of $t, do
+for each $x in #reverse($xs)
+  For each element _$x_ of $xs, in reverse List order, do
+for each $i in #integersFromTo(0, #byteCount($b) - 1)
+  For each index _$i_ of $b, do {index}
+for each $i in #integersFromTo($a, $b)
+  For each integer _$i_ such that $a ≤ _$i_ ≤ $b, in ascending order, do
+for each $i in #integersFromTo($a, $b - 1)
+  For each integer _$i_ such that $a ≤ _$i_ &lt; $b, in ascending order, do {below}
+for each $i in #reverse(#integersFromTo($a, $b))
+  For each integer _$i_ such that $a ≤ _$i_ ≤ $b, in descending order, do
+return #stringConcat($xs...)
+  Return the string-concatenation of: • $xs{•} {bullets}
+let ($n, $k, $s) = #shortestDigits($x, $r)
+  Let _$n_, _$k_, and _$s_ be integers such that _$k_ ≥ 1, $r:single<sup>_$k_ - 1</sup> ≤ _$s_ &lt; $r:single<sup>_$k_</sup>, 𝔽(_$s_ × $r:single<sup>_$n_ - _$k_</sup>) is $x, and _$k_ is as small as possible. Note that _$k_ is the number of digits in the representation of _$s_ using radix $r, that _$s_ is not divisible by $r, and that the least significant digit of _$s_ is not necessarily uniquely determined by these criteria.
+
+$s
+  $s:Step.
+
+[value]
+return $x
+  is $x.
+let $a = $b; return $x
+  is $x, where _$a_ is $b.
+let $a = $b; let $c = $d; return $x
+  is $x, where _$a_ is $b, and _$c_ is $d.
+  is $x, where _$a_ is $b and _$c_ is $d. {no-comma}
+if $c then return $a else return $b
+  is $a if $c. Otherwise, it is $b.
+
+[entry]
+$k => $v
+  $k ⇒ $v
+$k => algorithm "$f"
+  $k ⇒ $f
+
+[error]
+error if $c
+  It is a Syntax Error if $c.
+  It is an early Syntax Error if $c. {early}
+error if $c and not $d
+  It is a Syntax Error if $c<span normative-optional>, unless $d</span>. {unless-optional}
+  It is a Syntax Error if $c unless $d. {unless}
+error if #hasDuplicateProto($n) and not #isForParseJSON()
+  It is a Syntax Error if the PropertyNameList of $n contains any duplicate entries for *"__proto__"* and at least two of those entries were obtained from productions of the form <emu-grammar>PropertyDefinition : PropertyName `:` AssignmentExpression</emu-grammar>. This rule is not applied if this |ObjectLiteral| is contained within a |Script| that is being parsed for ParseJSON (see step <emu-xref href="#step-json-parse-parse"></emu-xref> of ParseJSON). {proto}
+error if #hasPrivateNameConflict($n)
+  It is a Syntax Error if the PrivateBoundIdentifiers of $n contains any duplicate entries, unless the name is used once for a getter and once for a setter and in no other entries, and the getter and setter are either both static or both non-static. {private-names}
+error if #hasDuplicates(LexicallyDeclaredNames of $n) and not (#hostSupports(~sec-block-level-function-declarations-web-legacy-compatibility-semantics~) and IsStrict(thisNode) is false and #duplicatesAreFunctions($n))
+  It is a Syntax Error if the LexicallyDeclaredNames of $n contains any duplicate entries<span normative-optional>, unless the host is a web browser or otherwise supports <emu-xref href="#sec-block-level-function-declarations-web-legacy-compatibility-semantics" title></emu-xref>, and both of the following conditions are true:</span> ¶ IsStrict(this production) is *false*. ¶ The duplicate entries are only bound by FunctionDeclarations. {both-conditions}
+error if |UnaryExpression| derives ⟨PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList⟩ and #isDeleteError(|UnaryExpression|)
+  It is a Syntax Error if the derived |UnaryExpression| is<br> ¶ <emu-grammar>PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList</emu-grammar><br> ¶ and |CoverParenthesizedExpressionAndArrowParameterList| ultimately derives a phrase that, if used in place of |UnaryExpression|, would produce a Syntax Error according to these rules. This rule is recursively applied. {recursive}
+error if |ClassHeritage| is not present and ConstructorMethod of |ClassBody| is not ~empty~ and HasDirectSuper of (ConstructorMethod of |ClassBody|) is true
+  It is a Syntax Error if |ClassHeritage| is not present and the following algorithm returns *true*: ¶ 1. Let _constructor_ be the ConstructorMethod of |ClassBody|. ¶ 1. If _constructor_ is ~empty~, return *false*. ¶ 1. Return HasDirectSuper of _constructor_. {algorithm}
+when $c: error if $d
+  If $c, it is a Syntax Error if $d.
+when $c: rules of $p
+  If $c, the Early Error rules for <emu-grammar>$p</emu-grammar> are applied.
+@mustcover($x, $n)
+  $x must cover a(n) |$n|.
+when $c: $r
+  If $c, $r

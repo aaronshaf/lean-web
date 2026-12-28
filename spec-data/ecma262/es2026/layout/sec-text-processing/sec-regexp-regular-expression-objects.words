@@ -1,0 +1,43 @@
+sec-getstringindex 1 1 4=empty
+sec-parsepattern 1 p1 3=sequence
+sec-patterns-static-semantics-capturing-group-number 2 1 1=the
+sec-patterns-static-semantics-capturing-group-number 3 2 1=parens 1=plus 7=the 20=the
+sec-patterns-static-semantics-character-value 9 1 1=the
+sec-patterns-static-semantics-character-value 10 1 2=the
+sec-patterns-static-semantics-character-value 10 2 2=the
+sec-patterns-static-semantics-character-value 11 1 1=the
+sec-patterns-static-semantics-character-value 12 1 1=the
+sec-patterns-static-semantics-character-value 13 1 1=the
+sec-patterns-static-semantics-early-errors 2 e1 1=words 3=the 9=the
+sec-patterns-static-semantics-early-errors 6 e1 1=words 3=the
+sec-patterns-static-semantics-early-errors 7 e2 19=words 21=the 27=the
+sec-patterns-static-semantics-early-errors 8 e2 19=words 21=the 27=the
+sec-patterns-static-semantics-early-errors 15 e1 4=the
+sec-patterns-static-semantics-early-errors 16 e1 4=the
+sec-patterns-static-semantics-early-errors 17 e1 4=the
+sec-patterns-static-semantics-early-errors 18 e1 1=words 3=the 9=the
+sec-regexp.prototype-%symbol.match% 1 10.5 4=empty
+sec-regexp.prototype-%symbol.replace% 1 10 2=new
+sec-regexp.prototype-%symbol.replace% 1 12.3.3.2 4=empty
+sec-regexp.prototype-%symbol.replace% 1 13 2=empty
+sec-regexp.prototype-%symbol.replace% 1 15.7 2=new
+sec-regexp.prototype-%symbol.split% 1 15 4=empty
+sec-regexpalloc 1 returns 0=either
+sec-regexpcreate 1 returns 0=either
+sec-regexpexec 1 returns 0=comma-or
+sec-regexphasflag 1 returns 0=comma-or
+sec-regexpidentifiercodepoint 4 1 4=the
+sec-regexpidentifiercodepoints 2 1 2=the
+sec-regexpidentifiercodepoints 3 1 2=the 4=derived
+sec-regexpidentifiercodepoints 3 2 2=the
+sec-regexpinitialize 1 returns 0=either
+sec-static-semantics-capturinggroupname 2 1 2=the
+sec-static-semantics-maycontainstrings 4 1 2=the 8=the
+sec-static-semantics-maycontainstrings 5 1 4=the
+sec-static-semantics-maycontainstrings 5 2 8=the
+sec-static-semantics-maycontainstrings 7 1 4=the
+sec-static-semantics-maycontainstrings 7 2 4=the
+sec-static-semantics-maycontainstrings 9 1 3=the
+sec-static-semantics-maycontainstrings 10 1 4=the
+sec-static-semantics-maycontainstrings 10 2 3=the
+sec-static-semantics-maycontainstrings 12 1 3=the

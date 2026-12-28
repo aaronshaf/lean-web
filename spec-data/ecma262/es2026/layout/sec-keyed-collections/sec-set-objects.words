@@ -1,0 +1,3 @@
+sec-createsetiterator 1 returns 0=either
+sec-set-iterable 1 3 5=new
+sec-set.prototype.intersection 1 4 2=new

@@ -1,0 +1,60 @@
+clause sec-symbol-description
+
+  function Symbol(optional description)
+    untranscribed
+
+clause sec-symbol.for
+
+  function Symbol.for(key)
+    untranscribed
+
+clause sec-symbol.keyfor
+
+  function Symbol.keyFor(sym)
+    if sym is not a Symbol then throw TypeError
+    return KeyForSymbol(sym)
+
+clause sec-symbol.prototype.description
+
+  function get Symbol.prototype.description
+    let s = this
+    let sym = ? ThisSymbolValue(s)
+    return sym.[[Description]]
+
+clause sec-symbol.prototype.tostring
+
+  function Symbol.prototype.toString()
+    untranscribed
+
+clause sec-symboldescriptivestring
+
+  operation SymbolDescriptiveString(sym: Symbol): String
+    let desc = sym.[[Description]]
+    if desc is undefined then set desc = ""
+    assert desc is a String
+    return #stringConcat("Symbol(", desc, ")")
+
+clause sec-symbol.prototype.valueof
+
+  function Symbol.prototype.valueOf()
+    untranscribed
+
+clause sec-thissymbolvalue
+
+  operation ThisSymbolValue(value: language value): normal(Symbol) | throw
+    if value is a Symbol then return value
+    if value is an Object and value has slot [[SymbolData]] then
+      let s = value.[[SymbolData]]
+      assert s is a Symbol
+      return s
+    throw TypeError
+
+clause sec-symbol.prototype-%symbol.toprimitive%
+
+  function Symbol.prototype [ %Symbol.toPrimitive% ] (hint)
+    untranscribed
+
+clause sec-keyforsymbol
+
+  operation KeyForSymbol(sym: Symbol): String | undefined
+    untranscribed

@@ -1,0 +1,418 @@
+clause sec-array
+
+  function Array(rest values)
+    untranscribed
+
+clause sec-array.from
+
+  function Array.from(items, optional mapper, optional thisArg)
+    let C = this
+    if mapper is undefined then
+      let mapping = false
+    else
+      if IsCallable(mapper) is false then throw TypeError
+      let mapping = true
+    let usingIterator = ? GetMethod(items, %Symbol.iterator%)
+    if usingIterator is not undefined then
+      if IsConstructor(C) is true then
+        let A = ? Construct(C)
+      else
+        let A = ! ArrayCreate(0)
+      let iteratorRecord = ? GetIteratorFromMethod(items, usingIterator)
+      let k = 0
+      repeat
+        if k >= 2 ^ 53 - 1 then
+          let error = ThrowCompletion(#newError(~TypeError~))
+          return ? IteratorClose(iteratorRecord, error)
+        let Pk = ! ToString(#toNumber(k))
+        let next = ? IteratorStepValue(iteratorRecord)
+        if next is ~done~ then
+          perform ? Set(A, "length", #toNumber(k), true)
+          return A
+        if mapping is true then
+          let mappedValue = Completion(Call(mapper, thisArg, « next, #toNumber(k) »))
+          IfAbruptCloseIterator(mappedValue, iteratorRecord)
+        else
+          let mappedValue = next
+        let defineStatus = Completion(CreateDataPropertyOrThrow(A, Pk, mappedValue))
+        IfAbruptCloseIterator(defineStatus, iteratorRecord)
+        set k = k + 1
+    note "_items_ is not iterable so assume it is an array-like object."
+    let arrayLike = ! ToObject(items)
+    let len = ? LengthOfArrayLike(arrayLike)
+    if IsConstructor(C) is true then
+      let A = ? Construct(C, « #toNumber(len) »)
+    else
+      let A = ? ArrayCreate(len)
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ? Get(arrayLike, Pk)
+      if mapping is true then
+        let mappedValue = ? Call(mapper, thisArg, « kValue, #toNumber(k) »)
+      else
+        let mappedValue = kValue
+      perform ? CreateDataPropertyOrThrow(A, Pk, mappedValue)
+      set k = k + 1
+    perform ? Set(A, "length", #toNumber(len), true)
+    return A
+
+clause sec-array.fromasync
+
+  function Array.fromAsync(items, optional mapper, optional thisArg)
+    let C = this
+    let mapping = false
+    if mapper is not undefined then
+      if IsCallable(mapper) is false then throw TypeError
+      set mapping = true
+    let iteratorRecord = undefined
+    let usingAsyncIterator = ? GetMethod(items, %Symbol.asyncIterator%)
+    if usingAsyncIterator is undefined then
+      let usingSyncIterator = ? GetMethod(items, %Symbol.iterator%)
+      if usingSyncIterator is not undefined then
+        set iteratorRecord = CreateAsyncFromSyncIterator(? GetIteratorFromMethod(items, usingSyncIterator))
+    else
+      set iteratorRecord = ? GetIteratorFromMethod(items, usingAsyncIterator)
+    if iteratorRecord is not undefined then
+      if IsConstructor(C) is true then
+        let A = ? Construct(C)
+      else
+        let A = ! ArrayCreate(0)
+      let k = 0
+      repeat
+        if k >= 2 ^ 53 - 1 then
+          let error = ThrowCompletion(#newError(~TypeError~))
+          return ? AsyncIteratorClose(iteratorRecord, error)
+        let Pk = ! ToString(#toNumber(k))
+        let nextResult = ? Call(iteratorRecord.[[NextMethod]], iteratorRecord.[[Iterator]])
+        set nextResult = ? Await(nextResult)
+        if nextResult is not an Object then throw TypeError
+        let done = ? IteratorComplete(nextResult)
+        if done is true then
+          perform ? Set(A, "length", #toNumber(k), true)
+          return A
+        let nextValue = ? IteratorValue(nextResult)
+        if mapping is true then
+          let mappedValue = Completion(Call(mapper, thisArg, « nextValue, #toNumber(k) »))
+          IfAbruptCloseAsyncIterator(mappedValue, iteratorRecord)
+          set mappedValue = Completion(Await(mappedValue))
+          IfAbruptCloseAsyncIterator(mappedValue, iteratorRecord)
+        else
+          let mappedValue = nextValue
+        let defineStatus = Completion(CreateDataPropertyOrThrow(A, Pk, mappedValue))
+        IfAbruptCloseAsyncIterator(defineStatus, iteratorRecord)
+        set k = k + 1
+    else
+      note "_items_ is neither async iterable nor iterable so assume it is an array-like object."
+      let arrayLike = ! ToObject(items)
+      let len = ? LengthOfArrayLike(arrayLike)
+      if IsConstructor(C) is true then
+        let A = ? Construct(C, « #toNumber(len) »)
+      else
+        let A = ? ArrayCreate(len)
+      let k = 0
+      while k < len
+        let Pk = ! ToString(#toNumber(k))
+        let kValue = ? Get(arrayLike, Pk)
+        set kValue = ? Await(kValue)
+        if mapping is true then
+          let mappedValue = ? Call(mapper, thisArg, « kValue, #toNumber(k) »)
+          set mappedValue = ? Await(mappedValue)
+        else
+          let mappedValue = kValue
+        perform ? CreateDataPropertyOrThrow(A, Pk, mappedValue)
+        set k = k + 1
+      perform ? Set(A, "length", #toNumber(len), true)
+      return A
+
+clause sec-array.isarray
+
+  function Array.isArray(arg)
+    return ? IsArray(arg)
+
+clause sec-array.of
+
+  function Array.of(rest items)
+    let len = #listLength(items)
+    let lenNumber = #toNumber(len)
+    let C = this
+    if IsConstructor(C) is true then
+      let A = ? Construct(C, « lenNumber »)
+    else
+      let A = ? ArrayCreate(len)
+    let k = 0
+    while k < len
+      let kValue = items[k]
+      let Pk = ! ToString(#toNumber(k))
+      perform ? CreateDataPropertyOrThrow(A, Pk, kValue)
+      set k = k + 1
+    perform ? Set(A, "length", lenNumber, true)
+    return A
+
+clause sec-get-array-%symbol.species%
+
+  function get Array [ %Symbol.species% ]
+    return this
+
+clause sec-array.prototype.at
+
+  function Array.prototype.at(index)
+    untranscribed
+
+clause sec-array.prototype.concat
+
+  function Array.prototype.concat(rest items)
+    untranscribed
+
+clause sec-isconcatspreadable
+
+  operation IsConcatSpreadable(O: language value): normal(Boolean) | throw
+    if O is not an Object then return false
+    let spreadable = ? Get(O, %Symbol.isConcatSpreadable%)
+    if spreadable is not undefined then return ToBoolean(spreadable)
+    return ? IsArray(O)
+
+clause sec-array.prototype.copywithin
+
+  function Array.prototype.copyWithin(target, start, optional end)
+    untranscribed
+
+clause sec-array.prototype.entries
+
+  function Array.prototype.entries()
+    untranscribed
+
+clause sec-array.prototype.every
+
+  function Array.prototype.every(callback, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.fill
+
+  function Array.prototype.fill(value, optional start, optional end)
+    untranscribed
+
+clause sec-array.prototype.filter
+
+  function Array.prototype.filter(callback, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.find
+
+  function Array.prototype.find(predicate, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.findindex
+
+  function Array.prototype.findIndex(predicate, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.findlast
+
+  function Array.prototype.findLast(predicate, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.findlastindex
+
+  function Array.prototype.findLastIndex(predicate, optional thisArg)
+    untranscribed
+
+clause sec-findviapredicate
+
+  operation FindViaPredicate(O: Object, len: nonnegative integer, direction: ~ascending~ | ~descending~, predicate: language value, thisArg: language value): normal(Record { [[Index]]: integral Number, [[Value]]: language value }) | throw
+    untranscribed
+
+clause sec-array.prototype.flat
+
+  function Array.prototype.flat(optional depth)
+    untranscribed
+
+clause sec-flattenintoarray
+
+  operation FlattenIntoArray(target: Object, source: Object, sourceLen: nonnegative integer, start: nonnegative integer, depth: nonnegative integer | +∞, optional mapperFunction: function object, optional thisArg: language value): normal(nonnegative integer) | throw
+    assert if mapperFunction is present then IsCallable(mapperFunction) is true and thisArg is present and depth is 1
+    let targetIndex = start
+    let sourceIndex = +0𝔽
+    while #toMath(sourceIndex) < sourceLen
+      let P = ! ToString(sourceIndex)
+      let exists = ? HasProperty(source, P)
+      if exists is true then
+        let element = ? Get(source, P)
+        if mapperFunction is present then
+          set element = ? Call(mapperFunction, thisArg, « element, sourceIndex, source »)
+        let shouldFlatten = false
+        if depth > 0 then
+          set shouldFlatten = ? IsArray(element)
+        if shouldFlatten is true then
+          if depth = +∞ then let newDepth = +∞
+          else let newDepth = depth - 1
+          let elementLen = ? LengthOfArrayLike(element)
+          set targetIndex = ? FlattenIntoArray(target, element, elementLen, targetIndex, newDepth)
+        else
+          if targetIndex >= 2 ^ 53 - 1 then throw TypeError
+          perform ? CreateDataPropertyOrThrow(target, ! ToString(#toNumber(targetIndex)), element)
+          set targetIndex = targetIndex + 1
+      set sourceIndex = sourceIndex + 1𝔽
+    return targetIndex
+
+clause sec-array.prototype.flatmap
+
+  function Array.prototype.flatMap(mapperFunction, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.foreach
+
+  function Array.prototype.forEach(callback, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.includes
+
+  function Array.prototype.includes(searchElement, optional fromIndex)
+    untranscribed
+
+clause sec-array.prototype.indexof
+
+  function Array.prototype.indexOf(searchElement, optional fromIndex)
+    untranscribed
+
+clause sec-array.prototype.join
+
+  function Array.prototype.join(separator)
+    untranscribed
+
+clause sec-array.prototype.keys
+
+  function Array.prototype.keys()
+    untranscribed
+
+clause sec-array.prototype.lastindexof
+
+  function Array.prototype.lastIndexOf(searchElement, optional fromIndex)
+    untranscribed
+
+clause sec-array.prototype.map
+
+  function Array.prototype.map(callback, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.pop
+
+  function Array.prototype.pop()
+    untranscribed
+
+clause sec-array.prototype.push
+
+  function Array.prototype.push(rest items)
+    untranscribed
+
+clause sec-array.prototype.reduce
+
+  function Array.prototype.reduce(callback, optional initialValue)
+    untranscribed
+
+clause sec-array.prototype.reduceright
+
+  function Array.prototype.reduceRight(callback, optional initialValue)
+    untranscribed
+
+clause sec-array.prototype.reverse
+
+  function Array.prototype.reverse()
+    untranscribed
+
+clause sec-array.prototype.shift
+
+  function Array.prototype.shift()
+    untranscribed
+
+clause sec-array.prototype.slice
+
+  function Array.prototype.slice(start, end)
+    untranscribed
+
+clause sec-array.prototype.some
+
+  function Array.prototype.some(callback, optional thisArg)
+    untranscribed
+
+clause sec-array.prototype.sort
+
+  function Array.prototype.sort(comparator)
+    untranscribed
+
+clause sec-comparearrayelements
+
+  operation CompareArrayElements(x: language value, y: language value, comparator: function object | undefined): normal(Number) | abrupt
+    if x is undefined and y is undefined then return +0𝔽
+    if x is undefined then return 1𝔽
+    if y is undefined then return -1𝔽
+    if comparator is not undefined then
+      let v = ? ToNumber(? Call(comparator, undefined, « x, y »))
+      if v is NaN𝔽 then return +0𝔽
+      return v
+    [step-sortcompare-tostring-x] let xString = ? ToString(x)
+    [step-sortcompare-tostring-y] let yString = ? ToString(y)
+    let xSmaller = ! IsLessThan(xString, yString, true)
+    if xSmaller is true then return -1𝔽
+    let ySmaller = ! IsLessThan(yString, xString, true)
+    if ySmaller is true then return 1𝔽
+    return +0𝔽
+
+clause sec-array.prototype.splice
+
+  function Array.prototype.splice(start, deleteCount, rest items)
+    untranscribed
+
+clause sec-array.prototype.tolocalestring
+
+  function Array.prototype.toLocaleString(optional reserved1, optional reserved2)
+    untranscribed
+
+clause sec-array.prototype.toreversed
+
+  function Array.prototype.toReversed()
+    untranscribed
+
+clause sec-array.prototype.tosorted
+
+  function Array.prototype.toSorted(comparator)
+    untranscribed
+
+clause sec-array.prototype.tospliced
+
+  function Array.prototype.toSpliced(start, skipCount, rest items)
+    untranscribed
+
+clause sec-array.prototype.tostring
+
+  function Array.prototype.toString()
+    untranscribed
+
+clause sec-array.prototype.unshift
+
+  function Array.prototype.unshift(rest items)
+    untranscribed
+
+clause sec-array.prototype.values
+
+  function Array.prototype.values()
+    untranscribed
+
+clause sec-array.prototype.with
+
+  function Array.prototype.with(index, value)
+    untranscribed
+
+clause sec-createarrayiterator
+
+  operation CreateArrayIterator(array: Object, kind: ~key+value~ | ~key~ | ~value~): Object
+    let iterator = OrdinaryObjectCreate(%ArrayIteratorPrototype%, « [[IteratedArrayLike]], [[ArrayLikeNextIndex]], [[ArrayLikeIterationKind]] »)
+    set iterator.[[IteratedArrayLike]] = array
+    set iterator.[[ArrayLikeNextIndex]] = 0
+    set iterator.[[ArrayLikeIterationKind]] = kind
+    return iterator
+
+clause sec-%arrayiteratorprototype%.next
+
+  function %ArrayIteratorPrototype%.next()
+    untranscribed

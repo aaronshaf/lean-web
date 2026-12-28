@@ -1,0 +1,156 @@
+clause sec-html-like-comments
+
+  grammar
+    InputElementHashbangOrRegExp ::
+      WhiteSpace
+      LineTerminator
+      Comment
+      CommonToken
+      HashbangComment
+      RegularExpressionLiteral
+      HTMLCloseComment
+
+    Comment ::
+      MultiLineComment
+      SingleLineComment
+      SingleLineHTMLOpenComment
+      SingleLineHTMLCloseComment
+      SingleLineDelimitedComment
+
+    MultiLineComment ::
+      `/*` FirstCommentLine? LineTerminator MultiLineCommentChars? `*/` HTMLCloseComment?
+
+    FirstCommentLine ::
+      SingleLineDelimitedCommentChars
+
+    SingleLineHTMLOpenComment ::
+      `<!--` SingleLineCommentChars?
+
+    SingleLineHTMLCloseComment ::
+      LineTerminatorSequence HTMLCloseComment
+
+    SingleLineDelimitedComment ::
+      `/*` SingleLineDelimitedCommentChars? `*/`
+
+    HTMLCloseComment ::
+      WhiteSpaceSequence? SingleLineDelimitedCommentSequence? `-->` SingleLineCommentChars?
+
+    SingleLineDelimitedCommentChars ::
+      SingleLineNotAsteriskChar SingleLineDelimitedCommentChars?
+      `*` SingleLinePostAsteriskCommentChars?
+
+    SingleLineNotAsteriskChar ::
+      SourceCharacter but not one of `*` or LineTerminator
+
+    SingleLinePostAsteriskCommentChars ::
+      SingleLineNotForwardSlashOrAsteriskChar SingleLineDelimitedCommentChars?
+      `*` SingleLinePostAsteriskCommentChars?
+
+    SingleLineNotForwardSlashOrAsteriskChar ::
+      SourceCharacter but not one of `/` or `*` or LineTerminator
+
+    WhiteSpaceSequence ::
+      WhiteSpace WhiteSpaceSequence?
+
+    SingleLineDelimitedCommentSequence ::
+      SingleLineDelimitedComment WhiteSpaceSequence? SingleLineDelimitedCommentSequence?
+
+clause sec-regular-expressions-patterns
+
+  grammar
+    Term[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
+      [+UnicodeMode] Assertion[+UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
+      [+UnicodeMode] Atom[+UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] Quantifier
+      [+UnicodeMode] Atom[+UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
+      [~UnicodeMode] QuantifiableAssertion[?NamedCaptureGroups] Quantifier
+      [~UnicodeMode] Assertion[~UnicodeMode, ~UnicodeSetsMode, ?NamedCaptureGroups]
+      [~UnicodeMode] ExtendedAtom[?NamedCaptureGroups] Quantifier
+      [~UnicodeMode] ExtendedAtom[?NamedCaptureGroups]
+
+    Assertion[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
+      `^`
+      `$`
+      `\b`
+      `\B`
+      [+UnicodeMode] `(?=` Disjunction[+UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      [+UnicodeMode] `(?!` Disjunction[+UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      [~UnicodeMode] QuantifiableAssertion[?NamedCaptureGroups]
+      `(?<=` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?<!` Disjunction[?UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] `)`
+
+    QuantifiableAssertion[NamedCaptureGroups] ::
+      `(?=` Disjunction[~UnicodeMode, ~UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?!` Disjunction[~UnicodeMode, ~UnicodeSetsMode, ?NamedCaptureGroups] `)`
+
+    ExtendedAtom[NamedCaptureGroups] ::
+      `.`
+      `\` AtomEscape[~UnicodeMode, ?NamedCaptureGroups]
+      `\` [lookahead == `c`]
+      CharacterClass[~UnicodeMode, ~UnicodeSetsMode]
+      `(` GroupSpecifier[~UnicodeMode]? Disjunction[~UnicodeMode, ~UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?` RegularExpressionModifiers `:` Disjunction[~UnicodeMode, ~UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      `(?` RegularExpressionModifiers `-` RegularExpressionModifiers `:` Disjunction[~UnicodeMode, ~UnicodeSetsMode, ?NamedCaptureGroups] `)`
+      InvalidBracedQuantifier
+      ExtendedPatternCharacter
+
+    InvalidBracedQuantifier ::
+      `{` DecimalDigits[~Sep] `}`
+      `{` DecimalDigits[~Sep] `,}`
+      `{` DecimalDigits[~Sep] `,` DecimalDigits[~Sep] `}`
+
+    ExtendedPatternCharacter ::
+      SourceCharacter but not one of `^` `$` `\` `.` `*` `+` `?` `(` `)` `[` `|`
+
+    AtomEscape[UnicodeMode, NamedCaptureGroups] ::
+      [+UnicodeMode] DecimalEscape
+      [~UnicodeMode] DecimalEscape [> but only if the CapturingGroupNumber of |DecimalEscape| is ≤ CountLeftCapturingParensWithin(the |Pattern| containing |DecimalEscape|)]
+      CharacterClassEscape[?UnicodeMode]
+      CharacterEscape[?UnicodeMode, ?NamedCaptureGroups]
+      [+NamedCaptureGroups] `k` GroupName[?UnicodeMode]
+
+    CharacterEscape[UnicodeMode, NamedCaptureGroups] ::
+      ControlEscape
+      `c` AsciiLetter
+      `0` [lookahead ∉ DecimalDigit]
+      HexEscapeSequence
+      RegExpUnicodeEscapeSequence[?UnicodeMode]
+      [~UnicodeMode] LegacyOctalEscapeSequence
+      IdentityEscape[?UnicodeMode, ?NamedCaptureGroups]
+
+    IdentityEscape[UnicodeMode, NamedCaptureGroups] ::
+      [+UnicodeMode] SyntaxCharacter
+      [+UnicodeMode] `/`
+      [~UnicodeMode] SourceCharacterIdentityEscape[?NamedCaptureGroups]
+
+    SourceCharacterIdentityEscape[NamedCaptureGroups] ::
+      [~NamedCaptureGroups] SourceCharacter but not `c`
+      [+NamedCaptureGroups] SourceCharacter but not one of `c` or `k`
+
+    ClassAtomNoDash[UnicodeMode, NamedCaptureGroups] ::
+      SourceCharacter but not one of `\` or `]` or `-`
+      `\` ClassEscape[?UnicodeMode, ?NamedCaptureGroups]
+      `\` [lookahead == `c`]
+
+    ClassEscape[UnicodeMode, NamedCaptureGroups] ::
+      `b`
+      [+UnicodeMode] `-`
+      [~UnicodeMode] `c` ClassControlLetter
+      CharacterClassEscape[?UnicodeMode]
+      CharacterEscape[?UnicodeMode, ?NamedCaptureGroups]
+
+    ClassControlLetter ::
+      DecimalDigit
+      `_`
+
+clause sec-patterns-static-semantics-early-errors-annexb
+
+  errors ExtendedAtom :: InvalidBracedQuantifier
+    error if #productionMatches()
+
+  errors NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents
+    untranscribed
+    error if IsCharacterClass of |ClassAtom|^1 is false and IsCharacterClass of |ClassAtom|^2 is false and CharacterValue of |ClassAtom|^1 > CharacterValue of |ClassAtom|^2
+
+  errors NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents
+    untranscribed
+    error if IsCharacterClass of |ClassAtomNoDash| is false and IsCharacterClass of |ClassAtom| is false and CharacterValue of |ClassAtomNoDash| > CharacterValue of |ClassAtom|

@@ -1,0 +1,56 @@
+clause sec-generator.prototype.next
+
+  function %GeneratorPrototype%.next(value)
+    untranscribed
+
+clause sec-generator.prototype.return
+
+  function %GeneratorPrototype%.return(value)
+    let g = this
+    let C = ReturnCompletion(value)
+    return ? GeneratorResumeAbrupt(g, C, ~empty~)
+
+clause sec-generator.prototype.throw
+
+  function %GeneratorPrototype%.throw(exception)
+    let g = this
+    let C = ThrowCompletion(exception)
+    return ? GeneratorResumeAbrupt(g, C, ~empty~)
+
+clause sec-generatorvalidate
+
+  operation GeneratorValidate(generator: language value, generatorBrand: String | ~empty~): normal(~suspended-start~ | ~suspended-yield~ | ~completed~) | throw
+    perform ? RequireInternalSlot(generator, [[GeneratorState]])
+    perform ? RequireInternalSlot(generator, [[GeneratorBrand]])
+    if generator.[[GeneratorBrand]] is not generatorBrand then throw TypeError
+    assert generator has slot [[GeneratorContext]]
+    let state = generator.[[GeneratorState]]
+    if state is ~executing~ then throw TypeError
+    return state
+
+clause sec-generatorresume
+
+  operation GeneratorResume(generator: language value, value: language value | ~empty~, generatorBrand: String | ~empty~): normal(language value) | throw
+    untranscribed
+
+clause sec-generatorresumeabrupt
+
+  operation GeneratorResumeAbrupt(generator: language value, abruptCompletion: return | throw, generatorBrand: String | ~empty~): normal(language value) | throw
+    untranscribed
+
+clause sec-getgeneratorkind
+
+  operation GetGeneratorKind(): ~non-generator~ | ~sync~ | ~async~
+    untranscribed
+
+clause sec-generatoryield
+
+  operation GeneratorYield(iteratorResult: IteratorResult): normal(language value) | abrupt skipping return checks
+    untranscribed
+
+clause sec-yield
+
+  operation Yield(value: language value): normal(language value) | abrupt
+    let generatorKind = GetGeneratorKind()
+    if generatorKind is ~async~ then return ? AsyncGeneratorYield(? Await(value))
+    return ? GeneratorYield(CreateIteratorResultObject(value, false))

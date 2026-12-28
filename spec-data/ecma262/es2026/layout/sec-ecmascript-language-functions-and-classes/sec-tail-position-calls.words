@@ -1,0 +1,4 @@
+sec-isintailposition 1 7 4=bare-an
+sec-isintailposition 1 8 1=result
+sec-isintailposition 1 p1 9=an
+sec-static-semantics-hascallintailposition 1 p1 9=an

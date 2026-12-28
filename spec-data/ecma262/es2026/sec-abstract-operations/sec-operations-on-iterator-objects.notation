@@ -1,0 +1,174 @@
+clause sec-getiteratordirect
+
+  operation GetIteratorDirect(obj: Object): normal(Iterator Record) | throw
+    let nextMethod = ? Get(obj, "next")
+    let iteratorRecord = Iterator Record { [[Iterator]]: obj, [[NextMethod]]: nextMethod, [[Done]]: false }
+    return iteratorRecord
+
+clause sec-getiteratorfrommethod
+
+  operation GetIteratorFromMethod(obj: language value, method: function object): normal(Iterator Record) | throw
+    let iterator = ? Call(method, obj)
+    if iterator is not an Object then throw TypeError
+    return ? GetIteratorDirect(iterator)
+
+clause sec-getiterator
+
+  operation GetIterator(obj: language value, kind: ~sync~ | ~async~): normal(Iterator Record) | throw
+    if kind is ~async~ then
+      let method = ? GetMethod(obj, %Symbol.asyncIterator%)
+      if method is undefined then
+        let syncMethod = ? GetMethod(obj, %Symbol.iterator%)
+        if syncMethod is undefined then throw TypeError
+        let syncIteratorRecord = ? GetIteratorFromMethod(obj, syncMethod)
+        return CreateAsyncFromSyncIterator(syncIteratorRecord)
+    else
+      let method = ? GetMethod(obj, %Symbol.iterator%)
+    if method is undefined then throw TypeError
+    return ? GetIteratorFromMethod(obj, method)
+
+clause sec-getiteratorflattenable
+
+  operation GetIteratorFlattenable(obj: language value, primitiveHandling: ~iterate-string-primitives~ | ~reject-primitives~): normal(Iterator Record) | throw
+    if obj is not an Object then
+      if primitiveHandling is ~reject-primitives~ then throw TypeError
+      assert primitiveHandling is ~iterate-string-primitives~
+      if obj is not a String then throw TypeError
+    let method = ? GetMethod(obj, %Symbol.iterator%)
+    if method is undefined then
+      let iterator = obj
+    else
+      let iterator = ? Call(method, obj)
+    if iterator is not an Object then throw TypeError
+    return ? GetIteratorDirect(iterator)
+
+clause sec-iteratornext
+
+  operation IteratorNext(iteratorRecord: Iterator Record, optional value: language value): normal(Object) | throw
+    if value is not present then
+      let result = Completion(Call(iteratorRecord.[[NextMethod]], iteratorRecord.[[Iterator]]))
+    else
+      let result = Completion(Call(iteratorRecord.[[NextMethod]], iteratorRecord.[[Iterator]], « value »))
+    if result is a throw then
+      set iteratorRecord.[[Done]] = true
+      return ? result
+    set result = ! result
+    if result is not an Object then
+      set iteratorRecord.[[Done]] = true
+      throw TypeError
+    return result
+
+clause sec-iteratorcomplete
+
+  operation IteratorComplete(iteratorResult: Object): normal(Boolean) | throw
+    return ToBoolean(? Get(iteratorResult, "done"))
+
+clause sec-iteratorvalue
+
+  operation IteratorValue(iteratorResult: Object): normal(language value) | throw
+    return ? Get(iteratorResult, "value")
+
+clause sec-iteratorstep
+
+  operation IteratorStep(iteratorRecord: Iterator Record): normal(Object | ~done~) | throw
+    let result = ? IteratorNext(iteratorRecord)
+    let done = Completion(IteratorComplete(result))
+    if done is a throw then
+      set iteratorRecord.[[Done]] = true
+      return ? done
+    set done = ! done
+    if done is true then
+      set iteratorRecord.[[Done]] = true
+      return ~done~
+    return result
+
+clause sec-iteratorstepvalue
+
+  operation IteratorStepValue(iteratorRecord: Iterator Record): normal(language value | ~done~) | throw
+    let result = ? IteratorStep(iteratorRecord)
+    if result is ~done~ then
+      return ~done~
+    let value = Completion(IteratorValue(result))
+    if value is a throw then
+      set iteratorRecord.[[Done]] = true
+    return ? value
+
+clause sec-iteratorclose
+
+  operation IteratorClose(iteratorRecord: Iterator Record, completion: Completion Record): Completion Record
+    assert iteratorRecord.[[Iterator]] is an Object
+    let iterator = iteratorRecord.[[Iterator]]
+    let innerResult = Completion(GetMethod(iterator, "return"))
+    if innerResult is a normal then
+      let return = innerResult.[[Value]]
+      if return is undefined then return ? completion
+      set innerResult = Completion(Call(return, iterator))
+    if completion is a throw then return ? completion
+    if innerResult is a throw then return ? innerResult
+    if innerResult.[[Value]] is not an Object then throw TypeError
+    return ? completion
+
+clause sec-iteratorcloseall
+
+  operation IteratorCloseAll(iters: List of Iterator Record, completion: Completion Record): Completion Record
+    for each iter in #reverse(iters)
+      set completion = Completion(IteratorClose(iter, completion))
+    return ? completion
+
+clause sec-ifabruptcloseiterator
+
+  shorthand IfAbruptCloseIterator(value, iteratorRecord)
+    assert value is a Completion Record
+    if value is an abrupt then return ? IteratorClose(iteratorRecord, value)
+    set value = ! value
+
+clause sec-asynciteratorclose
+
+  operation AsyncIteratorClose(iteratorRecord: Iterator Record, completion: Completion Record): Completion Record
+    assert iteratorRecord.[[Iterator]] is an Object
+    let iterator = iteratorRecord.[[Iterator]]
+    let innerResult = Completion(GetMethod(iterator, "return"))
+    if innerResult is a normal then
+      let return = innerResult.[[Value]]
+      if return is undefined then return ? completion
+      set innerResult = Completion(Call(return, iterator))
+      if innerResult is a normal then set innerResult = Completion(Await(innerResult.[[Value]]))
+    if completion is a throw then return ? completion
+    if innerResult is a throw then return ? innerResult
+    if innerResult.[[Value]] is not an Object then throw TypeError
+    return ? completion
+
+clause sec-ifabruptcloseasynciterator
+
+  shorthand IfAbruptCloseAsyncIterator(value, iteratorRecord)
+    assert value is a Completion Record
+    if value is an abrupt then return ? AsyncIteratorClose(iteratorRecord, value)
+    set value = ! value
+
+clause sec-createiterresultobject
+
+  operation CreateIteratorResultObject(value: language value, done: Boolean): IteratorResult
+    let obj = OrdinaryObjectCreate(%Object.prototype%)
+    perform ! CreateDataPropertyOrThrow(obj, "value", value)
+    perform ! CreateDataPropertyOrThrow(obj, "done", done)
+    return obj
+
+clause sec-createlistiteratorRecord
+
+  operation CreateListIteratorRecord(list: List of language value): Iterator Record
+    let closure = closure() captures (list)
+      for each E in list
+        perform ? GeneratorYield(CreateIteratorResultObject(E, false))
+      return NormalCompletion(undefined)
+    let iterator = CreateIteratorFromClosure(closure, ~empty~, %Iterator.prototype%)
+    return Iterator Record { [[Iterator]]: iterator, [[NextMethod]]: %GeneratorPrototype.next%, [[Done]]: false }
+
+clause sec-iteratortolist
+
+  operation IteratorToList(iteratorRecord: Iterator Record): normal(List of language value) | throw
+    let values = « »
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then
+        return values
+      #append(next, values)

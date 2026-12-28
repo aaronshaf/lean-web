@@ -1,0 +1,113 @@
+clause sec-unary-operators
+
+  grammar
+    UnaryExpression[Yield, Await] :
+      UpdateExpression[?Yield, ?Await]
+      `delete` UnaryExpression[?Yield, ?Await]
+      `void` UnaryExpression[?Yield, ?Await]
+      `typeof` UnaryExpression[?Yield, ?Await]
+      `+` UnaryExpression[?Yield, ?Await]
+      `-` UnaryExpression[?Yield, ?Await]
+      `~` UnaryExpression[?Yield, ?Await]
+      `!` UnaryExpression[?Yield, ?Await]
+      [+Await] AwaitExpression[?Yield]
+
+clause sec-delete-operator-static-semantics-early-errors
+
+  errors UnaryExpression : `delete` UnaryExpression
+    error if IsStrict(|UnaryExpression|) is true and |UnaryExpression| derives ⟨PrimaryExpression : IdentifierReference⟩, ⟨MemberExpression : MemberExpression `.` PrivateIdentifier⟩, ⟨CallExpression : CallExpression `.` PrivateIdentifier⟩, ⟨OptionalChain : `?.` PrivateIdentifier⟩, ⟨OptionalChain : OptionalChain `.` PrivateIdentifier⟩
+    error if |UnaryExpression| derives ⟨PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList⟩ and #isDeleteError(|UnaryExpression|)
+
+clause sec-delete-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UnaryExpression : `delete` UnaryExpression
+    let ref = ? Evaluation of |UnaryExpression|
+    if ref is not a Reference Record then return true
+    if IsUnresolvableReference(ref) is true then
+      assert ref.[[Strict]] is false
+      return true
+    if IsPropertyReference(ref) is true then
+      assert IsPrivateReference(ref) is false
+      if IsSuperReference(ref) is true then throw ReferenceError
+      [step-delete-operator-toobject] let baseObj = ? ToObject(ref.[[Base]])
+      if ref.[[ReferencedName]] is not a property key then
+        set ref.[[ReferencedName]] = ? ToPropertyKey(ref.[[ReferencedName]])
+      let deleteStatus = ? baseObj.[[Delete]](ref.[[ReferencedName]])
+      if deleteStatus is false and ref.[[Strict]] is true then throw TypeError
+      return deleteStatus
+    let base = ref.[[Base]]
+    assert base is an Environment Record
+    return ? base.DeleteBinding(ref.[[ReferencedName]])
+
+clause sec-void-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UnaryExpression : `void` UnaryExpression
+    let expr = ? Evaluation of |UnaryExpression|
+    perform ? GetValue(expr)
+    return undefined
+
+clause sec-typeof-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UnaryExpression : `typeof` UnaryExpression
+    let val = ? Evaluation of |UnaryExpression|
+    if val is a Reference Record then
+      if IsUnresolvableReference(val) is true then return "undefined"
+    set val = ? GetValue(val)
+    if val is undefined then return "undefined"
+    if val is null then return "object"
+    if val is a String then return "string"
+    if val is a Symbol then return "symbol"
+    if val is a Boolean then return "boolean"
+    if val is a Number then return "number"
+    if val is a BigInt then return "bigint"
+    assert val is an Object
+    [step-typeof-web-compat-insertion-point] if #hostSupports(~sec-IsHTMLDDA-internal-slot~) then
+      if val has slot [[IsHTMLDDA]] then return "undefined"
+    if val has method [[Call]] then return "function"
+    return "object"
+
+clause sec-unary-plus-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UnaryExpression : `+` UnaryExpression
+    let expr = ? Evaluation of |UnaryExpression|
+    return ? ToNumber(? GetValue(expr))
+
+clause sec-unary-minus-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UnaryExpression : `-` UnaryExpression
+    let expr = ? Evaluation of |UnaryExpression|
+    let oldValue = ? ToNumeric(? GetValue(expr))
+    if oldValue is a Number then return Number::unaryMinus(oldValue)
+    assert oldValue is a BigInt
+    return BigInt::unaryMinus(oldValue)
+
+clause sec-bitwise-not-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UnaryExpression : `~` UnaryExpression
+    let expr = ? Evaluation of |UnaryExpression|
+    let oldValue = ? ToNumeric(? GetValue(expr))
+    if oldValue is a Number then return Number::bitwiseNOT(oldValue)
+    assert oldValue is a BigInt
+    return BigInt::bitwiseNOT(oldValue)
+
+clause sec-logical-not-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule UnaryExpression : `!` UnaryExpression
+    let expr = ? Evaluation of |UnaryExpression|
+    let oldValue = ToBoolean(? GetValue(expr))
+    if oldValue is true then return false
+    return true

@@ -1,0 +1,16 @@
+clause sec-newprivateenvironment
+
+  operation NewPrivateEnvironment(outerPrivateEnv: PrivateEnvironment Record | null): PrivateEnvironment Record
+    let names = « »
+    return PrivateEnvironment Record { [[OuterPrivateEnvironment]]: outerPrivateEnv, [[Names]]: names }
+
+clause sec-resolve-private-identifier
+
+  operation ResolvePrivateIdentifier(privateEnv: PrivateEnvironment Record, identifier: String): Private Name
+    let names = privateEnv.[[Names]]
+    for each pn in names
+      if pn.[[Description]] is identifier then
+        return pn
+    let outerPrivateEnv = privateEnv.[[OuterPrivateEnvironment]]
+    assert outerPrivateEnv is not null
+    return ResolvePrivateIdentifier(outerPrivateEnv, identifier)

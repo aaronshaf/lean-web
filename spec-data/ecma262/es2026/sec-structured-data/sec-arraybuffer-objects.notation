@@ -1,0 +1,133 @@
+clause sec-getarraybuffermaxbytelengthoption
+
+  operation GetArrayBufferMaxByteLengthOption(options: language value): normal(nonnegative integer | ~empty~) | throw
+    if options is not an Object then return ~empty~
+    let maxByteLength = ? Get(options, "maxByteLength")
+    if maxByteLength is undefined then return ~empty~
+    return ? ToIndex(maxByteLength)
+
+clause sec-arraybuffer-length
+
+  function ArrayBuffer(length, optional options)
+    if NewTarget is undefined then throw TypeError
+    let byteLength = ? ToIndex(length)
+    let requestedMaxByteLength = ? GetArrayBufferMaxByteLengthOption(options)
+    return ? AllocateArrayBuffer(NewTarget, byteLength, requestedMaxByteLength)
+
+clause sec-arraybuffer.isview
+
+  function ArrayBuffer.isView(arg)
+    if arg is not an Object then return false
+    if arg has slot [[ViewedArrayBuffer]] then return true
+    return false
+
+clause sec-get-arraybuffer-%symbol.species%
+
+  function get ArrayBuffer [ %Symbol.species% ]
+    return this
+
+clause sec-get-arraybuffer.prototype.bytelength
+
+  function get ArrayBuffer.prototype.byteLength
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is true then throw TypeError
+    if IsDetachedBuffer(O) is true then return +0𝔽
+    let length = O.[[ArrayBufferByteLength]]
+    return #toNumber(length)
+
+clause sec-get-arraybuffer.prototype.detached
+
+  function get ArrayBuffer.prototype.detached
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is true then throw TypeError
+    return IsDetachedBuffer(O)
+
+clause sec-get-arraybuffer.prototype.maxbytelength
+
+  function get ArrayBuffer.prototype.maxByteLength
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is true then throw TypeError
+    if IsDetachedBuffer(O) is true then return +0𝔽
+    if IsFixedLengthArrayBuffer(O) is true then
+      let length = O.[[ArrayBufferByteLength]]
+    else
+      let length = O.[[ArrayBufferMaxByteLength]]
+    return #toNumber(length)
+
+clause sec-get-arraybuffer.prototype.resizable
+
+  function get ArrayBuffer.prototype.resizable
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is true then throw TypeError
+    if IsFixedLengthArrayBuffer(O) is false then return true
+    return false
+
+clause sec-arraybuffer.prototype.resize
+
+  function ArrayBuffer.prototype.resize(newLength)
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferMaxByteLength]])
+    if IsSharedArrayBuffer(O) is true then throw TypeError
+    let newByteLength = ? ToIndex(newLength)
+    if IsDetachedBuffer(O) is true then throw TypeError
+    if newByteLength > O.[[ArrayBufferMaxByteLength]] then throw RangeError
+    let hostHandled = ? HostResizeArrayBuffer(O, newByteLength)
+    if hostHandled is ~handled~ then return undefined
+    let oldBlock = O.[[ArrayBufferData]]
+    let newBlock = ? CreateByteDataBlock(newByteLength)
+    let copyLength = #min(newByteLength, O.[[ArrayBufferByteLength]])
+    perform CopyDataBlockBytes(newBlock, 0, oldBlock, 0, copyLength)
+    note "Neither creation of the new Data Block nor copying from the old Data Block are observable. Implementations may implement this method as in-place growth or shrinkage."
+    set O.[[ArrayBufferData]] = newBlock
+    set O.[[ArrayBufferByteLength]] = newByteLength
+    return undefined
+
+clause sec-arraybuffer.prototype.slice
+
+  function ArrayBuffer.prototype.slice(start, end)
+    let O = this
+    perform ? RequireInternalSlot(O, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(O) is true then throw TypeError
+    if IsDetachedBuffer(O) is true then throw TypeError
+    let len = O.[[ArrayBufferByteLength]]
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let first = 0
+    else if relativeStart < 0 then let first = #max(len + relativeStart, 0)
+    else let first = #min(relativeStart, len)
+    if end is undefined then let relativeEnd = len else let relativeEnd = ? ToIntegerOrInfinity(end)
+    if relativeEnd = -∞ then let final = 0
+    else if relativeEnd < 0 then let final = #max(len + relativeEnd, 0)
+    else let final = #min(relativeEnd, len)
+    let newLen = #max(final - first, 0)
+    let ctor = ? SpeciesConstructor(O, %ArrayBuffer%)
+    let new = ? Construct(ctor, « #toNumber(newLen) »)
+    perform ? RequireInternalSlot(new, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(new) is true then throw TypeError
+    if IsDetachedBuffer(new) is true then throw TypeError
+    if SameValue(new, O) is true then throw TypeError
+    if new.[[ArrayBufferByteLength]] < newLen then throw TypeError
+    note "Side-effects of the above steps may have detached or resized _O_."
+    if IsDetachedBuffer(O) is true then throw TypeError
+    let fromBuf = O.[[ArrayBufferData]]
+    let toBuf = new.[[ArrayBufferData]]
+    let currentLen = O.[[ArrayBufferByteLength]]
+    if first < currentLen then
+      let count = #min(newLen, currentLen - first)
+      perform CopyDataBlockBytes(toBuf, 0, fromBuf, first, count)
+    return new
+
+clause sec-arraybuffer.prototype.transfer
+
+  function ArrayBuffer.prototype.transfer(optional newLength)
+    let O = this
+    return ? ArrayBufferCopyAndDetach(O, newLength, ~preserve-resizability~)
+
+clause sec-arraybuffer.prototype.transfertofixedlength
+
+  function ArrayBuffer.prototype.transferToFixedLength(optional newLength)
+    let O = this
+    return ? ArrayBufferCopyAndDetach(O, newLength, ~fixed-length~)

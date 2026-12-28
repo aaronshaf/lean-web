@@ -1,0 +1,70 @@
+clause sec-try-statement
+
+  grammar
+    TryStatement[Yield, Await, Return] :
+      `try` Block[?Yield, ?Await, ?Return] Catch[?Yield, ?Await, ?Return]
+      `try` Block[?Yield, ?Await, ?Return] Finally[?Yield, ?Await, ?Return]
+      `try` Block[?Yield, ?Await, ?Return] Catch[?Yield, ?Await, ?Return] Finally[?Yield, ?Await, ?Return]
+
+    Catch[Yield, Await, Return] :
+      `catch` `(` CatchParameter[?Yield, ?Await] `)` Block[?Yield, ?Await, ?Return]
+      `catch` Block[?Yield, ?Await, ?Return]
+
+    Finally[Yield, Await, Return] :
+      `finally` Block[?Yield, ?Await, ?Return]
+
+    CatchParameter[Yield, Await] :
+      BindingIdentifier[?Yield, ?Await]
+      BindingPattern[?Yield, ?Await]
+
+clause sec-try-statement-static-semantics-early-errors
+
+  errors Catch : `catch` `(` CatchParameter `)` Block
+    error if #hasDuplicates(BoundNames of |CatchParameter|)
+    error if some name in BoundNames of |CatchParameter| satisfies (LexicallyDeclaredNames of |Block| contains name)
+    error if some name in BoundNames of |CatchParameter| satisfies (VarDeclaredNames of |Block| contains name) and not (|CatchParameter| derives ⟨CatchParameter : BindingIdentifier⟩ and #hostSupports(~sec-variablestatements-in-catch-blocks~))
+
+clause sec-runtime-semantics-catchclauseevaluation
+
+  sdo CatchClauseEvaluation(thrownValue: language value): normal(language value | ~empty~) | abrupt
+
+  rule Catch : `catch` `(` CatchParameter `)` Block
+    let oldEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let catchEnv = NewDeclarativeEnvironment(oldEnv)
+    for each argName in BoundNames of |CatchParameter|
+      perform ! catchEnv.CreateMutableBinding(argName, false)
+    set #component(#runningContext(), ~LexicalEnvironment~) = catchEnv
+    let status = Completion(BindingInitialization of |CatchParameter| with (thrownValue, catchEnv))
+    if status is an abrupt then
+      set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+      return ? status
+    let B = Completion(Evaluation of |Block|)
+    set #component(#runningContext(), ~LexicalEnvironment~) = oldEnv
+    return ? B
+
+  rule Catch : `catch` Block
+    return ? Evaluation of |Block|
+
+clause sec-try-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule TryStatement : `try` Block Catch
+    let B = Completion(Evaluation of |Block|)
+    if B is a throw then let C = Completion(CatchClauseEvaluation of |Catch| with (B.[[Value]]))
+    else let C = B
+    return ? UpdateEmpty(C, undefined)
+
+  rule TryStatement : `try` Block Finally
+    let B = Completion(Evaluation of |Block|)
+    let F = Completion(Evaluation of |Finally|)
+    if F is a normal then set F = B
+    return ? UpdateEmpty(F, undefined)
+
+  rule TryStatement : `try` Block Catch Finally
+    let B = Completion(Evaluation of |Block|)
+    if B is a throw then let C = Completion(CatchClauseEvaluation of |Catch| with (B.[[Value]]))
+    else let C = B
+    let F = Completion(Evaluation of |Finally|)
+    if F is a normal then set F = C
+    return ? UpdateEmpty(F, undefined)

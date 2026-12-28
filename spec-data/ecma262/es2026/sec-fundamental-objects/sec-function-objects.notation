@@ -1,0 +1,80 @@
+clause sec-function-p1-p2-pn-body
+
+  function Function(rest parameterArgs, bodyArg)
+    let C = #activeFunction()
+    if bodyArg is not present then set bodyArg = ""
+    return ? CreateDynamicFunction(C, NewTarget, ~normal~, parameterArgs, bodyArg)
+
+clause sec-createdynamicfunction
+
+  operation CreateDynamicFunction(constructor: constructor, newTarget: constructor | undefined, kind: ~normal~ | ~generator~ | ~async~ | ~async-generator~, parameterArgs: List of language value, bodyArg: language value): normal(ECMAScript function object) | throw
+    untranscribed
+
+clause sec-function.prototype.apply
+
+  function Function.prototype.apply(thisArg, argArray)
+    let func = this
+    if IsCallable(func) is false then throw TypeError
+    if argArray is one of (undefined, null) then
+      perform PrepareForTailCall()
+      return ? Call(func, thisArg)
+    let argList = ? CreateListFromArrayLike(argArray)
+    perform PrepareForTailCall()
+    [step-function-proto-apply-call] return ? Call(func, thisArg, argList)
+
+clause sec-function.prototype.bind
+
+  function Function.prototype.bind(thisArg, rest args)
+    let Target = this
+    if IsCallable(Target) is false then throw TypeError
+    let F = ? BoundFunctionCreate(Target, thisArg, args)
+    let L = 0
+    let targetHasLength = ? HasOwnProperty(Target, "length")
+    if targetHasLength is true then
+      let targetLen = ? Get(Target, "length")
+      if targetLen is a Number then
+        if targetLen is +∞𝔽 then
+          set L = +∞
+        else if targetLen is -∞𝔽 then
+          set L = 0
+        else
+          let targetLenAsInt = ! ToIntegerOrInfinity(targetLen)
+          assert #isFinite(targetLenAsInt)
+          let argCount = #listLength(args)
+          set L = #max(targetLenAsInt - argCount, 0)
+    perform SetFunctionLength(F, L)
+    let targetName = ? Get(Target, "name")
+    if targetName is not a String then set targetName = ""
+    perform SetFunctionName(F, targetName, "bound")
+    return F
+
+clause sec-function.prototype.call
+
+  function Function.prototype.call(thisArg, rest args)
+    let func = this
+    if IsCallable(func) is false then throw TypeError
+    perform PrepareForTailCall()
+    [step-function-proto-call-call] return ? Call(func, thisArg, args)
+
+clause sec-function.prototype.tostring
+
+  function Function.prototype.toString()
+    untranscribed
+
+  grammar
+    NativeFunction :
+      `function` NativeFunctionAccessor? PropertyName[~Yield, ~Await]? `(` FormalParameters[~Yield, ~Await] `)` `{` `[` `native` `code` `]` `}`
+
+    NativeFunctionAccessor :
+      `get`
+      `set`
+
+clause sec-function.prototype-%symbol.hasinstance%
+
+  function Function.prototype [ %Symbol.hasInstance% ] (V)
+    let F = this
+    return ? OrdinaryHasInstance(F, V)
+
+clause sec-hosthassourcetextavailable
+
+  host operation HostHasSourceTextAvailable(func: function object): Boolean

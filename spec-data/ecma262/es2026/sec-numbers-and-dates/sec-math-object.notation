@@ -1,0 +1,245 @@
+clause sec-math.abs
+
+  function Math.abs(x)
+    let n = ? ToNumber(x)
+    if n is NaN𝔽 then return NaN𝔽
+    if n is -0𝔽 then return +0𝔽
+    if n is -∞𝔽 then return +∞𝔽
+    if n < -0𝔽 then return - n
+    return n
+
+clause sec-math.acos
+
+  function Math.acos(x)
+    untranscribed
+
+clause sec-math.acosh
+
+  function Math.acosh(x)
+    untranscribed
+
+clause sec-math.asin
+
+  function Math.asin(x)
+    untranscribed
+
+clause sec-math.asinh
+
+  function Math.asinh(x)
+    untranscribed
+
+clause sec-math.atan
+
+  function Math.atan(x)
+    untranscribed
+
+clause sec-math.atanh
+
+  function Math.atanh(x)
+    untranscribed
+
+clause sec-math.atan2
+
+  function Math.atan2(y, x)
+    untranscribed
+
+clause sec-math.cbrt
+
+  function Math.cbrt(x)
+    untranscribed
+
+clause sec-math.ceil
+
+  function Math.ceil(x)
+    untranscribed
+
+clause sec-math.clz32
+
+  function Math.clz32(x)
+    untranscribed
+
+clause sec-math.cos
+
+  function Math.cos(x)
+    untranscribed
+
+clause sec-math.cosh
+
+  function Math.cosh(x)
+    untranscribed
+
+clause sec-math.exp
+
+  function Math.exp(x)
+    untranscribed
+
+clause sec-math.expm1
+
+  function Math.expm1(x)
+    untranscribed
+
+clause sec-math.floor
+
+  function Math.floor(x)
+    untranscribed
+
+clause sec-math.fround
+
+  function Math.fround(x)
+    untranscribed
+
+clause sec-math.f16round
+
+  function Math.f16round(x)
+    untranscribed
+
+clause sec-math.hypot
+
+  function Math.hypot(rest args)
+    untranscribed
+
+clause sec-math.imul
+
+  function Math.imul(x, y)
+    let a = #toMath(? ToUint32(x))
+    let b = #toMath(? ToUint32(y))
+    let product = a * b modulo 2 ^ 32
+    if product >= 2 ^ 31 then return #toNumber(product - 2 ^ 32)
+    return #toNumber(product)
+
+clause sec-math.log
+
+  function Math.log(x)
+    untranscribed
+
+clause sec-math.log1p
+
+  function Math.log1p(x)
+    untranscribed
+
+clause sec-math.log10
+
+  function Math.log10(x)
+    untranscribed
+
+clause sec-math.log2
+
+  function Math.log2(x)
+    untranscribed
+
+clause sec-math.max
+
+  function Math.max(rest args)
+    let coerced = « »
+    for each arg in args
+      let n = ? ToNumber(arg)
+      #append(n, coerced)
+    let highest = -∞𝔽
+    for each number in coerced
+      if number is NaN𝔽 then return NaN𝔽
+      if number is +0𝔽 and highest is -0𝔽 then set highest = +0𝔽
+      if number > highest then set highest = number
+    return highest
+
+clause sec-math.min
+
+  function Math.min(rest args)
+    let coerced = « »
+    for each arg in args
+      let n = ? ToNumber(arg)
+      #append(n, coerced)
+    let lowest = +∞𝔽
+    for each number in coerced
+      if number is NaN𝔽 then return NaN𝔽
+      if number is -0𝔽 and lowest is +0𝔽 then set lowest = -0𝔽
+      if number < lowest then set lowest = number
+    return lowest
+
+clause sec-math.pow
+
+  function Math.pow(base, exponent)
+    set base = ? ToNumber(base)
+    set exponent = ? ToNumber(exponent)
+    return Number::exponentiate(base, exponent)
+
+clause sec-math.round
+
+  function Math.round(x)
+    untranscribed
+
+clause sec-math.sign
+
+  function Math.sign(x)
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽) then return n
+    if n < -0𝔽 then return -1𝔽
+    return 1𝔽
+
+clause sec-math.sin
+
+  function Math.sin(x)
+    untranscribed
+
+clause sec-math.sinh
+
+  function Math.sinh(x)
+    untranscribed
+
+clause sec-math.sqrt
+
+  function Math.sqrt(x)
+    untranscribed
+
+clause sec-math.sumprecise
+
+  function Math.sumPrecise(items)
+    perform ? RequireObjectCoercible(items)
+    let iteratorRecord = ? GetIterator(items, ~sync~)
+    let state = ~minus-zero~
+    let sum = 0
+    let count = 0
+    let next = ~not-started~
+    while next is not ~done~
+      set next = ? IteratorStepValue(iteratorRecord)
+      if next is not ~done~ then
+        if count >= 2 ^ 53 - 1 then
+          note "This step is not expected to be reached in practice and is included only so that implementations may rely on inputs being \"reasonably sized\" without violating this specification."
+          let error = ThrowCompletion(#newError(~RangeError~))
+          return ? IteratorClose(iteratorRecord, error)
+        if next is not a Number then
+          let error = ThrowCompletion(#newError(~TypeError~))
+          return ? IteratorClose(iteratorRecord, error)
+        let n = next
+        if state is not ~not-a-number~ then
+          if n is NaN𝔽 then
+            set state = ~not-a-number~
+          else if n is +∞𝔽 then
+            if state is ~minus-infinity~ then set state = ~not-a-number~
+            else set state = ~plus-infinity~
+          else if n is -∞𝔽 then
+            if state is ~plus-infinity~ then set state = ~not-a-number~
+            else set state = ~minus-infinity~
+          else if n is not -0𝔽 and state is one of (~minus-zero~, ~finite~) then
+            set state = ~finite~
+            set sum = sum + #toMath(n)
+        set count = count + 1
+    if state is ~not-a-number~ then return NaN𝔽
+    if state is ~plus-infinity~ then return +∞𝔽
+    if state is ~minus-infinity~ then return -∞𝔽
+    if state is ~minus-zero~ then return -0𝔽
+    return #toNumber(sum)
+
+clause sec-math.tan
+
+  function Math.tan(x)
+    untranscribed
+
+clause sec-math.tanh
+
+  function Math.tanh(x)
+    untranscribed
+
+clause sec-math.trunc
+
+  function Math.trunc(x)
+    untranscribed

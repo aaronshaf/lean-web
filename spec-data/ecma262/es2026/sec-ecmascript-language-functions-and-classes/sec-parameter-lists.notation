@@ -1,0 +1,209 @@
+clause sec-parameter-lists
+
+  grammar
+    UniqueFormalParameters[Yield, Await] :
+      FormalParameters[?Yield, ?Await]
+
+    FormalParameters[Yield, Await] :
+      [empty]
+      FunctionRestParameter[?Yield, ?Await]
+      FormalParameterList[?Yield, ?Await]
+      FormalParameterList[?Yield, ?Await] `,`
+      FormalParameterList[?Yield, ?Await] `,` FunctionRestParameter[?Yield, ?Await]
+
+    FormalParameterList[Yield, Await] :
+      FormalParameter[?Yield, ?Await]
+      FormalParameterList[?Yield, ?Await] `,` FormalParameter[?Yield, ?Await]
+
+    FunctionRestParameter[Yield, Await] :
+      BindingRestElement[?Yield, ?Await]
+
+    FormalParameter[Yield, Await] :
+      BindingElement[?Yield, ?Await]
+
+clause sec-parameter-lists-static-semantics-early-errors
+
+  errors UniqueFormalParameters : FormalParameters
+    error if #hasDuplicates(BoundNames of |FormalParameters|)
+
+  errors FormalParameters : FormalParameterList
+    error if IsSimpleParameterList of |FormalParameterList| is false and #hasDuplicates(BoundNames of |FormalParameterList|)
+
+clause sec-static-semantics-containsexpression
+
+  sdo ContainsExpression(): Boolean
+
+  rule ObjectBindingPattern : `{` `}`
+  rule ObjectBindingPattern : `{` BindingRestProperty `}`
+    return false
+
+  rule ObjectBindingPattern : `{` BindingPropertyList `,` BindingRestProperty `}`
+    return ContainsExpression of |BindingPropertyList|
+
+  rule ArrayBindingPattern : `[` Elision? `]`
+    return false
+
+  rule ArrayBindingPattern : `[` Elision? BindingRestElement `]`
+    return ContainsExpression of |BindingRestElement|
+
+  rule ArrayBindingPattern : `[` BindingElementList `,` Elision? `]`
+    return ContainsExpression of |BindingElementList|
+
+  rule ArrayBindingPattern : `[` BindingElementList `,` Elision? BindingRestElement `]`
+    let has = ContainsExpression of |BindingElementList|
+    if has is true then return true
+    return ContainsExpression of |BindingRestElement|
+
+  rule BindingPropertyList : BindingPropertyList `,` BindingProperty
+    let has = ContainsExpression of |BindingPropertyList|
+    if has is true then return true
+    return ContainsExpression of |BindingProperty|
+
+  rule BindingElementList : BindingElementList `,` BindingElisionElement
+    let has = ContainsExpression of |BindingElementList|
+    if has is true then return true
+    return ContainsExpression of |BindingElisionElement|
+
+  rule BindingElisionElement : Elision? BindingElement
+    return ContainsExpression of |BindingElement|
+
+  rule BindingProperty : PropertyName `:` BindingElement
+    let has = IsComputedPropertyKey of |PropertyName|
+    if has is true then return true
+    return ContainsExpression of |BindingElement|
+
+  rule BindingElement : BindingPattern Initializer
+    return true
+
+  rule SingleNameBinding : BindingIdentifier
+    return false
+
+  rule SingleNameBinding : BindingIdentifier Initializer
+    return true
+
+  rule BindingRestElement : `...` BindingIdentifier
+    return false
+
+  rule BindingRestElement : `...` BindingPattern
+    return ContainsExpression of |BindingPattern|
+
+  rule FormalParameters : [empty]
+    return false
+
+  rule FormalParameters : FormalParameterList `,` FunctionRestParameter
+    if ContainsExpression of |FormalParameterList| is true then return true
+    return ContainsExpression of |FunctionRestParameter|
+
+  rule FormalParameterList : FormalParameterList `,` FormalParameter
+    if ContainsExpression of |FormalParameterList| is true then return true
+    return ContainsExpression of |FormalParameter|
+
+  rule ArrowParameters : BindingIdentifier
+    return false
+
+  rule ArrowParameters : CoverParenthesizedExpressionAndArrowParameterList
+    let formals = #covered(symbol |ArrowFormalParameters|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return ContainsExpression of formals
+
+  rule AsyncArrowBindingIdentifier : BindingIdentifier
+    return false
+
+clause sec-static-semantics-issimpleparameterlist
+
+  sdo IsSimpleParameterList(): Boolean
+
+  rule BindingElement : BindingPattern
+    return false
+
+  rule BindingElement : BindingPattern Initializer
+    return false
+
+  rule SingleNameBinding : BindingIdentifier
+    return true
+
+  rule SingleNameBinding : BindingIdentifier Initializer
+    return false
+
+  rule FormalParameters : [empty]
+    return true
+
+  rule FormalParameters : FunctionRestParameter
+    return false
+
+  rule FormalParameters : FormalParameterList `,` FunctionRestParameter
+    return false
+
+  rule FormalParameterList : FormalParameterList `,` FormalParameter
+    if IsSimpleParameterList of |FormalParameterList| is false then return false
+    return IsSimpleParameterList of |FormalParameter|
+
+  rule FormalParameter : BindingElement
+    return IsSimpleParameterList of |BindingElement|
+
+  rule ArrowParameters : BindingIdentifier
+    return true
+
+  rule ArrowParameters : CoverParenthesizedExpressionAndArrowParameterList
+    let formals = #covered(symbol |ArrowFormalParameters|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return IsSimpleParameterList of formals
+
+  rule AsyncArrowBindingIdentifier : BindingIdentifier
+    return true
+
+  rule CoverCallExpressionAndAsyncArrowHead : MemberExpression Arguments
+    let head = #covered(symbol |AsyncArrowHead|, symbol |CoverCallExpressionAndAsyncArrowHead|)
+    return IsSimpleParameterList of head
+
+clause sec-static-semantics-hasinitializer
+
+  sdo HasInitializer(): Boolean
+
+  rule BindingElement : BindingPattern
+    return false
+
+  rule BindingElement : BindingPattern Initializer
+    return true
+
+  rule SingleNameBinding : BindingIdentifier
+    return false
+
+  rule SingleNameBinding : BindingIdentifier Initializer
+    return true
+
+  rule FormalParameterList : FormalParameterList `,` FormalParameter
+    if HasInitializer of |FormalParameterList| is true then return true
+    return HasInitializer of |FormalParameter|
+
+clause sec-static-semantics-expectedargumentcount
+
+  sdo ExpectedArgumentCount(): nonnegative integer
+
+  rule FormalParameters : [empty]
+  rule FormalParameters : FunctionRestParameter
+    return 0
+
+  rule FormalParameters : FormalParameterList `,` FunctionRestParameter
+    return ExpectedArgumentCount of |FormalParameterList|
+
+  rule FormalParameterList : FormalParameter
+    if HasInitializer of |FormalParameter| is true then return 0
+    return 1
+
+  rule FormalParameterList : FormalParameterList `,` FormalParameter
+    let count = ExpectedArgumentCount of |FormalParameterList|
+    if HasInitializer of |FormalParameterList| is true or HasInitializer of |FormalParameter| is true then return count
+    return count + 1
+
+  rule ArrowParameters : BindingIdentifier
+    return 1
+
+  rule ArrowParameters : CoverParenthesizedExpressionAndArrowParameterList
+    let formals = #covered(symbol |ArrowFormalParameters|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return ExpectedArgumentCount of formals
+
+  rule PropertySetParameterList : FormalParameter
+    if HasInitializer of |FormalParameter| is true then return 0
+    return 1
+
+  rule AsyncArrowBindingIdentifier : BindingIdentifier
+    return 1

@@ -1,0 +1,75 @@
+clause sec-number-constructor-number-value
+
+  function Number(value)
+    if value is present then
+      let prim = ? ToNumeric(value)
+      if prim is a BigInt then let n = #toNumber(#toMath(prim))
+      else let n = prim
+    else
+      let n = +0𝔽
+    if NewTarget is undefined then return n
+    let O = ? OrdinaryCreateFromConstructor(NewTarget, "%Number.prototype%", « [[NumberData]] »)
+    set O.[[NumberData]] = n
+    return O
+
+clause sec-number.isfinite
+
+  function Number.isFinite(number)
+    if number is not a Number then return false
+    if not #isFinite(number) then return false
+    return true
+
+clause sec-number.isinteger
+
+  function Number.isInteger(number)
+    if number is an integral Number then return true
+    return false
+
+clause sec-number.isnan
+
+  function Number.isNaN(number)
+    if number is not a Number then return false
+    if number is NaN𝔽 then return true
+    return false
+
+clause sec-number.issafeinteger
+
+  function Number.isSafeInteger(number)
+    if number is an integral Number then
+      if #abs(#toMath(number)) <= 2 ^ 53 - 1 then return true
+    return false
+
+clause sec-number.prototype.toexponential
+
+  function Number.prototype.toExponential(fractionDigits)
+    untranscribed
+
+clause sec-number.prototype.tofixed
+
+  function Number.prototype.toFixed(fractionDigits)
+    untranscribed
+
+clause sec-number.prototype.toprecision
+
+  function Number.prototype.toPrecision(precision)
+    untranscribed
+
+clause sec-number.prototype.tostring
+
+  function Number.prototype.toString(optional radix)
+    untranscribed
+
+clause sec-number.prototype.valueof
+
+  function Number.prototype.valueOf()
+    untranscribed
+
+clause sec-thisnumbervalue
+
+  operation ThisNumberValue(value: language value): normal(Number) | throw
+    if value is a Number then return value
+    if value is an Object and value has slot [[NumberData]] then
+      let n = value.[[NumberData]]
+      assert n is a Number
+      return n
+    throw TypeError

@@ -1,0 +1,497 @@
+clause sec-string-constructor-string-value
+
+  function String(value)
+    if value is not present then
+      let s = ""
+    else
+      if NewTarget is undefined and value is a Symbol then return SymbolDescriptiveString(value)
+      let s = ? ToString(value)
+    if NewTarget is undefined then return s
+    return StringCreate(s, ? GetPrototypeFromConstructor(NewTarget, "%String.prototype%"))
+
+clause sec-string.fromcharcode
+
+  function String.fromCharCode(rest codeUnits)
+    let result = ""
+    for each next in codeUnits
+      let nextCU = #toCodeUnit(#toMath(? ToUint16(next)))
+      set result = #stringConcat(result, nextCU)
+    return result
+
+clause sec-string.fromcodepoint
+
+  function String.fromCodePoint(rest codePoints)
+    let result = ""
+    for each next in codePoints
+      let nextCP = ? ToNumber(next)
+      if nextCP is not an integral Number then throw RangeError
+      if #toMath(nextCP) < 0 or #toMath(nextCP) > 0x10FFFF then throw RangeError
+      set result = #stringConcat(result, UTF16EncodeCodePoint(#toMath(nextCP)))
+    assert if #isEmpty(codePoints) then result is ""
+    return result
+
+clause sec-string.raw
+
+  function String.raw(template, rest substitutions)
+    let substitutionCount = #listLength(substitutions)
+    let cooked = ? ToObject(template)
+    let literals = ? ToObject(? Get(cooked, "raw"))
+    let literalCount = ? LengthOfArrayLike(literals)
+    if literalCount <= 0 then return ""
+    let R = ""
+    let nextIndex = 0
+    repeat
+      let nextLiteralVal = ? Get(literals, ! ToString(#toNumber(nextIndex)))
+      let nextLiteral = ? ToString(nextLiteralVal)
+      set R = #stringConcat(R, nextLiteral)
+      if nextIndex + 1 = literalCount then return R
+      if nextIndex < substitutionCount then
+        let nextSubVal = substitutions[nextIndex]
+        let nextSub = ? ToString(nextSubVal)
+        set R = #stringConcat(R, nextSub)
+      set nextIndex = nextIndex + 1
+
+clause sec-string.prototype.at
+
+  function String.prototype.at(index)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let len = #stringLength(S)
+    let relativeIndex = ? ToIntegerOrInfinity(index)
+    if relativeIndex >= 0 then
+      let k = relativeIndex
+    else
+      let k = len + relativeIndex
+    if k < 0 or k >= len then return undefined
+    return #substring(S, k, k + 1)
+
+clause sec-string.prototype.charat
+
+  function String.prototype.charAt(pos)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let position = ? ToIntegerOrInfinity(pos)
+    let size = #stringLength(S)
+    if position < 0 or position >= size then return ""
+    return #substring(S, position, position + 1)
+
+clause sec-string.prototype.charcodeat
+
+  function String.prototype.charCodeAt(pos)
+    untranscribed
+
+clause sec-string.prototype.codepointat
+
+  function String.prototype.codePointAt(pos)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let position = ? ToIntegerOrInfinity(pos)
+    let size = #stringLength(S)
+    if position < 0 or position >= size then return undefined
+    let cp = CodePointAt(S, position)
+    return #toNumber(cp.[[CodePoint]])
+
+clause sec-string.prototype.concat
+
+  function String.prototype.concat(rest args)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let R = S
+    for each next in args
+      let nextString = ? ToString(next)
+      set R = #stringConcat(R, nextString)
+    return R
+
+clause sec-string.prototype.endswith
+
+  function String.prototype.endsWith(searchString, optional endPosition)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let isRegExp = ? IsRegExp(searchString)
+    if isRegExp is true then throw TypeError
+    let searchStr = ? ToString(searchString)
+    let len = #stringLength(S)
+    if endPosition is undefined then let pos = len else let pos = ? ToIntegerOrInfinity(endPosition)
+    let end = #clamp(pos, 0, len)
+    let searchLength = #stringLength(searchStr)
+    if searchLength = 0 then return true
+    let start = end - searchLength
+    if start < 0 then return false
+    let substring = #substring(S, start, end)
+    if substring is searchStr then return true
+    return false
+
+clause sec-string.prototype.includes
+
+  function String.prototype.includes(searchString, optional position)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let isRegExp = ? IsRegExp(searchString)
+    if isRegExp is true then throw TypeError
+    let searchStr = ? ToString(searchString)
+    let pos = ? ToIntegerOrInfinity(position)
+    assert if position is undefined then pos is 0
+    let len = #stringLength(S)
+    let start = #clamp(pos, 0, len)
+    let index = StringIndexOf(S, searchStr, start)
+    if index is ~not-found~ then return false
+    return true
+
+clause sec-string.prototype.indexof
+
+  function String.prototype.indexOf(searchString, optional position)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let searchStr = ? ToString(searchString)
+    let pos = ? ToIntegerOrInfinity(position)
+    assert if position is undefined then pos is 0
+    let len = #stringLength(S)
+    let start = #clamp(pos, 0, len)
+    let result = StringIndexOf(S, searchStr, start)
+    if result is ~not-found~ then return -1𝔽
+    return #toNumber(result)
+
+clause sec-string.prototype.iswellformed
+
+  function String.prototype.isWellFormed()
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    return IsStringWellFormedUnicode(S)
+
+clause sec-string.prototype.lastindexof
+
+  function String.prototype.lastIndexOf(searchString, optional position)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let searchStr = ? ToString(searchString)
+    let numPos = ? ToNumber(position)
+    assert if position is undefined then numPos is NaN𝔽
+    if numPos is NaN𝔽 then let pos = +∞ else let pos = ! ToIntegerOrInfinity(numPos)
+    let len = #stringLength(S)
+    let searchLen = #stringLength(searchStr)
+    if len < searchLen then return -1𝔽
+    let start = #clamp(pos, 0, len - searchLen)
+    let result = StringLastIndexOf(S, searchStr, start)
+    if result is ~not-found~ then return -1𝔽
+    return #toNumber(result)
+
+clause sec-string.prototype.localecompare
+
+  function String.prototype.localeCompare(that, optional reserved1, optional reserved2)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let thatValue = ? ToString(that)
+
+clause sec-string.prototype.match
+
+  function String.prototype.match(regexp)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    if regexp is an Object then
+      let matcher = ? GetMethod(regexp, %Symbol.match%)
+      if matcher is not undefined then
+        return ? Call(matcher, regexp, « O »)
+    let S = ? ToString(O)
+    let rx = ? RegExpCreate(regexp, undefined)
+    return ? Invoke(rx, %Symbol.match%, « S »)
+
+clause sec-string.prototype.matchall
+
+  function String.prototype.matchAll(regexp)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    if regexp is an Object then
+      let isRegExp = ? IsRegExp(regexp)
+      if isRegExp is true then
+        let flags = ? Get(regexp, "flags")
+        perform ? RequireObjectCoercible(flags)
+        if ? ToString(flags) does not contain "g" then throw TypeError
+      let matcher = ? GetMethod(regexp, %Symbol.matchAll%)
+      if matcher is not undefined then
+        return ? Call(matcher, regexp, « O »)
+    let S = ? ToString(O)
+    let rx = ? RegExpCreate(regexp, "g")
+    return ? Invoke(rx, %Symbol.matchAll%, « S »)
+
+clause sec-string.prototype.normalize
+
+  function String.prototype.normalize(optional form)
+    untranscribed
+
+clause sec-string.prototype.padend
+
+  function String.prototype.padEnd(maxLength, optional fillString)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    return ? StringPaddingBuiltinsImpl(O, maxLength, fillString, ~end~)
+
+clause sec-string.prototype.padstart
+
+  function String.prototype.padStart(maxLength, optional fillString)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    return ? StringPaddingBuiltinsImpl(O, maxLength, fillString, ~start~)
+
+clause sec-stringpaddingbuiltinsimpl
+
+  operation StringPaddingBuiltinsImpl(O: language value, maxLength: language value, fillString: language value, placement: ~start~ | ~end~): normal(String) | throw
+    untranscribed
+
+clause sec-stringpad
+
+  operation StringPad(S: String, maxLength: nonnegative integer, fillString: String, placement: ~start~ | ~end~): String
+    untranscribed
+
+clause sec-tozeropaddeddecimalstring
+
+  operation ToZeroPaddedDecimalString(n: nonnegative integer, minLength: nonnegative integer): String
+    untranscribed
+
+clause sec-string.prototype.repeat
+
+  function String.prototype.repeat(count)
+    untranscribed
+
+clause sec-string.prototype.replace
+
+  function String.prototype.replace(searchValue, replaceValue)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    if searchValue is an Object then
+      let replacer = ? GetMethod(searchValue, %Symbol.replace%)
+      if replacer is not undefined then
+        return ? Call(replacer, searchValue, « O, replaceValue »)
+    let string = ? ToString(O)
+    let searchString = ? ToString(searchValue)
+    let functionalReplace = IsCallable(replaceValue)
+    if functionalReplace is false then
+      set replaceValue = ? ToString(replaceValue)
+    let searchLength = #stringLength(searchString)
+    let position = StringIndexOf(string, searchString, 0)
+    if position is ~not-found~ then return string
+    let preceding = #substring(string, 0, position)
+    let following = #substringFrom(string, position + searchLength)
+    if functionalReplace is true then
+      let replacement = ? ToString(? Call(replaceValue, undefined, « searchString, #toNumber(position), string »))
+    else
+      assert replaceValue is a String
+      let captures = « »
+      let replacement = ! GetSubstitution(searchString, string, position, captures, undefined, replaceValue)
+    return #stringConcat(preceding, replacement, following)
+
+clause sec-getsubstitution
+
+  operation GetSubstitution(matched: String, str: String, position: nonnegative integer, captures: List of (String | undefined), namedCaptures: Object | undefined, replacementTemplate: String): normal(String) | throw
+    untranscribed
+
+clause sec-string.prototype.replaceall
+
+  function String.prototype.replaceAll(searchValue, replaceValue)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    if searchValue is an Object then
+      let isRegExp = ? IsRegExp(searchValue)
+      if isRegExp is true then
+        let flags = ? Get(searchValue, "flags")
+        perform ? RequireObjectCoercible(flags)
+        if ? ToString(flags) does not contain "g" then throw TypeError
+      let replacer = ? GetMethod(searchValue, %Symbol.replace%)
+      if replacer is not undefined then
+        return ? Call(replacer, searchValue, « O, replaceValue »)
+    let string = ? ToString(O)
+    let searchString = ? ToString(searchValue)
+    let functionalReplace = IsCallable(replaceValue)
+    if functionalReplace is false then
+      set replaceValue = ? ToString(replaceValue)
+    let searchLength = #stringLength(searchString)
+    let advanceBy = #max(1, searchLength)
+    let matchPositions = « »
+    let position = StringIndexOf(string, searchString, 0)
+    while position is not ~not-found~
+      #append(position, matchPositions)
+      set position = StringIndexOf(string, searchString, position + advanceBy)
+    let endOfLastMatch = 0
+    let result = ""
+    for each p in matchPositions
+      let preserved = #substring(string, endOfLastMatch, p)
+      if functionalReplace is true then
+        let replacement = ? ToString(? Call(replaceValue, undefined, « searchString, #toNumber(p), string »))
+      else
+        assert replaceValue is a String
+        let captures = « »
+        let replacement = ! GetSubstitution(searchString, string, p, captures, undefined, replaceValue)
+      set result = #stringConcat(result, preserved, replacement)
+      set endOfLastMatch = p + searchLength
+    if endOfLastMatch < #stringLength(string) then
+      set result = #stringConcat(result, #substringFrom(string, endOfLastMatch))
+    return result
+
+clause sec-string.prototype.search
+
+  function String.prototype.search(regexp)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    if regexp is an Object then
+      let searcher = ? GetMethod(regexp, %Symbol.search%)
+      if searcher is not undefined then
+        return ? Call(searcher, regexp, « O »)
+    let string = ? ToString(O)
+    let rx = ? RegExpCreate(regexp, undefined)
+    return ? Invoke(rx, %Symbol.search%, « string »)
+
+clause sec-string.prototype.slice
+
+  function String.prototype.slice(start, end)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let len = #stringLength(S)
+    let intStart = ? ToIntegerOrInfinity(start)
+    if intStart = -∞ then let from = 0
+    else if intStart < 0 then let from = #max(len + intStart, 0)
+    else let from = #min(intStart, len)
+    if end is undefined then let intEnd = len else let intEnd = ? ToIntegerOrInfinity(end)
+    if intEnd = -∞ then let to = 0
+    else if intEnd < 0 then let to = #max(len + intEnd, 0)
+    else let to = #min(intEnd, len)
+    if from >= to then return ""
+    return #substring(S, from, to)
+
+clause sec-string.prototype.split
+
+  function String.prototype.split(separator, limit)
+    untranscribed
+
+clause sec-string.prototype.startswith
+
+  function String.prototype.startsWith(searchString, optional position)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let isRegExp = ? IsRegExp(searchString)
+    if isRegExp is true then throw TypeError
+    let searchStr = ? ToString(searchString)
+    let len = #stringLength(S)
+    if position is undefined then let pos = 0 else let pos = ? ToIntegerOrInfinity(position)
+    let start = #clamp(pos, 0, len)
+    let searchLength = #stringLength(searchStr)
+    if searchLength = 0 then return true
+    let end = start + searchLength
+    if end > len then return false
+    let substring = #substring(S, start, end)
+    if substring is searchStr then return true
+    return false
+
+clause sec-string.prototype.substring
+
+  function String.prototype.substring(start, end)
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let len = #stringLength(S)
+    let intStart = ? ToIntegerOrInfinity(start)
+    if end is undefined then let intEnd = len else let intEnd = ? ToIntegerOrInfinity(end)
+    let finalStart = #clamp(intStart, 0, len)
+    let finalEnd = #clamp(intEnd, 0, len)
+    let from = #min(finalStart, finalEnd)
+    let to = #max(finalStart, finalEnd)
+    return #substring(S, from, to)
+
+clause sec-string.prototype.tolowercase
+
+  function String.prototype.toLowerCase()
+    untranscribed
+
+clause sec-string.prototype.tostring
+
+  function String.prototype.toString()
+    untranscribed
+
+clause sec-string.prototype.towellformed
+
+  function String.prototype.toWellFormed()
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let strLen = #stringLength(S)
+    let k = 0
+    let result = ""
+    while k < strLen
+      let cp = CodePointAt(S, k)
+      if cp.[[IsUnpairedSurrogate]] is true then
+        set result = #stringConcat(result, <0xFFFD REPLACEMENT CHARACTER>)
+      else
+        set result = #stringConcat(result, UTF16EncodeCodePoint(cp.[[CodePoint]]))
+      set k = k + cp.[[CodeUnitCount]]
+    return result
+
+clause sec-string.prototype.trim
+
+  function String.prototype.trim()
+    let S = this
+    return ? TrimString(S, ~start+end~)
+
+clause sec-trimstring
+
+  operation TrimString(string: language value, where: ~start~ | ~end~ | ~start+end~): normal(String) | throw
+    untranscribed
+
+clause sec-string.prototype.trimend
+
+  function String.prototype.trimEnd()
+    let S = this
+    return ? TrimString(S, ~end~)
+
+clause sec-string.prototype.trimstart
+
+  function String.prototype.trimStart()
+    let S = this
+    return ? TrimString(S, ~start~)
+
+clause sec-string.prototype.valueof
+
+  function String.prototype.valueOf()
+    untranscribed
+
+clause sec-thisstringvalue
+
+  operation ThisStringValue(value: language value): normal(String) | throw
+    if value is a String then return value
+    if value is an Object and value has slot [[StringData]] then
+      let s = value.[[StringData]]
+      assert s is a String
+      return s
+    throw TypeError
+
+clause sec-string.prototype-%symbol.iterator%
+
+  function String.prototype [ %Symbol.iterator% ] ()
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let s = ? ToString(O)
+    let closure = closure() captures (s)
+      let len = #stringLength(s)
+      let position = 0
+      while position < len
+        let cp = CodePointAt(s, position)
+        let nextIndex = position + cp.[[CodeUnitCount]]
+        let resultString = #substring(s, position, nextIndex)
+        set position = nextIndex
+        perform ? GeneratorYield(CreateIteratorResultObject(resultString, false))
+      return NormalCompletion(~unused~)
+    return CreateIteratorFromClosure(closure, "%StringIteratorPrototype%", %StringIteratorPrototype%)
+
+clause sec-%stringiteratorprototype%.next
+
+  function %StringIteratorPrototype%.next()
+    untranscribed

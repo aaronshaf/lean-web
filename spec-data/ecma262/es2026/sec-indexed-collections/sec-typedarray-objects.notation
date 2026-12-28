@@ -1,0 +1,788 @@
+clause sec-%typedarray%
+
+  function %TypedArray%()
+    throw TypeError
+
+clause sec-%typedarray%.from
+
+  function %TypedArray%.from(source, optional mapper, optional thisArg)
+    untranscribed
+
+clause sec-%typedarray%.of
+
+  function %TypedArray%.of(rest items)
+    let len = #listLength(items)
+    let C = this
+    if IsConstructor(C) is false then throw TypeError
+    let newObj = ? TypedArrayCreateFromConstructor(C, « #toNumber(len) »)
+    let k = 0
+    while k < len
+      let kValue = items[k]
+      let Pk = ! ToString(#toNumber(k))
+      perform ? Set(newObj, Pk, kValue, true)
+      set k = k + 1
+    return newObj
+
+clause sec-get-%typedarray%-%symbol.species%
+
+  function get %TypedArray% [ %Symbol.species% ]
+    return this
+
+clause sec-%typedarray%.prototype.at
+
+  function %TypedArray%.prototype.at(index)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let relativeIndex = ? ToIntegerOrInfinity(index)
+    if relativeIndex >= 0 then
+      let k = relativeIndex
+    else
+      let k = len + relativeIndex
+    if k < 0 or k >= len then return undefined
+    return ! Get(O, ! ToString(#toNumber(k)))
+
+clause sec-get-%typedarray%.prototype.buffer
+
+  function get %TypedArray%.prototype.buffer
+    let O = this
+    perform ? RequireInternalSlot(O, [[TypedArrayName]])
+    assert O has slot [[ViewedArrayBuffer]]
+    let buffer = O.[[ViewedArrayBuffer]]
+    return buffer
+
+clause sec-get-%typedarray%.prototype.bytelength
+
+  function get %TypedArray%.prototype.byteLength
+    let O = this
+    perform ? RequireInternalSlot(O, [[TypedArrayName]])
+    assert O has slot [[ViewedArrayBuffer]]
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(taRecord) is true then return +0𝔽
+    let size = TypedArrayByteLength(taRecord)
+    return #toNumber(size)
+
+clause sec-get-%typedarray%.prototype.byteoffset
+
+  function get %TypedArray%.prototype.byteOffset
+    let O = this
+    perform ? RequireInternalSlot(O, [[TypedArrayName]])
+    assert O has slot [[ViewedArrayBuffer]]
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(taRecord) is true then return +0𝔽
+    let offset = O.[[ByteOffset]]
+    return #toNumber(offset)
+
+clause sec-%typedarray%.prototype.copywithin
+
+  function %TypedArray%.prototype.copyWithin(target, start, optional end)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let relativeTarget = ? ToIntegerOrInfinity(target)
+    if relativeTarget = -∞ then let targetIndex = 0
+    else if relativeTarget < 0 then let targetIndex = #max(len + relativeTarget, 0)
+    else let targetIndex = #min(relativeTarget, len)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let startIndex = 0
+    else if relativeStart < 0 then let startIndex = #max(len + relativeStart, 0)
+    else let startIndex = #min(relativeStart, len)
+    if end is undefined then let relativeEnd = len else let relativeEnd = ? ToIntegerOrInfinity(end)
+    if relativeEnd = -∞ then let endIndex = 0
+    else if relativeEnd < 0 then let endIndex = #max(len + relativeEnd, 0)
+    else let endIndex = #min(relativeEnd, len)
+    let count = #min(endIndex - startIndex, len - targetIndex)
+    if count > 0 then
+      note "The copying must be performed in a manner that preserves the bit-level encoding of the source data."
+      let buffer = O.[[ViewedArrayBuffer]]
+      set taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+      if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+      set len = TypedArrayLength(taRecord)
+      note "Side-effects of the above steps may have reduced the size of _O_, in which case copying should proceed with the longest still-applicable prefix."
+      set count = #min(count, len - startIndex, len - targetIndex)
+      let elementSize = TypedArrayElementSize(O)
+      let byteOffset = O.[[ByteOffset]]
+      let toByteIndex = targetIndex * elementSize + byteOffset
+      let fromByteIndex = startIndex * elementSize + byteOffset
+      let countBytes = count * elementSize
+      if fromByteIndex < toByteIndex and toByteIndex < fromByteIndex + countBytes then
+        let direction = - 1
+        set fromByteIndex = fromByteIndex + countBytes - 1
+        set toByteIndex = toByteIndex + countBytes - 1
+      else
+        let direction = 1
+      while countBytes > 0
+        let value = GetValueFromBuffer(buffer, fromByteIndex, ~uint8~, true, ~unordered~)
+        perform SetValueInBuffer(buffer, toByteIndex, ~uint8~, value, true, ~unordered~)
+        set fromByteIndex = fromByteIndex + direction
+        set toByteIndex = toByteIndex + direction
+        set countBytes = countBytes - 1
+    return O
+
+clause sec-%typedarray%.prototype.entries
+
+  function %TypedArray%.prototype.entries()
+    let O = this
+    perform ? ValidateTypedArray(O, ~seq-cst~)
+    return CreateArrayIterator(O, ~key+value~)
+
+clause sec-%typedarray%.prototype.every
+
+  function %TypedArray%.prototype.every(callback, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if IsCallable(callback) is false then throw TypeError
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ! Get(O, Pk)
+      let testResult = ToBoolean(? Call(callback, thisArg, « kValue, #toNumber(k), O »))
+      if testResult is false then return false
+      set k = k + 1
+    return true
+
+clause sec-%typedarray%.prototype.fill
+
+  function %TypedArray%.prototype.fill(value, optional start, optional end)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if O.[[ContentType]] is ~bigint~ then set value = ? ToBigInt(value)
+    else set value = ? ToNumber(value)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let startIndex = 0
+    else if relativeStart < 0 then let startIndex = #max(len + relativeStart, 0)
+    else let startIndex = #min(relativeStart, len)
+    if end is undefined then let relativeEnd = len else let relativeEnd = ? ToIntegerOrInfinity(end)
+    if relativeEnd = -∞ then let endIndex = 0
+    else if relativeEnd < 0 then let endIndex = #max(len + relativeEnd, 0)
+    else let endIndex = #min(relativeEnd, len)
+    set taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+    set len = TypedArrayLength(taRecord)
+    set endIndex = #min(endIndex, len)
+    let k = startIndex
+    while k < endIndex
+      let Pk = ! ToString(#toNumber(k))
+      perform ! Set(O, Pk, value, true)
+      set k = k + 1
+    return O
+
+clause sec-%typedarray%.prototype.filter
+
+  function %TypedArray%.prototype.filter(callback, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if IsCallable(callback) is false then throw TypeError
+    let kept = « »
+    let captured = 0
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ! Get(O, Pk)
+      let selected = ToBoolean(? Call(callback, thisArg, « kValue, #toNumber(k), O »))
+      if selected is true then
+        #append(kValue, kept)
+        set captured = captured + 1
+      set k = k + 1
+    let A = ? TypedArraySpeciesCreate(O, « #toNumber(captured) »)
+    let n = 0
+    for each e in kept
+      perform ! Set(A, ! ToString(#toNumber(n)), e, true)
+      set n = n + 1
+    return A
+
+clause sec-%typedarray%.prototype.find
+
+  function %TypedArray%.prototype.find(predicate, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let findRec = ? FindViaPredicate(O, len, ~ascending~, predicate, thisArg)
+    return findRec.[[Value]]
+
+clause sec-%typedarray%.prototype.findindex
+
+  function %TypedArray%.prototype.findIndex(predicate, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let findRec = ? FindViaPredicate(O, len, ~ascending~, predicate, thisArg)
+    return findRec.[[Index]]
+
+clause sec-%typedarray%.prototype.findlast
+
+  function %TypedArray%.prototype.findLast(predicate, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let findRec = ? FindViaPredicate(O, len, ~descending~, predicate, thisArg)
+    return findRec.[[Value]]
+
+clause sec-%typedarray%.prototype.findlastindex
+
+  function %TypedArray%.prototype.findLastIndex(predicate, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let findRec = ? FindViaPredicate(O, len, ~descending~, predicate, thisArg)
+    return findRec.[[Index]]
+
+clause sec-%typedarray%.prototype.foreach
+
+  function %TypedArray%.prototype.forEach(callback, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if IsCallable(callback) is false then throw TypeError
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ! Get(O, Pk)
+      perform ? Call(callback, thisArg, « kValue, #toNumber(k), O »)
+      set k = k + 1
+    return undefined
+
+clause sec-%typedarray%.prototype.includes
+
+  function %TypedArray%.prototype.includes(searchElement, optional fromIndex)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if len = 0 then return false
+    let n = ? ToIntegerOrInfinity(fromIndex)
+    assert if fromIndex is undefined then n is 0
+    if n = +∞ then return false
+    if n = -∞ then set n = 0
+    if n >= 0 then
+      let k = n
+    else
+      let k = len + n
+      if k < 0 then set k = 0
+    while k < len
+      let elementK = ! Get(O, ! ToString(#toNumber(k)))
+      if SameValueZero(searchElement, elementK) is true then return true
+      set k = k + 1
+    return false
+
+clause sec-%typedarray%.prototype.indexof
+
+  function %TypedArray%.prototype.indexOf(searchElement, optional fromIndex)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if len = 0 then return -1𝔽
+    let n = ? ToIntegerOrInfinity(fromIndex)
+    assert if fromIndex is undefined then n is 0
+    if n = +∞ then return -1𝔽
+    if n = -∞ then set n = 0
+    if n >= 0 then
+      let k = n
+    else
+      let k = len + n
+      if k < 0 then set k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ! HasProperty(O, Pk)
+      if kPresent is true then
+        let elementK = ! Get(O, Pk)
+        if IsStrictlyEqual(searchElement, elementK) is true then return #toNumber(k)
+      set k = k + 1
+    return -1𝔽
+
+clause sec-%typedarray%.prototype.join
+
+  function %TypedArray%.prototype.join(separator)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if separator is undefined then let sep = ","
+    else let sep = ? ToString(separator)
+    let R = ""
+    let k = 0
+    while k < len
+      if k > 0 then set R = #stringConcat(R, sep)
+      let element = ! Get(O, ! ToString(#toNumber(k)))
+      if element is not undefined then
+        let S = ! ToString(element)
+        set R = #stringConcat(R, S)
+      set k = k + 1
+    return R
+
+clause sec-%typedarray%.prototype.keys
+
+  function %TypedArray%.prototype.keys()
+    let O = this
+    perform ? ValidateTypedArray(O, ~seq-cst~)
+    return CreateArrayIterator(O, ~key~)
+
+clause sec-%typedarray%.prototype.lastindexof
+
+  function %TypedArray%.prototype.lastIndexOf(searchElement, optional fromIndex)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if len = 0 then return -1𝔽
+    if fromIndex is present then let n = ? ToIntegerOrInfinity(fromIndex) else let n = len - 1
+    if n = -∞ then return -1𝔽
+    if n >= 0 then
+      let k = #min(n, len - 1)
+    else
+      let k = len + n
+    while k >= 0
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ! HasProperty(O, Pk)
+      if kPresent is true then
+        let elementK = ! Get(O, Pk)
+        if IsStrictlyEqual(searchElement, elementK) is true then return #toNumber(k)
+      set k = k - 1
+    return -1𝔽
+
+clause sec-get-%typedarray%.prototype.length
+
+  function get %TypedArray%.prototype.length
+    let O = this
+    perform ? RequireInternalSlot(O, [[TypedArrayName]])
+    assert O has slot [[ViewedArrayBuffer]] and O has slot [[ArrayLength]]
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(taRecord) is true then return +0𝔽
+    let length = TypedArrayLength(taRecord)
+    return #toNumber(length)
+
+clause sec-%typedarray%.prototype.map
+
+  function %TypedArray%.prototype.map(callback, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if IsCallable(callback) is false then throw TypeError
+    let A = ? TypedArraySpeciesCreate(O, « #toNumber(len) »)
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ! Get(O, Pk)
+      let mappedValue = ? Call(callback, thisArg, « kValue, #toNumber(k), O »)
+      perform ? Set(A, Pk, mappedValue, true)
+      set k = k + 1
+    return A
+
+clause sec-%typedarray%.prototype.reduce
+
+  function %TypedArray%.prototype.reduce(callback, optional initialValue)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if IsCallable(callback) is false then throw TypeError
+    if len = 0 and initialValue is not present then throw TypeError
+    let k = 0
+    let accumulator = undefined
+    if initialValue is present then
+      set accumulator = initialValue
+    else
+      let Pk = ! ToString(#toNumber(k))
+      set accumulator = ! Get(O, Pk)
+      set k = k + 1
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ! Get(O, Pk)
+      set accumulator = ? Call(callback, undefined, « accumulator, kValue, #toNumber(k), O »)
+      set k = k + 1
+    return accumulator
+
+clause sec-%typedarray%.prototype.reduceright
+
+  function %TypedArray%.prototype.reduceRight(callback, optional initialValue)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if IsCallable(callback) is false then throw TypeError
+    if len = 0 and initialValue is not present then throw TypeError
+    let k = len - 1
+    let accumulator = undefined
+    if initialValue is present then
+      set accumulator = initialValue
+    else
+      let Pk = ! ToString(#toNumber(k))
+      set accumulator = ! Get(O, Pk)
+      set k = k - 1
+    while k >= 0
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ! Get(O, Pk)
+      set accumulator = ? Call(callback, undefined, « accumulator, kValue, #toNumber(k), O »)
+      set k = k - 1
+    return accumulator
+
+clause sec-%typedarray%.prototype.reverse
+
+  function %TypedArray%.prototype.reverse()
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let middle = #floor(len / 2)
+    let lower = 0
+    while lower != middle
+      let upper = len - lower - 1
+      let upperP = ! ToString(#toNumber(upper))
+      let lowerP = ! ToString(#toNumber(lower))
+      let lowerValue = ! Get(O, lowerP)
+      let upperValue = ! Get(O, upperP)
+      perform ! Set(O, lowerP, upperValue, true)
+      perform ! Set(O, upperP, lowerValue, true)
+      set lower = lower + 1
+    return O
+
+clause sec-%typedarray%.prototype.set
+
+  function %TypedArray%.prototype.set(source, optional offset)
+    let target = this
+    perform ? RequireInternalSlot(target, [[TypedArrayName]])
+    assert target has slot [[ViewedArrayBuffer]]
+    let targetOffset = ? ToIntegerOrInfinity(offset)
+    if targetOffset < 0 then throw RangeError
+    if source is an Object with slot [[TypedArrayName]] then
+      perform ? SetTypedArrayFromTypedArray(target, targetOffset, source)
+    else
+      perform ? SetTypedArrayFromArrayLike(target, targetOffset, source)
+    return undefined
+
+clause sec-settypedarrayfromarraylike
+
+  operation SetTypedArrayFromArrayLike(target: TypedArray, targetOffset: nonnegative integer | +∞, source: language value except TypedArray): normal(~unused~) | throw
+    let targetRecord = MakeTypedArrayWithBufferWitnessRecord(target, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(targetRecord) is true then throw TypeError
+    let targetLength = TypedArrayLength(targetRecord)
+    let src = ? ToObject(source)
+    let srcLength = ? LengthOfArrayLike(src)
+    if targetOffset = +∞ then throw RangeError
+    if srcLength + targetOffset > targetLength then throw RangeError
+    let k = 0
+    while k < srcLength
+      let Pk = ! ToString(#toNumber(k))
+      let value = ? Get(src, Pk)
+      let targetIndex = #toNumber(targetOffset + k)
+      perform ? TypedArraySetElement(target, targetIndex, value)
+      set k = k + 1
+    return ~unused~
+
+clause sec-settypedarrayfromtypedarray
+
+  operation SetTypedArrayFromTypedArray(target: TypedArray, targetOffset: nonnegative integer | +∞, source: TypedArray): normal(~unused~) | throw
+    let targetBuffer = target.[[ViewedArrayBuffer]]
+    let targetRecord = MakeTypedArrayWithBufferWitnessRecord(target, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(targetRecord) is true then throw TypeError
+    let targetLength = TypedArrayLength(targetRecord)
+    let srcBuffer = source.[[ViewedArrayBuffer]]
+    let srcRecord = MakeTypedArrayWithBufferWitnessRecord(source, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(srcRecord) is true then throw TypeError
+    let srcLength = TypedArrayLength(srcRecord)
+    let targetType = TypedArrayElementType(target)
+    let targetElementSize = TypedArrayElementSize(target)
+    let targetByteOffset = target.[[ByteOffset]]
+    let srcType = TypedArrayElementType(source)
+    let srcElementSize = TypedArrayElementSize(source)
+    let srcByteOffset = source.[[ByteOffset]]
+    if targetOffset = +∞ then throw RangeError
+    if srcLength + targetOffset > targetLength then throw RangeError
+    if target.[[ContentType]] is not source.[[ContentType]] then throw TypeError
+    if IsSharedArrayBuffer(srcBuffer) is true and IsSharedArrayBuffer(targetBuffer) is true and srcBuffer.[[ArrayBufferData]] is targetBuffer.[[ArrayBufferData]] then let sameSharedArrayBuffer = true else let sameSharedArrayBuffer = false
+    if SameValue(srcBuffer, targetBuffer) is true or sameSharedArrayBuffer is true then
+      let srcByteLength = TypedArrayByteLength(srcRecord)
+      set srcBuffer = ? CloneArrayBuffer(srcBuffer, srcByteOffset, srcByteLength)
+      let srcByteIndex = 0
+    else
+      let srcByteIndex = srcByteOffset
+    let targetByteIndex = targetOffset * targetElementSize + targetByteOffset
+    let limit = targetByteIndex + targetElementSize * srcLength
+    if srcType is targetType then
+      note "The transfer must be performed in a manner that preserves the bit-level encoding of the source data."
+      while targetByteIndex < limit
+        let value = GetValueFromBuffer(srcBuffer, srcByteIndex, ~uint8~, true, ~unordered~)
+        perform SetValueInBuffer(targetBuffer, targetByteIndex, ~uint8~, value, true, ~unordered~)
+        set srcByteIndex = srcByteIndex + 1
+        set targetByteIndex = targetByteIndex + 1
+    else
+      while targetByteIndex < limit
+        let value = GetValueFromBuffer(srcBuffer, srcByteIndex, srcType, true, ~unordered~)
+        perform SetValueInBuffer(targetBuffer, targetByteIndex, targetType, value, true, ~unordered~)
+        set srcByteIndex = srcByteIndex + srcElementSize
+        set targetByteIndex = targetByteIndex + targetElementSize
+    return ~unused~
+
+clause sec-%typedarray%.prototype.slice
+
+  function %TypedArray%.prototype.slice(start, end)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let srcArrayLength = TypedArrayLength(taRecord)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let startIndex = 0
+    else if relativeStart < 0 then let startIndex = #max(srcArrayLength + relativeStart, 0)
+    else let startIndex = #min(relativeStart, srcArrayLength)
+    if end is undefined then let relativeEnd = srcArrayLength else let relativeEnd = ? ToIntegerOrInfinity(end)
+    if relativeEnd = -∞ then let endIndex = 0
+    else if relativeEnd < 0 then let endIndex = #max(srcArrayLength + relativeEnd, 0)
+    else let endIndex = #min(relativeEnd, srcArrayLength)
+    let countBytes = #max(endIndex - startIndex, 0)
+    let A = ? TypedArraySpeciesCreate(O, « #toNumber(countBytes) »)
+    if countBytes > 0 then
+      set taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+      if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+      set endIndex = #min(endIndex, TypedArrayLength(taRecord))
+      set countBytes = #max(endIndex - startIndex, 0)
+      let srcType = TypedArrayElementType(O)
+      let targetType = TypedArrayElementType(A)
+      if srcType is targetType then
+        note "The transfer must be performed in a manner that preserves the bit-level encoding of the source data."
+        let srcBuffer = O.[[ViewedArrayBuffer]]
+        let targetBuffer = A.[[ViewedArrayBuffer]]
+        let elementSize = TypedArrayElementSize(O)
+        let srcByteOffset = O.[[ByteOffset]]
+        let srcByteIndex = startIndex * elementSize + srcByteOffset
+        let targetByteIndex = A.[[ByteOffset]]
+        let endByteIndex = targetByteIndex + countBytes * elementSize
+        while targetByteIndex < endByteIndex
+          let value = GetValueFromBuffer(srcBuffer, srcByteIndex, ~uint8~, true, ~unordered~)
+          perform SetValueInBuffer(targetBuffer, targetByteIndex, ~uint8~, value, true, ~unordered~)
+          set srcByteIndex = srcByteIndex + 1
+          set targetByteIndex = targetByteIndex + 1
+      else
+        let n = 0
+        let k = startIndex
+        while k < endIndex
+          let Pk = ! ToString(#toNumber(k))
+          let kValue = ! Get(O, Pk)
+          perform ! Set(A, ! ToString(#toNumber(n)), kValue, true)
+          set k = k + 1
+          set n = n + 1
+    return A
+
+clause sec-%typedarray%.prototype.some
+
+  function %TypedArray%.prototype.some(callback, optional thisArg)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    if IsCallable(callback) is false then throw TypeError
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ! Get(O, Pk)
+      let testResult = ToBoolean(? Call(callback, thisArg, « kValue, #toNumber(k), O »))
+      if testResult is true then return true
+      set k = k + 1
+    return false
+
+clause sec-%typedarray%.prototype.sort
+
+  function %TypedArray%.prototype.sort(comparator)
+    if comparator is not undefined and IsCallable(comparator) is false then throw TypeError
+    let obj = this
+    let taRecord = ? ValidateTypedArray(obj, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    note "The following closure performs a numeric comparison rather than the string comparison used in <emu-xref href=\"#sec-array.prototype.sort\"></emu-xref>."
+    let SortCompare = closure(x, y) captures (comparator)
+      return ? CompareTypedArrayElements(x, y, comparator)
+    let sortedList = ? SortIndexedProperties(obj, len, SortCompare, ~read-through-holes~)
+    let j = 0
+    while j < len
+      perform ! Set(obj, ! ToString(#toNumber(j)), sortedList[j], true)
+      set j = j + 1
+    return obj
+
+clause sec-%typedarray%.prototype.subarray
+
+  function %TypedArray%.prototype.subarray(start, end)
+    let O = this
+    perform ? RequireInternalSlot(O, [[TypedArrayName]])
+    assert O has slot [[ViewedArrayBuffer]]
+    let buffer = O.[[ViewedArrayBuffer]]
+    let srcRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(srcRecord) is true then
+      let srcLength = 0
+    else
+      let srcLength = TypedArrayLength(srcRecord)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let startIndex = 0
+    else if relativeStart < 0 then let startIndex = #max(srcLength + relativeStart, 0)
+    else let startIndex = #min(relativeStart, srcLength)
+    let elementSize = TypedArrayElementSize(O)
+    let srcByteOffset = O.[[ByteOffset]]
+    let beginByteOffset = srcByteOffset + startIndex * elementSize
+    if O.[[ArrayLength]] is ~auto~ and end is undefined then
+      let argumentsList = « buffer, #toNumber(beginByteOffset) »
+    else
+      if end is undefined then let relativeEnd = srcLength else let relativeEnd = ? ToIntegerOrInfinity(end)
+      if relativeEnd = -∞ then let endIndex = 0
+      else if relativeEnd < 0 then let endIndex = #max(srcLength + relativeEnd, 0)
+      else let endIndex = #min(relativeEnd, srcLength)
+      let newLength = #max(endIndex - startIndex, 0)
+      let argumentsList = « buffer, #toNumber(beginByteOffset), #toNumber(newLength) »
+    return ? TypedArraySpeciesCreate(O, argumentsList)
+
+clause sec-%typedarray%.prototype.toreversed
+
+  function %TypedArray%.prototype.toReversed()
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let A = ? TypedArrayCreateSameType(O, len)
+    let k = 0
+    while k < len
+      let from = ! ToString(#toNumber(len - k - 1))
+      let Pk = ! ToString(#toNumber(k))
+      let fromValue = ! Get(O, from)
+      perform ! Set(A, Pk, fromValue, true)
+      set k = k + 1
+    return A
+
+clause sec-%typedarray%.prototype.tosorted
+
+  function %TypedArray%.prototype.toSorted(comparator)
+    if comparator is not undefined and IsCallable(comparator) is false then throw TypeError
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let A = ? TypedArrayCreateSameType(O, len)
+    note "The following closure performs a numeric comparison rather than the string comparison used in <emu-xref href=\"#sec-array.prototype.tosorted\"></emu-xref>."
+    let SortCompare = closure(x, y) captures (comparator)
+      return ? CompareTypedArrayElements(x, y, comparator)
+    let sortedList = ? SortIndexedProperties(O, len, SortCompare, ~read-through-holes~)
+    let j = 0
+    while j < len
+      perform ! Set(A, ! ToString(#toNumber(j)), sortedList[j], true)
+      set j = j + 1
+    return A
+
+clause sec-%typedarray%.prototype.values
+
+  function %TypedArray%.prototype.values()
+    let O = this
+    perform ? ValidateTypedArray(O, ~seq-cst~)
+    return CreateArrayIterator(O, ~value~)
+
+clause sec-%typedarray%.prototype.with
+
+  function %TypedArray%.prototype.with(index, value)
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let relativeIndex = ? ToIntegerOrInfinity(index)
+    if relativeIndex >= 0 then let actualIndex = relativeIndex
+    else let actualIndex = len + relativeIndex
+    if O.[[ContentType]] is ~bigint~ then let numericValue = ? ToBigInt(value)
+    else let numericValue = ? ToNumber(value)
+    if IsValidIntegerIndex(O, #toNumber(actualIndex)) is false then throw RangeError
+    let A = ? TypedArrayCreateSameType(O, len)
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      if k = actualIndex then let fromValue = numericValue
+      else let fromValue = ! Get(O, Pk)
+      perform ! Set(A, Pk, fromValue, true)
+      set k = k + 1
+    return A
+
+clause sec-get-%typedarray%.prototype-%symbol.tostringtag%
+
+  function get %TypedArray%.prototype [ %Symbol.toStringTag% ]
+    let O = this
+    if O is not an Object then return undefined
+    if O has no slot [[TypedArrayName]] then return undefined
+    let name = O.[[TypedArrayName]]
+    assert name is a String
+    return name
+
+clause sec-typedarraycreatefromconstructor
+
+  operation TypedArrayCreateFromConstructor(constructor: constructor, argumentList: List of language value): normal(TypedArray) | throw
+    untranscribed
+
+clause sec-typedarray-create-same-type
+
+  operation TypedArrayCreateSameType(exemplar: TypedArray, length: nonnegative integer): normal(TypedArray) | throw
+    untranscribed
+
+clause typedarray-species-create
+
+  operation TypedArraySpeciesCreate(exemplar: TypedArray, argumentList: List of language value): normal(TypedArray) | throw
+    untranscribed
+
+clause sec-typedarrayelementsize
+
+  operation TypedArrayElementSize(O: TypedArray): nonnegative integer
+    untranscribed
+
+clause sec-comparetypedarrayelements
+
+  operation CompareTypedArrayElements(x: Number | BigInt, y: Number | BigInt, comparator: function object | undefined): normal(Number) | abrupt
+    assert x is a Number and y is a Number or x is a BigInt and y is a BigInt
+    if comparator is not undefined then
+      let v = ? ToNumber(? Call(comparator, undefined, « x, y »))
+      if v is NaN𝔽 then return +0𝔽
+      return v
+    if x is NaN𝔽 and y is NaN𝔽 then return +0𝔽
+    if x is NaN𝔽 then return 1𝔽
+    if y is NaN𝔽 then return -1𝔽
+    if x < y then return -1𝔽
+    if x > y then return 1𝔽
+    if x is -0𝔽 and y is +0𝔽 then return -1𝔽
+    if x is +0𝔽 and y is -0𝔽 then return 1𝔽
+    return +0𝔽
+
+clause sec-typedarray
+
+  function _TypedArray_(rest args)
+    untranscribed
+
+clause sec-initializetypedarrayfromtypedarray
+
+  operation InitializeTypedArrayFromTypedArray(O: TypedArray, srcArray: TypedArray): normal(~unused~) | throw
+    let srcData = srcArray.[[ViewedArrayBuffer]]
+    let elementType = TypedArrayElementType(O)
+    let elementSize = TypedArrayElementSize(O)
+    let srcType = TypedArrayElementType(srcArray)
+    let srcElementSize = TypedArrayElementSize(srcArray)
+    let srcByteOffset = srcArray.[[ByteOffset]]
+    let srcRecord = MakeTypedArrayWithBufferWitnessRecord(srcArray, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(srcRecord) is true then throw TypeError
+    let elementLength = TypedArrayLength(srcRecord)
+    let byteLength = elementSize * elementLength
+    if elementType is srcType then
+      let data = ? CloneArrayBuffer(srcData, srcByteOffset, byteLength)
+    else
+      let data = ? AllocateArrayBuffer(%ArrayBuffer%, byteLength)
+      if srcArray.[[ContentType]] is not O.[[ContentType]] then throw TypeError
+      let srcByteIndex = srcByteOffset
+      let targetByteIndex = 0
+      let count = elementLength
+      while count > 0
+        let value = GetValueFromBuffer(srcData, srcByteIndex, srcType, true, ~unordered~)
+        perform SetValueInBuffer(data, targetByteIndex, elementType, value, true, ~unordered~)
+        set srcByteIndex = srcByteIndex + srcElementSize
+        set targetByteIndex = targetByteIndex + elementSize
+        set count = count - 1
+    set O.[[ViewedArrayBuffer]] = data
+    set O.[[ByteLength]] = byteLength
+    set O.[[ByteOffset]] = 0
+    set O.[[ArrayLength]] = elementLength
+    return ~unused~
+
+clause sec-initializetypedarrayfromlist
+
+  operation InitializeTypedArrayFromList(O: TypedArray, values: List of language value): normal(~unused~) | throw
+    untranscribed
+
+clause sec-allocatetypedarraybuffer
+
+  operation AllocateTypedArrayBuffer(O: TypedArray, length: nonnegative integer): normal(~unused~) | throw
+    assert O.[[ViewedArrayBuffer]] is undefined
+    let elementSize = TypedArrayElementSize(O)
+    let byteLength = elementSize * length
+    let data = ? AllocateArrayBuffer(%ArrayBuffer%, byteLength)
+    set O.[[ViewedArrayBuffer]] = data
+    set O.[[ByteLength]] = byteLength
+    set O.[[ByteOffset]] = 0
+    set O.[[ArrayLength]] = length
+    return ~unused~

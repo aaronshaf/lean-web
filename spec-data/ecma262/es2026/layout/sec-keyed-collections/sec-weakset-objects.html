@@ -1,0 +1,105 @@
+  <emu-clause id="sec-weakset-objects">
+    <h1>WeakSet Objects</h1>
+    <p>WeakSets are collections of objects and/or symbols. A distinct object or symbol may only occur once as an element of a WeakSet's collection. A WeakSet may be queried to see if it contains a specific value, but no mechanism is provided for enumerating the values it holds. In certain conditions, values which are not live are removed as WeakSet elements, as described in <emu-xref href="#sec-weakref-execution"></emu-xref>.</p>
+    <p>An implementation may impose an arbitrarily determined latency between the time a value contained in a WeakSet becomes inaccessible and the time when the value is removed from the WeakSet. If this latency was observable to ECMAScript program, it would be a source of indeterminacy that could impact program execution. For that reason, an ECMAScript implementation must not provide any means to determine if a WeakSet contains a particular value that does not require the observer to present the observed value.</p>
+    <p>WeakSets must be implemented using either hash tables or other mechanisms that, on average, provide access times that are sublinear on the number of elements in the collection. The data structure used in this specification is only intended to describe the required observable semantics of WeakSets. It is not intended to be a viable implementation model.</p>
+    <emu-note>
+      <p>See the NOTE in <emu-xref href="#sec-weakmap-objects"></emu-xref>.</p>
+    </emu-note>
+
+    <emu-clause id="sec-weakset-constructor">
+      <h1>The WeakSet Constructor</h1>
+      <p>The WeakSet constructor:</p>
+      <ul>
+        <li>is <dfn>%WeakSet%</dfn>.</li>
+        <li>is the initial value of the *"WeakSet"* property of the global object.</li>
+        <li>creates and initializes a new WeakSet when called as a constructor.</li>
+        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified WeakSet behaviour must include a `super` call to the WeakSet constructor to create and initialize the subclass instance with the internal state necessary to support the `WeakSet.prototype` built-in methods.</li>
+      </ul>
+
+      <emu-clause id="sec-weakset-iterable" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-weakset-constructor">
+      <h1>Properties of the WeakSet Constructor</h1>
+      <p>The WeakSet constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-weakset.prototype">
+        <h1>WeakSet.prototype</h1>
+        <p>The initial value of `WeakSet.prototype` is the WeakSet prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-weakset-prototype-object">
+      <h1>Properties of the WeakSet Prototype Object</h1>
+      <p>The <dfn>WeakSet prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%WeakSet.prototype%</dfn>.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>is an ordinary object.</li>
+        <li>does not have a [[WeakSetData]] internal slot.</li>
+      </ul>
+
+      <emu-clause id="sec-weakset.prototype.add" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-weakset.prototype.constructor">
+        <h1>WeakSet.prototype.constructor</h1>
+        <p>The initial value of `WeakSet.prototype.constructor` is %WeakSet%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-weakset.prototype.delete" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _S_ be the *this* value.
+          1. Perform ? RequireInternalSlot(_S_, [[WeakSetData]]).
+          1. If CanBeHeldWeakly(_value_) is *false*, return *false*.
+          1. For each element _e_ of _S_.[[WeakSetData]], do
+            1. If _e_ is not ~empty~ and SameValue(_e_, _value_) is *true*, then
+              1. Replace the element of _S_.[[WeakSetData]] whose value is _e_ with an element whose value is ~empty~.
+              1. Return *true*.
+          1. Return *false*.
+        </emu-alg>
+        <emu-note>
+          <p>The value ~empty~ is used as a specification device to indicate that an entry has been deleted. Actual implementations may take other actions such as physically removing the entry from internal data structures.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-weakset.prototype.has" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause oldids="sec-weakset.prototype-@@tostringtag" id="sec-weakset.prototype-%symbol.tostringtag%">
+        <h1>WeakSet.prototype [ %Symbol.toStringTag% ]</h1>
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"WeakSet"*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-weakset-instances">
+      <h1>Properties of WeakSet Instances</h1>
+      <p>WeakSet instances are ordinary objects that inherit properties from the WeakSet prototype object. WeakSet instances also have a [[WeakSetData]] internal slot.</p>
+    </emu-clause>
+  </emu-clause>

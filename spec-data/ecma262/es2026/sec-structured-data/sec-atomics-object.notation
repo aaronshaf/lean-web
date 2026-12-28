@@ -1,0 +1,146 @@
+clause sec-validateatomicaccessonintegertypedarray
+
+  operation ValidateAtomicAccessOnIntegerTypedArray(typedArray: language value, requestIndex: language value): normal(integer) | throw
+    let taRecord = ? ValidateIntegerTypedArray(typedArray, false)
+    return ? ValidateAtomicAccess(taRecord, requestIndex)
+
+clause sec-revalidateatomicaccess
+
+  operation RevalidateAtomicAccess(typedArray: TypedArray, byteIndexInBuffer: integer): normal(~unused~) | throw
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(typedArray, ~unordered~)
+    note "Bounds checking is not a synchronizing operation when _typedArray_'s backing buffer is a growable SharedArrayBuffer."
+    if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+    assert byteIndexInBuffer >= typedArray.[[ByteOffset]]
+    if byteIndexInBuffer >= taRecord.[[CachedBufferByteLength]] then throw RangeError
+    return ~unused~
+
+clause sec-enqueueresolveinagentjob
+
+  operation EnqueueResolveInAgentJob(agentSignifier: agent signifier, promiseCapability: PromiseCapability Record, resolution: "ok" | "timed-out"): ~unused~
+    let resolveJob = job closure() captures (agentSignifier, promiseCapability, resolution)
+      assert AgentSignifier() is agentSignifier
+      perform ! Call(promiseCapability.[[Resolve]], undefined, « resolution »)
+      return ~unused~
+    let realmInTargetAgent = ! GetFunctionRealm(promiseCapability.[[Resolve]])
+    assert agentSignifier is realmInTargetAgent.[[AgentSignifier]]
+    perform HostEnqueueGenericJob(resolveJob, realmInTargetAgent)
+    return ~unused~
+
+clause sec-dowait
+
+  operation DoWait(mode: ~sync~ | ~async~, typedArray: language value, index: language value, value: language value, timeout: language value): normal(Object | "not-equal" | "timed-out" | "ok") | throw
+    untranscribed
+
+clause sec-atomiccompareexchangeinsharedblock
+
+  operation AtomicCompareExchangeInSharedBlock(block: Shared Data Block, byteIndexInBuffer: integer, elementSize: nonnegative integer, expectedBytes: List of byte value, replacementBytes: List of byte value): List of byte value
+    untranscribed
+
+clause sec-bytelistbitwiseop
+
+  operation ByteListBitwiseOp(op: `&` | `^` | `|`, xBytes: List of byte value, yBytes: List of byte value): List of byte value
+    untranscribed
+
+clause sec-bytelistequal
+
+  operation ByteListEqual(xBytes: List of byte value, yBytes: List of byte value): Boolean
+    untranscribed
+
+clause sec-atomics.add
+
+  function Atomics.add(typedArray, index, value)
+    untranscribed
+
+clause sec-atomics.and
+
+  function Atomics.and(typedArray, index, value)
+    untranscribed
+
+clause sec-atomics.compareexchange
+
+  function Atomics.compareExchange(typedArray, index, expectedValue, replacementValue)
+    untranscribed
+
+clause sec-atomics.exchange
+
+  function Atomics.exchange(typedArray, index, value)
+    untranscribed
+
+clause sec-atomics.islockfree
+
+  function Atomics.isLockFree(size)
+    let n = ? ToIntegerOrInfinity(size)
+    let AR = #agentRecord()
+    if n = 1 then return AR.[[IsLockFree1]]
+    if n = 2 then return AR.[[IsLockFree2]]
+    if n = 4 then return true
+    if n = 8 then return AR.[[IsLockFree8]]
+    return false
+
+clause sec-atomics.load
+
+  function Atomics.load(typedArray, index)
+    let byteIndexInBuffer = ? ValidateAtomicAccessOnIntegerTypedArray(typedArray, index)
+    perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer)
+    let buffer = typedArray.[[ViewedArrayBuffer]]
+    let elementType = TypedArrayElementType(typedArray)
+    return GetValueFromBuffer(buffer, byteIndexInBuffer, elementType, true, ~seq-cst~)
+
+clause sec-atomics.or
+
+  function Atomics.or(typedArray, index, value)
+    untranscribed
+
+clause sec-atomics.store
+
+  function Atomics.store(typedArray, index, value)
+    let byteIndexInBuffer = ? ValidateAtomicAccessOnIntegerTypedArray(typedArray, index)
+    if typedArray.[[ContentType]] is ~bigint~ then let v = ? ToBigInt(value)
+    else let v = #toNumber(? ToIntegerOrInfinity(value))
+    perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer)
+    let buffer = typedArray.[[ViewedArrayBuffer]]
+    let elementType = TypedArrayElementType(typedArray)
+    perform SetValueInBuffer(buffer, byteIndexInBuffer, elementType, v, true, ~seq-cst~)
+    return v
+
+clause sec-atomics.sub
+
+  function Atomics.sub(typedArray, index, value)
+    untranscribed
+
+clause sec-atomics.wait
+
+  function Atomics.wait(typedArray, index, value, timeout)
+    return ? DoWait(~sync~, typedArray, index, value, timeout)
+
+clause sec-atomics.waitasync
+
+  function Atomics.waitAsync(typedArray, index, value, timeout)
+    return ? DoWait(~async~, typedArray, index, value, timeout)
+
+clause sec-atomics.notify
+
+  function Atomics.notify(typedArray, index, count)
+    let taRecord = ? ValidateIntegerTypedArray(typedArray, true)
+    let byteIndexInBuffer = ? ValidateAtomicAccess(taRecord, index)
+    if count is undefined then
+      let c = +∞
+    else
+      let intCount = ? ToIntegerOrInfinity(count)
+      let c = #max(intCount, 0)
+    let buffer = typedArray.[[ViewedArrayBuffer]]
+    let block = buffer.[[ArrayBufferData]]
+    if IsSharedArrayBuffer(buffer) is false then return +0𝔽
+    let WL = GetWaiterList(block, byteIndexInBuffer)
+    perform EnterCriticalSection(WL)
+    let S = RemoveWaiters(WL, c)
+    for each W in S
+      perform NotifyWaiter(WL, W)
+    perform LeaveCriticalSection(WL)
+    let n = #listLength(S)
+    return #toNumber(n)
+
+clause sec-atomics.xor
+
+  function Atomics.xor(typedArray, index, value)
+    untranscribed

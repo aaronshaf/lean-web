@@ -1,0 +1,46 @@
+clause sec-getactivescriptormodule
+
+  operation GetActiveScriptOrModule(): Script Record | Module Record | null
+    if #contextStackEmpty() then return null
+    let ec = #topScriptContext()
+    if ec is ~empty~ then return null
+    return #component(ec, ~ScriptOrModule~)
+
+clause sec-resolvebinding
+
+  operation ResolveBinding(name: String, optional env: Environment Record | undefined): normal(Reference Record) | throw
+    if env is not present or env is undefined then
+      set env = #component(#runningContext(), ~LexicalEnvironment~)
+    assert env is an Environment Record
+    let strict = IsStrict(#evaluatedNode())
+    return ? GetIdentifierReference(env, name, strict)
+
+clause sec-getthisenvironment
+
+  operation GetThisEnvironment(): Environment Record
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    [step-getthisenvironment-loop] repeat
+      let exists = env.HasThisBinding()
+      if exists is true then return env
+      let outer = env.[[OuterEnv]]
+      assert outer is not null
+      set env = outer
+
+clause sec-resolvethisbinding
+
+  operation ResolveThisBinding(): normal(language value) | throw
+    let envRec = GetThisEnvironment()
+    return ? envRec.GetThisBinding()
+
+clause sec-getnewtarget
+
+  operation GetNewTarget(): Object | undefined
+    let envRec = GetThisEnvironment()
+    assert envRec has field [[NewTarget]]
+    return envRec.[[NewTarget]]
+
+clause sec-getglobalobject
+
+  operation GetGlobalObject(): Object
+    let currentRealm = #currentRealm()
+    return currentRealm.[[GlobalObject]]

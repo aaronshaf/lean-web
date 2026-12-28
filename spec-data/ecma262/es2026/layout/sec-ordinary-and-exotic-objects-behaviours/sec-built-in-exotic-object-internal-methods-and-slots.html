@@ -1,0 +1,1104 @@
+  <emu-clause id="sec-built-in-exotic-object-internal-methods-and-slots">
+    <h1>Built-in Exotic Object Internal Methods and Slots</h1>
+    <p>This specification defines several kinds of built-in exotic objects. These objects generally behave similar to ordinary objects except for a few specific situations. The following exotic objects use the ordinary object internal methods except where it is explicitly specified otherwise below:</p>
+
+    <emu-clause id="sec-bound-function-exotic-objects">
+      <h1>Bound Function Exotic Objects</h1>
+      <p>A bound function exotic object is an exotic object that wraps another function object. A bound function exotic object is callable (it has a [[Call]] internal method and may have a [[Construct]] internal method). Calling a bound function exotic object generally results in a call of its wrapped function.</p>
+
+      <p>An object is a <dfn id="bound-function-exotic-object" variants="bound function exotic objects">bound function exotic object</dfn> if its [[Call]] and (if applicable) [[Construct]] internal methods use the following implementations, and its other essential internal methods use the definitions found in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>. These methods are installed in BoundFunctionCreate.</p>
+
+      <p>Bound function exotic objects do not have the internal slots of ECMAScript function objects listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>. Instead they have the internal slots listed in <emu-xref href="#table-internal-slots-of-bound-function-exotic-objects"></emu-xref>, in addition to [[Prototype]] and [[Extensible]].</p>
+      <emu-table id="table-internal-slots-of-bound-function-exotic-objects" caption="Internal Slots of Bound Function Exotic Objects" oldids="table-28">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Internal Slot
+              </th>
+              <th>
+                Type
+              </th>
+              <th>
+                Description
+              </th>
+            </tr>
+          </thead>
+          <tr>
+            <td>
+              [[BoundTargetFunction]]
+            </td>
+            <td>
+              a callable Object
+            </td>
+            <td>
+              The wrapped function object.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[BoundThis]]
+            </td>
+            <td>
+              an ECMAScript language value
+            </td>
+            <td>
+              The value that is always passed as the *this* value when calling the wrapped function.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[BoundArguments]]
+            </td>
+            <td>
+              a List of ECMAScript language values
+            </td>
+            <td>
+              A list of values whose elements are used as the first arguments to any call to the wrapped function.
+            </td>
+          </tr>
+        </table>
+      </emu-table>
+
+      <emu-clause id="sec-bound-function-exotic-objects-call-thisargument-argumentslist" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-bound-function-exotic-objects-construct-argumentslist-newtarget" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-boundfunctioncreate" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of new bound function exotic objects.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _proto_ be ? <emu-meta effects="user-code">_targetFunction_.[[GetPrototypeOf]]()</emu-meta>.
+          1. Let _internalSlotsList_ be the list-concatenation of « [[Prototype]], [[Extensible]] » and the internal slots listed in <emu-xref href="#table-internal-slots-of-bound-function-exotic-objects"></emu-xref>.
+          1. Let _obj_ be MakeBasicObject(_internalSlotsList_).
+          1. Set _obj_.[[Prototype]] to _proto_.
+          1. Set _obj_.[[Call]] as specified in <emu-xref href="#sec-bound-function-exotic-objects-call-thisargument-argumentslist"></emu-xref>.
+          1. If IsConstructor(_targetFunction_) is *true*, then
+            1. Set _obj_.[[Construct]] as specified in <emu-xref href="#sec-bound-function-exotic-objects-construct-argumentslist-newtarget"></emu-xref>.
+          1. Set _obj_.[[BoundTargetFunction]] to _targetFunction_.
+          1. Set _obj_.[[BoundThis]] to _boundThis_.
+          1. Set _obj_.[[BoundArguments]] to _boundArgs_.
+          1. Return _obj_.
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-array-exotic-objects">
+      <h1>Array Exotic Objects</h1>
+      <p>An Array is an exotic object that gives special treatment to array index property keys (see <emu-xref href="#sec-object-type"></emu-xref>). A property whose property name is an array index is also called an <em>element</em>. Every Array has a non-configurable *"length"* property whose value is always a non-negative integral Number whose mathematical value is strictly less than 2<sup>32</sup>. The value of the *"length"* property is numerically greater than the name of every own property whose name is an array index; whenever an own property of an Array is created or changed, other properties are adjusted as necessary to maintain this invariant. Specifically, whenever an own property is added whose name is an array index, the value of the *"length"* property is changed, if necessary, to be one more than the numeric value of that array index; and whenever the value of the *"length"* property is changed, every own property whose name is an array index whose value is not smaller than the new length is deleted. This constraint applies only to own properties of an Array and is unaffected by *"length"* or array index properties that may be inherited from its prototypes.</p>
+
+      <p>An object is an <dfn id="array-exotic-object" variants="Array exotic objects">Array exotic object</dfn> (or simply, an Array) if its [[DefineOwnProperty]] internal method uses the following implementation, and its other essential internal methods use the definitions found in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>. These methods are installed in ArrayCreate.</p>
+
+      <emu-clause id="sec-array-exotic-objects-defineownproperty-p-desc" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arraycreate" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of new Arrays.</dd>
+        </dl>
+        <emu-alg>
+          1. If _length_ > 2<sup>32</sup> - 1, throw a *RangeError* exception.
+          1. If _proto_ is not present, set _proto_ to %Array.prototype%.
+          1. Let _A_ be MakeBasicObject(« [[Prototype]], [[Extensible]] »).
+          1. Set _A_.[[Prototype]] to _proto_.
+          1. Set _A_.[[DefineOwnProperty]] as specified in <emu-xref href="#sec-array-exotic-objects-defineownproperty-p-desc"></emu-xref>.
+          1. Perform ! OrdinaryDefineOwnProperty(_A_, *"length"*, PropertyDescriptor { [[Value]]: 𝔽(_length_), [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }).
+          1. Return _A_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arrayspeciescreate" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of a new Array or similar object using a constructor function that is derived from _originalArray_. It does not enforce that the constructor function returns an Array.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _isArray_ be ? IsArray(_originalArray_).
+          1. If _isArray_ is *false*, return ? ArrayCreate(_length_).
+          1. Let _C_ be ? Get(_originalArray_, *"constructor"*).
+          1. If IsConstructor(_C_) is *true*, then
+            1. Let _thisRealm_ be the current Realm Record.
+            1. Let _realmC_ be ? GetFunctionRealm(_C_).
+            1. If _thisRealm_ and _realmC_ are not the same Realm Record, then
+              1. If SameValue(_C_, _realmC_.[[Intrinsics]].[[%Array%]]) is *true*, set _C_ to *undefined*.
+          1. If _C_ is an Object, then
+            1. Set _C_ to ? Get(_C_, %Symbol.species%).
+            1. If _C_ is *null*, set _C_ to *undefined*.
+          1. If _C_ is *undefined*, return ? ArrayCreate(_length_).
+          1. If IsConstructor(_C_) is *false*, throw a *TypeError* exception.
+          1. Return ? Construct(_C_, « 𝔽(_length_) »).
+        </emu-alg>
+        <emu-note>
+          <p>If _originalArray_ was created using the standard built-in Array constructor for a realm that is not the realm of the running execution context, then a new Array is created using the realm of the running execution context. This maintains compatibility with Web browsers that have historically had that behaviour for the `Array.prototype` methods that now are defined using ArraySpeciesCreate.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-arraysetlength" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. If _Desc_ does not have a [[Value]] field, then
+            1. Return ! OrdinaryDefineOwnProperty(_A_, *"length"*, _Desc_).
+          1. Let _newLenDesc_ be a copy of _Desc_.
+          1. [id="step-arraysetlength-newlen"] Let _newLen_ be ? ToUint32(_Desc_.[[Value]]).
+          1. [id="step-arraysetlength-numberlen"] Let _numberLen_ be ? ToNumber(_Desc_.[[Value]]).
+          1. If SameValueZero(_newLen_, _numberLen_) is *false*, throw a *RangeError* exception.
+          1. Set _newLenDesc_.[[Value]] to _newLen_.
+          1. Let _oldLenDesc_ be OrdinaryGetOwnProperty(_A_, *"length"*).
+          1. Assert: _oldLenDesc_ is not *undefined*.
+          1. Assert: IsDataDescriptor(_oldLenDesc_) is *true*.
+          1. Assert: _oldLenDesc_.[[Configurable]] is *false*.
+          1. Let _oldLen_ be _oldLenDesc_.[[Value]].
+          1. If _newLen_ ≥ _oldLen_, then
+            1. Return ! OrdinaryDefineOwnProperty(_A_, *"length"*, _newLenDesc_).
+          1. If _oldLenDesc_.[[Writable]] is *false*, return *false*.
+          1. If _newLenDesc_ does not have a [[Writable]] field or _newLenDesc_.[[Writable]] is *true*, then
+            1. Let _newWritable_ be *true*.
+          1. Else,
+            1. NOTE: Setting the [[Writable]] attribute to *false* is deferred in case any elements cannot be deleted.
+            1. Let _newWritable_ be *false*.
+            1. Set _newLenDesc_.[[Writable]] to *true*.
+          1. Let _succeeded_ be ! OrdinaryDefineOwnProperty(_A_, *"length"*, _newLenDesc_).
+          1. If _succeeded_ is *false*, return *false*.
+          1. For each own property key _P_ of _A_ such that _P_ is an array index and ! ToUint32(_P_) ≥ _newLen_, in descending numeric index order, do
+            1. Let _deleteSucceeded_ be ! _A_.[[Delete]](_P_).
+            1. If _deleteSucceeded_ is *false*, then
+              1. Set _newLenDesc_.[[Value]] to ! ToUint32(_P_) + *1*<sub>𝔽</sub>.
+              1. If _newWritable_ is *false*, set _newLenDesc_.[[Writable]] to *false*.
+              1. Perform ! OrdinaryDefineOwnProperty(_A_, *"length"*, _newLenDesc_).
+              1. Return *false*.
+          1. If _newWritable_ is *false*, then
+            1. Set _succeeded_ to ! OrdinaryDefineOwnProperty(_A_, *"length"*, PropertyDescriptor { [[Writable]]: *false* }).
+            1. Assert: _succeeded_ is *true*.
+          1. Return *true*.
+        </emu-alg>
+        <emu-note>
+          <p>In steps <emu-xref href="#step-arraysetlength-newlen"></emu-xref> and <emu-xref href="#step-arraysetlength-numberlen"></emu-xref>, if _Desc_.[[Value]] is an object then its `valueOf` method is called twice. This is legacy behaviour that was specified with this effect starting with the 2<sup>nd</sup> Edition of this specification.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-string-exotic-objects">
+      <h1>String Exotic Objects</h1>
+      <p>A String object is an exotic object that encapsulates a String value and exposes virtual integer-indexed data properties corresponding to the individual code unit elements of the String value. String exotic objects always have a data property named *"length"* whose value is the length of the encapsulated String value. Both the code unit data properties and the *"length"* property are non-writable and non-configurable.</p>
+
+      <p>An object is a <dfn id="string-exotic-object" variants="String exotic objects">String exotic object</dfn> (or simply, a String object) if its [[GetOwnProperty]], [[DefineOwnProperty]], and [[OwnPropertyKeys]] internal methods use the following implementations, and its other essential internal methods use the definitions found in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>. These methods are installed in StringCreate.</p>
+
+      <p>String exotic objects have the same internal slots as ordinary objects. They also have a [[StringData]] internal slot.</p>
+
+      <emu-clause id="sec-string-exotic-objects-getownproperty-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-string-exotic-objects-defineownproperty-p-desc" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-string-exotic-objects-ownpropertykeys" type="internal method">
+        <h1>{{header}}</h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          1. Let _keys_ be a new empty List.
+          1. Let _str_ be _O_.[[StringData]].
+          1. Assert: _str_ is a String.
+          1. Let _len_ be the length of _str_.
+          1. For each integer _i_ such that 0 ≤ _i_ &lt; _len_, in ascending order, do
+            1. Append ! ToString(𝔽(_i_)) to _keys_.
+          1. For each own property key _P_ of _O_ such that _P_ is an array index and ! ToIntegerOrInfinity(_P_) ≥ _len_, in ascending numeric index order, do
+            1. Append _P_ to _keys_.
+          1. For each own property key _P_ of _O_ such that _P_ is a String and _P_ is not an array index, in ascending chronological order of property creation, do
+            1. Append _P_ to _keys_.
+          1. For each own property key _P_ of _O_ such that _P_ is a Symbol, in ascending chronological order of property creation, do
+            1. Append _P_ to _keys_.
+          1. Return _keys_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-stringcreate" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of new String exotic objects.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _S_ be MakeBasicObject(« [[Prototype]], [[Extensible]], [[StringData]] »).
+          1. Set _S_.[[Prototype]] to _prototype_.
+          1. Set _S_.[[StringData]] to _value_.
+          1. Set _S_.[[GetOwnProperty]] as specified in <emu-xref href="#sec-string-exotic-objects-getownproperty-p"></emu-xref>.
+          1. Set _S_.[[DefineOwnProperty]] as specified in <emu-xref href="#sec-string-exotic-objects-defineownproperty-p-desc"></emu-xref>.
+          1. Set _S_.[[OwnPropertyKeys]] as specified in <emu-xref href="#sec-string-exotic-objects-ownpropertykeys"></emu-xref>.
+          1. Let _length_ be the length of _value_.
+          1. Perform ! DefinePropertyOrThrow(_S_, *"length"*, PropertyDescriptor { [[Value]]: 𝔽(_length_), [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }).
+          1. Return _S_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-stringgetownproperty" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-arguments-exotic-objects">
+      <h1>Arguments Exotic Objects</h1>
+
+      <p>Most ECMAScript functions make an arguments object available to their code. Depending upon the characteristics of the function definition, its arguments object is either an ordinary object or an arguments exotic object. An arguments exotic object is an exotic object whose array index properties map to the formal parameters bindings of an invocation of its associated ECMAScript function.</p>
+
+      <p>An object is an <dfn id="arguments-exotic-object" variants="arguments exotic objects">arguments exotic object</dfn> if its internal methods use the following implementations, with the ones not specified here using those found in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>. These methods are installed in CreateMappedArgumentsObject.</p>
+
+      <emu-note>
+        <p>While CreateUnmappedArgumentsObject is grouped into this clause, it creates an ordinary object, not an arguments exotic object.</p>
+      </emu-note>
+
+      <p>Arguments exotic objects have the same internal slots as ordinary objects. They also have a [[ParameterMap]] internal slot. Ordinary arguments objects also have a [[ParameterMap]] internal slot whose value is always *undefined*. For ordinary argument objects the [[ParameterMap]] internal slot is only used by `Object.prototype.toString` (<emu-xref href="#sec-object.prototype.tostring"></emu-xref>) to identify them as such.</p>
+
+      <emu-note>
+        <p>The integer-indexed data properties of an arguments exotic object whose numeric name values are less than the number of formal parameters of the corresponding function object initially share their values with the corresponding argument bindings in the function's execution context. This means that changing the property changes the corresponding value of the argument binding and vice-versa. This correspondence is broken if such a property is deleted and then redefined or if the property is changed into an accessor property. If the arguments object is an ordinary object, the values of its properties are simply a copy of the arguments passed to the function and there is no dynamic linkage between the property values and the formal parameter values.</p>
+      </emu-note>
+      <emu-note>
+        <p>The ParameterMap object and its property values are used as a device for specifying the arguments object correspondence to argument bindings. The ParameterMap object and the objects that are the values of its properties are not directly observable from ECMAScript code. An ECMAScript implementation does not need to actually create or use such objects to implement the specified semantics.</p>
+      </emu-note>
+      <emu-note>
+        <p>Ordinary arguments objects define a non-configurable accessor property named *"callee"* which throws a *TypeError* exception on access. The *"callee"* property has a more specific meaning for arguments exotic objects, which are created only for some class of non-strict functions. The definition of this property in the ordinary variant exists to ensure that it is not defined in any other manner by conforming ECMAScript implementations.</p>
+      </emu-note>
+      <emu-note>
+        <p>ECMAScript implementations of arguments exotic objects have historically contained an accessor property named *"caller"*. Prior to ECMAScript 2017, this specification included the definition of a throwing *"caller"* property on ordinary arguments objects. Since implementations do not contain this extension any longer, ECMAScript 2017 dropped the requirement for a throwing *"caller"* accessor.</p>
+      </emu-note>
+
+      <emu-clause id="sec-arguments-exotic-objects-getownproperty-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arguments-exotic-objects-defineownproperty-p-desc" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          1. Let _map_ be _args_.[[ParameterMap]].
+          1. Let _isMapped_ be ! HasOwnProperty(_map_, _P_).
+          1. Let _newArgDesc_ be _Desc_.
+          1. If _isMapped_ is *true* and IsDataDescriptor(_Desc_) is *true*, then
+            1. If _Desc_ does not have a [[Value]] field, _Desc_ has a [[Writable]] field, and _Desc_.[[Writable]] is *false*, then
+              1. Set _newArgDesc_ to a copy of _Desc_.
+              1. Set _newArgDesc_.[[Value]] to ! Get(_map_, _P_).
+          1. Let _allowed_ be ! OrdinaryDefineOwnProperty(_args_, _P_, _newArgDesc_).
+          1. If _allowed_ is *false*, return *false*.
+          1. If _isMapped_ is *true*, then
+            1. If IsAccessorDescriptor(_Desc_) is *true*, then
+              1. Perform ! _map_.[[Delete]](_P_).
+            1. Else,
+              1. If _Desc_ has a [[Value]] field, then
+                1. Assert: The following Set will succeed, since formal parameters mapped by arguments objects are always writable.
+                1. Perform ! Set(_map_, _P_, _Desc_.[[Value]], *false*).
+              1. If _Desc_ has a [[Writable]] field and _Desc_.[[Writable]] is *false*, then
+                1. Perform ! _map_.[[Delete]](_P_).
+          1. Return *true*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arguments-exotic-objects-get-p-receiver" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          1. Let _map_ be _args_.[[ParameterMap]].
+          1. Let _isMapped_ be ! HasOwnProperty(_map_, _P_).
+          1. If _isMapped_ is *false*, return ? OrdinaryGet(_args_, _P_, _Receiver_).
+          1. Assert: _map_ contains a formal parameter mapping for _P_.
+          1. Return ! Get(_map_, _P_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arguments-exotic-objects-set-p-v-receiver" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          1. If SameValue(_args_, _Receiver_) is *false*, then
+            1. Let _isMapped_ be *false*.
+          1. Else,
+            1. Let _map_ be _args_.[[ParameterMap]].
+            1. Let _isMapped_ be ! HasOwnProperty(_map_, _P_).
+          1. If _isMapped_ is *true*, then
+            1. Assert: The following Set will succeed, since formal parameters mapped by arguments objects are always writable.
+            1. Perform ! Set(_map_, _P_, _V_, *false*).
+          1. Return ? OrdinarySet(_args_, _P_, _V_, _Receiver_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-arguments-exotic-objects-delete-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-createunmappedargumentsobject" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-createmappedargumentsobject" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: _formals_ does not contain a rest parameter, any binding patterns, or any initializers. It may contain duplicate identifiers.
+          1. Let _len_ be the number of elements in _argumentsList_.
+          1. Let _obj_ be MakeBasicObject(« [[Prototype]], [[Extensible]], [[ParameterMap]] »).
+          1. Set _obj_.[[GetOwnProperty]] as specified in <emu-xref href="#sec-arguments-exotic-objects-getownproperty-p"></emu-xref>.
+          1. Set _obj_.[[DefineOwnProperty]] as specified in <emu-xref href="#sec-arguments-exotic-objects-defineownproperty-p-desc"></emu-xref>.
+          1. Set _obj_.[[Get]] as specified in <emu-xref href="#sec-arguments-exotic-objects-get-p-receiver"></emu-xref>.
+          1. Set _obj_.[[Set]] as specified in <emu-xref href="#sec-arguments-exotic-objects-set-p-v-receiver"></emu-xref>.
+          1. Set _obj_.[[Delete]] as specified in <emu-xref href="#sec-arguments-exotic-objects-delete-p"></emu-xref>.
+          1. Set _obj_.[[Prototype]] to %Object.prototype%.
+          1. Let _map_ be OrdinaryObjectCreate(*null*).
+          1. Set _obj_.[[ParameterMap]] to _map_.
+          1. Let _parameterNames_ be the BoundNames of _formals_.
+          1. Let _numberOfParameters_ be the number of elements in _parameterNames_.
+          1. Let _index_ be 0.
+          1. Repeat, while _index_ &lt; _len_,
+            1. Let _val_ be _argumentsList_[_index_].
+            1. Perform ! CreateDataPropertyOrThrow(_obj_, ! ToString(𝔽(_index_)), _val_).
+            1. Set _index_ to _index_ + 1.
+          1. Perform ! DefinePropertyOrThrow(_obj_, *"length"*, PropertyDescriptor { [[Value]]: 𝔽(_len_), [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *true* }).
+          1. Let _mappedNames_ be a new empty List.
+          1. Set _index_ to _numberOfParameters_ - 1.
+          1. Repeat, while _index_ ≥ 0,
+            1. Let _name_ be _parameterNames_[_index_].
+            1. If _mappedNames_ does not contain _name_, then
+              1. Append _name_ to _mappedNames_.
+              1. If _index_ &lt; _len_, then
+                1. Let _g_ be MakeArgGetter(_name_, _env_).
+                1. Let _p_ be MakeArgSetter(_name_, _env_).
+                1. Perform ! _map_.[[DefineOwnProperty]](! ToString(𝔽(_index_)), PropertyDescriptor { [[Set]]: _p_, [[Get]]: _g_, [[Enumerable]]: *false*, [[Configurable]]: *true* }).
+            1. Set _index_ to _index_ - 1.
+          1. Perform ! DefinePropertyOrThrow(_obj_, %Symbol.iterator%, PropertyDescriptor { [[Value]]: %Array.prototype.values%, [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *true* }).
+          1. Perform ! DefinePropertyOrThrow(_obj_, *"callee"*, PropertyDescriptor { [[Value]]: _func_, [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *true* }).
+          1. Return _obj_.
+        </emu-alg>
+
+        <emu-clause id="sec-makearggetter" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It creates a built-in function object that when executed returns the value bound for _name_ in _env_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-makeargsetter" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It creates a built-in function object that when executed sets the value bound for _name_ in _env_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-typedarray-exotic-objects" oldids="sec-integer-indexed-exotic-objects">
+      <h1>TypedArray Exotic Objects</h1>
+      <p>A TypedArray is an exotic object that performs special handling of property keys that are canonical numeric strings, using the subset that are in-bounds integer indices to index elements of uniform type and enforcing the invariant that the remainder are absent without incurring prototype chain traversal.</p>
+      <emu-note>
+        <p>Because ToString(_n_) for any Number _n_ is a canonical numeric string, an implementation may treat Numbers as property keys for TypedArrays without actually performing the string conversion.</p>
+      </emu-note>
+      <p>TypedArrays have the same internal slots as ordinary objects and additionally [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], and [[ArrayLength]] internal slots.</p>
+      <p>An object is a <dfn id="typedarray" oldids="integer-indexed-exotic-object" variants="TypedArrays">TypedArray</dfn> if its [[PreventExtensions]], [[GetOwnProperty]], [[HasProperty]], [[DefineOwnProperty]], [[Get]], [[Set]], [[Delete]], and [[OwnPropertyKeys]], internal methods use the definitions in this section, and its other essential internal methods use the definitions found in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>. These methods are installed by TypedArrayCreate.</p>
+
+      <emu-clause id="sec-typedarray-preventextensions" type="internal method">
+        <h1>{{header}}</h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-getownproperty" oldids="sec-integer-indexed-exotic-objects-getownproperty-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-hasproperty" oldids="sec-integer-indexed-exotic-objects-hasproperty-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-defineownproperty" oldids="sec-integer-indexed-exotic-objects-defineownproperty-p-desc" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-get" oldids="sec-integer-indexed-exotic-objects-get-p-receiver" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-set" oldids="sec-integer-indexed-exotic-objects-set-p-v-receiver" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-delete" oldids="sec-integer-indexed-exotic-objects-delete-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-ownpropertykeys" oldids="sec-integer-indexed-exotic-objects-ownpropertykeys" type="internal method">
+        <h1>{{header}}</h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          1. Let _taRecord_ be MakeTypedArrayWithBufferWitnessRecord(_O_, ~seq-cst~).
+          1. Let _keys_ be a new empty List.
+          1. If IsTypedArrayOutOfBounds(_taRecord_) is *false*, then
+            1. Let _length_ be TypedArrayLength(_taRecord_).
+            1. For each integer _i_ such that 0 ≤ _i_ &lt; _length_, in ascending order, do
+              1. Append ! ToString(𝔽(_i_)) to _keys_.
+          1. For each own property key _P_ of _O_ such that _P_ is a String and _P_ is not an integer index, in ascending chronological order of property creation, do
+            1. Append _P_ to _keys_.
+          1. For each own property key _P_ of _O_ such that _P_ is a Symbol, in ascending chronological order of property creation, do
+            1. Append _P_ to _keys_.
+          1. Return _keys_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarray-with-buffer-witness-records" oldids="sec-integer-indexed-object-with-buffer-witness-records">
+        <h1>TypedArray With Buffer Witness Records</h1>
+        <p>An <dfn variants="TypedArray With Buffer Witness Records">TypedArray With Buffer Witness Record</dfn> is a Record value used to encapsulate a TypedArray along with a cached byte length of the viewed buffer. It is used to help ensure there is a single ReadSharedMemory event of the byte length data block when the viewed buffer is a growable SharedArrayBuffer.</p>
+        <p>TypedArray With Buffer Witness Records have the fields listed in <emu-xref href="#table-typedarray-with-buffer-witness-record-fields"></emu-xref>.</p>
+        <emu-table id="table-typedarray-with-buffer-witness-record-fields" oldids="table-integer-indexed-object-with-buffer-witness-record-fields" caption="TypedArray With Buffer Witness Record Fields">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Field Name
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Meaning
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                [[Object]]
+              </td>
+              <td>
+                a TypedArray
+              </td>
+              <td>
+                The TypedArray whose buffer's byte length is loaded.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[CachedBufferByteLength]]
+              </td>
+              <td>
+                a non-negative integer or ~detached~
+              </td>
+              <td>
+                The byte length of the object's [[ViewedArrayBuffer]] when the Record was created.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-maketypedarraywithbufferwitnessrecord" oldids="sec-makeintegerindexedobjectwithbufferwitnessrecord" type="abstract operation">
+        <h1>
+          MakeTypedArrayWithBufferWitnessRecord (
+            _obj_: a TypedArray,
+            _order_: ~seq-cst~ or ~unordered~,
+          ): a TypedArray With Buffer Witness Record
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Let _buffer_ be _obj_.[[ViewedArrayBuffer]].
+          1. If IsDetachedBuffer(_buffer_) is *true*, then
+            1. Let _byteLength_ be ~detached~.
+          1. Else,
+            1. Let _byteLength_ be ArrayBufferByteLength(_buffer_, _order_).
+          1. Return the TypedArray With Buffer Witness Record { [[Object]]: _obj_, [[CachedBufferByteLength]]: _byteLength_ }.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarraycreate" oldids="sec-integerindexedobjectcreate" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of new TypedArrays.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _internalSlotsList_ be « [[Prototype]], [[Extensible]], [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], [[ArrayLength]] ».
+          1. Let _A_ be MakeBasicObject(_internalSlotsList_).
+          1. Set _A_.[[PreventExtensions]] as specified in <emu-xref href="#sec-typedarray-preventextensions"></emu-xref>.
+          1. Set _A_.[[GetOwnProperty]] as specified in <emu-xref href="#sec-typedarray-getownproperty"></emu-xref>.
+          1. Set _A_.[[HasProperty]] as specified in <emu-xref href="#sec-typedarray-hasproperty"></emu-xref>.
+          1. Set _A_.[[DefineOwnProperty]] as specified in <emu-xref href="#sec-typedarray-defineownproperty"></emu-xref>.
+          1. Set _A_.[[Get]] as specified in <emu-xref href="#sec-typedarray-get"></emu-xref>.
+          1. Set _A_.[[Set]] as specified in <emu-xref href="#sec-typedarray-set"></emu-xref>.
+          1. Set _A_.[[Delete]] as specified in <emu-xref href="#sec-typedarray-delete"></emu-xref>.
+          1. Set _A_.[[OwnPropertyKeys]] as specified in <emu-xref href="#sec-typedarray-ownpropertykeys"></emu-xref>.
+          1. Set _A_.[[Prototype]] to _prototype_.
+          1. Return _A_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarraybytelength" oldids="sec-integerindexedobjectbytelength" type="abstract operation">
+        <h1>
+          TypedArrayByteLength (
+            _taRecord_: a TypedArray With Buffer Witness Record,
+          ): a non-negative integer
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: IsTypedArrayOutOfBounds(_taRecord_) is *false*.
+          1. Let _O_ be _taRecord_.[[Object]].
+          1. If _O_.[[ByteLength]] is not ~auto~, return _O_.[[ByteLength]].
+          1. Let _length_ be TypedArrayLength(_taRecord_).
+          1. Let _elementSize_ be TypedArrayElementSize(_O_).
+          1. NOTE: The returned byte length is always an integer multiple of _elementSize_, even when the underlying buffer has been resized to a non-integer multiple.
+          1. Return _length_ × _elementSize_.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarraylength" oldids="sec-integerindexedobjectlength" type="abstract operation">
+        <h1>
+          TypedArrayLength (
+            _taRecord_: a TypedArray With Buffer Witness Record,
+          ): a non-negative integer
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          1. Assert: IsTypedArrayOutOfBounds(_taRecord_) is *false*.
+          1. Let _O_ be _taRecord_.[[Object]].
+          1. If _O_.[[ArrayLength]] is not ~auto~, return _O_.[[ArrayLength]].
+          1. Assert: IsFixedLengthArrayBuffer(_O_.[[ViewedArrayBuffer]]) is *false*.
+          1. Let _byteOffset_ be _O_.[[ByteOffset]].
+          1. Let _elementSize_ be TypedArrayElementSize(_O_).
+          1. Let _byteLength_ be _taRecord_.[[CachedBufferByteLength]].
+          1. Assert: _byteLength_ is not ~detached~.
+          1. Return floor((_byteLength_ - _byteOffset_) / _elementSize_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-istypedarrayoutofbounds" oldids="sec-isintegerindexedobjectoutofbounds" type="abstract operation">
+        <h1>
+          IsTypedArrayOutOfBounds (
+            _taRecord_: a TypedArray With Buffer Witness Record,
+          ): a Boolean
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It checks if any of the object's numeric properties reference a value at an index not contained within the underlying buffer's bounds.</dd>
+        </dl>
+        <emu-alg>
+          1. Let _O_ be _taRecord_.[[Object]].
+          1. Let _bufferByteLength_ be _taRecord_.[[CachedBufferByteLength]].
+          1. If IsDetachedBuffer(_O_.[[ViewedArrayBuffer]]) is *true*, then
+            1. Assert: _bufferByteLength_ is ~detached~.
+            1. Return *true*.
+          1. Assert: _bufferByteLength_ is a non-negative integer.
+          1. Let _byteOffsetStart_ be _O_.[[ByteOffset]].
+          1. If _O_.[[ArrayLength]] is ~auto~, then
+            1. Let _byteOffsetEnd_ be _bufferByteLength_.
+          1. Else,
+            1. Let _elementSize_ be TypedArrayElementSize(_O_).
+            1. Let _arrayByteLength_ be _O_.[[ArrayLength]] × _elementSize_.
+            1. Let _byteOffsetEnd_ be _byteOffsetStart_ + _arrayByteLength_.
+          1. NOTE: A 0-length TypedArray whose [[ByteOffset]] is _bufferByteLength_ is not considered out-of-bounds.
+          1. If _byteOffsetStart_ > _bufferByteLength_ or _byteOffsetEnd_ > _bufferByteLength_, return *true*.
+          1. Return *false*.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-istypedarrayfixedlength" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-isvalidintegerindex" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarraygetelement" oldids="sec-integerindexedelementget" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-typedarraysetelement" oldids="sec-integerindexedelementset" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>This operation always appears to succeed, but it has no effect when attempting to write past the end of a TypedArray or to a TypedArray which is backed by a detached ArrayBuffer.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-isarraybufferviewoutofbounds" type="abstract operation">
+        <h1>
+          IsArrayBufferViewOutOfBounds (
+            _O_: a TypedArray or a DataView,
+          ): a Boolean
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It checks if either any of a TypedArray's numeric properties or a DataView object's methods can reference a value at an index not contained within the underlying data block's bounds. This abstract operation exists as a convenience for upstream specifications.</dd>
+        </dl>
+        <emu-alg>
+          1. If _O_ has a [[DataView]] internal slot, then
+            1. Let _viewRecord_ be MakeDataViewWithBufferWitnessRecord(_O_, ~seq-cst~).
+            1. Return IsViewOutOfBounds(_viewRecord_).
+          1. Let _taRecord_ be MakeTypedArrayWithBufferWitnessRecord(_O_, ~seq-cst~).
+          1. Return IsTypedArrayOutOfBounds(_taRecord_).
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-module-namespace-exotic-objects">
+      <h1>Module Namespace Exotic Objects</h1>
+      <p>A module namespace exotic object is an exotic object that exposes the bindings exported from an ECMAScript |Module| (See <emu-xref href="#sec-exports"></emu-xref>). There is a one-to-one correspondence between the String-keyed own properties of a module namespace exotic object and the binding names exported by the |Module|. The exported bindings include any bindings that are indirectly exported using `export *` export items. Each String-valued own property key is the StringValue of the corresponding exported binding name. These are the only String-keyed properties of a module namespace exotic object. Each such property has the attributes { [[Writable]]: *true*, [[Enumerable]]: *true*, [[Configurable]]: *false* }. Module namespace exotic objects are not extensible.</p>
+      <p>An object is a <dfn id="module-namespace-exotic-object" variants="module namespace exotic objects">module namespace exotic object</dfn> if its [[GetPrototypeOf]], [[SetPrototypeOf]], [[IsExtensible]], [[PreventExtensions]], [[GetOwnProperty]], [[DefineOwnProperty]], [[HasProperty]], [[Get]], [[Set]], [[Delete]], and [[OwnPropertyKeys]] internal methods use the definitions in this section, and its other essential internal methods use the definitions found in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>. These methods are installed by ModuleNamespaceCreate.</p>
+      <p>Module namespace exotic objects have the internal slots defined in <emu-xref href="#table-internal-slots-of-module-namespace-exotic-objects"></emu-xref>.</p>
+      <emu-table id="table-internal-slots-of-module-namespace-exotic-objects" caption="Internal Slots of Module Namespace Exotic Objects" oldids="table-29">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Internal Slot
+              </th>
+              <th>
+                Type
+              </th>
+              <th>
+                Description
+              </th>
+            </tr>
+          </thead>
+          <tr>
+            <td>
+              [[Module]]
+            </td>
+            <td>
+              a Module Record
+            </td>
+            <td>
+              The Module Record whose exports this namespace exposes.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              [[Exports]]
+            </td>
+            <td>
+              a List of Strings
+            </td>
+            <td>
+              A List whose elements are the String values of the exported names exposed as own properties of this object. The list is sorted according to lexicographic code unit order.
+            </td>
+          </tr>
+        </table>
+      </emu-table>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-getprototypeof" type="internal method">
+        <h1>{{header}}</h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-setprototypeof-v" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-isextensible" type="internal method">
+        <h1>{{header}}</h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-preventextensions" type="internal method">
+        <h1>{{header}}</h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-getownproperty-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-defineownproperty-p-desc" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-hasproperty-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-get-p-receiver" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>ResolveExport is side-effect free. Each time this operation is called with a specific _exportName_, _resolveSet_ pair as arguments it must return the same result. An implementation might choose to pre-compute or cache the ResolveExport results for the [[Exports]] of each module namespace exotic object.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-set-p-v-receiver" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-delete-p" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-module-namespace-exotic-objects-ownpropertykeys" type="internal method">
+        <h1>{{header}}</h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-modulenamespacecreate" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It is used to specify the creation of new module namespace exotic objects.</dd>
+        </dl>
+        <emu-alg>
+          1. Assert: _module_.[[Namespace]] is ~empty~.
+          1. Let _internalSlotsList_ be the internal slots listed in <emu-xref href="#table-internal-slots-of-module-namespace-exotic-objects"></emu-xref>.
+          1. Let _M_ be MakeBasicObject(_internalSlotsList_).
+          1. Set _M_'s essential internal methods to the definitions specified in <emu-xref href="#sec-module-namespace-exotic-objects"></emu-xref>.
+          1. Set _M_.[[Module]] to _module_.
+          1. Let _sortedExports_ be a List whose elements are the elements of _exports_, sorted according to lexicographic code unit order.
+          1. Set _M_.[[Exports]] to _sortedExports_.
+          1. Create own properties of _M_ corresponding to the definitions in <emu-xref href="#sec-module-namespace-objects"></emu-xref>.
+          1. Set _module_.[[Namespace]] to _M_.
+          1. Return _M_.
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-immutable-prototype-exotic-objects">
+      <h1>Immutable Prototype Exotic Objects</h1>
+      <p>An immutable prototype exotic object is an exotic object that has a [[Prototype]] internal slot that will not change once it is initialized.</p>
+
+      <p>An object is an <dfn id="immutable-prototype-exotic-object" variants="immutable prototype exotic objects">immutable prototype exotic object</dfn> if its [[SetPrototypeOf]] internal method uses the following implementation. (Its other essential internal methods may use any implementation, depending on the specific immutable prototype exotic object in question.)</p>
+
+      <emu-note>
+        <p>Unlike other exotic objects, there is not a dedicated creation abstract operation provided for immutable prototype exotic objects. This is because they are only used by %Object.prototype% and by host environments, and in host environments, the relevant objects are potentially exotic in other ways and thus need their own dedicated creation operation.</p>
+      </emu-note>
+
+      <emu-clause id="sec-immutable-prototype-exotic-objects-setprototypeof-v" type="internal method">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>for</dt>
+          <dd>{{for}}</dd>
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-set-immutable-prototype" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

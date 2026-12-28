@@ -1,0 +1,533 @@
+  <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots">
+    <h1>Proxy Object Internal Methods and Internal Slots</h1>
+    <p>A Proxy object is an exotic object whose essential internal methods are partially implemented using ECMAScript code. Every Proxy object has an internal slot called [[ProxyHandler]]. The value of [[ProxyHandler]] is an object, called the proxy's <em>handler object</em>, or *null*. Methods (see <emu-xref href="#table-proxy-handler-methods"></emu-xref>) of a handler object may be used to augment the implementation for one or more of the Proxy object's internal methods. Every Proxy object also has an internal slot called [[ProxyTarget]] whose value is either an object or *null*. This object is called the proxy's <em>target object</em>.</p>
+
+    <p>An object is a <dfn id="proxy-exotic-object" variants="Proxy exotic objects">Proxy exotic object</dfn> if its essential internal methods (including [[Call]] and [[Construct]], if applicable) use the definitions in this section. These internal methods are installed in ProxyCreate.</p>
+
+    <emu-table id="table-proxy-handler-methods" caption="Proxy Handler Methods" oldids="table-30">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              Internal Method
+            </th>
+            <th>
+              Handler Method
+            </th>
+          </tr>
+        </thead>
+        <tr>
+          <td>
+            [[GetPrototypeOf]]
+          </td>
+          <td>
+            `getPrototypeOf`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[SetPrototypeOf]]
+          </td>
+          <td>
+            `setPrototypeOf`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[IsExtensible]]
+          </td>
+          <td>
+            `isExtensible`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[PreventExtensions]]
+          </td>
+          <td>
+            `preventExtensions`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[GetOwnProperty]]
+          </td>
+          <td>
+            `getOwnPropertyDescriptor`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[DefineOwnProperty]]
+          </td>
+          <td>
+            `defineProperty`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[HasProperty]]
+          </td>
+          <td>
+            `has`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[Get]]
+          </td>
+          <td>
+            `get`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[Set]]
+          </td>
+          <td>
+            `set`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[Delete]]
+          </td>
+          <td>
+            `deleteProperty`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[OwnPropertyKeys]]
+          </td>
+          <td>
+            `ownKeys`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[Call]]
+          </td>
+          <td>
+            `apply`
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[Construct]]
+          </td>
+          <td>
+            `construct`
+          </td>
+        </tr>
+      </table>
+    </emu-table>
+    <p>When a handler method is called to provide the implementation of a Proxy object internal method, the handler method is passed the proxy's target object as a parameter. A proxy's handler object does not necessarily have a method corresponding to every essential internal method. Invoking an internal method on the proxy results in the invocation of the corresponding internal method on the proxy's target object if the handler object does not have a method corresponding to the internal trap.</p>
+    <p>The [[ProxyHandler]] and [[ProxyTarget]] internal slots of a Proxy object are always initialized when the object is created and typically may not be modified. Some Proxy objects are created in a manner that permits them to be subsequently <em>revoked</em>. When a proxy is revoked, its [[ProxyHandler]] and [[ProxyTarget]] internal slots are set to *null* causing subsequent invocations of internal methods on that Proxy object to throw a *TypeError* exception.</p>
+    <p>Because Proxy objects permit the implementation of internal methods to be provided by arbitrary ECMAScript code, it is possible to define a Proxy object whose handler methods violates the invariants defined in <emu-xref href="#sec-invariants-of-the-essential-internal-methods"></emu-xref>. Some of the internal method invariants defined in <emu-xref href="#sec-invariants-of-the-essential-internal-methods"></emu-xref> are essential integrity invariants. These invariants are explicitly enforced by the Proxy object internal methods specified in this section. An ECMAScript implementation must be robust in the presence of all possible invariant violations.</p>
+    <p>In the following algorithm descriptions, assume _O_ is an ECMAScript Proxy object, _P_ is a property key value, _V_ is any ECMAScript language value and _Desc_ is a Property Descriptor record.</p>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-getprototypeof" type="internal method">
+      <h1>{{header}}</h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[GetPrototypeOf]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[GetPrototypeOf]] must be either an Object or *null*.
+          </li>
+          <li>
+            If the target object is not extensible, [[GetPrototypeOf]] applied to the Proxy object must return the same value as [[GetPrototypeOf]] applied to the Proxy object's target object.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-setprototypeof-v" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[SetPrototypeOf]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[SetPrototypeOf]] is a Boolean value.
+          </li>
+          <li>
+            If the target object is not extensible, the argument value must be the same as the result of [[GetPrototypeOf]] applied to target object.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-isextensible" type="internal method">
+      <h1>{{header}}</h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[IsExtensible]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[IsExtensible]] is a Boolean value.
+          </li>
+          <li>
+            [[IsExtensible]] applied to the Proxy object must return the same value as [[IsExtensible]] applied to the Proxy object's target object with the same argument.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-preventextensions" type="internal method">
+      <h1>{{header}}</h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[PreventExtensions]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[PreventExtensions]] is a Boolean value.
+          </li>
+          <li>
+            [[PreventExtensions]] applied to the Proxy object only returns *true* if [[IsExtensible]] applied to the Proxy object's target object is *false*.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-getownproperty-p" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[GetOwnProperty]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[GetOwnProperty]] must be either an Object or *undefined*.
+          </li>
+          <li>
+            A property cannot be reported as non-existent, if it exists as a non-configurable own property of the target object.
+          </li>
+          <li>
+            A property cannot be reported as non-existent, if it exists as an own property of a non-extensible target object.
+          </li>
+          <li>
+            A property cannot be reported as existent, if it does not exist as an own property of the target object and the target object is not extensible.
+          </li>
+          <li>
+            A property cannot be reported as non-configurable, unless it exists as a non-configurable own property of the target object.
+          </li>
+          <li>
+            A property cannot be reported as both non-configurable and non-writable, unless it exists as a non-configurable, non-writable own property of the target object.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-defineownproperty-p-desc" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[DefineOwnProperty]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[DefineOwnProperty]] is a Boolean value.
+          </li>
+          <li>
+            A property cannot be added, if the target object is not extensible.
+          </li>
+          <li>
+            A property cannot be non-configurable, unless there exists a corresponding non-configurable own property of the target object.
+          </li>
+          <li>
+            A non-configurable property cannot be non-writable, unless there exists a corresponding non-configurable, non-writable own property of the target object.
+          </li>
+          <li>
+            If a property has a corresponding target object property then applying the Property Descriptor of the property to the target object using [[DefineOwnProperty]] will not throw an exception.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-hasproperty-p" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[HasProperty]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[HasProperty]] is a Boolean value.
+          </li>
+          <li>
+            A property cannot be reported as non-existent, if it exists as a non-configurable own property of the target object.
+          </li>
+          <li>
+            A property cannot be reported as non-existent, if it exists as an own property of the target object and the target object is not extensible.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-get-p-receiver" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[Get]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The value reported for a property must be the same as the value of the corresponding target object property if the target object property is a non-writable, non-configurable own data property.
+          </li>
+          <li>
+            The value reported for a property must be *undefined* if the corresponding target object property is a non-configurable own accessor property that has *undefined* as its [[Get]] attribute.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-set-p-v-receiver" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[Set]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[Set]] is a Boolean value.
+          </li>
+          <li>
+            Cannot change the value of a property to be different from the value of the corresponding target object property if the corresponding target object property is a non-writable, non-configurable own data property.
+          </li>
+          <li>
+            Cannot set the value of a property if the corresponding target object property is a non-configurable own accessor property that has *undefined* as its [[Set]] attribute.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-delete-p" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>[[Delete]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[Delete]] is a Boolean value.
+          </li>
+          <li>
+            A property cannot be reported as deleted, if it exists as a non-configurable own property of the target object.
+          </li>
+          <li>
+            A property cannot be reported as deleted, if it exists as an own property of the target object and the target object is non-extensible.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys" type="internal method">
+      <h1>{{header}}</h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        1. Perform ? ValidateNonRevokedProxy(_O_).
+        1. Let _target_ be _O_.[[ProxyTarget]].
+        1. Let _handler_ be _O_.[[ProxyHandler]].
+        1. Assert: _handler_ is an Object.
+        1. Let _trap_ be ? GetMethod(_handler_, *"ownKeys"*).
+        1. If _trap_ is *undefined*, then
+          1. Return ? <emu-meta effects="user-code">_target_.[[OwnPropertyKeys]]()</emu-meta>.
+        1. Let _trapResultArray_ be ? Call(_trap_, _handler_, « _target_ »).
+        1. Let _trapResult_ be ? CreateListFromArrayLike(_trapResultArray_, ~property-key~).
+        1. If _trapResult_ contains any duplicate entries, throw a *TypeError* exception.
+        1. Let _extensibleTarget_ be ? IsExtensible(_target_).
+        1. Let _targetKeys_ be ? <emu-meta effects="user-code">_target_.[[OwnPropertyKeys]]()</emu-meta>.
+        1. Assert: _targetKeys_ is a List of property keys.
+        1. Assert: _targetKeys_ contains no duplicate entries.
+        1. Let _targetConfigurableKeys_ be a new empty List.
+        1. Let _targetNonconfigurableKeys_ be a new empty List.
+        1. For each element _key_ of _targetKeys_, do
+          1. Let _desc_ be ? <emu-meta effects="user-code">_target_.[[GetOwnProperty]](_key_)</emu-meta>.
+          1. If _desc_ is not *undefined* and _desc_.[[Configurable]] is *false*, then
+            1. Append _key_ to _targetNonconfigurableKeys_.
+          1. Else,
+            1. Append _key_ to _targetConfigurableKeys_.
+        1. If _extensibleTarget_ is *true* and _targetNonconfigurableKeys_ is empty, then
+          1. Return _trapResult_.
+        1. Let _uncheckedResultKeys_ be a List whose elements are the elements of _trapResult_.
+        1. For each element _key_ of _targetNonconfigurableKeys_, do
+          1. If _uncheckedResultKeys_ does not contain _key_, throw a *TypeError* exception.
+          1. Remove _key_ from _uncheckedResultKeys_.
+        1. If _extensibleTarget_ is *true*, return _trapResult_.
+        1. For each element _key_ of _targetConfigurableKeys_, do
+          1. If _uncheckedResultKeys_ does not contain _key_, throw a *TypeError* exception.
+          1. Remove _key_ from _uncheckedResultKeys_.
+        1. If _uncheckedResultKeys_ is not empty, throw a *TypeError* exception.
+        1. Return _trapResult_.
+      </emu-alg>
+      <emu-note>
+        <p>[[OwnPropertyKeys]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[OwnPropertyKeys]] is a List.
+          </li>
+          <li>
+            The returned List contains no duplicate entries.
+          </li>
+          <li>
+            Each element of the returned List is a property key.
+          </li>
+          <li>
+            The result List must contain the keys of all non-configurable own properties of the target object.
+          </li>
+          <li>
+            If the target object is not extensible, then the result List must contain all the keys of the own properties of the target object and no other values.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-call-thisargument-argumentslist" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>A Proxy exotic object only has a [[Call]] internal method if the initial value of its [[ProxyTarget]] internal slot is an object that has a [[Call]] internal method.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-proxy-object-internal-methods-and-internal-slots-construct-argumentslist-newtarget" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>A Proxy exotic object only has a [[Construct]] internal method if the initial value of its [[ProxyTarget]] internal slot is an object that has a [[Construct]] internal method.</p>
+      </emu-note>
+      <emu-note>
+        <p>[[Construct]] for Proxy objects enforces the following invariants:</p>
+        <ul>
+          <li>
+            The result of [[Construct]] must be an Object.
+          </li>
+        </ul>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-validatenonrevokedproxy" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It throws a *TypeError* exception if _proxy_ has been revoked.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-proxycreate" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It is used to specify the creation of new Proxy objects.</dd>
+      </dl>
+      <emu-alg>
+        1. If _target_ is not an Object, throw a *TypeError* exception.
+        1. If _handler_ is not an Object, throw a *TypeError* exception.
+        1. Let _P_ be MakeBasicObject(« [[ProxyHandler]], [[ProxyTarget]] »).
+        1. Set _P_'s essential internal methods, except for [[Call]] and [[Construct]], to the definitions specified in <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots"></emu-xref>.
+        1. If IsCallable(_target_) is *true*, then
+          1. Set _P_.[[Call]] as specified in <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots-call-thisargument-argumentslist"></emu-xref>.
+          1. If IsConstructor(_target_) is *true*, then
+            1. Set _P_.[[Construct]] as specified in <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots-construct-argumentslist-newtarget"></emu-xref>.
+        1. Set _P_.[[ProxyTarget]] to _target_.
+        1. Set _P_.[[ProxyHandler]] to _handler_.
+        1. Return _P_.
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

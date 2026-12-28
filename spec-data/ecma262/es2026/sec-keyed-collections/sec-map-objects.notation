@@ -1,0 +1,207 @@
+clause sec-map-iterable
+
+  function Map(optional iterable)
+    if NewTarget is undefined then throw TypeError
+    let map = ? OrdinaryCreateFromConstructor(NewTarget, "%Map.prototype%", « [[MapData]] »)
+    set map.[[MapData]] = « »
+    if iterable is one of (undefined, null) then return map
+    let adder = ? Get(map, "set")
+    if IsCallable(adder) is false then throw TypeError
+    return ? AddEntriesFromIterable(map, iterable, adder)
+
+clause sec-add-entries-from-iterable
+
+  operation AddEntriesFromIterable(target: Object, iterable: language value except undefined | null, adder: function object): normal(language value) | throw
+    let iteratorRecord = ? GetIterator(iterable, ~sync~)
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then return target
+      if next is not an Object then
+        let error = ThrowCompletion(#newError(~TypeError~))
+        return ? IteratorClose(iteratorRecord, error)
+      let k = Completion(Get(next, "0"))
+      IfAbruptCloseIterator(k, iteratorRecord)
+      let v = Completion(Get(next, "1"))
+      IfAbruptCloseIterator(v, iteratorRecord)
+      let status = Completion(Call(adder, target, « k, v »))
+      IfAbruptCloseIterator(status, iteratorRecord)
+
+clause sec-map.groupby
+
+  function Map.groupBy(items, callback)
+    let groups = ? GroupBy(items, callback, ~collection~)
+    let map = ! Construct(%Map%)
+    for each g in groups
+      let elements = CreateArrayFromList(g.[[Elements]])
+      let entry = Record { [[Key]]: g.[[Key]], [[Value]]: elements }
+      #append(entry, map.[[MapData]])
+    return map
+
+clause sec-get-map-%symbol.species%
+
+  function get Map [ %Symbol.species% ]
+    return this
+
+clause sec-map.prototype.clear
+
+  function Map.prototype.clear()
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    for each p in M.[[MapData]]
+      set p.[[Key]] = ~empty~
+      set p.[[Value]] = ~empty~
+    return undefined
+
+clause sec-map.prototype.delete
+
+  function Map.prototype.delete(key)
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    set key = CanonicalizeKeyedCollectionKey(key)
+    for each p in M.[[MapData]]
+      if p.[[Key]] is not ~empty~ and SameValue(p.[[Key]], key) is true then
+        set p.[[Key]] = ~empty~
+        set p.[[Value]] = ~empty~
+        return true
+    return false
+
+clause sec-map.prototype.entries
+
+  function Map.prototype.entries()
+    let M = this
+    return ? CreateMapIterator(M, ~key+value~)
+
+clause sec-map.prototype.foreach
+
+  function Map.prototype.forEach(callback, optional thisArg)
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    if IsCallable(callback) is false then throw TypeError
+    let entries = M.[[MapData]]
+    let numEntries = #listLength(entries)
+    let index = 0
+    while index < numEntries
+      let e = entries[index]
+      set index = index + 1
+      if e.[[Key]] is not ~empty~ then
+        perform ? Call(callback, thisArg, « e.[[Value]], e.[[Key]], M »)
+        note "The number of elements in _entries_ may have increased during execution of _callback_."
+        set numEntries = #listLength(entries)
+    return undefined
+
+clause sec-map.prototype.get
+
+  function Map.prototype.get(key)
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    set key = CanonicalizeKeyedCollectionKey(key)
+    for each p in M.[[MapData]]
+      if p.[[Key]] is not ~empty~ and SameValue(p.[[Key]], key) is true then return p.[[Value]]
+    return undefined
+
+clause sec-map.prototype.getorinsert
+
+  function Map.prototype.getOrInsert(key, value)
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    set key = CanonicalizeKeyedCollectionKey(key)
+    for each p in M.[[MapData]]
+      if p.[[Key]] is not ~empty~ and SameValue(p.[[Key]], key) is true then return p.[[Value]]
+    let p = Record { [[Key]]: key, [[Value]]: value }
+    #append(p, M.[[MapData]])
+    return value
+
+clause sec-map.prototype.getorinsertcomputed
+
+  function Map.prototype.getOrInsertComputed(key, callback)
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    if IsCallable(callback) is false then throw TypeError
+    set key = CanonicalizeKeyedCollectionKey(key)
+    for each p in M.[[MapData]]
+      if p.[[Key]] is not ~empty~ and SameValue(p.[[Key]], key) is true then return p.[[Value]]
+    let value = ? Call(callback, undefined, « key »)
+    note "The Map may have been modified during execution of _callback_."
+    for each p in M.[[MapData]]
+      if p.[[Key]] is not ~empty~ and SameValue(p.[[Key]], key) is true then
+        set p.[[Value]] = value
+        return value
+    let p = Record { [[Key]]: key, [[Value]]: value }
+    #append(p, M.[[MapData]])
+    return value
+
+clause sec-map.prototype.has
+
+  function Map.prototype.has(key)
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    set key = CanonicalizeKeyedCollectionKey(key)
+    for each p in M.[[MapData]]
+      if p.[[Key]] is not ~empty~ and SameValue(p.[[Key]], key) is true then return true
+    return false
+
+clause sec-map.prototype.keys
+
+  function Map.prototype.keys()
+    let M = this
+    return ? CreateMapIterator(M, ~key~)
+
+clause sec-map.prototype.set
+
+  function Map.prototype.set(key, value)
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    set key = CanonicalizeKeyedCollectionKey(key)
+    for each p in M.[[MapData]]
+      if p.[[Key]] is not ~empty~ and SameValue(p.[[Key]], key) is true then
+        set p.[[Value]] = value
+        return M
+    let p = Record { [[Key]]: key, [[Value]]: value }
+    #append(p, M.[[MapData]])
+    return M
+
+clause sec-get-map.prototype.size
+
+  function get Map.prototype.size
+    let M = this
+    perform ? RequireInternalSlot(M, [[MapData]])
+    let count = 0
+    for each p in M.[[MapData]]
+      if p.[[Key]] is not ~empty~ then set count = count + 1
+    return #toNumber(count)
+
+clause sec-map.prototype.values
+
+  function Map.prototype.values()
+    let M = this
+    return ? CreateMapIterator(M, ~value~)
+
+clause sec-createmapiterator
+
+  operation CreateMapIterator(map: language value, kind: ~key+value~ | ~key~ | ~value~): normal(Generator) | throw
+    perform ? RequireInternalSlot(map, [[MapData]])
+    let closure = closure() captures (map, kind)
+      let entries = map.[[MapData]]
+      let index = 0
+      let numEntries = #listLength(entries)
+      while index < numEntries
+        let e = entries[index]
+        set index = index + 1
+        if e.[[Key]] is not ~empty~ then
+          if kind is ~key~ then
+            let result = e.[[Key]]
+          else if kind is ~value~ then
+            let result = e.[[Value]]
+          else
+            assert kind is ~key+value~
+            let result = CreateArrayFromList(« e.[[Key]], e.[[Value]] »)
+          perform ? GeneratorYield(CreateIteratorResultObject(result, false))
+          note "The number of elements in _entries_ may have increased while execution of this abstract operation was paused by GeneratorYield."
+          set numEntries = #listLength(entries)
+      return NormalCompletion(~unused~)
+    return CreateIteratorFromClosure(closure, "%MapIteratorPrototype%", %MapIteratorPrototype%)
+
+clause sec-%mapiteratorprototype%.next
+
+  function %MapIteratorPrototype%.next()
+    untranscribed

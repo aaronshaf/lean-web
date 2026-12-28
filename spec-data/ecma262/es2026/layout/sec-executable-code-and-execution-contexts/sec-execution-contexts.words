@@ -1,0 +1,3 @@
+sec-getactivescriptormodule 1 3 1=none-exists
+sec-resolvebinding 1 returns 0=either
+sec-resolvethisbinding 1 returns 0=either

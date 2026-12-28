@@ -1,0 +1,48 @@
+clause sec-bigint-constructor-number-value
+
+  function BigInt(value)
+    if NewTarget is not undefined then throw TypeError
+    let prim = ? ToPrimitive(value, ~number~)
+    if prim is a Number then return ? NumberToBigInt(prim)
+    return ? ToBigInt(prim)
+
+clause sec-numbertobigint
+
+  operation NumberToBigInt(number: Number): normal(BigInt) | throw
+    if number is not an integral Number then throw RangeError
+    return #toBigInt(#toMath(number))
+
+clause sec-bigint.asintn
+
+  function BigInt.asIntN(bits, bigint)
+    set bits = ? ToIndex(bits)
+    set bigint = ? ToBigInt(bigint)
+    let mod = #toMath(bigint) modulo 2 ^ bits
+    if mod >= 2 ^ (bits - 1) then return #toBigInt(mod - 2 ^ bits)
+    return #toBigInt(mod)
+
+clause sec-bigint.asuintn
+
+  function BigInt.asUintN(bits, bigint)
+    set bits = ? ToIndex(bits)
+    set bigint = ? ToBigInt(bigint)
+    return #toBigInt(#toMath(bigint) modulo 2 ^ bits)
+
+clause sec-bigint.prototype.tostring
+
+  function BigInt.prototype.toString(optional radix)
+    untranscribed
+
+clause sec-bigint.prototype.valueof
+
+  function BigInt.prototype.valueOf()
+    untranscribed
+
+clause sec-thisbigintvalue
+
+  operation ThisBigIntValue(value: language value): normal(BigInt) | throw
+    if value is a BigInt then return value
+    if value is an Object and value has slot [[BigIntData]] then
+      assert value.[[BigIntData]] is a BigInt
+      return value.[[BigIntData]]
+    throw TypeError

@@ -1,0 +1,6 @@
+clause sec-host-cleanup-finalization-registry
+
+  host operation HostEnqueueFinalizationRegistryCleanupJob(finalizationRegistry: FinalizationRegistry): ~unused~
+    let cleanupResult = Completion(CleanupFinalizationRegistry(finalizationRegistry))
+    if cleanupResult is an abrupt then perform HostReportCleanupError(cleanupResult)
+    return ~unused~

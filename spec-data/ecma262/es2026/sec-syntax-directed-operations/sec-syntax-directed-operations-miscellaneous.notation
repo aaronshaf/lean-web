@@ -1,0 +1,337 @@
+clause sec-runtime-semantics-instantiatefunctionobject
+
+  sdo InstantiateFunctionObject(env: Environment Record, privateEnv: PrivateEnvironment Record | null): ECMAScript function object
+
+  rule FunctionDeclaration : `function` BindingIdentifier `(` FormalParameters `)` `{` FunctionBody `}`
+  rule FunctionDeclaration : `function` `(` FormalParameters `)` `{` FunctionBody `}`
+    return InstantiateOrdinaryFunctionObject of symbol |FunctionDeclaration| with (env, privateEnv)
+
+  rule GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
+  rule GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
+    return InstantiateGeneratorFunctionObject of symbol |GeneratorDeclaration| with (env, privateEnv)
+
+  rule AsyncGeneratorDeclaration : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+  rule AsyncGeneratorDeclaration : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
+    return InstantiateAsyncGeneratorFunctionObject of symbol |AsyncGeneratorDeclaration| with (env, privateEnv)
+
+  rule AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  rule AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    return InstantiateAsyncFunctionObject of symbol |AsyncFunctionDeclaration| with (env, privateEnv)
+
+clause sec-runtime-semantics-bindinginitialization
+
+  sdo BindingInitialization(value: language value, environment: Environment Record | undefined): normal(~unused~) | abrupt
+
+  rule BindingIdentifier : Identifier
+    let name = StringValue of |Identifier|
+    return ? InitializeBoundName(name, value, environment)
+
+  rule BindingIdentifier : `yield`
+    return ? InitializeBoundName("yield", value, environment)
+
+  rule BindingIdentifier : `await`
+    return ? InitializeBoundName("await", value, environment)
+
+  rule BindingPattern : ObjectBindingPattern
+    perform ? RequireObjectCoercible(value)
+    return ? BindingInitialization of |ObjectBindingPattern| with (value, environment)
+
+  rule BindingPattern : ArrayBindingPattern
+    let iteratorRecord = ? GetIterator(value, ~sync~)
+    let result = Completion(IteratorBindingInitialization of |ArrayBindingPattern| with (iteratorRecord, environment))
+    if iteratorRecord.[[Done]] is false then return ? IteratorClose(iteratorRecord, result)
+    return ? result
+
+  rule ObjectBindingPattern : `{` `}`
+    return ~unused~
+
+  rule ObjectBindingPattern : `{` BindingPropertyList `}`
+  rule ObjectBindingPattern : `{` BindingPropertyList `,` `}`
+    perform ? PropertyBindingInitialization of |BindingPropertyList| with (value, environment)
+    return ~unused~
+
+  rule ObjectBindingPattern : `{` BindingRestProperty `}`
+    let excludedNames = « »
+    return ? RestBindingInitialization of |BindingRestProperty| with (value, environment, excludedNames)
+
+  rule ObjectBindingPattern : `{` BindingPropertyList `,` BindingRestProperty `}`
+    let excludedNames = ? PropertyBindingInitialization of |BindingPropertyList| with (value, environment)
+    return ? RestBindingInitialization of |BindingRestProperty| with (value, environment, excludedNames)
+
+clause sec-initializeboundname
+
+  operation InitializeBoundName(name: String, value: language value, environment: Environment Record | undefined): normal(~unused~) | abrupt
+    if environment is not undefined then
+      perform ! environment.InitializeBinding(name, value)
+      return ~unused~
+    let lhs = ? ResolveBinding(name)
+    return ? PutValue(lhs, value)
+
+clause sec-runtime-semantics-iteratorbindinginitialization
+
+  sdo IteratorBindingInitialization(iteratorRecord: Iterator Record, environment: Environment Record | undefined): normal(~unused~) | abrupt
+
+  rule ArrayBindingPattern : `[` `]`
+    return ~unused~
+
+  rule ArrayBindingPattern : `[` Elision `]`
+    return ? IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord)
+
+  rule ArrayBindingPattern : `[` Elision? BindingRestElement `]`
+    if |Elision| is present then
+      perform ? IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord)
+    return ? IteratorBindingInitialization of |BindingRestElement| with (iteratorRecord, environment)
+
+  rule ArrayBindingPattern : `[` BindingElementList `,` Elision `]`
+    perform ? IteratorBindingInitialization of |BindingElementList| with (iteratorRecord, environment)
+    return ? IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord)
+
+  rule ArrayBindingPattern : `[` BindingElementList `,` Elision? BindingRestElement `]`
+    perform ? IteratorBindingInitialization of |BindingElementList| with (iteratorRecord, environment)
+    if |Elision| is present then
+      perform ? IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord)
+    return ? IteratorBindingInitialization of |BindingRestElement| with (iteratorRecord, environment)
+
+  rule BindingElementList : BindingElementList `,` BindingElisionElement
+    perform ? IteratorBindingInitialization of |BindingElementList| with (iteratorRecord, environment)
+    return ? IteratorBindingInitialization of |BindingElisionElement| with (iteratorRecord, environment)
+
+  rule BindingElisionElement : Elision BindingElement
+    perform ? IteratorDestructuringAssignmentEvaluation of |Elision| with (iteratorRecord)
+    return ? IteratorBindingInitialization of |BindingElement| with (iteratorRecord, environment)
+
+  rule SingleNameBinding : BindingIdentifier Initializer?
+    let bindingId = StringValue of |BindingIdentifier|
+    let lhs = ? ResolveBinding(bindingId, environment)
+    let v = undefined
+    if iteratorRecord.[[Done]] is false then
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is not ~done~ then
+        set v = next
+    if |Initializer| is present and v is undefined then
+      if IsAnonymousFunctionDefinition(|Initializer|) is true then
+        set v = ? NamedEvaluation of |Initializer| with (bindingId)
+      else
+        let defaultValue = ? Evaluation of |Initializer|
+        set v = ? GetValue(defaultValue)
+    if environment is undefined then return ? PutValue(lhs, v)
+    return ? InitializeReferencedBinding(lhs, v)
+
+  rule BindingElement : BindingPattern Initializer?
+    let v = undefined
+    if iteratorRecord.[[Done]] is false then
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is not ~done~ then
+        set v = next
+    if |Initializer| is present and v is undefined then
+      let defaultValue = ? Evaluation of |Initializer|
+      set v = ? GetValue(defaultValue)
+    return ? BindingInitialization of |BindingPattern| with (v, environment)
+
+  rule BindingRestElement : `...` BindingIdentifier
+    let lhs = ? ResolveBinding(StringValue of |BindingIdentifier|, environment)
+    let A = ! ArrayCreate(0)
+    let n = 0
+    repeat
+      let next = ~done~
+      if iteratorRecord.[[Done]] is false then
+        set next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then
+        if environment is undefined then return ? PutValue(lhs, A)
+        return ? InitializeReferencedBinding(lhs, A)
+      perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(n)), next)
+      set n = n + 1
+
+  rule BindingRestElement : `...` BindingPattern
+    let A = ! ArrayCreate(0)
+    let n = 0
+    repeat
+      let next = ~done~
+      if iteratorRecord.[[Done]] is false then
+        set next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then
+        return ? BindingInitialization of |BindingPattern| with (A, environment)
+      perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(n)), next)
+      set n = n + 1
+
+  rule FormalParameters : [empty]
+    return ~unused~
+
+  rule FormalParameters : FormalParameterList `,` FunctionRestParameter
+    perform ? IteratorBindingInitialization of |FormalParameterList| with (iteratorRecord, environment)
+    return ? IteratorBindingInitialization of |FunctionRestParameter| with (iteratorRecord, environment)
+
+  rule FormalParameterList : FormalParameterList `,` FormalParameter
+    perform ? IteratorBindingInitialization of |FormalParameterList| with (iteratorRecord, environment)
+    return ? IteratorBindingInitialization of |FormalParameter| with (iteratorRecord, environment)
+
+  rule ArrowParameters : BindingIdentifier
+    let v = undefined
+    assert iteratorRecord.[[Done]] is false
+    let next = ? IteratorStepValue(iteratorRecord)
+    if next is not ~done~ then
+      set v = next
+    return ? BindingInitialization of |BindingIdentifier| with (v, environment)
+
+  rule ArrowParameters : CoverParenthesizedExpressionAndArrowParameterList
+    let formals = #covered(symbol |ArrowFormalParameters|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return ? IteratorBindingInitialization of formals with (iteratorRecord, environment)
+
+  rule AsyncArrowBindingIdentifier : BindingIdentifier
+    let v = undefined
+    assert iteratorRecord.[[Done]] is false
+    let next = ? IteratorStepValue(iteratorRecord)
+    if next is not ~done~ then
+      set v = next
+    return ? BindingInitialization of |BindingIdentifier| with (v, environment)
+
+clause sec-static-semantics-assignmenttargettype
+
+  sdo AssignmentTargetType(): ~simple~ | ~web-compat~ | ~invalid~
+
+  rule IdentifierReference : Identifier
+    if IsStrict(this |IdentifierReference|) is true and StringValue of |Identifier| is one of ("eval", "arguments") then return ~invalid~
+    return ~simple~
+
+  rule IdentifierReference : `yield`
+  rule IdentifierReference : `await`
+  rule CallExpression : CallExpression `[` Expression `]`
+  rule CallExpression : CallExpression `.` IdentifierName
+  rule CallExpression : CallExpression `.` PrivateIdentifier
+  rule MemberExpression : MemberExpression `[` Expression `]`
+  rule MemberExpression : MemberExpression `.` IdentifierName
+  rule MemberExpression : SuperProperty
+  rule MemberExpression : MemberExpression `.` PrivateIdentifier
+    return ~simple~
+
+  rule PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList
+    let expr = #covered(symbol |ParenthesizedExpression|, |CoverParenthesizedExpressionAndArrowParameterList|)
+    return AssignmentTargetType of expr
+
+  rule CallExpression : CoverCallExpressionAndAsyncArrowHead
+  rule CallExpression : CallExpression Arguments
+    [step-assignmenttargettype-web-compat] if #hostSupports(~sec-runtime-errors-for-function-call-assignment-targets~) and IsStrict(this |CallExpression|) is false then
+      return ~web-compat~
+    return ~invalid~
+
+  rule PrimaryExpression : `this`
+  rule PrimaryExpression : Literal
+  rule PrimaryExpression : ArrayLiteral
+  rule PrimaryExpression : ObjectLiteral
+  rule PrimaryExpression : FunctionExpression
+  rule PrimaryExpression : ClassExpression
+  rule PrimaryExpression : GeneratorExpression
+  rule PrimaryExpression : AsyncFunctionExpression
+  rule PrimaryExpression : AsyncGeneratorExpression
+  rule PrimaryExpression : RegularExpressionLiteral
+  rule PrimaryExpression : TemplateLiteral
+  rule CallExpression : SuperCall
+  rule CallExpression : ImportCall
+  rule CallExpression : CallExpression TemplateLiteral
+  rule NewExpression : `new` NewExpression
+  rule MemberExpression : MemberExpression TemplateLiteral
+  rule MemberExpression : `new` MemberExpression Arguments
+  rule NewTarget : `new` `.` `target`
+  rule ImportMeta : `import` `.` `meta`
+  rule LeftHandSideExpression : OptionalExpression
+  rule UpdateExpression : LeftHandSideExpression `++`
+  rule UpdateExpression : LeftHandSideExpression `--`
+  rule UpdateExpression : `++` UnaryExpression
+  rule UpdateExpression : `--` UnaryExpression
+  rule UnaryExpression : `delete` UnaryExpression
+  rule UnaryExpression : `void` UnaryExpression
+  rule UnaryExpression : `typeof` UnaryExpression
+  rule UnaryExpression : `+` UnaryExpression
+  rule UnaryExpression : `-` UnaryExpression
+  rule UnaryExpression : `~` UnaryExpression
+  rule UnaryExpression : `!` UnaryExpression
+  rule UnaryExpression : AwaitExpression
+  rule ExponentiationExpression : UpdateExpression `**` ExponentiationExpression
+  rule MultiplicativeExpression : MultiplicativeExpression MultiplicativeOperator ExponentiationExpression
+  rule AdditiveExpression : AdditiveExpression `+` MultiplicativeExpression
+  rule AdditiveExpression : AdditiveExpression `-` MultiplicativeExpression
+  rule ShiftExpression : ShiftExpression `<<` AdditiveExpression
+  rule ShiftExpression : ShiftExpression `>>` AdditiveExpression
+  rule ShiftExpression : ShiftExpression `>>>` AdditiveExpression
+  rule RelationalExpression : RelationalExpression `<` ShiftExpression
+  rule RelationalExpression : RelationalExpression `>` ShiftExpression
+  rule RelationalExpression : RelationalExpression `<=` ShiftExpression
+  rule RelationalExpression : RelationalExpression `>=` ShiftExpression
+  rule RelationalExpression : RelationalExpression `instanceof` ShiftExpression
+  rule RelationalExpression : RelationalExpression `in` ShiftExpression
+  rule RelationalExpression : PrivateIdentifier `in` ShiftExpression
+  rule EqualityExpression : EqualityExpression `==` RelationalExpression
+  rule EqualityExpression : EqualityExpression `!=` RelationalExpression
+  rule EqualityExpression : EqualityExpression `===` RelationalExpression
+  rule EqualityExpression : EqualityExpression `!==` RelationalExpression
+  rule BitwiseANDExpression : BitwiseANDExpression `&` EqualityExpression
+  rule BitwiseXORExpression : BitwiseXORExpression `^` BitwiseANDExpression
+  rule BitwiseORExpression : BitwiseORExpression `|` BitwiseXORExpression
+  rule LogicalANDExpression : LogicalANDExpression `&&` BitwiseORExpression
+  rule LogicalORExpression : LogicalORExpression `||` LogicalANDExpression
+  rule CoalesceExpression : CoalesceExpressionHead `??` BitwiseORExpression
+  rule ConditionalExpression : ShortCircuitExpression `?` AssignmentExpression `:` AssignmentExpression
+  rule AssignmentExpression : YieldExpression
+  rule AssignmentExpression : ArrowFunction
+  rule AssignmentExpression : AsyncArrowFunction
+  rule AssignmentExpression : LeftHandSideExpression `=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression AssignmentOperator AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `&&=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `||=` AssignmentExpression
+  rule AssignmentExpression : LeftHandSideExpression `??=` AssignmentExpression
+  rule Expression : Expression `,` AssignmentExpression
+    return ~invalid~
+
+clause sec-static-semantics-propname
+
+  sdo PropName(): String | ~empty~
+
+  rule PropertyDefinition : IdentifierReference
+    return StringValue of |IdentifierReference|
+
+  rule PropertyDefinition : `...` AssignmentExpression
+    return ~empty~
+
+  rule PropertyDefinition : PropertyName `:` AssignmentExpression
+    return PropName of |PropertyName|
+
+  rule LiteralPropertyName : IdentifierName
+  rule AttributeKey : IdentifierName
+    return StringValue of |IdentifierName|
+
+  rule LiteralPropertyName : StringLiteral
+  rule AttributeKey : StringLiteral
+    return SV of |StringLiteral|
+
+  rule LiteralPropertyName : NumericLiteral
+    let nbr = NumericValue of |NumericLiteral|
+    return ! ToString(nbr)
+
+  rule ComputedPropertyName : `[` AssignmentExpression `]`
+    return ~empty~
+
+  rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
+  rule MethodDefinition : `get` ClassElementName `(` `)` `{` FunctionBody `}`
+  rule MethodDefinition : `set` ClassElementName `(` PropertySetParameterList `)` `{` FunctionBody `}`
+    return PropName of |ClassElementName|
+
+  rule GeneratorMethod : `*` ClassElementName `(` UniqueFormalParameters `)` `{` GeneratorBody `}`
+    return PropName of |ClassElementName|
+
+  rule AsyncGeneratorMethod : `async` `*` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncGeneratorBody `}`
+    return PropName of |ClassElementName|
+
+  rule ClassElement : ClassStaticBlock
+    return ~empty~
+
+  rule ClassElement : `;`
+    return ~empty~
+
+  rule AsyncMethod : `async` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncFunctionBody `}`
+    return PropName of |ClassElementName|
+
+  rule FieldDefinition : ClassElementName Initializer?
+    return PropName of |ClassElementName|
+
+  rule ClassElementName : PrivateIdentifier
+    return ~empty~

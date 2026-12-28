@@ -1,0 +1,290 @@
+  <emu-clause id="sec-symbol-objects">
+    <h1>Symbol Objects</h1>
+
+    <emu-clause id="sec-symbol-constructor">
+      <h1>The Symbol Constructor</h1>
+      <p>The Symbol constructor:</p>
+      <ul>
+        <li>is <dfn>%Symbol%</dfn>.</li>
+        <li>is the initial value of the *"Symbol"* property of the global object.</li>
+        <li>returns a new Symbol value when called as a function.</li>
+        <li>is not intended to be used with the `new` operator.</li>
+        <li>is not intended to be subclassed.</li>
+        <li>may be used as the value of an `extends` clause of a class definition but a `super` call to it will cause an exception.</li>
+      </ul>
+
+      <emu-clause id="sec-symbol-description" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          1. If NewTarget is not *undefined*, throw a *TypeError* exception.
+          1. If _description_ is *undefined*, let _descString_ be *undefined*.
+          1. Else, let _descString_ be ? ToString(_description_).
+          1. Return a new Symbol whose [[Description]] is _descString_.
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-symbol-constructor">
+      <h1>Properties of the Symbol Constructor</h1>
+      <p>The Symbol constructor:</p>
+      <ul>
+        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>has the following properties:</li>
+      </ul>
+
+      <emu-clause id="sec-symbol.asynciterator">
+        <h1>Symbol.asyncIterator</h1>
+        <p>The initial value of `Symbol.asyncIterator` is the well-known symbol %Symbol.asyncIterator% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.for" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _stringKey_ be ? ToString(_key_).
+          1. For each element _e_ of the GlobalSymbolRegistry List, do
+            1. If _e_.[[Key]] is _stringKey_, return _e_.[[Symbol]].
+          1. Assert: The GlobalSymbolRegistry List does not currently contain an entry for _stringKey_.
+          1. Let _newSymbol_ be a new Symbol whose [[Description]] is _stringKey_.
+          1. Append the GlobalSymbolRegistry Record { [[Key]]: _stringKey_, [[Symbol]]: _newSymbol_ } to the GlobalSymbolRegistry List.
+          1. Return _newSymbol_.
+        </emu-alg>
+        <p>The <dfn>GlobalSymbolRegistry List</dfn> is an append-only List that is globally available. It is shared by all realms. Prior to the evaluation of any ECMAScript code, it is initialized as a new empty List. Elements of the GlobalSymbolRegistry List are Records with the structure defined in <emu-xref href="#table-globalsymbolregistry-record-fields"></emu-xref>.</p>
+        <emu-table id="table-globalsymbolregistry-record-fields" caption="GlobalSymbolRegistry Record Fields" oldids="table-44">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Field Name
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Usage
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                [[Key]]
+              </td>
+              <td>
+                a String
+              </td>
+              <td>
+                A string key used to globally identify a Symbol.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[Symbol]]
+              </td>
+              <td>
+                a Symbol
+              </td>
+              <td>
+                A symbol that can be retrieved from any realm.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.hasinstance">
+        <h1>Symbol.hasInstance</h1>
+        <p>The initial value of `Symbol.hasInstance` is the well-known symbol %Symbol.hasInstance% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.isconcatspreadable">
+        <h1>Symbol.isConcatSpreadable</h1>
+        <p>The initial value of `Symbol.isConcatSpreadable` is the well-known symbol %Symbol.isConcatSpreadable% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.iterator">
+        <h1>Symbol.iterator</h1>
+        <p>The initial value of `Symbol.iterator` is the well-known symbol %Symbol.iterator% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.keyfor" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.match">
+        <h1>Symbol.match</h1>
+        <p>The initial value of `Symbol.match` is the well-known symbol %Symbol.match% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.matchall">
+        <h1>Symbol.matchAll</h1>
+        <p>The initial value of `Symbol.matchAll` is the well-known symbol %Symbol.matchAll% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.prototype">
+        <h1>Symbol.prototype</h1>
+        <p>The initial value of `Symbol.prototype` is the Symbol prototype object.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.replace">
+        <h1>Symbol.replace</h1>
+        <p>The initial value of `Symbol.replace` is the well-known symbol %Symbol.replace% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.search">
+        <h1>Symbol.search</h1>
+        <p>The initial value of `Symbol.search` is the well-known symbol %Symbol.search% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.species">
+        <h1>Symbol.species</h1>
+        <p>The initial value of `Symbol.species` is the well-known symbol %Symbol.species% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.split">
+        <h1>Symbol.split</h1>
+        <p>The initial value of `Symbol.split` is the well-known symbol %Symbol.split% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.toprimitive">
+        <h1>Symbol.toPrimitive</h1>
+        <p>The initial value of `Symbol.toPrimitive` is the well-known symbol %Symbol.toPrimitive% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.tostringtag">
+        <h1>Symbol.toStringTag</h1>
+        <p>The initial value of `Symbol.toStringTag` is the well-known symbol %Symbol.toStringTag% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.unscopables">
+        <h1>Symbol.unscopables</h1>
+        <p>The initial value of `Symbol.unscopables` is the well-known symbol %Symbol.unscopables% (<emu-xref href="#table-well-known-symbols"></emu-xref>).</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-the-symbol-prototype-object">
+      <h1>Properties of the Symbol Prototype Object</h1>
+      <p>The <dfn>Symbol prototype object</dfn>:</p>
+      <ul>
+        <li>is <dfn>%Symbol.prototype%</dfn>.</li>
+        <li>is an ordinary object.</li>
+        <li>is not a Symbol instance and does not have a [[SymbolData]] internal slot.</li>
+        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+      </ul>
+
+      <emu-clause id="sec-symbol.prototype.constructor">
+        <h1>Symbol.prototype.constructor</h1>
+        <p>The initial value of `Symbol.prototype.constructor` is %Symbol%.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.prototype.description" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>`Symbol.prototype.description` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.prototype.tostring" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Let _sym_ be ? ThisSymbolValue(*this* value).
+          1. Return SymbolDescriptiveString(_sym_).
+        </emu-alg>
+
+        <emu-clause id="sec-symboldescriptivestring" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-symbol.prototype.valueof" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method performs the following steps when called:</p>
+        <emu-alg>
+          1. Return ? ThisSymbolValue(*this* value).
+        </emu-alg>
+
+        <emu-clause id="sec-thissymbolvalue" type="abstract operation" oldids="thissymbolvalue">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause oldids="sec-symbol.prototype-@@toprimitive" id="sec-symbol.prototype-%symbol.toprimitive%" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This method is called by ECMAScript language operators to convert a Symbol object to a primitive value.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          1. Return ? ThisSymbolValue(*this* value).
+        </emu-alg>
+        <emu-note>
+          <p>The argument is ignored.</p>
+        </emu-note>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <p>The value of the *"name"* property of this method is *"[Symbol.toPrimitive]"*.</p>
+      </emu-clause>
+
+      <emu-clause oldids="sec-symbol.prototype-@@tostringtag" id="sec-symbol.prototype-%symbol.tostringtag%">
+        <h1>Symbol.prototype [ %Symbol.toStringTag% ]</h1>
+        <p>The initial value of the %Symbol.toStringTag% property is the String value *"Symbol"*.</p>
+        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-properties-of-symbol-instances">
+      <h1>Properties of Symbol Instances</h1>
+      <p>Symbol instances are ordinary objects that inherit properties from the Symbol prototype object. Symbol instances have a [[SymbolData]] internal slot. The [[SymbolData]] internal slot is the Symbol value represented by this Symbol object.</p>
+    </emu-clause>
+
+    <emu-clause id="sec-abstract-operations-for-symbols">
+      <h1>Abstract Operations for Symbols</h1>
+
+      <emu-clause id="sec-keyforsymbol" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>If _sym_ is in the GlobalSymbolRegistry List, the String used to register _sym_ will be returned.</dd>
+        </dl>
+        <emu-alg>
+          1. For each element _e_ of the GlobalSymbolRegistry List, do
+            1. If SameValue(_e_.[[Symbol]], _sym_) is *true*, return _e_.[[Key]].
+          1. Assert: The GlobalSymbolRegistry List does not currently contain an entry for _sym_.
+          1. Return *undefined*.
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

@@ -1,0 +1,107 @@
+clause sec-async-function-definitions
+
+  grammar
+    AsyncFunctionDeclaration[Yield, Await, Default] :
+      `async` [no LineTerminator here] `function` BindingIdentifier[?Yield, ?Await] `(` FormalParameters[~Yield, +Await] `)` `{` AsyncFunctionBody `}`
+      [+Default] `async` [no LineTerminator here] `function` `(` FormalParameters[~Yield, +Await] `)` `{` AsyncFunctionBody `}`
+
+    AsyncFunctionExpression :
+      `async` [no LineTerminator here] `function` BindingIdentifier[~Yield, +Await]? `(` FormalParameters[~Yield, +Await] `)` `{` AsyncFunctionBody `}`
+
+    AsyncMethod[Yield, Await] :
+      `async` [no LineTerminator here] ClassElementName[?Yield, ?Await] `(` UniqueFormalParameters[~Yield, +Await] `)` `{` AsyncFunctionBody `}`
+
+    AsyncFunctionBody :
+      FunctionBody[~Yield, +Await]
+
+    AwaitExpression[Yield] :
+      `await` UnaryExpression[?Yield, +Await]
+
+clause sec-async-function-definitions-static-semantics-early-errors
+
+  errors AsyncMethod : `async` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncFunctionBody `}`
+    error if FunctionBodyContainsUseStrict of |AsyncFunctionBody| is true and IsSimpleParameterList of |UniqueFormalParameters| is false
+    error if HasDirectSuper of symbol |AsyncMethod| is true
+    error if Contains of |UniqueFormalParameters| with (symbol |AwaitExpression|) is true
+    error if some name in BoundNames of |UniqueFormalParameters| satisfies (LexicallyDeclaredNames of |AsyncFunctionBody| contains name)
+
+  errors AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  errors AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+  errors AsyncFunctionExpression : `async` `function` BindingIdentifier? `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    error if FunctionBodyContainsUseStrict of |AsyncFunctionBody| is true and IsSimpleParameterList of |FormalParameters| is false
+    error if Contains of |FormalParameters| with (symbol |AwaitExpression|) is true
+    when IsStrict(|FormalParameters|) is true: rules of ⟨UniqueFormalParameters : FormalParameters⟩
+    when |BindingIdentifier| is present and IsStrict(|BindingIdentifier|) is true: error if StringValue of |BindingIdentifier| is one of ("eval", "arguments")
+    error if some name in BoundNames of |FormalParameters| satisfies (LexicallyDeclaredNames of |AsyncFunctionBody| contains name)
+    error if Contains of |FormalParameters| with (symbol |SuperProperty|) is true
+    error if Contains of |AsyncFunctionBody| with (symbol |SuperProperty|) is true
+    error if Contains of |FormalParameters| with (symbol |SuperCall|) is true
+    error if Contains of |AsyncFunctionBody| with (symbol |SuperCall|) is true
+
+clause sec-runtime-semantics-instantiateasyncfunctionobject
+
+  sdo InstantiateAsyncFunctionObject(env: Environment Record, privateEnv: PrivateEnvironment Record | null): ECMAScript function object
+
+  rule AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    let name = StringValue of |BindingIdentifier|
+    let sourceText = #sourceText(symbol |AsyncFunctionDeclaration|)
+    let F = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |FormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(F, name)
+    return F
+
+  rule AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    let sourceText = #sourceText(symbol |AsyncFunctionDeclaration|)
+    let F = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |FormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(F, "default")
+    return F
+
+clause sec-runtime-semantics-instantiateasyncfunctionexpression
+
+  sdo InstantiateAsyncFunctionExpression(optional name: property key | Private Name): ECMAScript function object
+
+  rule AsyncFunctionExpression : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    if name is not present then set name = ""
+    let env = #component(#runningContext(), ~LexicalEnvironment~)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |AsyncFunctionExpression|)
+    let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |FormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(closure, name)
+    return closure
+
+  rule AsyncFunctionExpression : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    assert name is not present
+    set name = StringValue of |BindingIdentifier|
+    let outerEnv = #component(#runningContext(), ~LexicalEnvironment~)
+    let funcEnv = NewDeclarativeEnvironment(outerEnv)
+    perform ! funcEnv.CreateImmutableBinding(name, false)
+    let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
+    let sourceText = #sourceText(symbol |AsyncFunctionExpression|)
+    let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |FormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, funcEnv, privateEnv)
+    perform SetFunctionName(closure, name)
+    perform ! funcEnv.InitializeBinding(name, closure)
+    return closure
+
+clause sec-runtime-semantics-evaluateasyncfunctionbody
+
+  sdo EvaluateAsyncFunctionBody(functionObject: ECMAScript function object, argumentsList: List of language value): return
+
+  rule AsyncFunctionBody : FunctionBody
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let completion = Completion(FunctionDeclarationInstantiation(functionObject, argumentsList))
+    if completion is an abrupt then
+      perform ! Call(promiseCapability.[[Reject]], undefined, « completion.[[Value]] »)
+    else
+      perform AsyncFunctionStart(promiseCapability, |FunctionBody|)
+    return ReturnCompletion(promiseCapability.[[Promise]])
+
+clause sec-async-function-definitions-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule AsyncFunctionExpression : `async` `function` BindingIdentifier? `(` FormalParameters `)` `{` AsyncFunctionBody `}`
+    return InstantiateAsyncFunctionExpression of symbol |AsyncFunctionExpression|
+
+  rule AwaitExpression : `await` UnaryExpression
+    let exprRef = ? Evaluation of |UnaryExpression|
+    let value = ? GetValue(exprRef)
+    return ? Await(value)

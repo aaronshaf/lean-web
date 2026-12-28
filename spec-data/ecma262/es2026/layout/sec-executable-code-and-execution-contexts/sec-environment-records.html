@@ -1,0 +1,1133 @@
+  <emu-clause id="sec-environment-records" oldids="sec-lexical-environments">
+    <h1>Environment Records</h1>
+    <p><dfn variants="Environment Records">Environment Record</dfn> is a specification type used to define the association of |Identifier|s to specific variables and functions, based upon the lexical nesting structure of ECMAScript code. Usually an Environment Record is associated with some specific syntactic structure of ECMAScript code such as a |FunctionDeclaration|, a |BlockStatement|, or a |Catch| clause of a |TryStatement|. Each time such code is evaluated, a new Environment Record is created to record the identifier bindings that are created by that code.</p>
+    <p>Every Environment Record has an [[OuterEnv]] field, which is either *null* or a reference to an outer Environment Record. This is used to model the logical nesting of Environment Record values. The outer reference of an (inner) Environment Record is a reference to the Environment Record that logically surrounds the inner Environment Record. An outer Environment Record may, of course, have its own outer Environment Record. An Environment Record may serve as the outer environment for multiple inner Environment Records. For example, if a |FunctionDeclaration| contains two nested |FunctionDeclaration|s then the Environment Records of each of the nested functions will have as their outer Environment Record the Environment Record of the current evaluation of the surrounding function.</p>
+    <p>Environment Records are purely specification mechanisms and need not correspond to any specific artefact of an ECMAScript implementation. It is impossible for an ECMAScript program to directly access or manipulate such values.</p>
+
+    <emu-clause id="sec-the-environment-record-type-hierarchy">
+      <h1>The Environment Record Type Hierarchy</h1>
+      <p>Environment Records can be thought of as existing in a simple object-oriented hierarchy where Environment Record is an abstract class with three concrete subclasses: Declarative Environment Record, Object Environment Record, and Global Environment Record. Function Environment Records and Module Environment Records are subclasses of Declarative Environment Record.</p>
+      <ul>
+        <li>
+          <p>Environment Record (abstract)</p>
+          <ul>
+            <li>
+              <p>A <em>Declarative Environment Record</em> is used to define the effect of ECMAScript language syntactic elements such as |FunctionDeclaration|s, |VariableDeclaration|s, and |Catch| clauses that directly associate identifier bindings with ECMAScript language values.</p>
+              <ul>
+                <li>
+                  <p>A <em>Function Environment Record</em> corresponds to the invocation of an ECMAScript function object, and contains bindings for the top-level declarations within that function. It may establish a new `this` binding. It also captures the state necessary to support `super` method invocations.</p>
+                </li>
+                <li>
+                  <p>A <em>Module Environment Record</em> contains the bindings for the top-level declarations of a |Module|. It also contains the bindings that are explicitly imported by the |Module|. Its [[OuterEnv]] is a Global Environment Record.</p>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <p>An <em>Object Environment Record</em> is used to define the effect of ECMAScript elements such as |WithStatement| that associate identifier bindings with the properties of some object.</p>
+            </li>
+            <li>
+              <p>A <em>Global Environment Record</em> is used for |Script| global declarations. It does not have an outer environment; its [[OuterEnv]] is *null*. It may be prepopulated with identifier bindings and it includes an associated global object whose properties provide some of the global environment's identifier bindings. As ECMAScript code is executed, additional properties may be added to the global object and the initial properties may be modified.</p>
+            </li>
+          </ul>
+        </li>
+      </ul>
+
+      <p>The Environment Record abstract class includes the abstract specification methods defined in <emu-xref href="#table-abstract-methods-of-environment-records"></emu-xref>. These abstract methods have distinct concrete algorithms for each of the concrete subclasses.</p>
+      <emu-table id="table-abstract-methods-of-environment-records" type="abstract methods" of="Environment Records" oldids="table-15,table-17,table-19,table-20,table-additional-methods-of-function-environment-records,table-additional-methods-of-global-environment-records,table-additional-methods-of-module-environment-records">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Method
+              </th>
+              <th>
+                Purpose
+              </th>
+              <th>
+                Definitions
+              </th>
+            </tr>
+          </thead>
+          <tr id="abstract-hasbinding">
+            <td>
+              HasBinding (
+                _N_: a String,
+              ): either a normal completion containing a Boolean or a throw completion
+            </td>
+            <td>
+              It determines if an Environment Record has a binding for _N_.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="HasBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-createmutablebinding">
+            <td>
+              CreateMutableBinding (
+                _N_: a String,
+                _D_: a Boolean,
+              ): either a normal completion containing ~unused~ or a throw completion
+            </td>
+            <td>
+              It creates a new but uninitialized mutable binding in an Environment Record. _N_ is the text of the bound name. If _D_ is *true* the binding may be subsequently deleted.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="CreateMutableBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-createimmutablebinding">
+            <td>
+              CreateImmutableBinding (
+                _N_: a String,
+                _S_: a Boolean,
+              ): either a normal completion containing ~unused~ or a throw completion
+            </td>
+            <td>
+              It creates a new but uninitialized immutable binding in an Environment Record. _N_ is the text of the bound name. If _S_ is *true* then attempts to set it after it has been initialized will always throw an exception, regardless of the strict mode setting of operations that reference that binding.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="CreateImmutableBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-initializebinding">
+            <td>
+              InitializeBinding (
+                _N_: a String,
+                _V_: an ECMAScript language value,
+              ): either a normal completion containing ~unused~ or a throw completion
+            </td>
+            <td>
+              It sets the value of an already existing but uninitialized binding in an Environment Record. _N_ is the text of the bound name. _V_ is the value for the binding.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="InitializeBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-setmutablebinding">
+            <td>
+              SetMutableBinding (
+                _N_: a String,
+                _V_: an ECMAScript language value,
+                _S_: a Boolean,
+              ): either a normal completion containing ~unused~ or a throw completion
+            </td>
+            <td>
+              It sets the value of an already existing mutable binding in an Environment Record. _N_ is the text of the bound name. _V_ is the value for the binding. If _S_ is *true* and the binding cannot be set, this will throw a *TypeError* exception.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="SetMutableBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-getbindingvalue">
+            <td>
+              GetBindingValue (
+                _N_: a String,
+                _S_: a Boolean,
+              ): either a normal completion containing an ECMAScript language value or a throw completion
+            </td>
+            <td>
+              It returns the value of an already existing binding from an Environment Record. _N_ is the text of the bound name. _S_ is used to identify references originating in strict mode code or that otherwise require strict mode reference semantics. If _S_ is *true* and the binding does not exist, this will throw a *ReferenceError* exception. If the binding exists but is uninitialized a *ReferenceError* is thrown, regardless of the value of _S_.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="GetBindingValue"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-deletebinding">
+            <td>
+              DeleteBinding (
+                _N_: a String,
+              ): either a normal completion containing a Boolean or a throw completion
+            </td>
+            <td>
+              It deletes a binding from an Environment Record. _N_ is the text of the bound name. If a binding for _N_ exists, this removes the binding and returns *true*. If the binding exists but cannot be removed, this returns *false*. If the binding does not exist, this returns *true*.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="DeleteBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-hasthisbinding">
+            <td>HasThisBinding ( ): a Boolean</td>
+            <td>
+              It determines if an Environment Record establishes a `this` binding. This returns *true* if it does and *false* if it does not.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="HasThisBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-getthisbinding">
+            <td>GetThisBinding ( ): either a normal completion containing an ECMAScript language value or a throw completion</td>
+            <td>
+              It returns the value of this Environment Record's `this` binding. It throws a *ReferenceError* if the `this` binding has not been initialized.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="GetThisBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-hassuperbinding">
+            <td>HasSuperBinding ( ): a Boolean</td>
+            <td>
+              It determines if an Environment Record establishes a `super` method binding. This returns *true* if it does and *false* if it does not. If it returns *true* it implies that the Environment Record is a Function Environment Record, although the reverse implication does not hold.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="HasSuperBinding"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+          <tr id="abstract-withbaseobject">
+            <td>WithBaseObject ( ): an Object or *undefined*</td>
+            <td>
+              If this Environment Record is associated with a `with` statement, it returns the with object. Otherwise, it returns *undefined*.
+            </td>
+            <td>
+              It has concrete definitions in the following types:
+              <emu-concrete-method-dfns for="WithBaseObject"></emu-concrete-method-dfns>
+            </td>
+          </tr>
+        </table>
+      </emu-table>
+
+      <emu-clause id="sec-declarative-environment-records">
+        <h1>Declarative Environment Records</h1>
+        <p>Each <dfn variants="Declarative Environment Records">Declarative Environment Record</dfn> is associated with an ECMAScript program scope containing variable, constant, let, class, module, import, and/or function declarations. A Declarative Environment Record binds the set of identifiers defined by the declarations contained within its scope.</p>
+
+        <emu-clause id="sec-declarative-environment-records-hasbinding-n" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It determines if the argument identifier is one of the identifiers bound by the record.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-createmutablebinding-n-d" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It creates a new mutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _D_ is *true*, the new binding is marked as being subject to deletion.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-createimmutablebinding-n-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It creates a new immutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _S_ is *true*, the new binding is marked as a strict binding.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-initializebinding-n-v" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_. An uninitialized binding for _N_ must already exist.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-setmutablebinding-n-v-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. A binding for _N_ normally already exists, but in rare cases it may not. If the binding is an immutable binding, a *TypeError* is thrown if _S_ is *true*.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>An example of ECMAScript code that results in a missing binding at step <emu-xref href="#step-setmutablebinding-missing-binding"></emu-xref> is:</p>
+            <pre><code class="javascript">function f() { eval("var x; x = (delete x, 0);"); }</code></pre>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-getbindingvalue-n-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It returns the value of its bound identifier whose name is _N_. If the binding exists but is uninitialized a *ReferenceError* is thrown, regardless of the value of _S_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-deletebinding-n" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It can only delete bindings that have been explicitly designated as being subject to deletion.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-hasthisbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>A regular Declarative Environment Record (i.e., one that is neither a Function Environment Record nor a Module Environment Record) does not provide a `this` binding.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-getthisbinding">
+          <h1>GetThisBinding ( )</h1>
+          <p>The GetThisBinding concrete method of a Declarative Environment Record is never used within this specification.</p>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-hassuperbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>A regular Declarative Environment Record (i.e., one that is neither a Function Environment Record nor a Module Environment Record) does not provide a `super` binding.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-declarative-environment-records-withbaseobject" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-object-environment-records">
+        <h1>Object Environment Records</h1>
+        <p>Each <dfn variants="Object Environment Records">Object Environment Record</dfn> is associated with an object called its <em>binding object</em>. An Object Environment Record binds the set of string identifier names that directly correspond to the property names of its binding object. Property keys that are not strings in the form of an |IdentifierName| are not included in the set of bound identifiers. Both own and inherited properties are included in the set regardless of the setting of their [[Enumerable]] attribute. Because properties can be dynamically added and deleted from objects, the set of identifiers bound by an Object Environment Record may potentially change as a side-effect of any operation that adds or deletes properties. Any bindings that are created as a result of such a side-effect are considered to be a mutable binding even if the Writable attribute of the corresponding property is *false*. Immutable bindings do not exist for Object Environment Records.</p>
+        <p>Object Environment Records created for `with` statements (<emu-xref href="#sec-with-statement"></emu-xref>) can provide their binding object as an implicit *this* value for use in function calls. The capability is controlled by a Boolean [[IsWithEnvironment]] field.</p>
+        <p>Object Environment Records have the additional state fields listed in <emu-xref href="#table-additional-fields-of-object-environment-records"></emu-xref>.</p>
+        <emu-table id="table-additional-fields-of-object-environment-records" caption="Additional Fields of Object Environment Records">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Field Name
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Meaning
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                [[BindingObject]]
+              </td>
+              <td>
+                an Object
+              </td>
+              <td>
+                The binding object of this Environment Record.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[IsWithEnvironment]]
+              </td>
+              <td>
+                a Boolean
+              </td>
+              <td>
+                Indicates whether this Environment Record is created for a `with` statement.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+
+        <emu-clause id="sec-object-environment-records-hasbinding-n" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It determines if its associated binding object has a property whose name is _N_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-createmutablebinding-n-d" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It creates in an Environment Record's associated binding object a property whose name is _N_ and initializes it to the value *undefined*. If _D_ is *true*, the new property's [[Configurable]] attribute is set to *true*; otherwise it is set to *false*.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>Normally _envRec_ will not have a binding for _N_ but if it does, the semantics of DefinePropertyOrThrow may result in an existing binding being replaced or shadowed or cause an abrupt completion to be returned.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-createimmutablebinding-n-s">
+          <h1>CreateImmutableBinding ( _N_, _S_ )</h1>
+          <p>The CreateImmutableBinding concrete method of an Object Environment Record is never used within this specification.</p>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-initializebinding-n-v" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>In this specification, all uses of CreateMutableBinding for Object Environment Records are immediately followed by a call to InitializeBinding for the same name. Hence, this specification does not explicitly track the initialization state of bindings in Object Environment Records.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-setmutablebinding-n-v-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It attempts to set the value of the Environment Record's associated binding object's property whose name is _N_ to the value _V_. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-getbindingvalue-n-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It returns the value of its associated binding object's property whose name is _N_. The property should already exist but if it does not the result depends upon _S_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-deletebinding-n" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It can only delete bindings that correspond to properties of the environment object whose [[Configurable]] attribute have the value *true*.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-hasthisbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>Object Environment Records do not provide a `this` binding.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-getthisbinding">
+          <h1>GetThisBinding ( )</h1>
+          <p>The GetThisBinding concrete method of an Object Environment Record is never used within this specification.</p>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-hassuperbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>Object Environment Records do not provide a `super` binding.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-object-environment-records-withbaseobject" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-function-environment-records" oldids="function-environment">
+        <h1>Function Environment Records</h1>
+        <p>A <dfn variants="Function Environment Records">Function Environment Record</dfn> is a Declarative Environment Record that is used to represent the top-level scope of a function and, if the function is not an |ArrowFunction|, provides a `this` binding. If a function is not an |ArrowFunction| function and references `super`, its Function Environment Record also contains the state that is used to perform `super` method invocations from within the function.</p>
+        <p>Function Environment Records have the additional state fields listed in <emu-xref href="#table-additional-fields-of-function-environment-records"></emu-xref>.</p>
+        <emu-table id="table-additional-fields-of-function-environment-records" caption="Additional Fields of Function Environment Records" oldids="table-16">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Field Name
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Meaning
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                [[ThisValue]]
+              </td>
+              <td>
+                an ECMAScript language value
+              </td>
+              <td>
+                This is the *this* value used for this invocation of the function.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[ThisBindingStatus]]
+              </td>
+              <td>
+                ~lexical~, ~initialized~, or ~uninitialized~
+              </td>
+              <td>
+                If the value is ~lexical~, this is an |ArrowFunction| and does not have a local *this* value.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[FunctionObject]]
+              </td>
+              <td>
+                an ECMAScript function object
+              </td>
+              <td>
+                The function object whose invocation caused this Environment Record to be created.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[NewTarget]]
+              </td>
+              <td>
+                a constructor or *undefined*
+              </td>
+              <td>
+                If this Environment Record was created by the [[Construct]] internal method, [[NewTarget]] is the value of the [[Construct]] _newTarget_ parameter. Otherwise, its value is *undefined*.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+        <p>Function Environment Records support all of the Declarative Environment Record methods listed in <emu-xref href="#table-abstract-methods-of-environment-records"></emu-xref> and share the same specifications for all of those methods except for HasThisBinding, GetThisBinding, and HasSuperBinding.</p>
+
+        <emu-clause id="sec-bindthisvalue" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It sets the _envRec_.[[ThisValue]] and records that it has been initialized.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-function-environment-records-hasthisbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-function-environment-records-getthisbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-function-environment-records-hassuperbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-getsuperbase" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It returns the object that is the base for `super` property accesses bound in _envRec_. The value *undefined* indicates that such accesses will produce runtime errors.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-global-environment-records" oldids="global-environment">
+        <h1>Global Environment Records</h1>
+        <p>A <dfn variants="Global Environment Records">Global Environment Record</dfn> is used to represent the outer most scope that is shared by all of the ECMAScript |Script| elements that are processed in a common realm. A Global Environment Record provides the bindings for built-in globals (clause <emu-xref href="#sec-global-object"></emu-xref>), properties of the global object, and for all top-level declarations (<emu-xref href="#sec-static-semantics-toplevellexicallyscopeddeclarations"></emu-xref>, <emu-xref href="#sec-static-semantics-toplevelvarscopeddeclarations"></emu-xref>) that occur within a |Script|.</p>
+        <p>A Global Environment Record is logically a single record but it is specified as a composite encapsulating an Object Environment Record and a Declarative Environment Record. The Object Environment Record has as its base object the global object of the associated Realm Record. This global object is the value returned by the Global Environment Record's GetThisBinding concrete method. The Object Environment Record component of a Global Environment Record contains the bindings for all built-in globals (clause <emu-xref href="#sec-global-object"></emu-xref>) and all bindings introduced by a |FunctionDeclaration|, |GeneratorDeclaration|, |AsyncFunctionDeclaration|, |AsyncGeneratorDeclaration|, or |VariableStatement| contained in global code. The bindings for all other ECMAScript declarations in global code are contained in the Declarative Environment Record component of the Global Environment Record.</p>
+        <p>Properties may be created directly on a global object. Hence, the Object Environment Record component of a Global Environment Record may contain both bindings created explicitly by |FunctionDeclaration|, |GeneratorDeclaration|, |AsyncFunctionDeclaration|, |AsyncGeneratorDeclaration|, or |VariableDeclaration| declarations and bindings created implicitly as properties of the global object. In order to identify which bindings were explicitly created using declarations, a Global Environment Record maintains a list of the names bound using the CreateGlobalVarBinding and CreateGlobalFunctionBinding abstract operations.</p>
+        <p>Global Environment Records have the additional fields listed in <emu-xref href="#table-additional-fields-of-global-environment-records"></emu-xref>.</p>
+        <emu-table id="table-additional-fields-of-global-environment-records" caption="Additional Fields of Global Environment Records" oldids="table-18">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Field Name
+                </th>
+                <th>
+                  Value
+                </th>
+                <th>
+                  Meaning
+                </th>
+              </tr>
+            </thead>
+            <tr>
+              <td>
+                [[ObjectRecord]]
+              </td>
+              <td>
+                an Object Environment Record
+              </td>
+              <td>
+                Binding object is the global object. It contains global built-in bindings as well as |FunctionDeclaration|, |GeneratorDeclaration|, |AsyncFunctionDeclaration|, |AsyncGeneratorDeclaration|, and |VariableDeclaration| bindings in global code for the associated realm.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[GlobalThisValue]]
+              </td>
+              <td>
+                an Object
+              </td>
+              <td>
+                The value returned by `this` in global scope. Hosts may provide any ECMAScript Object value.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                [[DeclarativeRecord]]
+              </td>
+              <td>
+                a Declarative Environment Record
+              </td>
+              <td>
+                <emu-not-ref>Contains</emu-not-ref> bindings for all declarations in global code for the associated realm code except for |FunctionDeclaration|, |GeneratorDeclaration|, |AsyncFunctionDeclaration|, |AsyncGeneratorDeclaration|, and |VariableDeclaration| bindings.
+              </td>
+            </tr>
+          </table>
+        </emu-table>
+
+        <emu-clause id="sec-global-environment-records-hasbinding-n" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It determines if the argument identifier is one of the identifiers bound by the record.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-createmutablebinding-n-d" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It creates a new mutable binding for the name _N_ that is uninitialized. The binding is created in the associated DeclarativeRecord. A binding for _N_ must not already exist in the DeclarativeRecord. If _D_ is *true*, the new binding is marked as being subject to deletion.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-createimmutablebinding-n-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It creates a new immutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _S_ is *true*, the new binding is marked as a strict binding.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-initializebinding-n-v" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_. An uninitialized binding for _N_ must already exist.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-setmutablebinding-n-v-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. If the binding is an immutable binding and _S_ is *true*, a *TypeError* is thrown. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-getbindingvalue-n-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It returns the value of its bound identifier whose name is _N_. If the binding is an uninitialized binding throw a *ReferenceError* exception. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-deletebinding-n" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It can only delete bindings that have been explicitly designated as being subject to deletion.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-hasthisbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>Global Environment Records always provide a `this` binding.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-getthisbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-hassuperbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>Global Environment Records do not provide a `super` binding.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-global-environment-records-withbaseobject" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-haslexicaldeclaration" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It determines if the argument identifier has a binding in _envRec_ that was created using a lexical declaration such as a |LexicalDeclaration| or a |ClassDeclaration|.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-hasrestrictedglobalproperty" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It determines if the argument identifier is the name of a property of the global object that must not be shadowed by a global lexical binding.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>Properties may exist upon a global object that were directly created rather than being declared using a var or function declaration. A global lexical binding may not be created that has the same name as a non-configurable property of the global object. The global property *"undefined"* is an example of such a property.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-candeclareglobalvar" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It determines if a corresponding CreateGlobalVarBinding call would succeed if called for the same argument _N_. Redundant var declarations and var declarations for pre-existing global object properties are allowed.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-candeclareglobalfunction" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It determines if a corresponding CreateGlobalFunctionBinding call would succeed if called for the same argument _N_.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-createglobalvarbinding" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It creates and initializes a mutable binding in the associated Object Environment Record. If a binding already exists, it is reused and assumed to be initialized.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-createglobalfunctionbinding" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It creates and initializes a mutable binding in the associated Object Environment Record. If a binding already exists, it is replaced.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>Global function declarations are always represented as own properties of the global object. If possible, an existing own property is reconfigured to have a standard set of attribute values. Step <emu-xref href="#step-createglobalfunctionbinding-set"></emu-xref> is equivalent to what calling the InitializeBinding concrete method would do and if _globalObject_ is a Proxy will produce the same sequence of Proxy trap calls.</p>
+          </emu-note>
+        </emu-clause>
+      </emu-clause>
+
+      <emu-clause id="sec-module-environment-records" oldids="module-environment">
+        <h1>Module Environment Records</h1>
+        <p>A <dfn variants="Module Environment Records">Module Environment Record</dfn> is a Declarative Environment Record that is used to represent the outer scope of an ECMAScript |Module|. In additional to normal mutable and immutable bindings, Module Environment Records also provide immutable import bindings which are bindings that provide indirect access to a target binding that exists in another Environment Record.</p>
+        <p>Module Environment Records support all of the Declarative Environment Record methods listed in <emu-xref href="#table-abstract-methods-of-environment-records"></emu-xref> and share the same specifications for all of those methods except for GetBindingValue, DeleteBinding, HasThisBinding, and GetThisBinding.</p>
+
+        <emu-clause id="sec-module-environment-records-getbindingvalue-n-s" type="concrete method">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+
+            <dt>description</dt>
+            <dd>It returns the value of its bound identifier whose name is _N_. However, if the binding is an indirect binding the value of the target binding is returned. If the binding exists but is uninitialized a *ReferenceError* is thrown.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>_S_ will always be *true* because a |Module| is always strict mode code.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-module-environment-records-deletebinding-n">
+          <h1>DeleteBinding ( _N_ )</h1>
+          <p>The DeleteBinding concrete method of a Module Environment Record is never used within this specification.</p>
+          <emu-note>
+            <p>Module Environment Records are only used within strict code and an early error rule prevents the delete operator, in strict code, from being applied to a Reference Record that would resolve to a Module Environment Record binding. See <emu-xref href="#sec-delete-operator-static-semantics-early-errors"></emu-xref>.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-module-environment-records-hasthisbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+          <emu-note>
+            <p>Module Environment Records always provide a `this` binding.</p>
+          </emu-note>
+        </emu-clause>
+
+        <emu-clause id="sec-module-environment-records-getthisbinding" type="concrete method">
+          <h1>{{header}}</h1>
+          <dl class="header">
+            <dt>for</dt>
+            <dd>{{for}}</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+
+        <emu-clause id="sec-createimportbinding" type="abstract operation">
+          <h1>
+            {{header}}
+          </h1>
+          <dl class="header">
+            <dt>description</dt>
+            <dd>It creates a new initialized immutable indirect binding for the name _N_. A binding must not already exist in _envRec_ for _N_. _N2_ is the name of a binding that exists in _M_'s Module Environment Record. Accesses to the value of the new binding will indirectly access the bound value of the target binding.</dd>
+          </dl>
+          <emu-alg>
+            {{steps}}
+          </emu-alg>
+        </emu-clause>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-environment-record-operations" oldids="sec-lexical-environment-operations">
+      <h1>Environment Record Operations</h1>
+      <p>The following abstract operations are used in this specification to operate upon Environment Records:</p>
+
+      <emu-clause id="sec-getidentifierreference" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-newdeclarativeenvironment" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-newobjectenvironment" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-newfunctionenvironment" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-newglobalenvironment" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-newmoduleenvironment" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

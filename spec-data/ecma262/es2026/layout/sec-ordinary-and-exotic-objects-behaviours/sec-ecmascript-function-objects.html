@@ -1,0 +1,431 @@
+  <emu-clause id="sec-ecmascript-function-objects">
+    <h1>ECMAScript Function Objects</h1>
+    <p>ECMAScript function objects encapsulate parameterized ECMAScript code closed over a lexical environment and support the dynamic evaluation of that code. An ECMAScript function object is an ordinary object and has the same internal slots and the same internal methods as other ordinary objects. The code of an ECMAScript function object may be either strict mode code (<emu-xref href="#sec-strict-mode-code"></emu-xref>) or non-strict code. An ECMAScript function object whose code is strict mode code is called a <dfn id="strict-function" variants="strict functions">strict function</dfn>. One whose code is not strict mode code is called a <dfn id="non-strict-function" variants="non-strict functions">non-strict function</dfn>.</p>
+    <p>In addition to [[Extensible]] and [[Prototype]], ECMAScript function objects also have the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>.</p>
+    <emu-table id="table-internal-slots-of-ecmascript-function-objects" caption="Internal Slots of ECMAScript Function Objects" oldids="table-27">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              Internal Slot
+            </th>
+            <th>
+              Type
+            </th>
+            <th>
+              Description
+            </th>
+          </tr>
+        </thead>
+        <tr>
+          <td>
+            [[Environment]]
+          </td>
+          <td>
+            an Environment Record
+          </td>
+          <td>
+            The Environment Record that the function was closed over. Used as the outer environment when evaluating the code of the function.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[PrivateEnvironment]]
+          </td>
+          <td>
+            a PrivateEnvironment Record or *null*
+          </td>
+          <td>
+            The PrivateEnvironment Record for Private Names that the function was closed over. *null* if this function is not syntactically contained within a class. Used as the outer PrivateEnvironment for inner classes when evaluating the code of the function.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[FormalParameters]]
+          </td>
+          <td>
+            a Parse Node
+          </td>
+          <td>
+            The root parse node of the source text that defines the function's formal parameter list.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[ECMAScriptCode]]
+          </td>
+          <td>
+            a Parse Node
+          </td>
+          <td>
+            The root parse node of the source text that defines the function's body.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[ConstructorKind]]
+          </td>
+          <td>
+            ~base~ or ~derived~
+          </td>
+          <td>
+            Whether or not the function is a derived class constructor.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[Realm]]
+          </td>
+          <td>
+            a Realm Record
+          </td>
+          <td>
+            The realm in which the function was created and which provides any intrinsic objects that are accessed when evaluating the function.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[ScriptOrModule]]
+          </td>
+          <td>
+            a Script Record or a Module Record
+          </td>
+          <td>
+            The script or module in which the function was created.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[ThisMode]]
+          </td>
+          <td>
+            ~lexical~, ~strict~, or ~global~
+          </td>
+          <td>
+            Defines how `this` references are interpreted within the formal parameters and code body of the function. ~lexical~ means that `this` refers to the *this* value of a lexically enclosing function. ~strict~ means that the *this* value is used exactly as provided by an invocation of the function. ~global~ means that a *this* value of *undefined* or *null* is interpreted as a reference to the global object, and any other *this* value is first passed to ToObject.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[Strict]]
+          </td>
+          <td>
+            a Boolean
+          </td>
+          <td>
+            *true* if this is a strict function, *false* if this is a non-strict function.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[HomeObject]]
+          </td>
+          <td>
+            an Object
+          </td>
+          <td>
+            If the function uses `super`, this is the object whose [[GetPrototypeOf]] provides the object where `super` property lookups begin.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[SourceText]]
+          </td>
+          <td>
+            a sequence of Unicode code points
+          </td>
+          <td>
+            The <emu-xref href="#sec-source-text">source text</emu-xref> that defines the function.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[Fields]]
+          </td>
+          <td>
+            a List of ClassFieldDefinition Records
+          </td>
+          <td>
+            If the function is a class, this is a list of Records representing the non-static fields and corresponding initializers of the class.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[PrivateMethods]]
+          </td>
+          <td>
+            a List of PrivateElements
+          </td>
+          <td>
+            If the function is a class, this is a list representing the non-static private methods and accessors of the class.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[ClassFieldInitializerName]]
+          </td>
+          <td>
+            a String, a Symbol, a Private Name, or ~empty~
+          </td>
+          <td>
+            If the function is created as the initializer of a class field, the name to use for NamedEvaluation of the field; ~empty~ otherwise.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            [[IsClassConstructor]]
+          </td>
+          <td>
+            a Boolean
+          </td>
+          <td>
+            Indicates whether the function is a class constructor. (If *true*, invoking the function's [[Call]] will immediately throw a *TypeError* exception.)
+          </td>
+        </tr>
+      </table>
+    </emu-table>
+    <p>All ECMAScript function objects have the [[Call]] internal method defined here. ECMAScript functions that are also constructors in addition have the [[Construct]] internal method.</p>
+
+    <emu-clause id="sec-ecmascript-function-objects-call-thisargument-argumentslist" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+      <emu-note>
+        <p>When _calleeContext_ is removed from the execution context stack in step <emu-xref href="#step-call-pop-context-stack"></emu-xref> it must not be destroyed if it is suspended and retained for later resumption by an accessible Generator.</p>
+      </emu-note>
+
+      <emu-clause id="sec-prepareforordinarycall" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-ordinarycallbindthis" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-runtime-semantics-evaluatebody" type="sdo">
+        <h1>
+          Runtime Semantics: {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-grammar>
+          {{rule block}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>Even though field initializers constitute a function boundary, calling FunctionDeclarationInstantiation does not have any observable effect and so is omitted.</p>
+        </emu-note>
+        <emu-grammar>
+          {{rule}}
+        </emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-ordinarycallevaluatebody" type="abstract operation">
+        <h1>
+          {{header}}
+        </h1>
+        <dl class="header">
+        </dl>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-ecmascript-function-objects-construct-argumentslist-newtarget" type="internal method">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>for</dt>
+        <dd>{{for}}</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-ordinaryfunctioncreate" type="abstract operation" oldids="sec-functionallocate,sec-functioninitialize,sec-functioncreate,sec-generatorfunctioncreate,sec-asyncgeneratorfunctioncreate,sec-async-functions-abstract-operations-async-function-create">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It is used to specify the runtime creation of a new function with a default [[Call]] internal method and no [[Construct]] internal method (although one may be subsequently added by an operation such as MakeConstructor). _sourceText_ is the source text of the syntactic definition of the function to be created.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-addrestrictedfunctionproperties" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+
+      <emu-clause id="sec-%throwtypeerror%" type="built-in function">
+        <h1>{{header}}</h1>
+        <p>This function is the <dfn>%ThrowTypeError%</dfn> intrinsic object.</p>
+        <p>It is an anonymous built-in function object that is defined once for each realm.</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <p>The value of the [[Extensible]] internal slot of this function is *false*.</p>
+        <p>The *"length"* property of this function has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <p>The *"name"* property of this function has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-makeconstructor" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It converts _F_ into a constructor.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-makeclassconstructor" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-makemethod" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It configures _F_ as a method.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-definemethodproperty" oldids="sec-createmethodproperty" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-setfunctionname" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It adds a *"name"* property to _F_.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-setfunctionlength" type="abstract operation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>It adds a *"length"* property to _F_.</dd>
+      </dl>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-functiondeclarationinstantiation" type="abstract operation" oldids="sec-web-compat-functiondeclarationinstantiation">
+      <h1>
+        {{header}}
+      </h1>
+      <dl class="header">
+        <dt>description</dt>
+        <dd>_func_ is the function object for which the execution context is being established.</dd>
+      </dl>
+      <emu-note>
+        <p>When an execution context is established for evaluating an ECMAScript function a new Function Environment Record is created and bindings for each formal parameter are instantiated in that Environment Record. Each declaration in the function body is also instantiated. If the function's formal parameters do not include any default value initializers then the body declarations are instantiated in the same Environment Record as the parameters. If default value parameter initializers exist, a second Environment Record is created for the body declarations. Formal parameters and functions are initialized as part of FunctionDeclarationInstantiation. All other bindings are initialized during evaluation of the function body.</p>
+      </emu-note>
+      <p>It performs the following steps when called:</p>
+      <emu-alg>
+        {{steps}}
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

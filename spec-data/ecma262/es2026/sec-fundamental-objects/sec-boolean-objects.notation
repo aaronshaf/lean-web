@@ -1,0 +1,28 @@
+clause sec-boolean-constructor-boolean-value
+
+  function Boolean(value)
+    let b = ToBoolean(value)
+    if NewTarget is undefined then return b
+    let O = ? OrdinaryCreateFromConstructor(NewTarget, "%Boolean.prototype%", « [[BooleanData]] »)
+    set O.[[BooleanData]] = b
+    return O
+
+clause sec-boolean.prototype.tostring
+
+  function Boolean.prototype.toString()
+    untranscribed
+
+clause sec-boolean.prototype.valueof
+
+  function Boolean.prototype.valueOf()
+    untranscribed
+
+clause sec-thisbooleanvalue
+
+  operation ThisBooleanValue(value: language value): normal(Boolean) | throw
+    if value is a Boolean then return value
+    if value is an Object and value has slot [[BooleanData]] then
+      let b = value.[[BooleanData]]
+      assert b is a Boolean
+      return b
+    throw TypeError

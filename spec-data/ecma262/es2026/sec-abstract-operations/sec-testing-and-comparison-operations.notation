@@ -1,0 +1,178 @@
+clause sec-requireobjectcoercible
+
+  operation RequireObjectCoercible(argument: language value): normal(~unused~) | throw
+    if argument is one of (undefined, null) then throw TypeError
+    return ~unused~
+
+clause sec-isarray
+
+  operation IsArray(argument: language value): normal(Boolean) | throw
+    if argument is not an Object then return false
+    if argument is an Array exotic object then return true
+    if argument is a Proxy exotic object then
+      perform ? ValidateNonRevokedProxy(argument)
+      let proxyTarget = argument.[[ProxyTarget]]
+      return ? IsArray(proxyTarget)
+    return false
+
+clause sec-iscallable
+
+  operation IsCallable(argument: language value): Boolean
+    if argument is not an Object then return false
+    if argument has method [[Call]] then return true
+    return false
+
+clause sec-isconstructor
+
+  operation IsConstructor(argument: language value): Boolean
+    if argument is not an Object then return false
+    if argument has method [[Construct]] then return true
+    return false
+
+clause sec-isextensible-o
+
+  operation IsExtensible(O: Object): normal(Boolean) | throw
+    return ? O.[[IsExtensible]]()
+
+clause sec-isregexp
+
+  operation IsRegExp(argument: language value): normal(Boolean) | throw
+    if argument is not an Object then return false
+    let matcher = ? Get(argument, %Symbol.match%)
+    if matcher is not undefined then return ToBoolean(matcher)
+    if argument has slot [[RegExpMatcher]] then return true
+    return false
+
+clause sec-isstringwellformedunicode
+
+  operation IsStringWellFormedUnicode(string: String): Boolean
+    let len = #stringLength(string)
+    let k = 0
+    while k < len
+      let cp = CodePointAt(string, k)
+      if cp.[[IsUnpairedSurrogate]] is true then return false
+      set k = k + cp.[[CodeUnitCount]]
+    return true
+
+clause sec-sametype
+
+  operation SameType(x: language value, y: language value): Boolean
+    if x is undefined and y is undefined then return true
+    if x is null and y is null then return true
+    if x is a Boolean and y is a Boolean then return true
+    if x is a Number and y is a Number then return true
+    if x is a BigInt and y is a BigInt then return true
+    if x is a Symbol and y is a Symbol then return true
+    if x is a String and y is a String then return true
+    if x is an Object and y is an Object then return true
+    return false
+
+clause sec-samevalue
+
+  operation SameValue(x: language value, y: language value): Boolean
+    if SameType(x, y) is false then return false
+    if x is a Number then
+      return Number::sameValue(x, y)
+    return SameValueNonNumber(x, y)
+
+clause sec-samevaluezero
+
+  operation SameValueZero(x: language value, y: language value): Boolean
+    if SameType(x, y) is false then return false
+    if x is a Number then
+      return Number::sameValueZero(x, y)
+    return SameValueNonNumber(x, y)
+
+clause sec-samevaluenonnumber
+
+  operation SameValueNonNumber(x: language value except Number, y: language value except Number): Boolean
+    assert SameType(x, y) is true
+    if x is one of (undefined, null) then return true
+    if x is a BigInt then
+      return BigInt::equal(x, y)
+    if x is a String then
+      if #sameCodeUnits(x, y) then return true
+      return false
+    if x is a Boolean then
+      if x is true and y is true or x is false and y is false then return true
+      return false
+    note "All other ECMAScript language values are compared by identity."
+    if x is y then return true
+    return false
+
+clause sec-islessthan
+
+  operation IsLessThan(x: language value, y: language value, LeftFirst: Boolean): normal(Boolean | undefined) | throw
+    if LeftFirst is true then
+      let px = ? ToPrimitive(x, ~number~)
+      let py = ? ToPrimitive(y, ~number~)
+    else
+      note "The order of evaluation needs to be reversed to preserve left to right evaluation."
+      let py = ? ToPrimitive(y, ~number~)
+      let px = ? ToPrimitive(x, ~number~)
+    [step-arc-string-check] if px is a String and py is a String then
+      let lx = #stringLength(px)
+      let ly = #stringLength(py)
+      for each i in #integersFromTo(0, #min(lx, ly) - 1)
+        let cx = #numericValue(#codeUnitAt(px, i))
+        let cy = #numericValue(#codeUnitAt(py, i))
+        if cx < cy then return true
+        if cx > cy then return false
+      if lx < ly then return true
+      return false
+    if px is a BigInt and py is a String then
+      let ny = StringToBigInt(py)
+      if ny is undefined then return undefined
+      return BigInt::lessThan(px, ny)
+    if px is a String and py is a BigInt then
+      let nx = StringToBigInt(px)
+      if nx is undefined then return undefined
+      return BigInt::lessThan(nx, py)
+    note "Because _px_ and _py_ are primitive values, evaluation order is not important."
+    let nx = ? ToNumeric(px)
+    let ny = ? ToNumeric(py)
+    if SameType(nx, ny) is true then
+      if nx is a Number then return Number::lessThan(nx, ny)
+      assert nx is a BigInt
+      return BigInt::lessThan(nx, ny)
+    assert nx is a BigInt and ny is a Number or nx is a Number and ny is a BigInt
+    if nx is NaN𝔽 or ny is NaN𝔽 then return undefined
+    if nx is -∞𝔽 or ny is +∞𝔽 then return true
+    if nx is +∞𝔽 or ny is -∞𝔽 then return false
+    if #toMath(nx) < #toMath(ny) then return true
+    return false
+
+clause sec-islooselyequal
+
+  operation IsLooselyEqual(x: language value, y: language value): normal(Boolean) | throw
+    if SameType(x, y) is true then
+      return IsStrictlyEqual(x, y)
+    if x is null and y is undefined then return true
+    if x is undefined and y is null then return true
+    [step-abstract-equality-comparison-web-compat-insertion-point] if #hostSupports(~sec-IsHTMLDDA-internal-slot~) then
+      if x is an Object and x has slot [[IsHTMLDDA]] and y is one of (undefined, null) then return true
+      if x is one of (undefined, null) and y is an Object and y has slot [[IsHTMLDDA]] then return true
+    if x is a Number and y is a String then return ! IsLooselyEqual(x, ! ToNumber(y))
+    if x is a String and y is a Number then return ! IsLooselyEqual(! ToNumber(x), y)
+    if x is a BigInt and y is a String then
+      let n = StringToBigInt(y)
+      if n is undefined then return false
+      return ! IsLooselyEqual(x, n)
+    if x is a String and y is a BigInt then return ! IsLooselyEqual(y, x)
+    if x is a Boolean then return ! IsLooselyEqual(! ToNumber(x), y)
+    if y is a Boolean then return ! IsLooselyEqual(x, ! ToNumber(y))
+    if x is a (String | Number | BigInt | Symbol) and y is an Object then return ! IsLooselyEqual(x, ? ToPrimitive(y))
+    if x is an Object and y is a (String | Number | BigInt | Symbol) then return ! IsLooselyEqual(? ToPrimitive(x), y)
+    if x is a BigInt and y is a Number or x is a Number and y is a BigInt then
+      if not #isFinite(x) or not #isFinite(y) then return false
+      if #toMath(x) = #toMath(y) then return true
+      return false
+    return false
+
+clause sec-isstrictlyequal
+
+  operation IsStrictlyEqual(x: language value, y: language value): Boolean
+    if SameType(x, y) is false then return false
+    if x is a Number then
+      return Number::equal(x, y)
+    return SameValueNonNumber(x, y)

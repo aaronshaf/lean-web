@@ -1,0 +1,126 @@
+  <emu-clause id="sec-unary-operators">
+    <h1>Unary Operators</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition">
+      {{grammar}}
+    </emu-grammar>
+
+    <emu-clause id="sec-delete-operator">
+      <h1>The `delete` Operator</h1>
+
+      <emu-clause id="sec-delete-operator-static-semantics-early-errors">
+        <h1>Static Semantics: Early Errors</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+          <li>
+            <p>
+              {{error}}
+              {{more}}
+              {{more}}
+            </p>
+          </li>
+        </ul>
+        <emu-note>
+          <p>The last rule means that expressions such as `delete (((foo)))` produce early errors because of recursive application of the first rule.</p>
+        </emu-note>
+      </emu-clause>
+
+      <emu-clause id="sec-delete-operator-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>When a `delete` operator occurs within strict mode code, a *SyntaxError* exception is thrown if its |UnaryExpression| is a direct reference to a variable, function argument, or function name. In addition, if a `delete` operator occurs within strict mode code and the property to be deleted has the attribute { [[Configurable]]: *false* } (or otherwise cannot be deleted), a *TypeError* exception is thrown.</p>
+        </emu-note>
+        <emu-note>
+          <p>The object that may be created in step <emu-xref href="#step-delete-operator-toobject"></emu-xref> is not accessible outside of the above abstract operation and the ordinary object [[Delete]] internal method. An implementation might choose to avoid the actual creation of that object.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-void-operator">
+      <h1>The `void` Operator</h1>
+
+      <emu-clause id="sec-void-operator-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+        <emu-note>
+          <p>GetValue must be called even though its value is not used because it may have observable side-effects.</p>
+        </emu-note>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-typeof-operator">
+      <h1>The `typeof` Operator</h1>
+
+      <emu-clause id="sec-typeof-operator-runtime-semantics-evaluation" oldids="table-typeof-operator-results,sec-IsHTMLDDA-internal-slot-typeof" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-unary-plus-operator">
+      <h1>Unary `+` Operator</h1>
+      <emu-note>
+        <p>The unary + operator converts its operand to Number type.</p>
+      </emu-note>
+
+      <emu-clause id="sec-unary-plus-operator-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-unary-minus-operator">
+      <h1>Unary `-` Operator</h1>
+      <emu-note>
+        <p>The unary `-` operator converts its operand to a numeric value and then negates it. Negating *+0*<sub>𝔽</sub> produces *-0*<sub>𝔽</sub>, and negating *-0*<sub>𝔽</sub> produces *+0*<sub>𝔽</sub>.</p>
+      </emu-note>
+
+      <emu-clause id="sec-unary-minus-operator-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-bitwise-not-operator">
+      <h1>Bitwise NOT Operator ( `~` )</h1>
+
+      <emu-clause id="sec-bitwise-not-operator-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+
+    <emu-clause id="sec-logical-not-operator">
+      <h1>Logical NOT Operator ( `!` )</h1>
+
+      <emu-clause id="sec-logical-not-operator-runtime-semantics-evaluation" type="sdo">
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <emu-alg>
+          {{steps}}
+        </emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>

@@ -1,0 +1,167 @@
+clause sec-asyncgenerator-prototype-next
+
+  function %AsyncGeneratorPrototype%.next(value)
+    let generator = this
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let result = Completion(AsyncGeneratorValidate(generator, ~empty~))
+    IfAbruptRejectPromise(result, promiseCapability)
+    let state = generator.[[AsyncGeneratorState]]
+    if state is ~completed~ then
+      let iteratorResult = CreateIteratorResultObject(undefined, true)
+      perform ! Call(promiseCapability.[[Resolve]], undefined, « iteratorResult »)
+      return promiseCapability.[[Promise]]
+    let completion = NormalCompletion(value)
+    perform AsyncGeneratorEnqueue(generator, completion, promiseCapability)
+    if state is one of (~suspended-start~, ~suspended-yield~) then
+      perform AsyncGeneratorResume(generator, completion)
+    else
+      assert state is one of (~executing~, ~draining-queue~)
+    return promiseCapability.[[Promise]]
+
+clause sec-asyncgenerator-prototype-return
+
+  function %AsyncGeneratorPrototype%.return(value)
+    let generator = this
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let result = Completion(AsyncGeneratorValidate(generator, ~empty~))
+    IfAbruptRejectPromise(result, promiseCapability)
+    let completion = ReturnCompletion(value)
+    perform AsyncGeneratorEnqueue(generator, completion, promiseCapability)
+    let state = generator.[[AsyncGeneratorState]]
+    if state is one of (~suspended-start~, ~completed~) then
+      set generator.[[AsyncGeneratorState]] = ~draining-queue~
+      perform AsyncGeneratorAwaitReturn(generator)
+    else if state is ~suspended-yield~ then
+      perform AsyncGeneratorResume(generator, completion)
+    else
+      assert state is one of (~executing~, ~draining-queue~)
+    return promiseCapability.[[Promise]]
+
+clause sec-asyncgenerator-prototype-throw
+
+  function %AsyncGeneratorPrototype%.throw(exception)
+    let generator = this
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let result = Completion(AsyncGeneratorValidate(generator, ~empty~))
+    IfAbruptRejectPromise(result, promiseCapability)
+    let state = generator.[[AsyncGeneratorState]]
+    if state is ~suspended-start~ then
+      set generator.[[AsyncGeneratorState]] = ~completed~
+      set state = ~completed~
+    if state is ~completed~ then
+      perform ! Call(promiseCapability.[[Reject]], undefined, « exception »)
+      return promiseCapability.[[Promise]]
+    let completion = ThrowCompletion(exception)
+    perform AsyncGeneratorEnqueue(generator, completion, promiseCapability)
+    if state is ~suspended-yield~ then
+      perform AsyncGeneratorResume(generator, completion)
+    else
+      assert state is one of (~executing~, ~draining-queue~)
+    return promiseCapability.[[Promise]]
+
+clause sec-asyncgeneratorvalidate
+
+  operation AsyncGeneratorValidate(generator: language value, generatorBrand: String | ~empty~): normal(~unused~) | throw
+    perform ? RequireInternalSlot(generator, [[AsyncGeneratorContext]])
+    perform ? RequireInternalSlot(generator, [[AsyncGeneratorState]])
+    perform ? RequireInternalSlot(generator, [[AsyncGeneratorQueue]])
+    if generator.[[GeneratorBrand]] is not generatorBrand then throw TypeError
+    return ~unused~
+
+clause sec-asyncgeneratorenqueue
+
+  operation AsyncGeneratorEnqueue(generator: AsyncGenerator, completion: Completion Record, promiseCapability: PromiseCapability Record): ~unused~
+    let request = AsyncGeneratorRequest { [[Completion]]: completion, [[Capability]]: promiseCapability }
+    #append(request, generator.[[AsyncGeneratorQueue]])
+    return ~unused~
+
+clause sec-asyncgeneratorcompletestep
+
+  operation AsyncGeneratorCompleteStep(generator: AsyncGenerator, completion: Completion Record, done: Boolean, optional realm: Realm Record): ~unused~
+    assert not #isEmpty(generator.[[AsyncGeneratorQueue]])
+    let next = #first(generator.[[AsyncGeneratorQueue]])
+    #removeFirst(generator.[[AsyncGeneratorQueue]])
+    let promiseCapability = next.[[Capability]]
+    let value = completion.[[Value]]
+    if completion is a throw then
+      perform ! Call(promiseCapability.[[Reject]], undefined, « value »)
+    else
+      assert completion is a normal
+      if realm is present then
+        let oldRealm = #component(#runningContext(), ~Realm~)
+        set #component(#runningContext(), ~Realm~) = realm
+        let iteratorResult = CreateIteratorResultObject(value, done)
+        set #component(#runningContext(), ~Realm~) = oldRealm
+      else
+        let iteratorResult = CreateIteratorResultObject(value, done)
+      perform ! Call(promiseCapability.[[Resolve]], undefined, « iteratorResult »)
+    return ~unused~
+
+clause sec-asyncgeneratorresume
+
+  operation AsyncGeneratorResume(generator: AsyncGenerator, completion: Completion Record): ~unused~
+    untranscribed
+
+clause sec-asyncgeneratorunwrapyieldresumption
+
+  operation AsyncGeneratorUnwrapYieldResumption(resumptionValue: Completion Record): normal(language value) | abrupt
+    if resumptionValue is not a return then return ? resumptionValue
+    let awaited = Completion(Await(resumptionValue.[[Value]]))
+    if awaited is a throw then return ? awaited
+    assert awaited is a normal
+    return ReturnCompletion(awaited.[[Value]])
+
+clause sec-asyncgeneratoryield
+
+  operation AsyncGeneratorYield(value: language value): normal(language value) | abrupt
+    untranscribed
+
+clause sec-asyncgeneratorawaitreturn
+
+  operation AsyncGeneratorAwaitReturn(generator: AsyncGenerator): ~unused~
+    assert generator.[[AsyncGeneratorState]] is ~draining-queue~
+    let queue = generator.[[AsyncGeneratorQueue]]
+    assert not #isEmpty(queue)
+    let next = #first(queue)
+    let completion = Completion(next.[[Completion]])
+    assert completion is a return
+    let promiseCompletion = Completion(PromiseResolve(%Promise%, completion.[[Value]]))
+    if promiseCompletion is an abrupt then
+      perform AsyncGeneratorCompleteStep(generator, promiseCompletion, true)
+      perform AsyncGeneratorDrainQueue(generator)
+      return ~unused~
+    assert promiseCompletion is a normal
+    let promise = promiseCompletion.[[Value]]
+    let fulfilledClosure = closure(value) captures (generator)
+      assert generator.[[AsyncGeneratorState]] is ~draining-queue~
+      let result = NormalCompletion(value)
+      perform AsyncGeneratorCompleteStep(generator, result, true)
+      perform AsyncGeneratorDrainQueue(generator)
+      return NormalCompletion(undefined)
+    let onFulfilled = CreateBuiltinFunction(fulfilledClosure, 1, "", « »)
+    let rejectedClosure = closure(reason) captures (generator)
+      assert generator.[[AsyncGeneratorState]] is ~draining-queue~
+      let result = ThrowCompletion(reason)
+      perform AsyncGeneratorCompleteStep(generator, result, true)
+      perform AsyncGeneratorDrainQueue(generator)
+      return NormalCompletion(undefined)
+    let onRejected = CreateBuiltinFunction(rejectedClosure, 1, "", « »)
+    perform PerformPromiseThen(promise, onFulfilled, onRejected)
+    return ~unused~
+
+clause sec-asyncgeneratordrainqueue
+
+  operation AsyncGeneratorDrainQueue(generator: AsyncGenerator): ~unused~
+    assert generator.[[AsyncGeneratorState]] is ~draining-queue~
+    let queue = generator.[[AsyncGeneratorQueue]]
+    while not #isEmpty(queue)
+      let next = #first(queue)
+      let completion = Completion(next.[[Completion]])
+      if completion is a return then
+        perform AsyncGeneratorAwaitReturn(generator)
+        return ~unused~
+      if completion is a normal then
+        set completion = NormalCompletion(undefined)
+      perform AsyncGeneratorCompleteStep(generator, completion, true)
+    set generator.[[AsyncGeneratorState]] = ~completed~
+    return ~unused~

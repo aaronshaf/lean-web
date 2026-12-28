@@ -1,0 +1,366 @@
+clause sec-ecmascript-function-objects-call-thisargument-argumentslist
+
+  internal method [[Call]](thisArgument: language value, argumentsList: List of language value): normal(language value) | throw for ECMAScript function object as F
+    let callerContext = #runningContext()
+    let calleeContext = PrepareForOrdinaryCall(F, undefined)
+    assert calleeContext is #runningContext()
+    if F.[[IsClassConstructor]] is true then
+      let error = #newError(~TypeError~)
+      note "_error_ is created in _calleeContext_ with _F_'s associated Realm Record."
+      #restoreContext(calleeContext, callerContext)
+      return ThrowCompletion(error)
+    perform OrdinaryCallBindThis(F, calleeContext, thisArgument)
+    let result = Completion(OrdinaryCallEvaluateBody(F, argumentsList))
+    [step-call-pop-context-stack] #restoreContext(calleeContext, callerContext)
+    if result is a return then return result.[[Value]]
+    assert result is a throw
+    return ? result
+
+clause sec-prepareforordinarycall
+
+  operation PrepareForOrdinaryCall(F: ECMAScript function object, newTarget: Object | undefined): execution context
+    let callerContext = #runningContext()
+    let calleeContext = #newContext()
+    set #component(calleeContext, ~Function~) = F
+    let calleeRealm = F.[[Realm]]
+    set #component(calleeContext, ~Realm~) = calleeRealm
+    set #component(calleeContext, ~ScriptOrModule~) = F.[[ScriptOrModule]]
+    let localEnv = NewFunctionEnvironment(F, newTarget)
+    set #component(calleeContext, ~LexicalEnvironment~) = localEnv
+    set #component(calleeContext, ~VariableEnvironment~) = localEnv
+    set #component(calleeContext, ~PrivateEnvironment~) = F.[[PrivateEnvironment]]
+    if not #isSuspended(callerContext) then #suspend(callerContext)
+    #pushContext(calleeContext)
+    note "Any exception objects produced after this point are associated with _calleeRealm_."
+    return calleeContext
+
+clause sec-ordinarycallbindthis
+
+  operation OrdinaryCallBindThis(F: ECMAScript function object, calleeContext: execution context, thisArgument: language value): ~unused~
+    let thisMode = F.[[ThisMode]]
+    if thisMode is ~lexical~ then return ~unused~
+    let calleeRealm = F.[[Realm]]
+    let localEnv = #component(calleeContext, ~LexicalEnvironment~)
+    if thisMode is ~strict~ then
+      let thisValue = thisArgument
+    else
+      if thisArgument is one of (undefined, null) then
+        let globalEnv = calleeRealm.[[GlobalEnv]]
+        assert globalEnv is a Global Environment Record
+        let thisValue = globalEnv.[[GlobalThisValue]]
+      else
+        let thisValue = ! ToObject(thisArgument)
+        note "ToObject produces wrapper objects using _calleeRealm_."
+    assert localEnv is a Function Environment Record
+    assert localEnv.[[ThisBindingStatus]] is not ~initialized~
+    perform ! BindThisValue(localEnv, thisValue)
+    return ~unused~
+
+clause sec-runtime-semantics-evaluatebody
+
+  sdo EvaluateBody(functionObject: ECMAScript function object, argumentsList: List of language value): return | throw
+
+  rule FunctionBody : FunctionStatementList
+    return ? EvaluateFunctionBody of symbol |FunctionBody| with (functionObject, argumentsList)
+
+  rule ConciseBody : ExpressionBody
+    return ? EvaluateConciseBody of symbol |ConciseBody| with (functionObject, argumentsList)
+
+  rule GeneratorBody : FunctionBody
+    return ? EvaluateGeneratorBody of symbol |GeneratorBody| with (functionObject, argumentsList)
+
+  rule AsyncGeneratorBody : FunctionBody
+    return ? EvaluateAsyncGeneratorBody of symbol |AsyncGeneratorBody| with (functionObject, argumentsList)
+
+  rule AsyncFunctionBody : FunctionBody
+    return ? EvaluateAsyncFunctionBody of symbol |AsyncFunctionBody| with (functionObject, argumentsList)
+
+  rule AsyncConciseBody : ExpressionBody
+    return ? EvaluateAsyncConciseBody of symbol |AsyncConciseBody| with (functionObject, argumentsList)
+
+  rule Initializer : `=` AssignmentExpression
+    assert #isEmpty(argumentsList)
+    assert functionObject.[[ClassFieldInitializerName]] is not ~empty~
+    if IsAnonymousFunctionDefinition(|AssignmentExpression|) is true then
+      let value = ? NamedEvaluation of symbol |Initializer| with (functionObject.[[ClassFieldInitializerName]])
+    else
+      let rhs = ? Evaluation of |AssignmentExpression|
+      let value = ? GetValue(rhs)
+    return ReturnCompletion(value)
+
+  rule ClassStaticBlockBody : ClassStaticBlockStatementList
+    assert #isEmpty(argumentsList)
+    return ? EvaluateClassStaticBlockBody of symbol |ClassStaticBlockBody| with (functionObject)
+
+clause sec-ordinarycallevaluatebody
+
+  operation OrdinaryCallEvaluateBody(F: ECMAScript function object, argumentsList: List of language value): return | throw
+    return ? EvaluateBody of F.[[ECMAScriptCode]] with (F, argumentsList)
+
+clause sec-ecmascript-function-objects-construct-argumentslist-newtarget
+
+  internal method [[Construct]](argumentsList: List of language value, newTarget: constructor): normal(Object) | throw for ECMAScript function object as F
+    let callerContext = #runningContext()
+    let kind = F.[[ConstructorKind]]
+    if kind is ~base~ then
+      let thisArgument = ? OrdinaryCreateFromConstructor(newTarget, "%Object.prototype%")
+    let calleeContext = PrepareForOrdinaryCall(F, newTarget)
+    assert calleeContext is #runningContext()
+    if kind is ~base~ then
+      perform OrdinaryCallBindThis(F, calleeContext, thisArgument)
+      let initializeResult = Completion(InitializeInstanceElements(thisArgument, F))
+      if initializeResult is an abrupt then
+        #restoreContext(calleeContext, callerContext)
+        return ? initializeResult
+    let constructorEnv = #component(calleeContext, ~LexicalEnvironment~)
+    let result = Completion(OrdinaryCallEvaluateBody(F, argumentsList))
+    #restoreContext(calleeContext, callerContext)
+    if result is a throw then
+      return ? result
+    assert result is a return
+    if result.[[Value]] is an Object then return result.[[Value]]
+    if kind is ~base~ then return thisArgument
+    if result.[[Value]] is not undefined then throw TypeError
+    let thisBinding = ? constructorEnv.GetThisBinding()
+    assert thisBinding is an Object
+    return thisBinding
+
+clause sec-ordinaryfunctioncreate
+
+  operation OrdinaryFunctionCreate(functionPrototype: Object, sourceText: source text, ParameterList: Parse Node, Body: Parse Node, thisMode: ~lexical-this~ | ~non-lexical-this~, env: Environment Record, privateEnv: PrivateEnvironment Record | null): ECMAScript function object
+    let internalSlotsList = #slotsOf(~ECMAScript function object~)
+    let F = OrdinaryObjectCreate(functionPrototype, internalSlotsList)
+    set F.[[Call]] = algorithm "ECMAScript function object.[[Call]]"
+    set F.[[SourceText]] = sourceText
+    set F.[[FormalParameters]] = ParameterList
+    set F.[[ECMAScriptCode]] = Body
+    let Strict = IsStrict(Body)
+    set F.[[Strict]] = Strict
+    if thisMode is ~lexical-this~ then set F.[[ThisMode]] = ~lexical~
+    else if Strict is true then set F.[[ThisMode]] = ~strict~
+    else set F.[[ThisMode]] = ~global~
+    set F.[[IsClassConstructor]] = false
+    set F.[[Environment]] = env
+    set F.[[PrivateEnvironment]] = privateEnv
+    set F.[[ScriptOrModule]] = GetActiveScriptOrModule()
+    set F.[[Realm]] = #currentRealm()
+    set F.[[HomeObject]] = undefined
+    set F.[[Fields]] = « »
+    set F.[[PrivateMethods]] = « »
+    set F.[[ClassFieldInitializerName]] = ~empty~
+    let len = ExpectedArgumentCount of ParameterList
+    perform SetFunctionLength(F, len)
+    return F
+
+clause sec-addrestrictedfunctionproperties
+
+  operation AddRestrictedFunctionProperties(F: function object, realm: Realm Record): ~unused~
+    assert realm.[[Intrinsics]] has field [[%ThrowTypeError%]]
+    let thrower = realm.[[Intrinsics]].[[%ThrowTypeError%]]
+    perform ! DefinePropertyOrThrow(F, "caller", Property Descriptor { [[Get]]: thrower, [[Set]]: thrower, [[Enumerable]]: false, [[Configurable]]: true })
+    perform ! DefinePropertyOrThrow(F, "arguments", Property Descriptor { [[Get]]: thrower, [[Set]]: thrower, [[Enumerable]]: false, [[Configurable]]: true })
+    return ~unused~
+
+clause sec-%throwtypeerror%
+
+  function %ThrowTypeError%()
+    throw TypeError
+
+clause sec-makeconstructor
+
+  operation MakeConstructor(F: ECMAScript function object | builtin function object, optional writablePrototype: Boolean, optional prototype: Object): ~unused~
+    if F is an ECMAScript function object then
+      assert IsConstructor(F) is false
+      assert F is an extensible object and not #hasOwnProperty(F, "prototype")
+      set F.[[Construct]] = algorithm "ECMAScript function object.[[Construct]]"
+    else
+      set F.[[Construct]] = algorithm "built-in function object.[[Construct]]"
+    set F.[[ConstructorKind]] = ~base~
+    if writablePrototype is not present then set writablePrototype = true
+    if prototype is not present then
+      set prototype = OrdinaryObjectCreate(%Object.prototype%)
+      perform ! DefinePropertyOrThrow(prototype, "constructor", Property Descriptor { [[Value]]: F, [[Writable]]: writablePrototype, [[Enumerable]]: false, [[Configurable]]: true })
+    perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: writablePrototype, [[Enumerable]]: false, [[Configurable]]: false })
+    return ~unused~
+
+clause sec-makeclassconstructor
+
+  operation MakeClassConstructor(F: ECMAScript function object): ~unused~
+    assert F.[[IsClassConstructor]] is false
+    set F.[[IsClassConstructor]] = true
+    return ~unused~
+
+clause sec-makemethod
+
+  operation MakeMethod(F: ECMAScript function object, homeObject: Object): ~unused~
+    assert homeObject is an ordinary object
+    set F.[[HomeObject]] = homeObject
+    return ~unused~
+
+clause sec-definemethodproperty
+
+  operation DefineMethodProperty(homeObject: Object, key: property key | Private Name, closure: function object, enumerable: Boolean): normal(PrivateElement | ~unused~) | abrupt
+    assert homeObject is an ordinary extensible object
+    if key is a Private Name then return PrivateElement { [[Key]]: key, [[Kind]]: ~method~, [[Value]]: closure }
+    let desc = Property Descriptor { [[Value]]: closure, [[Writable]]: true, [[Enumerable]]: enumerable, [[Configurable]]: true }
+    perform ? DefinePropertyOrThrow(homeObject, key, desc)
+    note "DefinePropertyOrThrow only returns an abrupt completion when attempting to define a class static method whose _key_ is *\"prototype\"*."
+    return ~unused~
+
+clause sec-setfunctionname
+
+  operation SetFunctionName(F: function object, name: property key | Private Name, optional prefix: String): ~unused~
+    assert F is an extensible object and not #hasOwnProperty(F, "name")
+    if name is a Symbol then
+      let description = name.[[Description]]
+      if description is undefined then set name = ""
+      else set name = #stringConcat("[", description, "]")
+    else if name is a Private Name then
+      set name = name.[[Description]]
+    if F has slot [[InitialName]] then
+      set F.[[InitialName]] = name
+    if prefix is present then
+      set name = #stringConcat(prefix, <0x0020 SPACE>, name)
+      if F has slot [[InitialName]] then
+        note "The choice in the following step is made independently each time this Abstract Operation is invoked."
+        if #implementationDecides() then set F.[[InitialName]] = name
+    perform ! DefinePropertyOrThrow(F, "name", Property Descriptor { [[Value]]: name, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+    return ~unused~
+
+clause sec-setfunctionlength
+
+  operation SetFunctionLength(F: function object, length: nonnegative integer | +∞): ~unused~
+    assert F is an extensible object and not #hasOwnProperty(F, "length")
+    perform ! DefinePropertyOrThrow(F, "length", Property Descriptor { [[Value]]: #toNumber(length), [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+    return ~unused~
+
+clause sec-functiondeclarationinstantiation
+
+  operation FunctionDeclarationInstantiation(func: ECMAScript function object, argumentsList: List of language value): normal(~unused~) | throw
+    let calleeContext = #runningContext()
+    let code = func.[[ECMAScriptCode]]
+    let strict = func.[[Strict]]
+    let formals = func.[[FormalParameters]]
+    let parameterNames = BoundNames of formals
+    if #hasDuplicates(parameterNames) then let hasDuplicates = true else let hasDuplicates = false
+    let simpleParameterList = IsSimpleParameterList of formals
+    let hasParameterExpressions = ContainsExpression of formals
+    let varNames = VarDeclaredNames of code
+    let varDeclarations = VarScopedDeclarations of code
+    let lexicalNames = LexicallyDeclaredNames of code
+    let functionNames = « »
+    let functionsToInitialize = « »
+    for each d in #reverse(varDeclarations)
+      if d is not a (|VariableDeclaration| | |ForBinding| | |BindingIdentifier|) then
+        assert d is a (|FunctionDeclaration| | |GeneratorDeclaration| | |AsyncFunctionDeclaration| | |AsyncGeneratorDeclaration|)
+        let fn = #first(BoundNames of d)
+        if functionNames does not contain fn then
+          #prepend(fn, functionNames)
+          note "If there are multiple function declarations for the same name, the last declaration is used."
+          #prepend(d, functionsToInitialize)
+    let argumentsObjectNeeded = true
+    if func.[[ThisMode]] is ~lexical~ then
+      note "Arrow functions never have an arguments object."
+      set argumentsObjectNeeded = false
+    else if parameterNames contains "arguments" then
+      set argumentsObjectNeeded = false
+    else if hasParameterExpressions is false then
+      if functionNames contains "arguments" or lexicalNames contains "arguments" then
+        set argumentsObjectNeeded = false
+    if strict is true or hasParameterExpressions is false then
+      note "Only a single Environment Record is needed for the parameters, since calls to `eval` in strict mode code cannot create new bindings which are visible outside of the `eval`."
+      let env = #component(calleeContext, ~LexicalEnvironment~)
+    else
+      note "A separate Environment Record is needed to ensure that bindings created by direct eval calls in the formal parameter list are outside the environment where parameters are declared."
+      let calleeEnv = #component(calleeContext, ~LexicalEnvironment~)
+      let env = NewDeclarativeEnvironment(calleeEnv)
+      assert #component(calleeContext, ~VariableEnvironment~) is calleeEnv
+      set #component(calleeContext, ~LexicalEnvironment~) = env
+    for each paramName in parameterNames
+      let alreadyDeclared = ! env.HasBinding(paramName)
+      note "Early errors ensure that duplicate parameter names can only occur in non-strict functions that do not have parameter default values or rest parameters."
+      if alreadyDeclared is false then
+        perform ! env.CreateMutableBinding(paramName, false)
+        if hasDuplicates is true then
+          perform ! env.InitializeBinding(paramName, undefined)
+    if argumentsObjectNeeded is true then
+      if strict is true or simpleParameterList is false then
+        let ao = CreateUnmappedArgumentsObject(argumentsList)
+      else
+        note "A mapped argument object is only provided for non-strict functions that don't have a rest parameter, any parameter default value initializers, or any destructured parameters."
+        let ao = CreateMappedArgumentsObject(func, formals, argumentsList, env)
+      if strict is true then
+        perform ! env.CreateImmutableBinding("arguments", false)
+        note "In strict mode code early errors prevent attempting to assign to this binding, so its mutability is not observable."
+      else
+        perform ! env.CreateMutableBinding("arguments", false)
+      perform ! env.InitializeBinding("arguments", ao)
+      let parameterBindings = #listConcat(parameterNames, « "arguments" »)
+    else
+      let parameterBindings = parameterNames
+    let iteratorRecord = CreateListIteratorRecord(argumentsList)
+    if hasDuplicates is true then
+      let usedEnv = undefined
+    else
+      let usedEnv = env
+    note "The following step cannot return a ReturnCompletion because the only way such a completion can arise in expression position is by use of |YieldExpression|, which is forbidden in parameter lists by Early Error rules in <emu-xref href=\"#sec-generator-function-definitions-static-semantics-early-errors\"></emu-xref> and <emu-xref href=\"#sec-async-generator-function-definitions-static-semantics-early-errors\"></emu-xref>."
+    perform ? IteratorBindingInitialization of formals with (iteratorRecord, usedEnv)
+    if hasParameterExpressions is false then
+      note "Only a single Environment Record is needed for the parameters and top-level vars."
+      let instantiatedVarNames = #copy(parameterBindings)
+      for each n in varNames
+        if instantiatedVarNames does not contain n then
+          #append(n, instantiatedVarNames)
+          perform ! env.CreateMutableBinding(n, false)
+          perform ! env.InitializeBinding(n, undefined)
+      let varEnv = env
+    else
+      note "A separate Environment Record is needed to ensure that closures created by expressions in the formal parameter list do not have visibility of declarations in the function body."
+      let varEnv = NewDeclarativeEnvironment(env)
+      set #component(calleeContext, ~VariableEnvironment~) = varEnv
+      let instantiatedVarNames = « »
+      for each n in varNames
+        if instantiatedVarNames does not contain n then
+          #append(n, instantiatedVarNames)
+          perform ! varEnv.CreateMutableBinding(n, false)
+          if parameterBindings does not contain n or functionNames contains n then
+            let initialValue = undefined
+          else
+            let initialValue = ! env.GetBindingValue(n, false)
+          perform ! varEnv.InitializeBinding(n, initialValue)
+          note "A var with the same name as a formal parameter initially has the same value as the corresponding initialized parameter."
+    if strict is true then
+      let lexEnv = varEnv
+    else
+      [step-functiondeclarationinstantiation-web-compat-insertion-point] if #hostSupports(~sec-block-level-function-declarations-web-legacy-compatibility-semantics~) then
+        for each f in #legacyFunctions(code)
+          let F = StringValue of #childOf(symbol |BindingIdentifier|, f)
+          if #isReplaceable(f, F, func) and parameterNames does not contain F then
+            note "A var binding for _F_ is only instantiated here if it is neither a VarDeclaredName, the name of a formal parameter, or another |FunctionDeclaration|."
+            if instantiatedVarNames does not contain F and F is not "arguments" then
+              perform ! varEnv.CreateMutableBinding(F, false)
+              perform ! varEnv.InitializeBinding(F, undefined)
+              #append(F, instantiatedVarNames)
+            [step-functiondeclarationinstantiation-alt-funcdecl-eval] #replaceEvaluation(f, closure() captures (F))
+              let fEnv = #component(#runningContext(), ~VariableEnvironment~)
+              let bEnv = #component(#runningContext(), ~LexicalEnvironment~)
+              let fObj = ! bEnv.GetBindingValue(F, false)
+              perform ! fEnv.SetMutableBinding(F, fObj, false)
+              return ~unused~
+      let lexEnv = NewDeclarativeEnvironment(varEnv)
+      note "Non-strict functions use a separate Environment Record for top-level lexical declarations so that a direct eval can determine whether any var scoped declarations introduced by the eval code conflict with pre-existing top-level lexically scoped declarations. This is not needed for strict functions because a strict direct eval always places all declarations into a new Environment Record."
+    set #component(calleeContext, ~LexicalEnvironment~) = lexEnv
+    let lexDeclarations = LexicallyScopedDeclarations of code
+    for each d in lexDeclarations
+      note "A lexically declared name cannot be the same as a function/generator declaration, formal parameter, or a var name. Lexically declared names are only instantiated here but not initialized."
+      for each dn in BoundNames of d
+        if IsConstantDeclaration of d is true then
+          perform ! lexEnv.CreateImmutableBinding(dn, true)
+        else
+          perform ! lexEnv.CreateMutableBinding(dn, false)
+    let privateEnv = #component(calleeContext, ~PrivateEnvironment~)
+    for each f in functionsToInitialize
+      let fn = #first(BoundNames of f)
+      let fo = InstantiateFunctionObject of f with (lexEnv, privateEnv)
+      perform ! varEnv.SetMutableBinding(fn, fo, false)
+    return ~unused~

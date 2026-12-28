@@ -1,0 +1,530 @@
+clause sec-left-hand-side-expressions
+
+  grammar
+    MemberExpression[Yield, Await] :
+      PrimaryExpression[?Yield, ?Await]
+      MemberExpression[?Yield, ?Await] `[` Expression[+In, ?Yield, ?Await] `]`
+      MemberExpression[?Yield, ?Await] `.` IdentifierName
+      MemberExpression[?Yield, ?Await] TemplateLiteral[?Yield, ?Await, +Tagged]
+      SuperProperty[?Yield, ?Await]
+      MetaProperty
+      `new` MemberExpression[?Yield, ?Await] Arguments[?Yield, ?Await]
+      MemberExpression[?Yield, ?Await] `.` PrivateIdentifier
+
+    SuperProperty[Yield, Await] :
+      `super` `[` Expression[+In, ?Yield, ?Await] `]`
+      `super` `.` IdentifierName
+
+    MetaProperty :
+      NewTarget
+      ImportMeta
+
+    NewTarget :
+      `new` `.` `target`
+
+    ImportMeta :
+      `import` `.` `meta`
+
+    NewExpression[Yield, Await] :
+      MemberExpression[?Yield, ?Await]
+      `new` NewExpression[?Yield, ?Await]
+
+    CallExpression[Yield, Await] :
+      CoverCallExpressionAndAsyncArrowHead[?Yield, ?Await] #callcover
+      SuperCall[?Yield, ?Await]
+      ImportCall[?Yield, ?Await]
+      CallExpression[?Yield, ?Await] Arguments[?Yield, ?Await]
+      CallExpression[?Yield, ?Await] `[` Expression[+In, ?Yield, ?Await] `]`
+      CallExpression[?Yield, ?Await] `.` IdentifierName
+      CallExpression[?Yield, ?Await] TemplateLiteral[?Yield, ?Await, +Tagged]
+      CallExpression[?Yield, ?Await] `.` PrivateIdentifier
+
+    SuperCall[Yield, Await] :
+      `super` Arguments[?Yield, ?Await]
+
+    ImportCall[Yield, Await] :
+      `import` `(` AssignmentExpression[+In, ?Yield, ?Await] `,`? `)`
+      `import` `(` AssignmentExpression[+In, ?Yield, ?Await] `,` AssignmentExpression[+In, ?Yield, ?Await] `,`? `)`
+
+    Arguments[Yield, Await] :
+      `(` `)`
+      `(` ArgumentList[?Yield, ?Await] `)`
+      `(` ArgumentList[?Yield, ?Await] `,` `)`
+
+    ArgumentList[Yield, Await] :
+      AssignmentExpression[+In, ?Yield, ?Await]
+      `...` AssignmentExpression[+In, ?Yield, ?Await]
+      ArgumentList[?Yield, ?Await] `,` AssignmentExpression[+In, ?Yield, ?Await]
+      ArgumentList[?Yield, ?Await] `,` `...` AssignmentExpression[+In, ?Yield, ?Await]
+
+    OptionalExpression[Yield, Await] :
+      MemberExpression[?Yield, ?Await] OptionalChain[?Yield, ?Await]
+      CallExpression[?Yield, ?Await] OptionalChain[?Yield, ?Await]
+      OptionalExpression[?Yield, ?Await] OptionalChain[?Yield, ?Await]
+
+    OptionalChain[Yield, Await] :
+      `?.` Arguments[?Yield, ?Await]
+      `?.` `[` Expression[+In, ?Yield, ?Await] `]`
+      `?.` IdentifierName
+      `?.` TemplateLiteral[?Yield, ?Await, +Tagged]
+      `?.` PrivateIdentifier
+      OptionalChain[?Yield, ?Await] Arguments[?Yield, ?Await]
+      OptionalChain[?Yield, ?Await] `[` Expression[+In, ?Yield, ?Await] `]`
+      OptionalChain[?Yield, ?Await] `.` IdentifierName
+      OptionalChain[?Yield, ?Await] TemplateLiteral[?Yield, ?Await, +Tagged]
+      OptionalChain[?Yield, ?Await] `.` PrivateIdentifier
+
+    LeftHandSideExpression[Yield, Await] :
+      NewExpression[?Yield, ?Await]
+      CallExpression[?Yield, ?Await]
+      OptionalExpression[?Yield, ?Await]
+
+  grammar
+    CallMemberExpression[Yield, Await] :
+      MemberExpression[?Yield, ?Await] Arguments[?Yield, ?Await]
+
+clause sec-left-hand-side-expressions-static-semantics-early-errors
+
+  errors OptionalChain : `?.` TemplateLiteral
+  errors OptionalChain : OptionalChain TemplateLiteral
+    error if #productionMatches()
+
+  errors ImportMeta : `import` `.` `meta`
+    error if #goalSymbol() is not symbol |Module|
+
+clause sec-property-accessors-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule MemberExpression : MemberExpression `[` Expression `]`
+    let baseReference = ? Evaluation of |MemberExpression|
+    let baseValue = ? GetValue(baseReference)
+    let strict = IsStrict(this |MemberExpression|)
+    return ? EvaluatePropertyAccessWithExpressionKey(baseValue, |Expression|, strict)
+
+  rule MemberExpression : MemberExpression `.` IdentifierName
+    let baseReference = ? Evaluation of |MemberExpression|
+    let baseValue = ? GetValue(baseReference)
+    let strict = IsStrict(this |MemberExpression|)
+    return EvaluatePropertyAccessWithIdentifierKey(baseValue, |IdentifierName|, strict)
+
+  rule MemberExpression : MemberExpression `.` PrivateIdentifier
+    let baseReference = ? Evaluation of |MemberExpression|
+    let baseValue = ? GetValue(baseReference)
+    let fieldNameString = StringValue of |PrivateIdentifier|
+    return MakePrivateReference(baseValue, fieldNameString)
+
+  rule CallExpression : CallExpression `[` Expression `]`
+    let baseReference = ? Evaluation of |CallExpression|
+    let baseValue = ? GetValue(baseReference)
+    let strict = IsStrict(this |CallExpression|)
+    return ? EvaluatePropertyAccessWithExpressionKey(baseValue, |Expression|, strict)
+
+  rule CallExpression : CallExpression `.` IdentifierName
+    let baseReference = ? Evaluation of |CallExpression|
+    let baseValue = ? GetValue(baseReference)
+    let strict = IsStrict(this |CallExpression|)
+    return EvaluatePropertyAccessWithIdentifierKey(baseValue, |IdentifierName|, strict)
+
+  rule CallExpression : CallExpression `.` PrivateIdentifier
+    let baseReference = ? Evaluation of |CallExpression|
+    let baseValue = ? GetValue(baseReference)
+    let fieldNameString = StringValue of |PrivateIdentifier|
+    return MakePrivateReference(baseValue, fieldNameString)
+
+clause sec-evaluate-property-access-with-expression-key
+
+  operation EvaluatePropertyAccessWithExpressionKey(baseValue: language value, expression: |Expression|, strict: Boolean): normal(Reference Record) | abrupt
+    let propertyNameReference = ? Evaluation of expression
+    let propertyNameValue = ? GetValue(propertyNameReference)
+    note "In most cases, ToPropertyKey will be performed on _propertyNameValue_ immediately after this step. However, in the case of `a[b] = c`, it will not be performed until after evaluation of `c`."
+    return Reference Record { [[Base]]: baseValue, [[ReferencedName]]: propertyNameValue, [[Strict]]: strict, [[ThisValue]]: ~empty~ }
+
+clause sec-evaluate-property-access-with-identifier-key
+
+  operation EvaluatePropertyAccessWithIdentifierKey(baseValue: language value, identifierName: |IdentifierName|, strict: Boolean): Reference Record
+    let propertyNameString = StringValue of identifierName
+    return Reference Record { [[Base]]: baseValue, [[ReferencedName]]: propertyNameString, [[Strict]]: strict, [[ThisValue]]: ~empty~ }
+
+clause sec-new-operator-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule NewExpression : `new` NewExpression
+    return ? EvaluateNew(|NewExpression|, ~empty~)
+
+  rule MemberExpression : `new` MemberExpression Arguments
+    return ? EvaluateNew(|MemberExpression|, |Arguments|)
+
+clause sec-evaluatenew
+
+  operation EvaluateNew(constructExpr: |NewExpression| | |MemberExpression|, arguments: ~empty~ | |Arguments|): normal(language value) | abrupt
+    let ref = ? Evaluation of constructExpr
+    let constructor = ? GetValue(ref)
+    if arguments is ~empty~ then
+      let argList = « »
+    else
+      let argList = ? ArgumentListEvaluation of arguments
+    if IsConstructor(constructor) is false then throw TypeError
+    return ? Construct(constructor, argList)
+
+clause sec-function-calls-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule CallExpression : CoverCallExpressionAndAsyncArrowHead
+    let expr = #covered(symbol |CallMemberExpression|, |CoverCallExpressionAndAsyncArrowHead|)
+    let memberExpr = #childOf(symbol |MemberExpression|, expr)
+    let arguments = #childOf(symbol |Arguments|, expr)
+    let ref = ? Evaluation of memberExpr
+    let func = ? GetValue(ref)
+    if ref is a Reference Record and IsPropertyReference(ref) is false and ref.[[ReferencedName]] is "eval" then
+      if SameValue(func, %eval%) is true then
+        let argList = ? ArgumentListEvaluation of arguments
+        if #isEmpty(argList) then return undefined
+        let evalArg = #first(argList)
+        if IsStrict(this |CallExpression|) is true then let strictCaller = true else let strictCaller = false
+        [step-callexpression-evaluation-direct-eval] return ? PerformEval(evalArg, strictCaller, true)
+    let thisCall = this |CallExpression|
+    let tailCall = IsInTailPosition(thisCall)
+    return ? EvaluateCall(func, ref, arguments, tailCall)
+
+  rule CallExpression : CallExpression Arguments
+    let ref = ? Evaluation of |CallExpression|
+    let func = ? GetValue(ref)
+    let thisCall = this |CallExpression|
+    let tailCall = IsInTailPosition(thisCall)
+    return ? EvaluateCall(func, ref, |Arguments|, tailCall)
+
+clause sec-evaluatecall
+
+  operation EvaluateCall(func: language value, ref: language value | Reference Record, arguments: Parse Node, tailPosition: Boolean): normal(language value) | abrupt
+    if ref is a Reference Record then
+      if IsPropertyReference(ref) is true then
+        let thisValue = GetThisValue(ref)
+      else
+        let refEnv = ref.[[Base]]
+        assert refEnv is an Environment Record
+        let thisValue = refEnv.WithBaseObject()
+    else
+      let thisValue = undefined
+    let argList = ? ArgumentListEvaluation of arguments
+    if func is not an Object then throw TypeError
+    if IsCallable(func) is false then throw TypeError
+    if tailPosition is true then perform PrepareForTailCall()
+    return ? Call(func, thisValue, argList)
+
+clause sec-super-keyword-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule SuperProperty : `super` `[` Expression `]`
+    let env = GetThisEnvironment()
+    let actualThis = ? env.GetThisBinding()
+    let propertyNameReference = ? Evaluation of |Expression|
+    let propertyNameValue = ? GetValue(propertyNameReference)
+    let strict = IsStrict(this |SuperProperty|)
+    note "In most cases, ToPropertyKey will be performed on _propertyNameValue_ immediately after this step. However, in the case of `super[b] = c`, it will not be performed until after evaluation of `c`."
+    return MakeSuperPropertyReference(actualThis, propertyNameValue, strict)
+
+  rule SuperProperty : `super` `.` IdentifierName
+    let env = GetThisEnvironment()
+    let actualThis = ? env.GetThisBinding()
+    let propertyKey = StringValue of |IdentifierName|
+    let strict = IsStrict(this |SuperProperty|)
+    return MakeSuperPropertyReference(actualThis, propertyKey, strict)
+
+  rule SuperCall : `super` Arguments
+    let newTarget = GetNewTarget()
+    assert newTarget is a constructor
+    let func = GetSuperConstructor()
+    let argList = ? ArgumentListEvaluation of |Arguments|
+    if IsConstructor(func) is false then throw TypeError
+    let result = ? Construct(func, argList, newTarget)
+    let thisER = GetThisEnvironment()
+    assert thisER is a Function Environment Record
+    perform ? BindThisValue(thisER, result)
+    let F = thisER.[[FunctionObject]]
+    assert F is an ECMAScript function object
+    perform ? InitializeInstanceElements(result, F)
+    return result
+
+clause sec-getsuperconstructor
+
+  operation GetSuperConstructor(): language value
+    let envRec = GetThisEnvironment()
+    assert envRec is a Function Environment Record
+    let activeFunction = envRec.[[FunctionObject]]
+    assert activeFunction is an ECMAScript function object
+    let superConstructor = ! activeFunction.[[GetPrototypeOf]]()
+    return superConstructor
+
+clause sec-makesuperpropertyreference
+
+  operation MakeSuperPropertyReference(actualThis: language value, propertyKey: language value, strict: Boolean): Super Reference Record
+    let env = GetThisEnvironment()
+    assert env.HasSuperBinding() is true
+    assert env is a Function Environment Record
+    let baseValue = GetSuperBase(env)
+    return Reference Record { [[Base]]: baseValue, [[ReferencedName]]: propertyKey, [[Strict]]: strict, [[ThisValue]]: actualThis }
+
+clause sec-runtime-semantics-argumentlistevaluation
+
+  sdo ArgumentListEvaluation(): normal(List of language value) | abrupt
+
+  rule Arguments : `(` `)`
+    return « »
+
+  rule ArgumentList : AssignmentExpression
+    let ref = ? Evaluation of |AssignmentExpression|
+    let arg = ? GetValue(ref)
+    return « arg »
+
+  rule ArgumentList : `...` AssignmentExpression
+    let list = « »
+    let spreadRef = ? Evaluation of |AssignmentExpression|
+    let spreadObj = ? GetValue(spreadRef)
+    let iteratorRecord = ? GetIterator(spreadObj, ~sync~)
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then return list
+      #append(next, list)
+
+  rule ArgumentList : ArgumentList `,` AssignmentExpression
+    let precedingArgs = ? ArgumentListEvaluation of |ArgumentList|
+    let ref = ? Evaluation of |AssignmentExpression|
+    let arg = ? GetValue(ref)
+    return #listConcat(precedingArgs, « arg »)
+
+  rule ArgumentList : ArgumentList `,` `...` AssignmentExpression
+    let precedingArgs = ? ArgumentListEvaluation of |ArgumentList|
+    let spreadRef = ? Evaluation of |AssignmentExpression|
+    let iteratorRecord = ? GetIterator(? GetValue(spreadRef), ~sync~)
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then return precedingArgs
+      #append(next, precedingArgs)
+
+  rule TemplateLiteral : NoSubstitutionTemplate
+    let templateLiteral = this |TemplateLiteral|
+    let siteObj = GetTemplateObject(templateLiteral)
+    return « siteObj »
+
+  rule TemplateLiteral : SubstitutionTemplate
+    let templateLiteral = this |TemplateLiteral|
+    let siteObj = GetTemplateObject(templateLiteral)
+    let remaining = ? ArgumentListEvaluation of |SubstitutionTemplate|
+    return #listConcat(« siteObj », remaining)
+
+  rule SubstitutionTemplate : TemplateHead Expression TemplateSpans
+    let firstSubRef = ? Evaluation of |Expression|
+    let firstSub = ? GetValue(firstSubRef)
+    let restSub = ? SubstitutionEvaluation of |TemplateSpans|
+    assert restSub is a List
+    return #listConcat(« firstSub », restSub)
+
+clause sec-optional-chaining-evaluation
+
+  rules Evaluation
+
+  rule OptionalExpression : MemberExpression OptionalChain
+    let baseReference = ? Evaluation of |MemberExpression|
+    let baseValue = ? GetValue(baseReference)
+    if baseValue is one of (undefined, null) then
+      return undefined
+    return ? ChainEvaluation of |OptionalChain| with (baseValue, baseReference)
+
+  rule OptionalExpression : CallExpression OptionalChain
+    let baseReference = ? Evaluation of |CallExpression|
+    let baseValue = ? GetValue(baseReference)
+    if baseValue is one of (undefined, null) then
+      return undefined
+    return ? ChainEvaluation of |OptionalChain| with (baseValue, baseReference)
+
+  rule OptionalExpression : OptionalExpression OptionalChain
+    let baseReference = ? Evaluation of |OptionalExpression|
+    let baseValue = ? GetValue(baseReference)
+    if baseValue is one of (undefined, null) then
+      return undefined
+    return ? ChainEvaluation of |OptionalChain| with (baseValue, baseReference)
+
+clause sec-optional-chaining-chain-evaluation
+
+  sdo ChainEvaluation(baseValue: language value, baseReference: language value | Reference Record): normal(language value | Reference Record) | abrupt
+
+  rule OptionalChain : `?.` Arguments
+    let thisChain = this |OptionalChain|
+    let tailCall = IsInTailPosition(thisChain)
+    return ? EvaluateCall(baseValue, baseReference, |Arguments|, tailCall)
+
+  rule OptionalChain : `?.` `[` Expression `]`
+    let strict = IsStrict(this |OptionalChain|)
+    return ? EvaluatePropertyAccessWithExpressionKey(baseValue, |Expression|, strict)
+
+  rule OptionalChain : `?.` IdentifierName
+    let strict = IsStrict(this |OptionalChain|)
+    return EvaluatePropertyAccessWithIdentifierKey(baseValue, |IdentifierName|, strict)
+
+  rule OptionalChain : `?.` PrivateIdentifier
+    let fieldNameString = StringValue of |PrivateIdentifier|
+    return MakePrivateReference(baseValue, fieldNameString)
+
+  rule OptionalChain : OptionalChain Arguments
+    let optionalChain = |OptionalChain|
+    let newReference = ? ChainEvaluation of optionalChain with (baseValue, baseReference)
+    let newValue = ? GetValue(newReference)
+    let thisChain = this |OptionalChain|
+    let tailCall = IsInTailPosition(thisChain)
+    return ? EvaluateCall(newValue, newReference, |Arguments|, tailCall)
+
+  rule OptionalChain : OptionalChain `[` Expression `]`
+    let optionalChain = |OptionalChain|
+    let newReference = ? ChainEvaluation of optionalChain with (baseValue, baseReference)
+    let newValue = ? GetValue(newReference)
+    let strict = IsStrict(this |OptionalChain|)
+    return ? EvaluatePropertyAccessWithExpressionKey(newValue, |Expression|, strict)
+
+  rule OptionalChain : OptionalChain `.` IdentifierName
+    let optionalChain = |OptionalChain|
+    let newReference = ? ChainEvaluation of optionalChain with (baseValue, baseReference)
+    let newValue = ? GetValue(newReference)
+    let strict = IsStrict(this |OptionalChain|)
+    return EvaluatePropertyAccessWithIdentifierKey(newValue, |IdentifierName|, strict)
+
+  rule OptionalChain : OptionalChain `.` PrivateIdentifier
+    let optionalChain = |OptionalChain|
+    let newReference = ? ChainEvaluation of optionalChain with (baseValue, baseReference)
+    let newValue = ? GetValue(newReference)
+    let fieldNameString = StringValue of |PrivateIdentifier|
+    return MakePrivateReference(newValue, fieldNameString)
+
+clause sec-import-call-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule ImportCall : `import` `(` AssignmentExpression `,`? `)`
+    return ? EvaluateImportCall(|AssignmentExpression|)
+
+  rule ImportCall : `import` `(` AssignmentExpression `,` AssignmentExpression `,`? `)`
+    return ? EvaluateImportCall(|AssignmentExpression|^1, |AssignmentExpression|^2)
+
+clause sec-evaluate-import-call
+
+  operation EvaluateImportCall(specifierExpression: Parse Node, optional optionsExpression: Parse Node): normal(Promise) | abrupt
+    let referrer = GetActiveScriptOrModule()
+    if referrer is null then set referrer = #currentRealm()
+    let specifierRef = ? Evaluation of specifierExpression
+    let specifier = ? GetValue(specifierRef)
+    if optionsExpression is present then
+      let optionsRef = ? Evaluation of optionsExpression
+      let options = ? GetValue(optionsRef)
+    else
+      let options = undefined
+    let promiseCapability = ! NewPromiseCapability(%Promise%)
+    let specifierString = Completion(ToString(specifier))
+    IfAbruptRejectPromise(specifierString, promiseCapability)
+    let attributes = « »
+    if options is not undefined then
+      if options is not an Object then
+        perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
+        return promiseCapability.[[Promise]]
+      let attributesObj = Completion(Get(options, "with"))
+      IfAbruptRejectPromise(attributesObj, promiseCapability)
+      if attributesObj is not undefined then
+        if attributesObj is not an Object then
+          perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
+          return promiseCapability.[[Promise]]
+        let entries = Completion(EnumerableOwnProperties(attributesObj, ~key+value~))
+        IfAbruptRejectPromise(entries, promiseCapability)
+        for each entry in entries
+          let key = ! Get(entry, "0")
+          let value = ! Get(entry, "1")
+          if key is a String then
+            if value is not a String then
+              perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
+              return promiseCapability.[[Promise]]
+            #append(ImportAttribute Record { [[Key]]: key, [[Value]]: value }, attributes)
+      if AllImportAttributesSupported(attributes) is false then
+        perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
+        return promiseCapability.[[Promise]]
+      #sortByKey(attributes)
+    let moduleRequest = ModuleRequest Record { [[Specifier]]: specifierString, [[Attributes]]: attributes }
+    perform HostLoadImportedModule(referrer, moduleRequest, ~empty~, promiseCapability)
+    return promiseCapability.[[Promise]]
+
+clause sec-ContinueDynamicImport
+
+  operation ContinueDynamicImport(promiseCapability: PromiseCapability Record, moduleCompletion: normal(Module Record) | throw): ~unused~
+    if moduleCompletion is an abrupt then
+      perform ! Call(promiseCapability.[[Reject]], undefined, « moduleCompletion.[[Value]] »)
+      return ~unused~
+    let module = moduleCompletion.[[Value]]
+    let loadPromise = module.LoadRequestedModules()
+    let rejectedClosure = closure(reason) captures (promiseCapability)
+      perform ! Call(promiseCapability.[[Reject]], undefined, « reason »)
+      return NormalCompletion(undefined)
+    let onRejected = CreateBuiltinFunction(rejectedClosure, 1, "", « »)
+    let linkAndEvaluateClosure = closure() captures (module, promiseCapability, onRejected)
+      let link = Completion(module.Link())
+      if link is an abrupt then
+        perform ! Call(promiseCapability.[[Reject]], undefined, « link.[[Value]] »)
+        return NormalCompletion(undefined)
+      let evaluatePromise = module.Evaluate()
+      let fulfilledClosure = closure() captures (module, promiseCapability)
+        let namespace = GetModuleNamespace(module)
+        perform ! Call(promiseCapability.[[Resolve]], undefined, « namespace »)
+        return NormalCompletion(undefined)
+      let onFulfilled = CreateBuiltinFunction(fulfilledClosure, 0, "", « »)
+      perform PerformPromiseThen(evaluatePromise, onFulfilled, onRejected)
+      return ~unused~
+    let linkAndEvaluate = CreateBuiltinFunction(linkAndEvaluateClosure, 0, "", « »)
+    perform PerformPromiseThen(loadPromise, linkAndEvaluate, onRejected)
+    return ~unused~
+
+clause sec-tagged-templates-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule MemberExpression : MemberExpression TemplateLiteral
+    let tagRef = ? Evaluation of |MemberExpression|
+    let tagFunc = ? GetValue(tagRef)
+    let thisCall = this |MemberExpression|
+    let tailCall = IsInTailPosition(thisCall)
+    return ? EvaluateCall(tagFunc, tagRef, |TemplateLiteral|, tailCall)
+
+  rule CallExpression : CallExpression TemplateLiteral
+    let tagRef = ? Evaluation of |CallExpression|
+    let tagFunc = ? GetValue(tagRef)
+    let thisCall = this |CallExpression|
+    let tailCall = IsInTailPosition(thisCall)
+    return ? EvaluateCall(tagFunc, tagRef, |TemplateLiteral|, tailCall)
+
+clause sec-meta-properties-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule NewTarget : `new` `.` `target`
+    return GetNewTarget()
+
+  rule ImportMeta : `import` `.` `meta`
+    let module = GetActiveScriptOrModule()
+    assert module is a Source Text Module Record
+    let importMeta = module.[[ImportMeta]]
+    if importMeta is ~empty~ then
+      set importMeta = OrdinaryObjectCreate(null)
+      let importMetaValues = HostGetImportMetaProperties(module)
+      for each p in importMetaValues
+        perform ! CreateDataPropertyOrThrow(importMeta, p.[[Key]], p.[[Value]])
+      perform HostFinalizeImportMeta(importMeta, module)
+      set module.[[ImportMeta]] = importMeta
+      return importMeta
+    assert importMeta is an Object
+    return importMeta
+
+clause sec-hostgetimportmetaproperties
+
+  host operation HostGetImportMetaProperties(moduleRecord: Module Record): List of Record { [[Key]]: property key, [[Value]]: language value }
+
+clause sec-hostfinalizeimportmeta
+
+  host operation HostFinalizeImportMeta(importMeta: Object, moduleRecord: Module Record): ~unused~

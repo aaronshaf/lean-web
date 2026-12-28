@@ -1,0 +1,15 @@
+clause sec-debugger-statement
+
+  grammar
+    DebuggerStatement :
+      `debugger` `;`
+
+clause sec-debugger-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule DebuggerStatement : `debugger` `;`
+    if DebuggerIsEnabled() is true then
+      perform RunDebugger()
+      return DebuggerCompletion()
+    return ~empty~

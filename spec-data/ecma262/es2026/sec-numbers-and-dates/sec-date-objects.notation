@@ -1,0 +1,629 @@
+clause sec-daysinyear
+
+  operation DaysInYear(y: integral Number): 365𝔽 | 366𝔽
+    let ry = #toMath(y)
+    if ry modulo 400 = 0 then return 366𝔽
+    if ry modulo 100 = 0 then return 365𝔽
+    if ry modulo 4 = 0 then return 366𝔽
+    return 365𝔽
+
+clause sec-dayfromyear
+
+  operation DayFromYear(y: integral Number): integral Number
+    let ry = #toMath(y)
+    note "In the following steps, _numYears1_, _numYears4_, _numYears100_, and _numYears400_ represent the number of years divisible by 1, 4, 100, and 400, respectively, that occur between the epoch and the start of year _y_. The number is negative if _y_ is before the epoch."
+    let numYears1 = ry - 1970
+    let numYears4 = #floor((ry - 1969) / 4)
+    let numYears100 = #floor((ry - 1901) / 100)
+    let numYears400 = #floor((ry - 1601) / 400)
+    return #toNumber(365 * numYears1 + numYears4 - numYears100 + numYears400)
+
+clause sec-getutcepochnanoseconds
+
+  operation GetUTCEpochNanoseconds(year: integer, month: integer from 1 to 12, day: integer from 1 to 31, hour: integer from 0 to 23, minute: integer from 0 to 59, second: integer from 0 to 59, millisecond: integer from 0 to 999, microsecond: integer from 0 to 999, nanosecond: integer from 0 to 999): BigInt
+    let date = MakeDay(#toNumber(year), #toNumber(month - 1), #toNumber(day))
+    let time = MakeTime(#toNumber(hour), #toNumber(minute), #toNumber(second), #toNumber(millisecond))
+    let ms = MakeDate(date, time)
+    assert ms is an integral Number
+    return #toBigInt(#toMath(ms) * 10 ^ 6 + microsecond * 10 ^ 3 + nanosecond)
+
+clause sec-getnamedtimezoneepochnanoseconds
+
+  implementation operation GetNamedTimeZoneEpochNanoseconds(timeZoneIdentifier: String, year: integer, month: integer from 1 to 12, day: integer from 1 to 31, hour: integer from 0 to 23, minute: integer from 0 to 59, second: integer from 0 to 59, millisecond: integer from 0 to 999, microsecond: integer from 0 to 999, nanosecond: integer from 0 to 999): List of BigInt
+    assert timeZoneIdentifier is "UTC"
+    let epochNanoseconds = GetUTCEpochNanoseconds(year, month, day, hour, minute, second, millisecond, microsecond, nanosecond)
+    return « epochNanoseconds »
+
+clause sec-getnamedtimezoneoffsetnanoseconds
+
+  implementation operation GetNamedTimeZoneOffsetNanoseconds(timeZoneIdentifier: String, epochNanoseconds: BigInt): integer
+    assert timeZoneIdentifier is "UTC"
+    return 0
+
+clause sec-systemtimezoneidentifier
+
+  implementation operation SystemTimeZoneIdentifier(): String
+    untranscribed
+
+clause sec-maketime
+
+  operation MakeTime(hour: Number, min: Number, sec: Number, ms: Number): Number
+    untranscribed
+
+clause sec-makeday
+
+  operation MakeDay(year: Number, month: Number, date: Number): Number
+    untranscribed
+
+clause sec-makedate
+
+  operation MakeDate(day: Number, time: Number): Number
+    untranscribed
+
+clause sec-makefullyear
+
+  operation MakeFullYear(year: Number): integral Number | NaN𝔽
+    if year is NaN𝔽 then return NaN𝔽
+    let truncated = ! ToIntegerOrInfinity(year)
+    if 0 <= truncated and truncated <= 99 then return 1900𝔽 + #toNumber(truncated)
+    return #toNumber(truncated)
+
+clause sec-timeclip
+
+  operation TimeClip(time: Number): Number
+    if not #isFinite(time) then return NaN𝔽
+    if #abs(#toMath(time)) > 8.64 * 10 ^ 15 then return NaN𝔽
+    return #toNumber(! ToIntegerOrInfinity(time))
+
+clause sec-time-zone-offset-strings
+
+  grammar
+    UTCOffset :::
+      ASCIISign Hour
+      ASCIISign Hour HourSubcomponents[+Extended]
+      ASCIISign Hour HourSubcomponents[~Extended]
+
+    ASCIISign ::: one of
+      `+` `-`
+
+    Hour :::
+      `0` DecimalDigit
+      `1` DecimalDigit
+      `20`
+      `21`
+      `22`
+      `23`
+
+    HourSubcomponents[Extended] :::
+      TimeSeparator[?Extended] MinuteSecond
+      TimeSeparator[?Extended] MinuteSecond TimeSeparator[?Extended] MinuteSecond TemporalDecimalFraction?
+
+    TimeSeparator[Extended] :::
+      [+Extended] `:`
+      [~Extended] [empty]
+
+    MinuteSecond :::
+      `0` DecimalDigit
+      `1` DecimalDigit
+      `2` DecimalDigit
+      `3` DecimalDigit
+      `4` DecimalDigit
+      `5` DecimalDigit
+
+    TemporalDecimalFraction :::
+      TemporalDecimalSeparator DecimalDigit
+      TemporalDecimalSeparator DecimalDigit DecimalDigit
+      TemporalDecimalSeparator DecimalDigit DecimalDigit DecimalDigit
+      TemporalDecimalSeparator DecimalDigit DecimalDigit DecimalDigit DecimalDigit
+      TemporalDecimalSeparator DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit
+      TemporalDecimalSeparator DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit
+      TemporalDecimalSeparator DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit
+      TemporalDecimalSeparator DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit
+      TemporalDecimalSeparator DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit DecimalDigit
+
+    TemporalDecimalSeparator ::: one of
+      `.` `,`
+
+clause sec-istimezoneoffsetstring
+
+  operation IsTimeZoneOffsetString(offsetString: String): Boolean
+    let parseResult = ParseText(offsetString, symbol |UTCOffset|)
+    if parseResult is a List of SyntaxError object then return false
+    return true
+
+clause sec-parsetimezoneoffsetstring
+
+  operation ParseTimeZoneOffsetString(offsetString: String): integer
+    untranscribed
+
+clause sec-date
+
+  function Date(rest values)
+    untranscribed
+
+clause sec-date.utc
+
+  function Date.UTC(year, optional month, optional date, optional hours, optional minutes, optional seconds, optional ms)
+    let y = ? ToNumber(year)
+    if month is present then let m = ? ToNumber(month) else let m = +0𝔽
+    if date is present then let dt = ? ToNumber(date) else let dt = 1𝔽
+    if hours is present then let h = ? ToNumber(hours) else let h = +0𝔽
+    if minutes is present then let min = ? ToNumber(minutes) else let min = +0𝔽
+    if seconds is present then let s = ? ToNumber(seconds) else let s = +0𝔽
+    if ms is present then let milli = ? ToNumber(ms) else let milli = +0𝔽
+    let yr = MakeFullYear(y)
+    return TimeClip(MakeDate(MakeDay(yr, m, dt), MakeTime(h, min, s, milli)))
+
+clause sec-date.prototype.getdate
+
+  function Date.prototype.getDate()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return DateFromTime(LocalTime(t))
+
+clause sec-date.prototype.getday
+
+  function Date.prototype.getDay()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return WeekDay(LocalTime(t))
+
+clause sec-date.prototype.getfullyear
+
+  function Date.prototype.getFullYear()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return YearFromTime(LocalTime(t))
+
+clause sec-date.prototype.gethours
+
+  function Date.prototype.getHours()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return HourFromTime(LocalTime(t))
+
+clause sec-date.prototype.getmilliseconds
+
+  function Date.prototype.getMilliseconds()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return msFromTime(LocalTime(t))
+
+clause sec-date.prototype.getminutes
+
+  function Date.prototype.getMinutes()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return MinFromTime(LocalTime(t))
+
+clause sec-date.prototype.getmonth
+
+  function Date.prototype.getMonth()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return MonthFromTime(LocalTime(t))
+
+clause sec-date.prototype.getseconds
+
+  function Date.prototype.getSeconds()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return SecFromTime(LocalTime(t))
+
+clause sec-date.prototype.gettime
+
+  function Date.prototype.getTime()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    return dateObject.[[DateValue]]
+
+clause sec-date.prototype.gettimezoneoffset
+
+  function Date.prototype.getTimezoneOffset()
+    untranscribed
+
+clause sec-date.prototype.getutcdate
+
+  function Date.prototype.getUTCDate()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return DateFromTime(t)
+
+clause sec-date.prototype.getutcday
+
+  function Date.prototype.getUTCDay()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return WeekDay(t)
+
+clause sec-date.prototype.getutcfullyear
+
+  function Date.prototype.getUTCFullYear()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return YearFromTime(t)
+
+clause sec-date.prototype.getutchours
+
+  function Date.prototype.getUTCHours()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return HourFromTime(t)
+
+clause sec-date.prototype.getutcmilliseconds
+
+  function Date.prototype.getUTCMilliseconds()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return msFromTime(t)
+
+clause sec-date.prototype.getutcminutes
+
+  function Date.prototype.getUTCMinutes()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return MinFromTime(t)
+
+clause sec-date.prototype.getutcmonth
+
+  function Date.prototype.getUTCMonth()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return MonthFromTime(t)
+
+clause sec-date.prototype.getutcseconds
+
+  function Date.prototype.getUTCSeconds()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return SecFromTime(t)
+
+clause sec-date.prototype.setdate
+
+  function Date.prototype.setDate(date)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let dt = ? ToNumber(date)
+    if t is NaN𝔽 then return NaN𝔽
+    set t = LocalTime(t)
+    let newDate = MakeDate(MakeDay(YearFromTime(t), MonthFromTime(t), dt), TimeWithinDay(t))
+    let u = TimeClip(UTC(newDate))
+    set dateObject.[[DateValue]] = u
+    return u
+
+clause sec-date.prototype.setfullyear
+
+  function Date.prototype.setFullYear(year, optional month, optional date)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let y = ? ToNumber(year)
+    if t is NaN𝔽 then set t = +0𝔽 else set t = LocalTime(t)
+    if month is present then let m = ? ToNumber(month) else let m = MonthFromTime(t)
+    if date is present then let dt = ? ToNumber(date) else let dt = DateFromTime(t)
+    let newDate = MakeDate(MakeDay(y, m, dt), TimeWithinDay(t))
+    let u = TimeClip(UTC(newDate))
+    set dateObject.[[DateValue]] = u
+    return u
+
+clause sec-date.prototype.sethours
+
+  function Date.prototype.setHours(hour, optional min, optional sec, optional ms)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let h = ? ToNumber(hour)
+    if min is present then let m = ? ToNumber(min)
+    if sec is present then let s = ? ToNumber(sec)
+    if ms is present then let milli = ? ToNumber(ms)
+    if t is NaN𝔽 then return NaN𝔽
+    set t = LocalTime(t)
+    if min is not present then let m = MinFromTime(t)
+    if sec is not present then let s = SecFromTime(t)
+    if ms is not present then let milli = msFromTime(t)
+    let date = MakeDate(Day(t), MakeTime(h, m, s, milli))
+    let u = TimeClip(UTC(date))
+    set dateObject.[[DateValue]] = u
+    return u
+
+clause sec-date.prototype.setmilliseconds
+
+  function Date.prototype.setMilliseconds(ms)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    set ms = ? ToNumber(ms)
+    if t is NaN𝔽 then return NaN𝔽
+    set t = LocalTime(t)
+    let time = MakeTime(HourFromTime(t), MinFromTime(t), SecFromTime(t), ms)
+    let u = TimeClip(UTC(MakeDate(Day(t), time)))
+    set dateObject.[[DateValue]] = u
+    return u
+
+clause sec-date.prototype.setminutes
+
+  function Date.prototype.setMinutes(min, optional sec, optional ms)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let m = ? ToNumber(min)
+    if sec is present then let s = ? ToNumber(sec)
+    if ms is present then let milli = ? ToNumber(ms)
+    if t is NaN𝔽 then return NaN𝔽
+    set t = LocalTime(t)
+    if sec is not present then let s = SecFromTime(t)
+    if ms is not present then let milli = msFromTime(t)
+    let date = MakeDate(Day(t), MakeTime(HourFromTime(t), m, s, milli))
+    let u = TimeClip(UTC(date))
+    set dateObject.[[DateValue]] = u
+    return u
+
+clause sec-date.prototype.setmonth
+
+  function Date.prototype.setMonth(month, optional date)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let m = ? ToNumber(month)
+    if date is present then let dt = ? ToNumber(date)
+    if t is NaN𝔽 then return NaN𝔽
+    set t = LocalTime(t)
+    if date is not present then let dt = DateFromTime(t)
+    let newDate = MakeDate(MakeDay(YearFromTime(t), m, dt), TimeWithinDay(t))
+    let u = TimeClip(UTC(newDate))
+    set dateObject.[[DateValue]] = u
+    return u
+
+clause sec-date.prototype.setseconds
+
+  function Date.prototype.setSeconds(sec, optional ms)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let s = ? ToNumber(sec)
+    if ms is present then let milli = ? ToNumber(ms)
+    if t is NaN𝔽 then return NaN𝔽
+    set t = LocalTime(t)
+    if ms is not present then let milli = msFromTime(t)
+    let date = MakeDate(Day(t), MakeTime(HourFromTime(t), MinFromTime(t), s, milli))
+    let u = TimeClip(UTC(date))
+    set dateObject.[[DateValue]] = u
+    return u
+
+clause sec-date.prototype.settime
+
+  function Date.prototype.setTime(time)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = ? ToNumber(time)
+    let v = TimeClip(t)
+    set dateObject.[[DateValue]] = v
+    return v
+
+clause sec-date.prototype.setutcdate
+
+  function Date.prototype.setUTCDate(date)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let dt = ? ToNumber(date)
+    if t is NaN𝔽 then return NaN𝔽
+    let newDate = MakeDate(MakeDay(YearFromTime(t), MonthFromTime(t), dt), TimeWithinDay(t))
+    let v = TimeClip(newDate)
+    set dateObject.[[DateValue]] = v
+    return v
+
+clause sec-date.prototype.setutcfullyear
+
+  function Date.prototype.setUTCFullYear(year, optional month, optional date)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then set t = +0𝔽
+    let y = ? ToNumber(year)
+    if month is present then let m = ? ToNumber(month) else let m = MonthFromTime(t)
+    if date is present then let dt = ? ToNumber(date) else let dt = DateFromTime(t)
+    let newDate = MakeDate(MakeDay(y, m, dt), TimeWithinDay(t))
+    let v = TimeClip(newDate)
+    set dateObject.[[DateValue]] = v
+    return v
+
+clause sec-date.prototype.setutchours
+
+  function Date.prototype.setUTCHours(hour, optional min, optional sec, optional ms)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let h = ? ToNumber(hour)
+    if min is present then let m = ? ToNumber(min)
+    if sec is present then let s = ? ToNumber(sec)
+    if ms is present then let milli = ? ToNumber(ms)
+    if t is NaN𝔽 then return NaN𝔽
+    if min is not present then let m = MinFromTime(t)
+    if sec is not present then let s = SecFromTime(t)
+    if ms is not present then let milli = msFromTime(t)
+    let date = MakeDate(Day(t), MakeTime(h, m, s, milli))
+    let v = TimeClip(date)
+    set dateObject.[[DateValue]] = v
+    return v
+
+clause sec-date.prototype.setutcmilliseconds
+
+  function Date.prototype.setUTCMilliseconds(ms)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    set ms = ? ToNumber(ms)
+    if t is NaN𝔽 then return NaN𝔽
+    let time = MakeTime(HourFromTime(t), MinFromTime(t), SecFromTime(t), ms)
+    let v = TimeClip(MakeDate(Day(t), time))
+    set dateObject.[[DateValue]] = v
+    return v
+
+clause sec-date.prototype.setutcminutes
+
+  function Date.prototype.setUTCMinutes(min, optional sec, optional ms)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let m = ? ToNumber(min)
+    if sec is present then let s = ? ToNumber(sec)
+    if ms is present then let milli = ? ToNumber(ms)
+    if t is NaN𝔽 then return NaN𝔽
+    if sec is not present then let s = SecFromTime(t)
+    if ms is not present then let milli = msFromTime(t)
+    let date = MakeDate(Day(t), MakeTime(HourFromTime(t), m, s, milli))
+    let v = TimeClip(date)
+    set dateObject.[[DateValue]] = v
+    return v
+
+clause sec-date.prototype.setutcmonth
+
+  function Date.prototype.setUTCMonth(month, optional date)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let m = ? ToNumber(month)
+    if date is present then let dt = ? ToNumber(date)
+    if t is NaN𝔽 then return NaN𝔽
+    if date is not present then let dt = DateFromTime(t)
+    let newDate = MakeDate(MakeDay(YearFromTime(t), m, dt), TimeWithinDay(t))
+    let v = TimeClip(newDate)
+    set dateObject.[[DateValue]] = v
+    return v
+
+clause sec-date.prototype.setutcseconds
+
+  function Date.prototype.setUTCSeconds(sec, optional ms)
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    let s = ? ToNumber(sec)
+    if ms is present then let milli = ? ToNumber(ms)
+    if t is NaN𝔽 then return NaN𝔽
+    if ms is not present then let milli = msFromTime(t)
+    let date = MakeDate(Day(t), MakeTime(HourFromTime(t), MinFromTime(t), s, milli))
+    let v = TimeClip(date)
+    set dateObject.[[DateValue]] = v
+    return v
+
+clause sec-date.prototype.todatestring
+
+  function Date.prototype.toDateString()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let tv = dateObject.[[DateValue]]
+    if tv is NaN𝔽 then return "Invalid Date"
+    let t = LocalTime(tv)
+    return DateString(t)
+
+clause sec-date.prototype.toisostring
+
+  function Date.prototype.toISOString()
+    untranscribed
+
+clause sec-date.prototype.tojson
+
+  function Date.prototype.toJSON(key)
+    untranscribed
+
+clause sec-date.prototype.tostring
+
+  function Date.prototype.toString()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let tv = dateObject.[[DateValue]]
+    return ToDateString(tv)
+
+clause sec-timestring
+
+  operation TimeString(tv: Number except NaN𝔽): String
+    let hour = ToZeroPaddedDecimalString(#toMath(HourFromTime(tv)), 2)
+    let minute = ToZeroPaddedDecimalString(#toMath(MinFromTime(tv)), 2)
+    let second = ToZeroPaddedDecimalString(#toMath(SecFromTime(tv)), 2)
+    return #stringConcat(hour, ":", minute, ":", second, <0x0020 SPACE>, "GMT")
+
+clause sec-datestring
+
+  operation DateString(tv: Number except NaN𝔽): String
+    untranscribed
+
+clause sec-timezoneestring
+
+  operation TimeZoneString(tv: integral Number): String
+    untranscribed
+
+clause sec-todatestring
+
+  operation ToDateString(tv: integral Number | NaN𝔽): String
+    if tv is NaN𝔽 then return "Invalid Date"
+    let t = LocalTime(tv)
+    return #stringConcat(DateString(t), <0x0020 SPACE>, TimeString(t), TimeZoneString(tv))
+
+clause sec-date.prototype.totimestring
+
+  function Date.prototype.toTimeString()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let tv = dateObject.[[DateValue]]
+    if tv is NaN𝔽 then return "Invalid Date"
+    let t = LocalTime(tv)
+    return #stringConcat(TimeString(t), TimeZoneString(tv))
+
+clause sec-date.prototype.toutcstring
+
+  function Date.prototype.toUTCString()
+    untranscribed
+
+clause sec-date.prototype.valueof
+
+  function Date.prototype.valueOf()
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    return dateObject.[[DateValue]]
+
+clause sec-date.prototype-%symbol.toprimitive%
+
+  function Date.prototype [ %Symbol.toPrimitive% ] (hint)
+    let O = this
+    if O is not an Object then throw TypeError
+    if hint is one of ("string", "default") then
+      let tryFirst = ~string~
+    else if hint is "number" then
+      let tryFirst = ~number~
+    else
+      throw TypeError
+    return ? OrdinaryToPrimitive(O, tryFirst)

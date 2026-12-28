@@ -1,0 +1,250 @@
+clause sec-proxy-object-internal-methods-and-internal-slots-getprototypeof
+
+  internal method [[GetPrototypeOf]](): normal(Object | null) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "getPrototypeOf")
+    if trap is undefined then
+      return ? target.[[GetPrototypeOf]]()
+    let handlerProto = ? Call(trap, handler, « target »)
+    if handlerProto is not an Object and handlerProto is not null then throw TypeError
+    let extensibleTarget = ? IsExtensible(target)
+    if extensibleTarget is true then return handlerProto
+    let targetProto = ? target.[[GetPrototypeOf]]()
+    if SameValue(handlerProto, targetProto) is false then throw TypeError
+    return handlerProto
+
+clause sec-proxy-object-internal-methods-and-internal-slots-setprototypeof-v
+
+  internal method [[SetPrototypeOf]](V: Object | null): normal(Boolean) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "setPrototypeOf")
+    if trap is undefined then
+      return ? target.[[SetPrototypeOf]](V)
+    let booleanTrapResult = ToBoolean(? Call(trap, handler, « target, V »))
+    if booleanTrapResult is false then return false
+    let extensibleTarget = ? IsExtensible(target)
+    if extensibleTarget is true then return true
+    let targetProto = ? target.[[GetPrototypeOf]]()
+    if SameValue(V, targetProto) is false then throw TypeError
+    return true
+
+clause sec-proxy-object-internal-methods-and-internal-slots-isextensible
+
+  internal method [[IsExtensible]](): normal(Boolean) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "isExtensible")
+    if trap is undefined then
+      return ? IsExtensible(target)
+    let booleanTrapResult = ToBoolean(? Call(trap, handler, « target »))
+    let targetResult = ? IsExtensible(target)
+    if booleanTrapResult is not targetResult then throw TypeError
+    return booleanTrapResult
+
+clause sec-proxy-object-internal-methods-and-internal-slots-preventextensions
+
+  internal method [[PreventExtensions]](): normal(Boolean) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "preventExtensions")
+    if trap is undefined then
+      return ? target.[[PreventExtensions]]()
+    let booleanTrapResult = ToBoolean(? Call(trap, handler, « target »))
+    if booleanTrapResult is true then
+      let extensibleTarget = ? IsExtensible(target)
+      if extensibleTarget is true then throw TypeError
+    return booleanTrapResult
+
+clause sec-proxy-object-internal-methods-and-internal-slots-getownproperty-p
+
+  internal method [[GetOwnProperty]](P: property key): normal(Property Descriptor | undefined) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "getOwnPropertyDescriptor")
+    if trap is undefined then
+      return ? target.[[GetOwnProperty]](P)
+    let trapResultObj = ? Call(trap, handler, « target, P »)
+    if trapResultObj is not an Object and trapResultObj is not undefined then throw TypeError
+    let targetDesc = ? target.[[GetOwnProperty]](P)
+    if trapResultObj is undefined then
+      if targetDesc is undefined then return undefined
+      if targetDesc.[[Configurable]] is false then throw TypeError
+      let extensibleTarget = ? IsExtensible(target)
+      if extensibleTarget is false then throw TypeError
+      return undefined
+    let extensibleTarget = ? IsExtensible(target)
+    let resultDesc = ? ToPropertyDescriptor(trapResultObj)
+    perform CompletePropertyDescriptor(resultDesc)
+    let valid = IsCompatiblePropertyDescriptor(extensibleTarget, resultDesc, targetDesc)
+    if valid is false then throw TypeError
+    if resultDesc.[[Configurable]] is false then
+      if targetDesc is undefined or targetDesc.[[Configurable]] is true then
+        throw TypeError
+      if resultDesc has field [[Writable]] and resultDesc.[[Writable]] is false then
+        assert targetDesc has field [[Writable]]
+        if targetDesc.[[Writable]] is true then throw TypeError
+    return resultDesc
+
+clause sec-proxy-object-internal-methods-and-internal-slots-defineownproperty-p-desc
+
+  internal method [[DefineOwnProperty]](P: property key, Desc: Property Descriptor): normal(Boolean) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "defineProperty")
+    if trap is undefined then
+      return ? target.[[DefineOwnProperty]](P, Desc)
+    let descObj = FromPropertyDescriptor(Desc)
+    let booleanTrapResult = ToBoolean(? Call(trap, handler, « target, P, descObj »))
+    if booleanTrapResult is false then return false
+    let targetDesc = ? target.[[GetOwnProperty]](P)
+    let extensibleTarget = ? IsExtensible(target)
+    if Desc has field [[Configurable]] and Desc.[[Configurable]] is false then
+      let settingConfigFalse = true
+    else
+      let settingConfigFalse = false
+    if targetDesc is undefined then
+      if extensibleTarget is false then throw TypeError
+      if settingConfigFalse is true then throw TypeError
+    else
+      if IsCompatiblePropertyDescriptor(extensibleTarget, Desc, targetDesc) is false then throw TypeError
+      if settingConfigFalse is true and targetDesc.[[Configurable]] is true then throw TypeError
+      if IsDataDescriptor(targetDesc) is true and targetDesc.[[Configurable]] is false and targetDesc.[[Writable]] is true then
+        if Desc has field [[Writable]] and Desc.[[Writable]] is false then throw TypeError
+    return true
+
+clause sec-proxy-object-internal-methods-and-internal-slots-hasproperty-p
+
+  internal method [[HasProperty]](P: property key): normal(Boolean) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "has")
+    if trap is undefined then
+      return ? target.[[HasProperty]](P)
+    let booleanTrapResult = ToBoolean(? Call(trap, handler, « target, P »))
+    if booleanTrapResult is false then
+      let targetDesc = ? target.[[GetOwnProperty]](P)
+      if targetDesc is not undefined then
+        if targetDesc.[[Configurable]] is false then throw TypeError
+        let extensibleTarget = ? IsExtensible(target)
+        if extensibleTarget is false then throw TypeError
+    return booleanTrapResult
+
+clause sec-proxy-object-internal-methods-and-internal-slots-get-p-receiver
+
+  internal method [[Get]](P: property key, Receiver: language value): normal(language value) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "get")
+    if trap is undefined then
+      return ? target.[[Get]](P, Receiver)
+    let trapResult = ? Call(trap, handler, « target, P, Receiver »)
+    let targetDesc = ? target.[[GetOwnProperty]](P)
+    if targetDesc is not undefined and targetDesc.[[Configurable]] is false then
+      if IsDataDescriptor(targetDesc) is true and targetDesc.[[Writable]] is false then
+        if SameValue(trapResult, targetDesc.[[Value]]) is false then throw TypeError
+      if IsAccessorDescriptor(targetDesc) is true and targetDesc.[[Get]] is undefined then
+        if trapResult is not undefined then throw TypeError
+    return trapResult
+
+clause sec-proxy-object-internal-methods-and-internal-slots-set-p-v-receiver
+
+  internal method [[Set]](P: property key, V: language value, Receiver: language value): normal(Boolean) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "set")
+    if trap is undefined then
+      return ? target.[[Set]](P, V, Receiver)
+    let booleanTrapResult = ToBoolean(? Call(trap, handler, « target, P, V, Receiver »))
+    if booleanTrapResult is false then return false
+    let targetDesc = ? target.[[GetOwnProperty]](P)
+    if targetDesc is not undefined and targetDesc.[[Configurable]] is false then
+      if IsDataDescriptor(targetDesc) is true and targetDesc.[[Writable]] is false then
+        if SameValue(V, targetDesc.[[Value]]) is false then throw TypeError
+      if IsAccessorDescriptor(targetDesc) is true then
+        if targetDesc.[[Set]] is undefined then throw TypeError
+    return true
+
+clause sec-proxy-object-internal-methods-and-internal-slots-delete-p
+
+  internal method [[Delete]](P: property key): normal(Boolean) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "deleteProperty")
+    if trap is undefined then
+      return ? target.[[Delete]](P)
+    let booleanTrapResult = ToBoolean(? Call(trap, handler, « target, P »))
+    if booleanTrapResult is false then return false
+    let targetDesc = ? target.[[GetOwnProperty]](P)
+    if targetDesc is undefined then return true
+    if targetDesc.[[Configurable]] is false then throw TypeError
+    let extensibleTarget = ? IsExtensible(target)
+    if extensibleTarget is false then throw TypeError
+    return true
+
+clause sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys
+
+  internal method [[OwnPropertyKeys]](): normal(List of property key) | throw for Proxy exotic object as O
+    untranscribed
+
+clause sec-proxy-object-internal-methods-and-internal-slots-call-thisargument-argumentslist
+
+  internal method [[Call]](thisArgument: language value, argumentsList: List of language value): normal(language value) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "apply")
+    if trap is undefined then
+      return ? Call(target, thisArgument, argumentsList)
+    let argArray = CreateArrayFromList(argumentsList)
+    return ? Call(trap, handler, « target, thisArgument, argArray »)
+
+clause sec-proxy-object-internal-methods-and-internal-slots-construct-argumentslist-newtarget
+
+  internal method [[Construct]](argumentsList: List of language value, newTarget: constructor): normal(Object) | throw for Proxy exotic object as O
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    assert IsConstructor(target) is true
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "construct")
+    if trap is undefined then
+      return ? Construct(target, argumentsList, newTarget)
+    let argArray = CreateArrayFromList(argumentsList)
+    let newObj = ? Call(trap, handler, « target, argArray, newTarget »)
+    if newObj is not an Object then throw TypeError
+    return newObj
+
+clause sec-validatenonrevokedproxy
+
+  operation ValidateNonRevokedProxy(proxy: Proxy exotic object): normal(~unused~) | throw
+    if proxy.[[ProxyTarget]] is null then throw TypeError
+    assert proxy.[[ProxyHandler]] is not null
+    return ~unused~
+
+clause sec-proxycreate
+
+  operation ProxyCreate(target: language value, handler: language value): normal(Proxy exotic object) | throw
+    untranscribed
