@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Which features of CSS a browser has</title>
+<!--
+  Spec 022 FR19: which modules a profile has is measured, by running its browser. This page asks the browser for each line of
+  features.txt and writes the line down with `yes` or `no` before it, as the files for each browser have them:
+
+    chrome-headless-shell --allow-file-access-from-files --dump-dom ask.html
+
+  or served by HTTP in any browser. A line has the module, a kind and a text, with a tab between them. What the browser is
+  asked depends on the kind:
+
+    property     whether the property takes `inherit`, as every property does that the browser knows
+    value        whether it takes the declaration
+    selector     whether it takes the selector
+    page         whether it keeps an `@page` rule with the selector
+    rule         whether it keeps the rule: all of its at-rules, functions and blocks are in the text that it gives back
+    descriptor   whether the rule is another one, as the browser gives it back, without its last descriptor
+    media        whether it knows the condition of a media query: the condition or its negation holds
+    container    the same for a container query
+    supports     whether the condition of `@supports` holds
+    interface    whether the window has the interface
+    member       whether the object has the member
+    entry        whether a `PerformanceObserver` takes entries of the type
+
+  `yes` says that the browser takes the text, not that it does with it what the module says.
+
+  The properties, selectors, at-rules, descriptors, functions and interfaces are those of W3C's Webref (`@webref/css` 8.8.4 and
+  `@webref/idl` 3.88.3, both of December 2026), but for `@charset`, which is no rule, and the interfaces that only worklets
+  have, which a page cannot see. The values are every word that the grammar of a property takes alone, and texts with functions
+  and other forms, at least one for each function, which were written by hand.
+-->
+<style id="sheet"></style>
+<pre id="answers"></pre>
+<div id="container"><p id="inside"></p></div>
+<script>
+  "use strict";
+  const sheet = document.getElementById("sheet");
+  const inside = document.getElementById("inside");
+  for (const type of ["size", "size scroll-state", "size scroll-state anchored"])
+    document.getElementById("container").style.containerType = type;
+
+  /** The rules of a style sheet that the browser keeps, as it writes them. */
+  const kept = (text) => {
+    sheet.textContent = text;
+    return [...sheet.sheet.cssRules].map((rule) => rule.cssText).join("\n");
+  };
+  const count = (text, part) => text.split(part).length - 1;
+
+  const asks = {
+    property: (text) => CSS.supports(text),
+    value: (text) => CSS.supports(text),
+    selector: (text) => CSS.supports(`selector(${text})`),
+    page: (text) => kept(`@page ${text} { size: a4 }`).includes(text),
+    rule(text) {
+      const rules = kept(text);
+      const names = text.match(/@[-\w]+|[-\w]+(?=\()/g) ?? [];
+      return names.every((name) => rules.includes(name)) && count(text, "{") <= count(rules, "{");
+    },
+    descriptor: (text) => kept(text) !== kept(text.replace(/[-\w]+: [^:]*$/, "}")),
+    media: (text) => matchMedia(`${text} or (not ${text})`).matches,
+    container(text) {
+      sheet.textContent = `@container ${text} or (not ${text}) { #inside { --known: yes } }`;
+      return getComputedStyle(inside).getPropertyValue("--known").trim() === "yes";
+    },
+    supports: (text) => CSS.supports(text),
+    interface: (text) => text in window,
+    member: (text) => text.split(".").reduce((object, name) => object?.[name], window) !== undefined,
+    entry: (text) => PerformanceObserver.supportedEntryTypes.includes(text),
+  };
+
+  const request = new XMLHttpRequest();
+  request.open("GET", "features.txt", false);
+  request.send();
+  const lines = request.responseText.trimEnd().split("\n");
+  document.getElementById("answers").textContent = lines
+    .map((line) => {
+      const [, kind, text] = line.split("\t");
+      let answer;
+      try {
+        answer = asks[kind](text);
+      } catch (error) {
+        return `${error.name}\t${line}`;
+      }
+      return `${answer ? "yes" : "no"}\t${line}`;
+    })
+    .join("\n");
+</script>
