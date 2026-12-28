@@ -106,8 +106,22 @@ def isA (nt : Name) : Raw → Bool
   | _ => false
 
 /-- The parameters of |N|, “set to the same values used when _P_ was originally parsed” (§5.1.4). -/
-def coverMask (c : Cover) (args : Nat) : Nat :=
-  argMask (isSet c.given args) (c.params.map fun p => ⟨p, .same⟩) c.params
+def coverMask (c : Cover) (args : Nat) : Nat := maskOf (isSet c.given args) c.params
+where
+  /-- The parameters that are set in `env`, as the bits of a number. -/
+  maskOf (env : Name → Bool) : List Name → Nat
+    | [] => 0
+    | p :: ps => (if env p then 1 else 0) + 2 * maskOf env ps
+
+/-- What the child number `i` has to cover, when it is the tree `t`: the rule, and the parameters of
+|N|. -/
+def need (c : Option Cover) (i : Nat) (t : Raw) : Option (Cover × Nat) :=
+  match c, t with
+  | some c, .node alt args _ =>
+    if Nat.beq c.pos i && !Nat.beq alt 0 && (c.only.isEmpty || c.only.any (isA · t)) then
+      some (c, coverMask c args)
+    else none
+  | _, _ => none
 
 /-! ## The pass -/
 
@@ -173,31 +187,26 @@ section
 variable (P : Parser) (R : Roles)
   (covered : (strict : Bool) → Raw → At → Except ParseFailure (ParseNode × At))
 
-/-- The node that the child `n` covers, which was the tree `k` at `a`. `id` is the next number. -/
-def cover (c : Cover) (strict : Bool) (k : Raw) (n : ParseNode) (a : At) (id : Nat) :
+/-- The Parse Node `n` of the tree `k`, which starts at `a`, with the |N| that it covers; `mask` has the
+parameters of |N| and `id` is the next number. -/
+def cover (c : Cover) (mask : Nat) (strict : Bool) (k : Raw) (n : ParseNode) (a : At) (id : Nat) :
     Except ParseFailure (ParseNode × Nat) :=
-  match k with
-  | .node alt args _ =>
-    if c.only.isEmpty || c.only.any (isA · k) then
-      let mask := coverMask c args
-      match c.same.find? fun s => Nat.beq s.1 alt with
-      | some (_, alt') =>
-        -- the same right-hand side, so the same children
-        .ok (withCover (.node id alt' mask strict n.start n.stop n.kids []) n, id + 1)
-      | none =>
-        let ts := a.ts.take k.tokens
-        match P.again c.nt mask (if a.first then P.ids.hashbang else P.ids.div) a.rest ts with
-        | none => .error (.unsupported c.nt)
-        | some .ambiguous => .error (.unsupported n%"ambiguous")
-        | some .limit => .error .limit
-        -- “Otherwise (if the parse fails), it is an early Syntax Error.” (§5.1.4)
-        | some (.ok none) => .error (.syntaxError n.start)
-        | some (.ok (some t)) =>
-          match covered strict t { a with ts, id } with
-          | .ok (m, a') => .ok (withCover m n, a'.id)
-          | .error e => .error e
-    else .ok (n, id)
-  | _ => .ok (n, id)
+  match c.same.find? fun s => Nat.beq s.1 n.alt && Nat.beq (lhs n.alt) c.child with
+  | some (_, alt) =>
+    -- the same right-hand side, so the same children
+    .ok (withCover (.node id alt mask strict n.start n.stop n.kids []) n, id + 1)
+  | none =>
+    match P.again c.nt mask (if a.first then P.ids.hashbang else P.ids.div) a.rest
+        (a.ts.take k.tokens) with
+    | none => .error (.unsupported c.nt)
+    | some .ambiguous => .error (.unsupported n%"ambiguous")
+    | some .limit => .error .limit
+    -- “Otherwise (if the parse fails), it is an early Syntax Error.” (§5.1.4)
+    | some (.ok none) => .error (.syntaxError n.start)
+    | some (.ok (some t)) =>
+      match covered strict t { a with id } with
+      | .ok (m, a') => .ok (withCover m n, a'.id)
+      | .error e => .error e
 
 mutual
 /-- The Parse Node of a tree of the syntactic grammar whose tokens come next. -/
@@ -236,8 +245,8 @@ def nodes (outer inner : Bool) (c : Option Cover) (i : Nat) (code : List Bool) :
     match node strict k a with
     | .error e => .error e
     | .ok (n, a') =>
-      let r := match c with
-        | some c => if Nat.beq c.pos i then cover P covered c strict k n a a'.id else .ok (n, a'.id)
+      let r := match need c i k with
+        | some (c, mask) => cover P covered c mask strict k n a a'.id
         | none => .ok (n, a'.id)
       match r with
       | .error e => .error e

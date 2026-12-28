@@ -13,20 +13,28 @@ namespace EcmaParse
 open Ecma Ecma.Notation
 
 namespace Parser
-variable {G : Prods} {P : Parser} {nt : Name} {mask A : Nat} {src : List Ch}
+variable {G : Prods} {P : Parser} {nt g₀ : Name} {mask A : Nat} {src : List Ch}
 
-/-- The input of the engine for the tokens `ts`. -/
-abbrev inputOf (G : Prods) (P : Parser) (nt : Name) (src : List Ch) (ts : List Token) : Input :=
-  P.X.input (tokenReading G P.L.U nt src ts)
+/-- The input of the engine for the tokens `ts` of `src`, whose first input element has the goal symbol
+`g₀` in restrictions. -/
+abbrev inputOf (G : Prods) (P : Parser) (g₀ : Name) (src : List Ch) (ts : List Token) : Input :=
+  P.X.input (tokenReading G P.L.U g₀ src ts)
 
 /-- The parse so far is right after the tokens `ts`. -/
-structure Right (G : Prods) (P : Parser) (nt : Name) (A : Nat) (src : List Ch) (ts : List Token)
+structure Right (G : Prods) (P : Parser) (g₀ : Name) (A : Nat) (src : List Ch) (ts : List Token)
     (w : Work) : Prop where
   toks : w.ts = ts.reverse
-  st : w.st.Right P.C (inputOf G P nt src ts) [A]
+  st : w.st.Right P.C (inputOf G P g₀ src ts) [A]
   i : w.st.i = ts.length
   rest : w.rest = restAt src ts ts.length
-  ahead : Ahead G P P.divTokens (firstGoal nt ts.length n%"InputElementDiv") w.rest w.ahead
+  ahead : Ahead G P P.divTokens (if Nat.beq ts.length 0 then g₀ else n%"InputElementDiv") w.rest w.ahead
+
+/-- The goal symbol of the first input element of a parse for `nt`, in restrictions. -/
+abbrev start (nt : Name) : Name := firstGoal nt 0 n%"InputElementDiv"
+
+theorem start_eq (nt : Name) (j : Nat) :
+    (if Nat.beq j 0 then start nt else n%"InputElementDiv") = firstGoal nt j n%"InputElementDiv" := by
+  cases j <;> rfl
 
 theorem Ok.engine (ok : P.Ok G) : P.C.Ok := ok.compiled.ok
 
@@ -128,8 +136,8 @@ theorem restAt_last (ts : List Token) (k : Token) :
   simp only [restAt, getElem?_last]
 
 /-- A right parse stays right when a token is added to what it is compared with. -/
-theorem Right.snoc (ok : P.Ok G) {ts : List Token} {w : Work} (h : Right G P nt A src ts w)
-    (k : Token) : w.st.Right P.C (inputOf G P nt src (ts ++ [k])) [A] := by
+theorem Right.snoc (ok : P.Ok G) {ts : List Token} {w : Work} (h : Right G P g₀ A src ts w)
+    (k : Token) : w.st.Right P.C (inputOf G P g₀ src (ts ++ [k])) [A] := by
   refine h.st.congr ok.engine (fun j hj a t => ?_) (fun j hj c ks => ?_)
   · rw [h.i] at hj
     simp only [inputOf, Tables.input, tokenReading, getElem?_snoc ts k hj]
@@ -138,36 +146,23 @@ theorem Right.snoc (ok : P.Ok G) {ts : List Token} {w : Work} (h : Right G P nt 
 
 /-- The terminals that the token `k` is, in the input after it. -/
 theorem term_last {ts : List Token} {k : Token} {a : Nat} {t : Raw} :
-    (inputOf G P nt src (ts ++ [k])).term ts.length a t ↔
+    (inputOf G P g₀ src (ts ++ [k])).term ts.length a t ↔
       ∃ e, P.X.elems[a]? = some e ∧ k.Is G P.L.U e t := by
   simp only [inputOf, Tables.input, tokenReading, getElem?_last, Option.some.injEq, exists_eq_left']
 
-/-- What may come next is what the grammar permits. -/
-theorem Right.permits (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
-    (h : Right G P nt A src ts w) {e : Elem} : PermitsAfter G P.L.U nt mask src ts e ↔
-      ∃ a, P.X.elems[a]? = some e ∧ w.st.permits P.C a = true := by
-  unfold PermitsAfter
-  rw [permitted_iff ok.compiled ok.texts hA]
-  simp only [h.st.permits_iff ok.engine, h.i]
+/-- The token `k` is one of the elements that may come next. -/
+def Fits (G : Prods) (P : Parser) (g₀ : Name) (src : List Ch) (ts : List Token) (w : Work)
+    (k : Token) : Prop :=
+  ∃ a t, (inputOf G P g₀ src (ts ++ [k])).term ts.length a t ∧ w.st.permits P.C a = true
 
-/-- A token is allowed exactly when something that it is, is permitted. -/
-theorem Right.allowed (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
-    (h : Right G P nt A src ts w) {k : Token} : Allowed G P.L.U nt mask src ts k ↔
-      ∃ a t, (inputOf G P nt src (ts ++ [k])).term ts.length a t ∧ w.st.permits P.C a = true := by
-  simp only [Allowed, h.permits ok hA, term_last]
-  constructor
-  · rintro ⟨e, r, hk, a, ha, hp⟩; exact ⟨a, r, ⟨e, ha, hk⟩, hp⟩
-  · rintro ⟨a, r, ⟨e, ha, hk⟩, hp⟩; exact ⟨e, r, hk, a, ha, hp⟩
-
-/-- `push` reads an allowed token and refuses another. `terms` has to give what the token is. -/
-theorem push_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
-    (h : Right G P nt A src ts w) {k : Token} {terms : Tok}
-    (gives : Engine.Gives P.C (inputOf G P nt src (ts ++ [k])) [A] ts.length terms) :
+/-- `push` reads a token that fits and refuses another. `terms` has to give what the token is. -/
+theorem push_fits (ok : P.Ok G) {ts : List Token} {w : Work} (h : Right G P g₀ A src ts w) {k : Token}
+    {terms : Tok} (gives : Engine.Gives P.C (inputOf G P g₀ src (ts ++ [k])) [A] ts.length terms) :
     (∀ w', P.push w k terms = some (.ok w') →
-      Right G P nt A src (ts ++ [k]) w' ∧ Allowed G P.L.U nt mask src ts k) ∧
-    (P.push w k terms = none → ¬ Allowed G P.L.U nt mask src ts k) := by
+      Right G P g₀ A src (ts ++ [k]) w' ∧ Fits G P g₀ src ts w k) ∧
+    (P.push w k terms = none → ¬ Fits G P g₀ src ts w k) := by
   have st := h.snoc ok k
-  have gives' : Engine.Gives P.C (inputOf G P nt src (ts ++ [k])) [A] w.st.i terms := by
+  have gives' : Engine.Gives P.C (inputOf G P g₀ src (ts ++ [k])) [A] w.st.i terms := by
     rw [h.i]; exact gives
   constructor
   · intro w' hw
@@ -187,8 +182,7 @@ theorem push_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List To
           exact (restAt_last ts k).symm
         · simp only [List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
           exact hx
-        · rw [h.allowed ok hA]
-          apply Classical.byContradiction
+        · apply Classical.byContradiction
           intro hn
           have : St.feed P.C w.st terms (fun c _ => held.contains c) = none :=
             (st.feed_none ok.engine).mpr fun a t hm hp => hn ⟨a, t, gives.sound a t hm,
@@ -203,7 +197,6 @@ theorem push_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List To
     split at hw
     · split at hw
       · rename_i hf
-        rw [h.allowed ok hA]
         rintro ⟨a, t, ht, hp⟩
         have hp := (st.permits_iff ok.engine a).mp hp
         exact st.refused ok.engine gives' hf a t (by rw [h.i]; exact ht) hp
@@ -212,6 +205,32 @@ theorem push_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List To
       · cases hw
     · cases hw
     · cases hw
+
+/-- What may come next is what the grammar permits. -/
+theorem Right.permits (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
+    (h : Right G P (start nt) A src ts w) {e : Elem} : PermitsAfter G P.L.U nt mask src ts e ↔
+      ∃ a, P.X.elems[a]? = some e ∧ w.st.permits P.C a = true := by
+  unfold PermitsAfter
+  rw [permitted_iff ok.compiled ok.texts hA]
+  simp only [h.st.permits_iff ok.engine, h.i]
+
+/-- A token is allowed exactly when something that it is, is permitted. -/
+theorem Right.allowed (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
+    (h : Right G P (start nt) A src ts w) {k : Token} : Allowed G P.L.U nt mask src ts k ↔
+      Fits G P (start nt) src ts w k := by
+  simp only [Allowed, h.permits ok hA, Fits, term_last]
+  constructor
+  · rintro ⟨e, r, hk, a, ha, hp⟩; exact ⟨a, r, ⟨e, ha, hk⟩, hp⟩
+  · rintro ⟨a, r, ⟨e, ha, hk⟩, hp⟩; exact ⟨e, r, hk, a, ha, hp⟩
+
+/-- `push` reads an allowed token and refuses another. -/
+theorem push_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
+    (h : Right G P (start nt) A src ts w) {k : Token} {terms : Tok}
+    (gives : Engine.Gives P.C (inputOf G P (start nt) src (ts ++ [k])) [A] ts.length terms) :
+    (∀ w', P.push w k terms = some (.ok w') →
+      Right G P (start nt) A src (ts ++ [k]) w' ∧ Allowed G P.L.U nt mask src ts k) ∧
+    (P.push w k terms = none → ¬ Allowed G P.L.U nt mask src ts k) := by
+  rw [h.allowed ok hA]; exact push_fits ok h gives
 
 /-! ## What a token is -/
 
@@ -234,7 +253,8 @@ theorem tokenTerms_gives (ok : P.Ok G) {I : Input} {goals : List Nat} {j : Nat} 
     (sub : ∀ e ∈ toks, e ∈ P.toks)
     (answers : ∀ e ∈ toks, ∀ nt, P.L.Named nt e.nt → ∀ t,
       st.result e.nt = some t ↔ LexDerives G P.L.U nt s st.i t)
-    (all : ∀ e ∈ P.toks, Permits P.C I goals j e.id → e ∈ toks) :
+    (all : ∀ e ∈ P.toks, Permits P.C I goals j e.id → ∀ nt, P.L.Named nt e.nt → ∀ t,
+      LexDerives G P.L.U nt s st.i t → e ∈ toks) :
     Engine.Gives P.C I goals j (P.tokenTerms toks s st) := by
   obtain ⟨hw, hs, ht, _, _⟩ := ok.fields
   obtain ⟨t₁, t₂⟩ := mem_tokElems ht
@@ -288,9 +308,9 @@ theorem tokenTerms_gives (ok : P.Ok G) {I : Input} {goals : List Nat} {j : Nat} 
     | token nt' ex =>
       obtain ⟨t', hd, hex, rfl⟩ := hk
       obtain ⟨A', hi, hmem⟩ := t₁ a nt' ex (mem_elems.mpr he)
-      have hmem' := all _ hmem hp
       obtain ⟨nt'', hn, hN⟩ := ok.tok hmem
       rw [he] at hn; cases hn
+      have hmem' := all _ hmem hp _ hN _ hd
       refine .inr (.inr ⟨_, hmem', ?_⟩)
       rw [ite_eq_right hex, (answers _ hmem' _ hN t').mpr hd]
       rfl
@@ -299,11 +319,11 @@ theorem tokenTerms_gives (ok : P.Ok G) {I : Input} {goals : List Nat} {j : Nat} 
 
 /-- `semiTerms` gives what an inserted semicolon is. -/
 theorem semiTerms_gives (ok : P.Ok G) (ts : List Token) (doWhile : Bool) (pos : Nat)
-    (rest : List Ch) : Engine.Gives P.C (inputOf G P nt src (ts ++ [.semicolon doWhile pos rest])) [A]
+    (rest : List Ch) : Engine.Gives P.C (inputOf G P g₀ src (ts ++ [.semicolon doWhile pos rest])) [A]
       ts.length (P.semiTerms doWhile pos) := by
   obtain ⟨_, hs, _⟩ := ok.fields
   have key : ∀ a t, (a, t) ∈ (P.semiTerms doWhile pos).terms ↔
-      (inputOf G P nt src (ts ++ [.semicolon doWhile pos rest])).term ts.length a t := by
+      (inputOf G P g₀ src (ts ++ [.semicolon doWhile pos rest])).term ts.length a t := by
     intro a t
     rw [term_last]
     simp only [semiTerms, List.mem_map, List.mem_filter, Bool.or_eq_true, decide_eq_true_eq,
@@ -333,13 +353,13 @@ theorem Ok.first (ok : P.Ok G) (nt : Name) (j : Nat) {gN : Name} {g : Nat} (hg :
   · rw [ite_eq_left h, ite_eq_left h]; exact ok.named ok.ids.2.2.2.2.1 (by simp)
   · rw [ite_eq_right h, ite_eq_right h]; exact hg
 
-theorem Right.isEmpty {ts : List Token} {w : Work} (h : Right G P nt A src ts w) :
+theorem Right.isEmpty {ts : List Token} {w : Work} (h : Right G P (start nt) A src ts w) :
     w.ts.isEmpty = ts.isEmpty := by
   rw [h.toks]; cases ts <;> simp
 
 /-- The parser's test for an element of the lexical grammar is the grammar's. -/
 theorem Right.any (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
-    (h : Right G P nt A src ts w) (e : Name) :
+    (h : Right G P (start nt) A src ts w) (e : Name) :
     (∃ a ∈ elemsOf e (number 0 P.X.elems), w.st.permits P.C a = true) ↔
       PermitsAfter G P.L.U nt mask src ts (.token e []) := by
   rw [h.permits ok hA]
@@ -350,7 +370,7 @@ theorem Right.any (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List To
 /-- `nextToken` goes to the next token under the goal symbol of §12, and its match answers for every
 token that is permitted. -/
 theorem nextToken_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token}
-    {w : Work} (h : Right G P nt A src ts w) {x : Next}
+    {w : Work} (h : Right G P (start nt) A src ts w) {x : Next}
     (hx : (P.nextToken (startsScript nt) w).1 = .ok x) :
     ∃ g others, GoalAfter G P.L.U nt mask src ts g ∧
       NextIs G P others g (firstGoal nt ts.length g) (restAt src ts ts.length) false x ∧
@@ -408,7 +428,7 @@ theorem nextToken_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : Li
       .inr (.inr (.inr ⟨fun h => hR' (regExp.mpr h), fun h => hT' (tail.mpr h), rfl⟩))
     -- the state of the parse has it already
     cases hx
-    refine ⟨_, P.divTokens, goal, by rw [← h.rest]; exact h.ahead, fun e he => ?_, all⟩
+    refine ⟨_, P.divTokens, goal, by rw [← h.rest, ← start_eq]; exact h.ahead, fun e he => ?_, all⟩
     rw [toks] at he
     obtain ⟨he, hp⟩ := List.mem_filter.mp he
     refine ⟨he, List.mem_map.mpr ⟨e, List.mem_filter.mpr ⟨he, ?_⟩, rfl⟩⟩
@@ -431,11 +451,10 @@ theorem GoalAfter.unique {U : Unicode} {ts : List Token} {g g' : Name} (h : Goal
 
 /-! ## The end of the source -/
 
-/-- `finish` returns the parse tree of the tokens, or there is none. -/
-theorem finish_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
-    (h : Right G P nt A src ts w) (t : Raw) :
-    P.finish A w = some t ↔ Tree G P.L.U nt mask src ts t := by
-  unfold Tree
+/-- `finish` returns what the grammar derives from the tokens. -/
+theorem finish_derives (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
+    (h : Right G P g₀ A src ts w) (t : Raw) : P.finish A w = some t ↔
+      Derives G .tokens (tokenReading G P.L.U g₀ src ts) nt mask 0 ts.length t := by
   rw [compile_correct ok.compiled hA]
   cases ts with
   | nil =>
@@ -458,13 +477,18 @@ theorem finish_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List 
     exact ⟨fun ht => (h.st.result_sound List.mem_cons_self ht).1,
       fun hd => h.st.result_complete List.mem_cons_self hd⟩
 
+/-- `finish` returns the parse tree of the tokens, or there is none. -/
+theorem finish_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
+    (h : Right G P (start nt) A src ts w) (t : Raw) :
+    P.finish A w = some t ↔ Tree G P.L.U nt mask src ts t := finish_derives ok hA h t
+
 theorem finish_none (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token} {w : Work}
-    (h : Right G P nt A src ts w) :
+    (h : Right G P (start nt) A src ts w) :
     P.finish A w = none ↔ ∀ t, ¬ Tree G P.L.U nt mask src ts t := by
   simp only [← finish_spec ok hA h]
   cases P.finish A w <;> simp
 
-theorem Right.lastStop {ts : List Token} {w : Work} (h : Right G P nt A src ts w) :
+theorem Right.lastStop {ts : List Token} {w : Work} (h : Right G P (start nt) A src ts w) :
     w.lastStop = lastStop ts := by
   unfold Work.lastStop EcmaParse.lastStop
   rw [h.toks]
@@ -474,7 +498,7 @@ theorem Right.lastStop {ts : List Token} {w : Work} (h : Right G P nt A src ts w
     have : ts.getLast? = some k := by rw [List.getLast?_eq_head?_reverse, hr]; rfl
     rw [this]; rfl
 
-theorem Right.head {ts : List Token} {w : Work} (h : Right G P nt A src ts w) :
+theorem Right.head {ts : List Token} {w : Work} (h : Right G P (start nt) A src ts w) :
     w.ts.head? = ts.getLast? := by rw [h.toks, List.getLast?_eq_head?_reverse]
 
 /-- A source read as more than `ts` has a next token after `ts`. -/
@@ -511,7 +535,7 @@ theorem parseFrom_nil {U : Unicode} {ts : List Token} {t : Raw} :
 
 /-- The last token of a tree is allowed after the others. -/
 theorem Right.allowed_of_tree (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token}
-    {w : Work} (h : Right G P nt A src ts w) {k : Token} {t : Raw}
+    {w : Work} (h : Right G P (start nt) A src ts w) {k : Token} {t : Raw}
     (ht : Tree G P.L.U nt mask src (ts ++ [k]) t) : Allowed G P.L.U nt mask src ts k := by
   unfold Tree at ht
   rw [compile_correct ok.compiled hA] at ht
@@ -553,7 +577,7 @@ theorem Answers.step {U : Unicode} {ts : List Token} {k : Token} {o : Outcome}
   | limit => trivial
 
 theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
-    ∀ (f : Nat) {ts : List Token} {w : Work}, Right G P nt A src ts w → Reads G P.L.U nt mask src ts →
+    ∀ (f : Nat) {ts : List Token} {w : Work}, Right G P (start nt) A src ts w → Reads G P.L.U nt mask src ts →
       Answers G P.L.U nt mask src ts (P.loop A (startsScript nt) f w) := by
   intro f
   induction f with
@@ -658,7 +682,7 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
       obtain ⟨p₁, p₂⟩ := push_spec ok hA h (k := .source s m.st.i)
         (tokenTerms_gives ok (fun a t => term_last) (fun e he => (sub e he).1)
           (fun e he nt hN t => Lexer.Match.answers ok.lexer hm hN (by simp [(sub e he).2]) t)
-          (fun e he hp => all e he
+          (fun e he hp _ _ _ _ => all e he
             (((h.snoc ok _).permits_iff ok.engine e.id).mpr (by rw [h.i]; exact hp))))
       split
       · -- it is allowed
@@ -751,6 +775,24 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
           | doWhile hg' h' _ _ hc' _ =>
             exact hc (by rw [paren.mpr hc', Bool.or_true])
 
+/-- A parse starts right. -/
+theorem start_spec (ok : P.Ok G) {c : Nat} (hc : P.L.Named g₀ c) {w : Work}
+    (h : P.start? A c src = .ok w) : Right G P g₀ A src [] w := by
+  simp only [start?] at h
+  split at h
+  · cases h
+  · cases h
+  · rename_i ahead held hl
+    obtain ⟨hx, hheld⟩ := look_spec ok hc hl
+    split at h
+    · cases h
+    · cases h
+    · rename_i st hs
+      cases h
+      obtain ⟨right, hi⟩ := St.init_right (I := inputOf G P g₀ src []) ok.engine
+        (fun c ks => by rw [hheld c]; rfl) hs
+      exact ⟨rfl, right, hi, rfl, hx⟩
+
 /-- What `run` answers is right. -/
 theorem run_spec (ok : P.Ok G) {o : Outcome} (h : P.run nt mask src = some o) :
     Answers G P.L.U nt mask src [] o := by
@@ -762,16 +804,9 @@ theorem run_spec (ok : P.Ok G) {o : Outcome} (h : P.run nt mask src = some o) :
     split at h
     · subst h; trivial
     · subst h; trivial
-    · rename_i ahead held hl
-      obtain ⟨hx, hheld⟩ := look_spec ok (ok.first nt 0 ok.div) hl
-      split at h
-      · subst h; trivial
-      · subst h; trivial
-      · rename_i st hs
-        obtain ⟨right, hi⟩ := St.init_right (I := inputOf G P nt src []) ok.engine
-          (fun c ks => by rw [hheld c]; rfl) hs
-        rw [← h]
-        exact loop_spec ok hA _ ⟨rfl, right, hi, rfl, hx⟩ .nil
+    · rename_i w hw
+      rw [← h]
+      exact loop_spec ok hA _ (start_spec ok (ok.first nt 0 ok.div) hw) .nil
 
 end Parser
 

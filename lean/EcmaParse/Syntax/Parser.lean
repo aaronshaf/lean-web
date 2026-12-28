@@ -314,21 +314,28 @@ def loop (A : Nat) (start : Bool) : Nat → Work → Outcome
 /-- Is a parse for `nt` one of a whole |Script| or |Module|? -/
 def startsScript (nt : Name) : Bool := Nat.beq nt n%"Script" || Nat.beq nt n%"Module"
 
+/-- The start of a parse of `src` as an instance of `A`. `c` is the goal symbol of the first input
+element, for the restrictions there. -/
+def start? (A c : Nat) (src : List Ch) : Res Work :=
+  match P.look c src with
+  | .ambiguous => .ambiguous
+  | .limit => .limit
+  | .ok (ahead, held) =>
+    match St.init P.C [A] fun c _ => held.contains c with
+    | .ambiguous => .ambiguous
+    | .limit => .limit
+    | .ok st => .ok { st, ts := [], rest := src, ahead }
+
 /-- Parse the source `src` as an instance of `nt` with the parameters `mask`. `none` when the
 grammar has no such goal. -/
 def run (nt : Name) (mask : Nat) (src : List Ch) : Option Outcome :=
   match P.X.instId nt mask with
   | none => none
   | some A =>
-    some <| match P.look (if startsScript nt then P.ids.hashbang else P.ids.div) src with
+    some <| match P.start? A (if startsScript nt then P.ids.hashbang else P.ids.div) src with
       | .ambiguous => .ambiguous
       | .limit => .limit
-      | .ok (ahead, held) =>
-        match St.init P.C [A] fun c _ => held.contains c with
-        | .ambiguous => .ambiguous
-        | .limit => .limit
-        | .ok st =>
-          P.loop A (startsScript nt) (2 * src.length + 2) { st, ts := [], rest := src, ahead }
+      | .ok w => P.loop A (startsScript nt) (2 * src.length + 2) w
 
 end Parser
 end EcmaParse

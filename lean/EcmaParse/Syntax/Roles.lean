@@ -15,7 +15,8 @@ open Ecma Ecma.Notation
 
 /-- “_P_ must cover an |N|”, where _P_ is a child. -/
 structure Cover where
-  /-- The place of _P_ among the children. -/
+  /-- _P_'s nonterminal, and the place of _P_ among the children. -/
+  child : Name
   pos : Nat
   /-- When not empty: the rule is only for a _P_ that is an instance of one of these. -/
   only : List Name
@@ -123,10 +124,10 @@ def rulesOf (early : NameMap (List EarlyCase)) (nt : Name) (a : Alternative) : O
 
 /-- The cover that a rule asks for in an alternative with the children `ss`. -/
 def coverOf (G : Prods) (ss : List Symbol) : Rule → Option Cover
-  | (p, k, only, nt) =>
-    match placeOf (fun s => s.nonterminal? == some p) k ss, G.find? p, G.find? nt with
+  | (child, k, only, nt) =>
+    match placeOf (fun s => s.nonterminal? == some child) k ss, G.find? child, G.find? nt with
     | some pos, some p, some q =>
-      some { pos, only, nt, given := p.params, params := q.params, same := sameAlternatives p q }
+      some { child, pos, only, nt, given := p.params, params := q.params, same := sameAlternatives p q }
     | _, _, _ => none
 
 /-- The role of an alternative of the production `p`; the outer `none` when a rule cannot be read. An

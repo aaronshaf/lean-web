@@ -154,18 +154,23 @@ def TokenHolds (g : Name) (cs : List Ch) : Check → Prop
   | .lookahead must seqs => (∃ s ∈ seqs, GoesOn G U g s cs) ↔ must = true
   | .butNot _ | .onlyIf _ => False
 
+/-- How the syntactic grammar reads the tokens `ts` of the source `src`. `g` is the goal symbol of the
+first input element of `src`, for the restrictions there. -/
+def tokenReading (g : Name) (src : List Ch) (ts : List Token) : Reading where
+  elem j e r := ∃ k, ts[j]? = some k ∧ k.Is G U e r
+  holds j c _ :=
+    TokenHolds G U (if Nat.beq j 0 then g else n%"InputElementDiv") (restAt src ts j) c
+
 section parse
 variable (nt : Name) (mask : Nat) (src : List Ch)
 
-/-- How the syntactic grammar reads the tokens `ts` of the source `src`, parsed as an instance of
-`nt`. -/
-def tokenReading (ts : List Token) : Reading where
-  elem j e r := ∃ k, ts[j]? = some k ∧ k.Is G U e r
-  holds j c _ := TokenHolds G U (firstGoal nt j n%"InputElementDiv") (restAt src ts j) c
+/-- How the tokens `ts` of the source are read in a parse for `nt`. -/
+abbrev readingOf (ts : List Token) : Reading :=
+  tokenReading G U (firstGoal nt 0 n%"InputElementDiv") src ts
 
 /-- The grammar permits the input element `e` after the tokens `ts`. -/
 def PermitsAfter (ts : List Token) (e : Elem) : Prop :=
-  Permitted G .tokens (tokenReading G U nt src ts) nt mask ts.length e
+  Permitted G .tokens (readingOf G U nt src ts) nt mask ts.length e
 
 /-- The lexical goal symbol after the tokens `ts` (§12). -/
 def GoalAfter (ts : List Token) (g : Name) : Prop :=
@@ -232,7 +237,7 @@ def Finished (ts : List Token) : Prop :=
 
 /-- `t` is a parse tree of the tokens `ts`. -/
 def Tree (ts : List Token) (t : Raw) : Prop :=
-  Derives G .tokens (tokenReading G U nt src ts) nt mask 0 ts.length t
+  Derives G .tokens (readingOf G U nt src ts) nt mask 0 ts.length t
 
 /-- The parse of the source `src` as an instance of `nt` with the parameters `mask`: its tokens and
 its parse tree. -/
