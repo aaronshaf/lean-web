@@ -54,3 +54,12 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **All three engines** resolve with the array.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262's `built-ins/Array/fromAsync`: 70 of its 194 runs fail without the correction and pass with it.
+
+### `==` with a Boolean lets an exception through (ES2026 §7.2.13, steps 9 and 10)
+
+- **The reference**: for `true == o`, IsLooselyEqual calls itself with the Boolean as a Number, and marks that call with `!`, so it can not throw. It can: the call converts _o_, with code of the program.
+- **Here** ([loosely-equal-with-a-boolean](docs/spec-issues/loosely-equal-with-a-boolean.md)): both calls have `?`, as in the standard since November 2026.
+- **Why**: a run stops at the assertion that `!` stands for (spec 010 FR6), and the program never sees its own exception.
+- **All three engines** give the exception to the program.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.CorrectionsTest.loosely_equal_throws`, which runs the generated steps. No run of test262's `language/expressions/equals` and `does-not-equals` depends on it.

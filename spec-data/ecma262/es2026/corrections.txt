@@ -51,3 +51,17 @@ correction built-in-async-functions
     return Completion(result)
   becomes
     if result is a normal then return ReturnCompletion(result.[[Value]]) else return Completion(result)
+
+correction loosely-equal-with-a-boolean
+  in sec-islooselyequal IsLooselyEqual
+  step 9
+    if x is a Boolean then return ! IsLooselyEqual(! ToNumber(x), y)
+  becomes
+    if x is a Boolean then return ? IsLooselyEqual(! ToNumber(x), y)
+
+correction loosely-equal-with-a-boolean
+  in sec-islooselyequal IsLooselyEqual
+  step 10
+    if y is a Boolean then return ! IsLooselyEqual(x, ! ToNumber(y))
+  becomes
+    if y is a Boolean then return ? IsLooselyEqual(x, ! ToNumber(y))

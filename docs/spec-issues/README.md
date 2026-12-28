@@ -14,6 +14,7 @@ The transcription says what the standard says, word for word, and the semantics 
 | [last-index-inside-a-pair](last-index-inside-a-pair.md) | §22.2.7.2 RegExpBuiltinExec | With `u` or `v`, a match that starts before the place its Record names | the text: a wrong index, or a stop at an assertion |
 | [lone-general-category](lone-general-category.md) | §22.2.2.9 CompileToCharSet | `\p{Lu}` is not case folded with the flags `v` and `i`, and `\p{gc=Lu}` is | the text |
 | [lone-unicode-property](lone-unicode-property.md) | §22.2.2.9 CompileToCharSet, §22.2.2.9.8 UnicodeMatchPropertyValue | An assertion that is false for every binary property in a pattern | the text: the run stops there |
+| [loosely-equal-with-a-boolean](loosely-equal-with-a-boolean.md) | §7.2.13 IsLooselyEqual | `!` on a call that can throw | steps 9 and 10 corrected: `?` |
 | [module-context-private-environment](module-context-private-environment.md) | §16.2.1.7.3.2 ExecuteModule | A component of the module's execution context that no step sets | what Table 25 says the component is without a class: *null* |
 | [private-names-in-new-function](private-names-in-new-function.md) | §20.2.1.1.1 CreateDynamicFunction | No rule is against a private name that no class declares in the body of `new Function` | step 24 corrected: it is a *SyntaxError* |
 | [split-by-nothing](split-by-nothing.md) | §22.1.3.23 `String.prototype.split` | Code units where language values are needed | the text: the run stops there |
