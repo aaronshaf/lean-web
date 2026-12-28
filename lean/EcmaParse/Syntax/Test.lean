@@ -1,0 +1,169 @@
+import EcmaParse.Meta.CompileGrammar
+import EcmaParse.Syntax.Correct
+import Ecma.Utf16
+
+/-!
+# Cases for goal symbols, restrictions and semicolon insertion
+
+A language of a dozen productions that has what makes tokens hard: a `/` that divides or starts a
+regular expression, statements that start like expressions, a hashbang comment.
+-/
+
+namespace EcmaParse.Syntax.Test
+open Ecma Ecma.Notation
+
+/-- The text `s` as a terminal. -/
+def t (s : Utf16) : Symbol := .terminal s.units
+
+/-- An instance of `nt`. -/
+def n (nt : Name) : Symbol := .nonterminal nt []
+
+/-- A production without parameters: its alternatives' names and right-hand sides. -/
+def rule (nt : Name) (kind : GrammarKind) (alternatives : List (Name × List Symbol)) : Production :=
+  { nt, kind, params := [],
+    alternatives := alternatives.map fun (id, symbols) => { id, guards := [], symbols } }
+
+/-- The productions, in the order of their names as numbers. A |Statement| that starts with
+`function`, `{` or `let [` is not an |ExpressionStatement|, although |Expression| derives all three. -/
+def productions : List Production := [
+  rule n%"Block" .syntactic [(n%"Block.1", [t u%"{", t u%"}"])],
+  rule n%"Letter" .lexical [
+    (n%"Letter.1", [.descriptive (.interval 0x61 0x7A)])],
+  rule n%"Script" .syntactic [(n%"Script.1", [.opt (n n%"StatementList")])],
+  rule n%"Comment" .lexical [(n%"Comment.1", [t u%"/**/"])],
+  rule n%"Statement" .syntactic [
+    (n%"Statement.1", [n n%"Block"]), (n%"Statement.2", [n n%"EmptyStatement"]),
+    (n%"Statement.3", [n n%"LetDeclaration"]), (n%"Statement.4", [n n%"FunctionDeclaration"]),
+    (n%"Statement.5", [n n%"ExpressionStatement"])],
+  rule n%"Expression" .syntactic [
+    (n%"Expression.1", [.butNot (n n%"IdentifierName") [t u%"function"]]),
+    (n%"Expression.2", [n n%"RegularExpressionLiteral"]),
+    (n%"Expression.3", [n n%"Block"]),
+    (n%"Expression.4", [t u%"function", .opt (n n%"IdentifierName"), t u%"(", t u%")", n n%"Block"]),
+    (n%"Expression.5", [n n%"Expression", t u%"[", n n%"Expression", t u%"]"]),
+    (n%"Expression.6", [n n%"Expression", t u%"/", n n%"IdentifierName"]),
+    (n%"Expression.7", [n n%"IdentifierName", t u%"=", n n%"Expression"])],
+  rule n%"Punctuator" .lexical ([
+      (n%"Punctuator.1", u%"{"), (n%"Punctuator.2", u%"}"), (n%"Punctuator.3", u%"("),
+      (n%"Punctuator.4", u%")"), (n%"Punctuator.5", u%"["), (n%"Punctuator.6", u%"]"),
+      (n%"Punctuator.7", u%";"), (n%"Punctuator.8", u%"=")].map fun (id, s) => (id, [t s])),
+  rule n%"WhiteSpace" .lexical [(n%"WhiteSpace.1", [t u%" "])],
+  rule n%"CommonToken" .lexical [
+    (n%"CommonToken.1", [n n%"IdentifierName"]), (n%"CommonToken.2", [n n%"Punctuator"])],
+  rule n%"StatementList" .syntactic [
+    (n%"StatementList.1", [n n%"Statement"]),
+    (n%"StatementList.2", [n n%"StatementList", n n%"Statement"])],
+  rule n%"EmptyStatement" .syntactic [(n%"EmptyStatement.1", [t u%";"])],
+  rule n%"IdentifierName" .lexical [
+    (n%"IdentifierName.1", [n n%"Letter"]),
+    (n%"IdentifierName.2", [n n%"IdentifierName", n n%"Letter"])],
+  rule n%"LetDeclaration" .syntactic [
+    (n%"LetDeclaration.1",
+      [t u%"let", t u%"[", n n%"IdentifierName", t u%"]", t u%"=", n n%"Expression", t u%";"])],
+  rule n%"LineTerminator" .lexical [(n%"LineTerminator.1", [t u%"\n"])],
+  rule n%"HashbangComment" .lexical [(n%"HashbangComment.1", [t u%"#!", .opt (n n%"IdentifierName")])],
+  rule n%"InputElementDiv" .lexical [
+    (n%"InputElementDiv.1", [n n%"WhiteSpace"]), (n%"InputElementDiv.2", [n n%"LineTerminator"]),
+    (n%"InputElementDiv.3", [n n%"Comment"]), (n%"InputElementDiv.4", [n n%"CommonToken"]),
+    (n%"InputElementDiv.5", [t u%"/"])],
+  rule n%"InputElementRegExp" .lexical [
+    (n%"InputElementRegExp.1", [n n%"WhiteSpace"]),
+    (n%"InputElementRegExp.2", [n n%"LineTerminator"]), (n%"InputElementRegExp.3", [n n%"Comment"]),
+    (n%"InputElementRegExp.4", [n n%"CommonToken"]),
+    (n%"InputElementRegExp.5", [n n%"RegularExpressionLiteral"])],
+  rule n%"ExpressionStatement" .syntactic [
+    (n%"ExpressionStatement.1",
+      [.lookahead false [[t u%"{"], [t u%"function"], [t u%"let", t u%"["]], n n%"Expression", t u%";"])],
+  rule n%"FunctionDeclaration" .syntactic [
+    (n%"FunctionDeclaration.1",
+      [t u%"function", n n%"IdentifierName", t u%"(", t u%")", n n%"Block"])],
+  rule n%"InputElementTemplateTail" .lexical [
+    (n%"InputElementTemplateTail.1", [n n%"InputElementDiv"])],
+  rule n%"RegularExpressionLiteral" .lexical [
+    (n%"RegularExpressionLiteral.1", [t u%"/", n n%"IdentifierName", t u%"/"])],
+  rule n%"InputElementHashbangOrRegExp" .lexical [
+    (n%"InputElementHashbangOrRegExp.1", [n n%"InputElementRegExp"]),
+    (n%"InputElementHashbangOrRegExp.2", [n n%"HashbangComment"])],
+  rule n%"InputElementRegExpOrTemplateTail" .lexical [
+    (n%"InputElementRegExpOrTemplateTail.1", [n n%"InputElementRegExp"])]]
+
+def G : Prods := .ofSorted (productions.map fun p => (p.nt, p))
+
+/-- The names are in order. -/
+example : G.ordered = true := by decide +kernel
+
+compile_grammar syn := G, .tokens, [(n%"Script", 0)]
+compile_grammar lex := G, .codePoints,
+  [(n%"InputElementDiv", 0), (n%"InputElementRegExp", 0), (n%"InputElementRegExpOrTemplateTail", 0),
+   (n%"InputElementTemplateTail", 0), (n%"InputElementHashbangOrRegExp", 0), (n%"WhiteSpace", 0),
+   (n%"LineTerminator", 0), (n%"Comment", 0), (n%"HashbangComment", 0), (n%"IdentifierName", 0),
+   (n%"RegularExpressionLiteral", 0)]
+
+/-- The parser of this language; its only code points are ASCII. -/
+def P : Option Parser :=
+  Parser.ofTables (.ofTables lex.tables lex.grammar ⟨fun _ => false, fun _ => false, fun _ => false⟩)
+    syn.tables syn.grammar
+
+/-- What the parser finds: the tokens, each with where it starts and ends, or where it refuses the
+source. -/
+inductive Found where
+  | tokens (ts : List (Nat × Nat))
+  | refused (at_ : Nat)
+  | stopped
+deriving DecidableEq, Repr
+
+/-- Parse a |Script|. -/
+def parse (src : Utf16) : Found :=
+  match P with
+  | none => .stopped
+  | some P => match P.run n%"Script" 0 (decode 0 src.units) with
+    | some (.tree ts _) => .tokens (ts.map fun k => (k.start, k.stop))
+    | some (.syntaxError n) => .refused n
+    | _ => .stopped
+
+-- the longest source below is a number of 17 code units
+set_option exponentiation.threshold 1000
+
+/-- spec 015 FR1: after a hashbang comment, a restriction at the start of a script sees the first
+token. |InputElementDiv| cannot read `#!`: a parser that used it there took the first program for an
+|ExpressionStatement| and found two trees for each of the others. -/
+theorem hashbang_cases :
+    parse u%"#!x\nfunction(){};" = .refused 12 ∧
+    parse u%"#!x\nfunction f(){};" =
+      .tokens [(4, 12), (13, 14), (14, 15), (15, 16), (16, 17), (17, 18), (18, 19)] ∧
+    parse u%"#!x\n{};" = .tokens [(4, 5), (5, 6), (6, 7)] ∧
+    parse u%"#!x\nlet [a] = b;" =
+      .tokens [(4, 7), (8, 9), (9, 10), (10, 11), (12, 13), (14, 15), (15, 16)] := by
+  decide +kernel
+
+/-- spec 015 FR1: the same programs without the comment, and one where the comment is not at the
+start. -/
+theorem restriction_cases :
+    parse u%"function(){};" = .refused 8 ∧
+    parse u%"{};" = .tokens [(0, 1), (1, 2), (2, 3)] ∧
+    parse u%"let a" = .refused 4 ∧
+    parse u%"let[a]=b" = .tokens [(0, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 8)] ∧
+    parse u%"a\n#!x" = .refused 2 := by
+  decide +kernel
+
+/-- spec 015 FR1: a `/` starts a regular expression where the grammar permits one, and divides where it
+does not (§12). -/
+theorem goal_symbol_cases :
+    parse u%"/a/" = .tokens [(0, 3), (3, 3)] ∧
+    parse u%"a\n/a/b" = .tokens [(0, 1), (2, 3), (3, 4), (4, 5), (5, 6), (6, 6)] ∧
+    parse u%"/a//a" = .tokens [(0, 3), (3, 4), (4, 5), (5, 5)] := by
+  decide +kernel
+
+/-- spec 015 FR4: a semicolon is inserted after a line terminator, a comment with a line terminator in
+it not included here, before `}` and at the end; nowhere else, and never as an empty statement
+(§12.10.1). -/
+theorem semicolon_cases :
+    parse u%"a\nb" = .tokens [(0, 1), (1, 1), (2, 3), (3, 3)] ∧
+    parse u%"a b" = .refused 2 ∧
+    parse u%"a/**/b" = .refused 5 ∧
+    parse u%"a={}" = .tokens [(0, 1), (1, 2), (2, 3), (3, 4), (4, 4)] ∧
+    parse u%"\n" = .tokens [] ∧
+    parse u%"function f()\n" = .refused 12 := by
+  decide +kernel
+
+end EcmaParse.Syntax.Test

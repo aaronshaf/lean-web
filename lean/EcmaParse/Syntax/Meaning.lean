@@ -120,37 +120,48 @@ def restAt (src : List Ch) (ts : List Token) : Nat → List Ch
     | some k => k.rest
     | none => []
 
+/-- The goal symbol of the first input element after `j` tokens of a parse for `nt`, where `g` is that
+of the ones after it: “The |InputElementHashbangOrRegExp| goal is used at the start of a |Script| or
+|Module|” (§12). -/
+def firstGoal (nt : Name) (j : Nat) (g : Name) : Name :=
+  if Nat.beq j 0 && (Nat.beq nt n%"Script" || Nat.beq nt n%"Module") then
+    n%"InputElementHashbangOrRegExp"
+  else g
+
 /-- The source goes on with a sequence of tokens (§5.1.5.7). “It is considered an editorial error for
 a token sequence … to appear in a lookahead restriction … if the choices of lexical goal symbols to
-use could change whether or not [it] would be a prefix of the resulting token sequence”, so any goal
-symbol answers the same, and this uses |InputElementDiv|. -/
-def GoesOn : List Ahead → List Ch → Prop
-  | [], _ => True
-  | .noLineTerminator :: s, cs =>
-    (∀ src n, ¬ NextToken G U n%"InputElementDiv" n%"InputElementDiv" cs true src n) ∧ GoesOn s cs
-  | .elem e :: s, cs => ∃ nl src n,
-    NextToken G U n%"InputElementDiv" n%"InputElementDiv" cs nl src n ∧
-      (∃ w, e = .word w ∧ (Token.source src n).text = w) ∧ GoesOn s (src.drop n)
+use could change whether or not [it] would be a prefix of the resulting token sequence”: every goal
+symbol of a place answers the same, and this uses |InputElementDiv|. `g` is the goal symbol of the
+first input element, which is another one only at the start of a |Script| or |Module|. -/
+def GoesOn : (g : Name) → List Ahead → List Ch → Prop
+  | _, [], _ => True
+  | g, .noLineTerminator :: s, cs =>
+    (∀ src n, ¬ NextToken G U n%"InputElementDiv" g cs true src n) ∧ GoesOn g s cs
+  | g, .elem e :: s, cs => ∃ nl src n, NextToken G U n%"InputElementDiv" g cs nl src n ∧
+      (∃ w, e = .word w ∧ (Token.source src n).text = w) ∧
+      GoesOn n%"InputElementDiv" s (src.drop n)
 
-/-- A restriction holds where the source goes on with `cs`. -/
-def TokenHolds (cs : List Ch) : Check → Prop
+/-- A restriction holds where the source goes on with `cs`; `g` is the goal symbol of the first input
+element there. -/
+def TokenHolds (g : Name) (cs : List Ch) : Check → Prop
   /- “it may not be used if a |LineTerminator| occurs in the input stream at the indicated position”
   (§5.1.5.8) -/
-  | .noLineTerminator => GoesOn G U [.noLineTerminator] cs
-  | .lookahead must seqs => (∃ s ∈ seqs, GoesOn G U s cs) ↔ must = true
+  | .noLineTerminator => GoesOn G U g [.noLineTerminator] cs
+  | .lookahead must seqs => (∃ s ∈ seqs, GoesOn G U g s cs) ↔ must = true
   | .butNot _ | .onlyIf _ => False
-
-/-- How the syntactic grammar reads the tokens `ts` of the source `src`. -/
-def tokenReading (src : List Ch) (ts : List Token) : Reading where
-  elem j e r := ∃ k, ts[j]? = some k ∧ k.Is G U e r
-  holds j c _ := TokenHolds G U (restAt src ts j) c
 
 section parse
 variable (nt : Name) (mask : Nat) (src : List Ch)
 
+/-- How the syntactic grammar reads the tokens `ts` of the source `src`, parsed as an instance of
+`nt`. -/
+def tokenReading (ts : List Token) : Reading where
+  elem j e r := ∃ k, ts[j]? = some k ∧ k.Is G U e r
+  holds j c _ := TokenHolds G U (firstGoal nt j n%"InputElementDiv") (restAt src ts j) c
+
 /-- The grammar permits the input element `e` after the tokens `ts`. -/
 def PermitsAfter (ts : List Token) (e : Elem) : Prop :=
-  Permitted G .tokens (tokenReading G U src ts) nt mask ts.length e
+  Permitted G .tokens (tokenReading G U nt src ts) nt mask ts.length e
 
 /-- The lexical goal symbol after the tokens `ts` (§12). -/
 def GoalAfter (ts : List Token) (g : Name) : Prop :=
@@ -169,13 +180,6 @@ def GoalAfter (ts : List Token) (g : Name) : Prop :=
   (¬ regExp ∧ tail ∧ g = n%"InputElementTemplateTail") ∨
   (¬ regExp ∧ ¬ tail ∧ g = n%"InputElementDiv")
 
-/-- “The |InputElementHashbangOrRegExp| goal is used at the start of a |Script| or |Module|” (§12):
-the goal symbol of the first input element after the tokens `ts`, where `g` is that of the others. -/
-def firstGoal (ts : List Token) (g : Name) : Name :=
-  if ts.isEmpty && (Nat.beq nt n%"Script" || Nat.beq nt n%"Module") then
-    n%"InputElementHashbangOrRegExp"
-  else g
-
 /-- The token `k` is “allowed by [some] production of the grammar” after the tokens `ts`. -/
 def Allowed (ts : List Token) (k : Token) : Prop :=
   ∃ e r, k.Is G U e r ∧ PermitsAfter G U nt mask src ts e
@@ -187,7 +191,7 @@ def lastStop (ts : List Token) : Nat := (ts.getLast?.map Token.stop).getD 0
 inductive Follows (ts : List Token) : Token → Prop where
   /-- The next token of the source, when it is allowed. -/
   | token {g nl s n} : GoalAfter G U nt mask src ts g →
-      NextToken G U g (firstGoal nt ts g) (restAt src ts ts.length) nl s n →
+      NextToken G U g (firstGoal nt ts.length g) (restAt src ts ts.length) nl s n →
       Allowed G U nt mask src ts (.source s n) → Follows ts (.source s n)
   /-- “When … a token (called the offending token) is encountered that is not allowed by any
   production of the grammar, then a semicolon is automatically inserted before the offending token if
@@ -197,7 +201,7 @@ inductive Follows (ts : List Token) : Token → Prop where
   A production with `[no LineTerminator here]` “may not be used if a |LineTerminator| occurs”
   there, so this rule also inserts the semicolon before a restricted token. -/
   | semicolon {g nl s n} : GoalAfter G U nt mask src ts g →
-      NextToken G U g (firstGoal nt ts g) (restAt src ts ts.length) nl s n →
+      NextToken G U g (firstGoal nt ts.length g) (restAt src ts ts.length) nl s n →
       ¬ Allowed G U nt mask src ts (.source s n) →
       (nl = true ∨ (Token.source s n).text = [0x7D]) →
       Allowed G U nt mask src ts (.semicolon false (lastStop ts) s) →
@@ -205,7 +209,7 @@ inductive Follows (ts : List Token) : Token → Prop where
   /-- “The previous token is `)` and the inserted semicolon would then be parsed as the terminating
   semicolon of a do-while statement.” -/
   | doWhile {g nl s n} : GoalAfter G U nt mask src ts g →
-      NextToken G U g (firstGoal nt ts g) (restAt src ts ts.length) nl s n →
+      NextToken G U g (firstGoal nt ts.length g) (restAt src ts ts.length) nl s n →
       ¬ Allowed G U nt mask src ts (.source s n) →
       ¬ (nl = true ∨ (Token.source s n).text = [0x7D]) →
       ts.getLast?.map Token.text = some [0x29] →
@@ -220,11 +224,11 @@ inductive Reads : List Token → Prop where
 /-- After the tokens `ts` the source has no more. -/
 def Finished (ts : List Token) : Prop :=
   ∃ g, GoalAfter G U nt mask src ts g ∧
-    NoToken G U g (firstGoal nt ts g) (restAt src ts ts.length)
+    NoToken G U g (firstGoal nt ts.length g) (restAt src ts ts.length)
 
 /-- `t` is a parse tree of the tokens `ts`. -/
 def Tree (ts : List Token) (t : Raw) : Prop :=
-  Derives G .tokens (tokenReading G U src ts) nt mask 0 ts.length t
+  Derives G .tokens (tokenReading G U nt src ts) nt mask 0 ts.length t
 
 /-- The parse of the source `src` as an instance of `nt` with the parameters `mask`: its tokens and
 its parse tree. -/

@@ -274,18 +274,20 @@ theorem NextIs.bad (ok : P.Ok G) {src : List Ch} (h : NextIs G P others g c cs f
     obtain ⟨_, h, _⟩ := hs.unique st hs' (stops_nil ok c'')
     exact hne h
 
-/-- What the source `cs` goes on with, for restrictions: the next token under |InputElementDiv|. -/
-abbrev Ahead (G : Prods) (P : Parser) (others : List Nat) (cs : List Ch) (x : Next) : Prop :=
-  NextIs G P others n%"InputElementDiv" n%"InputElementDiv" cs false x
+/-- What the source `cs` goes on with, for restrictions: the next token under |InputElementDiv|, where
+the first input element has the goal symbol `g`. -/
+abbrev Ahead (G : Prods) (P : Parser) (others : List Nat) (g : Name) (cs : List Ch) (x : Next) :
+    Prop :=
+  NextIs G P others n%"InputElementDiv" g cs false x
 
-theorem goesOn_spec (ok : P.Ok G) : ∀ (s : List EcmaParse.Ahead) {others : List Nat} {cs : List Ch}
-    {x : Next} {b : Bool}, Ahead G P others cs x → P.goesOn s x = .ok b →
-    (b = true ↔ GoesOn G P.L.U s cs) := by
+theorem goesOn_spec (ok : P.Ok G) : ∀ (s : List EcmaParse.Ahead) {others : List Nat} {g : Name}
+    {cs : List Ch} {x : Next} {b : Bool}, Ahead G P others g cs x → P.goesOn s x = .ok b →
+    (b = true ↔ GoesOn G P.L.U g s cs) := by
   intro s
   induction s with
-  | nil => intro _ cs x b _ h; cases h; simp [GoesOn]
+  | nil => intro _ g cs x b _ h; cases h; simp [GoesOn]
   | cons a s ih =>
-    intro others cs x b hx h
+    intro others g cs x b hx h
     cases a with
     | noLineTerminator =>
       cases x with
@@ -313,8 +315,8 @@ theorem goesOn_spec (ok : P.Ok G) : ∀ (s : List EcmaParse.Ahead) {others : Lis
         intro _ src' n; exact (NextIs.bad ok hx).1 _ _ _
     | elem e =>
       -- without a next token, the sequence does not come next
-      have no : (∀ b s n, ¬ NextToken G P.L.U n%"InputElementDiv" n%"InputElementDiv" cs b s n) →
-          ¬ GoesOn G P.L.U (.elem e :: s) cs := by
+      have no : (∀ b s n, ¬ NextToken G P.L.U n%"InputElementDiv" g cs b s n) →
+          ¬ GoesOn G P.L.U g (.elem e :: s) cs := by
         rintro hn ⟨b, src, n, h, _⟩; exact hn _ _ _ h
       cases e with
       | word w =>
@@ -324,8 +326,9 @@ theorem goesOn_spec (ok : P.Ok G) : ∀ (s : List EcmaParse.Ahead) {others : Lis
           have hr : m.rest = src.drop m.st.i := by
             obtain ⟨_, _, _, _, _, _, _, _, hm⟩ := hx; exact hm.rest
           simp only [goesOn] at h
-          have eq : GoesOn G P.L.U (.elem (.word w) :: s) cs ↔
-              (Token.source src m.st.i).text = w ∧ GoesOn G P.L.U s (src.drop m.st.i) := by
+          have eq : GoesOn G P.L.U g (.elem (.word w) :: s) cs ↔
+              (Token.source src m.st.i).text = w ∧
+                GoesOn G P.L.U n%"InputElementDiv" s (src.drop m.st.i) := by
             constructor
             · rintro ⟨b', src', n, h₁, ⟨w', he, hw⟩, h₂⟩
               obtain ⟨rfl, rfl, rfl⟩ := (ht _ _ _).mp h₁
@@ -361,9 +364,9 @@ theorem goesOn_spec (ok : P.Ok G) : ∀ (s : List EcmaParse.Ahead) {others : Lis
         simp only [Bool.false_eq_true, false_iff]
         rintro ⟨_, _, _, _, ⟨_, he, _⟩, _⟩; cases he
 
-theorem goesOnAny_spec (ok : P.Ok G) {others : List Nat} {cs : List Ch} {x : Next}
-    (hx : Ahead G P others cs x) : ∀ {ss : List (List EcmaParse.Ahead)} {b : Bool},
-    P.goesOnAny ss x = .ok b → (b = true ↔ ∃ s ∈ ss, GoesOn G P.L.U s cs) := by
+theorem goesOnAny_spec (ok : P.Ok G) {others : List Nat} {g : Name} {cs : List Ch} {x : Next}
+    (hx : Ahead G P others g cs x) : ∀ {ss : List (List EcmaParse.Ahead)} {b : Bool},
+    P.goesOnAny ss x = .ok b → (b = true ↔ ∃ s ∈ ss, GoesOn G P.L.U g s cs) := by
   intro ss
   induction ss with
   | nil => intro b h; cases h; simp
@@ -387,10 +390,10 @@ theorem goesOnAny_spec (ok : P.Ok G) {others : List Nat} {cs : List Ch} {x : Nex
     · cases h
     · cases h
 
-theorem holding_spec (ok : P.Ok G) {others : List Nat} {cs : List Ch} {x : Next}
-    (hx : Ahead G P others cs x) : ∀ {ks : List (Nat × Check)} {held : List Nat},
+theorem holding_spec (ok : P.Ok G) {others : List Nat} {g : Name} {cs : List Ch} {x : Next}
+    (hx : Ahead G P others g cs x) : ∀ {ks : List (Nat × Check)} {held : List Nat},
     P.holding x ks = .ok held →
-      ∀ c, c ∈ held ↔ ∃ k, (c, k) ∈ ks ∧ TokenHolds G P.L.U cs k := by
+      ∀ c, c ∈ held ↔ ∃ k, (c, k) ∈ ks ∧ TokenHolds G P.L.U g cs k := by
   intro ks
   induction ks with
   | nil => intro held h c; cases h; simp
@@ -402,9 +405,9 @@ theorem holding_spec (ok : P.Ok G) {others : List Nat} {cs : List Ch} {x : Next}
     · rename_i held' hh
       have ih := ih hh c
       -- adding the first restriction when it holds
-      have add : ∀ {b : Bool}, (b = true ↔ TokenHolds G P.L.U cs k₀) →
+      have add : ∀ {b : Bool}, (b = true ↔ TokenHolds G P.L.U g cs k₀) →
           .ok (if b then c₀ :: held' else held') = Res.ok held →
-          (c ∈ held ↔ ∃ k, (c, k) ∈ (c₀, k₀) :: ks ∧ TokenHolds G P.L.U cs k) := by
+          (c ∈ held ↔ ∃ k, (c, k) ∈ (c₀, k₀) :: ks ∧ TokenHolds G P.L.U g cs k) := by
         intro b hb he
         simp only [Res.ok.injEq] at he; subst he
         simp only [List.mem_cons, _root_.Prod.mk.injEq]
@@ -420,7 +423,7 @@ theorem holding_spec (ok : P.Ok G) {others : List Nat} {cs : List Ch} {x : Next}
             · exact .inl rfl
             · exact .inr ⟨k, h₁, h₂⟩
         | false =>
-          have hb : ¬ TokenHolds G P.L.U cs k₀ := fun h => by have := hb.mpr h; cases this
+          have hb : ¬ TokenHolds G P.L.U g cs k₀ := fun h => by have := hb.mpr h; cases this
           simp only [Bool.false_eq_true, ite_false, ih]
           constructor
           · rintro ⟨k, h₁, h₂⟩; exact ⟨k, .inr h₁, h₂⟩
@@ -463,13 +466,13 @@ theorem Ok.checks (ok : P.Ok G) (c : Nat) (k : Check) :
   · intro h; exact ⟨c, by omega, h⟩
 
 /-- `look` finds what the source goes on with, and the restrictions that hold. -/
-theorem look_spec (ok : P.Ok G) {cs : List Ch} {x : Next} {held : List Nat}
-    (h : P.look cs = .ok (x, held)) : Ahead G P P.divTokens cs x ∧
-      ∀ c, held.contains c = true ↔ ∃ k, P.X.checks[c]? = some k ∧ TokenHolds G P.L.U cs k := by
+theorem look_spec (ok : P.Ok G) {g : Name} {c : Nat} (hc : P.L.Named g c) {cs : List Ch} {x : Next}
+    {held : List Nat} (h : P.look c cs = .ok (x, held)) : Ahead G P P.divTokens g cs x ∧
+      ∀ c, held.contains c = true ↔ ∃ k, P.X.checks[c]? = some k ∧ TokenHolds G P.L.U g cs k := by
   simp only [look] at h
   split at h
   · rename_i x' hx
-    have hx := next_spec ok ok.div nextFuel ok.div hx
+    have hx := next_spec ok ok.div nextFuel hc hx
     split at h
     · rename_i held' hh
       simp only [Res.ok.injEq, _root_.Prod.mk.injEq] at h
