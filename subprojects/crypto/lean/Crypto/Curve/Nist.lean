@@ -70,8 +70,9 @@ def P521 : Curve where
   one_lt := by decide +kernel
   h := 1
 
-/-- The orders of the groups of P-256 and P-384 are prime. -/
+/-- The orders of the three groups are prime. -/
 instance : IsPrime P256.n := ⟨Primes.n256⟩
 instance : IsPrime P384.n := ⟨Primes.n384⟩
+instance : IsPrime P521.n := ⟨Primes.n521⟩
 
 end Crypto.Curves

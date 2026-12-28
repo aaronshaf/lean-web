@@ -7,9 +7,8 @@ The moduli of the curves and the orders of their groups are prime, by Pocklingto
 certificate is a number with the prime factors of the number before it that make the criterion hold, each with the number `a`
 that shows it. Those factors come earlier in the list, from 2 on, so that the kernel checks the whole list in one computation.
 
-How the factors were found does not matter, since the kernel checks them: they come from factoring with PARI/GP. The order of
-the group of P-521 is not here yet: the number before it has a prime factor of 118 digits, whose own certificate needs a number
-of 91 digits factored.
+How the factors were found does not matter, since the kernel checks them: they come from factoring with PARI/GP. The hardest was a
+number of 91 digits, three certificates below the order of the group of P-521.
 -/
 
 namespace Crypto.Primes
@@ -159,7 +158,22 @@ def certificates : List Certificate := [
   ⟨6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151, [
       ⟨145295143558111, 1, 3⟩, ⟨108140989558681, 1, 3⟩, ⟨34110701, 1, 3⟩, ⟨7623851, 1, 3⟩, ⟨409891, 1, 3⟩, ⟨51481, 1, 3⟩,
       ⟨8191, 1, 3⟩, ⟨2731, 1, 3⟩, ⟨1613, 1, 3⟩, ⟨521, 1, 2⟩, ⟨157, 1, 3⟩, ⟨131, 1, 3⟩, ⟨53, 1, 3⟩, ⟨41, 1, 3⟩, ⟨31, 1, 3⟩,
-      ⟨5, 2, 3⟩, ⟨11, 1, 3⟩, ⟨3, 1, 3⟩, ⟨2, 1, 3⟩]⟩]
+      ⟨5, 2, 3⟩, ⟨11, 1, 3⟩, ⟨3, 1, 3⟩, ⟨2, 1, 3⟩]⟩,
+  ⟨71, [⟨7, 1, 2⟩, ⟨5, 1, 2⟩]⟩,
+  ⟨17467, [⟨71, 1, 2⟩, ⟨41, 1, 3⟩]⟩,
+  ⟨19353437, [⟨17467, 1, 2⟩]⟩,
+  ⟨127, [⟨3, 2, 3⟩, ⟨7, 1, 2⟩]⟩,
+  ⟨777241, [⟨127, 1, 2⟩, ⟨17, 1, 2⟩]⟩,
+  ⟨60018716061994831, [⟨19353437, 1, 2⟩, ⟨777241, 1, 2⟩]⟩,
+  ⟨4239602065187190872179, [⟨60018716061994831, 1, 2⟩]⟩,
+  ⟨7427946019382605513260578233234962521, [⟨4239602065187190872179, 1, 2⟩]⟩,
+  ⟨15994076126984618329123851002118749004583184815459808099, [⟨7427946019382605513260578233234962521, 1, 2⟩]⟩,
+  ⟨3636410625392624440351547907325502812950802686368714273274221490761556277859337865760708490235892541081304511, [
+      ⟨15994076126984618329123851002118749004583184815459808099, 1, 2⟩]⟩,
+  ⟨3615194794881930010216942559103847593050265703173292383701371712350878926821661243755933835426896058418509759880171943, [
+      ⟨3636410625392624440351547907325502812950802686368714273274221490761556277859337865760708490235892541081304511, 1, 2⟩]⟩,
+  ⟨6864797660130609714981900799081393217269435300143305409394463459185543183397655394245057746333217197532963996371363321113864768612440380340372808892707005449, [
+      ⟨3615194794881930010216942559103847593050265703173292383701371712350878926821661243755933835426896058418509759880171943, 1, 2⟩]⟩]
 
 set_option maxRecDepth 100000 in
 /-- spec 063 FR5: every certificate holds. -/
@@ -190,6 +204,10 @@ theorem n384 :
 
 /-- The modulus of P-521 (SP 800-186, 3.2.1.5). -/
 theorem p521 : Prime (2 ^ 521 - 1) := prime_of_certified (by decide +kernel)
+
+/-- spec 063 FR5: the order of the group of P-521 (SP 800-186, 3.2.1.5) is prime. -/
+theorem n521 : Prime 0x1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409 :=
+  prime_of_certified (by decide +kernel)
 
 /-- The modulus of Curve25519 and of edwards25519 (RFC 7748, 4.1; RFC 8032, 5.1). -/
 theorem p25519 : Prime (2 ^ 255 - 19) := prime_of_certified (by decide +kernel)
