@@ -140,6 +140,31 @@ impl Edition {
         write(&self.data.join("contents.txt"), &lines.concat())
     }
 
+    /// The clauses with something that is not transcribed yet, and how much, as the edition lists them.
+    pub fn missing(&self) -> Result<Vec<(String, usize)>> {
+        let path = self.data.join("missing.txt");
+        let one = |line: &str| {
+            let (id, count) = line.split_once(' ')?;
+            Some((id.to_string(), count.parse().ok()?))
+        };
+        let text = read(&path)?;
+        let lines = text.lines().filter(|line| !line.starts_with('#'));
+        lines.map(|line| one(line).with_context(|| format!("in {}: {line}", path.display()))).collect()
+    }
+
+    /// Write that list.
+    pub fn write_missing(&self, missing: &[(String, usize)]) -> Result<()> {
+        let mut text = "\
+# The clauses with something that is not transcribed yet: algorithms, rules, early errors, grammars and
+# tables, by their number. `notation draft --write` writes this list, and `gen --check` checks it.
+"
+        .to_string();
+        for (id, count) in missing {
+            text += &format!("{id} {count}\n");
+        }
+        write(&self.data.join("missing.txt"), &text)
+    }
+
     /// The ids of the parts, in the order of the standard.
     fn contents(&self) -> Result<Vec<String>> {
         let text = read(&self.data.join("contents.txt"))?;

@@ -96,7 +96,7 @@ fn run(args: &[String]) -> Result<bool> {
             Ok(ok)
         }
         "draft" => {
-            known(&["--write", "--problems"])?;
+            known(&["--write", "--problems", "--lose"])?;
             let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
             let name = chosen.map_or(latest, String::as_str);
             draft_parts(&Edition::new(name, &versions.directory("ecma262", name)), &names, &flags)
@@ -132,6 +132,11 @@ fn generate(edition: &Edition, check: bool, coverage: bool) -> Result<bool> {
             let equal = transcribed.len() - wrong.len();
             println!("round trip: {equal} of {} parts equal the standard", transcribed.len());
             ok &= wrong.is_empty();
+            let missing = check::missing(&spec, &transcribed);
+            if missing != edition.missing()? {
+                println!("missing.txt does not list what is missing: `notation draft --write` writes it");
+                ok = false;
+            }
         }
         if coverage {
             show_coverage(&spec, &transcribed)?;
@@ -192,9 +197,8 @@ fn draft_parts(edition: &Edition, names: &[&str], flags: &[&str]) -> Result<bool
     for name in names {
         ensure!(parts.iter().any(|p| asked(p, name)), "no part of the standard is `{name}`");
     }
-    if flags.contains(&"--write") {
-        edition.write_contents(&spec)?;
-    }
+    let write = flags.contains(&"--write");
+    let mut new = Vec::new();
     for part in parts.iter().filter(|p| names.iter().any(|n| asked(p, n))) {
         let text = part.text(&spec);
         lines += text.len();
@@ -216,12 +220,44 @@ fn draft_parts(edition: &Edition, names: &[&str], flags: &[&str]) -> Result<bool
             layout,
             words: draft.words,
         };
-        if flags.contains(&"--write") {
-            edition.write(part, &transcribed)?;
+        if write {
+            new.push((part, transcribed));
         } else if !flags.contains(&"--problems") {
             println!("{}", file::show(&transcribed.clauses));
         }
     }
     println!("{lines} lines, {items} items, {problems} problems");
+    if write && !write_parts(edition, &spec, &new, flags.contains(&"--lose"))? {
+        return Ok(false);
+    }
     Ok(problems == 0)
+}
+
+/// Write drafted parts over those of the edition; not when something that was transcribed is not any
+/// more, unless that is asked for.
+fn write_parts(
+    edition: &Edition,
+    spec: &spec::Spec,
+    new: &[(&edition::Part, Transcribed)],
+    lose: bool,
+) -> Result<bool> {
+    let before = if edition.data.join("contents.txt").exists() { edition.read()? } else { vec![] };
+    let mut now = before.clone();
+    now.retain(|part| new.iter().all(|(_, drafted)| drafted.id != part.id));
+    now.extend(new.iter().map(|(_, drafted)| drafted.clone()));
+    let (before, now) = (check::missing(spec, &before), check::missing(spec, &now));
+    let lost = check::lost(&before, &now);
+    if !lost.is_empty() && !lose {
+        println!("lost: {}", lost.join(", "));
+        println!(
+            "nothing is written, because these clauses would have less than they have; `--lose` writes it"
+        );
+        return Ok(false);
+    }
+    edition.write_contents(spec)?;
+    for (part, drafted) in new {
+        edition.write(part, drafted)?;
+    }
+    edition.write_missing(&now)?;
+    Ok(true)
 }

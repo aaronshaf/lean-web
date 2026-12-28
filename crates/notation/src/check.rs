@@ -169,6 +169,22 @@ pub fn coverage<'a>(spec: &'a Spec, transcribed: &[Transcribed]) -> Vec<(&'a Cla
     out
 }
 
+/// The clauses with something that is not transcribed yet, one per line with how much:
+/// `sec-tobigint 1`.
+pub fn missing(spec: &Spec, transcribed: &[Transcribed]) -> Vec<(String, usize)> {
+    let of = |(clause, status): (&Clause, Status)| match status {
+        Status::Missing(n) => Some((clause.id.clone(), n)),
+        _ => None,
+    };
+    coverage(spec, transcribed).into_iter().filter_map(of).collect()
+}
+
+/// The clauses of which less is transcribed `now` than `before`.
+pub fn lost<'a>(before: &[(String, usize)], now: &'a [(String, usize)]) -> Vec<&'a str> {
+    let was = |id: &str| before.iter().find(|(known, _)| known == id).map_or(0, |(_, n)| *n);
+    now.iter().filter(|(id, n)| *n > was(id)).map(|(id, _)| id.as_str()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -354,6 +370,19 @@ clause sec-pad
         let of = |id: &str| coverage.iter().find(|(clause, _)| clause.id == id).map(|(_, status)| *status);
         assert_eq!(of("sec-pad"), Some(Status::Missing(1)));
         assert_eq!(of("sec-a"), Some(Status::Text));
+    }
+
+    /// spec 010 FR2, spec 002 FR13: when a changed phrasebook can not read a line that was transcribed,
+    /// that is a loss, and it is seen.
+    #[test]
+    fn what_is_lost_is_seen() {
+        let whole = standard(BOOK);
+        let less = standard(&BOOK.replace("  $n:sum occurrences of $x\n", "  $n:sum copies of $x\n"));
+        let (before, now) = (missing(&whole.spec, &whole.parts), missing(&less.spec, &less.parts));
+        assert_eq!((before.len(), now.len()), (0, 1));
+        assert_eq!(lost(&before, &now), ["sec-pad"]);
+        assert_eq!(lost(&now, &before), Vec::<&str>::new());
+        assert_eq!(lost(&now, &now), Vec::<&str>::new());
     }
 
     /// The rules of an operation, and the words of what their steps say.

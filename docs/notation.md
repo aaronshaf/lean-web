@@ -30,6 +30,7 @@ Everything about an edition is in `spec-data/ecma262/<edition>/`:
 | `layout/<top clause>/<clause>.words` | Where the standard does not use a construct's usual words, which of the others it uses. |
 | `contents.txt` | The parts of the standard in its order, each with its number: properties are defined in this order. |
 | `phrasebook.txt` | The words of every construct. |
+| `missing.txt` | The clauses with something that is not transcribed yet, and how much. `gen --check` compares it with the transcription. |
 | `LICENSE.md` | The standard's copyright notice and license. |
 
 `cargo xtask gen` writes `lean/Ecma/Gen/<Edition>/` from the `.notation` files. `cargo xtask gen --check` prints them into the layouts and compares the result with the published `spec.html`. `cargo xtask gen --coverage` lists the clauses that are not transcribed, or not whole.
@@ -192,7 +193,9 @@ A place is `$x`. After a colon it can have a category: `$x:sum` takes a sum or s
 
 A name for a type is a line `name | one | several` under `[typenames]`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which, `[created]` the internal slots that a kind of object is created with. `[asides]` lists what can follow a sentence for the reader only, such as `" (see {x})."`, where `{x}` is a reference to a clause. `[remarks]` lists the sentences about built-in objects that say nothing the data needs, by how they start, or whole clauses, `#sec-…`: any other sentence there has to be a fact.
 
-**One reading.** The words of a line must have exactly one reading; `draft` refuses a line with several, and `gen --check` reads the standard's text again and compares what it reads with the transcription. Without that, two constructs with the same words could be mixed up and still print the right text. A wording without any place says what exactly that text means, as a whole, and no other reading of it counts.
+**One reading.** The words of a line must have exactly one reading; `draft` refuses a line with several, and `gen --check` reads the standard's text again and compares what it reads with the transcription. Without that, two constructs with the same words could be mixed up and still print the right text. A wording without any place says what exactly that text means, as a whole, and no other reading of it counts. A line with more readings than can be looked at is refused too.
+
+**Nothing is lost.** A new phrase can make a line unreadable that was read before. `draft --write` writes nothing when a clause would have less than it has; `--lose` writes it all the same.
 
 ## The layout
 
