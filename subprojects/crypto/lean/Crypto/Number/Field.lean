@@ -318,6 +318,45 @@ theorem sqrt_isSome [IsPrime p] (h : p % 4 = 3) (y : Field p) : (sqrt? (y * y)).
   · rw [zero, zero_mul, zero_pow (by omega), zero_mul]; simp
   · rw [power, pow_sub_one zero, one_mul]; simp
 
+theorem ratio_rearrange [IsPrime p] (u v W : Field p) :
+    v * (u * v ^ 3 * W * (u * v ^ 3 * W)) = u * (u * v ^ 7 * W * W) := by grind
+
+theorem one_or_neg_one [IsPrime p] {e : Field p} (h : e * e = 1) : e = 1 ∨ e = -1 := by grind
+
+/-- The candidate for a root of v x² = u when p ≡ 5 mod 8: u v³ (u v⁷)^((p - 5)/8) (RFC 8032, 5.1.3, step 2). -/
+def ratioRoot (u v : Field p) : Field p := u * v ^ 3 * (u * v ^ 7) ^ ((p - 5) / 8)
+
+/-- For p ≡ 5 mod 8, the candidate x has v x² = u or v x² = -u whenever v x² = u has a root t at all (RFC 8032, 5.1.3, step 3): with
+s = t v⁴, u v⁷ = s² and v x² = u s^((p - 1)/2), and that power is 1 or -1, since its square is s^(p - 1) = 1. -/
+theorem ratioRoot_square [IsPrime p] (h : p % 8 = 5) {u v t : Field p} (ht : v * (t * t) = u) :
+    v * (ratioRoot u v * ratioRoot u v) = u ∨ v * (ratioRoot u v * ratioRoot u v) = -u := by
+  unfold ratioRoot
+  rw [ratio_rearrange]
+  have hs : u * v ^ 7 = (t * v ^ 4) ^ 2 := by rw [← ht]; grind
+  by_cases zero : t * v ^ 4 = 0
+  · -- Then t or v is 0, and u with it.
+    have : u = 0 := by
+      rcases Lean.Grind.Field.of_mul_eq_zero zero with a | a
+      · rw [← ht, a]; grind
+      · have : v = 0 := by grind
+        rw [← ht, this]; grind
+    left; rw [this]; grind
+  · have power : u * v ^ 7 * (u * v ^ 7) ^ ((p - 5) / 8) * (u * v ^ 7) ^ ((p - 5) / 8) = (t * v ^ 4) ^ ((p - 1) / 2) := by
+      rw [hs, pow_mul', pow_add', pow_add']; congr 1; omega
+    have square : (t * v ^ 4) ^ ((p - 1) / 2) * (t * v ^ 4) ^ ((p - 1) / 2) = 1 := by
+      rw [pow_add', show (p - 1) / 2 + (p - 1) / 2 = p - 1 by omega, pow_sub_one zero]
+    rw [power]
+    rcases one_or_neg_one square with e | e <;> rw [e]
+    · left; grind
+    · right; grind
+
+/-- When p is odd, a number and its opposite differ in their last bit, unless they are 0. -/
+theorem neg_val_mod_two [NeZero p] (odd : p % 2 = 1) {r : Field p} (h : r ≠ 0) : (-r).val % 2 = 1 - r.val % 2 := by
+  have pos : r.val ≠ 0 := fun zero => h (ext (by rw [zero, val_zero]))
+  have := r.lt
+  rw [val_neg, Nat.mod_eq_of_lt (show p - r.val < p by omega)]
+  omega
+
 end Field
 
 end Crypto

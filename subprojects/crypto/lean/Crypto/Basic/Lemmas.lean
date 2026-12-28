@@ -70,6 +70,57 @@ theorem xor_xor_self {a b : ByteArray} (h : a.size ≤ b.size) : xor (xor a b) b
   rw [size_xor, size, Nat.min_eq_left h] at hi
   rw [get!_xor (by omega), get!_xor (by omega), UInt8.xor_assoc, UInt8.xor_self, UInt8.xor_zero]
 
+/-! ## Numbers as bytes -/
+
+theorem toNatLE_go_ofNatLE (length n : Nat) (m i : Nat) (h : i + m ≤ length) :
+    toNatLE.go (ofNatLE length n) m i = (n >>> (8 * i)) % 256 ^ m := by
+  induction m generalizing i with
+  | zero => rw [toNatLE.go, Nat.pow_zero, Nat.mod_one]
+  | succ m ih =>
+    rw [toNatLE.go, ih (i + 1) (by omega), ofNatLE, get!_tabulate _ (by omega), Nat.toUInt8, UInt8.toNat_ofNat',
+      show 8 * (i + 1) = 8 * i + 8 by omega, Nat.shiftRight_add, Nat.shiftRight_eq_div_pow (n >>> (8 * i)) 8,
+      show 256 ^ (m + 1) = 256 * 256 ^ m by rw [Nat.pow_succ, Nat.mul_comm], Nat.mod_mul]
+
+/-- The bytes of a number that has room in them are read back as the number. -/
+theorem toNatLE_ofNatLE {length n : Nat} (h : n < 256 ^ length) : toNatLE (ofNatLE length n) = n := by
+  rw [toNatLE, size_ofNatLE, toNatLE_go_ofNatLE length n length 0 (by omega), Nat.mul_zero, Nat.shiftRight_zero,
+    Nat.mod_eq_of_lt h]
+
+theorem toNatLE_go_lt (bytes : ByteArray) (m i : Nat) : toNatLE.go bytes m i < 256 ^ m := by
+  induction m generalizing i with
+  | zero => rw [toNatLE.go]; exact Nat.one_pos
+  | succ m ih =>
+    rw [toNatLE.go, Nat.pow_succ]
+    have := (bytes.get! i).toNat_lt
+    have := ih (i + 1)
+    omega
+
+/-- The number that bytes stand for has room in as many bytes. -/
+theorem toNatLE_lt (bytes : ByteArray) : toNatLE bytes < 256 ^ bytes.size := toNatLE_go_lt bytes _ _
+
+theorem toNatLE_go_shift (bytes : ByteArray) (k m i : Nat) (h : k < m) :
+    (toNatLE.go bytes m i >>> (8 * k)) % 256 = (bytes.get! (i + k)).toNat := by
+  induction k generalizing m i with
+  | zero =>
+    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    have := (bytes.get! i).toNat_lt
+    rw [toNatLE.go, Nat.mul_zero, Nat.shiftRight_zero, Nat.add_zero i]
+    omega
+  | succ k ih =>
+    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    have := (bytes.get! i).toNat_lt
+    rw [toNatLE.go, show 8 * (k + 1) = 8 + 8 * k by omega, Nat.shiftRight_add, Nat.shiftRight_eq_div_pow _ 8,
+      show ((bytes.get! i).toNat + 256 * toNatLE.go bytes m (i + 1)) / 2 ^ 8 = toNatLE.go bytes m (i + 1) by omega,
+      ih m (i + 1) (by omega), show i + 1 + k = i + (k + 1) by omega]
+
+/-- The bytes that a number was read from are its bytes. -/
+theorem ofNatLE_toNatLE (bytes : ByteArray) : ofNatLE bytes.size (toNatLE bytes) = bytes := by
+  refine ext_get! (size_ofNatLE _ _) fun i hi => ?_
+  rw [size_ofNatLE] at hi
+  apply UInt8.toNat_inj.mp
+  rw [ofNatLE, get!_tabulate _ hi, Nat.toUInt8, UInt8.toNat_ofNat', toNatLE, toNatLE_go_shift bytes i bytes.size 0 hi,
+    Nat.zero_add]
+
 /-! ## Words of 32 bits -/
 
 @[simp] theorem wordBE_bytes (w : UInt32) :
