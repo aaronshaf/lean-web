@@ -418,6 +418,10 @@ fn entry_texts(cell: &str) -> Vec<&str> {
 
 fn entry(text: &str) -> Option<Entry> {
     let after = |word: &str| text.strip_prefix(word).map(str::trim).filter(|rest| !rest.is_empty());
+    if text == "TODO" {
+        // What is to do is said after it, in plain text.
+        return Some(Entry::Todo(String::new()));
+    }
     if let Some(what) = after("TODO ") {
         return Some(Entry::Todo(what.to_string()));
     }
@@ -470,6 +474,7 @@ mod tests {
         assert_eq!(entry("theorem A.b'"), Some(Entry::Theorem("A.b'".into())));
         assert_eq!(entry("review: the layout"), Some(Entry::Review));
         assert_eq!(entry("TODO theorem shapes"), Some(Entry::Todo("theorem shapes".into())));
+        assert_eq!(entry("TODO"), Some(Entry::Todo(String::new())));
         for text in ["", "TODO ", "lean/A.lean", "two words", "theorem A.*"] {
             assert_eq!(entry(text), None, "for `{text}`");
         }

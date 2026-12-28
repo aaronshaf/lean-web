@@ -80,7 +80,7 @@ Each entry in a Verification cell is in backticks:
 | `` `suite <name>` `` | a conformance suite or a slice of one (`suite test262/built-ins/Array`) |
 | `` `theorem <Name>` `` | a Lean theorem that `cargo xtask axioms` checks |
 | `` `review: <what>` `` or `` `review` `` | a manual check; it may stand beside other entries, and stands alone only for a requirement marked *(review)* |
-| `` `TODO <what>` `` | to be built; allowed only in a Draft spec |
+| `` `TODO <what>` ``, or `` `TODO` `` and then what | to be built; allowed only in a Draft spec |
 
 Entries are separated by `;` or `,`. Other text in the cell explains the entry before it.
 

@@ -224,7 +224,7 @@ impl Resolver<'_> {
     /// and counts only for one marked *(review)*.
     fn resolve(&self, spec: u16, requirement: &Requirement, entry: &Entry) -> Result<bool, String> {
         match entry {
-            Entry::Todo(what) => Err(format!("TODO {what}")),
+            Entry::Todo(what) => Err(format!("TODO {what}").trim_end().to_string()),
             Entry::Review => Ok(requirement.review),
             Entry::Test(name) => {
                 let mut named = self.tests.iter().filter(|t| t.is_called(name)).peekable();
@@ -480,6 +480,16 @@ Because.
             let found = findings(&with(entry), files);
             assert!(found.iter().any(|f| f.contains(message)), "{entry}: no `{message}` in {found:#?}");
         }
+    }
+
+    /// spec 003 FR6: a bare `TODO`, with what is to do in plain text after it, is told as something to
+    /// be built, and not as a missing test of that name.
+    #[test]
+    fn a_bare_todo_is_to_be_built() {
+        let spec = SPEC.replace("Draft", "Active").replace("`TODO one_holds`", "`TODO` both halves");
+        let found = findings(&spec, &[]);
+        assert!(found.iter().any(|f| f.ends_with("FR1 of an Active spec: TODO")), "{found:#?}");
+        assert!(!found.iter().any(|f| f.contains("no test")), "{found:#?}");
     }
 
     /// spec 003 FR6: the requirements the command line says it serves exist.
