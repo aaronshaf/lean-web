@@ -13,6 +13,7 @@ mod diff;
 mod fetch;
 mod files;
 mod gates;
+mod generate;
 mod lake;
 mod lean;
 mod modules;
@@ -87,8 +88,18 @@ pub const COMMANDS: &[Command] = &[
         run: fetch::fetch,
     },
     Command {
+        name: "gen",
+        summary: "Write the generated Lean, which git ignores, from spec-data/ and external/.",
+        serves: &[Req(3, 8), Req(12, 6)],
+        args: &[Arg::Flag {
+            name: "check",
+            help: "then check that writing it again gives the same bytes, and what else its generators promise",
+        }],
+        run: generate::generate,
+    },
+    Command {
         name: "build",
-        summary: "Build the Lean libraries; a warning (such as `sorry`) fails the build.",
+        summary: "Write the generated Lean and build the libraries; a warning (such as `sorry`) fails the build.",
         serves: &[Req(3, 6), Req(2, 16)],
         args: &[
             Arg::Flag { name: "allow-warnings", help: "build even with warnings, while working" },

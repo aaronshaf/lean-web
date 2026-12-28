@@ -1,4 +1,4 @@
-//! The rules on the files of the repository (spec 002 FR2, spec 003 FR5, FR13, FR14).
+//! The rules on the files of the repository (spec 002 FR2, spec 003 FR5, FR8, FR13, FR14).
 
 use std::collections::BTreeSet;
 
@@ -6,6 +6,7 @@ use anyhow::{Context as _, Result};
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
+use crate::generate;
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
 
@@ -53,10 +54,14 @@ fn check_versions(tree: &Tree, names: &BTreeSet<&str>) -> Vec<Finding> {
     findings
 }
 
-/// Tools are Rust, and no crate has `unsafe` code.
+/// Tools are Rust, no crate has `unsafe` code, and generated files are not committed.
 fn check(tree: &Tree) -> Vec<Finding> {
     let mut findings = Vec::new();
     for (path, text) in &tree.files {
+        if generate::is_generated(path) {
+            let message = "is generated: `cargo xtask gen` writes it, and git ignores it (spec 003 FR8)";
+            findings.push(Finding::new(path, 0, message));
+        }
         let extension = path.rsplit_once('.').map_or("", |(_, e)| e);
         if SCRIPTS.contains(&extension) || is_script(text) {
             findings.push(Finding::new(
@@ -155,6 +160,17 @@ mod tests {
             ("docs/a.md", "run `sh x`"),
         ]);
         assert_eq!(found(check(&tree)), ["tools/a.sh", "tools/b.py", "tools/c", "tools/d"]);
+    }
+
+    /// spec 003 FR8: a generated file that was added against .gitignore is refused.
+    #[test]
+    fn generated_files_are_not_committed() {
+        let tree = Tree::of(&[
+            ("lean/Ecma/Gen/A.lean", ""),
+            ("lean/Ecma/Generic.lean", ""),
+            ("spec-data/a/1/Gen/x.txt", ""),
+        ]);
+        assert_eq!(found(check(&tree)), ["lean/Ecma/Gen/A.lean"]);
     }
 
     /// spec 003 FR5: every crate forbids `unsafe`, in each file that starts one.

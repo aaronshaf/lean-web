@@ -20,7 +20,8 @@ cargo xtask full-check --landing
 
 ## While working
 
-- `cargo xtask build [<target>]` builds the Lean libraries and refuses warnings, `sorry` among them; `--allow-warnings` accepts them for now.
+- `cargo xtask build [<target>]` writes the generated Lean, then builds the libraries and refuses warnings, `sorry` among them; `--allow-warnings` accepts them for now.
+- `cargo xtask gen` only writes the generated Lean. It is in `Gen/` directories, which git ignores, so `lake build` by itself works only after it, and after it again when a generator, its data or the branch has changed.
 - `cargo xtask spec-check` checks the specs and every citation of them; `--coverage` says how each requirement's verification stands.
 - `cargo xtask axioms` says what every theorem rests on, and `cargo xtask replay` has the kernel check every module again.
 - `cargo xtask conformance test262 language/statements/if` runs a slice of test262, or one file of it. Every run's result is in `target/conformance/`.

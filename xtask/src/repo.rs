@@ -45,6 +45,11 @@ impl Repo {
     }
 }
 
+/// The cargo that runs this command, which has the pinned toolchain.
+pub fn cargo(repo: &Repo) -> Command {
+    repo.command(&std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string()))
+}
+
 /// Run a command with its output going to ours; whether it succeeded. An error if it cannot start.
 pub fn run(command: &mut Command) -> Result<bool> {
     let shown = show(command);

@@ -1,0 +1,15 @@
+[package]
+name = "unicode"
+description = "The Unicode Character Database as Lean tables (spec 012 FR6)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

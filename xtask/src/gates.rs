@@ -12,14 +12,17 @@ use crate::repo::{self, Repo};
 use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
-use crate::{axioms, commits, deps, files, lake, public_check, spec_check, specs};
+use crate::{axioms, commits, deps, files, generate, lake, public_check, spec_check, specs};
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
 pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
     let base = base(repo, args)?;
     let mut steps = Steps::start();
     steps.step("format", || format(repo));
-    fast(repo, &base, &mut steps);
+    files_and_specs(repo, &base, &mut steps);
+    // Before `deps`: what is generated imports too, and it is not there on a fresh checkout.
+    steps.step("gen", || generate::write(repo));
+    steps.step("deps --external", || deps::check_repo(repo, true));
     if args.flag("no-public-check") {
         println!("== public-check: NOT RUN, as asked; whoever pushes the branch runs it");
     } else {
@@ -30,8 +33,8 @@ pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(steps.finish("pre-push", None))
 }
 
-/// The checks that read files and commits, and take seconds.
-fn fast(repo: &Repo, base: &str, steps: &mut Steps) {
+/// The checks that only read what is committed.
+fn files_and_specs(repo: &Repo, base: &str, steps: &mut Steps) {
     steps.step("files and commits", || {
         let tree = Tree::load(repo)?;
         let mut findings = files::check_repo(repo, &tree)?;
@@ -46,7 +49,6 @@ fn fast(repo: &Repo, base: &str, steps: &mut Steps) {
         Ok(verdict)
     });
     steps.step("spec-check", || spec_check::check_repo(repo, false));
-    steps.step("deps --external", || deps::check_repo(repo, true));
 }
 
 fn base(repo: &Repo, args: &Args) -> Result<String> {
@@ -54,9 +56,7 @@ fn base(repo: &Repo, args: &Args) -> Result<String> {
 }
 
 fn cargo(repo: &Repo, args: &[&str]) -> Result<Verdict> {
-    // The cargo that runs this names itself, with the pinned toolchain.
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
-    Ok(Verdict::pass_if(repo::run(repo.command(&cargo).args(args))?))
+    Ok(Verdict::pass_if(repo::run(repo::cargo(repo).args(args))?))
 }
 
 fn format(repo: &Repo) -> Result<Verdict> {
@@ -89,8 +89,15 @@ pub fn full_check(repo: &Repo, args: &Args) -> Result<Verdict> {
     println!("{} files changed since {base}: {}", changed.len(), plan.show());
 
     let mut steps = Steps::start();
-    fast(repo, &base, &mut steps);
+    files_and_specs(repo, &base, &mut steps);
     let has = |check: Check| plan.checks.contains(&check);
+    // Before `deps`: what is generated imports too, and it is not there on a fresh checkout.
+    if has(Check::Gen) {
+        steps.step("gen --check", || generate::check(repo));
+    } else if has(Check::Lean) {
+        steps.step("gen", || generate::write(repo));
+    }
+    steps.step("deps --external", || deps::check_repo(repo, true));
     if has(Check::Rust) {
         steps.step("rust: format", || format(repo));
         steps.step("rust: clippy", || clippy(repo));
@@ -138,6 +145,8 @@ fn changed(repo: &Repo, base: &str) -> Result<Vec<String>> {
 enum Check {
     /// Format, clippy and the tests of every crate.
     Rust,
+    /// `gen --check`: the generated Lean, written twice, and what its generators promise.
+    Gen,
     /// The build of every library, and the axioms of every theorem.
     Lean,
 }

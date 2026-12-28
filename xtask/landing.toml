@@ -3,6 +3,8 @@
 # A file that no rule matches fails the landing. Files, commits, specs and imports are always checked.
 #
 # checks: `rust` = format, clippy and the tests of every crate;
+#         `gen`  = `cargo xtask gen --check`: the generated Lean, written twice, and what its generators
+#                  promise;
 #         `lean` = the build of every library and the axioms of every theorem.
 # test262: slices to run; they are in tests/expectations/test262/latest.txt.
 
@@ -18,6 +20,11 @@ checks = ["rust"]
 [[rule]]
 paths = ["external.toml", "versions.toml", "xtask/landing.toml", "xtask/lean/**", "tests/expectations/**"]
 checks = ["rust"]
+
+# What generates Lean, and the versions of what it reads.
+[[rule]]
+paths = ["crates/unicode/**", "xtask/src/generate.rs", "external.toml", "versions.toml"]
+checks = ["gen", "lean"]
 
 [[rule]]
 paths = ["lean/**.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "xtask/lean/**"]

@@ -10,6 +10,7 @@ use conformance::{Expectations, Limits, Options, Program, Summary};
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
+use crate::lake;
 use crate::repo::{self, Repo};
 
 /// The suites there are.
@@ -126,7 +127,7 @@ pub fn lean_runner(repo: &Repo) -> Result<Program> {
     let (name, path) = RUNNER;
     let lakefile = std::fs::read_to_string(repo.path("lakefile.toml")).context("reading lakefile.toml")?;
     ensure!(lakefile.contains(&format!("name = \"{name}\"")), "lakefile.toml has no executable `{name}` yet");
-    ensure!(repo::run(repo.command("lake").args(["build", "--quiet", name]))?, "{name} does not build");
+    ensure!(lake::lake(repo, &["--quiet"], &[name])? == Verdict::Pass, "{name} does not build");
     let args = ["--host", "test262", "--batch"].map(str::to_string).to_vec();
     Ok(Program { path: repo.path(path), args })
 }
