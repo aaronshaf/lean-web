@@ -52,7 +52,7 @@ Proofs about programs need more than the semantics: one line of JavaScript is ma
 | FR5 | `TODO theorem Logic.Specs.Dom.*`, `TODO theorem Logic.Specs.Fetch.*` | proof |
 | FR6 | `TODO tactic_examples` (each worked example's properties proved with the tactics) | proof |
 | FR7 | `TODO induction_failure_reports_cti` | unit |
-| FR8 | `TODO theorem Skeleton.click_sends_nothing` (M1), the shapes' definitions | proof |
+| FR8 | `theorem Logic.noEffectCausedBy_of_pass` (a finished check proves the shape); `TODO theorem Skeleton.click_sends_nothing` (M1) | proof |
 | FR9 | `TODO prove_writes_checkable_files` | integration |
 | FR10 | `TODO equivalence_examples` | proof |
 | FR11 | `TODO xtask assumptions` | proof |

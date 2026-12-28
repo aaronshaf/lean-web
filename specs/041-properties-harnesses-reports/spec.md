@@ -60,7 +60,7 @@ export default scenario({
 | FR1 | `TODO plain_module_conventions` | unit |
 | FR2 | `TODO default_domains_include_edges` | unit |
 | FR3 | `TODO property_api_types` (type-checks with the pinned TypeScript) | unit |
-| FR4 | `TODO theorem Properties.translate_sound` (the checker's and the prover's proposition are the same term) | proof |
+| FR4 | `theorem Logic.noEffectCausedBy_of_pass` (what the checker tests proves the proposition); `TODO theorem Properties.translate_sound` (the checker's and the prover's proposition are the same term) | proof |
 | FR5 | `review: report wording and docs` | review |
 | FR6 | `TODO scenario_to_choices` | unit |
 | FR7 | `TODO bounds_printed_and_overridable` | unit |

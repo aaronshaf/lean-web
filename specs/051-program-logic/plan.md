@@ -6,7 +6,8 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR8's s
 
 | File | Holds |
 |---|---|
-| `lean/Logic/Shapes/` | the statements properties translate to: invariant, no effect caused by an event |
+| `lean/Logic/Shapes/Setting.lean` | what a statement is about: an environment, a program, a start and the scenario's choices; `Reachable`, `RunsAfter`, `newEffects`, `eventCause` |
+| `lean/Logic/Shapes/NoEffect.lean` | the north star's shape, `Setting.NoEffectCausedBy`, the test the checker runs for it, and the proof that a finished check gives the statement |
 | `lean/Logic/Skeleton/Page.lean` | the page: a vanilla JavaScript program whose click handler updates the DOM, and its variant whose handler fetches |
 | `lean/Logic/Skeleton/Theorem.lean` | `Skeleton.click_sends_nothing` |
 
