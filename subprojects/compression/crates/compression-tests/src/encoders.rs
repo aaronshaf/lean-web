@@ -2,13 +2,12 @@
 //! has to decode to what went in. The texts are some that make an encoder do each thing that it does, and the ones that
 //! Brotli's own tests have (FR15).
 
-use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::borrow::Cow;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, anyhow};
-use conformance::{Case, Inputs, Limits, Suite, Verdict};
+use conformance::{Case, Inputs, Limits, Program, Suite, Verdict};
 use serde_json::{Map, Value, json};
 
 use crate::case::{Format, Hex, crc32};
@@ -17,13 +16,31 @@ use crate::random::Random;
 
 /// A suite: its name, and where its texts come from.
 pub struct Encoders {
-    pub name: &'static str,
-    pub texts: fn(&Inputs) -> Result<Vec<Text>>,
+    name: &'static str,
+    texts: fn(&Inputs) -> Result<Vec<Text>>,
+    kit: OnceLock<Kit>,
+}
+
+/// What the streams are made with. Together they are too much to have all of them at once, so each is made when it is asked
+/// for.
+struct Kit {
+    jobs: Vec<Job>,
+    node: Program,
+    /// The programs that have nothing to do. There is one for each thread that asks.
+    idle: Mutex<Vec<Node>>,
+}
+
+struct Job {
+    format: Format,
+    text: Arc<Vec<u8>>,
+    options: Map<String, Value>,
+    flush: Option<&'static str>,
+    dictionary: Option<Hex>,
 }
 
 pub struct Text {
     name: String,
-    bytes: Arc<Vec<u8>>,
+    bytes: Vec<u8>,
     /// The number of bits of the window that it is about, if it is about one.
     window: Option<usize>,
 }
@@ -36,40 +53,55 @@ const LARGE: usize = 1_000_000;
 pub const ZLIB_FLUSHES: [&str; 4] = ["Z_PARTIAL_FLUSH", "Z_SYNC_FLUSH", "Z_FULL_FLUSH", "Z_BLOCK"];
 pub const BROTLI_FLUSHES: [&str; 2] = ["BROTLI_OPERATION_FLUSH", "BROTLI_OPERATION_EMIT_METADATA"];
 
+impl Encoders {
+    pub fn of(name: &'static str, texts: fn(&Inputs) -> Result<Vec<Text>>) -> Encoders {
+        Encoders { name, texts, kit: OnceLock::new() }
+    }
+}
+
 impl Suite for Encoders {
     fn name(&self) -> &str {
         self.name
     }
 
+    /// The cases, whose requests are the numbers of their jobs.
     fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
-        let mut jobs = Vec::new();
-        for text in (self.texts)(inputs)? {
+        let (mut jobs, mut cases) = (Vec::new(), Vec::new());
+        for Text { name, bytes, window } in (self.texts)(inputs)? {
+            let expected = json!({ "size": bytes.len(), "crc32": crc32(&bytes) });
+            // A dictionary is something that the text has too.
+            let from = bytes.len() / 3;
+            let part = bytes[from..(from + 5_000).min(2 * from)].to_vec();
+            let is_large = bytes.len() >= LARGE;
+            let text = Arc::new(bytes);
             for (format, folder) in FORMATS {
                 for setting in settings(format) {
-                    let is_for_large = match text.window {
+                    let is_for_large = match window {
                         Some(bits) => setting.name.ends_with(&format!("window-{bits}")),
                         None => setting.is_for_large,
                     };
-                    if text.bytes.len() >= LARGE && !is_for_large {
+                    if is_large && !is_for_large {
                         continue;
                     }
-                    // A dictionary is something that the text has too.
-                    let from = text.bytes.len() / 3;
-                    let known = setting
-                        .has_dictionary
-                        .then(|| Hex(text.bytes[from..(from + 5_000).min(2 * from)].to_vec()));
-                    jobs.push(Job {
-                        id: format!("{folder}/{}/{}", text.name, setting.name),
-                        format,
-                        text: Arc::clone(&text.bytes),
-                        options: setting.options,
-                        flush: setting.flush,
-                        dictionary: known,
-                    });
+                    let dictionary = setting.has_dictionary.then(|| Hex(part.clone()));
+                    let id = format!("{folder}/{name}/{}", setting.name);
+                    cases.push(Case { id, request: json!(jobs.len()), expected: expected.clone() });
+                    let (options, flush) = (setting.options, setting.flush);
+                    jobs.push(Job { format, text: Arc::clone(&text), options, flush, dictionary });
                 }
             }
         }
-        encode(&jobs, inputs.directory("node")?)
+        let node = node::program(inputs.directory("node")?)?;
+        let kit = Kit { jobs, node, idle: Mutex::new(Vec::new()) };
+        self.kit.set(kit).map_err(|_| anyhow!("the cases are read twice"))?;
+        Ok(cases)
+    }
+
+    fn ready<'a>(&self, case: &'a Case) -> Result<Cow<'a, Case>> {
+        let kit = self.kit.get().context("no cases are read")?;
+        let job = case.request.as_u64().and_then(|i| kit.jobs.get(usize::try_from(i).ok()?));
+        let request = kit.request(job.context("no such job")?)?;
+        Ok(Cow::Owned(Case { id: case.id.clone(), request, expected: case.expected.clone() }))
     }
 
     fn judge(&self, case: &Case, answer: &Value) -> Verdict {
@@ -88,48 +120,22 @@ impl Suite for Encoders {
     }
 }
 
-struct Job {
-    id: String,
-    format: Format,
-    text: Arc<Vec<u8>>,
-    options: Map<String, Value>,
-    flush: Option<&'static str>,
-    dictionary: Option<Hex>,
-}
-
-/// What Node's encoders write, with a program for each processor.
-fn encode(jobs: &[Job], node: &Path) -> Result<Vec<Case>> {
-    let limits = Limits { steps: 0, time: Duration::from_secs(300), memory: 4_096 };
-    let program = node::program(node)?;
-    let next = AtomicUsize::new(0);
-    let work = || -> Result<Vec<(usize, Case)>> {
-        let mut node = Node::new(program.clone(), limits);
-        let mut cases = Vec::new();
-        while let i = next.fetch_add(1, Ordering::Relaxed)
-            && let Some(job) = jobs.get(i)
-        {
-            let text = job.text.to_vec();
-            let (options, dictionary) = (job.options.clone(), job.dictionary.as_ref());
-            let stream = node.encode(job.format, options, job.flush, dictionary, text);
-            let stream = stream.with_context(|| job.id.clone())?;
-            let mut request = json!({ "format": job.format, "data": Hex(stream) });
-            if let Some(dictionary) = &job.dictionary {
-                request["dictionary"] = json!(dictionary);
-            }
-            let expected = json!({ "size": job.text.len(), "crc32": crc32(&job.text) });
-            cases.push((i, Case { id: job.id.clone(), request, expected }));
+impl Kit {
+    /// What the Lean program is asked: to decode what Node's encoder writes.
+    fn request(&self, job: &Job) -> Result<Value> {
+        let idle = || self.idle.lock().unwrap_or_else(PoisonError::into_inner);
+        let limits = Limits { steps: 0, time: Duration::from_secs(300), memory: 4_096 };
+        let waiting = idle().pop();
+        let mut node = waiting.unwrap_or_else(|| Node::new(self.node.clone(), limits));
+        let (options, dictionary) = (job.options.clone(), job.dictionary.as_ref());
+        let stream = node.encode(job.format, options, job.flush, dictionary, job.text.to_vec())?;
+        idle().push(node);
+        let mut request = json!({ "format": job.format, "data": Hex(stream) });
+        if let Some(dictionary) = dictionary {
+            request["dictionary"] = json!(dictionary);
         }
-        Ok(cases)
-    };
-    let threads = std::thread::available_parallelism().map_or(1, usize::from).min(16);
-    let mut cases = std::thread::scope(|scope| {
-        let workers: Vec<_> = (0..threads).map(|_| scope.spawn(work)).collect();
-        let found = workers.into_iter().map(|worker| worker.join().map_err(|_| anyhow!("a thread ended"))?);
-        found.collect::<Result<Vec<_>>>()
-    })?
-    .concat();
-    cases.sort_by_key(|(i, _)| *i);
-    Ok(cases.into_iter().map(|(_, case)| case).collect())
+        Ok(request)
+    }
 }
 
 /// Texts that make an encoder do each thing that it does: nothing at all, what a stored block and one of Zstandard just hold and
@@ -151,8 +157,7 @@ pub fn made(_: &Inputs) -> Result<Vec<Text>> {
         ("words-100000", words),
         ("zeros-300000", vec![0; 300_000]),
     ];
-    let texts =
-        texts.map(|(name, bytes)| Text { name: name.to_string(), bytes: Arc::new(bytes), window: None });
+    let texts = texts.map(|(name, bytes)| Text { name: name.to_string(), bytes, window: None });
     Ok(texts.into_iter().chain((9..19).flat_map(around)).collect())
 }
 
@@ -167,7 +172,7 @@ fn around(bits: usize) -> [Text; 3] {
     let window = 1 << bits;
     let text = |name: &str, size: usize, bytes: Vec<u8>| Text {
         name: format!("{name}-{size}"),
-        bytes: Arc::new(bytes),
+        bytes,
         window: Some(bits),
     };
     [
@@ -204,7 +209,7 @@ pub fn published(inputs: &Inputs) -> Result<Vec<Text>> {
         let path = entry?.path();
         let name = path.file_name().and_then(|name| name.to_str()).context("a name")?.to_string();
         if !name.contains(".compressed") {
-            texts.push(Text { name, bytes: Arc::new(std::fs::read(&path)?), window: None });
+            texts.push(Text { name, bytes: std::fs::read(&path)?, window: None });
         }
     }
     texts.sort_by(|a, b| a.name.cmp(&b.name));
@@ -389,7 +394,7 @@ mod tests {
         let passes = |field: &str, value: Value| {
             let mut answer = answer.clone();
             answer[field] = value;
-            Encoders { name: "encoders", texts: made }.judge(&case, &answer) == Verdict::pass()
+            Encoders::of("encoders", made).judge(&case, &answer) == Verdict::pass()
         };
         assert!(passes("ended", json!("done")));
         assert!(!passes("ended", json!("needsInput")) && !passes("used", json!(3)));

@@ -26,7 +26,7 @@ fn main() -> ExitCode {
     if arguments.next_if(|first| first == "compare").is_some() {
         return compare::main(arguments);
     }
-    let made = encoders::Encoders { name: "encoders", texts: encoders::made };
-    let published = encoders::Encoders { name: "corpora", texts: encoders::published };
+    let made = encoders::Encoders::of("encoders", encoders::made);
+    let published = encoders::Encoders::of("corpora", encoders::published);
     conformance::main(&[&vectors::Vectors, &made, &published, &words::Words])
 }
