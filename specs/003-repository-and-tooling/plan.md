@@ -1,0 +1,31 @@
+# Plan: repository and tooling (M1)
+
+Lane: tooling. Order of work; each task names the requirements it serves and the test that shows it.
+
+1. **Workspace skeleton** (FR1, FR3, FR5, FR6). `Cargo.toml`, `rust-toolchain.toml`, `xtask` with its command table; `lean-toolchain`, `lakefile.toml` with one library per directory of the layout. Shown by `xtask_help_names_specs`, `cargo xtask build`.
+2. **`spec-check`** (FR6; specs/README.md; spec 006 FR3, FR7). Shown by unit tests with one malformed spec per rule, and by running it on this repository.
+3. **`deps`** (FR2) and **`deps --external`** (FR4). Shown by unit tests on import headers and on each edge of FR2's graph, and by running both on this repository.
+4. **`public-check`** (FR9). Shown by `public_check_refuses_listed_words` and `public_check_refuses_without_list`.
+5. **`external.toml`, `versions.toml`, `crates/versions`, `fetch`** (FR7, FR12). Shown by `versions_toml_has_latest`, `cli_takes_versions_flag`, `cargo xtask fetch --verify`, `cargo xtask fetch --latest`.
+6. **`axioms` and `replay`**: [plan of spec 005](../005-trust-and-soundness/plan.md).
+7. **The test262 runner**: [plan of spec 004](../004-testing-and-conformance/plan.md).
+8. **`pre-push`** (FR6, spec 002 FR2, FR7, FR9) and **`full-check --landing`** (spec 002 FR10, spec 004 FR10). Shown by unit tests of the commit message and file rules, and by the wall time it prints.
+
+## Decisions
+
+- **`xtask` starts fast and depends on little.** It is the one command line everyone runs, so it must build when another crate does not. A tool with its own crate (`notation`) is run as a program (`cargo run -p notation -- gen …`), not linked in.
+- **Every command comes from one table** (`COMMANDS` in `xtask/src/main.rs`): its options, its help and the requirements it serves. A command that is not built yet is not in the table, so nothing pretends to run (spec 002 FR13). Exit status: 0 passed, 1 found something wrong, 2 could not run.
+- **A Lean library is every module in its directory** (`globs = ["X.+"]`), so a file cannot be left unbuilt by forgetting to import it. There are no hub files that import a whole library: import what you use.
+- **No `module` headers in M1.** Lean's module system hides definitions from importing modules unless they are exposed, and spec 011 FR14 needs the kernel to unfold everything on the machine's path. A file with a `module` header cannot import one without, so this is one choice for the whole workspace.
+- **`autoImplicit` is off** in every library: a misspelled name in a statement is an error, not a new variable.
+- **`cargo xtask build` refuses warnings** (`lake build --wfail`), so a `sorry` fails it; `--allow-warnings` is for work in progress.
+- **The version set answers "where is this input" once.** `crates/versions` reads `external.toml` and `versions.toml`, and every tool asks it (spec 002 FR6).
+
+## Needed from other lanes
+
+- **notation**: a program `notation` in `crates/notation` with `gen`, `gen --check` and `gen --coverage`, exit status 0 when all is well (FR8).
+- **parser**: the executable `slean-ts-run` in `lean/Run/` (spec 004's plan).
+
+## Not in M1
+
+`differential`, `land`, `bench`, `layers --check`, `full-check --cycle` and `--release`, `versions --check` beyond the `latest` set (FR13), the npm corpus (spec 004 DEC-4).
