@@ -33,7 +33,7 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 | FR1 | `suite test262/language` (all syntax tests); `theorem hashbang_cases`, `theorem goal_symbol_cases`, `theorem goals_agree` | conformance, unit |
 | FR2 | `theorem Parse.sound`, `theorem Parse.refuses`, both about ES2026's parser by `theorem ok`; `TODO theorem Parse.earlyErrors_checked` | proof |
 | FR3 | `theorem Parse.complete`; `TODO xtask differential node --parse` | proof, differential |
-| FR4 | `suite test262/language/asi`; `theorem semicolon_cases`, `theorem asi_cases`, `theorem semicolons_never_inserted`, `theorem cover_grammar_cases`, `theorem cover_grammar_errors`; `theorem Parser.again_spec`, `theorem derives_slice`; `TODO theorem Parse.nodes_sound` | conformance, unit, proof |
+| FR4 | `suite test262/language/asi`; `theorem semicolon_cases`, `theorem asi_cases`, `theorem semicolons_never_inserted`, `theorem cover_grammar_cases`, `theorem cover_grammar_errors`; `theorem Parse.nodes_sound`, `theorem Parse.nodes_refused`, both about ES2026's parser by `theorem roles_ok` | conformance, unit, proof |
 | FR5 | `suite test262` negative tests (phase parse and resolution); `theorem strict_mode_cases` | conformance, unit |
 | FR6 | `TODO theorem Parse.check_sound`; `TODO bad_certificate_ignored` | proof, unit |
 | FR7 | `TODO xtask differential node --parse` | differential |

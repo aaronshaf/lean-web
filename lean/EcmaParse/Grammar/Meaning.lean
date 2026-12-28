@@ -235,7 +235,7 @@ def available (env : Name → Bool) (guards : List (Bool × Name)) : Bool :=
 
 /-- Where the semicolons of a production stand. The first semicolon in the header of
 `for (let x = 1; ; )` ends a |LexicalDeclaration| without the parameter `In`; the grammar has such
-an instance only there (`forHeader_only` checks it on the transcription). -/
+an instance only there (`semicolons_never_inserted` checks it on the transcription). -/
 def semiOf (nt : Name) (env : Name → Bool) : Semi :=
   if Nat.beq nt n%"EmptyStatement" || Nat.beq nt n%"ForStatement" then .never
   else if Nat.beq nt n%"LexicalDeclaration" && !env n%"In" then .never

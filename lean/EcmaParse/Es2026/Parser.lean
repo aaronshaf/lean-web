@@ -4,6 +4,7 @@ import EcmaParse.Es2026.Lexical
 import EcmaParse.Es2026.Syntactic
 import EcmaParse.Es2026.Text
 import EcmaParse.Syntax.Correct
+import EcmaParse.Syntax.NodesCorrect
 import EcmaParse.Syntax.Ops
 
 /-!
@@ -88,5 +89,10 @@ theorem ok : source.Ok Ecma.Gen.Es2026.productions := by
         true by decide +kernel) e he
     rw [hc] at this; exact this
   · decide +kernel
+
+/-- spec 015 FR4: so do the theorems about covers: `Parse.nodes_sound ok roles_ok` says that the Parse Nodes
+are the parse tree and, wherever a node must cover an |N|, a parse of the same tokens as an |N|;
+`Parse.nodes_refused ok roles_ok` that a syntax error means that there are no such Parse Nodes. -/
+theorem roles_ok : Roles.Ok Ecma.Gen.Es2026.productions roles := .of_check (by decide +kernel)
 
 end EcmaParse.Es2026

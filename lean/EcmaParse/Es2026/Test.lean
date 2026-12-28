@@ -98,6 +98,15 @@ theorem cover_grammar_errors :
     refusedAt u%"[a + 1] = c" = some 0 := by
   decide +kernel
 
+/-- spec 015 FR4: the check behind `roles_ok` refuses a role that takes two alternatives with different
+right-hand sides, here `( Expression[+In] , )` and `( Expression[+In] )`, for the same. -/
+theorem wrong_cover_refused :
+    Roles.check Ecma.Gen.Es2026.productions
+      (roles.modify (fun r => { r with cover := r.cover.map fun c => { c with same :=
+        [(n%"CoverParenthesizedExpressionAndArrowParameterList.2", n%"ParenthesizedExpression.1")] } })
+        n%"PrimaryExpression.13") = false := by
+  decide +kernel
+
 /-- spec 015 FR5: strict mode code (§11.2.2). A Use Strict Directive makes the name and the parameters of
 its function strict too. -/
 theorem strict_mode_cases :
