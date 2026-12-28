@@ -90,6 +90,76 @@ inductive Prim where
   (with carrying as necessary)” (§7.1.4.1.3) -/
   | roundUpDigits
 
+  /-- “Let e and n be integers such that 10^(`b` - 1) ≤ n < 10^`b` and for which n × 10^(e - `b` + 1) - `a`
+  is as close to zero as possible. If there are two such sets of e and n, pick the e and n for which
+  n × 10^(e - `b` + 1) is larger”: the List e, n for a positive `a` (§21.1.3.2, §21.1.3.5) -/
+  | closestDigits
+  /-- “Let e, n, and ff be integers such that ff ≥ 0, 10^ff ≤ n < 10^(ff + 1), 𝔽(n × 10^(e - ff)) is
+  𝔽(`a`), and ff is as small as possible”: the List e, n, ff (§21.1.3.2). Of several n it is the one that
+  the note there recommends, as in `shortestDigits` -/
+  | shortestDecimal
+  /-- “an integer for which n - `a` is as close to zero as possible. If there are two such n, pick the
+  larger n” (§21.1.3.3) -/
+  | closestInteger
+
+  /- ## Real numbers and other number formats (§21.3) -/
+  /-- π (§21.3.1.6). It is no rational number: what is made of it, of `realFunction` and of numbers with
+  the operators is only ever given to `approximate`, or rounded to a Number -/
+  | pi
+  /-- “the inverse tangent of `b`”: the function named by `a`, an enum, of the mathematical value `b`: the
+  inverse cosine, inverse hyperbolic cosine, inverse sine, inverse hyperbolic sine, inverse tangent,
+  inverse hyperbolic tangent, cube root, cosine, hyperbolic cosine, exponential, natural logarithm,
+  base 10 logarithm, base 2 logarithm, sine, hyperbolic sine, square root, tangent or hyperbolic tangent
+  (§21.3.2) -/
+  | realFunction
+  /-- “the sum of squares of the mathematical values of the elements of `a`”, finite Numbers (§21.3.2.19) -/
+  | sumOfSquares
+  /-- “an implementation-approximated Number value representing `a`” (§21.3.2) -/
+  | approximate
+  /-- An integral Number near the Number `b`, by the enum `a`: “the smallest integral Number value that is
+  not less than `b`” (`not less`), “the greatest integral Number value that is not greater than `b`” (`not
+  greater`), “the integral Number closest to `b`, preferring the Number closer to +∞ in the case of a tie”
+  (`closest`), “the integral Number nearest `b` in the direction of +0𝔽” (`toward zero`) (§21.3.2) -/
+  | integral
+  /-- “the number of leading zero bits in the unsigned 32-bit binary representation of `a`” (§21.3.2.11) -/
+  | leadingZeros
+  /-- “the result of converting `a` to IEEE 754-2019 binary32 format using roundTiesToEven mode”, for the
+  format that the enum `b` names: binary16, binary32 or binary64 (§21.3.2.17) -/
+  | convert
+  /-- “the ECMAScript Number value corresponding to `a`”, a number in binary64 format (§21.3.2.17) -/
+  | numberOf
+
+  /- ## Dates (§21.4) -/
+  /-- “the time value (UTC) identifying the current time” (§21.4.2.1) -/
+  | currentTime
+  /-- “the largest integral Number y (closest to +∞) such that TimeFromYear(y) ≤ `a`” (§21.4.1.8) -/
+  | yearOfTime
+  /-- “a finite time value t such that YearFromTime(t) is `a`, MonthFromTime(t) is `b`, and DateFromTime(t)
+  is 1𝔽”, or `empty` when there is none (§21.4.1.28) -/
+  | monthStart
+  /-- “the List of unique available named time zone identifiers, sorted according to lexicographic code
+  unit order” (§21.4.1.23) -/
+  | timeZoneIdentifiers
+  /-- “the primary time zone identifier associated with `a`” (§21.4.1.23) -/
+  | primaryTimeZone
+  /-- “the String representing the host environment's current time zone, either a primary time zone
+  identifier or an offset time zone identifier” (§21.4.1.24) -/
+  | systemTimeZone
+  /-- What GetNamedTimeZoneEpochNanoseconds gives in the time zone `a` for the fields of tBefore, “the
+  largest integral Number < `b` for which” that List “is not empty (i.e., tBefore represents the last local
+  time before the transition)” (§21.4.1.26) -/
+  | instantsBefore
+  /-- “the result of parsing `a` as a date, in exactly the same manner as for the `parse` method” (§21.4.2.1,
+  §21.4.3.2) -/
+  | parseDate
+  /-- “a String representation of `a` in the Date Time String Format on the UTC time scale, including all
+  format elements and the UTC offset representation "Z"” (§21.4.4.36) -/
+  | dateTimeString
+  /-- “an implementation-defined string that is either the empty String or the string-concatenation of the
+  code unit 0x0020 (SPACE), the code unit 0x0028 (LEFT PARENTHESIS), an implementation-defined timezone
+  name, and the code unit 0x0029 (RIGHT PARENTHESIS)” (§21.4.4.41.3) -/
+  | timeZoneName
+
   /- ## Lists (§6.2.2) -/
   /-- “the number of elements in `a`” (§6.2.2) -/
   | listLength
@@ -182,6 +252,20 @@ inductive Prim where
   | utf8Decode
   /-- “the String representation of `a`, formatted as an uppercase hexadecimal number” (§19.2.6.5) -/
   | uppercaseHex
+  /-- “the String value consisting of repeated concatenations of `a` truncated to length `b`”
+  (§22.1.3.17.2) -/
+  | cycle
+  /-- “the sequence of code units that are the elements of `a`”, as a List (§22.1.3.23) -/
+  | codeUnits
+  /-- “the String value that is the result of normalizing `a` into the normalization form named by `b` as
+  specified in the latest Unicode Standard” (§22.1.3.15) -/
+  | normalize
+  /-- “toLowercase(`a`), according to the Unicode Default Case Conversion algorithm”, on code points
+  (§22.1.3.28) -/
+  | toLowercase
+  /-- “the String value that is a copy of `a` with leading white space removed” when the enum `b` is `start`,
+  trailing white space for `end`, both for `start+end` (§22.1.3.32.1) -/
+  | trim
   /-- “the number of leading 1 bits in `a`”, an octet (§19.2.6.6) -/
   | leadingOnes
   /-- “the List of code points of `a`”, a sequence of code points: “for each code point _cp_ of
@@ -383,6 +467,12 @@ inductive Pred where
   | hasCodePointsOtherThan
   /-- “`a` contains any code point more than once” (§13.2.7.2) -/
   | hasRepeatedCodePoint
+  /-- “`a` is the single code point `b`”, for a sequence of code points `a` (§21.4.1.33.2) -/
+  | isSingleCodePoint
+  /-- “`a` starts with `b`”, Strings (§22.1.3.19.1) -/
+  | startsWith
+  /-- “`a` starts with `b` followed by `c` or more decimal digits”, for Strings `a` and `b` (§22.1.3.19.1) -/
+  | startsWithDigits
   /-- “`a` is a valid JSON text as specified in ECMA-404”, a sequence of code points (§25.5.2.1) -/
   | isJsonText
   /-- “`b` is listed in” the table `a` of the standard, by its id: in the column that `tableValue` looks
@@ -462,6 +552,16 @@ inductive Pred where
   | isDeletable
   /-- “the binding for `b` in `a` is an indirect binding” (§9.1.1.5.1) -/
   | isIndirect
+
+  /- ## Dates (§21.4) -/
+  /-- “the implementation only supports the UTC time zone”, “does not include local political rules for any
+  time zones” (§21.4.1.23, §21.4.1.24) -/
+  | hasOnlyUtc
+  /-- “`a` is a primary time zone identifier” of this implementation (§21.4.1.23) -/
+  | isPrimaryTimeZone
+  /-- `a`, a time value, corresponds with a year that can “be represented in the Date Time String Format”
+  (§21.4.4.36) -/
+  | hasDateTimeString
 
   /- ## Execution contexts and the host -/
   /-- “the execution context stack is empty” (§9.4.1) -/

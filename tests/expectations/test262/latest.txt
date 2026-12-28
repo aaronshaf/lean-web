@@ -14,10 +14,10 @@ run language/expressions/addition
 run language/statements/function
 run language/statements/if
 
-skip language/expressions/addition/S11.6.1_A2.2_T2.js [non-strict, strict]: unsupported: %Date%
+skip language/expressions/addition/S11.6.1_A2.2_T2.js [non-strict, strict]: unsupported: SystemTimeZoneIdentifier
 skip language/statements/function/S13.2.1_A5_T1.js [non-strict, strict]: unsupported: SortItems
-skip language/statements/function/S13.2.1_A5_T2.js [non-strict, strict]: unsupported: %Math.sin%
-skip language/statements/function/S13_A18.js [non-strict, strict]: unsupported: %Math.sin%
+skip language/statements/function/S13.2.1_A5_T2.js [non-strict, strict]: unsupported: realFunction
+skip language/statements/function/S13_A18.js [non-strict, strict]: unsupported: realFunction
 fail language/statements/function/dflt-params-duplicates-trailing-comma.js [non-strict] (docs/spec-issues/duplicate-parameters-with-rest.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
 fail language/statements/function/params-duplicates-rest.js [non-strict] (docs/spec-issues/duplicate-parameters-with-rest.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
 fail language/statements/function/rest-params-dstr-duplicates.js [non-strict] (docs/spec-issues/duplicate-parameters-with-rest.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)

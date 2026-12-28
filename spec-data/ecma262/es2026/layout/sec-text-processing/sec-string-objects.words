@@ -1,6 +1,14 @@
 sec-%stringiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
 sec-%stringiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
 sec-%stringiteratorprototype%.next 1 1 2=no-user-code 5=bare
+sec-getsubstitution 1 3 2=empty
+sec-getsubstitution 1 5 5=empty
+sec-getsubstitution 1 5.1 @declared="ref,refReplacement"
+sec-getsubstitution 1 5.5 1=named
+sec-getsubstitution 1 5.6.4 1=chain
+sec-getsubstitution 1 5.6.8 1=chain
+sec-getsubstitution 1 5.6.8.2.1 2=empty
+sec-getsubstitution 1 5.7.3.5.1 2=empty
 sec-getsubstitution 1 returns 0=either
 sec-properties-of-the-string-prototype-object 1 f3 5=empty
 sec-properties-of-the-string-prototype-object 1 f4 7=bare
@@ -12,23 +20,30 @@ sec-string.prototype 1 f1 5=title
 sec-string.prototype 1 f2 3=bare
 sec-string.prototype-%symbol.iterator% 1 f1 0=method
 sec-string.prototype.charat 1 6 16=empty
+sec-string.prototype.charcodeat 1 6 16=nan
+sec-string.prototype.charcodeat 1 7 1=words 10=string
 sec-string.prototype.concat 1 f1 0=method
 sec-string.prototype.includes 1 8 1=capital
 sec-string.prototype.indexof 1 6 1=capital
 sec-string.prototype.lastindexof 1 6 1=capital 9=nan
 sec-string.prototype.lastindexof 1 7 4=nan
+sec-string.prototype.repeat 1 6 8=empty
 sec-string.prototype.replace 1 14.2 2=new
 sec-string.prototype.replaceall 1 10 2=new
 sec-string.prototype.replaceall 1 14 2=empty
 sec-string.prototype.replaceall 1 15.3.2 2=new
 sec-string.prototype.slice 1 13 8=empty
+sec-string.prototype.split 1 11 4=empty
+sec-string.prototype.split 1 12 2=new
 sec-string.prototype.tostring 1 1 5=bare
 sec-string.prototype.towellformed 1 6 2=empty
 sec-string.prototype.towellformed 1 7.2.1 8=bare
 sec-string.prototype.valueof 1 1 5=bare
 sec-string.raw 1 5 8=empty
 sec-string.raw 1 6 2=empty
+sec-stringpad 1 3 4=empty
 sec-stringpaddingbuiltinsimpl 1 5 8=solely
 sec-stringpaddingbuiltinsimpl 1 returns 0=either
 sec-thisstringvalue 1 returns 0=either
+sec-tozeropaddeddecimalstring 1 1 2=formatted
 sec-trimstring 1 returns 0=either

@@ -1,3 +1,9 @@
+sec-availablenamedtimezoneidentifiers 1 1 1=no-rules
+sec-availablenamedtimezoneidentifiers 1 1.1 3=the
+sec-availablenamedtimezoneidentifiers 1 3 2=new
+sec-availablenamedtimezoneidentifiers 1 4.3 2=the
+sec-availablenamedtimezoneidentifiers 1 5 1=contains-time-zone
+sec-date 1 4.3.2.2 ~ (<emu-xref href="#sec-date.parse"></emu-xref>).
 sec-date.prototype 1 f1 5=title
 sec-date.prototype 1 f2 3=bare
 sec-date.prototype-%symbol.toprimitive% 1 f1 3=bare
@@ -10,6 +16,7 @@ sec-date.prototype.getmilliseconds 1 4 4=nan 7=nan
 sec-date.prototype.getminutes 1 4 4=nan 7=nan
 sec-date.prototype.getmonth 1 4 4=nan 7=nan
 sec-date.prototype.getseconds 1 4 4=nan 7=nan
+sec-date.prototype.gettimezoneoffset 1 4 4=nan 7=nan
 sec-date.prototype.getutcdate 1 4 4=nan 7=nan
 sec-date.prototype.getutcday 1 4 4=nan 7=nan
 sec-date.prototype.getutcfullyear 1 4 4=nan 7=nan
@@ -43,8 +50,12 @@ sec-date.prototype.setutcmonth 1 f1 0=method
 sec-date.prototype.setutcseconds 1 6 4=nan 7=nan
 sec-date.prototype.setutcseconds 1 f1 0=method
 sec-date.prototype.todatestring 1 4 4=nan
+sec-date.prototype.toisostring 1 4 4=nan
 sec-date.prototype.tojson 1 1 6=bare
 sec-date.prototype.totimestring 1 4 4=nan
+sec-date.prototype.toutcstring 1 4 4=nan
+sec-date.prototype.toutcstring 1 9 16=empty
+sec-datestring 1 5 16=empty
 sec-datestring 1 p1 7=nan
 sec-dayfromyear 1 2 @declared="numYears1,numYears4,numYears100,numYears400"
 sec-dayfromyear 1 3 2=parens
@@ -52,12 +63,28 @@ sec-daysinyear 1 2 3=parens
 sec-daysinyear 1 3 3=parens
 sec-daysinyear 1 4 3=parens
 sec-istimezoneoffsetstring 1 2 1=errors
+sec-makedate 1 1 16=nan
+sec-makedate 1 3 8=nan
+sec-makeday 1 1 22=nan
+sec-makeday 1 6 8=nan
 sec-makefullyear 1 1 4=nan 7=nan
 sec-makefullyear 1 3 1=interval
 sec-makefullyear 1 returns 5=nan
+sec-maketime 1 1 28=nan
+sec-maketime 1 6 4=parens 7=parens
+sec-parsetimezoneoffsetstring 1 11 1=a-node
+sec-parsetimezoneoffsetstring 1 12.1 2=first-node
+sec-parsetimezoneoffsetstring 1 13 1=contains-nodes
+sec-parsetimezoneoffsetstring 1 15 1=a-node
+sec-parsetimezoneoffsetstring 1 2 1=errors
+sec-parsetimezoneoffsetstring 1 3 1=a-node
+sec-parsetimezoneoffsetstring 1 8 1=an-node
 sec-properties-of-the-date-prototype-object 1 f2 0=itself
 sec-timeclip 1 1 8=nan
 sec-timeclip 1 2 24=nan
 sec-timestring 1 p1 7=nan
 sec-todatestring 1 1 4=nan
 sec-todatestring 1 p1 8=nan
+sec-utc-t 1 1 8=nan
+sec-utc-t 1 4.4.2 @declared="tBefore"
+sec-yearfromtime 1 1 @declared="y"

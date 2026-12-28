@@ -1,3 +1,24 @@
+clause sec-time-related-constants
+
+  constants
+    where constant(@HoursPerDay, 24)
+    where constant(@MinutesPerHour, 60)
+    where constant(@SecondsPerMinute, 60)
+    where constant(@msPerSecond, 1000𝔽)
+    where constant(@msPerMinute, 60000𝔽, @msPerSecond * #toNumber(@SecondsPerMinute))
+    where constant(@msPerHour, 3600000𝔽, @msPerMinute * #toNumber(@MinutesPerHour))
+    where constant(@msPerDay, 86400000𝔽, @msPerHour * #toNumber(@HoursPerDay))
+
+clause sec-day
+
+  operation Day(t: finite time value): integral Number
+    return #toNumber(#floor(#toMath(t / @msPerDay)))
+
+clause sec-timewithinday
+
+  operation TimeWithinDay(t: finite time value): integral Number from +0𝔽 to below @msPerDay
+    return #toNumber(#toMath(t) modulo #toMath(@msPerDay))
+
 clause sec-daysinyear
 
   operation DaysInYear(y: integral Number): 365𝔽 | 366𝔽
@@ -17,6 +38,91 @@ clause sec-dayfromyear
     let numYears100 = #floor((ry - 1901) / 100)
     let numYears400 = #floor((ry - 1601) / 400)
     return #toNumber(365 * numYears1 + numYears4 - numYears100 + numYears400)
+
+clause sec-timefromyear
+
+  operation TimeFromYear(y: integral Number): time value
+    return @msPerDay * DayFromYear(y)
+
+clause sec-yearfromtime
+
+  operation YearFromTime(t: finite time value): integral Number
+    return #yearOfTime(t)
+
+clause sec-daywithinyear
+
+  operation DayWithinYear(t: finite time value): integral Number from +0𝔽 to 365𝔽
+    return Day(t) - DayFromYear(YearFromTime(t))
+
+clause sec-inleapyear
+
+  operation InLeapYear(t: finite time value): +0𝔽 | 1𝔽
+    if DaysInYear(YearFromTime(t)) is 366𝔽 then return 1𝔽
+    return +0𝔽
+
+clause sec-monthfromtime
+
+  operation MonthFromTime(t: finite time value): integral Number from +0𝔽 to 11𝔽
+    let inLeapYear = InLeapYear(t)
+    let dayWithinYear = DayWithinYear(t)
+    if dayWithinYear < 31𝔽 then return +0𝔽
+    if dayWithinYear < 59𝔽 + inLeapYear then return 1𝔽
+    if dayWithinYear < 90𝔽 + inLeapYear then return 2𝔽
+    if dayWithinYear < 120𝔽 + inLeapYear then return 3𝔽
+    if dayWithinYear < 151𝔽 + inLeapYear then return 4𝔽
+    if dayWithinYear < 181𝔽 + inLeapYear then return 5𝔽
+    if dayWithinYear < 212𝔽 + inLeapYear then return 6𝔽
+    if dayWithinYear < 243𝔽 + inLeapYear then return 7𝔽
+    if dayWithinYear < 273𝔽 + inLeapYear then return 8𝔽
+    if dayWithinYear < 304𝔽 + inLeapYear then return 9𝔽
+    if dayWithinYear < 334𝔽 + inLeapYear then return 10𝔽
+    assert dayWithinYear < 365𝔽 + inLeapYear
+    return 11𝔽
+
+clause sec-datefromtime
+
+  operation DateFromTime(t: finite time value): integral Number from 1𝔽 to 31𝔽
+    let inLeapYear = InLeapYear(t)
+    let dayWithinYear = DayWithinYear(t)
+    let month = MonthFromTime(t)
+    if month is +0𝔽 then return dayWithinYear + 1𝔽
+    if month is 1𝔽 then return dayWithinYear - 30𝔽
+    if month is 2𝔽 then return dayWithinYear - 58𝔽 - inLeapYear
+    if month is 3𝔽 then return dayWithinYear - 89𝔽 - inLeapYear
+    if month is 4𝔽 then return dayWithinYear - 119𝔽 - inLeapYear
+    if month is 5𝔽 then return dayWithinYear - 150𝔽 - inLeapYear
+    if month is 6𝔽 then return dayWithinYear - 180𝔽 - inLeapYear
+    if month is 7𝔽 then return dayWithinYear - 211𝔽 - inLeapYear
+    if month is 8𝔽 then return dayWithinYear - 242𝔽 - inLeapYear
+    if month is 9𝔽 then return dayWithinYear - 272𝔽 - inLeapYear
+    if month is 10𝔽 then return dayWithinYear - 303𝔽 - inLeapYear
+    assert month is 11𝔽
+    return dayWithinYear - 333𝔽 - inLeapYear
+
+clause sec-weekday
+
+  operation WeekDay(t: finite time value): integral Number from +0𝔽 to 6𝔽
+    return #toNumber(#toMath(Day(t) + 4𝔽) modulo 7)
+
+clause sec-hourfromtime
+
+  operation HourFromTime(t: finite time value): integral Number from +0𝔽 to 23𝔽
+    return #toNumber(#floor(#toMath(t / @msPerHour)) modulo @HoursPerDay)
+
+clause sec-minfromtime
+
+  operation MinFromTime(t: finite time value): integral Number from +0𝔽 to 59𝔽
+    return #toNumber(#floor(#toMath(t / @msPerMinute)) modulo @MinutesPerHour)
+
+clause sec-secfromtime
+
+  operation SecFromTime(t: finite time value): integral Number from +0𝔽 to 59𝔽
+    return #toNumber(#floor(#toMath(t / @msPerSecond)) modulo @SecondsPerMinute)
+
+clause sec-msfromtime
+
+  operation msFromTime(t: finite time value): integral Number from +0𝔽 to 999𝔽
+    return #toNumber(#toMath(t) modulo #toMath(@msPerSecond))
 
 clause sec-getutcepochnanoseconds
 
@@ -40,25 +146,91 @@ clause sec-getnamedtimezoneoffsetnanoseconds
     assert timeZoneIdentifier is "UTC"
     return 0
 
+clause sec-availablenamedtimezoneidentifiers
+
+  implementation operation AvailableNamedTimeZoneIdentifiers(): List of Time Zone Identifier Record
+    if #hasOnlyUtc() then
+      return « Time Zone Identifier Record { [[Identifier]]: "UTC", [[PrimaryIdentifier]]: "UTC" } »
+    let identifiers = #timeZoneIdentifiers()
+    let result = « »
+    for each identifier in identifiers
+      let primary = identifier
+      if not #isPrimaryTimeZone(identifier) and identifier is not "UTC" then
+        set primary = #primaryTimeZone(identifier)
+        note "An implementation may need to resolve _identifier_ iteratively to obtain the primary time zone identifier."
+      let record = Time Zone Identifier Record { [[Identifier]]: identifier, [[PrimaryIdentifier]]: primary }
+      #append(record, result)
+    assert some r in result satisfies (r.[[Identifier]] is "UTC" and r.[[PrimaryIdentifier]] is "UTC")
+    return result
+
 clause sec-systemtimezoneidentifier
 
   implementation operation SystemTimeZoneIdentifier(): String
-    untranscribed
+    if #hasOnlyUtc() then return "UTC"
+    let systemTimeZoneString = #systemTimeZone()
+    return systemTimeZoneString
+
+clause sec-localtime
+
+  operation LocalTime(t: finite time value): integral Number
+    let systemTimeZoneIdentifier = SystemTimeZoneIdentifier()
+    if IsTimeZoneOffsetString(systemTimeZoneIdentifier) is true then
+      let offsetNs = ParseTimeZoneOffsetString(systemTimeZoneIdentifier)
+    else
+      let offsetNs = GetNamedTimeZoneOffsetNanoseconds(systemTimeZoneIdentifier, #toBigInt(#toMath(t) * 10 ^ 6))
+    let offsetMs = #truncate(offsetNs / 10 ^ 6)
+    return t + #toNumber(offsetMs)
+
+clause sec-utc-t
+
+  operation UTC(t: Number): time value
+    if not #isFinite(t) then return NaN𝔽
+    let systemTimeZoneIdentifier = SystemTimeZoneIdentifier()
+    if IsTimeZoneOffsetString(systemTimeZoneIdentifier) is true then
+      let offsetNs = ParseTimeZoneOffsetString(systemTimeZoneIdentifier)
+    else
+      let possibleInstants = GetNamedTimeZoneEpochNanoseconds(systemTimeZoneIdentifier, #toMath(YearFromTime(t)), #toMath(MonthFromTime(t)) + 1, #toMath(DateFromTime(t)), #toMath(HourFromTime(t)), #toMath(MinFromTime(t)), #toMath(SecFromTime(t)), #toMath(msFromTime(t)), 0, 0)
+      note "The following steps ensure that when _t_ represents local time repeating multiple times at a negative time zone transition (e.g. when the daylight saving time ends or the time zone offset is decreased due to a time zone rule change) or skipped local time at a positive time zone transition (e.g. when the daylight saving time starts or the time zone offset is increased due to a time zone rule change), _t_ is interpreted using the time zone offset before the transition."
+      if not #isEmpty(possibleInstants) then
+        let disambiguatedInstant = possibleInstants[0]
+      else
+        note "_t_ represents a local time skipped at a positive time zone transition (e.g. due to daylight saving time starting or a time zone rule change increasing the UTC offset)."
+        let possibleInstantsBefore = #instantsBefore(systemTimeZoneIdentifier, t)
+        let disambiguatedInstant = #last(possibleInstantsBefore)
+      let offsetNs = GetNamedTimeZoneOffsetNanoseconds(systemTimeZoneIdentifier, disambiguatedInstant)
+    let offsetMs = #truncate(offsetNs / 10 ^ 6)
+    return t - #toNumber(offsetMs)
 
 clause sec-maketime
 
   operation MakeTime(hour: Number, min: Number, sec: Number, ms: Number): Number
-    untranscribed
+    if not #isFinite(hour) or not #isFinite(min) or not #isFinite(sec) or not #isFinite(ms) then return NaN𝔽
+    let h = #toNumber(! ToIntegerOrInfinity(hour))
+    let m = #toNumber(! ToIntegerOrInfinity(min))
+    let s = #toNumber(! ToIntegerOrInfinity(sec))
+    let milli = #toNumber(! ToIntegerOrInfinity(ms))
+    return h * @msPerHour + m * @msPerMinute + s * @msPerSecond + milli
 
 clause sec-makeday
 
   operation MakeDay(year: Number, month: Number, date: Number): Number
-    untranscribed
+    if not #isFinite(year) or not #isFinite(month) or not #isFinite(date) then return NaN𝔽
+    let y = #toNumber(! ToIntegerOrInfinity(year))
+    let m = #toNumber(! ToIntegerOrInfinity(month))
+    let dt = #toNumber(! ToIntegerOrInfinity(date))
+    let ym = y + #toNumber(#floor(#toMath(m) / 12))
+    if not #isFinite(ym) then return NaN𝔽
+    let mn = #toNumber(#toMath(m) modulo 12)
+    let t = #monthStart(ym, mn); if t is ~empty~ then return NaN𝔽
+    return Day(t) + dt - 1𝔽
 
 clause sec-makedate
 
   operation MakeDate(day: Number, time: Number): Number
-    untranscribed
+    if not #isFinite(day) or not #isFinite(time) then return NaN𝔽
+    let tv = day * @msPerDay + time
+    if not #isFinite(tv) then return NaN𝔽
+    return tv
 
 clause sec-makefullyear
 
@@ -134,7 +306,36 @@ clause sec-istimezoneoffsetstring
 clause sec-parsetimezoneoffsetstring
 
   operation ParseTimeZoneOffsetString(offsetString: String): integer
-    untranscribed
+    let parseResult = ParseText(offsetString, symbol |UTCOffset|)
+    assert parseResult is not a List
+    assert #listLength(#itemsIn(symbol |ASCIISign|, parseResult)) >= 1
+    let parsedSign = #sourceText(#itemsIn(symbol |ASCIISign|, parseResult)[0])
+    if #isSingleCodePoint(parsedSign, <U+002D HYPHEN-MINUS>) then
+      let sign = - 1
+    else
+      let sign = 1
+    note "Applications of StringToNumber below do not lose precision, since each of the parsed values is guaranteed to be a sufficiently short string of decimal digits."
+    assert #listLength(#itemsIn(symbol |Hour|, parseResult)) >= 1
+    let parsedHours = #sourceText(#itemsIn(symbol |Hour|, parseResult)[0])
+    let hours = #toMath(StringToNumber(CodePointsToString(parsedHours)))
+    if #listLength(#itemsIn(symbol |MinuteSecond|, parseResult)) is 0 then
+      let minutes = 0
+    else
+      let parsedMinutes = #sourceText(#itemsIn(symbol |MinuteSecond|, parseResult)[0])
+      let minutes = #toMath(StringToNumber(CodePointsToString(parsedMinutes)))
+    if #listLength(#itemsIn(symbol |MinuteSecond|, parseResult)) < 2 then
+      let seconds = 0
+    else
+      let parsedSeconds = #sourceText(#itemsIn(symbol |MinuteSecond|, parseResult)[1])
+      let seconds = #toMath(StringToNumber(CodePointsToString(parsedSeconds)))
+    if #listLength(#itemsIn(symbol |TemporalDecimalFraction|, parseResult)) is 0 then
+      let nanoseconds = 0
+    else
+      let parsedFraction = #sourceText(#itemsIn(symbol |TemporalDecimalFraction|, parseResult)[0])
+      let fraction = #stringConcat(CodePointsToString(parsedFraction), "000000000")
+      let nanosecondsString = #substring(fraction, 1, 10)
+      let nanoseconds = #toMath(StringToNumber(nanosecondsString))
+    return sign * (((hours * 60 + minutes) * 60 + seconds) * 10 ^ 9 + nanoseconds)
 
 clause sec-date-constructor
 
@@ -146,7 +347,39 @@ clause sec-date-constructor
 clause sec-date
 
   function Date(rest values)
-    untranscribed
+    if NewTarget is undefined then
+      let now = #currentTime()
+      return ToDateString(now)
+    let numberOfArgs = #listLength(values)
+    if numberOfArgs = 0 then
+      let dv = #currentTime()
+    else if numberOfArgs = 1 then
+      let value = values[0]
+      if value is an Object and value has slot [[DateValue]] then
+        let tv = value.[[DateValue]]
+      else
+        let v = ? ToPrimitive(value)
+        if v is a String then
+          assert "The next step never returns an abrupt completion because _v_ is a String"
+          let tv = #parseDate(v)
+        else
+          let tv = ? ToNumber(v)
+      let dv = TimeClip(tv)
+    else
+      assert numberOfArgs >= 2
+      let y = ? ToNumber(values[0])
+      let m = ? ToNumber(values[1])
+      if numberOfArgs > 2 then let dt = ? ToNumber(values[2]) else let dt = 1𝔽
+      if numberOfArgs > 3 then let h = ? ToNumber(values[3]) else let h = +0𝔽
+      if numberOfArgs > 4 then let min = ? ToNumber(values[4]) else let min = +0𝔽
+      if numberOfArgs > 5 then let s = ? ToNumber(values[5]) else let s = +0𝔽
+      if numberOfArgs > 6 then let milli = ? ToNumber(values[6]) else let milli = +0𝔽
+      let yr = MakeFullYear(y)
+      let finalDate = MakeDate(MakeDay(yr, m, dt), MakeTime(h, min, s, milli))
+      let dv = TimeClip(UTC(finalDate))
+    let O = ? OrdinaryCreateFromConstructor(NewTarget, "%Date.prototype%", « [[DateValue]] »)
+    set O.[[DateValue]] = dv
+    return O
 
 clause sec-properties-of-the-date-constructor
 
@@ -269,7 +502,11 @@ clause sec-date.prototype.gettime
 clause sec-date.prototype.gettimezoneoffset
 
   function Date.prototype.getTimezoneOffset()
-    untranscribed
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let t = dateObject.[[DateValue]]
+    if t is NaN𝔽 then return NaN𝔽
+    return (t - LocalTime(t)) / @msPerMinute
 
 clause sec-date.prototype.getutcdate
 
@@ -596,7 +833,13 @@ clause sec-date.prototype.todatestring
 clause sec-date.prototype.toisostring
 
   function Date.prototype.toISOString()
-    untranscribed
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let tv = dateObject.[[DateValue]]
+    if tv is NaN𝔽 then throw RangeError
+    assert tv is an integral Number
+    if not #hasDateTimeString(tv) then throw RangeError
+    return #dateTimeString(tv)
 
 clause sec-date.prototype.tojson
 
@@ -625,12 +868,33 @@ clause sec-timestring
 clause sec-datestring
 
   operation DateString(tv: Number except NaN𝔽): String
-    untranscribed
+    let weekday = #tableValue(~sec-todatestring-day-names~, WeekDay(tv))
+    let month = #tableValue(~sec-todatestring-month-names~, MonthFromTime(tv))
+    let day = ToZeroPaddedDecimalString(#toMath(DateFromTime(tv)), 2)
+    let yv = YearFromTime(tv)
+    if yv is +0𝔽 or yv > +0𝔽 then let yearSign = "" else let yearSign = "-"
+    let paddedYear = ToZeroPaddedDecimalString(#abs(#toMath(yv)), 4)
+    return #stringConcat(weekday, <0x0020 SPACE>, month, <0x0020 SPACE>, day, <0x0020 SPACE>, yearSign, paddedYear)
 
 clause sec-timezoneestring
 
   operation TimeZoneString(tv: integral Number): String
-    untranscribed
+    let systemTimeZoneIdentifier = SystemTimeZoneIdentifier()
+    if IsTimeZoneOffsetString(systemTimeZoneIdentifier) is true then
+      let offsetNs = ParseTimeZoneOffsetString(systemTimeZoneIdentifier)
+    else
+      let offsetNs = GetNamedTimeZoneOffsetNanoseconds(systemTimeZoneIdentifier, #toBigInt(#toMath(tv) * 10 ^ 6))
+    let offset = #toNumber(#truncate(offsetNs / 10 ^ 6))
+    if offset is +0𝔽 or offset > +0𝔽 then
+      let offsetSign = "+"
+      let absOffset = offset
+    else
+      let offsetSign = "-"
+      let absOffset = - offset
+    let offsetMin = ToZeroPaddedDecimalString(#toMath(MinFromTime(absOffset)), 2)
+    let offsetHour = ToZeroPaddedDecimalString(#toMath(HourFromTime(absOffset)), 2)
+    let tzName = #timeZoneName()
+    return #stringConcat(offsetSign, offsetHour, offsetMin, tzName)
 
 clause sec-todatestring
 
@@ -652,7 +916,17 @@ clause sec-date.prototype.totimestring
 clause sec-date.prototype.toutcstring
 
   function Date.prototype.toUTCString()
-    untranscribed
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    let tv = dateObject.[[DateValue]]
+    if tv is NaN𝔽 then return "Invalid Date"
+    let weekday = #tableValue(~sec-todatestring-day-names~, WeekDay(tv))
+    let month = #tableValue(~sec-todatestring-month-names~, MonthFromTime(tv))
+    let day = ToZeroPaddedDecimalString(#toMath(DateFromTime(tv)), 2)
+    let yv = YearFromTime(tv)
+    if yv is +0𝔽 or yv > +0𝔽 then let yearSign = "" else let yearSign = "-"
+    let paddedYear = ToZeroPaddedDecimalString(#abs(#toMath(yv)), 4)
+    return #stringConcat(weekday, ",", <0x0020 SPACE>, day, <0x0020 SPACE>, month, <0x0020 SPACE>, yearSign, paddedYear, <0x0020 SPACE>, TimeString(tv))
 
 clause sec-date.prototype.valueof
 

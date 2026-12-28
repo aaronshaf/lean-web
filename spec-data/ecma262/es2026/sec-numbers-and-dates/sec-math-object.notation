@@ -73,93 +73,195 @@ clause sec-math.abs
 clause sec-math.acos
 
   function Math.acos(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is NaN𝔽 or n > 1𝔽 or n < -1𝔽 then return NaN𝔽
+    if n is 1𝔽 then return +0𝔽
+    return #approximate(#realFunction(~inverse cosine~, #toMath(n)))
 
 clause sec-math.acosh
 
   function Math.acosh(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +∞𝔽) then return n
+    if n is 1𝔽 then return +0𝔽
+    if n < 1𝔽 then return NaN𝔽
+    return #approximate(#realFunction(~inverse hyperbolic cosine~, #toMath(n)))
 
 clause sec-math.asin
 
   function Math.asin(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽) then return n
+    if n > 1𝔽 or n < -1𝔽 then return NaN𝔽
+    return #approximate(#realFunction(~inverse sine~, #toMath(n)))
 
 clause sec-math.asinh
 
   function Math.asinh(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if not #isFinite(n) or n is one of (+0𝔽, -0𝔽) then return n
+    return #approximate(#realFunction(~inverse hyperbolic sine~, #toMath(n)))
 
 clause sec-math.atan
 
   function Math.atan(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽) then return n
+    if n is +∞𝔽 then return #approximate(#pi() / 2)
+    if n is -∞𝔽 then return #approximate(- #pi() / 2)
+    return #approximate(#realFunction(~inverse tangent~, #toMath(n)))
 
 clause sec-math.atanh
 
   function Math.atanh(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽) then return n
+    if n > 1𝔽 or n < -1𝔽 then return NaN𝔽
+    if n is 1𝔽 then return +∞𝔽
+    if n is -1𝔽 then return -∞𝔽
+    return #approximate(#realFunction(~inverse hyperbolic tangent~, #toMath(n)))
 
 clause sec-math.atan2
 
   function Math.atan2(y, x)
-    untranscribed
+    let ny = ? ToNumber(y)
+    let nx = ? ToNumber(x)
+    if ny is NaN𝔽 or nx is NaN𝔽 then return NaN𝔽
+    if ny is +∞𝔽 then
+      if nx is +∞𝔽 then return #approximate(#pi() / 4)
+      if nx is -∞𝔽 then return #approximate(3 * #pi() / 4)
+      return #approximate(#pi() / 2)
+    if ny is -∞𝔽 then
+      if nx is +∞𝔽 then return #approximate(- #pi() / 4)
+      if nx is -∞𝔽 then return #approximate(- (3 * #pi()) / 4)
+      return #approximate(- #pi() / 2)
+    if ny is +0𝔽 then
+      if nx > +0𝔽 or nx is +0𝔽 then return +0𝔽
+      return #approximate(#pi())
+    if ny is -0𝔽 then
+      if nx > +0𝔽 or nx is +0𝔽 then return -0𝔽
+      return #approximate(- #pi())
+    assert #isFinite(ny) and ny is not one of (+0𝔽, -0𝔽)
+    if ny > +0𝔽 then
+      if nx is +∞𝔽 then return +0𝔽
+      if nx is -∞𝔽 then return #approximate(#pi())
+      if nx is one of (+0𝔽, -0𝔽) then return #approximate(#pi() / 2)
+    if ny < -0𝔽 then
+      if nx is +∞𝔽 then return -0𝔽
+      if nx is -∞𝔽 then return #approximate(- #pi())
+      if nx is one of (+0𝔽, -0𝔽) then return #approximate(- #pi() / 2)
+    assert #isFinite(nx) and nx is not one of (+0𝔽, -0𝔽)
+    let r = #realFunction(~inverse tangent~, #abs(#toMath(ny) / #toMath(nx)))
+    if nx < -0𝔽 then
+      if ny > +0𝔽 then set r = #pi() - r
+      else set r = - #pi() + r
+    else
+      if ny < -0𝔽 then set r = - r
+    return #approximate(r)
 
 clause sec-math.cbrt
 
   function Math.cbrt(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if not #isFinite(n) or n is one of (+0𝔽, -0𝔽) then return n
+    return #approximate(#realFunction(~cube root~, #toMath(n)))
 
 clause sec-math.ceil
 
   function Math.ceil(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if not #isFinite(n) or n is one of (+0𝔽, -0𝔽) then return n
+    if n < -0𝔽 and n > -1𝔽 then return -0𝔽
+    if n is an integral Number then return n
+    return #integral(~not less~, n)
 
 clause sec-math.clz32
 
   function Math.clz32(x)
-    untranscribed
+    let n = ? ToUint32(x)
+    let p = #leadingZeros(n)
+    return #toNumber(p)
 
 clause sec-math.cos
 
   function Math.cos(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if not #isFinite(n) then return NaN𝔽
+    if n is one of (+0𝔽, -0𝔽) then return 1𝔽
+    return #approximate(#realFunction(~cosine~, #toMath(n)))
 
 clause sec-math.cosh
 
   function Math.cosh(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is NaN𝔽 then return NaN𝔽
+    if n is one of (+∞𝔽, -∞𝔽) then return +∞𝔽
+    if n is one of (+0𝔽, -0𝔽) then return 1𝔽
+    return #approximate(#realFunction(~hyperbolic cosine~, #toMath(n)))
 
 clause sec-math.exp
 
   function Math.exp(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +∞𝔽) then return n
+    if n is one of (+0𝔽, -0𝔽) then return 1𝔽
+    if n is -∞𝔽 then return +0𝔽
+    return #approximate(#realFunction(~exponential~, #toMath(n)))
 
 clause sec-math.expm1
 
   function Math.expm1(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽, +∞𝔽) then return n
+    if n is -∞𝔽 then return -1𝔽
+    let exp = #realFunction(~exponential~, #toMath(n))
+    return #approximate(exp - 1)
 
 clause sec-math.floor
 
   function Math.floor(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if not #isFinite(n) or n is one of (+0𝔽, -0𝔽) then return n
+    if n < 1𝔽 and n > +0𝔽 then return +0𝔽
+    if n is an integral Number then return n
+    return #integral(~not greater~, n)
 
 clause sec-math.fround
 
   function Math.fround(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is NaN𝔽 then return NaN𝔽
+    if n is one of (+0𝔽, -0𝔽, +∞𝔽, -∞𝔽) then return n
+    let n32 = #convert(n, ~binary32~)
+    let n64 = #convert(n32, ~binary64~)
+    return #numberOf(n64)
 
 clause sec-math.f16round
 
   function Math.f16round(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is NaN𝔽 then return NaN𝔽
+    if n is one of (+0𝔽, -0𝔽, +∞𝔽, -∞𝔽) then return n
+    let n16 = #convert(n, ~binary16~)
+    let n64 = #convert(n16, ~binary64~)
+    return #numberOf(n64)
 
 clause sec-math.hypot
 
   function Math.hypot(rest args)
     where length(2𝔽)
-    untranscribed
+    let coerced = « »
+    for each arg in args
+      let n = ? ToNumber(arg)
+      #append(n, coerced)
+    for each number in coerced
+      if number is one of (+∞𝔽, -∞𝔽) then return +∞𝔽
+    let onlyZero = true
+    for each number in coerced
+      if number is NaN𝔽 then return NaN𝔽
+      if number is not one of (+0𝔽, -0𝔽) then set onlyZero = false
+    if onlyZero is true then return +0𝔽
+    return #approximate(#realFunction(~square root~, #sumOfSquares(coerced)))
 
 clause sec-math.imul
 
@@ -173,22 +275,41 @@ clause sec-math.imul
 clause sec-math.log
 
   function Math.log(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +∞𝔽) then return n
+    if n is 1𝔽 then return +0𝔽
+    if n is one of (+0𝔽, -0𝔽) then return -∞𝔽
+    if n < -0𝔽 then return NaN𝔽
+    return #approximate(#realFunction(~natural logarithm~, #toMath(n)))
 
 clause sec-math.log1p
 
   function Math.log1p(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽, +∞𝔽) then return n
+    if n is -1𝔽 then return -∞𝔽
+    if n < -1𝔽 then return NaN𝔽
+    return #approximate(#realFunction(~natural logarithm~, 1 + #toMath(n)))
 
 clause sec-math.log10
 
   function Math.log10(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +∞𝔽) then return n
+    if n is 1𝔽 then return +0𝔽
+    if n is one of (+0𝔽, -0𝔽) then return -∞𝔽
+    if n < -0𝔽 then return NaN𝔽
+    return #approximate(#realFunction(~base 10 logarithm~, #toMath(n)))
 
 clause sec-math.log2
 
   function Math.log2(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +∞𝔽) then return n
+    if n is 1𝔽 then return +0𝔽
+    if n is one of (+0𝔽, -0𝔽) then return -∞𝔽
+    if n < -0𝔽 then return NaN𝔽
+    return #approximate(#realFunction(~base 2 logarithm~, #toMath(n)))
 
 clause sec-math.max
 
@@ -230,7 +351,11 @@ clause sec-math.pow
 clause sec-math.round
 
   function Math.round(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if not #isFinite(n) or n is an integral Number then return n
+    if n < 0.5𝔽 and n > +0𝔽 then return +0𝔽
+    if n < -0𝔽 and n >= -0.5𝔽 then return -0𝔽
+    return #integral(~closest~, n)
 
 clause sec-math.sign
 
@@ -243,17 +368,25 @@ clause sec-math.sign
 clause sec-math.sin
 
   function Math.sin(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽) then return n
+    if n is one of (+∞𝔽, -∞𝔽) then return NaN𝔽
+    return #approximate(#realFunction(~sine~, #toMath(n)))
 
 clause sec-math.sinh
 
   function Math.sinh(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if not #isFinite(n) or n is one of (+0𝔽, -0𝔽) then return n
+    return #approximate(#realFunction(~hyperbolic sine~, #toMath(n)))
 
 clause sec-math.sqrt
 
   function Math.sqrt(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽, +∞𝔽) then return n
+    if n < -0𝔽 then return NaN𝔽
+    return #toNumber(#realFunction(~square root~, #toMath(n)))
 
 clause sec-math.sumprecise
 
@@ -297,14 +430,25 @@ clause sec-math.sumprecise
 clause sec-math.tan
 
   function Math.tan(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽) then return n
+    if n is one of (+∞𝔽, -∞𝔽) then return NaN𝔽
+    return #approximate(#realFunction(~tangent~, #toMath(n)))
 
 clause sec-math.tanh
 
   function Math.tanh(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if n is one of (NaN𝔽, +0𝔽, -0𝔽) then return n
+    if n is +∞𝔽 then return 1𝔽
+    if n is -∞𝔽 then return -1𝔽
+    return #approximate(#realFunction(~hyperbolic tangent~, #toMath(n)))
 
 clause sec-math.trunc
 
   function Math.trunc(x)
-    untranscribed
+    let n = ? ToNumber(x)
+    if not #isFinite(n) or n is one of (+0𝔽, -0𝔽) then return n
+    if n < 1𝔽 and n > +0𝔽 then return +0𝔽
+    if n < -0𝔽 and n > -1𝔽 then return -0𝔽
+    return #integral(~toward zero~, n)

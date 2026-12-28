@@ -110,7 +110,13 @@ clause sec-string.prototype.charat
 clause sec-string.prototype.charcodeat
 
   function String.prototype.charCodeAt(pos)
-    untranscribed
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let position = ? ToIntegerOrInfinity(pos)
+    let size = #stringLength(S)
+    if position < 0 or position >= size then return NaN𝔽
+    return #toNumber(#numericValue(#codeUnitAt(S, position)))
 
 clause sec-string.prototype.codepointat
 
@@ -262,7 +268,14 @@ clause sec-string.prototype.matchall
 clause sec-string.prototype.normalize
 
   function String.prototype.normalize(optional form)
-    untranscribed
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    if form is undefined then let f = "NFC"
+    else let f = ? ToString(form)
+    if f is not one of ("NFC", "NFD", "NFKC", "NFKD") then throw RangeError
+    let ns = #normalize(S, f)
+    return ns
 
 clause sec-string.prototype.padend
 
@@ -292,17 +305,30 @@ clause sec-stringpaddingbuiltinsimpl
 clause sec-stringpad
 
   operation StringPad(S: String, maxLength: nonnegative integer, fillString: String, placement: ~start~ | ~end~): String
-    untranscribed
+    let stringLength = #stringLength(S)
+    if maxLength <= stringLength then return S
+    if fillString is "" then return S
+    let fillLen = maxLength - stringLength
+    let truncatedStringFiller = #cycle(fillString, fillLen)
+    if placement is ~start~ then return #stringConcat(truncatedStringFiller, S)
+    return #stringConcat(S, truncatedStringFiller)
 
 clause sec-tozeropaddeddecimalstring
 
   operation ToZeroPaddedDecimalString(n: nonnegative integer, minLength: nonnegative integer): String
-    untranscribed
+    let S = #radixString(n, 10)
+    return StringPad(S, minLength, "0", ~start~)
 
 clause sec-string.prototype.repeat
 
   function String.prototype.repeat(count)
-    untranscribed
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let n = ? ToIntegerOrInfinity(count)
+    if n < 0 or n = +∞ then throw RangeError
+    if n = 0 then return ""
+    return #join(#replicate(S, n), "")
 
 clause sec-string.prototype.replace
 
@@ -334,7 +360,68 @@ clause sec-string.prototype.replace
 clause sec-getsubstitution
 
   operation GetSubstitution(matched: String, str: String, position: nonnegative integer, captures: List of (String | undefined), namedCaptures: Object | undefined, replacementTemplate: String): normal(String) | throw
-    untranscribed
+    let stringLength = #stringLength(str)
+    assert position <= stringLength
+    let result = ""
+    let templateRemainder = replacementTemplate
+    while templateRemainder is not ""
+      note "The following steps isolate _ref_ (a prefix of _templateRemainder_), determine _refReplacement_ (its replacement), and then append that replacement to _result_."
+      if #startsWith(templateRemainder, "$$") then
+        let ref = "$$"
+        let refReplacement = "$"
+      else if #startsWith(templateRemainder, "$`") then
+        let ref = "$`"
+        let refReplacement = #substring(str, 0, position)
+      else if #startsWith(templateRemainder, "$&") then
+        let ref = "$&"
+        let refReplacement = matched
+      else if #startsWith(templateRemainder, "$'") then
+        let ref = "$'"
+        let matchLength = #stringLength(matched)
+        let tailPos = position + matchLength
+        let refReplacement = #substringFrom(str, #min(tailPos, stringLength))
+        note "_tailPos_ can exceed _stringLength_ only if this abstract operation was invoked by a call to the intrinsic %Symbol.replace% method of %RegExp.prototype% on an object whose *\"exec\"* property is not the intrinsic %RegExp.prototype.exec%."
+      else if #startsWithDigits(templateRemainder, "$", 1) then
+        if #startsWithDigits(templateRemainder, "$", 2) then let digitCount = 2 else let digitCount = 1
+        let digits = #substring(templateRemainder, 1, 1 + digitCount)
+        let index = #toMath(StringToNumber(digits))
+        assert 0 <= index and index <= 99
+        let captureLen = #listLength(captures)
+        if index > captureLen and digitCount = 2 then
+          note "When a two-digit replacement pattern specifies an index exceeding the count of capturing groups, it is treated as a one-digit replacement pattern followed by a literal digit."
+          set digitCount = 1
+          set digits = #substring(digits, 0, 1)
+          set index = #toMath(StringToNumber(digits))
+        let ref = #substring(templateRemainder, 0, 1 + digitCount)
+        if 1 <= index and index <= captureLen then
+          let capture = captures[index - 1]
+          if capture is undefined then
+            let refReplacement = ""
+          else
+            let refReplacement = capture
+        else
+          let refReplacement = ref
+      else if #startsWith(templateRemainder, "$<") then
+        let gtPos = StringIndexOf(templateRemainder, ">", 0)
+        if gtPos is ~not-found~ or namedCaptures is undefined then
+          let ref = "$<"
+          let refReplacement = ref
+        else
+          let ref = #substring(templateRemainder, 0, gtPos + 1)
+          let groupName = #substring(templateRemainder, 2, gtPos)
+          assert namedCaptures is an Object
+          let capture = ? Get(namedCaptures, groupName)
+          if capture is undefined then
+            let refReplacement = ""
+          else
+            let refReplacement = ? ToString(capture)
+      else
+        let ref = #substring(templateRemainder, 0, 1)
+        let refReplacement = ref
+      let refLength = #stringLength(ref)
+      set templateRemainder = #substringFrom(templateRemainder, refLength)
+      set result = #stringConcat(result, refReplacement)
+    return result
 
 clause sec-string.prototype.replaceall
 
@@ -412,7 +499,39 @@ clause sec-string.prototype.slice
 clause sec-string.prototype.split
 
   function String.prototype.split(separator, limit)
-    untranscribed
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    if separator is an Object then
+      let splitter = ? GetMethod(separator, %Symbol.split%)
+      if splitter is not undefined then
+        return ? Call(splitter, separator, « O, limit »)
+    let S = ? ToString(O)
+    if limit is undefined then let lim = 2 ^ 32 - 1 else let lim = #toMath(? ToUint32(limit))
+    let R = ? ToString(separator)
+    if lim = 0 then
+      return CreateArrayFromList(« »)
+    if separator is undefined then
+      return CreateArrayFromList(« S »)
+    let separatorLength = #stringLength(R)
+    if separatorLength = 0 then
+      let strLen = #stringLength(S)
+      let outLen = #clamp(lim, 0, strLen)
+      let head = #substring(S, 0, outLen)
+      let codeUnits = #codeUnits(head)
+      return CreateArrayFromList(codeUnits)
+    if S is "" then return CreateArrayFromList(« S »)
+    let substrings = « »
+    let i = 0
+    let j = StringIndexOf(S, R, 0)
+    while j is not ~not-found~
+      let T = #substring(S, i, j)
+      #append(T, substrings)
+      if #listLength(substrings) is lim then return CreateArrayFromList(substrings)
+      set i = j + separatorLength
+      set j = StringIndexOf(S, R, i)
+    let T = #substringFrom(S, i)
+    #append(T, substrings)
+    return CreateArrayFromList(substrings)
 
 clause sec-string.prototype.startswith
 
@@ -452,7 +571,13 @@ clause sec-string.prototype.substring
 clause sec-string.prototype.tolowercase
 
   function String.prototype.toLowerCase()
-    untranscribed
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let sText = StringToCodePoints(S)
+    let lowerText = #toLowercase(sText)
+    let L = CodePointsToString(lowerText)
+    return L
 
 clause sec-string.prototype.tostring
 
@@ -486,7 +611,16 @@ clause sec-string.prototype.trim
 clause sec-trimstring
 
   operation TrimString(string: language value, where: ~start~ | ~end~ | ~start+end~): normal(String) | throw
-    untranscribed
+    perform ? RequireObjectCoercible(string)
+    let S = ? ToString(string)
+    if where is ~start~ then
+      let T = #trim(S, ~start~)
+    else if where is ~end~ then
+      let T = #trim(S, ~end~)
+    else
+      assert where is ~start+end~
+      let T = #trim(S, ~start+end~)
+    return T
 
 clause sec-string.prototype.trimend
 

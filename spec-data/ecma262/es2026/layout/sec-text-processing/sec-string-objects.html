@@ -109,13 +109,7 @@
         </emu-note>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _O_ be the *this* value.
-          1. Perform ? RequireObjectCoercible(_O_).
-          1. Let _S_ be ? ToString(_O_).
-          1. Let _position_ be ? ToIntegerOrInfinity(_pos_).
-          1. Let _size_ be the length of _S_.
-          1. If _position_ &lt; 0 or _position_ ≥ _size_, return *NaN*.
-          1. Return the Number value for the numeric value of the code unit at index _position_ within the String _S_.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>This method is intentionally generic; it does not require that its *this* value be a String object. Therefore it can be transferred to other kinds of objects for use as a method.</p>
@@ -297,14 +291,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _O_ be the *this* value.
-          1. Perform ? RequireObjectCoercible(_O_).
-          1. Let _S_ be ? ToString(_O_).
-          1. If _form_ is *undefined*, let _f_ be *"NFC"*.
-          1. Else, let _f_ be ? ToString(_form_).
-          1. If _f_ is not one of *"NFC"*, *"NFD"*, *"NFKC"*, or *"NFKD"*, throw a *RangeError* exception.
-          1. Let _ns_ be the String value that is the result of normalizing _S_ into the normalization form named by _f_ as specified in <a href="https://www.unicode.org/versions/latest/ch03.pdf">the latest Unicode Standard, Normalization Forms</a>.
-          1. Return _ns_.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>This method is intentionally generic; it does not require that its *this* value be a String object. Therefore it can be transferred to other kinds of objects for use as a method.</p>
@@ -344,13 +331,7 @@
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Let _stringLength_ be the length of _S_.
-            1. If _maxLength_ ≤ _stringLength_, return _S_.
-            1. If _fillString_ is the empty String, return _S_.
-            1. Let _fillLen_ be _maxLength_ - _stringLength_.
-            1. Let _truncatedStringFiller_ be the String value consisting of repeated concatenations of _fillString_ truncated to length _fillLen_.
-            1. If _placement_ is ~start~, return the string-concatenation of _truncatedStringFiller_ and _S_.
-            1. Return the string-concatenation of _S_ and _truncatedStringFiller_.
+            {{steps}}
           </emu-alg>
           <emu-note>
             <p>The argument _maxLength_ will be clamped such that it can be no smaller than the length of _S_.</p>
@@ -367,8 +348,7 @@
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Let _S_ be the String representation of _n_, formatted as a decimal number.
-            1. Return StringPad(_S_, _minLength_, *"0"*, ~start~).
+            {{steps}}
           </emu-alg>
         </emu-clause>
       </emu-clause>
@@ -377,13 +357,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _O_ be the *this* value.
-          1. Perform ? RequireObjectCoercible(_O_).
-          1. Let _S_ be ? ToString(_O_).
-          1. Let _n_ be ? ToIntegerOrInfinity(_count_).
-          1. If _n_ &lt; 0 or _n_ = +∞, throw a *RangeError* exception.
-          1. If _n_ = 0, return the empty String.
-          1. Return the String value that is made from _n_ copies of _S_ appended together.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>This method creates the String value consisting of the code units of the *this* value (converted to String) repeated _count_ times.</p>
@@ -412,68 +386,7 @@
             <dd>For the purposes of this abstract operation, a <em>decimal digit</em> is a code unit in the inclusive interval from 0x0030 (DIGIT ZERO) to 0x0039 (DIGIT NINE).</dd>
           </dl>
           <emu-alg>
-            1. Let _stringLength_ be the length of _str_.
-            1. Assert: _position_ ≤ _stringLength_.
-            1. Let _result_ be the empty String.
-            1. Let _templateRemainder_ be _replacementTemplate_.
-            1. Repeat, while _templateRemainder_ is not the empty String,
-              1. [declared="ref,refReplacement"] NOTE: The following steps isolate _ref_ (a prefix of _templateRemainder_), determine _refReplacement_ (its replacement), and then append that replacement to _result_.
-              1. If _templateRemainder_ starts with *"$$"*, then
-                1. Let _ref_ be *"$$"*.
-                1. Let _refReplacement_ be *"$"*.
-              1. Else if _templateRemainder_ starts with *"$`"*, then
-                1. Let _ref_ be *"$`"*.
-                1. Let _refReplacement_ be the substring of _str_ from 0 to _position_.
-              1. Else if _templateRemainder_ starts with *"$&amp;"*, then
-                1. Let _ref_ be *"$&amp;"*.
-                1. Let _refReplacement_ be _matched_.
-              1. Else if _templateRemainder_ starts with *"$'"* (0x0024 (DOLLAR SIGN) followed by 0x0027 (APOSTROPHE)), then
-                1. Let _ref_ be *"$'"*.
-                1. Let _matchLength_ be the length of _matched_.
-                1. Let _tailPos_ be _position_ + _matchLength_.
-                1. Let _refReplacement_ be the substring of _str_ from min(_tailPos_, _stringLength_).
-                1. NOTE: _tailPos_ can exceed _stringLength_ only if this abstract operation was invoked by a call to the intrinsic %Symbol.replace% method of %RegExp.prototype% on an object whose *"exec"* property is not the intrinsic %RegExp.prototype.exec%.
-              1. Else if _templateRemainder_ starts with *"$"* followed by 1 or more decimal digits, then
-                1. If _templateRemainder_ starts with *"$"* followed by 2 or more decimal digits, let _digitCount_ be 2; else let _digitCount_ be 1.
-                1. Let _digits_ be the substring of _templateRemainder_ from 1 to 1 + _digitCount_.
-                1. Let _index_ be ℝ(StringToNumber(_digits_)).
-                1. Assert: 0 ≤ _index_ ≤ 99.
-                1. Let _captureLen_ be the number of elements in _captures_.
-                1. If _index_ > _captureLen_ and _digitCount_ = 2, then
-                  1. NOTE: When a two-digit replacement pattern specifies an index exceeding the count of capturing groups, it is treated as a one-digit replacement pattern followed by a literal digit.
-                  1. Set _digitCount_ to 1.
-                  1. Set _digits_ to the substring of _digits_ from 0 to 1.
-                  1. Set _index_ to ℝ(StringToNumber(_digits_)).
-                1. Let _ref_ be the substring of _templateRemainder_ from 0 to 1 + _digitCount_.
-                1. If 1 ≤ _index_ ≤ _captureLen_, then
-                  1. Let _capture_ be _captures_[_index_ - 1].
-                  1. If _capture_ is *undefined*, then
-                    1. Let _refReplacement_ be the empty String.
-                  1. Else,
-                    1. Let _refReplacement_ be _capture_.
-                1. Else,
-                  1. Let _refReplacement_ be _ref_.
-              1. Else if _templateRemainder_ starts with *"$&lt;"*, then
-                1. Let _gtPos_ be StringIndexOf(_templateRemainder_, *">"*, 0).
-                1. If _gtPos_ is ~not-found~ or _namedCaptures_ is *undefined*, then
-                  1. Let _ref_ be *"$&lt;"*.
-                  1. Let _refReplacement_ be _ref_.
-                1. Else,
-                  1. Let _ref_ be the substring of _templateRemainder_ from 0 to _gtPos_ + 1.
-                  1. Let _groupName_ be the substring of _templateRemainder_ from 2 to _gtPos_.
-                  1. Assert: _namedCaptures_ is an Object.
-                  1. Let _capture_ be ? Get(_namedCaptures_, _groupName_).
-                  1. If _capture_ is *undefined*, then
-                    1. Let _refReplacement_ be the empty String.
-                  1. Else,
-                    1. Let _refReplacement_ be ? ToString(_capture_).
-              1. Else,
-                1. Let _ref_ be the substring of _templateRemainder_ from 0 to 1.
-                1. Let _refReplacement_ be _ref_.
-              1. Let _refLength_ be the length of _ref_.
-              1. Set _templateRemainder_ to the substring of _templateRemainder_ from _refLength_.
-              1. Set _result_ to the string-concatenation of _result_ and _refReplacement_.
-            1. Return _result_.
+            {{steps}}
           </emu-alg>
         </emu-clause>
       </emu-clause>
@@ -514,39 +427,7 @@
         <p>This method returns an Array into which substrings of the result of converting this object to a String have been stored. The substrings are determined by searching from left to right for occurrences of _separator_; these occurrences are not part of any String in the returned array, but serve to divide up the String value. The value of _separator_ may be a String of any length or it may be an object, such as a RegExp, that has a %Symbol.split% method.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
-          1. Let _O_ be the *this* value.
-          1. Perform ? RequireObjectCoercible(_O_).
-          1. If _separator_ is an Object, then
-            1. Let _splitter_ be ? GetMethod(_separator_, %Symbol.split%).
-            1. If _splitter_ is not *undefined*, then
-              1. Return ? Call(_splitter_, _separator_, « _O_, _limit_ »).
-          1. Let _S_ be ? ToString(_O_).
-          1. If _limit_ is *undefined*, let _lim_ be 2<sup>32</sup> - 1; else let _lim_ be ℝ(? ToUint32(_limit_)).
-          1. Let _R_ be ? ToString(_separator_).
-          1. If _lim_ = 0, then
-            1. Return CreateArrayFromList(« »).
-          1. If _separator_ is *undefined*, then
-            1. Return CreateArrayFromList(« _S_ »).
-          1. Let _separatorLength_ be the length of _R_.
-          1. If _separatorLength_ = 0, then
-            1. Let _strLen_ be the length of _S_.
-            1. Let _outLen_ be the result of clamping _lim_ between 0 and _strLen_.
-            1. Let _head_ be the substring of _S_ from 0 to _outLen_.
-            1. Let _codeUnits_ be a List consisting of the sequence of code units that are the elements of _head_.
-            1. Return CreateArrayFromList(_codeUnits_).
-          1. If _S_ is the empty String, return CreateArrayFromList(« _S_ »).
-          1. Let _substrings_ be a new empty List.
-          1. Let _i_ be 0.
-          1. Let _j_ be StringIndexOf(_S_, _R_, 0).
-          1. Repeat, while _j_ is not ~not-found~,
-            1. Let _T_ be the substring of _S_ from _i_ to _j_.
-            1. Append _T_ to _substrings_.
-            1. If the number of elements in _substrings_ is _lim_, return CreateArrayFromList(_substrings_).
-            1. Set _i_ to _j_ + _separatorLength_.
-            1. Set _j_ to StringIndexOf(_S_, _R_, _i_).
-          1. Let _T_ be the substring of _S_ from _i_.
-          1. Append _T_ to _substrings_.
-          1. Return CreateArrayFromList(_substrings_).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The value of _separator_ may be an empty String. In this case, _separator_ does not match the empty <emu-not-ref>substring</emu-not-ref> at the beginning or end of the input String, nor does it match the empty <emu-not-ref>substring</emu-not-ref> at the end of the previous separator match. If _separator_ is the empty String, the String is split up into individual code unit elements; the length of the result array equals the length of the String, and each <emu-not-ref>substring</emu-not-ref> contains one code unit.</p>
@@ -616,13 +497,7 @@
         <p>This method interprets a String value as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
-          1. Let _O_ be the *this* value.
-          1. Perform ? RequireObjectCoercible(_O_).
-          1. Let _S_ be ? ToString(_O_).
-          1. Let _sText_ be StringToCodePoints(_S_).
-          1. Let _lowerText_ be toLowercase(_sText_), according to the Unicode Default Case Conversion algorithm.
-          1. Let _L_ be CodePointsToString(_lowerText_).
-          1. Return _L_.
+          {{steps}}
         </emu-alg>
         <p>The result must be derived according to the locale-insensitive case mappings in the Unicode Character Database (this explicitly includes not only the file <a href="https://unicode.org/Public/UCD/latest/ucd/UnicodeData.txt"><code>UnicodeData.txt</code></a>, but also all locale-insensitive mappings in the file <a href="https://unicode.org/Public/UCD/latest/ucd/SpecialCasing.txt"><code>SpecialCasing.txt</code></a> that accompanies it).</p>
         <emu-note>
@@ -682,16 +557,7 @@
             <dd>It interprets _string_ as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>.</dd>
           </dl>
           <emu-alg>
-            1. Perform ? RequireObjectCoercible(_string_).
-            1. Let _S_ be ? ToString(_string_).
-            1. If _where_ is ~start~, then
-              1. Let _T_ be the String value that is a copy of _S_ with leading white space removed.
-            1. Else if _where_ is ~end~, then
-              1. Let _T_ be the String value that is a copy of _S_ with trailing white space removed.
-            1. Else,
-              1. Assert: _where_ is ~start+end~.
-              1. Let _T_ be the String value that is a copy of _S_ with both leading and trailing white space removed.
-            1. Return _T_.
+            {{steps}}
           </emu-alg>
           <p>The definition of white space is the union of |WhiteSpace| and |LineTerminator|. When determining whether a Unicode code point is in Unicode general category “Space_Separator” (“Zs”), code unit sequences are interpreted as UTF-16 encoded code point sequences as specified in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>.</p>
         </emu-clause>

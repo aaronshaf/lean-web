@@ -132,17 +132,113 @@ clause sec-number.prototype.constructor
 clause sec-number.prototype.toexponential
 
   function Number.prototype.toExponential(fractionDigits)
-    untranscribed
+    let x = ? ThisNumberValue(this)
+    let f = ? ToIntegerOrInfinity(fractionDigits)
+    assert if fractionDigits is undefined then f is 0
+    if not #isFinite(x) then return Number::toString(x, 10)
+    if f < 0 or f > 100 then throw RangeError
+    set x = #toMath(x)
+    let s = ""
+    if x < 0 then
+      set s = "-"
+      set x = - x
+    if x = 0 then
+      let m = #toString(#replicate(<0x0030 DIGIT ZERO>, f + 1))
+      let e = 0
+    else
+      if fractionDigits is not undefined then
+        let (e, n) = #closestDigits(x, f + 1)
+      else
+        [step-number-proto-toexponential-intermediate-values] let (e, n, ff) = #shortestDecimal(x)
+        set f = ff
+      let m = #radixString(n, 10)
+    if f != 0 then
+      let a = #codeUnitAt(m, 0)
+      let b = #substringFrom(m, #stringLength(m) - f)
+      set m = #stringConcat(a, ".", b)
+    if e = 0 then
+      let c = "+"
+      let d = "0"
+    else
+      if e > 0 then
+        let c = "+"
+      else
+        assert e < 0
+        let c = "-"
+        set e = - e
+      let d = #radixString(e, 10)
+    set m = #stringConcat(m, "e", c, d)
+    return #stringConcat(s, m)
 
 clause sec-number.prototype.tofixed
 
   function Number.prototype.toFixed(fractionDigits)
-    untranscribed
+    let x = ? ThisNumberValue(this)
+    let f = ? ToIntegerOrInfinity(fractionDigits)
+    assert if fractionDigits is undefined then f is 0
+    if not #isFinite(f) then throw RangeError
+    if f < 0 or f > 100 then throw RangeError
+    if not #isFinite(x) then return Number::toString(x, 10)
+    set x = #toMath(x)
+    let s = ""
+    if x < 0 then
+      set s = "-"
+      set x = - x
+    if x >= 10 ^ 21 then
+      let m = ! ToString(#toNumber(x))
+    else
+      let n = #closestInteger(x * 10 ^ f)
+      if n = 0 then let m = "0" else let m = #radixString(n, 10)
+      if f != 0 then
+        let k = #stringLength(m)
+        if k <= f then
+          let z = #toString(#replicate(<0x0030 DIGIT ZERO>, f + 1 - k))
+          set m = #stringConcat(z, m)
+          set k = f + 1
+        let a = #substring(m, 0, k - f)
+        let b = #substringFrom(m, #stringLength(m) - f)
+        set m = #stringConcat(a, ".", b)
+    return #stringConcat(s, m)
 
 clause sec-number.prototype.toprecision
 
   function Number.prototype.toPrecision(precision)
-    untranscribed
+    let x = ? ThisNumberValue(this)
+    if precision is undefined then return ! ToString(x)
+    let p = ? ToIntegerOrInfinity(precision)
+    if not #isFinite(x) then return Number::toString(x, 10)
+    if p < 1 or p > 100 then throw RangeError
+    set x = #toMath(x)
+    let s = ""
+    if x < 0 then
+      set s = <0x002D HYPHEN-MINUS>
+      set x = - x
+    if x = 0 then
+      let m = #toString(#replicate(<0x0030 DIGIT ZERO>, p))
+      let e = 0
+    else
+      let (e, n) = #closestDigits(x, p)
+      let m = #radixString(n, 10)
+      if e < - 6 or e >= p then
+        assert e != 0
+        if p != 1 then
+          let a = #codeUnitAt(m, 0)
+          let b = #substringFrom(m, #stringLength(m) - (p - 1))
+          set m = #stringConcat(a, ".", b)
+        if e > 0 then
+          let c = <0x002B PLUS SIGN>
+        else
+          assert e < 0
+          let c = <0x002D HYPHEN-MINUS>
+          set e = - e
+        let d = #radixString(e, 10)
+        return #stringConcat(s, m, <0x0065 LATIN SMALL LETTER E>, c, d)
+    if e = p - 1 then return #stringConcat(s, m)
+    if e >= 0 then
+      set m = #stringConcat(#substring(m, 0, e + 1), <0x002E FULL STOP>, #substringFrom(m, #stringLength(m) - (p - (e + 1))))
+    else
+      set m = #stringConcat(<0x0030 DIGIT ZERO>, <0x002E FULL STOP>, #replicate(<0x0030 DIGIT ZERO>, - (e + 1)), m)
+    return #stringConcat(s, m)
 
 clause sec-number.prototype.tostring
 

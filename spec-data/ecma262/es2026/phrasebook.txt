@@ -16,6 +16,7 @@ The following loop will terminate
 When we return here, _genContext_ has already been removed from the execution context stack and _methodContext_ is the currently running execution context
 When we return here, _genContext_ has already been removed from the execution context stack and _callerContext_ is the currently running execution context
 The following Set will succeed, since formal parameters mapped by arguments objects are always writable
+The next step never returns an abrupt completion because _v_ is a String
 _map_ contains a formal parameter mapping for _P_
 _formals_ does not contain a rest parameter, any binding patterns, or any initializers. It may contain duplicate identifiers
 When we reach this step, _asyncContext_ has already been removed from the execution context stack and _prevContext_ is the currently running execution context
@@ -96,6 +97,9 @@ ECMAScript function object | an ECMAScript function object | ECMAScript function
 builtin function object | a built-in function object | built-in function objects
 bound function exotic object | a bound function exotic object | bound function exotic objects
 ordinary object | an ordinary object | ordinary objects
+finite time value | a finite time value | finite time values
+time value | a time value | time values
+Time Zone Identifier Record | a Time Zone Identifier Record | Time Zone Identifier Records
 Array | an Array | Arrays
 property name | a property name | property names
 Set Record | a Set Record | Set Records
@@ -204,6 +208,8 @@ integer from $a to $b
   an integer in the inclusive interval from $a:single to $b:single
 integral Number from $a to $b
   an integral Number in the inclusive interval from $a:single to $b:single
+integral Number from $a to below $b
+  an integral Number in the interval from $a:single (inclusive) to $b:single (exclusive)
 
 ordinary extensible object
   an ordinary, extensible object {comma}
@@ -268,6 +274,7 @@ Record { [[$f]]: $t, [[$g]]: $u }
 [atom]
 @var($x)
   _$x_
+  the String _$x_ {string}
 @math($n)
   $n:number
 +∞
@@ -276,6 +283,12 @@ Record { [[$f]]: $t, [[$g]]: $u }
 -∞
   -∞
   -&infin; {entity}
+@constant($n)
+  $n
+#pi()
+  π
+3 * #pi()
+  3π {three}
 @number($n)
   *$n*<sub>𝔽</sub>
 NaN𝔽
@@ -542,6 +555,65 @@ $a ^ $b
   the code units of the remaining _k_ - 1 digits of the decimal representation of $s {other-digits}
 #radixString($x, $r)
   the String value consisting of the representation of $x using radix $r
+#radixString($x, 10)
+  the String representation of $x, formatted as a decimal number {formatted}
+  the String value consisting of the digits of the decimal representation of $x (in order, with no leading zeroes) {no-leading-zeroes}
+#realFunction(~inverse cosine~, $x)
+  the inverse cosine of $x
+#realFunction(~inverse hyperbolic cosine~, $x)
+  the inverse hyperbolic cosine of $x
+#realFunction(~inverse sine~, $x)
+  the inverse sine of $x
+#realFunction(~inverse hyperbolic sine~, $x)
+  the inverse hyperbolic sine of $x
+#realFunction(~inverse tangent~, $x)
+  the inverse tangent of $x
+#realFunction(~inverse hyperbolic tangent~, $x)
+  the inverse hyperbolic tangent of $x
+#realFunction(~cube root~, $x)
+  the cube root of $x
+#realFunction(~cosine~, $x)
+  the cosine of $x
+#realFunction(~hyperbolic cosine~, $x)
+  the hyperbolic cosine of $x
+#realFunction(~exponential~, $x)
+  the exponential function of $x
+#realFunction(~natural logarithm~, $x)
+  ln($x)
+#realFunction(~base 10 logarithm~, $x)
+  log10($x)
+#realFunction(~base 2 logarithm~, $x)
+  log2($x)
+#realFunction(~sine~, $x)
+  the sine of $x
+#realFunction(~hyperbolic sine~, $x)
+  the hyperbolic sine of $x
+#realFunction(~square root~, $x)
+  the square root of $x
+#realFunction(~tangent~, $x)
+  the tangent of $x
+#realFunction(~hyperbolic tangent~, $x)
+  the hyperbolic tangent of $x
+#sumOfSquares($xs)
+  the sum of squares of the mathematical values of the elements of $xs
+#integral(~not less~, $n)
+  the smallest (closest to -∞) integral Number value that is not less than $n
+#integral(~not greater~, $n)
+  the greatest (closest to +∞) integral Number value that is not greater than $n
+#integral(~closest~, $n)
+  the integral Number closest to $n, preferring the Number closer to +∞ in the case of a tie
+#integral(~toward zero~, $n)
+  the integral Number nearest $n in the direction of *+0*<sub>𝔽</sub>
+#leadingZeros($n)
+  the number of leading zero bits in the unsigned 32-bit binary representation of $n
+#convert($n, ~binary16~)
+  the result of converting $n to IEEE 754-2019 binary16 format using roundTiesToEven mode
+#convert($n, ~binary32~)
+  the result of converting $n to IEEE 754-2019 binary32 format using roundTiesToEven mode
+#convert($n, ~binary64~)
+  the result of converting $n to IEEE 754-2019 binary64 format
+#numberOf($n)
+  the ECMAScript Number value corresponding to $n
 #roundDownDigits($n)
   the mathematical value denoted by the result of replacing each significant digit in the decimal representation of $n after the 20th with a 0 digit
 #roundUpDigits($n)
@@ -593,8 +665,53 @@ $a ^ $b
 #substringFrom($s, $a)
   the substring of $s:single from $a
   the substring of $s:single from index $a {index}
+#substring($s, 0, $n)
+  the first $n:sum code units of $s:single {first-units}
+#substringFrom($s, #stringLength($s) - $n)
+  the other $n:sum code units of $s:single {other-units}
+  the remaining $n:sum code units of $s:single {remaining-units}
+#sourceText(#itemsIn(symbol |$n|, $x)[0])
+  the source text matched by the |$n| Parse Node contained within $x
+  the source text matched by the first |$n| Parse Node contained within $x {first-node}
+#sourceText(#itemsIn(symbol |$n|, $x)[1])
+  the source text matched by the second |$n| Parse Node contained within $x
+#currentTime()
+  the time value (UTC) identifying the current time
+#parseDate($s)
+  the result of parsing $s as a date, in exactly the same manner as for the `parse` method
+#dateTimeString($t)
+  a String representation of $t in the <emu-xref href="#sec-date-time-string-format">Date Time String Format</emu-xref> on the UTC time scale, including all format elements and the UTC offset representation *"Z"*
+#tableValue(~sec-todatestring-day-names~, $n)
+  the Name of the entry in <emu-xref href="#sec-todatestring-day-names"></emu-xref> with the Number $n
+#tableValue(~sec-todatestring-month-names~, $n)
+  the Name of the entry in <emu-xref href="#sec-todatestring-month-names"></emu-xref> with the Number $n
+#timeZoneName()
+  an implementation-defined string that is either the empty String or the string-concatenation of the code unit 0x0020 (SPACE), the code unit 0x0028 (LEFT PARENTHESIS), an implementation-defined timezone name, and the code unit 0x0029 (RIGHT PARENTHESIS)
+#timeZoneIdentifiers()
+  the List of unique available named time zone identifiers, sorted according to lexicographic code unit order
+#primaryTimeZone($x)
+  the primary time zone identifier associated with $x
+#systemTimeZone()
+  the String representing the host environment's current time zone, either a primary time zone identifier or an offset time zone identifier
+#normalize($s, $f)
+  the String value that is the result of normalizing $s into the normalization form named by $f as specified in <a href="https://www.unicode.org/versions/latest/ch03.pdf">the latest Unicode Standard, Normalization Forms</a>
+#cycle($s, $n)
+  the String value consisting of repeated concatenations of $s truncated to length $n
+#join(#replicate($s, $n), "")
+  the String value that is made from $n copies of $s appended together
+#codeUnits($s)
+  a List consisting of the sequence of code units that are the elements of $s
+#trim($s, ~start~)
+  the String value that is a copy of $s with leading white space removed
+#trim($s, ~end~)
+  the String value that is a copy of $s with trailing white space removed
+#trim($s, ~start+end~)
+  the String value that is a copy of $s with both leading and trailing white space removed
+#toLowercase($s)
+  toLowercase($s), according to the Unicode Default Case Conversion algorithm
 #codeUnitAt($s, $i)
   the code unit at index $i within $s:single
+  the code unit at index $i within the String $s:single {string}
 #codeUnitAt($s, 0)
   the first code unit of $s:single {first}
 "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_"
@@ -794,6 +911,8 @@ not #isReached()
   the last code unit of $s is not either an ASCII lowercase letter code unit (0x0061 through 0x007A, inclusive), an ASCII digit code unit (0x0030 through 0x0039, inclusive), or 0x0022 (QUOTATION MARK)
 $x is a List of SyntaxError object
   $x is a List of errors {errors}
+$x is not a List
+  $x is not a List of errors {errors}
 $x is a $t
   $x is $t:kind
 $x is not a $t
@@ -863,6 +982,7 @@ some $r in $xs satisfies ($c)
   $xs contains a Private Name _$r_ such that $c {private-name}
 some $r in $xs satisfies ($c)
   there exists an element _$r_ of $xs such that $c {exists}
+  $xs contains a Time Zone Identifier Record _$r_ such that $c {contains-time-zone}
 some name in $xs satisfies ($ys contains name)
   any element of $xs also occurs in $ys {common}
 some name in $xs satisfies ($ys does not contain name and $zs does not contain name)
@@ -921,6 +1041,28 @@ not #isContainedWithin($x, « symbol |FunctionBody|, symbol |ConciseBody|, symbo
   $x is the |FunctionBody| of a(n) |$n|
 DebuggerIsEnabled() is true
   an implementation-defined debugging facility is available and enabled {host}
+#hasOnlyUtc()
+  the implementation only supports the UTC time zone
+  the implementation does not include local political rules for any time zones {no-rules}
+not #isPrimaryTimeZone($x)
+  $x is a non-primary time zone identifier in this implementation
+not #hasDateTimeString($t)
+  $t corresponds with a year that cannot be represented in the <emu-xref href="#sec-date-time-string-format">Date Time String Format</emu-xref>
+#listLength(#itemsIn(symbol |$n|, $x)) >= 1
+  $x contains a |$n| Parse Node {a-node}
+  $x contains an |$n| Parse Node {an-node}
+#listLength(#itemsIn(symbol |$n|, $x)) is 0
+  $x does not contain a |$n| Parse Node {a-node}
+#listLength(#itemsIn(symbol |$n|, $x)) < 2
+  $x does not contain two |$n| Parse Nodes {contains-nodes}
+#isSingleCodePoint($x, <U+002D HYPHEN-MINUS>)
+  $x is the single code point U+002D (HYPHEN-MINUS)
+#startsWith($s, $p)
+  $s starts with $p
+#startsWith($s, "$'")
+  $s starts with *"$'"* (0x0024 (DOLLAR SIGN) followed by 0x0027 (APOSTROPHE)) {named}
+#startsWithDigits($s, $p, $n)
+  $s starts with $p followed by $n or more decimal digits
 #isUninitialized($env, $n)
   the binding for $n in $env is an uninitialized binding
   $env must have an uninitialized binding for $n {must-have}
@@ -1093,6 +1235,10 @@ set $t = $e
   set $t to $e
 set $t = $a
   set $t as specified in $a {as-specified}
+return #approximate($x)
+  return an implementation-approximated Number value representing $x:sum
+return #yearOfTime($t)
+  return the largest integral Number _y_ (closest to +∞) such that TimeFromYear(_y_) ≤ $t
 return $e
   return $e
 perform $e
@@ -1307,6 +1453,18 @@ for each $i in #reverse(#integersFromTo($a, $b))
   For each integer _$i_ such that $a ≤ _$i_ ≤ $b, in descending order, do
 return #stringConcat($xs...)
   Return the string-concatenation of: • $xs{•} {bullets}
+let t = #monthStart($y, $m); if t is ~empty~ then return NaN𝔽
+  Find a finite time value _t_ such that YearFromTime(_t_) is $y, MonthFromTime(_t_) is $m, and DateFromTime(_t_) is *1*<sub>𝔽</sub>; but if this is not possible (because some argument is out of range), return *NaN*.
+let $i = #instantsBefore($z, $t)
+  Let _$i_ be GetNamedTimeZoneEpochNanoseconds($z, ℝ(YearFromTime(_tBefore_)), ℝ(MonthFromTime(_tBefore_)) + 1, ℝ(DateFromTime(_tBefore_)), ℝ(HourFromTime(_tBefore_)), ℝ(MinFromTime(_tBefore_)), ℝ(SecFromTime(_tBefore_)), ℝ(msFromTime(_tBefore_)), 0, 0), where _tBefore_ is the largest integral Number &lt; $t for which _$i_ is not empty (i.e., _tBefore_ represents the last local time before the transition).
+let ($e, $n) = #closestDigits($x, $f + 1)
+  Let _$e_ and _$n_ be integers such that 10<sup>$f</sup> ≤ _$n_ &lt; 10<sup>$f + 1</sup> and for which _$n_ × 10<sup>_$e_ - $f</sup> - $x is as close to zero as possible. If there are two such sets of _$e_ and _$n_, pick the _$e_ and _$n_ for which _$n_ × 10<sup>_$e_ - $f</sup> is larger.
+let ($e, $n) = #closestDigits($x, $p)
+  Let _$e_ and _$n_ be integers such that 10<sup>$p - 1</sup> ≤ _$n_ &lt; 10<sup>$p</sup> and for which _$n_ × 10<sup>_$e_ - $p + 1</sup> - $x is as close to zero as possible. If there are two such sets of _$e_ and _$n_, pick the _$e_ and _$n_ for which _$n_ × 10<sup>_$e_ - $p + 1</sup> is larger.
+let ($e, $n, $ff) = #shortestDecimal($x)
+  Let _$e_, _$n_, and _$ff_ be integers such that _$ff_ ≥ 0, 10<sup>_$ff_</sup> ≤ _$n_ &lt; 10<sup>_$ff_ + 1</sup>, 𝔽(_$n_ × 10<sup>_$e_ - _$ff_</sup>) is 𝔽($x), and _$ff_ is as small as possible. Note that the decimal representation of _$n_ has _$ff_ + 1 digits, _$n_ is not divisible by 10, and the least significant digit of _$n_ is not necessarily uniquely determined by these criteria.
+let $n = #closestInteger($x * 10 ^ $f)
+  Let _$n_ be an integer for which _$n_ / 10<sup>$f</sup> - $x is as close to zero as possible. If there are two such _$n_, pick the larger _$n_.
 let ($n, $k, $s) = #shortestDigits($x, $r)
   Let _$n_, _$k_, and _$s_ be integers such that _$k_ ≥ 1, $r:single<sup>_$k_ - 1</sup> ≤ _$s_ &lt; $r:single<sup>_$k_</sup>, 𝔽(_$s_ × $r:single<sup>_$n_ - _$k_</sup>) is $x, and _$k_ is as small as possible. Note that _$k_ is the number of digits in the representation of _$s_ using radix $r, that _$s_ is not divisible by $r, and that the least significant digit of _$s_ is not necessarily uniquely determined by these criteria.
 
@@ -1415,6 +1573,10 @@ when $c: $r
 # What clauses 18 to 28 say about objects, functions and properties
 
 [fact]
+constant($n, $v)
+  $n:atom = $v
+constant($n, $v, $d)
+  $n:atom = $v = $d
 constructor(%$n%)
   The $n constructor:
 constructor(%WeakRef%)

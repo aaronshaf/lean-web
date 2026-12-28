@@ -511,6 +511,13 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .isReservedWord, _ | .hasDuplicateProto, _ | .duplicatesAreFunctions, _ | .hasPrivateNameConflict, _
   | .isReplaceable, _ =>
     .error (.stuck n%"not a condition")
+  -- Not implemented yet, each used by a transcribed clause.
+  | .isSingleCodePoint, _ => .error (.unsupported n%"isSingleCodePoint")
+  | .startsWith, _ => .error (.unsupported n%"startsWith")
+  | .startsWithDigits, _ => .error (.unsupported n%"startsWithDigits")
+  | .hasOnlyUtc, _ => .error (.unsupported n%"hasOnlyUtc")
+  | .isPrimaryTimeZone, _ => .error (.unsupported n%"isPrimaryTimeZone")
+  | .hasDateTimeString, _ => .error (.unsupported n%"hasDateTimeString")
   | _, _ => badTest
 
 /-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.5). On Numbers they are
