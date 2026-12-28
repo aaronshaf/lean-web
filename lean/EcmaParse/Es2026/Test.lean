@@ -102,6 +102,17 @@ theorem strict_mode_cases :
       some [(16, 17, true), (21, 22, true), (28, 29, true), (34, 35, false)] := by
   decide +kernel
 
+/-- spec 004 FR17: programs that need Annex B's syntax, which the transcription does not have yet, are
+unsupported and not syntax errors; what Annex B does not change is still refused. -/
+theorem annex_b_cases :
+    ([u%"if (a(b)) function f() {}", u%"if (a) b; else function f() {}", u%"for (var a = 0 in b);",
+      u%"a <!-- b", u%"a\n/**/ --> b"].all fun s =>
+        edition.parse n%"Script" 0 false s.units matches .error (.unsupported _)) = true ∧
+    ([u%"while (a) function f() {}", u%"'use strict'; if (a) function f() {}"].all fun s =>
+        edition.parse n%"Script" 0 false s.units matches .error (.syntaxError _)) = true ∧
+    edition.parse n%"Script" 0 false u%"a --> b".units matches .ok _ := by
+  decide +kernel
+
 /-- spec 015 FR9: numeric strings are parsed by the same machinery, from their own grammar. -/
 theorem numeric_string_cases :
     ([u%"", u%" 12 ", u%"0x1F", u%"1e", u%"1_0"].map fun s =>

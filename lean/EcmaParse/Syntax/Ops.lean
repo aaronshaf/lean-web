@@ -1,4 +1,5 @@
 import EcmaParse.Lex.Whole
+import EcmaParse.Syntax.AnnexB
 import EcmaParse.Syntax.Finish
 
 /-!
@@ -33,10 +34,10 @@ def parseText (nt : Name) (mask : Nat) (strict : Bool) (src : List Ch) :
 
 /-- The Parse Node of the text `src`, in UTF-16 code units, as an instance of `goal`. -/
 def parse (goal args : Nat) (strict : Bool) (src : List Nat) : Except ParseFailure ParseNode :=
-  let src := decode 0 src
-  match E.parseText goal args strict src with
-  | some r => r
-  | none => E.source.parse E.roles goal args strict src
+  let cs := decode 0 src
+  match E.parseText goal args strict cs with
+  | some answer => if Nat.beq goal n%"Pattern" then AnnexB.adjustPattern args answer else answer
+  | none => AnnexB.adjustSource goal strict src (E.source.parse E.roles goal args strict cs)
 
 /-- The parser as the machine takes it. -/
 def ops : ParserOps where
