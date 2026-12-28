@@ -11,13 +11,13 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"). FR9 (th
 | `lean/Host/Cause.lean` | `Origin`, `Cause`, the table of causes, `causedBy` | no |
 | `lean/Host/Ledger.lean` | what every environment keeps in its state besides its queues: causes, the current cause, the effects log, reported errors | no |
 | `lean/Host/Json.lean` | a small JSON value with a printer and a total reader, for the two files below | no |
-| `lean/Host/ChoiceFile.lean` | the `*.choices` format | no |
-| `lean/Host/Observation.lean` | `Observation` and its serializer | no |
+| `lean/Host/Serialize.lean` | the `*.choices` format and the observation as JSON | no |
+| `lean/Host/Observation.lean` | `Observation` | no |
 | `lean/Host/Interface.lean` | `Hooks`, `Laws`, `Host`, `toOps` | the machine's seam (spec 011 FR12) |
 
 ## Tasks, in order
 
-1. **Data types** (FR3–FR8): the files that import nothing from `Ecma`. Shown by `Host.choose_valid`, `Host.causedBy_trans`, `Host.causedBy_iff_mask` (the bit mask the checker and the kernel use says the same as the relation), `effect_has_cause`, `choices_file_roundtrip`, `observation_serializer_roundtrip`.
+1. **Data types** (FR3–FR8): the files that import nothing from `Ecma`. Shown by `Host.choose_valid`, `Host.causedBy_trans`, `Host.Causes.causedBy_iff_isCausedBy` (the bit test the checker and the kernel use says the same as the relation), `effect_has_cause`, `choices_file_roundtrip`, `observation_serializer_roundtrip`.
 2. **The interface** (FR1, FR2, FR10): `Hooks` with one typed field per host-defined operation of the edition, `Laws`, `Host`, `toOps`. Shown by `hooks_cover_spec`: every algorithm the edition declares without steps is a hook.
 3. **Causes of jobs, timers and listeners** (FR4, FR6): `cause_of_promise_job`, `cause_of_timer`, `cause_of_listener`, on the web environment in miniature (spec 020).
 4. **`Machine.host_only_through_op`** (FR10), as soon as `Machine.step` exists.
