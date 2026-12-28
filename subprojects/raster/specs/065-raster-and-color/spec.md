@@ -29,7 +29,7 @@ How drawing becomes pixels: path geometry and stroking, anti-aliased coverage, c
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `TODO stroke_outlines_cases` | unit |
-| FR2 | `theorem Raster.coverage_between_0_and_1`, `theorem Raster.exact_coverage_is_area`, `theorem Raster.coverage_adds`; `TODO coverage_matches_skia` | proof, differential |
+| FR2 | `theorem Raster.coverage_between_0_and_1`, `theorem Raster.exact_coverage_is_area`, `theorem Raster.coverage_adds`; for paths with curves `theorem Raster.curved_coverage_between_0_and_1`, `theorem Raster.curved_coverage_is_area`, `theorem Raster.coverage_bounds_close`, `theorem Raster.curved_coverage_adds`; `coverage_cases`, `fill_rule_cases`, `curve_cases`; `TODO coverage_matches_skia` | proof, unit, differential |
 | FR3 | `TODO theorem Raster.source_over_associative`; `TODO blend_modes_examples` | proof, unit |
 | FR4 | `TODO filter_examples`; `TODO suite wpt/css/filter-effects` | unit, conformance |
 | FR5 | `TODO color_conversion_examples`; `TODO suite wpt/css/css-color` | unit, conformance |
