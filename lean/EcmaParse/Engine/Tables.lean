@@ -397,6 +397,26 @@ theorem specTable_spec {pre : Tab Nat} {sp : List Prod} : ∀ {As : List Nat},
         · exact .inl ⟨h, by simp [e, hn]⟩
         · exact .inr ⟨h, List.mem_cons_of_mem _ hm⟩
 
+/-- The productions of a built grammar are the ones it was given. -/
+theorem build_mem {ps : List Prod} {tail : Nat} {C : CG} (h : build ps tail = some C) (A : Nat)
+    (q : Prod) : q ∈ C.prodsOf A ↔ q ∈ ps ∧ q.lhs = A := by
+  simp only [build] at h
+  by_cases hf : ps.all (fine tail) = true
+  · simp only [hf, ite_true] at h
+    split at h
+    · cases h
+    · cases h
+      have hf : ∀ q ∈ ps, fine tail q = true := by simpa using hf
+      have := Tab.mem_file (fun q : Prod => some q.lhs) ps
+        (fun a ha n hn => by
+          cases hn
+          have := hf a ha
+          simp only [fine, Bool.and_eq_true] at this
+          exact this.1.1.1) q A
+      show q ∈ (Tab.file (fun q => some q.lhs) ps).list A ↔ _
+      rw [this]; simp
+  · simp [hf] at h
+
 /-- Every grammar `build` accepts has the right tables. -/
 theorem build_ok {ps : List Prod} {tail : Nat} {C : CG} (h : build ps tail = some C) : C.Ok := by
   simp only [build] at h
