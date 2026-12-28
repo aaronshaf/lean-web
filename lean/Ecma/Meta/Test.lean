@@ -1,3 +1,4 @@
+import Ecma.Meta.Decide
 import Ecma.Meta.Link
 
 /-!
@@ -47,5 +48,20 @@ literal_program Both := lower both parser for [n%"Ask"]
 
 /-- spec 011 FR14: a lowered program is written down as it is, also the algorithms that are not literals. -/
 example : lower both parser = Both ∧ (Both.def? n%"HostAsk").isSome = true := ⟨Both.eq_lower, by decide +kernel⟩
+
+/-- spec 011 FR14: the kernel's answer is the proof. The error says when that answer is another one, and when there is none. -/
+example : 2 ^ 100 % 7 = 2 := by kernel_decides
+
+/-- error: the kernel evaluates the statement to false -/
+#guard_msgs in example : 2 ^ 100 % 7 = 3 := by kernel_decides
+
+/-- A statement that nobody knows how to decide. -/
+opaque unknown : Bool
+
+/-- error: the kernel does not evaluate the statement -/
+#guard_msgs in example : unknown = true := by kernel_decides
+
+/-- error: expected a statement without variables -/
+#guard_msgs in example (n : Nat) : n = n + 0 := by kernel_decides
 
 end Ecma.Meta.Test
