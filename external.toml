@@ -368,6 +368,36 @@ archives = { shell = "https://storage.googleapis.com/chrome-for-testing-public/1
 hash = "sha256:030b6920141bad181d4f7909220246a34c70465cac5ac4479a58ea043c17ebc8"
 license = "the shell: BSD-3-Clause and the licenses of its parts (LICENSE.headless_shell); the browser: Google Chrome for Testing under Google's terms (chrome://terms), made of Chromium's BSD-3-Clause code and the open source parts that chrome://credits lists, with Widevine's CDM (WidevineCdm/LICENSE), which lean-web never loads (spec 027 leaves commercial DRM out)"
 
+# The files of Chromium that Lean files are ported from (spec 065 FR1, FR12), at the version above.
+[chromium-source]
+title = "Chromium's source: what it does between a script and Skia"
+read-by = "people"
+latest = { fixed = "the version of the Chromium above" }
+
+[chromium-source.versions."159.0.8154.112".files]
+"angle_conversions.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/base/numerics/angle_conversions.h"
+"safe_conversions.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/base/numerics/safe_conversions.h"
+"paint_op.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/paint_op.cc"
+"paint_op_buffer.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/paint_op_buffer.h"
+"canvas_2d_recorder_context.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc"
+"canvas_2d_recorder_context.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h"
+"canvas_path.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.cc"
+"canvas_path.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.h"
+"float_rounded_rect.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/geometry/float_rounded_rect.h"
+"path_builder.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/geometry/path_builder.cc"
+"skia_geometry_utils.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/geometry/skia_geometry_utils.h"
+"affine_transform.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/transforms/affine_transform.cc"
+"math_extras.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/wtf/math_extras.h"
+"quad_f.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/quad_f.h"
+"rect_f.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/rect_f.cc"
+"size_f.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/size_f.h"
+"skia_conversions.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/skia_conversions.cc"
+"LICENSE" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/LICENSE"
+
+[chromium-source.versions."159.0.8154.112"]
+hash = "sha256:d58f4f1f24ac9ef3be1569c458d7d54d0f87773a6efca5ccbe3a1bb62e4bb47c"
+license = "BSD-3-Clause (LICENSE), and BSD-2-Clause as the files say"
+
 # What Chromium draws with. The Lean port of its scan converter names the functions it follows (spec 065 FR2, FR12).
 [skia]
 title = "Skia, the graphics library of Chromium"
@@ -379,6 +409,23 @@ git = "https://skia.googlesource.com/skia"
 commit = "9512aca3e71f1f5b9d8148e3936b43e7213d3c91"
 hash = "sha256:a278f82af14b6811d819bf2ef547bf3c303a632b6d1a1ca2d12d8608e0a39c39"
 license = "BSD-3-Clause (LICENSE)"
+
+# Where the sines and cosines of Linux come from: glibc has these files since 2.29 (spec 065 FR12).
+[optimized-routines]
+title = "Arm's Optimized Routines"
+read-by = "people"
+latest = { tags = "https://github.com/ARM-software/optimized-routines", pattern = "refs/tags/{version}\n" }
+
+[optimized-routines.versions."v26.07".files]
+"cosf.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/cosf.c"
+"sincosf.h" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/sincosf.h"
+"sincosf_data.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/sincosf_data.c"
+"sinf.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/sinf.c"
+"LICENSE" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/LICENSE"
+
+[optimized-routines.versions."v26.07"]
+hash = "sha256:42c1c24ee2d53391435aba3e9247b8d1051f578cdbed053b9856720fb6d61701"
+license = "MIT, or Apache-2.0 with LLVM exceptions (LICENSE)"
 
 [firefox]
 title = "Firefox"
