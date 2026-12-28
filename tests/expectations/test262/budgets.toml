@@ -3,8 +3,8 @@
 # seconds, for a runner that hangs, and the megabytes, which a runner that takes more is stopped at: that is
 # a crash. A run keeps all it allocates, some 15 bytes for a step, so a budget of more steps needs more.
 #
-# `latest.txt` is written with the landing's budget. A run that it lists as `timeout` is too long for a
-# landing, and nothing more: with the cycle's budget, that run has to pass.
+# `latest.txt` is written with the cycle's budget. A run that passes with it, and with more steps than the
+# landing's, is listed as `long`: a landing does not run it, and in the cycle it has to pass.
 
 [landing]
 steps = 20_000_000

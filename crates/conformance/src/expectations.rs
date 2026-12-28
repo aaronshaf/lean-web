@@ -1,11 +1,11 @@
-//! The committed list of runs that do not pass (spec 004 FR4, FR5): one file per suite and version
-//! set, `tests/expectations/<suite>/<set>.txt`.
+//! The committed list of runs that do not pass, or not while a landing waits (spec 004 FR4, FR5, FR10): one
+//! file per suite and version set, `tests/expectations/<suite>/<set>.txt`. The runs that say the same are
+//! together in it, so the reasons can be counted and each can be dealt with as a whole.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
-use crate::budget::Occasion;
 use crate::judge::{Status, Verdict};
 use crate::runs::Mode;
 
@@ -16,41 +16,72 @@ pub type Key = (String, Mode);
 pub struct Expectations {
     /// The slices that are run: directories or files, from `test/`.
     pub slices: BTreeSet<String>,
-    entries: BTreeMap<Key, Expected>,
+    runs: BTreeMap<Key, Cause>,
+    /// Directories in which every run is skipped for one reason, each with how many runs it has: until
+    /// something is implemented, thousands of tests need it. Whatever else runs do is listed test by test.
+    directories: BTreeMap<String, (usize, Cause)>,
 }
 
-/// A run that is expected not to pass.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Expected {
-    status: Status,
-    /// What the run said when the line was written, on one line.
-    why: String,
-    /// Where it is explained: a page of this repository, or a requirement. An explanation is about one way
-    /// to go wrong, so the run has to go on saying the same.
-    explained: Option<String>,
+/// Why a run is listed.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Cause {
+    /// How the run ends. One that is listed and passes takes more steps than a landing waits for.
+    pub status: Status,
+    /// What the run says, on one line.
+    pub why: String,
+    /// What explains it: a page of this repository, a requirement, or a version. An explanation is about one
+    /// way to go wrong, so the run has to go on saying the same.
+    pub explained: Option<String>,
 }
 
-impl Expected {
-    fn of(result: &Verdict) -> Expected {
-        let why = result.why.replace('\n', " ").trim().to_string();
-        Expected { status: result.status, why, explained: None }
+/// The word for listed runs that pass, but not while a landing waits.
+const LONG: &str = "long";
+
+impl Cause {
+    /// What the file has to say about a run that ended like this; nothing about one that passes in at most
+    /// `landing` steps.
+    pub fn of(verdict: &Verdict, steps: Option<u64>, landing: u64) -> Option<Cause> {
+        let why = match verdict.status {
+            Status::Pass if steps.is_none_or(|steps| steps <= landing) => return None,
+            Status::Pass => "passes, with more steps than a landing waits for".to_string(),
+            _ => verdict.why.replace('\n', " ").trim().to_string(),
+        };
+        Some(Cause { status: verdict.status, why, explained: None })
     }
 
-    fn is(&self, result: &Verdict) -> bool {
-        self.status == result.status && (self.explained.is_none() || self.why == Expected::of(result).why)
+    /// The word the file has for it.
+    pub fn word(&self) -> &'static str {
+        if self.status == Status::Pass { LONG } else { self.status.name() }
+    }
+
+    /// Whether the run takes longer than a landing waits, as far as is known.
+    pub fn is_slow(&self) -> bool {
+        matches!(self.status, Status::Pass | Status::Timeout)
+    }
+
+    /// Whether a run that ends like `now` is one that this line is about.
+    pub fn covers(&self, now: &Cause) -> bool {
+        self.status == now.status && (self.explained.is_none() || self.why == now.why)
+    }
+}
+
+impl std::fmt::Display for Cause {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let explained = self.explained.as_ref().map_or(String::new(), |by| format!(" ({by})"));
+        write!(f, "{}{explained}: {}", self.word(), self.why)
     }
 }
 
 /// How results differ from what is expected.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Comparison {
-    /// Runs that do not pass, and are not listed with the status they have, or whose line explains another
-    /// way to go wrong. They fail the suite.
+    /// Runs that should be listed and are not, or are listed as something else. They fail the suite.
     pub unexpected: Vec<Key>,
     /// Listed runs that pass now: their lines have to go.
     pub passing: Vec<Key>,
-    /// Lines for runs that do not exist (any more).
-    pub gone: Vec<Key>,
+    /// Places in the file that name no run (any more), and directories with another number of runs than the
+    /// file says.
+    pub gone: Vec<String>,
 }
 
 /// Whether `test` is in `slice`.
@@ -58,74 +89,109 @@ pub fn is_in(test: &str, slice: &str) -> bool {
     test.strip_prefix(slice).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
+/// The directories a test is in, the innermost first.
+fn around(path: &str) -> impl Iterator<Item = &str> {
+    std::iter::successors(path.rsplit_once('/'), |(directory, _)| directory.rsplit_once('/')).map(|(d, _)| d)
+}
+
 impl Expectations {
     pub fn read(text: &str) -> Result<Expectations> {
         let mut read = Expectations::default();
+        let mut cause = None;
         for (i, line) in text.lines().enumerate() {
             if !line.trim().is_empty() && !line.starts_with('#') {
-                read.line(line).with_context(|| format!("line {}: `{line}`", i + 1))?;
+                read.line(line, &mut cause).with_context(|| format!("line {}: `{line}`", i + 1))?;
+            }
+        }
+        for name in read.directories.keys() {
+            let is_covered = |path: &str| around(path).any(|directory| directory == name);
+            let mut others = read.runs.keys().map(|(test, _)| test).chain(read.directories.keys());
+            if let Some(other) = others.find(|path| is_covered(path)) {
+                bail!("{other} is there twice: {name}/ is as well");
             }
         }
         Ok(read)
     }
 
-    /// `run <slice>`, or `<status> <test> [<modes>]: <why>`, with `(<where it is explained>)` before the
-    /// colon where it is.
-    fn line(&mut self, line: &str) -> Result<()> {
-        let (word, rest) = line.split_once(' ').context("one word")?;
-        if word == "run" {
-            ensure!(self.slices.insert(rest.trim().to_string()), "the slice is there twice");
+    /// `run <slice>`; or `<status>: <why>`, with ` (<what explains it>)` before the colon where something does;
+    /// or, after such a line and indented, a run that ends like that, or a directory in which every run does.
+    fn line(&mut self, line: &str, cause: &mut Option<Cause>) -> Result<()> {
+        if let Some(place) = line.strip_prefix("  ") {
+            let cause = cause.as_ref().context("no reason before it")?;
+            return self.place(place, cause);
+        }
+        if let Some(slice) = line.strip_prefix("run ") {
+            ensure!(self.slices.insert(slice.trim().to_string()), "the slice is there twice");
             return Ok(());
         }
-        let status = Status::ALL.into_iter().find(|s| s.name() == word && *s != Status::Pass);
-        let status = status.with_context(|| format!("`{word}` is no status that needs a line"))?;
-        let (test, rest) = rest.split_once(" [").context("no modes")?;
-        let (modes, rest) = rest.split_once(']').context("no reason")?;
+        let (word, rest) = line.split_at(line.find([' ', ':']).context("no reason")?);
+        let mut listed = Status::ALL.into_iter();
+        let status = match word {
+            LONG => Some(Status::Pass),
+            _ => listed.find(|status| status.name() == word && *status != Status::Pass),
+        };
+        let status = status.with_context(|| format!("`{word}` is nothing that is listed"))?;
         let (explained, why) = match rest.strip_prefix(" (") {
             Some(rest) => {
-                let (page, why) = rest.split_once("): ").context("no reason")?;
-                ensure!(!page.trim().is_empty(), "nothing between the parentheses");
-                (Some(page.to_string()), why)
+                let (by, why) = rest.split_once("): ").context("no reason")?;
+                ensure!(!by.trim().is_empty(), "nothing between the parentheses");
+                (Some(by.to_string()), why)
             }
             None => (None, rest.strip_prefix(": ").context("no reason")?),
         };
         ensure!(!why.trim().is_empty(), "no reason");
-        for name in modes.split(", ") {
+        *cause = Some(Cause { status, why: why.trim().to_string(), explained });
+        Ok(())
+    }
+
+    fn place(&mut self, place: &str, cause: &Cause) -> Result<()> {
+        if let Some((directory, runs)) = place.split_once("/ (") {
+            ensure!(cause.status == Status::Skip, "a run that is not skipped is listed by its test");
+            let runs = runs.strip_suffix(" runs)").and_then(|runs| runs.parse().ok());
+            let entry = (runs.context("how many runs does the directory have?")?, cause.clone());
+            ensure!(self.directories.insert(directory.to_string(), entry).is_none(), "it is there twice");
+            return Ok(());
+        }
+        let (test, modes) = place.split_once(" [").context("no modes")?;
+        for name in modes.strip_suffix(']').context("no modes")?.split(", ") {
             let mode = Mode::ALL.into_iter().find(|m| m.name() == name);
             let key = (test.to_string(), mode.with_context(|| format!("`{name}` is no mode"))?);
-            let entry = Expected { status, why: why.trim().to_string(), explained: explained.clone() };
-            if self.entries.insert(key, entry).is_some() {
-                bail!("the run is there twice");
-            }
+            ensure!(self.runs.insert(key, cause.clone()).is_none(), "the run is there twice");
         }
         Ok(())
     }
 
-    /// The text of the file. Runs of one test with the same status and reason share a line.
+    /// The text of the file.
     pub fn print(&self, suite: &str, set: &str) -> String {
         let mut text = format!(
-            "# {suite} with the version set `{set}`: the slices that run, and every run that does not pass\n\
-             # (spec 004 FR4, FR5). `cargo xtask conformance {suite} --update` writes this file from a run;\n\
-             # a commit that adds a line says why in its message.\n#\n\
-             # <status> <test> [<modes>]: <why>\n\
-             # <status> <test> [<modes>] (<what explains it>): <why>\n#\n\
+            "# {suite} with the version set `{set}`: the slices that run, and every run in them that does not\n\
+             # pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.\n\
+             # `cargo xtask conformance {suite} --update` writes this file from a run with the cycle's budget;\n\
+             # a commit that adds runs says why in its message.\n#\n\
+             # <status>: <why>\n\
+             # <status> (<what explains it>): <why>\n\
+             #   <test> [<modes>]\n\
+             #   <directory>/ (<all its runs> runs)\n#\n\
              # What explains a run is a page of this repository, a requirement, or `after <version>` for a test\n\
              # of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the\n\
              # run says the same.\n\n"
         );
-        for slice in &self.slices {
-            text.push_str(&format!("run {slice}\n"));
+        self.slices.iter().for_each(|slice| text.push_str(&format!("run {slice}\n")));
+        let mut places: BTreeMap<&Cause, BTreeSet<(&str, String)>> = BTreeMap::new();
+        for (directory, (runs, cause)) in &self.directories {
+            places.entry(cause).or_default().insert((directory, format!("/ ({runs} runs)")));
         }
-        text.push('\n');
-        let mut entries = self.entries.iter().peekable();
-        while let Some(((test, mode), entry)) = entries.next() {
+        let mut runs = self.runs.iter().peekable();
+        while let Some(((test, mode), cause)) = runs.next() {
             let mut modes = vec![mode.name()];
-            while let Some(((_, other), _)) = entries.next_if(|((t, _), e)| t == test && *e == entry) {
+            while let Some(((_, other), _)) = runs.next_if(|((t, _), c)| t == test && *c == cause) {
                 modes.push(other.name());
             }
-            let explained = entry.explained.as_ref().map_or(String::new(), |page| format!(" ({page})"));
-            let (status, modes) = (entry.status.name(), modes.join(", "));
-            text.push_str(&format!("{status} {test} [{modes}]{explained}: {}\n", entry.why));
+            places.entry(cause).or_default().insert((test, format!(" [{}]", modes.join(", "))));
+        }
+        for (cause, places) in places {
+            text.push_str(&format!("\n{cause}\n"));
+            places.iter().for_each(|(name, runs)| text.push_str(&format!("  {name}{runs}\n")));
         }
         text
     }
@@ -135,59 +201,110 @@ impl Expectations {
         self.slices.iter().any(|known| is_in(slice, known))
     }
 
+    /// What is expected of a run, if it is listed.
+    pub fn of(&self, (test, mode): &Key) -> Option<&Cause> {
+        let directory = || around(test).find_map(|directory| self.directories.get(directory));
+        self.runs.get(&(test.clone(), *mode)).or_else(|| directory().map(|(_, cause)| cause))
+    }
+
+    /// The runs that are listed by their tests.
+    pub fn listed(&self) -> impl Iterator<Item = (&Key, &Cause)> {
+        self.runs.iter()
+    }
+
     /// How many runs are listed with a status.
     pub fn count(&self, status: Status) -> usize {
-        self.entries.values().filter(|entry| entry.status == status).count()
+        let runs = self.runs.values().filter(|cause| cause.status == status).count();
+        let directories = self.directories.values().filter(|(_, cause)| cause.status == status);
+        runs + directories.map(|(runs, _)| runs).sum::<usize>()
+    }
+
+    /// How many more runs are listed here than in an earlier file, or as something else.
+    pub fn added(&self, before: &Expectations) -> usize {
+        let was = |key: &Key, cause: &Cause| before.of(key).is_some_and(|b| b.status == cause.status);
+        let runs = self.runs.iter().filter(|(key, cause)| !was(key, cause)).count();
+        let directories = self.directories.iter().map(|(name, (runs, cause))| {
+            // Any path in the directory says whether an outer one had it.
+            if before.of(&(format!("{name}/x"), Mode::Strict)).is_some() {
+                return 0;
+            }
+            let listed = before.runs.iter().filter(|((t, _), c)| is_in(t, name) && c.status == cause.status);
+            let inner = before.directories.iter().filter(|(inner, _)| is_in(inner, name));
+            runs.saturating_sub(listed.count() + inner.map(|(_, (runs, _))| runs).sum::<usize>())
+        });
+        runs + directories.sum::<usize>()
     }
 
     /// Everything that explains a run, once each.
     pub fn explanations(&self) -> BTreeSet<&str> {
-        self.entries.values().filter_map(|entry| entry.explained.as_deref()).collect()
+        let causes = self.runs.values().chain(self.directories.values().map(|(_, cause)| cause));
+        causes.filter_map(|cause| cause.explained.as_deref()).collect()
     }
 
-    /// Compare the results of running `slices` for an occasion.
+    /// Compare what runs did, by what the file has to say about each, with what it says. `planned` is every
+    /// run of `slices`; the ones without a result were not asked for.
     pub fn compare(
         &self,
         slices: &[String],
-        results: &BTreeMap<Key, Verdict>,
-        occasion: Occasion,
+        planned: &BTreeSet<Key>,
+        results: &BTreeMap<Key, Option<Cause>>,
     ) -> Comparison {
         let mut comparison = Comparison::default();
-        for (key, result) in results {
-            // A `timeout` is of the landing's budget; with the cycle's, the run has to pass.
-            let too_long = |e: &&Expected| occasion == Occasion::Cycle && e.status == Status::Timeout;
-            let expected = self.entries.get(key).filter(|entry| !too_long(entry));
-            if result.status == Status::Pass {
-                comparison.passing.extend(expected.map(|_| key.clone()));
-            } else if !expected.is_some_and(|e| e.is(result)) {
-                comparison.unexpected.push(key.clone());
+        for (key, now) in results {
+            match (self.of(key), now) {
+                (None, None) => {}
+                (Some(_), None) => comparison.passing.push(key.clone()),
+                (Some(listed), Some(now)) if listed.covers(now) => {}
+                // It passes, and is long.
+                (Some(_), Some(now)) if now.status == Status::Pass => comparison.passing.push(key.clone()),
+                (_, Some(_)) => comparison.unexpected.push(key.clone()),
             }
         }
-        let was_run = |test: &str| slices.iter().any(|slice| is_in(test, slice));
-        let gone = self.entries.keys().filter(|key| was_run(&key.0) && !results.contains_key(key));
-        comparison.gone = gone.cloned().collect();
+        // A line outside of what runs at all is one that nobody looks at.
+        let was_run = |path: &str| slices.iter().any(|slice| is_in(path, slice)) || !self.runs(path);
+        let gone = self.runs.keys().filter(|key| was_run(&key.0) && !planned.contains(key));
+        comparison.gone.extend(gone.map(|(test, mode)| format!("{test} [{}]", mode.name())));
+        let mut has: BTreeMap<&str, usize> = BTreeMap::new();
+        for directory in planned.iter().flat_map(|(test, _)| around(test)) {
+            *has.entry(directory).or_default() += 1;
+        }
+        for (name, (runs, _)) in self.directories.iter().filter(|(name, _)| was_run(name)) {
+            let has = has.get(name.as_str()).copied().unwrap_or(0);
+            if has != *runs {
+                comparison.gone.push(format!("{name}/ with {runs} runs, for it has {has}"));
+            }
+        }
         comparison
     }
 
-    /// Make the file say what running `slices` gave. An explanation stays with a run that still goes wrong
-    /// as it did; the result is the runs that lost theirs, because they go wrong in another way.
-    pub fn update(&mut self, slices: &[String], results: &BTreeMap<Key, Verdict>) -> Vec<Key> {
-        let was_run = |test: &str| slices.iter().any(|slice| is_in(test, slice));
-        let (before, others) =
-            std::mem::take(&mut self.entries).into_iter().partition(|(k, _)| was_run(&k.0));
-        self.entries = others;
-        let before: BTreeMap<Key, Expected> = before;
+    /// Make the file say what running `slices` gave; `all` is every run of the suite. An explanation stays
+    /// with a run that still goes wrong as it did; the result is the runs that lost theirs, because they go
+    /// wrong in another way.
+    pub fn update(
+        &mut self,
+        slices: &[String],
+        all: &BTreeSet<Key>,
+        results: &BTreeMap<Key, Option<Cause>>,
+    ) -> Vec<Key> {
         let mut lost = Vec::new();
-        for (key, result) in results.iter().filter(|(_, result)| result.status != Status::Pass) {
-            let mut entry = Expected::of(result);
-            if let Some(old) = before.get(key).filter(|old| old.explained.is_some()) {
-                match old.is(result) {
-                    true => entry.explained.clone_from(&old.explained),
-                    false => lost.push(key.clone()),
-                }
-            }
-            self.entries.insert(key.clone(), entry);
+        let mut listed: Vec<(&Key, Cause)> = Vec::new();
+        for key in all {
+            let before = self.of(key);
+            let now = match results.get(key) {
+                None => before.cloned(),
+                Some(now) => now.clone().map(|mut now| {
+                    if let Some(old) = before.filter(|old| old.explained.is_some()) {
+                        match old.covers(&now) {
+                            true => now.explained.clone_from(&old.explained),
+                            false => lost.push(key.clone()),
+                        }
+                    }
+                    now
+                }),
+            };
+            listed.extend(now.map(|cause| (key, cause)));
         }
+        (self.runs, self.directories) = compress(all, listed);
         for slice in slices {
             if !self.runs(slice) {
                 self.slices.retain(|known| !is_in(known, slice));
@@ -198,150 +315,289 @@ impl Expectations {
     }
 }
 
+/// List runs by their test, or, where every run of a directory is skipped for one reason, by the outermost
+/// such directory.
+#[allow(clippy::type_complexity)]
+fn compress(
+    all: &BTreeSet<Key>,
+    listed: Vec<(&Key, Cause)>,
+) -> (BTreeMap<Key, Cause>, BTreeMap<String, (usize, Cause)>) {
+    let mut has: BTreeMap<&str, usize> = BTreeMap::new();
+    for directory in all.iter().flat_map(|(test, _)| around(test)) {
+        *has.entry(directory).or_default() += 1;
+    }
+    let mut skipped: BTreeMap<(&str, &Cause), usize> = BTreeMap::new();
+    for ((test, _), cause) in listed.iter().filter(|(_, cause)| cause.status == Status::Skip) {
+        around(test).for_each(|directory| *skipped.entry((directory, cause)).or_default() += 1);
+    }
+    // One test has at most two runs, and is not worth a directory.
+    let whole = |directory: &str, cause: &Cause| {
+        let runs = skipped.get(&(directory, cause)).copied().unwrap_or(0);
+        (runs > 2 && runs == has[directory]).then_some(runs)
+    };
+    let (mut runs, mut directories) = (BTreeMap::new(), BTreeMap::new());
+    for (key, cause) in &listed {
+        let outermost = around(&key.0).filter_map(|d| Some((d, whole(d, cause)?))).last();
+        match outermost {
+            Some((directory, count)) => {
+                drop(directories.insert(directory.to_string(), (count, cause.clone())))
+            }
+            None => drop(runs.insert((*key).clone(), cause.clone())),
+        }
+    }
+    (runs, directories)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const TEXT: &str = "run a/b\nrun c\n\nfail a/b/x.js [non-strict, strict]: wrong\n\
-        skip a/b/y.js [strict]: unsupported: BigInt\ntimeout c/z.js [module]: out of steps\n";
+    const TEXT: &str = "\
+run a
+run c
 
-    fn results(list: &[(&str, Mode, Status)]) -> BTreeMap<Key, Verdict> {
-        let verdict = |status: &Status| Verdict { status: *status, why: "new".into() };
-        list.iter().map(|(test, mode, status)| ((test.to_string(), *mode), verdict(status))).collect()
-    }
+long: passes, with more steps than a landing waits for
+  c/long.js [module]
+
+fail (docs/x.md): 1 is not 2
+  a/b/z.js [strict]
+
+fail: wrong
+  a/b/x.js [non-strict, strict]
+
+skip: unsupported: BigInt
+  a/b/y.js [strict]
+  a/big/ (6 runs)
+";
 
     fn slices(names: &[&str]) -> Vec<String> {
         names.iter().map(|n| n.to_string()).collect()
     }
 
-    /// spec 004 FR5: the file reads back as what was written, and a line without a reason, with an
-    /// unknown status or for a run that is there already is refused.
+    fn key(test: &str, mode: Mode) -> Key {
+        (test.to_string(), mode)
+    }
+
+    fn cause(status: Status, why: &str) -> Option<Cause> {
+        let verdict = Verdict { status, why: why.into() };
+        // A pass with a reason is a long one.
+        Cause::of(&verdict, Some(if why.is_empty() { 1 } else { 9 }), 5)
+    }
+
+    /// Every run of the suite that `TEXT` is about, and what each does now.
+    fn now() -> BTreeMap<Key, Option<Cause>> {
+        let skipped = || cause(Status::Skip, "unsupported: BigInt");
+        let mut runs = BTreeMap::from([
+            (key("a/b/x.js", Mode::NonStrict), cause(Status::Fail, "wrong")),
+            (key("a/b/x.js", Mode::Strict), cause(Status::Fail, "wrong")),
+            (key("a/b/y.js", Mode::NonStrict), None),
+            (key("a/b/y.js", Mode::Strict), skipped()),
+            (key("a/b/z.js", Mode::Strict), cause(Status::Fail, "1 is not 2")),
+            (key("a/good.js", Mode::Strict), None),
+            (key("c/long.js", Mode::Module), cause(Status::Pass, "long")),
+        ]);
+        for test in ["a/big/1.js", "a/big/2.js", "a/big/in/3.js"] {
+            runs.extend([Mode::NonStrict, Mode::Strict].map(|mode| (key(test, mode), skipped())));
+        }
+        runs
+    }
+
+    fn compare(text: &str, now: &BTreeMap<Key, Option<Cause>>) -> Comparison {
+        let planned = now.keys().cloned().collect();
+        Expectations::read(text).unwrap().compare(&slices(&["a", "c"]), &planned, now)
+    }
+
+    /// spec 004 FR5: the file reads back as what was written. A run without a reason, twice, or in a directory
+    /// that is listed too, is refused, and so is a directory of runs that are not all skipped.
     #[test]
     fn expectations_round_trip() {
         let read = Expectations::read(TEXT).unwrap();
-        assert_eq!(read.entries.len(), 4);
+        assert_eq!((read.runs.len(), read.directories.len()), (5, 1));
         let printed = read.print("test262", "latest");
         assert_eq!(Expectations::read(&printed).unwrap(), read);
         assert!(printed.ends_with(TEXT), "{printed}");
-        for line in
-            ["fail a.js [strict]: ", "pass a.js [strict]: x", "fail a.js: x", "fail a.js [lax]: x", "run c"]
-        {
+        let first = Expectations::read("  a.js [strict]\n");
+        assert!(first.unwrap_err().root_cause().to_string().contains("no reason before it"));
+        for line in [
+            "fail",
+            "fail: ",
+            "pass: x",
+            "fail x: y",
+            "fail (x: y",
+            "fail (): x",
+            "run c",
+            "  a.js",
+            "  a.js [lax]",
+            "  a/b/x.js [strict]",
+            "  a/big/1.js [strict]",
+            "  a/big/in/ (2 runs)",
+            "  a/ (13 runs)",
+            "  a/big/ (6 runs)",
+            "  d/ (many runs)",
+        ] {
             assert!(Expectations::read(&format!("{TEXT}{line}\n")).is_err(), "`{line}` was accepted");
         }
-        assert!(Expectations::read(&format!("{TEXT}crash a/b/x.js [strict]: x\n")).is_err());
+        assert!(Expectations::read(&format!("{TEXT}  d/ (2 runs)\n")).is_ok());
+        let failing = Expectations::read(&format!("{TEXT}fail: x\n  d/ (2 runs)\n"));
+        assert!(failing.unwrap_err().root_cause().to_string().contains("by its test"));
     }
 
-    /// spec 004 FR4: a fail or a crash that is not listed is unexpected, and so is any other change
-    /// of status except to a pass.
+    /// spec 004 FR4: a fail or a crash that is not listed is unexpected, and so is any other change of status
+    /// except to a pass, in a directory that is listed as well.
     #[test]
     fn runner_fails_on_unexpected_fail() {
-        let expected = Expectations::read(TEXT).unwrap();
-        let same = results(&[
-            ("a/b/x.js", Mode::NonStrict, Status::Fail),
-            ("a/b/x.js", Mode::Strict, Status::Fail),
-            ("a/b/y.js", Mode::Strict, Status::Skip),
-            ("a/b/y.js", Mode::NonStrict, Status::Pass),
-            ("a/b/new.js", Mode::Strict, Status::Pass),
-        ]);
-        assert_eq!(expected.compare(&slices(&["a/b"]), &same, Occasion::Landing), Comparison::default());
+        assert_eq!(compare(TEXT, &now()), Comparison::default());
         for (test, mode, status) in [
-            ("a/b/new.js", Mode::Strict, Status::Fail),
-            ("a/b/new.js", Mode::Strict, Status::Crash),
-            ("a/b/new.js", Mode::Strict, Status::Timeout),
+            ("a/good.js", Mode::Strict, Status::Fail),
+            ("a/good.js", Mode::Strict, Status::Crash),
+            ("a/good.js", Mode::Strict, Status::Timeout),
+            ("a/good.js", Mode::Strict, Status::Skip),
             ("a/b/y.js", Mode::Strict, Status::Fail),
             ("a/b/x.js", Mode::Strict, Status::Crash),
+            ("a/big/in/3.js", Mode::Strict, Status::Fail),
         ] {
-            let mut changed = same.clone();
-            changed.extend(results(&[(test, mode, status)]));
-            let found = expected.compare(&slices(&["a/b"]), &changed, Occasion::Landing);
-            assert_eq!(found.unexpected, [(test.to_string(), mode)], "{status:?}");
+            let mut now = now();
+            now.insert(key(test, mode), cause(status, "new"));
+            assert_eq!(compare(TEXT, &now).unexpected, [key(test, mode)], "{test} {status:?}");
         }
+        // Another reason for the same status is no change, without an explanation.
+        let mut other = now();
+        other.insert(key("a/b/x.js", Mode::Strict), cause(Status::Fail, "wrong in another way"));
+        other.insert(key("a/big/1.js", Mode::Strict), cause(Status::Skip, "unsupported: Date"));
+        assert_eq!(compare(TEXT, &other), Comparison::default());
     }
 
-    /// spec 004 FR10, FR4: a run that is too long for a landing is listed as a timeout, and has to pass in
-    /// the cycle: there, nothing else is expected of it, and its line is not out of date.
+    /// spec 004 FR10, FR4: a run that passes with more steps than a landing waits for is listed as `long`, and
+    /// nothing else is expected of it; when it needs fewer, or was not known to be long, the file has to say so.
     #[test]
-    fn a_listed_timeout_passes_in_the_cycle() {
-        let expected = Expectations::read("run c\ntimeout c/z.js [module]: out of steps\n").unwrap();
-        for (status, landing, cycle) in [
-            (Status::Timeout, (0, 0), (1, 0)),
-            (Status::Pass, (0, 1), (0, 0)),
-            (Status::Fail, (1, 0), (1, 0)),
-        ] {
-            let now = results(&[("c/z.js", Mode::Module, status)]);
-            let found = Occasion::ALL.map(|occasion| {
-                let found = expected.compare(&slices(&["c"]), &now, occasion);
-                (found.unexpected.len(), found.passing.len())
-            });
-            assert_eq!(found, [landing, cycle], "{status:?}");
-        }
+    fn long_runs_have_to_pass() {
+        let long = key("c/long.js", Mode::Module);
+        let of = |result: Option<Cause>| {
+            let mut now = now();
+            now.insert(long.clone(), result);
+            let found = compare(TEXT, &now);
+            (found.unexpected.len(), found.passing.len())
+        };
+        assert_eq!(of(cause(Status::Pass, "long")), (0, 0));
+        assert_eq!(of(None), (0, 1));
+        assert_eq!(of(cause(Status::Timeout, "out of steps")), (1, 0));
+        assert_eq!(of(cause(Status::Fail, "1 is not 2")), (1, 0));
+        let mut now = now();
+        now.insert(key("a/good.js", Mode::Strict), cause(Status::Pass, "long"));
+        now.insert(key("a/b/x.js", Mode::Strict), cause(Status::Pass, "long"));
+        let found = compare(TEXT, &now);
+        assert_eq!(found.unexpected, [key("a/good.js", Mode::Strict)]);
+        assert_eq!(found.passing, [key("a/b/x.js", Mode::Strict)]);
+        let took = |steps| Cause::of(&Verdict { status: Status::Pass, why: String::new() }, steps, 5);
+        assert!(took(Some(5)).is_none() && took(None).is_none());
+        assert_eq!(took(Some(6)).unwrap().word(), "long");
     }
 
-    /// spec 004 FR5: a listed run that passes, and a line for a run that is not there, are found; lines
-    /// of slices that did not run are left alone.
+    /// spec 004 FR5: a listed run that passes is found, a line for a run that is not there, and a directory with
+    /// another number of runs; lines of slices that did not run are left alone.
     #[test]
     fn stale_expectations_are_found() {
-        let expected = Expectations::read(TEXT).unwrap();
-        let now =
-            results(&[("a/b/x.js", Mode::NonStrict, Status::Pass), ("a/b/x.js", Mode::Strict, Status::Fail)]);
-        let found = expected.compare(&slices(&["a/b"]), &now, Occasion::Landing);
+        let mut now = now();
+        now.insert(key("a/b/x.js", Mode::NonStrict), None);
+        now.insert(key("a/big/1.js", Mode::Strict), None);
+        let found = compare(TEXT, &now);
         assert_eq!(found.unexpected, []);
-        assert_eq!(found.passing, [("a/b/x.js".to_string(), Mode::NonStrict)]);
-        assert_eq!(found.gone, [("a/b/y.js".to_string(), Mode::Strict)]);
+        assert_eq!(found.passing, [key("a/b/x.js", Mode::NonStrict), key("a/big/1.js", Mode::Strict)]);
+        assert_eq!(found.gone, [""; 0]);
+        now.remove(&key("a/b/y.js", Mode::Strict));
+        now.remove(&key("a/big/2.js", Mode::Strict));
+        assert_eq!(compare(TEXT, &now).gone, ["a/b/y.js [strict]", "a/big/ with 6 runs, for it has 5"]);
+        let some = BTreeMap::from([(key("c/long.js", Mode::Module), cause(Status::Pass, "long"))]);
+        let planned = some.keys().cloned().collect();
+        let found = Expectations::read(TEXT).unwrap().compare(&slices(&["c"]), &planned, &some);
+        assert_eq!(found, Comparison::default());
     }
 
     /// spec 004 FR5: an explanation is about one way to go wrong. The run is expected as long as it says the
     /// same, and an update keeps the explanation exactly as long.
     #[test]
     fn explanations_are_of_one_way_to_go_wrong() {
-        let line = "fail a/x.js [strict] (docs/x.md): 1 is not 2";
-        let text = format!("run a\n\n{line}\nskip a/y.js [strict]: unsupported: z\n");
-        let expected = Expectations::read(&text).unwrap();
+        let expected = Expectations::read(TEXT).unwrap();
         assert_eq!(expected.explanations(), BTreeSet::from(["docs/x.md"]));
-        assert!(expected.print("test262", "latest").ends_with(&text));
-
-        let x = ("a/x.js".to_string(), Mode::Strict);
-        let run = |status, why: &str| {
-            let mut now = results(&[("a/y.js", Mode::Strict, Status::Skip)]);
-            now.insert(x.clone(), Verdict { status, why: why.into() });
-            now
-        };
+        let z = key("a/b/z.js", Mode::Strict);
         for (status, why, same) in [
             (Status::Fail, "1 is not 2", true),
-            (Status::Fail, "1 is not\n2 ", true),
+            (Status::Fail, "1 is\nnot 2 ", true),
             (Status::Fail, "1 is not 3", false),
             (Status::Crash, "1 is not 2", false),
         ] {
-            let now = run(status, why);
-            let unexpected = expected.compare(&slices(&["a"]), &now, Occasion::Landing).unexpected;
+            let mut now = now();
+            now.insert(z.clone(), cause(status, why));
+            let all = now.keys().cloned().collect();
             let mut updated = expected.clone();
-            let lost = updated.update(&slices(&["a"]), &now);
-            let changed = if same { vec![] } else { vec![x.clone()] };
-            assert_eq!((unexpected, lost), (changed.clone(), changed), "{why}");
-            assert_eq!(updated.print("test262", "latest").contains(line), same, "{why}");
+            let lost = updated.update(&slices(&["a"]), &all, &now);
+            let changed = if same { vec![] } else { vec![z.clone()] };
+            assert_eq!((compare(TEXT, &now).unexpected, lost), (changed.clone(), changed), "{why}");
+            assert_eq!(updated.explanations().is_empty(), !same, "{why}");
         }
-        for bad in ["fail a.js [strict] (docs/x.md)", "fail a.js [strict] (): x", "fail a.js [strict] (x: y"]
-        {
-            assert!(Expectations::read(bad).is_err(), "`{bad}` was accepted");
-        }
+        let directory = Expectations::read("skip (docs/y.md): x\n  a/ (3 runs)\n").unwrap();
+        assert_eq!(directory.explanations(), BTreeSet::from(["docs/y.md"]));
         // What a run says itself is no explanation, whatever it looks like.
-        let said = Expectations::read("fail a/x.js [strict]: got (docs/x.md): 3\n").unwrap();
+        let said = Expectations::read("fail: got (docs/x.md): 3\n  a/x.js [strict]\n").unwrap();
+        assert!(said.explanations().is_empty());
+        let said = Expectations::read("fail: (docs/x.md): 3\n  a/x.js [strict]\n").unwrap();
         assert!(said.explanations().is_empty());
     }
 
-    /// spec 004 FR5: updating writes what the slices gave and keeps the other lines.
+    /// spec 004 FR5: an update takes out what passes and puts in what does not, and leaves the other slices
+    /// alone. A directory is listed when every run in it is skipped for one reason, and else its tests.
     #[test]
-    fn update_rewrites_the_slices_that_ran() {
+    fn updates_replace_the_slices_that_ran() {
+        let all: BTreeSet<Key> = now().into_keys().collect();
+        let mut expected = Expectations::default();
+        expected.update(&slices(&["a", "c"]), &all, &now());
+        let unexplained = TEXT.replace(" (docs/x.md)", "");
+        assert_eq!(expected, Expectations::read(&unexplained).unwrap());
+
+        // One run of the directory passes: its tests are listed, and the directory inside it is still whole.
         let mut expected = Expectations::read(TEXT).unwrap();
-        let now = results(&[
-            ("a/b/x.js", Mode::NonStrict, Status::Crash),
-            ("a/b/x.js", Mode::Strict, Status::Pass),
+        let some = BTreeMap::from([
+            (key("a/big/1.js", Mode::NonStrict), None),
+            (key("a/big/1.js", Mode::Strict), cause(Status::Skip, "unsupported: BigInt")),
         ]);
-        expected.update(&slices(&["a/b"]), &now);
-        let text =
-            "run a/b\nrun c\n\ncrash a/b/x.js [non-strict]: new\ntimeout c/z.js [module]: out of steps\n";
-        assert!(expected.print("test262", "latest").ends_with(text));
-        expected.update(&slices(&["a"]), &BTreeMap::new());
+        assert!(expected.update(&slices(&["a/big/1.js"]), &all, &some).is_empty());
+        let printed = expected.print("", "");
+        let places = "  a/b/y.js [strict]\n  a/big/1.js [strict]\n  a/big/2.js [non-strict, strict]\n  \
+            a/big/in/3.js [non-strict, strict]\n";
+        assert!(printed.ends_with(places), "{printed}");
+        assert!(printed.contains("fail (docs/x.md): 1 is not 2\n  a/b/z.js [strict]\n"), "{printed}");
         assert_eq!(expected.slices, BTreeSet::from(["a".to_string(), "c".to_string()]));
+        // And with it skipped again, the directory.
+        let again = some.into_keys().map(|key| (key, cause(Status::Skip, "unsupported: BigInt"))).collect();
+        expected.update(&slices(&["a/big"]), &all, &again);
+        assert_eq!(expected, Expectations::read(TEXT).unwrap());
+
+        // A wider slice takes the place of the ones inside it.
+        let mut expected = Expectations::read("run a/b\nrun c\n").unwrap();
+        expected.update(&slices(&["a"]), &all, &now());
+        assert_eq!(expected.slices, BTreeSet::from(["a".to_string(), "c".to_string()]));
+    }
+
+    /// spec 004 FR5: what a commit adds is counted in runs, however the file writes them: a directory whose
+    /// tests were listed one by one adds nothing, and one that skips a run more adds one.
+    #[test]
+    fn added_runs_are_counted() {
+        let before = Expectations::read(TEXT).unwrap();
+        let counts = [Status::Fail, Status::Skip, Status::Pass, Status::Crash].map(|s| before.count(s));
+        assert_eq!(counts, [3, 7, 1, 0]);
+        let after = |from: &str, to: &str| {
+            assert!(TEXT.contains(from));
+            Expectations::read(&TEXT.replace(from, to)).unwrap().added(&before)
+        };
+        let one_by_one =
+            "  a/big/1.js [non-strict, strict]\n  a/big/2.js [strict]\n  a/big/in/ (2 runs)\n".to_string();
+        assert_eq!(after("  a/big/ (6 runs)\n", &one_by_one), 0);
+        assert_eq!(after("  a/b/x.js [non-strict, strict]\n", "  a/b/x.js [strict]\n"), 0);
+        assert_eq!(after("  a/b/x.js [non-strict, strict]\n", "  a/b/new.js [strict]\n"), 1);
+        assert_eq!(after("fail: wrong", "crash: wrong"), 2);
+        assert_eq!(after("  a/big/ (6 runs)\n", "  a/big/ (7 runs)\n"), 0);
+        let split = Expectations::read(&TEXT.replace("  a/big/ (6 runs)\n", &one_by_one)).unwrap();
+        // The seventh was not listed: `a/big/2.js` in the other mode.
+        assert_eq!(before.added(&split), 1);
     }
 }

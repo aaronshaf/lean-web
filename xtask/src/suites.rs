@@ -6,12 +6,12 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Budgets, Expectations, Limits, Occasion, Options, Program, Summary};
+use conformance::{Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary};
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
-use crate::lake;
 use crate::repo::{self, Repo};
+use crate::{lake, processes};
 
 /// The suites there are.
 pub const SUITES: &[&str] = &["test262"];
@@ -31,7 +31,7 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
     ensure!(suite == "test262", "the suite `{suite}` has no runner");
     let program = match args.value("runner") {
         Some(other) => {
-            ensure!(!args.flag("update"), "expectations are written from the Lean runner only");
+            ensure!(!args.flag("update"), "the expectations are written from the Lean runner only");
             println!("the results below are of the program {other}, not of the semantics");
             Program { path: other.into(), args: Vec::new() }
         }
@@ -41,7 +41,9 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         let read = |v: &str| v.parse().with_context(|| format!("--{name} is a number, not `{v}`"));
         args.value(name).map(read).transpose()
     };
+    let update = args.flag("update");
     let occasion = match args.value("budget") {
+        None if update || args.flag("last") => Occasion::Cycle,
         None => Occasion::Landing,
         Some(name) => {
             let names = Occasion::ALL.map(Occasion::name).join(" or ");
@@ -49,19 +51,22 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
             named.with_context(|| format!("--budget is {names}, not `{name}`"))?
         }
     };
-    let is_changed =
-        occasion != Occasion::Landing || ["steps", "seconds"].iter().any(|n| args.value(n).is_some());
-    ensure!(!args.flag("update") || !is_changed, "the expectations are written with the landing's budget");
+    let is_changed = ["steps", "seconds"].iter().any(|n| args.value(n).is_some());
+    ensure!(
+        !update || occasion == Occasion::Cycle && !is_changed,
+        "the expectations are written with the cycle's budget"
+    );
     let settings = Settings {
         log: log(repo, "test262", set, args.value("runner").is_none()),
         program,
         slices: slices.to_vec(),
         if_present: args.flag("if-present"),
+        last: args.flag("last"),
         jobs: number("jobs")?.unwrap_or(default_jobs()),
         occasion,
         steps: number("steps")?,
         seconds: number("seconds")?,
-        update: args.flag("update"),
+        update,
     };
     let summary = test262(repo, set, settings)?;
     Ok(Verdict::pass_if(summary.unexpected == 0))
@@ -73,6 +78,8 @@ pub struct Settings {
     pub log: PathBuf,
     pub slices: Vec<String>,
     pub if_present: bool,
+    /// Take the results from the log, and run nothing.
+    pub last: bool,
     pub jobs: u64,
     pub occasion: Occasion,
     /// Other limits than the occasion's budget has.
@@ -89,6 +96,7 @@ impl Settings {
             log: log(repo, suite, set, true),
             slices: Vec::new(),
             if_present: false,
+            last: false,
             jobs: default_jobs(),
             occasion: Occasion::Cycle,
             steps: None,
@@ -102,17 +110,24 @@ impl Settings {
 pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
     let versions = Versions::load(&repo.root)?;
     let set = versions.set(set)?;
-    let budgets =
-        std::fs::read_to_string(repo.path(BUDGETS)).with_context(|| format!("reading {BUDGETS}"))?;
-    let budgets = Budgets::read(&budgets).with_context(|| format!("reading {BUDGETS}"))?;
-    let budget = budgets.of(settings.occasion);
-    let steps = settings.steps.unwrap_or(budget.steps);
-    let time = Duration::from_secs(settings.seconds.unwrap_or(budget.seconds));
-    let limits = Limits { time, memory: budget.megabytes };
-    let cases = repo.path("target/conformance/protocol");
-    let wrong = conformance::check_protocol(&settings.program, limits, steps, &cases)?;
-    wrong.iter().for_each(|problem| println!("the runner's protocol: {problem}"));
-    ensure!(wrong.is_empty(), "the runner does not answer as spec 004 FR18 says; nothing else was run");
+    let budgets = budgets(repo)?;
+    let landing = limits(budgets.of(Occasion::Landing));
+    let budget = limits(budgets.of(settings.occasion));
+    let (limits, long) = if settings.steps.is_some() || settings.seconds.is_some() {
+        // What the command line says holds for every run.
+        let steps = settings.steps.unwrap_or(budget.steps);
+        let time = settings.seconds.map_or(budget.time, Duration::from_secs);
+        (Limits { steps, time, ..budget }, None)
+    } else {
+        let long = Long { limits: budget, jobs: at_once(budget.memory, processes::free_memory()) };
+        (landing, (settings.occasion == Occasion::Cycle).then_some(long))
+    };
+    if !settings.last {
+        let cases = repo.path("target/conformance/protocol");
+        let wrong = conformance::check_protocol(&settings.program, limits, &cases)?;
+        wrong.iter().for_each(|problem| println!("the runner's protocol: {problem}"));
+        ensure!(wrong.is_empty(), "the runner does not answer as spec 004 FR18 says; nothing else was run");
+    }
     conformance::run(&Options {
         suite: set.directory("test262")?,
         expectations: repo.path("tests/expectations/test262"),
@@ -121,14 +136,21 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         runner: settings.program,
         slices: settings.slices,
         if_present: settings.if_present,
+        last: settings.last,
         jobs: usize::try_from(settings.jobs)?,
         occasion: settings.occasion,
-        steps,
+        landing_steps: landing.steps,
         limits,
+        long,
         update: settings.update,
         log: settings.log,
         origin: origin(repo),
     })
+}
+
+fn budgets(repo: &Repo) -> Result<Budgets> {
+    let text = std::fs::read_to_string(repo.path(BUDGETS)).with_context(|| format!("reading {BUDGETS}"))?;
+    Budgets::read(&text).with_context(|| format!("reading {BUDGETS}"))
 }
 
 /// Where the results of a suite's last run are. Another runner than ours has a log of its own, so that
@@ -151,6 +173,7 @@ fn origin(repo: &Repo) -> String {
 fn report(repo: &Repo, set: &str) -> Result<Verdict> {
     let tags = repo::output(repo.command("git").args(["tag", "--list", "v*", "--sort=-version:refname"]))?;
     let release = tags.lines().next();
+    let landing = budgets(repo)?.of(Occasion::Landing).steps;
     for suite in SUITES {
         let file = format!("tests/expectations/{suite}/{set}.txt");
         let expected =
@@ -171,7 +194,7 @@ fn report(repo: &Repo, set: &str) -> Result<Verdict> {
         };
         let title = format!("{suite} with the version set `{set}`");
         let released = released.as_ref().map(|(tag, expected)| (*tag, expected));
-        println!("{}", conformance::report(&title, &log, &expected, released)?);
+        println!("{}", conformance::report(&title, &log, &expected, released, landing)?);
     }
     Ok(Verdict::Pass)
 }
@@ -184,6 +207,17 @@ pub fn lean_runner(repo: &Repo) -> Result<Program> {
     ensure!(lake::lake(repo, &["--quiet"], &[name])? == Verdict::Pass, "{name} does not build");
     let args = ["--host", "test262", "--batch"].map(str::to_string).to_vec();
     Ok(Program { path: repo.path(path), args })
+}
+
+fn limits(budget: &Budget) -> Limits {
+    Limits { steps: budget.steps, time: Duration::from_secs(budget.seconds), memory: budget.megabytes }
+}
+
+/// How many runs go at once when each may take this many megabytes: they get half of what is free, and there
+/// is always one.
+fn at_once(megabytes: u64, free: Option<u64>) -> usize {
+    let runs = free.map_or(1, |free| free / 2 / megabytes.max(1));
+    usize::try_from(runs).unwrap_or(1).max(1)
 }
 
 /// One runner per processor.
@@ -199,9 +233,16 @@ mod tests {
     /// 002 FR10) even when one of them hangs.
     #[test]
     fn the_committed_budgets_are_read() {
-        let repo = Repo::find().unwrap();
-        let budgets = Budgets::read(&std::fs::read_to_string(repo.path(BUDGETS)).unwrap()).unwrap();
+        let budgets = budgets(&Repo::find().unwrap()).unwrap();
         assert!(budgets.of(Occasion::Landing).seconds <= 150);
+    }
+
+    /// spec 004 FR10: long runs get half of the free memory, and one always goes.
+    #[test]
+    fn long_runs_share_the_memory() {
+        assert_eq!(at_once(4096, Some(206 * 1024)), 25);
+        assert_eq!([Some(4096), Some(0), None].map(|free| at_once(4096, free)), [1, 1, 1]);
+        assert!(processes::free_memory().is_none_or(|free| free > 0));
     }
 
     /// spec 004 FR14: the scoreboard reads the results of the Lean runner. Those of any other program,

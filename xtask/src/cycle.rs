@@ -125,8 +125,8 @@ const PROBES: usize = 12;
 /// One probe for each reason that runs of a suite gave: the runs that say the same were probably broken
 /// together, and one of them stands for all.
 fn of_reasons(suite: &str, set: &str, reasons: &[Reason]) -> Vec<Probe> {
-    let probe = |Reason { status, why, runs, test }: &Reason| Probe {
-        what: format!("{suite}: {runs} runs: {}: {why}\n  tried with {test}", status.name()),
+    let probe = |Reason { cause, runs, test }: &Reason| Probe {
+        what: format!("{suite}: {runs} runs: {cause}\n  tried with {test}"),
         line: Line::xtask(&[
             "conformance",
             suite,
@@ -402,6 +402,8 @@ fn is_ours(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use conformance::{Cause, Status, Verdict};
+
     use super::*;
 
     /// spec 004 FR10: the cycle has everything a landing can ask for, `replay`, and every suite with its
@@ -428,11 +430,9 @@ mod tests {
     /// first, and one for each module.
     #[test]
     fn probes_are_command_lines() {
-        let reason = |why: &str, runs, test: &str| Reason {
-            status: conformance::Status::Fail,
-            why: why.into(),
-            runs,
-            test: test.into(),
+        let reason = |why: &str, runs, test: &str| {
+            let verdict = Verdict { status: Status::Fail, why: why.into() };
+            Reason { cause: Cause::of(&verdict, None, 0).unwrap(), runs, test: test.into() }
         };
         let reasons = [reason("x", 9, "a/b.js"), reason("y", 1, "c.js")];
         let mut probes = of_reasons("test262", "latest", &reasons);

@@ -1,10 +1,13 @@
 //! From how a run ended to its status (spec 004 FR1, FR4, FR17), as test262's INTERPRETING.md
 //! defines passing.
 
+use serde::{Deserialize, Serialize};
+
 use crate::metadata::{Flag, Metadata, Phase};
 use crate::runner::{Answer, AsyncEnd, Completion, Outcome, Thrown, excerpt};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Status {
     Pass,
     /// A wrong answer.

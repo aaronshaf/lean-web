@@ -1,9 +1,10 @@
 //! The rules on commits (spec 002 FR7, FR15; spec 004 FR5): each names what it serves, a fix says
 //! what else was looked at and brings a test, and an added expectation is explained.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result};
+use conformance::Expectations;
 
 use crate::citations;
 use crate::diff::{self, Added};
@@ -18,6 +19,8 @@ pub struct Commit {
     pub message: String,
     pub parents: usize,
     pub added: Vec<Added>,
+    /// How many more runs its expectations files list than those of the commit before it.
+    pub expected: usize,
 }
 
 /// The commits a branch adds to `base`, oldest first.
@@ -31,9 +34,23 @@ pub fn since(repo: &Repo, base: &str) -> Result<Vec<Commit>> {
         let mut next = || parts.next().context("reading the commit log");
         let (hash, parents, message) = (next()?.to_string(), next()?, next()?.trim().to_string());
         let added = diff::added(repo, &["show", "--format=", &hash])?;
-        commits.push(Commit { hash, message, parents: parents.split_whitespace().count(), added });
+        let expected = expected(repo, &hash, &added)?;
+        commits.push(Commit { hash, message, parents: parents.split_whitespace().count(), added, expected });
     }
     Ok(commits)
+}
+
+/// How many runs a commit adds to the expectations. The lines say it only together: when one test of a
+/// directory passes, many lines replace one and nothing is added.
+fn expected(repo: &Repo, commit: &str, added: &[Added]) -> Result<usize> {
+    let files: BTreeSet<&str> =
+        added.iter().map(|line| line.path.as_str()).filter(|path| is_expectations(path)).collect();
+    let at = |revision: &str, path: &str| -> Result<Expectations> {
+        // A new file, and one of an older format, had nothing.
+        let text = repo::output(repo.command("git").args(["show", &format!("{revision}:{path}")]));
+        Ok(text.ok().and_then(|text| Expectations::read(&text).ok()).unwrap_or_default())
+    };
+    files.into_iter().map(|path| Ok(at(commit, path)?.added(&at(&format!("{commit}^"), path)?))).sum()
 }
 
 /// Whether the branch starts at the newest main branch this checkout knows.
@@ -69,10 +86,10 @@ pub fn check(commits: &[Commit], specs: &BTreeMap<u16, Spec>) -> Vec<Finding> {
                 find("is a fix that adds no test citing a requirement (spec 002 FR7)".to_string());
             }
         }
-        let expectations = commit.added.iter().filter(|a| is_expectation(a)).count();
-        if expectations > 0 && !explains_expectations(&commit.message) {
+        if commit.expected > 0 && !explains_expectations(&commit.message) {
             find(format!(
-                "adds {expectations} expectations without an `Expectations:` line that says why and names a requirement or DIFFERENCES.md (spec 004 FR5)"
+                "adds {} runs to the expectations without an `Expectations:` line that says why and names a requirement or DIFFERENCES.md (spec 004 FR5)",
+                commit.expected
             ));
         }
     }
@@ -104,13 +121,8 @@ fn adds_a_test(added: &Added) -> bool {
     comment.is_some_and(|c| c.trim_start().starts_with("spec ") && !citations::citations(c).is_empty())
 }
 
-/// A line of an expectations file for a run that does not pass.
-fn is_expectation(added: &Added) -> bool {
-    added.path.starts_with("tests/expectations/")
-        && added.path.ends_with(".txt")
-        && !added.text.trim().is_empty()
-        && !added.text.starts_with('#')
-        && !added.text.starts_with("run ")
+fn is_expectations(path: &str) -> bool {
+    path.starts_with("tests/expectations/") && path.ends_with(".txt")
 }
 
 fn explains_expectations(message: &str) -> bool {
@@ -131,6 +143,11 @@ mod tests {
 
     /// What is wrong with one commit that adds one line to each of `files`; `§` stands for `spec`.
     fn findings(message: &str, files: &[(&str, &str)]) -> Vec<String> {
+        findings_with(message, files, 0)
+    }
+
+    /// The same, when it adds this many runs to the expectations.
+    fn findings_with(message: &str, files: &[(&str, &str)], expected: usize) -> Vec<String> {
         let (specs, _) = specs::read(&Tree::of(&[("specs/901-demo/spec.md", SPEC)]));
         let line = |(path, text): &(&str, &str)| Added {
             path: path.to_string(),
@@ -142,6 +159,7 @@ mod tests {
             message: message.replace('§', "spec"),
             parents: 1,
             added: files.iter().map(line).collect(),
+            expected,
         };
         check(&[commit], &specs).into_iter().map(|f| f.message).collect()
     }
@@ -158,7 +176,8 @@ mod tests {
         assert_refused(&findings("Add x", &[]), "names no requirement");
         assert_refused(&findings("Plan § 901", &[]), "names no requirement");
         assert_refused(&findings("Add x (§ 901 FR1, FR2)", &[]), "FR2, which does not exist");
-        let merge = Commit { hash: "abc".into(), message: "Merge".into(), parents: 2, added: vec![] };
+        let merge =
+            Commit { hash: "abc".into(), message: "Merge".into(), parents: 2, added: vec![], expected: 0 };
         assert!(check(&[merge], &BTreeMap::new())[0].message.contains("is a merge"));
     }
 
@@ -181,17 +200,15 @@ mod tests {
     /// spec 004 FR5: a commit that adds an expectation says why and what explains it.
     #[test]
     fn added_expectations_are_explained() {
-        let line = ("tests/expectations/test262/latest.txt", "fail a.js [strict]: 1 is not 2");
-        let slice = ("tests/expectations/test262/latest.txt", "run language/asi");
-        assert_eq!(findings("Run asi (§ 901 FR1)", &[slice]), Vec::<String>::new());
-        assert_refused(&findings("Run asi (§ 901 FR1)", &[line]), "adds 1 expectations");
-        assert_refused(
-            &findings("Run asi (§ 901 FR1)\n\nExpectations: not yet.", &[line]),
-            "adds 1 expectations",
-        );
+        let found = |message: &str, runs| findings_with(message, &[], runs);
+        assert_eq!(found("Run asi (§ 901 FR1)", 0), Vec::<String>::new());
+        assert_refused(&found("Run asi (§ 901 FR1)", 3), "adds 3 runs");
+        assert_refused(&found("Run asi (§ 901 FR1)\n\nExpectations: not yet.", 3), "adds 3 runs");
         for why in ["no classes yet\n(§ 901 FR1).", "see DIFFERENCES.md."] {
-            let message = format!("Run asi (§ 901 FR1)\n\nExpectations: {why}");
-            assert_eq!(findings(&message, &[line]), Vec::<String>::new());
+            assert_eq!(
+                found(&format!("Run asi (§ 901 FR1)\n\nExpectations: {why}"), 3),
+                Vec::<String>::new()
+            );
         }
     }
 }

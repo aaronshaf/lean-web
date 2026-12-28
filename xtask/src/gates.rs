@@ -139,13 +139,16 @@ pub fn versions_check(repo: &Repo, args: &Args) -> Result<Verdict> {
     steps.step("lean: every library builds", || lake::build_all(repo));
     for set in versions.sets() {
         steps.step(&format!("{}: inputs", set.name), || fetch::bring_set(repo, &versions, set, &[], true));
-        steps.step(&format!("{}: test262", set.name), || test262(repo, set.name, &BTreeSet::new()));
+        steps.step(&format!("{}: test262", set.name), || {
+            let summary = suites::test262(repo, set.name, Settings::whole(repo, "test262", set.name)?)?;
+            Ok(Verdict::pass_if(summary.unexpected == 0))
+        });
     }
     Ok(steps.finish("versions --check", None))
 }
 
-/// Slices of test262, or without any all that the expectations name: nothing unexpected, and no line left
-/// in the expectations that is not true any more (spec 004 FR5).
+/// Slices of test262, with a landing's budget: nothing unexpected, and no line left in the expectations that is
+/// not true any more (spec 004 FR5).
 fn test262(repo: &Repo, set: &str, slices: &BTreeSet<String>) -> Result<Verdict> {
     let whole = Settings::whole(repo, "test262", set)?;
     let settings =

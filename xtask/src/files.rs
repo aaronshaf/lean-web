@@ -215,18 +215,18 @@ mod tests {
     /// is no page, no requirement and not `after` a version of the file's own set.
     #[test]
     fn explanations_of_expectations_exist() {
-        let requirement = "fail a.js [strict] (§ 901 FR1): x".replace('§', "spec");
+        let requirement = "fail (§ 901 FR1): x\n  a.js [strict]".replace('§', "spec");
         let sets = [("latest", ["es2026"]), ("older", ["es2025"])].map(|(set, picks)| (set, picks.into()));
         let sets = BTreeMap::from(sets);
         for (line, refused) in [
-            ("fail a.js [strict] (docs/a.md): x", false),
+            ("fail (docs/a.md): x\n  a.js [strict]", false),
             (requirement.as_str(), false),
-            ("fail a.js [strict]: x", false),
-            ("fail a.js [strict] (after es2026): x", false),
-            ("fail a.js [strict] (after es2025): x", true),
-            ("fail a.js [strict] (after): x", true),
-            ("fail a.js [strict] (docs/b.md): x", true),
-            ("fail a.js [strict] (a gap in the standard): x", true),
+            ("fail: x\n  a.js [strict]", false),
+            ("fail (after es2026): x\n  a.js [strict]", false),
+            ("fail (after es2025): x\n  a.js [strict]", true),
+            ("fail (after): x\n  a.js [strict]", true),
+            ("fail (docs/b.md): x\n  a.js [strict]", true),
+            ("fail (a gap in the standard): x\n  a.js [strict]", true),
             ("fails a.js [strict]: x", true),
         ] {
             let tree = Tree::of(&[("tests/expectations/suite/latest.txt", line), ("docs/a.md", "")]);

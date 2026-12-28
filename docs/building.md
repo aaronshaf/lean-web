@@ -26,7 +26,8 @@ cargo xtask full-check --landing
 - `cargo xtask spec-check` checks the specs and every citation of them; `--coverage` says how each requirement's verification stands.
 - `cargo xtask axioms` says what every theorem rests on, and `cargo xtask replay` has the kernel check every module again.
 - `cargo xtask conformance test262 language/statements/if` runs a slice of test262, or one file of it. Every run's result is in `target/conformance/`.
-- `tests/expectations/test262/latest.txt` lists the slices that run and every run in them that does not pass; anything else that does not pass fails a landing, and so does a line that is no longer true. `--update` writes it from a run. A commit that adds lines says why, after `Expectations:`.
+- `tests/expectations/test262/latest.txt` lists what runs, and every run that does not pass, under what it says. Anything else that does not pass fails a landing, and so does a line that is no longer true. `--update` writes it from a run with the cycle's budget, in which what is listed as `long` or `timeout` keeps its line unless its directory is named; `--last --update` writes it from the results of the last run. A commit that adds runs says why, after `Expectations:`.
+- `cargo xtask conformance --report` is the scoreboard of the last run of everything: how many runs pass in each part, and every reason why others do not, with its count.
 - `cargo xtask differential node --numbers` compares the exact Numbers with Node's on random calculations. It shows each difference as `--case` takes it, to try that one again.
 - `cargo xtask pre-push` is everything fast, before a branch is handed over. It ends with `public-check`, which needs a list of private words that is not in the repository; `--no-public-check` leaves that to whoever pushes.
 

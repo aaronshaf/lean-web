@@ -8,6 +8,7 @@
 mod budget;
 mod expectations;
 mod judge;
+mod log;
 mod metadata;
 mod protocol;
 mod report;
@@ -16,9 +17,9 @@ mod runs;
 mod suite;
 
 pub use budget::{Budget, Budgets, Occasion};
-pub use expectations::Expectations;
-pub use judge::Status;
+pub use expectations::{Cause, Expectations};
+pub use judge::{Status, Verdict};
 pub use protocol::check as check_protocol;
 pub use report::report;
 pub use runner::{Limits, Program};
-pub use suite::{Options, Reason, Summary, run, show_counts};
+pub use suite::{Long, Options, Reason, Summary, run, show_counts};

@@ -18,10 +18,11 @@ pub struct Program {
     pub args: Vec<String>,
 }
 
-/// What stops a run from outside. The step budget in the request stops it from inside, at the same
-/// step on every machine; these are behind it.
+/// What stops a run. The steps stop it from inside, at the same step on every machine; time and memory are
+/// behind them, and stop it from outside.
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
+    pub steps: u64,
     pub time: Duration,
     /// Resident memory of the runner, in MiB. Checked where `/proc` exists.
     pub memory: u64,
@@ -90,6 +91,17 @@ pub enum Outcome {
     OutOfMemory(u64),
     /// The runner ended, or wrote something that is not an answer.
     Broken(String),
+}
+
+impl Outcome {
+    /// Whether a limit ended the run: with more of everything, it might say something else.
+    pub fn is_cut_short(&self) -> bool {
+        match self {
+            Outcome::Answer(answer) => answer.completion == Completion::OutOfSteps,
+            Outcome::OutOfTime | Outcome::OutOfMemory(_) => true,
+            Outcome::Broken(_) => false,
+        }
+    }
 }
 
 /// One runner at a time, started when it is needed.
@@ -253,7 +265,7 @@ mod tests {
     fn stand_in(script: &str) -> Worker {
         let script = format!("while read -r line; do {script}; done");
         let program = Program { path: "sh".into(), args: vec!["-c".into(), script] };
-        Worker::new(program, Limits { time: Duration::from_millis(400), memory: 4096 })
+        Worker::new(program, Limits { steps: 1, time: Duration::from_millis(400), memory: 4096 })
     }
 
     fn request() -> Request {
@@ -321,7 +333,7 @@ mod tests {
         assert!(matches!(nonsense.ask(&request()).unwrap(), Outcome::Broken(why) if why.contains("`hello`")));
         if memory(std::process::id()).is_some() {
             let mut big = stand_in("exec sleep 5");
-            big.limits = Limits { time: Duration::from_secs(5), memory: 0 };
+            big.limits = Limits { steps: 1, time: Duration::from_secs(5), memory: 0 };
             assert!(matches!(big.ask(&request()).unwrap(), Outcome::OutOfMemory(_)));
         }
     }
@@ -345,7 +357,7 @@ mod tests {
     #[test]
     fn a_missing_runner_is_an_error() {
         let program = Program { path: "/no/such/runner".into(), args: vec![] };
-        let limits = Limits { time: Duration::from_secs(1), memory: 1 };
+        let limits = Limits { steps: 1, time: Duration::from_secs(1), memory: 1 };
         assert!(Worker::new(program, limits).ask(&request()).is_err());
     }
 }

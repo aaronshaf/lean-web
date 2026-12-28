@@ -47,6 +47,13 @@ fn largest(pid: u32) -> Option<Largest> {
     Some(Largest { name, megabytes: peak(&status)? })
 }
 
+/// The memory that new programs can have, in MiB.
+pub fn free_memory() -> Option<u64> {
+    let memory = fs::read_to_string("/proc/meminfo").ok()?;
+    let line = memory.lines().find_map(|line| line.strip_prefix("MemAvailable:"))?;
+    Some(line.trim().strip_suffix(" kB")?.trim().parse::<u64>().ok()? / 1024)
+}
+
 /// The peak of the resident memory in a `/proc/<pid>/status`, in MiB.
 fn peak(status: &str) -> Option<u64> {
     let line = status.lines().find_map(|line| line.strip_prefix("VmHWM:"))?;

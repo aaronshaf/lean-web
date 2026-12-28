@@ -102,12 +102,12 @@ const CASES: &[Case] = &[
 
 /// Ask every case, twice in one batch and once in the one-shot form, and say what is wrong. The files
 /// are written to `directory`.
-pub fn check(batch: &Program, limits: Limits, steps: u64, directory: &Path) -> Result<Vec<String>> {
+pub fn check(batch: &Program, limits: Limits, directory: &Path) -> Result<Vec<String>> {
     std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
     let mut worker = Worker::new(batch.clone(), limits);
     let mut wrong = Vec::new();
     let requests: Vec<Request> =
-        CASES.iter().map(|case| write(case, steps, directory)).collect::<Result<_>>()?;
+        CASES.iter().map(|case| write(case, limits.steps, directory)).collect::<Result<_>>()?;
     // One batch of all the cases, then all again: a case must not change the answers after it.
     let first: Vec<Outcome> = requests.iter().map(|request| worker.ask(request)).collect::<Result<_>>()?;
     for ((case, request), first) in CASES.iter().zip(&requests).zip(first) {
@@ -207,9 +207,9 @@ mod tests {
             "if [ $# = 0 ]; then while read -r line; do echo '{answer}'; done; else echo '{answer}'; fi"
         );
         let runner = Program { path: "sh".into(), args: vec!["-c".into(), script, "runner".into()] };
-        let limits = Limits { time: Duration::from_secs(5), memory: 4096 };
+        let limits = Limits { steps: 100, time: Duration::from_secs(5), memory: 4096 };
         let directory = std::env::temp_dir().join(format!("slean-ts-protocol-{}", std::process::id()));
-        let wrong = check(&runner, limits, 100, &directory).unwrap();
+        let wrong = check(&runner, limits, &directory).unwrap();
         std::fs::remove_dir_all(&directory).unwrap();
         let is_wrong = |case: &Case| wrong.iter().any(|w| w.starts_with(&format!("{}: ", case.name)));
         let right: Vec<&str> = CASES.iter().filter(|c| !is_wrong(c)).map(|c| c.name).collect();

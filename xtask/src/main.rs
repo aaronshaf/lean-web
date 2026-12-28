@@ -180,7 +180,14 @@ pub const COMMANDS: &[Command] = &[
         ],
         args: &[
             VERSIONS,
-            Arg::Flag { name: "update", help: "write the expectations of the slices from this run" },
+            Arg::Flag {
+                name: "update",
+                help: "write the expectations of the slices from this run, which has the cycle's budget",
+            },
+            Arg::Flag {
+                name: "last",
+                help: "take the results of the last run instead of running, for example to --update from them",
+            },
             Arg::Flag {
                 name: "report",
                 help: "print the scoreboard of every suite from its last run, and run nothing",

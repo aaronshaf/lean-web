@@ -5,12 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::metadata::{Flag, Metadata};
 
 /// How a run executes its test.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Mode {
     NonStrict,
     Strict,
@@ -91,6 +92,8 @@ pub struct Skips {
     directories: BTreeMap<String, String>,
     /// The first edition that has a feature, for the features newer than some edition we keep.
     editions: BTreeMap<String, String>,
+    /// Features that are in no edition, although test262 does not say that they are proposed.
+    foreign: BTreeMap<String, String>,
     /// Features that are in no published edition.
     proposals: BTreeSet<String>,
     /// Every feature test262 knows.
@@ -101,6 +104,7 @@ pub struct Skips {
 #[serde(deny_unknown_fields)]
 struct SkipList {
     directories: BTreeMap<String, String>,
+    features: BTreeMap<String, String>,
     editions: BTreeMap<String, Vec<String>>,
 }
 
@@ -111,6 +115,7 @@ impl Skips {
         let mut skips = Skips {
             directories: list.directories,
             editions: BTreeMap::new(),
+            foreign: list.features,
             proposals: BTreeSet::new(),
             known: BTreeSet::new(),
         };
@@ -133,29 +138,34 @@ impl Skips {
             }
         }
         for (edition, features) in list.editions {
-            for feature in features {
-                ensure!(
-                    skips.known.contains(&feature),
-                    "the skip list names `{feature}`, which test262 does not"
-                );
-                skips.editions.insert(feature, edition.clone());
-            }
+            skips.editions.extend(features.into_iter().map(|feature| (feature, edition.clone())));
+        }
+        for feature in skips.editions.keys().chain(skips.foreign.keys()) {
+            ensure!(skips.known.contains(feature), "the skip list names `{feature}`, which test262 does not");
         }
         Ok(skips)
+    }
+
+    /// Why a test is not run for where it is.
+    pub fn directory(&self, test: &str) -> Option<&str> {
+        let is_inside =
+            |directory: &str| test.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/'));
+        self.directories.iter().find(|(directory, _)| is_inside(directory)).map(|(_, why)| why.as_str())
     }
 
     /// Why a test is not run with this edition of ECMA-262, if it is not. This is the one place
     /// where editions are compared; their names sort by year.
     pub fn reason(&self, test: &str, metadata: &Metadata, edition: &str) -> Result<Option<String>> {
-        for (directory, why) in &self.directories {
-            if test.strip_prefix(directory.as_str()).is_some_and(|rest| rest.starts_with('/')) {
-                return Ok(Some(why.clone()));
-            }
+        if let Some(why) = self.directory(test) {
+            return Ok(Some(why.to_string()));
         }
         for feature in &metadata.features {
             ensure!(self.known.contains(feature), "unknown feature `{feature}`");
             if self.proposals.contains(feature) {
                 return Ok(Some(format!("{feature} is a proposal")));
+            }
+            if let Some(why) = self.foreign.get(feature) {
+                return Ok(Some(why.clone()));
             }
             if let Some(first) = self.editions.get(feature).filter(|first| first.as_str() > edition) {
                 return Ok(Some(format!("{feature} is in {first}")));
@@ -203,7 +213,8 @@ mod tests {
 
     const FEATURES: &str = "## Proposed language features\n#\n# text\n\n# A\n## a note\ndecorators\n\
         ## Standard language features\nTemporal\nlet  # a comment\n## Test-Harness Features\nIsHTMLDDA\n";
-    const LIST: &str = "[directories]\nintl402 = \"no ECMA-402\"\n[editions]\nes2027 = [\"Temporal\"]\n";
+    const LIST: &str = "[directories]\nintl402 = \"no ECMA-402\"\n[features]\nIsHTMLDDA = \"only browsers have it\"\n\
+        [editions]\nes2027 = [\"Temporal\"]\n";
 
     /// spec 004 FR1: a test with the flags `module` and `raw` is a module without the harness. One of
     /// test262's two expects an error of the resolution phase, which only a module has.
@@ -224,6 +235,7 @@ mod tests {
         assert_eq!(reason("a.js", "features: [let, Temporal]", "es2026").unwrap(), "Temporal is in es2027");
         assert_eq!(reason("a.js", "features: [Temporal]", "es2027"), None);
         assert_eq!(reason("a.js", "features: [decorators]", "es2027").unwrap(), "decorators is a proposal");
+        assert_eq!(reason("a.js", "features: [IsHTMLDDA]", "es2027").unwrap(), "only browsers have it");
         assert_eq!(reason("intl402/a.js", "features: [let]", "es2026").unwrap(), "no ECMA-402");
         assert_eq!(reason("intl402x/a.js", "features: [let]", "es2026"), None);
         assert!(reason("a.js", "flags: [CanBlockIsFalse]", "es2026").is_some());
@@ -234,6 +246,7 @@ mod tests {
     #[test]
     fn skip_list_names_known_features() {
         assert!(Skips::read(&LIST.replace("Temporal", "Temporel"), FEATURES).is_err());
+        assert!(Skips::read(&LIST.replace("IsHTMLDDA", "IsHTMLDDB"), FEATURES).is_err());
         assert!(Skips::read(LIST, &FEATURES.replace("## Proposed", "## Suggested")).is_err());
     }
 }

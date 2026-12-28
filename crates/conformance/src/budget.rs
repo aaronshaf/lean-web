@@ -7,10 +7,10 @@ use serde::Deserialize;
 /// What the runs of a suite are for, which says how long they may take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Occasion {
-    /// A landing waits for them. The expectations are written for this budget.
+    /// A landing waits for them. A run that is known to need more is left to the cycle.
     Landing,
-    /// Nobody waits for them, so the budget is large enough for every run that has to pass. A line that says
-    /// `timeout` is about the landing's budget: here, that run has to pass.
+    /// Nobody waits for them, so the budget is large enough for every run that has to pass. The expectations
+    /// are written from such runs.
     Cycle,
 }
 
