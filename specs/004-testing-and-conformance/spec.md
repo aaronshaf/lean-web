@@ -246,7 +246,7 @@ The suites of the sub-projects are cases of their crates (spec 060 FR3), and the
 | `<engine> --intl` | calls of ECMA-402's constructors and functions, over option values, boundary values and every locale of the profile | the exact strings, the parts and the resolved options (spec 017 FR25) | to be built |
 | `node --env` | module graphs, timers, `nextTick`, promises, scripts on a file system | the output, the effects, the file system at the end and the exit code; where Node may choose the order, the semantics is given the one that Node took (spec 021 FR12) | to be built |
 | `<browser>` | DOM programs | the DOM after each task, the listeners that ran with their events and phases, the effects, the console (spec 020 FR14) | to be built |
-| `<browser> --layout` | pages with styles, in pinned fonts | the computed style and the geometry of every element after each frame (spec 022 FR8) | to be built |
+| `<browser> --layout` | pages with styles, in pinned fonts | the computed style and the geometry of every element after each frame (spec 022 FR18) | to be built |
 | `<browser> --audio` | graphs of an `OfflineAudioContext` | every sample, within the profile's tolerance (spec 027) | to be built |
 | `<browser> --media` | pages with media elements and their sources, over recorded files | the order of the events and the states of the elements (spec 027) | to be built |
 | `<browser> --policies` | pages with policies of every kind, and what they may and may not do | which requests, scripts and accesses go through, the reports and the names of the errors (spec 029 FR23) | to be built |

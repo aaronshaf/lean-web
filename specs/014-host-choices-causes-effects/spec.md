@@ -36,7 +36,7 @@ inductive Effect where
   | forcedLayout (api : String)                                    -- a read that brought style and
                                                                    -- layout up to date (spec 020 FR15)
   | layoutShift (score : Rat)                                      -- as Layout Instability scores it
-                                                                   -- (spec 022 FR7)
+                                                                   -- (spec 022 FR17)
   | draw (target : Nat) (op : String)                              -- canvas, WebGL, WebGPU, frames,
                                                                    -- playback (spec 023)
   | send (channel : Nat) (bytes : ByteArray)                       -- WebSocket, WebTransport, data

@@ -37,7 +37,7 @@ Milestones follow spec 001 FR10's order. Each ends when all its exit criteria ho
 - **M9 — Web platform, phase 2.** Spec 020's phase 2: origins, CORS, credentials and cookies, shadow trees, `XMLHttpRequest`, history and navigation, ranges and traversal, forms. Exit: spec 020 FR11's phase-2 WPT directories green against their expectations; `xtask differential webkit` running in the cycle.
 - **M10 — Workers, storage and networking.** Spec 024 FR1–FR7 with ECMA-262's memory model. Exit: spec 024 FR10's directories for workers, service workers, messaging, WebSocket, EventSource, IndexedDB, storage, cookies, Web Crypto and files green against their expectations; the memory model's litmus cases find every allowed outcome and no other.
 - **M11 — Style.** Spec 022's first phase: CSS syntax, selectors, the cascade, values, the CSSOM, media queries, exact invalidation. Exit: their WPT directories green against their expectations; `getComputedStyle` equal to Chromium's on generated pages in the cycle.
-- **M12 — Layout and rendering.** Spec 022's second and third phases. Exit: the layout directories of spec 022 FR9 green against their expectations; `xtask differential chromium --layout` and `firefox --layout` in the cycle; `theorem Visual.no_shift_above_fold` checked on a sample page.
+- **M12 — Layout and rendering.** Spec 022's second and third phases. Exit: the layout directories of spec 022 FR22 green against their expectations; `xtask differential chromium --layout` and `firefox --layout` in the cycle; `theorem Visual.no_shift_above_fold` checked on a sample page.
 - **M13 — Devices and the inventory.** Spec 024 FR8–FR9. Exit: spec 024 FR10's directories for devices and permissions green against their expectations; `xtask web-apis --inventory` lists every interface with the spec that models it.
 - **M14 — WebAssembly.** Spec 016. Exit: the core specification's test suite and WPT's `wasm` green against their expectations; `xtask differential node --wasm` in the cycle.
 - **M15 — Intl.** Spec 017. Exit: test262's `intl402` green against its expectations under each engine profile's CLDR.
@@ -70,7 +70,7 @@ Each lane owns directories and specs; others touch them only for small interface
 - **web-loop**: the HTML event loop, timers, messaging, user input, rendering opportunities (spec 020 FR5–FR7). Active from M1 (the slice generated from the standards, DEC-4), fully from M3.
 - **web-net**: Fetch, URL, Encoding, storage, resource loading, navigation (spec 020 FR8–FR10). Active from M3.
 - **css**: `lean/Web/Css/`, the CSS standards' transcriptions, style and the CSSOM (spec 022 FR1–FR3). Active from M11.
-- **layout**: `lean/Web/Layout/`, layout, fonts and text, rendering, visual stability (spec 022 FR4–FR11). Active from M12.
+- **layout**: `lean/Web/Layout/`, layout, fonts and text, rendering, visual stability (spec 022 FR7–FR20). Active from M12.
 - **graphics**: `lean/Web/Graphics/`, canvas, images in documents, SVG and frames (spec 023). Active from M18.
 - **web-apis**: `lean/Web/Apis/`, workers, shared memory, messaging across agents, WebSocket and the other networking APIs, storage, Web Crypto, files, devices and the API inventory (spec 024). Active from M10.
 - **gpu**: `lean/Web/Gpu/`, WebGL and WebGPU (spec 026). Active from M19.
