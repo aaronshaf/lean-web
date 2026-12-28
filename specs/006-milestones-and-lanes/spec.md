@@ -95,11 +95,11 @@ The interfaces between them are spec 011's model, machine and host seam (`HostOp
 |---|---|---|
 | FR1 | `review: milestone exit criteria checked by their commands` | review |
 | FR2 | `TODO xtask owners --check` (every directory listed in `OWNERS.toml`, generated from this spec) | integration |
-| FR3 | `TODO xtask spec-check` (a lane's spec has `plan.md` once code cites it) | integration |
+| FR3 | `xtask spec-check` (a lane's spec has `plan.md` once a test protects it) | integration |
 | FR4 | `review` | review |
 | FR5 | `review: interface types and theorem statements appear in the owning spec` | review |
 | FR6 | `review` | review |
-| FR7 | `TODO xtask spec-check` | integration |
+| FR7 | `xtask spec-check`; `active_specs_need_resolving_entries` | integration, unit |
 | FR8 | `review` | review |
 | FR9 | `review` | review |
 | FR10 | `review: every commit on main was landed by the coordinator` | review |

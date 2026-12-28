@@ -1,9 +1,9 @@
 //! The repository the command runs in: where it is, and running programs in it.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, bail};
 
 /// The checkout `cargo xtask` runs in.
 #[derive(Clone, Debug)]
@@ -26,6 +26,10 @@ impl Repo {
         Ok(Repo { root: root.to_path_buf() })
     }
 
+    pub fn path(&self, relative: impl AsRef<Path>) -> PathBuf {
+        self.root.join(relative)
+    }
+
     /// A program to run at the root of the checkout.
     pub fn command(&self, program: &str) -> Command {
         let mut command = Command::new(program);
@@ -39,6 +43,16 @@ pub fn run(command: &mut Command) -> Result<bool> {
     let shown = show(command);
     let status = command.status().with_context(|| format!("running `{shown}`"))?;
     Ok(status.success())
+}
+
+/// Run a command and return its standard output; an error, with its standard error, if it fails.
+pub fn output(command: &mut Command) -> Result<String> {
+    let shown = show(command);
+    let out = command.output().with_context(|| format!("running `{shown}`"))?;
+    if !out.status.success() {
+        bail!("`{shown}` failed ({}): {}", out.status, String::from_utf8_lossy(&out.stderr).trim());
+    }
+    String::from_utf8(out.stdout).with_context(|| format!("`{shown}` printed text that is not UTF-8"))
 }
 
 fn show(command: &Command) -> String {

@@ -57,7 +57,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
 | FR9 | `TODO xtask replay`, `TODO xtask axioms` | proof |
 | FR10 | `TODO xtask full-check --landing` (prints wall time; fails past 5 minutes), `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration |
-| FR11 | `TODO xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
+| FR11 | `xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
 | FR12 | `TODO xtask bench` | integration |
 | FR13 | `TODO xtask mutate` | integration |
 | FR14 | `TODO xtask conformance --report` | integration |

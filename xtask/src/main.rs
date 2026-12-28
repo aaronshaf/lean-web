@@ -4,29 +4,43 @@
 //! `COMMANDS` is the table of commands; a command is added by adding a row, with the requirements
 //! it serves. Exit status: 0 passed, 1 found something wrong, 2 could not run.
 
+mod citations;
 mod cli;
 mod lake;
+mod lean;
 mod repo;
+mod spec_check;
+mod specs;
+mod tree;
 
 use std::process::ExitCode;
 
 use cli::{Arg, Command, Req, Request, Verdict};
 
-const COMMANDS: &[Command] = &[Command {
-    name: "build",
-    summary: "Build the Lean libraries; a warning (such as `sorry`) fails the build.",
-    serves: &[Req(3, 6), Req(2, 16)],
-    args: &[
-        Arg::Flag { name: "allow-warnings", help: "build even with warnings, while working" },
-        Arg::Positional {
-            name: "target",
-            help: "Lake targets, such as `Ecma` or `Ecma.Machine.Step`; all libraries without one",
-            min: 0,
-            max: usize::MAX,
-        },
-    ],
-    run: lake::build,
-}];
+pub const COMMANDS: &[Command] = &[
+    Command {
+        name: "spec-check",
+        summary: "Check specs/ against the rules of specs/README.md, and every citation of a spec.",
+        serves: &[Req(3, 6), Req(4, 11), Req(6, 3), Req(6, 7)],
+        args: &[Arg::Flag { name: "coverage", help: "print how each requirement's verification stands" }],
+        run: spec_check::spec_check,
+    },
+    Command {
+        name: "build",
+        summary: "Build the Lean libraries; a warning (such as `sorry`) fails the build.",
+        serves: &[Req(3, 6), Req(2, 16)],
+        args: &[
+            Arg::Flag { name: "allow-warnings", help: "build even with warnings, while working" },
+            Arg::Positional {
+                name: "target",
+                help: "Lake targets, such as `Ecma` or `Ecma.Machine.Step`; all libraries without one",
+                min: 0,
+                max: usize::MAX,
+            },
+        ],
+        run: lake::build,
+    },
+];
 
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();

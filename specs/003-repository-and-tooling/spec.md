@@ -104,7 +104,7 @@ slean-typescript/
 | FR3 | `TODO xtask full-check --cycle` builds with both toolchains | integration |
 | FR4 | `TODO xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`) | integration |
 | FR5 | `TODO xtask pre-push` (checks `forbid(unsafe_code)` in every crate) | integration |
-| FR6 | `TODO xtask_help_names_specs` | unit |
+| FR6 | `xtask_help_names_specs` | unit |
 | FR7 | `TODO xtask fetch --verify` (every input at its pinned version, no network at test time); `TODO xtask fetch --latest` | integration |
 | FR8 | `TODO xtask gen --check` | integration |
 | FR9 | `TODO public_check_refuses_listed_words`, `TODO public_check_refuses_without_list` | unit |
