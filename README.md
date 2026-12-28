@@ -1,16 +1,16 @@
 # lean-web
 
-Check and prove what TypeScript and JavaScript programs do, with Lean.
+The whole web browser, written to its specifications in Lean, and Node, written to what its release does.
 
-Your code, React and the browser or Node APIs it calls run on a formal semantics of JavaScript, the DOM and Node written in Lean. On that one semantics you can:
+JavaScript, the web platform, style, layout and rendering, graphics, media, networking and security, and the whole stack under them, each complete to its specification and checked against Chromium, Firefox and WebKit, and Node against its own release: that is the project ([spec 001](specs/001-architecture/spec.md) DEC-11). On that one semantics you can:
 
 - **model check**: try every order of events and every input within bounds, and get the exact sequence of steps that breaks a rule;
 - **prove**: show that a rule holds for every input, every state and every order of events, checked by Lean's kernel;
 - **check browsers**: run pages in Chromium, Firefox and WebKit and check what they do, down to pixels, audio samples and network bytes, against what the standards allow ([spec 004](specs/004-testing-and-conformance/spec.md) FR19). The whole stack under the browser (fonts, images, shaders, codecs, protocols) is formalized as sub-projects that stand alone, each in its folder under `subprojects/` ([spec 060](specs/060-sub-projects/spec.md)).
 
-The example this project is built around: *after a click on this button, nothing makes a network request because of that click*, for every state an app can reach. It comes last: first the entire browser and the stack under it are complete in Lean, then the example is proved for a TypeScript app, and then for a React app ([spec 001](specs/001-architecture/spec.md) FR10).
+An example of what that allows: *after a click on this button, nothing makes a network request because of that click*, for every state an app can reach. It is a demonstration, and it comes last: first the entire browser and the stack under it are complete in Lean, then the example is proved for a TypeScript app, and then for a React app ([spec 001](specs/001-architecture/spec.md) FR10).
 
-**Status: being built; nothing runs yet.** Work started on Dec 28 2026 with milestone M1, the walking skeleton ([spec 006](specs/006-milestones-and-lanes/spec.md)). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
+**Status: being built. JavaScript runs (test262 runs on every landing that touches it), pages don't yet.** Work started on Dec 28 2026 with milestone M1, the walking skeleton ([spec 006](specs/006-milestones-and-lanes/spec.md)). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
 
 ## How it fits together
 
@@ -36,9 +36,11 @@ your TypeScript ──► front end (Rust): type stripping, module graph, types,
 
 ## The specs
 
-- Cross-cutting: [001 architecture](specs/001-architecture/spec.md), [002 project rules](specs/002-project-rules/spec.md), [003 repository and tooling](specs/003-repository-and-tooling/spec.md), [004 testing and conformance](specs/004-testing-and-conformance/spec.md), [005 trust and soundness](specs/005-trust-and-soundness/spec.md), [006 milestones and lanes](specs/006-milestones-and-lanes/spec.md)
-- JavaScript (L0): [010 ECMA-262 as data](specs/010-ecma262-as-data/spec.md), [011 machine and model](specs/011-machine-and-model/spec.md), [012 numbers, strings and implementation choices](specs/012-numbers-strings-and-implementation-choices/spec.md), [013 built-ins](specs/013-built-ins/spec.md), [014 host interface, choices, causes and effects](specs/014-host-choices-causes-effects/spec.md), [015 parsing and early errors](specs/015-parsing-and-early-errors/spec.md)
-- Environments: [020 web platform](specs/020-web-platform/spec.md), [021 Node](specs/021-node/spec.md)
+- Cross-cutting: [001 architecture](specs/001-architecture/spec.md), [002 project rules](specs/002-project-rules/spec.md), [003 repository and tooling](specs/003-repository-and-tooling/spec.md), [004 testing and conformance](specs/004-testing-and-conformance/spec.md), [005 trust and soundness](specs/005-trust-and-soundness/spec.md), [006 milestones and lanes](specs/006-milestones-and-lanes/spec.md), [007 cycle and releases](specs/007-cycle-and-releases/spec.md)
+- JavaScript (L0): [010 ECMA-262 as data](specs/010-ecma262-as-data/spec.md), [011 machine and model](specs/011-machine-and-model/spec.md), [012 numbers, strings and implementation choices](specs/012-numbers-strings-and-implementation-choices/spec.md), [013 built-ins](specs/013-built-ins/spec.md), [014 host interface, choices, causes and effects](specs/014-host-choices-causes-effects/spec.md), [015 parsing and early errors](specs/015-parsing-and-early-errors/spec.md), [016 WebAssembly](subprojects/wasm/specs/016-webassembly/spec.md), [017 Intl](specs/017-ecma402-intl/spec.md)
+- The browser: [020 web platform](specs/020-web-platform/spec.md), [022 CSS, style and layout](specs/022-css-style-layout/spec.md), [023 canvas, SVG and frames](specs/023-canvas-svg-and-frames/spec.md), [024 workers, storage and devices](specs/024-workers-storage-devices/spec.md), [026 WebGL and WebGPU](specs/026-webgl-and-webgpu/spec.md), [027 media and audio](specs/027-media-and-audio/spec.md), [029 security policies](specs/029-security-policies/spec.md)
+- Node: [021 Node](specs/021-node/spec.md)
+- The stack under them, as sub-projects ([060](specs/060-sub-projects/spec.md)): [061 Unicode](subprojects/unicode/specs/061-unicode/spec.md), [062 compression](subprojects/compression/specs/062-compression/spec.md), [063 cryptography](subprojects/crypto/specs/063-cryptography/spec.md), [064 fonts](subprojects/fonts/specs/064-fonts/spec.md), [065 raster and color](subprojects/raster/specs/065-raster-and-color/spec.md), [066 images](subprojects/images/specs/066-images/spec.md), [067 shaders and GPU](subprojects/shaders/specs/067-shaders-and-gpu/spec.md), [068 media codecs](subprojects/codecs/specs/068-media-codecs/spec.md), [069 network protocols](subprojects/net/specs/069-network-protocols/spec.md)
 - Speed layers: [030 compiled spec](specs/030-compiled-spec/spec.md), [031 compiled programs](specs/031-compiled-programs/spec.md), [032 engine data structures](specs/032-engine-data-structures/spec.md), [033 library models](specs/033-library-models/spec.md)
 - Front end and user surface: [040 TypeScript front end](specs/040-typescript-front-end/spec.md), [041 properties, harnesses and reports](specs/041-properties-harnesses-reports/spec.md)
 - Checking and proving: [050 model checker](specs/050-model-checker/spec.md), [051 program logic and proof automation](specs/051-program-logic/spec.md), [052 effect analysis](specs/052-effect-analysis/spec.md), [053 React](specs/053-react/spec.md)
