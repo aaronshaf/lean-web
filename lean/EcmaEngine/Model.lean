@@ -3,6 +3,7 @@ import EcmaEngine.Binary64.Laws
 import EcmaEngine.Binary64.Power
 import EcmaEngine.Profile
 import EcmaEngine.Store
+import EcmaEngine.Unicode.Database
 
 /-!
 # The exact model
@@ -65,6 +66,7 @@ open Ecma
   removeBinding := Store.removeBinding
   suspended := Store.suspended
   setSuspended := Store.setSuspended
+  unicode := Unicode.database
   limits := p.limits
   annexB := p.annexB
   nativeCode := p.nativeCode
@@ -240,6 +242,9 @@ theorem laws : Laws (ops p) where
     rw [h]
   setSuspended_eq σ r fs hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]; simp [contentsOf]
+  mem_foldSources := Unicode.mem_foldSources
+  mem_upperSources _ _ := Unicode.mem_upperSources
+  folded_iff := Unicode.folded_iff
 
 /-- The exact model, with an implementation's answers where ECMA-262 leaves a choice. -/
 def model (p : Profile) : Model := { ops p with laws := laws p }

@@ -314,6 +314,12 @@ structure Laws (O : Ops) : Prop where
   setSuspended_eq : ∀ σ r fs, O.kind σ r ≠ none → O.Changed σ (O.setSuspended σ r fs) r
     { O.contents σ r with suspended := fs }
 
+  -- ## The Unicode Character Database: its inverse mappings have every code point that a mapping takes elsewhere.
+
+  mem_foldSources : ∀ c, O.unicode.fold c = c ∨ c ∈ O.unicode.foldSources (O.unicode.fold c)
+  mem_upperSources : ∀ c d, O.unicode.upper c = [d] → d = c ∨ c ∈ O.unicode.upperSources d
+  folded_iff : ∀ c, O.unicode.folded.contains c = true ↔ O.unicode.fold c ≠ c
+
 /-! ## What follows for a single field -/
 
 theorem find?_present {S : Sorts} (f : Name) (fs : List (Name × Val S))

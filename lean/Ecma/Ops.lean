@@ -1,3 +1,4 @@
+import Ecma.Unicode
 import Ecma.Value
 import Ecma.Utf16
 
@@ -213,6 +214,8 @@ structure Ops extends Sorts where
 
   -- ## What the specification leaves to an implementation (spec 012 FR8)
 
+  /-- "the latest version of the Unicode Standard" that the implementation knows (§3; spec 012 FR6). -/
+  unicode : Unicode
   /-- The limits of the implementation (spec 011 FR8). -/
   limits : Limits
   /-- Whether Annex B is on: "normative … when the ECMAScript host is a web browser" (Annex B; spec 012
