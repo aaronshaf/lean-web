@@ -4,11 +4,12 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, Result, ensure};
+use anyhow::{Context as _, Result, bail, ensure};
 use sha2::{Digest as _, Sha256};
 use versions::{Latest, Version, VersionSet, Versions};
 
 use crate::cli::{self, Args, Verdict};
+use crate::layout;
 use crate::repo::{self, Repo};
 
 pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -20,7 +21,24 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("latest") {
         return latest(repo, &versions);
     }
-    bring_set(repo, &versions, set, &args.positional, args.flag("verify"))
+    let mut names = args.positional.clone();
+    if let Some(sub_project) = args.value("sub-project") {
+        ensure!(names.is_empty(), "either inputs by name, or those of a sub-project");
+        names = of_sub_project(&versions, sub_project)?;
+    }
+    bring_set(repo, &versions, set, &names, args.flag("verify"))
+}
+
+/// The inputs that a sub-project cannot be checked without: those of its suites, and those that Lean is generated
+/// from, which every build needs.
+fn of_sub_project(versions: &Versions, sub_project: &str) -> Result<Vec<String>> {
+    ensure!(!layout::libraries(&layout::folder(sub_project)).is_empty(), "no sub-project `{sub_project}`");
+    let suites = format!("conformance {sub_project}/");
+    let is_read = |line: &String| line == "gen" || line.starts_with(&suites);
+    let read = versions
+        .inputs()
+        .filter(|(name, input)| is_used(versions, name) && input.used_by.iter().any(is_read));
+    Ok(read.map(|(name, _)| name.to_string()).collect())
 }
 
 /// Bring the inputs of a set, or with `verify` check the ones that are there: the named ones, or those
@@ -34,8 +52,12 @@ pub fn bring_set(
 ) -> Result<Verdict> {
     let mut chosen = Vec::new();
     let mut unused = Vec::new();
+    let mut for_people = Vec::new();
+    let is_for_people = |name: &str| versions.inputs().any(|(n, input)| n == name && input.read_by.is_some());
     for (name, version, pin) in set.picks() {
-        if names.is_empty() && !is_used(versions, name) {
+        if names.is_empty() && is_for_people(name) {
+            for_people.push(name);
+        } else if names.is_empty() && !is_used(versions, name) {
             unused.push(name);
         } else if names.is_empty() || names.iter().any(|n| n == name) {
             chosen.push((name, version, pin));
@@ -63,6 +85,9 @@ pub fn bring_set(
             State::Good(state) | State::Gone(state) => println!("{name} {version}: {state}"),
             State::Wrong(wrong) => println!("{name} {version}: WRONG: {wrong}"),
         }
+    }
+    if !for_people.is_empty() {
+        println!("not looked at, since they are for people to read: {}", for_people.join(", "));
     }
     if !unused.is_empty() {
         println!("not looked at, since no command reads them yet: {}", unused.join(", "));
@@ -289,6 +314,10 @@ fn latest(repo: &Repo, versions: &Versions) -> Result<Verdict> {
     };
     for (name, input) in versions.inputs() {
         let pinned = set.version(name)?;
+        if let Latest::Fixed { fixed } = &input.latest {
+            println!("{name}: {pinned}; {fixed}");
+            continue;
+        }
         let newest = newest(repo, &input.latest).with_context(|| format!("looking for the newest {name}"))?;
         match (&input.latest, &input.versions[pinned].commit) {
             // Without releases, the default moves when a commit moves it, not every day.
@@ -330,6 +359,7 @@ const TOOLCHAINS: [(&str, Place, Place); 2] = [
 /// The newest published version, or for an input without releases its newest commit.
 fn newest(repo: &Repo, latest: &Latest) -> Result<String> {
     let (listing, pattern) = match latest {
+        Latest::Fixed { .. } => bail!("it has only one"),
         Latest::Head { head } => {
             let line = repo::output(repo.command("git").args(["ls-remote", head, "HEAD"]))?;
             return line.split_whitespace().next().map(str::to_string).context("no HEAD");

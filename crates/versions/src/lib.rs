@@ -36,7 +36,10 @@ pub struct Input {
     pub title: String,
     /// The `cargo xtask` command lines that read it. `fetch` brings the inputs of the commands
     /// that exist.
+    #[serde(default)]
     pub used_by: Vec<String>,
+    /// `people`, for a text that nobody but people read: `fetch` brings it when it is named.
+    pub read_by: Option<String>,
     /// How long its server keeps a version, when that is not for good. Then a version may be gone, and what uses
     /// it says that it goes without.
     pub kept_for: Option<String>,
@@ -54,6 +57,8 @@ pub enum Latest {
     Tags { tags: String, pattern: String },
     /// An input without releases: the newest commit of a git repository.
     Head { head: String },
+    /// An input that never changes, and why: a new edition of it is another input.
+    Fixed { fixed: String },
 }
 
 /// One version of an input: where it comes from and how to know it is the right one.
@@ -105,7 +110,16 @@ impl Versions {
     fn check(&self) -> Result<()> {
         for (name, input) in &self.inputs {
             ensure!(is_plain(name), "external.toml: `{name}` cannot be a directory name");
-            ensure!(!input.used_by.is_empty(), "external.toml: {name} is used by no command");
+            match &input.read_by {
+                None => ensure!(!input.used_by.is_empty(), "external.toml: {name} is used by no command"),
+                Some(who) => ensure!(
+                    who == "people" && input.used_by.is_empty(),
+                    "external.toml: {name} is `read-by = \"people\"`, or `used-by` commands"
+                ),
+            }
+            if let Latest::Fixed { fixed } = &input.latest {
+                ensure!(!fixed.trim().is_empty(), "external.toml: {name} is fixed, and does not say why");
+            }
             ensure!(!input.versions.is_empty(), "external.toml: {name} has no version");
             for (version, pin) in &input.versions {
                 ensure!(is_plain(version), "external.toml: {name} `{version}` cannot be a directory name");
@@ -265,6 +279,18 @@ mod tests {
         }
     }
 
+    /// spec 003 FR7: an input can be a text that people read and no command does, and one that never changes.
+    #[test]
+    fn texts_are_for_people_and_can_be_fixed() {
+        let external = EXTERNAL.replace("used-by = [\"gen\"]", "read-by = \"people\"");
+        let tags = "{ tags = \"https://example.com/spec\", pattern = \"refs/tags/es{version}\" }";
+        let versions =
+            parse(&external.replace(tags, "{ fixed = \"an RFC does not change\" }"), SETS).unwrap();
+        let (_, spec) = versions.inputs().next().unwrap();
+        assert!(spec.used_by.is_empty() && spec.read_by.as_deref() == Some("people"));
+        assert!(matches!(&spec.latest, Latest::Fixed { fixed } if fixed == "an RFC does not change"));
+    }
+
     /// spec 003 FR7: every version says where it comes from, its exact commit or address, its hash
     /// and its license.
     #[test]
@@ -279,6 +305,12 @@ mod tests {
             ("https://example.com/2025.html", "http://example.com/2025.html"),
             ("\"spec.html\"", "\"../spec.html\""),
             ("used-by = [\"gen\"]", "used-by = []"),
+            ("used-by = [\"gen\"]", "read-by = \"nobody\""),
+            ("used-by = [\"gen\"]", "used-by = [\"gen\"]\nread-by = \"people\""),
+            (
+                "{ tags = \"https://example.com/spec\", pattern = \"refs/tags/es{version}\" }",
+                "{ fixed = \" \" }",
+            ),
             ("title =", "titel ="),
         ] {
             assert!(EXTERNAL.contains(from), "no `{from}`");

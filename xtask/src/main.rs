@@ -101,6 +101,11 @@ pub const COMMANDS: &[Command] = &[
             VERSIONS,
             Arg::Flag { name: "verify", help: "check what is there against the pins, without the network" },
             Arg::Flag { name: "latest", help: "compare every default with its latest published version" },
+            Arg::Value {
+                name: "sub-project",
+                value: "name",
+                help: "only what the suites of one folder of subprojects/ read, and what Lean is generated from",
+            },
             Arg::Positional {
                 name: "input",
                 help: "inputs of external.toml; without one, those that some command reads",
