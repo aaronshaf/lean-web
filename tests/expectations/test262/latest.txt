@@ -77,9 +77,6 @@ long: passes, with more steps than a landing waits for
   staging/sm/misc/getter-setter-outerize-this.js [non-strict, strict]
   staging/sm/regress/regress-619003-1.js [non-strict]
 
-fail (docs/open-points.md): ReferenceError (runtime)
-  staging/sm/lexical-environment/block-scoped-functions-annex-b-label.js [non-strict]
-
 fail (docs/spec-issues/await-in-field-initializers.md): SyntaxError (parse)
   staging/sm/fields/await-identifier-script.js [non-strict, strict]
 

@@ -1222,7 +1222,7 @@ def propertyDescriptor (E : Env M) (args : List (Value M)) (σ : M.Store) : Res 
     | _ => .fail (.unsupported n%"global property") σ
   | _ => badArgs σ
 
-def legacyFunctions (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+def legacyFunctionsAndLabelled (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.node t n] => newList ((Machine.legacyFunctions false n []).map (.node t)) σ
   | _ => badArgs σ
@@ -1564,7 +1564,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .globalProperties => globalProperties
   | .propertyName => propertyName
   | .propertyDescriptor => propertyDescriptor
-  | .legacyFunctions => legacyFunctions
+  | .legacyFunctionsAndLabelled => legacyFunctionsAndLabelled
   | .ownProperty => ownProperty
   | .attribute => attributeValue
   | .ownArrayIndexKeys => ownArrayIndexKeys

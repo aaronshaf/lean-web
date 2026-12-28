@@ -432,8 +432,9 @@ inductive Prim where
   `b` a Realm Record (§9.3.3) -/
   | propertyDescriptor
   /-- “each |FunctionDeclaration| f that is directly contained in the |StatementList| of any |Block|,
-  |CaseClause|, or |DefaultClause| x such that `a` Contains x is *true*”, as a List (§10.2.11) -/
-  | legacyFunctions
+  |CaseClause|, or |DefaultClause| x such that `a` Contains x is *true*”, as a List (§10.2.11), and those that have only
+  labels in front of them there (`labelled-function-in-a-block` in DIFFERENCES.md) -/
+  | legacyFunctionsAndLabelled
 
   /- ## Records and environments (§6.2.2, §9.1) -/
   /-- “a new `a`”: a Record of the schema named `a` with no fields, or an Environment Record

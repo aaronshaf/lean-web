@@ -91,6 +91,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262's `staging/sm/lexical-environment/block-scoped-functions-deprecated-redecl.js`, which fails without the correction and passes with it.
 
+### A function with a label in a block is one of its functions (ES2026 §B.3.2, in §10.2.11, §16.1.7 and §19.2.1.3; §8.2.4, §8.2.5)
+
+- **The reference**: Annex B.3.2 speaks of functions “directly contained in the |StatementList|” of a block, and `l: function f() {}` is not: a |LabelledStatement| is around it. With two labels not even the block declares the function, because LexicallyDeclaredNames and LexicallyScopedDeclarations look through one label only.
+- **Here** ([labelled-function-in-a-block](docs/spec-issues/labelled-function-in-a-block.md)): labels change nothing, in all five operations.
+- **Why**: §B.3.1 allows the label because programs use it, and at the top of a function or script the text looks through any number of them.
+- **All three engines** call the function in both places.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `Ecma.Machine.TreeTest`; test262's `staging/sm/lexical-environment/block-scoped-functions-annex-b-label.js`, which fails without the correction and passes with it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

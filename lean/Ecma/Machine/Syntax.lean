@@ -61,14 +61,15 @@ def isBlockLike (nt : Name) : Bool :=
   [n%"Block", n%"CaseClause", n%"DefaultClause", n%"IfStatement"].any (Nat.beq nt)
 
 /-- Whether a node of this nonterminal stands between a |StatementList| and the declarations directly in
-it. -/
+it, or those with only labels in front of them. -/
 def isListPart (nt : Name) : Bool :=
-  [n%"StatementList", n%"StatementListItem", n%"Declaration", n%"HoistableDeclaration"].any (Nat.beq nt)
+  [n%"StatementList", n%"StatementListItem", n%"Declaration", n%"HoistableDeclaration", n%"Statement", n%"LabelledStatement",
+    n%"LabelledItem"].any (Nat.beq nt)
 
 mutual
 /-- "each |FunctionDeclaration| _f_ that is directly contained in the |StatementList| of any |Block|,
-|CaseClause|, or |DefaultClause| _x_ such that _code_ Contains _x_ is *true*" (Annex B.3.2.1), in front of
-`rest`. `direct` when the closest node around that is not part of a list is one of those. -/
+|CaseClause|, or |DefaultClause| _x_ such that _code_ Contains _x_ is *true*" (Annex B.3.2.1), and those with a label
+(`labelled-function-in-a-block` in DIFFERENCES.md), in front of `rest`. `direct` when the closest node around that is not part of a list is one of those. -/
 def legacyFunctions (direct : Bool) : ParseNode → (rest : List ParseNode) → List ParseNode
   | .node i a p s x y ks cs, rest =>
     match Nat.beq (ParseNode.lhs 8 a) n%"FunctionDeclaration" with

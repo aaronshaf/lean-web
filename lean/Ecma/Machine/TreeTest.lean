@@ -86,12 +86,15 @@ theorem nesting :
     (around 4 10 15).any (·.isInstanceOfAny [n%"IterationStatement"]) = true ∧
     (around 4 10 15).map ParseNode.id = [3, 2, 1, 0] ∧ loop.enclosing? (.node 9 0 0 true 10 15 [] []) = none := by decide
 
-/-- spec 011 FR2 (Annex B.3.2): a function in a block is one of them, one at the top or in another function is not. -/
+/-- spec 011 FR2 (Annex B.3.2): a function in a block is one of them, one at the top or in another function is not. A label in
+front of it changes nothing. -/
 example :
     let function := fun id pos => tree id n%"FunctionDeclaration.1" [.term pos (pos + 1)]
+    let labelled := fun id pos => tree id n%"LabelledStatement.1" [.term pos (pos + 1), tree (id + 1) n%"LabelledItem.2" [function (id + 2) (pos + 1)]]
     let list := fun id n => tree id n%"StatementList.1" [tree (id + 1) n%"StatementListItem.2" [n]]
-    (legacyFunctions false (tree 0 n%"Script.1" [list 1 (function 3 0),
-      tree 4 n%"Block.1" [.term 1 2, list 5 (function 7 2), .term 3 4],
-      tree 8 n%"FunctionExpression.1" [tree 9 n%"Block.1" [list 10 (function 12 5)]]]) []).map ParseNode.id = [7] := by decide
+    (legacyFunctions false (tree 0 n%"Script.1" [list 1 (function 3 0), list 20 (labelled 22 1),
+      tree 4 n%"Block.1" [.term 3 4, list 5 (function 7 4), .term 5 6],
+      tree 30 n%"Block.1" [.term 6 7, list 31 (labelled 33 7), .term 9 10],
+      tree 8 n%"FunctionExpression.1" [tree 9 n%"Block.1" [list 10 (function 12 11)]]]) []).map ParseNode.id = [7, 35] := by decide
 
 end Ecma.Machine.TreeTest

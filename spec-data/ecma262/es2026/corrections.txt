@@ -126,3 +126,38 @@ correction functions-of-one-name-in-a-block
     if #isReplaceable(f, F, func) and parameterNames does not contain F then …
   becomes
     if #areReplaceable(f, F, func) and parameterNames does not contain F then …
+
+correction labelled-function-in-a-block
+  in sec-globaldeclarationinstantiation GlobalDeclarationInstantiation
+  step 12.2.2
+    for each f in #legacyFunctions(script) …
+  becomes
+    for each f in #legacyFunctionsAndLabelled(script) …
+
+correction labelled-function-in-a-block
+  in sec-evaldeclarationinstantiation EvalDeclarationInstantiation
+  step 13.2
+    for each f in #legacyFunctions(body) …
+  becomes
+    for each f in #legacyFunctionsAndLabelled(body) …
+
+correction labelled-function-in-a-block
+  in sec-functiondeclarationinstantiation FunctionDeclarationInstantiation
+  step 32.1.1
+    for each f in #legacyFunctions(code) …
+  becomes
+    for each f in #legacyFunctionsAndLabelled(code) …
+
+correction labelled-function-in-a-block
+  in sec-static-semantics-lexicallydeclarednames LabelledItem : Statement
+  step 1
+    return « »
+  becomes
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyDeclaredNames of |Statement| else return « »
+
+correction labelled-function-in-a-block
+  in sec-static-semantics-lexicallyscopeddeclarations LabelledItem : Statement
+  step 1
+    return « »
+  becomes
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyScopedDeclarations of |Statement| else return « »
