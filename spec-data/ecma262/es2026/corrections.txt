@@ -232,6 +232,14 @@ correction control-letter-in-a-range
     rule ClassEscape :: `c` ClassControlLetter
       return false
 
+correction sort-of-one-element
+  in sec-array.prototype.sort Array.prototype.sort
+  step 3
+    let len = ? LengthOfArrayLike(obj)
+  becomes
+    let len = ? LengthOfArrayLike(obj)
+    if len <= 1 then return obj
+
 correction elements-that-are-gone
   in sec-%typedarray%.prototype.with %TypedArray%.prototype.with
   step 12.4

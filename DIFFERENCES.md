@@ -174,6 +174,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-errors-of-annex-b.js`. We found no test262 test for it.
 
+### `sort` leaves an array of one element alone (ES2026 §23.1.3.30, step 3)
+
+- **The reference**: `Array.prototype.sort` reads and writes the element also when it is the only one, which a getter, a Proxy and a frozen array show.
+- **Here** ([sort-of-one-element](docs/spec-issues/sort-of-one-element.md)): when the length is at most 1, the method returns the array, as the standard has it since December 2026.
+- **Why**: there is nothing to sort.
+- **All three engines** read `length` only, and test262 asserts it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/sort-of-one-element.js`; test262: the 2 runs of `built-ins/Array/prototype/sort/precise-length-1-no-access.js` fail without the correction and pass with it.
+
 ### `with` and `filter` of BigInts can throw at the end (ES2026 §23.2.3.36, step 12.d, and §23.2.3.10, step 11.a)
 
 - **The reference**: both steps assert that storing an element can not throw. When the arguments of `with`, or the function given to `filter`, make the array shorter, an element that is gone is *undefined*, which is no BigInt. A run stops at the assertion.

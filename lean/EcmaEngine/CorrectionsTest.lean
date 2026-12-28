@@ -1,3 +1,4 @@
+import Ecma.Gen.Es2026.Clauses.ArrayObjects
 import Ecma.Gen.Es2026.Clauses.ArraybufferObjects
 import Ecma.Gen.Es2026.Clauses.AtomicsObject
 import Ecma.Gen.Es2026.Clauses.BuiltInExoticObjectInternalMethodsAndSlots
@@ -176,6 +177,24 @@ theorem elements_that_are_gone :
     byProfile (Ecma.Gen.Es2026.«%TypedArray.prototype.filter%» :: gone)
       (calls n%"%TypedArray.prototype.filter%" slots [none_, none_]) =
         [.throws .undefined, .throws .undefined, .throws (.bigint 0), .throws .undefined, .throws .undefined] := by
+  kernel_decides
+
+/-! ## An array of one element -/
+
+/-- “ThrowCompletion(7)”: where the steps get to something that no test needs. -/
+def seven : Expr := .call n%"ThrowCompletion" [num 7]
+
+/-- `sort()` of an array with so many elements. -/
+def sortOf (length : Int) : List End :=
+  byProfile [Ecma.Gen.Es2026.«%Array.prototype.sort%», completes n%"ToObject" [n%"argument"] (var n%"argument"),
+      completes n%"LengthOfArrayLike" [n%"obj"] (field n%"obj" n%"Length"),
+      completes n%"SortIndexedProperties" [n%"obj", n%"len", n%"SortCompare", n%"holes"] seven]
+    (calls n%"%Array.prototype.sort%" [(n%"Length", num length)] [none_])
+
+/-- spec 010 FR7 (§23.1.3.30, `sort-of-one-element`): the only element of an array is neither read nor written. -/
+theorem sort_of_one_element :
+    sortOf 0 = .replicate 5 (.returns .object) ∧ sortOf 1 = .replicate 5 (.returns .object) ∧
+    sortOf 2 = .replicate 5 (.throws (.integer 7)) := by
   kernel_decides
 
 end EcmaEngine.CorrectionsTest

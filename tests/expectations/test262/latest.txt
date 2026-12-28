@@ -2075,7 +2075,6 @@ skip: unsupported: SortItems
   built-ins/Array/prototype/sort/precise-getter-pops-elements.js [non-strict, strict]
   built-ins/Array/prototype/sort/precise-getter-sets-predecessor.js [non-strict, strict]
   built-ins/Array/prototype/sort/precise-getter-sets-successor.js [non-strict, strict]
-  built-ins/Array/prototype/sort/precise-length-1-no-access.js [non-strict, strict]
   built-ins/Array/prototype/sort/precise-prototype-accessors.js [non-strict, strict]
   built-ins/Array/prototype/sort/precise-prototype-element.js [non-strict, strict]
   built-ins/Array/prototype/sort/precise-setter-appends-elements.js [non-strict, strict]
