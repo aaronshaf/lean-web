@@ -1,7 +1,20 @@
 clause sec-allocatearraybuffer
 
   operation AllocateArrayBuffer(constructor: constructor, byteLength: nonnegative integer, optional maxByteLength: nonnegative integer | ~empty~): normal(ArrayBuffer) | throw
-    untranscribed
+    let slots = « [[ArrayBufferData]], [[ArrayBufferByteLength]], [[ArrayBufferDetachKey]] »
+    if maxByteLength is present and maxByteLength is not ~empty~ then let allocatingResizableBuffer = true else let allocatingResizableBuffer = false
+    if allocatingResizableBuffer is true then
+      if byteLength > maxByteLength then throw RangeError
+      #append([[ArrayBufferMaxByteLength]], slots)
+    let obj = ? OrdinaryCreateFromConstructor(constructor, "%ArrayBuffer.prototype%", slots)
+    let block = ? CreateByteDataBlock(byteLength)
+    set obj.[[ArrayBufferData]] = block
+    set obj.[[ArrayBufferByteLength]] = byteLength
+    if allocatingResizableBuffer is true then
+      if not #canCreateDataBlock(maxByteLength) then throw RangeError
+      note "Resizable ArrayBuffers are designed to be implementable with in-place growth. Implementations may throw if, for example, virtual memory cannot be reserved up front."
+      set obj.[[ArrayBufferMaxByteLength]] = maxByteLength
+    return obj
 
 clause sec-arraybufferbytelength
 
@@ -111,27 +124,125 @@ clause sec-isnotearconfiguration
 clause sec-rawbytestonumeric
 
   operation RawBytesToNumeric(type: TypedArray element type, rawBytes: List of byte value, isLittleEndian: Boolean): Number | BigInt
-    untranscribed
+    let elementSize = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size")
+    if isLittleEndian is false then set rawBytes = #reverse(rawBytes)
+    if type is ~float16~ then
+      let value = #floatFromBytes(rawBytes, ~binary16~)
+      if value is NaN𝔽 then return NaN𝔽
+      return #numberOf(value)
+    if type is ~float32~ then
+      let value = #floatFromBytes(rawBytes, ~binary32~)
+      if value is NaN𝔽 then return NaN𝔽
+      return #numberOf(value)
+    if type is ~float64~ then
+      let value = #floatFromBytes(rawBytes, ~binary64~)
+      if value is NaN𝔽 then return NaN𝔽
+      return #numberOf(value)
+    if IsUnsignedElementType(type) is true then
+      let intValue = #unsignedFromBytes(rawBytes)
+    else
+      let intValue = #signedFromBytes(rawBytes)
+    if IsBigIntElementType(type) is true then return #toBigInt(intValue)
+    return #toNumber(intValue)
 
 clause sec-getrawbytesfromsharedblock
 
   operation GetRawBytesFromSharedBlock(block: Shared Data Block, byteIndex: nonnegative integer, type: TypedArray element type, isTypedArray: Boolean, order: ~seq-cst~ | ~unordered~): List of byte value
-    untranscribed
+    let elementSize = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size")
+    let AR = #agentRecord()
+    let execution = AR.[[CandidateExecution]]
+    let eventsRecord = the r in execution.[[EventsRecords]] satisfying (r.[[AgentSignifier]] is AgentSignifier())
+    if isTypedArray is true and IsNoTearConfiguration(type, order) is true then let noTear = true else let noTear = false
+    let rawValue = #anyBytes(elementSize)
+    note "In implementations, _rawValue_ is the result of a non-atomic or atomic read instruction on the underlying hardware. The nondeterminism is a semantic prescription of the memory model to describe observable behaviour of hardware with weak consistency."
+    let readEvent = ReadSharedMemory { [[Order]]: order, [[NoTear]]: noTear, [[Block]]: block, [[ByteIndex]]: byteIndex, [[ElementSize]]: elementSize }
+    #append(readEvent, eventsRecord.[[EventList]])
+    #append(Chosen Value Record { [[Event]]: readEvent, [[ChosenValue]]: rawValue }, execution.[[ChosenValues]])
+    return rawValue
 
 clause sec-getvaluefrombuffer
 
   operation GetValueFromBuffer(arrayBuffer: ArrayBuffer | SharedArrayBuffer, byteIndex: nonnegative integer, type: TypedArray element type, isTypedArray: Boolean, order: ~seq-cst~ | ~unordered~, optional isLittleEndian: Boolean): Number | BigInt
-    untranscribed
+    assert IsDetachedBuffer(arrayBuffer) is false
+    assert byteIndex + #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size") <= #byteCount(arrayBuffer.[[ArrayBufferData]])
+    let block = arrayBuffer.[[ArrayBufferData]]
+    let elementSize = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size")
+    if IsSharedArrayBuffer(arrayBuffer) is true then
+      assert block is a Shared Data Block
+      let rawValue = GetRawBytesFromSharedBlock(block, byteIndex, type, isTypedArray, order)
+    else
+      let rawValue = #bytesAt(block, byteIndex, elementSize)
+    assert #listLength(rawValue) is elementSize
+    if isLittleEndian is not present then
+      let AR = #agentRecord()
+      set isLittleEndian = AR.[[LittleEndian]]
+    return RawBytesToNumeric(type, rawValue, isLittleEndian)
 
 clause sec-numerictorawbytes
 
   operation NumericToRawBytes(type: TypedArray element type, value: Number | BigInt, isLittleEndian: Boolean): List of byte value
-    untranscribed
+    if type is ~float16~ then
+      let rawBytes = #floatToBytes(value, ~binary16~)
+    else if type is ~float32~ then
+      let rawBytes = #floatToBytes(value, ~binary32~)
+    else if type is ~float64~ then
+      let rawBytes = #floatToBytes(value, ~binary64~)
+    else
+      let n = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size")
+      let conversionOperation = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Conversion Operation")
+      let intValue = #toMath(! conversionOperation.(value))
+      if intValue >= 0 then
+        let rawBytes = #integerToBytes(intValue, n)
+      else
+        let rawBytes = #integerToBytes(intValue, n)
+    if isLittleEndian is false then set rawBytes = #reverse(rawBytes)
+    return rawBytes
 
 clause sec-setvalueinbuffer
 
   operation SetValueInBuffer(arrayBuffer: ArrayBuffer | SharedArrayBuffer, byteIndex: nonnegative integer, type: TypedArray element type, value: Number | BigInt, isTypedArray: Boolean, order: ~seq-cst~ | ~unordered~ | ~init~, optional isLittleEndian: Boolean): ~unused~
-    untranscribed
+    assert IsDetachedBuffer(arrayBuffer) is false
+    assert byteIndex + #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size") <= #byteCount(arrayBuffer.[[ArrayBufferData]])
+    assert IsBigIntElementType(type) is true and value is a BigInt or IsBigIntElementType(type) is false and value is a Number
+    let block = arrayBuffer.[[ArrayBufferData]]
+    let elementSize = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size")
+    let AR = #agentRecord()
+    if isLittleEndian is not present then
+      set isLittleEndian = AR.[[LittleEndian]]
+    let rawBytes = NumericToRawBytes(type, value, isLittleEndian)
+    if IsSharedArrayBuffer(arrayBuffer) is true then
+      let execution = AR.[[CandidateExecution]]
+      let eventsRecord = the r in execution.[[EventsRecords]] satisfying (r.[[AgentSignifier]] is AgentSignifier())
+      if isTypedArray is true and IsNoTearConfiguration(type, order) is true then let noTear = true else let noTear = false
+      #append(WriteSharedMemory { [[Order]]: order, [[NoTear]]: noTear, [[Block]]: block, [[ByteIndex]]: byteIndex, [[ElementSize]]: elementSize, [[Payload]]: rawBytes }, eventsRecord.[[EventList]])
+    else
+      #storeBytes(rawBytes, block, byteIndex)
+    return ~unused~
+
+clause sec-getmodifysetvalueinbuffer
+
+  operation GetModifySetValueInBuffer(arrayBuffer: ArrayBuffer | SharedArrayBuffer, byteIndex: nonnegative integer, type: TypedArray element type, value: Number | BigInt, op: modification function): Number | BigInt
+    assert IsDetachedBuffer(arrayBuffer) is false
+    assert byteIndex + #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size") <= #byteCount(arrayBuffer.[[ArrayBufferData]])
+    assert IsBigIntElementType(type) is true and value is a BigInt or IsBigIntElementType(type) is false and value is a Number
+    let block = arrayBuffer.[[ArrayBufferData]]
+    let elementSize = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size")
+    let AR = #agentRecord()
+    let isLittleEndian = AR.[[LittleEndian]]
+    let rawBytes = NumericToRawBytes(type, value, isLittleEndian)
+    if IsSharedArrayBuffer(arrayBuffer) is true then
+      let execution = AR.[[CandidateExecution]]
+      let eventsRecord = the r in execution.[[EventsRecords]] satisfying (r.[[AgentSignifier]] is AgentSignifier())
+      let rawBytesRead = #anyBytes(elementSize)
+      note "In implementations, _rawBytesRead_ is the result of a load-link, of a load-exclusive, or of an operand of a read-modify-write instruction on the underlying hardware. The nondeterminism is a semantic prescription of the memory model to describe observable behaviour of hardware with weak consistency."
+      let rmwEvent = ReadModifyWriteSharedMemory { [[Order]]: ~seq-cst~, [[NoTear]]: true, [[Block]]: block, [[ByteIndex]]: byteIndex, [[ElementSize]]: elementSize, [[Payload]]: rawBytes, [[ModifyOp]]: op }
+      #append(rmwEvent, eventsRecord.[[EventList]])
+      #append(Chosen Value Record { [[Event]]: rmwEvent, [[ChosenValue]]: rawBytesRead }, execution.[[ChosenValues]])
+    else
+      let rawBytesRead = #bytesAt(block, byteIndex, elementSize)
+      let rawBytesModified = op.(rawBytesRead, rawBytes)
+      #storeBytes(rawBytesModified, block, byteIndex)
+    return RawBytesToNumeric(type, rawBytesRead, isLittleEndian)
 
 clause sec-arraybuffer-constructor
 

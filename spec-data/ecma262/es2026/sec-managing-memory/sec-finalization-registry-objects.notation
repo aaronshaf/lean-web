@@ -55,7 +55,15 @@ clause sec-finalization-registry.prototype.register
 clause sec-finalization-registry.prototype.unregister
 
   function FinalizationRegistry.prototype.unregister(unregisterToken)
-    untranscribed
+    let finalizationRegistry = this
+    perform ? RequireInternalSlot(finalizationRegistry, [[Cells]])
+    if CanBeHeldWeakly(unregisterToken) is false then throw TypeError
+    let removed = false
+    for each cell in finalizationRegistry.[[Cells]]
+      if cell.[[UnregisterToken]] is not ~empty~ and SameValue(cell.[[UnregisterToken]], unregisterToken) is true then
+        #remove(cell, finalizationRegistry.[[Cells]])
+        set removed = true
+    return removed
 
 clause sec-finalization-registry.prototype-%symbol.tostringtag%
 

@@ -526,6 +526,9 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hasOnlyOneCharacter, _ => .error (.unsupported n%"hasOnlyOneCharacter")
   | .hasCanonical, _ => .error (.unsupported n%"hasCanonical")
   | .isPropertyValue, _ => .error (.unsupported n%"isPropertyValue")
+  | .canCreateDataBlock, _ => .error (.unsupported n%"canCreateDataBlock")
+  | .canCreateSharedDataBlock, _ => .error (.unsupported n%"canCreateSharedDataBlock")
+  | .isInCriticalSection, _ => .error (.unsupported n%"isInCriticalSection")
   | _, _ => badTest
 
 /-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.5). On Numbers they are

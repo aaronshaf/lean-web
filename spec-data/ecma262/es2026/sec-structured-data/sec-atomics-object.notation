@@ -46,6 +46,93 @@ clause sec-revalidateatomicaccess
     if byteIndexInBuffer >= taRecord.[[CachedBufferByteLength]] then throw RangeError
     return ~unused~
 
+clause sec-getwaiterlist
+
+  operation GetWaiterList(block: Shared Data Block, i: nonnegative integer): WaiterList Record
+    assert i + 3 < #byteCount(block)
+    return #waiterList(block, i)
+
+clause sec-entercriticalsection
+
+  operation EnterCriticalSection(WL: WaiterList Record): ~unused~
+    assert not #isInCriticalSection()
+    #enterCriticalSection(WL)
+    if WL.[[MostRecentLeaveEvent]] is not ~empty~ then
+      note "A _WL_ whose critical section has been entered at least once has a Synchronize event set by LeaveCriticalSection."
+      let AR = #agentRecord()
+      let execution = AR.[[CandidateExecution]]
+      let eventsRecord = the r in execution.[[EventsRecords]] satisfying (r.[[AgentSignifier]] is AgentSignifier())
+      let enterEvent = Synchronize {  }
+      #append(enterEvent, eventsRecord.[[EventList]])
+      #append(« WL.[[MostRecentLeaveEvent]], enterEvent », eventsRecord.[[AgentSynchronizesWith]])
+    return ~unused~
+
+clause sec-leavecriticalsection
+
+  operation LeaveCriticalSection(WL: WaiterList Record): ~unused~
+    assert #isInCriticalSection(WL)
+    let AR = #agentRecord()
+    let execution = AR.[[CandidateExecution]]
+    let eventsRecord = the r in execution.[[EventsRecords]] satisfying (r.[[AgentSignifier]] is AgentSignifier())
+    let leaveEvent = Synchronize {  }
+    #append(leaveEvent, eventsRecord.[[EventList]])
+    set WL.[[MostRecentLeaveEvent]] = leaveEvent
+    #leaveCriticalSection(WL)
+    return ~unused~
+
+clause sec-addwaiter
+
+  operation AddWaiter(WL: WaiterList Record, waiterRecord: Waiter Record): ~unused~
+    assert #isInCriticalSection(WL)
+    assert not some w in WL.[[Waiters]] satisfies (w.[[PromiseCapability]] is waiterRecord.[[PromiseCapability]] and w.[[AgentSignifier]] is waiterRecord.[[AgentSignifier]])
+    #append(waiterRecord, WL.[[Waiters]])
+    return ~unused~
+
+clause sec-removewaiter
+
+  operation RemoveWaiter(WL: WaiterList Record, waiterRecord: Waiter Record): ~unused~
+    assert #isInCriticalSection(WL)
+    assert WL.[[Waiters]] contains waiterRecord
+    #remove(waiterRecord, WL.[[Waiters]])
+    return ~unused~
+
+clause sec-removewaiters
+
+  operation RemoveWaiters(WL: WaiterList Record, c: nonnegative integer | +∞): List of Waiter Record
+    assert #isInCriticalSection(WL)
+    let len = #listLength(WL.[[Waiters]])
+    let n = #min(c, len)
+    let L = #listPrefix(WL.[[Waiters]], n)
+    set WL.[[Waiters]] = #listFrom(WL.[[Waiters]], n)
+    return L
+
+clause sec-suspendthisagent
+
+  operation SuspendThisAgent(WL: WaiterList Record, waiterRecord: Waiter Record): ~unused~
+    assert #isInCriticalSection(WL)
+    assert WL.[[Waiters]] contains waiterRecord
+    let thisAgent = AgentSignifier()
+    assert waiterRecord.[[AgentSignifier]] is thisAgent
+    assert waiterRecord.[[PromiseCapability]] is ~blocking~
+    assert AgentCanSuspend() is true
+    perform LeaveCriticalSection(WL); #suspendAgent(waiterRecord.[[TimeoutTime]])
+    perform EnterCriticalSection(WL)
+    return ~unused~
+
+clause sec-notifywaiter
+
+  operation NotifyWaiter(WL: WaiterList Record, waiterRecord: Waiter Record): ~unused~
+    assert #isInCriticalSection(WL)
+    if waiterRecord.[[PromiseCapability]] is ~blocking~ then
+      #wakeAgent(waiterRecord.[[AgentSignifier]])
+      note "This causes the agent to resume execution in SuspendThisAgent."
+    else if AgentSignifier() is waiterRecord.[[AgentSignifier]] then
+      let promiseCapability = waiterRecord.[[PromiseCapability]]
+      perform ! Call(promiseCapability.[[Resolve]], undefined, « waiterRecord.[[Result]] »)
+    else
+      perform EnqueueResolveInAgentJob(waiterRecord.[[AgentSignifier]], waiterRecord.[[PromiseCapability]], waiterRecord.[[Result]])
+    return ~unused~
+
 clause sec-enqueueresolveinagentjob
 
   operation EnqueueResolveInAgentJob(agentSignifier: agent signifier, promiseCapability: PromiseCapability Record, resolution: "ok" | "timed-out"): ~unused~
@@ -61,42 +148,195 @@ clause sec-enqueueresolveinagentjob
 clause sec-dowait
 
   operation DoWait(mode: ~sync~ | ~async~, typedArray: language value, index: language value, value: language value, timeout: language value): normal(Object | "not-equal" | "timed-out" | "ok") | throw
-    untranscribed
+    let taRecord = ? ValidateIntegerTypedArray(typedArray, true)
+    let buffer = taRecord.[[Object]].[[ViewedArrayBuffer]]
+    if IsSharedArrayBuffer(buffer) is false then throw TypeError
+    let byteIndexInBuffer = ? ValidateAtomicAccess(taRecord, index)
+    let arrayTypeName = typedArray.[[TypedArrayName]]
+    if arrayTypeName is "BigInt64Array" then let v = ? ToBigInt64(value)
+    else let v = ? ToInt32(value)
+    let q = ? ToNumber(timeout)
+    if q is one of (NaN𝔽, +∞𝔽) then let t = +∞
+    else if q is -∞𝔽 then let t = 0
+    else let t = #max(#toMath(q), 0)
+    if mode is ~sync~ and AgentCanSuspend() is false then throw TypeError
+    let block = buffer.[[ArrayBufferData]]
+    let WL = GetWaiterList(block, byteIndexInBuffer)
+    if mode is ~sync~ then
+      let promiseCapability = ~blocking~
+      let resultObject = undefined
+    else
+      let promiseCapability = ! NewPromiseCapability(%Promise%)
+      let resultObject = OrdinaryObjectCreate(%Object.prototype%)
+    perform EnterCriticalSection(WL)
+    let elementType = TypedArrayElementType(typedArray)
+    let w = GetValueFromBuffer(buffer, byteIndexInBuffer, elementType, true, ~seq-cst~)
+    if v != w then
+      perform LeaveCriticalSection(WL)
+      if mode is ~sync~ then return "not-equal"
+      perform ! CreateDataPropertyOrThrow(resultObject, "async", false)
+      perform ! CreateDataPropertyOrThrow(resultObject, "value", "not-equal")
+      return resultObject
+    if t = 0 and mode is ~async~ then
+      note "There is no special handling of synchronous immediate timeouts. Asynchronous immediate timeouts have special handling in order to fail fast and avoid unnecessary Promise jobs."
+      perform LeaveCriticalSection(WL)
+      perform ! CreateDataPropertyOrThrow(resultObject, "async", false)
+      perform ! CreateDataPropertyOrThrow(resultObject, "value", "timed-out")
+      return resultObject
+    let thisAgent = AgentSignifier()
+    let now = #currentTime()
+    let additionalTimeout = #additionalTimeout()
+    let timeoutTime = #toMath(now) + t + additionalTimeout
+    note "When _t_ is +∞, _timeoutTime_ is also +∞."
+    let waiterRecord = Waiter Record { [[AgentSignifier]]: thisAgent, [[PromiseCapability]]: promiseCapability, [[TimeoutTime]]: timeoutTime, [[Result]]: "ok" }
+    perform AddWaiter(WL, waiterRecord)
+    if mode is ~sync~ then
+      perform SuspendThisAgent(WL, waiterRecord)
+    else if #isFinite(timeoutTime) then
+      perform EnqueueAtomicsWaitAsyncTimeoutJob(WL, waiterRecord)
+    perform LeaveCriticalSection(WL)
+    if mode is ~sync~ then return waiterRecord.[[Result]]
+    perform ! CreateDataPropertyOrThrow(resultObject, "async", true)
+    perform ! CreateDataPropertyOrThrow(resultObject, "value", promiseCapability.[[Promise]])
+    return resultObject
+
+clause sec-enqueueatomicswaitasynctimeoutjob
+
+  operation EnqueueAtomicsWaitAsyncTimeoutJob(WL: WaiterList Record, waiterRecord: Waiter Record): ~unused~
+    let timeoutJob = job closure() captures (WL, waiterRecord)
+      perform EnterCriticalSection(WL)
+      if WL.[[Waiters]] contains waiterRecord then
+        let timeOfJobExecution = #currentTime()
+        assert "ℝ(_timeOfJobExecution_) ≥ _waiterRecord_.[[TimeoutTime]] (ignoring potential non-monotonicity of time values)"
+        set waiterRecord.[[Result]] = "timed-out"
+        perform RemoveWaiter(WL, waiterRecord)
+        perform NotifyWaiter(WL, waiterRecord)
+      perform LeaveCriticalSection(WL)
+      return ~unused~
+    let now = #currentTime()
+    let currentRealm = #currentRealm()
+    perform HostEnqueueTimeoutJob(timeoutJob, currentRealm, #toNumber(waiterRecord.[[TimeoutTime]]) - now)
+    return ~unused~
 
 clause sec-atomiccompareexchangeinsharedblock
 
   operation AtomicCompareExchangeInSharedBlock(block: Shared Data Block, byteIndexInBuffer: integer, elementSize: nonnegative integer, expectedBytes: List of byte value, replacementBytes: List of byte value): List of byte value
-    untranscribed
+    let AR = #agentRecord()
+    let execution = AR.[[CandidateExecution]]
+    let eventsRecord = the r in execution.[[EventsRecords]] satisfying (r.[[AgentSignifier]] is AgentSignifier())
+    let rawBytesRead = #anyBytes(elementSize)
+    note "In implementations, _rawBytesRead_ is the result of a load-link, of a load-exclusive, or of an operand of a read-modify-write instruction on the underlying hardware. The nondeterminism is a semantic prescription of the memory model to describe observable behaviour of hardware with weak consistency."
+    note "The comparison of the expected value and the read value is performed outside of the read-modify-write modification function to avoid needlessly strong synchronization when the expected value is not equal to the read value."
+    if ByteListEqual(rawBytesRead, expectedBytes) is true then
+      let second = closure(oldBytes, newBytes)
+        return newBytes
+      let event = ReadModifyWriteSharedMemory { [[Order]]: ~seq-cst~, [[NoTear]]: true, [[Block]]: block, [[ByteIndex]]: byteIndexInBuffer, [[ElementSize]]: elementSize, [[Payload]]: replacementBytes, [[ModifyOp]]: second }
+    else
+      let event = ReadSharedMemory { [[Order]]: ~seq-cst~, [[NoTear]]: true, [[Block]]: block, [[ByteIndex]]: byteIndexInBuffer, [[ElementSize]]: elementSize }
+    #append(event, eventsRecord.[[EventList]])
+    #append(Chosen Value Record { [[Event]]: event, [[ChosenValue]]: rawBytesRead }, execution.[[ChosenValues]])
+    return rawBytesRead
+
+clause sec-atomicreadmodifywrite
+
+  operation AtomicReadModifyWrite(typedArray: language value, index: language value, value: language value, op: modification function): normal(Number | BigInt) | throw
+    let byteIndexInBuffer = ? ValidateAtomicAccessOnIntegerTypedArray(typedArray, index)
+    if typedArray.[[ContentType]] is ~bigint~ then let v = ? ToBigInt(value)
+    else let v = #toNumber(? ToIntegerOrInfinity(value))
+    perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer)
+    let buffer = typedArray.[[ViewedArrayBuffer]]
+    let elementType = TypedArrayElementType(typedArray)
+    return GetModifySetValueInBuffer(buffer, byteIndexInBuffer, elementType, v, op)
 
 clause sec-bytelistbitwiseop
 
   operation ByteListBitwiseOp(op: `&` | `^` | `|`, xBytes: List of byte value, yBytes: List of byte value): List of byte value
-    untranscribed
+    assert #listLength(xBytes) is #listLength(yBytes)
+    let result = « »
+    let i = 0
+    for each xByte in xBytes
+      let yByte = yBytes[i]
+      if op is `&` then
+        let resultByte = #bitAnd(xByte, yByte)
+      else if op is `^` then
+        let resultByte = #bitXor(xByte, yByte)
+      else
+        assert op is `|`
+        let resultByte = #bitOr(xByte, yByte)
+      set i = i + 1
+      #append(resultByte, result)
+    return result
 
 clause sec-bytelistequal
 
   operation ByteListEqual(xBytes: List of byte value, yBytes: List of byte value): Boolean
-    untranscribed
+    if #listLength(xBytes) is not #listLength(yBytes) then return false
+    let i = 0
+    for each xByte in xBytes
+      let yByte = yBytes[i]
+      if xByte != yByte then return false
+      set i = i + 1
+    return true
 
 clause sec-atomics.add
 
   function Atomics.add(typedArray, index, value)
-    untranscribed
+    let add = closure(xBytes, yBytes) captures (typedArray)
+      let type = TypedArrayElementType(typedArray)
+      let AR = #agentRecord()
+      let isLittleEndian = AR.[[LittleEndian]]
+      let x = RawBytesToNumeric(type, xBytes, isLittleEndian)
+      let y = RawBytesToNumeric(type, yBytes, isLittleEndian)
+      if x is a Number then
+        let sum = Number::add(x, y)
+      else
+        assert x is a BigInt
+        let sum = BigInt::add(x, y)
+      let sumBytes = NumericToRawBytes(type, sum, isLittleEndian)
+      assert #listLength(sumBytes) is #listLength(xBytes) and #listLength(xBytes) is #listLength(yBytes)
+      return sumBytes
+    return ? AtomicReadModifyWrite(typedArray, index, value, add)
 
 clause sec-atomics.and
 
   function Atomics.and(typedArray, index, value)
-    untranscribed
+    let and = closure(xBytes, yBytes)
+      return ByteListBitwiseOp(`&`, xBytes, yBytes)
+    return ? AtomicReadModifyWrite(typedArray, index, value, and)
 
 clause sec-atomics.compareexchange
 
   function Atomics.compareExchange(typedArray, index, expectedValue, replacementValue)
-    untranscribed
+    let byteIndexInBuffer = ? ValidateAtomicAccessOnIntegerTypedArray(typedArray, index)
+    let buffer = typedArray.[[ViewedArrayBuffer]]
+    let block = buffer.[[ArrayBufferData]]
+    if typedArray.[[ContentType]] is ~bigint~ then
+      let expected = ? ToBigInt(expectedValue)
+      let replacement = ? ToBigInt(replacementValue)
+    else
+      let expected = #toNumber(? ToIntegerOrInfinity(expectedValue))
+      let replacement = #toNumber(? ToIntegerOrInfinity(replacementValue))
+    perform ? RevalidateAtomicAccess(typedArray, byteIndexInBuffer)
+    let elementType = TypedArrayElementType(typedArray)
+    let elementSize = TypedArrayElementSize(typedArray)
+    let AR = #agentRecord()
+    let isLittleEndian = AR.[[LittleEndian]]
+    let expectedBytes = NumericToRawBytes(elementType, expected, isLittleEndian)
+    let replacementBytes = NumericToRawBytes(elementType, replacement, isLittleEndian)
+    if IsSharedArrayBuffer(buffer) is true then
+      let rawBytesRead = AtomicCompareExchangeInSharedBlock(block, byteIndexInBuffer, elementSize, expectedBytes, replacementBytes)
+    else
+      let rawBytesRead = #bytesAt(block, byteIndexInBuffer, elementSize)
+      if ByteListEqual(rawBytesRead, expectedBytes) is true then
+        #storeBytes(replacementBytes, block, byteIndexInBuffer)
+    return RawBytesToNumeric(elementType, rawBytesRead, isLittleEndian)
 
 clause sec-atomics.exchange
 
   function Atomics.exchange(typedArray, index, value)
-    untranscribed
+    let second = closure(oldBytes, newBytes)
+      return newBytes
+    return ? AtomicReadModifyWrite(typedArray, index, value, second)
 
 clause sec-atomics.islockfree
 
@@ -121,7 +361,9 @@ clause sec-atomics.load
 clause sec-atomics.or
 
   function Atomics.or(typedArray, index, value)
-    untranscribed
+    let or = closure(xBytes, yBytes)
+      return ByteListBitwiseOp(`|`, xBytes, yBytes)
+    return ? AtomicReadModifyWrite(typedArray, index, value, or)
 
 clause sec-atomics.store
 
@@ -138,7 +380,21 @@ clause sec-atomics.store
 clause sec-atomics.sub
 
   function Atomics.sub(typedArray, index, value)
-    untranscribed
+    let subtract = closure(xBytes, yBytes) captures (typedArray)
+      let type = TypedArrayElementType(typedArray)
+      let AR = #agentRecord()
+      let isLittleEndian = AR.[[LittleEndian]]
+      let x = RawBytesToNumeric(type, xBytes, isLittleEndian)
+      let y = RawBytesToNumeric(type, yBytes, isLittleEndian)
+      if x is a Number then
+        let difference = Number::subtract(x, y)
+      else
+        assert x is a BigInt
+        let difference = BigInt::subtract(x, y)
+      let differenceBytes = NumericToRawBytes(type, difference, isLittleEndian)
+      assert #listLength(differenceBytes) is #listLength(xBytes) and #listLength(xBytes) is #listLength(yBytes)
+      return differenceBytes
+    return ? AtomicReadModifyWrite(typedArray, index, value, subtract)
 
 clause sec-atomics.wait
 
@@ -175,7 +431,9 @@ clause sec-atomics.notify
 clause sec-atomics.xor
 
   function Atomics.xor(typedArray, index, value)
-    untranscribed
+    let xor = closure(xBytes, yBytes)
+      return ByteListBitwiseOp(`^`, xBytes, yBytes)
+    return ? AtomicReadModifyWrite(typedArray, index, value, xor)
 
 clause sec-atomics-%symbol.tostringtag%
 

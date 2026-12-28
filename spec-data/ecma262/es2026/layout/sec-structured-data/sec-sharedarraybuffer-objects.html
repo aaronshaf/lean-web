@@ -20,26 +20,7 @@
           <dd>It is used to create a SharedArrayBuffer.</dd>
         </dl>
         <emu-alg>
-          1. Let _slots_ be « [[ArrayBufferData]] ».
-          1. If _maxByteLength_ is present and _maxByteLength_ is not ~empty~, let _allocatingGrowableBuffer_ be *true*; else let _allocatingGrowableBuffer_ be *false*.
-          1. If _allocatingGrowableBuffer_ is *true*, then
-            1. If _byteLength_ > _maxByteLength_, throw a *RangeError* exception.
-            1. Append [[ArrayBufferByteLengthData]] and [[ArrayBufferMaxByteLength]] to _slots_.
-          1. Else,
-            1. Append [[ArrayBufferByteLength]] to _slots_.
-          1. Let _obj_ be ? OrdinaryCreateFromConstructor(_constructor_, *"%SharedArrayBuffer.prototype%"*, _slots_).
-          1. If _allocatingGrowableBuffer_ is *true*, let _allocLength_ be _maxByteLength_; else let _allocLength_ be _byteLength_.
-          1. Let _block_ be ? CreateSharedByteDataBlock(_allocLength_).
-          1. Set _obj_.[[ArrayBufferData]] to _block_.
-          1. If _allocatingGrowableBuffer_ is *true*, then
-            1. Assert: _byteLength_ ≤ _maxByteLength_.
-            1. Let _byteLengthBlock_ be ? CreateSharedByteDataBlock(8).
-            1. Perform SetValueInBuffer(_byteLengthBlock_, 0, ~biguint64~, ℤ(_byteLength_), *true*, ~seq-cst~).
-            1. Set _obj_.[[ArrayBufferByteLengthData]] to _byteLengthBlock_.
-            1. Set _obj_.[[ArrayBufferMaxByteLength]] to _maxByteLength_.
-          1. Else,
-            1. Set _obj_.[[ArrayBufferByteLength]] to _byteLength_.
-          1. Return _obj_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -169,28 +150,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _O_ be the *this* value.
-          1. Perform ? RequireInternalSlot(_O_, [[ArrayBufferMaxByteLength]]).
-          1. If IsSharedArrayBuffer(_O_) is *false*, throw a *TypeError* exception.
-          1. Let _newByteLength_ be ? ToIndex(_newLength_).
-          1. Let _hostHandled_ be ? HostGrowSharedArrayBuffer(_O_, _newByteLength_).
-          1. If _hostHandled_ is ~handled~, return *undefined*.
-          1. Let _AR_ be the Agent Record of the surrounding agent.
-          1. Let _isLittleEndian_ be _AR_.[[LittleEndian]].
-          1. Let _byteLengthBlock_ be _O_.[[ArrayBufferByteLengthData]].
-          1. Let _currentByteLengthRawBytes_ be GetRawBytesFromSharedBlock(_byteLengthBlock_, 0, ~biguint64~, *true*, ~seq-cst~).
-          1. Let _newByteLengthRawBytes_ be NumericToRawBytes(~biguint64~, ℤ(_newByteLength_), _isLittleEndian_).
-          1. Repeat,
-            1. NOTE: This is a compare-and-exchange loop to ensure that parallel, racing grows of the same buffer are totally ordered, are not lost, and do not silently do nothing. The loop exits if it was able to attempt to grow uncontended.
-            1. Let _currentByteLength_ be ℝ(RawBytesToNumeric(~biguint64~, _currentByteLengthRawBytes_, _isLittleEndian_)).
-            1. If _newByteLength_ = _currentByteLength_, return *undefined*.
-            1. If _newByteLength_ &lt; _currentByteLength_ or _newByteLength_ > _O_.[[ArrayBufferMaxByteLength]], throw a *RangeError* exception.
-            1. Let _byteLengthDelta_ be _newByteLength_ - _currentByteLength_.
-            1. If it is impossible to create a new Shared Data Block value consisting of _byteLengthDelta_ bytes, throw a *RangeError* exception.
-            1. NOTE: No new Shared Data Block is constructed and used here. The observable behaviour of growable SharedArrayBuffers is specified by allocating a max-sized Shared Data Block at construction time, and this step captures the requirement that implementations that run out of memory must throw a *RangeError*.
-            1. Let _readByteLengthRawBytes_ be AtomicCompareExchangeInSharedBlock(_byteLengthBlock_, 0, 8, _currentByteLengthRawBytes_, _newByteLengthRawBytes_).
-            1. If ByteListEqual(_readByteLengthRawBytes_, _currentByteLengthRawBytes_) is *true*, return *undefined*.
-            1. Set _currentByteLengthRawBytes_ to _readByteLengthRawBytes_.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>Spurious failures of the compare-exchange to update the length are prohibited. If the bounds checking for the new length passes and the implementation is not out of memory, a ReadModifyWriteSharedMemory event (i.e. a successful compare-exchange) is always added into the candidate execution.</p>

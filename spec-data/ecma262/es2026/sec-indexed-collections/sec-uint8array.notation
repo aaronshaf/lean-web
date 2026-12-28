@@ -1,12 +1,35 @@
 clause sec-uint8array.frombase64
 
   function Uint8Array.fromBase64(string, optional options)
-    untranscribed
+    if string is not a String then throw TypeError
+    let opts = ? GetOptionsObject(options)
+    let alphabet = ? Get(opts, "alphabet")
+    if alphabet is undefined then set alphabet = "base64"
+    if alphabet is not one of ("base64", "base64url") then throw TypeError
+    let lastChunkHandling = ? Get(opts, "lastChunkHandling")
+    if lastChunkHandling is undefined then set lastChunkHandling = "loose"
+    if lastChunkHandling is not one of ("loose", "strict", "stop-before-partial") then throw TypeError
+    let result = FromBase64(string, alphabet, lastChunkHandling)
+    if result.[[Error]] is not ~none~ then
+      return ThrowCompletion(result.[[Error]])
+    let resultLength = #listLength(result.[[Bytes]])
+    let ta = ? AllocateTypedArray("Uint8Array", %Uint8Array%, "%Uint8Array.prototype%", resultLength)
+    assert ta.[[ViewedArrayBuffer]].[[ArrayBufferByteLength]] is #listLength(result.[[Bytes]])
+    #storeBytes(result.[[Bytes]], ta.[[ViewedArrayBuffer]].[[ArrayBufferData]], 0)
+    return ta
 
 clause sec-uint8array.fromhex
 
   function Uint8Array.fromHex(string)
-    untranscribed
+    if string is not a String then throw TypeError
+    let result = FromHex(string)
+    if result.[[Error]] is not ~none~ then
+      return ThrowCompletion(result.[[Error]])
+    let resultLength = #listLength(result.[[Bytes]])
+    let ta = ? AllocateTypedArray("Uint8Array", %Uint8Array%, "%Uint8Array.prototype%", resultLength)
+    assert ta.[[ViewedArrayBuffer]].[[ArrayBufferByteLength]] is #listLength(result.[[Bytes]])
+    #storeBytes(result.[[Bytes]], ta.[[ViewedArrayBuffer]].[[ArrayBufferData]], 0)
+    return ta
 
 clause sec-uint8array.prototype.setfrombase64
 
@@ -62,18 +85,69 @@ clause sec-uint8array.prototype.setfromhex
 clause sec-uint8array.prototype.tobase64
 
   function Uint8Array.prototype.toBase64(optional options)
-    untranscribed
+    let O = this
+    perform ? ValidateUint8Array(O)
+    let opts = ? GetOptionsObject(options)
+    let alphabet = ? Get(opts, "alphabet")
+    if alphabet is undefined then set alphabet = "base64"
+    if alphabet is not one of ("base64", "base64url") then throw TypeError
+    let omitPadding = ToBoolean(? Get(opts, "omitPadding"))
+    let toEncode = ? GetUint8ArrayBytes(O)
+    if alphabet is "base64" then
+      let outAscii = #base64(toEncode, "base64", omitPadding)
+    else
+      assert alphabet is "base64url"
+      let outAscii = #base64(toEncode, "base64url", omitPadding)
+    return CodePointsToString(outAscii)
 
 clause sec-uint8array.prototype.tohex
 
   function Uint8Array.prototype.toHex()
-    untranscribed
+    let O = this
+    perform ? ValidateUint8Array(O)
+    let toEncode = ? GetUint8ArrayBytes(O)
+    let out = ""
+    for each byte in toEncode
+      let hex = Number::toString(#toNumber(byte), 16)
+      set hex = StringPad(hex, 2, "0", ~start~)
+      set out = #stringConcat(out, hex)
+    return out
 
 clause sec-validateuint8array
 
   operation ValidateUint8Array(ta: language value): normal(~unused~) | throw
     perform ? RequireInternalSlot(ta, [[TypedArrayName]])
     if ta.[[TypedArrayName]] is not "Uint8Array" then throw TypeError
+    return ~unused~
+
+clause sec-getuint8arraybytes
+
+  operation GetUint8ArrayBytes(ta: Uint8Array): normal(List of byte value) | throw
+    let buffer = ta.[[ViewedArrayBuffer]]
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(ta, ~seq-cst~)
+    if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+    let len = TypedArrayLength(taRecord)
+    let byteOffset = ta.[[ByteOffset]]
+    let bytes = « »
+    let index = 0
+    while index < len
+      let byteIndex = byteOffset + index
+      let byte = #toMath(GetValueFromBuffer(buffer, byteIndex, ~uint8~, true, ~unordered~))
+      #append(byte, bytes)
+      set index = index + 1
+    return bytes
+
+clause sec-setuint8arraybytes
+
+  operation SetUint8ArrayBytes(into: Uint8Array, bytes: List of byte value): ~unused~
+    let offset = into.[[ByteOffset]]
+    let len = #listLength(bytes)
+    let index = 0
+    while index < len
+      let byte = bytes[index]
+      let byteIndexInBuffer = index + offset
+      perform SetValueInBuffer(into.[[ViewedArrayBuffer]], byteIndexInBuffer, ~uint8~, #toNumber(byte), true, ~unordered~)
+      set index = index + 1
     return ~unused~
 
 clause sec-skipasciiwhitespace
@@ -87,12 +161,124 @@ clause sec-skipasciiwhitespace
       set index = index + 1
     return index
 
+clause sec-decodefinalbase64chunk
+
+  operation DecodeFinalBase64Chunk(chunk: String, throwOnExtraBits: Boolean): normal(List of byte value) | throw
+    let chunkLength = #stringLength(chunk)
+    if chunkLength = 2 then
+      set chunk = #stringConcat(chunk, "AA")
+    else
+      assert chunkLength is 3
+      set chunk = #stringConcat(chunk, "A")
+    let bytes = DecodeFullLengthBase64Chunk(chunk)
+    if chunkLength = 2 then
+      if throwOnExtraBits is true and bytes[1] != 0 then throw SyntaxError
+      return « bytes[0] »
+    if throwOnExtraBits is true and bytes[2] != 0 then throw SyntaxError
+    return « bytes[0], bytes[1] »
+
+clause sec-decodefulllengthbase64chunk
+
+  operation DecodeFullLengthBase64Chunk(chunk: String): List of byte value
+    let byteSequence = #bytesOfBase64(chunk)
+    return byteSequence
+
 clause sec-frombase64
 
   operation FromBase64(string: String, alphabet: "base64" | "base64url", lastChunkHandling: "loose" | "strict" | "stop-before-partial", optional maxLength: nonnegative integer): Record { [[Read]]: integer, [[Bytes]]: List of byte value, [[Error]]: SyntaxError object | ~none~ }
-    untranscribed
+    if maxLength is not present then
+      set maxLength = 2 ^ 53 - 1
+      note "Because the input is a String, the length of Strings is limited to 2<sup>53</sup> - 1 characters, and the output requires no more bytes than the input has characters, this limit can never be reached. However, it is editorially convenient to use a finite value for _maxLength_."
+    note "The order of validation and decoding in the algorithm below is not observable. Implementations are encouraged to perform them in whatever order is most efficient, possibly interleaving validation with decoding."
+    if maxLength = 0 then
+      return Record { [[Read]]: 0, [[Bytes]]: « », [[Error]]: ~none~ }
+    let read = 0
+    let bytes = « »
+    let chunk = ""
+    let chunkLength = 0
+    let index = 0
+    let length = #stringLength(string)
+    repeat
+      set index = SkipAsciiWhitespace(string, index)
+      if index = length then
+        if chunkLength > 0 then
+          if lastChunkHandling is "stop-before-partial" then
+            return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: ~none~ }
+          if lastChunkHandling is "strict" then
+            let error = #newError(~SyntaxError~)
+            return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+          assert lastChunkHandling is "loose"
+          if chunkLength = 1 then
+            let error = #newError(~SyntaxError~)
+            return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+          set bytes = #listConcat(bytes, ! DecodeFinalBase64Chunk(chunk, false))
+        return Record { [[Read]]: length, [[Bytes]]: bytes, [[Error]]: ~none~ }
+      let char = #substring(string, index, index + 1)
+      set index = index + 1
+      if char is "=" then
+        if chunkLength < 2 then
+          let error = #newError(~SyntaxError~)
+          return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+        set index = SkipAsciiWhitespace(string, index)
+        if chunkLength = 2 then
+          if index = length then
+            if lastChunkHandling is "stop-before-partial" then
+              return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: ~none~ }
+            let error = #newError(~SyntaxError~)
+            return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+          set char = #substring(string, index, index + 1)
+          if char is "=" then
+            set index = SkipAsciiWhitespace(string, index + 1)
+        if index < length then
+          let error = #newError(~SyntaxError~)
+          return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+        if lastChunkHandling is "strict" then let throwOnExtraBits = true else let throwOnExtraBits = false
+        let decodeResult = Completion(DecodeFinalBase64Chunk(chunk, throwOnExtraBits))
+        if decodeResult is an abrupt then
+          let error = decodeResult.[[Value]]
+          return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+        set bytes = #listConcat(bytes, ! decodeResult)
+        return Record { [[Read]]: length, [[Bytes]]: bytes, [[Error]]: ~none~ }
+      if alphabet is "base64url" then
+        if char is one of ("+", "/") then
+          let error = #newError(~SyntaxError~)
+          return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+        else if char is "-" then
+          set char = "+"
+        else if char is "_" then
+          set char = "/"
+      if "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" does not contain char then
+        let error = #newError(~SyntaxError~)
+        return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+      let remaining = maxLength - #listLength(bytes)
+      if remaining = 1 and chunkLength = 2 or remaining = 2 and chunkLength = 3 then
+        return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: ~none~ }
+      set chunk = #stringConcat(chunk, char)
+      set chunkLength = #stringLength(chunk)
+      if chunkLength = 4 then
+        set bytes = #listConcat(bytes, DecodeFullLengthBase64Chunk(chunk))
+        set chunk = ""
+        set chunkLength = 0
+        set read = index
+        if #listLength(bytes) = maxLength then
+          return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: ~none~ }
 
 clause sec-fromhex
 
   operation FromHex(string: String, optional maxLength: nonnegative integer): Record { [[Read]]: integer, [[Bytes]]: List of byte value, [[Error]]: SyntaxError object | ~none~ }
-    untranscribed
+    if maxLength is not present then set maxLength = 2 ^ 53 - 1
+    let length = #stringLength(string)
+    let bytes = « »
+    let read = 0
+    if length modulo 2 != 0 then
+      let error = #newError(~SyntaxError~)
+      return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+    while read < length and #listLength(bytes) < maxLength
+      let hexits = #substring(string, read, read + 2)
+      if some u in #codeUnits(hexits) satisfies ("0123456789abcdefABCDEF" does not contain u) then
+        let error = #newError(~SyntaxError~)
+        return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: error }
+      set read = read + 2
+      let byte = #integerInRadix(hexits, 16)
+      #append(byte, bytes)
+    return Record { [[Read]]: read, [[Bytes]]: bytes, [[Error]]: ~none~ }

@@ -420,6 +420,11 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .createIntrinsics => createIntrinsics
   | .setMethodsOf => setMethodsOf
   | .zeroBytes => notYet n%"zeroBytes"
+  | .storeBytes => notYet n%"storeBytes"
+  | .enterCriticalSection => notYet n%"enterCriticalSection"
+  | .leaveCriticalSection => notYet n%"leaveCriticalSection"
+  | .suspendAgent => notYet n%"suspendAgent"
+  | .wakeAgent => notYet n%"wakeAgent"
   | .sortByKey => sortByKey
   | .resumeTopContext => resumeTopContext
   | .discardResources => discardResources

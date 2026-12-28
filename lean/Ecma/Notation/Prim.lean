@@ -183,6 +183,10 @@ inductive Prim where
   | drop
   /-- “in reverse List order”: the elements of `a` from the last to the first (§6.2.2) -/
   | reverse
+  /-- “a List whose elements are the first `b` elements of `a`” (§25.4.3.10) -/
+  | listPrefix
+  /-- The elements of the List `a` from index `b` on: what “Remove the first `b` elements of `a`” leaves (§25.4.3.10) -/
+  | listFrom
   /-- “`b` occurrences of `a`”, as a List (§6.1.6.1.20) -/
   | replicate
   /-- “the number of bytes in `a`”, a Data Block (§6.2.9.3) -/
@@ -501,6 +505,38 @@ inductive Prim where
   | implementationChoice
   /-- “a nondeterministically chosen byte value” (§6.2.9.3) -/
   | anyByte
+  /-- “a List of length `a` whose elements are nondeterministically chosen byte values” (§25.1.3.15) -/
+  | anyBytes
+  /-- “a List whose elements are bytes from” the Data Block `a` “at indices in the interval from `b` (inclusive) to” `b` + `c`
+  “(exclusive)” (§25.1.3.16) -/
+  | bytesAt
+  /-- “the byte elements of `a` concatenated and interpreted as a little-endian bit string encoding of an IEEE 754-2019”
+  value of the format that the enum `b` names: binary16, binary32 or binary64. A value of a format is a Number, and every
+  encoding of a NaN is *NaN* (§25.1.3.14) -/
+  | floatFromBytes
+  /-- “a List whose elements are the” bytes “that are the result of converting `a` to IEEE 754-2019” `b` “format using
+  roundTiesToEven mode”, in little endian order (§25.1.3.17) -/
+  | floatToBytes
+  /-- “the byte elements of `a` concatenated and interpreted as a bit string encoding of an unsigned little-endian binary
+  number” (§25.1.3.14) -/
+  | unsignedFromBytes
+  /-- “the byte elements of `a` concatenated and interpreted as a bit string encoding of a binary little-endian two's
+  complement number” with as many bits as they have (§25.1.3.14) -/
+  | signedFromBytes
+  /-- “a List whose elements are the” `b`-byte binary encoding of the integer `a`, or its binary two's complement encoding when
+  it is negative, in little endian order (§25.1.3.17) -/
+  | integerToBytes
+  /-- “the WaiterList Record that is referenced by the pair (`a`, `b`)”, a Shared Data Block and an offset in it: the
+  agent cluster has one for each pair, and its List is empty at first (§25.4.3.5) -/
+  | waiterList
+  /-- “an implementation-defined non-negative mathematical value” that is added to the timeout of a waiting agent
+  (§25.4.3.14) -/
+  | additionalTimeout
+  /-- “the sequence of code points which results from encoding `a` according to the `b` encoding”, `a` a List of bytes and
+  `b` "base64" or "base64url" (RFC 4648, sections 4 and 5). “Padding is included if and only if `c` is *false*.” (§23.3.2.3) -/
+  | base64
+  /-- “the unique sequence of 3 bytes resulting from decoding `a` as base64”, `a` a String of length 4 (§23.3.3.6) -/
+  | bytesOfBase64
   /-- “Choose any such _cell_”: a Record of the List `a` whose [[WeakRefTarget]] is ~empty~ (§9.12) -/
   | anyEmptyCell
   /-- “Attempt to parse `a` using `b` as the goal symbol, and analyse the parse result for any early
@@ -616,6 +652,15 @@ inductive Pred where
   PropertyValueAliases.txt”, both source texts; false where `a` is no such property (§22.2.1.1) -/
   | isPropertyValue
 
+  /- ## Shared memory (§25.2, §25.4) -/
+  /-- “it is not possible to create a Data Block _block_ consisting of `a` bytes”, negated (§25.1.3.1) -/
+  | canCreateDataBlock
+  /-- “it is impossible to create a new Shared Data Block value consisting of `a` bytes”, negated (§25.2.5.3) -/
+  | canCreateSharedDataBlock
+  /-- “the surrounding agent is in the critical section for `a`”, a WaiterList Record; without an argument, for any of them
+  (§25.4.3.6, §25.4.3.7) -/
+  | isInCriticalSection
+
   /- ## Objects -/
   /-- “`a` has an own property with key `b`” (§10.1.5.1) -/
   | hasOwnProperty
@@ -703,6 +748,19 @@ inductive Action where
   | replace
   /-- “Set all of the bytes of `a` to 0”, a Data Block (§6.2.9.1) -/
   | zeroBytes
+  /-- “Store the individual bytes of `a` into” the Data Block `b`, “starting at” `b`[`c`] (§25.1.3.18) -/
+  | storeBytes
+  /-- “Wait until no agent is in the critical section for `a`, then enter the critical section for `a` (without allowing
+  any other agent to enter)”, `a` a WaiterList Record (§25.4.3.6) -/
+  | enterCriticalSection
+  /-- “Leave the critical section for `a`” (§25.4.3.7) -/
+  | leaveCriticalSection
+  /-- “suspend the surrounding agent until the time is `a`”: it goes on at that time, or earlier when another agent wakes
+  it. The step before it leaves the critical section, and “a notification that arrives after the critical section is
+  exited but before the suspension takes effect is not lost” (§25.4.3.11) -/
+  | suspendAgent
+  /-- “Wake the agent whose signifier is `a` from suspension” (§25.4.3.12) -/
+  | wakeAgent
   /-- “Sort `a` according to the lexicographic order of their [[Key]] field, treating the value of each
   such field as a sequence of UTF-16 code unit values” (§13.3.10.2) -/
   | sortByKey

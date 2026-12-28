@@ -335,6 +335,9 @@ const TYPES: &[(&str, &str)] = &[
     ("Matcher", ".kind .closure"),
     ("MatcherContinuation", ".kind .closure"),
     ("RegExp instance", ".withSlot n%\"RegExpMatcher\""),
+    ("WeakRef", ".withSlot n%\"WeakRefTarget\""),
+    ("modification function", ".kind .closure"),
+    ("Uint8Array", ".withSlot n%\"TypedArrayName\""),
     ("ArrayBuffer", ".withSlot n%\"ArrayBufferData\""),
     ("SharedArrayBuffer", ".withSlot n%\"ArrayBufferData\""),
     // The values of the column “Element Type” (§23.2, Table 67).

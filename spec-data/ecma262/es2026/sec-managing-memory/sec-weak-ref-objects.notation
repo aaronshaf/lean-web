@@ -48,3 +48,12 @@ clause sec-weak-ref.prototype-%symbol.tostringtag%
   property WeakRef.prototype [ %Symbol.toStringTag% ]
     where value(%Symbol.toStringTag%, "WeakRef")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-weakrefderef
+
+  operation WeakRefDeref(weakRef: WeakRef): language value
+    let target = weakRef.[[WeakRefTarget]]
+    if target is not ~empty~ then
+      perform AddToKeptObjects(target)
+      return target
+    return undefined

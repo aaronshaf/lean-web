@@ -1587,6 +1587,13 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .agentRecord => agentRecord
   | .implementationChoice => implementationChoice
   | .anyByte => dataBlocks
+  | .anyBytes => dataBlocks
+  | .bytesAt => notYet n%"bytesAt"
+  | .floatFromBytes => notYet n%"floatFromBytes"
+  | .floatToBytes => notYet n%"floatToBytes"
+  | .unsignedFromBytes => notYet n%"unsignedFromBytes"
+  | .signedFromBytes => notYet n%"signedFromBytes"
+  | .integerToBytes => notYet n%"integerToBytes"
   | .parse => lowered
   | .sortedStrings => sortedStrings
   | .join => join
@@ -1667,6 +1674,12 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .syntaxErrors => notYet n%"syntaxErrors"
   | .nodesIn => notYet n%"nodesIn"
   | .localeCompare => notYet n%"localeCompare"
+  | .waiterList => notYet n%"waiterList"
+  | .additionalTimeout => notYet n%"additionalTimeout"
+  | .base64 => notYet n%"base64"
+  | .bytesOfBase64 => notYet n%"bytesOfBase64"
+  | .listPrefix => notYet n%"listPrefix"
+  | .listFrom => notYet n%"listFrom"
   | .resume => lowered
   | .resumeCaller => lowered
 

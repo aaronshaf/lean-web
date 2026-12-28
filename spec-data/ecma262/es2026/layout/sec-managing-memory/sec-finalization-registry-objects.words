@@ -5,3 +5,4 @@ sec-finalization-registry.prototype 1 f2 3=bare
 sec-finalization-registry.prototype-%symbol.tostringtag% 1 f1 0=string
 sec-finalization-registry.prototype-%symbol.tostringtag% 1 f2 3=bare
 sec-finalization-registry.prototype.register 1 6 2=the
+sec-finalization-registry.prototype.unregister 1 5 0=cells

@@ -10,6 +10,17 @@ sec-clonearraybuffer 1 2 3=no-user-code
 sec-clonearraybuffer 1 returns 0=either
 sec-detacharraybuffer 1 returns 0=either
 sec-getarraybuffermaxbytelengthoption 1 returns 0=comma-or
+sec-getmodifysetvalueinbuffer 1 10.1 2=sequence
+sec-getvaluefrombuffer 1 7 0=capital
 sec-getvaluefrombuffer 1 p1 3=one-article
 sec-hostresizearraybuffer 1 returns 0=comma-or
+sec-numerictorawbytes 1 4.5.1 2=twos-complement
+sec-rawbytestonumeric 1 3.2 1=a-nan 7=nan
+sec-rawbytestonumeric 1 3.3 0=corresponds
+sec-rawbytestonumeric 1 4.2 1=a-nan 7=nan
+sec-rawbytestonumeric 1 4.3 0=corresponds
+sec-rawbytestonumeric 1 5.2 1=a-nan 7=nan
+sec-rawbytestonumeric 1 5.3 0=corresponds
+sec-rawbytestonumeric 1 8 0=corresponds
+sec-rawbytestonumeric 1 9 0=corresponds
 sec-setvalueinbuffer 1 p1 3=one-article

@@ -2288,3 +2288,147 @@ TypedArray: [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLe
 [fact]
 result(#localeCompare(S, thatValue))
   The actual return values are implementation-defined to permit encoding additional information in them, but this method, when considered as a method of two arguments, is required to be a consistent comparator defining a total ordering on the set of all Strings. This method is also required to recognize and honour canonical equivalence according to the Unicode Standard, including returning *+0*<sub>𝔽</sub> when comparing distinguishable Strings that are canonically equivalent.
+
+# Bytes: ArrayBuffers (§25.1) and what Uint8Arrays are written as (§23.3). What the bytes of a value are is
+# one primitive for each format; how a *NaN* is encoded is for the profile to say.
+
+[typenames]
+WaiterList Record | a WaiterList Record | WaiterList Records
+Waiter Record | a Waiter Record | Waiter Records
+WeakRef | a WeakRef | WeakRefs
+Uint8Array | a Uint8Array | Uint8Arrays
+modification function | a read-modify-write modification function | read-modify-write modification functions
+
+[kind]
+String
+  a String of length 2 or 3 {two-or-three}
+  a String of length 4 {four}
+List of $t
+  a List of $t:types of length 3 {three}
+
+[param]
+i: nonnegative integer
+  _i_: a non-negative integer that is evenly divisible by 4 {divisible}
+
+[single]
+#floatFromBytes($xs, ~binary16~)
+  the byte elements of $xs concatenated and interpreted as a little-endian bit string encoding of an IEEE 754-2019 binary16 value
+#floatFromBytes($xs, ~binary32~)
+  the byte elements of $xs concatenated and interpreted as a little-endian bit string encoding of an IEEE 754-2019 binary32 value
+#floatFromBytes($xs, ~binary64~)
+  the byte elements of $xs concatenated and interpreted as a little-endian bit string encoding of an IEEE 754-2019 binary64 value
+#floatToBytes($x, ~binary16~)
+  a List whose elements are the 2 bytes that are the result of converting $x to IEEE 754-2019 binary16 format using roundTiesToEven mode. The bytes are arranged in little endian order. If $x is *NaN*, _rawBytes_ may be set to any implementation chosen IEEE 754-2019 binary16 format NaN encoding. An implementation must always choose the same encoding for each implementation distinguishable *NaN* value
+#floatToBytes($x, ~binary32~)
+  a List whose elements are the 4 bytes that are the result of converting $x to IEEE 754-2019 binary32 format using roundTiesToEven mode. The bytes are arranged in little endian order. If $x is *NaN*, _rawBytes_ may be set to any implementation chosen IEEE 754-2019 binary32 format NaN encoding. An implementation must always choose the same encoding for each implementation distinguishable *NaN* value
+#floatToBytes($x, ~binary64~)
+  a List whose elements are the 8 bytes that are the IEEE 754-2019 binary64 format encoding of $x. The bytes are arranged in little endian order. If $x is *NaN*, _rawBytes_ may be set to any implementation chosen IEEE 754-2019 binary64 format NaN encoding. An implementation must always choose the same encoding for each implementation distinguishable *NaN* value
+#unsignedFromBytes($xs)
+  the byte elements of $xs concatenated and interpreted as a bit string encoding of an unsigned little-endian binary number
+#signedFromBytes($xs)
+  the byte elements of $xs concatenated and interpreted as a bit string encoding of a binary little-endian two's complement number of bit length _elementSize_ × 8
+#integerToBytes($x, $n)
+  a List whose elements are the $n-byte binary encoding of $x. The bytes are ordered in little endian order
+  a List whose elements are the $n-byte binary two's complement encoding of $x. The bytes are ordered in little endian order {twos-complement}
+#bytesAt($b, $i, $n)
+  a List whose elements are bytes from $b at indices in the interval from $i (inclusive) to $i + $n (exclusive)
+#bytesAt($b, $i, $n)
+  a List of length $n whose elements are the sequence of $n bytes starting with $b[$i] {sequence}
+#anyBytes($n)
+  a List of length $n whose elements are nondeterministically chosen byte values
+#base64($xs, "base64", $p)
+  the sequence of code points which results from encoding $xs according to the base64 encoding specified in section 4 of <a href="https://datatracker.ietf.org/doc/html/rfc4648">RFC 4648</a>. Padding is included if and only if $p is *false*
+#base64($xs, "base64url", $p)
+  the sequence of code points which results from encoding $xs according to the base64url encoding specified in section 5 of <a href="https://datatracker.ietf.org/doc/html/rfc4648">RFC 4648</a>. Padding is included if and only if $p is *false*
+#bytesOfBase64($s)
+  the unique sequence of 3 bytes resulting from decoding $s as base64 (i.e., the sequence such that applying the base64 encoding specified in section 4 of <a href="https://datatracker.ietf.org/doc/html/rfc4648">RFC 4648</a> to _byteSequence_ would produce $s)
+#integerInRadix($s, 16)
+  the integer value represented by $s in base-16 notation, using the letters *A* through *F* and *a* through *f* for digits with values 10 through 15
+
+[test]
+$x is NaN𝔽
+  $x is a NaN {a-nan}
+some u in #codeUnits($s) satisfies (not ("0123456789abcdefABCDEF" contains u))
+  $s contains any code units which are not in *"0123456789abcdefABCDEF"*
+not ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" contains $c)
+  the sole code unit of $c is not an element of the standard base64 alphabet
+not #canCreateDataBlock($n)
+  it is not possible to create a Data Block _block_ consisting of $n bytes
+not #canCreateSharedDataBlock($n)
+  it is impossible to create a new Shared Data Block value consisting of $n bytes
+
+[line]
+if $b is false then set $xs = #reverse($xs)
+  If $b is *false*, reverse the order of the elements of $xs.
+return #numberOf(value)
+  Return the Number value that corresponds to _value_. {corresponds}
+return #toNumber($x)
+  Return the Number value that corresponds to $x. {corresponds}
+if $c then return #toBigInt($x)
+  If $c, return the BigInt value that corresponds to $x. {corresponds}
+assert $i + #tableValue(~table-the-typedarray-constructors~, "Element Type", $t, "Element Size") <= #byteCount($b.[[ArrayBufferData]])
+  Assert: There are sufficient bytes in $b starting at $i to represent a value of $t.
+assert (IsBigIntElementType($t) is true and $v is a BigInt) or (IsBigIntElementType($t) is false and $v is a Number)
+  Assert: $v is a BigInt if IsBigIntElementType($t) is *true*; else, $v is a Number.
+#storeBytes($xs, $b, $i)
+  Store the individual bytes of $xs into $b, starting at $b[$i].
+return $xs
+  Return a List whose elements are the elements of $xs, in order. {in-order}
+#append([[$f]], $xs); #append([[$g]], $xs)
+  Append [[$f]] and [[$g]] to $xs.
+#storeBytes($xs, $b, 0)
+  Set the value at each index of $b to the value at the corresponding index of $xs.
+for each $x in $xs
+  For each byte _$x_ of $xs, do {byte}
+
+# Atomics (§25.4). The critical sections and the suspension of agents are the host's: an agent that runs alone
+# enters and leaves without waiting.
+
+[single]
+Synchronize { }
+  a new Synchronize event
+« $a, $b »
+  ($a, $b) {pair}
+#listPrefix($xs, $n)
+  a List whose elements are the first $n elements of $xs
+#additionalTimeout()
+  an implementation-defined non-negative mathematical value
+
+[test]
+#listLength($a) is not #listLength($b)
+  $a and $b do not have the same number of elements {same-number}
+#listLength($a) is #listLength($b)
+  $a and $b have the same number of elements {same-number}
+#listLength($a) is #listLength($b) and #listLength($b) is #listLength($c)
+  $a, $b, and $c have the same number of elements {same-number}
+$i + 3 < #byteCount($b)
+  $i and $i + 3 are valid byte offsets within the memory of $b
+not (some w in $xs satisfies (w.[[$f]] is $a and w.[[$g]] is $b))
+  there is no Waiter Record in $xs whose [[$f]] field is $a and whose [[$g]] field is $b
+not #isInCriticalSection()
+  the surrounding agent is not in the critical section for any WaiterList Record
+#isInCriticalSection($w)
+  the surrounding agent is in the critical section for $w
+
+[line]
+return #waiterList($b, $i)
+  Return the WaiterList Record that is referenced by the pair ($b, $i).
+#enterCriticalSection($w)
+  Wait until no agent is in the critical section for $w, then enter the critical section for $w (without allowing any other agent to enter).
+#leaveCriticalSection($w)
+  Leave the critical section for $w.
+set $xs = #listFrom($xs, $n)
+  Remove the first $n elements of $xs.
+perform LeaveCriticalSection($w); #suspendAgent($t)
+  Perform LeaveCriticalSection($w) and suspend the surrounding agent until the time is $t, performing the combined operation in such a way that a notification that arrives after the critical section is exited but before the suspension takes effect is not lost. The surrounding agent can only wake from suspension due to a timeout or due to another agent calling NotifyWaiter with arguments _WL_ and _thisAgent_ (i.e. via a call to `Atomics.notify`).
+#wakeAgent($a)
+  Wake the agent whose signifier is $a from suspension.
+let $x = closure($ps...) captures ()
+  Let _$x_ be a new read-modify-write modification function with parameters ($ps{,}) that captures nothing and performs the following steps atomically when called: {modification-of-nothing}
+let $x = closure($ps...) captures ($cs...)
+  Let _$x_ be a new read-modify-write modification function with parameters ($ps{,}) that captures $cs{,and} and performs the following steps atomically when called: {modification}
+for each $x in $xs
+  For each Record { [[WeakRefTarget]], [[HeldValue]], [[UnregisterToken]] } _$x_ of $xs, do {cells}
+
+[claims]
+ℝ(_timeOfJobExecution_) ≥ _waiterRecord_.[[TimeoutTime]] (ignoring potential non-monotonicity of time values)
