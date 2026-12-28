@@ -156,7 +156,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `? e`, `! e` | ReturnIfAbrupt, and an operation that never gives an abrupt completion (§5.2.4) |
 | `a + b`, `a - b`, `a * b`, `a / b`, `a modulo b`, `a ^ b`, `- a` | arithmetic (§5.2.6) |
 | `closure(x, optional y) captures (a)`, `job closure()` | an Abstract Closure, a Job Abstract Closure |
-| `the r in rs satisfying (c)` | the element that fits |
+| `the r in rs satisfying (c)`, `all r in rs satisfying (c)` | the element that fits, a List of those that do |
 | ``table (`+` => algorithm "Number::add", …)[opText]`` | the value beside `opText` in a table written in the step |
 | `#stringLength(s)` | a primitive |
 

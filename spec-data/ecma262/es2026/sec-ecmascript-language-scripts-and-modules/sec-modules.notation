@@ -40,12 +40,23 @@ clause sec-module-semantics-static-semantics-early-errors
 clause sec-importedlocalnames
 
   operation ImportedLocalNames(importEntries: List of ImportEntry Record): List of String
-    untranscribed
+    let localNames = « »
+    for each i in importEntries
+      #append(i.[[LocalName]], localNames)
+    return localNames
 
 clause sec-ModuleRequestsEqual
 
   operation ModuleRequestsEqual(left: ModuleRequest Record | LoadedModuleRequest Record, right: ModuleRequest Record | LoadedModuleRequest Record): Boolean
-    untranscribed
+    if left.[[Specifier]] is not right.[[Specifier]] then return false
+    let leftAttrs = left.[[Attributes]]
+    let rightAttrs = right.[[Attributes]]
+    let leftAttrsCount = #listLength(leftAttrs)
+    let rightAttrsCount = #listLength(rightAttrs)
+    if leftAttrsCount != rightAttrsCount then return false
+    for each l in leftAttrs
+      if not some r in rightAttrs satisfies (l.[[Key]] is r.[[Key]] and l.[[Value]] is r.[[Value]]) then return false
+    return true
 
 clause sec-static-semantics-modulerequests
 
@@ -58,7 +69,12 @@ clause sec-static-semantics-modulerequests
     return ModuleRequests of |ModuleItem|
 
   rule ModuleItemList : ModuleItemList ModuleItem
-    untranscribed
+    let requests = ModuleRequests of |ModuleItemList|
+    let additionalRequests = ModuleRequests of |ModuleItem|
+    for each mr in additionalRequests
+      if not some mr2 in requests satisfies (ModuleRequestsEqual(mr, mr2) is true) then
+        #append(mr, requests)
+    return requests
 
   rule ModuleItem : StatementListItem
     return « »
@@ -122,7 +138,29 @@ clause sec-LoadRequestedModules
 clause sec-InnerModuleLoading
 
   operation InnerModuleLoading(state: GraphLoadingState Record, module: Module Record): ~unused~
-    untranscribed
+    assert state.[[IsLoading]] is true
+    if module is a Cyclic Module Record and module.[[Status]] is ~new~ and state.[[Visited]] does not contain module then
+      #append(module, state.[[Visited]])
+      let requestedModulesCount = #listLength(module.[[RequestedModules]])
+      set state.[[PendingModulesCount]] = state.[[PendingModulesCount]] + requestedModulesCount
+      for each request in module.[[RequestedModules]]
+        if AllImportAttributesSupported(request.[[Attributes]]) is false then
+          let error = ThrowCompletion(#newError(~SyntaxError~))
+          perform ContinueModuleLoading(state, error)
+        else if some record in module.[[LoadedModules]] satisfies (ModuleRequestsEqual(record, request) is true) then
+          perform InnerModuleLoading(state, record.[[Module]])
+        else
+          perform HostLoadImportedModule(module, request, state.[[HostDefined]], state)
+          note "HostLoadImportedModule will call FinishLoadingImportedModule, which re-enters the graph loading process through ContinueModuleLoading."
+        if state.[[IsLoading]] is false then return ~unused~
+    assert state.[[PendingModulesCount]] >= 1
+    set state.[[PendingModulesCount]] = state.[[PendingModulesCount]] - 1
+    if state.[[PendingModulesCount]] = 0 then
+      set state.[[IsLoading]] = false
+      for each loaded in state.[[Visited]]
+        if loaded.[[Status]] is ~new~ then set loaded.[[Status]] = ~unlinked~
+      perform ! Call(state.[[PromiseCapability]].[[Resolve]], undefined, « undefined »)
+    return ~unused~
 
 clause sec-ContinueModuleLoading
 
@@ -138,22 +176,140 @@ clause sec-ContinueModuleLoading
 clause sec-moduledeclarationlinking
 
   method Link(): normal(~unused~) | throw for Cyclic Module Record as module
-    untranscribed
+    assert module.[[Status]] is one of (~unlinked~, ~linked~, ~evaluating-async~, ~evaluated~)
+    let stack = « »
+    let result = Completion(InnerModuleLinking(module, stack, 0))
+    if result is an abrupt then
+      for each m in stack
+        assert m.[[Status]] is ~linking~
+        set m.[[Status]] = ~unlinked~
+      assert module.[[Status]] is ~unlinked~
+      return ? result
+    assert module.[[Status]] is one of (~linked~, ~evaluating-async~, ~evaluated~)
+    assert #isEmpty(stack)
+    return ~unused~
 
 clause sec-InnerModuleLinking
 
   operation InnerModuleLinking(module: Module Record, stack: List of Cyclic Module Record, index: nonnegative integer): normal(nonnegative integer) | throw
-    untranscribed
+    if module is not a Cyclic Module Record then
+      perform ? module.Link()
+      return index
+    if module.[[Status]] is one of (~linking~, ~linked~, ~evaluating-async~, ~evaluated~) then
+      return index
+    assert module.[[Status]] is ~unlinked~
+    set module.[[Status]] = ~linking~
+    let moduleIndex = index
+    set module.[[DFSAncestorIndex]] = index
+    set index = index + 1
+    #append(module, stack)
+    for each request in module.[[RequestedModules]]
+      let requiredModule = GetImportedModule(module, request)
+      set index = ? InnerModuleLinking(requiredModule, stack, index)
+      if requiredModule is a Cyclic Module Record then
+        assert requiredModule.[[Status]] is one of (~linking~, ~linked~, ~evaluating-async~, ~evaluated~)
+        assert (if requiredModule.[[Status]] is ~linking~ then stack contains requiredModule) and (if stack contains requiredModule then requiredModule.[[Status]] is ~linking~)
+        if requiredModule.[[Status]] is ~linking~ then
+          set module.[[DFSAncestorIndex]] = #min(module.[[DFSAncestorIndex]], requiredModule.[[DFSAncestorIndex]])
+    perform ? module.InitializeEnvironment()
+    assert #occurrences(stack, module) is 1
+    assert module.[[DFSAncestorIndex]] <= moduleIndex
+    if module.[[DFSAncestorIndex]] = moduleIndex then
+      let done = false
+      while done is false
+        let requiredModule = #last(stack)
+        #removeLast(stack)
+        assert requiredModule is a Cyclic Module Record
+        set requiredModule.[[Status]] = ~linked~
+        if requiredModule is module then set done = true
+    return index
 
 clause sec-moduleevaluation
 
   method Evaluate(): Promise for Cyclic Module Record as module
-    untranscribed
+    assert "This call to Evaluate is not happening at the same time as another call to Evaluate within the surrounding agent"
+    assert module.[[Status]] is one of (~linked~, ~evaluating-async~, ~evaluated~)
+    if module.[[Status]] is one of (~evaluating-async~, ~evaluated~) then
+      if module.[[CycleRoot]] is not ~empty~ then
+        set module = module.[[CycleRoot]]
+      else
+        assert module.[[Status]] is ~evaluated~ and module.[[EvaluationError]] is a throw
+    if module.[[TopLevelCapability]] is not ~empty~ then
+      return module.[[TopLevelCapability]].[[Promise]]
+    let stack = « »
+    let capability = ! NewPromiseCapability(%Promise%)
+    set module.[[TopLevelCapability]] = capability
+    let result = Completion(InnerModuleEvaluation(module, stack, 0))
+    if result is an abrupt then
+      for each m in stack
+        assert m.[[Status]] is ~evaluating~
+        set m.[[Status]] = ~evaluated~
+        set m.[[EvaluationError]] = result
+      assert module.[[Status]] is ~evaluated~
+      assert module.[[EvaluationError]] is result
+      perform ! Call(capability.[[Reject]], undefined, « result.[[Value]] »)
+    else
+      assert module.[[Status]] is one of (~evaluating-async~, ~evaluated~)
+      assert module.[[EvaluationError]] is ~empty~
+      if module.[[Status]] is ~evaluated~ then
+        assert module.[[AsyncEvaluationOrder]] is one of (~unset~, ~done~)
+        note "_module_.[[AsyncEvaluationOrder]] is ~done~ if and only if _module_ had already been evaluated and that evaluation was asynchronous."
+        perform ! Call(capability.[[Resolve]], undefined, « undefined »)
+      assert #isEmpty(stack)
+    return capability.[[Promise]]
 
 clause sec-innermoduleevaluation
 
   operation InnerModuleEvaluation(module: Module Record, stack: List of Cyclic Module Record, index: nonnegative integer): normal(nonnegative integer) | throw
-    untranscribed
+    if module is not a Cyclic Module Record then
+      perform ? EvaluateModuleSync(module)
+      return index
+    if module.[[Status]] is one of (~evaluating-async~, ~evaluated~) then
+      if module.[[EvaluationError]] is ~empty~ then return index
+      return ? module.[[EvaluationError]]
+    if module.[[Status]] is ~evaluating~ then return index
+    assert module.[[Status]] is ~linked~
+    set module.[[Status]] = ~evaluating~
+    let moduleIndex = index
+    set module.[[DFSAncestorIndex]] = index
+    set module.[[PendingAsyncDependencies]] = 0
+    set index = index + 1
+    #append(module, stack)
+    for each request in module.[[RequestedModules]]
+      let requiredModule = GetImportedModule(module, request)
+      set index = ? InnerModuleEvaluation(requiredModule, stack, index)
+      if requiredModule is a Cyclic Module Record then
+        assert requiredModule.[[Status]] is one of (~evaluating~, ~evaluating-async~, ~evaluated~)
+        assert (if requiredModule.[[Status]] is ~evaluating~ then stack contains requiredModule) and (if stack contains requiredModule then requiredModule.[[Status]] is ~evaluating~)
+        if requiredModule.[[Status]] is ~evaluating~ then
+          set module.[[DFSAncestorIndex]] = #min(module.[[DFSAncestorIndex]], requiredModule.[[DFSAncestorIndex]])
+        else
+          set requiredModule = requiredModule.[[CycleRoot]]
+          assert requiredModule.[[Status]] is one of (~evaluating-async~, ~evaluated~)
+          if requiredModule.[[EvaluationError]] is not ~empty~ then return ? requiredModule.[[EvaluationError]]
+        if requiredModule.[[AsyncEvaluationOrder]] is an integer then
+          set module.[[PendingAsyncDependencies]] = module.[[PendingAsyncDependencies]] + 1
+          #append(module, requiredModule.[[AsyncParentModules]])
+    if module.[[PendingAsyncDependencies]] > 0 or module.[[HasTLA]] is true then
+      assert module.[[AsyncEvaluationOrder]] is ~unset~
+      set module.[[AsyncEvaluationOrder]] = IncrementModuleAsyncEvaluationCount()
+      if module.[[PendingAsyncDependencies]] = 0 then perform ExecuteAsyncModule(module)
+    else
+      perform ? module.ExecuteModule()
+    assert #occurrences(stack, module) is 1
+    assert module.[[DFSAncestorIndex]] <= moduleIndex
+    if module.[[DFSAncestorIndex]] = moduleIndex then
+      let done = false
+      while done is false
+        let requiredModule = #last(stack)
+        #removeLast(stack)
+        assert requiredModule is a Cyclic Module Record
+        assert requiredModule.[[AsyncEvaluationOrder]] is an (integer | ~unset~)
+        if requiredModule.[[AsyncEvaluationOrder]] is ~unset~ then set requiredModule.[[Status]] = ~evaluated~
+        else set requiredModule.[[Status]] = ~evaluating-async~
+        if requiredModule is module then set done = true
+        set requiredModule.[[CycleRoot]] = module
+    return index
 
 clause sec-execute-async-module
 
@@ -176,42 +332,262 @@ clause sec-execute-async-module
 clause sec-gather-available-ancestors
 
   operation GatherAvailableAncestors(module: Cyclic Module Record, execList: List of Cyclic Module Record): ~unused~
-    untranscribed
+    for each m in module.[[AsyncParentModules]]
+      if execList does not contain m and m.[[CycleRoot]].[[EvaluationError]] is ~empty~ then
+        assert m.[[Status]] is ~evaluating-async~
+        assert m.[[EvaluationError]] is ~empty~
+        assert m.[[AsyncEvaluationOrder]] is an integer
+        assert m.[[PendingAsyncDependencies]] > 0
+        set m.[[PendingAsyncDependencies]] = m.[[PendingAsyncDependencies]] - 1
+        if m.[[PendingAsyncDependencies]] = 0 then
+          #append(m, execList)
+          if m.[[HasTLA]] is false then perform GatherAvailableAncestors(m, execList)
+    return ~unused~
 
 clause sec-async-module-execution-fulfilled
 
   operation AsyncModuleExecutionFulfilled(module: Cyclic Module Record): ~unused~
-    untranscribed
+    if module.[[Status]] is ~evaluated~ then
+      assert module.[[EvaluationError]] is not ~empty~
+      return ~unused~
+    assert module.[[Status]] is ~evaluating-async~
+    assert module.[[AsyncEvaluationOrder]] is an integer
+    assert module.[[EvaluationError]] is ~empty~
+    set module.[[AsyncEvaluationOrder]] = ~done~
+    set module.[[Status]] = ~evaluated~
+    if module.[[TopLevelCapability]] is not ~empty~ then
+      assert module.[[CycleRoot]] is module
+      perform ! Call(module.[[TopLevelCapability]].[[Resolve]], undefined, « undefined »)
+    let execList = « »
+    perform GatherAvailableAncestors(module, execList)
+    assert every m in execList satisfies (m.[[AsyncEvaluationOrder]] is an integer and m.[[PendingAsyncDependencies]] is 0 and m.[[EvaluationError]] is ~empty~)
+    let sortedExecList = #sortedBy(execList, [[AsyncEvaluationOrder]])
+    for each m in sortedExecList
+      if m.[[Status]] is ~evaluated~ then
+        assert m.[[EvaluationError]] is not ~empty~
+      else if m.[[HasTLA]] is true then
+        perform ExecuteAsyncModule(m)
+      else
+        let result = Completion(m.ExecuteModule())
+        if result is an abrupt then
+          perform AsyncModuleExecutionRejected(m, result.[[Value]])
+        else
+          set m.[[AsyncEvaluationOrder]] = ~done~
+          set m.[[Status]] = ~evaluated~
+          if m.[[TopLevelCapability]] is not ~empty~ then
+            assert m.[[CycleRoot]] is m
+            perform ! Call(m.[[TopLevelCapability]].[[Resolve]], undefined, « undefined »)
+    return ~unused~
 
 clause sec-async-module-execution-rejected
 
   operation AsyncModuleExecutionRejected(module: Cyclic Module Record, error: language value): ~unused~
-    untranscribed
+    if module.[[Status]] is ~evaluated~ then
+      assert module.[[EvaluationError]] is not ~empty~
+      return ~unused~
+    assert module.[[Status]] is ~evaluating-async~
+    assert module.[[AsyncEvaluationOrder]] is an integer
+    assert module.[[EvaluationError]] is ~empty~
+    set module.[[EvaluationError]] = ThrowCompletion(error)
+    set module.[[Status]] = ~evaluated~
+    set module.[[AsyncEvaluationOrder]] = ~done~
+    note "_module_.[[AsyncEvaluationOrder]] is set to ~done~ for symmetry with AsyncModuleExecutionFulfilled. In InnerModuleEvaluation, the value of a module's [[AsyncEvaluationOrder]] internal slot is unused when its [[EvaluationError]] internal slot is not ~empty~."
+    if module.[[TopLevelCapability]] is not ~empty~ then
+      assert module.[[CycleRoot]] is module
+      perform ! Call(module.[[TopLevelCapability]].[[Reject]], undefined, « error »)
+    for each m in module.[[AsyncParentModules]]
+      perform AsyncModuleExecutionRejected(m, error)
+    return ~unused~
 
 clause sec-parsemodule
 
   operation ParseModule(sourceText: source text, realm: Realm Record, hostDefined): Source Text Module Record | nonempty List of SyntaxError object
-    untranscribed
+    let body = ParseText(sourceText, symbol |Module|)
+    if body is a List of SyntaxError object then return body
+    let requestedModules = ModuleRequests of body
+    let importEntries = ImportEntries of body
+    let importedBoundNames = ImportedLocalNames(importEntries)
+    let indirectExportEntries = « »
+    let localExportEntries = « »
+    let starExportEntries = « »
+    let exportEntries = ExportEntries of body
+    for each ee in exportEntries
+      if ee.[[ModuleRequest]] is null then
+        if importedBoundNames does not contain ee.[[LocalName]] then
+          #append(ee, localExportEntries)
+        else
+          note "When exporting a binding or namespace object which was originally imported from another module, the ExportEntry Record is rewritten to match the form it would have if the binding or namespace object had been re-exported directly from the original module rather than imported then exported. This allows conflicts which arise from exporting the same binding or namespace twice under the same name through `export * from` to be ignored rather than being treated as ambiguous in step <emu-xref href=\"#step-resolveexport-conflict\"></emu-xref> of <emu-xref href=\"#sec-resolveexport\">the ResolveExport concrete method of Source Text Module Records</emu-xref>."
+          let ie = the i in importEntries satisfying (i.[[LocalName]] is ee.[[LocalName]])
+          if ie.[[ImportName]] is ~namespace-object~ then
+            note "This is a re-export of an imported module namespace object."
+            #append(ExportEntry Record { [[ModuleRequest]]: ie.[[ModuleRequest]], [[ImportName]]: ~all~, [[LocalName]]: null, [[ExportName]]: ee.[[ExportName]] }, indirectExportEntries)
+          else
+            note "This is a re-export of a single name."
+            #append(ExportEntry Record { [[ModuleRequest]]: ie.[[ModuleRequest]], [[ImportName]]: ie.[[ImportName]], [[LocalName]]: null, [[ExportName]]: ee.[[ExportName]] }, indirectExportEntries)
+      else if ee.[[ImportName]] is ~all-but-default~ then
+        assert ee.[[ExportName]] is null
+        #append(ee, starExportEntries)
+      else
+        #append(ee, indirectExportEntries)
+    let async = Contains of body with (symbol `await`)
+    return Source Text Module Record { [[Realm]]: realm, [[Environment]]: ~empty~, [[Namespace]]: ~empty~, [[CycleRoot]]: ~empty~, [[HasTLA]]: async, [[AsyncEvaluationOrder]]: ~unset~, [[TopLevelCapability]]: ~empty~, [[AsyncParentModules]]: « », [[PendingAsyncDependencies]]: ~empty~, [[Status]]: ~new~, [[EvaluationError]]: ~empty~, [[HostDefined]]: hostDefined, [[ECMAScriptCode]]: body, [[Context]]: ~empty~, [[ImportMeta]]: ~empty~, [[RequestedModules]]: requestedModules, [[LoadedModules]]: « », [[ImportEntries]]: importEntries, [[LocalExportEntries]]: localExportEntries, [[IndirectExportEntries]]: indirectExportEntries, [[StarExportEntries]]: starExportEntries, [[DFSAncestorIndex]]: ~empty~ }
 
 clause sec-getexportednames
 
   method GetExportedNames(optional exportStarSet: List of Source Text Module Record): List of String for Source Text Module Record as module
-    untranscribed
+    assert module.[[Status]] is not ~new~
+    if exportStarSet is not present then set exportStarSet = « »
+    if exportStarSet contains module then
+      assert "We've reached the starting point of an `export *` circularity"
+      return « »
+    #append(module, exportStarSet)
+    let exportedNames = « »
+    for each e in module.[[LocalExportEntries]]
+      assert "_module_ provides the direct binding for this export"
+      assert e.[[ExportName]] is not null
+      #append(e.[[ExportName]], exportedNames)
+    for each e in module.[[IndirectExportEntries]]
+      assert "_module_ imports a specific binding for this export"
+      assert e.[[ExportName]] is not null
+      #append(e.[[ExportName]], exportedNames)
+    for each e in module.[[StarExportEntries]]
+      assert e.[[ModuleRequest]] is not null
+      let requestedModule = GetImportedModule(module, e.[[ModuleRequest]])
+      let starNames = requestedModule.GetExportedNames(exportStarSet)
+      for each n in starNames
+        if n is not "default" then
+          if exportedNames does not contain n then
+            #append(n, exportedNames)
+    return exportedNames
 
 clause sec-resolveexport
 
   method ResolveExport(exportName: String, optional resolveSet: List of Record { [[Module]]: Module Record, [[ExportName]]: String }): ResolvedBinding Record | null | ~ambiguous~ for Source Text Module Record as module
-    untranscribed
+    assert module.[[Status]] is not ~new~
+    if resolveSet is not present then set resolveSet = « »
+    for each r in resolveSet
+      if module is r.[[Module]] and exportName is r.[[ExportName]] then
+        assert "This is a circular import request"
+        return null
+    #append(Record { [[Module]]: module, [[ExportName]]: exportName }, resolveSet)
+    for each e in module.[[LocalExportEntries]]
+      if e.[[ExportName]] is exportName then
+        assert "_module_ provides the direct binding for this export"
+        return ResolvedBinding Record { [[Module]]: module, [[BindingName]]: e.[[LocalName]] }
+    for each e in module.[[IndirectExportEntries]]
+      if e.[[ExportName]] is exportName then
+        assert e.[[ModuleRequest]] is not null
+        let importedModule = GetImportedModule(module, e.[[ModuleRequest]])
+        if e.[[ImportName]] is ~all~ then
+          assert "_module_ does not provide the direct binding for this export"
+          return ResolvedBinding Record { [[Module]]: importedModule, [[BindingName]]: ~namespace~ }
+        assert "_module_ imports a specific binding for this export"
+        assert e.[[ImportName]] is a String
+        return importedModule.ResolveExport(e.[[ImportName]], resolveSet)
+    if exportName is "default" then
+      assert "A `default` export was not explicitly defined by this module"
+      return null
+      note "A `default` export cannot be provided by an `export * from \"mod\"` declaration."
+    let starResolution = null
+    for each e in module.[[StarExportEntries]]
+      assert e.[[ModuleRequest]] is not null
+      let importedModule = GetImportedModule(module, e.[[ModuleRequest]])
+      let resolution = importedModule.ResolveExport(exportName, resolveSet)
+      if resolution is ~ambiguous~ then return ~ambiguous~
+      if resolution is not null then
+        assert resolution is a ResolvedBinding Record
+        if starResolution is null then
+          set starResolution = resolution
+        [step-resolveexport-conflict] else
+          assert "There is more than one `*` export that includes the requested name"
+          if resolution.[[Module]] is not starResolution.[[Module]] then return ~ambiguous~
+          if resolution.[[BindingName]] is not starResolution.[[BindingName]] then return ~ambiguous~
+    return starResolution
 
 clause sec-source-text-module-record-initialize-environment
 
   method InitializeEnvironment(): normal(~unused~) | throw for Source Text Module Record as module
-    untranscribed
+    for each e in module.[[IndirectExportEntries]]
+      assert e.[[ExportName]] is not null
+      let resolution = module.ResolveExport(e.[[ExportName]])
+      if resolution is one of (null, ~ambiguous~) then throw SyntaxError
+      assert resolution is a ResolvedBinding Record
+    assert "All named exports from _module_ are resolvable"
+    let realm = module.[[Realm]]
+    assert realm is not undefined
+    let env = NewModuleEnvironment(realm.[[GlobalEnv]])
+    set module.[[Environment]] = env
+    for each in in module.[[ImportEntries]]
+      let importedModule = GetImportedModule(module, in.[[ModuleRequest]])
+      if in.[[ImportName]] is ~namespace-object~ then
+        let namespace = GetModuleNamespace(importedModule)
+        perform ! env.CreateImmutableBinding(in.[[LocalName]], true)
+        perform ! env.InitializeBinding(in.[[LocalName]], namespace)
+      else
+        let resolution = importedModule.ResolveExport(in.[[ImportName]])
+        if resolution is one of (null, ~ambiguous~) then throw SyntaxError
+        if resolution.[[BindingName]] is ~namespace~ then
+          let namespace = GetModuleNamespace(resolution.[[Module]])
+          perform ! env.CreateImmutableBinding(in.[[LocalName]], true)
+          perform ! env.InitializeBinding(in.[[LocalName]], namespace)
+        else
+          perform CreateImportBinding(env, in.[[LocalName]], resolution.[[Module]], resolution.[[BindingName]])
+    let moduleContext = #newContext()
+    set #component(moduleContext, ~Function~) = null
+    assert module.[[Realm]] is not undefined
+    set #component(moduleContext, ~Realm~) = module.[[Realm]]
+    set #component(moduleContext, ~ScriptOrModule~) = module
+    set #component(moduleContext, ~VariableEnvironment~) = module.[[Environment]]
+    set #component(moduleContext, ~LexicalEnvironment~) = module.[[Environment]]
+    set #component(moduleContext, ~PrivateEnvironment~) = null
+    set module.[[Context]] = moduleContext
+    #pushContext(moduleContext)
+    let code = module.[[ECMAScriptCode]]
+    let varDeclarations = VarScopedDeclarations of code
+    let declaredVarNames = « »
+    for each d in varDeclarations
+      for each dn in BoundNames of d
+        if declaredVarNames does not contain dn then
+          perform ! env.CreateMutableBinding(dn, false)
+          perform ! env.InitializeBinding(dn, undefined)
+          #append(dn, declaredVarNames)
+    let lexDeclarations = LexicallyScopedDeclarations of code
+    let privateEnv = null
+    for each d in lexDeclarations
+      for each dn in BoundNames of d
+        if IsConstantDeclaration of d is true then
+          perform ! env.CreateImmutableBinding(dn, true)
+        else
+          perform ! env.CreateMutableBinding(dn, false)
+        if d is a (|FunctionDeclaration| | |GeneratorDeclaration| | |AsyncFunctionDeclaration| | |AsyncGeneratorDeclaration|) then
+          let fo = InstantiateFunctionObject of d with (env, privateEnv)
+          perform ! env.InitializeBinding(dn, fo)
+    #removeContext(moduleContext)
+    return ~unused~
 
 clause sec-source-text-module-record-execute-module
 
   method ExecuteModule(optional capability: PromiseCapability Record): normal(~unused~) | throw for Source Text Module Record as module
-    untranscribed
+    let moduleContext = #newContext()
+    set #component(moduleContext, ~Function~) = null
+    set #component(moduleContext, ~Realm~) = module.[[Realm]]
+    set #component(moduleContext, ~ScriptOrModule~) = module
+    assert "_module_ has been linked and declarations in its module environment have been instantiated"
+    set #component(moduleContext, ~VariableEnvironment~) = module.[[Environment]]
+    set #component(moduleContext, ~LexicalEnvironment~) = module.[[Environment]]
+    #suspend(#runningContext())
+    if module.[[HasTLA]] is false then
+      assert capability is not present
+      #pushContext(moduleContext)
+      let result = Completion(Evaluation of module.[[ECMAScriptCode]])
+      #suspend(moduleContext); #removeContext(moduleContext)
+      #resumeTopContext()
+      if result is an abrupt then
+        return ? result
+    else
+      assert capability is a PromiseCapability Record
+      perform AsyncBlockStart(capability, module.[[ECMAScriptCode]], moduleContext)
+    return ~unused~
 
 clause sec-create-default-export-synthetic-module
 
@@ -290,7 +666,10 @@ clause sec-smr-Evaluate
 clause sec-GetImportedModule
 
   operation GetImportedModule(referrer: Cyclic Module Record, request: ModuleRequest Record): Module Record
-    untranscribed
+    let records = all r in referrer.[[LoadedModules]] satisfying (ModuleRequestsEqual(r, request) is true)
+    assert #listLength(records) is 1
+    let record = #first(records)
+    return record.[[Module]]
 
 clause sec-HostLoadImportedModule
 
@@ -299,16 +678,42 @@ clause sec-HostLoadImportedModule
 clause sec-FinishLoadingImportedModule
 
   operation FinishLoadingImportedModule(referrer: Script Record | Cyclic Module Record | Realm Record, moduleRequest: ModuleRequest Record, payload: GraphLoadingState Record | PromiseCapability Record, result: normal(Module Record) | throw): ~unused~
-    untranscribed
+    if result is a normal then
+      if some record in referrer.[[LoadedModules]] satisfies (ModuleRequestsEqual(record, moduleRequest) is true) then
+        assert record.[[Module]] is result.[[Value]]
+      else
+        #append(LoadedModuleRequest Record { [[Specifier]]: moduleRequest.[[Specifier]], [[Attributes]]: moduleRequest.[[Attributes]], [[Module]]: result.[[Value]] }, referrer.[[LoadedModules]])
+    if payload is a GraphLoadingState Record then
+      perform ContinueModuleLoading(payload, result)
+    else
+      perform ContinueDynamicImport(payload, result)
+    return ~unused~
 
 clause sec-AllImportAttributesSupported
 
   operation AllImportAttributesSupported(attributes: List of ImportAttribute Record): Boolean
-    untranscribed
+    let supported = HostGetSupportedImportAttributes()
+    for each attribute in attributes
+      if supported does not contain attribute.[[Key]] then return false
+    return true
 
 clause sec-hostgetsupportedimportattributes
 
   host operation HostGetSupportedImportAttributes(): List of String
+
+clause sec-getmodulenamespace
+
+  operation GetModuleNamespace(module: Module Record): Module Namespace Object
+    assert if module is a Cyclic Module Record then module.[[Status]] is not one of (~new~, ~unlinked~)
+    let namespace = module.[[Namespace]]
+    if namespace is ~empty~ then
+      let exportedNames = module.GetExportedNames()
+      let unambiguousNames = « »
+      for each name in exportedNames
+        let resolution = module.ResolveExport(name)
+        if resolution is a ResolvedBinding Record then #append(name, unambiguousNames)
+      set namespace = ModuleNamespaceCreate(module, unambiguousNames)
+    return namespace
 
 clause sec-module-semantics-runtime-semantics-evaluation
 
@@ -391,7 +796,7 @@ clause sec-imports-static-semantics-early-errors
     error if #hasDuplicates(BoundNames of |ImportDeclaration|)
 
   errors WithClause : `with` `{` WithEntries `,`? `}`
-    untranscribed
+    error if some a in WithClauseToAttributes of this |WithClause| satisfies (some b in WithClauseToAttributes of this |WithClause| satisfies (a is not b and a.[[Key]] is b.[[Key]]))
 
 clause sec-static-semantics-importentries
 
@@ -515,8 +920,8 @@ clause sec-exports
 clause sec-exports-static-semantics-early-errors
 
   errors ExportDeclaration : `export` NamedExports `;`
-    untranscribed
-    untranscribed
+    error if some n in ReferencedBindings of |NamedExports| satisfies (#isInstanceOf(n, symbol |StringLiteral|))
+    error if some n in ReferencedBindings of |NamedExports| satisfies (#isInstanceOf(n, symbol |IdentifierName|) and (#isReservedWord(StringValue of n, « ») or StringValue of n is one of ("implements", "interface", "let", "package", "private", "protected", "public", "static")))
 
 clause sec-static-semantics-exportedbindings
 

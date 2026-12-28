@@ -252,6 +252,9 @@ inductive Prim where
   | utf8Decode
   /-- “the String representation of `a`, formatted as an uppercase hexadecimal number” (§19.2.6.5) -/
   | uppercaseHex
+  /-- “a List whose elements are the elements of `a`, sorted by their [[`b`]] field in ascending order”, a
+  field that holds integers (§16.2.1.6.1.3.4) -/
+  | sortedBy
   /-- “the String value consisting of repeated concatenations of `a` truncated to length `b`”
   (§22.1.3.17.2) -/
   | cycle

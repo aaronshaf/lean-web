@@ -82,7 +82,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "implies" => &[Cond, Cond],
         "present" => &[Expr],
         "hasfield" | "hasslot" | "hasmethod" => &[Expr, Name],
-        "some" | "every" | "one" | "find" => &[Name, Expr, Cond],
+        "some" | "every" | "one" | "find" | "filter" => &[Name, Expr, Cond],
         "derives" => &[Expr, Names],
         "pred" => &[Name, Exprs],
         "teither" => &[Types],

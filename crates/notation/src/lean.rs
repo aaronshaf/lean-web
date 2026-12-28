@@ -683,6 +683,20 @@ impl Writer<'_> {
                 }
                 Ok(steps)
             }
+            // “a List consisting of each _r_ of _xs_ such that …”: a new List with those appended.
+            "let" if parts[1].is("filter") => {
+                let [element, all, condition] = parts[1].parts() else {
+                    bail!("not a choice: {:?}", parts[1])
+                };
+                let (list, element) = (name(parts[0].text()), name(element.text()));
+                let var = |of: &Code| apply(".var", vec![of.clone()]);
+                let add = Code::List(vec![var(&element), var(&list)]);
+                let add = Code::List(one(".act", vec![atom(".append"), add])?);
+                let test = one(".if_", vec![self.cond(condition)?, add, Code::List(vec![])])?;
+                let mut steps = one(".let_", vec![list, apply(".list", vec![Code::List(vec![])])])?;
+                steps.extend(one(".forEach", vec![element, self.expr(all)?, Code::List(test)])?);
+                Ok(steps)
+            }
             "let" => one(".let_", vec![name(parts[0].text()), expr(1)?]),
             "lets" => one(".lets", vec![names(&parts[0]), expr(1)?]),
             "set" => {

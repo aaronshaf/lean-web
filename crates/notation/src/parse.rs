@@ -333,7 +333,8 @@ impl Parser {
                     _ => Ok(Term::node("this", vec![])),
                 };
             }
-            "the" if matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "in") => {
+            // `the r in rs satisfying (c)`, `all r in rs satisfying (c)`
+            "the" | "all" if matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "in") => {
                 let alias = self.alias()?;
                 self.keyword("in")?;
                 let list = self.expr()?;
@@ -341,7 +342,8 @@ impl Parser {
                 self.symbol("(")?;
                 let condition = self.cond()?;
                 self.symbol(")")?;
-                return Ok(Term::node("find", vec![alias, list, condition]));
+                let kind = if name == "the" { "find" } else { "filter" };
+                return Ok(Term::node(kind, vec![alias, list, condition]));
             }
             "closure" if self.is_symbol("(") => return self.closure(false),
             "job" if self.is_word("closure") => return self.closure(true),
@@ -1068,6 +1070,7 @@ mod tests {
             "closure(x, optional y, rest zs) captures (a, b)",
             "job closure()",
             "the r in xs satisfying (r.[[Key]] is k)",
+            "all r in xs satisfying (r.[[Key]] is k)",
             "table (`+` => algorithm \"Number::add\", `-` => x)[op]",
         ] {
             assert_eq!(print::expr(&expr(text).unwrap()), text);

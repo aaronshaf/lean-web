@@ -1,12 +1,51 @@
+sec-AllImportAttributesSupported 1 2 0=import-attribute
 sec-ContinueModuleLoading 1 p2 3=either
 sec-EvaluateModuleSync 1 returns 0=either
+sec-FinishLoadingImportedModule 1 1.1 1=contains-loaded-module
+sec-FinishLoadingImportedModule 1 1.1.1 1=same-module
+sec-FinishLoadingImportedModule 1 1.2.1 3=the
 sec-FinishLoadingImportedModule 1 p4 3=either
+sec-GetImportedModule 1 1 @declared="r"
+sec-GetImportedModule 1 2 1=one-loaded
+sec-GetImportedModule 1 3 2=sole
+sec-InnerModuleLinking 1 11 1=occurs-once
+sec-InnerModuleLinking 1 13.2.5 1=same-module
+sec-InnerModuleLinking 1 9 0=module-request
 sec-InnerModuleLinking 1 returns 0=either
+sec-InnerModuleLoading 1 2.4 0=module-request
+sec-InnerModuleLoading 1 2.4.2 1=contains-loaded-module
+sec-InnerModuleLoading 1 5.2 0=cyclic-module
 sec-LoadRequestedModules 1 3 2=the
+sec-ModuleRequestsEqual 1 7 0=import-attribute
+sec-async-module-execution-fulfilled 1 12 0=cyclic-module
+sec-async-module-execution-fulfilled 1 12.3.1 5=user-code
+sec-async-module-execution-fulfilled 1 12.3.3.3.1 1=same-module
+sec-async-module-execution-fulfilled 1 7.1 1=same-module
+sec-async-module-execution-fulfilled 1 8 2=new
+sec-async-module-execution-rejected 1 10 0=cyclic-module
+sec-async-module-execution-rejected 1 9.1 1=same-module
 sec-create-default-export-synthetic-module 1 3 1=the
 sec-execute-async-module 1 9 2=user-code
 sec-exports-runtime-semantics-evaluation 6 2 2=sole 5=the
+sec-exports-static-semantics-early-errors 1 e1 1=string-literals 3=the
+sec-gather-available-ancestors 1 1 0=cyclic-module
+sec-getexportednames 1 2 8=new
+sec-getexportednames 1 3.2 1=new
+sec-getexportednames 1 5 2=new
+sec-getexportednames 1 6 0=export-entry
+sec-getexportednames 1 7 0=export-entry
+sec-getexportednames 1 8 0=export-entry
+sec-getmodulenamespace 1 1 1=capital 7=not-or
+sec-getmodulenamespace 1 3.2 2=new
+sec-getmodulenamespace 1 p1 3=concrete
+sec-importedlocalnames 1 1 2=new
+sec-importedlocalnames 1 2 0=import-entry
 sec-imports-static-semantics-early-errors 1 e1 1=contains 4=the
+sec-imports-static-semantics-early-errors 2 e1 1=two-entries 5=bare
+sec-innermoduleevaluation 1 11 0=module-request
+sec-innermoduleevaluation 1 13.1 2=user-code
+sec-innermoduleevaluation 1 14 1=occurs-once
+sec-innermoduleevaluation 1 16.2.7 1=same-module
 sec-innermoduleevaluation 1 returns 0=either
 sec-module-semantics-static-semantics-early-errors 1 e1 1=contains 4=the
 sec-module-semantics-static-semantics-early-errors 1 e2 1=common 3=the 10=the
@@ -14,8 +53,32 @@ sec-module-semantics-static-semantics-early-errors 1 e3 1=contains 4=the
 sec-module-semantics-static-semantics-early-errors 1 e4 1=in-neither 3=the 13=the 23=the
 sec-module-semantics-static-semantics-early-errors 1 e5 1=contains
 sec-module-semantics-static-semantics-early-errors 1 e6 1=contains
+sec-moduledeclarationlinking 1 2 2=new
+sec-moduledeclarationlinking 1 4.1 0=cyclic-module
 sec-moduledeclarationlinking 1 returns 0=either
+sec-moduleevaluation 1 5 2=new
+sec-moduleevaluation 1 9.1 0=cyclic-module
+sec-moduleevaluation 1 9.3 1=same-completion
 sec-parse-json-module 1 returns 0=comma-or
+sec-parsemodule 1 10 0=export-entry
+sec-parsemodule 1 10.1.2.3.2 3=the
+sec-parsemodule 1 10.1.2.4.2 3=the
+sec-parsemodule 1 11 2=contains
+sec-parsemodule 1 2 1=errors
+sec-parsemodule 1 3 2=the
+sec-parsemodule 1 4 2=the
+sec-parsemodule 1 6 2=new
+sec-parsemodule 1 7 2=new
+sec-parsemodule 1 8 2=new
+sec-parsemodule 1 9 2=the
+sec-resolveexport 1 2 8=new
+sec-resolveexport 1 3 0=resolve-set
+sec-resolveexport 1 3.1 3=same-module
+sec-resolveexport 1 4 3=the
+sec-resolveexport 1 5 0=export-entry
+sec-resolveexport 1 6 0=export-entry
+sec-resolveexport 1 9 0=export-entry
+sec-resolveexport 1 9.5.3.2 1=not-same-module
 sec-smr-Evaluate 1 1 2=code
 sec-smr-Evaluate 1 2 1=of
 sec-smr-Evaluate 1 3 1=of
@@ -23,7 +86,28 @@ sec-smr-Evaluate 1 4 1=of
 sec-smr-Evaluate 1 5 1=of
 sec-smr-Evaluate 1 6 1=of
 sec-smr-Link 1 4 0=string
+sec-source-text-module-record-execute-module 1 1 2=code
+sec-source-text-module-record-execute-module 1 2 1=of
+sec-source-text-module-record-execute-module 1 3 1=of
+sec-source-text-module-record-execute-module 1 4 1=of
+sec-source-text-module-record-execute-module 1 6 1=of
+sec-source-text-module-record-execute-module 1 7 1=of
 sec-source-text-module-record-execute-module 1 returns 0=either
+sec-source-text-module-record-initialize-environment 1 1 0=export-entry
+sec-source-text-module-record-initialize-environment 1 11 1=of
+sec-source-text-module-record-initialize-environment 1 12 1=of
+sec-source-text-module-record-initialize-environment 1 13 1=of
+sec-source-text-module-record-initialize-environment 1 14 1=of
+sec-source-text-module-record-initialize-environment 1 15 1=of
+sec-source-text-module-record-initialize-environment 1 19 2=the
+sec-source-text-module-record-initialize-environment 1 20 2=new
+sec-source-text-module-record-initialize-environment 1 21.1 2=the
+sec-source-text-module-record-initialize-environment 1 22 2=the
+sec-source-text-module-record-initialize-environment 1 24.1 2=the
+sec-source-text-module-record-initialize-environment 1 24.1.3 6=bare 8=bare 10=bare-an 12=bare-an
+sec-source-text-module-record-initialize-environment 1 7 0=import-entry
+sec-source-text-module-record-initialize-environment 1 8 2=code
+sec-source-text-module-record-initialize-environment 1 9 1=of
 sec-source-text-module-record-initialize-environment 1 returns 0=either
 sec-static-semantics-exportedbindings 2 1 2=the
 sec-static-semantics-exportedbindings 2 2 2=the
@@ -109,6 +193,10 @@ sec-static-semantics-importentriesformodule 9 2 2=the
 sec-static-semantics-importentriesformodule 9 3 2=the
 sec-static-semantics-modulerequests 2 1 1=new
 sec-static-semantics-modulerequests 3 1 1=the
+sec-static-semantics-modulerequests 4 1 2=the
+sec-static-semantics-modulerequests 4 2 2=the
+sec-static-semantics-modulerequests 4 3 0=module-request
+sec-static-semantics-modulerequests 4 3.1 1=contains-module-request
 sec-static-semantics-modulerequests 5 1 1=new
 sec-static-semantics-modulerequests 6 1 2=the
 sec-static-semantics-modulerequests 6 2 1=sole 3=the

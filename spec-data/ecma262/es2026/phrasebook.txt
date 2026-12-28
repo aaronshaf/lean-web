@@ -16,6 +16,16 @@ The following loop will terminate
 When we return here, _genContext_ has already been removed from the execution context stack and _methodContext_ is the currently running execution context
 When we return here, _genContext_ has already been removed from the execution context stack and _callerContext_ is the currently running execution context
 The following Set will succeed, since formal parameters mapped by arguments objects are always writable
+This call to Evaluate is not happening at the same time as another call to Evaluate within the surrounding agent
+We've reached the starting point of an `export *` circularity
+_module_ provides the direct binding for this export
+_module_ does not provide the direct binding for this export
+_module_ imports a specific binding for this export
+This is a circular import request
+A `default` export was not explicitly defined by this module
+There is more than one `*` export that includes the requested name
+All named exports from _module_ are resolvable
+_module_ has been linked and declarations in its module environment have been instantiated
 The next step never returns an abrupt completion because _v_ is a String
 _map_ contains a formal parameter mapping for _P_
 _formals_ does not contain a rest parameter, any binding patterns, or any initializers. It may contain duplicate identifiers
@@ -208,6 +218,8 @@ integer from $a to $b
   an integer in the inclusive interval from $a:single to $b:single
 integral Number from $a to $b
   an integral Number in the inclusive interval from $a:single to $b:single
+Module Record
+  an instance of a concrete subclass of Module Record {concrete}
 integral Number from $a to below $b
   an integral Number in the interval from $a:single (inclusive) to $b:single (exclusive)
 
@@ -693,6 +705,12 @@ $a ^ $b
   the primary time zone identifier associated with $x
 #systemTimeZone()
   the String representing the host environment's current time zone, either a primary time zone identifier or an offset time zone identifier
+all $r in $xs satisfying ($c)
+  a List consisting of each LoadedModuleRequest Record _$r_ of $xs such that $c {loaded-modules}
+the i in $xs satisfying (i.[[$f]] is $v)
+  the element of $xs whose [[$f]] is $v
+#sortedBy($xs, [[$f]])
+  a List whose elements are the elements of $xs, sorted by their [[$f]] field in ascending order
 #normalize($s, $f)
   the String value that is the result of normalizing $s into the normalization form named by $f as specified in <a href="https://www.unicode.org/versions/latest/ch03.pdf">the latest Unicode Standard, Normalization Forms</a>
 #replaceAll($s, <0x0022 QUOTATION MARK>, "&quot;")
@@ -961,6 +979,13 @@ $x has no method [[$f]]
   $x and $y have the same length and the same code units in the same positions
 $x is not $y
   $x and $y are distinct values {distinct}
+$x is not one of ($a, $b)
+  $x is not $a or $b {not-or}
+$x is $y
+  $x and $y are the same Module Record {same-module}
+  $x and $y are the same Completion Record {same-completion}
+$x is not $y
+  $x and $y are not the same Module Record {not-same-module}
 @derives($x, $ps)
   $x is $ps:grammar{,or}
   $x is an instance of the production $ps:grammar{,or} {instance}
@@ -985,6 +1010,20 @@ some $r in $xs satisfies ($c)
 some $r in $xs satisfies ($c)
   there exists an element _$r_ of $xs such that $c {exists}
   $xs contains a Time Zone Identifier Record _$r_ such that $c {contains-time-zone}
+  $xs contains a LoadedModuleRequest Record _$r_ such that $c {contains-loaded-module}
+not (some $r in $xs satisfies ($c))
+  $xs does not contain an ImportAttribute Record _$r_ such that $c {contains-import-attribute}
+  $xs does not contain a ModuleRequest Record _$r_ such that $c {contains-module-request}
+some a in $xs satisfies (some b in $xs satisfies (a is not b and $c))
+  $xs has two different entries _a_ and _b_ such that $c {two-entries}
+some n in $xs satisfies (#isInstanceOf(n, symbol |StringLiteral|))
+  $xs contains any |StringLiteral|s {string-literals}
+every m in $xs satisfies (m.[[AsyncEvaluationOrder]] is an integer and m.[[PendingAsyncDependencies]] is 0 and m.[[EvaluationError]] is ~empty~)
+  All elements of $xs have their [[AsyncEvaluationOrder]] field set to an integer, [[PendingAsyncDependencies]] field set to 0, and [[EvaluationError]] field set to ~empty~
+#occurrences($xs, $x) is 1
+  $x occurs exactly once in $xs {occurs-once}
+#listLength($xs) is 1
+  $xs has exactly one element, since LoadRequestedModules has completed successfully on _referrer_ prior to invoking this abstract operation {one-loaded}
 some name in $xs satisfies ($ys contains name)
   any element of $xs also occurs in $ys {common}
 some name in $xs satisfies ($ys does not contain name and $zs does not contain name)
@@ -1218,6 +1257,8 @@ $x < $a or $x > $b
   $x is not in the inclusive interval from $a to $b {outside}
 
 [cond]
+(if $c then $d) and (if $d then $c)
+  $c:test if and only if $d:test
 if $c then $x is $y
   If $c, then $x is also $y {also}
 if $c then $d
@@ -1274,6 +1315,8 @@ assert $c
   suspend $c
 #suspend($c); #removeContext($c)
   suspend $c and remove it from the execution context stack
+#removeContext($c)
+  remove $c from the execution context stack {only-remove}
 #removeContext($c); #resumeTopContext()
   remove $c from the execution context stack and restore the execution context that is at the top of the execution context stack as the running execution context
 #resumeTopContext()
@@ -1441,6 +1484,12 @@ for each $x in $xs
   For each integer _$x_ of $xs, do {integer}
   For each nonterminal _$x_ of $xs, do {nonterminal}
   For each Record _$x_ of $xs, do {record}
+  For each ImportEntry Record _$x_ of $xs, do {import-entry}
+  For each ImportAttribute Record _$x_ of $xs, do {import-attribute}
+  For each ModuleRequest Record _$x_ of $xs, do {module-request}
+  For each Cyclic Module Record _$x_ of $xs, do {cyclic-module}
+  For each ExportEntry Record _$x_ of $xs, do {export-entry}
+  For each Record { [[Module]], [[ExportName]] } _$x_ of $xs, do {resolve-set}
 for each $x in #codePoints($t)
   For each code point _$x_ of $t, do
 for each $x in #reverse($xs)
@@ -1509,6 +1558,8 @@ error if #hasDuplicates(LexicallyDeclaredNames of $n) and not (#hostSupports(~se
   It is a Syntax Error if the LexicallyDeclaredNames of $n contains any duplicate entries<span normative-optional>, unless the host is a web browser or otherwise supports <emu-xref href="#sec-block-level-function-declarations-web-legacy-compatibility-semantics" title></emu-xref>, and both of the following conditions are true:</span> ¶ IsStrict(this production) is *false*. ¶ The duplicate entries are only bound by FunctionDeclarations. {both-conditions}
 error if |UnaryExpression| derives ⟨PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList⟩ and #isDeleteError(|UnaryExpression|)
   It is a Syntax Error if the derived |UnaryExpression| is<br> ¶ <emu-grammar>PrimaryExpression : CoverParenthesizedExpressionAndArrowParameterList</emu-grammar><br> ¶ and |CoverParenthesizedExpressionAndArrowParameterList| ultimately derives a phrase that, if used in place of |UnaryExpression|, would produce a Syntax Error according to these rules. This rule is recursively applied. {recursive}
+error if some n in ReferencedBindings of |NamedExports| satisfies (#isInstanceOf(n, symbol |IdentifierName|) and (#isReservedWord(StringValue of n, « ») or StringValue of n is one of ("implements", "interface", "let", "package", "private", "protected", "public", "static")))
+  For each |IdentifierName| _n_ in the ReferencedBindings of |NamedExports|: It is a Syntax Error if the StringValue of _n_ is a |ReservedWord| or the StringValue of _n_ is one of *"implements"*, *"interface"*, *"let"*, *"package"*, *"private"*, *"protected"*, *"public"*, or *"static"*.
 error if |ClassHeritage| is not present and ConstructorMethod of |ClassBody| is not ~empty~ and HasDirectSuper of (ConstructorMethod of |ClassBody|) is true
   It is a Syntax Error if |ClassHeritage| is not present and the following algorithm returns *true*: ¶ 1. Let _constructor_ be the ConstructorMethod of |ClassBody|. ¶ 1. If _constructor_ is ~empty~, return *false*. ¶ 1. Return HasDirectSuper of _constructor_. {algorithm}
 when $c: error if $d

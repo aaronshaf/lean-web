@@ -94,8 +94,9 @@ fn shown(term: &Term) -> (String, Level) {
             };
             format!("{} {{ {} }}", name(schema), joined(fields, ", ", field))
         }
-        ("find", [alias, list, condition]) => {
-            let text = format!("the {} in {} satisfying ({})", name(alias), expr(list), cond(condition));
+        ("find" | "filter", [alias, list, condition]) => {
+            let which = if term.is("find") { "the" } else { "all" };
+            let text = format!("{which} {} in {} satisfying ({})", name(alias), expr(list), cond(condition));
             return (text, Level::Prefix);
         }
         ("lookup", [rows, key]) => format!("table ({})[{}]", joined(rows, ", ", entry), expr(key)),

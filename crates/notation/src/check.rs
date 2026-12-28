@@ -519,6 +519,32 @@ clause sec-letters
         assert!(error.contains("|Other| is no part of the rule's production"), "{error}");
     }
 
+    /// spec 010 FR1: “a List consisting of each _x_ of _xs_ such that …” is a new List, and a loop that
+    /// appends the elements that fit.
+    #[test]
+    fn a_choice_of_elements_is_a_loop() {
+        let notation = "\
+clause sec-positive
+
+  operation Positive(xs: List of integer): List of integer
+    let ys = all x in xs satisfying (x > 0)
+    return ys
+";
+        let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
+        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let clauses = file::parse(notation).expect("the notation reads");
+        let (id, top) = ("sec-positive".into(), "sec-positive".into());
+        let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
+        let files = generate(&target, &book, &[&part], &[]).expect("it generates");
+        let lean: Vec<&str> = files["Clauses/Positive.lean"].split_whitespace().collect();
+        let lean = lean.join(" ");
+        assert!(
+            lean.contains(".let_ 0x01 n%\"ys\" (.list []), .forEach 0x01 n%\"x\" (.var n%\"xs\")"),
+            "{lean}"
+        );
+        assert!(lean.contains(".append [.var n%\"x\", .var n%\"ys\"]"), "{lean}");
+    }
+
     /// spec 010 FR4: the generated Lean says the steps with their places, and is the same every time.
     #[test]
     fn lean_is_generated_the_same_twice() {
