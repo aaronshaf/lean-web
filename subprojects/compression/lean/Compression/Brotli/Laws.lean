@@ -445,7 +445,7 @@ theorem brotli_unlimited {data dictionary : ByteArray} {limits : Limits} {rules 
     (h : ∀ l, (decode data limits rules dictionary).ended ≠ .limit l) :
     decode data {} rules dictionary = decode data limits rules dictionary := by
   have hw : (format rules dictionary none).decode data limits = decode data limits rules dictionary := by
-    refine Format.decode_over (lawful rules dictionary limits.window) (lawful rules dictionary none) rfl
+    refine Format.decode_over (lawful rules dictionary limits.window) (lawful rules dictionary none) rfl rfl
       (fun s out data pos => ?_) h
     cases s with
     | start =>

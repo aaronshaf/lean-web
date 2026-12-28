@@ -118,7 +118,7 @@ theorem runFrom_cut (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : 
       | over l => rw [runFrom_over hn (exceeded_unlimited _ _)]; exact ⟨bs', h'⟩
       | more p s' =>
         rw [runFrom_step hF hp hn (exceeded_unlimited _ _)]
-        obtain ⟨bs, h⟩ := runFrom_grows hF {} data ((hF.steady s out).inside hp hn) (p.add out) s'
+        obtain ⟨bs, h⟩ := runFrom_grows hF {} data ((hF.steady s out).inside hp hn) (p.add out) (F.settle s')
         exact ⟨bs' ++ bs, by rw [h, show p.add out = _ from h', ByteArray.append_assoc]⟩
     | none =>
       cases element with
@@ -146,8 +146,7 @@ theorem decode_same (hF : F.Lawful) {data data' : ByteArray} {limits : Limits} (
     (h : data'.extract 0 (F.decode data limits).used = data.extract 0 (F.decode data limits).used) :
     F.decode data' limits = F.decode data limits := by
   replace hd : (F.runFrom limits data 0 .empty F.start).why = .done := hd
-  have ha := (agree_of_extract (decode_used hF data limits) h).mono
-    (show (F.runFrom limits data 0 .empty F.start).pos ≤ 8 * (((F.runFrom limits data 0 .empty F.start).pos + 7) / 8) by omega)
+  have ha := agree_of_extract (decode_used hF data limits) h
   have := runFrom_same hF limits data data' (Nat.zero_le _) .empty F.start (by rw [hd]; nofun) (by rw [hd]; nofun) ha
   unfold decode
   rw [this]
@@ -220,7 +219,7 @@ theorem decode_cut (hF : F.Lawful) (data : ByteArray) (limits : Limits) :
 
 /-- A format that holds its streams to a limit of its own (`Next.over`) decodes as the one that does not, unless the limit stops
 the run. -/
-theorem decode_over {G : Format σ ε} (hF : F.Lawful) (hG : G.Lawful) (hs : F.start = G.start)
+theorem decode_over {G : Format σ ε} (hF : F.Lawful) (hG : G.Lawful) (hs : F.start = G.start) (hw : F.settle = G.settle)
     (hn : ∀ s out data pos, F.next s out data pos = G.next s out data pos ∨
       ∃ l pos', F.next s out data pos = .ok (.over l) pos')
     {data : ByteArray} {limits : Limits} (h : ∀ l, (F.decode data limits).ended ≠ .limit l) :
@@ -245,13 +244,79 @@ theorem decode_over {G : Format σ ε} (hF : F.Lawful) (hG : G.Lawful) (hs : F.s
           | over l => exact (runFrom_over (he ▸ hf) hl).trans (runFrom_over hf hl).symm
           | more p s' =>
             rw [runFrom_step hF hp hf hl] at h ⊢
-            rw [runFrom_step hG hp (he ▸ hf) hl]
+            rw [runFrom_step hG hp (he ▸ hf) hl, ← hw]
             exact ih p s' pos' hf hl h
     · cases hl : limits.exceeded ((pos' + 7) / 8) out.size with
       | some l' => rw [runFrom_limit he hl] at h; exact absurd rfl (h _)
       | none => rw [runFrom_over he hl] at h; exact absurd rfl (h _)
   unfold decode
   rw [← hs, key (Nat.zero_le _) .empty F.start h]
+
+/-- An error that no element is in the states that a run can get to is not how the run ends. -/
+theorem decode_ne_error (hF : F.Lawful) {I : σ → Prop} {e : ε} (start : I F.start)
+    (step : ∀ s out data pos, I s → F.next s out data pos ≠ .error e ∧
+      ∀ p s' pos', F.next s out data pos = .ok (.more p s') pos' → I (F.settle s'))
+    (data : ByteArray) (limits : Limits) : (F.decode data limits).ended ≠ .error e := by
+  show (F.runFrom limits data 0 .empty F.start).why ≠ .error e
+  refine runFrom_induction hF limits data (P := fun pos out s => I s → (F.runFrom limits data pos out s).why ≠ .error e)
+    (fun pos out s hp ih hi => ?_) (Nat.zero_le _) .empty F.start start
+  obtain ⟨hne, hi'⟩ := step s out data pos hi
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn]; nofun
+  | error e' => rw [runFrom_error hn]; intro h; cases h; exact hne hn
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l => rw [runFrom_limit hn hl]; nofun
+    | none =>
+      cases element with
+      | last p => rw [runFrom_last hn hl]; nofun
+      | over l => rw [runFrom_over hn hl]; nofun
+      | more p s' => rw [runFrom_step hF hp hn hl]; exact ih p s' pos' hn hl (hi' p s' pos' hn)
+
+/-- The same element, after which the states belong together. -/
+inductive Same {τ : Type} (R : σ → τ → Prop) : Read ε (Next σ) → Read ε (Next τ) → Prop where
+  | needsInput : Same R .needsInput .needsInput
+  | error (e : ε) : Same R (.error e) (.error e)
+  | last (p : Piece) (pos : Nat) : Same R (.ok (.last p) pos) (.ok (.last p) pos)
+  | over (l : Limit) (pos : Nat) : Same R (.ok (.over l) pos) (.ok (.over l) pos)
+  | more {p : Piece} {s : σ} {t : τ} {pos : Nat} (h : R s t) : Same R (.ok (.more p s) pos) (.ok (.more p t) pos)
+
+/-- Two formats decode to the same when they read the same elements in states that belong together. -/
+theorem decode_simulation {τ : Type} {G : Format τ ε} (hF : F.Lawful) (hG : G.Lawful) {R : σ → τ → Prop}
+    (start : R F.start G.start) (step : ∀ s t out data pos, R s t →
+      Same (fun s t => R (F.settle s) (G.settle t)) (F.next s out data pos) (G.next t out data pos))
+    (data : ByteArray) (limits : Limits) : F.decode data limits = G.decode data limits := by
+  have key : ∀ (t : τ), R F.start t →
+      (F.runFrom limits data 0 .empty F.start).out = (G.runFrom limits data 0 .empty t).out ∧
+      (F.runFrom limits data 0 .empty F.start).pos = (G.runFrom limits data 0 .empty t).pos ∧
+      (F.runFrom limits data 0 .empty F.start).why = (G.runFrom limits data 0 .empty t).why := by
+    refine runFrom_induction hF limits data (P := fun pos out s => ∀ t, R s t →
+      (F.runFrom limits data pos out s).out = (G.runFrom limits data pos out t).out ∧
+      (F.runFrom limits data pos out s).pos = (G.runFrom limits data pos out t).pos ∧
+      (F.runFrom limits data pos out s).why = (G.runFrom limits data pos out t).why)
+      (fun pos out s hp ih t hr => ?_) (Nat.zero_le _) .empty F.start
+    generalize hn : F.next s out data pos = r
+    generalize hm : G.next t out data pos = r'
+    have := step s t out data pos hr
+    rw [hn, hm] at this
+    cases this with
+    | needsInput => rw [runFrom_needsInput hn, runFrom_needsInput hm]; exact ⟨rfl, rfl, rfl⟩
+    | error e => rw [runFrom_error hn, runFrom_error hm]; exact ⟨rfl, rfl, rfl⟩
+    | last p pos' =>
+      cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + p.size) with
+      | some l => rw [runFrom_limit hn hl, runFrom_limit hm hl]; exact ⟨rfl, rfl, rfl⟩
+      | none => rw [runFrom_last hn hl, runFrom_last hm hl]; exact ⟨rfl, rfl, rfl⟩
+    | over l pos' =>
+      cases hl : limits.exceeded ((pos' + 7) / 8) out.size with
+      | some l' => rw [runFrom_limit hn hl, runFrom_limit hm hl]; exact ⟨rfl, rfl, rfl⟩
+      | none => rw [runFrom_over hn hl, runFrom_over hm hl]; exact ⟨rfl, rfl, rfl⟩
+    | @more p s' t' pos' h =>
+      cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + p.size) with
+      | some l => rw [runFrom_limit hn hl, runFrom_limit hm hl]; exact ⟨rfl, rfl, rfl⟩
+      | none => rw [runFrom_step hF hp hn hl, runFrom_step hG hp hm hl]; exact ih p s' pos' hn hl _ h
+  obtain ⟨h1, h2, h3⟩ := key G.start start
+  unfold decode
+  simp only [h1, h2, h3]
 
 /-- spec 062 FR2: limits change nothing unless they stop the run. -/
 theorem decode_unlimited (hF : F.Lawful) {data : ByteArray} {limits : Limits}

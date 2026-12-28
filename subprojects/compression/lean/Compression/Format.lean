@@ -141,6 +141,9 @@ structure Format (σ ε : Type) where
   start : σ
   /-- Reads the next element, which may depend on the output so far. -/
   next : σ → (out : ByteArray) → Reader ε (Next σ)
+  /-- What becomes of a state when the run goes on with it. The state before it is gone by then, so this is where a table that both
+  of them have can be changed without making a copy of it. -/
+  settle : σ → σ := fun s => s
   /-- What bounds the number of elements that can follow when `left` bits of the input are left: each makes it smaller. -/
   budget : (left : Nat) → σ → Nat
 
@@ -168,7 +171,7 @@ namespace Format
     | .ok element pos => match limits.exceeded ((pos + 7) / 8) (out.size + element.piece.size) with
       | some (l, n) => ⟨.limit l, pos, (element.piece.take (n - out.size)).add out, s⟩
       | none => match element with
-        | .more p s => run F limits data fuel pos (p.add out) s
+        | .more p s => run F limits data fuel pos (p.add out) (F.settle s)
         | .last p => ⟨.done, pos, p.add out, s⟩
         | .over l => ⟨.limit l, pos, out, s⟩
 

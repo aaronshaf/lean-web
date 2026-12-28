@@ -87,8 +87,9 @@ structure Steady (r : Reader ε α) : Prop where
   forward : ∀ {data pos a pos'}, r data pos = .ok a pos' → pos ≤ pos'
   /-- It stays inside of the input. -/
   inside : ∀ {data pos a pos'}, pos ≤ 8 * data.size → r data pos = .ok a pos' → pos' ≤ 8 * data.size
-  /-- What it finds follows from the bits before the position it gets to. -/
-  same : ∀ {data data' pos a pos'}, r data pos = .ok a pos' → Agree data data' pos' → r data' pos = .ok a pos'
+  /-- What it finds follows from the bytes before the position it gets to, the one that the position is in among them. -/
+  same : ∀ {data data' pos a pos'}, r data pos = .ok a pos' → Agree data data' (8 * ((pos' + 7) / 8)) →
+    r data' pos = .ok a pos'
   /-- An error stays one when more input follows. -/
   error : ∀ {data data' pos e}, pos ≤ 8 * data.size → r data pos = .error e → Agree data data' (8 * data.size) →
     r data' pos = .error e
@@ -128,7 +129,8 @@ theorem steady_bind {r : Reader ε α} {f : α → Reader ε β} (hr : Steady r)
     obtain ⟨a, mid, h1, h2⟩ := bind_ok h
     show Reader.bind r f _ _ = _
     unfold Reader.bind
-    rw [hr.same h1 (hd.mono ((hf a).forward h2))]
+    have := (hf a).forward h2
+    rw [hr.same h1 (hd.mono (by omega))]
     exact (hf a).same h2 hd
   error {data data' pos e} hp h hd := by
     replace h : Reader.bind r f data pos = .error e := h
@@ -137,7 +139,7 @@ theorem steady_bind {r : Reader ε α} {f : α → Reader ε β} (hr : Steady r)
     split at h
     · next a mid h1 =>
       have hm := hr.inside hp h1
-      rw [hr.same h1 (hd.mono hm)]
+      rw [hr.same h1 (hd.mono (by omega))]
       exact (hf a).error hm h hd
     · cases h
     · next e' h1 =>
@@ -161,7 +163,7 @@ theorem steady_number (n : Nat) : Steady (number n : Reader ε Nat) where
     unfold number at h ⊢
     split at h
     · cases h
-      rw [ite_eq_left hd.right]
+      rw [ite_eq_left (by have := hd.right; omega)]
       congr 1
       refine Nat.eq_of_testBit_eq fun i => ?_
       rw [testBit_number, testBit_number]
@@ -258,7 +260,8 @@ theorem steady_zeros (e : ε) : Steady (zeros e : Reader ε Unit) where
     unfold zeros at h ⊢
     split at h
     · next n mid hn =>
-      rw [(steady_number _).same hn (hd.mono ((steady_number _).inside hp hn))]
+      have := (steady_number _).inside hp hn
+      rw [(steady_number _).same hn (hd.mono (by omega))]
       split at h
       · cases h
       · next hz => cases h; simp only [ite_eq_right hz]
@@ -277,7 +280,7 @@ theorem steady_skip (n : Nat) : Steady (skip n : Reader ε Unit) where
   same h hd := by
     unfold skip at h ⊢
     split at h <;> cases h
-    rw [ite_eq_left hd.right]
+    rw [ite_eq_left (by have := hd.right; omega)]
   error _ h := by
     unfold skip at h
     split at h <;> cases h

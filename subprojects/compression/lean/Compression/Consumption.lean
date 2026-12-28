@@ -19,7 +19,7 @@ structure Format.Lawful (F : Format σ ε) : Prop where
   steady : ∀ s out, (F.next s out).Steady
   /-- Every element brings the end nearer. -/
   budget : ∀ {s out data pos p s' pos'}, pos ≤ 8 * data.size → F.next s out data pos = .ok (.more p s') pos' →
-    F.budget (8 * data.size - pos') s' < F.budget (8 * data.size - pos) s
+    F.budget (8 * data.size - pos') (F.settle s') < F.budget (8 * data.size - pos) s
 
 namespace Format
 
@@ -43,7 +43,7 @@ theorem run_fuel (hF : F.Lawful) (limits : Limits) (data : ByteArray) :
       · split
         · next p s' _ =>
           have := hF.budget hp hn
-          exact run_fuel hF limits data fuel fuel' pos' _ s' ((hF.steady s out).inside hp hn) (by omega) (by omega)
+          exact run_fuel hF limits data fuel fuel' pos' _ _ ((hF.steady s out).inside hp hn) (by omega) (by omega)
         · rfl
         · rfl
 
@@ -51,7 +51,7 @@ theorem run_fuel (hF : F.Lawful) (limits : Limits) (data : ByteArray) :
 theorem runFrom_induction (hF : F.Lawful) (limits : Limits) (data : ByteArray) {P : Nat → ByteArray → σ → Prop}
     (step : ∀ pos out s, pos ≤ 8 * data.size →
       (∀ p s' pos', F.next s out data pos = .ok (.more p s') pos' →
-        limits.exceeded ((pos' + 7) / 8) (out.size + p.size) = none → P pos' (p.add out) s') → P pos out s)
+        limits.exceeded ((pos' + 7) / 8) (out.size + p.size) = none → P pos' (p.add out) (F.settle s')) → P pos out s)
     {pos : Nat} (hp : pos ≤ 8 * data.size) (out : ByteArray) (s : σ) : P pos out s := by
   have key : ∀ n pos out s, pos ≤ 8 * data.size → F.budget (8 * data.size - pos) s < n → P pos out s := by
     intro n
@@ -61,7 +61,7 @@ theorem runFrom_induction (hF : F.Lawful) (limits : Limits) (data : ByteArray) {
       intro pos out s hp h
       refine step pos out s hp fun p s' pos' hn _ => ?_
       have := hF.budget hp hn
-      exact ih pos' _ s' ((hF.steady s out).inside hp hn) (by omega)
+      exact ih pos' _ _ ((hF.steady s out).inside hp hn) (by omega)
   exact key _ pos out s hp (Nat.lt_succ_self _)
 
 /-! ### One element of a run -/
@@ -102,11 +102,11 @@ theorem runFrom_over {l : Limit} {pos' : Nat} (hn : F.next s out data pos = .ok 
 theorem runFrom_step (hF : F.Lawful) (hp : pos ≤ 8 * data.size) {p : Piece} {s' : σ} {pos' : Nat}
     (hn : F.next s out data pos = .ok (.more p s') pos')
     (hl : limits.exceeded ((pos' + 7) / 8) (out.size + p.size) = none) :
-    F.runFrom limits data pos out s = F.runFrom limits data pos' (p.add out) s' := by
+    F.runFrom limits data pos out s = F.runFrom limits data pos' (p.add out) (F.settle s') := by
   unfold runFrom
   conv => lhs; unfold run
   simp only [hn, Next.piece, hl]
-  exact run_fuel hF limits data _ _ pos' _ s' ((hF.steady s out).inside hp hn) (hF.budget hp hn) (Nat.lt_succ_self _)
+  exact run_fuel hF limits data _ _ pos' _ _ ((hF.steady s out).inside hp hn) (hF.budget hp hn) (Nat.lt_succ_self _)
 
 end Element
 
@@ -134,16 +134,20 @@ theorem runFrom_pos (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : 
         have := ih p s' pos' hn hl
         exact ⟨Nat.le_trans (hs.forward hn) this.1, this.2⟩
 
-/-- A run that is done, or stopped by a limit, follows from the bits before the position where it stops. -/
+/-- A run that is done, or stopped by a limit, follows from the bytes before the position where it stops. -/
 theorem runFrom_same (hF : F.Lawful) (limits : Limits) (data data' : ByteArray) {pos : Nat} (hp : pos ≤ 8 * data.size)
     (out : ByteArray) (s : σ) (hw : (F.runFrom limits data pos out s).why ≠ .needsInput)
     (he : ∀ e, (F.runFrom limits data pos out s).why ≠ .error e)
-    (hd : Agree data data' (F.runFrom limits data pos out s).pos) :
+    (hd : Agree data data' (8 * (((F.runFrom limits data pos out s).pos + 7) / 8))) :
     F.runFrom limits data' pos out s = F.runFrom limits data pos out s := by
   refine runFrom_induction hF limits data (P := fun pos out s => (F.runFrom limits data pos out s).why ≠ .needsInput →
-    (∀ e, (F.runFrom limits data pos out s).why ≠ .error e) → Agree data data' (F.runFrom limits data pos out s).pos →
+    (∀ e, (F.runFrom limits data pos out s).why ≠ .error e) →
+    Agree data data' (8 * (((F.runFrom limits data pos out s).pos + 7) / 8)) →
     F.runFrom limits data' pos out s = F.runFrom limits data pos out s) (fun pos out s hp ih hw he hd => ?_) hp out s hw he hd
-  have hp' : pos ≤ 8 * data'.size := Nat.le_trans (runFrom_pos hF limits data hp out s).1 hd.right
+  have hp' : pos ≤ 8 * data'.size := by
+    have := (runFrom_pos hF limits data hp out s).1
+    have := hd.right
+    omega
   have hs := hF.steady s out
   cases hn : F.next s out data pos with
   | needsInput => rw [runFrom_needsInput hn] at hw; exact absurd rfl hw
@@ -163,7 +167,8 @@ theorem runFrom_same (hF : F.Lawful) (limits : Limits) (data data' : ByteArray) 
         rw [runFrom_over (hs.same hn hd) hl]
       | more p s' =>
         rw [runFrom_step hF hp hn hl] at hw he hd ⊢
-        rw [runFrom_step hF hp' (hs.same hn (hd.mono (runFrom_pos hF limits data (hs.inside hp hn) _ s').1)) hl]
+        have hf := (runFrom_pos hF limits data (hs.inside hp hn) (p.add out) (F.settle s')).1
+        rw [runFrom_step hF hp' (hs.same hn (hd.mono (by omega))) hl]
         exact ih p s' pos' hn hl hw he hd
 
 /-- Where a run that needed more input stops when it goes on with this one, and any other one where it stopped. -/
@@ -185,7 +190,8 @@ theorem runFrom_more (hF : F.Lawful) (limits : Limits) (data data' : ByteArray) 
   | needsInput => rw [runFrom_needsInput hn]; rfl
   | error e => rw [runFrom_error hn, runFrom_error (hs.error hp hn hd)]; rfl
   | ok element pos' =>
-    have hn' := hs.same hn (hd.mono (hs.inside hp hn))
+    have hi := hs.inside hp hn
+    have hn' := hs.same hn (hd.mono (by omega))
     cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
     | some l => rw [runFrom_limit hn hl, runFrom_limit hn' hl]; rfl
     | none =>
