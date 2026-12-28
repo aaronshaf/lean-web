@@ -163,6 +163,31 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (i : Runs1 P c alg pc L dst fs p (.assert t))
       (h : test (env P c fs) L t c.store = .ok true σ) :
       Step P H c none { tick c with frames := .alg alg (pc + 1) L dst :: fs, store := σ }
+  /-- A suspended context goes on where it was suspended, with a value (§27.5.3.3). -/
+  | resume {c alg pc L dst fs p d e₁ e₂ r v σ m d' above above'}
+      (i : Runs1 P c alg pc L dst fs p (.resume d e₁ e₂))
+      (h : evalAll (env P c fs) L [e₁, e₂] c.store = .ok [.record r, v] σ)
+      (hs : M.suspended σ r = .resumed m d' :: above)
+      (hv : deliver above d' v = some above') :
+      Step P H c none { tick c with
+        frames := above' ++ .resumed r d :: .alg alg (pc + 1) L dst :: fs, store := M.setSuspended σ r [] }
+  /-- A context that has not started yet starts with its closure. -/
+  | resumeStart {c alg pc L dst fs p d e₁ e₂ r v σ a pc' L' d' above}
+      (i : Runs1 P c alg pc L dst fs p (.resume d e₁ e₂))
+      (h : evalAll (env P c fs) L [e₁, e₂] c.store = .ok [.record r, v] σ)
+      (hs : M.suspended σ r = .alg a pc' L' d' :: above) :
+      Step P H c none { tick c with
+        frames := (.alg a pc' L' d' :: above) ++ .resumed r d :: .alg alg (pc + 1) L dst :: fs,
+        store := M.setSuspended σ r [] }
+  /-- The running context is suspended, and the one that resumed it goes on (§27.5.3.7). -/
+  | suspend {c alg pc L dst fs p d e₁ e₂ r v σ above d' below fs'}
+      (i : Runs1 P c alg pc L dst fs p (.suspend d e₁ e₂))
+      (h : evalAll (env P c fs) L [e₁, e₂] c.store = .ok [.record r, v] σ)
+      (hs : split fs [] = some (above, r, d', below))
+      (hr : deliver below d' v = some fs') :
+      Step P H c none { tick c with
+        frames := fs',
+        store := M.setSuspended σ r (.resumed r d :: .alg alg (pc + 1) L dst :: above) }
 
 variable {P : Program} {H : HostOps M}
 
@@ -244,6 +269,21 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
     simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, ho, answered, ha, hb]
+    rfl
+  | resume i h hs hv =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, resumeWith, hs, hv]
+    rfl
+  | resumeStart i h hs =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, resumeWith, hs]
+    rfl
+  | suspend i h hs hr =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, suspendWith, hs, Nat.beq_refl, returnValue, hr]
     rfl
   | jump i | loop i =>
     refine .inl ⟨?_, rfl⟩
@@ -413,6 +453,35 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
     · next hv => cases h; exact .assert r hv
     · cases h
     · cases h
+  | resume d e₁ e₂ =>
+    simp only [exec, resumeWith] at h
+    split at h
+    · next hv =>
+      split at h
+      · next hs =>
+        unfold runContext at h
+        split at h
+        · next hd => cases h; exact .resume r hv hs hd
+        · cases h
+      · next hs => cases h; exact .resumeStart r hv hs
+      · cases h
+    · cases h
+    · cases h
+  | suspend d e₁ e₂ =>
+    simp only [exec, suspendWith] at h
+    split at h
+    · next hv =>
+      split at h
+      · next hs =>
+        split at h
+        · next hc =>
+          obtain rfl := eq_of_beq hc
+          obtain ⟨fs', hf', rfl⟩ := returnValue_next h
+          exact .suspend r hv hs hf'
+        · cases h
+      · cases h
+    · cases h
+    · cases h
   | unsupported what => cases h
 
 /-- A step that asks for a choice gives back the configuration it was made from. When it does, the step
@@ -469,7 +538,7 @@ theorem of_needs {c c₀ : Config M H} {f} (h : step P H c = .needs c₀ f) :
   | _ =>
     exfalso
     simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
-      nextOf, assertThat] at h
+      nextOf, assertThat, resumeWith, runContext, suspendWith] at h
     repeat' (first | (cases h; done) | exact returnValue_not_needs h | split at h)
 
 /-- A step that asks for a choice gives back the configuration it was made from. -/

@@ -82,9 +82,12 @@ theorem done_host {c c' : Config M H} {v : Value M} (h : step P H c = .done v c'
       · cases h
       · cases h
     · cases h
+  | suspend d e₁ e₂ =>
+    simp only [exec, suspendWith] at h
+    repeat' (first | exact returnValue_done h | (cases h; done) | split at h)
   | _ =>
     simp only [exec, putIn, putInField, putInList, actOn, acted, normalOnly, branchOn, nextOf,
-      assertThat] at h
+      assertThat, resumeWith, runContext] at h
     repeat' (first | (cases h; done) | split at h)
 
 /-- A step that asks for a choice is a call of a host operation that does, and the machine allows exactly
@@ -133,7 +136,7 @@ theorem needs_from_op {c c₀ : Config M H} {k : H.Choice → Option (Config M H
   | _ =>
     exfalso
     simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
-      nextOf, assertThat] at h
+      nextOf, assertThat, resumeWith, runContext, suspendWith] at h
     repeat' (first | (cases h; done) | exact returnValue_not_needs h | split at h)
 
 /-- spec 014 FR3: a choice the configuration does not allow ends the run there. -/

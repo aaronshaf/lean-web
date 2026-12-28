@@ -115,32 +115,6 @@ def resolve (E : Env M) (σ : M.Store) : Callee → List (Value M) → Except Fa
     | _ => .error (.stuck n%"Behaviour")
   | _, _ => .error (.stuck n%"callee")
 
-/-- The values of the parameters (§5.2): an optional one that is not given is not present, and a rest
-parameter "captures all of the arguments provided following the required and optional parameters into a
-List". -/
-def bindArgs (lenient : Bool) : List ParamMode → List (Value M) → M.Store → Res M (List (Value M))
-  | [], [], σ => .ok [] σ
-  | [], _ :: _, σ => match lenient with
-    | true => .ok [] σ
-    | false => .fail (.stuck n%"too many arguments") σ
-  | .rest :: _, args, σ => match Prim.newList args σ with
-    | .ok v σ => .ok [v] σ
-    | .fail why σ => .fail why σ
-  | .required :: ps, [], σ => match lenient with
-    | true => prependTo .undefined (bindArgs lenient ps [] σ)
-    | false => .fail (.stuck n%"missing argument") σ
-  | .optional :: ps, [], σ => prependTo .absent (bindArgs lenient ps [] σ)
-  | _ :: ps, v :: args, σ => prependTo v (bindArgs lenient ps args σ)
-
-/-- The locals of an algorithm when it starts: its parameters, then locals without a value. -/
-def initialLocals (vs : List (Value M)) (size : Nat) : Locals M :=
-  ⟨pad vs size⟩
-where
-  /-- The values, then as many `absent` as it takes to have `n` in all. -/
-  pad : List (Value M) → Nat → List (Value M)
-    | [], n => List.replicate n .absent
-    | v :: vs, n => v :: pad vs (n - 1)
-
 /-! ## Returning -/
 
 /-- The frames after a value is returned to the local `dst` of the innermost activation among them;
@@ -150,6 +124,13 @@ def deliver : List (Frame M.toSorts) → (dst : Nat) → Value M → Option (Lis
   | [], _, _ => none
   | .alg id pc L d :: fs, dst, v => some (.alg id pc (setLocal L dst v) d :: fs)
   | .resumed _ d :: fs, _, v => deliver fs d v
+
+/-- The frames above the closest `resumed` mark, in front of `above`, the mark, and the frames below it. -/
+def split : List (Frame M.toSorts) → (above : List (Frame M.toSorts)) →
+    Option (List (Frame M.toSorts) × Ref × Nat × List (Frame M.toSorts))
+  | [], _ => none
+  | .resumed c d :: fs, above => some (above.reverse, c, d, fs)
+  | f :: fs, above => split fs (f :: above)
 
 /-- Whether a call is one more function call than the implementation allows (spec 011 FR8): the
 execution context stack is full, and the callee would add to it. -/
@@ -291,6 +272,37 @@ def normalOnly (d : Nat) : Res M (Value M) → StepResult M H
   | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a Completion Record") σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
+/-- The activations of a resumed context on top of a mark, and the activation that resumed it below the
+mark. -/
+def runContext (c : Ref) (d : Nat) (σ : M.Store) : Option (List (Frame M.toSorts)) → StepResult M H
+  | some above => .next ⟨above ++ .resumed c d :: .alg alg (pc + 1) L dst :: fs, cx, ag,
+      M.setSuspended σ c [], h, k⟩
+  | none => stopHere alg pc L dst fs cx ag h k p (.stuck n%"code evaluation state") σ
+
+/-- `resume` (§27.5.3.3): the code evaluation state of the context goes on, with the value as the result of
+the operation that suspended it. A state without a mark at its top has not started yet: nothing in it waits
+for a value. -/
+def resumeWith (d : Nat) : Res M (List (Value M)) → StepResult M H
+  | .ok [.record c, v] σ => match M.suspended σ c with
+    | .resumed _ d' :: above => runContext alg pc L dst fs cx ag h k p c d σ (deliver above d' v)
+    | .alg a pc' L' d' :: above =>
+      runContext alg pc L dst fs cx ag h k p c d σ (some (.alg a pc' L' d' :: above))
+    | [] => runContext alg pc L dst fs cx ag h k p c d σ none
+  | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"argument types") σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `suspend` (§27.5.3.7): the activations since the context was resumed become its code evaluation state,
+with a mark for the local that waits, and the activation that resumed it gets the value. -/
+def suspendWith (d : Nat) : Res M (List (Value M)) → StepResult M H
+  | .ok [.record c, v] σ => match split fs [] with
+    | some (above, c', d', below) => match Nat.beq c c' with
+      | true => returnValue d' below cx ag h k v
+          (M.setSuspended σ c (.resumed c d :: .alg alg (pc + 1) L dst :: above))
+      | false => stopHere alg pc L dst fs cx ag h k p (.stuck n%"execution context") σ
+    | none => stopHere alg pc L dst fs cx ag h k p (.stuck n%"execution context") σ
+  | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"argument types") σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
 /-- `branch` -/
 def branchOn (skip : Nat) : Res M Bool → StepResult M H
   | .ok true σ => goOn alg pc L dst fs ag h k cx σ
@@ -324,6 +336,8 @@ def exec (H : HostOps M) (h : H.State) (E : Env M) (σ : M.Store) : Instr → St
   | .branch t skip => branchOn alg pc L dst fs cx ag h k p skip (test E L t σ)
   | .next x r skip => nextOf alg pc L dst fs cx ag h k p x r skip σ (local? L r)
   | .assert t => assertThat alg pc L dst fs cx ag h k p (test E L t σ)
+  | .resume d c v => resumeWith alg pc L dst fs cx ag h k p d (evalAll E L [c, v] σ)
+  | .suspend d c v => suspendWith alg pc L dst fs cx ag h k p d (evalAll E L [c, v] σ)
   | .unsupported what => stopHere alg pc L dst fs cx ag h k p (.unsupported what) σ
 
 end

@@ -109,6 +109,12 @@ inductive Instr where
   | next (x rest : Nat) (skip : Nat)
   /-- "Assert: _c_." -/
   | assert (c : Test)
+  /-- "Resume the suspended evaluation of _context_ using _value_ as the result of the operation that
+  suspended it": `dst` gets "the value returned by the resumed computation" (§27.5.3.3). -/
+  | resume (dst : Nat) (context value : Exp)
+  /-- "Resume _callerContext_ passing _value_. If _context_ is ever resumed again, let" `dst` "be the
+  Completion Record with which it is resumed" (§27.5.3.7). -/
+  | suspend (dst : Nat) (context value : Exp)
   /-- A part of the standard that is not transcribed or not implemented yet: the run stops
   (spec 004 FR17). -/
   | unsupported (what : Name)

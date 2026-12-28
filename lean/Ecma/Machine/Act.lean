@@ -1,3 +1,4 @@
+import Ecma.Machine.Bind
 import Ecma.Machine.Realm
 
 /-!
@@ -242,10 +243,17 @@ def initializeContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : L
   | [.record _] => .ok σ cx
   | _ => badArgs σ
 
-/-- The closure is what the context runs when it is resumed. -/
-def setResumption (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+/-- The code evaluation state of a context that starts with a closure: one activation, at its first
+instruction. -/
+def startOf (q : Proc) (c : Ref) (cx : List Ref) : Res M (List (Value M)) → Acted M
+  | .ok vs σ => .ok (M.setSuspended σ c [.alg q.id 0 (initialLocals vs q.size) 0]) cx
+  | .fail why σ => .fail why σ
+
+def setResumption (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [.record c, f] => .ok (M.setField σ c n%"Resumption" f) cx
+  | [.record c, .closure a captured] => match E.prog.defs.find? a with
+    | some (.proc q) => startOf q c cx (bindArgs false q.params captured σ)
+    | _ => .fail (.stuck a) σ
   | _ => badArgs σ
 
 /-- Not implemented yet (Annex B.3.2). -/
