@@ -6,36 +6,119 @@
 
 ## Intent
 
-The Unicode Standard as data and algorithms: the Character Database, normalization, bidirectional text, line breaking, segmentation, scripts, widths and emoji, and the collation algorithm with CLDR's data. JavaScript (case mapping, `normalize`, property escapes, `localeCompare`), Intl (spec 017), fonts and shaping (spec 064) and layout (spec 022) all use these one definitions, and Unicode's own conformance files check them. A standalone sub-project (spec 060).
+The Unicode Standard as data and algorithms: the Character Database; case, normalization and identifiers; bidirectional text; line breaking and segmentation, by rules and by dictionaries; scripts, widths, orientation, spacing and emoji; internationalized domain names; and the collation algorithm with CLDR's data. JavaScript (case mapping, `normalize`, property escapes, `localeCompare`), Intl (spec 017), URLs (spec 020), fonts and shaping (spec 064) and layout (spec 022) all use these one definitions, and Unicode's own conformance files check them.
+
+Engines ship different versions of this data and tailor some of the algorithms, and one browser can use two versions at once. So the version is a parameter of everything here, and what an engine changes is written down in its profile. A standalone sub-project (spec 060).
 
 ## Terms
 
-- **UCD**: the Unicode Character Database, at the pinned Unicode version (spec 003 FR7).
-- **CLDR**: the Unicode Common Locale Data Repository, at the versions the profiles pin (spec 017 FR2).
-- **Conformance files**: the test files Unicode publishes with each version: `NormalizationTest.txt`, `BidiTest.txt`, `BidiCharacterTest.txt`, `LineBreakTest.txt`, `GraphemeBreakTest.txt`, `WordBreakTest.txt`, `SentenceBreakTest.txt`, the `CollationTest` files and `emoji-test.txt`.
+- **UCD**: the Unicode Character Database. Its files are named here by their paths in a version's directory, such as `ucd/LineBreak.txt` in `https://www.unicode.org/Public/18.0.0/`.
+- **CLDR**: the Unicode Common Locale Data Repository, whose files are named by their paths in a release's `core.zip`, such as `common/collation/sv.xml`.
+- **Code point**: a number from 0 to 0x10FFFF, surrogates included, because the strings of JavaScript and of the DOM can have them alone.
+- **Default algorithm**: what an annex or standard says without tailoring.
+- **Tailoring**: a change of the data or the rules of an algorithm for a language, for a CSS property, or in an engine.
+- **Conformance files**: the test files that Unicode publishes with each version of its standards (FR17).
 
 ## Requirements
 
-- **FR1 — The Character Database as data.** The properties the stack uses (general category, scripts and script extensions, case mapping and folding with SpecialCasing, decomposition and composition, bidi classes and mirroring, line break, East Asian width, vertical orientation, the grapheme, word and sentence break properties, the emoji properties, Indic syllabic and positional categories, joining types) MUST be generated from the UCD's own files by `cargo xtask gen` (spec 003 FR8). The tables `EcmaEngine` holds today MUST move here (DEC-1).
-- **FR2 — Normalization.** NFC, NFD, NFKC and NFKD (UAX #15) MUST be computed by the standard's algorithm and pass `NormalizationTest.txt`; a theorem SHOULD state that each normalization form is idempotent.
-- **FR3 — Bidirectional text.** The Unicode Bidirectional Algorithm (UAX #9), with its paragraph, explicit, weak, neutral and implicit rules, mirroring and reordering, MUST pass `BidiTest.txt` and `BidiCharacterTest.txt`.
-- **FR4 — Breaks and segments.** Line breaking (UAX #14), with CSS Text's tailorings as parameters (spec 022 FR5), and grapheme cluster, word and sentence segmentation (UAX #29) MUST pass their conformance files. Scripts (UAX #24), East Asian width (UAX #11), vertical orientation (UAX #50) and emoji sequences (UTS #51) MUST be read from the data.
-- **FR5 — Collation.** The Unicode Collation Algorithm (UTS #10) with the DUCET, CLDR's root collation and its tailorings MUST pass the `CollationTest` files, with the locale data of the CLDR version a profile pins (spec 017 FR2).
-- **FR6 — One definition for every user.** *(review)* `Ecma`'s case mapping, normalization and property escapes, `Intl`, `Fonts` and the layout of `Web` MUST use these definitions, never copies of the tables.
+- **FR1 — The Character Database as data.** Every property that `ucd/PropertyAliases.txt` lists MUST be generated from the files of its version by `cargo xtask gen` (spec 003 FR8), except the ones that FR18 leaves out by name. These are, by file:
+  - `ucd/UnicodeData.txt`: General_Category, Canonical_Combining_Class, Bidi_Class, Bidi_Mirrored, Decomposition_Type and Decomposition_Mapping, Numeric_Type and Numeric_Value, and the simple case mappings, with its ranges of ideographs, Hangul syllables, private use and surrogates;
+  - `ucd/SpecialCasing.txt` and `ucd/CaseFolding.txt`: the full case mappings with their conditions, and the foldings of the statuses C, F, S and T;
+  - `ucd/PropList.txt`, `ucd/DerivedCoreProperties.txt` (Indic_Conjunct_Break among them) and `ucd/DerivedNormalizationProps.txt` (the quick checks, Full_Composition_Exclusion, NFKC_Casefold and NFKC_Simple_Casefold), with `ucd/CompositionExclusions.txt` and `ucd/NormalizationCorrections.txt`;
+  - `ucd/Scripts.txt`, `ucd/ScriptExtensions.txt`, `ucd/Blocks.txt`, `ucd/DerivedAge.txt`;
+  - `ucd/BidiMirroring.txt` (with its "best fit" notes), `ucd/BidiBrackets.txt`;
+  - `ucd/LineBreak.txt`, `ucd/EastAsianWidth.txt`, `ucd/VerticalOrientation.txt`;
+  - `ucd/auxiliary/GraphemeBreakProperty.txt`, `ucd/auxiliary/WordBreakProperty.txt`, `ucd/auxiliary/SentenceBreakProperty.txt`;
+  - `ucd/HangulSyllableType.txt`, `ucd/IndicSyllabicCategory.txt`, `ucd/IndicPositionalCategory.txt`, `ucd/ArabicShaping.txt` (Joining_Type and Joining_Group);
+  - `ucd/emoji/emoji-data.txt`, `ucd/emoji/emoji-variation-sequences.txt`, `ucd/StandardizedVariants.txt`, `emoji/emoji-sequences.txt`, `emoji/emoji-zwj-sequences.txt`;
+  - `ucd/PropertyAliases.txt` and `ucd/PropertyValueAliases.txt`: the names, with the loose matching of UAX #44 §5.9;
+  - `idna/IdnaMappingTable.txt` (FR11), and `uca/allkeys.txt` (FR5).
+
+  Code points that a file does not list MUST have the value that its `@missing` lines and UAX #44's table 4 give, which for Bidi_Class, East_Asian_Width, Line_Break and Vertical_Orientation differs from block to block. The generator MUST check that no code point has two values, that `ucd/extracted/` has the same values, and that every derived property is what its derivation makes of the others. The tables `EcmaEngine` holds today MUST move here (DEC-1).
+- **FR2 — Normalization.** NFC, NFD, NFKC and NFKD MUST be computed by the standard's algorithm (chapter 3, §3.11; UAX #15): full decomposition, the canonical ordering, composition with its exclusions, and Hangul by arithmetic (§3.12); so MUST the quick checks, NFKC_Casefold (toNFKC_Casefold), and the test whether a string is in a form.
+- **FR3 — Bidirectional text.** The Unicode Bidirectional Algorithm (UAX #9) MUST be complete: paragraphs (P1 to P3), explicit levels, embeddings, overrides and isolates with the limit of 125 levels (X1 to X10), isolating run sequences (BD13), weak types (W1 to W7), paired brackets with their stack of 63 and their canonical equivalents (N0, BD14 to BD16), neutrals (N1, N2), implicit levels (I1, I2), and for each line the levels of white space, reordering, combining marks and mirroring (L1 to L4). The higher-level protocols HL1 to HL6 MUST be parameters: the paragraph level that CSS or `dir` gives, and what CSS `unicode-bidi` puts in place of formatting characters (spec 022). The first strong character, for `dir=auto` and `unicode-bidi: plaintext`, MUST be found by P2 and P3.
+- **FR4 — Breaks and segments.** The default algorithms MUST be complete: line breaking (UAX #14) with the rules LB1 to LB31; extended and legacy grapheme clusters (UAX #29, GB1 to GB999, with Indic conjuncts and emoji sequences); words (WB1 to WB999) and sentences (SB1 to SB998). Each MUST give, for every position in a text, whether there is a break and, for lines, whether it is mandatory, and the number of the rule that decides, so that a difference can be explained.
+- **FR5 — Collation.** The Unicode Collation Algorithm (UTS #10) MUST be complete: normalization (S1.1); the longest match with contractions, also discontiguous ones (S2.1.1 to S2.1.3); expansions; implicit weights for Han, Tangut, Nushu, Khitan, Jurchen, Seal and unassigned code points (§10.1.3); variable weighting as non-ignorable, blanked, shifted and shift-trimmed (§4); backward secondary weights; sort keys (S3.1 to S3.10) and the comparison of two strings; and what makes a table well-formed (WF1 to WF5). The tables MUST be the DUCET, CLDR's root collation, and CLDR's tailorings by UTS #35 part 5: each rule and command of its syntax, each setting (`ka`, `kb`, `kc`, `kf`, `kk`, `kn`, `kr`, `ks`, `kv`), the collation types with their fallback, and script reordering.
+- **FR6 — One definition for every user.** *(review)* `Ecma`'s case mapping, normalization, identifiers and property escapes, `Intl`, `Fonts`, URLs and the layout of `Web` MUST use these definitions, never copies of the tables.
+- **FR7 — Several versions at once.** The database MUST be a parameter of every algorithm, and one build MUST be able to hold several versions: the newest, which is the reference, and each one that a profile names. A version is data (spec 003 FR13): adding one MUST change no code. A property's table for a version SHOULD be stored as its difference from another version's, so that a version costs what it changes. Where the text of an algorithm changed between versions (the rules of UAX #14 and UAX #29 do), the rules MUST be a part of the version too.
+- **FR8 — Case.** Upper, lower and title case mapping, full and simple, MUST follow chapter 3, §3.13, with the conditions of `ucd/SpecialCasing.txt` (Final_Sigma, After_Soft_Dotted, More_Above, Before_Dot, After_I) and its languages (Lithuanian, Turkish, Azerbaijani); title case MUST find words by FR4. What browsers do beyond the standard for Greek, Dutch and others (CSS Text's `text-transform`, `toLocaleUpperCase`) MUST be tailorings with a source for each. Folding MUST be there as default, simple, canonical, compatibility and identifier caseless matching (§3.13.5), with Turkic folding as an option.
+- **FR9 — Scripts, widths, orientation and spacing.** Script and Script_Extensions (UAX #24) MUST decide script runs, with the treatment of common and inherited characters and of paired punctuation (§5) as a parameter, because engines differ; East_Asian_Width (UAX #11) MUST be resolved for ambiguous characters by a parameter; Vertical_Orientation (UAX #50) and East Asian spacing (UTR #59, for CSS `text-autospace`) MUST be the data's; and the order of Arabic marks for display (UAX #53, AMTRA) MUST be there for shaping.
+- **FR10 — Emoji.** Emoji (UTS #51) MUST be found in text by its definitions: default text and emoji presentation, presentation sequences, modifier, keycap, flag, tag and ZWJ sequences, both the well-formed ones and the sets recommended for general interchange, which are also ECMA-262's properties of strings (`Basic_Emoji`, `Emoji_Keycap_Sequence`, `RGI_Modifier_Sequence`, `RGI_Flag_Sequence`, `RGI_Emoji_Tag_Sequence`, `RGI_Emoji_ZWJ_Sequence`, `RGI_Emoji`).
+- **FR11 — Internationalized domain names.** ToASCII and ToUnicode (UTS #46) MUST be complete, for the URL Standard's hosts (spec 020): mapping by `idna/IdnaMappingTable.txt`, normalization, Punycode both ways (RFC 3492) with its overflows, the validity criteria, the Bidi rule (RFC 5893 §2), the joiner contexts (RFC 5892, appendix A.1 and A.2), DNS lengths, and the flags UseSTD3ASCIIRules, CheckHyphens, CheckBidi, CheckJoiners, VerifyDnsLength, Transitional_Processing and IgnoreInvalidPunycode. Every error MUST be named as `idna/IdnaTestV2.txt` names it.
+- **FR12 — Identifiers, patterns and properties of regular expressions.** ID_Start, ID_Continue, XID_Start, XID_Continue, Pattern_Syntax and Pattern_White_Space (UAX #31) MUST be the data's, and the properties, values and names that ECMA-262's tables of binary, non-binary and string properties list MUST be found by exactly the names those tables allow.
+- **FR13 — Languages without spaces.** Where the default rules leave words and lines of Thai, Lao, Khmer, Burmese, Chinese and Japanese to a dictionary (UAX #14 §5.2, class SA; UAX #29 §4), the method MUST be a parameter: none, which is the default algorithm; ICU's dictionaries with their search for the best division; and the trained models of ICU and ICU4X, computed in binary32 (spec 012) with the activation functions of their implementation. Each profile MUST name its method and data, with their licenses (spec 003 FR14).
+- **FR14 — Tailored breaks.** CLDR's tailorings of segments (`common/segments/*.xml`: root, Greek, Japanese, Chinese, POSIX and the suppressions of abbreviations) with their keys `lb`, `lw`, `ss` and `dx`, and the tailorings that CSS Text asks for (`line-break: loose | normal | strict | anywhere`, `word-break: normal | keep-all | break-all | auto-phrase`, `hyphens`, and their dependence on the content's language), MUST be changes to the data and rules of FR4 that keep the rules which UAX #14 §6.1 does not let anyone tailor. Where CLDR and a CSS standard say different things, each MUST be its own tailoring.
+- **FR15 — Encoding forms.** UTF-8, UTF-16 and UTF-32 with their conversions, the well-formed sequences of table 3-7, and the replacement of ill-formed ones by maximal subparts (chapter 3, §3.9) MUST be here; the Encoding Standard's decoders are spec 020's and MUST use them where they agree.
+- **FR16 — One interface.** A text MUST be a list or an array of code points as numbers, so that lone surrogates are allowed; conversions from UTF-16 MUST keep positions, so that a user can go back to its own offsets. The library MUST offer, for a database `db`:
+
+  ```lean
+  structure Database                          -- the tables and rules of one version
+  def Database.generalCategory (db : Database) (c : Nat) : GeneralCategory        -- and so on, one function for each property
+  def normalize (db : Database) (form : Form) (text : List Nat) : List Nat
+  def lineBreaks (db : Database) (tailoring : Line) (text : List Nat) : List Break  -- none | allowed | mandatory, with its rule
+  def graphemes / words / sentences (db : Database) (tailoring : …) (text : List Nat) : List Nat    -- where they begin
+  def Bidi.levels (db : Database) (direction : Direction) (text : List Nat) : Bidi.Paragraph
+  def Bidi.reorder (paragraph : Bidi.Paragraph) (line : Range) : List Nat
+  def Collator.compare (collator : Collator) (a b : List Nat) : Ordering
+  def Idna.toASCII (db : Database) (flags : Idna.Flags) (domain : List Nat) : Except (List Idna.Error) (List Nat)
+  ```
+
+  Values of enumerated properties MUST be inductive types, not strings or numbers. The kernel MUST be able to look up a property and run an algorithm on a short text (spec 005), and compiled code SHOULD handle at least a million code points each second in every algorithm but collation with a dictionary's sizes.
+- **FR17 — Conformance.** For every version that a profile or the reference names, these MUST pass without exception, each as a suite of its own:
+  - `ucd/NormalizationTest.txt` (six parts; and every code point that part 1 does not list is its own normal form), and `ucd/DerivedNormalizationProps.txt` against the quick checks;
+  - `ucd/BidiTest.txt` (490,846 cases in version 18.0.0, each in up to three directions) and `ucd/BidiCharacterTest.txt` (91,707);
+  - `ucd/auxiliary/LineBreakTest.txt` (19,346), `GraphemeBreakTest.txt` (853), `WordBreakTest.txt` (1,944), `SentenceBreakTest.txt` (512);
+  - `uca/CollationTest.zip`: `CollationTest_NON_IGNORABLE.txt` and `CollationTest_SHIFTED.txt` (212,066 lines each, every line not less than the one before it), and CLDR's `common/uca/CollationTest_CLDR_NON_IGNORABLE.txt` and `common/uca/CollationTest_CLDR_SHIFTED.txt`;
+  - `idna/IdnaTestV2.txt` (6,396);
+  - `emoji/emoji-test.txt` (5,244 sequences with their status) and CLDR's `common/testData/segmentation/graphemeCluster/*.txt`;
+  - ICU's `rbbitst.txt` and `collationtest.txt` for tailorings and settings, which the files above do not reach, and WPT's `css/css-text/`, `css/css-writing-modes/` and `url/` through the browser environment.
+
+  A mistake that a published file is known to have MUST be listed with its source, and nothing else may be skipped.
+- **FR18 — What is left out.** *(review)* These MUST NOT be generated, because nothing in the stack reads them: Name, Unicode_1_Name, Name_Alias, Jamo_Short_Name and the named sequences; the properties of the Unihan database and of the other ideographic scripts (`kCantonese` to `kTGT_MergedSrc`), except what CLDR's collation takes from them; the deprecated properties of UAX #44's table 1; code charts; the spoofing data of UTS #39 and the link detection of UTS #58, which belong to a browser's own interface and not to a page; and ideographic variation sequences (UTS #37), which fonts have in their own tables. A user that needs one adds it here.
+- **FR19 — What a profile pins.** For each engine and browser, the profile MUST name, checked by running it:
+  1. the version of the database, separately for the language (regular expressions, identifiers), for `normalize` and case mapping, and for Intl and layout, because they can differ in one browser;
+  2. the versions of ICU, ICU4X and CLDR, and whether they come with the browser or from the system it runs on;
+  3. every tailoring of breaks that is on without being asked for, and the version of the rules;
+  4. the method of FR13;
+  5. how it finds script runs, and which bidi implementation it uses, where the result can differ from the algorithm;
+  6. its locales with collations, and what `Intl.Collator` and `localeCompare` do by default.
+
+  A browser whose build takes ICU from its system (WebKit on Linux) MUST have that system's version pinned with it. The `standard` and `test262` profiles follow DIFFERENCES.md and spec 012.
+- **FR20 — Theorems.** Theorems SHOULD say, for every text and every version that is built: each normalization form is idempotent; NFC and NFKC are normalizations of NFD and NFKD, and two texts are canonically equivalent exactly when their NFDs are equal; composing Hangul undoes decomposing it; a yes of a quick check is right; case folding is idempotent; every break algorithm divides a text into parts that make up the text; what UAX #29 §6.1 claims of words and sentences, that they never divide a grapheme cluster, either holds or has its exceptions listed; the levels of a paragraph stay within 126, and reordering a line is a permutation of it; the comparison of a collator is a total preorder that agrees with its sort keys; decoding UTF-8 undoes encoding it; and every table is ordered and has one value for each code point.
+- **FR21 — Checked against engines.** `cargo xtask differential <engine or browser> --unicode` MUST compare, on every code point and on generated texts, what a program can see: the property escapes, case mappings, `normalize`, `Intl.Segmenter`, `Intl.Collator`, hosts of URLs, and for browsers the lines, order and orientation of text in layout.
 
 ## Verification plan
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO xtask gen --check` (the tables generated from the pinned files) | integration |
-| FR2 | `TODO suite unicode/normalization`; `TODO theorem Unicode.normalize_idempotent` | conformance, proof |
-| FR3 | `TODO suite unicode/bidi` (both files) | conformance |
+| FR1 | `TODO xtask gen --check` (the tables generated from the pinned files); `TODO derived_properties_follow_from_the_others`, `TODO missing_values_are_those_of_the_files` | integration, unit |
+| FR2 | `TODO suite unicode/normalization` | conformance |
+| FR3 | `TODO suite unicode/bidi` (both files); `TODO higher_level_protocols_cases` | conformance, unit |
 | FR4 | `TODO suite unicode/breaks` (the four files of line, grapheme, word and sentence breaks) | conformance |
-| FR5 | `TODO suite unicode/collation` | conformance |
+| FR5 | `TODO suite unicode/collation`; `TODO each_rule_and_setting_of_a_tailoring` | conformance, unit |
 | FR6 | `review: no table of the UCD outside subprojects/unicode/` | review |
+| FR7 | `TODO versions_answer_side_by_side` | unit |
+| FR8 | `TODO suite unicode/casing` (every code point against UnicodeData.txt and SpecialCasing.txt); `TODO special_casing_conditions` | conformance, unit |
+| FR9 | `TODO script_runs_cases`; `TODO arabic_marks_are_ordered` (the examples of UAX #53) | unit |
+| FR10 | `TODO suite unicode/emoji` | conformance |
+| FR11 | `TODO suite unicode/idna`; `TODO punycode_samples` (RFC 3492 §7.1) | conformance, unit |
+| FR12 | `TODO property_names_are_those_of_ecma262` | unit |
+| FR13 | `TODO words_of_thai_and_japanese_by_profile` | differential |
+| FR14 | `TODO suite unicode/tailored-breaks` | conformance |
+| FR15 | `TODO utf8_table_3_7`, `TODO maximal_subparts` | unit |
+| FR16 | `TODO positions_go_back_to_utf16` | unit |
+| FR17 | `TODO suite unicode` (every suite above, for every version) | conformance |
+| FR18 | `review` | review |
+| FR19 | `TODO profiles_say_what_engines_do` | differential |
+| FR20 | `TODO theorem Unicode.normalize_idempotent`; `TODO theorem Unicode.Bidi.reorder_perm`; `TODO theorem Unicode.Collator.compare_total` | proof |
+| FR21 | `TODO xtask differential chromium --unicode` | differential |
 
 ## Decision log
 
 ### DEC-1 — One Unicode for the whole stack
 
 vjeux, Dec 28 2026: "Please add all of them to the plan, even a ttf font rasterizer. I want to have the entire stack formalized in lean so we can check browsers against it". The machine generated the UCD's tables in `EcmaEngine` for ECMA-262 (spec 012 FR6); they move here so that fonts, layout and Intl use the same ones. Coordinator's decision, Dec 28 2026.
+
+### DEC-2 — The newest version is the reference, the engines' are beside it
+
+The engines of the version set have Unicode 17.0.0 where 18.0.0 is the newest, and test262 asserts 17.0.0. The reference here stays the newest, and every version that a profile names is generated from the same code (FR7). Coordinator's decision, Dec 28 2026.
