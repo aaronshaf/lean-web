@@ -158,7 +158,7 @@ Upstreams are fetched by `cargo xtask fetch` from `external.toml` rather than ke
 
 ### DEC-2 — Generated Lean is not committed
 
-The transcription produces tens of thousands of lines of Lean; committing it would turn every transcription edit into a huge diff and invite hand edits. `cargo xtask gen` regenerates it deterministically, and the build depends on it. Accepted by vjeux, Dec 28 2026.
+The transcription produces tens of thousands of lines of Lean; committing it would turn every transcription edit into a huge diff and invite hand edits. `cargo xtask gen` regenerates it deterministically, and the build depends on it. Accepted by vjeux, Dec 28 2026. A release's tag carries the generated modules (spec 007 FR12), in a commit that only the release tool makes and that `main` never contains, so neither reason applies there.
 
 ### DEC-3 — One Lake workspace with libraries by layer
 
