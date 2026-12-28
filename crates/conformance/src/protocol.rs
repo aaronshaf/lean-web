@@ -101,6 +101,24 @@ const CASES: &[Case] = &[
     Case { name: "out of steps", steps: Some(1), completion: Completion::OutOfSteps, ..CASE },
 ];
 
+/// Two requests with the same files, in which something else stands the second time.
+const CHANGED: [Case; 2] = [
+    Case {
+        name: "files that change",
+        preludes: &["var a = 1;"],
+        source: "print(a);",
+        printed: &["1"],
+        ..CASE
+    },
+    Case {
+        name: "files that change",
+        preludes: &["var a = 2;"],
+        source: "print(a + 1);",
+        printed: &["3"],
+        ..CASE
+    },
+];
+
 /// Requests that nobody can answer, each with what is wrong: `TEST` stands for a file that is there, and `NONE` for one that is
 /// not. The runner ends with 2 and one line that says why, and answers nothing.
 const REFUSED: &[(&str, &str)] = &[
@@ -149,11 +167,28 @@ pub fn check(batch: &Program, limits: Limits, directory: &Path) -> Result<Vec<St
             Err(why) => wrong.push(format!("{}: on its own: {why:#}", case.name)),
         }
     }
+    wrong.extend(change(&mut worker, limits, directory)?);
     let there = &requests[0].test;
     for (name, request) in REFUSED {
         let request = request.replace("TEST", there).replace("NONE", &format!("{there}.none"));
         if let Err(why) = refuse(batch, &request) {
             wrong.push(format!("{name}: {why:#}"));
+        }
+    }
+    Ok(wrong)
+}
+
+/// What is wrong with the answers of a runner when a file says something else the next time.
+fn change(worker: &mut Worker, limits: Limits, directory: &Path) -> Result<Vec<String>> {
+    let mut wrong = Vec::new();
+    for case in &CHANGED {
+        let request = write(case, limits.steps, directory)?;
+        let said = match worker.ask(&request)? {
+            Outcome::Answer(answer) => compare(case, &request, &answer),
+            other => Err(format!("{other:?}")),
+        };
+        if let Err(why) = said {
+            wrong.push(format!("{}: {why}", case.name));
         }
     }
     Ok(wrong)
@@ -259,6 +294,29 @@ mod tests {
         assert_eq!(right, ["nothing"], "{wrong:#?}");
         // It refuses nothing.
         assert!(REFUSED.iter().all(|(name, _)| wrong.iter().any(|w| w.starts_with(&format!("{name}: ")))));
+    }
+
+    /// spec 004 FR18: a runner that keeps what stood in a file the first time is found.
+    #[test]
+    fn a_runner_reads_changed_files_again() {
+        let answer = |n: u32| {
+            format!(
+                r#"echo '{{"completion":"normal","in":null,"error":null,"printed":["{n}"],"async":null,"steps":1}}'"#
+            )
+        };
+        let limits = Limits { steps: 100, time: Duration::from_secs(5), memory: 4096 };
+        let directory = std::env::temp_dir().join(format!("lean-web-changed-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let wrong = |first: u32, second: u32| {
+            let script = format!("read -r line; {}; read -r line; {}", answer(first), answer(second));
+            let runner = Program { path: "sh".into(), args: vec!["-c".into(), script] };
+            change(&mut Worker::new(runner, limits), limits, &directory).unwrap()
+        };
+        assert_eq!(wrong(1, 3), Vec::<String>::new());
+        // From the old prelude, and from both old files.
+        assert_eq!(wrong(1, 2).len(), 1);
+        assert_eq!(wrong(1, 1).len(), 1);
+        std::fs::remove_dir_all(&directory).unwrap();
     }
 
     /// spec 004 FR18: a runner refuses what nobody can answer: it ends with 2, says why in one line and answers nothing. One

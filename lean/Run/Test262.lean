@@ -224,7 +224,8 @@ def Request.before (r : Request) : List String := if r.parse then [] else r.prel
 /-- Everything a request starts from: the configuration after the preludes, or the answer of the prelude
 that failed. -/
 structure Prepared (p : Profile) where
-  preludes : List String
+  /-- Each file with what stood in it, the last one first. -/
+  preludes : List (String × String)
   budget : Nat
   state : Except Answer (Value (M p) × Conf (M p))
 
@@ -233,16 +234,33 @@ def cannotBlock (c : Conf (M p)) : Conf (M p) :=
   let set (σ : (M p).Store) (a : Agent (M p)) := (M p).setField σ a.record n%"CanBlock" (.bool false)
   { c with cluster := { c.cluster with store := (c.cluster.agents.take 1).foldl set c.cluster.store } }
 
-/-- Run the preludes in a new realm. -/
-def prepare (p : Profile) (P : Machine.Program) (budget : Nat) (preludes : List String) : IO (Prepared p) := do
-  let mut state ← (newRealm (p := p) P budget).run
-  for file in preludes do
-    if let .ok (context, c) := state then
-      let source ← IO.FS.readFile file
-      state := match ← (runScript P budget context file (unitsOf source) c).run with
-        | .ok c => .ok (context, c)
-        | .error a => .error { a with inFile := some file }
-  return { preludes, budget, state }
+/-- How many prepared configurations are kept, those that were used last: requests with the same preludes, or the same first
+ones, come one after the other. -/
+def kept : Nat := 16
+
+/-- What a request starts from, among the configurations that are kept or new. After fewer of the preludes it is one that other
+requests may start from, so that is kept too. -/
+def prepared (P : Machine.Program) (budget : Nat) :
+    (preludes : List (String × String)) → (cache : List (Prepared p)) → IO (Prepared p × List (Prepared p))
+  | preludes, cache => do
+    if let some i := cache.findIdx? fun x => x.preludes == preludes && x.budget == budget then
+      if let some x := cache[i]? then return (x, x :: cache.eraseIdx i)
+    let (state, cache) ← match preludes with
+      | [] => pure (← (newRealm (p := p) P budget).run, cache)
+      | (file, source) :: before =>
+        let (x, cache) ← prepared P budget before cache
+        let state ← match x.state with
+          | .ok (context, c) => match ← (runScript P budget context file (unitsOf source) c).run with
+            | .ok c => pure (.ok (context, c))
+            | .error a => pure (.error { a with inFile := some file })
+          | .error a => pure (.error a)
+        pure (state, cache)
+    let x : Prepared p := { preludes, budget, state }
+    return (x, (x :: cache).take kept)
+
+/-- The preludes of a request as they are now, the last one first. -/
+def Request.sources (r : Request) : IO (List (String × String)) :=
+  r.before.reverse.mapM fun (file : String) => do return (file, ← IO.FS.readFile file)
 
 /-- Answer a request. -/
 def answer (P : Machine.Program) (prepared : Prepared p) (r : Request) : IO Answer := do
@@ -276,21 +294,13 @@ def readRequest (j : Json) : Except String Request := do
            preludes := ← j.get "preludes" strings, steps := ← j.get "steps" Json.nat?,
            canBlock := ← j.getD "canBlock" Json.bool? true, parse := ← j.getD "parse" Json.bool? false }
 
-/-- How many prepared configurations are kept: requests with the same preludes come one after the
-other. -/
-def kept : Nat := 4
-
 /-- Answer one request of a batch, with the configurations that are kept. -/
 def respond (P : Machine.Program) (cache : List (Prepared p)) (j : Json) :
     Except String (IO (Json × List (Prepared p))) := do
   let r ← readRequest j
   return do
-    let (prepared, cache) ← match cache.find? fun x => x.preludes == r.before && x.budget == r.steps with
-      | some x => pure (x, cache)
-      | none =>
-        let x ← prepare p P r.steps r.before
-        pure (x, (x :: cache).take kept)
-    return ((← answer P prepared r).toJson, cache)
+    let (start, cache) ← prepared P r.steps (← r.sources) cache
+    return ((← answer P start r).toJson, cache)
 
 def usage : String :=
   "usage: lean-web-run --host test262 [--profile <name>] --batch\n" ++
@@ -344,7 +354,8 @@ def main (args : List String) : IO UInt32 := do
       | args => match readArgs args { test := "" } with
         | .error why => fail why
         | .ok r =>
-          let a ← answer P (← prepare p P r.steps r.before) r
+          let (start, _) ← prepared (p := p) P r.steps (← r.sources) []
+          let a ← answer P start r
           IO.println (toString a.toJson)
           return 0
     catch why =>
