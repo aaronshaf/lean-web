@@ -1,7 +1,8 @@
-import EcmaParse.Es2026.AnnexB.Syntactic
+import EcmaParse.Es2026.AnnexB.Parser
 import EcmaParse.Syntax.Edition
+import EcmaParse.Syntax.Goals
 
-/-! # ES2026's grammar with Annex B has what the parser's definitions assume -/
+/-! # What the definitions of the parser with Annex B assume, of the grammar and of the program -/
 
 namespace EcmaParse.Es2026.AnnexB
 open Ecma.Notation
@@ -17,5 +18,10 @@ theorem semicolons_never_inserted :
       decide (semicolonsOf Ecma.Gen.Es2026.AnnexB.productions nt =
         semicolonsOf Ecma.Gen.Es2026.productions nt)) = true := by
   decide +kernel
+
+/-- spec 015 FR1, FR9: the parser knows every goal symbol that the program parses with, so no run stops because one
+of them is not compiled. -/
+theorem goals_known : Goals.All edition.knows Ecma.Gen.Es2026.AnnexB.program :=
+  .of_halves (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end EcmaParse.Es2026.AnnexB

@@ -1,8 +1,9 @@
-import EcmaParse.Es2026.Syntactic
+import EcmaParse.Es2026.Parser
 import EcmaParse.Syntax.Edition
+import EcmaParse.Syntax.Goals
 
 /-!
-# ES2026's grammar has what the parser's definitions assume
+# What the parser's definitions assume, of ES2026's grammar and of its program
 -/
 
 namespace EcmaParse.Es2026
@@ -23,5 +24,10 @@ theorem semicolons_never_inserted :
     semicolonsOf Ecma.Gen.Es2026.productions n%"LexicalDeclaration" =
       [.never, .free, .never, .free, .never, .free, .never, .free] := by
   decide +kernel
+
+/-- spec 015 FR1, FR9: the parser knows every goal symbol that the program parses with, so no run stops because one
+of them is not compiled. -/
+theorem goals_known : Goals.All edition.knows Ecma.Gen.Es2026.program :=
+  .of_halves (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end EcmaParse.Es2026

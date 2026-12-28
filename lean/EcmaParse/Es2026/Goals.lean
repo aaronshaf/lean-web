@@ -48,6 +48,12 @@ def textGoals : List (Name × Nat) :=
    -- IsTimeZoneOffsetString (§21.4.1.33.1)
    (n%"UTCOffset", 0),
    -- “_cp_ is matched by |IdentifierStartChar|” (§12.7.1.1)
-   (n%"IdentifierStartChar", 0), (n%"IdentifierPartChar", 0)]
+   (n%"IdentifierStartChar", 0), (n%"IdentifierPartChar", 0),
+   -- “_cp_ is matched by either |DecimalDigit| or |AsciiLetter|”, “by |SyntaxCharacter|”, “by |WhiteSpace| or
+   -- |LineTerminator|”: `RegExp.escape` (§22.2.5.1)
+   (n%"DecimalDigit", 0), (n%"AsciiLetter", 0), (n%"SyntaxCharacter", 0), (n%"WhiteSpace", 0),
+   (n%"LineTerminator", 0),
+   -- the early errors of the names of groups (§22.2.1.1)
+   (n%"UnicodeIDStart", 0), (n%"UnicodeIDContinue", 0)]
 
 end EcmaParse.Es2026
