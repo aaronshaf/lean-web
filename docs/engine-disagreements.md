@@ -73,3 +73,4 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `arguments-inside-of-an-arrow-function` | a static block and the initializer of a field cannot refer to `arguments` (§15.7.1) | misses it in `{ arguments }`, and in an arrow function in a static block |
 | `comment-before-a-colon` | a comment like those of HTML can stand where any other can (§B.1.1) | refuses one before the colon of a label, and between `continue` or `break` and a semicolon |
 | `new-of-an-await` | `await` cannot follow `new` (§13.3) | takes `new await f()` |
+| `third-private-accessor` | a class has a private name once, or once for a getter and once for a setter (§15.7.1) | takes a third entry when it is an accessor again: `get #a() {} set #a(v) {} get #a() {}` |
