@@ -106,12 +106,18 @@ def own (alg : AlgId) (args : List (Value M)) : Option (Op M (State M)) :=
     else none
   | _ => none
 
+/-- HostEnqueuePromiseJob ( _job_, _realm_ ) (§9.5.5): the job joins the queue at its end. -/
+def enqueuePromiseJob (job realm : Value M) : Op M (State M) := fun _ σ s =>
+  .value unused σ { s with jobs := Jobs.enqueue s.ledger s.jobs job realm }
+
+/-- The state with another ledger. -/
+def State.setLedger (s : State M) (ledger : Ledger) : State M := { s with ledger }
+
 /-- The host-defined operations of ECMA-262. -/
 def hooks : Hooks M (State M) where
   makeJobCallback := Jobs.makeJobCallback State.ledger
-  callJobCallback := Jobs.callJobCallback State.ledger fun s ledger => { s with ledger }
-  enqueuePromiseJob := fun job realm _ σ s =>
-    .value unused σ { s with jobs := Jobs.enqueue s.ledger s.jobs job realm }
+  callJobCallback := Jobs.callJobCallback State.ledger State.setLedger
+  enqueuePromiseJob := enqueuePromiseJob
 
 /-- The test host (spec 014 FR9). -/
 def environment (M : Model) : Environment M where

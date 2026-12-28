@@ -99,7 +99,7 @@ def defineOn262 (p : StepPath) (name : Utf16) (value : Expr) : Step :=
 def defineGlobalProperties : Alg := operation n%"HostDefineGlobalProperties" [n%"global"] [
   defineGlobal 1 u%"print" (newFunction print u%"print"),
   .let_ 2 n%"$262" (.call n%"OrdinaryObjectCreate"
-    [.field (.field realm n%"Intrinsics") n%"%Object.prototype%"]),
+    [.lit (.intrinsic n%"Object.prototype")]),
   defineOn262 3 u%"createRealm" (newFunction createRealm u%"createRealm"),
   defineOn262 4 u%"detachArrayBuffer" (newFunction detachArrayBuffer u%"detachArrayBuffer"),
   defineOn262 5 u%"evalScript" (newFunction evalScript u%"evalScript"),

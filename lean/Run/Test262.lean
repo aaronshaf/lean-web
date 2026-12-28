@@ -5,7 +5,7 @@ import Ecma.Lower.Program
 import Ecma.Machine.Run
 import Host.Json
 import Host.Test.Program
-import Host.Test.State
+import Host.Test.Laws
 
 /-!
 # `slean-ts-run`: one test262 test at a time
@@ -31,7 +31,7 @@ open Ecma Ecma.Machine Host
 abbrev M : Model := EcmaEngine.model .v8
 
 /-- The test host, as the machine sees it. -/
-abbrev H : HostOps M := (Host.Test.environment M).toOps
+abbrev H : HostOps M := (Host.Test.host M).toOps
 
 /-- ES2026 with the test host's algorithms, ready to run. -/
 def program? : Except String Machine.Program :=

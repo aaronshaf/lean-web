@@ -88,7 +88,7 @@ structure Host (M : Model) extends Environment M where
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `TODO hooks_cover_spec` (every host-defined operation of the transcription has a field) | unit |
-| FR2 | `theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `TODO theorem TestHost.hostLaws` | proof |
+| FR2 | `theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `theorem Host.Test.TestHost.hostLaws` | proof |
 | FR3 | `theorem Host.choose_valid`, `theorem Ecma.Machine.invalid_choice_ends_run` | proof |
 | FR4 | `cause_of_promise_job`, `cause_of_timer`, `cause_of_response`, `cause_of_listener`, `cause_of_event` | unit |
 | FR5 | `theorem Host.Ledger.effect_has_cause`; `TODO xtask effects --audit` (every environment function that reaches outside logs an effect; spec 052 FR2) | unit, integration |
