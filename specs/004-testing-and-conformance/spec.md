@@ -55,7 +55,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `xtask conformance test262`; `test262_runner_handles_flags` (strict, module, async, raw), `errors_are_matched_on_phase_and_type`, `async_tests_must_say_they_are_done`, `metadata_is_read`, `unknown_metadata_is_an_error` | conformance, unit |
+| FR1 | `xtask conformance test262`; `test262_runner_handles_flags` (strict, module, async, raw), `raw_modules_are_modules`, `errors_are_matched_on_phase_and_type`, `async_tests_must_say_they_are_done`, `metadata_is_read`, `unknown_metadata_is_an_error` | conformance, unit |
 | FR2 | `TODO xtask conformance wpt`; `TODO wpt_server_model_replays` | conformance, unit |
 | FR3 | `TODO xtask conformance node` | conformance |
 | FR4 | `runner_fails_on_unexpected_fail`, `runner_counts_timeouts_apart`, `abnormal_ends_are_not_answers`, `broken_runners_are_replaced` | unit |

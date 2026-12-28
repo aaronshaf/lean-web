@@ -34,10 +34,11 @@ impl Mode {
 
 /// The runs a test asks for: strict and non-strict, unless its flags say otherwise.
 pub fn modes(metadata: &Metadata) -> Vec<Mode> {
-    if metadata.has(Flag::Raw) {
-        vec![Mode::Raw]
-    } else if metadata.has(Flag::Module) {
+    // Before `raw`: a module can be one that nothing is added to, which `preludes` sees to.
+    if metadata.has(Flag::Module) {
         vec![Mode::Module]
+    } else if metadata.has(Flag::Raw) {
+        vec![Mode::Raw]
     } else if metadata.has(Flag::OnlyStrict) {
         vec![Mode::Strict]
     } else if metadata.has(Flag::NoStrict) {
@@ -203,6 +204,14 @@ mod tests {
     const FEATURES: &str = "## Proposed language features\n#\n# text\n\n# A\n## a note\ndecorators\n\
         ## Standard language features\nTemporal\nlet  # a comment\n## Test-Harness Features\nIsHTMLDDA\n";
     const LIST: &str = "[directories]\nintl402 = \"no ECMA-402\"\n[editions]\nes2027 = [\"Temporal\"]\n";
+
+    /// spec 004 FR1: a test with the flags `module` and `raw` is a module without the harness. One of
+    /// test262's two expects an error of the resolution phase, which only a module has.
+    #[test]
+    fn raw_modules_are_modules() {
+        let both = metadata("flags: [module, raw]\nnegative:\n  phase: resolution\n  type: SyntaxError");
+        assert_eq!((modes(&both), preludes(&both)), (vec![Mode::Module], vec![]));
+    }
 
     /// spec 004 FR16: tests of features after the version set's edition are not run, by test262's
     /// own metadata; the same tests run with an edition that has them.
