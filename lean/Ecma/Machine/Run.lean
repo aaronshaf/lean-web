@@ -147,6 +147,53 @@ theorem run_budget {n m : Nat} {c : Config M H} {cs} (hn : (run n P H c cs).ende
     (hm : (run m P H c cs).ended = true) : run n P H c cs = run m P H c cs :=
   Run.deterministic (run_spec rfl hn) (run_spec rfl hm)
 
+/-- `c'` comes after `c` with the choices `cs`, which the steps between them take. -/
+inductive Reaches (P : Program) (H : HostOps M) : Config M H → List H.Choice → Config M H → Prop where
+  | refl {c} : Reaches P H c [] c
+  | step {c c' c'' x cs} (h : Step P H c x c') (hr : Reaches P H c' cs c'') : Reaches P H c (x.toList ++ cs) c''
+
+/-- A run whose budget ran out has come as far as its last configuration. -/
+theorem reaches_of_outOfSteps {n : Nat} {c c' : Config M H} {cs rest} (h : run n P H c cs = .outOfSteps c' rest) :
+    ∃ used, cs = used ++ rest ∧ Reaches P H c used c' := by
+  induction n generalizing c cs with
+  | zero => cases h; exact ⟨[], rfl, .refl⟩
+  | succ n ih =>
+    unfold run at h
+    split at h
+    · next hs =>
+      obtain ⟨used, rfl, hr⟩ := ih h
+      exact ⟨used, rfl, .step (x := none) (Step_of_next hs) hr⟩
+    · next hs =>
+      obtain rfl := needs_config hs
+      split at h
+      · cases h
+      · split at h
+        · next hx =>
+          obtain ⟨used, rfl, hr⟩ := ih h
+          exact ⟨_ :: used, rfl, .step (x := some _) (Step_of_needs hs hx) hr⟩
+        · cases h
+    · cases h
+    · cases h
+
+/-- A run that needs a choice has come as far as the configuration that asks for it, with all choices taken. -/
+theorem reaches_of_needsChoice {n : Nat} {c c' : Config M H} {cs} (h : run n P H c cs = .needsChoice c') :
+    Reaches P H c cs c' := by
+  induction n generalizing c cs with
+  | zero => cases h
+  | succ n ih =>
+    unfold run at h
+    split at h
+    · next hs => exact .step (x := none) (Step_of_next hs) (ih h)
+    · next hs =>
+      obtain rfl := needs_config hs
+      split at h
+      · cases h; exact .refl
+      · split at h
+        · next hx => exact .step (x := some _) (Step_of_needs hs hx) (ih h)
+        · cases h
+    · cases h
+    · cases h
+
 /-! ## Watching a run (spec 011 FR10) -/
 
 /-- `run`, while `f` collects something from every configuration it goes through: a trace, the steps it
@@ -190,6 +237,17 @@ are. -/
 def location (P : Program) (c : Config M H) : Option (AlgId × StepPath × Nat) :=
   match c.frames with
   | .alg id pc _ _ :: fs => (fetch P id pc).map fun l => (id, l.at, fs.length)
+  | _ => none
+
+/-- The algorithm that the next step calls by name, with its arguments: for a step that needs a choice, the operation of the
+host that asks for it. -/
+def nextCall (P : Program) (c : Config M H) : Option (AlgId × List (Value M)) :=
+  match c.frames with
+  | .alg id pc L _ :: fs => match fetch P id pc with
+    | some ⟨_, .call _ (.alg a) args⟩ => match evalArgs ⟨P, fs, c.context, c.agent⟩ L args c.store with
+      | .ok vs _ => some (a, vs)
+      | .fail .. => none
+    | _ => none
   | _ => none
 
 /-! ## Starting -/
@@ -240,16 +298,23 @@ def createAgent (P : Program) (M : Model) (signifier : Name) (first : Option Ref
       (n%"ModuleAsyncEvaluationCount", Prim.int 0)] [n%"KeptAlive", n%"GlobalSymbolRegistry"] σ with
   | (agent, σ) => (agent, createSymbols agent P.symbols σ)
 
+/-- The activation of an algorithm that nothing calls, with its arguments. The stop says why it cannot start. -/
+def activate (P : Program) (alg : AlgId) (args : List (Value M)) (σ : M.Store) :
+    Except Stop (Frame M.toSorts × M.Store) :=
+  match P.def? alg with
+  | some (.proc p) => match bindArgs false p.params args σ with
+    | .ok vs σ => .ok (.alg alg 0 (initialLocals vs p.size) 0, σ)
+    | .fail why _ => .error (why.stop alg 0)
+  | _ => .error (.unsupported alg)
+
 /-- The configuration in which a run starts: the host's main algorithm `main` is called with `args`, the
 execution context stack is empty, and there are an Agent Record and the well-known symbols. The stop says
 why `main` cannot start. -/
 def start (P : Program) (H : HostOps M) (main : AlgId) (args : List (Value M)) (host : H.State) :
     Except Stop (Config M H) :=
-  match createAgent P M n%"agent" none M.empty with
-  | (agent, σ) => match P.def? main with
-    | some (.proc p) => match bindArgs false p.params args σ with
-      | .ok vs σ => .ok ⟨[.alg main 0 (initialLocals vs p.size) 0], [], agent, σ, host, 0⟩
-      | .fail why _ => .error (why.stop main 0)
-    | _ => .error (.unsupported main)
+  match createAgent P M 0 none M.empty with
+  | (agent, σ) => match activate P main args σ with
+    | .ok (frame, σ) => .ok ⟨[frame], [], agent, σ, host, 0⟩
+    | .error why => .error why
 
 end Ecma.Machine
