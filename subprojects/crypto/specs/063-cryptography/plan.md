@@ -8,7 +8,7 @@ Lane: crypto. Order of work; each task names the requirements it serves and the 
 4. **AES** (FR2, FR5) and its modes: CBC, CTR, GCM, key wrap. Shown by the examples of the standards, both suites, and `theorem Crypto.Aes.invCipher_cipher` with the same for every mode.
 5. **ChaCha20-Poly1305** (FR2, FR5). Shown the same way.
 6. **Prime fields** (FR5): numbers modulo a prime, inverses, square roots, powers. The primes of the curves and the orders of their groups are proved prime from certificates that the kernel checks (Pocklington's criterion). Shown by `theorem Crypto.Prime.pocklington`, `theorem Crypto.Field.mul_inv`.
-7. **P-256, P-384 and P-521** (FR3, FR5, FR14): points and their addition, the encodings of points, ECDH and ECDSA. Shown by `theorem Crypto.point_add_on_curve`, `suite crypto/cavp` and `suite crypto/wycheproof`; then the group's laws, and `theorem Crypto.Ecdsa.verify_sign`.
+7. **P-256, P-384 and P-521** (FR3, FR5, FR14): points and their addition, the encodings of points, ECDH and ECDSA. Shown by `theorem Crypto.Point.add_on_curve` and `theorem Crypto.Point.double_on_curve`, `suite crypto/cavp` and `suite crypto/wycheproof`; then the group's laws, and `theorem Crypto.Ecdsa.verify_sign`.
 8. **X25519 and Ed25519** (FR3, FR5), with the rules of verification as an argument. Shown by `theorem Crypto.Edwards.add_on_curve` and `suite crypto/wycheproof`.
 9. **RSA** (FR3, FR5, FR14): the primitives, OAEP, PSS and PKCS #1 v1.5, for signatures and for encryption. Shown by `theorem Crypto.Rsa.decrypt_encrypt` and both suites.
 10. **ML-KEM and ML-DSA** (FR7), and X25519MLKEM768 and MLKEM768-X25519. Shown by `suite crypto/acvp` and `suite crypto/wycheproof`.
