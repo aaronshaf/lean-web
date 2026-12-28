@@ -145,6 +145,24 @@ files = { "spec.html" = "https://www.w3.org/TR/2026/WD-pointerevents4-20261217/"
 hash = "sha256:67d76b908556eb9065d404f006ab9860795cd4f592e1b50371340ce932b1d566"
 license = "W3C Software and Document License"
 
+# WebAssembly (spec 016): one commit of the specification's repository, which has the core language in SpecTec,
+# every document, the core suite, and what the official tool prints for the source. A version is the W3C's draft
+# of the core specification that was built from that commit.
+[wasm]
+title = "The WebAssembly specification: its source, its documents, its suites, and the tests of its tool"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/wasm-core-2/", pattern = "-wasm-core-2-{version}/" }
+
+[wasm.versions.20261211]
+git = "https://github.com/WebAssembly/spec"
+commit = "c92c47aa986f7e88a1bf355a17aaeeaa401f23ca"
+paths = [
+  "LICENSE", "document", "interpreter/LICENSE", "interpreter/README.md", "specification/wasm-latest",
+  "spectec/test-frontend", "spectec/test-latex", "spectec/test-splice", "test",
+]
+hash = "sha256:247832a262c4f214f01ac5c732f7a06fd8714aa0757b136f90f2d47478631af8"
+license = "W3C Software and Document License for document/ and specification/; Apache-2.0 for the rest (LICENSE)"
+
 # Data that ECMA-262 takes from elsewhere (spec 012 FR6, FR8).
 
 [unicode]
