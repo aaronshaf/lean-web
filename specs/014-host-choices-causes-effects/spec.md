@@ -103,13 +103,13 @@ structure Host (M : Model) extends Environment M where
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `hooks_cover_spec` (every operation that ES2026 leaves open is a hook with the standard's number of parameters, or is listed with the reason why not) | unit |
-| FR2 | `theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `theorem Host.Test.TestHost.hostLaws` | proof |
-| FR3 | `theorem Host.choose_valid`, `theorem Ecma.Machine.invalid_choice_ends_run`, `theorem Host.Test.AgentTest.every_step_names_its_agent` | proof, unit |
-| FR4 | `cause_of_promise_job`, `cause_of_timer`, `cause_of_response`, `cause_of_listener`, `cause_of_event` | unit |
+| FR2 | `theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `theorem Host.Test.TestHost.hostLaws`; `TODO theorem Web.promise_jobs_of_html` (in a page HostEnqueuePromiseJob, HostMakeJobCallback and HostCallJobCallback are HTML's algorithms, about which `Web.hostLaws` says nothing) | proof |
+| FR3 | `theorem Host.choose_valid`, `theorem Ecma.Machine.invalid_choice_ends_run`, `theorem Host.Test.AgentTest.every_step_names_its_agent`, `theorem Web.need_exact`; `orders_are_the_texts`, `orders_of_several_are_the_texts`, `orders_with_timers_are_the_texts`, `orders_with_a_user_are_the_texts` | proof, unit |
+| FR4 | `cause_of_promise_job`, `cause_of_timer`, `cause_of_response`, `cause_of_listener`, `cause_of_event`, `cause_of_the_rest_of_an_event`, `cause_of_task`, `cause_of_rejections` | unit |
 | FR5 | `theorem Host.Ledger.effect_has_cause`; `TODO xtask effects --audit` (every environment function that reaches outside logs an effect; spec 052 FR2) | unit, integration |
 | FR6 | `theorem Host.causedBy_trans`, `theorem Host.Causes.causedBy_iff_isCausedBy`; `TODO cause_of_react_effect` (spec 053) | proof, unit |
 | FR7 | `choices_file_roundtrip`, `choices_file_refuses`; `TODO xtask replay-determinism` | unit, integration |
-| FR8 | `observation_serializer_roundtrip` | unit |
+| FR8 | `observation_serializer_roundtrip`, `reports_say_what_was_thrown` | unit |
 | FR9 | `suite test262`; `theorem resolve_cases`, `theorem choices_of_the_test_host`, `theorem need_exact` | conformance, unit, proof |
 | FR10 | `theorem Ecma.Machine.host_only_through_op` | proof |
 

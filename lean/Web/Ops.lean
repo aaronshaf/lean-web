@@ -1,12 +1,13 @@
 import Ecma.Machine.Eval
+import Web.Domains
 import Web.State
 
 /-!
-# The atomic operations of a page
+# The operations of the host of a page
 
-What the web environment does in one step (spec 011 FR12): the choice point of the event loop, the effect
-points, the queues, and the causes. Everything with several steps is an algorithm of the program that
-calls these by name. Each operation's comment quotes the step of the standard it carries out.
+What the generated algorithms of the web standards call by name and no standard gives steps for (spec 020 FR1): what happens
+next, the queues, what runs in parallel, the effects, and the causes. Each takes one step of the machine (spec 011 FR12). A
+comment quotes the step of the standard that an operation carries out.
 -/
 
 namespace Web
@@ -18,8 +19,8 @@ variable {M : Model}
 /-- An operation that changes the state and returns a value. -/
 def act (v : Value M) (f : State M → State M) : Op M (State M) := fun _ σ s => .value v σ (f s)
 
-/-- The arguments are not what the operation takes. -/
-def badArgs (op : Name) : Op M (State M) := fun _ _ _ => .stop (.stuck op 0 n%"argument types")
+/-- A call that has no meaning: an error in what calls the operation, or here. -/
+def wrong (op why : Name) : Op M (State M) := fun _ _ _ => .stop (.stuck op 0 why)
 
 /-- A String of the algorithms, from Lean's. -/
 def str (s : String) : Value M := .str (M.strOfUnits (Utf16.unitsOfString s))
@@ -27,8 +28,8 @@ def str (s : String) : Value M := .str (M.strOfUnits (Utf16.unitsOfString s))
 /-- A String of the algorithms, packed. -/
 def packed (s : M.Str) : Utf16 := .ofUnits (M.strUnits s)
 
-/-- The characters of a sequence of code units; a lone surrogate is U+FFFD, as when it is encoded
-(Encoding §4.2, “convert” to scalar values). -/
+/-- The characters of a sequence of code units; a lone surrogate is U+FFFD, as in a scalar value string: “replace any surrogates in
+input with U+FFFD” (Infra §4.7). -/
 def characters : List Nat → List Char
   | [] => []
   | u :: us => match Nat.ble 0xD800 u && Nat.ble u 0xDFFF with
@@ -42,7 +43,29 @@ def characters : List Nat → List Char
 /-- A String as text, for the effects log and reports. -/
 def text (s : M.Str) : String := .ofList (characters (M.strUnits s))
 
-/-! ## Taking work out -/
+/-! ## Byte sequences
+
+A byte sequence (Infra §4.4) is a List of its bytes. -/
+
+/-- A new List. -/
+def newList (vs : List (Value M)) (σ : M.Store) : Value M × M.Store :=
+  match M.alloc σ n%"List" [] with
+  | (r, σ) => (.list r, M.setElems σ r vs)
+
+/-- A new byte sequence. -/
+def newBytes (bytes : ByteArray) (σ : M.Store) : Value M × M.Store :=
+  newList (bytes.data.toList.map fun b => .math (.int (.ofNat b.toNat))) σ
+
+/-- The bytes of a byte sequence; `none` for anything else. -/
+def bytesOf (σ : M.Store) : Value M → Option (List Nat)
+  | .list r => (M.elems σ r).mapM fun
+    | .math (.int (.ofNat b)) => match Nat.blt b 256 with
+      | true => some b
+      | false => none
+    | _ => none
+  | _ => none
+
+/-! ## What waits -/
 
 /-- The first task of a source, and the others. -/
 def takeTask (source : Name) : List (Task M) → Option (Task M × List (Task M))
@@ -53,22 +76,13 @@ def takeTask (source : Name) : List (Task M) → Option (Task M × List (Task M)
       | some (u, ts) => some (u, t :: ts)
       | none => none
 
-/-- The timer with a key, and the others. -/
-def takeTimer (key : Nat) : List (Timer M) → Option (Timer M × List (Timer M))
+/-- The steps in parallel with a number, and the others. -/
+def takeParallel (id : Nat) : List (Parallel M) → Option (Parallel M × List (Parallel M))
   | [] => none
-  | t :: ts => match Nat.beq t.key key with
-    | true => some (t, ts)
-    | false => match takeTimer key ts with
-      | some (u, ts) => some (u, t :: ts)
-      | none => none
-
-/-- The request with a number, and the others. -/
-def takeRequest (id : Nat) : List (OpenRequest M) → Option (OpenRequest M × List (OpenRequest M))
-  | [] => none
-  | r :: rs => match Nat.beq r.id id with
-    | true => some (r, rs)
-    | false => match takeRequest id rs with
-      | some (q, rs) => some (q, r :: rs)
+  | p :: ps => match Nat.beq p.id id with
+    | true => some (p, ps)
+    | false => match takeParallel id ps with
+      | some (q, ps) => some (q, p :: ps)
       | none => none
 
 /-- One occurrence of an event fewer. -/
@@ -78,231 +92,420 @@ def spend (ev : UserEvent) : List (UserEvent × Nat) → List (UserEvent × Nat)
     | true => (e, n - 1) :: es
     | false => (e, n) :: spend ev es
 
+namespace State
+
+/-- A task joins the end of its queue. -/
+def queue (s : State M) (source : Name) (item : Value M) : State M :=
+  { s with tasks := s.tasks ++ [⟨⟨item, s.ledger.current⟩, source, s.made⟩], made := s.made + 1 }
+
+/-- A task goes before everything that waits in its queue. All queues are in one list, so its front is the front of the queue. -/
+def first (s : State M) (source : Name) (item : Value M) (turn : Turn) : State M :=
+  { s with tasks := ⟨⟨item, s.ledger.current⟩, source, s.made⟩ :: s.tasks, made := s.made + 1, turn }
+
+/-- Steps that run in parallel queue one more task on the same source: at any time from now on, but after the one before it. Nothing
+that is older than the steps waits there any more, since they run. -/
+def later (s : State M) (source : Name) (last : Option Nat) (item : Value M) : State M :=
+  { s with
+    parallel := s.parallel ++ [{ item, cause := s.ledger.current, id := s.made, since := 0, source, waiting := .task last }]
+    made := s.made + 1
+    turn := .more source (some s.made) }
+
+/-- Steps go on in parallel, and queue a task on this source when what they wait for is there. -/
+def start (s : State M) (id : Nat) (source : Name) (waiting : Waiting) (steps : Value M) : State M :=
+  { s with
+    parallel := s.parallel ++ [{ item := steps, cause := s.ledger.current, id, source, waiting, since := match waiting with
+      | .user => 0
+      | _ => s.made }]
+    made := s.made + 1 }
+
+end State
+
+/-! ## What happens next -/
+
+/-- The headers of a response: a List of Lists, each with a name and a value. -/
+def newHeaders : List (ByteArray × ByteArray) → M.Store → List (Value M) × M.Store
+  | [], σ => ([], σ)
+  | (name, value) :: rest, σ => match newBytes name σ with
+    | (n, σ) => match newBytes value σ with
+      | (v, σ) => match newList [n, v] σ with
+        | (pair, σ) => match newHeaders rest σ with
+          | (pairs, σ) => (pair :: pairs, σ)
+
+/-- What the network answers: ~network error~, or a Record with what an HTTP response has, in byte sequences. -/
+def answer (r : ResponseSpec) (σ : M.Store) : Value M × M.Store :=
+  match r with
+  | .networkError => (.enum n%"network error", σ)
+  | .response r => match newBytes r.statusText σ with
+    | (message, σ) => match newHeaders r.headers σ with
+      | (pairs, σ) => match newList pairs σ with
+        | (headers, σ) => match newBytes r.body σ with
+          | (body, σ) => match M.alloc σ n%"Record" [(n%"status", .math (.int (.ofNat r.status))),
+              (n%"status message", message), (n%"headers", headers), (n%"body", body)] with
+            | (r, σ) => (.record r, σ)
+
 /-- A closure with one more argument given. -/
 def give (v : Value M) : Value M → Value M
   | .closure alg captured => .closure alg (captured ++ [v])
   | f => f
 
-/-! ## The choice point -/
-
-/-- A response as the Fetch standard's struct (Fetch §2.2.6): “A network error is a response whose type
-is "error", status is 0, status message is the empty byte sequence, header list is « », body is null”. -/
-def response (r : ResponseSpec) (σ : M.Store) : Value M × M.Store :=
-  let fields : List (Name × Value M) := match r with
-    | .networkError => [(n%"type", str "error"), (n%"status", .math 0), (n%"status message", str ""),
-        (n%"body", .null)]
-    | .response r => [(n%"type", str "default"), (n%"status", .math (.int r.status)),
-        (n%"status message", match String.fromUTF8? r.statusText with | some s => str s | none => .absent),
-        (n%"body", match String.fromUTF8? r.body with | some s => str s | none => .absent)]
-  match M.alloc σ n%"response" fields with
-  | (r, σ) => (.record r, σ)
-
-/-- The algorithm that carries out a user event, with what it needs. -/
+/-- What the user does, as an algorithm that queues a task for it (`spec-data/page/host.notation`). -/
 def userEvent : UserEvent → Value M
-  | .click target => .closure n%"user event: click" [str target]
-  | .input target value => .closure n%"user event: input" [str target, str value]
-  | .press key => .closure n%"user event: press" [str key]
-  | .focus target => .closure n%"user event: focus" [str target]
-  | .blur => .closure n%"user event: blur" []
+  | .click target => .closure n%"TheUserClicks" [str target]
+  | .input target value => .closure n%"TheUserTypes" [str target, str value]
+  | .press key => .closure n%"TheUserPresses" [str key]
+  | .focus target => .closure n%"TheUserFocuses" [str target]
+  | .blur => .closure n%"TheUserLeavesTheFocus" []
 
-/-- ~nothing~: a choice that leaves nothing to run. -/
-def nothing : Value M := .enum n%"nothing"
-
-/-- What a choice of the event loop does: the work to run now, and the state it runs in. Whatever comes
-from outside is a new cause (spec 014 FR4); a timer and a response follow from the code that set the
-timer or made the request. -/
+/-- What a choice does, and what is left to run: the steps that queue a task, ~empty~ when a task that waits goes next, and
+~unused~ when only the clock has moved. Whatever comes from outside is a new cause (spec 014 FR4). A timer and an answer follow
+from the code that set the timer or made the request, and other steps are still the work that began them. -/
 def happen (σ : M.Store) (s : State M) : Choice → Value M × M.Store × State M
-  | .nextTask i => (.closure n%"run a task" [], σ, { s with chosen := State.sources[i]? })
-  | .timerFires key => match takeTimer key s.timers with
-    | some (t, timers) =>
-      (t.item, σ, { s with timers, ledger := s.ledger.begin (.timer key) [t.cause] })
-    | none => (nothing, σ, s)
-  | .response id r => match takeRequest id s.requests with
-    | some (q, requests) => match response r σ with
-      | (v, σ) => (give v q.item, σ,
-          { s with requests, ledger := s.ledger.begin (.response id) [q.cause] })
-    | none => (nothing, σ, s)
-  | .userEvent ev => (userEvent ev, σ,
-      { s with events := spend ev s.events, ledger := s.ledger.begin (.userEvent ev) [] })
-  | .now t => (nothing, σ, { s with clock := t })
-  | _ => (nothing, σ, s)
+  | .nextTask i => match State.sources[i]? with
+    | some source => (.enum n%"empty", σ, { s with turn := .task source })
+    | none => (Host.unused, σ, s)
+  | .timerFires id => match takeParallel id s.parallel with
+    | some (p, parallel) => (p.item, σ, { s with
+        parallel, turn := .steps p.source, ledger := s.ledger.begin (.timer id) [p.cause] })
+    | none => (Host.unused, σ, s)
+  | .response id r => match takeParallel id s.parallel with
+    | some (p, parallel) => match answer r σ with
+      | (v, σ) => (give v p.item, σ, { s with
+          parallel, turn := .steps p.source, ledger := s.ledger.begin (.response id) [p.cause] })
+    | none => (Host.unused, σ, s)
+  | .goesOn id => match takeParallel id s.parallel with
+    | some (p, parallel) =>
+      let s := { s with parallel, ledger := s.ledger.enter p.cause }
+      match p.waiting with
+      | .task _ => (.enum n%"empty", σ, s.first p.source p.item (.task p.source))
+      | _ => (p.item, σ, { s with turn := .steps p.source })
+    | none => (Host.unused, σ, s)
+  | .userEvent ev => (userEvent ev, σ, { s with
+      turn := .steps n%"user interaction task source", events := spend ev s.events
+      ledger := s.ledger.begin (.userEvent ev) [] })
+  | .now t => (Host.unused, σ, { s with clock := t })
+  | _ => (Host.unused, σ, s)
 
-/-- `next work ( )`: what the page does next (spec 020 FR5). The one choice point of the event loop
-(spec 014 FR3): the choice has to be one that `State.offers` lists. -/
-def nextWork : Op M (State M) := fun _ σ s =>
-  .choose (Host.choose (fun ch => decide (ch ∈ s.offers)) (happen σ s))
+/-- `NextWork ( )`: what the page does next (spec 020 FR5). It is the one choice point of a page (spec 014 FR3), and the choice
+has to be one that `State.offers` lists. -/
+def nextWork : Op M (State M) := fun _ σ s => match s.turn with
+  | .nothing => .choose (choose (fun ch => decide (ch ∈ s.offers)) (happen σ s))
+  | _ => .stop (.unsupported n%"steps in parallel that queue no task")
 
 /-! ## The task queues (HTML §8.1.7) -/
 
-/-- `append to the task queue ( source, task )`: “Append task to queue.” (HTML, queue a task, step 10),
-where the queue is “the task queue to which source is associated”. -/
-def appendTask (source : Name) (task : Value M) : Op M (State M) := act Host.unused fun s =>
-  { s with tasks := s.tasks ++ [⟨⟨task, s.ledger.current⟩, source, none⟩] }
+/-- `IsAnyTaskRunnable ( )`: “If the event loop has a task queue with at least one runnable task” (event loop processing model,
+step 2) -/
+def isAnyTaskRunnable : Op M (State M) := fun _ σ s => .value (.bool !s.tasks.isEmpty) σ s
 
-/-- `take the task ( )`: “Set oldestTask to the first runnable task in taskQueue, and remove it from
-taskQueue.” (HTML, event loop processing model, step 2.3), for the queue the choice named. -/
-def takeTheTask : Op M (State M) := fun _ σ s =>
-  match s.chosen with
-  | none => .stop (.stuck n%"take the task" 0 n%"no task queue chosen")
-  | some source => match takeTask source s.tasks with
-    | none => .stop (.stuck n%"take the task" 0 n%"the task queue is empty")
-    | some (t, tasks) =>
-      .value t.item σ { s with tasks, chosen := none, ledger := s.ledger.begin .task [t.cause] }
+/-- `TheChosenTaskQueue ( )`: “one such task queue, chosen in an implementation-defined manner” (event loop processing model,
+step 2.1). A queue is named by the task source it is for. -/
+def theChosenTaskQueue : Op M (State M) := fun _ σ s => match s.turn with
+  | .task source | .more source _ => .value (.enum source) σ s
+  | _ => .stop (.stuck n%"TheChosenTaskQueue" 0 n%"no task goes next")
 
-/-- `enqueue the microtask ( task )`: “Enqueue microtask on eventLoop's microtask queue.” (HTML, queue a
-microtask, step 9) -/
-def enqueueMicrotask (task : Value M) : Op M (State M) := act Host.unused fun s =>
-  { s with microtasks := s.microtasks ++ [⟨⟨task, s.ledger.current⟩, n%"microtask task source", none⟩] }
+/-- Whether the next task comes from the queue of this source. -/
+def isChosen (source : Name) : Turn → Bool
+  | .task chosen | .more chosen _ => Nat.beq chosen source
+  | _ => false
 
-/-- `has a microtask ( )`: “While the event loop's microtask queue is not empty” (HTML, perform a
-microtask checkpoint, step 3) -/
-def hasMicrotask : Op M (State M) := fun _ σ s => .value (.bool !s.microtasks.isEmpty) σ s
+/-- `TakeTheFirstRunnableTask ( queue )`: “Set oldestTask to the first runnable task in taskQueue, and remove it from taskQueue.”
+(event loop processing model, step 2.3) The task runs because of what queued it. -/
+def takeTheFirstRunnableTask (source : Name) : Op M (State M) := fun _ σ s =>
+  match isChosen source s.turn, takeTask source s.tasks with
+  | true, some (t, tasks) =>
+    .value t.item σ { s with tasks, turn := .nothing, ledger := s.ledger.begin .task [t.cause] }
+  | _, _ => .stop (.stuck n%"TakeTheFirstRunnableTask" 0 n%"no task of this queue goes next")
 
-/-- `dequeue a microtask ( )`: “the result of dequeuing from the event loop's microtask queue” (HTML,
-perform a microtask checkpoint, step 3.1). A promise job runs because of the code that settled the
-promise; HostCallJobCallback joins the code that registered the reaction (`Host.Jobs`). -/
-def dequeueMicrotask : Op M (State M) := fun _ σ s =>
-  match s.microtasks with
-  | [] => .stop (.stuck n%"dequeue a microtask" 0 n%"the microtask queue is empty")
-  | t :: microtasks =>
-    .value t.item σ { s with microtasks, ledger := match t.job with
-      | some _ => s.ledger.enter t.cause
-      | none => s.ledger.begin .microtask [t.cause] }
+/-- Whether a task is of no document or of the page's, which stays the active one: “A task is runnable if its document is either
+null or fully active.” (HTML §8.1.7.1) -/
+def isOfThePage (σ : M.Store) (s : State M) : Value M → Bool
+  | .record task => match M.field σ task n%"document", s.document with
+    | .null, _ => true
+    | .obj d, some document => Nat.beq d document
+    | _, _ => false
+  | _ => false
 
-/-- HostEnqueuePromiseJob ( _job_, _realm_ ) (HTML §8.1.6.6.4): “Queue a microtask to perform the
-following steps”. The steps are the algorithm `run a promise job`. -/
-def enqueuePromiseJob (job realm : Value M) : Op M (State M) := fun _ σ s =>
-  match M.alloc σ n%"task" [(n%"steps", .closure n%"run a promise job" [job, realm]),
-      (n%"source", .enum n%"microtask task source"), (n%"document", .null)] with
-  | (r, σ) => .value Host.unused σ { s with microtasks := s.microtasks ++
-      [⟨⟨.record r, s.ledger.current⟩, n%"microtask task source", some job⟩] }
+/-- `AppendToTaskQueue ( source, task )`: “Let queue be the task queue to which source is associated on eventLoop. Append task to
+queue.” (queue a task, steps 8 and 9) Steps that ran in parallel queue their tasks on the source that they were started for. Tasks in
+two queues could run in either order, whatever the order in which the steps queue them, and that is not modeled. -/
+def appendToTaskQueue (source : Name) (task : Value M) : Op M (State M) := fun _ σ s =>
+  match State.isSource source, isOfThePage σ s task, s.turn with
+  | false, _, _ => .stop (.unsupported source)
+  | true, false, _ => .stop (.unsupported n%"a task of a document that is not the page's")
+  | true, true, .nothing => .value Host.unused σ (s.queue source task)
+  | true, true, .steps expected => match Nat.beq source expected with
+    | true => .value Host.unused σ (s.first source task (.more source none))
+    | false => .stop (.unsupported n%"steps in parallel that queue a task on another source")
+  | true, true, .more expected last => match Nat.beq source expected with
+    | true => .value Host.unused σ (s.later source last task)
+    | false => .stop (.unsupported n%"steps in parallel that queue a task on another source")
+  | true, true, .task _ => .stop (.stuck n%"AppendToTaskQueue" 0 n%"another task is about to run")
 
-/-! ## Timers and requests -/
+/-! ## Microtasks (HTML §8.1.7.3)
 
-/-- `start a timer ( orderingIdentifier, milliseconds, completionSteps )`: the steps of “run steps after a
-timeout” that run in parallel (HTML §8.7, step 4). Returns the *timerKey*. -/
-def startTimer (ordering : M.Str) (milliseconds : Nat) (steps : Value M) : Op M (State M) := fun _ σ s =>
-  .value (.math (.int s.made)) σ { s with
-    made := s.made + 1
-    timers := s.timers ++
-      [⟨⟨steps, s.ledger.current⟩, s.made, packed ordering, s.clock, milliseconds⟩] }
+A microtask runs because of what queued it. When the queue is empty, the code after the checkpoint goes on, and its cause with it:
+`HasAMicrotask` is asked by the loop of the checkpoint and by nothing else. -/
 
-/-- `start a request ( method, url, processResponse )`: the request leaves the page (spec 020 FR8,
-spec 014 FR5), and *processResponse* waits for its response. -/
-def startRequest (kind : RequestKind) (method url : M.Str) (steps : Value M) : Op M (State M) :=
-  fun step σ s => .value Host.unused σ { s with
-    made := s.made + 1
-    requests := s.requests ++ [⟨⟨steps, s.ledger.current⟩, s.made, packed method, packed url⟩]
-    ledger := s.ledger.log step (.request kind (text method) (text url)) }
+/-- `EnqueueAMicrotask ( microtask )`: “Enqueue microtask on eventLoop's microtask queue.” (queue a microtask, step 9) That is not
+“called while in parallel” (step 1). -/
+def enqueueAMicrotask (task : Value M) : Op M (State M) := fun _ σ s => match s.turn with
+  | .nothing => .value Host.unused σ { s with microtasks := s.microtasks ++ [⟨task, s.ledger.current⟩] }
+  | _ => .stop (.stuck n%"EnqueueAMicrotask" 0 n%"steps in parallel queue a microtask")
 
-/-! ## Callbacks and their causes -/
+/-- `HasAMicrotask ( )`: “While the event loop's microtask queue is not empty” (perform a microtask checkpoint, step 3) -/
+def hasAMicrotask : Op M (State M) := fun _ σ s => match s.microtasks, s.resume with
+  | _ :: _, _ => .value (.bool true) σ s
+  | [], none => .value (.bool false) σ s
+  | [], some c => .value (.bool false) σ { s with resume := none, ledger := s.ledger.enter c }
 
-/-- `the incumbent settings object ( )` (HTML §8.1.3.5.2). A page of M1 has one settings object, so the
-value stands for it, with the cause of the code that asks. Web IDL stores it as the callback context of
-every callback (Web IDL §3.2.19, §3.2.20), which is when the callback is registered. -/
-def incumbentSettings : Op M (State M) := fun _ σ s =>
-  .value (Jobs.causeValue s.ledger.current) σ s
+/-- `DequeueAMicrotask ( )`: “the result of dequeuing from the event loop's microtask queue” (perform a microtask checkpoint,
+step 3.1) -/
+def dequeueAMicrotask : Op M (State M) := fun _ σ s => match s.microtasks with
+  | [] => .stop (.stuck n%"DequeueAMicrotask" 0 n%"the microtask queue is empty")
+  | t :: microtasks => .value t.item σ { s with
+      microtasks, resume := s.resume <|> some s.ledger.current, ledger := s.ledger.begin .microtask [t.cause] }
 
-/-- `prepare to run a callback ( settings )` (HTML §8.1.4.4): from here to `clean up after running a
-callback`, the code runs because of what called the callback and of what registered it
-(spec 014 FR6). -/
-def prepareCallback (settings : Value M) : Op M (State M) := fun _ σ s =>
-  match Jobs.cause? settings with
-  | none => .stop (.stuck n%"prepare to run a callback" 0 n%"not a settings object")
-  | some registered => match decide (registered < s.ledger.causes.next) with
-    | false => .stop (.stuck n%"prepare to run a callback" 0 n%"not a settings object")
-    | true => .value Host.unused σ { s with
-        returning := s.ledger.current :: s.returning
-        ledger := match s.ledger.causes.isCausedBy s.ledger.current registered with
-          | true => s.ledger
-          | false => s.ledger.begin .listener [s.ledger.current, registered] }
+/-! ## Steps in parallel
 
-/-- `clean up after running a callback ( )` (HTML §8.1.4.4) -/
-def cleanUpCallback : Op M (State M) := fun _ σ s =>
-  match s.returning with
-  | [] => .stop (.stuck n%"clean up after running a callback" 0 n%"no callback is running")
-  | c :: returning => .value Host.unused σ { s with returning, ledger := s.ledger.enter c }
+Only a task starts steps in parallel here. Steps that are in parallel themselves could have started them at any time since then, so a
+run stops where a standard does that. -/
 
-/-! ## Errors nothing caught -/
+/-- Start steps in parallel, unless steps that were in parallel run now. -/
+def startSteps (id : State M → Nat) (source : Name) (waiting : State M → Waiting) (steps : Value M) : Op M (State M) :=
+  fun _ σ s => match State.isSource source, s.turn with
+  | false, _ => .stop (.unsupported source)
+  | true, .nothing => .value Host.unused σ (s.start (id s) source (waiting s) steps)
+  | true, _ => .stop (.unsupported n%"steps in parallel that start others")
 
-/-- The String value of an own data property, and `none` when there is none. -/
-def ownString (σ : M.Store) (o : Ref) (key : Utf16) : Option M.Str :=
-  match M.prop σ o (.str (M.strLit key)) with
-  | some (.data (.str s) _ _ _) => some s
+/-- The task source that the steps after a timeout queue their task on, by their *orderingIdentifier*. Each algorithm that runs
+steps after a timeout has its own: `setTimeout` and `setInterval` (HTML §8.7), `AbortSignal.timeout()` (DOM §3.2) and
+HostEnqueueTimeoutJob (HTML §8.1.6.6.5). -/
+def timeoutSource (ordering : Utf16) : Option Name :=
+  [(u%"setTimeout/setInterval", n%"timer task source"), (u%"AbortSignal-timeout", n%"timer task source"),
+   (u%"JavaScript", n%"JavaScript engine task source")].lookup ordering
+
+/-- `StartATimer ( timerKey, orderingIdentifier, milliseconds, steps )`: “Run the following steps in parallel” (HTML §8.7, run
+steps after a timeout, step 4). The waits of 4.1 to 4.3 are over when the timer fires, and `steps` are what follows them. -/
+def startATimer (key : Nat) (ordering : M.Str) (milliseconds : Nat) (steps : Value M) : Op M (State M) := fun step σ s =>
+  match timeoutSource (packed ordering), Nat.blt key s.made, State.isInUse key s.parallel with
+  | some source, true, false => startSteps (fun _ => key) source
+      (fun s => .timer (packed ordering) s.clock milliseconds) steps step σ s
+  | none, _, _ => .stop (.unsupported n%"a timeout of another standard")
+  | _, _, _ => .stop (.stuck n%"StartATimer" 0 n%"the key is not a new unique value")
+
+/-- `InParallel ( source, steps )`: steps that wait for nothing a run could see, and queue a task on this source: “In parallel:
+Wait until the condition goal is met.” (HTML §8.1.7.3, spin the event loop, step 6), when it is met already. -/
+def inParallel (source : Name) (steps : Value M) : Op M (State M) :=
+  startSteps (·.made) source (fun _ => .time) steps
+
+/-- `TheUserGoesOn ( steps )`: the user does the next thing of an event at any time, even before the page has dealt with the one
+before, and does nothing else before that. -/
+def theUserGoesOn (steps : Value M) : Op M (State M) :=
+  startSteps (·.made) n%"user interaction task source" (fun _ => .user) steps
+
+/-- `WaitForAnAnswer ( method, url, steps )`: the network has the request. `steps` take the answer. -/
+def waitForAnAnswer (method : Value M) (url : M.Str) (steps : Value M) : Op M (State M) := fun step σ s =>
+  match bytesOf σ method with
+  | none => .stop (.stuck n%"WaitForAnAnswer" 0 n%"the method is no byte sequence")
+  | some method => startSteps (·.made) n%"networking task source"
+      (fun _ => .request (.ofUnits method) (packed url)) steps step σ s
+
+/-- `UnsafeSharedCurrentTime ( )`: the clock, in milliseconds since the page was opened (High Resolution Time §4). It stands still
+while a task runs, and moves from one timer's time to the next. That loses no order of tasks, since a timer may always be late. But
+a page that is shown the time would see only these moments, so an algorithm that gives it to the page has to stop instead. -/
+def unsafeSharedCurrentTime : Op M (State M) := fun _ σ s => .value (.math (.int (.ofNat (Nat.div s.clock 1000000)))) σ s
+
+/-- `NewUniqueInternalValue ( )`: “Let timerKey be a new unique internal value.” (HTML §8.7, run steps after a timeout, step 1) -/
+def newUniqueInternalValue : Op M (State M) := fun _ σ s =>
+  .value (.math (.int (.ofNat s.made))) σ { s with made := s.made + 1 }
+
+/-! ## Requests -/
+
+/-- `LogARequest ( destination, initiatorType, method, url )`: a request leaves the page (spec 020 FR8, spec 014 FR5). The method is a
+byte sequence, the others are Strings. -/
+def logARequest (destination initiator : M.Str) (method : Value M) (url : M.Str) : Op M (State M) := fun step σ s =>
+  match bytesOf σ method with
+  | none => .stop (.stuck n%"LogARequest" 0 n%"the method is no byte sequence")
+  | some method =>
+    let kind := RequestKind.fetch (text destination) (text initiator)
+    .value Host.unused σ { s with ledger := s.ledger.log step (.request kind (.ofList (method.map Char.ofNat)) (text url)) }
+
+/-! ## Causes
+
+Code that is called back runs because of what calls it and of what registered it (spec 014 FR4, FR6). The standards have no steps
+for that, so the points where they are transcribed call these operations (`points.txt`). What they note is in a field that no step
+of a standard may name. -/
+
+/-- The field that keeps a cause. -/
+def kept : Name := n%"cause kept by the host"
+
+/-- `KeepTheCause ( x )`: notes on a Record or an object why it is there, and returns it. -/
+def keepTheCause (x : Value M) : Op M (State M) := fun _ σ s => match x with
+  | .record r | .obj r => .value x (M.setField σ r kept (Jobs.causeValue s.ledger.current)) s
+  | _ => .stop (.stuck n%"KeepTheCause" 0 n%"neither a Record nor an object")
+
+/-- The cause that a value keeps, when the ledger has it. -/
+def keptBy (σ : M.Store) (s : State M) (x : Value M) : Option { c : CauseId // c < s.ledger.causes.next } :=
+  match x with
+  | .record r | .obj r => match Jobs.cause? (M.field σ r kept) with
+    | some c => if h : c < s.ledger.causes.next then some ⟨c, h⟩ else none
+    | none => none
   | _ => none
 
-/-- The nearest String value of a data property along the prototype chain; no code runs. `fuel` bounds
-the length of the chain. -/
-def nearestString (σ : M.Store) (key : Utf16) : (fuel : Nat) → Ref → Option M.Str
-  | 0, _ => none
-  | fuel + 1, o => match ownString σ o key with
-    | some s => some s
-    | none => match M.field σ o n%"Prototype" with
-      | .obj p => nearestString σ key fuel p
-      | _ => none
+/-- `EnterTheCause ( x )`: from here on, until `LeaveTheCause`, code runs because of the running cause and of the one that `x`
+keeps. -/
+def enterTheCause (x : Value M) : Op M (State M) := fun _ σ s => match keptBy σ s x with
+  | none => .stop (.stuck n%"EnterTheCause" 0 n%"it keeps no cause")
+  | some ⟨registered, _⟩ => .value Host.unused σ { s with
+      returning := s.ledger.current :: s.returning
+      ledger := match s.ledger.causes.isCausedBy s.ledger.current registered with
+        | true => s.ledger
+        | false => s.ledger.begin (origin σ x) [s.ledger.current, registered] }
+where
+  /-- A JobCallback Record is what a promise job calls. -/
+  origin (σ : M.Store) : Value M → Origin
+    | .record r => match M.kind σ r with
+      | some k => match Nat.beq k n%"JobCallback Record" with
+        | true => .promiseJob
+        | false => .listener
+      | none => .listener
+    | _ => .listener
 
-/-- A thrown value for a report: its error class and its text. Reading them runs no code of the page. -/
-def describeThrown (σ : M.Store) : Value M → String × String
-  | .obj o => match M.field σ o n%"ErrorData" with
-    | .absent => ("", "an object")
-    | _ => (((nearestString σ u%"name" 100 o).map text).getD "Error",
-        ((nearestString σ u%"message" 100 o).map text).getD "")
-  | .undefined => ("", "undefined")
-  | .null => ("", "null")
-  | .bool b => ("", toString b)
-  | .str s => ("", text s)
-  | .sym _ => ("", "a symbol")
-  | .num _ => ("", "a number")
-  | .big _ => ("", "a bigint")
-  | _ => ("", "")
+/-- `LeaveTheCause ( )`: back to the cause from before `EnterTheCause` or `EnterTheCauses`. -/
+def leaveTheCause : Op M (State M) := fun _ σ s => match s.returning with
+  | [] => .stop (.stuck n%"LeaveTheCause" 0 n%"no cause was entered")
+  | c :: returning => .value Host.unused σ { s with returning, ledger := s.ledger.enter c }
 
-/-- `report the exception ( value )`: “report the exception to the developer” (HTML, report an exception)
--/
-def reportException (v : Value M) : Op M (State M) := fun step σ s =>
-  let (name, message) := describeThrown σ v
-  .value Host.unused σ { s with ledger := s.ledger.report step .exception name message }
+/-- The causes that the elements of a List keep; `none` when one keeps none. -/
+def keptByAll (σ : M.Store) (s : State M) : List (Value M) → Option (List { c : CauseId // c < s.ledger.causes.next })
+  | [] => some []
+  | x :: xs => match keptBy σ s x, keptByAll σ s xs with
+    | some c, some cs => some (c :: cs)
+    | _, _ => none
 
-/-- HostPromiseRejectionTracker ( _promise_, _operation_ ) (HTML §8.1.6.6.2) -/
-def trackRejection (promise operation : Value M) : Op M (State M) :=
-  match operation with
-  | .str op => match M.strIs op (M.strLit u%"reject") with
-    | true => act Host.unused fun s => { s with rejected := s.rejected ++ [promise] }
-    | false => act Host.unused fun s =>
-        { s with rejected := s.rejected.filter fun p => !Ecma.Machine.isSame p promise }
-  | _ => badArgs n%"HostPromiseRejectionTracker"
+/-- `EnterTheCauses ( list )`: from here on, until `LeaveTheCause`, code runs because of what the elements keep: the event for
+rejected promises is because of what rejected them. -/
+def enterTheCauses (list : Ref) : Op M (State M) := fun _ σ s => match keptByAll σ s (M.elems σ list) with
+  | none => .stop (.stuck n%"EnterTheCauses" 0 n%"an element keeps no cause")
+  | some [] => .value Host.unused σ { s with returning := s.ledger.current :: s.returning }
+  | some causes => .value Host.unused σ { s with
+      returning := s.ledger.current :: s.returning
+      ledger := s.ledger.begin .microtask (causes.map (·.val)) }
 
-/-- Report each promise that is still rejected without a handler. -/
-def reportEach (step : Nat) (σ : M.Store) (l : Ledger) : List (Value M) → Ledger
-  | [] => l
-  | p :: ps =>
-    let reason := match p with
-      | .obj o => M.field σ o n%"PromiseResult"
-      | _ => .absent
-    let (name, message) := describeThrown σ reason
-    reportEach step σ (l.report step .rejection name message) ps
+/-! ## Errors that nothing caught -/
 
-/-- `report the rejected promises ( )`: “notify about rejected promises” (HTML §8.1.4.7), without its
-events. -/
-def reportRejections : Op M (State M) := fun step σ s =>
-  .value Host.unused σ { s with rejected := [], ledger := reportEach step σ s.ledger s.rejected }
+/-- What a property of an object is, as far as it can be read without running code. -/
+inductive Read (M : Model) where
+  | absent
+  | string (s : M.Str)
+  /-- a getter or a Proxy would run code, or the value is no String -/
+  | unknown
+
+/-- Reads a property along the prototype chain, which is followed for at most `fuel` objects. -/
+def read (σ : M.Store) (key : Utf16) : (fuel : Nat) → Ref → Read M
+  | 0, _ => .unknown
+  | fuel + 1, o => match M.prop σ o (.str (M.strLit key)), M.field σ o n%"ProxyTarget", M.field σ o n%"Prototype" with
+    | some (.data (.str s) _ _ _), .absent, _ => .string s
+    | none, .absent, .obj p => read σ key fuel p
+    | none, .absent, .null => .absent
+    | _, _, _ => .unknown
+
+/-- An object that was thrown, for a report: its error class and its message, with what they are when an error has none
+(ECMA-262 §20.5.3.2, §20.5.3.3). Nothing of the page runs, so a report says where it does not know one. -/
+def describeThrown (σ : M.Store) (o : Ref) : String × String :=
+  let known (default : String) : Read M → String
+    | .absent => default
+    | .string s => text s
+    | .unknown => "(not known: no String in a data property)"
+  match M.field σ o n%"ErrorData" with
+  | .absent => ("", "an object")
+  | _ => (known "Error" (read σ u%"name" 1000 o), known "" (read σ u%"message" 1000 o))
+
+/-- The ledger with an error that nothing caught; `string` is the String of a thrown value that is no object. -/
+def reported (σ : M.Store) (l : Ledger) (step : Nat) (kind : ErrorKind) (string : M.Str) : Value M → Ledger
+  | .obj o => match describeThrown σ o with
+    | (name, message) => l.report step kind name message
+  | _ => l.report step kind "" (text string)
+
+/-- `LogAnError ( kind, thrown, string )`: something that nothing caught, an ~exception~ or a ~rejection~, is reported (spec 014 FR8).
+“The user agent may report exception to a developer console.” (HTML §8.1.4.6, report an exception, step 7.3, and §8.1.4.7, notify
+about rejected promises, step 4.1.3) `string` is the String of a thrown value that is no object. -/
+def logAnError (kind : Name) (thrown : Value M) (string : M.Str) : Op M (State M) := fun step σ s =>
+  match Nat.beq kind n%"exception", Nat.beq kind n%"rejection" with
+  | true, _ => .value Host.unused σ { s with ledger := reported σ s.ledger step .exception string thrown }
+  | false, true => .value Host.unused σ { s with ledger := reported σ s.ledger step .rejection string thrown }
+  | false, false => .stop (.stuck n%"LogAnError" 0 n%"neither an exception nor a rejection")
+
+/-! ## Garbage
+
+“At any time, if a set of objects and/or symbols S is not live, an ECMAScript implementation may perform the following steps
+atomically” (ECMA-262 §9.9.3), so a page may lose what only WeakRefs refer to whenever it is asked for. -/
+
+/-- Every value that the host of the page refers to: the work that waits, and the document. -/
+def State.values (s : State M) : List (Value M) :=
+  s.tasks.map (·.item) ++ s.microtasks.map (·.item) ++ s.parallel.map (·.item) ++ (s.document.map Val.obj).toList
+
+/-- `#registersForCleanup ( )`: the page registers an object with a FinalizationRegistry, so from now on a collection may run a
+callback of the page. -/
+def registersForCleanup : Op M (State M) := act Host.unused fun s => { s with registered := true }
+
+/-- `#hostReferences ( _isRequested_ )`. A page is asked where one can see whether an object is still there: when it asks a WeakRef for
+its target, and by the event loop between two tasks (`_isRequested_`), where it only matters once something is registered with a
+FinalizationRegistry. A collection may happen there every time. -/
+def hostReferences (isRequested : Value M) : Op M (State M) := fun step σ s => match isRequested with
+  | .bool asked => match asked && !s.registered with
+    | true => .value (.enum n%"empty") σ s
+    | false => Op.list s.values step σ s
+  | _ => .stop (.stuck n%"#hostReferences" 0 n%"argument types")
+
+/-! ## Domains -/
+
+/-- `UnicodeToASCII ( domain_name, CheckHyphens, CheckBidi, CheckJoiners, UseSTD3ASCIIRules, Transitional_Processing, VerifyDnsLength,
+IgnoreInvalidPunycode )` (UTS #46 §4.2), as far as it needs no tables of Unicode (`Web.Domains`): a String, or ~failure~. -/
+def unicodeToASCII (domain : M.Str) (checkHyphens useStd3 verifyDnsLength : Bool) : Op M (State M) := fun _ σ s =>
+  match Domains.toASCII checkHyphens useStd3 verifyDnsLength (M.strUnits domain) with
+  | .domain d => .value (.str (M.strOfUnits d)) σ s
+  | .failure => .value (.enum n%"failure") σ s
+  | .unsupported => .stop (.unsupported n%"ToASCII of UTS #46 beyond ASCII")
 
 /-! ## The page -/
 
-/-- `the next script ( )`: the source text of the page's next script, and ~nothing~ after the last. -/
-def nextScript : Op M (State M) := fun _ σ s =>
-  match s.scripts with
-  | [] => .value nothing σ s
-  | t :: scripts => .value (.str (M.strLit t)) σ { s with scripts }
+mutual
+/-- The Record of a node of the page: [[name]], [[attributes]] and [[children]] for an element, [[text]] for text. -/
+def nodeRecord : PageNode → M.Store → Value M × M.Store
+  | .text t, σ => match M.alloc σ n%"Record" [(n%"text", .str (M.strLit t))] with
+    | (r, σ) => (.record r, σ)
+  | .element name attributes children, σ => match attributeRecords attributes σ with
+    | (as, σ) => match nodeRecords children σ with
+      | (cs, σ) => match newList as σ with
+        | (a, σ) => match newList cs σ with
+          | (c, σ) => match M.alloc σ n%"Record" [(n%"name", .str (M.strLit name)), (n%"attributes", a), (n%"children", c)] with
+            | (r, σ) => (.record r, σ)
+/-- `nodeRecord` for each node of a list. -/
+def nodeRecords : List PageNode → M.Store → List (Value M) × M.Store
+  | [], σ => ([], σ)
+  | n :: ns, σ => match nodeRecord n σ with
+    | (v, σ) => match nodeRecords ns σ with
+      | (vs, σ) => (v :: vs, σ)
+/-- A Record with [[name]] and [[value]] for each attribute. -/
+def attributeRecords : List (Utf16 × Utf16) → M.Store → List (Value M) × M.Store
+  | [], σ => ([], σ)
+  | (name, value) :: as, σ =>
+    match M.alloc σ n%"Record" [(n%"name", .str (M.strLit name)), (n%"value", .str (M.strLit value))] with
+    | (r, σ) => match attributeRecords as σ with
+      | (vs, σ) => (.record r :: vs, σ)
+end
+
+/-- `ThePageToOpen ( )`: the URL of the page, and the tree that its HTML has. -/
+def thePageToOpen : Op M (State M) := fun _ σ s => match nodeRecords s.page.nodes σ with
+  | (ns, σ) => match newList ns σ with
+    | (children, σ) => match M.alloc σ n%"Record" [(n%"URL", .str (M.strLit s.page.url)), (n%"children", children)] with
+      | (r, σ) => .value (.record r) σ s
+
+/-- `KeepTheDocument ( document )`: this is the document of the page. -/
+def keepTheDocument (document : Ref) : Op M (State M) := act Host.unused fun s => { s with document := some document }
 
 /-! ## By name -/
-
-/-- The operations without arguments. -/
-def noArgs : List (Name × Op M (State M)) :=
-  [(n%"next work", nextWork), (n%"has a microtask", hasMicrotask),
-   (n%"dequeue a microtask", dequeueMicrotask), (n%"take the task", takeTheTask),
-   (n%"the incumbent settings object", incumbentSettings),
-   (n%"clean up after running a callback", cleanUpCallback),
-   (n%"report the rejected promises", reportRejections), (n%"the next script", nextScript)]
 
 /-- The operation with a name. -/
 def named (alg : AlgId) : List (Name × Op M (State M)) → Option (Op M (State M))
@@ -311,23 +514,109 @@ def named (alg : AlgId) : List (Name × Op M (State M)) → Option (Op M (State 
     | true => some f
     | false => named alg fs
 
-/-- The environment's own operations. -/
+/-- The operations without arguments. -/
+def noArgs : List (Name × Op M (State M)) :=
+  [(n%"NextWork", nextWork), (n%"IsAnyTaskRunnable", isAnyTaskRunnable), (n%"TheChosenTaskQueue", theChosenTaskQueue),
+   (n%"HasAMicrotask", hasAMicrotask), (n%"DequeueAMicrotask", dequeueAMicrotask), (n%"LeaveTheCause", leaveTheCause),
+   (n%"UnsafeSharedCurrentTime", unsafeSharedCurrentTime), (n%"NewUniqueInternalValue", newUniqueInternalValue),
+   (n%"ThePageToOpen", thePageToOpen), (n%"#registersForCleanup", registersForCleanup), (n%"#currentTime", currentTime),
+   (n%"#random", random)]
+
+/-- The operations with one argument. -/
+def oneArg (a : Value M) : List (Name × Op M (State M)) :=
+  [(n%"#hostReferences", hostReferences a), (n%"#garbageToTake", garbageToTake a),
+   (n%"EnqueueAMicrotask", enqueueAMicrotask a), (n%"KeepTheCause", keepTheCause a), (n%"EnterTheCause", enterTheCause a),
+   (n%"EnterTheCauses", match a with | .list r => enterTheCauses r | _ => wrong n%"EnterTheCauses" n%"not a List"),
+   (n%"TheUserGoesOn", theUserGoesOn a),
+   (n%"KeepTheDocument", match a with | .obj o => keepTheDocument o | _ => wrong n%"KeepTheDocument" n%"not an object"),
+   (n%"TakeTheFirstRunnableTask", match a with
+      | .enum source => takeTheFirstRunnableTask source
+      | _ => wrong n%"TakeTheFirstRunnableTask" n%"not a task queue")]
+
+/-- The operations of a page, by their names and arguments. -/
 def own (alg : AlgId) (args : List (Value M)) : Option (Op M (State M)) :=
   match args with
   | [] => named alg noArgs
-  | [a] => named alg [(n%"enqueue the microtask", enqueueMicrotask a),
-      (n%"prepare to run a callback", prepareCallback a), (n%"report the exception", reportException a)]
-  | [.enum source, task] => named alg [(n%"append to the task queue", appendTask source task)]
-  | [.str a, .math (.int (.ofNat n)), steps] => named alg [(n%"start a timer", startTimer a n steps)]
-  | [.str a, .str b, steps] => named alg [(n%"start a request", startRequest (.fetch "" "fetch") a b steps)]
+  | [a] => named alg (oneArg a)
+  | [.enum source, a] => named alg [(n%"AppendToTaskQueue", appendToTaskQueue source a), (n%"InParallel", inParallel source a)]
+  | [.str destination, .str initiator, method, .str url] =>
+    named alg [(n%"LogARequest", logARequest destination initiator method url)]
+  | [.enum kind, thrown, .str string] => named alg [(n%"LogAnError", logAnError kind thrown string)]
+  | [method, .str url, steps] => named alg [(n%"WaitForAnAnswer", waitForAnAnswer method url steps)]
+  | [.math (.int (.ofNat key)), .str ordering, .math (.int (.ofNat n)), steps] =>
+    named alg [(n%"StartATimer", startATimer key ordering n steps)]
+  | [.str domain, .bool checkHyphens, .bool _, .bool _, .bool useStd3, .bool _, .bool verifyDnsLength, .bool _] =>
+    named alg [(n%"UnicodeToASCII", unicodeToASCII domain checkHyphens useStd3 verifyDnsLength)]
   | _ => none
 
-/-- The hooks of ECMA-262 the page carries out itself. The others have their defaults, or steps in the
-program. -/
+/-! ## Choices -/
+
+/-- What a run needs where it waits for a choice. -/
+inductive Need where
+  /-- what happens next: one of `State.offers` -/
+  | work
+  /-- the time of the wall clock, for `Date` -/
+  | time
+  | random
+  /-- which of these objects and symbols, which nothing refers to, are taken -/
+  | garbage (objs : List Ref)
+deriving DecidableEq
+
+/-- Whether a choice is what the run needs. -/
+def Need.allows (s : State M) : Need → Choice → Bool
+  | .work, ch => decide (ch ∈ s.offers)
+  | .time, ch => isTime ch
+  | .random, ch => isRandom ch
+  | .garbage objs, ch => isCollection objs ch
+
+/-- What a run needs that calls this operation, if the operation asks for a choice (`need_exact`). -/
+def need (alg : AlgId) (args : List (Value M)) (σ : M.Store) : Need :=
+  match args with
+  | [] => match Nat.beq alg n%"#currentTime", Nat.beq alg n%"#random" with
+    | true, _ => .time
+    | false, true => .random
+    | false, false => .work
+  | a :: _ => match Nat.beq alg n%"#garbageToTake" with
+    | true => .garbage (addressesIn σ a)
+    | false => .work
+
+/-! ## The hooks of ECMA-262 -/
+
+/-- HTML gives steps for these hooks (§8.1.6), so they are algorithms of a page's program, and nothing here answers for them: a
+run whose program lacks one stops with its name. For the others ECMA-262 has a default that HTML leaves as it is. -/
 def hooks : Hooks M (State M) where
-  makeJobCallback := Jobs.makeJobCallback (·.ledger)
-  callJobCallback := Jobs.callJobCallback (·.ledger) fun s ledger => { s with ledger }
-  enqueuePromiseJob := enqueuePromiseJob
-  promiseRejectionTracker := trackRejection
+  ensureCanAddPrivateElement _ := .unsupported n%"HostEnsureCanAddPrivateElement"
+  ensureCanCompileStrings _ _ _ _ := .unsupported n%"HostEnsureCanCompileStrings"
+  promiseRejectionTracker _ _ := .unsupported n%"HostPromiseRejectionTracker"
+  makeJobCallback _ := .unsupported n%"HostMakeJobCallback"
+  callJobCallback _ _ _ := .unsupported n%"HostCallJobCallback"
+  getImportMetaProperties _ := .unsupported n%"HostGetImportMetaProperties"
+  getSupportedImportAttributes := .unsupported n%"HostGetSupportedImportAttributes"
+
+/-- An operation that has nothing to do with the state of the page: all it sees and changes is the store. What the bindings read of
+the interfaces' declarations is one. -/
+abbrev StoreOp (M : Model) := M.Store → HostAnswer M Unit Empty
+
+/-- An operation on the store, as one of the page. -/
+def onStore (f : StoreOp M) : Op M (State M) := fun _ σ s => match f σ with
+  | .value v σ () => .value v σ s
+  | .call alg args σ () => .call alg args σ s
+  | .choose _ => .stop .invalidChoice
+  | .stop why => .stop why
+
+/-- The operations on the store that a page's program calls besides those of `own`, by their names and arguments. -/
+abbrev StoreOps (M : Model) := AlgId → List (Value M) → Option (StoreOp M)
+
+/-- The host of a page (spec 020). The DOM at the end of a run is text by HTML's own algorithm, which is one of the program's, so
+it is not here. -/
+def environment (M : Model) (more : StoreOps M := fun _ _ => none) : Environment M where
+  State := State M
+  hooks := hooks
+  own alg args := match own alg args with
+    | some f => some f
+    | none => (more alg args).map onStore
+  ledger := State.ledger
+  jobs := State.jobs
+  final _ _ := ""
 
 end Web

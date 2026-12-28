@@ -3,12 +3,19 @@ import Host.Jobs
 /-!
 # The state of a page
 
-What the web environment keeps besides the store (spec 014 FR10, spec 020 FR5–FR7): the task queues, the
-microtask queue, the timers, the requests that wait for an answer, the clock, and what the scenario still
-allows. Every piece of work that waits remembers why it was set up.
+What the host keeps of a page besides the store (spec 014 FR10, spec 020 FR5–FR9): the task queues, the microtask queue, what
+runs in parallel, the clock, what the scenario still allows, and why each piece of work is there. The algorithms are the
+standards' own, generated from their text; they call the operations of `Web.Ops` by name.
 
-The state is first-order data (spec 011 FR13), and everything here reduces in the kernel
-(spec 011 FR14).
+## Steps in parallel
+
+The standards let steps run in parallel that end by queuing a task: the wait of a timer, a request. By the text the task can be
+queued at any moment, in the middle of another task too. Here such steps run when the event loop looks for work, and the task
+that they queue is taken at once. One rule makes the orders of tasks the same: the task goes before everything that joined its
+queue after the steps had started, and the steps have to wait while something older is in that queue. `Web.Orders` compares this
+with the text, on every small program.
+
+The state is first-order data (spec 011 FR13), and everything here reduces in the kernel (spec 011 FR14).
 -/
 
 namespace Web
@@ -21,29 +28,48 @@ structure Work (M : Model) where
   item  : Value M
   cause : CauseId
 
-/-- A task (HTML §8.1.7.1, “Definitions”) and its source. A microtask is one whose source is the
-microtask task source. -/
+/-- A task in the queue of its source (HTML §8.1.7.1). -/
 structure Task (M : Model) extends Work M where
   source : Name
-  /-- the Job Abstract Closure it runs, when HostEnqueuePromiseJob queued it -/
-  job    : Option (Value M) := none
+  /-- how many pieces of work there were before it -/
+  made   : Nat
 
-/-- An invocation of “run steps after a timeout” (HTML §8.7) that has not completed: its *completionSteps*
-wait. -/
-structure Timer (M : Model) extends Work M where
-  /-- its *timerKey*, “a new unique internal value” -/
-  key          : Nat
-  /-- its *orderingIdentifier* -/
-  ordering     : Utf16
-  /-- its *startTime*, in nanoseconds of the clock -/
-  start        : Nat
-  milliseconds : Nat
+/-- What steps that run in parallel wait for. -/
+inductive Waiting where
+  /-- “run steps after a timeout” (HTML §8.7): its *orderingIdentifier*, when it started in nanoseconds of the clock, and its
+  *milliseconds* -/
+  | timer (ordering : Utf16) (start milliseconds : Nat)
+  /-- the answer to a request -/
+  | request (method url : Utf16)
+  /-- nothing that a run could see: they go on at any time -/
+  | time
+  /-- the user, who does the next thing at any time -/
+  | user
+  /-- nothing: the steps have run, and `item` is a task that they queue after their first one, at any time. The task that they
+  queue before it has the number `after`; there is none when that is their first one, which has gone already. -/
+  | task (after : Option Nat)
+deriving DecidableEq
 
-/-- A request that waits for its response: a closure that takes the response. -/
-structure OpenRequest (M : Model) extends Work M where
-  id     : Nat
-  method : Utf16
-  url    : Utf16
+/-- Steps that run in parallel, until they queue a task. -/
+structure Parallel (M : Model) extends Work M where
+  /-- its number, which no other has -/
+  id      : Nat
+  /-- how many pieces of work there were when the steps started; 0 for the user, who acts at any time, whatever the page does -/
+  since   : Nat
+  /-- the task source that they queue their task on -/
+  source  : Name
+  waiting : Waiting
+
+/-- What the event loop is about to do. -/
+inductive Turn where
+  | nothing
+  /-- steps that were in parallel run now, and have not queued their task on this source yet -/
+  | steps (source : Name)
+  /-- the first task of this source goes next -/
+  | task (source : Name)
+  /-- the same, and the steps that queued it still run: they may queue more. `last` is the number of the last such task. -/
+  | more (source : Name) (last : Option Nat)
+deriving DecidableEq
 
 /-- What the scenario's server answers to a request (spec 041 FR6): the check tries each response. -/
 structure Route where
@@ -52,75 +78,93 @@ structure Route where
   responses : List ResponseSpec
 deriving DecidableEq
 
+/-- A node of a page's HTML, with its strings packed. -/
+inductive PageNode where
+  | text (data : Utf16)
+  | element (name : Utf16) (attributes : List (Utf16 × Utf16)) (children : List PageNode)
+
+/-- The page that is opened: the tree its HTML has. -/
+structure PageSource where
+  url   : Utf16 := u%"about:blank"
+  nodes : List PageNode := []
+
 /-- The state of a page. -/
 structure State (M : Model) where
   ledger     : Ledger := .start
-  /-- the tasks of all queues, in the order they were queued; a queue is the tasks of one source -/
+  /-- the tasks of all queues, each queue in its order; a queue is the tasks of one source -/
   tasks      : List (Task M) := []
-  microtasks : List (Task M) := []
-  /-- in the order they were set -/
-  timers     : List (Timer M) := []
-  /-- in the order they were made -/
-  requests   : List (OpenRequest M) := []
+  microtasks : List (Work M) := []
+  /-- in the order they were started -/
+  parallel   : List (Parallel M) := []
   /-- the clock, in nanoseconds -/
   clock      : Nat := 0
-  /-- how many timers and requests were made: the number of the next one -/
+  /-- how many pieces of work and unique values were made: the number of the next one -/
   made       : Nat := 0
-  /-- the source of the task queue this turn of the event loop takes its task from -/
-  chosen     : Option Name := none
+  turn       : Turn := .nothing
   /-- the causes to go back to when the running callbacks return, the innermost first -/
   returning  : List CauseId := []
-  /-- the promises rejected without a handler since the last report -/
-  rejected   : List (Value M) := []
-  /-- the page's scripts that have not run yet -/
-  scripts    : List Utf16 := []
+  /-- the cause to go back to after the microtask checkpoint that is running -/
+  resume     : Option CauseId := none
+  page       : PageSource := {}
+  /-- the document of the page, once it is open -/
+  document   : Option Ref := none
   /-- the user events the scenario still allows, each with how many times -/
   events     : List (UserEvent × Nat) := []
   server     : List Route := []
+  /-- whether the page has registered something with a FinalizationRegistry -/
+  registered : Bool := false
 
 namespace State
 
 variable {M : Model}
 
-/-- The task sources a window event loop has queues for, each with its own queue (HTML §8.1.7.1: “each
-task source must be associated with a specific task queue”, and which queue goes next is the
-implementation's choice). A choice names a queue by its place here. -/
+/-- The task sources that a page queues tasks on, each with its own queue (HTML §8.1.7.1: “every task source must be associated
+with a specific task queue”, and which queue goes next is the implementation's choice). A choice names a queue by its place here,
+and a task of another source stops the run. The queue of the JavaScript engine holds only the cleanup jobs of FinalizationRegistries
+today, since what `Atomics.waitAsync` needs of a page stops the run too. -/
 def sources : List Name :=
-  [n%"DOM manipulation task source", n%"user interaction task source", n%"networking task source",
-   n%"timer task source"]
+  [n%"DOM manipulation task source", n%"user interaction task source", n%"networking task source", n%"timer task source",
+   n%"JavaScript engine task source"]
 
-/-- Whether a source has a task to run. -/
+def isSource (source : Name) : Bool := sources.any (Nat.beq source)
+
+/-- Whether a source has a task. -/
 def hasTask (source : Name) : List (Task M) → Bool
   | [] => false
   | t :: ts => match Nat.beq t.source source with
     | true => true
     | false => hasTask source ts
 
-/-- The queues with a task to run, by their places in `sources`. -/
+/-- The queues with a task, by their places in `sources`. Each of these tasks is runnable, since `AppendToTaskQueue` takes no task
+of a document that is not the page's. -/
 def runnable (tasks : List (Task M)) : List Name → (index : Nat) → List Choice
   | [], _ => []
   | source :: rest, i => match hasTask source tasks with
     | true => .nextTask i :: runnable tasks rest (i + 1)
     | false => runnable tasks rest (i + 1)
 
-/-- When a timer's time comes, in nanoseconds: *startTime* plus *milliseconds*. -/
-def Timer.due (t : Timer M) : Nat := t.start + t.milliseconds * 1000000
+/-- Whether steps that started when there were `since` pieces of work may queue their task now: nothing that waits in its queue
+was there before them. -/
+def mayQueue (source : Name) (since : Nat) : List (Task M) → Bool
+  | [] => true
+  | t :: ts => match Nat.beq t.source source && Nat.blt t.made since with
+    | true => false
+    | false => mayQueue source since ts
 
-/-- Whether an older timer goes first: “Wait until any invocations of this algorithm that had the same
-global and orderingIdentifier, that started before this one, and whose milliseconds is less than or equal
-to this one's, have completed.” (HTML §8.7) -/
-def waitsFor (t : Timer M) : List (Timer M) → Bool
+/-- When a timer's time comes, in nanoseconds. The numeral comes first, because the kernel multiplies by recursion on the second
+factor when the other one is not a numeral. -/
+def due (start milliseconds : Nat) : Nat := start + 1000000 * milliseconds
+
+/-- Whether an older timer goes first: “Wait until any invocations of this algorithm that had the same global and
+orderingIdentifier, that started before this one, and whose milliseconds is less than or equal to this one's, have completed.”
+(HTML §8.7, run steps after a timeout, step 4.2) -/
+def waitsFor (ordering : Utf16) (milliseconds : Nat) : (older : List (Parallel M)) → Bool
   | [] => false
-  | o :: older => match decide (o.ordering = t.ordering) && Nat.ble o.milliseconds t.milliseconds with
-    | true => true
-    | false => waitsFor t older
-
-/-- The timers that may fire now. `older` are the ones set before those that are left. -/
-def firing (clock : Nat) : (older : List (Timer M)) → List (Timer M) → List Choice
-  | _, [] => []
-  | older, t :: ts => match Nat.ble (Timer.due t) clock && !waitsFor t older with
-    | true => .timerFires t.key :: firing clock (t :: older) ts
-    | false => firing clock (t :: older) ts
+  | o :: older => match o.waiting with
+    | .timer ordering' _ milliseconds' => match decide (ordering' = ordering) && Nat.ble milliseconds' milliseconds with
+      | true => true
+      | false => waitsFor ordering milliseconds older
+    | _ => waitsFor ordering milliseconds older
 
 /-- The responses the scenario's server has for a request; none when no route is for it. -/
 def answers (method url : Utf16) : List Route → List ResponseSpec
@@ -129,49 +173,86 @@ def answers (method url : Utf16) : List Route → List ResponseSpec
     | true => r.responses
     | false => answers method url rs
 
-/-- The responses that may arrive now. -/
-def arriving (server : List Route) : List (OpenRequest M) → List Choice
-  | [] => []
-  | r :: rs => (answers r.method r.url server).map (.response r.id) ++ arriving server rs
+/-- Whether steps with this number run in parallel. -/
+def isInUse (id : Nat) : List (Parallel M) → Bool
+  | [] => false
+  | p :: ps => Nat.beq p.id id || isInUse id ps
 
-/-- The user events that may happen now. -/
+/-- How steps in parallel may go on now, when their task may be queued. -/
+def goingOn (s : State M) (older : List (Parallel M)) (p : Parallel M) : List Choice :=
+  match p.waiting with
+  | .timer ordering start milliseconds =>
+    match Nat.ble (due start milliseconds) s.clock && !waitsFor ordering milliseconds older with
+    | true => [.timerFires p.id]
+    | false => []
+  | .request method url => (answers method url s.server).map (.response p.id)
+  | .time | .user | .task none => [.goesOn p.id]
+  | .task (some id) => match isInUse id s.parallel with
+    | true => []
+    | false => [.goesOn p.id]
+
+/-- What the steps in parallel may do now. `older` are the ones that started before those that are left. -/
+def arriving (s : State M) : (older : List (Parallel M)) → List (Parallel M) → List Choice
+  | _, [] => []
+  | older, p :: ps => match mayQueue p.source p.since s.tasks with
+    | true => goingOn s older p ++ arriving s (p :: older) ps
+    | false => arriving s (p :: older) ps
+
+/-- Whether something that the user began is not over: the button of the mouse is down. -/
+def isUserBusy : List (Parallel M) → Bool
+  | [] => false
+  | p :: ps => match p.waiting with
+    | .user => true
+    | _ => isUserBusy ps
+
+/-- The user events that may happen now. The user does one thing after the other. -/
 def happening : List (UserEvent × Nat) → List Choice
   | [] => []
   | (ev, n) :: evs => match n with
     | 0 => happening evs
     | _ + 1 => .userEvent ev :: happening evs
 
-/-- The first time after the clock at which a waiting timer comes due. -/
-def nextDue (clock : Nat) : List (Timer M) → Option Nat
+/-- The first time after the clock at which a timer comes due. -/
+def nextDue (clock : Nat) : List (Parallel M) → Option Nat
   | [] => none
-  | t :: ts => match Nat.ble (Timer.due t) clock, nextDue clock ts with
-    | true, next => next
-    | false, none => some (Timer.due t)
-    | false, some n => some (match Nat.ble (Timer.due t) n with | true => Timer.due t | false => n)
+  | p :: ps => match p.waiting with
+    | .timer _ start milliseconds => match Nat.ble (due start milliseconds) clock, nextDue clock ps with
+      | true, next => next
+      | false, none => some (due start milliseconds)
+      | false, some n => some (match Nat.ble (due start milliseconds) n with | true => due start milliseconds | false => n)
+    | _ => nextDue clock ps
 
-/-- The times the clock may move to: it goes from one timer's time to the next. It may move on while a
-timer that is due has not fired: “Optionally, wait a further implementation-defined length of time.”
-(HTML §8.7, run steps after a timeout, step 4.3) -/
-def ticking (clock : Nat) (timers : List (Timer M)) : List Choice :=
-  match nextDue clock timers with
+/-- The times the clock may move to: it goes from one timer's time to the next. It may move on while a timer that is due has not
+fired: “Optionally, wait a further implementation-defined length of time.” (HTML §8.7, run steps after a timeout, step 4.3) -/
+def ticking (s : State M) : List Choice :=
+  match nextDue s.clock s.parallel with
   | none => []
   | some n => [.now n]
 
-/-- What may happen when the event loop looks for work (spec 020 FR5, spec 014 FR3): a queue with a task
-goes next, a timer fires, a response arrives, the user does something, or the clock moves. When nothing
-may happen, the page is idle and the run is over. -/
+/-- What may happen when the event loop looks for work (spec 020 FR5, spec 014 FR3): a queue with a task goes next, steps in
+parallel go on, the user does something, or the clock moves. The user may have acted at any time, so the task of a user event
+goes before whatever waits in its queue. When nothing may happen, the page is idle and the run is over. -/
 def offers (s : State M) : List Choice :=
-  runnable s.tasks sources 0 ++ firing s.clock [] s.timers ++ arriving s.server s.requests ++
-    happening s.events ++ ticking s.clock s.timers
+  runnable s.tasks sources 0 ++ arriving s [] s.parallel ++
+    (match isUserBusy s.parallel with
+      | true => []
+      | false => happening s.events) ++ ticking s
 
-/-- Every cause that waiting work remembers is in the ledger. -/
+/-- The causes that waiting work remembers, and those that go on later. -/
+def waiting (s : State M) : List CauseId :=
+  s.tasks.map (·.cause) ++ s.microtasks.map (·.cause) ++ s.parallel.map (·.cause) ++ s.returning ++ s.resume.toList
+
+/-- What is true of the state of a page at any time: every cause that it remembers is in the ledger, and no two pieces of work in
+parallel have the same number. -/
 structure Valid (s : State M) : Prop where
-  ledger     : s.ledger.WF
-  tasks      : ∀ t ∈ s.tasks, t.cause < s.ledger.causes.next
-  microtasks : ∀ t ∈ s.microtasks, t.cause < s.ledger.causes.next
-  timers     : ∀ t ∈ s.timers, t.cause < s.ledger.causes.next
-  requests   : ∀ r ∈ s.requests, r.cause < s.ledger.causes.next
-  returning  : ∀ c ∈ s.returning, c < s.ledger.causes.next
+  ledger   : s.ledger.WF
+  waiting  : ∀ c ∈ s.waiting, c < s.ledger.causes.next
+  /-- a number names one piece of work at most -/
+  distinct : (s.parallel.map (·.id)).Nodup
+  made     : ∀ p ∈ s.parallel, p.id < s.made
+
+/-- The work in the microtask queue, the next one first. ECMA-262's jobs are in it: HTML schedules them as microtasks. -/
+def jobs (s : State M) : List (Value M) := s.microtasks.map (·.item)
 
 end State
 end Web

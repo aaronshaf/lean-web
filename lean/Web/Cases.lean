@@ -1,11 +1,12 @@
+import Ecma.Meta.Reducible
 import EcmaEngine.Model
 import Web.Ops
 
 /-!
-# Cases for the state of a page
+# Cases for the host of a page
 
-What may happen in a state (spec 020 FR5, FR6, FR8), and what each choice does to it, on states small
-enough to read. The kernel computes every one of them.
+What may happen in a state (spec 020 FR5–FR9), what each choice does to it, and what runs because of what (spec 014 FR4–FR6), on
+states small enough to read. The kernel computes every one of them.
 -/
 
 namespace Web.Cases
@@ -14,157 +15,368 @@ open Ecma Host State
 
 abbrev M : Model := EcmaEngine.model .v8
 
-/-- Work whose steps do not matter here. -/
-def work (cause : CauseId := 0) : Work M := ⟨.undefined, cause⟩
+def task (source : Name) (cause : CauseId := 0) (made : Nat := 0) : Task M := ⟨⟨.undefined, cause⟩, source, made⟩
 
-def task (source : Name) (cause : CauseId := 0) : Task M := ⟨work cause, source, none⟩
+/-- Steps in parallel whose work does not matter here. -/
+def parallel (id : Nat) (waiting : Waiting) (source : Name := n%"timer task source") (cause : CauseId := 0) (since : Nat := 0) :
+    Parallel M :=
+  ⟨⟨.undefined, cause⟩, id, since, source, waiting⟩
 
-def timer (key milliseconds : Nat) (start : Nat := 0) (cause : CauseId := 0) : Timer M :=
-  ⟨work cause, key, u%"setTimeout", start, milliseconds⟩
+def timer (id milliseconds : Nat) (start : Nat := 0) (cause : CauseId := 0) : Parallel M :=
+  parallel id (.timer u%"setTimeout/setInterval" start milliseconds) (cause := cause)
 
 def ms (n : Nat) : Nat := n * 1000000
+
+/-- What a state offers, without the work itself. -/
+def offered (s : State M) : List Choice := s.offers
+
+/-! ## In the kernel
+
+Proofs about pages compute with the host in the kernel (spec 011 FR14). -/
+
+kernel_reducible Web.environment, Web.State.offers, Web.need
+
+/-! ## Names -/
+
+/-- Every operation, with arguments of its types. Programs call them by these names (`docs/notation.md`). -/
+def operations : List (Name × List (Value M)) :=
+  let s : Value M := .str (M.strLit u%"")
+  let n : Value M := .math 0
+  let b : Value M := .bool true
+  let source : Value M := .enum n%"timer task source"
+  [(n%"NextWork", []), (n%"IsAnyTaskRunnable", []), (n%"TheChosenTaskQueue", []), (n%"TakeTheFirstRunnableTask", [source]),
+   (n%"AppendToTaskQueue", [source, .record 0]), (n%"EnqueueAMicrotask", [.record 0]), (n%"HasAMicrotask", []),
+   (n%"DequeueAMicrotask", []), (n%"StartATimer", [n, s, n, .undefined]), (n%"InParallel", [source, .undefined]),
+   (n%"TheUserGoesOn", [.undefined]), (n%"WaitForAnAnswer", [.list 0, s, .undefined]),
+   (n%"UnsafeSharedCurrentTime", []), (n%"NewUniqueInternalValue", []), (n%"LogARequest", [s, s, .list 0, s]),
+   (n%"KeepTheCause", [.record 0]), (n%"EnterTheCause", [.record 0]), (n%"LeaveTheCause", []), (n%"EnterTheCauses", [.list 0]),
+   (n%"LogAnError", [.enum n%"exception", .undefined, s]), (n%"ThePageToOpen", []), (n%"KeepTheDocument", [.obj 0]),
+   (n%"UnicodeToASCII", [s, b, b, b, b, b, b, b]), (n%"#currentTime", []), (n%"#random", []), (n%"#registersForCleanup", []),
+   (n%"#hostReferences", [b]), (n%"#garbageToTake", [.list 0])]
+
+/-- Each is there by its name, and with another number of arguments it is not. -/
+theorem operations_by_name :
+    operations.all (fun (name, args) => (own (M := M) name args).isSome) = true ∧
+      operations.all (fun (name, args) => (own (M := M) name (args ++ [.null, .null])).isNone) = true ∧
+      (operations.map (·.1)).Nodup := by decide +kernel
 
 /-! ## Tasks -/
 
 /-- spec 020 FR5: every queue with a task may go next, and a queue without one may not. -/
 theorem next_task_within_rules :
-    ({ tasks := [task n%"timer task source", task n%"DOM manipulation task source"] } :
-    State M).offers = [.nextTask 0, .nextTask 3] := by decide +kernel
+    offered { tasks := [task n%"timer task source", task n%"DOM manipulation task source"] } = [.nextTask 0, .nextTask 3] := by
+  decide +kernel
 
 /-- spec 020 FR5: a queue gives its first task, whatever the other queues hold. -/
 theorem queue_gives_its_first_task :
-    ((takeTask n%"timer task source" [task n%"networking task source" 1,
-      task n%"timer task source" 2, task n%"timer task source" 3]).map fun p =>
-    (p.1.cause, p.2.map (·.cause))) = some (2, [1, 3]) := by decide +kernel
+    ((takeTask n%"timer task source" [task n%"networking task source" 1, task n%"timer task source" 2,
+      task n%"timer task source" 3]).map fun p => (p.1.cause, p.2.map (·.cause))) = some (2, [1, 3]) := by decide +kernel
 
-/-- spec 020 FR5: every task source the environment queues tasks on has a queue of its own. -/
+/-- spec 020 FR5: a task is taken from the queue that was chosen, and from no other. -/
+theorem only_the_chosen_queue_gives_a_task :
+    let s : State M := {
+      tasks := [task n%"timer task source", task n%"networking task source"]
+      turn := .task n%"networking task source" }
+    let stops (source : Name) (s : State M) := match takeTheFirstRunnableTask source 0 M.empty s with
+      | .stop _ => true
+      | _ => false
+    (stops n%"networking task source" s, stops n%"timer task source" s, stops n%"timer task source" { s with turn := .nothing }) =
+      (false, true, true) := by decide +kernel
+
+/-- spec 020 FR5: every task source that a page queues tasks on has a queue of its own. -/
 theorem sources_are_distinct : sources.Nodup := by decide +kernel
+
+/-- The Record of a task of this document, as HTML's “queue a task” makes it. -/
+def taskRecord (document : Value M) : Value M × M.Store :=
+  let (r, σ) := M.alloc M.empty n%"task" [(n%"document", document)]
+  (.record r, σ)
+
+/-- Why an operation stopped, or `none` when it did not. -/
+def stopOf (op : Op M (State M)) (σ : M.Store) (s : State M) : Option Stop :=
+  match op 0 σ s with
+  | .stop why => some why
+  | _ => none
+
+/-- spec 004 FR17, spec 020 FR5: a task of a source or of a document that is not modeled stops the run and says so. A task without
+a document is runnable, and so is one of the page's document. -/
+theorem unknown_tasks_stop :
+    let page : State M := { document := some 7 }
+    let queue (source : Name) (document : Value M) :=
+      let (t, σ) := taskRecord document
+      stopOf (appendToTaskQueue source t) σ page
+    queue n%"rendering task source" .null = some (.unsupported n%"rendering task source") ∧
+      queue n%"timer task source" (.obj 8) = some (.unsupported n%"a task of a document that is not the page's") ∧
+      queue n%"timer task source" (.obj 7) = none ∧ queue n%"timer task source" .null = none := by decide +kernel
+
+/-! ## Steps in parallel -/
+
+/-- spec 020 FR5: steps in parallel wait while something is in their queue that was there before them, and nothing else holds them
+back. -/
+theorem steps_wait_for_older_tasks :
+    let s : State M := { made := 2, tasks := [task n%"networking task source" (made := 1)] }
+    offered { s with parallel := [parallel 5 .time n%"networking task source" (since := 2)] } = [.nextTask 2] ∧
+      offered { s with parallel := [parallel 5 .time n%"networking task source" (since := 1)] } = [.nextTask 2, .goesOn 5] ∧
+      offered { s with parallel := [parallel 5 .time n%"DOM manipulation task source" (since := 2)] } =
+        [.nextTask 2, .goesOn 5] := by
+  decide +kernel
+
+/-- spec 020 FR5: the first task that steps in parallel queue goes next. They queue a second one after it, at any time, and each on
+the source that they were started for. -/
+theorem steps_queue_tasks_in_order :
+    let (t, σ) := taskRecord .null
+    let queue (source : Name) (s : State M) := match appendToTaskQueue source t 0 σ s with
+      | .value _ _ s => some s
+      | _ => none
+    let net := n%"networking task source"
+    let one := queue net { turn := .steps net }
+    let two := one.bind (queue net)
+    let three := two.bind (queue net)
+    let offered (s : Option (State M)) := (s.map fun s => offered { s with turn := .nothing }).getD []
+    (one.map (·.turn), offered one, offered two, offered three) =
+        (some (.more net none), [.nextTask 2], [.nextTask 2, .goesOn 1], [.nextTask 2, .goesOn 1]) ∧
+      (one.bind (queue n%"timer task source")).isNone = true ∧
+      (queue n%"timer task source" { turn := .steps net }).isNone = true ∧
+      (stopOf nextWork σ { turn := .steps net }).isSome = true := by decide +kernel
 
 /-! ## Timers -/
 
-/-- spec 020 FR6: a timer fires only when its time has come on the clock; until then the clock may
-move to that time. -/
+/-- spec 020 FR6: a timer fires only when its time has come on the clock; until then the clock may move to that time. -/
 theorem timer_fires_only_when_due :
-    ({ timers := [timer 0 10] } : State M).offers = [.now (ms 10)] ∧
-    ({ timers := [timer 0 10], clock := ms 10 } : State M).offers = [.timerFires 0] := by
-  decide +kernel
+    offered { parallel := [timer 0 10] } = [.now (ms 10)] ∧
+      offered { parallel := [timer 0 10], clock := ms 10 } = [.timerFires 0] := by decide +kernel
 
-/-- spec 020 FR6: “Wait until any invocations of this algorithm that had the same global and
-orderingIdentifier, that started before this one, and whose milliseconds is less than or equal to this
-one's, have completed.” The second timer waits for the first, which is as long. -/
+/-- spec 020 FR6: “Wait until any invocations of this algorithm that had the same global and orderingIdentifier, that started
+before this one, and whose milliseconds is less than or equal to this one's, have completed.” The second timer waits for the
+first, which is as long. -/
 theorem equal_timers_fire_in_order :
-    ({ timers := [timer 0 10, timer 1 10], clock := ms 10 } : State M).offers = [.timerFires 0] := by
-  decide +kernel
+    offered { parallel := [timer 0 10, timer 1 10], clock := ms 10 } = [.timerFires 0] := by decide +kernel
 
-/-- spec 020 FR6: a shorter timer set later does not wait for a longer one. -/
+/-- spec 020 FR6: a shorter timer set later does not wait for a longer one, and neither does a timer of another
+*orderingIdentifier*. -/
 theorem shorter_timer_does_not_wait :
-    ({ timers := [timer 0 10, timer 1 5 (ms 1)], clock := ms 10 } : State M).offers =
-      [.timerFires 0, .timerFires 1] := by decide +kernel
+    offered { parallel := [timer 0 10, timer 1 5 (ms 1)], clock := ms 10 } = [.timerFires 0, .timerFires 1] ∧
+      offered { parallel := [timer 0 10, parallel 1 (.timer u%"AbortSignal-timeout" 0 10)], clock := ms 10 } =
+        [.timerFires 0, .timerFires 1] := by decide +kernel
 
 /-- spec 020 FR6: a timer that is due may be late, so the clock may move on to the next one. -/
 theorem due_timer_may_be_late :
-    ({ timers := [timer 0 10, timer 1 5 (ms 6)], clock := ms 10 } : State M).offers =
-      [.timerFires 0, .now (ms 11)] := by decide +kernel
+    offered { parallel := [timer 0 10, timer 1 5 (ms 6)], clock := ms 10 } = [.timerFires 0, .now (ms 11)] := by decide +kernel
+
+/-- Whether a timer with this number stops the run, where three numbers were made and another timer has the second. -/
+def keyStops (key : Nat) : Bool :=
+  (stopOf (startATimer key (M.strLit u%"setTimeout/setInterval") 0 .undefined) M.empty
+    ({ made := 3, parallel := [timer 1 10] } : State M)).isSome
+
+/-- “Let timerKey be a new unique internal value.” (HTML §8.7) A timer with a number that was never made, or that another one has,
+stops the run. -/
+theorem timer_keys_are_new : (keyStops 0, keyStops 1, keyStops 2, keyStops 3) = (false, true, false, true) := by decide +kernel
 
 /-! ## Requests -/
 
-def save : OpenRequest M := ⟨work 1, 0, u%"GET", u%"/save"⟩
+def save : Parallel M := parallel 0 (.request u%"GET" u%"https://a.example/save") n%"networking task source" (cause := 1)
 
 def ok : ResponseSpec := .response { status := 200, statusText := "OK".toUTF8 }
 
-/-- spec 020 FR9: an open request may be answered with each response of its route, and with nothing
-else. -/
+/-- spec 020 FR9: a request may be answered with each response of its route, and with nothing else. -/
 theorem response_answers_open_request :
-    ({ requests := [save], server := [⟨u%"GET", u%"/save", [ok, .networkError]⟩,
-        ⟨u%"GET", u%"/other", [ok]⟩] } : State M).offers =
-      [.response 0 ok, .response 0 .networkError] := by decide +kernel
+    offered { parallel := [save], server := [⟨u%"GET", u%"https://a.example/save", [ok, .networkError]⟩,
+        ⟨u%"GET", u%"https://a.example/other", [ok]⟩] } = [.response 0 ok, .response 0 .networkError] := by decide +kernel
 
-/-- spec 020 FR9: a request the server model has no route for stays open. -/
+/-- spec 020 FR9: a request that the server model has no route for stays open. -/
 theorem no_route_no_response :
-    ({ requests := [save], server := [⟨u%"POST", u%"/save", [ok]⟩] } : State M).offers = [] := by
-  decide +kernel
+    offered { parallel := [save], server := [⟨u%"POST", u%"https://a.example/save", [ok]⟩] } = [] := by decide +kernel
+
+/-- The bytes that a value of the algorithms holds, and those in its elements. -/
+def bytesIn (σ : M.Store) (v : Value M) : List Nat := (bytesOf σ v).getD [999]
+
+/-- spec 020 FR9: a response is handed over in byte sequences: its status message, the names and values of its headers, and a body
+of any bytes. -/
+theorem response_is_bytes :
+    let r : Response := {
+      status := 404, statusText := "Not Found".toUTF8, headers := [("X".toUTF8, ⟨#[0xE9]⟩)], body := ⟨#[0, 255, 0xC3]⟩ }
+    (match answer (M := M) (.response r) M.empty with
+      | (.record r, σ) =>
+        let headers := match M.field σ r n%"headers" with
+          | .list l => (M.elems σ l).map fun
+            | .list pair => (M.elems σ pair).map (bytesIn σ)
+            | _ => []
+          | _ => []
+        (bytesIn σ (M.field σ r n%"status message"), headers, bytesIn σ (M.field σ r n%"body"))
+      | _ => ([], [], [])) =
+      ([0x4E, 0x6F, 0x74, 0x20, 0x46, 0x6F, 0x75, 0x6E, 0x64], [[[0x58], [0xE9]]], [0, 255, 0xC3]) := by decide +kernel
 
 /-! ## User events -/
 
 /-- spec 020 FR7: an event happens as often as the scenario allows, and then no more. -/
 theorem events_run_out :
     let s : State M := { events := [(.click "#go", 1)] }
-    s.offers = [.userEvent (.click "#go")] ∧
-      (happen M.empty s (.userEvent (.click "#go"))).2.2.offers = [] := by
+    offered s = [.userEvent (.click "#go")] ∧ offered (happen M.empty s (.userEvent (.click "#go"))).2.2 = [] := by
   decide +kernel
 
+/-- spec 020 FR7: the user does one thing after the other: while the button is down, no other event begins, but the page goes on. -/
+theorem user_does_one_thing_at_a_time :
+    offered {
+      events := [(.click "#go", 2)]
+      tasks := [task n%"timer task source"]
+      parallel := [parallel 4 .user n%"user interaction task source"] } = [.nextTask 3, .goesOn 4] := by decide +kernel
+
 /-- A page where nothing is left to happen is idle: no choice is allowed. -/
-theorem idle_page : ({} : State M).offers = [] := by decide +kernel
+theorem idle_page : offered {} = [] := by decide +kernel
 
 /-! ## Causes -/
 
-/-- A ledger where the code of cause 1 runs. -/
-def ledger : Ledger := (Ledger.start.begin (.userEvent (.click "#go")) [])
+/-- A ledger where the code of a click runs, which is cause 1. Cause 0 is the load. -/
+def ledger : Ledger := Ledger.start.begin (.userEvent (.click "#go")) []
+
+/-- The same, and then a timer of nobody runs, which is cause 2. -/
+def later : Ledger := ledger.begin (.timer 0) []
+
+/-- Which of the first causes are ancestors of the running one. -/
+def because (s : State M) (n : Nat := 3) : List CauseId :=
+  (List.range n).filter fun c => s.ledger.causes.isCausedBy s.ledger.current c
 
 /-- spec 014 FR4: what a timer runs, runs because of the code that set it. -/
 theorem cause_of_timer :
-    let s : State M := { ledger, timers := [timer 0 10 0 1], clock := ms 10 }
-    let l := (happen M.empty s (.timerFires 0)).2.2.ledger
-    l.causes.isCausedBy l.current 1 = true := by decide +kernel
+    let s : State M := { ledger := later, parallel := [timer 0 10 0 1], clock := ms 10 }
+    because (happen M.empty s (.timerFires 0)).2.2 = [1] := by decide +kernel
 
 /-- spec 014 FR4: what a response runs, runs because of the code that made the request. -/
 theorem cause_of_response :
-    let s : State M := { ledger, requests := [save] }
-    let l := (happen M.empty s (.response 0 .networkError)).2.2.ledger
-    l.causes.isCausedBy l.current 1 = true := by decide +kernel
+    because (happen M.empty { ledger := later, parallel := [save] } (.response 0 .networkError)).2.2 = [1] := by decide +kernel
 
 /-- spec 014 FR4: what a user event runs has no earlier cause. -/
 theorem cause_of_event :
-    let s : State M := { ledger, events := [(.click "#go", 1)] }
-    let l := (happen M.empty s (.userEvent (.click "#go"))).2.2.ledger
-    l.causes.isCausedBy l.current 0 = false ∧ l.causes.isCausedBy l.current 1 = false := by
+    because (happen M.empty { ledger := later, events := [(.click "#go", 1)] } (.userEvent (.click "#go"))).2.2 = [] := by
   decide +kernel
 
-/-- spec 014 FR4, FR6: a callback runs because of the code that calls it and of the code that registered
-it, and the code after it runs because of its own cause again. -/
-theorem cause_of_listener :
-    let l : Ledger := ledger.begin (.timer 0) []
-    let s : State M := { ledger := l }
-    (match prepareCallback (Jobs.causeValue 1) 0 M.empty s with
-      | .value _ σ s => s.ledger.causes.isCausedBy s.ledger.current 1 &&
-          s.ledger.causes.isCausedBy s.ledger.current 2 &&
-          (match cleanUpCallback 0 σ s with
-            | .value _ _ s => Nat.beq s.ledger.current 2
-            | _ => false)
-      | _ => false) = true := by decide +kernel
+/-- spec 014 FR4: when the user goes on with a click, it is the same click. -/
+theorem cause_of_the_rest_of_an_event :
+    because (happen M.empty { ledger := later, parallel := [parallel 0 .user n%"user interaction task source" (cause := 1)] }
+      (.goesOn 0)).2.2 = [1] := by decide +kernel
 
-/-- spec 014 FR4, FR6: a promise job runs because of the code that settled the promise and of the code
-that registered the reaction, whatever runs when the queue is emptied. -/
+/-- spec 014 FR4: a task runs because of the code that queued it, whatever ran in between. -/
+theorem cause_of_task :
+    (match takeTheFirstRunnableTask n%"timer task source" 0 M.empty
+        { ledger := later, tasks := [task n%"timer task source" 1], turn := .task n%"timer task source" } with
+      | .value _ _ s => because s
+      | _ => [999]) = [1] := by decide +kernel
+
+/-- What a chain of operations does, one after the other. The last value and state; `none` when one stops. -/
+def after (op : Op M (State M)) : Option (Value M × M.Store × State M) → Option (Value M × M.Store × State M)
+  | some (_, σ, s) => match op 0 σ s with
+    | .value v σ s => some (v, σ, s)
+    | _ => none
+  | none => none
+
+/-- The same state, with other code running. -/
+def running (l : Ledger → Ledger) : Option (Value M × M.Store × State M) → Option (Value M × M.Store × State M)
+  | some (v, σ, s) => some (v, σ, { s with ledger := l s.ledger })
+  | none => none
+
+/-- A Record in a new store, in the state where the code of the click runs. -/
+def registered : Value M × Option (Value M × M.Store × State M) :=
+  let (r, σ) := M.alloc M.empty n%"callback" []
+  (.record r, some (.undefined, σ, { ledger }))
+
+/-- What the running code is because of, after some operations. -/
+def becauseOf (r : Option (Value M × M.Store × State M)) : List CauseId :=
+  match r with
+  | some (_, _, s) => because s
+  | none => [999]
+
+/-- spec 014 FR4, FR6: a callback runs because of the code that calls it and of the code that registered it, and the code after it
+runs because of its own cause again. The click registers it, the timer calls it. -/
+theorem cause_of_listener :
+    let (callback, start) := registered
+    let called := after (enterTheCause callback) (running (fun _ => later) (after (keepTheCause callback) start))
+    becauseOf called = [1, 2] ∧ becauseOf (after leaveTheCause called) = [2] := by decide +kernel
+
+/-- A callback that keeps no cause was not registered through `KeepTheCause`: an error in the transcription, which stops the run. -/
+theorem unkept_callback_stops : (after (enterTheCause registered.1) registered.2).isNone = true := by decide +kernel
+
+/-- spec 014 FR4, FR6: a promise job runs because of the code that settled the promise and of the code that registered the
+reaction, whatever runs when the queue is emptied, and the code after the checkpoint runs because of its own cause again. The
+click registers the reaction, the timer settles the promise, and the load empties the queue. -/
 theorem cause_of_promise_job :
-    -- the load (0), a click whose code registers the reaction (1), a timer whose code settles it (2)
-    let l : Ledger := ledger.begin (.timer 0) []
-    let registered : State M := { ledger := l.enter 1 }
-    (match hooks.makeJobCallback .undefined 0 M.empty registered with
-      | .value callback σ s => match enqueuePromiseJob .undefined .null 1 σ { s with ledger := l } with
-        | .value _ σ s => match dequeueMicrotask 2 σ { s with ledger := l.enter 0 } with
-          | .value _ σ s => match hooks.callJobCallback callback .undefined .undefined 3 σ s with
-            | .call _ _ _ s => (s.ledger.causes.isCausedBy s.ledger.current 1,
-                s.ledger.causes.isCausedBy s.ledger.current 2,
-                s.ledger.causes.isCausedBy s.ledger.current 0)
-            | _ => (false, false, true)
-          | _ => (false, false, true)
-        | _ => (false, false, true)
-      | _ => (false, false, true)) = (true, true, false) := by decide +kernel
+    let (callback, start) := registered
+    let settled := after (enqueueAMicrotask .undefined) (running (fun _ => later) (after (keepTheCause callback) start))
+    let job := after dequeueAMicrotask (running (·.enter 0) settled)
+    let called := after (enterTheCause callback) job
+    becauseOf job = [2] ∧ becauseOf called = [1, 2] ∧
+      becauseOf (after hasAMicrotask (after leaveTheCause called)) = [0] := by decide +kernel
+
+/-- spec 014 FR6: the event for rejected promises is because of the code that rejected each of them. -/
+theorem cause_of_rejections :
+    let (promise, start) := registered
+    let list := match after (keepTheCause promise) start with
+      | some (_, σ, s) => match newList [promise] σ with
+        | (.list l, σ) => some (l, some (.undefined, σ, { s with ledger := later }))
+        | _ => none
+      | none => none
+    (match list with
+      | some (l, r) => (becauseOf (after (enterTheCauses l) r), becauseOf (after leaveTheCause (after (enterTheCauses l) r)))
+      | none => ([999], [999])) = ([1], [2]) := by decide +kernel
 
 /-! ## Effects -/
 
-/-- spec 020 FR8: a request is in the effects log when it leaves the page, with its cause. -/
+/-- spec 020 FR8: a request is in the effects log when it leaves the page, with its cause and its step. -/
 theorem request_logs_effect :
-    let s : State M := { ledger }
-    (match startRequest (.fetch "" "fetch") (M.strLit u%"GET") (M.strLit u%"/save") .undefined 7 M.empty s with
-      | .value _ _ s => s.ledger.effects.map fun e => (e.effect, e.cause, e.step)
-      | _ => []) = [(.request (.fetch "" "fetch") "GET" "/save", 1, 7)] := by decide +kernel
+    (match newBytes "GET".toUTF8 M.empty with
+      | (method, σ) =>
+        match logARequest (M.strLit u%"") (M.strLit u%"fetch") method (M.strLit u%"https://a.example/save") 7 σ { ledger } with
+        | .value _ _ s => s.ledger.effects.map fun e => (e.effect, e.cause, e.step)
+        | _ => []) = [(.request (.fetch "" "fetch") "GET" "https://a.example/save", 1, 7)] := by decide +kernel
+
+/-- A *TypeError* object with the message "bad", in a new store. Its class is a property of its prototype, which is given. -/
+def typeError (name : Property M.toSorts) : Value M × M.Store :=
+  let (proto, σ) := M.alloc M.empty n%"ordinary object" [(n%"Prototype", .null)]
+  let σ := M.setProp σ proto (.str (M.strLit u%"name")) name
+  let (error, σ) := M.alloc σ n%"ordinary object" [(n%"Prototype", .obj proto), (n%"ErrorData", .undefined)]
+  (.obj error, M.setProp σ error (.str (M.strLit u%"message")) (.data (.str (M.strLit u%"bad")) true false true))
+
+/-- What the log has of an error, with its cause. -/
+def loggedErrors (kind : Name) (thrown : Value M × M.Store) (string : Utf16) : List (ErrorKind × String × String × CauseId) :=
+  match logAnError kind thrown.1 (M.strLit string) 7 thrown.2 { ledger } with
+  | .value _ _ s => s.ledger.errors.map fun e => (e.kind, e.name, e.message, e.cause)
+  | _ => []
+
+/-- spec 014 FR8: an error that nothing caught is reported with its class and its message, and a thrown value that is no object as
+its String. -/
+theorem reports_say_what_was_thrown :
+    let named (s : Utf16) : Property M.toSorts := .data (.str (M.strLit s)) true false true
+    loggedErrors n%"exception" (typeError (named u%"TypeError")) u%"" = [(.exception, "TypeError", "bad", 1)] ∧
+      loggedErrors n%"exception" (typeError (.accessor .undefined .undefined false true)) u%"" =
+        [(.exception, "(not known: no String in a data property)", "bad", 1)] ∧
+      loggedErrors n%"rejection" (.str (M.strLit u%"no"), M.empty) u%"no" = [(.rejection, "", "no", 1)] ∧
+      loggedErrors n%"other" (.null, M.empty) u%"null" = [] := by decide +kernel
+
+/-! ## Garbage -/
+
+/-- spec 013 FR5: the page refers to the work that waits and to its document, so nothing that it still uses is garbage. -/
+theorem page_refers_to_its_work :
+    let object (r : Ref) : Work M := ⟨.obj r, 0⟩
+    (({ tasks := [⟨object 1, n%"timer task source", 0⟩], microtasks := [object 2], document := some 4
+        parallel := [{ object 3 with id := 0, since := 0, source := n%"timer task source", waiting := .time }] } :
+      State M).values.flatMap (·.refs)) = [1, 2, 3, 4] := by decide +kernel
+
+/-- spec 013 FR5: a page is asked for its garbage when it asks a WeakRef for its target. Between two tasks it is asked only once it
+has registered something, since a collection can be seen there only through the callbacks of FinalizationRegistries. -/
+theorem garbage_between_tasks :
+    let isAsked (requested : Bool) (s : State M) := match hostReferences (.bool requested) 0 M.empty s with
+      | .value (.enum _) _ _ => false
+      | .value _ _ _ => true
+      | _ => false
+    let page : State M := {}
+    let registered := match registersForCleanup 0 M.empty page with
+      | .value _ _ s => s
+      | _ => page
+    (isAsked false page, isAsked true page, isAsked false registered, isAsked true registered) = (true, false, true, true) := by
+  decide +kernel
 
 /-! ## Text -/
 
-/-- Encoding §4.2: a surrogate pair is one character, and a lone surrogate is U+FFFD. -/
+/-- Infra §4.7: a surrogate pair is one character, and a lone surrogate is U+FFFD. -/
 theorem characters_of_surrogates :
-    characters [0x61, 0xD83D, 0xDE00, 0xD83D, 0x62, 0xDE00] =
-      ['a', '😀', '\uFFFD', 'b', '\uFFFD'] := by decide +kernel
+    characters [0x61, 0xD83D, 0xDE00, 0xD83D, 0x62, 0xDE00] = ['a', '😀', '\uFFFD', 'b', '\uFFFD'] := by decide +kernel
 
 end Web.Cases
