@@ -220,6 +220,8 @@ pub fn check(tree: &Tree) -> Vec<Finding> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
     use crate::repo::Repo;
 
@@ -238,6 +240,30 @@ mod tests {
         assert_eq!(inside("subprojects/wasm/specs/016-x/spec.md", "lean/"), None);
         assert_eq!(source_directory("Ecma"), "lean");
         assert_eq!(source_directory("Wasm"), "subprojects/wasm/lean");
+    }
+
+    /// spec 003 FR1: the layout in that spec has everything that is at the root, every crate and every library.
+    #[test]
+    fn the_layout_names_what_there_is() {
+        let tree = Tree::load(&Repo::find().unwrap()).unwrap();
+        let spec = &tree.files["specs/003-repository-and-tooling/spec.md"];
+        let layout = spec.split("```").nth(1).unwrap();
+        let words: BTreeSet<&str> = layout.split_whitespace().collect();
+        let mut missing = BTreeSet::new();
+        for path in tree.files.keys().chain(&tree.binary) {
+            let parts: Vec<&str> = path.split('/').collect();
+            let names = match parts[..] {
+                [file] => vec![file.to_string()],
+                [directory @ ("crates" | "lean"), inside, ..] => {
+                    vec![format!("{directory}/"), format!("{inside}/")]
+                }
+                [".cargo", ..] => vec![path.clone()],
+                [directory, ..] => vec![format!("{directory}/")],
+                [] => vec![],
+            };
+            missing.extend(names.into_iter().filter(|name| !words.contains(name.as_str())));
+        }
+        assert!(missing.is_empty(), "the layout of spec 003 lacks {missing:?}");
     }
 
     /// spec 060 FR3: the tools that read what is committed find it in a sub-project's folder: a spec, a version of

@@ -72,3 +72,38 @@ impl Log {
         std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 003 FR16, spec 004 FR14: what a run has left is read as it was written, a line for each run.
+    #[test]
+    fn the_last_run_can_be_read_again() {
+        let ran = Ran { slices: vec!["a".into()], origin: "commit 1".into(), steps: 7, left: 2 };
+        let run = |test: &str, mode, status, steps| Logged {
+            test: test.into(),
+            mode,
+            status,
+            why: "it \"says\"\nso".into(),
+            steps,
+            seconds: 0.5,
+        };
+        let runs = vec![
+            run("a/b.js", Mode::Strict, Status::Fail, Some(3)),
+            run("a/c", Mode::Only, Status::Crash, None),
+        ];
+        let log = Log { ran, runs };
+        let path = std::env::temp_dir().join(format!("lean-web-log-{}/a.jsonl", std::process::id()));
+        log.write(&path).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+        assert_eq!(text.lines().count(), 3);
+        assert_eq!(
+            text.lines().nth(1).unwrap(),
+            r#"{"test":"a/b.js","mode":"strict","status":"fail","why":"it \"says\"\nso","steps":3,"seconds":0.5}"#
+        );
+        assert_eq!(Log::read(&text).unwrap(), log);
+        assert!(Log::read("").is_err());
+    }
+}

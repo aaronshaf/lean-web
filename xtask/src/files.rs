@@ -32,6 +32,7 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     let versions = Versions::load(&repo.root).context("reading the versions of the inputs")?;
     let names = versions.inputs().flat_map(|(_, input)| input.versions.keys().map(String::as_str)).collect();
     let mut findings = check(tree);
+    findings.extend(check_dependencies(tree)?);
     findings.extend(layout::check(tree));
     findings.extend(own_suites::check(tree, &versions)?);
     findings.extend(own_comparisons::check(tree, &versions)?);
@@ -40,6 +41,39 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     findings.extend(check_versions(tree, &names));
     let sets = versions.sets().map(|set| (set.name, set.picks().map(|(_, version, _)| version).collect()));
     findings.extend(check_expectations(tree, &sets.collect()));
+    Ok(findings)
+}
+
+/// The spec whose FR5 lists the crates from outside, and how that list starts.
+const OUTSIDE: (&str, &str) = ("specs/003-repository-and-tooling/spec.md", "  - **Crates from outside.**");
+
+/// A crate that is not ours is one that spec 003 FR5 lists. The workspace says once which there are and in which version,
+/// and its members take them from there. A crate of ours has a path instead, in the workspace or where it is used.
+fn check_dependencies(tree: &Tree) -> Result<Vec<Finding>> {
+    let (spec, start) = OUTSIDE;
+    let listed = tree.files.get(spec).and_then(|text| text.lines().find(|line| line.starts_with(start)));
+    let listed: BTreeSet<&str> = listed.unwrap_or_default().split('`').skip(1).step_by(2).collect();
+    let mut findings = Vec::new();
+    for (path, text) in tree.under("", "Cargo.toml") {
+        let manifest: toml::Table = text.parse().with_context(|| format!("reading {path}"))?;
+        let of_workspace = manifest.get("workspace").and_then(|table| table.get("dependencies"));
+        let kinds = ["dependencies", "dev-dependencies", "build-dependencies"];
+        let of_crate = kinds.iter().filter_map(|kind| manifest.get(*kind)).map(|table| (table, false));
+        for (table, is_workspace) in of_workspace.map(|table| (table, true)).into_iter().chain(of_crate) {
+            for (name, entry) in table.as_table().into_iter().flatten() {
+                let says = |key: &str| entry.get(key).is_some();
+                let wrong = match is_workspace {
+                    true if says("path") || listed.contains(name.as_str()) => continue,
+                    true => format!("`{name}` is a crate from outside that spec 003 FR5 does not list"),
+                    false if says("workspace") || says("path") => continue,
+                    false => format!(
+                        "`{name}` has a version of its own: say `{name}.workspace = true` (spec 003 FR5)"
+                    ),
+                };
+                findings.push(Finding::new(path, 0, wrong));
+            }
+        }
+    }
     Ok(findings)
 }
 
@@ -287,6 +321,24 @@ mod tests {
             let tree = Tree::of(&[("tests/expectations/suite/latest.txt", line), ("docs/a.md", "")]);
             assert_eq!(check_expectations(&tree, &sets).len(), usize::from(refused), "{line}");
         }
+    }
+
+    /// spec 003 FR5: a crate from outside is one that the spec lists, and only the workspace says which version of it.
+    #[test]
+    fn crates_from_outside_are_listed() {
+        let spec = "# FR5\n  - **Crates from outside.** Those: `anyhow` (errors), `toml`.\n";
+        let found = |workspace: &str, member: &str| -> Vec<String> {
+            let workspace = format!("[workspace.dependencies]\n{workspace}\n");
+            let member = format!("[package]\nname = \"a\"\n[dependencies]\n{member}\n");
+            let files = [(OUTSIDE.0, spec), ("Cargo.toml", &workspace), ("crates/a/Cargo.toml", &member)];
+            check_dependencies(&Tree::of(&files)).unwrap().iter().map(Finding::to_string).collect()
+        };
+        let none: [String; 0] = [];
+        assert_eq!(found("anyhow = \"1\"\na = { path = \"crates/a\" }", "anyhow.workspace = true"), none);
+        assert!(found("rand = \"1\"", "").concat().contains("`rand` is a crate from outside"));
+        assert!(found("", "anyhow = \"1\"").concat().contains("a version of its own"));
+        assert_eq!(found("", "b = { path = \"../b\" }"), none);
+        assert!(found("rand = \"1\"", "rand = { workspace = true }").len() == 1);
     }
 
     /// spec 003 FR5: every crate forbids `unsafe`, in each file that starts one.

@@ -12,16 +12,17 @@ Where everything lives, how it builds, and the one command line (`cargo xtask`) 
 
 ```
 lean-web/
-  README.md  AGENTS.md  DIFFERENCES.md  LICENSE
+  README.md  AGENTS.md  DIFFERENCES.md  LICENSE  .gitignore
   Cargo.toml  Cargo.lock  rust-toolchain.toml  rustfmt.toml  .cargo/config.toml
                                  the Rust workspace and the `cargo xtask` alias (FR5, FR6)
   specs/                         the specs (this directory's README explains them)
-  docs/                          explanations, prior art, spec issues found (docs/spec-issues/)
+  docs/                          pages for people, some of which checks read (FR15)
   external.toml                  every upstream input and its versions, each pinned (FR7)
   versions.toml                  version sets: one version of each input; `latest` is the default (FR12)
   lakefile.toml  lake-manifest.json  lean-toolchain
                                  the Lean workspace, with no packages (FR3, FR4)
   lean/
+    Protocol/                    JSON, and the loop of a program that answers line by line (spec 004 FR18)
     Ecma/                        L0 language: notation, the transcription's generated code (Gen/),
                                  abstract model and laws, machine, lowering (spec 010, 011)
     EcmaEngine/                  L0 concrete model: binary64, UTF-16, BigInt, stores (spec 011, 012)
@@ -46,23 +47,31 @@ lean-web/
                                  set names, and where it is (FR7, FR12)
     front/                       the TypeScript front end (spec 040)
     notation/                    transcription tools: spec text ↔ notation, generation of Lean (spec 010)
-    conformance/                 test262, WPT, Node, TypeScript-emit and React runners (spec 004)
-    differential/                program generators and the drivers for Node, Chromium, Firefox (spec 004)
+    unicode/                     Lean tables from the Unicode Character Database (spec 012 FR6)
+    conformance/                 what every suite shares, and the runner of each: test262, then WPT, Node,
+                                 TypeScript's emit, React and npm packages (spec 004)
+    differential/                programs that a grammar writes, their comparison with the engines, and what
+                                 each profile prints (spec 004 FR6, FR20)
+    numbers/                     Number arithmetic against Node's, an operation at a time (spec 012 FR10)
     report/                      reading checker and runner output for humans and agents (spec 041)
-  xtask/                         `cargo xtask` (FR6)
+  xtask/                         `cargo xtask` (FR6), and what it reads: landing.toml, the landing map (spec 004
+                                 FR10); public.toml (FR9); lean/Axioms.lean, the program behind `axioms`
   subprojects/                   the sub-projects, a folder each (spec 060): unicode/, compression/, crypto/,
                                  fonts/, raster/, images/, shaders/, codecs/, net/, wasm/; each with its
                                  README.md, specs/, lean/, spec-data/ and tests/
   spec-data/                     the transcriptions, one directory per version: ecma262/<edition>/,
                                  html/<version>/, dom/, fetch/, streams/, url/, encoding/, webidl/, …
                                  (spec 010, 020)
-  tests/                         our own cases, one directory per spec (tests/013-built-ins/…)
+  tests/                         our own cases, one directory per spec (tests/013-built-ins/…), and
+    expectations/<suite>/        what is expected of each suite, its budgets and its skip list (spec 004 Annex A)
+    profiles/                    programs with what each profile prints (spec 004 FR20)
   external/                      fetched upstreams (git-ignored; FR7)
+  target/  .lake/                what cargo, Lake and the tools write (git-ignored; Annex C)
 ```
 
 ## Requirements
 
-- **FR1 — The layout above.** *(review)* Directories MUST follow the layout above; a new top-level directory is a spec change. Each Lean directory is one Lake library with a one-line purpose in `lakefile.toml`.
+- **FR1 — The layout above.** *(review)* Directories MUST follow the layout above; a new top-level directory is a spec change. Each Lean directory is one Lake library with a one-line purpose in `lakefile.toml`, and each directory of `crates/` is one crate with a purpose above. What only a sub-project needs is in its folder (spec 060 FR1).
 - **FR2 — Library dependencies form a fixed graph.** Each Lean library MUST import only the libraries listed for it here; `cargo xtask deps` fails on any other import:
   - The standalone sub-projects (spec 060): `Unicode`, `Compression`, `Crypto`, `Raster` and `Wasm`: none (Lean core and `Std` only). `Fonts`: `Unicode`, `Compression`, `Raster`. `Codecs`: `Raster`. `Images`: `Compression`, `Raster`, `Codecs`. `Shaders`: `Raster`. `Net`: `Compression`, `Crypto`. Each may also import the notation's Lean types once they are a library of their own, `Notation` (spec 060 FR2). Their modules are in their folders, `subprojects/<name>/lean/<Lib>/` (spec 060 FR1).
   - `Protocol`: none. It holds the JSON value with its reader and printer and the loop of a batch runner (spec 004 FR18), written once (spec 002 FR6). `Host`, `Run` and the runner executables of the sub-projects (each in its folder, beside its library) may import it; a sub-project's own library MUST NOT. The modules of such an executable are `<Lib>.Run.*`, which nothing else imports.
@@ -78,20 +87,25 @@ lean-web/
   - `Logic`: `Check` and below (a finished check proves the statement: spec 050 FR10, spec 051 FR8).
   - `Effects`: `Logic` and below. `React`: `Effects`, `Models` and below.
   - `Run`: any library.
-- **FR3 — Lean version.** The workspace MUST pin the latest published stable Lean release in `lean-toolchain` and build with it, and also with slean's toolchain for that release once slean supports it; both are part of the cycle on `main` (spec 004 FR10). Moving to a new release is one commit that moves everything.
+
+- **FR3 — Lean version.** The workspace MUST pin the latest published stable Lean release in `lean-toolchain` and build with it, and also with slean's toolchain for that release once slean supports it; both are part of the cycle on `main` (spec 004 FR10). slean's toolchain MUST be pinned in `external.toml` like every other input. With it the cycle builds every library, checks the axioms, replays every module and runs the suites, and every result MUST equal the one with Lean's own; a difference fails the cycle and names both. Moving to a new release is one commit that moves everything.
 - **FR4 — Only Lean's own library (DEC-4).** Every Lean library MUST use only what ships with the pinned Lean toolchain: `Init` (imported by default), `Std`, and `Lean` (only in modules under a `Meta/` or `Tactic/` directory, for tactics and code generation). There MUST NOT be any Lake package dependency (no Mathlib, Batteries, Aesop or any other package): `lake-manifest.json` lists no packages.
-- **FR5 — Rust workspace.** Tools MUST be crates in one Cargo workspace with a pinned toolchain (`rust-toolchain.toml`) and `Cargo.lock` committed. `#![forbid(unsafe_code)]` in every crate.
-- **FR6 — `cargo xtask` is the one command line.** It MUST provide at least:
-  - `spec-check` (specs/README.md), `deps` (FR2), `public-check` (FR9);
-  - `fetch` (FR7), `gen` (regenerate everything generated; FR8), `build`;
-  - `conformance <suite> [slice]` for `test262`, `wpt`, `node`, `ts-emit`, `react`, `npm` (spec 004);
-  - `differential <target>` for `node`, `spidermonkey`, `javascriptcore`, `chromium`, `firefox` (spec 004 FR6);
-  - `profiles` (what each profile prints, and its engine; spec 002 FR1, spec 012 FR8);
-  - `axioms` (spec 005 FR2), `replay` (`leanchecker` on every module; spec 005 FR3);
-  - `pre-push` (format, the checks above that are fast, a type check of every target, the commit message rules of spec 002 FR7 and FR15), `full-check` (`--landing`, `--cycle`, `--release`; spec 004 FR10), `land`;
-  - `bench <scenario>` (spec 004 FR12), `layers --check` (spec 001 FR1).
-  Each subcommand has a `--help` that names the spec requirement it serves.
-- **FR7 — Pinned upstreams, latest published by default.** Every upstream input (ECMA-262, test262, the web standards of spec 020, WPT, Node and its tests, React and its tests, TypeScript and its test baselines, the bundlers of spec 040 FR11, the npm corpus, Unicode, the time zone database, Chromium, Firefox, WebKit, the shells of SpiderMonkey and JavaScriptCore) MUST be listed in `external.toml` with one or more versions, each with where it comes from, its exact release or commit, its hash and its license, and fetched by `cargo xtask fetch` into `external/<input>/<version>/`. The default version of each input MUST be its latest published version:
+- **FR5 — Rust workspace.** Tools MUST be crates in one Cargo workspace with a pinned toolchain (`rust-toolchain.toml`) and `Cargo.lock` committed. `#![forbid(unsafe_code)]` in every crate. The format of `rustfmt.toml` and `clippy` with every warning refused are part of every landing that touches Rust.
+  - **Crates from outside.** A dependency MUST be listed here, with a license that lets it into an MIT project (MIT, Apache 2.0, BSD, ISC, zlib, Unicode), and the commit that adds it says why the standard library is not enough: `anyhow` (errors with their context), `serde`, `serde_json` and `toml` (the formats of Annexes B and C), `sha2` (the hashes of FR7), `zip` (archives that `tar` does not unpack).
+  - **Reference programs in C and C++** (a rasterizer, a shaper, a decoder that ours is compared with) MUST be built from pinned sources by the crate that uses them, with the machine's compiler, into `target/`, as programs of their own, and only in the cycle and by hand. A landing uses their results on a small corpus, which are kept in `tests/`.
+- **FR6 — `cargo xtask` is the one command line.** Every check and every tool of the repository MUST be a command of `cargo xtask`, and the commands MUST be those of Annex A with the arguments given there. For all of them:
+  - `--help` says what each argument is and which requirements the command serves. An argument that is not declared is an error (spec 002 FR13).
+  - They work from any directory of the checkout, on what is checked out, with changes that are not committed yet, unless Annex A says otherwise.
+  - The exit status is 0 when what was asked for holds, 1 when the command ran and found something wrong, and 2 when it could not run, or could not do all of it.
+  - What is wrong is printed as `<path>:<line>: <message>`, and every check prints how much it looked at, so that one that looked at nothing is seen.
+  - A check made of others runs them all, also after one has failed, and ends with a table: how each ended, how long it took, and its largest process with its memory.
+  - None writes into the checkout except `gen`, `fetch` and `versions`, into places that git ignores, and the options whose purpose is to write what gets committed, `--update`, `corpus --pick` and `conformance wpt --record`, each into the files that it is about. Results, logs and finds go to `target/` (Annex C).
+  - Only `fetch`, `versions` (which fetches the inputs of every set), `corpus`, `conformance wpt --record` (which runs the suite's own server) and `land` use the network, besides cargo and elan for what `Cargo.lock` and the toolchain files pin. `curl` and `git` take a proxy from the environment as they always do.
+  - What runs at once is as much as there are processors, and as the free memory holds, counting what a container still leaves. `LEAN_WEB_MEMORY=<megabytes>` says that there is less.
+  - `--versions <set>` names the version set where a command reads one (FR12), and `--base <rev>` the commit that a branch is compared with, which is where it left `origin/main` unless said.
+
+  Somebody who uses lean-web on their own program needs none of this: their command line is `lean-web` (spec 041).
+- **FR7 — Pinned upstreams, latest published by default.** Every upstream input (standards, conformance suites and test vectors, engines and browsers, Node, React, TypeScript, the bundlers of spec 040 FR11, the npm corpus, reference implementations, fonts and media files that tests use, and data such as Unicode's and the time zones) MUST be listed in `external.toml` in the form of Annex B, with one or more versions, each with where it comes from, its exact release or commit, its hash and its license, and fetched by `cargo xtask fetch` into `external/<input>/<version>/`. A version comes by https only, is put in place only when all of it is there and has the hash, and is never changed afterwards. The default version of each input MUST be its latest published version:
   - ECMA-262: the latest published edition;
   - each WHATWG standard: its latest published Review Draft; each W3C standard: its latest published version;
   - Node, React, TypeScript, the bundlers, Chromium, Firefox, WebKit, SpiderMonkey's shell, and Lean (FR3): the latest stable release;
@@ -99,24 +113,27 @@ lean-web/
   - Unicode and the time zone database: the latest published version;
   - test262 and WPT, which have no releases: the newest commit on the day the default moves (spec 004 FR16).
   Nothing is fetched from a moving branch at build or test time. `cargo xtask fetch --latest` MUST report every input whose default is no longer its latest published version. An input whose server does not keep its versions says so in `external.toml` (`kept-for`): only such a one may be missing, and a check that wants it MUST say that it goes without it. An input that never changes, such as an RFC, says why (`latest = { fixed = "<why>" }`), and one that people read and no command does (`read-by = "people"`) is only fetched when it is named.
-- **FR8 — Generated code.** Generated files MUST live in `Gen/` directories, MUST NOT be edited by hand, and MUST be byte-for-byte reproducible by `cargo xtask gen` from `spec-data/` and `external/`. Generated Lean is not committed; `cargo xtask gen --check` verifies that generation is deterministic and that the transcription round-trips (spec 010 FR3).
-- **FR9 — The public check.** `cargo xtask public-check` MUST refuse added lines, file names and messages of any commit of the branch, and of what is not committed yet, that contain an entry of a private word list read from a path outside the repository, and MUST refuse to run without that list rather than pass. `--history` MUST do the same for every commit there is. Strings that are public although an entry matches in them are listed in `xtask/public.toml`, each with its reason; a match passes only inside such a string standing by itself.
+- **FR8 — Generated code.** Generated files MUST live in `Gen/` directories, MUST NOT be edited by hand, and MUST be byte-for-byte reproducible by `cargo xtask gen` from `spec-data/` and `external/`. Generated Lean is not committed; `cargo xtask gen --check` verifies that generation is deterministic and that the transcription round-trips (spec 010 FR3). A generator is a crate with one program: `<package> gen` writes, `<package> gen --check` checks what it has written, and `<package> gen --coverage`, for one that transcribes a standard, lists the clauses that the standard has and says which are not transcribed; each exits as FR6 says. Each writes one `Gen/` directory that no other writes, and `cargo xtask gen` removes what none of them writes, such as the files of another branch.
+- **FR9 — The public check.** `cargo xtask public-check` MUST refuse added lines, file names and messages of any commit of the branch, and of what is not committed yet, that contain an entry of a private word list read from a path outside the repository (Annex B; the environment variable `LEAN_WEB_PRIVATE_WORDS` names it), and MUST refuse to run without that list rather than pass. Authors and committers count as part of the message, and binary files are read as text. A finding names the line of the list, never the entry. `--history` MUST do the same for every commit there is. Strings that are public although an entry matches in them are listed in `xtask/public.toml`, each with its reason; a match passes only inside such a string standing by itself.
 - **FR10 — GitHub Actions only for releases.** *(review)* No general CI on GitHub: checks run through `cargo xtask` on project machines, and the cycle on `main` runs there (spec 004 FR10). GitHub Actions MAY be used to publish a release.
-- **FR11 — Every check runs from a clean clone.** `git clone` then `cargo xtask fetch && cargo xtask full-check --landing` MUST work on a fresh Linux machine with only the pinned Rust and Lean toolchains installed (Node, Chromium, Firefox and WebKit are fetched by `xtask fetch` for the differential targets, at the version set's versions).
-- **FR12 — Version sets.** `versions.toml` MUST name version sets, each picking one version of every input in `external.toml`. Where the engines bring an input themselves in another version (the Unicode Character Database today), `[<set>.profiles]` names that version, and what answers for a profile uses it (spec 012 FR8). `latest`, made of the default versions of FR7, MUST always exist and is what every command uses unless given `--versions <set>`. A user project MAY name a version set or override single inputs (`node = "22"`) in its configuration (spec 041 FR12).
+- **FR11 — Every check runs from a clean clone.** `git clone` then `cargo xtask fetch && cargo xtask full-check --landing` MUST work on a fresh Linux machine with only the pinned Rust and Lean toolchains installed (Node, Chromium, Firefox and WebKit are fetched by `xtask fetch` for the differential targets, at the version set's versions). `docs/building.md` MUST say what such a machine needs besides them: the system, its programs, and the memory, the disk and the time that the check takes.
+- **FR12 — Version sets.** `versions.toml` MUST name version sets, each picking one version of every input in `external.toml`. Where the engines bring an input themselves in another version (the Unicode Character Database today), `[<set>.profiles]` names that version, and what answers for a profile uses it (spec 012 FR8). `latest`, made of the default versions of FR7, MUST always exist and is what every command uses unless given `--versions <set>`. Its form is that of Annex B. A second set, `previous`, MUST exist from M4 on, with the edition of ECMA-262, the Node release line and the React release before those of `latest`, so that FR13 is held by more than one version. A user project MAY name a version set or override single inputs (`node = "22"`) in its configuration (spec 041 FR12).
 - **FR13 — A version is data, not a fork.** Adding a version of an input MUST add only that version's data and records: its transcription directory (spec 010 FR9, spec 020 FR1), its expectations files (spec 004 FR5), its release record where behavior is not data (spec 021 FR14, spec 053 FR7), and its entry in `external.toml`. Code MUST NOT compare version numbers outside those records; in Rust and Lean code, a string naming a version of `external.toml` MAY appear only in tests and in files named `Release.lean` (what differs between releases of a program) or `Editions.lean` (the editions the Lean side holds). Moving a default to a newly published version is one commit that adds the version, makes it the default and updates the expectations it changes; an older version stays until a decision removes it. `cargo xtask versions --check` MUST build and test every listed version set.
-- **FR14 — Standards' text keeps its own license (DEC-6).** Text copied from a standard (the layout sidecars of spec 010, the standards' own sources) MUST live under `spec-data/<standard>/<version>/` (in a sub-project, its own `spec-data/`, spec 060 FR1) with that standard's copyright notice and license in a `LICENSE.md` there, and nothing else in the repository MAY contain it. The README MUST say the repository is MIT except `spec-data/`. Data or algorithms taken from an implementation rather than a standard (an engine's rasterizer, a decoder's inverse DCT, the modes of a font engine's interpreter) MUST come only from implementations whose licenses allow it (BSD, MIT, Apache 2.0, zlib, the FreeType License, the PSF License, the Unicode License), with their notices in `spec-data/<implementation>/<version>/LICENSE.md` and whatever else their license asks (the PSF License asks for a brief summary of the changes made); a closed implementation MUST only be compared with, never transcribed.
+- **FR14 — Standards' text keeps its own license (DEC-6).** Text copied from a standard (the layout sidecars of spec 010, the standards' own sources) MUST live under `spec-data/<standard>/<version>/` (in a sub-project, its own `spec-data/`, spec 060 FR1) with that standard's copyright notice and license in a `LICENSE.md` there, and nothing else in the repository MAY contain it. The README MUST say the repository is MIT except `spec-data/`. Data or algorithms taken from an implementation rather than a standard (an engine's rasterizer, a decoder's inverse DCT, the modes of a font engine's interpreter) MUST come only from implementations whose licenses allow it (BSD, MIT, Apache 2.0, zlib, the FreeType License, the PSF License, the Unicode License), with their notices in `spec-data/<implementation>/<version>/LICENSE.md` and whatever else their license asks, in the same directory (the PSF License asks for a brief summary of the changes made: `CHANGES.md`); a closed implementation MUST only be compared with, never transcribed.
+- **FR15 — Pages that checks read.** The pages of `docs/`, and those at the root that rules are about, MUST have the forms of Annex D, and what a page links to in the repository MUST be there.
+- **FR16 — The formats.** The files of Annex B MUST be read by one piece of code each, which refuses a key it does not know, an entry that lacks something, and an entry without its reason where one is asked for, and says where. The files of Annex C MUST be written so that a later command can read them without running anything again.
+- **FR17 — The Lean workspace.** `lakefile.toml` MUST declare each library with its source directory and every module in it (`globs = ["<Lib>.+"]`), so that no file is left out for want of an import, and each executable with its root module, called `lean-web-<what>`; `axioms` is the one exception. `autoImplicit` is off. A build MUST fail on any warning, `sorry` among them. A module SHOULD take at most 2 GB of memory and a minute to build, and the same to replay; every build check says which modules took the most.
 
 ## Verification plan
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `review: layout`; `links_lead_somewhere` (what a page links to is where it says) | review, unit |
+| FR1 | `the_layout_names_what_there_is` (every crate, library and file at the root); `review: layout` | unit, review |
 | FR2 | `xtask deps`; `the_graph_is_the_specs`, `imports_outside_the_graph_are_refused` | integration, unit |
 | FR3 | `TODO xtask full-check --cycle` builds with both toolchains | integration |
 | FR4 | `xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`); `external_code_is_refused` | integration, unit |
-| FR5 | `xtask pre-push` (checks `forbid(unsafe_code)` in every crate); `crates_forbid_unsafe_code` | integration, unit |
-| FR6 | `xtask_help_names_specs` | unit |
+| FR5 | `xtask pre-push` (checks `forbid(unsafe_code)` in every crate); `crates_forbid_unsafe_code`, `crates_from_outside_are_listed`; `TODO reference_programs_are_built` | integration, unit |
+| FR6 | `xtask_help_names_specs`, `the_commands_are_those_of_the_spec` (Annex A against the command table: names, arguments, and which are still to be built), `command_names_are_unique_and_listed`, `options_are_read_as_declared`, `unknown_arguments_are_refused`, `help_lists_every_argument`, `steps_fail_late_and_together`, `a_container_has_its_own_memory`; `TODO xtask assumptions`, `TODO xtask corpus`, `TODO xtask counterexample-replay`, `TODO xtask effects`, `TODO xtask land`, `TODO xtask layers`, `TODO xtask open-points`, `TODO xtask overrides`, `TODO xtask owners`, `TODO xtask replay-determinism`, `TODO xtask web-apis` | unit, integration |
 | FR7 | `xtask fetch --verify` (every input at its pinned version, no network at test time); `xtask fetch --latest`; `newest_versions_are_found`, `tree_hash_covers_paths_and_contents`, `incomplete_pins_are_refused`, `only_what_is_not_kept_may_be_gone`, `texts_are_for_people_and_can_be_fixed` | integration, unit |
 | FR8 | `xtask gen --check`; `generators_exist_and_write_ignored_files`, `only_unowned_generated_files_are_left_over`, `a_crate_says_that_it_generates`, `generated_files_are_not_committed`, `modules_are_listed_after_they_are_written` | integration, unit |
 | FR9 | `public_check_refuses_listed_words`, `public_check_reads_every_commit`, `public_check_reads_the_working_tree`, `public_check_refuses_without_list`, `public_strings_let_only_themselves_pass`, `public_strings_switch_no_entry_off` | unit |
@@ -125,6 +142,9 @@ lean-web/
 | FR12 | `versions_toml_has_latest`, `sets_pick_every_input`, `profiles_have_versions_of_their_own`, `cli_takes_versions_flag` | unit |
 | FR13 | `xtask versions --check`; `no_version_checks_outside_records` | integration, unit |
 | FR14 | `xtask spec-data --check` (every version directory has its LICENSE.md); `spec_data_has_licenses`; `review: README license line` | integration, review |
+| FR15 | `links_lead_somewhere`, `the_page_has_every_known_difference`, `corrections_have_a_page_and_fit`; `TODO spec_issues_have_programs`, `TODO xtask open-points --check`, `TODO xtask overrides --check` | unit, integration |
+| FR16 | `versions_toml_has_latest`, `sets_pick_every_input`, `profiles_have_versions_of_their_own`, `incomplete_pins_are_refused`, `texts_are_for_people_and_can_be_fixed`, `public_strings_switch_no_entry_off`, `a_sub_project_has_its_own_crates`, `budgets_have_reasons`, `expectations_round_trip`, `the_last_run_can_be_read_again` | unit |
+| FR17 | `modules_outside_the_layout_are_refused`; `xtask build`, `xtask replay` (each names what took the most memory) | unit, integration |
 
 ## Decision log
 
@@ -151,3 +171,158 @@ vjeux, Dec 28 2026: "pins: let's use the latest published version for each. Can 
 ### DEC-6 — Standards' text under their own licenses
 
 The byte-for-byte round trip (spec 010 FR3) needs each standard's headings, notes and prose in the repository. That text stays under its standard's copyright notice and license, kept beside it in `spec-data/` (FR14), while everything the project writes is MIT, as vjeux chose. Proposed by the notation agent; coordinator's decision, Dec 28 2026.
+
+## Annex A — The commands
+
+The first cell of a row is the command as its `--help` shows it, and a test holds the two to each other. *Landing* and *cycle* are the checks of spec 004 FR10; the landing map says which changes ask for a command there.
+
+### The commands that there are
+
+| Command | What it does | Where it runs |
+|---|---|---|
+| `spec-check [--coverage]` | Every spec against the rules of `specs/README.md`, and every citation of a spec, a requirement or a decision anywhere in the repository. `--coverage` prints how the verification of each requirement stands: it resolves, it is to be built, or it is by review. | every landing, cycle, `pre-push` |
+| `files` | What is committed: no script (spec 002 FR2), `forbid(unsafe_code)` in every crate and no unlisted dependency (FR5), nothing generated (FR8), no version named in code (FR13), licenses beside standards' text (FR14), nothing of a sub-project outside its layout (spec 060 FR1), nothing named by a sub-project's crate that is not there (Annex B), no link that leads nowhere (FR15), no expectations file that cannot be read or explains a run by something that does not exist (spec 004 FR5). | every landing, cycle, `pre-push` |
+| `deps [--external]` | Every import of every Lean module, those of generated modules too, against the graph of FR2. With `--external` also that there is no package, and that `Lean` is imported only under `Meta/` and `Tactic/` (FR4). | every landing, cycle, `pre-push` |
+| `public-check [--base <rev>] [--history]` | FR9, on the commits of the branch and on what is not committed; with `--history` on every commit there is. | `pre-push`, and whoever pushes |
+| `fetch [--versions <set>] [--verify] [--latest] [--sub-project <name>] [<input>...]` | Brings the inputs of a version set (FR7): the named ones, or those that some command reads, or those that one sub-project cannot be checked without. It says which it leaves out, and why. `--verify` brings nothing: it computes the hash of everything that is there. `--latest` brings nothing either: it compares every default, and the pinned Lean and Rust, with the newest published version, and exits with 1 when one is behind. | by hand; `--verify` in the cycle, `--latest` before a default moves and before a release |
+| `gen [--check] [--coverage]` | Writes the generated Lean (FR8). `--check` then checks that writing it again gives the same bytes and that every transcribed clause prints as its standard has it; `--coverage` lists the clauses that are not transcribed. | every landing and `pre-push` write it; `--check` in the landings that touch a generator, its data or a pinned version, and in the cycle |
+| `build [--allow-warnings] [<target>...]` | Writes the generated Lean and builds the named targets of Lake, or every library. A warning fails it (FR17); `--allow-warnings` is for work in progress. | cycle, `pre-push`; a landing builds the libraries that the change reaches |
+| `axioms [--summary] [<library>...]` | Builds the libraries and prints what every theorem written in them rests on (spec 005 FR2, FR5, FR6), or with `--summary` how many there are for each set of axioms. It refuses any axiom but the three allowed, `partial` and `unsafe` under a theorem, and an override that `docs/compiled-overrides.md` does not list. | landings that reach a library, for that library; cycle |
+| `replay [--if-present] [<module>...]` | Has the kernel check modules again from what was built, a process for each, with Lean's `leanchecker` (spec 005 FR3); all of them, or the named modules and libraries. | cycle |
+| `conformance [--versions <set>] [--update] [--last] [--report] [--jobs <n>] [--if-present] [--budget <occasion>] [--steps <n>] [--seconds <n>] [--runner <program>] [<suite>...]` | Runs a suite, or slices of it, and compares with what is expected (spec 004 FR1–FR5, Annex B). `--budget landing`, which holds without it, or `--budget cycle` says how far a run goes, and `--steps` and `--seconds` set it by hand. `--update` writes the expectations, with the cycle's budget. `--last` takes the results of the last run from its log, and `--report` prints the scoreboard from the logs (spec 004 FR14). `--runner` asks another program, whose results are never taken for ours. | landings, for the slices that the map names; cycle |
+| `differential [--versions <set>] [--numbers] [--parse] [--seed <n>] [--seconds <n>] [--case <file>] <engine>` | Compares the semantics with something real on inputs that nobody wrote (spec 004 FR6, Annex C). `--numbers` and `--parse` say which part is compared. `--seed` says where the random cases start, `--seconds` how long it goes on, and `--case` runs one file, such as a find of an earlier run. | cycle, for new cases; by hand |
+| `profiles [--versions <set>] [--update] [<file>...]` | Holds each profile and its engine to what the programs of `tests/profiles/` say (spec 004 FR20). | landings that reach what a run goes through; cycle |
+| `spec-data [--check]` | Only the part of `files` about licenses (FR14). | by hand |
+| `pre-push [--base <rev>] [--no-public-check]` | Everything fast, before a branch is handed over: format, `files`, the rules on the branch's commits (spec 002 FR7, FR15, spec 004 FR5), `spec-check`, `gen`, `deps --external`, `public-check`, `clippy` on every target and a build of every library. `--no-public-check` leaves that one to whoever pushes, and says so. | before every hand-off |
+| `full-check [--landing] [--cycle] [--good <commit>] [--sub-project <name>] [--base <rev>] [--versions <set>]` | The checks of spec 004 FR10, whose steps are in its Annex D. `--good` says where the search for a bad commit starts, and `--sub-project` leaves out what is not one sub-project's. | landing, cycle |
+| `versions [--check]` | Builds everything, then brings the inputs of every version set and runs the suites with it (FR13). | once a day |
+
+### The commands to be built
+
+A command that gets built moves up, with its test. The milestone is the one that needs it.
+
+| Command | What it does | Where it runs |
+|---|---|---|
+| `assumptions [<library>...]` | Prints every assumption (spec 005 FR4) with the theorems that take it, and how many there are. An assumption is a proposition defined in a module called `Assumptions`, one for each library that has some. It refuses a theorem whose statement has one anywhere else than as a hypothesis of its own, for then the statement would hide it, and an assumption that no theorem takes. | cycle, release; M7 |
+| `bench [<scenario>...]` | spec 004 FR12. | release; M6 |
+| `check-browser [--seed <n>] [--seconds <n>] [--case <file>] <browser>` | spec 004 FR19. | cycle; M22 |
+| `corpus [--pick]` | Picks the npm corpus (spec 004 FR23) and writes it into `external.toml`. It runs the packages' own tests in the pinned Node to see which qualify, so it is run by a person, and its result is reviewed like any change of a pin. | by hand; M4 |
+| `counterexample-replay [<trace>...]` | Runs traces of the checker on L0, with the real libraries where a model was used: those kept in `tests/050-model-checker/traces/`, or the named files. The property has to break at the step that the trace names, and the observation has to be the trace's byte for byte (spec 005 FR7, spec 050 FR8). | landings that reach the checker or the machine; cycle; M5 |
+| `effects [--audit]` | Finds in the built libraries `Web` and `Node` every function that reaches the one that appends an effect (spec 014 FR5), and compares them with the list of effect sites that the analysis has (spec 052 FR2). One that is missing in either is refused. | landings that reach `Web`, `Node` or `Effects`; M7 |
+| `land <branch>` | For whoever lands (spec 006 FR10): puts the branch on the newest `main`, runs the landing check on its last commit, and on every commit that a later one does not contain in full, then `public-check`, and pushes only when all of it has passed. It asks before it pushes, and says what it would push. | the coordinator |
+| `layers [--check]` | For each layer that the runner can turn on: the theorem that covers it exists, has the form that spec 001 FR7 gives it, and passes `axioms`; and the predicate that says which programs it covers is the one that the runner asks. | landings that reach a layer; M6 |
+| `mutate [--seed <n>] [--count <n>]` | spec 004 FR13. | release |
+| `open-points [--check]` | Reads `docs/open-points.md`: every clause it names is in the pinned edition, every point has an answer for each engine and says how a run treats it, every point that is a profile's names a field of `EcmaEngine.Profile`, and every such field has a point. It counts the answers that nobody has checked. | cycle; M2 |
+| `overrides [--check]` | Runs the test of each entry of `docs/compiled-overrides.md`: compiled code against the definition, on the edge cases that the test names and on random ones for ten seconds. | landings that touch an override; cycle |
+| `owners [--check]` | Prints the lane of every directory, by the list of spec 006. `--check` refuses a committed file that is in no lane's directory, and one that is in two. | every landing |
+| `replay-determinism [--versions <set>] <suite> [<slice>...]` | Runs slices twice, the second time from the choices that the first wrote (spec 014 FR7), in another order and with another number of programs at once. Every observation has to be the same byte for byte (spec 001 FR2). | cycle |
+| `web-apis [--inventory]` | Prints every interface of the API inventory with the spec that models it and its state, member by member (spec 024 FR9). An interface that no spec has is refused. | cycle; M13 |
+
+And options of commands that there are: `full-check --release` (spec 004 FR10); `conformance --step-coverage` (spec 010 FR8) and `conformance --layers <stack> --compare <stack>` (spec 004 FR8); the suites of spec 004 Annex B and the comparisons of its Annex C that are marked as to be built.
+
+## Annex B — The files that people write
+
+The formats of what is expected of suites, their budgets, their skip lists, the landing map and the programs of `tests/profiles/` are in spec 004 Annex A; that of a project's own configuration, `lean-web.toml`, is in spec 041 FR12.
+
+**`external.toml`** has a table for each input and one for each of its versions:
+
+```toml
+[<input>]
+title = "<what it is>"
+used-by = ["<command line>", …]     # what reads it, without `cargo xtask`: "conformance test262"
+read-by = "people"                  # instead of used-by, for a text that no command reads
+kept-for = "<how long>"             # only when its server does not keep a version for good
+latest = { tags = "<repository>", pattern = "refs/tags/v{version}\n" }  # the newest of its tags,
+latest = { page = "<address>", pattern = "\"{version}/\"" }             # or of what a page lists,
+latest = { head = "<repository>" }                                      # or no releases: the newest commit,
+latest = { fixed = "<why>" }                                            # or it never changes
+
+[<input>.versions.<version>]
+git = "<repository>"                # a commit of a repository
+commit = "<40 hex digits>"
+paths = ["<path>", …]               #   and what to take of it; all of it without this
+files = { "<name>" = "<address>" }  # files, each with its name in the version's directory
+archives = { "<directory>" = "<address>" }  # archives (`.zip`, or what `tar` reads), and where each is unpacked
+hash = "sha256:<64 hex digits>"
+license = "<its name, and the file that has it>"
+```
+
+- An input and a version are names of directories: letters, digits, `.`, `-` and `_`, and no `.` at the start. A version is called as its publisher calls it; where there are no releases, by the day it was pinned (`2026-12-28`), or by the number of its build.
+- A version has at least one of `git`, `files` and `archives`, and every address is an `https` one.
+- An input has either `used-by` or `read-by`. `fetch` brings an input without being told its name once a command line of `used-by` exists.
+- In a `pattern`, `{version}` stands for numbers joined by `.` or `-`, with one more letter allowed at the end (`2026f`). The newest version is the greatest by these numbers and then by the letter, so a candidate or a preview is not one.
+- `hash` is the SHA-256 of a list with a line for each file of the version, sorted by path: the SHA-256 of its content in hex digits, two spaces, its path from the version's directory, and a line feed. The content of a symbolic link is `-> ` and its target.
+
+**`versions.toml`** has a table for each version set, with a version for every input of `external.toml`, and where the engines bring one of them themselves in another version, a table for the profiles:
+
+```toml
+[latest]
+ecma262 = "es2026"
+unicode = "18.0.0"
+…
+[latest.profiles]
+unicode = "17.0.0"
+```
+
+**The private word list** (FR9) is outside the repository. It has an entry on each line, which matches without regard to case; `<word>` matches only as a whole word, between characters that are not letters or digits. Blank lines and lines that start with `#` say nothing. A list without an entry is refused.
+
+**`xtask/public.toml`** has a line `"<string>" = "<why it is public>"` for each string that is public although an entry of that list matches in it. It lets a match pass only inside the string, written exactly so and standing by itself. A string that is no more than an entry is refused.
+
+**The `Cargo.toml` of a sub-project's crate** says to the tools what it adds (spec 060 FR3), so that a sub-project changes nothing outside its folder but `lakefile.toml` and `external.toml`:
+
+```toml
+[package.metadata.suites.<name>]       # cargo xtask conformance <sub-project>/<name>
+runner = "<Lean executable>"
+inputs = ["<input>", …]                # each says so in its used-by; none without this
+landing = ["<slice>", …]               # what a landing runs; everything without this
+seconds = 60                           # the most time for a case, and the most memory of the program:
+megabytes = 2048                       #   these are the values without the two
+
+[package.metadata.comparisons.<name>]  # cargo xtask differential <sub-project>/<name>
+runner = "<Lean executable>"
+inputs = ["<input>", …]
+seconds = 30                           # how long a cycle looks for something new
+
+[package.metadata.gen]                 # its program is a generator (FR8)
+writes = "lean/<Lib>/Gen/"             # from the folder of the sub-project
+transcribes = false                    # whether it takes `gen --coverage`
+```
+
+- A suite is run as `<package> <name>`, with what `cargo xtask` gives it: the names of the suite and of the version set, the program that answers, a directory for each input, the sub-project's `tests/`, the places of the expectations, the log and the summary, the limits, how many programs may run at once, and the slices. `conformance::main` reads them, so a crate only has its cases and how each is judged.
+- A comparison is run as `<package> compare <name> --runner <program> --input <input>=<directory>… --found <directory>`, and then `--seed <n> --seconds <n>` or `--case <file>`. It writes into `--found` each case that shows a difference, as small as it can make it, in a form that `--case` takes.
+- Both, and a generator, exit as FR6 says.
+
+## Annex C — The files that tools write
+
+Git ignores all of them, and all of them can be deleted: the next command makes them again. Only the references `refs/cycle/*` are more than a copy, for a search for a bad commit starts at them, and without them has to be told where to start (`--good`).
+
+| Place | What it has | Who writes it | Who reads it |
+|---|---|---|---|
+| `external/<input>/<version>/` | a version of an input; beside it, `<version>.sha256` with the hash that it had when it came | `fetch` | every command that needs the input |
+| `lean/**/Gen/`, `subprojects/*/lean/**/Gen/` | the generated Lean | `gen` | Lake |
+| `.lake/build/` | built modules and executables | Lake | `axioms`, `replay`, the suites |
+| `target/conformance/<suite>-<set>.jsonl` | every result of the suite's last run (spec 004 Annex A), with a `-` for the `/` of a sub-project's suite; `<suite>-<set>.other-runner.jsonl` for a run with `--runner` | `conformance` | `--last`, `--report` |
+| `target/conformance/<suite>-<set>.summary.json` | what a sub-project's suite comes to: the counts, and the reasons of what is unexpected | its crate's program | `conformance`, the cycle |
+| `target/conformance/protocol/` | the small programs that a runner has to answer before a suite runs (spec 004 FR18) | `conformance` | the runner |
+| `target/differential/<engine>/<seed>.js` | the programs of the last search that show a difference, as small as they got; `work/` beside them has what the runners share | `differential` | people, `--case` |
+| `target/differential/parse/<seed>.js` | the same for texts that are only parsed, on all engines | `differential node --parse` | people, `--case`, the cycle |
+| `target/differential/numbers.txt` | the calculations of the last run whose results differ, a line each | `differential node --numbers` | `--case`, the cycle |
+| `target/differential/<sub-project>/<name>/` | the finds of a sub-project's comparison | its crate's program | `--case`, the cycle |
+| `target/replay/<module>` | what the kernel's second look at a module printed | `replay` | people |
+| `target/cycle/tree/`, `target/cycle/logs/<commit>.txt` | the second working tree, in which a cycle tries other commits, and what each try printed | `full-check --cycle` | people |
+| `refs/cycle/<check>` | a reference of git: the last commit that passed the check on this machine | `full-check --cycle` | the next cycle |
+
+## Annex D — The pages
+
+| Page | What it has | What reads it |
+|---|---|---|
+| `README.md` | what the project is and does, for somebody who does not know it; every number is from a published release (spec 004 FR14) | people |
+| `AGENTS.md` | the rules of spec 002 in short, for whoever works here; where the two differ, the spec holds | people |
+| `DIFFERENCES.md` | an entry for each place where the semantics means to differ from its reference (spec 002 FR1): *the reference*, *here*, *why*, what the engines do, *approval* and *tests* | people; what explains a run may name it (spec 004 FR5) |
+| `docs/building.md` | what a machine needs, the way from a clone to a green check, what each command is good for while working, and how a sub-project adds something | people |
+| `docs/notation.md` | the notation of the transcriptions (spec 010 FR1) | people |
+| `docs/open-points.md` | a table for each part of ECMA-262: the clause, what the standard allows, the answer of each engine, and how a run treats the point (spec 012 FR8). *Seen* marks an answer that was observed, and `?` one that nobody has checked | `open-points --check` |
+| `docs/engine-disagreements.md` | a table for each engine: a program of `tests/profiles/`, what the standard says and what the engine does (spec 004 FR6) | a test: it names every program that says `// not yet:`, and no other |
+| `docs/compiled-overrides.md` | an entry for each definition whose compiled code is another (spec 005 FR5): its name, its reference definition, and the test that compares the two | `axioms`, `overrides --check` |
+| `docs/spec-issues/<name>.md`, and `README.md` with a line for each | a place where a standard is wrong or unclear (spec 010 FR7), of any standard, those of the sub-projects too: *clause*, *what the text says*, *the problem*, *a program*, *what the transcription does*, *what engines do*, *known elsewhere*. Its programs are in `tests/profiles/`, called as the page, so that `profiles` keeps what the page says of each engine true | a test: a correction of a transcription names its page; `profiles` |
+| `docs/prior-art.md` | what others have done, and what this project takes from it | people |

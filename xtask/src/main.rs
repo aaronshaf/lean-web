@@ -395,6 +395,33 @@ mod tests {
         }
     }
 
+    /// spec 003 FR6: Annex A of that spec has every command as its help shows it, and those that are still to be built
+    /// are not there.
+    #[test]
+    fn the_commands_are_those_of_the_spec() {
+        let repo = repo::Repo::find().unwrap();
+        let spec = std::fs::read_to_string(repo.path("specs/003-repository-and-tooling/spec.md")).unwrap();
+        let rows = |title: &str| -> Vec<String> {
+            let (_, section) = spec.split_once(&format!("### {title}\n")).unwrap();
+            let lines = section.lines().take_while(|line| !line.starts_with('#'));
+            let first = |line: &str| Some(line.strip_prefix("| `")?.split_once('`')?.0.to_string());
+            lines.filter_map(first).collect()
+        };
+        let usage = |command: &Command| -> String {
+            let help = cli::help_for(command);
+            help.lines().next().unwrap().trim_start_matches("cargo xtask ").to_string()
+        };
+        let mut listed = rows("The commands that there are");
+        let mut there: Vec<String> = COMMANDS.iter().map(usage).collect();
+        listed.sort();
+        there.sort();
+        assert_eq!(listed, there);
+        for planned in rows("The commands to be built") {
+            let name = planned.split(' ').next().unwrap();
+            assert!(COMMANDS.iter().all(|command| command.name != name), "`{name}` is built");
+        }
+    }
+
     /// spec 003 FR12: a command that reads a version set takes `--versions <set>`.
     #[test]
     fn cli_takes_versions_flag() {
