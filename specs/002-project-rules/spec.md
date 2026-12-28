@@ -45,7 +45,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | FR10 | `TODO xtask full-check --landing` prints its wall time and fails past 5 minutes | integration |
 | FR11 | `review` | review |
 | FR12 | `review` | review |
-| FR13 | `TODO runner_never_passes_with_skips` tests in spec 004 and spec 050 | unit |
+| FR13 | `runner_never_passes_with_skips`, `unknown_arguments_are_refused`, `a_missing_runner_is_an_error`; `TODO checker_never_passes_with_skips` (spec 050) | unit |
 | FR14 | `review` | review |
 | FR15 | `review` | review |
 | FR16 | `xtask axioms` | proof |

@@ -17,6 +17,7 @@ mod replay;
 mod repo;
 mod spec_check;
 mod specs;
+mod suites;
 mod tree;
 
 use std::process::ExitCode;
@@ -108,6 +109,38 @@ pub const COMMANDS: &[Command] = &[
         args: &[],
         run: replay::replay,
     },
+    Command {
+        name: "conformance",
+        summary: "Run a conformance suite on the semantics and compare with what is expected.",
+        serves: &[Req(4, 1), Req(4, 4), Req(4, 5), Req(4, 16), Req(4, 17), Req(4, 18)],
+        args: &[
+            VERSIONS,
+            Arg::Flag { name: "update", help: "write the expectations of the slices from this run" },
+            Arg::Value {
+                name: "jobs",
+                value: "n",
+                help: "how many runners at once; one per processor without it",
+            },
+            Arg::Value { name: "steps", value: "n", help: "the step budget of a run" },
+            Arg::Value {
+                name: "seconds",
+                value: "n",
+                help: "the time limit of a run, behind the step budget",
+            },
+            Arg::Value {
+                name: "runner",
+                value: "program",
+                help: "ask this program instead of the Lean runner, to test the suite runner itself",
+            },
+            Arg::Positional {
+                name: "suite",
+                help: "`test262`, then slices of it such as `language/statements/if`; what the expectations list without one",
+                min: 1,
+                max: usize::MAX,
+            },
+        ],
+        run: suites::conformance,
+    },
 ];
 
 fn main() -> ExitCode {
@@ -158,7 +191,12 @@ mod tests {
     fn cli_takes_versions_flag() {
         let readers = ["fetch", "conformance", "differential", "full-check", "bench"];
         for command in COMMANDS.iter().filter(|c| readers.contains(&c.name)) {
-            let argv = [command.name, "--versions", "old"].map(str::to_string);
+            let mut argv = [command.name, "--versions", "old"].map(str::to_string).to_vec();
+            for arg in command.args {
+                if let Arg::Positional { name, min, .. } = arg {
+                    argv.extend(std::iter::repeat_n(name.to_string(), *min));
+                }
+            }
             let Ok(Request::Run(_, args)) = cli::parse(COMMANDS, &argv) else {
                 panic!("`{}` does not take --versions", command.name)
             };

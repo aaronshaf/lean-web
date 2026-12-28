@@ -1,0 +1,223 @@
+//! The committed list of runs that do not pass (spec 004 FR4, FR5): one file per suite and version
+//! set, `tests/expectations/<suite>/<set>.txt`.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use anyhow::{Context as _, Result, bail, ensure};
+
+use crate::judge::{Status, Verdict};
+use crate::runs::Mode;
+
+/// A run: a test and how it executes.
+pub type Key = (String, Mode);
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Expectations {
+    /// The slices that are run: directories or files, from `test/`.
+    pub slices: BTreeSet<String>,
+    entries: BTreeMap<Key, Verdict>,
+}
+
+/// How results differ from what is expected.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Comparison {
+    /// Runs that do not pass, and are not listed with the status they have. They fail the suite.
+    pub unexpected: Vec<Key>,
+    /// Listed runs that pass now: their lines have to go.
+    pub passing: Vec<Key>,
+    /// Lines for runs that do not exist (any more).
+    pub gone: Vec<Key>,
+}
+
+/// Whether `test` is in `slice`.
+pub fn is_in(test: &str, slice: &str) -> bool {
+    test.strip_prefix(slice).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+impl Expectations {
+    pub fn read(text: &str) -> Result<Expectations> {
+        let mut read = Expectations::default();
+        for (i, line) in text.lines().enumerate() {
+            if !line.trim().is_empty() && !line.starts_with('#') {
+                read.line(line).with_context(|| format!("line {}: `{line}`", i + 1))?;
+            }
+        }
+        Ok(read)
+    }
+
+    /// `run <slice>`, or `<status> <test> [<modes>]: <why>`.
+    fn line(&mut self, line: &str) -> Result<()> {
+        let (word, rest) = line.split_once(' ').context("one word")?;
+        if word == "run" {
+            ensure!(self.slices.insert(rest.trim().to_string()), "the slice is there twice");
+            return Ok(());
+        }
+        let status = Status::ALL.into_iter().find(|s| s.name() == word && *s != Status::Pass);
+        let status = status.with_context(|| format!("`{word}` is no status that needs a line"))?;
+        let (test, rest) = rest.split_once(" [").context("no modes")?;
+        let (modes, why) = rest.split_once("]: ").context("no reason")?;
+        ensure!(!why.trim().is_empty(), "no reason");
+        for name in modes.split(", ") {
+            let mode = Mode::ALL.into_iter().find(|m| m.name() == name);
+            let key = (test.to_string(), mode.with_context(|| format!("`{name}` is no mode"))?);
+            let entry = Verdict { status, why: why.to_string() };
+            if self.entries.insert(key, entry).is_some() {
+                bail!("the run is there twice");
+            }
+        }
+        Ok(())
+    }
+
+    /// The text of the file. Runs of one test with the same status and reason share a line.
+    pub fn print(&self, suite: &str, set: &str) -> String {
+        let mut text = format!(
+            "# {suite} with the version set `{set}`: the slices that run, and every run that does not pass\n\
+             # (spec 004 FR4, FR5). `cargo xtask conformance {suite} --update` writes this file from a run;\n\
+             # a commit that adds a line says why in its message.\n#\n# <status> <test> [<modes>]: <why>\n\n"
+        );
+        for slice in &self.slices {
+            text.push_str(&format!("run {slice}\n"));
+        }
+        text.push('\n');
+        let mut entries = self.entries.iter().peekable();
+        while let Some(((test, mode), entry)) = entries.next() {
+            let mut modes = vec![mode.name()];
+            while let Some(((_, other), _)) = entries.next_if(|((t, _), e)| t == test && *e == entry) {
+                modes.push(other.name());
+            }
+            let why = entry.why.replace('\n', " ");
+            text.push_str(&format!(
+                "{} {test} [{}]: {}\n",
+                entry.status.name(),
+                modes.join(", "),
+                why.trim()
+            ));
+        }
+        text
+    }
+
+    /// Whether every test of `slice` is run.
+    pub fn runs(&self, slice: &str) -> bool {
+        self.slices.iter().any(|known| is_in(slice, known))
+    }
+
+    /// Compare the results of running `slices`.
+    pub fn compare(&self, slices: &[String], results: &BTreeMap<Key, Verdict>) -> Comparison {
+        let mut comparison = Comparison::default();
+        for (key, result) in results {
+            let expected = self.entries.get(key);
+            if result.status == Status::Pass {
+                comparison.passing.extend(expected.map(|_| key.clone()));
+            } else if expected.is_none_or(|e| e.status != result.status) {
+                comparison.unexpected.push(key.clone());
+            }
+        }
+        let was_run = |test: &str| slices.iter().any(|slice| is_in(test, slice));
+        let gone = self.entries.keys().filter(|key| was_run(&key.0) && !results.contains_key(key));
+        comparison.gone = gone.cloned().collect();
+        comparison
+    }
+
+    /// Make the file say what running `slices` gave.
+    pub fn update(&mut self, slices: &[String], results: &BTreeMap<Key, Verdict>) {
+        self.entries.retain(|(test, _), _| !slices.iter().any(|slice| is_in(test, slice)));
+        let not_passing = results.iter().filter(|(_, result)| result.status != Status::Pass);
+        self.entries.extend(not_passing.map(|(key, result)| (key.clone(), result.clone())));
+        for slice in slices {
+            if !self.runs(slice) {
+                self.slices.retain(|known| !is_in(known, slice));
+                self.slices.insert(slice.clone());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEXT: &str = "run a/b\nrun c\n\nfail a/b/x.js [non-strict, strict]: wrong\n\
+        skip a/b/y.js [strict]: unsupported: BigInt\ntimeout c/z.js [module]: out of steps\n";
+
+    fn results(list: &[(&str, Mode, Status)]) -> BTreeMap<Key, Verdict> {
+        let verdict = |status: &Status| Verdict { status: *status, why: "new".into() };
+        list.iter().map(|(test, mode, status)| ((test.to_string(), *mode), verdict(status))).collect()
+    }
+
+    fn slices(names: &[&str]) -> Vec<String> {
+        names.iter().map(|n| n.to_string()).collect()
+    }
+
+    /// spec 004 FR5: the file reads back as what was written, and a line without a reason, with an
+    /// unknown status or for a run that is there already is refused.
+    #[test]
+    fn expectations_round_trip() {
+        let read = Expectations::read(TEXT).unwrap();
+        assert_eq!(read.entries.len(), 4);
+        let printed = read.print("test262", "latest");
+        assert_eq!(Expectations::read(&printed).unwrap(), read);
+        assert!(printed.ends_with(TEXT), "{printed}");
+        for line in
+            ["fail a.js [strict]: ", "pass a.js [strict]: x", "fail a.js: x", "fail a.js [lax]: x", "run c"]
+        {
+            assert!(Expectations::read(&format!("{TEXT}{line}\n")).is_err(), "`{line}` was accepted");
+        }
+        assert!(Expectations::read(&format!("{TEXT}crash a/b/x.js [strict]: x\n")).is_err());
+    }
+
+    /// spec 004 FR4: a fail or a crash that is not listed is unexpected, and so is any other change
+    /// of status except to a pass.
+    #[test]
+    fn runner_fails_on_unexpected_fail() {
+        let expected = Expectations::read(TEXT).unwrap();
+        let same = results(&[
+            ("a/b/x.js", Mode::NonStrict, Status::Fail),
+            ("a/b/x.js", Mode::Strict, Status::Fail),
+            ("a/b/y.js", Mode::Strict, Status::Skip),
+            ("a/b/y.js", Mode::NonStrict, Status::Pass),
+            ("a/b/new.js", Mode::Strict, Status::Pass),
+        ]);
+        assert_eq!(expected.compare(&slices(&["a/b"]), &same), Comparison::default());
+        for (test, mode, status) in [
+            ("a/b/new.js", Mode::Strict, Status::Fail),
+            ("a/b/new.js", Mode::Strict, Status::Crash),
+            ("a/b/new.js", Mode::Strict, Status::Timeout),
+            ("a/b/y.js", Mode::Strict, Status::Fail),
+            ("a/b/x.js", Mode::Strict, Status::Crash),
+        ] {
+            let mut changed = same.clone();
+            changed.extend(results(&[(test, mode, status)]));
+            let found = expected.compare(&slices(&["a/b"]), &changed);
+            assert_eq!(found.unexpected, [(test.to_string(), mode)], "{status:?}");
+        }
+    }
+
+    /// spec 004 FR5: a listed run that passes, and a line for a run that is not there, are found; lines
+    /// of slices that did not run are left alone.
+    #[test]
+    fn stale_expectations_are_found() {
+        let expected = Expectations::read(TEXT).unwrap();
+        let now =
+            results(&[("a/b/x.js", Mode::NonStrict, Status::Pass), ("a/b/x.js", Mode::Strict, Status::Fail)]);
+        let found = expected.compare(&slices(&["a/b"]), &now);
+        assert_eq!(found.unexpected, []);
+        assert_eq!(found.passing, [("a/b/x.js".to_string(), Mode::NonStrict)]);
+        assert_eq!(found.gone, [("a/b/y.js".to_string(), Mode::Strict)]);
+    }
+
+    /// spec 004 FR5: updating writes what the slices gave and keeps the other lines.
+    #[test]
+    fn update_rewrites_the_slices_that_ran() {
+        let mut expected = Expectations::read(TEXT).unwrap();
+        let now = results(&[
+            ("a/b/x.js", Mode::NonStrict, Status::Crash),
+            ("a/b/x.js", Mode::Strict, Status::Pass),
+        ]);
+        expected.update(&slices(&["a/b"]), &now);
+        let text =
+            "run a/b\nrun c\n\ncrash a/b/x.js [non-strict]: new\ntimeout c/z.js [module]: out of steps\n";
+        assert!(expected.print("test262", "latest").ends_with(text));
+        expected.update(&slices(&["a"]), &BTreeMap::new());
+        assert_eq!(expected.slices, BTreeSet::from(["a".to_string(), "c".to_string()]));
+    }
+}

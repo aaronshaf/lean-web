@@ -1,0 +1,20 @@
+# What the test262 runner does not run, and why (spec 004 FR1, FR16).
+
+# Directories of test/, each with its reason.
+[directories]
+"intl402" = "ECMA-402 is out of scope (spec 013 FR7)"
+"staging/intl402" = "ECMA-402 is out of scope (spec 013 FR7)"
+
+# Features that test262 lists as standard and that came into ECMA-262 after an edition kept in
+# spec-data/, by the first edition that has them. The source is the "Expected Publication Year" of
+# https://github.com/tc39/proposals/blob/main/finished-proposals.md; none of them is in es2026's
+# spec.html. Features test262 lists as proposed are in no edition, and are skipped without an entry.
+[editions]
+es2027 = [
+  "Atomics.pause",
+  "Temporal",
+  "explicit-resource-management",
+  "iterator-chunking",
+  "iterator-includes",
+  "joint-iteration",
+]

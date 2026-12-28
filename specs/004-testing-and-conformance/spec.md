@@ -53,11 +53,11 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO xtask conformance test262`; `TODO test262_runner_handles_flags` unit tests (strict, module, async, negative, raw) | conformance, unit |
+| FR1 | `TODO xtask conformance test262`; `test262_runner_handles_flags` (strict, module, async, raw), `errors_are_matched_on_phase_and_type`, `async_tests_must_say_they_are_done`, `metadata_is_read`, `unknown_metadata_is_an_error` | conformance, unit |
 | FR2 | `TODO xtask conformance wpt`; `TODO wpt_server_model_replays` | conformance, unit |
 | FR3 | `TODO xtask conformance node` | conformance |
-| FR4 | `TODO runner_fails_on_unexpected_fail`, `TODO runner_counts_timeouts_apart` | unit |
-| FR5 | `TODO xtask pre-push` (an added expectation needs a reason line) | integration |
+| FR4 | `runner_fails_on_unexpected_fail`, `runner_counts_timeouts_apart`, `abnormal_ends_are_not_answers`, `broken_runners_are_replaced` | unit |
+| FR5 | `TODO xtask pre-push` (an added expectation needs a reason line); `expectations_round_trip`, `stale_expectations_are_found`, `updated_expectations_are_met` | integration, unit |
 | FR6 | `TODO xtask differential node`, `TODO xtask differential chromium`, `TODO xtask differential firefox` | differential |
 | FR7 | `TODO differential_uses_profile` | unit |
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
@@ -68,9 +68,9 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR13 | `TODO xtask mutate` | integration |
 | FR14 | `TODO xtask conformance --report` | integration |
 | FR15 | `TODO xtask conformance --versions <set>`, for every listed set | conformance |
-| FR16 | `TODO test262_features_skipped_by_edition`; `review: reasons in expectations files` | unit, review |
-| FR17 | `TODO unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip) | unit |
-| FR18 | `TODO runner_protocol_cases` (batch and one-shot forms; a harness failure reported as crash; the same answers with and without reuse of the prelude configuration) | unit, integration |
+| FR16 | `test262_features_skipped_by_edition`, `skip_list_names_known_features`; `review: reasons in expectations files` | unit, review |
+| FR17 | `unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip) | unit |
+| FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `harness_errors_are_crashes`; `TODO runner_protocol_cases` (batch and one-shot forms; a harness failure reported as crash; the same answers with and without reuse of the prelude configuration) | unit, integration |
 
 ## Decision log
 

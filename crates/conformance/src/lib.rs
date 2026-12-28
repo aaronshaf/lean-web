@@ -1,0 +1,18 @@
+#![forbid(unsafe_code)]
+//! Runs the upstream conformance suites on the semantics (spec 004). M1 has test262.
+//!
+//! A test's metadata says which runs it asks for (`metadata`, `runs`); each run is one request to the
+//! Lean runner (`runner`); how it ended becomes its status (`judge`); and the statuses are compared
+//! with the committed expectations (`expectations`). `suite` puts them together.
+
+mod expectations;
+mod judge;
+mod metadata;
+mod runner;
+mod runs;
+mod suite;
+
+pub use expectations::Expectations;
+pub use judge::Status;
+pub use runner::{Limits, Program};
+pub use suite::{Options, Summary, run, show_counts};

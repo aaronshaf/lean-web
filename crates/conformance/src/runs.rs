@@ -1,0 +1,230 @@
+//! From test262 files to runs: which files are tests, how often and how each one runs, and which are
+//! not run and why (spec 004 FR1, FR16).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use anyhow::{Context as _, Result, bail, ensure};
+use serde::Deserialize;
+
+use crate::metadata::{Flag, Metadata};
+
+/// How a run executes its test.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Mode {
+    NonStrict,
+    Strict,
+    Module,
+    /// As a non-strict script, without the harness.
+    Raw,
+}
+
+impl Mode {
+    pub const ALL: [Mode; 4] = [Mode::NonStrict, Mode::Strict, Mode::Module, Mode::Raw];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Mode::NonStrict => "non-strict",
+            Mode::Strict => "strict",
+            Mode::Module => "module",
+            Mode::Raw => "raw",
+        }
+    }
+}
+
+/// The runs a test asks for: strict and non-strict, unless its flags say otherwise.
+pub fn modes(metadata: &Metadata) -> Vec<Mode> {
+    if metadata.has(Flag::Raw) {
+        vec![Mode::Raw]
+    } else if metadata.has(Flag::Module) {
+        vec![Mode::Module]
+    } else if metadata.has(Flag::OnlyStrict) {
+        vec![Mode::Strict]
+    } else if metadata.has(Flag::NoStrict) {
+        vec![Mode::NonStrict]
+    } else {
+        vec![Mode::NonStrict, Mode::Strict]
+    }
+}
+
+/// The files of `harness/` that run before a test, in order.
+pub fn preludes(metadata: &Metadata) -> Vec<&str> {
+    if metadata.has(Flag::Raw) {
+        return Vec::new();
+    }
+    let mut files = vec!["assert.js", "sta.js"];
+    if metadata.has(Flag::Async) {
+        files.push("doneprintHandle.js");
+    }
+    files.extend(metadata.includes.iter().map(String::as_str));
+    files
+}
+
+/// The tests under `test/<slice>`, a directory or one file, sorted, as paths from `test/`. Files
+/// named `_FIXTURE` belong to tests and are not tests themselves.
+pub fn tests(suite: &Path, slice: &str) -> Result<Vec<String>> {
+    let root = suite.join("test");
+    let start = root.join(slice);
+    ensure!(start.exists(), "test262 has no `test/{slice}`");
+    let mut found = Vec::new();
+    let mut open = vec![start];
+    while let Some(path) = open.pop() {
+        if path.is_dir() {
+            for entry in std::fs::read_dir(&path).with_context(|| format!("reading {}", path.display()))? {
+                open.push(entry?.path());
+            }
+            continue;
+        }
+        let name = path.strip_prefix(&root)?.to_str().context("a test's path is not UTF-8")?;
+        if name.ends_with(".js") && !name.contains("_FIXTURE") {
+            found.push(name.replace('\\', "/"));
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+/// What is not run, and why: the committed skip list, and test262's own list of features.
+#[derive(Clone, Debug)]
+pub struct Skips {
+    directories: BTreeMap<String, String>,
+    /// The first edition that has a feature, for the features newer than some edition we keep.
+    editions: BTreeMap<String, String>,
+    /// Features that are in no published edition.
+    proposals: BTreeSet<String>,
+    /// Every feature test262 knows.
+    known: BTreeSet<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SkipList {
+    directories: BTreeMap<String, String>,
+    editions: BTreeMap<String, Vec<String>>,
+}
+
+impl Skips {
+    /// `list` is `tests/expectations/test262/skip.toml`, `features` is test262's `features.txt`.
+    pub fn read(list: &str, features: &str) -> Result<Skips> {
+        let list: SkipList = toml::from_str(list).context("reading the skip list")?;
+        let mut skips = Skips {
+            directories: list.directories,
+            editions: BTreeMap::new(),
+            proposals: BTreeSet::new(),
+            known: BTreeSet::new(),
+        };
+        let mut section = "";
+        for line in features.lines() {
+            if let Some(title) = line.strip_prefix("## ") {
+                // A comment inside a section starts with `##` too, in lower case.
+                section = if title.starts_with(char::is_uppercase) { title.trim() } else { section };
+                continue;
+            }
+            let name = line.split('#').next().unwrap_or_default().trim();
+            if name.is_empty() {
+                continue;
+            }
+            skips.known.insert(name.to_string());
+            match section {
+                "Proposed language features" => drop(skips.proposals.insert(name.to_string())),
+                "Standard language features" | "Test-Harness Features" => {}
+                other => bail!("features.txt has an unknown section `{other}`"),
+            }
+        }
+        for (edition, features) in list.editions {
+            for feature in features {
+                ensure!(
+                    skips.known.contains(&feature),
+                    "the skip list names `{feature}`, which test262 does not"
+                );
+                skips.editions.insert(feature, edition.clone());
+            }
+        }
+        Ok(skips)
+    }
+
+    /// Why a test is not run with this edition of ECMA-262, if it is not. This is the one place
+    /// where editions are compared; their names sort by year.
+    pub fn reason(&self, test: &str, metadata: &Metadata, edition: &str) -> Result<Option<String>> {
+        for (directory, why) in &self.directories {
+            if test.strip_prefix(directory.as_str()).is_some_and(|rest| rest.starts_with('/')) {
+                return Ok(Some(why.clone()));
+            }
+        }
+        for feature in &metadata.features {
+            ensure!(self.known.contains(feature), "unknown feature `{feature}`");
+            if self.proposals.contains(feature) {
+                return Ok(Some(format!("{feature} is a proposal")));
+            }
+            if let Some(first) = self.editions.get(feature).filter(|first| first.as_str() > edition) {
+                return Ok(Some(format!("{feature} is in {first}")));
+            }
+        }
+        // The agent that runs a test can block (`[[CanBlock]]` is true), as in Node.
+        if metadata.has(Flag::CanBlockIsFalse) {
+            return Ok(Some("the test needs an agent that cannot block".to_string()));
+        }
+        Ok(None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn metadata(yaml: &str) -> Metadata {
+        Metadata::read(&format!("/*---\n{yaml}\n---*/")).unwrap()
+    }
+
+    /// spec 004 FR1: strict, module, async and raw tests run as INTERPRETING.md says.
+    #[test]
+    fn test262_runner_handles_flags() {
+        let harness = ["assert.js", "sta.js"];
+        for (yaml, expected_modes, more) in [
+            ("description: x", vec![Mode::NonStrict, Mode::Strict], vec![]),
+            ("flags: [onlyStrict]", vec![Mode::Strict], vec![]),
+            ("flags: [noStrict, generated]", vec![Mode::NonStrict], vec![]),
+            ("flags: [module]", vec![Mode::Module], vec![]),
+            ("flags: [module, async]", vec![Mode::Module], vec!["doneprintHandle.js"]),
+            (
+                "includes: [b.js, a.js]\nflags: [async]",
+                vec![Mode::NonStrict, Mode::Strict],
+                vec!["doneprintHandle.js", "b.js", "a.js"],
+            ),
+        ] {
+            let m = metadata(yaml);
+            assert_eq!(modes(&m), expected_modes, "for `{yaml}`");
+            assert_eq!(preludes(&m), [&harness[..], &more].concat(), "for `{yaml}`");
+        }
+        let raw = metadata("flags: [raw]\nnegative:\n  phase: parse\n  type: SyntaxError");
+        assert_eq!((modes(&raw), preludes(&raw)), (vec![Mode::Raw], vec![]));
+    }
+
+    const FEATURES: &str = "## Proposed language features\n#\n# text\n\n# A\n## a note\ndecorators\n\
+        ## Standard language features\nTemporal\nlet  # a comment\n## Test-Harness Features\nIsHTMLDDA\n";
+    const LIST: &str = "[directories]\nintl402 = \"no ECMA-402\"\n[editions]\nes2027 = [\"Temporal\"]\n";
+
+    /// spec 004 FR16: tests of features after the version set's edition are not run, by test262's
+    /// own metadata; the same tests run with an edition that has them.
+    #[test]
+    fn test262_features_skipped_by_edition() {
+        let skips = Skips::read(LIST, FEATURES).unwrap();
+        let reason =
+            |test: &str, yaml: &str, edition: &str| skips.reason(test, &metadata(yaml), edition).unwrap();
+        assert_eq!(reason("a.js", "features: [let]", "es2026"), None);
+        assert_eq!(reason("a.js", "features: [let, Temporal]", "es2026").unwrap(), "Temporal is in es2027");
+        assert_eq!(reason("a.js", "features: [Temporal]", "es2027"), None);
+        assert_eq!(reason("a.js", "features: [decorators]", "es2027").unwrap(), "decorators is a proposal");
+        assert_eq!(reason("intl402/a.js", "features: [let]", "es2026").unwrap(), "no ECMA-402");
+        assert_eq!(reason("intl402x/a.js", "features: [let]", "es2026"), None);
+        assert!(reason("a.js", "flags: [CanBlockIsFalse]", "es2026").is_some());
+        assert!(skips.reason("a.js", &metadata("features: [lett]"), "es2026").is_err());
+    }
+
+    /// spec 004 FR16: the skip list names only features test262 has.
+    #[test]
+    fn skip_list_names_known_features() {
+        assert!(Skips::read(&LIST.replace("Temporal", "Temporel"), FEATURES).is_err());
+        assert!(Skips::read(LIST, &FEATURES.replace("## Proposed", "## Suggested")).is_err());
+    }
+}

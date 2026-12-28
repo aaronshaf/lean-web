@@ -1,0 +1,330 @@
+//! Talking to the Lean runner, `slean-ts-run --host <host> --batch` (spec 004 FR18): one JSON
+//! request per line, one JSON answer per line. A runner that crashes, runs out of time or takes too
+//! much memory is stopped, and the next request starts a new one.
+
+use std::io::{BufRead as _, BufReader, Read as _, Write as _};
+use std::path::PathBuf;
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, sync_channel};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context as _, Result};
+use serde::{Deserialize, Serialize};
+
+/// The program to run, with the arguments that make it read requests.
+#[derive(Clone, Debug)]
+pub struct Program {
+    pub path: PathBuf,
+    pub args: Vec<String>,
+}
+
+/// What stops a run from outside. The step budget in the request stops it from inside, at the same
+/// step on every machine; these are behind it.
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    pub time: Duration,
+    /// Resident memory of the runner, in MiB. Checked where `/proc` exists.
+    pub memory: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Request {
+    pub test: String,
+    /// `strict`, `non-strict` or `module`.
+    pub mode: &'static str,
+    pub preludes: Vec<String>,
+    pub steps: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Answer {
+    pub completion: Completion,
+    /// The prelude the completion comes from; `None` for the test itself.
+    #[serde(rename = "in")]
+    pub in_: Option<String>,
+    pub error: Option<Thrown>,
+    pub printed: Vec<String>,
+    /// How an asynchronous test said it ended.
+    #[serde(rename = "async")]
+    pub async_: Option<AsyncEnd>,
+    pub steps: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Completion {
+    Normal,
+    Throw,
+    ParseError,
+    EarlyError,
+    ResolutionError,
+    OutOfSteps,
+    Limit,
+    AssertFailed,
+    Unsupported,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Thrown {
+    /// The name of the constructor of what was thrown.
+    pub name: String,
+    pub message: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AsyncEnd {
+    Done,
+    Failed,
+}
+
+/// How one request ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Answer(Answer),
+    /// No answer within the time limit.
+    OutOfTime,
+    /// The runner's memory, in MiB, went past the limit.
+    OutOfMemory(u64),
+    /// The runner ended, or wrote something that is not an answer.
+    Broken(String),
+}
+
+/// One runner at a time, started when it is needed.
+pub struct Worker {
+    program: Program,
+    limits: Limits,
+    process: Option<Process>,
+}
+
+struct Process {
+    child: Child,
+    input: ChildStdin,
+    lines: Receiver<std::io::Result<String>>,
+    /// All it wrote to its standard error, once it is closed.
+    errors: Receiver<String>,
+}
+
+impl Worker {
+    pub fn new(program: Program, limits: Limits) -> Worker {
+        Worker { program, limits, process: None }
+    }
+
+    /// Ask one request and wait for how it ends. An error only if no runner can be started.
+    pub fn ask(&mut self, request: &Request) -> Result<Outcome> {
+        // One that ended after its last answer is not this request's fault.
+        if let Some(process) = &mut self.process
+            && process.child.try_wait()?.is_some()
+        {
+            self.process = None;
+        }
+        let mut process = match self.process.take() {
+            Some(process) => process,
+            None => Process::start(&self.program)?,
+        };
+        let mut line = serde_json::to_string(request)?;
+        line.push('\n');
+        // If the runner is gone, reading says so.
+        let _ = process.input.write_all(line.as_bytes()).and_then(|()| process.input.flush());
+        let outcome = process.answer(self.limits);
+        match outcome {
+            Outcome::Answer(_) => self.process = Some(process),
+            Outcome::Broken(why) => return Ok(Outcome::Broken(process.end(&why))),
+            _ => process.stop(),
+        }
+        Ok(outcome)
+    }
+}
+
+impl Drop for Worker {
+    fn drop(&mut self) {
+        if let Some(process) = self.process.take() {
+            process.stop();
+        }
+    }
+}
+
+impl Process {
+    fn start(program: &Program) -> Result<Process> {
+        let mut command = Command::new(&program.path);
+        command.args(&program.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut child = command.spawn().with_context(|| format!("starting {}", program.path.display()))?;
+        let input = child.stdin.take().context("no standard input")?;
+        let output = child.stdout.take().context("no standard output")?;
+        let mut stderr = child.stderr.take().context("no standard error")?;
+        let (send, lines) = sync_channel(1);
+        std::thread::spawn(move || {
+            for line in BufReader::new(output).lines() {
+                if send.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        let (send, errors) = sync_channel(1);
+        std::thread::spawn(move || {
+            let mut text = Vec::new();
+            let _ = stderr.read_to_end(&mut text);
+            let _ = send.send(String::from_utf8_lossy(&text).trim().to_string());
+        });
+        Ok(Process { child, input, lines, errors })
+    }
+
+    fn answer(&mut self, limits: Limits) -> Outcome {
+        let deadline = Instant::now() + limits.time;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Outcome::OutOfTime;
+            }
+            match self.lines.recv_timeout(left.min(Duration::from_millis(100))) {
+                Ok(Ok(line)) => {
+                    return match serde_json::from_str(&line) {
+                        Ok(answer) => Outcome::Answer(answer),
+                        Err(why) => Outcome::Broken(format!("`{}` is no answer: {why}", excerpt(&line))),
+                    };
+                }
+                Ok(Err(why)) => return Outcome::Broken(format!("its answer cannot be read: {why}")),
+                Err(RecvTimeoutError::Disconnected) => return Outcome::Broken(String::new()),
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+            if let Some(used) = memory(self.child.id()).filter(|used| *used > limits.memory) {
+                return Outcome::OutOfMemory(used);
+            }
+        }
+    }
+
+    /// Stop the runner, whatever it is doing.
+    fn stop(mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+
+    /// What to say about a runner that broke: `why`, or how it ended when it did by itself, and the
+    /// last line of its standard error.
+    fn end(mut self, why: &str) -> String {
+        // It closed its output, so it is ending: give it the time to do it by itself.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while why.is_empty() && matches!(self.child.try_wait(), Ok(None)) && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let how = match self.child.try_wait() {
+            Ok(Some(status)) if why.is_empty() => format!("the runner ended ({status})"),
+            _ if why.is_empty() => "the runner closed its output".to_string(),
+            _ => why.to_string(),
+        };
+        let _ = self.child.kill();
+        let errors = self.errors.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
+        let _ = self.child.wait();
+        match errors.lines().last() {
+            Some(last) => format!("{how}: {}", excerpt(last)),
+            None => how,
+        }
+    }
+}
+
+/// The resident memory of a process in MiB, where the system says it.
+fn memory(pid: u32) -> Option<u64> {
+    let status = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
+    let line = status.lines().find_map(|l| l.strip_prefix("VmRSS:"))?;
+    Some(line.trim().strip_suffix(" kB")?.trim().parse::<u64>().ok()? / 1024)
+}
+
+/// The start of a long text.
+pub fn excerpt(text: &str) -> String {
+    match text.char_indices().nth(200) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stand-in for the runner: `sh` running one line for each line it reads.
+    fn stand_in(script: &str) -> Worker {
+        let script = format!("while read -r line; do {script}; done");
+        let program = Program { path: "sh".into(), args: vec!["-c".into(), script] };
+        Worker::new(program, Limits { time: Duration::from_millis(400), memory: 4096 })
+    }
+
+    fn request() -> Request {
+        Request { test: "a.js".into(), mode: "strict", preludes: vec!["assert.js".into()], steps: 7 }
+    }
+
+    const ANSWER: &str = r#"{"completion":"throw","in":null,"error":{"name":"TypeError","message":"m"},"printed":["a"],"async":"done","steps":3}"#;
+
+    /// spec 004 FR18: a request and an answer have exactly the fields of the protocol.
+    #[test]
+    fn runner_protocol_fields() {
+        assert_eq!(
+            serde_json::to_string(&request()).unwrap(),
+            r#"{"test":"a.js","mode":"strict","preludes":["assert.js"],"steps":7}"#
+        );
+        let answer: Answer = serde_json::from_str(ANSWER).unwrap();
+        assert_eq!(
+            (answer.completion, answer.steps, answer.async_),
+            (Completion::Throw, 3, Some(AsyncEnd::Done))
+        );
+        for (completion, name) in [
+            (Completion::Normal, "normal"),
+            (Completion::ParseError, "parse-error"),
+            (Completion::EarlyError, "early-error"),
+            (Completion::ResolutionError, "resolution-error"),
+            (Completion::OutOfSteps, "out-of-steps"),
+            (Completion::Limit, "limit"),
+            (Completion::AssertFailed, "assert-failed"),
+            (Completion::Unsupported, "unsupported"),
+        ] {
+            let answer: Answer = serde_json::from_str(&ANSWER.replace("throw", name)).unwrap();
+            assert_eq!(answer.completion, completion);
+        }
+        for bad in [ANSWER.replace("\"steps\":3", "\"steps\":3,\"x\":1"), ANSWER.replace("throw", "thrown")] {
+            assert!(serde_json::from_str::<Answer>(&bad).is_err());
+        }
+    }
+
+    /// spec 004 FR18: one process answers many requests, in order.
+    #[test]
+    fn one_runner_answers_many_requests() {
+        let mut worker = stand_in(&format!("n=$((n+1)); printf '%s\\n' '{ANSWER}' | sed \"s/:3/:$n/\""));
+        for n in 1..=3 {
+            match worker.ask(&request()).unwrap() {
+                Outcome::Answer(answer) => assert_eq!(answer.steps, n),
+                other => panic!("{other:?}"),
+            }
+        }
+    }
+
+    /// spec 004 FR4: a runner that hangs, crashes, takes too much memory or answers nonsense gives
+    /// that outcome for its request, and the next request gets a new runner.
+    #[test]
+    fn broken_runners_are_replaced() {
+        let mut hangs = stand_in("exec sleep 5");
+        assert_eq!(hangs.ask(&request()).unwrap(), Outcome::OutOfTime);
+        let mut crashes = stand_in("echo oops >&2; kill -9 $$");
+        for _ in 0..2 {
+            match crashes.ask(&request()).unwrap() {
+                Outcome::Broken(why) => assert!(why.contains("signal: 9") && why.ends_with("oops"), "{why}"),
+                other => panic!("{other:?}"),
+            }
+        }
+        let mut nonsense = stand_in("echo hello");
+        assert!(matches!(nonsense.ask(&request()).unwrap(), Outcome::Broken(why) if why.contains("`hello`")));
+        if memory(std::process::id()).is_some() {
+            let mut big = stand_in("exec sleep 5");
+            big.limits = Limits { time: Duration::from_secs(5), memory: 0 };
+            assert!(matches!(big.ask(&request()).unwrap(), Outcome::OutOfMemory(_)));
+        }
+    }
+
+    /// spec 002 FR13: when there is no runner, nothing is reported as run.
+    #[test]
+    fn a_missing_runner_is_an_error() {
+        let program = Program { path: "/no/such/runner".into(), args: vec![] };
+        let limits = Limits { time: Duration::from_secs(1), memory: 1 };
+        assert!(Worker::new(program, limits).ask(&request()).is_err());
+    }
+}
