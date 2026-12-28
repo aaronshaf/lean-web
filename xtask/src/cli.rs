@@ -38,7 +38,6 @@ pub enum Arg {
     /// `--name`
     Flag { name: &'static str, help: &'static str },
     /// `--name <value>` or `--name=<value>`
-    #[allow(dead_code)] // the commands that come next take values
     Value { name: &'static str, value: &'static str, help: &'static str },
     /// Arguments that are not options.
     Positional { name: &'static str, help: &'static str, min: usize, max: usize },
@@ -69,7 +68,6 @@ impl Args {
         self.options.contains_key(name)
     }
 
-    #[allow(dead_code)] // as above
     pub fn value(&self, name: &str) -> Option<&str> {
         self.check_declared(name);
         self.options.get(name).and_then(|v| v.last()).map(String::as_str)

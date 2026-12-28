@@ -9,6 +9,7 @@ mod cli;
 mod deps;
 mod lake;
 mod lean;
+mod public_check;
 mod repo;
 mod spec_check;
 mod specs;
@@ -17,6 +18,13 @@ mod tree;
 use std::process::ExitCode;
 
 use cli::{Arg, Command, Req, Request, Verdict};
+
+/// The commit a branch is compared with.
+const BASE: Arg = Arg::Value {
+    name: "base",
+    value: "rev",
+    help: "what the changes are compared with; without it, where the branch left origin/main",
+};
 
 pub const COMMANDS: &[Command] = &[
     Command {
@@ -35,6 +43,13 @@ pub const COMMANDS: &[Command] = &[
             help: "also check that there are no packages and that `Lean` is imported only under Meta/ or Tactic/",
         }],
         run: deps::deps,
+    },
+    Command {
+        name: "public-check",
+        summary: "Refuse additions that contain a word of the private list, which SLEAN_TS_PRIVATE_WORDS names.",
+        serves: &[Req(3, 9), Req(2, 9)],
+        args: &[BASE],
+        run: public_check::public_check,
     },
     Command {
         name: "build",

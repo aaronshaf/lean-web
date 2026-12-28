@@ -107,7 +107,7 @@ slean-typescript/
 | FR6 | `xtask_help_names_specs` | unit |
 | FR7 | `TODO xtask fetch --verify` (every input at its pinned version, no network at test time); `TODO xtask fetch --latest` | integration |
 | FR8 | `TODO xtask gen --check` | integration |
-| FR9 | `TODO public_check_refuses_listed_words`, `TODO public_check_refuses_without_list` | unit |
+| FR9 | `public_check_refuses_listed_words`, `public_check_refuses_without_list` | unit |
 | FR10 | `review: .github/ holds release workflows only` | review |
 | FR11 | `TODO xtask full-check --landing` on a fresh machine, monthly | integration |
 | FR12 | `TODO versions_toml_has_latest`, `TODO cli_takes_versions_flag` | unit |

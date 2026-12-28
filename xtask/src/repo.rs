@@ -30,6 +30,13 @@ impl Repo {
         self.root.join(relative)
     }
 
+    /// Where the branch left the main branch: what a change is compared with.
+    pub fn merge_base(&self) -> Result<String> {
+        let base = output(self.command("git").args(["merge-base", "origin/main", "HEAD"]))
+            .context("finding where the branch left origin/main (name the commit with --base)")?;
+        Ok(base.trim().to_string())
+    }
+
     /// A program to run at the root of the checkout.
     pub fn command(&self, program: &str) -> Command {
         let mut command = Command::new(program);

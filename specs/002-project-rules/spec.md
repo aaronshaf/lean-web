@@ -41,7 +41,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | FR6 | `review` | review |
 | FR7 | `TODO xtask pre-push` (refuses a fix without `Sweep:` and without a test citing a spec) | integration |
 | FR8 | `review` | review |
-| FR9 | `TODO xtask public-check` | integration |
+| FR9 | `xtask public-check` | integration |
 | FR10 | `TODO xtask full-check --landing` prints its wall time and fails past 5 minutes | integration |
 | FR11 | `review` | review |
 | FR12 | `review` | review |
