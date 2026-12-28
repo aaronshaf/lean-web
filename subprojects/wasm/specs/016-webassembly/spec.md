@@ -15,7 +15,7 @@ WebAssembly as browsers and Node run it: the core language, its JavaScript API a
 
 ## Requirements
 
-- **FR1 — The core language from its formal source.** The syntax, validation and execution of the core specification MUST be transcribed from its SpecTec source into the notation (spec 010 FR1), checked by a round trip against the published text (spec 010 FR3), generated into Lean and run by a machine in `subprojects/wasm/lean/Wasm/`, whose configurations hold the store of modules, functions, memories, tables, globals, tags and structured data.
+- **FR1 — The core language from its formal source.** The syntax, validation and execution of the core specification MUST be read from its SpecTec source by a reader whose result equals the official tool's, checked by a round trip against the published text (spec 010 FR3), and generated into Lean as types, functions and inductive relations (DEC-2). A machine in `subprojects/wasm/lean/Wasm/`, whose configurations hold the store of modules, functions, memories, tables, globals, tags and structured data, MUST run it, with the theorem that its steps are those of the generated relation.
 - **FR2 — Binary and text formats.** Decoding of the binary format and parsing of the text format MUST be exact, and every decoding and validation error MUST be the one the specification gives.
 - **FR3 — Nondeterminism as allowed sets.** NaN bit patterns, relaxed SIMD results, the failure of `memory.grow` and `table.grow`, and resource limits MUST be choices constrained to what the core specification allows; each engine profile MUST pin what its engine does.
 - **FR4 — Features by version.** Every feature of the pinned version of the core specification MUST be in; a proposal outside it MAY be enabled only by a version set that names it (spec 003 FR12).
@@ -42,3 +42,7 @@ WebAssembly as browsers and Node run it: the core language, its JavaScript API a
 ### DEC-1 — From the official formal source
 
 vjeux, Dec 28 2026, 11:47 Paris: "Please add all of them to the plan, even a ttf font rasterizer. I want to have the entire stack formalized in lean so we can check browsers against it". WebAssembly is part of that stack, and its core specification is maintained in SpecTec; transcribing that source keeps the transcription close to the standard by construction, leaving only the JS and Web APIs to read from prose. Coordinator's decision, Dec 28 2026.
+
+### DEC-2 — Lean's own types and relations, not data in the notation
+
+The core specification is formal already: its source has types, functions and inductive relations, and says nothing about how to compute with them (validation picks types it does not name, instantiation quantifies over the addresses it will allocate, a grammar only derives). Data in the notation of ECMA-262 would need an interpreter that decides what the source leaves open, and theorems would be about that interpreter. Generated as Lean's own types, definitions and inductive propositions, the source is the semantics itself, Lean checks everything the generator writes, functions run as compiled code, and what runs (decoder, validator, machine) is an algorithm proved to answer what the relations say. Until that proof is done for an algorithm, the coverage report lists it as unproved, and no theorem rests on it (spec 005). Proposed by the wasm lane; coordinator's decision, Dec 28 2026.
