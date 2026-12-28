@@ -1,0 +1,984 @@
+import EcmaParse.Engine.Run
+
+/-!
+# The engine keeps the right items
+
+`St.Right` says that a state holds exactly the items of `Item`, and `init_right` and `feed_right`
+that the engine's states are right. The theorems at the end of the file are what the rest of the
+parser uses: a tree the engine returns is the only derivation of its nonterminal over the input so
+far (`St.Right.result`), a derivation that exists is returned (`St.Right.result_of_der`), and
+`permits` answers what the grammar permits (`St.Right.permits_iff`).
+-/
+
+namespace EcmaParse
+namespace Engine
+
+theorem beq_false {a b : Nat} (h : a ≠ b) : Nat.beq a b = false := by
+  cases hb : Nat.beq a b with
+  | false => rfl
+  | true => exact absurd (Nat.eq_of_beq_eq_true hb) h
+
+theorem mem_pastN {A : Nat} {t : Raw} {θ' : Thread} : ∀ {θs acc : List Thread},
+    θ' ∈ pastN A t θs acc ↔
+      θ' ∈ acc ∨ ∃ θ ∈ θs, ∃ rest, θ.rest = .n A :: rest ∧ θ' = θ.step rest t := by
+  intro θs
+  induction θs with
+  | nil => simp [pastN]
+  | cons θ θs ih =>
+    intro acc
+    unfold pastN
+    split
+    · rename_i B rest hr
+      rw [ih]
+      by_cases h : A = B
+      · subst h
+        simp only [Nat.beq_refl, ite_true, List.mem_cons, exists_eq_or_imp, hr,
+          List.cons.injEq, true_and, exists_eq_left']
+        grind
+      · have : Nat.beq A B = false := beq_false h
+        simp only [this, Bool.false_eq_true, ite_false, List.mem_cons, exists_eq_or_imp, hr,
+          List.cons.injEq, Sym.n.injEq]
+        grind
+    · rename_i hr
+      rw [ih]
+      simp only [List.mem_cons, exists_eq_or_imp]
+      constructor
+      · rintro (h | h)
+        · exact .inl h
+        · exact .inr (.inr h)
+      · rintro (h | ⟨rest, h, _⟩ | h)
+        · exact .inl h
+        · exact absurd h (hr A rest)
+        · exact .inr h
+
+theorem mem_pastT {a : Nat} {t : Raw} {θ' : Thread} : ∀ {θs acc : List Thread},
+    θ' ∈ pastT a t θs acc ↔
+      θ' ∈ acc ∨ ∃ θ ∈ θs, ∃ rest, θ.rest = .t a :: rest ∧ θ' = θ.step rest t := by
+  intro θs
+  induction θs with
+  | nil => simp [pastT]
+  | cons θ θs ih =>
+    intro acc
+    unfold pastT
+    split
+    · rename_i B rest hr
+      rw [ih]
+      by_cases h : a = B
+      · subst h
+        simp only [Nat.beq_refl, ite_true, List.mem_cons, exists_eq_or_imp, hr,
+          List.cons.injEq, true_and, exists_eq_left']
+        grind
+      · have : Nat.beq a B = false := beq_false h
+        simp only [this, Bool.false_eq_true, ite_false, List.mem_cons, exists_eq_or_imp, hr,
+          List.cons.injEq, Sym.t.injEq]
+        grind
+    · rename_i hr
+      rw [ih]
+      simp only [List.mem_cons, exists_eq_or_imp]
+      constructor
+      · rintro (h | h)
+        · exact .inl h
+        · exact .inr (.inr h)
+      · rintro (h | ⟨rest, h, _⟩ | h)
+        · exact .inl h
+        · exact absurd h (hr a rest)
+        · exact .inr h
+
+theorem mem_pastFirst {mask org : Nat} {t : Raw} {θ' : Thread} :
+    ∀ {qs : List Prod} {acc : List Thread}, θ' ∈ pastFirst mask org t qs acc ↔
+      θ' ∈ acc ∨ ∃ q ∈ qs, mask.testBit q.lhs = true ∧
+        θ' = (fresh q q.lhs org).step q.rhs.tail t := by
+  intro qs
+  induction qs with
+  | nil => simp [pastFirst]
+  | cons q qs ih =>
+    intro acc
+    unfold pastFirst
+    rw [ih]
+    by_cases h : mask.testBit q.lhs = true
+    · simp only [h, ite_true, List.mem_cons, exists_eq_or_imp, true_and]; grind
+    · simp only [h, Bool.false_eq_true, ite_false, List.mem_cons, exists_eq_or_imp, false_and,
+        false_or]
+
+theorem mem_start {old i : Nat} {θ' : Thread} :
+    ∀ {qs : List Prod} {acc : List Thread}, θ' ∈ start old i qs acc ↔
+      θ' ∈ acc ∨ ∃ q ∈ qs, old.testBit q.lhs = false ∧ θ' = fresh q q.lhs i := by
+  intro qs
+  induction qs with
+  | nil => simp [start]
+  | cons q qs ih =>
+    intro acc
+    unfold start
+    rw [ih]
+    by_cases h : old.testBit q.lhs = true
+    · simp only [h, ite_true, List.mem_cons, exists_eq_or_imp, Bool.true_eq_false, false_and,
+        false_or]
+    · have h : old.testBit q.lhs = false := by simpa using h
+      simp only [h, Bool.false_eq_true, ite_false, List.mem_cons, exists_eq_or_imp, true_and]
+      grind
+
+theorem mem_startInto {θ θ' : Thread} : ∀ {qs : List Prod} {acc : List Thread},
+    θ' ∈ startInto θ qs acc ↔ θ' ∈ acc ∨ ∃ q ∈ qs, θ' = θ.into q := by
+  intro qs
+  induction qs with
+  | nil => simp [startInto]
+  | cons q qs ih => intro acc; unfold startInto; rw [ih]; simp only [List.mem_cons]; grind
+
+theorem isDone_iff {org A : Nat} {ds : List Done} :
+    isDone org A ds = true ↔ ∃ d ∈ ds, d.org = org ∧ d.nt = A := by
+  induction ds with
+  | nil => simp [isDone]
+  | cons d ds ih =>
+    simp only [isDone, Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq, ih, List.mem_cons,
+      exists_eq_or_imp]
+    grind
+
+/-- The item of a predicted production of which nothing is matched yet. These are not kept: `mask`
+stands for them. -/
+def Plain (C : CG) (i mask : Nat) (θ : Thread) : Prop :=
+  ∃ q, mask.testBit q.lhs = true ∧ q ∈ C.prodsOf q.lhs ∧ CG.plain C.tail q = true ∧
+    θ = fresh q q.lhs i
+
+variable {C : CG} {I : Input} {goals : List Nat}
+
+/-- `c` holds exactly the items at boundary `i` that wait for a nonterminal. -/
+structure ColRight (C : CG) (I : Input) (goals : List Nat) (i : Nat) (c : Col) : Prop where
+  wait : ∀ θ ∈ c.wait, Item C I goals i θ ∧
+    ∃ A rest, θ.rest = .n A :: rest ∧ C.isTail A rest = false
+  mask : ∀ A, c.mask.testBit A = true → ∀ q ∈ C.prodsOf A, Item C I goals i (fresh q A i)
+  all : ∀ θ A rest, Item C I goals i θ → θ.rest = .n A :: rest → C.isTail A rest = false →
+    θ ∈ c.wait ∨ Plain C i c.mask θ
+
+/-- `s` holds exactly the items at boundary `i`, and at most one complete instance of each
+nonterminal over each span. -/
+structure CurRight (C : CG) (I : Input) (goals : List Nat) (i : Nat) (s : Cur) : Prop where
+  col : ColRight C I goals i s.toCol
+  scan : ∀ θ ∈ s.scan, Item C I goals i θ ∧ ∃ a rest, θ.rest = .t a :: rest
+  scan_all : ∀ θ a rest, Item C I goals i θ → θ.rest = .t a :: rest →
+    θ ∈ s.scan ∨ Plain C i s.mask θ
+  done : ∀ d ∈ s.done, ∃ θ, Item C I goals i θ ∧ θ.rest = [] ∧ d = ⟨θ.org, θ.nt, θ.tree⟩
+  done_all : ∀ θ, Item C I goals i θ → θ.rest = [] → ⟨θ.org, θ.nt, θ.tree⟩ ∈ s.done
+  uniq : ∀ d ∈ s.done, ∀ d' ∈ s.done, d.org = d'.org → d.nt = d'.nt → d = d'
+
+/-- The columns of the boundaries before `i` are right. -/
+def ColsRight (C : CG) (I : Input) (goals : List Nat) (i : Nat) (cols : Tab Col) : Prop :=
+  ∀ j, j < i → ∃ c, cols.get? j = some c ∧ ColRight C I goals j c
+
+/-- The state of `close`: `P` are the items worked off so far. -/
+structure Inv (C : CG) (I : Input) (goals : List Nat) (cols : Tab Col) (i : Nat)
+    (P : Thread → Prop) (todo : List Thread) (s : Cur) : Prop where
+  item : ∀ θ, P θ ∨ θ ∈ todo → Item C I goals i θ
+  mask : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, Item C I goals i (fresh q A i)
+  wait : ∀ θ, θ ∈ s.wait ↔ P θ ∧ ∃ A rest, θ.rest = .n A :: rest ∧ C.isTail A rest = false
+  scan : ∀ θ, θ ∈ s.scan ↔ P θ ∧ ∃ a rest, θ.rest = .t a :: rest
+  done : ∀ d, d ∈ s.done ↔ ∃ θ, P θ ∧ θ.rest = [] ∧ d = ⟨θ.org, θ.nt, θ.tree⟩
+  uniq : ∀ d ∈ s.done, ∀ d' ∈ s.done, d.org = d'.org → d.nt = d'.nt → d = d'
+  e : ∀ θ, P θ → ∀ r rest, θ.rest = .e r :: rest →
+    P (θ.step rest r) ∨ θ.step rest r ∈ todo
+  z : ∀ θ, P θ → ∀ c rest, θ.rest = .z c :: rest → I.zw i c θ.kids = true →
+    P (θ.skip rest) ∨ θ.skip rest ∈ todo
+  into : ∀ θ, P θ → ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = true →
+    ∀ q ∈ C.prodsOf A, P (θ.into q) ∨ θ.into q ∈ todo
+  call : ∀ θ, P θ → ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = false →
+    s.mask.testBit A = true
+  ret : ∀ θ, P θ → θ.rest = [] → ∀ θ' ∈ returns C cols θ.org θ.nt θ.tree [], P θ' ∨ θ' ∈ todo
+  closed : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D,
+    CG.firstN C.tail q = some D → s.mask.testBit D = true
+  spec : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, CG.plain C.tail q = false →
+    P (fresh q A i) ∨ fresh q A i ∈ todo
+
+/-- Matching something moves on: a derivation never ends before it starts, and one that matches an
+input element ends after it. -/
+theorem Ders.le {rest : List Sym} {j i : Nat} {ks ks' : List Raw} (hC : C.Ok)
+    (h : Ders C I rest j i ks ks') : j ≤ i ∧ (rest.any Sym.eats = true → j < i) := by
+  induction h with
+  | nil => exact ⟨Nat.le_refl _, by simp⟩
+  | t _ _ _ ih => exact ⟨by omega, fun _ => by omega⟩
+  | n hq _ _ ih₁ ih₂ =>
+    have := ih₁.2 (hC.eats _ _ hq)
+    exact ⟨by omega, fun _ => by omega⟩
+  | z _ _ ih => simpa [Sym.eats] using ih
+  | e _ ih => simpa [Sym.eats] using ih
+
+theorem Der.lt {A j i : Nat} {t : Raw} (hC : C.Ok) (h : Der C I A j i t) : j < i := by
+  obtain ⟨q, hq, ks, hd, _⟩ := h
+  exact (Ders.le hC hd).2 (hC.eats _ _ hq)
+
+theorem Item.org_lt {i : Nat} {θ : Thread} (hC : C.Ok) (h : Item C I goals i θ)
+    (hr : θ.rest = []) : θ.org < i := Der.lt hC (h.der hr)
+
+theorem plain_rest {q : Prod} {tail : Nat} (h : CG.plain tail q = true) :
+    (∃ a rest, q.rhs = .t a :: rest) ∨
+    (∃ A rest, q.rhs = .n A :: rest ∧ CG.firstN tail q = some A) := by
+  simp only [CG.plain, Bool.or_eq_true] at h
+  rcases h with h | h
+  · simp only [CG.firstT] at h
+    split at h
+    · rename_i a rest hr; exact .inl ⟨a, rest, hr⟩
+    · simp at h
+  · obtain ⟨A, hA⟩ := Option.isSome_iff_exists.mp h
+    refine .inr ⟨A, ?_⟩
+    have hA' := hA
+    simp only [CG.firstN] at hA'
+    split at hA'
+    · rename_i B rest hr
+      split at hA'
+      · simp at hA'
+      · cases hA'; exact ⟨rest, hr, hA⟩
+    · simp at hA'
+
+theorem firstN_eq {q : Prod} {A : Nat} {rest : List Sym} (hr : q.rhs = .n A :: rest)
+    (h : C.isTail A rest = false) : CG.firstN C.tail q = some A := by
+  simp only [CG.firstN, hr]
+  simp only [CG.isTail] at h
+  simp [h]
+
+theorem not_tail_of_firstN {q : Prod} {A : Nat} {rest : List Sym} (hr : q.rhs = .n A :: rest)
+    {D : Nat} (h : CG.firstN C.tail q = some D) : D = A ∧ C.isTail A rest = false := by
+  simp only [CG.firstN, hr] at h
+  simp only [CG.isTail]
+  split at h
+  · simp at h
+  · rename_i hn; cases h; exact ⟨rfl, by simpa using hn⟩
+
+theorem mem_returns {cols : Tab Col} {org A : Nat} {t : Raw} {acc : List Thread} {θ' : Thread} :
+    θ' ∈ returns C cols org A t acc ↔ θ' ∈ acc ∨ θ' ∈ returns C cols org A t [] := by
+  unfold returns
+  cases cols.get? org with
+  | none => simp
+  | some c =>
+    simp only [mem_pastN, mem_pastFirst, List.not_mem_nil, false_or]
+    constructor
+    · rintro ((h | h) | h)
+      · exact .inl h
+      · exact .inr (.inl h)
+      · exact .inr (.inr h)
+    · rintro (h | h | h)
+      · exact .inl (.inl h)
+      · exact .inl (.inr h)
+      · exact .inr h
+
+/-- What `returns` gives are items. -/
+theorem returns_item (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
+    {θ θ' : Thread} (h : Item C I goals i θ) (hr : θ.rest = [])
+    (hm : θ' ∈ returns C cols θ.org θ.nt θ.tree []) : Item C I goals i θ' := by
+  obtain ⟨c, hc, right⟩ := hcols θ.org (Item.org_lt hC h hr)
+  simp only [returns, hc, mem_pastN, mem_pastFirst, List.not_mem_nil, false_or] at hm
+  rcases hm with ⟨q, hq, hb, rfl⟩ | ⟨θ'', hw, rest, hr', rfl⟩
+  · obtain ⟨hq, hf⟩ := (hC.startN _ _).mp hq
+    have hf' := hf
+    simp only [CG.firstN] at hf'
+    split at hf'
+    · rename_i B rest hrhs
+      obtain ⟨rfl, ht⟩ := not_tail_of_firstN hrhs hf
+      have := Item.ret h hr (right.mask _ hb q hq) (θ' := fresh q q.lhs θ.org) hrhs ht
+      rw [hrhs]; exact this
+    · simp at hf'
+  · obtain ⟨hi, A, rest', hr'', ht⟩ := right.wait θ'' hw
+    rw [hr'] at hr''; cases hr''
+    exact .ret h hr hi hr' ht
+
+/-- What waits for a complete instance is among what `returns` gives. -/
+theorem returns_all (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
+    {θ θ' : Thread} {rest : List Sym} (h : Item C I goals i θ) (hr : θ.rest = [])
+    (h' : Item C I goals θ.org θ') (hr' : θ'.rest = .n θ.nt :: rest)
+    (ht : C.isTail θ.nt rest = false) :
+    θ'.step rest θ.tree ∈ returns C cols θ.org θ.nt θ.tree [] := by
+  obtain ⟨c, hc, right⟩ := hcols θ.org (Item.org_lt hC h hr)
+  simp only [returns, hc, mem_pastN, mem_pastFirst, List.not_mem_nil, false_or]
+  rcases right.all θ' _ rest h' hr' ht with hw | ⟨q, hb, hq, _, rfl⟩
+  · exact .inr ⟨θ', hw, rest, hr', rfl⟩
+  · have hr' : q.rhs = .n θ.nt :: rest := hr'
+    refine .inl ⟨q, (hC.startN _ _).mpr ⟨hq, firstN_eq hr' ht⟩, hb, ?_⟩
+    rw [hr']; rfl
+
+/-- Working off one item `θ`: what has to be shown for `Inv` to hold again. -/
+theorem Inv.work {cols : Tab Col} {i : Nat} {P : Thread → Prop} {θ : Thread} {todo todo' : List Thread}
+    {s s₁ : Cur} (inv : Inv C I goals cols i P (θ :: todo) s)
+    (sub : ∀ x ∈ todo, x ∈ todo') (new : ∀ x ∈ todo', x ∈ todo ∨ Item C I goals i x)
+    (mono : ∀ A, s.mask.testBit A = true → s₁.mask.testBit A = true)
+    (mask : ∀ A, s₁.mask.testBit A = true → ∀ q ∈ C.prodsOf A, Item C I goals i (fresh q A i))
+    (wait : ∀ x, x ∈ s₁.wait ↔ x ∈ s.wait ∨
+      (x = θ ∧ ∃ A rest, θ.rest = .n A :: rest ∧ C.isTail A rest = false))
+    (scan : ∀ x, x ∈ s₁.scan ↔ x ∈ s.scan ∨ (x = θ ∧ ∃ a rest, θ.rest = .t a :: rest))
+    (done : ∀ d, d ∈ s₁.done ↔ d ∈ s.done ∨ (θ.rest = [] ∧ d = ⟨θ.org, θ.nt, θ.tree⟩))
+    (uniq : ∀ d ∈ s₁.done, ∀ d' ∈ s₁.done, d.org = d'.org → d.nt = d'.nt → d = d')
+    (e : ∀ r rest, θ.rest = .e r :: rest → θ.step rest r ∈ todo')
+    (z : ∀ c rest, θ.rest = .z c :: rest → I.zw i c θ.kids = true → θ.skip rest ∈ todo')
+    (into : ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = true →
+      ∀ q ∈ C.prodsOf A, θ.into q ∈ todo')
+    (call : ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = false → s₁.mask.testBit A = true)
+    (ret : θ.rest = [] → ∀ θ' ∈ returns C cols θ.org θ.nt θ.tree [], θ' ∈ todo')
+    (closed : ∀ A, s₁.mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D,
+      CG.firstN C.tail q = some D → s₁.mask.testBit D = true)
+    (spec : ∀ A, s₁.mask.testBit A = true → s.mask.testBit A = false → ∀ q ∈ C.prodsOf A,
+      CG.plain C.tail q = false → fresh q A i ∈ todo') :
+    Inv C I goals cols i (fun x => P x ∨ x = θ) todo' s₁ := by
+  have k : ∀ {x : Thread}, P x ∨ x ∈ θ :: todo → (P x ∨ x = θ) ∨ x ∈ todo' := by
+    intro x hx
+    rcases hx with hx | hx
+    · exact .inl (.inl hx)
+    · rcases List.mem_cons.mp hx with rfl | hx
+      · exact .inl (.inr rfl)
+      · exact .inr (sub x hx)
+  exact {
+    item := by
+      rintro x ((hx | rfl) | hx)
+      · exact inv.item x (.inl hx)
+      · exact inv.item x (.inr List.mem_cons_self)
+      · rcases new x hx with hx | hx
+        · exact inv.item x (.inr (List.mem_cons_of_mem _ hx))
+        · exact hx
+    mask, uniq, closed
+    wait := fun x => by
+      rw [wait x, inv.wait x]
+      constructor
+      · rintro (⟨h₁, h₂⟩ | ⟨rfl, h⟩)
+        · exact ⟨.inl h₁, h₂⟩
+        · exact ⟨.inr rfl, h⟩
+      · rintro ⟨h₁ | rfl, h₂⟩
+        · exact .inl ⟨h₁, h₂⟩
+        · exact .inr ⟨rfl, h₂⟩
+    scan := fun x => by
+      rw [scan x, inv.scan x]
+      constructor
+      · rintro (⟨h₁, h₂⟩ | ⟨rfl, h⟩)
+        · exact ⟨.inl h₁, h₂⟩
+        · exact ⟨.inr rfl, h⟩
+      · rintro ⟨h₁ | rfl, h₂⟩
+        · exact .inl ⟨h₁, h₂⟩
+        · exact .inr ⟨rfl, h₂⟩
+    done := fun d => by
+      rw [done d, inv.done d]
+      constructor
+      · rintro (⟨x, hx, h⟩ | ⟨hr, h⟩)
+        · exact ⟨x, .inl hx, h⟩
+        · exact ⟨θ, .inr rfl, hr, h⟩
+      · rintro ⟨x, hx | rfl, h⟩
+        · exact .inl ⟨x, hx, h⟩
+        · exact .inr h
+    e := by
+      rintro x (hx | rfl) r rest h
+      · exact k (inv.e x hx r rest h)
+      · exact .inr (e r rest h)
+    z := by
+      rintro x (hx | rfl) c rest h hz
+      · exact k (inv.z x hx c rest h hz)
+      · exact .inr (z c rest h hz)
+    into := by
+      rintro x (hx | rfl) A rest h ht q hq
+      · exact k (inv.into x hx A rest h ht q hq)
+      · exact .inr (into A rest h ht q hq)
+    call := by
+      rintro x (hx | rfl) A rest h ht
+      · exact mono A (inv.call x hx A rest h ht)
+      · exact call A rest h ht
+    ret := by
+      rintro x (hx | rfl) h y hy
+      · exact k (inv.ret x hx h y hy)
+      · exact .inr (ret h y hy)
+    spec := fun A hA q hq hp => by
+      by_cases hs : s.mask.testBit A = true
+      · exact k (inv.spec A hs q hq hp)
+      · exact .inr (spec A hA (by simpa using hs) q hq hp) }
+
+/-- `close` keeps the invariant and works everything off. -/
+theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
+    {zw : Nat → List Raw → Bool} (hzw : ∀ c ks, zw c ks = I.zw i c ks) :
+    ∀ (f : Nat) (todo : List Thread) (s s' : Cur) (P : Thread → Prop),
+      Inv C I goals cols i P todo s → close C cols zw i f todo s = .ok s' →
+      ∃ P', Inv C I goals cols i P' [] s' ∧ (∀ θ, P θ ∨ θ ∈ todo → P' θ) ∧
+        (∀ A, s.mask.testBit A = true → s'.mask.testBit A = true) := by
+  intro f
+  induction f with
+  | zero => intro todo s s' P _ h; simp [close] at h
+  | succ f ih =>
+    intro todo s s' P inv h
+    cases todo with
+    | nil =>
+      simp only [close, Res.ok.injEq] at h; subst h
+      exact ⟨P, inv, fun θ h => h.resolve_right (by simp), fun _ h => h⟩
+    | cons θ todo =>
+      have hθ : Item C I goals i θ := inv.item θ (.inr List.mem_cons_self)
+      have finish : ∀ (todo' : List Thread) (s₁ : Cur),
+          close C cols zw i f todo' s₁ = .ok s' →
+          (∀ x ∈ todo, x ∈ todo') → (∀ A, s.mask.testBit A = true → s₁.mask.testBit A = true) →
+          Inv C I goals cols i (fun x => P x ∨ x = θ) todo' s₁ →
+          ∃ P', Inv C I goals cols i P' [] s' ∧ (∀ x, P x ∨ x ∈ θ :: todo → P' x) ∧
+            (∀ A, s.mask.testBit A = true → s'.mask.testBit A = true) := by
+        intro todo' s₁ hc ht hm hi
+        obtain ⟨P', h₁, h₂, h₃⟩ := ih todo' s₁ s' _ hi hc
+        refine ⟨P', h₁, fun x hx => ?_, fun A hA => h₃ A (hm A hA)⟩
+        rcases hx with hx | hx
+        · exact h₂ x (.inl (.inl hx))
+        · rcases List.mem_cons.mp hx with rfl | hx
+          · exact h₂ x (.inl (.inr rfl))
+          · exact h₂ x (.inr (ht x hx))
+      have same : ∀ {A}, s.mask.testBit A = true → s.mask.testBit A = false → False := by
+        intro A h h'; rw [h] at h'; cases h'
+      cases hr : θ.rest with
+      | nil =>
+        simp only [close, hr] at h
+        by_cases hd : isDone θ.org θ.nt s.done = true
+        · simp [hd] at h
+        · simp only [hd, Bool.false_eq_true, ite_false] at h
+          have sub : ∀ x ∈ todo, x ∈ returns C cols θ.org θ.nt θ.tree todo :=
+            fun x hx => mem_returns.mpr (.inl hx)
+          have hd : ∀ d ∈ s.done, d.org = θ.org → d.nt = θ.nt → False := fun d hm h₁ h₂ =>
+            hd (isDone_iff.mpr ⟨d, hm, h₁, h₂⟩)
+          refine finish _ _ h sub (fun _ h => h) (inv.work sub ?_ (fun _ h => h) inv.mask ?_ ?_ ?_ ?_
+            ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+          · intro x hx
+            rcases mem_returns.mp hx with hx | hx
+            · exact .inl hx
+            · exact .inr (returns_item hC hcols hθ hr hx)
+          · intro x; simp [hr]
+          · intro x; simp [hr]
+          · intro d; simp only [List.mem_cons, hr, true_and]; exact Or.comm
+          · intro d hd₁ d' hd₂ h₁ h₂
+            rcases List.mem_cons.mp hd₁ with rfl | hd₁ <;> rcases List.mem_cons.mp hd₂ with rfl | hd₂
+            · rfl
+            · exact (hd d' hd₂ h₁.symm h₂.symm).elim
+            · exact (hd d hd₁ h₁ h₂).elim
+            · exact inv.uniq d hd₁ d' hd₂ h₁ h₂
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro _ y hy; exact mem_returns.mpr (.inr hy)
+          · intro A h h'; exact (same h h').elim
+      | cons sym rest =>
+        cases sym with
+        | t a =>
+          simp only [close, hr] at h
+          refine finish _ _ h (fun _ h => h) (fun _ h => h) (inv.work (fun _ h => h)
+            (fun _ h => .inl h) (fun _ h => h) inv.mask ?_ ?_ ?_ inv.uniq ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+          · intro x; simp [hr]
+          · intro x
+            simp only [List.mem_cons, hr, List.cons.injEq, Sym.t.injEq, exists_and_left,
+              exists_eq', and_true]
+            exact Or.comm
+          · intro x; simp [hr]
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro h; rw [hr] at h; cases h
+          · intro A h h'; exact (same h h').elim
+        | e r =>
+          simp only [close, hr] at h
+          refine finish _ _ h (fun _ h => List.mem_cons_of_mem _ h) (fun _ h => h) (inv.work
+            (fun _ h => List.mem_cons_of_mem _ h) ?_ (fun _ h => h) inv.mask ?_ ?_ ?_ inv.uniq
+            ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+          · intro x hx
+            rcases List.mem_cons.mp hx with rfl | hx
+            · exact .inr (.e hθ hr)
+            · exact .inl hx
+          · intro x; simp [hr]
+          · intro x; simp [hr]
+          · intro x; simp [hr]
+          · intro r' rest' h; rw [hr] at h; cases h; exact List.mem_cons_self
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro h; rw [hr] at h; cases h
+          · intro A h h'; exact (same h h').elim
+        | z c =>
+          simp only [close, hr] at h
+          have sub : ∀ x ∈ todo, x ∈ (if zw c θ.kids then θ.skip rest :: todo else todo) := by
+            intro x hx; split
+            · exact List.mem_cons_of_mem _ hx
+            · exact hx
+          refine finish _ _ h sub (fun _ h => h) (inv.work sub ?_ (fun _ h => h) inv.mask ?_ ?_ ?_
+            inv.uniq ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+          · intro x hx
+            split at hx
+            · rename_i hz
+              rcases List.mem_cons.mp hx with rfl | hx
+              · exact .inr (.z hθ hr (by rw [← hzw]; exact hz))
+              · exact .inl hx
+            · exact .inl hx
+          · intro x; simp [hr]
+          · intro x; simp [hr]
+          · intro x; simp [hr]
+          · intro r rest h; rw [hr] at h; cases h
+          · intro c' rest' h hz
+            rw [hr] at h; cases h
+            rw [← hzw] at hz; simp [hz]
+          · intro r rest h; rw [hr] at h; cases h
+          · intro r rest h; rw [hr] at h; cases h
+          · intro h; rw [hr] at h; cases h
+          · intro A h h'; exact (same h h').elim
+        | n A =>
+          simp only [close, hr] at h
+          by_cases ht : C.isTail A rest = true
+          · simp only [ht, ite_true] at h
+            have sub : ∀ x ∈ todo, x ∈ startInto θ (C.prodsOf A) todo :=
+              fun x hx => mem_startInto.mpr (.inl hx)
+            refine finish _ _ h sub (fun _ h => h) (inv.work sub ?_ (fun _ h => h) inv.mask ?_ ?_ ?_
+              inv.uniq ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+            · intro x hx
+              rcases mem_startInto.mp hx with hx | ⟨q, hq, rfl⟩
+              · exact .inl hx
+              · exact .inr (.tcall hθ hr ht hq)
+            · intro x
+              constructor
+              · intro h; exact .inl h
+              · rintro (h | ⟨_, B, rest', h, h'⟩)
+                · exact h
+                · rw [hr] at h; cases h; rw [ht] at h'; cases h'
+            · intro x; simp [hr]
+            · intro x; simp [hr]
+            · intro r rest h; rw [hr] at h; cases h
+            · intro r rest h; rw [hr] at h; cases h
+            · intro B rest' h _ q hq
+              rw [hr] at h; cases h
+              exact mem_startInto.mpr (.inr ⟨q, hq, rfl⟩)
+            · intro B rest' h h'; rw [hr] at h; cases h; rw [ht] at h'; cases h'
+            · intro h; rw [hr] at h; cases h
+            · intro A h h'; exact (same h h').elim
+          · have ht : C.isTail A rest = false := by simpa using ht
+            simp only [ht, Bool.false_eq_true, ite_false] at h
+            have sub : ∀ x ∈ todo, x ∈ start s.mask i (C.specOf A) todo :=
+              fun x hx => mem_start.mpr (.inl hx)
+            have bit : ∀ B, (s.mask ||| C.preOf A).testBit B = true ↔
+                s.mask.testBit B = true ∨ (C.preOf A).testBit B = true := by
+              intro B; rw [Nat.testBit_or, Bool.or_eq_true]
+            -- everything that `preOf A` predicts is an item here
+            have pre : ∀ B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B,
+                Item C I goals i (fresh q B i) := by
+              refine hC.pre_ind A (fun B => ∀ q ∈ C.prodsOf B, Item C I goals i (fresh q B i))
+                (fun q hq => .call hθ hr ht hq) ?_
+              intro B hB q hq D hD q' hq'
+              have hf := hD
+              simp only [CG.firstN] at hf
+              split at hf
+              · rename_i E rest' hrhs
+                obtain ⟨rfl, ht'⟩ := not_tail_of_firstN hrhs hD
+                exact .call (hB q hq) hrhs ht' hq'
+              · simp at hf
+            refine finish _ _ h sub (fun B hB => (bit B).mpr (.inl hB)) (inv.work sub ?_
+              (fun B hB => (bit B).mpr (.inl hB)) ?_ ?_ ?_ ?_ inv.uniq ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+            · intro x hx
+              rcases mem_start.mp hx with hx | ⟨q, hq, _, rfl⟩
+              · exact .inl hx
+              · obtain ⟨h₁, h₂, _⟩ := (hC.spec _ _).mp hq
+                exact .inr (pre _ h₁ q h₂)
+            · intro B hB
+              rcases (bit B).mp hB with hB | hB
+              · exact inv.mask B hB
+              · exact pre B hB
+            · intro x
+              simp only [List.mem_cons, hr, List.cons.injEq, Sym.n.injEq]
+              constructor
+              · rintro (rfl | h)
+                · exact .inr ⟨rfl, A, rest, ⟨rfl, rfl⟩, ht⟩
+                · exact .inl h
+              · rintro (h | ⟨rfl, _⟩)
+                · exact .inr h
+                · exact .inl rfl
+            · intro x; simp [hr]
+            · intro x; simp [hr]
+            · intro r rest h; rw [hr] at h; cases h
+            · intro r rest h; rw [hr] at h; cases h
+            · intro B rest' h h'; rw [hr] at h; cases h; rw [ht] at h'; cases h'
+            · intro B rest' h _; rw [hr] at h; cases h
+              exact (bit _).mpr (.inr (hC.pre_self _))
+            · intro h; rw [hr] at h; cases h
+            · intro B hB q hq D hD
+              rcases (bit B).mp hB with hB | hB
+              · exact (bit D).mpr (.inl (inv.closed B hB q hq D hD))
+              · exact (bit D).mpr (.inr (hC.pre_step A B hB q hq D hD))
+            · intro B hB hs q hq hp
+              rcases (bit B).mp hB with hB | hB
+              · exact (same hB hs).elim
+              · have hl := hC.lhs B q hq
+                refine mem_start.mpr (.inr ⟨q, (hC.spec _ _).mpr ⟨?_, ?_, hp⟩, ?_, ?_⟩)
+                · rw [hl]; exact hB
+                · rw [hl]; exact hq
+                · rw [hl]; exact hs
+                · rw [hl]
+
+/-- An item about to match a symbol is not one that `mask` stands for unless its production starts
+with that symbol. -/
+theorem plain_nonempty {i mask : Nat} {θ : Thread} (h : Plain C i mask θ) : θ.rest ≠ [] := by
+  obtain ⟨q, _, _, hp, rfl⟩ := h
+  rcases plain_rest hp with ⟨a, rest, hr⟩ | ⟨A, rest, hr, _⟩ <;>
+    (show q.rhs ≠ []; rw [hr]; simp)
+
+/-- When everything is worked off, every item is there: worked off, or one that `mask` stands for.
+`first` is the same claim for the items that the last input element leads to. -/
+theorem Inv.all (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
+    {P : Thread → Prop} {s : Cur} (inv : Inv C I goals cols i P [] s)
+    (init : i = 0 → ∀ A ∈ goals, s.mask.testBit A = true)
+    (shifted : ∀ j θ a r rest k, i = j + 1 → Item C I goals j θ → θ.rest = .t a :: rest →
+      I.tok j = some k → (a, r) ∈ k.terms → P (θ.step rest r)) :
+    ∀ θ, Item C I goals i θ → P θ ∨ Plain C i s.mask θ := by
+  -- the first item of a production of a predicted nonterminal
+  have first : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A,
+      P (fresh q A i) ∨ Plain C i s.mask (fresh q A i) := by
+    intro A hA q hq
+    cases hp : CG.plain C.tail q with
+    | true =>
+      have hl := hC.lhs A q hq
+      exact .inr ⟨q, by rw [hl]; exact hA, by rw [hl]; exact hq, hp, by rw [hl]⟩
+    | false => exact .inl ((inv.spec A hA q hq hp).resolve_right (by simp))
+  -- a nonterminal that an item waits for is predicted
+  have called : ∀ θ A rest, P θ ∨ Plain C i s.mask θ → θ.rest = .n A :: rest →
+      C.isTail A rest = false → s.mask.testBit A = true := by
+    rintro θ A rest (h | ⟨q, hb, hq, hp, rfl⟩) hr ht
+    · exact inv.call θ h A rest hr ht
+    · exact inv.closed _ hb q hq A (firstN_eq hr ht)
+  suffices key : ∀ j θ, Item C I goals j θ → j = i → P θ ∨ Plain C i s.mask θ from
+    fun θ h => key i θ h rfl
+  intro j θ h
+  induction h with
+  | goal hA hq => intro e; subst e; exact first _ (init rfl _ hA) _ hq
+  | t h hr hk hm _ => intro e; exact .inl (shifted _ _ _ _ _ _ e.symm h hr hk hm)
+  | e _ hr ih =>
+    intro e; subst e
+    rcases ih rfl with h | ⟨q, _, _, hp, rfl⟩
+    · exact .inl ((inv.e _ h _ _ hr).resolve_right (by simp))
+    · exfalso
+      have hr : q.rhs = _ := hr
+      rcases plain_rest hp with ⟨_, _, hr'⟩ | ⟨_, _, hr', _⟩ <;> rw [hr'] at hr <;> cases hr
+  | z _ hr hz ih =>
+    intro e; subst e
+    rcases ih rfl with h | ⟨q, _, _, hp, rfl⟩
+    · exact .inl ((inv.z _ h _ _ hr hz).resolve_right (by simp))
+    · exfalso
+      have hr : q.rhs = _ := hr
+      rcases plain_rest hp with ⟨_, _, hr'⟩ | ⟨_, _, hr', _⟩ <;> rw [hr'] at hr <;> cases hr
+  | call _ hr ht hq ih => intro e; subst e; exact first _ (called _ _ _ (ih rfl) hr ht) _ hq
+  | tcall _ hr ht hq ih =>
+    intro e; subst e
+    rcases ih rfl with h | ⟨q, _, _, hp, rfl⟩
+    · exact .inl ((inv.into _ h _ _ hr ht _ hq).resolve_right (by simp))
+    · exfalso
+      have hr : q.rhs = _ := hr
+      rcases plain_rest hp with ⟨_, _, hr'⟩ | ⟨_, _, hr', hf⟩ <;> rw [hr'] at hr <;> cases hr
+      have := (not_tail_of_firstN hr' hf).2
+      rw [ht] at this; cases this
+  | ret h hr h' hr' ht ih _ =>
+    intro e; subst e
+    rcases ih rfl with hp | hp
+    · exact .inl ((inv.ret _ hp hr _ (returns_all hC hcols h hr h' hr' ht)).resolve_right (by simp))
+    · exact absurd hr (plain_nonempty hp)
+
+/-- When everything is worked off, the state is right. -/
+theorem Inv.right (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
+    {P : Thread → Prop} {s : Cur} (inv : Inv C I goals cols i P [] s)
+    (init : i = 0 → ∀ A ∈ goals, s.mask.testBit A = true)
+    (shifted : ∀ j θ a r rest k, i = j + 1 → Item C I goals j θ → θ.rest = .t a :: rest →
+      I.tok j = some k → (a, r) ∈ k.terms → P (θ.step rest r)) :
+    CurRight C I goals i s := by
+  have all := inv.all hC hcols init shifted
+  refine ⟨⟨fun θ h => ?_, inv.mask, fun θ A rest h hr ht => ?_⟩, fun θ h => ?_,
+    fun θ a rest h hr => ?_, fun d h => ?_, fun θ h hr => ?_, inv.uniq⟩
+  · obtain ⟨hp, h⟩ := (inv.wait θ).mp h; exact ⟨inv.item θ (.inl hp), h⟩
+  · rcases all θ h with hp | hp
+    · exact .inl ((inv.wait θ).mpr ⟨hp, A, rest, hr, ht⟩)
+    · exact .inr hp
+  · obtain ⟨hp, h⟩ := (inv.scan θ).mp h; exact ⟨inv.item θ (.inl hp), h⟩
+  · rcases all θ h with hp | hp
+    · exact .inl ((inv.scan θ).mpr ⟨hp, a, rest, hr⟩)
+    · exact .inr hp
+  · obtain ⟨θ, hp, h⟩ := (inv.done d).mp h; exact ⟨θ, inv.item θ (.inl hp), h⟩
+  · rcases all θ h with hp | hp
+    · exact (inv.done _).mpr ⟨θ, hp, hr, rfl⟩
+    · exact absurd hr (plain_nonempty hp)
+
+theorem mem_shift {i : Nat} {s : Cur} {θ' : Thread} : ∀ {ts : List (Nat × Raw)},
+    θ' ∈ shift C i s ts ↔ ∃ a t, (a, t) ∈ ts ∧
+      ((∃ θ ∈ s.scan, ∃ rest, θ.rest = .t a :: rest ∧ θ' = θ.step rest t) ∨
+       (∃ q ∈ C.startsT a, s.mask.testBit q.lhs = true ∧
+          θ' = (fresh q q.lhs i).step q.rhs.tail t)) := by
+  intro ts
+  induction ts with
+  | nil => simp [shift]
+  | cons at' ts ih =>
+    obtain ⟨a, t⟩ := at'
+    simp only [shift, mem_pastT, mem_pastFirst, ih, List.mem_cons]
+    constructor
+    · rintro ((⟨a', t', h, h'⟩ | h) | h)
+      · exact ⟨a', t', .inr h, h'⟩
+      · exact ⟨a, t, .inl rfl, .inr h⟩
+      · exact ⟨a, t, .inl rfl, .inl h⟩
+    · rintro ⟨a', t', h | h, h'⟩
+      · cases h
+        rcases h' with h' | h'
+        · exact .inr h'
+        · exact .inl (.inr h')
+      · exact .inl (.inl ⟨a', t', h, h'⟩)
+
+/-- A production that starts with the terminal `a`. -/
+theorem firstT_eq {q : Prod} {a : Nat} (h : CG.firstT q = some a) : ∃ rest, q.rhs = .t a :: rest := by
+  simp only [CG.firstT] at h
+  split at h
+  · rename_i b rest hr; cases h; exact ⟨rest, hr⟩
+  · simp at h
+
+/-- `shift` gives the items past the next input element, and all of them. -/
+theorem shift_item (hC : C.Ok) {i : Nat} {s : Cur} (right : CurRight C I goals i s) {k : Tok}
+    (hk : I.tok i = some k) {θ' : Thread} (h : θ' ∈ shift C i s k.terms) :
+    Item C I goals (i + 1) θ' := by
+  obtain ⟨a, t, hm, ⟨θ, hs, rest, hr, rfl⟩ | ⟨q, hq, hb, rfl⟩⟩ := mem_shift.mp h
+  · exact .t (right.scan θ hs).1 hr hk hm
+  · obtain ⟨hq, hf⟩ := (hC.startT _ _).mp hq
+    obtain ⟨rest, hr⟩ := firstT_eq hf
+    rw [hr]
+    exact .t (right.col.mask _ hb q hq) hr hk hm
+
+theorem shift_all (hC : C.Ok) {i : Nat} {s : Cur} (right : CurRight C I goals i s) {k : Tok}
+    {θ : Thread} {a : Nat} {t : Raw} {rest : List Sym} (h : Item C I goals i θ)
+    (hr : θ.rest = .t a :: rest) (hm : (a, t) ∈ k.terms) :
+    θ.step rest t ∈ shift C i s k.terms := by
+  refine mem_shift.mpr ⟨a, t, hm, ?_⟩
+  rcases right.scan_all θ a rest h hr with hs | ⟨q, hb, hq, _, rfl⟩
+  · exact .inl ⟨θ, hs, rest, hr, rfl⟩
+  · have hr : q.rhs = .t a :: rest := hr
+    refine .inr ⟨q, (hC.startT _ _).mpr ⟨hq, by simp [CG.firstT, hr]⟩, hb, ?_⟩
+    rw [hr]; rfl
+
+/-- Before any input or any item, `close` starts from nothing worked off. -/
+theorem Inv.start {cols : Tab Col} {i : Nat} {todo : List Thread} {mask : Nat}
+    (item : ∀ θ ∈ todo, Item C I goals i θ)
+    (hmask : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, Item C I goals i (fresh q A i))
+    (closed : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D,
+      CG.firstN C.tail q = some D → mask.testBit D = true)
+    (spec : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, CG.plain C.tail q = false →
+      fresh q A i ∈ todo) :
+    Inv C I goals cols i (fun _ => False) todo { mask, wait := [], scan := [], done := [] } where
+  item := fun θ h => item θ (h.resolve_left id)
+  mask := hmask
+  wait := by simp
+  scan := by simp
+  done := by simp
+  uniq := by simp
+  e := fun _ h => h.elim
+  z := fun _ h => h.elim
+  into := fun _ h => h.elim
+  call := fun _ h => h.elim
+  ret := fun _ h => h.elim
+  closed := closed
+  spec := fun A hA q hq hp => .inr (spec A hA q hq hp)
+
+theorem goals_spec (hC : C.Ok) : ∀ (As : List Nat),
+    (∀ B, (St.goals C As).2.testBit B = true ↔ ∃ A ∈ As, (C.preOf A).testBit B = true) ∧
+    (∀ θ ∈ (St.goals C As).1, ∃ A ∈ As, ∃ q ∈ C.specOf A, θ = fresh q q.lhs 0) ∧
+    (∀ B, (St.goals C As).2.testBit B = true → ∀ q ∈ C.prodsOf B, CG.plain C.tail q = false →
+      fresh q B 0 ∈ (St.goals C As).1) := by
+  intro As
+  induction As with
+  | nil => simp [St.goals]
+  | cons A As ih =>
+    obtain ⟨h₁, h₂, h₃⟩ := ih
+    refine ⟨fun B => ?_, fun θ h => ?_, fun B hB q hq hp => ?_⟩
+    · simp only [St.goals, Nat.testBit_or, Bool.or_eq_true, h₁, List.mem_cons, exists_eq_or_imp]
+      exact Or.comm
+    · rcases mem_start.mp h with h | ⟨q, hq, _, rfl⟩
+      · obtain ⟨A', hA, h⟩ := h₂ θ h; exact ⟨A', List.mem_cons_of_mem _ hA, h⟩
+      · exact ⟨A, List.mem_cons_self, q, hq, rfl⟩
+    · by_cases hs : (St.goals C As).2.testBit B = true
+      · exact mem_start.mpr (.inl (h₃ B hs q hq hp))
+      · have hl := hC.lhs B q hq
+        simp only [St.goals, Nat.testBit_or, Bool.or_eq_true] at hB
+        refine mem_start.mpr (.inr ⟨q, (hC.spec _ _).mpr ⟨?_, ?_, hp⟩, ?_, ?_⟩)
+        · rw [hl]; exact hB.resolve_left hs
+        · rw [hl]; exact hq
+        · rw [hl]; simpa using hs
+        · rw [hl]
+
+end Engine
+
+namespace St
+open Engine
+variable {C : CG} {I : Input} {goals : List Nat}
+
+/-- The state is right: it holds exactly the items after the input up to its boundary. -/
+structure Right (C : CG) (I : Input) (goals : List Nat) (s : St) : Prop where
+  cols : ColsRight C I goals s.i s.cols
+  cur  : CurRight C I goals s.i s.cur
+
+/-- The first state is right. -/
+theorem init_right (hC : C.Ok) {zw : Nat → List Raw → Bool} (hzw : ∀ c ks, zw c ks = I.zw 0 c ks)
+    {s : St} (h : init C goals zw = .ok s) : s.Right C I goals ∧ s.i = 0 := by
+  simp only [init] at h
+  split at h
+  · rename_i cur hc
+    cases h
+    have hcols : ColsRight C I goals 0 .nil := fun j hj => by omega
+    obtain ⟨g₁, g₂, g₃⟩ := goals_spec hC goals
+    -- what the goals predict are items
+    have pre : ∀ A ∈ goals, ∀ B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B,
+        Item C I goals 0 (fresh q B 0) := by
+      intro A hA
+      refine hC.pre_ind A (fun B => ∀ q ∈ C.prodsOf B, Item C I goals 0 (fresh q B 0))
+        (fun q hq => .goal hA hq) ?_
+      intro B hB q hq D hD q' hq'
+      have hf := hD
+      simp only [CG.firstN] at hf
+      split at hf
+      · rename_i E rest' hrhs
+        obtain ⟨rfl, ht'⟩ := not_tail_of_firstN hrhs hD
+        exact .call (hB q hq) hrhs ht' hq'
+      · simp at hf
+    have inv : Inv C I goals .nil 0 (fun _ => False) (St.goals C goals).1
+        { mask := (St.goals C goals).2, wait := [], scan := [], done := [] } := by
+      refine Inv.start (fun θ h => ?_) (fun B hB => ?_) (fun B hB q hq D hD => ?_) g₃
+      · obtain ⟨A, hA, q, hq, rfl⟩ := g₂ θ h
+        obtain ⟨h₁, h₂, _⟩ := (hC.spec _ _).mp hq
+        exact pre A hA _ h₁ q h₂
+      · obtain ⟨A, hA, hB⟩ := (g₁ B).mp hB; exact pre A hA B hB
+      · obtain ⟨A, hA, hB⟩ := (g₁ B).mp hB
+        exact (g₁ D).mpr ⟨A, hA, hC.pre_step A B hB q hq D hD⟩
+    obtain ⟨P, inv', _, hm⟩ := close_inv hC hcols hzw _ _ _ _ _ inv hc
+    refine ⟨⟨hcols, inv'.right hC hcols (fun _ A hA => ?_) (fun j _ _ _ _ _ e => by omega)⟩, rfl⟩
+    exact hm A ((g₁ A).mpr ⟨A, hA, hC.pre_self A⟩)
+  · cases h
+  · cases h
+
+/-- Reading an input element keeps the state right. -/
+theorem feed_right (hC : C.Ok) {s s' : St} (right : s.Right C I goals) {k : Tok}
+    (hk : I.tok s.i = some k) {zw : Nat → List Raw → Bool}
+    (hzw : ∀ c ks, zw c ks = I.zw (s.i + 1) c ks) (h : feed C s k zw = some (.ok s')) :
+    s'.Right C I goals ∧ s'.i = s.i + 1 := by
+  simp only [feed] at h
+  split at h
+  · cases h
+  · rename_i θ θs hs
+    split at h
+    · rename_i hfit
+      split at h
+      · rename_i cur hc
+        cases h
+        have hcols : ColsRight C I goals (s.i + 1) (s.cols.set s.i s.cur.toCol) := by
+          intro j hj
+          have fit : s.i + 1 < 2 ^ Tab.depth := by
+            simp only [Tab.fits, Nat.blt_eq] at hfit; simp only [Tab.depth]; omega
+          by_cases e : j = s.i
+          · subst e; exact ⟨_, by rw [Tab.get?_set _ _ _ _ fit]; simp, right.cur.col⟩
+          · obtain ⟨c, hc, hr⟩ := right.cols j (by omega)
+            exact ⟨c, by rw [Tab.get?_set _ _ _ _ fit]; simp [e, hc], hr⟩
+        have inv : Inv C I goals (s.cols.set s.i s.cur.toCol) (s.i + 1) (fun _ => False) (θ :: θs)
+            { mask := 0, wait := [], scan := [], done := [] } := by
+          rw [← hs]
+          exact Inv.start (fun θ h => shift_item hC right.cur hk h) (by simp) (by simp) (by simp)
+        obtain ⟨P, inv', hP, _⟩ := close_inv hC hcols hzw _ _ _ _ _ inv hc
+        refine ⟨⟨hcols, inv'.right hC hcols (fun e => by omega) ?_⟩, rfl⟩
+        intro j θ' a r rest k' e hi hr hk' hm
+        obtain rfl : j = s.i := by omega
+        rw [hk] at hk'; cases hk'
+        exact hP _ (.inr (by rw [← hs]; exact shift_all hC right.cur hi hr hm))
+      · cases h
+      · cases h
+    · cases h
+
+/-- `permits` answers what the grammar permits. -/
+theorem Right.permits_iff (hC : C.Ok) {s : St} (right : s.Right C I goals) (a : Nat) :
+    s.permits C a = true ↔ Permits C I goals s.i a := by
+  rw [EcmaParse.permits_iff]
+  simp only [permits, Bool.or_eq_true, List.any_eq_true]
+  constructor
+  · rintro (⟨θ, hs, h⟩ | ⟨q, hq, hb⟩)
+    · split at h
+      · rename_i b rest hr
+        obtain rfl := Nat.eq_of_beq_eq_true h
+        exact ⟨θ, rest, (right.cur.scan θ hs).1, hr⟩
+      · cases h
+    · obtain ⟨hq, hf⟩ := (hC.startT _ _).mp hq
+      obtain ⟨rest, hr⟩ := firstT_eq hf
+      exact ⟨_, rest, right.cur.col.mask _ hb q hq, hr⟩
+  · rintro ⟨θ, rest, h, hr⟩
+    rcases right.cur.scan_all θ a rest h hr with hs | ⟨q, hb, hq, _, rfl⟩
+    · exact .inl ⟨θ, hs, by simp [hr]⟩
+    · have hr : q.rhs = .t a :: rest := hr
+      exact .inr ⟨q, (hC.startT _ _).mpr ⟨hq, by simp [CG.firstT, hr]⟩, hb⟩
+
+/-- An input element is refused exactly when nothing that it is, is permitted. -/
+theorem Right.feed_none (hC : C.Ok) {s : St} (right : s.Right C I goals) {k : Tok}
+    {zw : Nat → List Raw → Bool} :
+    feed C s k zw = none ↔ ∀ a t, (a, t) ∈ k.terms → ¬ Permits C I goals s.i a := by
+  have key : feed C s k zw = none ↔ shift C s.i s.cur k.terms = [] := by
+    simp only [feed]
+    split
+    · simp_all
+    · split
+      · split <;> simp_all
+      · simp_all
+  rw [key]
+  constructor
+  · intro h a t hm hp
+    obtain ⟨θ, rest, hi, hr⟩ := EcmaParse.permits_iff.mp hp
+    have := shift_all hC right.cur hi hr hm
+    rw [h] at this; cases this
+  · intro h
+    apply List.eq_nil_iff_forall_not_mem.mpr
+    intro θ' hθ
+    obtain ⟨a, t, hm, ⟨θ, hs, rest, hr, _⟩ | ⟨q, hq, hb, _⟩⟩ := mem_shift.mp hθ
+    · exact h a t hm (EcmaParse.permits_iff.mpr ⟨θ, rest, (right.cur.scan θ hs).1, hr⟩)
+    · obtain ⟨hq, hf⟩ := (hC.startT _ _).mp hq
+      obtain ⟨rest, hr⟩ := firstT_eq hf
+      exact h a t hm (EcmaParse.permits_iff.mpr
+        ⟨_, rest, right.cur.col.mask _ hb q hq, hr⟩)
+
+theorem find_some {A : Nat} {t : Raw} : ∀ {ds : List Done}, result.find A ds = some t →
+    ⟨0, A, t⟩ ∈ ds := by
+  intro ds
+  induction ds with
+  | nil => intro h; cases h
+  | cons d ds ih =>
+    intro h
+    simp only [result.find] at h
+    split at h
+    · rename_i hd
+      simp only [Bool.and_eq_true, Nat.beq_eq] at hd
+      cases h
+      obtain ⟨h₁, h₂⟩ := hd
+      have : d = ⟨0, A, d.tree⟩ := by cases d; simp_all
+      rw [← this]; exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (ih h)
+
+theorem find_none {A : Nat} : ∀ {ds : List Done}, result.find A ds = none →
+    ∀ t, ⟨0, A, t⟩ ∉ ds := by
+  intro ds
+  induction ds with
+  | nil => intro _ t h; cases h
+  | cons d ds ih =>
+    intro h t hm
+    simp only [result.find] at h
+    split at h
+    · cases h
+    · rename_i hd
+      rcases List.mem_cons.mp hm with rfl | hm
+      · simp at hd
+      · exact ih h t hm
+
+/-- A tree that the engine returns is a derivation, and the only one. -/
+theorem Right.result_sound {s : St} (right : s.Right C I goals) {A : Nat} (hA : A ∈ goals)
+    {t : Raw} (h : s.result A = some t) :
+    Der C I A 0 s.i t ∧ ∀ t', Der C I A 0 s.i t' → t' = t := by
+  have hm := find_some h
+  obtain ⟨θ, hi, hr, hd⟩ := right.cur.done _ hm
+  simp only [Done.mk.injEq] at hd
+  obtain ⟨ho, hn, ht⟩ := hd
+  refine ⟨by rw [ho, hn, ht]; exact hi.der hr, fun t' h' => ?_⟩
+  clear ho hn ht
+  obtain ⟨θ', hi', hr', ho, hn, rfl⟩ := Item.of_der hA h'
+  have hm' := right.cur.done_all θ' hi' hr'
+  have := right.cur.uniq _ hm _ hm' ho.symm hn.symm
+  simp only [Done.mk.injEq] at this
+  exact this.2.2.symm
+
+/-- A derivation that exists is returned. -/
+theorem Right.result_complete {s : St} (right : s.Right C I goals) {A : Nat} (hA : A ∈ goals)
+    {t : Raw} (h : Der C I A 0 s.i t) : s.result A = some t := by
+  obtain ⟨θ, hi, hr, ho, hn, ht⟩ := Item.of_der hA h
+  have hm := right.cur.done_all θ hi hr
+  rw [ho, hn, ht] at hm
+  cases hf : s.result A with
+  | none => exact absurd hm (find_none hf t)
+  | some t' => exact congrArg some ((right.result_sound hA hf).2 t h).symm
+
+end St
+end EcmaParse
