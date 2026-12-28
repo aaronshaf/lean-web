@@ -166,6 +166,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .goalSymbol => goalSymbol
   | .passedArguments => lowered
   | .anyEmptyCell => anyEmptyCell
+  | .shiftLeftBigInt => shiftLeftBigInt
   | .garbage => garbage
   | .closestDigits => closestDigits
   | .shortestDecimal => shortestDecimal

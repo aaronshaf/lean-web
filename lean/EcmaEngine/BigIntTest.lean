@@ -1,4 +1,5 @@
 import Ecma.Gen.Es2026.Clauses.BigintObjects
+import Ecma.Gen.Es2026.Clauses.EcmascriptLanguageTypes
 import Ecma.Gen.Es2026.Clauses.TypeConversion
 import EcmaEngine.PrimTest
 
@@ -31,11 +32,25 @@ def program : Machine.Program :=
       callOn n%"HugeUintOf-1" n%"%BigInt.asUintN%" (2 ^ 53 - 1) (-1)]).map fun (a : Alg) => (a.id, a)) }
     PrimTest.parser
 
+/-- What an operation on two BigInts gives, as a mathematical value. -/
+def shift (id operation : Name) (x y : Int) : Alg := alg id [] [
+  .return_ 1 (.prim .toMath [.call operation [big x, big y]])]
+
+def shifts : Machine.Program :=
+  lower { algs := .ofEntries ([Ecma.Gen.Es2026.«BigInt::leftShift», Ecma.Gen.Es2026.«BigInt::signedRightShift»,
+      shift n%"1>>" n%"BigInt::signedRightShift" 1 10000000000, shift n%"-1>>" n%"BigInt::signedRightShift" (-1) 10000000000,
+      shift n%"-5<<-" n%"BigInt::leftShift" (-5) (-10000000000), shift n%"0<<" n%"BigInt::leftShift" 0 10000000000,
+      shift n%"1<<" n%"BigInt::leftShift" 1 10000000000, shift n%"-5<<3" n%"BigInt::leftShift" (-5) 3,
+      shift n%"-5>>1" n%"BigInt::signedRightShift" (-5) 1].map fun (a : Alg) => (a.id, a)) }
+    PrimTest.parser
+
 /-- The integer that an algorithm returns. -/
-def result (main : Name) : Option Int :=
-  match outcomeOf program 200 main [] with
+def returned : Outcome → Option Int
   | .returns n _ _ => some n
   | _ => none
+
+def result (main : Name) : Option Int := returned (outcomeOf program 200 main [])
+def shifted (main : Name) : Option Int := returned (outcomeOf shifts 200 main [])
 
 /-- spec 012 FR7 (§21.2.2.1, §21.2.2.2): integers with 3 bits, with a sign and without one. -/
 theorem integers_of_few_bits :
@@ -48,6 +63,14 @@ theorem integers_of_many_bits :
     result n%"HugeOf1" = some 1 ∧ result n%"HugeOf0" = some 0 ∧ result n%"HugeOf-1" = some (-1) ∧
     result n%"HugeUintOf1" = some 1 ∧
     outcomeOf program 200 n%"HugeUintOf-1" [] = .stops (.limit n%"BigInt size") := by
+  decide +kernel
+
+/-- spec 012 FR7, spec 011 FR8 (§6.1.6.2.9, §6.1.6.2.10): a shift by more bits than a BigInt can have. To the right nothing is left but
+the sign, and 0 stays 0. Only a result that has those bits stops the run. -/
+theorem shifts_by_many_bits :
+    shifted n%"1>>" = some 0 ∧ shifted n%"-1>>" = some (-1) ∧ shifted n%"-5<<-" = some (-1) ∧ shifted n%"0<<" = some 0 ∧
+    shifted n%"-5<<3" = some (-40) ∧ shifted n%"-5>>1" = some (-3) ∧
+    outcomeOf shifts 200 n%"1<<" [] = .stops (.limit n%"BigInt size") := by
   decide +kernel
 
 end EcmaEngine.BigIntTest

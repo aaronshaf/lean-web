@@ -547,6 +547,9 @@ inductive Prim where
   /-- The objects and symbols that are held weakly and are “not live” otherwise (§9.9.2), a List; `a` is a List of what the
   environment refers to. No transcription says it: `#collectGarbage` does (`Ecma.Lower.Prose`). -/
   | garbage
+  /-- “`a` × 2ℤ<sup>`b`</sup>” (§6.1.6.2.9). No transcription says it: lowering makes it of the product and the power, which has too many
+  bits to be written out when `a` is 0 and `b` is large (`Ecma.Lower`). -/
+  | shiftLeftBigInt
   /-- “Attempt to parse `a` using `b` as the goal symbol, and analyse the parse result for any early
   error conditions”: the Parse Node, or a List of *SyntaxError* objects (§11.1.6) -/
   | parse

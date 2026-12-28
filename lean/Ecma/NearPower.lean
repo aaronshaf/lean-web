@@ -34,6 +34,20 @@ theorem emod_two_pow {a : Int} {n : Nat} (h : isSmall a n = true) : a % 2 ^ n = 
   · rw [← Int.add_emod_left]
     exact Int.emod_eq_of_lt (by omega) (by omega)
 
+/-- What a number is divided by `2 ^ n`, rounded down: its integer part without the last `n` bits. BigInt::leftShift does that for a
+shift to the right (§6.1.6.2.9), and it takes no power of 2. -/
+theorem floor_div_two_pow (q : Rat) (n : Nat) : (q / ((2 ^ n : Nat) : Rat)).floor = q.floor >>> n := by
+  have hpos : (0 : Rat) < ((2 ^ n : Nat) : Rat) := Rat.natCast_pos.2 (Nat.two_pow_pos n)
+  have hq : q / ((2 ^ n : Nat) : Rat) * ((2 ^ n : Nat) : Rat) = q := by
+    rw [Rat.div_def, Rat.mul_assoc, Rat.inv_mul_cancel _ (Rat.ne_of_gt hpos), Rat.mul_one]
+  have hle : ∀ x : Int, x ≤ (q / ((2 ^ n : Nat) : Rat)).floor ↔ x ≤ q.floor >>> n := fun x => by
+    rw [Int.shiftRight_eq_div_pow, Int.le_ediv_iff_mul_le (by exact_mod_cast Nat.two_pow_pos n), Rat.le_floor_iff, Rat.le_floor_iff,
+      Rat.intCast_mul]
+    show _ ↔ (x : Rat) * ((2 ^ n : Nat) : Rat) ≤ _
+    conv => rhs; rw [← hq]
+    exact ⟨fun h => Rat.mul_le_mul_of_nonneg_right h (Rat.le_of_lt hpos), fun h => Rat.le_of_mul_le_mul_right h hpos⟩
+  exact Int.le_antisymm ((hle _).1 (Int.le_refl _)) ((hle _).2 (Int.le_refl _))
+
 /-- How 2 ^ n + a and 2 ^ m + b compare, when `a` and `b` are small beside both powers. -/
 def compare (n : Nat) (a : Int) (m : Nat) (b : Int) : Option Ordering :=
   match isSmall a n && isSmall b n && isSmall a m && isSmall b m with

@@ -107,7 +107,7 @@ theorem run_spec : run n P H c cs = r → r.ended → Runs P H c cs r
 | FR5 | `xtask axioms`; `theorem EcmaEngine.Test.run_reports_out_of_steps`, `theorem EcmaEngine.PrimTest.generators_resume` | proof, unit |
 | FR6 | `theorem Ecma.Machine.step_spec` | proof |
 | FR7 | `theorem Ecma.Machine.Run.deterministic` | proof |
-| FR8 | `theorem EcmaEngine.Test.limits_are_profile_parameters`, `theorem EcmaEngine.Test.tail_calls_are_a_profile_parameter`; `suite test262` (stack overflow tests per profile) | unit, conformance |
+| FR8 | `theorem EcmaEngine.BigIntCorrect.shifts_left`, `theorem EcmaEngine.BigIntCorrect.shifts_right`, `theorem EcmaEngine.BigIntCorrect.profiles_have_large_bigints`, `theorem EcmaEngine.BigIntTest.shifts_by_many_bits`; `theorem EcmaEngine.Test.limits_are_profile_parameters`, `theorem EcmaEngine.Test.tail_calls_are_a_profile_parameter`; `suite test262` (stack overflow tests per profile) | unit, conformance |
 | FR9 | `theorem EcmaEngine.Test.machine_stops_on_failed_assert` | unit |
 | FR10 | `theorem Ecma.Machine.trace_does_not_change_results`; `TODO` every conformance test run with and without tracing, same observations | proof, integration |
 | FR11 | `TODO theorem Realm.snapshot_eq` | proof |

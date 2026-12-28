@@ -44,6 +44,18 @@ def mul (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   | [.big a, .big b] => bigOf (M.bigInt a * M.bigInt b) σ
   | args => realArith .mul args σ
 
+/-- `a` × 2 ^ `b`, of two BigInts. -/
+def shiftLeftBigInt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.big a, .big b] => match M.bigInt a, M.bigInt b with
+    | .ofNat 0, .ofNat _ => bigOf 0 σ
+    | a, .ofNat n => match Nat.blt (log2 a.natAbs + n) M.limits.bigIntBits with
+      | true => bigOf (a * 2 ^ n) σ
+      | false => .fail (.limit n%"BigInt size") σ
+    -- not an integer
+    | _, .negSucc _ => badArgs σ
+  | _ => badArgs σ
+
 def div (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.div b) σ
@@ -67,7 +79,7 @@ def bigPow (a : Int) (n : Nat) (σ : M.Store) : Res M (Value M) :=
     | false => .fail (.limit n%"BigInt size") σ
 
 /-- A power that is too large to be written out. A power of 2 stays as it is said, for the steps that take an integer modulo it
-(§21.2.2.1). -/
+(§21.2.2.1) or divide by it (§6.1.6.2.9). -/
 def largePower (a : Math) (e : Int) (σ : M.Store) : Res M (Value M) :=
   match a, e with
   | .int (.ofNat 2), .ofNat n => pure (.real (.nearPower n 0)) σ
@@ -127,6 +139,8 @@ def max (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
 def floor (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a] => defined (a.floor.map .int) σ
+  -- `NearPower.floor_div_two_pow`
+  | [.real (.div (.rational q) (.nearPower n (.ofNat 0)))] => pure (int (q.floor >>> n)) σ
   | _ => badArgs σ
 
 def truncate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=

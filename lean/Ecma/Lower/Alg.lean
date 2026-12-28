@@ -379,6 +379,10 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
     | [⟨_, .lit (.enum n%"String")⟩, _, value] =>
       callInto c (.alg n%"StringCreate") [value, ⟨[], .lit (.intrinsic n%"String.prototype")⟩] s
     | ps => combine c (.prim .newWrapper) ps s
+  -- "x × 2ℤ ^ y" (§6.1.6.2.9): no BigInt for the power.
+  | .mul => match ps with
+    | [x, ⟨[], .prim .pow [.lit (.bigint (.ofNat 2)), y]⟩] => combine c (.prim .shiftLeftBigInt) [x, ⟨[], y⟩] s
+    | ps => combine c (.prim .mul) ps s
   -- What an implementation chooses can depend on all that the algorithm was given.
   | .implementationChoice =>
     combine c (fun es => .prim .implementationChoice (es ++ c.params.map fun x => .var (c.slot (.alias x))))
