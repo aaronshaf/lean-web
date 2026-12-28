@@ -47,8 +47,9 @@ theorem ed25519ctx_prefix :
   refine ⟨?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 100000 in
-/-- spec 063 FR16: two keys that RFC 8032, 5.1.3 refuses and that BoringSSL and OpenSSL read as the neutral element: y = p + 1, which
-is not below p, and y = 1 with x's bit 1, where x is 0. Any other point reads the same both ways (`decodeLenient_of_decode`). -/
+/-- spec 063 FR16: two keys that RFC 8032, 5.1.3 refuses and that BoringSSL and OpenSSL read as the neutral element: y = p + 1,
+which is not below p, and y = 1 with x's bit 1, where x is 0. Any other point reads the same both ways
+(`decodeLenient_of_decode`). -/
 theorem ed25519_key_readings :
     decode (ofNatLE 32 (p + 1)) = none ∧ decodeLenient (ofNatLE 32 (p + 1)) = some .zero ∧
       decode (ofNatLE 32 (1 + 2 ^ 255)) = none ∧ decodeLenient (ofNatLE 32 (1 + 2 ^ 255)) = some .zero := by
@@ -73,5 +74,14 @@ theorem ed25519_rules :
       verify chromium (ofNatLE 32 (p + 1)) (zeros 1) (encode .zero ++ zeros 32) = true ∧
       verify { chromium with strictKey := true } (ofNatLE 32 (p + 1)) (zeros 1) (encode .zero ++ zeros 32) = false := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+set_option maxRecDepth 100000 in
+/-- spec 063 FR16: the texts themselves differ. RFC 8032's rule accepts a signature by a key of small order; the pinned Web Crypto
+standard's refuses it, and refuses a key that is no point as well. -/
+theorem ed25519_texts :
+    verify .rfc orderTwo (zeros 1) (orderTwo ++ zeros 32) = true ∧ verify .webCrypto orderTwo (zeros 1) (orderTwo ++ zeros 32) = false ∧
+      verify .rfc (ofNatLE 32 (p + 1)) (zeros 1) (encode .zero ++ zeros 32) = false ∧
+      verify .webCrypto (ofNatLE 32 (p + 1)) (zeros 1) (encode .zero ++ zeros 32) = false := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end Crypto.Test.Ed25519

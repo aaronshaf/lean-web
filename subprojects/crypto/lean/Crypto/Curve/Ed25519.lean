@@ -333,8 +333,13 @@ structure Rule where
   /-- A public key or an R of small order refused, as the pinned Web Crypto standard asks. -/
   refuseSmallOrder : Bool
 
-/-- The rule of the RFC itself: the equation with the cofactor, k whole, the key decoded by 5.1.3, and nothing more refused. -/
+/-- The rule of RFC 8032 itself: the equation with the cofactor, k whole, the key decoded by 5.1.3, and nothing more refused. The
+texts of certificates (RFC 8410), of TLS (RFC 9846, 4.3.3) and of signatures over HTTP messages (RFC 9421, 3.3.6) ask for it. -/
 def Rule.rfc : Rule := { cofactored := true, reduceK := false, strictKey := true, refuseSmallOrder := false }
+
+/-- The rule of the pinned Web Crypto standard (Ed25519, Verify), whatever a browser does: a key or an R that is no point or one
+of small order is refused, and the equation is RFC 8032's without the cofactor, with the k of its step 2, which is whole. -/
+def Rule.webCrypto : Rule := { cofactored := false, reduceK := false, strictKey := true, refuseSmallOrder := true }
 
 /-- Whether a signature of 64 bytes is one of a message by a public key of 32 (5.1.7), by a rule. -/
 def verify (rule : Rule) (key message signature : ByteArray) (context : Option ByteArray := none) : Bool :=
