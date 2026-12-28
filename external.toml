@@ -159,6 +159,298 @@ files = { "spec.html" = "https://www.w3.org/TR/2026/WD-pointerevents4-20261217/"
 hash = "sha256:67d76b908556eb9065d404f006ab9860795cd4f592e1b50371340ce932b1d566"
 license = "W3C Software and Document License"
 
+# What HTML's event loop, its timers and scripts, and Web IDL call: every page's run goes through these.
+
+[long-animation-frames]
+title = "Long Animation Frames API"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/long-animation-frames/", pattern = "-long-animation-frames-{version}/" }
+
+[long-animation-frames.versions.20260428]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-long-animation-frames-20260428/" }
+hash = "sha256:31872c728d1400bfe5374f6e1ee13df4178ff7f6d9baedd0c896128d2fa96c70"
+license = "W3C Software and Document License"
+
+[longtasks]
+title = "Long Tasks API"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/longtasks-1/", pattern = "-longtasks-1-{version}/" }
+
+# The W3C has discontinued it, and HTML 2026-07 calls it after every task.
+[longtasks.versions.20261020]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DISC-longtasks-1-20261020/" }
+hash = "sha256:d428e9296a4b5fded43a16774e2a6f041fc02a81081ad33267767c12ad9cf193"
+license = "W3C Software and Document License"
+
+[requestidlecallback]
+title = "requestIdleCallback()"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/requestidlecallback/", pattern = "-requestidlecallback-{version}/" }
+
+[requestidlecallback.versions.20261211]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-requestidlecallback-20261211/" }
+hash = "sha256:e9f5a7e574b3969a7a22617f4dac7b9fcf42abefa4fceca3e855a1ade85744fe"
+license = "W3C Software and Document License"
+
+[indexeddb]
+title = "Indexed Database API 3.0"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/IndexedDB-3/", pattern = "-IndexedDB-3-{version}/" }
+
+[indexeddb.versions.20261030]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-IndexedDB-3-20261030/" }
+hash = "sha256:0e35c9020f94ffdc6ece2392da76d360fb4d960cc0e1c7c19c6e50c6b63395c1"
+license = "W3C Software and Document License"
+
+[hr-time]
+title = "High Resolution Time"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/hr-time-3/", pattern = "-hr-time-3-{version}/" }
+
+[hr-time.versions.20261106]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-hr-time-3-20261106/" }
+hash = "sha256:3a74c8b16cb2157ebb8d4268a9335982823db38bdfbea0b7f29b18d680f7edd7"
+license = "W3C Software and Document License"
+
+[secure-contexts]
+title = "Secure Contexts"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/secure-contexts/", pattern = "-secure-contexts-{version}/" }
+
+[secure-contexts.versions.20231110]
+files = { "spec.html" = "https://www.w3.org/TR/2023/CRD-secure-contexts-20231110/" }
+hash = "sha256:91d75194eed9f71fba729f4184ac992d8c2946d0a70f1024439d7f1c23189a80"
+license = "W3C Software and Document License"
+
+# What HTML asks about strings of code.
+
+[trusted-types]
+title = "Trusted Types"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/trusted-types/", pattern = "-trusted-types-{version}/" }
+
+[trusted-types.versions.20261007]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-trusted-types-20261007/" }
+hash = "sha256:e7253439f008fb1403969fbfa4875ad3d13ab4da183e97bd9fc0d4d2a0f98ce1"
+license = "W3C Software and Document License"
+
+[csp]
+title = "Content Security Policy Level 3"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/CSP3/", pattern = "-CSP3-{version}/" }
+
+[csp.versions.20261208]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-CSP3-20261208/" }
+hash = "sha256:6a04cedaeb5287dbe98208f633957841c5e91189a14fd0383a32fed09c79a120"
+license = "W3C Software and Document License"
+
+# What Fetch's own steps call (spec 020 FR8, FR9).
+
+[mixed-content]
+title = "Mixed Content"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/mixed-content/", pattern = "-mixed-content-{version}/" }
+
+[mixed-content.versions.20230223]
+files = { "spec.html" = "https://www.w3.org/TR/2023/CRD-mixed-content-20230223/" }
+hash = "sha256:39c9501916c2f65d4d4dcac6debfce9f8c06c6295ae30d16be2879dcbfe1ae12"
+license = "W3C Software and Document License"
+
+[upgrade-insecure-requests]
+title = "Upgrade Insecure Requests"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/upgrade-insecure-requests/", pattern = "-upgrade-insecure-requests-{version}/" }
+
+[upgrade-insecure-requests.versions.20151008]
+files = { "spec.html" = "https://www.w3.org/TR/2015/CR-upgrade-insecure-requests-20151008/" }
+hash = "sha256:91ab39f396986281d8574d654f8779f0e138ae6b6537335c43080a0adc2786d5"
+license = "W3C Document License (its 2015 rules: \"W3C liability, trademark and document use rules apply\")"
+
+[referrer-policy]
+title = "Referrer Policy"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/referrer-policy/", pattern = "-referrer-policy-{version}/" }
+
+[referrer-policy.versions.20170126]
+files = { "spec.html" = "https://www.w3.org/TR/2017/CR-referrer-policy-20170126/" }
+hash = "sha256:49c4e2bed9d72721618736e94f0ae963420e1fd4b2cd9fcd3fdd960343bbf5b5"
+license = "W3C Document License (its 2015 rules: \"W3C liability, trademark and document use rules apply\")"
+
+[sri]
+title = "Subresource Integrity"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/sri-2/", pattern = "-sri-2-{version}/" }
+
+[sri.versions.20260320]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-sri-2-20260320/" }
+hash = "sha256:17067ec7a5d92d3c2f9c17a0f8f0ebf744f97bd2b0e5318e3ce896ad3258f6a7"
+license = "W3C Software and Document License"
+
+[fetch-metadata]
+title = "Fetch Metadata Request Headers"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/fetch-metadata/", pattern = "-fetch-metadata-{version}/" }
+
+[fetch-metadata.versions.20260921]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-fetch-metadata-20260921/" }
+hash = "sha256:ba7f2828e49d98a28a3f61869d9a3de1d90de21608c49b4879c1eb4204e49f6f"
+license = "W3C Software and Document License"
+
+[service-workers]
+title = "Service Workers"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/service-workers/", pattern = "-service-workers-{version}/" }
+
+[service-workers.versions.20261211]
+files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-service-workers-20261211/" }
+hash = "sha256:26596e1a4377a5c88a7f39a968656781f2f864ab5cd8f20a10bad28d54786385"
+license = "W3C Software and Document License"
+
+[file-api]
+title = "File API"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/FileAPI/", pattern = "-FileAPI-{version}/" }
+
+[file-api.versions.20261204]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-FileAPI-20261204/" }
+hash = "sha256:3ed743bd355ceb608138fa1962f163a068156421e806b9c809cdfe0bcb6420d4"
+license = "W3C Software and Document License"
+
+[reporting]
+title = "Reporting API"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/reporting-1/", pattern = "-reporting-1-{version}/" }
+
+[reporting.versions.20250611]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-reporting-1-20250611/" }
+hash = "sha256:c4aa3d4540a18d80e211ebac2f4ef2437ea7ed4d128de53027e8cee3fc1e7ed3"
+license = "W3C Software and Document License"
+
+[resource-timing]
+title = "Resource Timing"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/resource-timing/", pattern = "-resource-timing-{version}/" }
+
+[resource-timing.versions.20261211]
+files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-resource-timing-20261211/" }
+hash = "sha256:2529eaf1bcd5e3d326ef996e24eb0e5be7edd6793dad18f9acb04b5871b838ec"
+license = "W3C Software and Document License"
+
+[performance-timeline]
+title = "Performance Timeline"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/performance-timeline/", pattern = "-performance-timeline-{version}/" }
+
+[performance-timeline.versions.20250213]
+files = { "spec.html" = "https://www.w3.org/TR/2025/CRD-performance-timeline-20250213/" }
+hash = "sha256:0f446e2cec1de0c378c8d04b07e7150806b72634999b90df10aae6555ca84553"
+license = "W3C Software and Document License"
+
+[permissions-policy]
+title = "Permissions Policy"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/permissions-policy-1/", pattern = "-permissions-policy-1-{version}/" }
+
+[permissions-policy.versions.20261222]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-permissions-policy-1-20261222/" }
+hash = "sha256:d2d89f62d590ec2d6729c0ef0518ed058a0be5a1a568e62f605758f6beb88c8f"
+license = "W3C Software and Document License"
+
+[mimesniff]
+title = "MIME Sniffing Standard"
+used-by = ["gen"]
+latest = { page = "https://mimesniff.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[mimesniff.versions.2026-07]
+files = { "spec.html" = "https://mimesniff.spec.whatwg.org/review-drafts/2026-07/" }
+hash = "sha256:b8751d7fb933b644807b31b218b4ccc7dda47de694dc2a6b31e6fed93d773840"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[xhr]
+title = "XMLHttpRequest Standard"
+used-by = ["gen"]
+latest = { page = "https://xhr.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[xhr.versions.2026-08]
+files = { "spec.html" = "https://xhr.spec.whatwg.org/review-drafts/2026-08/" }
+hash = "sha256:8708522efaa09f31cdc9111ddc1bff0caec52b0bcca43777b59159e6f861aecd"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[rfc9110]
+title = "RFC 9110, HTTP Semantics"
+used-by = ["gen"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9110.versions."2022-06"]
+files = { "rfc9110.txt" = "https://www.rfc-editor.org/rfc/rfc9110.txt" }
+hash = "sha256:ceb179f31cb0e05590ed81625da67cdd73f697242ba959fb5e7c2dd94e628d78"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9111]
+title = "RFC 9111, HTTP Caching"
+used-by = ["gen"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9111.versions."2022-06"]
+files = { "rfc9111.txt" = "https://www.rfc-editor.org/rfc/rfc9111.txt" }
+hash = "sha256:91e583310f48c416fc4d4f80700bd52ed4884f04557204c5cac032ccde45f6fc"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9651]
+title = "RFC 9651, Structured Field Values for HTTP"
+used-by = ["gen"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9651.versions."2024-09"]
+files = { "rfc9651.txt" = "https://www.rfc-editor.org/rfc/rfc9651.txt" }
+hash = "sha256:bb9117ead6400cb7dbdfd3439761e079ea5905d3fc433e96dc2a609439891183"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc6797]
+title = "RFC 6797, HTTP Strict Transport Security"
+used-by = ["gen"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6797.versions."2012-11"]
+files = { "rfc6797.txt" = "https://www.rfc-editor.org/rfc/rfc6797.txt" }
+hash = "sha256:b7d39ca9bf8806528cb6e6b397b417950bc47bf41c894c6da1d47d8396837583"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[layered-cookies]
+title = "Cookies: HTTP State Management Mechanism, the draft with layers that Fetch cites"
+used-by = ["gen"]
+latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-httpbis-layered-cookies/", pattern = "draft-ietf-httpbis-layered-cookies-{version}" }
+
+[layered-cookies.versions."02"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ietf-httpbis-layered-cookies-02.txt" }
+hash = "sha256:82700a019ce04f455397297d0ef7a48159a8ce0480c0dc3837af5073e1523c4e"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[public-suffix-list]
+title = "The Public Suffix List"
+used-by = ["gen"]
+latest = { head = "https://github.com/publicsuffix/list" }
+
+# No releases: a version is the newest commit of the day it is named for.
+[public-suffix-list.versions.2026-12-28]
+git = "https://github.com/publicsuffix/list"
+commit = "fb7b2f6c14cfb03225337305b59adbc9a0fadc1e"
+paths = ["LICENSE", "public_suffix_list.dat"]
+hash = "sha256:1d16f6f66a47abfb2024c23d11cc2f4bb00b1740df85784e9bbcb20de9d96242"
+license = "MPL-2.0 (LICENSE)"
+
+# What loading a page asks for (HTML, "the end").
+
+[navigation-timing]
+title = "Navigation Timing Level 2"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/navigation-timing-2/", pattern = "-navigation-timing-2-{version}/" }
+
+[navigation-timing.versions.20261202]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-navigation-timing-2-20261202/" }
+hash = "sha256:54df86b2775e86e23e6a34735bf40c367a8cc376de10621dab9f307e70edabd8"
+license = "W3C Software and Document License"
+
 # WebAssembly (spec 016): one commit of the specification's repository, which has the core language in SpecTec,
 # every document, the core suite, and what the official tool prints for the source. A version is the W3C's draft
 # of the core specification that was built from that commit.

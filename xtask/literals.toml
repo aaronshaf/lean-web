@@ -36,7 +36,6 @@
 "manifest.json" = "a file that the checker's program reads (spec 041)"
 "no number" = "an answer of `lean-web-crypto` (spec 063)"
 "no signature" = "an answer of `lean-web-crypto` (spec 063)"
-"precompute " = "a word of an error message of our own"
 "resolution-error" = "a completion of the runner's protocol (spec 004 FR18)"
 "setAttributes" = "the name of a file system operation (spec 014 FR4)"
 "spidermonkey" = "the name of a profile (spec 012 FR8)"
