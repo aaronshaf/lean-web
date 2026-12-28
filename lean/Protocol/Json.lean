@@ -218,6 +218,10 @@ def field? (name : String) : Json → Option Json
   | .obj fields => (fields.find? (·.1 = name)).map (·.2)
   | _ => none
 
+def bool? : Json → Option Bool
+  | .bool b => some b
+  | _ => none
+
 def nat? : Json → Option Nat
   | .num (.ofNat n) => some n
   | _ => none
@@ -269,7 +273,7 @@ def hex? : Json → Option ByteArray
 def ofHex (b : ByteArray) : Json :=
   .str (String.ofList (b.toList.flatMap fun x => [hexDigit (x.toNat / 16), hexDigit (x.toNat % 16)]))
 
-/-! ## Fields that have to be there -/
+/-! ## Fields -/
 
 /-- The value of a field, by a function such as `str?`; what is wrong names the field. -/
 def get {α : Type} (name : String) (as : Json → Option α) (j : Json) : Except String α :=
@@ -278,6 +282,12 @@ def get {α : Type} (name : String) (as : Json → Option α) (j : Json) : Excep
   | some v => match as v with
     | some a => .ok a
     | none => .error s!"`{name}` is not what it should be"
+
+/-- The value of a field that can be left out, which then stands for `other`. One that is there has to be right. -/
+def getD {α : Type} (name : String) (as : Json → Option α) (other : α) (j : Json) : Except String α :=
+  match j.field? name with
+  | none => .ok other
+  | some _ => j.get name as
 
 end Json
 end Protocol

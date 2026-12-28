@@ -1,10 +1,14 @@
+import Ecma.Machine.Memory
+import Host.Cluster
 import Host.Jobs
+import Host.Waiting
 
 /-!
 # The test host's state and atomic operations
 
-The state is what every environment keeps (`Ledger`) and a FIFO queue of promise jobs (spec 014 FR9).
-What `print` is given goes to the effects log as a line of standard output.
+The state is what every environment keeps (`Ledger`), FIFO queues of jobs (spec 014 FR9), and what `$262.agent` needs: the
+agents that were started, what they wait for (`Waiting`), and the messages between them. What `print` is given goes to the
+effects log as a line of standard output.
 -/
 
 namespace Host.Test
@@ -12,15 +16,80 @@ open Ecma
 
 variable {M : Model}
 
+/-- What the host keeps of an agent while another one runs. -/
+structure Resting (M : Model) where
+  /-- The cause of the code that it runs. -/
+  cause : CauseId := 0
+  /-- Its promise jobs. -/
+  jobs : List (PendingJob M) := []
+  /-- The file it is waiting for. -/
+  reading : Option (Nat × String) := none
+
+/-- A job that HostEnqueueTimeoutJob scheduled. -/
+structure Timer (M : Model) where
+  /-- The number of the agent that it runs in. -/
+  agent : Nat
+  /-- Its own number. -/
+  id : Nat
+  /-- The first nanosecond at which it may run. -/
+  due : Nat
+  job : PendingJob M
+
+/-! A message from one agent to another orders shared memory too: “The host provides a host-synchronizes-with Relation”
+(§29.7.5). So it has with it the `past` of the agent that sent it, all that it had done and seen (`Ecma.Machine.Memory`), and
+that happens before what the agent does which gets it. -/
+
+/-- What an agent runs that another one started. -/
+structure Script (M : Model) where
+  /-- The source text, as a String. -/
+  sourceText : Value M
+  /-- The path of the script that started it. -/
+  path : Value M
+  past : List Nat
+
+/-- A broadcast that an agent has not retrieved yet. -/
+structure Mail (M : Model) where
+  agent : Nat
+  buffer : Value M
+  value : Value M
+  /-- The cause of the code that sent it. -/
+  cause : CauseId
+  past : List Nat
+
+/-- A report that the first agent has not read yet. -/
+structure Report (M : Model) where
+  /-- A String. -/
+  text : Value M
+  past : List Nat
+
 /-- The state of the test host. -/
 structure State (M : Model) where
   ledger : Ledger := .start
-  /-- The promise jobs that have not run yet, the next one first. -/
+  /-- The promise jobs of the agent that runs, the next one first. -/
   jobs : List (PendingJob M) := []
   /-- How many files the run has asked for. -/
   reads : Nat := 0
-  /-- The file it is waiting for: the number of the read, and the path. -/
+  /-- The file that the agent that runs is waiting for: the number of the read, and the path. -/
   reading : Option (Nat × String) := none
+  /-- The number of the agent that runs. -/
+  running : Nat := 0
+  /-- The agents by their numbers, each as it was when another one went on. -/
+  resting : List (Resting M) := [{}]
+  /-- What the agents from 1 on run. -/
+  scripts : List (Script M) := []
+  /-- The agents that have begun with their script. -/
+  begun : List Nat := []
+  /-- Those that said they are leaving. -/
+  left : List Nat := []
+  waiting : Waiting := {}
+  /-- The jobs that HostEnqueueGenericJob scheduled, each with the number of its agent. -/
+  tasks : List (Nat × PendingJob M) := []
+  timers : List (Timer M) := []
+  /-- How many timers there have been. -/
+  timerCount : Nat := 0
+  /-- The broadcasts that are on their way. -/
+  mail : List (Mail M) := []
+  reports : List (Report M) := []
 deriving Inhabited
 
 /-! ## Text for the outside -/
@@ -138,7 +207,7 @@ def startRead (path : Value M) : Op M (State M) := fun _ σ s =>
       { s with reads := s.reads + 1, reading := some (s.reads, textOf p) }
   | _ => .stop (.stuck n%"HostStartRead" 0 n%"not a String")
 
-/-- Is this choice the result of the read that the host is waiting for? -/
+/-- Is this choice the result of the read that the agent is waiting for? -/
 def isResult (s : State M) : Choice → Bool
   | .io n _ => (s.reading.map fun r => Nat.beq r.1 n).getD false
   | _ => false
@@ -155,25 +224,322 @@ the run (spec 014 FR3). -/
 def finishRead (_read : Value M) : Op M (State M) := fun _ σ s =>
   .choose (choose (isResult s) fun ch => (textValue ch, σ, { s with reading := none }))
 
-/-- The operations that `Program.lean` declares, and those of every program. -/
-def own (alg : AlgId) (args : List (Value M)) : Option (Op M (State M)) :=
-  match args with
-  | [] =>
-    if Nat.beq alg n%"HostHasJob" then some hasJob
-    else if Nat.beq alg n%"HostTakeJob" then some takeJob
-    else if Nat.beq alg n%"#currentTime" then some currentTime
-    else if Nat.beq alg n%"#random" then some random
-    else none
-  | [a] =>
-    if Nat.beq alg n%"HostPrint" then some (printLine a)
-    else if Nat.beq alg n%"HostReportError" then some (reportError a)
-    else if Nat.beq alg n%"HostStartRead" then some (startRead a)
-    else if Nat.beq alg n%"HostFinishRead" then some (finishRead a)
-    else none
-  | [a, b] =>
-    if Nat.beq alg n%"HostResolveSpecifier" then some (resolveSpecifier a b)
-    else none
+/-! ## Agents -/
+
+/-- The agent `k` runs from here on: what the host keeps of the one before is put away, and that of `k` is taken out. -/
+def State.enter (k : Nat) (s : State M) : State M :=
+  match Nat.beq k s.running with
+  | true => s
+  | false => match Machine.nth {} s.resting k with
+    | r => { s with
+        ledger := s.ledger.enter r.cause, jobs := r.jobs, reading := r.reading, running := k,
+        resting := Machine.setNth { cause := s.ledger.current, jobs := s.jobs, reading := s.reading } s.resting s.running }
+
+/-- Where the `Waiting` is. -/
+def waitingIn : Waiting.In (State M) where
+  get := State.waiting
+  set s w := { s with waiting := w }
+  running := State.running
+
+/-- The Agent Events Record of an agent, whose Agent Record an operation gets from the algorithm that calls it (§29.2). -/
+def eventsOf (σ : M.Store) : Value M → Option Ref
+  | .record agent => match M.field σ agent n%"EventsRecord" with
+    | .record events => some events
+    | _ => none
   | _ => none
+
+/-- Go on when `ready` holds. -/
+def awaitThat (ready : State M → Bool) : Op M (State M) := fun step σ s =>
+  match ready s with
+  | true => .value unused σ s
+  | false => Op.wait step σ s
+
+/-- `HostIsFirstAgent ( )`: is it the agent that the run started with? -/
+def isFirstAgent : Op M (State M) := fun _ σ s => .value (.bool (Nat.beq s.running 0)) σ s
+
+/-- `HostStartAgent ( _AR_, _sourceText_, _path_ )`: a new agent, whose number is the value. What it does is caused by the code
+that started it. _AR_ is the Agent Record of the agent that calls, here and below. -/
+def startAgent (AR sourceText path : Value M) : Op M (State M) := fun _ σ s =>
+  match eventsOf σ AR with
+  | some events => .value (.math (.int (s.scripts.length + 1))) σ { s with
+      ledger := s.ledger.spawn .task [s.ledger.current]
+      resting := s.resting ++ [{ cause := s.ledger.causes.next }]
+      scripts := s.scripts ++ [{ sourceText, path, past := Machine.Memory.past σ events }] }
+  | none => .stop (.stuck n%"HostStartAgent" 0 n%"argument types")
+
+/-- `HostAwaitAgent ( _agent_ )`: waits until an agent has begun. -/
+def awaitAgent (agent : Value M) : Op M (State M) := fun step σ s =>
+  match agent with
+  | .math (.int (.ofNat k)) => awaitThat (fun s => Waiting.has k s.begun) step σ s
+  | _ => .stop (.stuck n%"HostAwaitAgent" 0 n%"argument types")
+
+/-- `HostBegin ( _AR_ )`: the agent has a realm and begins with its script. -/
+def begin (AR : Value M) : Op M (State M) := fun _ σ s =>
+  match eventsOf σ AR, Machine.nth? s.scripts (s.running - 1) with
+  | some events, some script => .value unused (Machine.Memory.follow events script.past σ) { s with begun := s.running :: s.begun }
+  | _, _ => .stop (.stuck n%"HostBegin" 0 n%"argument types")
+
+/-- `HostLeave ( )`: the agent retrieves no more broadcasts. -/
+def leave : Op M (State M) := fun _ σ s =>
+  .value unused σ { s with left := s.running :: s.left, mail := s.mail.filter fun m => !Nat.beq m.agent s.running }
+
+/-- `HostBroadcast ( _AR_, _buffer_, _value_ )`: sends the two to every agent that was started and has not left. -/
+def broadcast (AR buffer value : Value M) : Op M (State M) := fun _ σ s =>
+  match eventsOf σ AR with
+  | some events => .value unused σ { s with mail := s.mail ++
+      ((List.range' 1 s.scripts.length).filter fun k => !Waiting.has k s.left).map fun agent =>
+        { agent, buffer, value, cause := s.ledger.current, past := Machine.Memory.past σ events } }
+  | none => .stop (.stuck n%"HostBroadcast" 0 n%"argument types")
+
+/-- `HostAwaitRetrieval ( )`: waits until every broadcast was retrieved. -/
+def awaitRetrieval : Op M (State M) := awaitThat fun s => s.mail.isEmpty
+
+/-- The first of these that `p` holds of, and the others. -/
+def takeFirst {α : Type} (p : α → Bool) : List α → Option (α × List α)
+  | [] => none
+  | a :: as => match p a with
+    | true => some (a, as)
+    | false => (takeFirst p as).map fun (b, bs) => (b, a :: bs)
+
+/-- `HostRetrieve ( _AR_ )`: waits for a broadcast, which is a Record with the fields [[Buffer]] and [[Value]]. The agent goes
+on because of the one that sent it, too. -/
+def retrieve (AR : Value M) : Op M (State M) := fun step σ s =>
+  match eventsOf σ AR, takeFirst (fun m => Nat.beq m.agent s.running) s.mail with
+  | none, _ => .stop (.stuck n%"HostRetrieve" 0 n%"argument types")
+  | some events, some (m, mail) => match M.alloc σ n%"Record" [(n%"Buffer", m.buffer), (n%"Value", m.value)] with
+    | (r, σ) => .value (.record r) (Machine.Memory.follow events m.past σ) { s with
+        mail, ledger := s.ledger.begin (.message 0) [s.ledger.current, m.cause] }
+  | some _, none => Op.wait step σ s
+
+/-- `HostReport ( _AR_, _text_ )`: a report, for the first agent to read. -/
+def report (AR text : Value M) : Op M (State M) := fun _ σ s =>
+  match eventsOf σ AR with
+  | some events => .value unused σ { s with reports := s.reports ++ [{ text, past := Machine.Memory.past σ events }] }
+  | none => .stop (.stuck n%"HostReport" 0 n%"argument types")
+
+/-- `HostTakeReport ( _AR_ )`: the report that came first of those that are left, or *null*. -/
+def takeReport (AR : Value M) : Op M (State M) := fun _ σ s =>
+  match eventsOf σ AR, s.reports with
+  | some _, [] => .value .null σ s
+  | some events, r :: reports => .value r.text (Machine.Memory.follow events r.past σ) { s with reports }
+  | none, _ => .stop (.stuck n%"HostTakeReport" 0 n%"argument types")
+
+/-- `HostMonotonicNow ( )`: the time in milliseconds, with its fraction. -/
+def monotonicNow : Op M (State M) :=
+  Waiting.readClock waitingIn fun ns => .num (M.numOf (.ofRat (mkRat ns 1000000)))
+
+/-- A duration in milliseconds that a program gave: one that is not a number, or negative, is none at all. -/
+def duration (x : M.Number) : Math :=
+  match M.numMath x with
+  | some t => match Math.lt t 0 with
+    | true => 0
+    | false => t
+  | none => match M.numLt (M.numOf 0) x with
+    | true => .posInf
+    | false => 0
+
+/-- `HostTimeAfter ( _milliseconds_ )`: the time in milliseconds when a duration that starts now is over. -/
+def timeAfter (milliseconds : Value M) : Op M (State M) := fun step σ s =>
+  match milliseconds with
+  | .num x => Waiting.readClock waitingIn
+      (fun ns => .math (((Math.ofRat (mkRat ns 1000000)).add (duration x)).getD .posInf)) step σ s
+  | _ => .stop (.stuck n%"HostTimeAfter" 0 n%"argument types")
+
+/-- `HostSleepUntil ( _time_ )`: waits for a time. -/
+def sleepUntil (time : Value M) : Op M (State M) := fun step σ s =>
+  match time with
+  | .math t => Waiting.waitUntil waitingIn t step σ s
+  | _ => .stop (.stuck n%"HostSleepUntil" 0 n%"argument types")
+
+/-! ## Jobs that are no promise jobs -/
+
+/-- The number of the agent that a realm belongs to: “the agent signified by _realm_.[[AgentSignifier]]” (§9.5.4). -/
+def agentOf (σ : M.Store) : Value M → Option Nat
+  | .record r => match M.field σ r n%"AgentSignifier" with
+    | .enum k => some k
+    | _ => none
+  | _ => none
+
+/-- HostEnqueueGenericJob ( _job_, _realm_ ) (§9.5.4) -/
+def enqueueGenericJob (job realm : Value M) : Op M (State M) := fun _ σ s =>
+  match agentOf σ realm with
+  | some k => .value unused σ { s with tasks := s.tasks ++ [(k, ⟨job, realm, s.ledger.current⟩)] }
+  | none => .stop (.stuck n%"HostEnqueueGenericJob" 0 n%"argument types")
+
+/-- HostEnqueueTimeoutJob ( _timeoutJob_, _realm_, _milliseconds_ ) (§9.5.6): “to be performed after at least _milliseconds_
+milliseconds”, from the latest time that an agent knows. -/
+def enqueueTimeoutJob (job realm milliseconds : Value M) : Op M (State M) := fun _ σ s =>
+  match agentOf σ realm, milliseconds with
+  | some agent, .num x => match Waiting.nanoseconds (duration x) with
+    | some ns => .value unused σ { s with
+        timerCount := s.timerCount + 1
+        timers := s.timers ++ [⟨agent, s.timerCount, s.waiting.now + ns, job, realm, s.ledger.current⟩] }
+    | none => .stop (.stuck n%"HostEnqueueTimeoutJob" 0 n%"argument types")
+  | _, _ => .stop (.stuck n%"HostEnqueueTimeoutJob" 0 n%"argument types")
+
+/-- The timer of an agent that is due first; of two that are due at the same time, the one that was set first. -/
+def firstDue (k : Nat) : List (Timer M) → Option (Timer M)
+  | [] => none
+  | t :: ts => match Nat.beq t.agent k, firstDue k ts with
+    | true, some u => match Nat.blt u.due t.due with
+      | true => some u
+      | false => some t
+    | true, none => some t
+    | false, u => u
+
+/-- Whether an agent waits for a promise that `Atomics.waitAsync` gave: a Waiter Record of it whose [[PromiseCapability]] is
+not ~blocking~ (§25.4.1). -/
+def awaitsNotification (σ : M.Store) (s : State M) : Bool :=
+  s.waiting.lists.any fun (_, _, wl) => match M.field σ wl n%"Waiters" with
+    | .list waiters => (M.elems σ waiters).any fun
+      | .record w => match M.field σ w n%"AgentSignifier", M.field σ w n%"PromiseCapability" with
+        | .enum k, .record _ => Nat.beq k s.running
+        | _, _ => false
+      | _ => false
+    | _ => false
+
+/-- `HostHasTask ( )`: is a job ready for the agent that is no promise job? A timer is, when its time is not after the latest
+one that an agent knows. -/
+def hasTask : Op M (State M) := fun _ σ s =>
+  .value (.bool (s.tasks.any (fun t => Nat.beq t.1 s.running) || match firstDue s.running s.timers with
+    | some t => Nat.ble t.due s.waiting.now
+    | none => false)) σ s
+
+/-- `HostAwaitsTask ( )`: is there a job for the agent that is no promise job, or can there be one? -/
+def awaitsTask : Op M (State M) := fun _ σ s =>
+  .value (.bool (s.tasks.any (fun t => Nat.beq t.1 s.running) || (firstDue s.running s.timers).isSome ||
+    awaitsNotification σ s)) σ s
+
+/-- A job for the program: a Record with the fields [[Job]] and [[Realm]]. -/
+def jobRecord (job : PendingJob M) (σ : M.Store) : Ref × M.Store :=
+  M.alloc σ n%"Record" [(n%"Job", job.job), (n%"Realm", job.realm)]
+
+/-- `HostTakeTask ( )`: waits for a job that is no promise job. One that is scheduled already goes first, then a timer when its
+time has come. -/
+def takeTask : Op M (State M) := fun step σ s =>
+  match takeFirst (fun t => Nat.beq t.1 s.running) s.tasks with
+  | some ((_, job), tasks) => match jobRecord job σ with
+    | (r, σ) => .value (.record r) σ { s with tasks, ledger := s.ledger.enter job.cause }
+  | none => match firstDue s.running s.timers with
+    | some t => match jobRecord t.job σ with
+      | (r, σ) => Waiting.goOnFrom waitingIn t.due (fun _ => .record r) step σ { s with
+          timers := s.timers.filter fun u => !Nat.beq u.id t.id
+          ledger := s.ledger.begin (.timer t.id) [t.job.cause] }
+    | none => Op.wait step σ s
+
+/-! ## The environment -/
+
+/-- What an agent whose operation asks for a choice needs to go on. -/
+inductive Need where
+  /-- The text of a file. -/
+  | file (read : Nat) (path : String)
+  | random
+  /-- This time, in nanoseconds, or a later one. -/
+  | time (t : Nat)
+  /-- Something that another agent does. -/
+  | others
+deriving DecidableEq, Repr
+
+/-- Whether a choice is what an agent needs, when the host is in the state `s`. -/
+def Need.allows (s : State M) : Need → Choice → Bool
+  | .file read _, .io n _ => Nat.beq read n
+  | .random, .random _ => true
+  | .time t, .now ns => Nat.ble (Nat.max t s.waiting.now) ns
+  | _, _ => false
+
+/-- An operation that the host does in one step, and what the agent that calls it needs if it asks for a choice. -/
+structure Atom (M : Model) where
+  op : Op M (State M)
+  need : State M → Need := fun _ => .others
+
+/-- What an agent needs that waits for a time in milliseconds. -/
+def needOfTime (time : Math) : Need :=
+  match Waiting.nanoseconds time with
+  | some t => .time t
+  | none => .others
+
+/-- The same for a time that is an argument. -/
+def needOfArgument : Value M → Need
+  | .math time => needOfTime time
+  | _ => .others
+
+/-- What an agent needs that waits for a file. -/
+def needOfRead (s : State M) : Need :=
+  match s.reading with
+  | some (read, path) => .file read path
+  | none => .others
+
+/-- What an agent needs that waits for a job, when none is there. -/
+def needOfTask (s : State M) : Need :=
+  match firstDue s.running s.timers with
+  | some t => .time t.due
+  | none => .others
+
+/-- The operation with a name. -/
+def named (alg : AlgId) : List (Name × Atom M) → Option (Atom M)
+  | [] => none
+  | (n, a) :: as => match Nat.beq alg n with
+    | true => some a
+    | false => named alg as
+
+/-- The operations that every program has. -/
+def ofEveryProgram : (args : List (Value M)) → List (Name × Atom M)
+  | [] => [
+    (n%"#currentTime", ⟨Waiting.currentTime waitingIn, fun _ => .time 0⟩),
+    (n%"#random", ⟨random, fun _ => .random⟩),
+    (n%"#isInCriticalSection", { op := Waiting.isInCriticalSection waitingIn none }),
+    (n%"#additionalTimeout", { op := Waiting.additionalTimeout })]
+  | [a] => [
+    (n%"#enterCriticalSection", { op := Waiting.enterCriticalSection waitingIn a }),
+    (n%"#leaveCriticalSection", { op := Waiting.leaveCriticalSection waitingIn a }),
+    (n%"#isInCriticalSection", { op := Waiting.isInCriticalSection waitingIn (some a) }),
+    (n%"#suspendAgent", ⟨Waiting.suspendAgent waitingIn a, fun _ => needOfArgument a⟩),
+    (n%"#wakeAgent", { op := Waiting.wakeAgent waitingIn a })]
+  | [a, b] => [(n%"#waiterList", { op := Waiting.waiterList waitingIn a b })]
+  | _ => []
+
+/-- The operations that `Program.lean` declares. -/
+def ofTestHost : (args : List (Value M)) → List (Name × Atom M)
+  | [] => [
+    (n%"HostHasJob", { op := hasJob }),
+    (n%"HostTakeJob", { op := takeJob }),
+    (n%"HostHasTask", { op := hasTask }),
+    (n%"HostAwaitsTask", { op := awaitsTask }),
+    (n%"HostTakeTask", ⟨takeTask, needOfTask⟩),
+    (n%"HostIsFirstAgent", { op := isFirstAgent }),
+    (n%"HostLeave", { op := leave }),
+    (n%"HostAwaitRetrieval", { op := awaitRetrieval }),
+    (n%"HostMonotonicNow", ⟨monotonicNow, fun _ => .time 0⟩)]
+  | [a] => [
+    (n%"HostPrint", { op := printLine a }),
+    (n%"HostReportError", { op := reportError a }),
+    (n%"HostStartRead", { op := startRead a }),
+    (n%"HostFinishRead", ⟨finishRead a, needOfRead⟩),
+    (n%"HostAwaitAgent", { op := awaitAgent a }),
+    (n%"HostBegin", { op := begin a }),
+    (n%"HostRetrieve", { op := retrieve a }),
+    (n%"HostTakeReport", { op := takeReport a }),
+    (n%"HostTimeAfter", ⟨timeAfter a, fun _ => .time 0⟩),
+    (n%"HostSleepUntil", ⟨sleepUntil a, fun _ => needOfArgument a⟩)]
+  | [a, b] => [
+    (n%"HostResolveSpecifier", { op := resolveSpecifier a b }),
+    (n%"HostReport", { op := report a b })]
+  | [a, b, c] => [
+    (n%"HostStartAgent", { op := startAgent a b c }),
+    (n%"HostBroadcast", { op := broadcast a b c })]
+  | _ => []
+
+/-- An operation that is not one of ECMA-262's hooks. -/
+def atom? (alg : AlgId) (args : List (Value M)) : Option (Atom M) :=
+  match named alg (ofTestHost args) with
+  | some a => some a
+  | none => named alg (ofEveryProgram args)
+
+/-- What an agent needs that calls an operation of the host, if it asks for a choice (`need_exact`). -/
+def need (alg : AlgId) (args : List (Value M)) (s : State M) : Need :=
+  match atom? alg args with
+  | some a => a.need s
+  | none => .others
 
 /-- HostEnqueuePromiseJob ( _job_, _realm_ ) (§9.5.5): the job joins the queue at its end. -/
 def enqueuePromiseJob (job realm : Value M) : Op M (State M) := fun _ σ s =>
@@ -186,13 +552,15 @@ def State.setLedger (s : State M) (ledger : Ledger) : State M := { s with ledger
 def hooks : Hooks M (State M) where
   makeJobCallback := Jobs.makeJobCallback State.ledger
   callJobCallback := Jobs.callJobCallback State.ledger State.setLedger
+  enqueueGenericJob := enqueueGenericJob
   enqueuePromiseJob := enqueuePromiseJob
+  enqueueTimeoutJob := enqueueTimeoutJob
 
 /-- The test host (spec 014 FR9). -/
 def environment (M : Model) : Environment M where
   State := State M
   hooks := hooks
-  own := own
+  own alg args := (atom? alg args).map (·.op)
   ledger := State.ledger
   jobs s := s.jobs.map (·.job)
   final _ _ := ""

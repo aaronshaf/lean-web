@@ -5,7 +5,7 @@ import Host.Test.State
 
 `TestHost.hostLaws` (spec 014 FR2): jobs are first in, first out, callbacks are called with what they
 were given, and the ledger only grows. Each operation is shown to be `Good` once; the laws follow for
-every call the machine makes.
+every call the machine makes. `agents` is what a cluster needs to know of this host (spec 013 FR6).
 -/
 
 namespace Host.Test
@@ -13,210 +13,516 @@ open Ecma
 
 variable {M : Model}
 
-/-- What is true of every state a run reaches: the ledger is well formed, and the causes that the queue
-remembers are in it. -/
+/-- What is true of every state a run reaches: the ledger is well formed and has every cause that the host remembers, and a
+critical section has one agent at most (§25.4.2). -/
 structure State.Valid (s : State M) : Prop where
   ledger : s.ledger.WF
   jobs : ∀ j ∈ s.jobs, j.cause < s.ledger.causes.next
+  resting : ∀ r ∈ s.resting, r.cause < s.ledger.causes.next ∧ ∀ j ∈ r.jobs, j.cause < s.ledger.causes.next
+  tasks : ∀ t ∈ s.tasks, t.2.cause < s.ledger.causes.next
+  timers : ∀ t ∈ s.timers, t.job.cause < s.ledger.causes.next
+  mail : ∀ m ∈ s.mail, m.cause < s.ledger.causes.next
+  waiting : s.waiting.Exclusive
 
-/-- What every operation of the test host does and does not do: it takes no other choice than the result of
-the read the host is waiting for, the time or a random number, keeps the state valid, only adds to the ledger, and lets jobs join the
-queue at its end and leave it at its front. -/
-structure Good (f : Op M (State M)) : Prop where
-  valid : ∀ {step σ s s'}, s.Valid → Leads s' (f step σ s) → s'.Valid
-  grows : ∀ {step σ s s'}, Leads s' (f step σ s) → s.ledger.Grows s'.ledger
-  fifo : ∀ {step σ s s'}, Leads s' (f step σ s) → s'.jobs.map (·.job) = s.jobs.map (·.job) ∨
-    (∃ job, s'.jobs.map (·.job) = s.jobs.map (·.job) ++ [job]) ∨
-      ∃ job, s.jobs.map (·.job) = job :: s'.jobs.map (·.job)
-  choice : ∀ {step σ s answer}, f step σ s = .choose answer → ∀ {ch v σ' s'},
-    answer ch = some (v, σ', s') → (s' = { s with reading := none } ∧ isResult s ch = true) ∨
-      (s' = s ∧ (isTime ch = true ∨ isRandom ch = true))
+/-- Only the ledger is another one, and it still has every cause that it had. -/
+theorem State.Valid.withLedger {s : State M} (hv : s.Valid) {l : Ledger} (hl : l.WF)
+    (hn : s.ledger.causes.next ≤ l.causes.next) : ({ s with ledger := l } : State M).Valid where
+  ledger := hl
+  jobs j hj := Nat.lt_of_lt_of_le (hv.jobs j hj) hn
+  resting r hr := ⟨Nat.lt_of_lt_of_le (hv.resting r hr).1 hn, fun j hj => Nat.lt_of_lt_of_le ((hv.resting r hr).2 j hj) hn⟩
+  tasks t ht := Nat.lt_of_lt_of_le (hv.tasks t ht) hn
+  timers t ht := Nat.lt_of_lt_of_le (hv.timers t ht) hn
+  mail m hm := Nat.lt_of_lt_of_le (hv.mail m hm) hn
+  waiting := hv.waiting
 
-/-- An operation that stops, or answers with a value and a state that `h` describes. -/
-theorem Good.value {f : Op M (State M)}
-    (h : ∀ step σ s, (∃ why, f step σ s = .stop why) ∨ ∃ v σ' s', f step σ s = .value v σ' s' ∧
-      (s.Valid → s'.Valid) ∧ s.ledger.Grows s'.ledger ∧ (s'.jobs = s.jobs ∨
-        (∃ job, s'.jobs = s.jobs ++ [job]) ∨ ∃ job, s.jobs = job :: s'.jobs)) : Good f where
-  valid {step σ s s'} hv hl := by
-    rcases h step σ s with ⟨why, h⟩ | ⟨v, σ', t, h, ht, _⟩ <;> rw [h] at hl
-    · exact hl.elim
-    · cases hl; exact ht hv
-  grows {step σ s s'} hl := by
-    rcases h step σ s with ⟨why, h⟩ | ⟨v, σ', t, h, _, hg, _⟩ <;> rw [h] at hl
-    · exact hl.elim
-    · cases hl; exact hg
-  fifo {step σ s s'} hl := by
-    rcases h step σ s with ⟨why, h⟩ | ⟨v, σ', t, h, _, _, hj⟩ <;> rw [h] at hl
-    · exact hl.elim
-    · cases hl
-      rcases hj with hj | ⟨job, hj⟩ | ⟨job, hj⟩
-      · exact .inl (by rw [hj])
-      · exact .inr (.inl ⟨job.job, by simp [hj]⟩)
-      · exact .inr (.inr ⟨job.job, by simp [hj]⟩)
-  choice {step σ s answer} hf := by
-    rcases h step σ s with ⟨why, h⟩ | ⟨v, σ', t, h, _⟩ <;> rw [h] at hf <;> cases hf
+/-- What one operation can have made of a state. -/
+structure Follows (s s' : State M) : Prop where
+  valid : s.Valid → s'.Valid
+  /-- It only adds to the ledger. -/
+  grows : s.ledger.Grows s'.ledger
+  /-- Jobs join the queue at its end and leave it at its front. -/
+  fifo : s'.jobs = s.jobs ∨ (∃ job, s'.jobs = s.jobs ++ [job]) ∨ ∃ job, s.jobs = job :: s'.jobs
+  /-- The same agent runs. -/
+  running : s'.running = s.running
+  /-- The clock does not go back. -/
+  clock : s.waiting.now ≤ s'.waiting.now
 
-/-- An operation that stops, or changes nothing in the state. -/
-theorem Good.same {f : Op M (State M)}
-    (h : ∀ step σ s, (∃ why, f step σ s = .stop why) ∨ ∃ v σ', f step σ s = .value v σ' s) : Good f :=
-  .value fun step σ s => (h step σ s).imp_right fun ⟨v, σ', h⟩ =>
-    ⟨v, σ', s, h, id, .refl _, .inl rfl⟩
+theorem Follows.refl (s : State M) : Follows s s := ⟨id, .refl _, .inl rfl, rfl, Nat.le_refl _⟩
 
-theorem Good.pure (v : Value M) : Good (Op.pure v) := .same fun _ _ _ => .inr ⟨_, _, rfl⟩
-theorem Good.list (vs : List (Value M)) : Good (Op.list vs) := .same fun _ _ _ => .inr ⟨_, _, rfl⟩
-theorem Good.unsupported (what : Name) : Good (M := M) (Op.unsupported what) :=
-  .same fun _ _ _ => .inl ⟨_, rfl⟩
+/-- An operation that touches neither the ledger, nor the promise jobs, nor what the agents wait for. -/
+theorem Follows.keep {s s' : State M} (hv : s.Valid → s'.Valid) (hl : s'.ledger = s.ledger) (hj : s'.jobs = s.jobs)
+    (hr : s'.running = s.running) (hw : s'.waiting = s.waiting) : Follows s s' :=
+  ⟨hv, hl ▸ .refl _, .inl hj, hr, hw ▸ Nat.le_refl _⟩
 
-theorem good_printLine (text : Value M) : Good (printLine text) :=
-  .value fun step σ s => by
-    unfold printLine
-    split
-    · exact .inr ⟨_, _, _, rfl, fun hv => ⟨hv.ledger.log _ _, hv.jobs⟩, Ledger.grows_log _ _ _, .inl rfl⟩
-    · exact .inl ⟨_, rfl⟩
+/-- An operation that only adds to the ledger, or goes on because of another cause. -/
+theorem Follows.ledger {s : State M} {l : Ledger} (hw : s.Valid → l.WF) (hg : s.ledger.Grows l) :
+    Follows s { s with ledger := l } :=
+  ⟨fun hv => hv.withLedger (hw hv) hg.next, hg, .inl rfl, rfl, Nat.le_refl _⟩
 
-/-- An operation whose value is the time or a random number. -/
-theorem Good.drawn {allowed : Choice → Bool} {value : Choice → Value M}
-    (h : ∀ ch, allowed ch = true → isTime ch = true ∨ isRandom ch = true) : Good (Host.drawn allowed value) where
-  valid hv hl := by obtain ⟨_, _, _, hl⟩ := hl; rw [(drawn_leads (step := 0) rfl hl).1]; exact hv
-  grows hl := by obtain ⟨_, _, _, hl⟩ := hl; rw [(drawn_leads (step := 0) rfl hl).1]; exact .refl _
-  fifo hl := by obtain ⟨_, _, _, hl⟩ := hl; rw [(drawn_leads (step := 0) rfl hl).1]; exact .inl rfl
-  choice hf _ _ _ _ ha := .inr ⟨(drawn_leads hf ha).1, h _ (drawn_leads hf ha).2⟩
+/-- What a choice does: it is the result of the read that the agent is waiting for, a time that is not before the last one, or
+a random number, which changes nothing. -/
+def Takes (s s' : State M) : Choice → Prop
+  | .io read _ => (∃ path, s.reading = some (read, path)) ∧ s'.reading = none
+  | .now ns => s.waiting.now ≤ ns ∧ s'.waiting.now = ns
+  | .random _ => s' = s
+  | _ => False
 
-theorem good_currentTime : Good (M := M) currentTime := .drawn fun _ => .inl
-theorem good_random : Good (M := M) random := .drawn fun _ => .inr
+/-- What every answer of the test host keeps to, when it is in the state `s`. It asks for a choice only when the agent needs
+one, and allows exactly those that are what it needs. -/
+structure Fine (s : State M) (n : Need) (a : HostAnswer M (State M) Choice) : Prop where
+  follows : ∀ s', Leads s' a → Follows s s'
+  choice : ∀ answer, a = .choose answer → ∀ ch v σ' s', answer ch = some (v, σ', s') → Takes s s' ch
+  exact_ : ∀ answer, a = .choose answer → ∀ ch, (answer ch).isSome = n.allows s ch
 
-theorem good_hasJob : Good (M := M) hasJob := .same fun _ _ _ => .inr ⟨_, _, rfl⟩
+theorem Fine.value {s s' : State M} {n : Need} {v : Value M} {σ : M.Store} (h : Follows s s') : Fine s n (.value v σ s') :=
+  ⟨fun _ hl => (by cases hl; exact h), fun _ h => (by cases h), fun _ h => (by cases h)⟩
 
-theorem good_takeJob : Good (M := M) takeJob :=
-  .value fun step σ s => by
-    unfold takeJob
-    split
-    · next job ledger jobs hd =>
-      cases hj : s.jobs with
-      | nil => rw [hj] at hd; cases hd
-      | cons j js =>
-        rw [hj] at hd
-        simp only [Jobs.dequeue, Option.some.injEq, Prod.mk.injEq] at hd
-        obtain ⟨rfl, rfl, rfl⟩ := hd
-        refine .inr ⟨_, _, _, rfl, fun hv => ⟨hv.ledger.enter ?_, fun u hu => ?_⟩, Ledger.grows_enter _ _,
-          .inr (.inr ⟨j, rfl⟩)⟩
-        · exact hv.jobs j (by rw [hj]; exact .head _)
-        · exact hv.jobs u (by rw [hj]; exact .tail _ hu)
-    · exact .inl ⟨_, rfl⟩
+theorem Fine.same {s : State M} {n : Need} {v : Value M} {σ : M.Store} : Fine s n (.value v σ s) := .value (.refl s)
 
-theorem good_reportError (error : Value M) : Good (reportError error) :=
-  .value fun _ _ _ => .inr ⟨_, _, _, rfl, fun hv => ⟨hv.ledger.report _ _ _ _, hv.jobs⟩,
-    Ledger.grows_report _ _ _ _ _, .inl rfl⟩
+theorem Fine.stop {s : State M} {n : Need} {why : Stop} : Fine s n (.stop why) :=
+  ⟨fun _ hl => hl.elim, fun _ h => (by cases h), fun _ h => (by cases h)⟩
 
-theorem good_enqueuePromiseJob (job realm : Value M) : Good (enqueuePromiseJob job realm) :=
-  .value fun _ _ _ => .inr ⟨_, _, _, rfl, fun hv => ⟨hv.ledger, fun j hj => by
-    rcases List.mem_append.mp hj with hj | hj
-    · exact hv.jobs j hj
-    · obtain rfl := List.mem_singleton.mp hj; exact hv.ledger.current⟩, .refl _, .inr (.inl ⟨_, rfl⟩)⟩
+theorem Fine.choose {s : State M} {n : Need} {allowed : Choice → Bool} {use : Choice → Value M × M.Store × State M}
+    (hn : ∀ ch, allowed ch = n.allows s ch)
+    (h : ∀ ch, allowed ch = true → Follows s (use ch).2.2 ∧ Takes s (use ch).2.2 ch) :
+    Fine s n (.choose (Host.choose allowed use)) := by
+  refine ⟨fun s' ⟨ch, v, σ', ha⟩ => ?_, fun _ he ch v σ' s' ha => ?_, fun _ he ch => ?_⟩
+  · obtain ⟨h₁, h₂⟩ := choose_valid.mp ha
+    have := (h ch h₁).1; rw [h₂] at this; exact this
+  · cases he
+    obtain ⟨h₁, h₂⟩ := choose_valid.mp ha
+    have := (h ch h₁).2; rw [h₂] at this; exact this
+  · cases he
+    rw [← hn]
+    unfold Host.choose
+    cases allowed ch <;> rfl
 
-theorem good_callJobCallback (jobCallback V args : Value M) :
-    Good (Jobs.callJobCallback State.ledger State.setLedger jobCallback V args) where
-  valid {_ _ s _} hv hl := by
+theorem allows_others (s : State M) (ch : Choice) : Need.others.allows s ch = false := by cases ch <;> rfl
+
+/-- An agent that waits for another one. -/
+theorem Fine.wait {s : State M} {step : Nat} {σ : M.Store} : Fine s .others (Op.wait step σ s) :=
+  ⟨fun _ ⟨_, _, _, h⟩ => (by cases h), fun _ he _ _ _ _ h => (by cases he; cases h),
+    fun _ he ch => (by cases he; exact (allows_others s ch).symm)⟩
+
+/-- What every operation of the test host keeps to; `need` says what an agent that calls it needs. -/
+def Good (need : State M → Need) (f : Op M (State M)) : Prop := ∀ step σ s, Fine s (need s) (f step σ s)
+
+/-- What an agent needs that calls an operation which asks for a choice only while it waits for another one. -/
+abbrev waits : State M → Need := fun _ => .others
+
+/-! ## The operations of the first agent and of every other -/
+
+theorem good_printLine (text : Value M) : Good waits (printLine text) := fun step σ s => by
+  unfold printLine
+  split
+  · exact .value (.ledger (fun hv => hv.ledger.log _ _) (Ledger.grows_log _ _ _))
+  · exact .stop
+
+theorem good_reportError (error : Value M) : Good waits (reportError error) := fun _ _ _ =>
+  .value (.ledger (fun hv => hv.ledger.report _ _ _ _) (Ledger.grows_report _ _ _ _ _))
+
+theorem good_takeJob : Good (M := M) waits takeJob := fun step σ s => by
+  unfold takeJob
+  split
+  · next job ledger jobs hd =>
+    cases hj : s.jobs with
+    | nil => rw [hj] at hd; cases hd
+    | cons j js =>
+      rw [hj] at hd
+      simp only [Jobs.dequeue, Option.some.injEq, Prod.mk.injEq] at hd
+      obtain ⟨rfl, rfl, rfl⟩ := hd
+      refine .value ⟨fun hv => ?_, Ledger.grows_enter _ _, .inr (.inr ⟨j, hj⟩), rfl, Nat.le_refl _⟩
+      exact { hv.withLedger (hv.ledger.enter (hv.jobs j (by rw [hj]; exact .head _))) (Nat.le_refl _) with
+        jobs := fun u hu => hv.jobs u (by rw [hj]; exact .tail _ hu) }
+  · exact .stop
+
+theorem good_enqueuePromiseJob (job realm : Value M) {n} : Good n (enqueuePromiseJob job realm) := fun _ _ s =>
+  .value ⟨fun hv => { hv with
+    jobs := fun j hj => by
+      rcases List.mem_append.mp hj with hj | hj
+      · exact hv.jobs j hj
+      · obtain rfl := List.mem_singleton.mp hj; exact hv.ledger.current }, .refl _, .inr (.inl ⟨_, rfl⟩), rfl, Nat.le_refl _⟩
+
+theorem good_makeJobCallback (callback : Value M) {n} : Good n (Jobs.makeJobCallback State.ledger callback) := fun _ _ _ => .same
+
+theorem good_callJobCallback (jobCallback V args : Value M) {n} :
+    Good n (Jobs.callJobCallback State.ledger State.setLedger jobCallback V args) := fun _ _ s =>
+  ⟨fun s' hl => by
     obtain ⟨registered, hr, rfl⟩ := Jobs.callJobCallback_leads hl
-    refine ⟨hv.ledger.begin _ fun p hp => ?_, fun j hj => Nat.lt_succ_of_lt (hv.jobs j hj)⟩
+    refine .ledger (fun hv => hv.ledger.begin _ fun p hp => ?_) (Ledger.grows_begin _ _ _)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
     · exact hv.ledger.current
-    · exact hr
-  grows hl := by
-    obtain ⟨registered, _, rfl⟩ := Jobs.callJobCallback_leads hl
-    exact Ledger.grows_begin _ _ _
-  fifo hl := by
-    obtain ⟨registered, _, rfl⟩ := Jobs.callJobCallback_leads hl
-    exact .inl rfl
-  choice h := absurd h Jobs.callJobCallback_not_choose
+    · exact hr, fun _ h => absurd h Jobs.callJobCallback_not_choose, fun _ h => absurd h Jobs.callJobCallback_not_choose⟩
 
-theorem good_resolveSpecifier (base specifier : Value M) : Good (resolveSpecifier base specifier) :=
-  .same fun step σ s => by
-    unfold resolveSpecifier
-    split
-    · exact .inr ⟨_, _, rfl⟩
-    · exact .inr ⟨_, _, rfl⟩
-    · exact .inl ⟨_, rfl⟩
-
-theorem good_startRead (path : Value M) : Good (startRead path) :=
-  .value fun step σ s => by
-    unfold startRead
-    split
-    · exact .inr ⟨_, _, _, rfl, fun hv => ⟨hv.ledger, hv.jobs⟩, .refl _, .inl rfl⟩
-    · exact .inl ⟨_, rfl⟩
-
-/-- The file's text changes nothing but that the host does not wait for it any more. -/
-theorem finishRead_choice {read : Value M} {step : Nat} {σ : M.Store} {s : State M} {answer}
-    (h : finishRead read step σ s = .choose answer) {ch v σ' s'} (ha : answer ch = some (v, σ', s')) :
-    s' = { s with reading := none } ∧ isResult s ch = true := by
-  simp only [finishRead, HostAnswer.choose.injEq] at h
-  subst h
-  obtain ⟨h₁, h₂⟩ := choose_valid.mp ha
-  simp only [Prod.mk.injEq] at h₂
-  exact ⟨h₂.2.2.symm, h₁⟩
-
-theorem finishRead_leads {read : Value M} {step : Nat} {σ : M.Store} {s s' : State M}
-    (h : Leads s' (finishRead read step σ s)) : s' = { s with reading := none } := by
-  obtain ⟨ch, v, σ', h⟩ := h
-  exact (finishRead_choice (step := step) (σ := σ) (read := read) rfl h).1
-
-theorem good_finishRead (read : Value M) : Good (finishRead read) where
-  valid hv hl := by rw [finishRead_leads hl]; exact ⟨hv.ledger, hv.jobs⟩
-  grows hl := by rw [finishRead_leads hl]; exact .refl _
-  fifo hl := by rw [finishRead_leads hl]; exact .inl rfl
-  choice h _ _ _ _ ha := .inl (finishRead_choice h ha)
-
-theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h : own alg args = some f) :
-    Good f := by
-  unfold own at h
-  split at h
-  · split at h
-    · cases h; exact good_hasJob
-    · split at h
-      · cases h; exact good_takeJob
-      · split at h
-        · cases h; exact good_currentTime
-        · split at h
-          · cases h; exact good_random
-          · cases h
-  · split at h
-    · cases h; exact good_printLine _
-    · split at h
-      · cases h; exact good_reportError _
-      · split at h
-        · cases h; exact good_startRead _
-        · split at h
-          · cases h; exact good_finishRead _
-          · cases h
-  · split at h
-    · cases h; exact good_resolveSpecifier _ _
-    · cases h
-  · cases h
-
-/-- Every operation of the test host is good. -/
-theorem good_op (alg : AlgId) (args : List (Value M)) : Good ((environment M).op alg args) := by
-  unfold Environment.op
+theorem good_resolveSpecifier (base specifier : Value M) : Good waits (resolveSpecifier base specifier) := fun step σ s => by
+  unfold resolveSpecifier
   split
-  · next f hf =>
-    refine Hooks.run_induction (motive := Good) hooks (fun _ => .pure _)
-      (fun _ => .same fun _ _ _ => .inr ⟨_, _, rfl⟩) good_callJobCallback (fun _ _ => .unsupported _)
-      good_enqueuePromiseJob (fun _ _ _ => .unsupported _) (fun _ => .unsupported _) (fun _ => .list _)
-      (fun _ _ => .pure _) (fun _ _ _ _ => .unsupported _) (.list _) (fun _ _ _ _ => .pure _)
-      (fun _ => .pure _) (fun _ _ => .pure _) (fun _ _ => .pure _) (fun _ _ => .pure _) hf
-  · split
-    · next f hf => exact good_own hf
-    · exact .unsupported _
+  · exact .same
+  · exact .same
+  · exact .stop
+
+theorem good_startRead (path : Value M) : Good waits (startRead path) := fun step σ s => by
+  unfold startRead
+  split
+  · exact .value (.keep (fun hv => { hv with }) rfl rfl rfl rfl)
+  · exact .stop
+
+/-- The file's text changes nothing but that the agent does not wait for it any more. -/
+theorem good_finishRead (read : Value M) : Good needOfRead (finishRead read) := fun _ _ s => by
+  refine .choose (fun ch => ?_) fun ch hr => ⟨.keep (fun hv => { hv with }) rfl rfl rfl rfl, ?_⟩
+  · unfold needOfRead isResult
+    cases ch <;> cases s.reading <;> rfl
+  · unfold isResult at hr
+    split at hr
+    · next n result =>
+      cases hp : s.reading with
+      | none => rw [hp] at hr; cases hr
+      | some r =>
+        obtain ⟨m, path⟩ := r
+        rw [hp] at hr
+        obtain rfl := Nat.eq_of_beq_eq_true hr
+        exact ⟨⟨path, hp⟩, rfl⟩
+    · cases hr
+
+theorem good_random : Good (M := M) (fun _ => .random) random := fun _ _ s => by
+  refine .choose (fun ch => by cases ch <;> rfl) fun ch hr => ⟨.refl _, ?_⟩
+  unfold isRandom at hr
+  split at hr
+  · rfl
+  · cases hr
+
+/-! ## Waiting -/
+
+/-- An operation that changes no more than the `Waiting`. -/
+theorem follows_waiting {f : Op M (State M)} (h : Waiting.Does waitingIn f fun _ => Waiting.Keeps) {step : Nat} {σ : M.Store}
+    {s s' : State M} (hl : Leads s' (f step σ s)) : Follows s s' := by
+  rcases h step σ s s' hl with rfl | ⟨w, rfl, hk⟩
+  · exact .refl _
+  · exact ⟨fun hv => { hv with waiting := hk.exclusive hv.waiting }, .refl _, .inl rfl, rfl, hk.clock⟩
+
+/-- An operation that changes no more than the `Waiting`, and is fine where it asks for a choice. -/
+theorem Fine.waiting {f : Op M (State M)} (h : Waiting.Does waitingIn f fun _ => Waiting.Keeps) {step : Nat} {σ : M.Store}
+    {s : State M} {n : Need} (hc : ∀ answer, f step σ s = .choose answer → Fine s n (.choose answer)) :
+    Fine s n (f step σ s) :=
+  ⟨fun _ => follows_waiting h, fun answer ha => (hc answer ha).choice answer rfl, fun answer ha => (hc answer ha).exact_ answer rfl⟩
+
+theorem good_goOnFrom (t : Nat) (value : Nat → Value M) : Good (fun _ => .time t) (Waiting.goOnFrom waitingIn t value) :=
+  fun step σ s => by
+    refine .choose (fun ch => by cases ch <;> rfl) fun ch h => ⟨?_, ?_⟩
+    · exact follows_waiting (step := step) (σ := σ) (Waiting.goOnFrom_keeps waitingIn t value)
+        ⟨ch, _, _, choose_valid.mpr ⟨h, rfl⟩⟩
+    · cases ch with
+      | now ns =>
+        have h : Nat.max t s.waiting.now ≤ ns := Nat.le_of_ble_eq_true h
+        exact ⟨Nat.le_trans (Nat.le_max_right _ _) h, rfl⟩
+      | _ => cases h
+
+theorem good_readClock (value : Nat → Value M) : Good (fun _ => .time 0) (Waiting.readClock waitingIn value) :=
+  good_goOnFrom _ _
+
+theorem good_currentTime : Good (M := M) (fun _ => .time 0) (Waiting.currentTime waitingIn) := good_readClock _
+
+theorem good_waitUntil (time : Math) : Good (M := M) (fun _ => needOfTime time) (Waiting.waitUntil waitingIn time) :=
+  fun step σ s => by
+    unfold Waiting.waitUntil needOfTime
+    cases Waiting.nanoseconds time with
+    | some t => exact good_goOnFrom _ _ _ _ _
+    | none => exact .wait
+
+theorem good_waiterList (block i : Value M) : Good waits (Waiting.waiterList waitingIn block i) := fun step σ s =>
+  .waiting (Waiting.waiterList_keeps _ _ _) fun answer h => by
+    unfold Waiting.waiterList at h
+    repeat' split at h
+    all_goals cases h
+
+theorem good_enterCriticalSection (WL : Value M) : Good waits (Waiting.enterCriticalSection waitingIn WL) := fun step σ s =>
+  .waiting (Waiting.enterCriticalSection_keeps _ _) fun answer h => by
+    unfold Waiting.enterCriticalSection at h
+    split at h
+    · split at h
+      · cases h
+      · cases h; exact .wait (step := step) (σ := σ)
+    · cases h
+
+theorem good_leaveCriticalSection (WL : Value M) : Good waits (Waiting.leaveCriticalSection waitingIn WL) := fun step σ s =>
+  .waiting (Waiting.leaveCriticalSection_keeps _ _) fun answer h => by
+    unfold Waiting.leaveCriticalSection at h
+    split at h <;> cases h
+
+theorem good_isInCriticalSection (WL : Option (Value M)) : Good waits (Waiting.isInCriticalSection waitingIn WL) :=
+  fun step σ s => .waiting (Waiting.isInCriticalSection_keeps _ _) fun answer h => by
+    unfold Waiting.isInCriticalSection at h
+    repeat' split at h
+    all_goals cases h
+
+theorem good_suspendAgent (time : Value M) : Good (fun _ => needOfArgument time) (Waiting.suspendAgent waitingIn time) :=
+  fun step σ s => .waiting (Waiting.suspendAgent_keeps _ _) fun answer h => by
+    unfold Waiting.suspendAgent at h
+    split at h
+    · cases h
+    · rw [← h]; exact good_waitUntil _ _ _ _
+    · cases h
+
+theorem good_wakeAgent (signifier : Value M) : Good waits (Waiting.wakeAgent waitingIn signifier) := fun step σ s =>
+  .waiting (Waiting.wakeAgent_keeps _ _) fun answer h => by
+    unfold Waiting.wakeAgent at h
+    split at h <;> cases h
+
+/-! ## `$262.agent` -/
+
+theorem good_startAgent (AR sourceText path : Value M) : Good waits (startAgent AR sourceText path) := fun step σ s => by
+  unfold startAgent
+  split
+  · refine .value ⟨fun hv => ?_, Ledger.grows_spawn _ _ _, .inl rfl, rfl, Nat.le_refl _⟩
+    have hv' := hv.withLedger (hv.ledger.spawn .task fun p hp => by
+      obtain rfl := List.mem_singleton.mp hp; exact hv.ledger.current) (Nat.le_succ _)
+    refine { hv' with resting := fun r hr => ?_ }
+    rcases List.mem_append.mp hr with hr | hr
+    · exact hv'.resting r hr
+    · obtain rfl := List.mem_singleton.mp hr
+      exact ⟨Nat.lt_succ_self _, fun j hj => by cases hj⟩
+  · exact .stop
+
+theorem good_awaitThat (ready : State M → Bool) : Good waits (awaitThat ready) := fun step σ s => by
+  unfold awaitThat
+  split
+  · exact .same
+  · exact .wait
+
+theorem good_awaitAgent (agent : Value M) : Good waits (awaitAgent agent) := fun step σ s => by
+  unfold awaitAgent
+  split
+  · exact good_awaitThat _ _ _ _
+  · exact .stop
+
+theorem good_begin (AR : Value M) : Good waits (begin AR) := fun step σ s => by
+  unfold begin
+  split
+  · exact .value (.keep (fun hv => { hv with }) rfl rfl rfl rfl)
+  · exact .stop
+
+theorem good_leave : Good (M := M) waits leave := fun _ _ _ =>
+  .value (.keep (fun hv => { hv with mail := fun m hm => hv.mail m (List.mem_filter.mp hm).1 }) rfl rfl rfl rfl)
+
+theorem good_broadcast (AR buffer value : Value M) : Good waits (broadcast AR buffer value) := fun step σ s => by
+  unfold broadcast
+  split
+  · exact .value (.keep (fun hv => { hv with
+      mail := fun m hm => by
+        rcases List.mem_append.mp hm with hm | hm
+        · exact hv.mail m hm
+        · obtain ⟨_, _, rfl⟩ := List.mem_map.mp hm; exact hv.ledger.current }) rfl rfl rfl rfl)
+  · exact .stop
+
+theorem takeFirst_mem {α : Type} {p : α → Bool} {l : List α} {a : α} {as : List α} (h : takeFirst p l = some (a, as)) :
+    a ∈ l ∧ ∀ b ∈ as, b ∈ l := by
+  induction l generalizing as with
+  | nil => cases h
+  | cons b l ih =>
+    unfold takeFirst at h
+    split at h
+    · cases h; exact ⟨.head _, fun _ h => .tail _ h⟩
+    · obtain ⟨⟨c, cs⟩, hc, h⟩ := Option.map_eq_some_iff.mp h
+      cases h
+      obtain ⟨ha, hs⟩ := ih hc
+      exact ⟨.tail _ ha, fun b hb => by
+        rcases List.mem_cons.mp hb with rfl | hb
+        · exact .head _
+        · exact .tail _ (hs b hb)⟩
+
+theorem good_retrieve (AR : Value M) : Good waits (retrieve AR) := fun step σ s => by
+  unfold retrieve
+  split
+  · exact .stop
+  · next events m mail _ hm =>
+    obtain ⟨hm, hs⟩ := takeFirst_mem hm
+    refine .value ⟨fun hv => ?_, Ledger.grows_begin _ _ _, .inl rfl, rfl, Nat.le_refl _⟩
+    have hv' := hv.withLedger (hv.ledger.begin (.message 0) (parents := [s.ledger.current, m.cause]) fun p hp => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl
+      · exact hv.ledger.current
+      · exact hv.mail m hm) (Nat.le_succ _)
+    exact { hv' with mail := fun u hu => hv'.mail u (hs u hu) }
+  · exact .wait
+
+theorem good_report (AR text : Value M) : Good waits (report AR text) := fun step σ s => by
+  unfold report
+  split
+  · exact .value (.keep (fun hv => { hv with }) rfl rfl rfl rfl)
+  · exact .stop
+
+theorem good_takeReport (AR : Value M) : Good waits (takeReport AR) := fun step σ s => by
+  unfold takeReport
+  split
+  · exact .same
+  · exact .value (.keep (fun hv => { hv with }) rfl rfl rfl rfl)
+  · exact .stop
+
+theorem good_monotonicNow : Good (M := M) (fun _ => .time 0) monotonicNow := good_readClock _
+
+theorem good_timeAfter (milliseconds : Value M) : Good (fun _ => .time 0) (timeAfter milliseconds) := fun step σ s => by
+  unfold timeAfter
+  split
+  · exact good_readClock _ _ _ _
+  · exact .stop
+
+theorem good_sleepUntil (time : Value M) : Good (fun _ => needOfArgument time) (sleepUntil time) := fun step σ s => by
+  unfold sleepUntil
+  split
+  · exact good_waitUntil _ _ _ _
+  · exact .stop
+
+/-! ## Jobs that are no promise jobs -/
+
+theorem good_enqueueGenericJob (job realm : Value M) {n} : Good n (enqueueGenericJob job realm) := fun step σ s => by
+  unfold enqueueGenericJob
+  split
+  · exact .value (.keep (fun hv => { hv with
+      tasks := fun t ht => by
+        rcases List.mem_append.mp ht with ht | ht
+        · exact hv.tasks t ht
+        · obtain rfl := List.mem_singleton.mp ht; exact hv.ledger.current }) rfl rfl rfl rfl)
+  · exact .stop
+
+theorem good_enqueueTimeoutJob (job realm milliseconds : Value M) {n} : Good n (enqueueTimeoutJob job realm milliseconds) :=
+  fun step σ s => by
+    unfold enqueueTimeoutJob
+    split
+    · split
+      · exact .value (.keep (fun hv => { hv with
+          timers := fun t ht => by
+            rcases List.mem_append.mp ht with ht | ht
+            · exact hv.timers t ht
+            · obtain rfl := List.mem_singleton.mp ht; exact hv.ledger.current }) rfl rfl rfl rfl)
+      · exact .stop
+    · exact .stop
+
+theorem firstDue_mem {k : Nat} {l : List (Timer M)} {t : Timer M} (h : firstDue k l = some t) : t ∈ l := by
+  induction l generalizing t with
+  | nil => cases h
+  | cons u l ih =>
+    unfold firstDue at h
+    split at h
+    · next hu =>
+      split at h
+      · cases h; exact .tail _ (ih hu)
+      · cases h; exact .head _
+    · cases h; exact .head _
+    · exact .tail _ (ih h)
+
+theorem good_takeTask : Good (M := M) needOfTask takeTask := fun step σ s => by
+  unfold takeTask
+  split
+  · next k job tasks ht =>
+    obtain ⟨ht, hs⟩ := takeFirst_mem ht
+    refine .value ⟨fun hv => ?_, Ledger.grows_enter _ _, .inl rfl, rfl, Nat.le_refl _⟩
+    exact { hv.withLedger (hv.ledger.enter (hv.tasks _ ht)) (Nat.le_refl _) with tasks := fun u hu => hv.tasks u (hs u hu) }
+  · unfold needOfTask
+    split
+    · next t ht =>
+      have ht := firstDue_mem ht
+      cases jobRecord t.job σ with | mk r σ => ?_
+      refine .choose (fun ch => by cases ch <;> rfl) fun ch h => ?_
+      cases ch with
+      | now ns =>
+        have h : Nat.max t.due s.waiting.now ≤ ns := Nat.le_of_ble_eq_true h
+        have h := Nat.le_trans (Nat.le_max_right _ _) h
+        refine ⟨⟨fun hv => ?_, Ledger.grows_begin _ _ _, .inl rfl, rfl, h⟩, h, rfl⟩
+        have hv' := hv.withLedger (hv.ledger.begin (.timer t.id) (parents := [t.job.cause]) fun p hp => by
+          obtain rfl := List.mem_singleton.mp hp; exact hv.timers t ht) (Nat.le_succ _)
+        exact { hv' with timers := fun u hu => hv'.timers u (List.mem_filter.mp hu).1, waiting := hv.waiting }
+      | _ => cases h
+    · exact .wait
+
+/-! ## Every operation -/
+
+/-- What each operation keeps to, the one with a name does. -/
+theorem good_named {alg : AlgId} {as : List (Name × Atom M)} (h : ∀ p ∈ as, Good p.2.need p.2.op) {a : Atom M}
+    (ha : named alg as = some a) : Good a.need a.op := by
+  induction as with
+  | nil => cases ha
+  | cons p as ih =>
+    unfold named at ha
+    split at ha
+    · cases ha; exact h _ (.head _)
+    · exact ih (fun q hq => h q (.tail _ hq)) ha
+
+/-- For a table that is written down, that is one fact for each of its operations. -/
+def EachGood : List (Name × Atom M) → Prop
+  | [] => True
+  | (_, a) :: as => Good a.need a.op ∧ EachGood as
+
+theorem EachGood.all {as : List (Name × Atom M)} (h : EachGood as) : ∀ p ∈ as, Good p.2.need p.2.op := by
+  induction as with
+  | nil => exact fun _ hp => nomatch hp
+  | cons p as ih => exact List.forall_mem_cons.mpr ⟨h.1, ih h.2⟩
+
+theorem good_ofEveryProgram (args : List (Value M)) : EachGood (ofEveryProgram args) := by
+  unfold ofEveryProgram
+  split
+  · exact ⟨good_currentTime, good_random, good_isInCriticalSection none, fun _ _ _ => .same, trivial⟩
+  · exact ⟨good_enterCriticalSection _, good_leaveCriticalSection _, good_isInCriticalSection (some _), good_suspendAgent _,
+      good_wakeAgent _, trivial⟩
+  · exact ⟨good_waiterList _ _, trivial⟩
+  · trivial
+
+theorem good_ofTestHost (args : List (Value M)) : EachGood (ofTestHost args) := by
+  unfold ofTestHost
+  split
+  · exact ⟨fun _ _ _ => .same, good_takeJob, fun _ _ _ => .same, fun _ _ _ => .same, good_takeTask, fun _ _ _ => .same,
+      good_leave, good_awaitThat _, good_monotonicNow, trivial⟩
+  · next a =>
+    exact ⟨good_printLine a, good_reportError a, good_startRead a, good_finishRead a, good_awaitAgent a, good_begin a,
+      good_retrieve a, good_takeReport a, good_timeAfter a, good_sleepUntil a, trivial⟩
+  · exact ⟨good_resolveSpecifier _ _, good_report _ _, trivial⟩
+  · exact ⟨good_startAgent _ _ _, good_broadcast _ _ _, trivial⟩
+  · trivial
+
+theorem good_atom {alg : AlgId} {args : List (Value M)} {a : Atom M} (h : atom? alg args = some a) : Good a.need a.op := by
+  unfold atom? at h
+  split at h
+  · next hg => cases h; exact good_named (good_ofTestHost _).all hg
+  · exact good_named (good_ofEveryProgram _).all h
+
+/-- What every operation of the test host keeps to, the hooks of ECMA-262 included: none of these asks for a choice. -/
+theorem good_op (alg : AlgId) (args : List (Value M)) : Good (need alg args) ((environment M).op alg args) := by
+  have pure (v : Value M) {n} : Good n (Op.pure v) := fun _ _ _ => .same
+  have list (vs : List (Value M)) {n} : Good n (Op.list vs) := fun _ _ _ => .same
+  have unsupported (what : Name) {n} : Good (M := M) n (.unsupported what) := fun _ _ _ => .stop
+  unfold Environment.op
+  cases hf : (environment M).hooks.run alg args with
+  | some f =>
+    exact Hooks.run_induction (motive := Good _) hooks (fun _ => pure _) (fun _ => good_makeJobCallback _)
+      (fun _ _ _ => good_callJobCallback _ _ _) (fun _ _ => good_enqueueGenericJob _ _)
+      (fun _ _ => good_enqueuePromiseJob _ _) (fun _ _ _ => good_enqueueTimeoutJob _ _ _) (fun _ => unsupported _)
+      (fun _ => list _) (fun _ _ => pure _) (fun _ _ _ _ => unsupported _) (list _) (fun _ _ _ _ => pure _)
+      (fun _ => pure _) (fun _ _ => pure _) (fun _ _ => pure _) (fun _ _ => pure _) hf
+  | none =>
+    unfold need
+    cases ha : atom? alg args with
+    | some a =>
+      have hf : (environment M).own alg args = some a.op := by simp only [environment, ha]; rfl
+      simp only [hf]
+      exact good_atom ha
+    | none =>
+      have hf : (environment M).own alg args = none := by simp only [environment, ha]; rfl
+      simp only [hf]
+      exact unsupported _
 
 /-- spec 014 FR2: the test host keeps ECMA-262's requirements on hosts, and its ledger only grows. -/
 theorem TestHost.hostLaws : Laws (environment M) State.Valid where
-  valid_keeps alg args _ _ _ _ hv hl := (good_op alg args).valid hv hl
+  valid_keeps alg args _ _ _ _ hv hl := ((good_op alg args _ _ _).follows _ hl).valid hv
   enqueue_schedules job realm step σ s s' hl := by
     change Leads s' (enqueuePromiseJob job realm step σ s) at hl
     simp only [enqueuePromiseJob, Leads] at hl
     subst hl
     simp [environment, Jobs.enqueue]
-  jobs_are_fifo alg args _ _ _ _ hl := (good_op alg args).fifo hl
+  jobs_are_fifo alg args _ _ _ _ hl := by
+    rcases ((good_op alg args _ _ _).follows _ hl).fifo with h | ⟨job, h⟩ | ⟨job, h⟩
+    · exact .inl (by simp only [environment, h])
+    · exact .inr (.inl ⟨job.job, by simp [environment, h]⟩)
+    · exact .inr (.inr ⟨job.job, by simp [environment, h]⟩)
   makeJobCallback_returns callback step σ s v σ' s' h :=
     Jobs.makeJobCallback_returns State.ledger callback step σ s h
   callJobCallback_calls r V args step σ s s' hl :=
@@ -242,9 +548,8 @@ theorem TestHost.hostLaws : Laws (environment M) State.Valid where
     simp only [Op.pure, HostAnswer.value.injEq] at h h₂
     exact h.1.symm.trans h₂.1
   ledger_wf _ hv := hv.ledger
-  ledger_grows alg args _ _ _ _ hl := (good_op alg args).grows hl
-  event_is_a_cause alg args _ _ _ _ hf _ _ _ _ h := by
-    rcases (good_op alg args).choice hf h with ⟨_, h⟩ | ⟨_, h | h⟩ <;> cases h
+  ledger_grows alg args _ _ _ _ hl := ((good_op alg args _ _ _).follows _ hl).grows
+  event_is_a_cause alg args _ _ _ _ hf _ _ _ _ h := ((good_op alg args _ _ _).choice _ hf _ _ _ _ h).elim
 
 /-- The test host. -/
 def host (M : Model) : Host M where
@@ -253,6 +558,73 @@ def host (M : Model) : Host M where
   laws := TestHost.hostLaws
 
 /-- A run starts with one cause, the load, and no job. -/
-theorem valid_start : ({} : State M).Valid := ⟨Ledger.WF.start, by simp⟩
+theorem valid_start : ({} : State M).Valid :=
+  { ledger := Ledger.WF.start, jobs := by simp, tasks := by simp, timers := by simp, mail := by simp
+    resting := fun r hr => by
+      obtain rfl := List.mem_singleton.mp hr
+      exact ⟨Nat.lt_succ_self _, fun j hj => by cases hj⟩
+    waiting := List.nodup_nil }
+
+/-! ## The agents -/
+
+theorem running_enter (k : Nat) (s : State M) : (s.enter k).running = k := by
+  unfold State.enter
+  split
+  · next h => exact (Nat.eq_of_beq_eq_true h).symm
+  · rfl
+
+theorem enter_running (s : State M) : s.enter s.running = s := by simp [State.enter]
+
+/-- What the cluster of a run needs to know of the test host. -/
+def agents (M : Model) : Agents (environment M).toOps where
+  named? | .interleave k => some k
+         | _ => none
+  running := State.running
+  enter := State.enter
+  started s := s.scripts.map fun script => (n%"TestHost.RunAgent", [script.sourceText, script.path])
+  running_enter := running_enter
+  enter_running := enter_running
+  running_op hl := ((good_op _ _ _ _ _).follows _ hl).running
+
+theorem nth_mem {α : Type} (d : α) (l : List α) (k : Nat) : Machine.nth d l k = d ∨ Machine.nth d l k ∈ l := by
+  induction l generalizing k with
+  | nil => exact .inl rfl
+  | cons a l ih => cases k with
+    | zero => exact .inr (.head _)
+    | succ k => exact (ih k).imp id (.tail _)
+
+/-- Another agent goes on: the ledger keeps what it has, and nothing else that the host remembers is lost. -/
+theorem enter_keeps (k : Nat) (s : State M) :
+    (s.Valid → (s.enter k).Valid) ∧ s.ledger.Grows (s.enter k).ledger ∧ (s.enter k).waiting = s.waiting := by
+  unfold State.enter
+  split
+  · exact ⟨id, .refl _, rfl⟩
+  · refine ⟨fun hv => ?_, Ledger.grows_enter _ _, rfl⟩
+    have hr : (Machine.nth {} s.resting k).cause < s.ledger.causes.next ∧
+        ∀ j ∈ (Machine.nth {} s.resting k).jobs, j.cause < s.ledger.causes.next := by
+      rcases nth_mem ({} : Resting M) s.resting k with h | h
+      · rw [h]; exact ⟨Nat.lt_of_le_of_lt (Nat.zero_le _) hv.ledger.current, fun j hj => by cases hj⟩
+      · exact hv.resting _ h
+    have hv' := hv.withLedger (hv.ledger.enter hr.1) (Nat.le_refl _)
+    refine { hv' with jobs := hr.2, resting := fun r h => ?_ }
+    rw [Machine.setNth_eq] at h
+    rcases List.mem_or_eq_of_mem_set h with h | rfl
+    · exact hv'.resting r h
+    · exact ⟨hv.ledger.current, hv.jobs⟩
+
+/-- spec 014 FR2, FR10, spec 013 FR6: whichever agent takes a step, the state stays valid (so a critical section has one agent
+at most), the ledger only grows and the clock does not go back. -/
+theorem TestHost.cluster_step {P : Machine.Program} {C C' : Cluster (environment M).toOps} {k : Nat} {x : Option Choice}
+    (h : Cluster.Step P (agents M) C k x C') :
+    (C.host.Valid → C'.host.Valid) ∧ C.host.ledger.Grows C'.host.ledger ∧ C.host.waiting.now ≤ C'.host.waiting.now := by
+  refine h.host_induction
+    (motive := fun (s s' : State M) => (s.Valid → s'.Valid) ∧ s.ledger.Grows s'.ledger ∧ s.waiting.now ≤ s'.waiting.now)
+    (fun s => ⟨id, .refl _, Nat.le_refl _⟩)
+    (fun h₁ h₂ => ⟨h₂.1 ∘ h₁.1, h₁.2.1.trans h₂.2.1, Nat.le_trans h₁.2.2 h₂.2.2⟩)
+    (fun k s => ?_) (fun alg args step σ s s' hl => ?_)
+  · obtain ⟨hv, hg, hw⟩ := enter_keeps k s
+    exact ⟨hv, hg, Nat.le_of_eq (congrArg Waiting.now hw).symm⟩
+  · have := (good_op alg args step σ s).follows s' hl
+    exact ⟨this.valid, this.grows, this.clock⟩
 
 end Host.Test

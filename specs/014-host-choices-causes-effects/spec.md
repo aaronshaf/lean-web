@@ -99,13 +99,13 @@ structure Host (M : Model) extends Environment M where
 |---|---|---|
 | FR1 | `TODO hooks_cover_spec` (every host-defined operation of the transcription has a field) | unit |
 | FR2 | `theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `theorem Host.Test.TestHost.hostLaws` | proof |
-| FR3 | `theorem Host.choose_valid`, `theorem Ecma.Machine.invalid_choice_ends_run` | proof |
+| FR3 | `theorem Host.choose_valid`, `theorem Ecma.Machine.invalid_choice_ends_run`, `theorem Host.Test.AgentCases.every_step_names_its_agent` | proof, unit |
 | FR4 | `cause_of_promise_job`, `cause_of_timer`, `cause_of_response`, `cause_of_listener`, `cause_of_event` | unit |
 | FR5 | `theorem Host.Ledger.effect_has_cause`; `TODO xtask effects --audit` (every environment function that reaches outside logs an effect; spec 052 FR2) | unit, integration |
 | FR6 | `theorem Host.causedBy_trans`, `theorem Host.Causes.causedBy_iff_isCausedBy`; `TODO cause_of_react_effect` (spec 053) | proof, unit |
 | FR7 | `choices_file_roundtrip`, `choices_file_refuses`; `TODO xtask replay-determinism` | unit, integration |
 | FR8 | `observation_serializer_roundtrip` | unit |
-| FR9 | `suite test262`; `theorem resolve_cases`, `theorem choices_of_the_test_host` | conformance, unit |
+| FR9 | `suite test262`; `theorem resolve_cases`, `theorem choices_of_the_test_host`, `theorem need_exact` | conformance, unit, proof |
 | FR10 | `theorem Ecma.Machine.host_only_through_op` | proof |
 
 ## Decision log

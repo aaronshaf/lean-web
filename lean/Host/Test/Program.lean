@@ -6,9 +6,8 @@ import Ecma.Notation.Program
 
 What test262 asks of its host (INTERPRETING.md, "Host-Defined Functions"), and how a host runs scripts
 and jobs, as algorithms in the notation: everything with more than one step is run by the machine
-(spec 011 FR12). They call the host's atomic operations, which are declared here without steps:
-`HostPrint`, `HostHasJob`, `HostTakeJob`, `HostReportError`, `HostCollectGarbage`, `HostResolveSpecifier`,
-`HostStartRead` and `HostFinishRead`.
+(spec 011 FR12). They call the host's atomic operations, which are declared at the end, without steps, and done in
+`Host.Test.environment`.
 -/
 
 namespace Host.Test
@@ -34,6 +33,8 @@ def var (x : Name) : Expr := .var x
 def undef : Expr := .lit .undefined
 def unused : Expr := .lit (.enum n%"unused")
 def running : Expr := .prim .runningContext []
+/-- “the Agent Record of the surrounding agent” (§9.6) -/
+def agentRecord : Expr := .prim .agentRecord []
 def realm : Expr := .prim .currentRealm []
 
 /-! ## The functions of the global object and of `$262` -/
@@ -87,9 +88,82 @@ def gc : Alg := function n%"$262.gc" [] [
 the first argument `""` (an empty string) returns `null`.” The slot is given in `newIsHTMLDDA`. -/
 def callIsHTMLDDA : Alg := function n%"$262.IsHTMLDDA" [] [.return_ 1 (.lit .null)]
 
-/-- “**`agent`** - an ordinary object with the following properties”, which run scripts in other agents. There is only
-one agent here so far, so this getter stops with its name (spec 004 FR17). -/
-def agent : Alg := { function n%"$262.agent" [] [] with body := .untranscribed }
+/-! ## The functions of `$262.agent`
+
+“**`agent`** - an ordinary object with the following properties”: those of the first agent, or those of an agent that it
+started. -/
+
+/-- “**`start`** - a function that takes a script source string and runs the script in a concurrent agent. Will block until
+that agent is running.” The script imports modules from where the script that called the function does. -/
+def agentStart : Alg := function n%"$262.agent.start" [n%"sourceText"] [
+  .let_ 1 n%"source" (.returnIfAbrupt (.call n%"ToString" [var n%"sourceText"])),
+  .let_ 2 n%"path" undef,
+  .let_ 3 n%"active" (.call n%"GetActiveScriptOrModule" []),
+  .if_ 4 (.not (.is (var n%"active") (.lit .null))) [
+    .set 0x0401 (var n%"path") (.field (var n%"active") n%"HostDefined")] [],
+  .let_ 5 n%"agent" (.call n%"HostStartAgent" [agentRecord, var n%"source", var n%"path"]),
+  .perform 6 (.call n%"HostAwaitAgent" [var n%"agent"]),
+  .return_ 7 undef]
+
+/-- “**`broadcast`** - a function that takes a SharedArrayBuffer and an Int32 or BigInt and broadcasts the two values to all
+concurrent agents. The function blocks until all agents have retrieved the message.” -/
+def agentBroadcast : Alg := function n%"$262.agent.broadcast" [n%"buffer", n%"value"] [
+  .perform 1 (.returnIfAbrupt (.call n%"RequireInternalSlot" [var n%"buffer", .lit (.field n%"ArrayBufferData")])),
+  .if_ 2 (.is (.call n%"IsSharedArrayBuffer" [var n%"buffer"]) (.lit (.bool false))) [.throw_ 0x0201 n%"TypeError"] [],
+  .perform 3 (.call n%"HostBroadcast" [agentRecord, var n%"buffer", var n%"value"]),
+  .perform 4 (.call n%"HostAwaitRetrieval" []),
+  .return_ 5 undef]
+
+/-- “**`getReport`** - a function that reads an incoming string from any agent, and returns it if it exists, or returns
+`null` otherwise.” -/
+def agentGetReport : Alg := function n%"$262.agent.getReport" [] [
+  .return_ 1 (.call n%"HostTakeReport" [agentRecord])]
+
+/-- “**`sleep`** - a function that takes a millisecond argument and sleeps the agent for approximately that duration.” -/
+def agentSleep : Alg := function n%"$262.agent.sleep" [n%"duration"] [
+  .let_ 1 n%"milliseconds" (.returnIfAbrupt (.call n%"ToNumber" [var n%"duration"])),
+  .let_ 2 n%"time" (.call n%"HostTimeAfter" [var n%"milliseconds"]),
+  .perform 3 (.call n%"HostSleepUntil" [var n%"time"]),
+  .return_ 4 undef]
+
+/-- “**`monotonicNow`** - a function that returns a value that conforms to `DOMHighResTimeStamp` and is produced in such a way
+that its semantics conform to **Monotonic Clock**.” -/
+def agentMonotonicNow : Alg := function n%"$262.agent.monotonicNow" [] [
+  .return_ 1 (.call n%"HostMonotonicNow" [])]
+
+/-- “**`receiveBroadcast`** - a function that takes a function and calls the function when it has received a broadcast from the
+parent, passing it the broadcast as two arguments, a SharedArrayBuffer and an Int32 or BigInt. This function may return before
+a broadcast is received … and no code should follow the call to this function.” This one waits for the broadcast. The new
+buffer has the memory of the one that was sent, as in the structured clone of HTML. -/
+def agentReceiveBroadcast : Alg := function n%"$262.agent.receiveBroadcast" [n%"callback"] [
+  .if_ 1 (.is (.call n%"IsCallable" [var n%"callback"]) (.lit (.bool false))) [.throw_ 0x0101 n%"TypeError"] [],
+  .let_ 2 n%"message" (.call n%"HostRetrieve" [agentRecord]),
+  .let_ 3 n%"sent" (.field (var n%"message") n%"Buffer"),
+  .if_ 4 (.is (.call n%"IsGrowableSharedArrayBuffer" [var n%"sent"]) (.lit (.bool true))) [
+    .let_ 0x0401 n%"slots" (.list [.lit (.field n%"ArrayBufferData"), .lit (.field n%"ArrayBufferByteLengthData"),
+      .lit (.field n%"ArrayBufferMaxByteLength")])] [
+    .let_ 0x0402 n%"slots" (.list [.lit (.field n%"ArrayBufferData"), .lit (.field n%"ArrayBufferByteLength")])],
+  .let_ 5 n%"buffer" (.mustBeNormal (.call n%"OrdinaryCreateFromConstructor"
+    [.lit (.intrinsic n%"SharedArrayBuffer"), .lit (.string u%"%SharedArrayBuffer.prototype%"), var n%"slots"])),
+  .set 6 (.field (var n%"buffer") n%"ArrayBufferData") (.field (var n%"sent") n%"ArrayBufferData"),
+  .if_ 7 (.is (.call n%"IsGrowableSharedArrayBuffer" [var n%"sent"]) (.lit (.bool true))) [
+    .set 0x0701 (.field (var n%"buffer") n%"ArrayBufferByteLengthData") (.field (var n%"sent") n%"ArrayBufferByteLengthData"),
+    .set 0x0702 (.field (var n%"buffer") n%"ArrayBufferMaxByteLength") (.field (var n%"sent") n%"ArrayBufferMaxByteLength")] [
+    .set 0x0703 (.field (var n%"buffer") n%"ArrayBufferByteLength") (.field (var n%"sent") n%"ArrayBufferByteLength")],
+  .return_ 8 (.returnIfAbrupt (.call n%"Call"
+    [var n%"callback", undef, .list [var n%"buffer", .field (var n%"message") n%"Value"]]))]
+
+/-- “**`report`** - a function that accepts a single "message" argument, which is converted to a string and placed in a
+transmit queue whence the parent will retrieve it.” -/
+def agentReport : Alg := function n%"$262.agent.report" [n%"message"] [
+  .let_ 1 n%"text" (.returnIfAbrupt (.call n%"ToString" [var n%"message"])),
+  .perform 2 (.call n%"HostReport" [agentRecord, var n%"text"]),
+  .return_ 3 undef]
+
+/-- “**`leaving`** - a function that signals that the agent is done and may be terminated (if possible).” -/
+def agentLeaving : Alg := function n%"$262.agent.leaving" [] [
+  .perform 1 (.call n%"HostLeave" []),
+  .return_ 2 undef]
 
 /-! ## Setting up a realm -/
 
@@ -110,15 +184,9 @@ def newIsHTMLDDA : Expr :=
   .call n%"CreateBuiltinFunction" [.lit (.algorithm callIsHTMLDDA.id), .lit (.math 0 1),
     .lit (.string u%"IsHTMLDDA"), .list [.lit (.field n%"IsHTMLDDA")]]
 
-/-- A property of `$262`. -/
-def defineOn262 (p : StepPath) (name : Utf16) (value : Expr) : Step :=
-  .perform p <| .mustBeNormal <| .call n%"CreateDataPropertyOrThrow" [var n%"$262", .lit (.string name), value]
-
-/-- An accessor property of `$262`. -/
-def defineGetterOn262 (p : StepPath) (name : Utf16) (getter : Alg) : Step :=
-  .perform p <| .mustBeNormal <| .call n%"DefinePropertyOrThrow" [var n%"$262", .lit (.string name),
-    .record n%"Property Descriptor" [n%"Get", n%"Set", n%"Enumerable", n%"Configurable"]
-      [newFunction getter name, undef, .lit (.bool true), .lit (.bool true)]]
+/-- A property of `$262`, or of its `agent`. -/
+def define (object : Name) (p : StepPath) (name : Utf16) (value : Expr) : Step :=
+  .perform p <| .mustBeNormal <| .call n%"CreateDataPropertyOrThrow" [var object, .lit (.string name), value]
 
 /-- What the host keeps in a realm's [[HostDefined]] field: [[Base]], the path of the script or module that
 the realm runs, and [[Modules]], the modules it has loaded: Records with the fields [[Path]], [[Type]] and
@@ -131,16 +199,26 @@ def defineGlobalProperties : Alg := operation n%"HostDefineGlobalProperties" [n%
   defineGlobal 1 u%"print" (newFunction print u%"print"),
   .let_ 2 n%"$262" (.call n%"OrdinaryObjectCreate"
     [.lit (.intrinsic n%"Object.prototype")]),
-  defineOn262 3 u%"createRealm" (newFunction createRealm u%"createRealm"),
-  defineOn262 4 u%"detachArrayBuffer" (newFunction detachArrayBuffer u%"detachArrayBuffer"),
-  defineOn262 5 u%"evalScript" (newFunction evalScript u%"evalScript"),
-  defineOn262 6 u%"gc" (newFunction gc u%"gc"),
-  defineOn262 7 u%"IsHTMLDDA" newIsHTMLDDA,
-  defineOn262 8 u%"global" (var n%"global"),
-  defineGetterOn262 9 u%"agent" agent,
-  defineGlobal 10 u%"$262" (var n%"$262"),
-  .set 11 (.field realm n%"HostDefined") newHostDefined,
-  .return_ 12 unused]
+  define n%"$262" 3 u%"createRealm" (newFunction createRealm u%"createRealm"),
+  define n%"$262" 4 u%"detachArrayBuffer" (newFunction detachArrayBuffer u%"detachArrayBuffer"),
+  define n%"$262" 5 u%"evalScript" (newFunction evalScript u%"evalScript"),
+  define n%"$262" 6 u%"gc" (newFunction gc u%"gc"),
+  define n%"$262" 7 u%"IsHTMLDDA" newIsHTMLDDA,
+  define n%"$262" 8 u%"global" (var n%"global"),
+  .let_ 9 n%"agent" (.call n%"OrdinaryObjectCreate" [.lit (.intrinsic n%"Object.prototype")]),
+  define n%"agent" 10 u%"sleep" (newFunction agentSleep u%"sleep"),
+  define n%"agent" 11 u%"monotonicNow" (newFunction agentMonotonicNow u%"monotonicNow"),
+  .if_ 12 (.is (.call n%"HostIsFirstAgent" []) (.lit (.bool true))) [
+    define n%"agent" 0x0C01 u%"start" (newFunction agentStart u%"start"),
+    define n%"agent" 0x0C02 u%"broadcast" (newFunction agentBroadcast u%"broadcast"),
+    define n%"agent" 0x0C03 u%"getReport" (newFunction agentGetReport u%"getReport")] [
+    define n%"agent" 0x0C04 u%"receiveBroadcast" (newFunction agentReceiveBroadcast u%"receiveBroadcast"),
+    define n%"agent" 0x0C05 u%"report" (newFunction agentReport u%"report"),
+    define n%"agent" 0x0C06 u%"leaving" (newFunction agentLeaving u%"leaving")],
+  define n%"$262" 13 u%"agent" (var n%"agent"),
+  defineGlobal 14 u%"$262" (var n%"$262"),
+  .set 15 (.field realm n%"HostDefined") newHostDefined,
+  .return_ 16 unused]
 
 /-- "If the host requires use of an exotic object to serve as _realm_'s global object" (§9.3.1, step 10):
 this one does not. -/
@@ -271,33 +349,69 @@ def evaluateMain : Alg := operation n%"TestHost.EvaluateMain" [n%"context", n%"m
   .act 3 .removeContext [var n%"context"],
   .return_ 4 (var n%"promise")]
 
-/-- Runs the jobs in the order they were enqueued, until there are none (§9.5): "At some future point in
-time, when there is no running context in the agent for which the job is scheduled and that agent's
-execution context stack is empty, the implementation must: Push an execution context onto the execution
-context stack; … Call the Abstract Closure; … Pop the previously-pushed execution context from the
-execution context stack." -/
-def runJobs : Alg := operation n%"TestHost.RunJobs" [] [
-  .while_ 1 (.is (.call n%"HostHasJob" []) (.lit (.bool true))) [
-    .let_ 0x0101 n%"next" (.call n%"HostTakeJob" []),
-    .let_ 0x0102 n%"context" (.prim .newContext []),
-    .act 0x0103 .setComponent [var n%"context", .lit (.enum n%"Function"), .lit .null],
-    .act 0x0104 .setComponent [var n%"context", .lit (.enum n%"Realm"), .field (var n%"next") n%"Realm"],
-    .act 0x0105 .setComponent [var n%"context", .lit (.enum n%"ScriptOrModule"), .lit .null],
-    .act 0x0106 .pushContext [var n%"context"],
-    .let_ 0x0107 n%"result" (.call n%"Completion" [.apply (.field (var n%"next") n%"Job") []]),
-    .act 0x0108 .removeContext [var n%"context"],
-    .if_ 0x0109 (.isA (var n%"result") (.completion .abrupt .any)) [
-      .perform 0x010901 (.call n%"HostReportError" [.field (var n%"result") n%"Value"])] []],
+/-- Runs a job that the host gives, as the substeps of the step `p`: “At some future point in time, when there is no running
+context in the agent for which the job is scheduled and that agent's execution context stack is empty, the implementation
+must: Perform any host-defined preparation steps. Invoke the Job Abstract Closure. Perform any host-defined cleanup steps,
+after which the execution context stack must be empty.” (§9.5) -/
+def runNext (p : StepPath) (job : Expr) : List Step := [
+  .let_ (p * 256 + 1) n%"next" job,
+  .let_ (p * 256 + 2) n%"context" (.prim .newContext []),
+  .act (p * 256 + 3) .setComponent [var n%"context", .lit (.enum n%"Function"), .lit .null],
+  .act (p * 256 + 4) .setComponent [var n%"context", .lit (.enum n%"Realm"), .field (var n%"next") n%"Realm"],
+  .act (p * 256 + 5) .setComponent [var n%"context", .lit (.enum n%"ScriptOrModule"), .lit .null],
+  .act (p * 256 + 6) .pushContext [var n%"context"],
+  .let_ (p * 256 + 7) n%"result" (.call n%"Completion" [.apply (.field (var n%"next") n%"Job") []]),
+  .act (p * 256 + 8) .removeContext [var n%"context"],
+  .if_ (p * 256 + 9) (.isA (var n%"result") (.completion .abrupt .any)) [
+    .perform ((p * 256 + 9) * 256 + 1) (.call n%"HostReportError" [.field (var n%"result") n%"Value"])] []]
+
+/-- Whether an operation of the host says *true*. -/
+def says (question : Name) : Cond := .is (.call question []) (.lit (.bool true))
+
+/-- Runs everything that the agent has to do, one job at a time: its promise jobs in the order they were enqueued (§9.5.5),
+and the jobs that HostEnqueueGenericJob and HostEnqueueTimeoutJob schedule in it. When one of those is ready it goes after
+the next promise job: “Host environments are not required to treat Jobs uniformly with respect to scheduling” (§9.5), and
+test262 has loops of promise jobs that wait for the others. Without promise jobs the agent waits for the others, if there
+can be any. -/
+def runTasks : Alg := operation n%"TestHost.RunTasks" [] [
+  .while_ 1 (.or [says n%"HostHasJob", says n%"HostAwaitsTask"]) [
+    .if_ 0x0101 (says n%"HostHasJob") (runNext 0x0101 (.call n%"HostTakeJob" [])) [],
+    .if_ 0x0102 (.or [says n%"HostHasTask", .and [.not (says n%"HostHasJob"), says n%"HostAwaitsTask"]])
+      (runNext 0x0102 (.call n%"HostTakeTask" [])) []],
   .return_ 2 unused]
+
+/-- What an agent that another one started does: it makes a realm, runs its script there, and then all that it has to do. An
+error that nothing caught is reported. -/
+def runAgent : Alg := operation n%"TestHost.RunAgent" [n%"sourceText", n%"path"] [
+  .let_ 1 n%"context" (.mustBeNormal (.call n%"TestHost.NewRealm" [])),
+  .perform 2 (.call n%"HostBegin" [agentRecord]),
+  .let_ 3 n%"result" (.call n%"TestHost.RunScript"
+    [var n%"context", .call n%"StringToCodePoints" [var n%"sourceText"], var n%"path"]),
+  .if_ 4 (.isA (var n%"result") (.kind .list)) [
+    .perform 0x0401 (.call n%"HostReportError" [.prim .first [var n%"result"]])] [
+    .if_ 0x0402 (.isA (var n%"result") (.completion .abrupt .any)) [
+      .perform 0x040201 (.call n%"HostReportError" [.field (var n%"result") n%"Value"])] []],
+  .perform 5 (.call n%"TestHost.RunTasks" []),
+  .return_ 6 unused]
+
+/-- The operations that `Host.Test.environment` does in one step. -/
+def atoms : List Alg := [
+  atomic n%"HostPrint" [n%"text"], atomic n%"HostReportError" [n%"error"], atomic n%"HostCollectGarbage" [],
+  atomic n%"HostHasJob" [], atomic n%"HostTakeJob" [], atomic n%"HostHasTask" [], atomic n%"HostAwaitsTask" [],
+  atomic n%"HostTakeTask" [],
+  atomic n%"HostResolveSpecifier" [n%"base", n%"specifier"], atomic n%"HostStartRead" [n%"path"],
+  atomic n%"HostFinishRead" [n%"read"],
+  atomic n%"HostIsFirstAgent" [], atomic n%"HostStartAgent" [n%"AR", n%"sourceText", n%"path"],
+  atomic n%"HostAwaitAgent" [n%"agent"], atomic n%"HostBegin" [n%"AR"], atomic n%"HostLeave" [],
+  atomic n%"HostBroadcast" [n%"AR", n%"buffer", n%"value"], atomic n%"HostAwaitRetrieval" [],
+  atomic n%"HostRetrieve" [n%"AR"], atomic n%"HostReport" [n%"AR", n%"text"], atomic n%"HostTakeReport" [n%"AR"],
+  atomic n%"HostMonotonicNow" [], atomic n%"HostTimeAfter" [n%"milliseconds"], atomic n%"HostSleepUntil" [n%"time"]]
 
 /-- The test host as a program: to be linked with an edition of ECMA-262. -/
 def program : Program where
-  algs := .ofEntries ([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, agent, readFile,
-    loadModule, newRealm, runScript, loadMain, linkMain, evaluateMain, runJobs,
-    atomic n%"HostPrint" [n%"text"], atomic n%"HostHasJob" [], atomic n%"HostTakeJob" [],
-    atomic n%"HostReportError" [n%"error"], atomic n%"HostCollectGarbage" [],
-    atomic n%"HostResolveSpecifier" [n%"base", n%"specifier"], atomic n%"HostStartRead" [n%"path"],
-    atomic n%"HostFinishRead" [n%"read"]].map fun a => (a.id, a))
+  algs := .ofEntries (([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, agentStart, agentBroadcast,
+    agentGetReport, agentSleep, agentMonotonicNow, agentReceiveBroadcast, agentReport, agentLeaving, readFile, loadModule,
+    newRealm, runScript, loadMain, linkMain, evaluateMain, runTasks, runAgent] ++ atoms).map fun a => (a.id, a))
   fills := [defineGlobalProperties, requiresGlobalObject, requiresGlobalThis, loadImportedModule,
     supportedImportAttributes]
 

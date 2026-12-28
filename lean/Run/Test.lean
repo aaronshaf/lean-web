@@ -16,6 +16,25 @@ theorem profile_cases :
     (takeProfile ["--profile", "v9", "a.js"]).toOption = none := by
   decide +kernel
 
+/-- What a request says about how its test runs. -/
+def ways (r : Except String Request) : Option (String × Bool × Nat) :=
+  r.toOption.map fun r => (r.mode, r.canBlock, r.steps)
+
+/-- The request that a line asks. -/
+def asked (line : String) : Except String Request := (Protocol.Json.read line).bind readRequest
+
+/-- spec 004 FR18: what a request asks for, on a line and on the command line. The agent that runs the test can block
+unless the request says otherwise. -/
+theorem request_cases :
+    ways (asked "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": [], \"steps\": 7}") = some ("strict", true, 7) ∧
+    ways (asked
+      "{\"test\": \"a.js\", \"mode\": \"module\", \"preludes\": [], \"steps\": 7, \"canBlock\": false}") =
+        some ("module", false, 7) ∧
+    ways (asked "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": [], \"steps\": 7, \"canBlock\": 0}") = none ∧
+    ways (readArgs ["--cannot-block", "--strict", "--steps", "7", "a.js"] { test := "" }) = some ("strict", false, 7) ∧
+    ways (readArgs ["a.js"] { test := "" }) = some ("non-strict", true, 100000000) := by
+  decide +kernel
+
 /-- spec 012 FR9: Annex B is on in every profile but `strict-spec`, whose program and parser are the ones without
 it. -/
 theorem annex_b_profiles :

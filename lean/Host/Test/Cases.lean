@@ -17,35 +17,26 @@ theorem resolve_cases :
         fun (base, specifier, path) => resolve base.units specifier.units == path.units) = true := by
   decide +kernel
 
-/-- spec 014 FR3, FR9: a run of the test host takes three kinds of choices: the result of the read it is waiting for, the
-time and a random number. The last two change nothing in the host. -/
+/-- spec 014 FR3, FR9: the choices that a run of the test host takes, and what they do. The result of a read is for the agent
+that waits for it, a time is never before the last one, and a random number changes nothing in the host. Every other choice
+is refused; which agent goes on is a choice of the cluster (`Cluster.step`). -/
 theorem choices_of_the_test_host {M : Model} {alg : AlgId} {args : List (Value M)} {step : Nat}
     {σ σ' : M.Store} {s s' : State M} {answer} {ch : Choice} {v : Value M}
     (h : (environment M).op alg args step σ s = .choose answer) (ha : answer ch = some (v, σ', s')) :
     (∃ read path result, ch = .io read result ∧ s.reading = some (read, path) ∧ s'.reading = none) ∨
-      (s' = s ∧ ((∃ ns, ch = .now ns) ∨ ∃ bits, ch = .random bits)) := by
-  rcases (good_op alg args).choice h ha with ⟨hs, hr⟩ | ⟨hs, ht | ht⟩
-  case inr.inl =>
-    unfold isTime at ht
-    split at ht
-    · exact .inr ⟨hs, .inl ⟨_, rfl⟩⟩
-    · cases ht
-  case inr.inr =>
-    unfold isRandom at ht
-    split at ht
-    · exact .inr ⟨hs, .inr ⟨_, rfl⟩⟩
-    · cases ht
-  subst hs
-  unfold isResult at hr
-  split at hr
-  · next n result =>
-    cases hp : s.reading with
-    | none => rw [hp] at hr; cases hr
-    | some r =>
-      obtain ⟨m, path⟩ := r
-      rw [hp] at hr
-      obtain rfl := Nat.eq_of_beq_eq_true hr
-      exact .inl ⟨_, _, _, rfl, rfl, rfl⟩
-  · cases hr
+      (∃ ns, ch = .now ns ∧ s.waiting.now ≤ ns ∧ s'.waiting.now = ns) ∨ ∃ bits, ch = .random bits ∧ s' = s := by
+  have := (good_op alg args _ _ _).choice _ h _ _ _ _ ha
+  cases ch with
+  | io read result => obtain ⟨⟨path, hp⟩, hr⟩ := this; exact .inl ⟨read, path, result, rfl, hp, hr⟩
+  | now ns => exact .inr (.inl ⟨ns, rfl, this⟩)
+  | random bits => exact .inr (.inr ⟨bits, rfl, this⟩)
+  | _ => exact this.elim
+
+/-- spec 014 FR3, FR9: `need` says exactly which choices an operation allows. So the runner, which gives an agent what it
+needs, never makes a choice that is refused, and an agent that needs something from others has no choice at all. -/
+theorem need_exact {M : Model} {alg : AlgId} {args : List (Value M)} {step : Nat} {σ : M.Store} {s : State M} {answer}
+    (h : (environment M).op alg args step σ s = .choose answer) (ch : Choice) :
+    (answer ch).isSome = (need alg args s).allows s ch :=
+  (good_op alg args step σ s).exact_ _ h ch
 
 end Host.Test

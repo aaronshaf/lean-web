@@ -86,13 +86,15 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | Clause | What the standard allows | Run |
 |---|---|---|
 | §9.3.1 InitializeHostDefinedRealm, steps 12 to 14 | The global object and the global *this* value | host |
-| §9.5 Jobs | Steps before and after each job, the order of jobs from different sources, error reports | host; the order of Promise jobs is the standard's |
+| §9.5 Jobs | Steps before and after each job, the order of jobs from different sources, error reports | host; the order of Promise jobs is the standard's. In the test host a job of HostEnqueueGenericJob or HostEnqueueTimeoutJob that is ready goes after the next Promise job |
+| §9.6 [[CanBlock]] | Whether an agent can block | host; every agent of the test host can, unless a request says that the first one cannot |
+| §9.7 Agent clusters | Which agent takes the next step | choice (`interleave`). An agent that is in the middle of an event of shared memory finishes it first |
 | §9.6 [[LittleEndian]] | Either byte order | same everywhere: little-endian (*seen* in V8) |
 | §9.6 [[IsLockFree1]], [[IsLockFree2]], [[IsLockFree8]] | Either answer | same everywhere: lock-free |
 | §9.10 CleanupFinalizationRegistry | Whether and when it is called | choice. Not made yet: nothing is ever collected |
 | §16.2.1.10 HostLoadImportedModule | How a specifier names a module | host |
 | §25.1.3.15 GetRawBytesFromSharedBlock, step 6, and the other reads of shared memory (§29) | "nondeterministically chosen byte values": any that make the execution a valid one | same everywhere: the bytes that were written last, in the order in which the agents take their steps, which is a choice of the run. Where two accesses are in a data race (§29.9), the run stops as unsupported (spec 013 DEC-2) |
-| §25.4.3.14 DoWait, step 22 | An additional timeout | choice. Unsupported until shared memory is there (spec 013 FR6) |
+| §25.4.3.14 DoWait, step 22 | An additional timeout | host; one millisecond in the test host, so that an agent waits as long as it was asked to, although a time value is a whole number of milliseconds. When it goes on after that is a choice |
 | §25.1.3.8, §25.2.2.4 Resizing a buffer | The host may do it | host; the test host leaves it to the steps |
 
 ## Order of parsing and checking
