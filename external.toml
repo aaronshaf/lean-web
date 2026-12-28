@@ -797,6 +797,77 @@ files = { "rfc7932.txt" = "https://www.rfc-editor.org/rfc/rfc7932.txt" }
 hash = "sha256:d79c1c5acf420ddd4fc9f4c671b2bbfd406752b30f630cba9af68f1a012de1b9"
 license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
+[rfc7692]
+title = "RFC 7692, Compression Extensions for WebSocket, whose examples are streams of DEFLATE"
+used-by = ["conformance compression/vectors"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7692.versions."2015-12"]
+files = { "rfc7692.txt" = "https://www.rfc-editor.org/rfc/rfc7692.txt" }
+hash = "sha256:03e39142218a907cb3377eb7756feeb040b9200b1dd4b07a0e58e43b663b5a1e"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+# The texts that the decoders of `Compression` quote (spec 062 FR1).
+[rfc1950]
+title = "RFC 1950, ZLIB Compressed Data Format Specification"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc1950.versions."1996-05"]
+files = { "rfc1950.txt" = "https://www.rfc-editor.org/rfc/rfc1950.txt" }
+hash = "sha256:e9efe9b0bd9093021fcebe9e4d28f57e58ce4f386373c24cc424ad4ebd9b817d"
+license = "free to copy and distribute with its notice (\"Notices\")"
+
+[rfc1951]
+title = "RFC 1951, DEFLATE Compressed Data Format Specification"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc1951.versions."1996-05"]
+files = { "rfc1951.txt" = "https://www.rfc-editor.org/rfc/rfc1951.txt" }
+hash = "sha256:85acc44204aa31ff622b2e66e8feb410045c32c132e8455c0a4d9ba81b987598"
+license = "free to copy and distribute with its notice (\"Notices\")"
+
+[rfc1952]
+title = "RFC 1952, GZIP file format specification"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc1952.versions."1996-05"]
+files = { "rfc1952.txt" = "https://www.rfc-editor.org/rfc/rfc1952.txt" }
+hash = "sha256:9930d6d433a2d011e8f19769e38b3f4c85da00de3c1c21755b4c7058823fbbf4"
+license = "free to copy and distribute with its notice (\"Notices\")"
+
+[rfc9841]
+title = "RFC 9841, Shared Brotli Compressed Data Format"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc9841.versions."2025-09"]
+files = { "rfc9841.txt" = "https://www.rfc-editor.org/rfc/rfc9841.txt" }
+hash = "sha256:273cb440ba3d30974ea358e4900b6f618573c4b75953b4f847a94580211bc04a"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[gif89a]
+title = "Graphics Interchange Format, version 89a"
+read-by = "people"
+latest = { fixed = "the last version of the format, of 31 July 1990" }
+
+[gif89a.versions."1990-07"]
+files = { "gif89a.txt" = "https://www.w3.org/Graphics/GIF/spec-gif89a.txt" }
+hash = "sha256:c74d68d14fd81f36d6a2b1b963ab12ca319f0add127cd791db5a4a68d119d049"
+license = "CompuServe's, royalty-free for software that uses the format (its section \"Copyright Notice\")"
+
+[compression]
+title = "Compression Standard"
+read-by = "people"
+latest = { page = "https://compression.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[compression.versions.2026-04]
+files = { "spec.html" = "https://compression.spec.whatwg.org/review-drafts/2026-04/" }
+hash = "sha256:ef3ad2fc03fce3d12fed2771de23f77025fc4e9034bdc61264ed936b318999f6"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
 [wuffs]
 title = "Wuffs, whose tests have streams and texts. Chromium decodes GIFs with it"
 used-by = ["conformance compression/vectors"]
@@ -846,8 +917,8 @@ latest = { tags = "https://github.com/madler/zlib", pattern = "refs/tags/v{versi
 [zlib.versions."1.4"]
 git = "https://github.com/madler/zlib"
 commit = "99623ef7097352da7993ba614161fd6a311e046e"
-paths = ["LICENSE", "contrib/puff/Makefile", "test/infcover.c"]
-hash = "sha256:fb82c2ad808899ad1d3356c2d80e8eb1992f4dce5f0be1f81b5da049fa075ba1"
+paths = ["LICENSE", "contrib/puff/Makefile", "contrib/puff/zeros.raw", "test/infcover.c"]
+hash = "sha256:ad103082dfceb7567cc864c3f60dee2432dad0df11c92ffd785c6842544e3fbc"
 license = "Zlib (LICENSE)"
 
 # The test vectors of cryptography (spec 063 FR6). Each archive keeps NIST's name for what it has.
