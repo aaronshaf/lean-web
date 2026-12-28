@@ -25,7 +25,7 @@ pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
     let base = base(repo, args)?;
     let mut steps = Steps::start();
     steps.step("format", || format(repo));
-    files_and_specs(repo, &base, &mut steps);
+    files_and_specs(repo, &base, false, &mut steps);
     // Before `deps`: what is generated imports too, and it is not there on a fresh checkout.
     steps.step("gen", || generate::write(repo));
     steps.step("deps --external", || deps::check_present(repo));
@@ -39,13 +39,16 @@ pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(steps.finish("pre-push", None))
 }
 
-/// The checks that only read what is committed.
-fn files_and_specs(repo: &Repo, base: &str, steps: &mut Steps) {
+/// The checks that only read what is committed. Only what lands has been read by somebody else.
+fn files_and_specs(repo: &Repo, base: &str, is_landing: bool, steps: &mut Steps) {
     steps.step("files and commits", || {
         let tree = Tree::load(repo)?;
         let mut findings = files::check_repo(repo, &tree)?;
         let commits = commits::since(repo, base)?;
         findings.extend(commits::check(&commits, &specs::read(&tree).0));
+        if is_landing {
+            findings.extend(commits::check_read(&commits));
+        }
         let verdict = tree::report("files and commits", &mut findings);
         println!("{} files, {} commits since {base}", tree.files.len() + tree.binary.len(), commits.len());
         if !commits::is_rebased(repo)? {
@@ -99,7 +102,7 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     let map = Map::read(&text)?;
     let changed = changed(repo, &base)?;
     let mut steps = Steps::start();
-    files_and_specs(repo, &base, &mut steps);
+    files_and_specs(repo, &base, true, &mut steps);
     // Before `deps`, and before what a change reaches: what is generated imports too, and it is not there on a fresh
     // checkout.
     steps.step("gen", || generate::write(repo));

@@ -22,21 +22,30 @@ pub struct Commit {
     pub added: Vec<Added>,
     /// How many more runs its expectations files list than those of the commit before it.
     pub expected: usize,
+    /// When it was made, in seconds since 1970.
+    pub time: u64,
 }
 
 /// The commits a branch adds to `base`, oldest first.
 pub fn since(repo: &Repo, base: &str) -> Result<Vec<Commit>> {
     let range = format!("{base}..HEAD");
-    let log =
-        repo::output(repo.command("git").args(["log", "--reverse", "--format=%h%x00%p%x00%B%x01", &range]))?;
+    let log = repo::output(repo.command("git").args([
+        "log",
+        "--reverse",
+        "--format=%h%x00%p%x00%ct%x00%B%x01",
+        &range,
+    ]))?;
     let mut commits = Vec::new();
     for entry in log.split('\u{1}').map(str::trim_start).filter(|e| !e.is_empty()) {
-        let mut parts = entry.splitn(3, '\0');
+        let mut parts = entry.splitn(4, '\0');
         let mut next = || parts.next().context("reading the commit log");
-        let (hash, parents, message) = (next()?.to_string(), next()?, next()?.trim().to_string());
+        let (hash, parents) = (next()?.to_string(), next()?);
+        let (time, message) =
+            (next()?.parse().context("reading a commit's time")?, next()?.trim().to_string());
         let added = diff::added(repo, &["show", "--format=", &hash])?;
         let expected = expected(repo, &hash, &added)?;
-        commits.push(Commit { hash, message, parents: parents.split_whitespace().count(), added, expected });
+        let parents = parents.split_whitespace().count();
+        commits.push(Commit { hash, message, parents, added, expected, time });
     }
     Ok(commits)
 }
@@ -92,6 +101,24 @@ pub fn check(commits: &[Commit], specs: &BTreeMap<u16, Spec>) -> Vec<Finding> {
                 "adds {} runs to the expectations without an `Expectations:` line that says why and names a requirement or DIFFERENCES.md (spec 004 FR5)",
                 commit.expected
             ));
+        }
+    }
+    findings
+}
+
+/// Commits made from Dec 29 2026, 00:00 UTC, say who has read them. Those of the day before did not know.
+const READ_FROM: u64 = 1_798_502_400;
+
+/// What lands was read by another contributor, and says what ran on exactly this commit and what did not (spec 002
+/// FR11): each commit has `Read-by: <lane>`, and the last one `Ran:` and `Not-run:` too.
+pub fn check_read(commits: &[Commit]) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for (i, commit) in commits.iter().enumerate().filter(|(_, commit)| commit.time >= READ_FROM) {
+        let labels: &[&str] =
+            if i + 1 == commits.len() { &["Read-by:", "Ran:", "Not-run:"] } else { &["Read-by:"] };
+        for label in labels.iter().filter(|label| !has_line(&commit.message, label)) {
+            let message = format!("has no `{label}` line, and cannot land without it (spec 002 FR11)");
+            findings.push(Finding::new(&format!("commit {}", commit.hash), 0, message));
         }
     }
     findings
@@ -161,8 +188,29 @@ mod tests {
             parents: 1,
             added: files.iter().map(line).collect(),
             expected,
+            time: 0,
         };
         check(&[commit], &specs).into_iter().map(|f| f.message).collect()
+    }
+
+    fn commit(message: &str, time: u64) -> Commit {
+        Commit { hash: "abc".into(), message: message.into(), parents: 1, added: vec![], expected: 0, time }
+    }
+
+    /// spec 002 FR11: what lands says who has read each commit, and of the last one what ran on it and what did not.
+    /// Commits from before the rule was checked do not have to.
+    #[test]
+    fn what_lands_was_read() {
+        let found = |messages: &[&str], time| -> Vec<String> {
+            let commits: Vec<Commit> = messages.iter().map(|message| commit(message, time)).collect();
+            check_read(&commits).into_iter().map(|finding| finding.message).collect()
+        };
+        let (read, tip) = ("A\n\nRead-by: parser", "B\n\nRead-by: parser\nRan: all of it\nNot-run: nothing");
+        assert_eq!(found(&[read, tip], READ_FROM), Vec::<String>::new());
+        assert_eq!(found(&["A", "B"], READ_FROM - 1), Vec::<String>::new());
+        assert_refused(&found(&["A", tip], READ_FROM), "has no `Read-by:` line");
+        assert_eq!(found(&[read, read], READ_FROM).len(), 2);
+        assert_refused(&found(&["A\n\nRead-by:", tip], READ_FROM), "has no `Read-by:` line");
     }
 
     fn assert_refused(found: &[String], message: &str) {
@@ -177,8 +225,7 @@ mod tests {
         assert_refused(&findings("Add x", &[]), "names no requirement");
         assert_refused(&findings("Plan § 901", &[]), "names no requirement");
         assert_refused(&findings("Add x (§ 901 FR1, FR2)", &[]), "FR2, which does not exist");
-        let merge =
-            Commit { hash: "abc".into(), message: "Merge".into(), parents: 2, added: vec![], expected: 0 };
+        let merge = Commit { parents: 2, ..commit("Merge", 0) };
         assert!(check(&[merge], &BTreeMap::new())[0].message.contains("is a merge"));
     }
 
