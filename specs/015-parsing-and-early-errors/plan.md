@@ -1,0 +1,37 @@
+# Plan: parsing and early errors, the test host, the runner (M1)
+
+Lane: parser. Order of work; each task names the requirements it serves and the test that shows it.
+
+1. **The parsing engine** (`lean/EcmaParse/Engine/`; FR1, FR4, FR9). Generic in a compiled grammar and in the input, so characters and tokens, programs and patterns, all go through it. Shown by unit tests on small grammars (left and right recursion, optional symbols, restrictions, an ambiguous grammar).
+2. **Its theorems** (FR2, FR3): the engine returns a tree exactly when the input has one derivation, and that tree is the derivation. Shown by `theorem Engine.sound`, `theorem Engine.complete`.
+3. **Compiling the transcribed grammar** (FR1): grammatical parameters, `opt`, `one of`, lookahead restrictions, `[no LineTerminator here]`, `but not`. Shown by `theorem Compile.correct` and by the compiled tables of the generated grammar checked in the kernel.
+4. **The lexer** (FR1, FR8): longest match, goal symbols chosen from what the syntactic grammar permits, white space, comments and line terminators. Shown by `goal_symbol_cases`, `node_ranges_cover_source`.
+5. **Automatic semicolon insertion and cover grammars** (FR4). Shown by `asi_cases`, `cover_grammar_cases`, `suite test262/language/asi` (syntax).
+6. **`theorem Parse.sound`** and the statement of completeness (FR2, FR3).
+7. **Early errors** (FR5), run by the machine from the transcription, with `suite test262` negative tests of M1's slices.
+8. **The test host** (`lean/Host/Test/`; spec 014 FR9): `print`, `$262`, the job queue, script and module loading. Shown by unit tests of each and by the slices.
+9. **`slean-ts-run`** (`lean/Run/`; spec 004 FR17) and **M1's test262 slices** with expectations, together with the tooling and machine agents.
+
+## Decisions
+
+- **Earley's algorithm, not recursive descent and not generated tables.** Two rules of the standard are about what the grammar permits after the tokens read so far: which lexical goal symbol to use (clause 12), and when a semicolon is inserted ("a token is encountered that is not allowed by any production of the grammar", 12.10.1). Earley's item sets answer exactly that question for any context-free grammar, so both rules are one procedure over the grammar data, with no special case per construct, and the same engine runs the lexical, RegExp and JSON grammars.
+- **Prediction is a table lookup.** The items an Earley set only predicts are kept as one bit set of nonterminals, computed when the grammar is compiled. A position then costs a few items instead of a few hundred, in compiled code and in the kernel.
+- **Right recursion is a tail call.** Comments, strings and templates are right-recursive in the lexical grammar, and Earley's algorithm is quadratic on right recursion. A symbol in last position of a right-recursive nonterminal continues its parent's item instead of starting its own, which makes them linear.
+- **The engine notices ambiguity instead of assuming there is none.** When a symbol gets a second derivation over the same span, the parser stops with `ambiguous`, never with one of the two trees. So a returned tree is *the* derivation, with no hypothesis about the grammar. Annex B's RegExp grammar, which the standard makes unambiguous by the order of its productions, needs that order added to the engine: M2.
+- **Fuel is a named stop.** Loops are structural recursions on fuel; running out is the outcome `limit`, never a syntax error. The theorems speak about the other outcomes.
+- **Inserted semicolons are tokens that fit fewer places.** Compilation gives the `;` of an empty statement and the two of a `for` header their own terminal, and the `;` that ends a `do`-`while` another. A `;` in the source matches all of them; an inserted one matches only the places 12.10.1 allows.
+- **Lookahead restrictions read the source after the current position**, with any lexical goal: the standard makes it an editorial error for the choice of goal to matter there (5.1.5).
+- **Trees are built with their items**, so there is no second pass to extract them; then one pass numbers the nodes, marks strict mode code and attaches covered nodes.
+- **The kernel can run all of it** (spec 011 FR14): structural recursion, lists, binary tries indexed by `Nat`, bit sets as `Nat`.
+- **Constructs that a grammar does not have yet come out as `unsupported`** (spec 004 FR17), never as a syntax error: the front of the parser knows which nonterminals the generated grammar lacks.
+
+## Needed from other lanes
+
+- **notation**: the grammar's Lean types and the generated grammar of clauses 12 to 16; early errors as rules per alternative, with "must cover" as its own construct.
+- **machine**: `Ecma.ParseNode` and `Ecma.ParserOps` in `lean/Ecma/ParseNode.lean`; the primitive that lists a tree's nodes for early errors; `ID_Start`, `ID_Continue` and `Space_Separator` predicates (spec 012 FR6); `Machine.start` and `Machine.run`.
+- **check**: `Host.Host` (spec 014).
+- **tooling**: the test262 runner that calls `slean-ts-run`.
+
+## Not in M1
+
+`Parse.check_sound` and certificates (FR6), `xtask differential node --parse` (FR7), Annex B's RegExp grammar, `$262.agent`.
