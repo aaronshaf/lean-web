@@ -213,3 +213,60 @@ Array.prototype.join = function join(separator) {
     joining.delete(this);
   }
 };
+
+// The ways to hold an object: each gives something that leads to `x` as long as anything leads to it. The programs about
+// garbage collection (`garbage.rs`) take them by their names, one on each line.
+var Private = class {
+  #x;
+  constructor(x) { this.#x = x; }
+  read() { return this.#x; }
+};
+var Accessor = class {
+  #kept;
+  get #x() { return this.#kept; }
+  set #x(value) { this.#kept = value; }
+  constructor(x) { this.#x = x; }
+};
+var holders = {
+  property: (x) => ({ x }),
+  symbolProperty: (x) => ({ [Symbol('key')]: x }),
+  spread: (x) => ({ ...{ x } }),
+  nested: (x) => ({ a: { b: [{ c: x }] } }),
+  element: (x) => [x],
+  elementAfterHoles: (x) => { const array = []; array[5] = x; return array; },
+  prototype: (x) => Object.create(x),
+  getter: (x) => ({ get value() { return x; } }),
+  setter: (x) => ({ set value(_) { x; } }),
+  closure: (x) => () => x,
+  closureInside: (x) => (() => () => x)(),
+  thisOfAnArrow: (x) => (function () { return () => this; }).call(x),
+  boundThis: (x) => function () { return this; }.bind(x),
+  boundArgument: (x) => function (a) { return a; }.bind(null, 1, x),
+  homeObject: (x) => ({ __proto__: x, m() { return super.y; } }).m,
+  staticField: (x) => class { static field = x; },
+  privateField: (x) => new Private(x),
+  privateAccessor: (x) => new Accessor(x),
+  proxyTarget: (x) => new Proxy(x, {}),
+  proxyHandler: (x) => new Proxy({}, { target: x }),
+  mapKey: (x) => new Map([[x, 1]]),
+  mapValue: (x) => new Map([[1, x]]),
+  setElement: (x) => new Set([x]),
+  mapIterator: (x) => new Map([[x, x]]).entries(),
+  arrayIterator: (x) => [x][Symbol.iterator](),
+  iteratorHelper: (x) => [1, 2].values().map(() => x),
+  weakMapOwner: (x) => ({ map: new WeakMap([[x, 1]]), x }),
+  generator: (x) => { const g = (function* () { yield 1; yield x; })(); g.next(); return g; },
+  generatorNotStarted: (x) => (function* (y) { yield y; })(x),
+  generatorThis: (x) => { const g = function* () { yield 1; yield this; }.call(x); g.next(); return g; },
+  asyncGenerator: (x) => (async function* () { yield 1; yield x; })(),
+  asyncFunction: (x) => { let go; (async () => { await new Promise((f) => { go = f; }); x; })(); return go; },
+  promiseValue: (x) => Promise.resolve([x]),
+  promiseReason: (x) => { const promise = Promise.reject([x]); promise.catch(() => {}); return promise; },
+  promiseReaction: (x) => { const { promise, resolve } = Promise.withResolvers(); promise.then(() => x); return resolve; },
+  errorCause: (x) => new Error('', { cause: x }),
+  argumentsObject: (x) => (function () { return arguments; })(x),
+  mappedArguments: (x) => (function (a) { a = x; return arguments; })(1),
+  regExpProperty: (x) => Object.assign(/a/g, { x }),
+  withStatement: (x) => new Function('x', 'with ({ y: x }) { return () => y; }')(x),
+  scopeOfAnEval: (x) => (0, eval)('(function (x) { return function (text) { return eval(text); }; })')(x),
+};

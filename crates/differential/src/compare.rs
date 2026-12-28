@@ -1,6 +1,6 @@
 //! One program on both sides, and what their answers say about each other (spec 004 FR6, FR7).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result};
 use conformance::{Answer, Completion, Limits, Outcome, Program, Request, Worker};
@@ -76,6 +76,34 @@ pub struct Way {
     pub parse: bool,
 }
 
+/// A line of a program after which another script begins. It runs when the jobs of the one before it are done, and the callbacks
+/// that garbage collection left (§9.9.4.1).
+pub const LATER: &str = "// later";
+
+/// Whether a line is that, also with blanks at its end.
+pub fn begins_a_script(line: &str) -> bool {
+    line.trim_end() == LATER
+}
+
+/// Write the scripts of a program: the one that ends it at `file`, and those before it beside that. The paths of all of them.
+pub fn write_scripts(program: &str, file: &Path) -> Result<(Vec<String>, String)> {
+    let mut scripts = vec![String::new()];
+    for line in program.split_inclusive('\n') {
+        match begins_a_script(line) {
+            true => scripts.push(String::new()),
+            false => scripts.last_mut().context("there is one")?.push_str(line),
+        }
+    }
+    let last = scripts.pop().context("there is one")?;
+    let write = |path: &Path, text: &str| -> Result<String> {
+        std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))?;
+        Ok(path.to_str().context("a path is not UTF-8")?.to_string())
+    };
+    let before =
+        scripts.iter().enumerate().map(|(i, text)| write(&file.with_extension(format!("{i}.js")), text));
+    Ok((before.collect::<Result<_>>()?, write(file, &last)?))
+}
+
 /// The semantics' runner with a profile (FR7).
 pub fn with_profile(runner: &Program, profile: &str) -> Program {
     let mut runner = runner.clone();
@@ -120,11 +148,11 @@ impl Sides {
     }
 
     fn request(&self, program: &str, way: Way) -> Result<Request> {
-        std::fs::write(&self.file, program).with_context(|| format!("writing {}", self.file.display()))?;
+        let (before, test) = write_scripts(program, &self.file)?;
         Ok(Request {
-            test: self.file.to_str().context("a path is not UTF-8")?.to_string(),
+            test,
             mode: way.mode,
-            preludes: vec![self.prelude.clone()],
+            preludes: [self.prelude.clone()].into_iter().chain(before).collect(),
             steps: self.steps,
             can_block: None,
             parse: way.parse,
@@ -316,6 +344,26 @@ mod tests {
         let error = error.map(|(name, message)| Thrown { name: name.into(), message: message.into() });
         let printed = printed.iter().map(|line| line.to_string()).collect();
         Answer { completion, in_: None, error, printed, async_: None, steps: 1 }
+    }
+
+    /// spec 004 FR6, spec 013 FR5: a program can be several scripts, of which each runs when the one before it is done.
+    #[test]
+    fn scripts_of_a_program_are_taken_apart() {
+        let directory = std::env::temp_dir().join(format!("lean-web-scripts-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let file = directory.join("a.js");
+        let scripts = |program: &str| {
+            let (before, last) = write_scripts(program, &file).unwrap();
+            assert_eq!(Path::new(&last), file);
+            let read = |path: &String| std::fs::read_to_string(path).unwrap();
+            before.iter().chain([&last]).map(read).collect::<Vec<_>>()
+        };
+        assert_eq!(scripts("a;\nb;"), ["a;\nb;"]);
+        assert_eq!(
+            scripts("a;\n// later \nb;\n  // later\n// later\nc;\n"),
+            ["a;\n", "b;\n  // later\n", "c;\n"]
+        );
+        std::fs::remove_dir_all(&directory).unwrap();
     }
 
     /// spec 004 FR7: an engine is compared with its own profile.

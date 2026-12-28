@@ -15,6 +15,7 @@
 //! profile prints (`profiles.rs`).
 
 mod compare;
+mod garbage;
 mod grammar;
 mod parse;
 mod productions;
@@ -232,7 +233,7 @@ struct Different {
 
 /// Where new programs come from.
 enum Programs {
-    /// From the grammar, for the engine with this profile.
+    /// From the grammar, for the engine with this profile, and those about garbage collection.
     Written(Grammar, &'static str),
     /// Texts that are only parsed.
     Parsed(parse::Programs),
@@ -242,6 +243,9 @@ impl Programs {
     /// The program of a seed, and how it is run.
     fn program(&self, seed: u64) -> Result<(Node, Way)> {
         Ok(match self {
+            Programs::Written(..) if garbage::is_for(seed) => {
+                (garbage::program(seed), Way { mode: "non-strict", parse: false })
+            }
             Programs::Written(grammar, profile) => {
                 let (program, mode) = Writer::program(grammar, profile, seed);
                 (program, Way { mode, parse: false })

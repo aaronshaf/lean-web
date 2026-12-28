@@ -9,6 +9,9 @@
 //! * `// not yet: <profile>, …`: with these profiles the semantics does something else yet
 //! * `// open since: <date>`: since when nobody has said who is right
 //!
+//! A line `// later` begins another script, which runs when the jobs of the one before it are done, and the callbacks that
+//! garbage collection left. All of them have `$262.gc`.
+//!
 //! The comment at its end says what each profile prints, `all:` for what they all do:
 //! ```js
 //! /* v8, spidermonkey:
@@ -24,7 +27,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Answer, Completion, Limits, Outcome, Program, Request, Worker};
 
-use crate::compare::{Difference, Engine, REFUSES, TAKES, Way, ended};
+use crate::compare::{Difference, Engine, REFUSES, TAKES, Way, begins_a_script, ended, write_scripts};
 use crate::tokens::shape;
 
 /// The profiles, in the order in which a program names them. The one of test262 has no engine: it does what test262
@@ -108,6 +111,9 @@ impl Case {
         }
         let is_parsed = case.way.mode == "module" || !case.also.is_empty();
         ensure!(case.way.parse || !is_parsed, "it is only parsed: `{PARSE}` is missing");
+        // The mode is that of the last one only.
+        let is_plain = case.way == Way { mode: "non-strict", parse: false };
+        ensure!(is_plain || !case.is_several(), "a program of several scripts runs, and is not strict");
         let mut labels: Vec<&str> = Vec::new();
         for line in block.unwrap_or_default().lines() {
             if let Some(names) = label(line) {
@@ -124,6 +130,11 @@ impl Case {
             }
         }
         Ok(case)
+    }
+
+    /// Whether it is several scripts, one after the other.
+    fn is_several(&self) -> bool {
+        self.program.lines().any(begins_a_script)
     }
 
     fn write(&self) -> String {
@@ -247,12 +258,17 @@ fn say(
 ) -> Result<Vec<Said>> {
     let mut ours = Worker::new(crate::compare::with_profile(ours, profile), limits);
     let mut engine = engine.map(|program| Worker::new(program.clone(), limits));
-    let also = Path::new(prelude).with_file_name(format!("also-{profile}.js"));
+    let [also, scripts] =
+        ["also", "script"].map(|name| Path::new(prelude).with_file_name(format!("{name}-{profile}.js")));
     let said = cases.iter().map(|(path, case)| {
+        let (before, test) = match case.is_several() {
+            true => write_scripts(&case.program, &scripts)?,
+            false => (Vec::new(), path.to_str().context("a path is not UTF-8")?.to_string()),
+        };
         let request = Request {
-            test: path.to_str().context("a path is not UTF-8")?.to_string(),
+            test,
             mode: case.way.mode,
-            preludes: vec![prelude.to_string()],
+            preludes: [prelude.to_string()].into_iter().chain(before).collect(),
             steps: limits.steps,
             can_block: None,
             parse: case.way.parse,
@@ -485,6 +501,11 @@ mod tests {
         assert!(Case::read("// mode: module\nimport '';\n").is_err());
         assert!(Case::read("// also: 2;\n1;\n").is_err());
         assert!(Case::read("// mode: sloppy\n1;\n").is_err());
+        // Several scripts, one after the other: the mode would be that of the last one only.
+        for later in ["// later", "// later "] {
+            assert!(Case::read(&format!("print(1);\n{later}\nprint(2);\n")).unwrap().is_several());
+        }
+        assert!(Case::read("// mode: strict\nprint(1);\n// later\nprint(2);\n").is_err());
         for wrong in ["// not yet: v9\n1;\n", "1;\n/* 2\n*/\n", "1;\n/* v8:\n1\nv8:\n2\n*/\n"] {
             assert!(Case::read(wrong).is_err(), "{wrong}");
         }
