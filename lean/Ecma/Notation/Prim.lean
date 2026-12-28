@@ -618,6 +618,12 @@ inductive Pred where
   /-- “this |ObjectLiteral| is contained within a |Script| that is being parsed for ParseJSON”, or
   “evaluated” for it (§13.2.5.1, §13.2.5.5) -/
   | isForParseJSON
+  /-- The implementation does what the correction with the name `a` says, a place where DIFFERENCES.md follows the engines
+  instead of the text. -/
+  | has
+  /-- `a` is an object whose elements are being joined: a call of Array.prototype.join (§23.1.3.18) or
+  Array.prototype.toLocaleString (§23.1.3.32) for it has not returned yet. -/
+  | isBeingJoined
   /-- The List that is being sorted has the elements of a TypedArray: SortIndexedProperties (§23.1.3.30.1) was called by
   %TypedArray%.prototype.sort (§23.2.3.29) or %TypedArray%.prototype.toSorted (§23.2.3.33) -/
   | isSortingTypedArray

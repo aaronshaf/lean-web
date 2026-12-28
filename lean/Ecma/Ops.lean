@@ -227,6 +227,9 @@ structure Ops extends Sorts where
   /-- Whether Annex B is on: "normative … when the ECMAScript host is a web browser" (Annex B; spec 012
   FR9). -/
   annexB : Bool
+  /-- Whether the implementation does what a correction says: a place where DIFFERENCES.md follows the engines instead of the
+  text, by its name. -/
+  has : Name → Bool
   /-- What stands after `()` in the source text of a function that has none of its own: "`{ [native code] }`" with
   the engine's white space (§20.2.3.5). -/
   nativeCode : Utf16

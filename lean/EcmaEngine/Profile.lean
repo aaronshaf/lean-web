@@ -34,6 +34,9 @@ structure Profile where
   limits : Limits
   /-- Whether Annex B is on (spec 012 FR9). -/
   annexB : Bool
+  /-- The corrections it has, by their names in DIFFERENCES.md: where it does something else than the text says. One that
+  every profile has is a part of the program, and not here. -/
+  corrections : List Name := []
   /-- What stands after `()` in the source text of a function that has none of its own (§20.2.3.5). -/
   nativeCode : Utf16
   /-- How `Math.sin` and its companions are computed (§21.3.2), and powers (§6.1.6.1.3). -/

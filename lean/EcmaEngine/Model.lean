@@ -75,6 +75,7 @@ open Ecma
   unicode := Unicode.database
   limits := p.limits
   annexB := p.annexB
+  has := fun x => p.corrections.any (Nat.beq x)
   nativeCode := p.nativeCode
   approximatePower := match p.mathFunctions with
     | .v8 => V8.power
