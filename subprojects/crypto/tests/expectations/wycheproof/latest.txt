@@ -18,6 +18,17 @@ run aes_gmac
 run aes_wrap
 run chacha20_counter
 run chacha20_poly1305
+run ecdh_secp256r1_ecpoint
+run ecdh_secp384r1_ecpoint
+run ecdh_secp521r1_ecpoint
+run ecdsa_secp256r1_sha256_p1363
+run ecdsa_secp256r1_sha512_p1363
+run ecdsa_secp256r1_shake128_p1363
+run ecdsa_secp384r1_sha384_p1363
+run ecdsa_secp384r1_sha512_p1363
+run ecdsa_secp384r1_shake256_p1363
+run ecdsa_secp521r1_sha512_p1363
+run ecdsa_secp521r1_shake256_p1363
 run hkdf_sha1
 run hkdf_sha256
 run hkdf_sha384

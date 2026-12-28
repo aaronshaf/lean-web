@@ -27,17 +27,23 @@ const READ: &[(&str, Reader)] = &[
     ("aes_wrap", aes_wrap),
     ("chacha20_counter", chacha20),
     ("chacha20_poly1305", chacha20_poly1305),
+    ("ecdh_secp256r1_ecpoint", ecdh),
+    ("ecdh_secp384r1_ecpoint", ecdh),
+    ("ecdh_secp521r1_ecpoint", ecdh),
 ];
+
+/// The files of signatures of ECDSA as r and s one after the other, which IEEE 1363 writes.
+const P1363: &[&str] = &["ecdsa_secp256r1_", "ecdsa_secp384r1_", "ecdsa_secp521r1_"];
 
 /// The files whose algorithms spec 063 has, and the library not yet.
 const NOT_YET: &[(&str, &str)] = &[
     ("ec_prime_order_curves", "the curves are not there yet"),
-    ("ecdh_secp256r1", "the curves are not there yet"),
-    ("ecdh_secp384r1", "the curves are not there yet"),
-    ("ecdh_secp521r1", "the curves are not there yet"),
-    ("ecdsa_secp256r1", "the curves are not there yet"),
-    ("ecdsa_secp384r1", "the curves are not there yet"),
-    ("ecdsa_secp521r1", "the curves are not there yet"),
+    ("ecdh_secp256r1", "the formats of keys are not there yet"),
+    ("ecdh_secp384r1", "the formats of keys are not there yet"),
+    ("ecdh_secp521r1", "the formats of keys are not there yet"),
+    ("ecdsa_secp256r1", "signatures in DER are not there yet (spec 063 FR8)"),
+    ("ecdsa_secp384r1", "signatures in DER are not there yet (spec 063 FR8)"),
+    ("ecdsa_secp521r1", "signatures in DER are not there yet (spec 063 FR8)"),
     ("ed25519_test", "Ed25519 and Ed448 are not there yet"),
     ("ed25519_to_x25519", "Ed25519 and Ed448 are not there yet"),
     ("ed448", "Ed25519 and Ed448 are not there yet"),
@@ -103,6 +109,9 @@ fn what(name: &str) -> Option<Use<Reader>> {
     };
     if let Some((_, reader)) = READ.iter().find(|(start, _)| file.starts_with(start)) {
         return Some(Use::Read(*reader));
+    }
+    if P1363.iter().any(|start| file.starts_with(start)) && file.ends_with("_p1363_test.json") {
+        return Some(Use::Read(ecdsa_p1363));
     }
     if let Some((_, why)) = NOT_YET.iter().find(|(start, _)| file.starts_with(start)) {
         return Some(Use::LeftOut(why));
@@ -274,4 +283,55 @@ fn chacha20(_: &File, group: &Value, test: &Value) -> Result<Asked> {
     let request =
         json!({ "op": op, "key": test["key"], "iv": test["iv"], "counter": counter, "text": test["msg"] });
     Ok(vec![("", request, right_or_error(test, json!({ "text": test["ct"] }))?)])
+}
+
+/// The curve of a group, by its name in SEC 2.
+fn curve(name: &str) -> Result<&'static str> {
+    match name {
+        "secp256r1" => Ok("P-256"),
+        "secp384r1" => Ok("P-384"),
+        "secp521r1" => Ok("P-521"),
+        other => bail!("which curve is `{other}`?"),
+    }
+}
+
+/// ECDH with a public key as the bytes of a point (SEC 1, 2.3.4) and the private key as a number.
+fn ecdh(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let curve = curve(group["curve"].as_str().context("no curve")?)?;
+    let request = json!({ "op": "ecdh", "curve": curve, "public": test["public"], "d": test["private"] });
+    let expected = match test["result"].as_str() {
+        Some("valid") => json!({ "secret": test["shared"] }),
+        Some("invalid") => no_result(),
+        // SEC 1, 2.3.4 reads compressed points as well, so the shared secret is the one that the test gives.
+        Some("acceptable") if has_flag(test, "CompressedPublic") => json!({ "secret": test["shared"] }),
+        other => bail!("a result {other:?} with the flags {}", test["flags"]),
+    };
+    Ok(vec![("", request, expected)])
+}
+
+/// The hash function of a group of ECDSA, by Wycheproof's name.
+fn signature_hash(group: &Value) -> Result<&'static str> {
+    match group["sha"].as_str() {
+        Some("SHA-224") => Ok("SHA-224"),
+        Some("SHA-256") => Ok("SHA-256"),
+        Some("SHA-384") => Ok("SHA-384"),
+        Some("SHA-512") => Ok("SHA-512"),
+        Some("SHA3-224") => Ok("SHA3-224"),
+        Some("SHA3-256") => Ok("SHA3-256"),
+        Some("SHA3-384") => Ok("SHA3-384"),
+        Some("SHA3-512") => Ok("SHA3-512"),
+        Some("SHAKE128") => Ok("SHAKE128"),
+        Some("SHAKE256") => Ok("SHAKE256"),
+        other => bail!("which hash function is {other:?}?"),
+    }
+}
+
+/// Verification of ECDSA with signatures as r and s one after the other (IEEE 1363), and the public key as an uncompressed
+/// point.
+fn ecdsa_p1363(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let key = &group["publicKey"];
+    let curve = curve(key["curve"].as_str().context("no curve")?)?;
+    let request = json!({ "op": "ecdsa verify", "curve": curve, "hash": signature_hash(group)?,
+                          "public": key["uncompressed"], "message": test["msg"], "signature": test["sig"] });
+    Ok(vec![("", request, json!({ "valid": is_valid(test)? }))])
 }

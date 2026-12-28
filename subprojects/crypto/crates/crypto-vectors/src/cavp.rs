@@ -29,6 +29,15 @@ const READ: &[(&str, &str, Reader)] = &[
     ("aes-mct/", ".rsp", aes),
     ("gcm/", ".rsp", gcm),
     ("kw/", ".txt", key_wrap),
+    ("ecdsa/", "KeyPair.rsp", ec_key_pairs),
+    ("ecdsa/", "PKV.rsp", ec_public_keys),
+    ("ecdsa/", "SigGen.txt", ecdsa_signatures),
+    ("ecdsa/", "SigGen_TruncatedSHAs.txt", ecdsa_signatures),
+    ("ecdsa/", "SigGen.rsp", ecdsa_verify),
+    ("ecdsa/", "SigGen_TruncatedSHAs.rsp", ecdsa_verify),
+    ("ecdsa/", "SigVer.rsp", ecdsa_verify),
+    ("ecdsa/", "SigVer_TruncatedSHAs.rsp", ecdsa_verify),
+    ("ecccdh/", ".txt", ecc_cdh),
 ];
 
 /// The files without a reader, by a directory and what stands in the name after it, and why. The first line that fits counts,
@@ -41,8 +50,6 @@ const LEFT_OUT: &[(&str, &str, &str)] = &[
     ("aes-kat/", ".html", "it says what the files are"),
     ("kw/", "KWP_", "key wrap with padding is not there yet (spec 063 FR19)"),
     ("kw/", "TKW_", "nothing in scope wraps keys with Triple DES as SP 800-38F does (spec 063 DEC-3)"),
-    ("ecccdh/", "", "the curves are not there yet"),
-    ("ecdsa/", "", "the curves are not there yet"),
     ("rsa/", "", "RSA is not there yet"),
     ("rsa-186-2/", "", "RSA is not there yet"),
 ];
@@ -281,6 +288,140 @@ fn key_wrap(file: &File) -> Result<Vec<Case>> {
                               "inverse": inverse });
         let expected = if group.has("FAIL") { no_result() } else { json!({ "text": group.get(to)? }) };
         cases.push(file.case(i, request, expected));
+    }
+    Ok(cases)
+}
+
+/// A number in hexadecimal digits, as the runner answers it: without zeros in front.
+pub fn number(hex: &str) -> String {
+    let digits = hex.trim_start_matches('0').to_ascii_lowercase();
+    if digits.is_empty() { "0".to_string() } else { digits }
+}
+
+/// Hexadecimal digits in pairs, as the runner reads bytes: one zero in front of an odd number of them.
+pub fn even(hex: &str) -> String {
+    if hex.len() % 2 == 1 { format!("0{hex}") } else { hex.to_string() }
+}
+
+/// The groups of a file of ECDSA. Some files have a line that lists their sections before the first one, without `#` and
+/// without `=`: it is no group. Any other group outside a section is an error.
+fn ecdsa_groups(file: &File) -> Result<Vec<&Group>> {
+    let mut groups = Vec::new();
+    for group in &file.groups {
+        if group.sections.is_empty() {
+            let is_list = group.values.len() == 1
+                && group.values.iter().all(|(name, value)| value.is_empty() && name.contains(",SHA-"));
+            ensure!(is_list, "a group outside a section: {:?}", group.values);
+        } else {
+            groups.push(group);
+        }
+    }
+    Ok(groups)
+}
+
+/// The curve and the hash function of a group of NIST's files of ECDSA, from a section such as `P-256,SHA-512224`.
+fn curve_and_hash(group: &Group) -> Result<(&str, Option<&'static str>)> {
+    let section = group.sections.first().context("no section with the curve")?;
+    let (curve, hash) = match section.split_once(',') {
+        Some((curve, hash)) => (curve, Some(hash)),
+        None => (section.as_str(), None),
+    };
+    let hash = match hash {
+        None => None,
+        Some("SHA-1") => Some("SHA-1"),
+        Some("SHA-224") => Some("SHA-224"),
+        Some("SHA-256") => Some("SHA-256"),
+        Some("SHA-384") => Some("SHA-384"),
+        Some("SHA-512") => Some("SHA-512"),
+        Some("SHA-512224") => Some("SHA-512/224"),
+        Some("SHA-512256") => Some("SHA-512/256"),
+        Some(other) => bail!("which hash function is `{other}`?"),
+    };
+    Ok((curve, hash))
+}
+
+/// The public keys of private keys (FIPS 186-4, B.4.2).
+fn ec_key_pairs(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, group) in ecdsa_groups(file)?.into_iter().filter(|group| group.has("d")).enumerate() {
+        let (curve, _) = curve_and_hash(group)?;
+        let request = json!({ "op": "ec public key", "curve": curve, "d": even(group.get("d")?) });
+        let expected = json!({ "x": number(group.get("Qx")?), "y": number(group.get("Qy")?) });
+        cases.push(file.case(i, request, expected));
+    }
+    Ok(cases)
+}
+
+/// Whether public keys are valid (SEC 1, 3.2.2.1), as `Result` says: P, or F with why.
+fn ec_public_keys(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, group) in ecdsa_groups(file)?.into_iter().enumerate() {
+        let (curve, _) = curve_and_hash(group)?;
+        let request = json!({ "op": "ec check", "curve": curve, "x": even(group.get("Qx")?), "y": even(group.get("Qy")?) });
+        cases.push(file.case(i, request, json!({ "valid": passes(group)? })));
+    }
+    Ok(cases)
+}
+
+/// Whether `Result` says that a test passes.
+fn passes(group: &Group) -> Result<bool> {
+    match group.get("Result")?.chars().next() {
+        Some('P') => Ok(true),
+        Some('F') => Ok(false),
+        _ => bail!("a result {:?}", group.get("Result")?),
+    }
+}
+
+/// Signatures with the private key and the number k that the file gives (FIPS 186-5, 6.4.1).
+fn ecdsa_signatures(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, group) in ecdsa_groups(file)?.into_iter().enumerate() {
+        let (curve, hash) = curve_and_hash(group)?;
+        let request = json!({ "op": "ecdsa sign", "curve": curve, "hash": hash.context("no hash function")?,
+                              "d": even(group.get("d")?), "k": even(group.get("k")?), "message": group.get("Msg")? });
+        cases.push(file.case(
+            i,
+            request,
+            json!({ "r": number(group.get("R")?), "s": number(group.get("S")?) }),
+        ));
+    }
+    Ok(cases)
+}
+
+/// Whether signatures are right (FIPS 186-5, 6.4.2): those of the files of signing all are, the others say so in `Result`.
+fn ecdsa_verify(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, group) in ecdsa_groups(file)?.into_iter().enumerate() {
+        let (curve, hash) = curve_and_hash(group)?;
+        let request = json!({ "op": "ecdsa verify", "curve": curve, "hash": hash.context("no hash function")?,
+                              "x": even(group.get("Qx")?), "y": even(group.get("Qy")?), "message": group.get("Msg")?,
+                              "r": even(group.get("R")?), "s": even(group.get("S")?) });
+        let valid = if group.has("Result") { passes(group)? } else { true };
+        let mut case = file.case(i, request, json!({ "valid": valid }));
+        // The signatures of the files of signing are those of the files of the same name with `k`, which `ecdsa_signatures`
+        // reads.
+        if file.name.starts_with("SigGen") {
+            case.id = format!("{}/verify", case.id);
+        }
+        cases.push(case);
+    }
+    Ok(cases)
+}
+
+/// Shared secrets of ECDH (SEC 1, 3.3.1), and the public keys of the private keys that compute them.
+fn ecc_cdh(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, group) in ecdsa_groups(file)?.into_iter().enumerate() {
+        let (curve, _) = curve_and_hash(group)?;
+        let d = even(group.get("dIUT")?);
+        let request = json!({ "op": "ecdh", "curve": curve, "d": d, "x": even(group.get("QCAVSx")?),
+                              "y": even(group.get("QCAVSy")?) });
+        cases.push(file.case(i, request, json!({ "secret": group.get("ZIUT")?.to_ascii_lowercase() })));
+        let request = json!({ "op": "ec public key", "curve": curve, "d": d });
+        let expected = json!({ "x": number(group.get("QIUTx")?), "y": number(group.get("QIUTy")?) });
+        let mut case = file.case(i, request, expected);
+        case.id = format!("{}/public", case.id);
+        cases.push(case);
     }
     Ok(cases)
 }

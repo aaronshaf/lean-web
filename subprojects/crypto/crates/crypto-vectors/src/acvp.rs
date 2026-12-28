@@ -5,6 +5,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Case, Inputs, Suite, Verdict};
 use serde_json::{Value, json};
 
+use crate::cavp::{even, number as canonical};
 use crate::files::{self, Sorted, Use};
 use crate::json::{self, Asked, list, number, text};
 use crate::judge::{another, judge, no_result};
@@ -21,15 +22,20 @@ const READ: &[(&str, Reader)] = &[
     ("KDA-HKDF-Sp800-56Cr1", hkdf),
     ("KDA-HKDF-Sp800-56Cr2", hkdf),
     ("PBKDF-1.0", pbkdf2),
+    ("ECDSA-KeyGen-FIPS186-5", ec_key_pair),
+    ("ECDSA-KeyVer-FIPS186-5", ec_public_key),
+    ("ECDSA-SigGen-FIPS186-5", ecdsa_sign),
+    ("ECDSA-SigVer-FIPS186-5", ecdsa_verify),
+    ("DetECDSA-SigGen-FIPS186-5", ecdsa_sign_deterministic),
+    ("KAS-ECC-CDH-Component-1.0", ecc_cdh),
+    ("KAS-ECC-CDH-Component-Sp800-56Ar3", ecc_cdh),
 ];
 
 /// The algorithms that spec 063 has, and the library not yet, by the beginnings of their names.
 const NOT_YET: &[(&str, &str)] = &[
     ("cSHAKE-", "cSHAKE is not there yet"),
     ("KMAC-", "KMAC is not there yet"),
-    ("ECDSA-", "the curves are not there yet"),
-    ("DetECDSA-", "the curves are not there yet"),
-    ("KAS-ECC-CDH-Component-", "the curves are not there yet"),
+    ("ECDSA-", "ECDSA of FIPS 186-4 is not there yet (spec 063 FR19)"),
     ("EDDSA-", "Ed25519 and Ed448 are not there yet"),
     ("XECDH-", "X25519 and X448 are not there yet"),
     ("RSA-", "RSA is not there yet"),
@@ -203,6 +209,78 @@ fn pbkdf2(group: &Value, test: &Value) -> Result<Asked> {
     let request = json!({ "op": "pbkdf2", "hash": hash(group)?, "password": password, "salt": hex(test, "salt")?,
                           "iterations": number(test, "iterationCount")?, "size": bytes(test, "keyLen")? });
     Ok(vec![("", request, json!({ "key": hex(test, "derivedKey")? }))])
+}
+
+/// A hash function of signatures, by NIST's name.
+fn signature_hash(group: &Value) -> Result<String> {
+    Ok(match text(group, "hashAlg")? {
+        "SHAKE-128" => "SHAKE128".to_string(),
+        "SHAKE-256" => "SHAKE256".to_string(),
+        name => name.strip_prefix("SHA2-").map_or(name.to_string(), |size| format!("SHA-{size}")),
+    })
+}
+
+/// A number of a test, in pairs of hexadecimal digits as the runner reads them.
+fn even_number(value: &Value, name: &str) -> Result<String> {
+    Ok(even(&hex(value, name)?))
+}
+
+fn ec_key_pair(group: &Value, test: &Value) -> Result<Asked> {
+    let request =
+        json!({ "op": "ec public key", "curve": text(group, "curve")?, "d": even_number(test, "d")? });
+    let expected = json!({ "x": canonical(&hex(test, "qx")?), "y": canonical(&hex(test, "qy")?) });
+    Ok(vec![("", request, expected)])
+}
+
+fn ec_public_key(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": "ec check", "curve": text(group, "curve")?, "x": even_number(test, "qx")?,
+                          "y": even_number(test, "qy")? });
+    Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
+}
+
+/// The operation of a group of signing: with SP 800-106's randomized hashing, which nothing in scope signs with (spec 063
+/// DEC-3), it has a name of its own, which the runner answers as unsupported.
+fn signing(group: &Value, op: &'static str) -> Result<&'static str> {
+    ensure!(group["componentTest"] == false, "a component test");
+    match group.get("conformance").and_then(Value::as_str) {
+        None => Ok(op),
+        Some("SP800-106") => Ok("ecdsa sign with SP 800-106's randomized hashing"),
+        Some(other) => bail!("a conformance `{other}`"),
+    }
+}
+
+/// Signing, with the number k that the file gives. A component test would give a digest instead of a message.
+fn ecdsa_sign(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": signing(group, "ecdsa sign")?, "curve": text(group, "curve")?, "hash": signature_hash(group)?,
+                          "d": even_number(group, "d")?, "k": even_number(test, "k")?, "message": hex(test, "message")? });
+    let expected = json!({ "r": canonical(&hex(test, "r")?), "s": canonical(&hex(test, "s")?) });
+    Ok(vec![("", request, expected)])
+}
+
+/// Deterministic ECDSA: the number k that the private key and the message give, and the signature.
+fn ecdsa_sign_deterministic(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": signing(group, "ecdsa sign deterministic")?, "curve": text(group, "curve")?, "hash": signature_hash(group)?,
+                          "d": even_number(group, "d")?, "message": hex(test, "message")? });
+    let expected = json!({ "k": canonical(&hex(test, "k")?), "r": canonical(&hex(test, "r")?),
+                           "s": canonical(&hex(test, "s")?) });
+    Ok(vec![("", request, expected)])
+}
+
+fn ecdsa_verify(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": "ecdsa verify", "curve": text(group, "curve")?, "hash": signature_hash(group)?,
+                          "x": even_number(test, "qx")?, "y": even_number(test, "qy")?, "message": hex(test, "message")?,
+                          "r": even_number(test, "r")?, "s": even_number(test, "s")? });
+    Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
+}
+
+/// The shared secret of ECDH's primitive (SP 800-56A, 5.7.1.2), with the public key of the server and the private key of the
+/// side that is tested.
+fn ecc_cdh(group: &Value, test: &Value) -> Result<Asked> {
+    let curve = text(group, "curve")?;
+    let request = json!({ "op": "ecdh", "curve": curve, "d": even_number(test, "privateIut")?,
+                          "x": even_number(test, "publicServerX")?, "y": even_number(test, "publicServerY")? });
+    let expected = if is_right(test)? { json!({ "secret": hex(test, "z")? }) } else { no_result() };
+    Ok(vec![("", request, expected)])
 }
 
 #[cfg(test)]
