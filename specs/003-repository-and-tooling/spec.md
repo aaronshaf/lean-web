@@ -88,6 +88,7 @@ lean-web/
   - `Effects`: `Logic` and below. `React`: `Effects`, `Models` and below.
   - `Run`: any library.
 
+  A module MUST NOT have the name of a directory that has modules (`X.lean` beside `X/`): `leanchecker`, which replays a module (spec 005 FR3), takes a name for the beginning of names, and would check all of them with it. A module of test cases, which holds others to something for the inputs that it names, ends in `Test`, and only other such modules import it; theorems about all inputs are no test cases.
 - **FR3 — Lean version.** The workspace MUST pin the latest published stable Lean release in `lean-toolchain` and build with it, and also with slean's toolchain for that release once slean supports it; both are part of the cycle on `main` (spec 004 FR10). slean's toolchain MUST be pinned in `external.toml` like every other input. With it the cycle builds every library, checks the axioms, replays every module and runs the suites, and every result MUST equal the one with Lean's own; a difference fails the cycle and names both. Moving to a new release is one commit that moves everything.
 - **FR4 — Only Lean's own library (DEC-4).** Every Lean library MUST use only what ships with the pinned Lean toolchain: `Init` (imported by default), `Std`, and `Lean` (only in modules under a `Meta/` or `Tactic/` directory, for tactics and code generation). There MUST NOT be any Lake package dependency (no Mathlib, Batteries, Aesop or any other package): `lake-manifest.json` lists no packages.
 - **FR5 — Rust workspace.** Tools MUST be crates in one Cargo workspace with a pinned toolchain (`rust-toolchain.toml`) and `Cargo.lock` committed. `#![forbid(unsafe_code)]` in every crate. The format of `rustfmt.toml` and `clippy` with every warning refused are part of every landing that touches Rust.
@@ -129,7 +130,7 @@ lean-web/
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `the_layout_names_what_there_is` (every crate, library and file at the root); `review: layout` | unit, review |
-| FR2 | `xtask deps`; `the_graph_is_the_specs`, `imports_outside_the_graph_are_refused` | integration, unit |
+| FR2 | `xtask deps`; `the_graph_is_the_specs`, `imports_outside_the_graph_are_refused`, `modules_are_no_directories`, `tests_are_imported_by_nobody` | integration, unit |
 | FR3 | `TODO xtask full-check --cycle` builds with both toolchains | integration |
 | FR4 | `xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`); `external_code_is_refused` | integration, unit |
 | FR5 | `xtask pre-push` (checks `forbid(unsafe_code)` in every crate); `crates_forbid_unsafe_code`, `crates_from_outside_are_listed`; `TODO reference_programs_are_built` | integration, unit |

@@ -58,6 +58,11 @@ fn is_runner(module: &str) -> bool {
     layout::source_directory(library) != "lean" && words.next() == Some("Run")
 }
 
+/// The modules that only hold others to something, by theorems and `#guard`s: `EcmaEngine.MathTest`.
+fn is_test(module: &str) -> bool {
+    module.rsplit('.').next().is_some_and(|last| last.ends_with("Test"))
+}
+
 /// What ships with Lean and any module may import. `Lean` itself is for tactics and code
 /// generation only (spec 003 FR4).
 const CORE: [&str; 3] = ["Init", "Std", "Lean"];
@@ -109,8 +114,16 @@ fn allowed(library: &str) -> BTreeSet<&'static str> {
 /// The import rules on every module.
 fn check_imports(modules: &[Module]) -> Vec<Finding> {
     let mut findings = Vec::new();
+    // Every beginning of a module's name is a directory's.
+    let beginnings =
+        |name: &str| name.match_indices('.').map(|(end, _)| name[..end].to_string()).collect::<Vec<_>>();
+    let directories: BTreeSet<String> = modules.iter().flat_map(|module| beginnings(&module.name)).collect();
     for module in modules {
         let (path, library) = (&module.path, module.library());
+        if directories.contains(&module.name) && module.name != library {
+            let message = "has the name of a directory with modules, and `leanchecker` would replay them all with it (spec 003 FR2)";
+            findings.push(Finding::new(path, 0, message));
+        }
         if module.name == library {
             findings.push(Finding::new(path, 0, "a module is in the directory of its library"));
             continue;
@@ -132,6 +145,13 @@ fn check_imports(modules: &[Module]) -> Vec<Finding> {
             let root = import.module.split('.').next().unwrap_or_default();
             if is_runner(&import.module) && !(is_runner(&module.name) && root == library) {
                 let message = format!("{} is part of a runner, which only the runner imports", import.module);
+                findings.push(Finding::new(path, import.line, message));
+            }
+            if is_test(&import.module) && !is_test(&module.name) {
+                let message = format!(
+                    "{} holds others to something, and only tests import it (spec 003 FR2)",
+                    import.module
+                );
                 findings.push(Finding::new(path, import.line, message));
             }
             if root != library && !allowed.contains(root) && !CORE.contains(&root) {
@@ -280,6 +300,32 @@ mod tests {
             assert_eq!(allowed(library), may.split_whitespace().collect(), "for {library}");
         }
         assert_eq!(GRAPH.len(), 27);
+    }
+
+    /// spec 003 FR2, spec 005 FR3: no module has the name of a directory: `leanchecker` takes a name for the beginning of
+    /// names, and would hold all the modules in it in memory at once.
+    #[test]
+    fn modules_are_no_directories() {
+        let modules = |paths: &[&str]| paths.iter().map(|path| Module::new(path, "")).collect::<Vec<_>>();
+        let found = check_imports(&modules(&["lean/Ecma/A.lean", "lean/Ecma/A/B.lean", "lean/Ecma/AB.lean"]));
+        assert_eq!(
+            found.iter().map(|finding| finding.path.as_str()).collect::<Vec<_>>(),
+            ["lean/Ecma/A.lean"]
+        );
+        assert!(found[0].message.contains("name of a directory"), "{found:?}");
+        assert!(check_imports(&modules(&["lean/Ecma/A/Run.lean", "lean/Ecma/A/B.lean"])).is_empty());
+    }
+
+    /// spec 003 FR2: what a test module says costs only who asks for it.
+    #[test]
+    fn tests_are_imported_by_nobody() {
+        let refused = |path: &str, import: &str| {
+            let found = check_imports(&[Module::new(path, &format!("import {import}\n"))]);
+            found.iter().any(|finding| finding.message.contains("only tests import it"))
+        };
+        assert!(refused("lean/Ecma/A.lean", "Ecma.BTest") && refused("lean/Ecma/A.lean", "Ecma.Test"));
+        assert!(!refused("lean/Ecma/ATest.lean", "Ecma.Test"));
+        assert!(!refused("lean/Run/A.lean", "Host.Test.Program"));
     }
 
     /// spec 003 FR2: no library imports one above it: the machine names neither a concrete model

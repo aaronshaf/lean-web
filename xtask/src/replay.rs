@@ -72,13 +72,21 @@ pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<Stri
 const LOGS: &str = "target/replay";
 
 /// The modules that were not replayed, and why. A process that ends well and does not name its module has
-/// not looked at it.
+/// not looked at it, and one that names others too took the module's name for the beginning of theirs.
 fn refused(done: &[Ended]) -> Vec<(&str, String)> {
     let mut refused = Vec::new();
     for end in done {
         match &end.result {
-            Ok(text) if text.lines().any(|line| line.strip_prefix("replaying ") == Some(&end.job)) => {}
-            Ok(_) => refused.push((end.job.as_str(), "leanchecker did not look at it".to_string())),
+            Ok(text) => {
+                let named: Vec<&str> =
+                    text.lines().filter_map(|line| line.strip_prefix("replaying ")).collect();
+                if !named.contains(&end.job.as_str()) {
+                    refused.push((end.job.as_str(), "leanchecker did not look at it".to_string()));
+                } else if named.len() > 1 {
+                    let others = format!("leanchecker looked at {} modules with it", named.len() - 1);
+                    refused.push((end.job.as_str(), others));
+                }
+            }
             Err(why) => refused.push((end.job.as_str(), why.clone())),
         }
     }
@@ -114,12 +122,14 @@ mod tests {
             end("A.C", Ok("replaying A.C.D\n"), Some(4000)),
             end("A.D", Ok(""), None),
             end("A.E", Err("killed by signal 9 (out of memory?)"), Some(20)),
+            end("A.F", Ok("replaying A.F\nreplaying A.F.G\nreplaying A.F.H\n"), Some(5)),
         ];
         let not_looked = "leanchecker did not look at it";
         let killed = "killed by signal 9 (out of memory?)";
-        let expected = [("A.C", not_looked), ("A.D", not_looked), ("A.E", killed)];
+        let others = "leanchecker looked at 2 modules with it";
+        let expected = [("A.C", not_looked), ("A.D", not_looked), ("A.E", killed), ("A.F", others)];
         assert_eq!(refused(&done), expected.map(|(module, why)| (module, why.to_string())));
-        assert_eq!(largest(&done).unwrap(), "4000 MB in A.C, 20 MB in A.E, 10 MB in A.B");
+        assert_eq!(largest(&done).unwrap(), "4000 MB in A.C, 20 MB in A.E, 10 MB in A.B, 5 MB in A.F");
         assert_eq!(largest(&done[2..3]), None);
     }
 }
