@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 
 use crate::code::{Code, atom, name};
 use crate::edition::Transcribed;
@@ -138,58 +138,56 @@ impl Alternatives {
 
     /// The cases of a rule for these productions.
     pub fn cases(&self, productions: &[Production]) -> Result<Vec<Case>> {
-        productions
-            .iter()
-            .flat_map(|p| p.each().into_iter().map(move |a| (p, a)))
-            .map(|(p, a)| self.find(&p.name, &p.colons, &a))
-            .collect()
+        let mut out = Vec::new();
+        for (p, written) in productions.iter().flat_map(|p| p.each().into_iter().map(move |a| (p, a))) {
+            let found = self.find(p, &written)?;
+            let text = || format!("{} {} {}", p.name, p.colons, grammar::show_alternative(&written));
+            ensure!(!found.is_empty(), "no alternative of the definition is `{}`", text());
+            out.extend(found.into_iter().map(|(_, case)| case));
+        }
+        Ok(out)
     }
 
-    /// The alternative of a definition that an alternative written in a rule is.
-    fn find(&self, nt: &str, colons: &str, written: &Alternative) -> Result<Case> {
-        let text = || format!("{nt} {colons} {}", grammar::show_alternative(written));
+    /// The alternatives of a definition that an alternative written in a rule is: none when the definition
+    /// does not have it. There are several when they differ in nothing but their guards, `[+U] DecimalEscape`
+    /// and `[~U] DecimalEscape`. The rule is for each of them then, unless it has guards itself.
+    pub fn find(&self, of: &Production, written: &Alternative) -> Result<Vec<(&Alternative, Case)>> {
+        let text = || format!("{} {} {}", of.name, of.colons, grammar::show_alternative(written));
         let defined = self
             .all
-            .get(&(nt.to_string(), colons.to_string()))
+            .get(&(of.name.clone(), of.colons.clone()))
             .with_context(|| format!("no production defines `{}`", text()))?;
-        let found: Vec<(&Alternative, Case)> = defined
+        let mut found: Vec<(&Alternative, Case)> = defined
             .iter()
             .enumerate()
+            .filter(|(_, a)| written.guards.is_empty() || a.guards == written.guards)
             .filter_map(|(i, a)| {
                 let optionals = fit(&children(&a.symbols), &children(&written.symbols), 0)?;
-                Some((a, Case { alternative: alternative_id(nt, i), optionals }))
+                Some((a, Case { alternative: alternative_id(&of.name, i), optionals }))
             })
             .collect();
-        match found.as_slice() {
-            [(_, one)] => Ok(one.clone()),
-            [] => bail!("no alternative of the definition is `{}`", text()),
-            _ => {
-                // Alternatives that differ in what has no child: the lookahead tells them apart.
-                let restrictions = |a: &Alternative| {
-                    let shown = |s: &&Symbol| matches!(s, Symbol::Lookahead(..) | Symbol::NoLineTerminator);
-                    a.symbols.iter().filter(shown).map(grammar::show_symbol).collect::<Vec<_>>()
-                };
-                let mut same = found.iter().filter(|(a, _)| restrictions(a) == restrictions(written));
-                match (same.next(), same.next()) {
-                    (Some((_, one)), None) => Ok(one.clone()),
-                    _ => bail!("several alternatives of the definition are `{}`", text()),
-                }
-            }
+        if found.len() > 1 {
+            // Alternatives that differ in what has no child: the lookahead tells them apart.
+            let restrictions = |a: &Alternative| {
+                let shown = |s: &&Symbol| matches!(s, Symbol::Lookahead(..) | Symbol::NoLineTerminator);
+                a.symbols.iter().filter(shown).map(grammar::show_symbol).collect::<Vec<_>>()
+            };
+            found.retain(|(a, _)| restrictions(a) == restrictions(written));
+            let guards = |i: usize| &found[i].0.guards;
+            let apart = |i: usize| !guards(i).is_empty() && (0..i).all(|j| guards(i) != guards(j));
+            let one = found.len() == 1 || (!found.is_empty() && (0..found.len()).all(apart));
+            ensure!(one, "several alternatives of the definition are `{}`", text());
         }
+        Ok(found)
     }
 
-    /// The alternative that a text names.
-    pub fn case(&self, text: &str) -> Result<Case> {
-        let productions = grammar::productions(&[text])?;
-        let [p] = productions.as_slice() else { bail!("one production expected: {text}") };
-        self.find(&p.name, &p.colons, &p.each()[0])
-    }
-
-    /// An alternative a Parse Node is tested against, from its text.
-    pub fn pattern(&self, text: &str) -> Result<Code> {
-        let case = self.case(text)?;
-        let mut fields = vec![("alt", name(&case.alternative))];
-        fields.extend(case.optionals_field());
-        Ok(Code::Fields(fields))
+    /// The alternatives a Parse Node is tested against, from their text.
+    pub fn patterns(&self, text: &str) -> Result<Vec<Code>> {
+        let fields = |case: Case| {
+            let mut fields = vec![("alt", name(&case.alternative))];
+            fields.extend(case.optionals_field());
+            Code::Fields(fields)
+        };
+        Ok(self.cases(&grammar::productions(&[text])?)?.into_iter().map(fields).collect())
     }
 }

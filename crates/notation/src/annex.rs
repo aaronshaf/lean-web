@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::alternatives::{Alternatives, alternative_id};
 use crate::edition::Transcribed;
 use crate::file::{Header, Item, Kind};
-use crate::grammar::{self, Production, Symbol};
+use crate::grammar::{self, Alternative, Production, Symbol};
 use crate::parse;
 use crate::term::{Line, Term};
 
@@ -366,14 +366,33 @@ fn override_rules(main: &mut [Transcribed], annex: &[Transcribed], changed: &BTr
         }
         Ok(())
     })?;
-    let keep = |operation: Option<&str>, production: &Production| -> Result<bool> {
-        match all.cases(std::slice::from_ref(production)) {
-            Ok(cases) => Ok(!cases
-                .iter()
-                .any(|c| others.contains(&(operation.map(str::to_string), c.alternative.clone())))),
-            Err(_) if changed.contains(&production.name) => Ok(false),
-            Err(e) => Err(e),
+    // A rule of the main text is for every alternative with its right-hand side. The annex splits some in two,
+    // `[+U] Assertion` and `[~U] Assertion`; the rule stays for those that the annex has no rule for.
+    let keep = |operation: Option<&str>, production: &Production| -> Result<Vec<Production>> {
+        let mut out = Vec::new();
+        for written in production.each() {
+            let found = all.find(production, &written)?;
+            ensure!(
+                !found.is_empty() || changed.contains(&production.name),
+                "no alternative `{}` of `{}`",
+                grammar::show_alternative(&written),
+                production.name
+            );
+            let several = found.len() > 1;
+            for (defined, case) in found {
+                if !others.contains(&(operation.map(str::to_string), case.alternative)) {
+                    let guards = if several { defined.guards.clone() } else { written.guards.clone() };
+                    let alternatives =
+                        grammar::Alternatives::Lines(vec![Alternative { guards, ..written.clone() }]);
+                    out.push(Production { alternatives, ..production.clone() });
+                }
+            }
         }
+        Ok(out)
+    };
+    let left = |operation: Option<&str>, productions: &[Production]| -> Result<Vec<Production>> {
+        let left = productions.iter().map(|p| keep(operation, p)).collect::<Result<Vec<_>>>()?;
+        Ok(left.concat())
     };
     for clause in main.iter_mut().flat_map(|part| &mut part.clauses) {
         let mut operation: Option<String> = None;
@@ -384,13 +403,13 @@ fn override_rules(main: &mut [Transcribed], annex: &[Transcribed], changed: &BTr
             }
             match item {
                 Item::Rule(productions, steps) => {
-                    let left = only(&productions, |p| keep(operation.as_deref(), p))?;
+                    let left = left(operation.as_deref(), &productions)?;
                     if !left.is_empty() {
                         items.push(Item::Rule(left, steps));
                     }
                 }
                 Item::Errors(productions, errors) => {
-                    let left = only(&productions, |p| keep(None, p))?;
+                    let left = left(None, &productions)?;
                     if !left.is_empty() {
                         items.push(Item::Errors(left, errors));
                     }
@@ -429,21 +448,6 @@ fn each_rule(
         }
     }
     Ok(())
-}
-
-/// The alternatives of some productions that pass, each as a production of its own.
-fn only(productions: &[Production], keep: impl Fn(&Production) -> Result<bool>) -> Result<Vec<Production>> {
-    let mut out = Vec::new();
-    for production in productions {
-        for alternative in production.each() {
-            let alternatives = grammar::Alternatives::Lines(vec![alternative]);
-            let one = Production { alternatives, ..production.clone() };
-            if keep(&one)? {
-                out.push(one);
-            }
-        }
-    }
-    Ok(out)
 }
 
 #[cfg(test)]
@@ -576,6 +580,139 @@ clause sec-b
             assert!(lean.contains(said), "{said} in {lean}");
         }
         assert!(!lean.contains("Size@Kind.2"), "that rule is not for others: {lean}");
+    }
+
+    /// spec 010 FR2 (§B.1.2): the annex can have an alternative of the main text twice, for one value of a
+    /// grammatical parameter each. The rule and the early errors of the main text are for both then, but for one
+    /// that the annex has its own rule for.
+    #[test]
+    fn a_rule_stays_for_every_alternative_it_is_about() {
+        let main = "\
+clause sec-a
+
+  grammar
+    Term[U] ::
+      `x`
+      `y`
+
+  errors Term :: `y`
+    error if true is false
+
+  sdo Size(): integer
+
+  rule Term :: `x`
+    return 1
+
+  rule Term :: `y`
+    return 2
+
+  operation IsX(n: Parse Node): Boolean
+    if n derives ⟨Term :: `x`⟩ then return true
+    return false
+";
+        let annex = "\
+clause sec-b
+
+  extension
+    where extends(~sec-a~)
+    Term[U] ::
+      [+U] `x`
+      [+U] `y`
+      [~U] `x`
+      [~U] `y`
+
+  rules Size
+
+  rule Term :: [~U] `y`
+    return 3
+";
+        let book = crate::phrase::Phrasebook::parse("[atom]\n@var($x)\n  _$x_\n").expect("it reads");
+        let target = Target { namespace: "Test.Gen", title: "A test", types: &[] };
+        let files = generate(&target, &book, &[&part("sec-a", main)], &[&part("sec-b", annex)]);
+        let files = files.expect("it generates");
+        let lean = |file: &str| files[file].split_whitespace().collect::<Vec<_>>().join(" ");
+        let (clauses, program) = (lean("AnnexB/Clauses.lean"), lean("AnnexB/Program.lean"));
+        let has = |lean: &str, said: &str| assert!(lean.contains(said), "{said} in {lean}");
+        // The rule of the main text is one definition, in the table for two alternatives.
+        for (alternative, rule) in [(1, 1), (2, 2), (3, 1), (4, 4)] {
+            has(&program, &format!("n%\"Term.{alternative}\" [ {{ alg := {{ id := n%\"Size@Term.{rule}\","));
+        }
+        has(&clauses, "def «Size@Term.4» : Body := .steps [.return_ 0x01 (.lit (.math 3 1))]");
+        has(&clauses, "(.isInstanceOf (.var n%\"n\") [{ alt := n%\"Term.1\" }, { alt := n%\"Term.3\" }])");
+        for alternative in [2, 4] {
+            let rules = "[{ clause := n%\"sec-a\", rules := «EarlyErrors@Term.2» }]";
+            has(&program, &format!("n%\"Term.{alternative}\" {rules}"));
+        }
+    }
+
+    /// spec 010 FR2 (§B.1.2): in the program with Annex B, an alternative that is one of the main text but for its
+    /// guards has a rule of each operation that has one for it there, and early errors where it has some.
+    #[test]
+    fn alternatives_of_the_annex_have_the_rules_of_the_main_text() {
+        /// The alternatives that the rules are for, with their operation; early errors have none.
+        fn covered(parts: &[&Transcribed]) -> BTreeSet<Key> {
+            let all = Alternatives::new(parts).expect("the grammar reads");
+            let mut out = BTreeSet::new();
+            for part in parts {
+                each_rule(std::slice::from_ref(*part), |operation, productions| {
+                    for case in all.cases(productions)? {
+                        out.insert((operation.map(str::to_string), case.alternative));
+                    }
+                    Ok(())
+                })
+                .expect("the rules are for alternatives");
+            }
+            out
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../spec-data/ecma262");
+        for data in std::fs::read_dir(root).expect("there are editions") {
+            let data = data.expect("the entry reads").path();
+            let name = data.file_name().expect("an edition has a name").to_string_lossy().into_owned();
+            let edition = crate::edition::Edition {
+                data,
+                ..crate::edition::Edition::new(&name, std::path::Path::new(""))
+            };
+            let parts = edition.read().expect("the transcription reads");
+            let (main, annex): (Vec<_>, Vec<_>) = parts.iter().partition(|part| !part.in_annex());
+            let merged = merge(&main, &annex).expect("the annex fits");
+            let plain = covered(&main);
+            let rules = covered(&merged.parts.iter().collect::<Vec<_>>());
+            // What an alternative is without its guards, arguments and restrictions, compared here and not by the
+            // code that finds the alternatives of a rule.
+            fn bare(alternative: &Alternative) -> Vec<String> {
+                let symbols = alternative.symbols.iter().filter(|s| !matches!(s, Symbol::OnlyIf(_)));
+                symbols
+                    .map(|s| s.nonterminal().map_or_else(|| grammar::show_symbol(s), str::to_string))
+                    .collect()
+            }
+            fn productions<'a>(parts: impl Iterator<Item = &'a Transcribed>) -> Vec<&'a Production> {
+                let items = parts.flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
+                let grammars = items.filter_map(|item| match item {
+                    Item::Grammar(productions) => Some(productions),
+                    _ => None,
+                });
+                grammars.flatten().collect()
+            }
+            let all = productions(merged.parts.iter());
+            let mut looked_at = 0;
+            for old in productions(main.iter().copied()) {
+                let new =
+                    all.iter().find(|p| p.name == old.name && p.colons == old.colons).expect("it is there");
+                for (i, written) in old.each().iter().enumerate() {
+                    let id = alternative_id(&old.name, i);
+                    let same = new.each().into_iter().enumerate().filter(|(_, a)| bare(a) == bare(written));
+                    let same: Vec<String> = same.map(|(j, _)| alternative_id(&new.name, j)).collect();
+                    for (operation, _) in plain.iter().filter(|(_, alternative)| *alternative == id) {
+                        for alternative in &same {
+                            let key = (operation.clone(), alternative.clone());
+                            assert!(rules.contains(&key), "no rule {key:?}, there was one for {id}");
+                            looked_at += 1;
+                        }
+                    }
+                }
+            }
+            assert!(looked_at > 1000, "{looked_at} rules");
+        }
     }
 
     /// spec 010 FR2: the program with an annex says nothing again that the annex leaves as it is.

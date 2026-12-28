@@ -549,8 +549,9 @@ impl Writer<'_> {
             }
             "pred" => apply(".pred", vec![atom(format!(".{}", text(0))), exprs(1)?]),
             "derives" => {
-                let patterns = each(&parts[1], |text| self.alternatives.pattern(text.text()))?;
-                apply(".isInstanceOf", vec![expr(0)?, patterns])
+                let patterns = parts[1].parts().iter().map(|text| self.alternatives.patterns(text.text()));
+                let patterns = patterns.collect::<Result<Vec<_>>>()?.concat();
+                apply(".isInstanceOf", vec![expr(0)?, Code::List(patterns)])
             }
             _ => bail!("no condition `{head}`"),
         })
@@ -643,9 +644,11 @@ impl Writer<'_> {
                 apply(".mustCover", vec![self.expr(node)?, name(nt.text())])
             }
             (Term::Node("rulesof", _), [alternative]) => {
-                let case = self.alternatives.case(alternative.text())?;
-                let rules = self.errors.get(&case.alternative);
-                let rules = rules.with_context(|| format!("no early errors for {}", case.alternative))?;
+                // They are the same for all alternatives that the text can mean.
+                let cases = self.alternatives.cases(&grammar::productions(&[alternative.text()])?)?;
+                let case = &cases.first().context("early errors of nothing")?.alternative;
+                let rules = self.errors.get(case);
+                let rules = rules.with_context(|| format!("no early errors for {case}"))?;
                 return Ok(rules.iter().map(|r| self.early(r)).collect::<Result<Vec<_>>>()?.concat());
             }
             (Term::Node("when", _), [condition, rule]) => {
