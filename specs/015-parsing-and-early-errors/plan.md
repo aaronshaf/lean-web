@@ -41,4 +41,4 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 
 ## Not in M1
 
-`Parse.check_sound` and certificates (FR6), `xtask differential node --parse` (FR7), `$262.agent`. Chains of unit productions in one step: an identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is.
+`Parse.check_sound` and certificates (FR6), `xtask differential node --parse` (FR7), `$262.agent`. The grammar of JSON text (ECMA-404) as data (FR9): `JSON.parse` parses its text as a script, by the grammar, but whether it is JSON at all is asked of a function of the machine that is written by hand. Chains of unit productions in one step: an identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is.
