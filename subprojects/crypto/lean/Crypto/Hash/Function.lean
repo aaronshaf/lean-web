@@ -43,6 +43,11 @@ def sha3_256 : Hash := ⟨136, 32, fun m => Sha3.digest 32 m, fun _ => Sha3.size
 def sha3_384 : Hash := ⟨104, 48, fun m => Sha3.digest 48 m, fun _ => Sha3.size_digest (by decide) ..⟩
 def sha3_512 : Hash := ⟨72, 64, fun m => Sha3.digest 64 m, fun _ => Sha3.size_digest (by decide) ..⟩
 
+/-- SHAKE128 with an output of 256 bits and SHAKE256 with one of 512, as ECDSA and RSA's signatures take them (FIPS 186-5, 5.4
+and 6.4). HMAC is not defined with them: the block size is the rate, for completeness only. -/
+def shake128_256 : Hash := ⟨168, 32, fun m => Sha3.shake128 m 256, fun _ => Sha3.size_keccak (by decide) (by decide) ..⟩
+def shake256_512 : Hash := ⟨136, 64, fun m => Sha3.shake256 m 512, fun _ => Sha3.size_keccak (by decide) (by decide) ..⟩
+
 end Hash
 
 end Crypto
