@@ -376,4 +376,149 @@ theorem verify_sign {P : Params} (good : Good P) {xi pk sk message context rnd s
     · simp at signed
   · simp at signed
 
+/-! ## The bound of 2^16 rounds is the text's loop without one -/
+
+theorem rounds_iff {P : Params} {f : Nat → Option (Option ByteArray)} {n kappa : Nat} {sigma : ByteArray} :
+    rounds P f n kappa = some sigma ↔
+      ∃ m < n, f (kappa + m * P.l) = some (some sigma) ∧ ∀ j < m, f (kappa + j * P.l) = some none := by
+  induction n generalizing kappa with
+  | zero => simp [rounds]
+  | succ n ih =>
+    rw [rounds]
+    cases round : f kappa with
+    | none =>
+      constructor
+      · intro h; simp at h
+      · rintro ⟨m, _, hm, before⟩
+        cases m with
+        | zero => rw [Nat.zero_mul, Nat.add_zero, round] at hm; simp at hm
+        | succ m => have := before 0 (Nat.succ_pos _); rw [Nat.zero_mul, Nat.add_zero, round] at this; simp at this
+    | some r =>
+      rw [Option.bind_some]
+      cases r with
+      | some s =>
+        constructor
+        · intro h
+          exact ⟨0, Nat.succ_pos _, by rw [Nat.zero_mul, Nat.add_zero, round, ← h], fun j hj => absurd hj (Nat.not_lt_zero _)⟩
+        · rintro ⟨m, _, hm, before⟩
+          cases m with
+          | zero => rw [Nat.zero_mul, Nat.add_zero, round, Option.some.injEq] at hm; exact hm
+          | succ m => have := before 0 (Nat.succ_pos _); rw [Nat.zero_mul, Nat.add_zero, round] at this; simp at this
+      | none =>
+        dsimp only
+        rw [ih]
+        constructor
+        · rintro ⟨m, hm, last, before⟩
+          refine ⟨m + 1, Nat.succ_lt_succ hm, by rw [Nat.succ_mul, Nat.add_comm (m * P.l), ← Nat.add_assoc]; exact last, fun j hj => ?_⟩
+          cases j with
+          | zero => rw [Nat.zero_mul, Nat.add_zero, round]
+          | succ j => rw [Nat.succ_mul, Nat.add_comm (j * P.l), ← Nat.add_assoc]; exact before j (Nat.lt_of_succ_lt_succ hj)
+        · rintro ⟨m, hm, last, before⟩
+          cases m with
+          | zero => rw [Nat.zero_mul, Nat.add_zero, round] at last; simp at last
+          | succ m =>
+            refine ⟨m, Nat.lt_of_succ_lt_succ hm, by rw [Nat.add_assoc, Nat.add_comm P.l, ← Nat.succ_mul]; exact last, fun j hj => ?_⟩
+            rw [Nat.add_assoc, Nat.add_comm P.l, ← Nat.succ_mul]
+            exact before (j + 1) (Nat.succ_lt_succ hj)
+
+/-- IntegerToBytes(x, 2) is of x modulo 2^16. -/
+theorem ofNatLE_two_add (n k : Nat) : ofNatLE 2 (n + 2 ^ 16 * k) = ofNatLE 2 n := by
+  have low : ((n + 2 ^ 16 * k) >>> (8 * 0)).toUInt8 = (n >>> (8 * 0)).toUInt8 := by
+    apply UInt8.toNat_inj.mp; simp only [Nat.mul_zero, Nat.shiftRight_zero, Nat.toUInt8_eq, UInt8.toNat_ofNat']; omega
+  have high : ((n + 2 ^ 16 * k) >>> (8 * 1)).toUInt8 = (n >>> (8 * 1)).toUInt8 := by
+    apply UInt8.toNat_inj.mp; simp only [Nat.mul_one, Nat.shiftRight_eq_div_pow, Nat.toUInt8_eq, UInt8.toNat_ofNat']; omega
+  simp only [ofNatLE, tabulate, tabulate.go, low, high]
+
+/-- A round of signing only depends on the counter modulo 2^16 (Algorithm 34, step 3). -/
+theorem attempt_add {P : Params} {A : Vector (Vector Poly P.l) P.k} {s1 : Vector Poly P.l} {s2 t0 : Vector Poly P.k} {mu rho : ByteArray}
+    (kappa k : Nat) : attempt P A s1 s2 t0 mu rho (kappa + 2 ^ 16 * k) = attempt P A s1 s2 t0 mu rho kappa := by
+  have mask : expandMask P rho (kappa + 2 ^ 16 * k) = expandMask P rho kappa := by
+    have each : ∀ r : Fin P.l, ofNatLE 2 (kappa + 2 ^ 16 * k + r.val) = ofNatLE 2 (kappa + r.val) := fun r => by
+      rw [Nat.add_right_comm, ofNatLE_two_add]
+    unfold expandMask
+    simp only [each]
+  unfold attempt
+  rw [mask]
+
+/-- spec 063 FR15: **signing gives what the text's loop gives, which has no bound** (Algorithm 7, steps 8 to 32): the signature of the first
+round that is not rejected; and it has none only where the text has none: for a context of more than 255 bytes, a private key that does
+not decode, an rnd of another length, where A cannot be sampled, or where the loop does not end. -/
+theorem sign_eq_some_iff {P : Params} {sk message context rnd sigma : ByteArray} {length : Nat} :
+    sign P sk message context rnd length = some sigma ↔ context.size ≤ 255 ∧ rnd.size = 32 ∧
+      ∃ secret A, Secret.decode P sk = some secret ∧ expandA P secret.rho = some A ∧
+        let mu := representative secret.tr (header context ++ message) (8 * (header context).size + length)
+        let round := fun m => attempt P A (secret.s1.map ntt) (secret.s2.map ntt) (secret.t0.map ntt) mu (H (secret.key ++ rnd ++ mu) 64) (m * P.l)
+        ∃ m, round m = some (some sigma) ∧ ∀ j < m, round j = some none := by
+  unfold sign
+  by_cases short : context.size ≤ 255
+  · rw [ite_eq_left short]
+    cases decoded : Secret.decode P sk with
+    | none => simp
+    | some secret =>
+      simp only [Option.bind_eq_bind, Option.bind_some]
+      generalize hmu : representative secret.tr (header context ++ message) (8 * (header context).size + length) = mu
+      have size : mu.size = 64 := by rw [← hmu, representative, Sha3.shake256, Sha3.size_keccak (by decide) (by decide)]
+      unfold signRepresentative
+      by_cases random : rnd.size = 32
+      · rw [ite_eq_left ⟨size, random⟩]
+        cases sampled : expandA P secret.rho with
+        | none => simp [sampled]
+        | some A =>
+          simp only [Option.bind_eq_bind, Option.bind_some]
+          rw [rounds_iff]
+          simp only [Nat.zero_add]
+          constructor
+          · rintro ⟨m, _, last, before⟩
+            exact ⟨short, random, secret, A, rfl, sampled, by rw [hmu]; exact ⟨m, last, before⟩⟩
+          · rintro ⟨_, _, secret', A', same, sampled', rest⟩
+            obtain rfl : secret = secret' := Option.some.inj same
+            obtain rfl : A = A' := Option.some.inj (sampled.symm.trans sampled')
+            rw [hmu] at rest
+            obtain ⟨m, last, before⟩ := rest
+            refine ⟨m, Nat.lt_of_not_le fun far => ?_, last, before⟩
+            -- 2^16 rounds before it the counter was the same.
+            have same := before (m - 2 ^ 16) (by omega)
+            rw [← attempt_add _ P.l, ← Nat.add_mul, Nat.sub_add_cancel far, last] at same
+            simp at same
+      · rw [ite_eq_right fun h => random h.2]
+        simp [random]
+  · rw [ite_eq_right short]
+    simp [short]
+
+/-! ## Verification refuses what the text says -/
+
+/-- spec 063 FR15: **verification accepts only** with a context of at most 255 bytes, a public key and a signature of the lengths of Table 2,
+a hint that decodes, and a response below γ₁ - β (Algorithms 3, 8 and 21). -/
+theorem verify_only_if {P : Params} {pk message context signature : ByteArray} {length : Nat}
+    (h : verify P pk message context signature length = true) :
+    context.size ≤ 255 ∧ pk.size = P.publicKeySize ∧ signature.size = P.signatureSize ∧
+      (hintUnpack P.k P.omega (signature.extract (P.lambda / 4 + P.responseSize * P.l) signature.size)).isSome = true ∧
+      isBelow (P.gamma1 - P.beta) (Vector.ofFn fun i : Fin P.l => bitUnpack (P.gamma1 - 1) P.gamma1
+        (part (signature.extract (P.lambda / 4) signature.size) P.responseSize i.val)) = true := by
+  unfold verify at h
+  rw [decide_eq_true_eq] at h
+  obtain ⟨short, h⟩ := h
+  unfold verifyRepresentative at h
+  rw [decide_eq_true_eq] at h
+  obtain ⟨_, keySize, size, h⟩ := h
+  dsimp only at h
+  obtain ⟨hint, decoded, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨A, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨c, _, h⟩ := Option.bind_eq_some_iff.mp h
+  rw [Option.pure_def, Option.some.injEq, Bool.and_eq_true] at h
+  exact ⟨short, keySize, size, by rw [decoded]; rfl, h.1⟩
+
+/-! ## Algorithm 8, step 9 -/
+
+theorem nttInverse_sub (a b : Poly) : nttInverse (a.sub b) = (nttInverse a).sub (nttInverse b) := by
+  rw [← nttInverse_ntt ((nttInverse a).sub (nttInverse b)), ntt_sub, ntt_nttInverse, ntt_nttInverse]
+
+/-- NTT⁻¹(Â ∘ ẑ - ĉ ∘ t̂), as step 9 has it, is the difference of the two inverses. -/
+theorem step_nine {k l : Nat} (A : Vector (Vector Poly l) k) (z : Vector Poly l) (c : Poly) (t : Vector Poly k) :
+    minus (product A z) (times c t) = Vector.ofFn fun i => nttInverse ((dot A[i] z).sub (multiply c t[i])) := by
+  apply Vector.ext
+  intro i hi
+  rw [getElem_minus _ _ hi, getElem_product _ _ hi, getElem_times _ _ hi, Vector.getElem_ofFn, nttInverse_sub]
+  rfl
+
 end Crypto.MlDsa

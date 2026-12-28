@@ -82,6 +82,11 @@ theorem no_trailing_check_is_refused : ¬ HintsOnce noTrailingCheck := fun h => 
   rw [packed] at back
   exact absurd back (by decide +kernel)
 
+/-- spec 063 FR7: HintBitUnpack that reads nothing passes `MlDsa.hintPack_hintUnpack`, and is refused by `MlDsa.hintUnpack_hintPack`. -/
+theorem reading_nothing_is_refused : ¬ HintsOnce fun _ _ _ => none := fun h => by
+  have := h.1 (k := 0) (omega := 0) #v[] (by decide) (by decide)
+  simp at this
+
 /-- What `MlDsa.bitUnpack_bitPack` says of BitUnpack: what BitPack writes is read back, for coefficients in their range. -/
 def Unpacks (U : Nat → Nat → ByteArray → Poly) : Prop := ∀ {a b w}, InRange a b w → U a b (bitPack a b w) = w
 

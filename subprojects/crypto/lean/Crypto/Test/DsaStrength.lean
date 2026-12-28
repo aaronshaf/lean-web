@@ -46,9 +46,12 @@ theorem scaled_differs : ¬ x1.scale (2 ^ 8) = x1 := fun h => by
   have same : (x1.scale (2 ^ 8)).at 1 = x1.at 1 := by rw [h]
   exact absurd same (by decide +kernel)
 
-/-- spec 063 FR7: an inverse without its last factor, 8347681 (Algorithm 42, step 21), is refused both ways. -/
-theorem no_last_factor_is_refused : ¬ Inverts (Lattice.inverse zeta [1, 2, 4, 8, 16, 32, 64, 128]) := fun h =>
-  scaled_differs ((inverse_ntt x1).symm.trans (h.1 x1))
+/-- spec 063 FR7: an inverse without its last factor, 8347681 (Algorithm 42, step 21), is refused both ways: by `MlDsa.nttInverse_ntt`, and
+by `MlDsa.ntt_nttInverse`. -/
+theorem no_last_factor_is_refused : (¬ ∀ w, Lattice.inverse zeta [1, 2, 4, 8, 16, 32, 64, 128] (ntt w) = w) ∧
+    ¬ ∀ w, ntt (Lattice.inverse zeta [1, 2, 4, 8, 16, 32, 64, 128] w) = w :=
+  ⟨fun h => scaled_differs ((inverse_ntt x1).symm.trans (h x1)),
+    fun h => scaled_differs ((Lattice.transform_inverse [128, 64, 32, 16, 8, 4, 2, 1] zeta_opposite x1).symm.trans (h x1))⟩
 
 /-- What `MlDsa.ntt_mul` says of a product of T_q. -/
 def Multiplies (M : Poly → Poly → Poly) : Prop := ∀ a b, ntt (a.mul b) = M (ntt a) (ntt b)
@@ -159,6 +162,13 @@ def Bounded (R : Nat → ByteArray → Option Poly) : Prop := ∀ {eta rho f}, R
 
 /-- spec 063 FR7: ours does. -/
 theorem bounded_spec : Bounded rejBoundedPoly := rejBoundedPoly_short
+
+/-- spec 063 FR7: a sampler that gives 5 everywhere is refused, for η = 4. -/
+theorem fives_are_refused : ¬ Bounded fun _ _ => some (Vector.ofFn fun _ => 5) := fun h => by
+  obtain ⟨n, hn, eq⟩ := h (eta := 4) (rho := .empty) rfl 0 (by decide)
+  rw [Lattice.Poly.at_ofFn _ _ (by decide)] at eq
+  have := (size_lt_iff (b := 5) (by decide)).mpr ⟨n, by omega, eq⟩
+  exact absurd this (by decide +kernel)
 
 /-- What it rests on, `MlDsa.fromHalfByte_short`, says of CoeffFromHalfByte: what it gives is from -η to η. The kernel cannot sample a
 whole polynomial within the memory of a module, so the wrong version below is refused here, where it differs. -/

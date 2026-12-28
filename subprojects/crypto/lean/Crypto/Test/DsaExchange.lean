@@ -32,4 +32,28 @@ theorem accepting_nothing_is_refused : ¬ Verifies fun _ _ _ _ _ => false := fun
   obtain ⟨sigma, sig⟩ := Option.isSome_iff_exists.mp one
   exact Bool.false_ne_true (h bare_good keys sig)
 
+/-- spec 063 FR5: a verification that accepts everything passes `Verifies`; `MlDsa.verify_only_if` is what refuses it
+(`DsaLimits.accepting_any_bytes_is_refused`). -/
+theorem accepting_everything_passes : Verifies fun _ _ _ _ _ => true := fun _ _ _ => rfl
+
+/-- What `MlDsa.sign_eq_some_iff` says of signing: the signature of the first round that is not rejected, in the text's loop, which has no
+bound. -/
+def Signs (S : Params → ByteArray → ByteArray → ByteArray → ByteArray → Option ByteArray) : Prop :=
+  ∀ {P sk message context rnd sigma}, S P sk message context rnd = some sigma ↔ context.size ≤ 255 ∧ rnd.size = 32 ∧
+    ∃ secret A, Secret.decode P sk = some secret ∧ expandA P secret.rho = some A ∧
+      let mu := representative secret.tr (header context ++ message) (8 * (header context).size + 8 * message.size)
+      let round := fun m => attempt P A (secret.s1.map ntt) (secret.s2.map ntt) (secret.t0.map ntt) mu (H (secret.key ++ rnd ++ mu) 64) (m * P.l)
+      ∃ m, round m = some (some sigma) ∧ ∀ j < m, round j = some none
+
+/-- spec 063 FR15: ours does. -/
+theorem signs_exactly_spec : Signs fun P sk message context rnd => sign P sk message context rnd := sign_eq_some_iff
+
+/-- spec 063 FR15: signing that never signs is refused. -/
+theorem never_signing_is_refused : ¬ Signs fun _ _ _ _ _ => none := fun h => by
+  obtain ⟨⟨pk, sk⟩, keys⟩ := Option.isSome_iff_exists.mp (Option.isSome_of_isSome_bind signed)
+  have one := signed
+  rw [keys, Option.bind_some] at one
+  obtain ⟨sigma, sig⟩ := Option.isSome_iff_exists.mp one
+  exact Option.some_ne_none _ (h.mpr (signs_exactly_spec.mp sig)).symm
+
 end Crypto.Test.DsaExchange
