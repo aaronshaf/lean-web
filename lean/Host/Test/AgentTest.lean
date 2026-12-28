@@ -9,7 +9,7 @@ import Host.Test.Program
 Small programs in the notation that run on the exact model with the test host, by the kernel.
 -/
 
-namespace Host.Test.AgentCases
+namespace Host.Test.AgentTest
 open Ecma Ecma.Notation
 
 def text (s : Utf16) : Expr := .lit (.string s)
@@ -97,4 +97,4 @@ theorem waiting_cases :
     reports meeting [0, 1] = some [[0x61], [0x62], [0x63]] ∧ reports meeting [1, 0] = some [[0x61], [0x62], [0x63]] := by
   decide +kernel
 
-end Host.Test.AgentCases
+end Host.Test.AgentTest

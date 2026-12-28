@@ -647,4 +647,28 @@ theorem TestHost.cluster_step {P : Machine.Program} {C C' : Cluster (environment
   · have := (good_op alg args step σ s).follows s' hl
     exact ⟨this.valid, this.grows, this.clock⟩
 
+/-- spec 014 FR3, FR9: the choices that a run of the test host takes, and what they do. The result of a read is for the agent
+that waits for it, a time is never before the last one, and neither a random number nor what is collected of the garbage changes
+anything in the host. Every other choice is refused; which agent goes on is a choice of the cluster (`Cluster.step`). -/
+theorem choices_of_the_test_host {M : Model} {alg : AlgId} {args : List (Value M)} {step : Nat}
+    {σ σ' : M.Store} {s s' : State M} {answer} {ch : Choice} {v : Value M}
+    (h : (environment M).op alg args step σ s = .choose answer) (ha : answer ch = some (v, σ', s')) :
+    (∃ read path result, ch = .io read result ∧ s.reading = some (read, path) ∧ s'.reading = none) ∨
+      (∃ ns, ch = .now ns ∧ s.waiting.now ≤ ns ∧ s'.waiting.now = ns) ∨ (∃ bits, ch = .random bits ∧ s' = s) ∨
+      ∃ objs, ch = .collect objs ∧ s' = s := by
+  have := (good_op alg args _ _ _).choice _ h _ _ _ _ ha
+  cases ch with
+  | io read result => obtain ⟨⟨path, hp⟩, hr⟩ := this; exact .inl ⟨read, path, result, rfl, hp, hr⟩
+  | now ns => exact .inr (.inl ⟨ns, rfl, this⟩)
+  | random bits => exact .inr (.inr (.inl ⟨bits, rfl, this⟩))
+  | collect objs => exact .inr (.inr (.inr ⟨objs, rfl, this⟩))
+  | _ => exact this.elim
+
+/-- spec 014 FR3, FR9: `need` says exactly which choices an operation allows. So the runner, which gives an agent what it
+needs, never makes a choice that is refused, and an agent that needs something from others has no choice at all. -/
+theorem need_exact {M : Model} {alg : AlgId} {args : List (Value M)} {step : Nat} {σ : M.Store} {s : State M} {answer}
+    (h : (environment M).op alg args step σ s = .choose answer) (ch : Choice) :
+    (answer ch).isSome = (need alg args σ s).allows s ch :=
+  (good_op alg args step σ s).exact_ _ h ch
+
 end Host.Test
