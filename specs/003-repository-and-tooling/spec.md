@@ -93,6 +93,7 @@ slean-typescript/
 - **FR11 — Every check runs from a clean clone.** `git clone` then `cargo xtask fetch && cargo xtask full-check --landing` MUST work on a fresh Linux machine with only the pinned Rust and Lean toolchains installed (Node, Chromium, Firefox and WebKit are fetched by `xtask fetch` for the differential targets, at the version set's versions).
 - **FR12 — Version sets.** `versions.toml` MUST name version sets, each picking one version of every input in `external.toml`. `latest`, made of the default versions of FR7, MUST always exist and is what every command uses unless given `--versions <set>`. A user project MAY name a version set or override single inputs (`node = "22"`) in its configuration (spec 041 FR12).
 - **FR13 — A version is data, not a fork.** Adding a version of an input MUST add only that version's data and records: its transcription directory (spec 010 FR9, spec 020 FR1), its expectations files (spec 004 FR5), its release record where behavior is not data (spec 021 FR14, spec 053 FR7), and its entry in `external.toml`. Code MUST NOT compare version numbers outside those records. Moving a default to a newly published version is one commit that adds the version, makes it the default and updates the expectations it changes; an older version stays until a decision removes it. `cargo xtask versions --check` MUST build and test every listed version set.
+- **FR14 — Standards' text keeps its own license (DEC-6).** Text copied from a standard (the layout sidecars of spec 010, the standards' own sources) MUST live under `spec-data/<standard>/<version>/` with that standard's copyright notice and license in a `LICENSE.md` there, and nothing else in the repository MAY contain it. The README MUST say the repository is MIT except `spec-data/`.
 
 ## Verification plan
 
@@ -111,6 +112,7 @@ slean-typescript/
 | FR11 | `TODO xtask full-check --landing` on a fresh machine, monthly | integration |
 | FR12 | `TODO versions_toml_has_latest`, `TODO cli_takes_versions_flag` | unit |
 | FR13 | `TODO xtask versions --check`; `TODO no_version_checks_outside_records` | integration |
+| FR14 | `TODO xtask spec-data --check` (every version directory has its LICENSE.md); `review: README license line` | integration, review |
 
 ## Decision log
 
@@ -133,3 +135,7 @@ vjeux, Dec 28 2026: "do we need mathlib? if not, let's not use it. Just use the 
 ### DEC-5 — Latest published versions, side by side
 
 vjeux, Dec 28 2026: "pins: let's use the latest published version for each. Can we make it modular so that different versions can be swapped easily?" Defaults follow FR7, and versions live side by side as data (FR12, FR13). The WHATWG standards are living standards; their published versions are the Review Drafts the WHATWG publishes every six months.
+
+### DEC-6 — Standards' text under their own licenses
+
+The byte-for-byte round trip (spec 010 FR3) needs each standard's headings, notes and prose in the repository. That text stays under its standard's copyright notice and license, kept beside it in `spec-data/` (FR14), while everything the project writes is MIT, as vjeux chose. Proposed by the notation agent; coordinator's decision, Dec 28 2026.
