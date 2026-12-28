@@ -396,6 +396,10 @@ inductive Prim where
   | runningContext
   /-- “a new execution context” (§9.4) -/
   | newContext
+  /-- “a new ECMAScript code execution context” (§9.4). Its PrivateEnvironment is *null* until a step sets
+  it: that component is “*null* if there is no containing class”, and ExecuteModule (§16.2.1.7.3.2) never
+  sets it. -/
+  | newCodeContext
   /-- “`a`'s `b`”: the state component `b` of an execution context, such as LexicalEnvironment
   (§9.4) -/
   | component

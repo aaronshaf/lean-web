@@ -872,7 +872,8 @@ the i in $xs satisfying (i.[[$f]] is $v)
   the running execution context
 #newContext()
   a new execution context
-  a new ECMAScript code execution context {code}
+#newCodeContext()
+  a new ECMAScript code execution context
 #component($c, ~$n~)
   $c:single's $n
   the $n of $c:single {of}

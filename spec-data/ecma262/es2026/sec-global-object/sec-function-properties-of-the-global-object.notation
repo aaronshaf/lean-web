@@ -48,7 +48,7 @@ clause sec-performeval
       let privateEnv = null
     if strictEval is true then set varEnv = lexEnv
     if not #isSuspended(runningContext) then #suspend(runningContext)
-    let evalContext = #newContext()
+    let evalContext = #newCodeContext()
     set #component(evalContext, ~Function~) = null
     set #component(evalContext, ~Realm~) = evalRealm
     set #component(evalContext, ~ScriptOrModule~) = #component(runningContext, ~ScriptOrModule~)

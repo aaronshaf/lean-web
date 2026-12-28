@@ -47,7 +47,7 @@ clause sec-runtime-semantics-scriptevaluation
 
   operation ScriptEvaluation(scriptRecord: Script Record): normal(language value) | abrupt
     let globalEnv = scriptRecord.[[Realm]].[[GlobalEnv]]
-    let scriptContext = #newContext()
+    let scriptContext = #newCodeContext()
     set #component(scriptContext, ~Function~) = null
     set #component(scriptContext, ~Realm~) = scriptRecord.[[Realm]]
     set #component(scriptContext, ~ScriptOrModule~) = scriptRecord

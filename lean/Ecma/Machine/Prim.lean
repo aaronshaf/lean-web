@@ -1409,6 +1409,14 @@ def newContext (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value
     | (r, σ) => .ok (.record r) σ
   | _ => badArgs σ
 
+/-- The PrivateEnvironment of a context for ECMAScript code is “*null* if there is no containing class”
+(§9.4), whether a step says so or not. -/
+def newCodeContext (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [] => match M.alloc σ n%"execution context" [(n%"PrivateEnvironment", .null)] with
+    | (r, σ) => .ok (.record r) σ
+  | _ => badArgs σ
+
 /-- A field that must be there. -/
 def fieldOf (σ : M.Store) (r : Ref) (f : Name) : Res M (Value M) :=
   match M.field σ r f with
@@ -1564,6 +1572,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .newSharedDataBlock => dataBlocks
   | .runningContext => runningContext
   | .newContext => newContext
+  | .newCodeContext => newCodeContext
   | .component => component
   | .topScriptContext => topScriptContext
   | .currentRealm => currentRealm

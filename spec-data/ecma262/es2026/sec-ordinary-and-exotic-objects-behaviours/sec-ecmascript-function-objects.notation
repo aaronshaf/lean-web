@@ -20,7 +20,7 @@ clause sec-prepareforordinarycall
 
   operation PrepareForOrdinaryCall(F: ECMAScript function object, newTarget: Object | undefined): execution context
     let callerContext = #runningContext()
-    let calleeContext = #newContext()
+    let calleeContext = #newCodeContext()
     set #component(calleeContext, ~Function~) = F
     let calleeRealm = F.[[Realm]]
     set #component(calleeContext, ~Realm~) = calleeRealm

@@ -532,7 +532,7 @@ clause sec-source-text-module-record-initialize-environment
           perform ! env.InitializeBinding(in.[[LocalName]], namespace)
         else
           perform CreateImportBinding(env, in.[[LocalName]], resolution.[[Module]], resolution.[[BindingName]])
-    let moduleContext = #newContext()
+    let moduleContext = #newCodeContext()
     set #component(moduleContext, ~Function~) = null
     assert module.[[Realm]] is not undefined
     set #component(moduleContext, ~Realm~) = module.[[Realm]]
@@ -568,7 +568,7 @@ clause sec-source-text-module-record-initialize-environment
 clause sec-source-text-module-record-execute-module
 
   method ExecuteModule(optional capability: PromiseCapability Record): normal(~unused~) | throw for Source Text Module Record as module
-    let moduleContext = #newContext()
+    let moduleContext = #newCodeContext()
     set #component(moduleContext, ~Function~) = null
     set #component(moduleContext, ~Realm~) = module.[[Realm]]
     set #component(moduleContext, ~ScriptOrModule~) = module
@@ -646,7 +646,7 @@ clause sec-smr-Link
 clause sec-smr-Evaluate
 
   method Evaluate(): Promise for Synthetic Module Record as module
-    let moduleContext = #newContext()
+    let moduleContext = #newCodeContext()
     set #component(moduleContext, ~Function~) = null
     set #component(moduleContext, ~Realm~) = module.[[Realm]]
     set #component(moduleContext, ~ScriptOrModule~) = module
