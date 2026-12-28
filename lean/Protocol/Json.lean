@@ -289,5 +289,14 @@ def getD {α : Type} (name : String) (as : Json → Option α) (other : α) (j :
   | none => .ok other
   | some _ => j.get name as
 
+/-- An object that has no other fields than these, and none of them twice: one that nobody reads would say something in vain. -/
+def only (names : List String) : Json → Except String Unit
+  | .obj fields => match fields.find? fun field => !names.any (· = field.1) with
+    | some (name, _) => .error s!"`{name}` is not known"
+    | none => match names.find? fun name => 1 < fields.countP (·.1 = name) with
+      | some name => .error s!"`{name}` is there twice"
+      | none => .ok ()
+  | _ => .error "not an object"
+
 end Json
 end Protocol

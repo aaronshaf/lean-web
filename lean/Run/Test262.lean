@@ -263,9 +263,16 @@ def answer (P : Machine.Program) (prepared : Prepared p) (r : Request) : IO Answ
 
 /-! ## The command line -/
 
+/-- The ways to run a test. -/
+def modes : List String := ["strict", "non-strict", "module"]
+
+/-- The request that a JSON value asks. One that says something that this runner does not know is refused: it would do something
+else than it was asked. -/
 def readRequest (j : Json) : Except String Request := do
+  j.only ["test", "mode", "preludes", "steps", "canBlock", "parse"]
   let strings (j : Json) := j.arr?.bind (·.mapM Json.str?)
-  return { test := ← j.get "test" Json.str?, mode := ← j.get "mode" Json.str?,
+  let mode (j : Json) := j.str?.filter fun mode => modes.any (· = mode)
+  return { test := ← j.get "test" Json.str?, mode := ← j.get "mode" mode,
            preludes := ← j.get "preludes" strings, steps := ← j.get "steps" Json.nat?,
            canBlock := ← j.getD "canBlock" Json.bool? true, parse := ← j.getD "parse" Json.bool? false }
 
@@ -331,12 +338,16 @@ def main (args : List String) : IO UInt32 := do
     let P ← match program? p with
       | .ok P => pure P
       | .error why => return ← fail why
-    match args with
-    | ["--batch"] => Protocol.serveFrom [] (respond (p := p) P)
-    | args => match readArgs args { test := "" } with
-      | .error why => fail why
-      | .ok r =>
-        let a ← answer P (← prepare p P r.steps r.before) r
-        IO.println (toString a.toJson)
-        return 0
+    -- A file that a request names has to be there.
+    try match args with
+      | ["--batch"] => Protocol.serveFrom [] (respond (p := p) P)
+      | args => match readArgs args { test := "" } with
+        | .error why => fail why
+        | .ok r =>
+          let a ← answer P (← prepare p P r.steps r.before) r
+          IO.println (toString a.toJson)
+          return 0
+    catch why =>
+      IO.eprintln s!"lean-web-run: {(toString why).replace "\n" ""}"
+      return 2
   | _ => fail "no host"

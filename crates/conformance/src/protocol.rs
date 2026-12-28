@@ -2,10 +2,11 @@
 //! before a suite runs. Without them, a runner that answers wrongly in the same way every time would
 //! look like a suite that passes.
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, ensure};
 
 use crate::runner::{Answer, Completion, Limits, Outcome, Program, Request, Thrown, Worker};
 
@@ -100,8 +101,26 @@ const CASES: &[Case] = &[
     Case { name: "out of steps", steps: Some(1), completion: Completion::OutOfSteps, ..CASE },
 ];
 
-/// Ask every case, twice in one batch and once in the one-shot form, and say what is wrong. The files
-/// are written to `directory`.
+/// Requests that nobody can answer, each with what is wrong: `TEST` stands for a file that is there, and `NONE` for one that is
+/// not. The runner ends with 2 and one line that says why, and answers nothing.
+const REFUSED: &[(&str, &str)] = &[
+    ("no JSON", r#"{"test": "TEST""#),
+    ("no steps", r#"{"test": "TEST", "mode": "strict", "preludes": []}"#),
+    ("a mode that nobody knows", r#"{"test": "TEST", "mode": "sloppy", "preludes": [], "steps": 9000000}"#),
+    (
+        "a key that nobody knows",
+        r#"{"test": "TEST", "mode": "strict", "preludes": [], "steps": 9000000, "timeout": 1}"#,
+    ),
+    (
+        "a key twice",
+        r#"{"test": "TEST", "mode": "strict", "preludes": [], "steps": 9000000, "test": "NONE"}"#,
+    ),
+    ("no such test", r#"{"test": "NONE", "mode": "strict", "preludes": [], "steps": 9000000}"#),
+    ("no such prelude", r#"{"test": "TEST", "mode": "strict", "preludes": ["NONE"], "steps": 9000000}"#),
+];
+
+/// Ask every case, twice in one batch and once in the one-shot form, then what has to be refused, and say what is wrong. The
+/// files are written to `directory`.
 pub fn check(batch: &Program, limits: Limits, directory: &Path) -> Result<Vec<String>> {
     std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
     let mut worker = Worker::new(batch.clone(), limits);
@@ -130,7 +149,29 @@ pub fn check(batch: &Program, limits: Limits, directory: &Path) -> Result<Vec<St
             Err(why) => wrong.push(format!("{}: on its own: {why:#}", case.name)),
         }
     }
+    let there = &requests[0].test;
+    for (name, request) in REFUSED {
+        let request = request.replace("TEST", there).replace("NONE", &format!("{there}.none"));
+        if let Err(why) = refuse(batch, &request) {
+            wrong.push(format!("{name}: {why:#}"));
+        }
+    }
     Ok(wrong)
+}
+
+/// Whether the runner refuses a request.
+fn refuse(batch: &Program, request: &str) -> Result<()> {
+    let mut command = Command::new(&batch.path);
+    command.args(&batch.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut runner = command.spawn().with_context(|| format!("running {}", batch.path.display()))?;
+    // It may be gone before it has read everything.
+    let _ = writeln!(runner.stdin.take().context("it has no input")?, "{request}");
+    let out = runner.wait_with_output()?;
+    let said = String::from_utf8_lossy(&out.stderr);
+    ensure!(out.status.code() == Some(2), "it ends with {}, not with 2", out.status);
+    ensure!(out.stdout.is_empty(), "it answers `{}`", String::from_utf8_lossy(&out.stdout).trim_end());
+    ensure!(said.trim_end().lines().count() == 1, "it does not say why in one line: `{}`", said.trim_end());
+    Ok(())
 }
 
 /// Write the files of a case, and the request for it.
@@ -216,6 +257,25 @@ mod tests {
         let is_wrong = |case: &Case| wrong.iter().any(|w| w.starts_with(&format!("{}: ", case.name)));
         let right: Vec<&str> = CASES.iter().filter(|c| !is_wrong(c)).map(|c| c.name).collect();
         assert_eq!(right, ["nothing"], "{wrong:#?}");
+        // It refuses nothing.
+        assert!(REFUSED.iter().all(|(name, _)| wrong.iter().any(|w| w.starts_with(&format!("{name}: ")))));
+    }
+
+    /// spec 004 FR18: a runner refuses what nobody can answer: it ends with 2, says why in one line and answers nothing. One
+    /// that does anything else is found.
+    #[test]
+    fn what_nobody_can_answer_is_refused() {
+        let runner = |script: &str| Program { path: "sh".into(), args: vec!["-c".into(), script.into()] };
+        assert!(refuse(&runner("echo why >&2; exit 2"), "{}").is_ok());
+        for script in [
+            "exit 2",
+            "echo why >&2",
+            "echo why >&2; exit 1",
+            "echo why >&2; echo '{}'; exit 2",
+            "echo why >&2; echo how >&2; exit 2",
+        ] {
+            assert!(refuse(&runner(script), "{}").is_err(), "{script}");
+        }
     }
 
     /// spec 004 FR18, spec 002 FR13: a program that ends otherwise than it should is reported with what

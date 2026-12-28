@@ -35,6 +35,21 @@ theorem request_cases :
     ways (readArgs ["a.js"] { test := "" }) = some ("non-strict", true, 100000000) := by
   decide +kernel
 
+/-- spec 004 FR18: a request is refused that says something the runner does not know, for the runner would do something else than it
+was asked: a key, a mode, or a value of the wrong kind. So is one that lacks something or says it twice, and what is no
+object. -/
+theorem unknown_requests_are_refused :
+    ["{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": [], \"steps\": 7, \"canblock\": false}",
+      "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": [], \"steps\": 7, \"\": 1}",
+      "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": [], \"steps\": 7, \"test\": \"b.js\"}",
+      "{\"test\": \"a.js\", \"mode\": \"sloppy\", \"preludes\": [], \"steps\": 7}",
+      "{\"test\": \"a.js\", \"mode\": \"\", \"preludes\": [], \"steps\": 7}",
+      "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": \"b.js\", \"steps\": 7}",
+      "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": [], \"steps\": -7}",
+      "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": []}", "{\"mode\": \"strict\", \"preludes\": [], \"steps\": 7}", "{}", "[]",
+      "7", ""].all (fun line => (ways (asked line)).isNone) = true := by
+  decide +kernel
+
 /-- What runs before the test of a request, and whether the test is only parsed. -/
 def before (r : Except String Request) : Option (List String × Bool) := r.toOption.map fun r => (r.before, r.parse)
 
