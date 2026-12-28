@@ -70,7 +70,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR13 | `TODO xtask mutate` | integration |
 | FR14 | `xtask conformance --report`; `scoreboard_counts_and_compares`, `the_scoreboard_needs_the_whole_suite`, `another_runner_has_its_own_log` | integration, unit |
 | FR15 | `xtask versions --check` (runs the suites with every listed set, each with its own expectations) | conformance |
-| FR16 | `test262_features_skipped_by_edition`, `skip_list_names_known_features`; `review: reasons in expectations files` | unit, review |
+| FR16 | `test262_features_skipped_by_edition`, `skip_list_names_known_features`, `explanations_of_expectations_exist`; `review: reasons in expectations files` | unit, review |
 | FR17 | `unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip) | unit |
 | FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `answers_are_not_shifted`, `harness_errors_are_crashes`; `runner_protocol_cases`; `xtask conformance test262` (it first asks the runner small programs with known answers, in the batch and one-shot forms, twice, with failing preludes among them, and runs nothing if one is wrong) | unit, integration |
 

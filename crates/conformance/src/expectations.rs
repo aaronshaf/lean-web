@@ -108,8 +108,10 @@ impl Expectations {
              # (spec 004 FR4, FR5). `cargo xtask conformance {suite} --update` writes this file from a run;\n\
              # a commit that adds a line says why in its message.\n#\n\
              # <status> <test> [<modes>]: <why>\n\
-             # <status> <test> [<modes>] (<page or requirement that explains it>): <why>\n#\n\
-             # An explanation is written by hand. It stays as long as the run says the same.\n\n"
+             # <status> <test> [<modes>] (<what explains it>): <why>\n#\n\
+             # What explains a run is a page of this repository, a requirement, or `after <version>` for a test\n\
+             # of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the\n\
+             # run says the same.\n\n"
         );
         for slice in &self.slices {
             text.push_str(&format!("run {slice}\n"));

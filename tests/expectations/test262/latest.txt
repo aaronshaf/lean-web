@@ -3,9 +3,11 @@
 # a commit that adds a line says why in its message.
 #
 # <status> <test> [<modes>]: <why>
-# <status> <test> [<modes>] (<page or requirement that explains it>): <why>
+# <status> <test> [<modes>] (<what explains it>): <why>
 #
-# An explanation is written by hand. It stays as long as the run says the same.
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
 
 run built-ins/Promise/prototype/then
 run language/expressions/addition

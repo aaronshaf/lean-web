@@ -1,6 +1,6 @@
 //! The rules on the files of the repository (spec 002 FR2, spec 003 FR5, FR8, FR13, FR14).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result};
 use versions::Versions;
@@ -25,28 +25,32 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     let mut findings = check(tree);
     findings.extend(check_spec_data(tree).0);
     findings.extend(check_versions(tree, &names));
-    findings.extend(check_expectations(tree));
+    let sets = versions.sets().map(|set| (set.name, set.picks().map(|(_, version, _)| version).collect()));
+    findings.extend(check_expectations(tree, &sets.collect()));
     Ok(findings)
 }
 
-/// Every expectations file can be read, and what explains a run in one is there: a page of this repository,
-/// or a requirement, which `spec-check` finds (spec 004 FR5).
-fn check_expectations(tree: &Tree) -> Vec<Finding> {
+/// Every expectations file can be read, and what explains a run in one holds (spec 004 FR5, FR16): a page of
+/// this repository, a requirement, which `spec-check` finds, or `after <version>`, for a test of what came
+/// after a version that the file's version set picks. With a newer version in the set, such a line has to go.
+fn check_expectations(tree: &Tree, sets: &BTreeMap<&str, BTreeSet<&str>>) -> Vec<Finding> {
     let mut findings = Vec::new();
     for (path, text) in tree.under("tests/expectations/", ".txt") {
+        let set = path.rsplit('/').next().and_then(|name| name.strip_suffix(".txt")).unwrap_or_default();
+        let picks = |version: &str| sets.get(set).is_some_and(|picked| picked.contains(version));
+        let holds = |why: &str| {
+            tree.files.contains_key(why)
+                || why.strip_prefix("after ").is_some_and(picks)
+                || citations::citations(why).iter().any(|c| c.item.is_some())
+        };
         match conformance::Expectations::read(text) {
             Err(why) => findings.push(Finding::new(path, 0, format!("cannot be read: {why:#}"))),
             Ok(expected) => {
-                let is_there = |page: &str| {
-                    tree.files.contains_key(page)
-                        || citations::citations(page).iter().any(|c| c.item.is_some())
-                };
-                for page in expected.explanations().into_iter().filter(|page| !is_there(page)) {
-                    findings.push(Finding::new(
-                        path,
-                        0,
-                        format!("is explained by `{page}`, which is not there"),
-                    ));
+                for why in expected.explanations().into_iter().filter(|why| !holds(why)) {
+                    let message = format!(
+                        "explains a run by `{why}`, which is no page that is there, no requirement, and not `after` a version of the set `{set}`"
+                    );
+                    findings.push(Finding::new(path, 0, message));
                 }
             }
         }
@@ -200,21 +204,26 @@ mod tests {
         assert_eq!(found(check(&tree)), ["lean/Ecma/Gen/A.lean"]);
     }
 
-    /// spec 004 FR5: an expectations file that cannot be read is refused, and so is an explanation that is
-    /// neither a page nor a requirement.
+    /// spec 004 FR5, FR16: an expectations file that cannot be read is refused, and so is an explanation that
+    /// is no page, no requirement and not `after` a version of the file's own set.
     #[test]
     fn explanations_of_expectations_exist() {
         let requirement = "fail a.js [strict] (§ 901 FR1): x".replace('§', "spec");
+        let sets = [("latest", ["es2026"]), ("older", ["es2025"])].map(|(set, picks)| (set, picks.into()));
+        let sets = BTreeMap::from(sets);
         for (line, refused) in [
             ("fail a.js [strict] (docs/a.md): x", false),
             (requirement.as_str(), false),
             ("fail a.js [strict]: x", false),
+            ("fail a.js [strict] (after es2026): x", false),
+            ("fail a.js [strict] (after es2025): x", true),
+            ("fail a.js [strict] (after): x", true),
             ("fail a.js [strict] (docs/b.md): x", true),
             ("fail a.js [strict] (a gap in the standard): x", true),
             ("fails a.js [strict]: x", true),
         ] {
             let tree = Tree::of(&[("tests/expectations/suite/latest.txt", line), ("docs/a.md", "")]);
-            assert_eq!(check_expectations(&tree).len(), usize::from(refused), "{line}");
+            assert_eq!(check_expectations(&tree, &sets).len(), usize::from(refused), "{line}");
         }
     }
 
