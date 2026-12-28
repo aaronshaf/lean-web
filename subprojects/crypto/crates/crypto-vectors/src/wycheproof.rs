@@ -50,45 +50,49 @@ const NOT_YET: &[(&str, &str)] = &[
     ("hpke_", "HPKE is not there yet"),
     ("json_web_", "the formats of keys are not there yet"),
     ("kmac", "KMAC is not there yet"),
+    ("aria_", "ARIA is not there yet (spec 063 FR19)"),
+    ("camellia_", "Camellia is not there yet (spec 063 FR19)"),
+    ("sm4_", "SM4 is not there yet (spec 063 FR19)"),
+    ("hmac_sm3", "SM3 is not there yet (spec 063 FR19)"),
+    ("aes_ccm", "AES in CCM mode is not there yet (spec 063 FR19)"),
+    ("aes_xts", "AES in XTS mode is not there yet (spec 063 FR19)"),
+    ("aes_gcm_siv", "AES-GCM-SIV is not there yet (spec 063 FR19)"),
+    ("aes_siv_cmac", "AES-SIV is not there yet (spec 063 FR19)"),
+    ("aead_aes_siv_cmac", "AES-SIV is not there yet (spec 063 FR19)"),
+    ("aes_cmac", "CMAC is not there yet (spec 063 FR19)"),
+    ("aes_kwp", "key wrap with padding is not there yet (spec 063 FR19)"),
+    ("dsa_", "DSA is not there yet (spec 063 FR19)"),
+    ("ecdh_brainpool", "the curves are not there yet (spec 063 FR19)"),
+    ("ecdh_secp224r1", "the curves are not there yet (spec 063 FR19)"),
+    ("ecdh_secp256k1", "the curves are not there yet (spec 063 FR19)"),
+    ("ecdh_sect", "the curves are not there yet (spec 063 FR19)"),
+    ("ecdsa_brainpool", "the curves are not there yet (spec 063 FR19)"),
+    ("ecdsa_secp160", "the curves are not there yet (spec 063 FR19)"),
+    ("ecdsa_secp192", "the curves are not there yet (spec 063 FR19)"),
+    ("ecdsa_secp224", "the curves are not there yet (spec 063 FR19)"),
+    ("ecdsa_secp256k1", "the curves are not there yet (spec 063 FR19)"),
+    ("pbes2_", "encrypted private keys are not there yet (spec 063 FR19)"),
+    ("siphash_2_4", "SipHash is not there yet (spec 063 FR19)"),
+    ("siphashx_2_4", "SipHash is not there yet (spec 063 FR19)"),
 ];
 
-/// The files whose algorithms are not in spec 063: no pinned browser uses them with its default settings (DEC-3).
+/// The files whose algorithms nothing in scope reaches (spec 063 DEC-3).
 const LEFT_OUT: &[&str] = &[
     "a128cbc_hs256",
     "a192cbc_hs384",
     "a256cbc_hs512",
-    "aead_aes_siv_cmac",
     "aegis",
-    "aes_ccm",
-    "aes_cmac",
     "aes_eax",
     "aes_ff1_",
-    "aes_gcm_siv",
-    "aes_kwp",
-    "aes_siv_cmac",
-    "aes_xts",
-    "aria_",
     "ascon",
     "bls_",
     "c2sp_chunked_encryption_",
-    "camellia_",
-    "dsa_",
-    "ecdh_brainpool",
-    "ecdh_secp224r1",
-    "ecdh_secp256k1",
-    "ecdh_sect",
-    "ecdsa_brainpool",
-    "ecdsa_secp160",
-    "ecdsa_secp192",
-    "ecdsa_secp224",
-    "ecdsa_secp256k1",
-    "hmac_sm3",
     "morus",
-    "pbes2_",
     "ristretto255_",
     "seed_",
-    "siphash",
-    "sm4_",
+    "siphash_1_3",
+    "siphash_4_8",
+    "siphashx_4_8",
     "vmac_",
     "xchacha20_",
 ];
@@ -106,7 +110,7 @@ fn what(name: &str) -> Option<Use<Reader>> {
     LEFT_OUT
         .iter()
         .any(|start| file.starts_with(start))
-        .then_some(Use::LeftOut("the algorithm is not in spec 063 (DEC-3)"))
+        .then_some(Use::LeftOut("nothing in scope reaches the algorithm (spec 063 DEC-3)"))
 }
 
 fn sorted(inputs: &Inputs) -> Result<Sorted<Reader>> {
