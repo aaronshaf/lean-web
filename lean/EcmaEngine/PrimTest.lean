@@ -58,6 +58,13 @@ def callWith (id behaviour : Name) (args : List Expr) : Alg := alg id [] [
   .let_ 2 n%"result" (.prim .evaluateBuiltin [var n%"F", none_, .list args, none_]),
   .return_ 3 (.field (var n%"result") n%"Value")]
 
+/-- An operation that returns Completion Records, and returns an alias that holds one: “Return _R_.” -/
+def returnsRecord : Alg :=
+  { alg n%"ReturnsRecord" [] [
+      .let_ 1 n%"R" (.call n%"Seven" []),
+      .return_ 2 (var n%"R")] with completion := true }
+def seven : Alg := { alg n%"Seven" [] [.return_ 1 (num 7)] with completion := true }
+
 /-- A generator's body: it gives 1 to whoever resumes it, then what it was resumed with plus 1, and returns 9. The
 context that runs it is on the stack while it runs (§27.5.3). -/
 def body : List Notation.Step := [
@@ -142,7 +149,7 @@ def parser : ParserOps where
     | false, _ => .error (.unsupported goal)
 
 def primProgram : Machine.Program :=
-  lower { algs := .ofEntries (([restThenOne, optional, generator, wrongCaller,
+  lower { algs := .ofEntries (([restThenOne, optional, returnsRecord, seven, generator, wrongCaller,
     callWith n%"Rest0" n%"%RestThenOne%" [], callWith n%"Rest1" n%"%RestThenOne%" [num 5],
     callWith n%"Rest3" n%"%RestThenOne%" [num 3, num 4, num 5],
     callWith n%"Missing" n%"%Optional%" [], callWith n%"Undefined" n%"%Optional%" [none_],
@@ -173,6 +180,9 @@ theorem missing_arguments :
 theorem rest_leaves_the_last :
     result n%"Rest0" = some (-1) ∧ result n%"Rest1" = some 5 ∧ result n%"Rest3" = some 205 := by
   decide +kernel
+
+/-- spec 011 FR4 (§5.2.4.4, §14.12.4): an alias that holds a Completion Record is returned as that record. -/
+example : outcomeOf primProgram 100 n%"ReturnsRecord" [] = .other 3 := by decide +kernel
 
 /-- spec 011 FR2: numbers in text (§19.2.5), UTF-8 (§19.2.6), and what no engine has to agree on has no answer. -/
 theorem text_primitives :

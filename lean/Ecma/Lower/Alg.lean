@@ -16,7 +16,8 @@ explicit here:
 * **The implicit NormalCompletion** (§5.2.4.4): in an algorithm "declared to return a Completion Record, and
   within all built-in functions, the returned value is first passed to NormalCompletion", unless the step
   returns "the result of applying Completion, NormalCompletion, ThrowCompletion, or ReturnCompletion" or "the
-  result of constructing a Completion Record".
+  result of constructing a Completion Record". A few steps return an alias that holds a Completion Record
+  ("Return _R_.", §14.12.4), which the clause calls an editorial error; what they mean is that record.
 * **"such that"**: a search through a List is a loop, and the element it finds has its alias afterwards.
 
 Jumps are relative, so the code of a step does not depend on where it stands.
@@ -621,7 +622,7 @@ def lowerStep (c : Ctx) : Step → L (List Op)
             loopOf p [] (fun skip => [.next (c.slot (.alias x)) rest skip]) body, s)
   | .return_ p e, s => match lowerExpr c e s with
     | (q, s) => match c.wrap && !isMarked e with
-      | true => (ops p (q.code ++ [.ret (completionOf n%"normal" q.result)]), s)
+      | true => (ops p (q.code ++ [.ret (.asCompletion q.result)]), s)
       | false => (ops p (q.code ++ [.ret q.result]), s)
   | .throw_ p error, s =>
     (ops p [.ret (completionOf n%"throw" (.prim .newError [.lit (.enum error)]))], s)

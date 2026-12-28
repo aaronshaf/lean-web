@@ -33,7 +33,7 @@ theorem lower_shorthands :
     code [.throw_ 1 n%"TypeError"] =
       [(1, .ret (completionOf n%"throw" (.prim .newError [.lit (.enum n%"TypeError")])))] ∧
     -- a returned value is passed to NormalCompletion where Completion Records are returned (§5.2.4.4)
-    code (wrap := true) [.return_ 1 x] = [(1, .ret (completionOf n%"normal" (.var 0)))] ∧
+    code (wrap := true) [.return_ 1 x] = [(1, .ret (.asCompletion (.var 0)))] ∧
     -- unless the step marks it as a Completion Record (§5.2.4.4)
     code (wrap := true) [.return_ 1 (.call n%"Completion" [x])] =
       [(1, .call 2 (.alg n%"Completion") [.var 0]), (1, .ret (.var 2))] ∧
@@ -41,7 +41,7 @@ theorem lower_shorthands :
     -- NormalCompletion (§5.2.4.4, the note on `?`)
     code (wrap := true) [.return_ 1 (.returnIfAbrupt (.call n%"F" [x]))] =
       [(1, .call 2 (.alg n%"F") [.var 0]), (1, .returnIfAbrupt 2 (.var 2)),
-        (1, .ret (completionOf n%"normal" (.var 2)))] :=
+        (1, .ret (.asCompletion (.var 2)))] :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- spec 011 FR4: nested calls go left to right, inside out, and what is on the left of a call is read before
