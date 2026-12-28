@@ -1,0 +1,29 @@
+# An `await` or `yield` in the initializer of a class field
+
+**Clause**: ES2026 §15.7 Class Definitions, the production of |FieldDefinition|, with §15.7.10 ClassFieldDefinitionEvaluation, §27.5.3.6 GeneratorYield and §27.7.5.3 Await.
+
+**What the text says.** The grammar hands the parameters `Yield` and `Await` on to a field's initializer:
+
+> FieldDefinition[Yield, Await] : ClassElementName[?Yield, ?Await] Initializer[+In, ?Yield, ?Await] opt
+
+So `x = await p` is a field of a class in an async function, and `x = yield 1` one in a generator. No early error is against them: the rules for |FieldDefinition| are about `arguments` and `super()`.
+
+The initializer is evaluated when an object is made, by a function of its own:
+
+> Let _initializer_ be OrdinaryFunctionCreate(%Function.prototype%, _sourceText_, _formalParameterList_, |Initializer|, ~non-lexical-this~, _env_, _privateEnv_).
+
+**The problem.** That function is neither async nor a generator, so there is nothing that `await` or `yield` could suspend. GeneratorYield starts with an assertion that fails there, “_genContext_ is the execution context of a generator”, and Await suspends the context of the initializer, which nothing resumes in the way the steps around it expect.
+
+**A program.**
+
+```js
+function* g() { return class { x = yield 1; }; }
+const C = g().next().value;
+new C();
+```
+
+**What the transcription does.** The transcription follows the text, and so does the parser: the program is accepted, and the run stops at the assertion in GeneratorYield (or in Await, for an async function) when the object is made.
+
+**What engines do.** Node 26.15.1 (V8 14.6) reads the initializer as if the grammar said `Initializer[+In, ~Yield, ~Await]`. `x = await 1` in an async function and `x = yield 1` in a generator are each a *SyntaxError*. In a script, `x = await` refers to a variable called `await`, also in an async function. test262 asks for the same in `staging/sm/fields/await-identifier-script.js`, whose first part the text refuses: with `Await` handed on, `await` alone is no expression.
+
+**Known elsewhere.** [tc39/ecma262#2437](https://github.com/tc39/ecma262/issues/2437) reports the production and proposes `Initializer[+In, ~Yield, ~Await]`; [#3333](https://github.com/tc39/ecma262/issues/3333) is about the same. Both are open.
