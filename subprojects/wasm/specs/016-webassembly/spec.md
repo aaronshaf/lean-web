@@ -221,7 +221,7 @@ end Embed
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO the_reader_agrees_with_the_official_tool` (the printed internal form of the 37 files, byte for byte); `TODO xtask gen --check` (every formula of the published pages; every quoted clause); `TODO every_definition_is_generated_or_listed`; `TODO the_indices_of_the_document_are_covered` | integration, unit |
+| FR1 | `xtask gen --check` (the internal form of the 37 files, printed, is what the official tool prints, byte for byte); `notation_is_resolved_by_types`; `types_depend_on_values`; `definitions_are_ordered_and_doubled`; `wrong_texts_are_refused`; `TODO xtask gen --check` (every formula of the published pages; every quoted clause); `TODO every_definition_is_generated_or_listed`; `TODO the_indices_of_the_document_are_covered` | integration, unit |
 | FR2 | `TODO suite wasm/core` (`assert_malformed` of both formats); `TODO suite wasm/custom`; `TODO theorem Wasm.Binary.decode_spec`; `TODO theorem Wasm.Text.parse_spec` | conformance, proof |
 | FR3 | `TODO nan_results_are_allowed_sets`; `TODO relaxed_simd_per_profile`; `TODO growth_is_a_choice`; `TODO profile_answers_are_allowed` (each field of each profile picks from its allowed set); `TODO xtask profiles` (each profile against its engine) | unit, integration |
 | FR4 | `TODO features_follow_the_version_set`; `TODO profiles_refuse_what_their_engines_lack` | unit |

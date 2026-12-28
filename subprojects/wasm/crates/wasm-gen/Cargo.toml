@@ -1,0 +1,19 @@
+[package]
+name = "wasm-gen"
+description = "The core language of WebAssembly in Lean, from its SpecTec source, and the checks of what was read (spec 016 FR1)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Wasm/Gen/"
+
+[dependencies]
+anyhow.workspace = true
+spectec = { path = "../spectec" }
+versions.workspace = true
+
+[lints]
+workspace = true
