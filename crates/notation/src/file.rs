@@ -25,6 +25,9 @@ pub enum Kind {
     Numeric,
     /// A host-defined abstract operation. Steps under it are its default implementation.
     Host,
+    /// The steps a standard gives to a host-defined operation that another one declares: HTML defines
+    /// HostPromiseRejectionTracker.
+    Definition,
     /// An implementation-defined abstract operation, without steps.
     Implementation,
     /// A syntax-directed operation; its rules follow.
@@ -44,6 +47,7 @@ pub const KINDS: &[(Kind, &str, &str)] = &[
     (Kind::Operation, "operation", "abstract operation"),
     (Kind::Numeric, "numeric operation", "numeric method"),
     (Kind::Host, "host operation", "host-defined abstract operation"),
+    (Kind::Definition, "definition", ""),
     (Kind::Implementation, "implementation operation", "implementation-defined abstract operation"),
     (Kind::Sdo, "sdo", "sdo"),
     (Kind::Method, "method", "concrete method"),

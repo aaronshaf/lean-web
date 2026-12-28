@@ -302,6 +302,7 @@ pub fn step(term: &Term) -> String {
         ("steps", [steps]) => joined(steps, "; ", step),
         ("if", [condition]) => format!("if {} then", cond(condition)),
         ("ifthen", [condition, then]) => format!("if {} then {}", cond(condition), step(then)),
+        ("ifthrows", [call, alias]) => format!("if {} throws {} then", expr(call), name(alias)),
         ("ifthenelse", [condition, then, other]) => {
             format!("if {} then {} else {}", cond(condition), step(then), step(other))
         }
@@ -314,6 +315,12 @@ pub fn step(term: &Term) -> String {
         ("repeat" | "break" | "continue" | UNTRANSCRIBED, []) => head.to_string(),
         ("anyorder", []) => "in any order".to_string(),
         ("foreach", [alias, list]) => format!("for each {} in {}", name(alias), expr(list)),
+        ("foreachif", [alias, list, condition]) => {
+            format!("for each {} in {} satisfying ({})", name(alias), expr(list), cond(condition))
+        }
+        ("foreachpair", [key, value, map]) => {
+            format!("for each ({}, {}) in {}", name(key), name(value), expr(map))
+        }
         _ => unreachable!("not a step: {term:?}"),
     }
 }
@@ -414,6 +421,7 @@ const STEPS: &[&str] = &[
     "if",
     "ifthen",
     "ifthenelse",
+    "ifthrows",
     "elseif",
     "elseifthen",
     "else",
@@ -423,6 +431,8 @@ const STEPS: &[&str] = &[
     "repeat",
     "anyorder",
     "foreach",
+    "foreachif",
+    "foreachpair",
     "break",
     "continue",
 ];

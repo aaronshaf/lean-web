@@ -125,7 +125,7 @@ fn token(rest: &str, fresh: bool) -> Result<(Tok, usize)> {
         return Ok((Tok::Intrinsic(text), len));
     }
     if let Some((text, len)) = between(rest, "[[", "]]")
-        && text.chars().all(|c| c.is_ascii_alphanumeric() || "$%.@".contains(c))
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || "$%.@ -".contains(c))
     {
         return Ok((Tok::Field(text), len));
     }

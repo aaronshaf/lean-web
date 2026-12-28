@@ -65,6 +65,8 @@ struct Operation {
 struct Tables {
     productions: Vec<String>,
     algs: Vec<String>,
+    /// Definitions of host-defined operations that another standard declares.
+    fills: Vec<String>,
     operations: BTreeMap<String, Operation>,
     rules: Vec<Rule>,
     /// By alternative.
@@ -210,12 +212,20 @@ pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> R
         let doc = "Functions whose steps the standard gives in a sentence.".to_string();
         clauses.push(add("Clauses", "SimpleFunctions", "Ecma.Notation.Program", doc, &code));
     }
-    let mut imports = vec!["Ecma.Notation.NameMap".to_string()];
-    imports.extend(grammars);
-    let body = production_table(&tables)?;
-    let doc = format!("The table of the productions of {}.", target.title);
-    files.insert("Productions.lean".to_string(), module(&imports, &doc, target.namespace, &body));
-    let mut imports = vec![format!("{}.Productions", target.namespace)];
+    // Only a language has a grammar.
+    let grammar = !tables.productions.is_empty();
+    if grammar {
+        let mut imports = vec!["Ecma.Notation.NameMap".to_string()];
+        imports.extend(grammars);
+        let body = production_table(&tables)?;
+        let doc = format!("The table of the productions of {}.", target.title);
+        let text = module(&imports, &doc, target.namespace, &body);
+        files.insert("Productions.lean".to_string(), text);
+    }
+    let mut imports = vec!["Ecma.Notation.Program".to_string()];
+    if grammar {
+        imports = vec![format!("{}.Productions", target.namespace)];
+    }
     imports.extend(clauses);
     let body = program(target, book, &writer, &tables, realm.as_ref())?;
     let doc = format!("The tables of {}, and its program.", target.title);
@@ -289,7 +299,10 @@ fn clause_code(
                             }
                         }
                         ensure!(!tables.algs.contains(&id), "{id} is defined twice");
-                        tables.algs.push(id);
+                        match header.kind {
+                            Kind::Definition => tables.fills.push(id),
+                            _ => tables.algs.push(id),
+                        }
                     }
                 }
             }
@@ -529,17 +542,30 @@ fn program(
         .map(|(kind, slots)| (kind.clone(), Code::List(slots.iter().map(|slot| name(slot)).collect())));
     let doc = "The internal slots that objects of a kind are created with.";
     define("slots", "NameMap (List Name)", doc, &table(slots.collect()), &mut out);
-    let doc = "The well-known intrinsic objects, by name.";
-    let intrinsics = realm.map_or(atom(".leaf"), |realm| realm.intrinsics.clone());
-    define("intrinsics", "NameMap Intrinsic", doc, &intrinsics, &mut out);
-    let doc = "The properties of the global object.";
-    let globals = realm.map_or(Code::List(vec![]), |realm| realm.globals.clone());
-    define("globals", "List PropertyDef", doc, &globals, &mut out);
-    let symbols = Code::List(tables.symbols.iter().map(|s| name(s)).collect());
-    define("symbols", "List Name", "The well-known symbols.", &symbols, &mut out);
+    if let Some(realm) = realm {
+        let doc = "The well-known intrinsic objects, by name.";
+        define("intrinsics", "NameMap Intrinsic", doc, &realm.intrinsics, &mut out);
+        let doc = "The properties of the global object.";
+        define("globals", "List PropertyDef", doc, &realm.globals, &mut out);
+        let symbols = Code::List(tables.symbols.iter().map(|s| name(s)).collect());
+        define("symbols", "List Name", "The well-known symbols.", &symbols, &mut out);
+    }
     let doc = format!("{}: what is transcribed of it.", target.title);
-    let fields = "{ productions, algs, sdos, earlyErrors, schemas, objects, slots, tables, symbols, intrinsics,\n    globals }";
-    define("program", "Program", &doc, &atom(fields), &mut out);
+    let mut fields = "algs, sdos, earlyErrors, schemas, objects, slots, tables".to_string();
+    if !tables.productions.is_empty() {
+        fields = format!("productions, {fields}");
+    }
+    if realm.is_some() {
+        fields += ", symbols,\n    intrinsics, globals";
+    }
+    if !tables.fills.is_empty() {
+        let doc = "Definitions of host-defined operations that another standard declares.";
+        let fills = tables.fills.iter().map(|id| atom(definition(id))).collect();
+        define("fills", "List Alg", doc, &Code::List(fills), &mut out);
+        fields += ", fills";
+    }
+    let fields = atom(format!("{{ {fields} }}"));
+    define("program", "Program", &doc, &fields, &mut out);
     Ok(out)
 }
 

@@ -179,10 +179,9 @@ pub fn module(imports: &[String], doc: &str, namespace: &str, body: &str) -> Str
     for import in imports {
         let _ = writeln!(out, "import {import}");
     }
-    let _ = write!(
-        out,
-        "\n/-! {doc} -/\n\nnamespace {namespace}\n\nopen Ecma.Notation\n{body}\nend {namespace}\n"
-    );
+    let opened = if namespace.starts_with("Ecma.") { "Ecma.Notation" } else { "Ecma Ecma.Notation" };
+    let _ =
+        write!(out, "\n/-! {doc} -/\n\nnamespace {namespace}\n\nopen {opened}\n{body}\nend {namespace}\n");
     out
 }
 

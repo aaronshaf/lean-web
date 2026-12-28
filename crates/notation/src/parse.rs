@@ -710,6 +710,18 @@ impl Parser {
                 continue;
             }
             self.at += name.split(' ').count();
+            if first == "if" && second.is_none() {
+                // `if Op(x) throws e then`: the steps for an exception, which `e` holds.
+                let start = self.at;
+                if let Ok(call) = self.expr()
+                    && self.take_word("throws")
+                {
+                    let alias = self.alias()?;
+                    self.keyword("then")?;
+                    return Ok((Term::node("ifthrows", vec![call, alias]), true));
+                }
+                self.at = start;
+            }
             let condition = self.cond()?;
             self.keyword("then")?;
             if self.at_end() {
@@ -743,9 +755,25 @@ impl Parser {
         }
         if self.is_word("for") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "each") {
             self.at += 2;
+            if self.take_symbol("(") {
+                // `for each (key, value) in map`
+                let key = self.alias()?;
+                self.symbol(",")?;
+                let value = self.alias()?;
+                self.symbol(")")?;
+                self.keyword("in")?;
+                return Ok((Term::node("foreachpair", vec![key, value, self.expr()?]), true));
+            }
             let alias = self.alias()?;
             self.keyword("in")?;
-            return Ok((Term::node("foreach", vec![alias, self.expr()?]), true));
+            let list = self.expr()?;
+            if self.take_word("satisfying") {
+                self.symbol("(")?;
+                let condition = self.cond()?;
+                self.symbol(")")?;
+                return Ok((Term::node("foreachif", vec![alias, list, condition]), true));
+            }
+            return Ok((Term::node("foreach", vec![alias, list]), true));
         }
         if self.is_word(UNTRANSCRIBED) && self.peek_at(1).is_none() {
             self.at += 1;
@@ -1125,6 +1153,9 @@ mod tests {
             ("break", false),
             ("untranscribed", false),
             ("for each x in xs", true),
+            ("for each x in xs satisfying (x.[[removed]] is false)", true),
+            ("for each (key, value) in map", true),
+            ("if Call(f, x) throws e then", true),
             ("let steps = closure(x) captures (y)", true),
         ] {
             let (term, block) = line(text).unwrap();
