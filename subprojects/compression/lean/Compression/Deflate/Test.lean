@@ -26,8 +26,8 @@ theorem hello_in_two_blocks :
       ⟨hello, 17, .needsInput⟩ := by
   decide +kernel
 
-/-- spec 062 FR1, FR4: "Sharing LZ77 Sliding Window" (RFC 7692 §7.2.3.2): the second message goes on where the first one stopped,
-and is a copy of what came before it. -/
+/-- spec 062 FR1, FR4, FR9, FR12: "Sharing LZ77 Sliding Window" (RFC 7692 §7.2.3.2): the second message goes on where the first
+one stopped, and is a copy of what came before it. -/
 theorem hello_again :
     let first : ByteArray := ⟨#[0xF2, 0x48, 0xCD, 0xC9, 0xC9, 0x07, 0x00, 0x00, 0x00, 0xFF, 0xFF]⟩
     let both := first ++ ⟨#[0xF2, 0x00, 0x11, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFF]⟩
@@ -36,7 +36,7 @@ theorem hello_again :
     stop.why = .needsInput ∧ (stop.goOn F {} both).out = hello ++ hello := by
   decide +kernel
 
-/-- spec 062 FR1: "if the last 2 bytes decoded have values X and Y, a string reference with <length = 5, distance = 2> adds
+/-- spec 062 FR1, FR8: "if the last 2 bytes decoded have values X and Y, a string reference with <length = 5, distance = 2> adds
 X,Y,X,Y,X to the output stream" (RFC 1951 §3.2.3). -/
 theorem a_copy_may_overlap_itself : Piece.add ⟨#[1, 2, 3]⟩ (.copy 5 2) = ⟨#[1, 2, 3, 2, 3, 2, 3, 2]⟩ := by decide +kernel
 
@@ -58,7 +58,7 @@ theorem fixed_codes_of_the_standard :
 /-- How the decoding of a stream ends, and how many bytes come out before. -/
 def ending (data : ByteArray) : End Error × Nat := let d := decode data; (d.ended, d.output.size)
 
-/-- spec 062 FR1: a stream for each thing that makes one malformed. -/
+/-- spec 062 FR7, FR8: a stream for each thing that makes one malformed. -/
 theorem every_error_has_a_name :
     ending ⟨#[0x07]⟩ = (.error .reservedBlockType, 0) ∧
     ending ⟨#[0x01, 0x2C, 0x00, 0xFF, 0xFF]⟩ = (.error .storedLengths, 0) ∧
@@ -86,7 +86,7 @@ theorem distance_codes_by_rules :
       decode data = ⟨text, 15, .done⟩ ∧ decode data {} .zlib = ⟨.empty, 0, .error .tooManySymbols⟩ := by
   decide +kernel
 
-/-- spec 062 FR1: "Hello" in a zlib stream, with its Adler-32, and the errors of the wrapper. -/
+/-- spec 062 FR1, FR7: "Hello" in a zlib stream, with its Adler-32, and the errors of the wrapper and of what is in it. -/
 theorem zlib_streams :
     let body : ByteArray := ⟨#[0xF3, 0x48, 0xCD, 0xC9, 0xC9, 0x07, 0x00]⟩
     let stream (head tail : ByteArray) := Zlib.decode (head ++ body ++ tail)
@@ -96,17 +96,19 @@ theorem zlib_streams :
     stream ⟨#[0x78, 0x9D]⟩ .empty = ⟨.empty, 0, .error .headerCheck⟩ ∧
     stream ⟨#[0x77, 0x85]⟩ .empty = ⟨.empty, 0, .error .method⟩ ∧
     stream ⟨#[0x88, 0x1C]⟩ .empty = ⟨.empty, 0, .error .windowSize⟩ ∧
-    stream ⟨#[0x78, 0xBB]⟩ .empty = ⟨.empty, 0, .error .dictionary⟩ := by
+    stream ⟨#[0x78, 0xBB]⟩ .empty = ⟨.empty, 0, .error .dictionary⟩ ∧
+    (Zlib.decode ⟨#[0x78, 0x9C, 0x07]⟩).ended = .error (.deflate .reservedBlockType) := by
   decide +kernel
 
-/-- spec 062 FR1: a preset dictionary (RFC 1950 §2.2), which the copies reach past the beginning of the output. -/
+/-- spec 062 FR1, FR9: a preset dictionary (RFC 1950 §2.2), which the copies reach past the beginning of the output. -/
 theorem zlib_dictionary :
     let data : ByteArray := ⟨#[0x78, 0xBB, 0x05, 0x8C, 0x01, 0xF5, 0xF3, 0x00, 0x11, 0x00, 0x05, 0x8C, 0x01, 0xF5]⟩
     Zlib.decode data (dictionaries := [hello]) = ⟨hello, 14, .done⟩ ∧
     Zlib.decode data = ⟨.empty, 0, .error .dictionary⟩ := by
   decide +kernel
 
-/-- spec 062 FR1: a member with every field of the header (RFC 1952 §2.3), and the errors of the wrapper. -/
+/-- spec 062 FR1, FR7: a member with every field of the header (RFC 1952 §2.3), and the errors of the wrapper and of what is in
+it. -/
 theorem gzip_members :
     let head : ByteArray := ⟨#[0x1F, 0x8B, 0x08, 0x1F, 0, 0, 0, 0, 0, 0xFF, 2, 0, 7, 8, 0x61, 0, 0x62, 0x63, 0, 0xD8, 0xDD]⟩
     let body : ByteArray := ⟨#[0xF3, 0x48, 0xCD, 0xC9, 0xC9, 0x07, 0x00]⟩
@@ -117,7 +119,8 @@ theorem gzip_members :
     (Gzip.decode (head ++ body ++ tail.set! 4 4)).ended = .error .lengthCheck ∧
     (Gzip.decode ⟨#[0x1F, 0x8C]⟩).ended = .error .identification ∧
     (Gzip.decode ⟨#[0x1F, 0x8B, 0x07, 0x00]⟩).ended = .error .method ∧
-    (Gzip.decode ⟨#[0x1F, 0x8B, 0x08, 0x20]⟩).ended = .error .reservedFlags := by
+    (Gzip.decode ⟨#[0x1F, 0x8B, 0x08, 0x20]⟩).ended = .error .reservedFlags ∧
+    (Gzip.decode (head ++ ⟨#[0x07]⟩)).ended = .error (.deflate .reservedBlockType) := by
   decide +kernel
 
 /-- spec 062 FR1: "The members simply appear one after another in the file" (RFC 1952 §2.2). -/
@@ -130,7 +133,7 @@ theorem gzip_files :
     Gzip.decodeFile (member ++ member) { output := some 7 } = ⟨hello ++ ⟨#[0x48, 0x65]⟩, 50, .limit .output⟩ := by
   decide +kernel
 
-/-- spec 062 FR1: the check values of "123456789", which the catalogues of checksums give, and those of nothing. -/
+/-- spec 062 FR18: the check values of "123456789", which the catalogues of checksums give, and those of nothing. -/
 theorem checksums :
     let digits : ByteArray := ⟨#[0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39]⟩
     Crc32.of digits = 0xCBF43926 ∧ Adler32.of digits = 0x091E01DE ∧ Crc32.of .empty = 0 ∧ Adler32.of .empty = 1 ∧

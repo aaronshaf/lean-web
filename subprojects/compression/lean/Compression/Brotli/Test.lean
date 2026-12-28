@@ -45,6 +45,34 @@ theorem metadata_is_skipped :
     ending [(0, 1), (0, 1), (3, 2), (0, 1), (1, 2), (2, 8), (0, 1), (42, 8), (43, 8), (44, 8), (3, 2)] = (.done, "") := by
   decide +kernel
 
+/-- spec 062 FR7: a stream for each thing that makes one malformed, and what comes out before. A copy over the end of the LZ77
+dictionary is in `copies_from_a_dictionary`. A block of the only type of its category has 2^24 symbols, so a stream with more is
+too long for this test, which asks for the next block when none are left. -/
+theorem every_error_of_brotli_has_a_stream :
+    let error (fields : List (Nat × Nat)) := ending fields
+    error [(17, 8)] = (.error .windowBits, "") ∧
+    error [(0, 1), (0, 1), (3, 2), (1, 1)] = (.error .reserved, "") ∧
+    error [(0, 1), (0, 1), (3, 2), (0, 1), (2, 2), (5, 8), (0, 8)] = (.error .metadataLength, "") ∧
+    error [(0, 1), (1, 1), (0, 1), (1, 2), (5, 16), (0, 4)] = (.error .metaBlockLength, "") ∧
+    error [(0, 1), (0, 1), (3, 2), (0, 1), (0, 2), (1, 1)] = (.error .padding, "") ∧
+    error [(0, 1), (3, 2), (1, 5)] = (.error .lastPadding, "") ∧
+    error (begin 1 ++ simple 8 [0] ++ simple 10 [704]) = (.error .symbolRange, "") ∧
+    error (begin 1 ++ simple 8 [1, 1]) = (.error .symbolTwice, "") ∧
+    error (begin 1 ++ [(0, 2), (0, 36)]) = (.error .codeLengthSpace, "") ∧
+    -- The lengths 2 and 255 times 1, for all 256 literals.
+    error (begin 1 ++ [(0, 2), (7, 4), (7, 4), (1, 1), (0, 255)]) = (.error .codeSpace, "") ∧
+    -- 65 zeros in a context map of 64 numbers.
+    error ((begin 1).take 8 ++ [(1, 4), (1, 1), (5, 4)] ++ simple 3 [6] ++ [(1, 6)]) = (.error .contextMapRepeat, "") ∧
+    error (begin 3 ++ simple 8 [97] ++ simple 10 [148] ++ simple 6 [16]) = (.error .tooLong, "aa") ∧
+    -- A distance of 1, and then the last one less 1.
+    error (begin 9 ++ simple 8 [97] ++ simple 10 [136] ++ simple 6 [4, 16] ++ [(1, 1), (0, 1), (0, 1)]) =
+      (.error .distance, "aaaa") ∧
+    error (begin 4 ++ simple 8 [0] ++ simple 10 [128] ++ simple 6 [16] ++ [(0, 1)]) = (.error .wordLength, "") ∧
+    -- The transformation 121 of the first word of four letters.
+    error (begin 4 ++ simple 8 [0] ++ simple 10 [130] ++ simple 6 [45] ++ [(25604, 15)]) = (.error .transform, "") ∧
+    Types.next ⟨1, none⟩ { left := 0 } ⟨#[0]⟩ 0 = .error .blockSwitch := by
+  decide +kernel
+
 /-- spec 062 FR9: an LZ77 dictionary (RFC 9841 §3.2). The copy of four bytes from two before the beginning goes on in the output,
 which the reference decoder refuses. The other stream is a test of google/brotli's, whose dictionary is all of its text. -/
 theorem copies_from_a_dictionary :
