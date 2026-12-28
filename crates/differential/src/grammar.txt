@@ -4,6 +4,7 @@
 #   $word*    is a few of them, with commas between them, or for statements and members one after the other
 #   $[word]   enters what `word` is about (a function, a loop, ...), up to the matching `$]`
 #   $1, $2    is the first name that this line has declared, the second
+#   $$        is a dollar
 # `sort@word` is only taken inside of such a thing, and `sort@!word` only outside. Everything is inside of the
 # profile whose engine it is compared with: `v8`, `spidermonkey` or `javascriptcore`. The sorts `let`, `var`, `fun`, `class`, `param` and `count`
 # declare a name, `letobject`, `letarray` and `letfunction` one for such a thing, and `label` a label; `name` is one that is declared, `tag` a string that no other has, `code` a
@@ -323,6 +324,10 @@ object 1 Object.setPrototypeOf($object, $object)
 object 1 Object.defineProperty($object, $key, $descriptor)
 object 2 new $constructor($argument*)
 object 1 Object($expression)
+object 2 proxy($object, { $trap* })
+object 1 $typed
+object 1 $regexp
+object 1 $date
 
 datamember 3 $property: $expression
 datamember 1 [$key]: $expression
@@ -365,6 +370,175 @@ array 1 $array.with($number, $expression)
 array 1 $array.toSpliced($argument*)
 array 1 trace($tag, $array)
 
+# A Proxy that can lie about its target: the standard checks that it does not contradict what cannot change.
+trap 2 get: $function
+trap 2 has: $function
+trap 1 set: $function
+trap 1 deleteProperty: $function
+trap 1 getOwnPropertyDescriptor: () => ($descriptor)
+trap 1 defineProperty: $function
+trap 1 getPrototypeOf: () => $object
+trap 1 setPrototypeOf: $function
+trap 1 isExtensible: $function
+trap 1 preventExtensions: $function
+trap 1 ownKeys: () => [$plainkey, $string]
+trap 1 apply: (target, self, operands) => $expression
+trap 1 construct: () => $object
+
+typed 4 new $typedclass([$number, $number, $number])
+typed 1 new $typedclass($small)
+typed 1 new BigInt64Array([$bigint, $bigint])
+typed 1 new BigUint64Array([$bigint, $bigint])
+typed 1 new $typedclass(new ArrayBuffer(8))
+typed 1 new $typedclass(new ArrayBuffer(16), 8, 1)
+typed 1 new $typedclass($iterable)
+typed 1 $typedclass.from($iterable, $function)
+typed 1 $typedclass.of($argument*)
+typed 1 $typed.subarray($argument*)
+typed 1 $typed.slice($argument*)
+typed 1 $typed.map($function)
+typed 1 $typed.filter($function)
+typed 1 $typed.fill($argument*)
+typed 1 $typed.reverse()
+typed 1 $typed.sort()
+typed 1 $typed.toSorted()
+typed 1 $typed.with($small, $expression)
+typed 1 $typed.copyWithin($argument*)
+
+typedclass 1 Uint8Array
+typedclass 1 Int8Array
+typedclass 1 Uint8ClampedArray
+typedclass 1 Int16Array
+typedclass 1 Uint16Array
+typedclass 1 Int32Array
+typedclass 1 Uint32Array
+typedclass 1 Float16Array
+typedclass 1 Float32Array
+typedclass 1 Float64Array
+
+date 3 new Date($time)
+date 1 new Date($date)
+date 1 new Date($string)
+
+time 1 0
+time 1 -1
+time 1 951782400000
+time 1 1709164799999
+time 1 8.64e15
+time 1 -62198755200000
+time 1 NaN
+time 1 $number
+
+regexp 4 /$disjunction/
+regexp 2 /$disjunction/g
+regexp 1 /$disjunction/gi
+regexp 1 /$disjunction/y
+regexp 1 /$disjunction/ms
+regexp 1 /$disjunction/d
+regexp 2 /$[unicode]$disjunction$]/u
+regexp 1 /$[unicode]$disjunction$]/giu
+regexp 1 new RegExp($string, 'g')
+regexp 1 new RegExp($regexp, 'i')
+
+disjunction 3 $term
+disjunction 4 $term$term
+disjunction 2 $term$term$term
+disjunction 2 $term|$term$term
+disjunction 1 $term|
+
+term! 6 $atom
+term 4 $atom$quantifier
+term 1 ^
+term 1 $$
+term 1 \b
+term 1 \B
+term 1 (?=$disjunction)
+term 1 (?!$disjunction)
+term 1 (?<=$disjunction)
+term 1 (?<!$disjunction)
+
+quantifier 2 *
+quantifier 2 +
+quantifier 2 ?
+quantifier 1 {2}
+quantifier 1 {1,}
+quantifier 1 {0,2}
+quantifier 1 *?
+quantifier 1 +?
+quantifier 1 ??
+
+atom! 5 a
+atom! 3 b
+atom 1 1
+atom 2 .
+atom 1 \d
+atom 1 \w
+atom 1 \s
+atom 1 \W
+atom 2 [ab]
+atom 1 [^a]
+atom 1 [a-c0-9]
+atom 1 [\w-]
+atom 1 \n
+atom 1 \u0061
+atom 1 \x62
+atom 3 ($disjunction)
+atom 2 (?:$disjunction)
+atom 2 (?<$label>$disjunction)
+atom 1 (?<$label>$disjunction)\k<$1>
+atom 1 ($disjunction)\1
+atom 1 (?i:$disjunction)
+atom@!unicode 1 \2
+atom@!unicode 1 {
+atom@unicode 2 \u{1F600}
+atom@unicode 1 \p{L}
+atom@unicode 1 \P{Lu}
+atom@unicode 1 [\u{1F600}-\u{1F64F}]
+
+subject 3 'abab'
+subject 2 'aab1 b'
+subject 1 'A\nb'
+subject 1 'aaa'
+subject 1 '\uD83D\uDE00a'
+subject 1 '\uD83Da\uDE00'
+subject 2 $string
+
+replacement 2 '[$$&]'
+replacement 1 '$$1$$2'
+replacement 1 '$$`$$\''
+replacement 1 '$$$$1'
+replacement 1 '$$<L1>'
+replacement 2 $function
+replacement 1 $string
+
+mathfunction 1 sin
+mathfunction 1 cos
+mathfunction 1 tan
+mathfunction 1 asin
+mathfunction 1 acos
+mathfunction 1 atan
+mathfunction 1 sinh
+mathfunction 1 cosh
+mathfunction 1 tanh
+mathfunction 1 asinh
+mathfunction 1 acosh
+mathfunction 1 atanh
+mathfunction 1 exp
+mathfunction 1 expm1
+mathfunction 1 log
+mathfunction 1 log1p
+mathfunction 1 log2
+mathfunction 1 log10
+mathfunction 1 cbrt
+
+setmethod 1 union
+setmethod 1 intersection
+setmethod 1 difference
+setmethod 1 symmetricDifference
+setmethod 1 isSubsetOf
+setmethod 1 isSupersetOf
+setmethod 1 isDisjointFrom
+
 element 8 $expression
 element 1 ...$iterable
 element 1 $hole
@@ -379,6 +553,8 @@ iterable 3 (function* () { $[generator function]tick(); $statement*$] })()
 iterable 1 $array.values()
 iterable 1 $array.entries()
 iterable 1 $array.keys()
+iterable 1 $typed
+iterable 1 $subject.matchAll(new RegExp($regexp, 'g'))
 iterable 1 Iterator.from($iterable)
 iterable 1 Iterator.concat($iterable, $iterable)
 iterable 1 Iterator.from($iterable).map($function)
@@ -623,3 +799,59 @@ builtin 1 $iterable.next($expression)
 builtin 1 $iterable.return($expression)
 builtin 1 $iterable.throw($expression)
 builtin 1 Function.prototype.toString.call($function)
+builtin 3 $regexp.exec($subject)
+builtin 1 ((regexp) => [regexp.exec($subject), regexp.lastIndex, regexp.exec($subject), regexp.lastIndex])($regexp)
+builtin 1 $regexp.exec($subject)?.groups
+builtin 1 $regexp.exec($subject)?.indices
+builtin 1 $regexp.test($subject)
+builtin 1 String($regexp)
+builtin 2 $subject.match($regexp)
+builtin 2 $subject.replace($regexp, $replacement)
+builtin 1 $subject.replaceAll($string, $replacement)
+builtin 1 $subject.split($regexp)
+builtin 1 $subject.split($regexp, $small)
+builtin 1 $subject.search($regexp)
+builtin 1 RegExp.escape($string)
+builtin 1 $string.normalize()
+builtin 1 $string.toLowerCase()
+builtin 1 $string.trimStart()
+builtin 1 $string.padEnd($number, $string)
+builtin 1 $string.startsWith($string, $number)
+builtin 1 $string.lastIndexOf($string, $number)
+builtin 1 $string.localeCompare($string)
+builtin 1 $string.toWellFormed()
+builtin 1 encodeURIComponent($expression)
+builtin 1 decodeURIComponent($string)
+builtin 1 parseFloat($string)
+builtin 1 ($number).toPrecision($small)
+builtin 1 ($number).toExponential($small)
+builtin 1 $symbol.description
+# The other engines have other algorithms for these.
+builtin@v8 2 Math.$mathfunction($number)
+builtin@v8 1 Math.hypot($argument*)
+builtin 1 Math.fround($expression)
+builtin 1 Math.clz32($expression)
+builtin 1 Math.round($expression)
+builtin 1 $date.toISOString()
+builtin 1 $date.getTime()
+builtin 1 $date.toJSON()
+builtin 1 $date.getUTCDay()
+builtin 1 $date.setUTCMonth($number)
+builtin 1 $date.setUTCDate($argument*)
+builtin 1 Date.UTC($argument*)
+builtin 1 new Set($iterable).$setmethod(new Set($iterable))
+builtin 1 new Set($iterable).$setmethod($object)
+builtin 1 $typed.set($array, $small)
+builtin 1 $typed.join($string)
+builtin 1 $typed.at($number)
+builtin 1 $typed.indexOf($expression)
+builtin 1 $typed.reduce($function)
+builtin 1 $typed.byteOffset
+builtin 1 ((view) => [view.setFloat64(0, $small), view.getUint8($small), view.getInt16($small, true)])(new DataView(new ArrayBuffer(8)))
+builtin 1 ((view) => [view.setFloat32($small, $small), view.getBigInt64(0)])(new DataView(new ArrayBuffer(8)))
+builtin 1 ((buffer) => [buffer.resize($small), buffer.byteLength, buffer.slice($small).byteLength])(new ArrayBuffer(1, { maxByteLength: 2 }))
+builtin 1 new ArrayBuffer(8).transfer($small).byteLength
+# Which bits a NaN has is the implementation's own.
+builtin 1 new Uint8Array(new $typedclass([$small, -$small]).buffer)
+builtin 1 new WeakRef($object).deref()
+builtin 1 new Error($string, { cause: $expression }).cause

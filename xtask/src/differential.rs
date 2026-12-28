@@ -108,6 +108,8 @@ fn programs(repo: &Repo, set: &str, what: &str, options: Vec<&str>) -> Result<bo
     }
     command.arg("--directory").arg(repo.path(FOUND));
     command.args(["--jobs", &suites::default_jobs().to_string()]).args(options);
+    // The time zone is the host's (§21.4.1.19), and the semantics' runner has UTC.
+    command.env("TZ", "UTC");
     match command.status().context("running differential")?.code() {
         Some(0) => Ok(true),
         Some(1) => Ok(false),

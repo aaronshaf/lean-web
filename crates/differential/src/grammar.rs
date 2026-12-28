@@ -59,6 +59,11 @@ fn pieces(text: &'static str) -> Result<Vec<Piece>> {
             continue;
         }
         found.push(Piece::Text(before));
+        if let Some(after) = mark.strip_prefix("$$") {
+            found.push(Piece::Text(&mark[..1]));
+            rest = after;
+            continue;
+        }
         let mark = &mark[1..];
         if let Some(after) = mark.strip_prefix(']') {
             found.push(Piece::Leave);

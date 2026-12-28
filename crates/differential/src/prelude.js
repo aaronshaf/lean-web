@@ -15,7 +15,9 @@ var kinds = new Map([[Object.prototype, ''], [null, 'null']]);
 for (const name of [
   'Object', 'Function', 'Array', 'Number', 'String', 'Boolean', 'Symbol', 'BigInt', 'Map', 'Set', 'WeakMap', 'Promise',
   'Proxy', 'Reflect', 'JSON', 'Math', 'Iterator', 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError',
-  'AggregateError',
+  'AggregateError', 'RegExp', 'Date', 'ArrayBuffer', 'DataView', 'Uint8Array', 'Int8Array', 'Uint8ClampedArray',
+  'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array', 'Float16Array', 'Float32Array', 'Float64Array',
+  'BigInt64Array', 'BigUint64Array', 'WeakRef', 'WeakSet', 'Atomics',
 ]) {
   const { [name]: object } = globalThis;
   named.set(object, name);
@@ -28,7 +30,8 @@ for (const [name, instance] of [
   ['AsyncGenerator', (async function* () {}).prototype], ['AsyncGeneratorFunction', async function* () {}],
   ['AsyncFunction', async function () {}], ['ArrayIterator', [].values()], ['SetIterator', new Set().values()],
   ['MapIterator', new Map().values()], ['StringIterator', ''[Symbol.iterator]()],
-  ['IteratorHelper', [].values().map((value) => value)],
+  ['IteratorHelper', [].values().map((value) => value)], ['RegExpStringIterator', ''.matchAll(new RegExp('', 'g'))],
+  ['TypedArray', Uint8Array.prototype],
 ]) {
   const prototype = Reflect.getPrototypeOf(instance);
   named.set(prototype, name + '.prototype');
@@ -142,6 +145,23 @@ function trace(name, object) {
   named.set(proxy, name);
   traces.add(proxy);
   return proxy;
+}
+
+// Called as a function, `Date` says what time it is, and that is another one on each side.
+delete Date.prototype.constructor;
+
+// A Proxy with these traps.
+function proxy(object, handler) {
+  // SpiderMonkey asks for `toSource` to write a message (known: to-source-for-a-message).
+  const { get } = handler;
+  if (get) {
+    handler.get = function (target, key) {
+      return key === 'toSource' ? () => '' : Reflect.apply(get, this, arguments);
+    };
+  }
+  const result = new Proxy(typeof object === 'function' ? object : listable(object), handler);
+  traces.add(result);
+  return result;
 }
 
 // What `for-in` can go over: the standard leaves the order open in which it asks a Proxy, also for a prototype

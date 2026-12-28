@@ -18,6 +18,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `for-in-over-a-proxy` | leaves the order open in which `for-in` asks a Proxy (§14.7.5.9); the semantics does as the standard's example | V8 and JavaScriptCore: the keys of the whole prototype chain first, then each property before its key. SpiderMonkey: all properties first, then the prototype |
 | `promise-try-without-a-wrap` | `Promise.try` makes a new promise for one that the function gives (§27.2.4.8) | SpiderMonkey and JavaScriptCore do as the text after ES2026: they take it as it is, which takes fewer jobs |
 | `limit-of-an-iterator` | `take` and `drop` of an iterator accept any limit (§27.1.3.3.11, §27.1.3.3.2) | SpiderMonkey and JavaScriptCore do as the text after ES2026: one that is no safe integer is a RangeError |
+| `prototype-of-the-global-object` | leaves the global object to the host (§9.3.1); in Node its prototype can be changed, and here too | in the shells of SpiderMonkey and JavaScriptCore, as in browsers, it cannot |
 | `text-of-a-bound-function` | leaves the text of a function that is not written in the program open (§20.2.3.5) | SpiderMonkey has no space after `function`, and JavaScriptCore has the name |
 
 ## V8
@@ -41,6 +42,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `key-before-a-base-that-is-none` | `undefined[key]++` throws before it converts the key (§6.2.5.5) | converts it first |
 | `value-before-a-false-if` | the value of `1; if (0) break l;` is undefined (§14.6.2) | it is 1 |
 | `constant-that-is-not-assigned` | `a ??= 2` leaves a constant alone when there is nothing to do (§13.15.2) | throws in a function that has an `eval` |
+| `normalize-replaces-lone-surrogates` | `normalize` leaves a surrogate that stands alone as it is (§22.1.3.15) | puts U+FFFD in its place |
 | `to-source-for-a-message` | nothing of a value is asked for the message of an error | asks for `toSource` |
 
 ## JavaScriptCore
