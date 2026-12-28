@@ -27,7 +27,8 @@ slean-typescript/
     EcmaEngine/                  L0 concrete model: binary64, UTF-16, BigInt, stores (spec 011, 012)
     EcmaParse/                   the parser and early errors (spec 015)
     Host/                        host interface, choices, causes, effects, the minimal test host (spec 014)
-    Web/                         the web platform environment (spec 020)
+    Web/                         the web platform environment (spec 020); its Css/ and Layout/ (spec 022),
+                                 Graphics/ (spec 023) and Apis/ (spec 024)
     Node/                        the Node environment (spec 021)
     Compiled/                    L1, generated, with its equivalence proofs (spec 030)
     Closure/                     L2 (spec 031)

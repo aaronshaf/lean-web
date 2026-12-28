@@ -39,7 +39,10 @@ specs/
 - [013 built-ins](013-built-ins/spec.md): the standard library, clause by clause.
 - [014 host interface, choices, causes and effects](014-host-choices-causes-effects/spec.md): the seam every environment plugs into.
 - [015 parsing and early errors](015-parsing-and-early-errors/spec.md): the parser the semantics owns.
-- [020 web platform](020-web-platform/spec.md): DOM, events, the HTML event loop, timers, Fetch, URL, Encoding, storage.
+- [020 web platform](020-web-platform/spec.md): DOM, events, the HTML event loop, timers, Fetch, URL, Encoding, storage; the core of the browser.
+- [022 CSS, style, layout and rendering](022-css-style-layout/spec.md): the cascade, layout, fonts, frames, jank and visual stability.
+- [023 graphics and media](023-graphics-and-media/spec.md): canvas, WebGL, WebGPU, images, video and audio.
+- [024 workers, storage, networking and device APIs](024-workers-storage-devices/spec.md): everything else a browser exposes, with an inventory of every interface.
 - [021 Node](021-node/spec.md): modules, the Node event loop, process, fs, net and http as effects.
 - [030 compiled spec](030-compiled-spec/spec.md): L1.
 - [031 compiled programs](031-compiled-programs/spec.md): L2.

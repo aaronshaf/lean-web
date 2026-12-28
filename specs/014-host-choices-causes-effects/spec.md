@@ -33,6 +33,14 @@ inductive Effect where
   | fsChange (op : FsOp) (path : String)
   | processExit (code : Int)
   | other (name : String) (detail : String)
+  | forcedLayout (api : String)                                    -- a read that brought style and
+                                                                   -- layout up to date (spec 020 FR15)
+  | layoutShift (score : Rat)                                      -- as Layout Instability scores it
+                                                                   -- (spec 022 FR7)
+  | draw (target : Nat) (op : String)                              -- canvas, WebGL, WebGPU, frames,
+                                                                   -- playback (spec 023)
+  | send (channel : Nat) (bytes : ByteArray)                       -- WebSocket, WebTransport, data
+                                                                   -- channels (spec 024 FR4)
 
 structure EffectEntry where
   effect : Effect

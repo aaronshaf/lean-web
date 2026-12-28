@@ -34,6 +34,13 @@ Milestones follow spec 001 FR10's order. Each ends when all its exit criteria ho
 - **M6 — Speed: L1 and L2.** Spec 030 and 031. Exit: `theorem Compiled.agree` and `theorem Closure.sound` checked; test262 and the WPT slices give identical results on L0 and on L1+L2 (spec 004 FR8); `xtask bench` shows the speed-up on its scenarios.
 - **M7 — Proofs on real code.** Spec 051, 052, 053 phase 1. Exit: the effect analysis with its soundness theorem; React facts stated as hypotheses; the north-star theorem for a real React component (spec 053 FR6) checked, with its assumptions listed by `xtask assumptions`.
 - **M8 — L3, L4 and shrinking trust.** Spec 032, 033, 053 phase 2–3. Exit: `theorem Fast.refines` checked and the suites identical on the fastest stack; the React model used by checks with counterexamples replayed on real React; each React fact either proved against React's code or still listed, with the count going down release by release.
+- **M9 — Web platform, phase 2.** Spec 020's phase 2: origins, CORS, credentials and cookies, shadow trees, `XMLHttpRequest`, history and navigation, ranges and traversal, forms. Exit: spec 020 FR11's phase-2 WPT directories green against their expectations; `xtask differential webkit` running in the cycle.
+- **M10 — Workers, storage and networking.** Spec 024 FR1–FR7 with ECMA-262's memory model. Exit: spec 024 FR10's directories for workers, service workers, messaging, WebSocket, EventSource, IndexedDB, storage, cookies, Web Crypto and files green against their expectations; the memory model's litmus cases find every allowed outcome and no other.
+- **M11 — Style.** Spec 022's first phase: CSS syntax, selectors, the cascade, values, the CSSOM, media queries, exact invalidation. Exit: their WPT directories green against their expectations; `getComputedStyle` equal to Chromium's on generated pages in the cycle.
+- **M12 — Layout and rendering.** Spec 022's second and third phases. Exit: the layout directories of spec 022 FR9 green against their expectations; `xtask differential chromium --layout` and `firefox --layout` in the cycle; `theorem Visual.no_shift_above_fold` checked on a sample page.
+- **M13 — Graphics, media and devices.** Spec 023, spec 024 FR8–FR9. Exit: the suites of spec 023 FR8 green against their expectations for their API and validation parts; `xtask web-apis --inventory` lists every interface with a spec.
+
+M9 to M13 follow spec 001 FR10's order after M3; lanes of different milestones may work at the same time when agents are free, as FR1 allows when this spec records it: the browser's lanes (css, layout, graphics, web-apis) may start once M3 is done, whatever M5 to M8's state (vjeux, Dec 28 2026: "Okay please put the whole browser in the plan").
 
 ## Lanes
 
@@ -53,6 +60,10 @@ Each lane owns directories and specs; others touch them only for small interface
 - **web-dom**: DOM, WebIDL bindings, HTML elements (spec 020 FR2–FR4). Active from M1 (miniature), fully from M3.
 - **web-loop**: the HTML event loop, timers, messaging, user input, rendering opportunities (spec 020 FR5–FR7). Active from M1 (miniature), fully from M3.
 - **web-net**: Fetch, URL, Encoding, storage, resource loading, navigation (spec 020 FR8–FR10). Active from M3.
+- **css**: `lean/Web/Css/`, the CSS standards' transcriptions, style and the CSSOM (spec 022 FR1–FR3). Active from M11.
+- **layout**: `lean/Web/Layout/`, layout, fonts and text, rendering, visual stability (spec 022 FR4–FR9). Active from M12.
+- **graphics**: `lean/Web/Graphics/`, canvas, WebGL, WebGPU, images, media, Web Audio (spec 023). Active from M13.
+- **web-apis**: `lean/Web/Apis/`, workers, shared memory, messaging across agents, WebSocket and the other networking APIs, storage, Web Crypto, files, devices and the API inventory (spec 024). Active from M10.
 - **node-modules**: module resolution and loading, CommonJS and ES modules (spec 021 FR2–FR4). Active from M4.
 - **node-runtime**: the Node event loop, process, timers, events, Buffer, fs, net, http, crypto (spec 021 FR5–FR10). Active from M4.
 - **front-end**: `crates/front/` (spec 040). Active from M5 (a stub that passes JavaScript through from M1).

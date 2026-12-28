@@ -78,6 +78,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
   3. The front end for TypeScript projects (spec 040) and the property surface (spec 041).
   4. Model checking (spec 050), then proofs (spec 051, 052, 053).
   5. Speed layers (spec 030–033), each with its theorem.
+  6. The rest of the browser, after the web platform's phase 2: workers, storage and networking (spec 024), style, then layout and rendering (spec 022), then graphics, media and devices (spec 023, spec 024); spec 006 M9–M13 (vjeux, Dec 28 2026: "Okay please put the whole browser in the plan").
 - **FR11 — Composition is a theorem, not a convention.** The statement users rely on ("this property holds of my program") MUST be a Lean theorem about L0 runs of the program's input, whatever layers produced the evidence.
 - **FR12 — Versions are parameters (DEC-7).** The semantics MUST be parameterized by the version set: the machine takes the edition's program data, the environments take their standards' versions and their release records, the library models name the releases they cover. Every run, check and proof MUST name its version set; a theorem is stated for that version set, or for every version set when its proof does not depend on the version. Swapping a version MUST NOT change code outside that version's own data and records (spec 003 FR13).
 
