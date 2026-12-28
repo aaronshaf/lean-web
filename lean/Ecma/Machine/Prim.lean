@@ -2,6 +2,7 @@ import Ecma.Digits
 import Ecma.Machine.Prim.Bytes
 import Ecma.Machine.Prim.Dates
 import Ecma.Machine.Prim.Pattern
+import Ecma.Machine.Prim.Reals
 import Ecma.Machine.Prim.Text
 
 /-!
@@ -35,27 +36,27 @@ def add (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   | [.math a, .math b] => defined (a.add b) σ
   | [.num a, .num b] => pure (.num (M.numAdd a b)) σ
   | [.big a, .big b] => bigOf (M.bigInt a + M.bigInt b) σ
-  | _ => badArgs σ
+  | args => realArith .add args σ
 
 def sub (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.sub b) σ
   | [.num a, .num b] => pure (.num (M.numAdd a (M.numNeg b))) σ
   | [.big a, .big b] => bigOf (M.bigInt a - M.bigInt b) σ
-  | _ => badArgs σ
+  | args => realArith .sub args σ
 
 def mul (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.mul b) σ
   | [.num a, .num b] => pure (.num (M.numMul a b)) σ
   | [.big a, .big b] => bigOf (M.bigInt a * M.bigInt b) σ
-  | _ => badArgs σ
+  | args => realArith .mul args σ
 
 def div (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.div b) σ
   | [.num a, .num b] => pure (.num (M.numDiv a b)) σ
-  | _ => badArgs σ
+  | args => realArith .div args σ
 
 /-- The bits a power of an integer can have, at most: a bound that keeps a run from computing a number
 no implementation could hold. -/
@@ -90,6 +91,7 @@ def neg (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   | [.math a] => pure (.math a.neg) σ
   | [.num a] => pure (.num (M.numNeg a)) σ
   | [.big a] => pure (.big (M.bigOf (-(M.bigInt a)))) σ
+  | [.real x] => pure (.real (.neg x)) σ
   | _ => badArgs σ
 
 def modulo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -136,6 +138,7 @@ def clamp (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :
 def toNumber (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a] => pure (.num (M.numOf a)) σ
+  | [.real x] => nearestToReal x σ
   | _ => badArgs σ
 
 def toBigInt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -1245,12 +1248,12 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .closestDigits => closestDigits
   | .shortestDecimal => shortestDecimal
   | .closestInteger => closestInteger
-  | .pi => notYet n%"pi"
-  | .realFunction => notYet n%"realFunction"
-  | .sumOfSquares => notYet n%"sumOfSquares"
-  | .approximate => notYet n%"approximate"
-  | .integral => notYet n%"integral"
-  | .leadingZeros => notYet n%"leadingZeros"
+  | .pi => pi
+  | .realFunction => realFunction
+  | .sumOfSquares => sumOfSquares
+  | .approximate => approximate
+  | .integral => integral
+  | .leadingZeros => leadingZeros
   | .convert => convert
   | .numberOf => numberOf
   | .currentTime => notYet n%"currentTime"

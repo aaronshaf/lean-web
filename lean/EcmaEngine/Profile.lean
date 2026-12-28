@@ -20,6 +20,14 @@ inductive OtherDates where
   | unknown
 deriving DecidableEq, Repr
 
+/-- How the approximated functions of the Math object are computed (§21.3.2). -/
+inductive MathFunctions where
+  /-- As V8 does (`EcmaEngine.V8.Fdlibm`, `EcmaEngine.V8.power`). -/
+  | v8
+  /-- Not known: the run stops. -/
+  | unknown
+deriving DecidableEq, Repr
+
 /-- One engine family's answers. -/
 structure Profile where
   /-- The limits of the implementation (spec 011 FR8). -/
@@ -28,6 +36,8 @@ structure Profile where
   annexB : Bool
   /-- What stands after `()` in the source text of a function that has none of its own (§20.2.3.5). -/
   nativeCode : Utf16
+  /-- How `Math.sin` and its companions are computed (§21.3.2), and powers (§6.1.6.1.3). -/
+  mathFunctions : MathFunctions
   /-- What Date.parse makes of other formats than the standard's (§21.4.3.2). -/
   otherDates : OtherDates
   /-- The largest year and month that MakeDay finds a day for (§21.4.1.28). -/
@@ -49,6 +59,7 @@ def v8 : Profile where
     dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := u%" { [native code] }"
+  mathFunctions := .v8
   otherDates := .v8
   dayLimits := some (1000000, 10000000)
   utcName := u%" (Coordinated Universal Time)"
@@ -62,6 +73,7 @@ def spidermonkey : Profile where
     dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
+  mathFunctions := .unknown
   otherDates := .unknown
   dayLimits := none
   utcName := u%" (Coordinated Universal Time)"
@@ -73,6 +85,7 @@ def javascriptcore : Profile where
     dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
+  mathFunctions := .unknown
   otherDates := .unknown
   dayLimits := none
   utcName := u%" (Coordinated Universal Time)"
@@ -82,6 +95,7 @@ def test262 : Profile where
   limits := { v8.limits with tailCalls := true }
   annexB := true
   nativeCode := v8.nativeCode
+  mathFunctions := .v8
   otherDates := .v8
   dayLimits := none
   utcName := u%""

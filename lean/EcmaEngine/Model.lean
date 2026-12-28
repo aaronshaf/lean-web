@@ -1,10 +1,13 @@
 import EcmaEngine.Binary64.DigitsCorrect
 import EcmaEngine.Binary64.Laws
 import EcmaEngine.Binary64.Power
+import EcmaEngine.Binary64.Sqrt
 import EcmaEngine.Profile
 import EcmaEngine.Store
 import EcmaEngine.Unicode.Database
 import EcmaEngine.V8.Dates
+import EcmaEngine.V8.Fdlibm
+import EcmaEngine.V8.Power
 
 /-!
 # The exact model
@@ -30,6 +33,7 @@ open Ecma
   numAdd := Binary64.add
   numMul := Binary64.mul
   numDiv := Binary64.div
+  numSqrt := Binary64.sqrt
   numLt := Binary64.lt
   numDigits := Binary64.digits
   bigIs := fun (a b : Int) => decide (a = b)
@@ -71,7 +75,12 @@ open Ecma
   limits := p.limits
   annexB := p.annexB
   nativeCode := p.nativeCode
-  approximatePower := Binary64.power
+  approximatePower := match p.mathFunctions with
+    | .v8 => V8.power
+    | .unknown => Binary64.power
+  approximate := fun f given _ => match p.mathFunctions with
+    | .v8 => V8.Fdlibm.mathFunction f given
+    | .unknown => none
   otherDate := fun s => match p.otherDates with
     | .v8 => some (V8.dateOf Unicode.database.spaceSeparators s.units)
     | .unknown => none
@@ -137,6 +146,7 @@ theorem laws : Laws (ops p) where
   numView_add := Binary64.view_add
   numView_mul := Binary64.view_mul
   numView_div := Binary64.view_div
+  numView_sqrt _ _ := Binary64.view_sqrt
   numLt_iff := Binary64.view_lt
   numDigits_shortest _ _ _ := Binary64.digits_spec
   bigInt_of _ := rfl

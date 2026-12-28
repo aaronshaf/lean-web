@@ -1,6 +1,7 @@
 import Ecma.CharSet
 import Ecma.Math
 import Ecma.ParseNode
+import Ecma.Real
 import Ecma.Notation.Utf16
 
 /-!
@@ -72,6 +73,8 @@ inductive Val (S : Sorts) where
   /-- ECMAScript source text, "a sequence of Unicode code points" (§11.1), in its UTF-16 encoding. It
   is not a String. -/
   | text (s : S.Str)
+  /-- A real number that is not computed, only approximated by a Number (§21.3). -/
+  | real (x : RealTerm)
   /-- A CharSet (§22.2.2.1), "a mathematical set": it has no identity. -/
   | charSet (A : CharSet)
   /-- An own property of an object ("Let _X_ be _O_'s own property whose key is _P_"). -/
@@ -110,6 +113,7 @@ def beq : Val S → Val S → Bool
   | alg a, alg b => Nat.beq a b
   | node t n, node t' n' => Nat.beq t t' && decide (n = n')
   | text a, text b => decide (a = b)
+  | real x, real y => decide (x = y)
   | charSet A, charSet B => decide (A = B)
   | prop o k, prop o' k' => Nat.beq o o' && beq k k'
   | rest vs, rest ws => beqList vs ws
@@ -141,6 +145,7 @@ theorem beq_iff : ∀ a b : Val S, beq a b = true ↔ a = b
   | alg _, b => by cases b <;> simp [beq]
   | node _ _, b => by cases b <;> simp [beq]
   | text _, b => by cases b <;> simp [beq]
+  | real _, b => by cases b <;> simp [beq]
   | charSet _, b => by cases b <;> simp [beq]
   | prop _ k, b => by cases b <;> simp [beq, beq_iff k]
   | rest vs, b => by cases b <;> simp [beq, beqList_iff vs]

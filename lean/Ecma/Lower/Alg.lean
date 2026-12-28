@@ -351,6 +351,12 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
     | [⟨[], .prim .replicate [.var S, n]⟩, ⟨[], .lit (.string ⟨0, 0, _⟩)⟩] =>
       (⟨[], .prim .cycle [.var S, .prim .mul [n, .prim .stringLength [.var S]]]⟩, s)
     | ps => combine c (.prim .join) ps s
+  -- An implementation approximates with the Numbers that the function converted its arguments to.
+  | .approximate =>
+    let given := match position? (.alias n%"coerced") c.locals 0 with
+      | some k => [k]
+      | none => [n%"n", n%"ny", n%"nx"].filterMap fun x => position? (.alias x) c.locals 0
+    combine c (fun es => .prim .approximate (es ++ .lit (.enum c.owner) :: given.map .var)) ps s
   | .parseDate => match sequence c ps s with
     | (⟨code, [string]⟩, s) => match temp c s with
       | (t, s) => (⟨code ++ parseDateCode string t, .var t⟩, s)

@@ -217,6 +217,11 @@ structure Laws (O : Ops) : Prop where
   /-- "performs division according to the rules of IEEE 754-2019 binary double-precision arithmetic"
   (§6.1.6.1.5). -/
   numView_div : ∀ x y, (O.numView x).Div (O.numView y) (O.numView (O.numDiv x y))
+  /-- 𝔽(the square root of ℝ(_x_)) (§21.3.2.33): "the member of this set that is closest in value to" the root. Without
+  speaking of the root: the middle between that member and any other one is on the other one's side of it, and the squares tell
+  which side that is. -/
+  numView_sqrt : ∀ x q, O.numView x = .real q → 0 ≤ q → ∃ r, O.numView (O.numSqrt x) = .real r ∧ 0 ≤ r ∧
+    ∀ c, IsFinite c → 0 ≤ c → (r < c → 4 * q ≤ (r + c) * (r + c)) ∧ (c < r → (r + c) * (r + c) ≤ 4 * q)
   /-- "If ℝ(_x_) < ℝ(_y_), return *true*" (§6.1.6.1.12). -/
   numLt_iff : ∀ x y, O.numLt x y = true ↔ (O.numView x).Lt (O.numView y)
   /-- "Let _n_, _k_, and _s_ be integers such that _k_ ≥ 1, _radix_^(_k_ - 1) ≤ _s_ < _radix_^_k_,

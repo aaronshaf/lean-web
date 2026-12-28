@@ -60,6 +60,7 @@ def isSameFlat : Value M → Value M → Bool
   | .alg a, .alg b => Nat.beq a b
   | .node t n, .node t' n' => Nat.beq t t' && Nat.beq n.id n'.id
   | .text a, .text b => M.strIs a b
+  | .real x, .real y => decide (x = y)
   | .charSet A, .charSet B => A.same B
   | .prop o (.str a), .prop o' (.str b) => Nat.beq o o' && M.strIs a b
   | .prop o (.sym a), .prop o' (.sym b) => Nat.beq o o' && Nat.beq a b

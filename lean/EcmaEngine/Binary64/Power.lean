@@ -30,6 +30,16 @@ def nearPower (q : Math) : Option Binary64 :=
     | true => none
     | false => some x
 
+/-- _a_ to the power _n_ when _n_ is beyond ±2100, so that nobody computes it: beyond the largest Number for a base of 2 and more,
+and below the smallest one for a base of 1/2 and less, or the other way around for a negative _n_. Between them it is not known: a
+base near 1 has any power. -/
+def farPower (a : Math) (n : Int) : Option Binary64 :=
+  let negative := a.lt (.int 0) && Nat.beq (Nat.mod n.natAbs 2) 1
+  match a.abs.lt (.int 2), (Math.ofRat (mkRat 1 2)).lt a.abs, Math.intLt n 0 with
+  | false, _, false | _, false, true => some (.inf negative)
+  | false, _, true | _, false, false => some (zero negative)
+  | true, true, _ => none
+
 /-- _x_ to the power _y_, for finite operands that are not 0, where all engines agree. An odd factor in
 the significand makes the power of a larger exponent than 2100 too long to be a Number or too far from
 1. -/
@@ -43,7 +53,7 @@ def power (x y : Binary64) : Option Binary64 :=
       | true => match a.pow n with
         | some q => nearPower q
         | none => none
-      | false => none
+      | false => farPower a n
   | _, _ => none
 
 /-- spec 012 FR1, FR8: a power that is a Number is that Number, one far outside the range is an infinity or
@@ -53,6 +63,8 @@ theorem power_only_where_engines_agree :
     power (ofMath (.int (-3))) (ofMath (.int 3)) = some (ofMath (.int (-27))) ∧
     power (ofMath (.int 2)) (ofMath (.int (-1074))) = some (.finite false 1 0 rfl) ∧
     power (ofMath (.int 10)) (ofMath (.int 400)) = some (.inf false) ∧
+    power (ofMath (.int (-2))) (ofMath (.int (-2147483647))) = some (zero true) ∧
+    power (ofRat (mkRat 1 2)) (ofMath (.int (-2147483648))) = some (.inf false) ∧
     power (ofMath (.int 10)) (ofMath (.int 23)) = none := by
   decide +kernel
 

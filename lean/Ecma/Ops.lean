@@ -1,3 +1,4 @@
+import Ecma.Real
 import Ecma.Calendar
 import Ecma.Unicode
 import Ecma.Value
@@ -118,6 +119,8 @@ structure Ops extends Sorts where
   numMul : Number → Number → Number
   /-- _x_ / _y_ on Numbers (§5.2.5). -/
   numDiv : Number → Number → Number
+  /-- 𝔽(the square root of ℝ(_x_)): the nearest Number, for a finite _x_ that is not negative (§21.3.2.33). -/
+  numSqrt : Number → Number
   /-- _x_ < _y_ on Numbers (§5.2.5); false when either is *NaN*. -/
   numLt : Number → Number → Bool
   /-- The integers _n_, _k_ and _s_ of Number::toString (§6.1.6.1.20, step 5) for a finite _x_ > *+0*𝔽
@@ -231,6 +234,9 @@ structure Ops extends Sorts where
   power", for a finite _x_ that is not 0 and a finite _y_ that is not 0 (§6.1.6.1.3); `none` where the
   model does not know what the implementation answers. -/
   approximatePower : Number → Number → Option Number
+  /-- "an implementation-approximated Number value representing" a real number (§21.3.2): for a built-in function, by its
+  algorithm, and the Numbers it was given; `none` where the model does not know what the implementation answers. -/
+  approximate : Name → List Number → RealTerm → Option Number
   /-- What Date.parse makes of a String that is not in the Date Time String Format: "the function may fall back to any
   implementation-specific heuristics or implementation-specific date formats" (§21.4.3.2). `some none` for one that is
   unrecognizable, and `none` where the model does not know what the implementation answers. -/
