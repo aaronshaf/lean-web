@@ -12,10 +12,12 @@ use crate::lake;
 use crate::modules;
 use crate::processes::{self, Ended};
 use crate::repo::Repo;
-use crate::suites;
 
 /// How many of the largest processes are named.
 const NAMED: usize = 5;
+
+/// What the kernel takes for the largest module, in MiB.
+const LARGEST: u64 = 2_048;
 
 pub fn replay(repo: &Repo, args: &Args) -> Result<Verdict> {
     let refused = check(repo, &args.positional, args.flag("if-present"))?;
@@ -39,7 +41,7 @@ pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<Stri
         command
     };
     let count = names.len();
-    let most = usize::try_from(suites::default_jobs())?;
+    let most = usize::try_from(processes::jobs(LARGEST))?;
     let done = processes::each(names, most, &repo.path(LOGS), command)?;
     let refused = refused(&done);
     for (module, why) in &refused {

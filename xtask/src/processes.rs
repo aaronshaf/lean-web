@@ -47,11 +47,52 @@ fn largest(pid: u32) -> Option<Largest> {
     Some(Largest { name, megabytes: peak(&status)? })
 }
 
-/// The memory that new programs can have, in MiB.
+/// The memory that new programs may take, in MiB, for a machine that does not say it itself.
+const MEMORY_VARIABLE: &str = "SLEAN_TS_MEMORY";
+
+/// The memory that new programs can have, in MiB: what the machine has free, but in a container no more than this
+/// may still take, and no more than `SLEAN_TS_MEMORY` says.
 pub fn free_memory() -> Option<u64> {
-    let memory = fs::read_to_string("/proc/meminfo").ok()?;
-    let line = memory.lines().find_map(|line| line.strip_prefix("MemAvailable:"))?;
-    Some(line.trim().strip_suffix(" kB")?.trim().parse::<u64>().ok()? / 1024)
+    let free = || -> Option<u64> {
+        let memory = fs::read_to_string("/proc/meminfo").ok()?;
+        let line = memory.lines().find_map(|line| line.strip_prefix("MemAvailable:"))?;
+        Some(line.trim().strip_suffix(" kB")?.trim().parse::<u64>().ok()? / 1024)
+    };
+    let said = || std::env::var(MEMORY_VARIABLE).ok()?.trim().parse().ok();
+    [free(), left_in_groups(Path::new("/sys/fs/cgroup")), said()].into_iter().flatten().min()
+}
+
+/// As many programs that take this much memory, in MiB, as there are processors and memory for.
+pub fn jobs(megabytes: u64) -> u64 {
+    let processors = std::thread::available_parallelism().map_or(1, |n| n.get() as u64);
+    fitting(processors, free_memory(), megabytes)
+}
+
+fn fitting(processors: u64, free: Option<u64>, megabytes: u64) -> u64 {
+    free.map_or(processors, |free| processors.min(free / megabytes)).max(1)
+}
+
+/// What the control group of this process and those around it leave, in MiB; nothing when none has a limit.
+fn left_in_groups(root: &Path) -> Option<u64> {
+    let groups = fs::read_to_string("/proc/self/cgroup").ok()?;
+    let own = groups.lines().find_map(|line| line.strip_prefix("0::/"))?;
+    let read = |group: &Path, file: &str| fs::read_to_string(root.join(group).join(file)).ok();
+    let left = |group: &Path| {
+        left_in_group(
+            &read(group, "memory.max")?,
+            &read(group, "memory.current")?,
+            &read(group, "memory.stat")?,
+        )
+    };
+    Path::new(own).ancestors().filter_map(left).min()
+}
+
+/// What a control group with this limit leaves, in MiB. Files that nothing uses any more make room.
+fn left_in_group(limit: &str, used: &str, statistics: &str) -> Option<u64> {
+    let limit: u64 = limit.trim().parse().ok()?;
+    let used: u64 = used.trim().parse().ok()?;
+    let files = statistics.lines().find_map(|line| line.strip_prefix("inactive_file ")?.parse().ok());
+    Some(limit.saturating_sub(used.saturating_sub(files.unwrap_or(0))) >> 20)
 }
 
 /// The peak of the resident memory in a `/proc/<pid>/status`, in MiB.
@@ -201,6 +242,19 @@ pub fn each(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 004 FR10: in a container, the memory is what its limit leaves, and not what the whole machine has.
+    #[test]
+    fn a_container_has_its_own_memory() {
+        let mib = |n: u64| format!("{}\n", n << 20);
+        let files = format!("anon 5\ninactive_file {}\nactive_file 9\n", 1 << 30);
+        assert_eq!(left_in_group(&mib(4096), &mib(3072), ""), Some(1024));
+        assert_eq!(left_in_group(&mib(4096), &mib(3072), &files), Some(2048));
+        assert_eq!(left_in_group(&mib(4096), &mib(5000), ""), Some(0));
+        assert_eq!(left_in_group("max\n", &mib(5000), ""), None);
+        assert_eq!(fitting(160, Some(100 << 10), 2048), 50);
+        assert_eq!([Some(6 << 10), Some(0), None].map(|free| fitting(4, free, 1024)), [4, 1, 4]);
+    }
 
     /// spec 005 FR3, spec 002 FR13: each job has an end of its own: what it wrote, how it failed, or that
     /// it was killed; no job runs twice, and no more at once than asked.

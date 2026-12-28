@@ -222,7 +222,9 @@ fn at_once(megabytes: u64, free: Option<u64>) -> usize {
 
 /// One runner per processor.
 pub fn default_jobs() -> u64 {
-    std::thread::available_parallelism().map_or(1, |n| n.get() as u64)
+    // Half a gigabyte is more than a runner takes for a run that is not long, and the long ones get the other half
+    // of the memory.
+    processes::jobs(1024)
 }
 
 #[cfg(test)]
