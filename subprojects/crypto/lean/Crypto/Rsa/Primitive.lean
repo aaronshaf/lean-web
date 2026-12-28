@@ -154,7 +154,8 @@ theorem part_pos {r e d : Nat} (three : 3 ≤ r) (h : e * d % (r - 1) = 1 % (r -
 
 /-- An x with a x ≡ 1 modulo b, for b above 1, shows that a and b have no common divisor. -/
 theorem coprime_of_inverse {a b x : Nat} (h : a * x % b = 1) : Nat.Coprime a b := by
-  have : Nat.gcd a b ∣ a * x % b := (Nat.dvd_mod_iff (Nat.gcd_dvd_right a b)).mpr (Nat.dvd_trans (Nat.gcd_dvd_left a b) (Nat.dvd_mul_right a x))
+  have : Nat.gcd a b ∣ a * x % b :=
+    (Nat.dvd_mod_iff (Nat.gcd_dvd_right a b)).mpr (Nat.dvd_trans (Nat.gcd_dvd_left a b) (Nat.dvd_mul_right a x))
   rw [h] at this
   exact Nat.dvd_one.mp this
 
@@ -180,15 +181,16 @@ theorem garner {r R t m1 m : Nat} (inv : R * t % r = 1) (h1 : m1 < r) (hm : m < 
 /-- An exponent for a prime r of the modulus: e d ≡ 1 modulo r - 1 (3.2). -/
 def Exponent (e r d : Nat) : Prop := Prime r ∧ 0 < e * d ∧ e * d % (r - 1) = 1 % (r - 1)
 
-/-- The triplets of the primes after the second (3.2), with R the product of the primes before them: each prime's exponent, and its coefficient t
-with R t ≡ 1 modulo r. -/
+/-- The triplets of the primes after the second (3.2), with R the product of the primes before them: each prime's exponent, and its
+coefficient t with R t ≡ 1 modulo r. -/
 def Others (e : Nat) : (R : Nat) → List (Nat × Nat × Nat) → Prop
   | _, [] => True
   | R, (r, d, t) :: others => Exponent e r d ∧ R * t % r = 1 ∧ Others e (R * r) others
 
-/-- **A private key that belongs to a public key** (3.1, 3.2). In the first form, n is a product of different primes, and e d ≡ 1 modulo r - 1 for
-each of them, which is to say modulo λ(n). In the second, the exponents and coefficients are what 3.2 says. The text also asks that there
-be two primes or more, all odd, and that e be from 3 to n - 1; what follows holds without that. -/
+/-- **A private key that belongs to a public key** (3.1, 3.2). In the first form, n is a product of different primes, and e d ≡ 1
+modulo r - 1 for each of them, which is to say modulo λ(n). In the second, the exponents and coefficients are what 3.2 says. The text
+also asks that there be two primes or more, all odd, that e be from 3 to n - 1, and that d be below n; what follows holds without
+that. -/
 def Belongs (k : PublicKey) : PrivateKey → Prop
   | .exponent n d => n = k.n ∧ ∃ primes : List Nat, primes.Nodup ∧ (∀ r ∈ primes, Exponent k.e r d) ∧ n = primes.prod
   | .crt p q dP dQ qInv others => (PrivateKey.crt p q dP dQ qInv others).modulus = k.n ∧ Exponent k.e p dP ∧ Exponent k.e q dQ ∧
@@ -445,7 +447,8 @@ theorem ofPrimes_isSome {p q e : Nat} (hp : Prime p) (hq : Prime q) :
     rw [← inverse?_isSome large, hi]
     simp only [Option.map_some]
     rw [show ((inverse? e (carmichael p q)).bind fun d =>
-        some ((⟨p * q, e⟩ : PublicKey), d, PrivateKey.crt p q (d % (p - 1)) (d % (q - 1)) qInv [])).isSome = (inverse? e (carmichael p q)).isSome by
+        some ((⟨p * q, e⟩ : PublicKey), d, PrivateKey.crt p q (d % (p - 1)) (d % (q - 1)) qInv [])).isSome =
+          (inverse? e (carmichael p q)).isSome by
       cases inverse? e (carmichael p q) <;> rfl]
     constructor
     · exact fun h => ⟨by omega, by omega, by omega, by omega, by omega, h⟩

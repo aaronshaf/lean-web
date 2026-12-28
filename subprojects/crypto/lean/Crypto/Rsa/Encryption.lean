@@ -28,7 +28,8 @@ theorem opens_private {length : Nat} {k : PublicKey} {key : PrivateKey} (h : Bel
   exact ⟨size, rfl⟩
 
 /-- What a ciphertext opens to encrypts to it again. -/
-theorem opens_private_unique {length : Nat} {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {em ciphertext : ByteArray} (size : ciphertext.size = byteLength k.n)
+theorem opens_private_unique {length : Nat} {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {em ciphertext : ByteArray}
+    (size : ciphertext.size = byteLength k.n)
     (opened : (dp key (os2ip ciphertext)).bind (fun m => i2osp m length) = some em) :
     (ep k (os2ip em)).bind (fun c => i2osp c (byteLength k.n)) = some ciphertext := by
   obtain ⟨m, hm, hi⟩ := Option.bind_eq_some_iff.mp opened
@@ -139,7 +140,8 @@ theorem oaepDecode_iff {hash : Hash} {mgf : Mgf} {em label message : ByteArray} 
         generalize hs : em.extract 1 (hash.outputSize + 1) = maskedSeed at *
         generalize hd : em.extract (hash.outputSize + 1) em.size = maskedDb at *
         have dbSize : (xor maskedDb dbMask).size = em.size - hash.outputSize - 1 := by rw [size_xor, sizeDb, s2, Nat.min_self]
-        have restSize : ((xor maskedDb dbMask).extract hash.outputSize (xor maskedDb dbMask).size).size = em.size - 2 * hash.outputSize - 1 := by
+        have restSize : ((xor maskedDb dbMask).extract hash.outputSize (xor maskedDb dbMask).size).size =
+            em.size - 2 * hash.outputSize - 1 := by
           rw [ByteArray.size_extract, dbSize]; omega
         rw [hz, (db_spec z message).1] at restSize
         -- DB is the digest, the zeros, 0x01 and the message again.
@@ -226,7 +228,8 @@ theorem oaepEncrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key
     · next room =>
       obtain ⟨dbMask, hdbMask, encoded⟩ := Option.bind_eq_some_iff.mp encoded
       obtain ⟨seedMask, hseedMask, _⟩ := Option.bind_eq_some_iff.mp encoded
-      exact ⟨room, Mgf.mask_isSome.mp (Option.isSome_iff_exists.mpr ⟨_, hdbMask⟩), Mgf.mask_isSome.mp (Option.isSome_iff_exists.mpr ⟨_, hseedMask⟩)⟩
+      exact ⟨room, Mgf.mask_isSome.mp (Option.isSome_iff_exists.mpr ⟨_, hdbMask⟩),
+        Mgf.mask_isSome.mp (Option.isSome_iff_exists.mpr ⟨_, hseedMask⟩)⟩
     · simp at encoded
   · intro ⟨room, r1, r2⟩
     have some' : ∃ em, oaepEncode hash mgf message label seed (byteLength k.n) = some em := by
@@ -246,7 +249,8 @@ theorem oaepEncrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key
 
 /-- spec 063 FR14: **RSAES-OAEP decrypts exactly what it encrypts**: a ciphertext decrypts to a message exactly when encryption gives
 it for that message with some seed, for the same keys (7.1). -/
-theorem oaepDecrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (ciphertext label message : ByteArray) :
+theorem oaepDecrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf)
+    (ciphertext label message : ByteArray) :
     oaepDecrypt key hash mgf ciphertext label = some message ↔
       ∃ seed, oaepEncrypt k hash mgf message label seed = some ciphertext := by
   unfold oaepDecrypt oaepEncrypt
@@ -441,7 +445,8 @@ theorem pkcs1Decrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) 
 /-! ## Whether a ciphertext is one that some random value gives -/
 
 /-- spec 063 FR14: what `isOaepCiphertext` answers is whether some seed gives the ciphertext. -/
-theorem isOaepCiphertext_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message label ciphertext : ByteArray) :
+theorem isOaepCiphertext_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf)
+    (message label ciphertext : ByteArray) :
     isOaepCiphertext key hash mgf message label ciphertext = true ↔
       ∃ seed, oaepEncrypt k hash mgf message label seed = some ciphertext := by
   rw [← oaepDecrypt_iff h, isOaepCiphertext, beq_iff_eq]

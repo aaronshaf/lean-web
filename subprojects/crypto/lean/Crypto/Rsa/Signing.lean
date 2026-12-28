@@ -57,7 +57,8 @@ theorem size_pkcs1Encode {algorithm : DigestAlgorithm} {message em : ByteArray} 
     omega
   · simp at h
 
-/-- **A signature of RSASSA-PKCS1-v1_5 that signing gives is one that verification accepts**, for every private key that belongs to the public key, every hash function and every message (8.2). -/
+/-- **A signature of RSASSA-PKCS1-v1_5 that signing gives is one that verification accepts**, for every private key that belongs to the
+public key, every hash function and every message (8.2). -/
 theorem pkcs1Verify_sign {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {algorithm : DigestAlgorithm} {message signature : ByteArray}
     (signed : pkcs1Sign key algorithm message = some signature) : pkcs1Verify k algorithm message signature = true := by
   unfold pkcs1Sign at signed
@@ -221,7 +222,8 @@ theorem pssOpen_encode {hash : Hash} {mgf : Mgf} {message salt em : ByteArray} {
       show emLen - hash.outputSize - 1 - salt.size = z + 1 by omega, show emLen - hash.outputSize - 1 = z + 1 + salt.size by omega, dbSalt]
   · simp at h
 
-/-- **A signature of RSASSA-PSS that signing gives is one that verification accepts**, for every private key that belongs to the public key, every hash function, mask generation function, message and salt (8.1). -/
+/-- **A signature of RSASSA-PSS that signing gives is one that verification accepts**, for every private key that belongs to the public
+key, every hash function, mask generation function, message and salt (8.1). -/
 theorem pssVerify_sign {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {hash : Hash} {mgf : Mgf} {message salt signature : ByteArray}
     (signed : pssSign key hash mgf message salt = some signature) :
     pssVerify k hash mgf message signature salt.size = true := by
@@ -241,7 +243,8 @@ theorem byteLength_spec {n : Nat} (h : 0 < n) : 256 ^ (byteLength n - 1) ≤ n �
   have pow (i : Nat) : 256 ^ i = 2 ^ (8 * i) := by rw [Nat.pow_mul]
   unfold byteLength
   rw [pow, pow]
-  exact ⟨Nat.le_trans (Nat.pow_le_pow_right (by decide) (by omega)) low, Nat.lt_of_lt_of_le high (Nat.pow_le_pow_right (by decide) (by omega))⟩
+  exact ⟨Nat.le_trans (Nat.pow_le_pow_right (by decide) (by omega)) low,
+    Nat.lt_of_lt_of_le high (Nat.pow_le_pow_right (by decide) (by omega))⟩
 
 /-- A number whose first byte is `b` is below (b + 1) 256^m, with m bytes after it. -/
 theorem os2ip_lt {bytes : ByteArray} {m : Nat} (h : bytes.size = m + 1) : os2ip bytes < ((bytes.get! 0).toNat + 1) * 256 ^ m := by
@@ -282,7 +285,8 @@ theorem opened_eq {k : PublicKey} {length : Nat} {em signature : ByteArray}
   · simp at hm
 
 /-- What opens to an encoded message is its signature: there is no other. -/
-theorem opens_unique {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {em signature : ByteArray} {length : Nat} (size : signature.size = byteLength k.n)
+theorem opens_unique {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {em signature : ByteArray} {length : Nat}
+    (size : signature.size = byteLength k.n)
     (opened : (ep k (os2ip signature)).bind (fun m => i2osp m length) = some em) :
     (dp key (os2ip em)).bind (fun s => i2osp s (byteLength k.n)) = some signature := by
   obtain ⟨m, hm, hi⟩ := Option.bind_eq_some_iff.mp opened
@@ -391,7 +395,8 @@ theorem os2ip_pssEncode_lt {hash : Hash} {mgf : Mgf} {message salt em : ByteArra
     have first : (em.get! 0).toNat + 1 ≤ 2 ^ (8 - left) := by
       have kept : ∀ l < 8, ((0xff : UInt8) >>> l.toUInt8).toNat + 1 = 2 ^ (8 - l) := by decide
       rw [← made, get!_push_of_lt _ (by rw [ByteArray.size_append, size_clearLeft]; omega),
-        get!_append_left (by rw [size_clearLeft]; omega), get!_clearLeft left (by omega), ite_eq_left rfl, UInt8.toNat_and, ← kept left leftSmall]
+        get!_append_left (by rw [size_clearLeft]; omega), get!_clearLeft left (by omega), ite_eq_left rfl, UInt8.toNat_and,
+        ← kept left leftSmall]
       exact Nat.succ_le_succ Nat.and_le_right
     have lt := os2ip_lt (bytes := em) (m := (emBits + 7) / 8 - 1) (by omega)
     have bound := Nat.mul_le_mul_right (256 ^ ((emBits + 7) / 8 - 1)) first
@@ -506,7 +511,8 @@ theorem pssEncode_open {hash : Hash} {mgf : Mgf} {message salt digest em : ByteA
       rw [← parts]
       refine pssEncode_of (by omega) hmask (by omega) cleared ?_
       have := db_eq (z := (emBits + 7) / 8 - hash.outputSize - 1 - sLen - 1) (by omega) zero one
-      rw [dbSize, show (emBits + 7) / 8 - hash.outputSize - 1 - sLen - 1 + 1 = (emBits + 7) / 8 - hash.outputSize - 1 - sLen by omega, hsalt] at this
+      rw [dbSize, show (emBits + 7) / 8 - hash.outputSize - 1 - sLen - 1 + 1 = (emBits + 7) / 8 - hash.outputSize - 1 - sLen by omega,
+        hsalt] at this
       rw [saltSize, show (emBits + 7) / 8 - sLen - hash.outputSize - 2 = (emBits + 7) / 8 - hash.outputSize - 1 - sLen - 1 by omega]
       exact this
     · simp at h
@@ -514,7 +520,8 @@ theorem pssEncode_open {hash : Hash} {mgf : Mgf} {message salt digest em : ByteA
 
 /-- spec 063 FR5, FR14: **Verification of RSASSA-PSS accepts exactly the signatures that signing gives with some salt** of the length
 that it is given, for every private key that belongs to the public key (8.1). -/
-theorem pssVerify_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message signature : ByteArray) (sLen : Nat) :
+theorem pssVerify_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf)
+    (message signature : ByteArray) (sLen : Nat) :
     pssVerify k hash mgf message signature sLen = true ↔
       ∃ salt : ByteArray, salt.size = sLen ∧ pssSign key hash mgf message salt = some signature := by
   constructor
