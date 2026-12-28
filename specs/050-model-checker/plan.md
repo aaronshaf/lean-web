@@ -24,10 +24,19 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 
 1. **The search on an abstract system** (FR2, FR4, FR13): shown by `theorem Check.sound`, `theorem Check.visits_reachable`, `theorem Check.shortest`, `bfs_traces_shortest` (against brute-force enumeration), `coverage_report`.
 2. **Certificates** (FR10): shown by `theorem Check.certificate_sound` and an example theorem per hand-made system, checked by the kernel.
-3. **The machine as a system** (FR1, FR3): a state is a configuration whose next step needs a choice; a choice leads to the next such configuration, to the end of the run, to a stop, or out of the step budget (which is never a finished pass). Shown by `theorem Check.choices_complete` and `theorem Check.machine_reachable` (the instance's states are configurations reachable by `Machine.Step`).
+3. **The machine as a system** (FR1, FR3): a state is a configuration whose next step needs a choice; a choice leads to the next such configuration, to the end of the run, to a stop, or out of the step budget (which is never a finished pass). Shown by `theorem Web.choices_complete` and `theorem Check.Machine.machine_reachable` (the instance's states are configurations reachable by `Machine.Step`).
 4. **Traces replay** (FR8): every reported trace is replayed from the start with `Machine.run` before it is printed; shown by `Check.trace_replays` on the abstract system and by a replay of the printed `*.choices` file in the executable's tests.
 5. **The executable** (FR13, spec 041 FR10): `check <input directory>`.
 6. **Every run of a program in the kernel** (FR10): shown by `theorem Check.Tactic.ExploreTest.fewer_than_four_heads`, and by the skeleton page's theorem when the web environment is there (spec 051 FR8).
+
+Then, in the order in which others need them:
+
+7. **M5, the user surface:** the properties of spec 041 FR3 and FR8 as monitors, with their theorems (FR18); `check_functions_change_nothing`; bounds by name (FR16); refusals by name (FR20); `xtask counterexample-replay` (FR8); following a given run (FR17), which `check-browser` and the React model's comparison wait for.
+8. **The canonical form of the machine** (FR5, with spec 032 FR7), one row of Annex C after the other, each with its `System.Canonical` proof. Today's search uses the exact state, so two runs that allocate in another order are two states.
+9. **Fingerprints** (FR12) and the parallel search (FR11), once states are too many to keep.
+10. **Liveness** (FR9), after the predicates of spec 014 FR13.
+11. **Reductions** (FR6): the snapshot first, which needs no footprints, then joined steps of agents, then partial order.
+12. **Depth-first search and simulation** (FR7), deadlocks (FR15), candidate invariants (FR19, with spec 051 FR7).
 
 ## Design
 
@@ -51,10 +60,46 @@ On main fa052a5, on one of three processors: `Check.Kernel` has 1,108 copies and
 
 The machine of `lean/Ecma/Machine/` with the exact model, in loops of one instruction and one jump: 0.2 ms for a jump, 0.3 to 1.2 ms for the other instructions, 50 to 250 KB of kernel cache a step. A store that is never matched open makes a chain of projections that every read walks again, which is quadratic: a run in the kernel matches the configuration open every few steps.
 
+## Notes on what is to come
+
+- **A monitor is a part of the state.** The system that the search explores is then the product of the machine and the monitors, so `Check.sound` needs no change: `bad` asks the monitors. For `causedBy`, the monitor is a set of events, and the canonical form keeps for each waiting piece of work only which of them it descends from.
+- **Why the bound for fingerprints is proved with seeds** (FR12). A fixed hash gives no probability: for some program two states collide, always. With a seed that is drawn after the program is known, the statement is a count: of all seeds, at most so many give a search that finishes and has missed a state. For a polynomial of degree *d* over a field with *q* elements two different states collide for at most *d* seeds, the number of roots of their difference.
+- **Liveness needs a finite graph,** and the clock makes it infinite, so the difference between deadlines (Annex C) has to come first. A run that only moves the clock is no cycle worth reporting: `timersFire` asks that timers fire.
+- **The two readings of a temporal property.** On a run that ends, `eventually(p)` means that `p` holds in one of its states, and `leadsTo` that nothing is owed at its end.
+- **Partial order over a click.** Two tasks that both write to the DOM never commute, so this helps with timers, answers and workers that touch different things, and little with one page's handlers. Its worth has to be measured before its theorem is written.
+- **What `equivalent` compares.** Two functions run from the same state each on a copy of it, so an observation includes the state that they leave, reachable from the arguments, the result and the globals, up to renaming.
+
+## TLC's options, and what they are here
+
+Gone through one by one for the audit (DEC-2), from the usage text that tla-ts documents.
+
+| TLC, tla-ts | Here |
+|---|---|
+| `-simulate`, `-generate`, `-depth`, `-seed`, `-aril` | FR7's simulation with its seed; `runs` and `length` of Annex B |
+| `-dfid` | FR7's depth-first search |
+| `-workers`, `-shared` | FR11 |
+| `-fp`, `-fpbits`, `-fpmem` | FR12: the seed instead of a list of polynomials |
+| `-deadlock`, `-checkDeadlock` | FR15 |
+| `-continue` | FR18's `--all` |
+| `-coverage` | FR13 |
+| `-lncheck` | FR9: a pass needs the whole graph, and a search that is cut can still report a violation |
+| `-inv`, `-postCondition`, `-invlevel` | properties of the check file; an `invariant` that is false on purpose gives a trace to a state |
+| `-difftrace`, `-tool`, `-github`, `-terse`, message codes | spec 041 FR10's reports |
+| `-dumpTrace`, `-loadTrace`, `--trace` | the `*.choices` file, and FR17 |
+| `-calls` | `calls` of Annex B |
+| `-checkTypes`, `-strictThrows` | spec 041 FR8 |
+| `-frame`, `-maxSetSize` | the bounds and domains that a run prints first (spec 041 FR7) |
+| CONSTRAINT, ACTION_CONSTRAINT | bounds, and the scenario |
+| SYMMETRY | FR6, with its proof; TLC trusts the user |
+| VIEW | left out: a canonical form on the user's word, which nothing proves |
+| `-checkpoint`, `-recover`, `-dump`, `-debugger`, trace exploration specs | left out for now: a search that was cut starts again, a run is looked at by replaying it, and nothing yet reads a whole graph |
+
 ## Needed from other lanes
 
-- Machine: `Config`, `StepResult`, `step`, `run`, `Step`, `step_spec`, decidable equality and hashing of configurations (spec 011 FR12–FR14).
+- Machine: `Config`, `StepResult`, `step`, `run`, `Step`, `step_spec`, decidable equality and hashing of configurations (spec 011 FR12–FR14). For FR5 what the machine's fields refer to, and for FR6 what a step reads and writes.
+- Host: a function that says of an effect what it is caused by among given events, over the canonical form's part of the ledger; the predicates of spec 014 FR13.
+- Surface: the list of the properties and of the defaults of spec 041, as data that `every_property_has_a_check` and `every_bound_is_printed` read.
 
 ## Not in M1
 
-FR5's garbage and renumbering, FR6 reductions, FR7 depth-first and random modes, FR9 liveness, FR11 parallel search, FR12 fingerprints.
+FR5's garbage and renumbering, FR6 reductions, FR7 depth-first and random modes, FR9 liveness, FR11 parallel search, FR12 fingerprints (states are always exact), FR15 deadlocks, FR17 beyond replaying, FR18 beyond one property with `causedBy`, FR19. Of Annex B's bounds there are `choices`, `states` and `steps`; user events have counts, and everything else is what the scenario lists.

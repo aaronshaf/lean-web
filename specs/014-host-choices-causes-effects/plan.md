@@ -24,6 +24,24 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"). FR9 (th
 4. **`Machine.host_only_through_op`** (FR10), as soon as `Machine.step` exists.
 5. **Host laws for the web environment** (FR2): `Web.hostLaws`, for every operation of the host of a page.
 
+Then, each in the hand-off that first needs it (FR20):
+
+6. **M1's exit**, on the generated slice: `Web.promise_jobs_of_html` (FR2); the points where causes are kept and entered, with `callbacks_without_a_cause_stop` (FR17); `cause_of_coalesced_mutations` with the first mutation observer (FR16).
+7. **M3, the web core:** `render`, `arrival`, `answer`, `openPoint` and `value`; the user events of spec 020 FR7; `docs/web-open-points.md` with its check (FR11); `parallel_steps_are_classified` and `Web.no_order_is_lost` (FR12); the effects of spec 020 FR24 and FR25; `Host.ledger_is_invisible` (FR18).
+8. **M4, Node:** `process`, `signal`, `statement`; the rest of `IoResult`; `Node.hostLaws`.
+9. **With spec 024 and the browser's other APIs:** `memory`, `lose`, `reading`, `send`, `window` and the effects on devices; `Host.quiet_steps_commute` (FR15).
+10. **With the checker's liveness** (spec 050 FR9): the predicates of FR13 and `Host.fair_runs_exist`.
+
+## What is there
+
+| | There | To come |
+|---|---|---|
+| Hooks (Annex A) | all 16 of ES2026 as fields of `Hooks`; the operations of `InitializeHostDefinedRealm` are the test host's; `debugger` stops the run as unsupported in every host | the page's, which HTML's algorithms give (spec 020 FR1); Node's; what `debugger` does; the hooks of proposals |
+| Choices (Annex D) | `nextTask`, `timerFires`, `goesOn`, `response`, `userEvent` (`click`, `input`, `press`, `focus`, `blur`), `now`, `random`, `collect`, `interleave`, `io` (bytes or an error); `openPoint` has a constructor, and nothing asks for it | the others |
+| Effects (Annex E) | `request`, `connection`, `navigation`, `storageWrite` (four areas), `console`, `write`, `fsChange`, `processExit`, `other` | the others |
+| Origins (Annex F) | `load`, `moduleEvaluation`, `userEvent`, `timer`, `response`, `message`, `promiseJob`, `microtask`, `task`, `listener`, `animationFrame`, `io` | the others |
+| Formats (Annex G) | version 2 of both | `cycle` in the first line, and a line for each kind to come |
+
 ## Design
 
 - **A cause's number is its place in the run's table**, and a cause's parents have smaller numbers, so the graph has no cycles by construction. Each entry also stores the set of its ancestors as a bit mask in a `Nat`: "caused by" is one bit test, which the kernel does with one GMP operation.
@@ -39,6 +57,14 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"). FR9 (th
 
 - Machine: `Model`, `Value`, `AlgId`, `Stop`, `HostAnswer`, `HostOps`, then `Config`, `step`, `run` (spec 011 FR12).
 - Notation: the ids and names of the algorithms the edition declares without steps (spec 010 FR1, FR4).
+
+- **A cause is kept in a field with a name that the notation cannot write** (`cause kept by the host`, with spaces), and `gen --check` refuses a transcription that names it (FR18).
+- **The clock of a page** moves from one deadline to the next, and stands still while a task runs. That is allowed only as long as no page is given a time (FR14), so `performance.now()` and `event.timeStamp` stop the run until each read is a choice.
+- **What an environment leaves out has to be loud.** Three of the audit's findings (DEC-4) were gaps that nobody would have seen in a report: work that joins other work, a child process, a library's own batching. So the annexes say for every kind what it does *not* cover, and FR17 asks for a stop where a cause is missing.
+
+## How the annexes were made
+
+Each comes from a list that can be made again: the hooks from the operations that ES2026 declares without steps, with Annex D there and every sentence that says "host" and "must"; what the web standards leave open from every sentence with the phrases of FR11; steps in parallel from every "in parallel"; the choices, effects and origins from every requirement of the other specs that says "choice", "effect" or "cause". FR11's check, `parallel_steps_are_classified` and `hooks_cover_spec` are those lists as tests. 38 pinned web standards, all but WebAssembly's two interfaces, whose sources have another form, have 1,111 sentences with the phrases of FR11 (HTML 687, RFC 9110 52, Fetch 49, Pointer Events 44, Console 23, IndexedDB 22, Cookies 22, UI Events 21, Service Workers 15, and 176 in the other 29); 178 of them say "implementation-defined" or a word like it. A standard that is pinned later adds its own.
 
 ## Not in M1
 
