@@ -74,6 +74,16 @@ def setIn {S : Sorts} (f : Name) (v : Val S) (fs : List (Name × Val S)) : List 
   | true => without f fs
   | false => withField f v fs
 
+/-- An operator on two BigInts for which an implementation can know before it computes that it has no room for the result. -/
+inductive BigIntOperator where
+  /-- `+`, and `-` with the second one negated -/
+  | sum
+  /-- `*` -/
+  | product
+  /-- `**` -/
+  | power
+deriving DecidableEq, Repr
+
 /-- The error that an implementation throws at one of its limits. -/
 structure LimitError where
   /-- The limit, by its name. -/
@@ -96,6 +106,8 @@ structure Limits where
   stringLength : Nat
   /-- The largest BigInt, in bits. -/
   bigIntBits : Nat
+  /-- How many arguments a call can have. -/
+  arguments : Nat
   /-- The largest Data Block, in bytes. Creating a larger one is "impossible", and throws a *RangeError* (§6.2.9.1). -/
   dataBlockBytes : Nat
   /-- The errors that programs see at the limits; the first that fits counts. At a limit that is not here the run stops. -/
@@ -248,6 +260,9 @@ structure Ops extends Sorts where
   unicode : Unicode
   /-- The limits of the implementation (spec 011 FR8). -/
   limits : Limits
+  /-- Whether the implementation has room for the result of an operator on two BigInts. One that sets the digits aside first can have none
+  for a result that is within its limit (spec 011 FR8). -/
+  hasRoom : BigIntOperator → Int → Int → Bool
   /-- Whether Annex B is on: "normative … when the ECMAScript host is a web browser" (Annex B; spec 012
   FR9). -/
   annexB : Bool

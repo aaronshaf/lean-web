@@ -94,13 +94,35 @@ theorem not_converts : ¬ Converts (withoutLimit (M := M)) ∧ ¬ Converts (give
 
 /-! ## Arithmetic (§6.1.6.2.1 to §6.1.6.2.8) -/
 
-/-- An operation on two BigInts that says "_x_ `op` _y_". -/
-def Computes (f : Primitive M) (op : Int → Int → Int) : Prop := ∀ x y : M.BigInt, Gives f [.big x, .big y] (op (M.bigInt x) (M.bigInt y))
+/-- For these arguments `f` gives the BigInt `r`, or the limit, as `Gives` says; but in a step of an operator the implementation can know before
+it computes that it has no room for `r`, and then it is the limit too. -/
+def GivesWithRoom (f : Primitive M) (args : List (Value M)) (op : BigIntOperator) (x y r : Int) : Prop :=
+  ∀ (E : Env M) (σ : M.Store),
+    if isOperator E = true ∧ M.hasRoom op x y = false then f E args σ = .fail (.limit n%"BigInt size") σ
+    else if r.natAbs < 2 ^ M.limits.bigIntBits then ∃ b, f E args σ = .ok (.big b) σ ∧ M.bigInt b = r
+    else f E args σ = .fail (.limit n%"BigInt size") σ
+
+theorem withRoom_gives {f : Primitive M} {args : List (Value M)} {op : BigIntOperator} {x y r : Int}
+    (hf : ∀ E σ, f E args σ = withRoom E op x y (fun σ => bigOf r σ) σ) (hb : 0 < M.limits.bigIntBits) :
+    GivesWithRoom f args op x y r := by
+  intro E σ
+  rw [hf]
+  unfold withRoom
+  cases h : isOperator E <;> cases h' : M.hasRoom op x y
+  · simp only [Bool.false_eq_true, false_and, ite_false]; exact bigOf_gives hb [] r E σ
+  · simp only [Bool.false_eq_true, false_and, ite_false]; exact bigOf_gives hb [] r E σ
+  · simp only [and_self, ite_true]
+  · simp only [Bool.true_eq_false, and_false, ite_false]; exact bigOf_gives hb [] r E σ
+
+/-- An operation on two BigInts that says "_x_ `op` _y_"; `second` is what the operator adds or multiplies with. -/
+def Computes (f : Primitive M) (kind : BigIntOperator) (op : Int → Int → Int) (second : Int → Int := id) : Prop :=
+  ∀ x y : M.BigInt, GivesWithRoom f [.big x, .big y] kind (M.bigInt x) (second (M.bigInt y)) (op (M.bigInt x) (M.bigInt y))
 
 /-- spec 012 FR7, spec 011 FR8 (§6.1.6.2.4, §6.1.6.2.7, §6.1.6.2.8): products, sums and differences of BigInts. -/
 theorem computes (hb : 0 < M.limits.bigIntBits) :
-    Computes (run (M := M) .mul) (· * ·) ∧ Computes (run (M := M) .add) (· + ·) ∧ Computes (run (M := M) .sub) (· - ·) :=
-  ⟨fun _ _ E σ => bigOf_gives hb [] _ E σ, fun _ _ E σ => bigOf_gives hb [] _ E σ, fun _ _ E σ => bigOf_gives hb [] _ E σ⟩
+    Computes (run (M := M) .mul) .product (· * ·) ∧ Computes (run (M := M) .add) .sum (· + ·) ∧
+    Computes (run (M := M) .sub) .sum (· - ·) (- ·) :=
+  ⟨fun _ _ => withRoom_gives (fun _ _ => rfl) hb, fun _ _ => withRoom_gives (fun _ _ => rfl) hb, fun _ _ => withRoom_gives (fun _ _ => rfl) hb⟩
 
 /-- "-_x_" (§6.1.6.2.1): the negative of a BigInt has as many bits, so there is no limit to reach. -/
 theorem negates (E : Env M) (σ : M.Store) (x : M.BigInt) :
@@ -108,7 +130,8 @@ theorem negates (E : Env M) (σ : M.Store) (x : M.BigInt) :
   ⟨M.bigOf (-(M.bigInt x)), rfl, M.laws.bigInt_of _, by rw [M.laws.bigInt_of, Int.natAbs_neg]⟩
 
 /-- "_base_ raised to the power _exponent_" (§6.1.6.2.3), for an exponent that is not negative. -/
-def Raises (f : Primitive M) : Prop := ∀ (x y : M.BigInt) (n : Nat), M.bigInt y = n → Gives f [.big x, .big y] (M.bigInt x ^ n)
+def Raises (f : Primitive M) : Prop :=
+  ∀ (x y : M.BigInt) (n : Nat), M.bigInt y = n → GivesWithRoom f [.big x, .big y] .power (M.bigInt x) n (M.bigInt x ^ n)
 
 theorem small_power {a : Int} (h : a.natAbs ≤ 1) (n : Nat) : a ^ (n % 2 + 1) = a ^ (n + 1) := by
   have h2 : ∀ m, a ^ (m + 3) = a ^ (m + 1) := by
@@ -160,32 +183,33 @@ theorem bigPow_eq (hb : 0 < M.limits.bigIntBits) (a : Int) (n : Nat) (σ : M.Sto
 /-- spec 012 FR7, spec 011 FR8 (§6.1.6.2.3): a power of a BigInt is the power, and the run stops before it is computed only if it has
 more bits than a BigInt can have. -/
 theorem raises (hb : 0 < M.limits.bigIntBits) : Raises (run (M := M) .pow) := by
-  intro x y n hy E σ
-  have same : run .pow E [.big x, .big y] σ = bigOf (M.bigInt x ^ n) σ := by
-    have hy : M.bigInt y = Int.ofNat n := hy
-    suffices h : Prim.pow E [.big x, .big y] σ = bigOf (M.bigInt x ^ n) σ from h
-    unfold Prim.pow
-    simp only [hy]
-    exact bigPow_eq hb _ n σ
-  rw [same]
-  exact bigOf_gives hb [] _ E σ
+  intro x y n hy
+  refine withRoom_gives (fun E σ => ?_) hb
+  have hy : M.bigInt y = Int.ofNat n := hy
+  suffices h : Prim.pow E [.big x, .big y] σ = withRoom E .power (M.bigInt x) n (fun σ => bigOf (M.bigInt x ^ n) σ) σ from h
+  unfold Prim.pow
+  simp only [hy, bigPow_eq hb]
+  rfl
 
 /-- spec 005 FR13, spec 012 FR7: `Computes` and `Raises` refuse a primitive that never answers, and `Raises` one that stops for every
 large exponent: 0 has all its powers. -/
-theorem not_raises : ¬ Computes (givesUp (M := M)) (· * ·) ∧ ¬ Raises (givesUp (M := M)) ∧
+theorem not_raises : ¬ Computes (givesUp (M := M)) .product (· * ·) ∧ ¬ Raises (givesUp (M := M)) ∧
     ¬ Raises (fun E args σ => match args with
       | [_, .big y] => if M.limits.bigIntBits ≤ (M.bigInt y).toNat then .fail (.limit n%"BigInt size") σ else run (M := M) .pow E args σ
       | _ => badArgs σ) := by
+  -- outside of an operator there is room for everything within the limit
+  have small : ∀ {f : Primitive M} {args op x y r}, GivesWithRoom f args op x y r → r.natAbs < 2 ^ M.limits.bigIntBits →
+      ∃ b, f PrimResult.env args M.empty = .ok (.big b) M.empty ∧ M.bigInt b = r := fun h hr => by
+    have := h PrimResult.env M.empty
+    rw [ite_eq_right (fun h => nomatch h.1), ite_eq_left hr] at this
+    exact this
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · have := (h (M.bigOf 0) (M.bigOf 0)).small (by rw [M.laws.bigInt_of]; exact Nat.two_pow_pos _) PrimResult.env M.empty
-    obtain ⟨b, hb, _⟩ := this
+  · obtain ⟨b, hb, _⟩ := small (h (M.bigOf 0) (M.bigOf 0)) (by rw [M.laws.bigInt_of]; exact Nat.two_pow_pos _)
     cases hb
-  · have := (h (M.bigOf 0) (M.bigOf 1) 1 (M.laws.bigInt_of _)).small (by rw [M.laws.bigInt_of]; exact Nat.two_pow_pos _) PrimResult.env M.empty
-    obtain ⟨b, hb, _⟩ := this
+  · obtain ⟨b, hb, _⟩ := small (h (M.bigOf 0) (M.bigOf 1) 1 (M.laws.bigInt_of _)) (by rw [M.laws.bigInt_of]; exact Nat.two_pow_pos _)
     cases hb
-  · have := (h (M.bigOf 0) (M.bigOf (M.limits.bigIntBits + 1 : Nat)) (M.limits.bigIntBits + 1) (M.laws.bigInt_of _)).small
-      (by rw [M.laws.bigInt_of, Int.zero_pow (Nat.succ_ne_zero _)]; exact Nat.two_pow_pos _) PrimResult.env M.empty
-    obtain ⟨b, hb, _⟩ := this
+  · obtain ⟨b, hb, _⟩ := small (h (M.bigOf 0) (M.bigOf (M.limits.bigIntBits + 1 : Nat)) (M.limits.bigIntBits + 1) (M.laws.bigInt_of _))
+      (by rw [M.laws.bigInt_of, Int.zero_pow (Nat.succ_ne_zero _)]; exact Nat.two_pow_pos _)
     simp only [M.laws.bigInt_of, Int.toNat_natCast, Nat.le_succ, ite_true] at hb
     cases hb
 

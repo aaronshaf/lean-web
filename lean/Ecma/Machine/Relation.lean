@@ -64,25 +64,25 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | call {c alg pc L dst fs p d f args vs σ t q vs' σ'}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep σ c.context f = false)
+      (hd : tooMuch σ c.context f vs = none)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.def? t.alg = some (.proc q))
       (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ') :
       Step P H c none { tick c with
         frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ' }
-  /-- One function call too many throws an error (spec 011 FR8). -/
-  | callTooDeep {c alg pc L dst fs p d f args vs σ e σ'}
+  /-- A function call that goes over a limit throws an error (spec 011 FR8). -/
+  | callTooMuch {c alg pc L dst fs p d f args vs σ which e σ'}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep σ c.context f = true)
-      (he : deepCallError (env P c fs) alg σ = .ok e σ') :
+      (hd : tooMuch σ c.context f vs = some which)
+      (he : callError (env P c fs) which alg σ = .ok e σ') :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) (setLocal L d (thrownAt n%"call depth" e)) dst :: fs, store := σ' }
+        frames := .alg alg (pc + 1) (setLocal L d (thrownAt which e)) dst :: fs, store := σ' }
   /-- A host-defined operation returns a value. -/
   | host {c alg pc L dst fs p d f args vs σ t v σ' s}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep σ c.context f = false)
+      (hd : tooMuch σ c.context f vs = none)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.def? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .value v σ' s) :
@@ -92,7 +92,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | hostCall {c alg pc L dst fs p d f args vs σ t a as σ' s q vs' σ''}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep σ c.context f = false)
+      (hd : tooMuch σ c.context f vs = none)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.def? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .call a as σ' s)
@@ -105,7 +105,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | hostChoice {c alg pc L dst fs p d f args vs σ t answer x v σ' s}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep σ c.context f = false)
+      (hd : tooMuch σ c.context f vs = none)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.def? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .choose answer)
@@ -334,7 +334,7 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     rw [step_of_runs1 i]
     simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, hb]
     rfl
-  | callTooDeep i h hd he =>
+  | callTooMuch i h hd he =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
     simp only [exec, h, callWith, hd, he]
@@ -489,7 +489,7 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
     · next hd =>
       unfold refused at h
       split at h
-      · next he => cases h; exact .callTooDeep r hv hd he
+      · next he => cases h; exact .callTooMuch r hv hd he
       · cases h
     · next hd =>
       unfold enter at h

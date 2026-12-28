@@ -92,6 +92,22 @@ def recurseMain : Alg := alg n%"RecurseMain" [] [
   .act 8 .setInternalMethod [var n%"O", .lit (.enum n%"Call"), .lit (.algorithm n%"Recurse")],
   .return_ 9 (.internalMethod (var n%"O") n%"Call" [none_, .list []])]
 
+/-- A call of a function that calls nothing, with the arguments « 1, 2, 3 », and in a realm that has a *RangeError*. -/
+def argumentsMain : Alg := alg n%"ArgumentsMain" [] [
+  .let_ 1 n%"realm" (.prim .newRecord [.lit (.enum n%"Realm Record")]),
+  .set 2 (.field (var n%"realm") n%"Intrinsics") (.prim .newRecord [.lit (.enum n%"Record")]),
+  .set 3 (.field (.field (var n%"realm") n%"Intrinsics") n%"RangeError.prototype") (.lit .null),
+  .let_ 4 n%"context" (.prim .newContext []),
+  .set 5 (.prim .component [var n%"context", .lit (.enum n%"Realm")]) (var n%"realm"),
+  .act 6 .pushContext [var n%"context"],
+  .let_ 7 n%"O" (.prim .newObject [.list []]),
+  .act 8 .setInternalMethod [var n%"O", .lit (.enum n%"Call"), .lit (.algorithm n%"CountArguments")],
+  .return_ 9 (.internalMethod (var n%"O") n%"Call" [none_, .list [num 1, num 2, num 3]])]
+
+/-- What it calls: a [[Call]] that returns how many arguments there are. -/
+def countArguments : Alg := { alg n%"CountArguments" [n%"O", n%"thisArgument", n%"argumentsList"] [
+  .return_ 1 (.prim .listLength [var n%"argumentsList"])] with completion := true }
+
 /-- Steps that a closure holds and that refer to the *this* value, as Web IDL writes the behaviour of a
 function: “Let _steps_ be … Let _F_ be CreateBuiltinFunction(_steps_, …)”, and the result of calling _F_ with
 3 as *this* and 5. -/
@@ -136,7 +152,7 @@ def order : Alg :=
 
 def program : Machine.Program :=
   lower {
-    algs := .ofEntries ([sum, factorial, forever, wrong, ask, recurse, recurseMain, tailRecurse, tailMain,
+    algs := .ofEntries ([sum, factorial, forever, wrong, ask, recurse, recurseMain, argumentsMain, countArguments, tailRecurse, tailMain,
       behaviour, behaviourCalled, constructors, order,
       { id := n%"HostAsk", clause := n%"test", params := [{ name := n%"x" }], body := .hostDefined }].map
         fun a => (a.id, a))
@@ -232,6 +248,18 @@ many fit is up to the profile. SpiderMonkey throws an object that the standard d
 theorem limits_are_profile_parameters : outcome 1000 n%"RecurseMain" [] (p := shallow 3) = .throws 22 ∧
     outcome 1000 n%"RecurseMain" [] (p := shallow 5) = .throws 34 ∧
     outcome 1000 n%"RecurseMain" [] (p := shallow 3 .spidermonkey) = .stops (.limit n%"call depth") := by
+  decide +kernel
+
+/-- A profile in which a call can have `n` arguments. -/
+def few (n : Nat) (p : Profile := .v8) : Profile := { p with limits := { p.limits with arguments := n } }
+
+/-- spec 011 FR8, spec 012 FR8: a call with more arguments than the profile allows throws a *RangeError* before its first step, in all three
+engines. -/
+theorem arguments_are_a_profile_parameter :
+    outcome 1000 n%"ArgumentsMain" [] (p := few 2) = .throws 10 ∧
+    outcome 1000 n%"ArgumentsMain" [] (p := few 2 .spidermonkey) = .throws 10 ∧
+    outcome 1000 n%"ArgumentsMain" [] (p := few 2 .javascriptcore) = .throws 10 ∧
+    outcome 1000 n%"ArgumentsMain" [] (p := few 3) = .other 11 := by
   decide +kernel
 
 /-- spec 011 FR8, spec 012 FR8 (§15.10.3; DIFFERENCES.md): 100 calls in tail position fit in three execution contexts where

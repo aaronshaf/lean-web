@@ -382,15 +382,6 @@ def aroundIsAny (σ : M.Store) (t : Ref) (n : ParseNode) (r : Ref) (f : List Nam
   | some nts => aroundIs σ t n (f nts)
   | none => badTest
 
-/-- The value of an alias in an activation. -/
-def aliasOf (P : Program) (x : Name) : Frame M.toSorts → Value M
-  | .alg id _ L _ => match P.def? id with
-    | some (.proc p) => match p.names.findIdx? (Nat.beq x) with
-      | some i => local? L i
-      | none => .absent
-    | _ => .absent
-  | .resumed .. => .absent
-
 /-- Whether the activation is of the algorithm `alg` and its parameter `x` is *true*. -/
 def saysTrue (P : Program) (alg x : Name) (f : Frame M.toSorts) : Bool :=
   match f with

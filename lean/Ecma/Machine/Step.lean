@@ -168,19 +168,23 @@ def isRunningContext (cx : List Ref) (c : Ref) : Bool :=
   | top :: _ => Nat.beq top c
   | [] => false
 
-/-- Whether a call is one more function call than the implementation allows (spec 011 FR8): the
-execution context stack is full, and the callee would add to it. -/
-def tooDeep (σ : M.Store) (cx : List Ref) : Callee → Bool
-  | .internalMethod m => match Nat.beq m n%"Call" || Nat.beq m n%"Construct" with
-    | true => Nat.ble M.limits.callDepth (Act.contextDepth σ cx)
-    | false => false
-  | _ => false
+/-- The limit that a function call goes over, if it does (spec 011 FR8): the execution context stack is full, and the callee would add to it, or
+there are more arguments than a call can have. The List of them comes after the function and the *this* value, or after the constructor. -/
+def tooMuch (σ : M.Store) (cx : List Ref) : Callee → List (Value M) → Option Name
+  | .internalMethod m, args => match Nat.beq m n%"Call", Nat.beq m n%"Construct", Nat.ble M.limits.callDepth (Act.contextDepth σ cx), args with
+    | false, false, _, _ => none
+    | _, _, true, _ => some n%"call depth"
+    | true, _, false, [_, _, .list l] | false, true, false, [_, .list l, _] => match Nat.blt M.limits.arguments (M.length σ l) with
+      | true => some n%"arguments"
+      | false => none
+    | _, _, false, _ => none
+  | _, _ => none
 
 /-! ## Limits that a program sees
 
 Where an implementation has not enough of something, the program often gets an error that it can catch (spec 011 FR8). The standard says
 nothing about it, so its steps don't either: the step that reaches the limit is in some algorithm, and the error is what the innermost
-algorithm around it returns that is declared to return a Completion Record. For a call that is one too many, that is the callee.
+algorithm around it returns that is declared to return a Completion Record. For a call that goes over a limit, that is the callee.
 
 The text also says of many operations that they never return an abrupt completion, with `!`. Such an error is an exception to that, and goes
 on through the `!`. So its Completion Record has the limit as [[Target]], which is ~empty~ in every throw completion of the text (§6.2.4.2):
@@ -197,11 +201,11 @@ def limitOf (t : Name) (target : Value M) : Option Name :=
     | false => some which
   | _, _ => none
 
-/-- What a call from a step of `alg` gives when it is one too many. -/
-def deepCallError (E : Env M) (alg : AlgId) (σ : M.Store) : Res M (Value M) :=
-  match M.limits.error? n%"call depth" alg with
+/-- What a call from a step of `alg` gives when it goes over a limit. -/
+def callError (E : Env M) (which : Name) (alg : AlgId) (σ : M.Store) : Res M (Value M) :=
+  match M.limits.error? which alg with
   | some error => Prim.newError E [.enum error] σ
-  | none => .fail (.limit n%"call depth") σ
+  | none => .fail (.limit which) σ
 
 /-- The activation that returns an error at a limit: the frames below it, and the local there that gets what it returns. -/
 def thrower (P : Program) : List (Frame M.toSorts) → Option (List (Frame M.toSorts) × Nat)
@@ -319,17 +323,17 @@ def enter (P : Program) (H : HostOps M) (h : H.State) (d : Nat) (σ₀ σ : M.St
     | none => stopHere alg pc L dst fs cx ag h k p (.unsupported t.alg) σ
   | .error why => stopHere alg pc L dst fs cx ag h k p why σ
 
-/-- The error of a function call too many (spec 011 FR8), as the result of the call. -/
-def refused (d : Nat) : Res M (Value M) → StepResult M H
-  | .ok e σ => goOnWith alg pc L dst fs cx ag h k d (thrownAt n%"call depth" e) σ
+/-- The error of a function call that goes over a limit (spec 011 FR8), as the result of the call. -/
+def refused (which : Name) (d : Nat) : Res M (Value M) → StepResult M H
+  | .ok e σ => goOnWith alg pc L dst fs cx ag h k d (thrownAt which e) σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `call` -/
 def callWith (E : Env M) (H : HostOps M) (h : H.State) (d : Nat) (f : Callee) (σ₀ : M.Store) :
     Res M (List (Value M)) → StepResult M H
-  | .ok vs σ => match tooDeep σ cx f with
-    | true => refused alg pc L dst fs cx ag h k p d (deepCallError E alg σ)
-    | false => enter alg pc L dst fs cx ag k p E.prog H h d σ₀ σ (resolve E σ f vs)
+  | .ok vs σ => match tooMuch σ cx f vs with
+    | some which => refused alg pc L dst fs cx ag h k p which d (callError E which alg σ)
+    | none => enter alg pc L dst fs cx ag k p E.prog H h d σ₀ σ (resolve E σ f vs)
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `ret` -/

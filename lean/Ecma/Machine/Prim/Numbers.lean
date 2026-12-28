@@ -20,6 +20,23 @@ def bigOf (n : Int) (σ : M.Store) : Res M (Value M) :=
   | true => .ok (.big (M.bigOf n)) σ
   | false => .fail (.limit n%"BigInt size") σ
 
+/-- Whether this is the step that is the operator `+`, `-`, `*` or `**`. `++`, `--` and `~` use the same operations of the text (§6.1.6.2), and
+`%` subtracts and multiplies, but engines have ways of their own for them. -/
+def isOperator (E : Env M) : Bool :=
+  match E.callers with
+  | .alg a pc L dst :: _ => match Nat.beq a n%"ApplyStringOrNumericBinaryOperator" with
+    | true => match aliasOf E.prog n%"opText" (.alg a pc L dst) with
+      | .text op => !M.strIs op (M.strLit u%"%")
+      | _ => false
+    | false => false
+  | _ => false
+
+/-- What an operator on two BigInts gives, unless the implementation knows before it computes that it has no room for that. -/
+def withRoom (E : Env M) (op : BigIntOperator) (x y : Int) (result : M.Store → Res M (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match isOperator E, M.hasRoom op x y with
+  | true, false => .fail (.limit n%"BigInt size") σ
+  | _, _ => result σ
+
 /-- The bits that a power can have in its numerator or its denominator, at most: a bound that keeps a run from computing a number
 no implementation could hold. -/
 def powerBits (a : Math) (e : Int) : Nat :=
@@ -36,31 +53,31 @@ def addDecimal (p q : Rat) (e : Int) (σ : M.Store) : Res M (Value M) :=
   | true, .negSucc n => pure (scaledTen (p * 10 ^ (n + 1) + q) e) σ
   | false, _ => .fail (.limit n%"String length") σ
 
-def add (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+def add (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.add b) σ
   | [.math a, .real (.decimal q e)] | [.real (.decimal q e), .math a] => match a.rat? with
     | some p => addDecimal p q e σ
     | none => badArgs σ
   | [.num a, .num b] => pure (.num (M.numAdd a b)) σ
-  | [.big a, .big b] => bigOf (M.bigInt a + M.bigInt b) σ
+  | [.big a, .big b] => withRoom E .sum (M.bigInt a) (M.bigInt b) (fun σ => bigOf (M.bigInt a + M.bigInt b) σ) σ
   | args => realArith .add args σ
 
-def sub (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+def sub (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.sub b) σ
   | [.num a, .num b] => pure (.num (M.numAdd a (M.numNeg b))) σ
-  | [.big a, .big b] => bigOf (M.bigInt a - M.bigInt b) σ
+  | [.big a, .big b] => withRoom E .sum (M.bigInt a) (-(M.bigInt b)) (fun σ => bigOf (M.bigInt a - M.bigInt b) σ) σ
   | [.real (.nearPower n a), .real (.nearPower m b)] => match Nat.beq n m with
     | true => pure (int (a - b)) σ
     | false => badArgs σ
   | args => realArith .sub args σ
 
-def mul (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+def mul (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.mul b) σ
   | [.num a, .num b] => pure (.num (M.numMul a b)) σ
-  | [.big a, .big b] => bigOf (M.bigInt a * M.bigInt b) σ
+  | [.big a, .big b] => withRoom E .product (M.bigInt a) (M.bigInt b) (fun σ => bigOf (M.bigInt a * M.bigInt b) σ) σ
   | [.math a, .real (.decimal q e)] | [.real (.decimal q e), .math a] => match a.rat? with
     | some p => pure (scaledTen (p * q) e) σ
     | none => badArgs σ
@@ -101,10 +118,10 @@ def largePower (a : Math) (e : Int) (σ : M.Store) : Res M (Value M) :=
   | .int (.ofNat 2), .ofNat n => pure (.real (.nearPower n 0)) σ
   | _, _ => .fail (.limit n%"representation of a number") σ
 
-def pow (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+def pow (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.big a, .big b] => match M.bigInt b with
-    | .ofNat n => bigPow (M.bigInt a) n σ
+    | .ofNat n => withRoom E .power (M.bigInt a) (.ofNat n) (fun σ => bigPow (M.bigInt a) n σ) σ
     -- not an integer
     | .negSucc _ => badArgs σ
   | [.math a, .math (.int e)] => match Math.same a (.int 10) && Nat.blt writtenTens e.natAbs with

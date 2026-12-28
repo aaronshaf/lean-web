@@ -28,15 +28,28 @@ inductive MathFunctions where
   | unknown
 deriving DecidableEq, Repr
 
-/-- A *RangeError* that a program can catch, at the longest String, the largest BigInt and the deepest call: what V8 and JavaScriptCore
-throw at each of their limits (spec 011 FR8). -/
+/-- How an engine knows that the result of an operator on BigInts is too large (`EcmaEngine.BigIntRoom`). -/
+inductive OperatorRoom where
+  /-- By the result. -/
+  | ofResult
+  /-- By the digits that it sets aside, as V8 does. -/
+  | v8
+  /-- By the digits that it sets aside, as SpiderMonkey does. -/
+  | spidermonkey
+deriving DecidableEq, Repr
+
+/-- A *RangeError* that a program can catch, at the longest String, the largest BigInt, the deepest call and the most arguments: what V8 and
+JavaScriptCore throw at each of their limits (spec 011 FR8). -/
 def rangeErrors : List LimitError :=
-  [⟨n%"String length", [], n%"RangeError"⟩, ⟨n%"BigInt size", [], n%"RangeError"⟩, ⟨n%"call depth", [], n%"RangeError"⟩]
+  [⟨n%"String length", [], n%"RangeError"⟩, ⟨n%"BigInt size", [], n%"RangeError"⟩, ⟨n%"call depth", [], n%"RangeError"⟩,
+    ⟨n%"arguments", [], n%"RangeError"⟩]
 
 /-- One engine family's answers. -/
 structure Profile where
   /-- The limits of the implementation (spec 011 FR8). -/
   limits : Limits
+  /-- How it knows that the result of an operator on BigInts is too large. -/
+  operatorRoom : OperatorRoom
   /-- Whether Annex B is on (spec 012 FR9). -/
   annexB : Bool
   /-- The corrections it has, by their names in DIFFERENCES.md: where it does something else than the text says. One that
@@ -64,7 +77,8 @@ other limits are V8's own. It has no proper tail calls (§15.10.3; DIFFERENCES.m
 def v8 : Profile where
   limits := {
     callDepth := 10000, tailCalls := false, stringLength := 536870888, bigIntBits := 1073741824
-    dataBlockBytes := 140737488355328, errors := rangeErrors }
+    arguments := 125430, dataBlockBytes := 140737488355328, errors := rangeErrors }
+  operatorRoom := .v8
   annexB := true
   corrections := [n%"atomics-error-after-a-resize"]
   nativeCode := u%" { [native code] }"
@@ -78,9 +92,10 @@ it throws an *InternalError*, which the standard does not have; only repeating a
 def spidermonkey : Profile where
   limits := {
     callDepth := 10000, tailCalls := false, stringLength := 1073741822, bigIntBits := 1048576
-    dataBlockBytes := 17179869184
+    arguments := 500000, dataBlockBytes := 17179869184
     errors := [⟨n%"String length", [n%"%String.prototype.repeat%", n%"StringPad"], n%"RangeError"⟩,
-      ⟨n%"BigInt size", [], n%"RangeError"⟩] }
+      ⟨n%"BigInt size", [], n%"RangeError"⟩, ⟨n%"arguments", [], n%"RangeError"⟩] }
+  operatorRoom := .spidermonkey
   annexB := true
   corrections := [n%"limit-of-an-iterator", n%"promise-try-without-a-wrap"]
   nativeCode := nativeCodeOnItsLine
@@ -93,7 +108,8 @@ def spidermonkey : Profile where
 def javascriptcore : Profile where
   limits := {
     callDepth := 10000, tailCalls := true, stringLength := 2147483647, bigIntBits := 1048576
-    dataBlockBytes := 17179869184, errors := rangeErrors }
+    arguments := 638740, dataBlockBytes := 17179869184, errors := rangeErrors }
+  operatorRoom := .ofResult
   annexB := true
   corrections := [n%"atomics-error-after-a-resize", n%"filter-keeps-zero", n%"limit-of-an-iterator",
     n%"promise-try-without-a-wrap"]
@@ -106,6 +122,7 @@ def javascriptcore : Profile where
 /-- What test262 asserts: ECMA-262 as it is written, with Annex B (spec 002 FR1). -/
 def test262 : Profile where
   limits := { v8.limits with tailCalls := true }
+  operatorRoom := .v8
   annexB := true
   corrections := [n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"promise-try-without-a-wrap"]
   nativeCode := v8.nativeCode

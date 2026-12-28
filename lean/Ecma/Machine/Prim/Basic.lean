@@ -1,5 +1,6 @@
 import Ecma.Machine.Code
 import Ecma.Machine.Garbage
+import Ecma.Machine.Locals
 import Ecma.Machine.Syntax
 
 /-!
@@ -90,6 +91,15 @@ def isSame (v w : Value M) : Bool :=
   match v with
   | .completion .. | .closure .. => isSameDeep v w
   | _ => isSameFlat v w
+
+/-- The value of an alias in an activation. -/
+def aliasOf (P : Program) (x : Name) : Frame M.toSorts → Value M
+  | .alg id _ L _ => match P.def? id with
+    | some (.proc p) => match p.names.findIdx? (Nat.beq x) with
+      | some i => local? L i
+      | none => .absent
+    | _ => .absent
+  | .resumed .. => .absent
 
 namespace Prim
 

@@ -1,3 +1,4 @@
+import EcmaEngine.BigIntRoom
 import EcmaEngine.Binary64.DigitsCorrect
 import EcmaEngine.Binary64.Laws
 import EcmaEngine.Binary64.Power
@@ -77,6 +78,12 @@ open Ecma
   setSuspended := Store.setSuspended
   unicode := Unicode.database
   limits := p.limits
+  hasRoom := fun op x y => match p.operatorRoom, op with
+    | .ofResult, _ => true
+    | _, .sum => BigIntRoom.sum (p.limits.bigIntBits / 64) x y
+    | _, .product => BigIntRoom.product (p.limits.bigIntBits / 64) x.natAbs y.natAbs
+    | .v8, .power => BigIntRoom.powerV8 (p.limits.bigIntBits / 64) x.natAbs y.natAbs
+    | .spidermonkey, .power => BigIntRoom.powerSpiderMonkey (p.limits.bigIntBits / 64) x.natAbs y.natAbs
   annexB := p.annexB
   has := fun x => p.corrections.any (Nat.beq x)
   nativeCode := p.nativeCode
