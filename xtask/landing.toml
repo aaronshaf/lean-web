@@ -5,7 +5,8 @@
 # checks: `rust` = format, clippy and the tests of every crate;
 #         `gen`  = `cargo xtask gen --check`: the generated Lean, written twice, and what its generators
 #                  promise;
-#         `lean` = the build of every library and the axioms of every theorem.
+#         `lean` = the build of every library and the axioms of every theorem;
+#         `programs` = the programs kept from comparisons with Node, in crates/differential/programs.
 # test262: slices to run; they are in tests/expectations/test262/latest.txt.
 
 # Text: the checks that always run read it.
@@ -50,7 +51,12 @@ checks = ["lean"]
 paths = ["spec-data/**"]
 checks = ["rust"]
 
-# What a run of test262 goes through: the semantics, its parser and its test host, what generates them and
+# The comparison with Node, whose grammar is data.
+[[rule]]
+paths = ["crates/differential/**", "xtask/src/differential.rs"]
+checks = ["rust", "programs"]
+
+# What a run of test262 goes through, and of the programs that are kept: the semantics, its parser and its test host, what generates them and
 # from what, the runners, and what is expected. The slices are those of M1 (spec 006).
 [[rule]]
 paths = [
@@ -60,6 +66,7 @@ paths = [
   "xtask/src/gates.rs", "xtask/src/generate.rs", "xtask/src/lake.rs", "xtask/src/suites.rs",
   "xtask/landing.toml", "tests/expectations/test262/**",
 ]
+checks = ["programs"]
 test262 = [
   "built-ins/Promise/prototype/then",
   "language/expressions/addition",

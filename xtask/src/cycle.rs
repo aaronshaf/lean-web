@@ -90,6 +90,13 @@ fn checks(set: &str) -> Vec<Check> {
     // Half a minute of new cases each time, for the cycle goes on all the time.
     let numbers = ["differential", "node", "--numbers", "--seconds", "30", "--versions", set];
     checks.push(check(&format!("numbers-{set}"), "differential node: Numbers", Line::xtask(&numbers)));
+    // Only the programs that are kept: what new ones find is not this commit's.
+    let programs = ["differential", "node", "--seconds", "0", "--versions", set];
+    checks.push(check(
+        &format!("programs-{set}"),
+        "differential node: kept programs",
+        Line::xtask(&programs),
+    ));
     for suite in suites::SUITES {
         let line = ["conformance", suite, "--budget", Occasion::Cycle.name(), "--versions", set];
         checks.push(check(&format!("{suite}-{set}"), suite, Line::xtask(&line)));
@@ -118,6 +125,9 @@ impl Probe {
         }
     }
 }
+
+/// How many seconds of each cycle look for differences that nobody knows.
+const SEARCH: u64 = 60;
 
 /// The most probes for one check. Each is run on every commit that is tried.
 const PROBES: usize = 12;
@@ -220,11 +230,25 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
         };
         probes.push((check.name, good, found, left_out));
     }
+    // What new programs find was there before, and says nothing about this commit: it is reported, and does not
+    // make the cycle red.
+    let mut found = Vec::new();
+    steps.step("differential node: new programs", || {
+        found = differential::search(repo, set, SEARCH)?;
+        Ok(Verdict::Pass)
+    });
     println!(
         "not in the cycle yet: the fastest stack of layers, for there is none above L0 (spec 004 FR8), and \
          slean's toolchain (spec 003 FR3)"
     );
     let verdict = steps.finish("full-check --cycle", None);
+    if !found.is_empty() {
+        println!(
+            "{} new programs do something else than in Node, and are open until someone says why:",
+            found.len()
+        );
+        found.iter().take(PROBES).for_each(|path| println!("  {}", path.display()));
+    }
     for (check, _, found, _) in probes.iter().filter(|(_, good, ..)| good.is_none()) {
         println!(
             "{check}: {} to search for, and no commit is known to pass it: `--good` names one",

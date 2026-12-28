@@ -94,6 +94,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "differential"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "conformance",
+ "numbers",
+]
+
+[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

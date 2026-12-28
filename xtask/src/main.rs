@@ -226,11 +226,11 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "differential",
-        summary: "Compare the semantics with a real engine on calculations that nobody chose.",
-        serves: &[Req(4, 6), Req(12, 10)],
+        summary: "Compare the semantics with a real engine on programs that nobody wrote.",
+        serves: &[Req(4, 6), Req(4, 7), Req(12, 10)],
         args: &[
             VERSIONS,
-            Arg::Flag { name: "numbers", help: "Numbers, one operation at a time" },
+            Arg::Flag { name: "numbers", help: "Numbers instead, one operation at a time" },
             Arg::Value {
                 name: "seed",
                 value: "n",
@@ -239,12 +239,12 @@ pub const COMMANDS: &[Command] = &[
             Arg::Value {
                 name: "seconds",
                 value: "n",
-                help: "go on with the next seeds as long as this; one seed without it",
+                help: "how long to go on with the next seeds: 30 without it, one seed for --numbers; with 0, only the programs that are kept in crates/differential",
             },
             Arg::Value {
                 name: "case",
-                value: "calculation",
-                help: "try only this one, as a difference is shown: `add 3ff0000000000000 4000000000000000`",
+                value: "file",
+                help: "run only this program; for --numbers a calculation, as a difference is shown: `add 3ff0000000000000 4000000000000000`",
             },
             Arg::Positional {
                 name: "engine",

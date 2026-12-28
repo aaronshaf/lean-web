@@ -1,0 +1,16 @@
+[package]
+name = "differential"
+description = "Programs that nobody wrote, on the semantics and on a real engine (spec 004 FR6)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+conformance.workspace = true
+numbers.workspace = true
+
+[lints]
+workspace = true

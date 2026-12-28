@@ -14,7 +14,9 @@ use crate::repo::{self, Repo};
 use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
-use crate::{axioms, commits, cycle, deps, fetch, files, generate, lake, public_check, spec_check, specs};
+use crate::{
+    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, public_check, spec_check, specs,
+};
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
 pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -121,8 +123,11 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         steps.step("lean: every library builds", || lake::build_all(repo));
         steps.step("lean: axioms", || axioms::check_repo(repo, true));
     }
+    let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
+    if has(Check::Programs) {
+        steps.step("differential node: kept programs", || differential::kept(repo, set));
+    }
     if !plan.test262.is_empty() {
-        let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
         steps.step("test262", || test262(repo, set, &plan.test262));
     }
     println!("public-check is not part of this: whoever pushes the change runs it (spec 006 FR10)");
@@ -176,6 +181,8 @@ enum Check {
     Gen,
     /// The build of every library, and the axioms of every theorem.
     Lean,
+    /// The programs that are kept from comparisons with Node (`crates/differential/programs`).
+    Programs,
 }
 
 /// The checks that a landing can run besides the suites, by their names in the cycle, which has them all.
@@ -185,8 +192,9 @@ pub fn landing_checks() -> impl Iterator<Item = &'static str> {
         Check::Rust => &["format", "clippy", "rust-tests"][..],
         Check::Gen => &["gen"],
         Check::Lean => &["build", "axioms"],
+        Check::Programs => &["programs-latest"],
     };
-    let asked = [Check::Rust, Check::Gen, Check::Lean];
+    let asked = [Check::Rust, Check::Gen, Check::Lean, Check::Programs];
     ["files", "spec-check", "deps"].into_iter().chain(asked.iter().flat_map(of).copied().collect::<Vec<_>>())
 }
 

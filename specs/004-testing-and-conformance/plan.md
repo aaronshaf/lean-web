@@ -38,9 +38,17 @@ For M2:
 - **The two ends are tried first.** A probe that passes on the newest commit when it runs again was not broken by a commit, and one that fails on the last good commit neither: the machine or an input has changed. A commit that cannot be tried is said to be one, and never taken for good or bad.
 - **A line that is out of date does not make the cycle red.** It means that a run passes that was not expected to, and there is no commit to revert. The cycle lists such lines. A landing still refuses them in the slices it runs.
 
+- **How programs are written is data.** `crates/differential/src/grammar.txt` has a line for each way to write a sort of thing, with holes for others, so a new construct is a new line. The generator knows which names have a value, what is allowed where, and how large a program may get.
+- **Every program ends, and says what it does.** A function starts with `tick()`, which throws after 300 calls, and every loop has a counter that nothing else changes, so both sides end at the same place. Objects from what runs before a program (`prelude.js`) say each conversion, each step of an iteration and each operation on a Proxy, because the order of such things is what is easily wrong and hard to see.
+- **A difference is made small before anybody reads it.** Things are taken out of the program, or replaced by something smaller inside of them, as long as it goes on showing the same kind of difference. What came of the first 7,000 programs was one or two lines each.
+- **Three engines say what they do.** Programs are compared with V8 in Node, which its profile has to equal (spec 002 FR1). Where they differ, SpiderMonkey's and JavaScriptCore's shells run the program too, and the report says who is alone: V8, the semantics, or nobody. Comparing those two with their own profiles comes with the runner's choice of a profile.
+- **What gates is kept.** The programs in `crates/differential/programs/` run in landings and in the cycle. Each names the engines that do something else than the semantics, because their profiles do not do it yet, and has to differ from exactly these. What new programs find was there before, and says nothing about the newest commit, so the cycle reports it and does not turn red.
+- **A disagreement has a place and a date.** Until somebody says who is right, its program says since when it is open. The commit that settles it has to change what the program says of itself, for the check fails otherwise; a mistake that is corrected leaves its program behind. Each run says how many are open and since when, which is what M2's exit asks for (spec 006).
+- **WebKit's build is one that goes.** Its server deletes a build of the shell after about six weeks. `external.toml` says so (`kept-for`), and when it is gone `fetch` and the comparison say that they go without it.
+
 ## Not in M1
 
-The other suites (FR2, FR3), the differential targets (FR6, FR7), layers (FR8), `--release` (FR10), `bench` (FR12), mutation testing (FR13).
+The other suites (FR2, FR3), the differential targets for the web and for Node's own modules (FR6, FR7), what the programs reach of the standard's steps (FR6, spec 010 FR8), layers (FR8), `--release` (FR10), `bench` (FR12), mutation testing (FR13).
 
 ## For the slices after M1's
 

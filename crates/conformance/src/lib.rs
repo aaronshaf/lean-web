@@ -21,5 +21,5 @@ pub use expectations::{Cause, Expectations};
 pub use judge::{Status, Verdict};
 pub use protocol::check as check_protocol;
 pub use report::report;
-pub use runner::{Limits, Program};
+pub use runner::{Answer, Completion, Limits, Outcome, Program, Request, Thrown, Worker};
 pub use suite::{Long, Options, Reason, Summary, run, show_counts};

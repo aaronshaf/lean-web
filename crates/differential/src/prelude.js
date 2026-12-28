@@ -1,0 +1,184 @@
+// What the generated programs use. It runs before each of them, on all sides, and is a program like others: what it
+// calls is compared too. The runners keep the realm it leaves, so only what a program calls takes time.
+
+// Every call of a function costs one, so a program that calls itself ends, at the same place on both sides.
+var ticks = 300;
+function tick() {
+  if ((ticks -= 1) < 0) throw 'out of ticks';
+}
+
+// The objects that go by a name: those that say what is done to them, and the built-in ones, for the order of their
+// properties is the implementation's own.
+var named = new Map([[globalThis, 'globalThis']]);
+// What an object is, by its prototype.
+var kinds = new Map([[Object.prototype, ''], [null, 'null']]);
+for (const name of [
+  'Object', 'Function', 'Array', 'Number', 'String', 'Boolean', 'Symbol', 'BigInt', 'Map', 'Set', 'WeakMap', 'Promise',
+  'Proxy', 'Reflect', 'JSON', 'Math', 'Iterator', 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError',
+  'AggregateError',
+]) {
+  const { [name]: object } = globalThis;
+  named.set(object, name);
+  if (object.prototype === undefined) continue;
+  named.set(object.prototype, name + '.prototype');
+  if (name !== 'Object') kinds.set(object.prototype, name);
+}
+for (const [name, instance] of [
+  ['Generator', (function* () {}).prototype], ['GeneratorFunction', function* () {}],
+  ['AsyncGenerator', (async function* () {}).prototype], ['AsyncGeneratorFunction', async function* () {}],
+  ['AsyncFunction', async function () {}], ['ArrayIterator', [].values()], ['SetIterator', new Set().values()],
+  ['MapIterator', new Map().values()], ['StringIterator', ''[Symbol.iterator]()],
+  ['IteratorHelper', [].values().map((value) => value)],
+]) {
+  const prototype = Reflect.getPrototypeOf(instance);
+  named.set(prototype, name + '.prototype');
+  kinds.set(prototype, name);
+}
+
+var builtIn = new Set(named.keys());
+
+// A value as text, without calling anything of a value that is an object.
+var show = (value, depth = 2) =>
+  typeof value === 'string' ? JSON.stringify(value)
+  : typeof value === 'object' || typeof value === 'function' ? named.get(value) ?? showObject(value, depth)
+  : typeof value === 'bigint' ? `${value}n`
+  : Object.is(value, -0) ? '-0'
+  : String(value);
+var showObject = (object, depth) => {
+  if (object === null) return 'null';
+  if (depth === 0) return '…';
+  const kind = typeof object === 'function' ? 'function'
+    : Array.isArray(object) ? 'array'
+    : kinds.get(Reflect.getPrototypeOf(object)) ?? 'object';
+  let text = `${kind}{`;
+  for (const key of Reflect.ownKeys(object)) {
+    // How long a function is and what it makes objects of is seen elsewhere, and what an error says is the
+    // implementation's own.
+    if (kind === 'function' ? key === 'prototype' || key === 'length' : ofErrors.has(key) && Error.isError(object)) continue;
+    text += showProperty(key, Reflect.getOwnPropertyDescriptor(object, key), depth);
+  }
+  return `${text} }${Reflect.isExtensible(object) ? '' : '!'}`;
+};
+var showProperty = (key, { get, set, value, writable, enumerable, configurable }, depth) =>
+  ` ${String(key)}${enumerable ? '' : '-e'}${configurable ? '' : '-c'}`
+  + (get || set ? `:${get ? ' get' : ''}${set ? ' set' : ''}` : `${writable ? '' : '-w'}: ${show(value, depth - 1)}`);
+var ofErrors = new Set([
+  'message', 'stack', 'fileName', 'lineNumber', 'columnNumber', 'line', 'column', 'sourceURL',
+]);
+
+function log(...values) {
+  let text = '';
+  for (const value of values) text += `${text && ' '}${show(value)}`;
+  print(text);
+}
+
+// An object that says how it is made a primitive value, and what it then is.
+function prim(name, value) {
+  const object = {
+    [Symbol.toPrimitive](hint) {
+      tick();
+      log(name, hint);
+      return value;
+    },
+  };
+  named.set(object, name);
+  return object;
+}
+
+function conv(name, asNumber, asString) {
+  const object = {
+    valueOf() {
+      tick();
+      log(name, 'valueOf');
+      return asNumber;
+    },
+    toString() {
+      tick();
+      log(name, 'toString');
+      return asString;
+    },
+  };
+  named.set(object, name);
+  return object;
+}
+
+// What can be asked for all of its properties: not a built-in object, for their order is the implementation's own,
+// and no error, for it has more of them than the standard says.
+function listable(value) {
+  return builtIn.has(value) || Error.isError(value) ? {} : value;
+}
+
+// The text of an error has its message, which is the implementation's own.
+Error.prototype.toString = function toString() {
+  return 'an error';
+};
+
+// A Proxy that says every operation on it.
+var traces = new WeakSet();
+function trace(name, object) {
+  const target = builtIn.has(object) && typeof object === 'function' ? class extends object {} : listable(object);
+  const handler = {};
+  for (const trap of Reflect.ownKeys(Reflect)) {
+    if (typeof trap === 'symbol') continue;
+    handler[trap] = (...operands) => {
+      tick();
+      const [, key] = operands;
+      log(name, trap, typeof key === 'string' || typeof key === 'symbol' ? key : '');
+      return Reflect[trap](...operands);
+    };
+  }
+  const proxy = new Proxy(target, handler);
+  named.set(proxy, name);
+  traces.add(proxy);
+  return proxy;
+}
+
+// What `for-in` can go over: the standard leaves the order open in which it asks a Proxy, also for a prototype
+// (`programs/for-in-over-a-proxy.js`).
+function ordinary(value) {
+  let object = Object(value);
+  while (object !== null && !traces.has(object)) object = Reflect.getPrototypeOf(object);
+  return object === null ? value : {};
+}
+
+// Something to iterate over that says when it is asked, closed or thrown into.
+function iter(name, ...values) {
+  const iterator = {
+    [Symbol.iterator]() {
+      tick();
+      log(name, 'iterator');
+      return iterator;
+    },
+    next(value) {
+      tick();
+      log(name, 'next', value);
+      return values.length === 0 ? { done: true, value: name } : { done: false, value: values.shift() };
+    },
+    return(value) {
+      tick();
+      log(name, 'return', value);
+      return { done: true, value };
+    },
+    throw(error) {
+      tick();
+      log(name, 'throw', error);
+      throw error;
+    },
+  };
+  named.set(iterator, name);
+  return iterator;
+}
+
+// The engines do not agree on the text of an array that contains itself (`programs/array-in-itself.js`), so here it is
+// an error on all of them.
+var plainJoin = Array.prototype.join;
+var joining = new Set();
+Array.prototype.join = function join(separator) {
+  if (joining.has(this)) throw 'an array in itself';
+  joining.add(this);
+  try {
+    return Reflect.apply(plainJoin, this, [separator]);
+  } finally {
+    joining.delete(this);
+  }
+};

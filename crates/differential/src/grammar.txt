@@ -1,0 +1,605 @@
+# How a program can be written. A line has a sort of thing, how often this way is taken compared with the
+# others of that sort, and its text; `sort!` are the ways that are taken when a program is large enough. In a text
+#   $word     is one thing of the sort `word`
+#   $word*    is a few of them, with commas between them, or for statements and members one after the other
+#   $[word]   enters what `word` is about (a function, a loop, ...), up to the matching `$]`
+#   $1, $2    is the first name that this line has declared, the second
+# `sort@word` is only taken inside of such a thing. The sorts `let`, `var`, `fun`, `class`, `param` and `count`
+# declare a name, `letobject`, `letarray` and `letfunction` one for such a thing, and `label` a label; `name` is one that is declared, `tag` a string that no other has, `code` a
+# string that is itself a program, and `nothing` nothing.
+#
+# An expression has parentheses around it unless nothing could bind to a part of it, so any expression can
+# take the place of any other. A loop has a counter that nothing else changes, and a function starts with
+# `tick()`, so every program ends.
+#
+# V8 does some things that its profile does not do yet: `programs/` has a program for each, and the lines below that
+# say `known` avoid it.
+
+program 1 $setup $top $top* $top*
+
+setup 1 let $letobject = { $plainmember* }, $letarray = [$plain, $plain, $plain]; const $letfunction = $plainfunction;
+setup 1 var $var = $plain; let $letobject = { a: $plain, b: { c: $plain } }; function $fun($[function]$param, $param) { tick(); log('called', $4, $5); return $4; }$]
+setup 1 class $class { a = $plain; constructor($[function]$param) { tick(); this.b = $2; }$] get c() { tick(); return this.b; } m($[function]$param) { tick(); return $3; }$] } let $letobject = new $1($plain);
+setup 1 let $letobject = { __proto__: { a: $plain, get b() { tick(); log('get b'); return this.c; } }, c: $plain }, $letarray = [$plain, , $plain];
+
+plain 3 1
+plain 2 2
+plain 1 0
+plain 2 'a'
+plain 1 'b'
+plain 1 ''
+plain 1 undefined
+plain 1 null
+plain 1 true
+plain 1 NaN
+plain 1 -0
+plain 1 3n
+plain 1 {}
+plain 1 []
+plain 1 [1, 2]
+plain 1 { a: 1 }
+plain 1 () => 1
+plain 1 Symbol('s')
+
+plainmember 3 $property: $plain
+plainmember 1 0: $plain
+plainmember 1 get $property() { tick(); log('get'); return $plain; }
+plainmember 1 $property($[function]$param) { tick(); log('called', $1); return this; }$]
+plainmember 1 [Symbol.iterator]: function* () { tick(); yield $plain; yield $plain; }
+
+plainfunction 2 function ($[function]$param, $param) { tick(); log('called', $1, $2); return $1; }$]
+plainfunction 2 ($[arrow]$param) => $plain$]
+plainfunction 1 ($[arrow]$param, $param = $plain) => [$1, $2]$]
+plainfunction 1 function* ($[generator function]$param) { tick(); log('sent', yield $1); yield $plain; }$]
+plainfunction 1 async ($[async arrow]$param) => $1$]
+plainfunction 1 ($[arrow]$param) => { throw $1; }$]
+
+top 10 try { $[block]$statement $statement*$] } catch (error) { log('threw', error); }
+top 1 $statement
+top 2 (async function () { $[async function]$statement $statement*$] })().then((value) => log('fulfilled', value), (error) => log('rejected', error));
+
+statement! 16 log($expression);
+statement 4 log($expression, $expression);
+statement 4 log($name, $name);
+statement 4 let $let = $expression;
+statement 3 let $letobject = $object;
+statement 3 let $letarray = $array;
+statement 3 const $letfunction = $function;
+statement 3 const $let = $expression;
+statement 3 var $var = $expression;
+statement 2 let $binding = $source;
+statement 2 var $varbinding = $source;
+statement 6 $expression;
+statement 3 function $fun($[function]$params) { tick(); $statement* }$]
+statement 1 function* $fun($[generator function]$params) { tick(); $statement* }$]
+statement 1 async function $fun($[async function]$params) { tick(); $statement* }$]
+statement 2 class $class $classrest
+statement 3 if ($expression) { $[block]$statement*$] } else { $[block]$statement*$] }
+statement 2 if ($expression) { $[block]$statement*$] }
+statement 2 for (let $count = 0; $1 < 3; $1++) { $[loop]$statement*$] }
+statement 1 { const $let = []; for (let $[block]$let = 0, $count = 0; $3 < 3; $3++, $2++) { $[loop]$1.push(() => $2); $statement*$] }$] log(...$1.map((each) => each())); }
+statement 2 { let $count = 0; do { $[loop]$statement*$] } while ($1++ < 2 && $expression); }
+statement 2 { let $count = 0; for (const $[block]$let of $iterable) { $[loop]if ($1++ > 3) break; $statement*$] }$] }
+statement 1 { let $count = 0; for (const $[block]$binding of $iterable) { $[loop]if ($1++ > 3) break; $statement*$] }$] }
+statement 1 { let $count = 0; for ($target of $iterable) { $[loop]if ($1++ > 3) break; $statement*$] } }
+# known: for-in-over-a-proxy
+statement 2 { let $count = 0; for (const $[block]$let in ordinary($object)) { $[loop]if ($1++ > 5) break; $statement*$] }$] }
+statement@async 1 { let $count = 0; for await (const $[block]$let of $iterable) { $[loop]if ($1++ > 3) break; $statement*$] }$] }
+statement 1 $label: for (let $count = 0; $2 < 3; $2++) { $[loop]$statement* if ($expression) continue $1; $statement* if ($expression) break $1; $] }
+statement 1 $label: { $[block]$statement* if ($expression) break $1; $statement*$] }
+statement 2 switch ($expression) { $[switch]case $expression: $statement* case $expression: $statement* break; default: $statement* case $expression: $statement*$] }
+statement 3 try { $[block]$statement*$] } catch ($[block]$param) { log('caught', $1); $statement*$] }
+statement 2 try { $[block]$statement*$] } finally { $[block]$statement*$] }
+statement 1 try { $[block]$statement*$] } catch { $[block]$statement*$] } finally { $[block]$statement*$] }
+statement 1 if ($expression) throw $expression;
+statement 1 { $[block]$statement*$] }
+# known: with-initializer-first, with-asks-once
+statement@sloppy 1 with ({ $plainmember* }) { $[block]$statement*$] }
+statement 1 eval($code);
+statement@return 2 return $expression;
+statement@return 1 if ($expression) return;
+statement@loop 2 if ($expression) break;
+statement@loop 2 if ($expression) continue;
+statement@switch 1 break;
+statement@generator 5 log('sent', yield $expression);
+statement@generator 2 yield* $iterable;
+statement@async 5 log('awaited', await $expression);
+statement 2 $promise.then((value) => log('fulfilled', value), (error) => log('rejected', error));
+
+expression! 6 $number
+expression! 4 $string
+expression 3 $boolean
+expression 5 $object
+expression 4 $array
+expression 3 $function
+expression! 12 $name
+expression 1 undefined
+expression 1 null
+expression 1 $bigint
+expression 1 $symbol
+expression 4 $conversion
+expression 2 $iterable
+expression 1 $promise
+expression 2 ($expression, $expression)
+expression 6 ($expression $binary $expression)
+expression 2 ($expression && $expression)
+expression 2 ($expression || $expression)
+expression 2 ($expression ?? $expression)
+expression 2 ($expression ? $expression : $expression)
+expression 3 ($unary $expression)
+expression 1 (typeof $name)
+expression@sloppy 1 (delete $name)
+expression 4 ($target = $expression)
+# known: key-converted-twice
+expression 2 ($stable$update)
+expression 1 ($update$stable)
+expression 3 ($stable $assign $expression)
+expression 3 ($pattern = $source)
+expression 4 $object[$key]
+expression 2 $object.$property
+expression 1 $object?.[$key]
+expression 1 $object?.$property?.($argument*)
+expression 1 $expression?.[$key].$property
+expression 3 ($object[$key] = $expression)
+expression 2 (delete $object[$key])
+expression 1 (delete $object?.[$key])
+expression 2 ($key in $object)
+expression 2 ($expression instanceof $function)
+expression 6 $function($argument*)
+expression 1 $function?.($argument*)
+expression 2 $object[$key]($argument*)
+expression 2 new $constructor($argument*)
+expression 1 $function.call($expression, $argument*)
+expression 1 $function.apply($expression, $array)
+expression 2 `a${$expression}b${$expression}c`
+expression 1 $function`a${$expression}b\u{61}`
+expression 1 eval($code)
+expression 3 $builtin
+expression@function 2 this
+expression@function 2 arguments
+expression@function 1 arguments.length
+expression@function 1 (arguments[0] = $expression)
+expression@function 1 new.target
+expression@method 2 super.$property
+expression@method 1 super[$key]
+expression@method 1 (super.$property = $expression)
+expression@private 2 $object.#a
+expression@private 1 this.#a
+expression@private 1 (this.#a = $expression)
+expression@private 1 (this.#a $assign $expression)
+expression@private 1 (#a in $object)
+expression@private 1 this.#b($argument*)
+expression@generator 3 (yield $expression)
+expression@async 3 (await $expression)
+
+number 3 0
+number 5 1
+number 3 2
+number 2 3
+number 1 (-1)
+number 1 (-0)
+number 1 0.5
+number 1 1e21
+number 1 1e-7
+number 1 4294967295
+number 1 2147483648
+number 1 9007199254740993
+number 1 NaN
+number 1 Infinity
+number 1 0x1F
+number 1 1_000
+
+string 4 'a'
+string 3 'b'
+string 2 ''
+string 2 '1'
+string 1 '01'
+string 1 ' 2 '
+string 1 'length'
+string 1 'abcabc'
+string 1 '\uD83D\uDE00'
+string 1 '\uD800'
+string 1 'true'
+string 1 '1n'
+
+boolean! 1 true
+boolean! 1 false
+boolean 1 (!$expression)
+boolean 1 ($expression == $expression)
+boolean 1 ($expression === $expression)
+boolean 1 ($expression < $expression)
+
+bigint 2 0n
+bigint 2 1n
+bigint 1 (-5n)
+bigint 1 18446744073709551616n
+bigint 1 BigInt($expression)
+
+symbol 3 Symbol.iterator
+symbol 1 Symbol.toPrimitive
+symbol 1 Symbol.toStringTag
+symbol 1 Symbol.hasInstance
+symbol 1 Symbol.isConcatSpreadable
+symbol 1 Symbol.species
+symbol 1 Symbol.unscopables
+symbol 1 Symbol.asyncIterator
+symbol 2 Symbol.for('s')
+symbol 1 Symbol($string)
+
+conversion! 4 prim($tag, $expression)
+conversion 2 conv($tag, $expression, $expression)
+
+binary 4 +
+binary 2 -
+binary 2 *
+binary 1 /
+binary 1 %
+binary 1 **
+binary 2 <
+binary 2 >
+binary 1 <=
+binary 1 >=
+binary 2 ==
+binary 1 !=
+binary 2 ===
+binary 1 !==
+binary 1 &
+binary 1 |
+binary 1 ^
+binary 1 <<
+binary 1 >>
+binary 1 >>>
+
+unary 2 !
+unary 2 -
+unary 2 +
+unary 1 ~
+unary 3 typeof
+unary 2 void
+
+update 1 ++
+update 1 --
+
+assign 3 +=
+assign 1 -=
+assign 1 *=
+assign 1 **=
+assign 1 >>>=
+assign 1 |=
+assign 2 &&=
+assign 2 ||=
+assign 2 ??=
+
+property 4 a
+property 3 b
+property 2 c
+property 1 length
+property 1 name
+property 1 constructor
+property 1 toString
+property 1 valueOf
+
+key 5 'a'
+key 3 'b'
+key 3 0
+key 2 1
+key 1 '1'
+key 1 'length'
+key 1 '__proto__'
+key 1 (-0)
+key 2 $symbol
+key 3 $conversion
+key 3 $expression
+
+plainkey 3 'a'
+plainkey 2 'b'
+plainkey 2 Symbol.iterator
+plainkey 1 1
+
+object! 6 ({ $member* })
+# known: literal-order-after-spread, literal-duplicate-after-spread
+object 1 ({ ...$object, $datamember })
+object 1 ({ $datamember, ...$object, $datamember })
+object! 5 $name
+object 4 trace($tag, $object)
+object 3 $array
+object 2 $function
+object 1 $iterable
+object 1 $conversion
+object 1 Object.create($object)
+object 1 Object.create(null)
+object 1 Object.freeze(listable($object))
+object 1 Object.preventExtensions($object)
+object 1 Object.setPrototypeOf($object, $object)
+object 1 Object.defineProperty($object, $key, $descriptor)
+object 2 new $constructor($argument*)
+object 1 Object($expression)
+
+datamember 3 $property: $expression
+datamember 1 [$key]: $expression
+datamember 1 $name
+
+member 5 $property: $expression
+member 2 [$key]: $expression
+member 2 0: $expression
+member 1 'a': $expression
+member 1 1: $expression
+member 2 get $property() { $[method function]tick(); log('get'); $statement*$] }
+member 2 set $property($[method function]$param) { tick(); log('set', $1); $statement*$] }
+member 1 get [$key]() { $[method function]tick(); $statement*$] }
+member 2 $property($[method function]$params) { tick(); $statement*$] }
+member 1 *$property($[method generator function]$params) { tick(); $statement*$] }
+member 1 async $property($[method async function]$params) { tick(); $statement*$] }
+member 1 [$key]($[method function]$params) { tick(); $statement*$] }
+member 1 __proto__: $object
+member 1 $name
+
+array! 5 [$element*]
+array! 3 $name
+array 1 Array.from($iterable)
+array 1 Array.from($iterable, $function)
+array 1 Object.keys($object)
+array 1 Object.values($object)
+array 1 Object.entries($object)
+array 1 Reflect.ownKeys(listable($object))
+array 1 [...$iterable]
+array 1 $array.map($function)
+array 1 $array.filter($function)
+array 1 $array.concat($expression, $expression)
+array 1 $array.slice($argument*)
+array 1 $array.splice($argument*)
+array 1 $array.flat($expression)
+array 1 $array.reverse()
+array 1 $array.fill($argument*)
+array 1 $array.copyWithin($argument*)
+array 1 $array.with($number, $expression)
+array 1 $array.toSpliced($argument*)
+array 1 trace($tag, $array)
+
+element 8 $expression
+element 1 ...$iterable
+element 1 $hole
+hole 1 $nothing
+
+iterable! 5 iter($tag, $argument*)
+iterable! 4 $array
+iterable 1 $string
+iterable 2 new Set($iterable)
+iterable 1 new Map([[$expression, $expression], [$expression, $expression]])
+iterable 3 (function* () { $[generator function]tick(); $statement*$] })()
+iterable 1 $array.values()
+iterable 1 $array.entries()
+iterable 1 $array.keys()
+iterable 1 Iterator.from($iterable)
+iterable 1 Iterator.concat($iterable, $iterable)
+iterable 1 Iterator.from($iterable).map($function)
+iterable 1 Iterator.from($iterable).filter($function)
+iterable 1 Iterator.from($iterable).take($number)
+iterable 1 Iterator.from($iterable).drop($number)
+iterable 1 Iterator.from($iterable).flatMap($function)
+iterable 2 $name
+iterable 1 $expression
+
+source 4 $object
+source 3 $iterable
+source 1 $expression
+
+function 4 (function ($[function]$params) { tick(); $statement* }$])
+function 5 (($[arrow]$params) => { tick(); $statement* return $expression; }$])
+function 3 (($[arrow]$params) => $expression$])
+function 1 (function* ($[generator function]$params) { tick(); $statement* }$])
+function 1 (async function ($[async function]$params) { tick(); $statement* }$])
+function 1 (async ($[async arrow]$params) => { tick(); $statement* }$])
+function 1 (async function* ($[async generator function]$params) { tick(); $statement* }$])
+function! 6 $name
+function 2 $constructor
+function 1 $function.bind($argument*)
+function 1 trace($tag, $function)
+function 1 log
+function 1 $object.$property
+
+constructor 4 (class $classrest)
+constructor 2 (function ($[function]$params) { tick(); this.a = $expression; $statement* }$])
+constructor! 5 $name
+constructor 1 Array
+constructor 1 Object
+constructor 1 Map
+constructor 1 Set
+constructor 1 Error
+constructor 1 TypeError
+constructor 1 Function
+constructor 1 (trace($tag, $constructor))
+constructor 1 ($constructor.bind($argument*))
+
+classrest 4 { $[class base]#a = $expression; #b($[method function]$params) { tick(); $statement* }$] $classmember*$] }
+classrest 3 extends $constructor { $[class]#a = $expression; #b() { return this; } constructor($[method function]$params) { tick(); $statement* super($argument*); $statement* }$] $classmember*$] }
+classrest 2 extends $constructor { $[class]#a; #b() { return super.a; } $classmember*$] }
+classrest 1 extends null { $[class]#a; #b() { } $classmember*$] }
+
+classmember 3 $field = $expression;
+classmember 2 static $field = $expression;
+classmember 1 [$classkey] = $expression;
+classmember 1 [$classkey]($[method function]$params) { tick(); $statement*$] }
+classmember 2 $property($[method function]$params) { tick(); $statement*$] }
+classmember 1 static $field($[method function]$params) { tick(); $statement*$] }
+classmember 2 get $field() { $[method function]tick(); $statement*$] }
+classmember 1 set $field($[method function]$param) { tick(); $statement*$] }
+classmember 1 *$field($[method generator function]$params) { tick(); $statement*$] }
+classmember 1 async $field($[method async function]$params) { tick(); $statement*$] }
+classmember 1 static { $[method]$statement*$] }
+classmember 1 static get [$classkey]() { $[method function]tick(); $statement*$] }
+
+# known: class-keys-before-heritage
+classkey 2 $plainkey
+classkey@base 1 prim($tag, 'b')
+
+field 4 a
+field 3 b
+field 2 c
+field 1 'd'
+field 1 0
+
+params 5 $nothing
+params 5 $param
+params 3 $param, $param
+params 2 $param = $expression
+params 2 $param, $param = $expression
+params 1 ...$param
+params 1 $param, ...$parambinding
+params 2 $parambinding = $source
+params 1 $parambinding
+
+argument 8 $expression
+argument 1 ...$iterable
+
+binding 2 [$bindingelement*]
+binding 2 { $bindingproperty* }
+binding 1 [$bindingelement, ...$let]
+binding 1 { $bindingproperty, ...$let }
+bindingelement 4 $let
+bindingelement 2 $let = $expression
+bindingelement 1 $binding = $source
+bindingelement 1 $hole
+bindingproperty 3 $property: $let
+bindingproperty 2 $property: $let = $expression
+bindingproperty 2 [$key]: $let = $expression
+bindingproperty 1 $property: $binding = $source
+
+varbinding 2 [$var, $var = $expression, ...$var]
+varbinding 2 { $property: $var, [$key]: $var = $expression, ...$var }
+
+parambinding 2 [$param, $param = $expression]
+parambinding 1 [$param, ...$param]
+parambinding 2 { $property: $param, [$key]: $param = $expression }
+parambinding 1 { $property: $param, ...$param }
+
+pattern 2 [$patternelement*]
+pattern 2 { $patternproperty* }
+pattern 1 [$patternelement, ...$target]
+pattern 1 { $patternproperty, ...$target }
+patternelement 4 $target
+patternelement 2 $target = $expression
+patternelement 1 $pattern = $source
+patternelement 1 $hole
+patternproperty 3 $property: $target
+patternproperty 2 $property: $target = $expression
+patternproperty 2 [$key]: $target = $expression
+patternproperty 1 $property: $pattern = $source
+
+stable 6 $name
+stable 2 $object.$property
+stable 2 $object[$plainkey]
+stable 1 $object[$number]
+
+target 6 $name
+target 2 $object.$property
+target 2 $object[$key]
+
+promise 3 Promise.resolve($expression)
+promise 2 Promise.reject($expression)
+promise 2 new Promise((resolve, reject) => { $[arrow]$statement* resolve($expression); reject($expression); $] })
+promise 2 $promise.then($function)
+promise 1 $promise.then($function, $function)
+promise 1 $promise.catch($function)
+promise 1 $promise.finally($function)
+promise 1 Promise.all($iterable)
+promise 1 Promise.allSettled($iterable)
+promise 1 Promise.race($iterable)
+promise 1 Promise.any($iterable)
+promise 1 Promise.try($function, $expression)
+# known: from-async-closes-twice, from-async-rejects-later
+promise 1 Array.fromAsync([$plain, Promise.resolve($expression), $plain])
+promise 1 (async function () { $[async function]$statement*$] })()
+
+descriptor 3 { value: $expression, writable: $boolean, enumerable: $boolean, configurable: $boolean }
+descriptor 2 { value: $expression }
+descriptor 2 { get() { $[method function]tick(); $statement*$] }, configurable: $boolean }
+descriptor 1 $object
+
+builtin 2 String($expression)
+builtin 2 Number($expression)
+builtin 1 Boolean($expression)
+builtin 1 Symbol($expression)
+builtin 2 JSON.stringify($expression)
+builtin 1 JSON.stringify($object, $function)
+builtin 1 JSON.stringify($object, $array, $number)
+builtin 1 JSON.parse(JSON.stringify($object), $function)
+builtin 1 Object.assign($object, $object, $object)
+builtin 1 Object.getOwnPropertyDescriptor($object, $key)
+builtin 1 Object.getOwnPropertyDescriptors(listable($object))
+builtin 1 Object.getOwnPropertyNames(listable($object))
+builtin 1 Object.getOwnPropertySymbols(listable($object))
+builtin 1 Object.getPrototypeOf($expression)
+builtin 1 Object.is($expression, $expression)
+builtin 1 Object.isFrozen(listable($object))
+builtin 1 Object.isSealed(listable($object))
+builtin 1 Object.seal(listable($object))
+builtin 1 Object.fromEntries($iterable)
+builtin 1 Object.groupBy($iterable, $function)
+builtin 1 Object.hasOwn($object, $key)
+builtin 1 Object.prototype.toString.call($expression)
+builtin 1 Reflect.get($object, $key, $object)
+builtin 1 Reflect.set($object, $key, $expression, $object)
+builtin 1 Reflect.has($object, $key)
+builtin 1 Reflect.deleteProperty($object, $key)
+builtin 1 Reflect.defineProperty($object, $key, $descriptor)
+builtin 1 Reflect.construct($constructor, $array, $constructor)
+builtin 1 Reflect.apply($function, $expression, $array)
+builtin 1 $array.push($argument*)
+builtin 1 $array.pop()
+builtin 1 $array.shift()
+builtin 1 $array.unshift($argument*)
+builtin 1 $array.join($expression)
+builtin 1 $array.indexOf($expression, $expression)
+builtin 1 $array.lastIndexOf($argument*)
+builtin 1 $array.includes($expression, $expression)
+builtin 1 $array.at($expression)
+builtin 1 $array.find($function)
+builtin 1 $array.findLastIndex($function)
+builtin 1 $array.every($function)
+builtin 1 $array.some($function)
+builtin 1 $array.forEach($function, $expression)
+builtin 1 $array.reduce($function)
+builtin 1 $array.reduceRight($function, $expression)
+# In which order a sort looks at the elements is the implementation's own, so nothing sees it.
+builtin 1 [$plain, $plain, $plain, $plain].sort()
+builtin 1 [$string, $string, $string, $string].toSorted((p, q) => (p < q) - (q < p))
+builtin 1 $string.charCodeAt($expression)
+builtin 1 $string.codePointAt($expression)
+builtin 1 $string.at($expression)
+builtin 1 $string.slice($argument*)
+builtin 1 $string.substring($argument*)
+builtin 1 $string.indexOf($expression, $expression)
+builtin 1 $string.includes($expression)
+builtin 1 $string.padStart($number, $expression)
+builtin 1 $string.repeat($number)
+builtin 1 $string.split($string)
+builtin 1 $string.trim()
+builtin 1 $string.concat($argument*)
+builtin 1 $string.toUpperCase()
+builtin 1 $string.isWellFormed()
+builtin 1 String.raw`a${$expression}\n`
+builtin 1 String.fromCharCode($argument*)
+builtin 1 ($number).toString($number)
+builtin 1 ($number).toFixed($number)
+builtin 1 Math.max($argument*)
+builtin 1 Math.min($argument*)
+builtin 1 Math.floor($expression)
+builtin 1 Math.trunc($expression)
+builtin 1 Math.abs($expression)
+builtin 1 Math.sign($expression)
+builtin 1 Error.isError($expression)
+builtin 1 Math.imul($expression, $expression)
+builtin 1 parseInt($expression, $number)
+builtin 1 parseFloat($expression)
+builtin 1 BigInt.asUintN(8, $bigint)
+builtin 1 new Set($iterable).has($expression)
+builtin 1 new Set($iterable).union(new Set($iterable))
+builtin 1 new Map([[$expression, 1]]).get($expression)
+builtin 1 Map.groupBy($iterable, $function)
+builtin 1 Iterator.from($iterable).toArray()
+builtin 1 Iterator.from($iterable).reduce($function)
+builtin 1 $iterable.next($expression)
+builtin 1 $iterable.return($expression)
+builtin 1 $iterable.throw($expression)
+builtin 1 Function.prototype.toString.call($function)

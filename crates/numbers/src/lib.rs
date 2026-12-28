@@ -5,7 +5,7 @@
 mod cases;
 mod decimal;
 
-pub use cases::{cases, random_cases};
+pub use cases::{Random, cases, random_cases};
 
 use std::collections::BTreeMap;
 use std::io::Write as _;
