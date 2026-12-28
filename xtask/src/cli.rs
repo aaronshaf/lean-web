@@ -80,6 +80,12 @@ impl Args {
         self.options.get(name).and_then(|v| v.last()).map(String::as_str)
     }
 
+    /// Every value of an option that can be there more than once.
+    pub fn values(&self, name: &str) -> &[String] {
+        self.check_declared(name);
+        self.options.get(name).map_or(&[], Vec::as_slice)
+    }
+
     fn check_declared(&self, name: &str) {
         assert!(self.declared.contains(&name), "option --{name} is not declared in the command table");
     }

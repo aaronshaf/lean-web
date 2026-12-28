@@ -85,9 +85,18 @@ fn edges() -> Vec<u64> {
     all
 }
 
-/// Every case for this seed, with `count` random ones of each kind.
+/// The edge cases, and the random ones of this seed.
 pub fn cases(seed: u64, count: u64) -> Vec<String> {
-    let mut random = Random(seed);
+    let mut lines = edge_cases();
+    lines.extend(random_cases(seed, count));
+    lines
+}
+
+fn is_positive(x: u64) -> bool {
+    x != 0 && x < f64::INFINITY.to_bits()
+}
+
+fn edge_cases() -> Vec<String> {
     let mut lines = Vec::new();
     let edges = edges();
     // Number::exponentiate answers for 0, the infinities and *NaN* itself (§6.1.6.1.3), so `pow` is only
@@ -101,6 +110,14 @@ pub fn cases(seed: u64, count: u64) -> Vec<String> {
             }
         }
     }
+    lines.extend(edges.iter().filter(|x| is_positive(**x)).map(|x| format!("digits {x:016x}")));
+    lines
+}
+
+/// `count` random cases of each kind.
+pub fn random_cases(seed: u64, count: u64) -> Vec<String> {
+    let mut random = Random(seed);
+    let mut lines = Vec::new();
     for i in 0..count {
         let a = random.finite();
         let exponent = (a >> 52) & 0x7FF;
@@ -140,16 +157,12 @@ pub fn cases(seed: u64, count: u64) -> Vec<String> {
         lines.push(format!("round {} {}", above.digits(), above.exponent));
         lines.push(format!("round {} {}", below.digits(), below.exponent));
     }
-    let positive = |x: u64| x != 0 && x < f64::INFINITY.to_bits();
-    for x in edges.iter().copied().filter(|x| positive(*x)) {
-        lines.push(format!("digits {x:016x}"));
-    }
     for _ in 0..2 * count {
         let x = random.finite() & 0x7FFF_FFFF_FFFF_FFFF;
         let integer = (random.below(1 << 53) as f64).to_bits();
         let decimal = (random.below(1_000_000) as f64 / 1000.0).to_bits();
         lines.extend(
-            [x, integer, decimal].iter().filter(|x| positive(**x)).map(|x| format!("digits {x:016x}")),
+            [x, integer, decimal].iter().filter(|x| is_positive(**x)).map(|x| format!("digits {x:016x}")),
         );
     }
     lines

@@ -60,7 +60,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR3 | `TODO xtask conformance node` | conformance |
 | FR4 | `runner_fails_on_unexpected_fail`, `runner_counts_timeouts_apart`, `abnormal_ends_are_not_answers`, `broken_runners_are_replaced` | unit |
 | FR5 | `xtask pre-push` (an added expectation needs a reason line); `added_expectations_are_explained`, `expectations_round_trip`, `stale_expectations_are_found`, `updated_expectations_are_met`, `explanations_are_of_one_way_to_go_wrong`, `explanations_of_expectations_exist` | integration, unit |
-| FR6 | `TODO xtask differential node`, `TODO xtask differential chromium`, `TODO xtask differential firefox` | differential |
+| FR6 | `xtask differential node --numbers` (spec 012 FR10), `TODO xtask differential node` (generated programs), `TODO xtask differential chromium`, `TODO xtask differential firefox` | differential |
 | FR7 | `TODO differential_uses_profile` | unit |
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
 | FR9 | `xtask replay`, `xtask axioms` | proof |

@@ -15,7 +15,7 @@ use crate::gates::{CLIPPY, FORMAT, TESTS};
 use crate::repo::{self, Repo};
 use crate::steps::{Ended, Steps};
 use crate::suites::{self, Settings};
-use crate::{COMMANDS, fetch, replay};
+use crate::{COMMANDS, differential, fetch, replay};
 
 /// A command line, so that a check is the same here and on any other commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,6 +87,9 @@ fn checks(set: &str) -> Vec<Check> {
         check("axioms", "lean: axioms", Line::xtask(&["axioms", "--summary"])),
         check("replay", "lean: replay", Line::xtask(&["replay"])),
     ];
+    // Half a minute of new cases each time, for the cycle goes on all the time.
+    let numbers = ["differential", "node", "--numbers", "--seconds", "30", "--versions", set];
+    checks.push(check(&format!("numbers-{set}"), "differential node: Numbers", Line::xtask(&numbers)));
     for suite in suites::SUITES {
         let line = ["conformance", suite, "--budget", Occasion::Cycle.name(), "--versions", set];
         checks.push(check(&format!("{suite}-{set}"), suite, Line::xtask(&line)));
@@ -139,6 +142,18 @@ fn of_reasons(suite: &str, set: &str, reasons: &[Reason]) -> Vec<Probe> {
     reasons.iter().take(PROBES).map(probe).collect()
 }
 
+/// One probe for each operation: its first calculation whose results differ.
+fn of_calculations(set: &str, differing: &[String]) -> Vec<Probe> {
+    let mut operations = BTreeSet::new();
+    let first = |line: &&String| operations.insert(line.split(' ').next().unwrap_or_default().to_string());
+    let probe = |line: &String| Probe {
+        what: format!("differential node: {line}"),
+        line: Line::xtask(&["differential", "node", "--numbers", "--case", line, "--versions", set]),
+        ended: Ended::Failed,
+    };
+    differing.iter().filter(first).take(PROBES).map(probe).collect()
+}
+
 fn of_modules(refused: &[String]) -> Vec<Probe> {
     let probe = |module: &String| Probe {
         what: format!("replay: {module}"),
@@ -183,6 +198,11 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
                 found = of_reasons("test262", set, &summary.reasons);
                 left_out = summary.reasons.len() - found.len();
                 Ok(Verdict::pass_if(summary.unexpected == 0))
+            }
+            id if id.starts_with("numbers-") => {
+                let verdict = check.line.run(repo)?;
+                found = of_calculations(set, &differential::differing(repo)?);
+                Ok(verdict)
             }
             _ => check.line.run(repo),
         });
@@ -419,6 +439,15 @@ mod tests {
         assert_eq!(probes[0].what, "test262: 9 runs: fail: x\n  tried with a/b.js");
         probes.extend(of_modules(&["Ecma.Laws".to_string()]));
         assert_eq!(probes.len(), 3);
+        let calculations = ["add 1 2", "add 3 4", "digits 5"].map(str::to_string);
+        let numbers = of_calculations("latest", &calculations);
+        let cases: Vec<String> = numbers.iter().map(|probe| probe.what.clone()).collect();
+        assert_eq!(cases, ["differential node: add 1 2", "differential node: digits 5"]);
+        for (probe, case) in numbers.iter().zip(["add 1 2", "digits 5"]) {
+            let Line::Xtask(words) = &probe.line else { panic!("{:?}", probe.line) };
+            let Ok(Request::Run(_, args)) = cli::parse(COMMANDS, words) else { panic!("{words:?}") };
+            assert!(args.flag("numbers") && args.values("case") == [case], "{words:?}");
+        }
         for (probe, subject) in probes.iter().zip(["a/b.js", "c.js", "Ecma.Laws"]) {
             let Line::Xtask(words) = &probe.line else { panic!("{:?}", probe.line) };
             let Ok(Request::Run(_, args)) = cli::parse(COMMANDS, words) else { panic!("{words:?}") };

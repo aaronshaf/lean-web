@@ -12,6 +12,7 @@ mod commits;
 mod cycle;
 mod deps;
 mod diff;
+mod differential;
 mod fetch;
 mod files;
 mod gates;
@@ -215,6 +216,38 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: suites::conformance,
+    },
+    Command {
+        name: "differential",
+        summary: "Compare the semantics with a real engine on calculations that nobody chose.",
+        serves: &[Req(4, 6), Req(12, 10)],
+        args: &[
+            VERSIONS,
+            Arg::Flag { name: "numbers", help: "Numbers, one operation at a time" },
+            Arg::Value {
+                name: "seed",
+                value: "n",
+                help: "where the random cases start; the time without it, and it is printed",
+            },
+            Arg::Value {
+                name: "seconds",
+                value: "n",
+                help: "go on with the next seeds as long as this; one seed without it",
+            },
+            Arg::Value {
+                name: "case",
+                value: "calculation",
+                help: "try only this one, as a difference is shown: `add 3ff0000000000000 4000000000000000`",
+            },
+            Arg::Positional {
+                name: "engine",
+                help: "`node`, at the version set's version",
+                min: 1,
+                max: 1,
+                one_of: differential::ENGINES,
+            },
+        ],
+        run: differential::differential,
     },
     Command {
         name: "spec-data",

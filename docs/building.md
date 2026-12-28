@@ -7,6 +7,7 @@ Everything goes through one command line, `cargo xtask` (spec 003 FR6). `cargo x
 - [rustup](https://rustup.rs) and [elan](https://github.com/leanprover/elan). They install the pinned Rust (`rust-toolchain.toml`) and Lean (`lean-toolchain`) the first time they are used.
 - `git`, `curl` and `tar`, to fetch the upstream inputs.
 - A C linker named `cc`, for Rust. Lean brings its own.
+- `libatomic.so.1`, for the Node that `differential node` compares with. Most systems have it with their C compiler.
 
 ## From a clone to a green check
 
@@ -26,6 +27,7 @@ cargo xtask full-check --landing
 - `cargo xtask axioms` says what every theorem rests on, and `cargo xtask replay` has the kernel check every module again.
 - `cargo xtask conformance test262 language/statements/if` runs a slice of test262, or one file of it. Every run's result is in `target/conformance/`.
 - `tests/expectations/test262/latest.txt` lists the slices that run and every run in them that does not pass; anything else that does not pass fails a landing, and so does a line that is no longer true. `--update` writes it from a run. A commit that adds lines says why, after `Expectations:`.
+- `cargo xtask differential node --numbers` compares the exact Numbers with Node's on random calculations. It shows each difference as `--case` takes it, to try that one again.
 - `cargo xtask pre-push` is everything fast, before a branch is handed over. It ends with `public-check`, which needs a list of private words that is not in the repository; `--no-public-check` leaves that to whoever pushes.
 
 ## The cycle

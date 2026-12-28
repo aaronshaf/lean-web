@@ -9,7 +9,6 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-versions.workspace = true
 
 [lints]
 workspace = true

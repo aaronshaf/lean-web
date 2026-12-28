@@ -5,6 +5,8 @@
 mod cases;
 mod decimal;
 
+pub use cases::{cases, random_cases};
+
 use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::Path;
@@ -38,8 +40,10 @@ fn ask(command: &mut Command, lines: &[String]) -> Result<Vec<String>> {
     // The program may write before it has read everything, so the two go on at the same time.
     let writer = std::thread::spawn(move || stdin.write_all(text.as_bytes()));
     let output = child.wait_with_output()?;
-    writer.join().map_err(|_| anyhow::anyhow!("writing to {name} failed"))??;
+    let written = writer.join().map_err(|_| anyhow::anyhow!("writing to {name} failed"))?;
+    // One that ended early did not read everything either: why it ended is what matters.
     ensure!(output.status.success(), "{name} failed: {}", output.status);
+    written.with_context(|| format!("writing to {name}"))?;
     let answers: Vec<String> = String::from_utf8(output.stdout)?.lines().map(str::to_string).collect();
     ensure!(
         answers.len() == lines.len(),
@@ -50,9 +54,16 @@ fn ask(command: &mut Command, lines: &[String]) -> Result<Vec<String>> {
     Ok(answers)
 }
 
-/// Compares the two programs on the cases of a seed, by operation.
-pub fn compare(node: &Path, lean: &Path, seed: u64, count: u64) -> Result<BTreeMap<String, Tally>> {
-    let lines = cases::cases(seed, count);
+impl Tally {
+    pub fn add(&mut self, other: Tally) {
+        self.same += other.same;
+        self.unknown += other.unknown;
+        self.different.extend(other.different);
+    }
+}
+
+/// Compares the two programs on some calculations, by operation.
+pub fn compare(node: &Path, lean: &Path, lines: Vec<String>) -> Result<BTreeMap<String, Tally>> {
     let ours = ask(&mut Command::new(lean), &lines)?;
     let theirs = ask(Command::new(node).args(["-e", SCRIPT]), &lines)?;
     let mut tallies: BTreeMap<String, Tally> = BTreeMap::new();
@@ -68,4 +79,23 @@ pub fn compare(node: &Path, lean: &Path, seed: u64, count: u64) -> Result<BTreeM
         }
     }
     Ok(tallies)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 012 FR10, spec 002 FR13: a program answers every calculation, and one that does not is an error that
+    /// says how it ended, also when it did not read them all.
+    #[test]
+    fn programs_have_to_answer_everything() {
+        let lines: Vec<String> = (0..100_000).map(|i| format!("add {i} {i}")).collect();
+        assert_eq!(ask(&mut Command::new("cat"), &lines).unwrap(), lines);
+        let error = |command: &mut Command| format!("{:#}", ask(command, &lines).unwrap_err());
+        assert_eq!(error(&mut Command::new("false")), "false failed: exit status: 1");
+        assert!(error(&mut Command::new("/no/such/program")).starts_with("cannot run"));
+        let few = &lines[..5];
+        let head = ask(Command::new("head").args(["-n", "3"]), few).unwrap_err();
+        assert_eq!(head.to_string(), "head gave 3 answers to 5 calculations");
+    }
 }
