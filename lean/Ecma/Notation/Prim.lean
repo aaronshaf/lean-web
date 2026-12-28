@@ -82,6 +82,13 @@ inductive Prim where
   /-- “the String value consisting of the representation of `a` using radix `b`”, a non-negative
   BigInt (§6.1.6.2.21) -/
   | radixString
+  /-- “the mathematical value denoted by the result of replacing each significant digit in the decimal
+  representation of `a` after the 20th with a 0 digit” (§7.1.4.1.3) -/
+  | roundDownDigits
+  /-- “the mathematical value denoted by the result of replacing each significant digit in the decimal
+  representation of `a` after the 20th with a 0 digit and then incrementing it at the 20th position
+  (with carrying as necessary)” (§7.1.4.1.3) -/
+  | roundUpDigits
 
   /- ## Lists (§6.2.2) -/
   /-- “the number of elements in `a`” (§6.2.2) -/
@@ -102,6 +109,8 @@ inductive Prim where
   | reverse
   /-- “`b` occurrences of `a`”, as a List (§6.1.6.1.20) -/
   | replicate
+  /-- “the number of bytes in `a`”, a Data Block (§6.2.9.3) -/
+  | byteCount
   /-- “each integer i such that `a` ≤ i ≤ `b`, in ascending order” (§6.1.4.1) -/
   | integersFromTo
 
@@ -175,6 +184,30 @@ inductive Prim where
   /-- “`a`'s intrinsic object named `b`”: a Realm Record and a String such as *"%Array%"*
   (§10.1.14) -/
   | intrinsicNamed
+  /-- “a new `a` object whose [[`b`]] internal slot is set to `c`”: `a` is Boolean, Number, String,
+  Symbol or BigInt; the object is what that constructor makes of `c`, so a String object is a String
+  exotic object with its *"length"* (§7.1.18) -/
+  | newWrapper
+  /-- “the internal slots listed in” the table of the kind of object `a`, and those §10.3 requires of
+  a built-in function object, as a List of field names (§10.2.3, §10.3.4) -/
+  | slotsOf
+  /-- “the Completion Record that is the result of evaluating `a` in a manner that conforms to the
+  specification of `a`. If `b` is ~uninitialized~, the *this* value is uninitialized; else `b`
+  provides the *this* value. `c` provides the named parameters. `d` provides the NewTarget value”
+  (§10.3.3) -/
+  | evaluateBuiltin
+  /-- “each property of the Global Object specified in clause 19”, as a List of properties (§9.3.3) -/
+  | globalProperties
+  /-- “the String value of the property name”: `a` one of `globalProperties` (§9.3.3) -/
+  | propertyName
+  /-- “the fully populated data Property Descriptor for the property, containing the specified
+  attributes for the property. For properties listed in §19.2, §19.3, or §19.4 the value of the
+  [[Value]] attribute is the corresponding intrinsic object from `b`”: `a` one of `globalProperties`,
+  `b` a Realm Record (§9.3.3) -/
+  | propertyDescriptor
+  /-- “each |FunctionDeclaration| f that is directly contained in the |StatementList| of any |Block|,
+  |CaseClause|, or |DefaultClause| x such that `a` Contains x is *true*”, as a List (§10.2.11) -/
+  | legacyFunctions
 
   /- ## Records and environments (§6.2.2, §9.1) -/
   /-- “a new `a`”: a Record of the schema named `a` with no fields, or an Environment Record
@@ -187,6 +220,12 @@ inductive Prim where
   | indirection
   /-- “a new Private Name whose [[Description]] is `a`” (§6.2.12) -/
   | newPrivateName
+  /-- “a new Data Block value consisting of `a` bytes. If it is impossible to create such a Data
+  Block, throw a *RangeError* exception” (§6.2.9.1) -/
+  | newDataBlock
+  /-- “a new Shared Data Block value consisting of `a` bytes. If it is impossible to create such a
+  Shared Data Block, throw a *RangeError* exception” (§6.2.9.2) -/
+  | newSharedDataBlock
 
   /- ## Execution contexts and agents (§9.4, §9.6) -/
   /-- “the running execution context” (§9.4) -/
@@ -207,8 +246,13 @@ inductive Prim where
   | agentRecord
 
   /- ## Choices the standard leaves open (§4.2) -/
-  /-- “an implementation-defined choice of either `a` or `b`” (§7.1.4.1.1) -/
+  /-- “an implementation-defined choice of either `a` or `b`” (§7.1.4.1.3) -/
   | implementationChoice
+  /-- “a nondeterministically chosen byte value” (§6.2.9.3) -/
+  | anyByte
+  /-- “Attempt to parse `a` using `b` as the goal symbol, and analyse the parse result for any early
+  error conditions”: the Parse Node, or a List of *SyntaxError* objects (§11.1.6) -/
+  | parse
 deriving DecidableEq, Repr, Inhabited
 
 /-- Primitives that are true or false. -/
@@ -218,8 +262,10 @@ inductive Pred where
   | isFinite
   /-- “`a` is even”, an integer (§5.2.6) -/
   | isEven
-  /-- “`a` is odd”, an integral Number (§5.2.6) -/
+  /-- “`a` is an odd integral Number” (§6.1.6.1.3) -/
   | isOdd
+  /-- “the decimal representation of `a` has `b` or fewer significant digits” (§7.1.4.1.3) -/
+  | hasAtMostDigits
 
   /- ## Lists, Strings and source text -/
   /-- “`a` is empty”, a List or a sequence of code points (§6.2.2) -/
@@ -234,6 +280,8 @@ inductive Pred where
   | hasUseStrictDirective
   /-- “`a` is the same Parse Node as `b`” (§5.1.4) -/
   | sameNode
+  /-- “`a` is an instance of `b`”: a Parse Node and a grammar symbol (§5.1.4) -/
+  | isInstanceOf
 
   /- ## Objects -/
   /-- “`a` has an own property with key `b`” (§10.1.5.1) -/
@@ -242,6 +290,23 @@ inductive Pred where
   | isDataProperty
   /-- “`a` is an accessor property”, an own property (§6.1.7.1) -/
   | isAccessorProperty
+  /-- “`a` has an `b` internal slot”: `b` is a value that names the slot (§10.1.15) -/
+  | hasSlotNamed
+  /-- “`a` is a fully populated Property Descriptor”: “either an accessor descriptor or a data
+  descriptor”, with “all of the corresponding fields” (§6.2.6) -/
+  | isFullyPopulated
+  /-- “`a` does not have any fields”, a Property Descriptor (§10.1.6.3) -/
+  | hasNoFields
+  /-- “with no own properties”: the object `a` has none (§6.2.6.4) -/
+  | hasNoOwnProperties
+  /-- “with no non-configurable properties”: every own property of `a` is configurable (§7.3.6) -/
+  | allConfigurable
+  /-- “`a` is this specification's name of an intrinsic object”, a String such as *"%Array%"*
+  (§10.1.13) -/
+  | isIntrinsicName
+  /-- “replacing the |FunctionDeclaration| `a` with a |VariableStatement| that has `b` as a
+  |BindingIdentifier| would not produce any Early Errors for `c`” (§10.2.11) -/
+  | isReplaceable
 
   /- ## Environments (§9.1.1) -/
   /-- “`a` has a binding for `b`” (§9.1.1.1.1) -/
@@ -265,6 +330,10 @@ inductive Pred where
   /-- “the host is a web browser or otherwise supports” the feature of clause `a` of Annex B
   (Annex B.3) -/
   | hostSupports
+  /-- “the host is a web browser” (§7.3.28) -/
+  | hostIsBrowser
+  /-- “Optionally, …”: whether the implementation takes a step the standard leaves to it (§10.2.9) -/
+  | implementationDecides
 deriving DecidableEq, Repr, Inhabited
 
 /-- Primitives that are steps: they change the state and give no value. -/
@@ -272,6 +341,8 @@ inductive Action where
   /- ## Lists -/
   /-- “Append `a` to `b`” (§6.2.2) -/
   | append
+  /-- “Append to `b` the elements of `a`” (§10.3.4) -/
+  | appendAll
   /-- “Insert `a` as the first element of `b`” (§10.2.11) -/
   | prepend
   /-- “Remove `a` from `b`” (§6.2.2) -/
@@ -340,6 +411,14 @@ inductive Action where
   | removeContext
   /-- “Suspend `a`” (§9.4) -/
   | suspend
+  /-- “Perform any necessary implementation-defined initialization of `a`” (§10.3.3) -/
+  | initializeContext
+  /-- “Set the code evaluation state of `a` such that when evaluation is resumed for that execution
+  context, `b` will be called with no arguments” (§27.5.3.1) -/
+  | setResumption
+  /-- “When the |FunctionDeclaration| `a` is evaluated, perform the following steps in place of the
+  |FunctionDeclaration| Evaluation algorithm”: `b` a closure (§10.2.11) -/
+  | replaceEvaluation
   /-- “Set the `b` of `a`”, a state component of an execution context, to `c` (§9.4) -/
   | setComponent
 
@@ -347,9 +426,6 @@ inductive Action where
   /-- “Set fields of `a` with the values listed in Table 6 …”: the well-known intrinsic objects,
   created for the Realm Record `a` (§9.3.2) -/
   | createIntrinsics
-  /-- “For each property of the Global Object specified in clause 19, …”: define them on `b` for the
-  Realm Record `a` (§9.3.3) -/
-  | defineGlobalProperties
 deriving DecidableEq, Repr, Inhabited
 
 end Ecma.Notation

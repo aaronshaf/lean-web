@@ -65,7 +65,9 @@ macro_rules
     let us := unitsOfString s.getString
     let len := Lean.Syntax.mkNumLit (toString us.length)
     let bits := Lean.Syntax.mkNumLit (toString (packBits us))
-    `((Ecma.Utf16.mk $len $bits rfl : Ecma.Utf16))
+    -- `valid` compares with a power of two that has 16 bits for each unit. The elaborator gives up on
+    -- powers above a threshold, 2 ^ 256 by default, which is 16 units.
+    `(set_option exponentiation.threshold 16777216 in (Ecma.Utf16.mk $len $bits rfl : Ecma.Utf16))
 
 /-- spec 012 FR5: a string is its code units, `length` of them, the first in the lowest bits. -/
 example : u%"ab" = ⟨2, 0x00620061, rfl⟩ := rfl
@@ -73,6 +75,8 @@ example : u%"ab" = ⟨2, 0x00620061, rfl⟩ := rfl
 example : u%"😀" = ofUnits [0xD83D, 0xDE00] := by decide
 /-- spec 012 FR5: the literal and the conversion of a Lean string agree. -/
 example : u%"IsLooselyEqual" = ofString "IsLooselyEqual" := by decide
+/-- spec 010 FR4: a literal of more than 16 code units needs no option where it is written. -/
+example : u%"%FinalizationRegistry.prototype%".length = 32 := rfl
 
 end Utf16
 

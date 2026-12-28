@@ -54,6 +54,10 @@ inductive Lit where
   | text (codePoints : List Nat)
   /-- “the grammar symbol |Script|” (§5.1). -/
   | nonterminal (nt : Name)
+  /-- `super`, a terminal symbol of the grammar, as code points (§5.1). -/
+  | terminal (text : List Nat)
+  /-- An algorithm, by its id: “the definition specified in §10.2.1” (§10.2.3). -/
+  | algorithm (id : Name)
   /-- [[Prototype]], the name of a field or internal slot (§6.2.2). -/
   | field (name : Name)
 deriving DecidableEq, Repr, Inhabited
@@ -80,6 +84,10 @@ inductive Kind where
   | positiveInteger
   /-- “an integral Number” (§5.2.6) -/
   | integralNumber
+  /-- “a non-negative integral Number” (§7.1.20) -/
+  | nonNegativeIntegralNumber
+  /-- “a non-negative finite Number” (§9.5.6) -/
+  | nonNegativeFiniteNumber
   /-- “an Abstract Closure” (§6.2.8) -/
   | closure
   /-- “a Job Abstract Closure” (§9.5) -/
@@ -102,6 +110,10 @@ inductive Kind where
   | nonterminalInstance
   /-- “a grammar symbol” (§5.1) -/
   | grammarSymbol
+  /-- “a nonterminal in one of the ECMAScript grammars” (§11.1.6) -/
+  | nonterminal
+  /-- “an internal slot name” (§6.1.7.2) -/
+  | fieldName
   /-- “a code unit” (§6.1.4) -/
   | codeUnit
   /-- “a leading surrogate” (§6.1.4) -/
@@ -132,6 +144,10 @@ inductive Kind where
   | ordinaryObject
   /-- “an extensible object” (§6.1.7.2) -/
   | extensibleObject
+  /-- “an ordinary, extensible object” (§6.1.7.2) -/
+  | ordinaryExtensibleObject
+  /-- “an immutable prototype exotic object” (§10.4.7) -/
+  | immutablePrototype
   /-- “an Array”, “an Array exotic object” (§10.4.2) -/
   | array
   /-- “a String exotic object” (§10.4.3) -/
@@ -152,6 +168,8 @@ inductive Kind where
   | asyncGenerator
   /-- “an Object that conforms to the IteratorResult interface” (§27.1.1.5) -/
   | iteratorResult
+  /-- “a FinalizationRegistry” (§26.2) -/
+  | finalizationRegistry
 deriving DecidableEq, Repr, Inhabited
 
 /-- The kinds of Completion Record (§6.2.4). -/
@@ -233,8 +251,8 @@ inductive Compare where
 deriving DecidableEq, Repr, Inhabited
 
 /-- Alternatives a Parse Node is tested against, and the optional symbols the text writes out or
-leaves out: `(i, true)` when the symbol at position `i` (from 0) of the right-hand side must be
-present, `(i, false)` when it must be absent. -/
+leaves out: `(i, true)` when child `i` (from 0) of the Parse Node must be present, `(i, false)` when
+it must be absent. -/
 structure AltPattern where
   /-- The alternative's id. -/
   alt : Name
@@ -281,6 +299,9 @@ inductive Expr where
   /-- `BoundNames of |X| with argument _a_`, a syntax-directed operation (§5.2.3). -/
   | sdo (op : Name) (node : Expr) (args : List Expr)
   | prim (p : Prim) (args : List Expr)
+  /-- “the element `x` of `xs` such that `c`”: “the Private Name in _privateNames_ whose
+  [[Description]] is _x_” (§6.2.12) -/
+  | find (x : Name) (xs : Expr) (c : Cond)
   /-- `? e` (§5.2.4.3) -/
   | returnIfAbrupt (e : Expr)
   /-- `! e` (§5.2.4.3) -/
@@ -318,6 +339,8 @@ inductive Cond where
   | exists_ (x : Name) (xs : Expr) (c : Cond)
   /-- “every element `x` of `xs` is such that `c`” -/
   | forall_ (x : Name) (xs : Expr) (c : Cond)
+  /-- “Exactly one element `x` of `xs` is such that `c`” (§7.3.35) -/
+  | existsOne (x : Name) (xs : Expr) (c : Cond)
   /-- “|X| is `IfStatement : …`”: the Parse Node is an instance of one of these alternatives. -/
   | isInstanceOf (node : Expr) (alts : List AltPattern)
   | pred (p : Pred) (args : List Expr)
@@ -346,8 +369,16 @@ inductive Step where
   | throw_ (p : StepPath) (error : Name)
   /-- “Assert: `c`.” (§5.2) -/
   | assert (p : StepPath) (c : Cond)
+  /-- An assertion that a run can not check, such as one about what the caller will do. The
+  phrasebook lists them. -/
+  | claim (p : StepPath)
   /-- “Perform `e`.” -/
   | perform (p : StepPath) (e : Expr)
+  /-- “Break.”: leave the closest loop around the step. ECMA-262 does not use it; other standards do
+  (Infra, §3.8). -/
+  | break_ (p : StepPath)
+  /-- “Continue.”: go on with the next round of the closest loop (Infra, §3.8). -/
+  | continue_ (p : StepPath)
   | act (p : StepPath) (a : Action) (args : List Expr)
   /-- “NOTE: …”, which does nothing. It is kept so that step numbers are the standard's. -/
   | note (p : StepPath)
@@ -379,13 +410,17 @@ inductive Body where
   /-- “The default implementation of HostMakeJobCallback performs the following steps when called”: a
   host may do something else (§9.5.2). -/
   | hostDefault (steps : List Step)
+  /-- The standard gives steps that are not transcribed yet, so running it is unsupported
+  (spec 004 FR17). -/
+  | untranscribed
 deriving Inhabited
 
 /-- An algorithm with its header. -/
 structure Alg where
-  /-- Its name, packed: `n%"IsLooselyEqual"`, `n%"Number::add"`, `n%"Promise.prototype.then"`; a
-  method's name is `n%"Declarative Environment Record.HasBinding"`, an internal method's is
-  `n%"ordinary object.[[Get]]"`. -/
+  /-- Its name, packed: `n%"IsLooselyEqual"`, `n%"Number::add"`; a method's name is
+  `n%"Declarative Environment Record.HasBinding"`, an internal method's is
+  `n%"ordinary object.[[Get]]"`, a built-in function's is between percent signs, as an intrinsic's:
+  `n%"%Promise.prototype.then%"`, `n%"%Set%"` beside the abstract operation `n%"Set"`. -/
   id : Name
   clause : ClauseId
   kind : AlgKind := .operation

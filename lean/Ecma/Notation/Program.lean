@@ -15,9 +15,9 @@ namespace Ecma.Notation
 
 /-- One definition of a syntax-directed operation for one alternative (§5.2.3). -/
 structure SdoCase where
-  /-- The optional symbols that the rule's production writes out (true) or leaves out (false), by
-  their position in the right-hand side, from 0. An optional symbol written with its `opt` is not
-  listed. -/
+  /-- The optional children that the rule's production writes out (true) or leaves out (false), by
+  their position among the children of a Parse Node, from 0. An optional symbol written with its
+  `opt` is not listed. -/
   optionals : List (Nat × Bool) := []
   /-- The steps, as an algorithm: `n%"BoundNames@LexicalDeclaration.1"`. A rule for several
   productions is one algorithm that several cases share. -/
@@ -57,6 +57,9 @@ inductive EarlyRule where
   | mustCover (node : Expr) (nt : Name)
   /-- “If `c`, `rule`” -/
   | when (c : Cond) (rule : EarlyRule)
+  /-- A rule that is not transcribed yet: whether it finds an error is not known
+  (spec 004 FR17). -/
+  | untranscribed
 
 /-- The early error rules one clause gives for one alternative. -/
 structure EarlyCase where
@@ -101,6 +104,9 @@ inductive PropValue where
   | lit (v : Lit)
   /-- A function object that is created for this property and has no intrinsic name. -/
   | function (f : FunctionObject)
+  /-- “The initial value of the *"globalThis"* property of the global object in a Realm Record
+  _realm_ is _realm_.[[GlobalEnv]].[[GlobalThisValue]]” (§19.1.1). -/
+  | globalThis
 deriving DecidableEq, Repr
 
 /-- A property of an intrinsic object or of the global object, with its attributes (§6.1.7.1,
@@ -150,6 +156,10 @@ structure Program where
   `n%"ordinary object"` has all the essential ones; a method that another kind does not list is the
   ordinary one (§6.1.7.2, §10). -/
   objects : NameMap (List (Name × Name)) := .leaf
+  /-- The internal slots an object of each kind is created with, for the kinds whose text asks for
+  “the internal slots listed in” a table: `n%"ECMAScript function object"` (§10.2) and
+  `n%"built-in function object"` (§10.3). [[Prototype]] and [[Extensible]] come first. -/
+  slots : NameMap (List Name) := .leaf
   /-- The well-known symbols (§6.1.5.1); the [[Description]] of each is its name. -/
   symbols : List Name := []
   /-- The well-known intrinsic objects, by name. -/
@@ -174,7 +184,7 @@ def fill (algs : NameMap Alg) (definition : Alg) : Except LinkError (NameMap Alg
   match algs.find? definition.id with
   | none => .error (.notDeclared definition.id)
   | some declared => match declared.body with
-    | .steps _ => .error (.definedTwice definition.id)
+    | .steps _ | .untranscribed => .error (.definedTwice definition.id)
     | .hostDefined | .hostDefault _ => .ok (algs.modify (fun _ => definition) definition.id)
 
 /-- Give host-defined operations their steps, one after the other. -/
@@ -194,6 +204,7 @@ def combine (a b : Program) : Except LinkError Program := do
     earlyErrors := ← twice (a.earlyErrors.unionDisjoint b.earlyErrors)
     schemas := ← twice (a.schemas.unionDisjoint b.schemas)
     objects := ← twice (a.objects.unionDisjoint b.objects)
+    slots := ← twice (a.slots.unionDisjoint b.slots)
     symbols := a.symbols ++ b.symbols
     intrinsics := ← twice (a.intrinsics.unionDisjoint b.intrinsics)
     globals := a.globals ++ b.globals
