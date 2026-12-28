@@ -10,6 +10,8 @@ protects.
 
 namespace Host.Cases
 
+open Protocol
+
 /-- Text that needs every kind of escape a JSON string has, and characters beyond 16 bits. -/
 private def hardText : String := "a\"b\\c\n\t\r\u0001\u001f/ é 漢 😀 </script>"
 

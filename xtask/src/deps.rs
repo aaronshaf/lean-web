@@ -27,11 +27,13 @@ const GRAPH: &[(&str, &[&str])] = &[
     ("Images", &["Compression", "Raster", "Codecs"]),
     ("Shaders", &["Raster"]),
     ("Net", &["Compression", "Crypto"]),
+    // JSON and the loop of the runners. Of a sub-project only its runners know it.
+    (PROTOCOL, &[]),
     // JavaScript, its environments, and what is said about programs in them.
     ("Ecma", &[]),
     ("EcmaEngine", &["Ecma", "Unicode"]),
     ("EcmaParse", &["EcmaEngine"]),
-    ("Host", &["EcmaParse"]),
+    ("Host", &["EcmaParse", PROTOCOL]),
     ("Intl", &["Host"]),
     ("Web", &["Intl", "Fonts", "Images", "Shaders", "Net", "Wasm"]),
     ("Node", &["Intl", "Fonts", "Images", "Shaders", "Net", "Wasm"]),
@@ -45,6 +47,16 @@ const GRAPH: &[(&str, &[&str])] = &[
     ("React", &["Effects", "Models"]),
     ("Run", &["Check", "React"]),
 ];
+
+const PROTOCOL: &str = "Protocol";
+
+/// The modules of a sub-project's runners, `Crypto.Run.…`: the programs that answer its suites. They speak the
+/// protocol of the tools, and nothing else of the library is about it (spec 003 FR2, spec 060 FR3).
+fn is_runner(module: &str) -> bool {
+    let mut words = module.split('.');
+    let library = words.next().unwrap_or_default();
+    layout::source_directory(library) != "lean" && words.next() == Some("Run")
+}
 
 /// What ships with Lean and any module may import. `Lean` itself is for tactics and code
 /// generation only (spec 003 FR4).
@@ -112,9 +124,16 @@ fn check_imports(modules: &[Module]) -> Vec<Finding> {
         if !path.starts_with(&place) {
             findings.push(Finding::new(path, 0, format!("{library} is in {place} (spec 060 FR1)")));
         }
-        let allowed = allowed(library);
+        let mut allowed = allowed(library);
+        if is_runner(&module.name) {
+            allowed.insert(PROTOCOL);
+        }
         for import in lean::header(&module.text).imports {
             let root = import.module.split('.').next().unwrap_or_default();
+            if is_runner(&import.module) && !(is_runner(&module.name) && root == library) {
+                let message = format!("{} is part of a runner, which only the runner imports", import.module);
+                findings.push(Finding::new(path, import.line, message));
+            }
             if root != library && !allowed.contains(root) && !CORE.contains(&root) {
                 let named: Vec<&str> = allowed.iter().copied().collect();
                 let may = if named.is_empty() { "no other library".to_string() } else { named.join(", ") };
@@ -226,7 +245,7 @@ mod tests {
     fn the_graph_is_the_specs() {
         let standalone = "Codecs Compression Crypto Fonts Images Net Raster Shaders Unicode Wasm";
         let engine = "Ecma EcmaEngine EcmaParse Unicode";
-        let environment = format!("{standalone} {engine} Host Intl");
+        let environment = format!("{standalone} {engine} Protocol Host Intl");
         let closure = format!("{environment} Web Node Compiled");
         let models = format!("{closure} Closure Fast");
         for (library, may) in [
@@ -240,11 +259,12 @@ mod tests {
             ("Images", "Compression Raster Codecs"),
             ("Shaders", "Raster"),
             ("Net", "Compression Crypto"),
+            ("Protocol", ""),
             ("Ecma", ""),
             ("EcmaEngine", "Ecma Unicode"),
             ("EcmaParse", "Ecma EcmaEngine Unicode"),
-            ("Host", engine),
-            ("Intl", &format!("{engine} Host")),
+            ("Host", &format!("{engine} Protocol")),
+            ("Intl", &format!("{engine} Protocol Host")),
             ("Web", &environment),
             ("Node", &environment),
             ("Compiled", &format!("{environment} Web Node")),
@@ -259,7 +279,7 @@ mod tests {
         ] {
             assert_eq!(allowed(library), may.split_whitespace().collect(), "for {library}");
         }
-        assert_eq!(GRAPH.len(), 26);
+        assert_eq!(GRAPH.len(), 27);
     }
 
     /// spec 003 FR2: no library imports one above it: the machine names neither a concrete model
@@ -275,6 +295,9 @@ mod tests {
             ("subprojects/raster/lean/Raster/Path.lean", "Ecma.Model"),
             ("subprojects/net/lean/Net/Http.lean", "Web.Fetch"),
             ("subprojects/images/lean/Images/Png.lean", "Fonts.Glyph"),
+            ("subprojects/crypto/lean/Crypto/Sha2.lean", "Protocol.Json"),
+            ("subprojects/crypto/lean/Crypto/Sha2.lean", "Crypto.Run.Main"),
+            ("subprojects/net/lean/Net/Run/Main.lean", "Crypto.Run.Main"),
             ("lean/Logic/Rules.lean", "Mathlib.Logic.Basic"),
         ] {
             let found = findings(path, &format!("import Init.Data.List\nimport {import}\n"));
@@ -287,6 +310,8 @@ mod tests {
             ("lean/Web/Dom.lean", "Ecma.Model"),
             ("lean/Web/Graphics/Canvas.lean", "Raster.Path"),
             ("subprojects/images/lean/Images/Png.lean", "Compression.Deflate"),
+            ("subprojects/crypto/lean/Crypto/Run/Main.lean", "Protocol.Batch"),
+            ("subprojects/crypto/lean/Crypto/Run/Main.lean", "Crypto.Run.Hex"),
             ("lean/Run/Test262.lean", "Host.Test.Host"),
         ] {
             assert_eq!(findings(path, &format!("import {import}\n")), Vec::<String>::new());

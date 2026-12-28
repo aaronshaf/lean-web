@@ -6,7 +6,7 @@
 # cannot be left out by forgetting to import it.
 name = "lean-web"
 defaultTargets = [
-  "Ecma", "EcmaEngine", "EcmaParse", "Host", "Web", "Node", "Compiled", "Fast", "Closure",
+  "Protocol", "Ecma", "EcmaEngine", "EcmaParse", "Host", "Web", "Node", "Compiled", "Fast", "Closure",
   "Models", "Check", "Logic", "Effects", "React", "Run",
   "Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images", "Shaders", "Codecs", "Net",
   "Wasm",
@@ -15,6 +15,12 @@ defaultTargets = [
 [leanOptions]
 autoImplicit = false
 relaxedAutoImplicit = false
+
+# How the project's programs talk to each other: JSON, and answering it line by line (spec 004 FR18).
+[[lean_lib]]
+name = "Protocol"
+srcDir = "lean"
+globs = ["Protocol.+"]
 
 # L0 language: notation, generated ECMA-262, abstract model and laws, machine (spec 010, 011).
 [[lean_lib]]

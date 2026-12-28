@@ -3,9 +3,9 @@ import EcmaEngine.Profile
 import EcmaParse.Es2026.AnnexB.Parser
 import Ecma.Lower.Program
 import Ecma.Machine.Run
-import Host.Json
 import Host.Test.Program
 import Host.Test.Laws
+import Protocol.Batch
 
 /-!
 # `lean-web-run`: one test262 test at a time
@@ -27,7 +27,7 @@ choices of a run; `drive` reads them.
 
 namespace Run.Test262
 
-open Ecma Ecma.Machine Host
+open Ecma Ecma.Machine Host Protocol
 open EcmaEngine (Profile)
 
 /-! ## The machine -/
@@ -279,45 +279,26 @@ def answer (P : Machine.Program) (prepared : Prepared p) (r : Request) : IO Answ
 
 /-! ## The command line -/
 
-/-- A field of a JSON object. -/
-def field? (j : Json) (key : String) : Option Json :=
-  match j with
-  | .obj fields => (fields.find? (·.1 == key)).map (·.2)
-  | _ => none
-
-def readRequest (line : String) : Except String Request := do
-  let j ← Json.read line
-  let some (.str test) := field? j "test" | throw "no `test`"
-  let some (.str mode) := field? j "mode" | throw "no `mode`"
-  let preludes ← match field? j "preludes" with
-    | some (.arr items) => items.mapM fun
-      | .str s => pure s
-      | _ => throw "`preludes` holds something that is not a string"
-    | _ => throw "no `preludes`"
-  let some (.num steps) := field? j "steps" | throw "no `steps`"
-  return { test, mode, preludes, steps := steps.toNat }
+def readRequest (j : Json) : Except String Request := do
+  let strings (j : Json) := j.arr?.bind (·.mapM Json.str?)
+  return { test := ← j.get "test" Json.str?, mode := ← j.get "mode" Json.str?,
+           preludes := ← j.get "preludes" strings, steps := ← j.get "steps" Json.nat? }
 
 /-- How many prepared configurations are kept: requests with the same preludes come one after the
 other. -/
 def kept : Nat := 4
 
-partial def batch (P : Machine.Program) (input : IO.FS.Stream) (output : IO.FS.Stream)
-    (cache : List (Prepared p)) : IO Unit := do
-  let line ← input.getLine
-  if line.isEmpty then return
-  if line.trimAscii.isEmpty then return ← batch P input output cache
-  let r ← IO.ofExcept (readRequest line)
-  let mut cache := cache
-  let prepared ← match cache.find? fun x => x.preludes == r.preludes && x.budget == r.steps with
-    | some x => pure x
-    | none =>
-      let x ← prepare p P r.steps r.preludes
-      cache := (x :: cache).take kept
-      pure x
-  let a ← answer P prepared r
-  output.putStrLn (toString a.toJson)
-  output.flush
-  batch P input output cache
+/-- Answer one request of a batch, with the configurations that are kept. -/
+def respond (P : Machine.Program) (cache : List (Prepared p)) (j : Json) :
+    Except String (IO (Json × List (Prepared p))) := do
+  let r ← readRequest j
+  return do
+    let (prepared, cache) ← match cache.find? fun x => x.preludes == r.preludes && x.budget == r.steps with
+      | some x => pure (x, cache)
+      | none =>
+        let x ← prepare p P r.steps r.preludes
+        pure (x, (x :: cache).take kept)
+    return ((← answer P prepared r).toJson, cache)
 
 def usage : String :=
   "usage: lean-web-run --host test262 [--profile <name>] --batch\n" ++
@@ -364,9 +345,7 @@ def main (args : List String) : IO UInt32 := do
       | .ok P => pure P
       | .error why => return ← fail why
     match args with
-    | ["--batch"] =>
-      batch (p := p) P (← IO.getStdin) (← IO.getStdout) []
-      return 0
+    | ["--batch"] => Protocol.serveFrom [] (respond (p := p) P)
     | args => match readArgs args { test := "" } with
       | .error why => fail why
       | .ok r =>

@@ -1,14 +1,15 @@
 /-!
-# JSON for traces and observations
+# JSON for traces, observations and runners
 
 A small JSON value with a printer and a total reader. The files the project's tools exchange
-(`*.choices`, observations) are JSON, so other tools read them without a special parser. Numbers are
+(`*.choices`, observations) are JSON, so other tools read them without a special parser, and so is what the
+runners of the suites are asked and answer (spec 004 FR18, spec 060 FR3). Numbers are
 integers: a fraction or an exponent is refused rather than rounded. Core Lean's `Lean.Json` is part
 of the compiler's library, which only tactic and code-generation modules may import
 (spec 003 FR4).
 -/
 
-namespace Host
+namespace Protocol
 
 /-- A JSON value. Object fields keep their order. -/
 inductive Json where
@@ -248,5 +249,35 @@ def bytes? : Json → Option ByteArray
     return ⟨ns.toArray⟩
   | _ => none
 
+/-! ## Bytes in hexadecimal digits, as test vectors have them -/
+
+/-- Pairs of hexadecimal digits, as bytes. -/
+def readHex : List Char → ByteArray → Option ByteArray
+  | [], bytes => some bytes
+  | [_], _ => none
+  | a :: b :: cs, bytes => do
+    let a ← hexValue? a
+    let b ← hexValue? b
+    readHex cs (bytes.push (UInt8.ofNat (a * 16 + b)))
+
+/-- The bytes that a string of hexadecimal digits stands for. -/
+def hex? : Json → Option ByteArray
+  | .str s => readHex s.toList .empty
+  | _ => none
+
+/-- Bytes as a string of hexadecimal digits. -/
+def ofHex (b : ByteArray) : Json :=
+  .str (String.ofList (b.toList.flatMap fun x => [hexDigit (x.toNat / 16), hexDigit (x.toNat % 16)]))
+
+/-! ## Fields that have to be there -/
+
+/-- The value of a field, by a function such as `str?`; what is wrong names the field. -/
+def get {α : Type} (name : String) (as : Json → Option α) (j : Json) : Except String α :=
+  match j.field? name with
+  | none => .error s!"no `{name}`"
+  | some v => match as v with
+    | some a => .ok a
+    | none => .error s!"`{name}` is not what it should be"
+
 end Json
-end Host
+end Protocol

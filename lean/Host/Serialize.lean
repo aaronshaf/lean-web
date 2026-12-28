@@ -1,5 +1,5 @@
 import Host.Observation
-import Host.Json
+import Protocol.Json
 
 /-!
 # Choices and observations as JSON
@@ -19,6 +19,8 @@ order are part of the format; adding a constructor does not change the version, 
 -/
 
 namespace Host
+
+open Protocol
 
 /-- A constructor and its arguments. -/
 private def node (name : String) (args : List Json) : Json := .arr (.str name :: args)
