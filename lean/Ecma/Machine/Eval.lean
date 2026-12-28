@@ -215,7 +215,7 @@ def isCompletionKind (type : Name) : CompletionKind → Bool
   | .abrupt => !Nat.beq type n%"normal"
 
 /-- `a` ≤ `b` for numeric values of one type, where *-0*𝔽 comes before *+0*𝔽: "For the purpose of
-defining intervals, *-0*𝔽 < *+0*𝔽" (§5.2.5). -/
+defining intervals, *-0*𝔽 < *+0*𝔽" (§5.2.6). -/
 def intervalLe : Value M → Value M → Bool
   | .math a, .math b => a.le b
   | .num a, .num b => match M.numLt a b with
@@ -340,7 +340,7 @@ def allConfigurable (σ : M.Store) (o : Ref) : List (Key M.toSorts) → Bool
 def isUseStrict (s : M.Str) : Bool :=
   M.strIs s (M.strLit u%"\"use strict\"") || M.strIs s (M.strLit u%"'use strict'")
 
-/-- "the Directive Prologue of" a body "contains a Use Strict Directive" (§11.2.1). -/
+/-- Whether "the Directive Prologue of" a body "contains a Use Strict Directive" (§11.2.1, §15.2.2). -/
 def hasUseStrict (σ : M.Store) (tree : Ref) (n : ParseNode) : Except Fault Bool :=
   match M.field σ tree n%"Text" with
   | .text s => .ok ((prologue (bodyItems n)).any fun (a, b) => isUseStrict (M.strSub s a b))
@@ -521,7 +521,7 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hasRepeatedCodePoint, [v] => match Prim.characterNumbers σ v with
     | some cps => .ok (hasRepeated cps)
     | none => badTest
-  -- The text of JSON has no functions, so nothing else runs while it is parsed and evaluated (§25.5.1.1).
+  -- The text of JSON has no functions, so nothing else runs while it is parsed and evaluated (§25.5.2.1).
   | .isForParseJSON, [] => .ok (isRunning n%"ParseJSON" E.callers)
   | .has, [.enum x] => .ok (M.has x)
   | .isBeingJoined, [.obj o] => .ok (isBeingJoined E.prog o E.callers)
@@ -577,7 +577,7 @@ def isOrder (op : Compare) (o : Ordering) : Bool :=
   | .eq => o == .eq
   | .ne => o != .eq
 
-/-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.5). On Numbers they are
+/-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.6). On Numbers they are
 the comparisons of IEEE 754-2019: false when an operand is *NaN* (but ≠), and *+0*𝔽 = *-0*𝔽. An integer that is too large to
 be written out is compared by `NearPower.compare_spec` and `NearPower.lt_power`. -/
 def compareValues (op : Compare) : Value M → Value M → Except Fault Bool
@@ -767,7 +767,7 @@ def isStrictEval (P : Program) : List (Frame M.toSorts) → Bool
   | [] => false
 
 /-- The Parse Node of a source text (§11.1.6), or ~syntax-error~. The text becomes a Record of its own, whose
-address tells the nodes of one parse from those of another: "Parse Nodes are … unique to a parse"
+address tells the nodes of one parse from those of another: "New Parse Nodes are instantiated for each invocation of the parser"
 (§5.1.4). -/
 def parseText (E : Env M) (text : M.Str) (goal : Name) (σ : M.Store) : Res M (Value M) :=
   match E.prog.parser.parse (Prim.goalOf goal).1 (Prim.goalOf goal).2 (isStrictEval E.prog E.callers)
@@ -1044,7 +1044,7 @@ def Search.answer : Search → Option (Value M) → Option (Value M)
 theorem setLocal_again (L : Locals M) (x : Nat) (v w : Value M) : setLocal (setLocal L x v) x w = setLocal L x w := by
   simp only [setLocal_eq, setLocalAt, Array.setIfInBounds_setIfInBounds]
 
-/-- spec 011 FR2: "contains an element `x` such that", "every element", "the element such that". When the condition is true or false
+/-- spec 011 FR4, FR2: "contains an element `x` such that", "every element", "the element such that". When the condition is true or false
 for each of the values, a search gives the first one for which it is what is wanted. -/
 theorem seek_finds_the_first (E : Env M) (c : Test) (x : Nat) (wanted : Bool) (p : Value M → Bool) (σ : M.Store) :
     ∀ (vs : List (Value M)) (L : Locals M), (∀ v ∈ vs, test E (setLocal L x v) c σ = .ok (p v) σ) →
@@ -1056,7 +1056,7 @@ theorem seek_finds_the_first (E : Env M) (c : Test) (x : Nat) (wanted : Bool) (p
       rw [setLocal_again]; exact h w (.tail _ hw)
     cases p v <;> cases wanted <;> first | rfl | exact ih
 
-/-- spec 011 FR2: "Exactly one element": then a search gives it, and otherwise nothing. -/
+/-- spec 011 FR4, FR2: "Exactly one element": then a search gives it, and otherwise nothing. -/
 theorem seekOne_finds_the_only_one (E : Env M) (c : Test) (x : Nat) (p : Value M → Bool) (σ : M.Store) :
     ∀ (vs : List (Value M)) (L : Locals M) (found : Option (Value M)),
       (∀ v ∈ vs, test E (setLocal L x v) c σ = .ok (p v) σ) →

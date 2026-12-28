@@ -20,7 +20,7 @@ theorem canonical_subnormal {f : Nat} (hf : f < 4503599627370496) : canonical f 
   rw [canonical_iff]; omega
 
 /-- The Number whose encoding is the natural number `bits`, below 2^64. Every encoding of a NaN is
-*NaN*: "There is only one" to ECMAScript code (§6.1.6.1). -/
+*NaN*: they "are represented in ECMAScript as a single special *NaN* value" (§6.1.6.1). -/
 def ofBits (bits : Nat) : Binary64 :=
   have hf : Nat.mod bits 4503599627370496 < 4503599627370496 := Nat.mod_lt _ (by decide)
   let neg := !Nat.beq (Nat.div bits 9223372036854775808) 0

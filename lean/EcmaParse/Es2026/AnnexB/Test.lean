@@ -21,7 +21,7 @@ def accepts (goal : Name) (src : Utf16) : Option Bool :=
 /-- The kernel checks each program in a theorem of its own, and forgets it after that. -/
 local macro "each_program" : tactic => `(tactic| (repeat' apply And.intro) <;> decide +kernel)
 
-/-- spec 015 FR1: HTML-like comments (§B.1.1) are read in scripts and function bodies, `-->` only where nothing
+/-- spec 015 FR1, spec 012 FR9: HTML-like comments (§B.1.1) are read in scripts and function bodies, `-->` only where nothing
 but white space and comments comes before it on its line. A module does not have them. -/
 theorem html_like_comment_cases :
     accepts n%"Script" u%"<!-- a\nb;" = some true ∧

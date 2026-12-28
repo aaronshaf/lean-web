@@ -129,7 +129,7 @@ inductive Instr where
   suspended it": `dst` gets "the value returned by the resumed computation" (§27.5.3.3). -/
   | resume (dst : Nat) (context value : Exp)
   /-- "Resume _callerContext_ passing _value_. If _context_ is ever resumed again, let" `dst` "be the
-  Completion Record with which it is resumed" (§27.5.3.7). -/
+  Completion Record with which it is resumed" (§27.5.3.6). -/
   | suspend (dst : Nat) (callerContext value context : Exp)
   /-- A part of the standard that is not transcribed or not implemented yet: the run stops
   (spec 004 FR17). -/

@@ -137,8 +137,8 @@ def areReplaceable : Alg :=
 no profile fixes it (spec 012 FR8, spec 014 FR3). -/
 def currentTime : Alg := { id := n%"#currentTime", clause := n%"sec-date.now", params := [], body := .hostDefined }
 
-/-- “a Number value with positive sign, greater than or equal to +0 but strictly less than 1, chosen randomly or pseudo
-randomly” (§21.3.2.28): likewise. -/
+/-- “a Number value with positive sign, greater than or equal to *+0*𝔽 but strictly less than *1*𝔽, chosen randomly or
+pseudo randomly” (§21.3.2.28): likewise. -/
 def random : Alg := { id := n%"#random", clause := n%"sec-math.random", params := [], body := .hostDefined }
 
 /-- What a read-modify-write event writes, when the running agent has added it to its [[EventList]]: what its [[ModifyOp]] makes of

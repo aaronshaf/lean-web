@@ -57,7 +57,7 @@ def NumberValueFor (x : Rat) (v : NumberView) : Prop :=
 
 namespace NumberView
 
-/-- ℝ(_x_) for a finite Number, and 0 for the others, where it "is not defined" (§5.2.5). -/
+/-- ℝ(_x_) for a finite Number, and 0 for the others, where it "is not defined" (§5.2.6). -/
 def value : NumberView → Rat
   | real q => q
   | _ => 0
@@ -143,7 +143,7 @@ def ShortestDigits (x : NumberView) (radix : Nat) (d : Int × Nat × Nat) : Prop
 
 /-! ## The store -/
 
-/-- Whether two property keys are the same value (§5.2.7). -/
+/-- Whether two property keys are the same value (§5.2.8). -/
 def Ops.keyIs (O : Ops) : Key O.toSorts → Key O.toSorts → Bool
   | .str s, .str t => O.strIs s t
   | .sym r, .sym r' => Nat.beq r r'
@@ -192,7 +192,7 @@ structure Laws (O : Ops) : Prop where
   /-- Every Number is one of the values of §6.1.6.1. -/
   numView_finite : ∀ x q, O.numView x = .real q → IsFinite q
   /-- "Values without identity are equal to other values without identity if all of their innate
-  characteristics are the same" (§5.2.7). -/
+  characteristics are the same" (§5.2.8). -/
   numIs_iff : ∀ x y, O.numIs x y = true ↔ O.numView x = O.numView y
   numView_nan : O.numView O.numNaN = .nan
   numView_negZero : O.numView O.numNegZero = .negZero
@@ -201,7 +201,7 @@ structure Laws (O : Ops) : Prop where
   /-- "The Number value for +∞ is *+∞*𝔽, and the Number value for -∞ is *-∞*𝔽." (§6.1.6.1) -/
   numView_of_inf : O.numView (O.numOf .posInf) = .posInf ∧ O.numView (O.numOf .negInf) = .negInf
   /-- "The mathematical value of *+0*𝔽 and *-0*𝔽 is the mathematical value 0. The mathematical value of
-  non-finite values is not defined." (§5.2.5) -/
+  non-finite values is not defined." (§5.2.6) -/
   numMath_eq : ∀ x, O.numMath x = match O.numView x with
     | .real q => some (.ofRat q)
     | .negZero => some (.int 0)
@@ -233,20 +233,20 @@ structure Laws (O : Ops) : Prop where
   -- ## BigInts (§6.1.6.2)
 
   /-- "BigInts: ECMAScript language values representing arbitrary integers in a one-to-one
-  correspondence." (§5.2.5) -/
+  correspondence." (§5.2.6) -/
   bigInt_of : ∀ n, O.bigInt (O.bigOf n) = n
   /-- "Values without identity are equal … if all of their innate characteristics are the same"
-  (§5.2.7). -/
+  (§5.2.8). -/
   bigIs_iff : ∀ x y, O.bigIs x y = true ↔ O.bigInt x = O.bigInt y
 
   -- ## Strings (§6.1.4)
 
-  /-- "each element in the String value is treated as a UTF-16 code unit value" (§6.1.4), a 16-bit
+  /-- "each element in the String is treated as a UTF-16 code unit value" (§6.1.4), a 16-bit
   unsigned integer. -/
   strUnits_lt : ∀ s, ∀ u ∈ O.strUnits s, u < 65536
   strUnits_of : ∀ us, (∀ u ∈ us, u < 65536) → O.strUnits (O.strOfUnits us) = us
   strUnits_lit : ∀ u : Utf16, O.strUnits (O.strLit u) = u.units
-  /-- "characteristics such as … the length of a sequence" (§5.2.7): Strings are equal when their
+  /-- "characteristics such as … the length of a sequence" (§5.2.8): Strings are equal when their
   sequences of code units are. -/
   strIs_iff : ∀ s t, O.strIs s t = true ↔ O.strUnits s = O.strUnits t
   /-- "The length of a String is the number of elements (i.e., 16-bit values) within it." (§6.1.4) -/
@@ -259,10 +259,10 @@ structure Laws (O : Ops) : Prop where
   _inclusiveStart_ and ending immediately before index _exclusiveEnd_" (§6.1.4). -/
   strUnits_sub : ∀ s a b, O.strUnits (O.strSub s a b) = ((O.strUnits s).take b).drop a
 
-  -- ## The store: creating values with identity (§5.2.7)
+  -- ## The store: creating values with identity (§5.2.8)
 
   contents_empty : ∀ r, O.contents O.empty r = .none O
-  /-- "each value with identity is unique and therefore only equal to itself" (§5.2.7): a new value is
+  /-- "each value with identity is unique and therefore only equal to itself" (§5.2.8): a new value is
   none of the values there are. -/
   alloc_new : ∀ σ k fs, O.contents σ (O.alloc σ k fs).1 = .none O
   /-- "Any fields that are not explicitly listed are considered to be absent." (§6.2.2) -/

@@ -266,7 +266,7 @@ end
 mutual
 /-- The nodes whose early error rules apply when a tree is the result of a parse, in document order: a
 node, then its covers if it has any and otherwise its children. "All Early Error rules for |N| and its
-derived productions also apply to the |N| that is covered by" a cover grammar's node (§13.2.9.1), and
+derived productions also apply to the |N| that is covered by" a cover grammar's node (§5.1.4), and
 the rules of what it was first parsed as do not. -/
 def earlyErrorNodes : ParseNode → (rest : List ParseNode) → List ParseNode
   | node i a p s x y ks cs, rest =>

@@ -81,7 +81,7 @@ def same : Binary64 → Binary64 → Bool
   | .finite s m e _, .finite t n f _ => s == t && Nat.beq m n && Nat.beq e f
   | _, _ => false
 
-/-- ℝ(_x_) for a finite Number (§5.2.5). -/
+/-- ℝ(_x_) for a finite Number (§5.2.6). -/
 def toMath : Binary64 → Option Math
   | .finite s m e _ => some <|
     match Nat.ble 1074 e with

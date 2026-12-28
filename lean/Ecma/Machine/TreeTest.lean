@@ -40,7 +40,7 @@ def optionalPrivate (id : Nat) : ParseNode :=
 /-- The node with a production of one symbol above it. -/
 def above (id : Nat) (alt : Name) (n : ParseNode) : ParseNode := tree id alt [n]
 
-/-- spec 011 FR2: "|LeftHandSideExpression| is an |ObjectLiteral|" is about the node that productions with a single symbol
+/-- spec 011 FR2: whether a |LeftHandSideExpression| "is either an |ObjectLiteral| or an |ArrayLiteral|" is about the node that productions with a single symbol
 passed on (§13.15.1); between parentheses it is something else. -/
 example :
     let literal := tree 9 n%"ObjectLiteral.1" [.term 1 2, .term 2 3]
@@ -48,14 +48,14 @@ example :
     ((chain literal).as? n%"ObjectLiteral").isSome = true ∧
     ((chain (parenthesized 2 literal)).as? n%"ObjectLiteral").isSome = false := by decide
 
-/-- spec 011 FR2: "the |LabelledItem| of _stmt_" (§14.13.1), when _stmt_ is a |Statement| with a |LabelledStatement| in
+/-- spec 011 FR2: "the |LabelledItem| of _stmt_" (§14.13.2), when _stmt_ is a |Statement| with a |LabelledStatement| in
 it. -/
 example :
     let item := tree 5 n%"LabelledItem.1" [.term 2 3]
     let labelled := tree 1 n%"LabelledStatement.1" [tree 2 n%"LabelIdentifier.1" [.term 0 1], .term 1 2, item]
     ((above 0 n%"Statement.11" labelled).child? n%"LabelledItem") = some item := by decide
 
-/-- spec 011 FR2: "the derived |UnaryExpression| is OptionalChain : `?.` |PrivateIdentifier|" (§13.5.1.1). -/
+/-- spec 011 FR2: whether "the derived |UnaryExpression| is" an alternative, such as `?.` with a |PrivateIdentifier| (§13.5.1.1). -/
 example : derives [{ alt := n%"OptionalChain.5" }] (above 0 n%"UpdateExpression.1" (optionalPrivate 1)) = true ∧
     derives [{ alt := n%"PrimaryExpression.2" }] (above 0 n%"UpdateExpression.1" (identifier 1 0)) = true ∧
     derives [{ alt := n%"PrimaryExpression.2" }] (above 0 n%"UpdateExpression.1" (parenthesized 1 (identifier 4 1))) =

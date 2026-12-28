@@ -23,7 +23,7 @@ def bytes (bits : Nat) (format : Name) : Given M := given .floatToBytes [.val (n
 /-- The Number that bytes in a format stand for. -/
 def number (bs : List Int) (format : Name) : Given M := given .floatFromBytes [.list (ints bs), .val (.enum format)]
 
-/-- spec 012 FR1, FR8 (§25.1.3.15): Numbers in the three formats, rounded to the nearest with ties to even: 0.1, the largest
+/-- spec 011 FR2, spec 012 FR1, FR8 (§25.1.3.17): Numbers in the three formats, rounded to the nearest with ties to even: 0.1, the largest
 binary16 value and the first Number that rounds to *+∞*, half of the smallest value and a little more, *NaN* and *-0*. -/
 theorem floats_as_bytes :
     bytes 0x3FB999999999999A n%"binary16" = .elements (ints [0x66, 0x2E]) ∧
@@ -70,7 +70,7 @@ theorem blocks :
 def encoded (bs : List Int) (alphabet : Utf16) (omitPadding : Bool) : Given M :=
   given .base64 [.list (ints bs), .val (.str alphabet), .val (.bool omitPadding)]
 
-/-- spec 011 FR2 (§23.3.3.3, §23.3.4.7): base64, as RFC 4648 has it. -/
+/-- spec 011 FR2 (§23.3.3.3, §23.3.3.7): base64, as RFC 4648 has it. -/
 theorem base64_texts :
     encoded [77, 97, 110] u%"base64" false = .value (.text u%"TWFu") ∧ encoded [77, 97] u%"base64" false = .value (.text u%"TWE=") ∧
     encoded [77, 97] u%"base64" true = .value (.text u%"TWE") ∧ encoded [251, 255] u%"base64" false = .value (.text u%"+/8=") ∧

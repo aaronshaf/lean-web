@@ -17,7 +17,7 @@ theorem Notation.NameMap.node_congr {α : Type} {k : Name} {v v' : α} {l l' r r
     (hl : l = l') (hr : r = r') : NameMap.node k v l r = NameMap.node k v' l' r' := by
   rw [hv, hl, hr]
 
-/-- A lowered program is the program of its parts: `sources` is the table of where its definitions come from, `defs` that
+/-- spec 011 FR14: a lowered program is the program of its parts: `sources` is the table of where its definitions come from, `defs` that
 table with each source lowered, and the others are the tables of the notation. -/
 theorem lower_eq {p : Notation.Program} {parser : ParserOps} {sources : NameMap Lower.Source}
     {defs : NameMap (List (AlgId × Machine.Def))} {sdos : NameMap Machine.SdoTable}

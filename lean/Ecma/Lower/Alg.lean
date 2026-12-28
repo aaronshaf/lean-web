@@ -668,7 +668,7 @@ def lowerCond (c : Ctx) : Cond → L (Piece Test)
   | .isOneOf a bs, s => match lowerExpr c a s with
     | (p, s) => match lowerExprs c bs s with
       | (ps, s) => combine c (fun | a :: bs => .isOneOf a bs | [] => .or []) (p :: ps) s
-  -- "the parent of _candidate_ is not an |UnaryExpression|" (§25.5.2.4): that node itself, not one it stands for
+  -- "the parent of _candidate_ is not a |UnaryExpression| Parse Node" (§25.5.2.5): that node itself, not one it stands for
   | .isA (.prim .parent args) (.node nt), s => match lowerExprs c args s with
     | (ps, s) => match lowerPrim c .parent ps s with
       | (p, s) => (⟨p.code, .pred .isInstanceOf [p.result, .lit (.nonterminal nt)]⟩, s)

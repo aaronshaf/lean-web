@@ -61,7 +61,7 @@ theorem roots_of_v8 :
 def num (bits : Nat) : Value M := .num (Binary64.ofBits bits)
 def math (n : Int) : Value M := .math (.int n)
 
-/-- spec 011 FR2 (§5.2.5, §21.3): a real number that is not rational is what the steps said of it, and an approximation is asked
+/-- spec 011 FR2 (§5.2.6, §21.3): a real number that is not rational is what the steps said of it, and an approximation is asked
 for with the function and the Numbers it was given. The nearest Number to a square root is exact, and one whose value nobody
 can name stops the run. -/
 theorem real_numbers :

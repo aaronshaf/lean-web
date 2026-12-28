@@ -76,7 +76,7 @@ def Math.fraction? : Math → Option (Bool × Nat × Nat)
   | .frac q _ => some (intLt q.num 0, q.num.natAbs, q.den)
   | _ => none
 
-/-- "the decimal representation of _n_ has _count_ or fewer significant digits" (§7.1.4.1.3). -/
+/-- "the decimal representation of _n_ has 20 or fewer significant digits" (§7.1.4.1.3), for any `count` in place of 20. -/
 def Math.hasAtMostDigits (x : Math) (count : Nat) : Option Bool :=
   match x.fraction? with
   | some (_, 0, _) => some true

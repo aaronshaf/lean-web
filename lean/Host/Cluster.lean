@@ -238,7 +238,7 @@ inductive Woven {Ch : Type} (I : Ch → Prop) : (cs ds : List Ch) → Prop where
   | nil : Woven I [] []
   | step {i} {x : Option Ch} {cs ds} (hi : I i) (h : Woven I cs ds) : Woven I (x.toList ++ cs) (i :: (x.toList ++ ds))
 
-/-- The steps that an agent takes in a row on the machine are steps of the cluster, and each was chosen. -/
+/-- spec 013 FR6: the steps that an agent takes in a row on the machine are steps of the cluster, and each was chosen. -/
 theorem turn_reaches {P : Program} {A : Agents H} {i : H.Choice} {k : Nat} (hi : A.named? i = some k) {c c₁ c' : Config M H}
     {x : Option H.Choice} {cs : List H.Choice} (h : Machine.Step P H c x c₁) (hr : Machine.Reaches P H c₁ cs c')
     {C : Cluster H} (hc : config A C k = some c) :
@@ -301,7 +301,7 @@ theorem step_ofConfig {P : Program} {A : Agents H} (hs : ∀ s, A.started s = []
       exact ⟨c', rfl, Step_of_needs hm hf⟩
     | _ => rw [hm] at ho; cases ho
 
-/-- A cluster whose host starts no agent runs as the machine does: it has the same runs, with the choice of the only agent in
+/-- spec 013 FR6: a cluster whose host starts no agent runs as the machine does: it has the same runs, with the choice of the only agent in
 front of every step. -/
 theorem one_agent {P : Program} {A : Agents H} (hs : ∀ s, A.started s = []) {c : Config M H} (h0 : A.running c.host = 0)
     {ds : List H.Choice} {C' : Cluster H} (h : Reaches P A (ofConfig c) ds C') :

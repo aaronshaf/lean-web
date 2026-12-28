@@ -2,7 +2,7 @@
 # Mathematical values
 
 "Mathematical values: Arbitrary real numbers, used as the default numeric type. Extended mathematical
-values: Mathematical values together with +∞ and -∞." (§5.2.5)
+values: Mathematical values together with +∞ and -∞." (§5.2.6)
 
 Every mathematical value the algorithms compute exactly is a rational number, so that is what
 `Ecma.Math` holds, with the two infinities. Integers have their own constructor: almost every value
@@ -15,7 +15,7 @@ returns `none`, and the machine stops: such a step is an editorial error, not a 
 
 namespace Ecma
 
-/-- An extended mathematical value (§5.2.5) that the specification computes exactly. -/
+/-- An extended mathematical value (§5.2.6) that the specification computes exactly. -/
 inductive Math where
   /-- An integer. -/
   | int (n : Int)
@@ -83,7 +83,7 @@ def neg : Math → Math
   | posInf => negInf
   | negInf => posInf
 
-/-- x + y. "Indeterminate forms are not defined" (§5.2.5): `none` for +∞ + -∞. -/
+/-- x + y. "indeterminate forms are not defined" (§5.2.6): `none` for +∞ + -∞. -/
 def add : Math → Math → Option Math
   | int a, int b => some (int (a + b))
   | int a, frac q _ => some (ofRat (a + q))
@@ -136,21 +136,21 @@ def pow (x : Math) (e : Int) : Option Math :=
     | none => none
 
 /-- "The mathematical function floor(x) produces the largest integer (closest to +∞) that is not
-larger than x." (§5.2.5) For a finite x. -/
+larger than x." (§5.2.6) For a finite x. -/
 def floor : Math → Option Int
   | int n => some n
   | frac q _ => some q.floor
   | _ => none
 
 /-- "The mathematical function truncate(x) removes the fractional part of x by rounding towards zero,
-producing -floor(-x) if x < 0 and otherwise producing floor(x)." (§5.2.5) For a finite x. -/
+producing -floor(-x) if x < 0 and otherwise producing floor(x)." (§5.2.6) For a finite x. -/
 def truncate : Math → Option Int
   | int n => some n
   | frac q _ => some (if q < 0 then -(-q).floor else q.floor)
   | _ => none
 
 /-- "The notation “x modulo y” (y must be finite and non-zero) computes a value k of the same sign as y
-(or zero) such that abs(k) < abs(y) and x - k = q × y for some integer q." (§5.2.5) -/
+(or zero) such that abs(k) < abs(y) and x - k = q × y for some integer q." (§5.2.6) -/
 def modulo : Math → Math → Option Math
   | int a, int b => if b = 0 then none else some (int (Int.fmod a b))
   | x, y =>
@@ -159,7 +159,7 @@ def modulo : Math → Math → Option Math
     | _, _ => none
 
 /-- "The mathematical function abs(x) produces the absolute value of x, which is -x if x < 0 and
-otherwise is x itself." (§5.2.5) -/
+otherwise is x itself." (§5.2.6) -/
 def abs (x : Math) : Math :=
   match x with
   | int n => int n.natAbs
@@ -181,13 +181,13 @@ def lt : Math → Math → Bool
 /-- x ≤ y, over the extended real numbers. -/
 def le (x y : Math) : Bool := !lt y x
 
-/-- "The mathematical function min(x1, x2, …, xN) produces the mathematically smallest" (§5.2.5). -/
+/-- "The mathematical function min(x1, x2, …, xN) produces the mathematically smallest" (§5.2.6). -/
 def min (x y : Math) : Math := if lt y x then y else x
 
-/-- "The mathematical function max(x1, x2, …, xN) produces the mathematically largest" (§5.2.5). -/
+/-- "The mathematical function max(x1, x2, …, xN) produces the mathematically largest" (§5.2.6). -/
 def max (x y : Math) : Math := if lt x y then y else x
 
-/-- Whether a value is an integer: "a mathematical value which is in the set of integers" (§5.2.5). -/
+/-- Whether a value is an integer: "a mathematical value which is in the set of integers" (§5.2.6). -/
 def isInt : Math → Bool
   | int _ => true
   | _ => false

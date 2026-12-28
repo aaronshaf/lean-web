@@ -5,7 +5,7 @@ import EcmaEngine.Trie
 /-!
 # The exact model's store
 
-Every value with identity (§5.2.7) is a cell: its kind, fields, elements, properties and bindings, kept as
+Every value with identity (§5.2.8) is a cell: its kind, fields, elements, properties and bindings, kept as
 plain lists in the order they were made. The store numbers cells in the order they are created.
 -/
 
@@ -47,7 +47,7 @@ deriving DecidableEq
 
 /-! ## Lists of pairs, by name, by key and by String -/
 
-/-- Whether two Strings are the same (§5.2.7). -/
+/-- Whether two Strings are the same (§5.2.8). -/
 def strSame (s t : Utf16) : Bool := Nat.beq s.length t.length && Nat.beq s.bits t.bits
 
 /-- Whether two property keys are the same. -/

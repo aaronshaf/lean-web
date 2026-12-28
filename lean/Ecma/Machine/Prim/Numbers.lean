@@ -5,7 +5,7 @@ import Ecma.Machine.Prim.Reals
 /-!
 # Numeric values
 
-The primitives on mathematical values, Numbers and BigInts (§5.2.5, §6.1.6), and on their digits.
+The primitives on mathematical values, Numbers and BigInts (§5.2.6, §6.1.6), and on their digits.
 -/
 
 namespace Ecma.Machine.Prim

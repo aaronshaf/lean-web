@@ -79,7 +79,7 @@ def areSameDeep : List (Value M) → List (Value M) → Bool
   | _, _ => false
 end
 
-/-- "The word “is” is used to compare two values for equality" (§5.2.7): the same value, by identity for
+/-- "the word “is” is used to compare two values for equality" (§5.2.8): the same value, by identity for
 values with identity and by content for the others.
 
 Completion Records and Abstract Closures have identity in the text, and here they are values without an address. So two of
@@ -108,7 +108,7 @@ def nat (n : Nat) : Value M := .math (.int (Int.ofNat n))
 /-- ~empty~ -/
 def empty : Value M := .enum n%"empty"
 
-/-- The value, where the operation is defined (§5.2.5). -/
+/-- The value, where the operation is defined (§5.2.6). -/
 def defined (x : Option Math) (σ : M.Store) : Res M (Value M) :=
   match x with
   | some x => .ok (.math x) σ

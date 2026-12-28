@@ -98,7 +98,7 @@ structure Ops extends Sorts where
 
   /-- What a Number is. -/
   numView : Number → NumberView
-  /-- Whether two Numbers are the same value ("_x_ is _y_", §5.2.7): *NaN* is *NaN*, and *+0*𝔽 is not
+  /-- Whether two Numbers are the same value ("_x_ is _y_", §5.2.8): *NaN* is *NaN*, and *+0*𝔽 is not
   *-0*𝔽. -/
   numIs : Number → Number → Bool
   /-- *NaN* -/
@@ -107,21 +107,21 @@ structure Ops extends Sorts where
   numNegZero : Number
   /-- 𝔽(_x_), "the Number value for _x_" (§6.1.6.1), also for +∞ and -∞. -/
   numOf : Math → Number
-  /-- ℝ(_x_), "the mathematical value of _x_" (§5.2.5): "The mathematical value of *+0*𝔽 and *-0*𝔽 is
+  /-- ℝ(_x_), "the mathematical value of _x_" (§5.2.6): "The mathematical value of *+0*𝔽 and *-0*𝔽 is
   the mathematical value 0. The mathematical value of non-finite values is not defined." -/
   numMath : Number → Option Math
-  /-- -_x_ on Numbers (§5.2.5: "When applied to Numbers, the operators refer to the relevant operations
+  /-- -_x_ on Numbers (§5.2.6: "When applied to Numbers, the operators refer to the relevant operations
   within IEEE 754-2019"). -/
   numNeg : Number → Number
-  /-- _x_ + _y_ on Numbers (§5.2.5). -/
+  /-- _x_ + _y_ on Numbers (§5.2.6). -/
   numAdd : Number → Number → Number
-  /-- _x_ × _y_ on Numbers (§5.2.5). -/
+  /-- _x_ × _y_ on Numbers (§5.2.6). -/
   numMul : Number → Number → Number
-  /-- _x_ / _y_ on Numbers (§5.2.5). -/
+  /-- _x_ / _y_ on Numbers (§5.2.6). -/
   numDiv : Number → Number → Number
   /-- 𝔽(the square root of ℝ(_x_)): the nearest Number, for a finite _x_ that is not negative (§21.3.2.33). -/
   numSqrt : Number → Number
-  /-- _x_ < _y_ on Numbers (§5.2.5); false when either is *NaN*. -/
+  /-- _x_ < _y_ on Numbers (§5.2.6); false when either is *NaN*. -/
   numLt : Number → Number → Bool
   /-- The integers _n_, _k_ and _s_ of Number::toString (§6.1.6.1.20, step 5) for a finite _x_ > *+0*𝔽
   and a radix. -/
@@ -129,11 +129,11 @@ structure Ops extends Sorts where
 
   -- ## BigInts (§6.1.6.2)
 
-  /-- Whether two BigInts are the same value (§5.2.7). -/
+  /-- Whether two BigInts are the same value (§5.2.8). -/
   bigIs : BigInt → BigInt → Bool
-  /-- ℤ(_x_), "the BigInt value for _x_" (§5.2.5). -/
+  /-- ℤ(_x_), "the BigInt value for _x_" (§5.2.6). -/
   bigOf : Int → BigInt
-  /-- ℝ(_x_), "the mathematical value of _x_" (§5.2.5). -/
+  /-- ℝ(_x_), "the mathematical value of _x_" (§5.2.6). -/
   bigInt : BigInt → Int
 
   -- ## Strings (§6.1.4)
@@ -144,18 +144,18 @@ structure Ops extends Sorts where
   strOfUnits : List Nat → Str
   /-- The String value a literal of an algorithm denotes. -/
   strLit : Utf16 → Str
-  /-- Whether two Strings are the same value (§5.2.7). -/
+  /-- Whether two Strings are the same value (§5.2.8). -/
   strIs : Str → Str → Bool
   /-- "The length of a String is the number of elements (i.e., 16-bit values) within it." (§6.1.4) -/
   strLength : Str → Nat
   /-- The code unit at an index; `none` at or beyond the length. -/
   strUnit : Str → Nat → Option Nat
-  /-- "The string-concatenation of" two Strings (§6.1.4). -/
+  /-- "the string-concatenation of" two Strings (§6.1.4). -/
   strConcat : Str → Str → Str
   /-- "the substring of _S_ from _inclusiveStart_ to _exclusiveEnd_" (§6.1.4). -/
   strSub : Str → (inclusiveStart exclusiveEnd : Nat) → Str
 
-  -- ## The store: every value with identity (§5.2.7)
+  -- ## The store: every value with identity (§5.2.8)
 
   /-- The state of every value with identity. -/
   Store : Type
@@ -225,7 +225,7 @@ structure Ops extends Sorts where
 
   -- ## What the specification leaves to an implementation (spec 012 FR8)
 
-  /-- "the latest version of the Unicode Standard" that the implementation knows (§3; spec 012 FR6). -/
+  /-- "the latest version of the Unicode Standard" that the implementation knows (§12.7; spec 012 FR6). -/
   unicode : Unicode
   /-- The limits of the implementation (spec 011 FR8). -/
   limits : Limits
@@ -238,8 +238,8 @@ structure Ops extends Sorts where
   /-- What stands after `()` in the source text of a function that has none of its own: "`{ [native code] }`" with
   the engine's white space (§20.2.3.5). -/
   nativeCode : Utf16
-  /-- "an implementation-approximated Number value representing the result of raising _x_ to the _y_
-  power", for a finite _x_ that is not 0 and a finite _y_ that is not 0 (§6.1.6.1.3); `none` where the
+  /-- "an implementation-approximated Number value representing the result of raising ℝ(_base_) to the ℝ(_exponent_) power", for a finite
+  _base_ that is not 0 and a finite _exponent_ that is not 0 (§6.1.6.1.3); `none` where the
   model does not know what the implementation answers. -/
   approximatePower : Number → Number → Option Number
   /-- "an implementation-approximated Number value representing" a real number (§21.3.2): for a built-in function, by its

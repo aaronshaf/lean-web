@@ -4,8 +4,8 @@ import EcmaEngine.PrimResult
 /-!
 # The operations that make a BigInt
 
-"BigInt values represent integer values. The value may be any size" (§6.1.6.2), but an implementation has a limit (spec 011 FR8). These
-theorems say what the primitives give for every BigInt: the integer that the text says, and the limit exactly where that integer has
+"The BigInt type represents an integer value. The value may be any size and is not limited to a particular bit-width" (§6.1.6.2), but an
+implementation has a limit (spec 011 FR8). These theorems say what the primitives give for every BigInt: the integer that the text says, and the limit exactly where that integer has
 more bits than a BigInt can have. These are all the primitives that make one; the constants of the text are the only other BigInts.
 
 After each statement come implementations that it refuses (spec 005 FR13).

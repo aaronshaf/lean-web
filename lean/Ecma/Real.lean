@@ -4,7 +4,7 @@ import Ecma.Notation.Name
 # Real numbers
 
 A few algorithms speak of real numbers that are not rational: π, sines, logarithms, square roots (§21.3). No step computes one.
-They are combined with the operators of §5.2.5, and then the text asks for "an implementation-approximated Number value
+They are combined with the operators of §5.2.6, and then the text asks for "an implementation-approximated Number value
 representing" the result, or for the Number nearest to a square root. So such a number is kept as it was said, and so is an integer that is too large to compute.
 -/
 

@@ -34,7 +34,7 @@ inductive Refers (σ : M.Store) (r s : Ref) : Prop where
   | frame {f} (h : f ∈ M.suspended σ r) (hs : s ∈ f.refs)
 
 /-- Whether what is at an address is a Record of another agent than `home`, one with an [[AgentSignifier]] that is not its own.
-“WaiterList Records … can be shared by agents” (§25.4.1), and such a List has the Waiter Records of all of them, with their promises.
+Agents share WaiterList Records (§9.7, §25.4.2), and such a List has the Waiter Records of all of them, with their promises.
 What another agent uses is not known here, so its objects are not looked at, and none of them is taken. -/
 def isForeign (home : Name) (σ : M.Store) (r : Ref) : Bool :=
   match M.field σ r n%"AgentSignifier" with
@@ -50,8 +50,8 @@ def entriesOf (σ : M.Store) (map : Ref) : List Ref :=
   | .list es => Val.refsOfList (M.elems σ es)
   | _ => []
 
-/-- What is alive for the agent `home`, which uses `roots`: they, and what something alive keeps alive. "If a key in a WeakMap is not live, then its
-corresponding value is not necessarily live either" (§9.9.2): a WeakMap that is alive keeps the value of an entry alive while the key
+/-- What is alive for the agent `home`, which uses `roots`: they, and what something alive keeps alive: "if a key in a WeakMap is not live, then its
+corresponding value is not necessarily live either" (§9.9.2). A WeakMap that is alive keeps the value of an entry alive while the key
 is alive too. -/
 inductive Alive (home : Name) (σ : M.Store) (roots : List Ref) : Ref → Prop where
   | root {r} (h : r ∈ roots) : Alive home σ roots r
@@ -605,7 +605,7 @@ def elemsOf (σ : M.Store) : Value M → List (Value M)
   | .list l => M.elems σ l
   | _ => []
 
-/-- Whether a value "can be held weakly" (§9.13): an object or a symbol. -/
+/-- Whether a value can be held weakly (CanBeHeldWeakly, §9.13): an object or a symbol. -/
 def isTarget : Value M → Bool
   | .obj _ | .sym _ => true
   | _ => false

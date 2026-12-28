@@ -26,7 +26,7 @@ theorem bounds {a : Int} {n : Nat} (h : isSmall a n = true) : 2 * a < 2 ^ n ∧ 
   have hp : ((2 ^ n : Nat) : Int) = 2 ^ n := by simp
   omega
 
-/-- What a small integer is modulo `2 ^ n`: itself, or `2 ^ n + a` for a negative one. -/
+/-- spec 012 FR7, spec 011 FR8: what a small integer is modulo `2 ^ n`: itself, or `2 ^ n + a` for a negative one. -/
 theorem emod_two_pow {a : Int} {n : Nat} (h : isSmall a n = true) : a % 2 ^ n = if 0 ≤ a then a else 2 ^ n + a := by
   have ⟨h1, h2⟩ := bounds h
   split
@@ -70,6 +70,7 @@ theorem two_pow_lt {n m : Nat} (h : n < m) : (2 : Int) * 2 ^ n ≤ 2 ^ m := by
   have h2 : ((2 ^ m : Nat) : Int) = 2 ^ m := by simp
   omega
 
+/-- spec 012 FR7, spec 011 FR8: when `compare` answers, it says how the two integers compare. -/
 theorem compare_spec {n m : Nat} {a b : Int} {o : Ordering} (h : compare n a m b = some o) :
     (o = .lt ↔ (2 ^ n + a : Int) < 2 ^ m + b) ∧ (o = .gt ↔ (2 ^ m + b : Int) < 2 ^ n + a) := by
   unfold compare at h

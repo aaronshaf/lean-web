@@ -283,7 +283,7 @@ theorem list_primitives :
     result n%"Occurrences" = some 2 ∧ result n%"Sorted" = some 2 ∧ result n%"IntegerIndex" = some 1 := by
   decide +kernel
 
-/-- spec 011 FR2 (§5.2.7, §16.2.1.6.1.3): "are the same Completion Record" holds for one and itself, and not for two
+/-- spec 011 FR2 (§5.2.8, §16.2.1.6.1.3): "are the same Completion Record" holds for one and itself, and not for two
 that differ; so it is for Abstract Closures. -/
 theorem same_records_and_closures : result n%"Same" = some 11 ∧ result n%"Different" = some 0 := by decide +kernel
 

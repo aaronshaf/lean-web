@@ -10,7 +10,7 @@ import Ecma.Notation.Utf16
 What the algorithms of the specification compute with (§6): ECMAScript language values and
 specification values, over the carriers a model chooses for Numbers, BigInts and Strings.
 
-Values are first-order data (spec 011 FR13). A value with identity (§5.2.7: "each value with identity
+Values are first-order data (spec 011 FR13). A value with identity (§5.2.8: "each value with identity
 is unique and therefore only equal to itself") is an address in the store: Objects, Symbols, Lists and
 every kind of Record, Environment Records, Realm Records, execution contexts and Private Names
 included. Completion Records are the exception: no algorithm changes one in place or compares two for
@@ -52,7 +52,7 @@ inductive Val (S : Sorts) where
   | big (n : S.BigInt)
   /-- An Object (§6.1.7); its properties, internal slots and internal methods are in the store. -/
   | obj (r : Ref)
-  /-- An extended mathematical value (§5.2.5). Code units and code points are their numeric values. -/
+  /-- An extended mathematical value (§5.2.6). Code units and code points are their numeric values. -/
   | math (x : Math)
   /-- An enum, such as ~empty~ (§6.2.1). -/
   | enum (e : Name)

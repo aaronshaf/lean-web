@@ -477,7 +477,7 @@ end Chars
 
 /-! ## CharSets -/
 
-/-- A CharSet. "An individual character is treated interchangeably with a sequence of one character" (§22.2.2.1), and is kept
+/-- A CharSet, in which "an individual character is treated interchangeably with a sequence of one character" (§22.2.2.1): it is kept
 with the characters. -/
 structure CharSet where
   chars : Chars
