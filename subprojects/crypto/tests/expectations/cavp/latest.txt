@@ -20,12 +20,17 @@ run ecdsa
 run gcm
 run hmac
 run kw
+run rsa
+run rsa-186-2
 run sha-bits
 run sha-bytes
 run sha3-bits
 run sha3-bytes
 run shake-bits
 run shake-bytes
+
+fail (subprojects/crypto/tests/nist-keygen-186-3.md): it gives no result: no key
+  rsa/KeyGen_186-3/462
 
 skip: unsupported: curve B-163
   ecccdh/KAS_ECC_CDH_PrimitiveTest/250

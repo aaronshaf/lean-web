@@ -42,10 +42,12 @@ impl Group {
     }
 }
 
-/// The groups of a file.
-pub fn read(path: &Path) -> Result<Vec<Group>> {
+/// The groups of a file, and its comments, without `#`: some say what holds for the groups, such as the length of a salt.
+pub fn read(path: &Path) -> Result<(Vec<Group>, Vec<String>)> {
     let text = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
-    Ok(parse(&String::from_utf8_lossy(&text)))
+    let text = String::from_utf8_lossy(&text);
+    let comments = text.lines().filter_map(|line| line.trim().strip_prefix('#'));
+    Ok((parse(&text), comments.map(|comment| comment.trim().to_string()).collect()))
 }
 
 fn parse(text: &str) -> Vec<Group> {
@@ -70,6 +72,12 @@ fn parse(text: &str) -> Vec<Group> {
             in_sections = true;
         } else if !line.is_empty() {
             let (name, value) = line.split_once('=').unwrap_or((line, ""));
+            // A name that the group already has begins the next one: a file may lack the empty line between two groups, and
+            // the first must not be lost.
+            if current.values.contains_key(name.trim()) {
+                groups.push(current.clone());
+                current.values.clear();
+            }
             current.values.insert(name.trim().to_string(), value.trim().to_string());
             in_sections = false;
         }
@@ -96,5 +104,14 @@ mod tests {
         assert!(groups[0].has("FAIL") && !groups[1].has("FAIL"));
         assert_eq!(groups[1].section("IVlen").unwrap(), "96");
         assert!(groups[2].section("IVlen").is_err());
+    }
+
+    /// spec 063 FR6: two groups without an empty line between them are two all the same.
+    #[test]
+    fn no_group_is_overwritten() {
+        let groups = parse("[mod = 1024]\nMsg = 00\nS = 01\nMsg = 02\nS = 03\n");
+        let read: Vec<_> = groups.iter().map(|g| (g.get("Msg").unwrap(), g.get("S").unwrap())).collect();
+        assert_eq!(read, [("00", "01"), ("02", "03")]);
+        assert!(groups.iter().all(|g| g.section("mod").unwrap() == "1024"));
     }
 }

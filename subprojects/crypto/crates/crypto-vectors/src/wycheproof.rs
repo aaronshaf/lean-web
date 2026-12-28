@@ -32,6 +32,15 @@ const READ: &[(&str, Reader)] = &[
     ("ecdh_secp521r1_ecpoint", ecdh),
     ("x25519_test", x25519),
     ("ed25519_test", ed25519),
+    ("rsa_oaep_", rsa_oaep),
+    ("rsa_three_primes_oaep_", rsa_oaep),
+    ("rsa_pkcs1_1024_sig_gen", rsa_pkcs1_sign),
+    ("rsa_pkcs1_1536_sig_gen", rsa_pkcs1_sign),
+    ("rsa_pkcs1_2048_sig_gen", rsa_pkcs1_sign),
+    ("rsa_pkcs1_3072_sig_gen", rsa_pkcs1_sign),
+    ("rsa_pkcs1_4096_sig_gen", rsa_pkcs1_sign),
+    ("rsa_pkcs1_", rsa_pkcs1_decrypt),
+    ("rsa_signature_", rsa_pkcs1_verify),
 ];
 
 /// The files of signatures of ECDSA as r and s one after the other, which IEEE 1363 writes.
@@ -50,8 +59,8 @@ const NOT_YET: &[(&str, &str)] = &[
     ("ed448", "Ed448 is not there yet"),
     ("x25519_", "the formats of keys are not there yet"),
     ("x448", "X448 is not there yet"),
-    ("rsa_", "RSA is not there yet"),
-    ("primality", "RSA is not there yet"),
+    ("rsa_pss_", "the formats of keys are not there yet"),
+    ("primality", "Node's tests of primality are not there yet (spec 063 FR19)"),
     ("mlkem_", "ML-KEM is not there yet"),
     ("mldsa_", "ML-DSA is not there yet"),
     ("hpke_", "HPKE is not there yet"),
@@ -113,6 +122,10 @@ fn what(name: &str) -> Option<Use<Reader>> {
     }
     if P1363.iter().any(|start| file.starts_with(start)) && file.ends_with("_p1363_test.json") {
         return Some(Use::Read(ecdsa_p1363));
+    }
+    // RSASSA-PSS with its parameters in the key's SubjectPublicKeyInfo waits for the formats of keys.
+    if file.starts_with("rsa_pss_") && !file.contains("_params") {
+        return Some(Use::Read(rsa_pss_verify));
     }
     if let Some((_, why)) = NOT_YET.iter().find(|(start, _)| file.starts_with(start)) {
         return Some(Use::LeftOut(why));
@@ -371,4 +384,106 @@ fn ed25519(_: &File, group: &Value, test: &Value) -> Result<Asked> {
         other => bail!("a result {other:?} with the flags {}", test["flags"]),
     };
     Ok(vec![("", request, json!({ "valid": valid }))])
+}
+
+/// The fields of a private key of RSA, in the second form (RFC 8017, 3.2): the primes, their exponents and coefficients, and
+/// the triplets of the primes after the second.
+fn rsa_crt(key: &Value) -> Result<Value> {
+    let others = match key.get("otherPrimeInfos") {
+        None => Vec::new(),
+        Some(infos) => {
+            let infos = infos.as_array().context("no list of other primes")?;
+            let triplet = |info: &Value| -> Result<Value> {
+                let info = info.as_array().filter(|info| info.len() == 3).context("no triplet")?;
+                Ok(json!({ "r": info[0], "d": info[1], "t": info[2] }))
+            };
+            infos.iter().map(triplet).collect::<Result<_>>()?
+        }
+    };
+    Ok(json!({ "p": key["prime1"], "q": key["prime2"], "dp": key["exponent1"], "dq": key["exponent2"],
+               "qi": key["coefficient"], "others": others }))
+}
+
+/// A request of RSA with a private key, once in each of its forms: so that both ways of RSADP are checked (RFC 8017, 5.1.2).
+fn rsa_with_both_forms(key: &Value, request: Value, expected: Value) -> Result<Asked> {
+    let mut exponent = request.clone();
+    exponent["n"] = key["modulus"].clone();
+    exponent["d"] = key["privateExponent"].clone();
+    let mut crt = request;
+    for (name, value) in rsa_crt(key)?.as_object().context("no key")? {
+        crt[name] = value.clone();
+    }
+    Ok(vec![("exponent", exponent, expected.clone()), ("crt", crt, expected)])
+}
+
+/// The mask generation function of a group: MGF1 with its hash function, or SHAKE128 or SHAKE256 itself (FIPS 186-5, 5.4).
+fn rsa_mgf(group: &Value) -> Result<(String, String)> {
+    let mgf = group["mgf"].as_str().context("no mask generation function")?;
+    let hash = group["mgfSha"].as_str().unwrap_or_default();
+    match mgf {
+        "MGF1" => Ok(("MGF1".to_string(), hash.to_string())),
+        "SHAKE128" | "SHAKE256" => Ok((mgf.to_string(), String::new())),
+        other => bail!("which mask generation function is `{other}`?"),
+    }
+}
+
+/// RSAES-OAEP-DECRYPT (RFC 8017, 7.1.2). What Wycheproof calls acceptable, ciphertexts that are small numbers, decrypts as the RFC
+/// says all the same.
+fn rsa_oaep(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let (mgf, mgf_hash) = rsa_mgf(group)?;
+    let request = json!({ "op": "rsa oaep decrypt", "hash": group["sha"], "mgf": mgf, "mgf hash": mgf_hash,
+                          "ciphertext": test["ct"], "label": test["label"] });
+    let expected = match test["result"].as_str() {
+        Some("valid") => json!({ "message": test["msg"] }),
+        Some("acceptable") if has_flag(test, "SmallIntegerCiphertext") => json!({ "message": test["msg"] }),
+        Some("invalid") => no_result(),
+        other => bail!("a result {other:?} with the flags {}", test["flags"]),
+    };
+    rsa_with_both_forms(&group["privateKey"], request, expected)
+}
+
+/// RSAES-PKCS1-V1_5-DECRYPT (RFC 8017, 7.2.2).
+fn rsa_pkcs1_decrypt(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": "rsa pkcs1 decrypt", "ciphertext": test["ct"] });
+    rsa_with_both_forms(
+        &group["privateKey"],
+        request,
+        right_or_error(test, json!({ "message": test["msg"] }))?,
+    )
+}
+
+/// RSASSA-PKCS1-V1_5-SIGN (RFC 8017, 8.2.1), which is deterministic. What Wycheproof calls acceptable, a weak hash function, a small
+/// modulus and a small public exponent, signs as the RFC says all the same: it sets no limits on these.
+fn rsa_pkcs1_sign(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let key = &group["privateKey"];
+    let request = json!({ "op": "rsa pkcs1 sign", "n": key["modulus"], "d": key["privateExponent"], "hash": group["sha"],
+                          "message": test["msg"] });
+    let weak = ["WeakHash", "SmallModulus", "SmallPublicKey"].iter().any(|flag| has_flag(test, flag));
+    ensure!(
+        test["result"] == "valid" || (test["result"] == "acceptable" && weak),
+        "a result {} with the flags {}",
+        test["result"],
+        test["flags"]
+    );
+    Ok(vec![("", request, json!({ "signature": test["sig"] }))])
+}
+
+/// RSASSA-PKCS1-V1_5-VERIFY (RFC 8017, 8.2.2). What Wycheproof calls acceptable is a DigestInfo without the NULL of its parameters: the
+/// RFC asks for that NULL (B.1), and compares the whole encoding (8.2.2, step 4), so such a signature is invalid.
+fn rsa_pkcs1_verify(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let key = &group["publicKey"];
+    let request = json!({ "op": "rsa pkcs1 verify", "n": key["modulus"], "e": key["publicExponent"], "hash": group["sha"],
+                          "message": test["msg"], "signature": test["sig"] });
+    let missing_null = test["result"] == "acceptable" && has_flag(test, "MissingNull");
+    Ok(vec![("", request, json!({ "valid": !missing_null && is_valid(test)? }))])
+}
+
+/// RSASSA-PSS-VERIFY (RFC 8017, 8.1.2), with the salt's length of the group.
+fn rsa_pss_verify(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let key = &group["publicKey"];
+    let (mgf, mgf_hash) = rsa_mgf(group)?;
+    let request = json!({ "op": "rsa pss verify", "n": key["modulus"], "e": key["publicExponent"], "hash": group["sha"],
+                          "mgf": mgf, "mgf hash": mgf_hash, "salt length": group["sLen"], "message": test["msg"],
+                          "signature": test["sig"] });
+    Ok(vec![("", request, json!({ "valid": is_valid(test)? }))])
 }

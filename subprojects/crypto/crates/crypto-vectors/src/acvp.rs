@@ -36,6 +36,9 @@ const READ: &[(&str, Reader)] = &[
     ("EDDSA-KeyVer-1.0", eddsa_public_key),
     ("EDDSA-SigGen-1.0", eddsa_sign),
     ("EDDSA-SigVer-1.0", eddsa_verify),
+    ("RSA-KeyGen-FIPS186-5", rsa_key),
+    ("RSA-SigGen-FIPS186-5", rsa_verify),
+    ("RSA-SigVer-FIPS186-5", rsa_verify),
 ];
 
 /// The algorithms that spec 063 has, and the library not yet, by the beginnings of their names.
@@ -43,7 +46,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("cSHAKE-", "cSHAKE is not there yet"),
     ("KMAC-", "KMAC is not there yet"),
     ("ECDSA-", "ECDSA of FIPS 186-4 is not there yet (spec 063 FR19)"),
-    ("RSA-", "RSA is not there yet"),
     ("ML-KEM-", "ML-KEM is not there yet"),
     ("X-WING-", "ML-KEM is not there yet"),
     ("ML-DSA-", "ML-DSA is not there yet"),
@@ -243,15 +245,23 @@ fn ec_public_key(group: &Value, test: &Value) -> Result<Asked> {
     Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
 }
 
-/// The operation of a group of signing: with SP 800-106's randomized hashing, which nothing in scope signs with (spec 063
+/// The operation of a group of signatures: with SP 800-106's randomized hashing, which nothing in scope signs with (spec 063
 /// DEC-3), it has a name of its own, which the runner answers as unsupported.
-fn signing(group: &Value, op: &'static str) -> Result<&'static str> {
-    ensure!(group["componentTest"] == false, "a component test");
-    match group.get("conformance").and_then(Value::as_str) {
-        None => Ok(op),
-        Some("SP800-106") => Ok("ecdsa sign with SP 800-106's randomized hashing"),
-        Some(other) => bail!("a conformance `{other}`"),
+fn randomized(group: &Value, op: &str) -> Result<String> {
+    match group.get("conformance") {
+        None | Some(Value::Null) => Ok(op.to_string()),
+        Some(Value::String(none)) if none.is_empty() => Ok(op.to_string()),
+        Some(Value::String(name)) if name == "SP800-106" => {
+            Ok(format!("{op} with SP 800-106's randomized hashing"))
+        }
+        Some(other) => bail!("a conformance {other}"),
     }
+}
+
+/// The operation of a group of signing with ECDSA.
+fn signing(group: &Value, op: &str) -> Result<String> {
+    ensure!(group["componentTest"] == false, "a component test");
+    randomized(group, op)
 }
 
 /// Signing, with the number k that the file gives. A component test would give a digest instead of a message.
@@ -353,6 +363,39 @@ fn eddsa_sign(group: &Value, test: &Value) -> Result<Asked> {
 fn eddsa_verify(group: &Value, test: &Value) -> Result<Asked> {
     let request = json!({ "op": eddsa_op(group, "verify")?, "public": hex(test, "q")?, "message": hex(test, "message")?,
                           "signature": hex(test, "signature")? });
+    Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
+}
+
+/// A key of RSA from its primes and e, with what its second form has besides them (RFC 8017, 3.2). How the primes came from the
+/// seed is FIPS 186-5's, A.1, which leaves an implementation the choice (spec 063 FR14).
+fn rsa_key(_: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": "rsa key", "p": even_number(test, "p")?, "q": even_number(test, "q")?,
+                          "e": even_number(test, "e")? });
+    let expected = json!({ "n": canonical(&hex(test, "n")?), "dp": canonical(&hex(test, "dmp1")?),
+                           "dq": canonical(&hex(test, "dmq1")?), "qi": canonical(&hex(test, "iqmp")?) });
+    Ok(vec![("", request, expected)])
+}
+
+/// Whether a signature is right, by RSASSA-PKCS1-v1_5 or RSASSA-PSS (FIPS 186-5, 5.4). The files of signing give no private key: what
+/// they have is a signature that is right.
+fn rsa_verify(group: &Value, test: &Value) -> Result<Asked> {
+    let hash = signature_hash(group)?;
+    let mut request = json!({ "n": even_number(group, "n")?, "e": even_number(group, "e")?, "hash": hash,
+                              "message": hex(test, "message")?, "signature": hex(test, "signature")? });
+    let mgf = match (text(group, "sigType")?, text(group, "maskFunction")?) {
+        ("pkcs1v1.5", "none") => None,
+        ("pss", "mgf1") => Some("MGF1"),
+        ("pss", "shake-128") => Some("SHAKE128"),
+        ("pss", "shake-256") => Some("SHAKE256"),
+        (kind, mask) => bail!("a signature `{kind}` with the mask `{mask}`"),
+    };
+    request["op"] =
+        json!(randomized(group, if mgf.is_some() { "rsa pss verify" } else { "rsa pkcs1 verify" })?);
+    if let Some(mgf) = mgf {
+        request["mgf"] = json!(mgf);
+        request["mgf hash"] = json!(hash);
+        request["salt length"] = json!(number(group, "saltLen")?);
+    }
     Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
 }
 

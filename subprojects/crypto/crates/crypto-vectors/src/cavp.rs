@@ -38,6 +38,23 @@ const READ: &[(&str, &str, Reader)] = &[
     ("ecdsa/", "SigVer.rsp", ecdsa_verify),
     ("ecdsa/", "SigVer_TruncatedSHAs.rsp", ecdsa_verify),
     ("ecccdh/", ".txt", ecc_cdh),
+    ("rsa/", "KeyGen_186-3.rsp", rsa_keys),
+    ("rsa/", "KeyGen_186-3_TruncatedSHAs.rsp", rsa_keys),
+    ("rsa/", "KeyGen_RandomProbablyPrime3_3.rsp", rsa_keys),
+    ("rsa-186-2/", "KeyGenRSA.rsp", rsa_keys),
+    ("rsa/SigGen15", ".txt", rsa_pkcs1_signatures),
+    ("rsa-186-2/SigGen15", ".txt", rsa_pkcs1_signatures),
+    ("rsa/SigGen15", ".rsp", rsa_pkcs1_verify),
+    ("rsa-186-2/SigGen15", ".rsp", rsa_pkcs1_verify),
+    ("rsa/SigVer15", ".rsp", rsa_pkcs1_verify),
+    ("rsa-186-2/SigVer15", ".rsp", rsa_pkcs1_verify),
+    ("rsa-186-2/SigVer15", ".txt", rsa_pkcs1_verify),
+    ("rsa/SigGenPSS", ".txt", rsa_pss_signatures),
+    ("rsa-186-2/SigGenPSS", ".txt", rsa_pss_signatures),
+    ("rsa/SigGenPSS", ".rsp", rsa_pss_verify),
+    ("rsa-186-2/SigGenPSS", ".rsp", rsa_pss_verify),
+    ("rsa/SigVerPSS", ".rsp", rsa_pss_verify),
+    ("rsa-186-2/SigVerPSS", ".rsp", rsa_pss_verify),
 ];
 
 /// The files without a reader, by a directory and what stands in the name after it, and why. The first line that fits counts,
@@ -50,9 +67,19 @@ const LEFT_OUT: &[(&str, &str, &str)] = &[
     ("aes-kat/", ".html", "it says what the files are"),
     ("kw/", "KWP_", "key wrap with padding is not there yet (spec 063 FR19)"),
     ("kw/", "TKW_", "nothing in scope wraps keys with Triple DES as SP 800-38F does (spec 063 DEC-3)"),
-    ("rsa/", "", "RSA is not there yet"),
-    ("rsa-186-2/", "", "RSA is not there yet"),
+    ("rsa/", "931", X931),
+    ("rsa-186-2/", "931", X931),
+    // These two are of X9.31 too, as their second line says.
+    ("rsa-186-2/", "SigGenRSA", X931),
+    ("rsa-186-2/", "SigVerRSA", X931),
+    (
+        "rsa/",
+        "3_3_KAT",
+        "whether numbers are prime by Miller and Rabin's test is not there yet (spec 063 FR19)",
+    ),
 ];
+
+const X931: &str = "RSA with the padding of X9.31 is not there yet (spec 063 FR19)";
 
 fn what(name: &str) -> Option<Use<Reader>> {
     let fits = |start: &str, part: &str| name.strip_prefix(start).is_some_and(|rest| rest.contains(part));
@@ -96,15 +123,16 @@ struct File {
     id: String,
     name: String,
     groups: Vec<Group>,
+    comments: Vec<String>,
 }
 
 impl File {
     fn read(found: &Found<Reader>) -> Result<File> {
         let directory = found.name.split('/').next().unwrap_or_default();
         let name = found.path.file_stem().and_then(|name| name.to_str()).context("a file without a name")?;
-        let groups = response::read(&found.path)?;
+        let (groups, comments) = response::read(&found.path)?;
         ensure!(!groups.is_empty(), "nothing in {}", found.name);
-        Ok(File { id: format!("{directory}/{name}"), name: name.to_string(), groups })
+        Ok(File { id: format!("{directory}/{name}"), name: name.to_string(), groups, comments })
     }
 
     /// The case of a number.
@@ -424,4 +452,201 @@ fn ecc_cdh(file: &File) -> Result<Vec<Case>> {
         cases.push(case);
     }
     Ok(cases)
+}
+
+/// Keys of RSA from their primes and e (RFC 8017, 3.2): n = p q, and d = 1/e modulo λ(n).
+fn rsa_keys(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, group) in file.groups.iter().enumerate() {
+        let request = json!({ "op": "rsa key", "p": even(group.get("p")?), "q": even(group.get("q")?),
+                              "e": even(group.get("e")?) });
+        cases.push(file.case(
+            i,
+            request,
+            json!({ "n": number(group.get("n")?), "d": number(group.get("d")?) }),
+        ));
+    }
+    Ok(cases)
+}
+
+/// A signature of RSA with its key. `n` stands above the signatures of a section; `e` and `d` stand there too, or with each
+/// signature, or with the first one for all of the section.
+struct RsaSignature<'a> {
+    n: &'a str,
+    e: &'a str,
+    d: Option<&'a str>,
+    hash: &'static str,
+    group: &'a Group,
+    /// Whether the file says that it is right, where it says so.
+    result: Option<bool>,
+}
+
+fn rsa_signatures(file: &File) -> Result<Vec<RsaSignature<'_>>> {
+    let (mut n, mut e, mut d) = (None, None, None);
+    let mut signatures = Vec::new();
+    for group in &file.groups {
+        let own = |name: &str| group.values.get(name).map(String::as_str);
+        // A key, in one group or in more: a new modulus begins one.
+        if let Some(modulus) = own("n") {
+            (n, e, d) = (Some(modulus), None, None);
+        }
+        (e, d) = (own("e").or(e), own("d").or(d));
+        let result = if group.has("Result") { Some(passes(group)?) } else { None };
+        let Some(name) = own("SHAAlg") else {
+            // A result that an empty line separates from its signature.
+            if result.is_some() {
+                let last: &mut RsaSignature =
+                    signatures.last_mut().context("a result without a signature")?;
+                ensure!(last.result.is_none(), "two results for a signature");
+                last.result = result;
+            }
+            continue;
+        };
+        let hash = match name {
+            "SHA1" => "SHA-1",
+            "SHA224" => "SHA-224",
+            "SHA256" => "SHA-256",
+            "SHA384" => "SHA-384",
+            "SHA512" => "SHA-512",
+            "SHA512224" => "SHA-512/224",
+            "SHA512256" => "SHA-512/256",
+            other => bail!("which hash function is `{other}`?"),
+        };
+        let (n, e) = (n.context("no modulus")?, e.context("no public exponent")?);
+        signatures.push(RsaSignature { n, e, d, hash, group, result });
+    }
+    Ok(signatures)
+}
+
+impl RsaSignature<'_> {
+    /// A value of so many bytes, in hexadecimal digits. `SigVer15_186-3.rsp` writes its strings of bytes as numbers, without the
+    /// zeros in front, where the other files have them.
+    fn bytes(&self, name: &str, length: usize) -> Result<String> {
+        let (value, digits) = (self.group.get(name)?, 2 * length);
+        ensure!(value.len() <= digits, "`{name}` has {} digits, more than {length} bytes", value.len());
+        Ok(format!("{value:0>digits$}").to_ascii_lowercase())
+    }
+
+    /// The signature, a string of as many bytes as the modulus has (RFC 8017, 8.1.1 and 8.2.1): with fewer it would be refused for
+    /// its length, whatever else is wrong or right with it.
+    fn signature(&self) -> Result<String> {
+        self.bytes("S", even(&number(self.n)).len() / 2)
+    }
+
+    /// The message: all those of the files that are read here have 128 bytes.
+    fn message(&self) -> Result<String> {
+        self.bytes("Msg", 128)
+    }
+}
+
+/// The case of a signature that is to be verified: those of the files of signing are all right, and the others say in `Result`
+/// whether they are. The former are those of the file of the same name with `d`, which the readers of signatures read.
+fn rsa_verified(file: &File, i: usize, request: Value, result: Option<bool>) -> Result<Case> {
+    let signing = file.name.starts_with("SigGen");
+    ensure!(signing == result.is_none(), "a result in a file of signing, or none in one of verifying");
+    let mut case = file.case(i, request, json!({ "valid": result.unwrap_or(true) }));
+    if signing {
+        case.id = format!("{}/verify", case.id);
+    }
+    Ok(case)
+}
+
+/// Signatures of RSASSA-PKCS1-v1_5 with the private exponent (RFC 8017, 8.2.1).
+fn rsa_pkcs1_signatures(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, s) in rsa_signatures(file)?.into_iter().enumerate() {
+        let request = json!({ "op": "rsa pkcs1 sign", "n": even(s.n), "d": even(s.d.context("no private exponent")?),
+                              "hash": s.hash, "message": s.message()? });
+        cases.push(file.case(i, request, json!({ "signature": s.signature()? })));
+    }
+    Ok(cases)
+}
+
+/// Whether signatures of RSASSA-PKCS1-v1_5 are right (RFC 8017, 8.2.2).
+fn rsa_pkcs1_verify(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, s) in rsa_signatures(file)?.into_iter().enumerate() {
+        let request = json!({ "op": "rsa pkcs1 verify", "n": even(s.n), "e": even(s.e), "hash": s.hash,
+                              "message": s.message()?, "signature": s.signature()? });
+        cases.push(rsa_verified(file, i, request, s.result)?);
+    }
+    Ok(cases)
+}
+
+/// The length of the salt for a signature of RSASSA-PSS, in bytes. Only the comments at the top of a file say it, once for the file
+/// as `Salt len: 20`, or for each modulus and hash function as `Mod Size 2048 with SHA-224(Salt len: 15); SHA-256(…);`. Where it is
+/// 0, `SaltVal` is `00` all the same.
+fn salt_length(comments: &[String], modulus: &str, hash: &str) -> Result<usize> {
+    let number = |text: &str| -> Result<usize> {
+        let digits: String = text.trim().chars().take_while(char::is_ascii_digit).collect();
+        digits.parse().with_context(|| format!("no length of a salt in `{text}`"))
+    };
+    if let Some(length) = comments.iter().find_map(|comment| comment.strip_prefix("Salt len:")) {
+        return number(length);
+    }
+    let combinations = comments.iter().find_map(|comment| comment.strip_prefix("Combinations selected:"));
+    for part in combinations.context("no comment with the salts' lengths")?.split("Mod Size ").skip(1) {
+        let (size, hashes) = part.split_once(" with ").context("a size without hash functions")?;
+        if size.trim() == modulus {
+            let mut lengths = hashes.split(';').filter_map(|entry| entry.trim().split_once("(Salt len:"));
+            if let Some((_, length)) = lengths.find(|(name, _)| *name == hash) {
+                return number(length);
+            }
+        }
+    }
+    bail!("no length of the salt for {modulus} bits and {hash}")
+}
+
+/// Signatures of RSASSA-PSS with the private exponent and the salt that the file gives (RFC 8017, 8.1.1), and MGF1 with the hash
+/// function of the message.
+fn rsa_pss_signatures(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, s) in rsa_signatures(file)?.into_iter().enumerate() {
+        let length = salt_length(&file.comments, s.group.section("mod")?, s.hash)?;
+        let salt = if length == 0 { "" } else { s.group.get("SaltVal")? };
+        ensure!(
+            salt.len() == 2 * length,
+            "a salt of {} digits where the file says {length} bytes",
+            salt.len()
+        );
+        let request = json!({ "op": "rsa pss sign", "n": even(s.n), "d": even(s.d.context("no private exponent")?),
+                              "hash": s.hash, "mgf": "MGF1", "mgf hash": s.hash, "salt": salt,
+                              "message": s.message()? });
+        cases.push(file.case(i, request, json!({ "signature": s.signature()? })));
+    }
+    Ok(cases)
+}
+
+/// Whether signatures of RSASSA-PSS are right (RFC 8017, 8.1.2).
+fn rsa_pss_verify(file: &File) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for (i, s) in rsa_signatures(file)?.into_iter().enumerate() {
+        let length = salt_length(&file.comments, s.group.section("mod")?, s.hash)?;
+        let request = json!({ "op": "rsa pss verify", "n": even(s.n), "e": even(s.e), "hash": s.hash, "mgf": "MGF1",
+                              "mgf hash": s.hash, "salt length": length, "message": s.message()?,
+                              "signature": s.signature()? });
+        cases.push(rsa_verified(file, i, request, s.result)?);
+    }
+    Ok(cases)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 063 FR6: the length of a salt is read from either form of the comments, and a file without one is an error.
+    #[test]
+    fn salts_have_their_lengths() {
+        let one = ["Salt len: 20".to_string()];
+        assert_eq!(salt_length(&one, "1024", "SHA-1").unwrap(), 20);
+        let each = ["Combinations selected:Mod Size 2048 with SHA-224(Salt len: 15); SHA-512/224(Salt len: 0);; Mod Size 3072 with \
+                     SHA-224(Salt len: 28);"
+            .to_string()];
+        assert_eq!(salt_length(&each, "2048", "SHA-224").unwrap(), 15);
+        assert_eq!(salt_length(&each, "2048", "SHA-512/224").unwrap(), 0);
+        assert_eq!(salt_length(&each, "3072", "SHA-224").unwrap(), 28);
+        assert!(
+            salt_length(&each, "3072", "SHA-512").is_err() && salt_length(&[], "2048", "SHA-224").is_err()
+        );
+    }
 }
