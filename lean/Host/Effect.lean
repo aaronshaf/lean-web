@@ -15,8 +15,6 @@ inductive RequestKind where
   | fetch (destination initiatorType : String)
   /-- the opening handshake of a WebSocket -/
   | webSocket
-  /-- a load that CSS may start, until CSS is modeled -/
-  | cssMaybe
   /-- Node's `http`, `https` and `net` -/
   | socket
 deriving DecidableEq, Repr, Hashable, Inhabited

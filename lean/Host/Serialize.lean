@@ -144,13 +144,11 @@ end ChoiceFile
 def RequestKind.toJson : RequestKind → Json
   | .fetch destination initiatorType => .arr [.str "fetch", .str destination, .str initiatorType]
   | .webSocket => .str "webSocket"
-  | .cssMaybe => .str "cssMaybe"
   | .socket => .str "socket"
 
 def RequestKind.ofJson : Json → Except String RequestKind
   | .arr [.str "fetch", .str destination, .str initiatorType] => .ok (.fetch destination initiatorType)
   | .str "webSocket" => .ok .webSocket
-  | .str "cssMaybe" => .ok .cssMaybe
   | .str "socket" => .ok .socket
   | _ => .error "unknown kind of request"
 

@@ -71,7 +71,7 @@ def choices_file_refuses : Bool :=
 
 /-- One effect per constructor, and per case of what it holds. -/
 def everyEffect : List Effect :=
-  [RequestKind.fetch "" "fetch", .fetch "image" "img", .fetch hardText "", .webSocket, .cssMaybe, .socket].map
+  [RequestKind.fetch "" "fetch", .fetch "image" "img", .fetch hardText "", .webSocket, .socket].map
     (.request · "GET" "https://example.com/?q=é") ++ [.connection "https://example.com"] ++
   StorageArea.all.map (.storageWrite · hardText) ++ Level.all.map (.console · hardText) ++
   [.navigation "https://example.com/", .write .stdout "hello\n".toUTF8, .write .stderr notUtf8,
