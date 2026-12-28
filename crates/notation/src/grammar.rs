@@ -19,8 +19,10 @@ pub enum Symbol {
     Terminal(String),
     /// `Statement[?Yield]`
     Nonterminal(String, Vec<Argument>),
-    /// `<TAB>`
+    /// `<TAB>`, or `<U+0009>`
     Named(String),
+    /// `U+0000 through U+001F`, by the digits
+    Interval(String, String),
     /// `s?`
     Optional(Box<Symbol>),
     /// `SourceCharacter but not LineTerminator`, `… but not one of A or B`; `false` when the excluded
@@ -175,6 +177,11 @@ impl<'a> Reader<'a> {
         }
         if self.take("<") {
             return Ok(Symbol::Named(self.until(">")?.to_string()));
+        }
+        if self.take("U+") {
+            let low = self.name()?;
+            self.expect(" through U+")?;
+            return Ok(Symbol::Interval(low, self.name()?));
         }
         let name = self.name()?;
         let arguments = if self.take("[") { self.arguments()? } else { vec![] };
@@ -339,6 +346,7 @@ pub fn show_symbol(symbol: &Symbol) -> String {
             text
         }
         Symbol::Named(name) => format!("<{name}>"),
+        Symbol::Interval(low, high) => format!("U+{low} through U+{high}"),
         Symbol::Optional(inner) => format!("{}?", show_symbol(inner)),
         Symbol::ButNot(inner, excluded, or) => {
             let one_of = if excluded.len() > 1 { " one of" } else { "" };

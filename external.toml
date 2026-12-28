@@ -18,6 +18,20 @@ commit = "d89c03f2db8a597bc915b363a6518d0cc8acdbc0"
 hash = "sha256:6c52e55917caf63071d927093ba32c0159ae5ef2228f6172ae5cc6c6c84d56df"
 license = "Ecma International text and software policies (LICENSE.md)"
 
+# The third edition, December 2026, is the first that gives the syntax of JSON as productions. Its source has no tags: this is the
+# commit with the text that was published. The page has the ordinal, so with a fourth edition `fetch --latest` finds nothing.
+[ecma404]
+title = "The source of ECMA-404, The JSON Data Interchange Syntax"
+used-by = ["gen"]
+latest = { page = "https://ecma-international.org/publications-and-standards/standards/ecma-404/", pattern = "ecma-item-edition\">{version}rd edition, " }
+
+[ecma404.versions.edition-3]
+git = "https://github.com/tc39/ecma404"
+commit = "88d5ee5a022ef7348976c0f78aa2ef535757d123"
+paths = ["spec.html"]
+hash = "sha256:7888ad5b563174ecd8d3838ce1849ad6a94b667a0a381644e340ad59becf9743"
+license = "Ecma International's, which permits implementing it (the notice in the published standard)"
+
 [test262]
 title = "test262, the ECMAScript conformance suite"
 used-by = ["conformance test262", "differential node --parse"]

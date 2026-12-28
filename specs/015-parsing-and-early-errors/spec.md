@@ -24,7 +24,7 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 - **FR6 — Parse certificates.** The front end (spec 040) MAY send, with each module's source, a Parse Node tree produced by a fast external parser. Lean MUST check that the tree derives the source and passes the early error rules before using it (`theorem Parse.check_sound`); a tree that fails the check MUST be ignored and the source parsed by the Lean parser. A certificate never changes a result, only time.
 - **FR7 — Testing against engines.** Beyond test262's syntax tests, `cargo xtask differential node --parse` MUST compare acceptance and rejection (and the error kind) between the Lean parser, with each engine's profile, and V8, SpiderMonkey and JavaScriptCore on generated programs, including ASI corner cases, regular expression literals, template literals, unicode escapes in identifiers and keywords, and every cover grammar. A difference that a program in `tests/profiles/` shows already is counted and not found again.
 - **FR8 — Positions.** Every Parse Node MUST carry its source range in code units, so traces and errors map back to the source and, through source maps (spec 040 FR8), to the TypeScript.
-- **FR9 — JSON and the RegExp grammar.** `JSON.parse` (§25.5.1) and the RegExp pattern grammar (§22.2.1) MUST be parsed from their transcribed grammars by the same machinery, not by separate hand-written parsers.
+- **FR9 — JSON and the RegExp grammar.** `JSON.parse` (§25.5.2) and the RegExp pattern grammar (§22.2.1) MUST be parsed from their standards' grammars by the same machinery, not by separate hand-written parsers. JSON's is that of ECMA-404, whose source `gen` reads (`spec.html` of the third edition); the white space that one sentence there adds to every production is added in Lean, with the sentence beside it.
 
 ## Verification plan
 
@@ -38,7 +38,7 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 | FR6 | `TODO theorem Parse.check_sound`; `TODO bad_certificate_ignored` | proof, unit |
 | FR7 | `xtask differential node --parse` (the cycle tries new texts), `every_nonterminal_comes_up`, `covers_are_read`, `texts_depend_on_the_seed_only`, `changes_depend_on_the_seed_only`, `a_text_is_its_tokens`, `texts_are_made_small`, `shapes_leave_names_out`, `known_programs_are_found_again`, `only_programs_are_taken`, `theorem parse_cases` | differential, unit |
 | FR8 | `theorem Parse.ranged`, `theorem Parse.texts`, both about ES2026's parser by `theorem ok` and `theorem roles_ok`; `theorem range_cases` | proof, unit |
-| FR9 | `suite test262/built-ins/JSON/parse`, `suite test262/built-ins/RegExp` (syntax); `theorem numeric_string_cases`, `theorem pattern_cases`, `theorem order_cases`, `theorem pattern_order_cases`, `theorem pattern_group_cases`; `theorem PatternParser.sound`, `theorem PatternParser.refuses`, both about ES2026's parser by `theorem edition_ok` | conformance, unit, proof |
+| FR9 | `suite test262/built-ins/JSON/parse`, `suite test262/built-ins/RegExp` (syntax); `xtask differential node` (its programs parse texts that may be JSON); `json_productions_are_read`, `theorem EcmaParse.Json.isMatchedBy_spec`, `theorem white_space_cases`, `theorem json_texts`, `theorem not_json_texts`; `theorem numeric_string_cases`, `theorem pattern_cases`, `theorem order_cases`, `theorem pattern_order_cases`, `theorem pattern_group_cases`; `theorem PatternParser.sound`, `theorem PatternParser.refuses`, both about ES2026's parser by `theorem edition_ok` | conformance, unit, proof |
 
 ## Decision log
 

@@ -278,20 +278,6 @@ theorem text_primitives :
 String as of source text, and a table's source text is a String where one is needed. -/
 theorem flags_are_strings : result n%"Flags" = some 1 ∧ result n%"TextToString" = some 1 := by decide +kernel
 
-/-- The code points of a Lean string. -/
-def points (s : String) : List Nat := s.toList.map Char.toNat
-
-/-- spec 011 FR2 (§25.5.2.1): valid JSON texts, as ECMA-404 specifies them. -/
-theorem json_texts :
-    (["{}", " [ ] ", "[1, -0, 2.50e+10, 0E-1]", "{\"a\": {\"\\u0041\": [true, false, null]}, \"b\": \"/\\/\"}", "0", "\"\x7f\""].all
-      fun s => Json.isJsonText (points s)) = true := by decide +kernel
-
-/-- spec 011 FR2 (§25.5.2.1): texts that are not JSON, most of which JavaScript would read. -/
-theorem not_json_texts :
-    (["", "{", "[1,]", "{\"a\":1,}", "{a:1}", "'a'", "01", "-", "1.", ".5", "1e", "+1", "tru", "truee", "1 2", "[1}", "\"\t\"",
-      "\"\\x41\"", "\"\\u004\"", "\"a", "\u00a0 1", "NaN", "[1 2]", "{\"a\" 1}", "[]]"].any
-      fun s => Json.isJsonText (points s)) = false := by decide +kernel
-
 /-- spec 011 FR2: counting and sorting (§15.7.1, §10.4.6.12), integer indices (§6.1.7). -/
 theorem list_primitives :
     result n%"Occurrences" = some 2 ∧ result n%"Sorted" = some 2 ∧ result n%"IntegerIndex" = some 1 := by

@@ -53,11 +53,18 @@ fn symbol(symbol: &Symbol) -> Result<Code> {
             apply(".descriptive", vec![atom(".spaceSeparator")])
         }
         Symbol::Named(abbreviation) => {
-            let (_, cp) = NAMED
-                .iter()
-                .find(|(n, _)| n == abbreviation)
-                .with_context(|| format!("no code point is called <{abbreviation}>"))?;
+            let by_name = NAMED.iter().find(|(n, _)| n == abbreviation).map(|(_, cp)| *cp);
+            let by_number = abbreviation.strip_prefix("U+").and_then(code_point);
+            let cp =
+                by_name.or(by_number).with_context(|| format!("no code point is called <{abbreviation}>"))?;
             apply(".terminal", vec![Code::List(vec![atom(format!("0x{cp:X}"))])])
+        }
+        Symbol::Interval(low, high) => {
+            let end = |digits: &String| -> Result<Code> {
+                let cp = code_point(digits).with_context(|| format!("no code point is U+{digits}"))?;
+                Ok(atom(format!("0x{cp:X}")))
+            };
+            apply(".descriptive", vec![apply(".interval", vec![end(low)?, end(high)?])])
         }
         Symbol::Optional(inner) => apply(".opt", vec![self::symbol(inner)?]),
         Symbol::ButNot(inner, excluded, _) => {
@@ -81,6 +88,11 @@ fn symbol(symbol: &Symbol) -> Result<Code> {
         Symbol::OnlyIf(text) => apply(".onlyIf", vec![only_if(text)?]),
         Symbol::Empty => bail!("[empty] beside other symbols"),
     })
+}
+
+/// The code point that hexadecimal digits write.
+fn code_point(digits: &str) -> Option<u32> {
+    u32::from_str_radix(digits, 16).ok().filter(|cp| *cp <= 0x10_FFFF)
 }
 
 fn symbols(list: &[Symbol]) -> Result<Code> {

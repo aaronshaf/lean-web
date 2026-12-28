@@ -1,4 +1,5 @@
 import EcmaParse.Grammar.Ordered
+import EcmaParse.Json.Grammar
 import EcmaParse.Lex.Pattern
 import EcmaParse.Syntax.NodesCorrect
 
@@ -7,7 +8,8 @@ import EcmaParse.Syntax.NodesCorrect
 
 `ParserOps.parse` takes a goal symbol, its parameters and a text in code units, and gives a Parse Node.
 Source text goes through the syntactic grammar; the other texts that algorithms parse (numeric strings,
-time zone offsets, patterns) are instances of a nonterminal by code points alone.
+time zone offsets, patterns, JSON) are instances of a nonterminal by code points alone. The grammar of JSON is that of
+another standard, and the same for every edition.
 -/
 
 namespace EcmaParse
@@ -41,7 +43,9 @@ def isUnitPattern (goal args : Nat) : Bool := Nat.beq goal n%"Pattern" && Nat.be
 /-- What the lexical grammar finds in a text that is not source text; `none` when `goal` is not a goal symbol of
 such texts. -/
 def text (goal args : Nat) (cs : List Ch) : Option (Res (Option Raw)) :=
-  if Nat.beq goal n%"Pattern" then E.patterns.parse args cs else E.texts.whole goal args cs
+  if Nat.beq goal n%"Pattern" then E.patterns.parse args cs
+  else if Nat.beq goal n%"JSONText" then Json.lexer.whole goal args cs
+  else E.texts.whole goal args cs
 
 /-- The Parse Node of the text `src`, in UTF-16 code units, as an instance of `goal`. -/
 def parse (goal args : Nat) (strict : Bool) (src : List Nat) : Except ParseFailure ParseNode :=
@@ -55,6 +59,7 @@ def parse (goal args : Nat) (strict : Bool) (src : List Nat) : Except ParseFailu
 /-- Whether the edition parses with this goal symbol and these parameters. -/
 def knows (goal args : Nat) : Bool :=
   if Nat.beq goal n%"Pattern" then E.patterns.asked.any fun x => Nat.beq x.1 args
+  else if Nat.beq goal n%"JSONText" then (Json.lexer.X.instId goal args).isSome
   else (E.texts.X.instId goal args).isSome ||
     (if Nat.beq goal n%"Module" then (E.module.X.instId goal args).isSome
      else (E.source.X.instId goal args).isSome)

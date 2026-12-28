@@ -58,6 +58,7 @@ plainfunction 1 ($[arrow]$param) => { throw $1; }$]
 
 top 10 try { $[block]$statement $statement*$] } catch (error) { log('threw', error); }
 top 1 $statement
+top 1 for (const text of ['$json', '$json', '$json', '$json', '$json', '$json', '$json', '$json']) { try { log(JSON.parse(text)); } catch (error) { log(error); } }
 top 2 (async function () { $[async function]$statement $statement*$] })().then((value) => log('fulfilled', value), (error) => log('rejected', error));
 
 statement! 16 log($expression);
@@ -705,6 +706,102 @@ promise@v8 1 Array.fromAsync([$plain, Promise.resolve($expression), $plain])
 promise@!v8 1 Array.fromAsync($iterable)
 promise 1 (async function () { $[async function]$statement*$] })()
 
+# A text that may be JSON (spec 015 FR9), as it is written in a string.
+json 4 $jsonvalue
+json 2 $jsonspace$jsonvalue$jsonspace
+json 1 $jsonvalue$jsonspace$jsonvalue
+json 1 $jsonodd
+
+jsonvalue 3 $jsonnumber
+jsonvalue 3 "$jsonchars"
+jsonvalue 1 true
+jsonvalue 1 false
+jsonvalue 1 null
+jsonvalue 3 [$jsonspace$jsonvalue*$jsonspace]
+jsonvalue 3 {$jsonspace$jsonmember*$jsonspace}
+jsonvalue 1 $jsonodd
+
+jsonmember 1 "$jsonkey"$jsonspace:$jsonspace$jsonvalue
+
+jsonkey 2 a
+jsonkey 2 b
+jsonkey 1 1
+jsonkey 1 \\u0061
+jsonkey 1 __proto__
+jsonkey 1 toJSON
+jsonkey 1 $jsonchars
+
+jsonspace 6 $nothing
+jsonspace 1 \x20
+jsonspace 1 \n\t
+jsonspace 1 \r
+
+jsonnumber 2 0
+jsonnumber 2 7
+jsonnumber 1 -0
+jsonnumber 1 12
+jsonnumber 1 -3.25
+jsonnumber 1 0.1000000000000000055511151231257827
+jsonnumber 1 1e3
+jsonnumber 1 1E+2
+jsonnumber 1 25e-1
+jsonnumber 1 1e400
+jsonnumber 1 5e-324
+jsonnumber 1 123456789012345678901234567890
+
+jsonchars 1 $nothing
+jsonchars 2 $jsonchar
+jsonchars 2 $jsonchar$jsonchar
+jsonchars 1 $jsonchar$jsonchar$jsonchar
+
+jsonchar 3 a
+jsonchar 1 0
+jsonchar 1 /
+jsonchar 1 \'
+jsonchar 1 \\n
+jsonchar 1 \\"
+jsonchar 1 \\\\
+jsonchar 1 \\/
+jsonchar 1 \\b\\f\\r\\t
+jsonchar 1 \\u0041
+jsonchar 1 \\uD83D\\uDE00
+jsonchar 1 \\ud800
+jsonchar 1 \uD83D\uDE00
+jsonchar 1 \uDC00
+jsonchar 1 \u2028
+jsonchar 1 \x7F
+jsonchar 1 \x00
+jsonchar 1 \x1F
+jsonchar 1 \n
+jsonchar 1 \\x41
+jsonchar 1 \\u004
+
+# What JavaScript or a careless reader would take.
+jsonodd 1 undefined
+jsonodd 1 NaN
+jsonodd 1 01
+jsonodd 1 1.
+jsonodd 1 .5
+jsonodd 1 +1
+jsonodd 1 - 1
+jsonodd 1 1e
+jsonodd 1 0x1
+jsonodd 1 1n
+jsonodd 1 truE
+jsonodd 1 \'a\'
+jsonodd 1 {a: 1}
+jsonodd 1 [1,]
+jsonodd 1 [,1]
+jsonodd 1 {"a": 1,}
+jsonodd 1 {"a" 1}
+jsonodd 1 [1
+jsonodd 1 1]
+jsonodd 1 "a
+jsonodd 1 /**/1
+jsonodd 1 \xA01
+jsonodd 1 \uFEFF1
+jsonodd 1 \v1
+
 descriptor 3 { value: $expression, writable: $boolean, enumerable: $boolean, configurable: $boolean }
 descriptor 2 { value: $expression }
 descriptor 2 { get() { $[method function]tick(); $statement*$] }, configurable: $boolean }
@@ -718,6 +815,8 @@ builtin 2 JSON.stringify($expression)
 builtin 1 JSON.stringify($object, $function)
 builtin 1 JSON.stringify($object, $array, $number)
 builtin 1 JSON.parse(JSON.stringify($object), $function)
+builtin 1 JSON.parse('$json')
+builtin 1 JSON.parse('$json', $function)
 builtin 1 Object.assign($object, $object, $object)
 builtin 1 Object.getOwnPropertyDescriptor($object, $key)
 builtin 1 Object.getOwnPropertyDescriptors(listable($object))

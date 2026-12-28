@@ -1,4 +1,3 @@
-import Ecma.Machine.Json
 import Ecma.Machine.Locals
 import Ecma.Machine.Prim.Run
 
@@ -347,14 +346,16 @@ def hasUseStrict (σ : M.Store) (tree : Ref) (n : ParseNode) : Except Fault Bool
   | .text s => .ok ((prologue (bodyItems n)).any fun (a, b) => isUseStrict (M.strSub s a b))
   | _ => badTest
 
-/-- Whether a code point is matched by a production of the lexical grammar: it is when the parser accepts a text
-of that code point alone for the nonterminal. -/
-def isMatchedBy (E : Env M) (cp nt : Nat) : Except Fault Bool :=
-  match E.prog.parser.parse nt 0 false (Prim.encode [cp]) with
-  | .ok _ => .ok true
-  | .error (.syntaxError _) => .ok false
-  | .error (.unsupported what) => .error (.unsupported what)
-  | .error .limit => .error (.limit n%"parser")
+/-- Whether a text of these code points is matched by a production: it is when the parser accepts it for the nonterminal. The
+parser takes UTF-16, in which two code points that are surrogates can look like one. -/
+def isMatchedBy (E : Env M) (cps : List Nat) (nt : Nat) : Except Fault Bool :=
+  match Prim.codePointsOf (Prim.encode cps) == cps with
+  | true => match E.prog.parser.parse nt 0 false (Prim.encode cps) with
+    | .ok _ => .ok true
+    | .error (.syntaxError _) => .ok false
+    | .error (.unsupported what) => .error (.unsupported what)
+    | .error .limit => .error (.limit n%"parser")
+  | false => .error (.unsupported n%"surrogate code points")
 
 /-- Whether a code point is there twice. -/
 def hasRepeated : List Nat → Bool
@@ -496,7 +497,7 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .canCreateDataBlock, [.math (.int (.ofNat n))] | .canCreateSharedDataBlock, [.math (.int (.ofNat n))] =>
     .ok (Prim.fitsBlock M n)
   | .isJsonText, [v] => match Prim.codePointsVal σ v with
-    | some cps => .ok (Json.isJsonText cps)
+    | some cps => isMatchedBy E cps n%"JSONText"
     | none => badTest
   | .isInTable, [.enum table, key] => match E.prog.tables.find? table with
     | some rows => Prim.isInRows E key σ rows
@@ -509,7 +510,7 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .productionMatches, _ => .ok true
   | .hasParameter, [.node _ (.node _ _ p _ _ _ _ _), .math (.int (.ofNat k))] =>
     .ok (Nat.beq (Nat.mod (Nat.div p (2 ^ k)) 2) 1)
-  | .isMatchedBy, [.math (.int (.ofNat cp)), .enum nt] => isMatchedBy E cp nt
+  | .isMatchedBy, [.math (.int (.ofNat cp)), .enum nt] => isMatchedBy E [cp] nt
   -- "any code unit other than …" for a String (§22.2.3.3).
   | .hasCodePointsOtherThan, [v, .list r] => match Prim.characterNumbers σ v, codePointsIn σ (M.elems σ r) with
     | some cps, some allowed => .ok (cps.any fun cp => !allowed.any (Nat.beq cp))

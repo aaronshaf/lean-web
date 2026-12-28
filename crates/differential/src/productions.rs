@@ -211,7 +211,7 @@ impl Productions {
             | Symbol::Lookahead(..)
             | Symbol::OnlyIf(_)
             | Symbol::Empty => 0,
-            Symbol::Terminal(_) | Symbol::Named(_) | Symbol::Prose(_) => 1,
+            Symbol::Terminal(_) | Symbol::Named(_) | Symbol::Prose(_) | Symbol::Interval(..) => 1,
             Symbol::ButNot(inner, _, _) => self.least_in(inner, outer),
             Symbol::Nonterminal(..) => {
                 let instance = self.instance(symbol, outer);
@@ -327,7 +327,7 @@ impl Productions {
                 None => out.push("a".to_string()),
             },
             Symbol::Named(name) => out.push(named(name).to_string()),
-            Symbol::Prose(_) => out.push("a".to_string()),
+            Symbol::Prose(_) | Symbol::Interval(..) => out.push("a".to_string()),
             Symbol::NoLineTerminator | Symbol::Lookahead(..) | Symbol::OnlyIf(_) | Symbol::Empty => {}
         }
     }

@@ -6,8 +6,9 @@
 //! notation draft [--edition <name>] [--write | --problems] <clause number or id> …
 //! ```
 //!
-//! `gen` writes the Lean of every edition of ECMA-262 that `spec-data/` has. With `--check` it writes
-//! nothing, and compares each transcription with the standard instead. With `--coverage` it lists
+//! `gen` writes the Lean of every edition of ECMA-262 that `spec-data/` has, and that of ECMA-404's grammar, which it takes
+//! from the standard's source (`json.rs`). With `--check` it writes nothing, and compares each transcription with the
+//! standard instead. With `--coverage` it lists
 //! what is not transcribed.
 //!
 //! `draft` reads clauses of the standard with the edition's phrasebook, and prints their notation,
@@ -24,6 +25,7 @@ mod corrections;
 mod draft;
 mod edition;
 mod file;
+mod json;
 mod layout;
 mod lean;
 mod lex;
@@ -96,6 +98,7 @@ fn run(args: &[String]) -> Result<bool> {
                     false => println!("{name}: not transcribed"),
                 }
             }
+            ok &= json::generate(&versions, flags.contains(&"--check"))?;
             Ok(ok)
         }
         "draft" => {

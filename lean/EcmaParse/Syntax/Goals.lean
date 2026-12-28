@@ -4,10 +4,10 @@ import EcmaParse.Grammar.Every
 /-!
 # The goal symbols that a program parses with
 
-An algorithm hands a text to the parser in two ways: “ParseText(_text_, |N|)” (§11.1.6), and “_cp_ is matched by
-|N|”. `Goals.all known P` finds the nonterminals of both in a whole program, with their parameters, and asks whether
-`known` holds of them, so that an edition can be checked to know them all (`Edition.knows`). One that it does not
-know stops a run as unsupported.
+An algorithm hands a text to the parser in three ways: “ParseText(_text_, |N|)” (§11.1.6), “_cp_ is matched by |N|”, and “… is a
+valid JSON text” (§25.5.2.1). `Goals.All known P` finds the nonterminals of all of them in a whole program, with their
+parameters, and asks whether `known` holds of them, so that an edition can be checked to know them all (`Edition.knows`). One that
+it does not know stops a run as unsupported.
 -/
 
 namespace EcmaParse.Goals
@@ -49,6 +49,7 @@ def cond : Cond → Bool
   | .implies c d => cond c && cond d
   | .exists_ _ e c | .forall_ _ e c | .existsOne _ e c => expr e && cond c
   | .pred .isMatchedBy es => symbols known es && exprs es
+  | .pred .isJsonText es => known n%"JSONText" 0 && exprs es
   | .pred _ es => exprs es
 def conds : List Cond → Bool
   | [] => true
