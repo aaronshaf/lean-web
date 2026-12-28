@@ -44,3 +44,10 @@ correction private-names-in-new-function
     if expr is a List of SyntaxError object then throw SyntaxError
   becomes
     if expr is a List of SyntaxError object or AllPrivateIdentifiersValid of body with (« ») is false or AllPrivateIdentifiersValid of parameters with (« ») is false then throw SyntaxError
+
+correction built-in-async-functions
+  in sec-builtincallorconstruct BuiltinCallOrConstruct
+  step 10.2.3
+    return Completion(result)
+  becomes
+    if result is a normal then return ReturnCompletion(result.[[Value]]) else return Completion(result)

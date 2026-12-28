@@ -45,3 +45,12 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **All three engines** throw a *SyntaxError* when the function is made, for a name in the body and for one in the parameters.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262's `built-ins/Function/private-identifiers-not-empty.js`, whose 2 runs fail without the correction and pass with it.
+
+### A built-in async function resolves with what it returns (ES2026 §10.3.3, step 10.b.iii)
+
+- **The reference**: a built-in async function hands its result on as a normal completion, and AsyncBlockStart resolves with *undefined* for one of those: only a return completion passes its value on. So `Array.fromAsync([1])` resolves with *undefined*.
+- **Here** ([built-in-async-functions](docs/spec-issues/built-in-async-functions.md)): BuiltinCallOrConstruct makes a return completion of a normal one first, as the standard has it since November 2026.
+- **Why**: read as written, no built-in async function could give a result.
+- **All three engines** resolve with the array.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262's `built-ins/Array/fromAsync`: 70 of its 194 runs fail without the correction and pass with it.

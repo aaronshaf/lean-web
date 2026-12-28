@@ -8,6 +8,7 @@ The transcription says what the standard says, word for word, and the semantics 
 |---|---|---|---|
 | [async-block-start-awaits](async-block-start-awaits.md) | §27.7.5.2 AsyncBlockStart | An assertion that is false for every async function that awaits | step 7 corrected |
 | [await-in-field-initializers](await-in-field-initializers.md) | §15.7 the production of `FieldDefinition` | `await` and `yield` are allowed in a field's initializer, whose function is neither async nor a generator | the text: accepted, and the run stops when an object is made |
+| [built-in-async-functions](built-in-async-functions.md) | §10.3.3 BuiltinCallOrConstruct | The promise of `Array.fromAsync` is resolved with *undefined* | step 10.b.iii corrected: with the array |
 | [duplicate-parameters-with-rest](duplicate-parameters-with-rest.md) | §15.1.1 early errors of parameter lists | The rule against a duplicate name is missing for lists with a rest parameter or a trailing comma | the rule added for them |
 | [iterator-tag-function-names](iterator-tag-function-names.md) | §27.1.3.3.14 `Iterator.prototype [ %Symbol.toStringTag% ]` | Two built-in functions whose *"name"* the text does not give | the name that the other such functions have |
 | [last-index-inside-a-pair](last-index-inside-a-pair.md) | §22.2.7.2 RegExpBuiltinExec | With `u` or `v`, a match that starts before the place its Record names | the text: a wrong index, or a stop at an assertion |
