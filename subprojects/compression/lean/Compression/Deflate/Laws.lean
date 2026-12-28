@@ -74,43 +74,44 @@ theorem steady_header (rules : Rules) : (header rules).Steady := by
   have := steady_dynamicCodes rules
   steady
 
-theorem steady_element (codes : Codes) (last : Bool) (history out : ByteArray) :
-    (element codes last history out).Steady := by
+theorem steady_element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (out : ByteArray) :
+    (element codes last history start out).Steady := by
   unfold element
   have := codes.literals.steady_read (ε := Error)
   have := codes.distances.steady_read (ε := Error)
   steady
 
-theorem steady_next (rules : Rules) (history : ByteArray) (s : State) (out : ByteArray) :
-    (next rules history s out).Steady := by
+theorem steady_next (rules : Rules) (history : ByteArray) (start : Nat) (s : State) (out : ByteArray) :
+    (next rules history start s out).Steady := by
   cases s <;> unfold next
   · exact steady_header rules
   · steady
-  · exact steady_element _ _ _ _
+  · exact steady_element _ _ _ _ _
 
 theorem eager_header (rules : Rules) : (header rules).Eager := by
   refine eager_bind (eager_number (by decide)) fun _ => ?_
   have := steady_dynamicCodes rules
   steady
 
-theorem eager_element (codes : Codes) (last : Bool) (history out : ByteArray) : (element codes last history out).Eager := by
+theorem eager_element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (out : ByteArray) :
+    (element codes last history start out).Eager := by
   refine eager_bind codes.literals.eager_read fun _ => ?_
   have := codes.distances.steady_read (ε := Error)
   steady
 
 /-- Every element takes a bit at least. -/
-theorem eager_next (rules : Rules) (history : ByteArray) (s : State) (out : ByteArray) :
-    (next rules history s out).Eager := by
+theorem eager_next (rules : Rules) (history : ByteArray) (start : Nat) (s : State) (out : ByteArray) :
+    (next rules history start s out).Eager := by
   cases s <;> unfold next
   · exact eager_header rules
   · exact eager_bind (eager_number (by decide)) fun _ => by steady
-  · exact eager_element _ _ _ _
+  · exact eager_element _ _ _ _ _
 
 theorem lawful (rules : Rules) (history : ByteArray) : (format rules history).Lawful where
-  steady := steady_next rules history
+  steady := steady_next rules history 0
   budget {s out data pos p s' pos'} hp h := by
-    have := eager_next rules history s out h
-    have := (steady_next rules history s out).inside hp h
+    have := eager_next rules history 0 s out h
+    have := (steady_next rules history 0 s out).inside hp h
     show 8 * data.size - pos' < 8 * data.size - pos
     omega
 

@@ -5,7 +5,7 @@ import Compression.Output
 
 For a format whose readers are steady and whose elements come to an end (`Format.Lawful`), whatever the input is:
 
-* a decoder is `Faithful` to its streams (spec 062 FR4): what is decoded is exactly the bytes that are used,
+* a decoder is `Faithful` to its streams, or `FaithfulToFiles` (spec 062 FR4): what is decoded is exactly the bytes that are used,
   an error stays one whatever follows, and when more input follows, a decoder can go on from where it stopped;
 * and it `Obeys` its limits (spec 062 FR2): each stops a stream that says or asks for more, and no other one.
 -/
@@ -243,8 +243,8 @@ theorem decode_extract (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd 
   refine decode_same hF hd ?_
   rw [ByteArray.extract_extract, Nat.zero_add, Nat.zero_add, Nat.min_self]
 
-/-- What spec 062 FR4 and FR12 ask of input that comes in pieces: a run that stopped for want of it goes on where it stopped,
-and gives what a run over all of it gives. -/
+/-- What spec 062 FR4 and FR12 ask of input that comes in pieces: a run that stopped for want of it goes on where it stopped, and
+gives what a run over all of it gives. -/
 def Resumes (F : Format σ ε) : Prop := ∀ data more limits,
   F.runFrom limits (data ++ more) 0 .empty F.start = (F.runFrom limits data 0 .empty F.start).goOn F limits (data ++ more)
 
@@ -446,6 +446,108 @@ theorem obeys_asked (hF : F.Lawful) (hs : F.SaysWindow) (limits : Limits) :
         · unfold Limits.refuses at hw
           rw [hm, Option.any_some, decide_eq_false_iff_not] at hw
           exact absurd hlt hw
+
+/-! ## Files of streams -/
+
+/-- That a format goes on after each stream: a run over it ends with its input, or at an error or a limit, and not by itself. -/
+def GoesOn (F : Format σ ε) : Prop := ∀ {s out data pos p pos'}, F.next s out data pos ≠ .ok (.last p) pos'
+
+theorem runFrom_goes_on (hF : F.Lawful) (hg : F.GoesOn) (limits : Limits) (data : ByteArray) {pos : Nat}
+    (hp : pos ≤ 8 * data.size) (out : ByteArray) (s : σ) : (F.runFrom limits data pos out s).why ≠ .done := by
+  refine runFrom_induction hF limits data (P := fun pos out s => (F.runFrom limits data pos out s).why ≠ .done)
+    (fun pos out s hp ih => ?_) hp out s
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn]; nofun
+  | error e => rw [runFrom_error hn]; nofun
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l => rw [runFrom_limit hn hl]; nofun
+    | none =>
+      cases element with
+      | last p => exact absurd hn hg
+      | more p s' =>
+        cases hw : limits.refuses (F.window s') with
+        | true => rw [runFrom_window hn hl hw]; nofun
+        | false => rw [runFrom_step hF hp hn hl hw]; exact ih p s' pos' hn hl hw
+
+/-- What spec 062 FR4 asks of a decoder of files, where what follows a stream is another one. -/
+structure FaithfulToFiles (limits : Limits) (decode : ByteArray → Decoded ε) : Prop where
+  /-- A file that is taken is used whole. -/
+  whole : ∀ {data}, (decode data).ended = .done → (decode data).used = data.size
+  /-- One that is refused is refused whatever follows it, with the same error. -/
+  refused : ∀ {data more e}, (decode data).ended = .error e → decode (data ++ more) = decode data
+  /-- The output for the beginning of an input is the beginning of its output, -/
+  grows : ∀ data more, ∃ bs, (decode (data ++ more)).output = (decode data).output ++ bs
+  /-- and inside of the limits. -/
+  allows : ∀ data, limits.Allows (decode data).used (decode data).output.size
+  /-- What is used is a part of the input. -/
+  used : ∀ data, (decode data).used ≤ data.size
+
+/-- How a file ends, by the run over it. -/
+theorem decodeAll_ended (F : Format σ ε) (isBetween : σ → Bool) (data : ByteArray) (limits : Limits) :
+    (F.decodeAll isBetween data limits).ended = .done ∧ (F.runFrom limits data 0 .empty F.start).why = .needsInput ∧
+      (F.runFrom limits data 0 .empty F.start).pos = 8 * data.size ∨
+    (F.decodeAll isBetween data limits).ended = (F.runFrom limits data 0 .empty F.start).why := by
+  unfold decodeAll
+  generalize F.runFrom limits data 0 .empty F.start = stop
+  obtain ⟨why, pos, out, state⟩ := stop
+  cases why with
+  | needsInput =>
+    dsimp only
+    split
+    · next h =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      exact .inl ⟨rfl, rfl, h.2⟩
+    · exact .inr rfl
+  | done | error | limit => exact .inr rfl
+
+/-- spec 062 FR4: every lawful format that goes on after its streams has a faithful decoder of files. -/
+theorem faithful_to_files (hF : F.Lawful) (hg : F.GoesOn) (isBetween : σ → Bool) (limits : Limits) :
+    FaithfulToFiles limits (F.decodeAll isBetween · limits) where
+  whole {data} h := by
+    rcases F.decodeAll_ended isBetween data limits with ⟨_, _, hp⟩ | he
+    · show ((F.runFrom limits data 0 .empty F.start).pos + 7) / 8 = _
+      omega
+    · exact absurd (he.symm.trans h) (runFrom_goes_on hF hg limits data (Nat.zero_le _) _ _)
+  refused {data more e} h := by
+    rcases F.decodeAll_ended isBetween data limits with ⟨hd, _⟩ | he
+    · exact absurd (hd.symm.trans h) nofun
+    · have hw := he.symm.trans h
+      have hm := decode_more hF data more limits
+      unfold Stop.goOn at hm
+      rw [hw] at hm
+      show F.decodeAll isBetween (data ++ more) limits = F.decodeAll isBetween data limits
+      unfold decodeAll
+      simp only [hm, hw]
+  grows data more := decode_grows hF data more limits
+  allows data := decode_allows hF data limits
+  used data := decode_used hF data limits
+
+/-- spec 062 FR2: a file obeys limits that are those of all of it, when its streams do not say their window. -/
+theorem obeys_in_files (hF : F.Lawful) (hw : ∀ s, F.window s = 0) (isBetween : σ → Bool) (limits : Limits) :
+    Obeys limits (fun _ => 0) (F.decodeAll isBetween · limits) (F.decodeAll isBetween ·) := by
+  have all := obeys hF hw limits
+  -- The one ends at a limit when the run does.
+  have limit {data l} (h : (F.decodeAll isBetween data limits).ended = .limit l) : (F.decode data limits).ended = .limit l := by
+    rcases F.decodeAll_ended isBetween data limits with ⟨hd, _⟩ | he
+    · exact absurd (hd.symm.trans h) nofun
+    · exact he.symm.trans h
+  refine ⟨fun h => all.output (limit h), fun h => all.ratio (limit h), fun {data} => ?_, all.cut, fun {data} h => ?_⟩
+  · exact ⟨fun h => all.window.1 (limit h), fun ⟨n, _, h⟩ => absurd h (Nat.not_lt_zero n)⟩
+  · have free l : (F.decode data limits).ended ≠ .limit l := by
+      rcases F.decodeAll_ended isBetween data limits with ⟨_, hn, _⟩ | he
+      · exact fun h => nomatch hn.symm.trans h
+      · exact fun hl => h l (he.trans hl)
+    have key := runFrom_limits hF limits data (Nat.zero_le _) .empty F.start
+      ⟨fun _ _ => Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
+    unfold EndsAtLimits at key
+    have : F.runFrom {} data 0 .empty F.start = F.runFrom limits data 0 .empty F.start := by
+      cases hw : (F.runFrom limits data 0 .empty F.start).why with
+      | limit l => exact absurd hw (free l)
+      | done | needsInput | error => rw [hw] at key; exact key
+    show F.decodeAll isBetween data {} = F.decodeAll isBetween data limits
+    unfold decodeAll
+    rw [this]
 
 /-- An error that no element is in the states that a run can get to is not how the run ends. -/
 theorem decode_ne_error (hF : F.Lawful) {I : σ → Prop} {e : ε} (start : I F.start)

@@ -142,7 +142,9 @@ theorem gzip_files :
     Gzip.decodeFile (member ++ member) = ⟨hello ++ hello, 50, .done⟩ ∧
     Gzip.decode (member ++ member) = ⟨hello, 25, .done⟩ ∧
     (Gzip.decodeFile (member ++ hello)).ended = .error .identification ∧
-    Gzip.decodeFile (member ++ member) { output := some 7 } = ⟨hello ++ ⟨#[0x48, 0x65]⟩, 50, .limit .output⟩ := by
+    -- The limit is reached in the second member, where one alone reaches a limit of 2 bytes.
+    Gzip.decodeFile (member ++ member) { output := some 7 } = ⟨hello ++ ⟨#[0x48, 0x65]⟩, 25 + 14, .limit .output⟩ ∧
+    Gzip.decode member { output := some 2 } = ⟨⟨#[0x48, 0x65]⟩, 14, .limit .output⟩ := by
   decide +kernel
 
 /-- spec 062 FR18: the check values of "123456789", which the catalogues of checksums give, and those of nothing. -/

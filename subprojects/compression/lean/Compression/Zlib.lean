@@ -62,7 +62,7 @@ def trailer (out : ByteArray) : Reader Error (Next State) := do
 def next (rules : Deflate.Rules) (dictionaries : List ByteArray) : State → (out : ByteArray) → Reader Error (Next State)
   | .header, _ => header dictionaries
   | .body window dictionary s, out => do
-    return (← (Deflate.next rules dictionary s out).within .deflate).inside (.body window dictionary) .trailer
+    return (← (Deflate.next rules dictionary 0 s out).within .deflate).inside (.body window dictionary) .trailer
   | .trailer, out => trailer out
 
 /-- zlib streams. -/
@@ -90,7 +90,7 @@ theorem steady_next (rules : Deflate.Rules) (dictionaries : List ByteArray) (s :
   · unfold header
     steady
   · next window dictionary s =>
-    have := steady_within (f := Error.deflate) (Deflate.steady_next rules dictionary s out)
+    have := steady_within (f := Error.deflate) (Deflate.steady_next rules dictionary 0 s out)
     steady
   · unfold trailer
     steady
@@ -101,7 +101,7 @@ theorem eager_next (rules : Deflate.Rules) (dictionaries : List ByteArray) (s : 
   · refine eager_bind (eager_number (by decide)) fun _ => ?_
     steady
   · next window dictionary s =>
-    refine eager_bind (eager_within (Deflate.eager_next rules dictionary s out)) fun _ => ?_
+    refine eager_bind (eager_within (Deflate.eager_next rules dictionary 0 s out)) fun _ => ?_
     steady
   · intro data pos a pos' h
     obtain ⟨_, mid, h1, h2⟩ := bind_ok h

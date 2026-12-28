@@ -186,8 +186,8 @@ def header (rules : Rules) : Reader Error (Next State) := do
 (§3.1.1). §3.2.5 says "most-significant bit first, e.g., bits 1110 represent the value 14", which zlib does not do either (erratum
 7764, reported and not verified). "A distance cannot refer past the beginning of the output stream. (An application using a
 preset dictionary might discard part of the output stream; a distance can refer to that part of the output stream anyway)"
-(§3.2.3): that part is `history`. -/
-def element (codes : Codes) (last : Bool) (history out : ByteArray) : Reader Error (Next State) := do
+(§3.2.3): that part is `history`. The stream's own output is what `out` has from `start` on. -/
+def element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (out : ByteArray) : Reader Error (Next State) := do
   let some value ← codes.literals.read | .fail .literalCode
   if value < 256 then pure (.more (.byte value.toUInt8) (.coded codes last))
   else if value = 256 then pure (endOfBlock last .nothing)
@@ -197,25 +197,26 @@ def element (codes : Codes) (last : Bool) (history out : ByteArray) : Reader Err
     let some code ← codes.distances.read | .fail .distanceCode
     let some (first, more) := distanceOf code | .fail .distanceCode
     let distance ← .number more
-    if first + distance ≤ out.size then pure (.more (.copy (base + length) (first + distance)) (.coded codes last))
-    else if first + distance ≤ history.size + out.size then
-      pure (.more (.bytes (copyFrom history out 0 (first + distance) (base + length) .empty)) (.coded codes last))
+    let decoded := out.size - start
+    if first + distance ≤ decoded then pure (.more (.copy (base + length) (first + distance)) (.coded codes last))
+    else if first + distance ≤ history.size + decoded then
+      pure (.more (.bytes (copyFrom history out start (first + distance) (base + length) .empty)) (.coded codes last))
     else .fail .distanceTooFar
 
-/-- The next element of a stream. -/
-def next (rules : Rules) (history : ByteArray) : State → (out : ByteArray) → Reader Error (Next State)
+/-- The next element of a stream, whose output is what `out` has from `start` on. -/
+def next (rules : Rules) (history : ByteArray) (start : Nat) : State → (out : ByteArray) → Reader Error (Next State)
   | .header, _ => header rules
   | .stored more last, _ => do
     let b ← .number 8
     match more with
     | 0 => pure (endOfBlock last (.byte b.toUInt8))
     | more + 1 => pure (.more (.byte b.toUInt8) (.stored more last))
-  | .coded codes last, out => element codes last history out
+  | .coded codes last, out => element codes last history start out
 
 /-- DEFLATE streams, after a text that both sides know. -/
 @[inline] def format (rules : Rules) (history : ByteArray) : Format State Error where
   start := .header
-  next := next rules history
+  next := next rules history 0
   budget left _ := left
 
 /-- What a DEFLATE stream decodes to. -/

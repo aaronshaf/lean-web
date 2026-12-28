@@ -1,11 +1,12 @@
 import Compression.Deflate.Laws
+import Compression.Gzip
 import Compression.Zlib
 
 /-!
 # Decoders that are wrong, and the statements that refuse them (spec 005 FR13)
 
-A theorem about a decoder is worth what its statement refuses. Each decoder here differs from DEFLATE's or zlib's in one thing, and
-breaks one of the statements that are proved of the decoders of `Compression`.
+A theorem about a decoder is worth what its statement refuses. Each decoder here differs from DEFLATE's, zlib's or gzip's in one
+thing, and breaks one of the statements that are proved of the decoders of `Compression`.
 -/
 
 namespace Compression.WrongTest
@@ -77,7 +78,7 @@ def boundTooSmall : Format Deflate.State Error := { Deflate.format .standard .em
 def waitsForAll : Format Deflate.State Error :=
   { Deflate.format .standard .empty with
     next := fun s out data pos =>
-      if data.size < stream.size then .error .storedLengths else Deflate.next .standard .empty s out data pos }
+      if data.size < stream.size then .error .storedLengths else Deflate.next .standard .empty 0 s out data pos }
 
 /-- spec 005 FR13, spec 062 FR2, FR4, FR12: what every theorem about formats asks of them is not so of these, nor what follows
 from it. The one stops for want of steps, and the other does not go on when more input comes. And lengths take a step each. -/
@@ -162,5 +163,36 @@ theorem wrong_limits_are_refused :
     cases hn
     rw [asked] at hlt
     exact absurd hlt (Nat.lt_irrefl _)
+
+/-! ## Files -/
+
+/-- gzip files as they were decoded here first: each member is held to the limits by itself. -/
+def holdsEachMember (data : ByteArray) (limits : Limits) : Decoded Gzip.Error :=
+  let first := Gzip.decode data limits
+  if first.ended = .done then
+    let second := Gzip.decode (data.extract first.used data.size) limits
+    ⟨first.output ++ second.output, first.used + second.used, second.ended⟩
+  else first
+
+/-- spec 005 FR13, spec 062 FR2: a file is stopped by the limits of all of it, and not by those of one member. -/
+theorem members_with_limits_of_their_own_are_refused :
+    ObeysLimits (fun _ => 0) (fun data limits => Gzip.decodeFile data limits) ∧ ¬ ObeysLimits (fun _ => 0) holdsEachMember := by
+  refine ⟨fun limits => Gzip.gzip_files_obey limits .standard, fun h => ?_⟩
+  -- A member of nothing, and the beginning of one that gives 259 bytes of the 14 that it has.
+  let head : ByteArray := ⟨#[0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF]⟩
+  let file := head ++ ⟨#[3, 0, 0, 0, 0, 0, 0, 0, 0, 0]⟩ ++ head ++ ⟨#[0x4B, 0x1C, 0x05, 0x00]⟩
+  obtain ⟨r, hr, hs, _⟩ := (h { ratio := some 2 }).ratio (data := file) (by decide +kernel)
+  cases hr
+  exact absurd hs (by decide +kernel)
+
+/-- spec 005 FR13, spec 062 FR4: a file is all of the input, and not only its first member; and one that ends in a member is
+none. -/
+theorem wrong_files_are_refused :
+    ¬ Format.FaithfulToFiles {} (Gzip.decode ·) ∧
+    ¬ Format.FaithfulToFiles {} fun data => ({ Gzip.decodeFile data with ended := .done } : Decoded Gzip.Error) := by
+  let member : ByteArray := ⟨#[0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]⟩
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · exact absurd (h.whole (data := member ++ member) (by decide +kernel)) (by decide +kernel)
+  · exact absurd (h.whole (data := member.push 0x1F) (by decide +kernel)) (by decide +kernel)
 
 end Compression.WrongTest

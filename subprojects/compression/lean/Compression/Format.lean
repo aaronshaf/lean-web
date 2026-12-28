@@ -198,6 +198,16 @@ deriving DecidableEq
   let stop := F.runFrom limits data 0 .empty F.start
   ⟨stop.out, (stop.pos + 7) / 8, stop.why⟩
 
+/-- What a file decodes to that has one stream or more, one after the other, for a format that goes on after each. `isBetween`
+says of a state that no stream has begun in it. The file ends where a stream ends and nothing follows. -/
+@[specialize] def Format.decodeAll (F : Format σ ε) (isBetween : σ → Bool) (data : ByteArray) (limits : Limits := {}) :
+    Decoded ε :=
+  let stop := F.runFrom limits data 0 .empty F.start
+  let isWhole := match stop.why with
+    | .needsInput => isBetween stop.state && 0 < stop.pos && stop.pos = 8 * data.size
+    | _ => false
+  ⟨stop.out, (stop.pos + 7) / 8, if isWhole then .done else stop.why⟩
+
 /-- The output of a stream that takes all of its input, and `none` for anything else. -/
 def Decoded.whole? (data : ByteArray) (d : Decoded ε) : Option ByteArray :=
   match d.ended with
