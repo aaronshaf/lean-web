@@ -65,7 +65,7 @@ def aesCtr (r : Json) : Answer := do
   let (cipher, m, counter, text) := (← aesOf r, ← nat r "bits", ← blockOf r "counter", ← bytes r "text")
   let out := match nat? r "length" with
     | none => Ctr.apply cipher m counter text
-    | some length => (Ctr.applyBits cipher m counter (firstBits text length)).map Bits.bytes
+    | some length => (Ctr.applyBits cipher m counter (Bits.first length text)).map Bits.bytes
   return value? "text" out "a counter of no length, or more blocks than it counts"
 
 /-- An algorithm for authenticated encryption, in the two directions. The vectors have the tag apart. -/

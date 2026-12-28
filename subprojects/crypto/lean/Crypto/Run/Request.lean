@@ -26,12 +26,9 @@ def nat? (r : Json) (name : String) : Option Nat := (r.field? name).bind Json.na
 /-- Whether a field is there and true. -/
 def flag (r : Json) (name : String) : Bool := r.field? name == some (.bool true)
 
-/-- The first `length` bits of a string of bytes. -/
-def firstBits (bytes : ByteArray) (length : Nat) : Bits := ⟨bytes.extract 0 ((length + 7) / 8), (8 - length % 8) % 8⟩
-
 /-- The hash functions by name: on whole bytes, and on the first bits of a message. -/
 def hashes : List (String × Hash × (ByteArray → (length : Nat) → ByteArray)) :=
-  let onBits := fun (digest : Bits → ByteArray) (message : ByteArray) (length : Nat) => digest (firstBits message length)
+  let onBits := fun (digest : Bits → ByteArray) (message : ByteArray) (length : Nat) => digest (Bits.first length message)
   [("MD4", .md4, onBits Md4.digest), ("MD5", .md5, onBits Md5.digest), ("SHA-1", .sha1, onBits Sha1.digest),
    ("SHA-224", .sha224, onBits Sha2.digest224), ("SHA-256", .sha256, onBits Sha2.digest256),
    ("SHA-384", .sha384, onBits Sha2.digest384), ("SHA-512", .sha512, onBits Sha2.digest512),
