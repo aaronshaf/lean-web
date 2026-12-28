@@ -25,6 +25,7 @@ Compression.Zlib.decode data { output := some 1_000_000 }
 | zlib (RFC 1950) | `Compression.Zlib` | `Zlib.decode`, with preset dictionaries |
 | gzip (RFC 1952) | `Compression.Gzip` | `Gzip.decode` for one member, `Gzip.decodeFile` for all of a file |
 | Brotli (RFC 7932) | `Compression.Brotli.Stream` | `Brotli.decode`, with the LZ77 dictionary and, by a rule, the large windows of RFC 9841 |
+| LZW as GIF has it (GIF89a, appendix F) | `Compression.Lzw.Expand` | `Lzw.decode`, with the minimum code size of an image, the codes of its data sub-blocks, put together, and how many values it has; `Lzw.expand` gives the table too, which the next image of a file begins with in Firefox |
 | CRC-32, Adler-32 | `Compression.Crc32`, `Compression.Adler32` | `of`, and `update` for the next piece |
 
 `{ window := some n }` refuses a stream that asks for a window of more than `n` bytes. Brotli's static dictionary, its transformations and its context tables are written by `cargo xtask gen` from the text of RFC 7932 into `Compression/Gen/`, and checked against the check values that the text gives.
@@ -54,6 +55,12 @@ A decoder has to do something with every input, and the standards do not always 
 | RFC 7932 §9.3, more literals than MLEN has | The stream is invalid | Found when the command is read, before its literals. The reference decoder does so when it has to give out what it has, and otherwise after the literals, or at another error in them |
 | RFC 9841 §3.2, a copy that goes over the end of the LZ77 dictionary | It “continues to copy […] from the regular LZ77 window starting at the beginning” | `Rules.standard` does so. `Rules.reference` refuses it, as the reference decoder does |
 | RFC 9841 §6, a distance symbol that stands for too much | It may not be in the alphabet | `Rules.shared` leaves it out. `Rules.referenceLarge` leaves out all that differ from it only in their postfix, as the reference decoder does: of the 64 pairs of NPOSTFIX and NDIRECT that is another alphabet for 3 and 32 |
+| GIF89a, appendix F, the minimum code size | “the minimum number of bits required to represent the set of actual pixel values”, at least 2 | `Rules.standard` takes 2 to 8. Chromium's decoder takes 0 to 8, Firefox's 0 to 12, WebKit's 0 to 11, and below 2 their codes get longer at other places than those of a size of 2 and more |
+| GIF89a, appendix F, a code above the next one that the table will have | Nothing | An error, `unknownCode`, as in Chromium. Firefox and WebKit take it for that next one |
+| GIF89a, appendix F, a first code that is no value | Nothing | An error, `firstCode`, as in Chromium. In Firefox and WebKit it stands for the last value of the entry that it had before the Clear code. In WebKit those are zeros when an image begins. In Firefox they are what the images before in the same file left, and zeros in the first |
+| GIF89a, appendix F, the code before an entry that was not made since the Clear code | Nothing | Such an entry is not reached. In Firefox and WebKit it is, by a first code that is no value: the codes before it are what the images before left in Firefox, and in WebKit whatever its memory had |
+| GIF89a, appendix F, no Clear code at the beginning | Encoders “should output” one | Not needed, as in all three |
+| GIF89a, appendix F, the end of the data before End of Information | It “must be the last code output by the encoder” | More input is asked for, and what an image makes of it is the image's. All three show what was decoded |
 
 ## Checking
 
@@ -74,4 +81,4 @@ cargo xtask conformance compression/words
 cargo xtask differential compression/node
 ```
 
-`vectors` are streams that others publish with what is right: those of zlib's and Brotli's own tests. `encoders` are streams that the encoders of the pinned Node write, at every level, with every other setting at one or two levels, and with each kind of flush. `corpora` are the same for the texts of Brotli's tests; the one with more than a megabyte, `bb.binast`, only has every level and every large window. `words` is every word of Brotli's static dictionary with each of its 121 transformations. The comparison writes streams of its own, damages them, and asks Node's decoders and these how they end, after which byte, and with what output; it keeps what differs in `target/differential/compression/node/`, for `--case`. `crates/compression-tests/` has all of them, and `crates/compression-tables/` writes the generated tables.
+`vectors` are streams that others publish with what is right: those of zlib's, Brotli's and Wuffs' own tests. `encoders` are streams that the encoders of the pinned Node write, at every level, with every other setting at one or two levels, and with each kind of flush. `corpora` are the same for the texts of Brotli's tests; the one with more than a megabyte, `bb.binast`, only has every level and every large window. `words` is every word of Brotli's static dictionary with each of its 121 transformations. The comparison writes streams of its own, damages them, and asks Node's decoders and these how they end, after which byte, and with what output; it keeps what differs in `target/differential/compression/node/`, for `--case`. `crates/compression-tests/` has all of them, and `crates/compression-tables/` writes the generated tables.

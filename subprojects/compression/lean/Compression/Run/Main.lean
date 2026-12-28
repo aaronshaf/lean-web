@@ -1,5 +1,6 @@
 import Compression.Brotli.Stream
 import Compression.Gzip
+import Compression.Lzw.Expand
 import Compression.Zlib
 import Protocol.Batch
 
@@ -9,7 +10,9 @@ import Protocol.Batch
 `lean-web-compression` answers a line of JSON for each line of JSON:
 
 * it is asked `{"format": …, "data": "<hexadecimal digits>"}`, and may be told `"rules": "reference"`, where the text and the
-  reference decoder are not the same, `"dictionary": "<digits>"`, and the limits `"output": <bytes>` and `"window": <bytes>`;
+  reference decoder are not the same, `"dictionary": "<digits>"`, and the limits `"output": <bytes>` and `"window": <bytes>`. LZW
+  has no reference decoder, and takes the rules `"wuffs"`, `"firefox"` and `"webkit"`; the minimum code size of an image is its
+  `"size"`;
 * it answers `{"ended": …, "used": …, "seen": …, "size": …, "crc32": …}`: how the run ended (`done`, `needsInput`, `limit.` and
   its name, `error.` and its name), how many bytes were used, how many it takes to see that end, and the size and the CRC-32 of
   the output. With `"crc64": true` it gives the CRC-64 too, which the names of some published streams have.
@@ -73,10 +76,14 @@ def respond (request : Json) : Except String (IO Json) := do
   let data ← request.get "data" Json.hex?
   let limits : Limits := { output := ← optional "output" Json.nat? request, window := ← optional "window" Json.nat? request }
   let dictionary ← optional "dictionary" Json.hex? request
-  let isReference ← match ← optional "rules" Json.str? request with
-    | none | some "standard" => pure false
-    | some "reference" => pure true
-    | some other => .error s!"no rules `{other}`"
+  let named := (← optional "rules" Json.str? request).getD "standard"
+  let lzw ← match named with
+    | "wuffs" => pure Lzw.Rules.wuffs
+    | "firefox" => pure Lzw.Rules.firefox
+    | "webkit" => pure Lzw.Rules.webkit
+    | "standard" | "reference" => pure Lzw.Rules.standard
+    | other => .error s!"no rules `{other}`"
+  let isReference := named == "reference"
   let rules : Deflate.Rules := if isReference then .zlib else .standard
   let hasCrc64 := (request.field? "crc64").isSome
   let answer {ε : Type} [Repr ε] (decode : ByteArray → Decoded ε) : Except String (IO Json) :=
@@ -89,6 +96,9 @@ def respond (request : Json) : Except String (IO Json) := do
   | "brotli" => answer (Brotli.decode · limits (if isReference then .reference else .standard) (dictionary.getD .empty))
   | "brotli-large" =>
     answer (Brotli.decode · limits (if isReference then .referenceLarge else .shared) (dictionary.getD .empty))
+  | "lzw" =>
+    let size ← request.get "size" Json.nat?
+    answer (Lzw.decode size · limits lzw)
   | _ => return pure (Protocol.unsupported format)
 
 end Compression.Run
