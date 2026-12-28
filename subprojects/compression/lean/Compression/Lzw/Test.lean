@@ -100,6 +100,21 @@ theorem memory_leads_on :
     ending codes .firefox (memory := memory) = (.done, [9, 3, 9, 6]) := by
   decide +kernel
 
+/-- spec 062 FR2, FR13: the longest series in Firefox and WebKit, whose codes are all of the places that there are: 4,096
+entries, each of which leads to the next one, and a value. When the first value of the code before comes after them, one of them
+is too many. -/
+def series_through_every_place : Bool :=
+  let table : Table := ((List.range 4097).map fun c => ⟨if c = 4096 then 0 else c + 1, c.toUInt8⟩).toArray
+  let size (before code : Nat) : Option Nat :=
+    let s : State := { table, entry := none, next := 4000, size := 11, mask := 4095, before := some (before, 7) }
+    match next .webkit 0 s (stream [(code, 12), (0, 4)]) 0 with
+    | .ok (.more p _) _ => some p.size
+    | _ => none
+  -- By code 3 up to the end; by the code before, which is 3 or 1, and once more its first value.
+  size 0 3 == some 4095 && size 3 4001 == some 4096 && size 2 4001 == some 4097 && size 1 4001 == none
+
+#guard series_through_every_place
+
 /-- spec 062 FR1, FR2: when an image has all of its values, what follows is not looked at, and a series that has too many is
 cut. -/
 theorem an_image_ends_with_its_last_value :

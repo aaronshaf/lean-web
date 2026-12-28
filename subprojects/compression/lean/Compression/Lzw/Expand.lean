@@ -113,7 +113,7 @@ def readCode (width mask : Nat) : Reader Error Nat := fun data pos =>
   | .error e => .error e
 
 /-- The values that a code stands for, before the ones in `after`. There are at most as many as there are places: more come only
-from codes that lead to one another, and `fuel` ends that. -/
+from codes that lead to one another, and `fuel` ends that (`a_series_ends_within_its_places`). -/
 def seriesOf (table : Table) (size : Nat) : (fuel code : Nat) → (after : List UInt8) → Option (List UInt8)
   | 0, _, _ => none
   | fuel + 1, code, after =>
@@ -144,7 +144,8 @@ def State.settle (s : State) : State :=
 
 /-- The next code, for a minimum code size. "The Clear code can appear at any point in the image data stream", and at the End of
 Information code "LZW processing terminates". A decoder is one entry behind the encoder, so a code may stand for the entry that
-it makes itself: the values of the code before, and the first of them again. -/
+it makes itself: the values of the code before, and the first of them again. Firefox and WebKit have as much room for the values
+of a code as they have places for codes, so there may be one fewer before that first one. -/
 def next (rules : Rules) (size : Nat) (s : State) : Reader Error (Next State) := do
   let code ← readCode (s.size + 1) s.mask
   if code = clearCode size then pure (.more .nothing (.new size s.table))

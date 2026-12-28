@@ -359,6 +359,113 @@ theorem no_series_is_endless {rules : Rules} (hr : rules.goesOn = false) (hm : r
     · rw [less h]; exact all
     · rw [(more h).1]; nofun
 
+/-! ## Series that end -/
+
+/-- That the series of a code has `count` codes, each before the last one with an entry that leads to the next, and the last one
+a value. -/
+inductive Ends (table : Table) (size : Nat) : (count code : Nat) → Prop where
+  | value {code} : code < clearCode size → Ends table size 1 code
+  | entry {count code} : clearCode size ≤ code → code < places → Ends table size count (table.entry code).before →
+      Ends table size (count + 1) code
+
+theorem Ends.unique {table : Table} {size count count' code : Nat} (h : Ends table size count code)
+    (h' : Ends table size count' code) : count = count' := by
+  induction h generalizing count' with
+  | value hv => cases h' with
+    | value => rfl
+    | entry hc => omega
+  | entry hc _ _ ih => cases h' with
+    | value hv => omega
+    | entry _ _ h' => rw [ih h']
+
+/-- The codes of such a series are all different: one that came again would go on as it did before. -/
+theorem Ends.codes {table : Table} {size count code : Nat} (h : Ends table size count code) :
+    ∃ codes : List Nat, codes.length = count ∧ codes.Nodup ∧ ∀ c ∈ codes, (c < places ∨ c < clearCode size ∧ count = 1) ∧
+      ∃ left ≤ count, Ends table size left c := by
+  induction h with
+  | @value code hv =>
+    refine ⟨[code], rfl, List.pairwise_singleton _ _, fun c hc => ?_⟩
+    obtain rfl := List.mem_singleton.1 hc
+    exact ⟨.inr ⟨hv, rfl⟩, 1, Nat.le_refl _, .value hv⟩
+  | @entry count code hc hp h ih =>
+    obtain ⟨codes, hl, hn, hall⟩ := ih
+    refine ⟨code :: codes, by rw [List.length_cons, hl], List.nodup_cons.2 ⟨fun hm => ?_, hn⟩, fun c hm => ?_⟩
+    · obtain ⟨_, left, hle, hleft⟩ := hall code hm
+      have := hleft.unique (.entry hc hp h)
+      omega
+    · rcases List.mem_cons.1 hm with rfl | hm
+      · exact ⟨.inl hp, _, Nat.le_refl _, .entry hc hp h⟩
+      · obtain ⟨hc', left, hle, hleft⟩ := hall c hm
+        refine ⟨.inl ?_, left, by omega, hleft⟩
+        rcases hc' with hc' | ⟨hc', _⟩ <;> omega
+
+theorem Ends.count_le {table : Table} {size count code : Nat} (h : Ends table size count code) : count ≤ places := by
+  obtain ⟨codes, hl, hn, hall⟩ := h.codes
+  by_cases h1 : count = 1
+  · rw [h1]; decide
+  · have := hn.length_le_of_subset (l₂ := List.range places) fun c hc => List.mem_range.2 <| by
+      rcases (hall c hc).1 with h | ⟨_, h⟩
+      · exact h
+      · exact absurd h h1
+    rwa [hl, List.length_range] at this
+
+theorem ends_of_seriesOf {table : Table} {size : Nat} {s : List UInt8} : ∀ {fuel code : Nat} {after : List UInt8},
+    seriesOf table size fuel code after = some s → ∃ count, Ends table size count code
+  | 0, _, _, h => by cases h
+  | fuel + 1, code, after, h => by
+    unfold seriesOf at h
+    split at h
+    · next hv => exact ⟨1, .value hv⟩
+    split at h
+    · next hv hp =>
+      obtain ⟨count, hc⟩ := ends_of_seriesOf h
+      exact ⟨count + 1, .entry (by omega) hp hc⟩
+    · cases h
+
+theorem seriesOf_of_ends {table : Table} {size count code : Nat} (h : Ends table size count code) :
+    ∀ {fuel fuel' : Nat} (after : List UInt8), count ≤ fuel → count ≤ fuel' →
+      seriesOf table size fuel code after = seriesOf table size fuel' code after := by
+  induction h with
+  | value hv =>
+    intro fuel fuel' after h1 h2
+    obtain ⟨fuel, rfl⟩ : ∃ n, fuel = n + 1 := ⟨fuel - 1, by omega⟩
+    obtain ⟨fuel', rfl⟩ : ∃ n, fuel' = n + 1 := ⟨fuel' - 1, by omega⟩
+    unfold seriesOf
+    rw [ite_eq_left hv, ite_eq_left hv]
+  | entry hc hp _ ih =>
+    intro fuel fuel' after h1 h2
+    obtain ⟨fuel, rfl⟩ : ∃ n, fuel = n + 1 := ⟨fuel - 1, by omega⟩
+    obtain ⟨fuel', rfl⟩ : ∃ n, fuel' = n + 1 := ⟨fuel' - 1, by omega⟩
+    have hv := Nat.not_lt.2 hc
+    unfold seriesOf
+    simp only [hv, hp, ite_true, ite_false]
+    exact ih _ (by omega) (by omega)
+
+/-- With fewer steps than it has codes a series has no result. -/
+theorem seriesOf_short {table : Table} {size count code : Nat} (h : Ends table size count code) :
+    ∀ {fuel : Nat} (after : List UInt8), fuel < count → seriesOf table size fuel code after = none := by
+  induction h with
+  | value => intro fuel after hf; obtain rfl : fuel = 0 := by omega
+             rfl
+  | entry hv hp _ ih =>
+    intro fuel after hf
+    cases fuel with
+    | zero => rfl
+    | succ fuel =>
+      have hv := Nat.not_lt.2 hv
+      unfold seriesOf
+      simp only [hv, hp, ite_true, ite_false]
+      exact ih _ (by omega)
+
+/-- spec 062 FR2: a series that has an end has it after as many steps as there are places for codes. So when these are used up,
+its codes lead to one another. -/
+theorem a_series_ends_within_its_places {table : Table} {size fuel code : Nat} {after s : List UInt8}
+    (h : seriesOf table size fuel code after = some s) : seriesOf table size places code after = some s := by
+  obtain ⟨count, hc⟩ := ends_of_seriesOf h
+  rcases Nat.lt_or_ge fuel count with hf | hf
+  · rw [seriesOf_short hc after hf] at h; cases h
+  · rw [← h]; exact seriesOf_of_ends hc after hc.count_le hf
+
 /-! ## What the memory of a table had before -/
 
 /-- States that differ at most in what the table has for codes that do not stand for anything. -/
