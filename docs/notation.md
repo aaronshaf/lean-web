@@ -60,6 +60,7 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 | `object %Promise.prototype%` | An intrinsic object, and what the clause says about it (see [Objects](#objects-of-a-realm)). |
 | `property Promise.prototype.constructor` | A property that has a clause of its own and is not a function defined there. |
 | `defaults` | What holds for built-in objects unless a clause says otherwise (§18). |
+| `constants` | Constants with their values, one `where constant(@msPerDay, 86400000𝔽, @msPerHour * …)` for each: its value, and how the text calculates it when it says so, which has to give the same number (§21.4.1.2). |
 
 A parameter is `x: T`, `optional x: T` or `rest x: T`. A header can end in `skipping return checks` (§5.2.4.1).
 
@@ -137,6 +138,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `x`, `this`, `NewTarget` | an alias, the *this* value, NewTarget |
 | `undefined`, `null`, `true`, `"text"`, `1𝔽`, `-0𝔽`, `NaN𝔽`, `1ℤ`, `%Promise%` | values of the language |
 | `10`, `0x10FFFF`, `0.5`, `+∞` | mathematical values |
+| `@msPerDay` | a constant that a clause of the standard defines; the generated Lean has its value |
 | `~normal~`, `[[Value]]`, `` `if` ``, `<0x0020 SPACE>` | an enumeration value, a field's name, source text, a code unit |
 | `« a, b »` | a List |
 | `Property Descriptor { [[Value]]: v }`, `Record { [[Key]]: k }` | a Record |
@@ -164,7 +166,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 
 ## Types
 
-Words name a type (`language value`, `nonnegative integer`, `Property Descriptor`, `Realm Record`, `ordinary object`); `T | U` is either; `List of T`, `nonempty List of T`; `normal(T)`, `throw`, `return`, `break`, `continue`, `abrupt` are completions; `Record { [[K]]: T }`; `T except U`; `integer from 2 to 36`; `Object with slot [[S]]`; `|FormalParameters|` is a Parse Node; `~unused~`, `undefined` and other values are the type with that one value; `anything`.
+Words name a type (`language value`, `nonnegative integer`, `Property Descriptor`, `Realm Record`, `ordinary object`); `T | U` is either; `List of T`, `nonempty List of T`; `normal(T)`, `throw`, `return`, `break`, `continue`, `abrupt` are completions; `Record { [[K]]: T }`; `T except U`; `integer from 2 to 36`, and `integral Number from +0𝔽 to below @msPerDay` without the upper bound; `Object with slot [[S]]`; `|FormalParameters|` is a Parse Node; `~unused~`, `undefined` and other values are the type with that one value; `anything`.
 
 ## Early errors
 

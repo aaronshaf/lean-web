@@ -324,6 +324,8 @@ const TYPES: &[(&str, &str)] = &[
     ("FinalizationRegistry", ".kind .finalizationRegistry"),
     ("ForIn Iterator", ".withSlot n%\"RemainingKeys\""),
     ("property name", ".string"),
+    ("finite time value", ".kind .integralNumber"),
+    ("time value", ".either [.kind .integralNumber, .lit (.number .nan)]"),
     ("DataView", ".withSlot n%\"DataView\""),
     ("iterator object", ".object"),
 ];
@@ -550,6 +552,14 @@ impl Writer<'_> {
             "tinterval" => {
                 let bound = |t: &Term| literal(t)?.with_context(|| format!("not a bound: {t:?}"));
                 apply(".interval", vec![ty(0)?, bound(&parts[1])?, bound(&parts[2])?])
+            }
+            // An integer below 86400000 is at most 86399999.
+            "tbelow" => {
+                let number = parts[2].parts().first().map(Term::text).unwrap_or_default();
+                let below: i128 = number.parse().with_context(|| format!("not a bound: {:?}", parts[2]))?;
+                let Term::Node(kind @ ("math" | "number"), _) = &parts[2] else { bail!("not a bound") };
+                let last = Term::Node(kind, vec![Term::word((below - 1).to_string())]);
+                self.ty(&Term::node("tinterval", vec![parts[0].clone(), parts[1].clone(), last]))?
             }
             _ => bail!("no type `{head}`"),
         })

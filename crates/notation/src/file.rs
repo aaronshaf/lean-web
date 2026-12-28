@@ -91,6 +91,8 @@ pub enum Item {
     Table(String, Vec<Term>),
     /// What holds for built-in objects unless a clause says otherwise (§18): `fact` terms.
     Defaults(Vec<Term>),
+    /// Constants with their values, for the algorithms of other clauses (§21.4.1.2): `fact` terms.
+    Constants(Vec<Term>),
     /// An intrinsic object, and what the clause says about it: `fact` terms.
     Object(String, Vec<Term>),
     /// A property of an intrinsic object or of the global object that is not a function of its own
@@ -174,12 +176,13 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
                 out.push(Item::Grammar(grammar::productions(&lines).with_context(at)?));
             }
             "rules" => out.push(Item::Rules(rest.to_string())),
-            "defaults" | "object" | "property" => {
+            "defaults" | "constants" | "object" | "property" => {
                 let (facts, more) = facts(block.body, 4).with_context(at)?;
                 let steps = steps(more, block.line + 1 + facts.len(), 4)?;
                 ensure!(steps.is_empty() || word == "property", "only facts can be under {}", at());
                 out.push(match word {
                     "defaults" => Item::Defaults(facts),
+                    "constants" => Item::Constants(facts),
                     "object" => {
                         let name = rest.strip_prefix('%').and_then(|n| n.strip_suffix('%'));
                         let name = name.with_context(|| format!("no intrinsic name, {}", at()))?;
@@ -370,6 +373,10 @@ pub fn show(clauses: &[Clause]) -> String {
                 Item::Rules(name) => out += &format!("  rules {name}\n"),
                 Item::Defaults(facts) => {
                     out += "  defaults\n";
+                    show_facts(facts, &mut out);
+                }
+                Item::Constants(facts) => {
+                    out += "  constants\n";
                     show_facts(facts, &mut out);
                 }
                 Item::Object(name, facts) => {

@@ -34,11 +34,11 @@ pub struct Parser {
     line: String,
 }
 
-/// A name, or `$x` where the name goes.
+/// A name, or `$x` where the name goes. A String value can start with a `$` of its own: `"$&"`.
 fn word(text: &str) -> Term {
     match text.strip_prefix('$') {
-        Some(name) => Term::Meta(name.to_string()),
-        None => Term::word(text),
+        Some(name) if name.starts_with(|c: char| c.is_ascii_alphabetic()) => Term::Meta(name.to_string()),
+        _ => Term::word(text),
     }
 }
 
@@ -251,6 +251,7 @@ impl Parser {
             Tok::BigInt(text) => one("bigint", &text),
             Tok::Str(text) => one("string", &text),
             Tok::Enum(text) => one("enum", &text),
+            Tok::Constant(text) => one("constant", &text),
             Tok::Intrinsic(text) => one("intrinsic", &text),
             Tok::Text(text) => one("text", &text),
             Tok::Field(text) => one("fieldname", &text),
@@ -593,7 +594,8 @@ impl Parser {
             } else if self.take_word("from") {
                 let low = self.prefix()?;
                 self.keyword("to")?;
-                ty = Term::node("tinterval", vec![ty, low, self.prefix()?]);
+                let kind = if self.take_word("below") { "tbelow" } else { "tinterval" };
+                ty = Term::node(kind, vec![ty, low, self.prefix()?]);
             } else {
                 return Ok(ty);
             }

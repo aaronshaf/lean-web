@@ -150,7 +150,9 @@ fn to_show(item: &Item) -> Vec<Shown> {
     match item {
         Item::Grammar(_) => vec![Shown::Grammar],
         Item::Rules(_) => vec![Shown::Rules],
-        Item::Defaults(facts) | Item::Object(_, facts) => (0..facts.len()).map(Shown::Fact).collect(),
+        Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => {
+            (0..facts.len()).map(Shown::Fact).collect()
+        }
         Item::Property(_, facts, steps) => {
             let steps = (!steps.is_empty()).then_some(Shown::Steps);
             [Shown::Property].into_iter().chain((0..facts.len()).map(Shown::Fact)).chain(steps).collect()
@@ -439,7 +441,8 @@ impl Filler<'_> {
                     }
                 };
                 let facts = match at.current()? {
-                    Item::Defaults(facts) | Item::Object(_, facts) | Item::Property(_, facts, _) => facts,
+                    Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => facts,
+                    Item::Property(_, facts, _) => facts,
                     Item::Algorithm(header, _) => &header.facts,
                     _ => bail!("no facts here"),
                 };
@@ -606,7 +609,7 @@ pub fn cell_text(term: &Term) -> Result<String> {
         Term::Node("text", parts) => {
             Ok(parts[0].text().replace('\\', "\\\\").replace('&', "&amp;").replace('<', "&lt;"))
         }
-        Term::Node("math" | "intrinsic" | "codepoint", parts) => Ok(parts[0].text().to_string()),
+        Term::Node("math" | "intrinsic" | "codepoint" | "number", parts) => Ok(parts[0].text().to_string()),
         Term::Node("string", parts) => Ok(parts[0].text().replace('\\', "\\\\")),
         _ => bail!("not in a table: {term:?}"),
     }

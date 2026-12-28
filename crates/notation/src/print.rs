@@ -67,6 +67,7 @@ fn shown(term: &Term) -> (String, Level) {
         ("bigint", _) => mark("", "ℤ"),
         ("string", _) => mark("\"", "\""),
         ("enum", _) => mark("~", "~"),
+        ("constant", _) => mark("@", ""),
         ("intrinsic", _) => mark("%", "%"),
         ("text", _) => mark("`", "`"),
         ("fieldname", _) => mark("[[", "]]"),
@@ -254,8 +255,10 @@ pub fn ty(term: &Term) -> String {
         }
         ("tslot", [words, slot]) => format!("{} with slot [[{}]]", name(words), name(slot)),
         ("texcept", [kind, other]) => format!("{} except {}", single_type(kind), single_type(other)),
-        ("tinterval", [kind, low, high]) => {
-            format!("{} from {} to {}", single_type(kind), at(low, Level::Prefix), at(high, Level::Prefix))
+        ("tinterval" | "tbelow", [kind, low, high]) => {
+            let to = if term.is("tbelow") { "to below" } else { "to" };
+            let (low, high) = (at(low, Level::Prefix), at(high, Level::Prefix));
+            format!("{} from {low} {to} {high}", single_type(kind))
         }
         _ => unreachable!("not a type: {term:?}"),
     }
@@ -402,6 +405,7 @@ const TYPES: &[&str] = &[
     "tslot",
     "texcept",
     "tinterval",
+    "tbelow",
 ];
 
 /// The constructors of steps.

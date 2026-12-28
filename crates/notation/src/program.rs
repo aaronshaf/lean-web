@@ -11,6 +11,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use crate::alternatives::{Alternatives, Case};
 use crate::code::{Code, apply, atom, boolean, define, definition, module, module_of, name, table};
+use crate::constants::Constants;
 use crate::edition::Transcribed;
 use crate::file::{self, Clause, Header, Item, Kind};
 use crate::grammar::Production;
@@ -136,7 +137,8 @@ pub fn missing(parts: &[&Transcribed]) -> Result<Vec<String>> {
 
 /// The Lean files of a transcription, whose parts are in the order of the standard.
 pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> Result<Files> {
-    let parts = native_errors(parts);
+    let mut parts = native_errors(parts);
+    Constants::of(&parts)?.put_in(&mut parts)?;
     let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
     let alternatives = Alternatives::new(parts)?;
     let mut shorthands = BTreeMap::new();
@@ -332,6 +334,8 @@ fn clause_code(
             }
             // The realm's tables are made from all of them (`realm.rs`).
             Item::Defaults(..) | Item::Object(..) | Item::Property(..) => {}
+            // Their values are in the steps already.
+            Item::Constants(..) => {}
             Item::Table(id, rows) if id == "table-well-known-symbols" => {
                 for row in rows {
                     let [Term::Node("intrinsic", symbol), Term::Node("string", description)] = row.parts()

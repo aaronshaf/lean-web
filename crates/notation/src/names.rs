@@ -17,6 +17,8 @@ pub struct Names {
     operations: BTreeSet<String>,
     /// Syntax-directed: `BoundNames of |BindingList|`.
     directed: BTreeSet<String>,
+    /// `msPerDay`: what an equation of the text gives a value.
+    constants: BTreeSet<String>,
 }
 
 /// The state components of execution contexts (§9.4).
@@ -32,6 +34,18 @@ const COMPONENTS: &[&str] = &[
 
 /// Syntax-directed operations that no clause declares with a header.
 const WITHOUT_HEADER: &[&str] = &["MV"];
+
+/// The equation of a line that defines a constant, `<emu-eqn id="eqn-msPerDay" aoid="msPerDay">msPerDay =
+/// *86400000*<sub>𝔽</sub> = …</emu-eqn>`: its tag, the constant's name and the equation. The equations of
+/// functions, `abs(_x_)`, stand in sentences.
+pub fn constant(line: &str) -> Option<(&str, &str, &str)> {
+    let line = line.trim();
+    let open = line.starts_with("<emu-eqn ").then(|| line.find('>'))??;
+    let (tag, rest) = line.split_at(open + 1);
+    let equation = rest.strip_suffix("</emu-eqn>")?;
+    let name = spec::attribute(tag, "aoid")?;
+    equation.strip_prefix(name)?.starts_with(" = ").then_some((tag, name, equation))
+}
 
 impl Names {
     /// The operations that the standard's clauses declare, and those of the phrasebook.
@@ -55,6 +69,9 @@ impl Names {
                 _ => false,
             };
         }
+        names
+            .constants
+            .extend(spec.lines.iter().filter_map(|line| constant(line)).map(|(_, name, _)| name.into()));
         for (_, line) in &book.host {
             names.operations.insert(file::header(line)?.name);
         }
@@ -74,6 +91,7 @@ impl Names {
         let known = match term {
             Term::Node("call" | "expand", _) => self.operations.contains(parts[0].text()),
             Term::Node("sdo", _) => self.directed.contains(parts[0].text()),
+            Term::Node("constant", _) => self.constants.contains(parts[0].text()),
             Term::Node("prim", _) if parts[0].text() == "component" => {
                 COMPONENTS.contains(&parts[1].parts()[1].parts()[0].text())
             }

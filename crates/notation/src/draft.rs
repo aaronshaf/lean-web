@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::file::{self, Clause, Header, Item, KINDS, Kind};
 use crate::grammar::{self, Production};
 use crate::layout::{Place, Wording, Words, figure, params_of, rule_text, show_path, split_aside};
-use crate::names::Names;
+use crate::names::{self, Names};
 use crate::phrase::Phrasebook;
 use crate::print;
 use crate::read;
@@ -241,6 +241,9 @@ impl Drafter<'_> {
         {
             self.sentence(i, &format!("{open}>"), text, &close, items);
         }
+        if let Some((open, _, equation)) = names::constant(&line) {
+            self.sentence(i, open, equation, "</emu-eqn>", items);
+        }
         if tag.starts_with("<p>")
             && let Some((_, rest)) = tag.split_once(" takes an argument _")
             && let Some((param, _)) = rest.split_once('_')
@@ -410,6 +413,11 @@ impl Drafter<'_> {
                     items.push(Drafted::new(Item::Defaults(vec![])));
                 }
             }
+            ("constant", _) => {
+                if !matches!(items.last(), Some(Drafted { item: Item::Constants(_), .. })) {
+                    items.push(Drafted::new(Item::Constants(vec![])));
+                }
+            }
             ("constructor" | "object" | "is" | "nativeError", Some(name)) => {
                 let same = matches!(items.last(), Some(Drafted { item: Item::Object(..), .. }));
                 if !(same && kind == "is") {
@@ -445,7 +453,8 @@ impl Drafter<'_> {
             return;
         };
         let facts = match &mut item.item {
-            Item::Defaults(facts) | Item::Object(_, facts) | Item::Property(_, facts, _) => facts,
+            Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => facts,
+            Item::Property(_, facts, _) => facts,
             Item::Algorithm(header, _) if header.kind == Kind::Function => &mut header.facts,
             _ => {
                 self.problem(i, format!("nothing to say it about: {text}"));

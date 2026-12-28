@@ -11,6 +11,8 @@ pub enum Tok {
     Prim(String),
     /// `$x`, a place to fill, in the phrasebook.
     Meta(String),
+    /// `@msPerDay`, a constant that the standard names.
+    Constant(String),
     /// `~normal~`
     Enum(String),
     /// `%Array.prototype%`
@@ -144,13 +146,17 @@ fn token(rest: &str, fresh: bool) -> Result<(Tok, usize)> {
             if number.starts_with("0x") { Tok::CodeUnit(number, name) } else { Tok::CodePoint(number, name) };
         return Ok((tok, len));
     }
-    for (mark, make) in [("#", Tok::Prim as fn(String) -> Tok), ("$", Tok::Meta as fn(String) -> Tok)] {
-        if let Some(name) = rest.strip_prefix(mark)
-            && name.starts_with(starts_name)
-        {
-            let len = name_length(name);
-            return Ok((make(name[..len].to_string()), 1 + len));
-        }
+    if let Some(named) = rest.strip_prefix(['#', '$', '@'])
+        && named.starts_with(starts_name)
+    {
+        let len = name_length(named);
+        let name = named[..len].to_string();
+        let tok = match first {
+            '#' => Tok::Prim(name),
+            '$' => Tok::Meta(name),
+            _ => Tok::Constant(name),
+        };
+        return Ok((tok, 1 + len));
     }
     if let Some(found) = number(rest, fresh) {
         return Ok(found);

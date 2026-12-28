@@ -57,7 +57,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
     };
     Some(match head {
         "var" | "math" | "number" | "bigint" | "string" | "enum" | "intrinsic" | "text" | "fieldname"
-        | "symbol" | "terminal" | "algorithm" | "thisnode" => &[Name],
+        | "symbol" | "terminal" | "algorithm" | "thisnode" | "constant" => &[Name],
         "undefined" | "null" | "true" | "false" | "this" | "newtarget" | "node" => &[],
         "codeunit" | "codepoint" | "child" => &[Name, Name],
         "list" => &[Exprs],
@@ -95,7 +95,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "tfield" => &[Name, Type],
         "tslot" => &[Name, Name],
         "texcept" => &[Type, Type],
-        "tinterval" => &[Type, Expr, Expr],
+        "tinterval" | "tbelow" => &[Type, Expr, Expr],
         "let" | "foreach" => &[Name, Expr],
         "foreachif" => &[Name, Expr, Cond],
         "foreachpair" => &[Name, Name, Expr],
@@ -945,7 +945,11 @@ fn read_template(text: &str, pattern: &Term, category: &str) -> Result<Vec<Piece
                         ensure!(sorts.contains_key(&name[2..]), "the pattern has no `{name}`");
                         Part::Name(Some(Mark::Raw), name[2..].to_string())
                     }
-                    Kind::Marked(mark, name) if name.starts_with('$') => {
+                    // A String value can start with a `$` of its own.
+                    Kind::Marked(mark, name)
+                        if name.starts_with('$')
+                            && name[1..].starts_with(|c: char| c.is_ascii_alphabetic()) =>
+                    {
                         ensure!(sorts.contains_key(&name[1..]), "the pattern has no `{name}`");
                         Part::Name(Some(mark), name[1..].to_string())
                     }
