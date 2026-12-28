@@ -1,0 +1,274 @@
+//! `cargo xtask deps`: which Lean library may import which (spec 003 FR2), and, with
+//! `--external`, that nothing but Lean's own library is used (spec 003 FR4).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use anyhow::{Context as _, Result};
+
+use crate::cli::{Args, Verdict};
+use crate::lean;
+use crate::repo::Repo;
+use crate::tree::{self, Finding, Tree};
+
+/// Spec 003 FR2's graph: each library, and the libraries named for it. What those may import, it
+/// may import too ("and below").
+const GRAPH: &[(&str, &[&str])] = &[
+    ("Ecma", &[]),
+    ("EcmaEngine", &["Ecma"]),
+    ("EcmaParse", &["EcmaEngine"]),
+    ("Host", &["EcmaParse"]),
+    ("Web", &["Host"]),
+    ("Node", &["Host"]),
+    ("Compiled", &["Web", "Node"]),
+    ("Fast", &["EcmaEngine"]),
+    ("Closure", &["Compiled", "EcmaParse"]),
+    ("Models", &["Closure", "Fast"]),
+    ("Check", &["Models"]),
+    ("Logic", &["Models"]),
+    ("Effects", &["Logic"]),
+    ("React", &["Effects", "Models"]),
+    ("Run", &["Check", "React"]),
+];
+
+/// What ships with Lean and any module may import. `Lean` itself is for tactics and code
+/// generation only (spec 003 FR4).
+const CORE: [&str; 3] = ["Init", "Std", "Lean"];
+
+/// The directories whose modules may import `Lean`.
+const META: [&str; 2] = ["Meta", "Tactic"];
+
+pub fn deps(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let tree = Tree::load(repo)?;
+    let (mut findings, modules) = check(&tree);
+    findings.extend(check_lakefile(&tree)?);
+    if args.flag("external") {
+        findings.extend(check_external(&tree)?);
+    }
+    let verdict = tree::report("deps", &mut findings);
+    println!("deps: {modules} modules checked");
+    Ok(verdict)
+}
+
+/// Every library a library may import.
+fn allowed(library: &str) -> BTreeSet<&'static str> {
+    let mut found = BTreeSet::new();
+    for (name, named) in GRAPH {
+        if *name == library {
+            for below in *named {
+                found.insert(*below);
+                found.extend(allowed(below));
+            }
+        }
+    }
+    found
+}
+
+/// The Lean modules of the workspace: path, module name, library, text.
+fn modules(tree: &Tree) -> impl Iterator<Item = (&str, String, &str, &str)> {
+    tree.under("lean/", ".lean").map(|(path, text)| {
+        let inside = &path["lean/".len()..path.len() - ".lean".len()];
+        let library = inside.split('/').next().unwrap_or(inside);
+        (path, inside.replace('/', "."), library, text)
+    })
+}
+
+/// The import rules on every module; how many modules there are.
+fn check(tree: &Tree) -> (Vec<Finding>, usize) {
+    let mut findings = Vec::new();
+    let mut count = 0;
+    for (path, module, library, text) in modules(tree) {
+        count += 1;
+        if module == library {
+            findings.push(Finding::new(path, 0, "a module is in the directory of its library"));
+            continue;
+        }
+        if !GRAPH.iter().any(|(name, _)| *name == library) {
+            let message = format!("`{library}` is not a library of the layout (spec 003 FR1)");
+            findings.push(Finding::new(path, 0, message));
+            continue;
+        }
+        let allowed = allowed(library);
+        for import in lean::header(text).imports {
+            let root = import.module.split('.').next().unwrap_or_default();
+            if root != library && !allowed.contains(root) && !CORE.contains(&root) {
+                let named: Vec<&str> = allowed.iter().copied().collect();
+                let may = if named.is_empty() { "no other library".to_string() } else { named.join(", ") };
+                let message = format!("{library} may not import {}: it may import {may}", import.module);
+                findings.push(Finding::new(path, import.line, message));
+            }
+        }
+    }
+    (findings, count)
+}
+
+/// Every library of the layout is declared, and built whole: a module that no library builds
+/// would never be checked.
+fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
+    let path = "lakefile.toml";
+    let lakefile = parse_lakefile(tree)?;
+    let mut findings = Vec::new();
+    let mut globs: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for library in lakefile.get("lean_lib").and_then(toml::Value::as_array).into_iter().flatten() {
+        let name = library.get("name").and_then(toml::Value::as_str).unwrap_or_default();
+        let list = library.get("globs").and_then(toml::Value::as_array).into_iter().flatten();
+        globs.insert(name, list.filter_map(toml::Value::as_str).collect());
+    }
+    let defaults: Vec<&str> = lakefile
+        .get("defaultTargets")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(toml::Value::as_str)
+        .collect();
+    for (library, _) in GRAPH {
+        match globs.get(library) {
+            None => findings.push(Finding::new(path, 0, format!("does not declare the library {library}"))),
+            Some(globs) if *globs != [format!("{library}.+")] => {
+                let message = format!("{library} is built whole: `globs = [\"{library}.+\"]`");
+                findings.push(Finding::new(path, 0, message));
+            }
+            Some(_) => {}
+        }
+        if !defaults.contains(library) {
+            findings.push(Finding::new(path, 0, format!("`defaultTargets` leaves out {library}")));
+        }
+    }
+    Ok(findings)
+}
+
+fn parse_lakefile(tree: &Tree) -> Result<toml::Table> {
+    let text = tree.files.get("lakefile.toml").context("no lakefile.toml")?;
+    text.parse().context("reading lakefile.toml")
+}
+
+/// Nothing but what ships with Lean (spec 003 FR4).
+fn check_external(tree: &Tree) -> Result<Vec<Finding>> {
+    let mut findings = Vec::new();
+    if parse_lakefile(tree)?.contains_key("require") {
+        findings.push(Finding::new("lakefile.toml", 0, "requires a package: there are none"));
+    }
+    let manifest = tree.files.get("lake-manifest.json").context("no lake-manifest.json")?;
+    let manifest: serde_json::Value = serde_json::from_str(manifest).context("reading lake-manifest.json")?;
+    let packages = manifest.get("packages").and_then(serde_json::Value::as_array);
+    match packages.context("lake-manifest.json has no `packages`")?.len() {
+        0 => {}
+        n => findings.push(Finding::new(
+            "lake-manifest.json",
+            0,
+            format!("lists {n} packages: there are none"),
+        )),
+    }
+    for (path, module, library, text) in modules(tree) {
+        let is_meta = module.split('.').rev().skip(1).any(|part| META.contains(&part));
+        for import in lean::header(text).imports {
+            let root = import.module.split('.').next().unwrap_or_default();
+            if root == "Lean" && !is_meta {
+                let message = format!(
+                    "imports {}: only modules under a `Meta/` or `Tactic/` directory may import Lean",
+                    import.module
+                );
+                findings.push(Finding::new(path, import.line, message));
+            } else if root != library && !CORE.contains(&root) && !GRAPH.iter().any(|(name, _)| *name == root)
+            {
+                let message = format!("imports {}, which is not part of Lean's own library", import.module);
+                findings.push(Finding::new(path, import.line, message));
+            }
+        }
+    }
+    Ok(findings)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn findings(path: &str, text: &str) -> Vec<String> {
+        check(&Tree::of(&[(path, text)])).0.iter().map(Finding::to_string).collect()
+    }
+
+    /// spec 003 FR2: the graph is the one the spec lists, library by library.
+    #[test]
+    fn the_graph_is_the_specs() {
+        for (library, may) in [
+            ("Ecma", ""),
+            ("EcmaEngine", "Ecma"),
+            ("EcmaParse", "Ecma EcmaEngine"),
+            ("Host", "Ecma EcmaEngine EcmaParse"),
+            ("Web", "Ecma EcmaEngine EcmaParse Host"),
+            ("Node", "Ecma EcmaEngine EcmaParse Host"),
+            ("Compiled", "Ecma EcmaEngine EcmaParse Host Node Web"),
+            ("Fast", "Ecma EcmaEngine"),
+            ("Closure", "Compiled Ecma EcmaEngine EcmaParse Host Node Web"),
+            ("Models", "Closure Compiled Ecma EcmaEngine EcmaParse Fast Host Node Web"),
+            ("Check", "Closure Compiled Ecma EcmaEngine EcmaParse Fast Host Models Node Web"),
+            ("Logic", "Closure Compiled Ecma EcmaEngine EcmaParse Fast Host Models Node Web"),
+            ("Effects", "Closure Compiled Ecma EcmaEngine EcmaParse Fast Host Logic Models Node Web"),
+            ("React", "Closure Compiled Ecma EcmaEngine EcmaParse Effects Fast Host Logic Models Node Web"),
+            (
+                "Run",
+                "Check Closure Compiled Ecma EcmaEngine EcmaParse Effects Fast Host Logic Models Node React Web",
+            ),
+        ] {
+            let allowed: Vec<&str> = allowed(library).into_iter().collect();
+            assert_eq!(allowed.join(" "), may, "for {library}");
+        }
+        assert_eq!(GRAPH.len(), 15);
+    }
+
+    /// spec 003 FR2: no library imports one above it: the machine names neither a concrete model
+    /// nor the host interface.
+    #[test]
+    fn imports_outside_the_graph_are_refused() {
+        for (path, import) in [
+            ("lean/Ecma/Machine/Step.lean", "Host.Hooks"),
+            ("lean/Ecma/Machine/Step.lean", "EcmaEngine.Ops"),
+            ("lean/Compiled/Call.lean", "Fast.Shape"),
+            ("lean/Check/Search.lean", "Logic.Shapes"),
+            ("lean/Web/Dom.lean", "Node.Fs"),
+            ("lean/Logic/Rules.lean", "Mathlib.Logic.Basic"),
+        ] {
+            let found = findings(path, &format!("import Init.Data.List\nimport {import}\n"));
+            assert_eq!(found.len(), 1, "{path} imports {import}: {found:?}");
+            assert!(found[0].starts_with(&format!("{path}:2: ")), "{found:?}");
+        }
+        for (path, import) in [
+            ("lean/Ecma/Machine/Step.lean", "Ecma.Model"),
+            ("lean/Ecma/Machine/Step.lean", "Std.Data.HashMap"),
+            ("lean/Web/Dom.lean", "Ecma.Model"),
+            ("lean/Run/Test262.lean", "Host.Test.Host"),
+        ] {
+            assert_eq!(findings(path, &format!("import {import}\n")), Vec::<String>::new());
+        }
+    }
+
+    /// spec 003 FR1: a module belongs to a library of the layout, or nothing would build it.
+    #[test]
+    fn modules_outside_the_layout_are_refused() {
+        assert_eq!(findings("lean/Ecma.lean", "").len(), 1);
+        assert_eq!(findings("lean/Extra/A.lean", "").len(), 1);
+        let lakefile = "defaultTargets = [\"Ecma\"]\n[[lean_lib]]\nname = \"Ecma\"\nglobs = [\"Ecma\"]\n";
+        let found = check_lakefile(&Tree::of(&[("lakefile.toml", lakefile)])).unwrap();
+        let has = |message: &str| found.iter().any(|f| f.message.starts_with(message));
+        assert!(has("Ecma is built whole") && has("does not declare the library Host"), "{found:?}");
+        assert!(has("`defaultTargets` leaves out Host"), "{found:?}");
+        assert_eq!(found.iter().filter(|f| f.message.ends_with(" Ecma")).count(), 0, "{found:?}");
+    }
+
+    /// spec 003 FR4: no package, nothing from outside Lean's library, `Lean` only for tactics and
+    /// code generation.
+    #[test]
+    fn external_code_is_refused() {
+        let check = |lakefile: &str, manifest: &str, path: &str, text: &str| -> usize {
+            let tree =
+                Tree::of(&[("lakefile.toml", lakefile), ("lake-manifest.json", manifest), (path, text)]);
+            check_external(&tree).unwrap().len()
+        };
+        let none = "{\"packages\": []}";
+        assert_eq!(check("", none, "lean/Logic/Tactic/Step.lean", "import Lean.Elab\nimport Std.Do\n"), 0);
+        assert_eq!(check("", none, "lean/Ecma/Meta/Gen.lean", "import Lean\nimport Ecma.Model\n"), 0);
+        assert_eq!(check("[[require]]\nname = \"batteries\"\n", none, "a", ""), 1);
+        assert_eq!(check("", "{\"packages\": [{\"name\": \"mathlib\"}]}", "a", ""), 1);
+        assert_eq!(check("", none, "lean/Ecma/Meta.lean", "import Lean.Elab\n"), 1);
+        assert_eq!(check("", none, "lean/Ecma/Model.lean", "import Batteries.Data.List\n"), 1);
+    }
+}

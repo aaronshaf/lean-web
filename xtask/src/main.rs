@@ -6,6 +6,7 @@
 
 mod citations;
 mod cli;
+mod deps;
 mod lake;
 mod lean;
 mod repo;
@@ -24,6 +25,16 @@ pub const COMMANDS: &[Command] = &[
         serves: &[Req(3, 6), Req(4, 11), Req(6, 3), Req(6, 7)],
         args: &[Arg::Flag { name: "coverage", help: "print how each requirement's verification stands" }],
         run: spec_check::spec_check,
+    },
+    Command {
+        name: "deps",
+        summary: "Check which Lean library imports which; with --external, that only Lean's own library is used.",
+        serves: &[Req(3, 2), Req(3, 4)],
+        args: &[Arg::Flag {
+            name: "external",
+            help: "also check that there are no packages and that `Lean` is imported only under Meta/ or Tactic/",
+        }],
+        run: deps::deps,
     },
     Command {
         name: "build",

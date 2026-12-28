@@ -1,4 +1,4 @@
-//! Reading Lean source without Lean: comments, theorems and tests. Enough for the checks
+//! Reading Lean source without Lean: comments, imports, theorems and tests. Enough for the checks
 //! that must run without a build; what needs Lean's own view of the code asks Lean (`axioms`).
 
 /// Lean source split into code and comments.
@@ -105,6 +105,24 @@ fn is_name_char(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '\'' | '!' | '?')
 }
 
+/// One `import` of a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Import {
+    pub module: String,
+    /// 1-based.
+    pub line: usize,
+}
+
+/// The header of a Lean file.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Header {
+    /// It starts with `module`: Lean's module system is on for the file.
+    pub module: bool,
+    /// It starts with `prelude`: `Init` is not imported.
+    pub prelude: bool,
+    pub imports: Vec<Import>,
+}
+
 /// A word of the code: text between spaces, so a name keeps its dots.
 struct Word<'a> {
     text: &'a str,
@@ -124,6 +142,25 @@ fn words(code: &str) -> impl Iterator<Item = Word<'_>> {
         rest = end;
         Some(Word { text: &code[start..end], line, at: start })
     })
+}
+
+/// Read a file's header: `[module] [prelude] ([public] [meta] import [all] M)*`.
+pub fn header(source: &str) -> Header {
+    let code = split(source).code;
+    let mut header = Header::default();
+    let mut words = words(&code).peekable();
+    header.module = words.next_if(|w| w.text == "module").is_some();
+    header.prelude = words.next_if(|w| w.text == "prelude").is_some();
+    loop {
+        while words.next_if(|w| matches!(w.text, "public" | "meta" | "private")).is_some() {}
+        if words.next_if(|w| w.text == "import").is_none() {
+            return header;
+        }
+        let _ = words.next_if(|w| matches!(w.text, "all" | "runtime"));
+        if let Some(w) = words.next() {
+            header.imports.push(Import { module: w.text.replace(['«', '»'], ""), line: w.line });
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -225,6 +262,28 @@ fn only_modifiers(code: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 003 FR2: the import check reads every form of import, and no comment or string.
+    #[test]
+    fn imports_are_read() {
+        let source = "/- import No.One -/\nmodule -- import No.Two\nprelude\npublic import Init.Prelude\n\
+            import Ecma.Notation.Types import all Ecma.Model\nmeta import Lean\n\ndef x := \"\nimport No.Three\"\n";
+        let header = header(source);
+        assert!(header.module && header.prelude);
+        let imports: Vec<_> = header.imports.iter().map(|i| (i.module.as_str(), i.line)).collect();
+        assert_eq!(
+            imports,
+            [("Init.Prelude", 4), ("Ecma.Notation.Types", 5), ("Ecma.Model", 5), ("Lean", 6)]
+        );
+    }
+
+    /// spec 003 FR2: imports end where the file's declarations begin.
+    #[test]
+    fn the_header_ends_at_the_first_command() {
+        let header = header("import A.B\n\nopen Foo\n-- import C\ndef import' := 1\n");
+        assert_eq!(header.imports, [Import { module: "A.B".into(), line: 1 }]);
+        assert!(!header.module && !header.prelude);
+    }
 
     /// spec 003 FR6: comments nest, and quotes in names, characters and strings are told apart.
     #[test]

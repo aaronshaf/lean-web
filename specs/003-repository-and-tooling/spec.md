@@ -100,9 +100,9 @@ slean-typescript/
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `review: layout` | review |
-| FR2 | `TODO xtask deps` | integration |
+| FR2 | `xtask deps`; `the_graph_is_the_specs`, `imports_outside_the_graph_are_refused` | integration, unit |
 | FR3 | `TODO xtask full-check --cycle` builds with both toolchains | integration |
-| FR4 | `TODO xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`) | integration |
+| FR4 | `xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`); `external_code_is_refused` | integration, unit |
 | FR5 | `TODO xtask pre-push` (checks `forbid(unsafe_code)` in every crate) | integration |
 | FR6 | `xtask_help_names_specs` | unit |
 | FR7 | `TODO xtask fetch --verify` (every input at its pinned version, no network at test time); `TODO xtask fetch --latest` | integration |
