@@ -38,4 +38,16 @@ def sourceGoals : List (Name × Nat) :=
    (n%"ArrowFormalParameters", 3), (n%"AssignmentPattern", 0), (n%"AssignmentPattern", 1),
    (n%"AssignmentPattern", 2), (n%"AssignmentPattern", 3), (n%"AsyncArrowHead", 0)]
 
+/-- The goal symbols that algorithms parse a whole text with, outside of source text. Patterns have grammars of
+their own. -/
+def textGoals : List (Name × Nat) :=
+  [-- StringToNumber (§7.1.4.1.1), StringToBigInt (§7.1.14), `parseFloat` (§19.2.4)
+   (n%"StringNumericLiteral", 0), (n%"StringIntegerLiteral", 0), (n%"StrDecimalLiteral", 0),
+   -- |HexDigits[~Sep]|: ParseHexOctet (§19.2.6.7), `unescape` (§B.2.1.2)
+   (n%"HexDigits", 0),
+   -- IsTimeZoneOffsetString (§21.4.1.33.1)
+   (n%"UTCOffset", 0),
+   -- “_cp_ is matched by |IdentifierStartChar|” (§12.7.1.1)
+   (n%"IdentifierStartChar", 0), (n%"IdentifierPartChar", 0)]
+
 end EcmaParse.Es2026

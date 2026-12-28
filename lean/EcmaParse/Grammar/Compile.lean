@@ -92,6 +92,7 @@ def Check.key : Check → Nat
     | .valueIn nt lo hi => mix (mix (mix 7 nt) lo) hi
     | .valueNotIn nt lo hi => mix (mix (mix 8 nt) lo) hi
     | .groupExists nt => mix 9 nt
+  | .notAhead nt mask => mix (mix 10 nt) mask
 
 namespace Tables
 

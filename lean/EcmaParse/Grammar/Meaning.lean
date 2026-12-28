@@ -68,6 +68,9 @@ inductive Check where
   | butNot (excluded : List (List Elem))
   /-- `[but only if …]`, about the last symbol. -/
   | onlyIf (c : OnlyIf)
+  /-- No instance of this nonterminal comes next, with these parameters: `[lookahead ∉ N]` for an |N| with more
+  texts than can be listed. -/
+  | notAhead (nt : Name) (mask : Nat)
 deriving DecidableEq, Repr, Inhabited
 
 /-- What a symbol of a right-hand side means. -/
@@ -195,10 +198,11 @@ def readSymbol (G : Prods) (lv : Level) : Symbol → Option (List Part)
     (allSome (fun ss => (allSome (readAhead lv) ss).map List.flatten) seqs).map fun seqs =>
       [.check (.lookahead must seqs)]
   | .lookaheadNonterminal must nt =>
-    (textsOf G textsDepth nt).map fun texts =>
-      [.check (.lookahead must (texts.map (·.map .elem)))]
-  -- about a whole pattern, which one position cannot tell: Annex B's RegExp grammar, not here yet
-  | .onlyIf (.groupExists _) => none
+    match textsOf G textsDepth nt, lv, must with
+    | some texts, _, _ => some [.check (.lookahead must (texts.map (·.map .elem)))]
+    -- `readAlternative` gives it its parameters
+    | none, .codePoints, false => some [.check (.notAhead nt 0)]
+    | none, _, _ => none
   | .onlyIf c => some [.check (.onlyIf c)]
 
 /-- The meaning of a right-hand side. -/
@@ -248,13 +252,22 @@ def Part.mark (s : Semi) : Part → Part
   | .opt p => .opt (p.mark s)
   | p => p
 
+/-- A part, with the parameters `mask` of the instance it is in when it looks for a nonterminal ahead. Only
+grammars of code points have such restrictions. -/
+def Part.at : (lv : Level) → (mask : Nat) → Part → Part
+  | .codePoints, mask, .check (.notAhead nt _) => .check (.notAhead nt mask)
+  | _, _, p => p
+
+theorem Part.at_tokens (mask : Nat) (p : Part) : p.at .tokens mask = p := by
+  cases p <;> rfl
+
 /-- The meaning of an alternative of `p`, in an instance whose parameters are the bits of `mask`:
 `none` when the alternative is not available there or has a form these grammars do not use. -/
 def readAlternative (G : Prods) (lv : Level) (p : Production) (mask : Nat) (a : Alternative) :
     Option (List Part) :=
   let env := isSet p.params mask
   if available env a.guards then
-    (readSymbols G lv a.symbols).map (·.map (Part.mark (semiOf p.nt env)))
+    (readSymbols G lv a.symbols).map (·.map fun q => (q.mark (semiOf p.nt env)).at lv mask)
   else none
 
 /-- How the input answers: with which trees each element is an instance of a terminal, and whether a

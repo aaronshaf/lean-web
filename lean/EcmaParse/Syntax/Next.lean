@@ -723,6 +723,7 @@ theorem holding_spec (ok : P.Ok G) {others : List Nat} {g : Name} {cs : List Ch}
         · cases h
         · cases h
       | butNot texts => exact add (b := false) (by simp [TokenHolds]) h
+      | notAhead nt mask => exact add (b := false) (by simp [TokenHolds]) h
       | onlyIf c => exact add (b := false) (by simp [TokenHolds]) h
     · rename_i hh; exact (hh held h).elim
 

@@ -1,6 +1,7 @@
 import Lean
 import EcmaParse.Grammar.Check
 import EcmaParse.Grammar.Discover
+import EcmaParse.Lex.Pattern
 import EcmaParse.Syntax.Parser
 import EcmaParse.Syntax.Roles
 
@@ -40,6 +41,10 @@ deriving instance ToExpr for Tables
 deriving instance ToExpr for Cover
 deriving instance ToExpr for Ecma.Notation.ArgMode
 deriving instance ToExpr for Ecma.Notation.Arg
+deriving instance ToExpr for Ecma.Notation.Symbol
+deriving instance ToExpr for Ecma.Notation.Alternative
+deriving instance ToExpr for Ecma.Notation.GrammarKind
+deriving instance ToExpr for Ecma.Notation.Production
 deriving instance ToExpr for Passing
 deriving instance ToExpr for Around
 deriving instance ToExpr for Block
@@ -49,6 +54,7 @@ deriving instance ToExpr for LexIds
 deriving instance ToExpr for Kid
 deriving instance ToExpr for Thread
 deriving instance ToExpr for Lexer.Goal
+deriving instance ToExpr for Lexer.Asked
 deriving instance ToExpr for Goals
 
 /-- A numeral of data is a literal of the kernel, without the instance that `toExpr` puts around it: a
@@ -236,6 +242,23 @@ def addPrecomputed (stx : Syntax) (optional : Bool) : CommandElabM Unit := do
   if let some doc := stx[0].getOptional? then
     liftTermElabM <| Lean.addDocString name mkNullNode ⟨doc⟩
 
+/-- `hint x := e` defines `x` as the value of `e`, written out as data, and proves nothing about it: for tables that
+are cheaper to check than to compute. -/
+syntax (name := hintValue) (docComment)? "hint " ident " := " term : command
+
+@[command_elab hintValue]
+def elabHint : CommandElab := fun stx => do
+  let name := (← getCurrNamespace) ++ stx[2].getId
+  let (type, value) ← liftTermElabM do
+    let e ← elabTerm stx[4] none
+    synthesizeSyntheticMVarsNoPostponing
+    let e ← instantiateMVars e
+    let type ← whnfR (← inferType e)
+    return (type, ← evalToExpr type e (← synthInstance (mkApp (Lean.mkConst ``ToExpr [0]) type)))
+  addData name type value
+  if let some doc := stx[0].getOptional? then
+    liftTermElabM <| Lean.addDocString name mkNullNode ⟨doc⟩
+
 @[command_elab precomputeValue]
 def elabPrecomputeValue : CommandElab := fun stx => addPrecomputed stx false
 
@@ -318,5 +341,23 @@ def elabCompileParser : CommandElab := fun stx => do
     simp only [EcmaParse.Parser.ofTables, $(eq `ids):ident, $(eq `toks):ident, $(eq `words):ident,
       $(eq `semis):ident, $(eq `regExp):ident, $(eq `tail):ident, $(eq `goals):ident, $(eq `checks):ident]
     rfl))
+
+/-- `compile_patterns p := l, G, masks` defines `p : PatternParser`, the parser of patterns over the lexer `l` of the
+grammar `G`, for the goal symbol |Pattern| with each of the parameters `masks`. `p.first` and `p.reach` are what
+`PatternParser.Ok.of_check` checks it with. -/
+syntax (name := compilePatterns) (docComment)? "compile_patterns " ident " := " ident ", " ident ", " term : command
+
+@[command_elab compilePatterns]
+def elabCompilePatterns : CommandElab := fun stx => do
+  let `(command| $[$doc:docComment]? compile_patterns $p := $l, $g, $masks) := stx | throwUnsupportedSyntax
+  let new (x : Lean.Name) : Ident := mkIdentFrom p (p.getId ++ x)
+  elabCommand (← `(command| hint $(new `first) := EcmaParse.CG.firsts ($l).C (EcmaParse.PatternParser.size $l) 16))
+  elabCommand (← `(command| hint $(new `asked) := (EcmaParse.PatternParser.findAsked $l $(new `first) $masks).1))
+  elabCommand (← `(command| hint $(new `reach) := (EcmaParse.PatternParser.findAsked $l $(new `first) $masks).2))
+  elabCommand (← `(command| hint $(new `groups) := EcmaParse.PatternParser.groupsOf $g))
+  elabCommand (← `(command| $[$doc:docComment]? def $p : EcmaParse.PatternParser where
+    lexer := $l
+    asked := $(new `asked)
+    groups := $(new `groups)))
 
 end EcmaParse.Meta

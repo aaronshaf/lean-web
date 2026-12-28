@@ -164,7 +164,7 @@ def TokenHolds (g : Name) (cs : List Ch) : Check → Prop
   (§5.1.5.8) -/
   | .noLineTerminator => GoesOn G U g [.noLineTerminator] cs
   | .lookahead must seqs => (∃ s ∈ seqs, GoesOn G U g s cs) ↔ must = true
-  | .butNot _ | .onlyIf _ => False
+  | .butNot _ | .onlyIf _ | .notAhead _ _ => False
 
 /-- How the syntactic grammar reads the tokens `ts` of the source `src`. `g` is the goal symbol of the
 first input element of `src`, for the restrictions there. -/

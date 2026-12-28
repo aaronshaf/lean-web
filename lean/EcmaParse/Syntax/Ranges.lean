@@ -104,14 +104,14 @@ theorem Matched.range {lo hi s e : Nat} {rs : List (Nat × Nat)} (h : InOrder lo
 inductive Units : Nat → List Ch → List Nat → Prop where
   | nil {p} : Units p [] []
   | cons {p c cs us} : Units (p + (Utf16.unitsOfCodePoint c).length) cs us →
-      Units p (⟨p, p + (Utf16.unitsOfCodePoint c).length, c⟩ :: cs) (Utf16.unitsOfCodePoint c ++ us)
+      Units p (⟨p, p + (Utf16.unitsOfCodePoint c).length, c, []⟩ :: cs) (Utf16.unitsOfCodePoint c ++ us)
 
 theorem unitsOfCodePoint_pos (c : Nat) : 0 < (Utf16.unitsOfCodePoint c).length := by
   unfold Utf16.unitsOfCodePoint; split <;> simp
 
 theorem Units.of_eq {p c : Nat} {w : List Nat} {cs : List Ch} {us : List Nat}
     (e : Utf16.unitsOfCodePoint c = w) (h : Units (p + w.length) cs us) :
-    Units p (⟨p, p + w.length, c⟩ :: cs) (w ++ us) := by
+    Units p (⟨p, p + w.length, c, []⟩ :: cs) (w ++ us) := by
   subst e; exact .cons h
 
 /-- `decode` gives the code points of a sequence of code units, each with its offsets. -/
@@ -175,7 +175,7 @@ theorem Units.drop {p : Nat} {cs : List Ch} {us : List Nat} (h : Units p cs us) 
     | zero => exact ⟨Nat.le_refl _, Nat.le_add_right _ _, by simp [endOf], by simpa [endOf] using .cons h⟩
     | succ n =>
       obtain ⟨h₁, h₂, h₃, h₄⟩ := ih n (by simpa using hn)
-      have e : endOf p (⟨p, p + (Utf16.unitsOfCodePoint c).length, c⟩ :: cs) (n + 1) =
+      have e : endOf p (⟨p, p + (Utf16.unitsOfCodePoint c).length, c, []⟩ :: cs) (n + 1) =
           endOf (p + (Utf16.unitsOfCodePoint c).length) cs n := rfl
       have d : (Utf16.unitsOfCodePoint c ++ us).drop
             (endOf (p + (Utf16.unitsOfCodePoint c).length) cs n - p) =

@@ -111,7 +111,7 @@ compile_grammar lex := G, .codePoints,
 
 /-- The parser of this language; its only code points are ASCII. -/
 def P : Option Parser :=
-  Parser.ofTables (.ofTables lex.tables lex.grammar ⟨fun _ => false, fun _ => false, fun _ => false⟩)
+  Parser.ofTables (.ofTables lex.tables lex.grammar ⟨fun _ => false, fun _ => false, fun _ => false, 0⟩)
     syn.tables syn.grammar
 
 /-- What the parser finds: the tokens, each with where it starts and ends, or where it refuses the

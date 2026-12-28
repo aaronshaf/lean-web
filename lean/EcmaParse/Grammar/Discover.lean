@@ -43,7 +43,12 @@ def addPart (G : Prods) (env : Name → Bool) (s : State) : Part → State
   | .text cs =>
     let s := cs.foldl (fun s c => addElem s (.char c)) s
     if s.texts.contains cs then s else { s with texts := s.texts.push cs }
-  | .check c => addCheck s c
+  | .check c =>
+    -- a restriction can ask for a nonterminal that nothing else refers to
+    let s := match c with
+      | .notAhead nt mask => addInst s nt mask
+      | _ => s
+    addCheck s c
   | .opt p => addPart G env s p
   | .inst nt args =>
     match G.find? nt with

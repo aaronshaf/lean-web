@@ -78,8 +78,9 @@ theorem readSymbol_noText : ∀ (s : Symbol) {ps : List Part}, readSymbol G .tok
     subst h; obtain rfl := List.mem_singleton.mp hp; rfl
   | .lookaheadNonterminal must nt, ps, h, p, hp => by
     simp only [readSymbol] at h
-    obtain ⟨_, _, h⟩ := Option.map_eq_some_iff.mp h
-    subst h; obtain rfl := List.mem_singleton.mp hp; rfl
+    split at h <;> first
+      | cases h; done
+      | (simp only [Option.some.injEq] at h; subst h; obtain rfl := List.mem_singleton.mp hp; rfl)
   | .onlyIf c, ps, h, p, hp => by
     cases c <;> simp only [readSymbol, Option.some.injEq] at h <;> try cases h
     all_goals obtain rfl := List.mem_singleton.mp hp; rfl
@@ -103,7 +104,7 @@ theorem readAlternative_noText {p : Production} {mask : Nat} {a : Alternative} {
     obtain ⟨rs, hr, rfl⟩ := Option.map_eq_some_iff.mp hq
     intro q hq
     obtain ⟨q', hq', rfl⟩ := List.mem_map.mp hq
-    rw [noText_mark]
+    rw [Part.at_tokens, noText_mark]
     obtain ⟨r, hr', hq''⟩ := List.mem_flatten.mp hq'
     obtain ⟨s, _, hs⟩ := (allSome_some hr).2 r hr'
     exact readSymbol_noText s hs q' hq''
@@ -349,7 +350,7 @@ theorem cover_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src t
       have env := isSet_coverMask (c := c) hg hpar args
       have hR' : readAlternative G .tokens q (Finish.coverMask c args) y = some qs := by
         rw [← hR]
-        simp only [readAlternative, hqp, env, hyg, hys, hsemi]
+        simp only [readAlternative, Part.at_tokens, hqp, env, hyg, hys, hsemi]
       have hD' : Derives G .tokens (tokenReading G P.L.U g₀ src ts) c.nt (Finish.coverMask c args) j i
           (.node y.id (Finish.coverMask c args) ks'.reverse) :=
         ⟨q, y, qs, ks', hq, hy, hR', by rw [hqp, env]; exact hP, rfl⟩

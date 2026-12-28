@@ -164,10 +164,35 @@ theorem annex_b_cases :
 
 /-- spec 015 FR9: numeric strings are parsed by the same machinery, from their own grammar. -/
 theorem numeric_string_cases :
-    ([u%"", u%" 12 ", u%"0x1F", u%"1e", u%"1_0"].map fun s =>
-      match edition.parse n%"StringNumericLiteral" 0 false s.units with
-      | .ok _ => true
-      | .error _ => false) = [true, true, true, false, false] := by
+    ([(n%"StringNumericLiteral", u%""), (n%"StringNumericLiteral", u%" 12 "), (n%"StringNumericLiteral", u%"0x1F"),
+      (n%"StringNumericLiteral", u%"1e"), (n%"StringNumericLiteral", u%"1_0"),
+      (n%"StrDecimalLiteral", u%"-1.5e3"), (n%"StrDecimalLiteral", u%"0x1F"),
+      (n%"HexDigits", u%"1Fa"), (n%"HexDigits", u%"1G")].map fun (goal, s) =>
+        edition.parse goal 0 false s.units matches .ok _) =
+      [true, true, true, false, false, true, false, true, false] := by
+  decide +kernel
+
+/-- The alternatives of the nonterminals `nts` that the nodes of a pattern match, in the order of the text; `none`
+when the parser refuses it, and `some [0]` when it does not say. -/
+def matched (mask : Nat) (nts : List Name) (src : Utf16) : Option (List Name) :=
+  match edition.parse n%"Pattern" mask false src.units with
+  | .ok n => some (collect (fun n => if nts.any (Nat.beq n.nonterminal) then [n.alt] else []) n)
+  | .error (.syntaxError _) => none
+  | .error _ => some [0]
+
+/-- spec 015 FR9: patterns are parsed by the same machinery, from their own grammar. Two `\u` escapes are one code
+point when the second is “associated with the nearest possible `u` |HexLeadSurrogate| that would otherwise have no
+corresponding `\u` |HexTrailSurrogate|” (§22.2.1). -/
+theorem pattern_cases :
+    matched 5 [n%"RegExpUnicodeEscapeSequence"] u%"\\ud83d\\udf12" =
+      some [n%"RegExpUnicodeEscapeSequence.1"] ∧
+    matched 5 [n%"RegExpUnicodeEscapeSequence"] u%"\\ud83d\\ud83d\\udf12\\udf12" =
+      some [n%"RegExpUnicodeEscapeSequence.2", n%"RegExpUnicodeEscapeSequence.1",
+        n%"RegExpUnicodeEscapeSequence.3"] ∧
+    matched 4 [n%"Term"] u%"^(a|b)*$" =
+      some [n%"Term.1", n%"Term.3", n%"Term.2", n%"Term.2", n%"Term.1"] ∧
+    matched 5 [n%"Term"] u%"a**" = none ∧ matched 5 [n%"Term"] u%"]" = none ∧
+    matched 5 [n%"Term"] u%"a{,1}" = none ∧ matched 7 [n%"ClassUnion"] u%"[a--b" = none := by
   decide +kernel
 
 end EcmaParse.Es2026.Test

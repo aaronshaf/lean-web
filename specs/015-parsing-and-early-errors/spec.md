@@ -38,7 +38,7 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 | FR6 | `TODO theorem Parse.check_sound`; `TODO bad_certificate_ignored` | proof, unit |
 | FR7 | `TODO xtask differential node --parse` | differential |
 | FR8 | `theorem Parse.ranged`, `theorem Parse.texts`, both about ES2026's parser by `theorem ok` and `theorem roles_ok`; `theorem range_cases` | proof, unit |
-| FR9 | `suite test262/built-ins/JSON/parse`, `suite test262/built-ins/RegExp` (syntax); `theorem numeric_string_cases` | conformance, unit |
+| FR9 | `suite test262/built-ins/JSON/parse`, `suite test262/built-ins/RegExp` (syntax); `theorem numeric_string_cases`, `theorem pattern_cases`, `theorem order_cases`; `theorem PatternParser.sound`, `theorem PatternParser.refuses`, both about ES2026's parser by `theorem edition_ok` | conformance, unit, proof |
 
 ## Decision log
 

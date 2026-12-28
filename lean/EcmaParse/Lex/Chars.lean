@@ -20,13 +20,19 @@ structure Ch where
   start : Nat
   stop  : Nat
   cp    : Nat
+  /-- The nonterminals, each with its parameters, that a restriction asks for and that have an instance from
+  here on (`Lex/Ahead.lean`); none where no restriction asks. -/
+  ahead : List (Name × Nat) := []
 deriving DecidableEq, Repr, Inhabited
 
-/-- The sets of code points that the standard takes from Unicode. -/
+/-- What the lexical grammar takes from elsewhere: sets of code points from Unicode, and for a pattern how many groups
+it has. -/
 structure Unicode where
   idStart        : Nat → Bool
   idContinue     : Nat → Bool
   spaceSeparator : Nat → Bool
+  /-- “CountLeftCapturingParensWithin(the |Pattern| containing |DecimalEscape|)” (§B.1.2) -/
+  groups : Nat := 0
 
 /-- “A code unit … in the inclusive interval from 0xD800 to 0xDBFF is a leading surrogate” (§6.1.4). -/
 def isLeading (u : Nat) : Bool := Nat.ble 0xD800 u && Nat.ble u 0xDBFF
@@ -37,12 +43,18 @@ def isTrailing (u : Nat) : Bool := Nat.ble 0xDC00 u && Nat.ble u 0xDFFF
 start. -/
 def decode (pos : Nat) : List Nat → List Ch
   | [] => []
-  | [u] => [⟨pos, pos + 1, u⟩]
+  | [u] => [⟨pos, pos + 1, u, []⟩]
   | u :: v :: us =>
     if isLeading u && isTrailing v then
       -- UTF16SurrogatePairToCodePoint (§11.1.3)
-      ⟨pos, pos + 2, (u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000⟩ :: decode (pos + 2) us
-    else ⟨pos, pos + 1, u⟩ :: decode (pos + 1) (v :: us)
+      ⟨pos, pos + 2, (u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000, []⟩ :: decode (pos + 2) us
+    else ⟨pos, pos + 1, u, []⟩ :: decode (pos + 1) (v :: us)
+
+/-- Every code unit as a code point of its own: “UTF-16 decoding is not applied to the elements” (§22.2.3.3), of a
+pattern without the flags `u` and `v`. -/
+def separate (pos : Nat) : List Nat → List Ch
+  | [] => []
+  | u :: us => ⟨pos, pos + 1, u, []⟩ :: separate (pos + 1) us
 
 namespace Elem
 
@@ -82,13 +94,16 @@ where
   digit (c : Nat) : Nat :=
     if Nat.ble c 0x39 then c - 0x30 else if Nat.ble c 0x46 then c - 0x37 else c - 0x57
 
+/-- The numeric value of a sequence of decimal digits: the CapturingGroupNumber of a |DecimalEscape| (§22.2.1.3). -/
+def decimalValue (cs : List Nat) : Nat := cs.foldl (fun n c => n * 10 + (c - 0x30)) 0
+
 /-- A condition about the last symbol, whose code points are `cs`. -/
-def onlyIfHolds (cs : List Nat) : OnlyIf → Bool
+def onlyIfHolds (U : Unicode) (cs : List Nat) : OnlyIf → Bool
   | .valueAtMost _ n => Nat.ble (hexValue cs) n
   | .valueAbove _ n => !Nat.ble (hexValue cs) n
   | .valueIn _ lo hi => Nat.ble lo (hexValue cs) && Nat.ble (hexValue cs) hi
   | .valueNotIn _ lo hi => !(Nat.ble lo (hexValue cs) && Nat.ble (hexValue cs) hi)
-  | .groupExists _ => false  -- `readSymbol` refuses it
+  | .groupExists _ => Nat.ble (decimalValue cs) U.groups
 
 /-- Does the source go on with this sequence? -/
 def comesNext (U : Unicode) : List Ahead → List Ch → Bool
@@ -101,7 +116,10 @@ first)? -/
 def lexHolds (U : Unicode) (rest : List Ch) : Check → List Raw → Bool
   | .lookahead must seqs, _ => (seqs.any fun s => comesNext U s rest) == must
   | .butNot texts, k :: _ => !(texts.any fun t => describes U t (k.cps []))
-  | .onlyIf c, k :: _ => onlyIfHolds (k.cps []) c
+  | .onlyIf c, k :: _ => onlyIfHolds U (k.cps []) c
+  | .notAhead nt mask, _ => match rest with
+    | [] => true
+    | c :: _ => !(c.ahead.any fun x => Nat.beq x.1 nt && Nat.beq x.2 mask)
   | _, _ => false
 
 /-- How the lexical grammar reads source text that starts with `cs`: boundary `j` is before the code
