@@ -21,6 +21,7 @@ Lane: crypto. Order of work; each task names the requirements it serves and the 
 17. **What several specs share** (FR13): HPKE, the key derivation of TLS, QUIC and SRTP, Web Push, signatures over HTTP messages, UUIDs, WebAuthn's `prf`, and the schemes of encrypted media. Each comes earlier when the lane that needs it asks. Shown by `suite crypto/examples` and the slices of the other suites.
 18. **What Web Crypto names and no pinned browser ships** (FR1, FR2, FR3, FR7): cSHAKE, KMAC, TurboSHAKE, KT128 and KT256, Argon2, OCB, X448, Ed448, the other two combinations with ML-KEM, SLH-DSA. Shown by `suite crypto/acvp`, `suite crypto/wycheproof` and the examples of their standards.
 19. **Profiles** (FR16): the parameters of each browser, its anchors as data, and the comparison with the browsers themselves. The parameters of an algorithm come with its task; the comparison starts with Web Crypto, whose results a browser gives without a network. Shown by `xtask differential <browser> --crypto`. Together with the lane of spec 069 for connections.
+20. **What Node reaches** (FR19), with spec 021's phase 3 and in the order that it needs them: the hashes, ciphers and modes, the prime and binary curves, SM2, DSA, Diffie-Hellman, scrypt, the formats of Annex B, and TLS's suites with PSK and SRP. Shown by `node_reaches_what_annex_b_lists`, the suites' files that FR19's row names, and the comparison with Node of spec 021.
 
 ## Decisions
 
