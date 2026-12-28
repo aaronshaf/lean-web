@@ -49,6 +49,7 @@
 "zlib" = "the name of the rules that zlib's decoder adds (spec 062 FR13)"
 
 [numbers]
+"17976931348623157" = "the digits of Number.MAX_VALUE: 1.7976931348623157 × 10^308 (ECMA-262 §21.1.2.7)"
 "0x03040102" = "the number of a step, as the generator writes it"
 "0x04030201" = "the number of a step, as the generator writes it"
 "0x3fd62e42" = "fdlibm's e_exp.c and s_expm1.c: the high word of 0.5 ln 2"

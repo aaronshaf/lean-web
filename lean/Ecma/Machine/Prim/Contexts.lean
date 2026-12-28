@@ -1,3 +1,4 @@
+import Ecma.Machine.Prim.Reals
 import Ecma.Machine.Prim.Text
 
 /-!
@@ -139,15 +140,23 @@ def anyEmptyCell (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Val
     | none => badArgs σ
   | _ => badArgs σ
 
+/-- 𝔽 of a finite mathematical value that is rational. -/
+def finite? : Value M → Option M.Number
+  | .math a => some (M.numOf a)
+  | .real (.decimal q e) => some (numOfDecimal q e)
+  | _ => none
+
 /-- A choice the standard leaves open can depend on all that its algorithm was given, so lowering adds the
 algorithm's parameters to the two answers. In RoundMVResult (§7.1.4.1.3) they are the two neighbours of
 _n_ with 20 digits, and every profile takes the one that rounds as _n_ itself: "the Number value for
 _n_". -/
 def implementationChoice (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.math a, .math b, .math n] => match M.numIs (M.numOf a) (M.numOf n) with
-    | true => pure (.math a) σ
-    | false => pure (.math b) σ
+  | [a, b, n] => match finite? a, finite? n with
+    | some x, some y => match M.numIs x y with
+      | true => pure a σ
+      | false => pure b σ
+    | _, _ => badArgs σ
   | _ => .fail (.unsupported n%"implementation-defined choice") σ
 
 end Ecma.Machine.Prim

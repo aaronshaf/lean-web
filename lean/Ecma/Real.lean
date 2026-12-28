@@ -20,6 +20,9 @@ inductive RealTerm where
   /-- 2 ^ `bits` + `offset`, where the power has too many bits to be written out (§21.2.2.1; `Ecma.NearPower`). It is an
   integer, and no step asks for its digits. -/
   | nearPower (bits : Nat) (offset : Int)
+  /-- `q` × 10 ^ `e`, where the power has too many digits to be written out: a decimal literal can have any exponent
+  (§7.1.4.1.2, §12.9.3.2). `q` is not 0. -/
+  | decimal (q : Rat) (e : Int)
   /-- "the sum of squares of" some numbers (§21.3.2.19). -/
   | sumOfSquares (xs : List Rat)
   | neg (x : RealTerm)

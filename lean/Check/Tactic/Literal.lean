@@ -147,6 +147,7 @@ def real : RealTerm → Expr
   | .mul x y => mkApp2 (const ``RealTerm.mul) (real x) (real y)
   | .div x y => mkApp2 (const ``RealTerm.div) (real x) (real y)
   | .nearPower bits offset => mkApp2 (const ``RealTerm.nearPower) (nat bits) (toExpr offset)
+  | .decimal q e => mkApp2 (const ``RealTerm.decimal) (rational q) (toExpr e)
 
 def number : Binary64 → Expr
   | .nan => const ``Binary64.nan

@@ -10,25 +10,34 @@ first digit of a fraction is.
 
 namespace Ecma
 
-/-- How many digits the positive natural number `n` has in a radix; 0 has none. `fuel` bounds them. -/
-def digitCount (radix : Nat) : (fuel n : Nat) → Nat
-  | 0, _ => 0
-  | fuel + 1, n => match n with
-    | 0 => 0
-    | n + 1 => digitCount radix fuel (Nat.div (n + 1) radix) + 1
+/-- The powers of a radix that are at most `n`, from `p` on, each the square of the one before: `(p, k)` for the power `p` with the
+exponent `k`. The greatest is the first. `fuel` bounds how many there are. -/
+def squares (n : Nat) : (fuel p k : Nat) → (acc : List (Nat × Nat)) → List (Nat × Nat)
+  | 0, _, _, acc => acc
+  | fuel + 1, p, k, acc => match Nat.ble p n with
+    | true => squares n fuel (Nat.mul p p) (Nat.add k k) ((p, k) :: acc)
+    | false => acc
 
-/-- The smallest `j` with `D ≤ N * radix ^ j`, counted from `j`. `fuel` bounds the search. -/
-def leadingZeros (radix D : Nat) : (fuel N j : Nat) → Nat
-  | 0, _, j => j
-  | fuel + 1, N, j => match Nat.ble D N with
-    | true => j
-    | false => leadingZeros radix D fuel (N * radix) (j + 1)
+/-- How many digits `n` has, and `acc` more, when these are the powers up to it: a number that is at least `p` has `k` digits more
+than its part above `p`. -/
+def digitsWith : List (Nat × Nat) → (n acc : Nat) → Nat
+  | [], _, acc => Nat.succ acc
+  | (p, k) :: ps, n, acc => match Nat.ble p n with
+    | true => digitsWith ps (Nat.div n p) (Nat.add acc k)
+    | false => digitsWith ps n acc
 
-/-- The `n` for which `radix ^ (n - 1) ≤ N / D < radix ^ n`: where the first digit of `N / D` is. -/
+/-- How many digits the natural number `n` has in a radix; 0 has none. It takes as many divisions as this count has bits. -/
+def digitCount (radix n : Nat) : Nat :=
+  match n with
+  | 0 => 0
+  | n + 1 => digitsWith (squares (n + 1) (log2 (n + 1) + 1) radix 1 []) (n + 1) 0
+
+/-- The `n` for which `radix ^ (n - 1) ≤ N / D < radix ^ n`: where the first digit of `N / D` is. For a fraction below 1, `(D - 1) / N`
+is the greatest integer below `D / N`, and has as many digits as there are zeros in front. -/
 def scale (radix N D : Nat) : Int :=
   match Nat.div N D with
-  | 0 => 1 - Int.ofNat (leadingZeros radix D (log2 D + 1) N 0)
-  | q + 1 => Int.ofNat (digitCount radix (log2 (q + 1) + 1) (q + 1))
+  | 0 => 1 - Int.ofNat (digitCount radix (Nat.div (D - 1) N))
+  | q + 1 => Int.ofNat (digitCount radix (q + 1))
 
 /-- The first `count` significant digits of the positive rational number `N / D` in decimal: the integer
 they spell, the exponent of the power of ten it is multiplied by, and whether nothing is left over. -/

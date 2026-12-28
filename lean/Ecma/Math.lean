@@ -231,6 +231,20 @@ theorem rat?_mul {x y : Math} {p q : Rat} (hx : x.rat? = some p) (hy : y.rat? = 
   cases x <;> cases y <;> simp only [rat?, Option.some.injEq, reduceCtorEq] at hx hy <;>
     subst hx <;> subst hy <;> simp [mul, rat?_ofRat, rat?_int, Rat.intCast_mul]
 
+theorem rat?_pow {x : Math} {p : Rat} (hx : x.rat? = some p) {e : Int} (h : p ≠ 0 ∨ 0 ≤ e) :
+    (pow x e).bind rat? = some (p ^ e) := by
+  have hf : ¬(p = 0 ∧ e < 0) := fun h' => h.elim (· h'.1) fun h => by omega
+  unfold pow
+  split
+  · next a n =>
+    simp only [rat?, Option.some.injEq] at hx
+    subst hx
+    show some (((a ^ n : Int)) : Rat) = _
+    rw [Rat.intCast_pow]
+    exact congrArg some (Rat.zpow_natCast _ _).symm
+  · simp only [hx, hf, ite_false]
+    exact rat?_ofRat _
+
 theorem rat?_div {x y : Math} {p q : Rat} (hx : x.rat? = some p) (hy : y.rat? = some q)
     (h : q ≠ 0) : (div x y).bind rat? = some (p / q) := by
   simp [div, hx, hy, h, rat?_ofRat]

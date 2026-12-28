@@ -20,9 +20,28 @@ def bigOf (n : Int) (σ : M.Store) : Res M (Value M) :=
   | true => .ok (.big (M.bigOf n)) σ
   | false => .fail (.limit n%"BigInt size") σ
 
+/-- The bits that a power can have in its numerator or its denominator, at most: a bound that keeps a run from computing a number
+no implementation could hold. -/
+def powerBits (a : Math) (e : Int) : Nat :=
+  match a with
+  | .int b => (log2 b.natAbs + 1) * e.natAbs
+  | .frac q _ => (log2 (Nat.max q.num.natAbs q.den) + 1) * e.natAbs
+  | _ => 0
+
+/-- `p` + `q` × 10 ^ `e`, written out. The text adds the digits behind a point to those in front of it, or the first digit to the
+others (§7.1.4.1.2, §12.9.3.2, §22.2.1.5), so `e` counts digits that the program wrote, and no String has more than its limit. -/
+def addDecimal (p q : Rat) (e : Int) (σ : M.Store) : Res M (Value M) :=
+  match Nat.ble e.natAbs M.limits.stringLength, e with
+  | true, .ofNat _ => pure (.math (.ofRat (p + q * 10 ^ e))) σ
+  | true, .negSucc n => pure (scaledTen (p * 10 ^ (n + 1) + q) e) σ
+  | false, _ => .fail (.limit n%"String length") σ
+
 def add (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.add b) σ
+  | [.math a, .real (.decimal q e)] | [.real (.decimal q e), .math a] => match a.rat? with
+    | some p => addDecimal p q e σ
+    | none => badArgs σ
   | [.num a, .num b] => pure (.num (M.numAdd a b)) σ
   | [.big a, .big b] => bigOf (M.bigInt a + M.bigInt b) σ
   | args => realArith .add args σ
@@ -42,6 +61,10 @@ def mul (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   | [.math a, .math b] => defined (a.mul b) σ
   | [.num a, .num b] => pure (.num (M.numMul a b)) σ
   | [.big a, .big b] => bigOf (M.bigInt a * M.bigInt b) σ
+  | [.math a, .real (.decimal q e)] | [.real (.decimal q e), .math a] => match a.rat? with
+    | some p => pure (scaledTen (p * q) e) σ
+    | none => badArgs σ
+  | [.real (.decimal p d), .real (.decimal q e)] => pure (scaledTen (p * q) (d + e)) σ
   | args => realArith .mul args σ
 
 /-- `a` × 2 ^ `b`, of two BigInts. -/
@@ -61,13 +84,6 @@ def div (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   | [.math a, .math b] => defined (a.div b) σ
   | [.num a, .num b] => pure (.num (M.numDiv a b)) σ
   | args => realArith .div args σ
-
-/-- The bits a power of an integer can have, at most: a bound that keeps a run from computing a number
-no implementation could hold. -/
-def powerBits (a : Math) (e : Int) : Nat :=
-  match a, e with
-  | .int b, .ofNat n => (log2 b.natAbs + 1) * n
-  | _, _ => 0
 
 /-- _a_ raised to the power _n_, for BigInts. The powers of 0, 1 and -1 are small for every _n_. -/
 def bigPow (a : Int) (n : Nat) (σ : M.Store) : Res M (Value M) :=
@@ -91,10 +107,11 @@ def pow (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
     | .ofNat n => bigPow (M.bigInt a) n σ
     -- not an integer
     | .negSucc _ => badArgs σ
-  | [.math a, .math (.int e)] =>
-    match Nat.ble (powerBits a e) (2 * M.limits.bigIntBits) with
-    | true => defined (a.pow e) σ
-    | false => largePower a e σ
+  | [.math a, .math (.int e)] => match Math.same a (.int 10) && Nat.blt writtenTens e.natAbs with
+    | true => pure (scaledTen 1 e) σ
+    | false => match Nat.ble (powerBits a e) (2 * M.limits.bigIntBits) with
+      | true => defined (a.pow e) σ
+      | false => largePower a e σ
   | _ => badArgs σ
 
 def neg (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -322,14 +339,22 @@ def radixString (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Valu
     pure (.str (M.strOfUnits (digitUnits radix a))) σ
   | _ => badArgs σ
 
+/-- `Math.round20` for `q` × 10 ^ `e`: the power moves the digits and changes none of them. -/
+def roundDecimal (up : Nat) (q : Rat) (e : Int) (σ : M.Store) : Res M (Value M) :=
+  match ((Math.ofRat q).round20 up).bind Math.rat? with
+  | some r => pure (scaledTen r e) σ
+  | none => badArgs σ
+
 def roundDownDigits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a] => defined (a.round20 0) σ
+  | [.real (.decimal q e)] => roundDecimal 0 q e σ
   | _ => badArgs σ
 
 def roundUpDigits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a] => defined (a.round20 1) σ
+  | [.real (.decimal q e)] => roundDecimal 1 q e σ
   | _ => badArgs σ
 
 end Ecma.Machine.Prim

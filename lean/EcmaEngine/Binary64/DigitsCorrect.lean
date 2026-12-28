@@ -78,65 +78,62 @@ theorem frac_lt {a c : Rat} {d e : Rat} (hd : 0 < d) (he : 0 < e) :
 
 /-! ## Where the first digit is -/
 
-theorem digitCount_spec {b : Nat} (hb : 2 ≤ b) : ∀ {fuel n : Nat}, 0 < n → n < 2 ^ fuel →
-    1 ≤ digitCount b fuel n ∧ b ^ (digitCount b fuel n - 1) ≤ n ∧ n < b ^ digitCount b fuel n
-  | 0, n, h0, h => by simp at h; omega
-  | fuel + 1, 0, h0, _ => by omega
-  | fuel + 1, n + 1, _, h => by
-    have hdiv : Nat.div (n + 1) b = (n + 1) / b := rfl
-    have hmod := Nat.div_add_mod (n + 1) b
-    have hlt := Nat.mod_lt (n + 1) (show 0 < b by omega)
-    show 1 ≤ digitCount b fuel ((n + 1) / b) + 1 ∧ b ^ (digitCount b fuel ((n + 1) / b) + 1 - 1) ≤ n + 1 ∧
-      n + 1 < b ^ (digitCount b fuel ((n + 1) / b) + 1)
-    rcases Nat.eq_zero_or_pos ((n + 1) / b) with h0 | hpos
-    · have hz : digitCount b fuel 0 = 0 := by cases fuel <;> rfl
-      rw [h0, hz]
-      rw [h0, Nat.mul_zero, Nat.zero_add] at hmod
-      refine ⟨by omega, by simp, ?_⟩
-      rw [Nat.zero_add, Nat.pow_one]; omega
-    · have hsmall : (n + 1) / b < 2 ^ fuel := by
-        rw [Nat.div_lt_iff_lt_mul (by omega)]
-        calc n + 1 < 2 ^ (fuel + 1) := h
-          _ = 2 ^ fuel * 2 := Nat.pow_succ ..
-          _ ≤ 2 ^ fuel * b := Nat.mul_le_mul_left _ hb
-      obtain ⟨h1, h2, h3⟩ := digitCount_spec hb hpos hsmall
-      generalize digitCount b fuel ((n + 1) / b) = c at *
-      generalize (n + 1) / b = q at *
-      refine ⟨by omega, ?_, ?_⟩
-      · obtain ⟨c, rfl⟩ : ∃ d, c = d + 1 := ⟨c - 1, by omega⟩
-        simp only [Nat.add_sub_cancel] at h2 ⊢
-        rw [Nat.pow_succ, Nat.mul_comm]
-        have := Nat.mul_le_mul_left b h2
-        omega
-      · rw [Nat.pow_succ, Nat.mul_comm]
-        have := Nat.mul_le_mul_left b h3
-        rw [Nat.mul_succ] at this
-        omega
+/-- What `digitsWith` asks of its powers of `b`: `n` is below the square of the greatest, and each one below the square of the
+next. The last one is the radix itself, so a number below it has one digit. -/
+inductive Halves (b : Nat) : (n : Nat) → List (Nat × Nat) → Prop where
+  | nil {n} (h : n < b) : Halves b n []
+  | cons {n p k ps} (hp : p = b ^ k) (hk : 1 ≤ k) (h : n < p * p) (hps : ∀ m, m < p → Halves b m ps) : Halves b n ((p, k) :: ps)
 
-theorem leadingZeros_spec {b D : Nat} : ∀ {fuel N j : Nat}, D ≤ N * b ^ fuel →
-    ∃ i, leadingZeros b D fuel N j = j + i ∧ D ≤ N * b ^ i ∧ (i = 0 ∨ N * b ^ (i - 1) < D)
-  | 0, N, j, h => ⟨0, rfl, h, .inl rfl⟩
-  | fuel + 1, N, j, h => by
-    unfold leadingZeros
+theorem digitsWith_spec {b : Nat} (hb : 2 ≤ b) : ∀ {ps : List (Nat × Nat)} {n acc : Nat}, 0 < n → Halves b n ps →
+    ∃ c, digitsWith ps n acc = acc + (c + 1) ∧ b ^ c ≤ n ∧ n < b ^ (c + 1)
+  | [], n, acc, hn, h => by
+    cases h with
+    | nil h => exact ⟨0, rfl, hn, by rwa [Nat.zero_add, Nat.pow_one]⟩
+  | (p, k) :: ps, n, acc, hn, h => by
+    cases h with
+    | cons hp hk h hps =>
+      unfold digitsWith
+      split
+      · next hle =>
+        rw [Nat.ble_eq] at hle
+        have hpos : 0 < p := hp ▸ Nat.pow_pos (by omega)
+        have hq : 0 < n / p := Nat.div_pos hle hpos
+        have hlt : n / p < p := (Nat.div_lt_iff_lt_mul hpos).2 h
+        obtain ⟨c, h1, h2, h3⟩ := digitsWith_spec hb (acc := acc + k) hq (hps _ hlt)
+        refine ⟨c + k, by show digitsWith ps (n / p) (acc + k) = _; omega, ?_, ?_⟩
+        · rw [Nat.pow_add, ← hp]
+          exact (Nat.le_div_iff_mul_le hpos).1 h2
+        · rw [show c + k + 1 = c + 1 + k by omega, Nat.pow_add, ← hp]
+          exact (Nat.div_lt_iff_lt_mul hpos).1 h3
+      · next hle =>
+        have hlt : n < p := Nat.lt_of_not_le fun h' => by rw [← Nat.ble_eq] at h'; rw [h'] at hle; cases hle
+        exact digitsWith_spec hb hn (hps n hlt)
+
+/-- `squares` goes on from the powers below `p`, until one is above `n`. -/
+theorem squares_spec {b n : Nat} (hb : 2 ≤ b) : ∀ {fuel p k : Nat} {acc : List (Nat × Nat)}, p = b ^ k → 1 ≤ k →
+    n < b ^ (k * 2 ^ fuel) → (∀ m, m < p → Halves b m acc) → Halves b n (squares n fuel p k acc)
+  | 0, p, k, acc, hp, hk, hn, h => h n (by simpa [hp] using hn)
+  | fuel + 1, p, k, acc, hp, hk, hn, h => by
+    unfold squares
     split
-    · next hle =>
-      rw [Nat.ble_eq] at hle
-      exact ⟨0, rfl, by simpa using hle, .inl rfl⟩
-    · next hle =>
-      have hlt : N < D := by
-        have : ¬ D ≤ N := fun h' => by rw [← Nat.ble_eq] at h'; rw [h'] at hle; cases hle
-        omega
-      have h' : D ≤ N * b * b ^ fuel := by rwa [Nat.mul_assoc, ← Nat.pow_succ']
-      obtain ⟨i, h1, h2, h3⟩ := leadingZeros_spec (j := j + 1) h'
-      refine ⟨i + 1, by rw [h1]; omega, by rwa [Nat.pow_succ', ← Nat.mul_assoc], .inr ?_⟩
-      rw [Nat.add_sub_cancel]
-      rcases h3 with rfl | h3
-      · simpa using hlt
-      · rcases Nat.eq_zero_or_pos i with rfl | hi
-        · simpa using hlt
-        · obtain ⟨i, rfl⟩ : ∃ t, i = t + 1 := ⟨i - 1, by omega⟩
-          rw [Nat.add_sub_cancel] at h3
-          rwa [Nat.pow_succ', ← Nat.mul_assoc]
+    · refine squares_spec hb (k := k + k) (by show p * p = _; rw [hp, ← Nat.pow_add]) (by omega) ?_ fun m hm => .cons hp hk hm h
+      rwa [show (k + k) * 2 ^ fuel = k * 2 ^ (fuel + 1) by rw [Nat.pow_succ]; grind]
+    · next hle => exact h n (Nat.lt_of_not_le fun h' => by rw [← Nat.ble_eq] at h'; rw [h'] at hle; cases hle)
+
+/-- spec 012 FR4 (§6.1.6.1.20, step 5): a positive number has the number of digits that says between which powers of the radix it is. -/
+theorem digitCount_spec {b n : Nat} (hb : 2 ≤ b) (hn : 0 < n) :
+    1 ≤ digitCount b n ∧ b ^ (digitCount b n - 1) ≤ n ∧ n < b ^ digitCount b n := by
+  obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hfuel : n + 1 < b ^ (1 * 2 ^ (log2 (n + 1) + 1)) := by
+    rw [log2_eq, Nat.one_mul]
+    calc n + 1 < 2 ^ (Nat.log2 (n + 1) + 1) := Nat.lt_log2_self
+      _ ≤ b ^ (Nat.log2 (n + 1) + 1) := Nat.pow_le_pow_left hb _
+      _ ≤ b ^ 2 ^ (Nat.log2 (n + 1) + 1) := Nat.pow_le_pow_right (by omega) (Nat.le_of_lt Nat.lt_two_pow_self)
+  obtain ⟨c, h1, h2, h3⟩ := digitsWith_spec hb (acc := 0) (Nat.succ_pos n)
+    (squares_spec hb (Nat.pow_one b).symm (Nat.le_refl 1) hfuel fun m hm => .nil hm)
+  rw [Nat.zero_add] at h1
+  rw [show digitCount b (n + 1) = c + 1 from h1]
+  exact ⟨by omega, h2, h3⟩
 
 /-- `scale` says between which powers of the radix a positive fraction is. -/
 theorem scale_spec {b N D : Nat} (hb : 2 ≤ b) (hN : 0 < N) (hD : 0 < D) :
@@ -146,7 +143,6 @@ theorem scale_spec {b N D : Nat} (hb : 2 ≤ b) (hN : 0 < N) (hD : 0 < D) :
   have one : (0 : Rat) < 1 := by decide
   have inv_one : (1 : Rat)⁻¹ = 1 := Rat.inv_eq_of_mul_eq_one (Rat.mul_one 1)
   unfold scale
-  simp only [log2_eq]
   generalize hq : Nat.div N D = q
   have hq : N / D = q := hq
   have hmod := Nat.div_add_mod N D
@@ -155,19 +151,15 @@ theorem scale_spec {b N D : Nat} (hb : 2 ≤ b) (hN : 0 < N) (hD : 0 < D) :
   cases q with
   | zero =>
     have hND : N < D := by rw [Nat.mul_zero, Nat.zero_add] at hmod; omega
-    have hfuel : D ≤ N * b ^ (Nat.log2 D + 1) := by
-      calc D ≤ 2 ^ (Nat.log2 D + 1) := Nat.le_of_lt Nat.lt_log2_self
-        _ ≤ b ^ (Nat.log2 D + 1) := Nat.pow_le_pow_left hb _
-        _ ≤ N * b ^ (Nat.log2 D + 1) := Nat.le_mul_of_pos_left _ hN
-    obtain ⟨i, h1, h2, h3⟩ := leadingZeros_spec (j := 0) hfuel
-    simp only [h1, Nat.zero_add]
-    have hi : 0 < i := by
-      rcases Nat.eq_zero_or_pos i with rfl | h
-      · simp at h2; omega
-      · exact h
-    have h3 : N * b ^ (i - 1) < D := by rcases h3 with h | h; omega; exact h
+    obtain ⟨h1, h2, h3⟩ := digitCount_spec hb (Nat.div_pos (show N ≤ D - 1 by omega) hN)
+    have h2 := (Nat.le_div_iff_mul_le hN).1 h2
+    have h3 := (Nat.div_lt_iff_lt_mul hN).1 h3
+    show (b : Rat) ^ (1 - Int.ofNat (digitCount b ((D - 1) / N)) - 1) ≤ _ ∧ _ < (b : Rat) ^ (1 - Int.ofNat (digitCount b ((D - 1) / N)))
+    generalize digitCount b ((D - 1) / N) = i at *
     obtain ⟨i, rfl⟩ : ∃ t, i = t + 1 := ⟨i - 1, by omega⟩
-    rw [Nat.add_sub_cancel] at h3
+    rw [Nat.add_sub_cancel] at h2
+    replace h3 : D ≤ N * b ^ (i + 1) := by rw [Nat.mul_comm]; omega
+    replace h2 : N * b ^ i < D := by rw [Nat.mul_comm]; omega
     -- `b ^ -t` is `1 / b ^ t`
     have neg : ∀ t : Nat, (b : Rat) ^ (-(t : Int)) = 1 * ((b ^ t : Nat) : Rat)⁻¹ := by
       intro t; rw [Rat.zpow_neg, pw_nat, Rat.one_mul]
@@ -176,15 +168,14 @@ theorem scale_spec {b N D : Nat} (hb : 2 ≤ b) (hN : 0 < N) (hD : 0 < D) :
     constructor
     · rw [show (1 - Int.ofNat (i + 1) - 1 : Int) = -((i + 1 : Nat) : Int) by
         simp only [Int.ofNat_eq_natCast]; omega, neg, frac_le (pos _) hD', Rat.one_mul]
-      exact_mod_cast h2
+      exact_mod_cast h3
     · rw [show (1 - Int.ofNat (i + 1) : Int) = -((i : Nat) : Int) by
         simp only [Int.ofNat_eq_natCast]; omega, neg, frac_lt hD' (pos _), Rat.one_mul]
-      exact_mod_cast h3
+      exact_mod_cast h2
   | succ q =>
-    show (b : Rat) ^ (Int.ofNat (digitCount b (Nat.log2 (q + 1) + 1) (q + 1)) - 1) ≤ _ ∧
-      _ < (b : Rat) ^ Int.ofNat (digitCount b (Nat.log2 (q + 1) + 1) (q + 1))
-    obtain ⟨h1, h2, h3⟩ := digitCount_spec hb (n := q + 1) (by omega) Nat.lt_log2_self
-    generalize digitCount b (Nat.log2 (q + 1) + 1) (q + 1) = c at *
+    show (b : Rat) ^ (Int.ofNat (digitCount b (q + 1)) - 1) ≤ _ ∧ _ < (b : Rat) ^ Int.ofNat (digitCount b (q + 1))
+    obtain ⟨h1, h2, h3⟩ := digitCount_spec hb (n := q + 1) (by omega)
+    generalize digitCount b (q + 1) = c at *
     constructor
     · rw [show (Int.ofNat c - 1 : Int) = ((c - 1 : Nat) : Int) by
         simp only [Int.ofNat_eq_natCast]; omega, pw_nat]

@@ -112,7 +112,7 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
     | _ => false
   | .privateName => isRecordOf E σ n%"Private Name" v
   | .mathematicalValue => match v with
-    | .math (.int _) | .math (.frac ..) => true
+    | .math (.int _) | .math (.frac ..) | .real _ => true
     | _ => false
   | .integer => match v with
     | .math (.int _) => true
@@ -463,6 +463,9 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .isStrictModeCode, [.node _ n] => .ok n.strict
   | .hasUseStrictDirective, [.node t n] => hasUseStrict σ t n
   | .hasAtMostDigits, [.math x, .math (.int (.ofNat n))] => match x.hasAtMostDigits n with
+    | some b => .ok b
+    | none => badTest
+  | .hasAtMostDigits, [.real (.decimal q _), .math (.int (.ofNat n))] => match (Math.ofRat q).hasAtMostDigits n with
     | some b => .ok b
     | none => badTest
   | .isInstanceOf, [.node t n, symbol] => isInstanceOfSymbol σ t n symbol

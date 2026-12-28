@@ -1,3 +1,4 @@
+import Ecma.Digits
 import Ecma.Machine.Prim.Basic
 
 /-!
@@ -75,9 +76,38 @@ def approximate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Valu
     | none => badArgs σ
   | _ => badArgs σ
 
-/-- 𝔽 of a real number: the text asks for it only for the square root of a Number (§21.3.2.33). -/
+/-! ## Decimal numbers with any exponent
+
+The MV of `1e1000000000` is 1 × 10^1000000000 (§7.1.4.1.2), and nobody needs its digits: it is beyond all Numbers. So such a power is
+kept with its factor. `EcmaEngine.Binary64.numOfDecimal_spec` and the theorems beside it say that the steps of RoundMVResult
+(§7.1.4.1.3) give what they give for the number that is written out. -/
+
+/-- The powers of 10 that are written out: up to this exponent on both sides, so all that are near a Number. -/
+def writtenTens : Nat := 1024
+
+/-- `q` × 10 ^ `e` -/
+def scaledTen (q : Rat) (e : Int) : Value M :=
+  match decide (q = 0) with
+  | true => int 0
+  | false => .real (.decimal q e)
+
+/-- `n` for which 10 ^ (`n` - 1) ≤ |`q`| < 10 ^ `n`: where its first digit is. -/
+def place (q : Rat) : Int := scale 10 q.num.natAbs q.den
+
+/-- 𝔽(`q` × 10 ^ `e`), for a `q` that is not 0. Where the first digit is says whether the number is beyond all Numbers, or nearer to 0
+than to any other. If neither, `q` has about as many digits as the power, and the number is written out. -/
+def numOfDecimal (q : Rat) (e : Int) : M.Number :=
+  match decide (310 ≤ place q + e), decide (place q + e ≤ -324), decide (q < 0) with
+  | true, _, false => M.numOf .posInf
+  | true, _, true => M.numOf .negInf
+  | false, true, false => M.numOf (.int 0)
+  | false, true, true => M.numNegZero
+  | false, false, _ => M.numOf (.ofRat (q * 10 ^ e))
+
+/-- 𝔽 of a real number: the text asks for it only for the square root of a Number (§21.3.2.33), and for the MV of a literal. -/
 def nearestToReal (x : RealTerm) (σ : M.Store) : Res M (Value M) :=
   match x with
+  | .decimal q e => pure (.num (numOfDecimal q e)) σ
   | .apply f (.rational q) => match Nat.beq f n%"square root", decide (0 ≤ q) with
     | true, true => pure (.num (M.numSqrt (M.numOf (.ofRat q)))) σ
     | _, _ => badArgs σ
