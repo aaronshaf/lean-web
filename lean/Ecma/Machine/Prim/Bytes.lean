@@ -36,6 +36,13 @@ def newBlock (kind : Name) (args : List (Value M)) (σ : M.Store) : Res M (Value
 
 def newDataBlock (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := newBlock n%"Data Block" args σ
 
+/-- A block that agents share also has the events that wrote each byte last (`Ecma.Machine.Memory`). -/
+def newSharedDataBlock (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match newBlock n%"Shared Data Block" args σ with
+  | .ok (.record r) σ => match M.alloc σ n%"List" [] with
+    | (ws, σ) => .ok (.record r) (M.setField (M.setElems σ ws (List.replicate (M.length σ r) (.rest []))) r n%"Writes" (.list ws))
+  | result => result
+
 def byteCount (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.record r] => pure (nat (M.length σ r)) σ

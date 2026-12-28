@@ -140,8 +140,20 @@ def currentTime : Alg := { id := n%"#currentTime", clause := n%"sec-date.now", p
 randomly” (§21.3.2.28): likewise. -/
 def random : Alg := { id := n%"#random", clause := n%"sec-math.random", params := [], body := .hostDefined }
 
+/-- What a read-modify-write event writes, when the running agent has added it to its [[EventList]]: what its [[ModifyOp]] makes of
+the bytes that it read and its [[Payload]], as ComposeWriteEventBytes says (§29.5.4). -/
+def modify : Alg :=
+  let event (f : Name) : Expr := .field (var n%"event") f
+  { id := n%"#modify", clause := n%"sec-composewriteeventbytes", params := [{ name := n%"event" }]
+    body := .steps [
+      .let_ 1 n%"bytes" (.prim .bytesAt [event n%"Block", event n%"ByteIndex", event n%"ElementSize"]),
+      .let_ 2 n%"bytesModified" (.apply (event n%"ModifyOp") [var n%"bytes", event n%"Payload"]),
+      .act 3 .storeBytes [var n%"bytesModified", event n%"Block", event n%"ByteIndex"],
+      .return_ 4 (.lit (.enum n%"unused"))] }
+
 /-- All of them. They become part of every program. -/
 def algorithms : List Alg :=
-  [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable, currentTime, random]
+  [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable, currentTime, random,
+    modify]
 
 end Ecma.Lower.Prose

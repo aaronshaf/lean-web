@@ -203,24 +203,49 @@ def createSymbols (agent : Ref) : List Name → M.Store → M.Store
     match M.alloc σ n%"Symbol" [(n%"Description", .str (M.strOfUnits (Name.bytes n)))] with
     | (r, σ) => createSymbols agent ns (M.setField σ agent n (.sym r))
 
-/-- The Agent Record of the only agent (§9.6), and the store with it and the well-known symbols. Its
-candidate fields say what every profile's engine answers. -/
-def createAgent (P : Program) (M : Model) : Ref × M.Store :=
-  match M.alloc M.empty n%"List" [] with
-  | (kept, σ) => match M.alloc σ n%"List" [] with
-  | (registry, σ) => match M.alloc σ n%"Agent Record" [
-      (n%"LittleEndian", .bool true), (n%"CanBlock", .bool true), (n%"Signifier", .enum n%"agent"),
+/-- A Record whose fields are new Lists. -/
+def allocLists (kind : Name) (more : List (Name × Value M)) : (lists : List Name) → M.Store → Ref × M.Store
+  | [], σ => M.alloc σ kind more
+  | f :: fs, σ => match M.alloc σ n%"List" [] with
+    | (r, σ) => allocLists kind (more ++ [(f, .list r)]) fs σ
+
+/-- The candidate execution that the agent `first` has, or a new one: "An _empty candidate execution_ is a candidate execution Record
+whose fields are empty Lists" (§29.4). The agents of a cluster have one together. -/
+def executionOf (first : Option Ref) (σ : M.Store) : Ref × M.Store :=
+  match first.map fun a => M.field σ a n%"CandidateExecution" with
+  | some (.record execution) => (execution, σ)
+  | _ => allocLists n%"candidate execution Record" [] [n%"EventsRecords", n%"ChosenValues"] σ
+
+/-- The Agent Record of an agent (§9.6), and the store with it, its Agent Events Record in the candidate execution of its cluster
+(§9.7, §29.2), and the well-known symbols. `first` is an agent that the cluster has already. The fields that an implementation
+chooses say what every profile's engine answers; [[EventsRecord]] and [[IsInEvent]] are the machine's own
+(`Ecma.Machine.Memory`, `Ecma.Lower.setInEvent`). -/
+def createAgent (P : Program) (M : Model) (signifier : Name) (first : Option Ref) (σ : M.Store) : Ref × M.Store :=
+  match executionOf first σ with
+  | (execution, σ) =>
+  let index := match M.field σ execution n%"EventsRecords" with
+    | .list r => M.length σ r
+    | _ => 0
+  match allocLists n%"Agent Events Record"
+      [(n%"AgentSignifier", .enum signifier), (n%"Index", Prim.nat index), (n%"Seen", .rest [])]
+      [n%"EventList", n%"AgentSynchronizesWith"] σ with
+  | (events, σ) =>
+  let σ := match M.field σ execution n%"EventsRecords" with
+    | .list r => M.push σ r (.record events)
+    | _ => σ
+  match allocLists n%"Agent Record" [
+      (n%"LittleEndian", .bool true), (n%"CanBlock", .bool true), (n%"Signifier", .enum signifier),
       (n%"IsLockFree1", .bool true), (n%"IsLockFree2", .bool true), (n%"IsLockFree8", .bool true),
-      (n%"CandidateExecution", .undefined), (n%"KeptAlive", .list kept),
-      (n%"ModuleAsyncEvaluationCount", Prim.int 0), (n%"GlobalSymbolRegistry", .list registry)] with
-    | (agent, σ) => (agent, createSymbols agent P.symbols σ)
+      (n%"CandidateExecution", .record execution), (n%"EventsRecord", .record events), (n%"IsInEvent", .bool false),
+      (n%"ModuleAsyncEvaluationCount", Prim.int 0)] [n%"KeptAlive", n%"GlobalSymbolRegistry"] σ with
+  | (agent, σ) => (agent, createSymbols agent P.symbols σ)
 
 /-- The configuration in which a run starts: the host's main algorithm `main` is called with `args`, the
 execution context stack is empty, and there are an Agent Record and the well-known symbols. The stop says
 why `main` cannot start. -/
 def start (P : Program) (H : HostOps M) (main : AlgId) (args : List (Value M)) (host : H.State) :
     Except Stop (Config M H) :=
-  match createAgent P M with
+  match createAgent P M n%"agent" none M.empty with
   | (agent, σ) => match P.def? main with
     | some (.proc p) => match bindArgs false p.params args σ with
       | .ok vs σ => .ok ⟨[.alg main 0 (initialLocals vs p.size) 0], [], agent, σ, host, 0⟩

@@ -307,6 +307,29 @@ def blockOrThrow (c : Ctx) (new : Prim) (possible : Pred) (size : List (Piece Ex
   | (⟨code, es⟩, s) => (⟨code ++ [.branch (.not (.pred possible es)) 1,
       .ret (completionOf n%"throw" (.prim .newError [.lit (.enum n%"RangeError")]))], .prim new es⟩, s)
 
+/-- What an algorithm that reads a Shared Data Block calls the block and the index of the byte that it reads. "a List of length
+_elementSize_ whose elements are nondeterministically chosen byte values" (§25.1.3.15) has those that are there: the last ones
+that were written, in the order of the steps of the run. -/
+def readFrom (owner : AlgId) : Option (Name × Name) :=
+  [(n%"GetRawBytesFromSharedBlock", n%"block", n%"byteIndex"), (n%"GetModifySetValueInBuffer", n%"block", n%"byteIndex"),
+    (n%"AtomicCompareExchangeInSharedBlock", n%"block", n%"byteIndexInBuffer"),
+    (n%"CopyDataBlockBytes", n%"fromBlock", n%"fromIndex")].lookup owner
+
+/-- Says of the running agent whether it is in the middle of an event: it has read a block, and the event that did it has not
+taken effect yet. An event is one thing for the other agents of a cluster, so none of them takes a step then. -/
+def setInEvent (b : Bool) : Instr := .setField (.prim .agentRecord []) n%"IsInEvent" (.lit (.bool b))
+
+/-- The List that a step appends to, where it is one of the running agent's Agent Events Record. The first events of a block set its
+bytes to 0, which they are when it is new, and are before all others (§6.2.9.2, §29.6.6): nothing has to be done for them. -/
+def eventsListOf (owner : AlgId) (a : Action) (args : List Expr) : Option Action :=
+  match a, args with
+  | .append, [_, .field _ f] =>
+    match Nat.beq f n%"EventList" && !Nat.beq owner n%"CreateSharedByteDataBlock", Nat.beq f n%"AgentSynchronizesWith" with
+    | true, _ => some .addEvent
+    | _, true => some .addSynchronization
+    | _, _ => none
+  | _, _ => none
+
 /-- Whether the closures of an algorithm are read-modify-write modification functions: "a read-modify-write modification function
 … takes two Lists of byte values as arguments and returns a List of byte values" (§25.1.1). -/
 def makesModification (owner : AlgId) : Bool :=
@@ -398,6 +421,15 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
       | (t, s) => match gatherArguments c t params with
         | some code => (⟨code, .var t⟩, s)
         | none => (⟨[.unsupported n%"passedArguments"], .lit .undefined⟩, s)
+  | .anyBytes => match readFrom c.owner with
+    | some (block, index) => match combine c
+        (fun es => .prim .bytesAt (.var (c.slot (.alias block)) :: .var (c.slot (.alias index)) :: es)) ps s with
+      | (q, s) => (⟨q.code ++ [setInEvent true], q.result⟩, s)
+    | none => (⟨[.unsupported n%"anyBytes"], .lit .undefined⟩, s)
+  | .anyByte => match readFrom c.owner with
+    | some (block, index) =>
+      (⟨[setInEvent true], .index (.var (c.slot (.alias block))) (.var (c.slot (.alias index)))⟩, s)
+    | none => (⟨[.unsupported n%"anyByte"], .lit .undefined⟩, s)
   -- "If it is impossible to create such a Data Block, throw a *RangeError* exception" (§6.2.9.1)
   | .newDataBlock => blockOrThrow c .newDataBlock .canCreateDataBlock ps s
   | .newSharedDataBlock => blockOrThrow c .newSharedDataBlock .canCreateSharedDataBlock ps s
@@ -732,8 +764,14 @@ def lowerStep (c : Ctx) : Step → L (List Op)
         | (t, s) => (ops p (q.code ++ [.eval t q.result]), s)
   | .break_ p, s => ([.break_ p], s)
   | .continue_ p, s => ([.continue_ p], s)
-  | .act p a args, s => match lowerExprs c args s with
-    | (ps, s) => match combine c (.act a) ps s with
+  | .act p a args, s => match eventsListOf c.owner a args, lowerExprs c args s with
+    | some .addEvent, ([event, events], s) => match temp c s with
+      | (t, s) => match callInto c (.alg Prose.modify.id) [⟨[], .var t⟩] s with
+        | (q, s) => (ops p (event.code ++ .eval t event.result :: events.code ++ .act .addEvent [.var t, events.result] ::
+          choose (.isA (.var t) (.record n%"ReadModifyWriteSharedMemory")) q.code [] ++ [setInEvent false]), s)
+    | some a, (ps, s) => match combine c (.act a) ps s with
+      | (q, s) => (ops p (q.code ++ [q.result]), s)
+    | none, (ps, s) => match combine c (.act a) ps s with
       | (q, s) => (ops p (q.code ++ [q.result]), s)
   | .claim _, s => ([], s)
   | .note _, s => ([], s)

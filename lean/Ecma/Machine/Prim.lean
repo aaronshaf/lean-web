@@ -1112,10 +1112,6 @@ def implementationChoice (_ : Env M) (args : List (Value M)) (σ : M.Store) : Re
     | false => pure (.math b) σ
   | _ => .fail (.unsupported n%"implementation-defined choice") σ
 
-/-- Not implemented yet: memory that several agents share (§6.2.9.2, §29). -/
-def sharedMemory (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  .fail (.unsupported n%"Shared Data Block") σ
-
 /-- A primitive that a transcribed clause uses and the machine does not implement yet. -/
 def notYet (name : Name) (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   .fail (.unsupported name) σ
@@ -1212,7 +1208,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .indirection => indirection
   | .newPrivateName => newPrivateName
   | .newDataBlock => newDataBlock
-  | .newSharedDataBlock => sharedMemory
+  | .newSharedDataBlock => newSharedDataBlock
   | .runningContext => runningContext
   | .newContext => newContext
   | .newCodeContext => newCodeContext
@@ -1222,14 +1218,14 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .activeFunction => activeFunction
   | .agentRecord => agentRecord
   | .implementationChoice => implementationChoice
-  | .anyByte => sharedMemory
+  | .anyByte => lowered
   | .bytesAt => bytesAt
   | .floatFromBytes => floatFromBytes
   | .floatToBytes => floatToBytes
   | .unsignedFromBytes => unsignedFromBytes
   | .signedFromBytes => signedFromBytes
   | .integerToBytes => integerToBytes
-  | .anyBytes => sharedMemory
+  | .anyBytes => lowered
   | .parse => lowered
   | .sortedStrings => sortedStrings
   | .join => join

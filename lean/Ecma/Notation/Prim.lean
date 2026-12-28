@@ -763,6 +763,12 @@ inductive Action where
   | replace
   /-- “Set all of the bytes of `a` to 0”, a Data Block (§6.2.9.1) -/
   | zeroBytes
+  /-- “Append `a` to `b`” when `b` is the [[EventList]] of the running agent's Agent Events Record (§29.2), and `a` a Memory event,
+  which takes effect then (§25.1.3.15, §25.1.3.18). No transcription says it: lowering tells such a step from others. -/
+  | addEvent
+  /-- “Append « `S`, `Sw` » to `b`” when `a` is that List and `b` the [[AgentSynchronizesWith]] of the running agent's Agent Events
+  Record: `S` happens before what the agent does next (§25.4.3.5, §29.6.5). Lowering tells such a step from others. -/
+  | addSynchronization
   /-- “Store the individual bytes of `a` into” the Data Block `b`, “starting at” `b`[`c`] (§25.1.3.18) -/
   | storeBytes
   /-- “Wait until no agent is in the critical section for `a`, then enter the critical section for `a` (without allowing

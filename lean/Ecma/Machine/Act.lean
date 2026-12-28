@@ -1,4 +1,5 @@
 import Ecma.Machine.Bind
+import Ecma.Machine.Memory
 import Ecma.Machine.Realm
 
 /-!
@@ -376,18 +377,29 @@ def zeroBytes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref)
   | [.record r] => .ok (M.setElems σ r (List.replicate (M.length σ r) (Prim.nat 0))) cx
   | _ => badArgs σ
 
-/-- The store after the elements from index `i` on are the given ones. -/
-def storeElems (r : Ref) : (i : Nat) → List (Value M) → M.Store → M.Store
-  | _, [], σ => σ
-  | i, v :: vs, σ => storeElems r (i + 1) vs (M.setElem σ r i v)
-
 def storeBytes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.list bytes, .record r, .math (.int (.ofNat i))] =>
     match Prim.natsOf (M.elems σ bytes), Nat.ble (i + M.length σ bytes) (M.length σ r) with
-    | some _, true => .ok (storeElems r i (M.elems σ bytes) σ) cx
+    | some _, true => .ok (Memory.storeElems r i (M.elems σ bytes) σ) cx
     | _, _ => .fail (.stuck n%"block index") σ
   | _ => badArgs σ
+
+/-! ## Memory events (§29.1, §29.2) -/
+
+def addEvent (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args, M.field σ E.agent n%"EventsRecord" with
+  | [.record e, .list events], .record record => match Memory.add record events e σ with
+    | .ok σ => .ok σ cx
+    | .error why => .fail why σ
+  | _, _ => badArgs σ
+
+def addSynchronization (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args, M.field σ E.agent n%"EventsRecord" with
+  | [.list pair, .list pairs], .record record => match M.elem σ pair 0 with
+    | some (.record s) => .ok (M.push (Memory.follow record (Memory.accessOf σ s).past σ) pairs (.list pair)) cx
+    | _ => badArgs σ
+  | _, _ => badArgs σ
 
 /-! ## Realms (§9.3) -/
 
@@ -441,6 +453,8 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .setMethodsOf => setMethodsOf
   | .zeroBytes => zeroBytes
   | .storeBytes => storeBytes
+  | .addEvent => addEvent
+  | .addSynchronization => addSynchronization
   | .enterCriticalSection => notYet n%"enterCriticalSection"
   | .leaveCriticalSection => notYet n%"leaveCriticalSection"
   | .suspendAgent => notYet n%"suspendAgent"

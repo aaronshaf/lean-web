@@ -91,6 +91,7 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | §9.6 [[IsLockFree1]], [[IsLockFree2]], [[IsLockFree8]] | Either answer | same everywhere: lock-free |
 | §9.10 CleanupFinalizationRegistry | Whether and when it is called | choice. Not made yet: nothing is ever collected |
 | §16.2.1.10 HostLoadImportedModule | How a specifier names a module | host |
+| §25.1.3.15 GetRawBytesFromSharedBlock, step 6, and the other reads of shared memory (§29) | "nondeterministically chosen byte values": any that make the execution a valid one | same everywhere: the bytes that were written last, in the order in which the agents take their steps, which is a choice of the run. Where two accesses are in a data race (§29.9), the run stops as unsupported (spec 013 DEC-2) |
 | §25.4.3.14 DoWait, step 22 | An additional timeout | choice. Unsupported until shared memory is there (spec 013 FR6) |
 | §25.1.3.8, §25.2.2.4 Resizing a buffer | The host may do it | host; the test host leaves it to the steps |
 

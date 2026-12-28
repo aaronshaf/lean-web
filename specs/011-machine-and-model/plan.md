@@ -48,7 +48,7 @@ Lane: machine. Order of work; each task names the requirements it serves and the
 
 ## What comes next
 
-- **Shared memory and agents** (spec 013 FR6): `SharedArrayBuffer`, `Atomics` on it, and waiting. The transcription has the events of the memory model; the machine stops at a Shared Data Block.
+- **Several agents** (spec 013 FR6): `Host.Cluster` runs them on one store. The machine has what they share (plan of spec 013).
 - **Time zones** other than UTC, with the time zone database (spec 012 FR8).
 - **The whole root collation** for `localeCompare`: text that is not ASCII stops the run.
 - **A built-in function without a rest parameter that asks for all of its arguments** still stops the run as unsupported: arguments beyond its parameters are not kept.
