@@ -12,6 +12,14 @@ namespace EcmaEngine
 
 open Ecma
 
+/-- How Date.parse reads a String that is not in the standard's format (§21.4.3.2). -/
+inductive OtherDates where
+  /-- As V8 does (`EcmaEngine.V8.dateOf`). -/
+  | v8
+  /-- Not known: the run stops. -/
+  | unknown
+deriving DecidableEq, Repr
+
 /-- One engine family's answers. -/
 structure Profile where
   /-- The limits of the implementation (spec 011 FR8). -/
@@ -20,6 +28,12 @@ structure Profile where
   annexB : Bool
   /-- What stands after `()` in the source text of a function that has none of its own (§20.2.3.5). -/
   nativeCode : Utf16
+  /-- What Date.parse makes of other formats than the standard's (§21.4.3.2). -/
+  otherDates : OtherDates
+  /-- The largest year and month that MakeDay finds a day for (§21.4.1.28). -/
+  dayLimits : Option (Nat × Nat)
+  /-- What Date.prototype.toString writes after the offset, in UTC (§21.4.4.41.3). -/
+  utcName : Utf16
 deriving DecidableEq, Repr
 
 namespace Profile
@@ -35,6 +49,9 @@ def v8 : Profile where
     dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := u%" { [native code] }"
+  otherDates := .v8
+  dayLimits := some (1000000, 10000000)
+  utcName := u%" (Coordinated Universal Time)"
 
 /-- SpiderMonkey, as Firefox runs it. It has no proper tail calls either, and what it throws when a call does not fit on the
 stack is an *InternalError*, which the standard does not have. -/
@@ -45,6 +62,9 @@ def spidermonkey : Profile where
     dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
+  otherDates := .unknown
+  dayLimits := none
+  utcName := u%" (Coordinated Universal Time)"
 
 /-- JavaScriptCore, as WebKit runs it. -/
 def javascriptcore : Profile where
@@ -53,12 +73,18 @@ def javascriptcore : Profile where
     dataBlockBytes := 140737488355328 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
+  otherDates := .unknown
+  dayLimits := none
+  utcName := u%" (Coordinated Universal Time)"
 
 /-- What test262 asserts: ECMA-262 as it is written, with Annex B (spec 002 FR1). -/
 def test262 : Profile where
   limits := { v8.limits with tailCalls := true }
   annexB := true
   nativeCode := v8.nativeCode
+  otherDates := .v8
+  dayLimits := none
+  utcName := u%""
 
 /-- ECMA-262 without its optional parts, for tests that check the core alone (spec 012 FR9). -/
 def strictSpec : Profile := { test262 with annexB := false }

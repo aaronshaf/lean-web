@@ -525,9 +525,9 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .startsWith, [.str s, .str t] => .ok (Prim.startsWith s t)
   | .startsWithDigits, [.str s, .str t, .math (.int (.ofNat n))] =>
     .ok (Prim.startsWith s t && Prim.digitsFrom s n (M.strLength t))
-  | .hasOnlyUtc, _ => .error (.unsupported n%"hasOnlyUtc")
-  | .isPrimaryTimeZone, _ => .error (.unsupported n%"isPrimaryTimeZone")
-  | .hasDateTimeString, _ => .error (.unsupported n%"hasDateTimeString")
+  | .hasOnlyUtc, [] => .ok true
+  | .isPrimaryTimeZone, [.str s] => .ok (M.strIs s (M.strLit u%"UTC"))
+  | .hasDateTimeString, [.num t] => .ok (Prim.hasDateTimeString t)
   | .isWithin, [.node t n, .node t' m] => .ok (Nat.beq t t' && n.isWithin m)
   | .startsBefore, [.node _ n, .node _ m] => .ok (Nat.blt n.start m.start)
   | .hasOnlyCharacters, [.charSet A] => .ok A.hasOnlyCharacters

@@ -1,5 +1,6 @@
 import Ecma.Digits
 import Ecma.Machine.Prim.Bytes
+import Ecma.Machine.Prim.Dates
 import Ecma.Machine.Prim.Pattern
 import Ecma.Machine.Prim.Text
 
@@ -1253,15 +1254,15 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .convert => convert
   | .numberOf => numberOf
   | .currentTime => notYet n%"currentTime"
-  | .yearOfTime => notYet n%"yearOfTime"
-  | .monthStart => notYet n%"monthStart"
+  | .yearOfTime => yearOfTime
+  | .monthStart => monthStart
   | .timeZoneIdentifiers => notYet n%"timeZoneIdentifiers"
   | .primaryTimeZone => notYet n%"primaryTimeZone"
   | .systemTimeZone => notYet n%"systemTimeZone"
   | .instantsBefore => notYet n%"instantsBefore"
-  | .parseDate => notYet n%"parseDate"
-  | .dateTimeString => notYet n%"dateTimeString"
-  | .timeZoneName => notYet n%"timeZoneName"
+  | .parseDate => parseDate
+  | .dateTimeString => dateTimeString
+  | .timeZoneName => timeZoneName
   | .sortedBy => sortedBy
   | .random => notYet n%"random"
   | .toUppercase => toUppercase

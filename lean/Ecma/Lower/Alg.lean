@@ -119,10 +119,16 @@ def retarget (x t : Nat) : List Instr → List Instr
     | _ => [i, .eval x (.var t)]
   | i :: is => i :: retarget x t is
 
-/-- Code that puts the value of a piece in the local `x`. -/
+/-- Whether an instruction only goes on to the next one. -/
+def isStraight : Instr → Bool
+  | .branch .. | .jump _ | .loop _ | .next .. => false
+  | _ => true
+
+/-- Code that puts the value of a piece in the local `x`. In code with branches, more than one instruction can put the value in
+its temporary, so that one stays. -/
 def putInto (c : Ctx) (x : Nat) (p : Piece Exp) : List Instr :=
   match p.result with
-  | .var t => match Nat.ble c.size t with
+  | .var t => match Nat.ble c.size t && p.code.all isStraight with
     | true => retarget x t p.code
     | false => p.code ++ [.eval x (.var t)]
   | e => p.code ++ [.eval x e]
@@ -249,6 +255,16 @@ def parseCode (text goal : Exp) (t rest rule answer errors : Nat) : List Instr :
           choose (isTrue answer) [.act .append [newSyntaxError, .var errors]] []) ++
       choose (.pred .isEmpty [.var errors]) [] [.eval t (.var errors)])
 
+/-- Date.parse for a String (§21.4.3.2), into the temporary `t`: *NaN* for one that is no date; and otherwise the time it
+describes, which UTC (§21.4.1.26) takes when it is a local time, in the range of time values. -/
+def parseDateCode (string : Exp) (t : Nat) : List Instr :=
+  .eval t (.prim .parseDate [string]) ::
+  choose (.isA (.var t) .number) []
+    (choose (.is (.field (.var t) n%"IsLocal") (.lit (.bool true)))
+        [.call t (.alg n%"UTC") [.field (.var t) n%"Time"]]
+        [.eval t (.field (.var t) n%"Time")] ++
+      [.call t (.alg n%"TimeClip") [.var t]])
+
 /-- The alternative of a nonterminal whose right-hand side is empty. -/
 def emptyAlternative? (G : NameMap Production) (nt : Name) : Option Name :=
   match G.find? nt with
@@ -291,6 +307,17 @@ def blockOrThrow (c : Ctx) (new : Prim) (possible : Pred) (size : List (Piece Ex
   | (⟨code, es⟩, s) => (⟨code ++ [.branch (.not (.pred possible es)) 1,
       .ret (completionOf n%"throw" (.prim .newError [.lit (.enum n%"RangeError")]))], .prim new es⟩, s)
 
+/-- MakeDay without what an implementation finds out of range. -/
+def everyDay : AlgId := n%"#MakeDay"
+
+/-- The operation that a call in `owner` names. In MakeDay "some argument is out of range" where an implementation says so
+(§21.4.1.28), and GetUTCEpochNanoseconds asserts that MakeDay finds the day (§21.4.1.18), so that one has a MakeDay that finds
+every day there is. -/
+def calleeOf (owner f : AlgId) : AlgId :=
+  match Nat.beq f n%"MakeDay", Nat.beq owner n%"GetUTCEpochNanoseconds" with
+  | true, true => everyDay
+  | _, _ => f
+
 /-- The meaning of a primitive whose arguments are lowered. Most are part of an expression. -/
 def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
   match p with
@@ -315,11 +342,19 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
   | .implementationChoice =>
     combine c (fun es => .prim .implementationChoice (es ++ c.params.map fun x => .var (c.slot (.alias x))))
       ps s
+  -- What MakeDay was given, where the implementation can find it out of range.
+  | .monthStart => match Nat.beq c.owner n%"MakeDay" with
+    | true => combine c (fun es => .prim .monthStart (es ++ c.params.map fun x => .var (c.slot (.alias x)))) ps s
+    | false => combine c (.prim .monthStart) ps s
   -- "the String value that is made from _n_ copies of _S_ appended together" (§22.1.3.18): no List of the copies.
   | .join => match ps with
     | [⟨[], .prim .replicate [.var S, n]⟩, ⟨[], .lit (.string ⟨0, 0, _⟩)⟩] =>
       (⟨[], .prim .cycle [.var S, .prim .mul [n, .prim .stringLength [.var S]]]⟩, s)
     | ps => combine c (.prim .join) ps s
+  | .parseDate => match sequence c ps s with
+    | (⟨code, [string]⟩, s) => match temp c s with
+      | (t, s) => (⟨code ++ parseDateCode string t, .var t⟩, s)
+    | (⟨code, _⟩, s) => (⟨code ++ [.unsupported n%"parseDate"], .lit .undefined⟩, s)
   -- In a syntax-directed operation that is the operation's own Parse Node.
   | .evaluatedNode => match position? .node c.locals 0 with
     | some i => (⟨[], .var i⟩, s)
@@ -470,7 +505,7 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     | (p, s) => match lowerExpr c i s with
       | (q, s) => combine c (ofTwo .index (.lit .undefined)) [p, q] s
   | .call a args, s => match lowerExprs c args s with
-    | (ps, s) => callInto c (.alg a) ps s
+    | (ps, s) => callInto c (.alg (calleeOf c.owner a)) ps s
   | .method r m args, s => match lowerExpr c r s with
     | (p, s) => match lowerExprs c args s with
       | (ps, s) => callInto c (.method m) (p :: ps) s

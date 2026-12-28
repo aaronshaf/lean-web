@@ -461,7 +461,9 @@ fn clause_code(
                         );
                         let body = match (header.kind, lines.is_empty()) {
                             (Kind::Host | Kind::Implementation, true) => atom(".hostDefined"),
-                            (Kind::Host | Kind::Implementation, false) if !untranscribed(lines) => {
+                            // The default steps of an implementation-defined operation are what this
+                            // implementation does; a host can have other ones than the default.
+                            (Kind::Host, false) if !untranscribed(lines) => {
                                 apply(".hostDefault", vec![writer.lines(lines, &[]).with_context(at)?])
                             }
                             (_, true) => bail!("{} has no steps", header.name),

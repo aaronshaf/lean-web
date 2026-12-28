@@ -48,7 +48,7 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 | `operation ToBoolean(argument: language value): Boolean` | An abstract operation. |
 | `numeric operation Number::add(x: Number, y: Number): Number` | An operation of a numeric type. |
 | `host operation HostMakeJobCallback(callback: function object): JobCallback Record` | A host-defined operation. Steps under it are its default implementation; without any, the host does it. |
-| `implementation operation …` | An implementation-defined operation, without steps. |
+| `implementation operation …` | An implementation-defined operation. Steps under it are the default implementation of the standard, which this implementation has; without any, the host does it. |
 | `sdo BoundNames(): List of String` | A syntax-directed operation. Its rules follow; steps under the header are for the alternatives without a rule. |
 | `method HasBinding(N: String): Boolean for Declarative Environment Record as envRec` | A method of the Records of a schema, and the alias its steps use for the receiver. |
 | `internal method [[Get]](…): … for ordinary object as O` | An internal method of a kind of object. |

@@ -902,6 +902,29 @@ clause sec-datestring
     let paddedYear = ToZeroPaddedDecimalString(#abs(#toMath(yv)), 4)
     return #stringConcat(weekday, <0x0020 SPACE>, month, <0x0020 SPACE>, day, <0x0020 SPACE>, yearSign, paddedYear)
 
+  table sec-todatestring-day-names
+    +0𝔽 => "Sun"
+    1𝔽 => "Mon"
+    2𝔽 => "Tue"
+    3𝔽 => "Wed"
+    4𝔽 => "Thu"
+    5𝔽 => "Fri"
+    6𝔽 => "Sat"
+
+  table sec-todatestring-month-names
+    +0𝔽 => "Jan"
+    1𝔽 => "Feb"
+    2𝔽 => "Mar"
+    3𝔽 => "Apr"
+    4𝔽 => "May"
+    5𝔽 => "Jun"
+    6𝔽 => "Jul"
+    7𝔽 => "Aug"
+    8𝔽 => "Sep"
+    9𝔽 => "Oct"
+    10𝔽 => "Nov"
+    11𝔽 => "Dec"
+
 clause sec-timezoneestring
 
   operation TimeZoneString(tv: integral Number): String

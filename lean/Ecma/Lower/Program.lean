@@ -224,6 +224,8 @@ def defineEarly (grammar : NameMap Production) (alt : Name) : (i : Nat) → List
 inductive Source where
   /-- An algorithm that is called by name. -/
   | alg (id : Name)
+  /-- The same algorithm under another name. -/
+  | copy (id : Name) (of : Name)
   /-- Number `i` of `Prose.algorithms`. -/
   | prose (i : Nat)
   /-- Definition number `i` of an operation for an alternative. -/
@@ -247,12 +249,15 @@ def sources (p : Notation.Program) : List (Name × Source) :=
   (p.sdos.toList.flatMap fun (op, o) => sdoSources op o) ++
     (Prose.algorithms.zipIdx.map fun (a, i) => (a.id, .prose i)) ++
     (p.earlyErrors.toList.map fun (alt, _) => (earlyOwner alt, .early alt)) ++
-    p.algs.toList.map fun (id, _) => (id, .alg id)
+    (everyDay, .copy everyDay n%"MakeDay") :: p.algs.toList.map fun (id, _) => (id, .alg id)
 
 /-- The definitions from a source. -/
 def Source.define (p : Notation.Program) : Source → List (Name × Def)
   | .alg id => match p.algs.find? id with
     | some a => defineAlg p.productions a
+    | none => []
+  | .copy id of => match p.algs.find? of with
+    | some a => defineAlg p.productions { a with id }
     | none => []
   | .prose i => match Prose.algorithms[i]? with
     | some a => defineAlg p.productions a

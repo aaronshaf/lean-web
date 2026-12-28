@@ -1,3 +1,4 @@
+import Ecma.Calendar
 import Ecma.Unicode
 import Ecma.Value
 import Ecma.Utf16
@@ -230,5 +231,15 @@ structure Ops extends Sorts where
   power", for a finite _x_ that is not 0 and a finite _y_ that is not 0 (§6.1.6.1.3); `none` where the
   model does not know what the implementation answers. -/
   approximatePower : Number → Number → Option Number
+  /-- What Date.parse makes of a String that is not in the Date Time String Format: "the function may fall back to any
+  implementation-specific heuristics or implementation-specific date formats" (§21.4.3.2). `some none` for one that is
+  unrecognizable, and `none` where the model does not know what the implementation answers. -/
+  otherDate : Str → Option (Option Calendar.DateTime)
+  /-- The largest year and the largest month, on either side of 0, that MakeDay finds a day for: "if this is not possible
+  (because some argument is out of range)" (§21.4.1.28). `none` when it has no limit. -/
+  dayLimits : Option (Nat × Nat)
+  /-- "an implementation-defined string that is either the empty String or the string-concatenation of" a space and "an
+  implementation-defined timezone name" in parentheses, for UTC (§21.4.4.41.3). -/
+  utcName : Utf16
 
 end Ecma

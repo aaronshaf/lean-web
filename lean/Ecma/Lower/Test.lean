@@ -65,6 +65,11 @@ theorem lower_evaluation_order : code [.return_ 1 (.call n%"F" [.field x n%"A", 
     [(1, .eval 3 (.field (.var 0) n%"A")), (1, .call 2 (.alg n%"G") [.var 1]),
       (1, .call 4 (.alg n%"F") [.var 3, .var 2, .var 1]), (1, .ret (.var 4))] := rfl
 
+/-- spec 011 FR4 (§21.4.2.1, step 4.b.ii.2): a value that more than one instruction can put in its temporary goes from there to
+the alias, whichever of them did. Date.parse gives *NaN* on one way and a time on the other. -/
+theorem lower_values_from_branches :
+    ((code [.let_ 1 n%"tv" (.prim .parseDate [x])]).getLast? matches some (1, .eval 2 (.var 3))) = true := rfl
+
 /-- spec 011 FR4: "If …, then … Else, …" -/
 example : code [.if_ 1 (.is x y) [.return_ 2 x] [.return_ 3 y]] =
     [(1, .branch (.is (.var 0) (.var 1)) 2), (2, .ret (.var 0)), (1, .jump 1), (3, .ret (.var 1))] := rfl

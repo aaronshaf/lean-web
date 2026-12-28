@@ -4,6 +4,7 @@ import EcmaEngine.Binary64.Power
 import EcmaEngine.Profile
 import EcmaEngine.Store
 import EcmaEngine.Unicode.Database
+import EcmaEngine.V8.Dates
 
 /-!
 # The exact model
@@ -71,6 +72,11 @@ open Ecma
   annexB := p.annexB
   nativeCode := p.nativeCode
   approximatePower := Binary64.power
+  otherDate := fun s => match p.otherDates with
+    | .v8 => some (V8.dateOf Unicode.database.spaceSeparators s.units)
+    | .unknown => none
+  dayLimits := p.dayLimits
+  utcName := p.utcName
 
 /-! ## The laws -/
 

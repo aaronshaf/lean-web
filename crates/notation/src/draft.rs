@@ -1287,6 +1287,8 @@ const TABLES: &[Table] = &[
     Table { id: "table-binary-unicode-properties", columns: &[0, 1] },
     Table { id: "table-binary-unicode-properties-of-strings", columns: &[0] },
     Table { id: "table-the-typedarray-constructors", columns: &[0, 1, 2, 3] },
+    Table { id: "sec-todatestring-day-names", columns: &[0, 1] },
+    Table { id: "sec-todatestring-month-names", columns: &[0, 1] },
 ];
 
 /// A cell of a table in the text: the line of its content, what stands around the content there, and
@@ -1339,6 +1341,11 @@ fn cell_value(text: &str, is_key: bool, name: Option<&str>) -> Option<(String, T
     }
     if let Some(name) = text.strip_prefix('~').and_then(|t| t.strip_suffix('~')) {
         return Some(("~".to_string(), Term::node("enum", vec![Term::word(name)]), "~".to_string()));
+    }
+    // A Number.
+    if let Some(number) = text.strip_prefix('*').and_then(|t| t.strip_suffix("*<sub>𝔽</sub>")) {
+        let term = Term::node("number", vec![Term::word(number)]);
+        return Some(("*".to_string(), term, "*<sub>𝔽</sub>".to_string()));
     }
     // The name of an operation.
     if text.starts_with(|c: char| c.is_ascii_uppercase()) && text.chars().all(|c| c.is_ascii_alphanumeric()) {
