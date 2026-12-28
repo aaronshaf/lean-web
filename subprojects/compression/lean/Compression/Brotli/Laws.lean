@@ -47,62 +47,18 @@ theorem steady_readCodeLengthCode (skip : Nat) : (readCodeLengthCode skip).Stead
   steady
   all_goals first | exact steady_readCodeLengthLengths _ _ _ | exact steady_codeOf _ _ _
 
-theorem steady_readLengths (code : Code) (fuel left used previous : Nat) (r : Repeat) (read : List Nat) :
-    (readLengths code fuel left used previous r read).Steady := by
-  induction fuel generalizing left used previous r read with
+theorem steady_readLengths (code : Code) (left again used previous : Nat) (r : Repeat) (read : List Nat) :
+    (readLengths code left again used previous r read).Steady := by
+  induction left generalizing again used previous r read with
   | zero => unfold readLengths; steady
-  | succ fuel ih =>
-    unfold readLengths
-    have := code.steady_read (ε := Error)
-    steady
-    all_goals exact ih _ _ _ _ _
-
-/-- A repetition is of one symbol more at least. -/
-theorem Repeat.again_count (r : Repeat) (symbol more : Nat) :
-    1 ≤ (r.again symbol more).count - if r.symbol = symbol then r.count else 0 := by
-  unfold Repeat.again
-  dsimp only
-  split
-  · have : (r.count - 2) * 1 ≤ (r.count - 2) * 2 ^ (symbol - 14) := Nat.mul_le_mul_left _ (Nat.two_pow_pos _)
-    omega
-  · omega
-
-theorem readLengths_fuel (code : Code) : ∀ (fuel fuel' left used previous : Nat) (r : Repeat) (read : List Nat), left ≤ fuel →
-    left ≤ fuel' → readLengths code fuel left used previous r read = readLengths code fuel' left used previous r read
-  | 0, 0, _, _, _, _, _, _, _ => rfl
-  | 0, _ + 1, left, used, _, _, _, h, _ => by
-    obtain rfl : left = 0 := by omega
-    unfold readLengths
-    simp only [decide_true, Bool.true_or, ite_true]
-  | _ + 1, 0, left, used, _, _, _, _, h => by
-    obtain rfl : left = 0 := by omega
-    unfold readLengths
-    simp only [decide_true, Bool.true_or, ite_true]
-  | fuel + 1, fuel' + 1, left, used, previous, r, read, h, h' => by
-    unfold readLengths
-    split
-    · rfl
-    next hl =>
-    have hl : left ≠ 0 := by simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hl; exact hl.1
-    refine bind_congr fun s => ?_
-    split
-    · exact readLengths_fuel code fuel fuel' _ _ _ _ _ (by omega) (by omega)
-    split
-    · exact readLengths_fuel code fuel fuel' _ _ _ _ _ (by omega) (by omega)
-    refine bind_congr fun more => ?_
-    dsimp only
-    have := r.again_count s more
-    generalize ((r.again s more).count - if r.symbol = s then r.count else 0) = count at this ⊢
-    split
-    · rfl
-    split
-    · exact readLengths_fuel code fuel fuel' _ _ _ _ _ (by omega) (by omega)
-    · exact readLengths_fuel code fuel fuel' _ _ _ _ _ (by omega) (by omega)
-
-/-- spec 062 FR2: the code lengths of a complex prefix code take no more steps than there are symbols. -/
-theorem lengths_have_steps (code : Code) (left used previous : Nat) (r : Repeat) (read : List Nat) :
-    Enough left (readLengths code · left used previous r read) :=
-  fun _ h => readLengths_fuel code _ _ left used previous r read h (Nat.le_refl _)
+  | succ left ih =>
+    cases again with
+    | succ again => exact ih _ _ _ _ _
+    | zero =>
+      unfold readLengths
+      have := code.steady_read (ε := Error)
+      steady
+      all_goals exact ih _ _ _ _ _
 
 theorem steady_readCode (a : Alphabet) : (readCode a).Steady := by
   unfold readCode readComplex
@@ -155,40 +111,18 @@ theorem Types.steady_next (t : Types) (b : Block) : (t.next b).Steady := by
     | exact Full.steady_read _
     | exact steady_readBlockCount _
 
-theorem steady_readMapValues (code : Code) (runs fuel left : Nat) (read : List Nat) :
-    (readMapValues code runs fuel left read).Steady := by
-  induction fuel generalizing left read with
+theorem steady_readMapValues (code : Code) (runs left zeros : Nat) (read : List Nat) :
+    (readMapValues code runs left zeros read).Steady := by
+  induction left generalizing zeros read with
   | zero => exact steady_pure _
-  | succ fuel ih =>
-    unfold readMapValues
-    have := code.steady_read (ε := Error)
-    steady
-    all_goals exact ih _ _
-
-theorem readMapValues_fuel (code : Code) (runs : Nat) : ∀ (fuel fuel' left : Nat) (read : List Nat), left ≤ fuel → left ≤ fuel' →
-    readMapValues code runs fuel left read = readMapValues code runs fuel' left read
-  | 0, 0, _, _, _, _ => rfl
-  | 0, _ + 1, left, _, h, _ => by obtain rfl : left = 0 := by omega
-                                  rfl
-  | _ + 1, 0, left, _, _, h => by obtain rfl : left = 0 := by omega
-                                  rfl
-  | fuel + 1, fuel' + 1, left, read, h, h' => by
-    unfold readMapValues
-    split
-    · rfl
-    refine bind_congr fun s => ?_
-    split
-    · exact readMapValues_fuel code runs fuel fuel' _ _ (by omega) (by omega)
-    refine bind_congr fun more => ?_
-    dsimp only
-    have := Nat.two_pow_pos s
-    split
-    · rfl
-    · exact readMapValues_fuel code runs fuel fuel' _ _ (by omega) (by omega)
-
-/-- spec 062 FR2: the values of a context map take no more steps than there are of them. -/
-theorem map_has_steps (code : Code) (runs left : Nat) (read : List Nat) : Enough left (readMapValues code runs · left read) :=
-  fun _ h => readMapValues_fuel code runs _ _ left read h (Nat.le_refl _)
+  | succ left ih =>
+    cases zeros with
+    | succ zeros => exact ih _ _
+    | zero =>
+      unfold readMapValues
+      have := code.steady_read (ε := Error)
+      steady
+      all_goals exact ih _ _
 
 theorem steady_readContextMap (size : Nat) : (readContextMap size).Steady := by
   unfold readContextMap

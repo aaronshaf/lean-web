@@ -183,20 +183,18 @@ def Types.switch (t : Types) (b : Block) : Reader Error Block :=
 
 /-! ## Context maps (§7.3) -/
 
-/-- The values of a context map: `left` after the ones in `read`, the last one first. "0: value zero", and up to `runs`, which is
-RLEMAX, "repeat a zero (1 << RLEMAX) to (1 << (RLEMAX+1))-1 times, read RLEMAX bits for repeat length". `fuel` is not less than
-`left`. -/
-def readMapValues (code : Code) (runs : Nat) : (fuel left : Nat) → (read : List Nat) → Reader Error (List Nat)
+/-- The values of a context map: `left` after the ones in `read`, the last one first. "0: value zero", and up to `runs`, which
+is RLEMAX, "repeat a zero (1 << RLEMAX) to (1 << (RLEMAX+1))-1 times, read RLEMAX bits for repeat length". The next `zeros` of
+them are such zeros. -/
+def readMapValues (code : Code) (runs : Nat) : (left zeros : Nat) → (read : List Nat) → Reader Error (List Nat)
   | 0, _, read => pure read.reverse
-  | fuel + 1, left, read =>
-    if left = 0 then pure read.reverse
-    else do
-      let s ← code.read
-      if s = 0 || runs < s then readMapValues code runs fuel (left - 1) ((s - runs) :: read)
-      else
-        let count := 2 ^ s + (← .number s)
-        if left < count then .fail .contextMapRepeat
-        else readMapValues code runs fuel (left - count) (List.replicate count 0 ++ read)
+  | left + 1, zeros + 1, read => readMapValues code runs left zeros (0 :: read)
+  | left + 1, 0, read => do
+    let s ← code.read
+    if s = 0 || runs < s then readMapValues code runs left 0 ((s - runs) :: read)
+    else
+      let count := 2 ^ s + (← .number s)
+      if left + 1 < count then .fail .contextMapRepeat else readMapValues code runs left (count - 1) (0 :: read)
 
 /-- The "inverse move-to-front transform" of the text's C function: `mtf` is its array of 256 bytes. -/
 def moveToFront : (mtf : List Nat) → (values : List Nat) → List Nat
@@ -213,7 +211,7 @@ def readContextMap (size : Nat) : Reader Error (Nat × Array Nat) := do
     let hasRuns ← .flag
     let runs ← (if hasRuns then return (← .number 4) + 1 else pure 0)
     let code ← readCode { size := trees + runs }
-    let values ← readMapValues code runs size size []
+    let values ← readMapValues code runs size 0 []
     if ← .flag then pure (trees, (moveToFront (List.range 256) values).toArray) else pure (trees, values.toArray)
 
 /-! ## Distances (§4) -/

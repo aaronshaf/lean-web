@@ -74,6 +74,9 @@ theorem wrong_decoders_are_refused :
 /-- DEFLATE with a bound on the number of its elements that is too small. -/
 def boundTooSmall : Format Deflate.State Error := { Deflate.format .standard .empty with budget := fun _ _ => 0 }
 
+/-- A format whose elements add nothing and take nothing. A run over it would never end. -/
+def standsStill : Format Unit Error := { start := (), next := fun _ _ => pure (.more .nothing ()), budget := fun _ _ => 0 }
+
 /-- DEFLATE that takes an element only when all of the input is there. -/
 def waitsForAll : Format Deflate.State Error :=
   { Deflate.format .standard .empty with
@@ -81,21 +84,21 @@ def waitsForAll : Format Deflate.State Error :=
       if data.size < stream.size then .error .storedLengths else Deflate.next .standard .empty 0 s out data pos }
 
 /-- spec 005 FR13, spec 062 FR2, FR4, FR12: what every theorem about formats asks of them is not so of these, nor what follows
-from it. The one stops for want of steps, and the other does not go on when more input comes. And lengths take a step each. -/
+from it. Two of them stop for want of steps, and the other does not go on when more input comes. -/
 theorem wrong_formats_are_refused :
-    ¬ boundTooSmall.Lawful ∧ ¬ boundTooSmall.HasSteps ∧ ¬ waitsForAll.Lawful ∧ ¬ waitsForAll.Resumes ∧
-    ¬ Enough 1 (Deflate.readLengths ⟨.symbol 5, .symbol 5⟩ · 2 [] stream 0) := by
-  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
+    ¬ boundTooSmall.Lawful ∧ ¬ boundTooSmall.HasSteps ∧ ¬ standsStill.Lawful ∧ ¬ standsStill.HasSteps ∧
+    ¬ waitsForAll.Lawful ∧ ¬ waitsForAll.Resumes := by
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
   · exact absurd (h.budget (s := .header) (out := .empty) (data := stream) (pos := 0) (Nat.zero_le _) rfl) (Nat.lt_irrefl _)
-  · have := congrArg (fun stop : Stop Deflate.State Error => stop.why)
-      (h {} stream 0 .empty .header (Nat.zero_le _) 3 (by decide +kernel))
-    exact absurd this (by decide +kernel)
+  · -- It stops after the header of the block, where the next byte is there.
+    exact absurd (h {} stream 0 .empty .header (Nat.zero_le _) (by decide +kernel)) nofun
+  · exact absurd (h.budget (s := ()) (out := .empty) (data := .empty) (pos := 0) (Nat.zero_le _) rfl) (Nat.lt_irrefl _)
+  · exact absurd (h {} .empty 0 .empty () (Nat.zero_le _) rfl) nofun
   · have := (h.steady .header .empty).error (data := .empty) (data' := stream) (pos := 0) (Nat.zero_le _) rfl
       ⟨Nat.le_refl _, Nat.zero_le _, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
     cases this
   · have := congrArg (fun stop : Stop Deflate.State Error => stop.why) (h .empty stream {})
     exact absurd this (by decide +kernel)
-  · exact absurd (h 2 (by decide)) (by decide +kernel)
 
 /-! ## Limits -/
 

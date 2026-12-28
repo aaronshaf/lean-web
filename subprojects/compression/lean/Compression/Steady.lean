@@ -24,10 +24,6 @@ theorem Agree.mono {data data' : ByteArray} {pos pos' : Nat} (h : Agree data dat
 theorem Agree.symm {data data' : ByteArray} {pos : Nat} (h : Agree data data' pos) : Agree data' data pos :=
   ⟨h.right, h.left, fun i hi => (h.same i hi).symm⟩
 
-/-- That `bound` steps are enough for something that is given a number of them, so that it never stops for want of steps: with
-more of them it comes to the same (spec 062 FR2). -/
-def Enough {α : Type} (bound : Nat) (f : (fuel : Nat) → α) : Prop := ∀ fuel, bound ≤ fuel → f fuel = f bound
-
 /-! ## The bits of numbers -/
 
 theorem shiftRight_and_one (b : UInt8) {k : Nat} (hk : k < 8) :

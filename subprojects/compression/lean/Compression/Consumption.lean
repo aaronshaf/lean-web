@@ -48,14 +48,6 @@ theorem run_fuel (hF : F.Lawful) (limits : Limits) (data : ByteArray) :
             exact run_fuel hF limits data fuel fuel' pos' _ _ ((hF.steady s out).inside hp hn) (by omega) (by omega)
         · rfl
 
-/-- What spec 062 FR2 asks of the bound on the elements of a run, which `runFrom` gives it. -/
-def HasSteps (F : Format σ ε) : Prop := ∀ limits data pos out s, pos ≤ 8 * data.size →
-  Enough (F.budget (8 * data.size - pos) s + 1) fun fuel => F.run limits data fuel pos out s
-
-/-- spec 062 FR2: a run never stops for want of steps. -/
-theorem hasSteps (hF : F.Lawful) : F.HasSteps := fun limits data pos out s hp _ h =>
-  run_fuel hF limits data _ _ pos out s hp h (Nat.lt_succ_self _)
-
 /-- A property of runs, from what one element does. -/
 theorem runFrom_induction (hF : F.Lawful) (limits : Limits) (data : ByteArray) {P : Nat → ByteArray → σ → Prop}
     (step : ∀ pos out s, pos ≤ 8 * data.size →
@@ -145,6 +137,33 @@ theorem runFrom_pos (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : 
           rw [runFrom_step hF hp hn hl hw]
           have := ih p s' pos' hn hl hw
           exact ⟨Nat.le_trans (hs.forward hn) this.1, this.2⟩
+
+/-- What spec 062 FR2 asks of the bound on the elements of a run, which `runFrom` gives it: that it is never reached. A run
+whose steps are used up ends as if it needed input (`Format.run`), and so this says that a run ends like that only where the
+reader asks for more. -/
+def HasSteps (F : Format σ ε) : Prop := ∀ limits data pos out s, pos ≤ 8 * data.size →
+  let stop := F.runFrom limits data pos out s
+  stop.why = .needsInput → F.next stop.state stop.out data stop.pos = .needsInput
+
+/-- spec 062 FR2: a run never stops for want of steps. -/
+theorem hasSteps (hF : F.Lawful) : F.HasSteps := by
+  intro limits data pos out s hp
+  refine runFrom_induction hF limits data (P := fun pos out s => (F.runFrom limits data pos out s).why = .needsInput →
+    F.next (F.runFrom limits data pos out s).state (F.runFrom limits data pos out s).out data
+      (F.runFrom limits data pos out s).pos = .needsInput) (fun pos out s hp ih => ?_) hp out s
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn]; exact fun _ => hn
+  | error e => rw [runFrom_error hn]; nofun
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l => rw [runFrom_limit hn hl]; nofun
+    | none =>
+      cases element with
+      | last p => rw [runFrom_last hn hl]; nofun
+      | more p s' =>
+        cases hw : limits.refuses (F.window s') with
+        | true => rw [runFrom_window hn hl hw]; nofun
+        | false => rw [runFrom_step hF hp hn hl hw]; exact ih p s' pos' hn hl hw
 
 /-- A run that is done, or stopped by a limit, follows from the bytes before the position where it stops. -/
 theorem runFrom_same (hF : F.Lawful) (limits : Limits) (data data' : ByteArray) {pos : Nat} (hp : pos ≤ 8 * data.size)

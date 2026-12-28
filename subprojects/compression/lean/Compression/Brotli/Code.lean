@@ -104,33 +104,32 @@ def Repeat.again (r : Repeat) (symbol more : Nat) : Repeat :=
   let before := if r.symbol = symbol then (r.count - 2) * 2 ^ (symbol - 14) else 0
   ⟨symbol, before + 3 + more⟩
 
-/-- The code lengths of the symbols: `left` symbols after the ones in `read`, the last one first. `used` is the sum of 32768 >>
-length so far, and there are no more when it is 32768: "Any trailing 0 or 17 must be omitted". `previous` is "the previous
-non-zero code length", and 8 if there is none: at "the first code length, or all previous code lengths are zero". `fuel` is not less
-than `left`. -/
+/-- The code lengths of the symbols: `left` symbols after the ones in `read`, the last one first. The next `again` of them are
+the one before once more. `used` is the sum of 32768 >> length so far, that of these among it, and there are no more symbols
+when it is 32768: "Any trailing 0 or 17 must be omitted". `previous` is "the previous non-zero code length", and 8 if there is
+none: at "the first code length, or all previous code lengths are zero". -/
 def readLengths (code : Code) :
-    (fuel left used previous : Nat) → (r : Repeat) → (read : List Nat) → Reader Error (List Nat)
+    (left again used previous : Nat) → (r : Repeat) → (read : List Nat) → Reader Error (List Nat)
   | 0, _, used, _, _, read => if used = 32768 then pure read.reverse else .fail .codeSpace
-  | fuel + 1, left, used, previous, r, read =>
-    if left = 0 || used = 32768 then
-      if used = 32768 then pure read.reverse else .fail .codeSpace
+  | left + 1, again + 1, used, previous, r, read => readLengths code left again used previous r (read.headD 0 :: read)
+  | left + 1, 0, used, previous, r, read =>
+    if used = 32768 then pure read.reverse
     else do
       let s ← code.read
-      if s = 0 then readLengths code fuel (left - 1) used previous {} (0 :: read)
-      else if s < 16 then readLengths code fuel (left - 1) (used + 32768 >>> s) s {} (s :: read)
+      if s = 0 then readLengths code left 0 used previous {} (0 :: read)
+      else if s < 16 then readLengths code left 0 (used + 32768 >>> s) s {} (s :: read)
       else
         let again := r.again s (← .number (s - 14))
         let count := again.count - if r.symbol = s then r.count else 0
-        if left < count then .fail .codeSpace
+        if left + 1 < count then .fail .codeSpace
         else if s = 16 then
-          readLengths code fuel (left - count) (used + count * 32768 >>> previous) previous again
-            (List.replicate count previous ++ read)
-        else readLengths code fuel (left - count) used previous again (List.replicate count 0 ++ read)
+          readLengths code left (count - 1) (used + count * 32768 >>> previous) previous again (previous :: read)
+        else readLengths code left (count - 1) used previous again (0 :: read)
 
 /-- A complex prefix code, after HSKIP. -/
 def readComplex (a : Alphabet) (skip : Nat) : Reader Error Code := do
   let code ← readCodeLengthCode skip
-  codeOf 15 (← readLengths code a.size a.size 0 8 {} []) .codeSpace
+  codeOf 15 (← readLengths code a.size 0 0 8 {} []) .codeSpace
 
 /-- "The first two bits of the compressed representation of each prefix code distinguish between simple and complex prefix codes"
 (§3.4). -/

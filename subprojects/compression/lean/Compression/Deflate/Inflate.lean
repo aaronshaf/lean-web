@@ -128,20 +128,20 @@ def codeLengthCode (lengths : List Nat) : Reader Error Code :=
     | none => .fail .codeLengthCode
 
 /-- The lengths of the two codes, which "form a single sequence of HLIT + HDIST + 258 values" (§3.2.7): `left` of them after the
-ones in `read`, the last one first. `fuel` is not less than `left`. -/
-def readLengths (code : Code) : (fuel left : Nat) → (read : List Nat) → Reader Error (List Nat)
-  | 0, _, read | _, 0, read => pure read.reverse
-  | fuel + 1, left + 1, read => do
+ones in `read`, the last one first. The next `again` of them are the one before once more. -/
+def readLengths (code : Code) : (left again : Nat) → (read : List Nat) → Reader Error (List Nat)
+  | 0, _, read => pure read.reverse
+  | left + 1, again + 1, read => readLengths code left again (read.headD 0 :: read)
+  | left + 1, 0, read => do
     let some s ← code.read | .fail .codeLengthCode
-    if s < 16 then readLengths code fuel left (s :: read)
+    if s < 16 then readLengths code left 0 (s :: read)
     else
       let more ← .number (if s = 16 then 2 else if s = 17 then 3 else 7)
       if s = 16 && read.isEmpty then .fail .lengthRepeat
       else
         let count := (if s = 18 then 11 else 3) + more
-        let length := if s = 16 then read.headD 0 else 0
         if left + 1 < count then .fail .lengthRepeat
-        else readLengths code fuel (left + 1 - count) (List.replicate count length ++ read)
+        else readLengths code left (count - 1) ((if s = 16 then read.headD 0 else 0) :: read)
 
 /-- The code with these lengths, if there is one. In a prefix code every node of the tree that is no symbol has "two edges
 descending" from it (§3.2.1), so a code that leaves a sequence of bits unused is none, with two exceptions: "If only one distance
@@ -162,7 +162,7 @@ def dynamicCodes (rules : Rules) : Reader Error Codes := do
   else
     let lengths ← readCodeLengthLengths (header / 1024 + 4) order (Array.replicate 19 0)
     let code ← codeLengthCode lengths.toList
-    let lengths ← readLengths code (literals + distances) (literals + distances) []
+    let lengths ← readLengths code (literals + distances) 0 []
     if lengths.getD 256 0 = 0 then .fail .noEndOfBlock
     else
       let some literalCode := codeOf (lengths.take literals) | .fail .literalLengths
