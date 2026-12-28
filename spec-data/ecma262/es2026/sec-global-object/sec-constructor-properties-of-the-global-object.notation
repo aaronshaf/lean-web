@@ -1,0 +1,209 @@
+clause sec-constructor-properties-of-the-global-object-aggregate-error
+
+  property AggregateError
+    where see(~sec-aggregate-error-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-array
+
+  property Array
+    where see(~sec-array-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-arraybuffer
+
+  property ArrayBuffer
+    where see(~sec-arraybuffer-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-bigint
+
+  property BigInt
+    where see(~sec-bigint-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-bigint64array
+
+  property BigInt64Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-constructor-properties-of-the-global-object-biguint64array
+
+  property BigUint64Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-constructor-properties-of-the-global-object-boolean
+
+  property Boolean
+    where see(~sec-boolean-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-dataview
+
+  property DataView
+    where see(~sec-dataview-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-date
+
+  property Date
+    where see(~sec-date-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-error
+
+  property Error
+    where see(~sec-error-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-evalerror
+
+  property EvalError
+    where see(~sec-native-error-types-used-in-this-standard-evalerror~)
+
+clause sec-constructor-properties-of-the-global-object-finalization-registry
+
+  property FinalizationRegistry
+    where see(~sec-finalization-registry-constructor~)
+
+clause sec-float16array
+
+  property Float16Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-float32array
+
+  property Float32Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-float64array
+
+  property Float64Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-constructor-properties-of-the-global-object-function
+
+  property Function
+    where see(~sec-function-constructor~)
+
+clause sec-int8array
+
+  property Int8Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-int16array
+
+  property Int16Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-int32array
+
+  property Int32Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-constructor-properties-of-the-global-object-iterator
+
+  property Iterator
+    where see(~sec-iterator-constructor~)
+
+clause sec-map
+
+  property Map
+    where see(~sec-map-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-number
+
+  property Number
+    where see(~sec-number-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-object
+
+  property Object
+    where see(~sec-object-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-promise
+
+  property Promise
+    where see(~sec-promise-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-proxy
+
+  property Proxy
+    where see(~sec-proxy-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-rangeerror
+
+  property RangeError
+    where see(~sec-native-error-types-used-in-this-standard-rangeerror~)
+
+clause sec-constructor-properties-of-the-global-object-referenceerror
+
+  property ReferenceError
+    where see(~sec-native-error-types-used-in-this-standard-referenceerror~)
+
+clause sec-constructor-properties-of-the-global-object-regexp
+
+  property RegExp
+    where see(~sec-regexp-constructor~)
+
+clause sec-set
+
+  property Set
+    where see(~sec-set-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-sharedarraybuffer
+
+  property SharedArrayBuffer
+    where see(~sec-sharedarraybuffer-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-string
+
+  property String
+    where see(~sec-string-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-symbol
+
+  property Symbol
+    where see(~sec-symbol-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-syntaxerror
+
+  property SyntaxError
+    where see(~sec-native-error-types-used-in-this-standard-syntaxerror~)
+
+clause sec-constructor-properties-of-the-global-object-typeerror
+
+  property TypeError
+    where see(~sec-native-error-types-used-in-this-standard-typeerror~)
+
+clause sec-constructor-properties-of-the-global-object-uint8array
+
+  property Uint8Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-uint8clampedarray
+
+  property Uint8ClampedArray
+    where see(~sec-typedarray-constructors~)
+
+clause sec-uint16array
+
+  property Uint16Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-uint32array
+
+  property Uint32Array
+    where see(~sec-typedarray-constructors~)
+
+clause sec-constructor-properties-of-the-global-object-urierror
+
+  property URIError
+    where see(~sec-native-error-types-used-in-this-standard-urierror~)
+
+clause sec-constructor-properties-of-the-global-object-weakmap
+
+  property WeakMap
+    where see(~sec-weakmap-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-weakref
+
+  property WeakRef
+    where see(~sec-weak-ref-constructor~)
+
+clause sec-constructor-properties-of-the-global-object-weakset
+
+  property WeakSet
+    where see(~sec-weakset-objects~)

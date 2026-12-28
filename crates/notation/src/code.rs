@@ -189,6 +189,11 @@ pub fn module(imports: &[String], doc: &str, namespace: &str, body: &str) -> Str
 /// A definition, with a comment when `doc` is not empty.
 pub fn define(name: &str, kind: &str, doc: &str, code: &Code, out: &mut String) {
     out.push('\n');
+    if ["NameMap Intrinsic", "List PropertyDef"].contains(&kind) {
+        // A property's key can have more than 16 code units; `u%` compares its bits with a power of
+        // two that is above the elaborator's usual limit for a whole table.
+        out.push_str("set_option exponentiation.threshold 16777216 in\n");
+    }
     if !doc.is_empty() {
         let _ = writeln!(out, "/-- {doc} -/");
     }

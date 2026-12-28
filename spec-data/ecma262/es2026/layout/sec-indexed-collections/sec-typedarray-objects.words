@@ -1,3 +1,8 @@
+sec-%typedarray%-intrinsic-object 1 f1 0=dfn
+sec-%typedarray%.prototype 1 f1 0=typed-array
+sec-%typedarray%.prototype 1 f2 3=bare
+sec-%typedarray%.prototype-%symbol.iterator% 1 f1 0=property ~, defined in <emu-xref href="#sec-%typedarray%.prototype.values"></emu-xref>.
+sec-%typedarray%.prototype.constructor 1 f1 0=typed-array
 sec-%typedarray%.prototype.copywithin 1 17.10 5=parens
 sec-%typedarray%.prototype.copywithin 1 17.11 5=parens
 sec-%typedarray%.prototype.filter 1 5 2=new
@@ -7,6 +12,7 @@ sec-%typedarray%.prototype.join 1 6 2=empty
 sec-%typedarray%.prototype.slice 1 14.7.6 5=parens
 sec-%typedarray%.prototype.slice 1 14.7.8 7=parens
 sec-%typedarray%.prototype.subarray 1 14 7=parens
+sec-%typedarray%.prototype.tostring 1 f1 0=property ~, defined in <emu-xref href="#sec-array.prototype.tostring"></emu-xref>.
 sec-allocatetypedarraybuffer 1 4 3=no-user-code
 sec-allocatetypedarraybuffer 1 returns 0=either
 sec-comparetypedarrayelements 1 1 1=comma-or
@@ -15,10 +21,14 @@ sec-comparetypedarrayelements 1 3 1=both-are 6=nan
 sec-comparetypedarrayelements 1 4 4=nan
 sec-comparetypedarrayelements 1 5 4=nan
 sec-comparetypedarrayelements 1 returns 0=either
+sec-get-%typedarray%.prototype-%symbol.tostringtag% 1 f1 3=bare
+sec-get-%typedarray%.prototype-%symbol.tostringtag% 1 f2 0=initial
 sec-get-%typedarray%.prototype.length 1 3 1=two-slots
 sec-initializetypedarrayfromlist 1 returns 0=either
 sec-initializetypedarrayfromtypedarray 1 12.1 3=no-user-code
 sec-initializetypedarrayfromtypedarray 1 returns 0=either
+sec-properties-of-the-%typedarray%-intrinsic-object 1 f1 0=intrinsic
+sec-properties-of-the-%typedarrayprototype%-object 1 f1 0=dfn
 sec-settypedarrayfromarraylike 1 p2 8=entity
 sec-settypedarrayfromarraylike 1 returns 0=either
 sec-settypedarrayfromtypedarray 1 21 5=parens

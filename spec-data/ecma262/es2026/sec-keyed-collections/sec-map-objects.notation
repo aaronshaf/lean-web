@@ -1,3 +1,10 @@
+clause sec-map-constructor
+
+  object %Map%
+    where constructor(%Map%)
+    where is(%Map%)
+    where global("Map")
+
 clause sec-map-iterable
 
   function Map(optional iterable)
@@ -26,6 +33,12 @@ clause sec-add-entries-from-iterable
       let status = Completion(Call(adder, target, « k, v »))
       IfAbruptCloseIterator(status, iteratorRecord)
 
+clause sec-properties-of-the-map-constructor
+
+  object %Map%
+    where constructor(%Map%)
+    where slot([[Prototype]], %Function.prototype%)
+
 clause sec-map.groupby
 
   function Map.groupBy(items, callback)
@@ -37,10 +50,24 @@ clause sec-map.groupby
       #append(entry, map.[[MapData]])
     return map
 
+clause sec-map.prototype
+
+  property Map.prototype
+    where value(`Map.prototype`, %Map.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-get-map-%symbol.species%
 
   function get Map [ %Symbol.species% ]
+    where name("get [Symbol.species]")
     return this
+
+clause sec-properties-of-the-map-prototype-object
+
+  object %Map.prototype%
+    where is(%Map.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
 
 clause sec-map.prototype.clear
 
@@ -51,6 +78,11 @@ clause sec-map.prototype.clear
       set p.[[Key]] = ~empty~
       set p.[[Value]] = ~empty~
     return undefined
+
+clause sec-map.prototype.constructor
+
+  property Map.prototype.constructor
+    where value(`Map.prototype.constructor`, %Map%)
 
 clause sec-map.prototype.delete
 
@@ -176,6 +208,17 @@ clause sec-map.prototype.values
     let M = this
     return ? CreateMapIterator(M, ~value~)
 
+clause sec-map.prototype-%symbol.iterator%
+
+  property Map.prototype [ %Symbol.iterator% ]
+    where value(%Symbol.iterator%, %Map.prototype.entries%)
+
+clause sec-map.prototype-%symbol.tostringtag%
+
+  property Map.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Map")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
 clause sec-createmapiterator
 
   operation CreateMapIterator(map: language value, kind: ~key+value~ | ~key~ | ~value~): normal(Generator) | throw
@@ -201,7 +244,20 @@ clause sec-createmapiterator
       return NormalCompletion(~unused~)
     return CreateIteratorFromClosure(closure, "%MapIteratorPrototype%", %MapIteratorPrototype%)
 
+clause sec-%mapiteratorprototype%-object
+
+  object %MapIteratorPrototype%
+    where object(%MapIteratorPrototype%)
+    where ordinary()
+    where slot([[Prototype]], %Iterator.prototype%)
+
 clause sec-%mapiteratorprototype%.next
 
   function %MapIteratorPrototype%.next()
     untranscribed
+
+clause sec-%mapiteratorprototype%-%symbol.tostringtag%
+
+  property %MapIteratorPrototype% [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Map Iterator")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

@@ -1,7 +1,21 @@
+clause sec-array-constructor
+
+  object %Array%
+    where constructor(%Array%)
+    where is(%Array%)
+    where global("Array")
+
 clause sec-array
 
   function Array(rest values)
     untranscribed
+
+clause sec-properties-of-the-array-constructor
+
+  object %Array%
+    where constructor(%Array%)
+    where slot([[Prototype]], %Function.prototype%)
+    where property("length", 1𝔽)
 
 clause sec-array.from
 
@@ -60,6 +74,7 @@ clause sec-array.from
 clause sec-array.fromasync
 
   function Array.fromAsync(items, optional mapper, optional thisArg)
+    where async()
     let C = this
     let mapping = false
     if mapper is not undefined then
@@ -149,10 +164,25 @@ clause sec-array.of
     perform ? Set(A, "length", lenNumber, true)
     return A
 
+clause sec-array.prototype
+
+  property Array.prototype
+    where value(`Array.prototype`, %Array.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-get-array-%symbol.species%
 
   function get Array [ %Symbol.species% ]
+    where name("get [Symbol.species]")
     return this
+
+clause sec-properties-of-the-array-prototype-object
+
+  object %Array.prototype%
+    where is(%Array.prototype%)
+    where exotic(~Array exotic object~)
+    where property("length", +0𝔽, Record { [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    where slot([[Prototype]], %Object.prototype%)
 
 clause sec-array.prototype.at
 
@@ -162,6 +192,7 @@ clause sec-array.prototype.at
 clause sec-array.prototype.concat
 
   function Array.prototype.concat(rest items)
+    where length(1𝔽)
     untranscribed
 
 clause sec-isconcatspreadable
@@ -171,6 +202,11 @@ clause sec-isconcatspreadable
     let spreadable = ? Get(O, %Symbol.isConcatSpreadable%)
     if spreadable is not undefined then return ToBoolean(spreadable)
     return ? IsArray(O)
+
+clause sec-array.prototype.constructor
+
+  property Array.prototype.constructor
+    where value(`Array.prototype.constructor`, %Array%)
 
 clause sec-array.prototype.copywithin
 
@@ -303,6 +339,7 @@ clause sec-array.prototype.pop
 clause sec-array.prototype.push
 
   function Array.prototype.push(rest items)
+    where length(1𝔽)
     untranscribed
 
 clause sec-array.prototype.reduce
@@ -391,6 +428,7 @@ clause sec-array.prototype.tostring
 clause sec-array.prototype.unshift
 
   function Array.prototype.unshift(rest items)
+    where length(1𝔽)
     untranscribed
 
 clause sec-array.prototype.values
@@ -403,6 +441,35 @@ clause sec-array.prototype.with
   function Array.prototype.with(index, value)
     untranscribed
 
+clause sec-array.prototype-%symbol.iterator%
+
+  property Array.prototype [ %Symbol.iterator% ]
+    where value(%Symbol.iterator%, %Array.prototype.values%)
+
+clause sec-array.prototype-%symbol.unscopables%
+
+  property Array.prototype [ %Symbol.unscopables% ]
+    where steps(%Symbol.unscopables%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+    let unscopableList = OrdinaryObjectCreate(null)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "at", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "copyWithin", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "entries", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "fill", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "find", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "findIndex", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "findLast", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "findLastIndex", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "flat", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "flatMap", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "includes", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "keys", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "toReversed", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "toSorted", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "toSpliced", true)
+    perform ! CreateDataPropertyOrThrow(unscopableList, "values", true)
+    return unscopableList
+
 clause sec-createarrayiterator
 
   operation CreateArrayIterator(array: Object, kind: ~key+value~ | ~key~ | ~value~): Object
@@ -412,7 +479,20 @@ clause sec-createarrayiterator
     set iterator.[[ArrayLikeIterationKind]] = kind
     return iterator
 
+clause sec-%arrayiteratorprototype%-object
+
+  object %ArrayIteratorPrototype%
+    where object(%ArrayIteratorPrototype%)
+    where ordinary()
+    where slot([[Prototype]], %Iterator.prototype%)
+
 clause sec-%arrayiteratorprototype%.next
 
   function %ArrayIteratorPrototype%.next()
     untranscribed
+
+clause sec-%arrayiteratorprototype%-%symbol.tostringtag%
+
+  property %ArrayIteratorPrototype% [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Array Iterator")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

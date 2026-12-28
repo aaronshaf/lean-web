@@ -1,9 +1,48 @@
+clause sec-async-function-constructor
+
+  object %AsyncFunction%
+    where constructor(%AsyncFunction%)
+    where is(%AsyncFunction%)
+
 clause sec-async-function-constructor-arguments
 
   function AsyncFunction(rest parameterArgs, bodyArg)
     let C = #activeFunction()
     if bodyArg is not present then set bodyArg = ""
     return ? CreateDynamicFunction(C, NewTarget, ~async~, parameterArgs, bodyArg)
+
+clause sec-async-function-constructor-properties
+
+  object %AsyncFunction%
+    where constructor(%AsyncFunction%)
+    where slot([[Prototype]], %Function%)
+    where property("length", 1𝔽)
+    where property("name", "AsyncFunction")
+
+clause sec-async-function-constructor-prototype
+
+  property AsyncFunction.prototype
+    where value(`AsyncFunction.prototype`, %AsyncFunction.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-async-function-prototype-properties
+
+  object %AsyncFunction.prototype%
+    where is(%AsyncFunction.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-async-function-prototype-properties-constructor
+
+  property AsyncFunction.prototype.constructor
+    where value(`AsyncFunction.prototype.constructor`, %AsyncFunction%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-async-function-prototype-%symbol.tostringtag%
+
+  property AsyncFunction.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "AsyncFunction")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
 clause await
 

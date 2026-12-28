@@ -25,3 +25,7 @@ sec-performpromisethen 1 8 2=the
 sec-promise-executor 1 6 5=new
 sec-promise-executor 1 7 5=new
 sec-promise-resolve 1 returns 0=either
+sec-promise.prototype 1 f1 5=title
+sec-promise.prototype 1 f2 3=bare
+sec-promise.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-promise.prototype-%symbol.tostringtag% 1 f2 3=bare

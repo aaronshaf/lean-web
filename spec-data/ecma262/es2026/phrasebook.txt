@@ -253,6 +253,7 @@ NaN𝔽
   *$n*<sub>ℤ</sub>
 @string($s)
   *"$s"*
+  *"&$s"* {raw}
 @enum($e)
   ~$e~
 @intrinsic($i)
@@ -326,6 +327,8 @@ thisNode
   a new $r:schema { $fs{,} } {new}
 Record { [[$f]]: $v, [[$g]]: $w }
   { [[$f]]: $v, [[$g]]: $w } {bare}
+Record { [[$f]]: $u, [[$g]]: $v, [[$h]]: $w }
+  { [[$f]]: $u, [[$g]]: $v, [[$h]]: $w } {bare}
 $x.[[$f]]
   $x:atom.[[$f]]
 $x[$i]
@@ -1122,3 +1125,265 @@ when $c: rules of $p
   $x must cover a(n) |$n|.
 when $c: $r
   If $c, $r
+
+# The intrinsic objects that have a name of their own (clauses 20 to 28)
+
+[atom]
+%Object.prototype%
+  the Object prototype object {title}
+%RegExp.prototype%
+  the RegExp prototype object {title}
+%Date.prototype%
+  the Date prototype object {title}
+%String.prototype%
+  the String prototype object {title}
+%Number.prototype%
+  the Number prototype object {title}
+%Function.prototype%
+  the Function prototype object {title}
+%Array.prototype%
+  the Array prototype object {title}
+%WeakSet.prototype%
+  the WeakSet prototype object {title}
+%WeakRef.prototype%
+  the WeakRef prototype object {title}
+%WeakMap.prototype%
+  the WeakMap prototype object {title}
+%Symbol.prototype%
+  the Symbol prototype object {title}
+%SharedArrayBuffer.prototype%
+  the SharedArrayBuffer prototype object {title}
+%Set.prototype%
+  the Set prototype object {title}
+%Promise.prototype%
+  the Promise prototype object {title}
+%Map.prototype%
+  the Map prototype object {title}
+%FinalizationRegistry.prototype%
+  the FinalizationRegistry prototype object {title}
+%Error.prototype%
+  the Error prototype object {title}
+%DataView.prototype%
+  the DataView prototype object {title}
+%Boolean.prototype%
+  the Boolean prototype object {title}
+%BigInt.prototype%
+  the BigInt prototype object {title}
+%ArrayBuffer.prototype%
+  the ArrayBuffer prototype object {title}
+%Iterator.prototype%
+  the Iterator prototype object {title}
+%GeneratorFunction.prototype%
+  the GeneratorFunction prototype object {title}
+%AsyncGeneratorFunction.prototype%
+  the AsyncGeneratorFunction prototype object {title}
+%AsyncFunction.prototype%
+  the AsyncFunction prototype object {title}
+
+# What clauses 18 to 28 say about objects, functions and properties
+
+[fact]
+constructor(%$n%)
+  The $n constructor:
+constructor(%WeakRef%)
+  The <dfn variants="WeakRefs">WeakRef</dfn> constructor: {dfn}
+constructor(%FinalizationRegistry%)
+  The <dfn variants="FinalizationRegistrys">FinalizationRegistry</dfn> constructor: {dfn}
+constructor(%Iterator%)
+  The <dfn>Iterator</dfn> constructor: {dfn}
+constructor(%TypedArray%)
+  The <dfn>%TypedArray%</dfn> intrinsic object: {dfn}
+  The %TypedArray% intrinsic object: {intrinsic}
+constructor(%_NativeError_%)
+  Each _NativeError_ constructor: {each}
+nativeError(%$n%)
+  The $n constructor is <dfn>%$n%</dfn>.
+object(%$n%)
+  The <dfn>%$n%</dfn> object:
+object(%_NativeError_.prototype%)
+  Each <dfn>_NativeError_ prototype object</dfn>: {each}
+object(%TypedArray.prototype%)
+  The <dfn>%TypedArray% prototype object</dfn>: {dfn}
+is(%$n%)
+  is <dfn>%$n%</dfn>.
+  is <dfn>%$n%</dfn> (see <emu-xref href="#figure-2"></emu-xref>). {figure}
+ordinary()
+  is an ordinary object.
+  is itself an ordinary object. {itself}
+exotic(~Array exotic object~)
+  is an Array exotic object and has the internal methods specified for such objects.
+exotic(~String exotic object~)
+  is a String exotic object and has the internal methods specified for such objects.
+exotic(~immutable prototype exotic object~)
+  has the internal methods defined for ordinary objects, except for the [[SetPrototypeOf]] method, which is as defined in <emu-xref href="#sec-immutable-prototype-exotic-objects-setprototypeof-v"></emu-xref>. (Thus, it is an immutable prototype exotic object.)
+slot([[$f]], $v)
+  has a(n) [[$f]] internal slot whose value is $v.
+  The value of the [[$f]] internal slot of this function is $v. {function}
+slot([[BooleanData]], $v)
+  is itself a Boolean object; it has a [[BooleanData]] internal slot with the value $v. {itself}
+slot([[NumberData]], $v)
+  is itself a Number object; it has a [[NumberData]] internal slot with the value $v. {itself}
+property($p, $v)
+  has a $p property whose value is $v.
+  has a $p property whose value is the String value $v. {string}
+property("name", "_NativeError_")
+  has a *"name"* property whose value is the String value <emu-val>"<var>NativeError</var>"</emu-val>. {each}
+property($p, $v, $r)
+  has a $p property whose initial value is $v and whose attributes are $r.
+function()
+  is itself a built-in function object.
+returns(undefined)
+  accepts any arguments and returns *undefined* when invoked.
+global($p)
+  is the initial value of the $p property of the global object.
+  is the initial value of the $p property of the global object, if that property is present (see below). {if-present}
+intrinsic(%$n%)
+  This function is the <dfn>%$n%</dfn> intrinsic object.
+  It is the <dfn>%$n%</dfn> intrinsic object. {it}
+anonymous()
+  It is an anonymous built-in function object that is defined once for each realm.
+async()
+  This async function performs the following steps when called:
+  This async method performs the following steps when called: {method}
+length($v)
+  The *"length"* property of this function is $v.
+  The *"length"* property of this method is $v. {method}
+name($v)
+  The value of the *"name"* property of this function is $v.
+  The value of the *"name"* property of this method is $v. {method}
+  The initial value of the *"name"* property of this function is $v. {initial}
+attributesOf($p, $r)
+  The $p property of this function has the attributes $r.
+  Unless otherwise specified, the $p property of a built-in function object has the attributes $r. {default}
+functionPrototype(%Function.prototype%)
+  Unless otherwise specified every built-in function and every built-in constructor has the Function prototype object, which is the initial value of the expression `Function.prototype` (<emu-xref href="#sec-properties-of-the-function-prototype-object"></emu-xref>), as the value of its [[Prototype]] internal slot.
+objectPrototype(%Object.prototype%)
+  Unless otherwise specified every built-in prototype object has the Object prototype object, which is the initial value of the expression `Object.prototype` (<emu-xref href="#sec-properties-of-the-object-prototype-object"></emu-xref>), as the value of its [[Prototype]] internal slot, except the Object prototype object itself.
+dataAttributes($r)
+  Every other data property described in clauses <emu-xref href="#sec-global-object"></emu-xref> through <emu-xref href="#sec-reflection"></emu-xref> and in Annex <emu-xref href="#sec-additional-built-in-properties"></emu-xref> has the attributes $r unless otherwise specified.
+accessorAttributes($r)
+  Every accessor property described in clauses <emu-xref href="#sec-global-object"></emu-xref> through <emu-xref href="#sec-reflection"></emu-xref> and in Annex <emu-xref href="#sec-additional-built-in-properties"></emu-xref> has the attributes $r unless otherwise specified. If only a get accessor function is described, the set accessor function is the default value, *undefined*. If only a set accessor is described the get accessor is the default value, *undefined*.
+attributes($r)
+  This property has the attributes $r.
+value($p, $v)
+  The initial value of $p is $v.
+  The value of $p is $v. {value}
+  The initial value of $p is the well-known symbol $v. {symbol}
+  The initial value of the $p property is $v. {property}
+  The initial value of the $p property is the String value $v. {string}
+  The initial value of the $p property of the prototype for a given _NativeError_ constructor is $v. {each}
+value(`Iterator.prototype`, %Iterator.prototype%)
+  The initial value of Iterator.prototype is the Iterator prototype object. {plain}
+value(`Number.EPSILON`, #toNumber(2 ^ -52))
+  The value of `Number.EPSILON` is the Number value for the magnitude of the difference between 1 and the smallest value greater than 1 that is representable as a Number value, which is approximately 2.2204460492503130808472633361816 × 10<sup>-16</sup>. {epsilon}
+value(`Number.MAX_VALUE`, #toNumber((2 ^ 53 - 1) * 2 ^ 971))
+  The value of `Number.MAX_VALUE` is the largest positive finite value of the Number type, which is approximately <emu-eqn>1.7976931348623157 × 10<sup>308</sup></emu-eqn>. {max}
+value(`Number.MIN_VALUE`, #toNumber(2 ^ -1074))
+  The value of `Number.MIN_VALUE` is the smallest positive value of the Number type, which is approximately <emu-eqn>5 × 10<sup>-324</sup></emu-eqn>. {min}
+value(`Number.MAX_SAFE_INTEGER`, $v)
+  The value of `Number.MAX_SAFE_INTEGER` is $v (𝔽(2<sup>53</sup> - 1)). {max-safe}
+value(`Number.MIN_SAFE_INTEGER`, $v)
+  The value of `Number.MIN_SAFE_INTEGER` is $v (𝔽(-(2<sup>53</sup> - 1))). {min-safe}
+value(`Math.E`, 2.7182818284590452354𝔽)
+  The Number value for <i>e</i>, the base of the natural logarithms, which is approximately 2.7182818284590452354. {e}
+value(`Math.LN10`, 2.302585092994046𝔽)
+  The Number value for the natural logarithm of 10, which is approximately 2.302585092994046. {ln10}
+value(`Math.LN2`, 0.6931471805599453𝔽)
+  The Number value for the natural logarithm of 2, which is approximately 0.6931471805599453. {ln2}
+value(`Math.LOG10E`, 0.4342944819032518𝔽)
+  The Number value for the base-10 logarithm of <i>e</i>, the base of the natural logarithms; this value is approximately 0.4342944819032518. {log10e}
+value(`Math.LOG2E`, 1.4426950408889634𝔽)
+  The Number value for the base-2 logarithm of <i>e</i>, the base of the natural logarithms; this value is approximately 1.4426950408889634. {log2e}
+value(`Math.PI`, 3.1415926535897932𝔽)
+  The Number value for π, the ratio of the circumference of a circle to its diameter, which is approximately 3.1415926535897932. {pi}
+value(`Math.SQRT1_2`, 0.7071067811865476𝔽)
+  The Number value for the square root of ½, which is approximately 0.7071067811865476. {sqrt1-2}
+value(`Math.SQRT2`, 1.4142135623730951𝔽)
+  The Number value for the square root of 2, which is approximately 1.4142135623730951. {sqrt2}
+steps($p)
+  The initial value of the $p data property is an object created by the following steps:
+value(`_NativeError_.prototype`, %_NativeError_.prototype%)
+  The initial value of <code><var>NativeError</var>.prototype</code> is a _NativeError_ prototype object (<emu-xref href="#sec-properties-of-the-nativeerror-prototype-objects"></emu-xref>). Each _NativeError_ constructor has a distinct prototype object. {each-prototype}
+value("name", "_NativeError_")
+  The initial value of the *"name"* property of the prototype for a given _NativeError_ constructor is the String value consisting of the name of the constructor (the name used instead of _NativeError_). {each-name}
+value("constructor", %_NativeError_%)
+  The initial value of the *"constructor"* property of the prototype for a given _NativeError_ constructor is the constructor itself. {each-constructor}
+value(`%GeneratorPrototype%.constructor`, $v)
+  The initial value of %GeneratorPrototype%`.constructor` is $v. {generator}
+value(`%AsyncGeneratorPrototype%.constructor`, $v)
+  The initial value of %AsyncGeneratorPrototype%`.constructor` is $v. {generator}
+value(`%TypedArray%.prototype.constructor`, $v)
+  The initial value of %TypedArray%`.prototype.constructor` is $v. {typed-array}
+value(`%TypedArray%.prototype`, %TypedArray.prototype%)
+  The initial value of %TypedArray%`.prototype` is the %TypedArray% prototype object. {typed-array}
+value("globalThis", realm.[[GlobalEnv]].[[GlobalThisValue]])
+  The initial value of the *"globalThis"* property of the global object in a Realm Record _realm_ is _realm_.[[GlobalEnv]].[[GlobalThisValue]]. {realm}
+value($p, $v, $r)
+  The value of $p is $v (see <emu-xref href="#sec-ecmascript-language-types-number-type"></emu-xref>). This property has the attributes $r. {number}
+  The value of $p is $v (see <emu-xref href="#sec-ecmascript-language-types-undefined-type"></emu-xref>). This property has the attributes $r. {undefined}
+accessor($p, $r)
+  $p is an accessor property with attributes $r. The [[Get]] and [[Set]] attributes are defined as follows:
+see(~$c~)
+  See <emu-xref href="#$c"></emu-xref>.
+
+[remarks]
+#sec-function-instances-length
+#sec-function-instances-name
+#sec-function-instances-prototype
+#sec-properties-of-string-instances-length
+#sec-properties-of-array-instances-length
+#sec-generatorfunction-instances-length
+#sec-generatorfunction-instances-name
+#sec-generatorfunction-instances-prototype
+#sec-async-function-instances-length
+#sec-async-function-instances-name
+#sec-asyncgeneratorfunction-instance-length
+#sec-asyncgeneratorfunction-instance-name
+#sec-asyncgeneratorfunction-instance-prototype
+#sec-%symbol.tostringtag%
+has the following properties:
+has the following additional properties:
+has properties that are
+is not a
+is not intended to be
+is not an
+is a subclass of
+is a function whose behaviour differs based upon the number and types of its arguments.
+is a standard built-in function object that inherits from the Function constructor.
+is designed to be subclassable.
+is never directly accessible to ECMAScript code.
+is itself a built-in function object.
+does not have a
+creates and initializes
+creates a new
+returns a
+may be used as the value
+performs a type conversion
+when called as a function
+provides
+is a constructor function object that all of the _TypedArray_ constructor objects inherit from.
+will throw an error when invoked
+is an intrinsic object that has the structure described below
+along with its corresponding prototype object, provides
+acts as the abstract superclass of
+also creates and initializes a new Array when called as a function rather than as a constructor.
+contains two functions, `parse` and `stringify`,
+Generator instances directly inherit properties from
+AsyncGenerator instances directly inherit properties from
+
+[asides]
+" (see {x})."
+". (See {x})."
+". See {x} for a description of * objects."
+" as defined in {x}."
+", defined in {x}."
+" ({x})."
+". (It may be evaluated repeatedly.)"
+". This may be of type Reference."
+". Additional early error rules for * within direct eval are defined in {x}."
+". Additional early error rules for * in direct eval are defined in {x}."
+". NOTE: This sorting is observable only in that hosts are prohibited from changing behaviour based on the order in which attributes are enumerated."
+
+[created]
+ECMAScript function object: [[Prototype]], [[Extensible]], [[Environment]], [[PrivateEnvironment]], [[FormalParameters]], [[ECMAScriptCode]], [[ConstructorKind]], [[Realm]], [[ScriptOrModule]], [[ThisMode]], [[Strict]], [[HomeObject]], [[SourceText]], [[Fields]], [[PrivateMethods]], [[ClassFieldInitializerName]], [[IsClassConstructor]]
+built-in function object: [[Prototype]], [[Extensible]], [[Realm]], [[InitialName]], [[Async]]

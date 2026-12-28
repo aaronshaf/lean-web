@@ -1,3 +1,9 @@
+clause sec-finalization-registry-constructor
+
+  object %FinalizationRegistry%
+    where constructor(%FinalizationRegistry%)
+    where is(%FinalizationRegistry%)
+
 clause sec-finalization-registry-cleanup-callback
 
   function FinalizationRegistry(cleanupCallback)
@@ -9,6 +15,28 @@ clause sec-finalization-registry-cleanup-callback
     set finalizationRegistry.[[CleanupCallback]] = HostMakeJobCallback(cleanupCallback)
     set finalizationRegistry.[[Cells]] = « »
     return finalizationRegistry
+
+clause sec-properties-of-the-finalization-registry-constructor
+
+  object %FinalizationRegistry%
+    where constructor(%FinalizationRegistry%)
+
+clause sec-finalization-registry.prototype
+
+  property FinalizationRegistry.prototype
+    where value(`FinalizationRegistry.prototype`, %FinalizationRegistry.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-finalization-registry-prototype-object
+
+  object %FinalizationRegistry.prototype%
+    where is(%FinalizationRegistry.prototype%)
+    where ordinary()
+
+clause sec-finalization-registry.prototype.constructor
+
+  property FinalizationRegistry.prototype.constructor
+    where value(`FinalizationRegistry.prototype.constructor`, %FinalizationRegistry%)
 
 clause sec-finalization-registry.prototype.register
 
@@ -28,3 +56,9 @@ clause sec-finalization-registry.prototype.unregister
 
   function FinalizationRegistry.prototype.unregister(unregisterToken)
     untranscribed
+
+clause sec-finalization-registry.prototype-%symbol.tostringtag%
+
+  property FinalizationRegistry.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "FinalizationRegistry")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

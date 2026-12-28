@@ -28,6 +28,8 @@ pub enum Mark {
     Code,
     /// `` `&gt;&gt;` ``: the same with `>` written as an entity, as in headings and tables.
     Entity,
+    /// `*"&"*`: a String value with an `&` that is not written as an entity.
+    Raw,
     /// `<emu-grammar>…</emu-grammar>`
     Grammar,
     /// `<emu-xref href="#…"></emu-xref>`, a reference shown by the number of its clause.
@@ -80,6 +82,8 @@ impl Mark {
                 }
                 out
             }),
+            // Only the `&` is as it is.
+            Mark::Raw => Mark::Str.escape(text).replace("&amp;", "&"),
             _ => text.to_string(),
         }
     }
@@ -117,6 +121,7 @@ impl Mark {
         let text = &self.escape(text);
         match self {
             Mark::Entity => format!("`{text}`"),
+            Mark::Raw => format!("*\"{text}\"*"),
             Mark::Number => format!("*{text}*<sub>𝔽</sub>"),
             Mark::BigInt => format!("*{text}*<sub>ℤ</sub>"),
             _ => {
@@ -179,7 +184,7 @@ fn fits(mark: Mark, text: &str) -> bool {
         Mark::Bold => {
             !text.is_empty() && !text.starts_with([' ', '"']) && text.len() < 60 && !text.contains(['<', '|'])
         }
-        Mark::Number | Mark::BigInt | Mark::Entity => false,
+        Mark::Number | Mark::BigInt | Mark::Entity | Mark::Raw => false,
     }
 }
 
@@ -196,6 +201,9 @@ fn token(rest: &str) -> (Kind, usize) {
             return (Kind::Marked(Mark::Entity, Mark::Entity.unescape(text)), len);
         }
         let text = &mark.unescape(text);
+        if *mark == Mark::Str && Mark::Str.wrap(text) != rest[..len] && Mark::Raw.wrap(text) == rest[..len] {
+            return (Kind::Marked(Mark::Raw, text.to_string()), len);
+        }
         if *mark == Mark::Bold {
             for (suffix, numeric) in [("<sub>𝔽</sub>", Mark::Number), ("<sub>ℤ</sub>", Mark::BigInt)] {
                 if rest[len..].starts_with(suffix) {

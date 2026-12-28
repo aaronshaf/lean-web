@@ -28,6 +28,7 @@ Everything about an edition is in `spec-data/ecma262/<edition>/`:
 | `<top clause>/<clause>.notation` | The transcription of a second-level clause with everything under it, or of a first-level clause without its subclauses. |
 | `layout/<top clause>/<clause>.html` | The clause's text with a hole in the place of everything that is transcribed: headings, notes and prose stay. |
 | `layout/<top clause>/<clause>.words` | Where the standard does not use a construct's usual words, which of the others it uses. |
+| `contents.txt` | The parts of the standard in its order, each with its number: properties are defined in this order. |
 | `phrasebook.txt` | The words of every construct. |
 | `LICENSE.md` | The standard's copyright notice and license. |
 
@@ -55,10 +56,35 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 | ``rule Statement : LabelledStatement`` | The definition of the operation for an alternative. Several `rule` lines after each other share the steps under the last one. |
 | ``errors Block : `{` StatementList `}` `` | The early errors of an alternative, one per line under it. |
 | `table table-…` | A table that algorithms look something up in: `` `b` => 0x0008 `` per line. |
+| `object %Promise.prototype%` | An intrinsic object, and what the clause says about it (see [Objects](#objects-of-a-realm)). |
+| `property Promise.prototype.constructor` | A property that has a clause of its own and is not a function defined there. |
+| `defaults` | What holds for built-in objects unless a clause says otherwise (§18). |
 
 A parameter is `x: T`, `optional x: T` or `rest x: T`. A header can end in `skipping return checks` (§5.2.4.1).
 
 **`untranscribed`** in the place of steps, or of an early error, says that the standard defines something here that is not in the notation yet. Its text stays in the layout, `--coverage` counts it, and the generated Lean carries the mark, so that a run which needs it stops as unsupported instead of doing something wrong (spec 004 FR17).
+
+## Objects of a realm
+
+What a clause says about an object, a property or a built-in function is written as facts, one `where …` line for each sentence:
+
+```text
+clause sec-properties-of-the-promise-prototype-object
+
+  object %Promise.prototype%
+    where is(%Promise.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-promise.prototype.constructor
+
+  property Promise.prototype.constructor
+    where value(`Promise.prototype.constructor`, %Promise%)
+```
+
+The facts are the patterns of the phrasebook's `[fact]` section: `constructor(%C%)`, `slot([[F]], v)`, `property("name", v)`, `exotic(~Array exotic object~)`, `length(2𝔽)`, `name("[Symbol.iterator]")`, `async()`, `attributes(Record { [[Writable]]: false, … })`, `value(p, v)`, `accessor(p, …)`, `see(~sec-math-object~)` and a few more. `_NativeError_` in a name stands for each of the native errors (§20.5.6). A property's steps, when it has any, are those of “an object created by the following steps”.
+
+From these items the generator makes the intrinsic objects with their properties, and the properties of the global object. The *"length"* of a function is the number of required parameters in its heading, and its *"name"* the key of its property, unless a fact says otherwise. A function that something names, such as `%Array.prototype.values%`, is an intrinsic of its own.
 
 ## Grammar
 
@@ -163,18 +189,18 @@ The first wording is the usual one. Another has a label, and the words file says
 
 A place is `$x`. After a colon it can have a category: `$x:sum` takes a sum or something narrower. Categories are levels of precedence, so that “_a_ + _b_ × _c_” reads one way: `expr`, `sum`, `product`, `power`, `prefix`, `single`, `atom` for expressions; `cond`, `either`, `both`, `test` for conditions; `type`, `onetype`, `kind` for types. A phrase that ends in a place takes as much as fits there. `$x:Step` starts with a capital letter. `$xs{,}`, `$xs{,and}`, `$xs{,or}` are lists, `$xs{•}` one with a line for each item, `$xs{¶}` the rows of a table. `a(n)` is “a” or “an” by the word after it. `@child($n, 2)` is a pattern for what has no notation of its own, by the name of its constructor. `{unread}` marks words that are printed for a pattern but are read as something else first.
 
-A name for a type is a line `name | one | several` under `[typenames]`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which.
+A name for a type is a line `name | one | several` under `[typenames]`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which, `[created]` the internal slots that a kind of object is created with. `[asides]` lists what can follow a sentence for the reader only, such as `" (see {x})."`, where `{x}` is a reference to a clause. `[remarks]` lists the sentences about built-in objects that say nothing the data needs, by how they start, or whole clauses, `#sec-…`: any other sentence there has to be a fact.
 
 **One reading.** The words of a line must have exactly one reading; `draft` refuses a line with several, and `gen --check` reads the standard's text again and compares what it reads with the transcription. Without that, two constructs with the same words could be mixed up and still print the right text.
 
 ## The layout
 
-A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{table}}`, `{{key}}` and `{{cell}}`. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
+A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{property}}` for the path in a heading, `{{fact}}`, `{{table}}`, `{{key}}` and `{{cell}}`. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
 
 In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written.
 
 ## The generated Lean
 
-`Ecma.Gen.<Edition>.Program.program` is an `Ecma.Notation.Program` (`lean/Ecma/Notation/Program.lean`): productions, algorithms, syntax-directed operations, early errors, schemas of Records, internal methods, tables. Every name in it is a number, the name's bytes read as one (`n%"ToBoolean"`), so it does not move when something is added, and the tables are balanced search trees that Lean's kernel can evaluate (spec 011 FR14).
+`Ecma.Gen.<Edition>.Program.program` is an `Ecma.Notation.Program` (`lean/Ecma/Notation/Program.lean`): productions, algorithms, syntax-directed operations, early errors, schemas of Records, internal methods, tables, intrinsic objects, well-known symbols and the global object's properties. Every name in it is a number, the name's bytes read as one (`n%"ToBoolean"`), so it does not move when something is added, and the tables are balanced search trees that Lean's kernel can evaluate (spec 011 FR14).
 
 The id of an algorithm is its name; a method has its owner in front (`Declarative Environment Record.HasBinding`, `ordinary object.[[Get]]`), a rule its operation and alternative (`BoundNames@LexicalDeclaration.1`), and a built-in function is between percent signs (`%Promise.prototype.then%`). A step has its place, packed: step 3.a.ii is `0x030102`; a step on the line of an `if` has 0 as its last digit.

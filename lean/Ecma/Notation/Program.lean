@@ -98,6 +98,9 @@ structure FunctionObject where
   name : Utf16
   /-- Whether it has a [[Construct]] internal method. -/
   constructor : Bool := false
+  /-- The value of its [[Async]]: “This async function performs the following steps when called”
+  (§10.3, §23.1.2.1). -/
+  async : Bool := false
 deriving DecidableEq, Repr
 
 /-- The value a property has when the realm is created. -/

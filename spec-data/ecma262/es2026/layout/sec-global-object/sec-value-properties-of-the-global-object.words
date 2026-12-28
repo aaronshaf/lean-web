@@ -1,0 +1,5 @@
+sec-globalthis 1 f1 0=realm
+sec-globalthis 1 f2 3=bare
+sec-undefined 1 f1 0=undefined 6=bare
+sec-value-properties-of-the-global-object-infinity 1 f1 7=bare
+sec-value-properties-of-the-global-object-nan 1 f1 5=nan 7=bare

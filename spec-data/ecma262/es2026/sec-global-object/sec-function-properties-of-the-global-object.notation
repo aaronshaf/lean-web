@@ -1,6 +1,7 @@
 clause sec-eval-x
 
   function eval(x)
+    where intrinsic(%eval%)
     return ? PerformEval(x, false, false)
 
 clause sec-performeval
@@ -20,6 +21,7 @@ clause sec-evaldeclarationinstantiation
 clause sec-isfinite-number
 
   function isFinite(number)
+    where intrinsic(%isFinite%)
     let num = ? ToNumber(number)
     if #isFinite(num) then return true
     return false
@@ -27,6 +29,7 @@ clause sec-isfinite-number
 clause sec-isnan-number
 
   function isNaN(number)
+    where intrinsic(%isNaN%)
     let num = ? ToNumber(number)
     if num is NaN𝔽 then return true
     return false
@@ -34,21 +37,27 @@ clause sec-isnan-number
 clause sec-parsefloat-string
 
   function parseFloat(string)
+    where intrinsic(%parseFloat%)
     untranscribed
 
 clause sec-parseint-string-radix
 
   function parseInt(string, radix)
+    where intrinsic(%parseInt%)
     untranscribed
 
 clause sec-decodeuri-encodeduri
 
   function decodeURI(encodedURI)
-    untranscribed
+    where intrinsic(%decodeURI%)
+    let uriString = ? ToString(encodedURI)
+    let preserveEscapeSet = ";/?:@&=+$,#"
+    return ? Decode(uriString, preserveEscapeSet)
 
 clause sec-decodeuricomponent-encodeduricomponent
 
   function decodeURIComponent(encodedURIComponent)
+    where intrinsic(%decodeURIComponent%)
     let componentString = ? ToString(encodedURIComponent)
     let preserveEscapeSet = ""
     return ? Decode(componentString, preserveEscapeSet)
@@ -56,11 +65,15 @@ clause sec-decodeuricomponent-encodeduricomponent
 clause sec-encodeuri-uri
 
   function encodeURI(uri)
-    untranscribed
+    where intrinsic(%encodeURI%)
+    let uriString = ? ToString(uri)
+    let extraUnescaped = ";/?:@&=+$,#"
+    return ? Encode(uriString, extraUnescaped)
 
 clause sec-encodeuricomponent-uricomponent
 
   function encodeURIComponent(uriComponent)
+    where intrinsic(%encodeURIComponent%)
     let componentString = ? ToString(uriComponent)
     let extraUnescaped = ""
     return ? Encode(componentString, extraUnescaped)
@@ -78,4 +91,11 @@ clause sec-decode
 clause sec-parsehexoctet
 
   operation ParseHexOctet(string: String, position: nonnegative integer): nonnegative integer | nonempty List of SyntaxError object
-    untranscribed
+    let len = #stringLength(string)
+    assert position + 2 <= len
+    let hexDigits = #substring(string, position, position + 2)
+    let parseResult = ParseText(hexDigits, symbol |HexDigits[~Sep]|)
+    if parseResult is not a Parse Node then return parseResult
+    let n = MV of parseResult
+    assert 0 <= n and n <= 255
+    return n

@@ -70,6 +70,16 @@ impl Term {
         }
     }
 
+    /// The term with every word changed.
+    pub fn map_words(&self, change: &impl Fn(&str) -> String) -> Term {
+        match self {
+            Term::Node(head, parts) => Term::Node(head, parts.iter().map(|p| p.map_words(change)).collect()),
+            Term::List(parts) => Term::List(parts.iter().map(|p| p.map_words(change)).collect()),
+            Term::Word(text) => Term::Word(change(text)),
+            Term::Meta(_) => self.clone(),
+        }
+    }
+
     /// How many nodes, lists and words the term has, itself included.
     pub fn size(&self) -> usize {
         1 + self.parts().iter().map(Term::size).sum::<usize>()
@@ -95,6 +105,17 @@ pub struct Line {
     pub step: Term,
     /// The steps under it, when the line opens a block.
     pub body: Vec<Line>,
+}
+
+impl Line {
+    /// The line with every word changed, and those under it.
+    pub fn map_words(&self, change: &impl Fn(&str) -> String) -> Line {
+        Line {
+            label: self.label.clone(),
+            step: self.step.map_words(change),
+            body: self.body.iter().map(|line| line.map_words(change)).collect(),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -3,10 +3,10 @@
 
     <emu-clause id="sec-bigint-constructor">
       <h1>The BigInt Constructor</h1>
-      <p>The BigInt constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>is <dfn>%BigInt%</dfn>.</li>
-        <li>is the initial value of the *"BigInt"* property of the global object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>performs a type conversion when called as a function rather than as a constructor.</li>
         <li>is not intended to be used with the `new` operator or to be subclassed. It may be used as the value of an `extends` clause of a class definition but a `super` call to the BigInt constructor will cause an exception.</li>
       </ul>
@@ -33,9 +33,9 @@
 
     <emu-clause id="sec-properties-of-the-bigint-constructor">
       <h1>Properties of the BigInt Constructor</h1>
-      <p>The BigInt constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>{{fact}}</li>
         <li>has the following properties:</li>
       </ul>
 
@@ -56,9 +56,9 @@
       </emu-clause>
 
       <emu-clause id="sec-bigint.prototype">
-        <h1>BigInt.prototype</h1>
-        <p>The initial value of `BigInt.prototype` is the BigInt prototype object.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 
@@ -66,16 +66,16 @@
       <h1>Properties of the BigInt Prototype Object</h1>
       <p>The <dfn>BigInt prototype object</dfn>:</p>
       <ul>
-        <li>is <dfn>%BigInt.prototype%</dfn>.</li>
-        <li>is an ordinary object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>is not a BigInt object; it does not have a [[BigIntData]] internal slot.</li>
-        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>{{fact}}</li>
       </ul>
       <p>The phrase “this BigInt value” within the specification of a method refers to the result returned by calling the abstract operation ThisBigIntValue with the *this* value of the method invocation passed as the argument.</p>
 
       <emu-clause id="sec-bigint.prototype.constructor">
-        <h1>BigInt.prototype.constructor</h1>
-        <p>The initial value of `BigInt.prototype.constructor` is %BigInt%.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-bigint.prototype.tolocalestring" type="built-in function">
@@ -120,9 +120,9 @@
       </emu-clause>
 
       <emu-clause oldids="sec-bigint.prototype-@@tostringtag" id="sec-bigint.prototype-%symbol.tostringtag%">
-        <h1>BigInt.prototype [ %Symbol.toStringTag% ]</h1>
-        <p>The initial value of the %Symbol.toStringTag% property is the String value *"BigInt"*.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 

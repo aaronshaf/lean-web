@@ -941,6 +941,19 @@ pub fn field_type(text: &str) -> Result<Term> {
     Ok(term)
 }
 
+/// What is said about an object, a function or a property, from text: `prototype(%Object%)`.
+pub fn fact(text: &str) -> Result<Term> {
+    let mut parser = Parser::new(text)?;
+    let kind = match parser.next()? {
+        Tok::Name(kind) => Term::word(kind),
+        tok => bail!("expected what is said, found {tok:?} in `{text}`"),
+    };
+    parser.symbol("(")?;
+    let term = Term::node("fact", vec![kind, parser.arguments()?]);
+    parser.finish()?;
+    Ok(term)
+}
+
 /// A row of a table, from text: `` `b` => 0x0008 ``.
 pub fn entry(text: &str) -> Result<Term> {
     let mut parser = Parser::new(text)?;

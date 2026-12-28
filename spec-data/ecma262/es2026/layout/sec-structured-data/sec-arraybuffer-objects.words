@@ -1,1 +1,5 @@
+sec-arraybuffer.prototype 1 f1 5=title
+sec-arraybuffer.prototype 1 f2 3=bare
+sec-arraybuffer.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-arraybuffer.prototype-%symbol.tostringtag% 1 f2 3=bare
 sec-getarraybuffermaxbytelengthoption 1 returns 0=comma-or

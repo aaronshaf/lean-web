@@ -29,26 +29,37 @@ pub struct Wording {
     pub style: Option<String>,
 }
 
-/// How an aside can start. Anything else at the end of a step has to be read.
-const ASIDES: &[&str] = &[
-    " (see <emu-xref href=",
-    ". (See <emu-xref href=",
-    ". See <emu-xref href=",
-    " as defined in <emu-xref href=",
-    ". (It may be evaluated repeatedly.)",
-    ". This may be of type Reference.",
-    ". Additional early error rules for ",
-    ". NOTE: ",
-];
-
-/// The step of a line, ended with a period, and what follows it for the reader only.
-pub fn split_aside(text: &str) -> (String, Option<String>) {
-    let start = ASIDES.iter().filter_map(|aside| text.find(aside)).min();
-    match start {
-        Some(at) if !text.starts_with("NOTE: ") => {
+/// The sentence of a line, ended with a period, and what follows it for the reader only: a text that
+/// is one of the phrasebook's `[asides]` as a whole. Anything else has to be read.
+pub fn split_aside(text: &str, asides: &[String]) -> (String, Option<String>) {
+    let found = text.char_indices().skip(1).find(|(at, _)| asides.iter().any(|a| is_aside(&text[*at..], a)));
+    match found {
+        Some((at, _)) if !text.starts_with("NOTE: ") => {
             (format!("{}.", &text[..at]), Some(text[at..].to_string()))
         }
         _ => (text.to_string(), None),
+    }
+}
+
+/// Whether a text is what the pattern of an aside says: `{x}` is a reference to a clause, `*` a text
+/// without a tag.
+fn is_aside(text: &str, pattern: &str) -> bool {
+    if let Some(rest) = pattern.strip_prefix("{x}") {
+        let reference = text.strip_prefix("<emu-xref href=\"#").and_then(|t| t.split_once("\"></emu-xref>"));
+        return reference.is_some_and(|(id, after)| !id.contains('"') && is_aside(after, rest));
+    }
+    if let Some(rest) = pattern.strip_prefix('*') {
+        let end = text.find('<').unwrap_or(text.len());
+        return text
+            .char_indices()
+            .map(|(i, _)| i)
+            .chain([text.len()])
+            .any(|i| i <= end && is_aside(&text[i..], rest));
+    }
+    match (pattern.chars().next(), text.chars().next()) {
+        (None, None) => true,
+        (Some(p), Some(t)) if p == t => is_aside(&text[t.len_utf8()..], &pattern[p.len_utf8()..]),
+        _ => false,
     }
 }
 
@@ -77,9 +88,7 @@ impl Words {
                 Some((line, style)) => (line, Some(style.to_string())),
                 None => (line, None),
             };
-            if let Some(aside) = &aside {
-                ensure!(ASIDES.iter().any(|a| aside.starts_with(a)), "not an aside: {}", at());
-            }
+
             let mut parts = line.split(' ');
             let mut next = || parts.next().filter(|p| !p.is_empty()).with_context(at);
             let place = (next()?.to_string(), next()?.parse().with_context(at)?, next()?.to_string());
@@ -130,6 +139,8 @@ enum Shown {
     Rules,
     Rule,
     Error(usize),
+    Fact(usize),
+    Property,
     Table,
     Key(usize),
     Cell(usize),
@@ -139,6 +150,11 @@ fn to_show(item: &Item) -> Vec<Shown> {
     match item {
         Item::Grammar(_) => vec![Shown::Grammar],
         Item::Rules(_) => vec![Shown::Rules],
+        Item::Defaults(facts) | Item::Object(_, facts) => (0..facts.len()).map(Shown::Fact).collect(),
+        Item::Property(_, facts, steps) => {
+            let steps = (!steps.is_empty()).then_some(Shown::Steps);
+            [Shown::Property].into_iter().chain((0..facts.len()).map(Shown::Fact)).chain(steps).collect()
+        }
         Item::Table(_, rows) => {
             let cells = (0..rows.len()).flat_map(|i| [Shown::Key(i), Shown::Cell(i)]);
             [Shown::Table].into_iter().chain(cells).collect()
@@ -168,6 +184,7 @@ fn to_show(item: &Item) -> Vec<Shown> {
             if !steps.is_empty() && !untranscribed(steps) {
                 parts.push(Shown::Steps);
             }
+            parts.extend((0..header.facts.len()).map(Shown::Fact));
             parts
         }
     }
@@ -354,7 +371,7 @@ impl Filler<'_> {
             "steps" => {
                 at.show(Shown::Steps)?;
                 let steps = match at.current()? {
-                    Item::Algorithm(_, steps) | Item::Rule(_, steps) => steps,
+                    Item::Algorithm(_, steps) | Item::Rule(_, steps) | Item::Property(_, _, steps) => steps,
                     _ => bail!("no steps here"),
                 };
                 let mut out = Vec::new();
@@ -404,6 +421,31 @@ impl Filler<'_> {
                 let value = self.print(at, "1", &line.step, "value")?;
                 Ok(vec![format!("The {} {} {value}", at.operation()?, of.join(" or "))])
             }
+            "property" => {
+                let Item::Property(path, ..) = at.next(Shown::Property)? else { bail!("no property here") };
+                Ok(vec![path.clone()])
+            }
+            "fact" => {
+                // The first fact of an object starts it.
+                let next = at.left.iter().find_map(|p| if let Shown::Fact(i) = p { Some(*i) } else { None });
+                let i = match next {
+                    Some(i) => {
+                        at.show(Shown::Fact(i))?;
+                        i
+                    }
+                    None => {
+                        at.next(Shown::Fact(0))?;
+                        0
+                    }
+                };
+                let facts = match at.current()? {
+                    Item::Defaults(facts) | Item::Object(_, facts) | Item::Property(_, facts, _) => facts,
+                    Item::Algorithm(header, _) => &header.facts,
+                    _ => bail!("no facts here"),
+                };
+                let place = format!("f{}", i + 1);
+                Ok(vec![self.with_aside(at, &place, self.print(at, &place, &facts[i], "fact")?)?])
+            }
             "table" => {
                 let Item::Table(id, _) = at.next(Shown::Table)? else { bail!("no table here") };
                 Ok(vec![id.clone()])
@@ -435,6 +477,7 @@ impl Filler<'_> {
     fn with_aside(&self, at: &Position, place: &str, text: String) -> Result<String> {
         match self.wording(at, place).aside {
             Some(aside) => {
+                ensure!(self.book.asides.iter().any(|a| is_aside(&aside, a)), "not an aside: {aside}");
                 let step = text.strip_suffix('.').context("an aside after a text without period")?;
                 Ok(format!("{step}{aside}"))
             }
@@ -559,8 +602,8 @@ pub fn figure(rows: &[&str], style: &str) -> Result<Vec<String>> {
 /// What a table's cell says of a term, without the marks its column puts around it.
 fn cell_text(term: &Term) -> Result<String> {
     match term {
-        Term::Node("text", parts) => Ok(parts[0].text().replace('<', "&lt;").replace('&', "&amp;")),
-        Term::Node("math", parts) => Ok(parts[0].text().to_string()),
+        Term::Node("text", parts) => Ok(parts[0].text().replace('&', "&amp;").replace('<', "&lt;")),
+        Term::Node("math" | "intrinsic" | "string", parts) => Ok(parts[0].text().to_string()),
         _ => bail!("not in a table: {term:?}"),
     }
 }

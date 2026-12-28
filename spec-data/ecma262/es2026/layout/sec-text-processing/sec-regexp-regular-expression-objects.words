@@ -1,3 +1,5 @@
+sec-%regexpstringiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
+sec-%regexpstringiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
 sec-getstringindex 1 1 4=empty
 sec-parsepattern 1 p1 3=sequence
 sec-patterns-static-semantics-capturing-group-number 2 1 1=the
@@ -16,12 +18,19 @@ sec-patterns-static-semantics-early-errors 15 e1 4=the
 sec-patterns-static-semantics-early-errors 16 e1 4=the
 sec-patterns-static-semantics-early-errors 17 e1 4=the
 sec-patterns-static-semantics-early-errors 18 e1 1=words 3=the 9=the
+sec-regexp-prototype-%symbol.matchall% 1 f1 0=method
+sec-regexp.prototype 1 f1 5=title
+sec-regexp.prototype 1 f2 3=bare
 sec-regexp.prototype-%symbol.match% 1 10.5 4=empty
+sec-regexp.prototype-%symbol.match% 1 f1 0=method
 sec-regexp.prototype-%symbol.replace% 1 10 2=new
 sec-regexp.prototype-%symbol.replace% 1 12.3.3.2 4=empty
 sec-regexp.prototype-%symbol.replace% 1 13 2=empty
 sec-regexp.prototype-%symbol.replace% 1 15.7 2=new
+sec-regexp.prototype-%symbol.replace% 1 f1 0=method
+sec-regexp.prototype-%symbol.search% 1 f1 0=method
 sec-regexp.prototype-%symbol.split% 1 15 4=empty
+sec-regexp.prototype-%symbol.split% 1 f1 0=method
 sec-regexpalloc 1 returns 0=either
 sec-regexpcreate 1 returns 0=either
 sec-regexpexec 1 returns 0=comma-or

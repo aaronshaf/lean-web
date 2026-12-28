@@ -1,1 +1,4 @@
+sec-boolean.prototype 1 f1 5=title
+sec-boolean.prototype 1 f2 3=bare
+sec-properties-of-the-boolean-prototype-object 1 f3 0=itself
 sec-thisbooleanvalue 1 returns 0=either

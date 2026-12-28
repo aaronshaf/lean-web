@@ -1,3 +1,10 @@
+clause sec-weakset-constructor
+
+  object %WeakSet%
+    where constructor(%WeakSet%)
+    where is(%WeakSet%)
+    where global("WeakSet")
+
 clause sec-weakset-iterable
 
   function WeakSet(optional iterable)
@@ -14,6 +21,25 @@ clause sec-weakset-iterable
       let status = Completion(Call(adder, set, « next »))
       IfAbruptCloseIterator(status, iteratorRecord)
 
+clause sec-properties-of-the-weakset-constructor
+
+  object %WeakSet%
+    where constructor(%WeakSet%)
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-weakset.prototype
+
+  property WeakSet.prototype
+    where value(`WeakSet.prototype`, %WeakSet.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-weakset-prototype-object
+
+  object %WeakSet.prototype%
+    where is(%WeakSet.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
+
 clause sec-weakset.prototype.add
 
   function WeakSet.prototype.add(value)
@@ -25,6 +51,11 @@ clause sec-weakset.prototype.add
         return S
     #append(value, S.[[WeakSetData]])
     return S
+
+clause sec-weakset.prototype.constructor
+
+  property WeakSet.prototype.constructor
+    where value(`WeakSet.prototype.constructor`, %WeakSet%)
 
 clause sec-weakset.prototype.delete
 
@@ -40,3 +71,9 @@ clause sec-weakset.prototype.has
     for each e in S.[[WeakSetData]]
       if e is not ~empty~ and SameValue(e, value) is true then return true
     return false
+
+clause sec-weakset.prototype-%symbol.tostringtag%
+
+  property WeakSet.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "WeakSet")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

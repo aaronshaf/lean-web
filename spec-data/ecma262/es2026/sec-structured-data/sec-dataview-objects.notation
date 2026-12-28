@@ -1,3 +1,10 @@
+clause sec-dataview-constructor
+
+  object %DataView%
+    where constructor(%DataView%)
+    where is(%DataView%)
+    where global("DataView")
+
 clause sec-dataview-buffer-byteoffset-bytelength
 
   function DataView(buffer, optional byteOffset, optional byteLength)
@@ -26,6 +33,25 @@ clause sec-dataview-buffer-byteoffset-bytelength
     set O.[[ByteLength]] = viewByteLength
     set O.[[ByteOffset]] = offset
     return O
+
+clause sec-properties-of-the-dataview-constructor
+
+  object %DataView%
+    where constructor(%DataView%)
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-dataview.prototype
+
+  property DataView.prototype
+    where value(`DataView.prototype`, %DataView.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-dataview-prototype-object
+
+  object %DataView.prototype%
+    where is(%DataView.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
 
 clause sec-get-dataview.prototype.buffer
 
@@ -57,6 +83,11 @@ clause sec-get-dataview.prototype.byteoffset
     if IsViewOutOfBounds(viewRecord) is true then throw TypeError
     let offset = O.[[ByteOffset]]
     return #toNumber(offset)
+
+clause sec-dataview.prototype.constructor
+
+  property DataView.prototype.constructor
+    where value(`DataView.prototype.constructor`, %DataView%)
 
 clause sec-dataview.prototype.getbigint64
 
@@ -203,3 +234,9 @@ clause sec-dataview.prototype.setuint32
     let view = this
     if littleEndian is not present then set littleEndian = false
     return ? SetViewValue(view, byteOffset, littleEndian, ~uint32~, value)
+
+clause sec-dataview.prototype-%symbol.tostringtag%
+
+  property DataView.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "DataView")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

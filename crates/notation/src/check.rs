@@ -199,6 +199,9 @@ mod tests {
 [claims]
 The caller has checked _n_
 
+[asides]
+\" (see {x}).\"
+
 [typenames]
 String | a String | Strings
 integer | an integer | integers

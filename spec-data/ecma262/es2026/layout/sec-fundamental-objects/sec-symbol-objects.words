@@ -1,2 +1,34 @@
+sec-symbol.asynciterator 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.asynciterator 1 f2 3=bare
+sec-symbol.hasinstance 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.hasinstance 1 f2 3=bare
+sec-symbol.isconcatspreadable 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.isconcatspreadable 1 f2 3=bare
+sec-symbol.iterator 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.iterator 1 f2 3=bare
+sec-symbol.match 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.match 1 f2 3=bare
+sec-symbol.matchall 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.matchall 1 f2 3=bare
+sec-symbol.prototype 1 f1 5=title
+sec-symbol.prototype 1 f2 3=bare
+sec-symbol.prototype-%symbol.toprimitive% 1 f1 3=bare
+sec-symbol.prototype-%symbol.toprimitive% 1 f2 0=method
+sec-symbol.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-symbol.prototype-%symbol.tostringtag% 1 f2 3=bare
+sec-symbol.replace 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.replace 1 f2 3=bare
+sec-symbol.search 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.search 1 f2 3=bare
+sec-symbol.species 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.species 1 f2 3=bare
+sec-symbol.split 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.split 1 f2 3=bare
+sec-symbol.toprimitive 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.toprimitive 1 f2 3=bare
+sec-symbol.tostringtag 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.tostringtag 1 f2 3=bare
+sec-symbol.unscopables 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
+sec-symbol.unscopables 1 f2 3=bare
 sec-symboldescriptivestring 1 2 8=empty
 sec-thissymbolvalue 1 returns 0=either

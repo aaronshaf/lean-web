@@ -1,3 +1,7 @@
+sec-date.prototype 1 f1 5=title
+sec-date.prototype 1 f2 3=bare
+sec-date.prototype-%symbol.toprimitive% 1 f1 3=bare
+sec-date.prototype-%symbol.toprimitive% 1 f2 0=method
 sec-date.prototype.getdate 1 4 4=nan 7=nan
 sec-date.prototype.getday 1 4 4=nan 7=nan
 sec-date.prototype.getfullyear 1 4 4=nan 7=nan
@@ -16,18 +20,28 @@ sec-date.prototype.getutcmonth 1 4 4=nan 7=nan
 sec-date.prototype.getutcseconds 1 4 4=nan 7=nan
 sec-date.prototype.setdate 1 5 4=nan 7=nan
 sec-date.prototype.setfullyear 1 5 4=nan
+sec-date.prototype.setfullyear 1 f1 0=method
 sec-date.prototype.sethours 1 8 4=nan 7=nan
+sec-date.prototype.sethours 1 f1 0=method
 sec-date.prototype.setmilliseconds 1 5 4=nan 7=nan
 sec-date.prototype.setminutes 1 7 4=nan 7=nan
+sec-date.prototype.setminutes 1 f1 0=method
 sec-date.prototype.setmonth 1 6 4=nan 7=nan
+sec-date.prototype.setmonth 1 f1 0=method
 sec-date.prototype.setseconds 1 6 4=nan 7=nan
+sec-date.prototype.setseconds 1 f1 0=method
 sec-date.prototype.setutcdate 1 5 4=nan 7=nan
 sec-date.prototype.setutcfullyear 1 4 4=nan
+sec-date.prototype.setutcfullyear 1 f1 0=method
 sec-date.prototype.setutchours 1 8 4=nan 7=nan
+sec-date.prototype.setutchours 1 f1 0=method
 sec-date.prototype.setutcmilliseconds 1 5 4=nan 7=nan
 sec-date.prototype.setutcminutes 1 7 4=nan 7=nan
+sec-date.prototype.setutcminutes 1 f1 0=method
 sec-date.prototype.setutcmonth 1 6 4=nan 7=nan
+sec-date.prototype.setutcmonth 1 f1 0=method
 sec-date.prototype.setutcseconds 1 6 4=nan 7=nan
+sec-date.prototype.setutcseconds 1 f1 0=method
 sec-date.prototype.todatestring 1 4 4=nan
 sec-date.prototype.totimestring 1 4 4=nan
 sec-datestring 1 p1 7=nan
@@ -40,6 +54,7 @@ sec-istimezoneoffsetstring 1 2 1=errors
 sec-makefullyear 1 1 4=nan 7=nan
 sec-makefullyear 1 3 1=interval
 sec-makefullyear 1 returns 5=nan
+sec-properties-of-the-date-prototype-object 1 f2 0=itself
 sec-timeclip 1 1 8=nan
 sec-timeclip 1 2 24=nan
 sec-timestring 1 p1 7=nan

@@ -1,1 +1,5 @@
 sec-weakset-iterable 1 3 5=new
+sec-weakset.prototype 1 f1 5=title
+sec-weakset.prototype 1 f2 3=bare
+sec-weakset.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-weakset.prototype-%symbol.tostringtag% 1 f2 3=bare

@@ -1,1 +1,8 @@
 sec-generatorfunction 1 2 8=empty
+sec-generatorfunction.prototype 1 f1 5=title
+sec-generatorfunction.prototype 1 f2 3=bare
+sec-generatorfunction.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-generatorfunction.prototype-%symbol.tostringtag% 1 f2 3=bare
+sec-generatorfunction.prototype.constructor 1 f2 3=bare
+sec-generatorfunction.prototype.prototype 1 f2 3=bare
+sec-properties-of-the-generatorfunction-prototype-object 1 f1 ~ (see <emu-xref href="#figure-2"></emu-xref>).

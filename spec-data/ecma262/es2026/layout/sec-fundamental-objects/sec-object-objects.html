@@ -3,10 +3,10 @@
 
     <emu-clause id="sec-object-constructor">
       <h1>The Object Constructor</h1>
-      <p>The Object constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>is <dfn>%Object%</dfn>.</li>
-        <li>is the initial value of the *"Object"* property of the global object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>creates a new ordinary object when called as a constructor.</li>
         <li>performs a type conversion when called as a function rather than as a constructor.</li>
         <li>may be used as the value of an `extends` clause of a class definition.</li>
@@ -23,9 +23,9 @@
 
     <emu-clause id="sec-properties-of-the-object-constructor">
       <h1>Properties of the Object Constructor</h1>
-      <p>The Object constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>{{fact}}</li>
         <li>has the following additional properties:</li>
       </ul>
 
@@ -47,7 +47,7 @@
                   1. Perform ? Set(_to_, _nextKey_, _propValue_, *true*).
           1. Return _to_.
         </emu-alg>
-        <p>The *"length"* property of this function is *2*<sub>𝔽</sub>.</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-object.create" type="built-in function">
@@ -236,9 +236,9 @@
       </emu-clause>
 
       <emu-clause id="sec-object.prototype">
-        <h1>Object.prototype</h1>
-        <p>The initial value of `Object.prototype` is the Object prototype object.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-object.seal" type="built-in function">
@@ -270,15 +270,15 @@
       <h1>Properties of the Object Prototype Object</h1>
       <p>The <dfn>Object prototype object</dfn>:</p>
       <ul>
-        <li>is <dfn>%Object.prototype%</dfn>.</li>
-        <li>has an [[Extensible]] internal slot whose value is *true*.</li>
-        <li>has the internal methods defined for ordinary objects, except for the [[SetPrototypeOf]] method, which is as defined in <emu-xref href="#sec-immutable-prototype-exotic-objects-setprototypeof-v"></emu-xref>. (Thus, it is an immutable prototype exotic object.)</li>
-        <li>has a [[Prototype]] internal slot whose value is *null*.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
       </ul>
 
       <emu-clause id="sec-object.prototype.constructor">
-        <h1>Object.prototype.constructor</h1>
-        <p>The initial value of `Object.prototype.constructor` is %Object%.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-object.prototype.hasownproperty" type="built-in function">
@@ -379,8 +379,8 @@
       </emu-clause>
 
       <emu-clause id="sec-object.prototype.__proto__" legacy normative-optional>
-        <h1>Object.prototype.__proto__</h1>
-        <p>`Object.prototype.__proto__` is an accessor property with attributes { [[Enumerable]]: *false*, [[Configurable]]: *true* }. The [[Get]] and [[Set]] attributes are defined as follows:</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
 
         <emu-clause id="sec-get-object.prototype.__proto__" type="built-in function">
           <h1>{{header}}</h1>

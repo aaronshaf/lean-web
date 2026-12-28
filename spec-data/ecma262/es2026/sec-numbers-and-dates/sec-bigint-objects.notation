@@ -1,3 +1,10 @@
+clause sec-bigint-constructor
+
+  object %BigInt%
+    where constructor(%BigInt%)
+    where is(%BigInt%)
+    where global("BigInt")
+
 clause sec-bigint-constructor-number-value
 
   function BigInt(value)
@@ -11,6 +18,12 @@ clause sec-numbertobigint
   operation NumberToBigInt(number: Number): normal(BigInt) | throw
     if number is not an integral Number then throw RangeError
     return #toBigInt(#toMath(number))
+
+clause sec-properties-of-the-bigint-constructor
+
+  object %BigInt%
+    where constructor(%BigInt%)
+    where slot([[Prototype]], %Function.prototype%)
 
 clause sec-bigint.asintn
 
@@ -27,6 +40,24 @@ clause sec-bigint.asuintn
     set bits = ? ToIndex(bits)
     set bigint = ? ToBigInt(bigint)
     return #toBigInt(#toMath(bigint) modulo 2 ^ bits)
+
+clause sec-bigint.prototype
+
+  property BigInt.prototype
+    where value(`BigInt.prototype`, %BigInt.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-bigint-prototype-object
+
+  object %BigInt.prototype%
+    where is(%BigInt.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-bigint.prototype.constructor
+
+  property BigInt.prototype.constructor
+    where value(`BigInt.prototype.constructor`, %BigInt%)
 
 clause sec-bigint.prototype.tostring
 
@@ -46,3 +77,9 @@ clause sec-thisbigintvalue
       assert value.[[BigIntData]] is a BigInt
       return value.[[BigIntData]]
     throw TypeError
+
+clause sec-bigint.prototype-%symbol.tostringtag%
+
+  property BigInt.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "BigInt")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

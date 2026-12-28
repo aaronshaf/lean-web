@@ -1,3 +1,9 @@
+clause sec-weak-ref-constructor
+
+  object %WeakRef%
+    where constructor(%WeakRef%)
+    where is(%WeakRef%)
+
 clause sec-weak-ref-target
 
   function WeakRef(target)
@@ -8,9 +14,37 @@ clause sec-weak-ref-target
     set weakRef.[[WeakRefTarget]] = target
     return weakRef
 
+clause sec-properties-of-the-weak-ref-constructor
+
+  object %WeakRef%
+    where constructor(%WeakRef%)
+
+clause sec-weak-ref.prototype
+
+  property WeakRef.prototype
+    where value(`WeakRef.prototype`, %WeakRef.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-weak-ref-prototype-object
+
+  object %WeakRef.prototype%
+    where is(%WeakRef.prototype%)
+    where ordinary()
+
+clause sec-weak-ref.prototype.constructor
+
+  property WeakRef.prototype.constructor
+    where value(`WeakRef.prototype.constructor`, %WeakRef%)
+
 clause sec-weak-ref.prototype.deref
 
   function WeakRef.prototype.deref()
     let weakRef = this
     perform ? RequireInternalSlot(weakRef, [[WeakRefTarget]])
     return WeakRefDeref(weakRef)
+
+clause sec-weak-ref.prototype-%symbol.tostringtag%
+
+  property WeakRef.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "WeakRef")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

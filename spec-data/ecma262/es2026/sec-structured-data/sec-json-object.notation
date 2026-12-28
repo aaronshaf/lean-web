@@ -1,3 +1,11 @@
+clause sec-json-object
+
+  object %JSON%
+    where is(%JSON%)
+    where global("JSON")
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
 clause sec-json.israwjson
 
   function JSON.isRawJSON(O)
@@ -7,6 +15,7 @@ clause sec-json.israwjson
 clause sec-json.parse
 
   function JSON.parse(text, optional reviver)
+    where length(2𝔽)
     let jsonString = ? ToString(text)
     let parseResult = ? ParseJSON(jsonString)
     let unfiltered = parseResult.[[Value]]
@@ -52,6 +61,7 @@ clause sec-static-semantics-jsonarrayliteralcontentnodes
 clause sec-json.stringify
 
   function JSON.stringify(value, optional replacer, optional space)
+    where length(3𝔽)
     untranscribed
 
 clause sec-quotejsonstring
@@ -63,3 +73,9 @@ clause sec-unicodeescape
 
   operation UnicodeEscape(C: code unit): String
     untranscribed
+
+clause sec-json-%symbol.tostringtag%
+
+  property JSON [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "JSON")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

@@ -1,3 +1,10 @@
+clause sec-error-constructor
+
+  object %Error%
+    where constructor(%Error%)
+    where is(%Error%)
+    where global("Error")
+
 clause sec-error-message
 
   function Error(message, optional options)
@@ -9,10 +16,44 @@ clause sec-error-message
     perform ? InstallErrorCause(O, options)
     return O
 
+clause sec-properties-of-the-error-constructor
+
+  object %Error%
+    where constructor(%Error%)
+    where slot([[Prototype]], %Function.prototype%)
+
 clause sec-error.iserror
 
   function Error.isError(arg)
     untranscribed
+
+clause sec-error.prototype
+
+  property Error.prototype
+    where value(`Error.prototype`, %Error.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-error-prototype-object
+
+  object %Error.prototype%
+    where is(%Error.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-error.prototype.constructor
+
+  property Error.prototype.constructor
+    where value(`Error.prototype.constructor`, %Error%)
+
+clause sec-error.prototype.message
+
+  property Error.prototype.message
+    where value(`Error.prototype.message`, "")
+
+clause sec-error.prototype.name
+
+  property Error.prototype.name
+    where value(`Error.prototype.name`, "Error")
 
 clause sec-error.prototype.tostring
 
@@ -27,10 +68,87 @@ clause sec-error.prototype.tostring
     if msg is "" then return name
     return #stringConcat(name, <0x003A COLON>, <0x0020 SPACE>, msg)
 
+clause sec-native-error-types-used-in-this-standard-evalerror
+
+  object %EvalError%
+    where nativeError(%EvalError%)
+
+clause sec-native-error-types-used-in-this-standard-rangeerror
+
+  object %RangeError%
+    where nativeError(%RangeError%)
+
+clause sec-native-error-types-used-in-this-standard-referenceerror
+
+  object %ReferenceError%
+    where nativeError(%ReferenceError%)
+
+clause sec-native-error-types-used-in-this-standard-syntaxerror
+
+  object %SyntaxError%
+    where nativeError(%SyntaxError%)
+
+clause sec-native-error-types-used-in-this-standard-typeerror
+
+  object %TypeError%
+    where nativeError(%TypeError%)
+
+clause sec-native-error-types-used-in-this-standard-urierror
+
+  object %URIError%
+    where nativeError(%URIError%)
+
+clause sec-nativeerror-constructors
+
+  object %_NativeError_%
+    where constructor(%_NativeError_%)
+
 clause sec-nativeerror
 
   function _NativeError_(message, optional options)
     untranscribed
+
+clause sec-properties-of-the-nativeerror-constructors
+
+  object %_NativeError_%
+    where constructor(%_NativeError_%)
+    where slot([[Prototype]], %Error%)
+    where property("name", "_NativeError_")
+
+clause sec-nativeerror.prototype
+
+  property _NativeError_.prototype
+    where value(`_NativeError_.prototype`, %_NativeError_.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-nativeerror-prototype-objects
+
+  object %_NativeError_.prototype%
+    where object(%_NativeError_.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Error.prototype%)
+
+clause sec-nativeerror.prototype.constructor
+
+  property _NativeError_.prototype.constructor
+    where value("constructor", %_NativeError_%)
+
+clause sec-nativeerror.prototype.message
+
+  property _NativeError_.prototype.message
+    where value("message", "")
+
+clause sec-nativeerror.prototype.name
+
+  property _NativeError_.prototype.name
+    where value("name", "_NativeError_")
+
+clause sec-aggregate-error-constructor
+
+  object %AggregateError%
+    where constructor(%AggregateError%)
+    where is(%AggregateError%)
+    where global("AggregateError")
 
 clause sec-aggregate-error
 
@@ -44,6 +162,40 @@ clause sec-aggregate-error
     let errorsList = ? IteratorToList(? GetIterator(errors, ~sync~))
     perform ! DefinePropertyOrThrow(O, "errors", Property Descriptor { [[Configurable]]: true, [[Enumerable]]: false, [[Writable]]: true, [[Value]]: CreateArrayFromList(errorsList) })
     return O
+
+clause sec-properties-of-the-aggregate-error-constructors
+
+  object %AggregateError%
+    where constructor(%AggregateError%)
+    where slot([[Prototype]], %Error%)
+
+clause sec-aggregate-error.prototype
+
+  property AggregateError.prototype
+    where value(`AggregateError.prototype`, %AggregateError.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-aggregate-error-prototype-objects
+
+  object %AggregateError.prototype%
+    where is(%AggregateError.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Error.prototype%)
+
+clause sec-aggregate-error.prototype.constructor
+
+  property AggregateError.prototype.constructor
+    where value(`AggregateError.prototype.constructor`, %AggregateError%)
+
+clause sec-aggregate-error.prototype.message
+
+  property AggregateError.prototype.message
+    where value(`AggregateError.prototype.message`, "")
+
+clause sec-aggregate-error.prototype.name
+
+  property AggregateError.prototype.name
+    where value(`AggregateError.prototype.name`, "AggregateError")
 
 clause sec-installerrorcause
 

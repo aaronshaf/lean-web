@@ -1,9 +1,17 @@
+sec-%stringiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
+sec-%stringiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
 sec-getsubstitution 1 returns 0=either
+sec-properties-of-the-string-prototype-object 1 f3 5=empty
+sec-properties-of-the-string-prototype-object 1 f4 7=bare
 sec-string-constructor-string-value 1 1.1 2=empty
 sec-string.fromcharcode 1 1 2=empty
 sec-string.fromcodepoint 1 1 2=empty
 sec-string.fromcodepoint 1 3 1=capital 10=empty
+sec-string.prototype 1 f1 5=title
+sec-string.prototype 1 f2 3=bare
+sec-string.prototype-%symbol.iterator% 1 f1 0=method
 sec-string.prototype.charat 1 6 16=empty
+sec-string.prototype.concat 1 f1 0=method
 sec-string.prototype.includes 1 8 1=capital
 sec-string.prototype.indexof 1 6 1=capital
 sec-string.prototype.lastindexof 1 6 1=capital 9=nan

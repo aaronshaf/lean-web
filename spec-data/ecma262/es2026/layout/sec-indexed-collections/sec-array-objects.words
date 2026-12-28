@@ -1,3 +1,12 @@
+sec-%arrayiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
+sec-%arrayiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
+sec-array.prototype 1 f1 0=value 5=title
+sec-array.prototype 1 f2 3=bare
+sec-array.prototype-%symbol.iterator% 1 f1 0=property ~, defined in <emu-xref href="#sec-array.prototype.values"></emu-xref>.
+sec-array.prototype-%symbol.unscopables% 1 f2 3=bare
+sec-array.prototype.concat 1 f1 0=method
+sec-array.prototype.push 1 f1 0=method
+sec-array.prototype.unshift 1 f1 0=method
 sec-comparearrayelements 1 1 1=both-are
 sec-comparearrayelements 1 4.2 4=nan
 sec-comparearrayelements 1 returns 0=either
@@ -6,3 +15,4 @@ sec-flattenintoarray 1 1 1=capital
 sec-flattenintoarray 1 p5 8=entity
 sec-flattenintoarray 1 returns 0=either
 sec-isconcatspreadable 1 returns 0=either
+sec-properties-of-the-array-prototype-object 1 f3 7=bare

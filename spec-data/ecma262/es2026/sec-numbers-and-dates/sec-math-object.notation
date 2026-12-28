@@ -1,3 +1,65 @@
+clause sec-math-object
+
+  object %Math%
+    where is(%Math%)
+    where global("Math")
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-math.e
+
+  property Math.E
+    where value(`Math.E`, 2.7182818284590452354𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-math.ln10
+
+  property Math.LN10
+    where value(`Math.LN10`, 2.302585092994046𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-math.ln2
+
+  property Math.LN2
+    where value(`Math.LN2`, 0.6931471805599453𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-math.log10e
+
+  property Math.LOG10E
+    where value(`Math.LOG10E`, 0.4342944819032518𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-math.log2e
+
+  property Math.LOG2E
+    where value(`Math.LOG2E`, 1.4426950408889634𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-math.pi
+
+  property Math.PI
+    where value(`Math.PI`, 3.1415926535897932𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-math.sqrt1_2
+
+  property Math.SQRT1_2
+    where value(`Math.SQRT1_2`, 0.7071067811865476𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-math.sqrt2
+
+  property Math.SQRT2
+    where value(`Math.SQRT2`, 1.4142135623730951𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-math-%symbol.tostringtag%
+
+  property Math [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Math")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
 clause sec-math.abs
 
   function Math.abs(x)
@@ -96,6 +158,7 @@ clause sec-math.f16round
 clause sec-math.hypot
 
   function Math.hypot(rest args)
+    where length(2𝔽)
     untranscribed
 
 clause sec-math.imul
@@ -130,6 +193,7 @@ clause sec-math.log2
 clause sec-math.max
 
   function Math.max(rest args)
+    where length(2𝔽)
     let coerced = « »
     for each arg in args
       let n = ? ToNumber(arg)
@@ -144,6 +208,7 @@ clause sec-math.max
 clause sec-math.min
 
   function Math.min(rest args)
+    where length(2𝔽)
     let coerced = « »
     for each arg in args
       let n = ? ToNumber(arg)

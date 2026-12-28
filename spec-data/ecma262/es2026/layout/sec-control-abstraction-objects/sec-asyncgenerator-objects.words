@@ -1,3 +1,7 @@
+sec-asyncgenerator-prototype-%symbol.tostringtag% 1 f1 0=string
+sec-asyncgenerator-prototype-%symbol.tostringtag% 1 f2 3=bare
+sec-asyncgenerator-prototype-constructor 1 f1 0=generator
+sec-asyncgenerator-prototype-constructor 1 f2 3=bare
 sec-asyncgenerator-prototype-next 1 6.2 2=user-code
 sec-asyncgeneratorcompletestep 1 7.4 2=user-code
 sec-asyncgeneratorunwrapyieldresumption 1 returns 0=either

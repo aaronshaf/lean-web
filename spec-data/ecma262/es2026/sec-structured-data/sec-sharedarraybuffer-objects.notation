@@ -1,3 +1,10 @@
+clause sec-sharedarraybuffer-constructor
+
+  object %SharedArrayBuffer%
+    where constructor(%SharedArrayBuffer%)
+    where is(%SharedArrayBuffer%)
+    where global("SharedArrayBuffer")
+
 clause sec-sharedarraybuffer-length
 
   function SharedArrayBuffer(length, optional options)
@@ -6,10 +13,30 @@ clause sec-sharedarraybuffer-length
     let requestedMaxByteLength = ? GetArrayBufferMaxByteLengthOption(options)
     return ? AllocateSharedArrayBuffer(NewTarget, byteLength, requestedMaxByteLength)
 
+clause sec-properties-of-the-sharedarraybuffer-constructor
+
+  object %SharedArrayBuffer%
+    where constructor(%SharedArrayBuffer%)
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-sharedarraybuffer.prototype
+
+  property SharedArrayBuffer.prototype
+    where value(`SharedArrayBuffer.prototype`, %SharedArrayBuffer.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-sharedarraybuffer-%symbol.species%
 
   function get SharedArrayBuffer [ %Symbol.species% ]
+    where name("get [Symbol.species]")
     return this
+
+clause sec-properties-of-the-sharedarraybuffer-prototype-object
+
+  object %SharedArrayBuffer.prototype%
+    where is(%SharedArrayBuffer.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
 
 clause sec-get-sharedarraybuffer.prototype.bytelength
 
@@ -19,6 +46,11 @@ clause sec-get-sharedarraybuffer.prototype.bytelength
     if IsSharedArrayBuffer(O) is false then throw TypeError
     let length = ArrayBufferByteLength(O, ~seq-cst~)
     return #toNumber(length)
+
+clause sec-sharedarraybuffer.prototype.constructor
+
+  property SharedArrayBuffer.prototype.constructor
+    where value(`SharedArrayBuffer.prototype.constructor`, %SharedArrayBuffer%)
 
 clause sec-sharedarraybuffer.prototype.grow
 
@@ -72,3 +104,9 @@ clause sec-sharedarraybuffer.prototype.slice
     let toBuf = new.[[ArrayBufferData]]
     perform CopyDataBlockBytes(toBuf, 0, fromBuf, first, newLen)
     return new
+
+clause sec-sharedarraybuffer.prototype-%symbol.tostringtag%
+
+  property SharedArrayBuffer.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "SharedArrayBuffer")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

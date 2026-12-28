@@ -164,6 +164,11 @@ clause sec-addrestrictedfunctionproperties
 clause sec-%throwtypeerror%
 
   function %ThrowTypeError%()
+    where intrinsic(%ThrowTypeError%)
+    where anonymous()
+    where slot([[Extensible]], false)
+    where attributesOf("length", Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    where attributesOf("name", Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
     throw TypeError
 
 clause sec-makeconstructor

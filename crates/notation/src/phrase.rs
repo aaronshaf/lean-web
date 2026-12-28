@@ -66,7 +66,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "field" => &[Expr, Name],
         "index" | "entry" => &[Expr, Expr],
         "lookup" => &[Entries, Expr],
-        "call" | "prim" => &[Name, Exprs],
+        "call" | "prim" | "fact" => &[Name, Exprs],
         "method" | "internal" => &[Expr, Name, Exprs],
         "apply" => &[Expr, Exprs],
         "sdo" => &[Name, Expr, Exprs],
@@ -128,6 +128,7 @@ pub const ROWS: &[&[&str]] = &[
     &["line"],
     &["error"],
     &["value"],
+    &["fact"],
     &["entry"],
     &["field"],
     &["fieldtype"],
@@ -276,6 +277,14 @@ pub struct Phrasebook {
     pub host: Vec<(String, String)>,
     /// Which schema of Records extends which: the child, then its parent.
     pub parents: Vec<(String, String)>,
+    /// How sentences about objects start that say nothing the data needs: what follows from the
+    /// rest, or advice to the reader.
+    pub remarks: Vec<String>,
+    /// What can follow a sentence for the reader only, such as `(see {x}).`: `{x}` stands for a
+    /// reference to a clause, `*` for any text without a tag.
+    pub asides: Vec<String>,
+    /// The internal slots that objects of a kind are created with.
+    pub slots: Vec<(String, Vec<String>)>,
 }
 
 /// What a pattern's places are filled with: the part of the term and its number, counting every
@@ -293,6 +302,9 @@ impl Phrasebook {
         let mut claims = Vec::new();
         let mut host = Vec::new();
         let mut parents = Vec::new();
+        let mut remarks = Vec::new();
+        let mut asides = Vec::new();
+        let mut slots = Vec::new();
         let mut category = String::new();
         let mut pattern: Option<Term> = None;
         let phrase = |category: &str, pattern: &Term, template: &str, label: Option<String>, line: usize| {
@@ -319,7 +331,8 @@ impl Phrasebook {
                 continue;
             }
             if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']'))
-                && (["typenames", "claims", "host", "parents"].contains(&name)
+                && (["typenames", "claims", "host", "parents", "remarks", "asides", "created"]
+                    .contains(&name)
                     || ROWS.iter().any(|row| row.contains(&name)))
             {
                 category = name.to_string();
@@ -333,6 +346,24 @@ impl Phrasebook {
             if category == "host" {
                 let (clause, header) = line.split_once(": ").with_context(at)?;
                 host.push((clause.to_string(), header.to_string()));
+                continue;
+            }
+            if category == "created" {
+                let (kind, names) = line.split_once(": ").with_context(at)?;
+                let slot =
+                    |s: &str| s.strip_prefix("[[").and_then(|s| s.strip_suffix("]]")).map(str::to_string);
+                let names = names.split(", ").map(slot).collect::<Option<Vec<_>>>().with_context(at)?;
+                slots.push((kind.to_string(), names));
+                continue;
+            }
+            if category == "asides" {
+                // Between quotes, because an aside can start with a space.
+                let aside = line.strip_prefix('"').and_then(|l| l.strip_suffix('"')).with_context(at)?;
+                asides.push(aside.to_string());
+                continue;
+            }
+            if category == "remarks" {
+                remarks.push(line.to_string());
                 continue;
             }
             if category == "parents" {
@@ -367,7 +398,7 @@ impl Phrasebook {
             ensure!(!category.is_empty(), "a pattern before any category, {}", at());
             pattern = Some(read_pattern(&category, line).with_context(at)?);
         }
-        Ok(Phrasebook { phrases, claims, host, parents })
+        Ok(Phrasebook { phrases, claims, host, parents, remarks, asides, slots })
     }
 
     /// The phrases that can stand where `category` is asked for, in order: those of narrower
@@ -767,6 +798,7 @@ fn read_pattern(category: &str, text: &str) -> Result<Term> {
         "type" | "types" | "onetype" | "kind" => parse::ty(text),
         "step" | "line" | "value" => Ok(parse::line(text)?.0),
         "entry" => parse::entry(text),
+        "fact" => parse::fact(text),
         "error" => parse::error(text),
         "field" => parse::field_init(text),
         "fieldtype" => parse::field_type(text),
@@ -880,6 +912,11 @@ fn read_template(text: &str, pattern: &Term, category: &str) -> Result<Vec<Piece
                     Kind::Marked(Mark::Entity, name) if name.starts_with(">$") => {
                         ensure!(sorts.contains_key(&name[2..]), "the pattern has no `{name}`");
                         Part::Name(Some(Mark::Entity), name[2..].to_string())
+                    }
+                    // `*"&$s"*`: a String value with an `&` as it is.
+                    Kind::Marked(Mark::Raw, name) if name.starts_with("&$") => {
+                        ensure!(sorts.contains_key(&name[2..]), "the pattern has no `{name}`");
+                        Part::Name(Some(Mark::Raw), name[2..].to_string())
                     }
                     Kind::Marked(mark, name) if name.starts_with('$') => {
                         ensure!(sorts.contains_key(&name[1..]), "the pattern has no `{name}`");

@@ -2,11 +2,11 @@
     <h1>The JSON Object</h1>
     <p>The JSON object:</p>
     <ul>
-      <li>is <dfn>%JSON%</dfn>.</li>
-      <li>is the initial value of the *"JSON"* property of the global object.</li>
-      <li>is an ordinary object.</li>
+      <li>{{fact}}</li>
+      <li>{{fact}}</li>
+      <li>{{fact}}</li>
       <li>contains two functions, `parse` and `stringify`, that are used to parse and construct JSON texts.</li>
-      <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+      <li>{{fact}}</li>
       <li>does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>
       <li>does not have a [[Call]] internal method; it cannot be invoked as a function.</li>
     </ul>
@@ -27,7 +27,7 @@
       <emu-alg>
         {{steps}}
       </emu-alg>
-      <p>The *"length"* property of this function is *2*<sub>𝔽</sub>.</p>
+      <p>{{fact}}</p>
 
       <emu-clause id="sec-ParseJSON" type="abstract operation">
         <h1>
@@ -341,7 +341,7 @@
         1. Let _state_ be the JSON Serialization Record { [[ReplacerFunction]]: _ReplacerFunction_, [[Stack]]: _stack_, [[Indent]]: _indent_, [[Gap]]: _gap_, [[PropertyList]]: _PropertyList_ }.
         1. Return ? SerializeJSONProperty(_state_, the empty String, _wrapper_).
       </emu-alg>
-      <p>The *"length"* property of this function is *3*<sub>𝔽</sub>.</p>
+      <p>{{fact}}</p>
       <emu-note>
         <p>JSON structures are allowed to be nested to any depth, but they must be acyclic. If _value_ is or contains a cyclic structure, then this function must throw a *TypeError* exception. This is an example of a value that cannot be stringified:</p>
         <pre><code class="javascript">
@@ -695,8 +695,8 @@
     </emu-clause>
 
     <emu-clause oldids="sec-json-@@tostringtag" id="sec-json-%symbol.tostringtag%">
-      <h1>JSON [ %Symbol.toStringTag% ]</h1>
-      <p>The initial value of the %Symbol.toStringTag% property is the String value *"JSON"*.</p>
-      <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+      <h1>{{property}}</h1>
+      <p>{{fact}}</p>
+      <p>{{fact}}</p>
     </emu-clause>
   </emu-clause>

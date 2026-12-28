@@ -25,6 +25,13 @@ clause sec-setdatasize
       if e is not ~empty~ then set count = count + 1
     return count
 
+clause sec-set-constructor
+
+  object %Set%
+    where constructor(%Set%)
+    where is(%Set%)
+    where global("Set")
+
 clause sec-set-iterable
 
   function Set(optional iterable)
@@ -41,10 +48,30 @@ clause sec-set-iterable
       let status = Completion(Call(adder, set, « next »))
       IfAbruptCloseIterator(status, iteratorRecord)
 
+clause sec-properties-of-the-set-constructor
+
+  object %Set%
+    where constructor(%Set%)
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-set.prototype
+
+  property Set.prototype
+    where value(`Set.prototype`, %Set.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-get-set-%symbol.species%
 
   function get Set [ %Symbol.species% ]
+    where name("get [Symbol.species]")
     return this
+
+clause sec-properties-of-the-set-prototype-object
+
+  object %Set.prototype%
+    where is(%Set.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
 
 clause sec-set.prototype.add
 
@@ -62,6 +89,11 @@ clause sec-set.prototype.clear
 
   function Set.prototype.clear()
     untranscribed
+
+clause sec-set.prototype.constructor
+
+  property Set.prototype.constructor
+    where value(`Set.prototype.constructor`, %Set%)
 
 clause sec-set.prototype.delete
 
@@ -234,6 +266,11 @@ clause sec-set.prototype.issupersetof
           return false
     return true
 
+clause sec-set.prototype.keys
+
+  property Set.prototype.keys
+    where value("keys", %Set.prototype.values%)
+
 clause sec-get-set.prototype.size
 
   function get Set.prototype.size
@@ -290,6 +327,17 @@ clause sec-set.prototype.values
     let S = this
     return ? CreateSetIterator(S, ~value~)
 
+clause sec-set.prototype-%symbol.iterator%
+
+  property Set.prototype [ %Symbol.iterator% ]
+    where value(%Symbol.iterator%, %Set.prototype.values%)
+
+clause sec-set.prototype-%symbol.tostringtag%
+
+  property Set.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Set")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
 clause sec-createsetiterator
 
   operation CreateSetIterator(set: language value, kind: ~key+value~ | ~value~): normal(Generator) | throw
@@ -313,7 +361,20 @@ clause sec-createsetiterator
       return NormalCompletion(~unused~)
     return CreateIteratorFromClosure(closure, "%SetIteratorPrototype%", %SetIteratorPrototype%)
 
+clause sec-%setiteratorprototype%-object
+
+  object %SetIteratorPrototype%
+    where object(%SetIteratorPrototype%)
+    where ordinary()
+    where slot([[Prototype]], %Iterator.prototype%)
+
 clause sec-%setiteratorprototype%.next
 
   function %SetIteratorPrototype%.next()
     untranscribed
+
+clause sec-%setiteratorprototype%-%symbol.tostringtag%
+
+  property %SetIteratorPrototype% [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Set Iterator")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

@@ -66,6 +66,8 @@ pub struct Header {
     pub receiver: Option<(Term, Option<String>)>,
     /// “skip return checks” (§5.2.4.1).
     pub skip_return_checks: bool,
+    /// What the text says about a built-in function beside its steps: `fact` terms.
+    pub facts: Vec<Term>,
 }
 
 /// One thing a clause defines.
@@ -83,6 +85,14 @@ pub enum Item {
     Errors(Vec<Production>, Vec<Term>),
     /// A table that algorithms look something up in: its id and its rows, `entry` terms.
     Table(String, Vec<Term>),
+    /// What holds for built-in objects unless a clause says otherwise (§18): `fact` terms.
+    Defaults(Vec<Term>),
+    /// An intrinsic object, and what the clause says about it: `fact` terms.
+    Object(String, Vec<Term>),
+    /// A property of an intrinsic object or of the global object that is not a function of its own
+    /// clause: its path as the heading writes it, what the clause says about it, and the steps that
+    /// make its value when it is “an object created by the following steps”.
+    Property(String, Vec<Term>, Vec<Line>),
 }
 
 /// A clause and what it defines, in order.
@@ -160,6 +170,20 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
                 out.push(Item::Grammar(grammar::productions(&lines).with_context(at)?));
             }
             "rules" => out.push(Item::Rules(rest.to_string())),
+            "defaults" | "object" | "property" => {
+                let (facts, more) = facts(block.body, 4).with_context(at)?;
+                let steps = steps(more, block.line + 1 + facts.len(), 4)?;
+                ensure!(steps.is_empty() || word == "property", "only facts can be under {}", at());
+                out.push(match word {
+                    "defaults" => Item::Defaults(facts),
+                    "object" => {
+                        let name = rest.strip_prefix('%').and_then(|n| n.strip_suffix('%'));
+                        let name = name.with_context(|| format!("no intrinsic name, {}", at()))?;
+                        Item::Object(name.to_string(), facts)
+                    }
+                    _ => Item::Property(rest.to_string(), facts, steps),
+                });
+            }
             "table" => {
                 let rows = blocks(block.body, block.line + 1, 4)?;
                 let rows =
@@ -179,13 +203,30 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
                 });
             }
             _ => {
-                let header = header(block.head).with_context(at)?;
-                out.push(Item::Algorithm(header, steps(block.body, block.line + 1, 4)?));
+                let mut header = header(block.head).with_context(at)?;
+                let (facts, body) = facts(block.body, 4).with_context(at)?;
+                let first = block.line + 1 + facts.len();
+                header.facts = facts;
+                out.push(Item::Algorithm(header, steps(body, first, 4)?));
             }
         }
     }
     ensure!(waiting.is_empty(), "a rule without steps at the end of the clause");
     Ok(out)
+}
+
+/// The facts at the start of an item's lines, `where length(1𝔽)`, and the lines after them.
+fn facts<'a, 'b>(lines: &'a [&'b str], indent: usize) -> Result<(Vec<Term>, &'a [&'b str])> {
+    let start = format!("{}where ", " ".repeat(indent));
+    let count = lines.iter().take_while(|line| line.starts_with(&start)).count();
+    let facts = lines[..count].iter().map(|line| parse::fact(&line[start.len()..]));
+    Ok((facts.collect::<Result<_>>()?, &lines[count..]))
+}
+
+fn show_facts(facts: &[Term], out: &mut String) {
+    for fact in facts {
+        *out += &format!("    where {}\n", print::fact(fact));
+    }
 }
 
 /// Whether a built-in function is the getter or the setter of an accessor property. The standard
@@ -207,7 +248,8 @@ pub fn header(line: &str) -> Result<Header> {
     };
     if kind == Kind::Function && is_accessor(rest) && !rest.contains('(') {
         let name = rest.to_string();
-        return Ok(Header { kind, name, params: vec![], returns: None, receiver: None, skip_return_checks });
+        let (params, facts) = (vec![], vec![]);
+        return Ok(Header { kind, name, params, returns: None, receiver: None, skip_return_checks, facts });
     }
     // The name is everything up to the parameters; it can hold brackets of its own.
     let open = rest.find('(').context("no parameters")?;
@@ -234,7 +276,7 @@ pub fn header(line: &str) -> Result<Header> {
         false => None,
     };
     parser.finish()?;
-    Ok(Header { kind, name, params, returns, receiver, skip_return_checks })
+    Ok(Header { kind, name, params, returns, receiver, skip_return_checks, facts: vec![] })
 }
 
 /// The steps of an algorithm, from their lines at `indent`.
@@ -318,9 +360,23 @@ pub fn show(clauses: &[Clause]) -> String {
                 }
                 Item::Algorithm(header, steps) => {
                     out += &format!("  {}\n", show_header(header));
+                    show_facts(&header.facts, &mut out);
                     print::lines(steps, 4, &mut out);
                 }
                 Item::Rules(name) => out += &format!("  rules {name}\n"),
+                Item::Defaults(facts) => {
+                    out += "  defaults\n";
+                    show_facts(facts, &mut out);
+                }
+                Item::Object(name, facts) => {
+                    out += &format!("  object %{name}%\n");
+                    show_facts(facts, &mut out);
+                }
+                Item::Property(path, facts, steps) => {
+                    out += &format!("  property {path}\n");
+                    show_facts(facts, &mut out);
+                    print::lines(steps, 4, &mut out);
+                }
                 Item::Table(id, rows) => {
                     out += &format!("  table {id}\n");
                     for row in rows {

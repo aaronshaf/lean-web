@@ -1,0 +1,20 @@
+clause sec-globalthis
+
+  property globalThis
+    where value("globalThis", realm.[[GlobalEnv]].[[GlobalThisValue]])
+    where attributes(Record { [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-value-properties-of-the-global-object-infinity
+
+  property Infinity
+    where value(`Infinity`, +∞𝔽, Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-value-properties-of-the-global-object-nan
+
+  property NaN
+    where value(`NaN`, NaN𝔽, Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-undefined
+
+  property undefined
+    where value(`undefined`, undefined, Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })

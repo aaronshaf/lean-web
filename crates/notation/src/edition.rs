@@ -94,6 +94,7 @@ pub struct Files {
 }
 
 /// A part's transcription.
+#[derive(Clone, Debug)]
 pub struct Transcribed {
     pub id: String,
     /// The id of the first-level clause it is in.
@@ -133,8 +134,32 @@ impl Edition {
         }
     }
 
-    /// Read the transcription, by part, in the order of the standard's clause ids.
+    /// Write the parts of the standard in its order, each with its number.
+    pub fn write_contents(&self, spec: &Spec) -> Result<()> {
+        let lines: Vec<String> = parts(spec).iter().map(|p| format!("{} {}\n", p.number, p.id)).collect();
+        write(&self.data.join("contents.txt"), &lines.concat())
+    }
+
+    /// The ids of the parts, in the order of the standard.
+    fn contents(&self) -> Result<Vec<String>> {
+        let text = read(&self.data.join("contents.txt"))?;
+        let id =
+            |line: &str| Ok(line.split_once(' ').with_context(|| format!("no part: {line}"))?.1.to_string());
+        text.lines().map(id).collect()
+    }
+
+    /// Read the transcription, by part, in the order of the standard.
     pub fn read(&self) -> Result<Vec<Transcribed>> {
+        let contents = self.contents()?;
+        let mut out = self.read_all()?;
+        for part in &out {
+            ensure!(contents.contains(&part.id), "contents.txt has no part {}", part.id);
+        }
+        out.sort_by_key(|part| contents.iter().position(|id| *id == part.id));
+        Ok(out)
+    }
+
+    fn read_all(&self) -> Result<Vec<Transcribed>> {
         let mut out = Vec::new();
         for top in sorted(&self.data)? {
             if !top.is_dir() || top.ends_with("layout") {

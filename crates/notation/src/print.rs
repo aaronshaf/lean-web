@@ -329,6 +329,14 @@ pub fn error(term: &Term) -> String {
     }
 }
 
+/// What is said about an object, a function or a property.
+pub fn fact(term: &Term) -> String {
+    match term.parts() {
+        [kind, args] => format!("{}({})", name(kind), joined(args, ", ", expr)),
+        _ => name(term),
+    }
+}
+
 /// A row of a table.
 pub fn entry(term: &Term) -> String {
     match term.parts() {
@@ -363,7 +371,9 @@ pub fn any(term: &Term) -> String {
         _ if *head == "tfield" => format!("[[{}]]: {}", name(&parts[0]), ty(&parts[1])),
         _ if *head == "param" => param(term),
         _ if TYPES.contains(head) => ty(term),
-        _ if matches!(*head, "error" | "mustcover" | "when") => error(term),
+        _ if matches!(*head, "error" | "mustcover" | "when" | "rulesof") => error(term),
+        _ if *head == "fact" => fact(term),
+        _ if *head == "entry" => entry(term),
         _ if STEPS.contains(head) => step(term),
         _ if CONDITIONS.contains(head) => cond(term),
         _ => expr(term),

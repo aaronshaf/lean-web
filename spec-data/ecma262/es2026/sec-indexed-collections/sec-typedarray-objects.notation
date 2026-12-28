@@ -1,7 +1,20 @@
+clause sec-%typedarray%-intrinsic-object
+
+  object %TypedArray%
+    where constructor(%TypedArray%)
+
 clause sec-%typedarray%
 
   function %TypedArray%()
+    where length(+0𝔽)
     throw TypeError
+
+clause sec-properties-of-the-%typedarray%-intrinsic-object
+
+  object %TypedArray%
+    where constructor(%TypedArray%)
+    where slot([[Prototype]], %Function.prototype%)
+    where property("name", "TypedArray")
 
 clause sec-%typedarray%.from
 
@@ -23,10 +36,25 @@ clause sec-%typedarray%.of
       set k = k + 1
     return newObj
 
+clause sec-%typedarray%.prototype
+
+  property %TypedArray%.prototype
+    where value(`%TypedArray%.prototype`, %TypedArray.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-get-%typedarray%-%symbol.species%
 
   function get %TypedArray% [ %Symbol.species% ]
+    where name("get [Symbol.species]")
     return this
+
+clause sec-properties-of-the-%typedarrayprototype%-object
+
+  object %TypedArray.prototype%
+    where object(%TypedArray.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where is(%TypedArray.prototype%)
+    where ordinary()
 
 clause sec-%typedarray%.prototype.at
 
@@ -72,6 +100,11 @@ clause sec-get-%typedarray%.prototype.byteoffset
     if IsTypedArrayOutOfBounds(taRecord) is true then return +0𝔽
     let offset = O.[[ByteOffset]]
     return #toNumber(offset)
+
+clause sec-%typedarray%.prototype.constructor
+
+  property %TypedArray%.prototype.constructor
+    where value(`%TypedArray%.prototype.constructor`, %TypedArray%)
 
 clause sec-%typedarray%.prototype.copywithin
 
@@ -655,6 +688,11 @@ clause sec-%typedarray%.prototype.tosorted
       set j = j + 1
     return A
 
+clause sec-%typedarray%.prototype.tostring
+
+  property %TypedArray%.prototype.toString
+    where value("toString", %Array.prototype.toString%)
+
 clause sec-%typedarray%.prototype.values
 
   function %TypedArray%.prototype.values()
@@ -684,9 +722,16 @@ clause sec-%typedarray%.prototype.with
       set k = k + 1
     return A
 
+clause sec-%typedarray%.prototype-%symbol.iterator%
+
+  property %TypedArray%.prototype [ %Symbol.iterator% ]
+    where value(%Symbol.iterator%, %TypedArray.prototype.values%)
+
 clause sec-get-%typedarray%.prototype-%symbol.tostringtag%
 
   function get %TypedArray%.prototype [ %Symbol.toStringTag% ]
+    where attributes(Record { [[Enumerable]]: false, [[Configurable]]: true })
+    where name("get [Symbol.toStringTag]")
     let O = this
     if O is not an Object then return undefined
     if O has no slot [[TypedArrayName]] then return undefined

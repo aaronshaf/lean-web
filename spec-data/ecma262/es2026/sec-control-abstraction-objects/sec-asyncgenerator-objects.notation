@@ -1,3 +1,17 @@
+clause sec-properties-of-asyncgenerator-prototype
+
+  object %AsyncGeneratorPrototype%
+    where object(%AsyncGeneratorPrototype%)
+    where is(%AsyncGeneratorFunction.prototype.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %AsyncIteratorPrototype%)
+
+clause sec-asyncgenerator-prototype-constructor
+
+  property %AsyncGeneratorPrototype%.constructor
+    where value(`%AsyncGeneratorPrototype%.constructor`, %AsyncGeneratorFunction.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
 clause sec-asyncgenerator-prototype-next
 
   function %AsyncGeneratorPrototype%.next(value)
@@ -58,6 +72,12 @@ clause sec-asyncgenerator-prototype-throw
     else
       assert state is one of (~executing~, ~draining-queue~)
     return promiseCapability.[[Promise]]
+
+clause sec-asyncgenerator-prototype-%symbol.tostringtag%
+
+  property %AsyncGeneratorPrototype% [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "AsyncGenerator")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
 clause sec-asyncgeneratorvalidate
 

@@ -1,0 +1,5 @@
+sec-sharedarraybuffer-constructor 1 f3 0=if-present
+sec-sharedarraybuffer.prototype 1 f1 5=title
+sec-sharedarraybuffer.prototype 1 f2 3=bare
+sec-sharedarraybuffer.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-sharedarraybuffer.prototype-%symbol.tostringtag% 1 f2 3=bare

@@ -1,3 +1,10 @@
+clause sec-object-constructor
+
+  object %Object%
+    where constructor(%Object%)
+    where is(%Object%)
+    where global("Object")
+
 clause sec-object-value
 
   function Object(value)
@@ -6,9 +13,16 @@ clause sec-object-value
     if value is one of (undefined, null) then return OrdinaryObjectCreate(%Object.prototype%)
     return ! ToObject(value)
 
+clause sec-properties-of-the-object-constructor
+
+  object %Object%
+    where constructor(%Object%)
+    where slot([[Prototype]], %Function.prototype%)
+
 clause sec-object.assign
 
   function Object.assign(target, rest sources)
+    where length(2𝔽)
     untranscribed
 
 clause sec-object.create
@@ -181,6 +195,12 @@ clause sec-object.preventextensions
     if status is false then throw TypeError
     return O
 
+clause sec-object.prototype
+
+  property Object.prototype
+    where value(`Object.prototype`, %Object.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-object.seal
 
   function Object.seal(O)
@@ -205,6 +225,19 @@ clause sec-object.values
     let obj = ? ToObject(O)
     let valueList = ? EnumerableOwnProperties(obj, ~value~)
     return CreateArrayFromList(valueList)
+
+clause sec-properties-of-the-object-prototype-object
+
+  object %Object.prototype%
+    where is(%Object.prototype%)
+    where slot([[Extensible]], true)
+    where exotic(~immutable prototype exotic object~)
+    where slot([[Prototype]], null)
+
+clause sec-object.prototype.constructor
+
+  property Object.prototype.constructor
+    where value(`Object.prototype.constructor`, %Object%)
 
 clause sec-object.prototype.hasownproperty
 
@@ -236,6 +269,11 @@ clause sec-object.prototype.valueof
 
   function Object.prototype.valueOf()
     untranscribed
+
+clause sec-object.prototype.__proto__
+
+  property Object.prototype.__proto__
+    where accessor(`Object.prototype.__proto__`, Record { [[Enumerable]]: false, [[Configurable]]: true })
 
 clause sec-get-object.prototype.__proto__
 

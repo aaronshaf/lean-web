@@ -1,12 +1,36 @@
 clause sec-escape-string
 
   function escape(string)
+    where intrinsic(%escape%)
     untranscribed
 
 clause sec-unescape-string
 
   function unescape(string)
-    untranscribed
+    where intrinsic(%unescape%)
+    set string = ? ToString(string)
+    let len = #stringLength(string)
+    let R = ""
+    let k = 0
+    while k < len
+      let C = #codeUnitAt(string, k)
+      if C is <0x0025 PERCENT SIGN> then
+        let hexDigits = ""
+        let optionalAdvance = 0
+        if k + 5 < len and #codeUnitAt(string, k + 1) is <0x0075 LATIN SMALL LETTER U> then
+          set hexDigits = #substring(string, k + 2, k + 6)
+          set optionalAdvance = 5
+        else if k + 3 <= len then
+          set hexDigits = #substring(string, k + 1, k + 3)
+          set optionalAdvance = 2
+        let parseResult = ParseText(hexDigits, symbol |HexDigits[~Sep]|)
+        if parseResult is a Parse Node then
+          let n = MV of parseResult
+          set C = #toCodeUnit(n)
+          set k = k + optionalAdvance
+      set R = #stringConcat(R, C)
+      set k = k + 1
+    return R
 
 clause sec-string.prototype.substr
 
@@ -107,6 +131,16 @@ clause sec-string.prototype.sup
     let S = this
     return ? CreateHTML(S, "sup", "", "")
 
+clause String.prototype.trimleft
+
+  property String.prototype.trimLeft
+    where value("trimLeft", %String.prototype.trimStart%)
+
+clause String.prototype.trimright
+
+  property String.prototype.trimRight
+    where value("trimRight", %String.prototype.trimEnd%)
+
 clause sec-date.prototype.getyear
 
   function Date.prototype.getYear()
@@ -130,6 +164,11 @@ clause sec-date.prototype.setyear
     let u = TimeClip(UTC(date))
     set dateObject.[[DateValue]] = u
     return u
+
+clause sec-date.prototype.togmtstring
+
+  property Date.prototype.toGMTString
+    where value("toGMTString", %Date.prototype.toUTCString%)
 
 clause sec-regexp.prototype.compile
 

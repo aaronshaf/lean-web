@@ -1,3 +1,10 @@
+clause sec-%iteratorhelperprototype%-object
+
+  object %IteratorHelperPrototype%
+    where object(%IteratorHelperPrototype%)
+    where ordinary()
+    where slot([[Prototype]], %Iterator.prototype%)
+
 clause sec-%iteratorhelperprototype%.next
 
   function %IteratorHelperPrototype%.next()
@@ -8,11 +15,30 @@ clause sec-%iteratorhelperprototype%.return
   function %IteratorHelperPrototype%.return()
     untranscribed
 
+clause sec-%iteratorhelperprototype%-%symbol.tostringtag%
+
+  property %IteratorHelperPrototype% [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Iterator Helper")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-iterator-constructor
+
+  object %Iterator%
+    where constructor(%Iterator%)
+    where is(%Iterator%)
+    where global("Iterator")
+
 clause sec-iterator
 
   function Iterator()
     if NewTarget is one of (undefined, #activeFunction()) then throw TypeError
     return ? OrdinaryCreateFromConstructor(NewTarget, "%Iterator.prototype%")
+
+clause sec-properties-of-the-iterator-constructor
+
+  object %Iterator%
+    where constructor(%Iterator%)
+    where slot([[Prototype]], %Function.prototype%)
 
 clause sec-iterator.concat
 
@@ -30,6 +56,13 @@ clause sec-iterator.from
     set wrapper.[[Iterated]] = iteratorRecord
     return wrapper
 
+clause sec-%wrapforvaliditeratorprototype%-object
+
+  object %WrapForValidIteratorPrototype%
+    where object(%WrapForValidIteratorPrototype%)
+    where ordinary()
+    where slot([[Prototype]], %Iterator.prototype%)
+
 clause sec-%wrapforvaliditeratorprototype%.next
 
   function %WrapForValidIteratorPrototype%.next()
@@ -39,6 +72,24 @@ clause sec-%wrapforvaliditeratorprototype%.return
 
   function %WrapForValidIteratorPrototype%.return()
     untranscribed
+
+clause sec-iterator.prototype
+
+  property Iterator.prototype
+    where value(`Iterator.prototype`, %Iterator.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-%iterator.prototype%-object
+
+  object %Iterator.prototype%
+    where is(%Iterator.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
+
+clause sec-iterator.prototype.constructor
+
+  property Iterator.prototype.constructor
+    where accessor(`Iterator.prototype.constructor`, Record { [[Enumerable]]: false, [[Configurable]]: true })
 
 clause sec-get-iterator.prototype.constructor
 
@@ -313,7 +364,13 @@ clause sec-iterator.prototype.toarray
 clause sec-iterator.prototype-%symbol.iterator%
 
   function Iterator.prototype [ %Symbol.iterator% ] ()
+    where name("[Symbol.iterator]")
     return this
+
+clause sec-iterator.prototype-%symbol.tostringtag%
+
+  property Iterator.prototype [ %Symbol.toStringTag% ]
+    where accessor(`Iterator.prototype[%Symbol.toStringTag%]`, Record { [[Enumerable]]: false, [[Configurable]]: true })
 
 clause sec-get-iterator.prototype-%symbol.tostringtag%
 
@@ -325,9 +382,17 @@ clause sec-set-iterator.prototype-%symbol.tostringtag%
   function set Iterator.prototype [ %Symbol.toStringTag% ] (v)
     untranscribed
 
+clause sec-asynciteratorprototype
+
+  object %AsyncIteratorPrototype%
+    where object(%AsyncIteratorPrototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
+
 clause sec-%asynciteratorprototype%-%symbol.asynciterator%
 
   function %AsyncIteratorPrototype% [ %Symbol.asyncIterator% ] ()
+    where name("[Symbol.asyncIterator]")
     return this
 
 clause sec-createasyncfromsynciterator
@@ -338,6 +403,13 @@ clause sec-createasyncfromsynciterator
     let nextMethod = ! Get(asyncIterator, "next")
     let iteratorRecord = Iterator Record { [[Iterator]]: asyncIterator, [[NextMethod]]: nextMethod, [[Done]]: false }
     return iteratorRecord
+
+clause sec-%asyncfromsynciteratorprototype%-object
+
+  object %AsyncFromSyncIteratorPrototype%
+    where object(%AsyncFromSyncIteratorPrototype%)
+    where ordinary()
+    where slot([[Prototype]], %AsyncIteratorPrototype%)
 
 clause sec-%asyncfromsynciteratorprototype%.next
 

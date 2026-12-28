@@ -61,6 +61,8 @@ struct Drafter<'a> {
     names: &'a Names,
     /// The productions of the rule being read, whose symbols its steps name.
     productions: Vec<Production>,
+    /// The line of the heading of the clause being read.
+    heading: usize,
     problems: Vec<Problem>,
 }
 
@@ -68,7 +70,8 @@ struct Drafter<'a> {
 pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(usize, String)>) -> Draft {
     let (numbers, lines): (Vec<usize>, Vec<String>) = text.into_iter().unzip();
     let end = lines.len();
-    let mut drafter = Drafter { lines, numbers, book, names, productions: vec![], problems: vec![] };
+    let mut drafter =
+        Drafter { lines, numbers, book, names, productions: vec![], heading: 0, problems: vec![] };
     let mut open: Vec<(String, String, Vec<Drafted>)> = Vec::new();
     let mut done: Vec<(usize, String, Vec<Drafted>)> = Vec::new();
     let mut i = 0;
@@ -192,9 +195,20 @@ impl Drafter<'_> {
             _ => vec![],
         };
         if tag.starts_with("<h1>") {
+            self.heading = i;
             let end = self.end_of(i, "</h1>");
             self.heading(i, end, clause_tag, items);
             return end;
+        }
+        let clause = format!("#{}", spec::attribute(clause_tag, "id").unwrap_or_default());
+        if (tag.starts_with("<p") || tag.starts_with("<li"))
+            && let Some((open, rest)) = tag.split_once('>')
+            && let close = format!("</{}>", open[1..].split(' ').next().unwrap_or_default())
+            && ["</p>", "</li>"].contains(&close.as_str())
+            && let Some(text) = rest.strip_suffix(&close)
+            && !self.book.remarks.contains(&clause)
+        {
+            self.sentence(i, &format!("{open}>"), text, &close, items);
         }
         if tag.starts_with("<p>")
             && let Some((_, rest)) = tag.split_once(" takes an argument _")
@@ -322,6 +336,95 @@ impl Drafter<'_> {
             return self.end_of(i, if tag.starts_with("<emu-alg") { "</emu-alg>" } else { "</emu-grammar>" });
         }
         i + 1
+    }
+
+    /// A sentence of the text, which may say something about an intrinsic object, a built-in
+    /// function or a property.
+    fn sentence(&mut self, i: usize, open: &str, text: &str, close: &str, items: &mut Vec<Drafted>) {
+        let mut words = BTreeMap::new();
+        let (sentence, aside) = split_aside(text, &self.book.asides);
+        let fact = match self.words("f", &sentence, "fact", &mut words) {
+            Ok(fact) => {
+                if aside.is_some() {
+                    words.entry("f".to_string()).or_default().aside = aside;
+                }
+                fact
+            }
+            Err(e) => {
+                // What the phrasebook knows to be a remark is one. In the list of what an object is,
+                // every sentence has to be a fact or a remark.
+                let remark = self.book.remarks.iter().any(|start| text.starts_with(start.as_str()));
+                let listed =
+                    close == "</li>" && matches!(items.last(), Some(Drafted { item: Item::Object(..), .. }));
+                let telling = [
+                    "initial value of",
+                    "has the attributes {",
+                    "with attributes {",
+                    "property of this function",
+                    "property of this method",
+                    "</dfn> intrinsic object",
+                ];
+                if !remark && (listed || telling.iter().any(|words| text.contains(words))) {
+                    self.problem(i, format!("{e:#}"));
+                }
+                return;
+            }
+        };
+        let (kind, args) = (fact.parts()[0].text(), fact.parts()[1].parts());
+        let named = args.first().filter(|a| a.is("intrinsic")).map(|a| a.parts()[0].text().to_string());
+        match (kind, named) {
+            ("functionPrototype" | "objectPrototype" | "dataAttributes" | "accessorAttributes", _) => {
+                if !matches!(items.last(), Some(Drafted { item: Item::Defaults(_), .. })) {
+                    items.push(Drafted::new(Item::Defaults(vec![])));
+                }
+            }
+            ("constructor" | "object" | "is" | "nativeError", Some(name)) => {
+                let same = matches!(items.last(), Some(Drafted { item: Item::Object(..), .. }));
+                if !(same && kind == "is") {
+                    items.push(Drafted::new(Item::Object(name, vec![])));
+                }
+            }
+            ("value" | "see" | "accessor" | "steps", _) => {
+                // The heading is the property's path; some are written as if it were a function's.
+                let line = self.lines[self.heading].clone();
+                let Some(title) = line.trim().strip_prefix("<h1>").and_then(|t| t.strip_suffix("</h1>"))
+                else {
+                    self.problem(i, "a property without a heading");
+                    return;
+                };
+                let (path, end) = title.split_at(title.find(" (").unwrap_or(title.len()));
+                let path = path.to_string();
+                if kind == "see" && !path.chars().all(|c| c.is_ascii_alphanumeric()) {
+                    // “See §22.2.” in a clause about something else.
+                    return;
+                }
+                if items.last().is_some_and(Drafted::is_only_a_header) {
+                    items.pop();
+                }
+                let mut item = Drafted::new(Item::Property(path, vec![], vec![]));
+                let heading = format!("{}<h1>{{{{property}}}}{end}</h1>", indent(&line));
+                item.holes.push((self.heading, self.heading + 1, vec![heading]));
+                items.push(item);
+            }
+            _ => {}
+        }
+        let Some(item) = items.last_mut() else {
+            self.problem(i, format!("nothing to say it about: {text}"));
+            return;
+        };
+        let facts = match &mut item.item {
+            Item::Defaults(facts) | Item::Object(_, facts) | Item::Property(_, facts, _) => facts,
+            Item::Algorithm(header, _) if header.kind == Kind::Function => &mut header.facts,
+            _ => {
+                self.problem(i, format!("nothing to say it about: {text}"));
+                return;
+            }
+        };
+        facts.push(fact);
+        let place = format!("f{}", facts.len());
+        item.words.extend(words.into_values().map(|wording| (place.clone(), wording)));
+        let hole = format!("{}{open}{{{{fact}}}}{close}", indent(&self.lines[i]));
+        item.holes.push((i, i + 1, vec![hole]));
     }
 
     /// Productions from lines of the text, and the options of their hole.
@@ -482,7 +585,9 @@ impl Drafter<'_> {
                 None
             }
         };
-        let header = Header { kind, name, params, returns, receiver: None, skip_return_checks: false };
+        let header =
+            Header { kind, name, params, returns, receiver: None, skip_return_checks: false, facts: vec![] };
+
         // The notation must be able to say it.
         ensure!(file::header(&file::show_header(&header))? == header, "a header the notation can not say");
         let mut item = Drafted::new(Item::Algorithm(header, vec![]));
@@ -586,7 +691,7 @@ impl Drafter<'_> {
             return;
         }
         let steps_of = match &item.item {
-            Item::Algorithm(_, steps) | Item::Rule(_, steps) => steps,
+            Item::Algorithm(_, steps) | Item::Rule(_, steps) | Item::Property(_, _, steps) => steps,
             _ => {
                 self.problem(start, "steps of nothing");
                 return;
@@ -597,7 +702,7 @@ impl Drafter<'_> {
             return;
         }
         let set = |item: &mut Drafted, steps: Vec<Line>| match &mut item.item {
-            Item::Algorithm(_, old) | Item::Rule(_, old) => *old = steps,
+            Item::Algorithm(_, old) | Item::Rule(_, old) | Item::Property(_, _, old) => *old = steps,
             _ => unreachable!("just matched"),
         };
         if self.lines[start].trim() != "<emu-alg>" {
@@ -776,7 +881,7 @@ impl Drafter<'_> {
                 }
                 text = rest.to_string();
             }
-            let (text, aside) = split_aside(&text);
+            let (text, aside) = split_aside(&text, &self.book.asides);
             let step = self.words(&place, &text, "line", words);
             if aside.is_some() {
                 words.entry(place.clone()).or_default().aside = aside;
@@ -842,7 +947,7 @@ impl Drafter<'_> {
                 }
             };
             let place = format!("e{}", rules.len() + 1);
-            let (text, aside) = split_aside(&text);
+            let (text, aside) = split_aside(&text, &self.book.asides);
             match self.words(&place, &text, "error", &mut words) {
                 Ok(rule) => {
                     rules.push(rule);
@@ -902,10 +1007,18 @@ struct Table {
     value: usize,
 }
 
-const TABLES: &[Table] = &[Table { id: "table-string-single-character-escape-sequences", key: 0, value: 1 }];
+const TABLES: &[Table] = &[
+    Table { id: "table-string-single-character-escape-sequences", key: 0, value: 1 },
+    Table { id: "table-well-known-symbols", key: 0, value: 1 },
+];
 
 /// A cell of a table: the marks around its value, and the value.
 fn cell(text: &str) -> Option<(String, Term, String)> {
+    for (head, open, close) in [("intrinsic", "<dfn>%", "%</dfn>"), ("string", "*\"", "\"*")] {
+        if let Some(inner) = text.strip_prefix(open).and_then(|t| t.strip_suffix(close)) {
+            return Some((open.to_string(), Term::node(head, vec![Term::word(inner)]), close.to_string()));
+        }
+    }
     let inner = text.strip_prefix('`')?.strip_suffix('`')?;
     if let Some(escape) = inner.strip_prefix("\\\\") {
         // `\b`: the backslash is the same in every row.

@@ -1,3 +1,10 @@
+clause sec-boolean-constructor
+
+  object %Boolean%
+    where constructor(%Boolean%)
+    where is(%Boolean%)
+    where global("Boolean")
+
 clause sec-boolean-constructor-boolean-value
 
   function Boolean(value)
@@ -6,6 +13,31 @@ clause sec-boolean-constructor-boolean-value
     let O = ? OrdinaryCreateFromConstructor(NewTarget, "%Boolean.prototype%", « [[BooleanData]] »)
     set O.[[BooleanData]] = b
     return O
+
+clause sec-properties-of-the-boolean-constructor
+
+  object %Boolean%
+    where constructor(%Boolean%)
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-boolean.prototype
+
+  property Boolean.prototype
+    where value(`Boolean.prototype`, %Boolean.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-boolean-prototype-object
+
+  object %Boolean.prototype%
+    where is(%Boolean.prototype%)
+    where ordinary()
+    where slot([[BooleanData]], false)
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-boolean.prototype.constructor
+
+  property Boolean.prototype.constructor
+    where value(`Boolean.prototype.constructor`, %Boolean%)
 
 clause sec-boolean.prototype.tostring
 

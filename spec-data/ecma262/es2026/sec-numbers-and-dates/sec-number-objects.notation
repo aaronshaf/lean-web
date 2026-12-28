@@ -1,3 +1,10 @@
+clause sec-number-constructor
+
+  object %Number%
+    where constructor(%Number%)
+    where is(%Number%)
+    where global("Number")
+
 clause sec-number-constructor-number-value
 
   function Number(value)
@@ -11,6 +18,18 @@ clause sec-number-constructor-number-value
     let O = ? OrdinaryCreateFromConstructor(NewTarget, "%Number.prototype%", « [[NumberData]] »)
     set O.[[NumberData]] = n
     return O
+
+clause sec-properties-of-the-number-constructor
+
+  object %Number%
+    where constructor(%Number%)
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-number.epsilon
+
+  property Number.EPSILON
+    where value(`Number.EPSILON`, #toNumber(2 ^ -52))
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
 
 clause sec-number.isfinite
 
@@ -39,6 +58,77 @@ clause sec-number.issafeinteger
       if #abs(#toMath(number)) <= 2 ^ 53 - 1 then return true
     return false
 
+clause sec-number.max_safe_integer
+
+  property Number.MAX_SAFE_INTEGER
+    where value(`Number.MAX_SAFE_INTEGER`, 9007199254740991𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-number.max_value
+
+  property Number.MAX_VALUE
+    where value(`Number.MAX_VALUE`, #toNumber((2 ^ 53 - 1) * 2 ^ 971))
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-number.min_safe_integer
+
+  property Number.MIN_SAFE_INTEGER
+    where value(`Number.MIN_SAFE_INTEGER`, -9007199254740991𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-number.min_value
+
+  property Number.MIN_VALUE
+    where value(`Number.MIN_VALUE`, #toNumber(2 ^ -1074))
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-number.nan
+
+  property Number.NaN
+    where value(`Number.NaN`, NaN𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-number.negative_infinity
+
+  property Number.NEGATIVE_INFINITY
+    where value(`Number.NEGATIVE_INFINITY`, -∞𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-number.parsefloat
+
+  property Number.parseFloat
+    where value("parseFloat", %parseFloat%)
+
+clause sec-number.parseint
+
+  property Number.parseInt
+    where value("parseInt", %parseInt%)
+
+clause sec-number.positive_infinity
+
+  property Number.POSITIVE_INFINITY
+    where value(`Number.POSITIVE_INFINITY`, +∞𝔽)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-number.prototype
+
+  property Number.prototype
+    where value(`Number.prototype`, %Number.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-number-prototype-object
+
+  object %Number.prototype%
+    where is(%Number.prototype%)
+    where ordinary()
+    where slot([[NumberData]], +0𝔽)
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-number.prototype.constructor
+
+  property Number.prototype.constructor
+    where value(`Number.prototype.constructor`, %Number%)
+
 clause sec-number.prototype.toexponential
 
   function Number.prototype.toExponential(fractionDigits)
@@ -57,6 +147,7 @@ clause sec-number.prototype.toprecision
 clause sec-number.prototype.tostring
 
   function Number.prototype.toString(optional radix)
+    where length(1𝔽)
     untranscribed
 
 clause sec-number.prototype.valueof

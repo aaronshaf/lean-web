@@ -4,9 +4,9 @@
 
     <emu-clause id="sec-asyncgeneratorfunction-constructor">
       <h1>The AsyncGeneratorFunction Constructor</h1>
-      <p>The AsyncGeneratorFunction constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>is <dfn>%AsyncGeneratorFunction%</dfn>.</li>
+        <li>{{fact}}</li>
         <li>is a subclass of `Function`.</li>
         <li>creates and initializes a new AsyncGeneratorFunction when called as a function rather than as a constructor. Thus the function call `AsyncGeneratorFunction (...)` is equivalent to the object creation expression `new AsyncGeneratorFunction (...)` with the same arguments.</li>
         <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AsyncGeneratorFunction behaviour must include a `super` call to the AsyncGeneratorFunction constructor to create and initialize subclass instances with the internal slots necessary for built-in AsyncGeneratorFunction behaviour. All ECMAScript syntactic forms for defining async generator function objects create direct instances of AsyncGeneratorFunction. There is no syntactic means to create instances of AsyncGeneratorFunction subclasses.</li>
@@ -27,19 +27,19 @@
 
     <emu-clause id="sec-properties-of-asyncgeneratorfunction">
       <h1>Properties of the AsyncGeneratorFunction Constructor</h1>
-      <p>The AsyncGeneratorFunction constructor:</p>
+      <p>{{fact}}</p>
       <ul>
         <li>is a standard built-in function object that inherits from the Function constructor.</li>
-        <li>has a [[Prototype]] internal slot whose value is %Function%.</li>
-        <li oldids="sec-asyncgeneratorfunction-length">has a *"length"* property whose value is *1*<sub>𝔽</sub>.</li>
-        <li>has a *"name"* property whose value is *"AsyncGeneratorFunction"*.</li>
+        <li>{{fact}}</li>
+        <li oldids="sec-asyncgeneratorfunction-length">{{fact}}</li>
+        <li>{{fact}}</li>
         <li>has the following properties:</li>
       </ul>
 
       <emu-clause id="sec-asyncgeneratorfunction-prototype">
-        <h1>AsyncGeneratorFunction.prototype</h1>
-        <p>The initial value of `AsyncGeneratorFunction.prototype` is the AsyncGeneratorFunction prototype object.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 
@@ -47,28 +47,28 @@
       <h1>Properties of the AsyncGeneratorFunction Prototype Object</h1>
       <p>The <dfn>AsyncGeneratorFunction prototype object</dfn>:</p>
       <ul>
-        <li>is <dfn>%AsyncGeneratorFunction.prototype%</dfn>.</li>
-        <li>is an ordinary object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>is not a function object and does not have an [[ECMAScriptCode]] internal slot or any other of the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref> or <emu-xref href="#table-internal-slots-of-asyncgenerator-instances"></emu-xref>.</li>
-        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>{{fact}}</li>
       </ul>
 
       <emu-clause id="sec-asyncgeneratorfunction-prototype-constructor">
-        <h1>AsyncGeneratorFunction.prototype.constructor</h1>
-        <p>The initial value of `AsyncGeneratorFunction.prototype.constructor` is %AsyncGeneratorFunction%.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-asyncgeneratorfunction-prototype-prototype">
-        <h1>AsyncGeneratorFunction.prototype.prototype</h1>
-        <p>The initial value of `AsyncGeneratorFunction.prototype.prototype` is %AsyncGeneratorPrototype%.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause oldids="sec-asyncgeneratorfunction-prototype-tostringtag" id="sec-asyncgeneratorfunction-prototype-%symbol.tostringtag%">
-        <h1>AsyncGeneratorFunction.prototype [ %Symbol.toStringTag% ]</h1>
-        <p>The initial value of the %Symbol.toStringTag% property is the String value *"AsyncGeneratorFunction"*.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 

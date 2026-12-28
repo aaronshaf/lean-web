@@ -1,9 +1,27 @@
+sec-math-%symbol.tostringtag% 1 f1 0=string
+sec-math-%symbol.tostringtag% 1 f2 3=bare
 sec-math.abs 1 2 4=nan 7=nan
+sec-math.e 1 f1 0=e
+sec-math.e 1 f2 3=bare
 sec-math.imul 1 3 5=parens
+sec-math.ln10 1 f1 0=ln10
+sec-math.ln10 1 f2 3=bare
+sec-math.ln2 1 f1 0=ln2
+sec-math.ln2 1 f2 3=bare
+sec-math.log10e 1 f1 0=log10e
+sec-math.log10e 1 f2 3=bare
+sec-math.log2e 1 f1 0=log2e
+sec-math.log2e 1 f2 3=bare
 sec-math.max 1 1 2=new
 sec-math.max 1 4.1 4=nan 7=nan
 sec-math.min 1 1 2=new
 sec-math.min 1 4.1 4=nan 7=nan
+sec-math.pi 1 f1 0=pi
+sec-math.pi 1 f2 3=bare
 sec-math.sign 1 2 5=nan
+sec-math.sqrt1_2 1 f1 0=sqrt1-2
+sec-math.sqrt1_2 1 f2 3=bare
+sec-math.sqrt2 1 f1 0=sqrt2
+sec-math.sqrt2 1 f2 3=bare
 sec-math.sumprecise 1 7.2.4.1 4=nan
 sec-math.sumprecise 1 8 7=nan

@@ -1,3 +1,10 @@
+clause sec-string-constructor
+
+  object %String%
+    where constructor(%String%)
+    where is(%String%)
+    where global("String")
+
 clause sec-string-constructor-string-value
 
   function String(value)
@@ -9,9 +16,16 @@ clause sec-string-constructor-string-value
     if NewTarget is undefined then return s
     return StringCreate(s, ? GetPrototypeFromConstructor(NewTarget, "%String.prototype%"))
 
+clause sec-properties-of-the-string-constructor
+
+  object %String%
+    where constructor(%String%)
+    where slot([[Prototype]], %Function.prototype%)
+
 clause sec-string.fromcharcode
 
   function String.fromCharCode(rest codeUnits)
+    where length(1𝔽)
     let result = ""
     for each next in codeUnits
       let nextCU = #toCodeUnit(#toMath(? ToUint16(next)))
@@ -21,6 +35,7 @@ clause sec-string.fromcharcode
 clause sec-string.fromcodepoint
 
   function String.fromCodePoint(rest codePoints)
+    where length(1𝔽)
     let result = ""
     for each next in codePoints
       let nextCP = ? ToNumber(next)
@@ -29,6 +44,12 @@ clause sec-string.fromcodepoint
       set result = #stringConcat(result, UTF16EncodeCodePoint(#toMath(nextCP)))
     assert if #isEmpty(codePoints) then result is ""
     return result
+
+clause sec-string.prototype
+
+  property String.prototype
+    where value(`String.prototype`, %String.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
 
 clause sec-string.raw
 
@@ -50,6 +71,15 @@ clause sec-string.raw
         let nextSub = ? ToString(nextSubVal)
         set R = #stringConcat(R, nextSub)
       set nextIndex = nextIndex + 1
+
+clause sec-properties-of-the-string-prototype-object
+
+  object %String.prototype%
+    where is(%String.prototype%)
+    where exotic(~String exotic object~)
+    where slot([[StringData]], "")
+    where property("length", +0𝔽, Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    where slot([[Prototype]], %Object.prototype%)
 
 clause sec-string.prototype.at
 
@@ -97,6 +127,7 @@ clause sec-string.prototype.codepointat
 clause sec-string.prototype.concat
 
   function String.prototype.concat(rest args)
+    where length(1𝔽)
     let O = this
     perform ? RequireObjectCoercible(O)
     let S = ? ToString(O)
@@ -105,6 +136,11 @@ clause sec-string.prototype.concat
       let nextString = ? ToString(next)
       set R = #stringConcat(R, nextString)
     return R
+
+clause sec-string.prototype.constructor
+
+  property String.prototype.constructor
+    where value(`String.prototype.constructor`, %String%)
 
 clause sec-string.prototype.endswith
 
@@ -476,6 +512,7 @@ clause sec-thisstringvalue
 clause sec-string.prototype-%symbol.iterator%
 
   function String.prototype [ %Symbol.iterator% ] ()
+    where name("[Symbol.iterator]")
     let O = this
     perform ? RequireObjectCoercible(O)
     let s = ? ToString(O)
@@ -491,7 +528,20 @@ clause sec-string.prototype-%symbol.iterator%
       return NormalCompletion(~unused~)
     return CreateIteratorFromClosure(closure, "%StringIteratorPrototype%", %StringIteratorPrototype%)
 
+clause sec-%stringiteratorprototype%-object
+
+  object %StringIteratorPrototype%
+    where object(%StringIteratorPrototype%)
+    where ordinary()
+    where slot([[Prototype]], %Iterator.prototype%)
+
 clause sec-%stringiteratorprototype%.next
 
   function %StringIteratorPrototype%.next()
     untranscribed
+
+clause sec-%stringiteratorprototype%-%symbol.tostringtag%
+
+  property %StringIteratorPrototype% [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "String Iterator")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

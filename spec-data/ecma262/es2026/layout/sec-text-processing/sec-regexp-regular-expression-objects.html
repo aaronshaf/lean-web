@@ -1966,10 +1966,10 @@
 
     <emu-clause id="sec-regexp-constructor">
       <h1>The RegExp Constructor</h1>
-      <p>The RegExp constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>is <dfn>%RegExp%</dfn>.</li>
-        <li>is the initial value of the *"RegExp"* property of the global object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>creates and initializes a new RegExp object when called as a constructor.</li>
         <li>when called as a function rather than as a constructor, returns either a new RegExp object, or the argument itself if the only argument is a RegExp object.</li>
         <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified RegExp behaviour must include a `super` call to the RegExp constructor to create and initialize subclass instances with the necessary internal slots.</li>
@@ -1989,9 +1989,9 @@
 
     <emu-clause id="sec-properties-of-the-regexp-constructor">
       <h1>Properties of the RegExp Constructor</h1>
-      <p>The RegExp constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>{{fact}}</li>
         <li>has the following properties:</li>
       </ul>
 
@@ -2052,9 +2052,9 @@
       </emu-clause>
 
       <emu-clause id="sec-regexp.prototype">
-        <h1>RegExp.prototype</h1>
-        <p>The initial value of `RegExp.prototype` is the RegExp prototype object.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause oldids="sec-get-regexp-@@species" id="sec-get-regexp-%symbol.species%" type="built-in function">
@@ -2063,7 +2063,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The value of the *"name"* property of this function is *"get [Symbol.species]"*.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>RegExp prototype methods normally use their *this* value's constructor to create a derived object. However, a subclass constructor may over-ride that default behaviour by redefining its %Symbol.species% property.</p>
         </emu-note>
@@ -2074,18 +2074,18 @@
       <h1>Properties of the RegExp Prototype Object</h1>
       <p>The <dfn>RegExp prototype object</dfn>:</p>
       <ul>
-        <li>is <dfn>%RegExp.prototype%</dfn>.</li>
-        <li>is an ordinary object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>is not a RegExp instance and does not have a [[RegExpMatcher]] internal slot or any of the other internal slots of RegExp instance objects.</li>
-        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>{{fact}}</li>
       </ul>
       <emu-note>
         <p>The RegExp prototype object does not have a *"valueOf"* property of its own; however, it inherits the *"valueOf"* property from the Object prototype object.</p>
       </emu-note>
 
       <emu-clause id="sec-regexp.prototype.constructor">
-        <h1>RegExp.prototype.constructor</h1>
-        <p>The initial value of `RegExp.prototype.constructor` is %RegExp%.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-regexp.prototype.exec" type="built-in function">
@@ -2179,7 +2179,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The value of the *"name"* property of this method is *"[Symbol.match]"*.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>The %Symbol.match% property is used by the IsRegExp abstract operation to identify objects that have the basic behaviour of regular expressions. The absence of a %Symbol.match% property or the existence of such a property whose value does not Boolean coerce to *true* indicates that the object is not intended to be used as a regular expression object.</p>
         </emu-note>
@@ -2191,7 +2191,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The value of the *"name"* property of this method is *"[Symbol.matchAll]"*.</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-get-regexp.prototype.multiline" type="built-in function">
@@ -2208,7 +2208,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The value of the *"name"* property of this method is *"[Symbol.replace]"*.</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause oldids="sec-regexp.prototype-@@search" id="sec-regexp.prototype-%symbol.search%" type="built-in function">
@@ -2217,7 +2217,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The value of the *"name"* property of this method is *"[Symbol.search]"*.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>The *"lastIndex"* and *"global"* properties of this RegExp object are ignored when performing the search. The *"lastIndex"* property is left unchanged.</p>
         </emu-note>
@@ -2278,7 +2278,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The value of the *"name"* property of this method is *"[Symbol.split]"*.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>This method ignores the value of the *"global"* and *"sticky"* properties of this RegExp object.</p>
         </emu-note>
@@ -2592,11 +2592,11 @@
 
       <emu-clause id="sec-%regexpstringiteratorprototype%-object">
         <h1>The %RegExpStringIteratorPrototype% Object</h1>
-        <p>The <dfn>%RegExpStringIteratorPrototype%</dfn> object:</p>
+        <p>{{fact}}</p>
         <ul>
           <li>has properties that are inherited by all RegExp String Iterator objects.</li>
-          <li>is an ordinary object.</li>
-          <li>has a [[Prototype]] internal slot whose value is %Iterator.prototype%.</li>
+          <li>{{fact}}</li>
+          <li>{{fact}}</li>
           <li>has the following properties:</li>
         </ul>
 
@@ -2629,9 +2629,9 @@
         </emu-clause>
 
         <emu-clause oldids="sec-%regexpstringiteratorprototype%-@@tostringtag" id="sec-%regexpstringiteratorprototype%-%symbol.tostringtag%">
-          <h1>%RegExpStringIteratorPrototype% [ %Symbol.toStringTag% ]</h1>
-          <p>The initial value of the %Symbol.toStringTag% property is the String value *"RegExp String Iterator"*.</p>
-          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
+          <p>{{fact}}</p>
         </emu-clause>
       </emu-clause>
 

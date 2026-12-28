@@ -49,7 +49,7 @@
         <h1>{{header}}</h1>
         <p>This function is a property of the global object. It computes a new version of a String value in which certain code units have been replaced by a hexadecimal escape sequence.</p>
         <p>When replacing a code unit of numeric value less than or equal to 0x00FF, a two-digit escape sequence of the form <code>%<var>xx</var></code> is used. When replacing a code unit of numeric value strictly greater than 0x00FF, a four-digit escape sequence of the form <code>%u<var>xxxx</var></code> is used.</p>
-        <p>It is the <dfn>%escape%</dfn> intrinsic object.</p>
+        <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           1. Set _string_ to ? ToString(_string_).
@@ -81,32 +81,10 @@
       <emu-annex id="sec-unescape-string" type="built-in function">
         <h1>{{header}}</h1>
         <p>This function is a property of the global object. It computes a new version of a String value in which each escape sequence of the sort that might be introduced by the `escape` function is replaced with the code unit that it represents.</p>
-        <p>It is the <dfn>%unescape%</dfn> intrinsic object.</p>
+        <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
-          1. Set _string_ to ? ToString(_string_).
-          1. Let _len_ be the length of _string_.
-          1. Let _R_ be the empty String.
-          1. Let _k_ be 0.
-          1. Repeat, while _k_ &lt; _len_,
-            1. Let _C_ be the code unit at index _k_ within _string_.
-            1. If _C_ is the code unit 0x0025 (PERCENT SIGN), then
-              1. Let _hexDigits_ be the empty String.
-              1. Let _optionalAdvance_ be 0.
-              1. If _k_ + 5 &lt; _len_ and the code unit at index _k_ + 1 within _string_ is the code unit 0x0075 (LATIN SMALL LETTER U), then
-                1. Set _hexDigits_ to the substring of _string_ from _k_ + 2 to _k_ + 6.
-                1. Set _optionalAdvance_ to 5.
-              1. Else if _k_ + 3 ≤ _len_, then
-                1. Set _hexDigits_ to the substring of _string_ from _k_ + 1 to _k_ + 3.
-                1. Set _optionalAdvance_ to 2.
-              1. Let _parseResult_ be ParseText(_hexDigits_, |HexDigits[~Sep]|).
-              1. If _parseResult_ is a Parse Node, then
-                1. Let _n_ be the MV of _parseResult_.
-                1. Set _C_ to the code unit whose numeric value is _n_.
-                1. Set _k_ to _k_ + _optionalAdvance_.
-            1. Set _R_ to the string-concatenation of _R_ and _C_.
-            1. Set _k_ to _k_ + 1.
-          1. Return _R_.
+          {{steps}}
         </emu-alg>
       </emu-annex>
     </emu-annex>
@@ -259,19 +237,19 @@
       </emu-annex>
 
       <emu-annex id="String.prototype.trimleft" type="built-in function">
-        <h1>String.prototype.trimLeft ( )</h1>
+        <h1>{{property}} ( )</h1>
         <emu-note>
           <p>The property *"trimStart"* is preferred. The *"trimLeft"* property is provided principally for compatibility with old code. It is recommended that the *"trimStart"* property be used in new ECMAScript code.</p>
         </emu-note>
-        <p>The initial value of the *"trimLeft"* property is %String.prototype.trimStart%, defined in <emu-xref href="#sec-string.prototype.trimstart"></emu-xref>.</p>
+        <p>{{fact}}</p>
       </emu-annex>
 
       <emu-annex id="String.prototype.trimright" type="built-in function">
-        <h1>String.prototype.trimRight ( )</h1>
+        <h1>{{property}} ( )</h1>
         <emu-note>
           <p>The property *"trimEnd"* is preferred. The *"trimRight"* property is provided principally for compatibility with old code. It is recommended that the *"trimEnd"* property be used in new ECMAScript code.</p>
         </emu-note>
-        <p>The initial value of the *"trimRight"* property is %String.prototype.trimEnd%, defined in <emu-xref href="#sec-string.prototype.trimend"></emu-xref>.</p>
+        <p>{{fact}}</p>
       </emu-annex>
     </emu-annex>
 
@@ -301,11 +279,11 @@
       </emu-annex>
 
       <emu-annex id="sec-date.prototype.togmtstring" type="built-in function">
-        <h1>Date.prototype.toGMTString ( )</h1>
+        <h1>{{property}} ( )</h1>
         <emu-note>
           <p>The `toUTCString` method is preferred. This method is provided principally for compatibility with old code.</p>
         </emu-note>
-        <p>The initial value of the *"toGMTString"* property is %Date.prototype.toUTCString%, defined in <emu-xref href="#sec-date.prototype.toutcstring"></emu-xref>.</p>
+        <p>{{fact}}</p>
       </emu-annex>
     </emu-annex>
 

@@ -1,3 +1,7 @@
+sec-generator.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-generator.prototype-%symbol.tostringtag% 1 f2 3=bare
+sec-generator.prototype.constructor 1 f1 0=generator
+sec-generator.prototype.constructor 1 f2 3=bare
 sec-generatorresume 1 returns 0=either
 sec-generatorresumeabrupt 1 returns 0=either
 sec-generatorvalidate 1 returns 0=comma-or 4=one-of

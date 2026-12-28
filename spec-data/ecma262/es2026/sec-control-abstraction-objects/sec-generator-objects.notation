@@ -1,3 +1,17 @@
+clause sec-properties-of-generator-prototype
+
+  object %GeneratorPrototype%
+    where object(%GeneratorPrototype%)
+    where is(%GeneratorFunction.prototype.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Iterator.prototype%)
+
+clause sec-generator.prototype.constructor
+
+  property %GeneratorPrototype%.constructor
+    where value(`%GeneratorPrototype%.constructor`, %GeneratorFunction.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
 clause sec-generator.prototype.next
 
   function %GeneratorPrototype%.next(value)
@@ -16,6 +30,12 @@ clause sec-generator.prototype.throw
     let g = this
     let C = ThrowCompletion(exception)
     return ? GeneratorResumeAbrupt(g, C, ~empty~)
+
+clause sec-generator.prototype-%symbol.tostringtag%
+
+  property %GeneratorPrototype% [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Generator")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
 clause sec-generatorvalidate
 

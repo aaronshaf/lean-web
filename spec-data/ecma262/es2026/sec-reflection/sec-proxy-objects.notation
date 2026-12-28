@@ -1,8 +1,21 @@
+clause sec-proxy-constructor
+
+  object %Proxy%
+    where constructor(%Proxy%)
+    where is(%Proxy%)
+    where global("Proxy")
+
 clause sec-proxy-target-handler
 
   function Proxy(target, handler)
     if NewTarget is undefined then throw TypeError
     return ? ProxyCreate(target, handler)
+
+clause sec-properties-of-the-proxy-constructor
+
+  object %Proxy%
+    where constructor(%Proxy%)
+    where slot([[Prototype]], %Function.prototype%)
 
 clause sec-proxy.revocable
 

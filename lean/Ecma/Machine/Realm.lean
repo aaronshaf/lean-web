@@ -40,7 +40,7 @@ def functionMethods (E : Env M) (isConstructor : Bool) : List (Name × Value M) 
 def functionFields (E : Env M) (realm : Ref) (proto : Value M) (f : FunctionObject) :
     List (Name × Value M) :=
   [(n%"Prototype", proto), (n%"Extensible", .bool true), (n%"InitialName", .str (M.strLit f.name)),
-    (n%"Realm", .record realm), (n%"Async", .bool false), (n%"Behaviour", .alg f.alg)] ++
+    (n%"Realm", .record realm), (n%"Async", .bool f.async), (n%"Behaviour", .alg f.alg)] ++
     functionMethods E f.constructor
 
 /-- The *"length"* and *"name"* properties of a built-in function: SetFunctionLength (§10.2.10), then

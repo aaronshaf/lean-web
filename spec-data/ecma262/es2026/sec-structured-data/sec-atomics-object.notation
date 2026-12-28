@@ -1,3 +1,11 @@
+clause sec-atomics-object
+
+  object %Atomics%
+    where is(%Atomics%)
+    where global("Atomics")
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
 clause sec-validateatomicaccessonintegertypedarray
 
   operation ValidateAtomicAccessOnIntegerTypedArray(typedArray: language value, requestIndex: language value): normal(integer) | throw
@@ -144,3 +152,9 @@ clause sec-atomics.xor
 
   function Atomics.xor(typedArray, index, value)
     untranscribed
+
+clause sec-atomics-%symbol.tostringtag%
+
+  property Atomics [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Atomics")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

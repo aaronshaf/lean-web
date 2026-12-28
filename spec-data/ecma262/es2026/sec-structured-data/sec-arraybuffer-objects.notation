@@ -6,6 +6,13 @@ clause sec-getarraybuffermaxbytelengthoption
     if maxByteLength is undefined then return ~empty~
     return ? ToIndex(maxByteLength)
 
+clause sec-arraybuffer-constructor
+
+  object %ArrayBuffer%
+    where constructor(%ArrayBuffer%)
+    where is(%ArrayBuffer%)
+    where global("ArrayBuffer")
+
 clause sec-arraybuffer-length
 
   function ArrayBuffer(length, optional options)
@@ -14,6 +21,12 @@ clause sec-arraybuffer-length
     let requestedMaxByteLength = ? GetArrayBufferMaxByteLengthOption(options)
     return ? AllocateArrayBuffer(NewTarget, byteLength, requestedMaxByteLength)
 
+clause sec-properties-of-the-arraybuffer-constructor
+
+  object %ArrayBuffer%
+    where constructor(%ArrayBuffer%)
+    where slot([[Prototype]], %Function.prototype%)
+
 clause sec-arraybuffer.isview
 
   function ArrayBuffer.isView(arg)
@@ -21,10 +34,24 @@ clause sec-arraybuffer.isview
     if arg has slot [[ViewedArrayBuffer]] then return true
     return false
 
+clause sec-arraybuffer.prototype
+
+  property ArrayBuffer.prototype
+    where value(`ArrayBuffer.prototype`, %ArrayBuffer.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-get-arraybuffer-%symbol.species%
 
   function get ArrayBuffer [ %Symbol.species% ]
+    where name("get [Symbol.species]")
     return this
+
+clause sec-properties-of-the-arraybuffer-prototype-object
+
+  object %ArrayBuffer.prototype%
+    where is(%ArrayBuffer.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
 
 clause sec-get-arraybuffer.prototype.bytelength
 
@@ -35,6 +62,11 @@ clause sec-get-arraybuffer.prototype.bytelength
     if IsDetachedBuffer(O) is true then return +0𝔽
     let length = O.[[ArrayBufferByteLength]]
     return #toNumber(length)
+
+clause sec-arraybuffer.prototype.constructor
+
+  property ArrayBuffer.prototype.constructor
+    where value(`ArrayBuffer.prototype.constructor`, %ArrayBuffer%)
 
 clause sec-get-arraybuffer.prototype.detached
 
@@ -131,3 +163,9 @@ clause sec-arraybuffer.prototype.transfertofixedlength
   function ArrayBuffer.prototype.transferToFixedLength(optional newLength)
     let O = this
     return ? ArrayBufferCopyAndDetach(O, newLength, ~fixed-length~)
+
+clause sec-arraybuffer.prototype-%symbol.tostringtag%
+
+  property ArrayBuffer.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "ArrayBuffer")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

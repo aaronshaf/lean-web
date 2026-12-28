@@ -15,7 +15,8 @@ use crate::edition::Transcribed;
 use crate::file::{self, Clause, Header, Item, Kind};
 use crate::lean::{Writer, production};
 use crate::phrase::Phrasebook;
-use crate::term::{Term, untranscribed};
+use crate::realm::{self, Realm};
+use crate::term::{Line, Term, untranscribed};
 
 /// The generated files, by their path under the standard's directory.
 pub type Files = BTreeMap<String, String>;
@@ -71,10 +72,69 @@ struct Tables {
     internal: Vec<Method>,
     /// Definitions of the tables that algorithms look something up in, by their id.
     tables: Vec<String>,
+    symbols: Vec<String>,
 }
 
-/// The Lean files of a transcription.
+/// The standard describes the native errors once, for `_NativeError_`: a copy of each such item for
+/// each of them (§20.5.6).
+fn native_errors(parts: &[&Transcribed]) -> Vec<Transcribed> {
+    const ANY: &str = "_NativeError_";
+    let mut names: Vec<String> = Vec::new();
+    for item in parts.iter().flat_map(|p| &p.clauses).flat_map(|c| &c.items) {
+        if let Item::Object(name, facts) = item
+            && facts.iter().any(|f| f.parts()[0].text() == "nativeError")
+        {
+            names.push(name.clone());
+        }
+    }
+    let one = |item: &Item, name: &str| -> Item {
+        let text = |t: &str| t.replace(ANY, name);
+        let term = |t: &Term| t.map_words(&text);
+        let lines = |lines: &[Line]| lines.iter().map(|l| l.map_words(&text)).collect();
+        match item {
+            Item::Object(id, facts) => Item::Object(text(id), facts.iter().map(term).collect()),
+            Item::Property(path, facts, steps) => {
+                Item::Property(text(path), facts.iter().map(term).collect(), lines(steps))
+            }
+            Item::Algorithm(header, steps) => {
+                let facts = header.facts.iter().map(term).collect();
+                let header = Header { name: text(&header.name), facts, ..header.clone() };
+                Item::Algorithm(header, lines(steps))
+            }
+            other => other.clone(),
+        }
+    };
+    let general = |item: &Item| match item {
+        Item::Object(name, _) | Item::Property(name, ..) => name.contains(ANY),
+        Item::Algorithm(header, _) => header.name.contains(ANY),
+        _ => false,
+    };
+    let mut out: Vec<Transcribed> = parts.iter().map(|p| (*p).clone()).collect();
+    for clause in out.iter_mut().flat_map(|p| &mut p.clauses) {
+        if clause.items.iter().any(general) {
+            let items = std::mem::take(&mut clause.items);
+            for item in items {
+                match general(&item) {
+                    true => clause.items.extend(names.iter().map(|name| one(&item, name))),
+                    false => clause.items.push(item),
+                }
+            }
+        }
+    }
+    out
+}
+
+/// What the realm's tables lack although the transcription names it.
+pub fn missing(parts: &[&Transcribed]) -> Result<Vec<String>> {
+    let parts = native_errors(parts);
+    let realm = realm::realm(&parts.iter().collect::<Vec<_>>())?;
+    Ok(realm.map_or(vec![], |realm| realm.missing))
+}
+
+/// The Lean files of a transcription, whose parts are in the order of the standard.
 pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> Result<Files> {
+    let parts = native_errors(parts);
+    let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
     let alternatives = Alternatives::new(parts)?;
     let mut shorthands = BTreeMap::new();
     let mut errors: BTreeMap<String, Vec<&Term>> = BTreeMap::new();
@@ -131,6 +191,24 @@ pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> R
         clauses.push(add("Clauses", "HostOperations", "Ecma.Notation.Program", doc, &host));
     }
     declare_the_rest(&mut tables);
+    let realm = realm::realm(parts)?;
+    let simple = realm.as_ref().map_or(&[][..], |realm| realm.simple.as_slice());
+    if !simple.is_empty() {
+        let mut code = String::new();
+        for (id, clause) in simple {
+            let fields = vec![
+                ("id", name(id)),
+                ("clause", name(clause)),
+                ("kind", atom(".builtinFunction")),
+                ("completion", boolean(true)),
+                ("body", atom(".steps [.return_ 0x01 (.lit .undefined)]")),
+            ];
+            define(&definition(id), "Alg", "", &Code::Fields(fields), &mut code);
+            tables.algs.push(id.clone());
+        }
+        let doc = "Functions whose steps the standard gives in a sentence.".to_string();
+        clauses.push(add("Clauses", "SimpleFunctions", "Ecma.Notation.Program", doc, &code));
+    }
     let mut imports = vec!["Ecma.Notation.NameMap".to_string()];
     imports.extend(grammars);
     let body = production_table(&tables)?;
@@ -138,7 +216,7 @@ pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> R
     files.insert("Productions.lean".to_string(), module(&imports, &doc, target.namespace, &body));
     let mut imports = vec![format!("{}.Productions", target.namespace)];
     imports.extend(clauses);
-    let body = program(target, book, &writer, &tables)?;
+    let body = program(target, book, &writer, &tables, realm.as_ref())?;
     let doc = format!("The tables of {}, and its program.", target.title);
     files.insert("Program.lean".to_string(), module(&imports, &doc, target.namespace, &body));
     Ok(files)
@@ -237,6 +315,18 @@ fn clause_code(
                     tables.errors.entry(case.alternative.clone()).or_default().push((case, rules));
                 }
             }
+            // The realm's tables are made from all of them (`realm.rs`).
+            Item::Defaults(..) | Item::Object(..) | Item::Property(..) => {}
+            Item::Table(id, rows) if id == "table-well-known-symbols" => {
+                for row in rows {
+                    let [Term::Node("intrinsic", symbol), Term::Node("string", description)] = row.parts()
+                    else {
+                        bail!("not a well-known symbol: {row:?}")
+                    };
+                    ensure!(symbol == description, "a symbol whose description is not its name: {row:?}");
+                    tables.symbols.push(symbol[0].text().to_string());
+                }
+            }
             Item::Table(id, rows) => {
                 let rows = rows
                     .iter()
@@ -269,6 +359,7 @@ fn declare_the_rest(tables: &mut Tables) {
                 returns: None,
                 receiver: None,
                 skip_return_checks: false,
+                facts: vec![],
             },
             otherwise: false,
         };
@@ -290,9 +381,10 @@ fn owner_of(of: &Term) -> Result<String> {
 
 /// The id of an algorithm: a method's has its owner in front, and a built-in function's is between
 /// percent signs as an intrinsic's name is, because `Set` is an abstract operation and a constructor.
-fn alg_id(header: &Header) -> Result<String> {
+pub fn alg_id(header: &Header) -> Result<String> {
     match (&header.receiver, header.kind) {
-        (_, Kind::Function) => Ok(format!("%{}%", header.name)),
+        // `%TypedArray%.from` is `%TypedArray.from%`, as the intrinsic would be called.
+        (_, Kind::Function) => Ok(format!("%{}%", header.name.replace('%', ""))),
         (Some((of, _)), _) => Ok(format!("{}.{}", owner_of(of)?, header.name)),
         (None, _) => Ok(header.name.clone()),
     }
@@ -366,7 +458,13 @@ fn production_table(tables: &Tables) -> Result<String> {
 }
 
 /// The tables but that of the productions, and the program.
-fn program(target: &Target, book: &Phrasebook, writer: &Writer, tables: &Tables) -> Result<String> {
+fn program(
+    target: &Target,
+    book: &Phrasebook,
+    writer: &Writer,
+    tables: &Tables,
+    realm: Option<&Realm>,
+) -> Result<String> {
     let mut out = String::new();
     define("algs", "NameMap Alg", "The algorithms, by id.", &listed(&tables.algs), &mut out);
     operations(writer, tables, &mut out)?;
@@ -404,9 +502,23 @@ fn program(target: &Target, book: &Phrasebook, writer: &Writer, tables: &Tables)
     define("objects", "NameMap (List (Name × Name))", doc, &table(objects.collect()), &mut out);
     let doc = "The tables that algorithms look something up in, by their ids.";
     define("tables", "NameMap (List (Lit × Lit))", doc, &listed(&tables.tables), &mut out);
+    let slots = book
+        .slots
+        .iter()
+        .map(|(kind, slots)| (kind.clone(), Code::List(slots.iter().map(|slot| name(slot)).collect())));
+    let doc = "The internal slots that objects of a kind are created with.";
+    define("slots", "NameMap (List Name)", doc, &table(slots.collect()), &mut out);
+    let doc = "The well-known intrinsic objects, by name.";
+    let intrinsics = realm.map_or(atom(".leaf"), |realm| realm.intrinsics.clone());
+    define("intrinsics", "NameMap Intrinsic", doc, &intrinsics, &mut out);
+    let doc = "The properties of the global object.";
+    let globals = realm.map_or(Code::List(vec![]), |realm| realm.globals.clone());
+    define("globals", "List PropertyDef", doc, &globals, &mut out);
+    let symbols = Code::List(tables.symbols.iter().map(|s| name(s)).collect());
+    define("symbols", "List Name", "The well-known symbols.", &symbols, &mut out);
     let doc = format!("{}: what is transcribed of it.", target.title);
-    let fields = atom("{ productions, algs, sdos, earlyErrors, schemas, objects, tables }");
-    define("program", "Program", &doc, &fields, &mut out);
+    let fields = "{ productions, algs, sdos, earlyErrors, schemas, objects, slots, tables, symbols, intrinsics,\n    globals }";
+    define("program", "Program", &doc, &atom(fields), &mut out);
     Ok(out)
 }
 

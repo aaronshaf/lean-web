@@ -1,3 +1,10 @@
+clause sec-weakmap-constructor
+
+  object %WeakMap%
+    where constructor(%WeakMap%)
+    where is(%WeakMap%)
+    where global("WeakMap")
+
 clause sec-weakmap-iterable
 
   function WeakMap(optional iterable)
@@ -8,6 +15,30 @@ clause sec-weakmap-iterable
     let adder = ? Get(map, "set")
     if IsCallable(adder) is false then throw TypeError
     return ? AddEntriesFromIterable(map, iterable, adder)
+
+clause sec-properties-of-the-weakmap-constructor
+
+  object %WeakMap%
+    where constructor(%WeakMap%)
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-weakmap.prototype
+
+  property WeakMap.prototype
+    where value(`WeakMap.prototype`, %WeakMap.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-weakmap-prototype-object
+
+  object %WeakMap.prototype%
+    where is(%WeakMap.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
+
+clause sec-weakmap.prototype.constructor
+
+  property WeakMap.prototype.constructor
+    where value(`WeakMap.prototype.constructor`, %WeakMap%)
 
 clause sec-weakmap.prototype.delete
 
@@ -86,3 +117,9 @@ clause sec-weakmap.prototype.set
     let p = Record { [[Key]]: key, [[Value]]: value }
     #append(p, M.[[WeakMapData]])
     return M
+
+clause sec-weakmap.prototype-%symbol.tostringtag%
+
+  property WeakMap.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "WeakMap")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

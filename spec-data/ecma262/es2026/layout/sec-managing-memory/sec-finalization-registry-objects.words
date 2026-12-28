@@ -1,2 +1,7 @@
 sec-finalization-registry-cleanup-callback 1 7 5=new
+sec-finalization-registry-constructor 1 f1 0=dfn
+sec-finalization-registry.prototype 1 f1 5=title
+sec-finalization-registry.prototype 1 f2 3=bare
+sec-finalization-registry.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-finalization-registry.prototype-%symbol.tostringtag% 1 f2 3=bare
 sec-finalization-registry.prototype.register 1 6 2=the

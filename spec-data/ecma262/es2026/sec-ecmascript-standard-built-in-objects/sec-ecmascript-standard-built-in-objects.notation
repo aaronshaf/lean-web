@@ -1,0 +1,9 @@
+clause sec-ecmascript-standard-built-in-objects
+
+  defaults
+    where functionPrototype(%Function.prototype%)
+    where objectPrototype(%Object.prototype%)
+    where attributesOf("length", Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+    where attributesOf("name", Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+    where dataAttributes(Record { [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    where accessorAttributes(Record { [[Enumerable]]: false, [[Configurable]]: true })

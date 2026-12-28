@@ -3,7 +3,7 @@
 
     <emu-clause id="sec-eval-x" type="built-in function">
       <h1>{{header}}</h1>
-      <p>This function is the <dfn>%eval%</dfn> intrinsic object.</p>
+      <p>{{fact}}</p>
       <p>It performs the following steps when called:</p>
       <emu-alg>
         {{steps}}
@@ -228,7 +228,7 @@
 
     <emu-clause id="sec-isfinite-number" type="built-in function">
       <h1>{{header}}</h1>
-      <p>This function is the <dfn>%isFinite%</dfn> intrinsic object.</p>
+      <p>{{fact}}</p>
       <p>It performs the following steps when called:</p>
       <emu-alg>
         {{steps}}
@@ -237,7 +237,7 @@
 
     <emu-clause id="sec-isnan-number" type="built-in function">
       <h1>{{header}}</h1>
-      <p>This function is the <dfn>%isNaN%</dfn> intrinsic object.</p>
+      <p>{{fact}}</p>
       <p>It performs the following steps when called:</p>
       <emu-alg>
         {{steps}}
@@ -250,7 +250,7 @@
     <emu-clause id="sec-parsefloat-string" type="built-in function">
       <h1>{{header}}</h1>
       <p>This function produces a Number value dictated by interpretation of the contents of the _string_ argument as a decimal literal.</p>
-      <p>It is the <dfn>%parseFloat%</dfn> intrinsic object.</p>
+      <p>{{fact}}</p>
       <p>It performs the following steps when called:</p>
       <emu-alg>
         1. Let _inputString_ be ? ToString(_string_).
@@ -269,7 +269,7 @@
     <emu-clause id="sec-parseint-string-radix" type="built-in function">
       <h1>{{header}}</h1>
       <p>This function produces an integral Number dictated by interpretation of the contents of _string_ according to the specified _radix_. Leading white space in _string_ is ignored. If _radix_ coerces to 0 (such as when it is *undefined*), it is assumed to be 10 except when the number representation begins with *"0x"* or *"0X"*, in which case it is assumed to be 16. If _radix_ is 16, the number representation may optionally begin with *"0x"* or *"0X"*.</p>
-      <p>It is the <dfn>%parseInt%</dfn> intrinsic object.</p>
+      <p>{{fact}}</p>
       <p>It performs the following steps when called:</p>
       <emu-alg>
         1. Let _inputString_ be ? ToString(_string_).
@@ -315,19 +315,17 @@
       <emu-clause id="sec-decodeuri-encodeduri" type="built-in function">
         <h1>{{header}}</h1>
         <p>This function computes a new version of a URI in which each escape sequence and UTF-8 encoding of the sort that might be introduced by the `encodeURI` function is replaced with the UTF-16 encoding of the code point that it represents. Escape sequences that could not have been introduced by `encodeURI` are not replaced.</p>
-        <p>It is the <dfn>%decodeURI%</dfn> intrinsic object.</p>
+        <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
-          1. Let _uriString_ be ? ToString(_encodedURI_).
-          1. Let _preserveEscapeSet_ be *";/?:@&=+$,#"*.
-          1. Return ? Decode(_uriString_, _preserveEscapeSet_).
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-decodeuricomponent-encodeduricomponent" type="built-in function">
         <h1>{{header}}</h1>
         <p>This function computes a new version of a URI in which each escape sequence and UTF-8 encoding of the sort that might be introduced by the `encodeURIComponent` function is replaced with the UTF-16 encoding of the code point that it represents.</p>
-        <p>It is the <dfn>%decodeURIComponent%</dfn> intrinsic object.</p>
+        <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -337,19 +335,17 @@
       <emu-clause id="sec-encodeuri-uri" type="built-in function">
         <h1>{{header}}</h1>
         <p>This function computes a new version of a UTF-16 encoded (<emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>) URI in which each instance of certain code points is replaced by one, two, three, or four escape sequences representing the UTF-8 encoding of the code point.</p>
-        <p>It is the <dfn>%encodeURI%</dfn> intrinsic object.</p>
+        <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
-          1. Let _uriString_ be ? ToString(_uri_).
-          1. Let _extraUnescaped_ be *";/?:@&=+$,#"*.
-          1. Return ? Encode(_uriString_, _extraUnescaped_).
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-encodeuricomponent-uricomponent" type="built-in function">
         <h1>{{header}}</h1>
         <p>This function computes a new version of a UTF-16 encoded (<emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>) URI in which each instance of certain code points is replaced by one, two, three, or four escape sequences representing the UTF-8 encoding of the code point.</p>
-        <p>It is the <dfn>%encodeURIComponent%</dfn> intrinsic object.</p>
+        <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -450,14 +446,7 @@
           <dd>It parses a sequence of two hexadecimal characters at the specified _position_ in _string_ into an unsigned 8-bit integer.</dd>
         </dl>
         <emu-alg>
-          1. Let _len_ be the length of _string_.
-          1. Assert: _position_ + 2 ≤ _len_.
-          1. Let _hexDigits_ be the substring of _string_ from _position_ to _position_ + 2.
-          1. Let _parseResult_ be ParseText(_hexDigits_, |HexDigits[~Sep]|).
-          1. If _parseResult_ is not a Parse Node, return _parseResult_.
-          1. Let _n_ be the MV of _parseResult_.
-          1. Assert: _n_ is in the inclusive interval from 0 to 255.
-          1. Return _n_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
     </emu-clause>

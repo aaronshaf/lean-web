@@ -32,6 +32,7 @@ mod print;
 mod program;
 mod prose;
 mod read;
+mod realm;
 mod spec;
 mod term;
 
@@ -133,21 +134,25 @@ fn generate(edition: &Edition, check: bool, coverage: bool) -> Result<bool> {
             ok &= wrong.is_empty();
         }
         if coverage {
-            show_coverage(&spec, &transcribed);
+            show_coverage(&spec, &transcribed)?;
         }
     }
     Ok(ok)
 }
 
-/// The Lean files of an edition.
-fn lean_of(edition: &Edition, book: &phrase::Phrasebook, transcribed: &[Transcribed]) -> Result<Files> {
-    // Annex B changes the grammar and the rules of the others: it is a program of its own.
-    let parts: Vec<&Transcribed> = transcribed.iter().filter(|t| !t.in_annex()).collect();
-    let target = Target { namespace: &edition.namespace, title: &edition.title, types: &[] };
-    program::generate(&target, book, &parts)
+/// The parts of an edition's program. Annex B changes the grammar and the rules of the others: it is a
+/// program of its own.
+fn main_parts(transcribed: &[Transcribed]) -> Vec<&Transcribed> {
+    transcribed.iter().filter(|t| !t.in_annex()).collect()
 }
 
-fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) {
+/// The Lean files of an edition.
+fn lean_of(edition: &Edition, book: &phrase::Phrasebook, transcribed: &[Transcribed]) -> Result<Files> {
+    let target = Target { namespace: &edition.namespace, title: &edition.title, types: &[] };
+    program::generate(&target, book, &main_parts(transcribed))
+}
+
+fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) -> Result<()> {
     let statuses = check::coverage(spec, transcribed);
     let count = |f: &dyn Fn(Status) -> bool| statuses.iter().filter(|(_, s)| f(*s)).count();
     for (clause, status) in &statuses {
@@ -158,6 +163,9 @@ fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) {
         };
         println!("{word:12} {} {}", clause.number, clause.id);
     }
+    for name in program::missing(&main_parts(transcribed))? {
+        println!("{:12} {name}", "no object");
+    }
     println!(
         "{} clauses: {} transcribed, {} text only, {} missing",
         statuses.len(),
@@ -165,6 +173,7 @@ fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) {
         count(&|s| s == Status::Text),
         count(&|s| matches!(s, Status::Missing(_))),
     );
+    Ok(())
 }
 
 /// Whether a part is asked for: by id, by number, or by the start of a number (`7.*`).
@@ -182,6 +191,9 @@ fn draft_parts(edition: &Edition, names: &[&str], flags: &[&str]) -> Result<bool
     let parts = edition::parts(&spec);
     for name in names {
         ensure!(parts.iter().any(|p| asked(p, name)), "no part of the standard is `{name}`");
+    }
+    if flags.contains(&"--write") {
+        edition.write_contents(&spec)?;
     }
     for part in parts.iter().filter(|p| names.iter().any(|n| asked(p, n))) {
         let text = part.text(&spec);

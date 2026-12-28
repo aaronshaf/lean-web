@@ -1,6 +1,51 @@
+clause sec-generatorfunction-constructor
+
+  object %GeneratorFunction%
+    where constructor(%GeneratorFunction%)
+    where is(%GeneratorFunction%)
+
 clause sec-generatorfunction
 
   function GeneratorFunction(rest parameterArgs, bodyArg)
     let C = #activeFunction()
     if bodyArg is not present then set bodyArg = ""
     return ? CreateDynamicFunction(C, NewTarget, ~generator~, parameterArgs, bodyArg)
+
+clause sec-properties-of-the-generatorfunction-constructor
+
+  object %GeneratorFunction%
+    where constructor(%GeneratorFunction%)
+    where slot([[Prototype]], %Function%)
+    where property("length", 1𝔽)
+    where property("name", "GeneratorFunction")
+
+clause sec-generatorfunction.prototype
+
+  property GeneratorFunction.prototype
+    where value(`GeneratorFunction.prototype`, %GeneratorFunction.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-generatorfunction-prototype-object
+
+  object %GeneratorFunction.prototype%
+    where is(%GeneratorFunction.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-generatorfunction.prototype.constructor
+
+  property GeneratorFunction.prototype.constructor
+    where value(`GeneratorFunction.prototype.constructor`, %GeneratorFunction%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-generatorfunction.prototype.prototype
+
+  property GeneratorFunction.prototype.prototype
+    where value(`GeneratorFunction.prototype.prototype`, %GeneratorPrototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-generatorfunction.prototype-%symbol.tostringtag%
+
+  property GeneratorFunction.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "GeneratorFunction")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

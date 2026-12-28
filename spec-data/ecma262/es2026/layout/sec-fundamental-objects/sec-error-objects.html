@@ -5,10 +5,10 @@
 
     <emu-clause id="sec-error-constructor">
       <h1>The Error Constructor</h1>
-      <p>The Error constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>is <dfn>%Error%</dfn>.</li>
-        <li>is the initial value of the *"Error"* property of the global object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>creates and initializes a new Error object when called as a function rather than as a constructor. Thus the function call `Error(…)` is equivalent to the object creation expression `new Error(…)` with the same arguments.</li>
         <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Error behaviour must include a `super` call to the Error constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
       </ul>
@@ -24,9 +24,9 @@
 
     <emu-clause id="sec-properties-of-the-error-constructor">
       <h1>Properties of the Error Constructor</h1>
-      <p>The Error constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>{{fact}}</li>
         <li>has the following properties:</li>
       </ul>
 
@@ -41,9 +41,9 @@
       </emu-clause>
 
       <emu-clause id="sec-error.prototype">
-        <h1>Error.prototype</h1>
-        <p>The initial value of `Error.prototype` is the Error prototype object.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 
@@ -51,25 +51,25 @@
       <h1>Properties of the Error Prototype Object</h1>
       <p>The <dfn>Error prototype object</dfn>:</p>
       <ul>
-        <li>is <dfn>%Error.prototype%</dfn>.</li>
-        <li>is an ordinary object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>is not an Error instance and does not have an [[ErrorData]] internal slot.</li>
-        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>{{fact}}</li>
       </ul>
 
       <emu-clause id="sec-error.prototype.constructor">
-        <h1>Error.prototype.constructor</h1>
-        <p>The initial value of `Error.prototype.constructor` is %Error%.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-error.prototype.message">
-        <h1>Error.prototype.message</h1>
-        <p>The initial value of `Error.prototype.message` is the empty String.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-error.prototype.name">
-        <h1>Error.prototype.name</h1>
-        <p>The initial value of `Error.prototype.name` is *"Error"*.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-error.prototype.tostring" type="built-in function">
@@ -92,37 +92,37 @@
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-evalerror">
         <h1>EvalError</h1>
-        <p>The EvalError constructor is <dfn>%EvalError%</dfn>.</p>
+        <p>{{fact}}</p>
         <p>This exception is not currently used within this specification. This object remains for compatibility with previous editions of this specification.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-rangeerror">
         <h1>RangeError</h1>
-        <p>The RangeError constructor is <dfn>%RangeError%</dfn>.</p>
+        <p>{{fact}}</p>
         <p>Indicates a value that is not in the set or range of allowable values.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-referenceerror">
         <h1>ReferenceError</h1>
-        <p>The ReferenceError constructor is <dfn>%ReferenceError%</dfn>.</p>
+        <p>{{fact}}</p>
         <p>Indicate that an invalid reference has been detected.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-syntaxerror">
         <h1>SyntaxError</h1>
-        <p>The SyntaxError constructor is <dfn>%SyntaxError%</dfn>.</p>
+        <p>{{fact}}</p>
         <p>Indicates that a parsing error has occurred.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-typeerror">
         <h1>TypeError</h1>
-        <p>The TypeError constructor is <dfn>%TypeError%</dfn>.</p>
+        <p>{{fact}}</p>
         <p>TypeError is used to indicate an unsuccessful operation when none of the other _NativeError_ objects are an appropriate indication of the failure cause.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-urierror">
         <h1>URIError</h1>
-        <p>The URIError constructor is <dfn>%URIError%</dfn>.</p>
+        <p>{{fact}}</p>
         <p>Indicates that one of the global URI handling functions was used in a way that is incompatible with its definition.</p>
       </emu-clause>
     </emu-clause>
@@ -134,7 +134,7 @@
 
       <emu-clause id="sec-nativeerror-constructors">
         <h1>The _NativeError_ Constructors</h1>
-        <p>Each _NativeError_ constructor:</p>
+        <p>{{fact}}</p>
         <ul>
           <li>creates and initializes a new _NativeError_ object when called as a function rather than as a constructor. A call of the object as a function is equivalent to calling it as a constructor with the same arguments. Thus the function call <code><var>NativeError</var>(&hellip;)</code> is equivalent to the object creation expression <code>new <var>NativeError</var>(&hellip;)</code> with the same arguments.</li>
           <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _NativeError_ behaviour must include a `super` call to the _NativeError_ constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
@@ -158,42 +158,42 @@
 
       <emu-clause id="sec-properties-of-the-nativeerror-constructors">
         <h1>Properties of the _NativeError_ Constructors</h1>
-        <p>Each _NativeError_ constructor:</p>
+        <p>{{fact}}</p>
         <ul>
-          <li>has a [[Prototype]] internal slot whose value is %Error%.</li>
-          <li>has a *"name"* property whose value is the String value <emu-val>"<var>NativeError</var>"</emu-val>.</li>
+          <li>{{fact}}</li>
+          <li>{{fact}}</li>
           <li>has the following properties:</li>
         </ul>
 
         <emu-clause id="sec-nativeerror.prototype">
-          <h1>_NativeError_.prototype</h1>
-          <p>The initial value of <code><var>NativeError</var>.prototype</code> is a _NativeError_ prototype object (<emu-xref href="#sec-properties-of-the-nativeerror-prototype-objects"></emu-xref>). Each _NativeError_ constructor has a distinct prototype object.</p>
-          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
+          <p>{{fact}}</p>
         </emu-clause>
       </emu-clause>
 
       <emu-clause id="sec-properties-of-the-nativeerror-prototype-objects">
         <h1>Properties of the _NativeError_ Prototype Objects</h1>
-        <p>Each <dfn>_NativeError_ prototype object</dfn>:</p>
+        <p>{{fact}}</p>
         <ul>
-          <li>is an ordinary object.</li>
+          <li>{{fact}}</li>
           <li>is not an Error instance and does not have an [[ErrorData]] internal slot.</li>
-          <li>has a [[Prototype]] internal slot whose value is %Error.prototype%.</li>
+          <li>{{fact}}</li>
         </ul>
 
         <emu-clause id="sec-nativeerror.prototype.constructor">
-          <h1>_NativeError_.prototype.constructor</h1>
-          <p>The initial value of the *"constructor"* property of the prototype for a given _NativeError_ constructor is the constructor itself.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
         </emu-clause>
 
         <emu-clause id="sec-nativeerror.prototype.message">
-          <h1>_NativeError_.prototype.message</h1>
-          <p>The initial value of the *"message"* property of the prototype for a given _NativeError_ constructor is the empty String.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
         </emu-clause>
 
         <emu-clause id="sec-nativeerror.prototype.name">
-          <h1>_NativeError_.prototype.name</h1>
-          <p>The initial value of the *"name"* property of the prototype for a given _NativeError_ constructor is the String value consisting of the name of the constructor (the name used instead of _NativeError_).</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
         </emu-clause>
       </emu-clause>
 
@@ -208,10 +208,10 @@
 
       <emu-clause id="sec-aggregate-error-constructor">
         <h1>The AggregateError Constructor</h1>
-        <p>The AggregateError constructor:</p>
+        <p>{{fact}}</p>
         <ul>
-          <li>is <dfn>%AggregateError%</dfn>.</li>
-          <li>is the initial value of the *"AggregateError"* property of the global object.</li>
+          <li>{{fact}}</li>
+          <li>{{fact}}</li>
           <li>creates and initializes a new AggregateError object when called as a function rather than as a constructor. Thus the function call `AggregateError(…)` is equivalent to the object creation expression `new AggregateError(…)` with the same arguments.</li>
           <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AggregateError behaviour must include a `super` call to the AggregateError constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
         </ul>
@@ -227,16 +227,16 @@
 
       <emu-clause id="sec-properties-of-the-aggregate-error-constructors">
         <h1>Properties of the AggregateError Constructor</h1>
-        <p>The AggregateError constructor:</p>
+        <p>{{fact}}</p>
         <ul>
-          <li>has a [[Prototype]] internal slot whose value is %Error%.</li>
+          <li>{{fact}}</li>
           <li>has the following properties:</li>
         </ul>
 
         <emu-clause id="sec-aggregate-error.prototype">
-          <h1>AggregateError.prototype</h1>
-          <p>The initial value of `AggregateError.prototype` is %AggregateError.prototype%.</p>
-          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
+          <p>{{fact}}</p>
         </emu-clause>
       </emu-clause>
 
@@ -244,25 +244,25 @@
         <h1>Properties of the AggregateError Prototype Object</h1>
         <p>The <dfn>AggregateError prototype object</dfn>:</p>
         <ul>
-          <li>is <dfn>%AggregateError.prototype%</dfn>.</li>
-          <li>is an ordinary object.</li>
+          <li>{{fact}}</li>
+          <li>{{fact}}</li>
           <li>is not an Error instance or an AggregateError instance and does not have an [[ErrorData]] internal slot.</li>
-          <li>has a [[Prototype]] internal slot whose value is %Error.prototype%.</li>
+          <li>{{fact}}</li>
         </ul>
 
         <emu-clause id="sec-aggregate-error.prototype.constructor">
-          <h1>AggregateError.prototype.constructor</h1>
-          <p>The initial value of `AggregateError.prototype.constructor` is %AggregateError%.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
         </emu-clause>
 
         <emu-clause id="sec-aggregate-error.prototype.message">
-          <h1>AggregateError.prototype.message</h1>
-          <p>The initial value of `AggregateError.prototype.message` is the empty String.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
         </emu-clause>
 
         <emu-clause id="sec-aggregate-error.prototype.name">
-          <h1>AggregateError.prototype.name</h1>
-          <p>The initial value of `AggregateError.prototype.name` is *"AggregateError"*.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
         </emu-clause>
       </emu-clause>
 

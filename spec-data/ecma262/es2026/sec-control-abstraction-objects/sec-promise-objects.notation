@@ -151,6 +151,13 @@ clause sec-newpromiseresolvethenablejob
     note "_thenRealm_ is never *null*. When _then_.[[Callback]] is a revoked Proxy and no code runs, _thenRealm_ is used to create error objects."
     return Record { [[Job]]: job, [[Realm]]: thenRealm }
 
+clause sec-promise-constructor
+
+  object %Promise%
+    where constructor(%Promise%)
+    where is(%Promise%)
+    where global("Promise")
+
 clause sec-promise-executor
 
   function Promise(executor)
@@ -167,6 +174,12 @@ clause sec-promise-executor
     if completion is an abrupt then
       perform ? Call(resolvingFunctions.[[Reject]], undefined, « completion.[[Value]] »)
     return promise
+
+clause sec-properties-of-the-promise-constructor
+
+  object %Promise%
+    where constructor(%Promise%)
+    where slot([[Prototype]], %Function.prototype%)
 
 clause sec-promise.all
 
@@ -348,6 +361,12 @@ clause sec-performpromiseany
       set remainingElementsCount.[[Value]] = remainingElementsCount.[[Value]] + 1
       perform ? Invoke(nextPromise, "then", « resultCapability.[[Resolve]], onRejected »)
 
+clause sec-promise.prototype
+
+  property Promise.prototype
+    where value(`Promise.prototype`, %Promise.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-promise.race
 
   function Promise.race(iterable)
@@ -425,13 +444,26 @@ clause sec-promise.withResolvers
 clause sec-get-promise-%symbol.species%
 
   function get Promise [ %Symbol.species% ]
+    where name("get [Symbol.species]")
     return this
+
+clause sec-properties-of-the-promise-prototype-object
+
+  object %Promise.prototype%
+    where is(%Promise.prototype%)
+    where slot([[Prototype]], %Object.prototype%)
+    where ordinary()
 
 clause sec-promise.prototype.catch
 
   function Promise.prototype.catch(onRejected)
     let promise = this
     return ? Invoke(promise, "then", « undefined, onRejected »)
+
+clause sec-promise.prototype.constructor
+
+  property Promise.prototype.constructor
+    where value(`Promise.prototype.constructor`, %Promise%)
 
 clause sec-promise.prototype.finally
 
@@ -503,3 +535,9 @@ clause sec-performpromisethen
     set promise.[[PromiseIsHandled]] = true
     if resultCapability is undefined then return undefined
     return resultCapability.[[Promise]]
+
+clause sec-promise.prototype-%symbol.tostringtag%
+
+  property Promise.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Promise")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

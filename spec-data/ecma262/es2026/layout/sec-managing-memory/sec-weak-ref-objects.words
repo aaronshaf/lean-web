@@ -1,0 +1,5 @@
+sec-weak-ref-constructor 1 f1 0=dfn
+sec-weak-ref.prototype 1 f1 5=title
+sec-weak-ref.prototype 1 f2 3=bare
+sec-weak-ref.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-weak-ref.prototype-%symbol.tostringtag% 1 f2 3=bare

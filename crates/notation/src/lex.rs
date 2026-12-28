@@ -77,6 +77,17 @@ fn starts_name(c: char) -> bool {
     c.is_ascii_alphabetic() || c == '_'
 }
 
+/// Whether a text names a nonterminal: `Statement`, or `FormalParameters[+Yield, ~Await]` for a goal
+/// symbol with its parameters.
+fn is_nonterminal(text: &str) -> bool {
+    let (name, params) = match text.strip_suffix(']').and_then(|t| t.split_once('[')) {
+        Some((name, params)) => (name, params),
+        None => (text, ""),
+    };
+    name.chars().all(|c| c.is_ascii_alphanumeric() || c == '$')
+        && params.chars().all(|c| c.is_ascii_alphanumeric() || "+~, ".contains(c))
+}
+
 /// The length of the name at the start of `text`: letters, digits and `_`, with `::` inside.
 fn name_length(text: &str) -> usize {
     let word = |t: &str| t.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(t.len());
@@ -120,7 +131,7 @@ fn token(rest: &str, fresh: bool) -> Result<(Tok, usize)> {
     }
     if let Some((text, len)) = between(rest, "|", "|")
         && text.starts_with(|c: char| c.is_ascii_uppercase() || c == '$')
-        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '$')
+        && is_nonterminal(&text)
     {
         return Ok((Tok::Nonterminal(text), len));
     }

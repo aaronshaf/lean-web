@@ -1,0 +1,19 @@
+clause sec-atomics
+
+  property Atomics
+    where see(~sec-atomics-object~)
+
+clause sec-json
+
+  property JSON
+    where see(~sec-json-object~)
+
+clause sec-math
+
+  property Math
+    where see(~sec-math-object~)
+
+clause sec-reflect
+
+  property Reflect
+    where see(~sec-reflect-object~)

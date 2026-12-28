@@ -4,10 +4,10 @@
 
     <emu-clause id="sec-array-constructor">
       <h1>The Array Constructor</h1>
-      <p>The Array constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>is <dfn>%Array%</dfn>.</li>
-        <li>is the initial value of the *"Array"* property of the global object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>creates and initializes a new Array when called as a constructor.</li>
         <li>also creates and initializes a new Array when called as a function rather than as a constructor. Thus the function call `Array(…)` is equivalent to the object creation expression `new Array(…)` with the same arguments.</li>
         <li>is a function whose behaviour differs based upon the number and types of its arguments.</li>
@@ -49,10 +49,10 @@
 
     <emu-clause id="sec-properties-of-the-array-constructor">
       <h1>Properties of the Array Constructor</h1>
-      <p>The Array constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
-        <li>has a *"length"* property whose value is *1*<sub>𝔽</sub>.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>has the following properties:</li>
       </ul>
 
@@ -70,7 +70,7 @@
       <emu-clause id="sec-array.fromasync" type="built-in function">
         <h1>{{header}}</h1>
 
-        <p>This async function performs the following steps when called:</p>
+        <p>{{fact}}</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -99,9 +99,9 @@
       </emu-clause>
 
       <emu-clause id="sec-array.prototype">
-        <h1>Array.prototype</h1>
-        <p>The value of `Array.prototype` is the Array prototype object.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause oldids="sec-get-array-@@species" id="sec-get-array-%symbol.species%" type="built-in function">
@@ -110,7 +110,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The value of the *"name"* property of this function is *"get [Symbol.species]"*.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>Array prototype methods normally use their *this* value's constructor to create a derived object. However, a subclass constructor may over-ride that default behaviour by redefining its %Symbol.species% property.</p>
         </emu-note>
@@ -121,10 +121,10 @@
       <h1>Properties of the Array Prototype Object</h1>
       <p>The <dfn>Array prototype object</dfn>:</p>
       <ul>
-        <li>is <dfn>%Array.prototype%</dfn>.</li>
-        <li>is an Array exotic object and has the internal methods specified for such objects.</li>
-        <li>has a *"length"* property whose initial value is *+0*<sub>𝔽</sub> and whose attributes are { [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</li>
-        <li>has a [[Prototype]] internal slot whose value is %Object.prototype%.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
       </ul>
       <emu-note>
         <p>The Array prototype object is specified to be an Array exotic object to ensure compatibility with ECMAScript code that was created prior to the ECMAScript 2015 specification.</p>
@@ -176,7 +176,7 @@
           1. [id="step-array-proto-concat-set-length"] Perform ? Set(_A_, *"length"*, 𝔽(_n_), *true*).
           1. Return _A_.
         </emu-alg>
-        <p>The *"length"* property of this method is *1*<sub>𝔽</sub>.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>The explicit setting of the *"length"* property in step <emu-xref href="#step-array-proto-concat-set-length"></emu-xref> is intended to ensure the length is correct when the final non-empty element of _items_ has trailing holes or when _A_ is not a built-in Array.</p>
         </emu-note>
@@ -197,8 +197,8 @@
       </emu-clause>
 
       <emu-clause id="sec-array.prototype.constructor">
-        <h1>Array.prototype.constructor</h1>
-        <p>The initial value of `Array.prototype.constructor` is %Array%.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-array.prototype.copywithin" type="built-in function">
@@ -734,7 +734,7 @@
           1. Perform ? Set(_O_, *"length"*, 𝔽(_len_), *true*).
           1. Return 𝔽(_len_).
         </emu-alg>
-        <p>The *"length"* property of this method is *1*<sub>𝔽</sub>.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>This method is intentionally generic; it does not require that its *this* value be an Array. Therefore it can be transferred to other kinds of objects for use as a method.</p>
         </emu-note>
@@ -1303,7 +1303,7 @@
           1. Perform ? Set(_O_, *"length"*, 𝔽(_len_ + _argCount_), *true*).
           1. Return 𝔽(_len_ + _argCount_).
         </emu-alg>
-        <p>The *"length"* property of this method is *1*<sub>𝔽</sub>.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>This method is intentionally generic; it does not require that its *this* value be an Array. Therefore it can be transferred to other kinds of objects for use as a method.</p>
         </emu-note>
@@ -1341,34 +1341,17 @@
       </emu-clause>
 
       <emu-clause oldids="sec-array.prototype-@@iterator" id="sec-array.prototype-%symbol.iterator%" type="built-in function">
-        <h1>Array.prototype [ %Symbol.iterator% ] ( )</h1>
-        <p>The initial value of the %Symbol.iterator% property is %Array.prototype.values%, defined in <emu-xref href="#sec-array.prototype.values"></emu-xref>.</p>
+        <h1>{{property}} ( )</h1>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause oldids="sec-array.prototype-@@unscopables" id="sec-array.prototype-%symbol.unscopables%">
-        <h1>Array.prototype [ %Symbol.unscopables% ]</h1>
-        <p>The initial value of the %Symbol.unscopables% data property is an object created by the following steps:</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
         <emu-alg>
-          1. Let _unscopableList_ be OrdinaryObjectCreate(*null*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"at"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"copyWithin"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"entries"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"fill"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"find"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"findIndex"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"findLast"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"findLastIndex"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"flat"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"flatMap"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"includes"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"keys"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"toReversed"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"toSorted"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"toSpliced"*, *true*).
-          1. Perform ! CreateDataPropertyOrThrow(_unscopableList_, *"values"*, *true*).
-          1. Return _unscopableList_.
+          {{steps}}
         </emu-alg>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <p>{{fact}}</p>
         <emu-note>
           <p>The own property names of this object are property names that were not included as standard properties of `Array.prototype` prior to the ECMAScript 2015 specification. These names are ignored for `with` statement binding purposes in order to preserve the behaviour of existing code that might use one of these names as a binding in an outer scope that is shadowed by a `with` statement whose binding object is an Array.</p>
           <p>The reason that *"with"* is not included in the _unscopableList_ is because it is already a <emu-xref href="#sec-keywords-and-reserved-words">reserved word</emu-xref>.</p>
@@ -1410,11 +1393,11 @@
 
       <emu-clause id="sec-%arrayiteratorprototype%-object">
         <h1>The %ArrayIteratorPrototype% Object</h1>
-        <p>The <dfn>%ArrayIteratorPrototype%</dfn> object:</p>
+        <p>{{fact}}</p>
         <ul>
           <li>has properties that are inherited by all Array Iterator objects.</li>
-          <li>is an ordinary object.</li>
-          <li>has a [[Prototype]] internal slot whose value is %Iterator.prototype%.</li>
+          <li>{{fact}}</li>
+          <li>{{fact}}</li>
           <li>has the following properties:</li>
         </ul>
 
@@ -1454,9 +1437,9 @@
         </emu-clause>
 
         <emu-clause oldids="sec-%arrayiteratorprototype%-@@tostringtag" id="sec-%arrayiteratorprototype%-%symbol.tostringtag%">
-          <h1>%ArrayIteratorPrototype% [ %Symbol.toStringTag% ]</h1>
-          <p>The initial value of the %Symbol.toStringTag% property is the String value *"Array Iterator"*.</p>
-          <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+          <h1>{{property}}</h1>
+          <p>{{fact}}</p>
+          <p>{{fact}}</p>
         </emu-clause>
       </emu-clause>
 

@@ -1,9 +1,16 @@
+sec-%mapiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
+sec-%mapiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
 sec-add-entries-from-iterable 1 returns 0=either
 sec-createmapiterator 1 returns 0=either
 sec-get-map.prototype.size 1 4 0=key-value
 sec-map-iterable 1 3 5=new
 sec-map.groupby 1 3 0=key-elements
 sec-map.groupby 1 3.2 2=the
+sec-map.prototype 1 f1 5=title
+sec-map.prototype 1 f2 3=bare
+sec-map.prototype-%symbol.iterator% 1 f1 0=property ~, defined in <emu-xref href="#sec-map.prototype.entries"></emu-xref>.
+sec-map.prototype-%symbol.tostringtag% 1 f1 0=string
+sec-map.prototype-%symbol.tostringtag% 1 f2 3=bare
 sec-map.prototype.clear 1 3 0=key-value
 sec-map.prototype.delete 1 4 0=key-value
 sec-map.prototype.get 1 4 0=key-value

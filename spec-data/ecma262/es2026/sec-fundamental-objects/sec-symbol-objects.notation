@@ -1,18 +1,127 @@
+clause sec-symbol-constructor
+
+  object %Symbol%
+    where constructor(%Symbol%)
+    where is(%Symbol%)
+    where global("Symbol")
+
 clause sec-symbol-description
 
   function Symbol(optional description)
     untranscribed
+
+clause sec-properties-of-the-symbol-constructor
+
+  object %Symbol%
+    where constructor(%Symbol%)
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-symbol.asynciterator
+
+  property Symbol.asyncIterator
+    where value(`Symbol.asyncIterator`, %Symbol.asyncIterator%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
 
 clause sec-symbol.for
 
   function Symbol.for(key)
     untranscribed
 
+clause sec-symbol.hasinstance
+
+  property Symbol.hasInstance
+    where value(`Symbol.hasInstance`, %Symbol.hasInstance%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.isconcatspreadable
+
+  property Symbol.isConcatSpreadable
+    where value(`Symbol.isConcatSpreadable`, %Symbol.isConcatSpreadable%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.iterator
+
+  property Symbol.iterator
+    where value(`Symbol.iterator`, %Symbol.iterator%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-symbol.keyfor
 
   function Symbol.keyFor(sym)
     if sym is not a Symbol then throw TypeError
     return KeyForSymbol(sym)
+
+clause sec-symbol.match
+
+  property Symbol.match
+    where value(`Symbol.match`, %Symbol.match%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.matchall
+
+  property Symbol.matchAll
+    where value(`Symbol.matchAll`, %Symbol.matchAll%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.prototype
+
+  property Symbol.prototype
+    where value(`Symbol.prototype`, %Symbol.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.replace
+
+  property Symbol.replace
+    where value(`Symbol.replace`, %Symbol.replace%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.search
+
+  property Symbol.search
+    where value(`Symbol.search`, %Symbol.search%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.species
+
+  property Symbol.species
+    where value(`Symbol.species`, %Symbol.species%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.split
+
+  property Symbol.split
+    where value(`Symbol.split`, %Symbol.split%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.toprimitive
+
+  property Symbol.toPrimitive
+    where value(`Symbol.toPrimitive`, %Symbol.toPrimitive%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.tostringtag
+
+  property Symbol.toStringTag
+    where value(`Symbol.toStringTag`, %Symbol.toStringTag%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-symbol.unscopables
+
+  property Symbol.unscopables
+    where value(`Symbol.unscopables`, %Symbol.unscopables%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-symbol-prototype-object
+
+  object %Symbol.prototype%
+    where is(%Symbol.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-symbol.prototype.constructor
+
+  property Symbol.prototype.constructor
+    where value(`Symbol.prototype.constructor`, %Symbol%)
 
 clause sec-symbol.prototype.description
 
@@ -52,7 +161,15 @@ clause sec-thissymbolvalue
 clause sec-symbol.prototype-%symbol.toprimitive%
 
   function Symbol.prototype [ %Symbol.toPrimitive% ] (hint)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+    where name("[Symbol.toPrimitive]")
     untranscribed
+
+clause sec-symbol.prototype-%symbol.tostringtag%
+
+  property Symbol.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Symbol")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
 clause sec-keyforsymbol
 

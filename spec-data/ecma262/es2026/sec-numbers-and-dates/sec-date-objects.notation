@@ -136,14 +136,35 @@ clause sec-parsetimezoneoffsetstring
   operation ParseTimeZoneOffsetString(offsetString: String): integer
     untranscribed
 
+clause sec-date-constructor
+
+  object %Date%
+    where constructor(%Date%)
+    where is(%Date%)
+    where global("Date")
+
 clause sec-date
 
   function Date(rest values)
     untranscribed
 
+clause sec-properties-of-the-date-constructor
+
+  object %Date%
+    where constructor(%Date%)
+    where slot([[Prototype]], %Function.prototype%)
+    where property("length", 7𝔽)
+
+clause sec-date.prototype
+
+  property Date.prototype
+    where value(`Date.prototype`, %Date.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-date.utc
 
   function Date.UTC(year, optional month, optional date, optional hours, optional minutes, optional seconds, optional ms)
+    where length(7𝔽)
     let y = ? ToNumber(year)
     if month is present then let m = ? ToNumber(month) else let m = +0𝔽
     if date is present then let dt = ? ToNumber(date) else let dt = 1𝔽
@@ -153,6 +174,18 @@ clause sec-date.utc
     if ms is present then let milli = ? ToNumber(ms) else let milli = +0𝔽
     let yr = MakeFullYear(y)
     return TimeClip(MakeDate(MakeDay(yr, m, dt), MakeTime(h, min, s, milli)))
+
+clause sec-properties-of-the-date-prototype-object
+
+  object %Date.prototype%
+    where is(%Date.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-date.prototype.constructor
+
+  property Date.prototype.constructor
+    where value(`Date.prototype.constructor`, %Date%)
 
 clause sec-date.prototype.getdate
 
@@ -327,6 +360,7 @@ clause sec-date.prototype.setdate
 clause sec-date.prototype.setfullyear
 
   function Date.prototype.setFullYear(year, optional month, optional date)
+    where length(3𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -342,6 +376,7 @@ clause sec-date.prototype.setfullyear
 clause sec-date.prototype.sethours
 
   function Date.prototype.setHours(hour, optional min, optional sec, optional ms)
+    where length(4𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -376,6 +411,7 @@ clause sec-date.prototype.setmilliseconds
 clause sec-date.prototype.setminutes
 
   function Date.prototype.setMinutes(min, optional sec, optional ms)
+    where length(3𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -394,6 +430,7 @@ clause sec-date.prototype.setminutes
 clause sec-date.prototype.setmonth
 
   function Date.prototype.setMonth(month, optional date)
+    where length(2𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -410,6 +447,7 @@ clause sec-date.prototype.setmonth
 clause sec-date.prototype.setseconds
 
   function Date.prototype.setSeconds(sec, optional ms)
+    where length(2𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -449,6 +487,7 @@ clause sec-date.prototype.setutcdate
 clause sec-date.prototype.setutcfullyear
 
   function Date.prototype.setUTCFullYear(year, optional month, optional date)
+    where length(3𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -464,6 +503,7 @@ clause sec-date.prototype.setutcfullyear
 clause sec-date.prototype.setutchours
 
   function Date.prototype.setUTCHours(hour, optional min, optional sec, optional ms)
+    where length(4𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -496,6 +536,7 @@ clause sec-date.prototype.setutcmilliseconds
 clause sec-date.prototype.setutcminutes
 
   function Date.prototype.setUTCMinutes(min, optional sec, optional ms)
+    where length(3𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -513,6 +554,7 @@ clause sec-date.prototype.setutcminutes
 clause sec-date.prototype.setutcmonth
 
   function Date.prototype.setUTCMonth(month, optional date)
+    where length(2𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -528,6 +570,7 @@ clause sec-date.prototype.setutcmonth
 clause sec-date.prototype.setutcseconds
 
   function Date.prototype.setUTCSeconds(sec, optional ms)
+    where length(2𝔽)
     let dateObject = this
     perform ? RequireInternalSlot(dateObject, [[DateValue]])
     let t = dateObject.[[DateValue]]
@@ -618,6 +661,8 @@ clause sec-date.prototype.valueof
 clause sec-date.prototype-%symbol.toprimitive%
 
   function Date.prototype [ %Symbol.toPrimitive% ] (hint)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+    where name("[Symbol.toPrimitive]")
     let O = this
     if O is not an Object then throw TypeError
     if hint is one of ("string", "default") then

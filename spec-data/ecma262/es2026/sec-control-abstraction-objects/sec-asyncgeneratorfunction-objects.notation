@@ -1,6 +1,51 @@
+clause sec-asyncgeneratorfunction-constructor
+
+  object %AsyncGeneratorFunction%
+    where constructor(%AsyncGeneratorFunction%)
+    where is(%AsyncGeneratorFunction%)
+
 clause sec-asyncgeneratorfunction
 
   function AsyncGeneratorFunction(rest parameterArgs, bodyArg)
     let C = #activeFunction()
     if bodyArg is not present then set bodyArg = ""
     return ? CreateDynamicFunction(C, NewTarget, ~async-generator~, parameterArgs, bodyArg)
+
+clause sec-properties-of-asyncgeneratorfunction
+
+  object %AsyncGeneratorFunction%
+    where constructor(%AsyncGeneratorFunction%)
+    where slot([[Prototype]], %Function%)
+    where property("length", 1𝔽)
+    where property("name", "AsyncGeneratorFunction")
+
+clause sec-asyncgeneratorfunction-prototype
+
+  property AsyncGeneratorFunction.prototype
+    where value(`AsyncGeneratorFunction.prototype`, %AsyncGeneratorFunction.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-asyncgeneratorfunction-prototype
+
+  object %AsyncGeneratorFunction.prototype%
+    where is(%AsyncGeneratorFunction.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Function.prototype%)
+
+clause sec-asyncgeneratorfunction-prototype-constructor
+
+  property AsyncGeneratorFunction.prototype.constructor
+    where value(`AsyncGeneratorFunction.prototype.constructor`, %AsyncGeneratorFunction%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-asyncgeneratorfunction-prototype-prototype
+
+  property AsyncGeneratorFunction.prototype.prototype
+    where value(`AsyncGeneratorFunction.prototype.prototype`, %AsyncGeneratorPrototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-asyncgeneratorfunction-prototype-%symbol.tostringtag%
+
+  property AsyncGeneratorFunction.prototype [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "AsyncGeneratorFunction")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

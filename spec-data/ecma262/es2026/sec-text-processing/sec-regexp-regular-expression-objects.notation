@@ -564,6 +564,13 @@ clause sec-parsepattern
   operation ParsePattern(patternText: source text, u: Boolean, v: Boolean): Parse Node | nonempty List of SyntaxError object
     untranscribed
 
+clause sec-regexp-constructor
+
+  object %RegExp%
+    where constructor(%RegExp%)
+    where is(%RegExp%)
+    where global("RegExp")
+
 clause sec-regexp-pattern-flags
 
   function RegExp(pattern, flags)
@@ -591,6 +598,12 @@ clause sec-regexp-pattern-flags
     let O = ? RegExpAlloc(newTarget)
     return ? RegExpInitialize(O, P, F)
 
+clause sec-properties-of-the-regexp-constructor
+
+  object %RegExp%
+    where constructor(%RegExp%)
+    where slot([[Prototype]], %Function.prototype%)
+
 clause sec-regexp.escape
 
   function RegExp.escape(S)
@@ -601,10 +614,29 @@ clause sec-encodeforregexpescape
   operation EncodeForRegExpEscape(cp: code point): String
     untranscribed
 
+clause sec-regexp.prototype
+
+  property RegExp.prototype
+    where value(`RegExp.prototype`, %RegExp.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
 clause sec-get-regexp-%symbol.species%
 
   function get RegExp [ %Symbol.species% ]
+    where name("get [Symbol.species]")
     return this
+
+clause sec-properties-of-the-regexp-prototype-object
+
+  object %RegExp.prototype%
+    where is(%RegExp.prototype%)
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
+clause sec-regexp.prototype.constructor
+
+  property RegExp.prototype.constructor
+    where value(`RegExp.prototype.constructor`, %RegExp%)
 
 clause sec-regexp.prototype.exec
 
@@ -655,6 +687,7 @@ clause sec-get-regexp.prototype.ignorecase
 clause sec-regexp.prototype-%symbol.match%
 
   function RegExp.prototype [ %Symbol.match% ] (string)
+    where name("[Symbol.match]")
     let rx = this
     if rx is not an Object then throw TypeError
     let S = ? ToString(string)
@@ -680,6 +713,7 @@ clause sec-regexp.prototype-%symbol.match%
 clause sec-regexp-prototype-%symbol.matchall%
 
   function RegExp.prototype [ %Symbol.matchAll% ] (string)
+    where name("[Symbol.matchAll]")
     let R = this
     if R is not an Object then throw TypeError
     let S = ? ToString(string)
@@ -704,6 +738,7 @@ clause sec-get-regexp.prototype.multiline
 clause sec-regexp.prototype-%symbol.replace%
 
   function RegExp.prototype [ %Symbol.replace% ] (string, replaceValue)
+    where name("[Symbol.replace]")
     let rx = this
     if rx is not an Object then throw TypeError
     let S = ? ToString(string)
@@ -771,6 +806,7 @@ clause sec-regexp.prototype-%symbol.replace%
 clause sec-regexp.prototype-%symbol.search%
 
   function RegExp.prototype [ %Symbol.search% ] (string)
+    where name("[Symbol.search]")
     let rx = this
     if rx is not an Object then throw TypeError
     let S = ? ToString(string)
@@ -797,6 +833,7 @@ clause sec-escaperegexppattern
 clause sec-regexp.prototype-%symbol.split%
 
   function RegExp.prototype [ %Symbol.split% ] (string, limit)
+    where name("[Symbol.split]")
     let rx = this
     if rx is not an Object then throw TypeError
     let S = ? ToString(string)
@@ -936,7 +973,20 @@ clause sec-createregexpstringiterator
     set iterator.[[Done]] = false
     return iterator
 
+clause sec-%regexpstringiteratorprototype%-object
+
+  object %RegExpStringIteratorPrototype%
+    where object(%RegExpStringIteratorPrototype%)
+    where ordinary()
+    where slot([[Prototype]], %Iterator.prototype%)
+
 clause sec-%regexpstringiteratorprototype%.next
 
   function %RegExpStringIteratorPrototype%.next()
     untranscribed
+
+clause sec-%regexpstringiteratorprototype%-%symbol.tostringtag%
+
+  property %RegExpStringIteratorPrototype% [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "RegExp String Iterator")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })

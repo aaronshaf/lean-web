@@ -7,9 +7,9 @@
 
     <emu-clause id="sec-generatorfunction-constructor">
       <h1>The GeneratorFunction Constructor</h1>
-      <p>The GeneratorFunction constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>is <dfn>%GeneratorFunction%</dfn>.</li>
+        <li>{{fact}}</li>
         <li>is a subclass of `Function`.</li>
         <li>creates and initializes a new GeneratorFunction when called as a function rather than as a constructor. Thus the function call `GeneratorFunction (…)` is equivalent to the object creation expression `new GeneratorFunction (…)` with the same arguments.</li>
         <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified GeneratorFunction behaviour must include a `super` call to the GeneratorFunction constructor to create and initialize subclass instances with the internal slots necessary for built-in GeneratorFunction behaviour. All ECMAScript syntactic forms for defining generator function objects create direct instances of GeneratorFunction. There is no syntactic means to create instances of GeneratorFunction subclasses.</li>
@@ -30,19 +30,19 @@
 
     <emu-clause id="sec-properties-of-the-generatorfunction-constructor">
       <h1>Properties of the GeneratorFunction Constructor</h1>
-      <p>The GeneratorFunction constructor:</p>
+      <p>{{fact}}</p>
       <ul>
         <li>is a standard built-in function object that inherits from the Function constructor.</li>
-        <li>has a [[Prototype]] internal slot whose value is %Function%.</li>
-        <li oldids="sec-generatorfunction.length">has a *"length"* property whose value is *1*<sub>𝔽</sub>.</li>
-        <li>has a *"name"* property whose value is *"GeneratorFunction"*.</li>
+        <li>{{fact}}</li>
+        <li oldids="sec-generatorfunction.length">{{fact}}</li>
+        <li>{{fact}}</li>
         <li>has the following properties:</li>
       </ul>
 
       <emu-clause id="sec-generatorfunction.prototype">
-        <h1>GeneratorFunction.prototype</h1>
-        <p>The initial value of `GeneratorFunction.prototype` is the GeneratorFunction prototype object.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 
@@ -50,28 +50,28 @@
       <h1>Properties of the GeneratorFunction Prototype Object</h1>
       <p>The <dfn>GeneratorFunction prototype object</dfn>:</p>
       <ul>
-        <li>is <dfn>%GeneratorFunction.prototype%</dfn> (see <emu-xref href="#figure-2"></emu-xref>).</li>
-        <li>is an ordinary object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>is not a function object and does not have an [[ECMAScriptCode]] internal slot or any other of the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref> or <emu-xref href="#table-internal-slots-of-generator-instances"></emu-xref>.</li>
-        <li>has a [[Prototype]] internal slot whose value is %Function.prototype%.</li>
+        <li>{{fact}}</li>
       </ul>
 
       <emu-clause id="sec-generatorfunction.prototype.constructor">
-        <h1>GeneratorFunction.prototype.constructor</h1>
-        <p>The initial value of `GeneratorFunction.prototype.constructor` is %GeneratorFunction%.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-generatorfunction.prototype.prototype">
-        <h1>GeneratorFunction.prototype.prototype</h1>
-        <p>The initial value of `GeneratorFunction.prototype.prototype` is %GeneratorPrototype%.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause oldids="sec-generatorfunction.prototype-@@tostringtag" id="sec-generatorfunction.prototype-%symbol.tostringtag%">
-        <h1>GeneratorFunction.prototype [ %Symbol.toStringTag% ]</h1>
-        <p>The initial value of the %Symbol.toStringTag% property is the String value *"GeneratorFunction"*.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *true* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 

@@ -197,7 +197,7 @@ fn integer(text: &str) -> Code {
 }
 
 /// A value written out, when the term is one.
-fn literal(term: &Term) -> Result<Option<Code>> {
+pub fn literal(term: &Term) -> Result<Option<Code>> {
     let Term::Node(head, parts) = term else { return Ok(None) };
     let text = parts.first().map_or("", Term::text);
     Ok(Some(match *head {

@@ -1,3 +1,10 @@
+clause sec-function-constructor
+
+  object %Function%
+    where constructor(%Function%)
+    where is(%Function%)
+    where global("Function")
+
 clause sec-function-p1-p2-pn-body
 
   function Function(rest parameterArgs, bodyArg)
@@ -9,6 +16,30 @@ clause sec-createdynamicfunction
 
   operation CreateDynamicFunction(constructor: constructor, newTarget: constructor | undefined, kind: ~normal~ | ~generator~ | ~async~ | ~async-generator~, parameterArgs: List of language value, bodyArg: language value): normal(ECMAScript function object) | throw
     untranscribed
+
+clause sec-properties-of-the-function-constructor
+
+  object %Function%
+    where constructor(%Function%)
+    where function()
+    where slot([[Prototype]], %Function.prototype%)
+    where property("length", 1𝔽)
+
+clause sec-function.prototype
+
+  property Function.prototype
+    where value(`Function.prototype`, %Function.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-the-function-prototype-object
+
+  object %Function.prototype%
+    where is(%Function.prototype%)
+    where function()
+    where returns(undefined)
+    where slot([[Prototype]], %Object.prototype%)
+    where property("length", +0𝔽)
+    where property("name", "")
 
 clause sec-function.prototype.apply
 
@@ -56,6 +87,11 @@ clause sec-function.prototype.call
     perform PrepareForTailCall()
     [step-function-proto-call-call] return ? Call(func, thisArg, args)
 
+clause sec-function.prototype.constructor
+
+  property Function.prototype.constructor
+    where value(`Function.prototype.constructor`, %Function%)
+
 clause sec-function.prototype.tostring
 
   function Function.prototype.toString()
@@ -72,6 +108,8 @@ clause sec-function.prototype.tostring
 clause sec-function.prototype-%symbol.hasinstance%
 
   function Function.prototype [ %Symbol.hasInstance% ] (V)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    where name("[Symbol.hasInstance]")
     let F = this
     return ? OrdinaryHasInstance(F, V)
 

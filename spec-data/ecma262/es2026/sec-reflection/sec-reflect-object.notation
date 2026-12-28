@@ -1,3 +1,11 @@
+clause sec-reflect-object
+
+  object %Reflect%
+    where is(%Reflect%)
+    where global("Reflect")
+    where ordinary()
+    where slot([[Prototype]], %Object.prototype%)
+
 clause sec-reflect.apply
 
   function Reflect.apply(target, thisArgument, argumentsList)
@@ -94,3 +102,9 @@ clause sec-reflect.setprototypeof
     if target is not an Object then throw TypeError
     if proto is not an Object and proto is not null then throw TypeError
     return ? target.[[SetPrototypeOf]](proto)
+
+clause sec-reflect-%symbol.tostringtag%
+
+  property Reflect [ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, "Reflect")
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
