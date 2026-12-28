@@ -57,6 +57,7 @@ inductive EarlyRule where
   | mustCover (node : Expr) (nt : Name)
   /-- “If `c`, `rule`” -/
   | when (c : Cond) (rule : EarlyRule)
+
   /-- A rule that is not transcribed yet: whether it finds an error is not known
   (spec 004 FR17). -/
   | untranscribed
@@ -160,6 +161,9 @@ structure Program where
   “the internal slots listed in” a table: `n%"ECMAScript function object"` (§10.2) and
   `n%"built-in function object"` (§10.3). [[Prototype]] and [[Extensible]] come first. -/
   slots : NameMap (List Name) := .leaf
+  /-- The tables that algorithms look something up in, by the ids of the standard: what stands in the
+  column that is looked up, and the value beside it (§12.9.4.2, Table 34). -/
+  tables : NameMap (List (Lit × Lit)) := .leaf
   /-- The well-known symbols (§6.1.5.1); the [[Description]] of each is its name. -/
   symbols : List Name := []
   /-- The well-known intrinsic objects, by name. -/
@@ -205,6 +209,7 @@ def combine (a b : Program) : Except LinkError Program := do
     schemas := ← twice (a.schemas.unionDisjoint b.schemas)
     objects := ← twice (a.objects.unionDisjoint b.objects)
     slots := ← twice (a.slots.unionDisjoint b.slots)
+    tables := ← twice (a.tables.unionDisjoint b.tables)
     symbols := a.symbols ++ b.symbols
     intrinsics := ← twice (a.intrinsics.unionDisjoint b.intrinsics)
     globals := a.globals ++ b.globals

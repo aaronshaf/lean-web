@@ -263,6 +263,10 @@ def createIntrinsics (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : Li
     | _ => badArgs σ
   | _ => badArgs σ
 
+/-- An action that a transcribed clause uses and the machine does not implement yet. -/
+def notYet (name : Name) (_ : Env M) (_ : List (Value M)) (σ : M.Store) (_ : List Ref) : Acted M :=
+  .fail (.unsupported name) σ
+
 /-- The meaning of a step primitive. -/
 def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted M
   | .append => append
@@ -294,6 +298,10 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .setResumption => setResumption
   | .replaceEvaluation => replaceEvaluation
   | .createIntrinsics => createIntrinsics
+  | .zeroBytes => notYet n%"zeroBytes"
+  | .sortByKey => notYet n%"sortByKey"
+  | .resumeTopContext => notYet n%"resumeTopContext"
+  | .discardResources => notYet n%"discardResources"
 
 end Act
 

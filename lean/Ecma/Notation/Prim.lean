@@ -113,6 +113,12 @@ inductive Prim where
   | byteCount
   /-- “each integer i such that `a` ≤ i ≤ `b`, in ascending order” (§6.1.4.1) -/
   | integersFromTo
+  /-- How many elements of the List `a` are `b`: “`a` contains more than one occurrence of `b`”
+  (§15.7.1) -/
+  | occurrences
+  /-- The value beside `b` in the table `a` of the standard, by its id: “the code unit whose numeric
+  value is determined by the |SingleEscapeCharacter| according to Table 34” (§12.9.4.2) -/
+  | tableValue
 
   /- ## Strings and source text (§6.1.4, §11.1) -/
   /-- “the length of `a`”, a String: its number of code units (§6.1.4) -/
@@ -142,8 +148,12 @@ inductive Prim where
   | codePointCountExcluding
   /-- “the code point matched by `a`”, a Parse Node (§12.7.1.2) -/
   | codePoint
-  /-- “the List of code points of `a`”, a sequence of code points (§11.1.2) -/
+  /-- “the List of code points of `a`”, a sequence of code points: “for each code point _cp_ of
+  `a`” (§11.1.2) -/
   | codePoints
+  /-- “the sequence of code points resulting from interpreting each of the 16-bit elements of `a` as a
+  Unicode BMP code point. UTF-16 decoding is not applied to the elements” (§13.2.7.2) -/
+  | codeUnitsAsCodePoints
 
   /- ## Parse Nodes (§5.1.4) -/
   /-- “the |`a`| that is covered by `b`”: `a` a nonterminal, `b` a Parse Node (§5.1.4) -/
@@ -157,6 +167,13 @@ inductive Prim where
   | children
   /-- “the |`a`| containing `b`”: the closest one around the Parse Node `b` (§14.3.1.1) -/
   | enclosing
+  /-- “the |FunctionBody|, |ConciseBody|, or |AsyncConciseBody| that most closely contains `b`”:
+  `a` a List of nonterminals, `b` a Parse Node (§15.10.1) -/
+  | closest
+  /-- “an instance of the production `a` : [empty]”, `a` a nonterminal (§15.7.14) -/
+  | emptyNode
+  /-- “the goal symbol of the syntactic grammar” (§13.1.1) -/
+  | goalSymbol
   /-- “the syntactic production that is being evaluated” (§9.4.2) -/
   | evaluatedNode
 
@@ -242,14 +259,26 @@ inductive Prim where
   | currentRealm
   /-- “the active function object” (§9.4) -/
   | activeFunction
+  /-- “the List of arguments that was passed to this function by [[Call]] or [[Construct]]”
+  (§15.7.14) -/
+  | passedArguments
   /-- “the Agent Record of the surrounding agent” (§9.6) -/
   | agentRecord
+  /-- “Resume the suspended evaluation of `a` using `b` as the result of the operation that suspended
+  it. Let _result_ be the value returned by the resumed computation”: `a` an execution context, `b` a
+  Completion Record, or ~empty~ where nothing waits for it (§27.5.3.3, §27.7.5.2) -/
+  | resume
+  /-- “Resume `a` passing `b`. If `c` is ever resumed again, let _x_ be the Completion Record with
+  which it is resumed”: `a` and `c` execution contexts; the value is _x_ (§27.5.3.7, §27.7.5.3) -/
+  | resumeCaller
 
   /- ## Choices the standard leaves open (§4.2) -/
   /-- “an implementation-defined choice of either `a` or `b`” (§7.1.4.1.3) -/
   | implementationChoice
   /-- “a nondeterministically chosen byte value” (§6.2.9.3) -/
   | anyByte
+  /-- “Choose any such _cell_”: a Record of the List `a` whose [[WeakRefTarget]] is ~empty~ (§9.12) -/
+  | anyEmptyCell
   /-- “Attempt to parse `a` using `b` as the goal symbol, and analyse the parse result for any early
   error conditions”: the Parse Node, or a List of *SyntaxError* objects (§11.1.6) -/
   | parse
@@ -282,6 +311,50 @@ inductive Pred where
   | sameNode
   /-- “`a` is an instance of `b`”: a Parse Node and a grammar symbol (§5.1.4) -/
   | isInstanceOf
+  /-- “any source text is matched by this production”: always, for a Parse Node that exists
+  (§13.2.5.1) -/
+  | productionMatches
+  /-- “this production has a <sub>[`a`]</sub> parameter”: whether the grammar parameter `a` is set for
+  the Parse Node being evaluated (§13.1.1) -/
+  | hasParameter
+  /-- “`a` is some Unicode code point matched by the |`b`| lexical grammar production” (§12.7.1.1) -/
+  | isMatchedBy
+  /-- “`a` is the StringValue of any |ReservedWord| except for `b`”: `b` a List of the exceptions, as
+  source text (§13.1.1) -/
+  | isReservedWord
+  /-- “`a` contains any code points other than `b`”: `b` a List of code points, as source text
+  (§13.2.7.2) -/
+  | hasCodePointsOtherThan
+  /-- “`a` contains any code point more than once” (§13.2.7.2) -/
+  | hasRepeatedCodePoint
+  /-- “the PropertyNameList of `a` contains any duplicate entries for *"__proto__"* and at least two
+  of those entries were obtained from productions of the form PropertyDefinition : PropertyName `:`
+  AssignmentExpression” (§13.2.5.1) -/
+  | hasDuplicateProto
+  /-- “this |ObjectLiteral| is contained within a |Script| that is being parsed for ParseJSON”, or
+  “evaluated” for it (§13.2.5.1, §13.2.5.5) -/
+  | isForParseJSON
+  /-- “the source text containing …  is eval code that is being processed by a direct eval”
+  (§16.1.1) -/
+  | isDirectEval
+  /-- “`a` is nested, directly or indirectly (but not crossing function or `static` initialization
+  block boundaries), within” one of the nonterminals `b` (§14.8.1, §14.9.1) -/
+  | isNestedWithin
+  /-- “`a` is contained within” an instance of one of the nonterminals `b` (§15.10.1) -/
+  | isContainedWithin
+  /-- “`a` is the |FunctionBody| of a |`b`|” (§15.10.1) -/
+  | isBodyOf
+  /-- “The duplicate entries are only bound by FunctionDeclarations”: of the names `a` declares more
+  than once (§14.2.1, §14.12.1) -/
+  | duplicatesAreFunctions
+  /-- “`a` ultimately derives a phrase that, if used in place of |UnaryExpression|, would produce a
+  Syntax Error according to these rules. This rule is recursively applied”: the early errors of
+  `delete`, for what is in the parentheses of `a` (§13.5.1.1) -/
+  | isDeleteError
+  /-- “the PrivateBoundIdentifiers of `a` contains any duplicate entries, unless the name is used once
+  for a getter and once for a setter and in no other entries, and the getter and setter are either
+  both static or both non-static” (§15.7.1) -/
+  | hasPrivateNameConflict
 
   /- ## Objects -/
   /-- “`a` has an own property with key `b`” (§10.1.5.1) -/
@@ -292,6 +365,8 @@ inductive Pred where
   | isAccessorProperty
   /-- “`a` has an `b` internal slot”: `b` is a value that names the slot (§10.1.15) -/
   | hasSlotNamed
+  /-- “`a` has all of the internal slots of a `b` instance” (§14.7.5.10.2.1) -/
+  | hasSlotsOf
   /-- “`a` is a fully populated Property Descriptor”: “either an accessor descriptor or a data
   descriptor”, with “all of the corresponding fields” (§6.2.6) -/
   | isFullyPopulated
@@ -351,6 +426,11 @@ inductive Action where
   | removeFirst
   /-- “Replace `a` in `b` with `c`” (§15.7.14) -/
   | replace
+  /-- “Set all of the bytes of `a` to 0”, a Data Block (§6.2.9.1) -/
+  | zeroBytes
+  /-- “Sort `a` according to the lexicographic order of their [[Key]] field, treating the value of each
+  such field as a sequence of UTF-16 code unit values” (§13.3.10.2) -/
+  | sortByKey
 
   /- ## Objects (§10.1) -/
   /-- “Set `a`'s essential internal methods to the default ordinary object definitions specified in
@@ -411,6 +491,11 @@ inductive Action where
   | removeContext
   /-- “Suspend `a`” (§9.4) -/
   | suspend
+  /-- “Resume the context that is now on the top of the execution context stack as the running execution
+  context” (§16.1.6) -/
+  | resumeTopContext
+  /-- “Discard all resources associated with the current execution context” (§15.10.3) -/
+  | discardResources
   /-- “Perform any necessary implementation-defined initialization of `a`” (§10.3.3) -/
   | initializeContext
   /-- “Set the code evaluation state of `a` such that when evaluation is resumed for that execution

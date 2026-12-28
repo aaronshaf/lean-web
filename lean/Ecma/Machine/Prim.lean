@@ -979,6 +979,10 @@ def implementationChoice (_ : Env M) (args : List (Value M)) (σ : M.Store) : Re
 def dataBlocks (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   .fail (.unsupported n%"Data Block") σ
 
+/-- A primitive that a transcribed clause uses and the machine does not implement yet. -/
+def notYet (name : Name) (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  .fail (.unsupported name) σ
+
 /-- Lowering turns these into calls. -/
 def lowered (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   .fail (.stuck n%"not an expression") σ
@@ -1080,6 +1084,16 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .implementationChoice => implementationChoice
   | .anyByte => dataBlocks
   | .parse => lowered
+  | .occurrences => notYet n%"occurrences"
+  | .tableValue => notYet n%"tableValue"
+  | .codeUnitsAsCodePoints => notYet n%"codeUnitsAsCodePoints"
+  | .closest => notYet n%"closest"
+  | .emptyNode => notYet n%"emptyNode"
+  | .goalSymbol => notYet n%"goalSymbol"
+  | .passedArguments => notYet n%"passedArguments"
+  | .anyEmptyCell => notYet n%"anyEmptyCell"
+  | .resume => notYet n%"resume"
+  | .resumeCaller => notYet n%"resumeCaller"
 
 end Prim
 

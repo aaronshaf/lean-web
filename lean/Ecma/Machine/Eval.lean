@@ -463,6 +463,23 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hostIsBrowser, _ => .ok false
   -- "Optionally, set _F_.[[InitialName]] to _name_" (§10.2.9): every profile does.
   | .implementationDecides, _ => .ok true
+  -- Not implemented yet, each used by a transcribed clause.
+  | .productionMatches, _ => .error (.unsupported n%"productionMatches")
+  | .hasParameter, _ => .error (.unsupported n%"hasParameter")
+  | .isMatchedBy, _ => .error (.unsupported n%"isMatchedBy")
+  | .isReservedWord, _ => .error (.unsupported n%"isReservedWord")
+  | .hasCodePointsOtherThan, _ => .error (.unsupported n%"hasCodePointsOtherThan")
+  | .hasRepeatedCodePoint, _ => .error (.unsupported n%"hasRepeatedCodePoint")
+  | .hasDuplicateProto, _ => .error (.unsupported n%"hasDuplicateProto")
+  | .isForParseJSON, _ => .error (.unsupported n%"isForParseJSON")
+  | .isDirectEval, _ => .error (.unsupported n%"isDirectEval")
+  | .isNestedWithin, _ => .error (.unsupported n%"isNestedWithin")
+  | .isContainedWithin, _ => .error (.unsupported n%"isContainedWithin")
+  | .isBodyOf, _ => .error (.unsupported n%"isBodyOf")
+  | .duplicatesAreFunctions, _ => .error (.unsupported n%"duplicatesAreFunctions")
+  | .isDeleteError, _ => .error (.unsupported n%"isDeleteError")
+  | .hasPrivateNameConflict, _ => .error (.unsupported n%"hasPrivateNameConflict")
+  | .hasSlotsOf, _ => .error (.unsupported n%"hasSlotsOf")
   | _, _ => badTest
 
 /-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.5). On Numbers they are

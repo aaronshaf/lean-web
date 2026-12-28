@@ -288,6 +288,7 @@ inductive Expr where
   | field (e : Expr) (f : Name)
   /-- `_x_[_i_]`, an element of a List, from 0 (§6.2.2). -/
   | index (e : Expr) (i : Expr)
+
   /-- `Op(_a_, _b_)`, an abstract operation (§5.2.2). -/
   | call (alg : Name) (args : List Expr)
   /-- `_env_.HasBinding(_N_)`: the method `m` of the receiver's schema (§5.2.2). -/
