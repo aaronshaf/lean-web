@@ -1,0 +1,295 @@
+import EcmaParse.Lex.Chars
+
+/-!
+# The lexer
+
+`Lexer.longest` runs the engine on source text and finds “the longest possible sequence of code
+points” (§12) that a goal symbol derives. `Lexer.longest_spec` proves that it is.
+-/
+
+namespace EcmaParse
+open Ecma Ecma.Notation
+
+/-- Pair the elements of a list with their numbers, counted from `a`. -/
+def number {α : Type} (a : Nat) : List α → List (Nat × α)
+  | [] => []
+  | e :: es => (a, e) :: number (a + 1) es
+
+theorem mem_number {α : Type} {es : List α} : ∀ {a b : Nat} {e : α},
+    (b, e) ∈ number a es ↔ ∃ k, b = a + k ∧ es[k]? = some e := by
+  induction es with
+  | nil => simp [number]
+  | cons x es ih =>
+    intro a b e
+    simp only [number, List.mem_cons, _root_.Prod.mk.injEq, ih]
+    constructor
+    · rintro (⟨rfl, rfl⟩ | ⟨k, rfl, h⟩)
+      · exact ⟨0, rfl, rfl⟩
+      · exact ⟨k + 1, by omega, by simpa using h⟩
+    · rintro ⟨k, rfl, h⟩
+      cases k with
+      | zero => left; simp at h; exact ⟨rfl, h.symm⟩
+      | succ k => exact .inr ⟨k, by omega, by simpa using h⟩
+
+/-- The code point an element is, when it is a single one. -/
+def Elem.char? : Nat × Elem → Option Nat
+  | (_, .char c) => some c
+  | _ => none
+
+/-- A compiled lexical grammar, with its elements sorted for lookup. -/
+structure Lexer where
+  X : Tables
+  C : CG
+  /-- The single code points among the elements, by code point. -/
+  chars : Tab (List (Nat × Elem))
+  /-- The other elements. -/
+  classes : List (Nat × Elem)
+  U : Unicode
+
+namespace Lexer
+
+/-- The lexer of a compiled grammar. -/
+def ofTables (X : Tables) (C : CG) (U : Unicode) : Lexer where
+  X := X
+  C := C
+  chars := .file Elem.char? (number 0 X.elems)
+  classes := (number 0 X.elems).filter fun e => (Elem.char? e).isNone
+  U := U
+
+/-- What the lexer relies on. -/
+structure Ok (G : Prods) (L : Lexer) : Prop where
+  compiled : compile G .codePoints L.X = some L.C
+  tables : L = ofTables L.X L.C L.U
+  fits : ∀ e ∈ number 0 L.X.elems, ∀ c, Elem.char? e = some c → Tab.fits c = true
+
+variable (L : Lexer)
+
+/-- The elements among a list that hold of `c`, each with the tree `r`. -/
+def classTerms (c : Nat) (r : Raw) : List (Nat × Elem) → List (Nat × Raw)
+  | [] => []
+  | (a, e) :: es => if e.holds L.U c then (a, r) :: classTerms c r es else classTerms c r es
+
+/-- A code point as an input element of the engine. -/
+def tok (c : Ch) : Tok :=
+  let r := .leaf c.start c.stop c.cp
+  ⟨(L.chars.list c.cp).map (fun e => (e.1, r)) ++ L.classTerms c.cp r L.classes⟩
+
+/-- The answer of the check number `c` where the source goes on with `rest`. -/
+def check (rest : List Ch) (c : Nat) (ks : List Raw) : Bool :=
+  match L.X.checks.get? c with
+  | some k => lexHolds L.U rest k ks
+  | none => false
+
+/-- The input of the engine for source text that starts with `cs`. -/
+def input (cs : List Ch) : Input where
+  tok j := (cs[j]?).map L.tok
+  zw j c ks := L.check (cs.drop j) c ks
+
+/-- A match: the engine's state after it, and the source that is left. -/
+structure Match where
+  st : St
+  rest : List Ch
+
+/-- Read on from the state `s`, keeping the last boundary where the instance number `g` is
+complete. -/
+def scan (g : Nat) : List Ch → St → Option Match → Res (Option Match)
+  | [], _, best => .ok best
+  | c :: cs, s, best =>
+    match s.feed L.C (L.tok c) (L.check cs) with
+    | none => .ok best
+    | some (.ok s') =>
+      scan g cs s' (match s'.result g with | some _ => some ⟨s', cs⟩ | none => best)
+    | some .ambiguous => .ambiguous
+    | some .limit => .limit
+
+/-- The longest match of the instance number `g` at the start of `cs`. The state it comes with also
+tells which of `others` match exactly the same text. -/
+def longest (g : Nat) (others : List Nat) (cs : List Ch) : Res (Option Match) :=
+  match St.init L.C (g :: others) (L.check cs) with
+  | .ok s => L.scan g cs s none
+  | .ambiguous => .ambiguous
+  | .limit => .limit
+
+variable {L} {G : Prods}
+
+theorem mem_classTerms {c : Nat} {r r' : Raw} {a : Nat} : ∀ {es : List (Nat × Elem)},
+    (a, r') ∈ L.classTerms c r es ↔ r' = r ∧ ∃ e, (a, e) ∈ es ∧ e.holds L.U c = true := by
+  intro es
+  induction es with
+  | nil => simp [classTerms]
+  | cons x es ih =>
+    obtain ⟨b, e⟩ := x
+    simp only [classTerms]
+    split
+    · rename_i h
+      simp only [List.mem_cons, _root_.Prod.mk.injEq, ih]
+      constructor
+      · rintro (⟨rfl, rfl⟩ | ⟨rfl, e', h₁, h₂⟩)
+        · exact ⟨rfl, e, .inl ⟨rfl, rfl⟩, h⟩
+        · exact ⟨rfl, e', .inr h₁, h₂⟩
+      · rintro ⟨rfl, e', ⟨rfl, rfl⟩ | h₁, h₂⟩
+        · exact .inl ⟨rfl, rfl⟩
+        · exact .inr ⟨rfl, e', h₁, h₂⟩
+    · rename_i h
+      simp only [List.mem_cons, _root_.Prod.mk.injEq, ih]
+      constructor
+      · rintro ⟨rfl, e', h₁, h₂⟩; exact ⟨rfl, e', .inr h₁, h₂⟩
+      · rintro ⟨rfl, e', ⟨rfl, rfl⟩ | h₁, h₂⟩
+        · exact absurd h₂ h
+        · exact ⟨rfl, e', h₁, h₂⟩
+
+theorem holds_char {U : Unicode} {c : Nat} {e : Nat × Elem} {d : Nat} (h : Elem.char? e = some d) :
+    e.2.holds U c = true ↔ d = c := by
+  obtain ⟨a, e⟩ := e
+  cases e <;> simp only [Elem.char?] at h <;> cases h
+  simp only [Elem.holds, Nat.beq_eq]; exact eq_comm
+
+/-- A code point is given with exactly the elements that hold of it. -/
+theorem tok_terms (ok : L.Ok G) (c : Ch) (a : Nat) (r : Raw) : (a, r) ∈ (L.tok c).terms ↔
+    r = .leaf c.start c.stop c.cp ∧ ∃ e, L.X.elems[a]? = some e ∧ e.holds L.U c.cp = true := by
+  have hc : L.chars = .file Elem.char? (number 0 L.X.elems) := by rw [ok.tables]; rfl
+  have hs : L.classes = (number 0 L.X.elems).filter fun e => (Elem.char? e).isNone := by
+    rw [ok.tables]; rfl
+  have num : ∀ a e, (a, e) ∈ number 0 L.X.elems ↔ L.X.elems[a]? = some e := by
+    intro a e; rw [mem_number]
+    constructor
+    · rintro ⟨k, rfl, h⟩; simpa using h
+    · intro h; exact ⟨a, by omega, h⟩
+  simp only [tok, List.mem_append, List.mem_map, mem_classTerms, hc, hs,
+    Tab.mem_file _ _ ok.fits, List.mem_filter, _root_.Prod.mk.injEq]
+  constructor
+  · rintro (⟨e, ⟨h₁, h₂⟩, rfl, rfl⟩ | ⟨rfl, e, ⟨h₁, _⟩, h₂⟩)
+    · exact ⟨rfl, e.2, (num _ _).mp h₁, (holds_char h₂).mpr rfl⟩
+    · exact ⟨rfl, e, (num _ _).mp h₁, h₂⟩
+  · rintro ⟨rfl, e, h₁, h₂⟩
+    cases hd : Elem.char? (a, e) with
+    | none => exact .inr ⟨rfl, e, ⟨(num _ _).mpr h₁, by simp [hd]⟩, h₂⟩
+    | some d =>
+      have := (holds_char (U := L.U) (c := c.cp) hd).mp h₂
+      subst this
+      exact .inl ⟨(a, e), ⟨(num _ _).mpr h₁, hd⟩, rfl, rfl⟩
+
+/-- The engine's input answers as the reading of the source does. -/
+theorem agrees (ok : L.Ok G) (cs : List Ch) : Agrees L.X (lexReading L.U cs) (L.input cs) where
+  elem j a r := by
+    simp only [input, lexReading, Option.map_eq_some_iff]
+    constructor
+    · rintro ⟨k, ⟨c, hc, rfl⟩, hm⟩
+      obtain ⟨rfl, e, he, hh⟩ := (tok_terms ok c a r).mp hm
+      exact ⟨e, he, c, hc, hh, rfl⟩
+    · rintro ⟨e, he, c, hc, hh, rfl⟩
+      exact ⟨_, ⟨c, hc, rfl⟩, (tok_terms ok c a _).mpr ⟨rfl, e, he, hh⟩⟩
+  check j c ks := by
+    simp only [input, lexReading, check]
+    split
+    · rename_i k hk
+      constructor
+      · intro h; exact ⟨k, hk, h⟩
+      · rintro ⟨k', hk', h⟩; rw [hk] at hk'; cases hk'; exact h
+    · rename_i hk
+      constructor
+      · intro h; cases h
+      · rintro ⟨k', hk', _⟩; rw [hk] at hk'; cases hk'
+
+/-- What is known of a match of `g` at the start of `cs`. -/
+structure Match.Right (L : Lexer) (g : Nat) (goals : List Nat) (cs : List Ch) (m : Match) : Prop where
+  right : m.st.Right L.C (L.input cs) goals
+  rest : m.rest = cs.drop m.st.i
+  le : m.st.i ≤ cs.length
+  found : ∃ t, m.st.result g = some t
+
+theorem scan_spec (hC : L.C.Ok) {g : Nat} {goals : List Nat} (hg : g ∈ goals) {cs₀ : List Ch} :
+    ∀ (cs : List Ch) (s : St) (best r : Option Match), L.scan g cs s best = .ok r →
+      s.Right L.C (L.input cs₀) goals → cs = cs₀.drop s.i → s.i ≤ cs₀.length →
+      (∀ m, best = some m → m.Right L g goals cs₀ ∧ m.st.i ≤ s.i ∧
+        ∀ i t, Der L.C (L.input cs₀) g 0 i t → i ≤ s.i → i ≤ m.st.i) →
+      (best = none → ∀ i t, Der L.C (L.input cs₀) g 0 i t → s.i < i) →
+      (∀ m, r = some m → m.Right L g goals cs₀ ∧
+        ∀ i t, Der L.C (L.input cs₀) g 0 i t → i ≤ m.st.i) ∧
+      (r = none → ∀ i t, ¬ Der L.C (L.input cs₀) g 0 i t) := by
+  intro cs
+  -- nothing reaches past a boundary where the next element is refused or missing
+  have stop : ∀ (s : St) (best r : Option Match), .ok best = Res.ok r →
+      (∀ i t, Der L.C (L.input cs₀) g 0 i t → i ≤ s.i) →
+      (∀ m, best = some m → m.Right L g goals cs₀ ∧ m.st.i ≤ s.i ∧
+        ∀ i t, Der L.C (L.input cs₀) g 0 i t → i ≤ s.i → i ≤ m.st.i) →
+      (best = none → ∀ i t, Der L.C (L.input cs₀) g 0 i t → s.i < i) →
+      (∀ m, r = some m → m.Right L g goals cs₀ ∧
+        ∀ i t, Der L.C (L.input cs₀) g 0 i t → i ≤ m.st.i) ∧
+      (r = none → ∀ i t, ¬ Der L.C (L.input cs₀) g 0 i t) := by
+    intro s best r h hs hb hn
+    cases h
+    refine ⟨fun m hm => ⟨(hb m hm).1, fun i t hd => (hb m hm).2.2 i t hd (hs i t hd)⟩,
+      fun he i t hd => ?_⟩
+    have := hs i t hd; have := hn he i t hd; omega
+  induction cs with
+  | nil =>
+    intro s best r h right hcs hle hb hn
+    refine stop s best r h (fun i t hd => right.stuck hC hg hd fun k hk => ?_) hb hn
+    have : cs₀[s.i]? = none := by
+      have := congrArg List.length hcs
+      simp only [List.length_nil, List.length_drop] at this
+      exact List.getElem?_eq_none (by omega)
+    simp [input, this] at hk
+  | cons c cs ih =>
+    intro s best r h right hcs hle hb hn
+    have hc : cs₀[s.i]? = some c := by
+      have := congrArg (·[0]?) hcs
+      simpa using this.symm
+    have hcs' : cs = cs₀.drop (s.i + 1) := by
+      have := congrArg List.tail hcs
+      simpa [List.tail_drop] using this
+    have hk : (L.input cs₀).tok s.i = some (L.tok c) := by simp [input, hc]
+    have hle' : s.i + 1 ≤ cs₀.length := by
+      have := (List.getElem?_eq_some_iff.mp hc).1; omega
+    simp only [scan] at h
+    split at h
+    · rename_i hf
+      exact stop s best r h (fun i t hd => right.stuck hC hg hd fun k hk' => by
+        rw [hk] at hk'; cases hk'; exact ⟨_, hf⟩) hb hn
+    · rename_i s' hf
+      obtain ⟨right', hi⟩ := St.feed_right hC right hk
+        (fun c ks => by simp only [input]; rw [← hcs']) hf
+      refine ih s' _ r h right' (by rw [hi]; exact hcs') (by omega) ?_ ?_
+      · intro m hm
+        split at hm
+        · rename_i t ht
+          cases hm
+          exact ⟨⟨right', by rw [hi]; exact hcs', by simp only; omega, t, ht⟩, Nat.le_refl _,
+            fun i t _ h => h⟩
+        · rename_i ht
+          obtain ⟨h₁, h₂, h₃⟩ := hb m hm
+          refine ⟨h₁, by omega, fun i t hd hi' => ?_⟩
+          by_cases e : i = s'.i
+          · subst e; rw [right'.result_complete hg hd] at ht; cases ht
+          · exact h₃ i t hd (by omega)
+      · intro hm i t hd
+        split at hm
+        · cases hm
+        · rename_i ht
+          have := hn hm i t hd
+          by_cases e : i = s'.i
+          · subst e; rw [right'.result_complete hg hd] at ht; cases ht
+          · omega
+    · cases h
+    · cases h
+
+/-- `longest` finds the longest match of `g`, or that there is none, and the state of a match
+answers for every goal. -/
+theorem longest_spec (hC : L.C.Ok) {g : Nat} {others : List Nat} {cs : List Ch} {r : Option Match}
+    (h : L.longest g others cs = .ok r) :
+    (∀ m, r = some m → m.Right L g (g :: others) cs ∧
+      ∀ i t, Der L.C (L.input cs) g 0 i t → i ≤ m.st.i) ∧
+    (r = none → ∀ i t, ¬ Der L.C (L.input cs) g 0 i t) := by
+  simp only [longest] at h
+  split at h
+  · rename_i s hs
+    obtain ⟨right, hi⟩ := St.init_right (I := L.input cs) hC (fun c ks => by simp [input]) hs
+    refine scan_spec hC List.mem_cons_self cs s none r h right (by simp [hi]) (by omega)
+      (fun m hm => by cases hm) (fun _ i t hd => ?_)
+    have := Engine.Der.lt hC hd; omega
+  · cases h
+  · cases h
+
+end Lexer
+end EcmaParse

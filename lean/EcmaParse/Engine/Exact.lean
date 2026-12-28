@@ -980,5 +980,33 @@ theorem Right.result_complete {s : St} (right : s.Right C I goals) {A : Nat} (hA
   | none => exact absurd hm (find_none hf t)
   | some t' => exact congrArg some ((right.result_sound hA hf).2 t h).symm
 
+/-- An item after some input came through every boundary before it. -/
+theorem _root_.EcmaParse.Item.through {i : Nat} {θ : Thread} (h : Item C I goals i θ) :
+    ∀ j, j < i → ∃ θ' a t rest k, Item C I goals j θ' ∧ θ'.rest = .t a :: rest ∧
+      I.tok j = some k ∧ (a, t) ∈ k.terms := by
+  induction h with
+  | goal => intro j hj; omega
+  | @t i θ a r rest k h hr hk hm ih =>
+    intro j hj
+    by_cases e : j = i
+    · subst e; exact ⟨θ, a, r, rest, k, h, hr, hk, hm⟩
+    · exact ih j (by omega)
+  | e _ _ ih => exact ih
+  | z _ _ _ ih => exact ih
+  | call _ _ _ _ ih => exact ih
+  | tcall _ _ _ _ ih => exact ih
+  | ret _ _ _ _ _ ih _ => exact ih
+
+/-- When the next input element is refused, nothing that a goal derives reaches past here. -/
+theorem Right.stuck (hC : C.Ok) {s : St} (right : s.Right C I goals) {A i : Nat} {t : Raw}
+    (hA : A ∈ goals) (h : Der C I A 0 i t)
+    (hn : ∀ k, I.tok s.i = some k → ∃ zw, feed C s k zw = none) : i ≤ s.i := by
+  obtain ⟨θ, hi, _⟩ := Item.of_der hA h
+  by_cases hlt : s.i < i
+  · obtain ⟨θ', a, t', rest, k, hi', hr, hk, hm⟩ := hi.through s.i hlt
+    obtain ⟨zw, hz⟩ := hn k hk
+    exact absurd (EcmaParse.permits_iff.mpr ⟨θ', rest, hi', hr⟩) ((right.feed_none hC).mp hz a t' hm)
+  · omega
+
 end St
 end EcmaParse
