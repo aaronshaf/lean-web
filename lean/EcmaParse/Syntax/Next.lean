@@ -374,12 +374,12 @@ def NextIs (G : Prods) (P : Parser) (others : List Nat) (g c : Name) (cs : List 
       ∀ n, Longest G P.L.U c' src n → ¬ Separated G P.L.U src n
 
 /-- `any` stays `false` once it is. -/
-theorem next_any {g : Lexer.Goal} : ∀ (f : Nat) {c : Lexer.Goal} {cs : List Ch} {nl nl' any : Bool}
+theorem next_any {g : Lexer.Goal} : ∀ (f : List Ch) {c : Lexer.Goal} {cs : List Ch} {nl nl' any : Bool}
     {src : List Ch} {m : Lexer.Match}, P.next g f c cs nl any = .ok (.tok nl' src m true) → any = true := by
   intro f
   induction f with
-  | zero => intro c cs nl nl' any src m h; simp [next] at h
-  | succ f ih =>
+  | nil => intro c cs nl nl' any src m h; cases cs <;> simp [next] at h
+  | cons _ f ih =>
     intro c cs nl nl' any src m h
     cases cs with
     | nil => simp [next] at h
@@ -402,12 +402,16 @@ theorem next_any {g : Lexer.Goal} : ∀ (f : Nat) {c : Lexer.Goal} {cs : List Ch
       · cases h
 
 theorem next_spec (ok : P.Ok G) {others : List Nat} {gN : Name} {g : Lexer.Goal} (hg : P.LooksFor others gN g) :
-    ∀ (f : Nat) {cN : Name} {c : Lexer.Goal} (_ : P.LooksFor others cN c) {cs : List Ch} {nl any : Bool}
+    ∀ (f : List Ch) {cN : Name} {c : Lexer.Goal} (_ : P.LooksFor others cN c) {cs : List Ch} {nl any : Bool}
       {x : Next}, P.next g f c cs nl any = .ok x → NextIs G P others gN cN cs nl x := by
   intro f
   induction f with
-  | zero => intro cN c _ cs nl any x h; simp [next] at h
-  | succ f ih =>
+  | nil =>
+    intro cN c _ cs nl any x h
+    cases cs with
+    | nil => simp only [next, Res.ok.injEq] at h; subst h; exact ⟨false, cN, .none, by simp⟩
+    | cons => simp [next] at h
+  | cons _ f ih =>
     intro cN c hc cs nl any x h
     cases cs with
     | nil =>
@@ -622,7 +626,7 @@ theorem goesOn_spec (ok : P.Ok G) : ∀ (s : List EcmaParse.Ahead) {others : Lis
               simp only [List.isEmpty_cons, Bool.false_eq_true, ite_false] at h
               split at h
               · rename_i x' hx'
-                have := next_spec ok ok.looks.1 nextFuel ok.looks.1 hx'
+                have := next_spec ok ok.looks.1 _ ok.looks.1 hx'
                 rw [hr] at this
                 exact ih this h
               · cases h
@@ -749,7 +753,7 @@ theorem look_spec (ok : P.Ok G) {g : Name} {c : Lexer.Goal} (hc : P.LooksFor P.d
   simp only [look] at h
   split at h
   · rename_i x' hx
-    have hx := next_spec ok ok.looks.1 nextFuel hc hx
+    have hx := next_spec ok ok.looks.1 _ hc hx
     split at h
     · rename_i held' hh
       simp only [Res.ok.injEq, _root_.Prod.mk.injEq] at h
@@ -761,6 +765,159 @@ theorem look_spec (ok : P.Ok G) {g : Name} {c : Lexer.Goal} (hc : P.LooksFor P.d
     · cases h
   · cases h
   · cases h
+
+/-! ## There is always an answer about what comes next, but for an ambiguous one -/
+
+theorem startsAny_ends {L : Lexer} (ok : L.Ok G) {cs : List Ch} (hl : cs.length < 2 ^ 63) : ∀ gs : List Nat,
+    startsAny L (gs.map fun A => L.goal A []) cs ≠ .limit := by
+  intro gs
+  induction gs with
+  | nil => exact nofun
+  | cons g gs ih =>
+    simp only [List.map_cons, startsAny]
+    split
+    · exact nofun
+    · exact ih
+    · exact nofun
+    · rename_i h; exact absurd h (Lexer.longest_ends ok hl)
+
+theorem next_ends (ok : P.Ok G) {others : List Nat} {gN : Name} {g : Lexer.Goal} (hg : P.LooksFor others gN g) :
+    ∀ (f : List Ch) {cN : Name} {c : Lexer.Goal} (_ : P.LooksFor others cN c) {cs : List Ch} {nl any : Bool},
+      cs.length ≤ f.length → cs.length < 2 ^ 63 → P.next g f c cs nl any ≠ .limit := by
+  intro f
+  induction f with
+  | nil =>
+    intro _ _ _ cs _ _ h _
+    cases cs with
+    | nil => simp [next]
+    | cons => exact absurd h (Nat.not_succ_le_zero _)
+  | cons _ f ih =>
+    intro cN c hc cs nl any hf hl
+    cases cs with
+    | nil => exact nofun
+    | cons y cs =>
+      obtain ⟨C, all, rfl, hC, sub⟩ := hc
+      simp only [next]
+      split
+      · exact nofun
+      · rename_i m hm
+        obtain ⟨right, long⟩ := Lexer.longest_some ok.lexer hC hm
+        -- the element has a code point, so there is less to go
+        have less : m.rest.length < (y :: cs).length := by
+          have := long.1
+          rw [right.rest, List.length_drop]; simp only [List.length_cons]; omega
+        split
+        · exact ih hg (by simp only [List.length_cons] at hf less ⊢; omega) (by omega)
+        · split
+          · have ends := startsAny_ends ok.lexer (cs := m.rest) (by omega) P.ids.afterNumber
+            rw [show P.ids.afterNumber.map (fun A => P.L.goal A []) = P.goals.afterNumber by rw [ok.goals]; rfl] at ends
+            split
+            · exact nofun
+            · exact nofun
+            · exact nofun
+            · rename_i h; exact absurd h ends
+          · exact nofun
+      · exact nofun
+      · rename_i h; exact absurd h (Lexer.longest_ends ok.lexer hl)
+
+/-- What is left after some input elements is a part of the source. -/
+theorem _root_.EcmaParse.Skip.length_le {U : Unicode} {g c c' : Name} {cs cs' : List Ch} {nl : Bool} (h : Skip G U g c cs nl cs' c') :
+    cs'.length ≤ cs.length := by
+  induction h with
+  | none => exact Nat.le_refl _
+  | more _ _ _ ih => rw [List.length_drop] at ih; omega
+
+/-- What `next` found is a part of the source. -/
+theorem NextIs.length_le {others : List Nat} {g c : Name} {cs : List Ch} {nl nl' any : Bool} {s : List Ch} {m : Lexer.Match}
+    (h : NextIs G P others g c cs nl (.tok nl' s m any)) : s.length ≤ cs.length ∧ m.rest.length < s.length := by
+  obtain ⟨b, c', A, goals, hs, _, _, hl, _, _, hm, _⟩ := h
+  have := hl.1
+  have := hm.le
+  refine ⟨hs.length_le, ?_⟩
+  rw [hm.rest, List.length_drop]; omega
+
+theorem goesOn_ends (ok : P.Ok G) : ∀ {s : List EcmaParse.Ahead} {g : Name} {cs : List Ch} {x : Next},
+    Ahead G P P.divTokens g cs x → cs.length < 2 ^ 63 → P.goesOn s x ≠ .limit := by
+  intro s
+  induction s with
+  | nil => intro g cs x _ _; exact nofun
+  | cons a s ih =>
+    intro g cs x hx hl
+    cases a with
+    | noLineTerminator =>
+      simp only [goesOn]
+      split
+      · exact nofun
+      · exact ih hx hl
+    | elem e =>
+      cases e with
+      | word w =>
+        simp only [goesOn]
+        split
+        · rename_i nl src m any
+          split
+          · split
+            · exact nofun
+            · obtain ⟨h₁, h₂⟩ := NextIs.length_le hx
+              have ends := next_ends ok ok.looks.1 m.rest ok.looks.1 (cs := m.rest) (nl := false) (any := true)
+                (Nat.le_refl _) (by omega)
+              split
+              · rename_i hx'
+                exact ih (next_spec ok ok.looks.1 _ ok.looks.1 hx') (by omega)
+              · exact nofun
+              · rename_i h; exact absurd h ends
+          · exact nofun
+        · exact nofun
+      | _ => exact nofun
+
+theorem goesOnAny_ends (ok : P.Ok G) {g : Name} {cs : List Ch} {x : Next} (hx : Ahead G P P.divTokens g cs x)
+    (hl : cs.length < 2 ^ 63) : ∀ ss : List (List EcmaParse.Ahead), P.goesOnAny ss x ≠ .limit := by
+  intro ss
+  induction ss with
+  | nil => exact nofun
+  | cons s ss ih =>
+    simp only [goesOnAny]
+    split
+    · exact nofun
+    · exact ih
+    · exact nofun
+    · rename_i h; exact absurd h (goesOn_ends ok hx hl)
+
+theorem holding_ends (ok : P.Ok G) {g : Name} {cs : List Ch} {x : Next} (hx : Ahead G P P.divTokens g cs x)
+    (hl : cs.length < 2 ^ 63) : ∀ ks : List (Nat × Check), P.holding x ks ≠ .limit := by
+  intro ks
+  induction ks with
+  | nil => exact nofun
+  | cons k ks ih =>
+    obtain ⟨c, k⟩ := k
+    simp only [holding]
+    split
+    · split
+      · split
+        · exact nofun
+        · exact nofun
+        · rename_i h; exact absurd h (goesOn_ends ok hx hl)
+      · split
+        · exact nofun
+        · exact nofun
+        · rename_i h; exact absurd h (goesOnAny_ends ok hx hl _)
+      · exact nofun
+    · exact ih
+
+/-- `look` has an answer where the tables can index the source. -/
+theorem look_ends (ok : P.Ok G) {g : Name} {c : Lexer.Goal} (hc : P.LooksFor P.divTokens g c) {cs : List Ch}
+    (hl : cs.length < 2 ^ 63) : P.look c cs ≠ .limit := by
+  have ends := next_ends ok ok.looks.1 cs hc (cs := cs) (nl := false) (any := true) (Nat.le_refl _) hl
+  simp only [look]
+  split
+  · rename_i x hx
+    have hx := next_spec ok ok.looks.1 _ hc hx
+    split
+    · exact nofun
+    · exact nofun
+    · rename_i h; exact absurd h (holding_ends ok hx hl _)
+  · exact nofun
+  · rename_i h; exact absurd h ends
 
 end Parser
 end EcmaParse

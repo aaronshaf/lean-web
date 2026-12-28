@@ -1,5 +1,6 @@
 import Lean.Elab.Command
 import Lean.Meta.Eval
+import EcmaParse.Engine.Twice
 import EcmaParse.Grammar.Check
 import EcmaParse.Grammar.Discover
 import EcmaParse.Lex.Pattern
@@ -57,6 +58,7 @@ deriving instance ToExpr for Thread
 deriving instance ToExpr for Lexer.Goal
 deriving instance ToExpr for Lexer.Asked
 deriving instance ToExpr for Goals
+deriving instance ToExpr for Twice
 
 /-- A numeral of data is a literal of the kernel, without the instance that `toExpr` puts around it: a
 grammar has a hundred thousand of them. -/

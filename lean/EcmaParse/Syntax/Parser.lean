@@ -196,11 +196,13 @@ def startsAny (L : Lexer) : List Lexer.Goal → List Ch → Res Bool
     | .limit => .limit
 
 /-- Go to the next token. The goal symbol is `c` for the first input element and `g` for the ones
-after it. `any` tells whether every goal symbol reads what came before `cs` alike. -/
-def next (g : Lexer.Goal) : Nat → Lexer.Goal → List Ch → (nl any : Bool) → Res Next
-  | 0, _, _, _, _ => .limit
-  | _ + 1, _, [], nl, _ => .ok (.fin nl)
-  | f + 1, c, x :: cs, nl, any =>
+after it. `any` tells whether every goal symbol reads what came before `cs` alike. Every input element has a code
+point, so as many steps as `cs` has code points are enough (`next_ends`): the first argument is the fuel, and `cs`
+itself will do. -/
+def next (g : Lexer.Goal) : List Ch → Lexer.Goal → List Ch → (nl any : Bool) → Res Next
+  | _, _, [], nl, _ => .ok (.fin nl)
+  | [], _, _ :: _, _, _ => .limit
+  | _ :: f, c, x :: cs, nl, any =>
     match P.L.longest c (x :: cs) with
     | .ok none => .ok (.bad (x :: cs))
     | .ok (some m) =>
@@ -217,9 +219,6 @@ def next (g : Lexer.Goal) : Nat → Lexer.Goal → List Ch → (nl any : Bool) �
     | .ambiguous => .ambiguous
     | .limit => .limit
 
-/-- Fuel for going to the next token. -/
-def nextFuel : Nat := 2 ^ 30
-
 /-- Does the source go on with a sequence of tokens, the first of which is `x`? -/
 def goesOn : List Ahead → Next → Res Bool
   | [], _ => .ok true
@@ -233,7 +232,7 @@ def goesOn : List Ahead → Next → Res Bool
       if (Token.source src m.st.i).text = w then
         if s.isEmpty then .ok true
         else
-          match P.next P.goals.div nextFuel P.goals.div m.rest false true with
+          match P.next P.goals.div m.rest P.goals.div m.rest false true with
           | .ok x => goesOn s x
           | .ambiguous => .ambiguous
           | .limit => .limit
@@ -274,7 +273,7 @@ def holding (x : Next) : List (Nat × Check) → Res (List Nat)
 /-- What the source goes on with where it is `rest`, and the numbers of the restrictions that hold
 there. `c` is the goal symbol of the first input element. -/
 def look (c : Lexer.Goal) (rest : List Ch) : Res (Next × List Nat) :=
-  match P.next P.goals.div nextFuel c rest false true with
+  match P.next P.goals.div rest c rest false true with
   | .ok x =>
     match P.holding x P.checks with
     | .ok held => .ok (x, held)
@@ -333,7 +332,7 @@ def nextToken (start : Bool) (w : Work) : Res Next :=
   match w.ahead with
   | .tok _ _ _ true => .ok w.ahead
   | _ =>
-    let read g := P.next g nextFuel (P.firstGoalOf start w g) w.rest false true
+    let read g := P.next g w.rest (P.firstGoalOf start w g) w.rest false true
     match P.regExp.any (w.st.permits P.C), P.tail.any (w.st.permits P.C) with
     | true, true => read P.goals.regExpOrTail
     | true, false => read P.goals.regExp

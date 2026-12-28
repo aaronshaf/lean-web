@@ -4,9 +4,9 @@ import EcmaParse.Syntax.Next
 # The parser is right
 
 `Parse.sound`: a tree that the parser returns is the parse of the source, and the only one.
-`Parse.complete`: when the source has a parse, the parser returns it, or stops with `ambiguous` or
-`limit`; when it reports a syntax error there is none. No assumption about the grammar is made
-beyond what `Parser.Ok` checks of the compiled tables.
+`Parse.refuses`: when it reports a syntax error there is none. (`Parse.complete`, in `Ends.lean`: when
+the source has a parse, the parser returns it, or stops with `ambiguous`.) No assumption about the grammar
+is made beyond what `Parser.Ok` checks of the compiled tables.
 -/
 
 namespace EcmaParse
@@ -466,7 +466,7 @@ theorem nextToken_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : Li
       (sub _ (mem_readable.mpr ⟨e, he, fun hm => hs _ hm hp, rfl⟩)) t).mpr hd
   -- reading under a goal symbol
   have read : ∀ {gN : Name} {g : Lexer.Goal} {skip : List Nat}, P.LooksFor (readable P.toks skip) gN g →
-      P.next g nextFuel (P.firstGoalOf (startsScript nt) w g) w.rest false true = .ok x →
+      P.next g w.rest (P.firstGoalOf (startsScript nt) w g) w.rest false true = .ok x →
       NextIs G P (readable P.toks skip) gN (firstGoal nt ts.length gN) (restAt src ts ts.length) false x := by
     intro gN g skip hg hx
     have hc : P.LooksFor (readable P.toks skip) (firstGoal nt ts.length gN)
@@ -475,7 +475,7 @@ theorem nextToken_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : Li
       rw [firstGoalOf, h.isEmpty, this]
       exact ok.first nt _ hg fun _ => readable_all
     rw [← h.rest]
-    exact next_spec ok hg nextFuel hc hx
+    exact next_spec ok hg _ hc hx
   have none : ∀ {as : List Nat}, ¬ as.any (w.st.permits P.C) = true → ∀ a ∈ as, ¬ w.st.permits P.C a = true :=
     fun h a ha hp => h (List.any_eq_true.mpr ⟨a, ha, hp⟩)
   have ahead := h.ahead
@@ -661,6 +661,16 @@ theorem Answers.step {U : Unicode} {ts : List Token} {k : Token} {o : Outcome}
   | ambiguous => trivial
   | limit => trivial
 
+/-- `tokenTerms` gives what the token is that `nextToken` found. -/
+theorem token_gives (ok : P.Ok G) {ts : List Token} {w : Work} (h : Right G P (start nt) A src ts w) {s : List Ch} {m : Lexer.Match}
+    {g' : Nat} {goals : List Nat} (hm : m.Right P.L g' goals s) (all : ∀ e ∈ P.toks, w.st.permits P.C e.id = true →
+      ∀ nt' t, P.L.Named nt' e.nt → LexDerives G P.L.U nt' s m.st.i t → m.st.result e.nt = some t) :
+    Engine.Gives P.C (inputOf G P (start nt) src (ts ++ [.source s m.st.i])) [A] ts.length (P.tokenTerms P.toks s m.st) :=
+  tokenTerms_gives ok (fun a t => term_last) (fun _ he => he) (fun _ _ => hm.right.has_iff)
+    (fun _ _ _ hN t ht => (Lexer.lexDerives_iff ok.lexer hN).mpr (hm.right.result_der ht))
+    (fun e he hp nt' hN t hd => ⟨he, all e he
+      (((h.snoc ok _).permits_iff ok.engine e.id).mpr (by rw [h.i]; exact hp)) nt' t hN hd⟩)
+
 theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
     ∀ (f : Nat) {ts : List Token} {w : Work}, Right G P (start nt) A src ts w → Reads G P.L.U nt mask src ts →
       Answers G P.L.U nt mask src ts (P.loop A (startsScript nt) f w) := by
@@ -763,11 +773,7 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
         rcases hr₁.next hp with rfl | ⟨k, hk, _⟩
         · exact more hf
         · exact none k hk
-      obtain ⟨p₁, p₂⟩ := push_spec ok hA h (k := .source s m.st.i)
-        (tokenTerms_gives ok (fun a t => term_last) (fun _ he => he) (fun _ _ => hm.right.has_iff)
-          (fun _ _ _ hN t ht => (Lexer.lexDerives_iff ok.lexer hN).mpr (hm.right.result_der ht))
-          (fun e he hp nt' hN t hd => ⟨he, all _ _ _ _ rfl e he
-            (((h.snoc ok _).permits_iff ok.engine e.id).mpr (by rw [h.i]; exact hp)) nt' t hN hd⟩))
+      obtain ⟨p₁, p₂⟩ := push_spec ok hA h (k := .source s m.st.i) (token_gives ok h hm (all _ _ _ _ rfl))
       split
       · -- it is allowed
         rename_i w' hw
@@ -894,39 +900,30 @@ theorem run_spec (ok : P.Ok G) {o : Outcome} (h : P.run nt mask src = some o) :
 
 end Parser
 
+/-- What is asked of a function that parses: a tree that it returns is the parse of the source, and the only one. -/
+def Parse.Sound (G : Prods) (U : Unicode) (run : Name → Nat → List Ch → Option Outcome) : Prop :=
+  ∀ {nt : Name} {mask : Nat} {src : List Ch} {ts : List Token} {t : Raw}, run nt mask src = some (.tree ts t) →
+    IsParse G U nt mask src ts t ∧ ∀ ts' t', IsParse G U nt mask src ts' t' → ts' = ts ∧ t' = t
+
+/-- And: a source for which it reports a syntax error has no parse. -/
+def Parse.Refuses (G : Prods) (U : Unicode) (run : Name → Nat → List Ch → Option Outcome) : Prop :=
+  ∀ {nt : Name} {mask n : Nat} {src : List Ch}, run nt mask src = some (.syntaxError n) → ∀ ts t, ¬ IsParse G U nt mask src ts t
+
+/-- And: a source of less than 2 ^ 62 code points that has a parse as one of the goal symbols `goals` gets it, unless a nonterminal
+has two derivations over the same text. -/
+def Parse.Complete (G : Prods) (U : Unicode) (goals : Name → Nat → Prop) (run : Name → Nat → List Ch → Option Outcome) : Prop :=
+  ∀ {nt : Name} {mask : Nat} {src : List Ch} {ts : List Token} {t : Raw}, IsParse G U nt mask src ts t → goals nt mask →
+    src.length < 2 ^ 62 → run nt mask src = some (.tree ts t) ∨ run nt mask src = some .ambiguous
+
 /-- spec 015 FR2, FR15: a tree that the parser returns is the parse of the source, and the only one. -/
-theorem Parse.sound {G : Prods} {P : Parser} (ok : P.Ok G) {nt : Name} {mask : Nat}
-    {src : List Ch} {ts : List Token} {t : Raw} (h : P.run nt mask src = some (.tree ts t)) :
-    IsParse G P.L.U nt mask src ts t ∧
-      ∀ ts' t', IsParse G P.L.U nt mask src ts' t' → ts' = ts ∧ t' = t := by
+theorem Parse.sound {G : Prods} {P : Parser} (ok : P.Ok G) : Parse.Sound G P.L.U P.run := by
+  intro nt mask src ts t h
   obtain ⟨h₁, h₂⟩ := Parser.run_spec ok h
   exact ⟨Parser.parseFrom_nil.mp h₁, fun ts' t' h => h₂ ts' t' (Parser.parseFrom_nil.mpr h)⟩
 
 /-- spec 015 FR2: when the parser reports a syntax error, the source has no parse. -/
-theorem Parse.refuses {G : Prods} {P : Parser} (ok : P.Ok G) {nt : Name} {mask n : Nat}
-    {src : List Ch} (h : P.run nt mask src = some (.syntaxError n)) :
-    ∀ ts t, ¬ IsParse G P.L.U nt mask src ts t :=
-  fun ts t h' => Parser.run_spec ok h ts t (Parser.parseFrom_nil.mpr h')
-
-/-- spec 015 FR3: when the source has a parse, the parser returns it, unless it stops with `ambiguous` or
-`limit`. -/
-theorem Parse.complete {G : Prods} {P : Parser} (ok : P.Ok G) {nt : Name} {mask : Nat}
-    {src : List Ch} {ts : List Token} {t : Raw} (h : IsParse G P.L.U nt mask src ts t)
-    (goal : (P.X.instId nt mask).isSome = true) :
-    P.run nt mask src = some (.tree ts t) ∨ P.run nt mask src = some .ambiguous ∨
-      P.run nt mask src = some .limit := by
-  cases ho : P.run nt mask src with
-  | none =>
-    simp only [Parser.run] at ho
-    split at ho
-    · rename_i hn; rw [hn] at goal; cases goal
-    · cases ho
-  | some o =>
-    cases o with
-    | tree ts' t' =>
-      obtain ⟨rfl, rfl⟩ := (Parse.sound ok ho).2 ts t h; exact .inl rfl
-    | syntaxError n => exact absurd h (Parse.refuses ok ho ts t)
-    | ambiguous => exact .inr (.inl rfl)
-    | limit => exact .inr (.inr rfl)
+theorem Parse.refuses {G : Prods} {P : Parser} (ok : P.Ok G) : Parse.Refuses G P.L.U P.run := by
+  intro nt mask n src h ts t h'
+  exact Parser.run_spec ok h ts t (Parser.parseFrom_nil.mpr h')
 
 end EcmaParse

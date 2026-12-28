@@ -1,5 +1,6 @@
 import EcmaParse.Es2026.Parser
 import EcmaParse.Syntax.Edition
+import EcmaParse.Syntax.Ends
 import EcmaParse.Syntax.Goals
 
 /-!
@@ -7,7 +8,7 @@ import EcmaParse.Syntax.Goals
 -/
 
 namespace EcmaParse.Es2026
-open Ecma.Notation
+open Ecma Ecma.Notation
 
 /-- spec 015 FR1 (§5.1.5.7): the goal symbol does not matter to a lookahead restriction. -/
 theorem goals_agree : goalsAgree syntactic.tables.checks = true := by decide +kernel
@@ -24,6 +25,13 @@ theorem semicolons_never_inserted :
     semicolonsOf Ecma.Gen.Es2026.productions n%"LexicalDeclaration" =
       [.never, .free, .never, .free, .never, .free, .never, .free] := by
   decide +kernel
+
+/-- What can end or begin with an inserted semicolon, for `semicolons_ok`. -/
+hint semicolons := Twice.of source
+
+/-- spec 015 FR3, FR4, FR17 (§12.10.1): where a semicolon may follow a semicolon that was inserted, a `}` may follow it too. So no second
+one is inserted there, and the parser goes on. -/
+theorem semicolons_ok : semicolons.For source := .of_check ok (by decide +kernel)
 
 /-- spec 015 FR1, FR9, FR11: the parser knows every goal symbol that the program parses with, so no run stops because one
 of them is not compiled. -/

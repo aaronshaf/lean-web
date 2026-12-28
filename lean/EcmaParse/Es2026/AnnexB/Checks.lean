@@ -1,11 +1,12 @@
 import EcmaParse.Es2026.AnnexB.Parser
 import EcmaParse.Syntax.Edition
+import EcmaParse.Syntax.Ends
 import EcmaParse.Syntax.Goals
 
 /-! # What the definitions of the parser with Annex B assume, of the grammar and of the program -/
 
 namespace EcmaParse.Es2026.AnnexB
-open Ecma.Notation
+open Ecma Ecma.Notation
 
 /-- spec 015 FR1 (§5.1.5.7): the goal symbol does not matter to a lookahead restriction. -/
 theorem goals_agree : goalsAgree syntactic.tables.checks = true := by decide +kernel
@@ -18,6 +19,12 @@ theorem semicolons_never_inserted :
       decide (semicolonsOf Ecma.Gen.Es2026.AnnexB.productions nt =
         semicolonsOf Ecma.Gen.Es2026.productions nt)) = true := by
   decide +kernel
+
+/-- What can end or begin with an inserted semicolon, for `semicolons_ok`. -/
+hint semicolons := Twice.of source
+
+/-- spec 015 FR3, FR4, FR17 (§12.10.1): no semicolon is inserted twice at one place with the annex either. -/
+theorem semicolons_ok : semicolons.For source := .of_check ok (by decide +kernel)
 
 /-- spec 015 FR1, FR9, FR11: the parser knows every goal symbol that the program parses with, so no run stops because one
 of them is not compiled. -/
