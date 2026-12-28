@@ -49,7 +49,6 @@ sec-debugger-statement-runtime-semantics-evaluation: implementation operation De
 sec-debugger-statement-runtime-semantics-evaluation: implementation operation RunDebugger(): ~unused~
 sec-debugger-statement-runtime-semantics-evaluation: implementation operation DebuggerCompletion(): Completion Record
 sec-weakref-host-hooks: host operation HostReportCleanupError(error: throw): ~unused~
-sec-sortindexedproperties: implementation operation SortItems(items: List of language value, SortCompare: Abstract Closure): normal(~unused~) | throw
 
 [unnamed]
 # Operations that a meaning calls although the words do not name them, and what the words say instead.
@@ -2255,6 +2254,253 @@ clause sec-%typedarray%.prototype.tolocalestring
         set R = #stringConcat(R, S)
       set k = k + 1
     return R
+
+# How V8 sorts (§23.1.3.30.1): the standard leaves the sequence of comparisons to the implementation, and a comparator
+# with side effects can see it. It is TimSort: runs that are in order already are found, or made by inserting, and merged,
+# with leaps where one of the two wins again and again. Fewer than 8 values are inserted one by one, and the values of a
+# TypedArray are sorted by halves. *undefined* is last without a comparison.
+
+[operations]
+clause sec-sortindexedproperties
+
+  implementation operation SortItems(items: List of language value, SortCompare: Abstract Closure): normal(~unused~) | throw
+    let sorted = all x in items satisfying (x is not undefined)
+    if #isSortingTypedArray() then
+      set sorted = ? SortHalves(sorted, SortCompare)
+    else if #listLength(sorted) < 8 then
+      let run = « »
+      perform ? InsertEach(run, sorted, SortCompare)
+      set sorted = run
+    else
+      set sorted = ? SortRuns(sorted, SortCompare)
+    let i = 0
+    while i < #listLength(items)
+      if i < #listLength(sorted) then set items[i] = sorted[i] else set items[i] = undefined
+      set i = i + 1
+    return ~unused~
+
+  operation SortHalves(values: List of language value, SortCompare: Abstract Closure): normal(List of language value) | throw
+    let middle = #floor(#listLength(values) / 2)
+    let left = #listPrefix(values, middle)
+    let right = #listFrom(values, middle)
+    if #listLength(left) > 1 then set left = ? SortHalves(left, SortCompare)
+    if #listLength(right) > 1 then set right = ? SortHalves(right, SortCompare)
+    let merged = « »
+    let i = 0
+    let j = 0
+    while i < #listLength(left) and j < #listLength(right)
+      let order = ? SortCompare.(left[i], right[j])
+      if order > +0𝔽 then
+        #append(right[j], merged)
+        set j = j + 1
+      else
+        #append(left[i], merged)
+        set i = i + 1
+    return #listConcat(merged, #listFrom(left, i), #listFrom(right, j))
+
+  operation InsertEach(run: List of language value, values: List of language value, SortCompare: Abstract Closure): normal(~unused~) | throw
+    for each x in values
+      let low = 0
+      let high = #listLength(run)
+      while low < high
+        let middle = low + #floor((high - low) / 2)
+        let order = ? SortCompare.(x, run[middle])
+        if order < +0𝔽 then set high = middle else set low = middle + 1
+      #insertAt(x, run, low)
+    return ~unused~
+
+  operation SortRuns(values: List of language value, SortCompare: Abstract Closure): normal(List of language value) | throw
+    let shortest = #listLength(values)
+    let isUneven = 0
+    while shortest >= 64
+      if not #isEven(shortest) then set isUneven = 1
+      set shortest = #floor(shortest / 2)
+    set shortest = shortest + isUneven
+    let state = Record { [[Runs]]: « », [[LeapAfter]]: 7 }
+    let rest = values
+    while #listLength(rest) > 0
+      let run = ? FirstRun(rest, SortCompare)
+      let length = #listLength(run)
+      if length < shortest then
+        perform ? InsertEach(run, #listFrom(#listPrefix(rest, #min(shortest, #listLength(rest))), length), SortCompare)
+      set rest = #listFrom(rest, #listLength(run))
+      #append(run, state.[[Runs]])
+      perform ? MergeRuns(state, false, SortCompare)
+    perform ? MergeRuns(state, true, SortCompare)
+    return state.[[Runs]][0]
+
+  operation FirstRun(values: nonempty List of language value, SortCompare: Abstract Closure): normal(List of language value) | throw
+    let run = « values[0] »
+    if #listLength(values) = 1 then return run
+    let first = ? SortCompare.(values[1], values[0])
+    if first < +0𝔽 then let isDescending = true else let isDescending = false
+    #append(values[1], run)
+    let i = 2
+    let isInOrder = true
+    while i < #listLength(values) and isInOrder is true
+      let order = ? SortCompare.(values[i], values[i - 1])
+      if order < +0𝔽 then set isInOrder = isDescending
+      else if isDescending is true then set isInOrder = false
+      if isInOrder is true then
+        #append(values[i], run)
+        set i = i + 1
+    if isDescending is true then return #reverse(run)
+    return run
+
+  operation MergeRuns(state: Record, all: Boolean, SortCompare: Abstract Closure): normal(~unused~) | throw
+    let runs = state.[[Runs]]
+    while #listLength(runs) > 1
+      let n = #listLength(runs) - 2
+      let before = 0
+      if n > 0 then set before = #listLength(runs[n - 1])
+      let last = #listLength(runs[n + 1])
+      if all is false then
+        let isKept = true
+        if #listLength(runs[n]) <= last then set isKept = false
+        if n > 0 and before <= #listLength(runs[n]) + last then set isKept = false
+        if n > 1 and #listLength(runs[n - 2]) <= before + #listLength(runs[n]) then set isKept = false
+        if isKept is true then return ~unused~
+      if n > 0 and before < last then set n = n - 1
+      let merged = ? MergeTwo(state, runs[n], runs[n + 1], SortCompare)
+      set runs = #listConcat(#listPrefix(runs, n), « merged », #listFrom(runs, n + 2))
+      set state.[[Runs]] = runs
+    return ~unused~
+
+  operation MergeTwo(state: Record, A: nonempty List of language value, B: nonempty List of language value, SortCompare: Abstract Closure): normal(List of language value) | throw
+    let i = ? Leap(A, 0, #listLength(A), B[0], 0, true, SortCompare)
+    if i = #listLength(A) then return #listConcat(A, B)
+    let left = #listFrom(A, i)
+    let j = ? Leap(B, 0, #listLength(B), left[#listLength(left) - 1], #listLength(B) - 1, false, SortCompare)
+    if j = 0 then return #listConcat(A, B)
+    let right = #listPrefix(B, j)
+    if #listLength(left) <= #listLength(right) then let merged = ? MergeUp(state, left, right, SortCompare)
+    else let merged = ? MergeDown(state, left, right, SortCompare)
+    return #listConcat(#listPrefix(A, i), merged, #listFrom(B, j))
+
+  operation Leap(xs: List of language value, base: nonnegative integer, length: positive integer, key: language value, hint: nonnegative integer, isAfterEqual: Boolean, SortCompare: Abstract Closure): normal(nonnegative integer) | throw
+    let last = 0
+    let offset = 1
+    let isBefore = ? ComesBefore(xs[base + hint], key, isAfterEqual, SortCompare)
+    if isBefore is true then
+      let most = length - hint
+      while offset < most and isBefore is true
+        set isBefore = ? ComesBefore(xs[base + hint + offset], key, isAfterEqual, SortCompare)
+        if isBefore is true then
+          set last = offset
+          set offset = offset * 2 + 1
+      let low = hint + last + 1
+      let high = hint + #min(offset, most)
+    else
+      let most = hint + 1
+      while offset < most and isBefore is false
+        set isBefore = ? ComesBefore(xs[base + hint - offset], key, isAfterEqual, SortCompare)
+        if isBefore is false then
+          set last = offset
+          set offset = offset * 2 + 1
+      let low = hint - #min(offset, most) + 1
+      let high = hint - last
+    while low < high
+      let middle = low + #floor((high - low) / 2)
+      let isMiddleBefore = ? ComesBefore(xs[base + middle], key, isAfterEqual, SortCompare)
+      if isMiddleBefore is true then set low = middle + 1 else set high = middle
+    return high
+
+  operation ComesBefore(x: language value, key: language value, isAfterEqual: Boolean, SortCompare: Abstract Closure): normal(Boolean) | throw
+    if isAfterEqual is true then
+      let order = ? SortCompare.(key, x)
+      if order < +0𝔽 then return false
+      return true
+    let order = ? SortCompare.(x, key)
+    if order < +0𝔽 then return true
+    return false
+
+  operation MergeUp(state: Record, A: nonempty List of language value, B: nonempty List of language value, SortCompare: Abstract Closure): normal(List of language value) | throw
+    let merged = « B[0] »
+    let i = 0
+    let j = 1
+    let a = #listLength(A)
+    let b = #listLength(B) - 1
+    let leapAfter = state.[[LeapAfter]]
+    while a > 1 and b > 0
+      let winsA = 0
+      let winsB = 0
+      while a > 1 and b > 0 and winsA < leapAfter and winsB < leapAfter
+        let order = ? SortCompare.(B[j], A[i])
+        if order < +0𝔽 then
+          #append(B[j], merged)
+          set j = j + 1; set b = b - 1
+          set winsB = winsB + 1; set winsA = 0
+        else
+          #append(A[i], merged)
+          set i = i + 1; set a = a - 1
+          set winsA = winsA + 1; set winsB = 0
+      set leapAfter = leapAfter + 1
+      let isFirst = true
+      while a > 1 and b > 0 and (isFirst is true or winsA >= 7 or winsB >= 7)
+        set isFirst = false
+        set leapAfter = #max(1, leapAfter - 1)
+        set state.[[LeapAfter]] = leapAfter
+        set winsA = ? Leap(A, i, a, B[j], 0, true, SortCompare)
+        #appendAll(#listPrefix(#listFrom(A, i), winsA), merged)
+        set i = i + winsA; set a = a - winsA
+        if a > 1 then
+          #append(B[j], merged)
+          set j = j + 1; set b = b - 1
+          if b > 0 then
+            set winsB = ? Leap(B, j, b, A[i], 0, false, SortCompare)
+            #appendAll(#listPrefix(#listFrom(B, j), winsB), merged)
+            set j = j + winsB; set b = b - winsB
+            if b > 0 then
+              #append(A[i], merged)
+              set i = i + 1; set a = a - 1
+      if a > 1 and b > 0 then
+        set leapAfter = leapAfter + 1
+        set state.[[LeapAfter]] = leapAfter
+    return #listConcat(merged, #listFrom(B, j), #listFrom(A, i))
+
+  operation MergeDown(state: Record, A: nonempty List of language value, B: nonempty List of language value, SortCompare: Abstract Closure): normal(List of language value) | throw
+    let a = #listLength(A) - 1
+    let b = #listLength(B)
+    let merged = « A[a] »
+    let leapAfter = state.[[LeapAfter]]
+    while a > 0 and b > 1
+      let winsA = 0
+      let winsB = 0
+      while a > 0 and b > 1 and winsA < leapAfter and winsB < leapAfter
+        let order = ? SortCompare.(B[b - 1], A[a - 1])
+        if order < +0𝔽 then
+          #append(A[a - 1], merged)
+          set a = a - 1
+          set winsA = winsA + 1; set winsB = 0
+        else
+          #append(B[b - 1], merged)
+          set b = b - 1
+          set winsB = winsB + 1; set winsA = 0
+      set leapAfter = leapAfter + 1
+      let isFirst = true
+      while a > 0 and b > 1 and (isFirst is true or winsA >= 7 or winsB >= 7)
+        set isFirst = false
+        set leapAfter = #max(1, leapAfter - 1)
+        set state.[[LeapAfter]] = leapAfter
+        let k = ? Leap(A, 0, a, B[b - 1], a - 1, true, SortCompare)
+        set winsA = a - k
+        #appendAll(#reverse(#listFrom(#listPrefix(A, a), k)), merged)
+        set a = k
+        if a > 0 then
+          #append(B[b - 1], merged)
+          set b = b - 1
+          if b > 1 then
+            set k = ? Leap(B, 0, b, A[a - 1], b - 1, false, SortCompare)
+            set winsB = b - k
+            #appendAll(#reverse(#listFrom(#listPrefix(B, b), k)), merged)
+            set b = k
+            if b > 1 then
+              #append(A[a - 1], merged)
+              set a = a - 1
+      if a > 0 and b > 1 then
+        set leapAfter = leapAfter + 1
+        set state.[[LeapAfter]] = leapAfter
+    return #listConcat(#listPrefix(B, b), #listPrefix(A, a), #reverse(merged))
 
 [fact]
 constructor(%_TypedArray_%)

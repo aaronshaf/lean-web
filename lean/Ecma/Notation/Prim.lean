@@ -618,6 +618,9 @@ inductive Pred where
   /-- “this |ObjectLiteral| is contained within a |Script| that is being parsed for ParseJSON”, or
   “evaluated” for it (§13.2.5.1, §13.2.5.5) -/
   | isForParseJSON
+  /-- The List that is being sorted has the elements of a TypedArray: SortIndexedProperties (§23.1.3.30.1) was called by
+  %TypedArray%.prototype.sort (§23.2.3.29) or %TypedArray%.prototype.toSorted (§23.2.3.33) -/
+  | isSortingTypedArray
   /-- “the source text containing …  is eval code that is being processed by a direct eval”
   (§16.1.1) -/
   | isDirectEval

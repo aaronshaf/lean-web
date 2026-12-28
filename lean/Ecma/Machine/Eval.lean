@@ -416,6 +416,15 @@ def isRunning (alg : AlgId) : List (Frame M.toSorts) → Bool
     | false => isRunning alg fs
   | .resumed .. :: fs => isRunning alg fs
 
+/-- Whether the innermost call of SortIndexedProperties was made by a function of the TypedArrays. -/
+def isSortingTypedArray : List (Frame M.toSorts) → Bool
+  | [] => false
+  | f :: fs => match f, fs with
+    | .alg id .., .alg caller .. :: _ => match Nat.beq id n%"SortIndexedProperties" with
+      | true => Nat.beq caller n%"%TypedArray.prototype.sort%" || Nat.beq caller n%"%TypedArray.prototype.toSorted%"
+      | false => isSortingTypedArray fs
+    | _, _ => isSortingTypedArray fs
+
 /-- The meaning of each `Ecma.Notation.Pred`: its constructor quotes the sentence. -/
 def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fault Bool
   | .isFinite, [.num x] => match M.numView x with
@@ -496,6 +505,7 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
     | none => badTest
   -- The text of JSON has no functions, so nothing else runs while it is parsed and evaluated (§25.5.1.1).
   | .isForParseJSON, [] => .ok (isRunning n%"ParseJSON" E.callers)
+  | .isSortingTypedArray, [] => .ok (isSortingTypedArray E.callers)
   | .isDirectEval, [] => .ok (isDirectEval E.prog E.callers)
   | .isNestedWithin, [.node t n, .list r] => aroundIsAny σ t n r ParseNode.nestedWithin
   | .isContainedWithin, [.node t n, .list r] =>
