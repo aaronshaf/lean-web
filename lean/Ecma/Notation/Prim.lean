@@ -1,0 +1,355 @@
+import Ecma.Notation.Name
+
+/-!
+# Primitives of the notation
+
+The operations the algorithms use that no algorithm of the standard defines: arithmetic on
+mathematical values, Lists, Strings, the storage of properties and bindings, the execution context
+stack. Each constructor quotes the sentence it stands for and its clause; `a`, `b`, … are its
+arguments in order. The machine gives them their meaning (spec 011 FR2).
+
+There are three kinds: `Prim` gives a value, `Pred` is true or false, `Action` is a step. The lists
+grow with the transcription; a phrase of the standard is never free text in an algorithm.
+-/
+
+namespace Ecma.Notation
+
+/-- Primitives that give a value. -/
+inductive Prim where
+  /- ## Numeric values (§5.2.6): the operators apply to mathematical values, Numbers or BigInts, “as
+  determined by the type of the operands”. -/
+  /-- “`a` + `b`” (§5.2.6) -/
+  | add
+  /-- “`a` - `b`” (§5.2.6) -/
+  | sub
+  /-- “`a` × `b`” (§5.2.6) -/
+  | mul
+  /-- “`a` / `b`” (§5.2.6) -/
+  | div
+  /-- “`a`<sup>`b`</sup>”, “`a` raised to the power `b`” (§5.2.6) -/
+  | pow
+  /-- “-`a`” (§5.2.6) -/
+  | neg
+  /-- “`a` modulo `b`” (§5.2.6) -/
+  | modulo
+  /-- “abs(`a`)” (§5.2.6) -/
+  | abs
+  /-- “min(`a`, `b`, …)”, any number of arguments (§5.2.6) -/
+  | min
+  /-- “max(`a`, `b`, …)”, any number of arguments (§5.2.6) -/
+  | max
+  /-- “floor(`a`)” (§5.2.6) -/
+  | floor
+  /-- “truncate(`a`)” (§5.2.6) -/
+  | truncate
+  /-- “the result of clamping `a` between `b` and `c`” (§5.2.6) -/
+  | clamp
+  /-- “𝔽(`a`)”, “the Number value for `a`” (§6.1.6.1) -/
+  | toNumber
+  /-- “ℤ(`a`)”, “the BigInt value for `a`” (§5.2.6) -/
+  | toBigInt
+  /-- “ℝ(`a`)”, “the mathematical value of `a`” (§5.2.6) -/
+  | toMath
+  /-- “the extended mathematical value of `a`” (§5.2.6) -/
+  | toExtendedMath
+  /-- “the bitwise complement of `a`”, a 32-bit integral Number (§6.1.6.1.2) -/
+  | complement32
+  /-- “the result of left shifting `a` by `b` bits”, as a 32-bit integral Number (§6.1.6.1.9) -/
+  | shiftLeft32
+  /-- “the result of performing a sign-extending right shift of `a` by `b` bits” (§6.1.6.1.10) -/
+  | shiftRightSigned32
+  /-- “the result of performing a zero-filling right shift of `a` by `b` bits” (§6.1.6.1.11) -/
+  | shiftRightZero32
+  /-- “the 32-bit two's complement bit string representing `a`” (§6.1.6.1.16) -/
+  | bitString32
+  /-- “the result of applying the bitwise AND operation to `a` and `b`”, bit strings (§6.1.6.1.16) -/
+  | bitAnd
+  /-- “the result of applying the bitwise exclusive OR (XOR) operation to `a` and `b`” (§6.1.6.1.16) -/
+  | bitXor
+  /-- “the result of applying the bitwise inclusive OR operation to `a` and `b`” (§6.1.6.1.16) -/
+  | bitOr
+  /-- “the integer represented by the 32-bit two's complement bit string `a`” (§6.1.6.1.16) -/
+  | ofBitString32
+  /-- “an implementation-approximated Number value representing the result of raising `a` to the `b`
+  power”, mathematical values (§6.1.6.1.3) -/
+  | approximatePower
+  /-- “Let n, k, and s be integers such that k ≥ 1, radix^(k - 1) ≤ s < radix^k, 𝔽(s × radix^(n - k))
+  is x, and k is as small as possible”: the List n, k, s for `a` = x and `b` = radix (§6.1.6.1.20) -/
+  | shortestDigits
+  /-- “the representation of `a` using radix `b`”, a non-negative integer, as the List of its digits'
+  code units, most significant first (§6.1.6.1.20) -/
+  | digits
+  /-- “the String value consisting of the representation of `a` using radix `b`”, a non-negative
+  BigInt (§6.1.6.2.21) -/
+  | radixString
+
+  /- ## Lists (§6.2.2) -/
+  /-- “the number of elements in `a`” (§6.2.2) -/
+  | listLength
+  /-- “the list-concatenation of `a`, `b`, …” (§6.2.2) -/
+  | listConcat
+  /-- “a copy of `a`”, a shallow copy of a List or Record (§5.2) -/
+  | copy
+  /-- “the first element of `a`”, “the sole element of `a`” (§6.2.2) -/
+  | first
+  /-- “the last element of `a`” (§6.2.2) -/
+  | last
+  /-- The first `b` elements of the List `a` (§6.2.2) -/
+  | take
+  /-- The elements of the List `a` after the first `b` (§6.2.2) -/
+  | drop
+  /-- “in reverse List order”: the elements of `a` from the last to the first (§6.2.2) -/
+  | reverse
+  /-- “`b` occurrences of `a`”, as a List (§6.1.6.1.20) -/
+  | replicate
+  /-- “each integer i such that `a` ≤ i ≤ `b`, in ascending order” (§6.1.4.1) -/
+  | integersFromTo
+
+  /- ## Strings and source text (§6.1.4, §11.1) -/
+  /-- “the length of `a`”, a String: its number of code units (§6.1.4) -/
+  | stringLength
+  /-- “the string-concatenation of `a`, `b`, …”: Strings, code units and Lists of code units
+  (§6.1.4) -/
+  | stringConcat
+  /-- “the substring of `a` from `b` to `c`” (§6.1.4) -/
+  | substring
+  /-- “the substring of `a` from `b`”, to its end (§6.1.4) -/
+  | substringFrom
+  /-- “the code unit at index `b` within `a`” (§6.1.4) -/
+  | codeUnitAt
+  /-- “the numeric value of `a`”, a code unit or code point (§6.1.4) -/
+  | numericValue
+  /-- “the code unit whose numeric value is `a`” (§11.1.1) -/
+  | toCodeUnit
+  /-- “the code point whose numeric value is `a`” (§11.1.4) -/
+  | toCodePoint
+  /-- “the String value consisting of `a`”: a code unit, or a List of code units (§11.1.1) -/
+  | toString
+  /-- “the source text matched by `a`”, a Parse Node, as a sequence of code points (§5.2.3) -/
+  | sourceText
+  /-- “the number of code points in `a`”, a sequence of code points or a Parse Node (§7.1.4.1) -/
+  | codePointCount
+  /-- “the number of code points in `a`, excluding all occurrences of |`b`|” (§12.9.3.3) -/
+  | codePointCountExcluding
+  /-- “the code point matched by `a`”, a Parse Node (§12.7.1.2) -/
+  | codePoint
+  /-- “the List of code points of `a`”, a sequence of code points (§11.1.2) -/
+  | codePoints
+
+  /- ## Parse Nodes (§5.1.4) -/
+  /-- “the |`a`| that is covered by `b`”: `a` a nonterminal, `b` a Parse Node (§5.1.4) -/
+  | covered
+  /-- “the |`a`| of `b`”: the child of the Parse Node `b` that is an instance of `a` (§5.1.4) -/
+  | childOf
+  /-- “the |`a`| items in `b`, in source text order”: `a` a nonterminal, `b` a Parse Node, or
+  ~empty~ for an absent one (§14.12.2) -/
+  | itemsIn
+  /-- “each child node of `a`”, a Parse Node (§8.5.1) -/
+  | children
+  /-- “the |`a`| containing `b`”: the closest one around the Parse Node `b` (§14.3.1.1) -/
+  | enclosing
+  /-- “the syntactic production that is being evaluated” (§9.4.2) -/
+  | evaluatedNode
+
+  /- ## Objects (§6.1.7, §10.1) -/
+  /-- “a newly created object with an internal slot for each name in `a`” (§10.1.12) -/
+  | newObject
+  /-- “a newly created `a` object”: `a` the intrinsic constructor of an error (§5.2.4.2) -/
+  | newError
+  /-- “a new built-in function object that, when called, performs the action described by `a` …; the
+  new function object has internal slots whose names are the elements of `b`” (§10.3.4) -/
+  | newBuiltinFunction
+  /-- “`a`'s own property whose key is `b`” (§10.1.5.1) -/
+  | ownProperty
+  /-- “the value of `a`'s [[`b`]] attribute”: `a` an own property, `b` a field name (§10.1.5.1) -/
+  | attribute
+  /-- “each own property key P of `a` such that P is an array index, in ascending numeric index
+  order” (§10.1.11.1) -/
+  | ownArrayIndexKeys
+  /-- “each own property key P of `a` such that P is a String and P is not an array index, in
+  ascending chronological order of property creation” (§10.1.11.1) -/
+  | ownStringKeys
+  /-- “each own property key P of `a` such that P is a Symbol, in ascending chronological order of
+  property creation” (§10.1.11.1) -/
+  | ownSymbolKeys
+  /-- “`a`'s intrinsic object named `b`”: a Realm Record and a String such as *"%Array%"*
+  (§10.1.14) -/
+  | intrinsicNamed
+
+  /- ## Records and environments (§6.2.2, §9.1) -/
+  /-- “a new `a`”: a Record of the schema named `a` with no fields, or an Environment Record
+  “containing no bindings” (§9.1.2) -/
+  | newRecord
+  /-- “the value currently bound to `b` in `a`”: an Environment Record and a String (§9.1.1.1.6) -/
+  | boundValue
+  /-- “the indirection values provided when this binding for `b` was created”: the List of the
+  Module Record and the name (§9.1.1.5.1) -/
+  | indirection
+  /-- “a new Private Name whose [[Description]] is `a`” (§6.2.12) -/
+  | newPrivateName
+
+  /- ## Execution contexts and agents (§9.4, §9.6) -/
+  /-- “the running execution context” (§9.4) -/
+  | runningContext
+  /-- “a new execution context” (§9.4) -/
+  | newContext
+  /-- “`a`'s `b`”: the state component `b` of an execution context, such as LexicalEnvironment
+  (§9.4) -/
+  | component
+  /-- “the topmost execution context on the execution context stack whose ScriptOrModule component
+  is not *null*”, or ~empty~ “if no such execution context exists” (§9.4.1) -/
+  | topScriptContext
+  /-- “the current Realm Record” (§9.4) -/
+  | currentRealm
+  /-- “the active function object” (§9.4) -/
+  | activeFunction
+  /-- “the Agent Record of the surrounding agent” (§9.6) -/
+  | agentRecord
+
+  /- ## Choices the standard leaves open (§4.2) -/
+  /-- “an implementation-defined choice of either `a` or `b`” (§7.1.4.1.1) -/
+  | implementationChoice
+deriving DecidableEq, Repr, Inhabited
+
+/-- Primitives that are true or false. -/
+inductive Pred where
+  /- ## Numeric values -/
+  /-- “`a` is finite” (§6.1.6.1) -/
+  | isFinite
+  /-- “`a` is even”, an integer (§5.2.6) -/
+  | isEven
+  /-- “`a` is odd”, an integral Number (§5.2.6) -/
+  | isOdd
+
+  /- ## Lists, Strings and source text -/
+  /-- “`a` is empty”, a List or a sequence of code points (§6.2.2) -/
+  | isEmpty
+  /-- “`a` contains any duplicate entries” (§6.2.2) -/
+  | hasDuplicates
+  /-- “`a` and `b` have the same length and the same code units in the same positions” (§7.2.11) -/
+  | sameCodeUnits
+  /-- “the source text matched by `a` is strict mode code” (§11.2.2.1) -/
+  | isStrictModeCode
+  /-- “the Directive Prologue of `a` contains a Use Strict Directive”, `a` a Parse Node (§11.2.1) -/
+  | hasUseStrictDirective
+  /-- “`a` is the same Parse Node as `b`” (§5.1.4) -/
+  | sameNode
+
+  /- ## Objects -/
+  /-- “`a` has an own property with key `b`” (§10.1.5.1) -/
+  | hasOwnProperty
+  /-- “`a` is a data property”, an own property (§6.1.7.1) -/
+  | isDataProperty
+  /-- “`a` is an accessor property”, an own property (§6.1.7.1) -/
+  | isAccessorProperty
+
+  /- ## Environments (§9.1.1) -/
+  /-- “`a` has a binding for `b`” (§9.1.1.1.1) -/
+  | hasBinding
+  /-- “the binding for `b` in `a` is an uninitialized binding” (§9.1.1.1.6) -/
+  | isUninitialized
+  /-- “the binding for `b` in `a` is a mutable binding” (§9.1.1.1.5) -/
+  | isMutable
+  /-- “the binding for `b` in `a` is a strict binding” (§9.1.1.1.5) -/
+  | isStrictBinding
+  /-- “the binding for `b` in `a` can be deleted” (§9.1.1.1.7) -/
+  | isDeletable
+  /-- “the binding for `b` in `a` is an indirect binding” (§9.1.1.5.1) -/
+  | isIndirect
+
+  /- ## Execution contexts and the host -/
+  /-- “the execution context stack is empty” (§9.4.1) -/
+  | contextStackEmpty
+  /-- “`a` is already suspended”, an execution context (§10.2.1.1) -/
+  | isSuspended
+  /-- “the host is a web browser or otherwise supports” the feature of clause `a` of Annex B
+  (Annex B.3) -/
+  | hostSupports
+deriving DecidableEq, Repr, Inhabited
+
+/-- Primitives that are steps: they change the state and give no value. -/
+inductive Action where
+  /- ## Lists -/
+  /-- “Append `a` to `b`” (§6.2.2) -/
+  | append
+  /-- “Insert `a` as the first element of `b`” (§10.2.11) -/
+  | prepend
+  /-- “Remove `a` from `b`” (§6.2.2) -/
+  | remove
+  /-- “Remove the first element from `a`” (§6.2.2) -/
+  | removeFirst
+  /-- “Replace `a` in `b` with `c`” (§15.7.14) -/
+  | replace
+
+  /- ## Objects (§10.1) -/
+  /-- “Set `a`'s essential internal methods to the default ordinary object definitions specified in
+  §10.1” (§10.1.12) -/
+  | setOrdinaryMethods
+  /-- “Set `a`.[[`b`]] to the definition specified in” the algorithm `c` (§10.2.3) -/
+  | setInternalMethod
+  /-- “Create an own data property named `a` of object `b` whose [[Value]], [[Writable]],
+  [[Enumerable]], and [[Configurable]] attributes are set to the value of the corresponding field in
+  `c` if `c` has that field, or to the attribute's default value otherwise” (§10.1.6.3) -/
+  | createDataProperty
+  /-- “Create an own accessor property named `a` of object `b` whose [[Get]], [[Set]],
+  [[Enumerable]], and [[Configurable]] attributes are set to the value of the corresponding field in
+  `c` if `c` has that field, or to the attribute's default value otherwise” (§10.1.6.3) -/
+  | createAccessorProperty
+  /-- “Replace the property named `a` of object `b` with an accessor property whose [[Configurable]]
+  and [[Enumerable]] attributes are set to `c` and `d`, respectively, and whose [[Get]] and [[Set]]
+  attributes are set to the value of the corresponding field in `e` if `e` has that field, or to the
+  attribute's default value otherwise” (§10.1.6.3) -/
+  | replaceWithAccessor
+  /-- “Replace the property named `a` of object `b` with a data property whose [[Configurable]] and
+  [[Enumerable]] attributes are set to `c` and `d`, respectively, and whose [[Value]] and
+  [[Writable]] attributes are set to the value of the corresponding field in `e` if `e` has that
+  field, or to the attribute's default value otherwise” (§10.1.6.3) -/
+  | replaceWithData
+  /-- “For each field name of `c`, set the attribute of that name of the property named `a` of
+  object `b` to the value of `c`'s field” (§10.1.6.3) -/
+  | setAttributes
+  /-- “Remove the own property with name `a` from `b`” (§10.1.10.1) -/
+  | removeOwnProperty
+
+  /- ## Environments (§9.1.1) -/
+  /-- “Create a mutable binding in `a` for `b` and record that it is uninitialized. If `c` is *true*,
+  record that the newly created binding may be deleted by a subsequent DeleteBinding call”
+  (§9.1.1.1.2) -/
+  | createMutable
+  /-- “Create an immutable binding in `a` for `b` and record that it is uninitialized. If `c` is
+  *true*, record that the newly created binding is a strict binding” (§9.1.1.1.3) -/
+  | createImmutable
+  /-- “Set the bound value for `b` in `a` to `c`” (§9.1.1.1.4) -/
+  | setBoundValue
+  /-- “Record that the binding for `b` in `a` has been initialized” (§9.1.1.1.4) -/
+  | recordInitialized
+  /-- “Remove the binding for `b` from `a`” (§9.1.1.1.7) -/
+  | removeBinding
+  /-- “Create an immutable indirect binding in `a` for `b` that references `c` and `d` as its target
+  binding and record that the binding is initialized” (§9.1.1.5.5) -/
+  | createIndirect
+
+  /- ## Execution contexts (§9.4) -/
+  /-- “Push `a` onto the execution context stack; `a` is now the running execution context” (§9.4) -/
+  | pushContext
+  /-- “Remove `a` from the execution context stack and restore `b` as the running execution context”
+  (§9.4) -/
+  | restoreContext
+  /-- “Remove `a` from the execution context stack and restore the execution context that is at the
+  top of the execution context stack as the running execution context” (§27.5.3.1) -/
+  | removeContext
+  /-- “Suspend `a`” (§9.4) -/
+  | suspend
+  /-- “Set the `b` of `a`”, a state component of an execution context, to `c` (§9.4) -/
+  | setComponent
+
+  /- ## Realms (§9.3) -/
+  /-- “Set fields of `a` with the values listed in Table 6 …”: the well-known intrinsic objects,
+  created for the Realm Record `a` (§9.3.2) -/
+  | createIntrinsics
+  /-- “For each property of the Global Object specified in clause 19, …”: define them on `b` for the
+  Realm Record `a` (§9.3.3) -/
+  | defineGlobalProperties
+deriving DecidableEq, Repr, Inhabited
+
+end Ecma.Notation

@@ -20,7 +20,7 @@ structure Utf16 where
   bits   : Nat
   /-- Nothing lies beyond the last unit, so equal sequences are equal values. -/
   valid  : Nat.blt bits (2 ^ (16 * length)) = true
-deriving DecidableEq
+deriving DecidableEq, Repr
 
 namespace Utf16
 

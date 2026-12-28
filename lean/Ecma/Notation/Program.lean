@@ -1,0 +1,221 @@
+import Ecma.Notation.Algorithm
+import Ecma.Notation.Grammar
+import Ecma.Notation.NameMap
+
+/-!
+# Programs: a standard as data
+
+A `Program` is what one edition of ECMA-262, or one version of another standard, defines: its
+grammar, algorithms, syntax-directed operations, early errors, schemas of Records, intrinsics
+(spec 010 FR1, FR4). The machine takes it as a parameter (spec 011 FR1). `Program.link` combines the
+programs of several standards into one (spec 010 FR11).
+-/
+
+namespace Ecma.Notation
+
+/-- One definition of a syntax-directed operation for one alternative (§5.2.3). -/
+structure SdoCase where
+  /-- The optional symbols that the rule's production writes out (true) or leaves out (false), by
+  their position in the right-hand side, from 0. An optional symbol written with its `opt` is not
+  listed. -/
+  optionals : List (Nat × Bool) := []
+  /-- The steps, as an algorithm: `n%"BoundNames@LexicalDeclaration.1"`. A rule for several
+  productions is one algorithm that several cases share. -/
+  alg : Alg
+
+/-- Whether the case is for a Parse Node of its alternative, given which of its symbols matched. -/
+def SdoCase.applies (c : SdoCase) (isPresent : Nat → Bool) : Bool :=
+  c.optionals.all fun (i, b) => isPresent i == b
+
+/-- A syntax-directed operation: its header and its rules (§5.2.3). -/
+structure Sdo where
+  id : Name
+  clause : ClauseId
+  params : List Param := []
+  returns : Ty := .any
+  /-- Whether it is declared to return a Completion Record (§5.2.4.4). -/
+  completion : Bool := false
+  /-- The rules, by the id of the alternative they are for. -/
+  rules : NameMap (List SdoCase)
+  /-- The definition for alternatives that have no rule, where the operation states one: “Every
+  grammar production alternative in this specification which is not listed below implicitly has the
+  following default definition of Contains” (§8.5.1). Without it, chain productions pass the
+  operation to their sole nonterminal (§5.2.3). -/
+  otherwise : Option Alg := none
+
+/-- The algorithm an operation runs on a Parse Node of alternative `alt`. -/
+def Sdo.find? (op : Sdo) (alt : Name) (isPresent : Nat → Bool) : Option Alg :=
+  match op.rules.find? alt with
+  | none => none
+  | some cases => (cases.find? (·.applies isPresent)).map (·.alg)
+
+/-- An early error rule (§5.2.5, §17). -/
+inductive EarlyRule where
+  /-- “It is a Syntax Error if `c`.” -/
+  | syntaxErrorIf (c : Cond)
+  /-- “`node` must cover an |`nt`|.” (§5.1.4) -/
+  | mustCover (node : Expr) (nt : Name)
+  /-- “If `c`, `rule`” -/
+  | when (c : Cond) (rule : EarlyRule)
+
+/-- The early error rules one clause gives for one alternative. -/
+structure EarlyCase where
+  clause : ClauseId
+  /-- As in `SdoCase`. -/
+  optionals : List (Nat × Bool) := []
+  rules : List EarlyRule
+
+/-- A schema of Records (§6.2.2): Property Descriptor, Function Environment Record. -/
+structure Schema where
+  id : Name
+  /-- The schema it is a subclass of: a Function Environment Record is a Declarative Environment
+  Record (§9.1). -/
+  parent : Option Name := none
+  /-- The fields its table lists. -/
+  fields : List Name := []
+  /-- Its methods, each with the algorithm that defines it. A method that is not listed is the
+  parent's. -/
+  methods : List (Name × Name) := []
+
+/-- A property key written in the standard. -/
+inductive PropKey where
+  | string (s : Utf16)
+  /-- A well-known symbol, %Symbol.iterator%. -/
+  | symbol (name : Name)
+deriving DecidableEq, Repr
+
+/-- A built-in function object, as CreateBuiltinFunction makes it (§10.3.4, §18). -/
+structure FunctionObject where
+  /-- The algorithm of its behaviour. -/
+  alg : Name
+  /-- The value of its *"length"* property. -/
+  length : Nat
+  /-- The value of its *"name"* property, with the prefix of an accessor (*"get size"*). -/
+  name : Utf16
+  /-- Whether it has a [[Construct]] internal method. -/
+  constructor : Bool := false
+deriving DecidableEq, Repr
+
+/-- The value a property has when the realm is created. -/
+inductive PropValue where
+  | lit (v : Lit)
+  /-- A function object that is created for this property and has no intrinsic name. -/
+  | function (f : FunctionObject)
+deriving DecidableEq, Repr
+
+/-- A property of an intrinsic object or of the global object, with its attributes (§6.1.7.1,
+§18). -/
+inductive PropertyDef where
+  | data (key : PropKey) (value : PropValue) (writable enumerable configurable : Bool)
+  | accessor (key : PropKey) (get set : Option PropValue) (enumerable configurable : Bool)
+deriving DecidableEq, Repr
+
+/-- What kind of object an intrinsic is. -/
+inductive IntrinsicKind where
+  | ordinary
+  | function (f : FunctionObject)
+  /-- An exotic object of this kind: %Array.prototype% is an `n%"Array exotic object"`. -/
+  | exotic (kind : Name)
+deriving DecidableEq, Repr
+
+/-- A well-known intrinsic object (§6.1.7.4), as the realm creates it (§9.3.2). -/
+structure Intrinsic where
+  /-- `n%"Array.prototype"` -/
+  id : Name
+  clause : ClauseId
+  kind : IntrinsicKind := .ordinary
+  /-- The intrinsic that is the value of [[Prototype]]; `none` for *null*. -/
+  prototype : Option Name
+  /-- The value of [[Extensible]]. -/
+  extensible : Bool := true
+  /-- Its other internal slots and their values. -/
+  slots : List (Name × Lit) := []
+  /-- Its own properties, in the order the standard gives them. The *"length"* and *"name"*
+  properties of a function are not listed: CreateBuiltinFunction defines them. -/
+  properties : List PropertyDef := []
+
+/-- What a standard defines. -/
+structure Program where
+  /-- The productions, by nonterminal. -/
+  productions : NameMap Production := .leaf
+  /-- Every algorithm that is called by name, by its id. -/
+  algs : NameMap Alg := .leaf
+  /-- The syntax-directed operations, by name. -/
+  sdos : NameMap Sdo := .leaf
+  /-- The early error rules, by alternative. -/
+  earlyErrors : NameMap (List EarlyCase) := .leaf
+  /-- The schemas of Records, by name. -/
+  schemas : NameMap Schema := .leaf
+  /-- The internal methods of each kind of object, each with the algorithm that defines it. The kind
+  `n%"ordinary object"` has all the essential ones; a method that another kind does not list is the
+  ordinary one (§6.1.7.2, §10). -/
+  objects : NameMap (List (Name × Name)) := .leaf
+  /-- The well-known symbols (§6.1.5.1); the [[Description]] of each is its name. -/
+  symbols : List Name := []
+  /-- The well-known intrinsic objects, by name. -/
+  intrinsics : NameMap Intrinsic := .leaf
+  /-- The properties of the global object (§19). -/
+  globals : List PropertyDef := []
+  /-- Definitions this standard gives to host-defined operations that another one declares. -/
+  fills : List Alg := []
+
+/-- Why programs do not link. -/
+inductive LinkError where
+  /-- Two programs define this name. -/
+  | definedTwice (name : Name)
+  /-- A definition for a host-defined operation that no program declares. -/
+  | notDeclared (name : Name)
+deriving DecidableEq, Repr
+
+namespace Program
+
+/-- Give a host-defined operation its steps. -/
+def fill (algs : NameMap Alg) (definition : Alg) : Except LinkError (NameMap Alg) :=
+  match algs.find? definition.id with
+  | none => .error (.notDeclared definition.id)
+  | some declared => match declared.body with
+    | .steps _ => .error (.definedTwice definition.id)
+    | .hostDefined | .hostDefault _ => .ok (algs.modify (fun _ => definition) definition.id)
+
+/-- Give host-defined operations their steps, one after the other. -/
+def fillAll : NameMap Alg → List Alg → Except LinkError (NameMap Alg)
+  | algs, [] => .ok algs
+  | algs, d :: ds => match fill algs d with
+    | .error e => .error e
+    | .ok algs => fillAll algs ds
+
+/-- Two programs side by side, before their definitions fill each other's declarations. -/
+def combine (a b : Program) : Except LinkError Program := do
+  let twice {α : Type} (r : Except Name α) : Except LinkError α := r.mapError .definedTwice
+  return {
+    productions := ← twice (a.productions.unionDisjoint b.productions)
+    algs := ← twice (a.algs.unionDisjoint b.algs)
+    sdos := ← twice (a.sdos.unionDisjoint b.sdos)
+    earlyErrors := ← twice (a.earlyErrors.unionDisjoint b.earlyErrors)
+    schemas := ← twice (a.schemas.unionDisjoint b.schemas)
+    objects := ← twice (a.objects.unionDisjoint b.objects)
+    symbols := a.symbols ++ b.symbols
+    intrinsics := ← twice (a.intrinsics.unionDisjoint b.intrinsics)
+    globals := a.globals ++ b.globals
+    fills := a.fills ++ b.fills }
+
+/-- `combine` over a list. -/
+def combineAll : Program → List Program → Except LinkError Program
+  | p, [] => .ok p
+  | p, q :: qs => match combine p q with
+    | .error e => .error e
+    | .ok p => combineAll p qs
+
+/-- One program from the programs of several standards (spec 010 FR11). A definition fills the
+host-defined operation of its name, whichever program declares it. It is refused when a name is
+defined twice or a definition has no declaration to fill. -/
+def link (ps : List Program) : Except LinkError Program :=
+  match combineAll {} ps with
+  | .error e => .error e
+  | .ok p => match fillAll p.algs p.fills with
+    | .error e => .error e
+    | .ok algs => .ok { p with algs, fills := [] }
+
+end Program
+
+end Ecma.Notation
