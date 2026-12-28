@@ -7,6 +7,7 @@ use anyhow::{Context as _, Result};
 
 use crate::cli::{Args, Verdict};
 use crate::generate;
+use crate::layout;
 use crate::lean;
 use crate::modules::{self, Module};
 use crate::repo::Repo;
@@ -74,6 +75,11 @@ fn check(repo: &Repo, modules: &[Module], external: bool) -> Result<Verdict> {
     Ok(verdict)
 }
 
+/// Whether the layout has a library of this name.
+pub fn is_library(name: &str) -> bool {
+    GRAPH.iter().any(|(library, _)| *library == name)
+}
+
 /// Every library a library may import.
 fn allowed(library: &str) -> BTreeSet<&'static str> {
     let mut found = BTreeSet::new();
@@ -102,6 +108,10 @@ fn check_imports(modules: &[Module]) -> Vec<Finding> {
             findings.push(Finding::new(path, 0, message));
             continue;
         }
+        let place = format!("{}/{library}/", layout::source_directory(library));
+        if !path.starts_with(&place) {
+            findings.push(Finding::new(path, 0, format!("{library} is in {place} (spec 060 FR1)")));
+        }
         let allowed = allowed(library);
         for import in lean::header(&module.text).imports {
             let root = import.module.split('.').next().unwrap_or_default();
@@ -122,11 +132,12 @@ fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
     let path = "lakefile.toml";
     let lakefile = parse_lakefile(tree)?;
     let mut findings = Vec::new();
-    let mut globs: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let mut libraries: BTreeMap<&str, (Vec<&str>, &str)> = BTreeMap::new();
     for library in lakefile.get("lean_lib").and_then(toml::Value::as_array).into_iter().flatten() {
-        let name = library.get("name").and_then(toml::Value::as_str).unwrap_or_default();
-        let list = library.get("globs").and_then(toml::Value::as_array).into_iter().flatten();
-        globs.insert(name, list.filter_map(toml::Value::as_str).collect());
+        let text = |key: &str| library.get(key).and_then(toml::Value::as_str).unwrap_or_default();
+        let globs = library.get("globs").and_then(toml::Value::as_array).into_iter().flatten();
+        let globs = globs.filter_map(toml::Value::as_str).collect();
+        libraries.insert(text("name"), (globs, text("srcDir")));
     }
     let defaults: Vec<&str> = lakefile
         .get("defaultTargets")
@@ -136,17 +147,21 @@ fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
         .filter_map(toml::Value::as_str)
         .collect();
     for (library, _) in GRAPH {
-        let has_begun = tree.files.keys().any(|path| path.starts_with(&format!("lean/{library}/")));
-        if !has_begun && !globs.contains_key(library) {
-            continue;
-        }
-        match globs.get(library) {
-            None => findings.push(Finding::new(path, 0, format!("does not declare the library {library}"))),
-            Some(globs) if *globs != [format!("{library}.+")] => {
-                let message = format!("{library} is built whole: `globs = [\"{library}.+\"]`");
-                findings.push(Finding::new(path, 0, message));
+        let directory = layout::source_directory(library);
+        let has_begun = tree.under(&format!("{directory}/{library}/"), "").next().is_some();
+        let Some((globs, source)) = libraries.get(library) else {
+            if has_begun {
+                findings.push(Finding::new(path, 0, format!("does not declare the library {library}")));
             }
-            Some(_) => {}
+            continue;
+        };
+        if *globs != [format!("{library}.+")] {
+            let message = format!("{library} is built whole: `globs = [\"{library}.+\"]`");
+            findings.push(Finding::new(path, 0, message));
+        }
+        if *source != directory {
+            let message = format!("{library} has its modules in `srcDir = \"{directory}\"`");
+            findings.push(Finding::new(path, 0, message));
         }
         if !defaults.contains(library) {
             findings.push(Finding::new(path, 0, format!("`defaultTargets` leaves out {library}")));
@@ -257,9 +272,9 @@ mod tests {
             ("lean/Compiled/Call.lean", "Fast.Shape"),
             ("lean/Check/Search.lean", "Logic.Shapes"),
             ("lean/Web/Dom.lean", "Node.Fs"),
-            ("lean/Raster/Path.lean", "Ecma.Model"),
-            ("lean/Net/Http.lean", "Web.Fetch"),
-            ("lean/Images/Png.lean", "Fonts.Glyph"),
+            ("subprojects/raster/lean/Raster/Path.lean", "Ecma.Model"),
+            ("subprojects/net/lean/Net/Http.lean", "Web.Fetch"),
+            ("subprojects/images/lean/Images/Png.lean", "Fonts.Glyph"),
             ("lean/Logic/Rules.lean", "Mathlib.Logic.Basic"),
         ] {
             let found = findings(path, &format!("import Init.Data.List\nimport {import}\n"));
@@ -271,7 +286,7 @@ mod tests {
             ("lean/Ecma/Machine/Step.lean", "Std.Data.HashMap"),
             ("lean/Web/Dom.lean", "Ecma.Model"),
             ("lean/Web/Graphics/Canvas.lean", "Raster.Path"),
-            ("lean/Images/Png.lean", "Compression.Deflate"),
+            ("subprojects/images/lean/Images/Png.lean", "Compression.Deflate"),
             ("lean/Run/Test262.lean", "Host.Test.Host"),
         ] {
             assert_eq!(findings(path, &format!("import {import}\n")), Vec::<String>::new());
@@ -283,16 +298,22 @@ mod tests {
     fn modules_outside_the_layout_are_refused() {
         assert_eq!(findings("lean/Ecma.lean", "").len(), 1);
         assert_eq!(findings("lean/Extra/A.lean", "").len(), 1);
-        let lakefile = "defaultTargets = [\"Ecma\"]\n[[lean_lib]]\nname = \"Ecma\"\nglobs = [\"Ecma\"]\n";
+        assert_eq!(findings("lean/Raster/A.lean", "").len(), 1);
+        assert_eq!(findings("subprojects/fonts/lean/Ecma/A.lean", "").len(), 1);
+        let lakefile = "defaultTargets = [\"Ecma\", \"Raster\"]\n\
+            [[lean_lib]]\nname = \"Ecma\"\nsrcDir = \"lean\"\nglobs = [\"Ecma\"]\n\
+            [[lean_lib]]\nname = \"Raster\"\nsrcDir = \"lean\"\nglobs = [\"Raster.+\"]\n\
+            [[lean_lib]]\nname = \"Run\"\nsrcDir = \"lean\"\nglobs = [\"Run.+\"]\n";
         let tree =
             Tree::of(&[("lakefile.toml", lakefile), ("lean/Ecma/A.lean", ""), ("lean/Host/README.md", "")]);
         let found = check_lakefile(&tree).unwrap();
         let has = |message: &str| found.iter().any(|f| f.message.starts_with(message));
         assert!(has("Ecma is built whole") && has("does not declare the library Host"), "{found:?}");
-        assert!(has("`defaultTargets` leaves out Host"), "{found:?}");
+        assert!(has("`defaultTargets` leaves out Run"), "{found:?}");
         assert_eq!(found.iter().filter(|f| f.message.ends_with(" Ecma")).count(), 0, "{found:?}");
-        // A sub-project is declared once it has begun.
-        assert!(!has("does not declare the library Raster"), "{found:?}");
+        assert!(has("Raster has its modules in `srcDir = \"subprojects/raster/lean\"`"), "{found:?}");
+        // One without files does not have to be there.
+        assert!(!has("does not declare the library Fonts"), "{found:?}");
     }
 
     /// spec 003 FR4: no package, nothing from outside Lean's library, `Lean` only for tactics and

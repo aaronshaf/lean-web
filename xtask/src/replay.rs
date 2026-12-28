@@ -5,9 +5,12 @@
 //! as there are processors, each with its own copy of the libraries it imports: gigabytes that separate
 //! processes share. A process also says which module needs how much, and which one was killed.
 
+use std::collections::BTreeSet;
+
 use anyhow::{Result, ensure};
 
 use crate::cli::{Args, Verdict};
+use crate::deps;
 use crate::lake;
 use crate::modules;
 use crate::processes::{self, Ended};
@@ -24,15 +27,26 @@ pub fn replay(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(Verdict::pass_if(refused.is_empty()))
 }
 
-/// Replay the named modules, or all of them; the ones that were refused. A name that is no module is an
-/// error, unless `if_present` says to leave it out: another commit may not have it yet.
+/// Replay what is named, modules or whole libraries, or everything without a name; the modules that were refused.
+/// A name that is none is an error, unless `if_present` says to leave it out: another commit may not have it yet.
 pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<String>> {
-    let modules = modules::after(repo, lake::build_all)?;
+    let library = |name: &str| name.split('.').next().unwrap_or_default().to_string();
+    let modules = modules::after(repo, |repo| {
+        // Only what is asked for is built, so that a sub-project is checked without the others.
+        let libraries: BTreeSet<String> = named.iter().map(|name| library(name)).collect();
+        let libraries: Vec<&str> =
+            libraries.iter().map(String::as_str).filter(|l| deps::is_library(l)).collect();
+        match !named.is_empty() && libraries.is_empty() {
+            true => Ok(Verdict::Pass),
+            false => lake::build_libraries(repo, &libraries),
+        }
+    })?;
     let mut names: Vec<String> = modules.into_iter().map(|module| module.name).collect();
     if !named.is_empty() {
-        let unknown: Vec<&str> = named.iter().filter(|n| !names.contains(n)).map(String::as_str).collect();
-        ensure!(if_present || unknown.is_empty(), "no module {}", unknown.join(", "));
-        names.retain(|name| named.contains(name));
+        let is_known = |name: &String| names.contains(name) || deps::is_library(name);
+        let unknown: Vec<&str> = named.iter().filter(|name| !is_known(name)).map(String::as_str).collect();
+        ensure!(if_present || unknown.is_empty(), "no module or library {}", unknown.join(", "));
+        names.retain(|name| named.contains(name) || named.contains(&library(name)));
     }
     let lean = lake::Lean::find(repo)?;
     let command = |module: &str| {

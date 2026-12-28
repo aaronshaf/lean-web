@@ -12,7 +12,12 @@ use crate::repo::{self, Repo};
 
 /// Every Lean library, warnings refused.
 pub fn build_all(repo: &Repo) -> Result<Verdict> {
-    lake(repo, &["--quiet", "--wfail"], &[])
+    build_libraries(repo, &[])
+}
+
+/// These Lean libraries, or all of them without one, warnings refused.
+pub fn build_libraries(repo: &Repo, libraries: &[&str]) -> Result<Verdict> {
+    lake(repo, &["--quiet", "--wfail"], libraries)
 }
 
 /// `cargo xtask build [<target>...]`: warnings are refused unless they are asked for.

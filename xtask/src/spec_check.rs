@@ -6,6 +6,7 @@ use anyhow::Result;
 
 use crate::citations::{self, Item};
 use crate::cli::{Args, Command, Verdict};
+use crate::layout;
 use crate::lean;
 use crate::repo::Repo;
 use crate::specs::{self, Entry, Requirement, Spec};
@@ -122,12 +123,13 @@ fn check_requirement(
     if resolves { Ok(()) } else { Err(missing.join("; ")) }
 }
 
-/// specs/README.md lists every spec.
+/// specs/README.md lists every spec, those of the sub-projects too.
 fn check_index(tree: &Tree, specs: &BTreeMap<u16, Spec>, findings: &mut Vec<Finding>) {
     let index = "specs/README.md";
     let Some(text) = tree.files.get(index) else { return findings.push(Finding::new(index, 0, "missing")) };
     for spec in specs.values() {
-        if !text.contains(&format!("({}/spec.md)", spec.id)) {
+        let link = spec.path.strip_prefix("specs/").map_or(format!("../{}", spec.path), str::to_string);
+        if !text.contains(&format!("({link})")) {
             findings.push(Finding::new(index, 0, format!("does not list {}", spec.id)));
         }
     }
@@ -251,8 +253,10 @@ impl Resolver<'_> {
     fn suite(&self, name: &str) -> Result<bool, String> {
         let not_run = || format!("suite {name} does not run yet");
         let (suite, slice) = name.split_once('/').ok_or_else(not_run)?;
-        let path = format!("tests/expectations/{suite}/{}.txt", versions::DEFAULT_SET);
-        let text = self.tree.files.get(&path).ok_or_else(not_run)?;
+        let name = format!("{suite}/{}.txt", versions::DEFAULT_SET);
+        let mut files = layout::under(self.tree, "tests/expectations/");
+        let path = files.find(|(_, inside)| *inside == name).ok_or_else(not_run)?.0;
+        let text = &self.tree.files[path];
         let expected = conformance::Expectations::read(text).map_err(|why| format!("{path}: {why:#}"))?;
         if expected.runs(slice) { Ok(true) } else { Err(not_run()) }
     }

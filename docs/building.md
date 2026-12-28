@@ -34,6 +34,14 @@ cargo xtask full-check --landing
 - `cargo xtask differential node --numbers` compares the exact Numbers with Node's on random calculations. It shows each difference as `--case` takes it, to try that one again.
 - `cargo xtask pre-push` is everything fast, before a branch is handed over. It ends with `public-check`, which needs a list of private words that is not in the repository; `--no-public-check` leaves that to whoever pushes.
 
+## Sub-projects
+
+What a browser has besides JavaScript is in `subprojects/`, a folder for each part, with its own specs, libraries, data and tests, and each can be built and checked without the rest ([spec 060](../specs/060-sub-projects/spec.md)). `cargo xtask build Unicode`, `cargo xtask axioms Unicode` and `cargo xtask replay Unicode` are for one library, and `cargo xtask full-check --cycle --sub-project unicode` is everything there is to check in one folder.
+
+- The commands that look at the whole repository find what is in the folders: `spec-check`, `files`, `deps`, `gen`, `spec-data`, `axioms` and `replay`. A new spec needs its line in `specs/README.md`.
+- A landing builds the libraries with modules that the change reaches, by what imports what, and checks the axioms of their theorems. So a change to a sub-project asks for nothing of the others, unless they import what changed.
+- A program that generates Lean goes into the sub-project's `crates/` and into the list in `xtask/src/generate.rs`. The first crate of any sub-project adds `"subprojects/*/crates/*"` to the members in `Cargo.toml`, which `files` asks for.
+
 ## The cycle
 
 `cargo xtask full-check --cycle` checks the commit that is checked out with everything there is: the inputs against their hashes, all that a landing can ask for, the kernel's second look at every module (`replay`), and every suite with a budget large enough for its longest runs. On a machine with 3 processors it takes six minutes for M1's slices of test262.

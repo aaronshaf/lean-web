@@ -8,6 +8,7 @@ use versions::Versions;
 use crate::citations;
 use crate::cli::{Args, Verdict};
 use crate::generate;
+use crate::layout;
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
 
@@ -30,6 +31,8 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     let versions = Versions::load(&repo.root).context("reading the versions of the inputs")?;
     let names = versions.inputs().flat_map(|(_, input)| input.versions.keys().map(String::as_str)).collect();
     let mut findings = check(tree);
+    findings.extend(layout::check(tree));
+    findings.extend(check_links(tree));
     findings.extend(check_spec_data(tree).0);
     findings.extend(check_versions(tree, &names));
     let sets = versions.sets().map(|set| (set.name, set.picks().map(|(_, version, _)| version).collect()));
@@ -42,7 +45,8 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
 /// after a version that the file's version set picks. With a newer version in the set, such a line has to go.
 fn check_expectations(tree: &Tree, sets: &BTreeMap<&str, BTreeSet<&str>>) -> Vec<Finding> {
     let mut findings = Vec::new();
-    for (path, text) in tree.under("tests/expectations/", ".txt") {
+    let files = layout::under(tree, "tests/expectations/").filter(|(path, _)| path.ends_with(".txt"));
+    for (path, text) in files.map(|(path, _)| (path, &tree.files[path])) {
         let set = path.rsplit('/').next().and_then(|name| name.strip_suffix(".txt")).unwrap_or_default();
         let picks = |version: &str| sets.get(set).is_some_and(|picked| picked.contains(version));
         let holds = |why: &str| {
@@ -63,6 +67,52 @@ fn check_expectations(tree: &Tree, sets: &BTreeMap<&str, BTreeSet<&str>>) -> Vec
         }
     }
     findings
+}
+
+/// What a page links to in this repository is there: a page that moves leaves links behind (spec 003 FR1).
+fn check_links(tree: &Tree) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for (path, text) in tree.under("", ".md") {
+        let directory = path.rsplit_once('/').map_or("", |(directory, _)| directory);
+        let mut is_code = false;
+        for (i, line) in text.lines().enumerate() {
+            is_code ^= line.trim_start().starts_with("```");
+            // Every second piece of a line split at backticks is code.
+            let words = line.split('`').step_by(2).filter(|_| !is_code);
+            for link in
+                words.flat_map(|text| text.split("](").skip(1)).filter_map(|rest| rest.split(')').next())
+            {
+                let target = link.split('#').next().unwrap_or_default();
+                if target.is_empty() || target.contains("://") || target.starts_with("mailto:") {
+                    continue;
+                }
+                if !is_there(tree, directory, target) {
+                    findings.push(Finding::new(
+                        path,
+                        i + 1,
+                        format!("links to `{target}`, which is not there"),
+                    ));
+                }
+            }
+        }
+    }
+    findings
+}
+
+/// Whether a relative link from a directory leads to a file or a directory of the repository.
+fn is_there(tree: &Tree, directory: &str, target: &str) -> bool {
+    let mut place: Vec<&str> = directory.split('/').filter(|word| !word.is_empty()).collect();
+    for word in target.split('/') {
+        match word {
+            "" | "." => {}
+            ".." if place.pop().is_none() => return false,
+            ".." => {}
+            word => place.push(word),
+        }
+    }
+    let place = place.join("/");
+    let below = if place.is_empty() { String::new() } else { format!("{place}/") };
+    tree.files.contains_key(&place) || tree.binary.contains(&place) || tree.under(&below, "").next().is_some()
 }
 
 /// Where code may name a version of an input: the records of what differs between releases, and the
@@ -158,9 +208,11 @@ pub fn spec_data(repo: &Repo, args: &Args) -> Result<Verdict> {
 fn check_spec_data(tree: &Tree) -> (Vec<Finding>, usize) {
     let mut findings = Vec::new();
     let mut versions = BTreeSet::new();
-    for (path, _) in tree.under("spec-data/", "") {
-        match path.split('/').collect::<Vec<_>>()[..] {
-            [_, standard, version, _, ..] => drop(versions.insert(format!("spec-data/{standard}/{version}"))),
+    for (path, inside) in layout::under(tree, "spec-data/") {
+        match inside.split('/').collect::<Vec<_>>()[..] {
+            [standard, version, _, ..] => {
+                versions.insert(format!("{}spec-data/{standard}/{version}", layout::part(path).0));
+            }
             _ => {
                 findings.push(Finding::new(path, 0, "belongs to no version: spec-data/<standard>/<version>/"))
             }
@@ -271,6 +323,21 @@ mod tests {
         let findings = check_versions(&tree, &BTreeSet::from(["es2026", "26.15.1"]));
         let found: Vec<String> = findings.iter().map(|f| format!("{}:{}", f.path, f.line)).collect();
         assert_eq!(found, ["crates/a/src/lib.rs:2", "lean/Run/Main.lean:1"]);
+    }
+
+    /// spec 003 FR1: a link to what is not there is refused, from wherever the page is.
+    #[test]
+    fn links_lead_somewhere() {
+        let tree = Tree::of(&[
+            ("README.md", "[a](specs/1/a.md) and [b](specs/1/) and [c](https://x.org/y) and [d](#e)"),
+            (
+                "specs/1/a.md",
+                "[a](../../README.md#x)\n[b](../2/b.md)\n`[c](d.md)`\n```\n[e](f.md)\n```\n[g](../../../h)",
+            ),
+        ]);
+        let found: Vec<String> =
+            check_links(&tree).iter().map(|f| format!("{}:{}", f.path, f.line)).collect();
+        assert_eq!(found, ["specs/1/a.md:2", "specs/1/a.md:7"]);
     }
 
     /// spec 003 FR14: a version of a standard without its license is refused.

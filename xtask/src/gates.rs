@@ -10,12 +10,14 @@ use serde::Deserialize;
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
+use crate::modules::{self, Module};
 use crate::repo::{self, Repo};
 use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, public_check, spec_check, specs,
+    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
+    spec_check, specs,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -96,22 +98,21 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     let text = std::fs::read_to_string(repo.path(MAP)).with_context(|| format!("reading {MAP}"))?;
     let map = Map::read(&text)?;
     let changed = changed(repo, &base)?;
+    let mut steps = Steps::start();
+    files_and_specs(repo, &base, &mut steps);
+    // Before `deps`, and before what a change reaches: what is generated imports too, and it is not there on a fresh
+    // checkout.
+    steps.step("gen", || generate::write(repo));
     let plan = if changed.is_empty() {
         println!("nothing changed since {base}: every check of {MAP} runs");
         map.everything()
     } else {
-        map.plan(&changed)?
+        map.plan(&changed, &modules::load(repo)?)?
     };
     println!("{} files changed since {base}: {}", changed.len(), plan.show());
-
-    let mut steps = Steps::start();
-    files_and_specs(repo, &base, &mut steps);
     let has = |check: Check| plan.checks.contains(&check);
-    // Before `deps`: what is generated imports too, and it is not there on a fresh checkout.
     if has(Check::Gen) {
         steps.step("gen --check", || generate::check(repo));
-    } else if has(Check::Lean) {
-        steps.step("gen", || generate::write(repo));
     }
     steps.step("deps --external", || deps::check_present(repo));
     if has(Check::Rust) {
@@ -120,8 +121,9 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         steps.step("rust: tests", || cargo(repo, TESTS));
     }
     if has(Check::Lean) {
-        steps.step("lean: every library builds", || lake::build_all(repo));
-        steps.step("lean: axioms", || axioms::check_repo(repo, true));
+        let libraries = plan.libraries();
+        steps.step("lean: the libraries build", || lake::build_libraries(repo, &libraries));
+        steps.step("lean: axioms", || axioms::check_libraries(repo, &libraries, true));
     }
     let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
     if has(Check::Profiles) {
@@ -179,7 +181,7 @@ enum Check {
     Rust,
     /// `gen --check`: the generated Lean, written twice, and what its generators promise.
     Gen,
-    /// The build of every library, and the axioms of every theorem.
+    /// The build of the libraries that the change reaches, and the axioms of their theorems.
     Lean,
     /// `profiles`: what each profile prints for the programs of `tests/profiles/`, and its engine.
     Profiles,
@@ -208,7 +210,11 @@ struct Map {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Rule {
+    #[serde(default)]
     paths: Vec<String>,
+    /// Modules: the rule is for every change to a module that reaches one of these, by what imports what.
+    #[serde(default)]
+    reaches: Vec<String>,
     #[serde(default)]
     checks: Vec<Check>,
     /// Slices of test262.
@@ -220,7 +226,21 @@ struct Rule {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Plan {
     checks: BTreeSet<Check>,
+    /// The libraries that `Check::Lean` is for.
+    lean: Libraries,
     test262: BTreeSet<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Libraries {
+    These(BTreeSet<String>),
+    All,
+}
+
+impl Default for Libraries {
+    fn default() -> Self {
+        Libraries::These(BTreeSet::new())
+    }
 }
 
 impl Plan {
@@ -229,9 +249,24 @@ impl Plan {
         self.test262.extend(rule.test262.iter().cloned());
     }
 
+    /// The libraries to build and to check, for Lake: none stands for all of them.
+    fn libraries(&self) -> Vec<&str> {
+        match &self.lean {
+            Libraries::These(libraries) => libraries.iter().map(String::as_str).collect(),
+            Libraries::All => Vec::new(),
+        }
+    }
+
     fn show(&self) -> String {
         let mut shown: Vec<String> = vec!["files, commits, specs, imports".to_string()];
-        shown.extend(self.checks.iter().map(|c| format!("{c:?}").to_lowercase()));
+        let libraries = match &self.lean {
+            Libraries::These(libraries) => libraries.iter().cloned().collect::<Vec<_>>().join(", "),
+            Libraries::All => "every library".to_string(),
+        };
+        shown.extend(self.checks.iter().map(|check| match check {
+            Check::Lean => format!("lean of {libraries}"),
+            check => format!("{check:?}").to_lowercase(),
+        }));
         shown.extend(self.test262.iter().map(|slice| format!("test262/{slice}")));
         shown.join("; ")
     }
@@ -243,25 +278,50 @@ impl Map {
     }
 
     fn everything(&self) -> Plan {
-        let mut plan = Plan::default();
+        let mut plan = Plan { lean: Libraries::All, ..Plan::default() };
         self.rule.iter().for_each(|rule| plan.add(rule));
         plan
     }
 
-    /// Everything the rules of the changed files ask for. A file without a rule is an error: nobody
-    /// would know that nothing checks it.
-    fn plan(&self, changed: &[String]) -> Result<Plan> {
+    /// Everything the rules ask for that are for one of the changed files, or for what the changes reach. A file
+    /// without a rule is an error: nobody would know that nothing checks it.
+    fn plan(&self, changed: &[String], modules: &[Module]) -> Result<Plan> {
         let mut plan = Plan::default();
         let mut unknown = Vec::new();
+        // The modules that are other ones now. What a sub-project's tools and data change is in its own folder.
+        let mut others: BTreeSet<String> = BTreeSet::new();
+        let mut libraries: BTreeSet<String> = BTreeSet::new();
         for path in changed {
             let mut rules = self.rule.iter().filter(|r| r.paths.iter().any(|p| matches(p, path))).peekable();
             if rules.peek().is_none() {
                 unknown.push(path.as_str());
             }
-            rules.for_each(|rule| plan.add(rule));
+            let mut asks_for_lean = false;
+            for rule in rules {
+                plan.add(rule);
+                asks_for_lean |= rule.checks.contains(&Check::Lean);
+            }
+            let folder = layout::part(path).0;
+            if layout::inside(path, "lean/").is_some() && path.ends_with(".lean") {
+                others.insert(Module::new(path, "").name);
+            } else if asks_for_lean && folder.is_empty() {
+                plan.lean = Libraries::All;
+            } else if asks_for_lean {
+                libraries.extend(layout::libraries(folder).iter().map(|library| library.to_string()));
+                others.extend(modules.iter().filter(|m| m.path.starts_with(folder)).map(|m| m.name.clone()));
+            }
         }
         if !unknown.is_empty() {
             bail!("{MAP} has no rule for {}", unknown.join(", "));
+        }
+        let others: Vec<&str> = others.iter().map(String::as_str).collect();
+        let reached = modules::reached(modules, &others);
+        for rule in self.rule.iter().filter(|r| r.reaches.iter().any(|m| reached.contains(m.as_str()))) {
+            plan.add(rule);
+        }
+        if let Libraries::These(all) = &mut plan.lean {
+            libraries.extend(reached.iter().filter_map(|module| Some(module.split('.').next()?.to_string())));
+            *all = libraries;
         }
         Ok(plan)
     }
@@ -310,13 +370,41 @@ mod tests {
     #[test]
     fn landing_plan_follows_the_map() {
         let map = "[[rule]]\npaths = [\"**.md\"]\n[[rule]]\npaths = [\"**.rs\"]\nchecks = [\"rust\"]\n\
-            [[rule]]\npaths = [\"lean/**\"]\nchecks = [\"lean\"]\n[[rule]]\npaths = [\"lean/Ecma/**\"]\ntest262 = [\"a\", \"b\"]\n";
+            [[rule]]\npaths = [\"**.lean\", \"**/spec-data/**\", \"lean-toolchain\"]\nchecks = [\"lean\"]\n\
+            [[rule]]\nreaches = [\"Run.Main\"]\ntest262 = [\"a\", \"b\"]\n";
         let map = Map::read(map).unwrap();
-        let plan = |paths: &[&str]| map.plan(&paths.iter().map(|p| p.to_string()).collect::<Vec<_>>());
+        let modules = [
+            Module::new("lean/Ecma/A.lean", "import Unicode.Data"),
+            Module::new("lean/Ecma/Laws.lean", "import Ecma.A"),
+            Module::new("lean/Run/Main.lean", "import Ecma.A"),
+            Module::new("subprojects/unicode/lean/Unicode/Data.lean", ""),
+            Module::new("subprojects/unicode/lean/Unicode/Bidi.lean", ""),
+            Module::new("subprojects/net/lean/Net/A.lean", ""),
+        ];
+        let paths = |paths: &[&str]| paths.iter().map(|p| p.to_string()).collect::<Vec<_>>();
+        let plan = |changed: &[&str]| map.plan(&paths(changed), &modules);
+        let shown = |changed: &[&str]| {
+            let plan = plan(changed).unwrap();
+            (plan.libraries().join(" "), plan.test262.len(), plan.lean == Libraries::All)
+        };
         assert_eq!(plan(&["README.md"]).unwrap(), Plan::default());
         assert_eq!(plan(&["a.rs", "b.md"]).unwrap().checks, BTreeSet::from([Check::Rust]));
-        let ecma = plan(&["lean/Ecma/A.lean"]).unwrap();
-        assert_eq!((ecma.checks, ecma.test262.len()), (BTreeSet::from([Check::Lean]), 2));
+        assert_eq!(plan(&["lean/Ecma/A.lean"]).unwrap().checks, BTreeSet::from([Check::Lean]));
+        assert_eq!(shown(&["lean/Ecma/A.lean"]), ("Ecma Run".to_string(), 2, false));
+        assert_eq!(shown(&["lean/Ecma/Laws.lean"]), ("Ecma".to_string(), 0, false));
+        // One that is gone.
+        assert_eq!(shown(&["lean/Host/Old.lean"]), ("Host".to_string(), 0, false));
+        assert_eq!(shown(&["lean-toolchain", "lean/Ecma/Laws.lean"]), (String::new(), 0, true));
+        // A sub-project, and what imports it.
+        assert_eq!(shown(&["subprojects/net/lean/Net/A.lean"]), ("Net".to_string(), 0, false));
+        assert_eq!(shown(&["subprojects/unicode/lean/Unicode/Bidi.lean"]), ("Unicode".to_string(), 0, false));
+        let unicode = ("Ecma Run Unicode".to_string(), 2, false);
+        assert_eq!(shown(&["subprojects/unicode/lean/Unicode/Data.lean"]), unicode);
+        assert_eq!(shown(&["subprojects/unicode/spec-data/uax9/1/bidi.txt"]), unicode);
+        assert_eq!(
+            shown(&["subprojects/fonts/spec-data/opentype/1/cmap.txt"]),
+            ("Fonts".to_string(), 0, false)
+        );
         assert!(plan(&["a.rs", "new.xyz"]).unwrap_err().to_string().contains("new.xyz"));
         assert_eq!(map.everything().checks.len(), 2);
         assert!(Map::read("[[rule]]\npaths = []\nchecks = [\"rusty\"]").is_err());
@@ -339,7 +427,10 @@ mod tests {
             ("xtask/landing.toml", Check::Rust),
         ] {
             assert!(repo.path(path).is_file(), "no {path}");
-            assert!(map.plan(&[path.to_string()]).unwrap().checks.contains(&check), "{path}: no {check:?}");
+            assert!(
+                map.plan(&[path.to_string()], &[]).unwrap().checks.contains(&check),
+                "{path}: no {check:?}"
+            );
         }
     }
 
@@ -350,12 +441,12 @@ mod tests {
         let repo = Repo::find().unwrap();
         let map = Map::read(&std::fs::read_to_string(repo.path(MAP)).unwrap()).unwrap();
         let tree = Tree::load(&repo).unwrap();
-        let sources = generate::packages().map(|package| format!("crates/{package}/src/main.rs"));
-        let transcriptions: Vec<String> = tree.under("spec-data/", "").map(|(path, _)| path.into()).collect();
+        let sources = generate::sources(&tree).into_iter().map(|(_, path)| path);
+        let transcriptions: Vec<String> =
+            layout::under(&tree, "spec-data/").map(|(path, _)| path.into()).collect();
         assert!(!transcriptions.is_empty());
         for path in sources.chain(transcriptions) {
-            assert!(repo.path(&path).is_file(), "no {path}");
-            let checks = map.plan(std::slice::from_ref(&path)).unwrap().checks;
+            let checks = map.plan(std::slice::from_ref(&path), &[]).unwrap().checks;
             assert!(
                 checks.is_superset(&BTreeSet::from([Check::Gen, Check::Lean])),
                 "{path}: only {checks:?}"
@@ -364,7 +455,8 @@ mod tests {
     }
 
     /// spec 004 FR10, FR5: by the committed map, a change to anything a run of test262 goes through runs
-    /// the slices of the map, and the expectations say that those slices run.
+    /// the slices of the map, and the expectations say that those slices run. What the runner does not import is no
+    /// part of that.
     #[test]
     fn a_change_to_the_semantics_runs_test262() {
         let repo = Repo::find().unwrap();
@@ -372,8 +464,9 @@ mod tests {
         let map = Map::read(&read(MAP)).unwrap();
         let slices = map.everything().test262;
         assert!(!slices.is_empty());
+        let modules = modules::load(&repo).unwrap();
         for path in [
-            "lean/Ecma/Laws.lean",
+            "lean/Ecma/Machine/Step.lean",
             "lean/EcmaEngine/Model.lean",
             "lean/EcmaParse/Es2026/Parser.lean",
             "lean/Host/Test/Program.lean",
@@ -385,7 +478,11 @@ mod tests {
             MAP,
         ] {
             assert!(repo.path(path).is_file(), "no {path}");
-            assert_eq!(map.plan(&[path.to_string()]).unwrap().test262, slices, "{path}");
+            assert_eq!(map.plan(&[path.to_string()], &modules).unwrap().test262, slices, "{path}");
+        }
+        for path in ["lean/Check/Bfs.lean", "lean/EcmaEngine/MathTest.lean"] {
+            assert!(repo.path(path).is_file(), "no {path}");
+            assert!(map.plan(&[path.to_string()], &modules).unwrap().test262.is_empty(), "{path}");
         }
         let file = format!("tests/expectations/test262/{}.txt", versions::DEFAULT_SET);
         let expected = conformance::Expectations::read(&read(&file)).unwrap();
@@ -401,6 +498,34 @@ mod tests {
         let map = Map::read(&std::fs::read_to_string(repo.path(MAP)).unwrap()).unwrap();
         let tree = Tree::load(&repo).unwrap();
         let files: Vec<String> = tree.files.into_keys().chain(tree.binary).collect();
-        map.plan(&files).unwrap();
+        map.plan(&files, &[]).unwrap();
+    }
+
+    /// spec 060 FR3, spec 004 FR10: whatever is in a sub-project's folder has a rule. Its modules, its data and its
+    /// tools ask for the build of its own libraries, and for no part of the main project.
+    #[test]
+    fn landing_map_covers_each_sub_project() {
+        let repo = Repo::find().unwrap();
+        let map = Map::read(&std::fs::read_to_string(repo.path(MAP)).unwrap()).unwrap();
+        for (name, libraries) in layout::SUB_PROJECTS {
+            let folder = layout::folder(name);
+            let plan = |inside: &str| map.plan(&[format!("{folder}{inside}")], &[]).unwrap();
+            assert_eq!(plan("README.md"), Plan::default());
+            let library = libraries[0];
+            for (inside, checks) in [
+                (&*format!("lean/{library}/Decode.lean"), &[Check::Lean][..]),
+                ("spec-data/rfc/1/a.txt", &[Check::Rust, Check::Gen, Check::Lean]),
+                ("crates/tables/src/main.rs", &[Check::Rust, Check::Gen, Check::Lean]),
+                ("crates/tables/Cargo.toml", &[Check::Rust, Check::Gen, Check::Lean]),
+                ("tests/expectations/vectors/latest.txt", &[Check::Rust]),
+                ("tests/bomb.gz", &[Check::Rust]),
+            ] {
+                let plan = plan(inside);
+                assert_eq!(plan.checks, checks.iter().copied().collect(), "{folder}{inside}");
+                let own = if checks.contains(&Check::Lean) { libraries } else { &[][..] };
+                assert_eq!(plan.libraries(), own, "{folder}{inside}");
+                assert!(plan.lean != Libraries::All && plan.test262.is_empty(), "{folder}{inside}");
+            }
+        }
     }
 }

@@ -18,6 +18,7 @@ mod files;
 mod gates;
 mod generate;
 mod lake;
+mod layout;
 mod lean;
 mod modules;
 mod processes;
@@ -146,7 +147,16 @@ pub const COMMANDS: &[Command] = &[
         name: "axioms",
         summary: "Print the axioms of every theorem; refuse any but the three allowed, and what no theorem may reach.",
         serves: &[Req(5, 2), Req(5, 5), Req(5, 6), Req(2, 16), Req(4, 9)],
-        args: &[Arg::Flag { name: "summary", help: "count the theorems instead of naming them" }],
+        args: &[
+            Arg::Flag { name: "summary", help: "count the theorems instead of naming them" },
+            Arg::Positional {
+                name: "library",
+                help: "libraries to look at; all without one",
+                min: 0,
+                max: usize::MAX,
+                one_of: &[],
+            },
+        ],
         run: axioms::axioms,
     },
     Command {
@@ -157,7 +167,7 @@ pub const COMMANDS: &[Command] = &[
             IF_PRESENT,
             Arg::Positional {
                 name: "module",
-                help: "modules to replay; all without one",
+                help: "modules or whole libraries to replay; all without one",
                 min: 0,
                 max: usize::MAX,
                 one_of: &[],
@@ -299,7 +309,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "full-check",
         summary: "Everything that has to hold: for a landing, what the changed files ask for in xtask/landing.toml; in the cycle, all.",
-        serves: &[Req(4, 10), Req(2, 10), Req(3, 6), Req(3, 11), Req(5, 3)],
+        serves: &[Req(4, 10), Req(2, 10), Req(3, 6), Req(3, 11), Req(5, 3), Req(60, 3)],
         args: &[
             Arg::Flag { name: "landing", help: "the check before landing, in under five minutes" },
             Arg::Flag {
@@ -310,6 +320,11 @@ pub const COMMANDS: &[Command] = &[
                 name: "good",
                 value: "commit",
                 help: "for --cycle: where a search starts; without it, at the last commit that passed the check here",
+            },
+            Arg::Value {
+                name: "sub-project",
+                value: "name",
+                help: "for --cycle: only what one folder of subprojects/ needs, without the rest of the repository",
             },
             BASE,
             VERSIONS,

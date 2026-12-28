@@ -40,10 +40,10 @@ The whole stack a browser runs, formalized in Lean so that browsers can be check
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO sub_projects_have_their_folders` (each folder of the list has its README.md, specs/ and lean/, and each of its libraries is declared with its source directory there); `review: the list against the repository, each milestone` | unit, review |
-| FR2 | `TODO xtask deps` (no standalone sub-project imports a library of JavaScript or of an environment) | integration |
-| FR3 | `TODO tools_find_sub_projects` (a spec, a module, data and expectations in a sub-project's folder are each found); `TODO landing_map_covers_each_sub_project`; `TODO xtask full-check --cycle --sub-project` | unit, integration |
-| FR4 | `review: a sub-project builds and checks with only its folder and the shared tools` | review |
+| FR1 | `sub_projects_have_their_folders` (each folder of the list has its README.md, specs/ and lean/), `files_outside_the_folders_are_refused`, `modules_outside_the_layout_are_refused` (each library is declared with its source directory there); `review: the list against the repository, each milestone` | unit, review |
+| FR2 | `xtask deps` (no standalone sub-project imports a library of JavaScript or of an environment); `imports_outside_the_graph_are_refused` | integration, unit |
+| FR3 | `tools_find_sub_projects` (a spec, data and expectations in a sub-project's folder are each found), `modules_are_listed_after_they_are_written` (a module); `landing_map_covers_each_sub_project`, `landing_plan_follows_the_map`, `changes_reach_what_imports_them`; `xtask full-check --cycle --sub-project unicode`, `the_cycle_of_a_sub_project_is_its_own`, `a_sub_project_has_its_own_crates`; `TODO xtask conformance unicode` (a suite of a sub-project) | unit, integration |
+| FR4 | `review: a sub-project builds and checks with only its folder and the shared tools`; `generators_exist_and_write_ignored_files` (its generators write in its folder) | review, unit |
 | FR5 | `review` | review |
 | FR6 | `TODO profile_reaches_every_binding` | unit |
 

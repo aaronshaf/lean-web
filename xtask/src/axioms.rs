@@ -20,12 +20,15 @@ const OVERRIDES: &str = "docs/compiled-overrides.md";
 const TOTAL: [&str; 2] = ["Ecma", "EcmaEngine"];
 
 pub fn axioms(repo: &Repo, args: &Args) -> Result<Verdict> {
-    check_repo(repo, args.flag("summary"))
+    let libraries: Vec<&str> = args.positional.iter().map(String::as_str).collect();
+    check_libraries(repo, &libraries, args.flag("summary"))
 }
 
-/// Check every module, built first; `summary` counts the theorems instead of naming them.
-pub fn check_repo(repo: &Repo, summary: bool) -> Result<Verdict> {
-    let modules = modules::after(repo, lake::build_all)?;
+/// Check every module of these libraries, or of all without one, built first; `summary` counts the theorems
+/// instead of naming them.
+pub fn check_libraries(repo: &Repo, libraries: &[&str], summary: bool) -> Result<Verdict> {
+    let mut modules = modules::after(repo, |repo| lake::build_libraries(repo, libraries))?;
+    modules.retain(|module| libraries.is_empty() || libraries.contains(&module.library()));
     let overrides = std::fs::read_to_string(repo.path(OVERRIDES)).unwrap_or_default();
     let program = lake::executable(repo, "axioms")?;
     let lean = lake::Lean::find(repo)?;

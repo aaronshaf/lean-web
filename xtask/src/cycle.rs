@@ -15,7 +15,8 @@ use crate::gates::{CLIPPY, FORMAT, TESTS};
 use crate::repo::{self, Repo};
 use crate::steps::{Ended, Steps};
 use crate::suites::{self, Settings};
-use crate::{COMMANDS, differential, fetch, replay};
+use crate::tree::Tree;
+use crate::{COMMANDS, differential, fetch, layout, replay};
 
 /// A command line, so that a check is the same here and on any other commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -96,6 +97,37 @@ fn checks(set: &str) -> Vec<Check> {
         let line = ["conformance", suite, "--budget", Occasion::Cycle.name(), "--versions", set];
         checks.push(check(&format!("{suite}-{set}"), suite, Line::xtask(&line)));
     }
+    checks
+}
+
+/// Every check of one sub-project, without what is only for the others: the shared tools check the whole
+/// repository in seconds, and all that is built, tested and proved is its own (spec 060 FR3).
+fn checks_of(sub_project: &str, packages: &[String]) -> Vec<Check> {
+    let folder = layout::folder(sub_project);
+    let own = |id: &str, name: &str, line: Line| Check {
+        id: format!("{sub_project}-{id}"),
+        name: format!("{sub_project}: {name}"),
+        line,
+    };
+    let of_libraries = |words: &[&'static str]| Line::xtask(&[words, layout::libraries(&folder)].concat());
+    let mut checks = vec![
+        own("files", "files", Line::xtask(&["files"])),
+        own("spec-check", "spec-check", Line::xtask(&["spec-check"])),
+        own("gen", "gen --check", Line::xtask(&["gen", "--check"])),
+        own("deps", "deps --external", Line::xtask(&["deps", "--external"])),
+        own("format", "rust: format", Line::cargo(FORMAT)),
+    ];
+    if !packages.is_empty() {
+        let named: Vec<&str> = packages.iter().flat_map(|package| ["--package", package]).collect();
+        let clippy = ["clippy", "--quiet", "--all-targets"].into_iter().chain(named.iter().copied());
+        let clippy: Vec<&str> = clippy.chain(["--", "-D", "warnings"]).collect();
+        checks.push(own("clippy", "rust: clippy", Line::cargo(&clippy)));
+        let tests: Vec<&str> = ["test", "--quiet"].into_iter().chain(named).collect();
+        checks.push(own("rust-tests", "rust: tests", Line::cargo(&tests)));
+    }
+    checks.push(own("build", "lean: its libraries build", of_libraries(&["build"])));
+    checks.push(own("axioms", "lean: axioms", of_libraries(&["axioms", "--summary"])));
+    checks.push(own("replay", "lean: replay", of_libraries(&["replay"])));
     checks
 }
 
@@ -184,11 +216,22 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
         }
         None => None,
     };
-    println!("the cycle of {}", describe(repo, &head));
+    let sub_project = args.value("sub-project");
+    let checks = match sub_project {
+        None => checks(set),
+        Some(name) => {
+            let known: Vec<&str> = layout::SUB_PROJECTS.iter().map(|(name, _)| *name).collect();
+            ensure!(known.contains(&name), "no sub-project `{name}`: there are {}", known.join(", "));
+            println!("not in it: the hashes of the inputs (`cargo xtask fetch --verify`)");
+            checks_of(name, &layout::packages(&Tree::load(repo)?, name)?)
+        }
+    };
+    let of = sub_project.map_or(String::new(), |name| format!(" for {name} alone"));
+    println!("the cycle of {}{of}", describe(repo, &head));
 
     let mut steps = Steps::start();
     let mut probes = Vec::new();
-    for check in checks(set) {
+    for check in checks {
         let mut found = Vec::new();
         let mut left_out = 0;
         let ended = steps.step(&check.name, || match check.id.as_str() {
@@ -228,14 +271,16 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
     // What new programs find was there before, and says nothing about this commit: it is reported, and does not
     // make the cycle red.
     let mut found = Vec::new();
-    steps.step("differential node: new programs", || {
-        found = differential::search(repo, set, SEARCH)?;
-        Ok(Verdict::Pass)
-    });
-    println!(
-        "not in the cycle yet: the fastest stack of layers, for there is none above L0 (spec 004 FR8), and \
-         slean's toolchain (spec 003 FR3)"
-    );
+    if sub_project.is_none() {
+        steps.step("differential node: new programs", || {
+            found = differential::search(repo, set, SEARCH)?;
+            Ok(Verdict::Pass)
+        });
+        println!(
+            "not in the cycle yet: the fastest stack of layers, for there is none above L0 (spec 004 FR8), and \
+             slean's toolchain (spec 003 FR3)"
+        );
+    }
     let verdict = steps.finish("full-check --cycle", None);
     if !found.is_empty() {
         println!(
@@ -442,6 +487,36 @@ mod tests {
             let Line::Xtask(words) = &check.line else { continue };
             assert!(matches!(cli::parse(COMMANDS, words), Ok(Request::Run(..))), "{words:?}");
             assert!(words[0] != "conformance" || words.contains(&"cycle".to_string()), "{words:?}");
+        }
+    }
+
+    /// spec 060 FR3: the cycle of a sub-project has what the whole cycle has, but for what is about the others:
+    /// its own crates and libraries, and none of JavaScript's suites.
+    #[test]
+    fn the_cycle_of_a_sub_project_is_its_own() {
+        let whole = checks("latest");
+        for (name, libraries) in layout::SUB_PROJECTS {
+            let checks = checks_of(name, &["tables".to_string(), "vectors".to_string()]);
+            let id = |check: &Check| check.id.strip_prefix(&format!("{name}-")).unwrap().to_string();
+            let ids: BTreeSet<String> = checks.iter().map(id).collect();
+            let missing: Vec<&str> =
+                whole.iter().map(|check| check.id.as_str()).filter(|id| !ids.contains(*id)).collect();
+            assert_eq!(missing, ["inputs-latest", "numbers-latest", "profiles-latest", "test262-latest"]);
+            for check in &checks {
+                let words = match &check.line {
+                    Line::Cargo(words) => words,
+                    Line::Xtask(words) => {
+                        assert!(matches!(cli::parse(COMMANDS, words), Ok(Request::Run(..))), "{words:?}");
+                        words
+                    }
+                };
+                let has = |word: &str| words.iter().any(|w| w == word);
+                if ["build", "axioms", "replay"].contains(&id(check).as_str()) {
+                    assert!(libraries.iter().all(|library| has(library)), "{words:?}");
+                }
+                assert_eq!(has("test") || has("clippy"), has("tables") && has("vectors"), "{words:?}");
+            }
+            assert!(checks_of(name, &[]).iter().all(|check| !check.name.contains("clippy")));
         }
     }
 

@@ -5,3 +5,4 @@
 /external
 # Generated Lean, made by `cargo xtask gen` (spec 003 FR8)
 /lean/**/Gen/
+/subprojects/*/lean/**/Gen/

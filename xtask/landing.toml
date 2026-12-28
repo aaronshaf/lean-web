@@ -5,8 +5,12 @@
 # checks: `rust` = format, clippy and the tests of every crate;
 #         `gen`  = `cargo xtask gen --check`: the generated Lean, written twice, and what its generators
 #                  promise;
-#         `lean` = the build of every library and the axioms of every theorem;
+#         `lean` = the build of libraries and the axioms of their theorems. For a change to a module, these
+#                  are the libraries with modules that import it, however indirectly; for one to the tools or
+#                  the data of a sub-project, the same for its own modules (spec 060 FR3); for any other
+#                  file, every library;
 #         `profiles` = `cargo xtask profiles`: what each profile and its engine print for tests/profiles.
+# reaches: modules. A rule is for a change to these too, and to whatever they import, however indirectly.
 # test262: slices to run; they are in tests/expectations/test262/latest.txt.
 
 # Text: the checks that always run read it.
@@ -43,8 +47,20 @@ paths = [
 checks = ["gen", "lean"]
 
 [[rule]]
-paths = ["lean/**.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "xtask/lean/**"]
+paths = [
+  "lean/**.lean", "subprojects/*/lean/**.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
+  "xtask/lean/**",
+]
 checks = ["lean"]
+
+# The tools and the data of a sub-project, which its generated Lean comes from, and its own cases.
+[[rule]]
+paths = ["subprojects/*/crates/**", "subprojects/*/spec-data/**"]
+checks = ["rust", "gen", "lean"]
+
+[[rule]]
+paths = ["subprojects/*/tests/**"]
+checks = ["rust"]
 
 # Tests read the transcriptions too.
 [[rule]]
@@ -58,11 +74,12 @@ paths = [
 ]
 checks = ["rust", "profiles"]
 
-# What a run of test262 goes through, and what the profiles print: the semantics, its parser and its test host, what generates them and
-# from what, the runners, and what is expected. The slices are those of M1 (spec 006).
+# What a run of test262 goes through, and what the profiles print: the semantics, its parser and its test
+# host, by what the runner imports; what generates them and from what, the runners, and what is expected.
+# The slices are those of M1 (spec 006).
 [[rule]]
+reaches = ["Run.Test262"]
 paths = [
-  "lean/Ecma/**", "lean/EcmaEngine/**", "lean/EcmaParse/**", "lean/Host/**", "lean/Run/**",
   "lakefile.toml", "lean-toolchain", "external.toml", "versions.toml", "spec-data/**",
   "crates/conformance/**", "crates/notation/**", "crates/unicode/**", "crates/versions/**",
   "xtask/src/gates.rs", "xtask/src/generate.rs", "xtask/src/lake.rs", "xtask/src/suites.rs",

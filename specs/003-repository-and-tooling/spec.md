@@ -110,7 +110,7 @@ lean-web/
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `review: layout` | review |
+| FR1 | `review: layout`; `links_lead_somewhere` (what a page links to is where it says) | review, unit |
 | FR2 | `xtask deps`; `the_graph_is_the_specs`, `imports_outside_the_graph_are_refused` | integration, unit |
 | FR3 | `TODO xtask full-check --cycle` builds with both toolchains | integration |
 | FR4 | `xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`); `external_code_is_refused` | integration, unit |

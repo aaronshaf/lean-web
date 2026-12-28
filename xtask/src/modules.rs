@@ -1,10 +1,14 @@
-//! The Lean modules of the workspace: every `.lean` file under `lean/`, generated ones included
-//! (git ignores those, spec 003 FR8, and every check still applies to them).
+//! The Lean modules of the workspace: every `.lean` file under `lean/`, and under that of each sub-project
+//! (spec 060 FR3), generated ones included (git ignores those, spec 003 FR8, and every check still applies to
+//! them).
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, ensure};
 
 use crate::cli::Verdict;
 use crate::repo::Repo;
+use crate::{layout, lean};
 
 /// One Lean file of the workspace.
 #[derive(Clone, Debug)]
@@ -18,7 +22,7 @@ pub struct Module {
 
 impl Module {
     pub fn new(path: &str, text: &str) -> Module {
-        let inside = path.strip_prefix("lean/").unwrap_or(path);
+        let inside = layout::inside(path, "lean/").unwrap_or(path);
         let name = inside.strip_suffix(".lean").unwrap_or(inside).replace('/', ".");
         Module { path: path.to_string(), name, text: text.to_string() }
     }
@@ -41,6 +45,13 @@ pub fn after(repo: &Repo, write: impl FnOnce(&Repo) -> Result<Verdict>) -> Resul
 pub fn load(repo: &Repo) -> Result<Vec<Module>> {
     let mut paths = Vec::new();
     let mut open = vec![repo.path("lean")];
+    // What is there and not what the list of sub-projects says, so that nothing hides.
+    if repo.path("subprojects").is_dir() {
+        for entry in std::fs::read_dir(repo.path("subprojects")).context("reading subprojects")? {
+            open.push(entry?.path().join("lean"));
+        }
+        open.retain(|directory| directory.is_dir());
+    }
     while let Some(directory) = open.pop() {
         for entry in
             std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?
@@ -63,6 +74,25 @@ pub fn load(repo: &Repo) -> Result<Vec<Module>> {
     Ok(modules)
 }
 
+/// The modules that a change to these ones reaches: they, and each that imports one of them, however indirectly.
+/// One that is gone reaches what still imports it.
+pub fn reached<'a>(modules: &'a [Module], changed: &[&'a str]) -> BTreeSet<&'a str> {
+    let mut importers: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for module in modules {
+        for import in lean::header(&module.text).imports {
+            importers.entry(import.module.to_string()).or_default().push(&module.name);
+        }
+    }
+    let mut reached = BTreeSet::new();
+    let mut open = changed.to_vec();
+    while let Some(module) = open.pop() {
+        if reached.insert(module) {
+            open.extend(importers.get(module).into_iter().flatten());
+        }
+    }
+    reached
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,7 +104,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!("slean-ts-modules-{}", std::process::id()));
         let repo = Repo { root };
         std::fs::create_dir_all(repo.path("lean/A/Gen")).unwrap();
+        std::fs::create_dir_all(repo.path("subprojects/fonts/lean/Fonts")).unwrap();
+        std::fs::create_dir_all(repo.path("subprojects/net/specs")).unwrap();
         std::fs::write(repo.path("lean/A/B.lean"), "").unwrap();
+        std::fs::write(repo.path("subprojects/fonts/lean/Fonts/Cmap.lean"), "").unwrap();
         let write = |repo: &Repo| {
             std::fs::write(repo.path("lean/A/Gen/C.lean"), "")?;
             Ok(Verdict::Pass)
@@ -83,7 +116,26 @@ mod tests {
             after(&repo, write).map(|modules| modules.into_iter().map(|m| m.name).collect());
         let failed = after(&repo, |_| Ok(Verdict::Fail));
         std::fs::remove_dir_all(&repo.root).unwrap();
-        assert_eq!(names.unwrap(), ["A.B", "A.Gen.C"]);
+        assert_eq!(names.unwrap(), ["A.B", "A.Gen.C", "Fonts.Cmap"]);
         assert!(failed.is_err());
+    }
+
+    /// spec 004 FR10, spec 060 FR3: a change reaches what imports it, across libraries, and nothing else.
+    #[test]
+    fn changes_reach_what_imports_them() {
+        let modules = [
+            Module::new("subprojects/unicode/lean/Unicode/Data.lean", "import Std.Data.HashMap\n"),
+            Module::new("subprojects/unicode/lean/Unicode/Bidi.lean", "import Unicode.Data\n"),
+            Module::new(
+                "subprojects/fonts/lean/Fonts/Shape.lean",
+                "import Unicode.Bidi\nimport Fonts.Cmap\n",
+            ),
+            Module::new("subprojects/fonts/lean/Fonts/Cmap.lean", ""),
+            Module::new("lean/Ecma/A.lean", "import Ecma.Gone\n"),
+        ];
+        let reached = |changed: &str| reached(&modules, &[changed]).into_iter().collect::<Vec<_>>().join(" ");
+        assert_eq!(reached("Unicode.Data"), "Fonts.Shape Unicode.Bidi Unicode.Data");
+        assert_eq!(reached("Fonts.Cmap"), "Fonts.Cmap Fonts.Shape");
+        assert_eq!(reached("Ecma.Gone"), "Ecma.A Ecma.Gone");
     }
 }

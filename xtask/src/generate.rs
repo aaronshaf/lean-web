@@ -5,8 +5,8 @@
 use anyhow::{Context as _, Result, bail};
 
 use crate::cli::{Args, Verdict};
-use crate::modules;
 use crate::repo::{self, Repo};
+use crate::{layout, modules};
 
 /// A crate whose program writes generated Lean. `<package> gen` writes it, and `<package> gen --check`
 /// checks it; both exit with 0 when all is well, 1 when something is wrong, and 2 when they could not
@@ -25,10 +25,16 @@ const GENERATORS: &[Generator] = &[
     Generator { package: "notation", writes: "lean/Ecma/Gen/", transcribes: true },
 ];
 
-/// The crates that generate Lean.
+/// The programs that generate Lean: each package, and where its `main.rs` is, in `crates/` or in that of a
+/// sub-project.
 #[cfg(test)]
-pub fn packages() -> impl Iterator<Item = &'static str> {
-    GENERATORS.iter().map(|generator| generator.package)
+pub fn sources(tree: &crate::tree::Tree) -> Vec<(&'static str, String)> {
+    let find = |package: &'static str| {
+        let main = format!("{package}/src/main.rs");
+        let path = layout::under(tree, "crates/").find(|(_, inside)| *inside == main);
+        (package, path.unwrap_or_else(|| panic!("no program {package}")).0.to_string())
+    };
+    GENERATORS.iter().map(|generator| find(generator.package)).collect()
 }
 
 pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -79,7 +85,7 @@ pub fn check(repo: &Repo) -> Result<Verdict> {
 
 /// Whether a file is generated, by where it is: git ignores those.
 pub fn is_generated(path: &str) -> bool {
-    path.starts_with("lean/") && path.contains("/Gen/")
+    layout::inside(path, "lean/").is_some_and(|inside| inside.contains("/Gen/"))
 }
 
 fn is_left_over(path: &str) -> bool {
@@ -105,14 +111,15 @@ fn run(repo: &Repo, generator: &Generator, args: &[&str]) -> Result<Verdict> {
 mod tests {
     use super::*;
 
-    /// spec 003 FR8: a generator is a program of this repository, and the directory it writes is one
-    /// that git ignores.
+    /// spec 003 FR8, spec 060 FR4: a generator is a program of this repository, and the directory it writes is one
+    /// that git ignores. One of a sub-project writes in its own folder.
     #[test]
     fn generators_exist_and_write_ignored_files() {
         let repo = Repo::find().unwrap();
-        for Generator { package, writes, .. } in GENERATORS {
-            assert!(repo.path(format!("crates/{package}/src/main.rs")).is_file(), "no program {package}");
+        let sources = sources(&crate::tree::Tree::load(&repo).unwrap());
+        for (Generator { package, writes, .. }, (_, source)) in GENERATORS.iter().zip(sources) {
             assert!(is_generated(writes) && writes.ends_with('/'), "{package} writes {writes}");
+            assert!(writes.starts_with(layout::part(&source).0), "{source} writes {writes}");
             let ignored = repo::run(repo.command("git").args(["check-ignore", "--quiet", writes])).unwrap();
             assert!(ignored, "git does not ignore {writes}");
         }
@@ -129,6 +136,7 @@ mod tests {
             ("lean/Nowhere/Gen/A/B.lean", true),
             ("lean/EcmaEngine/Unicode/Identifiers.lean", false),
             ("lean/EcmaEngine/Generic/A.lean", false),
+            ("subprojects/net/lean/Net/Gen/A.lean", true),
         ] {
             assert_eq!(is_left_over(path), expected, "{path}");
         }

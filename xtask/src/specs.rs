@@ -1,9 +1,10 @@
-//! Reading `specs/`: each `spec.md` as its header, requirements, verification plan and decisions,
+//! Reading `specs/`, and those of the sub-projects: each `spec.md` as its header, requirements, verification plan and decisions,
 //! with everything malformed reported (specs/README.md).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::citations;
+use crate::layout;
 use crate::tree::{Finding, Tree};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,42 +74,42 @@ impl Spec {
 pub fn read(tree: &Tree) -> (BTreeMap<u16, Spec>, Vec<Finding>) {
     let mut specs: BTreeMap<u16, Spec> = BTreeMap::new();
     let mut findings = Vec::new();
-    let mut directories: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    // The directories, by the folder of the part that they are in.
+    let mut directories: BTreeMap<(&str, &str), Vec<&str>> = BTreeMap::new();
     let binary = tree.binary.iter().map(String::as_str);
     for path in tree.files.keys().map(String::as_str).chain(binary) {
-        let Some(inside) = path.strip_prefix("specs/") else { continue };
+        let Some(inside) = layout::inside(path, "specs/") else { continue };
+        let folder = layout::part(path).0;
         match inside.split_once('/') {
-            Some((directory, file)) => directories.entry(directory).or_default().push(file),
-            None if matches!(inside, "README.md" | "TEMPLATE.md") => {}
+            Some((directory, file)) => directories.entry((folder, directory)).or_default().push(file),
+            None if folder.is_empty() && matches!(inside, "README.md" | "TEMPLATE.md") => {}
             None => findings.push(Finding::new(
                 path,
                 0,
-                "specs/ holds README.md, TEMPLATE.md and one directory per spec",
+                "specs/ holds one directory per spec, and the main project's README.md and TEMPLATE.md too",
             )),
         }
     }
-    for (directory, files) in directories {
-        let path = format!("specs/{directory}/spec.md");
+    for ((folder, directory), files) in directories {
+        let place = format!("{folder}specs/{directory}");
+        let path = format!("{place}/spec.md");
         let Some(number) = directory_number(directory) else {
             findings.push(Finding::new(
-                &format!("specs/{directory}"),
+                &place,
                 0,
                 "a spec's directory is `NNN-slug`, with 3 digits and lowercase words",
             ));
             continue;
         };
-        for file in &files {
-            if !matches!(*file, "spec.md" | "plan.md") {
-                let path = format!("specs/{directory}/{file}");
-                findings.push(Finding::new(
-                    &path,
-                    0,
-                    "a spec's directory holds spec.md and an optional plan.md",
-                ));
-            }
+        for file in files.iter().filter(|file| !matches!(**file, "spec.md" | "plan.md")) {
+            findings.push(Finding::new(
+                &format!("{place}/{file}"),
+                0,
+                "a spec's directory holds spec.md and an optional plan.md",
+            ));
         }
         let Some(text) = tree.files.get(&path) else {
-            findings.push(Finding::new(&format!("specs/{directory}"), 0, "no spec.md"));
+            findings.push(Finding::new(&place, 0, "no spec.md"));
             continue;
         };
         let mut reader = Reader { path: &path, findings: &mut findings };

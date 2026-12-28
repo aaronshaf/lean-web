@@ -1,0 +1,217 @@
+//! Where the parts of the repository are (spec 003 FR1, spec 060 FR1): the main project at its root, and each
+//! sub-project in a folder of its own, with directories of the same names.
+
+use std::collections::BTreeMap;
+
+use anyhow::{Context as _, Result};
+
+use crate::tree::{Finding, Tree};
+
+/// The folders of `subprojects/`, and the Lean libraries of each.
+pub const SUB_PROJECTS: &[(&str, &[&str])] = &[
+    ("codecs", &["Codecs"]),
+    ("compression", &["Compression"]),
+    ("crypto", &["Crypto"]),
+    ("fonts", &["Fonts"]),
+    ("images", &["Images"]),
+    ("net", &["Net"]),
+    ("raster", &["Raster"]),
+    ("shaders", &["Shaders"]),
+    ("unicode", &["Unicode"]),
+    ("wasm", &["Wasm"]),
+];
+
+const FOLDERS: &str = "subprojects/";
+
+/// What a sub-project's folder can hold besides its README.md.
+const DIRECTORIES: [&str; 5] = ["specs", "lean", "spec-data", "tests", "crates"];
+
+/// The cargo workspace's pattern for the crates of the sub-projects.
+const CRATES: &str = "\"subprojects/*/crates/*\"";
+
+/// The folder of the part that a path is in, with a `/` at its end, and the path from there. The main project's
+/// folder is the root: "".
+pub fn part(path: &str) -> (&str, &str) {
+    let end = path.strip_prefix(FOLDERS).and_then(|rest| rest.find('/'));
+    end.map_or(("", path), |end| path.split_at(FOLDERS.len() + end + 1))
+}
+
+/// A path from a directory of its part: `subprojects/fonts/lean/Fonts/A.lean` is `Fonts/A.lean` from `lean/`.
+pub fn inside<'a>(path: &'a str, directory: &str) -> Option<&'a str> {
+    part(path).1.strip_prefix(directory)
+}
+
+/// The libraries of the sub-project whose folder this is.
+pub fn libraries(folder: &str) -> &'static [&'static str] {
+    SUB_PROJECTS.iter().find(|(name, _)| self::folder(name) == folder).map_or(&[], |(_, libraries)| libraries)
+}
+
+/// The folder of a sub-project.
+pub fn folder(sub_project: &str) -> String {
+    format!("{FOLDERS}{sub_project}/")
+}
+
+/// The directory above a library's: `lean`, or that of its sub-project.
+pub fn source_directory(library: &str) -> String {
+    let own = SUB_PROJECTS.iter().find(|(_, libraries)| libraries.contains(&library));
+    own.map_or("lean".to_string(), |(name, _)| format!("{}lean", folder(name)))
+}
+
+/// The names of a sub-project's crates.
+pub fn packages(tree: &Tree, sub_project: &str) -> Result<Vec<String>> {
+    let directory = format!("{}crates/", folder(sub_project));
+    let name = |(path, text): (&str, &str)| -> Result<String> {
+        let manifest: toml::Table = text.parse().with_context(|| format!("reading {path}"))?;
+        let name = manifest.get("package").and_then(|package| package.get("name"));
+        Ok(name
+            .and_then(toml::Value::as_str)
+            .with_context(|| format!("{path} names no package"))?
+            .to_string())
+    };
+    tree.under(&directory, "/Cargo.toml").map(name).collect()
+}
+
+/// The files in a directory of any part, by their paths, with what is after the directory.
+pub fn under<'a>(tree: &'a Tree, directory: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
+    tree.files.keys().filter_map(move |path| Some((path.as_str(), inside(path, directory)?)))
+}
+
+/// Everything in `subprojects/` belongs to a sub-project of the list, whose folder holds what the specs say.
+pub fn check(tree: &Tree) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    let mut crates = BTreeMap::new();
+    let paths = tree.files.keys().chain(&tree.binary);
+    for path in paths.filter(|path| path.starts_with(FOLDERS)) {
+        let (folder, inside) = part(path);
+        let name = folder.strip_prefix(FOLDERS).and_then(|name| name.strip_suffix('/')).unwrap_or_default();
+        let Some((_, libraries)) = SUB_PROJECTS.iter().find(|(known, _)| *known == name) else {
+            findings.push(Finding::new(path, 0, "is in no sub-project (spec 060 FR1)"));
+            continue;
+        };
+        let words: Vec<&str> = inside.split('/').collect();
+        let is_known = match words[..] {
+            ["README.md"] => true,
+            ["lean", library, _, ..] => libraries.contains(&library),
+            ["lean", ..] => false,
+            [directory, _, ..] => DIRECTORIES.contains(&directory),
+            _ => false,
+        };
+        if !is_known {
+            let libraries: Vec<String> = libraries.iter().map(|library| format!("lean/{library}/")).collect();
+            let message = format!(
+                "a sub-project's folder holds README.md, specs/, {}, spec-data/, tests/ and crates/ (spec 060 FR1)",
+                libraries.join(", ")
+            );
+            findings.push(Finding::new(path, 0, message));
+        }
+        if let ["crates", package, "Cargo.toml"] = words[..] {
+            crates.insert(package, path);
+        }
+    }
+    // Cargo does not say that it leaves a crate out.
+    let workspace = tree.files.get("Cargo.toml").map_or("", String::as_str);
+    for path in crates.values().filter(|_| !workspace.contains(CRATES)) {
+        findings.push(Finding::new(
+            path,
+            0,
+            format!("is no member of the workspace: Cargo.toml needs {CRATES}"),
+        ));
+    }
+    findings
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::repo::Repo;
+
+    /// spec 060 FR1, FR3: what is in a sub-project's folder is found there as at the root.
+    #[test]
+    fn paths_are_in_their_parts() {
+        for (path, folder, rest) in [
+            ("lean/Ecma/A.lean", "", "lean/Ecma/A.lean"),
+            ("subprojects/fonts/lean/Fonts/A.lean", "subprojects/fonts/", "lean/Fonts/A.lean"),
+            ("subprojects/fonts/README.md", "subprojects/fonts/", "README.md"),
+            ("subprojects/README.md", "", "subprojects/README.md"),
+        ] {
+            assert_eq!(part(path), (folder, rest));
+        }
+        assert_eq!(inside("subprojects/wasm/specs/016-x/spec.md", "specs/"), Some("016-x/spec.md"));
+        assert_eq!(inside("subprojects/wasm/specs/016-x/spec.md", "lean/"), None);
+        assert_eq!(source_directory("Ecma"), "lean");
+        assert_eq!(source_directory("Wasm"), "subprojects/wasm/lean");
+    }
+
+    /// spec 060 FR3: the tools that read what is committed find it in a sub-project's folder: a spec, a version of
+    /// a standard and what a suite is expected to do. (Modules are `modules_are_listed_after_they_are_written`.)
+    #[test]
+    fn tools_find_sub_projects() {
+        let spec = "**ID**: `901-demo`";
+        let tree = Tree::of(&[
+            ("subprojects/net/specs/901-demo/spec.md", spec),
+            ("subprojects/net/specs/README.md", ""),
+            ("subprojects/net/spec-data/rfc9110/2022/a.txt", ""),
+            ("subprojects/net/tests/expectations/vectors/latest.txt", "what is this"),
+        ]);
+        let (specs, findings) = crate::specs::read(&tree);
+        assert_eq!(specs[&901].path, "subprojects/net/specs/901-demo/spec.md");
+        assert!(
+            findings.iter().any(|finding| finding.path == "subprojects/net/specs/README.md"),
+            "{findings:?}"
+        );
+        let findings = crate::files::check_repo(&Repo::find().unwrap(), &tree).unwrap();
+        for path in ["spec-data/rfc9110/2022", "tests/expectations/vectors/latest.txt"] {
+            let path = format!("subprojects/net/{path}");
+            assert!(findings.iter().any(|finding| finding.path == path), "{path}: {findings:?}");
+        }
+    }
+
+    /// spec 060 FR3: the crates of a sub-project are tested with it.
+    #[test]
+    fn a_sub_project_has_its_own_crates() {
+        let tree = Tree::of(&[
+            ("subprojects/fonts/crates/hinting/Cargo.toml", "[package]\nname = \"font-hinting\"\n"),
+            ("subprojects/fonts/crates/hinting/src/main.rs", ""),
+            ("subprojects/net/crates/dns/Cargo.toml", "[package]\nname = \"dns\"\n"),
+        ]);
+        assert_eq!(packages(&tree, "fonts").unwrap(), ["font-hinting"]);
+        assert!(packages(&tree, "wasm").unwrap().is_empty());
+    }
+
+    /// spec 060 FR1: nothing is in `subprojects/` that is no part of a sub-project, or that nothing would build.
+    #[test]
+    fn files_outside_the_folders_are_refused() {
+        let member = "members = [\"xtask\", \"subprojects/*/crates/*\"]";
+        for (path, workspace, good) in [
+            ("subprojects/fonts/README.md", "", true),
+            ("subprojects/fonts/lean/Fonts/A.lean", "", true),
+            ("subprojects/fonts/tests/expectations/fonts/latest.txt", "", true),
+            ("subprojects/fonts/crates/hinting/Cargo.toml", member, true),
+            ("subprojects/fonts/crates/hinting/Cargo.toml", "members = [\"crates/*\"]", false),
+            ("subprojects/fonts/lean/Unicode/A.lean", "", false),
+            ("subprojects/fonts/lean/A.lean", "", false),
+            ("subprojects/fonts/notes.md", "", false),
+            ("subprojects/fonts/docs/a.md", "", false),
+            ("subprojects/pdf/README.md", "", false),
+            ("subprojects/README.md", "", false),
+        ] {
+            let found = check(&Tree::of(&[(path, ""), ("Cargo.toml", workspace)]));
+            assert_eq!(found.is_empty(), good, "{path}: {found:?}");
+        }
+    }
+
+    /// spec 060 FR1: every sub-project has its folder, with a README.md, its specs and a directory for each of its
+    /// libraries. `deps` holds the lakefile to them.
+    #[test]
+    fn sub_projects_have_their_folders() {
+        let tree = Tree::load(&Repo::find().unwrap()).unwrap();
+        for (name, libraries) in SUB_PROJECTS {
+            let has = |inside: &str| tree.under(&format!("{}{inside}", folder(name)), "").next().is_some();
+            assert!(has("README.md") && has("specs/"), "{name}");
+            assert!(
+                libraries.iter().all(|library| has(&format!("lean/{library}/"))),
+                "{name}: {libraries:?}"
+            );
+        }
+    }
+}

@@ -8,6 +8,7 @@ use conformance::Expectations;
 
 use crate::citations;
 use crate::diff::{self, Added};
+use crate::layout;
 use crate::repo::{self, Repo};
 use crate::specs::Spec;
 use crate::tree::Finding;
@@ -122,7 +123,7 @@ fn adds_a_test(added: &Added) -> bool {
 }
 
 fn is_expectations(path: &str) -> bool {
-    path.starts_with("tests/expectations/") && path.ends_with(".txt")
+    layout::inside(path, "tests/expectations/").is_some() && path.ends_with(".txt")
 }
 
 fn explains_expectations(message: &str) -> bool {

@@ -1,14 +1,15 @@
-# The Lean workspace: one library per directory of lean/, each with a one-line purpose
-# (spec 003 FR1). What each library may import is spec 003 FR2; `cargo xtask deps` checks it.
-# No package dependencies, ever (spec 003 FR4).
+# The Lean workspace: one library per directory of lean/, there and in the folder of each
+# sub-project (spec 060 FR1), each with a one-line purpose (spec 003 FR1). What each library may
+# import is spec 003 FR2; `cargo xtask deps` checks it. No package dependencies, ever (spec 003 FR4).
 #
 # A library is every module in its directory: `globs = ["X.+"]` builds them all, so a file
 # cannot be left out by forgetting to import it.
 name = "slean-typescript"
-srcDir = "lean"
 defaultTargets = [
   "Ecma", "EcmaEngine", "EcmaParse", "Host", "Web", "Node", "Compiled", "Fast", "Closure",
   "Models", "Check", "Logic", "Effects", "React", "Run",
+  "Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images", "Shaders", "Codecs", "Net",
+  "Wasm",
 ]
 
 [leanOptions]
@@ -18,90 +19,169 @@ relaxedAutoImplicit = false
 # L0 language: notation, generated ECMA-262, abstract model and laws, machine (spec 010, 011).
 [[lean_lib]]
 name = "Ecma"
+srcDir = "lean"
 globs = ["Ecma.+"]
 
 # L0 concrete model: binary64, UTF-16, BigInt, stores (spec 011, 012).
 [[lean_lib]]
 name = "EcmaEngine"
+srcDir = "lean"
 globs = ["EcmaEngine.+"]
 
 # The parser and early errors (spec 015).
 [[lean_lib]]
 name = "EcmaParse"
+srcDir = "lean"
 globs = ["EcmaParse.+"]
 
 # Host interface, choices, causes, effects, the minimal test host (spec 014).
 [[lean_lib]]
 name = "Host"
+srcDir = "lean"
 globs = ["Host.+"]
 
 # The web platform environment (spec 020).
 [[lean_lib]]
 name = "Web"
+srcDir = "lean"
 globs = ["Web.+"]
 
 # The Node environment (spec 021).
 [[lean_lib]]
 name = "Node"
+srcDir = "lean"
 globs = ["Node.+"]
 
 # L1: one Lean function per spec algorithm, generated, with its equivalence proofs (spec 030).
 [[lean_lib]]
 name = "Compiled"
+srcDir = "lean"
 globs = ["Compiled.+"]
 
 # L3: engine data structures, refined to the exact model (spec 032).
 [[lean_lib]]
 name = "Fast"
+srcDir = "lean"
 globs = ["Fast.+"]
 
 # L2: programs compiled to closures (spec 031).
 [[lean_lib]]
 name = "Closure"
+srcDir = "lean"
 globs = ["Closure.+"]
 
 # L4: library models (spec 033).
 [[lean_lib]]
 name = "Models"
+srcDir = "lean"
 globs = ["Models.+"]
 
 # The model checker (spec 050).
 [[lean_lib]]
 name = "Check"
+srcDir = "lean"
 globs = ["Check.+"]
 
 # Program logic, property library, tactics (spec 051).
 [[lean_lib]]
 name = "Logic"
+srcDir = "lean"
 globs = ["Logic.+"]
 
 # Effect analysis (spec 052).
 [[lean_lib]]
 name = "Effects"
+srcDir = "lean"
 globs = ["Effects.+"]
 
 # React facts and their proofs (spec 053).
 [[lean_lib]]
 name = "React"
+srcDir = "lean"
 globs = ["React.+"]
 
 # Command-line entry points of the Lean side: the runner and the checker.
 [[lean_lib]]
 name = "Run"
+srcDir = "lean"
 globs = ["Run.+"]
+
+# The sub-projects, which use nothing of JavaScript.
+
+# The Character Database, normalization, bidirectional text, breaks and collation (spec 061).
+[[lean_lib]]
+name = "Unicode"
+srcDir = "subprojects/unicode/lean"
+globs = ["Unicode.+"]
+
+# DEFLATE with zlib and gzip, Brotli, Zstandard and LZW (spec 062).
+[[lean_lib]]
+name = "Compression"
+srcDir = "subprojects/compression/lean"
+globs = ["Compression.+"]
+
+# Hashes, ciphers, signatures, key formats and certificates (spec 063).
+[[lean_lib]]
+name = "Crypto"
+srcDir = "subprojects/crypto/lean"
+globs = ["Crypto.+"]
+
+# Font files, hinting, shaping, and glyphs to pixels (spec 064).
+[[lean_lib]]
+name = "Fonts"
+srcDir = "subprojects/fonts/lean"
+globs = ["Fonts.+"]
+
+# Paths to pixels, compositing, filters and color spaces (spec 065).
+[[lean_lib]]
+name = "Raster"
+srcDir = "subprojects/raster/lean"
+globs = ["Raster.+"]
+
+# PNG, GIF, JPEG, WebP, AVIF, JPEG XL, BMP and ICO (spec 066).
+[[lean_lib]]
+name = "Images"
+srcDir = "subprojects/images/lean"
+globs = ["Images.+"]
+
+# GLSL ES and WGSL, and what a GPU may compute (spec 067).
+[[lean_lib]]
+name = "Shaders"
+srcDir = "subprojects/shaders/lean"
+globs = ["Shaders.+"]
+
+# Video and audio codecs, and their containers (spec 068).
+[[lean_lib]]
+name = "Codecs"
+srcDir = "subprojects/codecs/lean"
+globs = ["Codecs.+"]
+
+# HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, cookies (spec 069).
+[[lean_lib]]
+name = "Net"
+srcDir = "subprojects/net/lean"
+globs = ["Net.+"]
+
+# The core language of WebAssembly (spec 016).
+[[lean_lib]]
+name = "Wasm"
+srcDir = "subprojects/wasm/lean"
+globs = ["Wasm.+"]
 
 # The runner of conformance suites: a test in, an answer in JSON out (spec 004 FR18).
 [[lean_exe]]
 name = "slean-ts-run"
+srcDir = "lean"
 root = "Run.Test262"
 
 # Calculations with Numbers, for the comparison with Node (spec 012 FR10).
 [[lean_exe]]
 name = "slean-ts-numbers"
+srcDir = "lean"
 root = "Run.Numbers"
 
 # What `cargo xtask axioms` runs to see what every theorem rests on (spec 005 FR2).
 [[lean_exe]]
 name = "axioms"
-srcDir = "../xtask/lean"  # from lean/
+srcDir = "xtask/lean"
 root = "Axioms"

@@ -39,7 +39,7 @@ specs/
 - [013 built-ins](013-built-ins/spec.md): the standard library, clause by clause.
 - [014 host interface, choices, causes and effects](014-host-choices-causes-effects/spec.md): the seam every environment plugs into.
 - [015 parsing and early errors](015-parsing-and-early-errors/spec.md): the parser the semantics owns.
-- [016 WebAssembly](016-webassembly/spec.md): the core language from its formal source, its JavaScript and Web APIs.
+- [016 WebAssembly](../subprojects/wasm/specs/016-webassembly/spec.md): the core language from its formal source, its JavaScript and Web APIs.
 - [017 ECMA-402 (Intl)](017-ecma402-intl/spec.md): Intl with CLDR's data, per engine profile.
 - [020 web platform](020-web-platform/spec.md): DOM, events, the HTML event loop, timers, Fetch, URL, Encoding, storage; the core of the browser.
 - [022 CSS, style, layout and rendering](022-css-style-layout/spec.md): the cascade, layout, fonts, frames, jank and visual stability.
@@ -60,15 +60,15 @@ specs/
 - [052 effect analysis](052-effect-analysis/spec.md): which effects code can reach, proved sound.
 - [053 React](053-react/spec.md): React on the semantics, its model, the facts proofs rely on.
 - [060 sub-projects](060-sub-projects/spec.md): how the whole stack is split into sub-projects, a folder each under `subprojects/`, that stand alone. Their specs move into their folders; this list stays the index of every spec.
-- [061 Unicode and text algorithms](061-unicode/spec.md): the Character Database, normalization, bidi, breaks, collation.
-- [062 compression formats](062-compression/spec.md): DEFLATE, zlib, gzip, Brotli, Zstandard, LZW.
-- [063 cryptography](063-cryptography/spec.md): hashes, ciphers, signatures, certificates.
-- [064 fonts, shaping and glyph rasterization](064-fonts/spec.md): font files, TrueType hinting, OpenType shaping, glyphs to pixels.
-- [065 2D rasterization, compositing and color](065-raster-and-color/spec.md): paths to pixels, blending, filters, color spaces.
-- [066 image formats](066-images/spec.md): PNG, GIF, JPEG, WebP, AVIF, JPEG XL and the rest, decoded exactly.
-- [067 shading languages and GPU pipelines](067-shaders-and-gpu/spec.md): GLSL ES, WGSL and what a GPU may compute.
-- [068 media codecs and containers](068-media-codecs/spec.md): AV1, VP9, VP8, Opus, FLAC and the others.
-- [069 network protocols](069-network-protocols/spec.md): HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, WebRTC's transports, cookies.
+- [061 Unicode and text algorithms](../subprojects/unicode/specs/061-unicode/spec.md): the Character Database, normalization, bidi, breaks, collation.
+- [062 compression formats](../subprojects/compression/specs/062-compression/spec.md): DEFLATE, zlib, gzip, Brotli, Zstandard, LZW.
+- [063 cryptography](../subprojects/crypto/specs/063-cryptography/spec.md): hashes, ciphers, signatures, certificates.
+- [064 fonts, shaping and glyph rasterization](../subprojects/fonts/specs/064-fonts/spec.md): font files, TrueType hinting, OpenType shaping, glyphs to pixels.
+- [065 2D rasterization, compositing and color](../subprojects/raster/specs/065-raster-and-color/spec.md): paths to pixels, blending, filters, color spaces.
+- [066 image formats](../subprojects/images/specs/066-images/spec.md): PNG, GIF, JPEG, WebP, AVIF, JPEG XL and the rest, decoded exactly.
+- [067 shading languages and GPU pipelines](../subprojects/shaders/specs/067-shaders-and-gpu/spec.md): GLSL ES, WGSL and what a GPU may compute.
+- [068 media codecs and containers](../subprojects/codecs/specs/068-media-codecs/spec.md): AV1, VP9, VP8, Opus, FLAC and the others.
+- [069 network protocols](../subprojects/net/specs/069-network-protocols/spec.md): HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, WebRTC's transports, cookies.
 
 ## A spec
 
