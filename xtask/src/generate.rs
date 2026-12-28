@@ -15,11 +15,14 @@ struct Generator {
     package: &'static str,
     /// The directory it writes, which nothing else writes.
     writes: &'static str,
+    /// Whether it transcribes a standard: `<package> gen --coverage` lists the standard's clauses, and
+    /// which are transcribed.
+    transcribes: bool,
 }
 
 const GENERATORS: &[Generator] = &[
-    Generator { package: "unicode", writes: "lean/EcmaEngine/Gen/Unicode/" },
-    Generator { package: "notation", writes: "lean/Ecma/Gen/" },
+    Generator { package: "unicode", writes: "lean/EcmaEngine/Gen/Unicode/", transcribes: false },
+    Generator { package: "notation", writes: "lean/Ecma/Gen/", transcribes: true },
 ];
 
 /// The crates that generate Lean.
@@ -29,7 +32,13 @@ pub fn packages() -> impl Iterator<Item = &'static str> {
 }
 
 pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
-    if args.flag("check") { check(repo) } else { write(repo) }
+    let mut good = if args.flag("check") { check(repo)? } else { write(repo)? } == Verdict::Pass;
+    if args.flag("coverage") {
+        for generator in GENERATORS.iter().filter(|g| g.transcribes) {
+            good &= run(repo, generator, &["gen", "--coverage"])? == Verdict::Pass;
+        }
+    }
+    Ok(Verdict::pass_if(good))
 }
 
 /// Write everything, and remove what no generator writes: git ignores generated files, so those of
@@ -101,7 +110,7 @@ mod tests {
     #[test]
     fn generators_exist_and_write_ignored_files() {
         let repo = Repo::find().unwrap();
-        for Generator { package, writes } in GENERATORS {
+        for Generator { package, writes, .. } in GENERATORS {
             assert!(repo.path(format!("crates/{package}/src/main.rs")).is_file(), "no program {package}");
             assert!(is_generated(writes) && writes.ends_with('/'), "{package} writes {writes}");
             let ignored = repo::run(repo.command("git").args(["check-ignore", "--quiet", writes])).unwrap();

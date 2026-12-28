@@ -96,11 +96,17 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "gen",
         summary: "Write the generated Lean, which git ignores, from spec-data/ and external/.",
-        serves: &[Req(3, 8), Req(12, 6)],
-        args: &[Arg::Flag {
-            name: "check",
-            help: "then check that writing it again gives the same bytes, and what else its generators promise",
-        }],
+        serves: &[Req(3, 8), Req(10, 2), Req(10, 3), Req(10, 4), Req(12, 6)],
+        args: &[
+            Arg::Flag {
+                name: "check",
+                help: "then check that writing it again gives the same bytes, and that every transcribed clause prints as the standard has it",
+            },
+            Arg::Flag {
+                name: "coverage",
+                help: "then list the clauses of every transcribed standard, and which are not transcribed yet",
+            },
+        ],
         run: generate::generate,
     },
     Command {
