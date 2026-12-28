@@ -1,0 +1,23 @@
+# A lone General_Category value with the flags `v` and `i`
+
+**Clause**: ES2026 §22.2.2.9 CompileToCharSet, the rule for `UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue`, step 2.a, beside the rule for `UnicodePropertyName = UnicodePropertyValue`.
+
+**What the text says.** `\p{gc=Lu}` ends in “Return MaybeSimpleCaseFolding(_rer_, _A_)”. `\p{Lu}`, which is defined as a short way to write it, returns the characters as they are:
+
+> a. Return the CharSet containing all Unicode code points whose character database definition includes the property “General_Category” with value _s_.
+
+**The problem.** With the flags `v` and `i`, the other operations on CharSets expect folded characters: CharacterComplement takes them away from the code points that fold to themselves. The upper case letters are not among those, so nothing is taken away, and `\P{Lu}` matches every letter.
+
+**A program.**
+
+```js
+[/\P{Lu}/iv.test("a"), /\P{gc=Lu}/iv.test("a")]
+```
+
+By the text this is `[true, false]`.
+
+**What the transcription does.** It has the step as it is.
+
+**What engines do.** Node 26.15.1 (V8 14.6) gives `[false, false]`: it treats both ways to write it alike.
+
+**Known elsewhere.** [tc39/ecma262#4006](https://github.com/tc39/ecma262/issues/4006), open.
