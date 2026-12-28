@@ -1,6 +1,4 @@
-import Ecma.Gen.Es2026.Program
-import Ecma.Meta.Literal
-import EcmaEngine.Model
+import EcmaEngine.KernelProgram
 
 /-!
 # The kernel runs the standard
@@ -13,32 +11,6 @@ from here.
 namespace EcmaEngine.KernelTest
 
 open Ecma Machine
-
-/-- Creating a realm parses nothing. -/
-def parser : ParserOps where
-  parse goal _ _ _ := .error (.unsupported goal)
-
-/-- ES2026, for the machine. -/
-def es2026 : Machine.Program := lower Ecma.Gen.Es2026.program parser
-
-/-- A host with an ordinary global object and nothing of its own on it. -/
-def host : HostOps (model .v8) where
-  State := Unit
-  Choice := Unit
-  op := fun alg _ _ σ s =>
-    match Nat.beq alg n%"HostRequiresGlobalObject" || Nat.beq alg n%"HostRequiresGlobalThis" with
-    | true => .value (.bool false) σ s
-    | false => match Nat.beq alg n%"HostDefineGlobalProperties" with
-      | true => .value (.enum n%"unused") σ s
-      | false => .stop (.unsupported alg)
-
-/-- The algorithms that create the realm. -/
-def used : List AlgId :=
-  match start es2026 host n%"InitializeHostDefinedRealm" [] () with
-  | .ok c => Meta.calledBy es2026 10000 c 0 []
-  | .error _ => []
-
-literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for used
 
 /-- Whether a program creates a realm in 10,000 steps: InitializeHostDefinedRealm returns a normal completion, and the
 execution context it leaves on the stack has a realm with the intrinsic %Promise.prototype.then%'s object. -/
