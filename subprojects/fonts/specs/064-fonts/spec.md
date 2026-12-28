@@ -54,16 +54,16 @@ There are two answers to most questions here, and both are given. The standards 
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `files_and_collections`, `versions_that_are_read`, `versions_that_are_refused`, `versions_of_os2`, `checksums_of_tables`, `metrics_and_axes_agree`; `TODO font_tables_parse` (the font corpus, every table); `TODO suite fonts/tables` | unit, conformance |
-| FR2 | `TODO outlines_match_freetype` (the font corpus); `TODO theorem Fonts.curves_of_contour_closed` | differential, proof |
-| FR3 | `theorem Fonts.regionScalar_mem`, `theorem Fonts.regionScalar_default`, `theorem Fonts.regionScalar_peaks`, `theorem Fonts.RegionAxisCoordinates.scalar_isInterpolation`, `theorem Fonts.IsInterpolation.unique`; for the default instance `theorem Fonts.ItemVariations.delta_default`; `scalar_of_the_standard`, `axes_and_named_instances`, `coordinates_of_an_instance`, `avar_example_of_the_standard`, `packed_deltas_of_the_standard`, `packed_points`, `rows_of_a_store`, `maps_to_rows`, `variations_of_control_values`, `advances_of_an_instance`, `values_of_an_instance`, `metrics_and_axes_agree`; `TODO variable_instances_match_freetype` | proof, unit, differential |
+| FR1 | `files_and_collections`, `versions_that_are_read`, `versions_that_are_refused`, `versions_of_os2`, `checksums_of_tables`, `metrics_and_axes_agree`, `outlines_and_axes_agree`, `unknown_fvar`; `TODO font_tables_parse` (the font corpus, every table); `TODO suite fonts/tables` | unit, conformance |
+| FR2 | `triangles_outlines`, `descriptions_of_glyphs`, `scales_of_components`, `offsets_of_components`, `components_by_points`, `metrics_of_a_component`, `metrics_of_a_turned_component` (TrueType); `TODO charstring_cases` (CFF); `TODO outlines_match_freetype` (the font corpus); `TODO theorem Fonts.curves_of_contour_closed` | unit, proof, differential |
+| FR3 | `theorem Fonts.regionScalar_mem`, `theorem Fonts.regionScalar_default`, `theorem Fonts.regionScalar_peaks`, `theorem Fonts.RegionAxisCoordinates.scalar_isInterpolation`, `theorem Fonts.IsInterpolation.unique`; for the default instance `theorem Fonts.ItemVariations.delta_default`, `theorem Fonts.TrueType.Source.glyph_default`; `scalar_of_the_standard`, `axes_and_named_instances`, `coordinates_of_an_instance`, `avar_example_of_the_standard`, `packed_deltas_of_the_standard`, `packed_points`, `rows_of_a_store`, `maps_to_rows`, `variations_of_control_values`, `advances_of_an_instance`, `values_of_an_instance`, `metrics_and_axes_agree`, `deltas_of_the_standard`, `inferred_deltas`, `inferred_deltas_of_contours`, `triangles_instance`, `phantom_points_of_composites`, `variations_without_axes`, `outlines_and_axes_agree`; `TODO variable_instances_match_freetype` | proof, unit, differential |
 | FR4 | `TODO hinted_outlines_match_freetype` (each interpreter version and mode); `TODO instruction_cases` (one for each instruction of Annex B) | differential, unit |
 | FR5 | `TODO color_glyphs_match` (the color fonts of the corpus and HarfBuzz's paint tests) | differential |
 | FR6 | `TODO suite harfbuzz/shaping`; `TODO corpus_shaping_matches_harfbuzz` | conformance, differential |
 | FR7 | `TODO suite wpt/css/css-fonts` (matching); `TODO matching_cases` | conformance, unit |
 | FR8 | `TODO theorem Fonts.coverage_between_0_and_1`, `TODO theorem Fonts.exact_coverage_is_area`; `TODO glyph_images_match_freetype` | proof, differential |
 | FR9 | `TODO xtask differential chromium --text` | differential |
-| FR10 | `TODO every_fault_has_a_font`; `TODO every_limit_is_reached` | unit |
+| FR10 | `faults_of_composites` (of outlines); `TODO every_fault_has_a_font`; `TODO every_limit_is_reached` | unit |
 | FR11 | `TODO sanitizer_refusals_match` (OTS's good, bad and fuzzed fonts) | differential |
 | FR12 | `TODO suite wpt/css/WOFF2`; `TODO woff_cases` | conformance, unit |
 | FR13 | `TODO cmap_formats_match_harfbuzz`; `TODO theorem Fonts.cmap4_search_is_lookup` | differential, proof |
@@ -77,7 +77,7 @@ There are two answers to most questions here, and both are given. The standards 
 | FR21 | `TODO bitmap_strikes_match_freetype` | differential |
 | FR22 | `TODO profiles_name_their_libraries` | unit |
 | FR23 | `suite fonts/structures` (every structure of the pages, row by row; the ones that are not written yet are named), `a_page_gives_its_structures`, `a_wrong_row_fails` | conformance, unit |
-| FR24 | `TODO small_fonts_in_the_kernel` | unit |
+| FR24 | `triangles_outlines`, `triangles_instance` (small fonts, computed by the kernel); `TODO small_fonts_in_the_kernel` for shaping and masks | unit |
 
 ## The shape in Lean
 

@@ -1,6 +1,7 @@
 import Protocol.Batch
 import Fonts.Table.Head
 import Fonts.Table.Os2
+import Fonts.TrueType.Glyph
 import Fonts.Variations.Metrics
 import Fonts.Variations.Space
 import Fonts.Variations.Tuple
@@ -36,6 +37,8 @@ def structures : List Layout :=
     RegionAxisCoordinates.layout, VariationRegion.layout, VariationRegionList.layout, ItemVariationStore.layout,
     ItemVariationData.layout, DeltaSet.layout, DeltaSetIndexMapFormat0.layout, DeltaSetIndexMapFormat1.layout,
     Hvar.layout, Vvar.layout, Mvar.layout, ValueRecord.layout]
+  -- loca, glyf
+  ++ [LocaShort.layout, LocaLong.layout, GlyphHeader.layout, TrueType.SimpleGlyph.layout, TrueType.Component.layout]
 
 /-- Pages with structures that no browser needs to show text, and why. -/
 def notRead : List (String × String) :=

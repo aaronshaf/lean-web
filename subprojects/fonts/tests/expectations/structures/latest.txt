@@ -43,15 +43,12 @@ skip: unsupported: not written yet
   1.9.1/gasp/'gasp'-Header
   1.9.1/gasp/GaspRange-Record
   1.9.1/gdef/ (11 runs)
-  1.9.1/glyf/ (3 runs)
   1.9.1/gpos/ (29 runs)
   1.9.1/gsub/ (13 runs)
   1.9.1/hdmx/DeviceRecord
   1.9.1/hdmx/HdmxHeader
   1.9.1/jstf/ (9 runs)
   1.9.1/kern/ (6 runs)
-  1.9.1/loca/Long-format
-  1.9.1/loca/Short-format
   1.9.1/ltsh/table
   1.9.1/math/ (14 runs)
   1.9.1/meta/DataMap-record
