@@ -78,55 +78,6 @@ long: passes, with more steps than a landing waits for
   staging/sm/misc/getter-setter-outerize-this.js [non-strict, strict]
   staging/sm/regress/regress-619003-1.js [non-strict]
 
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: $262.agent.getReport() returns "A timed-out" Expected SameValue(«"A ok"», «"A timed-out"») to be true (runtime)
-  built-ins/Atomics/wait/good-views.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: $262.agent.getReport() returns "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/notify/negative-count.js [non-strict, strict]
-  built-ins/Atomics/notify/notify-nan.js [non-strict, strict]
-  built-ins/Atomics/notify/notify-zero.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/negative-timeout-agent.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-no-operation.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-add.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-and.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-compareExchange.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-exchange.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-or.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-store.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-sub.js [non-strict, strict]
-  built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-xor.js [non-strict, strict]
-  built-ins/Atomics/wait/negative-timeout-agent.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-no-operation.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-on-add.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-on-and.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-on-compareExchange.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-on-exchange.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-on-or.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-on-store.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-on-sub.js [non-strict, strict]
-  built-ins/Atomics/wait/no-spurious-wakeup-on-xor.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: Atomics.wait(i32a, 0, 0, -1) returns "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/wait/negative-timeout.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: Atomics.wait(i32a, 0, 0, false) returns "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/wait/false-for-timeout.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: Atomics.wait(i32a, 0, 0, null) returns "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/wait/null-for-timeout.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: Atomics.wait(i32a, 0, 0, true) returns "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/wait/true-for-timeout.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: Atomics.wait(i32a, 0, 0, valueOf) returns "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/wait/object-for-timeout.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: Atomics.wait(i64a, 0, 0n, -1) returns "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/wait/bigint/negative-timeout.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: Atomics.wait(i64a, 0, 0n, false) returns "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/wait/bigint/false-for-timeout.js [non-strict, strict]
-
 fail (after es2026): Test262Error: Expected SameValue(«[object Promise]», «[object Promise]») to be true (runtime)
   built-ins/Promise/try/avoids-wrap-for-subclass.js [non-strict, strict]
   built-ins/Promise/try/avoids-wrap.js [non-strict, strict]
@@ -140,14 +91,6 @@ fail (after es2026): Test262Error: Expected a RangeError to be thrown but no exc
   built-ins/Iterator/prototype/drop/limit-rangeerror.js [non-strict, strict]
   built-ins/Iterator/prototype/take/argument-effect-order.js [non-strict, strict]
   built-ins/Iterator/prototype/take/limit-rangeerror.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: The value of reports[NUMAGENT] is "B timed-out" Expected SameValue(«"B ok"», «"B timed-out"») to be true (runtime)
-  built-ins/Atomics/notify/bigint/notify-all-on-loc.js [non-strict, strict]
-  built-ins/Atomics/notify/notify-all-on-loc.js [non-strict, strict]
-
-fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: The value of reports[i] is "timed-out" Expected SameValue(«"ok"», «"timed-out"») to be true (runtime)
-  built-ins/Atomics/notify/notify-one.js [non-strict, strict]
-  built-ins/Atomics/notify/notify-two.js [non-strict, strict]
 
 fail (docs/open-points.md): TypeError (runtime)
   staging/sm/Function/function-caller-restrictions.js [non-strict]
@@ -163,13 +106,6 @@ fail (docs/open-points.md): TypeError (runtime)
   staging/sm/regress/regress-586482-3.js [non-strict]
   staging/sm/regress/regress-586482-4.js [non-strict]
   staging/sm/regress/regress-586482-5.js [non-strict]
-
-crash (docs/spec-issues/atomics-wait-timeout.md): assertion failed: Assert: AddWaiter, step 2
-  built-ins/Atomics/wait/bigint/false-for-timeout-agent.js [non-strict, strict]
-  built-ins/Atomics/wait/false-for-timeout-agent.js [non-strict, strict]
-  built-ins/Atomics/wait/null-for-timeout-agent.js [non-strict, strict]
-  built-ins/Atomics/wait/object-for-timeout-agent.js [non-strict, strict]
-  built-ins/Atomics/wait/true-for-timeout-agent.js [non-strict, strict]
 
 crash: assertion failed: Assert: GetModifySetValueInBuffer, step 2
   built-ins/Atomics/add/revalidate-range.js [non-strict, strict]

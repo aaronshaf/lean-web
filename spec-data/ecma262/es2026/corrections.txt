@@ -231,3 +231,13 @@ correction control-letter-in-a-range
   adds
     rule ClassEscape :: `c` ClassControlLetter
       return false
+
+correction atomics-wait-timeout
+  in sec-suspendthisagent SuspendThisAgent
+  step 8
+    perform EnterCriticalSection(WL)
+  becomes
+    perform EnterCriticalSection(WL)
+    if WL.[[Waiters]] contains waiterRecord then
+      set waiterRecord.[[Result]] = "timed-out"
+      perform RemoveWaiter(WL, waiterRecord)

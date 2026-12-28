@@ -174,6 +174,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-errors-of-annex-b.js`. We found no test262 test for it.
 
+### `Atomics.wait` says that the time is up (ES2026 §25.4.3.11, step 8)
+
+- **The reference**: an agent that waits wakes because of a notification or because the time is up, and no step tells the two apart. `Atomics.wait` returns *"ok"* either way, and the agent stays in the list of those that wait.
+- **Here** ([atomics-wait-timeout](docs/spec-issues/atomics-wait-timeout.md)): when the agent is in the critical section again and still in the list, nobody notified it: the result is *"timed-out"*, and it leaves the list, as in the job that `Atomics.waitAsync` has for this.
+- **Why**: the clause of the function says that the String it returns differentiates the two.
+- **All three engines** return *"timed-out"*, and find no one waiting afterwards.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/atomics-wait-timeout.js`; test262: 80 runs of 40 tests in `built-ins/Atomics` fail without the correction and pass with it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

@@ -22,7 +22,7 @@ Atomics.wait(a, 0, 0, 10);
 
 By the text this is `"ok"`.
 
-**What the transcription does.** It has the steps as they are.
+**What the transcription does.** The transcription has the steps as they are. At the end of the generated SuspendThisAgent, after it is in the critical section again, a record that is still in the list means that nobody notified the agent: its [[Result]] becomes *"timed-out"*, and it is removed (`corrections.txt`, `atomics-wait-timeout`), which [DIFFERENCES.md](../../DIFFERENCES.md) lists. That is what the job of the mode ~async~ does, EnqueueAtomicsWaitAsyncTimeoutJob, also when a notification comes at the same time.
 
 **What engines do.** All three return `"timed-out"`, each time, and `Atomics.notify` finds no one waiting afterwards: Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run. test262 asks for it in `built-ins/Atomics/wait/false-for-timeout.js` and other tests.
 
