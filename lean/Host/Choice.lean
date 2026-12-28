@@ -55,6 +55,8 @@ inductive Choice where
   /-- which runnable task goes next, within the environment's rules -/
   | nextTask (queueIndex : Nat)
   | timerFires (timerId : Nat)
+  /-- steps that run in parallel go on, and queue their task: a wait of the event loop is over, the user releases the button -/
+  | goesOn (id : Nat)
   | response (requestId : Nat) (r : ResponseSpec)
   | userEvent (ev : UserEvent)
   /-- the clock, in whole nanoseconds -/

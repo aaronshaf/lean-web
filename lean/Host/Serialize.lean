@@ -52,6 +52,7 @@ def Response.ofJson (j : Json) : Except String Response := do
 def Choice.toJson : Choice → Json
   | .nextTask i => node "nextTask" [nat i]
   | .timerFires i => node "timerFires" [nat i]
+  | .goesOn i => node "goesOn" [nat i]
   | .response i (.response r) => node "response" [nat i, r.toJson]
   | .response i .networkError => node "response" [nat i, .str "networkError"]
   | .userEvent (.click t) => node "userEvent" [.str "click", .str t]
@@ -81,6 +82,7 @@ def Choice.ofJson : Json → Except String Choice
     match name, nats, args with
     | "nextTask", some [i], _ => .ok (.nextTask i)
     | "timerFires", some [i], _ => .ok (.timerFires i)
+    | "goesOn", some [i], _ => .ok (.goesOn i)
     | "response", _, [.num (.ofNat i), .str "networkError"] => .ok (.response i .networkError)
     | "response", _, [.num (.ofNat i), r] => return .response i (.response (← Response.ofJson r))
     | "userEvent", _, ev => return .userEvent (← UserEvent.ofJson ev)

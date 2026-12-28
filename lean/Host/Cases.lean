@@ -25,7 +25,7 @@ def everyChoice : List Choice :=
       statusText := "OK"
       headers := [("content-type", "text/plain"), ("x", hardText)]
       body := hardText.toUTF8 }
-  [.nextTask 0, .timerFires 3, .response 0 (.response ok),
+  [.nextTask 0, .timerFires 3, .goesOn 2, .response 0 (.response ok),
    .response 1 (.response { status := 500, body := notUtf8 }),
    .response 2 .networkError,
    .userEvent (.click "#go"), .userEvent (.input "input[name=\"q\"]" hardText),
