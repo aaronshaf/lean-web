@@ -1,0 +1,7 @@
+# Version sets (spec 003 FR12): each picks one version of every input of external.toml.
+# Every command uses `latest` unless given `--versions <set>`.
+
+# The latest published version of each input on the day it was moved.
+[latest]
+ecma262 = "es2026"
+test262 = "2026-12-28"

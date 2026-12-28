@@ -20,6 +20,9 @@ Lane: tooling. Order of work; each task names the requirements it serves and the
 - **`autoImplicit` is off** in every library: a misspelled name in a statement is an error, not a new variable.
 - **`cargo xtask build` refuses warnings** (`lake build --wfail`), so a `sorry` fails it; `--allow-warnings` is for work in progress.
 - **The version set answers "where is this input" once.** `crates/versions` reads `external.toml` and `versions.toml`, and every tool asks it (spec 002 FR6).
+- **One hash for every kind of source.** A version's hash covers the paths and contents of its directory, whether it came from git, single files or archives, so `fetch --verify` checks it without the network and without git.
+- **`fetch` brings what is used.** Each input names the commands that read it (`used-by`); without arguments, `fetch` brings the inputs of the commands that exist and lists the others. `latest` in `versions.toml` is the one place that says what an input's default is.
+- **The inputs of later milestones come after M1's.** `external.toml` starts with ECMA-262 and test262; the other inputs of FR7 are added in one later step of M1, each downloaded once to get its hash.
 
 ## Needed from other lanes
 

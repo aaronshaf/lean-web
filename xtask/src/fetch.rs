@@ -1,0 +1,343 @@
+//! `cargo xtask fetch`: the pinned upstream inputs (spec 003 FR7). Each version is brought into
+//! `external/<input>/<version>/` and kept only if what arrived has the hash `external.toml` gives.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context as _, Result, ensure};
+use sha2::{Digest as _, Sha256};
+use versions::{Latest, Version, Versions};
+
+use crate::cli::{self, Args, Verdict};
+use crate::repo::{self, Repo};
+
+pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let versions = Versions::load(&repo.root)?;
+    let set = versions.set(args.value("versions").unwrap_or(versions::DEFAULT_SET))?;
+    for name in &args.positional {
+        set.version(name)?;
+    }
+    if args.flag("latest") {
+        return latest(repo, &versions);
+    }
+    let mut chosen = Vec::new();
+    let mut unused = Vec::new();
+    for (name, version, pin) in set.picks() {
+        if args.positional.is_empty() && !is_used(&versions, name) {
+            unused.push(name);
+        } else if args.positional.is_empty() || args.positional.iter().any(|n| n == name) {
+            chosen.push((name, version, pin));
+        }
+    }
+    let mut good = true;
+    for (name, version, pin) in chosen {
+        let directory = versions.directory(name, version);
+        let state = if args.flag("verify") {
+            verify(&directory, pin)?
+        } else if stamp(&directory).is_some_and(|hash| hash == pin.hash) {
+            Ok("already here".to_string())
+        } else {
+            bring(repo, &directory, pin).with_context(|| format!("fetching {name} {version}"))?;
+            Ok("fetched".to_string())
+        };
+        good &= state.is_ok();
+        println!("{name} {version}: {}", state.unwrap_or_else(|wrong| format!("WRONG: {wrong}")));
+    }
+    if !unused.is_empty() {
+        println!("not looked at, since no command reads them yet: {}", unused.join(", "));
+    }
+    Ok(Verdict::pass_if(good))
+}
+
+/// Whether a command that exists reads the input.
+fn is_used(versions: &Versions, name: &str) -> bool {
+    let input = versions.inputs().find(|(n, _)| *n == name).map(|(_, input)| input);
+    input.into_iter().flat_map(|i| &i.used_by).any(|line| {
+        let argv: Vec<String> = line.split_whitespace().map(str::to_string).collect();
+        cli::parse(crate::COMMANDS, &argv).is_ok()
+    })
+}
+
+/// Beside a version's directory, the hash it had when it was brought.
+fn stamp_path(directory: &Path) -> PathBuf {
+    let mut name = directory.file_name().unwrap_or_default().to_os_string();
+    name.push(".sha256");
+    directory.with_file_name(name)
+}
+
+fn stamp(directory: &Path) -> Option<String> {
+    let hash = fs::read_to_string(stamp_path(directory)).ok()?;
+    directory.is_dir().then(|| hash.trim().to_string())
+}
+
+/// Whether what is on disk is what the pin says, without the network.
+fn verify(directory: &Path, pin: &Version) -> Result<Result<String, String>> {
+    if !directory.is_dir() {
+        return Ok(Err("not fetched".to_string()));
+    }
+    let (hash, files) = tree_hash(directory)?;
+    Ok(match hash == pin.hash {
+        true => Ok(format!("{files} files as pinned")),
+        false => Err(format!("its hash is {hash}, and external.toml says {}", pin.hash)),
+    })
+}
+
+/// Bring a version, check its hash, and only then put it in place.
+fn bring(repo: &Repo, directory: &Path, pin: &Version) -> Result<()> {
+    let parent = directory.parent().context("a version's directory has a parent")?;
+    let work = parent.join(format!(".fetching-{}", std::process::id()));
+    let tree = work.join("tree");
+    fs::create_dir_all(&tree).with_context(|| format!("creating {}", tree.display()))?;
+    let result = download(repo, &work, &tree, pin).and_then(|()| {
+        let (hash, files) = tree_hash(&tree)?;
+        ensure!(hash == pin.hash, "{files} files with the hash {hash}; external.toml says {}", pin.hash);
+        if directory.exists() {
+            fs::remove_dir_all(directory).with_context(|| format!("removing {}", directory.display()))?;
+        }
+        fs::rename(&tree, directory).with_context(|| format!("creating {}", directory.display()))?;
+        fs::write(stamp_path(directory), format!("{hash}\n")).context("writing the hash")
+    });
+    fs::remove_dir_all(&work).with_context(|| format!("removing {}", work.display()))?;
+    result
+}
+
+fn download(repo: &Repo, work: &Path, tree: &Path, pin: &Version) -> Result<()> {
+    if let (Some(url), Some(commit)) = (&pin.git, &pin.commit) {
+        checkout(repo, &work.join("git"), tree, url, commit, &pin.paths)?;
+    }
+    for (name, url) in &pin.files {
+        curl(repo, url, &tree.join(name))?;
+    }
+    for (name, url) in &pin.archives {
+        let (archive, to) = (work.join("archive"), tree.join(name));
+        curl(repo, url, &archive)?;
+        fs::create_dir(&to).with_context(|| format!("creating {}", to.display()))?;
+        repo::output(repo.command("tar").arg("-xf").arg(&archive).arg("-C").arg(&to))?;
+    }
+    Ok(())
+}
+
+/// One commit of a repository, or the named parts of it, without its history.
+fn checkout(repo: &Repo, git: &Path, tree: &Path, url: &str, commit: &str, paths: &[String]) -> Result<()> {
+    let run = |args: &[&str]| {
+        let mut command = repo.command("git");
+        // Nothing of the machine's own configuration may change what is checked out.
+        command.args([
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "core.symlinks=true",
+            "-c",
+            "advice.detachedHead=false",
+        ]);
+        repo::output(command.arg("--git-dir").arg(git).args(args))
+    };
+    run(&["init", "--quiet", "--bare"])?;
+    run(&["remote", "add", "origin", url])?;
+    // Of a part of a repository, only the files of that part.
+    let filter: &[&str] = if paths.is_empty() { &[] } else { &["--filter=blob:none"] };
+    let fetch = ["fetch", "--quiet", "--depth=1", "--no-tags"];
+    run(&[&fetch[..], filter, &["origin", commit]].concat())?;
+    let tree = tree.to_str().context("the checkout's path is not UTF-8")?;
+    let work_tree = format!("--work-tree={tree}");
+    let mut args = vec![work_tree.as_str(), "checkout", "--quiet", "--force", commit, "--"];
+    match paths {
+        [] => args.push("."),
+        paths => args.extend(paths.iter().map(String::as_str)),
+    }
+    run(&args)?;
+    Ok(())
+}
+
+fn curl(repo: &Repo, url: &str, to: &Path) -> Result<()> {
+    let mut command = repo.command("curl");
+    command.args(["--fail", "--silent", "--show-error", "--location", "--retry", "3", "--proto", "=https"]);
+    repo::output(command.arg("--output").arg(to).arg(url))?;
+    Ok(())
+}
+
+/// The SHA-256 of a directory and how many files it has: the hash of one line per file, sorted by
+/// path, `<SHA-256 of the content>  <path>`; for a link, the content is `-> ` and its target.
+pub fn tree_hash(directory: &Path) -> Result<(String, usize)> {
+    let mut lines = Vec::new();
+    let mut open = vec![directory.to_path_buf()];
+    while let Some(next) = open.pop() {
+        for entry in fs::read_dir(&next).with_context(|| format!("reading {}", next.display()))? {
+            let path = entry?.path();
+            let kind = path.symlink_metadata()?.file_type();
+            if kind.is_dir() {
+                open.push(path);
+                continue;
+            }
+            let content = if kind.is_symlink() {
+                format!("-> {}", fs::read_link(&path)?.display()).into_bytes()
+            } else {
+                fs::read(&path).with_context(|| format!("reading {}", path.display()))?
+            };
+            let name = path.strip_prefix(directory)?.to_str().context("a path is not UTF-8")?;
+            lines.push((name.replace('\\', "/"), hex(&Sha256::digest(content))));
+        }
+    }
+    lines.sort();
+    let mut all = Sha256::new();
+    for (path, hash) in &lines {
+        all.update(format!("{hash}  {path}\n"));
+    }
+    Ok((format!("sha256:{}", hex(&all.finalize())), lines.len()))
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Compare every default with the newest published version (spec 003 FR7).
+fn latest(repo: &Repo, versions: &Versions) -> Result<Verdict> {
+    let set = versions.set(versions::DEFAULT_SET)?;
+    let mut behind = 0;
+    let mut row = |name: &str, pinned: &str, newest: &str, is_behind: bool| {
+        behind += usize::from(is_behind);
+        println!(
+            "{name}: {pinned}{}",
+            if is_behind { format!(", newest is {newest}") } else { String::new() }
+        );
+    };
+    for (name, input) in versions.inputs() {
+        let pinned = set.version(name)?;
+        let newest = newest(repo, &input.latest).with_context(|| format!("looking for the newest {name}"))?;
+        match (&input.latest, &input.versions[pinned].commit) {
+            // Without releases, the default moves when a commit moves it, not every day.
+            (Latest::Head { .. }, Some(commit)) if *commit != newest => {
+                println!("{name}: {pinned}; it has no releases, and its newest commit is {newest}");
+            }
+            (Latest::Head { .. }, _) => row(name, pinned, &newest, false),
+            _ => row(name, pinned, &newest, order(pinned) < order(&newest)),
+        }
+    }
+    for (name, (file, pin), (tags, tag)) in TOOLCHAINS {
+        let text = fs::read_to_string(repo.path(file)).with_context(|| format!("reading {file}"))?;
+        let pinned = found(&text, pin).with_context(|| format!("no version in {file}"))?;
+        let source = Latest::Tags { tags: tags.to_string(), pattern: tag.to_string() };
+        let newest = newest(repo, &source).with_context(|| format!("looking for the newest {name}"))?;
+        row(name, &pinned, &newest, order(&pinned) < order(&newest));
+    }
+    println!("fetch: {behind} behind their latest published version");
+    Ok(Verdict::pass_if(behind == 0))
+}
+
+/// A file or a repository, and what a version looks like in it.
+type Place = (&'static str, &'static str);
+
+/// The toolchains (spec 003 FR3, FR5): where each is pinned, and where its releases are.
+const TOOLCHAINS: [(&str, Place, Place); 2] = [
+    (
+        "Lean",
+        ("lean-toolchain", ":v{version}\n"),
+        ("https://github.com/leanprover/lean4", "refs/tags/v{version}\n"),
+    ),
+    (
+        "Rust",
+        ("rust-toolchain.toml", "channel = \"{version}\"\n"),
+        ("https://github.com/rust-lang/rust", "refs/tags/{version}\n"),
+    ),
+];
+
+/// The newest published version, or for an input without releases its newest commit.
+fn newest(repo: &Repo, latest: &Latest) -> Result<String> {
+    let (listing, pattern) = match latest {
+        Latest::Head { head } => {
+            let line = repo::output(repo.command("git").args(["ls-remote", head, "HEAD"]))?;
+            return line.split_whitespace().next().map(str::to_string).context("no HEAD");
+        }
+        Latest::Tags { tags, pattern } => {
+            (repo::output(repo.command("git").args(["ls-remote", "--tags", "--refs", tags]))?, pattern)
+        }
+        Latest::Page { page, pattern } => {
+            let curl = ["--fail", "--silent", "--show-error", "--location", "--retry", "3", page];
+            (repo::output(repo.command("curl").args(curl))?, pattern)
+        }
+    };
+    found(&listing, pattern).with_context(|| format!("nothing matches `{}`", pattern.trim_end()))
+}
+
+/// The greatest version that `pattern` finds in a listing. `{version}` in it stands for numbers
+/// joined by `.` or `-`, with one more letter allowed (`2026f`); so `27.0.0-alpha.1` is not one.
+fn found(listing: &str, pattern: &str) -> Option<String> {
+    let (before, after) = pattern.split_once("{version}")?;
+    let candidates = listing.match_indices(before).filter_map(|(at, _)| {
+        let rest = &listing[at + before.len()..];
+        let version = &rest[..version_length(rest)?];
+        rest[version.len()..].starts_with(after).then_some(version)
+    });
+    candidates.max_by_key(|v| order(v)).map(str::to_string)
+}
+
+fn version_length(text: &str) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let digits = |from: usize| bytes[from..].iter().take_while(|b| b.is_ascii_digit()).count();
+    let mut end = digits(0);
+    if end == 0 {
+        return None;
+    }
+    while matches!(bytes.get(end), Some(b'.' | b'-')) && digits(end + 1) > 0 {
+        end += 1 + digits(end + 1);
+    }
+    let letter = bytes.get(end).is_some_and(u8::is_ascii_lowercase)
+        && !bytes.get(end + 1).is_some_and(u8::is_ascii_alphanumeric);
+    Some(end + usize::from(letter))
+}
+
+/// What versions are compared by: their numbers, then the letter. Letters in front do not count,
+/// as in `es2026`.
+fn order(version: &str) -> (Vec<u64>, String) {
+    let version = version.trim_start_matches(|c: char| !c.is_ascii_digit());
+    let letter = version.trim_start_matches(|c: char| !c.is_ascii_alphabetic());
+    let numbers = version.split(|c: char| !c.is_ascii_digit()).filter_map(|n| n.parse().ok());
+    (numbers.collect(), letter.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 003 FR7: the newest published version is found in each kind of listing; candidates and
+    /// pre-releases are not published versions.
+    #[test]
+    fn newest_versions_are_found() {
+        let tags = "aa\trefs/tags/es2025\nbb\trefs/tags/es2026\ncc\trefs/tags/es2026-errata\n\
+            dd\trefs/tags/es2027-candidate-2027-03-31\n";
+        assert_eq!(found(tags, "refs/tags/es{version}\n").as_deref(), Some("2026"));
+        let node = r#"[{"version":"v27.0.0-alpha.0.5.0"},{"version":"v9.11.2"},{"version":"v26.15.1"}]"#;
+        assert_eq!(found(node, "\"version\":\"v{version}\"").as_deref(), Some("26.15.1"));
+        let drafts = r#"<a href="2025-12/">2025-12/</a> <a href="2026-06/">2026-06/</a>"#;
+        assert_eq!(found(drafts, "\"{version}/\"").as_deref(), Some("2026-06"));
+        let zones = "tzdata2026e.tar.gz\" tzdata2026f.tar.gz\" tzdata2026.tar.gz\"";
+        assert_eq!(found(zones, "tzdata{version}.tar.gz\"").as_deref(), Some("2026f"));
+        assert_eq!(found("nothing", "v{version}\n"), None);
+        assert!(
+            order("es2026") < order("2027")
+                && order("1.9") < order("1.10")
+                && order("8.4.6") == order("8.4.6")
+        );
+    }
+
+    /// spec 003 FR7: the hash covers every path and every byte, and nothing else.
+    #[test]
+    fn tree_hash_covers_paths_and_contents() {
+        let base = std::env::temp_dir().join(format!("slean-ts-tree-{}", std::process::id()));
+        let tree = |name: &str, files: &[(&str, &str)]| {
+            let root = base.join(name);
+            for (path, text) in files {
+                let path = root.join(path);
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                fs::write(path, text).unwrap();
+            }
+            tree_hash(&root).unwrap()
+        };
+        let one = tree("one", &[("a/b", "x"), ("c", "y")]);
+        assert_eq!(one, tree("two", &[("c", "y"), ("a/b", "x")]));
+        assert_ne!(one, tree("three", &[("a/b", "x"), ("c", "z")]));
+        assert_ne!(one, tree("four", &[("a/b", "x"), ("d", "y")]));
+        assert_eq!(one.1, 2);
+        fs::remove_dir_all(&base).unwrap();
+    }
+}

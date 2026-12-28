@@ -7,6 +7,7 @@
 mod citations;
 mod cli;
 mod deps;
+mod fetch;
 mod lake;
 mod lean;
 mod public_check;
@@ -18,6 +19,13 @@ mod tree;
 use std::process::ExitCode;
 
 use cli::{Arg, Command, Req, Request, Verdict};
+
+/// The version set a command uses (spec 003 FR12).
+const VERSIONS: Arg = Arg::Value {
+    name: "versions",
+    value: "set",
+    help: "the version set of versions.toml to use; `latest` without it",
+};
 
 /// The commit a branch is compared with.
 const BASE: Arg = Arg::Value {
@@ -50,6 +58,23 @@ pub const COMMANDS: &[Command] = &[
         serves: &[Req(3, 9), Req(2, 9)],
         args: &[BASE],
         run: public_check::public_check,
+    },
+    Command {
+        name: "fetch",
+        summary: "Bring the pinned upstream inputs into external/, each checked against its hash.",
+        serves: &[Req(3, 7), Req(3, 12)],
+        args: &[
+            VERSIONS,
+            Arg::Flag { name: "verify", help: "check what is there against the pins, without the network" },
+            Arg::Flag { name: "latest", help: "compare every default with its latest published version" },
+            Arg::Positional {
+                name: "input",
+                help: "inputs of external.toml; without one, those that some command reads",
+                min: 0,
+                max: usize::MAX,
+            },
+        ],
+        run: fetch::fetch,
     },
     Command {
         name: "build",
@@ -108,6 +133,19 @@ mod tests {
             for req in command.serves {
                 assert!(help.contains(&req.to_string()), "{}: no {req} in its help", command.name);
             }
+        }
+    }
+
+    /// spec 003 FR12: a command that reads a version set takes `--versions <set>`.
+    #[test]
+    fn cli_takes_versions_flag() {
+        let readers = ["fetch", "conformance", "differential", "full-check", "bench"];
+        for command in COMMANDS.iter().filter(|c| readers.contains(&c.name)) {
+            let argv = [command.name, "--versions", "old"].map(str::to_string);
+            let Ok(Request::Run(_, args)) = cli::parse(COMMANDS, &argv) else {
+                panic!("`{}` does not take --versions", command.name)
+            };
+            assert_eq!(args.value("versions"), Some("old"));
         }
     }
 

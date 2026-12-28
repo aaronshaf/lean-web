@@ -1,0 +1,287 @@
+#![forbid(unsafe_code)]
+//! Every upstream input, its versions, and the version sets that pick one of each (spec 003 FR7,
+//! FR12). This is the one place that answers "which version of this input, and where is it": no
+//! tool reads `external.toml` or `versions.toml` by itself.
+//!
+//! ```no_run
+//! # fn main() -> anyhow::Result<()> {
+//! let versions = versions::Versions::load(std::path::Path::new("."))?;
+//! let latest = versions.set("latest")?;
+//! let spec = latest.directory("ecma262")?.join("spec.html");
+//! # Ok(())
+//! # }
+//! ```
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context as _, Result, bail, ensure};
+use serde::Deserialize;
+
+/// The set that every command uses unless told otherwise (spec 003 FR12).
+pub const DEFAULT_SET: &str = "latest";
+
+/// `external.toml` and `versions.toml`, read and checked against each other.
+#[derive(Clone, Debug)]
+pub struct Versions {
+    root: PathBuf,
+    inputs: BTreeMap<String, Input>,
+    sets: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+/// One upstream input: a table of `external.toml`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Input {
+    pub title: String,
+    /// The `cargo xtask` command lines that read it. `fetch` brings the inputs of the commands
+    /// that exist.
+    pub used_by: Vec<String>,
+    pub latest: Latest,
+    pub versions: BTreeMap<String, Version>,
+}
+
+/// How to find an input's newest published version: a listing, and what a version looks like in it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case", untagged)]
+pub enum Latest {
+    /// A web page; the newest version is the greatest that `pattern` matches.
+    Page { page: String, pattern: String },
+    /// The tags of a git repository; the same.
+    Tags { tags: String, pattern: String },
+    /// An input without releases: the newest commit of a git repository.
+    Head { head: String },
+}
+
+/// One version of an input: where it comes from and how to know it is the right one.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Version {
+    /// A git repository; `commit` is the commit.
+    pub git: Option<String>,
+    pub commit: Option<String>,
+    /// The parts of the repository to take; all of it without any.
+    #[serde(default)]
+    pub paths: Vec<String>,
+    /// Files to download, by the name each gets in the version's directory.
+    #[serde(default)]
+    pub files: BTreeMap<String, String>,
+    /// Archives (`tar`, compressed or not) to download, by the directory each is unpacked in.
+    #[serde(default)]
+    pub archives: BTreeMap<String, String>,
+    /// The SHA-256 of what is in the version's directory, as `cargo xtask fetch` computes it.
+    pub hash: String,
+    pub license: String,
+}
+
+/// One version of every input.
+#[derive(Clone, Copy, Debug)]
+pub struct VersionSet<'a> {
+    versions: &'a Versions,
+    pub name: &'a str,
+    picks: &'a BTreeMap<String, String>,
+}
+
+impl Versions {
+    /// Read both files at the root of the checkout.
+    pub fn load(root: &Path) -> Result<Versions> {
+        let read =
+            |name: &str| std::fs::read_to_string(root.join(name)).with_context(|| format!("reading {name}"));
+        Versions::parse(root, &read("external.toml")?, &read("versions.toml")?)
+    }
+
+    /// Read both files from their text.
+    pub fn parse(root: &Path, external: &str, sets: &str) -> Result<Versions> {
+        let inputs = toml::from_str(external).context("reading external.toml")?;
+        let sets = toml::from_str(sets).context("reading versions.toml")?;
+        let versions = Versions { root: root.to_path_buf(), inputs, sets };
+        versions.check()?;
+        Ok(versions)
+    }
+
+    fn check(&self) -> Result<()> {
+        for (name, input) in &self.inputs {
+            ensure!(is_plain(name), "external.toml: `{name}` cannot be a directory name");
+            ensure!(!input.used_by.is_empty(), "external.toml: {name} is used by no command");
+            ensure!(!input.versions.is_empty(), "external.toml: {name} has no version");
+            for (version, pin) in &input.versions {
+                ensure!(is_plain(version), "external.toml: {name} `{version}` cannot be a directory name");
+                pin.check().with_context(|| format!("external.toml: {name} {version}"))?;
+            }
+        }
+        ensure!(
+            self.sets.contains_key(DEFAULT_SET),
+            "versions.toml has no set `{DEFAULT_SET}` (spec 003 FR12)"
+        );
+        for (set, picks) in &self.sets {
+            for (input, version) in picks {
+                let known = self.inputs.get(input).is_some_and(|i| i.versions.contains_key(version));
+                ensure!(
+                    known,
+                    "versions.toml: {set} picks {input} {version}, which external.toml does not have"
+                );
+            }
+            for input in self.inputs.keys() {
+                ensure!(picks.contains_key(input), "versions.toml: {set} picks no version of {input}");
+            }
+        }
+        Ok(())
+    }
+
+    pub fn inputs(&self) -> impl Iterator<Item = (&str, &Input)> {
+        self.inputs.iter().map(|(name, input)| (name.as_str(), input))
+    }
+
+    pub fn sets(&self) -> impl Iterator<Item = VersionSet<'_>> {
+        self.sets.iter().map(|(name, picks)| VersionSet { versions: self, name, picks })
+    }
+
+    pub fn set(&self, name: &str) -> Result<VersionSet<'_>> {
+        self.sets().find(|s| s.name == name).with_context(|| {
+            let names: Vec<&str> = self.sets.keys().map(String::as_str).collect();
+            format!("no version set `{name}` in versions.toml; there is {}", names.join(", "))
+        })
+    }
+
+    /// Where a version of an input is after `cargo xtask fetch`: `external/<input>/<version>`.
+    pub fn directory(&self, input: &str, version: &str) -> PathBuf {
+        self.root.join("external").join(input).join(version)
+    }
+}
+
+impl<'a> VersionSet<'a> {
+    /// The version of `input` this set picks.
+    pub fn version(&self, input: &str) -> Result<&'a str> {
+        let version = self.picks.get(input);
+        version.map(String::as_str).with_context(|| format!("external.toml has no input `{input}`"))
+    }
+
+    /// Where that version is after `cargo xtask fetch`. An error if it has not been fetched.
+    pub fn directory(&self, input: &str) -> Result<PathBuf> {
+        let version = self.version(input)?;
+        let directory = self.versions.directory(input, version);
+        ensure!(directory.is_dir(), "{input} {version} is not fetched; run `cargo xtask fetch {input}`");
+        Ok(directory)
+    }
+
+    /// Every input with the version this set picks.
+    pub fn picks(&self) -> impl Iterator<Item = (&'a str, &'a str, &'a Version)> {
+        let inputs = &self.versions.inputs;
+        self.picks
+            .iter()
+            .map(move |(input, version)| (input.as_str(), version.as_str(), &inputs[input].versions[version]))
+    }
+}
+
+impl Version {
+    fn check(&self) -> Result<()> {
+        match (&self.git, &self.commit) {
+            (Some(_), Some(commit)) => ensure!(is_hex(commit, 40), "`{commit}` is not a full commit hash"),
+            (None, None) => ensure!(self.paths.is_empty(), "`paths` without `git`"),
+            _ => bail!("`git` and `commit` go together"),
+        }
+        let sources = usize::from(self.git.is_some()) + self.files.len() + self.archives.len();
+        ensure!(sources > 0, "nothing to fetch: no `git`, `files` or `archives`");
+        let mut names = self.files.keys().chain(self.archives.keys());
+        ensure!(names.all(|name| is_plain(name)), "the name of a file or an archive is one path component");
+        let urls = self.git.iter().chain(self.files.values()).chain(self.archives.values());
+        for url in urls {
+            ensure!(url.starts_with("https://"), "`{url}` is not an https address");
+        }
+        let hash = self.hash.strip_prefix("sha256:");
+        ensure!(hash.is_some_and(|h| is_hex(h, 64)), "`{}` is not `sha256:` and 64 hex digits", self.hash);
+        ensure!(!self.license.trim().is_empty(), "no license");
+        Ok(())
+    }
+}
+
+fn is_hex(text: &str, length: usize) -> bool {
+    text.len() == length && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// One path component, without surprises on any system.
+fn is_plain(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('.')
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EXTERNAL: &str = r#"
+        [spec]
+        title = "A spec"
+        used-by = ["gen"]
+        latest = { tags = "https://example.com/spec", pattern = "refs/tags/es{version}" }
+        [spec.versions.es2026]
+        git = "https://example.com/spec"
+        commit = "0123456789012345678901234567890123456789"
+        hash = "sha256:0123456789012345678901234567890123456789012345678901234567890123"
+        license = "MIT"
+        [spec.versions.es2025]
+        files = { "spec.html" = "https://example.com/2025.html" }
+        hash = "sha256:0123456789012345678901234567890123456789012345678901234567890123"
+        license = "MIT"
+    "#;
+    const SETS: &str = "latest = { spec = \"es2026\" }\nold = { spec = \"es2025\" }\n";
+
+    fn parse(external: &str, sets: &str) -> Result<Versions> {
+        Versions::parse(Path::new("/checkout"), external, sets)
+    }
+
+    /// spec 003 FR12: `latest` always exists, in this repository's files and by rule.
+    #[test]
+    fn versions_toml_has_latest() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let versions = Versions::load(&root).unwrap();
+        assert_eq!(versions.set(DEFAULT_SET).unwrap().name, "latest");
+        assert!(parse(EXTERNAL, "old = { spec = \"es2025\" }").is_err());
+    }
+
+    /// spec 003 FR12: a set picks one version of every input, and only versions that are listed.
+    #[test]
+    fn sets_pick_every_input() {
+        let versions = parse(EXTERNAL, SETS).unwrap();
+        assert_eq!(versions.set("latest").unwrap().version("spec").unwrap(), "es2026");
+        assert_eq!(versions.set("old").unwrap().version("spec").unwrap(), "es2025");
+        assert!(versions.set("older").is_err());
+        for sets in
+            ["latest = {}", "latest = { spec = \"es2024\" }", "latest = { spec = \"es2026\", x = \"1\" }"]
+        {
+            assert!(parse(EXTERNAL, sets).is_err(), "`{sets}` was accepted");
+        }
+    }
+
+    /// spec 003 FR7: every version says where it comes from, its exact commit or address, its hash
+    /// and its license.
+    #[test]
+    fn incomplete_pins_are_refused() {
+        assert!(parse(EXTERNAL, SETS).is_ok());
+        for (from, to) in [
+            ("license = \"MIT\"", ""),
+            ("license = \"MIT\"", "license = \"\""),
+            ("commit = \"0123456789012345678901234567890123456789\"", ""),
+            ("commit = \"0123456789", "commit = \"main"),
+            ("sha256:0123", "sha256:"),
+            ("https://example.com/2025.html", "http://example.com/2025.html"),
+            ("\"spec.html\"", "\"../spec.html\""),
+            ("used-by = [\"gen\"]", "used-by = []"),
+            ("title =", "titel ="),
+        ] {
+            assert!(EXTERNAL.contains(from), "no `{from}`");
+            assert!(parse(&EXTERNAL.replacen(from, to, 1), SETS).is_err(), "`{from}` → `{to}` was accepted");
+        }
+    }
+
+    /// spec 003 FR7: a version is in `external/<input>/<version>/`, and using one that was not
+    /// fetched says how to fetch it.
+    #[test]
+    fn versions_have_directories() {
+        let versions = parse(EXTERNAL, SETS).unwrap();
+        assert_eq!(versions.directory("spec", "es2025"), Path::new("/checkout/external/spec/es2025"));
+        let missing = versions.set("latest").unwrap().directory("spec").unwrap_err().to_string();
+        assert!(missing.contains("cargo xtask fetch spec"), "{missing}");
+    }
+}
