@@ -88,7 +88,7 @@ Each text at the version a version set pins (spec 003 FR7, FR12): for a WHATWG s
 | FR7 | `events_run_out`; `TODO suite wpt/uievents/order-of-events`; `TODO click_sequence_matches_chromium` | unit, conformance, differential |
 | FR8 | `request_logs_effect`; `TODO every_fetch_site_logs_effect` (one test per item of the list); `TODO css_loads_after_class_change_are_logged`; `TODO xtask effects --audit`; `TODO theorem Web.every_fetch_logged` | unit, integration, proof |
 | FR9 | `response_answers_open_request`, `no_route_no_response`; `TODO suite wpt/fetch/api`, `TODO suite wpt/streams` | unit, conformance |
-| FR10 | `TODO suite wpt/url`, `TODO suite wpt/encoding`, `TODO suite wpt/webstorage`, `TODO suite wpt/console` | conformance |
+| FR10 | `strict_domains`, `length_of_domains`, `other_domains_stop`; `TODO suite wpt/url`, `TODO suite wpt/encoding`, `TODO suite wpt/webstorage`, `TODO suite wpt/console` | unit, conformance |
 | FR11 | `TODO xtask conformance wpt` (phase 1's directories) | conformance |
 | FR12 | `TODO layout_values_are_choices` | unit |
 | FR13 | `TODO serializer_matches_chromium` | differential |
