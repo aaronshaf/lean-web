@@ -30,15 +30,15 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `suite test262/language` (all syntax tests); `theorem hashbang_cases`, `theorem goal_symbol_cases` | conformance, unit |
-| FR2 | `theorem Parse.sound`, `theorem Parse.refuses`; `TODO theorem Parse.earlyErrors_checked` | proof |
+| FR1 | `suite test262/language` (all syntax tests); `theorem hashbang_cases`, `theorem goal_symbol_cases`, `theorem goals_agree` | conformance, unit |
+| FR2 | `theorem Parse.sound`, `theorem Parse.refuses`, both about ES2026's parser by `theorem ok`; `TODO theorem Parse.earlyErrors_checked` | proof |
 | FR3 | `theorem Parse.complete`; `TODO xtask differential node --parse` | proof, differential |
-| FR4 | `suite test262/language/asi`; `theorem semicolon_cases`; `TODO cover_grammar_cases`; `TODO theorem Parse.covers_sound` | conformance, unit, proof |
-| FR5 | `suite test262` negative tests (phase parse and resolution) | conformance |
+| FR4 | `suite test262/language/asi`; `theorem semicolon_cases`, `theorem asi_cases`, `theorem semicolons_never_inserted`, `theorem cover_grammar_cases`; `TODO theorem Parse.covers_sound` | conformance, unit, proof |
+| FR5 | `suite test262` negative tests (phase parse and resolution); `theorem strict_mode_cases` | conformance, unit |
 | FR6 | `TODO theorem Parse.check_sound`; `TODO bad_certificate_ignored` | proof, unit |
 | FR7 | `TODO xtask differential node --parse` | differential |
 | FR8 | `TODO node_ranges_cover_source` | unit |
-| FR9 | `suite test262/built-ins/JSON/parse`, `suite test262/built-ins/RegExp` (syntax) | conformance |
+| FR9 | `suite test262/built-ins/JSON/parse`, `suite test262/built-ins/RegExp` (syntax); `theorem numeric_string_cases` | conformance, unit |
 
 ## Decision log
 

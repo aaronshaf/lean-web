@@ -1,0 +1,113 @@
+import EcmaParse.Es2026.Parser
+import Ecma.Utf16
+
+/-!
+# ES2026's parser on small programs
+
+Each case runs in Lean's kernel, on the transcribed grammar, from the source text on (spec 011 FR14).
+-/
+
+namespace EcmaParse.Es2026.Test
+open Ecma Ecma.Notation
+
+/-- What the parser answers for a |Script|. -/
+def script (src : Utf16) : Except ParseFailure ParseNode := edition.parse n%"Script" 0 false src.units
+
+/-- Where the parser reports a syntax error; `none` when it accepts the program or stops for another
+reason. -/
+def refusedAt (src : Utf16) : Option Nat :=
+  match script src with
+  | .error (.syntaxError n) => some n
+  | _ => none
+
+mutual
+/-- What `f` gives for the nodes of a tree, in document order, covers instead of the children of the
+nodes that have them. -/
+def collect {α : Type} (f : ParseNode → List α) : ParseNode → List α
+  | .node id alt args strict start stop kids covers =>
+    f (.node id alt args strict start stop kids covers) ++
+      match covers with
+      | [] => collectAll f kids
+      | cs => collectAll f cs
+  | n => f n
+/-- `collect` for a list of trees. -/
+def collectAll {α : Type} (f : ParseNode → List α) : List ParseNode → List α
+  | [] => []
+  | k :: ks => collect f k ++ collectAll f ks
+end
+
+/-- Where semicolons were inserted: the terminals without text. -/
+def inserted (src : Utf16) : Option (List Nat) :=
+  match script src with
+  | .ok n => some <| collect (fun
+      | .term s e => if Nat.beq s e then [s] else []
+      | _ => []) n
+  | .error _ => none
+
+/-- Where the instances of a nonterminal are, and whether they are strict mode code. -/
+def spans (nt : Name) (src : Utf16) : Option (List (Nat × Nat × Bool)) :=
+  match script src with
+  | .ok n => some <| collect (fun n =>
+      if Nat.beq n.nonterminal nt then [(n.start, n.stop, n.strict)] else []) n
+  | .error _ => none
+
+/-- spec 015 FR1: a hashbang comment comes before the first token, for a lookahead restriction at the
+start of a script too. `#!x⏎function(){};` is no |ExpressionStatement|, and the others are not
+ambiguous. -/
+theorem hashbang_cases :
+    refusedAt u%"#!x\nfunction(){};" = some 12 ∧
+    inserted u%"#!x\nfunction f(){};" = some [] ∧
+    inserted u%"#!x\n{};" = some [] ∧
+    inserted u%"#!x\nlet [a] = b;" = some [] := by
+  decide +kernel
+
+/-- spec 015 FR4: the examples of §12.10.2, and semicolons at the end of a do-while statement. -/
+theorem asi_cases :
+    refusedAt u%"{ 1 2 } 3" = some 4 ∧
+    inserted u%"{ 1\n2 } 3" = some [3, 5, 9] ∧
+    refusedAt u%"for (a; b\n)" = some 10 ∧
+    inserted u%"a = b\n++c" = some [5, 9] ∧
+    refusedAt u%"if (a > b)\nelse c = d" = some 11 ∧
+    inserted u%"a = b + c\n(d + e).print()" = some [25] ∧
+    inserted u%"do x; while(y) z" = some [14, 16] := by
+  decide +kernel
+
+/-- spec 015 FR1: which goal symbol reads a `/` or a `}` depends on what the grammar permits there. -/
+theorem goal_symbol_cases :
+    spans n%"RegularExpressionLiteral" u%"a = b\n/hi/g.exec(c);" = some [] ∧
+    spans n%"RegularExpressionLiteral" u%"a = /hi/g / c" = some [(4, 9, false)] ∧
+    spans n%"TemplateTail" u%"`a${ {} }b`" = some [(8, 11, false)] := by
+  decide +kernel
+
+/-- spec 015 FR4: a cover grammar's node is parsed again as what it has to cover. -/
+theorem cover_grammar_cases :
+    spans n%"ArrowFormalParameters" u%"(a, [b]) => a" = some [(0, 8, false)] ∧
+    spans n%"AssignmentPattern" u%"[a, {b}] = c" = some [(0, 8, false), (4, 7, false)] ∧
+    spans n%"AsyncArrowHead" u%"async (a) => a" = some [(0, 9, false)] ∧
+    spans n%"CallMemberExpression" u%"async (a)" = some [(0, 9, false)] ∧
+    refusedAt u%"(a, ...b)" = some 0 ∧
+    refusedAt u%"(a + 1) => a" = some 0 ∧
+    refusedAt u%"[a + 1] = c" = some 0 := by
+  decide +kernel
+
+/-- spec 015 FR5: strict mode code (§11.2.2). A Use Strict Directive makes the name and the parameters of
+its function strict too; what looks like one but has an escape or parentheses does not count. -/
+theorem strict_mode_cases :
+    spans n%"BindingIdentifier" u%"function f(a) { 'use strict'; } var b" =
+      some [(9, 10, true), (11, 12, true), (36, 37, false)] ∧
+    spans n%"IdentifierReference" u%"'a'; \"use strict\"; b" = some [(19, 20, true)] ∧
+    spans n%"IdentifierReference" u%"('use strict'); b" = some [(16, 17, false)] ∧
+    spans n%"IdentifierReference" u%"'use\\x20strict'; b" = some [(17, 18, false)] ∧
+    spans n%"IdentifierReference" u%"class A extends b { [c]() { d } } e" =
+      some [(16, 17, true), (21, 22, true), (28, 29, true), (34, 35, false)] := by
+  decide +kernel
+
+/-- spec 015 FR9: numeric strings are parsed by the same machinery, from their own grammar. -/
+theorem numeric_string_cases :
+    ([u%"", u%" 12 ", u%"0x1F", u%"1e", u%"1_0"].map fun s =>
+      match edition.parse n%"StringNumericLiteral" 0 false s.units with
+      | .ok _ => true
+      | .error _ => false) = [true, true, true, false, false] := by
+  decide +kernel
+
+end EcmaParse.Es2026.Test

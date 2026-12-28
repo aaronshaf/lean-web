@@ -108,6 +108,22 @@ structure Ok (G : Prods) (P : Parser) : Prop where
 
 variable {P : Parser}
 
+/-- `ofTables` makes a parser that is right when its lexer is, its grammar is what `compile` makes of the
+transcription, and no input element matches nothing. -/
+theorem Ok.of_tables {L : Lexer} {X : Tables} {C : CG} (h : ofTables L X C = some P)
+    (lexer : L.Ok G) (compiled : compile G .tokens X = some C) (texts : X.texts = [])
+    (eats : ((P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
+      (P.ids.trivia ++ P.toks.map (·.nt))).all fun A => (P.L.X.empties.get? A).isNone) = true) :
+    P.Ok G := by
+  have fields : P.L = L ∧ P.X = X ∧ P.C = C := by
+    simp only [ofTables] at h
+    split at h
+    · simp only [Option.some.injEq] at h; rw [← h]; exact ⟨rfl, rfl, rfl⟩
+    · cases h
+  obtain ⟨rfl, rfl, rfl⟩ := fields
+  exact ⟨lexer, compiled, h, texts, fun A hA => by
+    simpa using List.all_eq_true.mp eats A hA⟩
+
 theorem Ok.ids (ok : P.Ok G) : P.L.X.instId n%"InputElementDiv" 0 = some P.ids.div ∧
     P.L.X.instId n%"InputElementRegExp" 0 = some P.ids.regExp ∧
     P.L.X.instId n%"InputElementRegExpOrTemplateTail" 0 = some P.ids.regExpOrTail ∧
