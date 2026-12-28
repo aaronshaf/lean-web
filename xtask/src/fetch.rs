@@ -134,18 +134,22 @@ fn checkout(repo: &Repo, git: &Path, tree: &Path, url: &str, commit: &str, paths
     };
     run(&["init", "--quiet", "--bare"])?;
     run(&["remote", "add", "origin", url])?;
-    // Of a part of a repository, only the files of that part.
+    // Of a part of a repository, only the files of that part: git gets them together when it writes
+    // a sparse tree, and one at a time when it checks out paths.
     let filter: &[&str] = if paths.is_empty() { &[] } else { &["--filter=blob:none"] };
+    if !paths.is_empty() {
+        run(&["config", "core.sparseCheckout", "true"])?;
+        let patterns: String = paths.iter().map(|path| format!("/{path}\n")).collect();
+        fs::create_dir_all(git.join("info")).context("creating the repository's info directory")?;
+        fs::write(git.join("info/sparse-checkout"), patterns).context("writing the paths")?;
+    }
     let fetch = ["fetch", "--quiet", "--depth=1", "--no-tags"];
     run(&[&fetch[..], filter, &["origin", commit]].concat())?;
-    let tree = tree.to_str().context("the checkout's path is not UTF-8")?;
-    let work_tree = format!("--work-tree={tree}");
-    let mut args = vec![work_tree.as_str(), "checkout", "--quiet", "--force", commit, "--"];
-    match paths {
-        [] => args.push("."),
-        paths => args.extend(paths.iter().map(String::as_str)),
+    let work_tree = format!("--work-tree={}", tree.to_str().context("the checkout's path is not UTF-8")?);
+    run(&[&work_tree, "read-tree", "-m", "-u", commit])?;
+    for path in paths {
+        ensure!(tree.join(path).exists(), "the commit has no `{path}`");
     }
-    run(&args)?;
     Ok(())
 }
 

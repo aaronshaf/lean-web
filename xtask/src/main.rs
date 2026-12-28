@@ -81,6 +81,7 @@ pub const COMMANDS: &[Command] = &[
                 help: "inputs of external.toml; without one, those that some command reads",
                 min: 0,
                 max: usize::MAX,
+                one_of: &[],
             },
         ],
         run: fetch::fetch,
@@ -96,6 +97,7 @@ pub const COMMANDS: &[Command] = &[
                 help: "Lake targets, such as `Ecma` or `Ecma.Machine.Step`; all libraries without one",
                 min: 0,
                 max: usize::MAX,
+                one_of: &[],
             },
         ],
         run: lake::build,
@@ -142,6 +144,7 @@ pub const COMMANDS: &[Command] = &[
                 help: "`test262`, then slices of it such as `language/statements/if`; what the expectations list without one",
                 min: 1,
                 max: usize::MAX,
+                one_of: suites::SUITES,
             },
         ],
         run: suites::conformance,
@@ -229,8 +232,9 @@ mod tests {
         for command in COMMANDS.iter().filter(|c| readers.contains(&c.name)) {
             let mut argv = [command.name, "--versions", "old"].map(str::to_string).to_vec();
             for arg in command.args {
-                if let Arg::Positional { name, min, .. } = arg {
-                    argv.extend(std::iter::repeat_n(name.to_string(), *min));
+                if let Arg::Positional { name, min, one_of, .. } = arg {
+                    let value = one_of.first().unwrap_or(name);
+                    argv.extend(std::iter::repeat_n(value.to_string(), *min));
                 }
             }
             let Ok(Request::Run(_, args)) = cli::parse(COMMANDS, &argv) else {

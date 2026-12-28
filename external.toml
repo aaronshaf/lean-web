@@ -144,3 +144,173 @@ latest = { page = "https://www.w3.org/standards/history/pointerevents/", pattern
 files = { "spec.html" = "https://www.w3.org/TR/2026/WD-pointerevents4-20261217/" }
 hash = "sha256:67d76b908556eb9065d404f006ab9860795cd4f592e1b50371340ce932b1d566"
 license = "W3C Software and Document License"
+
+# Data that ECMA-262 takes from elsewhere (spec 012 FR6, FR8).
+
+[unicode]
+title = "The Unicode Character Database, and the emoji sequences of UTS #51"
+used-by = ["gen"]
+latest = { page = "https://www.unicode.org/Public/UCD/latest/ReadMe.txt", pattern = "for version {version} of the" }
+
+[unicode.versions."18.0.0"]
+hash = "sha256:00235d31590d40c9f28b20427ab471566f2d8dcfeec2011d27c3115542d2e139"
+license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
+
+[unicode.versions."18.0.0".files]
+"UnicodeData.txt" = "https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt"
+"PropList.txt" = "https://www.unicode.org/Public/18.0.0/ucd/PropList.txt"
+"DerivedCoreProperties.txt" = "https://www.unicode.org/Public/18.0.0/ucd/DerivedCoreProperties.txt"
+"DerivedNormalizationProps.txt" = "https://www.unicode.org/Public/18.0.0/ucd/DerivedNormalizationProps.txt"
+"CompositionExclusions.txt" = "https://www.unicode.org/Public/18.0.0/ucd/CompositionExclusions.txt"
+"SpecialCasing.txt" = "https://www.unicode.org/Public/18.0.0/ucd/SpecialCasing.txt"
+"CaseFolding.txt" = "https://www.unicode.org/Public/18.0.0/ucd/CaseFolding.txt"
+"Scripts.txt" = "https://www.unicode.org/Public/18.0.0/ucd/Scripts.txt"
+"ScriptExtensions.txt" = "https://www.unicode.org/Public/18.0.0/ucd/ScriptExtensions.txt"
+"PropertyAliases.txt" = "https://www.unicode.org/Public/18.0.0/ucd/PropertyAliases.txt"
+"PropertyValueAliases.txt" = "https://www.unicode.org/Public/18.0.0/ucd/PropertyValueAliases.txt"
+"NormalizationTest.txt" = "https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt"
+"DerivedBinaryProperties.txt" = "https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedBinaryProperties.txt"
+"DerivedGeneralCategory.txt" = "https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedGeneralCategory.txt"
+"emoji-data.txt" = "https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-data.txt"
+"emoji-sequences.txt" = "https://www.unicode.org/Public/18.0.0/emoji/emoji-sequences.txt"
+"emoji-zwj-sequences.txt" = "https://www.unicode.org/Public/18.0.0/emoji/emoji-zwj-sequences.txt"
+
+[tzdb]
+title = "The IANA time zone database"
+used-by = ["gen"]
+latest = { page = "https://data.iana.org/time-zones/releases/", pattern = 'tzdata{version}.tar.gz"' }
+
+[tzdb.versions.2026f]
+archives = { tzdata = "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz" }
+hash = "sha256:919de37ba8399fe50980bdc9aaf1b5727fcfefee35024da633f2d93af1f77968"
+license = "Public domain (LICENSE)"
+
+# Suites and engines (spec 004), and what programs use: Node (spec 021), React (spec 053),
+# TypeScript and the bundlers (spec 040). Programs are the builds for Linux on x86-64.
+
+[wpt]
+title = "web-platform-tests"
+used-by = ["conformance wpt"]
+latest = { head = "https://github.com/web-platform-tests/wpt" }
+
+# No releases, like test262. The directories of spec 020 FR11's first phase, and what their tests
+# load from elsewhere in the repository.
+[wpt.versions.2026-12-28]
+git = "https://github.com/web-platform-tests/wpt"
+commit = "66e15b9aa6c1b32b58fcc693237ea83a25262b27"
+paths = [
+  "LICENSE.md", "common", "interfaces", "resources", "html/resources", "fetch/api/resources",
+  "dom/common.js", "dom/constants.js", "dom/abort", "dom/collections", "dom/events", "dom/nodes",
+  "console", "domparsing", "encoding", "fetch/api/abort", "fetch/api/basic", "fetch/api/body",
+  "fetch/api/headers", "fetch/api/request", "fetch/api/response", "html/dom", "html/syntax/parsing",
+  "html/webappapis/microtask-queuing", "html/webappapis/scripting/event-loops",
+  "html/webappapis/structured-clone", "html/webappapis/timers", "streams", "uievents/order-of-events",
+  "url", "webidl/ecmascript-binding", "webmessaging", "webstorage",
+]
+hash = "sha256:aeeadd0729d30854e868a437e381b66aef2ea251e455b839d5e68e2793c8543b"
+license = "BSD-3-Clause (LICENSE.md)"
+
+[node]
+title = "Node: its documentation, its library sources, its tests, and the program"
+used-by = ["conformance node", "differential node"]
+latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
+
+[node.versions."26.15.1"]
+git = "https://github.com/nodejs/node"
+commit = "941629326e97614302fbb7094fc4881da338ca26"
+paths = [
+  "LICENSE", "doc/api", "lib", "test/common", "test/es-module", "test/fixtures", "test/parallel",
+  "test/sequential",
+]
+archives = { release = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz" }
+hash = "sha256:36138a209ce00d206d2b38891781e137638a9fb41fda8fd546fccdd876eaa8f1"
+license = "MIT, and the licenses of its parts (LICENSE)"
+
+[react]
+title = "React: the packages an app installs, and the repository's packages with their tests"
+used-by = ["conformance react"]
+latest = { page = "https://registry.npmjs.org/react/latest", pattern = '"version":"{version}"' }
+
+[react.versions."19.3.1"]
+git = "https://github.com/facebook/react"
+commit = "61aa00df822d0eb76d0362eb8b6fdd3527693efe"
+paths = ["LICENSE", "babel.config.js", "package.json", "packages", "scripts/jest", "yarn.lock"]
+hash = "sha256:db5be8bbc26fa6ebf830de712fa0c238317df09dcd07e870766c7f55e7cddaa3"
+license = "MIT (LICENSE)"
+
+[react.versions."19.3.1".archives]
+react = "https://registry.npmjs.org/react/-/react-19.3.1.tgz"
+react-dom = "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz"
+scheduler = "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz"
+
+[typescript]
+title = "TypeScript: the compiler and its test baselines"
+used-by = ["conformance ts-emit"]
+latest = { page = "https://registry.npmjs.org/typescript/latest", pattern = '"version":"{version}"' }
+
+[typescript.versions."7.1.2"]
+git = "https://github.com/microsoft/TypeScript"
+commit = "715a8bf8d11b6ffac48be74167ea8caefa09e7a7"
+paths = ["LICENSE.txt", "tsc/testdata"]
+hash = "sha256:23accb48cf5fd483d028c92f22c906e94eb74de63c09e3bd577d1024c2863968"
+license = "Apache-2.0 (LICENSE.txt)"
+
+[typescript.versions."7.1.2".archives]
+typescript = "https://registry.npmjs.org/typescript/-/typescript-7.1.2.tgz"
+typescript-linux-x64 = "https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.1.2.tgz"
+
+# The package alone; what it depends on comes with the plugin that follows it (spec 040 FR11).
+[vite]
+title = "Vite, the first bundler (spec 040 DEC-3)"
+used-by = ["conformance ts-emit"]
+latest = { page = "https://registry.npmjs.org/vite/latest", pattern = '"version":"{version}"' }
+
+[vite.versions."8.4.6"]
+archives = { vite = "https://registry.npmjs.org/vite/-/vite-8.4.6.tgz" }
+hash = "sha256:c04e2191710259e9907902a49c7dc7c9fc61d1fc4d11c4b9528b31de16ab8f7c"
+license = "MIT"
+
+# The browsers, headless. Two come as zip files, kept as they are.
+
+[chromium]
+title = "Chromium: the headless shell of Chrome for Testing"
+used-by = ["differential chromium"]
+
+[chromium.latest]
+page = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json"
+pattern = '"channel":"Stable","version":"{version}"'
+
+[chromium.versions."159.0.8154.112".files]
+"chrome-headless-shell-linux64.zip" = "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip"
+
+[chromium.versions."159.0.8154.112"]
+hash = "sha256:979e895b043800c3a3e61faa87186f1806185da8db6697344dac24188a051517"
+license = "BSD-3-Clause, and the licenses of its parts (LICENSE.headless_shell in the archive)"
+
+[firefox]
+title = "Firefox"
+used-by = ["differential firefox"]
+latest = { page = "https://product-details.mozilla.org/1.0/firefox_versions.json", pattern = '"LATEST_FIREFOX_VERSION": "{version}"' }
+
+[firefox.versions."162.0.2"]
+archives = { firefox = "https://archive.mozilla.org/pub/firefox/releases/162.0.2/linux-x86_64/en-US/firefox-162.0.2.tar.xz" }
+hash = "sha256:5b9d1307037ba244711b02a81fe4f6b4d80305a5eb6db15c3065a0edb30149d9"
+license = "MPL-2.0"
+
+# WebKit publishes no build for Linux; Playwright does, numbered by its own revisions (spec 004 DEC-3).
+# 2413 is WebKit 27.2, the one of Playwright 1.66.1.
+[webkit]
+title = "WebKit: Playwright's build for Linux"
+used-by = ["differential webkit"]
+
+[webkit.latest]
+page = "https://cdn.jsdelivr.net/npm/playwright-core@latest/browsers.json"
+pattern = """"name": "webkit",
+      "revision": "{version}\""""
+
+[webkit.versions.2413.files]
+"webkit-ubuntu-24.04.zip" = "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2413/webkit-ubuntu-24.04.zip"
+
+[webkit.versions.2413]
+hash = "sha256:bc271cfb130fc120b78bdc9fcc8ed15d2223e21aeb480661e5cf40dbfa3faab0"
+license = "LGPL-2.1-or-later and BSD-2-Clause"

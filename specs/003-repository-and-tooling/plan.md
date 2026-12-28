@@ -25,7 +25,7 @@ Lane: tooling. Order of work; each task names the requirements it serves and the
 - **The version set answers "where is this input" once.** `crates/versions` reads `external.toml` and `versions.toml`, and every tool asks it (spec 002 FR6).
 - **One hash for every kind of source.** A version's hash covers the paths and contents of its directory, whether it came from git, single files or archives, so `fetch --verify` checks it without the network and without git.
 - **`fetch` brings what is used.** Each input names the commands that read it (`used-by`); without arguments, `fetch` brings the inputs of the commands that exist and lists the others. `latest` in `versions.toml` is the one place that says what an input's default is.
-- **The inputs of later milestones come after M1's.** `external.toml` starts with what M1 reads: ECMA-262, test262 and the web standards. The other inputs of FR7 are added in one later step of M1, each downloaded once to get its hash.
+- **Every input is listed, and only used ones are fetched.** `external.toml` has all the inputs of FR7 but the npm corpus, which `corpus --pick` lists later (spec 004 DEC-4). Programs are the builds for Linux on x86-64. Two browsers come as zip files and are kept as they are; the differential lane unpacks them.
 
 ## Needed from other lanes
 

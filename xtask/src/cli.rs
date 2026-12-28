@@ -40,7 +40,14 @@ pub enum Arg {
     /// `--name <value>` or `--name=<value>`
     Value { name: &'static str, value: &'static str, help: &'static str },
     /// Arguments that are not options.
-    Positional { name: &'static str, help: &'static str, min: usize, max: usize },
+    Positional {
+        name: &'static str,
+        help: &'static str,
+        min: usize,
+        max: usize,
+        /// What the first of them can be; anything when empty.
+        one_of: &'static [&'static str],
+    },
 }
 
 /// One command of `cargo xtask`.
@@ -116,11 +123,11 @@ pub fn parse<'a>(commands: &'a [Command], argv: &[String]) -> Result<Request<'a>
 
 fn parse_args(command: &Command, argv: &[String]) -> Result<Args, String> {
     let mut args = Args::default();
-    let mut positional = (0, 0);
+    let mut positional = (0, 0, &[][..]);
     for arg in command.args {
         match arg {
             Arg::Flag { name, .. } | Arg::Value { name, .. } => args.declared.push(name),
-            Arg::Positional { min, max, .. } => positional = (*min, *max),
+            Arg::Positional { min, max, one_of, .. } => positional = (*min, *max, one_of),
         }
     }
     let mut it = argv.iter();
@@ -160,6 +167,12 @@ fn parse_args(command: &Command, argv: &[String]) -> Result<Args, String> {
     if n > positional.1 {
         return Err(format!("unexpected argument `{}`", args.positional[positional.1]));
     }
+    if let Some(first) = args.positional.first()
+        && !positional.2.is_empty()
+        && !positional.2.contains(&first.as_str())
+    {
+        return Err(format!("`{first}` is not one of {}", positional.2.join(", ")));
+    }
     Ok(args)
 }
 
@@ -185,7 +198,7 @@ pub fn help_for(command: &Command) -> String {
         let (left, help) = match arg {
             Arg::Flag { name, help } => (format!("--{name}"), *help),
             Arg::Value { name, value, help } => (format!("--{name} <{value}>"), *help),
-            Arg::Positional { name, help, min, max } => {
+            Arg::Positional { name, help, min, max, .. } => {
                 let one = if *max > 1 { format!("<{name}>...") } else { format!("<{name}>") };
                 (if *min == 0 { format!("[{one}]") } else { one }, *help)
             }
@@ -218,7 +231,13 @@ mod tests {
         args: &[
             Arg::Flag { name: "check", help: "only check" },
             Arg::Value { name: "base", value: "rev", help: "compare with <rev>" },
-            Arg::Positional { name: "slice", help: "what to run", min: 0, max: 1 },
+            Arg::Positional {
+                name: "slice",
+                help: "what to run",
+                min: 0,
+                max: 1,
+                one_of: &["language/statements", "a"],
+            },
         ],
         run: |_, _| Ok(Verdict::Pass),
     }];
@@ -245,7 +264,7 @@ mod tests {
     /// spec 002 FR13: nothing on the command line is silently ignored.
     #[test]
     fn unknown_arguments_are_refused() {
-        for line in ["nope", "demo --chek", "demo a b", "demo --base", "demo --check=yes"] {
+        for line in ["nope", "demo --chek", "demo a b", "demo b", "demo --base", "demo --check=yes"] {
             assert!(args(line).is_err(), "`{line}` was accepted");
         }
     }

@@ -24,7 +24,7 @@ const MEMORY: u64 = 2048;
 
 pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
     let [suite, slices @ ..] = &args.positional[..] else { bail!("no suite") };
-    ensure!(SUITES.contains(&suite.as_str()), "no suite `{suite}`; there is {}", SUITES.join(", "));
+    ensure!(suite == "test262", "the suite `{suite}` has no runner");
     let program = match args.value("runner") {
         Some(other) => {
             ensure!(!args.flag("update"), "expectations are written from the Lean runner only");
