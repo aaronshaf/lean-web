@@ -20,11 +20,16 @@ pub struct Coverage {
 }
 
 pub fn spec_check(repo: &Repo, args: &Args) -> Result<Verdict> {
+    check_repo(repo, args.flag("coverage"))
+}
+
+/// Check the working tree; `coverage` prints how each requirement stands.
+pub fn check_repo(repo: &Repo, coverage: bool) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
     let checked = check(&tree, crate::COMMANDS);
     let mut findings = checked.findings;
     let verdict = tree::report("spec-check", &mut findings);
-    if args.flag("coverage") {
+    if coverage {
         for line in &checked.lines {
             println!("{line}");
         }

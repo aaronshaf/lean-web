@@ -18,8 +18,8 @@ pub const SUITES: &[&str] = &["test262"];
 const RUNNER: (&str, &str) = ("slean-ts-run", ".lake/build/bin/slean-ts-run");
 
 /// The step budget of a run and the limits behind it, unless the command line gives others.
-const STEPS: u64 = 20_000_000;
-const SECONDS: u64 = 120;
+pub const STEPS: u64 = 20_000_000;
+pub const SECONDS: u64 = 120;
 const MEMORY: u64 = 2048;
 
 pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {

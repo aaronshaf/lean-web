@@ -1,0 +1,197 @@
+//! The rules on commits (spec 002 FR7, FR15; spec 004 FR5): each names what it serves, a fix says
+//! what else was looked at and brings a test, and an added expectation is explained.
+
+use std::collections::BTreeMap;
+
+use anyhow::{Context as _, Result};
+
+use crate::citations;
+use crate::diff::{self, Added};
+use crate::repo::{self, Repo};
+use crate::specs::Spec;
+use crate::tree::Finding;
+
+/// One commit of a branch.
+#[derive(Clone, Debug)]
+pub struct Commit {
+    pub hash: String,
+    pub message: String,
+    pub parents: usize,
+    pub added: Vec<Added>,
+}
+
+/// The commits a branch adds to `base`, oldest first.
+pub fn since(repo: &Repo, base: &str) -> Result<Vec<Commit>> {
+    let range = format!("{base}..HEAD");
+    let log =
+        repo::output(repo.command("git").args(["log", "--reverse", "--format=%h%x00%p%x00%B%x01", &range]))?;
+    let mut commits = Vec::new();
+    for entry in log.split('\u{1}').map(str::trim_start).filter(|e| !e.is_empty()) {
+        let mut parts = entry.splitn(3, '\0');
+        let mut next = || parts.next().context("reading the commit log");
+        let (hash, parents, message) = (next()?.to_string(), next()?, next()?.trim().to_string());
+        let added = diff::added(repo, &["show", "--format=", &hash])?;
+        commits.push(Commit { hash, message, parents: parents.split_whitespace().count(), added });
+    }
+    Ok(commits)
+}
+
+/// Whether the branch starts at the newest main branch this checkout knows.
+pub fn is_rebased(repo: &Repo) -> Result<bool> {
+    repo::run(repo.command("git").args(["merge-base", "--is-ancestor", "origin/main", "HEAD"]))
+}
+
+pub fn check(commits: &[Commit], specs: &BTreeMap<u16, Spec>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for commit in commits {
+        let mut find =
+            |message: String| findings.push(Finding::new(&format!("commit {}", commit.hash), 0, message));
+        if commit.parents > 1 {
+            find("is a merge: rebase the branch on main instead (spec 002 FR15)".to_string());
+            continue;
+        }
+        let cited = citations::citations(&commit.message);
+        for citation in &cited {
+            let spec = specs.get(&citation.spec);
+            if !spec.is_some_and(|s| citation.item.is_none_or(|item| s.has(item))) {
+                let item = citation.item.map_or(String::new(), |item| format!(" {item}"));
+                find(format!("cites spec {:03}{item}, which does not exist", citation.spec));
+            }
+        }
+        if !cited.iter().any(|c| c.item.is_some()) {
+            find("names no requirement it serves: `spec NNN FR<n>` (spec 002 FR15)".to_string());
+        }
+        if is_fix(&commit.message) {
+            if !has_line(&commit.message, "Sweep:") {
+                find("is a fix without a `Sweep:` line: what else was looked at, and what was fixed (spec 002 FR7)".to_string());
+            }
+            if !commit.added.iter().any(adds_a_test) {
+                find("is a fix that adds no test citing a requirement (spec 002 FR7)".to_string());
+            }
+        }
+        let expectations = commit.added.iter().filter(|a| is_expectation(a)).count();
+        if expectations > 0 && !explains_expectations(&commit.message) {
+            find(format!(
+                "adds {expectations} expectations without an `Expectations:` line that says why and names a requirement or DIFFERENCES.md (spec 004 FR5)"
+            ));
+        }
+    }
+    findings
+}
+
+/// A commit is a fix when its subject says so, or when it has the lines a fix has.
+fn is_fix(message: &str) -> bool {
+    let subject = message.lines().next().unwrap_or_default().to_lowercase();
+    let mut words = subject.split(|c: char| !c.is_alphanumeric());
+    words.any(|word| matches!(word, "fix" | "fixes" | "fixed" | "bug" | "bugs"))
+        || has_line(message, "Sweep:")
+        || has_line(message, "Soundness-Fix:")
+}
+
+/// A line that starts with `label` and says something.
+fn has_line(message: &str, label: &str) -> bool {
+    message.lines().any(|line| line.strip_prefix(label).is_some_and(|rest| !rest.trim().is_empty()))
+}
+
+/// A line that starts the comment of a test, in Rust or in Lean.
+fn adds_a_test(added: &Added) -> bool {
+    let text = added.text.trim_start();
+    let comment = match added.path.rsplit('.').next() {
+        Some("rs") => text.strip_prefix("///"),
+        Some("lean") => text.strip_prefix("/--"),
+        _ => None,
+    };
+    comment.is_some_and(|c| c.trim_start().starts_with("spec ") && !citations::citations(c).is_empty())
+}
+
+/// A line of an expectations file for a run that does not pass.
+fn is_expectation(added: &Added) -> bool {
+    added.path.starts_with("tests/expectations/")
+        && added.path.ends_with(".txt")
+        && !added.text.trim().is_empty()
+        && !added.text.starts_with('#')
+        && !added.text.starts_with("run ")
+}
+
+fn explains_expectations(message: &str) -> bool {
+    // The reason can go on over the lines below its first.
+    let reason = message.split("Expectations:").nth(1).unwrap_or_default();
+    let reason = reason.split("\n\n").next().unwrap_or_default().replace('\n', " ");
+    reason.contains("DIFFERENCES.md") || citations::citations(&reason).iter().any(|c| c.item.is_some())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::specs;
+    use crate::tree::Tree;
+
+    const SPEC: &str = "**ID**: `901-demo` · **Created**: 2026-12-28 · **Status**: Draft · **Decider**: vjeux · \
+        **Owner**: demo · **Builds on**: none\n## Requirements\n- **FR1 — One.** It MUST hold.\n";
+
+    /// What is wrong with one commit that adds one line to each of `files`; `§` stands for `spec`.
+    fn findings(message: &str, files: &[(&str, &str)]) -> Vec<String> {
+        let (specs, _) = specs::read(&Tree::of(&[("specs/901-demo/spec.md", SPEC)]));
+        let line = |(path, text): &(&str, &str)| Added {
+            path: path.to_string(),
+            line: 1,
+            text: text.replace('§', "spec"),
+        };
+        let commit = Commit {
+            hash: "abc".into(),
+            message: message.replace('§', "spec"),
+            parents: 1,
+            added: files.iter().map(line).collect(),
+        };
+        check(&[commit], &specs).into_iter().map(|f| f.message).collect()
+    }
+
+    fn assert_refused(found: &[String], message: &str) {
+        assert!(found.len() == 1 && found[0].contains(message), "no `{message}` in {found:?}");
+    }
+
+    /// spec 002 FR15: a commit names a requirement that exists, and is not a merge.
+    #[test]
+    fn commits_name_what_they_serve() {
+        assert_eq!(findings("Add x (§ 901 FR1)", &[]), Vec::<String>::new());
+        assert_eq!(findings("Add x\n\nIt serves § 901 FR1.", &[]), Vec::<String>::new());
+        assert_refused(&findings("Add x", &[]), "names no requirement");
+        assert_refused(&findings("Plan § 901", &[]), "names no requirement");
+        assert_refused(&findings("Add x (§ 901 FR1, FR2)", &[]), "FR2, which does not exist");
+        let merge = Commit { hash: "abc".into(), message: "Merge".into(), parents: 2, added: vec![] };
+        assert!(check(&[merge], &BTreeMap::new())[0].message.contains("is a merge"));
+    }
+
+    /// spec 002 FR7: a fix has a `Sweep:` line and adds a test that cites a requirement.
+    #[test]
+    fn fixes_need_a_sweep_and_a_test() {
+        let swept = "Fix x (§ 901 FR1)\n\nSweep: read the other two readers; neither had it.";
+        let rust = ("xtask/src/a.rs", "    /// § 901 FR1: x holds.");
+        let lean = ("lean/A.lean", "/-- § 901 FR1: x holds. -/");
+        assert_eq!(findings(swept, &[rust]), Vec::<String>::new());
+        assert_eq!(findings(swept, &[lean]), Vec::<String>::new());
+        assert_refused(&findings("Fix x (§ 901 FR1)", &[rust]), "without a `Sweep:` line");
+        assert_refused(&findings("Fix x (§ 901 FR1)\n\nSweep:", &[rust]), "without a `Sweep:` line");
+        assert_refused(&findings(swept, &[]), "adds no test");
+        assert_refused(&findings(swept, &[("docs/a.md", "/// § 901 FR1: x holds.")]), "adds no test");
+        assert_refused(&findings("Read x again (§ 901 FR1)\n\nSweep: none.", &[]), "adds no test");
+        assert_eq!(findings("Add fixtures (§ 901 FR1)", &[]), Vec::<String>::new());
+    }
+
+    /// spec 004 FR5: a commit that adds an expectation says why and what explains it.
+    #[test]
+    fn added_expectations_are_explained() {
+        let line = ("tests/expectations/test262/latest.txt", "fail a.js [strict]: 1 is not 2");
+        let slice = ("tests/expectations/test262/latest.txt", "run language/asi");
+        assert_eq!(findings("Run asi (§ 901 FR1)", &[slice]), Vec::<String>::new());
+        assert_refused(&findings("Run asi (§ 901 FR1)", &[line]), "adds 1 expectations");
+        assert_refused(
+            &findings("Run asi (§ 901 FR1)\n\nExpectations: not yet.", &[line]),
+            "adds 1 expectations",
+        );
+        for why in ["no classes yet\n(§ 901 FR1).", "see DIFFERENCES.md."] {
+            let message = format!("Run asi (§ 901 FR1)\n\nExpectations: {why}");
+            assert_eq!(findings(&message, &[line]), Vec::<String>::new());
+        }
+    }
+}

@@ -1,0 +1,24 @@
+# What a landing checks, by the files the change touches (spec 004 FR10): each changed file asks for
+# what every rule that matches it lists. In a pattern, `*` is any text without `/`, `**` any text.
+# A file that no rule matches fails the landing. Files, commits, specs and imports are always checked.
+#
+# checks: `rust` = format, clippy and the tests of every crate;
+#         `lean` = the build of every library and the axioms of every theorem.
+# test262: slices to run; they are in tests/expectations/test262/latest.txt.
+
+# Text: the checks that always run read it.
+[[rule]]
+paths = ["**.md", "LICENSE", ".gitignore"]
+
+[[rule]]
+paths = ["**.rs", "**Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", ".cargo/config.toml"]
+checks = ["rust"]
+
+# Data that the tools and their tests read.
+[[rule]]
+paths = ["external.toml", "versions.toml", "xtask/landing.toml", "xtask/lean/**", "tests/expectations/**"]
+checks = ["rust"]
+
+[[rule]]
+paths = ["lean/**.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "xtask/lean/**"]
+checks = ["lean"]

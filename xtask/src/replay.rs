@@ -6,12 +6,13 @@ use std::collections::BTreeSet;
 use anyhow::{Context as _, Result, ensure};
 
 use crate::cli::{Args, Verdict};
+use crate::lake;
 use crate::modules;
 use crate::repo::Repo;
 
 pub fn replay(repo: &Repo, _: &Args) -> Result<Verdict> {
     let modules = modules::load(repo)?;
-    ensure!(modules::build(repo)?, "the Lean libraries do not build");
+    ensure!(lake::build_all(repo)? == Verdict::Pass, "the Lean libraries do not build");
     let names: BTreeSet<&str> = modules.iter().map(|m| m.name.as_str()).collect();
     if names.is_empty() {
         println!("replay: there are no modules");

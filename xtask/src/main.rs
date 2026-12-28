@@ -7,8 +7,12 @@
 mod axioms;
 mod citations;
 mod cli;
+mod commits;
 mod deps;
+mod diff;
 mod fetch;
+mod files;
+mod gates;
 mod lake;
 mod lean;
 mod modules;
@@ -17,6 +21,7 @@ mod replay;
 mod repo;
 mod spec_check;
 mod specs;
+mod steps;
 mod suites;
 mod tree;
 
@@ -140,6 +145,37 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: suites::conformance,
+    },
+    Command {
+        name: "spec-data",
+        summary: "Check that every version of a standard in spec-data/ has its license beside it.",
+        serves: &[Req(3, 14)],
+        args: &[Arg::Flag { name: "check", help: "check it; there is nothing else to do" }],
+        run: files::spec_data,
+    },
+    Command {
+        name: "pre-push",
+        summary: "Everything fast, before a branch is handed over: files, commits, specs, imports, types.",
+        serves: &[Req(3, 6), Req(2, 2), Req(2, 7), Req(2, 9), Req(2, 15), Req(3, 5), Req(4, 5)],
+        args: &[
+            BASE,
+            Arg::Flag {
+                name: "no-public-check",
+                help: "leave public-check to whoever pushes the branch; it says so",
+            },
+        ],
+        run: gates::pre_push,
+    },
+    Command {
+        name: "full-check",
+        summary: "What a landing waits for: the checks that the changed files ask for in xtask/landing.toml.",
+        serves: &[Req(4, 10), Req(2, 10), Req(3, 6), Req(3, 11)],
+        args: &[
+            Arg::Flag { name: "landing", help: "the check before landing, in under five minutes" },
+            BASE,
+            VERSIONS,
+        ],
+        run: gates::full_check,
     },
 ];
 

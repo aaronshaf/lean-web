@@ -8,10 +8,10 @@ use std::process::{Command, Stdio};
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
-use crate::lean;
 use crate::modules::{self, Module};
 use crate::repo::Repo;
 use crate::tree::{self, Finding};
+use crate::{lake, lean};
 
 /// The list of accepted overrides (spec 005 FR5).
 const OVERRIDES: &str = "docs/compiled-overrides.md";
@@ -20,8 +20,13 @@ const OVERRIDES: &str = "docs/compiled-overrides.md";
 const TOTAL: [&str; 2] = ["Ecma", "EcmaEngine"];
 
 pub fn axioms(repo: &Repo, args: &Args) -> Result<Verdict> {
+    check_repo(repo, args.flag("summary"))
+}
+
+/// Check every module, built first; `summary` counts the theorems instead of naming them.
+pub fn check_repo(repo: &Repo, summary: bool) -> Result<Verdict> {
     let modules = modules::load(repo)?;
-    ensure!(modules::build(repo)?, "the Lean libraries do not build");
+    ensure!(lake::build_all(repo)? == Verdict::Pass, "the Lean libraries do not build");
     let overrides = std::fs::read_to_string(repo.path(OVERRIDES)).unwrap_or_default();
     let mut program = repo.command("lake");
     program.args(["env", "lean", "--run"]);
@@ -44,7 +49,7 @@ pub fn axioms(repo: &Repo, args: &Args) -> Result<Verdict> {
     for (axioms, theorems) in &by_axioms {
         let on = if axioms.is_empty() { "no axiom" } else { &axioms.replace(',', ", ") };
         println!("  {} rest on {on}", theorems.len());
-        if !args.flag("summary") {
+        if !summary {
             theorems.iter().for_each(|name| println!("    {name}"));
         }
     }

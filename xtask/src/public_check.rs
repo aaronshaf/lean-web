@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context as _, Result, bail};
 
 use crate::cli::{Args, Verdict};
+use crate::diff;
 use crate::repo::{self, Repo};
 use crate::tree::{self, Finding};
 
@@ -35,13 +36,17 @@ impl Entry {
 }
 
 pub fn public_check(repo: &Repo, args: &Args) -> Result<Verdict> {
+    match args.value("base") {
+        Some(rev) => check_since(repo, rev),
+        None => check_since(repo, &repo.merge_base()?),
+    }
+}
+
+/// Check everything added since `base`.
+pub fn check_since(repo: &Repo, base: &str) -> Result<Verdict> {
     let list = std::env::var_os(LIST_VARIABLE).map(PathBuf::from);
     let entries = read_list(repo, list.as_deref())?;
-    let base = match args.value("base") {
-        Some(rev) => rev.to_string(),
-        None => repo.merge_base()?,
-    };
-    let texts = added(repo, &base)?;
+    let texts = added(repo, base)?;
     let mut findings = check(&entries, &texts);
     let verdict = tree::report("public-check", &mut findings);
     println!(
@@ -104,47 +109,8 @@ fn added(repo: &Repo, base: &str) -> Result<Vec<(String, usize, String)>> {
             texts.push((name.to_string(), i + 1, line.to_string()));
         }
     }
-    let mut command = repo.command("git");
-    command.args(["diff", "--no-color", "--no-ext-diff", "--no-renames", "--text", "--unified=0", base]);
-    let diff = command.output().context("running git diff")?;
-    if !diff.status.success() {
-        bail!("git diff {base} failed: {}", String::from_utf8_lossy(&diff.stderr).trim());
-    }
-    texts.extend(added_lines(&String::from_utf8_lossy(&diff.stdout)));
+    texts.extend(diff::added(repo, &["diff", base])?.into_iter().map(|a| (a.path, a.line, a.text)));
     Ok(texts)
-}
-
-/// The added lines of a unified diff, with their file and line.
-fn added_lines(diff: &str) -> Vec<(String, usize, String)> {
-    let mut found = Vec::new();
-    let mut path = String::new();
-    let mut line = 0;
-    // Lines of the current hunk still to come: a line that starts with `+++` inside one is text.
-    let (mut old, mut new) = (0, 0);
-    for text in diff.lines() {
-        if old + new > 0 {
-            match text.as_bytes().first() {
-                Some(b'+') => {
-                    found.push((path.clone(), line, text[1..].to_string()));
-                    line += 1;
-                    new -= 1;
-                }
-                Some(b'-') => old -= 1,
-                _ => {}
-            }
-        } else if let Some(name) = text.strip_prefix("+++ ") {
-            path = name.strip_prefix("b/").unwrap_or(name).to_string();
-        } else if let Some(hunk) = text.strip_prefix("@@ -") {
-            // `@@ -3,2 +5 @@`: a count that is not written is 1.
-            let mut sides = hunk.split(' ').map(|side| {
-                let (start, count) = side.trim_start_matches('+').split_once(',').unwrap_or((side, "1"));
-                (start.trim_start_matches('+').parse().unwrap_or(0), count.parse().unwrap_or(0))
-            });
-            (_, old) = sides.next().unwrap_or((0, 0));
-            (line, new) = sides.next().unwrap_or((0, 0));
-        }
-    }
-    found
 }
 
 fn check(entries: &[Entry], texts: &[(String, usize, String)]) -> Vec<Finding> {
@@ -198,16 +164,5 @@ mod tests {
         let read = read_list(&repo, Some(&empty));
         std::fs::remove_file(&empty).unwrap();
         assert!(read.is_err());
-    }
-
-    /// spec 003 FR9: added lines are found at their lines, removed ones are not looked at.
-    #[test]
-    fn added_lines_are_read_from_a_diff() {
-        let diff = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -3,2 +4,3 @@ context\n-old\n--- gone\n+one\n+++ two\n\
-            +three\n@@ -9 +11 @@\n-a\n+b\n\\ No newline at end of file\ndiff --git a/y b/y\nnew file\n--- /dev/null\n\
-            +++ b/y\n@@ -0,0 +1 @@\n+c\n";
-        let found: Vec<String> =
-            added_lines(diff).iter().map(|(path, line, text)| format!("{path}:{line}:{text}")).collect();
-        assert_eq!(found, ["x:4:one", "x:5:++ two", "x:6:three", "x:11:b", "y:1:c"]);
     }
 }

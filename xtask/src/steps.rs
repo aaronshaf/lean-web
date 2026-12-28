@@ -1,0 +1,92 @@
+//! Checks made of other checks: each step runs even when one before it failed, and the end says how
+//! long each took and what failed.
+
+use std::time::{Duration, Instant};
+
+use anyhow::Result;
+
+use crate::cli::Verdict;
+
+pub struct Steps {
+    started: Instant,
+    done: Vec<Step>,
+}
+
+struct Step {
+    name: String,
+    time: Duration,
+    good: bool,
+}
+
+impl Steps {
+    pub fn start() -> Steps {
+        Steps { started: Instant::now(), done: Vec::new() }
+    }
+
+    /// Run one step. One that cannot run has failed.
+    pub fn step(&mut self, name: &str, run: impl FnOnce() -> Result<Verdict>) {
+        println!("== {name}");
+        let started = Instant::now();
+        let good = match run() {
+            Ok(verdict) => verdict == Verdict::Pass,
+            Err(why) => {
+                println!("{name}: could not run: {why:#}");
+                false
+            }
+        };
+        self.done.push(Step { name: name.to_string(), time: started.elapsed(), good });
+    }
+
+    /// Say how it went. Past the limit it has failed, whatever the steps found.
+    pub fn finish(self, what: &str, limit: Option<Duration>) -> Verdict {
+        let total = self.started.elapsed();
+        println!("== {what}");
+        for step in &self.done {
+            println!(
+                "{} {:>6.1} s  {}",
+                if step.good { "ok    " } else { "FAILED" },
+                step.time.as_secs_f64(),
+                step.name
+            );
+        }
+        let in_time = limit.is_none_or(|limit| total <= limit);
+        let good = self.done.iter().all(|s| s.good);
+        println!(
+            "{what}: {} in {:.1} s{}",
+            if good { "passed" } else { "FAILED" },
+            total.as_secs_f64(),
+            match limit {
+                Some(limit) if !in_time => format!(", past the limit of {} s: FAILED", limit.as_secs()),
+                Some(limit) => format!(" (limit {} s)", limit.as_secs()),
+                None => String::new(),
+            }
+        );
+        Verdict::pass_if(good && in_time)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 002 FR10: a check past its time limit fails, and so does one with a step that failed or
+    /// could not run; the steps after it still run.
+    #[test]
+    fn steps_fail_late_and_together() {
+        let run = |verdicts: Vec<Result<Verdict>>, limit: Option<Duration>| {
+            let mut steps = Steps::start();
+            let count = verdicts.len();
+            for verdict in verdicts {
+                steps.step("step", || verdict);
+            }
+            assert_eq!(steps.done.len(), count);
+            steps.finish("check", limit)
+        };
+        let minute = Some(Duration::from_secs(60));
+        assert_eq!(run(vec![Ok(Verdict::Pass), Ok(Verdict::Pass)], minute), Verdict::Pass);
+        assert_eq!(run(vec![Ok(Verdict::Fail), Ok(Verdict::Pass)], minute), Verdict::Fail);
+        assert_eq!(run(vec![Err(anyhow::anyhow!("no")), Ok(Verdict::Pass)], minute), Verdict::Fail);
+        assert_eq!(run(vec![Ok(Verdict::Pass)], Some(Duration::ZERO)), Verdict::Fail);
+        assert_eq!(run(vec![Ok(Verdict::Pass)], None), Verdict::Pass);
+    }
+}

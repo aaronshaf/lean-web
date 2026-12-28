@@ -39,11 +39,16 @@ const CORE: [&str; 3] = ["Init", "Std", "Lean"];
 const META: [&str; 2] = ["Meta", "Tactic"];
 
 pub fn deps(repo: &Repo, args: &Args) -> Result<Verdict> {
+    check_repo(repo, args.flag("external"))
+}
+
+/// Check the working tree; `external` adds spec 003 FR4 to FR2.
+pub fn check_repo(repo: &Repo, external: bool) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
     let modules = modules::load(repo)?;
     let mut findings = check(&modules);
     findings.extend(check_lakefile(&tree)?);
-    if args.flag("external") {
+    if external {
         findings.extend(check_external(&tree, &modules)?);
     }
     let verdict = tree::report("deps", &mut findings);

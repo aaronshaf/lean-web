@@ -103,16 +103,16 @@ slean-typescript/
 | FR2 | `xtask deps`; `the_graph_is_the_specs`, `imports_outside_the_graph_are_refused` | integration, unit |
 | FR3 | `TODO xtask full-check --cycle` builds with both toolchains | integration |
 | FR4 | `xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`); `external_code_is_refused` | integration, unit |
-| FR5 | `TODO xtask pre-push` (checks `forbid(unsafe_code)` in every crate) | integration |
+| FR5 | `xtask pre-push` (checks `forbid(unsafe_code)` in every crate); `crates_forbid_unsafe_code` | integration, unit |
 | FR6 | `xtask_help_names_specs` | unit |
 | FR7 | `xtask fetch --verify` (every input at its pinned version, no network at test time); `xtask fetch --latest`; `newest_versions_are_found`, `tree_hash_covers_paths_and_contents`, `incomplete_pins_are_refused` | integration, unit |
 | FR8 | `TODO xtask gen --check` | integration |
 | FR9 | `public_check_refuses_listed_words`, `public_check_refuses_without_list` | unit |
 | FR10 | `review: .github/ holds release workflows only` | review |
-| FR11 | `TODO xtask full-check --landing` on a fresh machine, monthly | integration |
+| FR11 | `xtask full-check --landing` on a fresh machine, monthly | integration |
 | FR12 | `versions_toml_has_latest`, `sets_pick_every_input`, `cli_takes_versions_flag` | unit |
 | FR13 | `TODO xtask versions --check`; `TODO no_version_checks_outside_records` | integration |
-| FR14 | `TODO xtask spec-data --check` (every version directory has its LICENSE.md); `review: README license line` | integration, review |
+| FR14 | `xtask spec-data --check` (every version directory has its LICENSE.md); `spec_data_has_licenses`; `review: README license line` | integration, review |
 
 ## Decision log
 

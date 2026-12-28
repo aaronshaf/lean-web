@@ -34,20 +34,20 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `review: DIFFERENCES.md entry with vjeux's approval for every intended difference`; conformance gates of spec 004 | review, conformance |
-| FR2 | `TODO xtask pre-push` (refuses `*.sh`, `*.py` and shebang scripts) | integration |
+| FR2 | `xtask pre-push` (refuses `*.sh`, `*.py` and shebang scripts); `scripts_are_refused` | integration, unit |
 | FR3 | `review: the commit names the theorem`; `xtask axioms` | review, proof |
 | FR4 | `review: no feature flag keeps two paths` | review |
 | FR5 | `review` | review |
 | FR6 | `review` | review |
-| FR7 | `TODO xtask pre-push` (refuses a fix without `Sweep:` and without a test citing a spec) | integration |
+| FR7 | `xtask pre-push` (refuses a fix without `Sweep:` and without a test citing a spec); `fixes_need_a_sweep_and_a_test` | integration, unit |
 | FR8 | `review` | review |
 | FR9 | `xtask public-check` | integration |
-| FR10 | `TODO xtask full-check --landing` prints its wall time and fails past 5 minutes | integration |
+| FR10 | `xtask full-check --landing` prints its wall time and fails past 5 minutes; `steps_fail_late_and_together` | integration, unit |
 | FR11 | `review` | review |
 | FR12 | `review` | review |
 | FR13 | `runner_never_passes_with_skips`, `unknown_arguments_are_refused`, `a_missing_runner_is_an_error`; `TODO checker_never_passes_with_skips` (spec 050) | unit |
 | FR14 | `review` | review |
-| FR15 | `review` | review |
+| FR15 | `review`; `commits_name_what_they_serve` | review, unit |
 | FR16 | `xtask axioms` | proof |
 
 ## Decision log

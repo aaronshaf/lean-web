@@ -3,7 +3,7 @@
 
 use anyhow::{Context as _, Result};
 
-use crate::repo::{self, Repo};
+use crate::repo::Repo;
 
 /// One Lean file of the workspace.
 #[derive(Clone, Debug)]
@@ -52,9 +52,4 @@ pub fn load(repo: &Repo) -> Result<Vec<Module>> {
         modules.push(Module::new(path, &text));
     }
     Ok(modules)
-}
-
-/// Build every module, so that what is checked next is the source as it is now.
-pub fn build(repo: &Repo) -> Result<bool> {
-    repo::run(repo.command("lake").args(["build", "--quiet", "--wfail"]))
 }

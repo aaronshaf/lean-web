@@ -1,0 +1,279 @@
+//! What a change has to pass: `cargo xtask pre-push`, on the machine it is made on, and
+//! `cargo xtask full-check --landing`, before it lands (spec 002 FR10, spec 003 FR6, spec 004 FR10).
+
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+use anyhow::{Context as _, Result, bail, ensure};
+use serde::Deserialize;
+
+use crate::cli::{Args, Verdict};
+use crate::repo::{self, Repo};
+use crate::steps::Steps;
+use crate::suites::{self, Settings};
+use crate::tree::{self, Tree};
+use crate::{axioms, commits, deps, files, lake, public_check, spec_check, specs};
+
+/// `cargo xtask pre-push`: everything fast, and a type check of every target.
+pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let base = base(repo, args)?;
+    let mut steps = Steps::start();
+    steps.step("format", || format(repo));
+    fast(repo, &base, &mut steps);
+    if args.flag("no-public-check") {
+        println!("== public-check: NOT RUN, as asked; whoever pushes the branch runs it");
+    } else {
+        steps.step("public-check", || public_check::check_since(repo, &base));
+    }
+    steps.step("rust: every target checks", || clippy(repo));
+    steps.step("lean: every library builds", || lake::build_all(repo));
+    Ok(steps.finish("pre-push", None))
+}
+
+/// The checks that read files and commits, and take seconds.
+fn fast(repo: &Repo, base: &str, steps: &mut Steps) {
+    steps.step("files and commits", || {
+        let tree = Tree::load(repo)?;
+        let mut findings = files::check(&tree);
+        findings.extend(files::check_spec_data(&tree).0);
+        let commits = commits::since(repo, base)?;
+        findings.extend(commits::check(&commits, &specs::read(&tree).0));
+        let verdict = tree::report("files and commits", &mut findings);
+        println!("{} files, {} commits since {base}", tree.files.len() + tree.binary.len(), commits.len());
+        if !commits::is_rebased(repo)? {
+            println!("the branch does not start at the newest origin/main: rebase it (spec 002 FR15)");
+            return Ok(Verdict::Fail);
+        }
+        Ok(verdict)
+    });
+    steps.step("spec-check", || spec_check::check_repo(repo, false));
+    steps.step("deps --external", || deps::check_repo(repo, true));
+}
+
+fn base(repo: &Repo, args: &Args) -> Result<String> {
+    args.value("base").map_or_else(|| repo.merge_base(), |rev| Ok(rev.to_string()))
+}
+
+fn cargo(repo: &Repo, args: &[&str]) -> Result<Verdict> {
+    // The cargo that runs this names itself, with the pinned toolchain.
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+    Ok(Verdict::pass_if(repo::run(repo.command(&cargo).args(args))?))
+}
+
+fn format(repo: &Repo) -> Result<Verdict> {
+    cargo(repo, &["fmt", "--all", "--check"])
+}
+
+fn clippy(repo: &Repo) -> Result<Verdict> {
+    cargo(repo, &["clippy", "--quiet", "--workspace", "--all-targets", "--", "-D", "warnings"])
+}
+
+/// The longest everything a landing waits for may take (spec 002 FR10).
+const LANDING_LIMIT: Duration = Duration::from_secs(5 * 60);
+
+/// Where the map from paths to checks is.
+const MAP: &str = "xtask/landing.toml";
+
+/// `cargo xtask full-check --landing`: what the change can affect, in under five minutes.
+pub fn full_check(repo: &Repo, args: &Args) -> Result<Verdict> {
+    ensure!(args.flag("landing"), "which check: `--landing` is the only one there is so far (spec 004 FR10)");
+    let base = base(repo, args)?;
+    let text = std::fs::read_to_string(repo.path(MAP)).with_context(|| format!("reading {MAP}"))?;
+    let map = Map::read(&text)?;
+    let changed = changed(repo, &base)?;
+    let plan = if changed.is_empty() {
+        println!("nothing changed since {base}: every check of {MAP} runs");
+        map.everything()
+    } else {
+        map.plan(&changed)?
+    };
+    println!("{} files changed since {base}: {}", changed.len(), plan.show());
+
+    let mut steps = Steps::start();
+    fast(repo, &base, &mut steps);
+    let has = |check: Check| plan.checks.contains(&check);
+    if has(Check::Rust) {
+        steps.step("rust: format", || format(repo));
+        steps.step("rust: clippy", || clippy(repo));
+        steps.step("rust: tests", || cargo(repo, &["test", "--quiet", "--workspace"]));
+    }
+    if has(Check::Lean) {
+        steps.step("lean: every library builds", || lake::build_all(repo));
+        steps.step("lean: axioms", || axioms::check_repo(repo, true));
+    }
+    if !plan.test262.is_empty() {
+        let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
+        steps.step("test262", || test262(repo, set, &plan.test262));
+    }
+    println!("public-check is not part of this: whoever pushes the change runs it (spec 006 FR10)");
+    Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)))
+}
+
+/// The slices of a landing: nothing unexpected, and no line left in the expectations that is not
+/// true any more (spec 004 FR5).
+fn test262(repo: &Repo, set: &str, slices: &BTreeSet<String>) -> Result<Verdict> {
+    let settings = Settings {
+        program: suites::lean_runner(repo)?,
+        slices: slices.iter().cloned().collect(),
+        jobs: suites::default_jobs(),
+        steps: suites::STEPS,
+        seconds: suites::SECONDS,
+        update: false,
+    };
+    let summary = suites::test262(repo, set, settings)?;
+    Ok(Verdict::pass_if(summary.unexpected == 0 && summary.stale == 0))
+}
+
+/// The files that differ from `base`, in commits and in the working tree.
+fn changed(repo: &Repo, base: &str) -> Result<Vec<String>> {
+    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
+    let tracked = git(&["diff", "--name-only", "--no-renames", "-z", base])?;
+    let new = git(&["ls-files", "-z", "--others", "--exclude-standard"])?;
+    let all: BTreeSet<&str> = tracked.split('\0').chain(new.split('\0')).filter(|p| !p.is_empty()).collect();
+    Ok(all.into_iter().map(str::to_string).collect())
+}
+
+/// A group of checks a rule of the map can ask for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Check {
+    /// Format, clippy and the tests of every crate.
+    Rust,
+    /// The build of every library, and the axioms of every theorem.
+    Lean,
+}
+
+/// The committed map from paths to checks.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Map {
+    rule: Vec<Rule>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Rule {
+    paths: Vec<String>,
+    #[serde(default)]
+    checks: Vec<Check>,
+    /// Slices of test262.
+    #[serde(default)]
+    test262: Vec<String>,
+}
+
+/// What to run.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Plan {
+    checks: BTreeSet<Check>,
+    test262: BTreeSet<String>,
+}
+
+impl Plan {
+    fn add(&mut self, rule: &Rule) {
+        self.checks.extend(&rule.checks);
+        self.test262.extend(rule.test262.iter().cloned());
+    }
+
+    fn show(&self) -> String {
+        let mut shown: Vec<String> = vec!["files, commits, specs, imports".to_string()];
+        shown.extend(self.checks.iter().map(|c| format!("{c:?}").to_lowercase()));
+        shown.extend(self.test262.iter().map(|slice| format!("test262/{slice}")));
+        shown.join("; ")
+    }
+}
+
+impl Map {
+    fn read(text: &str) -> Result<Map> {
+        toml::from_str(text).with_context(|| format!("reading {MAP}"))
+    }
+
+    fn everything(&self) -> Plan {
+        let mut plan = Plan::default();
+        self.rule.iter().for_each(|rule| plan.add(rule));
+        plan
+    }
+
+    /// Everything the rules of the changed files ask for. A file without a rule is an error: nobody
+    /// would know that nothing checks it.
+    fn plan(&self, changed: &[String]) -> Result<Plan> {
+        let mut plan = Plan::default();
+        let mut unknown = Vec::new();
+        for path in changed {
+            let mut rules = self.rule.iter().filter(|r| r.paths.iter().any(|p| matches(p, path))).peekable();
+            if rules.peek().is_none() {
+                unknown.push(path.as_str());
+            }
+            rules.for_each(|rule| plan.add(rule));
+        }
+        if !unknown.is_empty() {
+            bail!("{MAP} has no rule for {}", unknown.join(", "));
+        }
+        Ok(plan)
+    }
+}
+
+/// Whether a path matches a pattern: `*` stands for any text without `/`, `**` for any text.
+fn matches(pattern: &str, path: &str) -> bool {
+    match pattern.split_once('*') {
+        None => pattern == path,
+        Some((before, after)) => {
+            let Some(rest) = path.strip_prefix(before) else { return false };
+            let (deep, after) = match after.strip_prefix('*') {
+                Some(after) => (true, after),
+                None => (false, after),
+            };
+            let mut ends = rest.char_indices().map(|(i, _)| i).chain([rest.len()]);
+            ends.any(|end| (deep || !rest[..end].contains('/')) && matches(after, &rest[end..]))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 004 FR10: patterns of the map match whole paths.
+    #[test]
+    fn landing_patterns_match_paths() {
+        for (pattern, path, expected) in [
+            ("**/*.md", "specs/001/spec.md", true),
+            ("**.md", "README.md", true),
+            ("**/*.md", "README.md", false),
+            ("lean/**", "lean/Ecma/A.lean", true),
+            ("lean/**", "xtask/lean/A.lean", false),
+            ("crates/*/Cargo.toml", "crates/a/Cargo.toml", true),
+            ("crates/*/Cargo.toml", "crates/a/b/Cargo.toml", false),
+            ("Cargo.toml", "Cargo.toml", true),
+            ("Cargo.toml", "Cargo.toml.orig", false),
+        ] {
+            assert_eq!(matches(pattern, path), expected, "{pattern} on {path}");
+        }
+    }
+
+    /// spec 004 FR10: a landing runs what the rules of its files ask for, together, and refuses a file
+    /// that has no rule.
+    #[test]
+    fn landing_plan_follows_the_map() {
+        let map = "[[rule]]\npaths = [\"**.md\"]\n[[rule]]\npaths = [\"**.rs\"]\nchecks = [\"rust\"]\n\
+            [[rule]]\npaths = [\"lean/**\"]\nchecks = [\"lean\"]\n[[rule]]\npaths = [\"lean/Ecma/**\"]\ntest262 = [\"a\", \"b\"]\n";
+        let map = Map::read(map).unwrap();
+        let plan = |paths: &[&str]| map.plan(&paths.iter().map(|p| p.to_string()).collect::<Vec<_>>());
+        assert_eq!(plan(&["README.md"]).unwrap(), Plan::default());
+        assert_eq!(plan(&["a.rs", "b.md"]).unwrap().checks, BTreeSet::from([Check::Rust]));
+        let ecma = plan(&["lean/Ecma/A.lean"]).unwrap();
+        assert_eq!((ecma.checks, ecma.test262.len()), (BTreeSet::from([Check::Lean]), 2));
+        assert!(plan(&["a.rs", "new.xyz"]).unwrap_err().to_string().contains("new.xyz"));
+        assert_eq!(map.everything().checks.len(), 2);
+        assert!(Map::read("[[rule]]\npaths = []\nchecks = [\"rusty\"]").is_err());
+    }
+
+    /// spec 004 FR10: every file of this repository has a rule.
+    #[test]
+    fn landing_map_covers_the_repository() {
+        let repo = Repo::find().unwrap();
+        let map = Map::read(&std::fs::read_to_string(repo.path(MAP)).unwrap()).unwrap();
+        let tree = Tree::load(&repo).unwrap();
+        let files: Vec<String> = tree.files.into_keys().chain(tree.binary).collect();
+        map.plan(&files).unwrap();
+    }
+}
