@@ -124,6 +124,12 @@ impl Worker {
             Some(process) => process,
             None => Process::start(&self.program)?,
         };
+        // A line before the question is not its answer. Taking it for one would give every run after it
+        // the answer of the run before.
+        if let Ok(Ok(line)) = process.lines.try_recv() {
+            let why = format!("it wrote `{}` when nothing was asked", excerpt(&line));
+            return Ok(Outcome::Broken(process.end(&why)));
+        }
         let mut line = serde_json::to_string(request)?;
         line.push('\n');
         // If the runner is gone, reading says so.
@@ -318,6 +324,21 @@ mod tests {
             big.limits = Limits { time: Duration::from_secs(5), memory: 0 };
             assert!(matches!(big.ask(&request()).unwrap(), Outcome::OutOfMemory(_)));
         }
+    }
+
+    /// spec 004 FR18: a runner that writes two lines for one request is stopped before its second line is
+    /// taken for the answer to the next.
+    #[test]
+    fn answers_are_not_shifted() {
+        let mut twice = stand_in(&format!("echo '{ANSWER}'; echo '{ANSWER}'"));
+        assert!(matches!(twice.ask(&request()).unwrap(), Outcome::Answer(_)));
+        // The second line is on its way.
+        std::thread::sleep(Duration::from_millis(100));
+        match twice.ask(&request()).unwrap() {
+            Outcome::Broken(why) => assert!(why.contains("when nothing was asked"), "{why}"),
+            other => panic!("{other:?}"),
+        }
+        assert!(matches!(twice.ask(&request()).unwrap(), Outcome::Answer(_)));
     }
 
     /// spec 002 FR13: when there is no runner, nothing is reported as run.
