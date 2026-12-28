@@ -477,8 +477,13 @@ def unicodeToASCII (domain : M.Str) (checkHyphens useStd3 verifyDnsLength : Bool
 /-! ## The page -/
 
 mutual
-/-- The Record of a node of the page: [[name]], [[attributes]] and [[children]] for an element, [[text]] for text. -/
+/-- The Record of a node of the page: [[name]], [[attributes]] and [[children]] for an element, [[text]] for text, and [[doctype]],
+[[public ID]], [[system ID]] and [[force-quirks flag]] for a doctype. -/
 def nodeRecord : PageNode → M.Store → Value M × M.Store
+  | .doctype name publicId systemId forceQuirks, σ =>
+    match M.alloc σ n%"Record" [(n%"doctype", .str (M.strLit name)), (n%"public ID", .str (M.strLit publicId)),
+        (n%"system ID", .str (M.strLit systemId)), (n%"force-quirks flag", .bool forceQuirks)] with
+    | (r, σ) => (.record r, σ)
   | .text t, σ => match M.alloc σ n%"Record" [(n%"text", .str (M.strLit t))] with
     | (r, σ) => (.record r, σ)
   | .element name attributes children, σ => match attributeRecords attributes σ with

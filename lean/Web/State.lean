@@ -80,6 +80,9 @@ deriving DecidableEq
 
 /-- A node of a page's HTML, with its strings packed. -/
 inductive PageNode where
+  /-- the doctype, by which the parser finds the page's mode (HTML §13.2.6.4.1): a page without one is in quirks mode, and so is one
+  whose doctype was not written right, such as `<!DOCTYPE html SYSTEM>`, which its force-quirks flag says -/
+  | doctype (name publicId systemId : Utf16) (forceQuirks : Bool := false)
   | text (data : Utf16)
   | element (name : Utf16) (attributes : List (Utf16 × Utf16)) (children : List PageNode)
 

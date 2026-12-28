@@ -393,6 +393,42 @@ theorem garbage_is_asked_for_between_tasks (σ : M.Store) (s : State M) :
     own (M := M) n%"CollectGarbageBetweenTasks" [] = some collectGarbageBetweenTasks ∧
       collectGarbageBetweenTasks 0 σ s = .call n%"#collectGarbage" [.bool true] σ s := ⟨rfl, rfl⟩
 
+/-! ## The page -/
+
+/-- The Records of a page's nodes as text: what a transcription reads of them. `fuel` bounds the depth. -/
+def shown (σ : M.Store) : (fuel : Nat) → Value M → String
+  | 0, _ => "…"
+  | fuel + 1, .record r =>
+    let field (name : Name) : String := match M.field σ r name with
+      | .str s => text s
+      | _ => ""
+    let items (name : Name) : List (Value M) := match M.field σ r name with
+      | .list l => M.elems σ l
+      | _ => []
+    match M.field σ r n%"text", M.field σ r n%"doctype" with
+    | .str _, _ => field n%"text"
+    | _, .str _ =>
+      let flag := match M.field σ r n%"force-quirks flag" with | .bool true => " quirks" | .bool false => "" | _ => " ?"
+      s!"<!{field n%"doctype"} {field n%"public ID"} {field n%"system ID"}{flag}>"
+    | _, _ =>
+      let attributes := (items n%"attributes").map fun
+        | .record a => match M.field σ a n%"name", M.field σ a n%"value" with
+          | .str name, .str value => s!" {text name}={text value}"
+          | _, _ => "?"
+        | _ => "?"
+      s!"<{field n%"name"}{String.join attributes}>{String.join ((items n%"children").map (shown σ fuel))}"
+  | _, _ => "?"
+
+/-- spec 020 FR4: the algorithms get the page's URL and its tree with everything that it says, the doctype included, in its order. -/
+theorem page_is_given_as_its_tree :
+    let nodes : List PageNode := [.doctype u%"html" u%"p" u%"s", .doctype u%"" u%"" u%"" true,
+      .element u%"html" [(u%"lang", u%"en"), (u%"id", u%"a")] [.element u%"body" [] [.text u%"b", .element u%"p" [] []]]]
+    (match thePageToOpen 0 M.empty { page := { url := u%"https://a.test/", nodes } } with
+      | .value (.record r) σ _ => match M.field σ r n%"URL", M.field σ r n%"children" with
+        | .str url, .list l => text url :: (M.elems σ l).map (shown σ 9)
+        | _, _ => []
+      | _ => []) = ["https://a.test/", "<!html p s>", "<!   quirks>", "<html lang=en id=a><body>b<p>"] := by decide +kernel
+
 /-! ## Text -/
 
 /-- Infra §4.7: a surrogate pair is one character, and a lone surrogate is U+FFFD. -/
