@@ -1,0 +1,223 @@
+import Compression.Output
+
+/-!
+# What holds of every decoder
+
+For a format whose readers are steady and whose elements come to an end (`Format.Lawful`), whatever the input is:
+
+* a stream that is decoded is exactly the bytes that are used: what follows changes nothing, and fewer bytes are no stream
+  (spec 062 FR4);
+* when more input follows, a decoder can go on from where it stopped, and the output only grows;
+* the output stays inside of the limits, and is what the stream says as far as it goes (spec 062 FR2).
+-/
+
+namespace Compression
+
+variable {σ ε : Type}
+
+/-! ## Inputs that begin with the same bytes -/
+
+theorem agree_of_extract {data data' : ByteArray} {n : Nat} (hn : n ≤ data.size)
+    (h : data'.extract 0 n = data.extract 0 n) : Agree data data' (8 * n) := by
+  have hs : n ≤ data'.size := by
+    have := congrArg ByteArray.size h
+    rw [ByteArray.size_extract, ByteArray.size_extract] at this
+    omega
+  refine ⟨by omega, by omega, fun i hi => ?_⟩
+  have hi : i / 8 < n := by omega
+  have get (a : ByteArray) (ha : n ≤ a.size) : a[i / 8]! = (a.extract 0 n)[i / 8]! := by
+    have he : i / 8 < (a.extract 0 n).size := by rw [ByteArray.size_extract]; omega
+    rw [getElem!_pos a (i / 8) (by omega), getElem!_pos (a.extract 0 n) (i / 8) he, ByteArray.getElem_extract]
+    simp only [Nat.zero_add]
+  rw [bit_eq, bit_eq, get data hn, get data' hs, h]
+
+namespace Format
+
+variable {F : Format σ ε}
+
+/-! ## Runs -/
+
+/-- A run changes nothing of the output that it starts with. -/
+theorem runFrom_grows (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : Nat} (hp : pos ≤ 8 * data.size)
+    (out : ByteArray) (s : σ) : ∃ bs, (F.runFrom limits data pos out s).out = out ++ bs := by
+  refine runFrom_induction hF limits data (P := fun pos out s => ∃ bs, (F.runFrom limits data pos out s).out = out ++ bs)
+    (fun pos out s hp ih => ?_) hp out s
+  have same : ∃ bs, out = out ++ bs := ⟨.empty, ByteArray.append_empty.symm⟩
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn]; exact same
+  | error e => rw [runFrom_error hn]; exact same
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l => rw [runFrom_limit hn hl]; exact Piece.grows _ _
+    | none =>
+      cases element with
+      | last p => rw [runFrom_last hn hl]; exact Piece.grows _ _
+      | more p s' =>
+        rw [runFrom_step hF hp hn hl]
+        obtain ⟨bs, h⟩ := ih p s' pos' hn hl
+        obtain ⟨bs', h'⟩ := p.grows out
+        exact ⟨bs' ++ bs, by rw [h, h', ByteArray.append_assoc]⟩
+
+/-- A run keeps to its limits when it starts inside of them. -/
+theorem runFrom_allows (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : Nat} (hp : pos ≤ 8 * data.size)
+    (out : ByteArray) (s : σ) (ha : limits.Allows ((pos + 7) / 8) out.size) :
+    limits.Allows (((F.runFrom limits data pos out s).pos + 7) / 8) (F.runFrom limits data pos out s).out.size := by
+  refine runFrom_induction hF limits data (P := fun pos out s => limits.Allows ((pos + 7) / 8) out.size →
+    limits.Allows (((F.runFrom limits data pos out s).pos + 7) / 8) (F.runFrom limits data pos out s).out.size)
+    (fun pos out s hp ih ha => ?_) hp out s ha
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn]; exact ha
+  | error e => rw [runFrom_error hn]; exact ha
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l =>
+      obtain ⟨l, n⟩ := l
+      rw [runFrom_limit hn hl]
+      have he := Limits.exceeded_some hl
+      simp only [Piece.size_add, Piece.size_take]
+      rcases Nat.le_total out.size n with h | h
+      · rw [show out.size + min (n - out.size) element.piece.size = n by omega]
+        exact he.1
+      · rw [show out.size + min (n - out.size) element.piece.size = out.size by omega]
+        have hf := (hF.steady s out).forward hn
+        exact ⟨ha.1, fun r hr => Nat.le_trans (ha.2 r hr) (Nat.mul_le_mul_left r (by omega))⟩
+    | none =>
+      have within := Limits.exceeded_none.1 hl
+      cases element with
+      | last p => rw [runFrom_last hn hl]; simp only [Piece.size_add]; exact within
+      | more p s' =>
+        rw [runFrom_step hF hp hn hl]
+        exact ih p s' pos' hn hl (by rw [Piece.size_add]; exact within)
+
+theorem exceeded_unlimited (used size : Nat) : ({} : Limits).exceeded used size = none := rfl
+
+/-- Limits only cut the output short. -/
+theorem runFrom_cut (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : Nat} (hp : pos ≤ 8 * data.size)
+    (out : ByteArray) (s : σ) :
+    (∃ bs, (F.runFrom {} data pos out s).out = (F.runFrom limits data pos out s).out ++ bs) ∧
+    ((∀ l, (F.runFrom limits data pos out s).why ≠ .limit l) →
+      F.runFrom {} data pos out s = F.runFrom limits data pos out s) := by
+  refine runFrom_induction hF limits data (P := fun pos out s =>
+    (∃ bs, (F.runFrom {} data pos out s).out = (F.runFrom limits data pos out s).out ++ bs) ∧
+    ((∀ l, (F.runFrom limits data pos out s).why ≠ .limit l) →
+      F.runFrom {} data pos out s = F.runFrom limits data pos out s)) (fun pos out s hp ih => ?_) hp out s
+  have same (out : ByteArray) : ∃ bs, out = out ++ bs := ⟨.empty, ByteArray.append_empty.symm⟩
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn, runFrom_needsInput hn]; exact ⟨same _, fun _ => rfl⟩
+  | error e => rw [runFrom_error hn, runFrom_error hn]; exact ⟨same _, fun _ => rfl⟩
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l =>
+      rw [runFrom_limit hn hl]
+      refine ⟨?_, fun h => absurd rfl (h l.1)⟩
+      obtain ⟨bs', h'⟩ := element.piece.take_grows (l.2 - out.size) out
+      cases element with
+      | last p => rw [runFrom_last hn (exceeded_unlimited _ _)]; exact ⟨bs', h'⟩
+      | more p s' =>
+        rw [runFrom_step hF hp hn (exceeded_unlimited _ _)]
+        obtain ⟨bs, h⟩ := runFrom_grows hF {} data ((hF.steady s out).inside hp hn) (p.add out) s'
+        exact ⟨bs' ++ bs, by rw [h, show p.add out = _ from h', ByteArray.append_assoc]⟩
+    | none =>
+      cases element with
+      | last p =>
+        rw [runFrom_last hn hl, runFrom_last hn (exceeded_unlimited _ _)]
+        exact ⟨same _, fun _ => rfl⟩
+      | more p s' =>
+        rw [runFrom_step hF hp hn hl, runFrom_step hF hp hn (exceeded_unlimited _ _)]
+        exact ih p s' pos' hn hl
+
+/-! ## Decoding -/
+
+/-- What is used is part of the input. -/
+theorem decode_used (hF : F.Lawful) (data : ByteArray) (limits : Limits) : (F.decode data limits).used ≤ data.size := by
+  have := (runFrom_pos hF limits data (Nat.zero_le _) .empty F.start).2
+  show ((F.runFrom limits data 0 .empty F.start).pos + 7) / 8 ≤ data.size
+  omega
+
+/-- spec 062 FR4: whatever has the bytes of a stream at its beginning decodes to the same: a decoder depends on the bytes that it
+uses and on no others. -/
+theorem decode_same (hF : F.Lawful) {data data' : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended = .done)
+    (h : data'.extract 0 (F.decode data limits).used = data.extract 0 (F.decode data limits).used) :
+    F.decode data' limits = F.decode data limits := by
+  replace hd : (F.runFrom limits data 0 .empty F.start).why = .done := hd
+  have ha := (agree_of_extract (decode_used hF data limits) h).mono
+    (show (F.runFrom limits data 0 .empty F.start).pos ≤ 8 * (((F.runFrom limits data 0 .empty F.start).pos + 7) / 8) by omega)
+  have := runFrom_same hF limits data data' (Nat.zero_le _) .empty F.start (by rw [hd]; nofun) (by rw [hd]; nofun) ha
+  unfold decode
+  rw [this]
+
+/-- spec 062 FR4: what follows a stream changes nothing. -/
+theorem decode_append (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended = .done)
+    (more : ByteArray) : F.decode (data ++ more) limits = F.decode data limits := by
+  refine decode_same hF hd ?_
+  have := decode_used hF data limits
+  rw [ByteArray.extract_append, show (F.decode data limits).used - data.size = 0 by omega, Nat.zero_sub,
+    ByteArray.extract_same, ByteArray.append_empty]
+
+/-- spec 062 FR4: the bytes that are used are a stream by themselves, with the same output. -/
+theorem decode_extract (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended = .done) :
+    F.decode (data.extract 0 (F.decode data limits).used) limits = F.decode data limits := by
+  refine decode_same hF hd ?_
+  rw [ByteArray.extract_extract, Nat.zero_add, Nat.zero_add, Nat.min_self]
+
+/-- When the input is only the beginning of another one, a decoder can go on from where it stopped. -/
+theorem decode_more (hF : F.Lawful) (data more : ByteArray) (limits : Limits) :
+    F.runFrom limits (data ++ more) 0 .empty F.start =
+      (F.runFrom limits data 0 .empty F.start).goOn F limits (data ++ more) := by
+  refine runFrom_more hF limits data (data ++ more) (agree_of_extract (Nat.le_refl _) ?_) (Nat.zero_le _) .empty F.start
+  rw [ByteArray.extract_append, Nat.sub_self, Nat.zero_sub, ByteArray.extract_same, ByteArray.append_empty]
+
+/-- spec 062 FR4: fewer bytes than those of a stream are no stream: the decoder needs more input. -/
+theorem decode_needsInput (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended = .done)
+    {n : Nat} (hn : n < (F.decode data limits).used) : (F.decode (data.extract 0 n) limits).ended = .needsInput := by
+  replace hd : (F.runFrom limits data 0 .empty F.start).why = .done := hd
+  replace hn : n < ((F.runFrom limits data 0 .empty F.start).pos + 7) / 8 := hn
+  have hs := decode_used hF data limits
+  replace hs : ((F.runFrom limits data 0 .empty F.start).pos + 7) / 8 ≤ data.size := hs
+  have hsize : (data.extract 0 n).size = n := by rw [ByteArray.size_extract]; omega
+  have hm := decode_more hF (data.extract 0 n) (data.extract n data.size) limits
+  rw [ByteArray.extract_append_extract, Nat.zero_min, ByteArray.extract_zero_max_size] at hm
+  show (F.runFrom limits (data.extract 0 n) 0 .empty F.start).why = .needsInput
+  have hp := (runFrom_pos hF limits (data.extract 0 n) (Nat.zero_le _) .empty F.start).2
+  rw [hsize] at hp
+  cases hw : (F.runFrom limits (data.extract 0 n) 0 .empty F.start).why with
+  | needsInput => rfl
+  | done | error | limit =>
+    unfold Stop.goOn at hm
+    rw [hw] at hm
+    simp only at hm
+    rw [hm] at hn
+    omega
+
+/-- The output for the beginning of an input is the beginning of its output. -/
+theorem decode_grows (hF : F.Lawful) (data more : ByteArray) (limits : Limits) :
+    ∃ bs, (F.decode (data ++ more) limits).output = (F.decode data limits).output ++ bs := by
+  show ∃ bs, (F.runFrom limits (data ++ more) 0 .empty F.start).out = (F.runFrom limits data 0 .empty F.start).out ++ bs
+  rw [decode_more hF]
+  unfold Stop.goOn
+  split
+  · refine runFrom_grows hF limits _ ?_ _ _
+    have := (runFrom_pos hF limits data (Nat.zero_le _) .empty F.start).2
+    rw [ByteArray.size_append]
+    omega
+  · exact ⟨.empty, ByteArray.append_empty.symm⟩
+
+/-- spec 062 FR2: the output of a run with limits is inside of them. -/
+theorem decode_allows (hF : F.Lawful) (data : ByteArray) (limits : Limits) :
+    limits.Allows (F.decode data limits).used (F.decode data limits).output.size :=
+  runFrom_allows hF limits data (Nat.zero_le _) .empty F.start ⟨fun _ _ => Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
+
+/-- spec 062 FR2: the output of a run with limits is the beginning of what the stream says. -/
+theorem decode_cut (hF : F.Lawful) (data : ByteArray) (limits : Limits) :
+    ∃ bs, (F.decode data).output = (F.decode data limits).output ++ bs :=
+  (runFrom_cut hF limits data (Nat.zero_le _) .empty F.start).1
+
+/-- spec 062 FR2: limits change nothing unless they stop the run. -/
+theorem decode_unlimited (hF : F.Lawful) {data : ByteArray} {limits : Limits}
+    (h : ∀ l, (F.decode data limits).ended ≠ .limit l) : F.decode data = F.decode data limits := by
+  unfold decode
+  rw [(runFrom_cut hF limits data (Nat.zero_le _) .empty F.start).2 h]
+
+end Format
+
+end Compression
