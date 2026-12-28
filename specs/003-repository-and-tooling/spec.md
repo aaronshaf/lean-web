@@ -130,7 +130,7 @@ One workspace with one library per layer keeps imports checkable (FR2) and lets 
 
 ### DEC-4 — No Mathlib, no packages
 
-vjeux, Dec 28 2026: "do we need mathlib? if not, let's not use it. Just use the prelude". Nothing in the plan needs Mathlib. Binary64 numbers are integers times powers of two, so their arithmetic, rounding and conversions are integer computations, and the spec's exact mathematical values are rational (spec 012 FR1). The proofs are about discrete structures (runs, heaps, syntax) and use the tactics in Lean's core (`simp`, `omega`, `grind`, `decide`, `bv_decide`, `mvcgen`). Without packages, a new Lean release can be adopted as soon as it is out, builds stay fast, and nothing outside the toolchain is trusted. "The prelude" is read as what ships with the toolchain: `Init`, `Std`, and `Lean` for tactics. What the project needs beyond it (exact binary64, a separation logic) is written here.
+vjeux, Dec 28 2026: "do we need mathlib? if not, let's not use it. Just use the prelude". Nothing in the plan needs Mathlib. Binary64 numbers are integers times powers of two, so their arithmetic, rounding and conversions are integer computations, and the spec's exact mathematical values are rational (spec 012 FR1). The proofs are about discrete structures (runs, heaps, syntax) and use the tactics in Lean's core (`simp`, `omega`, `grind`, `decide`, `mvcgen`). Without packages, a new Lean release can be adopted as soon as it is out, builds stay fast, and nothing outside the toolchain is trusted. "The prelude" is read as what ships with the toolchain: `Init`, `Std`, and `Lean` for tactics. What the project needs beyond it (exact binary64, a separation logic) is written here.
 
 ### DEC-5 — Latest published versions, side by side
 

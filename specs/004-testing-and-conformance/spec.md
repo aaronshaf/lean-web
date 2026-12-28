@@ -42,6 +42,12 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 - **FR15 — Suites per version.** Every suite MUST run against the versions its version set names: test262 against the edition, WPT against the standards' versions, Node's tests from the Node release, React's tests from the React release, TypeScript's baselines from the TypeScript release; the scoreboard (FR14) MUST report per version set.
 - **FR16 — Suites without releases.** test262 and WPT have no releases: a version set pins each to the newest commit on the day it is made. Tests of features outside the version set's edition or standards' versions MUST be skipped through the suite's own metadata where it has it (test262's `features`), and otherwise listed in the expectations file with the reason `after <version>`.
 - **FR17 — Unsupported is never an answer.** When a run reaches a construct, algorithm or host operation the semantics does not implement yet, the runner MUST stop with the completion `unsupported` and say what is missing; the suite runner MUST report the test as `skip(unsupported: <what>)`, never as a pass or a fail, and list it in the expectations file. A construct outside what the parser implements MUST NOT come out as a syntax error, so that a negative test can never pass for the wrong reason.
+- **FR18 — The runner contract (DEC-5).** The Lean runner `slean-ts-run` (spec 015's lane) and the suite runners (this spec's lane) MUST talk through this protocol only:
+  - `slean-ts-run --host <host> --batch` reads one JSON request per line on standard input and writes one JSON answer per line, in order, flushed after each, until the end of its input. `slean-ts-run --host <host> [--strict | --module] [--prelude <file>]... [--steps <n>] <test file>` answers one request the same way.
+  - A request: `{"test": "<path>", "mode": "strict" | "non-strict" | "module", "preludes": ["<path>", ...], "steps": <budget>}`. The step budget makes `out-of-steps` the same on every machine; a wall-clock limit stays behind it in the suite runner.
+  - An answer: `{"completion": "normal" | "throw" | "parse-error" | "early-error" | "resolution-error" | "out-of-steps" | "limit" | "assert-failed" | "unsupported", "in": null | "<path>", "error": {"name": ..., "message": ...} | null, "printed": [...], "async": "done" | "failed" | null, "steps": <number>}`. `in` names the prelude the completion comes from (null for the test itself), so a failure in a harness file is a `crash`, never the error a negative test expects. `steps` is the steps the run took.
+  - Strings in `error` and `printed` are UTF-8 with each lone surrogate written as U+FFFD, as engines write them to standard output; the observation itself keeps code units (spec 014 FR8).
+  - The configuration after setting up the realm and running the preludes MAY be computed once per list of preludes and reused for every request that names the same list: it is the same immutable value, so results do not change.
 
 ## Verification plan
 
@@ -64,6 +70,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR15 | `TODO xtask conformance --versions <set>`, for every listed set | conformance |
 | FR16 | `TODO test262_features_skipped_by_edition`; `review: reasons in expectations files` | unit, review |
 | FR17 | `TODO unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip) | unit |
+| FR18 | `TODO runner_protocol_cases` (batch and one-shot forms; a harness failure reported as crash; the same answers with and without reuse of the prelude configuration) | unit, integration |
 
 ## Decision log
 
@@ -82,3 +89,7 @@ Safari's engine is tested through the WebKit build that Playwright publishes for
 ### DEC-4 — The npm corpus
 
 The corpus is the most depended-upon packages on npm that ship a test suite runnable under Node, at their latest published versions, picked by `cargo xtask corpus --pick` and listed in `external.toml` (spec 021 FR13). Coordinator's decision, Dec 28 2026.
+
+### DEC-5 — One process for many runs
+
+Setting up the realm and running test262's harness files for each of thousands of runs, on L0, would alone break the five-minute landing limit. In Lean the configuration after set-up is an immutable value, so one process computes it once per list of preludes and starts every test from it, with nothing to prove. A step budget per request keeps results independent of machine speed, and naming the file a completion comes from keeps a harness failure from passing a negative test. Proposed by the tooling agent; coordinator's decision, Dec 28 2026.

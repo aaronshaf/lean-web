@@ -22,7 +22,7 @@ Proofs about programs need more than the semantics: one line of JavaScript is ma
 - **FR3 — A heap logic.** The logic MUST include a separation logic over the store, with points-to assertions for objects and their properties, a frame rule, and invariants over shared objects, written in `lean/Logic/Heap/` on Lean's own library (spec 003 DEC-4); Iris's design MAY guide it.
 - **FR4 — Specifications of built-ins.** Built-ins that programs commonly call (`Array.prototype` methods, `Object.keys`/`entries`/`assign`, `Map` and `Set`, `JSON`, `Promise` combinators, string methods) MUST have specifications proved against their transcribed algorithms, so user proofs use the specification and not the algorithm.
 - **FR5 — Specifications of environment APIs.** The DOM, event dispatch, timers, `fetch` and Node APIs the north-star example and the worked examples use MUST have specifications in terms of the environment's state, effects and causes (spec 014), proved against their transcribed algorithms.
-- **FR6 — Tactics.** The logic MUST provide tactics that symbolically execute code with the derived rules (`js_step`, `js_run`), discharge side conditions with `simp`, `omega`, `grind`, `bv_decide` and the binary64 lemma library (spec 012 FR2), and leave the user readable goals named after source positions.
+- **FR6 — Tactics.** The logic MUST provide tactics that symbolically execute code with the derived rules (`js_step`, `js_run`), discharge side conditions with `simp`, `omega`, `grind`, `decide` and the binary64 lemma library (spec 012 FR2), and leave the user readable goals named after source positions. `bv_decide` MUST NOT be used: when its simplifier does not close a goal, it checks the SAT certificate by compiled evaluation and leaves an axiom of its own, which spec 005 FR2 refuses (DEC-3).
 - **FR7 — Inductive invariants from the checker.** For an `invariant` property, the prover MUST state the inductive step per action and event; candidate strengthenings (as in tla-ts's `isStarted` example, where `y >= 0` needs `x >= 0`) MUST be testable with the checker (spec 050) before a proof is attempted, and the prover MUST report the first action whose step fails with the counterexample to induction it found.
 - **FR8 — Theorem shapes.** `lean/Logic/Shapes/` MUST define the statements properties translate to (spec 041 FR4), at least:
   - invariant: `∀ s, Reachable P S s → I s`;
@@ -66,3 +66,7 @@ The logic is derived from the semantics rather than defining its own meaning for
 ### DEC-2 — Properties over two runs come second
 
 Some properties compare two runs ("the click changes nothing the server sees", noninterference). A relational shape, with product runs in the checker and relational rules in the logic, comes after the cause-based shapes of FR8 work on the north star (spec 014 DEC-1). Coordinator's decision, Dec 28 2026.
+
+### DEC-3 — No `bv_decide`
+
+In Lean 4.37.1, `bv_decide` checks its SAT certificate by compiled evaluation when its simplifier does not close the goal, and leaves an auxiliary axiom for it, as `native_decide` does; `cargo xtask axioms` refuses it (spec 005 FR2, DEC-1). Bit-vector side conditions are proved with `decide`, `omega`, `simp` or `grind`, or by a certificate checked in the kernel. Found by the tooling agent; coordinator's decision, Dec 28 2026.

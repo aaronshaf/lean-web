@@ -24,5 +24,5 @@ Projects this plan learned from, what each does, and what slean-typescript takes
 - **[Veil](https://github.com/verse-lab/veil)**: transition systems in Lean with explicit-state model checking, temporal checking, SMT-backed invariant checks and proofs. *Taken:* ideas for the checker and liveness (spec 050).
 - **[iris-lean](https://github.com/leanprover-community/iris-lean)**: the Iris separation logic in Lean. *Taken:* design ideas for the heap logic (spec 051 FR3).
 - **[FloatLib](https://github.com/lean-dojo/FloatLib)**: verified floating point arithmetic in Lean. *Taken:* design ideas for the exact binary64 model (spec 012 DEC-1).
-- Lean's own `mvcgen`, `grind`, `omega` and `bv_decide`: automation for the program logic (spec 051 FR6).
+- Lean's own `mvcgen`, `grind` and `omega`: automation for the program logic (spec 051 FR6). `bv_decide` is not used: it leaves an axiom (spec 051 DEC-3).
 - The Sail-to-Lean backend for instruction set specifications and **Talos** (a WebAssembly interpreter in Lean for proofs): precedents for large executable semantics in Lean generated from or checked against specifications.
