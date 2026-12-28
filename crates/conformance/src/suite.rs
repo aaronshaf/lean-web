@@ -36,6 +36,9 @@ pub struct Options {
     pub log: PathBuf,
 }
 
+/// When no more runs than this were asked for, the result of each is printed.
+const FEW: usize = 10;
+
 /// How a suite went.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Summary {
@@ -120,11 +123,16 @@ where
         println!("wrote {}", file.display());
         return Ok(Summary { unexpected: 0, stale: 0, ..summary });
     }
-    list("not expected", &comparison.unexpected, |key| {
-        let verdict = &verdicts[key];
-        format!("{} {} [{}]: {}", verdict.status.name(), key.0, key.1.name(), verdict.why)
-    });
     let name = |key: &Key| format!("{} [{}]", key.0, key.1.name());
+    let result = |key: &Key| {
+        let Verdict { status, why } = &verdicts[key];
+        let why = if why.is_empty() { String::new() } else { format!(": {why}") };
+        format!("{} {}{why}", status.name(), name(key))
+    };
+    if verdicts.len() <= FEW {
+        list("results", &verdicts.keys().cloned().collect::<Vec<_>>(), result);
+    }
+    list("not expected", &comparison.unexpected, result);
     list(&format!("pass now, and are still in {}", file.display()), &comparison.passing, name);
     list(&format!("are in {} and do not exist", file.display()), &comparison.gone, name);
     println!("every run: {}", options.log.display());
@@ -248,7 +256,7 @@ pub fn show_counts(counts: &BTreeMap<Status, usize>) -> String {
     let shown: Vec<String> = counts.iter().map(|(status, n)| format!("{n} {}", status.name())).collect();
     match shown.is_empty() {
         true => "no runs".to_string(),
-        false => format!("{total} runs: {}", shown.join(", ")),
+        false => format!("{total} run{}: {}", if total == 1 { "" } else { "s" }, shown.join(", ")),
     }
 }
 
