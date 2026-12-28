@@ -31,8 +31,8 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `suite test262/language` (all syntax tests) | conformance |
-| FR2 | `TODO theorem Parse.sound` | proof |
-| FR3 | `TODO theorem Parse.complete` (or its listed hypothesis); `TODO xtask differential node --parse` | proof, differential |
+| FR2 | `theorem Parse.sound`, `theorem Parse.refuses`; `TODO theorem Parse.earlyErrors_checked` | proof |
+| FR3 | `theorem Parse.complete`; `TODO xtask differential node --parse` | proof, differential |
 | FR4 | `suite test262/language/asi`; `TODO cover_grammar_cases` | conformance, unit |
 | FR5 | `suite test262` negative tests (phase parse and resolution) | conformance |
 | FR6 | `TODO theorem Parse.check_sound`; `TODO bad_certificate_ignored` | proof, unit |
