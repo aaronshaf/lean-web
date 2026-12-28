@@ -161,9 +161,13 @@ fn main_and_annex(transcribed: &[Transcribed]) -> (Vec<&Transcribed>, Vec<&Trans
 /// The Lean files of an edition, with its corrections.
 fn lean_of(edition: &Edition, book: &phrase::Phrasebook, transcribed: &[Transcribed]) -> Result<Files> {
     let target = Target { namespace: &edition.namespace, title: &edition.title, types: &[] };
-    let corrected = corrections::apply(transcribed.to_vec(), &edition.corrections()?)?;
+    let corrections = edition.corrections()?;
+    let corrected = corrections::apply(transcribed.to_vec(), &corrections)?;
     let (main, annex) = main_and_annex(&corrected);
-    program::generate(&target, book, &main, &annex)
+    let mut files = program::generate(&target, book, &main, &annex)?;
+    let names = corrections::by_profile(&corrections)?;
+    files.insert("Corrections.lean".to_string(), corrections::module(&edition.namespace, &names));
+    Ok(files)
 }
 
 fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) -> Result<()> {

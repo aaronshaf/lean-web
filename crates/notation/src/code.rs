@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 const WIDTH: usize = 100;
 
 /// A piece of Lean: a word, or a head with arguments.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Code {
     Atom(String),
     /// `head a b`, in parentheses inside another one.

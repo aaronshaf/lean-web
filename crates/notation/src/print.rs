@@ -1,7 +1,7 @@
 //! Writing the notation: terms to the one text that `parse.rs` reads back as the same term.
 
 use crate::parse::COMPARISONS;
-use crate::term::{Line, Term, UNTRANSCRIBED};
+use crate::term::{Line, SEVERAL, Term, UNTRANSCRIBED};
 
 /// How tightly an expression holds together, from sums to single things.
 #[derive(Clone, Copy, PartialEq, PartialOrd)]
@@ -319,6 +319,7 @@ pub fn step(term: &Term) -> String {
         ("until", [condition]) => format!("until {}", cond(condition)),
         ("repeat" | "break" | "continue" | UNTRANSCRIBED, []) => head.to_string(),
         ("anyorder", []) => "in any order".to_string(),
+        (SEVERAL, []) => "several steps in the place of one".to_string(),
         ("bytype", [of, table]) => format!("by type of {} in {}", expr(of), expr(table)),
         ("case", [kind]) => format!("case {}", name(kind)),
         ("foreach", [alias, list]) => format!("for each {} in {}", name(alias), expr(list)),
@@ -446,6 +447,7 @@ const STEPS: &[&str] = &[
     "until",
     "repeat",
     "anyorder",
+    SEVERAL,
     "bytype",
     "case",
     "foreach",

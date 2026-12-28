@@ -1,12 +1,14 @@
 # Issues in the standards
 
-Places where a standard contradicts itself, stops a run, or does not say what it means to say, found while transcribing or running it (spec 010 FR7). Each has a page with the clause and its steps, a small program, what our transcription does, what V8, SpiderMonkey and JavaScriptCore do, and what is known about it.
+Places where a standard contradicts itself, stops a run, or does not say what it means to say, found while transcribing or running it (spec 010 FR7). And places where the text is clear and some engines or test262 do something else, which a profile then does too (spec 002 FR1). Each has a page with the clause and its steps, a small program, what our transcription does, what V8, SpiderMonkey and JavaScriptCore do, and what is known about it.
 
 **What runs.** The transcription says what the standard says, word for word. The semantics runs it as it is written, unless this column says otherwise. What is generated differently is listed in `spec-data/<standard>/<version>/corrections.txt`, and each such place is a difference from the reference with an entry in [DIFFERENCES.md](../../DIFFERENCES.md) (spec 002 FR1).
 
 **Upstream.** The state on Dec 28 2026 of the place in tc39/ecma262:
 
 - *fixed in the draft*: the text after ES2026 is another one there, with the pull request that changed it. “The draft” here and in the pages is that of commit db75a09a, of Dec 23 2026.
+- *changed in the draft*: the same, where the text of ES2026 is clear and what it asks for became something else.
+- *the text is right*: an engine does something else, and the draft says what ES2026 says.
 - *reported, open*: an issue or a pull request is about it, and the draft still has the text.
 - *reported, closed without a change*: there was one, and the draft still has the text.
 - *not reported*: we searched the issues and pull requests by keyword and found none, so one with other words can have escaped us. We report nothing ourselves without a decision about it (spec 002 FR8).

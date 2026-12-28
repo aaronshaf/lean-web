@@ -98,6 +98,9 @@ impl Term {
 /// The layout keeps its text, and the generated Lean says so (spec 002 FR13).
 pub const UNTRANSCRIBED: &str = "untranscribed";
 
+/// What holds the steps that a correction puts in the place of one. They all have the number of that one.
+pub const SEVERAL: &str = "several";
+
 /// Whether the steps of an algorithm are not transcribed yet.
 pub fn untranscribed(steps: &[Line]) -> bool {
     matches!(steps, [line] if line.step.is(UNTRANSCRIBED))

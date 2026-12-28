@@ -16,18 +16,29 @@
 //!
 //! `…` after a line that has steps under it says that those stay as they are: `for each x in xs …`.
 //!
+//! Several steps can take the place of one. They all have its number, so that a run that stops still
+//! says the standard's.
+//!
+//! What only some engines do depends on the profile: `#has(~name~)` asks whether the profile has the
+//! correction with that name, which is the one that asks (spec 012 FR8). A transcription has no such
+//! question.
+//!
 //! A correction can also add items to a clause, with `adds` and the items under it, where the text
-//! has no rule for something that it says there is one for.
+//! has no rule for something that it says there is one for. And it can have another production in the
+//! place of one, with `production` in the place of the step.
+
+use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::code::{self, Code, Definitions, Module};
 #[cfg(test)]
 use crate::edition::Edition;
 use crate::edition::Transcribed;
 use crate::file::{self, Item};
-use crate::grammar;
+use crate::grammar::{self, Production};
 use crate::parse;
-use crate::term::Line;
+use crate::term::{Line, SEVERAL, Term};
 
 /// Something that is generated differently from how the standard writes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +52,8 @@ pub struct Correction {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Change {
     Step(Box<Step>),
+    /// Another production in the place of one.
+    Production(Box<(Production, Production)>),
     /// Items that the clause does not have.
     Adds(Vec<Item>),
 }
@@ -53,7 +66,8 @@ struct Step {
     /// The place of the step: `[3, 1]` is step 3.a.
     path: Vec<usize>,
     written: Line,
-    becomes: Line,
+    /// What takes its place, a step or several.
+    becomes: Vec<Line>,
     /// Whether only the line is another one, and the steps under it stay.
     keeps: bool,
 }
@@ -69,7 +83,8 @@ pub fn parse(text: &str) -> Result<Vec<Correction>> {
         "something before the first correction"
     );
     for block in starts.windows(2).map(|w| &lines[w[0]..w[1]]) {
-        out.push(one(block).with_context(|| format!("in `{}`", block[0]))?);
+        let read = one(block).and_then(Correction::asks_for_itself);
+        out.push(read.with_context(|| format!("in `{}`", block[0]))?);
     }
     Ok(out)
 }
@@ -89,32 +104,127 @@ fn one(lines: &[&str]) -> Result<Correction> {
         ensure!(!items.is_empty(), "nothing is added");
         return Ok(Correction { name, clause: place.to_string(), change: Change::Adds(items) });
     }
+    if field(2, "  production").is_ok() {
+        let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
+        let one = |lines: &[&str]| -> Result<Production> {
+            let lines: Vec<&str> = lines.iter().map(|line| line.get(4..).unwrap_or("")).collect();
+            let mut found = grammar::productions(&lines)?;
+            ensure!(found.len() == 1, "one production is corrected, and here are {}", found.len());
+            Ok(found.remove(0))
+        };
+        let change = Change::Production(Box::new((one(&lines[3..becomes])?, one(&lines[becomes + 1..])?)));
+        return Ok(Correction { name, clause: place.to_string(), change });
+    }
     let (clause, item) = place.split_once(' ').context("a clause without an item")?;
     let path = field(2, "  step ")?.split('.').map(str::parse).collect::<Result<_, _>>()?;
     let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
-    let step = |lines: &[&str]| -> Result<(Line, bool)> {
+    let steps = |lines: &[&str]| -> Result<(Vec<Line>, bool)> {
         let lines: Vec<&str> = lines.iter().copied().filter(|line| !line.trim().is_empty()).collect();
         if let [line] = lines.as_slice()
             && let Some(head) = line.trim().strip_suffix(" …")
         {
             let (step, opens) = parse::line(head)?;
             ensure!(opens, "`…` after a step that has none under it");
-            return Ok((Line::of(step), true));
+            return Ok((vec![Line::of(step)], true));
         }
-        match file::steps(&lines, 1, 4)?.as_slice() {
-            [step] => Ok((step.clone(), false)),
-            other => bail!("one step expected, there are {}", other.len()),
-        }
+        let steps = file::steps(&lines, 1, 4)?;
+        ensure!(!steps.is_empty(), "no step");
+        Ok((steps, false))
     };
-    let (written, keeps) = step(&lines[3..becomes])?;
-    let (becomes, kept) = step(&lines[becomes + 1..])?;
+    let (mut written, keeps) = steps(&lines[3..becomes])?;
+    ensure!(written.len() == 1, "one step is corrected, and here are {}", written.len());
+    let (becomes, kept) = steps(&lines[becomes + 1..])?;
     ensure!(keeps == kept, "`…` in one of the two steps only");
+    let written = written.remove(0);
     let change = Change::Step(Box::new(Step { item: item.to_string(), path, written, becomes, keeps }));
     Ok(Correction { name, clause: clause.to_string(), change })
 }
 
+/// Visit every question for a correction of the profile in some steps, `#has(~name~)`, with what it asks for.
+fn questions(steps: &[Line], visit: &mut impl FnMut(&Term) -> Result<()>) -> Result<()> {
+    steps.iter().try_for_each(|line| {
+        questions_of(&line.step, visit)?;
+        questions(&line.body, visit)
+    })
+}
+
+fn questions_of(term: &Term, visit: &mut impl FnMut(&Term) -> Result<()>) -> Result<()> {
+    match term {
+        Term::Node("pred", parts) if parts[0].text() == "has" => visit(&parts[1]),
+        _ => term.parts().iter().try_for_each(|part| questions_of(part, visit)),
+    }
+}
+
+/// The same in an item of a clause: in its steps, and in whatever else it says.
+fn questions_in(item: &Item, visit: &mut impl FnMut(&Term) -> Result<()>) -> Result<()> {
+    let (terms, steps): (&[Term], &[Line]) = match item {
+        Item::Grammar(_) => (&[], &[]),
+        Item::Algorithm(header, steps) => (&header.facts, steps),
+        Item::Rule(_, steps) => (&[], steps),
+        Item::Property(_, facts, steps) => (facts, steps),
+        Item::Table(table) => (&table.rows, &[]),
+        Item::Extension(facts, _)
+        | Item::Rules(_, facts)
+        | Item::Errors(_, facts)
+        | Item::Defaults(facts)
+        | Item::Constants(facts)
+        | Item::Object(_, facts) => (facts, &[]),
+    };
+    terms.iter().try_for_each(|term| questions_of(term, visit))?;
+    questions(steps, visit)
+}
+
+impl Change {
+    /// The questions in what a correction puts there.
+    fn questions(&self, visit: &mut impl FnMut(&Term) -> Result<()>) -> Result<()> {
+        match self {
+            Change::Step(step) => questions(&step.becomes, visit),
+            Change::Production(_) => Ok(()),
+            Change::Adds(items) => items.iter().try_for_each(|item| questions_in(item, visit)),
+        }
+    }
+}
+
+impl Correction {
+    /// A correction asks for itself only: a wrong name would switch it off without a word.
+    fn asks_for_itself(self) -> Result<Correction> {
+        let own = Term::List(vec![Term::node("enum", vec![Term::word(&self.name)])]);
+        self.change.questions(&mut |asked| {
+            ensure!(*asked == own, "`#has` asks for another correction: {asked:?}");
+            Ok(())
+        })?;
+        Ok(self)
+    }
+}
+
+/// The corrections that only some profiles have, by name.
+pub fn by_profile(corrections: &[Correction]) -> Result<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    for correction in corrections {
+        correction.change.questions(&mut |_| {
+            out.insert(correction.name.clone());
+            Ok(())
+        })?;
+    }
+    Ok(out)
+}
+
+/// The generated module with their names: whoever says what a profile has reads them.
+pub fn module(namespace: &str, names: &BTreeSet<String>) -> String {
+    let mut definitions = Definitions::new();
+    let names = Code::List(names.iter().map(|name| code::name(name)).collect());
+    let doc = "The corrections that some profiles have and others do not, by their names in DIFFERENCES.md.";
+    code::define("corrections", "List Name", doc, &names, &mut definitions);
+    let doc = "What `#has` asks for in the steps.".to_string();
+    code::module(&Module { imports: vec!["Ecma.Notation.NameMap".into()], doc, definitions }, namespace)
+}
+
 /// The transcription with the corrected steps in it.
 pub fn apply(mut parts: Vec<Transcribed>, corrections: &[Correction]) -> Result<Vec<Transcribed>> {
+    // Whether a profile has a correction is nothing that a standard says.
+    for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
+        questions_in(item, &mut |asked| bail!("a transcription asks for a correction: {asked:?}"))?;
+    }
     for correction in corrections {
         correction.apply(&mut parts).with_context(|| format!("the correction {}", correction.name))?;
     }
@@ -127,6 +237,16 @@ impl Correction {
         let clause = clause.with_context(|| format!("no clause {}", self.clause))?;
         let Step { item, path, written, becomes, keeps } = match &self.change {
             Change::Step(step) => step.as_ref(),
+            Change::Production(change) => {
+                let (written, becomes) = change.as_ref();
+                let mut productions = clause.items.iter_mut().filter_map(|item| match item {
+                    Item::Grammar(productions) | Item::Extension(_, productions) => Some(productions),
+                    _ => None,
+                });
+                let known = productions.find_map(|all| all.iter_mut().find(|p| *p == written));
+                *known.with_context(|| format!("no such production of {}", written.name))? = becomes.clone();
+                return Ok(());
+            }
             Change::Adds(items) => {
                 clause.items.extend(items.iter().cloned());
                 return Ok(());
@@ -150,9 +270,10 @@ impl Correction {
         let step = steps.get_mut(last - 1).with_context(|| format!("no step {path:?}"))?;
         let same = step.step == written.step && (*keeps || step.body == written.body);
         ensure!(same, "the standard has something else at step {path:?}: {:?}", step.step);
-        step.step = becomes.step.clone();
-        if !keeps {
-            step.body = becomes.body.clone();
+        match becomes.as_slice() {
+            [one] if *keeps => step.step = one.step.clone(),
+            [one] => (step.step, step.body) = (one.step.clone(), one.body.clone()),
+            several => (step.step, step.body) = (Term::node(SEVERAL, vec![]), several.to_vec()),
         }
         Ok(())
     }
@@ -161,6 +282,8 @@ impl Correction {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::alternatives::Alternatives;
+    use crate::lean::Writer;
     use crate::print;
 
     /// spec 010 FR7, spec 003 FR15: every correction in the repository is about the step it quotes, and has a page that
@@ -184,17 +307,22 @@ mod tests {
         assert!(all > 0, "no correction was looked at");
     }
 
+    /// A part of a standard with these clauses.
+    fn part(text: &str) -> Transcribed {
+        Transcribed {
+            id: "sec-a".into(),
+            top: "sec-a".into(),
+            clauses: file::parse(text).expect("the clauses read"),
+            layout: String::new(),
+            words: crate::layout::Words::default(),
+        }
+    }
+
     /// The operation F with these steps, and with step 1 corrected: its steps then.
     fn corrected(steps: &str, written: &str, becomes: &str) -> Result<String> {
         let text = format!("correction x\n  in sec-a F\n  step 1\n{written}  becomes\n{becomes}");
         let corrections = parse(&text)?;
-        let part = Transcribed {
-            id: "sec-a".into(),
-            top: "sec-a".into(),
-            clauses: file::parse(&format!("clause sec-a\n\n  operation F(x: String): String\n{steps}"))?,
-            layout: String::new(),
-            words: crate::layout::Words::default(),
-        };
+        let part = part(&format!("clause sec-a\n\n  operation F(x: String): String\n{steps}"));
         let parts = apply(vec![part], &corrections)?;
         let shown = file::show(&parts[0].clauses);
         Ok(shown.split_once(": String\n").context("the operation is there")?.1.to_string())
@@ -224,6 +352,78 @@ mod tests {
         assert_eq!(gone.expect("the step is changed"), "    return x\n");
         assert!(corrected(block, "    if x is \"\" then …\n", "    return x\n").is_err());
         assert!(corrected("    return x\n", "    return x …\n", "    return \"\" …\n").is_err());
+    }
+
+    /// spec 010 FR7, spec 004 FR17: several steps can take the place of one. In the generated Lean all of them have its
+    /// number, so a run that stops in one names a step of the standard.
+    #[test]
+    fn several_steps_have_the_number_of_one() {
+        let becomes = "    set x = \"a\"\n    if x is \"\" then\n      return x\n    return x\n";
+        let text = format!("correction x\n  in sec-a F\n  step 2\n    return x\n  becomes\n{becomes}");
+        let text = &parse(&text).expect("the correction reads");
+        let part =
+            part("clause sec-a\n\n  operation F(x: String): String\n    set x = \"b\"\n    return x\n");
+        let parts = apply(vec![part], text).expect("it fits");
+        let Item::Algorithm(_, steps) = &parts[0].clauses[0].items[0] else { panic!("an algorithm") };
+        let alternatives = Alternatives::new(&[]).expect("there are none");
+        let (shorthands, errors) = Default::default();
+        let code = Writer { shorthands, alternatives, errors, types: &[] }.lines(steps, &[]);
+        let Code::List(code) = code.expect("they are steps") else { panic!("steps are a list") };
+        let numbers: Vec<_> = code
+            .iter()
+            .map(|step| match step {
+                Code::Apply(_, args) => args[0].clone(),
+                other => panic!("a step has a number: {other:?}"),
+            })
+            .collect();
+        assert_eq!(numbers, ["0x01", "0x02", "0x02", "0x02"].map(code::atom));
+        let Code::Apply(_, branch) = &code[2] else { panic!("a step") };
+        assert_eq!(
+            branch[2],
+            Code::List(vec![code::apply(
+                ".return_",
+                vec![code::atom("0x0201"), code::apply(".var", vec![code::name("x")])],
+            )])
+        );
+    }
+
+    /// spec 010 FR7: a production is corrected as a whole, and only the one that the standard has. It can be one of an
+    /// annex.
+    #[test]
+    fn a_production_is_corrected() {
+        let with = |item: &str, written: &str| {
+            let text = format!(
+                "correction x\n  in sec-a\n  production\n    {written}\n  becomes\n    A[In] :\n      B[~In]\n"
+            );
+            let part = part(&format!("clause sec-a\n\n  {item}\n    A[In] :\n      B[?In]\n"));
+            Ok::<_, anyhow::Error>(file::show(&apply(vec![part], &parse(&text)?)?[0].clauses))
+        };
+        for item in ["grammar", "extension\n    where nonstrict()"] {
+            let corrected = with(item, "A[In] :\n      B[?In]").expect("it is the standard's");
+            assert!(corrected.contains("B[~In]"), "{corrected}");
+            assert!(with(item, "A[In] :\n      C[?In]").is_err());
+        }
+    }
+
+    /// spec 012 FR8, spec 010 FR7: what only some engines do asks whether the profile has the correction, by its own
+    /// name. A transcription asks nothing of the kind.
+    #[test]
+    fn a_profile_has_a_correction() {
+        let of = |name: &str| {
+            format!(
+                "correction x\n  in sec-a F\n  step 1\n    return x\n  becomes\n    if #has(~{name}~) then return \"\"\n    return x\n"
+            )
+        };
+        let own = parse(&of("x")).expect("it asks for itself");
+        assert_eq!(by_profile(&own).expect("they read"), BTreeSet::from(["x".to_string()]));
+        assert!(parse(&of("y")).is_err(), "it asks for another one");
+        let asked = corrected("    return x\n    assert #has(~x~)\n", "    return x\n", "    return x\n");
+        let error = format!("{:#}", asked.expect_err("the transcription asks"));
+        assert!(error.contains("a transcription asks for a correction"), "{error}");
+        // The steps that make the value of a property ask nothing either.
+        let property = "clause sec-a\n\n  property A.b\n    if #has(~x~) then return 1\n    return 2\n";
+        assert!(apply(vec![part(property)], &[]).is_err());
+        assert!(module("N", &by_profile(&own).expect("they read")).contains("[n%\"x\"]"));
     }
 
     /// spec 010 FR7 (§15.2.6): the steps that take the place of a function's evaluation (Annex B.3.2) give what that

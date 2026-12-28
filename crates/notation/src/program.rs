@@ -23,7 +23,7 @@ use crate::lean::{Writer, lookup, production};
 use crate::phrase::Phrasebook;
 use crate::print;
 use crate::realm::{self, Realm};
-use crate::term::{Line, Term, UNTRANSCRIBED, untranscribed};
+use crate::term::{Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
 
 /// The generated files, by their path under the standard's directory.
 pub type Files = BTreeMap<String, String>;
@@ -575,6 +575,7 @@ fn can_end(lines: &[Line]) -> bool {
     match &last.step {
         // A loop without an end goes on until it returns. A table has a case for every type.
         Term::Node("repeat" | "bytype" | UNTRANSCRIBED, _) => false,
+        Term::Node(SEVERAL, _) => can_end(&last.body),
         Term::Node("else" | "elsedo", _) => {
             let chain = before.iter().rev();
             let first = |line: &&Line| matches!(line.step, Term::Node("if" | "ifthen", _));
