@@ -195,8 +195,8 @@ fn outputs(file: &File) -> Result<Vec<Case>> {
         let message = group.get("Msg")?;
         let length =
             if group.has("Len") { group.number("Len")? } else { group.section("Input Length")?.parse()? };
-        let request = json!({ "op": "xof", "function": function, "message": message, "length": length,
-                              "size": bits.div_ceil(8), "bits": bits });
+        let request =
+            json!({ "op": "xof", "function": function, "message": message, "length": length, "bits": bits });
         cases.push(file.case(i, request, json!({ "output": group.get("Output")? })));
     }
     Ok(cases)
@@ -215,7 +215,7 @@ fn macs(file: &File) -> Result<Vec<Case>> {
             other => bail!("which hash function has digests of {other} bytes?"),
         };
         let request = json!({ "op": "hmac", "hash": hash, "key": group.get("Key")?, "text": group.get("Msg")?,
-                              "size": group.number("Tlen")? });
+                              "bits": 8 * group.number("Tlen")? });
         cases.push(file.case(i, request, json!({ "mac": group.get("Mac")? })));
     }
     Ok(cases)

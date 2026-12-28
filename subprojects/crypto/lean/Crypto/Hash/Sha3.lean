@@ -124,23 +124,26 @@ def pad (rate : Nat) (message : ByteArray) (length : Nat) (suffix : Suffix) : By
       if i < whole then message.get! i else if i = whole then tail.toUInt8 else if i = whole + 1 then (tail / 256).toUInt8 else 0
     if i + 1 = size then byte ||| 0x80 else byte
 
-/-- KECCAK[c] (5.2) on a message of `length` bits with its suffix, where the rate is `rate` bytes: `outputBytes` bytes. -/
-def keccak (rate : Nat) (suffix : Suffix) (message : ByteArray) (length outputBytes : Nat) : ByteArray :=
+/-- KECCAK[c](N, d) (5.2), where N is a message of `length` bits with its suffix and the rate is `rate` bytes: `d` bits, in as many
+bytes as they need. In a byte that is not whole they are the least significant ones, and the others are 0 (B.1, Algorithm 11). -/
+def keccak (rate : Nat) (suffix : Suffix) (message : ByteArray) (length d : Nat) : ByteArray :=
   let padded := pad rate message length suffix
   let a := absorbAll padded rate (padded.size / rate) 0 .zero
-  (squeeze rate ((outputBytes - 1) / rate) a .empty).extract 0 outputBytes
+  let output := squeeze rate ((d - 1) / (8 * rate)) a .empty
+  let whole := output.extract 0 (d / 8)
+  if d % 8 = 0 then whole else whole.push (output.get! (d / 8) % (1 <<< (d % 8).toUInt8))
 
 /-- SHA3-224, SHA3-256, SHA3-384 and SHA3-512 (6.1): a digest of `size` bytes, with a capacity of twice as many. -/
 def digest (size : Nat) (message : ByteArray) (length : Nat := 8 * message.size) : ByteArray :=
-  keccak (200 - 2 * size) .hash message length size
+  keccak (200 - 2 * size) .hash message length (8 * size)
 
-/-- SHAKE128 (6.2): the first `outputBytes` bytes. -/
-def shake128 (message : ByteArray) (outputBytes : Nat) (length : Nat := 8 * message.size) : ByteArray :=
-  keccak 168 .xof message length outputBytes
+/-- SHAKE128(M, d) (6.2): the first `d` bits of its output. -/
+def shake128 (message : ByteArray) (d : Nat) (length : Nat := 8 * message.size) : ByteArray :=
+  keccak 168 .xof message length d
 
-/-- SHAKE256 (6.2): the first `outputBytes` bytes. -/
-def shake256 (message : ByteArray) (outputBytes : Nat) (length : Nat := 8 * message.size) : ByteArray :=
-  keccak 136 .xof message length outputBytes
+/-- SHAKE256(M, d) (6.2): the first `d` bits of its output. -/
+def shake256 (message : ByteArray) (d : Nat) (length : Nat := 8 * message.size) : ByteArray :=
+  keccak 136 .xof message length d
 
 /-! ## Sizes -/
 
@@ -151,13 +154,22 @@ theorem size_squeeze {rate : Nat} (h : rate ≤ 200) (n : Nat) (a : State) (outp
   | succ n ih => simp [squeeze, ih, Nat.min_eq_left h, Nat.succ_mul]; omega
 
 @[simp] theorem size_keccak {rate : Nat} (h : 0 < rate) (h' : rate ≤ 200) (suffix : Suffix) (message : ByteArray)
-    (length outputBytes : Nat) : (keccak rate suffix message length outputBytes).size = outputBytes := by
-  have : outputBytes ≤ ((outputBytes - 1) / rate + 1) * rate := by
-    have := Nat.lt_div_mul_add (a := outputBytes - 1) h
-    rw [Nat.succ_mul]; omega
-  simp [keccak, size_squeeze h', Nat.min_eq_left this]
+    (length d : Nat) : (keccak rate suffix message length d).size = (d + 7) / 8 := by
+  have enough : d / 8 ≤ ((d - 1) / (8 * rate) + 1) * rate := by
+    have := Nat.lt_div_mul_add (a := d - 1) (b := 8 * rate) (by omega)
+    rw [Nat.succ_mul]
+    rw [Nat.mul_left_comm] at this
+    omega
+  simp only [keccak]
+  split
+  · simp [size_squeeze h', Nat.min_eq_left enough]
+    omega
+  · simp [size_squeeze h', Nat.min_eq_left enough]
+    omega
 
 theorem size_digest {size : Nat} (h : size < 100) (message : ByteArray) (length : Nat) :
-    (digest size message length).size = size := size_keccak (by omega) (by omega) ..
+    (digest size message length).size = size := by
+  rw [digest, size_keccak (by omega) (by omega)]
+  omega
 
 end Crypto.Sha3

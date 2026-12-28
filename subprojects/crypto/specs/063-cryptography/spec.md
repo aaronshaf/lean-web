@@ -25,7 +25,7 @@ Whether an implementation runs in constant time is observable only by timing, an
   - **SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224, SHA-512/256** (FIPS 180-4). Web Crypto has SHA-1, SHA-256, SHA-384 and SHA-512; the WebSocket handshake takes a SHA-1 (RFC 6455, 1.3).
   - **SHA3-224, SHA3-256, SHA3-384, SHA3-512, SHAKE128, SHAKE256** (FIPS 202), on which FR7 is built; and **cSHAKE128, cSHAKE256, KMAC128, KMAC256** (SP 800-185) and **TurboSHAKE128, TurboSHAKE256, KT128, KT256** (RFC 9861), which Web Crypto's newer algorithms name.
   - **MD5** (RFC 1321), for HTTP's Digest authentication (RFC 7616), the keys of TURN (RFC 8489, 9.2.2) and Node's `crypto`; and **MD4** (RFC 1320), which NTLM's second version needs beside HMAC with MD5: Chromium and Firefox both offer that authentication (spec 069).
-  - **HMAC** (RFC 2104) with each of these hash functions, whole and truncated.
+  - **HMAC** (RFC 2104) with each of these hash functions, whole and truncated to any number of bits (5).
   - **HKDF** (RFC 5869), its two steps apart and together; **PBKDF2** (RFC 8018, 5.2) with HMAC; and **Argon2d, Argon2i and Argon2id**, version 0x13 (RFC 9106), with the BLAKE2b (RFC 7693) that they use.
 - **FR2 — Ciphers.** These MUST be exact, tags and errors included:
   - **AES** with keys of 128, 192 and 256 bits (FIPS 197), a single block included, which protects QUIC's headers (RFC 9001, 5.4.3).
@@ -94,9 +94,11 @@ Whether an implementation runs in constant time is observable only by timing, an
   | GCM | the vector is empty; plaintext over 2^39 − 256 bits; vector or additional data over 2^64 − 1 bits; a tag of another length than FR2's (SP 800-38D, 5.2.1); a tag that is not the right one |
   | Key wrap | fewer than two blocks of 64 bits, or not whole ones; an initial value that is not the default one (RFC 3394, 2) |
   | ChaCha20 | a key that has not 32 bytes, a nonce that has not 12, a block counter past 2^32 − 1 (RFC 8439, 2.3) |
+  | Poly1305 | a key that has not 32 bytes (RFC 8439, 2.5) |
   | ChaCha20-Poly1305 | the same; plaintext over 2^38 − 64 bytes; a tag that is not the right one (2.8) |
   | OCB | a nonce over 120 bits; a tag of another length than 64, 96 or 128; a tag that is not the right one (RFC 7253, 4) |
   | SHA-1, SHA-2 | a message of 2^64 bits or more; of 2^128 for SHA-384 and SHA-512 (FIPS 180-4, 1). No computer holds one, so FR17's `digest` is total all the same and says so |
+  | HMAC, truncated | more bits than a digest has (RFC 2104, 5) |
   | HKDF | more than 255 digests of output (RFC 5869, 2.3) |
   | PBKDF2 | no iterations, no output, or more than 2^32 − 1 digests of it (RFC 8018, 5.2); Web Crypto answers a length of zero by itself |
   | Argon2 | a tag under 4 bytes, no lane or over 2^24 − 1, under 8 KiB of memory for each lane, no pass, or an input over 2^32 − 1 bytes (RFC 9106, 3.1) |
@@ -132,6 +134,8 @@ Whether an implementation runs in constant time is observable only by timing, an
     size_digest : ∀ message, (digest message).size = outputSize
 
   def hmac (hash : Hash) (key text : ByteArray) : ByteArray
+  def hmacTruncated (hash : Hash) (t : Nat) (key text : ByteArray) : Option Bits      -- the first `t` bits
+  def Poly1305.mac (key message : ByteArray) : Option ByteArray
   def Hkdf.extract (hash : Hash) (salt ikm : ByteArray) : ByteArray
   def Hkdf.expand (hash : Hash) (prk info : ByteArray) (length : Nat) : Option ByteArray
   def Pbkdf2.derive (hash : Hash) (password salt : ByteArray) (iterations length : Nat) : Option ByteArray

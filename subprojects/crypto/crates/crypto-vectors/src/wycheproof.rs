@@ -202,7 +202,7 @@ fn bits(group: &Value, name: &str) -> Result<u64> {
 
 fn mac(file: &File, group: &Value, test: &Value) -> Result<Asked> {
     let request = json!({ "op": "hmac verify", "hash": file.hash, "key": test["key"], "text": test["msg"],
-                          "mac": test["tag"], "size": bits(group, "tagSize")? / 8 });
+                          "mac": test["tag"], "bits": bits(group, "tagSize")? });
     Ok(vec![("", request, json!({ "valid": is_valid(test)? }))])
 }
 

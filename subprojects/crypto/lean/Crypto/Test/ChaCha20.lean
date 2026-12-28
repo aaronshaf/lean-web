@@ -27,6 +27,33 @@ theorem chacha20Poly1305_example :
       some (ofNatBE 130 0xd31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d63dbea45e8ca9671282fafb69da92728b1a71de0a9e060b2905d6a5b67ecd3b3692ddbd7f2d778b8c9803aee328091b58fab324e4fad675945585808b4831d7bc3ff4def08e4b7a9de576d26586cec64b61161ae10b594f09e26a7e902ecbd0600691) := by
   decide +kernel
 
+set_option maxRecDepth 100000 in
+/-- spec 063 FR2, FR15: Poly1305 (RFC 8439, 2.5.2), and of A.3 the vectors 5 to 11, each for something that goes wrong easily:
+a result that is not reduced, a sum past 2^128, carries, and results at 2^130 - 5 and next to it. A key of another length than 32
+bytes has no tag. -/
+theorem poly1305_examples :
+    let key (r s : Nat) := ofNatBE 16 r ++ ofNatBE 16 s
+    let gives (key : ByteArray) (size message tag : Nat) := Poly1305.mac key (ofNatBE size message) = some (ofNatBE 16 tag)
+    gives (key 0x85d6be7857556d337f4452fe42d506a8 0x0103808afb0db2fd4abff6af4149f51b) 34
+        0x43727970746f6772617068696320466f72756d2052657365617263682047726f7570 0xa8061dc1305136c6c22b8baf0c0127a9 ∧
+      gives (key 0x02000000000000000000000000000000 0) 16 0xffffffffffffffffffffffffffffffff 0x03000000000000000000000000000000 ∧
+      gives (key 0x02000000000000000000000000000000 0xffffffffffffffffffffffffffffffff) 16 0x02000000000000000000000000000000
+        0x03000000000000000000000000000000 ∧
+      gives (key 0x01000000000000000000000000000000 0) 48
+        0xfffffffffffffffffffffffffffffffff0ffffffffffffffffffffffffffffff11000000000000000000000000000000
+        0x05000000000000000000000000000000 ∧
+      gives (key 0x01000000000000000000000000000000 0) 48
+        0xfffffffffffffffffffffffffffffffffbfefefefefefefefefefefefefefefe01010101010101010101010101010101 0 ∧
+      gives (key 0x02000000000000000000000000000000 0) 16 0xfdffffffffffffffffffffffffffffff 0xfaffffffffffffffffffffffffffffff ∧
+      gives (key 0x01000000000000000400000000000000 0) 64
+        0xe33594d7505e43b900000000000000003394d7505e4379cd01000000000000000000000000000000000000000000000001000000000000000000000000000000
+        0x14000000000000005500000000000000 ∧
+      gives (key 0x01000000000000000400000000000000 0) 48
+        0xe33594d7505e43b900000000000000003394d7505e4379cd010000000000000000000000000000000000000000000000
+        0x13000000000000000000000000000000 ∧
+      Poly1305.mac (zeros 31) .empty = none ∧ Poly1305.mac (zeros 33) .empty = none := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
 /-- spec 063 FR15: ChaCha20 has keys of 32 bytes, nonces of 12, and a block counter of 32 bits, also for an empty text
 (RFC 8439, 2.3). -/
 theorem chacha20_limits (key nonce : ByteArray) (hk : key.size = 32) (hn : nonce.size = 12) :

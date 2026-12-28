@@ -13,7 +13,7 @@ namespace Crypto.ChaCha20Poly1305
 /-- The tag of a ciphertext and additional data (2.8), under the one-time key that the block for the counter 0 gives (2.6). -/
 def tag (key nonce aad ciphertext : ByteArray) : ByteArray :=
   let oneTimeKey := (ChaCha20.block key 0 nonce).extract 0 32
-  Poly1305.mac (fillTo 16 aad ++ fillTo 16 ciphertext ++ ofNatLE 8 aad.size ++ ofNatLE 8 ciphertext.size) oneTimeKey
+  Poly1305.tag oneTimeKey (fillTo 16 aad ++ fillTo 16 ciphertext ++ ofNatLE 8 aad.size ++ ofNatLE 8 ciphertext.size)
 
 /-- Whether these lengths in bytes are those that the algorithm has (2.8): a key of 32, a nonce of 12, a text that the block
 counter reaches, of 2^32 - 1 blocks of 64 at most, and additional data whose length is a word of 64 bits. -/

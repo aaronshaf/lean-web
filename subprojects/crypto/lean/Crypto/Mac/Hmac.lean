@@ -29,6 +29,10 @@ def HmacKey.mac (hash : Hash) (key : HmacKey) (text : ByteArray) : ByteArray :=
 /-- HMAC of a text (RFC 2104, 2). -/
 def hmac (hash : Hash) (key text : ByteArray) : ByteArray := (hmacKey hash key).mac hash text
 
+/-- HMAC-H-t (RFC 2104, 5): the `t` leftmost bits of the code. `none` when it has fewer. -/
+def hmacTruncated (hash : Hash) (t : Nat) (key text : ByteArray) : Option Bits :=
+  if t ≤ 8 * hash.outputSize then some (.first t (hmac hash key text)) else none
+
 @[simp] theorem size_mac (hash : Hash) (key : HmacKey) (text : ByteArray) : (key.mac hash text).size = hash.outputSize := by
   simp [HmacKey.mac]
 

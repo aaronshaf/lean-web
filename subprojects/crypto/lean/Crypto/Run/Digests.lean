@@ -15,21 +15,16 @@ def digest (r : Json) : Answer := do
   let message ← bytes r "message"
   return value "digest" (match nat? r "length" with | some length => onBits message length | none => h.digest message)
 
-/-- An extendable-output function by its name: of a message, how many bytes of output, and how many bits of the message. -/
+/-- An extendable-output function by its name: of a message, how many bits of output, and how many bits of the message. -/
 def xofOf (r : Json) : Except String (ByteArray → Nat → Nat → ByteArray) := do
   match ← string r "function" with
-  | "SHAKE128" => return fun m size length => Sha3.shake128 m size length
-  | "SHAKE256" => return fun m size length => Sha3.shake256 m size length
+  | "SHAKE128" => return fun m bits length => Sha3.shake128 m bits length
+  | "SHAKE256" => return fun m bits length => Sha3.shake256 m bits length
   | other => throw s!"no function `{other}`"
 
 def xof (r : Json) : Answer := do
   let message ← bytes r "message"
-  let size ← nat r "size"
-  let output := (← xofOf r) message size ((nat? r "length").getD (8 * message.size))
-  -- Of the last byte, only the first bits may be asked for: the least significant ones (FIPS 202, B.1).
-  match (nat? r "bits").map (· % 8) with
-  | none | some 0 => return value "output" output
-  | some bits => return value "output" (output.set! (size - 1) (output.get! (size - 1) % (1 <<< bits.toUInt8)))
+  return value "output" ((← xofOf r) message (← nat r "bits") ((nat? r "length").getD (8 * message.size)))
 
 /-- The checkpoint after a seed in the tests of pseudorandomly generated messages (SHAVS, 6.4; SHA3VS, 6.2.3). -/
 def digestChain (r : Json) : Answer := do
@@ -51,18 +46,22 @@ def xofChain (r : Json) : Answer := do
   let mut output ← bytes r "seed"
   let mut size ← nat r "size"
   for _ in [0 : 1000] do
-    output := f (output.extract 0 16 ++ zeros (16 - output.size)) size 128
+    output := f (output.extract 0 16 ++ zeros (16 - output.size)) (8 * size) 128
     size := least + toNatBE (output.extract (output.size - 2) output.size) % range
   return value "output" output
 
-def mac (r : Json) : Answer := do
-  let mac := hmac (← hash r).1 (← bytes r "key") (← bytes r "text")
-  return value "mac" (mac.extract 0 ((nat? r "size").getD mac.size))
+/-- The code of a text, whole or the first `bits` bits of it. -/
+def macOf (r : Json) : Except String (Option ByteArray) := do
+  let (h, key, text) := ((← hash r).1, ← bytes r "key", ← bytes r "text")
+  return match nat? r "bits" with
+    | none => some (hmac h key text)
+    | some bits => (hmacTruncated h bits key text).map Bits.bytes
 
-/-- Whether a code, of which only the first bytes are there, is the one of a text. -/
+def mac (r : Json) : Answer := return value? "mac" (← macOf r) "the code has fewer bits"
+
+/-- Whether a code is the one of a text. -/
 def macVerify (r : Json) : Answer := do
-  let mac := hmac (← hash r).1 (← bytes r "key") (← bytes r "text")
-  return .obj [("valid", .bool (mac.extract 0 (← nat r "size") == (← bytes r "mac")))]
+  return .obj [("valid", .bool ((← macOf r) == some (← bytes r "mac")))]
 
 def hkdf (r : Json) : Answer := do
   let key := Hkdf.derive (← hash r).1 (← bytes r "ikm") (← bytes r "salt") (← bytes r "info") (← nat r "size")

@@ -19,12 +19,15 @@ def accumulate (r : Nat) (message : ByteArray) : (n i : Nat) → (a : Nat) → N
     let block := message.extract i (i + 16)
     accumulate r message n (i + 16) (r * (a + (toNatLE block + 256 ^ block.size)) % p)
 
-/-- The tag, of 16 bytes, of a message under a one-time key of 32 bytes (2.5). -/
-def mac (message key : ByteArray) : ByteArray :=
+/-- The tag, of 16 bytes, of a message under a one-time key, of which the first 32 bytes count (2.5). -/
+def tag (key message : ByteArray) : ByteArray :=
   let r := toNatLE (key.extract 0 16) &&& 0x0ffffffc0ffffffc0ffffffc0fffffff
   let s := toNatLE (key.extract 16 32)
   ofNatLE 16 (accumulate r message ((message.size + 15) / 16) 0 0 + s)
 
-@[simp] theorem size_mac (message key : ByteArray) : (mac message key).size = 16 := by simp [mac]
+/-- Poly1305 (2.5): the tag of a message under a one-time key; `none` when the key is not of 32 bytes. -/
+def mac (key message : ByteArray) : Option ByteArray := if key.size = 32 then some (tag key message) else none
+
+@[simp] theorem size_tag (key message : ByteArray) : (tag key message).size = 16 := by simp [tag]
 
 end Crypto.Poly1305
