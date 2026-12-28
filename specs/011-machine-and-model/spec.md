@@ -12,7 +12,7 @@ The machine runs the transcribed algorithms (spec 010) one step at a time. It is
 
 - **Model**: a structure of carriers and operations, one per sort of the spec (Number, BigInt, String, Symbol, Object, property descriptor, environment record, list, record, mathematical value), plus a store of objects and environments.
 - **Laws**: propositions a model must satisfy (for example: `Number::add` is IEEE 754 addition rounded to nearest, ties to even; a store returns what was last written at an address). The abstract model is the laws; a concrete model proves them.
-- **Configuration**: the machine's whole state: the algorithm frames (an algorithm id, its step, its local bindings), the execution context stack, the agent record, the job queues the host keeps, the store, the choice position, and the effects log (spec 014).
+- **Configuration**: the machine's whole state: the algorithm frames (an algorithm id, its step, its local bindings), the execution context stack, the agent record, the store, the host's state (which holds the job and task queues, the effects log and the causes: spec 014 FR10), and a step counter. The choice stream is an argument of a run, not part of the configuration.
 - **Step**: one transition of the machine. A run is a sequence of steps.
 - **Budget**: a number of steps after which the runner stops with `outOfSteps`; it is how divergence shows in an executable run.
 
@@ -30,30 +30,53 @@ structure Model where
   -- … one field per sort and operation the notation's primitives need (FR2)
   laws   : Laws toOps            -- FR3
 
+/-- How a host-defined operation answers: one atomic step (FR12). -/
+inductive HostAnswer (M : Model) (State Choice : Type) where
+  | value  (v : Value M) (σ : M.Store) (s : State)
+  | call   (alg : AlgId) (args : List (Value M)) (σ : M.Store) (s : State)  -- into the program
+  | choose (answer : Choice → Option (Value M × M.Store × State))           -- none: not allowed
+  | stop   (why : Stop)
+
+/-- All the machine knows about its host; spec 014's `Host.Host` provides it (spec 014 FR10). -/
+structure HostOps (M : Model) where
+  State  : Type
+  Choice : Type
+  op     : AlgId → List (Value M) → (step : Nat) → M.Store → State → HostAnswer M State Choice
+
 namespace Machine
-structure Config (M : Model) (H : Host M) where
+/-- First-order data: no functions inside (FR13). -/
+structure Config (M : Model) (H : HostOps M) where
   frames  : List (Frame M)       -- algorithm id, step, locals
   context : List (ExecContext M) -- the execution context stack
   agent   : AgentRecord M
   store   : M.Store
-  host    : H.State              -- queues, environment state (spec 014)
-  effects : EffectsLog           -- spec 014 FR5
-  choices : ChoicePos            -- spec 014 FR3
+  host    : H.State              -- queues, effects log, causes, environment state (spec 014)
+  steps   : Nat
 
-/-- One step. Total: it never loops, it returns the next configuration, a final result,
-    a request for a choice, or a stop at an implementation limit. -/
-def step (P : Program) (H : Host M) : Config M H → StepResult M H
+inductive StepResult (M : Model) (H : HostOps M) where
+  | next  (c : Config M H)
+  | needs (k : H.Choice → Option (Config M H))   -- a choice; none: not allowed here
+  | done  (r : Completion M) (c : Config M H)
+  | stop  (why : Stop) (c : Config M H)          -- limits, failed assertions, invalid choices
 
-inductive Step (P) (H) : Config M H → Choice → Config M H → Prop  -- the relation proofs use
+/-- One step. Total, structurally defined, and reducible by the kernel (FR5, FR14). -/
+def step (P : Program) (H : HostOps M) : Config M H → StepResult M H
 
-theorem step_spec : step P H c = .needs k ∧ k.answer ch = c' ↔ Step P H c ch c'
-def run (budget : Nat) (P) (H) : Config M H → ChoiceStream → RunResult M H
-theorem Run.deterministic : run n P H c cs = r₁ → run n P H c cs = r₂ → r₁ = r₂
+/-- The relation proofs use; `none` for a step that takes no choice. -/
+inductive Step (P) (H) : Config M H → Option H.Choice → Config M H → Prop
+
+theorem step_spec :
+    Step P H c ch c' ↔ (step P H c = .next c' ∧ ch = none) ∨
+                       (∃ k x, step P H c = .needs k ∧ ch = some x ∧ k x = some c')
+def run (budget : Nat) (P) (H) : Config M H → List H.Choice → RunResult M H
+inductive Runs (P) (H) : Config M H → List H.Choice → RunResult M H → Prop
+theorem Run.deterministic : Runs P H c cs r₁ → Runs P H c cs r₂ → r₁ = r₂
+theorem run_spec : run n P H c cs = r → r ≠ .outOfSteps → Runs P H c cs r
 ```
 
 ## Requirements
 
-- **FR1 — A generic machine.** The machine MUST be generic in the model and the host: `Machine.step` and `Machine.Step` take `(M : Model) (H : Host M)` as parameters, and nothing in `lean/Ecma/` refers to a concrete model. It MUST also take the edition's program data as a parameter (`P : Program`), so one machine runs every edition (spec 010 FR9).
+- **FR1 — A generic machine.** The machine MUST be generic in the model and the host: `Machine.step` and `Machine.Step` take `(M : Model) (H : HostOps M)` as parameters (FR12), and nothing in `lean/Ecma/` refers to a concrete model or to spec 014's types. It MUST also take the edition's program data as a parameter (`P : Program`), so one machine runs every edition (spec 010 FR9).
 - **FR2 — Primitives.** The notation's primitives (mathematical arithmetic, comparisons, list and record operations, the store's reads and writes, conversions between mathematical values and Numbers, string concatenation and code unit access) MUST be defined as model operations, each with a one-line reference to the clause of §5.2 or §6 that defines it.
 - **FR3 — Laws.** For each primitive the spec constrains, the model's laws MUST state the constraint as a proposition (`Ecma.Laws`), quoting the sentence of the spec it comes from in its doc comment. The concrete model of L0 (spec 012) MUST prove every law: `theorem EcmaEngine.laws : Ecma.Laws EcmaEngine.ops`.
 - **FR4 — Lowering.** The algorithms of the transcription MUST be lowered to the machine's code by one function (`Ecma.lower`), which expands the notation's shorthands (`?`, `!`, `ReturnIfAbrupt`, implicit completion wrapping) exactly as §5.2.3 defines them, and makes every implicit choice of the spec text explicit.
@@ -64,6 +87,9 @@ theorem Run.deterministic : run n P H c cs = r₁ → run n P H c cs = r₂ → 
 - **FR9 — Assertions.** A failed `Assert` MUST stop the run with `assertionFailed clauseId step`; such a stop is never an observation of a correct program (spec 010 FR6). Where proved, `theorem Assert.holds_<clause>` removes the check from L1 (spec 030 FR6).
 - **FR10 — Tracing and stepping.** The runner MUST be able to record each step (algorithm, step number, locals that changed) and to stop at a step, an algorithm or a source position, for a debugger that shows a program running through the spec's algorithms. Tracing MUST NOT change results (spec 005 FR5).
 - **FR11 — Realm setup is part of the semantics.** `InitializeHostDefinedRealm` and the creation of intrinsics MUST run through the machine from the transcription; a snapshot of a set-up realm MAY be cached by the runner only if loading it is proved to give the same configuration as running the set-up (`theorem Realm.snapshot_eq`).
+- **FR12 — The host seam (DEC-3).** The machine MUST know its host only through `Ecma.HostOps` (the shape above). An algorithm a program declares without steps is host-defined, and calling it is one call of `HostOps.op`; ECMA-262's host hooks are declared that way, and a standard that defines one (HTML) gives it steps by linking (spec 010 FR11). A host operation is atomic: behavior with several steps (a host's main loop, its job loop, the HTML event loop) MUST be algorithms in the program, so a run is one frame for the host's main algorithm, stepped until it returns, needs a choice, or stops; the machine has no job loop of its own.
+- **FR13 — First-order configurations.** Configurations, frames, closures, the store and the host state MUST be first-order data, with decidable equality: no Lean functions inside them. An abstract closure is an algorithm or step id with its captured values. The checker compares, canonicalizes, fingerprints and prints configurations (spec 050 FR5).
+- **FR14 — The kernel can run it.** Every definition on the path of `Machine.step` and `Machine.run`, of the exact model (spec 012) and of the parser (spec 015) MUST reduce in Lean's kernel, so certificates and theorems about concrete runs are checked by kernel evaluation without `native_decide` (spec 050 FR10): structural recursion only (no well-founded recursion), ids and property keys as `Nat` with name tables kept for printing, and no `Std.HashMap`, `USize`, `Float` or `String` operations on those paths (strings are lists or arrays of code units).
 
 ## Verification plan
 
@@ -80,6 +106,9 @@ theorem Run.deterministic : run n P H c cs = r₁ → run n P H c cs = r₂ → 
 | FR9 | `TODO machine_stops_on_failed_assert` | unit |
 | FR10 | `TODO trace_does_not_change_results` (every conformance test run with and without tracing, same observations) | integration |
 | FR11 | `TODO theorem Realm.snapshot_eq` | proof |
+| FR12 | `TODO host_defined_calls_go_through_op`; `TODO xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
+| FR13 | `TODO config_has_decidable_eq` | unit |
+| FR14 | `TODO theorem Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel) | proof |
 
 ## Decision log
 
@@ -90,3 +119,7 @@ A small-step machine over lowered code makes generators, async functions and job
 ### DEC-2 — Laws as the interface between the machine and models
 
 The machine is proved against laws, not against one model, so L3's faster model (spec 032) reuses every result about the machine once it proves the same laws. Accepted by vjeux, Dec 28 2026.
+
+### DEC-3 — An abstract host seam, first-order and kernel-reducible
+
+`Ecma` imports nothing (spec 003 FR2), so the machine cannot name spec 014's types. The machine owns a small seam (`HostOps`) that spec 014's `Host.Host` fills; host operations are atomic and multi-step host behavior lives in the program (FR12); effects and causes live in the host state, so "the machine changes the host state only through `op`" carries most effect proofs (spec 014 FR10); configurations are first-order (FR13) for the checker; and the whole path is kernel-reducible (FR14) because certificates and the M1 theorem are checked by kernel evaluation. Proposed by the check agent; coordinator's decision, Dec 28 2026.

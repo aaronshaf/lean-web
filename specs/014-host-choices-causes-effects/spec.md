@@ -19,7 +19,7 @@ structure Cause where
   id     : CauseId
   origin : Origin                 -- .load, .userEvent ev, .timer id, .response req,
                                   -- .message port, .moduleEvaluation, .nodeIo op, …
-  parent : Option CauseId
+  parents : List CauseId          -- every contributor (FR6)
 
 /-- Something the run does to the world. -/
 inductive Effect where
@@ -44,7 +44,8 @@ inductive Choice where
   | timerFires  (timerId : Nat)
   | response    (requestId : Nat) (r : ResponseSpec)  -- status, headers, body, or a network error
   | userEvent   (ev : UserEvent)              -- click, input, key, focus …, from the harness's set
-  | now         (ms : Binary64)               -- Date.now, performance.now; monotonic where required
+  | now         (ns : Nat)                    -- the clock, in whole nanoseconds; Date.now,
+                                              -- performance.now and process.hrtime derive from it
   | random      (bits : UInt64)               -- Math.random, crypto.getRandomValues
   | collect     (objs : List ObjId)           -- garbage collection, for WeakRef and FinalizationRegistry
   | openPoint   (point : OpenPointId) (answer : Nat)  -- spec 012 FR8
@@ -53,8 +54,9 @@ inductive Choice where
 
 structure Host (M : Model) where
   State      : Type
-  hooks      : Hooks M State                 -- FR1
+  hooks      : Hooks M State                 -- FR1: one typed field per host-defined operation
   laws       : HostLaws hooks                -- FR2
+  toOps      : Ecma.HostOps M                -- FR10: what the machine sees (spec 011 FR12)
 ```
 
 ## Requirements
@@ -62,12 +64,13 @@ structure Host (M : Model) where
 - **FR1 — The hooks.** `Host.Hooks` MUST provide every host-defined operation of the pinned ECMA-262, with the signature the spec gives it: `HostEnqueuePromiseJob`, `HostEnqueueGenericJob`, `HostEnqueueTimeoutJob`, `HostMakeJobCallback`, `HostCallJobCallback`, `HostPromiseRejectionTracker`, `HostLoadImportedModule`, `HostGetImportMetaProperties`, `HostFinalizeImportMeta`, `HostGetSupportedImportAttributes`, `HostEnsureCanCompileStrings`, `HostHasSourceTextAvailable`, `HostEnqueueFinalizationRegistryCleanupJob`, `HostGrowSharedArrayBuffer`, `HostResizeArrayBuffer`, `InitializeHostDefinedRealm`'s host steps, the agent and agent cluster operations, and the host-defined global object and `this` value.
 - **FR2 — Host laws.** The requirements ECMA-262 places on hosts (for example: jobs enqueued by `HostEnqueuePromiseJob` run in FIFO order relative to each other; a job runs only when the execution context stack is empty; `HostLoadImportedModule` eventually calls `FinishLoadingImportedModule` exactly once per request with the same result for the same specifier and referrer) MUST be stated as `Host.Laws`, each quoting its sentence, and every environment MUST prove them (`theorem Web.hostLaws`, `theorem Node.hostLaws`, `theorem TestHost.hostLaws`).
 - **FR3 — Choices.** Every point where a run's next step does not follow from the configuration MUST draw a `Choice` from the run's choice stream, through one function (`Host.choose`) that checks the choice is allowed in the current configuration (a timer can fire only if it is pending and its delay has passed on the chosen clock; a response must answer an open request; a user event must be in the harness's set). An invalid choice ends the run with `invalidChoice`; the checker only generates valid ones (spec 050 FR3).
-- **FR4 — Causes.** Every task, job, timer, callback and event listener invocation MUST carry a `Cause`: a new one when the harness injects an event, a load or a response; otherwise the cause of the code that created it (a promise job takes the cause of the code that resolved the promise and the cause of the code that registered the reaction, both recorded; FR6). The current cause is part of the configuration.
+- **FR4 — Causes.** Every task, job, timer, callback and event listener invocation MUST carry a `Cause`: a new one when the harness injects an event, a load or a response; otherwise the cause of the code that created it (a promise job takes the cause of the code that resolved the promise and the cause of the code that registered the reaction, both recorded; FR6). The current cause is part of the host state (FR10).
 - **FR5 — Effects.** Every operation of an environment that acts on the world outside the program MUST append an `EffectEntry` with the current cause and step, and MUST do so in the environment's algorithm at the point its standard says the effect happens (for `fetch`, when the request is started per the Fetch standard; for `img.src`, when the image's update-the-image-data steps start a fetch). An environment MUST NOT have a way to reach the outside that does not log an effect (spec 052 relies on it).
 - **FR6 — Cause chains for joins.** Where code runs because of two things (a promise reaction: who resolved it, who registered the reaction; a React effect: the render and the state update), the cause MUST record every contributor, and "caused by X" MUST mean "X is an ancestor through any contributor". `Host.causedBy : CauseId → CauseId → Prop` is defined once, here.
 - **FR7 — Replay.** A run MUST be replayable from its starting configuration and its choice stream alone (spec 001 FR2), and the runner MUST be able to print and read choice streams (`*.choices` files), which are the traces of spec 050.
 - **FR8 — The observation type.** `Host.Observation` (spec 001 FR3) MUST be defined here: effects log, outputs, final environment state through the environment's serializer, uncaught errors, unhandled rejections reported through `HostPromiseRejectionTracker`, exit status.
 - **FR9 — The minimal test host.** `TestHost` MUST implement the hooks for test262: a global object with `print`, the `$262` API (`createRealm`, `evalScript`, `detachArrayBuffer`, `gc`, `global`, `agent` with `start`, `broadcast`, `getReport`, `sleep`, `monotonicNow`), FIFO job queue, and module loading from the test's directory.
+- **FR10 — The host fills the machine's seam (spec 011 DEC-3).** Every `Host.Host M` MUST provide `toOps : Ecma.HostOps M` built from its hooks. The effects log, the causes, the current cause, and the task, job and timer queues MUST live in the host state, and `theorem Machine.host_only_through_op` MUST state that a machine step changes the host state only through `HostOps.op`.
 
 ## Verification plan
 
@@ -82,6 +85,7 @@ structure Host (M : Model) where
 | FR7 | `TODO xtask replay-determinism` | integration |
 | FR8 | `TODO observation_serializer_roundtrip` | unit |
 | FR9 | `suite test262` | conformance |
+| FR10 | `TODO theorem Machine.host_only_through_op` | proof |
 
 ## Decision log
 
@@ -92,3 +96,7 @@ Engines do not track causes; the semantics does, because the properties users ca
 ### DEC-2 — One choice type for every environment
 
 A single `Choice` type keeps the checker, replay and trace printing environment-independent. Accepted by vjeux, Dec 28 2026.
+
+### DEC-3 — Several parents, a clock in nanoseconds
+
+A cause records every contributor as a list of parents (FR6 needs joins). The clock choice is a whole number of nanoseconds: a clock is never `NaN` or infinite, the host then needs no number model, and nanoseconds cover `process.hrtime` as well as `Date.now` and `performance.now`, which derive their values from it. Proposed by the check agent (microseconds); coordinator's decision with nanoseconds, Dec 28 2026.
