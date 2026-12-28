@@ -1,5 +1,7 @@
-# What is generated differently from how ES2026 writes it, because the text contradicts itself.
-# Each has a page in docs/spec-issues/ (spec 010 FR7). The transcription itself says what the standard says.
+# What is generated differently from how ES2026 writes it: because the text contradicts itself, or because the
+# engines or test262 do something else (spec 002 FR1). A correction that asks `#has` for its own name holds in the
+# profiles that list it. Each has a page in docs/spec-issues/ (spec 010 FR7) and an entry in DIFFERENCES.md. The
+# transcription itself says what the standard says.
 
 correction async-block-start-awaits
   in sec-asyncblockstart AsyncBlockStart
@@ -168,3 +170,12 @@ correction growable-shared-array-buffer
     perform SetValueInBuffer(byteLengthBlock, 0, ~biguint64~, #toBigInt(byteLength), true, ~seq-cst~)
   becomes
     perform SetValueInBuffer(Record { [[ArrayBufferData]]: byteLengthBlock }, 0, ~biguint64~, #toBigInt(byteLength), true, ~seq-cst~)
+
+correction await-in-field-initializers
+  in sec-class-definitions
+  production
+    FieldDefinition[Yield, Await] :
+      ClassElementName[?Yield, ?Await] Initializer[+In, ?Yield, ?Await]?
+  becomes
+    FieldDefinition[Yield, Await] :
+      ClassElementName[?Yield, ?Await] Initializer[+In, ~Yield, ~Await]?

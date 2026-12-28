@@ -1,3 +1,4 @@
+import Ecma.Meta.Decide
 import EcmaParse.Es2026.Parser
 import Ecma.Utf16
 
@@ -99,6 +100,18 @@ theorem cover_grammar_errors :
     refusedAt u%"(a + 1) => a" = some 0 ∧
     refusedAt u%"[a + 1] = c" = some 0 := by
   decide +kernel
+
+/-- spec 010 FR7, spec 015 FR1 (§15.7, `await-in-field-initializers`): the initializer of a field is in a function of its own, so
+`await 1` and `yield 1` are errors there, and `await` alone is a name, also when the function around the class is async or a
+generator. A computed name of the field is outside of it. ES2026's grammar says otherwise. -/
+theorem await_in_a_field :
+    refusedAt u%"async function f() { class A { x = await 1; } }" = some 41 ∧
+    refusedAt u%"async function f() { class A { static x = await 1; } }" = some 48 ∧
+    refusedAt u%"function* f() { class A { x = yield 1; } }" = some 36 ∧
+    spans n%"IdentifierReference" u%"async function f() { class A { x = await; } }" = some [(35, 40, true)] ∧
+    spans n%"AwaitExpression" u%"async function f() { class A { [await 1] = 2; } }" = some [(32, 39, true)] ∧
+    spans n%"YieldExpression" u%"function* f() { class A { [yield] = 2; } }" = some [(27, 32, true)] := by
+  kernel_decides
 
 /-- Where the instances of each of some nonterminals are. -/
 def ranges (nts : List Name) (src : Utf16) : Option (List (List (Nat × Nat))) :=

@@ -78,9 +78,6 @@ long: passes, with more steps than a landing waits for
   staging/sm/misc/getter-setter-outerize-this.js [non-strict, strict]
   staging/sm/regress/regress-619003-1.js [non-strict]
 
-fail (docs/spec-issues/await-in-field-initializers.md): SyntaxError (parse)
-  staging/sm/fields/await-identifier-script.js [non-strict, strict]
-
 fail (docs/spec-issues/atomics-wait-timeout.md): Test262Error: $262.agent.getReport() returns "A timed-out" Expected SameValue(«"A ok"», «"A timed-out"») to be true (runtime)
   built-ins/Atomics/wait/good-views.js [non-strict, strict]
 
@@ -166,9 +163,6 @@ fail (docs/open-points.md): TypeError (runtime)
   staging/sm/regress/regress-586482-3.js [non-strict]
   staging/sm/regress/regress-586482-4.js [non-strict]
   staging/sm/regress/regress-586482-5.js [non-strict]
-
-fail (docs/spec-issues/await-in-field-initializers.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
-  staging/sm/fields/await-identifier-module-3.js [module]
 
 crash (docs/spec-issues/atomics-wait-timeout.md): assertion failed: Assert: AddWaiter, step 2
   built-ins/Atomics/wait/bigint/false-for-timeout-agent.js [non-strict, strict]

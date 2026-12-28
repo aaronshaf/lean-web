@@ -78,6 +78,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `text-of-a-proxy` | leaves the text of a function that is a Proxy open (§20.2.3.5) | gives it a name, `ProxyObject` |
 | `attribute-that-nobody-knows` | an attribute of an import that the host does not know is an error when the module is loaded (§16.2.1.10) | an error when it is parsed |
 | `escaped-word-in-a-pattern` | `let` and `yield` are names in sloppy code, and `await` in any script, also with an escape (§13.1) | refuses them so in `{ l\u0065t }` in a pattern, and takes them everywhere else |
+| `await-as-a-name-in-a-field` | in a script, `await` is a name in the initializer of a field, whatever is around the class (§15.7, corrected) | refuses it in a static block and in the parameters of an async function, but not in a function in the initializer; in the body of an async function it refuses `(await) => 1`, `{ await }` and `class await {}` there |
 | `arguments-inside-of-an-arrow-function` | a static block and the initializer of a field cannot refer to `arguments` (§15.7.1) | misses it in `{ arguments }`, and in an arrow function in a static block |
 | `comment-before-a-colon` | a comment like those of HTML can stand where any other can (§B.1.1) | refuses one before the colon of a label, and between `continue` or `break` and a semicolon |
 | `new-of-an-await` | `await` cannot follow `new` (§13.3) | takes `new await f()` |

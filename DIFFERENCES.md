@@ -111,6 +111,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262: 18 runs of `built-ins/SharedArrayBuffer` and `built-ins/Atomics`, among them the tests of `grow`, stop at that step without the correction and pass with it.
 
+### The initializer of a field has no `await` and no `yield` (ES2026 §15.7)
+
+- **The reference**: the production of |FieldDefinition| hands the parameters `Yield` and `Await` on to the initializer. So `class { x = await 1; }` in an async function is accepted, and the run stops at an assertion of Await when an object is made, because the initializer is in a function of its own that is not async.
+- **Here** ([await-in-field-initializers](docs/spec-issues/await-in-field-initializers.md)): the production has `Initializer[+In, ~Yield, ~Await]`. Such an `await` or `yield` is a *SyntaxError*, and in a script `await` is a name there.
+- **Why**: nothing can suspend the function that evaluates an initializer.
+- **All three engines** refuse `x = await 1` and `x = yield 1`, and take `x = await` for a name.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/await-in-a-field.js`; test262: the 3 runs of `staging/sm/fields/await-identifier-script.js` and `await-identifier-module-3.js` fail without the correction and pass with it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.
