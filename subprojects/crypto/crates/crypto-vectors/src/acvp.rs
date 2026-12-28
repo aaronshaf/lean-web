@@ -32,6 +32,10 @@ const READ: &[(&str, Reader)] = &[
     ("XECDH-SSC-RFC7748", xecdh),
     ("XECDH-keyGen-RFC7748", xecdh_key_pair),
     ("XECDH-keyVer-RFC7748", xecdh_public_key),
+    ("EDDSA-KeyGen-1.0", eddsa_key_pair),
+    ("EDDSA-KeyVer-1.0", eddsa_public_key),
+    ("EDDSA-SigGen-1.0", eddsa_sign),
+    ("EDDSA-SigVer-1.0", eddsa_verify),
 ];
 
 /// The algorithms that spec 063 has, and the library not yet, by the beginnings of their names.
@@ -39,7 +43,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("cSHAKE-", "cSHAKE is not there yet"),
     ("KMAC-", "KMAC is not there yet"),
     ("ECDSA-", "ECDSA of FIPS 186-4 is not there yet (spec 063 FR19)"),
-    ("EDDSA-", "Ed25519 and Ed448 are not there yet"),
     ("RSA-", "RSA is not there yet"),
     ("ML-KEM-", "ML-KEM is not there yet"),
     ("X-WING-", "ML-KEM is not there yet"),
@@ -311,6 +314,45 @@ fn xecdh_key_pair(group: &Value, test: &Value) -> Result<Asked> {
 /// Whether a public key is one: of the right length (RFC 7748, 5).
 fn xecdh_public_key(group: &Value, test: &Value) -> Result<Asked> {
     let request = json!({ "op": xecdh_op(group, "x25519 check")?, "public": hex(test, "publicKey")? });
+    Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
+}
+
+/// The operation for a group of EdDSA: Ed448 is not there yet, and the runner answers it as unsupported, as it answers the
+/// variants with a digest of the message, Ed25519ph and Ed448ph, which nothing in scope signs with (spec 063 DEC-3).
+fn eddsa_op(group: &Value, op: &str) -> Result<String> {
+    let curve = match text(group, "curve")? {
+        "ED-25519" => "ed25519",
+        "ED-448" => "ed448",
+        other => bail!("which curve is `{other}`?"),
+    };
+    let ph = if group.get("preHash") == Some(&json!(true)) { "ph" } else { "" };
+    Ok(format!("{curve}{ph} {op}"))
+}
+
+fn eddsa_key_pair(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": eddsa_op(group, "public key")?, "private": hex(test, "d")? });
+    Ok(vec![("", request, json!({ "public": hex(test, "q")? }))])
+}
+
+/// Whether a public key is one: a point that decodes (RFC 8032, 5.1.3).
+fn eddsa_public_key(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": eddsa_op(group, "check")?, "public": hex(test, "q")? });
+    Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
+}
+
+/// Signing, which is deterministic: the signature is the file's. A context goes with Ed25519ctx and Ed448.
+fn eddsa_sign(group: &Value, test: &Value) -> Result<Asked> {
+    let mut request = json!({ "op": eddsa_op(group, "sign")?, "private": hex(group, "d")?, "message": hex(test, "message")? });
+    let context = hex(test, "context")?;
+    if !context.is_empty() {
+        request["context"] = json!(context);
+    }
+    Ok(vec![("", request, json!({ "signature": hex(test, "signature")? }))])
+}
+
+fn eddsa_verify(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": eddsa_op(group, "verify")?, "public": hex(test, "q")?, "message": hex(test, "message")?,
+                          "signature": hex(test, "signature")? });
     Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
 }
 

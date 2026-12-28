@@ -1,4 +1,5 @@
 import Crypto.Curve.Ecdsa
+import Crypto.Curve.Ed25519
 import Crypto.Curve.Nist
 import Crypto.Curve.X25519
 import Crypto.Run.Request
@@ -111,5 +112,33 @@ def x25519PublicKey (r : Json) : Answer := do
 /-- Whether bytes are a public key of X25519: 32 of them, which the RFC accepts whatever they are (5). -/
 def x25519Check (r : Json) : Answer := do
   return .obj [("valid", .bool ((← bytes r "public").size == 32))]
+
+/-- The context of a request: none for Ed25519, and the bytes of `context` for Ed25519ctx. -/
+def contextOf (r : Json) : Except String (Option ByteArray) := do
+  if (r.field? "context").isSome then return some (← bytes r "context") else return none
+
+/-- The public key of a private key of Ed25519 (RFC 8032, 5.1.5). -/
+def ed25519PublicKey (r : Json) : Answer := do
+  return value? "public" (Ed25519.publicKey (← bytes r "private")) "a key of another length"
+
+/-- A signature of Ed25519 or Ed25519ctx (RFC 8032, 5.1.6). -/
+def ed25519Sign (r : Json) : Answer := do
+  return value? "signature" (Ed25519.sign (← bytes r "private") (← bytes r "message") (← contextOf r)) "a key or context of another length"
+
+/-- The rule of a request: RFC 8032's own, but for the choices that its `rule` names (spec 063 FR16). -/
+def ed25519RuleOf (r : Json) : Ed25519.Rule :=
+  let choice (name : String) (default : Bool) := (((r.field? "rule").bind (·.field? name)).bind Json.bool?).getD default
+  let rfc := Ed25519.Rule.rfc
+  { cofactored := choice "cofactored" rfc.cofactored, reduceK := choice "k modulo L" rfc.reduceK,
+    strictKey := choice "strict key" rfc.strictKey, refuseSmallOrder := choice "refuse small order" rfc.refuseSmallOrder }
+
+/-- Whether a signature is one (RFC 8032, 5.1.7), by the rule of the request. -/
+def ed25519Verify (r : Json) : Answer := do
+  return .obj [("valid", .bool (Ed25519.verify (ed25519RuleOf r) (← bytes r "public") (← bytes r "message") (← bytes r "signature")
+    (← contextOf r)))]
+
+/-- Whether bytes are a public key of Ed25519: a point that decodes (RFC 8032, 5.1.3). -/
+def ed25519Check (r : Json) : Answer := do
+  return .obj [("valid", .bool (Ed25519.decode (← bytes r "public")).isSome)]
 
 end Crypto.Run

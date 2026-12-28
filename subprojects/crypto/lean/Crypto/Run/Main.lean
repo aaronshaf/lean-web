@@ -20,7 +20,9 @@ def operations : List (String × (Json → Answer)) := [
   ("aes-kw", aesWrap), ("chacha20", chacha20), ("chacha20-poly1305", chacha20Poly1305),
   ("ec public key", ecPublicKey), ("ec check", ecCheck), ("ec decode", ecDecode), ("ecdh", ecdh), ("ecdsa sign", ecdsaSign),
   ("ecdsa sign deterministic", ecdsaSignDeterministic), ("ecdsa verify", ecdsaVerify), ("x25519", x25519),
-  ("x25519 public key", x25519PublicKey), ("x25519 check", x25519Check)]
+  ("x25519 public key", x25519PublicKey), ("x25519 check", x25519Check),
+  ("ed25519 public key", ed25519PublicKey), ("ed25519 sign", ed25519Sign), ("ed25519 verify", ed25519Verify),
+  ("ed25519 check", ed25519Check)]
 
 /-- The answer to a request: an operation that is not there is `unsupported` by its name (spec 063 FR18). -/
 def answer (request : Json) : Answer := do

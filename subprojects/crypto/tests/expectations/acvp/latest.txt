@@ -20,6 +20,10 @@ run ECDSA-KeyGen-FIPS186-5
 run ECDSA-KeyVer-FIPS186-5
 run ECDSA-SigGen-FIPS186-5
 run ECDSA-SigVer-FIPS186-5
+run EDDSA-KeyGen-1.0
+run EDDSA-KeyVer-1.0
+run EDDSA-SigGen-1.0
+run EDDSA-SigVer-1.0
 run KAS-ECC-CDH-Component-1.0
 run KAS-ECC-CDH-Component-Sp800-56Ar3
 run KDA-HKDF-Sp800-56Cr1
@@ -5164,6 +5168,170 @@ skip: unsupported: ecdsa sign with SP 800-106's randomized hashing
   ECDSA-SigGen-FIPS186-5/2878
   ECDSA-SigGen-FIPS186-5/2879
   ECDSA-SigGen-FIPS186-5/2880
+
+skip: unsupported: ed25519ph sign
+  EDDSA-SigGen-1.0/105
+  EDDSA-SigGen-1.0/106
+  EDDSA-SigGen-1.0/107
+  EDDSA-SigGen-1.0/108
+  EDDSA-SigGen-1.0/109
+  EDDSA-SigGen-1.0/11
+  EDDSA-SigGen-1.0/110
+  EDDSA-SigGen-1.0/111
+  EDDSA-SigGen-1.0/112
+  EDDSA-SigGen-1.0/113
+  EDDSA-SigGen-1.0/114
+  EDDSA-SigGen-1.0/115
+  EDDSA-SigGen-1.0/116
+  EDDSA-SigGen-1.0/117
+  EDDSA-SigGen-1.0/118
+  EDDSA-SigGen-1.0/119
+  EDDSA-SigGen-1.0/12
+  EDDSA-SigGen-1.0/120
+  EDDSA-SigGen-1.0/121
+  EDDSA-SigGen-1.0/122
+  EDDSA-SigGen-1.0/123
+  EDDSA-SigGen-1.0/124
+  EDDSA-SigGen-1.0/125
+  EDDSA-SigGen-1.0/126
+  EDDSA-SigGen-1.0/127
+  EDDSA-SigGen-1.0/128
+  EDDSA-SigGen-1.0/129
+  EDDSA-SigGen-1.0/13
+  EDDSA-SigGen-1.0/130
+  EDDSA-SigGen-1.0/131
+  EDDSA-SigGen-1.0/132
+  EDDSA-SigGen-1.0/133
+  EDDSA-SigGen-1.0/134
+  EDDSA-SigGen-1.0/135
+  EDDSA-SigGen-1.0/136
+  EDDSA-SigGen-1.0/14
+  EDDSA-SigGen-1.0/15
+  EDDSA-SigGen-1.0/16
+  EDDSA-SigGen-1.0/17
+  EDDSA-SigGen-1.0/18
+  EDDSA-SigGen-1.0/19
+  EDDSA-SigGen-1.0/20
+
+skip: unsupported: ed25519ph verify
+  EDDSA-SigVer-1.0/10
+  EDDSA-SigVer-1.0/6
+  EDDSA-SigVer-1.0/7
+  EDDSA-SigVer-1.0/8
+  EDDSA-SigVer-1.0/9
+
+skip: unsupported: ed448 check
+  EDDSA-KeyVer-1.0/5
+  EDDSA-KeyVer-1.0/6
+  EDDSA-KeyVer-1.0/7
+  EDDSA-KeyVer-1.0/8
+
+skip: unsupported: ed448 public key
+  EDDSA-KeyGen-1.0/4
+  EDDSA-KeyGen-1.0/5
+  EDDSA-KeyGen-1.0/6
+
+skip: unsupported: ed448 sign
+  EDDSA-SigGen-1.0/100
+  EDDSA-SigGen-1.0/101
+  EDDSA-SigGen-1.0/102
+  EDDSA-SigGen-1.0/103
+  EDDSA-SigGen-1.0/104
+  EDDSA-SigGen-1.0/21
+  EDDSA-SigGen-1.0/22
+  EDDSA-SigGen-1.0/23
+  EDDSA-SigGen-1.0/24
+  EDDSA-SigGen-1.0/25
+  EDDSA-SigGen-1.0/26
+  EDDSA-SigGen-1.0/27
+  EDDSA-SigGen-1.0/28
+  EDDSA-SigGen-1.0/29
+  EDDSA-SigGen-1.0/30
+  EDDSA-SigGen-1.0/73
+  EDDSA-SigGen-1.0/74
+  EDDSA-SigGen-1.0/75
+  EDDSA-SigGen-1.0/76
+  EDDSA-SigGen-1.0/77
+  EDDSA-SigGen-1.0/78
+  EDDSA-SigGen-1.0/79
+  EDDSA-SigGen-1.0/80
+  EDDSA-SigGen-1.0/81
+  EDDSA-SigGen-1.0/82
+  EDDSA-SigGen-1.0/83
+  EDDSA-SigGen-1.0/84
+  EDDSA-SigGen-1.0/85
+  EDDSA-SigGen-1.0/86
+  EDDSA-SigGen-1.0/87
+  EDDSA-SigGen-1.0/88
+  EDDSA-SigGen-1.0/89
+  EDDSA-SigGen-1.0/90
+  EDDSA-SigGen-1.0/91
+  EDDSA-SigGen-1.0/92
+  EDDSA-SigGen-1.0/93
+  EDDSA-SigGen-1.0/94
+  EDDSA-SigGen-1.0/95
+  EDDSA-SigGen-1.0/96
+  EDDSA-SigGen-1.0/97
+  EDDSA-SigGen-1.0/98
+  EDDSA-SigGen-1.0/99
+
+skip: unsupported: ed448 verify
+  EDDSA-SigVer-1.0/11
+  EDDSA-SigVer-1.0/12
+  EDDSA-SigVer-1.0/13
+  EDDSA-SigVer-1.0/14
+  EDDSA-SigVer-1.0/15
+
+skip: unsupported: ed448ph sign
+  EDDSA-SigGen-1.0/137
+  EDDSA-SigGen-1.0/138
+  EDDSA-SigGen-1.0/139
+  EDDSA-SigGen-1.0/140
+  EDDSA-SigGen-1.0/141
+  EDDSA-SigGen-1.0/142
+  EDDSA-SigGen-1.0/143
+  EDDSA-SigGen-1.0/144
+  EDDSA-SigGen-1.0/145
+  EDDSA-SigGen-1.0/146
+  EDDSA-SigGen-1.0/147
+  EDDSA-SigGen-1.0/148
+  EDDSA-SigGen-1.0/149
+  EDDSA-SigGen-1.0/150
+  EDDSA-SigGen-1.0/151
+  EDDSA-SigGen-1.0/152
+  EDDSA-SigGen-1.0/153
+  EDDSA-SigGen-1.0/154
+  EDDSA-SigGen-1.0/155
+  EDDSA-SigGen-1.0/156
+  EDDSA-SigGen-1.0/157
+  EDDSA-SigGen-1.0/158
+  EDDSA-SigGen-1.0/159
+  EDDSA-SigGen-1.0/160
+  EDDSA-SigGen-1.0/161
+  EDDSA-SigGen-1.0/162
+  EDDSA-SigGen-1.0/163
+  EDDSA-SigGen-1.0/164
+  EDDSA-SigGen-1.0/165
+  EDDSA-SigGen-1.0/166
+  EDDSA-SigGen-1.0/167
+  EDDSA-SigGen-1.0/168
+  EDDSA-SigGen-1.0/31
+  EDDSA-SigGen-1.0/32
+  EDDSA-SigGen-1.0/33
+  EDDSA-SigGen-1.0/34
+  EDDSA-SigGen-1.0/35
+  EDDSA-SigGen-1.0/36
+  EDDSA-SigGen-1.0/37
+  EDDSA-SigGen-1.0/38
+  EDDSA-SigGen-1.0/39
+  EDDSA-SigGen-1.0/40
+
+skip: unsupported: ed448ph verify
+  EDDSA-SigVer-1.0/16
+  EDDSA-SigVer-1.0/17
+  EDDSA-SigVer-1.0/18
+  EDDSA-SigVer-1.0/19
+  EDDSA-SigVer-1.0/20
 
 skip: unsupported: x448
   XECDH-SSC-RFC7748/26

@@ -29,6 +29,7 @@ run ecdsa_secp384r1_sha512_p1363
 run ecdsa_secp384r1_shake256_p1363
 run ecdsa_secp521r1_sha512_p1363
 run ecdsa_secp521r1_shake256_p1363
+run ed25519
 run hkdf_sha1
 run hkdf_sha256
 run hkdf_sha384

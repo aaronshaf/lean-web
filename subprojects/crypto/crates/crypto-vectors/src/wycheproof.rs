@@ -31,6 +31,7 @@ const READ: &[(&str, Reader)] = &[
     ("ecdh_secp384r1_ecpoint", ecdh),
     ("ecdh_secp521r1_ecpoint", ecdh),
     ("x25519_test", x25519),
+    ("ed25519_test", ed25519),
 ];
 
 /// The files of signatures of ECDSA as r and s one after the other, which IEEE 1363 writes.
@@ -45,9 +46,8 @@ const NOT_YET: &[(&str, &str)] = &[
     ("ecdsa_secp256r1", "signatures in DER are not there yet (spec 063 FR8)"),
     ("ecdsa_secp384r1", "signatures in DER are not there yet (spec 063 FR8)"),
     ("ecdsa_secp521r1", "signatures in DER are not there yet (spec 063 FR8)"),
-    ("ed25519_test", "Ed25519 and Ed448 are not there yet"),
-    ("ed25519_to_x25519", "Ed25519 and Ed448 are not there yet"),
-    ("ed448", "Ed25519 and Ed448 are not there yet"),
+    ("ed25519_to_x25519", "nothing in scope reaches the algorithm (spec 063 DEC-3)"),
+    ("ed448", "Ed448 is not there yet"),
     ("x25519_", "the formats of keys are not there yet"),
     ("x448", "X448 is not there yet"),
     ("rsa_", "RSA is not there yet"),
@@ -351,4 +351,24 @@ fn x25519(_: &File, group: &Value, test: &Value) -> Result<Asked> {
     };
     ensure!(!zero || has_flag(test, "ZeroSharedSecret"), "a secret of zeros without the flag");
     Ok(vec![("", request, expected)])
+}
+
+/// Verification of Ed25519 (RFC 8032, 5.1.7), by its own rule: the equation with the cofactor, and k the whole number. What
+/// Wycheproof calls acceptable, keys of mixed or small order, verifies by that rule, since the cofactor takes the points of
+/// small order away (step 3); without the cofactor the answer depends on whether k is taken modulo L (spec 063 FR16).
+fn ed25519(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let key = &group["publicKey"];
+    ensure!(key["curve"] == "edwards25519", "which curve is {}?", key["curve"]);
+    let request = json!({ "op": "ed25519 verify", "public": key["pk"], "message": test["msg"], "signature": test["sig"] });
+    let valid = match test["result"].as_str() {
+        Some("valid") => true,
+        Some("invalid") => false,
+        Some("acceptable")
+            if has_flag(test, "MixedOrderPublicKey") || has_flag(test, "SmallOrderPublicKey") =>
+        {
+            true
+        }
+        other => bail!("a result {other:?} with the flags {}", test["flags"]),
+    };
+    Ok(vec![("", request, json!({ "valid": valid }))])
 }
