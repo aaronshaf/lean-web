@@ -619,6 +619,8 @@ def numericValue (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Val
 
 def toString (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
+  -- "the string in the “ControlEscape” column" of a table (§22.2.5.1.1)
+  | [.text s] => pure (.str s) σ
   | [v] => match strOfPart σ v with
     | some s => pure (.str s) σ
     | none => badArgs σ
@@ -665,6 +667,11 @@ def codePointsVal (σ : M.Store) : Value M → Option (List Nat)
     | some s => some (codePointsOf (M.strUnits s))
     | none => none
   | _ => none
+
+/-- What a sequence of characters consists of: the code units of a String, or the code points of a source text. -/
+def characterNumbers (σ : M.Store) : Value M → Option (List Nat)
+  | .str s => some (M.strUnits s)
+  | v => codePointsVal σ v
 
 /-- The code points as a List: as a text, a leading surrogate followed by a trailing one would be read as one
 code point again. -/

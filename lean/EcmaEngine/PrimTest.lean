@@ -181,6 +181,12 @@ def programs : List (Name × List Notation.Step) := [
     .not (.contains (.lit (.text [0x67])) (.lit (.text [0x75]))),
     .contains (str u%"gu") (str u%"u"), .contains (str u%"gu") (.lit (.codeUnit 0x67)),
     .not (.contains (str u%"g") (str u%"gu"))])),
+  -- the flags of a regular expression, as a String and as source text
+  (n%"Flags", asks (.and ([str u%"dgy", .lit (.text [0x64, 0x67, 0x79])].map fun flags => .and [
+    .not (.pred .hasCodePointsOtherThan [flags, .list [str u%"d", .lit (.text [0x67]), str u%"y"]]),
+    .pred .hasCodePointsOtherThan [flags, .list [str u%"d", str u%"g"]],
+    .not (.pred .hasRepeatedCodePoint [flags]), .pred .hasRepeatedCodePoint [.prim .stringConcat [str u%"ggd"]]]))),
+  (n%"TextToString", asks (.is (.prim .stringConcat [str u%"\\", .prim .toString [.lit (.text [0x74])]]) (str u%"\\t"))),
   (n%"Join", unitsOf (.prim .join [.list [str u%"a", str u%"", str u%"bc"], str u%", "])),
   (n%"JoinNone", [.return_ 1 (.prim .stringLength [.prim .join [.list [], str u%", "]])]),
   (n%"Prefix", asks (.is (.prim .codePointCount [.prim .longestPrefix [.lit (.text [0x31, 0x32, 0x70]), nt n%"Digits"]])
@@ -248,6 +254,10 @@ theorem text_primitives :
     result n%"Prefix" = some 1 ∧ result n%"NoPrefix" = some 1 ∧ result n%"Contains" = some 1 ∧
     result n%"Join" = some 97044032044032098099 ∧ result n%"JoinNone" = some 0 := by
   decide +kernel
+
+/-- spec 011 FR2 (§22.2.3.3, step 5; §22.2.5.1.1, step 2.a): what the flags of a regular expression contain is asked of a
+String as of source text, and a table's source text is a String where one is needed. -/
+theorem flags_are_strings : result n%"Flags" = some 1 ∧ result n%"TextToString" = some 1 := by decide +kernel
 
 /-- The code points of a Lean string. -/
 def points (s : String) : List Nat := s.toList.map Char.toNat

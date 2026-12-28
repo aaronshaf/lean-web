@@ -363,7 +363,7 @@ def hasRepeated : List Nat → Bool
 /-- The code points of the texts in a List: "`d`, `g`, …" -/
 def codePointsIn (σ : M.Store) : List (Value M) → Option (List Nat)
   | [] => some []
-  | v :: vs => match Prim.codePointsVal σ v, codePointsIn σ vs with
+  | v :: vs => match Prim.characterNumbers σ v, codePointsIn σ vs with
     | some a, some b => some (a ++ b)
     | _, _ => none
 
@@ -484,10 +484,10 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hasParameter, [.node _ (.node _ _ p _ _ _ _ _), .math (.int (.ofNat k))] =>
     .ok (Nat.beq (Nat.mod (Nat.div p (2 ^ k)) 2) 1)
   | .isMatchedBy, [.math (.int (.ofNat cp)), .enum nt] => isMatchedBy E cp nt
-  | .hasCodePointsOtherThan, [v, .list r] => match Prim.codePointsVal σ v, codePointsIn σ (M.elems σ r) with
+  | .hasCodePointsOtherThan, [v, .list r] => match Prim.characterNumbers σ v, codePointsIn σ (M.elems σ r) with
     | some cps, some allowed => .ok (cps.any fun cp => !allowed.any (Nat.beq cp))
     | _, _ => badTest
-  | .hasRepeatedCodePoint, [v] => match Prim.codePointsVal σ v with
+  | .hasRepeatedCodePoint, [v] => match Prim.characterNumbers σ v with
     | some cps => .ok (hasRepeated cps)
     | none => badTest
   -- The text of JSON has no functions, so nothing else runs while it is parsed and evaluated (§25.5.1.1).
