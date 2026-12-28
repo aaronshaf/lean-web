@@ -47,6 +47,8 @@ fn files_and_specs(repo: &Repo, base: &str, is_landing: bool, steps: &mut Steps)
         let mut findings = files::check_repo(repo, &tree)?;
         let commits = commits::since(repo, base)?;
         findings.extend(commits::check(&commits, &specs::read(&tree).0));
+        let messages: Vec<&str> = commits.iter().map(|commit| commit.message.as_str()).collect();
+        findings.extend(spec_check::check_renamed(repo, base, &tree, &messages.join("\n"))?);
         if is_landing {
             findings.extend(commits::check_read(&commits));
         }

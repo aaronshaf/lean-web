@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::citations;
+use crate::citations::{self, Item};
 use crate::layout;
 use crate::tree::{Finding, Tree};
 
@@ -53,15 +53,17 @@ pub struct Spec {
     pub rows: Vec<Row>,
     pub decisions: BTreeSet<u16>,
     pub questions: BTreeSet<u16>,
+    /// What each of these is called.
+    pub titles: BTreeMap<Item, String>,
     pub has_plan: bool,
 }
 
 impl Spec {
-    pub fn has(&self, item: citations::Item) -> bool {
+    pub fn has(&self, item: Item) -> bool {
         match item {
-            citations::Item::Requirement(n) => self.requirements.iter().any(|r| r.number == n),
-            citations::Item::Decision(n) => self.decisions.contains(&n),
-            citations::Item::Question(n) => self.questions.contains(&n),
+            Item::Requirement(n) => self.requirements.iter().any(|r| r.number == n),
+            Item::Decision(n) => self.decisions.contains(&n),
+            Item::Question(n) => self.questions.contains(&n),
         }
     }
 
@@ -167,6 +169,7 @@ impl Reader<'_> {
             rows: Vec::new(),
             decisions: BTreeSet::new(),
             questions: BTreeSet::new(),
+            titles: BTreeMap::new(),
             has_plan: false,
         };
         self.header(&mut spec, text.lines().next().unwrap_or_default());
@@ -201,6 +204,7 @@ impl Reader<'_> {
                             if !spec.decisions.insert(d) {
                                 self.find(n, format!("DEC-{d} is numbered twice"));
                             }
+                            spec.titles.insert(Item::Decision(d), title.to_string());
                         }
                         _ => self.find(n, "a decision is `### DEC-<n> — <title>`"),
                     }
@@ -208,10 +212,11 @@ impl Reader<'_> {
                 Some("Open questions") if line.starts_with(['-', '*']) => {
                     let title = line.strip_prefix("- **").and_then(|l| l.split_once("**"));
                     match title.and_then(|(title, _)| numbered(title, "OQ")) {
-                        Some((q, _)) => {
+                        Some((q, title)) => {
                             if !spec.questions.insert(q) {
                                 self.find(n, format!("OQ{q} is numbered twice"));
                             }
+                            spec.titles.insert(Item::Question(q), title.to_string());
                         }
                         None => self.find(n, "an open question is `- **OQ<n> — <question>.**`"),
                     }
@@ -291,6 +296,7 @@ impl Reader<'_> {
             self.find(n, format!("FR{number} promises nothing: it has no MUST, SHOULD or MAY"));
         }
         spec.requirements.push(Requirement { number, review, line: n });
+        spec.titles.insert(Item::Requirement(number), title.trim_end_matches('.').to_string());
     }
 
     /// `| FR1 | `entry`; `entry` | unit, proof |`

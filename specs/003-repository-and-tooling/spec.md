@@ -124,6 +124,7 @@ lean-web/
 - **FR15 — Pages that checks read.** The pages of `docs/`, and those at the root that rules are about, MUST have the forms of Annex D, and what a page links to in the repository MUST be there.
 - **FR16 — The formats.** The files of Annex B MUST be read by one piece of code each, which refuses a key it does not know, an entry that lacks something, and an entry without its reason where one is asked for, and says where. The files of Annex C MUST be written so that a later command can read them without running anything again.
 - **FR17 — The Lean workspace.** `lakefile.toml` MUST declare each library with its source directory and every module in it (`globs = ["<Lib>.+"]`), so that no file is left out for want of an import, and each executable with its root module, called `lean-web-<what>`; `axioms` is the one exception. `autoImplicit` is off. A build MUST fail on any warning, `sorry` among them. A module SHOULD take at most 2 GB of memory and a minute to build, and the same to replay; every build check says which modules took the most.
+- **FR18 — Citations keep their meaning.** Whoever gives a requirement, a decision or an open question another title than it has on `main` MUST change every citation of it in the other files of the repository, or say in a commit of the same branch that they all still mean it: `Citations-hold: spec 022 FR20`. A landing and `pre-push` MUST refuse the branch otherwise, and name each citation that is left. `spec-check --citations` MUST print every citation with the title of what it cites.
 
 ## Verification plan
 
@@ -146,6 +147,7 @@ lean-web/
 | FR15 | `links_lead_somewhere`, `the_page_has_every_known_difference`, `corrections_have_a_page_and_fit`; `TODO spec_issues_have_programs`, `TODO xtask open-points --check`, `TODO xtask overrides --check` | unit, integration |
 | FR16 | `versions_toml_has_latest`, `sets_pick_every_input`, `profiles_have_versions_of_their_own`, `incomplete_pins_are_refused`, `texts_are_for_people_and_can_be_fixed`, `public_strings_switch_no_entry_off`, `a_sub_project_has_its_own_crates`, `budgets_have_reasons`, `expectations_round_trip`, `the_last_run_can_be_read_again`, `a_run_that_was_cut_off_goes_on`, `runs_go_on_where_they_were_cut_off`, `only_a_commit_goes_on`, `each_comparison_has_a_place_for_its_finds` | unit |
 | FR17 | `modules_outside_the_layout_are_refused`; `xtask build`, `xtask replay` (each names what took the most memory) | unit, integration |
+| FR18 | `renamed_requirements_are_cited_anew`, `titles_are_compared_with_the_base`, `citations_are_shown_with_titles` | unit |
 
 ## Decision log
 
@@ -185,7 +187,7 @@ The first cell of a row is the command as its `--help` shows it, and a test hold
 
 | Command | What it does | Where it runs |
 |---|---|---|
-| `spec-check [--coverage]` | Every spec against the rules of `specs/README.md`, and every citation of a spec, a requirement or a decision anywhere in the repository. `--coverage` prints how the verification of each requirement stands: it resolves, it is to be built, or it is by review. | every landing, cycle, `pre-push` |
+| `spec-check [--coverage] [--citations]` | Every spec against the rules of `specs/README.md`, and every citation of a spec, a requirement or a decision anywhere in the repository. `--coverage` prints how the verification of each requirement stands: it resolves, it is to be built, or it is by review. `--citations` prints every citation with the title of what it cites (FR18). | every landing, cycle, `pre-push` |
 | `files` | What is committed: no script (spec 002 FR2), `forbid(unsafe_code)` in every crate and no unlisted dependency (FR5), nothing generated (FR8), no version named in code (FR13), licenses beside standards' text (FR14), nothing of a sub-project outside its layout (spec 060 FR1), nothing named by a sub-project's crate that is not there (Annex B), no link that leads nowhere (FR15), no expectations file that cannot be read or explains a run by something that does not exist (spec 004 FR5). | every landing, cycle, `pre-push` |
 | `deps [--external]` | Every import of every Lean module, those of generated modules too, against the graph of FR2. With `--external` also that there is no package, and that `Lean` is imported only under `Meta/` and `Tactic/` (FR4). | every landing, cycle, `pre-push` |
 | `public-check [--base <rev>] [--history]` | FR9, on the commits of the branch and on what is not committed; with `--history` on every commit there is. | `pre-push`, and whoever pushes |

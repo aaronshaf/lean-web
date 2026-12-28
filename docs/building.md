@@ -24,7 +24,7 @@ cargo xtask full-check --landing
 
 - `cargo xtask build [<target>]` writes the generated Lean, then builds the libraries and refuses warnings, `sorry` among them; `--allow-warnings` accepts them for now.
 - `cargo xtask gen` only writes the generated Lean. It is in `Gen/` directories, which git ignores, so `lake build` by itself works only after it, and after it again when a generator, its data or the branch has changed.
-- `cargo xtask spec-check` checks the specs and every citation of them; `--coverage` says how each requirement's verification stands.
+- `cargo xtask spec-check` checks the specs and every citation of them; `--coverage` says how each requirement's verification stands, and `--citations` prints every citation with the title of what it cites.
 - `cargo xtask axioms` says what every theorem rests on, and `cargo xtask replay` has the kernel check every module again.
 - `cargo xtask conformance test262 language/statements/if` runs a slice of test262, or one file of it. Every run's result is in `target/conformance/`.
 - `tests/expectations/test262/latest.txt` lists what runs, and every run that does not pass, under what it says. Anything else that does not pass fails a landing, and so does a line that is no longer true. `--update` writes it from a run with the cycle's budget, in which what is listed as `long` or `timeout` keeps its line unless its directory is named; `--last --update` writes it from the results of the last run. A commit that adds runs says why, after `Expectations:`.

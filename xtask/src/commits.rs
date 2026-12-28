@@ -124,6 +124,26 @@ pub fn check_read(commits: &[Commit]) -> Vec<Finding> {
     findings
 }
 
+/// What a message says in its lines with this label. Such a line goes on in the indented ones below it.
+pub fn labelled(message: &str, label: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut is_open = false;
+    for line in message.lines() {
+        match (line.strip_prefix(label), found.last_mut()) {
+            (Some(rest), _) => {
+                found.push(rest.trim().to_string());
+                is_open = true;
+            }
+            (None, Some(last)) if is_open && line.starts_with([' ', '\t']) => {
+                last.push(' ');
+                last.push_str(line.trim());
+            }
+            _ => is_open = false,
+        }
+    }
+    found
+}
+
 /// A commit is a fix when its subject says so, or when it has the lines a fix has.
 fn is_fix(message: &str) -> bool {
     let subject = message.lines().next().unwrap_or_default().to_lowercase();

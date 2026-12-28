@@ -4,11 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 
-use crate::citations::{self, Item};
+use crate::citations::{self, Citation, Item};
 use crate::cli::{Args, Command, Verdict};
+use crate::commits;
+use crate::diff;
 use crate::layout;
 use crate::lean;
-use crate::repo::Repo;
+use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Requirement, Spec};
 use crate::tree::{self, Finding, Tree};
 
@@ -21,7 +23,92 @@ pub struct Coverage {
 }
 
 pub fn spec_check(repo: &Repo, args: &Args) -> Result<Verdict> {
+    if args.flag("citations") {
+        let tree = Tree::load(repo)?;
+        for line in shown_citations(&tree, &specs::read(&tree).0) {
+            println!("{line}");
+        }
+    }
     check_repo(repo, args.flag("coverage"))
+}
+
+/// Every citation, with what the cited requirement, decision or question is called, for whoever reads whether it still
+/// means that.
+fn shown_citations(tree: &Tree, specs: &BTreeMap<u16, Spec>) -> Vec<String> {
+    let mut shown = Vec::new();
+    for (path, text) in &tree.files {
+        for Citation { spec: number, item, line } in citations::citations(text) {
+            let spec = specs.get(&number);
+            let (item, title) = match item {
+                Some(item) => (format!(" {item}"), spec.and_then(|spec| spec.titles.get(&item)).cloned()),
+                None => (String::new(), spec.map(|spec| spec.id.clone())),
+            };
+            let title = title.unwrap_or("which does not exist".to_string());
+            shown.push(format!("{path}:{line}: spec {number:03}{item} ({title})"));
+        }
+    }
+    shown
+}
+
+/// The line of a commit's message that says that the citations of something still mean it, although it has another title now.
+const HOLDS: &str = "Citations-hold:";
+
+/// A requirement, a decision or a question that has another title than at `base`: each citation of it in another file is
+/// changed too, or a commit of the branch says that they still hold (spec 003 FR18). After a renumbering the number that is
+/// cited is still there, and means something else.
+pub fn check_renamed(repo: &Repo, base: &str, tree: &Tree, messages: &str) -> Result<Vec<Finding>> {
+    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
+    let mut before = Tree::default();
+    let files = git(&["ls-tree", "-r", "-z", "--name-only", base])?;
+    for path in files.split('\0').filter(|path| path.ends_with("/spec.md")) {
+        before.files.insert(path.to_string(), git(&["show", &format!("{base}:{path}")])?);
+    }
+    let (now, _) = specs::read(tree);
+    let old: BTreeSet<&str> = files.split('\0').collect();
+    let mut changed: BTreeSet<(String, usize)> =
+        diff::added(repo, &["diff", base])?.into_iter().map(|line| (line.path, line.line)).collect();
+    // What git does not know yet is not in the difference.
+    for (path, text) in tree.files.iter().filter(|(path, _)| !old.contains(path.as_str())) {
+        changed.extend((1..=text.lines().count()).map(|line| (path.clone(), line)));
+    }
+    Ok(left_behind(tree, &specs::read(&before).0, &now, &changed, messages))
+}
+
+fn left_behind(
+    tree: &Tree,
+    before: &BTreeMap<u16, Spec>,
+    now: &BTreeMap<u16, Spec>,
+    changed: &BTreeSet<(String, usize)>,
+    messages: &str,
+) -> Vec<Finding> {
+    let title = |specs: &BTreeMap<u16, Spec>, number: u16, item: Item| -> Option<String> {
+        specs.get(&number)?.titles.get(&item).cloned()
+    };
+    let hold: BTreeSet<(u16, Option<Item>)> = commits::labelled(messages, HOLDS)
+        .iter()
+        .flat_map(|line| citations::citations(line))
+        .map(|citation| (citation.spec, citation.item))
+        .collect();
+    let mut findings = Vec::new();
+    for (path, text) in &tree.files {
+        for Citation { spec: number, item, line } in citations::citations(text) {
+            let Some(item) = item.filter(|item| !hold.contains(&(number, Some(*item)))) else { continue };
+            let is_own = now.get(&number).is_some_and(|spec| spec.path == *path);
+            if is_own || changed.contains(&(path.clone(), line)) {
+                continue;
+            }
+            if let (Some(old), Some(new)) = (title(before, number, item), title(now, number, item))
+                && old != new
+            {
+                let message = format!(
+                    "cites spec {number:03} {item}, which was `{old}` and is `{new}`: change it, or say in a commit \
+                     that every citation still means it: `{HOLDS} spec {number:03} {item}` (spec 003 FR18)"
+                );
+                findings.push(Finding::new(path, line, message));
+            }
+        }
+    }
+    findings
 }
 
 /// Check the working tree; `coverage` prints how each requirement stands.
@@ -327,6 +414,7 @@ fn protects(comment: &str) -> Vec<(u16, Item)> {
 mod tests {
     use super::*;
     use crate::cli::{Arg, Req};
+    use crate::repo::Scratch;
 
     const COMMANDS: &[Command] = &[Command {
         name: "demo",
@@ -377,6 +465,74 @@ Because.
         let mut findings = check(&tree, COMMANDS).findings;
         findings.sort();
         findings.iter().map(|f| f.to_string().replace("spec 90", "§ 90")).collect()
+    }
+
+    /// spec 003 FR18: a citation is shown with the title of what it cites.
+    #[test]
+    fn citations_are_shown_with_titles() {
+        let page = "See § 901 FR1.\n§ 901 DEC-1, § 901 and § 901 FR9.".replace('§', "spec");
+        let tree = Tree::of(&[("specs/901-demo/spec.md", SPEC), ("a.md", &page)]);
+        let shown = shown_citations(&tree, &specs::read(&tree).0);
+        let shown: Vec<String> = shown.iter().map(|line| line.replace("spec 90", "§ 90")).collect();
+        let expected = [
+            "a.md:1: § 901 FR1 (One)",
+            "a.md:2: § 901 DEC-1 (Demo)",
+            "a.md:2: § 901 (901-demo)",
+            "a.md:2: § 901 FR9 (which does not exist)",
+        ];
+        assert_eq!(shown, expected);
+    }
+
+    /// spec 003 FR18: who gives a requirement another title changes what cites it, or says that it still holds.
+    #[test]
+    fn renamed_requirements_are_cited_anew() {
+        let own = "specs/901-demo/spec.md";
+        let page = "See § 901 FR1.\nAnd § 901 FR1, FR2.".replace('§', "spec");
+        let trees = [SPEC, &SPEC.replace("FR1 — One.", "FR1 — Zero.")].map(|spec| {
+            Tree::of(&[(own, &format!("{spec}See § 901 FR1.\n").replace('§', "spec")), ("a.md", &page)])
+        });
+        let [before, now] = [&trees[0], &trees[1]].map(|tree| specs::read(tree).0);
+        let left = |changed: &[usize], messages: &str| -> Vec<String> {
+            let changed = changed.iter().map(|line| ("a.md".to_string(), *line)).collect();
+            let found = left_behind(&trees[1], &before, &now, &changed, &messages.replace('§', "spec"));
+            found.iter().map(|finding| finding.to_string().replace("spec 90", "§ 90")).collect()
+        };
+        assert_eq!(left(&[1, 2], ""), Vec::<String>::new());
+        let found = left(&[1], "");
+        let start = "a.md:2: cites § 901 FR1, which was `One` and is `Zero`";
+        assert!(found.len() == 1 && found[0].starts_with(start), "{found:?}");
+        assert_eq!(left(&[], "").len(), 2);
+        assert_eq!(left(&[], "Name it (§ 901 FR1)\n\nCitations-hold: § 901 FR2").len(), 2);
+        assert_eq!(left(&[], "Name it\n\nCitations-hold: § 901 FR1–FR2"), Vec::<String>::new());
+    }
+
+    /// spec 003 FR18: the titles of the base are found by the numbers of the specs, and what is new or not committed yet
+    /// counts as changed.
+    #[test]
+    fn titles_are_compared_with_the_base() {
+        let scratch = Scratch::new("renamed");
+        let write = |path: &str, text: &str| {
+            let path = scratch.0.path(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let spec = |title: &str| SPEC.replace("FR1 — One.", &format!("FR1 — {title}."));
+        let page = "See § 901 FR1.\n".replace('§', "spec");
+        write("specs/901-demo/spec.md", &spec("One"));
+        write("a.md", &page);
+        scratch.commit(&[], "Start");
+        // Its directory has another name now.
+        std::fs::remove_dir_all(scratch.0.path("specs/901-demo")).unwrap();
+        write("specs/901-other/spec.md", &spec("Zero"));
+        write("b.md", &page);
+        let found = || {
+            let tree = Tree::load(&scratch.0).unwrap();
+            let found = check_renamed(&scratch.0, "HEAD", &tree, "").unwrap();
+            found.into_iter().map(|finding| (finding.path, finding.line)).collect::<Vec<_>>()
+        };
+        assert_eq!(found(), [("a.md".to_string(), 1)]);
+        write("a.md", &format!("Read it. {page}"));
+        assert_eq!(found(), []);
     }
 
     /// One change to the demo spec, and what the check must say about it.
