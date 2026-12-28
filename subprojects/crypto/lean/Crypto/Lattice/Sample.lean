@@ -34,4 +34,20 @@ def all? {α : Type} : {n : Nat} → (Fin n → Option α) → Option (Vector α
   | 0, _ => some #v[]
   | _ + 1, f => (all? fun i => f i.castSucc).bind fun v => (f (Fin.last _)).map v.push
 
+theorem all?_spec {α : Type} {n : Nat} {f : Fin n → Option α} {v : Vector α n} (h : all? f = some v) (i : Nat) (hi : i < n) :
+    f ⟨i, hi⟩ = some v[i] := by
+  induction n generalizing i with
+  | zero => omega
+  | succ n ih =>
+    rw [all?] at h
+    obtain ⟨w, hw, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
+    by_cases last : i = n
+    · subst last
+      rw [Vector.getElem_push_eq]
+      exact hx
+    · have := ih hw i (by omega)
+      rw [Vector.getElem_push_lt (by omega)]
+      exact this
+
 end Crypto.Lattice
