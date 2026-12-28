@@ -51,6 +51,7 @@ fn files_and_specs(repo: &Repo, base: &str, is_landing: bool, steps: &mut Steps)
         findings.extend(spec_check::check_renamed(repo, base, &tree, &messages.join("\n"))?);
         if is_landing {
             findings.extend(commits::check_read(&commits));
+            findings.extend(commits::check_requirements(&commits));
         }
         let verdict = tree::report("files and commits", &mut findings);
         println!("{} files, {} commits since {base}", tree.files.len() + tree.binary.len(), commits.len());

@@ -258,7 +258,7 @@ A sub-project's comparisons are in its spec: `unicode/<engine>` and `unicode/<br
 
 **A landing** runs these, in this order; the ones in brackets only when the map or what the change reaches asks for them:
 
-1. the files, and the rules on the commits: each names what it serves, a fix has its sweep and its test, added expectations are explained, and somebody else has read each (spec 002 FR7, FR11, FR15); the branch starts at the newest `main`;
+1. the files, and the rules on the commits: each names what it serves, a fix has its sweep and its test, added expectations are explained, somebody else has read each, each hand-off says how far its requirements are, and what cites a requirement with a new title was looked at (spec 002 FR7, FR11, FR15, FR17; spec 003 FR18); the branch starts at the newest `main`;
 2. `spec-check`; `gen`, which writes; [`gen --check`]; `deps --external`;
 3. [Rust: format, `clippy`, the tests]; [Lean: the libraries that the change reaches, and the axioms of their theorems];
 4. [`profiles`]; [the slices of test262]; [the suites of the sub-projects, their landing slices].

@@ -1,12 +1,13 @@
-//! The rules on commits (spec 002 FR7, FR15; spec 004 FR5): each names what it serves, a fix says
-//! what else was looked at and brings a test, and an added expectation is explained.
+//! The rules on commits (spec 002 FR7, FR11, FR15, FR17; spec 004 FR5): each names what it serves, a fix says
+//! what else was looked at and brings a test, an added expectation is explained, somebody else has read it, and what is
+//! handed over says how far each requirement is.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result};
 use conformance::Expectations;
 
-use crate::citations;
+use crate::citations::{self, Item};
 use crate::diff::{self, Added};
 use crate::layout;
 use crate::repo::{self, Repo};
@@ -19,6 +20,8 @@ pub struct Commit {
     pub hash: String,
     pub message: String,
     pub parents: usize,
+    /// The files it changes.
+    pub changed: Vec<String>,
     pub added: Vec<Added>,
     /// How many more runs its expectations files list than those of the commit before it.
     pub expected: usize,
@@ -42,10 +45,13 @@ pub fn since(repo: &Repo, base: &str) -> Result<Vec<Commit>> {
         let (hash, parents) = (next()?.to_string(), next()?);
         let (time, message) =
             (next()?.parse().context("reading a commit's time")?, next()?.trim().to_string());
+        let show = ["show", "--format=", "--name-only", "--no-renames", "-z", &hash];
+        let changed = repo::output(repo.command("git").args(show))?;
+        let changed = changed.split('\0').filter(|path| !path.is_empty()).map(str::to_string).collect();
         let added = diff::added(repo, &["show", "--format=", &hash])?;
         let expected = expected(repo, &hash, &added)?;
         let parents = parents.split_whitespace().count();
-        commits.push(Commit { hash, message, parents, added, expected, time });
+        commits.push(Commit { hash, message, parents, changed, added, expected, time });
     }
     Ok(commits)
 }
@@ -106,7 +112,8 @@ pub fn check(commits: &[Commit], specs: &BTreeMap<u16, Spec>) -> Vec<Finding> {
     findings
 }
 
-/// Commits made from Dec 29 2026, 00:00 UTC, say who has read them. Those of the day before did not know.
+/// Commits made from Dec 29 2026, 00:00 UTC, say who has read them and how far the requirements are. Those of the day
+/// before did not know.
 const READ_FROM: u64 = 1_798_502_400;
 
 /// What lands was read by another contributor, and says what ran on exactly this commit and what did not (spec 002
@@ -142,6 +149,57 @@ pub fn labelled(message: &str, label: &str) -> Vec<String> {
         }
     }
     found
+}
+
+/// What is handed over says how far each requirement is that a subject of its commits names (spec 002 FR17): the last commit
+/// of a hand-off has the line `Requirements: spec 062 FR5: complete`, or `partial, <what is missing>`, or `unsupported,
+/// <the section>`. A landing can have several hand-offs, so the lines that count for a commit are its own, or those of the
+/// next one that has any. A commit that changes only specs and pages builds nothing, and asks for none.
+pub fn check_requirements(commits: &[Commit]) -> Vec<Finding> {
+    let requirements = |text: &str| -> BTreeSet<(u16, u16)> {
+        let of = |citation: &citations::Citation| match citation.item {
+            Some(Item::Requirement(number)) => Some((citation.spec, number)),
+            _ => None,
+        };
+        citations::citations(text).iter().filter_map(of).collect()
+    };
+    let mut findings = Vec::new();
+    let mut said = BTreeSet::new();
+    for commit in commits.iter().rev() {
+        let mut find =
+            |message: String| findings.push(Finding::new(&format!("commit {}", commit.hash), 0, message));
+        let lines = labelled(&commit.message, "Requirements:");
+        if !lines.is_empty() {
+            said.clear();
+        }
+        for line in &lines {
+            let (named, status) = line.split_once(':').unwrap_or((line, ""));
+            let (word, what) = status.split_once(',').unwrap_or((status, ""));
+            let is_said = match word.trim() {
+                "complete" => what.trim().is_empty(),
+                "partial" | "unsupported" => !what.trim().is_empty(),
+                _ => false,
+            };
+            if !is_said {
+                find(format!(
+                    "says `{line}`: a requirement is `complete`, `partial, <what is missing>` or `unsupported, \
+                     <section>` (spec 002 FR17)"
+                ));
+            }
+            said.extend(requirements(named));
+        }
+        if commit.time < READ_FROM || commit.changed.iter().all(|path| path.ends_with(".md")) {
+            continue;
+        }
+        let named = requirements(commit.message.lines().next().unwrap_or_default());
+        for (spec, number) in named.difference(&said) {
+            find(format!(
+                "names spec {spec:03} FR{number}, and its hand-off does not say how far that is: its last commit has \
+                 the line `Requirements: spec {spec:03} FR{number}: …` (spec 002 FR17)"
+            ));
+        }
+    }
+    findings
 }
 
 /// A commit is a fix when its subject says so, or when it has the lines a fix has.
@@ -206,6 +264,7 @@ mod tests {
             hash: "abc".into(),
             message: message.replace('§', "spec"),
             parents: 1,
+            changed: files.iter().map(|(path, _)| path.to_string()).collect(),
             added: files.iter().map(line).collect(),
             expected,
             time: 0,
@@ -214,7 +273,8 @@ mod tests {
     }
 
     fn commit(message: &str, time: u64) -> Commit {
-        Commit { hash: "abc".into(), message: message.into(), parents: 1, added: vec![], expected: 0, time }
+        let (hash, message) = ("abc".into(), message.into());
+        Commit { hash, message, parents: 1, changed: vec![], added: vec![], expected: 0, time }
     }
 
     /// spec 002 FR11: what lands says who has read each commit, and of the last one what ran on it and what did not.
@@ -231,6 +291,57 @@ mod tests {
         assert_refused(&found(&["A", tip], READ_FROM), "has no `Read-by:` line");
         assert_eq!(found(&[read, read], READ_FROM).len(), 2);
         assert_refused(&found(&["A\n\nRead-by:", tip], READ_FROM), "has no `Read-by:` line");
+    }
+
+    /// spec 002 FR17: what is handed over says for each requirement that its commits name whether it is complete, and what
+    /// is missing where it is not. A landing takes several hand-offs at once.
+    #[test]
+    fn hand_offs_list_requirement_status() {
+        let found_in = |messages: &[(&str, &str)], time| -> Vec<String> {
+            let commits = messages.iter().map(|(message, path)| Commit {
+                changed: vec!["specs/901-demo/spec.md".to_string(), path.to_string()],
+                ..commit(&message.replace('§', "spec"), time)
+            });
+            let found = check_requirements(&commits.collect::<Vec<_>>());
+            found.into_iter().map(|finding| finding.message.replace("spec 90", "§ 90")).collect()
+        };
+        let found = |messages: &[&str], time| {
+            found_in(&messages.iter().map(|message| (*message, "lean/A.lean")).collect::<Vec<_>>(), time)
+        };
+        let none: Vec<String> = Vec::new();
+        let first = "Add x (§ 901 FR1, FR2)";
+        let tip = "Add y (§ 902 FR3)\n\nRequirements: § 901 FR1–FR2: complete\n\
+            Requirements: § 902 FR3: partial, the modes with a counter: CTR, GCM";
+        assert_eq!(found(&[first, tip], READ_FROM), none);
+        assert_eq!(found(&[first, "Add y (§ 902 FR3)"], READ_FROM - 1), none);
+        assert_eq!(found(&[first, "Add y (§ 902 FR3)"], READ_FROM).len(), 3);
+        assert_refused(
+            &found(&["Add x (§ 901 FR1)"], READ_FROM),
+            "names § 901 FR1, and its hand-off does not say",
+        );
+        // The lines of a hand-off say nothing about one before or after it.
+        let next = "Add z (§ 903 FR1)\n\nRequirements: § 903 FR1: complete";
+        assert_eq!(found(&[first, tip, next], READ_FROM), none);
+        assert_eq!(found(&[first, tip, next, "Go on with y (§ 902 FR3)"], READ_FROM).len(), 1);
+        assert_eq!(found(&["Add z (§ 903 FR1)", first, tip, next], READ_FROM).len(), 1);
+        // Each says something of its own.
+        for (status, is_good) in [
+            ("complete", true),
+            ("unsupported, §21.4.1.19", true),
+            ("partial,\n  the modes with a counter", true),
+            ("partial", false),
+            ("partial,\nRead-by: parser", false),
+            ("unsupported,", false),
+            ("complete, but for x", false),
+            ("done", false),
+            ("", false),
+        ] {
+            let message = format!("Add x (§ 901 FR1)\n\nRequirements: § 901 FR1: {status}");
+            assert_eq!(found(&[&message], READ_FROM).is_empty(), is_good, "{status}");
+        }
+        // What only describes builds nothing.
+        assert_eq!(found_in(&[(first, "docs/a.md")], READ_FROM), none);
+        assert_eq!(found_in(&[(first, "docs/a.md"), ("Add y (§ 902 FR3)", "a.rs")], READ_FROM).len(), 1);
     }
 
     fn assert_refused(found: &[String], message: &str) {
