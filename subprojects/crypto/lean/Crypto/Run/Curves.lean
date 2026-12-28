@@ -1,5 +1,6 @@
 import Crypto.Curve.Ecdsa
 import Crypto.Curve.Nist
+import Crypto.Curve.X25519
 import Crypto.Run.Request
 
 /-! # Curves: points, keys, ECDH and ECDSA -/
@@ -96,5 +97,19 @@ def ecdsaVerify (r : Json) : Answer := withCurve r fun c => do
   let rs ← if (r.field? "signature").isSome then pure (Ecdsa.decodeP1363 c (← bytes r "signature"))
     else pure (some (← number r "r", ← number r "s"))
   return .obj [("valid", .bool (rs.any fun (rr, ss) => Ecdsa.verifyNumber c e q rr ss))]
+
+/-- X25519 (RFC 7748, 5): the shared secret, and whether it is all zeros (6.1). -/
+def x25519 (r : Json) : Answer := do
+  match X25519.derive (← bytes r "private") (← bytes r "public") with
+  | some secret => return .obj [("secret", Json.ofHex secret), ("zero", .bool (X25519.isAllZero secret))]
+  | none => return failed "a key of another length"
+
+/-- The public key of a private key of X25519: its multiple of the base point (6.1). -/
+def x25519PublicKey (r : Json) : Answer := do
+  return value? "public" (X25519.derive (← bytes r "private") X25519.basePoint) "a key of another length"
+
+/-- Whether bytes are a public key of X25519: 32 of them, which the RFC accepts whatever they are (5). -/
+def x25519Check (r : Json) : Answer := do
+  return .obj [("valid", .bool ((← bytes r "public").size == 32))]
 
 end Crypto.Run

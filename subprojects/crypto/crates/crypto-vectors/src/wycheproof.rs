@@ -30,6 +30,7 @@ const READ: &[(&str, Reader)] = &[
     ("ecdh_secp256r1_ecpoint", ecdh),
     ("ecdh_secp384r1_ecpoint", ecdh),
     ("ecdh_secp521r1_ecpoint", ecdh),
+    ("x25519_test", x25519),
 ];
 
 /// The files of signatures of ECDSA as r and s one after the other, which IEEE 1363 writes.
@@ -47,8 +48,8 @@ const NOT_YET: &[(&str, &str)] = &[
     ("ed25519_test", "Ed25519 and Ed448 are not there yet"),
     ("ed25519_to_x25519", "Ed25519 and Ed448 are not there yet"),
     ("ed448", "Ed25519 and Ed448 are not there yet"),
-    ("x25519", "X25519 and X448 are not there yet"),
-    ("x448", "X25519 and X448 are not there yet"),
+    ("x25519_", "the formats of keys are not there yet"),
+    ("x448", "X448 is not there yet"),
     ("rsa_", "RSA is not there yet"),
     ("primality", "RSA is not there yet"),
     ("mlkem_", "ML-KEM is not there yet"),
@@ -334,4 +335,20 @@ fn ecdsa_p1363(_: &File, group: &Value, test: &Value) -> Result<Asked> {
     let request = json!({ "op": "ecdsa verify", "curve": curve, "hash": signature_hash(group)?,
                           "public": key["uncompressed"], "message": test["msg"], "signature": test["sig"] });
     Ok(vec![("", request, json!({ "valid": is_valid(test)? }))])
+}
+
+/// X25519 (RFC 7748, 5). Of what Wycheproof calls acceptable, the RFC defines the result too: points of the twist, of small
+/// order and with a u-coordinate that is not canonical all give the shared secret that the test has (5); whether it is all zeros
+/// is a check of its own (6.1), which `zero` answers.
+fn x25519(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    ensure!(group["curve"] == "curve25519", "which curve is {}?", group["curve"]);
+    let request = json!({ "op": "x25519", "private": test["private"], "public": test["public"] });
+    let zero = test["shared"].as_str().context("no shared secret")?.chars().all(|digit| digit == '0');
+    let expected = match test["result"].as_str() {
+        Some("valid" | "acceptable") => json!({ "secret": test["shared"], "zero": zero }),
+        Some("invalid") => no_result(),
+        other => bail!("a result {other:?}"),
+    };
+    ensure!(!zero || has_flag(test, "ZeroSharedSecret"), "a secret of zeros without the flag");
+    Ok(vec![("", request, expected)])
 }

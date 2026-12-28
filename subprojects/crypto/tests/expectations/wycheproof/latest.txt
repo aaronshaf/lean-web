@@ -49,6 +49,7 @@ run pbkdf2_hmacsha224
 run pbkdf2_hmacsha256
 run pbkdf2_hmacsha384
 run pbkdf2_hmacsha512
+run x25519
 
 timeout: out of time
   pbkdf2_hmacsha1/4

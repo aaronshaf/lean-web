@@ -29,6 +29,9 @@ const READ: &[(&str, Reader)] = &[
     ("DetECDSA-SigGen-FIPS186-5", ecdsa_sign_deterministic),
     ("KAS-ECC-CDH-Component-1.0", ecc_cdh),
     ("KAS-ECC-CDH-Component-Sp800-56Ar3", ecc_cdh),
+    ("XECDH-SSC-RFC7748", xecdh),
+    ("XECDH-keyGen-RFC7748", xecdh_key_pair),
+    ("XECDH-keyVer-RFC7748", xecdh_public_key),
 ];
 
 /// The algorithms that spec 063 has, and the library not yet, by the beginnings of their names.
@@ -37,7 +40,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("KMAC-", "KMAC is not there yet"),
     ("ECDSA-", "ECDSA of FIPS 186-4 is not there yet (spec 063 FR19)"),
     ("EDDSA-", "Ed25519 and Ed448 are not there yet"),
-    ("XECDH-", "X25519 and X448 are not there yet"),
     ("RSA-", "RSA is not there yet"),
     ("ML-KEM-", "ML-KEM is not there yet"),
     ("X-WING-", "ML-KEM is not there yet"),
@@ -281,6 +283,35 @@ fn ecc_cdh(group: &Value, test: &Value) -> Result<Asked> {
                           "x": even_number(test, "publicServerX")?, "y": even_number(test, "publicServerY")? });
     let expected = if is_right(test)? { json!({ "secret": hex(test, "z")? }) } else { no_result() };
     Ok(vec![("", request, expected)])
+}
+
+/// The curve of a group of XECDH: Curve448's X448 is not there yet, and the runner answers it as unsupported.
+fn xecdh_op(group: &Value, op: &'static str) -> Result<String> {
+    match text(group, "curve")? {
+        "Curve25519" => Ok(op.to_string()),
+        "Curve448" => Ok(op.replace("x25519", "x448")),
+        other => bail!("which curve is `{other}`?"),
+    }
+}
+
+/// The shared secret of X25519 or X448 with the private key of the side that is tested (RFC 7748, 6).
+fn xecdh(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": xecdh_op(group, "x25519")?, "private": hex(test, "privateIut")?,
+                          "public": hex(test, "publicServer")? });
+    let expected = if is_right(test)? { json!({ "secret": hex(test, "z")? }) } else { no_result() };
+    Ok(vec![("", request, expected)])
+}
+
+/// The public key of a private key.
+fn xecdh_key_pair(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": xecdh_op(group, "x25519 public key")?, "private": hex(test, "privateKey")? });
+    Ok(vec![("", request, json!({ "public": hex(test, "publicKey")? }))])
+}
+
+/// Whether a public key is one: of the right length (RFC 7748, 5).
+fn xecdh_public_key(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": xecdh_op(group, "x25519 check")?, "public": hex(test, "publicKey")? });
+    Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
 }
 
 #[cfg(test)]
