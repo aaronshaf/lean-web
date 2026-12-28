@@ -50,9 +50,9 @@ The whole stack a browser runs, formalized in Lean so that browsers can be check
 | FR4 | `review: a sub-project builds and checks with only its folder and the shared tools`; `generators_exist_and_write_ignored_files` (its generators write in its folder) | review, unit |
 | FR5 | `review` | review |
 | FR6 | `TODO profile_reaches_every_binding` | unit |
-| FR7 | `TODO comparisons_are_declared_by_crates` (each `differential <sub-project>/<engine>` found from crate metadata) | unit |
+| FR7 | `own_comparisons_are_found`, `what_a_comparison_names_is_there` (each `differential <sub-project>/<engine>` found from crate metadata) | unit |
 | FR8 | `xtask deps` (no library imports `Protocol` or a runner) | integration |
-| FR9 | `xtask deps` (the import graph of spec 003 FR2) | integration |
+| FR9 | `xtask deps` (the import graph of spec 003 FR2); `sub_projects_import_what_the_spec_lists` | integration, unit |
 | FR10 | `review: the list of FR1 changes only with vjeux's words in this spec` | review |
 
 ## Decision log

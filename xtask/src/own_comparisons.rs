@@ -160,7 +160,7 @@ mod tests {
         ])
     }
 
-    /// spec 060 FR3, spec 004 FR6: a comparison is what a crate of a sub-project says it is, and the command line takes
+    /// spec 060 FR3, FR7, spec 004 FR6: a comparison is what a crate of a sub-project says it is, and the command line takes
     /// it without a list that names it.
     #[test]
     fn own_comparisons_are_found() {
@@ -179,7 +179,7 @@ mod tests {
         assert!(all(&tree(&MANIFEST.replace("seconds", "second"))).is_err());
     }
 
-    /// spec 060 FR3, spec 003 FR7: what a comparison names has to be there, and an input says who reads it.
+    /// spec 060 FR3, FR7, spec 003 FR7: what a comparison names has to be there, and an input says who reads it.
     #[test]
     fn what_a_comparison_names_is_there() {
         let messages = |external: &str| -> Vec<String> {

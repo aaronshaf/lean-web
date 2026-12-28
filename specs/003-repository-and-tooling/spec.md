@@ -130,7 +130,7 @@ lean-web/
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `the_layout_names_what_there_is` (every crate, library and file at the root); `review: layout` | unit, review |
-| FR2 | `xtask deps`; `the_graph_is_the_specs`, `imports_outside_the_graph_are_refused`, `modules_are_no_directories`, `tests_are_imported_by_nobody` | integration, unit |
+| FR2 | `xtask deps`; `the_graph_is_the_specs`, `sub_projects_import_what_the_spec_lists`, `imports_outside_the_graph_are_refused`, `modules_are_no_directories`, `tests_are_imported_by_nobody` | integration, unit |
 | FR3 | `TODO xtask full-check --cycle` builds with both toolchains | integration |
 | FR4 | `xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`); `external_code_is_refused` | integration, unit |
 | FR5 | `xtask pre-push` (checks `forbid(unsafe_code)` in every crate); `crates_forbid_unsafe_code`, `crates_from_outside_are_listed`; `TODO reference_programs_are_built` | integration, unit |

@@ -23,7 +23,7 @@ const GRAPH: &[(&str, &[&str])] = &[
     ("Raster", &[]),
     ("Wasm", &[]),
     ("Fonts", &["Unicode", "Compression", "Raster"]),
-    ("Codecs", &["Raster"]),
+    ("Codecs", &["Raster", "Compression"]),
     ("Images", &["Compression", "Raster", "Codecs"]),
     ("Shaders", &["Raster"]),
     ("Net", &["Compression", "Crypto"]),
@@ -275,7 +275,7 @@ mod tests {
             ("Raster", ""),
             ("Wasm", ""),
             ("Fonts", "Unicode Compression Raster"),
-            ("Codecs", "Raster"),
+            ("Codecs", "Raster Compression"),
             ("Images", "Compression Raster Codecs"),
             ("Shaders", "Raster"),
             ("Net", "Compression Crypto"),
@@ -300,6 +300,34 @@ mod tests {
             assert_eq!(allowed(library), may.split_whitespace().collect(), "for {library}");
         }
         assert_eq!(GRAPH.len(), 27);
+    }
+
+    /// spec 003 FR2, spec 060 FR9: what a sub-project may import is what the spec's list says, read from the spec: "`Fonts`:
+    /// `Unicode`, `Compression`, `Raster`."
+    #[test]
+    fn sub_projects_import_what_the_spec_lists() {
+        let path = Repo::find().unwrap().path("specs/003-repository-and-tooling/spec.md");
+        let spec = std::fs::read_to_string(path).unwrap();
+        let start = "  - The standalone sub-projects (spec 060): ";
+        let line = spec.lines().find_map(|line| line.strip_prefix(start)).unwrap();
+        let names = |text: &str| -> BTreeSet<String> {
+            text.split('`').skip(1).step_by(2).map(str::to_string).collect()
+        };
+        let mut listed = BTreeMap::new();
+        for sentence in line.split(". ") {
+            // The libraries before the colon, and what each of them may import.
+            let Some((libraries, may)) = sentence.split_once(": ") else { continue };
+            let may = if may.starts_with("none") { BTreeSet::new() } else { names(may) };
+            listed.extend(names(libraries).into_iter().map(|library| (library, may.clone())));
+        }
+        let standalone = GRAPH
+            .iter()
+            .filter(|(library, _)| *library != PROTOCOL && layout::source_directory(library) != "lean");
+        let graph: BTreeMap<String, BTreeSet<String>> = standalone
+            .map(|(library, may)| (library.to_string(), may.iter().map(|name| name.to_string()).collect()))
+            .collect();
+        assert_eq!(listed, graph);
+        assert_eq!(listed.len(), layout::SUB_PROJECTS.len());
     }
 
     /// spec 003 FR2, spec 005 FR3: no module has the name of a directory: `leanchecker` takes a name for the beginning of
