@@ -33,6 +33,10 @@ def unitsOfCodePoint (cp : Nat) : List Nat :=
 def unitsOfString (s : String) : List Nat :=
   s.toList.flatMap fun c => unitsOfCodePoint c.toNat
 
+/-- How many code units a run makes a sequence of at most: 2^28 - 1. The bits are one number, and compiled code ends when it shifts by
+2^32 bits or more. This is a limit of the representation, below those of the engines (`docs/open-points.md`, spec 011 FR8). -/
+def maxLength : Nat := 268435455
+
 /-- The packed form of a list of units, each cut to 16 bits. -/
 def packBits : List Nat → Nat
   | [] => 0

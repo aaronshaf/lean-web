@@ -334,9 +334,9 @@ def digits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) 
 def radixString (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.big a, .math (.int (.ofNat radix))] =>
-    pure (.str (M.strOfUnits (digitUnits radix (M.bigInt a).toNat))) σ
+    newString (digitUnits radix (M.bigInt a).toNat) σ
   | [.math (.int (.ofNat a)), .math (.int (.ofNat radix))] =>
-    pure (.str (M.strOfUnits (digitUnits radix a))) σ
+    newString (digitUnits radix a) σ
   | _ => badArgs σ
 
 /-- `Math.round20` for `q` × 10 ^ `e`: the power moves the digits and changes none of them. -/

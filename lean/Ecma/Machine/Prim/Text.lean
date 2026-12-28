@@ -29,24 +29,48 @@ def strOfPart (σ : M.Store) : Value M → Option M.Str
     | none => none
   | _ => none
 
+/-- How many code units it has. That is known before it is made. -/
+def partLength (σ : M.Store) : Value M → Nat
+  | .str s => M.strLength s
+  | .list r => M.length σ r
+  | _ => 1
+
 def stringLength (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.str s] => pure (nat (M.strLength s)) σ
   | _ => badArgs σ
 
-/-- The concatenation of `s` and the parts `args`. -/
-def concatParts (σ : M.Store) : M.Str → List (Value M) → Option M.Str
-  | s, [] => some s
-  | s, v :: args => match strOfPart σ v with
-    | some t => concatParts σ (M.strConcat s t) args
-    | none => none
+/-- The Strings that some parts are. -/
+def strsOfParts (σ : M.Store) : List (Value M) → Option (List M.Str)
+  | [] => some []
+  | v :: vs => match strOfPart σ v, strsOfParts σ vs with
+    | some s, some ss => some (s :: ss)
+    | _, _ => none
+
+/-- How many code units some parts have. -/
+def partsLength (σ : M.Store) : List (Value M) → Nat
+  | [] => 0
+  | v :: vs => Nat.add (partLength σ v) (partsLength σ vs)
+
+/-- Every String with the one after it. -/
+def inPairs : List M.Str → List M.Str
+  | s :: t :: ss => M.strConcat s t :: inPairs ss
+  | ss => ss
+
+/-- The Strings one after the other. They are put together in pairs, and those again: so a long one isn't copied for each that follows.
+`rounds` bounds how often. -/
+def concatAll : (rounds : Nat) → List M.Str → M.Str
+  | _, [] => M.strOfUnits []
+  | _, [s] => s
+  | 0, ss => ss.foldr M.strConcat (M.strOfUnits [])
+  | rounds + 1, ss => concatAll rounds (inPairs ss)
 
 def stringConcat (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match concatParts σ (M.strOfUnits []) args with
-  | some s => match Nat.ble (M.strLength s) M.limits.stringLength with
-    | true => pure (.str s) σ
-    | false => .fail (.limit n%"String length") σ
-  | none => badArgs σ
+  match tooLong M (partsLength σ args) with
+  | none => match strsOfParts σ args with
+    | some ss => pure (.str (concatAll 64 ss)) σ
+    | none => badArgs σ
+  | some why => .fail why σ
 
 /-- Whether `xs` comes before `ys` in lexicographic order, or is the same. -/
 def lexLe : List Nat → List Nat → Bool
@@ -78,23 +102,37 @@ def sortedStrings (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Va
     | none => badArgs σ
   | _ => badArgs σ
 
-/-- The Strings one after the other, with `separator` between them, after `s`. -/
-def joined (separator : M.Str) : (s : M.Str) → List (Value M) → Option M.Str
-  | s, [] => some s
-  | s, .str t :: vs => joined separator (M.strConcat (M.strConcat s separator) t) vs
-  | _, _ => none
+/-- The Strings that some values are. -/
+def strings? : List (Value M) → Option (List M.Str)
+  | [] => some []
+  | .str s :: vs => match strings? vs with
+    | some ss => some (s :: ss)
+    | none => none
+  | _ => none
+
+/-- The Strings with `separator` between them. -/
+def separated (separator : M.Str) : List M.Str → List M.Str
+  | s :: t :: ss => s :: separator :: separated separator (t :: ss)
+  | ss => ss
+
+/-- How many code units some Strings have. -/
+def lengthOfAll : List M.Str → Nat
+  | [] => 0
+  | s :: ss => Nat.add (M.strLength s) (lengthOfAll ss)
+
+/-- Strings one after the other. -/
+def joined (ss : List M.Str) (σ : M.Store) : Res M (Value M) :=
+  match tooLong M (lengthOfAll ss) with
+  | none => pure (.str (concatAll 64 ss)) σ
+  | some why => .fail why σ
 
 def join (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.list r, separator] =>
-    let all := match M.elems σ r, strOfPart σ separator with
-      | [], some _ => some (M.strOfUnits [])
-      | .str s :: vs, some separator => joined separator s vs
-      | _, _ => none
-    match all with
-    | some s => match Nat.ble (M.strLength s) M.limits.stringLength with
-      | true => pure (.str s) σ
-      | false => .fail (.limit n%"String length") σ
+  | [.list r, .str separator] => match strings? (M.elems σ r) with
+    | some ss => joined (separated separator ss) σ
+    | none => badArgs σ
+  | [.list r, .math (.int (.ofNat u))] => match strings? (M.elems σ r) with
+    | some ss => joined (separated (M.strOfUnits [u]) ss) σ
     | none => badArgs σ
   | _ => badArgs σ
 
@@ -131,9 +169,10 @@ def toString (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M
   match args with
   -- "the string in the “ControlEscape” column" of a table (§22.2.5.1.1)
   | [.text s] => pure (.str s) σ
-  | [v] => match strOfPart σ v with
-    | some s => pure (.str s) σ
-    | none => badArgs σ
+  | [v] => match tooLong M (partLength σ v), strOfPart σ v with
+    | none, some s => pure (.str s) σ
+    | some why, _ => .fail why σ
+    | none, none => badArgs σ
   | _ => badArgs σ
 
 /-- The code points a sequence of code units encodes: a leading surrogate followed by a trailing one is
@@ -329,7 +368,7 @@ def hexDigits (a : Nat) : (fuel n : Nat) → (rest : List Nat) → List Nat
 /-- A number in hexadecimal, as a String. -/
 def hexOf (a : Nat) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.math (.int (.ofNat n))] => pure (.str (M.strOfUnits (hexDigits a (log2 n + 1) n []))) σ
+  | [.math (.int (.ofNat n))] => newString (hexDigits a (log2 n + 1) n []) σ
   | _ => badArgs σ
 
 def uppercaseHex (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := hexOf 0x41 args σ
@@ -361,28 +400,30 @@ def longestPrefix (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Va
 
 /-! ### Repeating, replacing and comparing (§22.1.3) -/
 
-/-- `n` code units of `units`, `us` and then all of them again and again. -/
-def cycleFrom (units : List Nat) : (n : Nat) → (us : List Nat) → List Nat
-  | 0, _ => []
-  | n + 1, u :: us => u :: cycleFrom units n us
-  | n + 1, [] => match units with
-    | [] => []
-    | u :: us => u :: cycleFrom units n us
+/-- `s`, which has at most `n` code units, and itself again until there are `n`. `rounds` bounds how often. -/
+def repeated (n : Nat) : (rounds : Nat) → (s : M.Str) → M.Str
+  | 0, s => s
+  | rounds + 1, s => match Nat.blt (M.strLength s) n with
+    | true => repeated n rounds (M.strConcat s (M.strSub s 0 (n - M.strLength s)))
+    | false => s
 
+/-- "the String value consisting of repeated concatenations of" a String "truncated to length" `n` (§22.1.3.17.2). The empty one never
+gets that long. -/
 def cycle (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.str s, .math (.int (.ofNat n))] => match Nat.ble n M.limits.stringLength && Nat.ble n intervalLimit with
-    | true => pure (.str (M.strOfUnits (cycleFrom (M.strUnits s) n []))) σ
-    | false => .fail (.limit n%"String length") σ
+  | [.str s, .math (.int (.ofNat n))] => match tooLong M n, Nat.beq (M.strLength s) 0 && Nat.blt 0 n with
+    | none, false => pure (.str (repeated n (log2 n + 1) (M.strSub s 0 n))) σ
+    | none, true => badArgs σ
+    | some why, _ => .fail why σ
   | _ => badArgs σ
 
 def replaceAll (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.str s, .math (.int (.ofNat u)), .str t] =>
     let by_ := M.strUnits t
-    pure (.str (M.strOfUnits ((M.strUnits s).flatMap fun v => match Nat.beq u v with
+    newString ((M.strUnits s).flatMap fun v => match Nat.beq u v with
       | true => by_
-      | false => [v]))) σ
+      | false => [v]) σ
   | _ => badArgs σ
 
 def codeUnits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -430,7 +471,7 @@ def trim (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
     let cs := match Nat.beq w n%"start" with
       | true => cs
       | false => (trimStart spaces cs.reverse).reverse
-    pure (.str (M.strOfUnits (encode cs))) σ
+    newString (encode cs) σ
   | _ => badArgs σ
 
 /-- A sequence of code points from another one. -/
@@ -462,7 +503,7 @@ def normalize (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value 
   | [.str s, .str f] => match normalizationForm f with
     | some (compatibility, composed) =>
       let text := M.unicode.normalize compatibility composed (codePointsOf (M.strUnits s))
-      pure (.str (M.strOfUnits (encode text))) σ
+      newString (encode text) σ
     | none => badArgs σ
   | _ => badArgs σ
 

@@ -71,10 +71,9 @@ def nativeFunctionSource (_ : Env M) (args : List (Value M)) (σ : M.Store) : Re
   match args with
   | [.obj f] =>
     let name := match M.field σ f n%"InitialName" with
-      | .str s => s
-      | _ => M.strOfUnits []
-    pure (.str (M.strConcat (M.strConcat (M.strLit u%"function ") name)
-      (M.strConcat (M.strLit u%"()") (M.strLit M.nativeCode)))) σ
+      | .str s => M.strUnits s
+      | _ => []
+    newString ((u%"function ").units ++ name ++ (u%"()").units ++ M.nativeCode.units) σ
   | _ => badArgs σ
 
 /-- Every engine's is a comma, without a space, whatever the locale. -/

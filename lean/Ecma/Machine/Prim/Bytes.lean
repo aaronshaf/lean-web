@@ -180,7 +180,9 @@ def encode64 (url omitPadding : Bool) : List Nat → List Nat
 def base64 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [bytes, .str kind, .bool omitPadding] => match bytesOf σ bytes with
-    | some bs => pure (.text (M.strOfUnits (encode64 (M.strIs kind (M.strLit u%"base64url")) omitPadding bs))) σ
+    | some bs => match stringOf (encode64 (M.strIs kind (M.strLit u%"base64url")) omitPadding bs) with
+      | .ok s => pure (.text s) σ
+      | .error why => .fail why σ
     | none => badArgs σ
   | _ => badArgs σ
 

@@ -99,6 +99,26 @@ def badArgs {α : Type} (σ : M.Store) : Res M α := .fail (.stuck n%"argument t
 /-- A value and the same store. -/
 def pure (v : Value M) (σ : M.Store) : Res M (Value M) := .ok v σ
 
+/-- Why no String has `n` code units, if none has. The implementation has a limit; one that is within it can still be too long for the
+representation here, and that limit has a name of its own (spec 011 FR8). -/
+def tooLong (M : Model) (n : Nat) : Option Fault :=
+  match Nat.ble n M.limits.stringLength, Nat.ble n Utf16.maxLength with
+  | true, true => none
+  | false, _ => some (.limit n%"String length")
+  | true, false => some (.limit n%"representation of a String")
+
+/-- The String with some code units, unless they are too many. -/
+def stringOf (us : List Nat) : Except Fault M.Str :=
+  match tooLong M us.length with
+  | none => .ok (M.strOfUnits us)
+  | some why => .error why
+
+/-- The same, as what a primitive gives. -/
+def newString (us : List Nat) (σ : M.Store) : Res M (Value M) :=
+  match stringOf us with
+  | .ok s => .ok (.str s) σ
+  | .error why => .fail why σ
+
 /-- An integer, as a value. -/
 def int (n : Int) : Value M := .math (.int n)
 

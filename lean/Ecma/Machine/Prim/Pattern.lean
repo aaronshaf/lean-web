@@ -312,7 +312,7 @@ def escapePattern : List Nat → List Nat
 
 def escapedPattern (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.str p, .str _] => pure (.str (M.strOfUnits (escapePattern (M.strUnits p)))) σ
+  | [.str p, .str _] => newString (escapePattern (M.strUnits p)) σ
   | _ => badArgs σ
 
 /-- spec 012 FR8: what V8 answers for these patterns. -/

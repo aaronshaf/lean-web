@@ -63,7 +63,8 @@ theorem compares :
 /-- spec 011 FR2 (§22.1.3.17.2): a String that is repeated and cut off, and no memory for one that no run has room for. -/
 theorem repeats :
     given .cycle [str u%"xyz", .val (.math (.int 5))] = result u%"xyzxy" ∧ given .cycle [str u%"", .val (.math (.int 0))] = result u%"" ∧
-    given .cycle [str u%"a", .val (.math (.int (2 ^ 28)))] = .fault (.limit n%"String length") := by
+    given .cycle [str u%"a", .val (.math (.int (2 ^ 28)))] = .fault (.limit n%"representation of a String") ∧
+    given .cycle [str u%"a", .val (.math (.int (2 ^ 30)))] = .fault (.limit n%"String length") := by
   decide +kernel
 
 end EcmaEngine.TextTest
