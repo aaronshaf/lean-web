@@ -18,7 +18,10 @@ checks = ["rust"]
 
 # Data that the tools and their tests read.
 [[rule]]
-paths = ["external.toml", "versions.toml", "xtask/landing.toml", "xtask/lean/**", "tests/expectations/**"]
+paths = [
+  "external.toml", "versions.toml", "xtask/landing.toml", "xtask/public.toml", "xtask/lean/**",
+  "tests/expectations/**",
+]
 checks = ["rust"]
 
 # What generates Lean, and the versions of what it reads.

@@ -2,9 +2,11 @@
 //! spec 003 FR9). What is private is a list kept outside the repository; without it the check
 //! refuses to run rather than pass.
 
+use std::collections::BTreeMap;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::diff;
@@ -26,13 +28,63 @@ struct Entry {
 }
 
 impl Entry {
-    fn is_in(&self, lowercase: &str) -> bool {
-        lowercase.match_indices(&self.text).any(|(at, found)| {
-            let before = lowercase[..at].chars().next_back();
-            let after = lowercase[at + found.len()..].chars().next();
+    /// Where it matches in a lowercase text; matches can overlap.
+    fn matches<'a>(&'a self, lowercase: &'a str) -> impl Iterator<Item = Range<usize>> + 'a {
+        let mut from = 0;
+        let all = std::iter::from_fn(move || {
+            let at = from + lowercase[from..].find(&self.text)?;
+            from = at + lowercase[at..].chars().next().map_or(1, char::len_utf8);
+            Some(at..at + self.text.len())
+        });
+        all.filter(|place| {
+            let before = lowercase[..place.start].chars().next_back();
+            let after = lowercase[place.end..].chars().next();
             !self.whole_word || ![before, after].into_iter().flatten().any(char::is_alphanumeric)
         })
     }
+}
+
+/// The strings that are public although an entry matches in them, each with why. It is committed, so
+/// everyone sees what it lets pass.
+const PUBLIC: &str = "xtask/public.toml";
+
+fn read_public(text: &str, entries: &[Entry]) -> Result<Vec<String>> {
+    let strings: BTreeMap<String, String> = toml::from_str(text)?;
+    for (string, why) in &strings {
+        ensure!(!why.trim().is_empty(), "`{string}` has no reason");
+        let lowercase = string.to_lowercase();
+        for entry in entries {
+            // Around the entry there has to be something that says which use of it is public.
+            let mut rest = lowercase.clone();
+            for place in entry.matches(&lowercase) {
+                rest.replace_range(place.clone(), &" ".repeat(place.len()));
+            }
+            let more = rest.chars().any(char::is_alphanumeric);
+            ensure!(more, "`{string}` is what line {} of the private list keeps out", entry.line);
+        }
+    }
+    Ok(strings.into_keys().collect())
+}
+
+/// Where a public string stands by itself in a text, as places in the lowercase of the text.
+fn places(public: &str, text: &str) -> Vec<Range<usize>> {
+    let alone = text.match_indices(public).filter(|(at, found)| stands_alone(text, *at..at + found.len()));
+    alone
+        .map(|(at, found)| {
+            let start = text[..at].to_lowercase().len();
+            start..start + found.to_lowercase().len()
+        })
+        .collect()
+}
+
+/// Whether nothing around a place continues the name or the address in it: `a/b` does not stand by
+/// itself in `a/b-c`, `a/b/c` or `x.a/b`. It may end a sentence.
+fn stands_alone(text: &str, place: Range<usize>) -> bool {
+    let continues = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '%');
+    let before = text[..place.start].chars().next_back();
+    let mut after = text[place.end..].chars();
+    let next = after.next().filter(|c| !matches!(c, '.' | '/')).or_else(|| after.next());
+    !before.is_some_and(|c| continues(c) || c == '.') && !next.is_some_and(continues)
 }
 
 pub fn public_check(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -52,9 +104,14 @@ pub fn check_since(repo: &Repo, base: &str) -> Result<Verdict> {
 fn check_commits(repo: &Repo, range: &str) -> Result<Verdict> {
     let list = std::env::var_os(LIST_VARIABLE).map(PathBuf::from);
     let entries = read_list(repo, list.as_deref())?;
+    let public = std::fs::read_to_string(repo.path(PUBLIC)).with_context(|| format!("reading {PUBLIC}"))?;
+    let public = read_public(&public, &entries).with_context(|| format!("reading {PUBLIC}"))?;
     let texts = published(repo, range)?;
-    let mut findings = check(&entries, &texts);
+    let (mut findings, passed) = check(&entries, &public, &texts);
     let verdict = tree::report("public-check", &mut findings);
+    for (string, count) in passed {
+        println!("public-check: {count} matches are in `{string}`, which {PUBLIC} says is public");
+    }
     println!(
         "public-check: {} added lines, names and messages of {range} against {} entries",
         texts.len(),
@@ -131,16 +188,31 @@ fn published(repo: &Repo, range: &str) -> Result<Vec<(String, usize, String)>> {
     Ok(texts)
 }
 
-fn check(entries: &[Entry], texts: &[(String, usize, String)]) -> Vec<Finding> {
+/// The matches of the entries, and how many are inside each public string.
+fn check<'a>(
+    entries: &[Entry],
+    public: &'a [String],
+    texts: &[(String, usize, String)],
+) -> (Vec<Finding>, BTreeMap<&'a str, usize>) {
     let mut findings = Vec::new();
+    let mut passed: BTreeMap<&str, usize> = BTreeMap::new();
     for (path, line, text) in texts {
-        let text = text.to_lowercase();
-        for entry in entries.iter().filter(|e| e.is_in(&text)) {
-            let message = format!("contains the entry on line {} of the private list", entry.line);
-            findings.push(Finding::new(path, *line, message));
+        let lowercase = text.to_lowercase();
+        for entry in entries {
+            for found in entry.matches(&lowercase) {
+                let holds = |place: &Range<usize>| place.start <= found.start && found.end <= place.end;
+                match public.iter().find(|string| places(string, text).iter().any(holds)) {
+                    Some(string) => *passed.entry(string).or_default() += 1,
+                    None => {
+                        let message =
+                            format!("contains the entry on line {} of the private list", entry.line);
+                        findings.push(Finding::new(path, *line, message));
+                    }
+                }
+            }
         }
     }
-    findings
+    (findings, passed)
 }
 
 #[cfg(test)]
@@ -158,7 +230,8 @@ mod tests {
     #[test]
     fn public_check_refuses_listed_words() {
         let entries = parse_list(LIST);
-        let found = check(&entries, &lines("fine\nat secret-HOST-12.example\nabcd, xabc\nuse ABC.\n"));
+        let (found, _) =
+            check(&entries, &[], &lines("fine\nat secret-HOST-12.example\nabcd, xabc\nuse ABC.\n"));
         let found: Vec<String> = found.iter().map(Finding::to_string).collect();
         assert_eq!(
             found,
@@ -167,6 +240,57 @@ mod tests {
                 "file:4: contains the entry on line 4 of the private list",
             ]
         );
+    }
+
+    /// spec 003 FR9: a public string lets pass the matches inside it, when it is written exactly so and
+    /// stands by itself. It hides nothing else: not what goes on from it, not what is beside it.
+    #[test]
+    fn public_strings_let_only_themselves_pass() {
+        let entries = parse_list("acme\nacme/app-inner\n<lab>\n");
+        let public = read_public("\"host.example/acme/app\" = \"the public app\"", &entries).unwrap();
+        for (line, found, passed) in [
+            ("git = \"https://host.example/acme/app\"", 0, 1),
+            ("see host.example/acme/app.", 0, 1),
+            ("(host.example/acme/app/)", 0, 1),
+            ("İ host.example/acme/app, İ", 0, 1),
+            // Another project, a file of it, another host, another way to write it.
+            ("host.example/acme/app-inner", 2, 0),
+            ("host.example/acme/app_2", 1, 0),
+            ("host.example/acme/app/secret", 1, 0),
+            ("host.example/acme/app.secret", 1, 0),
+            ("host.example/acme/app%2Dinner", 1, 0),
+            ("my.host.example/acme/app", 1, 0),
+            ("host.example/Acme/app", 1, 0),
+            // What is beside it.
+            ("host.example/acme/app at acme", 1, 1),
+            ("acme host.example/acme/app lab", 2, 1),
+            ("nothing", 0, 0),
+        ] {
+            let (findings, through) = check(&entries, &public, &lines(line));
+            assert_eq!((findings.len(), through.values().sum::<usize>()), (found, passed), "in `{line}`");
+        }
+    }
+
+    /// spec 003 FR9: a public string has a reason, and cannot be an entry of the list itself, which it
+    /// would switch off.
+    #[test]
+    fn public_strings_switch_no_entry_off() {
+        let entries = parse_list("acme\n<lab>\nsecret-host\n");
+        for (text, refused) in [
+            ("\"host.example/acme/app\" = \"the public app\"", false),
+            ("\"the lab book\" = \"a title\"", false),
+            ("\"host.example/acme/app\" = \" \"", true),
+            ("\"acme\" = \"we like it\"", true),
+            ("\" (ACME)/ \" = \"we like it\"", true),
+            ("\"acme-acme\" = \"we like it\"", true),
+            ("\"Lab\" = \"we like it\"", true),
+            ("\"secret-host\" = \"we like it\"", true),
+            ("host.example/acme/app", true),
+        ] {
+            assert_eq!(read_public(text, &entries).is_err(), refused, "{text}");
+        }
+        let repo = Repo::find().unwrap();
+        read_public(&std::fs::read_to_string(repo.path(PUBLIC)).unwrap(), &entries).unwrap();
     }
 
     /// A git repository of its own, removed at the end.
@@ -206,10 +330,8 @@ mod tests {
 
         fn found(&self, range: &str) -> Vec<String> {
             let texts = published(&self.0, range).unwrap();
-            check(&parse_list("secret-host"), &texts)
-                .iter()
-                .map(|f| format!("{}:{}", f.path, f.line))
-                .collect()
+            let (findings, _) = check(&parse_list("secret-host"), &[], &texts);
+            findings.iter().map(|f| format!("{}:{}", f.path, f.line)).collect()
         }
     }
 

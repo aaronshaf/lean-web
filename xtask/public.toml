@@ -1,0 +1,7 @@
+# Strings that are public although an entry of the private word list matches in them (spec 003 FR9),
+# each with why: `"<string>" = "<reason>"`, one per line. `cargo xtask public-check` lets a match pass
+# only when it is inside one of these, written exactly so and standing by itself: the entry stays in
+# force everywhere else, `a/b` does not let `a/b-c` or `a/b/c` pass, and a string that is no more than
+# an entry of the list is refused.
+
+"github.com/facebook/react" = "React's repository before it moved to github.com/react/react; external.toml named it in the commit that pinned React (spec 003 FR7)"
