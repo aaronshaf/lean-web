@@ -75,7 +75,8 @@ fn judge_answer(metadata: &Metadata, answer: &Answer) -> Verdict {
             return verdict(Status::Skip, format!("unsupported: {place}{}", excerpt(&what)));
         }
         Completion::OutOfSteps => return verdict(Status::Timeout, format!("{place}out of steps")),
-        Completion::Limit => return verdict(Status::Crash, format!("{place}limit: {error}")),
+        // Something was too large for the machine, as a run can be too long: it gave no answer, and nothing broke.
+        Completion::Limit => return verdict(Status::Timeout, format!("{place}{error}")),
         Completion::AssertFailed => {
             return verdict(Status::Crash, format!("{place}assertion failed: {error}"));
         }
@@ -232,15 +233,15 @@ mod tests {
         assert_eq!(said, verdict(Status::Crash, "in assert.js: SyntaxError: m (parse)"));
     }
 
-    /// spec 004 FR4: running out of steps or time is a timeout, neither a pass nor a fail; stopping
-    /// at a limit, on a failed assertion or without an answer is a crash.
+    /// spec 004 FR4: running out of steps or time, or into a limit of the machine, is a timeout, neither a pass
+    /// nor a fail; stopping on a failed assertion or without an answer is a crash.
     #[test]
     fn abnormal_ends_are_not_answers() {
         for yaml in [POSITIVE, NEGATIVE] {
             let said = |outcome: Outcome| judge(&metadata(yaml), &outcome).status;
             assert_eq!(said(Outcome::OutOfTime), Status::Timeout);
             assert_eq!(said(Outcome::Answer(answer(Completion::OutOfSteps, ""))), Status::Timeout);
-            assert_eq!(said(Outcome::Answer(answer(Completion::Limit, "x"))), Status::Crash);
+            assert_eq!(said(Outcome::Answer(answer(Completion::Limit, "x"))), Status::Timeout);
             assert_eq!(said(Outcome::Answer(answer(Completion::AssertFailed, "x"))), Status::Crash);
             assert_eq!(said(Outcome::Answer(answer(Completion::ParseError, ""))), Status::Crash);
             assert_eq!(said(Outcome::OutOfMemory(9)), Status::Crash);

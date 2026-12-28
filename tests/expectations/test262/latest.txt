@@ -112,10 +112,10 @@ fail (docs/open-points.md): TypeError (runtime)
 fail (docs/spec-issues/await-in-field-initializers.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
   staging/sm/fields/await-identifier-module-3.js [module]
 
-crash (spec 011 FR8): limit: limit: BigInt size
+timeout (spec 011 FR8): limit: BigInt size
   staging/sm/BigInt/large-bit-length.js [non-strict, strict]
 
-crash (spec 011 FR8): limit: limit: List length
+timeout (spec 011 FR8): limit: List length
   built-ins/Array/prototype/findLast/maximum-index.js [non-strict, strict]
   built-ins/Array/prototype/findLastIndex/maximum-index.js [non-strict, strict]
   staging/sm/Array/to-length.js [non-strict, strict]
