@@ -174,6 +174,24 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-errors-of-annex-b.js`. We found no test262 test for it.
 
+### `with` and `filter` of BigInts can throw at the end (ES2026 §23.2.3.36, step 12.d, and §23.2.3.10, step 11.a)
+
+- **The reference**: both steps assert that storing an element can not throw. When the arguments of `with`, or the function given to `filter`, make the array shorter, an element that is gone is *undefined*, which is no BigInt. A run stops at the assertion.
+- **Here** ([elements-that-are-gone](docs/spec-issues/elements-that-are-gone.md)): the steps let the *TypeError* through, as the standard has them since October 2026.
+- **Why**: the assertion is false.
+- **All three engines** throw the *TypeError* for `with`. For `filter` V8 and SpiderMonkey do, and JavaScriptCore is the next entry.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/bigints-that-are-gone.js`; test262: the 8 runs of `callbackfn-shrink-kept-undefined.js` and `callbackfn-detachbuffer-kept-undefined.js` in `built-ins/TypedArray/prototype/filter/BigInt`, and of `index-coercion-shrinks.js` and `value-coercion-shrinks.js` in `with/BigInt`, stop at the assertion without the correction and pass with it.
+
+### `filter` keeps 0 for a BigInt that is gone, by profile (ES2026 §23.2.3.10, step 8.d.i)
+
+- **The reference**: an element that is gone when `filter` reads it is *undefined*, and storing it in an array of BigInts throws a *TypeError*.
+- **Here** ([filter-keeps-zero](docs/spec-issues/filter-keeps-zero.md)): with the profile `javascriptcore`, `0n` is stored. The other profiles follow the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines** JavaScriptCore stores `0n`. V8 and SpiderMonkey throw, and test262 asserts it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/bigints-that-are-gone.js`.
+
 ### `Atomics.wait` says that the time is up (ES2026 §25.4.3.11, step 8)
 
 - **The reference**: an agent that waits wakes because of a notification or because the time is up, and no step tells the two apart. `Atomics.wait` returns *"ok"* either way, and the agent stays in the list of those that wait.

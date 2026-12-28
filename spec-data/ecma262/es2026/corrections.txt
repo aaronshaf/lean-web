@@ -232,6 +232,28 @@ correction control-letter-in-a-range
     rule ClassEscape :: `c` ClassControlLetter
       return false
 
+correction elements-that-are-gone
+  in sec-%typedarray%.prototype.with %TypedArray%.prototype.with
+  step 12.4
+    perform ! Set(A, Pk, fromValue, true)
+  becomes
+    perform ? Set(A, Pk, fromValue, true)
+
+correction elements-that-are-gone
+  in sec-%typedarray%.prototype.filter %TypedArray%.prototype.filter
+  step 11.1
+    perform ! Set(A, ! ToString(#toNumber(n)), e, true)
+  becomes
+    perform ? Set(A, ! ToString(#toNumber(n)), e, true)
+
+correction filter-keeps-zero
+  in sec-%typedarray%.prototype.filter %TypedArray%.prototype.filter
+  step 8.4.1
+    #append(kValue, kept)
+  becomes
+    if #has(~filter-keeps-zero~) and kValue is undefined and O.[[ContentType]] is ~bigint~ then #append(0ℤ, kept)
+    else #append(kValue, kept)
+
 correction atomics-wait-timeout
   in sec-suspendthisagent SuspendThisAgent
   step 8

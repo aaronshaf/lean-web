@@ -88,7 +88,7 @@ def javascriptcore : Profile where
     callDepth := 10000, tailCalls := true, stringLength := 2147483647, bigIntBits := 1048576
     dataBlockBytes := 140737488355328 }
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize"]
+  corrections := [n%"atomics-error-after-a-resize", n%"filter-keeps-zero"]
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown

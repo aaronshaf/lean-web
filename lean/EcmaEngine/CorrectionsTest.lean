@@ -131,4 +131,51 @@ theorem elements_have_all_their_bytes :
     revalidate 15 (num 4) = .replicate 5 (.throws .typeError) := by
   kernel_decides
 
+/-! ## What the steps call -/
+
+/-- An operation that gives a value. -/
+def gives (id : Name) (params : List Name) (e : Expr) : Alg := alg id params [.return_ 1 e]
+
+/-- An operation that can throw: the value is an exception, or what it gives. -/
+def completes (id : Name) (params : List Name) (e : Expr) : Alg := { gives id params e with completion := true }
+
+/-- A call of a built-in function, for an object with these slots as the *this* value. -/
+def calls (behaviour : Name) (slots : List (Name × Expr)) (args : List Expr) : Alg :=
+  main (object n%"O" slots ++ [.let_ 1 n%"F" (.prim .newBuiltinFunction [.lit (.algorithm behaviour), .list []])])
+    (.prim .evaluateBuiltin [var n%"F", var n%"O", .list args, none_])
+
+def field (x f : Name) : Expr := .field (var x) f
+
+/-! ## TypedArrays that became shorter -/
+
+/-- An array of BigInts whose elements are gone after its length was read, and `Set`, which throws what it should store. -/
+def gone : List Alg := [
+  completes n%"ValidateTypedArray" [n%"O", n%"order"] (var n%"O"),
+  gives n%"TypedArrayLength" [n%"taRecord"] (field n%"taRecord" n%"Length"),
+  completes n%"ToIntegerOrInfinity" [n%"argument"] (.prim .toMath [var n%"argument"]),
+  completes n%"ToBigInt" [n%"argument"] (var n%"argument"),
+  gives n%"IsValidIntegerIndex" [n%"O", n%"index"] (.lit (.bool true)),
+  completes n%"TypedArrayCreateSameType" [n%"exemplar", n%"length"] (var n%"exemplar"),
+  completes n%"TypedArraySpeciesCreate" [n%"exemplar", n%"argumentList"] (var n%"exemplar"),
+  completes n%"ToString" [n%"argument"] (var n%"argument"),
+  completes n%"Get" [n%"O", n%"P"] none_,
+  completes n%"Set" [n%"O", n%"P", n%"V", n%"Throw"] (.call n%"ThrowCompletion" [var n%"V"]),
+  gives n%"IsCallable" [n%"argument"] (.lit (.bool true)),
+  completes n%"Call" [n%"F", n%"V", n%"argumentsList"] (.lit (.bool true)),
+  gives n%"ToBoolean" [n%"argument"] (var n%"argument")]
+
+def slots : List (Name × Expr) := [(n%"Length", num 2), (n%"ContentType", .lit (.enum n%"bigint"))]
+
+/-- spec 010 FR7 (§23.2.3.36, step 12.d; §23.2.3.10, step 11.a; `elements-that-are-gone`, `filter-keeps-zero`): `with(1, 5n)` and
+`filter` store *undefined* for an element that is gone, which is no BigInt, so storing it throws, and the program gets the
+exception. As ES2026 writes these steps, the run stops at an assertion. JavaScriptCore's `filter` stores 0 there. -/
+theorem elements_that_are_gone :
+    byProfile (Ecma.Gen.Es2026.«%TypedArray.prototype.with%» :: gone)
+      (calls n%"%TypedArray.prototype.with%" slots [.lit (.number (.rational 1 1)), .lit (.bigint 5)]) =
+        .replicate 5 (.throws .undefined) ∧
+    byProfile (Ecma.Gen.Es2026.«%TypedArray.prototype.filter%» :: gone)
+      (calls n%"%TypedArray.prototype.filter%" slots [none_, none_]) =
+        [.throws .undefined, .throws .undefined, .throws (.bigint 0), .throws .undefined, .throws .undefined] := by
+  kernel_decides
+
 end EcmaEngine.CorrectionsTest
