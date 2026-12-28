@@ -11,7 +11,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 ## Terms
 
 - **Suite**: an upstream test collection run by `cargo xtask conformance` (test262, WPT, Node's tests, TypeScript's emit baselines, React's tests, the npm corpus).
-- **Status** of one test: `pass`, `fail` (a wrong answer: the test ran and its assertion or expected outcome did not hold), `timeout`, `crash` (the runner or the semantics stopped abnormally), `skip(reason)` (not run, with a reason from the suite's skip list).
+- **Status** of one test: `pass`, `fail` (a wrong answer: the test ran and its assertion or expected outcome did not hold), `timeout`, `crash` (the runner or the semantics stopped abnormally), `skip(reason)` (not run, with a reason from the suite's skip list, or `unsupported: <what>` when the test needs something the semantics does not implement yet: FR17).
 - **Expectations file**: per suite, the committed list of tests that are not `pass`, each with its status and reason. A run is green when its results equal the expectations except for tests that newly pass.
 - **Differential run**: the same generated program run on the semantics and on real engines, observations compared (spec 001 FR3).
 - **Landing check, cycle, release check**: the three cadences of FR10.
@@ -41,6 +41,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 - **FR14 — The scoreboard.** `cargo xtask conformance --report` MUST produce per suite: counts per status, the change since the last release, and the slowest tests. `README.md` quotes only numbers from a published release.
 - **FR15 — Suites per version.** Every suite MUST run against the versions its version set names: test262 against the edition, WPT against the standards' versions, Node's tests from the Node release, React's tests from the React release, TypeScript's baselines from the TypeScript release; the scoreboard (FR14) MUST report per version set.
 - **FR16 — Suites without releases.** test262 and WPT have no releases: a version set pins each to the newest commit on the day it is made. Tests of features outside the version set's edition or standards' versions MUST be skipped through the suite's own metadata where it has it (test262's `features`), and otherwise listed in the expectations file with the reason `after <version>`.
+- **FR17 — Unsupported is never an answer.** When a run reaches a construct, algorithm or host operation the semantics does not implement yet, the runner MUST stop with the completion `unsupported` and say what is missing; the suite runner MUST report the test as `skip(unsupported: <what>)`, never as a pass or a fail, and list it in the expectations file. A construct outside what the parser implements MUST NOT come out as a syntax error, so that a negative test can never pass for the wrong reason.
 
 ## Verification plan
 
@@ -62,6 +63,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR14 | `TODO xtask conformance --report` | integration |
 | FR15 | `TODO xtask conformance --versions <set>`, for every listed set | conformance |
 | FR16 | `TODO test262_features_skipped_by_edition`; `review: reasons in expectations files` | unit, review |
+| FR17 | `TODO unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip) | unit |
 
 ## Decision log
 

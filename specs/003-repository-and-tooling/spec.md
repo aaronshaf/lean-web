@@ -13,11 +13,14 @@ Where everything lives, how it builds, and the one command line (`cargo xtask`) 
 ```
 slean-typescript/
   README.md  AGENTS.md  DIFFERENCES.md  LICENSE
+  Cargo.toml  Cargo.lock  rust-toolchain.toml  rustfmt.toml  .cargo/config.toml
+                                 the Rust workspace and the `cargo xtask` alias (FR5, FR6)
   specs/                         the specs (this directory's README explains them)
   docs/                          explanations, prior art, spec issues found (docs/spec-issues/)
   external.toml                  every upstream input and its versions, each pinned (FR7)
   versions.toml                  version sets: one version of each input; `latest` is the default (FR12)
-  lakefile.toml  lean-toolchain  the Lean workspace (FR3)
+  lakefile.toml  lake-manifest.json  lean-toolchain
+                                 the Lean workspace, with no packages (FR3, FR4)
   lean/
     Ecma/                        L0 language: notation, the transcription's generated code (Gen/),
                                  abstract model and laws, machine, lowering (spec 010, 011)
@@ -36,6 +39,8 @@ slean-typescript/
     React/                       React facts and their proofs (spec 053)
     Run/                         command-line entry points of the Lean side (runner, checker)
   crates/                        the Rust workspace (FR5)
+    versions/                    reads external.toml and versions.toml: which version of each input a
+                                 set names, and where it is (FR7, FR12)
     front/                       the TypeScript front end (spec 040)
     notation/                    transcription tools: spec text ↔ notation, generation of Lean (spec 010)
     conformance/                 test262, WPT, Node, TypeScript-emit and React runners (spec 004)
@@ -64,7 +69,7 @@ slean-typescript/
   - `Effects`: `Logic` and below. `React`: `Effects`, `Models` and below.
   - `Run`: any library.
 - **FR3 — Lean version.** The workspace MUST pin the latest published stable Lean release in `lean-toolchain` and build with it, and also with slean's toolchain for that release once slean supports it; both are part of the cycle on `main` (spec 004 FR10). Moving to a new release is one commit that moves everything.
-- **FR4 — Only Lean's own library (DEC-4).** Every Lean library MUST use only what ships with the pinned Lean toolchain: `Init` (imported by default), `Std`, and `Lean` (only in tactic and code-generation modules). There MUST NOT be any Lake package dependency (no Mathlib, Batteries, Aesop or any other package): `lake-manifest.json` lists no packages.
+- **FR4 — Only Lean's own library (DEC-4).** Every Lean library MUST use only what ships with the pinned Lean toolchain: `Init` (imported by default), `Std`, and `Lean` (only in modules under a `Meta/` or `Tactic/` directory, for tactics and code generation). There MUST NOT be any Lake package dependency (no Mathlib, Batteries, Aesop or any other package): `lake-manifest.json` lists no packages.
 - **FR5 — Rust workspace.** Tools MUST be crates in one Cargo workspace with a pinned toolchain (`rust-toolchain.toml`) and `Cargo.lock` committed. `#![forbid(unsafe_code)]` in every crate.
 - **FR6 — `cargo xtask` is the one command line.** It MUST provide at least:
   - `spec-check` (specs/README.md), `deps` (FR2), `public-check` (FR9);
