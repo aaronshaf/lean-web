@@ -8,7 +8,7 @@ Your code, React and the browser or Node APIs it calls run on a formal semantics
 - **prove**: show that a rule holds for every input, every state and every order of events, checked by Lean's kernel;
 - **check browsers**: run pages in Chromium, Firefox and WebKit and check what they do, down to pixels, audio samples and network bytes, against what the standards allow ([spec 004](specs/004-testing-and-conformance/spec.md) FR19). The whole stack under the browser (fonts, images, shaders, codecs, protocols) is formalized as sub-projects that stand alone, each in its folder under `subprojects/` ([spec 060](specs/060-sub-projects/spec.md)).
 
-The example this project is built around: *after a click on this button, nothing makes a network request because of that click*, for a React app, for every state it can reach.
+The example this project is built around: *after a click on this button, nothing makes a network request because of that click*, for every state an app can reach. It comes last: first the entire browser and the stack under it are complete in Lean, then the example is proved for a TypeScript app, and then for a React app ([spec 001](specs/001-architecture/spec.md) FR10).
 
 **Status: being built; nothing runs yet.** Work started on Dec 28 2026 with milestone M1, the walking skeleton ([spec 006](specs/006-milestones-and-lanes/spec.md)). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
 
