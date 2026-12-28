@@ -25,7 +25,7 @@ theorem semicolons_never_inserted :
       [.never, .free, .never, .free, .never, .free, .never, .free] := by
   decide +kernel
 
-/-- spec 015 FR1, FR9: the parser knows every goal symbol that the program parses with, so no run stops because one
+/-- spec 015 FR1, FR9, FR11: the parser knows every goal symbol that the program parses with, so no run stops because one
 of them is not compiled. -/
 theorem goals_known : Goals.All edition.knows Ecma.Gen.Es2026.program :=
   .of_halves (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)

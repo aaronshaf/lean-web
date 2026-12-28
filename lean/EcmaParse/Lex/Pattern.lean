@@ -401,7 +401,7 @@ theorem askedFor_eq {mask m : Nat} {gs : List Lexer.Asked}
     (h : (P.asked.find? fun x => Nat.beq x.1 mask) = some (m, gs)) : P.askedFor mask = Lexer.names gs := by
   simp only [askedFor, h]
 
-/-- What the parser returns is a parse tree of the pattern, and the only one with that number of groups. -/
+/-- spec 015 FR9: what the parser returns is a parse tree of the pattern, and the only one with that number of groups. -/
 theorem sound (ok : P.Ok G) {mask : Nat} {cs : List Ch} {t : Raw} (h : P.parse mask cs = some (.ok (some t))) :
     IsPattern G P.lexer.U P.groups (P.askedFor mask) mask cs t ∧
       ∀ t', IsPattern G P.lexer.U P.groups (P.askedFor mask) mask cs t' →
@@ -443,7 +443,7 @@ theorem sound (ok : P.Ok G) {mask : Nat} {cs : List Ch} {t : Raw} (h : P.parse m
     · split at h <;> cases h
     · rename_i hn _; exact absurd h (hn t)
 
-/-- When the parser refuses a pattern, it has no parse tree. -/
+/-- spec 015 FR9: when the parser refuses a pattern, it has no parse tree. -/
 theorem refuses (ok : P.Ok G) {mask : Nat} {cs : List Ch}
     (h : P.parse mask cs = some (.ok none)) (t : Raw) :
     ¬ IsPattern G P.lexer.U P.groups (P.askedFor mask) mask cs t := by

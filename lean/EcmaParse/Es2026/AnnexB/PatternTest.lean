@@ -21,7 +21,7 @@ def matched (mask : Nat) (nts : List Name) (src : Utf16) : Option (List Name) :=
   | .error (.syntaxError _) => none
   | .error _ => some [0]
 
-/-- spec 015 FR9: “each alternative is considered only if previous production alternatives do not match” (§B.1.2).
+/-- spec 015 FR1, FR9: “each alternative is considered only if previous production alternatives do not match” (§B.1.2).
 `\b` is an assertion and never the letter, so nothing repeats it; a quantifier belongs to what is before it; braces
 are text where they cannot repeat anything, but not when they look like a quantifier; an escape is the longest one
 that there is; and `\c` without a letter is a `\`. -/

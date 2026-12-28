@@ -647,7 +647,7 @@ theorem nodeTo_good (ok : P.Ok G) (ro : Ro.Ok G)
 end walk
 end Ranges
 
-/-- Every Parse Node that the parser returns, those that others cover included, has the range of the source
+/-- spec 015 FR8: every Parse Node that the parser returns, those that others cover included, has the range of the source
 text it matches, in code units (§5.2.2), and the terminals follow one another in the source. -/
 theorem Parse.ranged {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (ro : Ro.Ok G) {nt : Name}
     {mask : Nat} {strict : Bool} {us : List Nat} (hus : ∀ u ∈ us, u ≤ 0xFFFF) {n : ParseNode}
@@ -676,7 +676,7 @@ theorem Parse.ranged {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (ro : R
       simp only [Ranges.offset, List.take_length]; exact stop
     · cases h
 
-/-- The code units in the range of a token of the source are its text, encoded in UTF-16. -/
+/-- spec 015 FR8: the code units in the range of a token of the source are its text, encoded in UTF-16. -/
 theorem Parse.texts {G : Prods} {U : Unicode} {nt : Name} {mask : Nat} {us : List Nat}
     (hus : ∀ u ∈ us, u ≤ 0xFFFF) {ts : List Token} {t : Raw} (h : IsParse G U nt mask (decode 0 us) ts t)
     {j : Nat} {s : List Ch} {n : Nat} (hj : ts[j]? = some (.source s n)) :

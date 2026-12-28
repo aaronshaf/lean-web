@@ -67,7 +67,7 @@ def found (s : Utf16) : Option (List Name) :=
   | some (.ok none) => some []
   | _ => none
 
-/-- spec 015 FR9: “each alternative is considered only if previous production alternatives do not match” (§B.1.2),
+/-- spec 015 FR1, FR9: “each alternative is considered only if previous production alternatives do not match” (§B.1.2),
 at every place of a text and at every depth; without that the grammar is ambiguous. -/
 theorem order_cases :
     found u%"ab" = some [n%"Item.1"] ∧

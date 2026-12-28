@@ -19,7 +19,7 @@ theorem semicolons_never_inserted :
         semicolonsOf Ecma.Gen.Es2026.productions nt)) = true := by
   decide +kernel
 
-/-- spec 015 FR1, FR9: the parser knows every goal symbol that the program parses with, so no run stops because one
+/-- spec 015 FR1, FR9, FR11: the parser knows every goal symbol that the program parses with, so no run stops because one
 of them is not compiled. -/
 theorem goals_known : Goals.All edition.knows Ecma.Gen.Es2026.AnnexB.program :=
   .of_halves (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)

@@ -52,7 +52,7 @@ def spans (nt : Name) (src : Utf16) : Option (List (Nat × Nat × Bool)) :=
       if Nat.beq n.nonterminal nt then [(n.start, n.stop, n.strict)] else []) n
   | .error _ => none
 
-/-- spec 015 FR1: a hashbang comment comes before the first token, for a lookahead restriction at the
+/-- spec 015 FR1, FR10: a hashbang comment comes before the first token, for a lookahead restriction at the
 start of a script too. `#!x⏎function(){};` is no |ExpressionStatement|, and the others are not
 ambiguous. -/
 theorem hashbang_cases :
@@ -77,7 +77,7 @@ theorem asi_more_cases :
     inserted u%"do x; while(y) z" = some [14, 16] := by
   decide +kernel
 
-/-- spec 015 FR1: which goal symbol reads a `/` or a `}` depends on what the grammar permits there, also
+/-- spec 015 FR1, FR10: which goal symbol reads a `/` or a `}` depends on what the grammar permits there, also
 after a comment. -/
 theorem goal_symbol_cases :
     spans n%"RegularExpressionLiteral" u%"a = b\n/hi/g.exec(c);" = some [] ∧
@@ -137,14 +137,14 @@ theorem wrong_cover_refused :
         n%"PrimaryExpression.13") = false := by
   decide +kernel
 
-/-- spec 015 FR5: strict mode code (§11.2.2). A Use Strict Directive makes the name and the parameters of
+/-- spec 015 FR13: strict mode code (§11.2.2). A Use Strict Directive makes the name and the parameters of
 its function strict too. -/
 theorem strict_mode_cases :
     spans n%"BindingIdentifier" u%"function f(a) { 'use strict'; } var b" =
       some [(9, 10, true), (11, 12, true), (36, 37, false)] := by
   decide +kernel
 
-/-- spec 015 FR5: strict mode code outside of functions, and in classes. What looks like a Use Strict
+/-- spec 015 FR13: strict mode code outside of functions, and in classes. What looks like a Use Strict
 Directive but has an escape or parentheses is none. -/
 theorem strict_mode_more_cases :
     spans n%"IdentifierReference" u%"'a'; \"use strict\"; b" = some [(19, 20, true)] ∧
@@ -154,7 +154,7 @@ theorem strict_mode_more_cases :
       some [(16, 17, true), (21, 22, true), (28, 29, true), (34, 35, false)] := by
   decide +kernel
 
-/-- spec 015 FR1: “The |SourceCharacter| immediately following a |NumericLiteral| must not be an
+/-- spec 015 FR1, FR10: “The |SourceCharacter| immediately following a |NumericLiteral| must not be an
 |IdentifierStart| or |DecimalDigit|” (§12.9.3). The number is the longest one, so `1.a` does not fall back
 to `1` and `.a`. -/
 theorem number_cases :
@@ -163,7 +163,7 @@ theorem number_cases :
     ([u%"3 in a", u%"1..a", u%"1.0.a", u%"a?.3:1"].all fun s => script s matches .ok _) = true := by
   decide +kernel
 
-/-- spec 012 FR9: without Annex B, what only the annex allows is refused. -/
+/-- spec 015 FR14, FR15, spec 012 FR9: without Annex B, what only the annex allows is refused. -/
 theorem without_annex_b_cases :
     ([u%"if (a(b)) function f() {}", u%"if (a) b; else function f() {}", u%"for (var a = 0 in b);",
       u%"<!-- a", u%"a\n--> b"].all fun s =>
@@ -172,7 +172,7 @@ theorem without_annex_b_cases :
         edition.parse n%"Script" 0 false s.units matches .ok _) = true := by
   decide +kernel
 
-/-- spec 015 FR9: numeric strings are parsed by the same machinery, from their own grammar. -/
+/-- spec 015 FR9, FR11: numeric strings are parsed by the same machinery, from their own grammar. -/
 theorem numeric_string_cases :
     ([(n%"StringNumericLiteral", u%""), (n%"StringNumericLiteral", u%" 12 "), (n%"StringNumericLiteral", u%"0x1F"),
       (n%"StringNumericLiteral", u%"1e"), (n%"StringNumericLiteral", u%"1_0"),

@@ -894,7 +894,7 @@ theorem run_spec (ok : P.Ok G) {o : Outcome} (h : P.run nt mask src = some o) :
 
 end Parser
 
-/-- A tree that the parser returns is the parse of the source, and the only one. -/
+/-- spec 015 FR2, FR15: a tree that the parser returns is the parse of the source, and the only one. -/
 theorem Parse.sound {G : Prods} {P : Parser} (ok : P.Ok G) {nt : Name} {mask : Nat}
     {src : List Ch} {ts : List Token} {t : Raw} (h : P.run nt mask src = some (.tree ts t)) :
     IsParse G P.L.U nt mask src ts t ∧
@@ -902,13 +902,13 @@ theorem Parse.sound {G : Prods} {P : Parser} (ok : P.Ok G) {nt : Name} {mask : N
   obtain ⟨h₁, h₂⟩ := Parser.run_spec ok h
   exact ⟨Parser.parseFrom_nil.mp h₁, fun ts' t' h => h₂ ts' t' (Parser.parseFrom_nil.mpr h)⟩
 
-/-- When the parser reports a syntax error, the source has no parse. -/
+/-- spec 015 FR2: when the parser reports a syntax error, the source has no parse. -/
 theorem Parse.refuses {G : Prods} {P : Parser} (ok : P.Ok G) {nt : Name} {mask n : Nat}
     {src : List Ch} (h : P.run nt mask src = some (.syntaxError n)) :
     ∀ ts t, ¬ IsParse G P.L.U nt mask src ts t :=
   fun ts t h' => Parser.run_spec ok h ts t (Parser.parseFrom_nil.mpr h')
 
-/-- When the source has a parse, the parser returns it, unless it stops with `ambiguous` or
+/-- spec 015 FR3: when the source has a parse, the parser returns it, unless it stops with `ambiguous` or
 `limit`. -/
 theorem Parse.complete {G : Prods} {P : Parser} (ok : P.Ok G) {nt : Name} {mask : Nat}
     {src : List Ch} {ts : List Token} {t : Raw} (h : IsParse G P.L.U nt mask src ts t)

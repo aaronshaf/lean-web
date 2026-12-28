@@ -649,7 +649,7 @@ theorem nodeTo_refused (ok : P.Ok G) (ro : Ro.Ok G) : ∀ f : Nat,
 end walk
 end Nodes
 
-/-- The Parse Node that the parser returns is the parse tree of the source, the only one, and has at every
+/-- spec 015 FR2, FR4, FR13, FR15: the Parse Node that the parser returns is the parse tree of the source, the only one, and has at every
 place where a rule says so what its node covers. -/
 theorem Parse.nodes_sound {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (ro : Ro.Ok G) {nt : Name}
     {mask : Nat} {strict : Bool} {src : List Ch} {n : ParseNode}
@@ -676,7 +676,7 @@ theorem Parse.nodes_sound {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (r
       exact ok.start nt
     · cases h
 
-/-- When the parser reports a syntax error, the source has no parse, or its parse tree has a node that must
+/-- spec 015 FR2, FR4: when the parser reports a syntax error, the source has no parse, or its parse tree has a node that must
 cover an |N| and matches no |N|: “Otherwise (if the parse fails), it is an early Syntax Error.” (§5.1.4) -/
 theorem Parse.nodes_refused {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (ro : Ro.Ok G) {nt : Name}
     {mask x : Nat} {strict : Bool} {src : List Ch}

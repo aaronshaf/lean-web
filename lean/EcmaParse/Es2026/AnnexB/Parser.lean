@@ -44,12 +44,12 @@ def edition : Edition where
   texts := texts
   patterns := patternParser
 
-/-- spec 015 FR1, FR2, FR3: the theorems about the parser hold for this one too. -/
+/-- spec 015 FR1, FR2, FR3, FR8: the theorems about the parser hold for this one too. -/
 theorem ok : source.Ok Ecma.Gen.Es2026.AnnexB.productions :=
   .of_tables source_eq (.of_tables lexical.compiled lexer_eq (by decide +kernel)) syntactic.compiled
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-/-- spec 015 FR4: so do those about covers, and about the blocks of §B.3.3: `Parse.nodes_sound ok roles_ok`
+/-- spec 015 FR2, FR4, FR8: so do those about covers, and about the blocks of §B.3.3: `Parse.nodes_sound ok roles_ok`
 says that a |FunctionDeclaration| that is a clause of an `if` statement is the only item of a block there, and
 `Parse.nodes_refused ok roles_ok` that it is an error in strict mode code. -/
 theorem roles_ok : Roles.Ok Ecma.Gen.Es2026.AnnexB.productions roles := .of_check (by decide +kernel)

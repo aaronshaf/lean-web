@@ -45,14 +45,14 @@ def edition : Edition where
   texts := texts
   patterns := patternParser
 
-/-- spec 015 FR2, FR3: the theorems about the parser hold for this one: `Parse.sound ok` says that a
+/-- spec 015 FR1, FR2, FR3, FR8: the theorems about the parser hold for this one: `Parse.sound ok` says that a
 tree it returns is the parse of the source by the transcribed grammar, and the only one, and
 `Parse.refuses ok` that a program it refuses has none. -/
 theorem ok : source.Ok Ecma.Gen.Es2026.productions :=
   .of_tables source_eq (.of_tables lexical.compiled lexer_eq (by decide +kernel)) syntactic.compiled
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-/-- spec 015 FR4: so do the theorems about covers: `Parse.nodes_sound ok roles_ok` says that the Parse Nodes
+/-- spec 015 FR2, FR4, FR8: so do the theorems about covers: `Parse.nodes_sound ok roles_ok` says that the Parse Nodes
 are the parse tree and, wherever a node must cover an |N|, a parse of the same tokens as an |N|;
 `Parse.nodes_refused ok roles_ok` that a syntax error means that there are no such Parse Nodes, and
 `Parse.ranged ok roles_ok` that each has the range of the source text it matches (FR8). -/
