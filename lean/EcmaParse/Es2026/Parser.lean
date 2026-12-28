@@ -19,35 +19,69 @@ def unicode : Unicode where
   idContinue := EcmaEngine.Unicode.idContinue
   spaceSeparator := EcmaEngine.Unicode.spaceSeparator
 
+/-! The parser looks elements up in tables that follow from the compiled grammars. They are written out
+too, so that a proof about a program does not compute them again. -/
+
+/-- The single code points among the elements of the lexical grammar. -/
+precompute lexerChars := Tab.file Elem.char? (number 0 lexical.tables.elems)
+/-- The other elements of the lexical grammar. -/
+precompute lexerClasses := (number 0 lexical.tables.elems).filter fun e => (Elem.char? e).isNone
+
 /-- The lexer of source text. -/
-def lexer : Lexer := .ofTables lexical.tables lexical.grammar unicode
+def lexer : Lexer where
+  X := lexical.tables
+  C := lexical.grammar
+  chars := lexerChars
+  classes := lexerClasses
+  U := unicode
 
-/-- The parser of source text, unless the compiled grammars lack a nonterminal that it needs. -/
-def source? : Option Parser := Parser.ofTables lexer syntactic.tables syntactic.grammar
+theorem lexer_eq : lexer = .ofTables lexical.tables lexical.grammar unicode := by
+  simp only [lexer, Lexer.ofTables, lexerChars_eq, lexerClasses_eq]
 
-theorem source_isSome : source?.isSome = true := by decide +kernel
+/-- The lexer's nonterminals that the parser asks for. -/
+precompute lexIds from Parser.lexIds lexer
+/-- The elements of the syntactic grammar that are tokens of the lexical one. -/
+precompute tokElems from Parser.tokElems lexer (number 0 syntactic.tables.elems)
+/-- The elements that are fixed texts. -/
+precompute words := Tab.file Elem.word? (number 0 syntactic.tables.elems)
 
 /-- The parser of source text. -/
-def source : Parser := source?.get source_isSome
+def source : Parser where
+  L := lexer
+  X := syntactic.tables
+  C := syntactic.grammar
+  words := words
+  semis := Parser.semiElems (number 0 syntactic.tables.elems)
+  toks := tokElems
+  ids := lexIds
+  regExp := Parser.elemsOf n%"RegularExpressionLiteral" (number 0 syntactic.tables.elems)
+  tail := Parser.elemsOf n%"TemplateMiddle" (number 0 syntactic.tables.elems) ++
+    Parser.elemsOf n%"TemplateTail" (number 0 syntactic.tables.elems)
+  checks := number 0 syntactic.tables.checks
 
-/-- The roles of the alternatives, unless a “must cover” rule has a form that is not known. -/
-def roles? : Option Roles := rolesOf Ecma.Gen.Es2026.productions Ecma.Gen.Es2026.earlyErrors
+theorem source_eq : Parser.ofTables lexer syntactic.tables syntactic.grammar = some source := by
+  simp only [Parser.ofTables, lexIds_eq, tokElems_eq, words_eq]
+  rfl
 
-theorem roles_isSome : roles?.isSome = true := by decide +kernel
+/-- What the alternatives say about their children, from the early error rules. -/
+precompute roles from rolesOf Ecma.Gen.Es2026.productions Ecma.Gen.Es2026.earlyErrors
+
+/-- The single code points among the elements of the grammars of texts. -/
+precompute textChars := Tab.file Elem.char? (number 0 text.tables.elems)
+/-- The other elements of the grammars of texts. -/
+precompute textClasses := (number 0 text.tables.elems).filter fun e => (Elem.char? e).isNone
 
 /-- The parser of ES2026. -/
 def edition : Edition where
   source := source
-  roles := roles?.get roles_isSome
-  texts := .ofTables text.tables text.grammar unicode
+  roles := roles
+  texts := { X := text.tables, C := text.grammar, chars := textChars, classes := textClasses, U := unicode }
 
 /-- spec 015 FR2, FR3: the theorems about the parser hold for this one: `Parse.sound ok` says that a
 tree it returns is the parse of the source by the transcribed grammar, and the only one, and
 `Parse.refuses ok` that a program it refuses has none. -/
 theorem ok : source.Ok Ecma.Gen.Es2026.productions := by
-  have h : Parser.ofTables lexer syntactic.tables syntactic.grammar = some source :=
-    (Option.some_get source_isSome).symm
-  refine .of_tables h ⟨lexical.compiled, rfl, ?_⟩ syntactic.compiled (by decide +kernel) ?_
+  refine .of_tables source_eq ⟨lexical.compiled, lexer_eq, ?_⟩ syntactic.compiled (by decide +kernel) ?_
   · intro e he c hc
     have := List.all_eq_true.mp
       (show ((number 0 lexical.tables.elems).all fun e => ((Elem.char? e).map Tab.fits).getD true) =

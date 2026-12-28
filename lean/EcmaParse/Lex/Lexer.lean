@@ -58,7 +58,7 @@ def ofTables (X : Tables) (C : CG) (U : Unicode) : Lexer where
 
 /-- What the lexer relies on. -/
 structure Ok (G : Prods) (L : Lexer) : Prop where
-  compiled : compile G .codePoints L.X = some L.C
+  compiled : Compiled G .codePoints L.X L.C
   tables : L = ofTables L.X L.C L.U
   fits : ∀ e ∈ number 0 L.X.elems, ∀ c, Elem.char? e = some c → Tab.fits c = true
 
@@ -236,7 +236,7 @@ theorem scan_spec (ok : L.Ok G) {g : Nat} {goals : List Nat} (hg : g ∈ goals) 
       (∀ m, r = some m → m.Right L g goals cs₀ ∧
         ∀ i t, Der L.C (L.input cs₀) g 0 i t → i ≤ m.st.i) ∧
       (r = none → ∀ i t, ¬ Der L.C (L.input cs₀) g 0 i t) := by
-  have hC : L.C.Ok := (compile_spec ok.compiled).ok
+  have hC : L.C.Ok := ok.compiled.ok
   intro cs
   -- nothing reaches past a boundary where the next element is refused or missing
   have stop : ∀ (s : St) (best r : Option Match), .ok best = Res.ok r →
@@ -311,7 +311,7 @@ theorem longest_spec (ok : L.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} 
     (∀ m, r = some m → m.Right L g (g :: others) cs ∧
       ∀ i t, Der L.C (L.input cs) g 0 i t → i ≤ m.st.i) ∧
     (r = none → ∀ i t, ¬ Der L.C (L.input cs) g 0 i t) := by
-  have hC : L.C.Ok := (compile_spec ok.compiled).ok
+  have hC : L.C.Ok := ok.compiled.ok
   simp only [longest] at h
   split at h
   · rename_i s hs

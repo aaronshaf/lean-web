@@ -61,7 +61,7 @@ theorem lexDerives_iff (ok : L.Ok G) {nt : Name} {A : Nat} (h : L.Named nt A) {c
 
 theorem lexDerives_pos (ok : L.Ok G) {nt : Name} {A : Nat} (h : L.Named nt A) {cs : List Ch}
     {n : Nat} {t : Raw} (hd : LexDerives G L.U nt cs n t) : 0 < n :=
-  Engine.Der.lt (compile_spec ok.compiled).ok ((lexDerives_iff ok h).mp hd)
+  Engine.Der.lt ok.compiled.ok ((lexDerives_iff ok h).mp hd)
 
 /-- A match answers for each of its goals. -/
 theorem Match.answers (ok : L.Ok G) {g : Nat} {goals : List Nat} {cs : List Ch} {m : Match}
@@ -99,7 +99,7 @@ namespace Parser
 /-- What the parser relies on. -/
 structure Ok (G : Prods) (P : Parser) : Prop where
   lexer : P.L.Ok G
-  compiled : compile G .tokens P.X = some P.C
+  compiled : Compiled G .tokens P.X P.C
   tables : Parser.ofTables P.L P.X P.C = some P
   texts : P.X.texts = []
   /-- No input element of the lexical grammar matches nothing. -/
@@ -111,7 +111,7 @@ variable {P : Parser}
 /-- `ofTables` makes a parser that is right when its lexer is, its grammar is what `compile` makes of the
 transcription, and no input element matches nothing. -/
 theorem Ok.of_tables {L : Lexer} {X : Tables} {C : CG} (h : ofTables L X C = some P)
-    (lexer : L.Ok G) (compiled : compile G .tokens X = some C) (texts : X.texts = [])
+    (lexer : L.Ok G) (compiled : Compiled G .tokens X C) (texts : X.texts = [])
     (eats : ((P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
       (P.ids.trivia ++ P.toks.map (·.nt))).all fun A => (P.L.X.empties.get? A).isNone) = true) :
     P.Ok G := by

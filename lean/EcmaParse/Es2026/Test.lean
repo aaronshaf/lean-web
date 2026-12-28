@@ -61,12 +61,16 @@ theorem hashbang_cases :
     inserted u%"#!x\nlet [a] = b;" = some [] := by
   decide +kernel
 
-/-- spec 015 FR4: the examples of §12.10.2, and semicolons at the end of a do-while statement. -/
+/-- spec 015 FR4: the examples of §12.10.2. -/
 theorem asi_cases :
     refusedAt u%"{ 1 2 } 3" = some 4 ∧
     inserted u%"{ 1\n2 } 3" = some [3, 5, 9] ∧
     refusedAt u%"for (a; b\n)" = some 10 ∧
-    inserted u%"a = b\n++c" = some [5, 9] ∧
+    inserted u%"a = b\n++c" = some [5, 9] := by
+  decide +kernel
+
+/-- spec 015 FR4: more examples of §12.10.2, and semicolons at the end of a do-while statement. -/
+theorem asi_more_cases :
     refusedAt u%"if (a > b)\nelse c = d" = some 11 ∧
     inserted u%"a = b + c\n(d + e).print()" = some [25] ∧
     inserted u%"do x; while(y) z" = some [14, 16] := by
@@ -84,17 +88,26 @@ theorem cover_grammar_cases :
     spans n%"ArrowFormalParameters" u%"(a, [b]) => a" = some [(0, 8, false)] ∧
     spans n%"AssignmentPattern" u%"[a, {b}] = c" = some [(0, 8, false), (4, 7, false)] ∧
     spans n%"AsyncArrowHead" u%"async (a) => a" = some [(0, 9, false)] ∧
-    spans n%"CallMemberExpression" u%"async (a)" = some [(0, 9, false)] ∧
+    spans n%"CallMemberExpression" u%"async (a)" = some [(0, 9, false)] := by
+  decide +kernel
+
+/-- spec 015 FR4: “Otherwise (if the parse fails), it is an early Syntax Error” (§5.1.4). -/
+theorem cover_grammar_errors :
     refusedAt u%"(a, ...b)" = some 0 ∧
     refusedAt u%"(a + 1) => a" = some 0 ∧
     refusedAt u%"[a + 1] = c" = some 0 := by
   decide +kernel
 
 /-- spec 015 FR5: strict mode code (§11.2.2). A Use Strict Directive makes the name and the parameters of
-its function strict too; what looks like one but has an escape or parentheses does not count. -/
+its function strict too. -/
 theorem strict_mode_cases :
     spans n%"BindingIdentifier" u%"function f(a) { 'use strict'; } var b" =
-      some [(9, 10, true), (11, 12, true), (36, 37, false)] ∧
+      some [(9, 10, true), (11, 12, true), (36, 37, false)] := by
+  decide +kernel
+
+/-- spec 015 FR5: strict mode code outside of functions, and in classes. What looks like a Use Strict
+Directive but has an escape or parentheses is none. -/
+theorem strict_mode_more_cases :
     spans n%"IdentifierReference" u%"'a'; \"use strict\"; b" = some [(19, 20, true)] ∧
     spans n%"IdentifierReference" u%"('use strict'); b" = some [(16, 17, false)] ∧
     spans n%"IdentifierReference" u%"'use\\x20strict'; b" = some [(17, 18, false)] ∧

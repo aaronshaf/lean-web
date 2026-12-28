@@ -87,5 +87,60 @@ theorem get?_set (t : Tab α) (n m : Nat) (a : α) (h : n + 1 < 2 ^ depth) :
     (t.set n a).get? m = if m = n then some a else t.get? m :=
   look_store depth t n m a h
 
+/-- Does `p` hold of every index of the table with its value? Index `n` of the subtree is index
+`n * m + a` of the whole. -/
+def allFrom (p : Nat → α → Bool) : Tab α → (m a : Nat) → Bool
+  | .nil, _, _ => true
+  | .node v l r, m, a =>
+    (match v with | none => true | some x => p a x) &&
+      allFrom p l (2 * m) (a + m) && allFrom p r (2 * m) (a + 2 * m)
+
+/-- Does `p` hold of every index of the table with its value? -/
+def all (p : Nat → α → Bool) (t : Tab α) : Bool := allFrom p t 1 0
+
+theorem allFrom_look {p : Nat → α → Bool} : ∀ (f : Nat) {t : Tab α} {m a n : Nat} {x : α},
+    allFrom p t m a = true → look f t n = some x → p (n * m + a) x = true := by
+  intro f
+  induction f with
+  | zero => intro t m a n x _ h; cases h
+  | succ f ih =>
+    intro t m a n x hp h
+    cases t with
+    | nil => cases h
+    | node v l r =>
+      simp only [allFrom, Bool.and_eq_true] at hp
+      obtain ⟨⟨h₀, h₁⟩, h₂⟩ := hp
+      cases n with
+      | zero =>
+        simp only [look] at h
+        rw [h] at h₀; simpa using h₀
+      | succ n =>
+        simp only [look] at h
+        split at h
+        · rename_i hn
+          have hn : n % 2 = 0 := by simpa using hn
+          have := ih h₁ h
+          rwa [show n / 2 * (2 * m) + (a + m) = (n + 1) * m + a by
+            have : n / 2 * (2 * m) = (n / 2 * 2) * m := by rw [Nat.mul_assoc]
+            rw [this, show n / 2 * 2 = n by omega, Nat.add_mul]; omega] at this
+        · rename_i hn
+          have hn : n % 2 = 1 := by
+            have : ¬ n % 2 = 0 := by simpa using hn
+            omega
+          have := ih h₂ h
+          rwa [show n / 2 * (2 * m) + (a + 2 * m) = (n + 1) * m + a by
+            have : n / 2 * (2 * m) = (n / 2 * 2) * m := by rw [Nat.mul_assoc]
+            rw [this, show a + 2 * m = m + m + a by omega, show n / 2 * 2 = n - 1 by omega]
+            have : n * m = (n - 1) * m + m := by
+              conv => lhs; rw [show n = n - 1 + 1 by omega, Nat.add_mul]
+              omega
+            rw [Nat.add_mul]; omega] at this
+
+/-- What `all` says about a lookup. -/
+theorem all_get? {p : Nat → α → Bool} {t : Tab α} (h : t.all p = true) {n : Nat} {x : α}
+    (hx : t.get? n = some x) : p n x = true := by
+  have := allFrom_look depth h hx
+  simpa using this
+
 end Tab
 end EcmaParse

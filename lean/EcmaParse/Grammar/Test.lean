@@ -98,9 +98,9 @@ example : onlyReading (read .tokens n%"EmptyStatement" 0) (fun
 compile_grammar syn := G, .tokens, [(n%"Item", 0), (n%"Item", 1), (n%"EmptyStatement", 0)]
 compile_grammar lex := G, .codePoints, [(n%"Word", 0), (n%"Reserved", 0)]
 
-/-- spec 015 FR1: the kernel checked that the compiled grammar is what `compile` makes of the
-grammar, so `compile_correct` applies to it. -/
-example : Compiled G .tokens syn.tables syn.grammar := compile_spec syn.compiled
+/-- spec 015 FR1: the kernel checked that the compiled grammar means what the grammar means, so
+`compile_correct` applies to it. -/
+example : Compiled G .tokens syn.tables syn.grammar := syn.compiled
 
 /-- spec 015 FR1: |Rest| can match nothing, in both of its instances, and nothing else can. -/
 example : (List.range syn.tables.size).filter

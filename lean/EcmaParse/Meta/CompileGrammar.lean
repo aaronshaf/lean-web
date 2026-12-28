@@ -1,5 +1,8 @@
 import Lean
+import EcmaParse.Grammar.Check
 import EcmaParse.Grammar.Discover
+import EcmaParse.Syntax.Parser
+import EcmaParse.Syntax.Roles
 
 /-!
 # `compile_grammar`
@@ -9,11 +12,12 @@ writes the result out as data:
 
 * `Name.tables : Tables`, the numbers of instances, elements and restrictions;
 * `Name.grammar : CG`, the engine's grammar;
-* `Name.compiled : compile G lv Name.tables = some Name.grammar`, checked by the kernel, which
-  runs `compile` itself. Nothing here is trusted: what this command computes wrongly, the kernel
-  refuses.
+* `Name.compiled : Compiled G lv Name.tables Name.grammar`: the engine's grammar means what the grammar
+  means.
 
-Without this, every run in the kernel would compile the grammar again.
+Nothing here is trusted. The kernel checks the data with the functions of `Grammar/Check.lean`, in one
+theorem for every few instances, so that no declaration needs much memory; what this command computes
+wrongly, the kernel refuses. Without this, every run in the kernel would compile the grammar again.
 -/
 
 namespace EcmaParse.Meta
@@ -33,10 +37,22 @@ deriving instance ToExpr for Sym
 deriving instance ToExpr for EcmaParse.Prod
 deriving instance ToExpr for Tables
 
+deriving instance ToExpr for Cover
+deriving instance ToExpr for Role
+deriving instance ToExpr for TokElem
+deriving instance ToExpr for LexIds
+
+/-- A numeral of data is a literal of the kernel, without the instance that `toExpr` puts around it: a
+grammar has a hundred thousand of them. -/
+def bareNumerals (e : Expr) : Expr :=
+  e.replace fun
+    | .app (.app (.app (.const ``OfNat.ofNat _) _) (.lit n)) _ => some (.lit n)
+    | _ => none
+
 /-- Add a definition whose value is data. -/
 def addData (name : Lean.Name) (type value : Expr) : CommandElabM Unit :=
   liftCoreM <| addAndCompile <| .defnDecl {
-    name, levelParams := [], type, value, hints := .abbrev, safety := .safe }
+    name, levelParams := [], type, value := bareNumerals value, hints := .abbrev, safety := .safe }
 
 /-- A table of productions, each production by its name. -/
 def prodTable (names : Std.HashMap Nat Expr) (index : EcmaParse.Prod → Nat) :
@@ -59,6 +75,52 @@ unsafe def evalAsUnsafe (α : Type) (type value : Expr) : TermElabM α :=
 
 @[implemented_by evalAsUnsafe]
 opaque evalAs (α : Type) (type value : Expr) : TermElabM α
+
+/-- A rank for each nonterminal: larger than those of the other nonterminals its productions start with,
+as far as that is possible. The kernel's check does not rely on it. -/
+partial def ranks (c : CG) (n : Nat) : Tab Nat := Id.run do
+  let mut table : Tab Nat := .nil
+  let mut rank : Std.HashMap Nat Nat := {}
+  for a in List.range n do
+    rank := visit rank a
+  for (a, r) in rank.toList do table := table.set a r
+  return table
+where
+  visit (rank : Std.HashMap Nat Nat) (a : Nat) : Std.HashMap Nat Nat := Id.run do
+    if rank.contains a then return rank
+    -- in the way of a cycle, a nonterminal that is being visited has rank 0
+    let mut rank := rank.insert a 0
+    let mut r := 0
+    for q in c.prodsOf a do
+      if let some b := CG.firstN c.tail q then
+        if b != a then
+          rank := visit rank b
+          r := max r (rank.getD b 0 + 1)
+    return rank.insert a r
+
+/-- How many instances one theorem is about. -/
+def chunk : Nat := 100
+
+/-- Add `name : e = true`, which the kernel checks by running `e`. -/
+def addCheck (name : Lean.Name) (e : Expr) : CommandElabM Expr := liftTermElabM do
+  let e := bareNumerals e
+  let true_ := Lean.mkConst ``Bool.true
+  let type := mkApp3 (Lean.mkConst ``Eq [1]) (Lean.mkConst ``Bool) e true_
+  let value := mkApp2 (Lean.mkConst ``Eq.refl [1]) (Lean.mkConst ``Bool) true_
+  addDecl <| .thmDecl { name, levelParams := [], type, value }
+  return Lean.mkConst name
+
+/-- Add theorems that say, together, that the check `p` holds of all numbers below `n`; the result is a
+proof of `Checked.Below p n`. -/
+def addBelow (name : Lean.Name) (p : Expr) (n : Nat) : CommandElabM Expr := do
+  let mut proof := mkApp (Lean.mkConst ``Checked.Below.zero) p
+  let mut a := 0
+  while a < n do
+    let k := min chunk (n - a)
+    let h ← addCheck (name.num a) (mkApp3 (Lean.mkConst ``Checked.range) p (toExpr k) (toExpr a))
+    proof := mkApp5 (Lean.mkConst ``Checked.Below.more) p (toExpr a) proof (toExpr k) h
+    a := a + k
+  return proof
 
 syntax (name := compileGrammar) "compile_grammar " ident " := " term ", " term ", " term : command
 
@@ -100,10 +162,75 @@ def elabCompileGrammar : CommandElab := fun stx => do
     #[table c.prods, toExpr c.pre, table c.spec, table c.startT, table c.startN, toExpr c.tail]
   let grammarName := ns ++ `grammar
   addData grammarName (Lean.mkConst ``CG) grammar
+  let xE := Lean.mkConst tablesName
+  let cE := Lean.mkConst grammarName
+  let n := x.size + x.texts.length
+  let check := ns ++ `check
+  let insts ← addBelow (check ++ `inst) (mkAppN (Lean.mkConst ``Checked.inst) #[gE, lvE, xE, cE]) x.size
+  let texts ← addCheck (check ++ `texts)
+    (mkAppN (Lean.mkConst ``Checked.texts) #[xE, cE, toExpr x.size, toExpr x.texts])
+  let rankName := ns ++ `ranks
+  addData rankName (mkApp (Lean.mkConst ``Tab) (Lean.mkConst ``Nat)) (toExpr (ranks c n))
+  let rankE := Lean.mkConst rankName
+  let nts ← addBelow (check ++ `nonterminal)
+    (mkAppN (Lean.mkConst ``Checked.nonterminal) #[cE, rankE, toExpr n]) n
+  let bounds ← addCheck (check ++ `bounds) (mkApp2 (Lean.mkConst ``Checked.bounds) cE (toExpr n))
+  let startT ← addCheck (check ++ `startT) (mkApp (Lean.mkConst ``Checked.startT) cE)
+  let startN ← addCheck (check ++ `startN) (mkApp (Lean.mkConst ``Checked.startN) cE)
+  let spec ← addCheck (check ++ `spec) (mkApp (Lean.mkConst ``Checked.spec) cE)
   liftTermElabM do
-    let some := mkApp2 (Lean.mkConst ``Option.some [0]) (Lean.mkConst ``CG) (Lean.mkConst grammarName)
-    let type ← mkEq (mkAppN (Lean.mkConst ``compile) #[gE, lvE, Lean.mkConst tablesName]) some
     addDecl <| .thmDecl {
-      name := ns ++ `compiled, levelParams := [], type, value := ← mkEqRefl some }
+      name := ns ++ `compiled, levelParams := []
+      type := mkAppN (Lean.mkConst ``Compiled) #[gE, lvE, xE, cE]
+      value := mkAppN (Lean.mkConst ``Checked.compiled)
+        #[gE, lvE, xE, cE, rankE, insts, texts, nts, bounds, startT, startN, spec] }
+
+/-! ## Values computed once -/
+
+/-- `precompute x := e` evaluates `e` when the file is built and defines `x` as the result, written out as
+data. The kernel checks `x_eq : e = x`, once. -/
+syntax (name := precomputeValue) (docComment)? "precompute " ident " := " term : command
+
+/-- `precompute x from e`, for an optional `e`, defines `x` as what it holds; `x_eq : e = some x`. -/
+syntax (name := precomputeSome) (docComment)? "precompute " ident " from " term : command
+
+/-- Evaluate an expression and write the value as an expression. -/
+unsafe def evalToExprUnsafe (type e inst : Expr) : TermElabM Expr := do
+  let quoted ← Meta.mkAppOptM ``toExpr #[type, inst, e]
+  Meta.evalExpr Expr (Lean.mkConst ``Expr) quoted
+
+@[implemented_by evalToExprUnsafe]
+opaque evalToExpr (type e inst : Expr) : TermElabM Expr
+
+/-- The definition and the theorem of a `precompute` command. -/
+def addPrecomputed (stx : Syntax) (optional : Bool) : CommandElabM Unit := do
+  let name := (← getCurrNamespace) ++ stx[2].getId
+  let (type, e, value) ← liftTermElabM do
+    let e ← elabTerm stx[4] none
+    synthesizeSyntheticMVarsNoPostponing
+    let e ← instantiateMVars e
+    let type ← whnfR (← inferType e)
+    let inst ← synthInstance (mkApp (Lean.mkConst ``ToExpr [0]) type)
+    return (type, e, ← evalToExpr type e inst)
+  if optional then
+    let_expr Option.some α v := value | throwError "the value is `none`"
+    addData name α v
+    liftTermElabM do
+      let rhs := mkApp2 (Lean.mkConst ``Option.some [0]) α (Lean.mkConst name)
+      addDecl <| .thmDecl { name := name.appendAfter "_eq", levelParams := [], type := ← mkEq e rhs
+                            value := ← mkEqRefl rhs }
+  else
+    addData name type value
+    liftTermElabM do
+      addDecl <| .thmDecl { name := name.appendAfter "_eq", levelParams := []
+                            type := ← mkEq e (Lean.mkConst name), value := ← mkEqRefl (Lean.mkConst name) }
+  if let some doc := stx[0].getOptional? then
+    liftTermElabM <| Lean.addDocString name mkNullNode ⟨doc⟩
+
+@[command_elab precomputeValue]
+def elabPrecomputeValue : CommandElab := fun stx => addPrecomputed stx false
+
+@[command_elab precomputeSome]
+def elabPrecomputeSome : CommandElab := fun stx => addPrecomputed stx true
 
 end EcmaParse.Meta

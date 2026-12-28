@@ -28,7 +28,7 @@ structure Right (G : Prods) (P : Parser) (nt : Name) (A : Nat) (src : List Ch) (
   rest : w.rest = restAt src ts ts.length
   ahead : Ahead G P P.divTokens (firstGoal nt ts.length n%"InputElementDiv") w.rest w.ahead
 
-theorem Ok.engine (ok : P.Ok G) : P.C.Ok := (compile_spec ok.compiled).ok
+theorem Ok.engine (ok : P.Ok G) : P.C.Ok := ok.compiled.ok
 
 theorem Ok.fields (ok : P.Ok G) : P.words = .file Elem.word? (number 0 P.X.elems) ∧
     P.semis = semiElems (number 0 P.X.elems) ∧
@@ -147,7 +147,7 @@ theorem Right.permits (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : Lis
     (h : Right G P nt A src ts w) {e : Elem} : PermitsAfter G P.L.U nt mask src ts e ↔
       ∃ a, P.X.elems[a]? = some e ∧ w.st.permits P.C a = true := by
   unfold PermitsAfter
-  rw [permitted_iff (compile_spec ok.compiled) ok.texts hA]
+  rw [permitted_iff ok.compiled ok.texts hA]
   simp only [h.st.permits_iff ok.engine, h.i]
 
 /-- A token is allowed exactly when something that it is, is permitted. -/

@@ -3,9 +3,10 @@ import EcmaParse.Grammar.Compile
 /-!
 # The compiled grammar derives what the grammar derives
 
-`compile_correct`: when `compile G lv X` succeeds, the engine's derivations of the instance number
-`A` are the standard's derivations of the nonterminal and parameters that `X` gives that number,
-except the one that matches nothing, which is in `X.empties`.
+`compile_correct`: when `C` is what the grammar `G` means under the numbers of `X` (`Compiled`, which
+`Check.lean` checks), the engine's derivations of the instance number `A` are the standard's derivations of
+the nonterminal and parameters that `X` gives that number, except the one that matches nothing, which is
+in `X.empties`.
 -/
 
 namespace EcmaParse
@@ -227,101 +228,6 @@ theorem compileAlt_lhs {p : Production} {A mask : Nat} {a : Alternative} {ps : L
   · simp
   · intro q h; obtain ⟨_, _, _, rfl⟩ := (hq q).mp h; rfl
 
-theorem compileInsts_spec : ∀ {n A : Nat} {ps : List Prod}, compileInsts G lv X n A = some ps →
-    (∀ q ∈ ps, A ≤ q.lhs ∧ q.lhs < A + n) ∧
-    ∀ B, A ≤ B → B < A + n → ∃ nt mask p ps' ts, X.insts.get? B = some (nt, mask) ∧
-      G.find? nt = some p ∧ compileAlts G lv X p B mask p.alternatives = some (ps', ts) ∧
-      sameEmpty ts (X.empties.get? B) = true ∧ (∀ q, q ∈ ps ∧ q.lhs = B ↔ q ∈ ps') := by
-  intro n
-  induction n with
-  | zero => intro A ps h; cases h; exact ⟨by simp, fun B h₁ h₂ => by omega⟩
-  | succ n ih =>
-    intro A ps h
-    simp only [compileInsts] at h
-    split at h
-    · cases h
-    · rename_i nt mask hi
-      split at h
-      · cases h
-      · rename_i p hp
-        split at h
-        · rename_i ps₁ ts₁ ps₂ h₁ h₂
-          split at h
-          · rename_i hs
-            cases h
-            obtain ⟨i₁, i₂⟩ := ih h₂
-            have l₁ : ∀ q ∈ ps₁, q.lhs = A := by
-              intro q hq
-              obtain ⟨a, _, _, _, h, hq⟩ := (compileAlts_spec h₁).2.1 q hq
-              exact compileAlt_lhs h q hq
-            refine ⟨fun q hq => ?_, fun B hB₁ hB₂ => ?_⟩
-            · rcases List.mem_append.mp hq with hq | hq
-              · rw [l₁ q hq]; omega
-              · have := i₁ q hq; omega
-            · by_cases e : B = A
-              · subst e
-                refine ⟨nt, mask, p, ps₁, ts₁, hi, hp, h₁, hs, fun q => ?_⟩
-                constructor
-                · rintro ⟨hq, hl⟩
-                  rcases List.mem_append.mp hq with hq | hq
-                  · exact hq
-                  · have := i₁ q hq; omega
-                · intro hq; exact ⟨List.mem_append.mpr (.inl hq), l₁ q hq⟩
-              · obtain ⟨nt', mask', p', ps', ts', g₁, g₂, g₃, g₄, g₅⟩ := i₂ B (by omega) (by omega)
-                refine ⟨nt', mask', p', ps', ts', g₁, g₂, g₃, g₄, fun q => ?_⟩
-                rw [← g₅ q]
-                constructor
-                · rintro ⟨hq, hl⟩
-                  rcases List.mem_append.mp hq with hq | hq
-                  · exact absurd (hl ▸ l₁ q hq) e
-                  · exact ⟨hq, hl⟩
-                · rintro ⟨hq, hl⟩; exact ⟨List.mem_append.mpr (.inr hq), hl⟩
-          · cases h
-        · cases h
-
-theorem compileTexts_spec : ∀ {ts : List (List Nat)} {A : Nat} {ps : List Prod},
-    compileTexts X A ts = some ps → (∀ q ∈ ps, A ≤ q.lhs) ∧
-    ∀ (k : Nat) (cs : List Nat), ts[k]? = some cs →
-      ∃ as, allSome (fun c => X.elemId (.char c)) cs = some as ∧
-        ∀ q, q ∈ ps ∧ q.lhs = A + k ↔ q = { lhs := A + k, alt := 0, args := 0, rhs := as.map .t } := by
-  intro ts
-  induction ts with
-  | nil => intro A ps h; cases h; simp
-  | cons t ts ih =>
-    intro A ps h
-    simp only [compileTexts] at h
-    split at h
-    · rename_i as ps' h₁ h₂
-      cases h
-      obtain ⟨i₁, i₂⟩ := ih h₂
-      refine ⟨fun q hq => ?_, fun k cs hk => ?_⟩
-      · rcases List.mem_cons.mp hq with rfl | hq
-        · exact Nat.le_refl _
-        · have := i₁ q hq; omega
-      · cases k with
-        | zero =>
-          simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
-          subst hk
-          refine ⟨as, h₁, fun q => ?_⟩
-          simp only [List.mem_cons, Nat.add_zero]
-          constructor
-          · rintro ⟨rfl | hq, hl⟩
-            · rfl
-            · have := i₁ q hq; omega
-          · rintro rfl; exact ⟨.inl rfl, rfl⟩
-        | succ k =>
-          simp only [List.getElem?_cons_succ] at hk
-          obtain ⟨as', ha, hq⟩ := i₂ k cs hk
-          refine ⟨as', ha, fun q => ?_⟩
-          have e : A + (k + 1) = A + 1 + k := by omega
-          rw [e, ← hq q, List.mem_cons]
-          constructor
-          · rintro ⟨rfl | h, hl⟩
-            · simp only at hl; omega
-            · exact ⟨h, hl⟩
-          · rintro ⟨h, hl⟩; exact ⟨.inr h, hl⟩
-    · cases h
-
 /-- What the compiled grammar holds. -/
 structure Compiled (G : Prods) (lv : Level) (X : Tables) (C : CG) : Prop where
   ok : C.Ok
@@ -330,53 +236,6 @@ structure Compiled (G : Prods) (lv : Level) (X : Tables) (C : CG) : Prop where
     ∃ as, allSome (fun c => X.elemId (.char c)) cs = some as ∧
       ∀ q, q ∈ C.prodsOf (X.size + k) ↔
         q = { lhs := X.size + k, alt := 0, args := 0, rhs := as.map .t }
-
-theorem compile_spec {C : CG} (h : compile G lv X = some C) : Compiled G lv X C := by
-  simp only [compile] at h
-  split at h
-  · rename_i ps ps' h₁ h₂
-    have mem := CG.build_mem h
-    obtain ⟨i₁, i₂⟩ := compileInsts_spec h₁
-    obtain ⟨t₁, t₂⟩ := compileTexts_spec h₂
-    refine ⟨CG.build_ok h, fun A hA => ?_, fun k cs hk => ?_⟩
-    · obtain ⟨nt, mask, p, ps₁, ts, hi, hp, ha, hs, hq⟩ := i₂ A (Nat.zero_le _) (by omega)
-      have mem' : ∀ q, q ∈ C.prodsOf A ↔ q ∈ ps₁ := by
-        intro q
-        rw [mem, ← hq q, List.mem_append]
-        constructor
-        · rintro ⟨h | h, hl⟩
-          · exact ⟨h, hl⟩
-          · have := t₁ q h; omega
-        · rintro ⟨h, hl⟩; exact ⟨.inl h, hl⟩
-      have he := sameEmpty_iff hs
-      obtain ⟨a₁, a₂, a₃⟩ := compileAlts_spec ha
-      refine ⟨nt, mask, p, hi, hp, fun a hm => ?_, fun q h => ?_, fun t h => ?_⟩
-      · obtain ⟨ps', ts', hc, hp', ht'⟩ := a₁ a hm
-        rcases compileAlt_spec hc with ⟨h, _⟩ | ⟨qs, rhss, r₁, r₂, r₃, r₄, _⟩
-        · exact .inl h
-        · refine .inr ⟨qs, rhss, r₁, r₂, fun rhs hr h => ?_, fun rhs hr h => ?_⟩
-          · exact (mem' _).mpr (hp' _ ((r₃ _).mpr ⟨rhs, hr, h, rfl⟩))
-          · obtain ⟨ks, hk, ht⟩ := r₄ rhs hr h
-            exact ⟨ks, hk, (he _).mp (ht' _ ht)⟩
-      · obtain ⟨a, hm, ps', ts', hc, hq'⟩ := a₂ q ((mem' q).mp h)
-        rcases compileAlt_spec hc with ⟨_, rfl, _⟩ | ⟨qs, rhss, r₁, r₂, r₃, _, _⟩
-        · cases hq'
-        · obtain ⟨rhs, hr, _, rfl⟩ := (r₃ q).mp hq'
-          exact ⟨a, hm, qs, rhss, r₁, r₂, rhs, hr, rfl⟩
-      · obtain ⟨a, hm, ps', ts', hc, ht'⟩ := a₃ t ((he t).mpr h)
-        rcases compileAlt_spec hc with ⟨_, _, rfl⟩ | ⟨qs, rhss, r₁, r₂, _, _, r₅⟩
-        · cases ht'
-        · obtain ⟨rhs, hr, ks, hk, rfl⟩ := r₅ t ht'
-          exact ⟨a, hm, qs, rhss, r₁, r₂, rhs, hr, ks, hk, rfl⟩
-    · obtain ⟨as, ha, hq⟩ := t₂ k cs hk
-      refine ⟨as, ha, fun q => ?_⟩
-      rw [mem, ← hq q, List.mem_append]
-      constructor
-      · rintro ⟨h | h, hl⟩
-        · have := i₁ q h; omega
-        · exact ⟨h, hl⟩
-      · rintro ⟨h, hl⟩; exact ⟨.inr h, hl⟩
-  · cases h
 
 section correct
 variable {C : CG} {R : Reading}
@@ -781,11 +640,10 @@ theorem ders_parts (hC : Compiled G lv X C) {rhs : List Sym}
 
 /-- The compiled grammar derives what the grammar derives: the instance number `A` over at least one
 input element, and `X.empties` over none. -/
-theorem compile_correct (h : compile G lv X = some C) {nt : Name}
+theorem compile_correct (hC : Compiled G lv X C) {nt : Name}
     {mask A : Nat} (hi : X.instId nt mask = some A) {j i : Nat} {t : Raw} :
     Derives G lv R nt mask j i t ↔
       Der C (X.input R) A j i t ∨ (j = i ∧ X.empties.get? A = some t) := by
-  have hC := compile_spec h
   obtain ⟨hi, hlt⟩ := Tables.instId_some hi
   obtain ⟨nt', mask', p, ok⟩ := hC.inst A hlt
   have := ok.inst; rw [hi] at this; cases this
