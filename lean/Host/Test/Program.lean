@@ -87,6 +87,10 @@ def gc : Alg := function n%"$262.gc" [] [
 the first argument `""` (an empty string) returns `null`.” The slot is given in `newIsHTMLDDA`. -/
 def callIsHTMLDDA : Alg := function n%"$262.IsHTMLDDA" [] [.return_ 1 (.lit .null)]
 
+/-- “**`agent`** - an ordinary object with the following properties”, which run scripts in other agents. There is only
+one agent here so far, so this getter stops with its name (spec 004 FR17). -/
+def agent : Alg := { function n%"$262.agent" [] [] with body := .untranscribed }
+
 /-! ## Setting up a realm -/
 
 /-- A property of the global object: "writable, configurable, non-enumerable properties of the global
@@ -110,6 +114,12 @@ def newIsHTMLDDA : Expr :=
 def defineOn262 (p : StepPath) (name : Utf16) (value : Expr) : Step :=
   .perform p <| .mustBeNormal <| .call n%"CreateDataPropertyOrThrow" [var n%"$262", .lit (.string name), value]
 
+/-- An accessor property of `$262`. -/
+def defineGetterOn262 (p : StepPath) (name : Utf16) (getter : Alg) : Step :=
+  .perform p <| .mustBeNormal <| .call n%"DefinePropertyOrThrow" [var n%"$262", .lit (.string name),
+    .record n%"Property Descriptor" [n%"Get", n%"Set", n%"Enumerable", n%"Configurable"]
+      [newFunction getter name, undef, .lit (.bool true), .lit (.bool true)]]
+
 /-- What the host keeps in a realm's [[HostDefined]] field: [[Base]], the path of the script or module that
 the realm runs, and [[Modules]], the modules it has loaded: Records with the fields [[Path]], [[Type]] and
 [[Module]]. -/
@@ -127,9 +137,10 @@ def defineGlobalProperties : Alg := operation n%"HostDefineGlobalProperties" [n%
   defineOn262 6 u%"gc" (newFunction gc u%"gc"),
   defineOn262 7 u%"IsHTMLDDA" newIsHTMLDDA,
   defineOn262 8 u%"global" (var n%"global"),
-  defineGlobal 9 u%"$262" (var n%"$262"),
-  .set 10 (.field realm n%"HostDefined") newHostDefined,
-  .return_ 11 unused]
+  defineGetterOn262 9 u%"agent" agent,
+  defineGlobal 10 u%"$262" (var n%"$262"),
+  .set 11 (.field realm n%"HostDefined") newHostDefined,
+  .return_ 12 unused]
 
 /-- "If the host requires use of an exotic object to serve as _realm_'s global object" (§9.3.1, step 10):
 this one does not. -/
@@ -281,8 +292,8 @@ def runJobs : Alg := operation n%"TestHost.RunJobs" [] [
 
 /-- The test host as a program: to be linked with an edition of ECMA-262. -/
 def program : Program where
-  algs := .ofEntries ([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, readFile, loadModule,
-    newRealm, runScript, loadMain, linkMain, evaluateMain, runJobs,
+  algs := .ofEntries ([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, agent, readFile,
+    loadModule, newRealm, runScript, loadMain, linkMain, evaluateMain, runJobs,
     atomic n%"HostPrint" [n%"text"], atomic n%"HostHasJob" [], atomic n%"HostTakeJob" [],
     atomic n%"HostReportError" [n%"error"], atomic n%"HostCollectGarbage" [],
     atomic n%"HostResolveSpecifier" [n%"base", n%"specifier"], atomic n%"HostStartRead" [n%"path"],
