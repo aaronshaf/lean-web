@@ -47,6 +47,19 @@ theorem normal_forms :
     given .normalize [str u%"\u1E9B\u0323\uFB01\uAC01", str u%"NFKD"] = result u%"s\u0323\u0307fi\u1100\u1161\u11A8" := by
   decide +kernel
 
+/-- What comparing two Strings gives, with what is passed as the locale. -/
+def compared (s t : Utf16) (locale : Value M := .undefined) : Given M :=
+  given .localeCompare [str s, str t, .val locale, .val .undefined]
+def number (n : Int) : Given M := .value (.num (M.numOf (.int n)))
+
+/-- spec 012 FR8 (§22.1.3.12): canonically equivalent Strings compare as *+0*𝔽; ASCII is in the order that the engines take from
+ICU; and what the model does not know stops the run: other text, and another locale. -/
+theorem compares :
+    compared u%"Å" u%"A\u030A" = number 0 ∧ compared u%"a" u%"B" = number (-1) ∧ compared u%"re-sent" u%"resent" = number (-1) ∧
+    compared u%"b" u%"a" = number 1 ∧ compared u%"é" u%"f" = .fault (.unsupported n%"localeCompare") ∧
+    compared u%"a" u%"b" (.str u%"de") = .fault (.unsupported n%"locales") := by
+  decide +kernel
+
 /-- spec 011 FR2 (§22.1.3.17.2): a String that is repeated and cut off, and no memory for one that no run has room for. -/
 theorem repeats :
     given .cycle [str u%"xyz", .val (.math (.int 5))] = result u%"xyzxy" ∧ given .cycle [str u%"", .val (.math (.int 0))] = result u%"" ∧

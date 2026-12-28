@@ -466,6 +466,20 @@ def normalize (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value 
     | none => badArgs σ
   | _ => badArgs σ
 
+/-- *+0*𝔽 for canonically equivalent Strings, and otherwise what the implementation answers for its default locale. Lowering adds
+the parameters that name another locale and how to compare: what they mean is ECMA-402's. -/
+def localeCompare (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .str t, .undefined, .undefined] =>
+    let canonical := fun s => M.unicode.normalize false false (codePointsOf (M.strUnits s))
+    match decide (canonical s = canonical t) with
+    | true => pure (.num (M.numOf (.int 0))) σ
+    | false => match M.localeCompare s t with
+      | some n => pure (.num (M.numOf (.int n))) σ
+      | none => .fail (.unsupported n%"localeCompare") σ
+  | [.str _, .str _, _, _] => .fail (.unsupported n%"locales") σ
+  | _ => badArgs σ
+
 def simpleCaseFolding (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math (.int (.ofNat c))] => pure (nat (M.unicode.fold c)) σ

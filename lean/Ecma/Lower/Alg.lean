@@ -357,6 +357,9 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
       | some k => [k]
       | none => [n%"n", n%"ny", n%"nx"].filterMap fun x => position? (.alias x) c.locals 0
     combine c (fun es => .prim .approximate (es ++ .lit (.enum c.owner) :: given.map .var)) ps s
+  -- With the parameters that ECMA-402 gives a meaning to.
+  | .localeCompare => combine c (fun es => .prim .localeCompare
+      (es ++ [n%"reserved1", n%"reserved2"].map fun x => .var (c.slot (.alias x)))) ps s
   | .parseDate => match sequence c ps s with
     | (⟨code, [string]⟩, s) => match temp c s with
       | (t, s) => (⟨code ++ parseDateCode string t, .var t⟩, s)

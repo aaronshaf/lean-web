@@ -5,6 +5,7 @@ import EcmaEngine.Binary64.Sqrt
 import EcmaEngine.Profile
 import EcmaEngine.Store
 import EcmaEngine.Unicode.Database
+import EcmaEngine.Unicode.Collation
 import EcmaEngine.V8.Dates
 import EcmaEngine.V8.Fdlibm
 import EcmaEngine.V8.Power
@@ -85,6 +86,7 @@ open Ecma
     | .v8 => some (V8.dateOf Unicode.database.spaceSeparators s.units)
     | .unknown => none
   dayLimits := p.dayLimits
+  localeCompare := Unicode.compareAscii
   utcName := p.utcName
 
 /-! ## The laws -/

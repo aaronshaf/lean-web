@@ -244,6 +244,10 @@ structure Ops extends Sorts where
   /-- The largest year and the largest month, on either side of 0, that MakeDay finds a day for: "if this is not possible
   (because some argument is out of range)" (§21.4.1.28). `none` when it has no limit. -/
   dayLimits : Option (Nat × Nat)
+  /-- "an implementation-defined locale-sensitive String comparison" of two Strings that are not canonically equivalent, for the
+  default locale (§22.1.3.12): negative when the first is ordered before the second. `none` where the model does not know what
+  the implementation answers. -/
+  localeCompare : Str → Str → Option Int
   /-- "an implementation-defined string that is either the empty String or the string-concatenation of" a space and "an
   implementation-defined timezone name" in parentheses, for UTC (§21.4.4.41.3). -/
   utcName : Utf16

@@ -1300,7 +1300,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .escapedPattern => escapedPattern
   | .syntaxErrors => notYet n%"syntaxErrors"
   | .nodesIn => nodesIn
-  | .localeCompare => notYet n%"localeCompare"
+  | .localeCompare => localeCompare
   | .waiterList => notYet n%"waiterList"
   | .additionalTimeout => notYet n%"additionalTimeout"
   | .base64 => base64
