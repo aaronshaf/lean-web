@@ -84,17 +84,30 @@ def nearest (n e : Int) : Float :=
   .ofModel (.pack (if n = 0 then .zero .positive
     else .round .binary64 (if n < 0 then .negative else .positive) n.natAbs e))
 
+/-- The cosine and the sine of m · 2ᵉ. -/
+def cosSin (m : Nat) (e : Int) : Wide × Wide :=
+  -- how often π/2 goes into the angle, and what is left, with as many bits of π as its size asks for
+  let p := precision + 64 + (e + 64).toNat
+  let half := Wide.piWith p / 2
+  let x := if 0 ≤ e + p then m <<< (e + p).toNat else m >>> (-(e + p)).toNat
+  let (c, s) := Wide.cosSin ((x % half) >>> (p - precision) : Nat)
+  match x / half % 4 with | 0 => (c, s) | 1 => (-s, c) | 2 => (-c, -s) | _ => (s, -c)
+
 /-- cos x -/
 def cos (x : Float) : Float :=
   match x.toModel.unpack with
-  | .finite _ m e _ =>
-    -- how often π/2 goes into x, and what is left, with as many bits of π as the size of x asks for
-    let p := precision + 64 + (e + 64).toNat
-    let half := Wide.piWith p / 2
-    let x := if 0 ≤ e + p then m <<< (e + p).toNat else m >>> (-(e + p)).toNat
-    let (c, s) := Wide.cosSin ((x % half) >>> (p - precision) : Nat)
-    nearest (match x / half % 4 with | 0 => c | 1 => -s | 2 => -c | _ => s) (-precision)
+  | .finite _ m e _ => nearest (cosSin m e).1 (-precision)
   | .zero _ => 1
+  | _ => .nan
+
+/-- sin x -/
+def sin (x : Float) : Float :=
+  match x.toModel.unpack with
+  | .finite sign m e _ =>
+    let s := (cosSin m e).2
+    -- a number this small is its own sine
+    if e < -120 then x else nearest (match sign with | .positive => s | .negative => -s) (-precision)
+  | .zero _ => x
   | _ => .nan
 
 /-- arccos x -/

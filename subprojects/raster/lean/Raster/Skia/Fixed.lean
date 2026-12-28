@@ -1,4 +1,4 @@
-import Init
+import Raster.Binary
 
 /-!
 # Skia's numbers
@@ -121,15 +121,7 @@ def clampTo (x low high : Int32) : Int32 :=
 def truncate (x : Float32) : Int32 :=
   x.toInt32
 
-/-- The greatest integer that is not greater than a finite number. -/
-def floor (x : Float32) : Int :=
-  match x.toModel.unpack with
-  | .finite sign mantissa exponent _ =>
-    let n : Int := match sign with
-      | .positive => mantissa
-      | .negative => -mantissa
-    if 0 ≤ exponent then n * 2 ^ exponent.toNat else n >>> (-exponent).toNat
-  | _ => 0
+
 
 /-- What `sk_float_saturate2int` allows. -/
 def saturate (n : Int) : Int32 :=
@@ -143,16 +135,5 @@ def floor2int (x : Float32) : Int32 :=
 def ceil2int (x : Float32) : Int32 :=
   saturate (-floor (-x))
 
-/-- The conversion of C++ from `float` to `double`, which is exact. -/
-def widen (x : Float32) : Float :=
-  .ofModel (.pack (match x.toModel.unpack with
-    | .finite sign mantissa exponent _ => .round .binary64 sign mantissa exponent
-    | x => x))
-
-/-- The conversion of C++ from `double` to `float`, which rounds to the nearest one. -/
-def narrow (x : Float) : Float32 :=
-  .ofModel (.pack (match x.toModel.unpack with
-    | .finite sign mantissa exponent _ => .round .binary32 sign mantissa exponent
-    | x => x))
 
 end Raster.Skia
