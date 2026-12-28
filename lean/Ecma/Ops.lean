@@ -76,6 +76,9 @@ FR8); 0 would forbid everything, so a limit that does not apply is a large numbe
 structure Limits where
   /-- How many execution contexts the stack may hold. A call beyond it throws a *RangeError*. -/
   callDepth : Nat
+  /-- Whether a call in tail position releases the execution context of the function it ends, as §15.10.3
+  asks, so that this context does not count for `callDepth` any more. -/
+  tailCalls : Bool
   /-- The longest String, in code units. -/
   stringLength : Nat
   /-- The largest BigInt, in bits. -/

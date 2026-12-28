@@ -33,7 +33,7 @@ The standard sets no limits; engines have them (spec 011 FR8).
 |---|---|---|---|---|
 | Nested calls before a `RangeError` | Depends on the size of the frames: 12,546 for an empty function (*seen*) | Depends on the frames | Depends on the frames | profile (`callDepth`, 10,000 for all three): the call throws a *RangeError* |
 | Longest String, in code units | 536,870,888 (*seen*), then a `RangeError` | 1,073,741,822 | 2,147,483,647 | profile (`stringLength`): the run stops with a named limit |
-| Calls in tail position in strict mode code (§15.10.3) | Count like any other: V8 has no proper tail calls | Count like any other | Do not count | profile: they count like any other. JavaScriptCore's behaviour is not modeled yet |
+| Calls in tail position in strict mode code (§15.10.3) | Count like any other: V8 has no proper tail calls | Count like any other | Do not count | As the standard says in every profile: they do not count. `tailCalls` turns that off; V8 and SpiderMonkey need it off, which is a difference from the standard itself and waits for an entry in DIFFERENCES.md |
 | Largest BigInt, in bits | 1,073,741,824 (*seen*), then a `RangeError` | 1,048,576 | 1,048,576 | profile (`bigIntBits`): the run stops with a named limit |
 
 ## Functions, errors and source text

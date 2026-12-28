@@ -53,6 +53,34 @@ def recurse : Alg := alg n%"Recurse" [n%"O", n%"thisArgument", n%"argumentsList"
   .act 5 .removeContext [var n%"calleeContext"],
   .return_ 6 (var n%"result")]
 
+/-- As `recurse`, with the call in tail position (§15.10.3), and an end after `argumentsList` calls. -/
+def tailRecurse : Alg := alg n%"TailRecurse" [n%"O", n%"thisArgument", n%"argumentsList"] [
+  .let_ 1 n%"calleeContext" (.prim .newContext []),
+  .set 2 (.prim .component [var n%"calleeContext", .lit (.enum n%"Realm")]) (.prim .currentRealm []),
+  .act 3 .pushContext [var n%"calleeContext"],
+  .if_ 4 (.compare .eq (.index (var n%"argumentsList") (num 0)) (num 0)) [
+    .act 0x0401 .removeContext [var n%"calleeContext"], .return_ 0x0402 (num 0)] [],
+  .act 5 .discardResources [],
+  .let_ 6 n%"result" (.internalMethod (var n%"O") n%"Call"
+    [none_, .list [.prim .sub [.index (var n%"argumentsList") (num 0), num 1]]]),
+  .act 7 .removeContext [var n%"calleeContext"],
+  .return_ 8 (var n%"result")]
+
+/-- 100 calls in tail position, then `recurse`, one execution context deeper each time. -/
+def tailMain : Alg := alg n%"TailMain" [] [
+  .let_ 1 n%"realm" (.prim .newRecord [.lit (.enum n%"Realm Record")]),
+  .set 2 (.field (var n%"realm") n%"Intrinsics") (.prim .newRecord [.lit (.enum n%"Record")]),
+  .set 3 (.field (.field (var n%"realm") n%"Intrinsics") n%"RangeError.prototype") (.lit .null),
+  .let_ 4 n%"context" (.prim .newContext []),
+  .set 5 (.prim .component [var n%"context", .lit (.enum n%"Realm")]) (var n%"realm"),
+  .act 6 .pushContext [var n%"context"],
+  .let_ 7 n%"O" (.prim .newObject [.list []]),
+  .act 8 .setInternalMethod [var n%"O", .lit (.enum n%"Call"), .lit (.algorithm n%"TailRecurse")],
+  .let_ 9 n%"result" (.internalMethod (var n%"O") n%"Call" [none_, .list [num 100]]),
+  .if_ 10 (.not (.is (var n%"result") (num 0))) [.return_ 0x0a01 (var n%"result")] [],
+  .act 11 .setInternalMethod [var n%"O", .lit (.enum n%"Call"), .lit (.algorithm n%"Recurse")],
+  .return_ 12 (.internalMethod (var n%"O") n%"Call" [none_, .list []])]
+
 def recurseMain : Alg := alg n%"RecurseMain" [] [
   .let_ 1 n%"realm" (.prim .newRecord [.lit (.enum n%"Realm Record")]),
   .set 2 (.field (var n%"realm") n%"Intrinsics") (.prim .newRecord [.lit (.enum n%"Record")]),
@@ -108,7 +136,7 @@ def order : Alg :=
 
 def program : Machine.Program :=
   lower {
-    algs := .ofEntries ([sum, factorial, forever, wrong, ask, recurse, recurseMain,
+    algs := .ofEntries ([sum, factorial, forever, wrong, ask, recurse, recurseMain, tailRecurse, tailMain,
       behaviour, behaviourCalled, constructors, order,
       { id := n%"HostAsk", clause := n%"test", params := [{ name := n%"x" }], body := .hostDefined }].map
         fun a => (a.id, a))
@@ -181,12 +209,21 @@ example : outcome 100 n%"Ask" [5] [10] = .stops .invalidChoice ∧ outcome 100 n
   decide +kernel
 
 /-- The profile with room for `n` execution contexts. -/
-def shallow (n : Nat) : Profile := { Profile.v8 with limits := { Profile.v8.limits with callDepth := n } }
+def shallow (n : Nat) (tailCalls : Bool := true) : Profile :=
+  { Profile.v8 with limits := { Profile.v8.limits with callDepth := n, tailCalls } }
 
 /-- spec 011 FR8: the call that does not fit in the execution context stack throws a *RangeError*, and how
 many fit is up to the profile. -/
 theorem limits_are_profile_parameters : outcome 1000 n%"RecurseMain" [] (p := shallow 3) = .throws 22 ∧
     outcome 1000 n%"RecurseMain" [] (p := shallow 5) = .throws 34 := by
+  decide +kernel
+
+/-- spec 011 FR8, spec 012 FR8 (§15.10.3): 100 calls in tail position fit in three execution contexts where the profile
+has proper tail calls, and calls that are not in tail position do not fit after them either; without proper tail calls
+the third one throws. -/
+theorem tail_calls_are_a_profile_parameter :
+    outcome 1000 n%"TailMain" [] (p := shallow 3) = .throws 831 ∧
+    outcome 1000 n%"TailMain" [] (p := shallow 3 (tailCalls := false)) = .throws 27 := by
   decide +kernel
 
 /-- spec 011 FR4: steps that refer to the *this* value and are not within a built-in function are the behaviour

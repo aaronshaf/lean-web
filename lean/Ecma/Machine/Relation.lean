@@ -63,7 +63,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | call {c alg pc L dst fs p d f args vs σ t q vs' σ'}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (M := M) c.context f = false)
+      (hd : tooDeep σ c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.defs.find? t.alg = some (.proc q))
       (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ') :
@@ -73,7 +73,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | callTooDeep {c alg pc L dst fs p d f args vs σ e σ'}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (M := M) c.context f = true)
+      (hd : tooDeep σ c.context f = true)
       (he : Prim.newError (env P c fs) [.enum n%"RangeError"] σ = .ok e σ') :
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) (setLocal L d (.throw e)) dst :: fs, store := σ' }
@@ -81,7 +81,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | host {c alg pc L dst fs p d f args vs σ t v σ' s}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (M := M) c.context f = false)
+      (hd : tooDeep σ c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.defs.find? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .value v σ' s) :
@@ -91,7 +91,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | hostCall {c alg pc L dst fs p d f args vs σ t a as σ' s q vs' σ''}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (M := M) c.context f = false)
+      (hd : tooDeep σ c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.defs.find? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .call a as σ' s)
@@ -104,7 +104,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | hostChoice {c alg pc L dst fs p d f args vs σ t answer x v σ' s}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (M := M) c.context f = false)
+      (hd : tooDeep σ c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.defs.find? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .choose answer)

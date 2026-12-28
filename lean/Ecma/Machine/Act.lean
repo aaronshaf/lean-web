@@ -273,22 +273,46 @@ def createIndirect (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List
 
 /-! ## Execution contexts (§9.4) -/
 
+/-- The count of an execution context, where a call in tail position made it differ from the context's place on the
+stack. -/
+def depth? (σ : M.Store) (cx : List Ref) : Option Nat :=
+  match cx with
+  | [] => none
+  | c :: _ => match M.field σ c n%"depth" with
+    | .math (.int (.ofNat n)) => some n
+    | _ => none
+
+/-- How many execution contexts on the stack count for the limit on nested calls (spec 011 FR8). -/
+def contextDepth (σ : M.Store) (cx : List Ref) : Nat :=
+  match depth? σ cx with
+  | some n => n
+  | none => cx.length
+
+/-- A context counts one more than the one below it. -/
 def pushContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [.record c] => .ok σ (c :: cx)
+  | [.record c] => match depth? σ cx with
+    | some n => .ok (M.setField σ c n%"depth" (.math (.int (.ofNat (n + 1))))) (c :: cx)
+    | none => .ok σ (c :: cx)
   | _ => badArgs σ
+
+/-- The store without the count of the context on the top, which is about its place on the stack. -/
+def forgetDepth (σ : M.Store) (cx : List Ref) : M.Store :=
+  match cx, depth? σ cx with
+  | c :: _, some _ => M.setField σ c n%"depth" .absent
+  | _, _ => σ
 
 def restoreContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args, cx with
   | [.record a, .record b], c :: d :: cx => match Nat.beq a c && Nat.beq b d with
-    | true => .ok σ (d :: cx)
+    | true => .ok (forgetDepth σ (c :: d :: cx)) (d :: cx)
     | false => .fail (.stuck n%"execution context stack") σ
   | _, _ => badArgs σ
 
 def removeContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args, cx with
   | [.record a], c :: cx => match Nat.beq a c with
-    | true => .ok σ cx
+    | true => .ok (forgetDepth σ (c :: cx)) cx
     | false => .fail (.stuck n%"execution context stack") σ
   | _, _ => badArgs σ
 
@@ -336,12 +360,14 @@ def resumeTopContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : Li
   | [], _ :: _ => .ok σ cx
   | _, _ => .fail (.stuck n%"execution context stack") σ
 
-/-- An execution context keeps its place on the stack until the call in tail position returns: no program can
-see the difference but by the limit on nested calls (spec 011 FR8), which is a profile's. -/
+/-- "Discard all resources associated with the current execution context" (§15.10.3): it does not count for the limit
+on nested calls any more, where the profile has proper tail calls. It keeps its place on the stack until the call returns,
+which no program can see. -/
 def discardResources (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
-  match args with
-  | [] => .ok σ cx
-  | _ => badArgs σ
+  match args, cx, M.limits.tailCalls with
+  | [], c :: _, true => .ok (M.setField σ c n%"depth" (.math (.int (.ofNat (contextDepth σ cx - 1))))) cx
+  | [], _, _ => .ok σ cx
+  | _, _, _ => badArgs σ
 
 /-! ## Realms (§9.3) -/
 

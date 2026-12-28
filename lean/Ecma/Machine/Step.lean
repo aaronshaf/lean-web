@@ -170,9 +170,9 @@ def isRunningContext (cx : List Ref) (c : Ref) : Bool :=
 
 /-- Whether a call is one more function call than the implementation allows (spec 011 FR8): the
 execution context stack is full, and the callee would add to it. -/
-def tooDeep (cx : List Ref) : Callee → Bool
+def tooDeep (σ : M.Store) (cx : List Ref) : Callee → Bool
   | .internalMethod m => match Nat.beq m n%"Call" || Nat.beq m n%"Construct" with
-    | true => Nat.ble M.limits.callDepth cx.length
+    | true => Nat.ble M.limits.callDepth (Act.contextDepth σ cx)
     | false => false
   | _ => false
 
@@ -278,7 +278,7 @@ def refused (d : Nat) : Res M (Value M) → StepResult M H
 /-- `call` -/
 def callWith (E : Env M) (H : HostOps M) (h : H.State) (d : Nat) (f : Callee) (σ₀ : M.Store) :
     Res M (List (Value M)) → StepResult M H
-  | .ok vs σ => match tooDeep (M := M) cx f with
+  | .ok vs σ => match tooDeep σ cx f with
     | true => refused alg pc L dst fs cx ag h k p d (Prim.newError E [.enum n%"RangeError"] σ)
     | false => enter alg pc L dst fs cx ag k p E.prog H h d σ₀ σ (resolve E σ f vs)
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ

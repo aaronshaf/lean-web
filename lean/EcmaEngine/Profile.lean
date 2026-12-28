@@ -28,21 +28,22 @@ namespace Profile
 def nativeCodeOnItsLine : Utf16 := u%" {\n    [native code]\n}"
 
 /-- V8, as Node and Chromium run it. The stack depth is the order of magnitude of its default stack; the
-other limits are V8's own. -/
+other limits are V8's own. Proper tail calls are ECMA-262's (§15.10.3), which V8 does not have: leaving them out would
+be a difference from the standard, which DIFFERENCES.md does not have. -/
 def v8 : Profile where
-  limits := { callDepth := 10000, stringLength := 536870888, bigIntBits := 1073741824 }
+  limits := { callDepth := 10000, tailCalls := true, stringLength := 536870888, bigIntBits := 1073741824 }
   annexB := true
   nativeCode := u%" { [native code] }"
 
-/-- SpiderMonkey, as Firefox runs it. -/
+/-- SpiderMonkey, as Firefox runs it, but with proper tail calls, as `v8`. -/
 def spidermonkey : Profile where
-  limits := { callDepth := 10000, stringLength := 1073741822, bigIntBits := 1048576 }
+  limits := { callDepth := 10000, tailCalls := true, stringLength := 1073741822, bigIntBits := 1048576 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
 
 /-- JavaScriptCore, as WebKit runs it. -/
 def javascriptcore : Profile where
-  limits := { callDepth := 10000, stringLength := 2147483647, bigIntBits := 1048576 }
+  limits := { callDepth := 10000, tailCalls := true, stringLength := 2147483647, bigIntBits := 1048576 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
 
