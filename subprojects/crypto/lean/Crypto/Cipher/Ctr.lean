@@ -52,7 +52,7 @@ theorem combine_combine (cipher : BlockCipher) (m : Nat) (counter : Block) (text
   rw [combine, count, combine]
   exact xor_xor_self (by simp [blockCount]; omega)
 
-/-- What is encrypted is decrypted (spec 063 FR5). -/
+/-- spec 063 FR5: what is encrypted is decrypted. -/
 theorem apply_apply {cipher : BlockCipher} {m : Nat} {counter : Block} {text result : ByteArray}
     (h : apply cipher m counter text = some result) : apply cipher m counter result = some text := by
   unfold apply at h
@@ -64,7 +64,7 @@ theorem apply_apply {cipher : BlockCipher} {m : Nat} {counter : Block} {text res
     rw [apply, count, ite_eq_left allowed, combine_combine]
   · simp at h
 
-/-- What is encrypted is decrypted, for texts of any number of bits (spec 063 FR5). -/
+/-- spec 063 FR5: what is encrypted is decrypted, for texts of any number of bits. -/
 theorem applyBits_applyBits {cipher : BlockCipher} {m : Nat} {counter : Block} {text result : Bits}
     (h : applyBits cipher m counter text = some result) : applyBits cipher m counter result = some text.clear := by
   unfold applyBits apply at h

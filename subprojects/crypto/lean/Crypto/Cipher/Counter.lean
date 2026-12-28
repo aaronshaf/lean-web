@@ -105,7 +105,7 @@ theorem toNat_increment {m : Nat} (h : m ≤ 128) (b : Block) :
       simp only [Nat.add_zero, Nat.mod_mod]
       omega
 
-/-- After `n` steps, the number that the last `m` bits are has grown by n modulo 2^m (spec 063 FR5). -/
+/-- spec 063 FR5: after `n` steps, the number that the last `m` bits are has grown by n modulo 2^m. -/
 theorem toNat_increments {m : Nat} (h : m ≤ 128) (n : Nat) (b : Block) :
     (Nat.repeat (increment m) n b).toNat = 2 ^ m * (b.toNat / 2 ^ m) + (b.toNat % 2 ^ m + n) % 2 ^ m := by
   have pos : 0 < 2 ^ m := Nat.pow_pos (by omega)
@@ -115,7 +115,7 @@ theorem toNat_increments {m : Nat} (h : m ≤ 128) (n : Nat) (b : Block) :
     rw [Nat.repeat, toNat_increment h, ih, Nat.mul_add_div pos, Nat.div_eq_of_lt (Nat.mod_lt _ pos), Nat.add_zero,
       Nat.mul_add_mod, Nat.mod_mod, Nat.mod_add_mod, Nat.add_assoc]
 
-/-- The counter blocks of a text that has no more than 2^m blocks are all different (SP 800-38A, B.1) (spec 063 FR5). -/
+/-- spec 063 FR5: the counter blocks of a text that has no more than 2^m blocks are all different (SP 800-38A, B.1). -/
 theorem increments_ne {m i j : Nat} (h : m ≤ 128) (b : Block) (lt : i < j) (le : j < 2 ^ m) :
     Nat.repeat (increment m) i b ≠ Nat.repeat (increment m) j b := by
   intro same

@@ -41,7 +41,7 @@ theorem minus_one_ne_zero : (-1 : Field p) ≠ 0 := by decide +kernel
 set_option maxRecDepth 100000 in
 theorem two_ne_zero : (2 : Field p) ≠ 0 := by decide +kernel
 
-/-- d is not a square: its power (p - 1)/2 is -1, where that of a square is 1 (Euler's criterion, one way) (spec 063 FR5). -/
+/-- spec 063 FR5: d is not a square: its power (p - 1)/2 is -1, where that of a square is 1 (Euler's criterion, one way). -/
 theorem d_not_square (z : Field p) : z * z ≠ d := by
   intro h
   have nonzero : z ≠ 0 := by
@@ -213,7 +213,7 @@ theorem ofY_self (strict : Bool) (P : Point) : ofY strict P.y (P.x.val % 2) = so
   rw [hr, Option.bind_some, ite_eq_right kept]
   exact congrArg some (Point.mk_eq (withBit_eq either) rfl)
 
-/-- Decoding the bytes of a point gives the point, whatever the point is: no point is refused (spec 063 FR5). -/
+/-- spec 063 FR5: decoding the bytes of a point gives the point, whatever the point is: no point is refused. -/
 theorem decode_encode (P : Point) : decode (encode P) = some P := by
   have hy := P.y.lt
   have hx : P.x.val % 2 < 2 := Nat.mod_lt _ (by decide)
@@ -269,9 +269,8 @@ theorem encode_decode {bytes : ByteArray} {P : Point} (h : decode bytes = some P
     rw [whole, ← size, ofNatLE_toNatLE]
   · simp at h
 
-/-- Bytes are those of a point exactly when they decode to it. So it is the same whether a verifier compares the bytes of
-[S]B - [k]A' with those of R, as BoringSSL and OpenSSL do, or decodes R and compares the points, as RFC 8032, 5.1.7 says
-(spec 063 FR5). -/
+/-- spec 063 FR5: bytes are those of a point exactly when they decode to it. So it is the same whether a verifier compares the bytes
+of [S]B - [k]A' with those of R, as BoringSSL and OpenSSL do, or decodes R and compares the points, as RFC 8032, 5.1.7 says. -/
 theorem encode_eq_iff {bytes : ByteArray} {P : Point} : encode P = bytes ↔ decode bytes = some P :=
   ⟨fun h => h ▸ decode_encode P, encode_decode⟩
 

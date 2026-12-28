@@ -46,7 +46,7 @@ def neg : Point c → Point c
   | .infinity => .infinity
   | .affine x y on => .affine x (-y) (by grind)
 
-/-- Rule 4: the sum of two points with different x-coordinates is on the curve (spec 063 FR5). -/
+/-- spec 063 FR5: Rule 4: the sum of two points with different x-coordinates is on the curve. -/
 theorem add_on_curve {x1 y1 x2 y2 : Field c.p} (h1 : y1 * y1 = x1 * x1 * x1 + c.a * x1 + c.b)
     (h2 : y2 * y2 = x2 * x2 * x2 + c.a * x2 + c.b) (hx : x1 ≠ x2) :
     let l := (y2 - y1) / (x2 - x1)
@@ -56,8 +56,8 @@ theorem add_on_curve {x1 y1 x2 y2 : Field c.p} (h1 : y1 * y1 = x1 * x1 * x1 + c.
   intro l x3
   grind
 
-/-- Rule 5: the double of a point whose y-coordinate is not 0 is on the curve. Two points with the same x-coordinate and y-
-coordinates that do not add up to 0 have the same y-coordinate, which is not 0 (spec 063 FR5). -/
+/-- spec 063 FR5: Rule 5: the double of a point whose y-coordinate is not 0 is on the curve. Two points with the same x-coordinate and
+y-coordinates that do not add up to 0 have the same y-coordinate, which is not 0. -/
 theorem double_on_curve {x1 y1 y2 : Field c.p} (h1 : y1 * y1 = x1 * x1 * x1 + c.a * x1 + c.b)
     (h2 : y2 * y2 = x1 * x1 * x1 + c.a * x1 + c.b) (hy : y1 ≠ -y2) :
     let l := (3 * x1 * x1 + c.a) / (2 * y1)
@@ -101,8 +101,8 @@ def mulGo (q : Point c) (k : Nat) : (n : Nat) → (acc : Point c) → Point c
 /-- [k]Q, Q added to itself k times (SEC 1, 2.2.1), by double-and-add. -/
 def mul (k : Nat) (q : Point c) : Point c := mulGo q k (k.log2 + 1) .infinity
 
-/-- The steps of double-and-add for the bits from n + m - 1 down to n are those for the m lowest bits of k >>> n: so the kernel
-can check a multiplication in parts, each of its own (spec 063 FR5). -/
+/-- spec 063 FR5: the steps of double-and-add for the bits from n + m - 1 down to n are those for the m lowest bits of k >>> n: so the
+kernel can check a multiplication in parts, each of its own. -/
 theorem mulGo_add (q : Point c) (k n m : Nat) (acc : Point c) :
     mulGo q k (n + m) acc = mulGo q k n (mulGo q (k >>> n) m acc) := by
   induction m generalizing acc with

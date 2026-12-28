@@ -343,7 +343,8 @@ theorem belongs_spec {k : PublicKey} {key : PrivateKey} (h : Belongs k key) :
       · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
         exact (each y hy).1
 
-/-- **Decryption undoes encryption**, for every private key that belongs to the public key and every message below n (5.1; spec 063 FR5). -/
+/-- spec 063 FR5: **Decryption undoes encryption**, for every private key that belongs to the public key and every message
+below n (5.1). -/
 theorem dp_ep {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {m : Nat} (hm : m < k.n) : (ep k m).bind (dp key) = some m := by
   obtain ⟨_, parts, ⟨exponents, pos, unique⟩, gives⟩ := belongs_spec h
   obtain ⟨s, hs, lt, each⟩ := gives (m ^ k.e % k.n) (Nat.mod_lt _ pos)
@@ -354,7 +355,8 @@ theorem dp_ep {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {m : Nat} (
   rw [Nat.mod_eq_of_lt lt, Nat.mod_eq_of_lt hm] at same
   simp only [ep, hm, ite_true, Option.bind_some, Nat.powMod_def, hs, same]
 
-/-- **Verification undoes signing**, for the same keys: RSAVP1 opens what RSASP1 gives, for every message below n (5.2; spec 063 FR5). -/
+/-- spec 063 FR5: **Verification undoes signing**, for the same keys: RSAVP1 opens what RSASP1 gives, for every message
+below n (5.2). -/
 theorem ep_dp {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {m : Nat} (hm : m < k.n) : (dp key m).bind (ep k) = some m := by
   obtain ⟨_, parts, ⟨exponents, pos, unique⟩, gives⟩ := belongs_spec h
   obtain ⟨s, hs, lt, each⟩ := gives m hm
@@ -365,8 +367,8 @@ theorem ep_dp {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {m : Nat} (
   rw [Nat.mod_eq_of_lt hm] at same
   rw [hs, Option.bind_some, ep, ite_eq_left lt, Nat.powMod_def, same]
 
-/-- **All the private keys of a public key compute the same**, whichever their form and however many primes they have, for every number
-(5.1.2; spec 063 FR5). -/
+/-- spec 063 FR5: **All the private keys of a public key compute the same**, whichever their form and however many primes they have,
+for every number (5.1.2). -/
 theorem dp_unique {k : PublicKey} {key key' : PrivateKey} (h : Belongs k key) (h' : Belongs k key') (c : Nat) : dp key c = dp key' c := by
   have hn := (belongs_spec h).1
   have hn' := (belongs_spec h').1
@@ -381,7 +383,7 @@ theorem dp_unique {k : PublicKey} {key key' : PrivateKey} (h : Belongs k key) (h
   · have none_ (key : PrivateKey) (hn : key.modulus = k.n) : dp key c = none := by unfold dp; rw [hn, ite_eq_right hc]
     rw [none_ key hn, none_ key' hn']
 
-/-- The private key that `ofPrimes` makes of two primes belongs to the public key, in both of its forms (spec 063 FR5). -/
+/-- spec 063 FR5: the private key that `ofPrimes` makes of two primes belongs to the public key, in both of its forms. -/
 theorem ofPrimes_belongs {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
     (h : ofPrimes p q e = some (k, d, key)) : Belongs k key ∧ Belongs k (.exponent k.n d) := by
   obtain ⟨ne, hp3, hq3, rfl, pos, hdp, hdq, qInv, inv, rfl⟩ := ofPrimes_spec h
@@ -418,8 +420,8 @@ theorem inverse?_isSome {a m : Nat} (hm : 1 < m) : (inverse? a m).isSome ↔ Nat
     dsimp only
     rw [ite_eq_left ⟨hm, one⟩]; rfl
 
-/-- **When two primes make a key** (3.1; spec 063 FR5, FR15): they are different and odd, and e is from 3 to n - 1 and has no common divisor
-with λ(n). -/
+/-- spec 063 FR5, FR15: **When two primes make a key** (3.1): they are different and odd, and e is from 3 to n - 1 and has no common
+divisor with λ(n). -/
 theorem ofPrimes_isSome {p q e : Nat} (hp : Prime p) (hq : Prime q) :
     (ofPrimes p q e).isSome ↔ p ≠ q ∧ p ≠ 2 ∧ q ≠ 2 ∧ 3 ≤ e ∧ e ≤ p * q - 1 ∧ Nat.Coprime e (carmichael p q) := by
   have odd {r : Nat} (hr : Prime r) : r ≠ 2 ↔ 3 ≤ r ∧ r % 2 ≠ 0 := by

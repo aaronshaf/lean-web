@@ -302,7 +302,8 @@ theorem eq_some_of_getD {x : Option Bool} (h : x.getD false = true) : x = some t
 
 /-! ## RSASSA-PKCS1-v1_5, exactly -/
 
-/-- **RSASSA-PKCS1-v1_5 signs every message for which the modulus has room**, 11 bytes more than DigestInfo has (9.2, step 3), with every private key that belongs to the public key (spec 063 FR5). -/
+/-- spec 063 FR5: **RSASSA-PKCS1-v1_5 signs every message for which the modulus has room**, 11 bytes more than DigestInfo has (9.2,
+step 3), with every private key that belongs to the public key. -/
 theorem pkcs1Sign_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (algorithm : DigestAlgorithm) (message : ByteArray) :
     (pkcs1Sign key algorithm message).isSome ↔ (digestInfo algorithm message).size + 11 ≤ byteLength k.n := by
   unfold pkcs1Sign
@@ -337,8 +338,8 @@ theorem pkcs1Sign_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) 
     rw [encoded, Option.bind_some]
     exact signs h lt
 
-/-- **Verification of RSASSA-PKCS1-v1_5 accepts exactly the signature that signing gives**, for the same keys: none other, and
-none where signing gives none (8.2; spec 063 FR5). -/
+/-- spec 063 FR5: **Verification of RSASSA-PKCS1-v1_5 accepts exactly the signature that signing gives**, for the same keys: none
+other, and none where signing gives none (8.2). -/
 theorem pkcs1Verify_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (algorithm : DigestAlgorithm) (message signature : ByteArray) :
     pkcs1Verify k algorithm message signature = true ↔ pkcs1Sign key algorithm message = some signature := by
   refine ⟨fun accepted => ?_, pkcs1Verify_sign h⟩
@@ -399,8 +400,8 @@ theorem os2ip_pssEncode_lt {hash : Hash} {mgf : Mgf} {message salt em : ByteArra
     omega
   · simp at h
 
-/-- **RSASSA-PSS signs every message for which the modulus has room** for the digest, the salt and two bytes (9.1.1, step 3), and
-for which the mask generation function reaches, with every private key that belongs to the public key (spec 063 FR5). -/
+/-- spec 063 FR5: **RSASSA-PSS signs every message for which the modulus has room** for the digest, the salt and two bytes (9.1.1,
+step 3), and for which the mask generation function reaches, with every private key that belongs to the public key. -/
 theorem pssSign_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message salt : ByteArray) :
     (pssSign key hash mgf message salt).isSome ↔ hash.outputSize + salt.size + 2 ≤ (modBits k.n - 1 + 7) / 8 ∧
       mgf.Reaches ((modBits k.n - 1 + 7) / 8 - hash.outputSize - 1) := by
@@ -511,8 +512,8 @@ theorem pssEncode_open {hash : Hash} {mgf : Mgf} {message salt digest em : ByteA
     · simp at h
   · simp at h
 
-/-- **Verification of RSASSA-PSS accepts exactly the signatures that signing gives with some salt** of the length that it is
-given, for every private key that belongs to the public key (8.1; spec 063 FR5, FR14). -/
+/-- spec 063 FR5, FR14: **Verification of RSASSA-PSS accepts exactly the signatures that signing gives with some salt** of the length
+that it is given, for every private key that belongs to the public key (8.1). -/
 theorem pssVerify_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message signature : ByteArray) (sLen : Nat) :
     pssVerify k hash mgf message signature sLen = true ↔
       ∃ salt : ByteArray, salt.size = sLen ∧ pssSign key hash mgf message salt = some signature := by

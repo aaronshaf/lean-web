@@ -209,8 +209,8 @@ theorem size_oaepEncode {hash : Hash} {mgf : Mgf} {message label seed em : ByteA
     rw [← h, get!_append_left (by simp; omega), get!_append_left (by simp)]; rfl
   · simp at h
 
-/-- **RSAES-OAEP encrypts every message for which the modulus has room** (7.1.1, step 1.b), with a seed as long as a digest, where
-the mask generation function reaches, for every private key that belongs to the public key (spec 063 FR14). -/
+/-- spec 063 FR14: **RSAES-OAEP encrypts every message for which the modulus has room** (7.1.1, step 1.b), with a seed as long as a
+digest, where the mask generation function reaches, for every private key that belongs to the public key. -/
 theorem oaepEncrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message label seed : ByteArray) :
     (oaepEncrypt k hash mgf message label seed).isSome ↔
       (message.size + 2 * hash.outputSize + 2 ≤ byteLength k.n ∧ seed.size = hash.outputSize) ∧
@@ -244,8 +244,8 @@ theorem oaepEncrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key
     rw [encoded, Option.bind_some]
     exact encrypts h size pos first
 
-/-- **RSAES-OAEP decrypts exactly what it encrypts**: a ciphertext decrypts to a message exactly when encryption gives it for that
-message with some seed, for the same keys (7.1; spec 063 FR14). -/
+/-- spec 063 FR14: **RSAES-OAEP decrypts exactly what it encrypts**: a ciphertext decrypts to a message exactly when encryption gives
+it for that message with some seed, for the same keys (7.1). -/
 theorem oaepDecrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (ciphertext label message : ByteArray) :
     oaepDecrypt key hash mgf ciphertext label = some message ↔
       ∃ seed, oaepEncrypt k hash mgf message label seed = some ciphertext := by
@@ -390,8 +390,8 @@ theorem size_pkcs1Pad {message ps em : ByteArray} {k : Nat} (h : pkcs1Pad messag
     rw [← h, get!_append_left (by simp)]; rfl
   · simp at h
 
-/-- **RSAES-PKCS1-v1_5 encrypts every message for which the modulus has room** (7.2.1, step 1), with a padding of the length that
-is left and without a byte 0, for every private key that belongs to the public key (spec 063 FR14). -/
+/-- spec 063 FR14: **RSAES-PKCS1-v1_5 encrypts every message for which the modulus has room** (7.2.1, step 1), with a padding of the
+length that is left and without a byte 0, for every private key that belongs to the public key. -/
 theorem pkcs1Encrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (message ps : ByteArray) :
     (pkcs1Encrypt k message ps).isSome ↔
       message.size + 11 ≤ byteLength k.n ∧ ps.size = byteLength k.n - message.size - 3 ∧ ∀ i < ps.size, ps.get! i ≠ 0 := by
@@ -411,8 +411,8 @@ theorem pkcs1Encrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k ke
     rw [encoded, Option.bind_some]
     exact encrypts h size (by omega) first
 
-/-- **RSAES-PKCS1-v1_5 decrypts exactly what it encrypts**: a ciphertext decrypts to a message exactly when encryption gives it
-for that message with some padding, for the same keys (7.2; spec 063 FR14). -/
+/-- spec 063 FR14: **RSAES-PKCS1-v1_5 decrypts exactly what it encrypts**: a ciphertext decrypts to a message exactly when encryption
+gives it for that message with some padding, for the same keys (7.2). -/
 theorem pkcs1Decrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (ciphertext message : ByteArray) :
     pkcs1Decrypt key ciphertext = some message ↔ ∃ ps, pkcs1Encrypt k message ps = some ciphertext := by
   unfold pkcs1Decrypt pkcs1Encrypt
@@ -440,13 +440,13 @@ theorem pkcs1Decrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) 
 
 /-! ## Whether a ciphertext is one that some random value gives -/
 
-/-- What `isOaepCiphertext` answers is whether some seed gives the ciphertext (spec 063 FR14). -/
+/-- spec 063 FR14: what `isOaepCiphertext` answers is whether some seed gives the ciphertext. -/
 theorem isOaepCiphertext_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message label ciphertext : ByteArray) :
     isOaepCiphertext key hash mgf message label ciphertext = true ↔
       ∃ seed, oaepEncrypt k hash mgf message label seed = some ciphertext := by
   rw [← oaepDecrypt_iff h, isOaepCiphertext, beq_iff_eq]
 
-/-- What `isPkcs1Ciphertext` answers is whether some padding gives the ciphertext (spec 063 FR14). -/
+/-- spec 063 FR14: what `isPkcs1Ciphertext` answers is whether some padding gives the ciphertext. -/
 theorem isPkcs1Ciphertext_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (message ciphertext : ByteArray) :
     isPkcs1Ciphertext key message ciphertext = true ↔ ∃ ps, pkcs1Encrypt k message ps = some ciphertext := by
   rw [← pkcs1Decrypt_iff h, isPkcs1Ciphertext, beq_iff_eq]
