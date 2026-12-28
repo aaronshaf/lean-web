@@ -62,7 +62,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR7 | `TODO differential_uses_profile` | unit |
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
 | FR9 | `xtask replay`, `xtask axioms` | proof |
-| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`; `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration, unit |
+| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `a_change_to_a_check_runs_it`; `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration, unit |
 | FR11 | `xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
 | FR12 | `TODO xtask bench` | integration |
 | FR13 | `TODO xtask mutate` | integration |

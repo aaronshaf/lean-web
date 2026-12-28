@@ -275,6 +275,27 @@ mod tests {
         assert!(Map::read("[[rule]]\npaths = []\nchecks = [\"rusty\"]").is_err());
     }
 
+    /// spec 004 FR10: by the committed map, a change to what a check is made of runs that check.
+    #[test]
+    fn a_change_to_a_check_runs_it() {
+        let repo = Repo::find().unwrap();
+        let map = Map::read(&std::fs::read_to_string(repo.path(MAP)).unwrap()).unwrap();
+        for (path, check) in [
+            ("xtask/src/axioms.rs", Check::Lean),
+            ("xtask/lean/Axioms.lean", Check::Lean),
+            ("xtask/src/lake.rs", Check::Lean),
+            ("xtask/src/gates.rs", Check::Lean),
+            ("xtask/src/gates.rs", Check::Gen),
+            ("xtask/src/generate.rs", Check::Gen),
+            ("crates/unicode/src/lib.rs", Check::Gen),
+            ("external.toml", Check::Gen),
+            ("xtask/landing.toml", Check::Rust),
+        ] {
+            assert!(repo.path(path).is_file(), "no {path}");
+            assert!(map.plan(&[path.to_string()]).unwrap().checks.contains(&check), "{path}: no {check:?}");
+        }
+    }
+
     /// spec 004 FR10: every file of this repository has a rule.
     #[test]
     fn landing_map_covers_the_repository() {

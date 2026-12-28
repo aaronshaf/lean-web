@@ -26,6 +26,14 @@ checks = ["rust"]
 paths = ["crates/unicode/**", "xtask/src/generate.rs", "external.toml", "versions.toml"]
 checks = ["gen", "lean"]
 
+# What these checks are made of: a change to them runs them.
+[[rule]]
+paths = [
+  "xtask/src/axioms.rs", "xtask/src/gates.rs", "xtask/src/lake.rs", "xtask/src/lean.rs",
+  "xtask/src/modules.rs", "xtask/src/repo.rs", "xtask/src/steps.rs",
+]
+checks = ["gen", "lean"]
+
 [[rule]]
 paths = ["lean/**.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "xtask/lean/**"]
 checks = ["lean"]
