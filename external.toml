@@ -29,3 +29,118 @@ git = "https://github.com/tc39/test262"
 commit = "3bdf15a6e251c469fea90cc613486b84272785a7"
 hash = "sha256:dcc98a375cc0424ce1f17dd9e1ce36e3399041d7ce6874ce82dbccdb6ba503c3"
 license = "BSD-3-Clause (LICENSE)"
+
+# The WHATWG standards (spec 020 FR1). A version is a Review Draft: the WHATWG publishes one of each
+# standard every six months, and it does not change afterwards.
+
+[dom]
+title = "DOM Standard"
+used-by = ["gen"]
+latest = { page = "https://dom.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[dom.versions.2026-12]
+files = { "spec.html" = "https://dom.spec.whatwg.org/review-drafts/2026-12/" }
+hash = "sha256:9574a16509cf6090e1fd0e142011b37ff1343a322de245611009c63bfa48a815"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[html]
+title = "HTML Standard"
+used-by = ["gen"]
+latest = { page = "https://html.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[html.versions.2026-07]
+files = { "spec.html" = "https://html.spec.whatwg.org/review-drafts/2026-07/" }
+hash = "sha256:d3a92760d119b1684c3fb5ea7ca01487ca93cc013cae601a484573eba09249ef"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[fetch]
+title = "Fetch Standard"
+used-by = ["gen"]
+latest = { page = "https://fetch.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[fetch.versions.2026-12]
+files = { "spec.html" = "https://fetch.spec.whatwg.org/review-drafts/2026-12/" }
+hash = "sha256:ba83594312718a181dac30f56dd3e9e8198d282d580151b8ef0cc359a4f14698"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[streams]
+title = "Streams Standard"
+used-by = ["gen"]
+latest = { page = "https://streams.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[streams.versions.2026-08]
+files = { "spec.html" = "https://streams.spec.whatwg.org/review-drafts/2026-08/" }
+hash = "sha256:29d345a377306124d8e17a4fd139e3b0bc796d261fc1ecd08c939bd02759424e"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[url]
+title = "URL Standard"
+used-by = ["gen"]
+latest = { page = "https://url.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[url.versions.2026-08]
+files = { "spec.html" = "https://url.spec.whatwg.org/review-drafts/2026-08/" }
+hash = "sha256:01da5bb4e30547fd7c0b43872ccd6b3574a48b55e1d6b6f7879e1579a54ff5b3"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[encoding]
+title = "Encoding Standard"
+used-by = ["gen"]
+latest = { page = "https://encoding.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[encoding.versions.2026-12]
+files = { "spec.html" = "https://encoding.spec.whatwg.org/review-drafts/2026-12/" }
+hash = "sha256:cec55cd1a8fb2ce8c67cf7a608de6215bbd382a27dfbfead548c291c8a4ab3a1"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[webidl]
+title = "Web IDL Standard"
+used-by = ["gen"]
+latest = { page = "https://webidl.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[webidl.versions.2026-09]
+files = { "spec.html" = "https://webidl.spec.whatwg.org/review-drafts/2026-09/" }
+hash = "sha256:e000a964a7302faf73781ea7957fae84c68bc30994180a457a43b54932c60f9b"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[console]
+title = "Console Standard"
+used-by = ["gen"]
+latest = { page = "https://console.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[console.versions.2026-12]
+files = { "spec.html" = "https://console.spec.whatwg.org/review-drafts/2026-12/" }
+hash = "sha256:d634b32fab66a12b971c12d93aa9ec6e82182fe08d6ea27be8ccea735dc2657f"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[storage]
+title = "Storage Standard"
+used-by = ["gen"]
+latest = { page = "https://storage.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[storage.versions.2026-02]
+files = { "spec.html" = "https://storage.spec.whatwg.org/review-drafts/2026-02/" }
+hash = "sha256:a4b1bda0b2467bde47eb26086c2d8822ca2d55f750ee4d53f4db1416ba2a9bd3"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+# The W3C standards (spec 020). A version is a dated publication.
+
+[uievents]
+title = "UI Events"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/uievents/", pattern = "-uievents-{version}/" }
+
+[uievents.versions.20260221]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-uievents-20260221/" }
+hash = "sha256:1da2d16991655e6978862d9af83838ca5e9e02a97bad62886aecaa60388e19e7"
+license = "W3C Software and Document License"
+
+[pointerevents]
+title = "Pointer Events"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/pointerevents/", pattern = "-pointerevents4-{version}/" }
+
+[pointerevents.versions.20261217]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-pointerevents4-20261217/" }
+hash = "sha256:67d76b908556eb9065d404f006ab9860795cd4f592e1b50371340ce932b1d566"
+license = "W3C Software and Document License"

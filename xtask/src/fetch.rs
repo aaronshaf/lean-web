@@ -77,7 +77,7 @@ fn verify(directory: &Path, pin: &Version) -> Result<Result<String, String>> {
     }
     let (hash, files) = tree_hash(directory)?;
     Ok(match hash == pin.hash {
-        true => Ok(format!("{files} files as pinned")),
+        true => Ok(format!("as pinned ({files} file{})", if files == 1 { "" } else { "s" })),
         false => Err(format!("its hash is {hash}, and external.toml says {}", pin.hash)),
     })
 }
