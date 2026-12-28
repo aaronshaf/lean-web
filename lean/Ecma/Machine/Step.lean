@@ -40,7 +40,7 @@ def schemaMethod (P : Program) (m : Name) : (fuel : Nat) → (schema : Name) →
   | 0, _ => none
   | fuel + 1, k => match P.schemas.find? k with
     | none => none
-    | some s => match s.methods.lookup m with
+    | some s => match Ecma.find? m s.methods with
       | some a => some a
       | none => match s.parent with
         | some p => schemaMethod P m fuel p

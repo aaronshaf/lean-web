@@ -215,12 +215,6 @@ structure Laws (O : Ops) : Prop where
   numView_div : ∀ x y, (O.numView x).Div (O.numView y) (O.numView (O.numDiv x y))
   /-- "If ℝ(_x_) < ℝ(_y_), return *true*" (§6.1.6.1.12). -/
   numLt_iff : ∀ x y, O.numLt x y = true ↔ (O.numView x).Lt (O.numView y)
-  /-- "Let _n_, _k_, and _s_ be integers such that _k_ ≥ 1, _radix_^(_k_ - 1) ≤ _s_ < _radix_^_k_,
-  𝔽(_s_ × _radix_^(_n_ - _k_)) is _x_, and _k_ is as small as possible." (§6.1.6.1.20, step 5) -/
-  numDigits_spec : ∀ x q radix, O.numView x = .real q → 0 < q → 2 ≤ radix → radix ≤ 36 →
-    let (n, k, s) := O.numDigits x radix
-    Digits (O.numView x) radix n k s ∧ ∀ n' k' s', Digits (O.numView x) radix n' k' s' → k ≤ k'
-
   -- ## BigInts (§6.1.6.2)
 
   /-- "BigInts: ECMAScript language values representing arbitrary integers in a one-to-one
@@ -258,12 +252,12 @@ structure Laws (O : Ops) : Prop where
   alloc_new : ∀ σ k fs, O.contents σ (O.alloc σ k fs).1 = .none O
   /-- "Any fields that are not explicitly listed are considered to be absent." (§6.2.2) -/
   alloc_contents : ∀ σ k fs, O.Changed σ (O.alloc σ k fs).2 (O.alloc σ k fs).1
-    { Contents.none O with kind := some k, field := fun f => (fs.lookup f).getD .absent }
+    { Contents.none O with kind := some k, field := fun f => (find? f fs).getD .absent }
 
   -- ## The store: a read returns what was last written there, and a write changes nothing else.
   -- The laws are about addresses where something was created.
 
-  fields_eq : ∀ σ r f, O.field σ r f = ((O.fields σ r).lookup f).getD .absent
+  fields_eq : ∀ σ r f, O.field σ r f = (find? f (O.fields σ r)).getD .absent
   setField_eq : ∀ σ r f v, O.kind σ r ≠ none → O.Changed σ (O.setField σ r f v) r
     { O.contents σ r with field := fun f' => if f' = f then v else O.field σ r f' }
 

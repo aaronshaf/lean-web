@@ -469,8 +469,8 @@ def getField (f : Name) (σ : M.Store) : Value M → Res M (Value M)
 def newRecordOf (schema : Name) (fields : List Name) (values : List (Value M)) (σ : M.Store) :
     Res M (Value M) :=
   match Nat.beq schema n%"Completion Record" with
-  | true => match fields.zip values |>.lookup n%"Type", fields.zip values |>.lookup n%"Value",
-      fields.zip values |>.lookup n%"Target" with
+  | true => match find? n%"Type" (fields.zip values), find? n%"Value" (fields.zip values),
+      find? n%"Target" (fields.zip values) with
     | some (.enum t), some v, some w => match v with
       | .completion .. => .fail (.stuck n%"nested Completion Record")
       | _ => .ok (.completion t v w) σ

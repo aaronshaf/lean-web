@@ -1,0 +1,306 @@
+import Ecma.Laws
+import EcmaEngine.Binary64.Ops
+import EcmaEngine.Trie
+
+/-!
+# The exact model's store
+
+Every value with identity (§5.2.7) is a cell: its kind, fields, elements, properties and bindings, kept as
+plain lists in the order they were made. The store numbers cells in the order they are created.
+-/
+
+namespace EcmaEngine
+
+open Ecma
+
+/-- What the exact model represents JavaScript's data with: exact binary64 values, integers, packed code
+units. -/
+abbrev sorts : Sorts where
+  Number := Binary64
+  BigInt := Int
+  Str := Utf16
+
+instance : DecidableEq sorts.Number := inferInstanceAs (DecidableEq Binary64)
+instance : DecidableEq sorts.BigInt := inferInstanceAs (DecidableEq Int)
+instance : DecidableEq sorts.Str := inferInstanceAs (DecidableEq Utf16)
+
+/-- What there is at one address. A cell of one kind leaves the parts of the others empty. -/
+structure Cell where
+  kind : Name
+  fields : List (Name × Val sorts) := []
+  elems : Array (Val sorts) := #[]
+  props : List (Key sorts × Property sorts) := []
+  bindings : List (Utf16 × Binding sorts) := []
+  suspended : List (Frame sorts) := []
+
+instance : DecidableEq Cell
+  | ⟨k, f, e, p, b, s⟩, ⟨k', f', e', p', b', s'⟩ =>
+    decidable_of_iff (k = k' ∧ f = f' ∧ e = e' ∧ p = p' ∧ b = b' ∧ s = s') (by simp)
+
+/-- The exact store. -/
+structure Store where
+  /-- How many cells there are: the address of the next one. -/
+  size : Nat
+  /-- The cells, by address. What lies at `size` and beyond is not part of the store. -/
+  cells : Trie Cell
+deriving DecidableEq
+
+/-! ## Lists of pairs, by name, by key and by String -/
+
+/-- Whether two Strings are the same (§5.2.7). -/
+def strSame (s t : Utf16) : Bool := Nat.beq s.bits t.bits && Nat.beq s.length t.length
+
+/-- Whether two property keys are the same. -/
+def keySame : Key sorts → Key sorts → Bool
+  | .str s, .str t => strSame s t
+  | .sym r, .sym r' => Nat.beq r r'
+  | _, _ => false
+
+section Pairs
+variable {κ α : Type} (same : κ → κ → Bool)
+
+/-- The value of the first pair with a key. -/
+def lookup (k : κ) : List (κ × α) → Option α
+  | [] => none
+  | (j, v) :: ps => match same k j with
+    | true => some v
+    | false => lookup k ps
+
+/-- The pairs with the value at a key replaced, or added at the end. -/
+def write (k : κ) (v : α) : List (κ × α) → List (κ × α)
+  | [] => [(k, v)]
+  | (j, w) :: ps => match same k j with
+    | true => (j, v) :: ps
+    | false => (j, w) :: write k v ps
+
+/-- The pairs without those of a key. -/
+def erase (k : κ) : List (κ × α) → List (κ × α)
+  | [] => []
+  | (j, w) :: ps => match same j k with
+    | true => erase k ps
+    | false => (j, w) :: erase k ps
+
+/-- What a comparison of keys has to be for the operations above to be those of a map. -/
+structure Lawful : Prop where
+  refl : ∀ a, same a a = true
+  symm : ∀ a b, same a b = same b a
+  trans : ∀ a b c, same a b = true → same b c = true → same a c = true
+
+variable {same}
+
+theorem Lawful.congr (h : Lawful same) {a b : κ} (hab : same a b = true) (c : κ) :
+    same a c = same b c := by
+  cases hbc : same b c with
+  | true => exact h.trans a b c hab hbc
+  | false =>
+    cases hac : same a c with
+    | false => rfl
+    | true => rw [← hbc]; exact (h.trans b a c (h.symm a b ▸ hab) hac).symm
+
+theorem lookup_write (h : Lawful same) (k : κ) (v : α) (ps : List (κ × α)) (j : κ) :
+    lookup same j (write same k v ps) = if same j k then some v else lookup same j ps := by
+  induction ps with
+  | nil => simp only [write, lookup]; split <;> simp_all
+  | cons p ps ih =>
+    obtain ⟨i, w⟩ := p
+    simp only [write]
+    cases hk : same k i with
+    | true =>
+      simp only [lookup]
+      rw [← h.symm i j, ← h.congr hk j, h.symm k j]
+      cases same j k <;> rfl
+    | false =>
+      simp only [lookup]
+      cases hj : same j i with
+      | false => simp only [ih]
+      | true =>
+        have : same j k = false := by
+          rw [h.congr hj k, h.symm i k]; exact hk
+        simp [this]
+
+theorem lookup_erase (h : Lawful same) (k : κ) (ps : List (κ × α)) (j : κ) :
+    lookup same j (erase same k ps) = if same j k then none else lookup same j ps := by
+  induction ps with
+  | nil => simp [erase, lookup]
+  | cons p ps ih =>
+    obtain ⟨i, w⟩ := p
+    simp only [erase]
+    cases hk : same i k with
+    | true =>
+      simp only [ih, lookup]
+      cases hj : same j i with
+      | false => rfl
+      | true => rw [h.congr hj k, hk]; rfl
+    | false =>
+      simp only [lookup, ih]
+      cases hj : same j i with
+      | false => rfl
+      | true => rw [h.congr hj k, hk]; rfl
+
+theorem isSome_lookup (k : κ) (ps : List (κ × α)) :
+    (lookup same k ps).isSome = (ps.map Prod.fst).any (same k) := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    simp only [lookup, List.map_cons, List.any_cons]
+    cases same k p.1 <;> simp [ih]
+
+theorem keys_write (k : κ) (v : α) (ps : List (κ × α)) :
+    (write same k v ps).map Prod.fst =
+      if (ps.map Prod.fst).any (same k) then ps.map Prod.fst else ps.map Prod.fst ++ [k] := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    simp only [write, List.map_cons, List.any_cons]
+    cases same k p.1 with
+    | true => simp
+    | false =>
+      simp only [List.map_cons, ih, Bool.false_or]
+      split <;> simp
+
+theorem keys_erase (k : κ) (ps : List (κ × α)) :
+    (erase same k ps).map Prod.fst = (ps.map Prod.fst).filter fun j => !same j k := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    simp only [erase, List.map_cons, List.filter_cons]
+    cases same p.1 k <;> simp [ih]
+
+end Pairs
+
+theorem nat_lawful : Lawful Nat.beq where
+  refl a := by simp
+  symm a b := by rw [Bool.eq_iff_iff, Nat.beq_eq, Nat.beq_eq]; exact eq_comm
+  trans a b c := by simp only [Nat.beq_eq]; exact Eq.trans
+
+theorem strSame_iff (s t : Utf16) : strSame s t = true ↔ s = t := by
+  cases s; cases t
+  simp [strSame, Nat.beq_eq, and_comm]
+
+theorem str_lawful : Lawful strSame where
+  refl a := (strSame_iff a a).2 rfl
+  symm a b := by rw [Bool.eq_iff_iff, strSame_iff, strSame_iff]; exact eq_comm
+  trans a b c := by simp only [strSame_iff]; exact Eq.trans
+
+theorem keySame_iff (a b : Key sorts) : keySame a b = true ↔ a = b := by
+  cases a with
+  | str s => cases b with
+    | str t => exact (strSame_iff s t).trans ⟨congrArg _, fun h => by cases h; rfl⟩
+    | sym r => simp [keySame]
+  | sym r => cases b with
+    | str t => simp [keySame]
+    | sym r' => simp [keySame]
+
+theorem key_lawful : Lawful keySame where
+  refl a := (keySame_iff a a).2 rfl
+  symm a b := by rw [Bool.eq_iff_iff, keySame_iff, keySame_iff]; exact eq_comm
+  trans a b c := by simp only [keySame_iff]; exact Eq.trans
+
+namespace Store
+
+/-- The cell at an address. -/
+def cell? (σ : Store) (r : Ref) : Option Cell :=
+  match Nat.blt r σ.size with
+  | true => σ.cells.get? r
+  | false => none
+
+/-- The store with one more cell, and its address. -/
+def add (σ : Store) (c : Cell) : Ref × Store :=
+  (σ.size, ⟨σ.size + 1, σ.cells.insert c σ.size⟩)
+
+/-- The store with the cell at an address changed, if there is one. -/
+def change (f : Cell → Cell) (σ : Store) (r : Ref) : Store :=
+  ⟨σ.size, σ.cells.modify f r⟩
+
+theorem blt_succ {r n : Nat} (h : r ≠ n) : Nat.blt r (n + 1) = Nat.blt r n := by
+  rw [Bool.eq_iff_iff, Nat.blt_eq, Nat.blt_eq]; omega
+
+theorem cell?_add (σ : Store) (c : Cell) (r : Ref) :
+    (σ.add c).2.cell? r = if r = σ.size then some c else σ.cell? r := by
+  unfold add cell?
+  simp only [Trie.get?_insert]
+  by_cases h : r = σ.size
+  · subst h
+    simp [show Nat.blt σ.size (σ.size + 1) = true by rw [Nat.blt_eq]; omega]
+  · simp only [h, ite_false]
+    rw [blt_succ h]
+
+theorem cell?_change (f : Cell → Cell) (σ : Store) (r r' : Ref) :
+    (σ.change f r).cell? r' = if r' = r then (σ.cell? r').map f else σ.cell? r' := by
+  unfold change cell?
+  simp only [Trie.get?_modify]
+  split
+  · split <;> rfl
+  · split <;> rfl
+
+theorem cell?_new (σ : Store) (c : Cell) : σ.cell? (σ.add c).1 = none := by
+  unfold add cell?
+  simp [show Nat.blt σ.size σ.size = false by rw [← Bool.not_eq_true, Nat.blt_eq]; omega]
+
+/-! ## The operations of `Ecma.Ops` -/
+
+def kind (σ : Store) (r : Ref) : Option Name :=
+  match σ.cell? r with
+  | some c => some c.kind
+  | none => none
+
+def fields (σ : Store) (r : Ref) : List (Name × Val sorts) :=
+  match σ.cell? r with
+  | some c => c.fields
+  | none => []
+
+def field (σ : Store) (r : Ref) (f : Name) : Val sorts :=
+  match find? f (σ.fields r) with
+  | some v => v
+  | none => .absent
+
+def setField (σ : Store) (r : Ref) (f : Name) (v : Val sorts) : Store :=
+  σ.change (fun c => { c with fields := write Nat.beq f v c.fields }) r
+
+def elemArray (σ : Store) (r : Ref) : Array (Val sorts) :=
+  match σ.cell? r with
+  | some c => c.elems
+  | none => #[]
+
+def setElems (σ : Store) (r : Ref) (vs : List (Val sorts)) : Store :=
+  σ.change (fun c => { c with elems := vs.toArray }) r
+
+def setElem (σ : Store) (r : Ref) (i : Nat) (v : Val sorts) : Store :=
+  σ.change (fun c => { c with elems := c.elems.setIfInBounds i v }) r
+
+def push (σ : Store) (r : Ref) (v : Val sorts) : Store :=
+  σ.change (fun c => { c with elems := c.elems.push v }) r
+
+def props (σ : Store) (r : Ref) : List (Key sorts × Property sorts) :=
+  match σ.cell? r with
+  | some c => c.props
+  | none => []
+
+def setProp (σ : Store) (r : Ref) (k : Key sorts) (p : Property sorts) : Store :=
+  σ.change (fun c => { c with props := write keySame k p c.props }) r
+
+def removeProp (σ : Store) (r : Ref) (k : Key sorts) : Store :=
+  σ.change (fun c => { c with props := erase keySame k c.props }) r
+
+def bindings (σ : Store) (r : Ref) : List (Utf16 × Binding sorts) :=
+  match σ.cell? r with
+  | some c => c.bindings
+  | none => []
+
+def setBinding (σ : Store) (r : Ref) (n : Utf16) (b : Binding sorts) : Store :=
+  σ.change (fun c => { c with bindings := write strSame n b c.bindings }) r
+
+def removeBinding (σ : Store) (r : Ref) (n : Utf16) : Store :=
+  σ.change (fun c => { c with bindings := erase strSame n c.bindings }) r
+
+def suspended (σ : Store) (r : Ref) : List (Frame sorts) :=
+  match σ.cell? r with
+  | some c => c.suspended
+  | none => []
+
+def setSuspended (σ : Store) (r : Ref) (fs : List (Frame sorts)) : Store :=
+  σ.change (fun c => { c with suspended := fs }) r
+
+end Store
+
+end EcmaEngine

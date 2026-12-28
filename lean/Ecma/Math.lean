@@ -29,6 +29,21 @@ deriving DecidableEq
 
 namespace Math
 
+/-- a < b on integers, by comparing natural numbers: a few steps for the kernel. -/
+def intLt : Int → Int → Bool
+  | .ofNat a, .ofNat b => Nat.blt a b
+  | .ofNat _, .negSucc _ => false
+  | .negSucc _, .ofNat _ => true
+  | .negSucc a, .negSucc b => Nat.blt b a
+
+theorem intLt_iff (a b : Int) : intLt a b = true ↔ a < b := by
+  cases a <;> cases b <;>
+    simp only [intLt, Nat.blt_eq, Bool.false_eq_true, true_iff, false_iff, Int.ofNat_eq_natCast] <;>
+    omega
+
+theorem intLt_eq (a b : Int) : intLt a b = decide (a < b) := by
+  rw [Bool.eq_iff_iff, intLt_iff, decide_eq_true_iff]
+
 instance : Inhabited Math := ⟨int 0⟩
 
 instance (n : Nat) : OfNat Math n := ⟨int n⟩
@@ -153,7 +168,7 @@ def abs (x : Math) : Math :=
 
 /-- x < y, over the extended real numbers. -/
 def lt : Math → Math → Bool
-  | int a, int b => decide (a < b)
+  | int a, int b => intLt a b
   | int a, frac q _ => decide ((a : Rat) < q)
   | frac q _, int b => decide (q < (b : Rat))
   | frac p _, frac q _ => decide (p < q)
@@ -223,7 +238,7 @@ theorem rat?_div {x y : Math} {p q : Rat} (hx : x.rat? = some p) (hy : y.rat? = 
 theorem lt_iff {x y : Math} {p q : Rat} (hx : x.rat? = some p) (hy : y.rat? = some q) :
     lt x y = true ↔ p < q := by
   cases x <;> cases y <;> simp only [rat?, Option.some.injEq, reduceCtorEq] at hx hy <;>
-    subst hx <;> subst hy <;> simp [lt, Rat.intCast_lt_intCast]
+    subst hx <;> subst hy <;> simp [lt, intLt_iff, Rat.intCast_lt_intCast]
 
 theorem floor_eq {x : Math} {p : Rat} (hx : x.rat? = some p) : floor x = some p.floor := by
   cases x <;> simp only [rat?, Option.some.injEq, reduceCtorEq] at hx <;>

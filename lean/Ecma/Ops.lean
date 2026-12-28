@@ -30,6 +30,13 @@ inductive NumberView where
   | real (q : Rat)
 deriving DecidableEq
 
+/-- The value for a name in a list of pairs. -/
+def find? {α : Type} (f : Name) : List (Name × α) → Option α
+  | [] => none
+  | (g, v) :: fs => match Nat.beq f g with
+    | true => some v
+    | false => find? f fs
+
 /-- Where an implementation stops for lack of resources (spec 011 FR8). A profile sets them (spec 012
 FR8); 0 would forbid everything, so a limit that does not apply is a large number. -/
 structure Limits where

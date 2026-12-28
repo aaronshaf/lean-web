@@ -624,7 +624,7 @@ def newError (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M
 /-- The algorithm that defines an internal method of a kind of object. -/
 def methodOf (E : Env M) (kind m : Name) : Value M :=
   match E.prog.objects.find? kind with
-  | some ms => match ms.lookup m with
+  | some ms => match Ecma.find? m ms with
     | some a => .alg a
     | none => .absent
   | none => .absent

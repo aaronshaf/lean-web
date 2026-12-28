@@ -1,0 +1,275 @@
+import EcmaEngine.Binary64.Digits
+import EcmaEngine.Binary64.Laws
+import EcmaEngine.Profile
+import EcmaEngine.Store
+
+/-!
+# The exact model
+
+The concrete model of L0 (spec 011 FR3, spec 012): exact Numbers, integers for BigInts, packed code units for
+Strings, and the store of cells. `EcmaEngine.laws` proves every law of `Ecma.Laws` for it.
+-/
+
+namespace EcmaEngine
+
+open Ecma
+
+/-- The carriers and operations of the exact model, for an implementation's answers. -/
+@[reducible] def ops (p : Profile) : Ops where
+  toSorts := sorts
+  numView := Binary64.view
+  numIs := Binary64.same
+  numNaN := .nan
+  numNegZero := .zero true
+  numOf := Binary64.ofMath
+  numMath := Binary64.toMath
+  numNeg := Binary64.neg
+  numAdd := Binary64.add
+  numMul := Binary64.mul
+  numDiv := Binary64.div
+  numLt := Binary64.lt
+  numDigits := Binary64.digits
+  bigIs := fun (a b : Int) => decide (a = b)
+  bigOf := fun n => n
+  bigInt := fun n => n
+  strUnits := Utf16.units
+  strOfUnits := Utf16.ofUnits
+  strLit := fun s => s
+  strIs := strSame
+  strLength := Utf16.length
+  strUnit := Utf16.unit?
+  strConcat := Utf16.append
+  strSub := Utf16.sub
+  Store := Store
+  empty := ⟨0, .leaf⟩
+  alloc := fun σ k fs => σ.add { kind := k, fields := fs }
+  kind := Store.kind
+  field := Store.field
+  fields := Store.fields
+  setField := Store.setField
+  elems := fun σ r => (σ.elemArray r).toList
+  length := fun σ r => (σ.elemArray r).size
+  elem := fun σ r i => (σ.elemArray r)[i]?
+  setElems := Store.setElems
+  setElem := Store.setElem
+  push := Store.push
+  prop := fun σ r k => lookup keySame k (σ.props r)
+  propKeys := fun σ r => (σ.props r).map Prod.fst
+  setProp := Store.setProp
+  removeProp := Store.removeProp
+  binding := fun σ r n => lookup strSame n (σ.bindings r)
+  setBinding := Store.setBinding
+  removeBinding := Store.removeBinding
+  suspended := Store.suspended
+  setSuspended := Store.setSuspended
+  limits := p.limits
+  annexB := p.annexB
+  approximatePower := fun _ _ => .nan
+
+/-! ## The laws -/
+
+variable (p : Profile)
+
+/-- What the exact store says about an address, from its cell. -/
+def contentsOf : Option Cell → Contents (ops p)
+  | none => .none (ops p)
+  | some c =>
+    { kind := some c.kind
+      field := fun f => match find? f c.fields with
+        | some v => v
+        | none => .absent
+      elems := c.elems.toList
+      prop := fun k => lookup keySame k c.props
+      propKeys := c.props.map Prod.fst
+      binding := fun n => lookup strSame n c.bindings
+      suspended := c.suspended }
+
+theorem contents_eq (σ : Store) (r : Ref) :
+    (ops p).contents σ r = contentsOf p (σ.cell? r) := by
+  unfold Ops.contents
+  simp only [Store.kind, Store.elemArray, Store.props, Store.bindings, Store.suspended]
+  have hf : Store.field σ r = fun f => match find? f (match σ.cell? r with
+      | some c => c.fields
+      | none => []) with
+      | some v => v
+      | none => .absent := rfl
+  rw [hf]
+  cases σ.cell? r <;> rfl
+
+/-- A change of a cell changes the contents of its address only. -/
+theorem changed_of_cell {f : Cell → Cell} {σ : Store} {r : Ref} {c' : Contents (ops p)}
+    (hk : (ops p).kind σ r ≠ none)
+    (h : ∀ c, σ.cell? r = some c → contentsOf p (some (f c)) = c') :
+    (ops p).Changed σ (σ.change f r) r c' := by
+  intro r'
+  rw [contents_eq, contents_eq, Store.cell?_change]
+  split
+  · next hr =>
+    subst hr
+    cases hc : σ.cell? r' with
+    | none =>
+      exfalso
+      apply hk
+      show Store.kind σ r' = none
+      unfold Store.kind
+      rw [hc]
+    | some c => exact h c hc
+  · rfl
+
+theorem keyIs_eq : (ops p).keyIs = keySame := by
+  funext a b
+  cases a <;> cases b <;> rfl
+
+theorem find?_write (f g : Name) (v : Val sorts) (fs : List (Name × Val sorts)) :
+    find? f (write Nat.beq g v fs) = if f = g then some v else find? f fs := by
+  have h : ∀ (ps : List (Name × Val sorts)), find? f ps = lookup Nat.beq f ps := by
+    intro ps
+    induction ps with
+    | nil => rfl
+    | cons p ps ih =>
+      simp only [find?, lookup, ih]
+      cases Nat.beq f p.1 <;> rfl
+  rw [h, h, lookup_write nat_lawful]
+  by_cases hfg : f = g
+  · simp [hfg]
+  · have : Nat.beq f g = false := by rw [← Bool.not_eq_true, Nat.beq_eq]; exact hfg
+    simp [this, hfg]
+
+/-- spec 011 FR3, spec 012 FR2: the exact model satisfies every law. -/
+theorem laws : Laws (ops p) where
+  numView_finite _ _ h := Binary64.numView_finite h
+  numIs_iff := Binary64.same_iff
+  numView_nan := rfl
+  numView_negZero := rfl
+  numView_of _ _ h := Binary64.view_ofMath h
+  numView_of_inf := ⟨rfl, rfl⟩
+  numMath_eq := Binary64.toMath_eq
+  numView_neg := Binary64.view_neg
+  numView_add := Binary64.view_add
+  numView_mul := Binary64.view_mul
+  numView_div := Binary64.view_div
+  numLt_iff := Binary64.view_lt
+  bigInt_of _ := rfl
+  bigIs_iff (a b : Int) := show decide (a = b) = true ↔ a = b from decide_eq_true_iff
+  strUnits_lt := Utf16.units_lt
+  strUnits_of := Utf16.units_ofUnits
+  strUnits_lit _ := rfl
+  strIs_iff s t := (strSame_iff s t).trans Utf16.units_inj.symm
+  strLength_eq s := (Utf16.length_units s).symm
+  strUnit_eq := Utf16.unit?_eq
+  strUnits_concat := Utf16.units_append
+  strUnits_sub := Utf16.units_sub
+  contents_empty r := by
+    rw [contents_eq]
+    show contentsOf p (Store.cell? ⟨0, .leaf⟩ r) = _
+    unfold Store.cell?
+    split <;> rfl
+  alloc_new σ k fs := by
+    rw [contents_eq]
+    show contentsOf p (σ.cell? (σ.add _).1) = _
+    rw [Store.cell?_new]
+    rfl
+  alloc_contents σ k fs r := by
+    rw [contents_eq, contents_eq]
+    show contentsOf p ((σ.add { kind := k, fields := fs }).2.cell? r) = if r = σ.size then _ else _
+    rw [Store.cell?_add]
+    split
+    · unfold contentsOf Contents.none
+      simp only [Contents.mk.injEq, true_and, and_true]
+      refine ⟨?_, ?_⟩
+      · funext f
+        cases find? f fs <;> rfl
+      · exact ⟨rfl, rfl, rfl⟩
+    · rfl
+  fields_eq σ r f := by
+    show Store.field σ r f = (find? f (σ.fields r)).getD .absent
+    unfold Store.field
+    cases find? f (σ.fields r) <;> rfl
+  setField_eq σ r f v hk := changed_of_cell p hk fun c hc => by
+    rw [contents_eq, hc]
+    unfold contentsOf
+    simp only [Contents.mk.injEq, true_and, and_true]
+    funext f'
+    rw [find?_write]
+    by_cases h : f' = f
+    · simp [h]
+    · simp only [h, ite_false]
+      show _ = Store.field σ r f'
+      unfold Store.field Store.fields
+      rw [hc]
+      cases find? f' c.fields <;> rfl
+  length_eq σ r := by
+    show (σ.elemArray r).size = (σ.elemArray r).toList.length
+    simp
+  elem_eq σ r i := by
+    show (σ.elemArray r)[i]? = (σ.elemArray r).toList[i]?
+    simp
+  setElems_eq σ r vs hk := changed_of_cell p hk fun c hc => by
+    rw [contents_eq, hc]; simp [contentsOf]
+  setElem_eq σ r i v hk := changed_of_cell p hk fun c hc => by
+    rw [contents_eq, hc]
+    have : (ops p).elems σ r = c.elems.toList := by
+      show (σ.elemArray r).toList = _
+      unfold Store.elemArray
+      rw [hc]
+    rw [this]; simp [contentsOf]
+  push_eq σ r v hk := changed_of_cell p hk fun c hc => by
+    rw [contents_eq, hc]
+    have : (ops p).elems σ r = c.elems.toList := by
+      show (σ.elemArray r).toList = _
+      unfold Store.elemArray
+      rw [hc]
+    rw [this]; simp [contentsOf]
+  prop_isSome σ r k := by
+    rw [keyIs_eq]
+    exact isSome_lookup ..
+  setProp_eq σ r k a hk := changed_of_cell p hk fun c hc => by
+    have h : σ.props r = c.props := by unfold Store.props; rw [hc]
+    rw [contents_eq, hc, keyIs_eq]
+    unfold contentsOf
+    simp only [Contents.mk.injEq, true_and, and_true]
+    refine ⟨?_, ?_⟩
+    · funext k'
+      rw [lookup_write key_lawful]
+      show _ = if keySame k' k = true then some a else lookup keySame k' (σ.props r)
+      rw [h]
+    · show _ = if ((σ.props r).map Prod.fst).any (keySame k) then (σ.props r).map Prod.fst
+        else (σ.props r).map Prod.fst ++ [k]
+      rw [h, keys_write]
+  removeProp_eq σ r k hk := changed_of_cell p hk fun c hc => by
+    have h : σ.props r = c.props := by unfold Store.props; rw [hc]
+    rw [contents_eq, hc, keyIs_eq]
+    unfold contentsOf
+    simp only [Contents.mk.injEq, true_and, and_true]
+    refine ⟨?_, ?_⟩
+    · funext k'
+      rw [lookup_erase key_lawful]
+      show _ = if keySame k' k = true then none else lookup keySame k' (σ.props r)
+      rw [h]
+    · show _ = ((σ.props r).map Prod.fst).filter fun k' => !keySame k' k
+      rw [h, keys_erase]
+  setBinding_eq σ r n b hk := changed_of_cell p hk fun c hc => by
+    have h : σ.bindings r = c.bindings := by unfold Store.bindings; rw [hc]
+    rw [contents_eq, hc]
+    unfold contentsOf
+    simp only [Contents.mk.injEq, true_and, and_true]
+    funext n'
+    rw [lookup_write str_lawful]
+    show _ = if strSame n' n = true then some b else lookup strSame n' (σ.bindings r)
+    rw [h]
+  removeBinding_eq σ r n hk := changed_of_cell p hk fun c hc => by
+    have h : σ.bindings r = c.bindings := by unfold Store.bindings; rw [hc]
+    rw [contents_eq, hc]
+    unfold contentsOf
+    simp only [Contents.mk.injEq, true_and, and_true]
+    funext n'
+    rw [lookup_erase str_lawful]
+    show _ = if strSame n' n = true then none else lookup strSame n' (σ.bindings r)
+    rw [h]
+  setSuspended_eq σ r fs hk := changed_of_cell p hk fun c hc => by
+    rw [contents_eq, hc]; simp [contentsOf]
+
+/-- The exact model, with an implementation's answers where ECMA-262 leaves a choice. -/
+def model (p : Profile) : Model := { ops p with laws := laws p }
+
+end EcmaEngine
