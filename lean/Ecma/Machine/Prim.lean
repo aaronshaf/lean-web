@@ -435,14 +435,24 @@ def replicate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value 
   | [v, .math (.int (.ofNat n))] => newList (List.replicate n v) σ
   | _ => badArgs σ
 
-/-- The `n` integers from `a` up. -/
-def integers (a : Int) : Nat → List (Value M)
-  | 0 => []
-  | n + 1 => int a :: integers (a + 1) n
+/-- `n` integers from `a` on, in front of `rest`. -/
+def integersOnto (a : Int) : (n : Nat) → (rest : List (Value M)) → List (Value M)
+  | 0, rest => rest
+  | n + 1, rest => integersOnto a n (int (a + n) :: rest)
+
+/-- `n` integers from `a` on. -/
+def integers (a : Int) (n : Nat) : List (Value M) := integersOnto a n []
+
+/-- How many integers a step can list. The text lists "the integers in the interval from 0 (inclusive) to _len_ (exclusive)"
+(§23.1.3.12.1) for a _len_ of up to 2^53 - 1, and a List has all of its elements here. A longer one stops the run (spec 011
+FR8). -/
+def intervalLimit : Nat := 4194304
 
 def integersFromTo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.math (.int a), .math (.int b)] => newList (integers a (b - a + 1).toNat) σ
+  | [.math (.int a), .math (.int b)] => match Nat.ble (b - a + 1).toNat intervalLimit with
+    | true => newList (integers a (b - a + 1).toNat) σ
+    | false => .fail (.limit n%"List length") σ
   | _ => badArgs σ
 
 /-- The position of the first element that is `v`, counted from `i`. -/

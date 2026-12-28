@@ -135,6 +135,9 @@ def programs : List (Name × List Notation.Step) := [
     .is (.prim .pow [big 0, big 0]) (big 1), .is (.prim .pow [big 0, big 4]) (big 0),
     .is (.prim .pow [big (-1), big (2 ^ 80)]) (big 1), .is (.prim .pow [big (-1), big (2 ^ 80 + 1)]) (big (-1)),
     .is (.prim .mul [big 5, .prim .pow [big 2, big 3]]) (big 40), .pred .isFinite [big 7]])),
+  (n%"Interval", digits (.prim .integersFromTo [num 3, num 6])),
+  (n%"EmptyInterval", [.return_ 1 (.prim .listLength [.prim .integersFromTo [num 0, num (-1)]])]),
+  (n%"HugeInterval", [.return_ 1 (.prim .integersFromTo [num 0, num (2 ^ 53 - 2)])]),
   (n%"BigTooLarge", [.return_ 1 (.prim .pow [big 2, big (2 ^ 40)])]),
   (n%"OrdinaryMethod", [
     .let_ 1 n%"O" (.prim .newObject [.list []]),
@@ -269,6 +272,11 @@ theorem same_records_and_closures : result n%"Same" = some 11 ∧ result n%"Diff
 
 /-- spec 011 FR2 (§6.1.6.2.3, §7.2.13): powers of BigInts, exact and signed, and a BigInt is finite. -/
 theorem powers_of_bigints : result n%"BigInts" = some 1 := by decide +kernel
+
+/-- spec 011 FR2, FR8 (§23.1.3.12.1): the integers of an interval, in order; one that no List holds stops the run. -/
+theorem intervals :
+    result n%"Interval" = some 3004005006 ∧ result n%"EmptyInterval" = some 0 ∧
+    outcomeOf primProgram 100 n%"HugeInterval" [] = .stops (.limit n%"List length") := by decide +kernel
 
 /-- spec 011 FR8: a BigInt that is too large stops the run before it is computed. -/
 example : outcomeOf primProgram 100 n%"BigTooLarge" [] = .stops (.limit n%"BigInt size") := by decide +kernel

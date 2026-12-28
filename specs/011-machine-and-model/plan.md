@@ -36,3 +36,15 @@ Lane: machine. Order of work; each task names the requirements it serves and the
 ## Not in M1
 
 `theorem Assert.holds_*` (FR9), `theorem Realm.snapshot_eq` (FR11), several agents (spec 013 FR6), garbage collection of the store, stopping the runner at a source position (FR10; the trace itself is in M1).
+
+## What comes next
+
+What the first wide runs of test262 (`language/` and most of `built-ins/`) and the kernel's runs asked for:
+
+- **Intervals of integers without their elements.** "for each integer _k_ of the interval from 0 to _len_" builds a List, and beyond 4,194,304 elements the run stops with the limit `List length` (two tests of `findLast` ask for 2^53 - 1). A value that holds only the two ends needs a new case of `Val`.
+- **Real numbers that stay symbolic** until 𝔽 or an approximation turns them into a Number: `Math.sin` and the others of §21.3.2, with each engine's rounding (spec 012 FR8).
+- **V8's order of comparisons in `sort`** (`SortItems`, §23.1.3.30.1), as steps in the notation.
+- **Sets of characters** for regular expressions, as ranges inside a value.
+- **A built-in function without a rest parameter that asks for all of its arguments** still stops the run as unsupported: arguments beyond its parameters are not kept.
+- **Data Blocks** (`zeroBytes`) for ArrayBuffer and what builds on it.
+- **Speed of L0**: 86 steps for each index of `Array.prototype.forEach`, about 1,300 for a call of a small function, under a million steps a second. The store grows by about 20 KB for each nested call and nothing is freed.
