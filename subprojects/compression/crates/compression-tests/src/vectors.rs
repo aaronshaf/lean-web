@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::case::{Format, Hex, crc32, read_hex};
 use crate::node::name_of;
+use crate::wuffs;
 
 pub struct Vectors;
 
@@ -24,6 +25,7 @@ impl Suite for Vectors {
         cases.extend(testdata(&brotli.join("tests/testdata"))?);
         cases.extend(synthetic(&read(&brotli.join("js/decode_synth_test.ts"))?)?);
         cases.extend(archived(&brotli.join("js/test_data.tar"))?);
+        cases.extend(wuffs::cases(&inputs.directory("wuffs")?.join("test/data"))?);
         Ok(cases)
     }
 
@@ -52,17 +54,17 @@ impl Suite for Vectors {
     }
 }
 
-fn read(path: &Path) -> Result<String> {
+pub fn read(path: &Path) -> Result<String> {
     std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
 }
 
-fn case(id: String, format: Format, data: Vec<u8>, expected: Value) -> Case {
+pub fn case(id: String, format: Format, data: Vec<u8>, expected: Value) -> Case {
     // What is published here is about reference decoders, and so their rules are the ones to follow.
     Case { id, request: json!({ "format": format, "data": Hex(data), "rules": "reference" }), expected }
 }
 
 /// What is expected when an output is known.
-fn output(bytes: &[u8]) -> Value {
+pub fn output(bytes: &[u8]) -> Value {
     json!({ "ended": "done", "size": bytes.len(), "crc32": crc32(bytes) })
 }
 

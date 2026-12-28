@@ -15,6 +15,7 @@ mod node;
 mod random;
 mod vectors;
 mod words;
+mod wuffs;
 
 use std::process::ExitCode;
 

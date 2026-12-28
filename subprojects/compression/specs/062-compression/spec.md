@@ -105,7 +105,7 @@ Everything above reads through this one library: PNG's image data, color profile
 | FR12 | `Compression.Deflate.Test.hello_again`; `TODO messages_take_over_the_window`; `theorem Compression.Format.decode_more` | unit, proof |
 | FR13 | `Compression.Deflate.Test.distance_codes_by_rules`, `Compression.Lzw.Test.codes_that_the_table_does_not_have`, `Compression.Lzw.Test.code_sizes_by_rules`, `Compression.Lzw.Test.codes_of_other_sizes`, `Compression.Lzw.Test.images_of_a_file`, `Compression.Lzw.Test.memory_leads_on`, `theorem Compression.Lzw.memory_is_not_seen`, `theorem Compression.Lzw.WrongTest.rules_that_go_on_are_refused`; `xtask differential compression/node`; `TODO rules_match_their_decoders` (each line of the README, on the pinned decoders) | differential |
 | FR14 | `TODO comparisons_name_their_decoders` | unit |
-| FR15 | `suite compression/vectors` (zlib's and Brotli's), `suite compression/corpora`; `TODO suite compression/vectors` with Wuffs' and Zstandard's | conformance |
+| FR15 | `suite compression/vectors` (zlib's, Brotli's and Wuffs'), `suite compression/corpora`; `TODO suite compression/vectors` with Zstandard's | conformance |
 | FR16 | `TODO bodies_that_are_not_their_coding` (each rule, against each browser) | differential |
 | FR17 | `TODO chromium_writes_these_bytes` | differential |
 | FR18 | `Compression.Deflate.Test.checksums`; `TODO theorem Compression.Crc32.update_append` | unit, proof |
