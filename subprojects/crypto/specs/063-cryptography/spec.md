@@ -189,7 +189,7 @@ Whether an implementation runs in constant time is observable only by timing, an
 | FR12 | `TODO server_names_cases` (RFC 9525); `TODO suite crypto/x509` (`limbo` with revocation lists, `pkits`); `TODO timestamps_cases` | unit, conformance |
 | FR13 | `TODO suite crypto/examples` (RFC 9180, RFC 8291, RFC 3711, RFC 9001, RFC 9421); `TODO suite crypto/wycheproof` (`hpke`); `TODO suite crypto/acvp` (`TLS`, `srtp`) | conformance |
 | FR14 | `TODO possible_results_are_recognized` (each operation, with results of its own and changed ones); `review: no function of the library draws a value` | unit, review |
-| FR15 | `TODO each_limit_has_its_case` (a case just inside and one just outside of each row); `TODO suite crypto/wycheproof` (`invalid`) | unit, conformance |
+| FR15 | `hkdf_limit`; `pbkdf2_limits`; `TODO each_limit_has_its_case` (a case just inside and one just outside of each row); `TODO suite crypto/wycheproof` (`invalid`) | unit, conformance |
 | FR16 | `TODO xtask differential chromium --crypto`; `TODO xtask differential firefox --crypto`; `TODO xtask differential webkit --crypto` | differential |
 | FR17 | `xtask deps` (nothing but Lean's own library is imported); `review: the signatures against this list, with each lane that uses one` | integration, review |
 | FR18 | `TODO every_registered_algorithm_is_known` | unit |
