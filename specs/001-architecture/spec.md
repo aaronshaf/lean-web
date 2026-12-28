@@ -89,7 +89,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 | FR2 | `TODO theorem Run.deterministic`; `TODO xtask replay-determinism` (every conformance run replayed twice, observations byte-identical) | proof, integration |
 | FR3 | `TODO Observation` type and its serializer tests; `review: differential and equivalence code compares Observation only` | unit, review |
 | FR4 | `TODO effect_has_cause` tests in spec 014 | unit |
-| FR5 | `TODO xtask axioms` (no `partial`/`unsafe` reachable from any theorem, spec 005 FR3) | proof |
+| FR5 | `xtask axioms` (no `partial`/`unsafe` reachable from any theorem, spec 005 FR6) | proof |
 | FR6 | `TODO xtask counterexample-replay` (every trace the checker prints replays on L0) | integration |
 | FR7 | `TODO theorem Engine.sound` | proof |
 | FR8 | `TODO front_end_input_roundtrip` (spec 040) | integration |

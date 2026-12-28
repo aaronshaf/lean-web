@@ -4,12 +4,14 @@
 //! `COMMANDS` is the table of commands; a command is added by adding a row, with the requirements
 //! it serves. Exit status: 0 passed, 1 found something wrong, 2 could not run.
 
+mod axioms;
 mod citations;
 mod cli;
 mod deps;
 mod fetch;
 mod lake;
 mod lean;
+mod modules;
 mod public_check;
 mod repo;
 mod spec_check;
@@ -90,6 +92,13 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: lake::build,
+    },
+    Command {
+        name: "axioms",
+        summary: "Print the axioms of every theorem; refuse any but the three allowed, and what no theorem may reach.",
+        serves: &[Req(5, 2), Req(5, 5), Req(5, 6), Req(2, 16), Req(4, 9)],
+        args: &[Arg::Flag { name: "summary", help: "count the theorems instead of naming them" }],
+        run: axioms::axioms,
     },
 ];
 

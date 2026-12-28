@@ -35,7 +35,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 |---|---|---|
 | FR1 | `review: DIFFERENCES.md entry with vjeux's approval for every intended difference`; conformance gates of spec 004 | review, conformance |
 | FR2 | `TODO xtask pre-push` (refuses `*.sh`, `*.py` and shebang scripts) | integration |
-| FR3 | `review: the commit names the theorem`; `TODO xtask axioms` | review, proof |
+| FR3 | `review: the commit names the theorem`; `xtask axioms` | review, proof |
 | FR4 | `review: no feature flag keeps two paths` | review |
 | FR5 | `review` | review |
 | FR6 | `review` | review |
@@ -48,7 +48,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | FR13 | `TODO runner_never_passes_with_skips` tests in spec 004 and spec 050 | unit |
 | FR14 | `review` | review |
 | FR15 | `review` | review |
-| FR16 | `TODO xtask axioms` | proof |
+| FR16 | `xtask axioms` | proof |
 
 ## Decision log
 

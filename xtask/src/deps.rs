@@ -7,6 +7,7 @@ use anyhow::{Context as _, Result};
 
 use crate::cli::{Args, Verdict};
 use crate::lean;
+use crate::modules::{self, Module};
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
 
@@ -39,13 +40,14 @@ const META: [&str; 2] = ["Meta", "Tactic"];
 
 pub fn deps(repo: &Repo, args: &Args) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
-    let (mut findings, modules) = check(&tree);
+    let modules = modules::load(repo)?;
+    let mut findings = check(&modules);
     findings.extend(check_lakefile(&tree)?);
     if args.flag("external") {
-        findings.extend(check_external(&tree)?);
+        findings.extend(check_external(&tree, &modules)?);
     }
     let verdict = tree::report("deps", &mut findings);
-    println!("deps: {modules} modules checked");
+    println!("deps: {} modules checked", modules.len());
     Ok(verdict)
 }
 
@@ -63,22 +65,12 @@ fn allowed(library: &str) -> BTreeSet<&'static str> {
     found
 }
 
-/// The Lean modules of the workspace: path, module name, library, text.
-fn modules(tree: &Tree) -> impl Iterator<Item = (&str, String, &str, &str)> {
-    tree.under("lean/", ".lean").map(|(path, text)| {
-        let inside = &path["lean/".len()..path.len() - ".lean".len()];
-        let library = inside.split('/').next().unwrap_or(inside);
-        (path, inside.replace('/', "."), library, text)
-    })
-}
-
-/// The import rules on every module; how many modules there are.
-fn check(tree: &Tree) -> (Vec<Finding>, usize) {
+/// The import rules on every module.
+fn check(modules: &[Module]) -> Vec<Finding> {
     let mut findings = Vec::new();
-    let mut count = 0;
-    for (path, module, library, text) in modules(tree) {
-        count += 1;
-        if module == library {
+    for module in modules {
+        let (path, library) = (&module.path, module.library());
+        if module.name == library {
             findings.push(Finding::new(path, 0, "a module is in the directory of its library"));
             continue;
         }
@@ -88,7 +80,7 @@ fn check(tree: &Tree) -> (Vec<Finding>, usize) {
             continue;
         }
         let allowed = allowed(library);
-        for import in lean::header(text).imports {
+        for import in lean::header(&module.text).imports {
             let root = import.module.split('.').next().unwrap_or_default();
             if root != library && !allowed.contains(root) && !CORE.contains(&root) {
                 let named: Vec<&str> = allowed.iter().copied().collect();
@@ -98,7 +90,7 @@ fn check(tree: &Tree) -> (Vec<Finding>, usize) {
             }
         }
     }
-    (findings, count)
+    findings
 }
 
 /// Every library of the layout is declared, and built whole: a module that no library builds
@@ -142,7 +134,7 @@ fn parse_lakefile(tree: &Tree) -> Result<toml::Table> {
 }
 
 /// Nothing but what ships with Lean (spec 003 FR4).
-fn check_external(tree: &Tree) -> Result<Vec<Finding>> {
+fn check_external(tree: &Tree, modules: &[Module]) -> Result<Vec<Finding>> {
     let mut findings = Vec::new();
     if parse_lakefile(tree)?.contains_key("require") {
         findings.push(Finding::new("lakefile.toml", 0, "requires a package: there are none"));
@@ -158,9 +150,10 @@ fn check_external(tree: &Tree) -> Result<Vec<Finding>> {
             format!("lists {n} packages: there are none"),
         )),
     }
-    for (path, module, library, text) in modules(tree) {
-        let is_meta = module.split('.').rev().skip(1).any(|part| META.contains(&part));
-        for import in lean::header(text).imports {
+    for module in modules {
+        let (path, library) = (&module.path, module.library());
+        let is_meta = module.name.split('.').rev().skip(1).any(|part| META.contains(&part));
+        for import in lean::header(&module.text).imports {
             let root = import.module.split('.').next().unwrap_or_default();
             if root == "Lean" && !is_meta {
                 let message = format!(
@@ -183,7 +176,7 @@ mod tests {
     use super::*;
 
     fn findings(path: &str, text: &str) -> Vec<String> {
-        check(&Tree::of(&[(path, text)])).0.iter().map(Finding::to_string).collect()
+        check(&[Module::new(path, text)]).iter().map(Finding::to_string).collect()
     }
 
     /// spec 003 FR2: the graph is the one the spec lists, library by library.
@@ -259,9 +252,8 @@ mod tests {
     #[test]
     fn external_code_is_refused() {
         let check = |lakefile: &str, manifest: &str, path: &str, text: &str| -> usize {
-            let tree =
-                Tree::of(&[("lakefile.toml", lakefile), ("lake-manifest.json", manifest), (path, text)]);
-            check_external(&tree).unwrap().len()
+            let tree = Tree::of(&[("lakefile.toml", lakefile), ("lake-manifest.json", manifest)]);
+            check_external(&tree, &[Module::new(path, text)]).unwrap().len()
         };
         let none = "{\"packages\": []}";
         assert_eq!(check("", none, "lean/Logic/Tactic/Step.lean", "import Lean.Elab\nimport Std.Do\n"), 0);

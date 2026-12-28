@@ -166,11 +166,13 @@ pub fn header(source: &str) -> Header {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Theorem,
-    /// A definition that a `#guard` of the same file runs by its name: a named test.
-    Guarded,
+    /// `guarded`: a `#guard` of the same file runs it by its name, so it is a named test.
+    Definition {
+        guarded: bool,
+    },
 }
 
-/// A theorem or a named test of a file.
+/// A theorem or a definition of a file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Declaration {
     pub kind: Kind,
@@ -180,12 +182,11 @@ pub struct Declaration {
     pub comment: String,
 }
 
-/// The theorems and the named tests a file declares, by following its namespaces.
+/// The theorems and the definitions a file declares, by following its namespaces.
 pub fn declarations(source: &str) -> Vec<Declaration> {
     let Split { code, comments } = split(source);
-    let mut theorems = Vec::new();
-    let mut definitions = Vec::new();
-    let mut guarded = Vec::new();
+    let mut found = Vec::new();
+    let mut guards = Vec::new();
     // One entry per open scope: its name for a namespace, nothing for a section or `mutual`.
     let mut scopes: Vec<Option<String>> = Vec::new();
     let mut words = words(&code).peekable();
@@ -207,7 +208,7 @@ pub fn declarations(source: &str) -> Vec<Declaration> {
                 let n = name(words.peek()).map_or(1, |name| name.split('.').count());
                 scopes.truncate(scopes.len().saturating_sub(n));
             }
-            "#guard" => guarded.extend(name(words.peek())),
+            "#guard" => guards.extend(name(words.peek())),
             "theorem" | "lemma" | "def" => {
                 let Some(next) = words.peek() else { continue };
                 let end = next.text.find(['(', '{', '[', ':', '⦃']).unwrap_or(next.text.len());
@@ -226,18 +227,19 @@ pub fn declarations(source: &str) -> Vec<Declaration> {
                 };
                 let above = comments.iter().rev().find(|c| c.end <= at);
                 let comment = above.filter(|c| only_modifiers(&code[c.end..at])).map(|c| c.text.clone());
-                let comment = comment.unwrap_or_default();
-                if word == "def" {
-                    definitions.push((own, Declaration { kind: Kind::Guarded, name, comment }));
-                } else {
-                    theorems.push(Declaration { kind: Kind::Theorem, name, comment });
-                }
+                let kind = if word == "def" { Kind::Definition { guarded: false } } else { Kind::Theorem };
+                found.push((own, Declaration { kind, name, comment: comment.unwrap_or_default() }));
             }
             _ => {}
         }
     }
-    let tests = definitions.into_iter().filter(|(own, _)| guarded.contains(own)).map(|(_, d)| d);
-    theorems.into_iter().chain(tests).collect()
+    let finish = |(own, mut declaration): (String, Declaration)| {
+        if let Kind::Definition { guarded } = &mut declaration.kind {
+            *guarded = guards.contains(&own);
+        }
+        declaration
+    };
+    found.into_iter().map(finish).collect()
 }
 
 /// Whether nothing but attributes and modifiers is between a comment and a declaration.
@@ -311,16 +313,16 @@ mod tests {
         let source = "namespace A\n/-- holds -/\ndef one : Bool := true\n#guard one\ndef two : Bool := true\n\
             #guard 1 + 1 = 2\nend A\n";
         let found = declarations(source);
-        assert_eq!(found.len(), 1, "{found:?}");
-        assert_eq!((found[0].kind, found[0].name.as_str()), (Kind::Guarded, "A.one"));
-        assert_eq!(found[0].comment, "/-- holds -/");
+        let kinds: Vec<_> = found.iter().map(|d| (d.name.as_str(), d.kind, d.comment.as_str())).collect();
+        let [guarded, not_guarded] = [true, false].map(|guarded| Kind::Definition { guarded });
+        assert_eq!(kinds, [("A.one", guarded, "/-- holds -/"), ("A.two", not_guarded, "")]);
     }
 
     /// spec 003 FR6: what a theorem protects is read from the comment above it, and only from it.
     #[test]
     fn theorems_have_their_comments() {
         let source = "/-- first\n\nof all -/\n@[simp, grind =]\nprotected theorem a : True := trivial\n\
-            theorem b : True := trivial\n-- about x\ndef x := 1\ntheorem c : True := trivial\n";
+            theorem b : True := trivial\n-- about x\nabbrev x := 1\ntheorem c : True := trivial\n";
         let comments: Vec<_> = declarations(source).into_iter().map(|t| t.comment).collect();
         assert_eq!(comments, ["/-- first\n\nof all -/", "", ""]);
     }

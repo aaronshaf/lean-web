@@ -95,18 +95,18 @@ theorem run_spec : run n P H c cs = r → r ≠ .outOfSteps → Runs P H c cs r
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO xtask deps` (no import of `EcmaEngine` from `Ecma`) | integration |
+| FR1 | `xtask deps` (no import of `EcmaEngine` from `Ecma`) | integration |
 | FR2 | `TODO primitives_cite_clauses` (each primitive's doc names a clause) | unit |
 | FR3 | `TODO theorem EcmaEngine.laws` | proof |
 | FR4 | `TODO lower_shorthands` unit tests (one per shorthand of §5.2.3); `suite test262` | unit, conformance |
-| FR5 | `TODO xtask axioms`; `TODO run_reports_out_of_steps` | proof, unit |
+| FR5 | `xtask axioms`; `TODO run_reports_out_of_steps` | proof, unit |
 | FR6 | `TODO theorem Machine.step_spec` | proof |
 | FR7 | `TODO theorem Run.deterministic` | proof |
 | FR8 | `TODO limits_are_profile_parameters`; `suite test262` (stack overflow tests per profile) | unit, conformance |
 | FR9 | `TODO machine_stops_on_failed_assert` | unit |
 | FR10 | `TODO trace_does_not_change_results` (every conformance test run with and without tracing, same observations) | integration |
 | FR11 | `TODO theorem Realm.snapshot_eq` | proof |
-| FR12 | `TODO host_defined_calls_go_through_op`; `TODO xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
+| FR12 | `TODO host_defined_calls_go_through_op`; `xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
 | FR13 | `TODO config_has_decidable_eq` | unit |
 | FR14 | `TODO theorem Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel) | proof |
 

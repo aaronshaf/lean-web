@@ -273,7 +273,8 @@ fn tests(tree: &Tree) -> Vec<Test> {
         }
     }
     for (path, text) in tree.under("", ".lean") {
-        for declaration in lean::declarations(text) {
+        let is_test = |d: &lean::Declaration| d.kind != lean::Kind::Definition { guarded: false };
+        for declaration in lean::declarations(text).into_iter().filter(is_test) {
             tests.push(Test {
                 path: path.to_string(),
                 name: declaration.name,

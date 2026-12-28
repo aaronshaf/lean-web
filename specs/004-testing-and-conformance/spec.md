@@ -55,7 +55,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR6 | `TODO xtask differential node`, `TODO xtask differential chromium`, `TODO xtask differential firefox` | differential |
 | FR7 | `TODO differential_uses_profile` | unit |
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
-| FR9 | `TODO xtask replay`, `TODO xtask axioms` | proof |
+| FR9 | `TODO xtask replay`, `xtask axioms` | proof |
 | FR10 | `TODO xtask full-check --landing` (prints wall time; fails past 5 minutes), `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration |
 | FR11 | `xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
 | FR12 | `TODO xtask bench` | integration |

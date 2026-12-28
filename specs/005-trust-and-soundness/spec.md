@@ -38,11 +38,11 @@ A result of slean-typescript is only worth what it rests on. This spec lists eve
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `review: this list against the code and lake-manifest.json, each release` | review |
-| FR2 | `TODO xtask axioms` | proof |
+| FR2 | `xtask axioms`; `axioms_refuses_each_fault`, `executables_are_imported_alone` | proof, unit |
 | FR3 | `TODO xtask replay` | proof |
 | FR4 | `TODO xtask assumptions`; `review: no axiom declarations` | proof, review |
-| FR5 | `TODO xtask overrides --check` (every override is in docs/compiled-overrides.md, each with a passing test) | integration |
-| FR6 | `TODO xtask axioms` | proof |
+| FR5 | `xtask axioms` (every override outside tactic code is in docs/compiled-overrides.md); `axioms_refuses_each_fault`; `TODO xtask overrides --check` (each has a passing test) | integration, unit |
+| FR6 | `xtask axioms`; `axioms_refuses_each_fault`, `partial_is_refused_in_total_libraries` | proof, unit |
 | FR7 | `TODO xtask counterexample-replay` | integration |
 | FR8 | `TODO checker_reports_coverage` | unit |
 | FR9 | `review` | review |

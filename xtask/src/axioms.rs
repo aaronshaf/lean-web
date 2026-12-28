@@ -1,0 +1,212 @@
+//! `cargo xtask axioms`: what every theorem rests on (spec 005 FR2, FR5, FR6). `lean/Axioms.lean`, beside
+//! this crate's `src/`, reads the built modules and says what it sees; this file runs it and judges.
+
+use std::collections::BTreeMap;
+use std::io::Write as _;
+use std::process::{Command, Stdio};
+
+use anyhow::{Context as _, Result, bail, ensure};
+
+use crate::cli::{Args, Verdict};
+use crate::lean;
+use crate::modules::{self, Module};
+use crate::repo::Repo;
+use crate::tree::{self, Finding};
+
+/// The list of accepted overrides (spec 005 FR5).
+const OVERRIDES: &str = "docs/compiled-overrides.md";
+
+/// The libraries where nothing is written `partial` or `unsafe` (spec 011 FR5).
+const TOTAL: [&str; 2] = ["Ecma", "EcmaEngine"];
+
+pub fn axioms(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let modules = modules::load(repo)?;
+    ensure!(modules::build(repo)?, "the Lean libraries do not build");
+    let overrides = std::fs::read_to_string(repo.path(OVERRIDES)).unwrap_or_default();
+    let mut program = repo.command("lake");
+    program.args(["env", "lean", "--run"]);
+    let facts = facts(program.arg(repo.path(PROGRAM)).args(listed(&overrides)), &groups(&modules))?;
+    let paths: BTreeMap<&str, &str> = modules.iter().map(|m| (m.name.as_str(), m.path.as_str())).collect();
+    let mut findings = not_total(&modules);
+    let mut by_axioms: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for fact in &facts {
+        match fact {
+            Fact::Theorem { name, axioms } => by_axioms.entry(axioms).or_default().push(name),
+            Fact::Wrong { module, name, what } => {
+                let path = paths.get(module.as_str()).copied().unwrap_or(module);
+                findings.push(Finding::new(path, 0, format!("`{name}` {what}")));
+            }
+        }
+    }
+    let verdict = tree::report("axioms", &mut findings);
+    let count: usize = by_axioms.values().map(Vec::len).sum();
+    println!("axioms: {count} theorems in {} modules", modules.len());
+    for (axioms, theorems) in &by_axioms {
+        let on = if axioms.is_empty() { "no axiom" } else { &axioms.replace(',', ", ") };
+        println!("  {} rest on {on}", theorems.len());
+        if !args.flag("summary") {
+            theorems.iter().for_each(|name| println!("    {name}"));
+        }
+    }
+    Ok(verdict)
+}
+
+/// The Lean program, from the root.
+const PROGRAM: &str = "xtask/lean/Axioms.lean";
+
+/// What the program says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Fact {
+    /// A theorem written in a source file, and the axioms it rests on, separated by commas.
+    Theorem {
+        name: String,
+        axioms: String,
+    },
+    Wrong {
+        module: String,
+        name: String,
+        what: String,
+    },
+}
+
+/// Run the program on groups of modules.
+fn facts(program: &mut Command, groups: &str) -> Result<Vec<Fact>> {
+    let mut child = program.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().context("running lean")?;
+    child.stdin.take().context("no standard input")?.write_all(groups.as_bytes())?;
+    let out = child.wait_with_output()?;
+    ensure!(out.status.success(), "{PROGRAM} failed ({})", out.status);
+    let text = String::from_utf8(out.stdout).context("reading what it prints")?;
+    text.lines()
+        .map(|line| match line.split('\t').collect::<Vec<_>>()[..] {
+            ["theorem", _, name, axioms] => Ok(Fact::Theorem { name: name.into(), axioms: axioms.into() }),
+            ["wrong", module, name, what] => {
+                Ok(Fact::Wrong { module: module.into(), name: name.into(), what: what.into() })
+            }
+            _ => bail!("{PROGRAM} printed `{line}`"),
+        })
+        .collect()
+}
+
+/// The modules in the groups the program imports together: the ones that declare `main` alone,
+/// since two `main`s cannot be imported together.
+fn groups(modules: &[Module]) -> String {
+    let (executables, others): (Vec<&Module>, Vec<&Module>) =
+        modules.iter().partition(|m| lean::declarations(&m.text).iter().any(|d| d.name == "main"));
+    let others: Vec<&str> = others.iter().map(|m| m.name.as_str()).collect();
+    let alone = executables.iter().map(|m| m.name.clone());
+    std::iter::once(others.join("\n")).chain(alone).collect::<Vec<_>>().join("\n\n")
+}
+
+/// The overrides the list names: the first cell of its tables, in backticks.
+fn listed(overrides: &str) -> Vec<String> {
+    let first =
+        |line: &str| line.strip_prefix("| `").and_then(|l| l.split_once('`')).map(|(n, _)| n.to_string());
+    overrides.lines().filter_map(first).collect()
+}
+
+/// Definitions written `partial` or `unsafe` in the libraries that are total throughout.
+fn not_total(modules: &[Module]) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for module in modules.iter().filter(|m| TOTAL.contains(&m.library())) {
+        for (i, line) in lean::split(&module.text).code.lines().enumerate() {
+            for word in line.split_whitespace().filter(|w| matches!(*w, "partial" | "unsafe")) {
+                let message = format!("`{word}`: every definition of {} is total", module.library());
+                findings.push(Finding::new(&module.path, i + 1, message));
+            }
+        }
+    }
+    findings
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::repo;
+
+    /// One theorem per rule that breaks it, and two that break none.
+    const CASES: &str = "axiom bad : 1 = 2
+theorem usesAxiom : 1 = 2 := bad
+theorem usesSorry : 1 = 2 := sorry
+theorem usesNative : 10 * 10 = 100 := by native_decide
+partial def loop (n : Nat) : Nat := loop (n + 1)
+theorem usesPartial : loop 0 = loop 0 := rfl
+def fast (n : Nat) : Nat := n
+@[implemented_by fast] def slow (n : Nat) : Nat := n + 0
+theorem usesImplementedBy : slow 1 = 1 := rfl
+@[implemented_by fast] def tested (n : Nat) : Nat := n + 0
+theorem usesTested : tested 1 = 1 := rfl
+@[implemented_by fast] def alone (n : Nat) : Nat := n + 0
+@[extern \"case\"] def foreign (n : Nat) : Nat := n
+theorem usesExtern : foreign 1 = 1 := rfl
+partial def unreached (n : Nat) : Nat := unreached (n + 1)
+inductive Shape | round | square deriving DecidableEq
+theorem good : Shape.round ≠ Shape.square := by decide
+theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
+";
+
+    /// spec 005 FR2, FR5, FR6: a theorem that rests on anything but the three axioms, or reaches a
+    /// `partial` definition or an override, is refused with the way it got there; so is an override
+    /// that is not listed. The others are accepted.
+    #[test]
+    fn axioms_refuses_each_fault() {
+        let repo = Repo::find().unwrap();
+        let directory = std::env::temp_dir().join(format!("slean-ts-axioms-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        std::fs::write(directory.join("Cases.lean"), CASES).unwrap();
+        // Run where `lean-toolchain` is, so that this is the pinned Lean.
+        let mut compile = repo.command("lean");
+        compile.arg("--root").arg(&directory).arg("-o").arg(directory.join("Cases.olean"));
+        compile.arg(directory.join("Cases.lean"));
+        repo::output(&mut compile).unwrap();
+        let mut program = repo.command("lean");
+        program.arg("--run").arg(repo.path(PROGRAM)).args(listed("| `tested` | a test |\n"));
+        let facts = facts(program.env("LEAN_PATH", &directory), "Cases\n").unwrap();
+        std::fs::remove_dir_all(&directory).unwrap();
+
+        let mut wrong: Vec<String> = Vec::new();
+        let mut rests: BTreeMap<String, String> = BTreeMap::new();
+        for fact in facts {
+            match fact {
+                Fact::Theorem { name, axioms } => drop(rests.insert(name, axioms)),
+                Fact::Wrong { name, what, .. } => wrong.push(format!("{name} {what}")),
+            }
+        }
+        wrong.sort();
+        let expected = [
+            "alone is `implemented_by fast`, and docs/compiled-overrides.md does not list it (spec 005 FR5)",
+            "bad is an axiom, reached by `usesAxiom` → `bad`",
+            "foreign is `extern`, reached by `usesExtern` → `foreign`",
+            "loop is `partial`, reached by `usesPartial` → `loop`",
+            "slow is `implemented_by fast`, reached by `usesImplementedBy` → `slow`",
+            "sorryAx is an axiom, reached by `usesSorry` → `sorryAx`",
+            "usesNative._native.native_decide.ax_1_1 is an axiom, reached by `usesNative` → `usesNative._native.native_decide.ax_1_1`",
+        ];
+        assert_eq!(wrong, expected);
+        assert_eq!(rests["usesSorry"], "sorryAx");
+        assert_eq!(rests["good"], "");
+        assert_eq!(rests["classical"], "Classical.choice,Quot.sound,propext");
+        assert_eq!(rests.len(), 9);
+    }
+
+    /// spec 005 FR6: in the libraries of the machine and its model, nothing is written `partial` or
+    /// `unsafe`, whether a theorem reaches it or not.
+    #[test]
+    fn partial_is_refused_in_total_libraries() {
+        let text = "/-- not partial -/\npartial def f : Nat := f\ndef partial' := 1\n";
+        let modules = [Module::new("lean/Ecma/A.lean", text), Module::new("lean/Run/A.lean", text)];
+        let found: Vec<String> = not_total(&modules).iter().map(Finding::to_string).collect();
+        assert_eq!(found, ["lean/Ecma/A.lean:2: `partial`: every definition of Ecma is total"]);
+    }
+
+    /// spec 005 FR2: every module is looked at, the ones with a `main` each on its own.
+    #[test]
+    fn executables_are_imported_alone() {
+        let modules = [
+            Module::new("lean/Ecma/A.lean", "def x := 1"),
+            Module::new("lean/Run/A.lean", "def main : IO Unit := pure ()"),
+            Module::new("lean/Run/B.lean", "namespace B\ndef main := 1\nend B"),
+            Module::new("lean/Run/C.lean", "unsafe def main : IO Unit := pure ()"),
+        ];
+        assert_eq!(groups(&modules), "Ecma.A\nRun.B\n\nRun.A\n\nRun.C");
+    }
+}
