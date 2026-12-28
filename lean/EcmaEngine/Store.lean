@@ -137,6 +137,14 @@ theorem lookup_erase (h : Lawful same) (k : κ) (ps : List (κ × α)) (j : κ) 
       | false => rfl
       | true => rw [h.congr hj k, hk]; rfl
 
+theorem exists_of_lookup {k : κ} {a : α} : ∀ {ps : List (κ × α)}, lookup same k ps = some a → ∃ j, (j, a) ∈ ps
+  | [], h => by cases h
+  | (j, b) :: ps, h => by
+    unfold lookup at h
+    split at h
+    · cases h; exact ⟨j, .head _⟩
+    · exact (exists_of_lookup h).imp fun _ => .tail _
+
 theorem isSome_lookup (k : κ) (ps : List (κ × α)) :
     (lookup same k ps).isSome = (ps.map Prod.fst).any (same k) := by
   induction ps with

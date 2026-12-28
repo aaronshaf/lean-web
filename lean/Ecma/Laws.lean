@@ -294,6 +294,8 @@ structure Laws (O : Ops) : Prop where
 
   /-- An object has a property for a key exactly when the key is among its keys. -/
   prop_isSome : ∀ σ r p, (O.prop σ r p).isSome = (O.propKeys σ r).any (O.keyIs p)
+  /-- Every property is among them all. -/
+  props_spec : ∀ σ r p a, O.prop σ r p = some a → ∃ p', (p', a) ∈ O.props σ r
   /-- A new property comes last in the "chronological order of property creation" (§10.1.11.1); a
   replaced one keeps its place. -/
   setProp_eq : ∀ σ r p a, O.kind σ r ≠ none → O.Changed σ (O.setProp σ r p a) r
@@ -315,6 +317,9 @@ structure Laws (O : Ops) : Prop where
   removeBinding_eq : ∀ σ r n, O.kind σ r ≠ none → O.Changed σ (O.removeBinding σ r n) r
     { O.contents σ r with
       binding := fun n' => if O.strIs n' n then none else O.binding σ r n' }
+
+  /-- Every binding is among them all. -/
+  bindings_spec : ∀ σ r n b, O.binding σ r n = some b → ∃ n', (n', b) ∈ O.bindings σ r
 
   setSuspended_eq : ∀ σ r fs, O.kind σ r ≠ none → O.Changed σ (O.setSuspended σ r fs) r
     { O.contents σ r with suspended := fs }

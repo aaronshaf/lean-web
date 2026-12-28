@@ -197,6 +197,8 @@ structure Ops extends Sorts where
   /-- The keys of the own properties of an object, "in ascending chronological order of property
   creation" (§10.1.11.1). -/
   propKeys : Store → Ref → List (Key toSorts)
+  /-- All own properties of an object, with their keys, for a search for what is still in use (`Ecma.Machine.Garbage`). -/
+  props : Store → Ref → List (Key toSorts × Property toSorts)
   /-- Creates the own property with a key, or replaces it if there is one. -/
   setProp : Store → Ref → Key toSorts → Property toSorts → Store
   /-- Sets several properties, one after the other. A model can do it in one write. -/
@@ -211,6 +213,9 @@ structure Ops extends Sorts where
   setBinding : Store → Ref → Str → Binding toSorts → Store
   /-- "Remove the binding for _N_ from _envRec_." (§9.1.1.1.7) -/
   removeBinding : Store → Ref → Str → Store
+  /-- All bindings of an Environment Record, with their names. No step of the standard asks for them; a search for what is still in
+  use does (`Ecma.Machine.Garbage`). -/
+  bindings : Store → Ref → List (Str × Binding toSorts)
 
   /-- The code evaluation state of a suspended execution context (§9.4): "Any state needed to perform,
   suspend, and resume evaluation of the code associated with this execution context." -/

@@ -64,12 +64,14 @@ open Ecma
   push := Store.push
   prop := fun σ r k => lookup keySame k (σ.props r)
   propKeys := fun σ r => (σ.props r).map Prod.fst
+  props := Store.props
   setProp := Store.setProp
   setProps := Store.setProps
   removeProp := Store.removeProp
   binding := fun σ r n => lookup strSame n (σ.bindings r)
   setBinding := Store.setBinding
   removeBinding := Store.removeBinding
+  bindings := Store.bindings
   suspended := Store.suspended
   setSuspended := Store.setSuspended
   unicode := Unicode.database
@@ -212,6 +214,7 @@ theorem laws : Laws (ops p) where
       unfold Store.elemArray
       rw [hc]
     rw [this]; simp [contentsOf]
+  props_spec _ _ _ _ := exists_of_lookup
   prop_isSome σ r k := by
     rw [keyIs_eq]
     exact isSome_lookup ..
@@ -259,6 +262,7 @@ theorem laws : Laws (ops p) where
     rw [lookup_erase str_lawful]
     show _ = if strSame n' n = true then none else lookup strSame n' (σ.bindings r)
     rw [h]
+  bindings_spec _ _ _ _ := exists_of_lookup
   setSuspended_eq σ r fs hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]; simp [contentsOf]
   mem_foldSources := Unicode.mem_foldSources
