@@ -21,4 +21,4 @@ pub use judge::Status;
 pub use protocol::check as check_protocol;
 pub use report::report;
 pub use runner::{Limits, Program};
-pub use suite::{Options, Summary, run, show_counts};
+pub use suite::{Options, Reason, Summary, run, show_counts};

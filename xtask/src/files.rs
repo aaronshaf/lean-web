@@ -18,6 +18,13 @@ const INTERPRETERS: [&str; 9] = ["sh", "bash", "dash", "zsh", "ksh", "fish", "py
 
 const FORBID: &str = "#![forbid(unsafe_code)]";
 
+pub fn files(repo: &Repo, _: &Args) -> Result<Verdict> {
+    let tree = Tree::load(repo)?;
+    let verdict = tree::report("files", &mut check_repo(repo, &tree)?);
+    println!("files: {} looked at", tree.files.len() + tree.binary.len());
+    Ok(verdict)
+}
+
 /// Every rule, on the working tree.
 pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     let versions = Versions::load(&repo.root).context("reading the versions of the inputs")?;

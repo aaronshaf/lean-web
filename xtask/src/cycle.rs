@@ -1,0 +1,479 @@
+//! `cargo xtask full-check --cycle` (spec 004 FR10): everything there is to check, on one commit; and for
+//! what fails, the commit that broke it.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::Instant;
+
+use anyhow::{Context as _, Result, bail, ensure};
+use conformance::{Occasion, Reason};
+
+use crate::bisect::{self, Found, Tried};
+use crate::cli::{self, Args, Request, Verdict};
+use crate::gates::{CLIPPY, FORMAT, TESTS};
+use crate::repo::{self, Repo};
+use crate::steps::{Ended, Steps};
+use crate::suites::{self, Settings};
+use crate::{COMMANDS, fetch, replay};
+
+/// A command line, so that a check is the same here and on any other commit.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Line {
+    /// `cargo xtask …`
+    Xtask(Vec<String>),
+    /// `cargo …`
+    Cargo(Vec<String>),
+}
+
+impl Line {
+    fn xtask(words: &[&str]) -> Line {
+        Line::Xtask(words.iter().map(|w| w.to_string()).collect())
+    }
+
+    fn cargo(words: &[&str]) -> Line {
+        Line::Cargo(words.iter().map(|w| w.to_string()).collect())
+    }
+
+    /// Run it in this checkout.
+    fn run(&self, repo: &Repo) -> Result<Verdict> {
+        match self {
+            Line::Cargo(words) => Ok(Verdict::pass_if(repo::run(repo::cargo(repo).args(words))?)),
+            Line::Xtask(words) => match cli::parse(COMMANDS, words) {
+                Ok(Request::Run(command, args)) => (command.run)(repo, &args),
+                Ok(_) => bail!("`{}` asks for help", words.join(" ")),
+                Err(why) => bail!("{why}"),
+            },
+        }
+    }
+
+    /// How it ended by its exit status; nothing when what ended was not the check: cargo could not build
+    /// `xtask` there, or it was killed.
+    fn ended(&self, code: Option<i32>) -> Option<Ended> {
+        match (self, code?) {
+            (_, 0) => Some(Ended::Passed),
+            (Line::Xtask(_), 1) | (Line::Cargo(_), _) => Some(Ended::Failed),
+            (Line::Xtask(_), 2) => Some(Ended::CouldNotRun),
+            _ => None,
+        }
+    }
+}
+
+/// One check of the cycle.
+struct Check {
+    /// `refs/cycle/<id>` is the last commit that passed it here.
+    id: String,
+    name: String,
+    line: Line,
+}
+
+/// Every check, with the suites on a version set.
+fn checks(set: &str) -> Vec<Check> {
+    let check = |id: &str, name: &str, line: Line| Check { id: id.to_string(), name: name.to_string(), line };
+    let mut checks = vec![
+        check(
+            &format!("inputs-{set}"),
+            "inputs as pinned",
+            Line::xtask(&["fetch", "--verify", "--versions", set]),
+        ),
+        check("files", "files", Line::xtask(&["files"])),
+        check("spec-check", "spec-check", Line::xtask(&["spec-check"])),
+        check("gen", "gen --check", Line::xtask(&["gen", "--check"])),
+        check("deps", "deps --external", Line::xtask(&["deps", "--external"])),
+        check("format", "rust: format", Line::cargo(FORMAT)),
+        check("clippy", "rust: clippy", Line::cargo(CLIPPY)),
+        check("rust-tests", "rust: tests", Line::cargo(TESTS)),
+        check("build", "lean: every library builds", Line::xtask(&["build"])),
+        check("axioms", "lean: axioms", Line::xtask(&["axioms", "--summary"])),
+        check("replay", "lean: replay", Line::xtask(&["replay"])),
+    ];
+    for suite in suites::SUITES {
+        let line = ["conformance", suite, "--budget", Occasion::Cycle.name(), "--versions", set];
+        checks.push(check(&format!("{suite}-{set}"), suite, Line::xtask(&line)));
+    }
+    checks
+}
+
+/// One thing that is wrong, and a command line that shows it on any commit.
+#[derive(Clone, Debug)]
+struct Probe {
+    what: String,
+    line: Line,
+    /// How it ended here: what makes a commit bad.
+    ended: Ended,
+}
+
+impl Probe {
+    /// What running it on a commit says about the commit.
+    fn judge(&self, got: Option<Ended>) -> Tried {
+        match (self.ended, got) {
+            (_, Some(Ended::Passed)) => Tried::Good,
+            (wanted, Some(got)) if got == wanted => Tried::Bad,
+            // What is wrong here is that it cannot run, and there it runs.
+            (Ended::CouldNotRun, Some(_)) => Tried::Good,
+            _ => Tried::Unknown,
+        }
+    }
+}
+
+/// The most probes for one check. Each is run on every commit that is tried.
+const PROBES: usize = 12;
+
+/// One probe for each reason that runs of a suite gave: the runs that say the same were probably broken
+/// together, and one of them stands for all.
+fn of_reasons(suite: &str, set: &str, reasons: &[Reason]) -> Vec<Probe> {
+    let probe = |Reason { status, why, runs, test }: &Reason| Probe {
+        what: format!("{suite}: {runs} runs: {}: {why}\n  tried with {test}", status.name()),
+        line: Line::xtask(&[
+            "conformance",
+            suite,
+            test,
+            "--if-present",
+            "--budget",
+            Occasion::Cycle.name(),
+            "--versions",
+            set,
+        ]),
+        ended: Ended::Failed,
+    };
+    reasons.iter().take(PROBES).map(probe).collect()
+}
+
+fn of_modules(refused: &[String]) -> Vec<Probe> {
+    let probe = |module: &String| Probe {
+        what: format!("replay: {module}"),
+        line: Line::xtask(&["replay", module, "--if-present"]),
+        ended: Ended::Failed,
+    };
+    refused.iter().take(PROBES).map(probe).collect()
+}
+
+pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
+    let changes = git(&["status", "--porcelain"])?;
+    ensure!(
+        changes.is_empty(),
+        "the cycle is about a commit, and these are in none:\n{}",
+        changes.trim_end()
+    );
+    let head = git(&["rev-parse", "HEAD"])?.trim().to_string();
+    let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
+    let named = match args.value("good") {
+        Some(name) => {
+            Some(ancestor(repo, name)?.with_context(|| format!("{name} is not before this commit"))?)
+        }
+        None => None,
+    };
+    println!("the cycle of {}", describe(repo, &head));
+
+    let mut steps = Steps::start();
+    let mut probes = Vec::new();
+    for check in checks(set) {
+        let mut found = Vec::new();
+        let mut left_out = 0;
+        let ended = steps.step(&check.name, || match check.id.as_str() {
+            "replay" => {
+                let refused = replay::check(repo, &[], false)?;
+                found = of_modules(&refused);
+                left_out = refused.len() - found.len();
+                Ok(Verdict::pass_if(refused.is_empty()))
+            }
+            id if id.starts_with("test262-") => {
+                let summary = suites::test262(repo, set, Settings::whole(repo, "test262", set)?)?;
+                found = of_reasons("test262", set, &summary.reasons);
+                left_out = summary.reasons.len() - found.len();
+                Ok(Verdict::pass_if(summary.unexpected == 0))
+            }
+            _ => check.line.run(repo),
+        });
+        let reference = format!("refs/cycle/{}", check.id);
+        if ended == Ended::Passed {
+            git(&["update-ref", &reference, &head])?;
+            continue;
+        }
+        if found.is_empty() {
+            found.push(Probe { what: check.name.clone(), line: check.line.clone(), ended });
+        }
+        let good = match &named {
+            Some(commit) => Some(commit.clone()),
+            None => ancestor(repo, &reference)?,
+        };
+        probes.push((check.name, good, found, left_out));
+    }
+    println!(
+        "not in the cycle yet: the fastest stack of layers, for there is none above L0 (spec 004 FR8), and \
+         slean's toolchain (spec 003 FR3)"
+    );
+    let verdict = steps.finish("full-check --cycle", None);
+    for (check, _, found, _) in probes.iter().filter(|(_, good, ..)| good.is_none()) {
+        println!(
+            "{check}: {} to search for, and no commit is known to pass it: `--good` names one",
+            found.len()
+        );
+    }
+    for (check, .., left_out) in probes.iter().filter(|(.., left_out)| *left_out > 0) {
+        println!("{check}: {left_out} more things are wrong, and are not searched for");
+    }
+    let searched = probes.into_iter().filter_map(|(_, good, found, _)| Some((good?, found)));
+    let searched: Vec<(String, Probe)> = searched
+        .flat_map(|(good, found)| found.into_iter().map(move |probe| (good.clone(), probe)))
+        .collect();
+    if !searched.is_empty() {
+        blame(repo, set, &head, &searched)?;
+    }
+    Ok(verdict)
+}
+
+/// A commit by its name, if there is one of that name and it is `HEAD` or before it.
+fn ancestor(repo: &Repo, name: &str) -> Result<Option<String>> {
+    let mut parse = repo.command("git");
+    parse.args(["rev-parse", "--verify", "--quiet", &format!("{name}^{{commit}}")]);
+    let Ok(commit) = repo::output(&mut parse) else { return Ok(None) };
+    let commit = commit.trim().to_string();
+    let is_before = repo::run(repo.command("git").args(["merge-base", "--is-ancestor", &commit, "HEAD"]))?;
+    Ok(is_before.then_some(commit))
+}
+
+fn describe(repo: &Repo, commit: &str) -> String {
+    let line = repo::output(repo.command("git").args(["log", "-1", "--format=%h %s", commit]));
+    line.map_or(commit.to_string(), |line| line.trim().to_string())
+}
+
+/// Search for the commit that broke each probe, from its good commit on, and say it.
+fn blame(repo: &Repo, set: &str, head: &str, probes: &[(String, Probe)]) -> Result<()> {
+    println!("== what broke it");
+    // The commits from the oldest good one on. The others are among them, for they are all before `head`.
+    let mut commits = vec![head.to_string()];
+    for good in probes.iter().map(|(good, _)| good).collect::<BTreeSet<_>>() {
+        let range = format!("{good}..{head}");
+        let after =
+            repo::output(repo.command("git").args(["rev-list", "--first-parent", "--reverse", &range]))?;
+        if after.lines().count() >= commits.len() {
+            commits = std::iter::once(good.as_str()).chain(after.lines()).map(str::to_string).collect();
+        }
+    }
+    let place = |good: &String| {
+        let at = commits.iter().position(|commit| commit == good);
+        at.with_context(|| format!("{good} is not on the way to this commit"))
+    };
+    let good: Vec<usize> = probes.iter().map(|(good, _)| place(good)).collect::<Result<_>>()?;
+    let newest = commits.len() - 1;
+
+    let elsewhere = Elsewhere::open(repo, set)?;
+    let found = bisect::search(newest, &good, |commit, wanted| {
+        let started = Instant::now();
+        let hash = &commits[commit];
+        elsewhere.go_to(hash)?;
+        let tried: Vec<Tried> = wanted
+            .iter()
+            .map(|&p| Ok(probes[p].1.judge(elsewhere.run(&probes[p].1.line, hash)?)))
+            .collect::<Result<_>>()?;
+        let count = |what: Tried| tried.iter().filter(|t| **t == what).count();
+        println!(
+            "tried {} ({} of {newest}): {} good, {} bad, {} cannot be tried, in {:.0} s",
+            describe(repo, hash),
+            commit,
+            count(Tried::Good),
+            count(Tried::Bad),
+            count(Tried::Unknown),
+            started.elapsed().as_secs_f64()
+        );
+        Ok(tried)
+    })?;
+    for ((good, probe), found) in probes.iter().zip(found) {
+        println!("{}", probe.what);
+        let commit = |index: usize| describe(repo, &commits[index]);
+        println!(
+            "  {}",
+            match found {
+                Found::Commit(bad) => format!("BROKEN BY {}", commit(bad)),
+                Found::Between(good, bad) => format!(
+                    "broken after {}, and at the latest by {}; the {} commits between cannot be tried: {LOGS} says why",
+                    commit(good),
+                    commit(bad),
+                    bad - good - 1
+                ),
+                Found::Before => format!(
+                    "it fails on {} as well, where the search starts: it was broken before that, or not by a commit",
+                    describe(repo, good)
+                ),
+                Found::NotAgain => "it passes when it runs again on this commit".to_string(),
+            }
+        );
+    }
+    Ok(())
+}
+
+/// What the probes wrote, one file for each commit.
+const LOGS: &str = "target/cycle/logs";
+
+/// A second working tree, for the other commits. It stays from one cycle to the next, with what was built.
+struct Elsewhere<'a> {
+    repo: &'a Repo,
+    tree: Repo,
+    logs: PathBuf,
+    /// The version set of the cycle.
+    set: &'a str,
+}
+
+impl Elsewhere<'_> {
+    fn open<'a>(repo: &'a Repo, set: &'a str) -> Result<Elsewhere<'a>> {
+        let tree = Repo { root: repo.path("target/cycle/tree") };
+        let logs = repo.path(LOGS);
+        // The logs are of one search.
+        let _ = std::fs::remove_dir_all(&logs);
+        std::fs::create_dir_all(&logs).with_context(|| format!("creating {}", logs.display()))?;
+        if !tree.path(".git").exists() {
+            // What is left of one that was not finished.
+            let _ = std::fs::remove_dir_all(&tree.root);
+            repo::output(repo.command("git").args(["worktree", "prune"]))?;
+            let add = ["worktree", "add", "--quiet", "--force", "--detach"];
+            repo::output(repo.command("git").args(add).arg(&tree.root).arg("HEAD"))?;
+        }
+        Ok(Elsewhere { repo, tree, logs, set })
+    }
+
+    fn go_to(&self, commit: &str) -> Result<()> {
+        repo::output(self.tree.command("git").args(["checkout", "--quiet", "--force", "--detach", commit]))?;
+        // Where the inputs cannot be found or brought, the probes say so.
+        let _ = fetch::lend(self.repo, &self.tree);
+        self.run(&Line::xtask(&["fetch", "--versions", self.set]), commit)?;
+        Ok(())
+    }
+
+    /// Run a line on the commit that is there, as if from a shell in that tree.
+    fn run(&self, line: &Line, commit: &str) -> Result<Option<Ended>> {
+        let path = self.logs.join(format!("{commit}.txt"));
+        let mut log = std::fs::OpenOptions::new();
+        let log = log.create(true).append(true).open(&path);
+        let mut log = log.with_context(|| format!("writing {}", path.display()))?;
+        let (first, words): (&[&str], &Vec<String>) = match line {
+            Line::Xtask(words) => (&["xtask"], words),
+            Line::Cargo(words) => (&[], words),
+        };
+        let shown: Vec<&str> = first.iter().copied().chain(words.iter().map(String::as_str)).collect();
+        std::io::Write::write_all(&mut log, format!("$ cargo {}\n", shown.join(" ")).as_bytes())?;
+        let mut command = plain_cargo(&self.tree.root);
+        command.args(shown).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
+        Ok(line.ended(command.status().context("running cargo")?.code()))
+    }
+}
+
+/// Cargo as a shell would start it in that tree. This program was itself started by cargo, which tells it so
+/// in the environment: the toolchain and the package are the commit's to say, and it builds in its own place.
+fn plain_cargo(directory: &Path) -> Command {
+    let mut command = Command::new("cargo");
+    command.current_dir(directory);
+    std::env::vars_os().map(|(name, _)| name).filter(|name| is_ours(&name.to_string_lossy())).for_each(
+        |name| {
+            command.env_remove(name);
+        },
+    );
+    command
+}
+
+/// Whether a variable is about this build, and not about the machine, as the proxy or cargo's home are.
+fn is_ours(name: &str) -> bool {
+    let exact =
+        ["CARGO", "CARGO_TARGET_DIR", "CARGO_PRIMARY_PACKAGE", "RUSTUP_TOOLCHAIN", "RUST_RECURSION_COUNT"];
+    let starts = ["CARGO_MANIFEST_", "CARGO_PKG_", "CARGO_BIN_", "CARGO_CRATE_"];
+    exact.contains(&name) || starts.iter().any(|start| name.starts_with(start))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 004 FR10: the cycle has everything a landing can ask for, `replay`, and every suite with its
+    /// larger budget, and each of its command lines is one that exists.
+    #[test]
+    fn the_cycle_has_every_check() {
+        let checks = checks("latest");
+        let ids: BTreeSet<&str> = checks.iter().map(|check| check.id.as_str()).collect();
+        assert_eq!(ids.len(), checks.len(), "two checks share a reference");
+        for id in crate::gates::landing_checks().chain(["inputs-latest", "replay"]) {
+            assert!(ids.contains(id), "the cycle has no {id}");
+        }
+        for suite in suites::SUITES {
+            assert!(ids.contains(format!("{suite}-latest").as_str()), "the cycle does not run {suite}");
+        }
+        for check in &checks {
+            let Line::Xtask(words) = &check.line else { continue };
+            assert!(matches!(cli::parse(COMMANDS, words), Ok(Request::Run(..))), "{words:?}");
+            assert!(words[0] != "conformance" || words.contains(&"cycle".to_string()), "{words:?}");
+        }
+    }
+
+    /// spec 004 FR10: what fails becomes command lines that exist, one for each reason, the most frequent
+    /// first, and one for each module.
+    #[test]
+    fn probes_are_command_lines() {
+        let reason = |why: &str, runs, test: &str| Reason {
+            status: conformance::Status::Fail,
+            why: why.into(),
+            runs,
+            test: test.into(),
+        };
+        let reasons = [reason("x", 9, "a/b.js"), reason("y", 1, "c.js")];
+        let mut probes = of_reasons("test262", "latest", &reasons);
+        assert_eq!(probes[0].what, "test262: 9 runs: fail: x\n  tried with a/b.js");
+        probes.extend(of_modules(&["Ecma.Laws".to_string()]));
+        assert_eq!(probes.len(), 3);
+        for (probe, subject) in probes.iter().zip(["a/b.js", "c.js", "Ecma.Laws"]) {
+            let Line::Xtask(words) = &probe.line else { panic!("{:?}", probe.line) };
+            let Ok(Request::Run(_, args)) = cli::parse(COMMANDS, words) else { panic!("{words:?}") };
+            assert!(args.flag("if-present") && args.positional.iter().any(|a| a == subject), "{words:?}");
+        }
+        let many: Vec<Reason> = (0..PROBES + 5).map(|i| reason(&i.to_string(), 1, "a.js")).collect();
+        assert_eq!(of_reasons("test262", "latest", &many).len(), PROBES);
+    }
+
+    /// spec 004 FR10, spec 002 FR13: a commit is bad when the probe ends there as it did here. One where
+    /// `xtask` does not build, or where the check cannot run, says nothing about what is wrong.
+    #[test]
+    fn commits_are_judged_by_how_the_probe_ended() {
+        let xtask = Line::xtask(&["replay"]);
+        let cargo = Line::cargo(&["test"]);
+        for (line, code, ended) in [
+            (&xtask, Some(0), Some(Ended::Passed)),
+            (&xtask, Some(1), Some(Ended::Failed)),
+            (&xtask, Some(2), Some(Ended::CouldNotRun)),
+            // Cargo's own, when `xtask` does not compile.
+            (&xtask, Some(101), None),
+            (&xtask, None, None),
+            (&cargo, Some(0), Some(Ended::Passed)),
+            (&cargo, Some(101), Some(Ended::Failed)),
+            (&cargo, None, None),
+        ] {
+            assert_eq!(line.ended(code), ended, "{line:?} {code:?}");
+        }
+        let probe = |ended| Probe { what: String::new(), line: Line::xtask(&[]), ended };
+        for (wanted, got, tried) in [
+            (Ended::Failed, Some(Ended::Failed), Tried::Bad),
+            (Ended::Failed, Some(Ended::Passed), Tried::Good),
+            (Ended::Failed, Some(Ended::CouldNotRun), Tried::Unknown),
+            (Ended::Failed, None, Tried::Unknown),
+            (Ended::CouldNotRun, Some(Ended::CouldNotRun), Tried::Bad),
+            (Ended::CouldNotRun, Some(Ended::Failed), Tried::Good),
+            (Ended::CouldNotRun, Some(Ended::Passed), Tried::Good),
+            (Ended::CouldNotRun, None, Tried::Unknown),
+        ] {
+            assert_eq!(probe(wanted).judge(got), tried, "wanted {wanted:?}, got {got:?}");
+        }
+    }
+
+    /// spec 004 FR10: what a commit is tried with is its own: this build's toolchain, package and place to
+    /// build do not reach it, and what the machine needs does.
+    #[test]
+    fn a_commit_is_tried_with_its_own_cargo() {
+        let gone = ["CARGO", "CARGO_TARGET_DIR", "CARGO_MANIFEST_DIR", "CARGO_PKG_NAME", "RUSTUP_TOOLCHAIN"];
+        assert!(gone.into_iter().all(is_ours));
+        let kept = ["CARGO_HOME", "CARGO_HTTP_PROXY", "CARGO_NET_GIT_FETCH_WITH_CLI", "RUSTUP_HOME", "PATH"];
+        assert!(!kept.into_iter().any(is_ours));
+        // Cargo says these to every test.
+        let command = plain_cargo(Path::new("/"));
+        let removed: Vec<_> =
+            command.get_envs().filter(|(_, value)| value.is_none()).map(|(name, _)| name).collect();
+        assert!(removed.contains(&std::ffi::OsStr::new("CARGO_MANIFEST_DIR")), "{removed:?}");
+    }
+}

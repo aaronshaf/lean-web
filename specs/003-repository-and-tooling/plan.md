@@ -33,4 +33,4 @@ Lane: tooling. Order of work; each task names the requirements it serves and the
 
 ## Not in M1
 
-`differential`, `land`, `bench`, `layers --check`, `full-check --cycle` and `--release`, `versions --check` beyond the `latest` set (FR13), the npm corpus (spec 004 DEC-4).
+`differential`, `land`, `bench`, `layers --check`, `full-check --release`, the cycle with slean's toolchain (FR3), `versions --check` beyond the `latest` set (FR13), the npm corpus (spec 004 DEC-4).

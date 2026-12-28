@@ -82,6 +82,31 @@ fn stamp(directory: &Path) -> Option<String> {
     directory.is_dir().then(|| hash.trim().to_string())
 }
 
+/// Give another checkout the inputs that its commit pins, as links to the ones that are here. `fetch` brings
+/// it the others, in their own place: the same version can have another hash on another commit, and what is
+/// here must stay as this commit pins it.
+pub fn lend(repo: &Repo, other: &Repo) -> Result<()> {
+    let ours = Versions::load(&repo.root)?;
+    let theirs = Versions::load(&other.root)?;
+    for (name, input) in theirs.inputs() {
+        for (version, pin) in &input.versions {
+            let (from, to) = (ours.directory(name, version), theirs.directory(name, version));
+            let is_pinned = |directory: &Path| stamp(directory).is_some_and(|hash| hash == pin.hash);
+            if !is_pinned(&from) || is_pinned(&to) {
+                continue;
+            }
+            // Of a link, this removes the link.
+            if fs::symlink_metadata(&to).is_ok() {
+                fs::remove_dir_all(&to).with_context(|| format!("removing {}", to.display()))?;
+            }
+            fs::create_dir_all(to.parent().context("a version's directory has a parent")?)?;
+            std::os::unix::fs::symlink(&from, &to).with_context(|| format!("linking {}", to.display()))?;
+            fs::write(stamp_path(&to), format!("{}\n", pin.hash)).context("writing the hash")?;
+        }
+    }
+    Ok(())
+}
+
 /// Whether what is on disk is what the pin says, without the network.
 fn verify(directory: &Path, pin: &Version) -> Result<Result<String, String>> {
     if !directory.is_dir() {
@@ -354,6 +379,64 @@ mod tests {
         assert_ne!(one, tree("three", &[("a/b", "x"), ("c", "z")]));
         assert_ne!(one, tree("four", &[("a/b", "x"), ("d", "y")]));
         assert_eq!(one.1, 2);
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR7, spec 004 FR10: another checkout gets links to the inputs that its commit pins. When it pins
+    /// other files for the same version, it gets none, and what `fetch` puts there does not reach ours.
+    #[test]
+    fn lent_inputs_stay_as_they_are() {
+        let base = std::env::temp_dir().join(format!("slean-ts-lend-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let hash = |digit: &str| format!("sha256:{}", digit.repeat(64));
+        let checkout = |name: &str, pins: [&str; 2]| {
+            let repo = Repo { root: base.join(name) };
+            fs::create_dir_all(&repo.root).unwrap();
+            let input = |name: &str, digit: &str| {
+                format!(
+                    "[{name}]\ntitle = \"x\"\nused-by = [\"gen\"]\n\
+                     latest = {{ tags = \"https://example.com/x\", pattern = \"v{{version}}\" }}\n\
+                     [{name}.versions.v1]\nfiles = {{ x = \"https://example.com/x\" }}\n\
+                     hash = \"{}\"\nlicense = \"MIT\"\n",
+                    hash(digit)
+                )
+            };
+            fs::write(repo.path("external.toml"), input("same", pins[0]) + &input("other", pins[1])).unwrap();
+            fs::write(repo.path("versions.toml"), "latest = { same = \"v1\", other = \"v1\" }\n").unwrap();
+            repo
+        };
+        let bring = |repo: &Repo, name: &str, digit: &str| {
+            let directory = repo.path("external").join(name).join("v1");
+            let _ = fs::remove_dir_all(&directory);
+            fs::create_dir_all(&directory).unwrap();
+            fs::write(directory.join("x"), digit).unwrap();
+            fs::write(stamp_path(&directory), hash(digit)).unwrap();
+        };
+        let read = |repo: &Repo, name: &str| {
+            let directory = repo.path("external").join(name).join("v1");
+            (fs::read_to_string(directory.join("x")).ok(), stamp(&directory))
+        };
+        let (ours, theirs) = (checkout("ours", ["1", "2"]), checkout("theirs", ["1", "3"]));
+        bring(&ours, "same", "1");
+        bring(&ours, "other", "2");
+        lend(&ours, &theirs).unwrap();
+        assert_eq!(read(&theirs, "same"), (Some("1".into()), Some(hash("1"))));
+        assert_eq!(read(&theirs, "other"), (None, None));
+
+        // The commit's own is brought in the place of what is not pinned, a link or not.
+        bring(&theirs, "other", "3");
+        bring(&theirs, "same", "4");
+        assert_eq!(read(&ours, "same"), (Some("1".into()), Some(hash("1"))));
+        assert_eq!(read(&ours, "other"), (Some("2".into()), Some(hash("2"))));
+        // On a commit that pins what we have, it is a link again.
+        checkout("theirs", ["1", "2"]);
+        lend(&ours, &theirs).unwrap();
+        for (name, digit) in [("same", "1"), ("other", "2")] {
+            assert_eq!(read(&theirs, name), (Some(digit.into()), Some(hash(digit))));
+            assert!(
+                fs::symlink_metadata(theirs.path("external").join(name).join("v1")).unwrap().is_symlink()
+            );
+        }
         fs::remove_dir_all(&base).unwrap();
     }
 }

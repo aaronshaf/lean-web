@@ -5,7 +5,7 @@
 //! as there are processors, each with its own copy of the libraries it imports: gigabytes that separate
 //! processes share. A process also says which module needs how much, and which one was killed.
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::lake;
@@ -17,9 +17,21 @@ use crate::suites;
 /// How many of the largest processes are named.
 const NAMED: usize = 5;
 
-pub fn replay(repo: &Repo, _: &Args) -> Result<Verdict> {
+pub fn replay(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let refused = check(repo, &args.positional, args.flag("if-present"))?;
+    Ok(Verdict::pass_if(refused.is_empty()))
+}
+
+/// Replay the named modules, or all of them; the ones that were refused. A name that is no module is an
+/// error, unless `if_present` says to leave it out: another commit may not have it yet.
+pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<String>> {
     let modules = modules::after(repo, lake::build_all)?;
-    let names: Vec<String> = modules.into_iter().map(|module| module.name).collect();
+    let mut names: Vec<String> = modules.into_iter().map(|module| module.name).collect();
+    if !named.is_empty() {
+        let unknown: Vec<&str> = named.iter().filter(|n| !names.contains(n)).map(String::as_str).collect();
+        ensure!(if_present || unknown.is_empty(), "no module {}", unknown.join(", "));
+        names.retain(|name| named.contains(name));
+    }
     let lean = lake::Lean::find(repo)?;
     let command = |module: &str| {
         let mut command = lean.command(repo, &lean.program("leanchecker"));
@@ -37,7 +49,7 @@ pub fn replay(repo: &Repo, _: &Args) -> Result<Verdict> {
     if let Some(largest) = largest(&done) {
         println!("  memory: {largest}");
     }
-    Ok(Verdict::pass_if(refused.is_empty()))
+    Ok(refused.into_iter().map(|(module, _)| module.to_string()).collect())
 }
 
 /// What each process wrote.

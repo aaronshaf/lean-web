@@ -17,7 +17,16 @@ struct Step {
     name: String,
     time: Duration,
     largest: Option<Largest>,
-    good: bool,
+    ended: Ended,
+}
+
+/// How a step ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ended {
+    Passed,
+    /// It found something wrong.
+    Failed,
+    CouldNotRun,
 }
 
 impl Steps {
@@ -25,19 +34,21 @@ impl Steps {
         Steps { started: Instant::now(), done: Vec::new() }
     }
 
-    /// Run one step. One that cannot run has failed.
-    pub fn step(&mut self, name: &str, run: impl FnOnce() -> Result<Verdict>) {
+    /// Run one step. One that cannot run fails the whole as well.
+    pub fn step(&mut self, name: &str, run: impl FnOnce() -> Result<Verdict>) -> Ended {
         println!("== {name}");
         let started = Instant::now();
         let (result, largest) = processes::watch(run);
-        let good = match result {
-            Ok(verdict) => verdict == Verdict::Pass,
+        let ended = match result {
+            Ok(Verdict::Pass) => Ended::Passed,
+            Ok(Verdict::Fail) => Ended::Failed,
             Err(why) => {
                 println!("{name}: could not run: {why:#}");
-                false
+                Ended::CouldNotRun
             }
         };
-        self.done.push(Step { name: name.to_string(), time: started.elapsed(), largest, good });
+        self.done.push(Step { name: name.to_string(), time: started.elapsed(), largest, ended });
+        ended
     }
 
     /// Say how it went. Past the limit it has failed, whatever the steps found.
@@ -46,11 +57,11 @@ impl Steps {
         println!("== {what}");
         for step in &self.done {
             let memory = step.largest.as_ref().map_or(String::new(), Largest::to_string);
-            let verdict = if step.good { "ok    " } else { "FAILED" };
+            let verdict = if step.ended == Ended::Passed { "ok    " } else { "FAILED" };
             println!("{verdict} {:>6.1} s  {:<32} {memory}", step.time.as_secs_f64(), step.name);
         }
         let in_time = limit.is_none_or(|limit| total <= limit);
-        let good = self.done.iter().all(|s| s.good);
+        let good = self.done.iter().all(|s| s.ended == Ended::Passed);
         println!(
             "{what}: {} in {:.1} s{}",
             if good { "passed" } else { "FAILED" },

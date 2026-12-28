@@ -56,6 +56,7 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         log: log(repo, "test262", set, args.value("runner").is_none()),
         program,
         slices: slices.to_vec(),
+        if_present: args.flag("if-present"),
         jobs: number("jobs")?.unwrap_or(default_jobs()),
         occasion,
         steps: number("steps")?,
@@ -71,12 +72,30 @@ pub struct Settings {
     /// Where the results go: see `log`.
     pub log: PathBuf,
     pub slices: Vec<String>,
+    pub if_present: bool,
     pub jobs: u64,
     pub occasion: Occasion,
     /// Other limits than the occasion's budget has.
     pub steps: Option<u64>,
     pub seconds: Option<u64>,
     pub update: bool,
+}
+
+impl Settings {
+    /// Everything that the expectations of a suite say runs, on the semantics, as in the cycle.
+    pub fn whole(repo: &Repo, suite: &str, set: &str) -> Result<Settings> {
+        Ok(Settings {
+            program: lean_runner(repo)?,
+            log: log(repo, suite, set, true),
+            slices: Vec::new(),
+            if_present: false,
+            jobs: default_jobs(),
+            occasion: Occasion::Cycle,
+            steps: None,
+            seconds: None,
+            update: false,
+        })
+    }
 }
 
 /// Run slices of test262, after making sure that the runner answers small programs as it should.
@@ -101,6 +120,7 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         edition: set.version("ecma262")?.to_string(),
         runner: settings.program,
         slices: settings.slices,
+        if_present: settings.if_present,
         jobs: usize::try_from(settings.jobs)?,
         occasion: settings.occasion,
         steps,

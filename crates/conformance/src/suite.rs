@@ -28,6 +28,9 @@ pub struct Options {
     pub runner: Program,
     /// What to run, from `test/`; without any, what the expectations say runs.
     pub slices: Vec<String>,
+    /// Leave out the slices that the suite does not have or the expectations do not say run, instead of
+    /// refusing them: another commit may not have them yet.
+    pub if_present: bool,
     pub jobs: usize,
     /// What the runs are for: how the expectations are read.
     pub occasion: Occasion,
@@ -52,6 +55,18 @@ pub struct Summary {
     /// Lines of the expectations that are not true any more: a landing refuses them (FR5).
     pub stale: usize,
     pub counts: BTreeMap<Status, usize>,
+    /// Why the runs of `unexpected` do not pass, the most frequent reason first.
+    pub reasons: Vec<Reason>,
+}
+
+/// Runs that do not pass and say the same.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reason {
+    pub status: Status,
+    pub why: String,
+    pub runs: usize,
+    /// One of their tests.
+    pub test: String,
 }
 
 /// A run of the plan: what to ask, and what its test says about itself.
@@ -80,10 +95,17 @@ where
         Ok(text) => Expectations::read(&text).with_context(|| format!("reading {}", file.display()))?,
         Err(_) => Expectations::default(),
     };
-    let slices: Vec<String> = match options.slices.is_empty() {
+    let mut slices: Vec<String> = match options.slices.is_empty() {
         true => expected.slices.iter().cloned().collect(),
         false => options.slices.iter().map(|s| s.trim_end_matches('/').to_string()).collect(),
     };
+    if options.if_present {
+        slices.retain(|slice| expected.runs(slice) && options.suite.join("test").join(slice).exists());
+        if slices.is_empty() {
+            println!("test262: nothing of what was asked for runs here");
+            return Ok(Summary::default());
+        }
+    }
     ensure!(!slices.is_empty(), "{} names no slice to run", file.display());
     let (planned, skipped) = plan(options, &slices)?;
     let started = Instant::now();
@@ -101,19 +123,19 @@ where
     );
     for slice in &slices {
         let of_slice = verdicts.iter().filter(|(key, _)| is_in(&key.0, slice)).map(|(_, v)| v.status);
-        let not_run = skipped.iter().filter(|(test, _)| is_in(test, slice)).count();
+        let left_out = skipped.iter().filter(|(test, _)| is_in(test, slice)).count();
         println!(
             "  {slice}: {}{}",
             show_counts(&count(of_slice)),
-            match not_run {
+            match left_out {
                 0 => String::new(),
                 n => format!("; {n} tests are on the skip list"),
             }
         );
     }
-    let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
-    skipped.values().for_each(|why| *reasons.entry(why).or_default() += 1);
-    for (why, tests) in reasons {
+    let mut not_run: BTreeMap<&str, usize> = BTreeMap::new();
+    skipped.values().for_each(|why| *not_run.entry(why).or_default() += 1);
+    for (why, tests) in not_run {
         println!("  on the skip list: {tests} tests: {why}");
     }
 
@@ -122,6 +144,7 @@ where
         unexpected: comparison.unexpected.len(),
         stale: comparison.passing.len() + comparison.gone.len(),
         counts: count(verdicts.values().map(|v| v.status)),
+        reasons: reasons(comparison.unexpected.iter().map(|key| (key, &verdicts[key]))),
     };
     let name = |key: &Key| format!("{} [{}]", key.0, key.1.name());
     if options.update {
@@ -140,8 +163,8 @@ where
     if verdicts.len() <= FEW {
         list("results", &verdicts.keys().cloned().collect::<Vec<_>>(), result);
     } else {
-        for line in common_reasons(verdicts.values()) {
-            println!("  {line}");
+        for Reason { status, why, runs, .. } in reasons(&verdicts).iter().filter(|r| r.runs > 1).take(FEW) {
+            println!("  {runs} {}: {why}", status.name());
         }
     }
     list("not expected", &comparison.unexpected, result);
@@ -274,17 +297,17 @@ pub fn show_counts(counts: &BTreeMap<Status, usize>) -> String {
     }
 }
 
-/// The reasons that most runs which do not pass share, with how many share each: one mistake can be behind
-/// hundreds of them.
-fn common_reasons<'a>(verdicts: impl Iterator<Item = &'a Verdict>) -> Vec<String> {
-    let mut counts: BTreeMap<(Status, &str), usize> = BTreeMap::new();
-    for verdict in verdicts.filter(|v| v.status != Status::Pass) {
-        *counts.entry((verdict.status, &verdict.why)).or_default() += 1;
+/// Why runs do not pass, with how many say the same, the most frequent first: one mistake can be behind
+/// hundreds of runs.
+fn reasons<'a>(runs: impl IntoIterator<Item = (&'a Key, &'a Verdict)>) -> Vec<Reason> {
+    let mut found: BTreeMap<(Status, &str), Reason> = BTreeMap::new();
+    for ((test, _), Verdict { status, why }) in runs.into_iter().filter(|(_, v)| v.status != Status::Pass) {
+        let new = || Reason { status: *status, why: why.clone(), runs: 0, test: test.clone() };
+        found.entry((*status, why)).or_insert_with(new).runs += 1;
     }
-    let mut shared: Vec<_> = counts.into_iter().filter(|(_, runs)| *runs > 1).collect();
-    shared.sort_by_key(|(_, runs)| std::cmp::Reverse(*runs));
-    let shown = shared.iter().take(FEW);
-    shown.map(|((status, why), runs)| format!("{runs} {}: {why}", status.name())).collect()
+    let mut found: Vec<Reason> = found.into_values().collect();
+    found.sort_by_key(|reason| std::cmp::Reverse(reason.runs));
+    found
 }
 
 /// The start of a list that can be long.
@@ -336,6 +359,7 @@ mod tests {
                 edition: "es2026".into(),
                 runner: Program { path: "none".into(), args: vec![] },
                 slices: vec!["a".into()],
+                if_present: false,
                 jobs: 2,
                 occasion: Occasion::Landing,
                 steps: 9,
@@ -395,17 +419,56 @@ mod tests {
         assert_eq!(show_counts(&summary.counts), "5 runs: 1 pass, 1 fail, 1 crash, 1 timeout, 1 skip");
     }
 
-    /// spec 004 FR4: the reasons that many runs share are counted, most first, each status by itself.
+    /// spec 004 FR4: the runs that say the same are counted together, each status by itself, most first.
     #[test]
-    fn common_reasons_are_counted() {
-        let verdict = |status, why: &str| Verdict { status, why: why.into() };
-        let mut all = vec![verdict(Status::Pass, ""); 9];
-        all.extend(vec![verdict(Status::Skip, "unsupported: x"); 3]);
-        all.extend(vec![verdict(Status::Fail, "1 is not 2"); 2]);
-        all.extend(vec![verdict(Status::Crash, "1 is not 2"); 4]);
-        all.push(verdict(Status::Fail, "once"));
-        let expected = ["4 crash: 1 is not 2", "3 skip: unsupported: x", "2 fail: 1 is not 2"];
-        assert_eq!(common_reasons(all.iter()), expected);
+    fn reasons_are_counted() {
+        let mut runs = BTreeMap::new();
+        for (status, why, count) in [
+            (Status::Pass, "", 9),
+            (Status::Skip, "unsupported: x", 3),
+            (Status::Fail, "1 is not 2", 2),
+            (Status::Crash, "1 is not 2", 4),
+            (Status::Fail, "once", 1),
+        ] {
+            for i in 0..count {
+                let key = (format!("{}/{why}/{i}.js", status.name()), Mode::Strict);
+                runs.insert(key, Verdict { status, why: why.into() });
+            }
+        }
+        let found: Vec<String> = reasons(&runs)
+            .iter()
+            .map(|r| format!("{} {}: {}, as in {}", r.runs, r.status.name(), r.why, r.test))
+            .collect();
+        let expected = [
+            "4 crash: 1 is not 2, as in crash/1 is not 2/0.js",
+            "3 skip: unsupported: x, as in skip/unsupported: x/0.js",
+            "2 fail: 1 is not 2, as in fail/1 is not 2/0.js",
+            "1 fail: once, as in fail/once/0.js",
+        ];
+        assert_eq!(found, expected);
+    }
+
+    /// spec 004 FR10: on another commit, a test that the suite does not have, or that its expectations do not
+    /// run, says nothing; asked for by itself, it is an error.
+    #[test]
+    fn absent_slices_are_left_out_when_asked() {
+        let mut demo = Demo::new("present");
+        demo.expect(EXPECTED);
+        demo.options.if_present = true;
+        for (slice, unexpected) in [("a/wrong.js", 0), ("a/none.js", 0), ("b", 0)] {
+            demo.options.slices = vec![slice.into()];
+            assert_eq!(demo.run().unexpected, unexpected, "{slice}");
+        }
+        demo.expect(&EXPECTED.replace("fail a/wrong.js [strict]: known\n", ""));
+        demo.options.slices = vec!["a/wrong.js".into(), "a/none.js".into()];
+        let summary = demo.run();
+        assert_eq!((summary.unexpected, summary.reasons[0].test.as_str()), (1, "a/wrong.js"));
+        // The expectations do not run it, so the suite would not have seen it.
+        demo.expect("run b\n");
+        assert_eq!(demo.run(), Summary::default());
+        demo.options.if_present = false;
+        let refused = run_with(&demo.options, || |_: &Request| panic!("a run"));
+        assert!(refused.unwrap_err().to_string().contains("a/none.js"));
     }
 
     /// spec 002 FR13: a run that was skipped is not a pass: without its line in the expectations it

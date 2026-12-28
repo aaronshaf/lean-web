@@ -27,3 +27,9 @@ cargo xtask full-check --landing
 - `cargo xtask conformance test262 language/statements/if` runs a slice of test262, or one file of it. Every run's result is in `target/conformance/`.
 - `tests/expectations/test262/latest.txt` lists the slices that run and every run in them that does not pass; anything else that does not pass fails a landing, and so does a line that is no longer true. `--update` writes it from a run. A commit that adds lines says why, after `Expectations:`.
 - `cargo xtask pre-push` is everything fast, before a branch is handed over. It ends with `public-check`, which needs a list of private words that is not in the repository; `--no-public-check` leaves that to whoever pushes.
+
+## The cycle
+
+`cargo xtask full-check --cycle` checks the commit that is checked out with everything there is: the inputs against their hashes, all that a landing can ask for, the kernel's second look at every module (`replay`), and every suite with a budget large enough for its longest runs. On a machine with 3 processors it takes six minutes for M1's slices of test262.
+
+What fails is searched for the commit that broke it. The search starts at the last commit that passed the same check in this checkout (`git for-each-ref refs/cycle` lists them), or at the one that `--good <commit>` names. It tries single tests and modules, not whole suites, in a second working tree at `target/cycle/tree`; what they wrote is in `target/cycle/logs/`, one file for each commit.

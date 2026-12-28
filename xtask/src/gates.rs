@@ -14,7 +14,7 @@ use crate::repo::{self, Repo};
 use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
-use crate::{axioms, commits, deps, fetch, files, generate, lake, public_check, spec_check, specs};
+use crate::{axioms, commits, cycle, deps, fetch, files, generate, lake, public_check, spec_check, specs};
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
 pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -61,12 +61,16 @@ fn cargo(repo: &Repo, args: &[&str]) -> Result<Verdict> {
     Ok(Verdict::pass_if(repo::run(repo::cargo(repo).args(args))?))
 }
 
+pub const FORMAT: &[&str] = &["fmt", "--all", "--check"];
+pub const CLIPPY: &[&str] = &["clippy", "--quiet", "--workspace", "--all-targets", "--", "-D", "warnings"];
+pub const TESTS: &[&str] = &["test", "--quiet", "--workspace"];
+
 fn format(repo: &Repo) -> Result<Verdict> {
-    cargo(repo, &["fmt", "--all", "--check"])
+    cargo(repo, FORMAT)
 }
 
 fn clippy(repo: &Repo) -> Result<Verdict> {
-    cargo(repo, &["clippy", "--quiet", "--workspace", "--all-targets", "--", "-D", "warnings"])
+    cargo(repo, CLIPPY)
 }
 
 /// The longest everything a landing waits for may take (spec 002 FR10).
@@ -75,9 +79,17 @@ const LANDING_LIMIT: Duration = Duration::from_secs(5 * 60);
 /// Where the map from paths to checks is.
 const MAP: &str = "xtask/landing.toml";
 
-/// `cargo xtask full-check --landing`: what the change can affect, in under five minutes.
+/// `cargo xtask full-check`: the check of one of the occasions of spec 004 FR10.
 pub fn full_check(repo: &Repo, args: &Args) -> Result<Verdict> {
-    ensure!(args.flag("landing"), "which check: `--landing` is the only one there is so far (spec 004 FR10)");
+    match (args.flag("landing"), args.flag("cycle")) {
+        (true, false) => landing(repo, args),
+        (false, true) => cycle::cycle(repo, args),
+        _ => bail!("which check: `--landing` or `--cycle` (spec 004 FR10)"),
+    }
+}
+
+/// `cargo xtask full-check --landing`: what the change can affect, in under five minutes.
+fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     let base = base(repo, args)?;
     let text = std::fs::read_to_string(repo.path(MAP)).with_context(|| format!("reading {MAP}"))?;
     let map = Map::read(&text)?;
@@ -103,7 +115,7 @@ pub fn full_check(repo: &Repo, args: &Args) -> Result<Verdict> {
     if has(Check::Rust) {
         steps.step("rust: format", || format(repo));
         steps.step("rust: clippy", || clippy(repo));
-        steps.step("rust: tests", || cargo(repo, &["test", "--quiet", "--workspace"]));
+        steps.step("rust: tests", || cargo(repo, TESTS));
     }
     if has(Check::Lean) {
         steps.step("lean: every library builds", || lake::build_all(repo));
@@ -135,16 +147,9 @@ pub fn versions_check(repo: &Repo, args: &Args) -> Result<Verdict> {
 /// Slices of test262, or without any all that the expectations name: nothing unexpected, and no line left
 /// in the expectations that is not true any more (spec 004 FR5).
 fn test262(repo: &Repo, set: &str, slices: &BTreeSet<String>) -> Result<Verdict> {
-    let settings = Settings {
-        program: suites::lean_runner(repo)?,
-        log: suites::log(repo, "test262", set, true),
-        slices: slices.iter().cloned().collect(),
-        jobs: suites::default_jobs(),
-        occasion: Occasion::Landing,
-        steps: None,
-        seconds: None,
-        update: false,
-    };
+    let whole = Settings::whole(repo, "test262", set)?;
+    let settings =
+        Settings { slices: slices.iter().cloned().collect(), occasion: Occasion::Landing, ..whole };
     let summary = suites::test262(repo, set, settings)?;
     Ok(Verdict::pass_if(summary.unexpected == 0 && summary.stale == 0))
 }
@@ -168,6 +173,18 @@ enum Check {
     Gen,
     /// The build of every library, and the axioms of every theorem.
     Lean,
+}
+
+/// The checks that a landing can run besides the suites, by their names in the cycle, which has them all.
+#[cfg(test)]
+pub fn landing_checks() -> impl Iterator<Item = &'static str> {
+    let of = |check: &Check| match check {
+        Check::Rust => &["format", "clippy", "rust-tests"][..],
+        Check::Gen => &["gen"],
+        Check::Lean => &["build", "axioms"],
+    };
+    let asked = [Check::Rust, Check::Gen, Check::Lean];
+    ["files", "spec-check", "deps"].into_iter().chain(asked.iter().flat_map(of).copied().collect::<Vec<_>>())
 }
 
 /// The committed map from paths to checks.

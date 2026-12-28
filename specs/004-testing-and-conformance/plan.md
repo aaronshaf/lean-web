@@ -35,7 +35,7 @@ For M2:
 
 ## Not in M1
 
-The other suites (FR2, FR3), the differential targets (FR6, FR7), layers (FR8), `--cycle` and `--release` (FR10), `bench` (FR12), mutation testing (FR13).
+The other suites (FR2, FR3), the differential targets (FR6, FR7), layers (FR8), `--release` (FR10), `bench` (FR12), mutation testing (FR13).
 
 ## For the slices after M1's
 

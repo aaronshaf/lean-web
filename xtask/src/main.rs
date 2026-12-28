@@ -5,9 +5,11 @@
 //! it serves. Exit status: 0 passed, 1 found something wrong, 2 could not run.
 
 mod axioms;
+mod bisect;
 mod citations;
 mod cli;
 mod commits;
+mod cycle;
 mod deps;
 mod diff;
 mod fetch;
@@ -45,6 +47,12 @@ const BASE: Arg = Arg::Value {
     help: "what the changes are compared with; without it, where the branch left origin/main",
 };
 
+/// For the search for what broke something.
+const IF_PRESENT: Arg = Arg::Flag {
+    name: "if-present",
+    help: "leave out what this commit does not have, instead of refusing it",
+};
+
 pub const COMMANDS: &[Command] = &[
     Command {
         name: "spec-check",
@@ -52,6 +60,13 @@ pub const COMMANDS: &[Command] = &[
         serves: &[Req(3, 6), Req(4, 11), Req(6, 3), Req(6, 7)],
         args: &[Arg::Flag { name: "coverage", help: "print how each requirement's verification stands" }],
         run: spec_check::spec_check,
+    },
+    Command {
+        name: "files",
+        summary: "Check the rules on what is committed: no scripts, no unsafe code, no generated files, no version named in code.",
+        serves: &[Req(2, 2), Req(3, 5), Req(3, 8), Req(3, 13), Req(3, 14), Req(4, 5)],
+        args: &[],
+        run: files::files,
     },
     Command {
         name: "deps",
@@ -137,7 +152,16 @@ pub const COMMANDS: &[Command] = &[
         name: "replay",
         summary: "Have the kernel check every module again, with Lean's `leanchecker`.",
         serves: &[Req(5, 3), Req(4, 9)],
-        args: &[],
+        args: &[
+            IF_PRESENT,
+            Arg::Positional {
+                name: "module",
+                help: "modules to replay; all without one",
+                min: 0,
+                max: usize::MAX,
+                one_of: &[],
+            },
+        ],
         run: replay::replay,
     },
     Command {
@@ -165,6 +189,7 @@ pub const COMMANDS: &[Command] = &[
                 value: "n",
                 help: "how many runners at once; one per processor without it",
             },
+            IF_PRESENT,
             Arg::Value {
                 name: "budget",
                 value: "occasion",
@@ -213,10 +238,19 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "full-check",
-        summary: "What a landing waits for: the checks that the changed files ask for in xtask/landing.toml.",
-        serves: &[Req(4, 10), Req(2, 10), Req(3, 6), Req(3, 11)],
+        summary: "Everything that has to hold: for a landing, what the changed files ask for in xtask/landing.toml; in the cycle, all.",
+        serves: &[Req(4, 10), Req(2, 10), Req(3, 6), Req(3, 11), Req(5, 3)],
         args: &[
             Arg::Flag { name: "landing", help: "the check before landing, in under five minutes" },
+            Arg::Flag {
+                name: "cycle",
+                help: "every check and every suite on this commit; for what fails, the commit that broke it",
+            },
+            Arg::Value {
+                name: "good",
+                value: "commit",
+                help: "for --cycle: where a search starts; without it, at the last commit that passed the check here",
+            },
             BASE,
             VERSIONS,
         ],

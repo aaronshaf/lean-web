@@ -64,7 +64,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR7 | `TODO differential_uses_profile` | unit |
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
 | FR9 | `xtask replay`, `xtask axioms` | proof |
-| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `budgets_have_reasons`, `the_committed_budgets_are_read`, `a_listed_timeout_passes_in_the_cycle`, `a_change_to_a_check_runs_it`, `a_change_to_a_generator_builds_its_lean`, `a_change_to_the_semantics_runs_test262`; `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration, unit |
+| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `budgets_have_reasons`, `the_committed_budgets_are_read`, `a_listed_timeout_passes_in_the_cycle`, `a_change_to_a_check_runs_it`, `a_change_to_a_generator_builds_its_lean`, `a_change_to_the_semantics_runs_test262`; `xtask full-check --cycle`, `the_cycle_has_every_check`, `the_first_bad_commit_is_found`, `probes_share_the_builds`, `what_no_commit_broke_is_told_apart`, `commits_that_cannot_be_tried_are_said`, `probes_are_command_lines`, `commits_are_judged_by_how_the_probe_ended`, `a_commit_is_tried_with_its_own_cargo`, `lent_inputs_stay_as_they_are`, `absent_slices_are_left_out_when_asked`; `TODO xtask full-check --release` | integration, unit |
 | FR11 | `xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
 | FR12 | `TODO xtask bench` | integration |
 | FR13 | `TODO xtask mutate` | integration |
