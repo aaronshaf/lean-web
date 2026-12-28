@@ -50,7 +50,20 @@ What the first milestone left open, and several agents for the test host. In thi
 11. **The parser against the engines** (FR7): `cargo xtask differential <engine> --parse`, together with the tooling agent. Its programs are every file of test262, programs written from the transcribed grammar, and both of them with tokens and line breaks changed; what V8, SpiderMonkey and JavaScriptCore refuse is what the parser and the early errors have to refuse.
 12. **The grammar of JSON text as data** (FR9). Whether a String is JSON at all was asked of a function of the machine, written by hand. Since December 2026 ECMA-404 gives its syntax as productions, in the same notation, so `gen` reads them from its source and they are compiled like the other grammars of texts. Shown by `theorem EcmaParse.Json.isMatchedBy_spec` (what the machine answers is what the productions derive), unit tests, `suite test262/built-ins/JSON/parse`, and the texts that `differential` writes.
 13. **Certificates** (FR6). Shown by `theorem Parse.check_sound` and `bad_certificate_ignored`.
-14. **Chains of productions in one step.** An identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is. Shown by the same theorems as before, and by the time it takes.
+14. **A program for each early error rule** (FR5): 213 of them, each refused by that rule only, and the table of the spec counted from the text. Shown by `every_early_error_rule_refuses_a_program` and `early_error_rules_are_counted`.
+15. **No limit from nesting** (FR17): covers nested to any depth, and long chains without a cost that grows with the square of their length. Shown by `theorem Parse.no_limit_from_nesting` and `deep_texts_parse`.
+16. **Each engine's own syntax** (FR16): the profiles accept and refuse what their engines do. An early error can ask for the profile, as other corrections do. A production of one engine needs a grammar of its own, compiled like that of Annex B. Shown by `engine_profiles_parse_as_their_engines`, with no `not yet` left among the programs of FR16. The syntax that came after ES2026 (`using`, `await using`) comes with its transcription, from the notation lane.
+17. **The rest of the unit tests** that the spec names: `offset_cases`, `input_element_cases`, `nothing_runs_before_an_early_error`, `syntax_errors_say_where`.
+18. **Chains of productions in one step.** An identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is. Shown by the same theorems as before, and by the time it takes.
+
+### What parsing costs
+
+Measured on Dec 28 2026, on one processor of the machine that runs the slices of a landing.
+
+- **A token** takes 65 to 94 µs, half of it to read it.
+- **Early errors** take most of the rest: 1.28 million steps of the machine for a file of 21 kB, 61 % of them in Contains and 31 % in AllPrivateIdentifiersValid, which each go through a whole tree and are asked again at every function and class.
+- **These grow with the square of their length:** chains that are right-recursive in the syntactic grammar (2,000 times `a=`, `2**` or `1?1:` take 12 to 27 s, 2,000 arrow functions in one another 48 s), 2,000 functions in one another (25 s), and patterns with many groups or quantifiers (1,300 times `(a)` 19 s, 2,000 times `a*` 30 s). 2,000 classes in one another do not end in 3.5 GB of memory.
+- **All other nesting** 2,000 deep takes under 2 s, and 100 kB of JSON 36 s.
 
 ### Decisions about agents
 
