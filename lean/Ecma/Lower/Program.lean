@@ -273,10 +273,18 @@ def refuseLocale (n : Nat) : Def → Def
         [⟨0, .branch (.not (.is (.var x) (.lit .undefined))) 1⟩, ⟨0, .unsupported n%"locales"⟩]).toArray ++ p.code }
   | d => d
 
-/-- WeakRefDeref, after a call of `#collectGarbage`: it is where a program sees whether an object is still there. -/
-def collectFirst (a : Alg) : Alg :=
-  match Nat.beq a.id n%"WeakRefDeref", a.body with
-  | true, .steps ds => { a with body := .steps (.perform 0 (.call Prose.collectGarbage.id [.lit (.bool false)]) :: ds) }
+/-- What a program calls before the steps of an algorithm that has to do with garbage: `#collectGarbage` before WeakRefDeref, where a
+program sees whether an object is still there, and `#registersForCleanup` before FinalizationRegistry.prototype.register. -/
+def garbageCall? (id : AlgId) : Option Expr :=
+  match Nat.beq id n%"WeakRefDeref", Nat.beq id n%"%FinalizationRegistry.prototype.register%" with
+  | true, _ => some (.call Prose.collectGarbage.id [.lit (.bool false)])
+  | _, true => some (.call Prose.registersForCleanup.id [])
+  | _, _ => none
+
+/-- An algorithm, after the call that it needs. -/
+def tellEnvironment (a : Alg) : Alg :=
+  match garbageCall? a.id, a.body with
+  | some e, .steps ds => { a with body := .steps (.perform 0 e :: ds) }
   | _, _ => a
 
 /-- The definitions from a source. -/
@@ -287,7 +295,7 @@ def Source.define (p : Notation.Program) : Source → List (Name × Def)
         | some b => { a with body := b.body }
         | none => a
       (defineAlg p.productions a).map fun (x, d) => (x, refuseLocale n d)
-    | some a, none => defineAlg p.productions (collectFirst a)
+    | some a, none => defineAlg p.productions (tellEnvironment a)
     | none, _ => []
   | .copy id of => match p.algs.find? of with
     | some a => defineAlg p.productions { a with id }

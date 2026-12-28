@@ -180,6 +180,11 @@ def hostReferences : Alg := byEnvironment n%"#hostReferences" n%"sec-weakref-exe
 /-- The environment chooses which of these objects and symbols are taken. -/
 def garbageToTake : Alg := byEnvironment n%"#garbageToTake" n%"sec-weakref-execution" [n%"garbage"]
 
+/-- A program registers an object or a symbol with a FinalizationRegistry, so from now on a callback can run without another call of
+the program. An environment that asks for garbage between two jobs has to know that; lowering puts a call in front of the steps of
+FinalizationRegistry.prototype.register, before they check their arguments. -/
+def registersForCleanup : Alg := byEnvironment n%"#registersForCleanup" n%"sec-finalization-registry.prototype.register" []
+
 /-- “Optionally, perform HostEnqueueFinalizationRegistryCleanupJob(_fg_)”: once for every one that lost a target. -/
 def collectGarbage : Alg :=
   { id := n%"#collectGarbage", clause := n%"sec-weakref-execution", params := [{ name := n%"isRequested" }]
@@ -198,6 +203,6 @@ def collectGarbage : Alg :=
 def algorithms : List Alg :=
   [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable, currentTime, random,
     modify, waiterList, enterCriticalSection, leaveCriticalSection, isInCriticalSection, suspendAgent, wakeAgent, additionalTimeout,
-    hostReferences, garbageToTake, collectGarbage]
+    hostReferences, garbageToTake, registersForCleanup, collectGarbage]
 
 end Ecma.Lower.Prose

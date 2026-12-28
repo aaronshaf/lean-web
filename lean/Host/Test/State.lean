@@ -503,6 +503,7 @@ def ofEveryProgram : (args : List (Value M)) → List (Name × Atom M)
     (n%"#currentTime", ⟨Waiting.currentTime waitingIn, fun _ _ => .time 0⟩),
     (n%"#random", ⟨random, fun _ _ => .random⟩),
     (n%"#isInCriticalSection", { op := Waiting.isInCriticalSection waitingIn none }),
+    (n%"#registersForCleanup", { op := registersForCleanup }),
     (n%"#additionalTimeout", { op := Waiting.additionalTimeout })]
   | [a] => [
     (n%"#enterCriticalSection", { op := Waiting.enterCriticalSection waitingIn a }),

@@ -96,6 +96,9 @@ def hostReferences {M : Model} {State : Type} (values : State → List (Value M)
     | .bool false => .value (.enum n%"empty") σ s
     | _ => .stop (.stuck n%"#hostReferences" 0 n%"argument types")
 
+/-- `#registersForCleanup ( )` of an environment that collects garbage only when a program asks it to: it needs no note of it. -/
+def registersForCleanup {M : Model} {State : Type} : Op M State := .pure (.enum n%"unused")
+
 /-- Is an address in a list? -/
 def isAmong (r : Ref) : List Ref → Bool
   | [] => false

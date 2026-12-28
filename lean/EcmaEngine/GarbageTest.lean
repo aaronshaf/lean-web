@@ -1,5 +1,10 @@
 import Ecma.Gen.Es2026.Clauses.Addtokeptobjects
 import Ecma.Gen.Es2026.Clauses.ClearKeptObjects
+import Ecma.Gen.Es2026.Clauses.EcmascriptSpecificationTypes
+import Ecma.Gen.Es2026.Clauses.Canbeheldweakly
+import Ecma.Gen.Es2026.Clauses.FinalizationRegistryObjects
+import Ecma.Gen.Es2026.Clauses.OrdinaryObjectInternalMethodsAndInternalSlots
+import Ecma.Gen.Es2026.Clauses.TestingAndComparisonOperations
 import Ecma.Gen.Es2026.Clauses.WeakRefObjects
 import Ecma.Machine.Garbage
 import EcmaEngine.PrimTest
@@ -142,6 +147,49 @@ theorem deref_asks_for_a_choice :
 /-- spec 013 FR5 (§9.9.3): a FinalizationRegistry gets one job when cells of it lose their targets, and none when nothing is taken. -/
 theorem one_job_for_a_registry :
     (result n%"Register" [true]).map (·.2) = some 1 ∧ (result n%"Register" [false]).map (·.2) = some 0 := by
+  decide +kernel
+
+/-! ## FinalizationRegistry.prototype.register -/
+
+/-- Calls `register` on a new object with a slot, and gives how many cells there are then: the call throws when the slot is not
+[[Cells]]. -/
+def registerOn (id slot : Name) : Alg := alg id [] [
+  .let_ 1 n%"registry" (.prim .newObject [.list [.lit (.field slot)]]),
+  .set 2 (.field (var n%"registry") slot) (.list []),
+  .let_ 3 n%"F" (.prim .newBuiltinFunction [.lit (.algorithm n%"%FinalizationRegistry.prototype.register%"), .list []]),
+  .perform 4 (.prim .evaluateBuiltin [var n%"F", var n%"registry", .list [var n%"registry", none_], none_]),
+  .return_ 5 (.prim .listLength [.field (var n%"registry") slot])]
+
+def registering : Machine.Program :=
+  lower { algs := .ofEntries (([Ecma.Gen.Es2026.«%FinalizationRegistry.prototype.register%», Ecma.Gen.Es2026.«RequireInternalSlot»,
+      Ecma.Gen.Es2026.«CanBeHeldWeakly», Ecma.Gen.Es2026.«SameValue», Ecma.Gen.Es2026.«SameType»,
+      Ecma.Gen.Es2026.«SameValueNonNumber», Ecma.Gen.Es2026.«ThrowCompletion»,
+      registerOn n%"Register" n%"Cells", registerOn n%"NoRegistry" n%"MapData"]).map fun (a : Alg) => (a.id, a)) } PrimTest.parser
+
+/-- A host that counts how often it is told that something is registered; `knows` says whether it has the operation at all. -/
+def told (knows : Bool) : HostOps M where
+  State := Nat
+  Choice := Bool
+  op := fun alg args _ σ calls => match knows, args with
+    | true, [] => .value (.enum n%"unused") σ (calls + 1)
+    | _, _ => .stop (.unsupported alg)
+
+/-- How a run ends: what it returns, or why it stops; and how often the host was told. -/
+def registered (knows : Bool) (main : Name) : Option ((Val sorts ⊕ Stop) × Nat) :=
+  match start registering (told knows) main [] (0 : Nat) with
+  | .error _ => none
+  | .ok c => match run 1000 registering (told knows) c [] with
+    | .done v c _ => some (.inl v, c.host)
+    | .stop why c _ => some (.inr why, c.host)
+    | _ => none
+
+/-- spec 013 FR5: `register` tells the environment, once and before it checks anything: also when *this* is no FinalizationRegistry and
+the call throws. (The run ends there, since this program has no errors.) An environment that does not know the operation stops the run:
+it can not miss that a callback may run. -/
+theorem register_tells_the_environment :
+    registered true n%"Register" = some (.inl (.math (.int 1)), 1) ∧
+    registered true n%"NoRegistry" = some (.inr (.unsupported n%"TypeError"), 1) ∧
+    registered false n%"Register" = some (.inr (.unsupported n%"#registersForCleanup"), 0) := by
   decide +kernel
 
 end EcmaEngine.GarbageTest
