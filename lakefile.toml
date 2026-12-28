@@ -89,3 +89,8 @@ globs = ["React.+"]
 [[lean_lib]]
 name = "Run"
 globs = ["Run.+"]
+
+# Calculations with Numbers, for the comparison with Node (spec 012 FR10).
+[[lean_exe]]
+name = "slean-ts-numbers"
+root = "Run.Numbers"

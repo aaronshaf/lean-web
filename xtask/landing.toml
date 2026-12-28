@@ -13,7 +13,7 @@
 paths = ["**.md", "LICENSE", ".gitignore"]
 
 [[rule]]
-paths = ["**.rs", "**Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", ".cargo/config.toml"]
+paths = ["**.rs", "crates/**.js", "**Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", ".cargo/config.toml"]
 checks = ["rust"]
 
 # Data that the tools and their tests read.

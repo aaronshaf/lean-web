@@ -1,0 +1,15 @@
+[package]
+name = "numbers"
+description = "The exact model's Numbers against Node's (spec 012 FR10)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

@@ -145,11 +145,12 @@ end Axioms
 
 unsafe def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
-  enableInitializersExecution
   let listed := args.foldl (init := ({} : NameSet)) fun s name => s.insert name.toName
   let seen ← IO.mkRef ({} : NameHashSet)
   for lines in (← (← IO.getStdin).readToEnd).splitOn "\n\n" do
     let modules := (lines.splitOn "\n").filter (!·.isEmpty) |>.map String.toName
     unless modules.isEmpty do
+      -- An import uses this up, so every group needs its own.
+      enableInitializersExecution
       Axioms.group modules.toArray listed seen
   return 0
