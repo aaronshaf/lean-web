@@ -19,7 +19,7 @@ The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values
 
 - **FR1 — Exact binary64.** Numbers MUST be modeled as exact binary64 values in Lean (`EcmaEngine.Binary64`), with every operation of §6.1.6.1 (`Number::add`, `multiply`, `divide`, `remainder`, `exponentiate`, the shifts and bitwise operations through `ToInt32`/`ToUint32`, `lessThan`, `equal`, `sameValue`, `sameValueZero`, `toString`) defined by its spec algorithm over exact arithmetic and correct rounding (round to nearest, ties to even; overflow to an infinity). `-0` and `NaN` MUST be distinct values where the spec distinguishes them. Mathematical values (§5.2.5) MUST be exact: those the spec computes exactly are rationals, kept as integers times powers of two or as pairs of integers; where the spec rounds an irrational value directly (a square root), the nearest double MUST be computed exactly with integer arithmetic; operations the spec calls implementation-approximated (`Math.exp`, `Math.sin`, …) come from the profile (FR8).
 - **FR2 — Proved laws.** The binary64 laws of spec 011 FR3 MUST be proved for the exact model: rounding is correct (the result is the double nearest the exact value, ties to even), operations agree with IEEE 754 for every input class (finite, zero signs, infinities, NaN).
-- **FR3 — Hardware only in compiled code, only where checked.** Compiled runs MAY replace exact operations with hardware instructions through `@[implemented_by]` only for operations listed in `docs/compiled-overrides.md` (spec 005 FR5), each checked against the exact definition: exhaustively for float32 where applicable (`Math.fround`), and on a fixed corpus of edge cases plus random inputs for binary64.
+- **FR3 — Hardware only in compiled code, only where proved or checked.** Compiled runs MAY replace exact operations with hardware instructions in one of two ways, the first preferred: a `@[csimp]` theorem proving the hardware operation equal to the exact one on every input (Lean's `Float` has a logical model, `Float.Model`, since 4.37), which leaves nothing to trust beyond the compiler; or an `@[implemented_by]` override listed in `docs/compiled-overrides.md` (spec 005 FR5), checked against the exact definition exhaustively for float32 where applicable (`Math.fround`) and on a fixed corpus of edge cases plus random inputs for binary64.
 - **FR4 — Number to string and back.** `Number::toString` (radix 10 and other radixes), `ToNumber` on strings (`StringToNumber`, `parseFloat`, `parseInt`, numeric literals) MUST follow the spec exactly; where `Number::toString` allows several digit strings, the profile MUST choose (`v8`: the shortest, nearest to the exact value).
 - **FR5 — Strings are UTF-16.** Strings MUST be sequences of 16-bit code units; lone surrogates MUST be representable. String operations MUST follow the spec on code units and code points (`String.prototype.at`, `codePointAt`, `isWellFormed`, `toWellFormed`, iteration by code points).
 - **FR6 — Unicode data is pinned.** Case mapping, normalization (`String.prototype.normalize`), identifier characters (`ID_Start`, `ID_Continue`), white space and line terminators, and RegExp property escapes MUST use the Unicode Character Database version the version set names (the latest published by default, as ECMA-262 asks for the latest version of Unicode), fetched by `cargo xtask fetch` and compiled to Lean tables by `cargo xtask gen`.
@@ -43,7 +43,7 @@ The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `suite test262/built-ins/Number`, `suite test262/language/expressions` (arithmetic); `TODO binary64_edge_cases` | conformance, unit |
-| FR2 | `TODO theorem Binary64.round_correct`, `TODO theorem EcmaEngine.laws` | proof |
+| FR2 | `theorem EcmaEngine.Binary64.round_correct`, `theorem EcmaEngine.laws` | proof |
 | FR3 | `TODO xtask overrides --check` | integration |
 | FR4 | `suite test262/built-ins/Number/prototype/toString`, `suite test262/built-ins/parseFloat`; `TODO xtask differential node --numbers` | conformance, differential |
 | FR5 | `suite test262/built-ins/String` | conformance |
@@ -57,7 +57,7 @@ The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values
 
 ### DEC-1 — Exact first, hardware second
 
-The kernel can only reason about definitions it can unfold, so the reference Numbers are exact Lean definitions. Lean's built-in `Float` is opaque to the kernel and was rejected for L0. Hardware enters only compiled runs, behind checked overrides (FR3). The exact model is written in this repository on Lean's own library (spec 003 DEC-4). Accepted by vjeux, Dec 28 2026.
+The kernel can only reason about definitions it can unfold, so the reference Numbers are exact Lean definitions that follow §6.1.6.1's words. Hardware enters only compiled runs (FR3). Since Lean 4.37 the built-in `Float` has a logical model (`Float.Model`), so hardware speed can come from a proved `@[csimp]` equality rather than a tested override; that is the preferred way after M1 (found by the machine agent, coordinator's decision, Dec 28 2026). The exact model is written in this repository on Lean's own library (spec 003 DEC-4). Accepted by vjeux, Dec 28 2026.
 
 ### DEC-2 — Open points as choices
 

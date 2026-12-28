@@ -21,13 +21,10 @@ The machine runs the transcribed algorithms (spec 010) one step at a time. It is
 ```lean
 namespace Ecma
 
-/-- The sorts of the spec and their operations. -/
-structure Model where
-  Number : Type
-  BigInt : Type
-  Str    : Type
-  Store  : Type
-  -- … one field per sort and operation the notation's primitives need (FR2)
+/-- The sorts of the spec and their operations, with the laws they satisfy. Mathematical values are
+    not a model sort: `Ecma.Math` (exact rationals and the two infinities) is the same for every
+    model (FR2). -/
+structure Model extends Ops where
   laws   : Laws toOps            -- FR3
 
 /-- How a host-defined operation answers: one atomic step (FR12). -/
@@ -46,9 +43,10 @@ structure HostOps (M : Model) where
 namespace Machine
 /-- First-order data: no functions inside (FR13). -/
 structure Config (M : Model) (H : HostOps M) where
-  frames  : List (Frame M)       -- algorithm id, step, locals
-  context : List (ExecContext M) -- the execution context stack
-  agent   : AgentRecord M
+  frames  : List (Frame M)       -- algorithm id, step, locals; the innermost first
+  context : List Ref             -- the execution context stack (§9.4): contexts have identity,
+                                 -- so they are addresses in the store
+  agent   : Ref                  -- the Agent Record (§9.6), in the store
   store   : M.Store
   host    : H.State              -- queues, effects log, causes, environment state (spec 014)
   steps   : Nat
@@ -56,8 +54,14 @@ structure Config (M : Model) (H : HostOps M) where
 inductive StepResult (M : Model) (H : HostOps M) where
   | next  (c : Config M H)
   | needs (k : H.Choice → Option (Config M H))   -- a choice; none: not allowed here
-  | done  (r : Completion M) (c : Config M H)
+  | done  (v : Value M) (c : Config M H)          -- the main algorithm returned v
   | stop  (why : Stop) (c : Config M H)          -- limits, failed assertions, invalid choices
+
+inductive RunResult (M : Model) (H : HostOps M) where
+  | done        (v : Value M) (c : Config M H) (rest : List H.Choice)
+  | stop        (why : Stop) (c : Config M H) (rest : List H.Choice)
+  | needsChoice (c : Config M H)                 -- the choices ran out
+  | outOfSteps  (c : Config M H) (rest : List H.Choice)
 
 /-- One step. Total, structurally defined, and reducible by the kernel (FR5, FR14). -/
 def step (P : Program) (H : HostOps M) : Config M H → StepResult M H
@@ -71,13 +75,13 @@ theorem step_spec :
 def run (budget : Nat) (P) (H) : Config M H → List H.Choice → RunResult M H
 inductive Runs (P) (H) : Config M H → List H.Choice → RunResult M H → Prop
 theorem Run.deterministic : Runs P H c cs r₁ → Runs P H c cs r₂ → r₁ = r₂
-theorem run_spec : run n P H c cs = r → r ≠ .outOfSteps → Runs P H c cs r
+theorem run_spec : run n P H c cs = r → r.ended → Runs P H c cs r
 ```
 
 ## Requirements
 
 - **FR1 — A generic machine.** The machine MUST be generic in the model and the host: `Machine.step` and `Machine.Step` take `(M : Model) (H : HostOps M)` as parameters (FR12), and nothing in `lean/Ecma/` refers to a concrete model or to spec 014's types. It MUST also take the edition's program data as a parameter (`P : Program`), so one machine runs every edition (spec 010 FR9).
-- **FR2 — Primitives.** The notation's primitives (mathematical arithmetic, comparisons, list and record operations, the store's reads and writes, conversions between mathematical values and Numbers, string concatenation and code unit access) MUST be defined as model operations, each with a one-line reference to the clause of §5.2 or §6 that defines it.
+- **FR2 — Primitives.** The notation's primitives (comparisons, list and record operations, the store's reads and writes, conversions between mathematical values and Numbers, string concatenation and code unit access) MUST be defined as model operations, each with a one-line reference to the clause of §5.2 or §6 that defines it, except mathematical values and their arithmetic, which are the same for every model (`Ecma.Math`: exact rationals and the two infinities).
 - **FR3 — Laws.** For each primitive the spec constrains, the model's laws MUST state the constraint as a proposition (`Ecma.Laws`), quoting the sentence of the spec it comes from in its doc comment. The concrete model of L0 (spec 012) MUST prove every law: `theorem EcmaEngine.laws : Ecma.Laws EcmaEngine.ops`.
 - **FR4 — Lowering.** The algorithms of the transcription MUST be lowered to the machine's code by one function (`Ecma.lower`), which expands the notation's shorthands (`?`, `!`, `ReturnIfAbrupt`, implicit completion wrapping) exactly as §5.2.3 defines them, and makes every implicit choice of the spec text explicit.
 - **FR5 — Total step, explicit divergence.** `Machine.step` MUST be total and structurally defined; a loop in a program shows as a run that keeps stepping. `Machine.run` takes a step budget and returns `outOfSteps` when it runs out. No `partial` definition MAY appear in `lean/Ecma/` or `lean/EcmaEngine/` (spec 005 FR6).
@@ -97,14 +101,14 @@ theorem run_spec : run n P H c cs = r → r ≠ .outOfSteps → Runs P H c cs r
 |---|---|---|
 | FR1 | `xtask deps` (no import of `EcmaEngine` from `Ecma`) | integration |
 | FR2 | `TODO primitives_cite_clauses` (each primitive's doc names a clause) | unit |
-| FR3 | `TODO theorem EcmaEngine.laws` | proof |
+| FR3 | `theorem EcmaEngine.laws` | proof |
 | FR4 | `TODO lower_shorthands` unit tests (one per shorthand of §5.2.3); `suite test262` | unit, conformance |
 | FR5 | `xtask axioms`; `TODO run_reports_out_of_steps` | proof, unit |
-| FR6 | `TODO theorem Machine.step_spec` | proof |
-| FR7 | `TODO theorem Run.deterministic` | proof |
+| FR6 | `theorem Ecma.Machine.step_spec` | proof |
+| FR7 | `theorem Ecma.Machine.Run.deterministic` | proof |
 | FR8 | `TODO limits_are_profile_parameters`; `suite test262` (stack overflow tests per profile) | unit, conformance |
 | FR9 | `TODO machine_stops_on_failed_assert` | unit |
-| FR10 | `TODO trace_does_not_change_results` (every conformance test run with and without tracing, same observations) | integration |
+| FR10 | `theorem Ecma.Machine.trace_does_not_change_results`; `TODO` every conformance test run with and without tracing, same observations | proof, integration |
 | FR11 | `TODO theorem Realm.snapshot_eq` | proof |
 | FR12 | `TODO host_defined_calls_go_through_op`; `xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
 | FR13 | `TODO config_has_decidable_eq` | unit |
