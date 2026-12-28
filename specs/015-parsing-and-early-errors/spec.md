@@ -30,7 +30,7 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `suite test262/language` (all syntax tests); `theorem hashbang_cases`, `theorem goal_symbol_cases`, `theorem goals_agree` | conformance, unit |
+| FR1 | `suite test262/language` (all syntax tests); `theorem hashbang_cases`, `theorem goal_symbol_cases`, `theorem number_cases`, `theorem goals_agree` | conformance, unit |
 | FR2 | `theorem Parse.sound`, `theorem Parse.refuses`, both about ES2026's parser by `theorem ok`; `TODO theorem Parse.earlyErrors_checked` | proof |
 | FR3 | `theorem Parse.complete`; `TODO xtask differential node --parse` | proof, differential |
 | FR4 | `suite test262/language/asi`; `theorem semicolon_cases`, `theorem asi_cases`, `theorem semicolons_never_inserted`, `theorem cover_grammar_cases`, `theorem cover_grammar_errors`; `theorem Parse.nodes_sound`, `theorem Parse.nodes_refused`, both about ES2026's parser by `theorem roles_ok` | conformance, unit, proof |

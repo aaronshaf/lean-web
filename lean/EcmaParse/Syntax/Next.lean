@@ -104,7 +104,7 @@ structure Ok (G : Prods) (P : Parser) : Prop where
   texts : P.X.texts = []
   /-- No input element of the lexical grammar matches nothing. -/
   eats : ∀ A ∈ P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
-    (P.ids.trivia ++ P.toks.map (·.nt)), P.L.X.empties.get? A = none
+    P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt))), P.L.X.empties.get? A = none
 
 variable {P : Parser}
 
@@ -113,7 +113,8 @@ transcription, and no input element matches nothing. -/
 theorem Ok.of_tables {L : Lexer} {X : Tables} {C : CG} (h : ofTables L X C = some P)
     (lexer : L.Ok G) (compiled : Compiled G .tokens X C) (texts : X.texts = [])
     (eats : ((P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
-      (P.ids.trivia ++ P.toks.map (·.nt))).all fun A => (P.L.X.empties.get? A).isNone) = true) :
+      P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt)))).all fun A =>
+        (P.L.X.empties.get? A).isNone) = true) :
     P.Ok G := by
   have fields : P.L = L ∧ P.X = X ∧ P.C = C := by
     simp only [ofTables] at h
@@ -129,7 +130,9 @@ theorem Ok.ids (ok : P.Ok G) : P.L.X.instId n%"InputElementDiv" 0 = some P.ids.d
     P.L.X.instId n%"InputElementRegExpOrTemplateTail" 0 = some P.ids.regExpOrTail ∧
     P.L.X.instId n%"InputElementTemplateTail" 0 = some P.ids.tail ∧
     P.L.X.instId n%"InputElementHashbangOrRegExp" 0 = some P.ids.hashbang ∧
-    allSome (fun nt => P.L.X.instId nt 0) triviaNames = some P.ids.trivia := by
+    allSome (fun nt => P.L.X.instId nt 0) triviaNames = some P.ids.trivia ∧
+    P.L.X.instId n%"NumericLiteral" 0 = some P.ids.numeric ∧
+    allSome (fun nt => P.L.X.instId nt 0) EcmaParse.afterNumber = some P.ids.afterNumber := by
   have h := ok.tables
   simp only [ofTables] at h
   split at h
@@ -141,16 +144,17 @@ theorem Ok.ids (ok : P.Ok G) : P.L.X.instId n%"InputElementDiv" 0 = some P.ids.d
     clear h
     simp only [lexIds] at hids
     split at hids
-    · rename_i h₁ h₂ h₃ h₄ h₅ h₆
+    · rename_i h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
       simp only [Option.some.injEq] at hids
       rw [← hids]
-      exact ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩
+      exact ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈⟩
     · cases hids
   · cases h
 
 theorem Ok.named (ok : P.Ok G) {nt : Name} {A : Nat} (h : P.L.X.instId nt 0 = some A)
     (hm : A ∈ P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
-      (P.ids.trivia ++ P.toks.map (·.nt))) : P.L.Named nt A := ⟨h, ok.eats A hm⟩
+      P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt)))) : P.L.Named nt A :=
+  ⟨h, ok.eats A hm⟩
 
 theorem Ok.div (ok : P.Ok G) : P.L.Named n%"InputElementDiv" P.ids.div :=
   ok.named ok.ids.1 (by simp)
@@ -160,7 +164,7 @@ says so. -/
 theorem trivia_iff (ok : P.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} {m : Lexer.Match}
     (h : m.Right P.L g (g :: (P.ids.trivia ++ others)) cs) :
     P.ids.trivia.any m.st.has = true ↔ Trivia G P.L.U cs m.st.i := by
-  obtain ⟨h₁, h₂⟩ := allSome_some ok.ids.2.2.2.2.2
+  obtain ⟨h₁, h₂⟩ := allSome_some ok.ids.2.2.2.2.2.1
   simp only [List.any_eq_true, St.has_iff, Trivia]
   constructor
   · rintro ⟨A, hA, t, ht⟩
@@ -170,15 +174,74 @@ theorem trivia_iff (ok : P.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} {m
     obtain ⟨A, hA, hi⟩ := h₁ nt hn
     exact ⟨A, hA, t, (Lexer.Match.answers ok.lexer h (ok.named hi (by simp [hA])) (by simp [hA]) t).mpr hd⟩
 
+/-- `startsAny` finds a nonterminal that starts the source when there is one. -/
+theorem startsAny_spec {L : Lexer} (ok : L.Ok G) {cs : List Ch} : ∀ {gs : List Nat} {b : Bool},
+    startsAny L gs cs = .ok b → (b = true ↔ ∃ g ∈ gs, ∃ i t, Der L.C (L.input cs) g 0 i t) := by
+  intro gs
+  induction gs with
+  | nil => intro b h; cases h; simp
+  | cons g gs ih =>
+    intro b h
+    simp only [startsAny] at h
+    split at h
+    · rename_i m hl
+      cases h
+      obtain ⟨right, _⟩ := (Lexer.longest_spec ok hl).1 m rfl
+      obtain ⟨t, ht⟩ := right.found
+      simp only [true_iff]
+      exact ⟨g, List.mem_cons_self, _, t, (right.right.result_sound List.mem_cons_self ht).1⟩
+    · rename_i hl
+      rw [ih h]
+      constructor
+      · rintro ⟨g', hg, h'⟩; exact ⟨g', List.mem_cons_of_mem _ hg, h'⟩
+      · rintro ⟨g', hg, i, t, h'⟩
+        rcases List.mem_cons.mp hg with rfl | hg
+        · exact absurd h' ((Lexer.longest_spec ok hl).2 rfl i t)
+        · exact ⟨g', hg, i, t, h'⟩
+    · cases h
+    · cases h
+
+/-- What the match says about |NumericLiteral|, and `startsAny` about what comes after it. -/
+theorem separated_iff (ok : P.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} {m : Lexer.Match}
+    (h : m.Right P.L g (g :: (P.ids.trivia ++ P.ids.numeric :: others)) cs) :
+    (m.st.has P.ids.numeric = false → Separated G P.L.U cs m.st.i) ∧
+    ∀ b, startsAny P.L P.ids.afterNumber m.rest = .ok b → m.st.has P.ids.numeric = true →
+      (b = true ↔ ¬ Separated G P.L.U cs m.st.i) := by
+  have number : m.st.has P.ids.numeric = true ↔ ∃ t, LexDerives G P.L.U n%"NumericLiteral" cs m.st.i t := by
+    rw [St.has_iff]
+    exact exists_congr fun t => Lexer.Match.answers ok.lexer h
+      (ok.named ok.ids.2.2.2.2.2.2.1 (by simp)) (by simp) t
+  constructor
+  · intro hn hd
+    rw [number.mpr hd] at hn; cases hn
+  · intro b hb hn
+    have after : (∃ g ∈ P.ids.afterNumber, ∃ i t, Der P.L.C (P.L.input m.rest) g 0 i t) ↔
+        ∃ nt ∈ EcmaParse.afterNumber, ∃ i t, LexDerives G P.L.U nt (cs.drop m.st.i) i t := by
+      obtain ⟨h₁, h₂⟩ := allSome_some ok.ids.2.2.2.2.2.2.2
+      rw [← h.rest]
+      constructor
+      · rintro ⟨A, hA, i, t, hd⟩
+        obtain ⟨nt, hnt, hi⟩ := h₂ A hA
+        exact ⟨nt, hnt, i, t, (Lexer.lexDerives_iff ok.lexer (ok.named hi (by simp [hA]))).mpr hd⟩
+      · rintro ⟨nt, hnt, i, t, hd⟩
+        obtain ⟨A, hA, hi⟩ := h₁ nt hnt
+        exact ⟨A, hA, i, t, (Lexer.lexDerives_iff ok.lexer (ok.named hi (by simp [hA]))).mp hd⟩
+    rw [startsAny_spec ok.lexer hb, after]
+    constructor
+    · intro ha hs; exact hs (number.mp hn) ha
+    · intro hs
+      exact Classical.byContradiction fun ha => hs fun _ => ha
+
 /-- What `next` says, in the terms of `NextToken`: `g` and `c` are the goal symbols and `nl` tells
 whether a line terminator was seen before `cs`. -/
 def NextIs (G : Prods) (P : Parser) (others : List Nat) (g c : Name) (cs : List Ch) (nl : Bool) :
     Next → Prop
   | .fin nl' => ∃ b c', Skip G P.L.U g c cs b [] c' ∧ nl' = (nl || b)
   | .tok nl' src m => ∃ b c' A, Skip G P.L.U g c cs b src c' ∧ nl' = (nl || b) ∧ src ≠ [] ∧
-      Longest G P.L.U c' src m.st.i ∧ ¬ Trivia G P.L.U src m.st.i ∧
-      m.Right P.L A (A :: (P.ids.trivia ++ others)) src
-  | .bad src => ∃ b c', Skip G P.L.U g c cs b src c' ∧ src ≠ [] ∧ ∀ n, ¬ Longest G P.L.U c' src n
+      Longest G P.L.U c' src m.st.i ∧ ¬ Trivia G P.L.U src m.st.i ∧ Separated G P.L.U src m.st.i ∧
+      m.Right P.L A (A :: (P.ids.trivia ++ P.ids.numeric :: others)) src
+  | .bad src => ∃ b c', Skip G P.L.U g c cs b src c' ∧ src ≠ [] ∧ Stops G P.L.U c' src ∧
+      ∀ n, Longest G P.L.U c' src n → ¬ Separated G P.L.U src n
 
 theorem next_spec (ok : P.Ok G) {gN : Name} {g : Nat} (hg : P.L.Named gN g) {others : List Nat} :
     ∀ (f : Nat) {cN : Name} {c : Nat} (_ : P.L.Named cN c) {cs : List Ch} {nl : Bool} {x : Next},
@@ -197,7 +260,8 @@ theorem next_spec (ok : P.Ok G) {gN : Name} {g : Nat} (hg : P.L.Named gN g) {oth
       split at h
       · rename_i hl
         simp only [Res.ok.injEq] at h; subst h
-        exact ⟨false, cN, .none, by simp, Lexer.longest_none ok.lexer hc hl⟩
+        have none := Lexer.longest_none ok.lexer hc hl
+        exact ⟨false, cN, .none, by simp, fun n h => absurd h (none n), fun n h => absurd h (none n)⟩
       · rename_i m hl
         obtain ⟨right, long⟩ := Lexer.longest_some ok.lexer hc hl
         split at h
@@ -217,16 +281,33 @@ theorem next_spec (ok : P.Ok G) {gN : Name} {g : Nat} (hg : P.L.Named gN g) {oth
             obtain ⟨b, c', hs, hx⟩ := hx
             exact ⟨_, c', .more long ht hs, hx⟩
         · rename_i ht
-          simp only [Res.ok.injEq] at h; subst h
-          exact ⟨false, cN, c, .none, by simp, by simp, long,
-            fun h => ht ((trivia_iff ok right).mpr h), right⟩
+          have ht : ¬ Trivia G P.L.U (y :: cs) m.st.i := fun h => ht ((trivia_iff ok right).mpr h)
+          obtain ⟨s₁, s₂⟩ := separated_iff ok right
+          have token : Separated G P.L.U (y :: cs) m.st.i →
+              NextIs G P others gN cN (y :: cs) nl (.tok nl (y :: cs) m) := fun hs =>
+            ⟨false, cN, c, .none, by simp, by simp, long, ht, hs, right⟩
+          split at h
+          · rename_i hn
+            split at h
+            · rename_i hb
+              simp only [Res.ok.injEq] at h; subst h
+              exact ⟨false, cN, .none, by simp, fun n hl' => by rwa [hl'.unique long],
+                fun n hl' => by rw [hl'.unique long]; exact (s₂ _ hb hn).mp rfl⟩
+            · rename_i hb
+              simp only [Res.ok.injEq] at h; subst h
+              exact token (Classical.byContradiction fun hs => by cases (s₂ _ hb hn).mpr hs)
+            · cases h
+            · cases h
+          · rename_i hn
+            simp only [Res.ok.injEq] at h; subst h
+            exact token (s₁ (by simpa using hn))
       · cases h
       · cases h
 
 /-- Nothing of the lexical grammar matches at the end of the source. -/
 theorem stops_nil (ok : P.Ok G) (c : Name) : Stops G P.L.U c [] := by
   rintro n ⟨h, _, _⟩ ⟨nt, hn, t, hd⟩
-  obtain ⟨A, hA, hi⟩ := (allSome_some ok.ids.2.2.2.2.2).1 nt hn
+  obtain ⟨A, hA, hi⟩ := (allSome_some ok.ids.2.2.2.2.2.1).1 nt hn
   have := Lexer.lexDerives_le ok.lexer (ok.named hi (by simp [hA])) hd
   simp at this; omega
 
@@ -237,7 +318,7 @@ theorem NextIs.fin (ok : P.Ok G) {nl' : Bool} (h : NextIs G P others g c cs fals
     NoToken G P.L.U g c cs ∧ ∀ b src n, ¬ NextToken G P.L.U g c cs b src n := by
   obtain ⟨b, c', hs, _⟩ := h
   refine ⟨⟨b, c', hs⟩, ?_⟩
-  rintro b' src n ⟨c'', hs', hl, ht⟩
+  rintro b' src n ⟨c'', hs', hl, ht, _⟩
   obtain ⟨rfl, rfl, rfl⟩ := hs.unique (stops_nil ok c') hs' (fun m hm => by rwa [← hl.unique hm])
   obtain ⟨h, ⟨t, hd⟩, _⟩ := hl
   -- a token at the end of the source would have to be there under some goal symbol
@@ -265,14 +346,14 @@ theorem NextIs.tok (ok : P.Ok G) {nl' : Bool} {src : List Ch} {m : Lexer.Match}
     (h : NextIs G P others g c cs false (.tok nl' src m)) :
     (∀ b s n, NextToken G P.L.U g c cs b s n ↔ b = nl' ∧ s = src ∧ n = m.st.i) ∧
       ¬ NoToken G P.L.U g c cs := by
-  obtain ⟨b, c', A, hs, hb, hne, hl, ht, _⟩ := h
+  obtain ⟨b, c', A, hs, hb, hne, hl, ht, hsep, _⟩ := h
   have st : Stops G P.L.U c' src := fun n hn => by rwa [← hl.unique hn]
   simp only [Bool.false_or] at hb; subst hb
   refine ⟨fun b' s n => ⟨?_, ?_⟩, ?_⟩
-  · rintro ⟨c'', hs', hl', ht'⟩
+  · rintro ⟨c'', hs', hl', ht', _⟩
     obtain ⟨rfl, rfl, rfl⟩ := hs.unique st hs' (fun n hn => by rwa [← hl'.unique hn])
     exact ⟨rfl, rfl, hl'.unique hl⟩
-  · rintro ⟨rfl, rfl, rfl⟩; exact ⟨c', hs, hl, ht⟩
+  · rintro ⟨rfl, rfl, rfl⟩; exact ⟨c', hs, hl, ht, hsep⟩
   · rintro ⟨b', c'', hs'⟩
     obtain ⟨_, h, _⟩ := hs.unique st hs' (stops_nil ok c'')
     exact hne h
@@ -280,12 +361,11 @@ theorem NextIs.tok (ok : P.Ok G) {nl' : Bool} {src : List Ch} {m : Lexer.Match}
 /-- `next` found something that is no input element: there is no next token, nor an end. -/
 theorem NextIs.bad (ok : P.Ok G) {src : List Ch} (h : NextIs G P others g c cs false (.bad src)) :
     (∀ b s n, ¬ NextToken G P.L.U g c cs b s n) ∧ ¬ NoToken G P.L.U g c cs := by
-  obtain ⟨b, c', hs, hne, hn⟩ := h
-  have st : Stops G P.L.U c' src := fun n h => absurd h (hn n)
+  obtain ⟨b, c', hs, hne, st, hn⟩ := h
   constructor
-  · rintro b' s n ⟨c'', hs', hl', ht'⟩
+  · rintro b' s n ⟨c'', hs', hl', ht', hsep⟩
     obtain ⟨rfl, rfl, rfl⟩ := hs.unique st hs' (fun n hn => by rwa [← hl'.unique hn])
-    exact hn _ hl'
+    exact hn _ hl' hsep
   · rintro ⟨b', c'', hs'⟩
     obtain ⟨_, h, _⟩ := hs.unique st hs' (stops_nil ok c'')
     exact hne h
@@ -340,7 +420,7 @@ theorem goesOn_spec (ok : P.Ok G) : ∀ (s : List EcmaParse.Ahead) {others : Lis
         | tok nl src m =>
           have ht := (NextIs.tok ok hx).1
           have hr : m.rest = src.drop m.st.i := by
-            obtain ⟨_, _, _, _, _, _, _, _, hm⟩ := hx; exact hm.rest
+            obtain ⟨_, _, _, _, _, _, _, _, _, hm⟩ := hx; exact hm.rest
           simp only [goesOn] at h
           have eq : GoesOn G P.L.U g (.elem (.word w) :: s) cs ↔
               (Token.source src m.st.i).text = w ∧

@@ -52,10 +52,21 @@ inductive Skip (g : Name) : Name → List Ch → Bool → List Ch → Name → P
   | more {c cs n nl cs' c'} : Longest G U c cs n → Trivia G U cs n →
       Skip g g (cs.drop n) nl cs' c' → Skip g c cs (hasLineTerminator cs n || nl) cs' c'
 
+/-- What must not come right after a |NumericLiteral|. -/
+def afterNumber : List Name := [n%"IdentifierStart", n%"DecimalDigit"]
+
+/-- “The |SourceCharacter| immediately following a |NumericLiteral| must not be an |IdentifierStart| or
+|DecimalDigit|. For example: `3in` is an error and not the two input elements `3` and `in`.” (§12.9.3):
+this is so when the first `n` code points of `cs` are the next token. It is asked of the longest match, so
+`1.a` is an error too, and not `1` and `.a`. -/
+def Separated (cs : List Ch) (n : Nat) : Prop :=
+  (∃ t, LexDerives G U n%"NumericLiteral" cs n t) →
+    ¬ ∃ nt ∈ afterNumber, ∃ m t, LexDerives G U nt (cs.drop n) m t
+
 /-- `NextToken G U g c cs nl src n`: the next token of `cs` is the first `n` code points of `src`,
 and `nl` tells whether a line terminator comes before it. -/
 def NextToken (g c : Name) (cs : List Ch) (nl : Bool) (src : List Ch) (n : Nat) : Prop :=
-  ∃ c', Skip G U g c cs nl src c' ∧ Longest G U c' src n ∧ ¬ Trivia G U src n
+  ∃ c', Skip G U g c cs nl src c' ∧ Longest G U c' src n ∧ ¬ Trivia G U src n ∧ Separated G U src n
 
 /-- No token is left in `cs`. -/
 def NoToken (g c : Name) (cs : List Ch) : Prop := ∃ nl c', Skip G U g c cs nl [] c'

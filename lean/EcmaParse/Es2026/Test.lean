@@ -139,6 +139,15 @@ theorem strict_mode_more_cases :
       some [(16, 17, true), (21, 22, true), (28, 29, true), (34, 35, false)] := by
   decide +kernel
 
+/-- spec 015 FR1: “The |SourceCharacter| immediately following a |NumericLiteral| must not be an
+|IdentifierStart| or |DecimalDigit|” (§12.9.3). The number is the longest one, so `1.a` does not fall back
+to `1` and `.a`. -/
+theorem number_cases :
+    ([u%"3in a", u%"1.a", u%"0x1g", u%"1_0n1", u%"3\\u{61}"].all fun s =>
+        script s matches .error (.syntaxError _)) = true ∧
+    ([u%"3 in a", u%"1..a", u%"1.0.a", u%"a?.3:1"].all fun s => script s matches .ok _) = true := by
+  decide +kernel
+
 /-- spec 004 FR17: programs that need Annex B's syntax, which the transcription does not have yet, are
 unsupported and not syntax errors; what Annex B does not change is still refused. -/
 theorem annex_b_cases :

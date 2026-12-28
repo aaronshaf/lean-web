@@ -43,14 +43,17 @@ def productions : List Production := [
     (n%"Expression.4", [t u%"function", .opt (n n%"IdentifierName"), t u%"(", t u%")", n n%"Block"]),
     (n%"Expression.5", [n n%"Expression", t u%"[", n n%"Expression", t u%"]"]),
     (n%"Expression.6", [n n%"Expression", t u%"/", n n%"IdentifierName"]),
-    (n%"Expression.7", [n n%"IdentifierName", t u%"=", n n%"Expression"])],
+    (n%"Expression.7", [n n%"IdentifierName", t u%"=", n n%"Expression"]),
+    (n%"Expression.8", [n n%"NumericLiteral"])],
   rule n%"Punctuator" .lexical ([
       (n%"Punctuator.1", u%"{"), (n%"Punctuator.2", u%"}"), (n%"Punctuator.3", u%"("),
       (n%"Punctuator.4", u%")"), (n%"Punctuator.5", u%"["), (n%"Punctuator.6", u%"]"),
       (n%"Punctuator.7", u%";"), (n%"Punctuator.8", u%"=")].map fun (id, s) => (id, [t s])),
   rule n%"WhiteSpace" .lexical [(n%"WhiteSpace.1", [t u%" "])],
   rule n%"CommonToken" .lexical [
-    (n%"CommonToken.1", [n n%"IdentifierName"]), (n%"CommonToken.2", [n n%"Punctuator"])],
+    (n%"CommonToken.1", [n n%"IdentifierName"]), (n%"CommonToken.2", [n n%"Punctuator"]),
+    (n%"CommonToken.3", [n n%"NumericLiteral"])],
+  rule n%"DecimalDigit" .lexical [(n%"DecimalDigit.1", [.descriptive (.interval 0x30 0x39)])],
   rule n%"StatementList" .syntactic [
     (n%"StatementList.1", [n n%"Statement"]),
     (n%"StatementList.2", [n n%"StatementList", n n%"Statement"])],
@@ -62,7 +65,11 @@ def productions : List Production := [
     (n%"LetDeclaration.1",
       [t u%"let", t u%"[", n n%"IdentifierName", t u%"]", t u%"=", n n%"Expression", t u%";"])],
   rule n%"LineTerminator" .lexical [(n%"LineTerminator.1", [t u%"\n"])],
+  rule n%"NumericLiteral" .lexical [
+    (n%"NumericLiteral.1", [n n%"DecimalDigit"]),
+    (n%"NumericLiteral.2", [n n%"NumericLiteral", n n%"DecimalDigit"])],
   rule n%"HashbangComment" .lexical [(n%"HashbangComment.1", [t u%"#!", .opt (n n%"IdentifierName")])],
+  rule n%"IdentifierStart" .lexical [(n%"IdentifierStart.1", [n n%"Letter"])],
   rule n%"InputElementDiv" .lexical [
     (n%"InputElementDiv.1", [n n%"WhiteSpace"]), (n%"InputElementDiv.2", [n n%"LineTerminator"]),
     (n%"InputElementDiv.3", [n n%"Comment"]), (n%"InputElementDiv.4", [n n%"CommonToken"]),
@@ -98,7 +105,8 @@ compile_grammar lex := G, .codePoints,
   [(n%"InputElementDiv", 0), (n%"InputElementRegExp", 0), (n%"InputElementRegExpOrTemplateTail", 0),
    (n%"InputElementTemplateTail", 0), (n%"InputElementHashbangOrRegExp", 0), (n%"WhiteSpace", 0),
    (n%"LineTerminator", 0), (n%"Comment", 0), (n%"HashbangComment", 0), (n%"IdentifierName", 0),
-   (n%"RegularExpressionLiteral", 0)]
+   (n%"RegularExpressionLiteral", 0), (n%"NumericLiteral", 0), (n%"IdentifierStart", 0),
+   (n%"DecimalDigit", 0)]
 
 /-- The parser of this language; its only code points are ASCII. -/
 def P : Option Parser :=
@@ -165,6 +173,14 @@ theorem semicolon_cases :
     parse u%"a={}" = .tokens [(0, 1), (1, 2), (2, 3), (3, 4), (4, 4)] ∧
     parse u%"\n" = .tokens [] ∧
     parse u%"function f()\n" = .refused 12 := by
+  decide +kernel
+
+/-- spec 015 FR1: no identifier or digit comes right after a number (§12.9.3). The place is the number's:
+it is no token there. -/
+theorem number_cases :
+    parse u%"a[1]" = .tokens [(0, 1), (1, 2), (2, 3), (3, 4), (4, 4)] ∧
+    parse u%"a[1b]" = .refused 2 ∧
+    parse u%"1\nb" = .tokens [(0, 1), (1, 1), (2, 3), (3, 3)] := by
   decide +kernel
 
 /-- spec 004 FR17: where Annex B.3.3 or B.3.5 could apply, by the text around a place. A comment, a string

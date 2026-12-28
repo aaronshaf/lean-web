@@ -36,6 +36,9 @@ structure LexIds where
   tail : Nat
   hashbang : Nat
   trivia : List Nat
+  /-- |NumericLiteral|, and what must not come right after one. -/
+  numeric : Nat
+  afterNumber : List Nat
 deriving Repr, Inhabited
 
 /-- The compiled grammars, with the elements of the syntactic one sorted for lookup. -/
@@ -59,7 +62,7 @@ inductive Next where
   | fin (nl : Bool)
   /-- A token at the start of `src`, after a line terminator or not. -/
   | tok (nl : Bool) (src : List Ch) (m : Lexer.Match)
-  /-- The source goes on with something that is no input element. -/
+  /-- The source goes on with something that is no input element, or no token where it stands. -/
   | bad (src : List Ch)
 
 /-- How a parse ends. -/
@@ -114,10 +117,12 @@ def lexIds (L : Lexer) : Option LexIds :=
   match L.X.instId n%"InputElementDiv" 0, L.X.instId n%"InputElementRegExp" 0,
     L.X.instId n%"InputElementRegExpOrTemplateTail" 0, L.X.instId n%"InputElementTemplateTail" 0,
     L.X.instId n%"InputElementHashbangOrRegExp" 0,
-    allSome (fun nt => L.X.instId nt 0) triviaNames with
-  | some div, some regExp, some regExpOrTail, some tail, some hashbang, some trivia =>
-    some { div, regExp, regExpOrTail, tail, hashbang, trivia }
-  | _, _, _, _, _, _ => none
+    allSome (fun nt => L.X.instId nt 0) triviaNames, L.X.instId n%"NumericLiteral" 0,
+    allSome (fun nt => L.X.instId nt 0) EcmaParse.afterNumber with
+  | some div, some regExp, some regExpOrTail, some tail, some hashbang, some trivia, some numeric,
+    some afterNumber =>
+    some { div, regExp, regExpOrTail, tail, hashbang, trivia, numeric, afterNumber }
+  | _, _, _, _, _, _, _, _ => none
 
 /-- The parser of the compiled grammars: a lexer, and the tables and productions of a syntactic
 grammar. -/
@@ -136,17 +141,33 @@ def ofTables (L : Lexer) (X : Tables) (C : CG) : Option Parser :=
 
 variable (P : Parser)
 
+/-- Does the source start with an instance of one of these nonterminals of the lexer? -/
+def startsAny (L : Lexer) : List Nat → List Ch → Res Bool
+  | [], _ => .ok false
+  | g :: gs, cs =>
+    match L.longest g [] cs with
+    | .ok (some _) => .ok true
+    | .ok none => startsAny L gs cs
+    | .ambiguous => .ambiguous
+    | .limit => .limit
+
 /-- Go to the next token. The goal symbol is `c` for the first input element and `g` for the ones
 after it; the state of the token's match also answers for the nonterminals `others`. -/
 def next (g : Nat) (others : List Nat) : Nat → Nat → List Ch → Bool → Res Next
   | 0, _, _, _ => .limit
   | _ + 1, _, [], nl => .ok (.fin nl)
   | f + 1, c, x :: cs, nl =>
-    match P.L.longest c (P.ids.trivia ++ others) (x :: cs) with
+    match P.L.longest c (P.ids.trivia ++ P.ids.numeric :: others) (x :: cs) with
     | .ok none => .ok (.bad (x :: cs))
     | .ok (some m) =>
       if P.ids.trivia.any m.st.has then
         next g others f g m.rest (nl || hasLineTerminator (x :: cs) m.st.i)
+      else if m.st.has P.ids.numeric then
+        match startsAny P.L P.ids.afterNumber m.rest with
+        | .ok true => .ok (.bad (x :: cs))
+        | .ok false => .ok (.tok nl (x :: cs) m)
+        | .ambiguous => .ambiguous
+        | .limit => .limit
       else .ok (.tok nl (x :: cs) m)
     | .ambiguous => .ambiguous
     | .limit => .limit

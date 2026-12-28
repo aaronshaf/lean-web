@@ -241,7 +241,7 @@ theorem Ok.tok (ok : P.Ok G) {e : TokElem} (he : e ∈ P.toks) :
   obtain ⟨nt, hn, hi⟩ := (mem_tokElems ht).2 e he
   exact ⟨nt, mem_elems.mp hn, ok.named hi (by
     simp only [List.mem_cons, List.mem_append, List.mem_map]
-    exact .inr (.inr (.inr (.inr (.inr (.inr ⟨e, he, rfl⟩))))))⟩
+    exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨e, he, rfl⟩))))))))⟩
 
 /-- `tokenTerms` gives what a token of the source is, at a boundary `j` of any input that has it
 there. `st` is the lexer's state after the token, which answers for the elements `toks`: at least
@@ -665,8 +665,8 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
       rename_i nl s m hx
       obtain ⟨g, others, hg, hn, sub, all⟩ := nextToken_spec ok hA h hx
       obtain ⟨n₁, n₂⟩ := NextIs.tok ok hn
-      have hm : ∃ g', m.Right P.L g' (g' :: (P.ids.trivia ++ others)) s := by
-        obtain ⟨_, _, g', _, _, _, _, _, hm⟩ := hn; exact ⟨g', hm⟩
+      have hm : ∃ g', m.Right P.L g' (g' :: (P.ids.trivia ++ P.ids.numeric :: others)) s := by
+        obtain ⟨_, _, g', _, _, _, _, _, _, hm⟩ := hn; exact ⟨g', hm⟩
       obtain ⟨g', hm⟩ := hm
       have next : NextToken G P.L.U g (firstGoal nt ts.length g) (restAt src ts ts.length) nl s m.st.i :=
         (n₁ _ _ _).mpr ⟨rfl, rfl, rfl⟩
