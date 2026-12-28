@@ -78,12 +78,12 @@ structure Host (M : Model) where
 |---|---|---|
 | FR1 | `TODO hooks_cover_spec` (every host-defined operation of the transcription has a field) | unit |
 | FR2 | `TODO theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `TODO theorem TestHost.hostLaws` | proof |
-| FR3 | `TODO invalid_choice_ends_run`; `TODO theorem Host.choose_valid` | unit, proof |
+| FR3 | `TODO invalid_choice_ends_run`; `theorem Host.choose_valid` | unit, proof |
 | FR4 | `TODO cause_of_promise_job`, `TODO cause_of_timer`, `TODO cause_of_listener` | unit |
-| FR5 | `TODO effect_has_cause`; `TODO xtask effects --audit` (every environment function that reaches outside logs an effect; spec 052 FR2) | unit, integration |
-| FR6 | `TODO theorem Host.causedBy_trans`; `TODO cause_of_react_effect` (spec 053) | proof, unit |
-| FR7 | `TODO xtask replay-determinism` | integration |
-| FR8 | `TODO observation_serializer_roundtrip` | unit |
+| FR5 | `theorem Host.Ledger.effect_has_cause`; `TODO xtask effects --audit` (every environment function that reaches outside logs an effect; spec 052 FR2) | unit, integration |
+| FR6 | `theorem Host.causedBy_trans`, `theorem Host.Causes.causedBy_iff_isCausedBy`; `TODO cause_of_react_effect` (spec 053) | proof, unit |
+| FR7 | `choices_file_roundtrip`, `choices_file_refuses`; `TODO xtask replay-determinism` | unit, integration |
+| FR8 | `observation_serializer_roundtrip` | unit |
 | FR9 | `suite test262` | conformance |
 | FR10 | `TODO theorem Machine.host_only_through_op` | proof |
 

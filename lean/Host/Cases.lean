@@ -1,0 +1,118 @@
+import Host.Serialize
+
+/-!
+# Cases for the host's data types
+
+Each case is a named `Bool` that a `#guard` runs, or a theorem, and cites the requirement it
+protects.
+-/
+
+namespace Host.Cases
+
+/-- Text that needs every kind of escape a JSON string has, and characters beyond 16 bits. -/
+private def hardText : String := "a\"b\\c\n\t\r\u0001\u001f/ é 漢 😀 </script>"
+
+private def notUtf8 : ByteArray := ⟨#[0, 255, 254, 10, 34]⟩
+
+/-- One choice per constructor, and per case of what it holds. -/
+def everyChoice : List Choice :=
+  let ok : Response :=
+    { status := 200
+      statusText := "OK"
+      headers := [("content-type", "text/plain"), ("x", hardText)]
+      body := hardText.toUTF8 }
+  [.nextTask 0, .timerFires 3, .response 0 (.response ok),
+   .response 1 (.response { status := 500, body := notUtf8 }),
+   .response 2 .networkError,
+   .userEvent (.click "#go"), .userEvent (.input "input[name=\"q\"]" hardText),
+   .userEvent (.press "Enter"), .userEvent (.focus "#go"), .userEvent .blur,
+   .now 0, .now 1798420872000000001, .random 0, .random 0xffffffffffffffff,
+   .collect [], .collect [4, 0, 17], .openPoint 12 1, .interleave 1,
+   .io 3 (.ok notUtf8), .io 4 (.ok "text".toUTF8), .io 5 (.error "ENOENT")]
+
+/-- Whether reading gives this value. -/
+private def readsAs {α : Type} [DecidableEq α] (r : Except String α) (a : α) : Bool :=
+  match r with
+  | .ok b => b = a
+  | .error _ => false
+
+private def isError {α : Type} : Except String α → Bool
+  | .ok _ => false
+  | .error _ => true
+
+/-- spec 014 FR7: a choices file reads back as what was written, for every kind of choice. -/
+def choices_file_roundtrip : Bool :=
+  let f : ChoiceFile := { input := "sha256:00", versions := "latest", choices := everyChoice }
+  readsAs (ChoiceFile.read f.print) f
+#guard choices_file_roundtrip
+
+/-- spec 014 FR7: the text is one line per choice, after a header, so a trace can be read, edited
+and compared by hand. -/
+def choices_file_text : Bool :=
+  let f : ChoiceFile :=
+    { input := "sha256:00", versions := "latest",
+      choices := [.userEvent (.click "#go"), .response 0 .networkError, .nextTask 1] }
+  f.print = "{\"format\":\"slean-typescript choices\",\"version\":1,\"input\":\"sha256:00\",\"versions\":\"latest\"}\n[\"userEvent\",\"click\",\"#go\"]\n[\"response\",0,\"networkError\"]\n[\"nextTask\",1]\n"
+#guard choices_file_text
+
+/-- spec 002 FR13: a line that is not a choice is an error, never skipped. -/
+def choices_file_refuses : Bool :=
+  let header := "{\"format\":\"slean-typescript choices\",\"version\":1,\"input\":\"\",\"versions\":\"\"}\n"
+  ["", "[\"nextTask\",0]\n", "{\"format\":\"slean-typescript choices\",\"version\":2,\"input\":\"\",\"versions\":\"\"}\n",
+    header ++ "[\"nextTask\"]", header ++ "[\"nextTask\",-1]", header ++ "[\"nextTask\",1.5]",
+    header ++ "[\"nextTask\",01]", header ++ "[\"nextTask\",0] x", header ++ "[\"nexttask\",0]",
+    header ++ "[\"random\",18446744073709551616]", header ++ "[\"nextTask\",0"].all
+      fun text => isError (ChoiceFile.read text)
+#guard choices_file_refuses
+
+/-- One effect per constructor, and per case of what it holds. -/
+def everyEffect : List Effect :=
+  RequestKind.all.map (.request · "GET" "https://example.com/?q=é") ++
+  StorageArea.all.map (.storageWrite · hardText) ++ Level.all.map (.console · hardText) ++
+  [.navigation "https://example.com/", .write .stdout "hello\n".toUTF8, .write .stderr notUtf8,
+   .write (.file "/tmp/a") .empty, .fsChange .create "/a", .fsChange .remove "/a",
+   .fsChange (.rename "/b") "/a", .fsChange .mkdir "/d", .fsChange (.link "/b") "/a",
+   .fsChange .setAttributes "/a", .processExit (-1), .processExit 0, .other "beep" hardText]
+
+/-- One origin per constructor, and per case of what it holds. -/
+def everyOrigin : List Origin :=
+  [.moduleEvaluation, .userEvent (.click "#go"), .userEvent (.input "#q" hardText),
+   .userEvent (.press "Enter"), .userEvent (.focus "#q"), .userEvent .blur, .timer 1, .response 2,
+   .message 3, .promiseJob, .microtask, .task, .listener, .animationFrame, .io 4]
+
+/-- A ledger where every kind of effect, error and origin happened, each cause following from all
+the ones before it. -/
+def everyLedger : Ledger :=
+  let causes := everyOrigin.foldl (init := Ledger.start) fun l o =>
+    l.begin o (List.range l.causes.next)
+  let effects := everyEffect.zipIdx.foldl (init := causes) fun l (e, i) => l.log i e
+  (effects.report 100 .exception "TypeError" hardText).report 101 .rejection "" "undefined"
+
+/-- spec 014 FR8: an observation reads back as what was written, for every kind of effect, error,
+cause and exit. -/
+def observation_serializer_roundtrip : Bool :=
+  [Exit.completed, .exited (-1), .outOfSteps, .invalidChoice, .unsupported "Proxy",
+   .stopped hardText].all fun exit =>
+    let o := Observation.ofLedger everyLedger "<p>é</p>" exit
+    readsAs (Json.read (toString o.toJson) >>= Observation.ofJson) o
+#guard observation_serializer_roundtrip
+
+/-- spec 014 FR6: an observation holds the causes its entries mention and their ancestors, and
+nothing else. -/
+def observation_causes_are_the_mentioned_ones : Bool :=
+  -- load (0), click (1), a promise job of the click (2), an unrelated timer (3)
+  let l := (((Ledger.start.begin (.userEvent (.click "#go")) []).begin .promiseJob [1, 0]).spawn
+    (.timer 0) [0]).log 7 (.request .fetch "GET" "/x")
+  (Observation.ofLedger l "" .completed).causes.map (·.id) = [0, 1, 2]
+#guard observation_causes_are_the_mentioned_ones
+
+/-- spec 014 FR6: a join has every contributor as an ancestor, and nothing else. -/
+theorem join_has_every_contributor :
+    let l := ((Ledger.start.begin (.userEvent (.click "#a")) []).begin (.userEvent (.click "#b")) []).begin
+      .promiseJob [1, 2]
+    l.causes.isCausedBy 3 1 = true ∧ l.causes.isCausedBy 3 2 = true ∧
+      l.causes.isCausedBy 3 0 = false ∧ l.causes.isCausedBy 1 2 = false ∧
+      l.causes.isCausedBy 1 3 = false := by
+  decide +kernel
+
+end Host.Cases
