@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::budget::Occasion;
 use crate::expectations::{Cause, Expectations, Key, is_in, show_key};
 use crate::judge::{Status, Verdict};
-use crate::log::{Log, Logged, Ran};
+use crate::log::{Going, Log, Logged, Ran};
 use crate::runner::{Limits, Program, Worker};
 
 /// What makes a suite.
@@ -69,6 +69,8 @@ pub struct Options {
     pub if_present: bool,
     /// Take the results of the last run from the log, and run nothing.
     pub last: bool,
+    /// Go on with a run that was cut off: what it has left is not run again.
+    pub resume: bool,
     pub jobs: usize,
     /// What the runs are for. A landing leaves the runs that are known to be too long to the cycle.
     pub occasion: Occasion,
@@ -163,9 +165,15 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
                 steps,
                 left: keys.len() - planned.len(),
             };
-            let log = Log { ran, runs: execute(suite, options, &slow, &others)? };
-            log.write(&options.log)?;
-            log
+            let before = if options.resume { Going::left(&options.log, &ran)? } else { Vec::new() };
+            if options.resume {
+                println!("{} runs were done when the last run was cut off", before.len());
+            }
+            let known: BTreeSet<Key> = before.iter().map(Logged::key).collect();
+            let is_left = |run: &&Planned<S>| !known.contains(&run.0);
+            let slow: Vec<_> = slow.into_iter().filter(is_left).collect();
+            let others: Vec<_> = others.into_iter().filter(is_left).collect();
+            execute(suite, options, Log { ran, runs: before }, &slow, &others)?
         }
     };
     let results: BTreeMap<Key, &Logged> = log.runs.iter().map(|run| (run.key(), run)).collect();
@@ -261,9 +269,8 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
 
 /// The log of the last run, for the slices of that run.
 fn last_log(options: &Options) -> Result<Log> {
-    ensure!(options.slices.is_empty(), "the last run says itself what it was of");
-    let text = std::fs::read_to_string(&options.log);
-    Log::read(&text.with_context(|| format!("reading {}", options.log.display()))?)
+    ensure!(options.slices.is_empty() && !options.resume, "the last run says itself what it was of");
+    Log::of_last_run(&options.log)
 }
 
 /// What to run.
@@ -307,22 +314,27 @@ struct Queue<'a, R> {
 /// The results so far.
 struct Done {
     runs: BTreeMap<Key, Logged>,
+    log: Going,
     said: Instant,
 }
 
 /// Run everything, on several runners at once: `slow` is known to need more than `others`, and starts first,
 /// so that nothing waits for one that started last. What turns out to need more joins it, and starts again.
-/// The results are in the order of the runs.
+/// The log is written on the way, and once more at the end, in the order of the runs, with those that it had before.
 fn execute<S: Runs>(
     suite: &S,
     options: &Options,
+    before: Log,
     slow: &[&Planned<S>],
     others: &[&Planned<S>],
-) -> Result<Vec<Logged>> {
+) -> Result<Log> {
     let started = Instant::now();
-    let total = slow.len() + others.len();
+    let going = Going::start(&options.log, &before)?;
+    let Log { ran, runs: before } = before;
+    let before: BTreeMap<Key, Logged> = before.into_iter().map(|run| (run.key(), run)).collect();
+    let total = before.len() + slow.len() + others.len();
     let queue = Mutex::new(Queue { slow: slow.iter().copied().collect(), others: others.iter() });
-    let done = Mutex::new(Done { runs: BTreeMap::new(), said: started });
+    let done = Mutex::new(Done { runs: before, log: going, said: started });
     // Without limits of their own, the runs that are known to be slow are runs like others.
     let long = options.long.unwrap_or(Long { limits: options.limits, jobs: options.jobs });
     let next = |takes_slow: bool| {
@@ -354,6 +366,7 @@ fn execute<S: Runs>(
                 seconds: (started_run.elapsed().as_secs_f64() * 1000.0).round() / 1000.0,
             };
             let mut done = done.lock().expect("no thread panicked");
+            done.log.add(&logged)?;
             done.runs.insert(key.clone(), logged);
             if done.said.elapsed() >= EVERY {
                 done.said = Instant::now();
@@ -373,9 +386,12 @@ fn execute<S: Runs>(
     threads(jobs)?;
     // What turned out to be slow after the threads that take such runs had seen the queue empty.
     threads(slow_jobs.min(jobs))?;
-    let runs = done.into_inner().expect("no thread panicked").runs;
+    let Done { runs, log: going, .. } = done.into_inner().expect("no thread panicked");
     ensure!(runs.len() == total, "{} of {total} runs have a result", runs.len());
-    Ok(runs.into_values().collect())
+    let log = Log { ran, runs: runs.into_values().collect() };
+    log.write(&options.log)?;
+    going.end()?;
+    Ok(log)
 }
 
 fn count(statuses: impl Iterator<Item = Status>) -> BTreeMap<Status, usize> {
@@ -509,6 +525,7 @@ mod tests {
                 slices: vec!["a".into()],
                 if_present: false,
                 last: false,
+                resume: false,
                 jobs: 2,
                 occasion: Occasion::Cycle,
                 landing_steps: LANDING.steps,
@@ -741,6 +758,34 @@ mod tests {
         assert!(demo.refused().contains("new/in/y.js and 0 other tests do not run"), "{}", demo.refused());
         demo.options.slices = vec!["a".into()];
         assert_eq!(demo.run().unexpected, 0);
+    }
+
+    /// spec 003 FR16, spec 004 FR10: a run that was cut off goes on where it was, and comes to the same results.
+    #[test]
+    fn runs_go_on_where_they_were_cut_off() {
+        let mut demo = Demo::new("resume");
+        demo.expect(EXPECTED);
+        let whole = demo.run();
+        let log = std::fs::read_to_string(&demo.options.log).unwrap();
+        // The first two runs were done.
+        let part = demo.options.log.with_file_name("latest.jsonl.part");
+        let lines: Vec<&str> = log.lines().take(3).collect();
+        assert!(lines[1].contains("a/good.js") && lines[2].contains("a/long.js"), "{lines:?}");
+        std::fs::write(&part, format!("{}\n", lines.join("\n"))).unwrap();
+        demo.options.last = true;
+        demo.options.slices.clear();
+        assert!(demo.refused().contains("was cut off"));
+        demo.options.last = false;
+        demo.options.slices = vec!["a".into()];
+        demo.options.resume = true;
+        assert_eq!(demo.run(), whole);
+        assert!(!part.exists());
+        let again: Vec<Logged> =
+            Log::read(&std::fs::read_to_string(&demo.options.log).unwrap()).unwrap().runs;
+        let before = Log::read(&log).unwrap().runs;
+        assert_eq!(again.len(), before.len());
+        assert!(again.iter().zip(&before).all(|(a, b)| (a.key(), a.verdict()) == (b.key(), b.verdict())));
+        assert!(demo.refused().contains("no run was cut off"));
     }
 
     /// spec 004 FR5: `--update` writes the expectations that make the same results expected, from this run or

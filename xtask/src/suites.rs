@@ -63,12 +63,18 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         !update || occasion == Occasion::Cycle && !is_changed,
         "the expectations are written with the cycle's budget"
     );
+    let resume = args.flag("resume");
+    ensure!(
+        !resume || is_committed(repo),
+        "--resume goes on with the same code, and here it is in no commit"
+    );
     let settings = Settings {
         log: log(repo, suite, set, args.value("runner").is_none()),
         program,
         slices: slices.to_vec(),
         if_present: args.flag("if-present"),
         last: args.flag("last"),
+        resume,
         jobs: number("jobs")?.unwrap_or(default_jobs()),
         occasion,
         steps: number("steps")?,
@@ -91,6 +97,8 @@ pub struct Settings {
     pub if_present: bool,
     /// Take the results from the log, and run nothing.
     pub last: bool,
+    /// Go on with a run that was cut off.
+    pub resume: bool,
     pub jobs: u64,
     pub occasion: Occasion,
     /// Other limits than the occasion's budget has.
@@ -113,6 +121,7 @@ impl Settings {
             slices: Vec::new(),
             if_present: false,
             last: false,
+            resume: false,
             jobs: default_jobs(),
             occasion: Occasion::Cycle,
             steps: None,
@@ -158,6 +167,7 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         slices: settings.slices,
         if_present: settings.if_present,
         last: settings.last,
+        resume: settings.resume,
         jobs: usize::try_from(settings.jobs)?,
         occasion: settings.occasion,
         landing_steps: landing.steps,
@@ -184,12 +194,16 @@ pub fn log(repo: &Repo, suite: &str, set: &str, ours: bool) -> PathBuf {
 
 /// What is run: the commit, and whether something was changed since.
 pub fn origin(repo: &Repo) -> String {
-    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
-    match (git(&["rev-parse", "--short", "HEAD"]), git(&["status", "--porcelain"])) {
-        (Ok(commit), Ok(changes)) if changes.is_empty() => format!("commit {}", commit.trim()),
-        (Ok(commit), Ok(_)) => format!("commit {} with uncommitted changes", commit.trim()),
-        _ => "an unknown commit".to_string(),
+    match repo::output(repo.command("git").args(["rev-parse", "--short", "HEAD"])) {
+        Ok(commit) if is_committed(repo) => format!("commit {}", commit.trim()),
+        Ok(commit) => format!("commit {} with uncommitted changes", commit.trim()),
+        Err(_) => "an unknown commit".to_string(),
     }
+}
+
+/// Whether all of what is run is in a commit, whose hash then says what it is.
+fn is_committed(repo: &Repo) -> bool {
+    repo::output(repo.command("git").args(["status", "--porcelain"])).is_ok_and(|changes| changes.is_empty())
 }
 
 /// The scoreboard of every suite, from its last run (spec 004 FR14).
@@ -202,9 +216,9 @@ fn report(repo: &Repo, set: &str) -> Result<Verdict> {
         let expected =
             std::fs::read_to_string(repo.path(&file)).with_context(|| format!("reading {file}"))?;
         let expected = Expectations::read(&expected).with_context(|| format!("reading {file}"))?;
-        let log = std::fs::read_to_string(log(repo, suite, set, true));
-        let log =
-            log.with_context(|| format!("{suite} has not run here: `cargo xtask conformance {suite}`"))?;
+        let log = log(repo, suite, set, true);
+        ensure!(log.exists(), "{suite} has not run here: `cargo xtask conformance {suite}`");
+        let log = conformance::Log::of_last_run(&log)?;
         let released = match release {
             // A suite that came after the release has nothing to compare with.
             Some(tag) => match repo::output(repo.command("git").args(["show", &format!("{tag}:{file}")])) {
@@ -253,6 +267,7 @@ pub fn default_jobs() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repo::Scratch;
 
     /// spec 004 FR10: the committed budgets can be read, and a landing's runs fit in its five minutes (spec
     /// 002 FR10) even when one of them hangs.
@@ -268,6 +283,20 @@ mod tests {
         assert_eq!(at_once(4096, Some(206 * 1024)), 25);
         assert_eq!([Some(4096), Some(0), None].map(|free| at_once(4096, free)), [1, 1, 1]);
         assert!(processes::free_memory().is_none_or(|free| free > 0));
+    }
+
+    /// spec 003 FR16, spec 002 FR13: a run that was cut off is gone on with by the same code only, and of code that is in no
+    /// commit nobody knows whether it is the same.
+    #[test]
+    fn only_a_commit_goes_on() {
+        let scratch = Scratch::new("origin");
+        assert!(!is_committed(&Repo { root: scratch.0.path("nowhere") }));
+        let commit = scratch.commit(&[("a", Some("1"))], "a");
+        assert!(is_committed(&scratch.0));
+        assert_eq!(origin(&scratch.0), format!("commit {commit}"));
+        std::fs::write(scratch.0.path("a"), "2").unwrap();
+        assert!(!is_committed(&scratch.0));
+        assert_eq!(origin(&scratch.0), format!("commit {commit} with uncommitted changes"));
     }
 
     /// spec 004 FR14: the scoreboard reads the results of the Lean runner. Those of any other program,

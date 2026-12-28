@@ -232,6 +232,7 @@ fn check<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repo::Scratch;
 
     const LIST: &str = "# what must stay out\n\nSecret-Host\n<abc>\n";
 
@@ -319,52 +320,10 @@ mod tests {
         read_public(&std::fs::read_to_string(repo.path(PUBLIC)).unwrap(), &entries).unwrap();
     }
 
-    /// A git repository of its own, removed at the end.
-    struct Scratch(Repo);
-
-    impl Scratch {
-        fn new(name: &str) -> Scratch {
-            let root = std::env::temp_dir().join(format!("lean-web-public-{name}-{}", std::process::id()));
-            std::fs::create_dir_all(&root).unwrap();
-            let scratch = Scratch(Repo { root });
-            scratch.git(&["init", "--quiet"]);
-            scratch
-        }
-
-        fn git(&self, args: &[&str]) -> String {
-            let config =
-                ["user.name=T", "user.email=t@example.org", "commit.gpgsign=false", "core.hooksPath="];
-            let mut command = self.0.command("git");
-            for setting in config {
-                command.args(["-c", setting]);
-            }
-            repo::output(command.args(args)).unwrap()
-        }
-
-        /// Commit files with one line each, and remove the ones without; the commit's short name.
-        fn commit(&self, files: &[(&str, Option<&str>)], message: &str) -> String {
-            for (name, line) in files {
-                match line {
-                    Some(line) => std::fs::write(self.0.path(name), format!("{line}\n")).unwrap(),
-                    None => std::fs::remove_file(self.0.path(name)).unwrap(),
-                }
-            }
-            self.git(&["add", "--all"]);
-            self.git(&["commit", "--quiet", "--allow-empty", "--message", message]);
-            self.git(&["log", "-1", "--format=%h"]).trim().to_string()
-        }
-
-        fn found(&self, range: &str) -> Vec<String> {
-            let texts = published(&self.0, range).unwrap();
-            let (findings, _) = check(&parse_list("secret-host"), &[], &texts);
-            findings.iter().map(|f| format!("{}:{}", f.path, f.line)).collect()
-        }
-    }
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0.root);
-        }
+    fn found(scratch: &Scratch, range: &str) -> Vec<String> {
+        let texts = published(&scratch.0, range).unwrap();
+        let (findings, _) = check(&parse_list("secret-host"), &[], &texts);
+        findings.iter().map(|f| format!("{}:{}", f.path, f.line)).collect()
     }
 
     /// spec 003 FR9: every commit counts by itself. What one adds is found in its lines, file names
@@ -383,9 +342,9 @@ mod tests {
             format!("commit {name}: secret-host:0"),
             format!("commit {line}: a:1"),
         ];
-        assert_eq!(scratch.found(&format!("{first}..HEAD")), expected);
+        assert_eq!(found(&scratch, &format!("{first}..HEAD")), expected);
         // What the list did not know when it was published is found by reading the whole history.
-        assert_eq!(scratch.found("HEAD")[3..], [format!("commit {first}: old:1")]);
+        assert_eq!(found(&scratch, "HEAD")[3..], [format!("commit {first}: old:1")]);
     }
 
     /// spec 003 FR9: what is about to be committed is read too: changed files, and new ones.
@@ -394,12 +353,12 @@ mod tests {
         let scratch = Scratch::new("tree");
         let base = scratch.commit(&[("a", Some("x"))], "start");
         let range = format!("{base}..HEAD");
-        assert_eq!(scratch.found(&range), Vec::<String>::new());
+        assert_eq!(found(&scratch, &range), Vec::<String>::new());
         std::fs::write(scratch.0.path("a"), "x\nat secret-host\n").unwrap();
         std::fs::write(scratch.0.path("new"), "at secret-host\n").unwrap();
-        assert_eq!(scratch.found(&range), ["a:2", "new:1"]);
+        assert_eq!(found(&scratch, &range), ["a:2", "new:1"]);
         scratch.git(&["add", "a"]);
-        assert_eq!(scratch.found(&range), ["a:2", "new:1"]);
+        assert_eq!(found(&scratch, &range), ["a:2", "new:1"]);
     }
 
     /// spec 003 FR9: without a list, with an empty one, or with one inside the repository, the

@@ -207,6 +207,10 @@ pub const COMMANDS: &[Command] = &[
                 help: "take the results of the last run instead of running, for example to --update from them",
             },
             Arg::Flag {
+                name: "resume",
+                help: "go on with the last run, which was cut off: what it has left is not run again",
+            },
+            Arg::Flag {
                 name: "report",
                 help: "print the scoreboard of every suite from its last run, and run nothing",
             },

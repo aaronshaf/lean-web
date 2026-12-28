@@ -172,6 +172,7 @@ impl OwnSuite {
             ("--landing", settings.occasion == Occasion::Landing && !settings.update),
             ("--if-present", settings.if_present),
             ("--last", settings.last),
+            ("--resume", settings.resume),
             ("--update", settings.update),
         ];
         command.args(flags.iter().filter(|(_, is_set)| *is_set).map(|(flag, _)| flag)).args(&settings.slices);

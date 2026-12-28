@@ -22,12 +22,12 @@ const SLOWEST: usize = 10;
 /// than `landing` steps is long.
 pub fn report(
     title: &str,
-    log: &str,
+    log: &Log,
     expected: &Expectations,
     released: Option<(&str, &Expectations)>,
     landing: u64,
 ) -> Result<String> {
-    let Log { ran, runs } = Log::read(log)?;
+    let Log { ran, runs } = log;
     let covered = |slice: &str| ran.slices.iter().any(|of| is_in(slice, of));
     let missing: Vec<&str> = expected.slices.iter().map(String::as_str).filter(|s| !covered(s)).collect();
     ensure!(
@@ -95,7 +95,7 @@ pub fn report(
 
     // As they are listed, with what explains them.
     let mut reasons: BTreeMap<Cause, usize> = BTreeMap::new();
-    for run in &runs {
+    for run in runs {
         if let Some(cause) = Cause::of(&run.verdict(), run.steps, landing) {
             let explained = expected.of(&run.key()).filter(|l| l.explained.is_some() && l.covers(&cause));
             *reasons.entry(explained.cloned().unwrap_or(cause)).or_default() += 1;
@@ -147,7 +147,7 @@ mod tests {
     #[test]
     fn scoreboard_counts_and_compares() {
         let expected = Expectations::read("run a\nrun b\n").unwrap();
-        let first = report("demo", LOG, &expected, None, 20).unwrap();
+        let first = report("demo", &Log::read(LOG).unwrap(), &expected, None, 20).unwrap();
         for part in [
             "demo, on commit 1, at most 40 steps a run: 4 runs",
             "| slice | runs | pass | fail | crash | timeout | skip |",
@@ -163,11 +163,10 @@ mod tests {
         let before =
             Expectations::read("run a\n\nfail: w\n  a/v.js [strict]\n  a/w.js [strict]\n  a/y.js [strict]\n")
                 .unwrap();
-        let second = report("demo", LOG, &expected, Some(("v1", &before)), 20).unwrap();
+        let second = report("demo", &Log::read(LOG).unwrap(), &expected, Some(("v1", &before)), 20).unwrap();
         assert!(second.contains("Since v1, in the slices it ran:\n- fail: 3 → 2\n"), "{second}");
         assert!(second.contains("- timeout: 0 → 0"), "{second}");
-        assert!(report("demo", "{", &expected, None, 20).is_err());
-        assert!(report("demo", "", &expected, None, 20).is_err());
+        assert!(Log::read("{").is_err());
     }
 
     /// spec 004 FR14, spec 002 FR13: a run of a part of the suite makes no scoreboard, and what is missing
@@ -185,7 +184,8 @@ mod tests {
         ] {
             let made = report(
                 "demo",
-                &format!("{{\"slices\":{slices},\"origin\":\"x\",\"steps\":1,\"left\":0}}\n"),
+                &Log::read(&format!("{{\"slices\":{slices},\"origin\":\"x\",\"steps\":1,\"left\":0}}\n"))
+                    .unwrap(),
                 &expected,
                 None,
                 1,
@@ -197,15 +197,16 @@ mod tests {
         }
         let some = LOG.replace("\"left\":0", "\"left\":2");
         let expected = Expectations::read("run a\nrun b\n").unwrap();
-        let landing = report("demo", &some, &expected, None, 40);
+        let landing = report("demo", &Log::read(&some).unwrap(), &expected, None, 40);
         assert!(landing.unwrap_err().to_string().contains("left 2 runs to the cycle"));
         // What was left out counts as what it is listed as; when that is not the same any more, nobody can say.
-        let changed = report("demo", &some, &expected, None, 20).unwrap_err().to_string();
+        let changed =
+            report("demo", &Log::read(&some).unwrap(), &expected, None, 20).unwrap_err().to_string();
         assert!(changed.contains("the expectations have changed since"), "{changed}");
         let expected =
             "run a\nrun b\n\nlong: l\n  a/l.js [strict]\n\ntimeout: out of steps\n  b/t.js [strict]\n";
         let expected = Expectations::read(expected).unwrap();
-        let cycle = report("demo", &some, &expected, None, 20).unwrap();
+        let cycle = report("demo", &Log::read(&some).unwrap(), &expected, None, 20).unwrap();
         for part in [
             "6 runs",
             "| all | 6 | 2 | 2 | 0 | 2 | 0 |",

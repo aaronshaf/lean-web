@@ -1,9 +1,11 @@
 //! The log of a suite's last run: how every run ended. The scoreboard (spec 004 FR14) and the expectations
 //! can be made from it without running anything again.
 
-use std::path::Path;
+use std::fs::File;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::expectations::Key;
@@ -60,16 +62,93 @@ impl Log {
         Ok(Log { ran, runs })
     }
 
+    /// The log of the last run that is there. One that was cut off has left what it knew beside it, and then this is
+    /// the log of a run before the last.
+    pub fn of_last_run(path: &Path) -> Result<Log> {
+        ensure!(
+            !unfinished(path).exists(),
+            "the last run was cut off, and {} has what it knew: `--resume` goes on with it",
+            unfinished(path).display()
+        );
+        let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        Log::read(&text)
+    }
+
     pub fn write(&self, path: &Path) -> Result<()> {
-        let directory = path.parent().context("the log has no directory")?;
-        std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
-        let mut text = serde_json::to_string(&self.ran)?;
+        make_directory(path)?;
+        std::fs::write(path, self.text()?).with_context(|| format!("writing {}", path.display()))
+    }
+
+    fn text(&self) -> Result<String> {
+        let mut text = line(&self.ran)?;
         for run in &self.runs {
-            text.push('\n');
-            text.push_str(&serde_json::to_string(run)?);
+            text += &line(run)?;
         }
-        text.push('\n');
-        std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
+        Ok(text)
+    }
+}
+
+fn line(value: &impl Serialize) -> Result<String> {
+    Ok(serde_json::to_string(value)? + "\n")
+}
+
+fn make_directory(path: &Path) -> Result<()> {
+    let directory = path.parent().context("the log has no directory")?;
+    std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))
+}
+
+/// Where a run writes its log while it goes on.
+fn unfinished(path: &Path) -> PathBuf {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".part");
+    path.with_file_name(name)
+}
+
+/// The log of a run that goes on: each result is in it as soon as it is known, for a run takes hours and a machine can
+/// stop.
+pub struct Going {
+    file: File,
+    path: PathBuf,
+}
+
+impl Going {
+    /// Start a log, or go on with one that was cut off, whose results come first.
+    pub fn start(path: &Path, log: &Log) -> Result<Going> {
+        make_directory(path)?;
+        let path = unfinished(path);
+        let mut file = File::create(&path).with_context(|| format!("creating {}", path.display()))?;
+        file.write_all(log.text()?.as_bytes()).with_context(|| format!("writing {}", path.display()))?;
+        Ok(Going { file, path })
+    }
+
+    /// The results of a run that was cut off. It has to have been of the same runs on the same commit: then whatever is
+    /// not in it ends as it would have ended.
+    pub fn left(path: &Path, ran: &Ran) -> Result<Vec<Logged>> {
+        let path = unfinished(path);
+        let text = std::fs::read_to_string(&path);
+        let text = text.with_context(|| format!("no run was cut off: reading {}", path.display()))?;
+        // The last line may have been cut off as well.
+        let whole = text.rfind('\n').map_or("", |end| &text[..=end]);
+        let log = Log::read(whole)?;
+        ensure!(
+            log.ran == *ran,
+            "the run that was cut off was another one: of {} on {}, with {} steps a run and {} runs left out",
+            log.ran.slices.join(", "),
+            log.ran.origin,
+            log.ran.steps,
+            log.ran.left
+        );
+        Ok(log.runs)
+    }
+
+    pub fn add(&mut self, run: &Logged) -> Result<()> {
+        let written = self.file.write_all(line(run)?.as_bytes());
+        written.with_context(|| format!("writing {}", self.path.display()))
+    }
+
+    /// The run is over, and its results are in the log.
+    pub fn end(self) -> Result<()> {
+        std::fs::remove_file(&self.path).with_context(|| format!("removing {}", self.path.display()))
     }
 }
 
@@ -105,5 +184,42 @@ mod tests {
         );
         assert_eq!(Log::read(&text).unwrap(), log);
         assert!(Log::read("").is_err());
+    }
+
+    /// spec 003 FR16, spec 002 FR13: a run that is cut off leaves what it knew, and only the same run goes on with it. Until
+    /// then nothing takes an older log for the last one.
+    #[test]
+    fn a_run_that_was_cut_off_goes_on() {
+        let directory = std::env::temp_dir().join(format!("lean-web-going-{}", std::process::id()));
+        let path = directory.join("a.jsonl");
+        let ran = Ran { slices: vec!["a".into()], origin: "commit 1".into(), steps: 7, left: 0 };
+        let run = |test: &str| Logged {
+            test: test.into(),
+            mode: Mode::Only,
+            status: Status::Pass,
+            why: String::new(),
+            steps: None,
+            seconds: 1.0,
+        };
+        assert!(Going::left(&path, &ran).unwrap_err().to_string().contains("no run was cut off"));
+        let empty = Log { ran: ran.clone(), runs: vec![] };
+        empty.write(&path).unwrap();
+        let mut going = Going::start(&path, &empty).unwrap();
+        going.add(&run("a/1")).unwrap();
+        going.add(&run("a/2")).unwrap();
+        // It stops in the middle of a line.
+        going.file.write_all(b"{\"test\":\"a/3").unwrap();
+        drop(going);
+        assert!(Log::of_last_run(&path).unwrap_err().to_string().contains("was cut off"));
+        assert_eq!(Going::left(&path, &ran).unwrap(), [run("a/1"), run("a/2")]);
+        for other in [Ran { origin: "commit 2".into(), ..ran.clone() }, Ran { steps: 8, ..ran.clone() }] {
+            assert!(Going::left(&path, &other).unwrap_err().to_string().contains("was another one"));
+        }
+        let log = Log { ran, runs: vec![run("a/1")] };
+        let going = Going::start(&path, &log).unwrap();
+        log.write(&path).unwrap();
+        going.end().unwrap();
+        assert_eq!(Log::of_last_run(&path).unwrap(), log);
+        std::fs::remove_dir_all(&directory).unwrap();
     }
 }

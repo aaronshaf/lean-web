@@ -72,3 +72,47 @@ fn show(command: &Command) -> String {
     words.extend(command.get_args().map(|a| a.to_string_lossy().into_owned()));
     words.join(" ")
 }
+
+/// A repository of its own for a test, removed at the end.
+#[cfg(test)]
+pub struct Scratch(pub Repo);
+
+#[cfg(test)]
+impl Scratch {
+    pub fn new(name: &str) -> Scratch {
+        let root = std::env::temp_dir().join(format!("lean-web-scratch-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let scratch = Scratch(Repo { root });
+        scratch.git(&["init", "--quiet"]);
+        scratch
+    }
+
+    pub fn git(&self, args: &[&str]) -> String {
+        let config = ["user.name=T", "user.email=t@example.org", "commit.gpgsign=false", "core.hooksPath="];
+        let mut command = self.0.command("git");
+        for setting in config {
+            command.args(["-c", setting]);
+        }
+        output(command.args(args)).unwrap()
+    }
+
+    /// Commit files with one line each, and remove the ones without; the commit's short name.
+    pub fn commit(&self, files: &[(&str, Option<&str>)], message: &str) -> String {
+        for (name, line) in files {
+            match line {
+                Some(line) => std::fs::write(self.0.path(name), format!("{line}\n")).unwrap(),
+                None => std::fs::remove_file(self.0.path(name)).unwrap(),
+            }
+        }
+        self.git(&["add", "--all"]);
+        self.git(&["commit", "--quiet", "--allow-empty", "--message", message]);
+        self.git(&["log", "-1", "--format=%h"]).trim().to_string()
+    }
+}
+
+#[cfg(test)]
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0.root);
+    }
+}
