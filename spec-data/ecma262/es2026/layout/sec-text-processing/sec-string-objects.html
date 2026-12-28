@@ -643,7 +643,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Return ? ThisStringValue(*this* value).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>For a String object, this method happens to return the same thing as the `valueOf` method.</p>
@@ -731,7 +731,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Return ? ThisStringValue(*this* value).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-thisstringvalue" type="abstract operation" oldids="thisstringvalue">
@@ -786,7 +786,7 @@
         <emu-clause id="sec-%stringiteratorprototype%.next" type="built-in function">
           <h1>{{header}}</h1>
           <emu-alg>
-            1. Return ? <emu-meta suppress-effects="user-code">GeneratorResume(*this* value, ~empty~, *"%StringIteratorPrototype%"*)</emu-meta>.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 

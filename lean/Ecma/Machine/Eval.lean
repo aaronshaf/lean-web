@@ -93,6 +93,8 @@ def literal (E : Env M) (σ : M.Store) : Lit → Except Fault (Value M)
   | .codePoint u => .ok (Prim.nat u)
   | .text cps => .ok (.text (M.strOfUnits (encode cps)))
   | .nonterminal x => .ok (.enum x)
+  -- Not implemented yet: a goal symbol with its grammatical parameters.
+  | .goal x _ => .error (.unsupported x)
   | .terminal cps => .ok (.text (M.strOfUnits (encode cps)))
   | .algorithm id => .ok (.alg id)
   | .field x => .ok (.enum x)
@@ -464,6 +466,8 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   -- "Optionally, set _F_.[[InitialName]] to _name_" (§10.2.9): every profile does.
   | .implementationDecides, _ => .ok true
   -- Not implemented yet, each used by a transcribed clause.
+  | .isValidUtf8, _ => .error (.unsupported n%"isValidUtf8")
+  | .isForCatchClause, _ => .error (.unsupported n%"isForCatchClause")
   | .productionMatches, _ => .error (.unsupported n%"productionMatches")
   | .hasParameter, _ => .error (.unsupported n%"hasParameter")
   | .isMatchedBy, _ => .error (.unsupported n%"isMatchedBy")

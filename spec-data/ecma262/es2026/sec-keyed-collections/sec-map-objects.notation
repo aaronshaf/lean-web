@@ -254,7 +254,7 @@ clause sec-%mapiteratorprototype%-object
 clause sec-%mapiteratorprototype%.next
 
   function %MapIteratorPrototype%.next()
-    untranscribed
+    return ? GeneratorResume(this, ~empty~, "%MapIteratorPrototype%")
 
 clause sec-%mapiteratorprototype%-%symbol.tostringtag%
 

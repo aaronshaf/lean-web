@@ -1,5 +1,6 @@
 sec-symbol.asynciterator 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
 sec-symbol.asynciterator 1 f2 3=bare
+sec-symbol.for 1 5 3=the
 sec-symbol.hasinstance 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
 sec-symbol.hasinstance 1 f2 3=bare
 sec-symbol.isconcatspreadable 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
@@ -12,10 +13,13 @@ sec-symbol.matchall 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols">
 sec-symbol.matchall 1 f2 3=bare
 sec-symbol.prototype 1 f1 5=title
 sec-symbol.prototype 1 f2 3=bare
+sec-symbol.prototype-%symbol.toprimitive% 1 1 5=bare
 sec-symbol.prototype-%symbol.toprimitive% 1 f1 3=bare
 sec-symbol.prototype-%symbol.toprimitive% 1 f2 0=method
 sec-symbol.prototype-%symbol.tostringtag% 1 f1 0=string
 sec-symbol.prototype-%symbol.tostringtag% 1 f2 3=bare
+sec-symbol.prototype.tostring 1 1 6=bare
+sec-symbol.prototype.valueof 1 1 5=bare
 sec-symbol.replace 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).
 sec-symbol.replace 1 f2 3=bare
 sec-symbol.search 1 f1 0=symbol ~ (<emu-xref href="#table-well-known-symbols"></emu-xref>).

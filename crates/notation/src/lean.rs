@@ -196,6 +196,12 @@ fn integer(text: &str) -> Code {
     if text.starts_with('-') { atom(format!("({text})")) } else { atom(text) }
 }
 
+/// The name of a field. Those of a realm's [[Intrinsics]] have the names of the intrinsics,
+/// `[[%Array%]]`, which are without percent signs everywhere else.
+fn field_name(text: &str) -> Code {
+    name(text.strip_prefix('%').and_then(|t| t.strip_suffix('%')).unwrap_or(text))
+}
+
 /// A value written out, when the term is one.
 pub fn literal(term: &Term) -> Result<Option<Code>> {
     let Term::Node(head, parts) = term else { return Ok(None) };
@@ -363,7 +369,35 @@ fn names(list: &Term) -> Code {
 }
 
 impl Writer<'_> {
+    /// A goal symbol with grammatical parameters, `FormalParameters[+Yield, ~Await]`: a number has a
+    /// bit for each parameter of the production.
+    fn goal(&self, name_and_args: &str) -> Result<Code> {
+        let (nt, args) = name_and_args.split_once('[').context("no parameters")?;
+        let args = args.strip_suffix(']').context("no end of the parameters")?;
+        let params = self.alternatives.params(nt)?;
+        let mut bits = 0;
+        let mut given = 0;
+        for arg in args.split(", ") {
+            let (sign, param) = arg.split_at(1);
+            let at = params.iter().position(|p| p == param);
+            let at = at.with_context(|| format!("`{nt}` has no parameter [{param}]"))?;
+            match sign {
+                "+" => bits |= 1 << at,
+                "~" => {}
+                _ => bail!("not an argument of a goal symbol: {arg}"),
+            }
+            given += 1;
+        }
+        ensure!(given == params.len(), "`{nt}` has {} parameters: {name_and_args}", params.len());
+        Ok(apply(".goal", vec![name(nt), atom(bits.to_string())]))
+    }
+
     pub fn expr(&self, term: &Term) -> Result<Code> {
+        if let Term::Node("symbol", parts) = term
+            && parts[0].text().contains('[')
+        {
+            return Ok(apply(".lit", vec![self.goal(parts[0].text())?]));
+        }
         if let Some(literal) = literal(term)? {
             return Ok(apply(".lit", vec![literal]));
         }
@@ -386,7 +420,7 @@ impl Writer<'_> {
                 let values = each(&parts[1], |f| self.expr(&f.parts()[1]))?;
                 apply(".record", vec![name(text(0)), Code::List(fields), values])
             }
-            "field" => apply(".field", vec![expr(0)?, name(text(1))]),
+            "field" => apply(".field", vec![expr(0)?, field_name(text(1))]),
             "index" => apply(".index", vec![expr(0)?, expr(1)?]),
             "call" => apply(".call", vec![name(text(0)), exprs(1)?]),
             "method" => apply(".method", vec![expr(0)?, name(text(1)), exprs(2)?]),
@@ -418,7 +452,10 @@ impl Writer<'_> {
             "or" => apply(".or", vec![conds(0)?]),
             "implies" => apply(".implies", vec![cond(0)?, cond(1)?]),
             "present" => apply(".isPresent", vec![expr(0)?]),
-            "hasfield" => apply(".hasField", vec![expr(0)?, name(text(1))]),
+            "pred" if text(0) == "hasParameter" && parts[1].parts().len() != 2 => {
+                bail!("a parameter of a production outside its early errors")
+            }
+            "hasfield" => apply(".hasField", vec![expr(0)?, field_name(text(1))]),
             "hasslot" => apply(".hasSlot", vec![expr(0)?, name(text(1))]),
             "hasmethod" => apply(".hasInternalMethod", vec![expr(0)?, name(text(1))]),
             "contains" => apply(".contains", vec![expr(0)?, expr(1)?]),
@@ -668,6 +705,12 @@ impl Writer<'_> {
             "while" => one(".while_", vec![self.cond(&parts[0])?, self.lines(body, path)?]),
             "until" => one(".until_", vec![self.cond(&parts[0])?, self.lines(body, path)?]),
             "repeat" => one(".repeat_", vec![self.lines(body, path)?]),
+            // “Perform the following substeps in an implementation-defined order”: in the order they
+            // have in the text, which is one of them.
+            "anyorder" => match self.lines(body, path)? {
+                Code::List(out) => Ok(out),
+                _ => bail!("steps are a list"),
+            },
             "foreach" => {
                 one(".forEach", vec![name(parts[0].text()), self.expr(&parts[1])?, self.lines(body, path)?])
             }

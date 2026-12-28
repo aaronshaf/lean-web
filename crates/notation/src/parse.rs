@@ -4,7 +4,7 @@
 //! phrasebook's patterns, `$x` stands for any expression, condition, type or step, `$xs...` for a
 //! whole list, and `[[$f]]`, `|$n|`, `~$e~`, `%$i%` for a name.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 
 use crate::lex::{Tok, tokens};
 use crate::term::{Term, UNTRANSCRIBED};
@@ -732,6 +732,11 @@ impl Parser {
                 return Ok((Term::node(name, vec![self.cond()?]), true));
             }
         }
+        if self.is_word("in") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "any") {
+            self.at += 2;
+            self.keyword("order")?;
+            return Ok((Term::node("anyorder", vec![]), true));
+        }
         if self.is_word("repeat") && self.peek_at(1).is_none() {
             self.at += 1;
             return Ok((Term::node("repeat", vec![]), true));
@@ -802,6 +807,13 @@ impl Parser {
         }
         let mut steps = vec![first];
         while self.take_symbol(";") {
+            // `let x = f(); if x is ~empty~ then return y`: an “if” can only be the last one.
+            if self.is_word("if") {
+                let (last, opens) = self.line_start()?;
+                ensure!(!opens, "an “if” with steps under it after `;`");
+                steps.push(last);
+                break;
+            }
             steps.push(self.step()?);
         }
         Ok(Term::node("steps", vec![Term::List(steps)]))
@@ -1107,7 +1119,9 @@ mod tests {
             ("while i < n", true),
             ("until i = n", true),
             ("repeat", true),
+            ("in any order", true),
             ("if x is absent then continue", false),
+            ("let y = Get(x, \"y\"); if y is undefined then return x", false),
             ("break", false),
             ("untranscribed", false),
             ("for each x in xs", true),

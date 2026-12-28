@@ -43,7 +43,11 @@ pub fn alternative_id(nt: &str, index: usize) -> String {
 }
 
 /// The alternatives of every production, by nonterminal and grammar.
-pub struct Alternatives(BTreeMap<(String, String), Vec<Alternative>>);
+pub struct Alternatives {
+    all: BTreeMap<(String, String), Vec<Alternative>>,
+    /// The grammatical parameters of each nonterminal (§5.1.5).
+    params: BTreeMap<String, Vec<String>>,
+}
 
 /// The parts of a right-hand side that have a child in a Parse Node.
 fn children(symbols: &[Symbol]) -> Vec<&Symbol> {
@@ -98,17 +102,38 @@ fn fit(defined: &[&Symbol], written: &[&Symbol], at: usize) -> Option<Vec<(usize
 impl Alternatives {
     /// The alternatives that the transcription defines.
     pub fn new(transcribed: &[&Transcribed]) -> Result<Alternatives> {
-        let mut out = BTreeMap::new();
+        let (mut all, mut params) = (BTreeMap::new(), BTreeMap::new());
         for part in transcribed {
             for item in part.clauses.iter().flat_map(|c| &c.items) {
                 let Item::Grammar(productions) = item else { continue };
                 for p in productions {
                     let key = (p.name.clone(), p.colons.clone());
-                    ensure!(out.insert(key, p.each()).is_none(), "`{}` is defined twice", p.name);
+                    ensure!(all.insert(key, p.each()).is_none(), "`{}` is defined twice", p.name);
+                    params.insert(p.name.clone(), p.params.clone());
                 }
             }
         }
-        Ok(Alternatives(out))
+        Ok(Alternatives { all, params })
+    }
+
+    /// The grammatical parameters of a nonterminal, in the order of its production (§5.1.5).
+    pub fn params(&self, nt: &str) -> Result<&[String]> {
+        self.params.get(nt).map(Vec::as_slice).with_context(|| format!("no production `{nt}`"))
+    }
+
+    /// The position of a grammatical parameter, from 0, which has to be the same for all the
+    /// productions of a rule.
+    pub fn parameter(&self, productions: &[Production], param: &str) -> Result<usize> {
+        let position = |p: &Production| {
+            let at = self.params(&p.name)?.iter().position(|q| q == param);
+            at.with_context(|| format!("`{}` has no parameter [{param}]", p.name))
+        };
+        let (first, rest) = productions.split_first().context("a rule for nothing")?;
+        let at = position(first)?;
+        for p in rest {
+            ensure!(position(p)? == at, "[{param}] has another position in `{}`", p.name);
+        }
+        Ok(at)
     }
 
     /// The cases of a rule for these productions.
@@ -124,7 +149,7 @@ impl Alternatives {
     fn find(&self, nt: &str, colons: &str, written: &Alternative) -> Result<Case> {
         let text = || format!("{nt} {colons} {}", grammar::show_alternative(written));
         let defined = self
-            .0
+            .all
             .get(&(nt.to_string(), colons.to_string()))
             .with_context(|| format!("no production defines `{}`", text()))?;
         let found: Vec<(&Alternative, Case)> = defined

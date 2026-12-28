@@ -15,7 +15,7 @@ clause sec-generator.prototype.constructor
 clause sec-generator.prototype.next
 
   function %GeneratorPrototype%.next(value)
-    untranscribed
+    return ? GeneratorResume(this, value, ~empty~)
 
 clause sec-generator.prototype.return
 
@@ -37,6 +37,36 @@ clause sec-generator.prototype-%symbol.tostringtag%
     where value(%Symbol.toStringTag%, "Generator")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
+clause sec-generatorstart
+
+  operation GeneratorStart(generator: Generator, generatorBody: |FunctionBody| | Abstract Closure): ~unused~
+    assert generator.[[GeneratorState]] is ~suspended-start~
+    let genContext = #runningContext()
+    set #component(genContext, ~Generator~) = generator
+    let closure = closure() captures (generatorBody)
+      let acGenContext = #runningContext()
+      let acGenerator = #component(acGenContext, ~Generator~)
+      if generatorBody is a Parse Node then
+        let result = Completion(Evaluation of generatorBody)
+      else
+        assert generatorBody is an Abstract Closure
+        let result = Completion(generatorBody.())
+      assert "If we return here, the generator either threw an exception or performed either an implicit or explicit return"
+      #removeContext(acGenContext); #resumeTopContext()
+      set acGenerator.[[GeneratorState]] = ~completed~
+      note "Once a generator enters the ~completed~ state it never leaves it and its associated execution context is never resumed. Any execution state associated with _acGenerator_ can be discarded at this point."
+      if result is a normal then
+        let resultValue = undefined
+      else if result is a return then
+        let resultValue = result.[[Value]]
+      else
+        assert result is a throw
+        return ? result
+      return NormalCompletion(CreateIteratorResultObject(resultValue, true))
+    #setResumption(genContext, closure)
+    set generator.[[GeneratorContext]] = genContext
+    return ~unused~
+
 clause sec-generatorvalidate
 
   operation GeneratorValidate(generator: language value, generatorBrand: String | ~empty~): normal(~suspended-start~ | ~suspended-yield~ | ~completed~) | throw
@@ -51,22 +81,62 @@ clause sec-generatorvalidate
 clause sec-generatorresume
 
   operation GeneratorResume(generator: language value, value: language value | ~empty~, generatorBrand: String | ~empty~): normal(language value) | throw
-    untranscribed
+    let state = ? GeneratorValidate(generator, generatorBrand)
+    if state is ~completed~ then return CreateIteratorResultObject(undefined, true)
+    assert state is one of (~suspended-start~, ~suspended-yield~)
+    let genContext = generator.[[GeneratorContext]]
+    let methodContext = #runningContext()
+    #suspend(methodContext)
+    set generator.[[GeneratorState]] = ~executing~
+    #pushContext(genContext)
+    let result = #resume(genContext, NormalCompletion(value))
+    assert "When we return here, _genContext_ has already been removed from the execution context stack and _methodContext_ is the currently running execution context"
+    return ? result
 
 clause sec-generatorresumeabrupt
 
   operation GeneratorResumeAbrupt(generator: language value, abruptCompletion: return | throw, generatorBrand: String | ~empty~): normal(language value) | throw
-    untranscribed
+    let state = ? GeneratorValidate(generator, generatorBrand)
+    if state is ~suspended-start~ then
+      set generator.[[GeneratorState]] = ~completed~
+      note "Once a generator enters the ~completed~ state it never leaves it and its associated execution context is never resumed. Any execution state associated with _generator_ can be discarded at this point."
+      set state = ~completed~
+    if state is ~completed~ then
+      if abruptCompletion is a return then
+        return CreateIteratorResultObject(abruptCompletion.[[Value]], true)
+      return ? abruptCompletion
+    assert state is ~suspended-yield~
+    let genContext = generator.[[GeneratorContext]]
+    let methodContext = #runningContext()
+    #suspend(methodContext)
+    set generator.[[GeneratorState]] = ~executing~
+    #pushContext(genContext)
+    let result = #resume(genContext, abruptCompletion)
+    assert "When we return here, _genContext_ has already been removed from the execution context stack and _methodContext_ is the currently running execution context"
+    return ? result
 
 clause sec-getgeneratorkind
 
   operation GetGeneratorKind(): ~non-generator~ | ~sync~ | ~async~
-    untranscribed
+    let genContext = #runningContext()
+    if #component(genContext, ~Generator~) is not present then return ~non-generator~
+    let generator = #component(genContext, ~Generator~)
+    if generator has slot [[AsyncGeneratorState]] then return ~async~
+    return ~sync~
 
 clause sec-generatoryield
 
   operation GeneratorYield(iteratorResult: IteratorResult): normal(language value) | abrupt skipping return checks
-    untranscribed
+    let genContext = #runningContext()
+    assert #component(genContext, ~Generator~) is present
+    let generator = #component(genContext, ~Generator~)
+    assert GetGeneratorKind() is ~sync~
+    set generator.[[GeneratorState]] = ~suspended-yield~
+    #removeContext(genContext); #resumeTopContext()
+    let callerContext = #runningContext()
+    let resumptionValue = #resumeCaller(callerContext, NormalCompletion(iteratorResult), genContext)
+    assert genContext is #runningContext()
+    return resumptionValue
 
 clause sec-yield
 
@@ -74,3 +144,23 @@ clause sec-yield
     let generatorKind = GetGeneratorKind()
     if generatorKind is ~async~ then return ? AsyncGeneratorYield(? Await(value))
     return ? GeneratorYield(CreateIteratorResultObject(value, false))
+
+clause sec-createiteratorfromclosure
+
+  operation CreateIteratorFromClosure(closure: Abstract Closure, generatorBrand: String | ~empty~, generatorPrototype: Object, optional extraSlots: List of internal slot name): Generator
+    note "_closure_ can contain uses of the Yield operation to yield an IteratorResult object."
+    if extraSlots is not present then set extraSlots = « »
+    let internalSlotsList = #listConcat(extraSlots, « [[GeneratorState]], [[GeneratorContext]], [[GeneratorBrand]] »)
+    let generator = OrdinaryObjectCreate(generatorPrototype, internalSlotsList)
+    set generator.[[GeneratorBrand]] = generatorBrand
+    set generator.[[GeneratorState]] = ~suspended-start~
+    let callerContext = #runningContext()
+    let calleeContext = #newContext()
+    set #component(calleeContext, ~Function~) = null
+    set #component(calleeContext, ~Realm~) = #currentRealm()
+    set #component(calleeContext, ~ScriptOrModule~) = #component(callerContext, ~ScriptOrModule~)
+    if not #isSuspended(callerContext) then #suspend(callerContext)
+    #pushContext(calleeContext)
+    perform GeneratorStart(generator, closure)
+    #restoreContext(calleeContext, callerContext)
+    return generator

@@ -8,12 +8,21 @@ clause sec-%iteratorhelperprototype%-object
 clause sec-%iteratorhelperprototype%.next
 
   function %IteratorHelperPrototype%.next()
-    untranscribed
+    return ? GeneratorResume(this, undefined, "Iterator Helper")
 
 clause sec-%iteratorhelperprototype%.return
 
   function %IteratorHelperPrototype%.return()
-    untranscribed
+    let O = this
+    perform ? RequireInternalSlot(O, [[UnderlyingIterators]])
+    assert O has slot [[GeneratorState]]
+    if O.[[GeneratorState]] is ~suspended-start~ then
+      set O.[[GeneratorState]] = ~completed~
+      note "Once a generator enters the completed state it never leaves it and its associated execution context is never resumed. Any execution state associated with _O_ can be discarded at this point."
+      perform ? IteratorCloseAll(O.[[UnderlyingIterators]], NormalCompletion(~unused~))
+      return CreateIteratorResultObject(undefined, true)
+    let C = ReturnCompletion(undefined)
+    return ? GeneratorResumeAbrupt(O, C, "Iterator Helper")
 
 clause sec-%iteratorhelperprototype%-%symbol.tostringtag%
 
@@ -43,7 +52,30 @@ clause sec-properties-of-the-iterator-constructor
 clause sec-iterator.concat
 
   function Iterator.concat(rest items)
-    untranscribed
+    let iterables = « »
+    for each item in items
+      if item is not an Object then throw TypeError
+      let method = ? GetMethod(item, %Symbol.iterator%)
+      if method is undefined then throw TypeError
+      #append(Record { [[OpenMethod]]: method, [[Iterable]]: item }, iterables)
+    let closure = closure() captures (iterables)
+      for each iterable in iterables
+        let iter = ? Call(iterable.[[OpenMethod]], iterable.[[Iterable]])
+        if iter is not an Object then throw TypeError
+        let iteratorRecord = ? GetIteratorDirect(iter)
+        let innerAlive = true
+        while innerAlive is true
+          let innerValue = ? IteratorStepValue(iteratorRecord)
+          if innerValue is ~done~ then
+            set innerAlive = false
+          else
+            let completion = Completion(Yield(innerValue))
+            if completion is an abrupt then
+              return ? IteratorClose(iteratorRecord, completion)
+      return ReturnCompletion(undefined)
+    let gen = CreateIteratorFromClosure(closure, "Iterator Helper", %IteratorHelperPrototype%, « [[UnderlyingIterators]] »)
+    set gen.[[UnderlyingIterators]] = « »
+    return gen
 
 clause sec-iterator.from
 
@@ -66,12 +98,22 @@ clause sec-%wrapforvaliditeratorprototype%-object
 clause sec-%wrapforvaliditeratorprototype%.next
 
   function %WrapForValidIteratorPrototype%.next()
-    untranscribed
+    let O = this
+    perform ? RequireInternalSlot(O, [[Iterated]])
+    let iteratorRecord = O.[[Iterated]]
+    return ? Call(iteratorRecord.[[NextMethod]], iteratorRecord.[[Iterator]])
 
 clause sec-%wrapforvaliditeratorprototype%.return
 
   function %WrapForValidIteratorPrototype%.return()
-    untranscribed
+    let O = this
+    perform ? RequireInternalSlot(O, [[Iterated]])
+    let iterator = O.[[Iterated]].[[Iterator]]
+    assert iterator is an Object
+    let returnMethod = ? GetMethod(iterator, "return")
+    if returnMethod is undefined then
+      return CreateIteratorResultObject(undefined, true)
+    return ? Call(returnMethod, iterator)
 
 clause sec-iterator.prototype
 
@@ -99,7 +141,8 @@ clause sec-get-iterator.prototype.constructor
 clause sec-set-iterator.prototype.constructor
 
   function set Iterator.prototype.constructor(v)
-    untranscribed
+    perform ? SetterThatIgnoresPrototypeProperties(this, %Iterator.prototype%, "constructor", v)
+    return undefined
 
 clause sec-iterator.prototype.drop
 
@@ -380,7 +423,8 @@ clause sec-get-iterator.prototype-%symbol.tostringtag%
 clause sec-set-iterator.prototype-%symbol.tostringtag%
 
   function set Iterator.prototype [ %Symbol.toStringTag% ] (v)
-    untranscribed
+    perform ? SetterThatIgnoresPrototypeProperties(this, %Iterator.prototype%, %Symbol.toStringTag%, v)
+    return undefined
 
 clause sec-asynciteratorprototype
 
@@ -477,3 +521,29 @@ clause sec-%asyncfromsynciteratorprototype%.throw
       perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
       return promiseCapability.[[Promise]]
     return AsyncFromSyncIteratorContinuation(result, promiseCapability, syncIteratorRecord, true)
+
+clause sec-asyncfromsynciteratorcontinuation
+
+  operation AsyncFromSyncIteratorContinuation(result: Object, promiseCapability: PromiseCapability Record, syncIteratorRecord: Iterator Record, closeOnRejection: Boolean): Promise
+    note "Because _promiseCapability_ is derived from the intrinsic %Promise%, the calls to _promiseCapability_.[[Reject]] entailed by the use IfAbruptRejectPromise below are guaranteed not to throw."
+    let done = Completion(IteratorComplete(result))
+    IfAbruptRejectPromise(done, promiseCapability)
+    let value = Completion(IteratorValue(result))
+    IfAbruptRejectPromise(value, promiseCapability)
+    let valueWrapper = Completion(PromiseResolve(%Promise%, value))
+    if valueWrapper is an abrupt and done is false and closeOnRejection is true then
+      set valueWrapper = Completion(IteratorClose(syncIteratorRecord, valueWrapper))
+    IfAbruptRejectPromise(valueWrapper, promiseCapability)
+    let unwrap = closure(v) captures (done)
+      return CreateIteratorResultObject(v, done)
+    let onFulfilled = CreateBuiltinFunction(unwrap, 1, "", « »)
+    note "_onFulfilled_ is used when processing the *\"value\"* property of an IteratorResult object in order to wait for its value if it is a promise and re-package the result in a new \"unwrapped\" IteratorResult object."
+    if done is true or closeOnRejection is false then
+      let onRejected = undefined
+    else
+      let closeIterator = closure(error) captures (syncIteratorRecord)
+        return ? IteratorClose(syncIteratorRecord, ThrowCompletion(error))
+      let onRejected = CreateBuiltinFunction(closeIterator, 1, "", « »)
+      note "_onRejected_ is used to close the Iterator when the *\"value\"* property of an IteratorResult object it yields is a rejected promise."
+    perform PerformPromiseThen(valueWrapper, onFulfilled, onRejected, promiseCapability)
+    return promiseCapability.[[Promise]]

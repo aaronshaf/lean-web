@@ -13,6 +13,7 @@ use crate::alternatives::{Alternatives, Case};
 use crate::code::{Code, apply, atom, boolean, define, definition, module, module_of, name, table};
 use crate::edition::Transcribed;
 use crate::file::{self, Clause, Header, Item, Kind};
+use crate::grammar::Production;
 use crate::lean::{Writer, production};
 use crate::phrase::Phrasebook;
 use crate::realm::{self, Realm};
@@ -308,7 +309,8 @@ fn clause_code(
                 while tables.errors.values().flatten().any(|(_, known)| known.id == id) {
                     id.push('\'');
                 }
-                let rules = errors.iter().map(|e| writer.early(e)).collect::<Result<Vec<_>>>()?;
+                let numbered = |e: &Term| with_parameters(e, productions, &writer.alternatives);
+                let rules = errors.iter().map(|e| writer.early(&numbered(e)?)).collect::<Result<Vec<_>>>()?;
                 define(&id, "List EarlyRule", &Code::List(rules.concat()), out);
                 for case in cases {
                     let rules = Definition { clause: clause.id.clone(), id: id.clone() };
@@ -344,6 +346,25 @@ fn clause_code(
         }
     }
     Ok(())
+}
+
+/// “This production has a [Yield] parameter”, with the parameter's position among those of the
+/// production: a Parse Node knows its parameters by number.
+fn with_parameters(term: &Term, productions: &[Production], all: &Alternatives) -> Result<Term> {
+    let each = |parts: &[Term]| -> Result<Vec<Term>> {
+        parts.iter().map(|part| with_parameters(part, productions, all)).collect()
+    };
+    Ok(match term {
+        Term::Node("pred", parts) if parts[0].text() == "hasParameter" => {
+            let [Term::Node("enum", param)] = parts[1].parts() else { bail!("not a parameter: {term:?}") };
+            let at = all.parameter(productions, param[0].text())?;
+            let args = vec![Term::node("node", vec![]), Term::node("math", vec![Term::word(at.to_string())])];
+            Term::node("pred", vec![parts[0].clone(), Term::List(args)])
+        }
+        Term::Node(head, parts) => Term::Node(head, each(parts)?),
+        Term::List(parts) => Term::List(each(parts)?),
+        Term::Word(_) | Term::Meta(_) => term.clone(),
+    })
 }
 
 /// A header for the operations that have rules and no clause that declares them: `MV`, whose text

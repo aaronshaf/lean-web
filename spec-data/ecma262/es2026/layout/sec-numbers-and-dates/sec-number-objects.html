@@ -308,11 +308,7 @@
         </emu-note>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _x_ be ? ThisNumberValue(*this* value).
-          1. If _radix_ is *undefined*, let _radixMV_ be 10.
-          1. Else, let _radixMV_ be ? ToIntegerOrInfinity(_radix_).
-          1. If _radixMV_ is not in the inclusive interval from 2 to 36, throw a *RangeError* exception.
-          1. Return Number::toString(_x_, _radixMV_).
+          {{steps}}
         </emu-alg>
         <p>This method is not generic; it throws a *TypeError* exception if its *this* value is not a Number or a Number object. Therefore, it cannot be transferred to other kinds of objects for use as a method.</p>
         <p>{{fact}}</p>
@@ -321,7 +317,7 @@
       <emu-clause id="sec-number.prototype.valueof" type="built-in function">
         <h1>{{header}}</h1>
         <emu-alg>
-          1. Return ? ThisNumberValue(*this* value).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-thisnumbervalue" type="abstract operation" oldids="thisnumbervalue">

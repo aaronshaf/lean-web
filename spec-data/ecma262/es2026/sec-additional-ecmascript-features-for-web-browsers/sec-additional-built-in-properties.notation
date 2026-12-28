@@ -2,7 +2,26 @@ clause sec-escape-string
 
   function escape(string)
     where intrinsic(%escape%)
-    untranscribed
+    set string = ? ToString(string)
+    let len = #stringLength(string)
+    let R = ""
+    let unescapedSet = #stringConcat("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_", "@*+-./")
+    let k = 0
+    while k < len
+      let C = #codeUnitAt(string, k)
+      if unescapedSet contains C then
+        let S = C
+      else
+        let n = #numericValue(C)
+        if n < 256 then
+          let hex = #uppercaseHex(n)
+          let S = #stringConcat("%", StringPad(hex, 2, "0", ~start~))
+        else
+          let hex = #uppercaseHex(n)
+          let S = #stringConcat("%u", StringPad(hex, 4, "0", ~start~))
+      set R = #stringConcat(R, S)
+      set k = k + 1
+    return R
 
 clause sec-unescape-string
 

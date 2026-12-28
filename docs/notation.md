@@ -116,6 +116,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `if c then`, `else if c then`, `else`, with steps under them | If c, then … |
 | `while c`, `until c`, `repeat` | Repeat, while c, … |
 | `for each x in xs` | For each element _x_ of xs, do … |
+| `in any order` | Perform the following substeps in an implementation-defined order … |
 | `break`, `continue` | not in ECMA-262; other standards use them |
 | `#append(x, xs)` | an action of the notation (see [Primitives](#primitives)) |
 | `IfAbruptCloseIterator(value, iteratorRecord)` | a shorthand |
@@ -146,7 +147,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `BoundNames of \|BindingList\|`, `Contains of n with (symbol \|SuperCall\|)` | a syntax-directed operation, with arguments |
 | `\|Expression\|`, `\|Statement\|^2` | the part of the Parse Node that the rule is for: its only |Expression|, its second |Statement| |
 | `thisNode`, `this \|ObjectLiteral\|` | that Parse Node itself |
-| `symbol \|Script\|`, `` symbol `super` ``, `algorithm "Number::add"` | a grammar symbol, an algorithm, as values |
+| `symbol \|Script\|`, `symbol \|FormalParameters[+Yield, ~Await]\|`, `` symbol `super` ``, `algorithm "Number::add"` | a grammar symbol, one with its parameters, an algorithm, as values |
 | `? e`, `! e` | ReturnIfAbrupt, and an operation that never gives an abrupt completion (§5.2.4) |
 | `a + b`, `a - b`, `a * b`, `a / b`, `a modulo b`, `a ^ b`, `- a` | arithmetic (§5.2.6) |
 | `closure(x, optional y) captures (a)`, `job closure()` | an Abstract Closure, a Job Abstract Closure |

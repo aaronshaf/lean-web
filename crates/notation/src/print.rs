@@ -312,6 +312,7 @@ pub fn step(term: &Term) -> String {
         ("while", [condition]) => format!("while {}", cond(condition)),
         ("until", [condition]) => format!("until {}", cond(condition)),
         ("repeat" | "break" | "continue" | UNTRANSCRIBED, []) => head.to_string(),
+        ("anyorder", []) => "in any order".to_string(),
         ("foreach", [alias, list]) => format!("for each {} in {}", name(alias), expr(list)),
         _ => unreachable!("not a step: {term:?}"),
     }
@@ -420,6 +421,7 @@ const STEPS: &[&str] = &[
     "while",
     "until",
     "repeat",
+    "anyorder",
     "foreach",
     "break",
     "continue",

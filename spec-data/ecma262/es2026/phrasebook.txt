@@ -12,6 +12,17 @@ _functionObject_ is a synthetic function created by ClassStaticBlockDefinitionEv
 This is only possible for getter/setter pairs
 The current execution context will not subsequently be used for the evaluation of any ECMAScript code or built-in functions. The invocation of Call subsequent to the invocation of this abstract operation will create and push a new execution context before performing any such evaluation
 
+The following loop will terminate
+When we return here, _genContext_ has already been removed from the execution context stack and _methodContext_ is the currently running execution context
+When we return here, _genContext_ has already been removed from the execution context stack and _callerContext_ is the currently running execution context
+When we reach this step, _asyncContext_ has already been removed from the execution context stack and _prevContext_ is the currently running execution context
+The execution context stack has at least two elements
+If we return here, the generator either threw an exception or performed either an implicit or explicit return
+If we return here, the async generator either threw an exception or performed either an implicit or explicit return
+If we return here, the async function either threw an exception or performed an implicit or explicit return; all awaiting is done
+When we return here, _asyncContext_ has already been removed from the execution context stack and _runningContext_ is the currently running execution context
+The mathematical value of _array_'s *"length"* property is _numberOfArgs_
+
 [host]
 sec-initializehostdefinedrealm: host operation HostRequiresGlobalObject(realm: Realm Record): Boolean
 sec-initializehostdefinedrealm: host operation HostCreateGlobalObject(realm: Realm Record): Object
@@ -22,6 +33,7 @@ sec-debugger-statement-runtime-semantics-evaluation: implementation operation De
 sec-debugger-statement-runtime-semantics-evaluation: implementation operation RunDebugger(): ~unused~
 sec-debugger-statement-runtime-semantics-evaluation: implementation operation DebuggerCompletion(): Completion Record
 sec-weakref-host-hooks: host operation HostReportCleanupError(error: throw): ~unused~
+sec-sortindexedproperties: implementation operation SortItems(items: List of language value, SortCompare: Abstract Closure): normal(~unused~) | throw
 
 [parents]
 Declarative Environment Record: Environment Record
@@ -138,6 +150,13 @@ source text
   a sequence of Unicode code points {sequence}
 algorithm steps
   some other definition of a function's behaviour provided in this specification {other}
+Abstract Closure
+  an Abstract Closure with no parameters {no-params}
+  an Abstract Closure with two parameters {two-params}
+builtin function object
+  a <emu-xref href="#sec-built-in-function-objects">built-in function object</emu-xref> {linked}
+PromiseCapability Record
+  a PromiseCapability Record for an intrinsic %Promise% {for-promise}
 @tnode($n)
   a |$n| Parse Node
   an |$n| Parse Node {an}
@@ -258,6 +277,11 @@ NaN𝔽
   ~$e~
 @intrinsic($i)
   %$i%
+  the intrinsic function %$i% {function}
+","
+  *","* (a comma) {comma}
+"%_NativeError_.prototype%"
+  <code>"%<var>NativeError</var>.prototype%"</code> {native-error}
 @text($t)
   `$t`
   `&gt;$t` {entities}
@@ -294,6 +318,7 @@ false
   *false*
 this
   the *this* value
+  *this* value {bare}
 NewTarget
   NewTarget
 thisNode
@@ -481,6 +506,10 @@ $a ^ $b
   the list-concatenation of $xs{,and}
 #replicate($x, $n)
   $n:sum occurrences of $x
+#integersFromTo($a, $b - 1)
+  a List of the integers in the interval from $a (inclusive) to $b (exclusive), in ascending order
+#reverse(#integersFromTo($a, $b - 1))
+  a List of the integers in the interval from $a (inclusive) to $b (exclusive), in descending order
 #copy($x)
   a copy of $x
   a copy of the List $x {list}
@@ -502,8 +531,21 @@ $a ^ $b
   the substring of $s:single from $a to $b
 #substringFrom($s, $a)
   the substring of $s:single from $a
+  the substring of $s:single from index $a {index}
 #codeUnitAt($s, $i)
   the code unit at index $i within $s:single
+#codeUnitAt($s, 0)
+  the first code unit of $s:single {first}
+"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_"
+  the ASCII word characters {word}
+#utf8Encode($c)
+  the List of octets resulting by applying the UTF-8 transformation to $c
+#utf8Decode($os)
+  the code point obtained by applying the UTF-8 transformation to $os, that is, from a List of octets into a 21-bit value
+#uppercaseHex($n)
+  the String representation of $n, formatted as an uppercase hexadecimal number
+#leadingOnes($b)
+  the number of leading 1 bits in $b
 #numericValue($c)
   the numeric value of $c
 #toCodeUnit($n)
@@ -553,6 +595,11 @@ $a ^ $b
   the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>
 #slotsOf(~built-in function object~)
   a List containing the names of all the internal slots that <emu-xref href="#sec-built-in-function-objects"></emu-xref> requires for the built-in function object that is about to be created
+#nativeFunctionSource($f)
+  an implementation-defined String source code representation of $f. The representation must have the syntax of a |NativeFunction|
+  an implementation-defined String source code representation of $f. The representation must have the syntax of a |NativeFunction|. Additionally, if $f has an [[InitialName]] internal slot and $f.[[InitialName]] is a String, the portion of the returned String that would be matched by |NativeFunctionAccessor?| |PropertyName| must be $f.[[InitialName]] {name}
+#listSeparator()
+  the implementation-defined list-separator String value appropriate for the host environment's current locale (such as *", "*)
 #newBuiltinFunction($b, $s)
   a new built-in function object that, when called, performs the action described by $b using the provided arguments as the values of the corresponding parameters specified by $b. The new function object has internal slots whose names are the elements of $s, and an [[InitialName]] internal slot
 #evaluateBuiltin($f, $t, $a, $n)
@@ -589,6 +636,10 @@ $a ^ $b
   the value currently bound to $n in $env
 #newPrivateName($d)
   a new Private Name whose [[Description]] is $d
+#newSymbol($d)
+  a new Symbol whose [[Description]] is $d
+#symbolRegistry()
+  the GlobalSymbolRegistry List
 
 # Execution contexts and agents (§9.4, §9.6)
 
@@ -600,6 +651,10 @@ $a ^ $b
 #component($c, ~$n~)
   $c:single's $n
   the $n of $c:single {of}
+  the $n component of $c:single {component}
+  the value of the $n component of $c:single {component-value}
+#secondContext()
+  the second to top element of the execution context stack
 #topScriptContext()
   the topmost execution context on the execution context stack whose ScriptOrModule component is not *null*
 
@@ -648,6 +703,7 @@ $x is a $t
   $x is $t:kind
 $x is not a $t
   $x is not $t:kind
+  $x is never $t:kind {never}
 $a < $b
   $a &lt; $b
 $a <= $b
@@ -704,8 +760,8 @@ exactly one h in groups satisfies (SameValue(h.[[Key]], key) is true)
   Exactly one element of _groups_ meets this criterion {criterion}
 $x.[[Writable]] is true and $x.[[Enumerable]] is true
   $x has attribute values { [[Writable]]: *true*, [[Enumerable]]: *true* } {attribute-values}
-not #hasSlotNamed($o, $s)
-  $o does not have an $s internal slot
+not #hasSlotNamed($o, internalSlot)
+  $o does not have an _internalSlot_ internal slot
 some $r in $xs satisfies ($c)
   $xs contains a PrivateElement _$r_ such that $c {private-element}
   $xs contains a Record _$r_ such that $c {record}
@@ -725,7 +781,7 @@ Contains of $n with ($s) is true
 #listLength(BoundNames of $n) is 1
   $n binds a single name {single-name}
 #hasSlotsOf($x, ~For-In Iterator~)
-  $x has all of the internal slots of a For-In Iterator instance (<emu-xref href="#sec-properties-of-for-in-iterator-instances"></emu-xref>)
+  $x has all of the internal slots of a For-In Iterator instance
 #productionMatches()
   any source text is matched by this production
 #hasParameter(~Yield~)
@@ -742,6 +798,14 @@ not #isMatchedBy($c, symbol |$n|)
   $t contains any code points other than $cs{,or}
 #hasRepeatedCodePoint($t)
   $t contains any code point more than once
+#substring($s, 0, 2) is one of ($a, $b)
+  the first two code units of $s are either $a or $b {first-two}
+#listLength(Octets) is n
+  The length of _Octets_ is _n_ {octets}
+not #isValidUtf8($os)
+  $os does not contain a valid UTF-8 encoding of a Unicode code point
+@isa($x, @tcompletion(normal, @tvalue($v)))
+  $x is a normal completion with a value of $v. The possible sources of this value are Await or, if the async function doesn't await anything, step <emu-xref href="#step-asyncblockstart-return-undefined"></emu-xref> above {async-start}
 IsStrict(thisNode) is false
   that source text is non-strict code {non-strict}
 #isForParseJSON()
@@ -820,6 +884,24 @@ $x has slot [[$f]] and $x has slot [[$g]]
   $x has [[$f]] and [[$g]] internal slots {two-slots}
 #component($c, ~VariableEnvironment~) is $e
   The VariableEnvironment of $c and $e are the same Environment Record {same-record}
+$x is not $y
+  $x and $y are not the same Environment Record {not-same-record}
+not #isForCatchClause($e)
+  $e is not the Environment Record for a |Catch| clause
+#component($c, ~$n~) is not present
+  $c does not have a $n component {no-component}
+#component($c, ~Generator~) is present
+  $c is the execution context of a generator {of-generator}
+$c is #runningContext()
+  If control reaches here, then $c is the running execution context again {again}
+#listLength(#passedArguments()) is 1
+  only one argument was passed {only-one}
+every e in #symbolRegistry() satisfies (e.[[Key]] is not stringKey)
+  The GlobalSymbolRegistry List does not currently contain an entry for _stringKey_ {no-key}
+every e in #symbolRegistry() satisfies (e.[[Symbol]] is not sym)
+  The GlobalSymbolRegistry List does not currently contain an entry for _sym_ {no-symbol}
+not #hasSlotsOf($x, ~Array Iterator~)
+  $x does not have all of the internal slots of an Array Iterator Instance (<emu-xref href="#sec-properties-of-array-iterator-instances"></emu-xref>)
 #isReplaceable(f, F, $g)
   replacing the |FunctionDeclaration| _f_ with a |VariableStatement| that has _F_ as a |BindingIdentifier| would not produce any Early Errors for $g
 #hasUseStrictDirective($n)
@@ -891,6 +973,8 @@ $x < $a or $x > $b
   $x is not in the inclusive interval from $a to $b {outside}
 
 [cond]
+if $c then $x is $y
+  If $c, then $x is also $y {also}
 if $c then $d
   if $c, then $d
   If $c, then $d {capital}
@@ -938,6 +1022,8 @@ assert $c
   suspend $c
 #suspend($c); #removeContext($c)
   suspend $c and remove it from the execution context stack
+#removeContext($c); #resumeTopContext()
+  remove $c from the execution context stack and restore the execution context that is at the top of the execution context stack as the running execution context
 #resumeTopContext()
   resume the context that is now on the top of the execution context stack as the running execution context
 #discardResources()
@@ -970,8 +1056,13 @@ perform HostReportCleanupError(cleanupResult)
   remove the own property with name $p from $o
 #appendAll($xs, $ys)
   append to $ys the elements of $xs
+#setResumption($c, $f)
+  set the code evaluation state of $c such that when evaluation is resumed for that execution context, $f will be called with no arguments
+perform ? SortItems($xs, $f)
+  sort $xs using an implementation-defined sequence of <emu-meta effects="user-code">calls to $f</emu-meta>. If any such call returns an abrupt completion, stop before performing any further calls to $f and return that Completion Record {implementation}
 #prepend($x, $xs)
   insert $x as the first element of $xs
+  prepend $x to $xs {prepend}
 #remove($x, $xs)
   remove $x from $xs
 #removeFirst($xs)
@@ -1031,6 +1122,23 @@ let cell = #anyEmptyCell(finalizationRegistry.[[Cells]])
   Choose any such _cell_. {choose}
 return CreateForInIterator(O)
   Return an iterator object whose `next` method iterates over all the String-valued keys of enumerable properties of _O_. The iterator object is never directly accessible to ECMAScript code. The mechanics and order of enumerating the properties is not specified but must conform to the rules specified below. {enumerate}
+in any order
+  Perform the following substeps in an implementation-defined order, possibly interleaving parsing and error detection:
+let $x = #resume($c, $v)
+  <emu-meta effects="user-code">Resume the suspended evaluation of $c</emu-meta> using $v as the result of the operation that suspended it. Let _$x_ be the value returned by the resumed computation. {value}
+  <emu-meta effects="user-code">Resume the suspended evaluation of $c</emu-meta> using $v as the result of the operation that suspended it. Let _$x_ be the Completion Record returned by the resumed computation. {completion}
+let $x = #resume($c, ~empty~)
+  <emu-meta effects="user-code">Resume the suspended evaluation of $c</emu-meta>. Let _$x_ be the value returned by the resumed computation. {start}
+let trimmedPrefix = #longestPrefix(trimmed, symbol |$n|); if trimmedPrefix is ~empty~ then return NaN𝔽
+  Let _trimmedPrefix_ be the longest prefix of _trimmed_ that satisfies the syntax of a |$n|, which might be _trimmed_ itself. If there is no such prefix, return *NaN*.
+let end = #radixDigitsEnd($s, R)
+  If $s contains a code unit that is not a radix-_R_ digit, let _end_ be the index within $s of the first such code unit; else let _end_ be the length of $s.
+let mathInt = #integerInRadix(Z, R)
+  Let _mathInt_ be the integer value that is represented by _Z_ in radix-_R_ notation, using the letters <b>A</b> through <b>Z</b> and <b>a</b> through <b>z</b> for digits with values 10 through 35. (However, if _R_ = 10 and _Z_ contains more than 20 significant digits, every significant digit after the 20th may be replaced by a 0 digit, at the option of the implementation; and if _R_ is not one of 2, 4, 8, 10, 16, or 32, then _mathInt_ may be an implementation-approximated integer representing the integer value denoted by _Z_ in radix-_R_ notation.)
+perform #resume($c, $v)
+  <emu-meta effects="user-code">Resume the suspended evaluation of $c</emu-meta> using $v as the result of the operation that suspended it.
+let $x = #resumeCaller($c, $v, $d)
+  Resume $c passing $v. If $d is ever resumed again, let _$x_ be the Completion Record with which it is resumed.
 while $c
   Repeat, while $c,
 until $c
@@ -1063,6 +1171,8 @@ for each $x in $xs
   For each Record { [[Key]], [[Value]] } _$x_ of $xs, do {key-value}
   For each |CaseClause| _$x_ of $xs, do {case-clause}
   For each |ClassElement| _$x_ of $xs, do {class-element}
+  For each integer _$x_ of $xs, do {integer}
+  For each Record _$x_ of $xs, do {record}
 for each $x in #codePoints($t)
   For each code point _$x_ of $t, do
 for each $x in #reverse($xs)
@@ -1387,3 +1497,6 @@ AsyncGenerator instances directly inherit properties from
 [created]
 ECMAScript function object: [[Prototype]], [[Extensible]], [[Environment]], [[PrivateEnvironment]], [[FormalParameters]], [[ECMAScriptCode]], [[ConstructorKind]], [[Realm]], [[ScriptOrModule]], [[ThisMode]], [[Strict]], [[HomeObject]], [[SourceText]], [[Fields]], [[PrivateMethods]], [[ClassFieldInitializerName]], [[IsClassConstructor]]
 built-in function object: [[Prototype]], [[Extensible]], [[Realm]], [[InitialName]], [[Async]]
+For-In Iterator: [[Object]], [[ObjectWasVisited]], [[VisitedKeys]], [[RemainingKeys]]
+Array Iterator: [[IteratedArrayLike]], [[ArrayLikeNextIndex]], [[ArrayLikeIterationKind]]
+RegExp String Iterator: [[IteratingRegExp]], [[IteratedString]], [[Global]], [[Unicode]], [[Done]]

@@ -8,7 +8,10 @@ clause sec-symbol-constructor
 clause sec-symbol-description
 
   function Symbol(optional description)
-    untranscribed
+    if NewTarget is not undefined then throw TypeError
+    if description is undefined then let descString = undefined
+    else let descString = ? ToString(description)
+    return #newSymbol(descString)
 
 clause sec-properties-of-the-symbol-constructor
 
@@ -25,7 +28,13 @@ clause sec-symbol.asynciterator
 clause sec-symbol.for
 
   function Symbol.for(key)
-    untranscribed
+    let stringKey = ? ToString(key)
+    for each e in #symbolRegistry()
+      if e.[[Key]] is stringKey then return e.[[Symbol]]
+    assert every e in #symbolRegistry() satisfies (e.[[Key]] is not stringKey)
+    let newSymbol = #newSymbol(stringKey)
+    #append(GlobalSymbolRegistry Record { [[Key]]: stringKey, [[Symbol]]: newSymbol }, #symbolRegistry())
+    return newSymbol
 
 clause sec-symbol.hasinstance
 
@@ -133,7 +142,8 @@ clause sec-symbol.prototype.description
 clause sec-symbol.prototype.tostring
 
   function Symbol.prototype.toString()
-    untranscribed
+    let sym = ? ThisSymbolValue(this)
+    return SymbolDescriptiveString(sym)
 
 clause sec-symboldescriptivestring
 
@@ -146,7 +156,7 @@ clause sec-symboldescriptivestring
 clause sec-symbol.prototype.valueof
 
   function Symbol.prototype.valueOf()
-    untranscribed
+    return ? ThisSymbolValue(this)
 
 clause sec-thissymbolvalue
 
@@ -163,7 +173,7 @@ clause sec-symbol.prototype-%symbol.toprimitive%
   function Symbol.prototype [ %Symbol.toPrimitive% ] (hint)
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
     where name("[Symbol.toPrimitive]")
-    untranscribed
+    return ? ThisSymbolValue(this)
 
 clause sec-symbol.prototype-%symbol.tostringtag%
 
@@ -174,4 +184,7 @@ clause sec-symbol.prototype-%symbol.tostringtag%
 clause sec-keyforsymbol
 
   operation KeyForSymbol(sym: Symbol): String | undefined
-    untranscribed
+    for each e in #symbolRegistry()
+      if SameValue(e.[[Symbol]], sym) is true then return e.[[Key]]
+    assert every e in #symbolRegistry() satisfies (e.[[Symbol]] is not sym)
+    return undefined

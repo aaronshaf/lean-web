@@ -661,7 +661,13 @@ clause sec-get-regexp.prototype.flags
 clause sec-regexphasflag
 
   operation RegExpHasFlag(R: language value, codeUnit: code unit): normal(Boolean | undefined) | throw
-    untranscribed
+    if R is not an Object then throw TypeError
+    if R has no slot [[OriginalFlags]] then
+      if SameValue(R, %RegExp.prototype%) is true then return undefined
+      throw TypeError
+    let flags = R.[[OriginalFlags]]
+    if flags contains codeUnit then return true
+    return false
 
 clause sec-get-regexp.prototype.global
 
@@ -823,7 +829,15 @@ clause sec-regexp.prototype-%symbol.search%
 clause sec-get-regexp.prototype.source
 
   function get RegExp.prototype.source
-    untranscribed
+    let R = this
+    if R is not an Object then throw TypeError
+    if R has no slot [[OriginalSource]] then
+      if SameValue(R, %RegExp.prototype%) is true then return "(?:)"
+      throw TypeError
+    assert R has slot [[OriginalFlags]]
+    let src = R.[[OriginalSource]]
+    let flags = R.[[OriginalFlags]]
+    return EscapeRegExpPattern(src, flags)
 
 clause sec-escaperegexppattern
 

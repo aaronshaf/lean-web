@@ -601,7 +601,10 @@ clause sec-date.prototype.toisostring
 clause sec-date.prototype.tojson
 
   function Date.prototype.toJSON(key)
-    untranscribed
+    let O = ? ToObject(this)
+    let tv = ? ToPrimitive(O, ~number~)
+    if tv is a Number and not #isFinite(tv) then return null
+    return ? Invoke(O, "toISOString")
 
 clause sec-date.prototype.tostring
 

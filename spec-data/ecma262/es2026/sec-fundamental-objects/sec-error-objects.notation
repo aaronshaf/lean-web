@@ -25,7 +25,9 @@ clause sec-properties-of-the-error-constructor
 clause sec-error.iserror
 
   function Error.isError(arg)
-    untranscribed
+    if arg is not an Object then return false
+    if arg has no slot [[ErrorData]] then return false
+    return true
 
 clause sec-error.prototype
 
@@ -106,7 +108,13 @@ clause sec-nativeerror-constructors
 clause sec-nativeerror
 
   function _NativeError_(message, optional options)
-    untranscribed
+    if NewTarget is undefined then let newTarget = #activeFunction() else let newTarget = NewTarget
+    [step-nativeerror-ordinarycreatefromconstructor] let O = ? OrdinaryCreateFromConstructor(newTarget, "%_NativeError_.prototype%", « [[ErrorData]] »)
+    if message is not undefined then
+      let msg = ? ToString(message)
+      perform CreateNonEnumerableDataPropertyOrThrow(O, "message", msg)
+    perform ? InstallErrorCause(O, options)
+    return O
 
 clause sec-properties-of-the-nativeerror-constructors
 

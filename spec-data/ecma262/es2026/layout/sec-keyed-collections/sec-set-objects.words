@@ -1,5 +1,6 @@
 sec-%setiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
 sec-%setiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
+sec-%setiteratorprototype%.next 1 1 2=no-user-code 5=bare
 sec-createsetiterator 1 returns 0=either
 sec-set-iterable 1 3 5=new
 sec-set.prototype 1 f1 5=title

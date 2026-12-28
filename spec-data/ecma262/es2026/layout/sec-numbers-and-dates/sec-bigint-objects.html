@@ -92,11 +92,7 @@
         </emu-note>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _x_ be ? ThisBigIntValue(*this* value).
-          1. If _radix_ is *undefined*, let _radixMV_ be 10.
-          1. Else, let _radixMV_ be ? ToIntegerOrInfinity(_radix_).
-          1. If _radixMV_ is not in the inclusive interval from 2 to 36, throw a *RangeError* exception.
-          1. Return BigInt::toString(_x_, _radixMV_).
+          {{steps}}
         </emu-alg>
         <p>This method is not generic; it throws a *TypeError* exception if its *this* value is not a BigInt or a BigInt object. Therefore, it cannot be transferred to other kinds of objects for use as a method.</p>
       </emu-clause>
@@ -104,7 +100,7 @@
       <emu-clause id="sec-bigint.prototype.valueof" type="built-in function">
         <h1>{{header}}</h1>
         <emu-alg>
-          1. Return ? ThisBigIntValue(*this* value).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-thisbigintvalue" type="abstract operation" oldids="thisbigintvalue">

@@ -34,9 +34,7 @@
         <h1>{{header}}</h1>
         <p>This function performs the following steps when called:</p>
         <emu-alg>
-          1. If _arg_ is not an Object, return *false*.
-          1. If _arg_ does not have an [[ErrorData]] internal slot, return *false*.
-          1. Return *true*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -144,13 +142,7 @@
           <h1>{{header}}</h1>
           <p>Each _NativeError_ function performs the following steps when called:</p>
           <emu-alg>
-            1. If NewTarget is *undefined*, let _newTarget_ be the active function object; else let _newTarget_ be NewTarget.
-            1. [id="step-nativeerror-ordinarycreatefromconstructor"] Let _O_ be ? OrdinaryCreateFromConstructor(_newTarget_, <code>"%<var>NativeError</var>.prototype%"</code>, « [[ErrorData]] »).
-            1. If _message_ is not *undefined*, then
-              1. Let _msg_ be ? ToString(_message_).
-              1. Perform CreateNonEnumerableDataPropertyOrThrow(_O_, *"message"*, _msg_).
-            1. Perform ? InstallErrorCause(_O_, _options_).
-            1. Return _O_.
+            {{steps}}
           </emu-alg>
           <p>The actual value of the string passed in step <emu-xref href="#step-nativeerror-ordinarycreatefromconstructor"></emu-xref> is either *"%EvalError.prototype%"*, *"%RangeError.prototype%"*, *"%ReferenceError.prototype%"*, *"%SyntaxError.prototype%"*, *"%TypeError.prototype%"*, or *"%URIError.prototype%"* corresponding to which _NativeError_ constructor is being defined.</p>
         </emu-clause>

@@ -17,10 +17,7 @@
         <h1>{{header}}</h1>
         <p>This function performs the following steps when called:</p>
         <emu-alg>
-          1. If NewTarget is not *undefined*, throw a *TypeError* exception.
-          1. If _description_ is *undefined*, let _descString_ be *undefined*.
-          1. Else, let _descString_ be ? ToString(_description_).
-          1. Return a new Symbol whose [[Description]] is _descString_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
     </emu-clause>
@@ -43,13 +40,7 @@
         <h1>{{header}}</h1>
         <p>This function performs the following steps when called:</p>
         <emu-alg>
-          1. Let _stringKey_ be ? ToString(_key_).
-          1. For each element _e_ of the GlobalSymbolRegistry List, do
-            1. If _e_.[[Key]] is _stringKey_, return _e_.[[Symbol]].
-          1. Assert: The GlobalSymbolRegistry List does not currently contain an entry for _stringKey_.
-          1. Let _newSymbol_ be a new Symbol whose [[Description]] is _stringKey_.
-          1. Append the GlobalSymbolRegistry Record { [[Key]]: _stringKey_, [[Symbol]]: _newSymbol_ } to the GlobalSymbolRegistry List.
-          1. Return _newSymbol_.
+          {{steps}}
         </emu-alg>
         <p>The <dfn>GlobalSymbolRegistry List</dfn> is an append-only List that is globally available. It is shared by all realms. Prior to the evaluation of any ECMAScript code, it is initialized as a new empty List. Elements of the GlobalSymbolRegistry List are Records with the structure defined in <emu-xref href="#table-globalsymbolregistry-record-fields"></emu-xref>.</p>
         <emu-table id="table-globalsymbolregistry-record-fields" caption="GlobalSymbolRegistry Record Fields" oldids="table-44">
@@ -207,8 +198,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _sym_ be ? ThisSymbolValue(*this* value).
-          1. Return SymbolDescriptiveString(_sym_).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-symboldescriptivestring" type="abstract operation">
@@ -227,7 +217,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Return ? ThisSymbolValue(*this* value).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-thissymbolvalue" type="abstract operation" oldids="thissymbolvalue">
@@ -247,7 +237,7 @@
         <p>This method is called by ECMAScript language operators to convert a Symbol object to a primitive value.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
-          1. Return ? ThisSymbolValue(*this* value).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The argument is ignored.</p>
@@ -280,10 +270,7 @@
           <dd>If _sym_ is in the GlobalSymbolRegistry List, the String used to register _sym_ will be returned.</dd>
         </dl>
         <emu-alg>
-          1. For each element _e_ of the GlobalSymbolRegistry List, do
-            1. If SameValue(_e_.[[Symbol]], _sym_) is *true*, return _e_.[[Key]].
-          1. Assert: The GlobalSymbolRegistry List does not currently contain an entry for _sym_.
-          1. Return *undefined*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
     </emu-clause>

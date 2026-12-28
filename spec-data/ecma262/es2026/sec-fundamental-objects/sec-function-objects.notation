@@ -15,7 +15,73 @@ clause sec-function-p1-p2-pn-body
 clause sec-createdynamicfunction
 
   operation CreateDynamicFunction(constructor: constructor, newTarget: constructor | undefined, kind: ~normal~ | ~generator~ | ~async~ | ~async-generator~, parameterArgs: List of language value, bodyArg: language value): normal(ECMAScript function object) | throw
-    untranscribed
+    if newTarget is undefined then set newTarget = constructor
+    if kind is ~normal~ then
+      let prefix = "function"
+      let exprSym = symbol |FunctionExpression|
+      let bodySym = symbol |FunctionBody[~Yield, ~Await]|
+      let parameterSym = symbol |FormalParameters[~Yield, ~Await]|
+      let fallbackProto = "%Function.prototype%"
+    else if kind is ~generator~ then
+      let prefix = "function*"
+      let exprSym = symbol |GeneratorExpression|
+      let bodySym = symbol |GeneratorBody|
+      let parameterSym = symbol |FormalParameters[+Yield, ~Await]|
+      let fallbackProto = "%GeneratorFunction.prototype%"
+    else if kind is ~async~ then
+      let prefix = "async function"
+      let exprSym = symbol |AsyncFunctionExpression|
+      let bodySym = symbol |AsyncFunctionBody|
+      let parameterSym = symbol |FormalParameters[~Yield, +Await]|
+      let fallbackProto = "%AsyncFunction.prototype%"
+    else
+      assert kind is ~async-generator~
+      let prefix = "async function*"
+      let exprSym = symbol |AsyncGeneratorExpression|
+      let bodySym = symbol |AsyncGeneratorBody|
+      let parameterSym = symbol |FormalParameters[+Yield, +Await]|
+      let fallbackProto = "%AsyncGeneratorFunction.prototype%"
+    let argCount = #listLength(parameterArgs)
+    let parameterStrings = « »
+    for each arg in parameterArgs
+      #append(? ToString(arg), parameterStrings)
+    let bodyString = ? ToString(bodyArg)
+    let currentRealm = #currentRealm()
+    perform ? HostEnsureCanCompileStrings(currentRealm, parameterStrings, bodyString, false)
+    let P = ""
+    if argCount > 0 then
+      set P = parameterStrings[0]
+      let k = 1
+      while k < argCount
+        let nextArgString = parameterStrings[k]
+        set P = #stringConcat(P, ",", nextArgString)
+        set k = k + 1
+    let bodyParseString = #stringConcat(<0x000A LINE FEED>, bodyString, <0x000A LINE FEED>)
+    let sourceString = #stringConcat(prefix, " anonymous(", P, <0x000A LINE FEED>, ") {", bodyParseString, "}")
+    let sourceText = StringToCodePoints(sourceString)
+    let parameters = ParseText(P, parameterSym)
+    if parameters is a List of SyntaxError object then throw SyntaxError
+    let body = ParseText(bodyParseString, bodySym)
+    if body is a List of SyntaxError object then throw SyntaxError
+    note "The parameters and body are parsed separately to ensure that each is valid alone. For example, `new Function(\"/*\", \"*/ ) {\")` does not evaluate to a function."
+    note "If this step is reached, _sourceText_ must have the syntax of _exprSym_ (although the reverse implication does not hold). The purpose of the next two steps is to enforce any Early Error rules which apply to _exprSym_ directly."
+    let expr = ParseText(sourceText, exprSym)
+    if expr is a List of SyntaxError object then throw SyntaxError
+    let proto = ? GetPrototypeFromConstructor(newTarget, fallbackProto)
+    let env = currentRealm.[[GlobalEnv]]
+    let privateEnv = null
+    let F = OrdinaryFunctionCreate(proto, sourceText, parameters, body, ~non-lexical-this~, env, privateEnv)
+    perform SetFunctionName(F, "anonymous")
+    if kind is ~generator~ then
+      let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
+      perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    else if kind is ~async-generator~ then
+      let prototype = OrdinaryObjectCreate(%AsyncGeneratorPrototype%)
+      perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    else if kind is ~normal~ then
+      perform MakeConstructor(F)
+    note "Functions whose _kind_ is ~async~ are not constructable and do not have a [[Construct]] internal method or a *\"prototype\"* property."
+    return F
 
 clause sec-properties-of-the-function-constructor
 
@@ -95,7 +161,12 @@ clause sec-function.prototype.constructor
 clause sec-function.prototype.tostring
 
   function Function.prototype.toString()
-    untranscribed
+    let func = this
+    if func is an Object and func has slot [[SourceText]] and func.[[SourceText]] is a source text and HostHasSourceTextAvailable(func) is true then
+      return CodePointsToString(func.[[SourceText]])
+    if func is a builtin function object then return #nativeFunctionSource(func)
+    if func is an Object and IsCallable(func) is true then return #nativeFunctionSource(func)
+    throw TypeError
 
   grammar
     NativeFunction :

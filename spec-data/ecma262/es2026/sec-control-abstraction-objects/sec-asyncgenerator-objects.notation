@@ -79,6 +79,33 @@ clause sec-asyncgenerator-prototype-%symbol.tostringtag%
     where value(%Symbol.toStringTag%, "AsyncGenerator")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
+clause sec-asyncgeneratorstart
+
+  operation AsyncGeneratorStart(generator: AsyncGenerator, generatorBody: |FunctionBody| | Abstract Closure): ~unused~
+    assert generator.[[AsyncGeneratorState]] is ~suspended-start~
+    let genContext = #runningContext()
+    set #component(genContext, ~Generator~) = generator
+    let closure = closure() captures (generatorBody)
+      let acGenContext = #runningContext()
+      let acGenerator = #component(acGenContext, ~Generator~)
+      if generatorBody is a Parse Node then
+        let result = Completion(Evaluation of generatorBody)
+      else
+        assert generatorBody is an Abstract Closure
+        let result = Completion(generatorBody.())
+      assert "If we return here, the async generator either threw an exception or performed either an implicit or explicit return"
+      #removeContext(acGenContext); #resumeTopContext()
+      set acGenerator.[[AsyncGeneratorState]] = ~draining-queue~
+      if result is a normal then set result = NormalCompletion(undefined)
+      if result is a return then set result = NormalCompletion(result.[[Value]])
+      perform AsyncGeneratorCompleteStep(acGenerator, result, true)
+      perform AsyncGeneratorDrainQueue(acGenerator)
+      return NormalCompletion(undefined)
+    #setResumption(genContext, closure)
+    set generator.[[AsyncGeneratorContext]] = genContext
+    set generator.[[AsyncGeneratorQueue]] = « »
+    return ~unused~
+
 clause sec-asyncgeneratorvalidate
 
   operation AsyncGeneratorValidate(generator: language value, generatorBrand: String | ~empty~): normal(~unused~) | throw
@@ -120,7 +147,16 @@ clause sec-asyncgeneratorcompletestep
 clause sec-asyncgeneratorresume
 
   operation AsyncGeneratorResume(generator: AsyncGenerator, completion: Completion Record): ~unused~
-    untranscribed
+    assert generator.[[AsyncGeneratorState]] is one of (~suspended-start~, ~suspended-yield~)
+    let genContext = generator.[[AsyncGeneratorContext]]
+    let callerContext = #runningContext()
+    #suspend(callerContext)
+    set generator.[[AsyncGeneratorState]] = ~executing~
+    #pushContext(genContext)
+    let result = #resume(genContext, completion)
+    assert result is not an abrupt
+    assert "When we return here, _genContext_ has already been removed from the execution context stack and _callerContext_ is the currently running execution context"
+    return ~unused~
 
 clause sec-asyncgeneratorunwrapyieldresumption
 
@@ -134,7 +170,27 @@ clause sec-asyncgeneratorunwrapyieldresumption
 clause sec-asyncgeneratoryield
 
   operation AsyncGeneratorYield(value: language value): normal(language value) | abrupt
-    untranscribed
+    let genContext = #runningContext()
+    assert #component(genContext, ~Generator~) is present
+    let generator = #component(genContext, ~Generator~)
+    assert GetGeneratorKind() is ~async~
+    let completion = NormalCompletion(value)
+    assert "The execution context stack has at least two elements"
+    let previousContext = #secondContext()
+    let previousRealm = #component(previousContext, ~Realm~)
+    perform AsyncGeneratorCompleteStep(generator, completion, false, previousRealm)
+    let queue = generator.[[AsyncGeneratorQueue]]
+    if not #isEmpty(queue) then
+      note "Execution continues without suspending the generator."
+      let toYield = #first(queue)
+      let resumptionValue = Completion(toYield.[[Completion]])
+      return ? AsyncGeneratorUnwrapYieldResumption(resumptionValue)
+    set generator.[[AsyncGeneratorState]] = ~suspended-yield~
+    #removeContext(genContext); #resumeTopContext()
+    let callerContext = #runningContext()
+    let resumptionValue = #resumeCaller(callerContext, undefined, genContext)
+    assert genContext is #runningContext()
+    return ? AsyncGeneratorUnwrapYieldResumption(resumptionValue)
 
 clause sec-asyncgeneratorawaitreturn
 

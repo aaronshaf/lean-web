@@ -42,12 +42,14 @@ clause sec-boolean.prototype.constructor
 clause sec-boolean.prototype.tostring
 
   function Boolean.prototype.toString()
-    untranscribed
+    let b = ? ThisBooleanValue(this)
+    if b is true then return "true"
+    return "false"
 
 clause sec-boolean.prototype.valueof
 
   function Boolean.prototype.valueOf()
-    untranscribed
+    return ? ThisBooleanValue(this)
 
 clause sec-thisbooleanvalue
 

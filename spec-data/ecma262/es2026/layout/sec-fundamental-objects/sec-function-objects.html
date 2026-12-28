@@ -36,73 +36,7 @@
             <dd>_constructor_ is the constructor function that is performing this action. _newTarget_ is the constructor that `new` was initially applied to. _parameterArgs_ and _bodyArg_ reflect the argument values that were passed to _constructor_.</dd>
           </dl>
           <emu-alg>
-            1. If _newTarget_ is *undefined*, set _newTarget_ to _constructor_.
-            1. If _kind_ is ~normal~, then
-              1. Let _prefix_ be *"function"*.
-              1. Let _exprSym_ be the grammar symbol |FunctionExpression|.
-              1. Let _bodySym_ be the grammar symbol |FunctionBody[~Yield, ~Await]|.
-              1. Let _parameterSym_ be the grammar symbol |FormalParameters[~Yield, ~Await]|.
-              1. Let _fallbackProto_ be *"%Function.prototype%"*.
-            1. Else if _kind_ is ~generator~, then
-              1. Let _prefix_ be *"function\*"*.
-              1. Let _exprSym_ be the grammar symbol |GeneratorExpression|.
-              1. Let _bodySym_ be the grammar symbol |GeneratorBody|.
-              1. Let _parameterSym_ be the grammar symbol |FormalParameters[+Yield, ~Await]|.
-              1. Let _fallbackProto_ be *"%GeneratorFunction.prototype%"*.
-            1. Else if _kind_ is ~async~, then
-              1. Let _prefix_ be *"async function"*.
-              1. Let _exprSym_ be the grammar symbol |AsyncFunctionExpression|.
-              1. Let _bodySym_ be the grammar symbol |AsyncFunctionBody|.
-              1. Let _parameterSym_ be the grammar symbol |FormalParameters[~Yield, +Await]|.
-              1. Let _fallbackProto_ be *"%AsyncFunction.prototype%"*.
-            1. Else,
-              1. Assert: _kind_ is ~async-generator~.
-              1. Let _prefix_ be *"async function\*"*.
-              1. Let _exprSym_ be the grammar symbol |AsyncGeneratorExpression|.
-              1. Let _bodySym_ be the grammar symbol |AsyncGeneratorBody|.
-              1. Let _parameterSym_ be the grammar symbol |FormalParameters[+Yield, +Await]|.
-              1. Let _fallbackProto_ be *"%AsyncGeneratorFunction.prototype%"*.
-            1. Let _argCount_ be the number of elements in _parameterArgs_.
-            1. Let _parameterStrings_ be a new empty List.
-            1. For each element _arg_ of _parameterArgs_, do
-              1. Append ? ToString(_arg_) to _parameterStrings_.
-            1. Let _bodyString_ be ? ToString(_bodyArg_).
-            1. Let _currentRealm_ be the current Realm Record.
-            1. Perform ? HostEnsureCanCompileStrings(_currentRealm_, _parameterStrings_, _bodyString_, *false*).
-            1. Let _P_ be the empty String.
-            1. If _argCount_ > 0, then
-              1. Set _P_ to _parameterStrings_[0].
-              1. Let _k_ be 1.
-              1. Repeat, while _k_ &lt; _argCount_,
-                1. Let _nextArgString_ be _parameterStrings_[_k_].
-                1. Set _P_ to the string-concatenation of _P_, *","* (a comma), and _nextArgString_.
-                1. Set _k_ to _k_ + 1.
-            1. Let _bodyParseString_ be the string-concatenation of 0x000A (LINE FEED), _bodyString_, and 0x000A (LINE FEED).
-            1. Let _sourceString_ be the string-concatenation of _prefix_, *" anonymous("*, _P_, 0x000A (LINE FEED), *") {"*, _bodyParseString_, and *"}"*.
-            1. Let _sourceText_ be StringToCodePoints(_sourceString_).
-            1. Let _parameters_ be ParseText(_P_, _parameterSym_).
-            1. If _parameters_ is a List of errors, throw a *SyntaxError* exception.
-            1. Let _body_ be ParseText(_bodyParseString_, _bodySym_).
-            1. If _body_ is a List of errors, throw a *SyntaxError* exception.
-            1. NOTE: The parameters and body are parsed separately to ensure that each is valid alone. For example, `new Function("/*", "*/ ) {")` does not evaluate to a function.
-            1. NOTE: If this step is reached, _sourceText_ must have the syntax of _exprSym_ (although the reverse implication does not hold). The purpose of the next two steps is to enforce any Early Error rules which apply to _exprSym_ directly.
-            1. Let _expr_ be ParseText(_sourceText_, _exprSym_).
-            1. If _expr_ is a List of errors, throw a *SyntaxError* exception.
-            1. Let _proto_ be ? GetPrototypeFromConstructor(_newTarget_, _fallbackProto_).
-            1. Let _env_ be _currentRealm_.[[GlobalEnv]].
-            1. Let _privateEnv_ be *null*.
-            1. Let _F_ be OrdinaryFunctionCreate(_proto_, _sourceText_, _parameters_, _body_, ~non-lexical-this~, _env_, _privateEnv_).
-            1. Perform SetFunctionName(_F_, *"anonymous"*).
-            1. If _kind_ is ~generator~, then
-              1. Let _prototype_ be OrdinaryObjectCreate(%GeneratorPrototype%).
-              1. Perform ! DefinePropertyOrThrow(_F_, *"prototype"*, PropertyDescriptor { [[Value]]: _prototype_, [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }).
-            1. Else if _kind_ is ~async-generator~, then
-              1. Let _prototype_ be OrdinaryObjectCreate(%AsyncGeneratorPrototype%).
-              1. Perform ! DefinePropertyOrThrow(_F_, *"prototype"*, PropertyDescriptor { [[Value]]: _prototype_, [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }).
-            1. Else if _kind_ is ~normal~, then
-              1. Perform MakeConstructor(_F_).
-            1. NOTE: Functions whose _kind_ is ~async~ are not constructable and do not have a [[Construct]] internal method or a *"prototype"* property.
-            1. Return _F_.
+            {{steps}}
           </emu-alg>
           <emu-note>
             <p>CreateDynamicFunction defines a *"prototype"* property on any function it creates whose _kind_ is not ~async~ to provide for the possibility that the function will be used as a constructor.</p>
@@ -196,12 +130,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _func_ be the *this* value.
-          1. If _func_ is an Object, _func_ has a [[SourceText]] internal slot, _func_.[[SourceText]] is a sequence of Unicode code points, and HostHasSourceTextAvailable(_func_) is *true*, then
-            1. Return CodePointsToString(_func_.[[SourceText]]).
-          1. If _func_ is a <emu-xref href="#sec-built-in-function-objects">built-in function object</emu-xref>, return an implementation-defined String source code representation of _func_. The representation must have the syntax of a |NativeFunction|. Additionally, if _func_ has an [[InitialName]] internal slot and _func_.[[InitialName]] is a String, the portion of the returned String that would be matched by |NativeFunctionAccessor?| |PropertyName| must be _func_.[[InitialName]].
-          1. If _func_ is an Object and IsCallable(_func_) is *true*, return an implementation-defined String source code representation of _func_. The representation must have the syntax of a |NativeFunction|.
-          1. Throw a *TypeError* exception.
+          {{steps}}
         </emu-alg>
 
         <emu-grammar type="definition">

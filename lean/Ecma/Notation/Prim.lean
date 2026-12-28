@@ -148,6 +148,26 @@ inductive Prim where
   | codePointCountExcluding
   /-- “the code point matched by `a`”, a Parse Node (§12.7.1.2) -/
   | codePoint
+  /-- “the longest prefix of `a` that satisfies the syntax of a |`b`|, which might be `a` itself”: `a` a
+  sequence of code points; ~empty~ “if there is no such prefix” (§19.2.4) -/
+  | longestPrefix
+  /-- “the index within `a` of the first code unit that is not a radix-`b` digit”, or the length of the
+  String `a` when it has none (§19.2.5) -/
+  | radixDigitsEnd
+  /-- “the integer value that is represented by `a` in radix-`b` notation, using the letters A through Z
+  and a through z for digits with values 10 through 35” (§19.2.5). The text allows an implementation
+  to be less exact for a long `a`. -/
+  | integerInRadix
+  /-- “the List of octets resulting by applying the UTF-8 transformation to `a`”, a code point
+  (§19.2.6.5) -/
+  | utf8Encode
+  /-- “the code point obtained by applying the UTF-8 transformation to `a`, that is, from a List of
+  octets into a 21-bit value” (§19.2.6.6) -/
+  | utf8Decode
+  /-- “the String representation of `a`, formatted as an uppercase hexadecimal number” (§19.2.6.5) -/
+  | uppercaseHex
+  /-- “the number of leading 1 bits in `a`”, an octet (§19.2.6.6) -/
+  | leadingOnes
   /-- “the List of code points of `a`”, a sequence of code points: “for each code point _cp_ of
   `a`” (§11.1.2) -/
   | codePoints
@@ -237,6 +257,19 @@ inductive Prim where
   | indirection
   /-- “a new Private Name whose [[Description]] is `a`” (§6.2.12) -/
   | newPrivateName
+  /-- “a new Symbol whose [[Description]] is `a`” (§20.4.1.1) -/
+  | newSymbol
+  /-- “the GlobalSymbolRegistry List”: “an append-only List that is globally available. It is shared by
+  all realms” (§20.4.2.2) -/
+  | symbolRegistry
+  /-- “an implementation-defined String source code representation of `a`. The representation must have
+  the syntax of a |NativeFunction|. Additionally, if `a` has an [[InitialName]] internal slot and
+  `a`.[[InitialName]] is a String, the portion of the returned String that would be matched by
+  |NativeFunctionAccessor?| |PropertyName| must be `a`.[[InitialName]]” (§20.2.3.5) -/
+  | nativeFunctionSource
+  /-- “the implementation-defined list-separator String value appropriate for the host environment's
+  current locale (such as *", "*)” (§23.1.3.32) -/
+  | listSeparator
   /-- “a new Data Block value consisting of `a` bytes. If it is impossible to create such a Data
   Block, throw a *RangeError* exception” (§6.2.9.1) -/
   | newDataBlock
@@ -255,6 +288,8 @@ inductive Prim where
   /-- “the topmost execution context on the execution context stack whose ScriptOrModule component
   is not *null*”, or ~empty~ “if no such execution context exists” (§9.4.1) -/
   | topScriptContext
+  /-- “the second to top element of the execution context stack” (§27.6.3.8) -/
+  | secondContext
   /-- “the current Realm Record” (§9.4) -/
   | currentRealm
   /-- “the active function object” (§9.4) -/
@@ -314,8 +349,9 @@ inductive Pred where
   /-- “any source text is matched by this production”: always, for a Parse Node that exists
   (§13.2.5.1) -/
   | productionMatches
-  /-- “this production has a <sub>[`a`]</sub> parameter”: whether the grammar parameter `a` is set for
-  the Parse Node being evaluated (§13.1.1) -/
+  /-- “this production has a [Yield] parameter” (§13.1.1): whether the Parse Node `a` has the
+  grammatical parameter with position `b`, from 0, among those of its nonterminal. The generator gives
+  the position. -/
   | hasParameter
   /-- “`a` is some Unicode code point matched by the |`b`| lexical grammar production” (§12.7.1.1) -/
   | isMatchedBy
@@ -327,6 +363,9 @@ inductive Pred where
   | hasCodePointsOtherThan
   /-- “`a` contains any code point more than once” (§13.2.7.2) -/
   | hasRepeatedCodePoint
+  /-- “`a` contains a valid UTF-8 encoding of a Unicode code point”: `a` a List of octets
+  (§19.2.6.6) -/
+  | isValidUtf8
   /-- “the PropertyNameList of `a` contains any duplicate entries for *"__proto__"* and at least two
   of those entries were obtained from productions of the form PropertyDefinition : PropertyName `:`
   AssignmentExpression” (§13.2.5.1) -/
@@ -402,6 +441,9 @@ inductive Pred where
   | contextStackEmpty
   /-- “`a` is already suspended”, an execution context (§10.2.1.1) -/
   | isSuspended
+  /-- “`a` is the Environment Record for a |Catch| clause”: the one that CatchClauseEvaluation made
+  (§19.2.1.3, §14.15.2) -/
+  | isForCatchClause
   /-- “the host is a web browser or otherwise supports” the feature of clause `a` of Annex B
   (Annex B.3) -/
   | hostSupports

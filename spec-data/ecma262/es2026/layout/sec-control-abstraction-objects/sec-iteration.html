@@ -259,23 +259,14 @@
         <emu-clause id="sec-%iteratorhelperprototype%.next" type="built-in function">
           <h1>{{header}}</h1>
           <emu-alg>
-            1. Return ? GeneratorResume(*this* value, *undefined*, *"Iterator Helper"*).
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-%iteratorhelperprototype%.return" type="built-in function">
           <h1>{{header}}</h1>
           <emu-alg>
-            1. Let _O_ be *this* value.
-            1. Perform ? RequireInternalSlot(_O_, [[UnderlyingIterators]]).
-            1. Assert: _O_ has a [[GeneratorState]] internal slot.
-            1. If _O_.[[GeneratorState]] is ~suspended-start~, then
-              1. Set _O_.[[GeneratorState]] to ~completed~.
-              1. NOTE: Once a generator enters the completed state it never leaves it and its associated execution context is never resumed. Any execution state associated with _O_ can be discarded at this point.
-              1. Perform ? IteratorCloseAll(_O_.[[UnderlyingIterators]], NormalCompletion(~unused~)).
-              1. Return CreateIteratorResultObject(*undefined*, *true*).
-            1. Let _C_ be ReturnCompletion(*undefined*).
-            1. Return ? GeneratorResumeAbrupt(_O_, _C_, *"Iterator Helper"*).
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
@@ -319,30 +310,7 @@
         <emu-clause id="sec-iterator.concat" type="built-in function">
           <h1>{{header}}</h1>
           <emu-alg>
-            1. Let _iterables_ be a new empty List.
-            1. For each element _item_ of _items_, do
-              1. If _item_ is not an Object, throw a *TypeError* exception.
-              1. Let _method_ be ? GetMethod(_item_, %Symbol.iterator%).
-              1. If _method_ is *undefined*, throw a *TypeError* exception.
-              1. Append the Record { [[OpenMethod]]: _method_, [[Iterable]]: _item_ } to _iterables_.
-            1. Let _closure_ be a new Abstract Closure with no parameters that captures _iterables_ and performs the following steps when called:
-              1. For each Record _iterable_ of _iterables_, do
-                1. Let _iter_ be ? Call(_iterable_.[[OpenMethod]], _iterable_.[[Iterable]]).
-                1. If _iter_ is not an Object, throw a *TypeError* exception.
-                1. Let _iteratorRecord_ be ? GetIteratorDirect(_iter_).
-                1. Let _innerAlive_ be *true*.
-                1. Repeat, while _innerAlive_ is *true*,
-                  1. Let _innerValue_ be ? IteratorStepValue(_iteratorRecord_).
-                  1. If _innerValue_ is ~done~, then
-                    1. Set _innerAlive_ to *false*.
-                  1. Else,
-                    1. Let _completion_ be Completion(Yield(_innerValue_)).
-                    1. If _completion_ is an abrupt completion, then
-                      1. Return ? IteratorClose(_iteratorRecord_, _completion_).
-              1. Return ReturnCompletion(*undefined*).
-            1. Let _gen_ be CreateIteratorFromClosure(_closure_, *"Iterator Helper"*, %IteratorHelperPrototype%, « [[UnderlyingIterators]] »).
-            1. Set _gen_.[[UnderlyingIterators]] to a new empty List.
-            1. Return _gen_.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
@@ -363,24 +331,14 @@
             <emu-clause id="sec-%wrapforvaliditeratorprototype%.next" type="built-in function">
               <h1>{{header}}</h1>
               <emu-alg>
-                1. Let _O_ be *this* value.
-                1. Perform ? RequireInternalSlot(_O_, [[Iterated]]).
-                1. Let _iteratorRecord_ be _O_.[[Iterated]].
-                1. Return ? Call(_iteratorRecord_.[[NextMethod]], _iteratorRecord_.[[Iterator]]).
+                {{steps}}
               </emu-alg>
             </emu-clause>
 
             <emu-clause id="sec-%wrapforvaliditeratorprototype%.return" type="built-in function">
               <h1>{{header}}</h1>
               <emu-alg>
-                1. Let _O_ be *this* value.
-                1. Perform ? RequireInternalSlot(_O_, [[Iterated]]).
-                1. Let _iterator_ be _O_.[[Iterated]].[[Iterator]].
-                1. Assert: _iterator_ is an Object.
-                1. Let _returnMethod_ be ? GetMethod(_iterator_, *"return"*).
-                1. If _returnMethod_ is *undefined*, then
-                  1. Return CreateIteratorResultObject(*undefined*, *true*).
-                1. Return ? Call(_returnMethod_, _iterator_).
+                {{steps}}
               </emu-alg>
             </emu-clause>
           </emu-clause>
@@ -423,8 +381,7 @@
             <h1>{{header}}</h1>
             <p>The value of the [[Set]] attribute is a built-in function that takes an argument _{{param}}_. It performs the following steps when called:</p>
             <emu-alg>
-              1. Perform ? SetterThatIgnoresPrototypeProperties(*this* value, %Iterator.prototype%, *"constructor"*, _v_).
-              1. Return *undefined*.
+              {{steps}}
             </emu-alg>
           </emu-clause>
 
@@ -546,8 +503,7 @@
             <h1>{{header}}</h1>
             <p>The value of the [[Set]] attribute is a built-in function that takes an argument _{{param}}_. It performs the following steps when called:</p>
             <emu-alg>
-              1. Perform ? SetterThatIgnoresPrototypeProperties(*this* value, %Iterator.prototype%, %Symbol.toStringTag%, _v_).
-              1. Return *undefined*.
+              {{steps}}
             </emu-alg>
           </emu-clause>
 
@@ -667,39 +623,13 @@
 
       <emu-clause id="sec-asyncfromsynciteratorcontinuation" type="abstract operation" oldids="sec-async-from-sync-iterator-value-unwrap-functions">
         <h1>
-          AsyncFromSyncIteratorContinuation (
-            _result_: an Object,
-            _promiseCapability_: a PromiseCapability Record for an intrinsic %Promise%,
-            _syncIteratorRecord_: an Iterator Record,
-            _closeOnRejection_: a Boolean,
-          ): a Promise
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
 
         <emu-alg>
-          1. NOTE: Because _promiseCapability_ is derived from the intrinsic %Promise%, the calls to _promiseCapability_.[[Reject]] entailed by the use IfAbruptRejectPromise below are guaranteed not to throw.
-          1. Let _done_ be Completion(IteratorComplete(_result_)).
-          1. IfAbruptRejectPromise(_done_, _promiseCapability_).
-          1. Let _value_ be Completion(IteratorValue(_result_)).
-          1. IfAbruptRejectPromise(_value_, _promiseCapability_).
-          1. Let _valueWrapper_ be Completion(PromiseResolve(%Promise%, _value_)).
-          1. If _valueWrapper_ is an abrupt completion, _done_ is *false*, and _closeOnRejection_ is *true*, then
-            1. Set _valueWrapper_ to Completion(IteratorClose(_syncIteratorRecord_, _valueWrapper_)).
-          1. IfAbruptRejectPromise(_valueWrapper_, _promiseCapability_).
-          1. Let _unwrap_ be a new Abstract Closure with parameters (_v_) that captures _done_ and performs the following steps when called:
-            1. Return CreateIteratorResultObject(_v_, _done_).
-          1. Let _onFulfilled_ be CreateBuiltinFunction(_unwrap_, 1, *""*, « »).
-          1. NOTE: _onFulfilled_ is used when processing the *"value"* property of an IteratorResult object in order to wait for its value if it is a promise and re-package the result in a new "unwrapped" IteratorResult object.
-          1. If _done_ is *true*, or if _closeOnRejection_ is *false*, then
-            1. Let _onRejected_ be *undefined*.
-          1. Else,
-            1. Let _closeIterator_ be a new Abstract Closure with parameters (_error_) that captures _syncIteratorRecord_ and performs the following steps when called:
-              1. Return ? IteratorClose(_syncIteratorRecord_, ThrowCompletion(_error_)).
-            1. Let _onRejected_ be CreateBuiltinFunction(_closeIterator_, 1, *""*, « »).
-            1. NOTE: _onRejected_ is used to close the Iterator when the *"value"* property of an IteratorResult object it yields is a rejected promise.
-          1. Perform PerformPromiseThen(_valueWrapper_, _onFulfilled_, _onRejected_, _promiseCapability_).
-          1. Return _promiseCapability_.[[Promise]].
+          {{steps}}
         </emu-alg>
       </emu-clause>
     </emu-clause>

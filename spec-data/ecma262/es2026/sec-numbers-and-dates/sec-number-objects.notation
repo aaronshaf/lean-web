@@ -148,12 +148,16 @@ clause sec-number.prototype.tostring
 
   function Number.prototype.toString(optional radix)
     where length(1𝔽)
-    untranscribed
+    let x = ? ThisNumberValue(this)
+    if radix is undefined then let radixMV = 10
+    else let radixMV = ? ToIntegerOrInfinity(radix)
+    if radixMV < 2 or radixMV > 36 then throw RangeError
+    return Number::toString(x, radixMV)
 
 clause sec-number.prototype.valueof
 
   function Number.prototype.valueOf()
-    untranscribed
+    return ? ThisNumberValue(this)
 
 clause sec-thisnumbervalue
 

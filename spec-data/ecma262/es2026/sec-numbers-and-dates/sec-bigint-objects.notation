@@ -62,12 +62,16 @@ clause sec-bigint.prototype.constructor
 clause sec-bigint.prototype.tostring
 
   function BigInt.prototype.toString(optional radix)
-    untranscribed
+    let x = ? ThisBigIntValue(this)
+    if radix is undefined then let radixMV = 10
+    else let radixMV = ? ToIntegerOrInfinity(radix)
+    if radixMV < 2 or radixMV > 36 then throw RangeError
+    return BigInt::toString(x, radixMV)
 
 clause sec-bigint.prototype.valueof
 
   function BigInt.prototype.valueOf()
-    untranscribed
+    return ? ThisBigIntValue(this)
 
 clause sec-thisbigintvalue
 

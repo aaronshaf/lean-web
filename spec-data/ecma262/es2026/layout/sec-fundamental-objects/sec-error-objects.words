@@ -7,6 +7,7 @@ sec-error.prototype.tostring 1 6 8=empty
 sec-error.prototype.tostring 1 7 4=empty
 sec-error.prototype.tostring 1 8 4=empty
 sec-installerrorcause 1 returns 0=either
+sec-nativeerror 1 2 8=native-error
 sec-nativeerror-constructors 1 f1 0=each
 sec-nativeerror.prototype 1 f1 0=each-prototype
 sec-nativeerror.prototype 1 f2 3=bare

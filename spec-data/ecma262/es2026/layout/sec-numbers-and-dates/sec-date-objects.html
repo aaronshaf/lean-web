@@ -1306,10 +1306,7 @@ THH:mm:ss.sss
         <p>This method provides a String representation of a Date for use by `JSON.stringify` (<emu-xref href="#sec-json.stringify"></emu-xref>).</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
-          1. Let _O_ be ? ToObject(*this* value).
-          1. Let _tv_ be ? ToPrimitive(_O_, ~number~).
-          1. If _tv_ is a Number and _tv_ is not finite, return *null*.
-          1. Return ? Invoke(_O_, *"toISOString"*).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The argument is ignored.</p>

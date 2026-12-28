@@ -107,7 +107,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "if" | "elseif" | "while" | "until" => &[Cond],
         "ifthen" | "elseifthen" => &[Cond, Step],
         "ifthenelse" => &[Cond, Step, Step],
-        "else" | "repeat" | "break" | "continue" => &[],
+        "else" | "repeat" | "anyorder" | "break" | "continue" => &[],
         "elsedo" => &[Step],
         "error" => &[Cond],
         "mustcover" => &[Expr, Name],

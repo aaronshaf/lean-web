@@ -54,6 +54,9 @@ inductive Lit where
   | text (codePoints : List Nat)
   /-- “the grammar symbol |Script|” (§5.1). -/
   | nonterminal (nt : Name)
+  /-- “the grammar symbol |FormalParameters[+Yield, ~Await]|” (§20.2.1.1.1): bit `k` of `args` says
+  whether it has the `k`-th grammatical parameter of its production (§5.1.5). -/
+  | goal (nt : Name) (args : Nat)
   /-- `super`, a terminal symbol of the grammar, as code points (§5.1). -/
   | terminal (text : List Nat)
   /-- An algorithm, by its id: “the definition specified in §10.2.1” (§10.2.3). -/

@@ -43,6 +43,7 @@ sec-date.prototype.setutcmonth 1 f1 0=method
 sec-date.prototype.setutcseconds 1 6 4=nan 7=nan
 sec-date.prototype.setutcseconds 1 f1 0=method
 sec-date.prototype.todatestring 1 4 4=nan
+sec-date.prototype.tojson 1 1 6=bare
 sec-date.prototype.totimestring 1 4 4=nan
 sec-datestring 1 p1 7=nan
 sec-dayfromyear 1 2 @declared="numYears1,numYears4,numYears100,numYears400"

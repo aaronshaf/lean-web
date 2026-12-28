@@ -1,5 +1,6 @@
 sec-%stringiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
 sec-%stringiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
+sec-%stringiteratorprototype%.next 1 1 2=no-user-code 5=bare
 sec-getsubstitution 1 returns 0=either
 sec-properties-of-the-string-prototype-object 1 f3 5=empty
 sec-properties-of-the-string-prototype-object 1 f4 7=bare
@@ -21,8 +22,10 @@ sec-string.prototype.replaceall 1 10 2=new
 sec-string.prototype.replaceall 1 14 2=empty
 sec-string.prototype.replaceall 1 15.3.2 2=new
 sec-string.prototype.slice 1 13 8=empty
+sec-string.prototype.tostring 1 1 5=bare
 sec-string.prototype.towellformed 1 6 2=empty
 sec-string.prototype.towellformed 1 7.2.1 8=bare
+sec-string.prototype.valueof 1 1 5=bare
 sec-string.raw 1 5 8=empty
 sec-string.raw 1 6 2=empty
 sec-stringpaddingbuiltinsimpl 1 returns 0=either

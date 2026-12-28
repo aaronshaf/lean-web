@@ -7,7 +7,63 @@ clause sec-eval-x
 clause sec-performeval
 
   operation PerformEval(x: language value, strictCaller: Boolean, direct: Boolean): normal(language value) | throw
-    untranscribed
+    assert if direct is false then strictCaller is false
+    if x is not a String then return x
+    let evalRealm = #currentRealm()
+    note "In the case of a direct eval, _evalRealm_ is the realm of both the caller of `eval` and of the `eval` function itself."
+    perform ? HostEnsureCanCompileStrings(evalRealm, « », x, direct)
+    let inFunction = false
+    let inMethod = false
+    let inDerivedConstructor = false
+    let inClassFieldInitializer = false
+    if direct is true then
+      let thisEnvRec = GetThisEnvironment()
+      if thisEnvRec is a Function Environment Record then
+        let F = thisEnvRec.[[FunctionObject]]
+        set inFunction = true
+        set inMethod = thisEnvRec.HasSuperBinding()
+        if F.[[ConstructorKind]] is ~derived~ then set inDerivedConstructor = true
+        let classFieldInitializerName = F.[[ClassFieldInitializerName]]
+        if classFieldInitializerName is not ~empty~ then set inClassFieldInitializer = true
+    in any order
+      let script = ParseText(x, symbol |Script|)
+      if script is a List of SyntaxError object then throw SyntaxError
+      if Contains of script with (symbol |ScriptBody|) is false then return undefined
+      let body = #childOf(symbol |ScriptBody|, script)
+      if inFunction is false and Contains of body with (symbol |NewTarget|) is true then throw SyntaxError
+      if inMethod is false and Contains of body with (symbol |SuperProperty|) is true then throw SyntaxError
+      if inDerivedConstructor is false and Contains of body with (symbol |SuperCall|) is true then throw SyntaxError
+      if inClassFieldInitializer is true and ContainsArguments of body is true then throw SyntaxError
+    if strictCaller is true then let strictEval = true
+    else let strictEval = ScriptIsStrict of script
+    let runningContext = #runningContext()
+    note "If _direct_ is *true*, _runningContext_ will be the execution context that performed the direct eval. If _direct_ is *false*, _runningContext_ will be the execution context for the invocation of the `eval` function."
+    if direct is true then
+      let lexEnv = NewDeclarativeEnvironment(#component(runningContext, ~LexicalEnvironment~))
+      let varEnv = #component(runningContext, ~VariableEnvironment~)
+      let privateEnv = #component(runningContext, ~PrivateEnvironment~)
+    else
+      let lexEnv = NewDeclarativeEnvironment(evalRealm.[[GlobalEnv]])
+      let varEnv = evalRealm.[[GlobalEnv]]
+      let privateEnv = null
+    if strictEval is true then set varEnv = lexEnv
+    if not #isSuspended(runningContext) then #suspend(runningContext)
+    let evalContext = #newContext()
+    set #component(evalContext, ~Function~) = null
+    set #component(evalContext, ~Realm~) = evalRealm
+    set #component(evalContext, ~ScriptOrModule~) = #component(runningContext, ~ScriptOrModule~)
+    set #component(evalContext, ~VariableEnvironment~) = varEnv
+    set #component(evalContext, ~LexicalEnvironment~) = lexEnv
+    set #component(evalContext, ~PrivateEnvironment~) = privateEnv
+    #pushContext(evalContext)
+    let result = Completion(EvalDeclarationInstantiation(body, varEnv, lexEnv, privateEnv, strictEval))
+    if result is a normal then
+      set result = Completion(Evaluation of body)
+    if result is a normal and result.[[Value]] is ~empty~ then
+      set result = NormalCompletion(undefined)
+    #suspend(evalContext); #removeContext(evalContext)
+    #resumeTopContext()
+    return ? result
 
 clause sec-hostensurecancompilestrings
 
@@ -16,7 +72,127 @@ clause sec-hostensurecancompilestrings
 clause sec-evaldeclarationinstantiation
 
   operation EvalDeclarationInstantiation(body: |ScriptBody|, varEnv: Environment Record, lexEnv: Declarative Environment Record, privateEnv: PrivateEnvironment Record | null, strict: Boolean): normal(~unused~) | throw
-    untranscribed
+    let varNames = VarDeclaredNames of body
+    let varDeclarations = VarScopedDeclarations of body
+    if strict is false then
+      if varEnv is a Global Environment Record then
+        for each name in varNames
+          if HasLexicalDeclaration(varEnv, name) is true then throw SyntaxError
+          note "`eval` will not create a global var declaration that would be shadowed by a global lexical declaration."
+      let thisEnv = lexEnv
+      assert "The following loop will terminate"
+      while thisEnv is not varEnv
+        if thisEnv is not an Object Environment Record then
+          note "The environment of with statements cannot contain any lexical declaration so it doesn't need to be checked for var/let hoisting conflicts."
+          for each name in varNames
+            if ! thisEnv.HasBinding(name) is true then
+              [step-evaldeclarationinstantiation-throw-duplicate-binding] if #hostSupports(~sec-variablestatements-in-catch-blocks~) then
+                if not #isForCatchClause(thisEnv) then throw SyntaxError
+              else
+                throw SyntaxError
+            note "A direct eval will not hoist var declaration over a like-named lexical declaration."
+        set thisEnv = thisEnv.[[OuterEnv]]
+    let privateIdentifiers = « »
+    let pointer = privateEnv
+    while pointer is not null
+      for each binding in pointer.[[Names]]
+        if privateIdentifiers does not contain binding.[[Description]] then #append(binding.[[Description]], privateIdentifiers)
+      set pointer = pointer.[[OuterPrivateEnvironment]]
+    if AllPrivateIdentifiersValid of body with (privateIdentifiers) is false then throw SyntaxError
+    let functionsToInitialize = « »
+    let declaredFunctionNames = « »
+    for each d in #reverse(varDeclarations)
+      if d is not a (|VariableDeclaration| | |ForBinding| | |BindingIdentifier|) then
+        assert d is a (|FunctionDeclaration| | |GeneratorDeclaration| | |AsyncFunctionDeclaration| | |AsyncGeneratorDeclaration|)
+        note "If there are multiple function declarations for the same name, the last declaration is used."
+        let fn = #first(BoundNames of d)
+        if declaredFunctionNames does not contain fn then
+          if varEnv is a Global Environment Record then
+            let fnDefinable = ? CanDeclareGlobalFunction(varEnv, fn)
+            if fnDefinable is false then throw TypeError
+          #append(fn, declaredFunctionNames)
+          #prepend(d, functionsToInitialize)
+    let declaredVarNames = « »
+    for each d in varDeclarations
+      if d is a (|VariableDeclaration| | |ForBinding| | |BindingIdentifier|) then
+        for each vn in BoundNames of d
+          if declaredFunctionNames does not contain vn then
+            if varEnv is a Global Environment Record then
+              let vnDefinable = ? CanDeclareGlobalVar(varEnv, vn)
+              if vnDefinable is false then throw TypeError
+            if declaredVarNames does not contain vn then
+              #append(vn, declaredVarNames)
+    [step-evaldeclarationinstantiation-web-compat-insertion-point] if strict is false and #hostSupports(~sec-block-level-function-declarations-web-legacy-compatibility-semantics~) then
+      let declaredFunctionOrVarNames = #listConcat(declaredFunctionNames, declaredVarNames)
+      for each f in #legacyFunctions(body)
+        let F = StringValue of #childOf(symbol |BindingIdentifier|, f)
+        if #isReplaceable(f, F, body) then
+          let bindingExists = false
+          set thisEnv = lexEnv
+          assert "The following loop will terminate"
+          while thisEnv is not varEnv
+            if thisEnv is not an Object Environment Record then
+              if ! thisEnv.HasBinding(F) is true then
+                [step-evaldeclarationinstantiation-web-compat-bindingexists] if #hostSupports(~sec-variablestatements-in-catch-blocks~) then
+                  if not #isForCatchClause(thisEnv) then set bindingExists = true
+                else
+                  set bindingExists = true
+            set thisEnv = thisEnv.[[OuterEnv]]
+          if bindingExists is false and varEnv is a Global Environment Record then
+            if HasLexicalDeclaration(varEnv, F) is false then
+              let fnDefinable = ? CanDeclareGlobalVar(varEnv, F)
+            else
+              let fnDefinable = false
+          else
+            let fnDefinable = true
+          if bindingExists is false and fnDefinable is true then
+            if declaredFunctionOrVarNames does not contain F then
+              if varEnv is a Global Environment Record then
+                perform ? CreateGlobalVarBinding(varEnv, F, true)
+              else
+                set bindingExists = ! varEnv.HasBinding(F)
+                if bindingExists is false then
+                  perform ! varEnv.CreateMutableBinding(F, true)
+                  perform ! varEnv.InitializeBinding(F, undefined)
+              #append(F, declaredFunctionOrVarNames)
+            [step-evaldeclarationinstantiation-alt-funcdecl-eval] #replaceEvaluation(f, closure() captures (F))
+              let gEnv = #component(#runningContext(), ~VariableEnvironment~)
+              let bEnv = #component(#runningContext(), ~LexicalEnvironment~)
+              let fObj = ! bEnv.GetBindingValue(F, false)
+              perform ? gEnv.SetMutableBinding(F, fObj, false)
+              return ~unused~
+    [step-evaldeclarationinstantiation-post-validation] note "No abnormal terminations occur after this algorithm step unless _varEnv_ is a Global Environment Record and the global object is a Proxy exotic object."
+    let lexDeclarations = LexicallyScopedDeclarations of body
+    for each d in lexDeclarations
+      note "Lexically declared names are only instantiated here but not initialized."
+      for each dn in BoundNames of d
+        if IsConstantDeclaration of d is true then
+          perform ? lexEnv.CreateImmutableBinding(dn, true)
+        else
+          perform ? lexEnv.CreateMutableBinding(dn, false)
+    for each f in functionsToInitialize
+      let fn = #first(BoundNames of f)
+      let fo = InstantiateFunctionObject of f with (lexEnv, privateEnv)
+      if varEnv is a Global Environment Record then
+        perform ? CreateGlobalFunctionBinding(varEnv, fn, fo, true)
+      else
+        let bindingExists = ! varEnv.HasBinding(fn)
+        if bindingExists is false then
+          note "The following invocation cannot return an abrupt completion because of the validation preceding step <emu-xref href=\"#step-evaldeclarationinstantiation-post-validation\"></emu-xref>."
+          perform ! varEnv.CreateMutableBinding(fn, true)
+          perform ! varEnv.InitializeBinding(fn, fo)
+        else
+          perform ! varEnv.SetMutableBinding(fn, fo, false)
+    for each vn in declaredVarNames
+      if varEnv is a Global Environment Record then
+        perform ? CreateGlobalVarBinding(varEnv, vn, true)
+      else
+        let bindingExists = ! varEnv.HasBinding(vn)
+        if bindingExists is false then
+          note "The following invocation cannot return an abrupt completion because of the validation preceding step <emu-xref href=\"#step-evaldeclarationinstantiation-post-validation\"></emu-xref>."
+          perform ! varEnv.CreateMutableBinding(vn, true)
+          perform ! varEnv.InitializeBinding(vn, undefined)
+    return ~unused~
 
 clause sec-isfinite-number
 
@@ -38,13 +214,42 @@ clause sec-parsefloat-string
 
   function parseFloat(string)
     where intrinsic(%parseFloat%)
-    untranscribed
+    let inputString = ? ToString(string)
+    let trimmedString = ! TrimString(inputString, ~start~)
+    let trimmed = StringToCodePoints(trimmedString)
+    let trimmedPrefix = #longestPrefix(trimmed, symbol |StrDecimalLiteral|); if trimmedPrefix is ~empty~ then return NaN𝔽
+    let parsedNumber = ParseText(trimmedPrefix, symbol |StrDecimalLiteral|)
+    assert parsedNumber is a Parse Node
+    return StringNumericValue of parsedNumber
 
 clause sec-parseint-string-radix
 
   function parseInt(string, radix)
     where intrinsic(%parseInt%)
-    untranscribed
+    let inputString = ? ToString(string)
+    let S = ! TrimString(inputString, ~start~)
+    let sign = 1
+    if not #isEmpty(S) and #codeUnitAt(S, 0) is <0x002D HYPHEN-MINUS> then set sign = - 1
+    if not #isEmpty(S) and #codeUnitAt(S, 0) is one of (<0x002B PLUS SIGN>, <0x002D HYPHEN-MINUS>) then set S = #substringFrom(S, 1)
+    let R = #toMath(? ToInt32(radix))
+    let stripPrefix = true
+    if R != 0 then
+      if R < 2 or R > 36 then return NaN𝔽
+      if R != 16 then set stripPrefix = false
+    else
+      set R = 10
+    if stripPrefix is true then
+      if #stringLength(S) >= 2 and #substring(S, 0, 2) is one of ("0x", "0X") then
+        set S = #substringFrom(S, 2)
+        set R = 16
+    let end = #radixDigitsEnd(S, R)
+    let Z = #substring(S, 0, end)
+    if #isEmpty(Z) then return NaN𝔽
+    let mathInt = #integerInRadix(Z, R)
+    if mathInt = 0 then
+      if sign = - 1 then return -0𝔽
+      return +0𝔽
+    return #toNumber(sign * mathInt)
 
 clause sec-decodeuri-encodeduri
 
@@ -81,12 +286,65 @@ clause sec-encodeuricomponent-uricomponent
 clause sec-encode
 
   operation Encode(string: String, extraUnescaped: String): normal(String) | throw
-    untranscribed
+    let len = #stringLength(string)
+    let R = ""
+    let alwaysUnescaped = #stringConcat("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_", "-.!~*'()")
+    let unescapedSet = #stringConcat(alwaysUnescaped, extraUnescaped)
+    let k = 0
+    while k < len
+      let C = #codeUnitAt(string, k)
+      if unescapedSet contains C then
+        set k = k + 1
+        set R = #stringConcat(R, C)
+      else
+        let cp = CodePointAt(string, k)
+        if cp.[[IsUnpairedSurrogate]] is true then throw URIError
+        set k = k + cp.[[CodeUnitCount]]
+        let Octets = #utf8Encode(cp.[[CodePoint]])
+        for each octet in Octets
+          let hex = #uppercaseHex(octet)
+          set R = #stringConcat(R, "%", StringPad(hex, 2, "0", ~start~))
+    return R
 
 clause sec-decode
 
   operation Decode(string: String, preserveEscapeSet: String): normal(String) | throw
-    untranscribed
+    let len = #stringLength(string)
+    let R = ""
+    let k = 0
+    while k < len
+      let C = #codeUnitAt(string, k)
+      let S = C
+      if C is <0x0025 PERCENT SIGN> then
+        if k + 3 > len then throw URIError
+        let escape = #substring(string, k, k + 3)
+        let B = ParseHexOctet(string, k + 1)
+        if B is not an integer then throw URIError
+        set k = k + 2
+        let n = #leadingOnes(B)
+        if n = 0 then
+          let asciiChar = #toCodeUnit(B)
+          if preserveEscapeSet contains asciiChar then set S = escape else set S = asciiChar
+        else
+          if n = 1 or n > 4 then throw URIError
+          let Octets = « B »
+          let j = 1
+          while j < n
+            set k = k + 1
+            if k + 3 > len then throw URIError
+            if #codeUnitAt(string, k) is not <0x0025 PERCENT SIGN> then throw URIError
+            let continuationByte = ParseHexOctet(string, k + 1)
+            if continuationByte is not an integer then throw URIError
+            #append(continuationByte, Octets)
+            set k = k + 2
+            set j = j + 1
+          assert #listLength(Octets) is n
+          if not #isValidUtf8(Octets) then throw URIError
+          let V = #utf8Decode(Octets)
+          set S = UTF16EncodeCodePoint(V)
+      set R = #stringConcat(R, S)
+      set k = k + 1
+    return R
 
 clause sec-parsehexoctet
 

@@ -52,26 +52,7 @@
         <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
-          1. Set _string_ to ? ToString(_string_).
-          1. Let _len_ be the length of _string_.
-          1. Let _R_ be the empty String.
-          1. Let _unescapedSet_ be the string-concatenation of the ASCII word characters and *"@\*+-./"*.
-          1. Let _k_ be 0.
-          1. Repeat, while _k_ &lt; _len_,
-            1. Let _C_ be the code unit at index _k_ within _string_.
-            1. If _unescapedSet_ contains _C_, then
-              1. Let _S_ be _C_.
-            1. Else,
-              1. Let _n_ be the numeric value of _C_.
-              1. If _n_ &lt; 256, then
-                1. Let _hex_ be the String representation of _n_, formatted as an uppercase hexadecimal number.
-                1. Let _S_ be the string-concatenation of *"%"* and StringPad(_hex_, 2, *"0"*, ~start~).
-              1. Else,
-                1. Let _hex_ be the String representation of _n_, formatted as an uppercase hexadecimal number.
-                1. Let _S_ be the string-concatenation of *"%u"* and StringPad(_hex_, 4, *"0"*, ~start~).
-            1. Set _R_ to the string-concatenation of _R_ and _S_.
-            1. Set _k_ to _k_ + 1.
-          1. Return _R_.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The encoding is partly based on the encoding described in RFC 1738, but the entire encoding specified in this standard is described above without regard to the contents of RFC 1738. This encoding does not reflect changes to RFC 1738 made by RFC 3986.</p>

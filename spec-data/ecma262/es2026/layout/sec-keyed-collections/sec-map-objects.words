@@ -1,5 +1,6 @@
 sec-%mapiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
 sec-%mapiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
+sec-%mapiteratorprototype%.next 1 1 2=no-user-code 5=bare
 sec-add-entries-from-iterable 1 returns 0=either
 sec-createmapiterator 1 returns 0=either
 sec-get-map.prototype.size 1 4 0=key-value

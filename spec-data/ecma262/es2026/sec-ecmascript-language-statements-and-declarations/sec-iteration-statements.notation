@@ -429,4 +429,26 @@ clause sec-%foriniteratorprototype%-object
 clause sec-%foriniteratorprototype%.next
 
   function %ForInIteratorPrototype%.next()
-    untranscribed
+    let O = this
+    assert O is an Object
+    assert #hasSlotsOf(O, ~For-In Iterator~)
+    let object = O.[[Object]]
+    repeat
+      if O.[[ObjectWasVisited]] is false then
+        let keys = ? object.[[OwnPropertyKeys]]()
+        for each key in keys
+          if key is a String then
+            #append(key, O.[[RemainingKeys]])
+        set O.[[ObjectWasVisited]] = true
+      while not #isEmpty(O.[[RemainingKeys]])
+        let r = #first(O.[[RemainingKeys]])
+        #removeFirst(O.[[RemainingKeys]])
+        if O.[[VisitedKeys]] does not contain r then
+          let desc = ? object.[[GetOwnProperty]](r)
+          if desc is not undefined then
+            #append(r, O.[[VisitedKeys]])
+            if desc.[[Enumerable]] is true then return CreateIteratorResultObject(r, false)
+      set object = ? object.[[GetPrototypeOf]]()
+      set O.[[Object]] = object
+      set O.[[ObjectWasVisited]] = false
+      if object is null then return CreateIteratorResultObject(undefined, true)

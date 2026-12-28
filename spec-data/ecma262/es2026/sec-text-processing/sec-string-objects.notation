@@ -451,7 +451,7 @@ clause sec-string.prototype.tolowercase
 clause sec-string.prototype.tostring
 
   function String.prototype.toString()
-    untranscribed
+    return ? ThisStringValue(this)
 
 clause sec-string.prototype.towellformed
 
@@ -497,7 +497,7 @@ clause sec-string.prototype.trimstart
 clause sec-string.prototype.valueof
 
   function String.prototype.valueOf()
-    untranscribed
+    return ? ThisStringValue(this)
 
 clause sec-thisstringvalue
 
@@ -538,7 +538,7 @@ clause sec-%stringiteratorprototype%-object
 clause sec-%stringiteratorprototype%.next
 
   function %StringIteratorPrototype%.next()
-    untranscribed
+    return ? GeneratorResume(this, ~empty~, "%StringIteratorPrototype%")
 
 clause sec-%stringiteratorprototype%-%symbol.tostringtag%
 

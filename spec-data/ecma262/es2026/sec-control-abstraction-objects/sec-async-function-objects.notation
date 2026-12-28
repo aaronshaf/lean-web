@@ -44,7 +44,67 @@ clause sec-async-function-prototype-%symbol.tostringtag%
     where value(%Symbol.toStringTag%, "AsyncFunction")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
+clause sec-async-functions-abstract-operations-async-function-start
+
+  operation AsyncFunctionStart(promiseCapability: PromiseCapability Record, asyncFunctionBody: |FunctionBody| | |ExpressionBody| | Abstract Closure): ~unused~
+    let runningContext = #runningContext()
+    let asyncContext = #copy(runningContext)
+    note "Copying the execution state is required for AsyncBlockStart to resume its execution. It is ill-defined to resume a currently executing context."
+    perform AsyncBlockStart(promiseCapability, asyncFunctionBody, asyncContext)
+    return ~unused~
+
+clause sec-asyncblockstart
+
+  operation AsyncBlockStart(promiseCapability: PromiseCapability Record, asyncBody: Parse Node | Abstract Closure, asyncContext: execution context): ~unused~
+    let runningContext = #runningContext()
+    let closure = closure() captures (promiseCapability, asyncBody)
+      let acAsyncContext = #runningContext()
+      if asyncBody is a Parse Node then
+        let result = Completion(Evaluation of asyncBody)
+      else
+        assert asyncBody is an Abstract Closure
+        let result = Completion(asyncBody.())
+      assert "If we return here, the async function either threw an exception or performed an implicit or explicit return; all awaiting is done"
+      #removeContext(acAsyncContext); #resumeTopContext()
+      if result is a normal then
+        perform ! Call(promiseCapability.[[Resolve]], undefined, « undefined »)
+      else if result is a return then
+        perform ! Call(promiseCapability.[[Resolve]], undefined, « result.[[Value]] »)
+      else
+        assert result is a throw
+        perform ! Call(promiseCapability.[[Reject]], undefined, « result.[[Value]] »)
+      [step-asyncblockstart-return-undefined] return NormalCompletion(~unused~)
+    #setResumption(asyncContext, closure)
+    #pushContext(asyncContext)
+    let result = #resume(asyncContext, ~empty~)
+    assert "When we return here, _asyncContext_ has already been removed from the execution context stack and _runningContext_ is the currently running execution context"
+    assert result is a normal(~unused~)
+    return ~unused~
+
 clause await
 
   operation Await(value: language value): normal(language value | ~empty~) | throw
-    untranscribed
+    let asyncContext = #runningContext()
+    let promise = ? PromiseResolve(%Promise%, value)
+    let fulfilledClosure = closure(v) captures (asyncContext)
+      let prevContext = #runningContext()
+      #suspend(prevContext)
+      #pushContext(asyncContext)
+      perform #resume(asyncContext, NormalCompletion(v))
+      assert "When we reach this step, _asyncContext_ has already been removed from the execution context stack and _prevContext_ is the currently running execution context"
+      return NormalCompletion(undefined)
+    let onFulfilled = CreateBuiltinFunction(fulfilledClosure, 1, "", « »)
+    let rejectedClosure = closure(reason) captures (asyncContext)
+      let prevContext = #runningContext()
+      #suspend(prevContext)
+      #pushContext(asyncContext)
+      perform #resume(asyncContext, ThrowCompletion(reason))
+      assert "When we reach this step, _asyncContext_ has already been removed from the execution context stack and _prevContext_ is the currently running execution context"
+      return NormalCompletion(undefined)
+    let onRejected = CreateBuiltinFunction(rejectedClosure, 1, "", « »)
+    perform PerformPromiseThen(promise, onFulfilled, onRejected)
+    #removeContext(asyncContext); #resumeTopContext()
+    let callerContext = #runningContext()
+    let completion = #resumeCaller(callerContext, ~empty~, asyncContext)
+    assert asyncContext is #runningContext()
+    return completion

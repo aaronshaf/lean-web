@@ -371,7 +371,7 @@ clause sec-%setiteratorprototype%-object
 clause sec-%setiteratorprototype%.next
 
   function %SetIteratorPrototype%.next()
-    untranscribed
+    return ? GeneratorResume(this, ~empty~, "%SetIteratorPrototype%")
 
 clause sec-%setiteratorprototype%-%symbol.tostringtag%
 

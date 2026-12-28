@@ -8,7 +8,31 @@ clause sec-array-constructor
 clause sec-array
 
   function Array(rest values)
-    untranscribed
+    if NewTarget is undefined then let newTarget = #activeFunction() else let newTarget = NewTarget
+    let proto = ? GetPrototypeFromConstructor(newTarget, "%Array.prototype%")
+    let numberOfArgs = #listLength(values)
+    if numberOfArgs = 0 then return ! ArrayCreate(0, proto)
+    if numberOfArgs = 1 then
+      let len = values[0]
+      let array = ! ArrayCreate(0, proto)
+      if len is not a Number then
+        perform ! CreateDataPropertyOrThrow(array, "0", len)
+        let intLen = 1𝔽
+      else
+        let intLen = ! ToUint32(len)
+        if SameValueZero(intLen, len) is false then throw RangeError
+      perform ! Set(array, "length", intLen, true)
+      return array
+    assert numberOfArgs >= 2
+    let array = ? ArrayCreate(numberOfArgs, proto)
+    let k = 0
+    while k < numberOfArgs
+      let Pk = ! ToString(#toNumber(k))
+      let itemK = values[k]
+      perform ! CreateDataPropertyOrThrow(array, Pk, itemK)
+      set k = k + 1
+    assert "The mathematical value of _array_'s *\"length\"* property is _numberOfArgs_"
+    return array
 
 clause sec-properties-of-the-array-constructor
 
@@ -187,13 +211,45 @@ clause sec-properties-of-the-array-prototype-object
 clause sec-array.prototype.at
 
   function Array.prototype.at(index)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let relativeIndex = ? ToIntegerOrInfinity(index)
+    if relativeIndex >= 0 then
+      let k = relativeIndex
+    else
+      let k = len + relativeIndex
+    if k < 0 or k >= len then return undefined
+    return ? Get(O, ! ToString(#toNumber(k)))
 
 clause sec-array.prototype.concat
 
   function Array.prototype.concat(rest items)
     where length(1𝔽)
-    untranscribed
+    let O = ? ToObject(this)
+    let A = ? ArraySpeciesCreate(O, 0)
+    let n = 0
+    #prepend(O, items)
+    for each E in items
+      let spreadable = ? IsConcatSpreadable(E)
+      if spreadable is true then
+        let len = ? LengthOfArrayLike(E)
+        if n + len > 2 ^ 53 - 1 then throw TypeError
+        let k = 0
+        while k < len
+          let Pk = ! ToString(#toNumber(k))
+          let exists = ? HasProperty(E, Pk)
+          if exists is true then
+            let subElement = ? Get(E, Pk)
+            perform ? CreateDataPropertyOrThrow(A, ! ToString(#toNumber(n)), subElement)
+          set n = n + 1
+          set k = k + 1
+      else
+        note "_E_ is added as a single item rather than spread."
+        if n >= 2 ^ 53 - 1 then throw TypeError
+        perform ? CreateDataPropertyOrThrow(A, ! ToString(#toNumber(n)), E)
+        set n = n + 1
+    [step-array-proto-concat-set-length] perform ? Set(A, "length", #toNumber(n), true)
+    return A
 
 clause sec-isconcatspreadable
 
@@ -211,57 +267,165 @@ clause sec-array.prototype.constructor
 clause sec-array.prototype.copywithin
 
   function Array.prototype.copyWithin(target, start, optional end)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let relativeTarget = ? ToIntegerOrInfinity(target)
+    if relativeTarget = -∞ then let to = 0
+    else if relativeTarget < 0 then let to = #max(len + relativeTarget, 0)
+    else let to = #min(relativeTarget, len)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let from = 0
+    else if relativeStart < 0 then let from = #max(len + relativeStart, 0)
+    else let from = #min(relativeStart, len)
+    if end is undefined then let relativeEnd = len else let relativeEnd = ? ToIntegerOrInfinity(end)
+    if relativeEnd = -∞ then let final = 0
+    else if relativeEnd < 0 then let final = #max(len + relativeEnd, 0)
+    else let final = #min(relativeEnd, len)
+    let count = #min(final - from, len - to)
+    if from < to and to < from + count then
+      let direction = - 1
+      set from = from + count - 1
+      set to = to + count - 1
+    else
+      let direction = 1
+    while count > 0
+      let fromKey = ! ToString(#toNumber(from))
+      let toKey = ! ToString(#toNumber(to))
+      let fromPresent = ? HasProperty(O, fromKey)
+      if fromPresent is true then
+        let fromValue = ? Get(O, fromKey)
+        perform ? Set(O, toKey, fromValue, true)
+      else
+        assert fromPresent is false
+        perform ? DeletePropertyOrThrow(O, toKey)
+      set from = from + direction
+      set to = to + direction
+      set count = count - 1
+    return O
 
 clause sec-array.prototype.entries
 
   function Array.prototype.entries()
-    untranscribed
+    let O = ? ToObject(this)
+    return CreateArrayIterator(O, ~key+value~)
 
 clause sec-array.prototype.every
 
   function Array.prototype.every(callback, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if IsCallable(callback) is false then throw TypeError
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let kValue = ? Get(O, Pk)
+        let testResult = ToBoolean(? Call(callback, thisArg, « kValue, #toNumber(k), O »))
+        if testResult is false then return false
+      set k = k + 1
+    return true
 
 clause sec-array.prototype.fill
 
   function Array.prototype.fill(value, optional start, optional end)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let k = 0
+    else if relativeStart < 0 then let k = #max(len + relativeStart, 0)
+    else let k = #min(relativeStart, len)
+    if end is undefined then let relativeEnd = len else let relativeEnd = ? ToIntegerOrInfinity(end)
+    if relativeEnd = -∞ then let final = 0
+    else if relativeEnd < 0 then let final = #max(len + relativeEnd, 0)
+    else let final = #min(relativeEnd, len)
+    while k < final
+      let Pk = ! ToString(#toNumber(k))
+      perform ? Set(O, Pk, value, true)
+      set k = k + 1
+    return O
 
 clause sec-array.prototype.filter
 
   function Array.prototype.filter(callback, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if IsCallable(callback) is false then throw TypeError
+    let A = ? ArraySpeciesCreate(O, 0)
+    let k = 0
+    let to = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let kValue = ? Get(O, Pk)
+        let selected = ToBoolean(? Call(callback, thisArg, « kValue, #toNumber(k), O »))
+        if selected is true then
+          perform ? CreateDataPropertyOrThrow(A, ! ToString(#toNumber(to)), kValue)
+          set to = to + 1
+      set k = k + 1
+    return A
 
 clause sec-array.prototype.find
 
   function Array.prototype.find(predicate, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let findRec = ? FindViaPredicate(O, len, ~ascending~, predicate, thisArg)
+    return findRec.[[Value]]
 
 clause sec-array.prototype.findindex
 
   function Array.prototype.findIndex(predicate, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let findRec = ? FindViaPredicate(O, len, ~ascending~, predicate, thisArg)
+    return findRec.[[Index]]
 
 clause sec-array.prototype.findlast
 
   function Array.prototype.findLast(predicate, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let findRec = ? FindViaPredicate(O, len, ~descending~, predicate, thisArg)
+    return findRec.[[Value]]
 
 clause sec-array.prototype.findlastindex
 
   function Array.prototype.findLastIndex(predicate, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let findRec = ? FindViaPredicate(O, len, ~descending~, predicate, thisArg)
+    return findRec.[[Index]]
 
 clause sec-findviapredicate
 
   operation FindViaPredicate(O: Object, len: nonnegative integer, direction: ~ascending~ | ~descending~, predicate: language value, thisArg: language value): normal(Record { [[Index]]: integral Number, [[Value]]: language value }) | throw
-    untranscribed
+    if IsCallable(predicate) is false then throw TypeError
+    if direction is ~ascending~ then
+      let indices = #integersFromTo(0, len - 1)
+    else
+      let indices = #reverse(#integersFromTo(0, len - 1))
+    for each k in indices
+      let Pk = ! ToString(#toNumber(k))
+      note "If _O_ is a TypedArray, the following invocation of Get will return a normal completion."
+      let kValue = ? Get(O, Pk)
+      let testResult = ? Call(predicate, thisArg, « kValue, #toNumber(k), O »)
+      if ToBoolean(testResult) is true then return Record { [[Index]]: #toNumber(k), [[Value]]: kValue }
+    return Record { [[Index]]: -1𝔽, [[Value]]: undefined }
 
 clause sec-array.prototype.flat
 
   function Array.prototype.flat(optional depth)
-    untranscribed
+    let O = ? ToObject(this)
+    let sourceLen = ? LengthOfArrayLike(O)
+    let depthNum = 1
+    if depth is not undefined then
+      set depthNum = ? ToIntegerOrInfinity(depth)
+      if depthNum < 0 then set depthNum = 0
+    let A = ? ArraySpeciesCreate(O, 0)
+    perform ? FlattenIntoArray(A, O, sourceLen, 0, depthNum)
+    return A
 
 clause sec-flattenintoarray
 
@@ -294,88 +458,364 @@ clause sec-flattenintoarray
 clause sec-array.prototype.flatmap
 
   function Array.prototype.flatMap(mapperFunction, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let sourceLen = ? LengthOfArrayLike(O)
+    if IsCallable(mapperFunction) is false then throw TypeError
+    let A = ? ArraySpeciesCreate(O, 0)
+    perform ? FlattenIntoArray(A, O, sourceLen, 0, 1, mapperFunction, thisArg)
+    return A
 
 clause sec-array.prototype.foreach
 
   function Array.prototype.forEach(callback, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if IsCallable(callback) is false then throw TypeError
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let kValue = ? Get(O, Pk)
+        perform ? Call(callback, thisArg, « kValue, #toNumber(k), O »)
+      set k = k + 1
+    return undefined
 
 clause sec-array.prototype.includes
 
   function Array.prototype.includes(searchElement, optional fromIndex)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if len = 0 then return false
+    let n = ? ToIntegerOrInfinity(fromIndex)
+    assert if fromIndex is undefined then n is 0
+    if n = +∞ then return false
+    if n = -∞ then set n = 0
+    if n >= 0 then
+      let k = n
+    else
+      let k = len + n
+      if k < 0 then set k = 0
+    while k < len
+      let elementK = ? Get(O, ! ToString(#toNumber(k)))
+      if SameValueZero(searchElement, elementK) is true then return true
+      set k = k + 1
+    return false
 
 clause sec-array.prototype.indexof
 
   function Array.prototype.indexOf(searchElement, optional fromIndex)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if len = 0 then return -1𝔽
+    let n = ? ToIntegerOrInfinity(fromIndex)
+    assert if fromIndex is undefined then n is 0
+    if n = +∞ then return -1𝔽
+    if n = -∞ then set n = 0
+    if n >= 0 then
+      let k = n
+    else
+      let k = len + n
+      if k < 0 then set k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let elementK = ? Get(O, Pk)
+        if IsStrictlyEqual(searchElement, elementK) is true then return #toNumber(k)
+      set k = k + 1
+    return -1𝔽
 
 clause sec-array.prototype.join
 
   function Array.prototype.join(separator)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if separator is undefined then let sep = ","
+    else let sep = ? ToString(separator)
+    let R = ""
+    let k = 0
+    while k < len
+      if k > 0 then set R = #stringConcat(R, sep)
+      let element = ? Get(O, ! ToString(#toNumber(k)))
+      if element is not one of (undefined, null) then
+        let S = ? ToString(element)
+        set R = #stringConcat(R, S)
+      set k = k + 1
+    return R
 
 clause sec-array.prototype.keys
 
   function Array.prototype.keys()
-    untranscribed
+    let O = ? ToObject(this)
+    return CreateArrayIterator(O, ~key~)
 
 clause sec-array.prototype.lastindexof
 
   function Array.prototype.lastIndexOf(searchElement, optional fromIndex)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if len = 0 then return -1𝔽
+    if fromIndex is present then let n = ? ToIntegerOrInfinity(fromIndex) else let n = len - 1
+    if n = -∞ then return -1𝔽
+    if n >= 0 then
+      let k = #min(n, len - 1)
+    else
+      let k = len + n
+    while k >= 0
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let elementK = ? Get(O, Pk)
+        if IsStrictlyEqual(searchElement, elementK) is true then return #toNumber(k)
+      set k = k - 1
+    return -1𝔽
 
 clause sec-array.prototype.map
 
   function Array.prototype.map(callback, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if IsCallable(callback) is false then throw TypeError
+    let A = ? ArraySpeciesCreate(O, len)
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let kValue = ? Get(O, Pk)
+        let mappedValue = ? Call(callback, thisArg, « kValue, #toNumber(k), O »)
+        perform ? CreateDataPropertyOrThrow(A, Pk, mappedValue)
+      set k = k + 1
+    return A
 
 clause sec-array.prototype.pop
 
   function Array.prototype.pop()
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if len = 0 then
+      perform ? Set(O, "length", +0𝔽, true)
+      return undefined
+    assert len > 0
+    let newLen = #toNumber(len - 1)
+    let index = ! ToString(newLen)
+    let element = ? Get(O, index)
+    perform ? DeletePropertyOrThrow(O, index)
+    perform ? Set(O, "length", newLen, true)
+    return element
 
 clause sec-array.prototype.push
 
   function Array.prototype.push(rest items)
     where length(1𝔽)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let argCount = #listLength(items)
+    if len + argCount > 2 ^ 53 - 1 then throw TypeError
+    for each E in items
+      perform ? Set(O, ! ToString(#toNumber(len)), E, true)
+      set len = len + 1
+    perform ? Set(O, "length", #toNumber(len), true)
+    return #toNumber(len)
 
 clause sec-array.prototype.reduce
 
   function Array.prototype.reduce(callback, optional initialValue)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if IsCallable(callback) is false then throw TypeError
+    if len = 0 and initialValue is not present then throw TypeError
+    let k = 0
+    let accumulator = undefined
+    if initialValue is present then
+      set accumulator = initialValue
+    else
+      let kPresent = false
+      while kPresent is false and k < len
+        let Pk = ! ToString(#toNumber(k))
+        set kPresent = ? HasProperty(O, Pk)
+        if kPresent is true then
+          set accumulator = ? Get(O, Pk)
+        set k = k + 1
+      if kPresent is false then throw TypeError
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let kValue = ? Get(O, Pk)
+        set accumulator = ? Call(callback, undefined, « accumulator, kValue, #toNumber(k), O »)
+      set k = k + 1
+    return accumulator
 
 clause sec-array.prototype.reduceright
 
   function Array.prototype.reduceRight(callback, optional initialValue)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if IsCallable(callback) is false then throw TypeError
+    if len = 0 and initialValue is not present then throw TypeError
+    let k = len - 1
+    let accumulator = undefined
+    if initialValue is present then
+      set accumulator = initialValue
+    else
+      let kPresent = false
+      while kPresent is false and k >= 0
+        let Pk = ! ToString(#toNumber(k))
+        set kPresent = ? HasProperty(O, Pk)
+        if kPresent is true then
+          set accumulator = ? Get(O, Pk)
+        set k = k - 1
+      if kPresent is false then throw TypeError
+    while k >= 0
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let kValue = ? Get(O, Pk)
+        set accumulator = ? Call(callback, undefined, « accumulator, kValue, #toNumber(k), O »)
+      set k = k - 1
+    return accumulator
 
 clause sec-array.prototype.reverse
 
   function Array.prototype.reverse()
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let middle = #floor(len / 2)
+    let lower = 0
+    while lower != middle
+      let upper = len - lower - 1
+      let upperP = ! ToString(#toNumber(upper))
+      let lowerP = ! ToString(#toNumber(lower))
+      let lowerExists = ? HasProperty(O, lowerP)
+      if lowerExists is true then
+        let lowerValue = ? Get(O, lowerP)
+      let upperExists = ? HasProperty(O, upperP)
+      if upperExists is true then
+        let upperValue = ? Get(O, upperP)
+      if lowerExists is true and upperExists is true then
+        perform ? Set(O, lowerP, upperValue, true)
+        perform ? Set(O, upperP, lowerValue, true)
+      else if lowerExists is false and upperExists is true then
+        perform ? Set(O, lowerP, upperValue, true)
+        perform ? DeletePropertyOrThrow(O, upperP)
+      else if lowerExists is true and upperExists is false then
+        perform ? DeletePropertyOrThrow(O, lowerP)
+        perform ? Set(O, upperP, lowerValue, true)
+      else
+        assert lowerExists is false and upperExists is false
+        note "No action is required."
+      set lower = lower + 1
+    return O
 
 clause sec-array.prototype.shift
 
   function Array.prototype.shift()
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if len = 0 then
+      perform ? Set(O, "length", +0𝔽, true)
+      return undefined
+    let first = ? Get(O, "0")
+    let k = 1
+    while k < len
+      let from = ! ToString(#toNumber(k))
+      let to = ! ToString(#toNumber(k - 1))
+      let fromPresent = ? HasProperty(O, from)
+      if fromPresent is true then
+        let fromValue = ? Get(O, from)
+        perform ? Set(O, to, fromValue, true)
+      else
+        assert fromPresent is false
+        perform ? DeletePropertyOrThrow(O, to)
+      set k = k + 1
+    perform ? DeletePropertyOrThrow(O, ! ToString(#toNumber(len - 1)))
+    perform ? Set(O, "length", #toNumber(len - 1), true)
+    return first
 
 clause sec-array.prototype.slice
 
   function Array.prototype.slice(start, end)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let k = 0
+    else if relativeStart < 0 then let k = #max(len + relativeStart, 0)
+    else let k = #min(relativeStart, len)
+    if end is undefined then let relativeEnd = len else let relativeEnd = ? ToIntegerOrInfinity(end)
+    if relativeEnd = -∞ then let final = 0
+    else if relativeEnd < 0 then let final = #max(len + relativeEnd, 0)
+    else let final = #min(relativeEnd, len)
+    let count = #max(final - k, 0)
+    let A = ? ArraySpeciesCreate(O, count)
+    let n = 0
+    while k < final
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let kValue = ? Get(O, Pk)
+        perform ? CreateDataPropertyOrThrow(A, ! ToString(#toNumber(n)), kValue)
+      set k = k + 1
+      set n = n + 1
+    [step-array-proto-slice-set-length] perform ? Set(A, "length", #toNumber(n), true)
+    return A
 
 clause sec-array.prototype.some
 
   function Array.prototype.some(callback, optional thisArg)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    if IsCallable(callback) is false then throw TypeError
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kPresent = ? HasProperty(O, Pk)
+      if kPresent is true then
+        let kValue = ? Get(O, Pk)
+        let testResult = ToBoolean(? Call(callback, thisArg, « kValue, #toNumber(k), O »))
+        if testResult is true then return true
+      set k = k + 1
+    return false
 
 clause sec-array.prototype.sort
 
   function Array.prototype.sort(comparator)
-    untranscribed
+    [step-array-sort-comparefn] if comparator is not undefined and IsCallable(comparator) is false then throw TypeError
+    let obj = ? ToObject(this)
+    [step-array-sort-len] let len = ? LengthOfArrayLike(obj)
+    let SortCompare = closure(x, y) captures (comparator)
+      return ? CompareArrayElements(x, y, comparator)
+    [step-array-sortindexedproperties] let sortedList = ? SortIndexedProperties(obj, len, SortCompare, ~skip-holes~)
+    let itemCount = #listLength(sortedList)
+    let j = 0
+    while j < itemCount
+      perform ? Set(obj, ! ToString(#toNumber(j)), sortedList[j], true)
+      set j = j + 1
+    note "The call to SortIndexedProperties in step <emu-xref href=\"#step-array-sortindexedproperties\"></emu-xref> uses ~skip-holes~. The remaining indices are deleted to preserve the number of holes that were detected and excluded from the sort."
+    while j < len
+      perform ? DeletePropertyOrThrow(obj, ! ToString(#toNumber(j)))
+      set j = j + 1
+    return obj
+
+clause sec-sortindexedproperties
+
+  operation SortIndexedProperties(obj: Object, len: nonnegative integer, SortCompare: Abstract Closure, holes: ~skip-holes~ | ~read-through-holes~): normal(List of language value) | throw
+    let items = « »
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      if holes is ~skip-holes~ then
+        let kRead = ? HasProperty(obj, Pk)
+      else
+        assert holes is ~read-through-holes~
+        let kRead = true
+      if kRead is true then
+        let kValue = ? Get(obj, Pk)
+        #append(kValue, items)
+      set k = k + 1
+    [step-array-sort] perform ? SortItems(items, SortCompare)
+    return items
 
 clause sec-comparearrayelements
 
@@ -398,48 +838,211 @@ clause sec-comparearrayelements
 clause sec-array.prototype.splice
 
   function Array.prototype.splice(start, deleteCount, rest items)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let actualStart = 0
+    else if relativeStart < 0 then let actualStart = #max(len + relativeStart, 0)
+    else let actualStart = #min(relativeStart, len)
+    let itemCount = #listLength(items)
+    if start is not present then
+      let actualDeleteCount = 0
+    else if deleteCount is not present then
+      let actualDeleteCount = len - actualStart
+    else
+      let dc = ? ToIntegerOrInfinity(deleteCount)
+      let actualDeleteCount = #clamp(dc, 0, len - actualStart)
+    if len + itemCount - actualDeleteCount > 2 ^ 53 - 1 then throw TypeError
+    let A = ? ArraySpeciesCreate(O, actualDeleteCount)
+    let k = 0
+    while k < actualDeleteCount
+      let from = ! ToString(#toNumber(actualStart + k))
+      if ? HasProperty(O, from) is true then
+        let fromValue = ? Get(O, from)
+        perform ? CreateDataPropertyOrThrow(A, ! ToString(#toNumber(k)), fromValue)
+      set k = k + 1
+    [step-array-proto-splice-set-length] perform ? Set(A, "length", #toNumber(actualDeleteCount), true)
+    if itemCount < actualDeleteCount then
+      set k = actualStart
+      while k < len - actualDeleteCount
+        let from = ! ToString(#toNumber(k + actualDeleteCount))
+        let to = ! ToString(#toNumber(k + itemCount))
+        if ? HasProperty(O, from) is true then
+          let fromValue = ? Get(O, from)
+          perform ? Set(O, to, fromValue, true)
+        else
+          perform ? DeletePropertyOrThrow(O, to)
+        set k = k + 1
+      set k = len
+      while k > len - actualDeleteCount + itemCount
+        perform ? DeletePropertyOrThrow(O, ! ToString(#toNumber(k - 1)))
+        set k = k - 1
+    else if itemCount > actualDeleteCount then
+      set k = len - actualDeleteCount
+      while k > actualStart
+        let from = ! ToString(#toNumber(k + actualDeleteCount - 1))
+        let to = ! ToString(#toNumber(k + itemCount - 1))
+        if ? HasProperty(O, from) is true then
+          let fromValue = ? Get(O, from)
+          perform ? Set(O, to, fromValue, true)
+        else
+          perform ? DeletePropertyOrThrow(O, to)
+        set k = k - 1
+    set k = actualStart
+    for each E in items
+      perform ? Set(O, ! ToString(#toNumber(k)), E, true)
+      set k = k + 1
+    [step-array-proto-splice-set-length-2] perform ? Set(O, "length", #toNumber(len - actualDeleteCount + itemCount), true)
+    return A
 
 clause sec-array.prototype.tolocalestring
 
   function Array.prototype.toLocaleString(optional reserved1, optional reserved2)
-    untranscribed
+    let array = ? ToObject(this)
+    let len = ? LengthOfArrayLike(array)
+    let separator = #listSeparator()
+    let R = ""
+    let k = 0
+    while k < len
+      if k > 0 then set R = #stringConcat(R, separator)
+      let element = ? Get(array, ! ToString(#toNumber(k)))
+      if element is not one of (undefined, null) then
+        let S = ? ToString(? Invoke(element, "toLocaleString"))
+        set R = #stringConcat(R, S)
+      set k = k + 1
+    return R
 
 clause sec-array.prototype.toreversed
 
   function Array.prototype.toReversed()
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let A = ? ArrayCreate(len)
+    let k = 0
+    while k < len
+      let from = ! ToString(#toNumber(len - k - 1))
+      let Pk = ! ToString(#toNumber(k))
+      let fromValue = ? Get(O, from)
+      perform ! CreateDataPropertyOrThrow(A, Pk, fromValue)
+      set k = k + 1
+    return A
 
 clause sec-array.prototype.tosorted
 
   function Array.prototype.toSorted(comparator)
-    untranscribed
+    if comparator is not undefined and IsCallable(comparator) is false then throw TypeError
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let A = ? ArrayCreate(len)
+    let SortCompare = closure(x, y) captures (comparator)
+      return ? CompareArrayElements(x, y, comparator)
+    let sortedList = ? SortIndexedProperties(O, len, SortCompare, ~read-through-holes~)
+    let j = 0
+    while j < len
+      perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(j)), sortedList[j])
+      set j = j + 1
+    return A
 
 clause sec-array.prototype.tospliced
 
   function Array.prototype.toSpliced(start, skipCount, rest items)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let relativeStart = ? ToIntegerOrInfinity(start)
+    if relativeStart = -∞ then let actualStart = 0
+    else if relativeStart < 0 then let actualStart = #max(len + relativeStart, 0)
+    else let actualStart = #min(relativeStart, len)
+    let insertCount = #listLength(items)
+    if start is not present then
+      let actualSkipCount = 0
+    else if skipCount is not present then
+      let actualSkipCount = len - actualStart
+    else
+      let sc = ? ToIntegerOrInfinity(skipCount)
+      let actualSkipCount = #clamp(sc, 0, len - actualStart)
+    let newLen = len + insertCount - actualSkipCount
+    if newLen > 2 ^ 53 - 1 then throw TypeError
+    let A = ? ArrayCreate(newLen)
+    let i = 0
+    let r = actualStart + actualSkipCount
+    while i < actualStart
+      let Pi = ! ToString(#toNumber(i))
+      let iValue = ? Get(O, Pi)
+      perform ! CreateDataPropertyOrThrow(A, Pi, iValue)
+      set i = i + 1
+    for each E in items
+      let Pi = ! ToString(#toNumber(i))
+      perform ! CreateDataPropertyOrThrow(A, Pi, E)
+      set i = i + 1
+    while i < newLen
+      let Pi = ! ToString(#toNumber(i))
+      let from = ! ToString(#toNumber(r))
+      let fromValue = ? Get(O, from)
+      perform ! CreateDataPropertyOrThrow(A, Pi, fromValue)
+      set i = i + 1
+      set r = r + 1
+    return A
 
 clause sec-array.prototype.tostring
 
   function Array.prototype.toString()
-    untranscribed
+    let array = ? ToObject(this)
+    let func = ? Get(array, "join")
+    if IsCallable(func) is false then set func = %Object.prototype.toString%
+    return ? Call(func, array)
 
 clause sec-array.prototype.unshift
 
   function Array.prototype.unshift(rest items)
     where length(1𝔽)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let argCount = #listLength(items)
+    if argCount > 0 then
+      if len + argCount > 2 ^ 53 - 1 then throw TypeError
+      let k = len
+      while k > 0
+        let from = ! ToString(#toNumber(k - 1))
+        let to = ! ToString(#toNumber(k + argCount - 1))
+        let fromPresent = ? HasProperty(O, from)
+        if fromPresent is true then
+          let fromValue = ? Get(O, from)
+          perform ? Set(O, to, fromValue, true)
+        else
+          assert fromPresent is false
+          perform ? DeletePropertyOrThrow(O, to)
+        set k = k - 1
+      let j = +0𝔽
+      for each E in items
+        perform ? Set(O, ! ToString(j), E, true)
+        set j = j + 1𝔽
+    perform ? Set(O, "length", #toNumber(len + argCount), true)
+    return #toNumber(len + argCount)
 
 clause sec-array.prototype.values
 
   function Array.prototype.values()
-    untranscribed
+    let O = ? ToObject(this)
+    return CreateArrayIterator(O, ~value~)
 
 clause sec-array.prototype.with
 
   function Array.prototype.with(index, value)
-    untranscribed
+    let O = ? ToObject(this)
+    let len = ? LengthOfArrayLike(O)
+    let relativeIndex = ? ToIntegerOrInfinity(index)
+    if relativeIndex >= 0 then let actualIndex = relativeIndex
+    else let actualIndex = len + relativeIndex
+    if actualIndex >= len or actualIndex < 0 then throw RangeError
+    let A = ? ArrayCreate(len)
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      if k = actualIndex then let fromValue = value
+      else let fromValue = ? Get(O, Pk)
+      perform ! CreateDataPropertyOrThrow(A, Pk, fromValue)
+      set k = k + 1
+    return A
 
 clause sec-array.prototype-%symbol.iterator%
 
@@ -489,7 +1092,35 @@ clause sec-%arrayiteratorprototype%-object
 clause sec-%arrayiteratorprototype%.next
 
   function %ArrayIteratorPrototype%.next()
-    untranscribed
+    let O = this
+    if O is not an Object then throw TypeError
+    if not #hasSlotsOf(O, ~Array Iterator~) then throw TypeError
+    let array = O.[[IteratedArrayLike]]
+    if array is undefined then return CreateIteratorResultObject(undefined, true)
+    let index = O.[[ArrayLikeNextIndex]]
+    let kind = O.[[ArrayLikeIterationKind]]
+    if array has slot [[TypedArrayName]] then
+      let taRecord = MakeTypedArrayWithBufferWitnessRecord(array, ~seq-cst~)
+      if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+      let len = TypedArrayLength(taRecord)
+    else
+      let len = ? LengthOfArrayLike(array)
+    if index >= len then
+      set O.[[IteratedArrayLike]] = undefined
+      return CreateIteratorResultObject(undefined, true)
+    set O.[[ArrayLikeNextIndex]] = index + 1
+    let indexNumber = #toNumber(index)
+    if kind is ~key~ then
+      let result = indexNumber
+    else
+      let elementKey = ! ToString(indexNumber)
+      let elementValue = ? Get(array, elementKey)
+      if kind is ~value~ then
+        let result = elementValue
+      else
+        assert kind is ~key+value~
+        let result = CreateArrayFromList(« indexNumber, elementValue »)
+    return CreateIteratorResultObject(result, false)
 
 clause sec-%arrayiteratorprototype%-%symbol.tostringtag%
 

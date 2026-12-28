@@ -23,7 +23,18 @@ clause sec-object.assign
 
   function Object.assign(target, rest sources)
     where length(2𝔽)
-    untranscribed
+    let to = ? ToObject(target)
+    if #listLength(#passedArguments()) is 1 then return to
+    for each nextSource in sources
+      if nextSource is not one of (undefined, null) then
+        let from = ! ToObject(nextSource)
+        let keys = ? from.[[OwnPropertyKeys]]()
+        for each nextKey in keys
+          let desc = ? from.[[GetOwnProperty]](nextKey)
+          if desc is not undefined and desc.[[Enumerable]] is true then
+            let propValue = ? Get(from, nextKey)
+            perform ? Set(to, nextKey, propValue, true)
+    return to
 
 clause sec-object.create
 
@@ -242,17 +253,28 @@ clause sec-object.prototype.constructor
 clause sec-object.prototype.hasownproperty
 
   function Object.prototype.hasOwnProperty(V)
-    untranscribed
+    [step-hasownproperty-topropertykey] let P = ? ToPropertyKey(V)
+    [step-hasownproperty-toobject] let O = ? ToObject(this)
+    return ? HasOwnProperty(O, P)
 
 clause sec-object.prototype.isprototypeof
 
   function Object.prototype.isPrototypeOf(V)
-    untranscribed
+    [step-isprototypeof-check-object] if V is not an Object then return false
+    [step-isprototypeof-toobject] let O = ? ToObject(this)
+    repeat
+      set V = ? V.[[GetPrototypeOf]]()
+      if V is null then return false
+      if SameValue(O, V) is true then return true
 
 clause sec-object.prototype.propertyisenumerable
 
   function Object.prototype.propertyIsEnumerable(V)
-    untranscribed
+    [step-propertyisenumerable-topropertykey] let P = ? ToPropertyKey(V)
+    [step-propertyisenumerable-toobject] let O = ? ToObject(this)
+    let desc = ? O.[[GetOwnProperty]](P)
+    if desc is undefined then return false
+    return desc.[[Enumerable]]
 
 clause sec-object.prototype.tolocalestring
 
@@ -263,12 +285,28 @@ clause sec-object.prototype.tolocalestring
 clause sec-object.prototype.tostring
 
   function Object.prototype.toString()
-    untranscribed
+    if this is undefined then return "[object Undefined]"
+    if this is null then return "[object Null]"
+    let O = ! ToObject(this)
+    let isArray = ? IsArray(O)
+    if isArray is true then let builtinTag = "Array"
+    else if O has slot [[ParameterMap]] then let builtinTag = "Arguments"
+    else if O has method [[Call]] then let builtinTag = "Function"
+    else if O has slot [[ErrorData]] then let builtinTag = "Error"
+    else if O has slot [[BooleanData]] then let builtinTag = "Boolean"
+    else if O has slot [[NumberData]] then let builtinTag = "Number"
+    else if O has slot [[StringData]] then let builtinTag = "String"
+    else if O has slot [[DateValue]] then let builtinTag = "Date"
+    else if O has slot [[RegExpMatcher]] then let builtinTag = "RegExp"
+    else let builtinTag = "Object"
+    let tag = ? Get(O, %Symbol.toStringTag%)
+    if tag is not a String then set tag = builtinTag
+    return #stringConcat("[object ", tag, "]")
 
 clause sec-object.prototype.valueof
 
   function Object.prototype.valueOf()
-    untranscribed
+    return ? ToObject(this)
 
 clause sec-object.prototype.__proto__
 
@@ -278,7 +316,8 @@ clause sec-object.prototype.__proto__
 clause sec-get-object.prototype.__proto__
 
   function get Object.prototype.__proto__
-    untranscribed
+    let O = ? ToObject(this)
+    return ? O.[[GetPrototypeOf]]()
 
 clause sec-set-object.prototype.__proto__
 
@@ -294,19 +333,45 @@ clause sec-set-object.prototype.__proto__
 clause sec-object.prototype.__defineGetter__
 
   function Object.prototype.__defineGetter__(P, getter)
-    untranscribed
+    let O = ? ToObject(this)
+    if IsCallable(getter) is false then throw TypeError
+    let desc = Property Descriptor { [[Get]]: getter, [[Enumerable]]: true, [[Configurable]]: true }
+    let key = ? ToPropertyKey(P)
+    perform ? DefinePropertyOrThrow(O, key, desc)
+    return undefined
 
 clause sec-object.prototype.__defineSetter__
 
   function Object.prototype.__defineSetter__(P, setter)
-    untranscribed
+    let O = ? ToObject(this)
+    if IsCallable(setter) is false then throw TypeError
+    let desc = Property Descriptor { [[Set]]: setter, [[Enumerable]]: true, [[Configurable]]: true }
+    let key = ? ToPropertyKey(P)
+    perform ? DefinePropertyOrThrow(O, key, desc)
+    return undefined
 
 clause sec-object.prototype.__lookupGetter__
 
   function Object.prototype.__lookupGetter__(P)
-    untranscribed
+    let O = ? ToObject(this)
+    let key = ? ToPropertyKey(P)
+    repeat
+      let desc = ? O.[[GetOwnProperty]](key)
+      if desc is not undefined then
+        if IsAccessorDescriptor(desc) is true then return desc.[[Get]]
+        return undefined
+      set O = ? O.[[GetPrototypeOf]]()
+      if O is null then return undefined
 
 clause sec-object.prototype.__lookupSetter__
 
   function Object.prototype.__lookupSetter__(P)
-    untranscribed
+    let O = ? ToObject(this)
+    let key = ? ToPropertyKey(P)
+    repeat
+      let desc = ? O.[[GetOwnProperty]](key)
+      if desc is not undefined then
+        if IsAccessorDescriptor(desc) is true then return desc.[[Set]]
+        return undefined
+      set O = ? O.[[GetPrototypeOf]]()
+      if O is null then return undefined
