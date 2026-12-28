@@ -87,6 +87,8 @@ globs = ["Models.+"]
 name = "Check"
 srcDir = "lean"
 globs = ["Check.+"]
+# The kernel checks long runs here. What needs more than this fails with an error, on every machine alike (spec 050 FR10).
+moreLeanArgs = ["-M", "3500"]
 
 # Program logic, property library, tactics (spec 051).
 [[lean_lib]]

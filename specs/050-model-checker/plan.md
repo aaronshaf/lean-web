@@ -10,8 +10,13 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 | `lean/Check/Bfs.lean` | the breadth-first search, its result, its statistics |
 | `lean/Check/Sound.lean` | `Check.sound`, `Check.visits_reachable`, `Check.trace_replays`, `Check.shortest` |
 | `lean/Check/Certificate.lean` | certificates, the checker the kernel runs, `Check.certificate_sound` |
-| `lean/Check/Tactic.lean` | the tactic that searches with compiled code, then writes a proof the kernel checks |
+| `lean/Check/Tactic/ModelCheck.lean` | the tactic that searches with compiled code, then writes a proof the kernel checks |
 | `lean/Check/Machine.lean` | the JavaScript machine as a system: its states are the configurations where a run waits for a choice or is over |
+| `lean/Check/Covered.lean`, `lean/Check/Pieces.lean` | a finished search put together from theorems about its states, and what the kernel evaluates to follow a run of the machine in pieces |
+| `lean/Check/Tactic/KernelCopy.lean` | `kernel_copy`: a copy of a function that the kernel evaluates in fewer steps, with a proof that it is the same function |
+| `lean/Check/Kernel.lean` | the copies of the machine's functions that every host shares |
+| `lean/Check/Tactic/Literal.lean` | configurations of the machine as terms, with a constant for each cell and each larger part |
+| `lean/Check/Tactic/Explore.lean` | `explore_runs`, `check_runs`, `conclude_runs`: every run of a scenario as theorems, in modules that are checked side by side |
 | `lean/Check/Examples/` | small hand-made systems with known state counts and shortest traces |
 | `lean/Run/Check/` | the executable |
 
@@ -22,6 +27,7 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 3. **The machine as a system** (FR1, FR3): a state is a configuration whose next step needs a choice; a choice leads to the next such configuration, to the end of the run, to a stop, or out of the step budget (which is never a finished pass). Shown by `theorem Check.choices_complete` and `theorem Check.machine_reachable` (the instance's states are configurations reachable by `Machine.Step`).
 4. **Traces replay** (FR8): every reported trace is replayed from the start with `Machine.run` before it is printed; shown by `Check.trace_replays` on the abstract system and by a replay of the printed `*.choices` file in the executable's tests.
 5. **The executable** (FR13, spec 041 FR10): `check <input directory>`.
+6. **Every run of a program in the kernel** (FR10): shown by `theorem Check.Tactic.Test.Explore.fewer_than_four_heads`, and by the skeleton page's theorem when the web environment is there (spec 051 FR8).
 
 ## Design
 
@@ -30,11 +36,18 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 - **A search result says how it ended**: `pass` (finished), `violation` with its trace, `cut` by a bound, or `stuck` on a run that ran out of steps or stopped at a limit. Only the first one is a pass, and the soundness theorem is about it alone (FR2, spec 002 FR13).
 - **The compiled search uses `Std.HashSet` with exact states** (the `--exact` mode of FR12), whose lemmas ship with Lean. Fingerprints come with FR12.
 - **Certificates are paths, not states.** A certificate lists the search tree: for every state found, which state it came from and by which choice, and for every other choice, which listed state it leads back to. It is small, and checking it never searches. The kernel recomputes the states by running the system.
-- **Long runs are cut into segments.** The kernel keeps what it computed for as long as it checks one theorem (measured: 35–180 KB per step of a toy machine), so the tactic can prove `run n a = b` in pieces, each its own theorem, and join them.
+- **Long runs are cut into pieces.** The kernel keeps what it computed for as long as it checks one theorem (measured: 35–180 KB per step of a toy machine). A piece is a theorem that says where 2,000 steps lead, from one configuration that is written out to another. Compiled code finds the configurations; the kernel only checks them, so a wrong one is a theorem that it refuses. `Check.Pieces` puts the pieces together, and nothing about the search is trusted: each state's choices are computed by the kernel, and each of them has to lead somewhere.
+- **A configuration is written once.** It has thousands of cells, and a piece changes a few of them. Every cell and every third level of the store's tree is a constant, which the next configuration names again, and what has the same name is equal without a look inside.
+- **The kernel runs a copy of the machine.** Lean compiles matches and structural recursion to terms that the kernel takes many steps for: a match goes through `casesOn` and functions that take proofs, a recursion through `brecOn` and pairs of all smaller results. `kernel_copy` makes a copy with recursors only, and proves the equation of each function in it. `Machine.step` stays written as its authors want it.
+- **The copies are made once, for every host.** All but a few of the machine's functions do not ask which host they run with, so `Check.Kernel` has them, and a program's own `kernel_copy` adds the ones that call its host.
+- **What is not worth a copy is named** after `without`: what V8 computes with floating-point numbers, and the start of a month. The kernel needs gigabytes for the equations of their copies. The library `Check` has a limit of 3.5 GB (`lakefile.toml`), and a copy that reaches it is an error with the function's name, so that a change of the machine can not use up a machine's memory without a word.
+- **The program is a literal** (`literal_program`, spec 011 FR14), with the algorithms that the runs call lowered once.
 
 ## Measurements (Lean 4.37.1, `decide +kernel`)
 
 A toy register machine with binary tries for locals and heap: 0.8 ms per step with fuel recursion and instance-based arithmetic, 0.5 ms in plain style with `Nat.beq`, `Nat.div`, `Nat.mod` and `match`, 0.14 ms written on recursors. A comparison of two 23-character `String`s: 1.1 ms. A map operation over 300 `Nat` keys: binary trie 0.28 ms, `Std.TreeMap` 0.9 ms; `Std.HashMap` does not reduce.
+
+On main fa052a5, on one of three processors: `Check.Kernel` has 1,108 copies and takes 18 to 24 s and 1.9 GB; without V8's floating-point numbers on its list, it did not finish within 4.5 GB. The host of `Check.Tactic.Test.Explore` adds 31 copies, and its 90 theorems take 1.4 s. Of its 1.6 GB, 1.5 are what Lean's own library takes.
 
 The machine of `lean/Ecma/Machine/` with the exact model, in loops of one instruction and one jump: 0.2 ms for a jump, 0.3 to 1.2 ms for the other instructions, 50 to 250 KB of kernel cache a step. A store that is never matched open makes a chain of projections that every read walks again, which is quadratic: a run in the kernel matches the configuration open every few steps.
 

@@ -43,7 +43,7 @@ Explore the runs of a program in its scenario: every choice the scenario allows,
 | FR7 | `TODO modes_agree_on_examples` | unit |
 | FR8 | `theorem Check.trace_replays`; `TODO xtask counterexample-replay` | proof, integration |
 | FR9 | `TODO liveness_examples` | unit |
-| FR10 | `theorem Check.certificate_sound`; `theorem Check.Examples.Race.atomic_is_safe` and the other examples | proof |
+| FR10 | `theorem Check.certificate_sound`, `theorem Check.Covered.of_follows`; `theorem Check.Examples.Race.atomic_is_safe` and the other examples; `theorem Check.Tactic.Test.Explore.fewer_than_four_heads` (every run of a small program on the machine), `theorem copy_is_equal`, `copy_has_nothing_slow`, `copy_leaves_what_it_is_told` | proof, unit |
 | FR11 | `TODO parallel_equals_sequential` | unit |
 | FR12 | `TODO collision_bound_reported` | unit |
 | FR13 | `coverage_report`, `counts_of_a_pass`, `queue_counts` | unit |
