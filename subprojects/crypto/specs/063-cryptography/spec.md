@@ -151,6 +151,8 @@ Whether an implementation runs in constant time is observable only by timing, an
     tagSize : Nat
     encrypt : (nonce text aad : ByteArray) → Option ByteArray      -- the ciphertext, then the tag
     decrypt : (nonce text aad : ByteArray) → Option ByteArray
+    size_encrypt : encrypt nonce text aad = some sealed → sealed.size = text.size + tagSize
+    decrypt_encrypt : encrypt nonce text aad = some sealed → decrypt nonce sealed aad = some text
 
   structure Curve where …                    -- p256, p384, p521
   def Ecdh.derive (c : Curve) (d : Nat) (q : Point c) : Option ByteArray
@@ -182,7 +184,7 @@ Whether an implementation runs in constant time is observable only by timing, an
 | FR2 | `TODO suite crypto/cavp` (`aes*`, `gcm`, `kw`); `TODO suite crypto/wycheproof` (`aes`, `chacha20`); `TODO ocb_examples` (RFC 7253, A) | conformance, unit |
 | FR3 | `TODO suite crypto/wycheproof` (`ecdh`, `ecdsa`, `x25519`, `x448`, `ed25519`, `ed448`, `rsa`); `TODO suite crypto/cavp` (`ecdsa`, `rsa`, `ecccdh`); `TODO suite crypto/acvp` (`EDDSA`, `XECDH`, `RSA`) | conformance |
 | FR4 | `TODO suite crypto/x509` (`limbo`, `pkits`); `TODO certificate_paths_cases` | conformance, unit |
-| FR5 | `theorem Crypto.Test.Tables.md4_constants`; `theorem Crypto.Test.Tables.md5_constants`; `theorem Crypto.Test.Tables.sha256_constants`; `theorem Crypto.Test.Tables.sha512_constants`; `theorem Crypto.Test.Tables.sha2_initial_values`; `theorem Crypto.Test.Tables.sha512_t_initial_values`; `theorem Crypto.Test.Tables.round_constants`; `theorem Crypto.Test.Tables.rho_pi`; `theorem Crypto.Test.Aes.sbox_values`; `theorem Crypto.Aes.invCipher_cipher`; `TODO theorem Crypto.point_add_on_curve`; `TODO theorem Crypto.Ecdsa.verify_sign`; `TODO theorem Crypto.Rsa.decrypt_encrypt`; `TODO theorem Crypto.Der.read_write`; `TODO theorem Crypto.Prime.pocklington` | proof |
+| FR5 | `theorem Crypto.Test.Tables.md4_constants`; `theorem Crypto.Test.Tables.md5_constants`; `theorem Crypto.Test.Tables.sha256_constants`; `theorem Crypto.Test.Tables.sha512_constants`; `theorem Crypto.Test.Tables.sha2_initial_values`; `theorem Crypto.Test.Tables.sha512_t_initial_values`; `theorem Crypto.Test.Tables.round_constants`; `theorem Crypto.Test.Tables.rho_pi`; `theorem Crypto.Test.Aes.sbox_values`; `theorem Crypto.Aes.invCipher_cipher`; `theorem Crypto.Cbc.decryptPadded_encryptPadded`; `theorem Crypto.Ctr.apply_apply`; `theorem Crypto.Gcm.decrypt_encrypt`; `theorem Crypto.KeyWrap.unwrap_wrap`; `TODO theorem Crypto.point_add_on_curve`; `TODO theorem Crypto.Ecdsa.verify_sign`; `TODO theorem Crypto.Rsa.decrypt_encrypt`; `TODO theorem Crypto.Der.read_write`; `TODO theorem Crypto.Prime.pocklington` | proof |
 | FR6 | `every_file_of_a_suite_is_read_or_listed`; `only_the_right_answer_passes`; `groups_have_their_sections`; `TODO suite crypto/examples`; `TODO suite wpt/WebCryptoAPI` | conformance, unit |
 | FR7 | `TODO suite crypto/acvp` (`ML-KEM`, `ML-DSA`, `X-WING`); `TODO suite crypto/wycheproof` (`mlkem`, `mldsa`) | conformance |
 | FR8 | `TODO der_refuses_what_is_not_canonical` (a case for each rule of the list); `TODO theorem Crypto.Der.write_read` | unit, proof |
@@ -192,7 +194,7 @@ Whether an implementation runs in constant time is observable only by timing, an
 | FR12 | `TODO server_names_cases` (RFC 9525); `TODO suite crypto/x509` (`limbo` with revocation lists, `pkits`); `TODO timestamps_cases` | unit, conformance |
 | FR13 | `TODO suite crypto/examples` (RFC 9180, RFC 8291, RFC 3711, RFC 9001, RFC 9421, RFC 9605); `TODO suite crypto/wycheproof` (`hpke`); `TODO suite crypto/acvp` (`TLS`, `srtp`) | conformance |
 | FR14 | `TODO possible_results_are_recognized` (each operation, with results of its own and changed ones); `review: no function of the library draws a value` | unit, review |
-| FR15 | `aes_key_sizes`; `hkdf_limit`; `pbkdf2_limits`; `TODO each_limit_has_its_case` (a case just inside and one just outside of each row); `TODO suite crypto/wycheproof` (`invalid`) | unit, conformance |
+| FR15 | `aes_key_sizes`; `cbc_limits`; `padding_limits`; `ctr_limits`; `gcm_limits`; `keyWrap_limits`; `hkdf_limit`; `pbkdf2_limits`; `TODO each_limit_has_its_case` (a case just inside and one just outside of each row); `TODO suite crypto/wycheproof` (`invalid`) | unit, conformance |
 | FR16 | `TODO xtask differential chromium --crypto`; `TODO xtask differential firefox --crypto`; `TODO xtask differential webkit --crypto` | differential |
 | FR17 | `xtask deps` (nothing but Lean's own library is imported); `review: the signatures against this list, with each lane that uses one` | integration, review |
 | FR18 | `TODO every_registered_algorithm_is_known` | unit |

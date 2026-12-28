@@ -31,6 +31,9 @@ def ofNatBE (length n : Nat) : ByteArray := tabulate length fun i => (n >>> (8 *
 /-- The `length` bytes of a number, the first one the least significant. More than they have room for is left out. -/
 def ofNatLE (length n : Nat) : ByteArray := tabulate length fun i => (n >>> (8 * i)).toUInt8
 
+/-- A string of bytes and then the fewest zeros that make its length a multiple of `n`. -/
+def fillTo (n : Nat) (bytes : ByteArray) : ByteArray := bytes ++ zeros ((n - bytes.size % n) % n)
+
 /-! ## Sizes -/
 
 theorem size_go (f : Nat → UInt8) (n i : Nat) (bytes : ByteArray) : (tabulate.go f n i bytes).size = bytes.size + n := by
