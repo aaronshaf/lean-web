@@ -109,7 +109,7 @@ structure Host (M : Model) extends Environment M where
 | FR5 | `theorem Host.Ledger.effect_has_cause`; `TODO xtask effects --audit` (every environment function that reaches outside logs an effect; spec 052 FR2) | unit, integration |
 | FR6 | `theorem Host.causedBy_trans`, `theorem Host.Causes.causedBy_iff_isCausedBy`; `TODO cause_of_react_effect` (spec 053) | proof, unit |
 | FR7 | `choices_file_roundtrip`, `choices_file_refuses`; `TODO xtask replay-determinism` | unit, integration |
-| FR8 | `observation_serializer_roundtrip`, `reports_say_what_was_thrown` | unit |
+| FR8 | `observation_serializer_roundtrip`, `reports_say_what_was_thrown`, `a_dom_exception_is_reported_by_its_slots` | unit |
 | FR9 | `suite test262`; `theorem resolve_cases`, `theorem choices_of_the_test_host`, `theorem need_exact` | conformance, unit, proof |
 | FR10 | `theorem Ecma.Machine.host_only_through_op` | proof |
 

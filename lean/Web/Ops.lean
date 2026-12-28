@@ -411,15 +411,17 @@ def read (σ : M.Store) (key : Utf16) : (fuel : Nat) → Ref → Read M
     | _, _, _ => .unknown
 
 /-- An object that was thrown, for a report: its error class and its message, with what they are when an error has none
-(ECMA-262 §20.5.3.2, §20.5.3.3). Nothing of the page runs, so a report says where it does not know one. -/
+(ECMA-262 §20.5.3.2, §20.5.3.3). A DOMException has both in its slots (Web IDL §4.4), and getters give them. Nothing of the page runs,
+so a report says where it does not know one. -/
 def describeThrown (σ : M.Store) (o : Ref) : String × String :=
   let known (default : String) : Read M → String
     | .absent => default
     | .string s => text s
     | .unknown => "(not known: no String in a data property)"
-  match M.field σ o n%"ErrorData" with
-  | .absent => ("", "an object")
-  | _ => (known "Error" (read σ u%"name" 1000 o), known "" (read σ u%"message" 1000 o))
+  match M.field σ o n%"ErrorData", M.field σ o n%"name", M.field σ o n%"message" with
+  | .absent, _, _ => ("", "an object")
+  | _, .str name, .str message => (text name, text message)
+  | _, _, _ => (known "Error" (read σ u%"name" 1000 o), known "" (read σ u%"message" 1000 o))
 
 /-- The ledger with an error that nothing caught; `string` is the String of a thrown value that is no object. -/
 def reported (σ : M.Store) (l : Ledger) (step : Nat) (kind : ErrorKind) (string : M.Str) : Value M → Ledger

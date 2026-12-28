@@ -334,6 +334,15 @@ def typeError (name : Property M.toSorts) : Value M × M.Store :=
   let (error, σ) := M.alloc σ n%"ordinary object" [(n%"Prototype", .obj proto), (n%"ErrorData", .undefined)]
   (.obj error, M.setProp σ error (.str (M.strLit u%"message")) (.data (.str (M.strLit u%"bad")) true false true))
 
+/-- A *DOMException*: its name and its message are in slots, and getters of its prototype give them. -/
+def networkError : Value M × M.Store :=
+  let getter : Property M.toSorts := .accessor .undefined .undefined true true
+  let (proto, σ) := M.alloc M.empty n%"ordinary object" [(n%"Prototype", .null)]
+  let σ := M.setProp (M.setProp σ proto (.str (M.strLit u%"name")) getter) proto (.str (M.strLit u%"message")) getter
+  let (error, σ) := M.alloc σ n%"ordinary object" [(n%"Prototype", .obj proto), (n%"ErrorData", .undefined),
+    (n%"name", .str (M.strLit u%"NetworkError")), (n%"message", .str (M.strLit u%"no answer"))]
+  (.obj error, σ)
+
 /-- What the log has of an error, with its cause. -/
 def loggedErrors (kind : Name) (thrown : Value M × M.Store) (string : Utf16) : List (ErrorKind × String × String × CauseId) :=
   match logAnError kind thrown.1 (M.strLit string) 7 thrown.2 { ledger } with
@@ -349,6 +358,11 @@ theorem reports_say_what_was_thrown :
         [(.exception, "(not known: no String in a data property)", "bad", 1)] ∧
       loggedErrors n%"rejection" (.str (M.strLit u%"no"), M.empty) u%"no" = [(.rejection, "", "no", 1)] ∧
       loggedErrors n%"other" (.null, M.empty) u%"null" = [] := by decide +kernel
+
+/-- spec 014 FR8: a *DOMException* is reported by the name and the message in its slots, though its properties are getters, which a
+report does not run. -/
+theorem a_dom_exception_is_reported_by_its_slots :
+    loggedErrors n%"rejection" networkError u%"" = [(.rejection, "NetworkError", "no answer", 1)] := by decide +kernel
 
 /-! ## Garbage -/
 

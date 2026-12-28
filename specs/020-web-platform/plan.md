@@ -46,7 +46,7 @@ What the algorithms call and no standard gives steps for. A name with `#` is cal
 - **The clock** moves from one timer's time to the next, and may move on while a due timer has not fired: the standard lets an implementation wait longer. It stands still while a task runs. No order of tasks is lost by that, but a page that reads the time would see fewer values than in a browser, so an algorithm that gives the time to a page has to stop.
 - **Task sources.** A page has the queues of `State.sources`, and a task of another source stops the run.
 - **A request** whose method and URL no route of the server model names stays open: the report has to say so (spec 041 FR9).
-- **Errors that nothing caught** are reported with the class and the message that their data properties say. Where reading them would run code of the page, or they are no Strings, the report says that they are not known.
+- **Errors that nothing caught** are reported with the class and the message that their data properties say, or, for a `DOMException`, its slots. Where reading them would run code of the page, or they are no Strings, the report says that they are not known.
 - **Garbage** (spec 013 FR5) may be taken when a page asks a WeakRef for its target, and between two tasks once something is registered with a FinalizationRegistry.
 
 ## Not in M1
