@@ -2,11 +2,18 @@ sec-method-definitions-static-semantics-early-errors 1 e2 1=common 3=the 10=the
 sec-method-definitions-static-semantics-early-errors 2 e1 1=contains-elements 4=the
 sec-method-definitions-static-semantics-early-errors 2 e3 1=common 3=the 10=the
 sec-runtime-semantics-definemethod 1 returns 0=either
+sec-runtime-semantics-definemethod 2 6 5=bare
 sec-runtime-semantics-definemethod 2 9 1=the
 sec-runtime-semantics-methoddefinitionevaluation 1 returns 0=comma-or
+sec-runtime-semantics-methoddefinitionevaluation 2 1 5=bare
 sec-runtime-semantics-methoddefinitionevaluation 3 10 2=the
+sec-runtime-semantics-methoddefinitionevaluation 3 4 5=bare
+sec-runtime-semantics-methoddefinitionevaluation 4 4 5=bare
 sec-runtime-semantics-methoddefinitionevaluation 4 9 2=the
+sec-runtime-semantics-methoddefinitionevaluation 5 4 5=bare
+sec-runtime-semantics-methoddefinitionevaluation 6 4 5=bare
 sec-runtime-semantics-methoddefinitionevaluation 7 2 2=of
+sec-runtime-semantics-methoddefinitionevaluation 7 4 5=bare
 sec-static-semantics-hasdirectsuper 2 1 2=contains
 sec-static-semantics-hasdirectsuper 2 2 1=contains
 sec-static-semantics-hasdirectsuper 3 1 1=contains

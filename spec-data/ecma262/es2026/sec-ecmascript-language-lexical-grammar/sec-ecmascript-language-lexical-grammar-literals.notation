@@ -471,10 +471,10 @@ clause sec-static-semantics-sv
     return #toString(<0x0039 DIGIT NINE>)
 
   rule HexEscapeSequence :: `x` HexDigit HexDigit
-    return #toString(#toCodeUnit(MV of symbol |HexEscapeSequence|))
+    return #toString(#toCodeUnit(MV of this |HexEscapeSequence|))
 
   rule Hex4Digits :: HexDigit HexDigit HexDigit HexDigit
-    return #toString(#toCodeUnit(MV of symbol |Hex4Digits|))
+    return #toString(#toCodeUnit(MV of this |Hex4Digits|))
 
   rule UnicodeEscapeSequence :: `u{` CodePoint `}`
     return UTF16EncodeCodePoint(MV of |CodePoint|)

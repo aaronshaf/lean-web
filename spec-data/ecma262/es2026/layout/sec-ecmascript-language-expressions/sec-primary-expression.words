@@ -35,7 +35,7 @@ sec-static-semantics-propertynamelist 2 2 7=new
 sec-static-semantics-propertynamelist 3 1 2=the
 sec-static-semantics-propertynamelist 3 2 2=the
 sec-static-semantics-template-early-errors 1 e1 9=contains
-sec-static-semantics-template-early-errors 2 e1 1=words 6=the
+sec-static-semantics-template-early-errors 2 e1 1=words 6=the 8=bare
 sec-static-semantics-template-early-errors 3 e1 9=contains
 sec-static-semantics-template-early-errors 4 e1 9=contains
 sec-static-semantics-template-early-errors 5 e1 9=contains

@@ -57,7 +57,7 @@ clause sec-static-semantics-stringvalue
 
   rule IdentifierName :: IdentifierStart
   rule IdentifierName :: IdentifierName IdentifierPart
-    let idTextUnescaped = IdentifierCodePoints of |IdentifierName|
+    let idTextUnescaped = IdentifierCodePoints of this |IdentifierName|
     return CodePointsToString(idTextUnescaped)
 
   rule IdentifierReference : `yield`

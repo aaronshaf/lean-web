@@ -56,7 +56,7 @@ clause sec-runtime-semantics-instantiatearrowfunctionexpression
     if name is not present then set name = ""
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |ArrowFunction|)
+    let sourceText = #sourceText(this |ArrowFunction|)
     [step-arrowfunction-evaluation-functioncreate] let closure = OrdinaryFunctionCreate(%Function.prototype%, sourceText, |ArrowParameters|, |ConciseBody|, ~lexical-this~, env, privateEnv)
     perform SetFunctionName(closure, name)
     return closure
@@ -66,7 +66,7 @@ clause sec-arrow-function-definitions-runtime-semantics-evaluation
   rules Evaluation
 
   rule ArrowFunction : ArrowParameters `=>` ConciseBody
-    return InstantiateArrowFunctionExpression of symbol |ArrowFunction|
+    return InstantiateArrowFunctionExpression of this |ArrowFunction|
 
   rule ExpressionBody : AssignmentExpression
     let exprRef = ? Evaluation of |AssignmentExpression|

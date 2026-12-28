@@ -375,7 +375,7 @@ clause sec-static-semantics-template-early-errors
     error if not #hasParameter(~Tagged~) and Contains of |NoSubstitutionTemplate| with (symbol |NotEscapeSequence|) is true
 
   errors TemplateLiteral[Yield, Await, Tagged] : SubstitutionTemplate[?Yield, ?Await, ?Tagged]
-    error if #listLength(TemplateStrings of symbol |TemplateLiteral| with (false)) >= 2 ^ 32
+    error if #listLength(TemplateStrings of this |TemplateLiteral| with (false)) >= 2 ^ 32
 
   errors SubstitutionTemplate[Yield, Await, Tagged] : TemplateHead Expression[+In, ?Yield, ?Await] TemplateSpans[?Yield, ?Await, ?Tagged]
     error if not #hasParameter(~Tagged~) and Contains of |TemplateHead| with (symbol |NotEscapeSequence|) is true

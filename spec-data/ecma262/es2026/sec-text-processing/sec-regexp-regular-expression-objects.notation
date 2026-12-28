@@ -273,7 +273,7 @@ clause sec-patterns
 clause sec-patterns-static-semantics-early-errors
 
   errors Pattern :: Disjunction
-    error if CountLeftCapturingParensWithin(symbol |Pattern|) >= 2 ^ 32 - 1
+    error if CountLeftCapturingParensWithin(this |Pattern|) >= 2 ^ 32 - 1
     untranscribed
 
   errors QuantifierPrefix :: `{` DecimalDigits `,` DecimalDigits `}`
@@ -292,7 +292,7 @@ clause sec-patterns-static-semantics-early-errors
     error if #isEmpty(GroupSpecifiersThatMatch(|GroupName|))
 
   errors AtomEscape :: DecimalEscape
-    error if CapturingGroupNumber of |DecimalEscape| > CountLeftCapturingParensWithin(#enclosing(symbol |Pattern|, symbol |AtomEscape|))
+    error if CapturingGroupNumber of |DecimalEscape| > CountLeftCapturingParensWithin(#enclosing(symbol |Pattern|, this |AtomEscape|))
 
   errors NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents
     error if IsCharacterClass of |ClassAtom|^1 is true or IsCharacterClass of |ClassAtom|^2 is true

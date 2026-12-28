@@ -401,7 +401,7 @@ clause sec-for-in-and-for-of-statements-runtime-semantics-evaluation
   rule BindingIdentifier : Identifier
   rule BindingIdentifier : `yield`
   rule BindingIdentifier : `await`
-    let bindingId = StringValue of symbol |BindingIdentifier|
+    let bindingId = StringValue of this |BindingIdentifier|
     return ? ResolveBinding(bindingId)
 
 clause sec-enumerate-object-properties

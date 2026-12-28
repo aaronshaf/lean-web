@@ -61,28 +61,28 @@ clause sec-runtime-semantics-evaluatebody
   sdo EvaluateBody(functionObject: ECMAScript function object, argumentsList: List of language value): return | throw
 
   rule FunctionBody : FunctionStatementList
-    return ? EvaluateFunctionBody of symbol |FunctionBody| with (functionObject, argumentsList)
+    return ? EvaluateFunctionBody of this |FunctionBody| with (functionObject, argumentsList)
 
   rule ConciseBody : ExpressionBody
-    return ? EvaluateConciseBody of symbol |ConciseBody| with (functionObject, argumentsList)
+    return ? EvaluateConciseBody of this |ConciseBody| with (functionObject, argumentsList)
 
   rule GeneratorBody : FunctionBody
-    return ? EvaluateGeneratorBody of symbol |GeneratorBody| with (functionObject, argumentsList)
+    return ? EvaluateGeneratorBody of this |GeneratorBody| with (functionObject, argumentsList)
 
   rule AsyncGeneratorBody : FunctionBody
-    return ? EvaluateAsyncGeneratorBody of symbol |AsyncGeneratorBody| with (functionObject, argumentsList)
+    return ? EvaluateAsyncGeneratorBody of this |AsyncGeneratorBody| with (functionObject, argumentsList)
 
   rule AsyncFunctionBody : FunctionBody
-    return ? EvaluateAsyncFunctionBody of symbol |AsyncFunctionBody| with (functionObject, argumentsList)
+    return ? EvaluateAsyncFunctionBody of this |AsyncFunctionBody| with (functionObject, argumentsList)
 
   rule AsyncConciseBody : ExpressionBody
-    return ? EvaluateAsyncConciseBody of symbol |AsyncConciseBody| with (functionObject, argumentsList)
+    return ? EvaluateAsyncConciseBody of this |AsyncConciseBody| with (functionObject, argumentsList)
 
   rule Initializer : `=` AssignmentExpression
     assert #isEmpty(argumentsList)
     assert functionObject.[[ClassFieldInitializerName]] is not ~empty~
     if IsAnonymousFunctionDefinition(|AssignmentExpression|) is true then
-      let value = ? NamedEvaluation of symbol |Initializer| with (functionObject.[[ClassFieldInitializerName]])
+      let value = ? NamedEvaluation of this |Initializer| with (functionObject.[[ClassFieldInitializerName]])
     else
       let rhs = ? Evaluation of |AssignmentExpression|
       let value = ? GetValue(rhs)
@@ -90,7 +90,7 @@ clause sec-runtime-semantics-evaluatebody
 
   rule ClassStaticBlockBody : ClassStaticBlockStatementList
     assert #isEmpty(argumentsList)
-    return ? EvaluateClassStaticBlockBody of symbol |ClassStaticBlockBody| with (functionObject)
+    return ? EvaluateClassStaticBlockBody of this |ClassStaticBlockBody| with (functionObject)
 
 clause sec-ordinarycallevaluatebody
 

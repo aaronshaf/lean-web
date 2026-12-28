@@ -4,19 +4,19 @@ clause sec-runtime-semantics-instantiatefunctionobject
 
   rule FunctionDeclaration : `function` BindingIdentifier `(` FormalParameters `)` `{` FunctionBody `}`
   rule FunctionDeclaration : `function` `(` FormalParameters `)` `{` FunctionBody `}`
-    return InstantiateOrdinaryFunctionObject of symbol |FunctionDeclaration| with (env, privateEnv)
+    return InstantiateOrdinaryFunctionObject of this |FunctionDeclaration| with (env, privateEnv)
 
   rule GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
   rule GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
-    return InstantiateGeneratorFunctionObject of symbol |GeneratorDeclaration| with (env, privateEnv)
+    return InstantiateGeneratorFunctionObject of this |GeneratorDeclaration| with (env, privateEnv)
 
   rule AsyncGeneratorDeclaration : `async` `function` `*` BindingIdentifier `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
   rule AsyncGeneratorDeclaration : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
-    return InstantiateAsyncGeneratorFunctionObject of symbol |AsyncGeneratorDeclaration| with (env, privateEnv)
+    return InstantiateAsyncGeneratorFunctionObject of this |AsyncGeneratorDeclaration| with (env, privateEnv)
 
   rule AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
   rule AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
-    return InstantiateAsyncFunctionObject of symbol |AsyncFunctionDeclaration| with (env, privateEnv)
+    return InstantiateAsyncFunctionObject of this |AsyncFunctionDeclaration| with (env, privateEnv)
 
 clause sec-runtime-semantics-bindinginitialization
 

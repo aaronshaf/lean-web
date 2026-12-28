@@ -327,6 +327,8 @@ thisNode
   this phrase {phrase}
 @thisnode($n)
   this |$n|
+  |$n| {bare, unread}
+  the |$n| {the, unread}
 @child($n, )
   |$n|
   the |$n| {the}
@@ -611,6 +613,7 @@ $a ^ $b
   the |$n| that is covered by $x
 #childOf(symbol |$n|, $x)
   the |$n| of $x
+  |$n| {bare, unread}
 #itemsIn(symbol |$n|, $x)
   the List of |$n| items in $x, in source text order
 #enclosing(symbol |$n|, $x)

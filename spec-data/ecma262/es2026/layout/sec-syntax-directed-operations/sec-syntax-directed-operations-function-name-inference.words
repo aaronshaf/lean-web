@@ -1,2 +1,9 @@
 sec-isanonymousfunctiondefinition 1 p1 5=an 7=an 9=an
 sec-runtime-semantics-namedevaluation 1 returns 0=either
+sec-runtime-semantics-namedevaluation 4 1 3=bare
+sec-runtime-semantics-namedevaluation 5 1 3=bare
+sec-runtime-semantics-namedevaluation 6 1 3=bare
+sec-runtime-semantics-namedevaluation 7 1 3=bare
+sec-runtime-semantics-namedevaluation 8 1 3=bare
+sec-runtime-semantics-namedevaluation 9 1 3=bare
+sec-runtime-semantics-namedevaluation 10 1 5=bare

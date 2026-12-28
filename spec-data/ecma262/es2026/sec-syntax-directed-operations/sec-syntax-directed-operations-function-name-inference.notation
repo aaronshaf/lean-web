@@ -156,24 +156,24 @@ clause sec-runtime-semantics-namedevaluation
     return ? NamedEvaluation of |Expression| with (name)
 
   rule FunctionExpression : `function` `(` FormalParameters `)` `{` FunctionBody `}`
-    return InstantiateOrdinaryFunctionExpression of symbol |FunctionExpression| with (name)
+    return InstantiateOrdinaryFunctionExpression of this |FunctionExpression| with (name)
 
   rule GeneratorExpression : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
-    return InstantiateGeneratorFunctionExpression of symbol |GeneratorExpression| with (name)
+    return InstantiateGeneratorFunctionExpression of this |GeneratorExpression| with (name)
 
   rule AsyncGeneratorExpression : `async` `function` `*` `(` FormalParameters `)` `{` AsyncGeneratorBody `}`
-    return InstantiateAsyncGeneratorFunctionExpression of symbol |AsyncGeneratorExpression| with (name)
+    return InstantiateAsyncGeneratorFunctionExpression of this |AsyncGeneratorExpression| with (name)
 
   rule AsyncFunctionExpression : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
-    return InstantiateAsyncFunctionExpression of symbol |AsyncFunctionExpression| with (name)
+    return InstantiateAsyncFunctionExpression of this |AsyncFunctionExpression| with (name)
 
   rule ArrowFunction : ArrowParameters `=>` ConciseBody
-    return InstantiateArrowFunctionExpression of symbol |ArrowFunction| with (name)
+    return InstantiateArrowFunctionExpression of this |ArrowFunction| with (name)
 
   rule AsyncArrowFunction : `async` AsyncArrowBindingIdentifier `=>` AsyncConciseBody
   rule AsyncArrowFunction : CoverCallExpressionAndAsyncArrowHead `=>` AsyncConciseBody
-    return InstantiateAsyncArrowFunctionExpression of symbol |AsyncArrowFunction| with (name)
+    return InstantiateAsyncArrowFunctionExpression of this |AsyncArrowFunction| with (name)
 
   rule ClassExpression : `class` ClassTail
-    let sourceText = #sourceText(symbol |ClassExpression|)
+    let sourceText = #sourceText(this |ClassExpression|)
     return ? ClassDefinitionEvaluation of |ClassTail| with (undefined, name, sourceText)

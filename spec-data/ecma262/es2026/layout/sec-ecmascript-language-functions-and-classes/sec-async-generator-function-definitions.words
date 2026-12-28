@@ -1,3 +1,4 @@
+sec-async-generator-function-definitions-static-semantics-early-errors 1 e1 4=bare
 sec-async-generator-function-definitions-static-semantics-early-errors 1 e2 2=contains
 sec-async-generator-function-definitions-static-semantics-early-errors 1 e3 2=contains
 sec-async-generator-function-definitions-static-semantics-early-errors 1 e5 1=common 3=the 10=the
@@ -9,6 +10,11 @@ sec-async-generator-function-definitions-static-semantics-early-errors 2 e6 2=co
 sec-async-generator-function-definitions-static-semantics-early-errors 2 e7 2=contains
 sec-async-generator-function-definitions-static-semantics-early-errors 2 e8 2=contains
 sec-async-generator-function-definitions-static-semantics-early-errors 2 e9 2=contains
+sec-asyncgenerator-definitions-evaluation 2 1 3=bare
 sec-runtime-semantics-instantiateasyncgeneratorfunctionexpression 2 2 2=of
+sec-runtime-semantics-instantiateasyncgeneratorfunctionexpression 2 4 5=bare
 sec-runtime-semantics-instantiateasyncgeneratorfunctionexpression 3 2 3=the
+sec-runtime-semantics-instantiateasyncgeneratorfunctionexpression 3 7 5=bare
 sec-runtime-semantics-instantiateasyncgeneratorfunctionobject 2 1 2=the
+sec-runtime-semantics-instantiateasyncgeneratorfunctionobject 2 2 5=bare
+sec-runtime-semantics-instantiateasyncgeneratorfunctionobject 3 1 5=bare

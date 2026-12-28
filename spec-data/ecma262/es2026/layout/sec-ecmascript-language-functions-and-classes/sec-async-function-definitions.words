@@ -1,3 +1,5 @@
+sec-async-function-definitions-runtime-semantics-evaluation 2 1 3=bare
+sec-async-function-definitions-static-semantics-early-errors 1 e2 4=bare
 sec-async-function-definitions-static-semantics-early-errors 1 e3 2=contains
 sec-async-function-definitions-static-semantics-early-errors 1 e4 1=common 3=the 10=the
 sec-async-function-definitions-static-semantics-early-errors 2 e2 2=contains
@@ -8,6 +10,10 @@ sec-async-function-definitions-static-semantics-early-errors 2 e7 2=contains
 sec-async-function-definitions-static-semantics-early-errors 2 e8 2=contains
 sec-async-function-definitions-static-semantics-early-errors 2 e9 2=contains
 sec-runtime-semantics-instantiateasyncfunctionexpression 2 2 2=of
+sec-runtime-semantics-instantiateasyncfunctionexpression 2 4 5=bare
 sec-runtime-semantics-instantiateasyncfunctionexpression 3 2 3=the
 sec-runtime-semantics-instantiateasyncfunctionexpression 3 3 2=of
+sec-runtime-semantics-instantiateasyncfunctionexpression 3 7 5=bare
 sec-runtime-semantics-instantiateasyncfunctionobject 2 1 2=the
+sec-runtime-semantics-instantiateasyncfunctionobject 2 2 5=bare
+sec-runtime-semantics-instantiateasyncfunctionobject 3 1 5=bare

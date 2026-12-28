@@ -1,4 +1,6 @@
+sec-class-definitions-runtime-semantics-evaluation 3 1 5=bare
 sec-class-definitions-runtime-semantics-evaluation 4 1 2=the
+sec-class-definitions-runtime-semantics-evaluation 4 2 5=bare
 sec-class-definitions-runtime-semantics-evaluation 5 1 2=the
 sec-class-definitions-runtime-semantics-evaluation 5 5 2=private-name
 sec-class-definitions-static-semantics-early-errors 1 e1 0=algorithm
@@ -17,6 +19,8 @@ sec-class-definitions-static-semantics-early-errors 9 e7 2=contains
 sec-class-definitions-static-semantics-early-errors 9 e8 2=contains
 sec-runtime-semantics-bindingclassdeclarationevaluation 1 returns 0=either
 sec-runtime-semantics-bindingclassdeclarationevaluation 2 1 2=the
+sec-runtime-semantics-bindingclassdeclarationevaluation 2 2 5=bare
+sec-runtime-semantics-bindingclassdeclarationevaluation 3 1 5=bare
 sec-runtime-semantics-classdefinitionevaluation 1 returns 0=either
 sec-runtime-semantics-classdefinitionevaluation 2 1 2=of
 sec-runtime-semantics-classdefinitionevaluation 2 11 3=the
@@ -41,7 +45,7 @@ sec-static-semantics-allprivateidentifiersvalid 2 1 4=the
 sec-static-semantics-allprivateidentifiersvalid 3 1 4=the
 sec-static-semantics-allprivateidentifiersvalid 4 1 4=the
 sec-static-semantics-allprivateidentifiersvalid 5 1 4=the
-sec-static-semantics-allprivateidentifiersvalid 6 1 7=the
+sec-static-semantics-allprivateidentifiersvalid 6 1 7=the 9=bare
 sec-static-semantics-allprivateidentifiersvalid 7 1 4=the
 sec-static-semantics-classelementevaluation 1 returns 0=comma-or
 sec-static-semantics-classelementevaluation 4 1 1=the

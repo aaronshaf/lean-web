@@ -36,6 +36,7 @@ sec-static-semantics-boundnames 31 1 1=the
 sec-static-semantics-boundnames 33 1 1=the
 sec-static-semantics-boundnames 35 1 1=the
 sec-static-semantics-boundnames 37 1 1=the
+sec-static-semantics-boundnames 39 1 7=bare
 sec-static-semantics-boundnames 39 2 1=the
 sec-static-semantics-boundnames 40 1 1=the
 sec-static-semantics-boundnames 41 1 1=new
@@ -57,7 +58,7 @@ sec-static-semantics-boundnames 51 2 1=include-element
 sec-static-semantics-lexicallydeclarednames 2 1 1=new
 sec-static-semantics-lexicallydeclarednames 3 1 2=the
 sec-static-semantics-lexicallydeclarednames 3 2 2=the
-sec-static-semantics-lexicallydeclarednames 4 1 8=the
+sec-static-semantics-lexicallydeclarednames 4 1 8=the 10=bare
 sec-static-semantics-lexicallydeclarednames 4 2 1=new
 sec-static-semantics-lexicallydeclarednames 5 1 1=the
 sec-static-semantics-lexicallydeclarednames 6 1 1=new
@@ -91,7 +92,7 @@ sec-static-semantics-lexicallydeclarednames 24 2 1=the
 sec-static-semantics-lexicallydeclarednames 25 1 1=the
 sec-static-semantics-lexicallyscopeddeclarations 2 1 2=the
 sec-static-semantics-lexicallyscopeddeclarations 2 2 2=the
-sec-static-semantics-lexicallyscopeddeclarations 3 1 8=the
+sec-static-semantics-lexicallyscopeddeclarations 3 1 8=the 10=bare
 sec-static-semantics-lexicallyscopeddeclarations 3 2 1=new
 sec-static-semantics-lexicallyscopeddeclarations 4 1 1=sole 3=the
 sec-static-semantics-lexicallyscopeddeclarations 5 1 1=new
@@ -136,7 +137,7 @@ sec-static-semantics-toplevellexicallyscopeddeclarations 3 1 1=new
 sec-static-semantics-toplevellexicallyscopeddeclarations 4 1.1 1=new
 sec-static-semantics-toplevelvardeclarednames 2 1 2=the
 sec-static-semantics-toplevelvardeclarednames 2 2 2=the
-sec-static-semantics-toplevelvardeclarednames 3 1.1 1=the
+sec-static-semantics-toplevelvardeclarednames 3 1.1 1=the 3=bare
 sec-static-semantics-toplevelvardeclarednames 3 2 1=new
 sec-static-semantics-toplevelvardeclarednames 4 1 8=the
 sec-static-semantics-toplevelvardeclarednames 4 2 1=the
@@ -148,7 +149,7 @@ sec-static-semantics-toplevelvarscopeddeclarations 2 1 2=the
 sec-static-semantics-toplevelvarscopeddeclarations 2 2 2=the
 sec-static-semantics-toplevelvarscopeddeclarations 3 1 8=the
 sec-static-semantics-toplevelvarscopeddeclarations 3 2 1=the
-sec-static-semantics-toplevelvarscopeddeclarations 4 1.1 2=the
+sec-static-semantics-toplevelvarscopeddeclarations 4 1.1 2=the 4=bare
 sec-static-semantics-toplevelvarscopeddeclarations 4 2 1=new
 sec-static-semantics-toplevelvarscopeddeclarations 5 1 1=the
 sec-static-semantics-toplevelvarscopeddeclarations 6 1 8=the
@@ -261,5 +262,5 @@ sec-static-semantics-varscopeddeclarations 38 1 1=new
 sec-static-semantics-varscopeddeclarations 39 1 2=the
 sec-static-semantics-varscopeddeclarations 39 2 2=the
 sec-static-semantics-varscopeddeclarations 40 1 1=new
-sec-static-semantics-varscopeddeclarations 41 1 1=short 8=the
+sec-static-semantics-varscopeddeclarations 41 1 1=short 8=the 10=bare
 sec-static-semantics-varscopeddeclarations 41 2 1=new

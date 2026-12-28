@@ -57,7 +57,7 @@ sec-static-semantics-exportentries 2 1 1=new
 sec-static-semantics-exportentries 3 1 2=the
 sec-static-semantics-exportentries 3 2 2=the
 sec-static-semantics-exportentries 4 1 1=new
-sec-static-semantics-exportentries 5 1 2=sole 5=the
+sec-static-semantics-exportentries 5 1 2=sole 5=the 7=bare
 sec-static-semantics-exportentries 5 2 1=the
 sec-static-semantics-exportentries 6 1 1=the
 sec-static-semantics-exportentries 7 1 2=new
@@ -88,7 +88,7 @@ sec-static-semantics-importentries 2 1 1=new
 sec-static-semantics-importentries 3 1 2=the
 sec-static-semantics-importentries 3 2 2=the
 sec-static-semantics-importentries 4 1 1=new
-sec-static-semantics-importentries 5 1 2=sole 5=the
+sec-static-semantics-importentries 5 1 2=sole 5=the 7=bare
 sec-static-semantics-importentries 5 2 1=the
 sec-static-semantics-importentries 6 1 1=new
 sec-static-semantics-importentriesformodule 2 1 2=the

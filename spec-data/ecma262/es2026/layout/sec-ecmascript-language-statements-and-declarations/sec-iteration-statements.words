@@ -7,7 +7,7 @@ sec-createforiniterator 1 5 5=new
 sec-createperiterationenvironment 1 1 1=any-elements
 sec-createperiterationenvironment 1 returns 0=either
 sec-enumerate-object-properties 1 1 0=enumerate
-sec-for-in-and-for-of-statements-runtime-semantics-evaluation 2 1 2=the
+sec-for-in-and-for-of-statements-runtime-semantics-evaluation 2 1 2=the 4=bare
 sec-for-in-and-for-of-statements-static-semantics-early-errors 2 e1 7=bare-an 9=bare-an
 sec-for-in-and-for-of-statements-static-semantics-early-errors 2 e2 8=bare-an 10=bare-an 14=the
 sec-for-in-and-for-of-statements-static-semantics-early-errors 3 e1 2=the

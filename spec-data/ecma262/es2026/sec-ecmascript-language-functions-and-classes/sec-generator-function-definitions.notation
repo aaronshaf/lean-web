@@ -22,7 +22,7 @@ clause sec-generator-function-definitions
 clause sec-generator-function-definitions-static-semantics-early-errors
 
   errors GeneratorMethod : `*` ClassElementName `(` UniqueFormalParameters `)` `{` GeneratorBody `}`
-    error if HasDirectSuper of symbol |GeneratorMethod| is true
+    error if HasDirectSuper of this |GeneratorMethod| is true
     error if Contains of |UniqueFormalParameters| with (symbol |YieldExpression|) is true
     error if FunctionBodyContainsUseStrict of |GeneratorBody| is true and IsSimpleParameterList of |UniqueFormalParameters| is false
     error if some name in BoundNames of |UniqueFormalParameters| satisfies (LexicallyDeclaredNames of |GeneratorBody| contains name)
@@ -58,7 +58,7 @@ clause sec-runtime-semantics-instantiategeneratorfunctionobject
 
   rule GeneratorDeclaration : `function` `*` BindingIdentifier `(` FormalParameters `)` `{` GeneratorBody `}`
     let name = StringValue of |BindingIdentifier|
-    let sourceText = #sourceText(symbol |GeneratorDeclaration|)
+    let sourceText = #sourceText(this |GeneratorDeclaration|)
     let F = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |FormalParameters|, |GeneratorBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(F, name)
     let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
@@ -66,7 +66,7 @@ clause sec-runtime-semantics-instantiategeneratorfunctionobject
     return F
 
   rule GeneratorDeclaration : `function` `*` `(` FormalParameters `)` `{` GeneratorBody `}`
-    let sourceText = #sourceText(symbol |GeneratorDeclaration|)
+    let sourceText = #sourceText(this |GeneratorDeclaration|)
     let F = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |FormalParameters|, |GeneratorBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(F, "default")
     let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
@@ -81,7 +81,7 @@ clause sec-runtime-semantics-instantiategeneratorfunctionexpression
     if name is not present then set name = ""
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |GeneratorExpression|)
+    let sourceText = #sourceText(this |GeneratorExpression|)
     let closure = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |FormalParameters|, |GeneratorBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(closure, name)
     let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
@@ -95,7 +95,7 @@ clause sec-runtime-semantics-instantiategeneratorfunctionexpression
     let funcEnv = NewDeclarativeEnvironment(outerEnv)
     perform ! funcEnv.CreateImmutableBinding(name, false)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |GeneratorExpression|)
+    let sourceText = #sourceText(this |GeneratorExpression|)
     let closure = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |FormalParameters|, |GeneratorBody|, ~non-lexical-this~, funcEnv, privateEnv)
     perform SetFunctionName(closure, name)
     let prototype = OrdinaryObjectCreate(%GeneratorPrototype%)
@@ -108,7 +108,7 @@ clause sec-generator-function-definitions-runtime-semantics-evaluation
   rules Evaluation
 
   rule GeneratorExpression : `function` `*` BindingIdentifier? `(` FormalParameters `)` `{` GeneratorBody `}`
-    return InstantiateGeneratorFunctionExpression of symbol |GeneratorExpression|
+    return InstantiateGeneratorFunctionExpression of this |GeneratorExpression|
 
   rule YieldExpression : `yield`
     return ? Yield(undefined)

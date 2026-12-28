@@ -10,8 +10,9 @@ sec-patterns-static-semantics-character-value 10 2 2=the
 sec-patterns-static-semantics-character-value 11 1 1=the
 sec-patterns-static-semantics-character-value 12 1 1=the
 sec-patterns-static-semantics-character-value 13 1 1=the
+sec-patterns-static-semantics-early-errors 1 e1 6=bare
 sec-patterns-static-semantics-early-errors 2 e1 1=words 3=the 9=the
-sec-patterns-static-semantics-early-errors 6 e1 1=words 3=the
+sec-patterns-static-semantics-early-errors 6 e1 1=words 3=the 17=bare
 sec-patterns-static-semantics-early-errors 7 e2 19=words 21=the 27=the
 sec-patterns-static-semantics-early-errors 8 e2 19=words 21=the 27=the
 sec-patterns-static-semantics-early-errors 15 e1 4=the

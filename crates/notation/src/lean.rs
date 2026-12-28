@@ -202,6 +202,19 @@ fn field_name(text: &str) -> Code {
     name(text.strip_prefix('%').and_then(|t| t.strip_suffix('%')).unwrap_or(text))
 }
 
+/// The primitives that take a grammar symbol.
+const ON_SYMBOLS: &[&str] = &[
+    "childOf",
+    "closest",
+    "codePointCountExcluding",
+    "covered",
+    "emptyNode",
+    "enclosing",
+    "itemsIn",
+    "longestPrefix",
+    "parse",
+];
+
 /// A value written out, when the term is one.
 pub fn literal(term: &Term) -> Result<Option<Code>> {
     let Term::Node(head, parts) = term else { return Ok(None) };
@@ -405,6 +418,18 @@ impl Writer<'_> {
         let text = |i: usize| parts[i].text();
         let expr = |i: usize| self.expr(&parts[i]);
         let exprs = |i: usize| each(&parts[i], |t| self.expr(t));
+        // A grammar symbol is no Parse Node: `|X|` there would be a part that was not found.
+        let symbols = parts.iter().chain(parts.last().map_or(&[][..], |args| args.parts()));
+        let takes_symbols = match *head {
+            "sdo" => text(0) == "Contains",
+            "call" => text(0) == "ParseText",
+            "prim" => ON_SYMBOLS.contains(&text(0)),
+            "find" | "list" | "record" => true,
+            _ => false,
+        };
+        if !takes_symbols && let Some(symbol) = symbols.into_iter().find(|t| t.is("symbol")) {
+            bail!("|{}| is no part of the rule's production: {term:?}", symbol.parts()[0].text());
+        }
         Ok(match *head {
             "var" => apply(".var", vec![name(text(0))]),
             "this" => atom(".thisValue"),

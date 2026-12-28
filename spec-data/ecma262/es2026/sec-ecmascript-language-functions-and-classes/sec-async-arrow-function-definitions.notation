@@ -62,7 +62,7 @@ clause sec-runtime-semantics-instantiateasyncarrowfunctionexpression
     if name is not present then set name = ""
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |AsyncArrowFunction|)
+    let sourceText = #sourceText(this |AsyncArrowFunction|)
     let parameters = |AsyncArrowBindingIdentifier|
     let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, parameters, |AsyncConciseBody|, ~lexical-this~, env, privateEnv)
     perform SetFunctionName(closure, name)
@@ -72,7 +72,7 @@ clause sec-runtime-semantics-instantiateasyncarrowfunctionexpression
     if name is not present then set name = ""
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |AsyncArrowFunction|)
+    let sourceText = #sourceText(this |AsyncArrowFunction|)
     let head = #covered(symbol |AsyncArrowHead|, |CoverCallExpressionAndAsyncArrowHead|)
     let parameters = #childOf(symbol |ArrowFormalParameters|, head)
     let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, parameters, |AsyncConciseBody|, ~lexical-this~, env, privateEnv)
@@ -85,4 +85,4 @@ clause sec-async-arrow-function-definitions-runtime-semantics-evaluation
 
   rule AsyncArrowFunction : `async` AsyncArrowBindingIdentifier `=>` AsyncConciseBody
   rule AsyncArrowFunction : CoverCallExpressionAndAsyncArrowHead `=>` AsyncConciseBody
-    return InstantiateAsyncArrowFunctionExpression of symbol |AsyncArrowFunction|
+    return InstantiateAsyncArrowFunctionExpression of this |AsyncArrowFunction|

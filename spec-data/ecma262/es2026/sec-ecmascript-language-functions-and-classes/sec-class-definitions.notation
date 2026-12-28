@@ -200,7 +200,7 @@ clause sec-static-semantics-allprivateidentifiersvalid
     return false
 
   rule ClassBody : ClassElementList
-    let newNames = #listConcat(names, PrivateBoundIdentifiers of symbol |ClassBody|)
+    let newNames = #listConcat(names, PrivateBoundIdentifiers of this |ClassBody|)
     return AllPrivateIdentifiersValid of |ClassElementList| with (newNames)
 
   rule RelationalExpression : PrivateIdentifier `in` ShiftExpression
@@ -454,14 +454,14 @@ clause sec-runtime-semantics-bindingclassdeclarationevaluation
 
   rule ClassDeclaration : `class` BindingIdentifier ClassTail
     let className = StringValue of |BindingIdentifier|
-    let sourceText = #sourceText(symbol |ClassDeclaration|)
+    let sourceText = #sourceText(this |ClassDeclaration|)
     let value = ? ClassDefinitionEvaluation of |ClassTail| with (className, className, sourceText)
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     perform ? InitializeBoundName(className, value, env)
     return value
 
   rule ClassDeclaration : `class` ClassTail
-    let sourceText = #sourceText(symbol |ClassDeclaration|)
+    let sourceText = #sourceText(this |ClassDeclaration|)
     return ? ClassDefinitionEvaluation of |ClassTail| with (undefined, "default", sourceText)
 
 clause sec-class-definitions-runtime-semantics-evaluation
@@ -473,12 +473,12 @@ clause sec-class-definitions-runtime-semantics-evaluation
     return ~empty~
 
   rule ClassExpression : `class` ClassTail
-    let sourceText = #sourceText(symbol |ClassExpression|)
+    let sourceText = #sourceText(this |ClassExpression|)
     return ? ClassDefinitionEvaluation of |ClassTail| with (undefined, "", sourceText)
 
   rule ClassExpression : `class` BindingIdentifier ClassTail
     let className = StringValue of |BindingIdentifier|
-    let sourceText = #sourceText(symbol |ClassExpression|)
+    let sourceText = #sourceText(this |ClassExpression|)
     return ? ClassDefinitionEvaluation of |ClassTail| with (className, className, sourceText)
 
   rule ClassElementName : PrivateIdentifier

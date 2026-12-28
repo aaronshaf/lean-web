@@ -76,7 +76,7 @@ clause sec-runtime-semantics-definemethod
       let prototype = functionPrototype
     else
       let prototype = %Function.prototype%
-    let sourceText = #sourceText(symbol |MethodDefinition|)
+    let sourceText = #sourceText(this |MethodDefinition|)
     let closure = OrdinaryFunctionCreate(prototype, sourceText, |UniqueFormalParameters|, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform MakeMethod(closure, object)
     return Record { [[Key]]: propKey, [[Closure]]: closure }
@@ -86,7 +86,7 @@ clause sec-runtime-semantics-methoddefinitionevaluation
   sdo MethodDefinitionEvaluation(object: Object, enumerable: Boolean): normal(PrivateElement | ~unused~) | abrupt
 
   rule MethodDefinition : ClassElementName `(` UniqueFormalParameters `)` `{` FunctionBody `}`
-    let methodDef = ? DefineMethod of symbol |MethodDefinition| with (object)
+    let methodDef = ? DefineMethod of this |MethodDefinition| with (object)
     perform SetFunctionName(methodDef.[[Closure]], methodDef.[[Key]])
     return ? DefineMethodProperty(object, methodDef.[[Key]], methodDef.[[Closure]], enumerable)
 
@@ -94,7 +94,7 @@ clause sec-runtime-semantics-methoddefinitionevaluation
     let propKey = ? Evaluation of |ClassElementName|
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |MethodDefinition|)
+    let sourceText = #sourceText(this |MethodDefinition|)
     let formalParameterList = #emptyNode(symbol |FormalParameters|)
     let closure = OrdinaryFunctionCreate(%Function.prototype%, sourceText, formalParameterList, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform MakeMethod(closure, object)
@@ -109,7 +109,7 @@ clause sec-runtime-semantics-methoddefinitionevaluation
     let propKey = ? Evaluation of |ClassElementName|
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |MethodDefinition|)
+    let sourceText = #sourceText(this |MethodDefinition|)
     let closure = OrdinaryFunctionCreate(%Function.prototype%, sourceText, |PropertySetParameterList|, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform MakeMethod(closure, object)
     perform SetFunctionName(closure, propKey, "set")
@@ -123,7 +123,7 @@ clause sec-runtime-semantics-methoddefinitionevaluation
     let propKey = ? Evaluation of |ClassElementName|
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |GeneratorMethod|)
+    let sourceText = #sourceText(this |GeneratorMethod|)
     let closure = OrdinaryFunctionCreate(%GeneratorFunction.prototype%, sourceText, |UniqueFormalParameters|, |GeneratorBody|, ~non-lexical-this~, env, privateEnv)
     perform MakeMethod(closure, object)
     perform SetFunctionName(closure, propKey)
@@ -135,7 +135,7 @@ clause sec-runtime-semantics-methoddefinitionevaluation
     let propKey = ? Evaluation of |ClassElementName|
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |AsyncGeneratorMethod|)
+    let sourceText = #sourceText(this |AsyncGeneratorMethod|)
     let closure = OrdinaryFunctionCreate(%AsyncGeneratorFunction.prototype%, sourceText, |UniqueFormalParameters|, |AsyncGeneratorBody|, ~non-lexical-this~, env, privateEnv)
     perform MakeMethod(closure, object)
     perform SetFunctionName(closure, propKey)
@@ -147,7 +147,7 @@ clause sec-runtime-semantics-methoddefinitionevaluation
     let propKey = ? Evaluation of |ClassElementName|
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |AsyncMethod|)
+    let sourceText = #sourceText(this |AsyncMethod|)
     let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |UniqueFormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform MakeMethod(closure, object)
     perform SetFunctionName(closure, propKey)

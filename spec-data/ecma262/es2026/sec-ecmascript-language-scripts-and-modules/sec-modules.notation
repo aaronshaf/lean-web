@@ -410,7 +410,7 @@ clause sec-static-semantics-importentries
     return « »
 
   rule ImportDeclaration : `import` ImportClause FromClause WithClause? `;`
-    let module = #first(ModuleRequests of symbol |ImportDeclaration|)
+    let module = #first(ModuleRequests of this |ImportDeclaration|)
     return ImportEntriesForModule of |ImportClause| with (module)
 
   rule ImportDeclaration : `import` ModuleSpecifier WithClause? `;`
@@ -632,7 +632,7 @@ clause sec-static-semantics-exportentries
     return « »
 
   rule ExportDeclaration : `export` ExportFromClause FromClause WithClause? `;`
-    let module = #first(ModuleRequests of symbol |ExportDeclaration|)
+    let module = #first(ModuleRequests of this |ExportDeclaration|)
     return ExportEntriesForModule of |ExportFromClause| with (module)
 
   rule ExportDeclaration : `export` NamedExports `;`

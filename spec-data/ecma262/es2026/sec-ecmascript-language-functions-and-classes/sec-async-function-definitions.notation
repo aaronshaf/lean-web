@@ -21,7 +21,7 @@ clause sec-async-function-definitions-static-semantics-early-errors
 
   errors AsyncMethod : `async` ClassElementName `(` UniqueFormalParameters `)` `{` AsyncFunctionBody `}`
     error if FunctionBodyContainsUseStrict of |AsyncFunctionBody| is true and IsSimpleParameterList of |UniqueFormalParameters| is false
-    error if HasDirectSuper of symbol |AsyncMethod| is true
+    error if HasDirectSuper of this |AsyncMethod| is true
     error if Contains of |UniqueFormalParameters| with (symbol |AwaitExpression|) is true
     error if some name in BoundNames of |UniqueFormalParameters| satisfies (LexicallyDeclaredNames of |AsyncFunctionBody| contains name)
 
@@ -44,13 +44,13 @@ clause sec-runtime-semantics-instantiateasyncfunctionobject
 
   rule AsyncFunctionDeclaration : `async` `function` BindingIdentifier `(` FormalParameters `)` `{` AsyncFunctionBody `}`
     let name = StringValue of |BindingIdentifier|
-    let sourceText = #sourceText(symbol |AsyncFunctionDeclaration|)
+    let sourceText = #sourceText(this |AsyncFunctionDeclaration|)
     let F = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |FormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(F, name)
     return F
 
   rule AsyncFunctionDeclaration : `async` `function` `(` FormalParameters `)` `{` AsyncFunctionBody `}`
-    let sourceText = #sourceText(symbol |AsyncFunctionDeclaration|)
+    let sourceText = #sourceText(this |AsyncFunctionDeclaration|)
     let F = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |FormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(F, "default")
     return F
@@ -63,7 +63,7 @@ clause sec-runtime-semantics-instantiateasyncfunctionexpression
     if name is not present then set name = ""
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |AsyncFunctionExpression|)
+    let sourceText = #sourceText(this |AsyncFunctionExpression|)
     let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |FormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(closure, name)
     return closure
@@ -75,7 +75,7 @@ clause sec-runtime-semantics-instantiateasyncfunctionexpression
     let funcEnv = NewDeclarativeEnvironment(outerEnv)
     perform ! funcEnv.CreateImmutableBinding(name, false)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |AsyncFunctionExpression|)
+    let sourceText = #sourceText(this |AsyncFunctionExpression|)
     let closure = OrdinaryFunctionCreate(%AsyncFunction.prototype%, sourceText, |FormalParameters|, |AsyncFunctionBody|, ~non-lexical-this~, funcEnv, privateEnv)
     perform SetFunctionName(closure, name)
     perform ! funcEnv.InitializeBinding(name, closure)
@@ -99,7 +99,7 @@ clause sec-async-function-definitions-runtime-semantics-evaluation
   rules Evaluation
 
   rule AsyncFunctionExpression : `async` `function` BindingIdentifier? `(` FormalParameters `)` `{` AsyncFunctionBody `}`
-    return InstantiateAsyncFunctionExpression of symbol |AsyncFunctionExpression|
+    return InstantiateAsyncFunctionExpression of this |AsyncFunctionExpression|
 
   rule AwaitExpression : `await` UnaryExpression
     let exprRef = ? Evaluation of |UnaryExpression|

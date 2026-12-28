@@ -5,7 +5,7 @@ sec-identifiers-static-semantics-early-errors 6 e2 9=the
 sec-identifiers-static-semantics-early-errors 7 e1 7=phrase 10=the
 sec-identifiers-static-semantics-early-errors 7 e2 10=the
 sec-identifiers-static-semantics-early-errors 7 e3 4=the
-sec-static-semantics-stringvalue 2 1 2=the
+sec-static-semantics-stringvalue 2 1 2=the 4=bare
 sec-static-semantics-stringvalue 5 1 1=the
 sec-static-semantics-stringvalue 6 1 4=bare 7=the
 sec-static-semantics-stringvalue 7 1 1=the

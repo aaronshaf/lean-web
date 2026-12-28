@@ -40,7 +40,7 @@ clause sec-static-semantics-functionbodycontainsusestrict
   sdo FunctionBodyContainsUseStrict(): Boolean
 
   rule FunctionBody : FunctionStatementList
-    if #hasUseStrictDirective(symbol |FunctionBody|) then return true
+    if #hasUseStrictDirective(this |FunctionBody|) then return true
     return false
 
 clause sec-runtime-semantics-evaluatefunctionbody
@@ -59,14 +59,14 @@ clause sec-runtime-semantics-instantiateordinaryfunctionobject
 
   rule FunctionDeclaration : `function` BindingIdentifier `(` FormalParameters `)` `{` FunctionBody `}`
     let name = StringValue of |BindingIdentifier|
-    let sourceText = #sourceText(symbol |FunctionDeclaration|)
+    let sourceText = #sourceText(this |FunctionDeclaration|)
     let F = OrdinaryFunctionCreate(%Function.prototype%, sourceText, |FormalParameters|, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(F, name)
     perform MakeConstructor(F)
     return F
 
   rule FunctionDeclaration : `function` `(` FormalParameters `)` `{` FunctionBody `}`
-    let sourceText = #sourceText(symbol |FunctionDeclaration|)
+    let sourceText = #sourceText(this |FunctionDeclaration|)
     let F = OrdinaryFunctionCreate(%Function.prototype%, sourceText, |FormalParameters|, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(F, "default")
     perform MakeConstructor(F)
@@ -80,7 +80,7 @@ clause sec-runtime-semantics-instantiateordinaryfunctionexpression
     if name is not present then set name = ""
     let env = #component(#runningContext(), ~LexicalEnvironment~)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |FunctionExpression|)
+    let sourceText = #sourceText(this |FunctionExpression|)
     let closure = OrdinaryFunctionCreate(%Function.prototype%, sourceText, |FormalParameters|, |FunctionBody|, ~non-lexical-this~, env, privateEnv)
     perform SetFunctionName(closure, name)
     perform MakeConstructor(closure)
@@ -93,7 +93,7 @@ clause sec-runtime-semantics-instantiateordinaryfunctionexpression
     let funcEnv = NewDeclarativeEnvironment(outerEnv)
     perform ! funcEnv.CreateImmutableBinding(name, false)
     let privateEnv = #component(#runningContext(), ~PrivateEnvironment~)
-    let sourceText = #sourceText(symbol |FunctionExpression|)
+    let sourceText = #sourceText(this |FunctionExpression|)
     let closure = OrdinaryFunctionCreate(%Function.prototype%, sourceText, |FormalParameters|, |FunctionBody|, ~non-lexical-this~, funcEnv, privateEnv)
     perform SetFunctionName(closure, name)
     perform MakeConstructor(closure)
@@ -111,7 +111,7 @@ clause sec-function-definitions-runtime-semantics-evaluation
     return ~empty~
 
   rule FunctionExpression : `function` BindingIdentifier? `(` FormalParameters `)` `{` FunctionBody `}`
-    return InstantiateOrdinaryFunctionExpression of symbol |FunctionExpression|
+    return InstantiateOrdinaryFunctionExpression of this |FunctionExpression|
 
   rule FunctionStatementList : [empty]
     return undefined

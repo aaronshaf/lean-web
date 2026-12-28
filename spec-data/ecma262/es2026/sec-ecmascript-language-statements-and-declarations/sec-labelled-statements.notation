@@ -72,4 +72,4 @@ clause sec-runtime-semantics-labelledevaluation
   rule Statement : ThrowStatement
   rule Statement : TryStatement
   rule Statement : DebuggerStatement
-    return ? Evaluation of symbol |Statement|
+    return ? Evaluation of this |Statement|

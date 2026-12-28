@@ -151,7 +151,7 @@ clause sec-static-semantics-issimpleparameterlist
     return true
 
   rule CoverCallExpressionAndAsyncArrowHead : MemberExpression Arguments
-    let head = #covered(symbol |AsyncArrowHead|, symbol |CoverCallExpressionAndAsyncArrowHead|)
+    let head = #covered(symbol |AsyncArrowHead|, this |CoverCallExpressionAndAsyncArrowHead|)
     return IsSimpleParameterList of head
 
 clause sec-static-semantics-hasinitializer

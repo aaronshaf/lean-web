@@ -3,7 +3,8 @@
 //! The result is a draft to look at and correct. What `gen` uses is the notation that is committed,
 //! and `check.rs` compares what it prints with the standard (spec 010 DEC-2).
 
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -61,6 +62,10 @@ struct Drafter<'a> {
     names: &'a Names,
     /// The productions of the rule being read, whose symbols its steps name.
     productions: Vec<Production>,
+    /// The tests that hold where a step is read: this Parse Node is an instance of that production.
+    tested: Vec<(Term, Production)>,
+    /// The symbols that the rule being read has asked to be present or not.
+    asked: RefCell<BTreeSet<String>>,
     /// The line of the heading of the clause being read.
     heading: usize,
     problems: Vec<Problem>,
@@ -70,8 +75,17 @@ struct Drafter<'a> {
 pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(usize, String)>) -> Draft {
     let (numbers, lines): (Vec<usize>, Vec<String>) = text.into_iter().unzip();
     let end = lines.len();
-    let mut drafter =
-        Drafter { lines, numbers, book, names, productions: vec![], heading: 0, problems: vec![] };
+    let mut drafter = Drafter {
+        lines,
+        numbers,
+        book,
+        names,
+        productions: vec![],
+        tested: vec![],
+        asked: RefCell::default(),
+        heading: 0,
+        problems: vec![],
+    };
     let mut open: Vec<(String, String, Vec<Drafted>)> = Vec::new();
     let mut done: Vec<(usize, String, Vec<Drafted>)> = Vec::new();
     let mut i = 0;
@@ -143,6 +157,23 @@ pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(usize, String)>) -> Dr
         }
     }
     Draft { clauses, layout, words, problems: drafter.problems }
+}
+
+/// The tests that a condition makes for sure: `|Statement| derives ⟨Statement : LabelledStatement⟩`.
+fn tests_in(condition: &Term, out: &mut Vec<(Term, Production)>) -> Result<()> {
+    match condition {
+        Term::Node("derives", parts) => {
+            if let [production] = parts[1].parts() {
+                let [production] = grammar::productions(&[production.text()])?
+                    .try_into()
+                    .map_err(|_| anyhow::anyhow!("not one production: {}", parts[1].parts()[0].text()))?;
+                out.push((parts[0].clone(), production));
+            }
+        }
+        Term::Node("and", parts) => parts[0].parts().iter().try_for_each(|c| tests_in(c, out))?,
+        _ => {}
+    }
+    Ok(())
 }
 
 /// The indentation of a line.
@@ -291,6 +322,7 @@ impl Drafter<'_> {
             match self.rule(i, end) {
                 Ok((productions, hole)) => {
                     self.productions = productions.clone();
+                    self.asked.borrow_mut().clear();
                     let mut item = Drafted::new(match errors {
                         true => Item::Errors(productions, vec![]),
                         false => Item::Rule(productions, vec![]),
@@ -618,8 +650,12 @@ impl Drafter<'_> {
         words: &mut BTreeMap<String, Wording>,
     ) -> Result<Term> {
         let mut readings: Vec<Term> = Vec::new();
+        for (before, _) in text.match_indices("| is present").chain(text.match_indices("| is not present")) {
+            let name = text[..before].rsplit('|').next().unwrap_or_default();
+            self.asked.borrow_mut().insert(name.to_string());
+        }
         for reading in read::read(self.book, category, text) {
-            let reading = self.symbols(&reading, false);
+            let reading = self.symbols(&reading, false, &self.tested)?;
             if self.names.know(&reading) && !readings.contains(&reading) {
                 readings.push(reading);
             }
@@ -638,37 +674,72 @@ impl Drafter<'_> {
         Ok(first.clone())
     }
 
-    /// Say which `|X|` is a grammar symbol and which a part of the rule's production: the text writes
-    /// both the same way. `plain` where only a grammar symbol can stand.
-    fn symbols(&self, term: &Term, plain: bool) -> Term {
-        let all =
-            |parts: &[Term], plain: bool| parts.iter().map(|p| self.symbols(p, plain)).collect::<Vec<_>>();
-        match term {
-            Term::Node("child", parts) if parts[1].text().is_empty() => {
-                let name = parts[0].text();
-                let part = self.productions.iter().any(|p| {
-                    p.each().iter().any(|a| a.symbols.iter().any(|s| s.nonterminal() == Some(name)))
-                });
-                match part && !plain {
-                    true => term.clone(),
-                    false => Term::node("symbol", vec![parts[0].clone()]),
-                }
+    /// What `|X|` is in the steps of a rule (§5.2.2): the part of the production, when every production
+    /// of the rule has one; else the Parse Node that the rule is for, when it is an instance of `X`;
+    /// else the `X` of a node that was just tested to have one; else a grammar symbol.
+    fn named(&self, name: &str, tested: &[(Term, Production)]) -> Result<Term> {
+        let has = |p: &Production| {
+            let with = |a: &grammar::Alternative| a.symbols.iter().any(|s| s.nonterminal() == Some(name));
+            p.each().iter().filter(|a| with(a)).count()
+        };
+        let with: usize = self.productions.iter().map(has).sum();
+        let all: usize = self.productions.iter().map(|p| p.each().len()).sum();
+        let word = Term::word(name);
+        if with > 0 && with == all {
+            return Ok(Term::node("child", vec![word, Term::word("")]));
+        }
+        if all > 0 && self.productions.iter().all(|p| p.name == name) {
+            return Ok(Term::node("thisnode", vec![word]));
+        }
+        if with > 0 {
+            // “If |BindingIdentifier| is present and …”
+            let asked = self.asked.borrow().contains(name);
+            ensure!(asked, "{with} of the {all} productions of the rule have a |{name}|");
+            return Ok(Term::node("child", vec![word, Term::word("")]));
+        }
+        let symbol = Term::node("symbol", vec![word]);
+        Ok(match tested.iter().rev().find(|(_, p)| has(p) > 0) {
+            Some((of, _)) => {
+                Term::node("prim", vec![Term::word("childOf"), Term::List(vec![symbol, of.clone()])])
+            }
+            None => symbol,
+        })
+    }
+
+    /// Say what each `|X|` of a reading is: the text writes them all the same way. `plain` where only a
+    /// grammar symbol can stand.
+    fn symbols(&self, term: &Term, plain: bool, tested: &[(Term, Production)]) -> Result<Term> {
+        let all = |parts: &[Term], plain: bool| -> Result<Vec<Term>> {
+            parts.iter().map(|p| self.symbols(p, plain, tested)).collect()
+        };
+        let one = |term: &Term, plain: bool| self.symbols(term, plain, tested);
+        Ok(match term {
+            Term::Node("child", parts) if parts[1].text().is_empty() => match plain {
+                true => Term::node("symbol", vec![parts[0].clone()]),
+                false => self.named(parts[0].text(), tested)?,
+            },
+            Term::Node(head @ ("ifthen" | "ifthenelse" | "elseifthen" | "when"), parts) => {
+                let condition = one(&parts[0], false)?;
+                let mut holds = tested.to_vec();
+                tests_in(&condition, &mut holds)?;
+                let mut new = vec![condition, self.symbols(&parts[1], false, &holds)?];
+                new.extend(all(&parts[2..], false)?);
+                Term::Node(head, new)
             }
             Term::Node("text", parts) if plain => Term::node("terminal", parts.clone()),
             // `_symbol_ is |X|`, in Contains.
             Term::Node(head @ ("is" | "isoneof"), parts)
                 if parts[0] == Term::node("var", vec![Term::word("symbol")]) =>
             {
-                Term::Node(head, vec![parts[0].clone(), self.symbols(&parts[1], true)])
+                Term::Node(head, vec![parts[0].clone(), one(&parts[1], true)?])
             }
-            Term::Node("sdo", parts) if parts[0].text() == "Contains" => Term::node(
-                "sdo",
-                vec![parts[0].clone(), self.symbols(&parts[1], plain), self.symbols(&parts[2], true)],
-            ),
-            Term::Node(head, parts) => Term::Node(head, all(parts, plain)),
-            Term::List(parts) => Term::List(all(parts, plain)),
+            Term::Node("sdo", parts) if parts[0].text() == "Contains" => {
+                Term::node("sdo", vec![parts[0].clone(), one(&parts[1], plain)?, one(&parts[2], true)?])
+            }
+            Term::Node(head, parts) => Term::Node(head, all(parts, plain)?),
+            Term::List(parts) => Term::List(all(parts, plain)?),
             Term::Word(_) | Term::Meta(_) => term.clone(),
-        }
+        })
     }
 
     /// The steps between the tags at `start` and `end - 1`, for the item before them.
@@ -892,7 +963,14 @@ impl Drafter<'_> {
             if !attributes.is_empty() {
                 words.entry(place).or_default().attributes = Some(attributes.join(", "));
             }
+            let before = self.tested.len();
+            if let Ok(Term::Node("if" | "elseif", condition)) = &step
+                && let Err(e) = tests_in(&condition[0], &mut self.tested)
+            {
+                self.problem(start, format!("{e:#}"));
+            }
             let (body, body_whole) = self.steps(at, end, depth + 2, path, words);
+            self.tested.truncate(before);
             whole &= body_whole;
             path.pop();
             match step {

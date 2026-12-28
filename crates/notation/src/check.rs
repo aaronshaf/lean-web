@@ -172,6 +172,7 @@ pub fn coverage<'a>(spec: &'a Spec, transcribed: &[Transcribed]) -> Vec<(&'a Cla
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::draft::Draft;
     use crate::program::{Target, generate};
 
     /// A standard with one clause, and the words of the few constructs it uses.
@@ -353,6 +354,140 @@ clause sec-pad
         let of = |id: &str| coverage.iter().find(|(clause, _)| clause.id == id).map(|(_, status)| *status);
         assert_eq!(of("sec-pad"), Some(Status::Missing(1)));
         assert_eq!(of("sec-a"), Some(Status::Text));
+    }
+
+    /// The rules of an operation, and the words of what their steps say.
+    const RULES: &str = "\
+<emu-clause id=\"sec-a\">
+  <h1>A</h1>
+  <emu-clause id=\"sec-letters\" type=\"sdo\">
+    <h1>Static Semantics: Letters ( ): a String</h1>
+    <dl class=\"header\">
+    </dl>
+    <emu-grammar>
+      Name :: Start
+      Name :: Name Letter
+    </emu-grammar>
+    <emu-alg>
+      1. Return the Letters of |Name|.
+    </emu-alg>
+    <emu-grammar>Item : Statement</emu-grammar>
+    <emu-alg>
+      1. If |Statement| is <emu-grammar>Statement : Label</emu-grammar>, return the Letters of |Label|.
+      1. Return the Letters of |Statement|.
+    </emu-alg>
+    <emu-grammar>
+      List : Head
+      List : Head Tail
+    </emu-grammar>
+    <emu-alg>
+      1. Return the Letters of |Head|.
+    </emu-alg>
+  </emu-clause>
+</emu-clause>
+";
+
+    const NONTERMINALS: &str = "\
+[atom]
+@child($n, )
+  |$n|
+@thisnode($n)
+  |$n| {bare, unread}
+@symbol($n)
+  |$n| {symbol, unread}
+
+[single]
+$op of $n
+  the $op of $n:single
+#childOf(symbol |$n|, $x)
+  |$n| {bare, unread}
+
+[test]
+@derives($x, $ps)
+  $x is $ps:grammar{,or}
+";
+
+    /// What is read in `RULES` with one text in the place of another.
+    fn rules(old: &str, new: &str) -> (Phrasebook, Draft) {
+        let book = Phrasebook::parse(&format!("{BOOK}\n{NONTERMINALS}")).expect("the phrasebook reads");
+        assert!(RULES.contains(old), "{old}");
+        let spec = Spec::parse(&RULES.replacen(old, new, 1)).expect("the standard has clauses");
+        let names = Names::new(&spec, &book).expect("the headings have names");
+        let text = parts(&spec)[1].text(&spec);
+        let draft = draft(&book, &names, text);
+        (book, draft)
+    }
+
+    /// spec 010 FR1, FR3: the standard writes `|X|` for four things. In the steps of a rule it is the
+    /// part of the production when every production of the rule has one; else this node, when the rule
+    /// is for X; else the X of a node that was just tested to have one.
+    #[test]
+    fn a_nonterminal_is_a_part_or_this_node_or_a_part_of_what_was_tested() {
+        let (_, draft) = rules("", "");
+        assert!(draft.problems.is_empty(), "{:?}", draft.problems);
+        let notation = "\
+clause sec-letters
+
+  sdo Letters(): String
+
+  rule Name :: Start
+  rule Name :: Name Letter
+    return Letters of this |Name|
+
+  rule Item : Statement
+    if |Statement| derives ⟨Statement : Label⟩ then return Letters of #childOf(symbol |Label|, |Statement|)
+    return Letters of |Statement|
+
+  rule List : Head
+  rule List : Head Tail
+    return Letters of |Head|
+";
+        assert_eq!(file::show(&draft.clauses), notation);
+    }
+
+    /// spec 010 FR3: a part that only some productions of a rule have is refused, unless the steps ask
+    /// whether it is present.
+    #[test]
+    fn a_part_of_some_productions_is_refused() {
+        let (_, draft) = rules("the Letters of |Head|", "the Letters of |Tail|");
+        assert_eq!(draft.problems.len(), 1, "{:?}", draft.problems);
+        let problem = &draft.problems[0].message;
+        assert!(problem.contains("1 of the 2 productions of the rule have a |Tail|"), "{problem}");
+    }
+
+    /// spec 010 FR3: a name that is none of these is a grammar symbol, and the generator refuses one
+    /// where a Parse Node is needed.
+    #[test]
+    fn a_symbol_is_no_parse_node() {
+        let (book, draft) = rules("the Letters of |Head|", "the Letters of |Other|");
+        assert!(file::show(&draft.clauses).contains("return Letters of symbol |Other|"));
+        let notation = "\
+clause sec-letters
+
+  grammar
+    Item :
+      Statement
+      `;`
+
+  sdo Letters(): String
+
+  rule Item : Statement
+    return Letters of |Statement|
+
+  rule Item : `;`
+    return \"\"
+";
+        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let generated = |notation: &str| {
+            let (id, top) = ("sec-letters".into(), "sec-a".into());
+            let clauses = file::parse(notation).expect("the notation reads");
+            let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
+            generate(&target, &book, &[&part])
+        };
+        assert!(generated(notation).is_ok(), "{:?}", generated(notation).err());
+        let error = generated(&notation.replace("of |Statement|", "of symbol |Other|"));
+        let error = format!("{:#}", error.expect_err("a symbol has no letters"));
+        assert!(error.contains("|Other| is no part of the rule's production"), "{error}");
     }
 
     /// spec 010 FR4: the generated Lean says the steps with their places, and is the same every time.

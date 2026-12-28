@@ -2,3 +2,4 @@ sec-islabelledfunction 1 1 5=bare
 sec-labelled-statements-static-semantics-early-errors 1 e1 0=unless-optional 9=non-strict
 sec-runtime-semantics-labelledevaluation 1 returns 0=comma-or
 sec-runtime-semantics-labelledevaluation 4 1 2=the
+sec-runtime-semantics-labelledevaluation 6 1 4=bare

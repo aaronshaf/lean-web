@@ -131,7 +131,7 @@ clause sec-static-semantics-boundnames
     return « "*default*" »
 
   rule CoverCallExpressionAndAsyncArrowHead : MemberExpression Arguments
-    let head = #covered(symbol |AsyncArrowHead|, symbol |CoverCallExpressionAndAsyncArrowHead|)
+    let head = #covered(symbol |AsyncArrowHead|, this |CoverCallExpressionAndAsyncArrowHead|)
     return BoundNames of head
 
   rule ImportDeclaration : `import` ImportClause FromClause WithClause? `;`
@@ -251,7 +251,7 @@ clause sec-static-semantics-lexicallydeclarednames
     return #listConcat(names1, names2)
 
   rule StatementListItem : Statement
-    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyDeclaredNames of symbol |LabelledStatement|
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyDeclaredNames of #childOf(symbol |LabelledStatement|, |Statement|)
     return « »
 
   rule StatementListItem : Declaration
@@ -339,7 +339,7 @@ clause sec-static-semantics-lexicallyscopeddeclarations
     return #listConcat(declarations1, declarations2)
 
   rule StatementListItem : Statement
-    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyScopedDeclarations of symbol |LabelledStatement|
+    if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyScopedDeclarations of #childOf(symbol |LabelledStatement|, |Statement|)
     return « »
 
   rule StatementListItem : Declaration
@@ -750,7 +750,7 @@ clause sec-static-semantics-varscopeddeclarations
     return « »
 
   rule ModuleItem : ExportDeclaration
-    if |ExportDeclaration| derives ⟨ExportDeclaration : `export` VariableStatement⟩ then return VarScopedDeclarations of symbol |VariableStatement|
+    if |ExportDeclaration| derives ⟨ExportDeclaration : `export` VariableStatement⟩ then return VarScopedDeclarations of #childOf(symbol |VariableStatement|, |ExportDeclaration|)
     return « »
 
 clause sec-static-semantics-toplevellexicallydeclarednames
@@ -798,7 +798,7 @@ clause sec-static-semantics-toplevelvardeclarednames
 
   rule StatementListItem : Declaration
     if |Declaration| derives ⟨Declaration : HoistableDeclaration⟩ then
-      return BoundNames of symbol |HoistableDeclaration|
+      return BoundNames of #childOf(symbol |HoistableDeclaration|, |Declaration|)
     return « »
 
   rule StatementListItem : Statement
@@ -830,7 +830,7 @@ clause sec-static-semantics-toplevelvarscopeddeclarations
 
   rule StatementListItem : Declaration
     if |Declaration| derives ⟨Declaration : HoistableDeclaration⟩ then
-      let declaration = DeclarationPart of symbol |HoistableDeclaration|
+      let declaration = DeclarationPart of #childOf(symbol |HoistableDeclaration|, |Declaration|)
       return « declaration »
     return « »
 

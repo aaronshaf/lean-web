@@ -309,10 +309,12 @@ impl Phrasebook {
         let mut pattern: Option<Term> = None;
         let phrase = |category: &str, pattern: &Term, template: &str, label: Option<String>, line: usize| {
             let template = read_template(template, pattern, category)?;
-            let read = label.as_deref() != Some("unread");
+            // `{unread}`, or `{bare, unread}` when it has a label too.
+            let labels: Vec<&str> = label.iter().flat_map(|l| l.split(", ")).collect();
+            let read = !labels.contains(&"unread");
             let mut sorts = BTreeMap::new();
             places(pattern, whole(category), &mut sorts)?;
-            for name in sorts.keys() {
+            for name in sorts.keys().filter(|_| read) {
                 let shown = template.iter().any(|piece| piece.part.place() == Some(name));
                 ensure!(shown, "the words do not say what `${name}` is");
             }
@@ -320,7 +322,7 @@ impl Phrasebook {
                 category: category.to_string(),
                 pattern: pattern.clone(),
                 template,
-                label: label.filter(|_| read),
+                label: labels.into_iter().find(|l| *l != "unread").map(str::to_string),
                 read,
                 line,
             })
@@ -386,7 +388,7 @@ impl Phrasebook {
                 let pattern = pattern.clone().with_context(at)?;
                 let (template, label) = match template.strip_suffix('}').and_then(|t| t.rsplit_once(" {")) {
                     Some((template, label))
-                        if label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') =>
+                        if label.chars().all(|c| c.is_ascii_alphanumeric() || "-, ".contains(c)) =>
                     {
                         (template, Some(label.to_string()))
                     }

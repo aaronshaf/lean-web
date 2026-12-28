@@ -1,4 +1,6 @@
+sec-arrow-function-definitions-runtime-semantics-evaluation 2 1 3=bare
 sec-arrow-function-definitions-static-semantics-early-errors 1 e1 2=contains
 sec-arrow-function-definitions-static-semantics-early-errors 1 e2 2=contains
 sec-arrow-function-definitions-static-semantics-early-errors 1 e4 1=common 3=the 10=the
 sec-runtime-semantics-instantiatearrowfunctionexpression 2 2 2=of
+sec-runtime-semantics-instantiatearrowfunctionexpression 2 4 5=bare

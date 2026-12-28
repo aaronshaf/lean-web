@@ -38,8 +38,8 @@ sec-static-semantics-sv 13 1 1=empty
 sec-static-semantics-sv 15 1 1=by-table
 sec-static-semantics-sv 17 1 1=performing
 sec-static-semantics-sv 18 1 7=the
-sec-static-semantics-sv 21 1 7=the
-sec-static-semantics-sv 22 1 7=the
+sec-static-semantics-sv 21 1 7=the 9=bare
+sec-static-semantics-sv 22 1 7=the 9=bare
 sec-static-semantics-sv 23 1 1=performing 4=the
 sec-static-semantics-trv 2 1 1=empty
 sec-static-semantics-trv 3 1 1=empty
