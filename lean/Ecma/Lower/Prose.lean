@@ -132,8 +132,16 @@ def areReplaceable : Alg :=
             [.return_ 0x02020201 no] [],
           .if_ 0x020203 (.or [is n%"FunctionBody", is n%"ScriptBody"]) [.return_ 0x02020301 yes] []]]]
 
+/-- “the time value (UTC) identifying the current time” (§21.4.2.1): the environment answers with a choice of the run, since
+no profile fixes it (spec 012 FR8, spec 014 FR3). -/
+def currentTime : Alg := { id := n%"#currentTime", clause := n%"sec-date.now", params := [], body := .hostDefined }
+
+/-- “a Number value with positive sign, greater than or equal to +0 but strictly less than 1, chosen randomly or pseudo
+randomly” (§21.3.2.28): likewise. -/
+def random : Alg := { id := n%"#random", clause := n%"sec-math.random", params := [], body := .hostDefined }
+
 /-- All of them. They become part of every program. -/
 def algorithms : List Alg :=
-  [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable]
+  [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable, currentTime, random]
 
 end Ecma.Lower.Prose

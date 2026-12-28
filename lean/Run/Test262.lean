@@ -119,8 +119,19 @@ def thrown {α : Type} (completion : String) (v : Value (M p)) (c : Conf p) : Ru
   let (name, message) := Host.Test.describe c.store v
   fail c completion name message
 
-/-- Run until the machine stops. Where the host waits for a file, read it: its text is the only choice that
-a run of this host takes, so the same files give the same run. -/
+/-- The time of a run, for `Date`: it starts at the same moment every time and moves on a microsecond with every step, so
+that a run can be repeated. -/
+def clock (c : Conf p) : Choice := .now (1700000000000000000 + 1000 * c.steps)
+
+/-- A random number for `Math.random`, from the number of the step (splitmix64). -/
+def randomBits (c : Conf p) : Choice :=
+  let z := (c.steps.toUInt64 + 1) * 0x9E3779B97F4A7C15
+  let z := (z ^^^ (z >>> 30)) * 0xBF58476D1CE4E5B9
+  let z := (z ^^^ (z >>> 27)) * 0x94D049BB133111EB
+  .random (z ^^^ (z >>> 31))
+
+/-- Run until the machine stops. Where the host waits for a file, read it. The other choices of this host are the time and
+random numbers, and they follow from the step, so the same files give the same run. -/
 partial def drive (P : Machine.Program) (budget : Nat) (c : Conf p) (choices : List Choice) :
     IO (RunResult (M p) (H p)) := do
   match Machine.run (budget - c.steps) P (H p) c choices with
@@ -128,7 +139,13 @@ partial def drive (P : Machine.Program) (budget : Nat) (c : Conf p) (choices : L
     | some (read, path) =>
       let result ← try pure (.ok (← IO.FS.readBinFile path)) catch _ => pure (.error "ENOENT")
       drive P budget c [.io read result]
-    | none => return .needsChoice c
+    | none =>
+      let steps := c.steps
+      match Machine.run 1 P (H p) c [clock c] with
+      -- It is not the time that this step asks for.
+      | .stop .invalidChoice c _ => if c.steps == steps then drive P budget c [randomBits c] else return .needsChoice c
+      | .outOfSteps c _ => drive P budget c []
+      | r => return r
   | r => return r
 
 /-- Run an algorithm of the host to its end, within a budget of steps for the whole request. -/

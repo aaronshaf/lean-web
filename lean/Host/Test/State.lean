@@ -155,12 +155,14 @@ the run (spec 014 FR3). -/
 def finishRead (_read : Value M) : Op M (State M) := fun _ σ s =>
   .choose (choose (isResult s) fun ch => (textValue ch, σ, { s with reading := none }))
 
-/-- The operations that `Program.lean` declares. -/
+/-- The operations that `Program.lean` declares, and those of every program. -/
 def own (alg : AlgId) (args : List (Value M)) : Option (Op M (State M)) :=
   match args with
   | [] =>
     if Nat.beq alg n%"HostHasJob" then some hasJob
     else if Nat.beq alg n%"HostTakeJob" then some takeJob
+    else if Nat.beq alg n%"#currentTime" then some currentTime
+    else if Nat.beq alg n%"#random" then some random
     else none
   | [a] =>
     if Nat.beq alg n%"HostPrint" then some (printLine a)

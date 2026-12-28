@@ -20,7 +20,7 @@ structure State.Valid (s : State M) : Prop where
   jobs : ∀ j ∈ s.jobs, j.cause < s.ledger.causes.next
 
 /-- What every operation of the test host does and does not do: it takes no other choice than the result of
-the read the host is waiting for, keeps the state valid, only adds to the ledger, and lets jobs join the
+the read the host is waiting for, the time or a random number, keeps the state valid, only adds to the ledger, and lets jobs join the
 queue at its end and leave it at its front. -/
 structure Good (f : Op M (State M)) : Prop where
   valid : ∀ {step σ s s'}, s.Valid → Leads s' (f step σ s) → s'.Valid
@@ -29,7 +29,8 @@ structure Good (f : Op M (State M)) : Prop where
     (∃ job, s'.jobs.map (·.job) = s.jobs.map (·.job) ++ [job]) ∨
       ∃ job, s.jobs.map (·.job) = job :: s'.jobs.map (·.job)
   choice : ∀ {step σ s answer}, f step σ s = .choose answer → ∀ {ch v σ' s'},
-    answer ch = some (v, σ', s') → s' = { s with reading := none } ∧ isResult s ch = true
+    answer ch = some (v, σ', s') → (s' = { s with reading := none } ∧ isResult s ch = true) ∨
+      (s' = s ∧ (isTime ch = true ∨ isRandom ch = true))
 
 /-- An operation that stops, or answers with a value and a state that `h` describes. -/
 theorem Good.value {f : Op M (State M)}
@@ -72,6 +73,17 @@ theorem good_printLine (text : Value M) : Good (printLine text) :=
     split
     · exact .inr ⟨_, _, _, rfl, fun hv => ⟨hv.ledger.log _ _, hv.jobs⟩, Ledger.grows_log _ _ _, .inl rfl⟩
     · exact .inl ⟨_, rfl⟩
+
+/-- An operation whose value is the time or a random number. -/
+theorem Good.drawn {allowed : Choice → Bool} {value : Choice → Value M}
+    (h : ∀ ch, allowed ch = true → isTime ch = true ∨ isRandom ch = true) : Good (Host.drawn allowed value) where
+  valid hv hl := by obtain ⟨_, _, _, hl⟩ := hl; rw [(drawn_leads (step := 0) rfl hl).1]; exact hv
+  grows hl := by obtain ⟨_, _, _, hl⟩ := hl; rw [(drawn_leads (step := 0) rfl hl).1]; exact .refl _
+  fifo hl := by obtain ⟨_, _, _, hl⟩ := hl; rw [(drawn_leads (step := 0) rfl hl).1]; exact .inl rfl
+  choice hf _ _ _ _ ha := .inr ⟨(drawn_leads hf ha).1, h _ (drawn_leads hf ha).2⟩
+
+theorem good_currentTime : Good (M := M) currentTime := .drawn fun _ => .inl
+theorem good_random : Good (M := M) random := .drawn fun _ => .inr
 
 theorem good_hasJob : Good (M := M) hasJob := .same fun _ _ _ => .inr ⟨_, _, rfl⟩
 
@@ -153,7 +165,7 @@ theorem good_finishRead (read : Value M) : Good (finishRead read) where
   valid hv hl := by rw [finishRead_leads hl]; exact ⟨hv.ledger, hv.jobs⟩
   grows hl := by rw [finishRead_leads hl]; exact .refl _
   fifo hl := by rw [finishRead_leads hl]; exact .inl rfl
-  choice h := finishRead_choice h
+  choice h _ _ _ _ ha := .inl (finishRead_choice h ha)
 
 theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h : own alg args = some f) :
     Good f := by
@@ -163,7 +175,11 @@ theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h :
     · cases h; exact good_hasJob
     · split at h
       · cases h; exact good_takeJob
-      · cases h
+      · split at h
+        · cases h; exact good_currentTime
+        · split at h
+          · cases h; exact good_random
+          · cases h
   · split at h
     · cases h; exact good_printLine _
     · split at h
@@ -227,7 +243,8 @@ theorem TestHost.hostLaws : Laws (environment M) State.Valid where
     exact h.1.symm.trans h₂.1
   ledger_wf _ hv := hv.ledger
   ledger_grows alg args _ _ _ _ hl := (good_op alg args).grows hl
-  event_is_a_cause alg args _ _ _ _ hf _ _ _ _ h := by cases ((good_op alg args).choice hf h).2
+  event_is_a_cause alg args _ _ _ _ hf _ _ _ _ h := by
+    rcases (good_op alg args).choice hf h with ⟨_, h⟩ | ⟨_, h | h⟩ <;> cases h
 
 /-- The test host. -/
 def host (M : Model) : Host M where

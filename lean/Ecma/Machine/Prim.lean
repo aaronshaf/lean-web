@@ -1256,7 +1256,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .leadingZeros => leadingZeros
   | .convert => convert
   | .numberOf => numberOf
-  | .currentTime => notYet n%"currentTime"
+  | .currentTime => lowered
   | .yearOfTime => yearOfTime
   | .monthStart => monthStart
   | .timeZoneIdentifiers => notYet n%"timeZoneIdentifiers"
@@ -1267,7 +1267,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .dateTimeString => dateTimeString
   | .timeZoneName => timeZoneName
   | .sortedBy => sortedBy
-  | .random => notYet n%"random"
+  | .random => lowered
   | .toUppercase => toUppercase
   | .cycle => cycle
   | .replaceAll => replaceAll

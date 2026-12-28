@@ -360,6 +360,9 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
   -- With the parameters that ECMA-402 gives a meaning to.
   | .localeCompare => combine c (fun es => .prim .localeCompare
       (es ++ [n%"reserved1", n%"reserved2"].map fun x => .var (c.slot (.alias x)))) ps s
+  -- What the environment answers.
+  | .currentTime => callInto c (.alg Prose.currentTime.id) [] s
+  | .random => callInto c (.alg Prose.random.id) [] s
   | .parseDate => match sequence c ps s with
     | (⟨code, [string]⟩, s) => match temp c s with
       | (t, s) => (⟨code ++ parseDateCode string t, .var t⟩, s)

@@ -37,6 +37,51 @@ def list (vs : List (Value M)) : Op M State := fun _ σ s =>
 
 end Op
 
+/-! ## The clock and random numbers
+
+`#currentTime` and `#random` are operations of every program (`Ecma.Lower.Prose`): `Date` and `Math.random` ask them. No profile
+fixes what they answer (spec 012 FR8), so each is a choice of the run. An environment lists them among its own. -/
+
+/-- The last time value, in milliseconds (§21.4.1.1). -/
+def lastTime : Nat := 8640000000000000
+
+/-- Is this choice a time that the clock can show? -/
+def isTime : Choice → Bool
+  | .now ns => Nat.ble (Nat.div ns 1000000) lastTime
+  | _ => false
+
+/-- An operation whose value is a choice, and that changes nothing. -/
+def drawn {M : Model} {State : Type} (allowed : Choice → Bool) (value : Choice → Value M) : Op M State := fun _ σ s =>
+  .choose (choose allowed fun ch => (value ch, σ, s))
+
+theorem drawn_leads {M : Model} {State : Type} {allowed : Choice → Bool} {value : Choice → Value M} {step : Nat}
+    {σ σ' : M.Store} {s s' : State} {answer} {ch : Choice} {v : Value M} (h : drawn allowed value step σ s = .choose answer)
+    (ha : answer ch = some (v, σ', s')) : s' = s ∧ allowed ch = true := by
+  simp only [drawn, HostAnswer.choose.injEq] at h
+  subst h
+  rw [choose_valid] at ha
+  obtain ⟨hc, ha⟩ := ha
+  cases ha
+  exact ⟨rfl, hc⟩
+
+/-- `#currentTime ( )`: “the time value (UTC) identifying the current time” (§21.4.2.1). A clock before 1970 is not a choice. -/
+def currentTime {M : Model} {State : Type} : Op M State :=
+  drawn isTime fun ch => .num (M.numOf (.int (match ch with
+    | .now ns => Nat.div ns 1000000
+    | _ => 0)))
+
+/-- Is this choice a random number? -/
+def isRandom : Choice → Bool
+  | .random _ => true
+  | _ => false
+
+/-- `#random ( )`: “a Number value with positive sign, greater than or equal to *+0*𝔽 but strictly less than *1*𝔽” (§21.3.2.28),
+a multiple of 2^-53. -/
+def random {M : Model} {State : Type} : Op M State :=
+  drawn isRandom fun ch => .num (M.numOf (.ofRat (mkRat (match ch with
+    | .random bits => Nat.div bits.toNat 2048
+    | _ => 0) 9007199254740992)))
+
 /-- `~unused~` (§6.2.1): what an operation returns that has no result. -/
 def unused {M : Model} : Value M := .enum n%"unused"
 

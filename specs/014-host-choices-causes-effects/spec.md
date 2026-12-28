@@ -105,7 +105,7 @@ structure Host (M : Model) extends Environment M where
 | FR6 | `theorem Host.causedBy_trans`, `theorem Host.Causes.causedBy_iff_isCausedBy`; `TODO cause_of_react_effect` (spec 053) | proof, unit |
 | FR7 | `choices_file_roundtrip`, `choices_file_refuses`; `TODO xtask replay-determinism` | unit, integration |
 | FR8 | `observation_serializer_roundtrip` | unit |
-| FR9 | `suite test262`; `theorem resolve_cases`, `theorem read_is_the_only_choice` | conformance, unit |
+| FR9 | `suite test262`; `theorem resolve_cases`, `theorem choices_of_the_test_host` | conformance, unit |
 | FR10 | `theorem Ecma.Machine.host_only_through_op` | proof |
 
 ## Decision log
