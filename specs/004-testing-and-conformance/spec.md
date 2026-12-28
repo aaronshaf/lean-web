@@ -105,7 +105,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR7 | `answers_are_compared` (no message is compared), `differential_uses_profile`; `TODO loaded_libraries_are_the_pinned_ones` | unit |
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
 | FR9 | `xtask replay`, `xtask axioms` | proof |
-| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `budgets_have_reasons`, `the_committed_budgets_are_read`, `long_runs_have_to_pass`, `a_landing_leaves_long_runs_to_the_cycle`, `a_change_to_a_check_runs_it`, `a_change_to_a_generator_builds_its_lean`, `a_change_to_the_semantics_runs_test262`; `xtask full-check --cycle`, `the_cycle_has_every_check`, `the_first_bad_commit_is_found`, `probes_share_the_builds`, `what_no_commit_broke_is_told_apart`, `commits_that_cannot_be_tried_are_said`, `probes_are_command_lines`, `commits_are_judged_by_how_the_probe_ended`, `a_commit_is_tried_with_its_own_cargo`, `lent_inputs_stay_as_they_are`, `absent_slices_are_left_out_when_asked`; `TODO xtask full-check --release` | integration, unit |
+| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `budgets_have_reasons`, `the_committed_budgets_are_read`, `long_runs_have_to_pass`, `a_landing_leaves_long_runs_to_the_cycle`, `a_change_to_a_check_runs_it`, `a_change_to_a_generator_builds_its_lean`, `a_change_to_the_semantics_runs_test262`; `xtask full-check --cycle`, `the_cycle_has_every_check`, `the_first_bad_commit_is_found`, `probes_share_the_builds`, `what_no_commit_broke_is_told_apart`, `commits_that_cannot_be_tried_are_said`, `probes_are_command_lines`, `commits_are_judged_by_how_the_probe_ended`, `a_commit_is_tried_with_its_own_cargo`, `lent_inputs_stay_as_they_are`, `absent_slices_are_left_out_when_asked`; `TODO daily_cycle_reports_drift`, `TODO stopped_cycle_jobs_restart`; `TODO xtask full-check --release`, `TODO release_report_has_every_field` | integration, unit |
 | FR11 | `xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
 | FR12 | `TODO xtask bench` | integration |
 | FR13 | `TODO xtask mutate` (against the tests and against the theorems) | integration |
@@ -272,10 +272,23 @@ A sub-project's comparisons are in its spec: `unicode/<engine>` and `unicode/<br
 3. `test-knowledge`; new calculations with Node for half a minute (`--numbers`); `profiles`; every suite in full, with the cycle's budget;
 4. searches for finds, which do not make it red: programs with Node for a minute, texts that are only parsed for a minute, and each comparison of a sub-project for the seconds that its crate says.
 
+A cycle writes one report, with what spec 007 FR6 lists. The daily one runs every version set, and ends with `fetch --latest`: what is newer than the pins goes into the report, and does not make it red (spec 007 FR2; to be built).
+
+Where a landing and a cycle share a machine (spec 007 FR3), the landing goes first (to be built): `full-check --landing` tells the cycle that runs there to stop, and waits until its jobs have ended. The cycle starts each of them again from the beginning when the landing is over. What they had used before counts for no limit of a run or of a check, and the cycle's own time is measured without it.
+
 Still to come, each when it is there: the suites on the fastest stack (FR8); test262 with the engines' profiles (FR1); the other engines and the browsers in turn, a different one each cycle; `counterexample-replay`, `replay-determinism`, `effects`, `layers`, `open-points`, `overrides`, `web-apis` and `check-browser`.
 
 What fails is searched for. A check that fails becomes probes, command lines that show one thing that is wrong each: a run for each reason of a suite, a calculation for each operation, a module of `replay`, and otherwise the check itself; at most twelve for a check, and it says how many more there are. The search tries commits of `main` between the last one that passed the check here, or the one that `--good` names, and this one, halving what is left, in a second working tree, where each commit is built once for all probes. It ends for each probe with the first bad commit; or with a range, when the commits in it cannot be tried; or by saying that the good commit fails as well, so no commit broke it, or that the probe passes when it runs again.
 
 `--sub-project <name>` leaves out the other parts' libraries, crates, suites and comparisons.
 
-**A release check** runs on the commit of the release: a cycle for every version set; every comparison for an hour; every run that is listed as `timeout`, with the release's budget; `versions --check`; `bench`; `mutate`. It writes one report with all numbers that the release's notes quote.
+**A release check** runs on the commit of the release: a cycle for every version set; every comparison for an hour; every run that is listed as `timeout`, with the release's budget; `versions --check`; `bench`; `mutate`. It writes one report, `target/check/release.json`, and the notes of a release have no number that is not in it (spec 007 FR11):
+
+- the commit, the version sets, what `fetch --latest` finds newer than the pins, and each check with its time and its memory;
+- for each suite and version set, the runs by status and by reason: the skips with their reasons, and the runs that are timeouts with the release's budget too, each with the steps that it took;
+- the programs of `tests/profiles/` that a profile does `not yet` do, by profile;
+- the benchmarks: the rows that lose and those that were not measured first, and each scenario that is 5% slower than at the last release, with why, which a commit since then says in a line `Slower: <scenario>: <why>`;
+- the mutations that no run noticed, by algorithm and step;
+- the entries of `DIFFERENCES.md` that are new or changed since the last release;
+- for each spec, how many requirements are complete, partial and unsupported, and what is missing of each that is partial: from the last `Requirements:` line about each in the commits up to the release (spec 002 FR17);
+- the commits since the last release by lane: that of the directory that most of the commit's lines are in (spec 006).
