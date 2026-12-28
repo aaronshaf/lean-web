@@ -60,12 +60,15 @@ fn judge_answer(metadata: &Metadata, answer: &Answer) -> Verdict {
     };
     match answer.completion {
         Completion::Unsupported => {
-            // The error's name says more when it is not that something is missing: `stuck` is a step
-            // that has no meaning yet, which is a mistake of the transcription or of the machine.
             let what = answer.error.as_ref().map_or(String::new(), |e| match e.name.as_str() {
                 "unsupported" => e.message.clone(),
                 name => format!("{name}: {}", e.message),
             });
+            // A step that has no meaning is not something missing: the transcription and the machine disagree
+            // about a type or a name, and one of the two is wrong.
+            if answer.error.as_ref().is_some_and(|e| e.name == "stuck") {
+                return verdict(Status::Crash, format!("{place}{}", excerpt(&what)));
+            }
             return verdict(Status::Skip, format!("unsupported: {place}{}", excerpt(&what)));
         }
         Completion::OutOfSteps => return verdict(Status::Timeout, format!("{place}out of steps")),
@@ -194,16 +197,27 @@ mod tests {
     #[test]
     fn unsupported_is_skip_not_pass() {
         for yaml in [POSITIVE, NEGATIVE] {
-            // `stuck` is told apart: it is a mistake, and not something that is known to be missing.
-            for (name, why) in
-                [("unsupported", "m"), ("stuck", "stuck: m"), ("SyntaxError", "SyntaxError: m")]
-            {
+            for (name, why) in [("unsupported", "m"), ("SyntaxError", "SyntaxError: m")] {
                 let said = judge(&metadata(yaml), &Outcome::Answer(answer(Completion::Unsupported, name)));
                 assert_eq!(said, verdict(Status::Skip, format!("unsupported: {why}")));
             }
         }
         let harness = Answer { in_: Some("h/assert.js".into()), ..answer(Completion::Unsupported, "x") };
         assert_eq!(status(NEGATIVE, harness), Status::Skip);
+    }
+
+    /// spec 004 FR17, FR4: a step without a meaning is a mistake in the semantics. It stops a landing like a wrong
+    /// answer, and does not hide among what is not there yet.
+    #[test]
+    fn a_stuck_run_is_a_crash() {
+        for yaml in [POSITIVE, NEGATIVE] {
+            let stuck = answer(Completion::Unsupported, "stuck");
+            let said = judge(&metadata(yaml), &Outcome::Answer(stuck.clone()));
+            assert_eq!(said, verdict(Status::Crash, "stuck: m"));
+            let harness = Answer { in_: Some("h/assert.js".into()), ..stuck };
+            let said = judge(&metadata(yaml), &Outcome::Answer(harness));
+            assert_eq!(said, verdict(Status::Crash, "in assert.js: stuck: m"));
+        }
     }
 
     /// spec 004 FR18: an error in a harness file is a crash, never the error a negative test expects.
