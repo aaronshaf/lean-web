@@ -119,10 +119,23 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "conformance",
         summary: "Run a conformance suite on the semantics and compare with what is expected.",
-        serves: &[Req(4, 1), Req(4, 4), Req(4, 5), Req(4, 16), Req(4, 17), Req(4, 18)],
+        serves: &[
+            Req(4, 1),
+            Req(4, 4),
+            Req(4, 5),
+            Req(4, 14),
+            Req(4, 15),
+            Req(4, 16),
+            Req(4, 17),
+            Req(4, 18),
+        ],
         args: &[
             VERSIONS,
             Arg::Flag { name: "update", help: "write the expectations of the slices from this run" },
+            Arg::Flag {
+                name: "report",
+                help: "print the scoreboard of every suite from its last run, and run nothing",
+            },
             Arg::Value {
                 name: "jobs",
                 value: "n",
@@ -142,7 +155,7 @@ pub const COMMANDS: &[Command] = &[
             Arg::Positional {
                 name: "suite",
                 help: "`test262`, then slices of it such as `language/statements/if`; what the expectations list without one",
-                min: 1,
+                min: 0,
                 max: usize::MAX,
                 one_of: suites::SUITES,
             },

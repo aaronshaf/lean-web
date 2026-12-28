@@ -2,10 +2,11 @@
 //! The suites are in `crates/conformance`; this file gives them the version set's inputs, the built
 //! runner and the limits.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Limits, Options, Program, Summary};
+use conformance::{Expectations, Limits, Options, Program, Summary};
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
@@ -23,7 +24,11 @@ pub const SECONDS: u64 = 120;
 const MEMORY: u64 = 2048;
 
 pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
-    let [suite, slices @ ..] = &args.positional[..] else { bail!("no suite") };
+    let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
+    if args.flag("report") {
+        return report(repo, set);
+    }
+    let [suite, slices @ ..] = &args.positional[..] else { bail!("which suite: {}", SUITES.join(", ")) };
     ensure!(suite == "test262", "the suite `{suite}` has no runner");
     let program = match args.value("runner") {
         Some(other) => {
@@ -37,7 +42,6 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
             args.value(name).map(|v| v.parse().with_context(|| format!("--{name} is a number, not `{v}`")));
         value.unwrap_or(Ok(default))
     };
-    let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
     let settings = Settings {
         program,
         slices: slices.to_vec(),
@@ -73,8 +77,42 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         steps: settings.steps,
         limits: Limits { time: Duration::from_secs(settings.seconds), memory: MEMORY },
         update: settings.update,
-        log: repo.path(format!("target/conformance/test262-{}.jsonl", set.name)),
+        log: log(repo, "test262", set.name),
     })
+}
+
+/// Where the results of a suite's last run are.
+fn log(repo: &Repo, suite: &str, set: &str) -> PathBuf {
+    repo.path(format!("target/conformance/{suite}-{set}.jsonl"))
+}
+
+/// The scoreboard of every suite, from its last run (spec 004 FR14).
+fn report(repo: &Repo, set: &str) -> Result<Verdict> {
+    let tags = repo::output(repo.command("git").args(["tag", "--list", "v*", "--sort=-version:refname"]))?;
+    let release = tags.lines().next();
+    for suite in SUITES {
+        let file = format!("tests/expectations/{suite}/{set}.txt");
+        let expected =
+            std::fs::read_to_string(repo.path(&file)).with_context(|| format!("reading {file}"))?;
+        let expected = Expectations::read(&expected).with_context(|| format!("reading {file}"))?;
+        let log = std::fs::read_to_string(log(repo, suite, set));
+        let log =
+            log.with_context(|| format!("{suite} has not run here: `cargo xtask conformance {suite}`"))?;
+        let released = match release {
+            // A suite that came after the release has nothing to compare with.
+            Some(tag) => match repo::output(repo.command("git").args(["show", &format!("{tag}:{file}")])) {
+                Ok(text) => {
+                    Some((tag, Expectations::read(&text).with_context(|| format!("{file} at {tag}"))?))
+                }
+                Err(_) => None,
+            },
+            None => None,
+        };
+        let title = format!("{suite} with the version set `{set}`");
+        let released = released.as_ref().map(|(tag, expected)| (*tag, expected));
+        println!("{}", conformance::report(&title, &log, &expected, released)?);
+    }
+    Ok(Verdict::Pass)
 }
 
 /// Build the Lean runner; the program that answers batches of requests.

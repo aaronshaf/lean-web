@@ -101,6 +101,11 @@ impl Expectations {
         self.slices.iter().any(|known| is_in(slice, known))
     }
 
+    /// How many runs are listed with a status.
+    pub fn count(&self, status: Status) -> usize {
+        self.entries.values().filter(|entry| entry.status == status).count()
+    }
+
     /// Compare the results of running `slices`.
     pub fn compare(&self, slices: &[String], results: &BTreeMap<Key, Verdict>) -> Comparison {
         let mut comparison = Comparison::default();
