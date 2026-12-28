@@ -1,4 +1,5 @@
 import Ecma.Digits
+import Ecma.NearPower
 import Ecma.Machine.Prim.Bytes
 import Ecma.Machine.Prim.Dates
 import Ecma.Machine.Prim.Pattern
@@ -43,6 +44,9 @@ def sub (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   | [.math a, .math b] => defined (a.sub b) σ
   | [.num a, .num b] => pure (.num (M.numAdd a (M.numNeg b))) σ
   | [.big a, .big b] => bigOf (M.bigInt a - M.bigInt b) σ
+  | [.real (.nearPower n a), .real (.nearPower m b)] => match Nat.beq n m with
+    | true => pure (int (a - b)) σ
+    | false => badArgs σ
   | args => realArith .sub args σ
 
 def mul (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -74,6 +78,13 @@ def bigPow (a : Int) (n : Nat) (σ : M.Store) : Res M (Value M) :=
     | true => bigOf (a ^ n) σ
     | false => .fail (.limit n%"BigInt size") σ
 
+/-- A power that is too large to be written out. A power of 2 stays as it is said, for the steps that take an integer modulo it
+(§21.2.2.1). -/
+def largePower (a : Math) (e : Int) (σ : M.Store) : Res M (Value M) :=
+  match a, e with
+  | .int (.ofNat 2), .ofNat n => pure (.real (.nearPower n 0)) σ
+  | _, _ => .fail (.limit n%"BigInt size") σ
+
 def pow (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.big a, .big b] => match M.bigInt b with
@@ -83,7 +94,7 @@ def pow (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   | [.math a, .math (.int e)] =>
     match Nat.ble (powerBits a e) (2 * M.limits.bigIntBits) with
     | true => defined (a.pow e) σ
-    | false => .fail (.limit n%"BigInt size") σ
+    | false => largePower a e σ
   | _ => badArgs σ
 
 def neg (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -97,6 +108,11 @@ def neg (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
 def modulo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.modulo b) σ
+  -- `NearPower.emod_two_pow`
+  | [.math (.int a), .real (.nearPower n (.ofNat 0))] => match NearPower.isSmall a n, a with
+    | true, .ofNat _ => pure (int a) σ
+    | true, .negSucc _ => pure (.real (.nearPower n a)) σ
+    | false, _ => .fail (.limit n%"BigInt size") σ
   | _ => badArgs σ
 
 def abs (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -144,6 +160,7 @@ def toNumber (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M
 def toBigInt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math (.int n)] => pure (.big (M.bigOf n)) σ
+  | [.real (.nearPower ..)] => .fail (.limit n%"BigInt size") σ
   | _ => badArgs σ
 
 def toMath (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=

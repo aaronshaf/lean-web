@@ -565,9 +565,26 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .isInCriticalSection, _ => .error (.unsupported n%"isInCriticalSection")
   | _, _ => badTest
 
+/-- Whether two numbers that are in this order are as an operator asks. -/
+def isOrder (op : Compare) (o : Ordering) : Bool :=
+  match op with
+  | .lt => o == .lt
+  | .le => o != .gt
+  | .gt => o == .gt
+  | .ge => o != .lt
+  | .eq => o == .eq
+  | .ne => o != .eq
+
 /-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.5). On Numbers they are
-the comparisons of IEEE 754-2019: false when an operand is *NaN* (but ≠), and *+0*𝔽 = *-0*𝔽. -/
+the comparisons of IEEE 754-2019: false when an operand is *NaN* (but ≠), and *+0*𝔽 = *-0*𝔽. An integer that is too large to
+be written out is compared by `NearPower.compare_spec` and `NearPower.lt_power`. -/
 def compareValues (op : Compare) : Value M → Value M → Except Fault Bool
+  | .real (.nearPower n a), .real (.nearPower m b) => match NearPower.compare n a m b with
+    | some o => .ok (isOrder op o)
+    | none => .error (.limit n%"BigInt size")
+  | .math (.int a), .real (.nearPower n b) => match NearPower.isSmall a n && NearPower.isSmall b n with
+    | true => .ok (isOrder op .lt)
+    | false => .error (.limit n%"BigInt size")
   | .math a, .math b => .ok <| match op with
     | .lt => a.lt b
     | .le => a.le b

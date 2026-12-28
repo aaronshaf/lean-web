@@ -5,7 +5,7 @@ import Ecma.Notation.Name
 
 A few algorithms speak of real numbers that are not rational: π, sines, logarithms, square roots (§21.3). No step computes one.
 They are combined with the operators of §5.2.5, and then the text asks for "an implementation-approximated Number value
-representing" the result, or for the Number nearest to a square root. So such a number is kept as it was said.
+representing" the result, or for the Number nearest to a square root. So such a number is kept as it was said, and so is an integer that is too large to compute.
 -/
 
 namespace Ecma
@@ -17,6 +17,9 @@ inductive RealTerm where
   | pi
   /-- "the sine of", "the cube root of", …: a function, by its name in the text. -/
   | apply (f : Name) (x : RealTerm)
+  /-- 2 ^ `bits` + `offset`, where the power has too many bits to be written out (§21.2.2.1; `Ecma.NearPower`). It is an
+  integer, and no step asks for its digits. -/
+  | nearPower (bits : Nat) (offset : Int)
   /-- "the sum of squares of" some numbers (§21.3.2.19). -/
   | sumOfSquares (xs : List Rat)
   | neg (x : RealTerm)
