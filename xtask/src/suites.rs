@@ -34,6 +34,7 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
     let program = match args.value("runner") {
         Some(other) => {
             ensure!(!args.flag("update"), "expectations are written from the Lean runner only");
+            println!("the results below are of the program {other}, not of the semantics");
             Program { path: other.into(), args: Vec::new() }
         }
         None => lean_runner(repo)?,
@@ -44,6 +45,7 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         value.unwrap_or(Ok(default))
     };
     let settings = Settings {
+        log: log(repo, "test262", set, args.value("runner").is_none()),
         program,
         slices: slices.to_vec(),
         jobs: number("jobs", default_jobs())?,
@@ -57,6 +59,8 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
 
 pub struct Settings {
     pub program: Program,
+    /// Where the results go: see `log`.
+    pub log: PathBuf,
     pub slices: Vec<String>,
     pub jobs: u64,
     pub steps: u64,
@@ -84,13 +88,25 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         steps: settings.steps,
         limits,
         update: settings.update,
-        log: log(repo, "test262", set.name),
+        log: settings.log,
+        origin: origin(repo),
     })
 }
 
-/// Where the results of a suite's last run are.
-fn log(repo: &Repo, suite: &str, set: &str) -> PathBuf {
-    repo.path(format!("target/conformance/{suite}-{set}.jsonl"))
+/// Where the results of a suite's last run are. Another runner than ours has a log of its own, so that
+/// its results are never taken for the semantics'.
+pub fn log(repo: &Repo, suite: &str, set: &str, ours: bool) -> PathBuf {
+    repo.path(format!("target/conformance/{suite}-{set}{}.jsonl", if ours { "" } else { ".other-runner" }))
+}
+
+/// What is run: the commit, and whether something was changed since.
+fn origin(repo: &Repo) -> String {
+    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
+    match (git(&["rev-parse", "--short", "HEAD"]), git(&["status", "--porcelain"])) {
+        (Ok(commit), Ok(changes)) if changes.is_empty() => format!("commit {}", commit.trim()),
+        (Ok(commit), Ok(_)) => format!("commit {} with uncommitted changes", commit.trim()),
+        _ => "an unknown commit".to_string(),
+    }
 }
 
 /// The scoreboard of every suite, from its last run (spec 004 FR14).
@@ -102,7 +118,7 @@ fn report(repo: &Repo, set: &str) -> Result<Verdict> {
         let expected =
             std::fs::read_to_string(repo.path(&file)).with_context(|| format!("reading {file}"))?;
         let expected = Expectations::read(&expected).with_context(|| format!("reading {file}"))?;
-        let log = std::fs::read_to_string(log(repo, suite, set));
+        let log = std::fs::read_to_string(log(repo, suite, set, true));
         let log =
             log.with_context(|| format!("{suite} has not run here: `cargo xtask conformance {suite}`"))?;
         let released = match release {
@@ -135,4 +151,19 @@ pub fn lean_runner(repo: &Repo) -> Result<Program> {
 /// One runner per processor.
 pub fn default_jobs() -> u64 {
     std::thread::available_parallelism().map_or(1, |n| n.get() as u64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 004 FR14: the scoreboard reads the results of the Lean runner. Those of any other program,
+    /// which `--runner` runs to test the suite runner itself, are kept apart.
+    #[test]
+    fn another_runner_has_its_own_log() {
+        let repo = Repo { root: "/checkout".into() };
+        let ours = log(&repo, "test262", "latest", true);
+        assert_eq!(ours, PathBuf::from("/checkout/target/conformance/test262-latest.jsonl"));
+        assert_ne!(log(&repo, "test262", "latest", false), ours);
+    }
 }

@@ -120,6 +120,7 @@ pub fn full_check(repo: &Repo, args: &Args) -> Result<Verdict> {
 fn test262(repo: &Repo, set: &str, slices: &BTreeSet<String>) -> Result<Verdict> {
     let settings = Settings {
         program: suites::lean_runner(repo)?,
+        log: suites::log(repo, "test262", set, true),
         slices: slices.iter().cloned().collect(),
         jobs: suites::default_jobs(),
         steps: suites::STEPS,

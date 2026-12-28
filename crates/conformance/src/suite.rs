@@ -32,8 +32,10 @@ pub struct Options {
     pub limits: Limits,
     /// Write the expectations from this run.
     pub update: bool,
-    /// Where every run's result goes, one JSON line each.
+    /// Where every run's result goes, one JSON line each, after a line that says what ran.
     pub log: PathBuf,
+    /// What is being run, for the log: the commit.
+    pub origin: String,
 }
 
 /// When no more runs than this were asked for, the result of each is printed.
@@ -81,7 +83,7 @@ where
     let (planned, skipped) = plan(options, &slices)?;
     let started = Instant::now();
     let results = execute(options.jobs, &planned, asker)?;
-    log(options, &results)?;
+    log(options, &slices, &results)?;
 
     let verdicts: BTreeMap<Key, Verdict> =
         results.iter().map(|(key, result)| (key.clone(), result.verdict.clone())).collect();
@@ -226,10 +228,11 @@ where
     Ok(results)
 }
 
-fn log(options: &Options, results: &BTreeMap<Key, Finished>) -> Result<()> {
+fn log(options: &Options, slices: &[String], results: &BTreeMap<Key, Finished>) -> Result<()> {
     let directory = options.log.parent().context("the log has no directory")?;
     std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
     let mut text = Vec::new();
+    writeln!(text, "{}", serde_json::json!({ "slices": slices, "origin": options.origin }))?;
     for ((test, mode), result) in results {
         let line = serde_json::json!({
             "test": test,
@@ -314,6 +317,7 @@ mod tests {
                 limits: Limits { time: Duration::from_secs(1), memory: 1 },
                 update: false,
                 log: root.join("log/latest.jsonl"),
+                origin: "a commit".into(),
             };
             Demo { root, options }
         }

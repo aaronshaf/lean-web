@@ -66,7 +66,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR11 | `xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
 | FR12 | `TODO xtask bench` | integration |
 | FR13 | `TODO xtask mutate` | integration |
-| FR14 | `xtask conformance --report`; `scoreboard_counts_and_compares` | integration, unit |
+| FR14 | `xtask conformance --report`; `scoreboard_counts_and_compares`, `the_scoreboard_needs_the_whole_suite`, `another_runner_has_its_own_log` | integration, unit |
 | FR15 | `TODO xtask conformance --versions <set>`, for every listed set | conformance |
 | FR16 | `test262_features_skipped_by_edition`, `skip_list_names_known_features`; `review: reasons in expectations files` | unit, review |
 | FR17 | `unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip) | unit |
