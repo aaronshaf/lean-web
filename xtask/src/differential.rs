@@ -26,10 +26,36 @@ const DIFFERENT: &str = "target/differential/numbers.txt";
 /// The programs with what each profile prints.
 const PROGRAMS: &str = "tests/profiles";
 
-/// Where the programs of the last search are that did something else, as small as they got.
-const FOUND: &str = "target/differential/node";
-/// The same for texts that are only parsed.
-const PARSED: &str = "target/differential/parse";
+/// What the program `differential` is asked: its first argument, and the directory below `target/differential/` that has
+/// what it finds, as small as it got (spec 003 Annex C).
+#[derive(Clone, Copy)]
+enum What {
+    /// Whether an engine does the same.
+    Engine(usize),
+    /// Whether every engine takes a text for a program.
+    Parse,
+    /// Whether each engine and profile does what the kept programs say.
+    Profiles,
+}
+
+impl What {
+    fn argument(self) -> &'static str {
+        match self {
+            What::Engine(at) => PROFILES[at].1,
+            What::Parse => PROFILES[0].1,
+            What::Profiles => "profiles",
+        }
+    }
+
+    fn found(self) -> String {
+        let name = match self {
+            What::Engine(at) => PROFILES[at].0,
+            What::Parse => "parse",
+            What::Profiles => "profiles",
+        };
+        format!("target/differential/{name}")
+    }
+}
 
 /// How long a search goes on, unless the command line says otherwise.
 const SECONDS: &str = "30";
@@ -51,10 +77,10 @@ pub fn differential(repo: &Repo, args: &Args) -> Result<Verdict> {
         return numbers(repo, set, options.into_iter().chain(cases).collect());
     }
     let engine = args.positional.first().map_or(ENGINES[0], String::as_str);
+    let engine = ENGINES.iter().position(|name| *name == engine).context("no such engine")?;
+    let what = if args.flag("parse") { What::Parse } else { What::Engine(engine) };
     let options = ["--seed", seed, "--seconds", seconds.unwrap_or(SECONDS)];
-    let profile = PROFILES.iter().find(|(name, _)| *name == engine).context("no such engine")?.1;
-    let options = options.into_iter().chain(cases).collect();
-    Ok(Verdict::pass_if(programs(repo, set, profile, args.flag("parse"), options)?))
+    Ok(Verdict::pass_if(programs(repo, set, what, options.into_iter().chain(cases).collect())?))
 }
 
 /// `cargo xtask profiles [--update] [<file>...]`: hold programs to what they say each profile prints (spec 002 FR1,
@@ -82,7 +108,7 @@ pub fn hold_profiles(repo: &Repo, set: &str, named: Vec<String>, update: bool) -
     let update = update.then_some("--update");
     let cases = paths.iter().flat_map(|path| ["--case", path]);
     let options = update.into_iter().chain(cases).collect();
-    Ok(Verdict::pass_if(programs(repo, set, "profiles", false, options)?))
+    Ok(Verdict::pass_if(programs(repo, set, What::Profiles, options)?))
 }
 
 /// Programs as an engine finds them from whatever directory it runs in.
@@ -100,14 +126,13 @@ pub fn now() -> Result<String> {
     Ok(time.as_millis().to_string())
 }
 
-/// Run the program `differential` for `what`, an engine's profile or `profiles`, with these options; whether all did
-/// as they should.
-fn programs(repo: &Repo, set: &str, what: &str, is_parsed: bool, options: Vec<&str>) -> Result<bool> {
+/// Run the program `differential` with these options; whether all did as they should.
+fn programs(repo: &Repo, set: &str, what: What, options: Vec<&str>) -> Result<bool> {
     let runner = suites::lean_runner(repo)?;
     let versions = Versions::load(&repo.root)?;
     let picked = versions.set(set)?;
     let mut command = repo::cargo(repo);
-    command.args(["run", "--quiet", "--package", "differential", "--", what]);
+    command.args(["run", "--quiet", "--package", "differential", "--", what.argument()]);
     command.arg("--lean").arg(runner.path).arg("--node").arg(node(repo, set)?);
     // They say what they do where Node differs. One that is not there is not asked.
     for engine in ["spidermonkey", "javascriptcore"] {
@@ -116,8 +141,8 @@ fn programs(repo: &Repo, set: &str, what: &str, is_parsed: bool, options: Vec<&s
             Err(why) => println!("without {engine}: {why:#}"),
         }
     }
-    command.arg("--directory").arg(repo.path(if is_parsed { PARSED } else { FOUND }));
-    if is_parsed {
+    command.arg("--directory").arg(repo.path(what.found()));
+    if let What::Parse = what {
         let edition = repo.path("spec-data/ecma262").join(picked.version("ecma262")?);
         command.arg("--parse").arg(picked.directory("test262")?).arg("--edition").arg(edition);
         command.arg("--skips").arg(repo.path("tests/expectations/test262/skip.toml"));
@@ -133,14 +158,15 @@ fn programs(repo: &Repo, set: &str, what: &str, is_parsed: bool, options: Vec<&s
     }
 }
 
-/// Look for differences that nobody knows, for so many seconds, in what programs do or in whether texts are programs
-/// at all: those that show one.
+/// Look for differences that nobody knows, for so many seconds, in what programs do in Node or in whether texts are
+/// programs at all: those that show one.
 pub fn search(repo: &Repo, set: &str, is_parsed: bool, seconds: u64) -> Result<Vec<PathBuf>> {
+    let what = if is_parsed { What::Parse } else { What::Engine(0) };
     let options = ["--seed", &now()?, "--seconds", &seconds.to_string()];
-    if programs(repo, set, PROFILES[0].1, is_parsed, options.to_vec())? {
+    if programs(repo, set, what, options.to_vec())? {
         return Ok(Vec::new());
     }
-    let directory = repo.path(if is_parsed { PARSED } else { FOUND });
+    let directory = repo.path(what.found());
     let entries =
         std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?;
     let paths = entries.flatten().map(|entry| entry.path());
@@ -177,7 +203,19 @@ fn node(repo: &Repo, set: &str) -> Result<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
+
+    /// spec 003 FR16, spec 004 FR6: what one comparison finds, another does not take for its own or clear away.
+    #[test]
+    fn each_comparison_has_a_place_for_its_finds() {
+        let all = [What::Engine(0), What::Engine(1), What::Engine(2), What::Parse, What::Profiles];
+        let places: BTreeSet<String> = all.into_iter().map(What::found).collect();
+        assert_eq!(places.len(), all.len());
+        assert!(places.contains("target/differential/node") && places.contains("target/differential/parse"));
+        assert!(!places.contains(DIFFERENT));
+    }
 
     /// spec 012 FR8: a program that is named by hand is found by an engine that runs in another directory.
     #[test]
