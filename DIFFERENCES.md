@@ -120,6 +120,24 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/await-in-a-field.js`; test262: the 3 runs of `staging/sm/fields/await-identifier-script.js` and `await-identifier-module-3.js` fail without the correction and pass with it.
 
+### A binary Unicode property in a pattern (ES2026 §22.2.2.9, step 2 for a lone name)
+
+- **The reference**: the rule for `\p{X}` finds out whether _X_ is a value of General_Category by asking UnicodeMatchPropertyValue for it, whose first assertion is that it is one. Every binary property, such as `\p{Alphabetic}`, stops a run there.
+- **Here** ([lone-unicode-property](docs/spec-issues/lone-unicode-property.md)): the step only asks whether the name is such a value.
+- **Why**: the rule goes on with the binary properties right after that question.
+- **All three engines** accept such patterns, and they match the characters with the property.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-of-a-lone-property.js`; test262: 244 runs of 122 tests stop at the assertion without the correction, all but 4 of them in `built-ins/RegExp/unicodeSets` and `property-escapes`. With it 156 pass, and 88 run out of the steps of a landing.
+
+### `\p{Lu}` is folded like `\p{gc=Lu}` (ES2026 §22.2.2.9, step 2.a for a lone name)
+
+- **The reference**: with the flags `v` and `i`, `\p{gc=Lu}` gives characters that are case folded, and `\p{Lu}` those of the property as they are. The complement of the second is wrong: `/\P{Lu}/iv.test("a")` is *true*.
+- **Here** ([lone-general-category](docs/spec-issues/lone-general-category.md)): both are folded.
+- **Why**: `\p{Lu}` is defined as a short way to write the other, and the operations on sets of characters expect folded ones.
+- **All three engines** treat both alike.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-of-a-lone-property.js`. We found no test262 test for it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

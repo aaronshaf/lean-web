@@ -16,7 +16,7 @@
 
 By the text this is `[true, false]`.
 
-**What the transcription does.** It has the step as it is.
+**What the transcription does.** The transcription has the step as it is. The generated step returns MaybeSimpleCaseFolding(_rer_, _A_) of these characters, as for `\p{gc=Lu}` (`corrections.txt`, `lone-general-category`), which [DIFFERENCES.md](../../DIFFERENCES.md) lists.
 
 **What engines do.** All three give `[false, false]`: they treat both ways to write it alike. Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run.
 

@@ -3276,7 +3276,6 @@ skip: unsupported: nodesIn
   built-ins/RegExp/property-escapes/character-class-range-no-dash-end.js [non-strict, strict]
   built-ins/RegExp/property-escapes/character-class-range-no-dash-start.js [non-strict, strict]
   built-ins/RegExp/property-escapes/character-class-range-start.js [non-strict, strict]
-  built-ins/RegExp/property-escapes/character-class.js [non-strict, strict]
   built-ins/RegExp/property-escapes/generated/ (938 runs)
   built-ins/RegExp/property-escapes/grammar-extension-In-prefix-Block-implicit-negated.js [non-strict, strict]
   built-ins/RegExp/property-escapes/grammar-extension-In-prefix-Block-implicit.js [non-strict, strict]
@@ -4471,9 +4470,7 @@ skip: unsupported: sumOfSquares
 
 skip: unsupported: surrogate code points
   built-ins/RegExp/named-groups/non-unicode-property-names-invalid.js [non-strict, strict]
-  built-ins/RegExp/prototype/exec/regexp-builtin-exec-v-u-flag.js [non-strict, strict]
   built-ins/String/prototype/match/regexp-prototype-match-v-u-flag.js [non-strict, strict]
-  built-ins/String/prototype/matchAll/regexp-prototype-matchAll-v-u-flag.js [non-strict, strict]
   built-ins/String/prototype/replace/regexp-prototype-replace-v-u-flag.js [non-strict, strict]
   language/literals/regexp/named-groups/invalid-non-id-start-groupspecifier-2.js [non-strict, strict]
 

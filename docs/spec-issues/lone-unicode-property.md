@@ -18,7 +18,7 @@ UnicodeMatchPropertyValue starts with
 /\p{Alphabetic}/u
 ```
 
-**What the transcription does.** It has both steps as they are, so a run stops at the assertion for every binary property, and for every property of strings.
+**What the transcription does.** The transcription has both steps as they are. Read as written, a run stops at the assertion for every binary property, and for every property of strings. The generated step only asks whether _s_ is a value of General_Category (`corrections.txt`, `lone-unicode-property`), which [DIFFERENCES.md](../../DIFFERENCES.md) lists.
 
 **What engines do.** All three accept the pattern, and it matches the characters with the property: Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run.
 

@@ -46,6 +46,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `await-in-a-static-field` | in a script `await` is a name, except in an async function and in a static block (§13.1) | refuses it in the initializer of a static field too |
 | `subarray-of-another-content-type` | a species constructor of an array of BigInts has to give one of BigInts (§23.2.4.3) | does not look at that in `subarray` |
 | `with-counts-from-the-end-too-late` | `with` counts a negative index from the length that the array had at the start (§23.2.3.36) | counts from the length after the conversions |
+| `folding-in-a-class-of-strings` | with the flags `v` and `i`, a character in a class matches all that fold to the same one (§22.2.2.9) | misses U+017F and U+212A for `\p{ASCII}` and for `\q{s}` |
 
 ## SpiderMonkey
 
@@ -84,3 +85,4 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `new-of-an-await` | `await` cannot follow `new` (§13.3) | takes `new await f()` |
 | `third-private-accessor` | a class has a private name once, or once for a getter and once for a setter (§15.7.1) | takes a third entry when it is an accessor again: `get #a() {} set #a(v) {} get #a() {}` |
 | `symbol-that-is-a-key` | a symbol that is the key of a property is live (§9.9.2) | lets it go: a WeakRef of it is empty, and the property is still there |
+| `general-category-of-everything` | `Any`, `ASCII` and `Assigned` are no values of General_Category (§22.2.1.1) | takes `\p{gc=Any}` and the like |

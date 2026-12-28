@@ -179,3 +179,17 @@ correction await-in-field-initializers
   becomes
     FieldDefinition[Yield, Await] :
       ClassElementName[?Yield, ?Await] Initializer[+In, ~Yield, ~Await]?
+
+correction lone-unicode-property
+  in sec-compiletocharset UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
+  step 2
+    if #isPropertyValue(`General_Category`, UnicodeMatchPropertyValue(`General_Category`, s)) then …
+  becomes
+    if #isPropertyValue(`General_Category`, s) then …
+
+correction lone-general-category
+  in sec-compiletocharset UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
+  step 2.1
+    return #charactersWithProperty(`General_Category`, s)
+  becomes
+    return MaybeSimpleCaseFolding(rer, #charactersWithProperty(`General_Category`, s))
