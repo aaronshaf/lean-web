@@ -64,14 +64,19 @@ def attempt (gs : List Lexer.Asked) (mask : Nat) (cs : List Ch) (n : Nat) : Res 
   | .ambiguous => .ambiguous
   | .limit => .limit
 
-/-- Is there no tree with any number of groups from `n` down to 0? -/
-def refusedTo (gs : List Lexer.Asked) (mask : Nat) (cs : List Ch) : Nat → Bool
+/-- The tree that has as many groups as it was found for, with a number from `n` down to 0, or that there is none. -/
+def search (gs : List Lexer.Asked) (mask : Nat) (cs : List Ch) : Nat → Res (Option Raw)
   | 0 => match P.attempt gs mask cs 0 with
-    | .ok none => true
-    | _ => false
+    | .ok (some t) => match Nat.beq (t.count P.groups) 0 with
+      | true => .ok (some t)
+      | false => .ok none
+    | r => r
   | n + 1 => match P.attempt gs mask cs (n + 1) with
-    | .ok none => refusedTo gs mask cs n
-    | _ => false
+    | .ok (some t) => match Nat.beq (t.count P.groups) (n + 1) with
+      | true => .ok (some t)
+      | false => search gs mask cs n
+    | .ok none => search gs mask cs n
+    | r => r
 
 /-- How many groups a pattern seems to have, by its text alone. `parse` starts with this number and does not rely on
 it. `inClass`: a `[` is open. -/
@@ -89,9 +94,8 @@ def guess (inClass : Bool) : List Ch → Nat
         | _ => false
       (if Nat.beq c.cp 0x28 && (!Nat.beq d.cp 0x3F || named) then 1 else 0) + guess false (d :: cs)
 
-/-- The parse tree of a pattern, or that there is none. A tree that does not have the number of groups it was
-found for is not an answer, and nor is a refusal that depends on that number. The outer `none` when the compiled
-grammar has no such parameters. -/
+/-- The parse tree of a pattern, or that there is none. A tree that does not have the number of groups it was found for is
+not one; then every number that there can be is tried. The outer `none` when the compiled grammar has no such parameters. -/
 def parse (mask : Nat) (cs : List Ch) : Option (Res (Option Raw)) :=
   match P.asked.find? fun x => Nat.beq x.1 mask with
   | none => none
@@ -100,18 +104,8 @@ def parse (mask : Nat) (cs : List Ch) : Option (Res (Option Raw)) :=
     | .ok (some t) =>
       match Nat.beq (t.count P.groups) (guess false cs) with
       | true => .ok (some t)
-      | false =>
-        match P.attempt gs mask cs (t.count P.groups) with
-        | .ok (some t') =>
-          match Nat.beq (t'.count P.groups) (t.count P.groups) with
-          | true => .ok (some t')
-          | false => .limit
-        | .ok none => .limit
-        | r => r
-    | .ok none =>
-      match P.refusedTo gs mask cs (parens cs) with
-      | true => .ok none
-      | false => .limit
+      | false => P.search gs mask cs (parens cs)
+    | .ok none => P.search gs mask cs (parens cs)
     | r => r
 
 /-- Whether an alternative is a capturing group: “the |Atom| :: `(` |GroupSpecifier|? |Disjunction| `)`”
@@ -376,20 +370,60 @@ theorem Marked.parens {U : Unicode} {gs : List (Name × Nat)} {cs cs' : List Ch}
 
 /-! ## The answers -/
 
-theorem refusedTo_spec {gs : List Lexer.Asked} {mask : Nat} {cs : List Ch} : ∀ {n : Nat},
-    P.refusedTo gs mask cs n = true → ∀ k ≤ n, P.attempt gs mask cs k = .ok none
-  | 0, h, k, hk => by
-    obtain rfl := Nat.le_zero.mp hk
-    unfold refusedTo at h; split at h
-    · assumption
-    · cases h
-  | n + 1, h, k, hk => by
-    unfold refusedTo at h; split at h
-    · rename_i h₁
-      by_cases e : k = n + 1
-      · subst e; exact h₁
-      · exact refusedTo_spec h k (by omega)
-    · cases h
+/-- What `search` finds has as many groups as it was found for, and when it finds nothing there is no such tree. -/
+theorem search_spec {gs : List Lexer.Asked} {mask : Nat} {cs : List Ch} : ∀ {n : Nat} {r : Option Raw},
+    P.search gs mask cs n = .ok r →
+      (∀ t, r = some t → P.attempt gs mask cs (t.count P.groups) = .ok (some t)) ∧
+      (r = none → ∀ k ≤ n, ∃ r', P.attempt gs mask cs k = .ok r' ∧ ∀ t, r' = some t → t.count P.groups ≠ k) := by
+  intro n
+  induction n with
+  | zero =>
+    intro r h
+    unfold search at h
+    split at h
+    · rename_i t ht
+      split at h
+      · rename_i hb
+        cases h
+        have hb := Nat.eq_of_beq_eq_true hb
+        exact ⟨fun t' e => (by cases e; rw [hb]; exact ht), nofun⟩
+      · rename_i hb
+        cases h
+        refine ⟨nofun, fun _ k hk => ⟨some t, by rw [Nat.le_zero.mp hk]; exact ht, fun t' e hc => ?_⟩⟩
+        cases e
+        rw [hc, Nat.le_zero.mp hk] at hb; cases hb
+    · rename_i hn
+      cases r with
+      | some t => exact absurd h (hn t)
+      | none => exact ⟨nofun, fun _ k hk => ⟨none, by rw [Nat.le_zero.mp hk]; exact h, nofun⟩⟩
+  | succ n ih =>
+    intro r h
+    unfold search at h
+    -- the numbers below, and this one
+    have go : P.search gs mask cs n = .ok r → (∃ r', P.attempt gs mask cs (n + 1) = .ok r' ∧ ∀ t, r' = some t → t.count P.groups ≠ n + 1) →
+        (∀ t, r = some t → P.attempt gs mask cs (t.count P.groups) = .ok (some t)) ∧
+        (r = none → ∀ k ≤ n + 1, ∃ r', P.attempt gs mask cs k = .ok r' ∧ ∀ t, r' = some t → t.count P.groups ≠ k) := by
+      intro h here
+      obtain ⟨h₁, h₂⟩ := ih h
+      refine ⟨h₁, fun e k hk => ?_⟩
+      by_cases hk' : k = n + 1
+      · subst hk'; exact here
+      · exact h₂ e k (by omega)
+    split at h
+    · rename_i t ht
+      split at h
+      · rename_i hb
+        cases h
+        have hb := Nat.eq_of_beq_eq_true hb
+        exact ⟨fun t' e => (by cases e; rw [hb]; exact ht), nofun⟩
+      · rename_i hb
+        refine go h ⟨some t, ht, fun t' e hc => ?_⟩
+        cases e; rw [hc, Nat.beq_refl] at hb; cases hb
+    · rename_i ht; exact go h ⟨none, ht, nofun⟩
+    · rename_i h₁ h₂
+      cases r with
+      | some t => exact absurd h (h₁ t)
+      | none => exact absurd h h₂
 
 /-- The nonterminals that restrictions ask for in a pattern with the parameters `mask`. -/
 def askedFor (P : PatternParser) (mask : Nat) : List (Name × Nat) :=
@@ -431,16 +465,8 @@ theorem sound (ok : P.Ok G) {mask : Nat} {cs : List Ch} {t : Raw} (h : P.parse m
       · rename_i hz
         simp only [Res.ok.injEq, Option.some.injEq] at h; subst h
         exact right hg (by rw [Nat.eq_of_beq_eq_true hz]; exact h₀)
-      · split at h
-        · rename_i t₁ h₁
-          split at h
-          · rename_i he
-            simp only [Res.ok.injEq, Option.some.injEq] at h; subst h
-            exact right hg (by rw [Nat.eq_of_beq_eq_true he]; exact h₁)
-          · cases h
-        · cases h
-        · rename_i hn _; exact absurd h (hn t)
-    · split at h <;> cases h
+      · exact right hg ((search_spec h).1 t rfl)
+    · exact right hg ((search_spec h).1 t rfl)
     · rename_i hn _; exact absurd h (hn t)
 
 /-- spec 015 FR9: when the parser refuses a pattern, it has no parse tree. -/
@@ -454,24 +480,111 @@ theorem refuses (ok : P.Ok G) {mask : Nat} {cs : List Ch}
     rw [askedFor_eq hf]
     have hg := ok.asked _ (List.mem_of_find?_eq_some hf)
     simp only at hg
+    -- no number of groups that there can be gives a tree with as many
+    have none_ : P.search gs mask cs (parens cs) = .ok none →
+        ¬ IsPattern G P.lexer.U P.groups (Lexer.names gs) mask cs t := by
+      rintro hs ⟨cs', hm, hd⟩
+      have few := derives_count (checkGroups_spec ok.groups).1 (checkGroups_spec ok.groups).2 hd
+      rw [List.take_length, Marked.parens hm] at few
+      obtain ⟨r, hr, hc⟩ := (search_spec hs).2 rfl _ few
+      obtain ⟨cs'', hm', hd'⟩ := attempt_spec ok hg hr
+      obtain rfl := hm.unique hm'
+      exact hc t ((hd' t).mpr hd) rfl
     simp only [Option.some.injEq] at h
     split at h
     · split at h
       · cases h
-      · split at h
-        · split at h <;> cases h
-        · cases h
-        · rename_i hn; exact absurd h hn
-    · split at h
-      · rename_i hr
-        rintro ⟨cs', hm, hd⟩
-        have few := derives_count (checkGroups_spec ok.groups).1 (checkGroups_spec ok.groups).2 hd
-        rw [List.take_length, Marked.parens hm] at few
-        obtain ⟨cs'', hm', hd'⟩ := attempt_spec ok hg (refusedTo_spec hr _ few)
-        obtain rfl := hm.unique hm'
-        cases (hd' t).mpr hd
-      · cases h
+      · exact none_ h
+    · exact none_ h
     · rename_i hn; exact absurd h hn
+
+/-! ## There is always an answer, but for an ambiguous pattern -/
+
+theorem _root_.EcmaParse.Lexer.markOne_ends {L : Lexer} (ok : L.Ok G) {cs : List Ch} {here : Nat} (hl : cs.length + 1 < 2 ^ 63) :
+    ∀ (gs : List Lexer.Asked) (c : Ch), L.markOne cs here gs c ≠ .limit
+  | [], _ => nofun
+  | g :: gs, c => by
+    unfold Lexer.markOne
+    split
+    · exact markOne_ends ok hl gs c
+    · split
+      · exact markOne_ends ok hl gs _
+      · exact markOne_ends ok hl gs c
+      · exact nofun
+      · rename_i h; exact absurd h (Lexer.longest_ends ok hl)
+
+theorem _root_.EcmaParse.Lexer.mark_ends {L : Lexer} (ok : L.Ok G) {gs : List Lexer.Asked} (hg : ∀ g ∈ gs, g.Ok L) : ∀ cs : List Ch,
+    cs.length < 2 ^ 63 → L.mark gs cs ≠ .limit
+  | [], _ => nofun
+  | c :: cs, hl => by
+    simp only [List.length_cons] at hl
+    unfold Lexer.mark
+    split
+    · rename_i cs' h
+      have := (Lexer.mark_spec ok hg h).length
+      split
+      · exact nofun
+      · exact nofun
+      · rename_i h; exact absurd h (Lexer.markOne_ends ok (by omega) gs c)
+    · rename_i h; exact mark_ends ok hg cs (by omega)
+
+theorem attempt_ends (ok : P.Ok G) {gs : List Lexer.Asked} (hg : ∀ g ∈ gs, g.Ok P.lexer) {mask n : Nat}
+    (hi : P.lexer.X.instId n%"Pattern" mask ≠ none) {cs : List Ch} (hl : cs.length < 2 ^ 63) : P.attempt gs mask cs n ≠ .limit := by
+  have hg : ∀ g ∈ gs, g.Ok (P.lexerWith n) := fun g h => ⟨(hg g h).id, (hg g h).eats, (hg g h).first⟩
+  unfold attempt
+  split
+  · rename_i cs' hm
+    have same := (Lexer.mark_spec (ok.lexerWith n) hg hm).length
+    cases hw : (P.lexerWith n).whole n%"Pattern" mask cs' with
+    | none =>
+      unfold Lexer.whole at hw
+      split at hw
+      · rename_i h; exact absurd h hi
+      · cases hw
+    | some r =>
+      intro h
+      simp only [Option.getD_some] at h; subst h
+      exact Lexer.whole_ends (ok.lexerWith n) (by omega) hw
+  · exact nofun
+  · rename_i h; exact absurd h (Lexer.mark_ends (ok.lexerWith n) hg cs hl)
+
+theorem search_ends (ok : P.Ok G) {gs : List Lexer.Asked} (hg : ∀ g ∈ gs, g.Ok P.lexer) {mask : Nat}
+    (hi : P.lexer.X.instId n%"Pattern" mask ≠ none) {cs : List Ch} (hl : cs.length < 2 ^ 63) : ∀ n : Nat, P.search gs mask cs n ≠ .limit := by
+  intro n
+  induction n with
+  | zero =>
+    unfold search
+    split
+    · split <;> exact nofun
+    · exact attempt_ends ok hg hi hl
+  | succ n ih =>
+    unfold search
+    split
+    · split
+      · exact nofun
+      · exact ih
+    · exact ih
+    · exact attempt_ends ok hg hi hl
+
+/-- spec 015 FR9, FR17: patterns of less than 2 ^ 63 code points end at no limit. -/
+theorem no_limit (ok : P.Ok G) {mask : Nat} {cs : List Ch} (hl : cs.length < 2 ^ 63) : P.parse mask cs ≠ some .limit := by
+  unfold parse
+  split
+  · exact nofun
+  · rename_i m gs hf
+    have mem := List.mem_of_find?_eq_some hf
+    have hg := ok.asked _ mem
+    obtain ⟨A, _, hA, _⟩ := ok.inOrder _ mem
+    have hm : m = mask := Nat.eq_of_beq_eq_true (List.find?_some (p := fun x : Nat × List Lexer.Asked => Nat.beq x.1 mask) hf)
+    simp only [hm] at hg hA
+    have hi : P.lexer.X.instId n%"Pattern" mask ≠ none := by rw [hA]; exact nofun
+    simp only [ne_eq, Option.some.injEq]
+    split
+    · split
+      · exact nofun
+      · exact search_ends ok hg hi hl _
+    · exact search_ends ok hg hi hl _
+    · exact attempt_ends ok hg hi hl
 
 end PatternParser
 end EcmaParse

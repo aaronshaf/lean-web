@@ -1,3 +1,4 @@
+import EcmaParse.Engine.Ends
 import EcmaParse.Lex.Chars
 
 /-!
@@ -281,6 +282,14 @@ theorem check_iff (cs : List Ch) (j c : Nat) (ks : List Kid) :
     · intro h; cases h
     · rintro ⟨k', hk', _⟩; rw [hk] at hk'; cases hk'
 
+/-- The first code point of what is left from a place, and what is left after it. -/
+theorem cons_drop {cs₀ cs : List Ch} {c : Ch} {i : Nat} (h : c :: cs = cs₀.drop i) : cs₀[i]? = some c ∧ cs = cs₀.drop (i + 1) := by
+  refine ⟨?_, ?_⟩
+  · have := congrArg (·[0]?) h
+    simpa using this.symm
+  · have := congrArg List.tail h
+    simpa [List.tail_drop] using this
+
 /-- What is known of a match of `g` at the start of `cs`. -/
 structure Match.Right (L : Lexer) (g : Nat) (goals : List Nat) (cs : List Ch) (m : Match) : Prop where
   right : m.st.Right L.C (L.input cs) goals
@@ -383,6 +392,80 @@ theorem longest_spec (ok : L.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} 
     have := Engine.Der.lt hC hd; omega
   · cases h
   · cases h
+
+/-! ## The lexer has an answer
+
+The engine meets no limit in a text that its tables can index, so only an ambiguous text has none. -/
+
+theorem scan_ends (ok : L.Ok G) {g : Nat} {goals : List Nat} {cs₀ : List Ch} (hl : cs₀.length < 2 ^ 63) :
+    ∀ (cs : List Ch) (s : St) (best : Option Match), s.Right L.C (L.input cs₀) goals → cs = cs₀.drop s.i → s.i ≤ cs₀.length →
+      L.scan g cs s best ≠ .limit := by
+  have hC : L.C.Ok := ok.compiled.ok
+  intro cs
+  induction cs with
+  | nil => intro s best _ _ _; exact nofun
+  | cons c cs ih =>
+    intro s best right hcs hle
+    obtain ⟨hc, hcs'⟩ := cons_drop hcs
+    have hlt := (List.getElem?_eq_some_iff.mp hc).1
+    have hzw : ∀ c ks, L.check cs c ks = true ↔ (L.input cs₀).zw (s.i + 1) c (ks.map Kid.full) :=
+      fun c ks => by rw [hcs']; exact check_iff _ _ _ _
+    simp only [scan]
+    split
+    · exact nofun
+    · rename_i s' hf
+      obtain ⟨right', hi⟩ := St.feed_right hC right (gives ok hc goals) hzw hf
+      exact ih s' _ right' (by rw [hi]; exact hcs') (by omega)
+    · exact nofun
+    · rename_i hf; exact absurd hf (St.feed_ends hC ok.compiled.tame right (gives ok hc goals) hzw (by omega))
+
+theorem longest_ends (ok : L.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} (hl : cs.length < 2 ^ 63) :
+    L.longest (L.goal g others) cs ≠ .limit := by
+  have hC : L.C.Ok := ok.compiled.ok
+  have ends := St.init_ends (goals := g :: others) (I := L.input cs) hC ok.compiled.tame (fun c ks => check_iff cs 0 c ks)
+  simp only [longest]
+  split
+  · rename_i s hs
+    obtain ⟨right, hi⟩ := St.init_right (goals := g :: others) (I := L.input cs) hC (fun c ks => check_iff cs 0 c ks) hs
+    exact scan_ends ok hl cs s none right (by simp [hi]) (by omega)
+  · exact nofun
+  · rename_i h; exact absurd h ends
+
+theorem readOn_ends (ok : L.Ok G) {goals : List Nat} {cs₀ : List Ch} (hl : cs₀.length < 2 ^ 63) :
+    ∀ (n : Nat) (cs : List Ch) (s : St), s.Right L.C (L.input cs₀) goals → cs = cs₀.drop s.i → L.readOn n cs s ≠ .limit := by
+  have hC : L.C.Ok := ok.compiled.ok
+  intro n
+  induction n with
+  | zero => intro cs s _ _; exact nofun
+  | succ n ih =>
+    intro cs s right hcs
+    cases cs with
+    | nil => exact nofun
+    | cons c cs =>
+      obtain ⟨hc, hcs'⟩ := cons_drop hcs
+      have hlt := (List.getElem?_eq_some_iff.mp hc).1
+      have hzw : ∀ c ks, L.check cs c ks = true ↔ (L.input cs₀).zw (s.i + 1) c (ks.map Kid.full) :=
+        fun c ks => by rw [hcs']; exact check_iff _ _ _ _
+      simp only [readOn]
+      split
+      · exact nofun
+      · rename_i s' hf
+        obtain ⟨right', hi⟩ := St.feed_right hC right (gives ok hc goals) hzw hf
+        exact ih cs s' right' (by rw [hi]; exact hcs')
+      · exact nofun
+      · rename_i hf; exact absurd hf (St.feed_ends hC ok.compiled.tame right (gives ok hc goals) hzw (by omega))
+
+theorem exactly_ends (ok : L.Ok G) {goals : List Nat} {cs : List Ch} {n : Nat} (hl : cs.length < 2 ^ 63) :
+    L.exactly goals cs n ≠ .limit := by
+  have hC : L.C.Ok := ok.compiled.ok
+  have ends := St.init_ends (goals := goals) (I := L.input cs) hC ok.compiled.tame (fun c ks => check_iff cs 0 c ks)
+  simp only [exactly]
+  split
+  · rename_i s hs
+    obtain ⟨right, hi⟩ := St.init_right (goals := goals) (I := L.input cs) hC (fun c ks => check_iff cs 0 c ks) hs
+    exact readOn_ends ok hl n cs s right (by rw [hi]; rfl)
+  · exact nofun
+  · rename_i h; exact absurd h ends
 
 end Lexer
 end EcmaParse

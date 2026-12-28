@@ -139,5 +139,20 @@ theorem whole_spec (ok : L.Ok G) {nt : Name} {mask : Nat} {cs : List Ch} {r : Op
       · cases h
       · cases h
 
+/-- `whole` ends at no limit for a text that the tables can index. -/
+theorem whole_ends (ok : L.Ok G) {nt : Name} {mask : Nat} {cs : List Ch} (hl : cs.length < 2 ^ 63) :
+    L.whole nt mask cs ≠ some .limit := by
+  unfold whole
+  split
+  · exact nofun
+  · simp only [ne_eq, Option.some.injEq]
+    split
+    · exact nofun
+    · split
+      · exact nofun
+      · exact nofun
+      · exact nofun
+      · rename_i h; exact absurd h (exactly_ends ok hl)
+
 end Lexer
 end EcmaParse
