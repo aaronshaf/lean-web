@@ -112,9 +112,13 @@ fn judge_answer(metadata: &Metadata, answer: &Answer) -> Verdict {
 }
 
 fn show(error: &Thrown) -> String {
-    match error.message.is_empty() {
-        true => error.name.clone(),
-        false => format!("{}: {}", error.name, excerpt(&error.message.replace('\n', " "))),
+    let message = excerpt(&error.message.replace('\n', " "));
+    // A test can throw what is no error, and that has no name.
+    match (error.name.is_empty(), message.is_empty()) {
+        (false, false) => format!("{}: {message}", error.name),
+        (false, true) => error.name.clone(),
+        (true, false) => message,
+        (true, true) => "a value without a name".to_string(),
     }
 }
 
@@ -170,6 +174,19 @@ mod tests {
         assert_eq!(status("flags: [async]", ended(Some(AsyncEnd::Done))), Status::Pass);
         assert_eq!(status("flags: [async]", ended(Some(AsyncEnd::Failed))), Status::Fail);
         assert_eq!(status("flags: [async]", ended(None)), Status::Fail);
+    }
+
+    /// spec 004 FR1: what a test threw is shown by its name and its message, or by the one it has.
+    #[test]
+    fn thrown_values_are_shown() {
+        for (name, message, shown) in [
+            ("TypeError", "x is\nno function", "TypeError: x is no function"),
+            ("RangeError", "", "RangeError"),
+            ("", "Test262: not evaluated", "Test262: not evaluated"),
+            ("", "", "a value without a name"),
+        ] {
+            assert_eq!(show(&Thrown { name: name.into(), message: message.into() }), shown);
+        }
     }
 
     /// spec 004 FR17: a run that needs something not implemented is a skip, also when the test
