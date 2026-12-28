@@ -59,29 +59,30 @@ def countNodes : List ParseNode → Nat
   | .node .. :: ks => countNodes ks + 1
   | _ :: ks => countNodes ks
 
+/-- The rule for an alternative and these children, if the operation has one. -/
+def ruleOf (op : SdoTable) (alt : Name) (kids : List ParseNode) : Option Rule :=
+  match op.rules.find? alt with
+  | some rs => ruleFor kids rs
+  | none => none
+
 mutual
-/-- The rule a syntax-directed operation applies to a Parse Node, and the node it is applied to: "all
-chain productions have an implicit definition for every operation … The implicit definition simply
-reapplies the same operation with the same parameters, if any, to the chain production's sole right-hand
-side nonterminal and then returns the result" (§5.2.3). -/
+/-- The rule a syntax-directed operation applies to a Parse Node, and the node it is applied to. Without
+a rule for the node's alternative that is the default definition of the operation if it has one, and
+otherwise the rule for the only instance of a nonterminal among the children: "all chain productions have
+an implicit definition for every operation … The implicit definition simply reapplies the same operation
+with the same parameters, if any, to the chain production's sole right-hand side nonterminal and then
+returns the result" (§5.2.3). -/
 def findRule (op : SdoTable) : ParseNode → Option (Rule × ParseNode)
   | .node i a p s x y ks cs =>
-    match op.rules.find? a with
-    | some rs => match ruleFor ks rs with
+    match ruleOf op a ks with
+    | some r => some (r, .node i a p s x y ks cs)
+    | none => match op.otherwise with
       | some r => some (r, .node i a p s x y ks cs)
-      | none => findChain op i a p s x y cs ks
-    | none => findChain op i a p s x y cs ks
+      | none => match Nat.beq (countNodes ks) 1 with
+        | true => findOnly op ks
+        | false => none
   | _ => none
-/-- The default definition of the operation if it has one, and otherwise the rule for the only instance
-of a nonterminal among the children. -/
-def findChain (op : SdoTable) (i a p : Nat) (s : Bool) (x y : Nat) (cs : List ParseNode)
-    (ks : List ParseNode) : Option (Rule × ParseNode) :=
-  match op.otherwise with
-  | some r => some (r, .node i a p s x y ks cs)
-  | none => match countNodes ks with
-    | 1 => findOnly op ks
-    | _ => none
-/-- `findRule` for the first instance of a nonterminal in the list. -/
+/-- `findRule` for the only instance of a nonterminal in the list. -/
 def findOnly (op : SdoTable) : List ParseNode → Option (Rule × ParseNode)
   | [] => none
   | k :: ks => match findRule op k with
