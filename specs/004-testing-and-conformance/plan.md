@@ -12,6 +12,7 @@ Lane: conformance (built by the tooling agent), for FR1, FR4, FR5, FR10, FR11 an
 ## Decisions
 
 - **The runner protocol is FR18.** `crates/conformance` keeps one Lean runner per processor alive, sends it requests, and replaces it when it crashes, runs out of time or takes more than 2 GiB. Runs with the same harness files follow each other, so the runner prepares them once.
+- **The runner is tested before the suite.** Every `conformance` run first asks the runner twelve small programs with known answers, in a batch, again in the same batch, and one by one: errors in the test and in a prelude, printing, strictness, the step budget, nothing left over from the run before. If one answer is wrong, the suite does not run.
 - **A run is a test in one mode.** Expectations have one line per test, status and reason, with the modes it covers, so a test that breaks only in strict mode shows.
 - **What is not run is not listed.** Tests the skip list or test262's own metadata leave out (`tests/expectations/test262/skip.toml`: directories, and the first edition of each newer feature) are counted by reason. A run the semantics cannot do yet (`unsupported`) was asked for, so it is listed.
 - **Only the status is compared.** Reasons in the expectations file are what the last `--update` saw; a different reason for the same status is not a change.

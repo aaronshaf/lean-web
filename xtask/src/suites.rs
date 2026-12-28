@@ -63,9 +63,15 @@ pub struct Settings {
     pub update: bool,
 }
 
+/// Run slices of test262, after making sure that the runner answers small programs as it should.
 pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
     let versions = Versions::load(&repo.root)?;
     let set = versions.set(set)?;
+    let limits = Limits { time: Duration::from_secs(settings.seconds), memory: MEMORY };
+    let cases = repo.path("target/conformance/protocol");
+    let wrong = conformance::check_protocol(&settings.program, limits, settings.steps, &cases)?;
+    wrong.iter().for_each(|problem| println!("the runner's protocol: {problem}"));
+    ensure!(wrong.is_empty(), "the runner does not answer as spec 004 FR18 says; nothing else was run");
     conformance::run(&Options {
         suite: set.directory("test262")?,
         expectations: repo.path("tests/expectations/test262"),
@@ -75,7 +81,7 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         slices: settings.slices,
         jobs: usize::try_from(settings.jobs)?,
         steps: settings.steps,
-        limits: Limits { time: Duration::from_secs(settings.seconds), memory: MEMORY },
+        limits,
         update: settings.update,
         log: log(repo, "test262", set.name),
     })

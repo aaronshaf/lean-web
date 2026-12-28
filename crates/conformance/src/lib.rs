@@ -8,6 +8,7 @@
 mod expectations;
 mod judge;
 mod metadata;
+mod protocol;
 mod report;
 mod runner;
 mod runs;
@@ -15,6 +16,7 @@ mod suite;
 
 pub use expectations::Expectations;
 pub use judge::Status;
+pub use protocol::check as check_protocol;
 pub use report::report;
 pub use runner::{Limits, Program};
 pub use suite::{Options, Summary, run, show_counts};

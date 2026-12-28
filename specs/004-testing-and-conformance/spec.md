@@ -70,7 +70,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR15 | `TODO xtask conformance --versions <set>`, for every listed set | conformance |
 | FR16 | `test262_features_skipped_by_edition`, `skip_list_names_known_features`; `review: reasons in expectations files` | unit, review |
 | FR17 | `unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip) | unit |
-| FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `harness_errors_are_crashes`; `TODO runner_protocol_cases` (batch and one-shot forms; a harness failure reported as crash; the same answers with and without reuse of the prelude configuration) | unit, integration |
+| FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `harness_errors_are_crashes`; `runner_protocol_cases`; `TODO xtask conformance test262` (it first asks the runner small programs with known answers, in the batch and one-shot forms, twice, with failing preludes among them, and runs nothing if one is wrong) | unit, integration |
 
 ## Decision log
 

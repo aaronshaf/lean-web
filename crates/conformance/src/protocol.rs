@@ -1,0 +1,214 @@
+//! Whether a runner speaks the protocol of spec 004 FR18: small programs with known answers, asked
+//! before a suite runs. Without them, a runner that answers wrongly in the same way every time would
+//! look like a suite that passes.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use anyhow::{Context as _, Result};
+
+use crate::runner::{Answer, Completion, Limits, Outcome, Program, Request, Thrown, Worker};
+
+/// A program with a known answer.
+struct Case {
+    name: &'static str,
+    mode: &'static str,
+    preludes: &'static [&'static str],
+    source: &'static str,
+    /// `None` is the usual budget.
+    steps: Option<u64>,
+    completion: Completion,
+    /// The prelude it ends in, by its place in the list.
+    ends_in: Option<usize>,
+    /// The name of the error's constructor.
+    error: Option<&'static str>,
+    printed: &'static [&'static str],
+}
+
+const CASE: Case = Case {
+    name: "",
+    mode: "non-strict",
+    preludes: &[],
+    source: "",
+    steps: None,
+    completion: Completion::Normal,
+    ends_in: None,
+    error: None,
+    printed: &[],
+};
+
+const CASES: &[Case] = &[
+    Case { name: "nothing", ..CASE },
+    Case { name: "print", source: "print('a'); print(1 + 1);", printed: &["a", "2"], ..CASE },
+    Case { name: "lone surrogate", source: "print('\\uD800');", printed: &["\u{FFFD}"], ..CASE },
+    Case {
+        name: "uncaught error",
+        source: "print('a'); throw new TypeError('b');",
+        completion: Completion::Throw,
+        error: Some("TypeError"),
+        printed: &["a"],
+        ..CASE
+    },
+    Case {
+        name: "syntax error",
+        source: "print('a'); if (",
+        completion: Completion::ParseError,
+        error: Some("SyntaxError"),
+        ..CASE
+    },
+    Case {
+        name: "preludes in order",
+        preludes: &["var a = 1;", "a = a + 1;"],
+        source: "print(a);",
+        printed: &["2"],
+        ..CASE
+    },
+    Case {
+        name: "nothing stays from the run before",
+        preludes: &["var a = 1;", "a = a + 1;"],
+        source: "print(a); a = 9;",
+        printed: &["2"],
+        ..CASE
+    },
+    Case {
+        name: "syntax error in a prelude",
+        preludes: &["var a = 1;", "if ("],
+        source: "print(a);",
+        completion: Completion::ParseError,
+        ends_in: Some(1),
+        error: Some("SyntaxError"),
+        ..CASE
+    },
+    Case {
+        name: "error in a prelude",
+        preludes: &["throw new TypeError('b');"],
+        source: "print('a');",
+        completion: Completion::Throw,
+        ends_in: Some(0),
+        error: Some("TypeError"),
+        ..CASE
+    },
+    Case { name: "non-strict", source: "undeclared = 1; print(undeclared);", printed: &["1"], ..CASE },
+    Case {
+        name: "strict",
+        mode: "strict",
+        source: "undeclared = 1;",
+        completion: Completion::Throw,
+        error: Some("ReferenceError"),
+        ..CASE
+    },
+    Case { name: "out of steps", steps: Some(1), completion: Completion::OutOfSteps, ..CASE },
+];
+
+/// Ask every case, twice in one batch and once in the one-shot form, and say what is wrong. The files
+/// are written to `directory`.
+pub fn check(batch: &Program, limits: Limits, steps: u64, directory: &Path) -> Result<Vec<String>> {
+    std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
+    let mut worker = Worker::new(batch.clone(), limits);
+    let mut wrong = Vec::new();
+    let requests: Vec<Request> =
+        CASES.iter().map(|case| write(case, steps, directory)).collect::<Result<_>>()?;
+    // One batch of all the cases, then all again: a case must not change the answers after it.
+    let first: Vec<Outcome> = requests.iter().map(|request| worker.ask(request)).collect::<Result<_>>()?;
+    for ((case, request), first) in CASES.iter().zip(&requests).zip(first) {
+        let answer = match first {
+            Outcome::Answer(answer) => answer,
+            other => {
+                wrong.push(format!("{}: {other:?}", case.name));
+                continue;
+            }
+        };
+        if let Err(why) = compare(case, request, &answer) {
+            wrong.push(format!("{}: {why}", case.name));
+        }
+        if worker.ask(request)? != Outcome::Answer(answer.clone()) {
+            wrong.push(format!("{}: another answer the second time", case.name));
+        }
+        match one_shot(batch, request) {
+            Ok(alone) if alone == answer => {}
+            Ok(alone) => wrong.push(format!("{}: {alone:?} on its own, {answer:?} in a batch", case.name)),
+            Err(why) => wrong.push(format!("{}: on its own: {why:#}", case.name)),
+        }
+    }
+    Ok(wrong)
+}
+
+/// Write the files of a case, and the request for it.
+fn write(case: &Case, steps: u64, directory: &Path) -> Result<Request> {
+    let stem = case.name.replace(' ', "-");
+    let file = |name: String, text: &str| -> Result<String> {
+        let path: PathBuf = directory.join(name);
+        std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+        path.to_str().map(str::to_string).context("a path is not UTF-8")
+    };
+    let preludes = case.preludes.iter().enumerate().map(|(i, text)| file(format!("{stem}.{i}.js"), text));
+    Ok(Request {
+        preludes: preludes.collect::<Result<_>>()?,
+        test: file(format!("{stem}.js"), case.source)?,
+        mode: case.mode,
+        steps: case.steps.unwrap_or(steps),
+    })
+}
+
+fn compare(case: &Case, request: &Request, answer: &Answer) -> Result<(), String> {
+    let differs = |what: &str, got: String, expected: String| match got == expected {
+        true => Ok(()),
+        false => Err(format!("{what} is {got}, not {expected}")),
+    };
+    differs("the completion", format!("{:?}", answer.completion), format!("{:?}", case.completion))?;
+    let file = case.ends_in.map(|i| request.preludes[i].clone());
+    differs("`in`", format!("{:?}", answer.in_), format!("{file:?}"))?;
+    if let Some(name) = case.error {
+        let got = answer.error.as_ref().map(|Thrown { name, .. }| name.as_str());
+        differs("the error", format!("{got:?}"), format!("{:?}", Some(name)))?;
+    }
+    differs("what was printed", format!("{:?}", answer.printed), format!("{:?}", case.printed))?;
+    if answer.steps > request.steps {
+        return Err(format!("it took {} steps of {}", answer.steps, request.steps));
+    }
+    Ok(())
+}
+
+/// The one-shot form: the same request on the command line.
+fn one_shot(batch: &Program, request: &Request) -> Result<Answer> {
+    let mut command = Command::new(&batch.path);
+    command.args(batch.args.iter().filter(|arg| *arg != "--batch"));
+    match request.mode {
+        "strict" => drop(command.arg("--strict")),
+        "module" => drop(command.arg("--module")),
+        _ => {}
+    }
+    for prelude in &request.preludes {
+        command.args(["--prelude", prelude]);
+    }
+    let out = command.args(["--steps", &request.steps.to_string()]).arg(&request.test).output();
+    let out = out.with_context(|| format!("running {}", batch.path.display()))?;
+    let text = String::from_utf8(out.stdout).context("its answer is not UTF-8")?;
+    serde_json::from_str(text.trim_end())
+        .with_context(|| format!("`{}` is no answer ({})", text.trim_end(), out.status))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    /// spec 004 FR18: a runner that gives one answer to everything is refused on every case it gets
+    /// wrong, in a batch and on its own, and accepted on the one it gets right.
+    #[test]
+    fn runner_protocol_cases() {
+        // In a batch it answers each line; on its own, what follows the script on the command line.
+        let answer = r#"{"completion":"normal","in":null,"error":null,"printed":[],"async":null,"steps":1}"#;
+        let script = format!(
+            "if [ $# = 0 ]; then while read -r line; do echo '{answer}'; done; else echo '{answer}'; fi"
+        );
+        let runner = Program { path: "sh".into(), args: vec!["-c".into(), script, "runner".into()] };
+        let limits = Limits { time: Duration::from_secs(5), memory: 4096 };
+        let directory = std::env::temp_dir().join(format!("slean-ts-protocol-{}", std::process::id()));
+        let wrong = check(&runner, limits, 100, &directory).unwrap();
+        std::fs::remove_dir_all(&directory).unwrap();
+        let is_wrong = |case: &Case| wrong.iter().any(|w| w.starts_with(&format!("{}: ", case.name)));
+        let right: Vec<&str> = CASES.iter().filter(|c| !is_wrong(c)).map(|c| c.name).collect();
+        assert_eq!(right, ["nothing"], "{wrong:#?}");
+    }
+}
