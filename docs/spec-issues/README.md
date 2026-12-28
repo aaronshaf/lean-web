@@ -8,6 +8,7 @@ Places where a standard contradicts itself, stops a run, or does not say what it
 
 - *fixed in the draft*: the text after ES2026 is another one there, with the pull request that changed it. “The draft” here and in the pages is that of commit db75a09a, of Dec 23 2026.
 - *reported, open*: an issue or a pull request is about it, and the draft still has the text.
+- *reported, closed without a change*: there was one, and the draft still has the text.
 - *not reported*: we searched the issues and pull requests by keyword and found none, so one with other words can have escaped us. We report nothing ourselves without a decision about it (spec 002 FR8).
 
 | Page | Clause (ES2026) | What it is | What runs | Upstream |
@@ -21,6 +22,7 @@ Places where a standard contradicts itself, stops a run, or does not say what it
 | [duplicate-parameters-with-rest](duplicate-parameters-with-rest.md) | §15.1.1 early errors of parameter lists | The rule against a duplicate name is missing for lists with a rest parameter or a trailing comma | the rule added for them | reported, open ([#4068](https://github.com/tc39/ecma262/issues/4068), [#4069](https://github.com/tc39/ecma262/pull/4069)) |
 | [function-in-a-block-value](function-in-a-block-value.md) | §10.2.11, §16.1.7, §19.2.1.3, for §B.3.2 | A function declaration in a block returns `unused`, which is no value | `empty` in the three places | not reported |
 | [functions-of-one-name-in-a-block](functions-of-one-name-in-a-block.md) | §B.3.2, in the same three clauses | Two functions of one name in a block stand in the way of each other | the question asked about all of them at once | not reported |
+| [growable-shared-array-buffer](growable-shared-array-buffer.md) | §25.2.2.1 AllocateSharedArrayBuffer | A block is passed where a buffer is asked for, so no growable SharedArrayBuffer can be made | step 9.c corrected: a Record with the block | reported, closed without a change ([#4023](https://github.com/tc39/ecma262/pull/4023)) |
 | [iterator-tag-function-names](iterator-tag-function-names.md) | §27.1.3.3.14 `Iterator.prototype [ %Symbol.toStringTag% ]` | Two built-in functions whose *"name"* the text does not give | the name that the other such functions have | reported, open ([#3621](https://github.com/tc39/ecma262/pull/3621)) |
 | [labelled-function-in-a-block](labelled-function-in-a-block.md) | §B.3.2, in the same three clauses; §8.2.4, §8.2.5 | A function with a label is not one of the functions of its block | labels change nothing, in the five places | not reported |
 | [last-index-inside-a-pair](last-index-inside-a-pair.md) | §22.2.7.2 RegExpBuiltinExec | With `u` or `v`, a match that starts before the place its Record names | the text: a wrong index, or a stop at an assertion. The engines differ | fixed in the draft ([#4111](https://github.com/tc39/ecma262/pull/4111)) |

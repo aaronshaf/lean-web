@@ -161,3 +161,10 @@ correction labelled-function-in-a-block
     return « »
   becomes
     if |Statement| derives ⟨Statement : LabelledStatement⟩ then return LexicallyScopedDeclarations of |Statement| else return « »
+
+correction growable-shared-array-buffer
+  in sec-allocatesharedarraybuffer AllocateSharedArrayBuffer
+  step 9.3
+    perform SetValueInBuffer(byteLengthBlock, 0, ~biguint64~, #toBigInt(byteLength), true, ~seq-cst~)
+  becomes
+    perform SetValueInBuffer(Record { [[ArrayBufferData]]: byteLengthBlock }, 0, ~biguint64~, #toBigInt(byteLength), true, ~seq-cst~)

@@ -100,6 +100,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `Ecma.Machine.TreeTest`; test262's `staging/sm/lexical-environment/block-scoped-functions-annex-b-label.js`, which fails without the correction and passes with it.
 
+### A growable SharedArrayBuffer can be made (ES2026 §25.2.2.1, step 9.c)
+
+- **The reference**: AllocateSharedArrayBuffer writes the length of a growable buffer with SetValueInBuffer, and passes it a Shared Data Block where that operation takes a buffer. Its first step reads the [[ArrayBufferData]] of its argument, which a block does not have.
+- **Here** ([growable-shared-array-buffer](docs/spec-issues/growable-shared-array-buffer.md)): the argument is a Record whose [[ArrayBufferData]] is that block, so the eight bytes are written like those of a buffer.
+- **Why**: read as written, every program that makes such a buffer stops there.
+- **All three engines** make such buffers, and `grow` changes their length.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262: 18 runs of `built-ins/SharedArrayBuffer` and `built-ins/Atomics`, among them the tests of `grow`, stop at that step without the correction and pass with it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.
