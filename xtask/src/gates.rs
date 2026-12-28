@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
+use conformance::Occasion;
 use serde::Deserialize;
 use versions::Versions;
 
@@ -139,8 +140,9 @@ fn test262(repo: &Repo, set: &str, slices: &BTreeSet<String>) -> Result<Verdict>
         log: suites::log(repo, "test262", set, true),
         slices: slices.iter().cloned().collect(),
         jobs: suites::default_jobs(),
-        steps: suites::STEPS,
-        seconds: suites::SECONDS,
+        occasion: Occasion::Landing,
+        steps: None,
+        seconds: None,
         update: false,
     };
     let summary = suites::test262(repo, set, settings)?;

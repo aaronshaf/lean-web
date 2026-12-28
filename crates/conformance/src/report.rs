@@ -18,6 +18,8 @@ const SLOWEST: usize = 10;
 struct Ran {
     slices: Vec<String>,
     origin: String,
+    /// The step budget of each run.
+    steps: u64,
 }
 
 /// Every other line of the log.
@@ -53,7 +55,8 @@ pub fn report(
     );
     let runs = lines.map(|(i, line)| serde_json::from_str(line).with_context(|| format!("line {}", i + 1)));
     let runs: Vec<Logged> = runs.collect::<Result<_>>().context("reading the log of the last run")?;
-    let mut out = format!("{title}, on {}: {} runs\n\n", ran.origin, runs.len());
+    let Ran { origin, steps, .. } = &ran;
+    let mut out = format!("{title}, on {origin}, at most {steps} steps a run: {} runs\n\n", runs.len());
 
     let header: Vec<&str> = Status::ALL.iter().map(|s| s.name()).collect();
     writeln!(out, "| slice | runs | {} |", header.join(" | "))?;
@@ -99,7 +102,7 @@ pub fn report(
 mod tests {
     use super::*;
 
-    const LOG: &str = r#"{"slices":["a","b"],"origin":"commit 1"}
+    const LOG: &str = r#"{"slices":["a","b"],"origin":"commit 1","steps":40}
 {"test":"a/x.js","mode":"strict","status":"pass","why":"","steps":10,"seconds":0.1}
 {"test":"a/y.js","mode":"strict","status":"fail","why":"w","steps":30,"seconds":0.3}
 {"test":"b/z.js","mode":"module","status":"timeout","why":"out of time","steps":null,"seconds":9.0}
@@ -112,7 +115,7 @@ mod tests {
         let expected = Expectations::read("run a\nrun b\n").unwrap();
         let first = report("demo", LOG, &expected, None).unwrap();
         for part in [
-            "demo, on commit 1: 3 runs",
+            "demo, on commit 1, at most 40 steps a run: 3 runs",
             "| slice | runs | pass | fail | crash | timeout | skip |",
             "| a | 2 | 1 | 1 | 0 | 0 | 0 |",
             "| b | 1 | 0 | 0 | 0 | 1 | 0 |",
@@ -144,8 +147,12 @@ mod tests {
             (r#"["a/bc","c"]"#, Some("left out a/b")),
             (r#"[]"#, Some("left out a/b, c")),
         ] {
-            let made =
-                report("demo", &format!("{{\"slices\":{slices},\"origin\":\"x\"}}\n"), &expected, None);
+            let made = report(
+                "demo",
+                &format!("{{\"slices\":{slices},\"origin\":\"x\",\"steps\":1}}\n"),
+                &expected,
+                None,
+            );
             match missing {
                 None => assert!(made.is_ok(), "{slices}"),
                 Some(what) => assert!(made.unwrap_err().to_string().ends_with(what), "{slices}"),

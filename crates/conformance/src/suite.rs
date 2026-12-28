@@ -10,6 +10,7 @@ use std::time::Instant;
 
 use anyhow::{Context as _, Result, ensure};
 
+use crate::budget::Occasion;
 use crate::expectations::{Expectations, Key, is_in};
 use crate::judge::{Status, Verdict, judge};
 use crate::metadata::Metadata;
@@ -28,6 +29,8 @@ pub struct Options {
     /// What to run, from `test/`; without any, what the expectations say runs.
     pub slices: Vec<String>,
     pub jobs: usize,
+    /// What the runs are for: how the expectations are read.
+    pub occasion: Occasion,
     pub steps: u64,
     pub limits: Limits,
     /// Write the expectations from this run.
@@ -70,6 +73,8 @@ fn run_with<A>(options: &Options, asker: impl Fn() -> A + Sync) -> Result<Summar
 where
     A: FnMut(&Request) -> Result<Outcome>,
 {
+    let is_landing = options.occasion == Occasion::Landing;
+    ensure!(is_landing || !options.update, "the expectations are written with the landing's budget");
     let file = options.expectations.join(format!("{}.txt", options.set));
     let mut expected = match std::fs::read_to_string(&file) {
         Ok(text) => Expectations::read(&text).with_context(|| format!("reading {}", file.display()))?,
@@ -112,7 +117,7 @@ where
         println!("  on the skip list: {tests} tests: {why}");
     }
 
-    let comparison = expected.compare(&slices, &verdicts);
+    let comparison = expected.compare(&slices, &verdicts, options.occasion);
     let summary = Summary {
         unexpected: comparison.unexpected.len(),
         stale: comparison.passing.len() + comparison.gone.len(),
@@ -237,7 +242,8 @@ fn log(options: &Options, slices: &[String], results: &BTreeMap<Key, Finished>) 
     let directory = options.log.parent().context("the log has no directory")?;
     std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
     let mut text = Vec::new();
-    writeln!(text, "{}", serde_json::json!({ "slices": slices, "origin": options.origin }))?;
+    let ran = serde_json::json!({ "slices": slices, "origin": options.origin, "steps": options.steps });
+    writeln!(text, "{ran}")?;
     for ((test, mode), result) in results {
         let line = serde_json::json!({
             "test": test,
@@ -331,6 +337,7 @@ mod tests {
                 runner: Program { path: "none".into(), args: vec![] },
                 slices: vec!["a".into()],
                 jobs: 2,
+                occasion: Occasion::Landing,
                 steps: 9,
                 limits: Limits { time: Duration::from_secs(1), memory: 1 },
                 update: false,

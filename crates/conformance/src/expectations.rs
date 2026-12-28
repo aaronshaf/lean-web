@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
+use crate::budget::Occasion;
 use crate::judge::{Status, Verdict};
 use crate::runs::Mode;
 
@@ -142,11 +143,18 @@ impl Expectations {
         self.entries.values().filter_map(|entry| entry.explained.as_deref()).collect()
     }
 
-    /// Compare the results of running `slices`.
-    pub fn compare(&self, slices: &[String], results: &BTreeMap<Key, Verdict>) -> Comparison {
+    /// Compare the results of running `slices` for an occasion.
+    pub fn compare(
+        &self,
+        slices: &[String],
+        results: &BTreeMap<Key, Verdict>,
+        occasion: Occasion,
+    ) -> Comparison {
         let mut comparison = Comparison::default();
         for (key, result) in results {
-            let expected = self.entries.get(key);
+            // A `timeout` is of the landing's budget; with the cycle's, the run has to pass.
+            let too_long = |e: &&Expected| occasion == Occasion::Cycle && e.status == Status::Timeout;
+            let expected = self.entries.get(key).filter(|entry| !too_long(entry));
             if result.status == Status::Pass {
                 comparison.passing.extend(expected.map(|_| key.clone()));
             } else if !expected.is_some_and(|e| e.is(result)) {
@@ -233,7 +241,7 @@ mod tests {
             ("a/b/y.js", Mode::NonStrict, Status::Pass),
             ("a/b/new.js", Mode::Strict, Status::Pass),
         ]);
-        assert_eq!(expected.compare(&slices(&["a/b"]), &same), Comparison::default());
+        assert_eq!(expected.compare(&slices(&["a/b"]), &same, Occasion::Landing), Comparison::default());
         for (test, mode, status) in [
             ("a/b/new.js", Mode::Strict, Status::Fail),
             ("a/b/new.js", Mode::Strict, Status::Crash),
@@ -243,8 +251,27 @@ mod tests {
         ] {
             let mut changed = same.clone();
             changed.extend(results(&[(test, mode, status)]));
-            let found = expected.compare(&slices(&["a/b"]), &changed);
+            let found = expected.compare(&slices(&["a/b"]), &changed, Occasion::Landing);
             assert_eq!(found.unexpected, [(test.to_string(), mode)], "{status:?}");
+        }
+    }
+
+    /// spec 004 FR10, FR4: a run that is too long for a landing is listed as a timeout, and has to pass in
+    /// the cycle: there, nothing else is expected of it, and its line is not out of date.
+    #[test]
+    fn a_listed_timeout_passes_in_the_cycle() {
+        let expected = Expectations::read("run c\ntimeout c/z.js [module]: out of steps\n").unwrap();
+        for (status, landing, cycle) in [
+            (Status::Timeout, (0, 0), (1, 0)),
+            (Status::Pass, (0, 1), (0, 0)),
+            (Status::Fail, (1, 0), (1, 0)),
+        ] {
+            let now = results(&[("c/z.js", Mode::Module, status)]);
+            let found = Occasion::ALL.map(|occasion| {
+                let found = expected.compare(&slices(&["c"]), &now, occasion);
+                (found.unexpected.len(), found.passing.len())
+            });
+            assert_eq!(found, [landing, cycle], "{status:?}");
         }
     }
 
@@ -255,7 +282,7 @@ mod tests {
         let expected = Expectations::read(TEXT).unwrap();
         let now =
             results(&[("a/b/x.js", Mode::NonStrict, Status::Pass), ("a/b/x.js", Mode::Strict, Status::Fail)]);
-        let found = expected.compare(&slices(&["a/b"]), &now);
+        let found = expected.compare(&slices(&["a/b"]), &now, Occasion::Landing);
         assert_eq!(found.unexpected, []);
         assert_eq!(found.passing, [("a/b/x.js".to_string(), Mode::NonStrict)]);
         assert_eq!(found.gone, [("a/b/y.js".to_string(), Mode::Strict)]);
@@ -284,7 +311,7 @@ mod tests {
             (Status::Crash, "1 is not 2", false),
         ] {
             let now = run(status, why);
-            let unexpected = expected.compare(&slices(&["a"]), &now).unexpected;
+            let unexpected = expected.compare(&slices(&["a"]), &now, Occasion::Landing).unexpected;
             let mut updated = expected.clone();
             let lost = updated.update(&slices(&["a"]), &now);
             let changed = if same { vec![] } else { vec![x.clone()] };

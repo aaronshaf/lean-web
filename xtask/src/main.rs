@@ -165,6 +165,11 @@ pub const COMMANDS: &[Command] = &[
                 value: "n",
                 help: "how many runners at once; one per processor without it",
             },
+            Arg::Value {
+                name: "budget",
+                value: "occasion",
+                help: "how far a run goes, by budgets.toml beside the expectations: `landing` without it, or `cycle`",
+            },
             Arg::Value { name: "steps", value: "n", help: "the step budget of a run" },
             Arg::Value {
                 name: "seconds",

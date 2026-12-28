@@ -35,6 +35,8 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
   1. **Landing check** (`full-check --landing`): what a change's files can affect, chosen by a committed map from paths to suites and slices, plus `spec-check`, `deps`, `axioms` of touched modules and the touched modules' proofs; under five minutes of wall time in total (spec 002 FR10).
   2. **Cycle** (`full-check --cycle`): every suite on `main` all the time with the `latest` version set, and once a day with every other listed version set, on L0 and on the fastest stack, both Lean toolchains, `replay` of every module; a red result names the first bad commit by bisection, and that commit is reverted at once.
   3. **Release check** (`full-check --release`): the cycle's results on the exact release commit for every listed version set, plus the differential targets for a fixed budget, plus the benchmarks of FR12.
+
+  How far a run goes in a landing and in the cycle is data with its reason, in `tests/expectations/<suite>/budgets.toml`. The expectations are written with the landing's budget; a run they list as `timeout` MUST pass in the cycle.
 - **FR11 — Our own tests.** Every requirement in every spec MUST end up with at least one test, in `tests/<spec>/` or as a Lean theorem or `#guard`, citing the requirement in its doc comment. A bug fix MUST add a test that fails without the fix (spec 002 FR7).
 - **FR12 — Honest benchmarks.** `cargo xtask bench` MUST report end-to-end wall time and peak memory for a fixed list of scenarios (test262 in full; a React app loading and handling a click; a model check of the race examples; a model check of a React component with its scenario; a proof of the north-star property), on L0 and on the fastest stack, from the published release, with no extra flags, showing the cases that got slower.
 - **FR13 — Mutation testing of the semantics.** Each release MUST run a mutation campaign: single-step mutations of the transcription (spec 010) and of environment algorithms (spec 020, 021), each run against a fixed slice of the suites; the share of mutations no test catches is reported, and every surviving mutation in a spec area is a missing test to add.
@@ -62,7 +64,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR7 | `TODO differential_uses_profile` | unit |
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
 | FR9 | `xtask replay`, `xtask axioms` | proof |
-| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `a_change_to_a_check_runs_it`, `a_change_to_a_generator_builds_its_lean`; `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration, unit |
+| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `budgets_have_reasons`, `the_committed_budgets_are_read`, `a_listed_timeout_passes_in_the_cycle`, `a_change_to_a_check_runs_it`, `a_change_to_a_generator_builds_its_lean`; `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration, unit |
 | FR11 | `xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
 | FR12 | `TODO xtask bench` | integration |
 | FR13 | `TODO xtask mutate` | integration |

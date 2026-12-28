@@ -5,6 +5,7 @@
 //! Lean runner (`runner`); how it ended becomes its status (`judge`); and the statuses are compared
 //! with the committed expectations (`expectations`). `suite` puts them together.
 
+mod budget;
 mod expectations;
 mod judge;
 mod metadata;
@@ -14,6 +15,7 @@ mod runner;
 mod runs;
 mod suite;
 
+pub use budget::{Budget, Budgets, Occasion};
 pub use expectations::Expectations;
 pub use judge::Status;
 pub use protocol::check as check_protocol;

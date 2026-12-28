@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Expectations, Limits, Options, Program, Summary};
+use conformance::{Budgets, Expectations, Limits, Occasion, Options, Program, Summary};
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
@@ -19,9 +19,9 @@ pub const SUITES: &[&str] = &["test262"];
 /// The Lean runner: a Lake executable, and where Lake puts it.
 const RUNNER: (&str, &str) = ("slean-ts-run", ".lake/build/bin/slean-ts-run");
 
-/// The step budget of a run and the limits behind it, unless the command line gives others.
-pub const STEPS: u64 = 20_000_000;
-pub const SECONDS: u64 = 120;
+/// How far a run goes, unless the command line says otherwise.
+const BUDGETS: &str = "tests/expectations/test262/budgets.toml";
+/// The most memory a runner takes, in MiB.
 const MEMORY: u64 = 2048;
 
 pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -39,18 +39,29 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         }
         None => lean_runner(repo)?,
     };
-    let number = |name: &str, default: u64| -> Result<u64> {
-        let value =
-            args.value(name).map(|v| v.parse().with_context(|| format!("--{name} is a number, not `{v}`")));
-        value.unwrap_or(Ok(default))
+    let number = |name: &str| -> Result<Option<u64>> {
+        let read = |v: &str| v.parse().with_context(|| format!("--{name} is a number, not `{v}`"));
+        args.value(name).map(read).transpose()
     };
+    let occasion = match args.value("budget") {
+        None => Occasion::Landing,
+        Some(name) => {
+            let names = Occasion::ALL.map(Occasion::name).join(" or ");
+            let named = Occasion::ALL.into_iter().find(|occasion| occasion.name() == name);
+            named.with_context(|| format!("--budget is {names}, not `{name}`"))?
+        }
+    };
+    let is_changed =
+        occasion != Occasion::Landing || ["steps", "seconds"].iter().any(|n| args.value(n).is_some());
+    ensure!(!args.flag("update") || !is_changed, "the expectations are written with the landing's budget");
     let settings = Settings {
         log: log(repo, "test262", set, args.value("runner").is_none()),
         program,
         slices: slices.to_vec(),
-        jobs: number("jobs", default_jobs())?,
-        steps: number("steps", STEPS)?,
-        seconds: number("seconds", SECONDS)?,
+        jobs: number("jobs")?.unwrap_or(default_jobs()),
+        occasion,
+        steps: number("steps")?,
+        seconds: number("seconds")?,
         update: args.flag("update"),
     };
     let summary = test262(repo, set, settings)?;
@@ -63,8 +74,10 @@ pub struct Settings {
     pub log: PathBuf,
     pub slices: Vec<String>,
     pub jobs: u64,
-    pub steps: u64,
-    pub seconds: u64,
+    pub occasion: Occasion,
+    /// Other limits than the occasion's budget has.
+    pub steps: Option<u64>,
+    pub seconds: Option<u64>,
     pub update: bool,
 }
 
@@ -72,9 +85,15 @@ pub struct Settings {
 pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
     let versions = Versions::load(&repo.root)?;
     let set = versions.set(set)?;
-    let limits = Limits { time: Duration::from_secs(settings.seconds), memory: MEMORY };
+    let budgets =
+        std::fs::read_to_string(repo.path(BUDGETS)).with_context(|| format!("reading {BUDGETS}"))?;
+    let budgets = Budgets::read(&budgets).with_context(|| format!("reading {BUDGETS}"))?;
+    let budget = budgets.of(settings.occasion);
+    let steps = settings.steps.unwrap_or(budget.steps);
+    let time = Duration::from_secs(settings.seconds.unwrap_or(budget.seconds));
+    let limits = Limits { time, memory: MEMORY };
     let cases = repo.path("target/conformance/protocol");
-    let wrong = conformance::check_protocol(&settings.program, limits, settings.steps, &cases)?;
+    let wrong = conformance::check_protocol(&settings.program, limits, steps, &cases)?;
     wrong.iter().for_each(|problem| println!("the runner's protocol: {problem}"));
     ensure!(wrong.is_empty(), "the runner does not answer as spec 004 FR18 says; nothing else was run");
     conformance::run(&Options {
@@ -85,7 +104,8 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         runner: settings.program,
         slices: settings.slices,
         jobs: usize::try_from(settings.jobs)?,
-        steps: settings.steps,
+        occasion: settings.occasion,
+        steps,
         limits,
         update: settings.update,
         log: settings.log,
@@ -156,6 +176,15 @@ pub fn default_jobs() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 004 FR10: the committed budgets can be read, and a landing's runs fit in its five minutes (spec
+    /// 002 FR10) even when one of them hangs.
+    #[test]
+    fn the_committed_budgets_are_read() {
+        let repo = Repo::find().unwrap();
+        let budgets = Budgets::read(&std::fs::read_to_string(repo.path(BUDGETS)).unwrap()).unwrap();
+        assert!(budgets.of(Occasion::Landing).seconds <= 150);
+    }
 
     /// spec 004 FR14: the scoreboard reads the results of the Lean runner. Those of any other program,
     /// which `--runner` runs to test the suite runner itself, are kept apart.
