@@ -1,4 +1,5 @@
-import Lean
+import Lean.Elab.Command
+import Lean.Meta.Eval
 import EcmaParse.Grammar.Check
 import EcmaParse.Grammar.Discover
 import EcmaParse.Lex.Pattern
