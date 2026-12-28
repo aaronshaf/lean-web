@@ -1,11 +1,12 @@
 //! Checks made of other checks: each step runs even when one before it failed, and the end says how
-//! long each took and what failed.
+//! long each took, how much memory its largest process had, and what failed.
 
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
 
 use crate::cli::Verdict;
+use crate::processes::{self, Largest};
 
 pub struct Steps {
     started: Instant,
@@ -15,6 +16,7 @@ pub struct Steps {
 struct Step {
     name: String,
     time: Duration,
+    largest: Option<Largest>,
     good: bool,
 }
 
@@ -27,14 +29,15 @@ impl Steps {
     pub fn step(&mut self, name: &str, run: impl FnOnce() -> Result<Verdict>) {
         println!("== {name}");
         let started = Instant::now();
-        let good = match run() {
+        let (result, largest) = processes::watch(run);
+        let good = match result {
             Ok(verdict) => verdict == Verdict::Pass,
             Err(why) => {
                 println!("{name}: could not run: {why:#}");
                 false
             }
         };
-        self.done.push(Step { name: name.to_string(), time: started.elapsed(), good });
+        self.done.push(Step { name: name.to_string(), time: started.elapsed(), largest, good });
     }
 
     /// Say how it went. Past the limit it has failed, whatever the steps found.
@@ -42,12 +45,9 @@ impl Steps {
         let total = self.started.elapsed();
         println!("== {what}");
         for step in &self.done {
-            println!(
-                "{} {:>6.1} s  {}",
-                if step.good { "ok    " } else { "FAILED" },
-                step.time.as_secs_f64(),
-                step.name
-            );
+            let memory = step.largest.as_ref().map_or(String::new(), Largest::to_string);
+            let verdict = if step.good { "ok    " } else { "FAILED" };
+            println!("{verdict} {:>6.1} s  {:<32} {memory}", step.time.as_secs_f64(), step.name);
         }
         let in_time = limit.is_none_or(|limit| total <= limit);
         let good = self.done.iter().all(|s| s.good);

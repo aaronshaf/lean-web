@@ -94,3 +94,9 @@ globs = ["Run.+"]
 [[lean_exe]]
 name = "slean-ts-numbers"
 root = "Run.Numbers"
+
+# What `cargo xtask axioms` runs to see what every theorem rests on (spec 005 FR2).
+[[lean_exe]]
+name = "axioms"
+srcDir = "../xtask/lean"  # from lean/
+root = "Axioms"

@@ -17,6 +17,7 @@ mod generate;
 mod lake;
 mod lean;
 mod modules;
+mod processes;
 mod public_check;
 mod replay;
 mod repo;

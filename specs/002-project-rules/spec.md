@@ -42,7 +42,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | FR7 | `xtask pre-push` (refuses a fix without `Sweep:` and without a test citing a spec); `fixes_need_a_sweep_and_a_test` | integration, unit |
 | FR8 | `review` | review |
 | FR9 | `xtask public-check` | integration |
-| FR10 | `xtask full-check --landing` prints its wall time and fails past 5 minutes; `steps_fail_late_and_together` | integration, unit |
+| FR10 | `xtask full-check --landing` prints its wall time and fails past 5 minutes; `steps_fail_late_and_together`, `processes_below_are_found`, `the_module_of_a_process_is_named` | integration, unit |
 | FR11 | `review` | review |
 | FR12 | `review` | review |
 | FR13 | `runner_never_passes_with_skips`, `unknown_arguments_are_refused`, `a_missing_runner_is_an_error`; `TODO checker_never_passes_with_skips` (spec 050) | unit |

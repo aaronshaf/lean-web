@@ -11,7 +11,7 @@ use crate::cli::{Args, Verdict};
 use crate::modules::{self, Module};
 use crate::repo::Repo;
 use crate::tree::{self, Finding};
-use crate::{lake, lean};
+use crate::{lake, lean, processes};
 
 /// The list of accepted overrides (spec 005 FR5).
 const OVERRIDES: &str = "docs/compiled-overrides.md";
@@ -27,9 +27,17 @@ pub fn axioms(repo: &Repo, args: &Args) -> Result<Verdict> {
 pub fn check_repo(repo: &Repo, summary: bool) -> Result<Verdict> {
     let modules = modules::after(repo, lake::build_all)?;
     let overrides = std::fs::read_to_string(repo.path(OVERRIDES)).unwrap_or_default();
-    let mut program = repo.command("lake");
-    program.args(["env", "lean", "--run"]);
-    let facts = facts(program.arg(repo.path(PROGRAM)).args(listed(&overrides)), &groups(&modules))?;
+    let program = lake::executable(repo, "axioms")?;
+    let lean = lake::Lean::find(repo)?;
+    let mut facts = Vec::new();
+    let mut sizes = Vec::new();
+    for group in groups(&modules) {
+        let name = if group.len() == 1 { group[0].to_string() } else { format!("{} modules", group.len()) };
+        let mut command = lean.command(repo, &program);
+        let (found, largest) = processes::watch(|| facts_of(command.args(listed(&overrides)), &group));
+        facts.extend(found.with_context(|| format!("looking at {name}"))?);
+        sizes.extend(largest.map(|largest| format!("{} MB for {name}", largest.megabytes)));
+    }
     let paths: BTreeMap<&str, &str> = modules.iter().map(|m| (m.name.as_str(), m.path.as_str())).collect();
     let mut findings = not_total(&modules);
     let mut by_axioms: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -45,6 +53,9 @@ pub fn check_repo(repo: &Repo, summary: bool) -> Result<Verdict> {
     let verdict = tree::report("axioms", &mut findings);
     let count: usize = by_axioms.values().map(Vec::len).sum();
     println!("axioms: {count} theorems in {} modules", modules.len());
+    if !sizes.is_empty() {
+        println!("  memory: {}", sizes.join(", "));
+    }
     for (axioms, theorems) in &by_axioms {
         let on = if axioms.is_empty() { "no axiom" } else { &axioms.replace(',', ", ") };
         println!("  {} rest on {on}", theorems.len());
@@ -73,12 +84,12 @@ enum Fact {
     },
 }
 
-/// Run the program on groups of modules.
-fn facts(program: &mut Command, groups: &str) -> Result<Vec<Fact>> {
-    let mut child = program.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().context("running lean")?;
-    child.stdin.take().context("no standard input")?.write_all(groups.as_bytes())?;
+/// Run the program on modules that can be imported together.
+fn facts_of(program: &mut Command, modules: &[&str]) -> Result<Vec<Fact>> {
+    let mut child = program.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().context("starting it")?;
+    child.stdin.take().context("no standard input")?.write_all(modules.join("\n").as_bytes())?;
     let out = child.wait_with_output()?;
-    ensure!(out.status.success(), "{PROGRAM} failed ({})", out.status);
+    ensure!(out.status.success(), "{PROGRAM}: {}", processes::ended(out.status));
     let text = String::from_utf8(out.stdout).context("reading what it prints")?;
     text.lines()
         .map(|line| match line.split('\t').collect::<Vec<_>>()[..] {
@@ -91,14 +102,14 @@ fn facts(program: &mut Command, groups: &str) -> Result<Vec<Fact>> {
         .collect()
 }
 
-/// The modules in the groups the program imports together: the ones that declare `main` alone,
-/// since two `main`s cannot be imported together.
-fn groups(modules: &[Module]) -> String {
-    let (executables, others): (Vec<&Module>, Vec<&Module>) =
-        modules.iter().partition(|m| lean::declarations(&m.text).iter().any(|d| d.name == "main"));
+/// The modules in the groups that a process each imports: the ones that declare `main` alone, since two
+/// `main`s cannot be imported together.
+fn groups(modules: &[Module]) -> Vec<Vec<&str>> {
+    let is_executable = |m: &&Module| lean::declarations(&m.text).iter().any(|d| d.name == "main");
+    let (executables, others): (Vec<&Module>, Vec<&Module>) = modules.iter().partition(is_executable);
     let others: Vec<&str> = others.iter().map(|m| m.name.as_str()).collect();
-    let alone = executables.iter().map(|m| m.name.clone());
-    std::iter::once(others.join("\n")).chain(alone).collect::<Vec<_>>().join("\n\n")
+    let alone = executables.iter().map(|m| vec![m.name.as_str()]);
+    std::iter::once(others).filter(|group| !group.is_empty()).chain(alone).collect()
 }
 
 /// The overrides the list names: the first cell of its tables, in backticks.
@@ -164,9 +175,9 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
         compile.arg("--root").arg(&directory).arg("-o").arg(directory.join("Cases.olean"));
         compile.arg(directory.join("Cases.lean"));
         repo::output(&mut compile).unwrap();
-        let mut program = repo.command("lean");
-        program.arg("--run").arg(repo.path(PROGRAM)).args(listed("| `tested` | a test |\n"));
-        let facts = facts(program.env("LEAN_PATH", &directory), "Cases\n").unwrap();
+        let mut program = Command::new(lake::executable(&repo, "axioms").unwrap());
+        program.current_dir(&repo.root).args(listed("| `tested` | a test |\n"));
+        let facts = facts_of(program.env("LEAN_PATH", &directory), &["Cases"]).unwrap();
         std::fs::remove_dir_all(&directory).unwrap();
 
         let mut wrong: Vec<String> = Vec::new();
@@ -229,6 +240,7 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
             Module::new("lean/Run/B.lean", "namespace B\ndef main := 1\nend B"),
             Module::new("lean/Run/C.lean", "unsafe def main : IO Unit := pure ()"),
         ];
-        assert_eq!(groups(&modules), "Ecma.A\nRun.B\n\nRun.A\n\nRun.C");
+        assert_eq!(groups(&modules), [vec!["Ecma.A", "Run.B"], vec!["Run.A"], vec!["Run.C"]]);
+        assert_eq!(groups(&modules[1..2]), [["Run.A"]]);
     }
 }

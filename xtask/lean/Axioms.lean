@@ -3,10 +3,13 @@ import Lean
 /-!
 # What the theorems of the repository rest on (spec 005 FR2, FR6)
 
-`cargo xtask axioms` runs this file with groups of modules on standard input: one module per line,
-a blank line between groups. The modules of a group are imported together; the module of an
-executable is a group of its own, because two of them would both declare `main`. The arguments are
-the names of the overrides that `docs/compiled-overrides.md` lists (spec 005 FR5).
+`cargo xtask axioms` runs this program with modules on standard input, one per line, which it imports
+together. The module of an executable gets a process of its own, because two of them would both declare
+`main`. The arguments are the names of the overrides that `docs/compiled-overrides.md` lists (spec 005 FR5).
+
+It is compiled, and it imports once. Lean maps the files of a library into memory at the addresses they were
+made for; where something is already, it reads a copy instead. That happens to all of Lean's library in
+`lean --run` of a program that imports `Lean`, and again at each import after the first, for over 2 GB.
 
 It prints one line per fact, with tabs between the fields:
 
@@ -93,16 +96,16 @@ partial def way (next : HashMap Name Name) (name target : Name) : String :=
 
 def fact (fields : List String) : IO Unit := IO.println ("\t".intercalate fields)
 
-/-- One group of modules. `seen` holds the constants of the groups before it. -/
-unsafe def group (modules : Array Name) (listed : NameSet) (seen : IO.Ref NameHashSet) : IO Unit := do
-  let env ← importModules (modules.map ({ module := · })) {} (loadExts := true)
+/-- Print the facts about `modules`. -/
+def judge (modules : Array Name) (listed : NameSet) : IO Unit := do
+  let env ← importModules (modules.map ({ module := · })) {}
   let mut ours : NameHashSet := {}
   let mut mine : Array (Name × Name × ConstantInfo) := #[]
   for module in env.header.moduleNames, data in env.header.moduleData do
     if modules.contains module then
       for name in data.constNames, info in data.constants do
         ours := ours.insert name
-        unless (← seen.get).contains name do mine := mine.push (module, name, info)
+        mine := mine.push (module, name, info)
   let written := fun name => (declRangeExt.find? (level := .server) env name).isSome
   let theorems := mine.filter fun (_, _, info) => info matches .thmInfo _
   let isTheorem : NameHashSet := theorems.foldl (·.insert ·.2.1) {}
@@ -139,18 +142,12 @@ unsafe def group (modules : Array Name) (listed : NameSet) (seen : IO.Ref NameHa
       wrong ": an assumption is a hypothesis (spec 005 FR4)"
     else if override.isSome && !isTactic module then
       wrong ", and docs/compiled-overrides.md does not list it (spec 005 FR5)"
-  seen.modify fun s => ours.fold (·.insert ·) s
 
 end Axioms
 
-unsafe def main (args : List String) : IO UInt32 := do
+def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   let listed := args.foldl (init := ({} : NameSet)) fun s name => s.insert name.toName
-  let seen ← IO.mkRef ({} : NameHashSet)
-  for lines in (← (← IO.getStdin).readToEnd).splitOn "\n\n" do
-    let modules := (lines.splitOn "\n").filter (!·.isEmpty) |>.map String.toName
-    unless modules.isEmpty do
-      -- An import uses this up, so every group needs its own.
-      enableInitializersExecution
-      Axioms.group modules.toArray listed seen
+  let lines := (← (← IO.getStdin).readToEnd).splitOn "\n"
+  Axioms.judge ((lines.filter (!·.isEmpty)).map String.toName).toArray listed
   return 0

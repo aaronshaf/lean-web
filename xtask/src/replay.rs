@@ -1,36 +1,97 @@
 //! `cargo xtask replay`: every module's declarations checked again by the kernel, from the built
 //! files, with `leanchecker` of the pinned toolchain (spec 005 FR3).
+//!
+//! Each module gets a process of its own. `leanchecker` can take them all, and then checks as many at once
+//! as there are processors, each with its own copy of the libraries it imports: gigabytes that separate
+//! processes share. A process also says which module needs how much, and which one was killed.
 
-use std::collections::BTreeSet;
-
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 
 use crate::cli::{Args, Verdict};
 use crate::lake;
 use crate::modules;
+use crate::processes::{self, Ended};
 use crate::repo::Repo;
+use crate::suites;
+
+/// How many of the largest processes are named.
+const NAMED: usize = 5;
 
 pub fn replay(repo: &Repo, _: &Args) -> Result<Verdict> {
     let modules = modules::after(repo, lake::build_all)?;
-    let names: BTreeSet<&str> = modules.iter().map(|m| m.name.as_str()).collect();
-    if names.is_empty() {
-        println!("replay: there are no modules");
-        return Ok(Verdict::Pass);
+    let names: Vec<String> = modules.into_iter().map(|module| module.name).collect();
+    let lean = lake::Lean::find(repo)?;
+    let command = |module: &str| {
+        let mut command = lean.command(repo, &lean.program("leanchecker"));
+        command.args(["--verbose", module]);
+        command
+    };
+    let count = names.len();
+    let most = usize::try_from(suites::default_jobs())?;
+    let done = processes::each(names, most, &repo.path(LOGS), command)?;
+    let refused = refused(&done);
+    for (module, why) in &refused {
+        println!("replay: {module}: {why}");
     }
-    let mut command = repo.command("lake");
-    let out = command.args(["env", "leanchecker", "--verbose"]).args(&names).output();
-    let out = out.context("running leanchecker")?;
-    // It names each module as it replays it: one it does not name was not replayed.
-    let text = String::from_utf8_lossy(&out.stdout);
-    let replayed: BTreeSet<&str> = text.lines().filter_map(|l| l.strip_prefix("replaying ")).collect();
-    let missing: Vec<&str> = names.difference(&replayed).copied().collect();
-    let good = out.status.success() && missing.is_empty();
-    if !good {
-        print!("{}", String::from_utf8_lossy(&out.stderr));
-        if !missing.is_empty() {
-            println!("replay: not replayed: {}", missing.join(", "));
+    println!("replay: {} of {count} modules replayed", count - refused.len());
+    if let Some(largest) = largest(&done) {
+        println!("  memory: {largest}");
+    }
+    Ok(Verdict::pass_if(refused.is_empty()))
+}
+
+/// What each process wrote.
+const LOGS: &str = "target/replay";
+
+/// The modules that were not replayed, and why. A process that ends well and does not name its module has
+/// not looked at it.
+fn refused(done: &[Ended]) -> Vec<(&str, String)> {
+    let mut refused = Vec::new();
+    for end in done {
+        match &end.result {
+            Ok(text) if text.lines().any(|line| line.strip_prefix("replaying ") == Some(&end.job)) => {}
+            Ok(_) => refused.push((end.job.as_str(), "leanchecker did not look at it".to_string())),
+            Err(why) => refused.push((end.job.as_str(), why.clone())),
         }
     }
-    println!("replay: {} of {} modules replayed", names.len() - missing.len(), names.len());
-    Ok(Verdict::pass_if(good))
+    refused.sort();
+    refused
+}
+
+/// The largest processes.
+fn largest(done: &[Ended]) -> Option<String> {
+    let mut sizes: Vec<(u64, &str)> =
+        done.iter().filter_map(|end| Some((end.megabytes?, end.job.as_str()))).collect();
+    sizes.sort_by(|a, b| b.cmp(a));
+    let named: Vec<String> =
+        sizes.iter().take(NAMED).map(|(mb, module)| format!("{mb} MB in {module}")).collect();
+    let others = sizes.get(NAMED).map_or(String::new(), |(mb, _)| format!("; the others {mb} MB or less"));
+    (!sizes.is_empty()).then(|| format!("{}{others}", named.join(", ")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 005 FR3: only a module whose process ended well and names it was replayed.
+    #[test]
+    fn a_module_is_replayed_when_leanchecker_says_so() {
+        let end = |job: &str, result: Result<&str, &str>, megabytes| Ended {
+            job: job.into(),
+            result: result.map(str::to_string).map_err(str::to_string),
+            megabytes,
+        };
+        let done = [
+            end("A.B", Ok("replaying A.B\n"), Some(10)),
+            end("A.C", Ok("replaying A.C.D\n"), Some(4000)),
+            end("A.D", Ok(""), None),
+            end("A.E", Err("killed by signal 9 (out of memory?)"), Some(20)),
+        ];
+        let not_looked = "leanchecker did not look at it";
+        let killed = "killed by signal 9 (out of memory?)";
+        let expected = [("A.C", not_looked), ("A.D", not_looked), ("A.E", killed)];
+        assert_eq!(refused(&done), expected.map(|(module, why)| (module, why.to_string())));
+        assert_eq!(largest(&done).unwrap(), "4000 MB in A.C, 20 MB in A.E, 10 MB in A.B");
+        assert_eq!(largest(&done[2..3]), None);
+    }
 }

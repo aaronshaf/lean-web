@@ -1,0 +1,275 @@
+//! The programs this one starts, as the system sees them: how much memory they take, and how they end.
+//! Memory is read from `/proc`; where there is none, nothing is said about it.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use anyhow::{Context as _, Result};
+
+/// How a program ended, in words. When memory runs out, the system stops a program with signal 9.
+pub fn ended(status: ExitStatus) -> String {
+    // A program that waits for another says its signal as 128 and the signal.
+    let signal = std::os::unix::process::ExitStatusExt::signal(&status);
+    match signal.or(status.code().filter(|code| *code > 128).map(|code| code - 128)) {
+        Some(9) => "killed by signal 9 (out of memory?)".to_string(),
+        Some(signal) => format!("killed by signal {signal}"),
+        None => status.to_string(),
+    }
+}
+
+/// A process and the most resident memory it has had, in MiB.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Largest {
+    /// The program, and the module or crate it works on when its command line names one.
+    pub name: String,
+    pub megabytes: u64,
+}
+
+impl std::fmt::Display for Largest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} MB in {}", self.megabytes, self.name)
+    }
+}
+
+/// A running process as it is now.
+fn largest(pid: u32) -> Option<Largest> {
+    let status = fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
+    let program = status.lines().find_map(|line| line.strip_prefix("Name:"))?.trim();
+    let arguments = fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+    let name = match subject(&String::from_utf8_lossy(&arguments)) {
+        Some(subject) => format!("{program} ({subject})"),
+        None => program.to_string(),
+    };
+    Some(Largest { name, megabytes: peak(&status)? })
+}
+
+/// The peak of the resident memory in a `/proc/<pid>/status`, in MiB.
+fn peak(status: &str) -> Option<u64> {
+    let line = status.lines().find_map(|line| line.strip_prefix("VmHWM:"))?;
+    Some(line.trim().strip_suffix(" kB")?.trim().parse::<u64>().ok()? / 1024)
+}
+
+/// The module that `lean` or `leanchecker` works on, or the crate that `rustc` does, by the arguments of
+/// the process, each with a zero byte after it.
+fn subject(arguments: &str) -> Option<String> {
+    let arguments: Vec<&str> = arguments.split_terminator('\0').collect();
+    let (program, rest) = arguments.split_first()?;
+    match program.rsplit('/').next()? {
+        "lean" => {
+            let file = rest.iter().find_map(|argument| argument.strip_suffix(".lean"))?;
+            let inside = file.rsplit_once("/lean/").map_or(file, |(_, inside)| inside);
+            Some(inside.strip_prefix("lean/").unwrap_or(inside).replace('/', "."))
+        }
+        "leanchecker" => rest.iter().find(|argument| !argument.starts_with('-')).map(|m| m.to_string()),
+        "rustc" => {
+            let at = rest.iter().position(|argument| *argument == "--crate-name")?;
+            rest.get(at + 1).map(|name| name.to_string())
+        }
+        _ => None,
+    }
+}
+
+/// The processes below one.
+fn below(pid: u32) -> Vec<u32> {
+    // Which process started which: not every kernel lists a process's children.
+    let mut started: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+    for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let Some(pid) = entry.file_name().to_str().and_then(|name| name.parse().ok()) else { continue };
+        // `<pid> (<name>) <state> <parent> …`: the name can have spaces and parentheses.
+        let stat = fs::read_to_string(entry.path().join("stat")).unwrap_or_default();
+        let after = stat.rsplit_once(") ").map_or("", |(_, after)| after);
+        if let Some(parent) = after.split(' ').nth(1).and_then(|parent| parent.parse().ok()) {
+            started.entry(parent).or_default().push(pid);
+        }
+    }
+    let mut found = Vec::new();
+    let mut open = vec![pid];
+    while let Some(pid) = open.pop() {
+        let children = started.remove(&pid).unwrap_or_default();
+        open.extend(&children);
+        found.extend(children);
+    }
+    found
+}
+
+/// Do something, and find the largest process it starts, however far below this one.
+pub fn watch<T>(work: impl FnOnce() -> T) -> (T, Option<Largest>) {
+    /// Says that the work is over, also when it panics.
+    struct Over<'a>(&'a AtomicBool);
+    impl Drop for Over<'_> {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Relaxed);
+        }
+    }
+    let over = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        let watcher = scope.spawn(|| {
+            // A process that was just started is a copy of this one until its program is loaded.
+            let this = largest(std::process::id()).map(|this| this.name);
+            let mut most: Option<Largest> = None;
+            while !over.load(Ordering::Relaxed) {
+                for found in below(std::process::id()).into_iter().filter_map(largest) {
+                    let is_larger = most.as_ref().is_none_or(|most| most.megabytes < found.megabytes);
+                    if is_larger && this.as_ref() != Some(&found.name) {
+                        most = Some(found);
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            most
+        });
+        let done = {
+            let _over = Over(&over);
+            work()
+        };
+        (done, watcher.join().expect("the watcher only reads"))
+    })
+}
+
+/// How the process of one job ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ended {
+    pub job: String,
+    /// What it wrote, or how it failed.
+    pub result: Result<String, String>,
+    /// The peak of its resident memory.
+    pub megabytes: Option<u64>,
+}
+
+struct Running {
+    job: String,
+    child: Child,
+    log: PathBuf,
+    megabytes: Option<u64>,
+}
+
+/// Run a process for each job, `most` at once. Each runs once: one that is killed has failed. What a
+/// process writes goes to a file in `logs`.
+pub fn each(
+    jobs: Vec<String>,
+    most: usize,
+    logs: &Path,
+    command: impl Fn(&str) -> Command,
+) -> Result<Vec<Ended>> {
+    fs::create_dir_all(logs).with_context(|| format!("creating {}", logs.display()))?;
+    let mut waiting = VecDeque::from(jobs);
+    let mut running: Vec<Running> = Vec::new();
+    let mut done = Vec::new();
+    loop {
+        while running.len() < most.max(1)
+            && let Some(job) = waiting.pop_front()
+        {
+            let log = logs.join(format!("{job}.txt"));
+            let output = fs::File::create(&log).with_context(|| format!("creating {}", log.display()))?;
+            let mut command = command(&job);
+            command.stdin(Stdio::null()).stdout(output.try_clone()?).stderr(output);
+            let child = command.spawn().with_context(|| format!("starting a process for {job}"))?;
+            running.push(Running { job, child, log, megabytes: None });
+        }
+        if running.is_empty() {
+            return Ok(done);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        for mut one in std::mem::take(&mut running) {
+            let Some(status) = one.child.try_wait()? else {
+                one.megabytes = largest(one.child.id()).map(|l| l.megabytes).max(one.megabytes);
+                running.push(one);
+                continue;
+            };
+            let text = fs::read(&one.log).with_context(|| format!("reading {}", one.log.display()))?;
+            let text = String::from_utf8_lossy(&text).into_owned();
+            let result = match status.success() {
+                true => Ok(text),
+                false => Err(format!("{}\n{}", ended(status), text.trim()).trim().to_string()),
+            };
+            done.push(Ended { job: one.job, result, megabytes: one.megabytes });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 005 FR3, spec 002 FR13: each job has an end of its own: what it wrote, how it failed, or that
+    /// it was killed; no job runs twice, and no more at once than asked.
+    #[test]
+    fn each_job_has_its_own_end() {
+        let logs = std::env::temp_dir().join(format!("slean-ts-processes-{}", std::process::id()));
+        // A directory per running job: with two at once there is never a third.
+        let script = "echo $1 >> runs; mkdir one 2>/dev/null && mine=one || { mkdir two && mine=two; }; \
+            sleep 0.05; rmdir $mine; \
+            case $1 in bad) echo no; exit 3;; dead) echo half; kill -9 $$;; esac; echo yes";
+        let command = |job: &str| {
+            let mut command = Command::new("sh");
+            command.args(["-c", script, "sh", job]).current_dir(&logs);
+            command
+        };
+        let jobs = ["bad", "dead", "good", "last"].map(str::to_string).to_vec();
+        let mut done = each(jobs, 2, &logs, command).unwrap();
+        let runs = fs::read_to_string(logs.join("runs")).unwrap();
+        fs::remove_dir_all(&logs).unwrap();
+        done.sort_by(|a, b| a.job.cmp(&b.job));
+        let ends: Vec<Result<&str, &str>> =
+            done.iter().map(|end| end.result.as_deref().map_err(String::as_str)).collect();
+        let killed = "killed by signal 9 (out of memory?)\nhalf";
+        assert_eq!(ends, [Err("exit status: 3\nno"), Err(killed), Ok("yes\n"), Ok("yes\n")]);
+        assert_eq!(runs.lines().count(), 4, "{runs}");
+    }
+
+    /// spec 002 FR10: the processes below one are found, however far below.
+    #[test]
+    fn processes_below_are_found() {
+        if !Path::new("/proc/self/stat").exists() {
+            return;
+        }
+        let mut child = Command::new("sh").args(["-c", "sh -c 'sleep 30; :' ; :"]).spawn().unwrap();
+        let mut names = Vec::new();
+        for _ in 0..200 {
+            let found = below(child.id());
+            names = found.iter().filter_map(|pid| largest(*pid)).map(|l| l.name).collect();
+            if names.iter().any(|name| name == "sleep") {
+                for pid in found {
+                    let _ = Command::new("kill").arg(pid.to_string()).status();
+                }
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let _ = child.kill();
+        child.wait().unwrap();
+        assert_eq!(names, ["sh", "sleep"]);
+        assert_eq!(watch(|| 1).0, 1);
+    }
+
+    /// spec 002 FR10: the line about a process says how much it took, and which module or crate it was on.
+    #[test]
+    fn the_module_of_a_process_is_named() {
+        for (arguments, expected) in [
+            ("/t/bin/lean\0/w/lean/Ecma/Machine/Step.lean\0-o\0/w/x.olean\0", Some("Ecma.Machine.Step")),
+            ("lean\0lean/Ecma/Laws.lean\0", Some("Ecma.Laws")),
+            ("/t/bin/leanchecker\0--verbose\0Ecma.Laws\0", Some("Ecma.Laws")),
+            ("rustc\0--crate-name\0xtask\0src/main.rs\0", Some("xtask")),
+            ("lake\0build\0", None),
+            ("", None),
+        ] {
+            assert_eq!(subject(arguments).as_deref(), expected, "{arguments:?}");
+        }
+        assert_eq!(peak("Name:\tlean\nVmHWM:\t  2097152 kB\nVmRSS:\t 1024 kB\n"), Some(2048));
+        assert_eq!(peak("Name:\tkthreadd\n"), None);
+    }
+
+    /// spec 002 FR13: a kill is called one, also when it is told by the program that started the killed one.
+    #[test]
+    fn a_kill_is_called_one() {
+        let end = |script: &str| ended(Command::new("sh").args(["-c", script]).status().unwrap());
+        assert_eq!(end("kill -9 $$"), "killed by signal 9 (out of memory?)");
+        assert_eq!(end("sh -c 'kill -9 $$'; exit $?"), "killed by signal 9 (out of memory?)");
+        assert_eq!(end("kill -15 $$"), "killed by signal 15");
+        assert_eq!(end("exit 2"), "exit status: 2");
+    }
+}
