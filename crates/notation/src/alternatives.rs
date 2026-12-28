@@ -1,0 +1,170 @@
+//! Which alternative of the grammar a rule, an early error or a test of a Parse Node is about.
+
+use std::collections::BTreeMap;
+
+use anyhow::{Context, Result, bail, ensure};
+
+use crate::code::{Code, atom, name};
+use crate::edition::Transcribed;
+use crate::file::Item;
+use crate::grammar::{self, Alternative, Production, Symbol};
+
+/// The alternative that a rule's production is, and what the rule asks of its optional children.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Case {
+    /// `IfStatement.2`: the nonterminal and the position of the alternative, from 1.
+    pub alternative: String,
+    /// The optional children the rule writes out (true) or leaves out (false), by their position
+    /// among the children, from 0. Those written with their `?` are not listed.
+    pub optionals: Vec<(usize, bool)>,
+}
+
+impl Case {
+    /// The id of a definition for this case: `BoundNames@LexicalDeclaration.1`, with `+2` or `-2`
+    /// when child 2 has to be there or not.
+    pub fn id_of(&self, operation: &str) -> String {
+        let mut id = format!("{operation}@{}", self.alternative);
+        for (i, present) in &self.optionals {
+            id += &format!("{}{i}", if *present { '+' } else { '-' });
+        }
+        id
+    }
+
+    /// The field `optionals` of the case, when it asks for something.
+    pub fn optionals_field(&self) -> Option<(&'static str, Code)> {
+        let pairs = self.optionals.iter().map(|(i, b)| atom(format!("({i}, {b})"))).collect();
+        (!self.optionals.is_empty()).then_some(("optionals", Code::List(pairs)))
+    }
+}
+
+/// The id of an alternative.
+pub fn alternative_id(nt: &str, index: usize) -> String {
+    format!("{nt}.{}", index + 1)
+}
+
+/// The alternatives of every production, by nonterminal and grammar.
+pub struct Alternatives(BTreeMap<(String, String), Vec<Alternative>>);
+
+/// The parts of a right-hand side that have a child in a Parse Node.
+fn children(symbols: &[Symbol]) -> Vec<&Symbol> {
+    symbols
+        .iter()
+        .filter(|s| {
+            !matches!(s, Symbol::NoLineTerminator | Symbol::Lookahead(..) | Symbol::OnlyIf(_) | Symbol::Empty)
+        })
+        .collect()
+}
+
+/// Whether two symbols are the same but for arguments.
+fn same_symbol(a: &Symbol, b: &Symbol) -> bool {
+    match (a, b) {
+        (Symbol::Nonterminal(a, _), Symbol::Nonterminal(b, _)) => a == b,
+        (Symbol::ButNot(a, xs, _), Symbol::ButNot(b, ys, _)) => {
+            same_symbol(a, b) && xs.len() == ys.len() && xs.iter().zip(ys).all(|(x, y)| same_symbol(x, y))
+        }
+        (Symbol::Optional(a), Symbol::Optional(b)) => same_symbol(a, b),
+        _ => a == b,
+    }
+}
+
+/// How a rule's right-hand side fits a definition's: for each optional child, whether the rule
+/// writes it out (true) or leaves it out (false); optional ones that keep their `?` are not listed.
+fn fit(defined: &[&Symbol], written: &[&Symbol], at: usize) -> Option<Vec<(usize, bool)>> {
+    let Some((first, rest)) = defined.split_first() else {
+        return written.is_empty().then(Vec::new);
+    };
+    if let Symbol::Optional(inner) = first {
+        if let Some((w, more)) = written.split_first() {
+            if same_symbol(first, w)
+                && let Some(fits) = fit(rest, more, at + 1)
+            {
+                return Some(fits);
+            }
+            if same_symbol(inner, w)
+                && let Some(mut fits) = fit(rest, more, at + 1)
+            {
+                fits.insert(0, (at, true));
+                return Some(fits);
+            }
+        }
+        let mut fits = fit(rest, written, at + 1)?;
+        fits.insert(0, (at, false));
+        return Some(fits);
+    }
+    let (w, more) = written.split_first()?;
+    if same_symbol(first, w) { fit(rest, more, at + 1) } else { None }
+}
+
+impl Alternatives {
+    /// The alternatives that the transcription defines.
+    pub fn new(transcribed: &[&Transcribed]) -> Result<Alternatives> {
+        let mut out = BTreeMap::new();
+        for part in transcribed {
+            for item in part.clauses.iter().flat_map(|c| &c.items) {
+                let Item::Grammar(productions) = item else { continue };
+                for p in productions {
+                    let key = (p.name.clone(), p.colons.clone());
+                    ensure!(out.insert(key, p.each()).is_none(), "`{}` is defined twice", p.name);
+                }
+            }
+        }
+        Ok(Alternatives(out))
+    }
+
+    /// The cases of a rule for these productions.
+    pub fn cases(&self, productions: &[Production]) -> Result<Vec<Case>> {
+        productions
+            .iter()
+            .flat_map(|p| p.each().into_iter().map(move |a| (p, a)))
+            .map(|(p, a)| self.find(&p.name, &p.colons, &a))
+            .collect()
+    }
+
+    /// The alternative of a definition that an alternative written in a rule is.
+    fn find(&self, nt: &str, colons: &str, written: &Alternative) -> Result<Case> {
+        let text = || format!("{nt} {colons} {}", grammar::show_alternative(written));
+        let defined = self
+            .0
+            .get(&(nt.to_string(), colons.to_string()))
+            .with_context(|| format!("no production defines `{}`", text()))?;
+        let found: Vec<(&Alternative, Case)> = defined
+            .iter()
+            .enumerate()
+            .filter_map(|(i, a)| {
+                let optionals = fit(&children(&a.symbols), &children(&written.symbols), 0)?;
+                Some((a, Case { alternative: alternative_id(nt, i), optionals }))
+            })
+            .collect();
+        match found.as_slice() {
+            [(_, one)] => Ok(one.clone()),
+            [] => bail!("no alternative of the definition is `{}`", text()),
+            _ => {
+                // Alternatives that differ in what has no child: the lookahead tells them apart.
+                let restrictions = |a: &Alternative| {
+                    let shown = |s: &&Symbol| matches!(s, Symbol::Lookahead(..) | Symbol::NoLineTerminator);
+                    a.symbols.iter().filter(shown).map(grammar::show_symbol).collect::<Vec<_>>()
+                };
+                let mut same = found.iter().filter(|(a, _)| restrictions(a) == restrictions(written));
+                match (same.next(), same.next()) {
+                    (Some((_, one)), None) => Ok(one.clone()),
+                    _ => bail!("several alternatives of the definition are `{}`", text()),
+                }
+            }
+        }
+    }
+
+    /// The alternative that a text names.
+    pub fn case(&self, text: &str) -> Result<Case> {
+        let productions = grammar::productions(&[text])?;
+        let [p] = productions.as_slice() else { bail!("one production expected: {text}") };
+        self.find(&p.name, &p.colons, &p.each()[0])
+    }
+
+    /// An alternative a Parse Node is tested against, from its text.
+    pub fn pattern(&self, text: &str) -> Result<Code> {
+        let case = self.case(text)?;
+        let mut fields = vec![("alt", name(&case.alternative))];
+        fields.extend(case.optionals_field());
+        Ok(Code::Fields(fields))
+    }
+}

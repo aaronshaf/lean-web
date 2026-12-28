@@ -1,0 +1,180 @@
+# The notation
+
+The notation is the language in which this project writes down what a standard says, so that a program can read it and an auditor can compare it with the standard (spec 010). A transcription is checked against the standard's text byte for byte, and Lean definitions are generated from it.
+
+This is what a clause of ECMA-262 looks like in it (§14.6.2, the `if` statement):
+
+```text
+clause sec-if-statement-runtime-semantics-evaluation
+
+  rules Evaluation
+
+  rule IfStatement : `if` `(` Expression `)` Statement `else` Statement
+    let exprRef = ? Evaluation of |Expression|
+    let exprValue = ToBoolean(? GetValue(exprRef))
+    if exprValue is true then
+      let stmtCompletion = Completion(Evaluation of |Statement|^1)
+    else
+      let stmtCompletion = Completion(Evaluation of |Statement|^2)
+    return ? UpdateEmpty(stmtCompletion, undefined)
+```
+
+## The files of an edition
+
+Everything about an edition is in `spec-data/ecma262/<edition>/`:
+
+| File | What it holds |
+|---|---|
+| `<top clause>/<clause>.notation` | The transcription of a second-level clause with everything under it, or of a first-level clause without its subclauses. |
+| `layout/<top clause>/<clause>.html` | The clause's text with a hole in the place of everything that is transcribed: headings, notes and prose stay. |
+| `layout/<top clause>/<clause>.words` | Where the standard does not use a construct's usual words, which of the others it uses. |
+| `phrasebook.txt` | The words of every construct. |
+| `LICENSE.md` | The standard's copyright notice and license. |
+
+`cargo xtask gen` writes `lean/Ecma/Gen/<Edition>/` from the `.notation` files. `cargo xtask gen --check` prints them into the layouts and compares the result with the published `spec.html`. `cargo xtask gen --coverage` lists the clauses that are not transcribed, or not whole.
+
+`cargo run --release -p notation -- draft 14.6` reads a clause of the standard with the phrasebook and prints its notation; with `--write` it writes the three files, with `--problems` it lists the lines it can not read. A draft is only a start: what counts is what is committed and passes `--check`.
+
+## A transcription file
+
+A file is a list of clauses. What a clause defines is indented by two spaces, steps by four, and the steps under a step by two more. An empty line means nothing.
+
+| Item | What it defines |
+|---|---|
+| `grammar` | Productions, on the lines under it (see [Grammar](#grammar)). |
+| `operation ToBoolean(argument: language value): Boolean` | An abstract operation. |
+| `numeric operation Number::add(x: Number, y: Number): Number` | An operation of a numeric type. |
+| `host operation HostMakeJobCallback(callback: function object): JobCallback Record` | A host-defined operation. Steps under it are its default implementation; without any, the host does it. |
+| `implementation operation …` | An implementation-defined operation, without steps. |
+| `sdo BoundNames(): List of String` | A syntax-directed operation. Its rules follow; steps under the header are for the alternatives without a rule. |
+| `method HasBinding(N: String): Boolean for Declarative Environment Record as envRec` | A method of the Records of a schema, and the alias its steps use for the receiver. |
+| `internal method [[Get]](…): … for ordinary object as O` | An internal method of a kind of object. |
+| `function Promise.prototype.then(onFulfilled: anything, onRejected: anything)` | A built-in function. `function get Map.prototype.size` is a getter. |
+| `shorthand IfAbruptCloseIterator(value: anything, iteratorRecord: anything)` | A name for some steps, written out wherever it is used. |
+| `rules Evaluation` | The rules after it define more of an operation that another clause declares. |
+| ``rule Statement : LabelledStatement`` | The definition of the operation for an alternative. Several `rule` lines after each other share the steps under the last one. |
+| ``errors Block : `{` StatementList `}` `` | The early errors of an alternative, one per line under it. |
+| `table table-…` | A table that algorithms look something up in: `` `b` => 0x0008 `` per line. |
+
+A parameter is `x: T`, `optional x: T` or `rest x: T`. A header can end in `skipping return checks` (§5.2.4.1).
+
+**`untranscribed`** in the place of steps, or of an early error, says that the standard defines something here that is not in the notation yet. Its text stays in the layout, `--coverage` counts it, and the generated Lean carries the mark, so that a run which needs it stops as unsupported instead of doing something wrong (spec 004 FR17).
+
+## Grammar
+
+Productions are written the way ECMA-262's source writes them, with an alternative on each line:
+
+```text
+  grammar
+    ArrowFunction[In, Yield, Await] :
+      ArrowParameters[?Yield, ?Await] [no LineTerminator here] `=>` ConciseBody[?In]
+```
+
+`` `if` `` is a terminal, `Name[+A, ~B, ?C]` a nonterminal with its arguments, `X?` an optional symbol, `<LF>` a code point with a name, `[+P]` and `[~P]` conditions on a parameter, `[lookahead != …]`, `[lookahead == …]`, `[lookahead ∈ …]` and `[lookahead ∉ …]` lookahead restrictions, `but not` an exclusion, `one of` a list of terminals, `> any Unicode code point` a phrase, `[> but only if …]` a condition on the text that was matched. `:`, `::` and `:::` are the syntactic, the lexical and the numeric string grammar (§5.1.5).
+
+An alternative of a production has an id, `IfStatement.2`: the nonterminal and the position of the alternative, from 1, as written. A rule names it by its text. When a rule writes an optional symbol without its `?`, it is for Parse Nodes that have it; when it leaves it out, for those that do not.
+
+## Steps
+
+| Notation | The standard's usual words |
+|---|---|
+| `let x = e` | Let _x_ be e. |
+| `let (a, b) = e` | several aliases from one List |
+| `set x = e`, `set o.[[F]] = e` | Set _x_ to e. |
+| `return e`, `perform e` | Return e. Perform e. |
+| `throw TypeError` | Throw a *TypeError* exception. |
+| `assert c` | Assert: c. |
+| `assert "…"` | An assertion that a run can not check. The phrasebook lists them. |
+| `note "…"` | NOTE: … |
+| `if c then s`, `if c then s else t` | If c, s. If c, s; else t. |
+| `if c then`, `else if c then`, `else`, with steps under them | If c, then … |
+| `while c`, `until c`, `repeat` | Repeat, while c, … |
+| `for each x in xs` | For each element _x_ of xs, do … |
+| `break`, `continue` | not in ECMA-262; other standards use them |
+| `#append(x, xs)` | an action of the notation (see [Primitives](#primitives)) |
+| `IfAbruptCloseIterator(value, iteratorRecord)` | a shorthand |
+| `s; t` | two steps on one line |
+
+`[step-label] s` is a step with an id. A closure's steps are under the step that makes it:
+
+```text
+    let stepsFulfilled = closure(value) captures (promiseCapability)
+      return ? Call(promiseCapability.[[Resolve]], undefined, « value »)
+```
+
+## Expressions
+
+| Notation | Meaning |
+|---|---|
+| `x`, `this`, `NewTarget` | an alias, the *this* value, NewTarget |
+| `undefined`, `null`, `true`, `"text"`, `1𝔽`, `-0𝔽`, `NaN𝔽`, `1ℤ`, `%Promise%` | values of the language |
+| `10`, `0x10FFFF`, `0.5`, `+∞` | mathematical values |
+| `~normal~`, `[[Value]]`, `` `if` ``, `<0x0020 SPACE>` | an enumeration value, a field's name, source text, a code unit |
+| `« a, b »` | a List |
+| `Property Descriptor { [[Value]]: v }`, `Record { [[Key]]: k }` | a Record |
+| `x.[[F]]` | a field of a Record, or an internal slot of an object |
+| `xs[i]` | an element of a List, from 0 |
+| `ToString(x)` | an abstract operation |
+| `envRec.HasBinding(N)`, `O.[[Get]](P, Receiver)` | a method of a Record, an internal method of an object |
+| `f.(a, b)` | calling a closure or an algorithm that `f` holds |
+| `BoundNames of \|BindingList\|`, `Contains of n with (symbol \|SuperCall\|)` | a syntax-directed operation, with arguments |
+| `\|Expression\|`, `\|Statement\|^2` | the part of the Parse Node that the rule is for: its only |Expression|, its second |Statement| |
+| `thisNode`, `this \|ObjectLiteral\|` | that Parse Node itself |
+| `symbol \|Script\|`, `` symbol `super` ``, `algorithm "Number::add"` | a grammar symbol, an algorithm, as values |
+| `? e`, `! e` | ReturnIfAbrupt, and an operation that never gives an abrupt completion (§5.2.4) |
+| `a + b`, `a - b`, `a * b`, `a / b`, `a modulo b`, `a ^ b`, `- a` | arithmetic (§5.2.6) |
+| `closure(x, optional y) captures (a)`, `job closure()` | an Abstract Closure, a Job Abstract Closure |
+| `the r in rs satisfying (c)` | the element that fits |
+| ``table (`+` => algorithm "Number::add", …)[opText]`` | the value beside `opText` in a table written in the step |
+| `#stringLength(s)` | a primitive |
+
+## Conditions
+
+`x is y`, `x is not y`, `x is one of (a, b)`, `x is not one of (a, b)`; `x is a Number`, `x is not a (String | Symbol)`; `x is present`; `d has field [[Get]]`, `O has slot [[Call]]`, `O has method [[Construct]]`, and `has no …`; `xs contains x`, `xs does not contain x`; `some r in rs satisfies (c)` (its steps can use `r`), `every …`, `exactly one …`; `a < b`, `<=`, `>`, `>=`, `=`, `!=` on mathematical values; ``n derives ⟨Statement : LabelledStatement⟩``; `not`, `and`, `or`, `if a then b`, with parentheses; `#isFinite(x)`, a predicate.
+
+`and` and `or` are decided from the left and stop when they are.
+
+## Types
+
+Words name a type (`language value`, `nonnegative integer`, `Property Descriptor`, `Realm Record`, `ordinary object`); `T | U` is either; `List of T`, `nonempty List of T`; `normal(T)`, `throw`, `return`, `break`, `continue`, `abrupt` are completions; `Record { [[K]]: T }`; `T except U`; `integer from 2 to 36`; `Object with slot [[S]]`; `|FormalParameters|` is a Parse Node; `~unused~`, `undefined` and other values are the type with that one value; `anything`.
+
+## Early errors
+
+`error if c` is “It is a Syntax Error if c.”, `x must cover |N|` a cover grammar's rule (§5.1.4), `when c: rule` a rule that depends on a condition, `rules of ⟨A : B⟩` the rules of another alternative.
+
+## Primitives
+
+What the standard says in prose is one primitive each: `#name(…)` in an expression is a `Prim` of `lean/Ecma/Notation/Prim.lean`, in a condition a `Pred`, as a step an `Action`. There, each has the sentence it stands for and its clause as its documentation, and the machine gives its meaning (spec 011 FR2). There is no other way to say something in prose: a sentence that fits no phrase stays `untranscribed`.
+
+## The phrasebook
+
+`phrasebook.txt` is the only place where English gets a meaning (spec 010 FR3). An entry is a pattern in the notation and, under it, the words that stand for it:
+
+```text
+#stringConcat($xs...)
+  the string-concatenation of $xs{,and}
+
+$op of $n
+  $op of $n:single
+  the $op of $n:single {the}
+```
+
+The first wording is the usual one. Another has a label, and the words file says where it is used: `sec-isstrict 1 1 2=the` is clause, item, step, and the part of the step's term whose wording it is. Of several entries that fit, the most specific pattern gives the usual words.
+
+A place is `$x`. After a colon it can have a category: `$x:sum` takes a sum or something narrower. Categories are levels of precedence, so that “_a_ + _b_ × _c_” reads one way: `expr`, `sum`, `product`, `power`, `prefix`, `single`, `atom` for expressions; `cond`, `either`, `both`, `test` for conditions; `type`, `onetype`, `kind` for types. A phrase that ends in a place takes as much as fits there. `$x:Step` starts with a capital letter. `$xs{,}`, `$xs{,and}`, `$xs{,or}` are lists, `$xs{•}` one with a line for each item, `$xs{¶}` the rows of a table. `a(n)` is “a” or “an” by the word after it. `@child($n, 2)` is a pattern for what has no notation of its own, by the name of its constructor. `{unread}` marks words that are printed for a pattern but are read as something else first.
+
+A name for a type is a line `name | one | several` under `[typenames]`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which.
+
+**One reading.** The words of a line must have exactly one reading; `draft` refuses a line with several, and `gen --check` reads the standard's text again and compares what it reads with the transcription. Without that, two constructs with the same words could be mixed up and still print the right text.
+
+## The layout
+
+A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{table}}`, `{{key}}` and `{{cell}}`. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
+
+In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written.
+
+## The generated Lean
+
+`Ecma.Gen.<Edition>.Program.program` is an `Ecma.Notation.Program` (`lean/Ecma/Notation/Program.lean`): productions, algorithms, syntax-directed operations, early errors, schemas of Records, internal methods, tables. Every name in it is a number, the name's bytes read as one (`n%"ToBoolean"`), so it does not move when something is added, and the tables are balanced search trees that Lean's kernel can evaluate (spec 011 FR14).
+
+The id of an algorithm is its name; a method has its owner in front (`Declarative Environment Record.HasBinding`, `ordinary object.[[Get]]`), a rule its operation and alternative (`BoundNames@LexicalDeclaration.1`), and a built-in function is between percent signs (`%Promise.prototype.then%`). A step has its place, packed: step 3.a.ii is `0x030102`; a step on the line of an `if` has 0 as its last digit.

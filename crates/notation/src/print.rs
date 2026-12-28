@@ -1,0 +1,438 @@
+//! Writing the notation: terms to the one text that `parse.rs` reads back as the same term.
+
+use crate::parse::COMPARISONS;
+use crate::term::{Line, Term, UNTRANSCRIBED};
+
+/// How tightly an expression holds together, from sums to single things.
+#[derive(Clone, Copy, PartialEq, PartialOrd)]
+enum Level {
+    Sum,
+    Product,
+    Power,
+    Prefix,
+    Postfix,
+}
+
+/// The operators written between their arguments: primitive, symbol, level of the result, of the
+/// left and of the right argument.
+const OPERATORS: &[(&str, &str, Level, Level, Level)] = &[
+    ("add", "+", Level::Sum, Level::Sum, Level::Product),
+    ("sub", "-", Level::Sum, Level::Sum, Level::Product),
+    ("mul", "*", Level::Product, Level::Product, Level::Power),
+    ("div", "/", Level::Product, Level::Product, Level::Power),
+    ("modulo", "modulo", Level::Product, Level::Product, Level::Power),
+    ("pow", "^", Level::Power, Level::Prefix, Level::Prefix),
+];
+
+/// The text of a name, `$x` for a place to fill.
+fn name(term: &Term) -> String {
+    match term {
+        Term::Word(text) => text.clone(),
+        Term::Meta(meta) => format!("${meta}"),
+        Term::Node(..) | Term::List(_) => unreachable!("a name is a word: {term:?}"),
+    }
+}
+
+/// Items joined by `separator`; `$xs...` for a place to fill with all of them.
+fn joined(items: &Term, separator: &str, show: impl Fn(&Term) -> String) -> String {
+    match items {
+        Term::Meta(meta) => format!("${meta}..."),
+        _ => items.parts().iter().map(show).collect::<Vec<_>>().join(separator),
+    }
+}
+
+/// An expression.
+pub fn expr(term: &Term) -> String {
+    at(term, Level::Sum)
+}
+
+fn at(term: &Term, level: Level) -> String {
+    let (text, own) = shown(term);
+    if own < level { format!("({text})") } else { text }
+}
+
+fn arguments(args: &Term) -> String {
+    joined(args, ", ", expr)
+}
+
+/// The text of an expression and its level.
+fn shown(term: &Term) -> (String, Level) {
+    let Term::Node(head, parts) = term else {
+        return (name(term), Level::Postfix);
+    };
+    let mark = |open: &str, close: &str| format!("{open}{}{close}", name(&parts[0]));
+    let text = match (*head, parts.as_slice()) {
+        ("var" | "math", [text]) => name(text),
+        ("number", _) => mark("", "𝔽"),
+        ("bigint", _) => mark("", "ℤ"),
+        ("string", _) => mark("\"", "\""),
+        ("enum", _) => mark("~", "~"),
+        ("intrinsic", _) => mark("%", "%"),
+        ("text", _) => mark("`", "`"),
+        ("fieldname", _) => mark("[[", "]]"),
+        ("codeunit" | "codepoint", [number, unicode]) => format!("<{} {}>", name(number), name(unicode)),
+        ("undefined" | "null" | "true" | "false" | "this", []) => (*head).to_string(),
+        ("newtarget", []) => "NewTarget".to_string(),
+        ("node", []) => "thisNode".to_string(),
+        ("thisnode", _) => mark("this |", "|"),
+        ("symbol", _) => mark("symbol |", "|"),
+        ("terminal", _) => mark("symbol `", "`"),
+        ("algorithm", _) => mark("algorithm \"", "\""),
+        ("child", [nt, ordinal]) => match ordinal.text() {
+            "" => format!("|{}|", name(nt)),
+            n => format!("|{}|^{n}", name(nt)),
+        },
+        ("list", [items]) => match items.parts() {
+            [] if !matches!(items, Term::Meta(_)) => "« »".to_string(),
+            _ => format!("« {} »", arguments(items)),
+        },
+        ("record", [schema, fields]) => {
+            let field = |f: &Term| match f.parts() {
+                [name_, value] => format!("[[{}]]: {}", name(name_), expr(value)),
+                _ => unreachable!("a field has a name and a value"),
+            };
+            format!("{} {{ {} }}", name(schema), joined(fields, ", ", field))
+        }
+        ("find", [alias, list, condition]) => {
+            let text = format!("the {} in {} satisfying ({})", name(alias), expr(list), cond(condition));
+            return (text, Level::Prefix);
+        }
+        ("lookup", [rows, key]) => format!("table ({})[{}]", joined(rows, ", ", entry), expr(key)),
+        ("field", [base, field]) => format!("{}.[[{}]]", at(base, Level::Postfix), name(field)),
+        ("index", [base, index]) => format!("{}[{}]", at(base, Level::Postfix), expr(index)),
+        ("call", [alg, args]) => format!("{}({})", name(alg), arguments(args)),
+        ("method", [base, method, args]) => {
+            format!("{}.{}({})", at(base, Level::Postfix), name(method), arguments(args))
+        }
+        ("internal", [base, method, args]) => {
+            format!("{}.[[{}]]({})", at(base, Level::Postfix), name(method), arguments(args))
+        }
+        ("apply", [function, args]) => format!("{}.({})", at(function, Level::Postfix), arguments(args)),
+        ("sdo", [op, node, args]) => {
+            let applied = format!("{} of {}", name(op), at(node, Level::Postfix));
+            let text = match args {
+                Term::List(items) if items.is_empty() => applied,
+                _ => format!("{applied} with ({})", arguments(args)),
+            };
+            // What follows `of` takes everything after it, so the whole is not a postfix base.
+            return (text, Level::Prefix);
+        }
+        ("try", [inner]) => return (format!("? {}", at(inner, Level::Prefix)), Level::Prefix),
+        ("bang", [inner]) => return (format!("! {}", at(inner, Level::Prefix)), Level::Prefix),
+        ("prim", [primitive, args]) => {
+            if let Some((_, symbol, own, left, right)) =
+                OPERATORS.iter().find(|(op, ..)| *op == primitive.text())
+            {
+                let [a, b] = args.parts() else { unreachable!("an operator has two arguments") };
+                return (format!("{} {symbol} {}", at(a, *left), at(b, *right)), *own);
+            }
+            if primitive.text() == "neg" {
+                return (format!("- {}", at(&args.parts()[0], Level::Prefix)), Level::Prefix);
+            }
+            format!("#{}({})", name(primitive), arguments(args))
+        }
+        ("closure" | "jobclosure", [params, captures]) => {
+            let word = if *head == "closure" { "closure" } else { "job closure" };
+            let param = |p: &Term| match p.parts() {
+                [mode, alias] if mode.text() == "required" => name(alias),
+                [mode, alias] => format!("{} {}", name(mode), name(alias)),
+                _ => unreachable!("a closure's parameter has a mode and a name"),
+            };
+            let mut text = format!("{word}({})", joined(params, ", ", param));
+            if !matches!(captures, Term::List(names) if names.is_empty()) {
+                text += &format!(" captures ({})", joined(captures, ", ", name));
+            }
+            text
+        }
+        _ => unreachable!("not an expression: {term:?}"),
+    };
+    (text, Level::Postfix)
+}
+
+/// A condition.
+pub fn cond(term: &Term) -> String {
+    let Term::Node(head, parts) = term else {
+        return name(term);
+    };
+    match (*head, parts.as_slice()) {
+        ("or", [items]) => joined(items, " or ", |c| nested(c, &["or", "implies"])),
+        ("and", [items]) => joined(items, " and ", |c| nested(c, &["or", "and", "implies"])),
+        ("implies", [premise, conclusion]) => format!("if {} then {}", cond(premise), cond(conclusion)),
+        ("not", [inner]) => negated(inner),
+        ("some" | "every" | "one", [alias, list, condition]) => {
+            let quantifier = if *head == "one" { "exactly one" } else { head };
+            format!("{quantifier} {} in {} satisfies ({})", name(alias), expr(list), cond(condition))
+        }
+        ("pred", [predicate, args]) => format!("#{}({})", name(predicate), arguments(args)),
+        _ => related(term, false),
+    }
+}
+
+/// A condition inside another, in parentheses when its constructor is one of `loose`.
+fn nested(term: &Term, loose: &[&str]) -> String {
+    match loose.iter().any(|head| term.is(head)) {
+        true => format!("({})", cond(term)),
+        false => cond(term),
+    }
+}
+
+fn negated(inner: &Term) -> String {
+    match inner {
+        Term::Node(
+            "is" | "isa" | "isoneof" | "present" | "hasfield" | "hasslot" | "hasmethod" | "contains",
+            _,
+        ) => related(inner, true),
+        _ => format!("not {}", nested(inner, &["or", "and", "implies"])),
+    }
+}
+
+/// A condition of the form subject, verb, object.
+fn related(term: &Term, negative: bool) -> String {
+    let Term::Node(head, parts) = term else { unreachable!("a condition is a node: {term:?}") };
+    let is = if negative { "is not" } else { "is" };
+    let has = if negative { "has no" } else { "has" };
+    match (*head, parts.as_slice()) {
+        ("is", [a, b]) => format!("{} {is} {}", expr(a), expr(b)),
+        ("isoneof", [a, items]) => format!("{} {is} one of ({})", expr(a), arguments(items)),
+        ("isa", [a, kind]) => {
+            let kind = match kind.is("teither") {
+                true => format!("({})", ty(kind)),
+                false => ty(kind),
+            };
+            let vowel = kind
+                .trim_start_matches(['(', '|'])
+                .starts_with(['A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u']);
+            let article = if vowel { "an" } else { "a" };
+            format!("{} {is} {article} {kind}", expr(a))
+        }
+        ("present", [a]) => format!("{} {is} present", expr(a)),
+        ("hasfield", [a, field]) => format!("{} {has} field [[{}]]", expr(a), name(field)),
+        ("hasslot", [a, field]) => format!("{} {has} slot [[{}]]", expr(a), name(field)),
+        ("hasmethod", [a, field]) => format!("{} {has} method [[{}]]", expr(a), name(field)),
+        ("contains", [list, item]) => {
+            let verb = if negative { "does not contain" } else { "contains" };
+            format!("{} {verb} {}", expr(list), expr(item))
+        }
+        ("compare", [op, a, b]) => {
+            let symbol = COMPARISONS.iter().find(|(_, n)| *n == op.text()).expect("a comparison").0;
+            format!("{} {symbol} {}", expr(a), expr(b))
+        }
+        ("derives", [node, alternatives]) => {
+            let shown = match alternatives {
+                Term::Meta(meta) => format!("${meta}..."),
+                _ => joined(alternatives, ", ", |alt| format!("⟨{}⟩", name(alt))),
+            };
+            format!("{} derives {shown}", expr(node))
+        }
+        _ => unreachable!("not a condition: {term:?}"),
+    }
+}
+
+/// A type.
+pub fn ty(term: &Term) -> String {
+    let Term::Node(head, parts) = term else {
+        return name(term);
+    };
+    match (*head, parts.as_slice()) {
+        ("teither", [types]) => joined(types, " | ", ty),
+        ("tany", []) => "anything".to_string(),
+        ("tname", [text]) => name(text),
+        ("tnode", [nt]) => format!("|{}|", name(nt)),
+        ("tvalue", [value]) => expr(value),
+        ("tlist", [item]) => format!("List of {}", single_type(item)),
+        ("tnonempty", [item]) => format!("nonempty List of {}", single_type(item)),
+        ("tcompletion", [kind, content]) => match content.is("tany") {
+            true => name(kind),
+            false => format!("{}({})", name(kind), ty(content)),
+        },
+        ("trecord", [fields]) => {
+            let field = |f: &Term| match f.parts() {
+                [name_, kind] => format!("[[{}]]: {}", name(name_), ty(kind)),
+                _ => unreachable!("a field has a name and a type"),
+            };
+            format!("Record {{ {} }}", joined(fields, ", ", field))
+        }
+        ("tslot", [words, slot]) => format!("{} with slot [[{}]]", name(words), name(slot)),
+        ("texcept", [kind, other]) => format!("{} except {}", single_type(kind), single_type(other)),
+        ("tinterval", [kind, low, high]) => {
+            format!("{} from {} to {}", single_type(kind), at(low, Level::Prefix), at(high, Level::Prefix))
+        }
+        _ => unreachable!("not a type: {term:?}"),
+    }
+}
+
+/// A type where only one fits, in parentheses when it is several.
+fn single_type(term: &Term) -> String {
+    match term.is("teither") {
+        true => format!("({})", ty(term)),
+        false => ty(term),
+    }
+}
+
+/// A parameter of a header.
+pub fn param(term: &Term) -> String {
+    let [mode, alias, kind] = term.parts() else { unreachable!("a parameter has a mode, a name, a type") };
+    let mut text = match mode.text() {
+        "required" => name(alias),
+        mode => format!("{mode} {}", name(alias)),
+    };
+    if !kind.is("tany") {
+        text += &format!(": {}", ty(kind));
+    }
+    text
+}
+
+/// What a line states, without the steps under it.
+pub fn step(term: &Term) -> String {
+    let Term::Node(head, parts) = term else {
+        return name(term);
+    };
+    match (*head, parts.as_slice()) {
+        ("let", [alias, value]) => format!("let {} = {}", name(alias), expr(value)),
+        ("lets", [aliases, value]) => format!("let ({}) = {}", joined(aliases, ", ", name), expr(value)),
+        ("set", [target, value]) => format!("set {} = {}", at(target, Level::Postfix), expr(value)),
+        ("return", [value]) => format!("return {}", expr(value)),
+        ("perform", [value]) => format!("perform {}", expr(value)),
+        ("assert", [condition]) => format!("assert {}", cond(condition)),
+        ("claim", [text]) => format!("assert \"{}\"", name(text).replace('"', "\\\"")),
+        ("throw", [error]) => format!("throw {}", name(error)),
+        ("note", [text]) => format!("note \"{}\"", name(text).replace('"', "\\\"")),
+        ("act", [action, args]) => format!("#{}({})", name(action), arguments(args)),
+        ("expand", [shorthand, args]) => format!("{}({})", name(shorthand), arguments(args)),
+        ("steps", [steps]) => joined(steps, "; ", step),
+        ("if", [condition]) => format!("if {} then", cond(condition)),
+        ("ifthen", [condition, then]) => format!("if {} then {}", cond(condition), step(then)),
+        ("ifthenelse", [condition, then, other]) => {
+            format!("if {} then {} else {}", cond(condition), step(then), step(other))
+        }
+        ("elseif", [condition]) => format!("else if {} then", cond(condition)),
+        ("elseifthen", [condition, then]) => format!("else if {} then {}", cond(condition), step(then)),
+        ("else", []) => "else".to_string(),
+        ("elsedo", [then]) => format!("else {}", step(then)),
+        ("while", [condition]) => format!("while {}", cond(condition)),
+        ("until", [condition]) => format!("until {}", cond(condition)),
+        ("repeat" | "break" | "continue" | UNTRANSCRIBED, []) => head.to_string(),
+        ("foreach", [alias, list]) => format!("for each {} in {}", name(alias), expr(list)),
+        _ => unreachable!("not a step: {term:?}"),
+    }
+}
+
+/// An early error rule.
+pub fn error(term: &Term) -> String {
+    match (term, term.parts()) {
+        (Term::Node("error", _), [condition]) => format!("error if {}", cond(condition)),
+        (Term::Node("mustcover", _), [node, nt]) => format!("{} must cover |{}|", expr(node), name(nt)),
+        (Term::Node("when", _), [condition, rule]) => format!("when {}: {}", cond(condition), error(rule)),
+        (Term::Node("rulesof", _), [alternative]) => format!("rules of ⟨{}⟩", name(alternative)),
+        (Term::Node(UNTRANSCRIBED, _), []) => UNTRANSCRIBED.to_string(),
+        _ => name(term),
+    }
+}
+
+/// A row of a table.
+pub fn entry(term: &Term) -> String {
+    match term.parts() {
+        [key, value] => format!("{} => {}", expr(key), expr(value)),
+        _ => name(term),
+    }
+}
+
+/// Steps, one per line, two spaces deeper for each level.
+pub fn lines(steps: &[Line], indent: usize, out: &mut String) {
+    for line in steps {
+        out.push_str(&" ".repeat(indent));
+        if let Some(label) = &line.label {
+            out.push_str(&format!("[{label}] "));
+        }
+        out.push_str(&step(&line.step));
+        out.push('\n');
+        lines(&line.body, indent + 2, out);
+    }
+}
+
+/// Any term, for messages.
+pub fn any(term: &Term) -> String {
+    let Term::Node(head, parts) = term else {
+        return match term {
+            Term::List(items) => items.iter().map(any).collect::<Vec<_>>().join(", "),
+            _ => name(term),
+        };
+    };
+    match crate::phrase::signature(head) {
+        _ if *head == "init" => format!("[[{}]]: {}", name(&parts[0]), expr(&parts[1])),
+        _ if *head == "tfield" => format!("[[{}]]: {}", name(&parts[0]), ty(&parts[1])),
+        _ if *head == "param" => param(term),
+        _ if TYPES.contains(head) => ty(term),
+        _ if matches!(*head, "error" | "mustcover" | "when") => error(term),
+        _ if STEPS.contains(head) => step(term),
+        _ if CONDITIONS.contains(head) => cond(term),
+        _ => expr(term),
+    }
+}
+
+/// The constructors of types.
+const TYPES: &[&str] = &[
+    "teither",
+    "tany",
+    "tname",
+    "tnode",
+    "tvalue",
+    "tlist",
+    "tnonempty",
+    "tcompletion",
+    "trecord",
+    "tslot",
+    "texcept",
+    "tinterval",
+];
+
+/// The constructors of steps.
+const STEPS: &[&str] = &[
+    "let",
+    "lets",
+    "set",
+    "return",
+    "perform",
+    "assert",
+    "claim",
+    "throw",
+    "note",
+    "act",
+    "expand",
+    "steps",
+    "if",
+    "ifthen",
+    "ifthenelse",
+    "elseif",
+    "elseifthen",
+    "else",
+    "elsedo",
+    "while",
+    "until",
+    "repeat",
+    "foreach",
+    "break",
+    "continue",
+];
+
+/// The constructors of conditions.
+const CONDITIONS: &[&str] = &[
+    "is",
+    "isoneof",
+    "isa",
+    "compare",
+    "not",
+    "and",
+    "or",
+    "implies",
+    "present",
+    "hasfield",
+    "hasslot",
+    "hasmethod",
+    "contains",
+    "some",
+    "every",
+    "one",
+    "derives",
+    "pred",
+];

@@ -1,0 +1,445 @@
+//! The Lean modules of a standard's transcription (spec 010 FR4).
+//!
+//! One module for the productions of each part of the standard, one for its algorithms, rules and
+//! early errors, and two for the tables: `Productions`, and `Program`, which holds the whole
+//! `Program`. The order of everything is that of the parts' ids or of the names, so the files depend
+//! on the transcription only.
+
+use std::collections::BTreeMap;
+
+use anyhow::{Context, Result, bail, ensure};
+
+use crate::alternatives::{Alternatives, Case};
+use crate::code::{Code, apply, atom, boolean, define, definition, module, module_of, name, table};
+use crate::edition::Transcribed;
+use crate::file::{self, Clause, Header, Item, Kind};
+use crate::lean::{Writer, production};
+use crate::phrase::Phrasebook;
+use crate::term::{Term, untranscribed};
+
+/// The generated files, by their path under the standard's directory.
+pub type Files = BTreeMap<String, String>;
+
+/// What to generate for a standard.
+pub struct Target<'a> {
+    /// The namespace, which is also the prefix of the modules: `Ecma.Gen.Es2026`.
+    pub namespace: &'a str,
+    /// `ECMA-262, ES2026`, for the comments.
+    pub title: &'a str,
+    /// The standard's own names of types, each with a constructor of `Ty`.
+    pub types: &'a [(&'a str, &'a str)],
+}
+
+/// A definition of the generated Lean, and the clause it comes from.
+struct Definition {
+    clause: String,
+    id: String,
+}
+
+/// A rule of a syntax-directed operation: what it is for, and the definition of its steps.
+struct Rule {
+    operation: String,
+    cases: Vec<Case>,
+    steps: Definition,
+}
+
+/// A method of the Records of a schema, or an internal method of a kind of object.
+struct Method {
+    owner: String,
+    name: String,
+    alg: String,
+}
+
+/// A syntax-directed operation.
+struct Operation {
+    clause: String,
+    header: Header,
+    /// Whether it has a definition for the alternatives without a rule.
+    otherwise: bool,
+}
+
+/// What the tables list, gathered from the parts.
+#[derive(Default)]
+struct Tables {
+    productions: Vec<String>,
+    algs: Vec<String>,
+    operations: BTreeMap<String, Operation>,
+    rules: Vec<Rule>,
+    /// By alternative.
+    errors: BTreeMap<String, Vec<(Case, Definition)>>,
+    methods: Vec<Method>,
+    internal: Vec<Method>,
+    /// Definitions of the tables that algorithms look something up in, by their id.
+    tables: Vec<String>,
+}
+
+/// The Lean files of a transcription.
+pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> Result<Files> {
+    let alternatives = Alternatives::new(parts)?;
+    let mut shorthands = BTreeMap::new();
+    let mut errors: BTreeMap<String, Vec<&Term>> = BTreeMap::new();
+    for item in parts.iter().flat_map(|t| &t.clauses).flat_map(|c| &c.items) {
+        match item {
+            Item::Algorithm(header, steps) if header.kind == Kind::Shorthand => {
+                let params: Vec<&str> = header.params.iter().map(|p| p.parts()[1].text()).collect();
+                shorthands.insert(header.name.as_str(), (params, steps.as_slice()));
+            }
+            Item::Errors(productions, rules) => {
+                for case in alternatives.cases(productions)? {
+                    errors.entry(case.alternative).or_default().extend(rules);
+                }
+            }
+            _ => {}
+        }
+    }
+    let writer = Writer { shorthands, alternatives, errors, types: target.types };
+    let mut files = Files::new();
+    let mut tables = Tables::default();
+    let mut add = |directory: &str, id: &str, import: &str, doc: String, body: &str| {
+        let name = module_of(id);
+        let text = module(&[import.to_string()], &doc, target.namespace, body);
+        files.insert(format!("{directory}/{name}.lean"), text);
+        format!("{}.{directory}.{name}", target.namespace)
+    };
+    let mut grammars = Vec::new();
+    let mut clauses = Vec::new();
+    for part in parts {
+        let mut grammar = String::new();
+        let mut algorithms = String::new();
+        for clause in &part.clauses {
+            clause_code(clause, &writer, &mut tables, &mut grammar, &mut algorithms)
+                .with_context(|| format!("in clause {}", clause.id))?;
+        }
+        if !grammar.is_empty() {
+            let doc = format!("Productions of `{}`.", part.id);
+            grammars.push(add("Grammar", &part.id, "Ecma.Notation.Grammar", doc, &grammar));
+        }
+        if !algorithms.is_empty() {
+            let doc = format!("Algorithms, rules and early errors of `{}`.", part.id);
+            clauses.push(add("Clauses", &part.id, "Ecma.Notation.Program", doc, &algorithms));
+        }
+    }
+    let mut host = String::new();
+    for (clause, line) in &book.host {
+        let header = file::header(line)?;
+        let code = alg(&writer, clause, &header, &header.name, atom(".hostDefined"))?;
+        define(&definition(&header.name), "Alg", "", &code, &mut host);
+        tables.algs.push(header.name);
+    }
+    if !host.is_empty() {
+        let doc = "Host-defined operations that the standard asks for in passing.".to_string();
+        clauses.push(add("Clauses", "HostOperations", "Ecma.Notation.Program", doc, &host));
+    }
+    declare_the_rest(&mut tables);
+    let mut imports = vec!["Ecma.Notation.NameMap".to_string()];
+    imports.extend(grammars);
+    let body = production_table(&tables)?;
+    let doc = format!("The table of the productions of {}.", target.title);
+    files.insert("Productions.lean".to_string(), module(&imports, &doc, target.namespace, &body));
+    let mut imports = vec![format!("{}.Productions", target.namespace)];
+    imports.extend(clauses);
+    let body = program(target, book, &writer, &tables)?;
+    let doc = format!("The tables of {}, and its program.", target.title);
+    files.insert("Program.lean".to_string(), module(&imports, &doc, target.namespace, &body));
+    Ok(files)
+}
+
+/// The definitions of one clause.
+fn clause_code(
+    clause: &Clause,
+    writer: &Writer,
+    tables: &mut Tables,
+    grammar: &mut String,
+    out: &mut String,
+) -> Result<()> {
+    let mut operation: Option<String> = None;
+    let define = |id: &str, kind: &str, code: &Code, out: &mut String| {
+        define(&definition(id), kind, "", code, out);
+    };
+    for item in &clause.items {
+        match item {
+            Item::Grammar(productions) => {
+                for p in productions {
+                    // No nonterminal is in two grammars, so its name is enough.
+                    ensure!(!tables.productions.contains(&p.name), "`{}` has two productions", p.name);
+                    tables.productions.push(p.name.clone());
+                    define(&p.name, "Production", &production(p)?, grammar);
+                }
+            }
+            Item::Rules(name) => operation = Some(name.clone()),
+            Item::Algorithm(header, lines) => {
+                let at = || format!("in {}", header.name);
+                match header.kind {
+                    Kind::Shorthand => {}
+                    Kind::Sdo => {
+                        operation = Some(header.name.clone());
+                        if !lines.is_empty() {
+                            let id = otherwise_id(&header.name);
+                            let body = writer.body(lines).with_context(at)?;
+                            define(&id, "Alg", &alg(writer, &clause.id, header, &id, body)?, out);
+                        }
+                        let new = Operation {
+                            clause: clause.id.clone(),
+                            header: header.clone(),
+                            otherwise: !lines.is_empty(),
+                        };
+                        let old = tables.operations.insert(header.name.clone(), new);
+                        ensure!(old.is_none(), "{} is declared twice", header.name);
+                    }
+                    _ => {
+                        let id = alg_id(header)?;
+                        let body = match (header.kind, lines.is_empty()) {
+                            (Kind::Host | Kind::Implementation, true) => atom(".hostDefined"),
+                            (Kind::Host | Kind::Implementation, false) if !untranscribed(lines) => {
+                                apply(".hostDefault", vec![writer.lines(lines, &[]).with_context(at)?])
+                            }
+                            (_, true) => bail!("{} has no steps", header.name),
+                            (_, false) => writer.body(lines).with_context(at)?,
+                        };
+                        let code = alg(writer, &clause.id, header, &id, body).with_context(at)?;
+                        define(&id, "Alg", &code, out);
+                        if let Some((of, _)) = &header.receiver {
+                            let method = Method {
+                                owner: owner_of(of)?,
+                                name: header.name.trim_matches(['[', ']']).to_string(),
+                                alg: id.clone(),
+                            };
+                            match header.kind {
+                                Kind::Internal => tables.internal.push(method),
+                                _ => tables.methods.push(method),
+                            }
+                        }
+                        ensure!(!tables.algs.contains(&id), "{id} is defined twice");
+                        tables.algs.push(id);
+                    }
+                }
+            }
+            Item::Rule(productions, lines) => {
+                let operation = operation.clone().context("a rule before its operation")?;
+                let cases = writer.alternatives.cases(productions)?;
+                let id = cases.first().context("a rule for nothing")?.id_of(&operation);
+                let body = writer.body(lines).with_context(|| format!("in {id}"))?;
+                define(&id, "Body", &body, out);
+                let steps = Definition { clause: clause.id.clone(), id };
+                tables.rules.push(Rule { operation, cases, steps });
+            }
+            Item::Errors(productions, errors) => {
+                let cases = writer.alternatives.cases(productions)?;
+                let mut id = cases.first().context("early errors for nothing")?.id_of("EarlyErrors");
+                // A clause can give more rules for the same alternative.
+                while tables.errors.values().flatten().any(|(_, known)| known.id == id) {
+                    id.push('\'');
+                }
+                let rules = errors.iter().map(|e| writer.early(e)).collect::<Result<Vec<_>>>()?;
+                define(&id, "List EarlyRule", &Code::List(rules.concat()), out);
+                for case in cases {
+                    let rules = Definition { clause: clause.id.clone(), id: id.clone() };
+                    tables.errors.entry(case.alternative.clone()).or_default().push((case, rules));
+                }
+            }
+            Item::Table(id, rows) => {
+                let rows = rows
+                    .iter()
+                    .map(|row| {
+                        let cell = |i: usize| match writer.expr(&row.parts()[i])? {
+                            Code::Apply(head, args) if head == ".lit" => Ok(args[0].flat(false)),
+                            _ => bail!("not a value: {row:?}"),
+                        };
+                        Ok(atom(format!("({}, {})", cell(0)?, cell(1)?)))
+                    })
+                    .collect::<Result<_>>()?;
+                define(id, "List (Lit × Lit)", &Code::List(rows), out);
+                tables.tables.push(id.clone());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A header for the operations that have rules and no clause that declares them: `MV`, whose text
+/// says what it is in passing (§12.9.3).
+fn declare_the_rest(tables: &mut Tables) {
+    for rule in &tables.rules {
+        let new = || Operation {
+            clause: rule.steps.clause.clone(),
+            header: Header {
+                kind: Kind::Sdo,
+                name: rule.operation.clone(),
+                params: vec![],
+                returns: None,
+                receiver: None,
+                skip_return_checks: false,
+            },
+            otherwise: false,
+        };
+        tables.operations.entry(rule.operation.clone()).or_insert_with(new);
+    }
+}
+/// The definition of an operation for the alternatives without a rule.
+fn otherwise_id(operation: &str) -> String {
+    format!("{operation}@otherwise")
+}
+
+/// What a method belongs to: the schema or the kind of object, by its name.
+fn owner_of(of: &Term) -> Result<String> {
+    match of {
+        Term::Node("tname", parts) => Ok(parts[0].text().replace("builtin function", "built-in function")),
+        _ => bail!("a method of {of:?}"),
+    }
+}
+
+/// The id of an algorithm: a method's has its owner in front, and a built-in function's is between
+/// percent signs as an intrinsic's name is, because `Set` is an abstract operation and a constructor.
+fn alg_id(header: &Header) -> Result<String> {
+    match (&header.receiver, header.kind) {
+        (_, Kind::Function) => Ok(format!("%{}%", header.name)),
+        (Some((of, _)), _) => Ok(format!("{}.{}", owner_of(of)?, header.name)),
+        (None, _) => Ok(header.name.clone()),
+    }
+}
+
+/// An algorithm with its header.
+fn alg(writer: &Writer, clause: &str, header: &Header, id: &str, body: Code) -> Result<Code> {
+    let mut fields = vec![("id", name(id)), ("clause", name(clause))];
+    match (&header.receiver, header.kind) {
+        (Some((of, alias)), kind) => {
+            let head = if kind == Kind::Internal { ".internalMethod" } else { ".method" };
+            let method = header.name.trim_matches(['[', ']']);
+            fields.push(("kind", apply(head, vec![name(&owner_of(of)?), name(method)])));
+            if let Some(alias) = alias {
+                fields.push(("receiver", apply("some", vec![name(alias)])));
+            }
+        }
+        (None, Kind::Function) => fields.push(("kind", atom(".builtinFunction"))),
+        _ => {}
+    }
+    fields.extend(signature(writer, header)?);
+    if header.skip_return_checks {
+        fields.push(("skipReturnChecks", boolean(true)));
+    }
+    fields.push(("body", body));
+    Ok(Code::Fields(fields))
+}
+
+/// The fields of a header that algorithms and syntax-directed operations share.
+fn signature(writer: &Writer, header: &Header) -> Result<Vec<(&'static str, Code)>> {
+    let mut fields = Vec::new();
+    if !header.params.is_empty() {
+        let params = header.params.iter().map(|p| writer.param(p)).collect::<Result<_>>()?;
+        fields.push(("params", Code::List(params)));
+    }
+    if let Some(returns) = &header.returns {
+        fields.push(("returns", writer.ty(returns)?));
+    }
+    if returns_completion(header) {
+        fields.push(("completion", boolean(true)));
+    }
+    Ok(fields)
+}
+
+/// Whether an algorithm is declared to return a Completion Record (§5.2.4.4).
+fn returns_completion(header: &Header) -> bool {
+    fn is_completion(t: &Term) -> bool {
+        match t {
+            Term::Node("tcompletion", _) => true,
+            Term::Node("tname", parts) => parts[0].text() == "Completion Record",
+            Term::Node("teither", parts) => parts[0].parts().iter().any(is_completion),
+            _ => false,
+        }
+    }
+    match &header.returns {
+        Some(returns) => is_completion(returns),
+        None => header.kind == Kind::Function,
+    }
+}
+
+/// A table that lists definitions by their own names.
+fn listed(ids: &[String]) -> Code {
+    table(ids.iter().map(|id| (id.clone(), atom(definition(id)))).collect())
+}
+
+fn production_table(tables: &Tables) -> Result<String> {
+    let mut out = String::new();
+    let doc = "The productions, by nonterminal.";
+    define("productions", "NameMap Production", doc, &listed(&tables.productions), &mut out);
+    Ok(out)
+}
+
+/// The tables but that of the productions, and the program.
+fn program(target: &Target, book: &Phrasebook, writer: &Writer, tables: &Tables) -> Result<String> {
+    let mut out = String::new();
+    define("algs", "NameMap Alg", "The algorithms, by id.", &listed(&tables.algs), &mut out);
+    operations(writer, tables, &mut out)?;
+    let errors = tables.errors.iter().map(|(alternative, cases)| {
+        let cases = cases.iter().map(|(case, rules)| {
+            let mut fields = vec![("clause", name(&rules.clause))];
+            fields.extend(case.optionals_field());
+            fields.push(("rules", atom(definition(&rules.id))));
+            Code::Fields(fields)
+        });
+        (alternative.clone(), Code::List(cases.collect()))
+    });
+    let doc = "The early error rules, by alternative.";
+    define("earlyErrors", "NameMap (List EarlyCase)", doc, &table(errors.collect()), &mut out);
+    let grouped = |methods: &[Method]| {
+        let mut owners: BTreeMap<String, Vec<Code>> = BTreeMap::new();
+        for method in methods {
+            let pair = format!("({}, {})", name(&method.name).flat(false), name(&method.alg).flat(false));
+            owners.entry(method.owner.clone()).or_default().push(atom(pair));
+        }
+        owners
+    };
+    let schemas = grouped(&tables.methods).into_iter().map(|(owner, methods)| {
+        let mut fields = vec![("id", name(&owner))];
+        if let Some((_, parent)) = book.parents.iter().find(|(child, _)| *child == owner) {
+            fields.push(("parent", apply("some", vec![name(parent)])));
+        }
+        fields.push(("methods", Code::List(methods)));
+        (owner, Code::Fields(fields))
+    });
+    let doc = "The schemas of Records that have methods.";
+    define("schemas", "NameMap Schema", doc, &table(schemas.collect()), &mut out);
+    let objects = grouped(&tables.internal).into_iter().map(|(owner, methods)| (owner, Code::List(methods)));
+    let doc = "The internal methods of each kind of object.";
+    define("objects", "NameMap (List (Name × Name))", doc, &table(objects.collect()), &mut out);
+    let doc = "The tables that algorithms look something up in, by their ids.";
+    define("tables", "NameMap (List (Lit × Lit))", doc, &listed(&tables.tables), &mut out);
+    let doc = format!("{}: what is transcribed of it.", target.title);
+    let fields = atom("{ productions, algs, sdos, earlyErrors, schemas, objects, tables }");
+    define("program", "Program", &doc, &fields, &mut out);
+    Ok(out)
+}
+
+/// A definition for each syntax-directed operation, and their table.
+fn operations(writer: &Writer, tables: &Tables, out: &mut String) -> Result<()> {
+    let mut rules: BTreeMap<&str, BTreeMap<&str, Vec<Code>>> = BTreeMap::new();
+    for rule in &tables.rules {
+        let operation = tables.operations.get(&rule.operation);
+        let operation = operation.with_context(|| format!("no clause declares {}", rule.operation))?;
+        let body = atom(definition(&rule.steps.id));
+        let alg = alg(writer, &rule.steps.clause, &operation.header, &rule.steps.id, body)?;
+        for case in &rule.cases {
+            let mut fields: Vec<_> = case.optionals_field().into_iter().collect();
+            fields.push(("alg", alg.clone()));
+            let of = rules.entry(&rule.operation).or_default();
+            of.entry(&case.alternative).or_default().push(Code::Fields(fields));
+        }
+    }
+    let mut entries = Vec::new();
+    for (id, operation) in &tables.operations {
+        let rules = rules.remove(id.as_str()).unwrap_or_default();
+        let rules =
+            rules.into_iter().map(|(alternative, cases)| (alternative.to_string(), Code::List(cases)));
+        let mut fields = vec![("id", name(id)), ("clause", name(&operation.clause))];
+        fields.extend(signature(writer, &operation.header)?);
+        fields.push(("rules", table(rules.collect())));
+        if operation.otherwise {
+            fields.push(("otherwise", apply("some", vec![atom(definition(&otherwise_id(id)))])));
+        }
+        let definition = definition(&format!("sdo {id}"));
+        define(&definition, "Sdo", "", &Code::Fields(fields), out);
+        entries.push((id.clone(), atom(definition)));
+    }
+    define("sdos", "NameMap Sdo", "The syntax-directed operations, by name.", &table(entries), out);
+    Ok(())
+}

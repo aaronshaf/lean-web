@@ -1,0 +1,198 @@
+//! Pieces of Lean source: how generated definitions are laid out.
+
+use std::fmt::Write as _;
+
+/// The longest line of a generated file, where it can be broken.
+const WIDTH: usize = 100;
+
+/// A piece of Lean: a word, or a head with arguments.
+#[derive(Clone, Debug)]
+pub enum Code {
+    Atom(String),
+    /// `head a b`, in parentheses inside another one.
+    Apply(String, Vec<Code>),
+    /// `[a, b]`
+    List(Vec<Code>),
+    /// `{ a := x, b := y }`
+    Fields(Vec<(&'static str, Code)>),
+}
+
+pub fn atom(text: impl Into<String>) -> Code {
+    Code::Atom(text.into())
+}
+
+pub fn apply(head: &str, args: Vec<Code>) -> Code {
+    if args.is_empty() { atom(head) } else { Code::Apply(head.to_string(), args) }
+}
+
+impl Code {
+    /// The code on one line.
+    pub fn flat(&self, inside: bool) -> String {
+        match self {
+            Code::Atom(text) => text.clone(),
+            Code::Apply(head, args) => {
+                let args: Vec<String> = args.iter().map(|a| a.flat(true)).collect();
+                let text = format!("{head} {}", args.join(" "));
+                if inside { format!("({text})") } else { text }
+            }
+            Code::List(items) => {
+                format!("[{}]", items.iter().map(|i| i.flat(false)).collect::<Vec<_>>().join(", "))
+            }
+            Code::Fields(fields) => {
+                let fields: Vec<String> =
+                    fields.iter().map(|(n, c)| format!("{n} := {}", c.flat(false))).collect();
+                format!("{{ {} }}", fields.join(", "))
+            }
+        }
+    }
+
+    /// The code over as many lines as it needs, from column `indent`.
+    pub fn write(&self, indent: usize, inside: bool, out: &mut String) {
+        let flat = self.flat(inside);
+        if indent + flat.chars().count() <= WIDTH {
+            out.push_str(&flat);
+            return;
+        }
+        let pad = " ".repeat(indent + 2);
+        match self {
+            Code::Atom(_) => out.push_str(&flat),
+            Code::Apply(head, args) => {
+                out.push_str(if inside { "(" } else { "" });
+                out.push_str(head);
+                for arg in args {
+                    let short = arg.flat(true);
+                    let line = out.rsplit('\n').next().unwrap_or("").chars().count();
+                    if line + 1 + short.chars().count() <= WIDTH {
+                        out.push(' ');
+                        out.push_str(&short);
+                    } else {
+                        let _ = write!(out, "\n{pad}");
+                        arg.write(indent + 2, true, out);
+                    }
+                }
+                out.push_str(if inside { ")" } else { "" });
+            }
+            Code::List(items) => {
+                out.push('[');
+                for (i, item) in items.iter().enumerate() {
+                    out.push_str(if i > 0 { "," } else { "" });
+                    let _ = write!(out, "\n{pad}");
+                    item.write(indent + 2, false, out);
+                }
+                out.push(']');
+            }
+            Code::Fields(fields) => {
+                // Lean wants the fields under each other.
+                let column = out.rsplit('\n').next().unwrap_or("").chars().count() + 2;
+                let pad = " ".repeat(column);
+                out.push_str("{ ");
+                for (i, (name, code)) in fields.iter().enumerate() {
+                    if i > 0 {
+                        let _ = write!(out, "\n{pad}");
+                    }
+                    let _ = write!(out, "{name} := ");
+                    code.write(column, false, out);
+                    if i + 1 < fields.len() {
+                        out.push(',');
+                    }
+                }
+                out.push_str(" }");
+            }
+        }
+    }
+}
+
+/// A name of the notation.
+pub fn name(text: &str) -> Code {
+    atom(format!("n%{}", quoted(text)))
+}
+
+/// A Lean string.
+pub fn quoted(text: &str) -> String {
+    let mut out = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            _ => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// The name of a definition.
+pub fn definition(text: &str) -> String {
+    format!("«{text}»")
+}
+
+pub fn code_points(text: &str) -> Code {
+    Code::List(text.chars().map(|c| atom(format!("0x{:X}", u32::from(c)))).collect())
+}
+
+pub fn boolean(b: bool) -> Code {
+    atom(if b { "true" } else { "false" })
+}
+
+/// The generated module's name for a part: `sec-if-statement` is `IfStatement`.
+pub fn module_of(id: &str) -> String {
+    id.strip_prefix("sec-")
+        .unwrap_or(id)
+        .split(['-', '.', '%'])
+        .map(|word| {
+            let mut chars = word.chars();
+            chars.next().map_or(String::new(), |first| first.to_uppercase().chain(chars).collect())
+        })
+        .collect()
+}
+
+/// Names packed as the generated Lean packs them, to sort tables by: a longer name is a larger
+/// number.
+fn packed(text: &str) -> (usize, &[u8]) {
+    (text.len(), text.as_bytes())
+}
+
+/// A balanced search tree over entries sorted by their packed names.
+fn tree(entries: &[(String, Code)]) -> Code {
+    match entries.len() {
+        0 => atom(".leaf"),
+        n => {
+            let (key, value) = &entries[n / 2];
+            apply(
+                ".node",
+                vec![name(key), value.clone(), tree(&entries[..n / 2]), tree(&entries[n / 2 + 1..])],
+            )
+        }
+    }
+}
+
+/// A table: a `NameMap` over the entries.
+pub fn table(mut entries: Vec<(String, Code)>) -> Code {
+    entries.sort_by(|(a, _), (b, _)| packed(a).cmp(&packed(b)));
+    tree(&entries)
+}
+
+/// The text of a generated module.
+pub fn module(imports: &[String], doc: &str, namespace: &str, body: &str) -> String {
+    let mut out = String::from("-- Generated by `cargo xtask gen` from spec-data/. Do not edit.\n");
+    for import in imports {
+        let _ = writeln!(out, "import {import}");
+    }
+    let _ = write!(
+        out,
+        "\n/-! {doc} -/\n\nnamespace {namespace}\n\nopen Ecma.Notation\n{body}\nend {namespace}\n"
+    );
+    out
+}
+
+/// A definition, with a comment when `doc` is not empty.
+pub fn define(name: &str, kind: &str, doc: &str, code: &Code, out: &mut String) {
+    out.push('\n');
+    if !doc.is_empty() {
+        let _ = writeln!(out, "/-- {doc} -/");
+    }
+    let _ = write!(out, "def {name} : {kind} :=\n  ");
+    code.write(2, false, out);
+    out.push('\n');
+}

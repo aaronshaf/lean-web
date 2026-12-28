@@ -1,0 +1,368 @@
+//! The checks of `notation gen --check` and the list of `notation gen --coverage`.
+
+use anyhow::Result;
+
+use crate::draft::draft;
+use crate::edition::{Part, Transcribed, parts};
+use crate::file;
+use crate::names::Names;
+use crate::phrase::Phrasebook;
+use crate::spec::{Clause, Spec};
+
+/// What is wrong with a transcription (spec 010 FR3), where nothing is:
+///
+/// - what it prints is the standard's text, byte for byte;
+/// - what the notation says is what it says when it is written and read again;
+/// - the phrasebook reads the standard's text in one way only, and that is the transcription.
+pub fn check(book: &Phrasebook, names: &Names, spec: &Spec, transcribed: &[Transcribed]) -> Vec<String> {
+    let parts = parts(spec);
+    let mut wrong = Vec::new();
+    for part in transcribed {
+        if let Err(e) = part.check_notation() {
+            wrong.push(format!("{}: {e:#}", part.id));
+        }
+        let Some(source) = parts.iter().find(|p| p.id == part.id) else {
+            wrong.push(format!("{}: the standard has no such part", part.id));
+            continue;
+        };
+        if let Err(e) =
+            compare(book, spec, source, part).and_then(|()| read_again(book, names, spec, source, part))
+        {
+            wrong.push(format!("{}: {e:#}", part.id));
+        }
+    }
+    wrong
+}
+
+/// Fail unless reading the standard's text gives the transcription. The same words can stand for two
+/// constructs, “_n_ - _k_ occurrences of _c_” for one; printing alone does not see that.
+fn read_again(
+    book: &Phrasebook,
+    names: &Names,
+    spec: &Spec,
+    source: &Part,
+    part: &Transcribed,
+) -> Result<()> {
+    let draft = draft(book, names, source.text(spec));
+    let (committed, read) = (file::show(&part.clauses), file::show(&draft.clauses));
+    for (committed, read) in committed.lines().zip(read.lines()) {
+        anyhow::ensure!(
+            committed == read,
+            "the text reads differently\n  committed: {committed}\n  read:      {read}"
+        );
+    }
+    anyhow::ensure!(committed.len() == read.len(), "the text reads differently: one is longer");
+    anyhow::ensure!(part.words == draft.words, "the words file is not what the text has");
+    Ok(())
+}
+
+fn compare(book: &Phrasebook, spec: &Spec, source: &Part, part: &Transcribed) -> Result<()> {
+    let printed = part.print(book)?;
+    let text = source.text(spec);
+    for (i, (number, line)) in text.iter().enumerate() {
+        match printed.get(i) {
+            Some(shown) if shown == line => {}
+            shown => {
+                let shown = shown.map_or("nothing", String::as_str);
+                anyhow::bail!(
+                    "spec.html line {number} is not what is printed\n  standard: {line}\n  printed:  {shown}"
+                )
+            }
+        }
+    }
+    anyhow::ensure!(
+        printed.len() == text.len(),
+        "more is printed than the standard has: {}",
+        printed[text.len()]
+    );
+    Ok(())
+}
+
+/// Whether a clause is transcribed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    /// Everything it defines is in the notation.
+    Transcribed,
+    /// It defines nothing: only text for the reader.
+    Text,
+    /// Some or all of what it defines is missing.
+    Missing(usize),
+}
+
+/// What a clause's own lines still define as text: algorithms, grammars, tables, headers and early
+/// errors, outside notes and examples.
+pub fn untranscribed(lines: &[String]) -> usize {
+    let mut count = 0;
+    let mut note = false;
+    for line in lines {
+        let tag = line.trim_start();
+        if tag.starts_with("<emu-note") {
+            note = !line.contains("</emu-note>");
+            continue;
+        }
+        if line.contains("</emu-note>") {
+            note = false;
+            continue;
+        }
+        if note {
+            continue;
+        }
+        let defines = (tag.starts_with("<emu-alg") && !tag.contains(" example"))
+            || (tag.starts_with("<emu-grammar type=\"definition\"") && !tag.contains(" example"))
+            || (tag.starts_with("<emu-clause") && tag.contains(" type=\""));
+        // The body of a hole is a line of its own, right after the tag.
+        count += usize::from(defines);
+        if tag.starts_with("{{steps}}") || tag.starts_with("{{grammar") || tag.starts_with("{{use}}") {
+            count = count.saturating_sub(1);
+        }
+        if tag.contains("{{header}}") || tag.contains("{{rules}}") {
+            count = count.saturating_sub(1);
+        }
+        count +=
+            usize::from(tag.contains("Syntax Error") && !tag.starts_with("<p>") && !tag.starts_with("<h1>"));
+        count += usize::from(tag.starts_with("<emu-table"));
+    }
+    count
+}
+
+/// Every clause of the standard, whether it is transcribed.
+pub fn coverage<'a>(spec: &'a Spec, transcribed: &[Transcribed]) -> Vec<(&'a Clause, Status)> {
+    let mut out = Vec::new();
+    // The clause's own lines, from the layout when there is one.
+    let mut own: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+    let mut holes: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut collect = |lines: &mut dyn Iterator<Item = String>, layout: bool| {
+        let mut open: Vec<String> = Vec::new();
+        for line in lines {
+            let tag = line.trim_start().to_string();
+            if tag.starts_with("<emu-clause") || tag.starts_with("<emu-annex") {
+                let id = crate::spec::attribute(&tag, "id").unwrap_or_default().to_string();
+                own.insert(id.clone(), vec![]);
+                open.push(id);
+            }
+            if let Some(id) = open.last() {
+                if layout && line.contains("{{") && !line.contains("{{clause ") {
+                    holes.insert(id.clone());
+                }
+                own.entry(id.clone()).or_default().push(line);
+            }
+            if matches!(tag.as_str(), "</emu-clause>" | "</emu-annex>") {
+                open.pop();
+            }
+        }
+    };
+    collect(&mut spec.lines.iter().cloned(), false);
+    for part in transcribed {
+        collect(&mut part.layout.lines().map(str::to_string), true);
+    }
+    for clause in spec.all() {
+        let left = own.get(&clause.id).map_or(0, |lines| untranscribed(lines));
+        out.push((
+            clause,
+            match left {
+                0 if holes.contains(&clause.id) => Status::Transcribed,
+                0 => Status::Text,
+                n => Status::Missing(n),
+            },
+        ));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::program::{Target, generate};
+
+    /// A standard with one clause, and the words of the few constructs it uses.
+    const SPEC: &str = "\
+<emu-clause id=\"sec-a\">
+  <h1>A</h1>
+  <emu-clause id=\"sec-pad\" type=\"abstract operation\">
+    <h1>Pad ( _x_: a String, _n_: an integer ): a String</h1>
+    <dl class=\"header\">
+    </dl>
+    <emu-alg>
+      1. Assert: The caller has checked _n_.
+      1. If _n_ is 0, return _x_.
+      1. Let _k_ be _n_ - 1.
+      1. Return the string-concatenation of _x_ and _n_ - _k_ occurrences of *\" \"* (see <emu-xref href=\"#sec-a\"></emu-xref>).
+    </emu-alg>
+    <emu-note>
+      <p>A note.</p>
+    </emu-note>
+  </emu-clause>
+</emu-clause>
+";
+
+    const BOOK: &str = "\
+[claims]
+The caller has checked _n_
+
+[typenames]
+String | a String | Strings
+integer | an integer | integers
+
+[param]
+@param(required, $x, $t)
+  _$x_: $t
+
+[atom]
+@var($x)
+  _$x_
+@math($n)
+  $n:number
+@string($s)
+  *\"$s\"*
+
+[sum]
+$a - $b
+  $a:sum - $b:product
+
+[single]
+#stringConcat($xs...)
+  the string-concatenation of $xs{,and}
+#replicate($x, $n)
+  $n:sum occurrences of $x
+
+[test]
+$x is $y
+  $x is $y
+  $x equals $y {equals}
+
+[step]
+let $x = $e
+  let _$x_ be $e
+return $e
+  return $e
+
+[line]
+@claim($t)
+  Assert: $t:rest. {unread}
+if $c then $s
+  If $c, $s.
+$s
+  $s:Step.
+";
+
+    struct Standard {
+        book: Phrasebook,
+        names: Names,
+        spec: Spec,
+        parts: Vec<Transcribed>,
+    }
+
+    /// The standard, transcribed by reading it.
+    fn standard(book: &str) -> Standard {
+        let book = Phrasebook::parse(book).expect("the phrasebook reads");
+        let spec = Spec::parse(SPEC).expect("the standard has clauses");
+        let names = Names::new(&spec, &book).expect("the headings have names");
+        let parts = parts(&spec).iter().filter_map(|part| transcribe(&book, &names, &spec, part)).collect();
+        Standard { book, names, spec, parts }
+    }
+
+    fn transcribe(book: &Phrasebook, names: &Names, spec: &Spec, part: &Part) -> Option<Transcribed> {
+        let draft = draft(book, names, part.text(spec));
+        let layout = draft.layout.join("\n") + "\n";
+        let (id, top) = (part.id.clone(), part.top.clone());
+        let found = Transcribed { id, top, clauses: draft.clauses, layout, words: draft.words };
+        (!found.clauses.is_empty()).then_some(found)
+    }
+
+    fn wrong(standard: &Standard) -> Vec<String> {
+        check(&standard.book, &standard.names, &standard.spec, &standard.parts)
+    }
+
+    /// spec 010 FR3: what is read from the standard prints back to it, and is written in the notation.
+    #[test]
+    fn a_clause_goes_around() {
+        let standard = standard(BOOK);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let notation = "\
+clause sec-pad
+
+  operation Pad(x: String, n: integer): String
+    assert \"The caller has checked _n_\"
+    if n is 0 then return x
+    let k = n - 1
+    return #stringConcat(x, #replicate(\" \", n - k))
+";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+    }
+
+    /// spec 010 FR3: a step that says something else than the standard is found.
+    #[test]
+    fn check_fails_on_a_changed_step() {
+        let mut standard = standard(BOOK);
+        let changed = file::show(&standard.parts[0].clauses).replace("n is 0", "n is 1");
+        standard.parts[0].clauses = file::parse(&changed).expect("the notation still reads");
+        let wrong = wrong(&standard);
+        assert_eq!(wrong.len(), 1, "{wrong:?}");
+        assert!(wrong[0].contains("spec.html line 9 is not what is printed"), "{}", wrong[0]);
+    }
+
+    /// spec 010 FR3: a changed layout is found too.
+    #[test]
+    fn check_fails_on_a_changed_note() {
+        let mut standard = standard(BOOK);
+        standard.parts[0].layout = standard.parts[0].layout.replace("A note.", "Another note.");
+        assert_eq!(wrong(&standard).len(), 1);
+    }
+
+    /// spec 010 FR3: `n - k occurrences of c` could be `n - (k occurrences of c)`. The precedence of
+    /// the phrases decides, and a transcription that says the other thing is refused although it
+    /// prints the same words.
+    #[test]
+    fn a_reading_the_words_do_not_have_is_refused() {
+        let mut standard = standard(BOOK);
+        let shown = file::show(&standard.parts[0].clauses);
+        let other = shown.replace("#replicate(\" \", n - k)", "n - #replicate(\" \", k)");
+        assert_ne!(shown, other);
+        standard.parts[0].clauses = file::parse(&other).expect("the notation still reads");
+        let wrong = wrong(&standard);
+        assert_eq!(wrong.len(), 1, "{wrong:?}");
+    }
+
+    /// spec 010 FR3: words that two constructs share are not read as one of them.
+    #[test]
+    fn ambiguous_phrases_are_refused() {
+        let book = BOOK.replace("[step]\n", "$x < $y\n  $x equals $y {less}\n\n[step]\n");
+        let spec = SPEC.replace("_n_ is 0", "_n_ equals 0");
+        let book = Phrasebook::parse(&book).expect("the phrasebook reads");
+        let spec = Spec::parse(&spec).expect("the standard has clauses");
+        let names = Names::new(&spec, &book).expect("the headings have names");
+        let text = parts(&spec)[1].text(&spec);
+        let problems = draft(&book, &names, text).problems;
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].message.starts_with("several readings"), "{}", problems[0].message);
+        assert_eq!(problems[0].line, 9);
+    }
+
+    /// spec 010 FR4, spec 002 FR13: an algorithm with a line that can not be read is in the data as
+    /// untranscribed, and its text stays in the layout and is counted as missing.
+    #[test]
+    fn what_is_not_read_is_marked() {
+        let book = BOOK.replace("  $n:sum occurrences of $x\n", "  $n:sum copies of $x\n");
+        let standard = standard(&book);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        assert!(file::show(&standard.parts[0].clauses).contains("\n    untranscribed\n"));
+        let coverage = coverage(&standard.spec, &standard.parts);
+        let of = |id: &str| coverage.iter().find(|(clause, _)| clause.id == id).map(|(_, status)| *status);
+        assert_eq!(of("sec-pad"), Some(Status::Missing(1)));
+        assert_eq!(of("sec-a"), Some(Status::Text));
+    }
+
+    /// spec 010 FR4: the generated Lean says the steps with their places, and is the same every time.
+    #[test]
+    fn lean_is_generated_the_same_twice() {
+        let standard = standard(BOOK);
+        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let parts: Vec<&Transcribed> = standard.parts.iter().collect();
+        let files = generate(&target, &standard.book, &parts).expect("it generates");
+        assert_eq!(files, generate(&target, &standard.book, &parts).expect("it generates"));
+        let clause = &files["Clauses/Pad.lean"];
+        let step = ".if_ 0x02 (.is (.var n%\"n\") (.lit (.math 0 1))) [.return_ 0x0200 (.var n%\"x\")] []";
+        assert!(clause.contains(step), "{clause}");
+        assert!(files["Program.lean"].contains("def program : Program"));
+    }
+}

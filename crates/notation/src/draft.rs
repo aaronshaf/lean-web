@@ -1,0 +1,931 @@
+//! A first transcription of a clause: its text read with the phrasebook.
+//!
+//! The result is a draft to look at and correct. What `gen` uses is the notation that is committed,
+//! and `check.rs` compares what it prints with the standard (spec 010 DEC-2).
+
+use std::collections::BTreeMap;
+
+use anyhow::{Context, Result, bail, ensure};
+
+use crate::file::{self, Clause, Header, Item, KINDS, Kind};
+use crate::grammar::{self, Production};
+use crate::layout::{Place, Wording, Words, figure, params_of, rule_text, show_path, split_aside};
+use crate::names::Names;
+use crate::phrase::Phrasebook;
+use crate::print;
+use crate::read;
+use crate::spec;
+use crate::term::{Line, Term, UNTRANSCRIBED};
+
+/// Something the draft could not do, or that needs a look.
+#[derive(Debug)]
+pub struct Problem {
+    /// The line of `spec.html`, from 1.
+    pub line: usize,
+    pub message: String,
+}
+
+/// The draft of a part of the standard.
+pub struct Draft {
+    pub clauses: Vec<Clause>,
+    pub layout: Vec<String>,
+    pub words: Words,
+    /// What was left as text: it has no reading, or several.
+    pub problems: Vec<Problem>,
+}
+
+/// Lines of the text, from one to before another, and what the layout has in their place.
+type Hole = (usize, usize, Vec<String>);
+
+/// An item being drafted.
+struct Drafted {
+    item: Item,
+    holes: Vec<Hole>,
+    words: BTreeMap<String, Wording>,
+    /// Whether everything in it was read.
+    whole: bool,
+}
+
+impl Drafted {
+    fn new(item: Item) -> Drafted {
+        Drafted { item, holes: vec![], words: BTreeMap::new(), whole: true }
+    }
+}
+
+struct Drafter<'a> {
+    /// The text being read.
+    lines: Vec<String>,
+    /// The number of each line in `spec.html`.
+    numbers: Vec<usize>,
+    book: &'a Phrasebook,
+    names: &'a Names,
+    /// The productions of the rule being read, whose symbols its steps name.
+    productions: Vec<Production>,
+    problems: Vec<Problem>,
+}
+
+/// Draft a text of the standard, given as its lines with their numbers.
+pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(usize, String)>) -> Draft {
+    let (numbers, lines): (Vec<usize>, Vec<String>) = text.into_iter().unzip();
+    let end = lines.len();
+    let mut drafter = Drafter { lines, numbers, book, names, productions: vec![], problems: vec![] };
+    let mut open: Vec<(String, String, Vec<Drafted>)> = Vec::new();
+    let mut done: Vec<(usize, String, Vec<Drafted>)> = Vec::new();
+    let mut i = 0;
+    while i < end {
+        let line = drafter.lines[i].clone();
+        let tag = line.trim_start();
+        if tag.starts_with("<emu-clause") || tag.starts_with("<emu-annex") {
+            let id = spec::attribute(tag, "id").unwrap_or_default().to_string();
+            open.push((id, tag.to_string(), vec![]));
+            done.push((i, String::new(), vec![]));
+        } else if matches!(tag, "</emu-clause>" | "</emu-annex>") {
+            if let Some((id, _, items)) = open.pop() {
+                // Keep the order in which the clauses open.
+                let at =
+                    done.iter().rposition(|(_, name, _)| name.is_empty()).expect("the clause was opened");
+                done[at] = (done[at].0, id, items);
+            }
+        } else if let Some((_, clause_tag, items)) = open.last_mut() {
+            i = drafter.element(i, clause_tag, items);
+            continue;
+        }
+        i += 1;
+    }
+    let mut clauses = Vec::new();
+    let mut words = Words::default();
+    let mut holes: BTreeMap<usize, (usize, Vec<String>)> = BTreeMap::new();
+    for (_, id, mut items) in done {
+        // A heading for rules none of which was read stays text.
+        for i in 0..items.len() {
+            if matches!(items[i].item, Item::Rules(_)) {
+                items[i].whole = items[i + 1..].iter().any(|item| item.whole);
+            }
+        }
+        let mut whole = Vec::new();
+        let mut operation = false;
+        for item in items.into_iter().filter(|item| item.whole && !item.is_only_a_header()) {
+            match &item.item {
+                Item::Rules(_) => operation = true,
+                Item::Algorithm(header, _) => operation = header.kind == Kind::Sdo,
+                // Rules of an operation whose header was not read stay text with it.
+                Item::Rule(..) if !operation => continue,
+                _ => {}
+            }
+            whole.push(item.item);
+            for (start, end, lines) in item.holes {
+                holes.insert(start, (end, lines));
+            }
+            for (place, wording) in item.words {
+                let place: Place = (id.clone(), whole.len(), place);
+                words.0.insert(place, wording);
+            }
+        }
+        if !whole.is_empty() {
+            clauses.push(Clause { id, items: whole });
+        }
+    }
+    let mut layout = Vec::new();
+    let mut i = 0;
+    while i < end {
+        match holes.remove(&i) {
+            Some((end, lines)) => {
+                layout.extend(lines);
+                i = end;
+            }
+            None => {
+                layout.push(drafter.lines[i].clone());
+                i += 1;
+            }
+        }
+    }
+    Draft { clauses, layout, words, problems: drafter.problems }
+}
+
+/// The indentation of a line.
+fn indent(line: &str) -> &str {
+    &line[..line.len() - line.trim_start().len()]
+}
+
+/// Steps that are not transcribed.
+fn missing() -> Vec<Line> {
+    vec![Line { label: None, step: Term::node(UNTRANSCRIBED, vec![]), body: vec![] }]
+}
+
+impl Drafted {
+    /// Whether it is a header without an algorithm, where there must be one: the text says in
+    /// prose what the function is.
+    fn is_only_a_header(&self) -> bool {
+        match &self.item {
+            Item::Algorithm(header, steps) => {
+                let declared = matches!(header.kind, Kind::Host | Kind::Implementation | Kind::Sdo);
+                steps.is_empty() && !declared
+            }
+            _ => false,
+        }
+    }
+}
+
+impl Drafter<'_> {
+    fn problem(&mut self, line: usize, message: impl Into<String>) {
+        let line = self.numbers.get(line).copied().unwrap_or(0);
+        self.problems.push(Problem { line, message: message.into() });
+    }
+
+    /// The line after the one that closes `tag`, from line `i` on.
+    fn end_of(&self, i: usize, close: &str) -> usize {
+        (i..self.lines.len()).find(|&j| self.lines[j].contains(close)).map_or(i + 1, |j| j + 1)
+    }
+
+    /// The line after the closing tag that is as deep as line `i`.
+    fn end_at_depth(&self, i: usize, close: &str) -> usize {
+        let close = format!("{}{close}", indent(&self.lines[i]));
+        (i..self.lines.len()).find(|&j| self.lines[j] == close).map_or(i + 1, |j| j + 1)
+    }
+
+    /// Read what starts at line `i`, and give the line after it.
+    fn element(&mut self, i: usize, clause_tag: &str, items: &mut Vec<Drafted>) -> usize {
+        let line = self.lines[i].clone();
+        let tag = line.trim_start();
+        self.productions = match items.last().map(|item| &item.item) {
+            Some(Item::Rule(productions, _)) => productions.clone(),
+            _ => vec![],
+        };
+        if tag.starts_with("<h1>") {
+            let end = self.end_of(i, "</h1>");
+            self.heading(i, end, clause_tag, items);
+            return end;
+        }
+        if tag.starts_with("<p>")
+            && let Some((_, rest)) = tag.split_once(" takes an argument _")
+            && let Some((param, _)) = rest.split_once('_')
+            && let Some(Drafted { item: Item::Algorithm(header, _), holes, .. }) = items.last_mut()
+            && header.name.starts_with("set ")
+        {
+            // The heading of a setter does not show its parameter.
+            let param_type = Term::node("tany", vec![]);
+            header.params =
+                vec![Term::node("param", vec![Term::word("required"), Term::word(param), param_type])];
+            let line = line.replacen(&format!(" argument _{param}_"), " argument _{{param}}_", 1);
+            holes.push((i, i + 1, vec![line]));
+            return i + 1;
+        }
+        if tag == "<dt>for</dt>" {
+            let next = self.lines[i + 1].clone();
+            let text = next.trim().strip_prefix("<dd>").and_then(|t| t.strip_suffix("</dd>")).unwrap_or("");
+            // `a built-in function object _F_ (when the method is present)`
+            let (text, more) = match text.find(" (") {
+                Some(at) => text.split_at(at),
+                None => (text, ""),
+            };
+            let read = self.receiver(text);
+            match (read, items.last_mut()) {
+                (
+                    Ok((of, alias, wording)),
+                    Some(Drafted { item: Item::Algorithm(header, _), holes, words, .. }),
+                ) => {
+                    header.receiver = Some((of, alias));
+                    holes.push((i + 1, i + 2, vec![format!("{}<dd>{{{{for}}}}{more}</dd>", indent(&next))]));
+                    if wording != Wording::default() {
+                        words.insert("for".to_string(), wording);
+                    }
+                }
+                (Err(e), Some(item)) => {
+                    item.whole = false;
+                    self.problem(i + 1, format!("{e:#}"));
+                }
+                _ => self.problem(i + 1, "a receiver without a header"),
+            }
+            return i + 2;
+        }
+        if tag == "<dt>skip return checks</dt>" {
+            if let Some(Drafted { item: Item::Algorithm(header, _), holes, .. }) = items.last_mut()
+                && self.lines[i + 1].trim() == "<dd>true</dd>"
+            {
+                header.skip_return_checks = true;
+                holes.push((i + 1, i + 2, vec![self.lines[i + 1].replace("true", "{{skip}}")]));
+            } else {
+                self.problem(i, "return checks to skip without a header");
+            }
+            return i + 2;
+        }
+        if tag == "<emu-note>" || tag.starts_with("<emu-note ") {
+            // Notes are for the reader: an algorithm in one is an example or an alternative.
+            return self.end_of(i, "</emu-note>");
+        }
+        if tag == "<emu-grammar type=\"definition\">" {
+            let end = self.end_of(i, "</emu-grammar>");
+            match self.productions(i + 1, end - 1, "  ") {
+                Ok((productions, options)) => {
+                    let mut item = Drafted::new(Item::Grammar(productions));
+                    let hole = format!("{}  {{{{grammar{options}}}}}", indent(&line));
+                    item.holes.push((i + 1, end - 1, vec![hole]));
+                    items.push(item);
+                }
+                Err(e) => self.problem(i, format!("{e:#}")),
+            }
+            return end;
+        }
+        if tag.starts_with("<emu-grammar>") {
+            let end = self.end_of(i, "</emu-grammar>");
+            let next = (end..self.lines.len()).find(|&j| !self.lines[j].trim().is_empty());
+            let next = next.map_or("", |j| self.lines[j].trim());
+            let errors = next == "<ul>";
+            if !errors && !next.starts_with("<emu-alg") {
+                return end;
+            }
+            match self.rule(i, end) {
+                Ok((productions, hole)) => {
+                    self.productions = productions.clone();
+                    let mut item = Drafted::new(match errors {
+                        true => Item::Errors(productions, vec![]),
+                        false => Item::Rule(productions, vec![]),
+                    });
+                    item.holes.push((i, end, hole));
+                    items.push(item);
+                    if errors {
+                        return self.errors(end, items);
+                    }
+                }
+                Err(e) => {
+                    self.problem(i, format!("{e:#}"));
+                    return self.end_of(end, if errors { "</ul>" } else { "</emu-alg>" });
+                }
+            }
+            return end;
+        }
+        if tag.starts_with("<emu-alg") && !tag.starts_with("<emu-alg example") {
+            let end = self.end_of(i, "</emu-alg>");
+            self.algorithm(i, end, items);
+            return end;
+        }
+        if tag == "<ul>"
+            && let Some(operation) = self.lines[i + 2].trim_start().strip_prefix("The ")
+            && let Some((operation, _)) = operation.split_once(" of <emu-grammar>")
+        {
+            let operation = operation.to_string();
+            let end = self.end_of(i, "</ul>");
+            self.values(i + 1, end - 1, &operation, items);
+            return end;
+        }
+        if let Some(id) = spec::attribute(tag, "id").filter(|_| tag.starts_with("<emu-table"))
+            && let Some(table) = TABLES.iter().find(|table| table.id == id)
+        {
+            let end = self.end_of(i, "</emu-table>");
+            match self.table(i, end, table) {
+                Ok(item) => items.push(item),
+                Err(e) => self.problem(i, format!("{e:#}")),
+            }
+            return end;
+        }
+        if tag.starts_with("<emu-alg example") || tag.starts_with("<emu-grammar") {
+            return self.end_of(i, if tag.starts_with("<emu-alg") { "</emu-alg>" } else { "</emu-grammar>" });
+        }
+        i + 1
+    }
+
+    /// Productions from lines of the text, and the options of their hole.
+    fn productions(&mut self, start: usize, end: usize, _deeper: &str) -> Result<(Vec<Production>, String)> {
+        let first = &self.lines[start];
+        let depth = first.len() - first.trim_start().len();
+        let texts: Vec<String> =
+            self.lines[start..end].iter().map(|l| grammar::from_html(l.get(depth..).unwrap_or(""))).collect();
+        let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
+        let productions = grammar::productions(&texts)?;
+        let mut options = String::new();
+        let kept: Vec<String> = texts
+            .windows(2)
+            .filter(|pair| pair[0] == grammar::KEEP_FORMAT)
+            .filter_map(|pair| pair[1].split([' ', '[']).next().map(str::to_string))
+            .collect();
+        if !kept.is_empty() {
+            options += &format!(" keep={}", kept.join(","));
+        }
+        if self.lines[start..end].iter().any(|l| l.contains("`=>`")) {
+            options += " bare";
+        }
+        Ok((productions, options))
+    }
+
+    /// The productions of a rule, and its lines in the layout.
+    fn rule(&mut self, start: usize, end: usize) -> Result<(Vec<Production>, Vec<String>)> {
+        let line = &self.lines[start].clone();
+        if end == start + 1 {
+            let text = line
+                .trim()
+                .strip_prefix("<emu-grammar>")
+                .and_then(|t| t.strip_suffix("</emu-grammar>"))
+                .context("a grammar that shares its line")?;
+            let productions = grammar::productions(&[&grammar::from_html(text)])?;
+            let bare = if text.contains("`=>`") { " bare" } else { "" };
+            return Ok((
+                productions,
+                vec![format!("{}<emu-grammar>{{{{rule{bare}}}}}</emu-grammar>", indent(line))],
+            ));
+        }
+        ensure!(line.trim() == "<emu-grammar>", "a grammar that starts on its tag's line");
+        let (productions, _) = self.productions(start + 1, end - 1, "  ")?;
+        let depth = indent(&self.lines[start + 1]).len();
+        let text: Vec<&str> =
+            self.lines[start + 1..end - 1].iter().map(|l| l.get(depth..).unwrap_or("")).collect();
+        let styles = ["", "lines", "block", "bare", "lines bare", "block bare"];
+        let style =
+            styles.iter().find(|style| rule_text(&productions, style).is_ok_and(|shown| shown == text));
+        let hole = match style.context("a grammar in a shape no style prints")? {
+            &"" => "{{rule}}".to_string(),
+            style => format!("{{{{rule {style}}}}}"),
+        };
+        Ok((
+            productions,
+            vec![line.clone(), format!("{}  {hole}", indent(line)), self.lines[end - 1].clone()],
+        ))
+    }
+
+    /// The heading of a clause: the header of an algorithm, or a title.
+    fn heading(&mut self, start: usize, end: usize, clause_tag: &str, items: &mut Vec<Drafted>) {
+        let line = self.lines[start].clone();
+        let Some(kind) = spec::attribute(clause_tag, "type") else {
+            let shorthand =
+                self.lines.get(end).is_some_and(|l| l.contains(" is a shorthand for a sequence of "));
+            if shorthand {
+                match self.header(start, end, Kind::Shorthand) {
+                    Ok(item) => items.push(item),
+                    Err(e) => self.problem(start, format!("{e:#}")),
+                }
+                return;
+            }
+            // More rules of an operation that another clause declares.
+            for name in ["Evaluation", "MV"] {
+                if line.trim().ends_with(&format!(" Semantics: {name}</h1>")) {
+                    let mut item = Drafted::new(Item::Rules(name.to_string()));
+                    let line = line.replace(&format!(" {name}</h1>"), " {{rules}}</h1>");
+                    item.holes.push((start, end, vec![line]));
+                    items.push(item);
+                }
+            }
+            return;
+        };
+        let Some((kind, ..)) = KINDS.iter().find(|(_, _, name)| *name == kind) else {
+            self.problem(start, format!("no clause type `{kind}`"));
+            return;
+        };
+        match self.header(start, end, *kind) {
+            Ok(item) => items.push(item),
+            Err(e) => self.problem(start, format!("{e:#}")),
+        }
+    }
+
+    fn header(&mut self, start: usize, end: usize, kind: Kind) -> Result<Drafted> {
+        let line = self.lines[start].clone();
+        let one_line = end == start + 1;
+        let second = self.lines[start + 1].clone();
+        let last = self.lines[end.saturating_sub(2)].clone();
+        let text = match one_line {
+            true => {
+                line.trim().strip_prefix("<h1>").and_then(|t| t.strip_suffix("</h1>")).context("a heading")?
+            }
+            false => second.trim(),
+        };
+        let prefix = ["Static Semantics: ", "Runtime Semantics: "].into_iter().find(|p| text.starts_with(p));
+        let prefix = prefix.unwrap_or("");
+        let text = &text[prefix.len()..];
+        if kind == Kind::Sdo && one_line && !text.contains('(') {
+            // More rules for an operation defined elsewhere.
+            let mut item = Drafted::new(Item::Rules(text.to_string()));
+            item.holes.push((start, end, vec![format!("{}<h1>{prefix}{{{{rules}}}}</h1>", indent(&line))]));
+            return Ok(item);
+        }
+        let category = params_of(kind);
+        let mut words = BTreeMap::new();
+        let mut params = Vec::new();
+        let name;
+        let returns;
+        if one_line && kind == Kind::Function && file::is_accessor(text) {
+            name = text.to_string();
+            returns = "";
+        } else if one_line {
+            let open = text.find('(').context("no parameters")?;
+            let close = text.rfind(')').context("no parameters")?;
+            name = text[..open].trim_end().to_string();
+            let mut optional = false;
+            for (i, param) in text[open + 1..close].split(',').enumerate() {
+                // `( _a_ [ , _b_ [ , _c_ ] ] )`, `( [ _a_ ] )`
+                let param = param.trim();
+                optional |= param.starts_with('[');
+                let param = param.trim_matches(['[', ']', ' ']);
+                if !param.is_empty() {
+                    let place = format!("p{}", i + 1);
+                    let mut term = self.words(&place, param, category, &mut words)?;
+                    if optional && let Term::Node(_, parts) = &mut term {
+                        parts[0] = Term::word("optional");
+                    }
+                    params.push(term);
+                }
+                // What stands after a `[` at the end of the piece before is optional.
+                optional = optional
+                    || text[open + 1..close].split(',').nth(i).is_some_and(|p| p.trim_end().ends_with('['));
+            }
+            returns = &text[close + 1..];
+        } else {
+            name = text.strip_suffix(" (").context("no parameters")?.to_string();
+            for (i, j) in (start + 2..end - 2).enumerate() {
+                let line = self.lines[j].clone();
+                let param = line.trim().strip_suffix(',').context("a parameter without comma")?;
+                params.push(self.words(&format!("p{}", i + 1), param, category, &mut words)?);
+            }
+            returns = last.trim().strip_prefix(')').context("no end of the parameters")?;
+        }
+        let returns = match returns.strip_prefix(": ") {
+            Some(text) => Some(self.words("returns", text, "type", &mut words)?),
+            None => {
+                ensure!(returns.is_empty(), "after the parameters: `{returns}`");
+                None
+            }
+        };
+        let header = Header { kind, name, params, returns, receiver: None, skip_return_checks: false };
+        // The notation must be able to say it.
+        ensure!(file::header(&file::show_header(&header))? == header, "a header the notation can not say");
+        let mut item = Drafted::new(Item::Algorithm(header, vec![]));
+        item.words = words;
+        item.holes.push(match one_line {
+            true => (start, end, vec![format!("{}<h1>{prefix}{{{{header}}}}</h1>", indent(&line))]),
+            false => (start + 1, end - 1, vec![format!("{}  {prefix}{{{{header}}}}", indent(&line))]),
+        });
+        Ok(item)
+    }
+
+    fn receiver(&self, text: &str) -> Result<(Term, Option<String>, Wording)> {
+        let (text, alias) = match text.rsplit_once(" _") {
+            Some((text, alias)) => (text, Some(alias.strip_suffix('_').context("an alias")?.to_string())),
+            None => (text, None),
+        };
+        let mut words = BTreeMap::new();
+        let of = self.words("for", text, "type", &mut words)?;
+        Ok((of, alias, words.remove("for").unwrap_or_default()))
+    }
+
+    /// Read a text, and note its wording at `place` when it is not the usual one.
+    fn words(
+        &self,
+        place: &str,
+        text: &str,
+        category: &str,
+        words: &mut BTreeMap<String, Wording>,
+    ) -> Result<Term> {
+        let mut readings: Vec<Term> = Vec::new();
+        for reading in read::read(self.book, category, text) {
+            let reading = self.symbols(&reading, false);
+            if self.names.know(&reading) && !readings.contains(&reading) {
+                readings.push(reading);
+            }
+        }
+        let Some(first) = readings.first() else { bail!("no reading as {category}: {text}") };
+        if readings.len() > 1 {
+            let shown: Vec<String> = readings.iter().map(print::any).collect();
+            bail!("several readings as {category}: {text}\n      {}", shown.join("\n      "));
+        }
+        let Some(choices) = self.book.solve(first, category, text) else {
+            bail!("reads as `{}` but is not printed so: {text}", print::any(first));
+        };
+        if !choices.is_empty() {
+            words.insert(place.to_string(), Wording { choices, ..Wording::default() });
+        }
+        Ok(first.clone())
+    }
+
+    /// Say which `|X|` is a grammar symbol and which a part of the rule's production: the text writes
+    /// both the same way. `plain` where only a grammar symbol can stand.
+    fn symbols(&self, term: &Term, plain: bool) -> Term {
+        let all =
+            |parts: &[Term], plain: bool| parts.iter().map(|p| self.symbols(p, plain)).collect::<Vec<_>>();
+        match term {
+            Term::Node("child", parts) if parts[1].text().is_empty() => {
+                let name = parts[0].text();
+                let part = self.productions.iter().any(|p| {
+                    p.each().iter().any(|a| a.symbols.iter().any(|s| s.nonterminal() == Some(name)))
+                });
+                match part && !plain {
+                    true => term.clone(),
+                    false => Term::node("symbol", vec![parts[0].clone()]),
+                }
+            }
+            Term::Node("text", parts) if plain => Term::node("terminal", parts.clone()),
+            // `_symbol_ is |X|`, in Contains.
+            Term::Node(head @ ("is" | "isoneof"), parts)
+                if parts[0] == Term::node("var", vec![Term::word("symbol")]) =>
+            {
+                Term::Node(head, vec![parts[0].clone(), self.symbols(&parts[1], true)])
+            }
+            Term::Node("sdo", parts) if parts[0].text() == "Contains" => Term::node(
+                "sdo",
+                vec![parts[0].clone(), self.symbols(&parts[1], plain), self.symbols(&parts[2], true)],
+            ),
+            Term::Node(head, parts) => Term::Node(head, all(parts, plain)),
+            Term::List(parts) => Term::List(all(parts, plain)),
+            Term::Word(_) | Term::Meta(_) => term.clone(),
+        }
+    }
+
+    /// The steps between the tags at `start` and `end - 1`, for the item before them.
+    fn algorithm(&mut self, start: usize, end: usize, items: &mut [Drafted]) {
+        let Some(item) = items.last_mut() else {
+            self.problem(start, "steps of nothing");
+            return;
+        };
+        if let Item::Algorithm(header, _) = &item.item
+            && header.kind == Kind::Shorthand
+            && end == start + 3
+            && self.lines[start + 1].trim().starts_with(&format!("1. {}(", header.name))
+        {
+            // How the shorthand is used.
+            item.holes.push((
+                start + 1,
+                end - 1,
+                vec![format!("{}{{{{use}}}}", indent(&self.lines[start + 1]))],
+            ));
+            return;
+        }
+        let steps_of = match &item.item {
+            Item::Algorithm(_, steps) | Item::Rule(_, steps) => steps,
+            _ => {
+                self.problem(start, "steps of nothing");
+                return;
+            }
+        };
+        if !steps_of.is_empty() {
+            self.problem(start, "more steps for the same item");
+            return;
+        }
+        let set = |item: &mut Drafted, steps: Vec<Line>| match &mut item.item {
+            Item::Algorithm(_, old) | Item::Rule(_, old) => *old = steps,
+            _ => unreachable!("just matched"),
+        };
+        if self.lines[start].trim() != "<emu-alg>" {
+            set(item, missing());
+            self.problem(start, format!("steps under `{}`", self.lines[start].trim()));
+            return;
+        }
+        let depth = indent(&self.lines[start]).len() + 2;
+        let mut words = BTreeMap::new();
+        let mut at = start + 1;
+        let (steps, whole) = self.steps(&mut at, end - 1, depth, &mut vec![], &mut words);
+        let item = items.last_mut().expect("just seen");
+        if at != end - 1 {
+            self.problem(at, "a line that is not a step");
+        }
+        if !whole || at != end - 1 {
+            set(item, missing());
+            return;
+        }
+        item.words.extend(words);
+        item.holes.push((start + 1, end - 1, vec![format!("{}{{{{steps}}}}", " ".repeat(depth))]));
+        set(item, steps);
+    }
+
+    /// Rules written as a list of values: `The MV of <emu-grammar>A :: b</emu-grammar> is 1.`
+    fn values(&mut self, start: usize, end: usize, operation: &str, items: &mut Vec<Drafted>) {
+        let mut i = start;
+        while i < end {
+            let text = self.lines[i + 1].clone();
+            if self.lines[i].trim() != "<li>" || self.lines[i + 2].trim() != "</li>" {
+                self.problem(i, "a value over several lines");
+                return;
+            }
+            match self.value(text.trim(), operation) {
+                Ok((mut item, options)) => {
+                    let hole = format!("{}{{{{value{options}}}}}", indent(&text));
+                    item.holes.push((i + 1, i + 2, vec![hole]));
+                    items.push(item);
+                }
+                Err(e) => self.problem(i + 1, format!("{e:#}")),
+            }
+            i += 3;
+        }
+    }
+
+    fn value(&mut self, text: &str, operation: &str) -> Result<(Drafted, String)> {
+        let mut rest =
+            text.strip_prefix(&format!("The {operation} ")).context("a value of something else")?;
+        let mut grammars = Vec::new();
+        while let Some(more) = rest.strip_prefix("of <emu-grammar>") {
+            let (grammar, after) = more.split_once("</emu-grammar> ").context("a grammar without end")?;
+            grammars.push(grammar);
+            rest = after.strip_prefix("or ").unwrap_or(after);
+        }
+        let texts: Vec<String> = grammars.iter().map(|g| grammar::from_html(g)).collect();
+        let mut productions = Vec::new();
+        for text in &texts {
+            productions.extend(grammar::productions(&[text])?);
+        }
+        let options = ["", " bare"];
+        let options =
+            options.iter().find(|o| rule_text(&productions, o).is_ok_and(|shown| shown == grammars));
+        let options = options.context("a grammar in a shape no style prints")?;
+        self.productions = productions.clone();
+        let mut words = BTreeMap::new();
+        let step = self.words("1", rest, "value", &mut words)?;
+        let lines = vec![Line { label: None, step, body: vec![] }];
+        self.reads_back(&lines[0])?;
+        let mut item = Drafted::new(Item::Rule(productions, lines));
+        item.words = words;
+        Ok((item, options.to_string()))
+    }
+
+    /// Whether the notation says a line as it was read.
+    fn reads_back(&self, line: &Line) -> Result<()> {
+        let mut shown = String::new();
+        print::lines(std::slice::from_ref(line), 0, &mut shown);
+        let lines: Vec<&str> = shown.lines().collect();
+        let again = file::steps(&lines, 1, 0).context("the notation does not read it back")?;
+        ensure!(again == std::slice::from_ref(line), "the notation reads it back differently: {shown}");
+        Ok(())
+    }
+
+    /// The columns of a table that algorithms look something up in.
+    fn table(&mut self, start: usize, end: usize, table: &Table) -> Result<Drafted> {
+        let mut rows: Vec<Vec<(usize, String)>> = Vec::new();
+        for i in start..end {
+            match self.lines[i].trim() {
+                "<tr>" => rows.push(vec![]),
+                "<td>" => {
+                    let row = rows.last_mut().context("a cell outside a row")?;
+                    row.push((i + 1, self.lines[i + 1].clone()));
+                }
+                _ => {}
+            }
+        }
+        let mut item = Drafted::new(Item::Table(table.id.to_string(), vec![]));
+        let tag = self.lines[start].replacen(&format!("id=\"{}\"", table.id), "id=\"{{table}}\"", 1);
+        item.holes.push((start, start + 1, vec![tag]));
+        let mut entries = Vec::new();
+        // The heading has `<th>` cells only.
+        for row in rows.iter().filter(|row| !row.is_empty()) {
+            let mut parts = Vec::new();
+            for (hole, column) in [("key", table.key), ("cell", table.value)] {
+                let (line, text) = row.get(column).context("a row without that column")?;
+                let (before, term, after) = cell(text.trim()).with_context(|| format!("a cell: {text}"))?;
+                let hole = format!("{}{before}{{{{{hole}}}}}{after}", indent(text));
+                item.holes.push((*line, line + 1, vec![hole]));
+                parts.push(term);
+            }
+            entries.push(Term::node("entry", parts));
+        }
+        item.item = Item::Table(table.id.to_string(), entries);
+        Ok(item)
+    }
+
+    /// The steps from line `at` at a depth, and whether every one was read.
+    fn steps(
+        &mut self,
+        at: &mut usize,
+        end: usize,
+        depth: usize,
+        path: &mut Vec<usize>,
+        words: &mut BTreeMap<String, Wording>,
+    ) -> (Vec<Line>, bool) {
+        let mut out = Vec::new();
+        let mut whole = true;
+        while *at < end {
+            let line = self.lines[*at].clone();
+            let Some(text) = line.get(depth..).filter(|_| indent(&line).len() == depth) else { break };
+            let Some(text) = text.strip_prefix("1. ") else { break };
+            let start = *at;
+            *at += 1;
+            let mut text = text.to_string();
+            while *at < end
+                && let Some(item) = self.lines[*at].get(depth + 2..).and_then(|l| l.strip_prefix("* "))
+            {
+                text += &format!(" • {item}");
+                *at += 1;
+            }
+            let mut style = None;
+            if *at < end && self.lines[*at].trim() == "<figure>" {
+                let close = self.end_of(*at, "</figure>");
+                let raw: Vec<&str> =
+                    self.lines[*at..close].iter().map(|l| l.get(depth + 2..).unwrap_or("")).collect();
+                let rows: Vec<String> = raw.iter().filter_map(|l| figure_row(l)).collect();
+                let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+                let styles = ["", "tbody"];
+                style = styles.into_iter().find(|s| figure(&rows, s).is_ok_and(|shown| shown == raw));
+                if style.is_some() {
+                    text += &rows.iter().map(|row| format!(" ¶ {row}")).collect::<String>();
+                    *at = close;
+                }
+            }
+            path.push(out.len() + 1);
+            let place = show_path(path);
+            let mut label = None;
+            let mut attributes = Vec::new();
+            if text.starts_with('[')
+                && !text.starts_with("[[")
+                && let Some((inside, rest)) = text[1..].split_once("] ")
+            {
+                // Attributes are separated by `, `; the values of `declared` hold commas of their own.
+                let mut parts: Vec<String> = Vec::new();
+                for part in inside.split(", ") {
+                    match parts.last_mut() {
+                        Some(last) if last.matches('"').count() % 2 == 1 => *last += &format!(", {part}"),
+                        _ => parts.push(part.to_string()),
+                    }
+                }
+                for part in parts {
+                    match part.strip_prefix("id=\"").and_then(|p| p.strip_suffix('"')) {
+                        Some(id) if label.is_none() && attributes.is_empty() => label = Some(id.to_string()),
+                        _ => attributes.push(part),
+                    }
+                }
+                text = rest.to_string();
+            }
+            let (text, aside) = split_aside(&text);
+            let step = self.words(&place, &text, "line", words);
+            if aside.is_some() {
+                words.entry(place.clone()).or_default().aside = aside;
+            }
+            if let Some(style) = style.filter(|s| !s.is_empty()) {
+                words.entry(place.clone()).or_default().style = Some(style.to_string());
+            }
+            if !attributes.is_empty() {
+                words.entry(place).or_default().attributes = Some(attributes.join(", "));
+            }
+            let (body, body_whole) = self.steps(at, end, depth + 2, path, words);
+            whole &= body_whole;
+            path.pop();
+            match step {
+                Ok(step) => {
+                    let line = Line { label, step, body };
+                    if !body_whole {
+                        out.push(line);
+                        continue;
+                    }
+                    if let Err(e) = self.reads_back(&line) {
+                        self.problem(start, format!("{e:#}"));
+                        whole = false;
+                    }
+                    out.push(line);
+                }
+                Err(e) => {
+                    self.problem(start, format!("{e:#}"));
+                    whole = false;
+                    out.push(Line { label, step: Term::word("?"), body });
+                }
+            }
+        }
+        (out, whole)
+    }
+
+    /// The early errors in the list that starts at or after `start`, and the line after it.
+    fn errors(&mut self, start: usize, items: &mut [Drafted]) -> usize {
+        let list = (start..self.lines.len()).find(|&j| self.lines[j].trim() == "<ul>").unwrap_or(start);
+        let end = self.end_at_depth(list, "</ul>");
+        let item = items.last_mut().expect("the errors were just started");
+        let mut rules = Vec::new();
+        let mut words = BTreeMap::new();
+        let mut holes = Vec::new();
+        let mut i = list + 1;
+        while i < end - 1 {
+            let line = self.lines[i].clone();
+            let (text, new_holes, next) = match line.trim() {
+                "<li>" => {
+                    let next = self.end_at_depth(i, "</li>");
+                    let (text, holes) = self.several(i + 1, next - 1);
+                    (text, holes, next)
+                }
+                one_line => {
+                    let Some(text) = one_line.strip_prefix("<li>").and_then(|t| t.strip_suffix("</li>"))
+                    else {
+                        self.problem(i, format!("not an early error: {one_line}"));
+                        rules.push(Term::node(UNTRANSCRIBED, vec![]));
+                        break;
+                    };
+                    let hole = format!("{}<li>{{{{error}}}}</li>", indent(&line));
+                    (text.to_string(), vec![(i, i + 1, vec![hole])], i + 1)
+                }
+            };
+            let place = format!("e{}", rules.len() + 1);
+            let (text, aside) = split_aside(&text);
+            match self.words(&place, &text, "error", &mut words) {
+                Ok(rule) => {
+                    rules.push(rule);
+                    holes.extend(new_holes);
+                    if aside.is_some() {
+                        words.entry(place).or_default().aside = aside;
+                    }
+                }
+                Err(e) => {
+                    self.problem(i, format!("{e:#}"));
+                    rules.push(Term::node(UNTRANSCRIBED, vec![]));
+                }
+            }
+            i = next;
+        }
+        item.words.extend(words);
+        item.holes.extend(holes);
+        if let Item::Errors(_, old) = &mut item.item {
+            *old = rules;
+        }
+        end
+    }
+
+    /// The text of an early error from its lines, with ` ¶ ` between two of them, and their holes:
+    /// one for each line that is more than a tag.
+    fn several(&self, start: usize, end: usize) -> (String, Vec<Hole>) {
+        let mut texts: Vec<String> = Vec::new();
+        let mut holes = Vec::new();
+        for (i, line) in self.lines.iter().enumerate().take(end).skip(start) {
+            let text = line.trim();
+            let alone =
+                ["<p>", "</p>", "<ul>", "</ul>", "<ul normative-optional>", "<emu-alg>", "</emu-alg>"];
+            if alone.contains(&text) {
+                continue;
+            }
+            let inside = |tag: &str| {
+                text.strip_prefix(&format!("<{tag}>")).and_then(|t| t.strip_suffix(&format!("</{tag}>")))
+            };
+            let hole = if texts.is_empty() { "{{error}}" } else { "{{more}}" };
+            let (text, hole) = match (inside("p"), inside("li")) {
+                (Some(text), _) => (text, format!("<p>{hole}</p>")),
+                (_, Some(text)) => (text, format!("<li>{hole}</li>")),
+                _ => (text, hole.to_string()),
+            };
+            texts.push(text.to_string());
+            holes.push((i, i + 1, vec![format!("{}{hole}", indent(line))]));
+        }
+        (texts.join(" ¶ "), holes)
+    }
+}
+
+/// A table that algorithms look something up in: which column is looked up and which is the value,
+/// from 0.
+struct Table {
+    id: &'static str,
+    key: usize,
+    value: usize,
+}
+
+const TABLES: &[Table] = &[Table { id: "table-string-single-character-escape-sequences", key: 0, value: 1 }];
+
+/// A cell of a table: the marks around its value, and the value.
+fn cell(text: &str) -> Option<(String, Term, String)> {
+    let inner = text.strip_prefix('`')?.strip_suffix('`')?;
+    if let Some(escape) = inner.strip_prefix("\\\\") {
+        // `\b`: the backslash is the same in every row.
+        return Some(("`\\\\".to_string(), Term::node("text", vec![Term::word(escape)]), "`".to_string()));
+    }
+    let head = if inner.starts_with("0x") { "math" } else { "text" };
+    let value = inner.replace("&lt;", "<").replace("&amp;", "&");
+    Some(("`".to_string(), Term::node(head, vec![Term::word(value)]), "`".to_string()))
+}
+
+/// The row of a table under a step, from its line: `key ⇒ value`.
+fn figure_row(line: &str) -> Option<String> {
+    let inner = line.trim().strip_prefix("<tr><t")?.strip_suffix("></tr>")?;
+    let cells: Vec<&str> = inner.split("><t").collect();
+    let cell = |c: &str| {
+        let text = c.get(2..c.len().checked_sub(4)?)?.trim();
+        Some(text.replace("&gt;", ">"))
+    };
+    match cells.as_slice() {
+        [a, b] => Some(format!("{} ⇒ {}", cell(a)?, cell(b)?)),
+        _ => None,
+    }
+}

@@ -1,0 +1,116 @@
+//! Terms: how the parts of an algorithm are held in memory.
+//!
+//! The notation, the phrasebook's patterns and the generated Lean all speak about the same trees, so
+//! there is one simple type for them: a constructor with its arguments, a list, or a word (a name, a
+//! number as it is written, a text). Which constructors exist, and what their arguments are, is said
+//! by the notation's parser (`parse.rs`) and checked again when Lean is generated (`lean.rs`).
+
+use std::collections::HashSet;
+use std::sync::{LazyLock, Mutex};
+
+/// A constructor's name. Interned, so that comparing two is cheap.
+pub type Head = &'static str;
+
+/// Intern a name.
+pub fn head(name: &str) -> Head {
+    static NAMES: LazyLock<Mutex<HashSet<&'static str>>> = LazyLock::new(Default::default);
+    let mut names = NAMES.lock().expect("no panic while interning");
+    match names.get(name) {
+        Some(known) => known,
+        None => {
+            let name: &'static str = Box::leak(name.to_string().into_boxed_str());
+            names.insert(name);
+            name
+        }
+    }
+}
+
+/// A tree of the notation.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Term {
+    /// A constructor and its arguments.
+    Node(Head, Vec<Term>),
+    /// Zero or more terms of one kind.
+    List(Vec<Term>),
+    /// A name, a number as written, or a text.
+    Word(String),
+    /// `$x`, a place to fill, in the patterns of the phrasebook only.
+    Meta(String),
+}
+
+impl Term {
+    /// A constructor with its arguments.
+    pub fn node(name: &str, args: impl Into<Vec<Term>>) -> Term {
+        Term::Node(head(name), args.into())
+    }
+
+    /// A word.
+    pub fn word(text: impl Into<String>) -> Term {
+        Term::Word(text.into())
+    }
+
+    /// Whether this is the constructor `name`.
+    pub fn is(&self, name: &str) -> bool {
+        matches!(self, Term::Node(head, _) if *head == name)
+    }
+
+    /// The arguments of a constructor or the elements of a list.
+    pub fn parts(&self) -> &[Term] {
+        match self {
+            Term::Node(_, parts) | Term::List(parts) => parts,
+            Term::Word(_) | Term::Meta(_) => &[],
+        }
+    }
+
+    /// The text of a word; empty for anything else.
+    pub fn text(&self) -> &str {
+        match self {
+            Term::Word(text) => text,
+            _ => "",
+        }
+    }
+
+    /// How many nodes, lists and words the term has, itself included.
+    pub fn size(&self) -> usize {
+        1 + self.parts().iter().map(Term::size).sum::<usize>()
+    }
+}
+
+/// What stands for the steps of an algorithm, or for an early error, that is not transcribed yet.
+/// The layout keeps its text, and the generated Lean says so (spec 002 FR13).
+pub const UNTRANSCRIBED: &str = "untranscribed";
+
+/// Whether the steps of an algorithm are not transcribed yet.
+pub fn untranscribed(steps: &[Line]) -> bool {
+    matches!(steps, [line] if line.step.is(UNTRANSCRIBED))
+}
+
+/// One line of an algorithm: a step, and the steps under it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Line {
+    /// The id other text refers to the step by (`[id="step-…"]`), without markup.
+    pub label: Option<String>,
+
+    /// What the line states: a simple step, or the head of a block.
+    pub step: Term,
+    /// The steps under it, when the line opens a block.
+    pub body: Vec<Line>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 010 FR1: names are shared, so equal constructors are the same pointer.
+    #[test]
+    fn heads_are_interned() {
+        assert!(std::ptr::eq(head("listLength"), head(&String::from("listLength"))));
+    }
+
+    /// spec 010 FR3: the size counts every part, which is what words of a layout are keyed by.
+    #[test]
+    fn size_counts_every_part() {
+        let t = Term::node("call", vec![Term::word("F"), Term::List(vec![Term::word("x"), Term::word("y")])]);
+        assert_eq!(t.size(), 5);
+    }
+}

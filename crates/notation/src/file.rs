@@ -1,0 +1,379 @@
+//! Transcription files: the clauses of one part of the standard, in the notation
+//! (`docs/notation.md`).
+//!
+//! ```text
+//! clause sec-isstrictlyequal
+//!
+//!   operation IsStrictlyEqual(x: language value, y: language value): Boolean
+//!     if SameType(x, y) is false then return false
+//!     …
+//! ```
+
+use anyhow::{Context, Result, bail, ensure};
+
+use crate::grammar::{self, Production};
+use crate::parse::{self, Parser};
+use crate::print;
+use crate::term::{Line, Term};
+
+/// What a header declares, by the word it starts with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// An abstract operation.
+    Operation,
+    /// An operation of a numeric type, `Number::add`.
+    Numeric,
+    /// A host-defined abstract operation. Steps under it are its default implementation.
+    Host,
+    /// An implementation-defined abstract operation, without steps.
+    Implementation,
+    /// A syntax-directed operation; its rules follow.
+    Sdo,
+    /// A method of the Records of a schema.
+    Method,
+    /// An internal method of a kind of object.
+    Internal,
+    /// A built-in function, constructor or accessor.
+    Function,
+    /// A name for some steps that are written out where it stands: `IfAbruptCloseIterator`.
+    Shorthand,
+}
+
+/// The words of the headers, and the `type` attribute of their clauses.
+pub const KINDS: &[(Kind, &str, &str)] = &[
+    (Kind::Operation, "operation", "abstract operation"),
+    (Kind::Numeric, "numeric operation", "numeric method"),
+    (Kind::Host, "host operation", "host-defined abstract operation"),
+    (Kind::Implementation, "implementation operation", "implementation-defined abstract operation"),
+    (Kind::Sdo, "sdo", "sdo"),
+    (Kind::Method, "method", "concrete method"),
+    (Kind::Internal, "internal method", "internal method"),
+    (Kind::Function, "function", "built-in function"),
+    (Kind::Shorthand, "shorthand", ""),
+];
+
+/// The header of an algorithm.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Header {
+    pub kind: Kind,
+    /// `IsStrictlyEqual`, `[[Get]]`, `Promise.prototype.then`, `get Promise [ %Symbol.species% ]`.
+    pub name: String,
+    /// `param` terms.
+    pub params: Vec<Term>,
+    /// The type of the result; none for a built-in function.
+    pub returns: Option<Term>,
+    /// For a method: what it is a method of, and the alias of the receiver.
+    pub receiver: Option<(Term, Option<String>)>,
+    /// “skip return checks” (§5.2.4.1).
+    pub skip_return_checks: bool,
+}
+
+/// One thing a clause defines.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Item {
+    /// Productions.
+    Grammar(Vec<Production>),
+    /// An algorithm, or the header of a syntax-directed operation.
+    Algorithm(Header, Vec<Line>),
+    /// The operation that the rules after it define more of: `Evaluation`.
+    Rules(String),
+    /// The definition of the operation for some alternatives.
+    Rule(Vec<Production>, Vec<Line>),
+    /// Early errors for some alternatives: `error`, `mustcover` and `when` terms.
+    Errors(Vec<Production>, Vec<Term>),
+    /// A table that algorithms look something up in: its id and its rows, `entry` terms.
+    Table(String, Vec<Term>),
+}
+
+/// A clause and what it defines, in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Clause {
+    pub id: String,
+    pub items: Vec<Item>,
+}
+
+/// The lines of a file that belong to one thing: its first line and the deeper ones after it.
+struct Block<'a> {
+    line: usize,
+    head: &'a str,
+    body: &'a [&'a str],
+}
+
+/// Cut lines into blocks by their indentation.
+fn blocks<'a>(lines: &'a [&'a str], first: usize, indent: usize) -> Result<Vec<Block<'a>>> {
+    let mut out: Vec<Block> = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let line = lines[i];
+        if line.trim().is_empty() {
+            i += 1;
+            continue;
+        }
+        let depth = line.len() - line.trim_start_matches(' ').len();
+        ensure!(
+            depth == indent,
+            "line {}: expected {indent} spaces in front of `{}`",
+            first + i,
+            line.trim()
+        );
+        let mut end = i + 1;
+        while end < lines.len()
+            && (lines[end].trim().is_empty() || lines[end].starts_with(&" ".repeat(indent + 1)))
+        {
+            end += 1;
+        }
+        out.push(Block { line: first + i, head: line.trim(), body: &lines[i + 1..end] });
+        i = end;
+    }
+    Ok(out)
+}
+
+/// Read a transcription file.
+pub fn parse(text: &str) -> Result<Vec<Clause>> {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out = Vec::new();
+    for block in blocks(&lines, 1, 0)? {
+        let id = block.head.strip_prefix("clause ").with_context(|| {
+            format!("line {}: expected `clause <id>`, found `{}`", block.line, block.head)
+        })?;
+        let items = items(block.body, block.line + 1).with_context(|| format!("in clause {id}"))?;
+        out.push(Clause { id: id.to_string(), items });
+    }
+    Ok(out)
+}
+
+fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
+    let mut out = Vec::new();
+    // Rules without steps share the steps of the one after them.
+    let mut waiting: Vec<Production> = Vec::new();
+    for block in blocks(lines, first, 2)? {
+        let at = || format!("line {}: `{}`", block.line, block.head);
+        let (word, rest) = block.head.split_once(' ').unwrap_or((block.head, ""));
+        ensure!(
+            waiting.is_empty() || matches!(word, "rule" | "errors"),
+            "a rule without steps before {}",
+            at()
+        );
+        match word {
+            "grammar" => {
+                let lines: Vec<&str> = block.body.iter().map(|l| l.get(4..).unwrap_or("")).collect();
+                out.push(Item::Grammar(grammar::productions(&lines).with_context(at)?));
+            }
+            "rules" => out.push(Item::Rules(rest.to_string())),
+            "table" => {
+                let rows = blocks(block.body, block.line + 1, 4)?;
+                let rows =
+                    rows.iter().map(|row| parse::entry(row.head)).collect::<Result<_>>().with_context(at)?;
+                out.push(Item::Table(rest.to_string(), rows));
+            }
+            "rule" | "errors" => {
+                let production = grammar::productions(&[rest]).with_context(at)?;
+                waiting.extend(production);
+                if block.body.iter().all(|l| l.trim().is_empty()) {
+                    continue;
+                }
+                let productions = std::mem::take(&mut waiting);
+                out.push(match word {
+                    "rule" => Item::Rule(productions, steps(block.body, block.line + 1, 4)?),
+                    _ => Item::Errors(productions, errors(block.body, block.line + 1)?),
+                });
+            }
+            _ => {
+                let header = header(block.head).with_context(at)?;
+                out.push(Item::Algorithm(header, steps(block.body, block.line + 1, 4)?));
+            }
+        }
+    }
+    ensure!(waiting.is_empty(), "a rule without steps at the end of the clause");
+    Ok(out)
+}
+
+/// Whether a built-in function is the getter or the setter of an accessor property. The standard
+/// writes its name without parameters.
+pub fn is_accessor(name: &str) -> bool {
+    name.starts_with("get ") || name.starts_with("set ")
+}
+
+/// The header of an algorithm, from its line.
+pub fn header(line: &str) -> Result<Header> {
+    let (kind, rest) = KINDS
+        .iter()
+        .filter_map(|(kind, word, _)| Some((*kind, line.strip_prefix(word)?.strip_prefix(' ')?)))
+        .next()
+        .context("no such item")?;
+    let (rest, skip_return_checks) = match rest.strip_suffix(" skipping return checks") {
+        Some(rest) => (rest, true),
+        None => (rest, false),
+    };
+    if kind == Kind::Function && is_accessor(rest) && !rest.contains('(') {
+        let name = rest.to_string();
+        return Ok(Header { kind, name, params: vec![], returns: None, receiver: None, skip_return_checks });
+    }
+    // The name is everything up to the parameters; it can hold brackets of its own.
+    let open = rest.find('(').context("no parameters")?;
+    let name = rest[..open].trim_end().to_string();
+    ensure!(!name.is_empty(), "no name");
+    let mut parser = Parser::new(&rest[open + 1..])?;
+    let Term::List(params) = parser.params()? else { bail!("no parameters") };
+    let returns = match parser.take_symbol(":") {
+        true => Some(parser.ty()?),
+        false => None,
+    };
+    let receiver = match parser.take_word("for") {
+        true => {
+            let of = parser.ty()?;
+            let alias = match parser.take_word("captures") || parser.at_end() {
+                true => None,
+                false => {
+                    parser.keyword("as")?;
+                    Some(parser.alias()?.text().to_string())
+                }
+            };
+            Some((of, alias))
+        }
+        false => None,
+    };
+    parser.finish()?;
+    Ok(Header { kind, name, params, returns, receiver, skip_return_checks })
+}
+
+/// The steps of an algorithm, from their lines at `indent`.
+pub fn steps(lines: &[&str], first: usize, indent: usize) -> Result<Vec<Line>> {
+    let mut out = Vec::new();
+    for block in blocks(lines, first, indent)? {
+        let at = || format!("line {}: `{}`", block.line, block.head);
+        let (label, text) = match block.head.strip_prefix('[').and_then(|l| l.split_once("] ")) {
+            Some((label, text)) if !label.starts_with('[') => (Some(label.to_string()), text),
+            _ => (None, block.head),
+        };
+        let (step, opens) = parse::line(text).with_context(at)?;
+        let body = steps(block.body, block.line + 1, indent + 2)?;
+        ensure!(
+            opens != body.is_empty(),
+            "{} {}",
+            if opens { "no steps under" } else { "steps under" },
+            at()
+        );
+        out.push(Line { label, step, body });
+    }
+    Ok(out)
+}
+
+fn errors(lines: &[&str], first: usize) -> Result<Vec<Term>> {
+    blocks(lines, first, 4)?
+        .iter()
+        .map(|block| {
+            ensure!(
+                block.body.iter().all(|l| l.trim().is_empty()),
+                "line {}: lines under a rule",
+                block.line
+            );
+            parse::error(block.head).with_context(|| format!("line {}: `{}`", block.line, block.head))
+        })
+        .collect()
+}
+
+/// A header, on one line.
+pub fn show_header(header: &Header) -> String {
+    let (_, word, _) = KINDS.iter().find(|(kind, ..)| *kind == header.kind).expect("every kind has a word");
+    if header.kind == Kind::Function && is_accessor(&header.name) && header.params.is_empty() {
+        return format!("{word} {}", header.name);
+    }
+    let params: Vec<String> = header.params.iter().map(print::param).collect();
+    let space = if header.name.ends_with(']') && !header.name.starts_with('[') { " " } else { "" };
+    let mut text = format!("{word} {}{space}({})", header.name, params.join(", "));
+    if let Some(returns) = &header.returns {
+        text += &format!(": {}", print::ty(returns));
+    }
+    if let Some((of, alias)) = &header.receiver {
+        text += &format!(" for {}", print::ty(of));
+        if let Some(alias) = alias {
+            text += &format!(" as {alias}");
+        }
+    }
+    if header.skip_return_checks {
+        text += " skipping return checks";
+    }
+    text
+}
+
+/// Write a transcription file.
+pub fn show(clauses: &[Clause]) -> String {
+    let mut out = String::new();
+    for clause in clauses {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out += &format!("clause {}\n", clause.id);
+        for item in &clause.items {
+            out.push('\n');
+            match item {
+                Item::Grammar(productions) => {
+                    out += "  grammar\n";
+                    for line in grammar::show_productions(productions) {
+                        out += if line.is_empty() { "" } else { "    " };
+                        out += &line;
+                        out.push('\n');
+                    }
+                }
+                Item::Algorithm(header, steps) => {
+                    out += &format!("  {}\n", show_header(header));
+                    print::lines(steps, 4, &mut out);
+                }
+                Item::Rules(name) => out += &format!("  rules {name}\n"),
+                Item::Table(id, rows) => {
+                    out += &format!("  table {id}\n");
+                    for row in rows {
+                        out += &format!("    {}\n", print::entry(row));
+                    }
+                }
+                Item::Rule(productions, steps) => {
+                    show_alternatives("rule", productions, &mut out);
+                    print::lines(steps, 4, &mut out);
+                }
+                Item::Errors(productions, errors) => {
+                    show_alternatives("errors", productions, &mut out);
+                    for error in errors {
+                        out += &format!("    {}\n", print::error(error));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// One line for each alternative that shares a definition.
+fn show_alternatives(word: &str, productions: &[Production], out: &mut String) {
+    for line in productions.iter().flat_map(grammar::show_lines) {
+        *out += &format!("  {word} {line}\n");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 010 FR3: every transcription in the repository is written the way the printer writes it,
+    /// so reading and writing it changes nothing.
+    #[test]
+    fn printing_then_parsing_gives_the_same_data() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../spec-data");
+        let mut open = vec![root];
+        let mut files = 0;
+        while let Some(dir) = open.pop() {
+            for entry in std::fs::read_dir(&dir).expect("the directory reads") {
+                let path = entry.expect("the entry reads").path();
+                if path.is_dir() {
+                    open.push(path);
+                } else if path.extension().is_some_and(|e| e == "notation") {
+                    let text = std::fs::read_to_string(&path).expect("the file reads");
+                    let clauses = parse(&text).unwrap_or_else(|e| panic!("{}: {e:#}", path.display()));
+                    assert!(show(&clauses) == text, "{} is not as it is printed", path.display());
+                    files += 1;
+                }
+            }
+        }
+        assert!(files > 100, "only {files} transcription files");
+    }
+}

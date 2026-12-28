@@ -1,0 +1,647 @@
+//! Layouts: the text of the clauses around what is transcribed.
+//!
+//! A layout is the clauses' own text from `spec.html`, with a hole where a transcribed piece goes:
+//! `{{header}}`, `{{for}}`, `{{skip}}`, `{{steps}}`, `{{grammar}}`, `{{rules}}`, `{{rule}}`,
+//! `{{error}}`. Beside it, the words file says where a line is not worded in the usual way: one line
+//! per case, with the clause, the number of the item in the clause, the place in the item, and the
+//! labels of the wordings used.
+
+use std::collections::BTreeMap;
+
+use anyhow::{Context, Result, bail, ensure};
+
+use crate::file::{Clause, Header, Item, Kind, is_accessor};
+use crate::grammar::{self, Production};
+use crate::phrase::{Choices, Phrasebook};
+use crate::spec::attribute;
+use crate::term::{Line, Term, UNTRANSCRIBED, untranscribed};
+
+/// What is said about the wording of one line.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Wording {
+    /// The labels of the phrases that are not the usual ones.
+    pub choices: Choices,
+    /// The attributes of a step other than its id: `declared="mark"`.
+    pub attributes: Option<String>,
+    /// What the line says after the step and before its end, for the reader only: ` (see §9.1).`.
+    pub aside: Option<String>,
+    /// How the table under a step is written: `tbody` when its rows are in one.
+    pub style: Option<String>,
+}
+
+/// How an aside can start. Anything else at the end of a step has to be read.
+const ASIDES: &[&str] = &[
+    " (see <emu-xref href=",
+    ". (See <emu-xref href=",
+    ". See <emu-xref href=",
+    " as defined in <emu-xref href=",
+    ". (It may be evaluated repeatedly.)",
+    ". This may be of type Reference.",
+    ". Additional early error rules for ",
+    ". NOTE: ",
+];
+
+/// The step of a line, ended with a period, and what follows it for the reader only.
+pub fn split_aside(text: &str) -> (String, Option<String>) {
+    let start = ASIDES.iter().filter_map(|aside| text.find(aside)).min();
+    match start {
+        Some(at) if !text.starts_with("NOTE: ") => {
+            (format!("{}.", &text[..at]), Some(text[at..].to_string()))
+        }
+        _ => (text.to_string(), None),
+    }
+}
+
+/// The place of a line: the clause, the number of its item from 1, and the place in the item.
+pub type Place = (String, usize, String);
+
+/// The wordings of a file's lines.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Words(pub BTreeMap<Place, Wording>);
+
+impl Words {
+    /// Read a words file.
+    pub fn parse(text: &str) -> Result<Words> {
+        let mut words = BTreeMap::new();
+        for (i, line) in text.lines().enumerate() {
+            let at = || format!("words line {}: `{line}`", i + 1);
+            let (line, aside) = match line.split_once(" ~") {
+                Some((line, aside)) => (line, Some(aside.to_string())),
+                None => (line, None),
+            };
+            let (line, attributes) = match line.split_once(" @") {
+                Some((line, attributes)) => (line, Some(attributes.to_string())),
+                None => (line, None),
+            };
+            let (line, style) = match line.split_once(" %") {
+                Some((line, style)) => (line, Some(style.to_string())),
+                None => (line, None),
+            };
+            if let Some(aside) = &aside {
+                ensure!(ASIDES.iter().any(|a| aside.starts_with(a)), "not an aside: {}", at());
+            }
+            let mut parts = line.split(' ');
+            let mut next = || parts.next().filter(|p| !p.is_empty()).with_context(at);
+            let place = (next()?.to_string(), next()?.parse().with_context(at)?, next()?.to_string());
+            let mut choices = Vec::new();
+            for part in parts {
+                let (number, label) = part.split_once('=').with_context(at)?;
+                choices.push((number.parse().with_context(at)?, label.to_string()));
+            }
+            let wording = Wording { choices, attributes, aside, style };
+            ensure!(words.insert(place, wording).is_none(), "twice: {}", at());
+        }
+        Ok(Words(words))
+    }
+
+    /// Write a words file.
+    pub fn show(&self) -> String {
+        let mut out = String::new();
+        for ((clause, item, place), wording) in &self.0 {
+            out += &format!("{clause} {item} {place}");
+            for (number, label) in &wording.choices {
+                out += &format!(" {number}={label}");
+            }
+            if let Some(style) = &wording.style {
+                out += &format!(" %{style}");
+            }
+            if let Some(attributes) = &wording.attributes {
+                out += &format!(" @{attributes}");
+            }
+            if let Some(aside) = &wording.aside {
+                out += &format!(" ~{aside}");
+            }
+            out.push('\n');
+        }
+        out
+    }
+}
+
+/// The parts of an item that a layout must show, each once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shown {
+    Header,
+    For,
+    Param,
+    Skip,
+    Use,
+    Steps,
+    Grammar,
+    Rules,
+    Rule,
+    Error(usize),
+    Table,
+    Key(usize),
+    Cell(usize),
+}
+
+fn to_show(item: &Item) -> Vec<Shown> {
+    match item {
+        Item::Grammar(_) => vec![Shown::Grammar],
+        Item::Rules(_) => vec![Shown::Rules],
+        Item::Table(_, rows) => {
+            let cells = (0..rows.len()).flat_map(|i| [Shown::Key(i), Shown::Cell(i)]);
+            [Shown::Table].into_iter().chain(cells).collect()
+        }
+        Item::Rule(_, steps) => match untranscribed(steps) {
+            true => vec![Shown::Rule],
+            false => vec![Shown::Rule, Shown::Steps],
+        },
+        Item::Errors(_, errors) => {
+            let known = (0..errors.len()).filter(|&i| !errors[i].is(UNTRANSCRIBED));
+            [Shown::Rule].into_iter().chain(known.map(Shown::Error)).collect()
+        }
+        Item::Algorithm(header, steps) => {
+            let mut parts = vec![Shown::Header];
+            if header.receiver.is_some() {
+                parts.push(Shown::For);
+            }
+            if is_accessor(&header.name) && !header.params.is_empty() {
+                parts.push(Shown::Param);
+            }
+            if header.skip_return_checks {
+                parts.push(Shown::Skip);
+            }
+            if header.kind == Kind::Shorthand {
+                parts.push(Shown::Use);
+            }
+            if !steps.is_empty() && !untranscribed(steps) {
+                parts.push(Shown::Steps);
+            }
+            parts
+        }
+    }
+}
+
+/// Prints transcribed clauses into their layout.
+pub struct Filler<'a> {
+    pub book: &'a Phrasebook,
+    pub words: &'a Words,
+}
+
+/// Where the filler is in one clause.
+struct Position<'a> {
+    clause: &'a Clause,
+    /// The number of the current item, from 1; 0 before the first.
+    item: usize,
+    /// What the current item still has to show.
+    left: Vec<Shown>,
+    /// The lines of a text of several lines that are not shown yet.
+    more: Vec<String>,
+}
+
+impl<'a> Position<'a> {
+    fn current(&self) -> Result<&'a Item> {
+        ensure!(self.item > 0, "a hole of clause {} comes before its item", self.clause.id);
+        Ok(&self.clause.items[self.item - 1])
+    }
+
+    /// Go to the next item, which must start with `part`.
+    fn next(&mut self, part: Shown) -> Result<&'a Item> {
+        self.done()?;
+        let item = self.clause.items.get(self.item).with_context(|| {
+            format!("the layout of {} has more holes than the clause items", self.clause.id)
+        })?;
+        self.item += 1;
+        self.left = to_show(item);
+        self.show(part)?;
+        Ok(item)
+    }
+
+    /// Show one more part of the current item.
+    fn show(&mut self, part: Shown) -> Result<()> {
+        let at = self.left.iter().position(|p| *p == part).with_context(|| {
+            format!(
+                "the layout of {} shows {part:?} where item {} has {:?}",
+                self.clause.id, self.item, self.left
+            )
+        })?;
+        self.left.remove(at);
+        Ok(())
+    }
+
+    /// The operation the rules before the current item belong to.
+    fn operation(&self) -> Result<&'a str> {
+        let before = self.clause.items[..self.item].iter().rev();
+        let mut names = before.filter_map(|item| match item {
+            Item::Rules(name) => Some(name.as_str()),
+            Item::Algorithm(header, _) if header.kind == Kind::Sdo => Some(header.name.as_str()),
+            _ => None,
+        });
+        names.next().context("a rule of no operation")
+    }
+
+    fn done(&self) -> Result<()> {
+        ensure!(self.more.is_empty(), "the layout of {} has no line for {:?}", self.clause.id, self.more);
+        ensure!(
+            self.left.is_empty(),
+            "the layout of {} does not show {:?} of item {}",
+            self.clause.id,
+            self.left,
+            self.item
+        );
+        Ok(())
+    }
+
+    fn finish(&self) -> Result<()> {
+        self.done()?;
+        ensure!(
+            self.item == self.clause.items.len(),
+            "the layout of {} shows {} of its {} items",
+            self.clause.id,
+            self.item,
+            self.clause.items.len()
+        );
+        Ok(())
+    }
+}
+
+/// The hole of a line: what stands before it, its kind and options, what stands after it.
+fn hole(line: &str) -> Option<(&str, &str, &str, &str)> {
+    let (before, rest) = line.split_once("{{")?;
+    let (inside, after) = rest.split_once("}}")?;
+    let (kind, options) = inside.split_once(' ').unwrap_or((inside, ""));
+    Some((before, kind, options, after))
+}
+
+impl Filler<'_> {
+    /// The text of a layout with its holes filled.
+    pub fn fill(&self, clauses: &[Clause], layout: &str) -> Result<Vec<String>> {
+        let mut out = Vec::new();
+        let mut open: Vec<Option<Position>> = Vec::new();
+        let mut seen = 0;
+        for (i, line) in layout.lines().enumerate() {
+            let tag = line.trim_start();
+            if tag.starts_with("<emu-clause") || tag.starts_with("<emu-annex") {
+                let id = attribute(tag, "id").context("a clause without id")?;
+                let clause = clauses.iter().find(|c| c.id == id);
+                seen += usize::from(clause.is_some());
+                open.push(clause.map(|clause| Position { clause, item: 0, left: vec![], more: vec![] }));
+            }
+            match hole(line) {
+                // A clause that has files of its own.
+                None | Some((_, "clause", ..)) => out.push(line.to_string()),
+                Some((before, kind, options, after)) => {
+                    let position = open.last_mut().and_then(Option::as_mut);
+                    let position = position.with_context(|| {
+                        format!("layout line {}: a hole in a clause without items", i + 1)
+                    })?;
+                    // A hole with the rest of its line for itself can take several lines.
+                    let alone = after.is_empty() && !before.contains('<');
+                    let filled = self
+                        .hole(position, kind, options, alone)
+                        .with_context(|| format!("layout line {}: `{}`", i + 1, line.trim()))?;
+                    match alone {
+                        true => {
+                            let indent = &before[..before.len() - before.trim_start().len()];
+                            out.extend(filled.iter().enumerate().map(|(i, l)| match (i, l.is_empty()) {
+                                (_, true) => String::new(),
+                                (0, _) => format!("{before}{l}"),
+                                _ => format!("{indent}{l}"),
+                            }));
+                        }
+                        false => {
+                            let [text] = filled.as_slice() else { bail!("{} lines in one", filled.len()) };
+                            out.push(format!("{before}{text}{after}"));
+                        }
+                    }
+                }
+            }
+            if matches!(tag, "</emu-clause>" | "</emu-annex>")
+                && let Some(Some(position)) = open.pop()
+            {
+                position.finish()?;
+            }
+        }
+        ensure!(seen == clauses.len(), "the layout has {seen} of the {} clauses of the file", clauses.len());
+        Ok(out)
+    }
+
+    /// The lines that fill a hole. `alone` when the hole has its line for itself.
+    fn hole(&self, at: &mut Position, kind: &str, options: &str, alone: bool) -> Result<Vec<String>> {
+        match kind {
+            "header" => {
+                let Item::Algorithm(header, _) = at.next(Shown::Header)? else { bail!("no header here") };
+                self.header(at, header, alone)
+            }
+            "for" => {
+                at.show(Shown::For)?;
+                let Item::Algorithm(header, _) = at.current()? else { bail!("no header here") };
+                let (of, alias) = header.receiver.as_ref().expect("the item has a receiver");
+                let words = self.print(at, "for", of, "type")?;
+                Ok(vec![match alias {
+                    Some(alias) => format!("{words} _{alias}_"),
+                    None => words,
+                }])
+            }
+            "param" => {
+                at.show(Shown::Param)?;
+                let Item::Algorithm(header, _) = at.current()? else { bail!("no header here") };
+                let [param] = header.params.as_slice() else { bail!("a setter has one parameter") };
+                Ok(vec![param.parts()[1].text().to_string()])
+            }
+            "skip" => {
+                at.show(Shown::Skip)?;
+                Ok(vec!["true".to_string()])
+            }
+            "use" => {
+                at.show(Shown::Use)?;
+                let Item::Algorithm(header, _) = at.current()? else { bail!("no header here") };
+                let names: Vec<String> =
+                    header.params.iter().map(|p| format!("_{}_", p.parts()[1].text())).collect();
+                Ok(vec![format!("1. {}({}).", header.name, names.join(", "))])
+            }
+            "steps" => {
+                at.show(Shown::Steps)?;
+                let steps = match at.current()? {
+                    Item::Algorithm(_, steps) | Item::Rule(_, steps) => steps,
+                    _ => bail!("no steps here"),
+                };
+                let mut out = Vec::new();
+                self.steps(at, steps, &mut vec![], &mut out)?;
+                Ok(out)
+            }
+            "grammar" => {
+                let Item::Grammar(productions) = at.next(Shown::Grammar)? else { bail!("no grammar here") };
+                grammar_text(productions, options)
+            }
+            "rules" => match at.next(Shown::Rules)? {
+                Item::Rules(name) => Ok(vec![name.clone()]),
+                _ => bail!("no rules here"),
+            },
+            "rule" => {
+                let productions = match at.next(Shown::Rule)? {
+                    Item::Rule(productions, _) | Item::Errors(productions, _) => productions,
+                    _ => bail!("no rule here"),
+                };
+                rule_text(productions, options)
+            }
+            "error" => {
+                let Item::Errors(_, errors) = at.current()? else { bail!("no early errors here") };
+                let next = at.left.iter().find_map(|p| if let Shown::Error(i) = p { Some(*i) } else { None });
+                let i = next.context("no early error is left")?;
+                at.show(Shown::Error(i))?;
+                let place = format!("e{}", i + 1);
+                let text = self.with_aside(at, &place, self.print(at, &place, &errors[i], "error")?)?;
+                let mut lines = text.split(" ¶ ").map(str::to_string);
+                let first = lines.next().expect("a first line");
+                at.more = lines.collect();
+                Ok(vec![first])
+            }
+            "more" => {
+                ensure!(!at.more.is_empty(), "no line is left");
+                Ok(vec![at.more.remove(0)])
+            }
+            // `The MV of <emu-grammar>A :: b</emu-grammar> is 1.`
+            "value" => {
+                let Item::Rule(productions, steps) = at.next(Shown::Rule)? else { bail!("no rule here") };
+                at.show(Shown::Steps)?;
+                let [line] = steps.as_slice() else { bail!("a value is one step") };
+                let of: Vec<String> = rule_text(productions, options)?
+                    .iter()
+                    .map(|p| format!("of <emu-grammar>{p}</emu-grammar>"))
+                    .collect();
+                let value = self.print(at, "1", &line.step, "value")?;
+                Ok(vec![format!("The {} {} {value}", at.operation()?, of.join(" or "))])
+            }
+            "table" => {
+                let Item::Table(id, _) = at.next(Shown::Table)? else { bail!("no table here") };
+                Ok(vec![id.clone()])
+            }
+            "key" | "cell" => {
+                let Item::Table(_, rows) = at.current()? else { bail!("no table here") };
+                let next = at.left.first().copied().context("no cell is left")?;
+                let (Shown::Key(i) | Shown::Cell(i)) = next else { bail!("no cell is left") };
+                ensure!((kind == "key") == matches!(next, Shown::Key(_)), "a {kind} where {next:?} comes");
+                at.show(next)?;
+                Ok(vec![cell_text(&rows[i].parts()[usize::from(kind == "cell")])?])
+            }
+            _ => bail!("no hole `{kind}`"),
+        }
+    }
+
+    fn wording(&self, at: &Position, place: &str) -> Wording {
+        let place = (at.clause.id.clone(), at.item, place.to_string());
+        self.words.0.get(&place).cloned().unwrap_or_default()
+    }
+
+    fn print(&self, at: &Position, place: &str, term: &Term, category: &str) -> Result<String> {
+        self.book
+            .print(term, category, &self.wording(at, place).choices)
+            .with_context(|| format!("{} item {} at {place}", at.clause.id, at.item))
+    }
+
+    /// The words of a step or an early error with what follows them for the reader only.
+    fn with_aside(&self, at: &Position, place: &str, text: String) -> Result<String> {
+        match self.wording(at, place).aside {
+            Some(aside) => {
+                let step = text.strip_suffix('.').context("an aside after a text without period")?;
+                Ok(format!("{step}{aside}"))
+            }
+            None => Ok(text),
+        }
+    }
+
+    /// A header: on one line, or with a line for each parameter when it has its lines for itself.
+    fn header(&self, at: &Position, header: &Header, alone: bool) -> Result<Vec<String>> {
+        let returns = match &header.returns {
+            Some(returns) => format!(": {}", self.print(at, "returns", returns, "type")?),
+            None => String::new(),
+        };
+        let params = header
+            .params
+            .iter()
+            .enumerate()
+            .map(|(i, param)| self.print(at, &format!("p{}", i + 1), param, params_of(header.kind)))
+            .collect::<Result<Vec<_>>>()?;
+        if alone {
+            let mut out = vec![format!("{} (", header.name)];
+            out.extend(params.iter().map(|p| format!("  {p},")));
+            out.push(format!("){returns}"));
+            return Ok(out);
+        }
+        if header.kind == Kind::Function && is_accessor(&header.name) {
+            return Ok(vec![header.name.clone()]);
+        }
+        let mut list = String::new();
+        let mut brackets = 0;
+        for (i, param) in params.iter().enumerate() {
+            let optional = header.params[i].parts()[0].text() == "optional" && header.kind == Kind::Function;
+            if optional {
+                // `( _a_ [ , _b_ [ , _c_ ] ] )`
+                list += if i == 0 { "[ " } else { " [ , " };
+                brackets += 1;
+            } else if i > 0 {
+                list += ", ";
+            }
+            list += param;
+        }
+        list += &" ]".repeat(brackets);
+        let list = if list.is_empty() { " ".to_string() } else { format!(" {list} ") };
+        Ok(vec![format!("{} ({list}){returns}", header.name)])
+    }
+
+    /// The lines of an algorithm, without the indentation of its place.
+    fn steps(
+        &self,
+        at: &Position,
+        steps: &[Line],
+        path: &mut Vec<usize>,
+        out: &mut Vec<String>,
+    ) -> Result<()> {
+        for (i, line) in steps.iter().enumerate() {
+            path.push(i + 1);
+            let place = show_path(path);
+            let wording = self.wording(at, &place);
+            let id = line.label.as_ref().map(|label| format!("id=\"{label}\""));
+            let attributes: Vec<String> = id.into_iter().chain(wording.attributes.clone()).collect();
+            let attributes = match attributes.is_empty() {
+                true => String::new(),
+                false => format!("[{}] ", attributes.join(", ")),
+            };
+            let text = self.with_aside(at, &place, self.print(at, &place, &line.step, "line")?)?;
+            let indent = "  ".repeat(path.len() - 1);
+            let mut rows = text.split(" ¶ ");
+            let mut parts = rows.next().expect("a first part").split(" • ");
+            out.push(format!("{indent}1. {attributes}{}", parts.next().expect("a first part")));
+            out.extend(parts.map(|part| format!("{indent}  * {part}")));
+            let rows: Vec<&str> = rows.collect();
+            if !rows.is_empty() {
+                let figure = figure(&rows, wording.style.as_deref().unwrap_or(""))?;
+                out.extend(figure.iter().map(|line| format!("{indent}  {line}")));
+            }
+            self.steps(at, &line.body, path, out)?;
+            path.pop();
+        }
+        Ok(())
+    }
+}
+
+/// The table under a step, from its rows `key ⇒ value`, the first of which is its heading. Every
+/// column is as wide as its widest cell. The style `tbody` puts the rows in one.
+pub fn figure(rows: &[&str], style: &str) -> Result<Vec<String>> {
+    ensure!(["", "tbody"].contains(&style), "no style `{style}`");
+    let rows = rows
+        .iter()
+        .map(|row| {
+            let cells: Vec<String> = row.split(" ⇒ ").map(|cell| cell.replace('>', "&gt;")).collect();
+            <[String; 2]>::try_from(cells).map_err(|_| anyhow::anyhow!("not a row: {row}"))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let width = |i: usize| rows.iter().map(|row| row[i].chars().count()).max().unwrap_or(0);
+    let widths = [width(0), width(1)];
+    let line = |tag: &str, row: &[String; 2]| {
+        let cells: String = (0..2)
+            .map(|i| format!("<{tag}> {}{} </{tag}>", row[i], " ".repeat(widths[i] - row[i].chars().count())))
+            .collect();
+        format!("<tr>{cells}</tr>")
+    };
+    let (body, deeper) = if style == "tbody" { (true, "      ") } else { (false, "    ") };
+    let mut out: Vec<String> =
+        ["<figure>", "  <!-- emu-format ignore -->", "  <table class=\"lightweight-table\">"]
+            .map(str::to_string)
+            .to_vec();
+    out.push("    <thead>".to_string());
+    out.push(format!("      {}", line("th", &rows[0])));
+    out.push("    </thead>".to_string());
+    if body {
+        out.push("    <tbody>".to_string());
+    }
+    out.extend(rows[1..].iter().map(|row| format!("{deeper}{}", line("td", row))));
+    if body {
+        out.push("    </tbody>".to_string());
+    }
+    out.push("  </table>".to_string());
+    out.push("</figure>".to_string());
+    Ok(out)
+}
+
+/// What a table's cell says of a term, without the marks its column puts around it.
+fn cell_text(term: &Term) -> Result<String> {
+    match term {
+        Term::Node("text", parts) => Ok(parts[0].text().replace('<', "&lt;").replace('&', "&amp;")),
+        Term::Node("math", parts) => Ok(parts[0].text().to_string()),
+        _ => bail!("not in a table: {term:?}"),
+    }
+}
+
+/// The category of the parameters of a header: those of a built-in function have no types.
+pub fn params_of(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Function | Kind::Shorthand => "argument",
+        _ => "param",
+    }
+}
+
+/// The place of a step in the words file: `3.1.2`.
+pub fn show_path(path: &[usize]) -> String {
+    path.iter().map(usize::to_string).collect::<Vec<_>>().join(".")
+}
+
+/// The text of a grammar. Options: `keep=A,B`, the productions the formatter must leave alone;
+/// `bare`, when `>` is not written as an entity.
+fn grammar_text(productions: &[Production], options: &str) -> Result<Vec<String>> {
+    let mut keep: Vec<&str> = Vec::new();
+    let mut bare = false;
+    for option in options.split_whitespace() {
+        match option.split_once('=') {
+            Some(("keep", names)) => keep.extend(names.split(',')),
+            None if option == "bare" => bare = true,
+            _ => bail!("no option `{option}`"),
+        }
+    }
+    let mut out: Vec<String> = Vec::new();
+    for production in productions {
+        if !out.is_empty() {
+            out.push(String::new());
+        }
+        if keep.contains(&production.name.as_str()) {
+            out.push(grammar::KEEP_FORMAT.to_string());
+        }
+        for line in grammar::show_productions(std::slice::from_ref(production)) {
+            let text = grammar::to_html(&line);
+            out.push(if bare { text.replace("&gt;", ">") } else { text });
+        }
+    }
+    Ok(out)
+}
+
+/// The productions a rule is for: `A : b` on one line each; with the option `lines`, with an empty
+/// line between them; with the option `block`, as a grammar.
+pub fn rule_text(productions: &[Production], options: &str) -> Result<Vec<String>> {
+    let options: Vec<&str> = options.split_whitespace().collect();
+    if let Some(unknown) = options.iter().find(|o| !["block", "lines", "bare"].contains(o)) {
+        bail!("no option `{unknown}`");
+    }
+    let bare = options.contains(&"bare");
+    if options.contains(&"block") {
+        return grammar_text(&join_alternatives(productions), if bare { "bare" } else { "" });
+    }
+    let mut out: Vec<String> = Vec::new();
+    for line in productions.iter().flat_map(grammar::show_lines) {
+        if options.contains(&"lines") && !out.is_empty() {
+            out.push(String::new());
+        }
+        let text = grammar::to_html(&line);
+        out.push(if bare { text.replace("&gt;", ">") } else { text });
+    }
+    Ok(out)
+}
+
+/// Alternatives of one nonterminal after each other, as one production.
+fn join_alternatives(productions: &[Production]) -> Vec<Production> {
+    let mut out: Vec<Production> = Vec::new();
+    for production in productions {
+        match out.last_mut() {
+            Some(last) if last.name == production.name => {
+                if let (grammar::Alternatives::Lines(a), grammar::Alternatives::Lines(b)) =
+                    (&mut last.alternatives, &production.alternatives)
+                {
+                    a.extend(b.iter().cloned());
+                }
+            }
+            _ => out.push(production.clone()),
+        }
+    }
+    out
+}

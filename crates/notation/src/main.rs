@@ -1,0 +1,215 @@
+#![forbid(unsafe_code)]
+//! `notation`: standards as data (spec 010). The notation is described in `docs/notation.md`.
+//!
+//! ```text
+//! notation gen [--check] [--coverage]
+//! notation draft [--edition <name>] [--write | --problems] <clause number or id> …
+//! ```
+//!
+//! `gen` writes the Lean of every edition of ECMA-262 that `spec-data/` has. With `--check` it writes
+//! nothing, and compares each transcription with the standard instead. With `--coverage` it lists
+//! what is not transcribed.
+//!
+//! `draft` reads clauses of the standard with the edition's phrasebook, and prints their notation,
+//! writes their files, or lists what it could not read.
+//!
+//! Exit status: 0 all is well, 1 something was found, 2 could not run.
+
+mod alternatives;
+mod check;
+mod code;
+mod draft;
+mod edition;
+mod file;
+mod grammar;
+mod layout;
+mod lean;
+mod lex;
+mod names;
+mod parse;
+mod phrase;
+mod print;
+mod program;
+mod prose;
+mod read;
+mod spec;
+mod term;
+
+use std::path::Path;
+use std::process::ExitCode;
+
+use anyhow::{Context, Result, bail, ensure};
+use versions::Versions;
+
+use check::Status;
+use edition::{Edition, Transcribed};
+use program::{Files, Target};
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(&args) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(e) => {
+            eprintln!("notation: {e:#}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// Run a command; `false` when it found something wrong.
+fn run(args: &[String]) -> Result<bool> {
+    let (command, rest) = args.split_first().context("a command: gen or draft")?;
+    let mut flags = Vec::new();
+    let mut names = Vec::new();
+    let mut chosen = None;
+    let mut rest = rest.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--edition" => chosen = Some(rest.next().context("--edition needs a name")?),
+            flag if flag.starts_with("--") => flags.push(flag),
+            name => names.push(name),
+        }
+    }
+    let known = |known: &[&str]| -> Result<()> {
+        match flags.iter().find(|f| !known.contains(f)) {
+            Some(flag) => bail!("`{command}` has no option {flag}"),
+            None => Ok(()),
+        }
+    };
+    let versions = Versions::load(Path::new("."))?;
+    match command.as_str() {
+        "gen" => {
+            known(&["--check", "--coverage"])?;
+            ensure!(names.is_empty() && chosen.is_none(), "`gen` is for every edition");
+            let mut ok = true;
+            for (name, source) in versions.every("ecma262")? {
+                let edition = Edition::new(name, &source);
+                match edition.data.is_dir() {
+                    true => {
+                        ok &= generate(&edition, flags.contains(&"--check"), flags.contains(&"--coverage"))?
+                    }
+                    false => println!("{name}: not transcribed"),
+                }
+            }
+            Ok(ok)
+        }
+        "draft" => {
+            known(&["--write", "--problems"])?;
+            let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
+            let name = chosen.map_or(latest, String::as_str);
+            draft_parts(&Edition::new(name, &versions.directory("ecma262", name)), &names, &flags)
+        }
+        _ => bail!("no command `{command}`"),
+    }
+}
+
+fn generate(edition: &Edition, check: bool, coverage: bool) -> Result<bool> {
+    let book = edition.phrasebook()?;
+    let transcribed = edition.read()?;
+    let items: usize = transcribed.iter().flat_map(|t| &t.clauses).map(|c| c.items.len()).sum();
+    println!("{}: {} parts, {items} items", edition.name, transcribed.len());
+    let files = lean_of(edition, &book, &transcribed)?;
+    let mut ok = true;
+    if check {
+        if lean_of(edition, &book, &edition.read()?)? != files {
+            println!("generating twice gives two results");
+            ok = false;
+        }
+    } else {
+        let written = edition.write_lean(&files)?;
+        println!("{}: {} Lean files, {written} changed", edition.lean.display(), files.len());
+    }
+    if check || coverage {
+        let spec = spec::Spec::read(&edition.source.join("spec.html"))?;
+        if check {
+            let names = names::Names::new(&spec, &book)?;
+            let wrong = check::check(&book, &names, &spec, &transcribed);
+            for message in &wrong {
+                println!("{message}");
+            }
+            let equal = transcribed.len() - wrong.len();
+            println!("round trip: {equal} of {} parts equal the standard", transcribed.len());
+            ok &= wrong.is_empty();
+        }
+        if coverage {
+            show_coverage(&spec, &transcribed);
+        }
+    }
+    Ok(ok)
+}
+
+/// The Lean files of an edition.
+fn lean_of(edition: &Edition, book: &phrase::Phrasebook, transcribed: &[Transcribed]) -> Result<Files> {
+    // Annex B changes the grammar and the rules of the others: it is a program of its own.
+    let parts: Vec<&Transcribed> = transcribed.iter().filter(|t| !t.in_annex()).collect();
+    let target = Target { namespace: &edition.namespace, title: &edition.title, types: &[] };
+    program::generate(&target, book, &parts)
+}
+
+fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) {
+    let statuses = check::coverage(spec, transcribed);
+    let count = |f: &dyn Fn(Status) -> bool| statuses.iter().filter(|(_, s)| f(*s)).count();
+    for (clause, status) in &statuses {
+        let word = match status {
+            Status::Transcribed => "transcribed".to_string(),
+            Status::Text => "text".to_string(),
+            Status::Missing(n) => format!("missing {n}"),
+        };
+        println!("{word:12} {} {}", clause.number, clause.id);
+    }
+    println!(
+        "{} clauses: {} transcribed, {} text only, {} missing",
+        statuses.len(),
+        count(&|s| s == Status::Transcribed),
+        count(&|s| s == Status::Text),
+        count(&|s| matches!(s, Status::Missing(_))),
+    );
+}
+
+/// Whether a part is asked for: by id, by number, or by the start of a number (`7.*`).
+fn asked(part: &edition::Part, name: &str) -> bool {
+    part.id == name
+        || part.number == name
+        || name.strip_suffix('*').is_some_and(|start| part.number.starts_with(start))
+}
+
+fn draft_parts(edition: &Edition, names: &[&str], flags: &[&str]) -> Result<bool> {
+    let book = edition.phrasebook()?;
+    let spec = spec::Spec::read(&edition.source.join("spec.html"))?;
+    let operations = names::Names::new(&spec, &book)?;
+    let (mut lines, mut items, mut problems) = (0, 0, 0);
+    let parts = edition::parts(&spec);
+    for name in names {
+        ensure!(parts.iter().any(|p| asked(p, name)), "no part of the standard is `{name}`");
+    }
+    for part in parts.iter().filter(|p| names.iter().any(|n| asked(p, n))) {
+        let text = part.text(&spec);
+        lines += text.len();
+        let draft = draft::draft(&book, &operations, text);
+        items += draft.clauses.iter().map(|c| c.items.len()).sum::<usize>();
+        problems += draft.problems.len();
+        for problem in &draft.problems {
+            println!("{}: {}", problem.line, problem.message);
+        }
+        if draft.clauses.is_empty() {
+            continue;
+        }
+        let mut layout = draft.layout.join("\n");
+        layout.push('\n');
+        let transcribed = Transcribed {
+            id: part.id.clone(),
+            top: part.top.clone(),
+            clauses: draft.clauses,
+            layout,
+            words: draft.words,
+        };
+        if flags.contains(&"--write") {
+            edition.write(part, &transcribed)?;
+        } else if !flags.contains(&"--problems") {
+            println!("{}", file::show(&transcribed.clauses));
+        }
+    }
+    println!("{lines} lines, {items} items, {problems} problems");
+    Ok(problems == 0)
+}

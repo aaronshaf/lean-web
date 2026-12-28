@@ -1,0 +1,376 @@
+//! The tokens of the standard's own text, as `spec.html` writes it: words, and the marks ecmarkup
+//! gives names (`_x_`), values (`*true*`), enums (`~normal~`), nonterminals (`|Identifier|`).
+//!
+//! The same tokens make up the templates of the phrasebook, where `$x` can stand inside a mark.
+
+/// What a mark says its text is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Mark {
+    /// `_x_`
+    Alias,
+    /// `*"text"*`
+    Str,
+    /// `*1*<sub>𝔽</sub>`
+    Number,
+    /// `*1*<sub>ℤ</sub>`
+    BigInt,
+    /// `*true*`, `*TypeError*`
+    Bold,
+    /// `~normal~`
+    Enum,
+    /// `%Array.prototype%`
+    Intrinsic,
+    /// `[[Value]]`
+    Field,
+    /// `|Identifier|`
+    Nonterminal,
+    /// `` `typeof` ``
+    Code,
+    /// `` `&gt;&gt;` ``: the same with `>` written as an entity, as in headings and tables.
+    Entity,
+    /// `<emu-grammar>…</emu-grammar>`
+    Grammar,
+    /// `<emu-xref href="#…"></emu-xref>`, a reference shown by the number of its clause.
+    Clause,
+    /// `<emu-xref href="#…" title></emu-xref>`, a reference shown by the clause's title.
+    Title,
+}
+
+/// The marks, longest opening first, with how they open and close.
+pub const MARKS: &[(Mark, &str, &str)] = &[
+    (Mark::Grammar, "<emu-grammar>", "</emu-grammar>"),
+    (Mark::Clause, "<emu-xref href=\"#", "\"></emu-xref>"),
+    (Mark::Title, "<emu-xref href=\"#", "\" title></emu-xref>"),
+    (Mark::Str, "*\"", "\"*"),
+    (Mark::Alias, "_", "_"),
+    (Mark::Bold, "*", "*"),
+    (Mark::Enum, "~", "~"),
+    (Mark::Intrinsic, "%", "%"),
+    (Mark::Field, "[[", "]]"),
+    (Mark::Nonterminal, "|", "|"),
+    (Mark::Code, "`", "`"),
+];
+
+/// Characters that `spec.html` escapes in String values and in code, and how.
+const ESCAPES: &[(char, &str, &str)] =
+    &[('\\', "\\\\", "\\"), ('*', "\\*", "*"), ('<', "&lt;", "&lt;"), ('&', "&amp;", "&amp;")];
+
+/// Characters that `spec.html` also escapes in code, in headings and tables.
+const ENTITIES: &[(char, &str)] = &[('<', "&lt;"), ('>', "&gt;"), ('&', "&amp;")];
+
+impl Mark {
+    /// The text with what the mark needs escaped.
+    fn escape(self, text: &str) -> String {
+        let escaped = |c: char| {
+            let row = ESCAPES.iter().find(|(plain, ..)| *plain == c)?;
+            Some(if self == Mark::Str { row.1 } else { row.2 })
+        };
+        match self {
+            Mark::Entity => text.chars().fold(String::new(), |mut out, c| {
+                match ENTITIES.iter().find(|(plain, _)| *plain == c) {
+                    Some((_, entity)) => out.push_str(entity),
+                    None => out.push(c),
+                }
+                out
+            }),
+            Mark::Str | Mark::Code => text.chars().fold(String::new(), |mut out, c| {
+                match escaped(c) {
+                    Some(escape) => out.push_str(escape),
+                    None => out.push(c),
+                }
+                out
+            }),
+            _ => text.to_string(),
+        }
+    }
+
+    /// The text without the escapes.
+    fn unescape(self, text: &str) -> String {
+        if self == Mark::Entity {
+            return text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+        }
+        if !matches!(self, Mark::Str | Mark::Code) {
+            return text.to_string();
+        }
+        let mut out = String::new();
+        let mut rest = text;
+        while let Some(c) = rest.chars().next() {
+            let escape =
+                |row: &(char, &'static str, &'static str)| if self == Mark::Str { row.1 } else { row.2 };
+            let found = ESCAPES.iter().find(|row| escape(row).len() > 1 && rest.starts_with(escape(row)));
+            match found {
+                Some(row) => {
+                    out.push(row.0);
+                    rest = &rest[escape(row).len()..];
+                }
+                None => {
+                    out.push(c);
+                    rest = &rest[c.len_utf8()..];
+                }
+            }
+        }
+        out
+    }
+
+    /// A text in this mark.
+    pub fn wrap(self, text: &str) -> String {
+        let text = &self.escape(text);
+        match self {
+            Mark::Entity => format!("`{text}`"),
+            Mark::Number => format!("*{text}*<sub>𝔽</sub>"),
+            Mark::BigInt => format!("*{text}*<sub>ℤ</sub>"),
+            _ => {
+                let (_, open, close) = MARKS.iter().find(|(m, ..)| *m == self).expect("every mark is listed");
+                format!("{open}{text}{close}")
+            }
+        }
+    }
+}
+
+/// One token of prose.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Kind {
+    /// A word, a number, a tag or a punctuation mark, as it stands.
+    Plain(String),
+    /// A text in a mark.
+    Marked(Mark, String),
+}
+
+/// A token, and whether a space stands before it.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Token {
+    pub kind: Kind,
+    pub space: bool,
+}
+
+/// The tokens of a line of prose.
+pub fn tokens(text: &str) -> Vec<Token> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    let mut space = false;
+    while let Some(first) = rest.chars().next() {
+        if first.is_whitespace() {
+            rest = &rest[first.len_utf8()..];
+            space = true;
+            continue;
+        }
+        let (kind, len) = token(rest);
+        out.push(Token { kind, space });
+        space = false;
+        rest = &rest[len..];
+    }
+    out
+}
+
+/// Whether a mark can hold this text: a text that is no name means the mark's character stands for
+/// itself.
+fn fits(mark: Mark, text: &str) -> bool {
+    let named = |extra: &str| {
+        !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '$' || extra.contains(c))
+    };
+    match mark {
+        Mark::Grammar | Mark::Str | Mark::Code => true,
+        Mark::Clause | Mark::Title => !text.contains(['"', '<', ' ']),
+        Mark::Alias => named(""),
+        Mark::Field => named("%.@"),
+        Mark::Nonterminal => named("[],?~+ _"),
+        Mark::Enum => named("-+ "),
+        Mark::Intrinsic => named("._[] "),
+        Mark::Bold => {
+            !text.is_empty() && !text.starts_with([' ', '"']) && text.len() < 60 && !text.contains(['<', '|'])
+        }
+        Mark::Number | Mark::BigInt | Mark::Entity => false,
+    }
+}
+
+fn token(rest: &str) -> (Kind, usize) {
+    for (mark, open, close) in MARKS {
+        let Some(inner) = rest.strip_prefix(open) else { continue };
+        let Some(end) = closing(inner, *mark, close) else { continue };
+        let text = &inner[..end];
+        if !fits(*mark, text) {
+            continue;
+        }
+        let len = open.len() + end + close.len();
+        if *mark == Mark::Code && text.contains("&gt;") {
+            return (Kind::Marked(Mark::Entity, Mark::Entity.unescape(text)), len);
+        }
+        let text = &mark.unescape(text);
+        if *mark == Mark::Bold {
+            for (suffix, numeric) in [("<sub>𝔽</sub>", Mark::Number), ("<sub>ℤ</sub>", Mark::BigInt)] {
+                if rest[len..].starts_with(suffix) {
+                    return (Kind::Marked(numeric, text.to_string()), len + suffix.len());
+                }
+            }
+        }
+        return (Kind::Marked(*mark, text.to_string()), len);
+    }
+    let plain = |len: usize| (Kind::Plain(rest[..len].to_string()), len);
+    // A reference to another clause is one token with what it holds.
+    if rest.starts_with("<emu-xref")
+        && let Some(end) = rest.find("</emu-xref>")
+    {
+        return plain(end + "</emu-xref>".len());
+    }
+    if rest.starts_with('<')
+        && rest[1..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '/')
+        && let Some(end) = rest.find('>')
+    {
+        return plain(end + 1);
+    }
+    if rest.starts_with('&')
+        && let Some(end) = rest.find(';')
+        && rest[1..end].chars().all(|c| c.is_ascii_alphanumeric())
+    {
+        return plain(end + 1);
+    }
+    let first = rest.chars().next().expect("a token starts here");
+    if first.is_ascii_digit() {
+        let mut len = rest.find(|c: char| !c.is_ascii_alphanumeric()).unwrap_or(rest.len());
+        if let Some(fraction) = rest[len..].strip_prefix('.')
+            && fraction.starts_with(|c: char| c.is_ascii_digit())
+        {
+            len += 1 + fraction.find(|c: char| !c.is_ascii_digit()).unwrap_or(fraction.len());
+        }
+        return plain(len);
+    }
+    if first.is_alphabetic() || first == '$' {
+        return plain(word_length(rest));
+    }
+    if rest.starts_with("'s") && !rest[2..].starts_with(|c: char| c.is_alphanumeric()) {
+        return plain(2);
+    }
+    if rest.starts_with("...") {
+        return plain(3);
+    }
+    plain(first.len_utf8())
+}
+
+/// The length of a word: letters and digits, with `-`, `'` and `::` inside. A `'s` at the end is a
+/// token of its own.
+fn word_length(rest: &str) -> usize {
+    let mut len = 0;
+    loop {
+        let part = &rest[len..];
+        let start = usize::from(part.starts_with('$'));
+        len += start
+            + part[start..].find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(part.len() - start);
+        let after = &rest[len..];
+        let joins = |mark: &str| {
+            after.strip_prefix(mark).is_some_and(|more| more.starts_with(|c: char| c.is_alphabetic()))
+        };
+        if after.starts_with("'s") && !after[2..].starts_with(|c: char| c.is_alphanumeric()) {
+            return len;
+        }
+        if joins("-") || joins("'") || joins("’") {
+            len += after.chars().next().expect("a mark").len_utf8();
+        } else if joins("::") {
+            len += 2;
+        } else if after.starts_with("/Of") {
+            // `ForIn/OfHeadEvaluation`
+            len += 1;
+        } else {
+            return len;
+        }
+    }
+}
+
+/// Where a mark closes. A String value may hold `\"`, and a code text may hold `*`.
+fn closing(inner: &str, mark: Mark, close: &str) -> Option<usize> {
+    match mark {
+        Mark::Str => {
+            let mut from = 0;
+            loop {
+                let end = from + inner[from..].find(close)?;
+                // `*"\"*`: the text can end in a backslash of its own (`"\\"`).
+                let slashes = inner[..end].len() - inner[..end].trim_end_matches('\\').len();
+                if slashes % 2 == 0 {
+                    return Some(end);
+                }
+                from = end + 1;
+            }
+        }
+        _ => inner.find(close),
+    }
+}
+
+impl Token {
+    /// The token as `spec.html` writes it, without the space before it.
+    pub fn text(&self) -> String {
+        match &self.kind {
+            Kind::Plain(text) => text.clone(),
+            Kind::Marked(mark, text) => mark.wrap(text),
+        }
+    }
+}
+
+/// The line the tokens came from, when it had single spaces.
+pub fn untokenize(tokens: &[Token]) -> String {
+    let mut out = String::new();
+    for token in tokens {
+        if token.space && !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(&token.text());
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kinds(text: &str) -> Vec<Kind> {
+        tokens(text).into_iter().map(|t| t.kind).collect()
+    }
+
+    /// spec 010 FR3: a line of the standard is its tokens, and nothing is lost.
+    #[test]
+    fn tokens_put_together_give_the_line() {
+        for line in [
+            "If _x_ is a Number and _y_ is a String, return ! IsLooselyEqual(_x_, ! ToNumber(_y_)).",
+            r#"Return « *"\*default\*"* »."#,
+            "If ℝ(_len_) > 2<sup>53</sup> - 1, throw a *TypeError* exception.",
+            "Return ? <emu-meta effects=\"user-code\">_O_.[[Get]](_P_, _O_)</emu-meta>.",
+            "If _n_ &lt; *+0*<sub>𝔽</sub>, set _callerContext_'s Realm to 0.5 × _y_.",
+            "Let _y_ be the string-concatenation of *\"-\"* and Number::toString(-_x_, _radix_).",
+            "If |Statement| is <emu-grammar>Statement : LabelledStatement</emu-grammar>, return `super`.",
+            "Assert: _x_ is not ~key+value~ (see <emu-xref href=\"#sec-a\"></emu-xref>).",
+        ] {
+            assert_eq!(untokenize(&tokens(line)), line);
+        }
+    }
+
+    /// spec 010 FR3: marks hold names and values; everything else is plain.
+    #[test]
+    fn marks_and_plain_tokens() {
+        let plain = |s: &str| Kind::Plain(s.to_string());
+        let marked = |m: Mark, s: &str| Kind::Marked(m, s.to_string());
+        assert_eq!(
+            kinds("_x_'s [[Value]] is *+0*<sub>𝔽</sub>."),
+            vec![
+                marked(Mark::Alias, "x"),
+                plain("'s"),
+                marked(Mark::Field, "Value"),
+                plain("is"),
+                marked(Mark::Number, "+0"),
+                plain("."),
+            ]
+        );
+        assert_eq!(
+            kinds("realm's (a::b)"),
+            vec![plain("realm"), plain("'s"), plain("("), plain("a::b"), plain(")")]
+        );
+        assert_eq!(
+            kinds("2<sup>32</sup> × ~a~"),
+            vec![
+                plain("2"),
+                plain("<sup>"),
+                plain("32"),
+                plain("</sup>"),
+                plain("×"),
+                marked(Mark::Enum, "a"),
+            ]
+        );
+    }
+}
