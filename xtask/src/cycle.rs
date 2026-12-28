@@ -302,8 +302,7 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
             Ok(Verdict::Pass)
         });
         println!(
-            "not in the cycle yet: the fastest stack of layers, for there is none above L0 (spec 004 FR8), and \
-             slean's toolchain (spec 003 FR3)"
+            "not in the cycle yet: the fastest stack of layers, for there is none above L0 (spec 004 FR8)"
         );
     }
     let is_asked = |of: &str| sub_project.is_none_or(|name| name == of);
