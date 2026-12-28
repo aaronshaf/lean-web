@@ -69,12 +69,12 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ') :
       Step P H c none { tick c with
         frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ' }
-  /-- One function call too many throws a *RangeError* (spec 011 FR8). -/
+  /-- One function call too many throws an error (spec 011 FR8). -/
   | callTooDeep {c alg pc L dst fs p d f args vs σ e σ'}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
       (hd : tooDeep σ c.context f = true)
-      (he : Prim.newError (env P c fs) [.enum n%"RangeError"] σ = .ok e σ') :
+      (he : deepCallError (env P c fs) σ = .ok e σ') :
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) (setLocal L d (.throw e)) dst :: fs, store := σ' }
   /-- A host-defined operation returns a value. -/

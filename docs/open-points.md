@@ -4,13 +4,13 @@ Where ECMA-262 lets an implementation choose, what each engine answers, and what
 
 **How a run treats a point:**
 
-- **profile**: `EcmaEngine.Profile` fixes the answer, so a run follows one engine family.
+- **profile**: `EcmaEngine.Profile` fixes the answer, so a run follows one engine family, or what test262 asserts (the `test262` profile, spec 002 FR1).
 - **same everywhere**: the engines agree, and the model gives that answer in every profile.
 - **choice**: the run takes it from its choice stream, so a check can cover every allowed answer (spec 014 FR3).
 - **host**: the host answers through `Ecma.HostOps` (spec 011 FR12).
 - **unsupported**: the model has no answer yet, and a run that needs one stops and says so (spec 004 FR17). It never guesses.
 
-**How sure an answer is.** The `v8` column was observed in Node 26.15.1 where it says *seen*. The other two columns come from the engines' documentation and sources; "?" means nobody has checked, and no run depends on it yet.
+**How sure an answer is.** Where it says *seen*, the answer was observed: in Node 26.15.1, in the shell of Firefox 162.0.2, or in JavaScriptCore's build 331672. The rest comes from the engines' documentation and sources; "?" means nobody has checked, and no run depends on it yet.
 
 ## Numbers and strings
 
@@ -31,9 +31,9 @@ The standard sets no limits; engines have them (spec 011 FR8).
 
 | What | `v8` | `spidermonkey` | `javascriptcore` | Run |
 |---|---|---|---|---|
-| Nested calls before a `RangeError` | Depends on the size of the frames: 12,546 for an empty function (*seen*) | Depends on the frames | Depends on the frames | profile (`callDepth`, 10,000 for all three): the call throws a *RangeError* |
+| Nested calls before the stack is full | Depends on the size of the frames: 12,546 for an empty function (*seen*); then a `RangeError` | Depends on the frames; then an `InternalError`, which the standard does not have (*seen*) | Depends on the frames; then a `RangeError` (*seen*) | profile (`callDepth`, 10,000 for all): the call throws a *RangeError*, and in `spidermonkey` the run stops with a named limit |
 | Longest String, in code units | 536,870,888 (*seen*), then a `RangeError` | 1,073,741,822 | 2,147,483,647 | profile (`stringLength`): the run stops with a named limit |
-| Calls in tail position in strict mode code (§15.10.3) | Count like any other: V8 has no proper tail calls | Count like any other | Do not count | As the standard says in every profile: they do not count. `tailCalls` turns that off; V8 and SpiderMonkey need it off, which is a difference from the standard itself and waits for an entry in DIFFERENCES.md |
+| Calls in tail position in strict mode code (§15.10.3) | Count like any other: V8 has no proper tail calls (*seen*) | Count like any other (*seen*) | Do not count (*seen*) | profile (`tailCalls`): they count in `v8` and `spidermonkey` (DIFFERENCES.md), and do not in `javascriptcore` and `test262`, as the standard says |
 | Largest BigInt, in bits | 1,073,741,824 (*seen*), then a `RangeError` | 1,048,576 | 1,048,576 | profile (`bigIntBits`): the run stops with a named limit |
 
 ## Functions, errors and source text

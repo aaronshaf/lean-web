@@ -28,16 +28,16 @@ namespace Profile
 def nativeCodeOnItsLine : Utf16 := u%" {\n    [native code]\n}"
 
 /-- V8, as Node and Chromium run it. The stack depth is the order of magnitude of its default stack; the
-other limits are V8's own. Proper tail calls are ECMA-262's (§15.10.3), which V8 does not have: leaving them out would
-be a difference from the standard, which DIFFERENCES.md does not have. -/
+other limits are V8's own. It has no proper tail calls (§15.10.3; DIFFERENCES.md). -/
 def v8 : Profile where
-  limits := { callDepth := 10000, tailCalls := true, stringLength := 536870888, bigIntBits := 1073741824 }
+  limits := { callDepth := 10000, tailCalls := false, stringLength := 536870888, bigIntBits := 1073741824 }
   annexB := true
   nativeCode := u%" { [native code] }"
 
-/-- SpiderMonkey, as Firefox runs it, but with proper tail calls, as `v8`. -/
+/-- SpiderMonkey, as Firefox runs it. It has no proper tail calls either, and what it throws when a call does not fit on the
+stack is an *InternalError*, which the standard does not have. -/
 def spidermonkey : Profile where
-  limits := { callDepth := 10000, tailCalls := true, stringLength := 1073741822, bigIntBits := 1048576 }
+  limits := { callDepth := 10000, deepCallIsRangeError := false, tailCalls := false, stringLength := 1073741822, bigIntBits := 1048576 }
   annexB := true
   nativeCode := nativeCodeOnItsLine
 
@@ -47,11 +47,18 @@ def javascriptcore : Profile where
   annexB := true
   nativeCode := nativeCodeOnItsLine
 
-/-- ECMA-262 without its optional parts, for tests that check the core alone (spec 012 FR9). -/
-def strictSpec : Profile where
-  limits := v8.limits
-  annexB := false
+/-- What test262 asserts: ECMA-262 as it is written, with Annex B (spec 002 FR1). -/
+def test262 : Profile where
+  limits := { v8.limits with tailCalls := true }
+  annexB := true
   nativeCode := v8.nativeCode
+
+/-- ECMA-262 without its optional parts, for tests that check the core alone (spec 012 FR9). -/
+def strictSpec : Profile := { test262 with annexB := false }
+
+/-- The profile with a name, as commands take it. -/
+def named? (name : String) : Option Profile :=
+  [("v8", v8), ("spidermonkey", spidermonkey), ("javascriptcore", javascriptcore), ("test262", test262)].lookup name
 
 end Profile
 

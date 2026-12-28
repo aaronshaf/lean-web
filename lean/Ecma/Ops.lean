@@ -74,8 +74,10 @@ def setIn {S : Sorts} (f : Name) (v : Val S) (fs : List (Name × Val S)) : List 
 /-- Where an implementation stops for lack of resources (spec 011 FR8). A profile sets them (spec 012
 FR8); 0 would forbid everything, so a limit that does not apply is a large number. -/
 structure Limits where
-  /-- How many execution contexts the stack may hold. A call beyond it throws a *RangeError*. -/
+  /-- How many execution contexts the stack may hold. A call beyond it throws an error. -/
   callDepth : Nat
+  /-- Whether that error is a *RangeError*. Where it is not one of the standard's error objects, the run stops. -/
+  deepCallIsRangeError : Bool := true
   /-- Whether a call in tail position releases the execution context of the function it ends, as §15.10.3
   asks, so that this context does not count for `callDepth` any more. -/
   tailCalls : Bool

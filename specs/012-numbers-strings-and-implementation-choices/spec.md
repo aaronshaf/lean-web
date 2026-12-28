@@ -12,7 +12,7 @@ The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values
 
 - **Exact binary64**: a Lean definition of IEEE 754 binary64 values (sign, exponent, significand; `NaN`, `±Infinity`, `±0`) and their operations, computed by the kernel without hardware floating point.
 - **Implementation-defined**, **implementation-approximated**, **host-defined**: the spec's terms for behavior it leaves open (§4.2).
-- **Profile**: a fixed set of answers for those open points, matching one engine family: `v8` (Node, Chromium), `spidermonkey` (Firefox) and `javascriptcore` (WebKit).
+- **Profile**: a fixed set of answers for those open points, matching one engine family: `v8` (Node, Chromium), `spidermonkey` (Firefox) and `javascriptcore` (WebKit); and `test262`, which has the answers that test262 asserts (spec 002 FR1).
 - **Open point**: a place where the profile does not fix the answer and the run takes a choice instead (spec 014 FR3), so a check can cover every allowed behavior.
 
 ## Requirements

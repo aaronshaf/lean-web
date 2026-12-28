@@ -223,22 +223,25 @@ theorem configurations_are_compared :
     decide (after 1 7 = after 1 7) = true ∧ decide (after 1 7 = after 1 8) = false ∧
     decide (after 0 7 = after 1 7) = false := by decide +kernel
 
-/-- The profile with room for `n` execution contexts. -/
-def shallow (n : Nat) (tailCalls : Bool := true) : Profile :=
-  { Profile.v8 with limits := { Profile.v8.limits with callDepth := n, tailCalls } }
+/-- A profile with room for `n` execution contexts. -/
+def shallow (n : Nat) (p : Profile := .v8) : Profile :=
+  { p with limits := { p.limits with callDepth := n } }
 
-/-- spec 011 FR8: the call that does not fit in the execution context stack throws a *RangeError*, and how
-many fit is up to the profile. -/
+/-- spec 011 FR8, spec 012 FR8: the call that does not fit in the execution context stack throws a *RangeError*, and how
+many fit is up to the profile. SpiderMonkey throws an object that the standard does not have, so there the run stops. -/
 theorem limits_are_profile_parameters : outcome 1000 n%"RecurseMain" [] (p := shallow 3) = .throws 22 ∧
-    outcome 1000 n%"RecurseMain" [] (p := shallow 5) = .throws 34 := by
+    outcome 1000 n%"RecurseMain" [] (p := shallow 5) = .throws 34 ∧
+    outcome 1000 n%"RecurseMain" [] (p := shallow 3 .spidermonkey) = .stops (.limit n%"call depth") := by
   decide +kernel
 
-/-- spec 011 FR8, spec 012 FR8 (§15.10.3): 100 calls in tail position fit in three execution contexts where the profile
-has proper tail calls, and calls that are not in tail position do not fit after them either; without proper tail calls
-the third one throws. -/
+/-- spec 011 FR8, spec 012 FR8 (§15.10.3; DIFFERENCES.md): 100 calls in tail position fit in three execution contexts where
+the profile has proper tail calls, as in JavaScriptCore and in test262, and calls that are not in tail position do not fit
+after them either; in V8 and SpiderMonkey, which have none, the third one does not fit. -/
 theorem tail_calls_are_a_profile_parameter :
-    outcome 1000 n%"TailMain" [] (p := shallow 3) = .throws 831 ∧
-    outcome 1000 n%"TailMain" [] (p := shallow 3 (tailCalls := false)) = .throws 27 := by
+    outcome 1000 n%"TailMain" [] (p := shallow 3 .test262) = .throws 831 ∧
+    outcome 1000 n%"TailMain" [] (p := shallow 3 .javascriptcore) = .throws 831 ∧
+    outcome 1000 n%"TailMain" [] (p := shallow 3 .v8) = .throws 27 ∧
+    outcome 1000 n%"TailMain" [] (p := shallow 3 .spidermonkey) = .stops (.limit n%"call depth") := by
   decide +kernel
 
 /-- spec 011 FR4: steps that refer to the *this* value and are not within a built-in function are the behaviour

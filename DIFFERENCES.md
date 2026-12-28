@@ -72,3 +72,12 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **All three engines** give `["a", "b", "c"]`.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262: 12 runs, in `built-ins/String/prototype/split` and `built-ins/RegExp/escape`, that stop as unsupported at the List of code units without the correction and pass with it.
+
+## Proper tail calls, by profile
+
+- **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.
+- **What is live:** V8 (Node 26.15.1) and SpiderMonkey (Firefox 162.0.2) have no proper tail calls. After 1,000,000 calls in tail position, made in each of these ways, V8 throws a `RangeError` and SpiderMonkey an `InternalError`. JavaScriptCore (build 331672) finishes them.
+- **What slean-typescript does:** in the `v8` and `spidermonkey` profiles a call in tail position counts like any other. The `javascriptcore` and `test262` profiles do as the standard says.
+- **Why:** a program that needs tail calls runs out of stack in Node, Chromium and Firefox, so the semantics of these engines has to say so.
+- **Approval:** vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests:** `EcmaEngine.Test.tail_calls_are_a_profile_parameter` (each profile).

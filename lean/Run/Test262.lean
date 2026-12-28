@@ -28,8 +28,8 @@ open Ecma Ecma.Machine Host
 
 /-! ## The machine -/
 
-/-- The model: ECMA-262's data, with V8's answers where the standard leaves the choice to engines. -/
-abbrev M : Model := EcmaEngine.model .v8
+/-- The model: ECMA-262's data, with the answers that test262 asserts (spec 002 FR1), and V8's where it asserts none. -/
+abbrev M : Model := EcmaEngine.model .test262
 
 /-- The test host, as the machine sees it. -/
 abbrev H : HostOps M := (Host.Test.host M).toOps

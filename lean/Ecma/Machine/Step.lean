@@ -176,6 +176,12 @@ def tooDeep (σ : M.Store) (cx : List Ref) : Callee → Bool
     | false => false
   | _ => false
 
+/-- What a call that is one too many throws. -/
+def deepCallError (E : Env M) (σ : M.Store) : Res M (Value M) :=
+  match M.limits.deepCallIsRangeError with
+  | true => Prim.newError E [.enum n%"RangeError"] σ
+  | false => .fail (.limit n%"call depth") σ
+
 /-! ## The step
 
 The innermost activation is `(alg, pc, L, dst)`, above the frames `fs`; `cx`, `ag`, `σ`, `h` and `k` are the
@@ -279,7 +285,7 @@ def refused (d : Nat) : Res M (Value M) → StepResult M H
 def callWith (E : Env M) (H : HostOps M) (h : H.State) (d : Nat) (f : Callee) (σ₀ : M.Store) :
     Res M (List (Value M)) → StepResult M H
   | .ok vs σ => match tooDeep σ cx f with
-    | true => refused alg pc L dst fs cx ag h k p d (Prim.newError E [.enum n%"RangeError"] σ)
+    | true => refused alg pc L dst fs cx ag h k p d (deepCallError E σ)
     | false => enter alg pc L dst fs cx ag k p E.prog H h d σ₀ σ (resolve E σ f vs)
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
