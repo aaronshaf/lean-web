@@ -515,8 +515,9 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
     .error (.stuck n%"not a condition")
   -- Not implemented yet, each used by a transcribed clause.
   | .isSingleCodePoint, _ => .error (.unsupported n%"isSingleCodePoint")
-  | .startsWith, _ => .error (.unsupported n%"startsWith")
-  | .startsWithDigits, _ => .error (.unsupported n%"startsWithDigits")
+  | .startsWith, [.str s, .str t] => .ok (Prim.startsWith s t)
+  | .startsWithDigits, [.str s, .str t, .math (.int (.ofNat n))] =>
+    .ok (Prim.startsWith s t && Prim.digitsFrom s n (M.strLength t))
   | .hasOnlyUtc, _ => .error (.unsupported n%"hasOnlyUtc")
   | .isPrimaryTimeZone, _ => .error (.unsupported n%"isPrimaryTimeZone")
   | .hasDateTimeString, _ => .error (.unsupported n%"hasDateTimeString")

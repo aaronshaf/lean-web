@@ -297,6 +297,11 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
   | .implementationChoice =>
     combine c (fun es => .prim .implementationChoice (es ++ c.params.map fun x => .var (c.slot (.alias x))))
       ps s
+  -- "the String value that is made from _n_ copies of _S_ appended together" (§22.1.3.18): no List of the copies.
+  | .join => match ps with
+    | [⟨[], .prim .replicate [.var S, n]⟩, ⟨[], .lit (.string ⟨0, 0, _⟩)⟩] =>
+      (⟨[], .prim .cycle [.var S, .prim .mul [n, .prim .stringLength [.var S]]]⟩, s)
+    | ps => combine c (.prim .join) ps s
   -- In a syntax-directed operation that is the operation's own Parse Node.
   | .evaluatedNode => match position? .node c.locals 0 with
     | some i => (⟨[], .var i⟩, s)

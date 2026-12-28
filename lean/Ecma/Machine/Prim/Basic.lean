@@ -1,0 +1,146 @@
+import Ecma.Machine.Code
+import Ecma.Machine.Syntax
+
+/-!
+# What every primitive is made of
+
+What an evaluation gives and what it reads, when two values are the same, and the values that most primitives give (spec
+011 FR2). The primitives themselves are in the modules beside this one, by subject, and in `Ecma.Machine.Prim`.
+-/
+
+namespace Ecma.Machine
+
+open Notation
+
+/-- Why an evaluation has no result. The instruction that evaluates turns it into a `Stop`. -/
+inductive Fault where
+  /-- The specification gives this no meaning. -/
+  | stuck (why : Name)
+  /-- Not implemented yet (spec 004 FR17). -/
+  | unsupported (what : Name)
+  /-- An implementation limit (spec 011 FR8). -/
+  | limit (which : Name)
+deriving DecidableEq, Repr
+
+/-- What an evaluation gives: a result and the store after it, or a fault and the store it happened in. -/
+inductive Res (M : Model) (α : Type) where
+  | ok (a : α) (σ : M.Store)
+  | fail (why : Fault) (σ : M.Store)
+
+/-- What an evaluation reads besides the locals and the store. -/
+structure Env (M : Model) where
+  prog : Program
+  /-- The activations of the algorithms that called the current one, the innermost first. -/
+  callers : List (Frame M.toSorts)
+  /-- The execution context stack, the running execution context first. -/
+  context : List Ref
+  agent : Ref
+
+variable {M : Model}
+
+/-- How many elements a List, or code units a String, can have when one step makes all of them. The text lists "the integers in
+the interval from 0 (inclusive) to _len_ (exclusive)" (§23.1.3.12.1) for a _len_ of up to 2^53 - 1, and a List has all of its
+elements here. A longer one stops the run (spec 011 FR8). -/
+def intervalLimit : Nat := 4194304
+
+/-- `isSame` for the values that have no other values in them. -/
+def isSameFlat : Value M → Value M → Bool
+  | .undefined, .undefined => true
+  | .null, .null => true
+  | .bool a, .bool b => a == b
+  | .str a, .str b => M.strIs a b
+  | .sym a, .sym b => Nat.beq a b
+  | .num a, .num b => M.numIs a b
+  | .big a, .big b => M.bigIs a b
+  | .obj a, .obj b => Nat.beq a b
+  | .math a, .math b => Math.same a b
+  | .enum a, .enum b => Nat.beq a b
+  | .list a, .list b => Nat.beq a b
+  | .record a, .record b => Nat.beq a b
+  | .alg a, .alg b => Nat.beq a b
+  | .node t n, .node t' n' => Nat.beq t t' && Nat.beq n.id n'.id
+  | .text a, .text b => M.strIs a b
+  | .prop o (.str a), .prop o' (.str b) => Nat.beq o o' && M.strIs a b
+  | .prop o (.sym a), .prop o' (.sym b) => Nat.beq o o' && Nat.beq a b
+  | _, _ => false
+
+mutual
+/-- `isSame` for every value. -/
+def isSameDeep : Value M → Value M → Bool
+  | .completion t v w, .completion t' v' w' => Nat.beq t t' && isSameDeep v v' && isSameDeep w w'
+  | .closure a vs, .closure b ws => Nat.beq a b && areSameDeep vs ws
+  | v, w => isSameFlat v w
+/-- `isSame` for the elements of two lists. -/
+def areSameDeep : List (Value M) → List (Value M) → Bool
+  | [], [] => true
+  | v :: vs, w :: ws => isSameDeep v w && areSameDeep vs ws
+  | _, _ => false
+end
+
+/-- "The word “is” is used to compare two values for equality" (§5.2.7): the same value, by identity for
+values with identity and by content for the others.
+
+Completion Records and Abstract Closures have identity in the text, and here they are values without an address. So two of
+them with the same content are the same, also when they were made one after the other. ES2026 compares Completion Records
+in one place, an assertion (§16.2.1.6.1.3), and closures nowhere; a standard that keeps closures in sets has to give each
+an address. -/
+def isSame (v w : Value M) : Bool :=
+  match v with
+  | .completion .. | .closure .. => isSameDeep v w
+  | _ => isSameFlat v w
+
+namespace Prim
+
+/-- The arguments are not what the sentence speaks of. -/
+def badArgs {α : Type} (σ : M.Store) : Res M α := .fail (.stuck n%"argument types") σ
+
+/-- A value and the same store. -/
+def pure (v : Value M) (σ : M.Store) : Res M (Value M) := .ok v σ
+
+/-- An integer, as a value. -/
+def int (n : Int) : Value M := .math (.int n)
+
+/-- A natural number, as a value. -/
+def nat (n : Nat) : Value M := .math (.int (Int.ofNat n))
+
+/-- ~empty~ -/
+def empty : Value M := .enum n%"empty"
+
+/-- The value, where the operation is defined (§5.2.5). -/
+def defined (x : Option Math) (σ : M.Store) : Res M (Value M) :=
+  match x with
+  | some x => .ok (.math x) σ
+  | none => .fail (.stuck n%"undefined arithmetic") σ
+
+/-- A new List with the given elements (§6.2.2). -/
+def newList (vs : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match M.alloc σ n%"List" [] with
+  | (r, σ) => .ok (.list r) (M.setElems σ r vs)
+
+/-- The integers that a List holds. -/
+def intsOf : List (Value M) → Option (List Int)
+  | [] => some []
+  | .math (.int n) :: vs => match intsOf vs with
+    | some ns => some (n :: ns)
+    | none => none
+  | _ => none
+
+/-- The natural numbers that a List holds. -/
+def natsOf : List (Value M) → Option (List Nat)
+  | [] => some []
+  | .math (.int (.ofNat n)) :: vs => match natsOf vs with
+    | some ns => some (n :: ns)
+    | none => none
+  | _ => none
+
+/-- A Number for a value that is one (§6.1.6.1). -/
+def ofView : NumberView → M.Number
+  | .nan => M.numNaN
+  | .posInf => M.numOf .posInf
+  | .negInf => M.numOf .negInf
+  | .negZero => M.numNegZero
+  | .real q => M.numOf (.ofRat q)
+
+end Prim
+
+end Ecma.Machine

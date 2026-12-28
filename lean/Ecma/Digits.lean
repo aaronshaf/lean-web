@@ -38,6 +38,22 @@ def leadingDigits (count N D : Nat) : Nat × Int × Bool :=
   | .negSucc e =>
     (Nat.div (N * 10 ^ (e + 1)) D, .negSucc e, Nat.beq (Nat.mod (N * 10 ^ (e + 1)) D) 0)
 
+/-- The closest number with `count` significant digits to the positive rational number `N / D`, and the greater one of two:
+`(e, n)` for `n * 10 ^ (e - count + 1)`, `n` with `count` digits (§21.1.3.2, §21.1.3.5). -/
+def closest (count N D : Nat) : Int × Nat :=
+  let e := scale 10 N D - 1
+  let (A, B) := match e + 1 - Int.ofNat count with
+    | .ofNat k => (N, D * 10 ^ k)
+    | .negSucc k => (N * 10 ^ (k + 1), D)
+  let n := Nat.div A B
+  match Nat.ble B (2 * Nat.mod A B), Nat.beq (n + 1) (10 ^ count) with
+  | true, true => (e + 1, 10 ^ (count - 1))
+  | true, false => (e, n + 1)
+  | false, _ => (e, n)
+
+example : closest 3 12345 1 = (4, 123) ∧ closest 2 995 10 = (2, 10) ∧ closest 1 1 2 = (-1, 5) ∧
+    closest 2 125 100 = (0, 13) := by decide +kernel
+
 /-- `± n * 10 ^ e` -/
 def decimalValue (neg : Bool) (n : Nat) (e : Int) : Math :=
   match e with

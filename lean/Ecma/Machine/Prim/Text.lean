@@ -1,0 +1,474 @@
+import Ecma.Machine.Prim.Basic
+
+/-!
+# Strings and source text
+
+The primitives on Strings (§6.1.4), on source text (§11.1), and on the digits and octets that are written in them (§19.2).
+-/
+
+namespace Ecma.Machine.Prim
+
+open Notation
+
+variable {M : Model}
+
+/-- The code units a List holds. -/
+def unitsOfVals : List (Value M) → Option (List Nat)
+  | [] => some []
+  | .math (.int (.ofNat u)) :: vs => match unitsOfVals vs with
+    | some us => some (u :: us)
+    | none => none
+  | _ => none
+
+/-- The String a part of a string-concatenation is: a String, a code unit, or a List of code units. -/
+def strOfPart (σ : M.Store) : Value M → Option M.Str
+  | .str s => some s
+  | .math (.int (.ofNat u)) => some (M.strOfUnits [u])
+  | .list r => match unitsOfVals (M.elems σ r) with
+    | some us => some (M.strOfUnits us)
+    | none => none
+  | _ => none
+
+def stringLength (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s] => pure (nat (M.strLength s)) σ
+  | _ => badArgs σ
+
+/-- The concatenation of `s` and the parts `args`. -/
+def concatParts (σ : M.Store) : M.Str → List (Value M) → Option M.Str
+  | s, [] => some s
+  | s, v :: args => match strOfPart σ v with
+    | some t => concatParts σ (M.strConcat s t) args
+    | none => none
+
+def stringConcat (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match concatParts σ (M.strOfUnits []) args with
+  | some s => match Nat.ble (M.strLength s) M.limits.stringLength with
+    | true => pure (.str s) σ
+    | false => .fail (.limit n%"String length") σ
+  | none => badArgs σ
+
+/-- Whether `xs` comes before `ys` in lexicographic order, or is the same. -/
+def lexLe : List Nat → List Nat → Bool
+  | [], _ => true
+  | _ :: _, [] => false
+  | x :: xs, y :: ys => match Nat.beq x y with
+    | true => lexLe xs ys
+    | false => Nat.blt x y
+
+/-- The values with `v`, whose key is `k`, in its place among them, behind those with the same key. -/
+def insertByKey (k : List Nat) (v : Value M) :
+    List (List Nat × Value M) → List (List Nat × Value M)
+  | [] => [(k, v)]
+  | (j, w) :: ws => match lexLe j k with
+    | true => (j, w) :: insertByKey k v ws
+    | false => (k, v) :: (j, w) :: ws
+
+/-- The Strings in lexicographic order of their code units (§7.2.12), and no other values. -/
+def sortStrings : List (Value M) → (sorted : List (List Nat × Value M)) → Option (List (Value M))
+  | [], sorted => some (sorted.map (·.2))
+  | v :: vs, sorted => match v with
+    | .str s => sortStrings vs (insertByKey (M.strUnits s) v sorted)
+    | _ => none
+
+def sortedStrings (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => match sortStrings (M.elems σ r) [] with
+    | some vs => newList vs σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+/-- The Strings one after the other, with `separator` between them, after `s`. -/
+def joined (separator : M.Str) : (s : M.Str) → List (Value M) → Option M.Str
+  | s, [] => some s
+  | s, .str t :: vs => joined separator (M.strConcat (M.strConcat s separator) t) vs
+  | _, _ => none
+
+def join (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r, separator] =>
+    let all := match M.elems σ r, strOfPart σ separator with
+      | [], some _ => some (M.strOfUnits [])
+      | .str s :: vs, some separator => joined separator s vs
+      | _, _ => none
+    match all with
+    | some s => match Nat.ble (M.strLength s) M.limits.stringLength with
+      | true => pure (.str s) σ
+      | false => .fail (.limit n%"String length") σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+def substring (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat a)), .math (.int (.ofNat b))] =>
+    match Nat.ble a b && Nat.ble b (M.strLength s) with
+    | true => pure (.str (M.strSub s a b)) σ
+    | false => .fail (.stuck n%"substring bounds") σ
+  | _ => badArgs σ
+
+def substringFrom (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat a))] =>
+    match Nat.ble a (M.strLength s) with
+    | true => pure (.str (M.strSub s a (M.strLength s))) σ
+    | false => .fail (.stuck n%"substring bounds") σ
+  | _ => badArgs σ
+
+def codeUnitAt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat i))] => match M.strUnit s i with
+    | some u => pure (nat u) σ
+    | none => .fail (.stuck n%"code unit index") σ
+  | _ => badArgs σ
+
+/-- A code unit or code point is its numeric value. -/
+def numericValue (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat u))] => pure (nat u) σ
+  | _ => badArgs σ
+
+def toString (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  -- "the string in the “ControlEscape” column" of a table (§22.2.5.1.1)
+  | [.text s] => pure (.str s) σ
+  | [v] => match strOfPart σ v with
+    | some s => pure (.str s) σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+/-- The code points a sequence of code units encodes: a leading surrogate followed by a trailing one is
+one code point, any other code unit is itself (§11.1.3, §11.1.4). -/
+def codePointsOf : List Nat → List Nat
+  | [] => []
+  | u :: us => match us with
+    | [] => [u]
+    | v :: vs =>
+      match Nat.beq (Nat.div u 1024) 54 && Nat.beq (Nat.div v 1024) 55 with
+      | true => ((u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000) :: codePointsOf vs
+      | false => u :: codePointsOf (v :: vs)
+
+/-- The UTF-16 encoding of code points (§11.1.1). -/
+def encode : List Nat → List Nat
+  | [] => []
+  | cp :: cps => match Nat.ble cp 0xFFFF with
+    | true => cp :: encode cps
+    | false => (Nat.div (cp - 0x10000) 0x400 + 0xD800) ::
+        (Nat.mod (cp - 0x10000) 0x400 + 0xDC00) :: encode cps
+
+/-- The source text a Parse Node matches, in UTF-16. `tree` is the record of the text it was parsed
+from. -/
+def textOf (σ : M.Store) (tree : Ref) (n : ParseNode) : Option M.Str :=
+  match M.field σ tree n%"Text" with
+  | .text s => some (M.strSub s n.start n.stop)
+  | _ => none
+
+def sourceText (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.node t n] => match textOf σ t n with
+    | some s => pure (.text s) σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+/-- The code points of a sequence of code points or of the text of a Parse Node. -/
+def codePointsVal (σ : M.Store) : Value M → Option (List Nat)
+  | .text s => some (codePointsOf (M.strUnits s))
+  | .list r => unitsOfVals (M.elems σ r)
+  | .node t n => match textOf σ t n with
+    | some s => some (codePointsOf (M.strUnits s))
+    | none => none
+  | _ => none
+
+/-- What a sequence of characters consists of: the code units of a String, or the code points of a source text. -/
+def characterNumbers (σ : M.Store) : Value M → Option (List Nat)
+  | .str s => some (M.strUnits s)
+  | v => codePointsVal σ v
+
+/-- The code points as a List: as a text, a leading surrogate followed by a trailing one would be read as one
+code point again. -/
+def codeUnitsAsCodePoints (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s] => newList ((M.strUnits s).map nat) σ
+  | _ => badArgs σ
+
+def codePointCount (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v] => match codePointsVal σ v with
+    | some cps => pure (nat cps.length) σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+/-- How many code units the instances of `nt` in a list of trees match. -/
+def excluded : List ParseNode → Nat
+  | [] => 0
+  | n :: ns => (n.stop - n.start) + excluded ns
+
+def codePointCountExcluding (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.node t n, .enum nt] => match codePointsVal σ (.node t n) with
+    | some cps => pure (nat (cps.length - excluded (n.items nt []))) σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+def codePoint (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.node t n] => match codePointsVal σ (.node t n) with
+    | some [cp] => pure (nat cp) σ
+    | _ => .fail (.stuck n%"not one code point") σ
+  | _ => badArgs σ
+
+def codePoints (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v] => match codePointsVal σ v with
+    | some cps => newList (cps.map nat) σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+/-! ### Digits and octets (§19.2) -/
+
+/-- The value of a digit, a letter included; 36 for any other code unit. -/
+def digitOf (u : Nat) : Nat :=
+  match Nat.ble 0x30 u && Nat.ble u 0x39 with
+  | true => u - 0x30
+  | false => match Nat.ble 0x41 u && Nat.ble u 0x5A with
+    | true => u - 0x41 + 10
+    | false => match Nat.ble 0x61 u && Nat.ble u 0x7A with
+      | true => u - 0x61 + 10
+      | false => 36
+
+/-- How many of the first code units are digits of the radix. -/
+def digitsAtStart (radix : Nat) : List Nat → Nat
+  | [] => 0
+  | u :: us => match Nat.blt (digitOf u) radix with
+    | true => digitsAtStart radix us + 1
+    | false => 0
+
+def radixDigitsEnd (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat radix))] => pure (nat (digitsAtStart radix (M.strUnits s))) σ
+  | _ => badArgs σ
+
+/-- The number that digits stand for, after a number `n` in front of them. -/
+def ofDigits (radix : Nat) : (n : Nat) → List Nat → Nat
+  | n, [] => n
+  | n, u :: us => ofDigits radix (n * radix + digitOf u) us
+
+/-- The exact integer. Where the text allows an approximation, for a large number in a radix that is not 2, 4,
+8, 10, 16 or 32, engines differ: there is no answer then. "Every digit after the 20th may be replaced by a 0
+digit" in radix 10, which no engine does. -/
+def integerInRadix (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat radix))] =>
+    let n := ofDigits radix 0 (M.strUnits s)
+    match Nat.ble n (2 ^ 53) || [2, 4, 8, 10, 16, 32].any (Nat.beq radix) with
+    | true => pure (nat n) σ
+    | false => .fail (.unsupported n%"approximate integer") σ
+  | _ => badArgs σ
+
+/-- The UTF-8 encoding of a code point (RFC 3629, §3). -/
+def octetsOf (cp : Nat) : List Nat :=
+  let low := fun shift => 0x80 + Nat.mod (Nat.div cp shift) 64
+  match Nat.blt cp 0x80 with
+  | true => [cp]
+  | false => match Nat.blt cp 0x800 with
+    | true => [0xC0 + Nat.div cp 64, low 1]
+    | false => match Nat.blt cp 0x10000 with
+      | true => [0xE0 + Nat.div cp 4096, low 64, low 1]
+      | false => [0xF0 + Nat.div cp 262144, low 4096, low 64, low 1]
+
+def utf8Encode (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat cp))] => newList ((octetsOf cp).map nat) σ
+  | _ => badArgs σ
+
+/-- How many of the highest bits of an octet are 1, among its `n` lowest bits. -/
+def onesFrom : (n : Nat) → (octet : Nat) → Nat
+  | 0, _ => 0
+  | n + 1, b => match Nat.beq (Nat.mod (Nat.div b (2 ^ n)) 2) 1 with
+    | true => onesFrom n b + 1
+    | false => 0
+
+def leadingOnes (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat b))] => pure (nat (onesFrom 8 b)) σ
+  | _ => badArgs σ
+
+/-- The code point that octets encode: the only one whose UTF-8 encoding they are, if there is one. "The code
+points U+D800 through U+DFFF" have none (RFC 3629, §3). -/
+def decodeOctets (octets : List Nat) : Option Nat :=
+  let cp := match octets with
+    | [] => 0
+    | b :: bs => bs.foldl (fun n b => n * 64 + Nat.mod b 64) (Nat.mod b (match bs.length with
+      | 0 => 128
+      | n => 2 ^ (6 - n)))
+  match octetsOf cp == octets && Nat.ble cp 0x10FFFF && !(Nat.ble 0xD800 cp && Nat.ble cp 0xDFFF) with
+  | true => some cp
+  | false => none
+
+def utf8Decode (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => match unitsOfVals (M.elems σ r) with
+    | some octets => match decodeOctets octets with
+      | some cp => pure (nat cp) σ
+      | none => .fail (.stuck n%"not a code point") σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+/-- The hexadecimal digits of a number, in front of `rest`; `a` is the letter with the value 10. `fuel` bounds how many
+there are. -/
+def hexDigits (a : Nat) : (fuel n : Nat) → (rest : List Nat) → List Nat
+  | 0, _, rest => rest
+  | fuel + 1, n, rest =>
+    let d := Nat.mod n 16
+    let u := match Nat.blt d 10 with
+      | true => 0x30 + d
+      | false => a + (d - 10)
+    match Nat.div n 16 with
+    | 0 => u :: rest
+    | n => hexDigits a fuel n (u :: rest)
+
+/-- A number in hexadecimal, as a String. -/
+def hexOf (a : Nat) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat n))] => pure (.str (M.strOfUnits (hexDigits a (log2 n + 1) n []))) σ
+  | _ => badArgs σ
+
+def uppercaseHex (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := hexOf 0x41 args σ
+
+def lowercaseHex (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := hexOf 0x61 args σ
+
+/-- The longest prefix of `cps` with at most `n` code points that the parser accepts for the nonterminal. -/
+def prefixOf (P : ParserOps) (nt : Name) (cps : List Nat) : (n : Nat) → Except Fault (Option (List Nat))
+  | 0 => match P.parse nt 0 false [] with
+    | .ok _ => .ok (some [])
+    | .error (.syntaxError _) => .ok none
+    | .error (.unsupported what) => .error (.unsupported what)
+    | .error .limit => .error (.limit n%"parser")
+  | n + 1 => match P.parse nt 0 false (encode (cps.take (n + 1))) with
+    | .ok _ => .ok (some (cps.take (n + 1)))
+    | .error (.syntaxError _) => prefixOf P nt cps n
+    | .error (.unsupported what) => .error (.unsupported what)
+    | .error .limit => .error (.limit n%"parser")
+
+def longestPrefix (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v, .enum nt] => match codePointsVal σ v with
+    | some cps => match prefixOf E.prog.parser nt cps cps.length with
+      | .ok (some cps) => pure (.text (M.strOfUnits (encode cps))) σ
+      | .ok none => pure empty σ
+      | .error why => .fail why σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+/-! ### Repeating, replacing and comparing (§22.1.3) -/
+
+/-- `n` code units of `units`, `us` and then all of them again and again. -/
+def cycleFrom (units : List Nat) : (n : Nat) → (us : List Nat) → List Nat
+  | 0, _ => []
+  | n + 1, u :: us => u :: cycleFrom units n us
+  | n + 1, [] => match units with
+    | [] => []
+    | u :: us => u :: cycleFrom units n us
+
+def cycle (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat n))] => match Nat.ble n M.limits.stringLength && Nat.ble n intervalLimit with
+    | true => pure (.str (M.strOfUnits (cycleFrom (M.strUnits s) n []))) σ
+    | false => .fail (.limit n%"String length") σ
+  | _ => badArgs σ
+
+def replaceAll (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat u)), .str t] =>
+    let by_ := M.strUnits t
+    pure (.str (M.strOfUnits ((M.strUnits s).flatMap fun v => match Nat.beq u v with
+      | true => by_
+      | false => [v]))) σ
+  | _ => badArgs σ
+
+def codeUnits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s] => newList ((M.strUnits s).map nat) σ
+  | _ => badArgs σ
+
+/-- Whether a String starts with another one. -/
+def startsWith (s t : M.Str) : Bool :=
+  Nat.ble (M.strLength t) (M.strLength s) && M.strIs (M.strSub s 0 (M.strLength t)) t
+
+/-- Whether the `n` code units of a String from index `i` on are decimal digits. -/
+def digitsFrom (s : M.Str) : (n i : Nat) → Bool
+  | 0, _ => true
+  | n + 1, i => match M.strUnit s i with
+    | some u => Nat.ble 0x30 u && Nat.ble u 0x39 && digitsFrom s n (i + 1)
+    | none => false
+
+/-! ### White space, case and normalization (§22.1.3) -/
+
+/-- "The definition of white space is the union of |WhiteSpace| and |LineTerminator|" (§22.1.3.32.1): <TAB>, <VT>, <FF>,
+<ZWNBSP> and the general category Space_Separator (§12.2), and <LF>, <CR>, <LS> and <PS> (§12.3). `spaces` are the code
+points of that category. -/
+def isWhiteSpace (spaces : Chars) (c : Nat) : Bool :=
+  match Nat.blt c 0x80 with
+  | true => Nat.beq c 0x20 || (Nat.ble 0x09 c && Nat.ble c 0x0D)
+  | false => Nat.beq c 0xFEFF || Nat.beq c 0x2028 || Nat.beq c 0x2029 || spaces.contains c
+
+/-- Code points without the white space they start with. -/
+def trimStart (spaces : Chars) : List Nat → List Nat
+  | [] => []
+  | c :: cs => match isWhiteSpace spaces c with
+    | true => trimStart spaces cs
+    | false => c :: cs
+
+/-- "code unit sequences are interpreted as UTF-16 encoded code point sequences" (§22.1.3.32.1). -/
+def trim (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .enum w] =>
+    let spaces := M.unicode.spaceSeparators
+    let cs := codePointsOf (M.strUnits s)
+    let cs := match Nat.beq w n%"end" with
+      | true => cs
+      | false => trimStart spaces cs
+    let cs := match Nat.beq w n%"start" with
+      | true => cs
+      | false => (trimStart spaces cs.reverse).reverse
+    pure (.str (M.strOfUnits (encode cs))) σ
+  | _ => badArgs σ
+
+/-- A sequence of code points from another one. -/
+def mapCodePoints (f : List Nat → List Nat) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v] => match codePointsVal σ v with
+    | some cps => newList ((f cps).map nat) σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+def toLowercase (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  mapCodePoints M.unicode.toLowercase args σ
+
+def toUppercase (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  mapCodePoints M.unicode.toUppercase args σ
+
+/-- The normalization form with a name: whether it has compatibility mappings, and whether it is composed. -/
+def normalizationForm (f : M.Str) : Option (Bool × Bool) :=
+  match M.strIs f (M.strLit u%"NFC"), M.strIs f (M.strLit u%"NFD"), M.strIs f (M.strLit u%"NFKC"),
+      M.strIs f (M.strLit u%"NFKD") with
+  | true, _, _, _ => some (false, true)
+  | _, true, _, _ => some (false, false)
+  | _, _, true, _ => some (true, true)
+  | _, _, _, true => some (true, false)
+  | _, _, _, _ => none
+
+def normalize (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .str f] => match normalizationForm f with
+    | some (compatibility, composed) =>
+      let text := M.unicode.normalize compatibility composed (codePointsOf (M.strUnits s))
+      pure (.str (M.strOfUnits (encode text))) σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+def simpleCaseFolding (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat c))] => pure (nat (M.unicode.fold c)) σ
+  | _ => badArgs σ
+
+end Ecma.Machine.Prim

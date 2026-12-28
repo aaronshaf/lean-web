@@ -1,6 +1,5 @@
 import Ecma.Digits
-import Ecma.Machine.Code
-import Ecma.Machine.Syntax
+import Ecma.Machine.Prim.Text
 
 /-!
 # Primitives that give a value
@@ -16,105 +15,9 @@ namespace Ecma.Machine
 
 open Notation
 
-/-- Why an evaluation has no result. The instruction that evaluates turns it into a `Stop`. -/
-inductive Fault where
-  /-- The specification gives this no meaning. -/
-  | stuck (why : Name)
-  /-- Not implemented yet (spec 004 FR17). -/
-  | unsupported (what : Name)
-  /-- An implementation limit (spec 011 FR8). -/
-  | limit (which : Name)
-deriving DecidableEq, Repr
-
-/-- What an evaluation gives: a result and the store after it, or a fault and the store it happened in. -/
-inductive Res (M : Model) (α : Type) where
-  | ok (a : α) (σ : M.Store)
-  | fail (why : Fault) (σ : M.Store)
-
-/-- What an evaluation reads besides the locals and the store. -/
-structure Env (M : Model) where
-  prog : Program
-  /-- The activations of the algorithms that called the current one, the innermost first. -/
-  callers : List (Frame M.toSorts)
-  /-- The execution context stack, the running execution context first. -/
-  context : List Ref
-  agent : Ref
-
 variable {M : Model}
 
-/-- `isSame` for the values that have no other values in them. -/
-def isSameFlat : Value M → Value M → Bool
-  | .undefined, .undefined => true
-  | .null, .null => true
-  | .bool a, .bool b => a == b
-  | .str a, .str b => M.strIs a b
-  | .sym a, .sym b => Nat.beq a b
-  | .num a, .num b => M.numIs a b
-  | .big a, .big b => M.bigIs a b
-  | .obj a, .obj b => Nat.beq a b
-  | .math a, .math b => Math.same a b
-  | .enum a, .enum b => Nat.beq a b
-  | .list a, .list b => Nat.beq a b
-  | .record a, .record b => Nat.beq a b
-  | .alg a, .alg b => Nat.beq a b
-  | .node t n, .node t' n' => Nat.beq t t' && Nat.beq n.id n'.id
-  | .text a, .text b => M.strIs a b
-  | .prop o (.str a), .prop o' (.str b) => Nat.beq o o' && M.strIs a b
-  | .prop o (.sym a), .prop o' (.sym b) => Nat.beq o o' && Nat.beq a b
-  | _, _ => false
-
-mutual
-/-- `isSame` for every value. -/
-def isSameDeep : Value M → Value M → Bool
-  | .completion t v w, .completion t' v' w' => Nat.beq t t' && isSameDeep v v' && isSameDeep w w'
-  | .closure a vs, .closure b ws => Nat.beq a b && areSameDeep vs ws
-  | v, w => isSameFlat v w
-/-- `isSame` for the elements of two lists. -/
-def areSameDeep : List (Value M) → List (Value M) → Bool
-  | [], [] => true
-  | v :: vs, w :: ws => isSameDeep v w && areSameDeep vs ws
-  | _, _ => false
-end
-
-/-- "The word “is” is used to compare two values for equality" (§5.2.7): the same value, by identity for
-values with identity and by content for the others.
-
-Completion Records and Abstract Closures have identity in the text, and here they are values without an address. So two of
-them with the same content are the same, also when they were made one after the other. ES2026 compares Completion Records
-in one place, an assertion (§16.2.1.6.1.3), and closures nowhere; a standard that keeps closures in sets has to give each
-an address. -/
-def isSame (v w : Value M) : Bool :=
-  match v with
-  | .completion .. | .closure .. => isSameDeep v w
-  | _ => isSameFlat v w
-
 namespace Prim
-
-/-- The arguments are not what the sentence speaks of. -/
-def badArgs {α : Type} (σ : M.Store) : Res M α := .fail (.stuck n%"argument types") σ
-
-/-- A value and the same store. -/
-def pure (v : Value M) (σ : M.Store) : Res M (Value M) := .ok v σ
-
-/-- An integer, as a value. -/
-def int (n : Int) : Value M := .math (.int n)
-
-/-- A natural number, as a value. -/
-def nat (n : Nat) : Value M := .math (.int (Int.ofNat n))
-
-/-- ~empty~ -/
-def empty : Value M := .enum n%"empty"
-
-/-- The value, where the operation is defined (§5.2.5). -/
-def defined (x : Option Math) (σ : M.Store) : Res M (Value M) :=
-  match x with
-  | some x => .ok (.math x) σ
-  | none => .fail (.stuck n%"undefined arithmetic") σ
-
-/-- A new List with the given elements (§6.2.2). -/
-def newList (vs : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match M.alloc σ n%"List" [] with
-  | (r, σ) => .ok (.list r) (M.setElems σ r vs)
 
 /-! ## Numeric values (§5.2.5) -/
 
@@ -348,6 +251,38 @@ def shortestDigits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (V
     | (n, k, s) => newList [int n, nat k, nat s] σ
   | _ => badArgs σ
 
+/-- The numerator and denominator of a positive mathematical value. -/
+def positive? (x : Math) : Option (Nat × Nat) :=
+  match x.fraction? with
+  | some (false, N + 1, D) => some (N + 1, D)
+  | _ => none
+
+def closestDigits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math x, .math (.int (.ofNat p))] => match positive? x, p with
+    | some (N, D), p + 1 => match closest (p + 1) N D with
+      | (e, n) => newList [int e, nat n] σ
+    | _, _ => badArgs σ
+  | _ => badArgs σ
+
+/-- With the digits of §6.1.6.1.20: _s_ × 10^(_n_ - _k_) with _k_ digits is _s_ × 10^(e - ff) for e = _n_ - 1 and
+ff = _k_ - 1. -/
+def shortestDecimal (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math x] => match positive? x, M.numDigits (M.numOf x) 10 with
+    | some _, (n, k + 1, s) => newList [int (n - 1), nat s, nat k] σ
+    | _, _ => badArgs σ
+  | _ => badArgs σ
+
+def closestInteger (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math x] => match x.add (.ofRat (mkRat 1 2)) with
+    | some y => match y.floor with
+      | some n => pure (int n) σ
+      | none => badArgs σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
 def digits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math (.int (.ofNat a)), .math (.int (.ofNat radix))] =>
@@ -432,7 +367,9 @@ def reverse (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M)
 
 def replicate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [v, .math (.int (.ofNat n))] => newList (List.replicate n v) σ
+  | [v, .math (.int (.ofNat n))] => match Nat.ble n intervalLimit with
+    | true => newList (List.replicate n v) σ
+    | false => .fail (.limit n%"List length") σ
   | _ => badArgs σ
 
 /-- `n` integers from `a` on, in front of `rest`. -/
@@ -443,16 +380,40 @@ def integersOnto (a : Int) : (n : Nat) → (rest : List (Value M)) → List (Val
 /-- `n` integers from `a` on. -/
 def integers (a : Int) (n : Nat) : List (Value M) := integersOnto a n []
 
-/-- How many integers a step can list. The text lists "the integers in the interval from 0 (inclusive) to _len_ (exclusive)"
-(§23.1.3.12.1) for a _len_ of up to 2^53 - 1, and a List has all of its elements here. A longer one stops the run (spec 011
-FR8). -/
-def intervalLimit : Nat := 4194304
-
 def integersFromTo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math (.int a), .math (.int b)] => match Nat.ble (b - a + 1).toNat intervalLimit with
     | true => newList (integers a (b - a + 1).toNat) σ
     | false => .fail (.limit n%"List length") σ
+  | _ => badArgs σ
+
+/-- A Record put into a List that is sorted by an integer field, after those with the same integer. -/
+def insertBy (σ : M.Store) (f : Name) (k : Int) (v : Value M) : List (Value M) → Option (List (Value M))
+  | [] => some [v]
+  | .record s :: vs => match M.field σ s f with
+    | .math (.int m) => match decide (k < m) with
+      | true => some (v :: .record s :: vs)
+      | false => match insertBy σ f k v vs with
+        | some vs => some (.record s :: vs)
+        | none => none
+    | _ => none
+  | _ => none
+
+/-- Records sorted by an integer field, among those of `sorted`. -/
+def sortRecords (σ : M.Store) (f : Name) : List (Value M) → (sorted : List (Value M)) → Option (List (Value M))
+  | [], sorted => some sorted
+  | .record r :: vs, sorted => match M.field σ r f with
+    | .math (.int k) => match insertBy σ f k (.record r) sorted with
+      | some sorted => sortRecords σ f vs sorted
+      | none => none
+    | _ => none
+  | _, _ => none
+
+def sortedBy (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r, .enum f] => match sortRecords σ f (M.elems σ r) [] with
+    | some vs => newList vs σ
+    | none => badArgs σ
   | _ => badArgs σ
 
 /-- The position of the first element that is `v`, counted from `i`. -/
@@ -492,361 +453,6 @@ def entries (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M)
   match args with
   | [.record r] => match pairs (M.fields σ r) σ with
     | (vs, σ) => newList vs σ
-  | _ => badArgs σ
-
-/-! ## Strings and source text (§6.1.4, §11.1) -/
-
-/-- A Data Block is a Record whose elements are its bytes. -/
-def byteCount (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.record r] => pure (nat (M.length σ r)) σ
-  | _ => badArgs σ
-
-/-- The code units a List holds. -/
-def unitsOfVals : List (Value M) → Option (List Nat)
-  | [] => some []
-  | .math (.int (.ofNat u)) :: vs => match unitsOfVals vs with
-    | some us => some (u :: us)
-    | none => none
-  | _ => none
-
-/-- The String a part of a string-concatenation is: a String, a code unit, or a List of code units. -/
-def strOfPart (σ : M.Store) : Value M → Option M.Str
-  | .str s => some s
-  | .math (.int (.ofNat u)) => some (M.strOfUnits [u])
-  | .list r => match unitsOfVals (M.elems σ r) with
-    | some us => some (M.strOfUnits us)
-    | none => none
-  | _ => none
-
-def stringLength (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.str s] => pure (nat (M.strLength s)) σ
-  | _ => badArgs σ
-
-/-- The concatenation of `s` and the parts `args`. -/
-def concatParts (σ : M.Store) : M.Str → List (Value M) → Option M.Str
-  | s, [] => some s
-  | s, v :: args => match strOfPart σ v with
-    | some t => concatParts σ (M.strConcat s t) args
-    | none => none
-
-def stringConcat (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match concatParts σ (M.strOfUnits []) args with
-  | some s => match Nat.ble (M.strLength s) M.limits.stringLength with
-    | true => pure (.str s) σ
-    | false => .fail (.limit n%"String length") σ
-  | none => badArgs σ
-
-/-- Whether `xs` comes before `ys` in lexicographic order, or is the same. -/
-def lexLe : List Nat → List Nat → Bool
-  | [], _ => true
-  | _ :: _, [] => false
-  | x :: xs, y :: ys => match Nat.beq x y with
-    | true => lexLe xs ys
-    | false => Nat.blt x y
-
-/-- The values with `v`, whose key is `k`, in its place among them, behind those with the same key. -/
-def insertByKey (k : List Nat) (v : Value M) :
-    List (List Nat × Value M) → List (List Nat × Value M)
-  | [] => [(k, v)]
-  | (j, w) :: ws => match lexLe j k with
-    | true => (j, w) :: insertByKey k v ws
-    | false => (k, v) :: (j, w) :: ws
-
-/-- The Strings in lexicographic order of their code units (§7.2.12), and no other values. -/
-def sortStrings : List (Value M) → (sorted : List (List Nat × Value M)) → Option (List (Value M))
-  | [], sorted => some (sorted.map (·.2))
-  | v :: vs, sorted => match v with
-    | .str s => sortStrings vs (insertByKey (M.strUnits s) v sorted)
-    | _ => none
-
-def sortedStrings (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.list r] => match sortStrings (M.elems σ r) [] with
-    | some vs => newList vs σ
-    | none => badArgs σ
-  | _ => badArgs σ
-
-/-- The Strings one after the other, with `separator` between them, after `s`. -/
-def joined (separator : M.Str) : (s : M.Str) → List (Value M) → Option M.Str
-  | s, [] => some s
-  | s, .str t :: vs => joined separator (M.strConcat (M.strConcat s separator) t) vs
-  | _, _ => none
-
-def join (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.list r, separator] =>
-    let all := match M.elems σ r, strOfPart σ separator with
-      | [], some _ => some (M.strOfUnits [])
-      | .str s :: vs, some separator => joined separator s vs
-      | _, _ => none
-    match all with
-    | some s => match Nat.ble (M.strLength s) M.limits.stringLength with
-      | true => pure (.str s) σ
-      | false => .fail (.limit n%"String length") σ
-    | none => badArgs σ
-  | _ => badArgs σ
-
-def substring (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.str s, .math (.int (.ofNat a)), .math (.int (.ofNat b))] =>
-    match Nat.ble a b && Nat.ble b (M.strLength s) with
-    | true => pure (.str (M.strSub s a b)) σ
-    | false => .fail (.stuck n%"substring bounds") σ
-  | _ => badArgs σ
-
-def substringFrom (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.str s, .math (.int (.ofNat a))] =>
-    match Nat.ble a (M.strLength s) with
-    | true => pure (.str (M.strSub s a (M.strLength s))) σ
-    | false => .fail (.stuck n%"substring bounds") σ
-  | _ => badArgs σ
-
-def codeUnitAt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.str s, .math (.int (.ofNat i))] => match M.strUnit s i with
-    | some u => pure (nat u) σ
-    | none => .fail (.stuck n%"code unit index") σ
-  | _ => badArgs σ
-
-/-- A code unit or code point is its numeric value. -/
-def numericValue (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.math (.int (.ofNat u))] => pure (nat u) σ
-  | _ => badArgs σ
-
-def toString (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  -- "the string in the “ControlEscape” column" of a table (§22.2.5.1.1)
-  | [.text s] => pure (.str s) σ
-  | [v] => match strOfPart σ v with
-    | some s => pure (.str s) σ
-    | none => badArgs σ
-  | _ => badArgs σ
-
-/-- The code points a sequence of code units encodes: a leading surrogate followed by a trailing one is
-one code point, any other code unit is itself (§11.1.3, §11.1.4). -/
-def codePointsOf : List Nat → List Nat
-  | [] => []
-  | u :: us => match us with
-    | [] => [u]
-    | v :: vs =>
-      match Nat.beq (Nat.div u 1024) 54 && Nat.beq (Nat.div v 1024) 55 with
-      | true => ((u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000) :: codePointsOf vs
-      | false => u :: codePointsOf (v :: vs)
-
-/-- The UTF-16 encoding of code points (§11.1.1). -/
-def encode : List Nat → List Nat
-  | [] => []
-  | cp :: cps => match Nat.ble cp 0xFFFF with
-    | true => cp :: encode cps
-    | false => (Nat.div (cp - 0x10000) 0x400 + 0xD800) ::
-        (Nat.mod (cp - 0x10000) 0x400 + 0xDC00) :: encode cps
-
-/-- The source text a Parse Node matches, in UTF-16. `tree` is the record of the text it was parsed
-from. -/
-def textOf (σ : M.Store) (tree : Ref) (n : ParseNode) : Option M.Str :=
-  match M.field σ tree n%"Text" with
-  | .text s => some (M.strSub s n.start n.stop)
-  | _ => none
-
-def sourceText (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.node t n] => match textOf σ t n with
-    | some s => pure (.text s) σ
-    | none => badArgs σ
-  | _ => badArgs σ
-
-/-- The code points of a sequence of code points or of the text of a Parse Node. -/
-def codePointsVal (σ : M.Store) : Value M → Option (List Nat)
-  | .text s => some (codePointsOf (M.strUnits s))
-  | .list r => unitsOfVals (M.elems σ r)
-  | .node t n => match textOf σ t n with
-    | some s => some (codePointsOf (M.strUnits s))
-    | none => none
-  | _ => none
-
-/-- What a sequence of characters consists of: the code units of a String, or the code points of a source text. -/
-def characterNumbers (σ : M.Store) : Value M → Option (List Nat)
-  | .str s => some (M.strUnits s)
-  | v => codePointsVal σ v
-
-/-- The code points as a List: as a text, a leading surrogate followed by a trailing one would be read as one
-code point again. -/
-def codeUnitsAsCodePoints (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.str s] => newList ((M.strUnits s).map nat) σ
-  | _ => badArgs σ
-
-def codePointCount (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [v] => match codePointsVal σ v with
-    | some cps => pure (nat cps.length) σ
-    | none => badArgs σ
-  | _ => badArgs σ
-
-/-- How many code units the instances of `nt` in a list of trees match. -/
-def excluded : List ParseNode → Nat
-  | [] => 0
-  | n :: ns => (n.stop - n.start) + excluded ns
-
-def codePointCountExcluding (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.node t n, .enum nt] => match codePointsVal σ (.node t n) with
-    | some cps => pure (nat (cps.length - excluded (n.items nt []))) σ
-    | none => badArgs σ
-  | _ => badArgs σ
-
-def codePoint (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.node t n] => match codePointsVal σ (.node t n) with
-    | some [cp] => pure (nat cp) σ
-    | _ => .fail (.stuck n%"not one code point") σ
-  | _ => badArgs σ
-
-def codePoints (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [v] => match codePointsVal σ v with
-    | some cps => newList (cps.map nat) σ
-    | none => badArgs σ
-  | _ => badArgs σ
-
-/-! ### Digits and octets (§19.2) -/
-
-/-- The value of a digit, a letter included; 36 for any other code unit. -/
-def digitOf (u : Nat) : Nat :=
-  match Nat.ble 0x30 u && Nat.ble u 0x39 with
-  | true => u - 0x30
-  | false => match Nat.ble 0x41 u && Nat.ble u 0x5A with
-    | true => u - 0x41 + 10
-    | false => match Nat.ble 0x61 u && Nat.ble u 0x7A with
-      | true => u - 0x61 + 10
-      | false => 36
-
-/-- How many of the first code units are digits of the radix. -/
-def digitsAtStart (radix : Nat) : List Nat → Nat
-  | [] => 0
-  | u :: us => match Nat.blt (digitOf u) radix with
-    | true => digitsAtStart radix us + 1
-    | false => 0
-
-def radixDigitsEnd (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.str s, .math (.int (.ofNat radix))] => pure (nat (digitsAtStart radix (M.strUnits s))) σ
-  | _ => badArgs σ
-
-/-- The number that digits stand for, after a number `n` in front of them. -/
-def ofDigits (radix : Nat) : (n : Nat) → List Nat → Nat
-  | n, [] => n
-  | n, u :: us => ofDigits radix (n * radix + digitOf u) us
-
-/-- The exact integer. Where the text allows an approximation, for a large number in a radix that is not 2, 4,
-8, 10, 16 or 32, engines differ: there is no answer then. "Every digit after the 20th may be replaced by a 0
-digit" in radix 10, which no engine does. -/
-def integerInRadix (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.str s, .math (.int (.ofNat radix))] =>
-    let n := ofDigits radix 0 (M.strUnits s)
-    match Nat.ble n (2 ^ 53) || [2, 4, 8, 10, 16, 32].any (Nat.beq radix) with
-    | true => pure (nat n) σ
-    | false => .fail (.unsupported n%"approximate integer") σ
-  | _ => badArgs σ
-
-/-- The UTF-8 encoding of a code point (RFC 3629, §3). -/
-def octetsOf (cp : Nat) : List Nat :=
-  let low := fun shift => 0x80 + Nat.mod (Nat.div cp shift) 64
-  match Nat.blt cp 0x80 with
-  | true => [cp]
-  | false => match Nat.blt cp 0x800 with
-    | true => [0xC0 + Nat.div cp 64, low 1]
-    | false => match Nat.blt cp 0x10000 with
-      | true => [0xE0 + Nat.div cp 4096, low 64, low 1]
-      | false => [0xF0 + Nat.div cp 262144, low 4096, low 64, low 1]
-
-def utf8Encode (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.math (.int (.ofNat cp))] => newList ((octetsOf cp).map nat) σ
-  | _ => badArgs σ
-
-/-- How many of the highest bits of an octet are 1, among its `n` lowest bits. -/
-def onesFrom : (n : Nat) → (octet : Nat) → Nat
-  | 0, _ => 0
-  | n + 1, b => match Nat.beq (Nat.mod (Nat.div b (2 ^ n)) 2) 1 with
-    | true => onesFrom n b + 1
-    | false => 0
-
-def leadingOnes (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.math (.int (.ofNat b))] => pure (nat (onesFrom 8 b)) σ
-  | _ => badArgs σ
-
-/-- The code point that octets encode: the only one whose UTF-8 encoding they are, if there is one. "The code
-points U+D800 through U+DFFF" have none (RFC 3629, §3). -/
-def decodeOctets (octets : List Nat) : Option Nat :=
-  let cp := match octets with
-    | [] => 0
-    | b :: bs => bs.foldl (fun n b => n * 64 + Nat.mod b 64) (Nat.mod b (match bs.length with
-      | 0 => 128
-      | n => 2 ^ (6 - n)))
-  match octetsOf cp == octets && Nat.ble cp 0x10FFFF && !(Nat.ble 0xD800 cp && Nat.ble cp 0xDFFF) with
-  | true => some cp
-  | false => none
-
-def utf8Decode (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.list r] => match unitsOfVals (M.elems σ r) with
-    | some octets => match decodeOctets octets with
-      | some cp => pure (nat cp) σ
-      | none => .fail (.stuck n%"not a code point") σ
-    | none => badArgs σ
-  | _ => badArgs σ
-
-/-- The hexadecimal digits of a number, in front of `rest`; `a` is the letter with the value 10. `fuel` bounds how many
-there are. -/
-def hexDigits (a : Nat) : (fuel n : Nat) → (rest : List Nat) → List Nat
-  | 0, _, rest => rest
-  | fuel + 1, n, rest =>
-    let d := Nat.mod n 16
-    let u := match Nat.blt d 10 with
-      | true => 0x30 + d
-      | false => a + (d - 10)
-    match Nat.div n 16 with
-    | 0 => u :: rest
-    | n => hexDigits a fuel n (u :: rest)
-
-/-- A number in hexadecimal, as a String. -/
-def hexOf (a : Nat) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [.math (.int (.ofNat n))] => pure (.str (M.strOfUnits (hexDigits a (log2 n + 1) n []))) σ
-  | _ => badArgs σ
-
-def uppercaseHex (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := hexOf 0x41 args σ
-
-def lowercaseHex (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := hexOf 0x61 args σ
-
-/-- The longest prefix of `cps` with at most `n` code points that the parser accepts for the nonterminal. -/
-def prefixOf (P : ParserOps) (nt : Name) (cps : List Nat) : (n : Nat) → Except Fault (Option (List Nat))
-  | 0 => match P.parse nt 0 false [] with
-    | .ok _ => .ok (some [])
-    | .error (.syntaxError _) => .ok none
-    | .error (.unsupported what) => .error (.unsupported what)
-    | .error .limit => .error (.limit n%"parser")
-  | n + 1 => match P.parse nt 0 false (encode (cps.take (n + 1))) with
-    | .ok _ => .ok (some (cps.take (n + 1)))
-    | .error (.syntaxError _) => prefixOf P nt cps n
-    | .error (.unsupported what) => .error (.unsupported what)
-    | .error .limit => .error (.limit n%"parser")
-
-def longestPrefix (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match args with
-  | [v, .enum nt] => match codePointsVal σ v with
-    | some cps => match prefixOf E.prog.parser nt cps cps.length with
-      | .ok (some cps) => pure (.text (M.strOfUnits (encode cps))) σ
-      | .ok none => pure empty σ
-      | .error why => .fail why σ
-    | none => badArgs σ
   | _ => badArgs σ
 
 /-! ## Parse Nodes (§5.1.4) -/
@@ -1476,6 +1082,11 @@ def implementationChoice (_ : Env M) (args : List (Value M)) (σ : M.Store) : Re
     | false => pure (.math b) σ
   | _ => .fail (.unsupported n%"implementation-defined choice") σ
 
+def byteCount (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.record r] => pure (nat (M.length σ r)) σ
+  | _ => badArgs σ
+
 /-- Not implemented yet: Data Blocks (§6.2.9). -/
 def dataBlocks (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   .fail (.unsupported n%"Data Block") σ
@@ -1619,9 +1230,9 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .goalSymbol => goalSymbol
   | .passedArguments => lowered
   | .anyEmptyCell => notYet n%"anyEmptyCell"
-  | .closestDigits => notYet n%"closestDigits"
-  | .shortestDecimal => notYet n%"shortestDecimal"
-  | .closestInteger => notYet n%"closestInteger"
+  | .closestDigits => closestDigits
+  | .shortestDecimal => shortestDecimal
+  | .closestInteger => closestInteger
   | .pi => notYet n%"pi"
   | .realFunction => notYet n%"realFunction"
   | .sumOfSquares => notYet n%"sumOfSquares"
@@ -1640,15 +1251,15 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .parseDate => notYet n%"parseDate"
   | .dateTimeString => notYet n%"dateTimeString"
   | .timeZoneName => notYet n%"timeZoneName"
-  | .sortedBy => notYet n%"sortedBy"
+  | .sortedBy => sortedBy
   | .random => notYet n%"random"
-  | .toUppercase => notYet n%"toUppercase"
-  | .cycle => notYet n%"cycle"
-  | .replaceAll => notYet n%"replaceAll"
-  | .codeUnits => notYet n%"codeUnits"
-  | .normalize => notYet n%"normalize"
-  | .toLowercase => notYet n%"toLowercase"
-  | .trim => notYet n%"trim"
+  | .toUppercase => toUppercase
+  | .cycle => cycle
+  | .replaceAll => replaceAll
+  | .codeUnits => codeUnits
+  | .normalize => normalize
+  | .toLowercase => toLowercase
+  | .trim => trim
   | .charSet => notYet n%"charSet"
   | .charSetUnion => notYet n%"charSetUnion"
   | .charSetIntersection => notYet n%"charSetIntersection"
