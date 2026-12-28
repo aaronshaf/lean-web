@@ -60,8 +60,13 @@ fn judge_answer(metadata: &Metadata, answer: &Answer) -> Verdict {
     };
     match answer.completion {
         Completion::Unsupported => {
-            let what = answer.error.as_ref().map_or("", |e| e.message.as_str());
-            return verdict(Status::Skip, format!("unsupported: {place}{}", excerpt(what)));
+            // The error's name says more when it is not that something is missing: `stuck` is a step
+            // that has no meaning yet, which is a mistake of the transcription or of the machine.
+            let what = answer.error.as_ref().map_or(String::new(), |e| match e.name.as_str() {
+                "unsupported" => e.message.clone(),
+                name => format!("{name}: {}", e.message),
+            });
+            return verdict(Status::Skip, format!("unsupported: {place}{}", excerpt(&what)));
         }
         Completion::OutOfSteps => return verdict(Status::Timeout, format!("{place}out of steps")),
         Completion::Limit => return verdict(Status::Crash, format!("{place}limit: {error}")),
@@ -172,9 +177,13 @@ mod tests {
     #[test]
     fn unsupported_is_skip_not_pass() {
         for yaml in [POSITIVE, NEGATIVE] {
-            let said =
-                judge(&metadata(yaml), &Outcome::Answer(answer(Completion::Unsupported, "SyntaxError")));
-            assert_eq!(said, verdict(Status::Skip, "unsupported: m"));
+            // `stuck` is told apart: it is a mistake, and not something that is known to be missing.
+            for (name, why) in
+                [("unsupported", "m"), ("stuck", "stuck: m"), ("SyntaxError", "SyntaxError: m")]
+            {
+                let said = judge(&metadata(yaml), &Outcome::Answer(answer(Completion::Unsupported, name)));
+                assert_eq!(said, verdict(Status::Skip, format!("unsupported: {why}")));
+            }
         }
         let harness = Answer { in_: Some("h/assert.js".into()), ..answer(Completion::Unsupported, "x") };
         assert_eq!(status(NEGATIVE, harness), Status::Skip);

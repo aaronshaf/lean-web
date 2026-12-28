@@ -133,6 +133,10 @@ where
     };
     if verdicts.len() <= FEW {
         list("results", &verdicts.keys().cloned().collect::<Vec<_>>(), result);
+    } else {
+        for line in common_reasons(verdicts.values()) {
+            println!("  {line}");
+        }
     }
     list("not expected", &comparison.unexpected, result);
     list(&format!("pass now, and are still in {}", file.display()), &comparison.passing, name);
@@ -263,6 +267,19 @@ pub fn show_counts(counts: &BTreeMap<Status, usize>) -> String {
     }
 }
 
+/// The reasons that most runs which do not pass share, with how many share each: one mistake can be behind
+/// hundreds of them.
+fn common_reasons<'a>(verdicts: impl Iterator<Item = &'a Verdict>) -> Vec<String> {
+    let mut counts: BTreeMap<(Status, &str), usize> = BTreeMap::new();
+    for verdict in verdicts.filter(|v| v.status != Status::Pass) {
+        *counts.entry((verdict.status, &verdict.why)).or_default() += 1;
+    }
+    let mut shared: Vec<_> = counts.into_iter().filter(|(_, runs)| *runs > 1).collect();
+    shared.sort_by_key(|(_, runs)| std::cmp::Reverse(*runs));
+    let shown = shared.iter().take(FEW);
+    shown.map(|((status, why), runs)| format!("{runs} {}: {why}", status.name())).collect()
+}
+
 /// The start of a list that can be long.
 fn list(title: &str, keys: &[Key], show: impl Fn(&Key) -> String) {
     const SHOWN: usize = 40;
@@ -368,6 +385,19 @@ mod tests {
         }
         assert_eq!((summary.unexpected, summary.stale), (0, 0));
         assert_eq!(show_counts(&summary.counts), "5 runs: 1 pass, 1 fail, 1 crash, 1 timeout, 1 skip");
+    }
+
+    /// spec 004 FR4: the reasons that many runs share are counted, most first, each status by itself.
+    #[test]
+    fn common_reasons_are_counted() {
+        let verdict = |status, why: &str| Verdict { status, why: why.into() };
+        let mut all = vec![verdict(Status::Pass, ""); 9];
+        all.extend(vec![verdict(Status::Skip, "unsupported: x"); 3]);
+        all.extend(vec![verdict(Status::Fail, "1 is not 2"); 2]);
+        all.extend(vec![verdict(Status::Crash, "1 is not 2"); 4]);
+        all.push(verdict(Status::Fail, "once"));
+        let expected = ["4 crash: 1 is not 2", "3 skip: unsupported: x", "2 fail: 1 is not 2"];
+        assert_eq!(common_reasons(all.iter()), expected);
     }
 
     /// spec 002 FR13: a run that was skipped is not a pass: without its line in the expectations it
