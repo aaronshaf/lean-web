@@ -68,4 +68,29 @@ def kem_refusals : Bool :=
     | none => false
 #guard kem_refusals
 
+/-- spec 063 FR7: the loops of sampling go on as long as they need (FIPS 203, Appendix B): a loop that wants 100 blocks gets them. A bound
+of 4 blocks passes every vector, and Table 4 allows none below 280 iterations, which is 5 blocks. -/
+def kem_sampling_not_cut_short : Bool :=
+  Lattice.sample 168 .empty (fun _ n => n + 1) (fun n => if n = 100 then some n else none) 0 == some 100
+#guard kem_sampling_not_cut_short
+
+/-- spec 063 FR15: all 32 bytes of the digest are compared (7.3): a key with its last byte changed is refused, as `kem_refusals` refuses
+one with its first. -/
+def kem_last_byte_of_digest : Bool :=
+  match keyGen mlKem512 (zeros 32) (zeros 32) with
+  | some (_, dk) => decaps mlKem512 (dk.set! 1599 (dk.get! 1599 ^^^ 1)) (zeros 768) == none
+  | none => false
+#guard kem_last_byte_of_digest
+
+/-- spec 063 FR15: decapsulation does not check the numbers of the encapsulation key that a decapsulation key holds, as 7.3 does not: a
+key whose first number is 3329, with its digest, still decapsulates, though encapsulation refuses its encapsulation key. -/
+def kem_decapsulation_key_numbers : Bool :=
+  match keyGen mlKem512 (zeros 32) (zeros 32) with
+  | some (ek, dk) =>
+    let large := (ek.set! 0 0x01).set! 1 ((ek.get! 1 &&& 0xF0) ||| 0x0D)
+    let key := dk.extract 0 768 ++ large ++ H large ++ dk.extract 1600 1632
+    !isEncapsulationKey mlKem512 large && encaps mlKem512 large (zeros 32) == none && (decaps mlKem512 key (zeros 768)).isSome
+  | none => false
+#guard kem_decapsulation_key_numbers
+
 end Crypto.Test.MlKem
