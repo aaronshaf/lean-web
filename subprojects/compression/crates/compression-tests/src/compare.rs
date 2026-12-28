@@ -11,19 +11,17 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Limits, Program, Worker};
+use conformance::{Program, Worker};
 use serde_json::{Map, Value};
 
 use crate::case::{Case, Decoded, Format, Hex, ask, crc32};
 use crate::encoders::{BROTLI_FLUSHES, ZLIB_FLUSHES};
-use crate::node::{self, Node};
+use crate::node::{self, LIMITS, Node};
 use crate::random::{Random, damage, text};
 use crate::{brotli, deflate};
 
 /// The most differences that a search looks for.
 const FINDS: usize = 20;
-
-const LIMITS: Limits = Limits { steps: 0, time: Duration::from_secs(60), memory: 2_048 };
 
 struct Options {
     runner: PathBuf,

@@ -7,7 +7,7 @@ use conformance::{Case, Inputs, Suite, Verdict};
 use serde_json::{Value, json};
 
 use crate::case::{Format, Hex, crc32, read_hex};
-use crate::node::name_of;
+use crate::node::{self, LIMITS, Node, name_of};
 use crate::wuffs;
 
 pub struct Vectors;
@@ -20,6 +20,10 @@ impl Suite for Vectors {
     fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
         let zlib = inputs.directory("zlib")?;
         let mut cases = infcover(&read(&zlib.join("test/infcover.c"))?)?.cases;
+        let mut node = Node::new(node::program(inputs.directory("node")?)?, LIMITS);
+        for case in cases.iter_mut().filter(|case| case.expected.is_null()) {
+            case.expected = of_reference(&mut node, &case.request)?;
+        }
         cases.extend(puff(&read(&zlib.join("contrib/puff/Makefile"))?)?);
         let brotli = inputs.directory("brotli")?;
         cases.extend(testdata(&brotli.join("tests/testdata"))?);
@@ -41,10 +45,10 @@ impl Suite for Vectors {
         if !is_right {
             return Verdict::fail(format!("ends with {ended}, not {expected}"));
         }
-        // Not all say what the output is.
+        // Not all say how much is used, how much shows an error, and what the output is.
         let is_other = |field: &str| !case.expected[field].is_null() && case.expected[field] != answer[field];
-        match ["size", "crc32", "crc64"].into_iter().find(|field| is_other(field)) {
-            Some(field) => Verdict::fail(format!("another {field} of the output")),
+        match ["used", "seen", "size", "crc32", "crc64"].into_iter().find(|field| is_other(field)) {
+            Some(field) => Verdict::fail(format!("another `{field}`")),
             None => Verdict::pass(),
         }
     }
@@ -79,9 +83,22 @@ struct Infcover {
     left_out: Vec<(String, String)>,
 }
 
+/// What zlib itself makes of a stream, whose test says nothing of it, or only how the first of several calls ends.
+fn of_reference(node: &mut Node, request: &Value) -> Result<Value> {
+    let decoded = node.decode(&serde_json::from_value(json!({
+        "format": request["format"], "data": request["data"],
+    }))?)?;
+    Ok(match decoded.ended.as_str() {
+        "done" | "needsInput" => {
+            json!({ "ended": decoded.ended, "used": decoded.used, "size": decoded.size, "crc32": decoded.crc32 })
+        }
+        _ => json!({ "ended": decoded.ended, "seen": decoded.seen }),
+    })
+}
+
 /// The calls of zlib's `test/infcover.c`: `try("4 0 fe ff", "invalid code lengths set", 1)` says what zlib's message
 /// is, if there is one, and `inf("3 0", "use fixed blocks", 0, -15, 1, Z_STREAM_END)` how the first call of `inflate`
-/// ends, for a kind of stream that the fourth argument names.
+/// ends, for a kind of stream that the fourth argument names. Where that is not the end, nothing is expected yet.
 fn infcover(source: &str) -> Result<Infcover> {
     let mut found = Infcover { cases: Vec::new(), left_out: Vec::new() };
     let mut rest = source;
@@ -100,14 +117,11 @@ fn infcover(source: &str) -> Result<Infcover> {
         let last = arguments.last().map_or("", String::as_str);
         let (format, ended) = if is_try {
             match last {
-                "0" => {
-                    found.left_out.push((id, "says nothing about how it ends".to_string()));
-                    continue;
-                }
+                "0" => (Format::Deflate, None),
                 "1" | "-1" => {
                     let format = if last == "1" { Format::Deflate } else { Format::Gzip };
                     let name = name_of(format, &about).with_context(|| format!("no name for `{about}`"))?;
-                    (format, format!("error.{name}"))
+                    (format, Some(format!("error.{name}")))
                 }
                 _ => anyhow::bail!("`{last}` is no result of a call of try"),
             }
@@ -118,28 +132,28 @@ fn infcover(source: &str) -> Result<Infcover> {
                 "31" | "47" if is_gzip => Format::Gzip,
                 "15" | "47" | "0" | "8" => Format::Zlib,
                 "1" => {
-                    found.left_out.push((id, "is about zlib's window parameter".to_string()));
+                    let why = "is about what zlib takes for a window parameter, and has no stream";
+                    found.left_out.push((id, why.to_string()));
                     continue;
                 }
                 _ => anyhow::bail!("`{window}` is no window of a call of inf"),
             };
             let ended = match last {
-                "Z_STREAM_END" => "done",
-                "Z_NEED_DICT" => "error.dictionary",
-                "Z_DATA_ERROR" if about == "bad zlib window size" => {
-                    found.left_out.push((id, "is about zlib's window parameter".to_string()));
-                    continue;
-                }
-                "Z_DATA_ERROR" => "error",
-                "Z_OK" => {
-                    found.left_out.push((id, "says only that the first call goes well".to_string()));
-                    continue;
-                }
+                "Z_STREAM_END" => Some("done"),
+                "Z_NEED_DICT" => Some("error.dictionary"),
+                // The parameter is 8, for a window of 256 bytes, and the stream asks for one of 32 KiB.
+                "Z_DATA_ERROR" if about == "bad zlib window size" => Some("limit.window"),
+                "Z_DATA_ERROR" => Some("error"),
+                "Z_OK" => None,
                 _ => anyhow::bail!("`{last}` is no result of a call of inf"),
             };
-            (format, ended.to_string())
+            (format, ended.map(str::to_string))
         };
-        found.cases.push(case(id, format, data, json!({ "ended": ended })));
+        let mut case = case(id, format, data, ended.map_or(Value::Null, |ended| json!({ "ended": ended })));
+        if case.expected["ended"] == "limit.window" {
+            case.request["window"] = json!(256);
+        }
+        found.cases.push(case);
     }
     ensure!(found.cases.len() > 20, "only {} calls in infcover.c", found.cases.len());
     Ok(found)

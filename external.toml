@@ -586,8 +586,9 @@ license = "BSD-3-Clause (LICENSE.md)"
 [node]
 title = "Node: its documentation, its library sources, its tests, and the program"
 used-by = [
-  "conformance node", "differential node", "differential node --parse", "conformance compression/encoders",
-  "conformance compression/corpora", "conformance compression/words", "differential compression/node",
+  "conformance node", "differential node", "differential node --parse", "conformance compression/vectors",
+  "conformance compression/encoders", "conformance compression/corpora", "conformance compression/words",
+  "differential compression/node",
 ]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 

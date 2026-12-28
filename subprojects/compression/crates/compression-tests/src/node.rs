@@ -2,12 +2,16 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use anyhow::{Context as _, Result, ensure};
 use conformance::{Limits, Program, Worker};
 use serde_json::{Map, Value, json};
 
 use crate::case::{Case, Decoded, Format, Hex, answer};
+
+/// What one answer may take, of Node and of the Lean program.
+pub const LIMITS: Limits = Limits { steps: 0, time: Duration::from_secs(60), memory: 2_048 };
 
 /// The names of the errors of spec 062 FR7, by what zlib says.
 const ZLIB: [(&str, &str); 11] = [
