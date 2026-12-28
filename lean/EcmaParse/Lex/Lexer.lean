@@ -74,16 +74,19 @@ def tok (c : Ch) : Tok :=
   let r := .leaf c.start c.stop c.cp
   ⟨(L.chars.list c.cp).map (fun e => (e.1, r)) ++ L.classTerms c.cp r L.classes⟩
 
+/-- The tree of the last child; no restriction looks at the others. -/
+def lastKid : List Kid → List Raw
+  | [] => []
+  | k :: _ => [k.full]
+
 /-- The answer of the check number `c` where the source goes on with `rest`. -/
-def check (rest : List Ch) (c : Nat) (ks : List Raw) : Bool :=
-  match L.X.checks.get? c with
-  | some k => lexHolds L.U rest k ks
+def check (rest : List Ch) (c : Nat) (ks : List Kid) : Bool :=
+  match L.X.checks[c]? with
+  | some k => lexHolds L.U rest k (lastKid ks)
   | none => false
 
 /-- The input of the engine for source text that starts with `cs`. -/
-def input (cs : List Ch) : Input where
-  tok j := (cs[j]?).map L.tok
-  zw j c ks := L.check (cs.drop j) c ks
+def input (cs : List Ch) : Input := L.X.input (lexReading L.U cs)
 
 /-- A match: the engine's state after it, and the source that is left. -/
 structure Match where
@@ -98,7 +101,7 @@ def scan (g : Nat) : List Ch → St → Option Match → Res (Option Match)
     match s.feed L.C (L.tok c) (L.check cs) with
     | none => .ok best
     | some (.ok s') =>
-      scan g cs s' (match s'.result g with | some _ => some ⟨s', cs⟩ | none => best)
+      scan g cs s' (if s'.has g then some ⟨s', cs⟩ else best)
     | some .ambiguous => .ambiguous
     | some .limit => .limit
 
@@ -169,27 +172,34 @@ theorem tok_terms (ok : L.Ok G) (c : Ch) (a : Nat) (r : Raw) : (a, r) ∈ (L.tok
       subst this
       exact .inl ⟨(a, e), ⟨(num _ _).mpr h₁, hd⟩, rfl, rfl⟩
 
-/-- The engine's input answers as the reading of the source does. -/
-theorem agrees (ok : L.Ok G) (cs : List Ch) : Agrees L.X (lexReading L.U cs) (L.input cs) where
-  elem j a r := by
-    simp only [input, lexReading, Option.map_eq_some_iff]
+/-- The code point `c` after boundary `j`, as an input element. -/
+theorem gives (ok : L.Ok G) {cs : List Ch} {j : Nat} {c : Ch} (hc : cs[j]? = some c)
+    (goals : List Nat) : Engine.Gives L.C (L.input cs) goals j (L.tok c) where
+  sound a t h := by
+    obtain ⟨rfl, e, he, hh⟩ := (tok_terms ok c a t).mp h
+    exact ⟨e, he, c, hc, hh, rfl⟩
+  all a t h _ := by
+    obtain ⟨e, he, c', hc', hh, rfl⟩ := h
+    rw [hc] at hc'; cases hc'
+    exact (tok_terms ok c a _).mpr ⟨rfl, e, he, hh⟩
+
+/-- `check` answers as the restrictions of the grammar do. -/
+theorem check_iff (cs : List Ch) (j c : Nat) (ks : List Kid) :
+    L.check (cs.drop j) c ks = true ↔ (L.input cs).zw j c (ks.map Kid.full) := by
+  have last : ∀ rest k, lexHolds L.U rest k (lastKid ks) =
+      lexHolds L.U rest k (ks.map Kid.full) := by
+    intro rest k
+    cases ks <;> cases k <;> rfl
+  simp only [input, Tables.input, lexReading, check, last]
+  split
+  · rename_i k hk
     constructor
-    · rintro ⟨k, ⟨c, hc, rfl⟩, hm⟩
-      obtain ⟨rfl, e, he, hh⟩ := (tok_terms ok c a r).mp hm
-      exact ⟨e, he, c, hc, hh, rfl⟩
-    · rintro ⟨e, he, c, hc, hh, rfl⟩
-      exact ⟨_, ⟨c, hc, rfl⟩, (tok_terms ok c a _).mpr ⟨rfl, e, he, hh⟩⟩
-  check j c ks := by
-    simp only [input, lexReading, check]
-    split
-    · rename_i k hk
-      constructor
-      · intro h; exact ⟨k, hk, h⟩
-      · rintro ⟨k', hk', h⟩; rw [hk] at hk'; cases hk'; exact h
-    · rename_i hk
-      constructor
-      · intro h; cases h
-      · rintro ⟨k', hk', _⟩; rw [hk] at hk'; cases hk'
+    · intro h; exact ⟨k, hk, h⟩
+    · rintro ⟨k', hk', h⟩; rw [hk] at hk'; cases hk'; exact h
+  · rename_i hk
+    constructor
+    · intro h; cases h
+    · rintro ⟨k', hk', _⟩; rw [hk] at hk'; cases hk'
 
 /-- What is known of a match of `g` at the start of `cs`. -/
 structure Match.Right (L : Lexer) (g : Nat) (goals : List Nat) (cs : List Ch) (m : Match) : Prop where
@@ -198,7 +208,7 @@ structure Match.Right (L : Lexer) (g : Nat) (goals : List Nat) (cs : List Ch) (m
   le : m.st.i ≤ cs.length
   found : ∃ t, m.st.result g = some t
 
-theorem scan_spec (hC : L.C.Ok) {g : Nat} {goals : List Nat} (hg : g ∈ goals) {cs₀ : List Ch} :
+theorem scan_spec (ok : L.Ok G) {g : Nat} {goals : List Nat} (hg : g ∈ goals) {cs₀ : List Ch} :
     ∀ (cs : List Ch) (s : St) (best r : Option Match), L.scan g cs s best = .ok r →
       s.Right L.C (L.input cs₀) goals → cs = cs₀.drop s.i → s.i ≤ cs₀.length →
       (∀ m, best = some m → m.Right L g goals cs₀ ∧ m.st.i ≤ s.i ∧
@@ -207,6 +217,7 @@ theorem scan_spec (hC : L.C.Ok) {g : Nat} {goals : List Nat} (hg : g ∈ goals) 
       (∀ m, r = some m → m.Right L g goals cs₀ ∧
         ∀ i t, Der L.C (L.input cs₀) g 0 i t → i ≤ m.st.i) ∧
       (r = none → ∀ i t, ¬ Der L.C (L.input cs₀) g 0 i t) := by
+  have hC : L.C.Ok := (compile_spec ok.compiled).ok
   intro cs
   -- nothing reaches past a boundary where the next element is refused or missing
   have stop : ∀ (s : St) (best r : Option Match), .ok best = Res.ok r →
@@ -225,12 +236,13 @@ theorem scan_spec (hC : L.C.Ok) {g : Nat} {goals : List Nat} (hg : g ∈ goals) 
   induction cs with
   | nil =>
     intro s best r h right hcs hle hb hn
-    refine stop s best r h (fun i t hd => right.stuck hC hg hd fun k hk => ?_) hb hn
+    refine stop s best r h (fun i t hd => hd.stuck hg fun a t' hk => ?_) hb hn
     have : cs₀[s.i]? = none := by
       have := congrArg List.length hcs
       simp only [List.length_nil, List.length_drop] at this
       exact List.getElem?_eq_none (by omega)
-    simp [input, this] at hk
+    obtain ⟨_, _, c, hc, _⟩ := hk
+    rw [this] at hc; cases hc
   | cons c cs ih =>
     intro s best r h right hcs hle hb hn
     have hc : cs₀[s.i]? = some c := by
@@ -239,29 +251,28 @@ theorem scan_spec (hC : L.C.Ok) {g : Nat} {goals : List Nat} (hg : g ∈ goals) 
     have hcs' : cs = cs₀.drop (s.i + 1) := by
       have := congrArg List.tail hcs
       simpa [List.tail_drop] using this
-    have hk : (L.input cs₀).tok s.i = some (L.tok c) := by simp [input, hc]
+    have hk := gives ok hc goals
     have hle' : s.i + 1 ≤ cs₀.length := by
       have := (List.getElem?_eq_some_iff.mp hc).1; omega
     simp only [scan] at h
     split at h
     · rename_i hf
-      exact stop s best r h (fun i t hd => right.stuck hC hg hd fun k hk' => by
-        rw [hk] at hk'; cases hk'; exact ⟨_, hf⟩) hb hn
+      exact stop s best r h (fun i t hd => hd.stuck hg (right.refused hC hk hf)) hb hn
     · rename_i s' hf
       obtain ⟨right', hi⟩ := St.feed_right hC right hk
-        (fun c ks => by simp only [input]; rw [← hcs']) hf
+        (fun c ks => by rw [hcs']; exact check_iff _ _ _ _) hf
       refine ih s' _ r h right' (by rw [hi]; exact hcs') (by omega) ?_ ?_
       · intro m hm
         split at hm
-        · rename_i t ht
+        · rename_i ht
           cases hm
-          exact ⟨⟨right', by rw [hi]; exact hcs', by simp only; omega, t, ht⟩, Nat.le_refl _,
-            fun i t _ h => h⟩
+          exact ⟨⟨right', by rw [hi]; exact hcs', by simp only; omega, St.has_iff.mp ht⟩,
+            Nat.le_refl _, fun i t _ h => h⟩
         · rename_i ht
           obtain ⟨h₁, h₂, h₃⟩ := hb m hm
           refine ⟨h₁, by omega, fun i t hd hi' => ?_⟩
           by_cases e : i = s'.i
-          · subst e; rw [right'.result_complete hg hd] at ht; cases ht
+          · subst e; exact absurd (St.has_iff.mpr ⟨t, right'.result_complete hg hd⟩) ht
           · exact h₃ i t hd (by omega)
       · intro hm i t hd
         split at hm
@@ -269,23 +280,24 @@ theorem scan_spec (hC : L.C.Ok) {g : Nat} {goals : List Nat} (hg : g ∈ goals) 
         · rename_i ht
           have := hn hm i t hd
           by_cases e : i = s'.i
-          · subst e; rw [right'.result_complete hg hd] at ht; cases ht
+          · subst e; exact absurd (St.has_iff.mpr ⟨t, right'.result_complete hg hd⟩) ht
           · omega
     · cases h
     · cases h
 
 /-- `longest` finds the longest match of `g`, or that there is none, and the state of a match
 answers for every goal. -/
-theorem longest_spec (hC : L.C.Ok) {g : Nat} {others : List Nat} {cs : List Ch} {r : Option Match}
+theorem longest_spec (ok : L.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} {r : Option Match}
     (h : L.longest g others cs = .ok r) :
     (∀ m, r = some m → m.Right L g (g :: others) cs ∧
       ∀ i t, Der L.C (L.input cs) g 0 i t → i ≤ m.st.i) ∧
     (r = none → ∀ i t, ¬ Der L.C (L.input cs) g 0 i t) := by
+  have hC : L.C.Ok := (compile_spec ok.compiled).ok
   simp only [longest] at h
   split at h
   · rename_i s hs
-    obtain ⟨right, hi⟩ := St.init_right (I := L.input cs) hC (fun c ks => by simp [input]) hs
-    refine scan_spec hC List.mem_cons_self cs s none r h right (by simp [hi]) (by omega)
+    obtain ⟨right, hi⟩ := St.init_right (I := L.input cs) hC (fun c ks => check_iff cs 0 c ks) hs
+    refine scan_spec ok List.mem_cons_self cs s none r h right (by simp [hi]) (by omega)
       (fun m hm => by cases hm) (fun _ i t hd => ?_)
     have := Engine.Der.lt hC hd; omega
   · cases h

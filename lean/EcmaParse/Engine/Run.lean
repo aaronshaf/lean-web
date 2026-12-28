@@ -35,7 +35,7 @@ deriving Repr, Inhabited
 structure Done where
   org  : Nat
   nt   : Nat
-  tree : Raw
+  tree : Kid
 deriving Repr
 
 /-- The items at the current boundary, by what they are about to match. -/
@@ -47,7 +47,7 @@ deriving Repr, Inhabited
 namespace Engine
 
 /-- The items of a list that stand before the nonterminal `A`, gone past it, in front of `acc`. -/
-def pastN (A : Nat) (t : Raw) : List Thread → List Thread → List Thread
+def pastN (A : Nat) (t : Kid) : List Thread → List Thread → List Thread
   | [], acc => acc
   | θ :: θs, acc =>
     match θ.rest with
@@ -55,7 +55,7 @@ def pastN (A : Nat) (t : Raw) : List Thread → List Thread → List Thread
     | _ => pastN A t θs acc
 
 /-- The items of a list that stand before the terminal `a`, gone past it, in front of `acc`. -/
-def pastT (a : Nat) (t : Raw) : List Thread → List Thread → List Thread
+def pastT (a : Nat) (t : Kid) : List Thread → List Thread → List Thread
   | [], acc => acc
   | θ :: θs, acc =>
     match θ.rest with
@@ -64,7 +64,7 @@ def pastT (a : Nat) (t : Raw) : List Thread → List Thread → List Thread
 
 /-- The productions of a list that are predicted at boundary `org`, gone past their first symbol,
 in front of `acc`. -/
-def pastFirst (mask org : Nat) (t : Raw) : List Prod → List Thread → List Thread
+def pastFirst (mask org : Nat) (t : Kid) : List Prod → List Thread → List Thread
   | [], acc => acc
   | q :: qs, acc =>
     pastFirst mask org t qs
@@ -82,7 +82,7 @@ def startInto (θ : Thread) : List Prod → List Thread → List Thread
   | q :: qs, acc => startInto θ qs (θ.into q :: acc)
 
 /-- The items that go on when `t`, an instance of `A` begun at boundary `org`, is complete. -/
-def returns (C : CG) (cols : Tab Col) (org A : Nat) (t : Raw) (acc : List Thread) : List Thread :=
+def returns (C : CG) (cols : Tab Col) (org A : Nat) (t : Kid) (acc : List Thread) : List Thread :=
   match cols.get? org with
   | none => acc
   | some c => pastN A t c.wait (pastFirst c.mask org t (C.startsN A) acc)
@@ -94,7 +94,7 @@ def isDone (org A : Nat) : List Done → Bool
 
 /-- Work off the items `todo` at boundary `i`: file each, and add what follows from it without
 reading more input. `cols` are the earlier boundaries and `zw` answers the checks at this one. -/
-def close (C : CG) (cols : Tab Col) (zw : Nat → List Raw → Bool) (i : Nat) :
+def close (C : CG) (cols : Tab Col) (zw : Nat → List Kid → Bool) (i : Nat) :
     Nat → List Thread → Cur → Res Cur
   | 0, _, _ => .limit
   | _ + 1, [], s => .ok s
@@ -106,7 +106,7 @@ def close (C : CG) (cols : Tab Col) (zw : Nat → List Raw → Bool) (i : Nat) :
         close C cols zw i f (returns C cols θ.org θ.nt θ.tree todo)
           { s with done := ⟨θ.org, θ.nt, θ.tree⟩ :: s.done }
     | .t _ :: _ => close C cols zw i f todo { s with scan := θ :: s.scan }
-    | .e r :: rest => close C cols zw i f (θ.step rest r :: todo) s
+    | .e r :: rest => close C cols zw i f (θ.step rest (.raw r) :: todo) s
     | .z c :: rest =>
       close C cols zw i f (if zw c θ.kids then θ.skip rest :: todo else todo) s
     | .n A :: rest =>
@@ -118,7 +118,8 @@ def close (C : CG) (cols : Tab Col) (zw : Nat → List Raw → Bool) (i : Nat) :
 /-- The items that go past an input element. -/
 def shift (C : CG) (i : Nat) (s : Cur) : List (Nat × Raw) → List Thread
   | [] => []
-  | (a, t) :: ts => pastT a t s.scan (pastFirst s.mask i t (C.startsT a) (shift C i s ts))
+  | (a, t) :: ts =>
+    pastT a (.raw t) s.scan (pastFirst s.mask i (.raw t) (C.startsT a) (shift C i s ts))
 
 /-- Fuel for one boundary. -/
 def fuel : Nat := 2 ^ 30
@@ -143,7 +144,7 @@ def goals (C : CG) : List Nat → List Thread × Nat
     (start r.2 0 (C.specOf A) r.1, r.2 ||| C.preOf A)
 
 /-- Begin a parse of any of the nonterminals `As`. -/
-def init (C : CG) (As : List Nat) (zw : Nat → List Raw → Bool) : Res St :=
+def init (C : CG) (As : List Nat) (zw : Nat → List Kid → Bool) : Res St :=
   let r := goals C As
   match close C .nil zw 0 fuel r.1 { mask := r.2, wait := [], scan := [], done := [] } with
   | .ok cur => .ok { i := 0, cols := .nil, cur }
@@ -152,7 +153,7 @@ def init (C : CG) (As : List Nat) (zw : Nat → List Raw → Bool) : Res St :=
 
 /-- Read one input element. `none`: no production allows it here. `zw` answers the checks at the
 boundary after it. -/
-def feed (C : CG) (s : St) (k : Tok) (zw : Nat → List Raw → Bool) : Option (Res St) :=
+def feed (C : CG) (s : St) (k : Tok) (zw : Nat → List Kid → Bool) : Option (Res St) :=
   match shift C s.i s.cur k.terms with
   | [] => none
   | θ :: θs =>
@@ -166,19 +167,22 @@ def feed (C : CG) (s : St) (k : Tok) (zw : Nat → List Raw → Bool) : Option (
 
 /-- Read a sequence of input elements. `none`: one of them is not allowed. `zw` answers the checks
 at each boundary. -/
-def feedAll (C : CG) (zw : Nat → Nat → List Raw → Bool) : List Tok → St → Option (Res St)
+def feedAll (C : CG) (zw : Nat → Nat → List Kid → Bool) : List Tok → St → Option (Res St)
   | [], s => some (.ok s)
   | k :: ks, s =>
     match feed C s k (zw (s.i + 1)) with
     | some (.ok s') => feedAll C zw ks s'
     | r => r
 
+/-- Is there an instance of `A` over all the input so far? -/
+def has (s : St) (A : Nat) : Bool := isDone 0 A s.cur.done
+
 /-- The tree of an instance of `A` over all the input so far. -/
 def result (s : St) (A : Nat) : Option Raw := find s.cur.done
 where
   find : List Done → Option Raw
     | [] => none
-    | d :: ds => if Nat.beq d.org 0 && Nat.beq A d.nt then some d.tree else find ds
+    | d :: ds => if Nat.beq d.org 0 && Nat.beq A d.nt then some d.tree.full else find ds
 
 /-- May the terminal `a` come next? -/
 def permits (C : CG) (s : St) (a : Nat) : Bool :=

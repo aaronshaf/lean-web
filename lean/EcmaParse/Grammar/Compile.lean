@@ -36,7 +36,7 @@ structure Tables where
   /-- What a terminal stands for. -/
   elems : List Elem
   /-- What a check stands for. -/
-  checks : Tab Check
+  checks : List Check
   /-- Runs of code points; the number of the first is `textBase`. -/
   texts : List (List Nat)
   /-- The tree of an instance that matches nothing, for the instances that can. -/
@@ -109,7 +109,7 @@ def checkId (X : Tables) (c : Check) : Option Nat :=
   match X.checkIds.find? c.key with
   | none => none
   | some a =>
-    match X.checks.get? a with
+    match X.checks[a]? with
     | none => none
     | some c' => if c' = c then some a else none
 

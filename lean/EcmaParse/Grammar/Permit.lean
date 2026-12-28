@@ -10,7 +10,7 @@ standard permits what it stands for.
 namespace EcmaParse
 open Ecma Ecma.Notation
 
-variable {G : Prods} {lv : Level} {X : Tables} {C : CG} {R : Reading} {I : Input}
+variable {G : Prods} {lv : Level} {X : Tables} {C : CG} {R : Reading}
 
 theorem expandPart_ne {env : Name → Bool} : ∀ {p : Part} {xs : List Sym},
     expandPart G X env p = some xs → xs ≠ [] := by
@@ -43,18 +43,18 @@ theorem expand_ne {env : Name → Bool} : ∀ {ps : List Part} {rhss : List (Lis
 
 /-- Where the grammar is inside an alternative, the compiled grammar is inside each way of deciding
 the rest of it. -/
-theorem Inside.open (hC : Compiled G lv X C) (hA : Agrees X R I) {nt : Name} {mask A : Nat}
+theorem Inside.open (hC : Compiled G lv X C) {nt : Name} {mask A : Nat}
     (hi : X.instId nt mask = some A) {i : Nat} {env : Name → Bool} {ps : List Part}
     {ks : List Raw} (h : Inside G lv R nt mask i env ps ks) :
     ∃ rhss, expand G X env ps = some rhss ∧
-      ∀ rhs ∈ rhss, rhs.any Sym.eats = true → ∃ q, Open C I [A] i q rhs ks := by
+      ∀ rhs ∈ rhss, rhs.any Sym.eats = true → ∃ q, Open C (X.input R) [A] i q rhs ks := by
   -- the alternatives of an instance that is a goal or comes next
   have alt : ∀ {B : Nat} {nt : Name} {mask : Nat} {p : Production} {a : Alternative}
       {qs : List Part} {i : Nat}, X.insts.get? B = some (nt, mask) → B < X.size →
       G.find? nt = some p → a ∈ p.alternatives → readAlternative G lv p mask a = some qs →
-      (∀ q ∈ C.prodsOf B, Open C I [A] i q q.rhs []) →
+      (∀ q ∈ C.prodsOf B, Open C (X.input R) [A] i q q.rhs []) →
       ∃ rhss, expand G X (isSet p.params mask) qs = some rhss ∧
-        ∀ rhs ∈ rhss, rhs.any Sym.eats = true → ∃ q, Open C I [A] i q rhs [] := by
+        ∀ rhs ∈ rhss, rhs.any Sym.eats = true → ∃ q, Open C (X.input R) [A] i q rhs [] := by
     intro B nt mask p a qs i hB hlt hG ha hq ho
     obtain ⟨nt', mask', p', ok⟩ := hC.inst B hlt
     have := ok.inst; rw [hB] at this; cases this
@@ -105,7 +105,7 @@ theorem Inside.open (hC : Compiled G lv X C) (hA : Agrees X R I) {nt : Name} {ma
     · rename_i xs ys hxs hys
       cases hx
       refine ⟨ys, hys, fun rhs hr hb => ?_⟩
-      obtain ⟨rhs₁, hm, hd⟩ := parts_ders hC hA hp _ (by simp only [expand, hxs]; rfl)
+      obtain ⟨rhs₁, hm, hd⟩ := parts_ders hC hp _ (by simp only [expand, hxs]; rfl)
       simp only [List.map_cons, List.map_nil, List.mem_flatMap, List.mem_singleton] at hm
       obtain ⟨x, hx, rfl⟩ := hm
       obtain ⟨q, hq⟩ := ho (x :: rhs)
@@ -113,7 +113,7 @@ theorem Inside.open (hC : Compiled G lv X C) (hA : Agrees X R I) {nt : Name} {ma
         (by simp only [List.any_cons, hb, Bool.or_true])
       refine ⟨q, ?_⟩
       cases hd with
-      | t hk ht hd => cases hd; exact .t hq hk ht
+      | t hk hd => cases hd; exact .t hq hk
       | n hq' hd₁ hd => cases hd; exact .n hq ⟨_, hq', _, hd₁, rfl⟩
       | z hz hd => cases hd; exact .z hq hz
       | e hd => cases hd; exact .e hq
@@ -122,9 +122,9 @@ theorem Inside.open (hC : Compiled G lv X C) (hA : Agrees X R I) {nt : Name} {ma
 /-- Where the compiled grammar is inside a production, the grammar is inside an alternative of which
 it is one way of deciding the rest. `X` has no runs of code points: the grammar's terminals are
 tokens. -/
-theorem Open.inside (hC : Compiled G lv X C) (hA : Agrees X R I) (ht : X.texts = []) {nt : Name}
+theorem Open.inside (hC : Compiled G lv X C) (ht : X.texts = []) {nt : Name}
     {mask A : Nat} (hi : X.instId nt mask = some A) {i : Nat} {q : Prod} {rest : List Sym}
-    {ks : List Raw} (h : Open C I [A] i q rest ks) :
+    {ks : List Raw} (h : Open C (X.input R) [A] i q rest ks) :
     ∃ env ps rhss, Inside G lv R nt mask i env ps ks ∧ expand G X env ps = some rhss ∧
       rest ∈ rhss := by
   -- the first symbol is one way of deciding the first part
@@ -148,14 +148,14 @@ theorem Open.inside (hC : Compiled G lv X C) (hA : Agrees X R I) (ht : X.texts =
       · cases hx
   -- going past the first symbol goes past the first part
   have past : ∀ {x : Sym} {rest : List Sym} {j m : Nat} {ks ks₁ : List Raw},
-      First G lv X C R I j ks x m ks₁ →
+      First G lv X C R j ks x m ks₁ →
       (∃ env ps rhss, Inside G lv R nt mask j env ps ks ∧ expand G X env ps = some rhss ∧
         x :: rest ∈ rhss) →
       ∃ env ps rhss, Inside G lv R nt mask m env ps ks₁ ∧ expand G X env ps = some rhss ∧
         rest ∈ rhss := by
     intro x rest j m ks ks₁ hf h
     obtain ⟨env, p, ps, xs, ys, h, hxs, hx, hys, hr⟩ := first h
-    refine ⟨env, ps, ys, .step h (hf.part hC hA (rhs := []) (fun h => ?_) hxs hx ⟨[[]], rfl, by simp⟩),
+    refine ⟨env, ps, ys, .step h (hf.part hC (rhs := []) (fun h => ?_) hxs hx ⟨[[]], rfl, by simp⟩),
       hys, hr⟩
     obtain ⟨rhss, he, hm⟩ := h
     rename_i ps'
@@ -217,21 +217,68 @@ theorem Open.inside (hC : Compiled G lv X C) (hA : Agrees X R I) (ht : X.texts =
     | check c =>
       simp only [expandPart, Option.map_eq_some_iff] at hxs
       obtain ⟨_, _, rfl⟩ := hxs; simp at hx
-  | t _ hk hm ih => exact past (.t hk hm) ih
+  | t _ hk ih => exact past (.t hk) ih
   | n _ hd ih =>
     obtain ⟨q', hq', ks', hd, rfl⟩ := hd
-    exact past (.n hq' hd (ders_parts hC hA hd)) ih
+    exact past (.n hq' hd (ders_parts hC hd)) ih
   | z _ hz ih => exact past (.z hz) ih
   | e _ ih => exact past .e ih
 
+/-- What stands for a terminal that may come next in the compiled grammar is permitted. -/
+theorem Permits.permitted (hC : Compiled G lv X C) (ht : X.texts = []) {nt : Name} {mask A : Nat}
+    (hi : X.instId nt mask = some A) {i a : Nat} {e : Elem}
+    (h : Permits C (X.input R) [A] i a) (ha : X.elems[a]? = some e) :
+    Permitted G lv R nt mask i e := by
+  obtain ⟨q, rest, ks, h⟩ := h
+  obtain ⟨env, ps, rhss, hin, hx, hm⟩ := h.inside hC ht hi
+  cases ps with
+  | nil => cases hx; simp at hm
+  | cons p ps =>
+    simp only [expand] at hx
+    split at hx
+    · rename_i xs ys hxs hys
+      cases hx
+      simp only [List.mem_flatMap, List.mem_map] at hm
+      obtain ⟨x', hx', rest', hr, he⟩ := hm
+      cases he
+      clear hys hr
+      induction p generalizing xs with
+      | elem e' =>
+        simp only [expandPart, Option.map_eq_some_iff] at hxs
+        obtain ⟨b, hb, rfl⟩ := hxs
+        have : a = b := by simpa using hx'
+        subst this
+        have h₂ := Tables.elemId_some hb
+        rw [ha] at h₂; cases h₂
+        exact ⟨env, ps, ks, hin⟩
+      | opt p ih =>
+        simp only [expandPart, Option.map_eq_some_iff] at hxs
+        obtain ⟨xs', hxs, rfl⟩ := hxs
+        exact ih hin.opt xs' hxs (by simpa using hx')
+      | text cs =>
+        simp only [expandPart, Option.map_eq_some_iff] at hxs
+        obtain ⟨_, _, rfl⟩ := hxs; simp at hx'
+      | check c =>
+        simp only [expandPart, Option.map_eq_some_iff] at hxs
+        obtain ⟨_, _, rfl⟩ := hxs; simp at hx'
+      | inst nt' args =>
+        simp only [expandPart] at hxs
+        split at hxs
+        · cases hxs
+        · split at hxs
+          · cases hxs
+          · split at hxs <;> cases hxs <;> simp at hx'
+    · cases hx
+
 /-- A terminal may come next in the compiled grammar exactly when the grammar permits what it stands
 for. -/
-theorem permitted_iff (hC : Compiled G lv X C) (hA : Agrees X R I) (ht : X.texts = []) {nt : Name}
+theorem permitted_iff (hC : Compiled G lv X C) (ht : X.texts = []) {nt : Name}
     {mask A : Nat} (hi : X.instId nt mask = some A) {i : Nat} {e : Elem} :
-    Permitted G lv R nt mask i e ↔ ∃ a, X.elemId e = some a ∧ Permits C I [A] i a := by
+    Permitted G lv R nt mask i e ↔
+      ∃ a, X.elems[a]? = some e ∧ Permits C (X.input R) [A] i a := by
   constructor
   · rintro ⟨env, ps, ks, h⟩
-    obtain ⟨rhss, hx, ho⟩ := h.open hC hA hi
+    obtain ⟨rhss, hx, ho⟩ := h.open hC hi
     simp only [expand] at hx
     split at hx
     · rename_i xs ys hxs hys
@@ -240,48 +287,8 @@ theorem permitted_iff (hC : Compiled G lv X C) (hA : Agrees X R I) (ht : X.texts
       obtain ⟨a, ha, rfl⟩ := hxs
       obtain ⟨rhs, hr⟩ := expand_ne hys
       obtain ⟨q, hq⟩ := ho (.t a :: rhs) (by simpa using hr) (by simp [Sym.eats])
-      exact ⟨a, ha, q, rhs, ks, hq⟩
+      exact ⟨a, Tables.elemId_some ha, q, rhs, ks, hq⟩
     · cases hx
-  · rintro ⟨a, ha, q, rest, ks, h⟩
-    obtain ⟨env, ps, rhss, hin, hx, hm⟩ := h.inside hC hA ht hi
-    cases ps with
-    | nil => cases hx; simp at hm
-    | cons p ps =>
-      simp only [expand] at hx
-      split at hx
-      · rename_i xs ys hxs hys
-        cases hx
-        simp only [List.mem_flatMap, List.mem_map] at hm
-        obtain ⟨x', hx', rest', hr, he⟩ := hm
-        cases he
-        clear hys hr
-        induction p generalizing xs with
-        | elem e' =>
-          simp only [expandPart, Option.map_eq_some_iff] at hxs
-          obtain ⟨b, hb, rfl⟩ := hxs
-          have : a = b := by simpa using hx'
-          subst this
-          have h₁ := Tables.elemId_some ha
-          have h₂ := Tables.elemId_some hb
-          rw [h₁] at h₂; cases h₂
-          exact ⟨env, ps, ks, hin⟩
-        | opt p ih =>
-          simp only [expandPart, Option.map_eq_some_iff] at hxs
-          obtain ⟨xs', hxs, rfl⟩ := hxs
-          exact ih hin.opt xs' hxs (by simpa using hx')
-        | text cs =>
-          simp only [expandPart, Option.map_eq_some_iff] at hxs
-          obtain ⟨_, _, rfl⟩ := hxs; simp at hx'
-        | check c =>
-          simp only [expandPart, Option.map_eq_some_iff] at hxs
-          obtain ⟨_, _, rfl⟩ := hxs; simp at hx'
-        | inst nt' args =>
-          simp only [expandPart] at hxs
-          split at hxs
-          · cases hxs
-          · split at hxs
-            · cases hxs
-            · split at hxs <;> cases hxs <;> simp at hx'
-      · cases hx
+  · rintro ⟨a, ha, h⟩; exact h.permitted hC ht hi ha
 
 end EcmaParse

@@ -11,12 +11,11 @@ except the one that matches nothing, which is in `X.empties`.
 namespace EcmaParse
 open Ecma Ecma.Notation
 
-/-- The input of the engine answers as the reading of the grammar does, under the numbers of `X`. -/
-structure Agrees (X : Tables) (R : Reading) (I : Input) : Prop where
-  elem : ∀ j a r, (∃ k, I.tok j = some k ∧ (a, r) ∈ k.terms) ↔
-    ∃ e, X.elems[a]? = some e ∧ R.elem j e r
-  check : ∀ j c ks, I.zw j c ks = true ↔
-    ∃ k, X.checks.get? c = some k ∧ R.holds j k ks
+/-- The input of the engine that answers as a reading of the grammar does, under the numbers of
+`X`. -/
+def Tables.input (X : Tables) (R : Reading) : Input where
+  term j a r := ∃ e, X.elems[a]? = some e ∧ R.elem j e r
+  zw j c ks := ∃ k, X.checks[c]? = some k ∧ R.holds j k ks
 
 mutual
 theorem Raw.eq_of_same : ∀ (a b : Raw), a.same b = true → a = b
@@ -54,7 +53,7 @@ theorem elemId_some {e : Elem} {a : Nat} (h : X.elemId e = some a) : X.elems[a]?
       · cases h
 
 theorem checkId_some {c : Check} {a : Nat} (h : X.checkId c = some a) :
-    X.checks.get? a = some c := by
+    X.checks[a]? = some c := by
   simp only [checkId] at h
   split at h
   · cases h
@@ -380,11 +379,11 @@ theorem compile_spec {C : CG} (h : compile G lv X = some C) : Compiled G lv X C 
   · cases h
 
 section correct
-variable {C : CG} {R : Reading} {I : Input}
+variable {C : CG} {R : Reading}
 
-theorem readsText_ders (hA : Agrees X R I) : ∀ {cs : List Nat} {as : List Nat},
+theorem readsText_ders : ∀ {cs : List Nat} {as : List Nat},
     allSome (fun c => X.elemId (.char c)) cs = some as → ∀ {j i : Nat} {ks ks' : List Raw},
-    Ders C I (as.map .t) j i ks ks' ↔
+    Ders C (X.input R) (as.map .t) j i ks ks' ↔
       ∃ rs, ReadsText R cs j rs ∧ i = j + cs.length ∧ ks' = rs.reverse ++ ks := by
   intro cs
   induction cs with
@@ -404,16 +403,15 @@ theorem readsText_ders (hA : Agrees X R I) : ∀ {cs : List Nat} {as : List Nat}
       constructor
       · intro h
         cases h with
-        | t hk hm h =>
-          obtain ⟨e, he, hr⟩ := (hA.elem _ _ _).mp ⟨_, hk, hm⟩
+        | t hk h =>
+          obtain ⟨e, he, hr⟩ := hk
           rw [ha] at he; cases he
           obtain ⟨rs, h₁, h₂, h₃⟩ := (ih has).mp h
           refine ⟨_, ⟨_, rs, hr, h₁, rfl⟩, ?_, ?_⟩
           · simp only [List.length_cons]; omega
           · rw [h₃]; simp
       · rintro ⟨_, ⟨r, rs, hr, h, rfl⟩, rfl, rfl⟩
-        obtain ⟨k, hk, hm⟩ := (hA.elem j a r).mpr ⟨_, ha, hr⟩
-        refine .t hk hm ((ih has).mpr ⟨rs, h, ?_, ?_⟩)
+        refine .t ⟨_, ha, hr⟩ ((ih has).mpr ⟨rs, h, ?_, ?_⟩)
         · simp only [List.length_cons]; omega
         · simp
     · cases h
@@ -529,7 +527,7 @@ theorem empties_sound (hC : Compiled G lv X C) : ∀ (n : Nat) (t : Raw), sizeOf
       · cases hx
 
 theorem ders_no_eats : ∀ {rhs : List Sym} {j i : Nat} {ks ks' ks₀ : List Raw},
-    Ders C I rhs j i ks ks' → emptyKids rhs ks = some ks₀ → i = j ∧ ks' = ks₀ := by
+    Ders C (X.input R) rhs j i ks ks' → emptyKids rhs ks = some ks₀ → i = j ∧ ks' = ks₀ := by
   intro rhs j i ks ks' ks₀ h
   induction h with
   | nil => intro h; cases h; exact ⟨rfl, rfl⟩
@@ -537,9 +535,9 @@ theorem ders_no_eats : ∀ {rhs : List Sym} {j i : Nat} {ks ks' ks₀ : List Raw
   | _ => intro h; simp [emptyKids] at h
 
 /-- What the grammar derives, the compiled grammar derives. -/
-theorem parts_ders (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → Bool}
+theorem parts_ders (hC : Compiled G lv X C) {env : Name → Bool}
     {ps : List Part} {j i : Nat} {ks ks' : List Raw} (h : Parts G lv R env ps j i ks ks') :
-    ∀ rhss, expand G X env ps = some rhss → ∃ rhs ∈ rhss, Ders C I rhs j i ks ks' := by
+    ∀ rhss, expand G X env ps = some rhss → ∃ rhs ∈ rhss, Ders C (X.input R) rhs j i ks ks' := by
   induction h with
   | nil => intro rhss h; cases h; exact ⟨[], by simp, .nil⟩
   | elem hr _ ih =>
@@ -551,8 +549,7 @@ theorem parts_ders (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → 
       simp only [expandPart, Option.map_eq_some_iff] at hx
       obtain ⟨a, ha, rfl⟩ := hx
       obtain ⟨rhs, hm, hd⟩ := ih ys hy
-      obtain ⟨k, hk, ht⟩ := (hA.elem _ a _).mpr ⟨_, Tables.elemId_some ha, hr⟩
-      exact ⟨.t a :: rhs, by simpa using hm, .t hk ht hd⟩
+      exact ⟨.t a :: rhs, by simpa using hm, .t ⟨_, Tables.elemId_some ha, hr⟩ hd⟩
     · cases h
   | @text env cs ps j i rs ks ks' hr _ ih =>
     intro rhss h
@@ -565,8 +562,8 @@ theorem parts_ders (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → 
       obtain ⟨k, rfl, hk⟩ := Tables.textId_go ha
       obtain ⟨as, has, hq⟩ := hC.text k cs hk
       obtain ⟨rhs, hm, hd⟩ := ih ys hy
-      have hd₁ : Ders C I (as.map .t) j (j + cs.length) [] rs.reverse :=
-        (readsText_ders hA has).mpr ⟨rs, hr, rfl, by simp⟩
+      have hd₁ : Ders C (X.input R) (as.map .t) j (j + cs.length) [] rs.reverse :=
+        (readsText_ders has).mpr ⟨rs, hr, rfl, by simp⟩
       refine ⟨.n (X.size + k) :: rhs, by simpa using hm, .n ((hq _).mpr rfl) hd₁ ?_⟩
       rw [List.reverse_reverse]; exact hd
     · cases h
@@ -614,7 +611,7 @@ theorem parts_ders (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → 
       obtain ⟨k, hk, rfl⟩ := hx
       obtain ⟨rhs, hm, hd⟩ := ih ys hy
       exact ⟨.z k :: rhs, by simpa using hm,
-        .z ((hA.check _ _ _).mpr ⟨_, Tables.checkId_some hk, hc⟩) hd⟩
+        .z ⟨_, Tables.checkId_some hk, hc⟩ hd⟩
     · cases h
   | absent _ ih =>
     intro rhss h
@@ -645,19 +642,19 @@ theorem parts_ders (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → 
 
 /-- What matching the first symbol `x` of a right-hand side does: from boundary `j` with children
 `ks` to `m` with `ks₁`. An instance comes with what its body stands for. -/
-inductive First (G : Prods) (lv : Level) (X : Tables) (C : CG) (R : Reading) (I : Input) (j : Nat)
+inductive First (G : Prods) (lv : Level) (X : Tables) (C : CG) (R : Reading) (j : Nat)
     (ks : List Raw) : Sym → Nat → List Raw → Prop where
-  | t {a r k} : I.tok j = some k → (a, r) ∈ k.terms → First G lv X C R I j ks (.t a) (j + 1) (r :: ks)
-  | n {A q m ks₁} : q ∈ C.prodsOf A → Ders C I q.rhs j m [] ks₁ →
+  | t {a r} : (X.input R).term j a r → First G lv X C R j ks (.t a) (j + 1) (r :: ks)
+  | n {A q m ks₁} : q ∈ C.prodsOf A → Ders C (X.input R) q.rhs j m [] ks₁ →
       (∀ {env : Name → Bool} {ps : List Part},
         (∃ rhss, expand G X env ps = some rhss ∧ q.rhs ∈ rhss) → Parts G lv R env ps j m [] ks₁) →
-      First G lv X C R I j ks (.n A) m (.node q.alt q.args ks₁.reverse :: ks)
-  | z {c} : I.zw j c ks = true → First G lv X C R I j ks (.z c) j ks
-  | e {r} : First G lv X C R I j ks (.e r) j (r :: ks)
+      First G lv X C R j ks (.n A) m (.node q.alt q.args ks₁.reverse :: ks)
+  | z {c} : (X.input R).zw j c ks → First G lv X C R j ks (.z c) j ks
+  | e {r} : First G lv X C R j ks (.e r) j (r :: ks)
 
 /-- A symbol of the compiled grammar stands for a part. -/
-theorem First.part (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → Bool} {x : Sym}
-    {rhs : List Sym} {j m i : Nat} {ks ks₁ ks' : List Raw} (h : First G lv X C R I j ks x m ks₁)
+theorem First.part (hC : Compiled G lv X C) {env : Name → Bool} {x : Sym}
+    {rhs : List Sym} {j m i : Nat} {ks ks₁ ks' : List Raw} (h : First G lv X C R j ks x m ks₁)
     (rest : ∀ {ps : List Part}, (∃ rhss, expand G X env ps = some rhss ∧ rhs ∈ rhss) →
       Parts G lv R env ps m i ks₁ ks') :
     ∀ {p : Part} {xs : List Sym} {ps : List Part}, expandPart G X env p = some xs → x ∈ xs →
@@ -672,8 +669,8 @@ theorem First.part (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → 
     have : x = .t a := by simpa using hm
     subst this
     cases h with
-    | t hk ht =>
-      obtain ⟨e', he, hr'⟩ := (hA.elem _ _ _).mp ⟨_, hk, ht⟩
+    | t hk =>
+      obtain ⟨e', he, hr'⟩ := hk
       rw [Tables.elemId_some ha] at he; cases he
       exact .elem hr' (rest hr)
   | text cs =>
@@ -688,7 +685,7 @@ theorem First.part (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → 
     | n hq' hd₁ _ =>
       have := (hq _).mp hq'
       subst this
-      obtain ⟨rs, h₁, rfl, rfl⟩ := (readsText_ders hA has).mp hd₁
+      obtain ⟨rs, h₁, rfl, rfl⟩ := (readsText_ders has).mp hd₁
       refine .text h₁ ?_
       have := rest hr
       simpa [textTree] using this
@@ -700,7 +697,7 @@ theorem First.part (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → 
     subst this
     cases h with
     | z hz =>
-      obtain ⟨c', hc, hh⟩ := (hA.check _ _ _).mp hz
+      obtain ⟨c', hc, hh⟩ := hz
       rw [Tables.checkId_some hk] at hc; cases hc
       exact .check hh (rest hr)
   | opt p ih =>
@@ -744,13 +741,13 @@ theorem First.part (hC : Compiled G lv X C) (hA : Agrees X R I) {env : Name → 
               hC hx' hm (rest hr)
 
 /-- What the compiled grammar derives, the grammar derives. -/
-theorem ders_parts (hC : Compiled G lv X C) (hA : Agrees X R I) {rhs : List Sym}
-    {j i : Nat} {ks ks' : List Raw} (h : Ders C I rhs j i ks ks') :
+theorem ders_parts (hC : Compiled G lv X C) {rhs : List Sym}
+    {j i : Nat} {ks ks' : List Raw} (h : Ders C (X.input R) rhs j i ks ks') :
     ∀ {env : Name → Bool} {ps : List Part}, (∃ rhss, expand G X env ps = some rhss ∧ rhs ∈ rhss) →
       Parts G lv R env ps j i ks ks' := by
   -- the part that the first symbol stands for, once it is known what the rest stands for
   have cons : ∀ {x : Sym} {rhs : List Sym} {env : Name → Bool} {ps : List Part} {j m i : Nat}
-      {ks ks₁ ks' : List Raw}, First G lv X C R I j ks x m ks₁ →
+      {ks ks₁ ks' : List Raw}, First G lv X C R j ks x m ks₁ →
       (∀ {ps : List Part}, (∃ rhss, expand G X env ps = some rhss ∧ rhs ∈ rhss) →
         Parts G lv R env ps m i ks₁ ks') →
       (∃ rhss, expand G X env ps = some rhss ∧ x :: rhs ∈ rhss) → Parts G lv R env ps j i ks ks' := by
@@ -765,7 +762,7 @@ theorem ders_parts (hC : Compiled G lv X C) (hA : Agrees X R I) {rhs : List Sym}
         simp only [List.mem_flatMap, List.mem_map] at hm
         obtain ⟨x', hx', rhs', hr', he⟩ := hm
         cases he
-        exact hf.part hC hA rest hx hx' ⟨ys, hy, hr'⟩
+        exact hf.part hC rest hx hx' ⟨ys, hy, hr'⟩
       · cases h
   induction h with
   | nil =>
@@ -777,17 +774,17 @@ theorem ders_parts (hC : Compiled G lv X C) (hA : Agrees X R I) {rhs : List Sym}
       split at h
       · cases h; simp at hm
       · cases h
-  | t hk ht _ ih => intro env ps h; exact cons (.t hk ht) ih h
+  | t hk _ ih => intro env ps h; exact cons (.t hk) ih h
   | n hq hd₁ _ ih₁ ih₂ => intro env ps h; exact cons (.n hq hd₁ ih₁) ih₂ h
   | z hz _ ih => intro env ps h; exact cons (.z hz) ih h
   | e _ ih => intro env ps h; exact cons .e ih h
 
 /-- The compiled grammar derives what the grammar derives: the instance number `A` over at least one
 input element, and `X.empties` over none. -/
-theorem compile_correct (h : compile G lv X = some C) (hA : Agrees X R I) {nt : Name}
+theorem compile_correct (h : compile G lv X = some C) {nt : Name}
     {mask A : Nat} (hi : X.instId nt mask = some A) {j i : Nat} {t : Raw} :
     Derives G lv R nt mask j i t ↔
-      Der C I A j i t ∨ (j = i ∧ X.empties.get? A = some t) := by
+      Der C (X.input R) A j i t ∨ (j = i ∧ X.empties.get? A = some t) := by
   have hC := compile_spec h
   obtain ⟨hi, hlt⟩ := Tables.instId_some hi
   obtain ⟨nt', mask', p, ok⟩ := hC.inst A hlt
@@ -798,7 +795,7 @@ theorem compile_correct (h : compile G lv X = some C) (hA : Agrees X R I) {nt : 
     rcases ok.all a ha with hn | ⟨qs', rhss, hq', hx, he, hz⟩
     · rw [hq] at hn; cases hn
     · rw [hq] at hq'; cases hq'
-      obtain ⟨rhs, hm, hd⟩ := parts_ders hC hA hp rhss hx
+      obtain ⟨rhs, hm, hd⟩ := parts_ders hC hp rhss hx
       cases hb : rhs.any Sym.eats with
       | true => exact .inl ⟨_, he rhs hm hb, ks, hd, rfl⟩
       | false =>
@@ -807,7 +804,7 @@ theorem compile_correct (h : compile G lv X = some C) (hA : Agrees X R I) {nt : 
         exact .inr ⟨rfl, ht⟩
   · rintro (⟨q, hq, ks, hd, rfl⟩ | ⟨rfl, ht⟩)
     · obtain ⟨a, ha, qs, rhss, hq', hx, rhs, hr, rfl⟩ := ok.only q hq
-      exact ⟨p, a, qs, ks, ok.prod, ha, hq', ders_parts hC hA hd ⟨rhss, hx, hr⟩, rfl⟩
+      exact ⟨p, a, qs, ks, ok.prod, ha, hq', ders_parts hC hd ⟨rhss, hx, hr⟩, rfl⟩
     · obtain ⟨a, ha, qs, hq, h⟩ := empties_sound hC (sizeOf t) t (Nat.le_refl _) A _ _ _ ht ok
       obtain ⟨ks, hp, rfl⟩ := h j
       exact ⟨p, a, qs, ks, ok.prod, ha, hq, hp, rfl⟩

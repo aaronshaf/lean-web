@@ -67,27 +67,28 @@ def isTail (C : CG) (A : Nat) (rest : List Sym) : Bool := rest.isEmpty && C.tail
 
 end CG
 
-/-- An input element: every terminal it is an instance of, with its tree. -/
+/-- An input element as the engine gets it: terminals it is an instance of, with its trees. -/
 structure Tok where
   terms : List (Nat × Raw)
 deriving Repr, Inhabited
 
-/-- What a grammar is matched against: the elements, and the answer of every check at each
-boundary, given the children matched so far (latest first). -/
+/-- What a grammar is matched against. `term j a t`: the input element after boundary `j` is an
+instance of the terminal `a`, with the tree `t`. `zw i c ks`: the check `c` holds at boundary `i`,
+given the children matched so far (latest first). -/
 structure Input where
-  tok : Nat → Option Tok
-  zw  : Nat → Nat → List Raw → Bool
+  term : Nat → Nat → Raw → Prop
+  zw   : Nat → Nat → List Raw → Prop
 
 /-- `Ders C I rhs j i ks ks'`: with children `ks` matched so far, `rhs` derives the input from
 boundary `j` to boundary `i` and leaves the children `ks'`. Children are latest first. -/
 inductive Ders (C : CG) (I : Input) : List Sym → Nat → Nat → List Raw → List Raw → Prop where
   | nil {i ks} : Ders C I [] i i ks ks
-  | t {a r rest j i ks ks' k} : I.tok j = some k → (a, r) ∈ k.terms →
-      Ders C I rest (j + 1) i (r :: ks) ks' → Ders C I (.t a :: rest) j i ks ks'
+  | t {a r rest j i ks ks'} : I.term j a r → Ders C I rest (j + 1) i (r :: ks) ks' →
+      Ders C I (.t a :: rest) j i ks ks'
   | n {A q rest j m i ks ks' ks₁} : q ∈ C.prodsOf A → Ders C I q.rhs j m [] ks₁ →
       Ders C I rest m i (.node q.alt q.args ks₁.reverse :: ks) ks' →
       Ders C I (.n A :: rest) j i ks ks'
-  | z {c rest j i ks ks'} : I.zw j c ks = true → Ders C I rest j i ks ks' →
+  | z {c rest j i ks ks'} : I.zw j c ks → Ders C I rest j i ks ks' →
       Ders C I (.z c :: rest) j i ks ks'
   | e {r rest j i ks ks'} : Ders C I rest j i (r :: ks) ks' → Ders C I (.e r :: rest) j i ks ks'
 
@@ -104,11 +105,11 @@ inductive Open (C : CG) (I : Input) (goals : List Nat) :
   | goal {A q} : A ∈ goals → q ∈ C.prodsOf A → Open C I goals 0 q q.rhs []
   | pred {i q q' A rest ks} : Open C I goals i q (.n A :: rest) ks → q' ∈ C.prodsOf A →
       Open C I goals i q' q'.rhs []
-  | t {i q a r rest ks k} : Open C I goals i q (.t a :: rest) ks → I.tok i = some k →
-      (a, r) ∈ k.terms → Open C I goals (i + 1) q rest (r :: ks)
+  | t {i q a r rest ks} : Open C I goals i q (.t a :: rest) ks → I.term i a r →
+      Open C I goals (i + 1) q rest (r :: ks)
   | n {j i q A rest ks t} : Open C I goals j q (.n A :: rest) ks → Der C I A j i t →
       Open C I goals i q rest (t :: ks)
-  | z {i q c rest ks} : Open C I goals i q (.z c :: rest) ks → I.zw i c ks = true →
+  | z {i q c rest ks} : Open C I goals i q (.z c :: rest) ks → I.zw i c ks →
       Open C I goals i q rest ks
   | e {i q r rest ks} : Open C I goals i q (.e r :: rest) ks → Open C I goals i q rest (r :: ks)
 

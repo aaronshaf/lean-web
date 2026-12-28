@@ -147,7 +147,7 @@ def discover (G : Prods) (lv : Level) (goals : List (Name × Nat)) : Except (Arr
     .ok {
       insts := .ofList s.insts.toList
       elems := s.elems.toList
-      checks := .ofList s.checks.toList
+      checks := s.checks.toList
       texts := s.texts.toList
       empties := empties.toList.foldl (fun t (i, r) => t.set i r) .nil
       size := n

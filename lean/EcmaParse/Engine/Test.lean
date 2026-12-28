@@ -30,7 +30,7 @@ where
     | r :: rs => shape r ++ shapes rs
 
 def parse (C : Option CG) (goal : Nat) (as : List Nat)
-    (zw : Nat → Nat → List Raw → Bool := fun _ _ _ => true) : Shape :=
+    (zw : Nat → Nat → List Kid → Bool := fun _ _ _ => true) : Shape :=
   match C with
   | none => .noGrammar
   | some C => match St.init C [goal] (zw 0) with
@@ -87,7 +87,7 @@ example : parse (CG.build [⟨0, 0, 0, [.n 0, .n 0]⟩, ⟨0, 1, 0, [.t 7]⟩] 0
 fails and check 1 looks at the last child. -/
 example :
     let C := CG.build [⟨0, 0, 0, [.z 0, .t 1]⟩, ⟨0, 1, 0, [.t 1, .z 1, .t 2]⟩] 0
-    let zw := fun (_ c : Nat) (kids : List Raw) => c == 1 && kids.length == 1
+    let zw := fun (_ c : Nat) (kids : List Kid) => c == 1 && kids.length == 1
     parse C 0 [1] zw = .incomplete ∧ parse C 0 [1, 2] zw = .tree [101, 1, 2, 99] := by
   decide +kernel
 
