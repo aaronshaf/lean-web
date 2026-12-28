@@ -37,6 +37,8 @@ structure Ctx where
   params : List Name
   /-- Whether a returned value is passed to NormalCompletion. -/
   wrap : Bool
+  /-- Whether it has a *this* value and NewTarget: a built-in function, or steps inside one. -/
+  hasThis : Bool
 
 /-- What the lowering of an algorithm collects. -/
 structure St where
@@ -320,6 +322,11 @@ def nameOf : Local → Name
   | .this => n%"this value"
   | .newTarget => n%"NewTarget"
 
+/-- Whether a local is the *this* value or NewTarget. -/
+def ofFunction : Local → Bool
+  | .this | .newTarget => true
+  | _ => false
+
 /-- What a closure takes from the algorithm around it: the aliases it says it captures, and the children and
 other values of that algorithm its steps refer to. -/
 def captured (names : List Name) (body : List Step) : List Local :=
@@ -376,17 +383,34 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     | (p, s) => unwrapInto c .mustBeNormal p s
   | .closure job params captures body, s =>
     let outside := captured captures body
+    -- Steps that are not within a built-in function and refer to the *this* value are the behaviour of one:
+    -- "Let _steps_ be the following series of steps" that CreateBuiltinFunction takes (Web IDL §3.7.6).
+    let isFunction := !c.hasThis && outside.any ofFunction
+    let takesNewTarget := outside.any Local.newTarget.same
+    let outside := match isFunction with
+      | true => outside.filter fun x => !ofFunction x
+      | false => outside
+    let own : List Local := match isFunction with
+      | true => [.this, .newTarget]
+      | false => []
     let id := closureId c.owner (s.closures.length + 1)
     let names := params.map (·.name)
-    let locals := union (union outside (names.map .alias)) (steps body)
+    let locals := union (union (outside ++ own) (names.map .alias)) (steps body)
     -- The steps of a closure are within the algorithm that creates it, so they return Completion Records
-    -- when that algorithm does; those of a Job always do (§9.5).
-    let inner : Ctx := { owner := id, locals, size := locals.length, params := names, wrap := c.wrap || job }
+    -- when that algorithm does; those of a Job always do (§9.5), and so do those of "all built-in functions"
+    -- (§5.2.4.4).
+    let inner : Ctx := {
+      owner := id, locals, size := locals.length, params := names
+      wrap := c.wrap || job || isFunction
+      hasThis := c.hasThis || isFunction }
     match lowerSteps inner body {} with
     | (code, t) =>
       let proc : Proc := {
         id
-        params := outside.map (fun _ => .optional) ++ params.map (·.mode)
+        kind := match isFunction with | true => .builtin | false => .operation
+        -- Steps that ask for NewTarget are a constructor's.
+        isConstructor := isFunction && takesNewTarget
+        params := (outside ++ own).map (fun _ => .optional) ++ params.map (·.mode)
         size := inner.size + t.most
         node := position? .node outside 0
         code := (linesOf code).toArray

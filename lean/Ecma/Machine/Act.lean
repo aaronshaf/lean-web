@@ -73,6 +73,21 @@ def replace (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) :
   | [v, .list r, w] => .ok (M.setElems σ r (replaced v w (M.elems σ r))) cx
   | _ => badArgs σ
 
+/-- The elements with `v` before position `i`; `none` when there are fewer than `i`. -/
+def inserted (v : Value M) : (i : Nat) → List (Value M) → Option (List (Value M))
+  | 0, ws => some (v :: ws)
+  | _ + 1, [] => none
+  | i + 1, w :: ws => match inserted v i ws with
+    | some ws => some (w :: ws)
+    | none => none
+
+def insertAt (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [v, .list r, .math (.int (.ofNat i))] => match inserted v i (M.elems σ r) with
+    | some vs => .ok (M.setElems σ r vs) cx
+    | none => .fail (.stuck n%"List index") σ
+  | _ => badArgs σ
+
 /-! ## Objects (§10.1) -/
 
 /-- An object without internal methods of its own has the ordinary ones (`internalMethodOf`), so there is
@@ -163,6 +178,12 @@ def removeOwnProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : L
   | [k, .obj o] => match k.key? with
     | some k => .ok (M.removeProp σ o k) cx
     | none => badArgs σ
+  | _ => badArgs σ
+
+def setFieldNamed (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.obj o, .enum f, v] => .ok (M.setField σ o f v) cx
+  | [.record r, .enum f, v] => .ok (M.setField σ r f v) cx
   | _ => badArgs σ
 
 /-! ## Environments (§9.1.1) -/
@@ -283,6 +304,7 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .remove => remove
   | .removeFirst => removeFirst
   | .replace => replace
+  | .insertAt => insertAt
   | .setOrdinaryMethods => setOrdinaryMethods
   | .setInternalMethod => setInternalMethod
   | .createDataProperty => createDataProperty
@@ -291,6 +313,7 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .replaceWithData => replaceWithData
   | .setAttributes => setAttributes
   | .removeOwnProperty => removeOwnProperty
+  | .setFieldNamed => setFieldNamed
   | .createMutable => createMutable
   | .createImmutable => createImmutable
   | .setBoundValue => setBoundValue

@@ -40,9 +40,31 @@ structure Env (M : Model) where
   context : List Ref
   agent : Ref
 
-namespace Prim
-
 variable {M : Model}
+
+/-- "The word “is” is used to compare two values for equality" (§5.2.7): the same value, by identity for
+values with identity and by content for the others. -/
+def isSame : Value M → Value M → Bool
+  | .undefined, .undefined => true
+  | .null, .null => true
+  | .bool a, .bool b => a == b
+  | .str a, .str b => M.strIs a b
+  | .sym a, .sym b => Nat.beq a b
+  | .num a, .num b => M.numIs a b
+  | .big a, .big b => M.bigIs a b
+  | .obj a, .obj b => Nat.beq a b
+  | .math a, .math b => Math.same a b
+  | .enum a, .enum b => Nat.beq a b
+  | .list a, .list b => Nat.beq a b
+  | .record a, .record b => Nat.beq a b
+  | .alg a, .alg b => Nat.beq a b
+  | .node t n, .node t' n' => Nat.beq t t' && Nat.beq n.id n'.id
+  | .text a, .text b => M.strIs a b
+  | .prop o (.str a), .prop o' (.str b) => Nat.beq o o' && M.strIs a b
+  | .prop o (.sym a), .prop o' (.sym b) => Nat.beq o o' && Nat.beq a b
+  | _, _ => false
+
+namespace Prim
 
 /-- The arguments are not what the sentence speaks of. -/
 def badArgs {α : Type} (σ : M.Store) : Res M α := .fail (.stuck n%"argument types") σ
@@ -380,6 +402,33 @@ def integersFromTo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (V
   | [.math (.int a), .math (.int b)] => newList (integers a (b - a + 1).toNat) σ
   | _ => badArgs σ
 
+/-- The position of the first element that is `v`, counted from `i`. -/
+def position (v : Value M) : (i : Nat) → List (Value M) → Option Nat
+  | _, [] => none
+  | i, w :: ws => match isSame v w with
+    | true => some i
+    | false => position v (i + 1) ws
+
+def indexOf (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r, v] => match position v 0 (M.elems σ r) with
+    | some i => pure (nat i) σ
+    | none => .fail (.stuck n%"not in the List") σ
+  | _ => badArgs σ
+
+/-- A new List of the name and the value of each field. -/
+def pairs : List (Name × Value M) → M.Store → List (Value M) × M.Store
+  | [], σ => ([], σ)
+  | (f, v) :: fs, σ => match M.alloc σ n%"List" [] with
+    | (r, σ) => match pairs fs (M.setElems σ r [.enum f, v]) with
+      | (vs, σ) => (.list r :: vs, σ)
+
+def entries (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.record r] => match pairs (M.fields σ r) σ with
+    | (vs, σ) => newList vs σ
+  | _ => badArgs σ
+
 /-! ## Strings and source text (§6.1.4, §11.1) -/
 
 /-- A Data Block is a Record whose elements are its bytes. -/
@@ -651,7 +700,7 @@ def methodOf (E : Env M) (kind m : Name) : Value M :=
 
 /-- Whether an algorithm is the behaviour of a constructor (§10.3). -/
 def isConstructorSteps (E : Env M) : Value M → Bool
-  | .alg a => match E.prog.defs.find? a with
+  | .alg a | .closure a _ => match E.prog.defs.find? a with
     | some (.proc p) => p.isConstructor
     | _ => false
   | _ => false
@@ -1033,6 +1082,8 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .reverse => reverse
   | .replicate => replicate
   | .integersFromTo => integersFromTo
+  | .indexOf => indexOf
+  | .entries => entries
   | .byteCount => byteCount
   | .stringLength => stringLength
   | .stringConcat => stringConcat

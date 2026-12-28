@@ -123,6 +123,13 @@ inductive Prim where
   value is determined by the |SingleEscapeCharacter| according to Table 34” (§12.9.4.2) -/
   | tableValue
 
+  /-- “`b`'s index”: how many elements of the List `a` come before `b`, which is one of them (DOM §1.1:
+  “The index of an object is its number of preceding siblings”) -/
+  | indexOf
+  /-- “For each key → value of `a`”: the fields of the Record `a` with their values, as a List of pairs,
+  each a List of the field's name and its value (Infra §5.2) -/
+  | entries
+
   /- ## Strings and source text (§6.1.4, §11.1) -/
   /-- “the length of `a`”, a String: its number of code units (§6.1.4) -/
   | stringLength
@@ -496,6 +503,10 @@ inductive Action where
   such field as a sequence of UTF-16 code unit values” (§13.3.10.2) -/
   | sortByKey
 
+  /-- “Insert `a` into `b` before `c`”: add it “between the given index − 1 and the given index”
+  (Infra §5.1) -/
+  | insertAt
+
   /- ## Objects (§10.1) -/
   /-- “Set `a`'s essential internal methods to the default ordinary object definitions specified in
   §10.1” (§10.1.12) -/
@@ -529,6 +540,10 @@ inductive Action where
   | setAttributes
   /-- “Remove the own property with name `a` from `b`” (§10.1.10.1) -/
   | removeOwnProperty
+
+  /-- “Initialize the attribute of `a` whose identifier is `b` to `c`”: the field or internal slot that
+  the value `b` names (DOM §2.5) -/
+  | setFieldNamed
 
   /- ## Environments (§9.1.1) -/
   /-- “Create a mutable binding in `a` for `b` and record that it is uninitialized. If `c` is *true*,

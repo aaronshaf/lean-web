@@ -15,28 +15,6 @@ open Notation
 
 variable {M : Model}
 
-/-- "The word “is” is used to compare two values for equality" (§5.2.7): the same value, by identity for
-values with identity and by content for the others. -/
-def isSame : Value M → Value M → Bool
-  | .undefined, .undefined => true
-  | .null, .null => true
-  | .bool a, .bool b => a == b
-  | .str a, .str b => M.strIs a b
-  | .sym a, .sym b => Nat.beq a b
-  | .num a, .num b => M.numIs a b
-  | .big a, .big b => M.bigIs a b
-  | .obj a, .obj b => Nat.beq a b
-  | .math a, .math b => Math.same a b
-  | .enum a, .enum b => Nat.beq a b
-  | .list a, .list b => Nat.beq a b
-  | .record a, .record b => Nat.beq a b
-  | .alg a, .alg b => Nat.beq a b
-  | .node t n, .node t' n' => Nat.beq t t' && Nat.beq n.id n'.id
-  | .text a, .text b => M.strIs a b
-  | .prop o (.str a), .prop o' (.str b) => Nat.beq o o' && M.strIs a b
-  | .prop o (.sym a), .prop o' (.sym b) => Nat.beq o o' && Nat.beq a b
-  | _, _ => false
-
 /-- Whether a value is among some values. -/
 def isAmong (v : Value M) : List (Value M) → Bool
   | [] => false

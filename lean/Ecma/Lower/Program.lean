@@ -24,7 +24,9 @@ arguments as `modes` says, and the algorithms of the closures in it. -/
 def lowerBody (id : AlgId) (isConstructor : Bool) (first : List Local) (modes : List ParamMode)
     (params : List Param) (wrap : Bool) (body : List Step) : List Proc :=
   let locals := union first (steps body)
-  let c : Ctx := { owner := id, locals, size := locals.length, params := params.map (·.name), wrap }
+  let c : Ctx := {
+    owner := id, locals, size := locals.length, params := params.map (·.name), wrap
+    hasThis := first.any ofFunction }
   match lowerSteps c body {} with
   | (code, s) => {
       id, isConstructor

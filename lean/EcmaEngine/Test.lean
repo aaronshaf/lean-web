@@ -64,11 +64,56 @@ def recurseMain : Alg := alg n%"RecurseMain" [] [
   .act 8 .setInternalMethod [var n%"O", .lit (.enum n%"Call"), .lit (.algorithm n%"Recurse")],
   .return_ 9 (.internalMethod (var n%"O") n%"Call" [none_, .list []])]
 
+/-- Steps that a closure holds and that refer to the *this* value, as Web IDL writes the behaviour of a
+function: “Let _steps_ be … Let _F_ be CreateBuiltinFunction(_steps_, …)”, and the result of calling _F_ with
+3 as *this* and 5. -/
+def behaviour : Alg := alg n%"Behaviour" [n%"x"] [
+  .let_ 1 n%"steps" (.closure false [{ name := n%"y" }] [n%"x"] [
+    .return_ 1 (.prim .add [.thisValue, .prim .mul [num 10,
+      .prim .add [var n%"x", .prim .mul [num 10, var n%"y"]]]])]),
+  .let_ 2 n%"F" (.prim .newBuiltinFunction [var n%"steps", .list []]),
+  .let_ 3 n%"result" (.prim .evaluateBuiltin [var n%"F", num 3, .list [num 5], none_]),
+  .return_ 4 (.field (var n%"result") n%"Value")]
+
+/-- The same steps, called as an Abstract Closure: there is no *this* value to take. -/
+def behaviourCalled : Alg := alg n%"BehaviourCalled" [n%"x"] [
+  .let_ 1 n%"steps" (.closure false [] [] [.return_ 1 .thisValue]),
+  .return_ 2 (.apply (var n%"steps") [var n%"x", none_])]
+
+/-- Whether functions with these behaviours are constructors: 1 for the one that asks for NewTarget, 10 for the
+one that does not. -/
+def constructors : Alg := alg n%"Constructors" [] [
+  .let_ 1 n%"n" (num 0),
+  .let_ 2 n%"F" (.prim .newBuiltinFunction [.closure false [] [] [.return_ 1 .newTarget], .list []]),
+  .let_ 3 n%"G" (.prim .newBuiltinFunction [.closure false [] [] [.return_ 1 .thisValue], .list []]),
+  .if_ 4 (.hasInternalMethod (var n%"F") n%"Construct") [
+    .set 5 (var n%"n") (.prim .add [var n%"n", num 1])] [],
+  .if_ 6 (.hasInternalMethod (var n%"G") n%"Construct") [
+    .set 7 (var n%"n") (.prim .add [var n%"n", num 10])] [],
+  .return_ 8 (var n%"n")]
+
+/-- A map with three entries: the second is set again, the first is removed and set again. The values in order,
+as the digits of a number. -/
+def order : Alg :=
+  { alg n%"Order" [] [
+      .let_ 1 n%"map" (.record n%"Record" [n%"a", n%"b", n%"c"] [num 1, num 2, num 3]),
+      .set 2 (.field (var n%"map") n%"b") (num 4),
+      .act 3 .setFieldNamed [var n%"map", .lit (.enum n%"a"), var n%"nothing"],
+      .set 4 (.field (var n%"map") n%"a") (num 5),
+      .let_ 5 n%"n" (num 0),
+      .forEach 6 n%"entry" (.prim .entries [var n%"map"]) [
+        .set 7 (var n%"n") (.prim .add [.prim .mul [var n%"n", num 10], .index (var n%"entry") (num 1)])],
+      .return_ 8 (var n%"n")] with
+    params := [{ name := n%"nothing", mode := .optional }] }
+
 def program : Machine.Program :=
   lower {
     algs := .ofEntries ([sum, factorial, forever, wrong, ask, recurse, recurseMain,
+      behaviour, behaviourCalled, constructors, order,
       { id := n%"HostAsk", clause := n%"test", params := [{ name := n%"x" }], body := .hostDefined }].map
-        fun a => (a.id, a)) }
+        fun a => (a.id, a))
+    objects := .ofEntries [(n%"built-in function object",
+      [(n%"Call", n%"Recurse"), (n%"Construct", n%"Recurse")])] }
     { parse := fun _ _ _ _ => .error .limit }
 
 /-- A host whose only operation adds a choice to its argument and counts how often it was asked. -/
@@ -139,6 +184,22 @@ many fit is up to the profile. -/
 theorem limits_are_profile_parameters : outcome 1000 n%"RecurseMain" [] (p := shallow 3) = .throws 22 ∧
     outcome 1000 n%"RecurseMain" [] (p := shallow 5) = .throws 34 := by
   decide +kernel
+
+/-- spec 011 FR4: steps that refer to the *this* value and are not within a built-in function are the behaviour
+of one: they get it when the function is called, after what they captured (§10.3.3). -/
+example : outcome 100 n%"Behaviour" [1] = .returns 513 6 0 := by decide +kernel
+
+/-- spec 011 FR4: nothing else can call them. -/
+example : outcome 100 n%"BehaviourCalled" [1] =
+    .stops (.stuck n%"BehaviourCalled" 2 n%"BehaviourCalled#01") := by
+  decide +kernel
+
+/-- spec 011 FR4: steps that ask for NewTarget are a constructor's. -/
+example : outcome 100 n%"Constructors" [] = .returns 1 7 0 := by decide +kernel
+
+/-- spec 011 FR3: the fields of a Record are in the order they were first set, and one set to no value is
+gone. -/
+example : outcome 100 n%"Order" [] = .returns 435 17 0 := by decide +kernel
 
 /-- spec 004 FR17: an algorithm the program does not have. -/
 example : outcome 100 n%"Missing" [] = .stops (.unsupported n%"Missing") := by decide +kernel

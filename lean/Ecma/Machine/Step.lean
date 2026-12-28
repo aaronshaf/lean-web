@@ -90,6 +90,23 @@ def findOnly (op : SdoTable) : List ParseNode → Option (Rule × ParseNode)
     | none => findOnly op ks
 end
 
+/-- Whether the steps of a closure are the behaviour of a built-in function and refer to its *this* value or
+NewTarget. -/
+def isBehaviour (P : Program) (a : AlgId) : Bool :=
+  match P.defs.find? a with
+  | some (.proc p) => match p.kind with
+    | .builtin => true
+    | .operation => false
+  | _ => false
+
+/-- The arguments of steps that a closure holds, when they are the behaviour of a built-in function: the
+*this* value and NewTarget too, if the steps refer to them. -/
+def behaviourArgs (P : Program) (a : AlgId) (this newTarget : Value M) (args : List (Value M)) :
+    List (Value M) :=
+  match isBehaviour P a with
+  | true => this :: newTarget :: args
+  | false => args
+
 /-- The algorithm a call instruction runs, and with which arguments. -/
 def resolve (E : Env M) (σ : M.Store) : Callee → List (Value M) → Except Fault (Target M)
   | .alg a, args => .ok ⟨a, args, false⟩
@@ -102,7 +119,10 @@ def resolve (E : Env M) (σ : M.Store) : Callee → List (Value M) → Except Fa
     | .alg a => .ok ⟨a, .obj r :: args, false⟩
     | .closure a caps => .ok ⟨a, caps ++ .obj r :: args, false⟩
     | _ => .error (.stuck m)
-  | .value, .closure a caps :: args => .ok ⟨a, caps ++ args, false⟩
+  | .value, .closure a caps :: args => match isBehaviour E.prog a with
+    -- The *this* value and NewTarget come from [[Call]] and [[Construct]] (§10.3).
+    | true => .error (.stuck a)
+    | false => .ok ⟨a, caps ++ args, false⟩
   | .value, .alg a :: args => .ok ⟨a, args, false⟩
   | .sdo op, .node t n :: args => match E.prog.sdos.find? op with
     | some table => match findRule table n with
@@ -111,7 +131,7 @@ def resolve (E : Env M) (σ : M.Store) : Callee → List (Value M) → Except Fa
     | none => .error (.unsupported op)
   | .builtin, [.obj f, this, .list l, newTarget] => match M.field σ f n%"Behaviour" with
     | .alg a => .ok ⟨a, this :: newTarget :: M.elems σ l, true⟩
-    | .closure a caps => .ok ⟨a, caps ++ M.elems σ l, true⟩
+    | .closure a caps => .ok ⟨a, caps ++ behaviourArgs E.prog a this newTarget (M.elems σ l), true⟩
     | _ => .error (.stuck n%"Behaviour")
   | _, _ => .error (.stuck n%"callee")
 
