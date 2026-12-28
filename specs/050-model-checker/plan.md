@@ -1,6 +1,6 @@
 # Plan: the model checker (spec 050)
 
-Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–FR4, FR8, FR10 and FR13 in miniature.
+Written by the check agent: FR1–FR4, FR8, FR10 and FR13 in miniature. The checker waits for spec 006 M5, after every subsystem (spec 001 DEC-12): what is on `main` stays as it is until then.
 
 ## Files
 
@@ -18,7 +18,7 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 | `lean/Check/Tactic/Literal.lean` | configurations of the machine as terms, with a constant for each cell and each larger part |
 | `lean/Check/Tactic/Explore.lean` | `explore_runs`, `check_runs`, `conclude_runs`: every run of a scenario as theorems, in modules that are checked side by side |
 | `lean/Check/Examples/` | small hand-made systems with known state counts and shortest traces |
-| `lean/Run/Check/` | the executable |
+| `lean/Run/Check/` | the executable, to come in M5 |
 
 ## Tasks, in order
 
@@ -26,12 +26,12 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 2. **Certificates** (FR10): shown by `theorem Check.certificate_sound` and an example theorem per hand-made system, checked by the kernel.
 3. **The machine as a system** (FR1, FR3): a state is a configuration whose next step needs a choice; a choice leads to the next such configuration, to the end of the run, to a stop, or out of the step budget (which is never a finished pass). Shown by `theorem Web.choices_complete` and `theorem Check.Machine.machine_reachable` (the instance's states are configurations reachable by `Machine.Step`).
 4. **Traces replay** (FR8): every reported trace is replayed from the start with `Machine.run` before it is printed; shown by `Check.trace_replays` on the abstract system and by a replay of the printed `*.choices` file in the executable's tests.
-5. **The executable** (FR13, spec 041 FR10): `check <input directory>`.
-6. **Every run of a program in the kernel** (FR10): shown by `theorem Check.Tactic.ExploreTest.fewer_than_four_heads`, and by the skeleton page's theorem when the web environment is there (spec 051 FR8).
+5. **Every run of a program in the kernel** (FR10): shown by `theorem Check.Tactic.ExploreTest.fewer_than_four_heads`.
 
-Then, in the order in which others need them:
+Then, from M5 on, in the order in which others need them:
 
-7. **M5, the user surface:** the properties of spec 041 FR3 and FR8 as monitors, with their theorems (FR18); `check_functions_change_nothing`; bounds by name (FR16); refusals by name (FR20); `xtask counterexample-replay` (FR8); following a given run (FR17), which `check-browser` and the React model's comparison wait for.
+6. **The executable** (FR13, spec 041 FR10): `check <input directory>`.
+7. **The user surface:** the properties of spec 041 FR3 and FR8 as monitors, with their theorems (FR18); `check_functions_change_nothing`; bounds by name (FR16); refusals by name (FR20); `xtask counterexample-replay` (FR8); following a given run (FR17), which `check-browser` and the React model's comparison wait for.
 8. **The canonical form of the machine** (FR5, with spec 032 FR7), one row of Annex C after the other, each with its `System.Canonical` proof. Today's search uses the exact state, so two runs that allocate in another order are two states.
 9. **Fingerprints** (FR12) and the parallel search (FR11), once states are too many to keep.
 10. **Liveness** (FR9), after the predicates of spec 014 FR13.
@@ -100,6 +100,6 @@ Gone through one by one for the audit (DEC-2), from the usage text that tla-ts d
 - Host: a function that says of an effect what it is caused by among given events, over the canonical form's part of the ledger; the predicates of spec 014 FR13.
 - Surface: the list of the properties and of the defaults of spec 041, as data that `every_property_has_a_check` and `every_bound_is_printed` read.
 
-## Not in M1
+## Not there yet
 
 FR5's garbage and renumbering, FR6 reductions, FR7 depth-first and random modes, FR9 liveness, FR11 parallel search, FR12 fingerprints (states are always exact), FR15 deadlocks, FR17 beyond replaying, FR18 beyond one property with `causedBy`, FR19. Of Annex B's bounds there are `choices`, `states` and `steps`; user events have counts, and everything else is what the scenario lists.

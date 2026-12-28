@@ -1,6 +1,6 @@
 # Plan: the web platform (spec 020)
 
-M1's web environment, in two parts (spec 006 DEC-4): the algorithms of the standards, which the notation agent transcribes and generates, and the host that they run on, by the check agent. The web-dom, web-loop and web-net lanes extend this plan from M3.
+The web environment, in two parts (spec 006 DEC-4): the algorithms of the standards, which the notation agent transcribes and generates, and the host that they run on, by the check agent. It starts with the slice of spec 006 DEC-4, which begins M3; the web-dom, web-loop and web-net lanes extend this plan.
 
 ## Files
 
@@ -26,16 +26,18 @@ What the algorithms call and no standard gives steps for. A name with `#` is cal
 | `EnqueueAMicrotask ( task )`, `HasAMicrotask ( )`, `DequeueAMicrotask ( )` | the microtask queue |
 | `StartATimer ( key, orderingIdentifier, milliseconds, steps )`, `InParallel ( source, steps )`, `WaitForAnAnswer ( method, url, steps )`, `TheUserGoesOn ( steps )` | steps in parallel |
 | `LogARequest ( destination, initiatorType, method, url )`, `LogAnError ( kind, thrown, string )` | what the outside sees |
-| `KeepTheCause ( x )`, `EnterTheCause ( x )`, `LeaveTheCause ( )`, `EnterTheCauses ( list )` | causes (spec 014 FR4, FR6), called at the points of `points.txt` |
+| `KeepTheCause ( x )`, `EnterTheCause ( x )`, `LeaveTheCause ( )`, `EnterTheCauses ( list )` | causes, which nothing calls before spec 006 M5 (spec 014 FR20) |
 | `UnsafeSharedCurrentTime ( )`, `NewUniqueInternalValue ( )`, `UnicodeToASCII ( … )` | values |
-| `ThePageToOpen ( )`, `KeepTheDocument ( document )` | the page |
+| `ThePageToOpen ( )` | the page: a Record with its [[URL]] and its [[children]], the tree that its HTML has. An element has [[name]], [[attributes]] and [[children]], text has [[text]], and a doctype has [[doctype]] (its name), [[public ID]], [[system ID]] and [[force-quirks flag]] |
+| `KeepTheDocument ( document )` | the document of the page, once it is there |
+| `CollectGarbageBetweenTasks ( )` | goes through `#collectGarbage`, for whose call the notation has no words |
 | `#currentTime ( )`, `#random ( )`, `#hostReferences ( isRequested )`, `#garbageToTake ( garbage )`, `#registersForCleanup ( )` | ECMA-262's |
 
 ## Tasks, in order
 
 1. **The host** (FR5 to FR9): the state, the operations, their laws, the choices, the orders of tasks.
 2. **Its algorithms** in `spec-data/page/host.notation`, which no standard gives: the loop that asks `NextWork` and takes a turn of the event loop, and what the user's hand does (press, release, click).
-3. **M1's exit** on the generated slice: `theorem Skeleton.click_sends_nothing` proved again, the fetching variant's trace replayed on L0, and the check lane's 30 pages, run in Chromium too.
+3. **Pages that run** (spec 004 FR18): a runner for one page, `lean-web-run --host web`, in `lean/Run/`; the check lane's 26 pages in `tests/020-web-platform/`, each with what it shows, compared with Chromium's document at the end. Then WPT's pages, by the tooling lane.
 4. **The profiles** where the browsers differ from the texts (DIFFERENCES.md).
 
 ## Design
@@ -47,8 +49,9 @@ What the algorithms call and no standard gives steps for. A name with `#` is cal
 - **Task sources.** A page has the queues of `State.sources`, and a task of another source stops the run.
 - **A request** whose method and URL no route of the server model names stays open: the report has to say so (spec 041 FR9).
 - **Errors that nothing caught** are reported with the class and the message that their data properties say, or, for a `DOMException`, its slots. Where reading them would run code of the page, or they are no Strings, the report says that they are not known.
-- **Garbage** (spec 013 FR5) may be taken when a page asks a WeakRef for its target, and between two tasks once something is registered with a FinalizationRegistry.
+- **CSS that may load something** stops a run until CSS is modeled (FR8), and so does the `background` attribute: no run hides a request.
+- **Garbage** (spec 013 FR5) may be taken when a page asks a WeakRef for its target, and between two tasks once something is registered with a FinalizationRegistry. One order is still lost: a collection in the middle of a task, whose cleanup task goes before a task that the same task queues on the JavaScript engine task source later (HostEnqueueGenericJob, for `Atomics.notify` and `waitAsync`). It needs a collection in front of that hook, and belongs to `Web.no_order_is_lost` (spec 014 FR12).
 
-## Not in M1
+## Not there yet
 
 The rest of the spec. An operation that is not modeled stops the run with a named `unsupported`, which a report never counts as a pass (spec 002 FR13).

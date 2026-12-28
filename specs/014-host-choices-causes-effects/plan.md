@@ -1,6 +1,6 @@
 # Plan: host interface, choices, causes and effects (spec 014)
 
-Written by the check agent for milestone M1 (spec 006, "M1 assignment"). FR9 (the test host) belongs to the parser agent.
+Written by the check agent. FR9 (the test host) belongs to the parser agent. The hooks, the choices and what a run shows come with the subsystems that need them; causes, fairness and the effect kinds that only properties read wait for spec 006 M5 (FR20, spec 001 DEC-12). What is on `main` for causes stays as it is until then, and nothing is added to it.
 
 ## Files
 
@@ -26,11 +26,11 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"). FR9 (th
 
 Then, each in the hand-off that first needs it (FR20):
 
-6. **M1's exit**, on the generated slice: `Web.promise_jobs_of_html` (FR2); the points where causes are kept and entered, with `callbacks_without_a_cause_stop` (FR17); `cause_of_coalesced_mutations` with the first mutation observer (FR16).
-7. **M3, the web core:** `render`, `arrival`, `answer`, `openPoint` and `value`; the user events of spec 020 FR7; `docs/web-open-points.md` with its check (FR11); `parallel_steps_are_classified` and `Web.no_order_is_lost` (FR12); the effects of spec 020 FR24 and FR25; `Host.ledger_is_invisible` (FR18).
+6. **The start of M3**, on the slice generated from the standards: `Web.promise_jobs_of_html` (FR2) and `Web.jobs_run_on_an_empty_stack`, about HTML's own steps.
+7. **M3, the web core:** `render`, `arrival`, `answer`, `openPoint` and `value`; the user events of spec 020 FR7; `docs/web-open-points.md` with its check (FR11); `parallel_steps_are_classified` and `Web.no_order_is_lost` (FR12); the effects of spec 020 FR24 and FR25.
 8. **M4, Node:** `process`, `signal`, `statement`; the rest of `IoResult`; `Node.hostLaws`.
 9. **With spec 024 and the browser's other APIs:** `memory`, `lose`, `reading`, `send`, `window` and the effects on devices; `Host.quiet_steps_commute` (FR15).
-10. **With the checker's liveness** (spec 050 FR9): the predicates of FR13 and `Host.fair_runs_exist`.
+10. **M5, with the checker:** the points where causes are kept and entered, with `callbacks_without_a_cause_stop` (FR17); `cause_of_coalesced_mutations` and `every_join_is_a_point` (FR16); `every_origin_has_its_parents` (FR4); `Host.ledger_is_invisible` (FR18); `forcedLayout`, `layoutShift`, `draw`, `play` and `blocked` with their patterns (FR19); the predicates of FR13 and `Host.fair_runs_exist`, with the checker's liveness (spec 050 FR9).
 
 ## What is there
 
@@ -66,7 +66,7 @@ Then, each in the hand-off that first needs it (FR20):
 
 Each comes from a list that can be made again: the hooks from the operations that ES2026 declares without steps, with Annex D there and every sentence that says "host" and "must"; what the web standards leave open from every sentence with the phrases of FR11; steps in parallel from every "in parallel"; the choices, effects and origins from every requirement of the other specs that says "choice", "effect" or "cause". FR11's check, `parallel_steps_are_classified` and `hooks_cover_spec` are those lists as tests. 38 pinned web standards, all but WebAssembly's two interfaces, whose sources have another form, have 1,111 sentences with the phrases of FR11 (HTML 687, RFC 9110 52, Fetch 49, Pointer Events 44, Console 23, IndexedDB 22, Cookies 22, UI Events 21, Service Workers 15, and 176 in the other 29); 178 of them say "implementation-defined" or a word like it. A standard that is pinned later adds its own.
 
-## Not in M1
+## Not there yet
 
 - `Node.hostLaws` (M4). Module loading, resizable buffers through a host and shared memory have their fields and signatures; a page answers those that HTML gives no steps for with a named `unsupported` stop or with ECMA-262's default (spec 002 FR13).
 - `xtask effects --audit` (spec 052).

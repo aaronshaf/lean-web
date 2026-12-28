@@ -1,21 +1,18 @@
 # Plan: program logic (spec 051)
 
-Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR8's shapes and the north star in miniature.
+Written by the check agent. The logic waits for spec 006 M7, after every subsystem (spec 001 DEC-12): what is on `main` stays as it is, and the logic lane rewrites this plan then.
 
 ## Files
 
 | File | Holds |
 |---|---|
 | `lean/Logic/Shapes/Setting.lean` | what a statement is about: an environment, a program, a start and the scenario's choices; `Reachable`, `RunsAfter`, `newEffects`, `eventCause` |
-| `lean/Logic/Shapes/NoEffect.lean` | the north star's shape, `Setting.NoEffectCausedBy`, the test the checker runs for it, and the proof that a finished check gives the statement |
-| `lean/Logic/Skeleton/Page.lean` | the page: a vanilla JavaScript program whose click handler updates the DOM, and its variant whose handler fetches |
-| `lean/Logic/Skeleton/Theorem.lean` | `Skeleton.click_sends_nothing` |
+| `lean/Logic/Shapes/NoEffect.lean` | the click example's shape, `Setting.NoEffectCausedBy`, the test the checker runs for it, and the proof that a finished check gives the statement |
 
 ## Tasks, in order
 
-1. **The shapes** (FR8) over any system with a ledger (spec 014): `Invariant`, `NoEffectCausedBy`. Shown by a proof that the checker's violation test decides the second one: the proposition is the same term for the checker and for proofs (spec 041 FR4).
-2. **The skeleton page** (FR8): the page's source, its scenario (one click, repeated within the scenario's bound), its checker run and its certificate. Shown by `theorem Skeleton.click_sends_nothing`.
-3. **The variant** whose handler fetches: the checker's trace, printed as a `*.choices` file, replayed on L0. Shown by `skeleton_variant_trace_replays`.
+1. **The shapes** (FR8) over any system with a ledger (spec 014): `Invariant`, `NoEffectCausedBy`. Shown by a proof that the checker's violation test decides the second one: the proposition is the same term for the checker and for proofs (spec 041 FR4). Done.
+2. **M7: a page** (FR8), its scenario, its checker run and its certificate: no click sends a request. A variant whose handler fetches has a trace, printed as a `*.choices` file and replayed on L0.
 
 ## Design
 
@@ -26,6 +23,6 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR8's s
 
 - Machine, notation and parser: a program that runs, with the web environment's algorithms linked in (specs 010, 011, 015).
 
-## Not in M1
+## Not there yet
 
 Derived rules, the heap logic, tactics that execute code symbolically, specifications of built-ins (FR1–FR7, FR9–FR11).
