@@ -13,6 +13,8 @@ beside it), for the profile that follows it (spec 012 FR8). A text is cut into t
 * from there on, a number before a `:` is a part of the time, another number is a part of the date, a word that starts as the
   name of a month is that month, and `AM`, `PM` and some time zones are known. Other words before the first number, white space
   and what is between parentheses are skipped.
+
+Copyright 2011 the V8 project authors. All rights reserved. V8's license is in `spec-data/v8/`.
 -/
 
 namespace EcmaEngine.V8

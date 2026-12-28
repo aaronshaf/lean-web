@@ -47,4 +47,4 @@ Related work and what this project takes from it: [docs/prior-art.md](docs/prior
 
 ## License
 
-MIT, except `spec-data/`: text copied from the standards keeps each standard's own copyright notice and license, which sit beside it in `spec-data/<standard>/<version>/LICENSE.md`.
+MIT, except `spec-data/`: text copied from the standards keeps each standard's own copyright notice and license, which sit beside it in `spec-data/<standard>/<version>/LICENSE.md`. The few Lean files that are ported from an engine or a library say so at their head and keep its license, which is in `spec-data/<implementation>/<version>/LICENSE.md`.
