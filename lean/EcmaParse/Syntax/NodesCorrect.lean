@@ -21,8 +21,8 @@ mutual
 /-- A child in a derivation over `n` tokens, with the boundaries around what it derives. -/
 inductive KidAt (G : Prods) (R : Reading) (n : Nat) : Raw → Nat → Nat → Prop where
   | absent {j} : KidAt G R n .absent j j
-  | fixed {s e c j} : j < n → KidAt G R n (.leaf s e c) j (j + 1)
-  | token {t j} : j < n → KidAt G R n (Token.tokenTree t) j (j + 1)
+  | fixed {s e c j x} : R.elem j x (.leaf s e c) → j < n → KidAt G R n (.leaf s e c) j (j + 1)
+  | token {t j x} : R.elem j x (Token.tokenTree t) → j < n → KidAt G R n (Token.tokenTree t) j (j + 1)
   | inst {nt j i alt args ks} : Derives G .tokens R nt args j i (.node alt args ks) → alt ≠ 0 →
       KidsAt G R n ks j i → KidAt G R n (.node alt args ks) j i
 /-- The children of a node. -/
@@ -125,8 +125,8 @@ theorem kids_of_parts (ids : ∀ nt p, G.find? nt = some p → ∀ a ∈ p.alter
     obtain ⟨new, rfl, hk⟩ := ih fun p h => hp p (List.mem_cons_of_mem _ h)
     refine ⟨r :: new, by simp, .cons ?_ hk⟩
     obtain ⟨hj, ⟨s, e, c, rfl⟩ | ⟨t, rfl⟩⟩ := hR _ _ _ h₁
-    · exact .fixed hj
-    · exact .token hj
+    · exact .fixed h₁ hj
+    · exact .token h₁ hj
   | text _ _ _ => intro hp; have := hp _ List.mem_cons_self; cases this
   | @inst env nt args p a qs ps j m i ks ks₁ ks' h₁ h₂ h₃ h₄ _ ih₁ ih₂ =>
     intro hp
@@ -162,8 +162,8 @@ theorem KidAt.tokens {t : Raw} {j i : Nat} (h : KidAt G R n t j i) :
     i = j + t.tokens ∧ (j ≤ n → i ≤ n) := by
   cases h with
   | absent => exact ⟨rfl, id⟩
-  | fixed hj => exact ⟨rfl, fun _ => hj⟩
-  | token hj => exact ⟨rfl, fun _ => hj⟩
+  | fixed _ hj => exact ⟨rfl, fun _ => hj⟩
+  | token _ hj => exact ⟨rfl, fun _ => hj⟩
   | @inst _ _ _ alt args ks _ ha hk =>
     have := hk.tokens
     have h0 : Nat.beq alt 0 = false := by
@@ -265,6 +265,20 @@ def Covers (G : Prods) (P : Parser) (Ro : Roles) (g₀ : Name) (src : List Ch) (
     covered strict t a = .ok (n, a') →
       Shows G (tokenReading G P.L.U g₀ src ts) Ro n t none j i ∧ AtIs P g₀ src ts a' i
 
+/-- What the tokens of the child `k` match with another goal symbol, as a derivation at its place. -/
+theorem again_derives (ok : P.Ok G) {k : Raw} {a : Finish.At} {nt mask j i : Nat} {r : Option Raw}
+    (hk : KidAt G (tokenReading G P.L.U g₀ src ts) ts.length k j i) (ha : AtIs P g₀ src ts a j)
+    (hj : j ≤ ts.length)
+    (h : P.again nt mask (if a.first then P.ids.hashbang else P.ids.div) a.rest (a.ts.take k.tokens) =
+      some (.ok r)) (t : Raw) :
+    r = some t ↔ Derives G .tokens (tokenReading G P.L.U g₀ src ts) nt mask j i t := by
+  obtain ⟨hi, hle⟩ := hk.tokens
+  have hle := hle hj
+  rw [ha.toks, ha.rest] at h
+  have len : ((ts.drop j).take k.tokens).length = k.tokens := by
+    rw [List.length_take, List.length_drop]; omega
+  rw [Parser.again_spec ok ha.first h t, len, derives_slice, ← hi]
+
 theorem cover_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src ts covered)
     {alt₀ : Name} {r : Role} {c : Cover} (hr : Ro.find? alt₀ = some r) (hrc : r.cover = some c)
     {k : Raw} {n n' : ParseNode} {a : Finish.At} {id id' p mask j i : Nat} {strict : Bool} {c' : Cover}
@@ -326,14 +340,7 @@ theorem cover_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src t
         · rename_i m a₁ hm
           simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
           obtain ⟨rfl, rfl⟩ := h
-          obtain ⟨hi, hle⟩ := hk.tokens
-          have hle := hle hj
-          rw [ha.toks, ha.rest] at hagain
-          have hD' := (Parser.again_spec ok ha.first hagain t).mp rfl
-          have len : ((ts.drop j).take (Raw.node alt args ks).tokens).length =
-              (Raw.node alt args ks).tokens := by
-            rw [List.length_take, List.length_drop]; omega
-          rw [len, derives_slice, ← hi] at hD'
+          have hD' := (again_derives ok hk ha hj hagain t).mp rfl
           have hk' := KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
             (tokens_reading G P.L.U g₀ src ts) hD'
           exact .covers (.node hD hAll) hD' (hcov _ _ _ _ _ _ _ hk' (ha.numbered _) hj hm).1
@@ -352,13 +359,13 @@ theorem node_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src ts
     exact ⟨.absent, ha⟩
   | .leaf s e c, strict, a, n, a', j, i, hk, ha, hj, h => by
     cases hk with
-    | fixed hlt =>
+    | fixed _ hlt =>
       simp only [Finish.node, Except.ok.injEq, _root_.Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨.fixed, ha.pass ok hlt⟩
   | .node alt args ks, strict, a, n, a', j, i, hk, ha, hj, h => by
     cases hk with
-    | @token t _ hlt =>
+    | @token t _ _ _ hlt =>
       simp only [Finish.node, Nat.beq_refl, ite_true, Finish.lexNodes, Except.ok.injEq,
         _root_.Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -480,21 +487,14 @@ def Refuses (G : Prods) (P : Parser) (Ro : Roles) (g₀ : Name) (src : List Ch) 
       ∀ n, ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro n t none j i
 
 theorem cover_refused (ok : P.Ok G) (ro : Ro.Ok G) (hno : Refuses G P Ro g₀ src ts covered)
-    {k : Raw} {m : ParseNode} {a : Finish.At} {id p mask x j i : Nat} {strict : Bool} {c c' : Cover}
+    {k : Raw} {m : ParseNode} {a : Finish.At} {id mask x j i : Nat} {strict : Bool} {c : Cover}
     (hk : KidAt G (tokenReading G P.L.U g₀ src ts) ts.length k j i) (ha : AtIs P g₀ src ts a j)
-    (hj : j ≤ ts.length) (hneed : Finish.need (some c) p k = some (c', mask))
-    (h : Finish.cover P covered c' mask strict k m a id = .error (.syntaxError x)) (n : ParseNode) :
-    ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro n k (some (c'.nt, mask)) j i := by
+    (hj : j ≤ ts.length)
+    (h : Finish.cover P covered c mask strict k m a id = .error (.syntaxError x)) (n : ParseNode) :
+    ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro n k (some (c.nt, mask)) j i := by
   intro hn
   cases hn with
   | @covers _ _ _ _ _ _ _ _ _ t' _ _ _ _ _ hD hm =>
-    obtain ⟨hi, hle⟩ := hk.tokens
-    have hle := hle hj
-    have len : ((ts.drop j).take k.tokens).length = k.tokens := by
-      rw [List.length_take, List.length_drop]; omega
-    have hD' : Derives G .tokens (tokenReading G P.L.U (if Nat.beq j 0 then g₀ else n%"InputElementDiv")
-        (restAt src ts j) ((ts.drop j).take k.tokens)) c'.nt mask 0 ((ts.drop j).take k.tokens).length
-        t' := by rw [len, derives_slice, ← hi]; exact hD
     unfold Finish.cover at h
     split at h
     · cases h
@@ -503,17 +503,13 @@ theorem cover_refused (ok : P.Ok G) (ro : Ro.Ok G) (hno : Refuses G P Ro g₀ sr
       · cases h
       · cases h
       · rename_i hagain
-        rw [ha.toks, ha.rest] at hagain
-        have := (Parser.again_spec ok ha.first hagain t').mpr hD'
-        cases this
+        cases (again_derives ok hk ha hj hagain t').mpr hD
       · rename_i t hagain
         split at h
         · cases h
         · rename_i e he
           simp only [Except.error.injEq] at h; subst h
-          rw [ha.toks, ha.rest] at hagain
-          have := (Parser.again_spec ok ha.first hagain t').mpr hD'
-          cases this
+          cases (again_derives ok hk ha hj hagain t').mpr hD
           exact hno _ _ _ _ _ _ (KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
             (tokens_reading G P.L.U g₀ src ts) hD) (ha.numbered _) hj he _ hm
 
@@ -528,7 +524,7 @@ theorem node_refused (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src
   | .leaf s e c, strict, a, x, j, i, hk, ha, hj, h, n => by cases h
   | .node alt args ks, strict, a, x, j, i, hk, ha, hj, h, n => by
     cases hk with
-    | @token t _ hlt => cases h
+    | @token t _ _ _ hlt => cases h
     | @inst nt _ _ _ _ _ hD h0 hks =>
       have hb : Nat.beq alt 0 = false := by
         cases hb : Nat.beq alt 0 with
@@ -596,7 +592,7 @@ theorem nodes_refused (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ sr
               simp only [hneed] at he
               cases c with
               | none => simp [Finish.need] at hneed
-              | some c₁ => exact cover_refused ok ro hno hk ha hj hneed he n hn
+              | some c₁ => exact cover_refused ok ro hno hk ha hj he n hn
           · split at h
             · cases h
             · rename_i e he

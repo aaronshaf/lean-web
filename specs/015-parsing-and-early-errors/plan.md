@@ -5,7 +5,7 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 1. **The parsing engine** (`lean/EcmaParse/Engine/`; FR1, FR4, FR9). Generic in a compiled grammar and in the input, so characters and tokens, programs and patterns, all go through it. Shown by unit tests on small grammars (left and right recursion, optional symbols, restrictions, an ambiguous grammar).
 2. **Its theorems** (FR2, FR3): the engine returns a tree exactly when the input has one derivation, and that tree is the derivation. Shown by `theorem Engine.sound`, `theorem Engine.complete`.
 3. **Compiling the transcribed grammar** (FR1): grammatical parameters, `opt`, `one of`, lookahead restrictions, `[no LineTerminator here]`, `but not`. Shown by `theorem Compile.correct` and by the compiled tables of the generated grammar checked in the kernel.
-4. **The lexer** (FR1, FR8): longest match, goal symbols chosen from what the syntactic grammar permits, white space, comments and line terminators. Shown by `goal_symbol_cases`, `node_ranges_cover_source`.
+4. **The lexer** (FR1, FR8): longest match, goal symbols chosen from what the syntactic grammar permits, white space, comments and line terminators. Shown by `goal_symbol_cases`, `Parse.ranged`, `range_cases`.
 5. **Automatic semicolon insertion and cover grammars** (FR4). Shown by `asi_cases`, `cover_grammar_cases`, `suite test262/language/asi` (syntax).
 6. **`theorem Parse.sound`** and the statement of completeness (FR2, FR3).
 7. **Early errors** (FR5), run by the machine from the transcription, with `suite test262` negative tests of M1's slices.

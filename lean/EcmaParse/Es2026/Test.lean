@@ -98,6 +98,21 @@ theorem cover_grammar_errors :
     refusedAt u%"[a + 1] = c" = some 0 := by
   decide +kernel
 
+/-- Where the instances of each of some nonterminals are. -/
+def ranges (nts : List Name) (src : Utf16) : Option (List (List (Nat × Nat))) :=
+  match script src with
+  | .ok n => some <| nts.map fun nt =>
+      collect (fun n => if Nat.beq n.nonterminal nt then [(n.start, n.stop)] else []) n
+  | .error _ => none
+
+/-- spec 015 FR8: ranges count UTF-16 code units, two for a surrogate pair. A node ends with its last
+token: the inserted semicolon, the space and the comment after it are not its text. -/
+theorem range_cases :
+    ranges [n%"VariableStatement", n%"BindingIdentifier", n%"StringLiteral", n%"ExpressionStatement"]
+        u%"var 𝒳 = '😀' // c\nx" =
+      some [[(0, 13)], [(4, 6)], [(9, 13)], [(19, 20)]] := by
+  decide +kernel
+
 /-- spec 015 FR4: the check behind `roles_ok` refuses a role that takes two alternatives with different
 right-hand sides, here `( Expression[+In] , )` and `( Expression[+In] )`, for the same. -/
 theorem wrong_cover_refused :
