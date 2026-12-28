@@ -37,3 +37,10 @@ correction zero-times-a-negative
     if y is one of (+0𝔽, -0𝔽) then
       if x < -0𝔽 then return - y
       return y
+
+correction private-names-in-new-function
+  in sec-createdynamicfunction CreateDynamicFunction
+  step 24
+    if expr is a List of SyntaxError object then throw SyntaxError
+  becomes
+    if expr is a List of SyntaxError object or AllPrivateIdentifiersValid of body with (« ») is false or AllPrivateIdentifiersValid of parameters with (« ») is false then throw SyntaxError

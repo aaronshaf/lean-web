@@ -36,3 +36,12 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **All three engines** give *-0* for both.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.NumberStepsTest.multiply_steps_are_ieee`, which compares the steps with IEEE 754's product; test262's `language/expressions/multiplication/number-zero-sign.js`, whose 2 runs fail without the correction and pass with it.
+
+### A private name that no class declares is refused in `new Function` (ES2026 §20.2.1.1.1, step 24)
+
+- **The reference**: CreateDynamicFunction parses the parameters, the body and the whole function on their own, and does not ask AllPrivateIdentifiersValid, as the early errors of scripts and modules and PerformEval do. So `new Function("o", "return o.#f")` makes a function, and a call of it stops at an assertion of MakePrivateReference.
+- **Here** ([private-names-in-new-function](docs/spec-issues/private-names-in-new-function.md)): making the function is a *SyntaxError*, for a name in the body or in the parameters. Step 24, which throws when the whole function has errors, asks AllPrivateIdentifiersValid of the body and of the parameters too, with an empty List.
+- **Why**: the assertion relies on a check that nothing makes. The proposal that brought private names had these steps, and test262 quotes them; they are in no edition.
+- **All three engines** throw a *SyntaxError* when the function is made, for a name in the body and for one in the parameters.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262's `built-ins/Function/private-identifiers-not-empty.js`, whose 2 runs fail without the correction and pass with it.
