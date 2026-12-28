@@ -296,6 +296,17 @@ files = { "spec.html" = "https://www.w3.org/TR/2026/WD-fetch-metadata-20260921/"
 hash = "sha256:ba7f2828e49d98a28a3f61869d9a3de1d90de21608c49b4879c1eb4204e49f6f"
 license = "W3C Software and Document License"
 
+# HTML calls its steps, which do nothing for a page that no session of a test tool controls.
+[webdriver-bidi]
+title = "WebDriver BiDi"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/webdriver-bidi/", pattern = "-webdriver-bidi-{version}/" }
+
+[webdriver-bidi.versions.20261223]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webdriver-bidi-20261223/" }
+hash = "sha256:07cd4d885df60d20e679b416460ef851378d6f76f5d9d7ada62090fc6273f06a"
+license = "W3C Software and Document License"
+
 [service-workers]
 title = "Service Workers"
 used-by = ["gen"]
@@ -344,6 +355,20 @@ latest = { page = "https://www.w3.org/standards/history/performance-timeline/", 
 [performance-timeline.versions.20250213]
 files = { "spec.html" = "https://www.w3.org/TR/2025/CRD-performance-timeline-20250213/" }
 hash = "sha256:0f446e2cec1de0c378c8d04b07e7150806b72634999b90df10aae6555ca84553"
+license = "W3C Software and Document License"
+
+# Its only dated version, of 2019, has no `visibility-state`, which HTML queues when a page opens. So it is the editor's draft, the
+# page that the repository publishes (spec 003 FR7).
+[timing-entrytypes-registry]
+title = "Timing Entry Names Registry"
+used-by = ["gen"]
+latest = { head = "https://github.com/w3c/timing-entrytypes-registry", branch = "gh-pages" }
+
+[timing-entrytypes-registry.versions.2026-10-26]
+git = "https://github.com/w3c/timing-entrytypes-registry"
+commit = "b510bd2217ee6b4458bec1ef360f521f5e1b8133"
+paths = ["index.html"]
+hash = "sha256:e6ad517f023ed4398fc593a613765eec5a38631b47fb7cc4ef3d3ad98f0add82"
 license = "W3C Software and Document License"
 
 [permissions-policy]

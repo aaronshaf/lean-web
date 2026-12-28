@@ -66,8 +66,8 @@ pub enum Latest {
     Page { page: String, pattern: String },
     /// The tags of a git repository; the same.
     Tags { tags: String, pattern: String },
-    /// An input without releases: the newest commit of a git repository.
-    Head { head: String },
+    /// An input without releases: the newest commit of a git repository, on its main branch or on the one named.
+    Head { head: String, branch: Option<String> },
     /// An input that never changes, and why: a new edition of it is another input.
     Fixed { fixed: String },
 }
@@ -316,6 +316,14 @@ mod tests {
         let (_, spec) = versions.inputs().next().unwrap();
         assert!(spec.used_by.is_empty() && spec.read_by.as_deref() == Some("people"));
         assert!(matches!(&spec.latest, Latest::Fixed { fixed } if fixed == "an RFC does not change"));
+        // A text that a branch of a repository publishes (`gh-pages`) is as new as that branch.
+        let versions = parse(
+            &external.replace(tags, "{ head = \"https://example.com/spec\", branch = \"gh-pages\" }"),
+            SETS,
+        );
+        let versions = versions.unwrap();
+        let (_, spec) = versions.inputs().next().unwrap();
+        assert!(matches!(&spec.latest, Latest::Head { branch: Some(branch), .. } if branch == "gh-pages"));
     }
 
     /// spec 003 FR12, FR16: a set has one version of an input, and can have another one for the profiles, whose engines

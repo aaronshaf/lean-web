@@ -113,7 +113,8 @@ lean-web/
   - Node, React, TypeScript, the bundlers, Chromium, Firefox, WebKit, SpiderMonkey's shell, and Lean (FR3): the latest stable release;
   - JavaScriptCore's shell, which has no releases: the newest build on the day the default moves;
   - Unicode and the time zone database: the latest published version;
-  - test262 and WPT, which have no releases: the newest commit on the day the default moves (spec 004 FR16).
+  - test262 and WPT, which have no releases: the newest commit on the day the default moves (spec 004 FR16);
+  - the W3C's registry of performance entry types: its editor's draft, since its only dated version (2019) lacks entry types that HTML uses (`visibility-state`).
   Nothing is fetched from a moving branch at build or test time. `cargo xtask fetch --latest` MUST report every input whose default is no longer its latest published version. An input whose server does not keep its versions says so in `external.toml` (`kept-for`): only such a one may be missing, and a check that wants it MUST say that it goes without it. An input that never changes, such as an RFC, says why (`latest = { fixed = "<why>" }`), and one that people read and no command does (`read-by = "people"`) is only fetched when it is named.
 - **FR8 — Generated code.** Generated files MUST live in `Gen/` directories, MUST NOT be edited by hand, and MUST be byte-for-byte reproducible by `cargo xtask gen` from `spec-data/` and `external/`. Generated Lean is not committed; `cargo xtask gen --check` verifies that generation is deterministic and that the transcription round-trips (spec 010 FR3). A generator is a crate with one program: `<package> gen` writes, `<package> gen --check` checks what it has written, and `<package> gen --coverage`, for one that transcribes a standard, lists the clauses that the standard has and says which are not transcribed; each exits as FR6 says. Each writes one `Gen/` directory that no other writes, and `cargo xtask gen` removes what none of them writes, such as the files of another branch.
 - **FR9 — The public check.** `cargo xtask public-check` MUST refuse added lines, file names and messages of any commit of the branch, and of what is not committed yet, that contain an entry of a private word list read from a path outside the repository (Annex B; the environment variable `LEAN_WEB_PRIVATE_WORDS` names it), and MUST refuse to run without that list rather than pass. Authors and committers count as part of the message, and binary files are read as text. A finding names the line of the list, never the entry. `--history` MUST do the same for every commit there is. Strings that are public although an entry matches in them are listed in `xtask/public.toml`, each with its reason; a match passes only inside such a string standing by itself.
@@ -257,7 +258,8 @@ read-by = "people"                  # instead of used-by, for a text that no com
 kept-for = "<how long>"             # only when its server does not keep a version for good
 latest = { tags = "<repository>", pattern = "refs/tags/v{version}\n" }  # the newest of its tags,
 latest = { page = "<address>", pattern = "\"{version}/\"" }             # or of what a page lists,
-latest = { head = "<repository>" }                                      # or no releases: the newest commit,
+latest = { head = "<repository>" }                                      # or no releases: the newest commit
+                                                                       # (`branch = "<name>"`: of that branch),
 latest = { fixed = "<why>" }                                            # or it never changes
 
 [<input>.versions.<version>]

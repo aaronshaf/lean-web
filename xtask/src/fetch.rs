@@ -408,9 +408,10 @@ const TOOLCHAINS: [(&str, Place, Place); 2] = [
 fn newest(repo: &Repo, latest: &Latest) -> Result<String> {
     let (listing, pattern) = match latest {
         Latest::Fixed { .. } => bail!("it has only one"),
-        Latest::Head { head } => {
-            let line = repo::output(git(repo).args(["ls-remote", head, "HEAD"]))?;
-            return line.split_whitespace().next().map(str::to_string).context("no HEAD");
+        Latest::Head { head, branch } => {
+            let at = reference(branch.as_deref());
+            let line = repo::output(git(repo).args(["ls-remote", head, &at]))?;
+            return line.split_whitespace().next().map(str::to_string).with_context(|| format!("no {at}"));
         }
         Latest::Tags { tags, pattern } => {
             (repo::output(git(repo).args(["ls-remote", "--tags", "--refs", tags]))?, pattern)
@@ -418,6 +419,11 @@ fn newest(repo: &Repo, latest: &Latest) -> Result<String> {
         Latest::Page { page, pattern } => (repo::output(curl(repo, &PATIENCE).arg(page))?, pattern),
     };
     found(&listing, pattern).with_context(|| format!("nothing matches `{}`", pattern.trim_end()))
+}
+
+/// What a repository calls the newest commit of a branch, or without one of its main branch.
+fn reference(branch: Option<&str>) -> String {
+    branch.map_or("HEAD".to_string(), |name| format!("refs/heads/{name}"))
 }
 
 /// The greatest version that `pattern` finds in a listing. `{version}` in it stands for numbers
@@ -474,6 +480,10 @@ mod tests {
         let zones = "tzdata2026e.tar.gz\" tzdata2026f.tar.gz\" tzdata2026.tar.gz\"";
         assert_eq!(found(zones, "tzdata{version}.tar.gz\"").as_deref(), Some("2026f"));
         assert_eq!(found("nothing", "v{version}\n"), None);
+        assert_eq!(
+            (reference(None).as_str(), reference(Some("gh-pages")).as_str()),
+            ("HEAD", "refs/heads/gh-pages")
+        );
         assert!(
             order("es2026") < order("2027")
                 && order("1.9") < order("1.10")
