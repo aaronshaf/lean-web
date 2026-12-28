@@ -99,7 +99,7 @@ def bigPow (a : Int) (n : Nat) (σ : M.Store) : Res M (Value M) :=
 def largePower (a : Math) (e : Int) (σ : M.Store) : Res M (Value M) :=
   match a, e with
   | .int (.ofNat 2), .ofNat n => pure (.real (.nearPower n 0)) σ
-  | _, _ => .fail (.limit n%"BigInt size") σ
+  | _, _ => .fail (.limit n%"representation of a number") σ
 
 def pow (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
@@ -129,7 +129,7 @@ def modulo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) 
   | [.math (.int a), .real (.nearPower n (.ofNat 0))] => match NearPower.isSmall a n, a with
     | true, .ofNat _ => pure (int a) σ
     | true, .negSucc _ => pure (.real (.nearPower n a)) σ
-    | false, _ => .fail (.limit n%"BigInt size") σ
+    | false, _ => .fail (.limit n%"representation of a number") σ
   | _ => badArgs σ
 
 def abs (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=

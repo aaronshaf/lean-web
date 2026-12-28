@@ -75,9 +75,9 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
       (hd : tooDeep σ c.context f = true)
-      (he : deepCallError (env P c fs) σ = .ok e σ') :
+      (he : deepCallError (env P c fs) alg σ = .ok e σ') :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) (setLocal L d (.throw e)) dst :: fs, store := σ' }
+        frames := .alg alg (pc + 1) (setLocal L d (thrownAt n%"call depth" e)) dst :: fs, store := σ' }
   /-- A host-defined operation returns a value. -/
   | host {c alg pc L dst fs p d f args vs σ t v σ' s}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
@@ -186,6 +186,13 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       Step P H c none { tick c with
         frames := (.alg a pc' L' d' :: above) ++ .resumed r d :: .alg alg (pc + 1) L dst :: fs,
         store := M.setSuspended σ r [] }
+  /-- An instruction that reaches a limit of the implementation throws the error that the implementation has for it (spec 011 FR8). -/
+  | limit {c alg pc L dst fs p instr which c₁ e σ fs₁ d fs'}
+      (i : Runs1 P c alg pc L dst fs p instr)
+      (h : exec alg pc L dst fs c.context c.agent (c.steps + 1) p H c.host (env P c fs) c.store instr = .stop (.limit which) c₁)
+      (he : limitError P which c₁ = some (e, σ, fs₁, d))
+      (hr : deliver fs₁ d e = some fs') :
+      Step P H c none ⟨fs', c₁.context, c₁.agent, σ, c₁.host, c.steps + 1⟩
   /-- The running context is suspended, and the one that resumed it goes on (§27.5.3.7). -/
   | suspend {c alg pc L dst fs p d e₁ e₂ e₃ caller r v σ above d' below fs'}
       (i : Runs1 P c alg pc L dst fs p (.suspend d e₁ e₂ e₃))
@@ -201,7 +208,8 @@ variable {P : Program} {H : HostOps M}
 
 /-- The step function on a configuration whose next instruction is known. -/
 theorem step_of_runs1 {c : Config M H} {alg pc L dst fs p i} (h : Runs1 P c alg pc L dst fs p i) :
-    step P H c = exec alg pc L dst fs c.context c.agent (c.steps + 1) p H c.host (env P c fs) c.store i := by
+    step P H c = seenByProgram P (c.steps + 1)
+      (exec alg pc L dst fs c.context c.agent (c.steps + 1) p H c.host (env P c fs) c.store i) := by
   obtain ⟨frames, context, agent, store, host, steps⟩ := c
   obtain ⟨hf, hp⟩ := h
   cases hf
@@ -222,6 +230,69 @@ theorem before_eq {c : Config M H} {alg pc L dst fs} (h : c.frames = .alg alg pc
   obtain ⟨frames, context, agent, store, host, steps⟩ := c
   cases h
   rfl
+
+/-- Binding arguments reaches no limit. -/
+theorem bindArgs_fail {lenient : Bool} : ∀ {ps : List ParamMode} {args : List (Value M)} {σ σ' : M.Store} {why : Fault},
+    bindArgs lenient ps args σ = .fail why σ' → ∃ x, why = .stuck x := by
+  have next : ∀ {v : Value M} {r : Res M (List (Value M))} {why : Fault} {σ' : M.Store}, prependTo v r = .fail why σ' → r = .fail why σ' :=
+    fun {v r _ _} h => by cases r <;> cases h; rfl
+  intro ps
+  induction ps with
+  | nil =>
+    intro args σ σ' why h
+    cases args with
+    | nil => cases h
+    | cons => cases lenient <;> cases h; exact ⟨_, rfl⟩
+  | cons p ps ih =>
+    intro args σ σ' why h
+    cases p <;> cases args <;> cases lenient <;> first
+      | exact ih (next h)
+      | (cases h; exact ⟨_, rfl⟩)
+
+/-- An instruction that reaches a limit has not changed the host's state. -/
+theorem exec_limit_host {alg pc L dst} {fs : List (Frame M.toSorts)} {cx ag k p} {h : H.State} {E : Env M} {σ : M.Store} {i : Instr}
+    {which : Name} {c₁ : Config M H} (hs : exec alg pc L dst fs cx ag k p H h E σ i = .stop (.limit which) c₁) : c₁.host = h := by
+  have value : ∀ {fs' : List (Frame M.toSorts)} {d : Nat} {v σ}, returnValue d fs' cx ag h k v σ ≠ .stop (.limit which) c₁ := by
+    intro fs' d v σ hr
+    unfold returnValue at hr
+    split at hr <;> cases hr
+  have start : ∀ {q d} {s : H.State} {ps lenient args σ}, started alg pc L dst fs cx ag s k p q d (bindArgs lenient ps args σ) ≠
+      .stop (.limit which) c₁ := by
+    intro q d s ps lenient args σ hr
+    unfold started at hr
+    split at hr
+    · cases hr
+    · next hb => obtain ⟨x, rfl⟩ := bindArgs_fail hb; cases hr
+  cases i with
+  | call d f args =>
+    simp only [exec, callWith] at hs
+    split at hs
+    · split at hs
+      · unfold refused at hs
+        split at hs
+        · cases hs
+        · next why _ _ => cases why <;> cases hs; rfl
+      · unfold enter at hs
+        split at hs
+        · split at hs
+          · exact absurd hs start
+          · unfold answered at hs
+            split at hs
+            · cases hs
+            · split at hs
+              · exact absurd hs start
+              · cases hs
+              · cases hs
+            · cases hs
+            · cases hs; rfl
+          · cases hs
+        · next why _ => cases why <;> cases hs; rfl
+    · next why _ _ => cases why <;> cases hs; rfl
+  | _ =>
+    simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
+      nextOf, searched, assertThat, resumeWith, runContext, suspendWith] at hs
+    repeat' (first | exact absurd hs value | (cases hs; done) | (cases hs; rfl) | split at hs)
+    all_goals (next why _ _ => cases why <;> cases hs; rfl)
 
 /-- The step relation gives what the step function gives. -/
 theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
@@ -268,6 +339,10 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     rw [step_of_runs1 i]
     simp only [exec, h, callWith, hd, he]
     rfl
+  | limit i h he hr =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i, h]
+    simp only [seenByProgram, he, returnValue, hr]
   | host i h hd ht hp ho =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
@@ -331,6 +406,29 @@ theorem returnValue_not_needs {v σ} {c' : Config M H} {f} :
 
 end
 
+/-- What a step gives after a throw at a limit is what the instruction gives, or that throw. -/
+theorem seenByProgram_next {k : Nat} {r : StepResult M H} {c' : Config M H} (h : seenByProgram P k r = .next c') :
+    r = .next c' ∨ ∃ which c₁ e σ fs d fs', r = .stop (.limit which) c₁ ∧ limitError P which c₁ = some (e, σ, fs, d) ∧
+      deliver fs d e = some fs' ∧ c' = ⟨fs', c₁.context, c₁.agent, σ, c₁.host, k⟩ := by
+  unfold seenByProgram at h
+  split at h
+  · next which c₁ =>
+    split at h
+    · next he =>
+      obtain ⟨fs', hr, rfl⟩ := returnValue_next h
+      exact .inr ⟨_, _, _, _, _, _, fs', rfl, he, hr, rfl⟩
+    · cases h
+  · exact .inl h
+
+theorem seenByProgram_needs {k : Nat} {r : StepResult M H} {c' : Config M H} {f} (h : seenByProgram P k r = .needs c' f) :
+    r = .needs c' f := by
+  unfold seenByProgram at h
+  split at h
+  · split at h
+    · exact absurd h returnValue_not_needs
+    · cases h
+  · exact h
+
 /-- When the step function gives a configuration, the step relation holds without a choice. -/
 theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H c none c' := by
   obtain ⟨frames, cx, ag, σ₀, hs, k⟩ := c
@@ -346,6 +444,8 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
   obtain ⟨p, i⟩ := l
   have r : Runs1 (H := H) P ⟨.alg id pc L dst :: fs, cx, ag, σ₀, hs, k⟩ id pc L dst fs p i := ⟨rfl, hl⟩
   simp only [runLine] at h
+  rcases seenByProgram_next h with h | ⟨which, c₁, e, σ, fs₁, d, fs', hs', he, hr, rfl⟩
+  case inr => exact .limit r hs' he hr
   cases i with
   | eval d e =>
     simp only [exec, putIn] at h
@@ -447,6 +547,7 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
         obtain rfl := eq_of_beq ht
         cases h; exact .mustBeNormal r hv
       · cases h
+      · cases h
     · cases h
     · cases h
   | jump skip =>
@@ -529,6 +630,7 @@ theorem of_needs {c c₀ : Config M H} {f} (h : step P H c = .needs c₀ f) :
   obtain ⟨p, i⟩ := l
   have r : Runs1 (H := H) P ⟨.alg id pc L dst :: fs, cx, ag, σ₀, hs, k⟩ id pc L dst fs p i := ⟨rfl, hl⟩
   simp only [runLine] at h
+  have h := seenByProgram_needs h
   cases i with
   | call d g args =>
     simp only [exec, callWith] at h

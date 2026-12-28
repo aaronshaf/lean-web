@@ -176,11 +176,52 @@ def tooDeep (σ : M.Store) (cx : List Ref) : Callee → Bool
     | false => false
   | _ => false
 
-/-- What a call that is one too many throws. -/
-def deepCallError (E : Env M) (σ : M.Store) : Res M (Value M) :=
-  match M.limits.deepCallIsRangeError with
-  | true => Prim.newError E [.enum n%"RangeError"] σ
-  | false => .fail (.limit n%"call depth") σ
+/-! ## Limits that a program sees
+
+Where an implementation has not enough of something, the program often gets an error that it can catch (spec 011 FR8). The standard says
+nothing about it, so its steps don't either: the step that reaches the limit is in some algorithm, and the error is what the innermost
+algorithm around it returns that is declared to return a Completion Record. For a call that is one too many, that is the callee.
+
+The text also says of many operations that they never return an abrupt completion, with `!`. Such an error is an exception to that, and goes
+on through the `!`. So its Completion Record has the limit as [[Target]], which is ~empty~ in every throw completion of the text (§6.2.4.2):
+a program that catches the error gets its [[Value]] alone. -/
+
+/-- The throw completion with an error that a limit is the reason for. -/
+def thrownAt (which : Name) (e : Value M) : Value M := .completion n%"throw" e (.enum which)
+
+/-- The limit that is the reason for a completion, if one is. -/
+def limitOf (t : Name) (target : Value M) : Option Name :=
+  match Nat.beq t n%"throw", target with
+  | true, .enum which => match Nat.beq which n%"empty" with
+    | true => none
+    | false => some which
+  | _, _ => none
+
+/-- What a call from a step of `alg` gives when it is one too many. -/
+def deepCallError (E : Env M) (alg : AlgId) (σ : M.Store) : Res M (Value M) :=
+  match M.limits.error? n%"call depth" alg with
+  | some error => Prim.newError E [.enum error] σ
+  | none => .fail (.limit n%"call depth") σ
+
+/-- The activation that returns an error at a limit: the frames below it, and the local there that gets what it returns. -/
+def thrower (P : Program) : List (Frame M.toSorts) → Option (List (Frame M.toSorts) × Nat)
+  | .alg a _ _ d :: fs => match P.def? a with
+    | some (.proc q) => match q.onLimit with
+      | .throws => some (fs, d)
+      | .passes => thrower P fs
+      | .stops => none
+    | _ => none
+  | _ => none
+
+/-- The error of the implementation at a limit, new, with the frames and the local that get it; `none` where the run stops. -/
+def limitError (P : Program) (which : Name) (c : Config M H) : Option (Value M × M.Store × List (Frame M.toSorts) × Nat) :=
+  match c.frames with
+  | .alg a _ _ _ :: _ => match M.limits.error? which a, thrower P c.frames with
+    | some error, some (fs, d) => match Prim.newError ⟨P, fs, c.context, c.agent⟩ [.enum error] c.store with
+      | .ok e σ => some (thrownAt which e, σ, fs, d)
+      | .fail _ _ => none
+    | _, _ => none
+  | _ => none
 
 /-! ## The step
 
@@ -278,16 +319,16 @@ def enter (P : Program) (H : HostOps M) (h : H.State) (d : Nat) (σ₀ σ : M.St
     | none => stopHere alg pc L dst fs cx ag h k p (.unsupported t.alg) σ
   | .error why => stopHere alg pc L dst fs cx ag h k p why σ
 
-/-- The *RangeError* of a function call too many (spec 011 FR8), as the result of the call. -/
+/-- The error of a function call too many (spec 011 FR8), as the result of the call. -/
 def refused (d : Nat) : Res M (Value M) → StepResult M H
-  | .ok e σ => goOnWith alg pc L dst fs cx ag h k d (.throw e) σ
+  | .ok e σ => goOnWith alg pc L dst fs cx ag h k d (thrownAt n%"call depth" e) σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `call` -/
 def callWith (E : Env M) (H : HostOps M) (h : H.State) (d : Nat) (f : Callee) (σ₀ : M.Store) :
     Res M (List (Value M)) → StepResult M H
   | .ok vs σ => match tooDeep σ cx f with
-    | true => refused alg pc L dst fs cx ag h k p d (deepCallError E σ)
+    | true => refused alg pc L dst fs cx ag h k p d (deepCallError E alg σ)
     | false => enter alg pc L dst fs cx ag k p E.prog H h d σ₀ σ (resolve E σ f vs)
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
@@ -308,11 +349,12 @@ def unwrapped (d : Nat) : Res M (Value M) → StepResult M H
 def assertionFailed (σ : M.Store) : StepResult M H :=
   .stop (.assertionFailed alg p) ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩
 
-/-- `!` (§5.2.4.3) -/
+/-- `!` (§5.2.4.3). A completion that is abrupt because of a limit has reached that limit, for this step too. -/
 def normalOnly (d : Nat) : Res M (Value M) → StepResult M H
-  | .ok (.completion t v _) σ => match Nat.beq t n%"normal" with
-    | true => goOnWith alg pc L dst fs cx ag h k d v σ
-    | false => assertionFailed alg pc L dst fs cx ag h k p σ
+  | .ok (.completion t v target) σ => match Nat.beq t n%"normal", limitOf t target with
+    | true, _ => goOnWith alg pc L dst fs cx ag h k d v σ
+    | false, some which => stopHere alg pc L dst fs cx ag h k p (.limit which) σ
+    | false, none => assertionFailed alg pc L dst fs cx ag h k p σ
   | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a Completion Record") σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
@@ -397,6 +439,14 @@ def exec (H : HostOps M) (h : H.State) (E : Env M) (σ : M.Store) : Instr → St
 
 end
 
+/-- What a step gives when a stop at a limit is a throw, where the implementation has an error for it. `k` is the number of steps with
+this one. -/
+def seenByProgram (P : Program) (k : Nat) : StepResult M H → StepResult M H
+  | .stop (.limit which) c => match limitError P which c with
+    | some (e, σ, fs, d) => returnValue d fs c.context c.agent c.host k e σ
+    | none => .stop (.limit which) c
+  | r => r
+
 /-- The instruction at a position of an algorithm. -/
 def fetch (P : Program) (alg : AlgId) (pc : Nat) : Option Line :=
   match P.def? alg with
@@ -407,7 +457,7 @@ def fetch (P : Program) (alg : AlgId) (pc : Nat) : Option Line :=
 def runLine (P : Program) (H : HostOps M) (alg : AlgId) (pc : Nat) (L : Locals M) (dst : Nat)
     (fs : List (Frame M.toSorts)) (cx : List Ref) (ag : Ref) (σ : M.Store) (h : H.State) (k : Nat) :
     Option Line → StepResult M H
-  | some ⟨p, i⟩ => exec alg pc L dst fs cx ag (k + 1) p H h ⟨P, fs, cx, ag⟩ σ i
+  | some ⟨p, i⟩ => seenByProgram P (k + 1) (exec alg pc L dst fs cx ag (k + 1) p H h ⟨P, fs, cx, ag⟩ σ i)
   | none => .stop (.stuck alg 0 n%"no instruction") ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩
 
 /-- One step of the machine (spec 011 FR5). -/

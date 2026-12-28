@@ -74,13 +74,21 @@ def setIn {S : Sorts} (f : Name) (v : Val S) (fs : List (Name × Val S)) : List 
   | true => without f fs
   | false => withField f v fs
 
+/-- The error that an implementation throws at one of its limits. -/
+structure LimitError where
+  /-- The limit, by its name. -/
+  limit : Name
+  /-- The algorithms in which it is this error; empty when it is this one everywhere. -/
+  inside : List Name := []
+  /-- The constructor of the error, such as `n%"RangeError"`. -/
+  error : Name
+deriving DecidableEq, Repr
+
 /-- Where an implementation stops for lack of resources (spec 011 FR8). A profile sets them (spec 012
 FR8); 0 would forbid everything, so a limit that does not apply is a large number. -/
 structure Limits where
   /-- How many execution contexts the stack may hold. A call beyond it throws an error. -/
   callDepth : Nat
-  /-- Whether that error is a *RangeError*. Where it is not one of the standard's error objects, the run stops. -/
-  deepCallIsRangeError : Bool := true
   /-- Whether a call in tail position releases the execution context of the function it ends, as §15.10.3
   asks, so that this context does not count for `callDepth` any more. -/
   tailCalls : Bool
@@ -90,7 +98,15 @@ structure Limits where
   bigIntBits : Nat
   /-- The largest Data Block, in bytes. Creating a larger one is "impossible", and throws a *RangeError* (§6.2.9.1). -/
   dataBlockBytes : Nat
+  /-- The errors that programs see at the limits; the first that fits counts. At a limit that is not here the run stops. -/
+  errors : List LimitError := []
 deriving DecidableEq, Repr
+
+/-- The error at a limit that is reached in a step of `alg`. -/
+def Limits.error? (l : Limits) (limit alg : Name) : Option Name :=
+  match l.errors.find? fun e => Nat.beq e.limit limit && (e.inside.isEmpty || e.inside.any (Nat.beq alg)) with
+  | some e => some e.error
+  | none => none
 
 /-- The carriers and operations of a model. -/
 structure Ops extends Sorts where

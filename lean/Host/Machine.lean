@@ -23,6 +23,7 @@ theorem host_only_through_op {c c' : Config M H} {x : Option H.Choice} (h : Step
   | host _ _ _ _ _ ho => exact .inr ⟨_, _, _, by rw [ho]; rfl⟩
   | hostCall _ _ _ _ _ ho _ _ => exact .inr ⟨_, _, _, by rw [ho]; rfl⟩
   | hostChoice _ _ _ _ _ ho hx => exact .inr ⟨_, _, _, by rw [ho]; exact ⟨_, _, _, hx⟩⟩
+  | limit _ h _ _ => exact .inl (exec_limit_host h :)
   | _ => exact .inl rfl
 
 theorem returnValue_done {dst : Nat} {fs : List (Frame M.toSorts)} {cx : List Ref} {ag : Ref}
@@ -46,6 +47,13 @@ theorem done_host {c c' : Config M H} {v : Value M} (h : step P H c = .done v c'
   | some l =>
   obtain ⟨p, i⟩ := l
   simp only [runLine] at h
+  -- an error at a limit that no algorithm is left to catch ends the run too
+  unfold seenByProgram at h
+  split at h
+  · next hs =>
+    split at h
+    · exact (returnValue_done h).trans (exec_limit_host hs)
+    · cases h
   cases i with
   | ret e =>
     simp only [exec, returned] at h
@@ -106,6 +114,7 @@ theorem needs_from_op {c c₀ : Config M H} {k : H.Choice → Option (Config M H
   | some l =>
   obtain ⟨p, i⟩ := l
   simp only [runLine] at h
+  have h := seenByProgram_needs h
   cases i with
   | call d f args =>
     simp only [exec, callWith] at h

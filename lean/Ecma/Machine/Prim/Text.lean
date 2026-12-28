@@ -408,13 +408,17 @@ def repeated (n : Nat) : (rounds : Nat) → (s : M.Str) → M.Str
     | false => s
 
 /-- "the String value consisting of repeated concatenations of" a String "truncated to length" `n` (§22.1.3.17.2). The empty one never
-gets that long. -/
+gets that long. It is a part of a String with `total` code units, and the limits are about that one. -/
+def cycleWithin (s : M.Str) (n total : Nat) (σ : M.Store) : Res M (Value M) :=
+  match tooLong M total, Nat.beq (M.strLength s) 0 && Nat.blt 0 n with
+  | none, false => pure (.str (repeated n (log2 n + 1) (M.strSub s 0 n))) σ
+  | none, true => badArgs σ
+  | some why, _ => .fail why σ
+
 def cycle (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.str s, .math (.int (.ofNat n))] => match tooLong M n, Nat.beq (M.strLength s) 0 && Nat.blt 0 n with
-    | none, false => pure (.str (repeated n (log2 n + 1) (M.strSub s 0 n))) σ
-    | none, true => badArgs σ
-    | some why, _ => .fail why σ
+  | [.str s, .math (.int (.ofNat n))] => cycleWithin s n n σ
+  | [.str s, .math (.int (.ofNat n)), .math (.int (.ofNat total))] => cycleWithin s n (Nat.max n total) σ
   | _ => badArgs σ
 
 def replaceAll (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=

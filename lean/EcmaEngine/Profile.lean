@@ -28,6 +28,11 @@ inductive MathFunctions where
   | unknown
 deriving DecidableEq, Repr
 
+/-- A *RangeError* that a program can catch, at the longest String, the largest BigInt and the deepest call: what V8 and JavaScriptCore
+throw at each of their limits (spec 011 FR8). -/
+def rangeErrors : List LimitError :=
+  [⟨n%"String length", [], n%"RangeError"⟩, ⟨n%"BigInt size", [], n%"RangeError"⟩, ⟨n%"call depth", [], n%"RangeError"⟩]
+
 /-- One engine family's answers. -/
 structure Profile where
   /-- The limits of the implementation (spec 011 FR8). -/
@@ -59,7 +64,7 @@ other limits are V8's own. It has no proper tail calls (§15.10.3; DIFFERENCES.m
 def v8 : Profile where
   limits := {
     callDepth := 10000, tailCalls := false, stringLength := 536870888, bigIntBits := 1073741824
-    dataBlockBytes := 140737488355328 }
+    dataBlockBytes := 140737488355328, errors := rangeErrors }
   annexB := true
   corrections := [n%"atomics-error-after-a-resize"]
   nativeCode := u%" { [native code] }"
@@ -68,13 +73,14 @@ def v8 : Profile where
   dayLimits := some (1000000, 10000000)
   utcName := u%" (Coordinated Universal Time)"
 
-/-- SpiderMonkey, as Firefox runs it. It has no proper tail calls either, and what it throws when a call does not fit on the
-stack is an *InternalError*, which the standard does not have. -/
+/-- SpiderMonkey, as Firefox runs it. It has no proper tail calls either. Where a call does not fit on the stack or a String is too long
+it throws an *InternalError*, which the standard does not have; only repeating and padding throw a *RangeError* for the String. -/
 def spidermonkey : Profile where
   limits := {
-    callDepth := 10000, deepCallIsRangeError := false, tailCalls := false, stringLength := 1073741822
-    bigIntBits := 1048576
-    dataBlockBytes := 140737488355328 }
+    callDepth := 10000, tailCalls := false, stringLength := 1073741822, bigIntBits := 1048576
+    dataBlockBytes := 17179869184
+    errors := [⟨n%"String length", [n%"%String.prototype.repeat%", n%"StringPad"], n%"RangeError"⟩,
+      ⟨n%"BigInt size", [], n%"RangeError"⟩] }
   annexB := true
   corrections := [n%"limit-of-an-iterator", n%"promise-try-without-a-wrap"]
   nativeCode := nativeCodeOnItsLine
@@ -87,7 +93,7 @@ def spidermonkey : Profile where
 def javascriptcore : Profile where
   limits := {
     callDepth := 10000, tailCalls := true, stringLength := 2147483647, bigIntBits := 1048576
-    dataBlockBytes := 140737488355328 }
+    dataBlockBytes := 17179869184, errors := rangeErrors }
   annexB := true
   corrections := [n%"atomics-error-after-a-resize", n%"filter-keeps-zero", n%"limit-of-an-iterator",
     n%"promise-try-without-a-wrap"]

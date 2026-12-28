@@ -26,6 +26,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `value-of-a-statement-before` | the value of a script is that of its last statement that has one (§14.2.2) | V8 and JavaScriptCore let the value of one before that go at once; SpiderMonkey keeps it until then, and so do we |
 | `object-of-a-template` | the array of a tagged template is in the [[TemplateMap]] of its realm (§13.2.8.4), and here that keeps it | all three let it go when its code is gone |
 | `iterator-that-is-done` | what an iterator went over can go when it is done, and the target of a proxy when that is revoked (§9.9.2) | V8 keeps an array and the function of an iterator helper; JavaScriptCore also a Map, a Set and the target |
+| `limits-that-throw` | sets no limits (spec 011 FR8), so an implementation can only say that it has one. All three throw a RangeError for a BigInt that would be too large, and for a String that `repeat`, `padStart` or `padEnd` would make too long, and so do the profiles | SpiderMonkey throws an `InternalError`, which the standard does not have, when calls are nested too deep and for every other String that would be too long; its profile stops there with a named limit |
 | `empty-match-inside-a-pair` | with the flag `u` or `v` a match begins at a character (§22.2.7.2) | V8 and JavaScriptCore also try between the halves of a surrogate pair, where a pattern that matches nothing can match |
 
 ## V8

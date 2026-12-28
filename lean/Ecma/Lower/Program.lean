@@ -48,8 +48,8 @@ def fillPassed (locals : List Local) : List Local → List Line
 /-- The code of steps, as an algorithm whose first locals are `first` and take their values from the
 arguments as `modes` says, and the algorithms of the closures in it. -/
 def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool) (first : List Local)
-    (modes : List ParamMode) (params : List Param) (wrap : Bool) (body : List Step) (isBuiltin : Bool := false) :
-    List Proc :=
+    (modes : List ParamMode) (params : List Param) (wrap : Bool) (body : List Step) (isBuiltin : Bool := false)
+    (completion : Bool := wrap) : List Proc :=
   let asked := match isBuiltin, (steps body).any Local.arguments.same with
     | false, _ => []
     | true, false => (steps body).filter isPassed
@@ -78,6 +78,7 @@ def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool)
       size := c.size + s.most
       node := position? .node first 0
       code := (fillPassed locals first ++ linesOf code).toArray
+      onLimit := onLimitOf (linesOf code) completion
       names := locals.map nameOf } :: s.closures
 
 /-- An algorithm that stops the run: `what` is not there yet. -/
@@ -116,7 +117,7 @@ def define (grammar : NameMap Production) (first : List Local) (firstModes : Lis
   let first := first ++ aliases a.params
   let modes := firstModes ++ a.params.map (·.mode)
   match a.body with
-  | .steps body => (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body (isBuiltin a)).map
+  | .steps body => (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body (isBuiltin a) a.completion).map
       fun p => (p.id, .proc p)
   | .hostDefined | .hostDefault _ => [(a.id, .host)]
   | .untranscribed => (missing a.id first modes a.id).map fun p => (p.id, .proc p)

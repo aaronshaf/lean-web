@@ -396,6 +396,10 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
     | [⟨[], .prim .replicate [.var S, n]⟩, ⟨[], .lit (.string ⟨0, 0, _⟩)⟩] =>
       (⟨[], .prim .cycle [.var S, .prim .mul [n, .prim .stringLength [.var S]]]⟩, s)
     | ps => combine c (.prim .join) ps s
+  -- What fills a String becomes a part of one with _maxLength_ code units (§22.1.3.17.2). An implementation knows that first.
+  | .cycle => match Nat.beq c.owner n%"StringPad" with
+    | true => combine c (fun es => .prim .cycle (es ++ [.var (c.slot (.alias n%"maxLength"))])) ps s
+    | false => combine c (.prim .cycle) ps s
   -- An implementation approximates with the Numbers that the function converted its arguments to.
   | .approximate =>
     let given := match position? (.alias n%"coerced") c.locals 0 with
@@ -649,6 +653,7 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
         size := inner.size + t.most
         node := position? .node outside 0
         code := (linesOf code).toArray
+        onLimit := onLimitOf (linesOf code) inner.wrap
         names := locals.map nameOf }
       (⟨[], .closure id (outside.map c.slot)⟩,
         { s with closures := t.closures ++ proc :: s.closures })

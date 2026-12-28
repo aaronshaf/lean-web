@@ -152,6 +152,16 @@ inductive ProcKind where
   | builtin
 deriving DecidableEq, Repr, Inhabited
 
+/-- What becomes of an activation when the run reaches a limit that the implementation reports as an error (spec 011 FR8). -/
+inductive OnLimit where
+  /-- It returns the error in a throw completion: the algorithm is declared to return a Completion Record. -/
+  | throws
+  /-- It ends without a result, and what called it is asked in its place. -/
+  | passes
+  /-- The run stops: the algorithm changes the execution context stack, or enters a critical section, and would leave it as it is. -/
+  | stops
+deriving DecidableEq, Repr, Inhabited
+
 /-- An algorithm as the machine runs it. -/
 structure Proc where
   id : AlgId
@@ -165,9 +175,25 @@ structure Proc where
   /-- The local that holds the Parse Node a syntax-directed operation is applied to. -/
   node : Option Nat := none
   code : Array Line
+  /-- What becomes of an activation of it at a limit. -/
+  onLimit : OnLimit := .passes
   /-- The names of the locals, for traces; a temporary has none. -/
   names : List Name := []
 deriving Inhabited
+
+/-- Whether an instruction changes what another one of the same algorithm has to put back: the execution context stack, or whether the
+agent is in a critical section, which it enters and leaves by operations (§25.4.3.6, §25.4.3.7). -/
+def Instr.isHalfOfAChange : Instr → Bool
+  | .act .pushContext _ | .act .removeContext _ | .act .restoreContext _ | .act .enterCriticalSection _ | .act .leaveCriticalSection _ => true
+  | .call _ (.alg a) _ => Nat.beq a n%"EnterCriticalSection" || Nat.beq a n%"LeaveCriticalSection"
+  | _ => false
+
+/-- What an algorithm does at a limit, by its code and by whether it returns Completion Records. -/
+def onLimitOf (code : List Line) (returnsCompletions : Bool) : OnLimit :=
+  match code.any fun l => l.instr.isHalfOfAChange, returnsCompletions with
+  | true, _ => .stops
+  | false, true => .throws
+  | false, false => .passes
 
 /-- A definition of a syntax-directed operation for one alternative. -/
 structure Rule where

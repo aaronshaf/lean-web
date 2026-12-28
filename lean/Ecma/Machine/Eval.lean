@@ -583,10 +583,10 @@ be written out is compared by `NearPower.compare_spec` and `NearPower.lt_power`.
 def compareValues (op : Compare) : Value M → Value M → Except Fault Bool
   | .real (.nearPower n a), .real (.nearPower m b) => match NearPower.compare n a m b with
     | some o => .ok (isOrder op o)
-    | none => .error (.limit n%"BigInt size")
+    | none => .error (.limit n%"representation of a number")
   | .math (.int a), .real (.nearPower n b) => match NearPower.isSmall a n && NearPower.isSmall b n with
     | true => .ok (isOrder op .lt)
-    | false => .error (.limit n%"BigInt size")
+    | false => .error (.limit n%"representation of a number")
   | .math a, .math b => .ok <| match op with
     | .lt => a.lt b
     | .le => a.le b

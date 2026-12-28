@@ -55,6 +55,13 @@ empty String, unless `n` is 0. -/
 def Repeats (f : Primitive M) : Prop :=
   ∀ (σ : M.Store) (s : M.Str) (n : Nat), M.strUnits s ≠ [] ∨ n = 0 → Gives f [.str s, nat n] σ (cycled (M.strUnits s) n)
 
+/-- The same as a part of a String with `total` code units: the limits are about that one, and there are none below. -/
+def RepeatsWithin (f : Primitive M) : Prop :=
+  ∀ (E : Env M) (σ : M.Store) (s : M.Str) (n total : Nat), M.strUnits s ≠ [] ∨ n = 0 → n ≤ total →
+    (total ≤ M.limits.stringLength → total ≤ Utf16.maxLength →
+      ∃ t, f E [.str s, nat n, nat total] σ = .ok (.str t) σ ∧ M.strUnits t = cycled (M.strUnits s) n) ∧
+    (M.limits.stringLength < total → f E [.str s, nat n, nat total] σ = .fail (.limit n%"String length") σ)
+
 /-! ## The proofs -/
 
 theorem tooLong_none {n : Nat} (h : n ≤ M.limits.stringLength) (h' : n ≤ Utf16.maxLength) : tooLong M n = none := by
@@ -247,10 +254,10 @@ theorem repeated_units {us : List Nat} {n : Nat} : ∀ (rounds m : Nat) (s : M.S
       rw [show Nat.blt m m = false by rw [← Bool.not_eq_true, Nat.blt_eq]; omega]
       exact hs
 
-/-- spec 012 FR5, spec 011 FR8 (§22.1.3.17.2, §22.1.3.18): the code units of a String again and again, as many as are asked for, and a limit
-only if those are too many. -/
-theorem repeats : Repeats (run (M := M) .cycle) := by
-  intro σ s n h
+/-- What `cycleWithin` gives, by what `tooLong` says of the String around it. -/
+theorem cycleWithin_eq (σ : M.Store) (s : M.Str) (n total : Nat) (h : M.strUnits s ≠ [] ∨ n = 0) :
+    ∃ t, M.strUnits t = cycled (M.strUnits s) n ∧
+      cycleWithin s n total σ = match tooLong M total with | none => .ok (.str t) σ | some why => .fail why σ := by
   have start : M.strUnits (M.strSub s 0 n) = cycled (M.strUnits s) (min n (M.strUnits s).length) := by
     rw [M.laws.strUnits_sub, List.drop_zero, cycled_of_le (Nat.min_le_right ..), List.take_eq_take_min]
   have units : M.strUnits (repeated n (log2 n + 1) (M.strSub s 0 n)) = cycled (M.strUnits s) n := by
@@ -266,19 +273,34 @@ theorem repeats : Repeats (run (M := M) .cycle) := by
           have hn : n < 2 ^ (log2 n + 1) := by rw [log2_eq]; exact Nat.lt_log2_self
           exact Nat.le_trans (Nat.le_of_lt hn) (Nat.le_mul_of_pos_right _ this)
       · exact Nat.zero_le _
-  refine gives_of units fun E => ?_
-  have hr : run .cycle E [.str s, nat n] σ = match tooLong M n, Nat.beq (M.strLength s) 0 && Nat.blt 0 n with
-      | none, false => .ok (.str (repeated n (log2 n + 1) (M.strSub s 0 n))) σ
-      | none, true => badArgs σ
-      | some why, _ => .fail why σ := rfl
   have hb : (Nat.beq (M.strLength s) 0 && Nat.blt 0 n) = false := by
     rw [M.laws.strLength_eq, ← Bool.not_eq_true, Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq]
     rintro ⟨h0, h1⟩
     rcases h with h | rfl
     · exact h (List.length_eq_zero_iff.mp h0)
     · omega
-  rw [hr, hb, cycled_length]
-  cases tooLong M n <;> rfl
+  refine ⟨_, units, ?_⟩
+  unfold cycleWithin
+  rw [hb]
+  cases tooLong M total <;> rfl
+
+/-- spec 012 FR5, spec 011 FR8 (§22.1.3.17.2, §22.1.3.18): the code units of a String again and again, as many as are asked for, and a limit
+only if those are too many. -/
+theorem repeats : Repeats (run (M := M) .cycle) := by
+  intro σ s n h
+  obtain ⟨t, ht, hc⟩ := cycleWithin_eq σ s n n h
+  exact gives_of ht fun E => by rw [cycled_length]; exact hc
+
+/-- spec 012 FR5, spec 011 FR8 (§22.1.3.17.2): what fills a String has the code units that are asked for, and the implementation's limit is
+reached exactly if the String that it fills is too long. -/
+theorem repeats_within : RepeatsWithin (run (M := M) .cycle) := by
+  intro E σ s n total h hn
+  obtain ⟨t, ht, hc⟩ := cycleWithin_eq σ s n total h
+  have hr : run .cycle E [.str s, nat n, nat total] σ = cycleWithin s n total σ := by
+    show cycleWithin s n (Nat.max n total) σ = _
+    rw [show Nat.max n total = total from Nat.max_eq_right hn]
+  rw [hr, hc]
+  exact ⟨fun h₁ h₂ => ⟨t, by rw [tooLong_none h₁ h₂], ht⟩, fun h₁ => by rw [tooLong_limit h₁]⟩
 
 /-! ## What these statements refuse -/
 
@@ -356,6 +378,14 @@ theorem not_joins : ¬ Joins (separatorFirst (M := S)) ∧ ¬ Joins (givesUp (M 
     exact absurd hu (by decide)
   · obtain ⟨r, σ, s, _, hs, _⟩ := one h
     cases hs
+
+/-- spec 005 FR13, spec 011 FR8: `RepeatsWithin` refuses a way that looks at its own length only, and one that never answers. -/
+theorem not_repeats_within : ¬ RepeatsWithin (fun E args σ => run (M := S) .cycle E (args.take 2) σ) ∧ ¬ RepeatsWithin (givesUp (M := S)) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have := (h PrimResult.env S.empty (S.strLit u%"a") 2 3 (.inl (by decide)) (by decide)).2 (by decide)
+    cases this
+  · obtain ⟨t, ht, _⟩ := (h PrimResult.env S.empty (S.strLit u%"a") 1 2 (.inl (by decide)) (by decide)).1 (by decide) (by decide)
+    cases ht
 
 /-- spec 005 FR13, spec 012 FR5: `Repeats` refuses a way that gives whole copies only, and one that never answers. -/
 theorem not_repeats : ¬ Repeats (wholeCopies (M := EcmaEngine.model .v8)) ∧ ¬ Repeats (givesUp (M := EcmaEngine.model .v8)) := by
