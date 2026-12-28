@@ -78,7 +78,7 @@ open Ecma
   has := fun x => p.corrections.any (Nat.beq x)
   nativeCode := p.nativeCode
   approximatePower := match p.mathFunctions with
-    | .v8 => V8.power
+    | .v8 => fun x y => some (V8.power x y)
     | .unknown => Binary64.power
   approximate := fun f given _ => match p.mathFunctions with
     | .v8 => V8.Fdlibm.mathFunction f given

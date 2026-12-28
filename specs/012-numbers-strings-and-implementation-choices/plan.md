@@ -27,7 +27,7 @@ Lane: numerics (built by the machine agent). Order of work; each task names the 
 
 - **A table is packed.** A leaf of a table holds 16 entries in one natural number, 21 bits for each code point: the kernel builds a table of 5,982 entries in 0.7 s and 2 MB instead of 9.6 s and 25 MB.
 - **The ports of fdlibm keep Sun's and V8's notices** in the file, as their licenses ask.
-- **`Math.pow` is not V8's code** but the platform's C library, so the model answers only where the stated error of that library leaves one Number (`EcmaEngine/V8/Power.lean`).
+- **`Math.pow` is not V8's code** but the platform's C library. The model answers as Node does on Linux: glibc's algorithm is Arm's, which has a license that allows a port, and with the operations that the compiler fuses on a processor that can, the results are Node's to the last bit (`EcmaEngine/V8/Libm.lean`). On macOS and Windows they can differ in the last place.
 - **A profile that does not know an answer says so** (`MathFunctions.unknown`, `OtherDates.unknown`), and the run stops with the name of the function.
 
 ## Not yet
