@@ -16,11 +16,12 @@ abbrev ObjId := Nat
 (spec 012 FR8). -/
 abbrev OpenPointId := Nat
 
-/-- A response as the harness's server model gives it (spec 020 FR9). -/
+/-- A response as the harness's server model gives it (spec 020 FR9). Its status message, and the names and values of its headers,
+are byte sequences, as in the Fetch standard (§2.2.2, §2.2.6). -/
 structure Response where
   status     : Nat
-  statusText : String := ""
-  headers    : List (String × String) := []
+  statusText : ByteArray := .empty
+  headers    : List (ByteArray × ByteArray) := []
   body       : ByteArray := .empty
 deriving DecidableEq, Repr, Hashable, Inhabited
 

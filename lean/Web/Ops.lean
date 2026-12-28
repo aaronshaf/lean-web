@@ -92,7 +92,7 @@ def response (r : ResponseSpec) (σ : M.Store) : Value M × M.Store :=
     | .networkError => [(n%"type", str "error"), (n%"status", .math 0), (n%"status message", str ""),
         (n%"body", .null)]
     | .response r => [(n%"type", str "default"), (n%"status", .math (.int r.status)),
-        (n%"status message", str r.statusText),
+        (n%"status message", match String.fromUTF8? r.statusText with | some s => str s | none => .absent),
         (n%"body", match String.fromUTF8? r.body with | some s => str s | none => .absent)]
   match M.alloc σ n%"response" fields with
   | (r, σ) => (.record r, σ)
@@ -319,7 +319,7 @@ def own (alg : AlgId) (args : List (Value M)) : Option (Op M (State M)) :=
       (n%"prepare to run a callback", prepareCallback a), (n%"report the exception", reportException a)]
   | [.enum source, task] => named alg [(n%"append to the task queue", appendTask source task)]
   | [.str a, .math (.int (.ofNat n)), steps] => named alg [(n%"start a timer", startTimer a n steps)]
-  | [.str a, .str b, steps] => named alg [(n%"start a request", startRequest .fetch a b steps)]
+  | [.str a, .str b, steps] => named alg [(n%"start a request", startRequest (.fetch "" "fetch") a b steps)]
   | _ => none
 
 /-- The hooks of ECMA-262 the page carries out itself. The others have their defaults, or steps in the

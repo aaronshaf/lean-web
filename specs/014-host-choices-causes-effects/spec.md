@@ -23,9 +23,13 @@ structure Cause where
 
 /-- Something the run does to the world. -/
 inductive Effect where
-  | request (kind : RequestKind) (method : String) (url : String)  -- fetch, XHR, WebSocket,
-                                                                   -- beacon, resources, document,
+  | request (kind : RequestKind) (method : String) (url : String)  -- a request of Fetch with its
+                                                                   -- destination and initiator type,
+                                                                   -- WebSocket, Node's sockets,
                                                                    -- cssMaybe (spec 020 FR8)
+  | connection (origin : String)                                   -- preconnect, dns-prefetch: it
+                                                                   -- reaches the network without a
+                                                                   -- request (spec 020 FR8)
   | navigation (url : String)
   | storageWrite (area : StorageArea) (key : String)
   | console (level : Level) (text : String)
@@ -40,9 +44,9 @@ inductive Effect where
   | draw (target : Nat) (op : String)                              -- canvas, WebGL, WebGPU, frames,
                                                                    -- playback (spec 023)
   | send (channel : Nat) (bytes : ByteArray)                       -- WebSocket, WebTransport, data
-                                                                   -- channels (spec 024 FR4)
+                                                                   -- channels (spec 024 FR5, FR6)
   | blocked (policy : String) (what : String)                      -- a policy stopped something
-                                                                   -- (spec 029 FR5)
+                                                                   -- (spec 029 FR3)
 
 structure EffectEntry where
   effect : Effect

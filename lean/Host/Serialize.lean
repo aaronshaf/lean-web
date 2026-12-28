@@ -8,7 +8,7 @@ import Protocol.Json
 that names the input the run starts from, then one array per choice:
 
 ```
-{"format":"lean-web choices","version":1,"input":"sha256:…","versions":"latest"}
+{"format":"lean-web choices","version":2,"input":"sha256:…","versions":"latest"}
 ["userEvent","click","#go"]
 ["nextTask",0]
 ["response",0,{"status":200,"statusText":"OK","headers":[],"body":"hello"}]
@@ -35,16 +35,16 @@ private def expect {α : Type} (what : String) : Option α → Except String α
 /-! ## Choices -/
 
 def Response.toJson (r : Response) : Json :=
-  .obj [("status", nat r.status), ("statusText", .str r.statusText),
-    ("headers", .arr (r.headers.map fun (k, v) => .arr [.str k, .str v])),
+  .obj [("status", nat r.status), ("statusText", .ofBytes r.statusText),
+    ("headers", .arr (r.headers.map fun (k, v) => .arr [.ofBytes k, .ofBytes v])),
     ("body", .ofBytes r.body)]
 
 def Response.ofJson (j : Json) : Except String Response := do
   let status ← expect "a status" ((j.field? "status").bind (·.nat?))
-  let statusText ← expect "a statusText" ((j.field? "statusText").bind (·.str?))
+  let statusText ← expect "a statusText" ((j.field? "statusText").bind (·.bytes?))
   let headers ← expect "headers" ((j.field? "headers").bind (·.arr?))
   let headers ← headers.mapM fun
-    | .arr [.str k, .str v] => .ok (k, v)
+    | .arr [k, v] => return (← expect "a header's name" k.bytes?, ← expect "a header's value" v.bytes?)
     | _ => .error "expected a header as [name, value]"
   let body ← expect "a body" ((j.field? "body").bind (·.bytes?))
   return { status, statusText, headers, body }
@@ -110,7 +110,7 @@ deriving DecidableEq, Repr, Inhabited
 namespace ChoiceFile
 
 def format : String := "lean-web choices"
-def version : Nat := 1
+def version : Nat := 2
 
 /-- The file's text: a header line, then a line per choice. -/
 def print (f : ChoiceFile) : String :=
@@ -141,25 +141,18 @@ end ChoiceFile
 
 /-! ## Observations -/
 
-def RequestKind.name : RequestKind → String
-  | .fetch => "fetch"
-  | .xhr => "xhr"
-  | .webSocket => "webSocket"
-  | .eventSource => "eventSource"
-  | .beacon => "beacon"
-  | .image => "image"
-  | .script => "script"
-  | .stylesheet => "stylesheet"
-  | .frame => "frame"
-  | .media => "media"
-  | .link => "link"
-  | .document => "document"
-  | .cssMaybe => "css-maybe"
-  | .socket => "socket"
+def RequestKind.toJson : RequestKind → Json
+  | .fetch destination initiatorType => .arr [.str "fetch", .str destination, .str initiatorType]
+  | .webSocket => .str "webSocket"
+  | .cssMaybe => .str "cssMaybe"
+  | .socket => .str "socket"
 
-def RequestKind.all : List RequestKind :=
-  [.fetch, .xhr, .webSocket, .eventSource, .beacon, .image, .script, .stylesheet, .frame, .media,
-   .link, .document, .cssMaybe, .socket]
+def RequestKind.ofJson : Json → Except String RequestKind
+  | .arr [.str "fetch", .str destination, .str initiatorType] => .ok (.fetch destination initiatorType)
+  | .str "webSocket" => .ok .webSocket
+  | .str "cssMaybe" => .ok .cssMaybe
+  | .str "socket" => .ok .socket
+  | _ => .error "unknown kind of request"
 
 def StorageArea.name : StorageArea → String
   | .localStorage => "localStorage"
@@ -211,7 +204,8 @@ def FsOp.ofJson : Json → Except String FsOp
   | _ => .error "unknown file system change"
 
 def Effect.toJson : Effect → Json
-  | .request kind method url => node "request" [.str kind.name, .str method, .str url]
+  | .request kind method url => node "request" [kind.toJson, .str method, .str url]
+  | .connection origin => node "connection" [.str origin]
   | .navigation url => node "navigation" [.str url]
   | .storageWrite area key => node "storageWrite" [.str area.name, .str key]
   | .console level text => node "console" [.str level.name, .str text]
@@ -221,8 +215,8 @@ def Effect.toJson : Effect → Json
   | .other name detail => node "other" [.str name, .str detail]
 
 def Effect.ofJson : Json → Except String Effect
-  | .arr [.str "request", .str kind, .str method, .str url] =>
-    return .request (← byName RequestKind.all RequestKind.name kind) method url
+  | .arr [.str "request", kind, .str method, .str url] => return .request (← RequestKind.ofJson kind) method url
+  | .arr [.str "connection", .str origin] => .ok (.connection origin)
   | .arr [.str "navigation", .str url] => .ok (.navigation url)
   | .arr [.str "storageWrite", .str area, .str key] =>
     return .storageWrite (← byName StorageArea.all StorageArea.name area) key
@@ -319,7 +313,7 @@ def Exit.ofJson : Json → Except String Exit
 namespace Observation
 
 def format : String := "lean-web observation"
-def version : Nat := 1
+def version : Nat := 2
 
 def toJson (o : Observation) : Json :=
   .obj [("format", .str format), ("version", nat version), ("exit", o.exit.toJson),

@@ -70,7 +70,7 @@ theorem due_timer_may_be_late :
 
 def save : OpenRequest M := ⟨work 1, 0, u%"GET", u%"/save"⟩
 
-def ok : ResponseSpec := .response { status := 200, statusText := "OK" }
+def ok : ResponseSpec := .response { status := 200, statusText := "OK".toUTF8 }
 
 /-- spec 020 FR9: an open request may be answered with each response of its route, and with nothing
 else. -/
@@ -156,9 +156,9 @@ theorem cause_of_promise_job :
 /-- spec 020 FR8: a request is in the effects log when it leaves the page, with its cause. -/
 theorem request_logs_effect :
     let s : State M := { ledger }
-    (match startRequest .fetch (M.strLit u%"GET") (M.strLit u%"/save") .undefined 7 M.empty s with
+    (match startRequest (.fetch "" "fetch") (M.strLit u%"GET") (M.strLit u%"/save") .undefined 7 M.empty s with
       | .value _ _ s => s.ledger.effects.map fun e => (e.effect, e.cause, e.step)
-      | _ => []) = [(.request .fetch "GET" "/save", 1, 7)] := by decide +kernel
+      | _ => []) = [(.request (.fetch "" "fetch") "GET" "/save", 1, 7)] := by decide +kernel
 
 /-! ## Text -/
 

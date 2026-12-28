@@ -22,8 +22,8 @@ private def notUtf8 : ByteArray := ⟨#[0, 255, 254, 10, 34]⟩
 def everyChoice : List Choice :=
   let ok : Response :=
     { status := 200
-      statusText := "OK"
-      headers := [("content-type", "text/plain"), ("x", hardText)]
+      statusText := "OK".toUTF8
+      headers := [("content-type".toUTF8, "text/plain".toUTF8), ("x".toUTF8, hardText.toUTF8), ("latin1".toUTF8, notUtf8)]
       body := hardText.toUTF8 }
   [.nextTask 0, .timerFires 3, .goesOn 2, .response 0 (.response ok),
    .response 1 (.response { status := 500, body := notUtf8 }),
@@ -56,13 +56,13 @@ def choices_file_text : Bool :=
   let f : ChoiceFile :=
     { input := "sha256:00", versions := "latest",
       choices := [.userEvent (.click "#go"), .response 0 .networkError, .nextTask 1] }
-  f.print = "{\"format\":\"lean-web choices\",\"version\":1,\"input\":\"sha256:00\",\"versions\":\"latest\"}\n[\"userEvent\",\"click\",\"#go\"]\n[\"response\",0,\"networkError\"]\n[\"nextTask\",1]\n"
+  f.print = "{\"format\":\"lean-web choices\",\"version\":2,\"input\":\"sha256:00\",\"versions\":\"latest\"}\n[\"userEvent\",\"click\",\"#go\"]\n[\"response\",0,\"networkError\"]\n[\"nextTask\",1]\n"
 #guard choices_file_text
 
 /-- spec 002 FR13: a line that is not a choice is an error, never skipped. -/
 def choices_file_refuses : Bool :=
-  let header := "{\"format\":\"lean-web choices\",\"version\":1,\"input\":\"\",\"versions\":\"\"}\n"
-  ["", "[\"nextTask\",0]\n", "{\"format\":\"lean-web choices\",\"version\":2,\"input\":\"\",\"versions\":\"\"}\n",
+  let header := "{\"format\":\"lean-web choices\",\"version\":2,\"input\":\"\",\"versions\":\"\"}\n"
+  ["", "[\"nextTask\",0]\n", "{\"format\":\"lean-web choices\",\"version\":1,\"input\":\"\",\"versions\":\"\"}\n",
     header ++ "[\"nextTask\"]", header ++ "[\"nextTask\",-1]", header ++ "[\"nextTask\",1.5]",
     header ++ "[\"nextTask\",01]", header ++ "[\"nextTask\",0] x", header ++ "[\"nexttask\",0]",
     header ++ "[\"random\",18446744073709551616]", header ++ "[\"nextTask\",0"].all
@@ -71,7 +71,8 @@ def choices_file_refuses : Bool :=
 
 /-- One effect per constructor, and per case of what it holds. -/
 def everyEffect : List Effect :=
-  RequestKind.all.map (.request · "GET" "https://example.com/?q=é") ++
+  [RequestKind.fetch "" "fetch", .fetch "image" "img", .fetch hardText "", .webSocket, .cssMaybe, .socket].map
+    (.request · "GET" "https://example.com/?q=é") ++ [.connection "https://example.com"] ++
   StorageArea.all.map (.storageWrite · hardText) ++ Level.all.map (.console · hardText) ++
   [.navigation "https://example.com/", .write .stdout "hello\n".toUTF8, .write .stderr notUtf8,
    .write (.file "/tmp/a") .empty, .fsChange .create "/a", .fsChange .remove "/a",
@@ -106,7 +107,7 @@ nothing else. -/
 def observation_causes_are_the_mentioned_ones : Bool :=
   -- load (0), click (1), a promise job of the click (2), an unrelated timer (3)
   let l := (((Ledger.start.begin (.userEvent (.click "#go")) []).begin .promiseJob [1, 0]).spawn
-    (.timer 0) [0]).log 7 (.request .fetch "GET" "/x")
+    (.timer 0) [0]).log 7 (.request (.fetch "" "fetch") "GET" "/x")
   (Observation.ofLedger l "" .completed).causes.map (·.id) = [0, 1, 2]
 #guard observation_causes_are_the_mentioned_ones
 

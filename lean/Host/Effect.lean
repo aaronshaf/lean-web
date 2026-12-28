@@ -8,30 +8,14 @@ happens.
 
 namespace Host
 
-/-- What started a network request. Every way a page or a Node program reaches the network has one
-(spec 020 FR8, spec 021 FR7). -/
+/-- What a request is for. Every way a page or a Node program reaches the network has one (spec 020 FR8, spec 021 FR7). -/
 inductive RequestKind where
-  /-- `fetch()` -/
-  | fetch
-  /-- `XMLHttpRequest.send` -/
-  | xhr
+  /-- a request of the Fetch standard, with its destination and its initiator type as they are in the standard (Fetch §2.2.5):
+  `fetch()` has the destination `""` and the initiator type `"fetch"`. A request without an initiator type has `""`. -/
+  | fetch (destination initiatorType : String)
+  /-- the opening handshake of a WebSocket -/
   | webSocket
-  | eventSource
-  /-- `navigator.sendBeacon` -/
-  | beacon
-  /-- an `<img>`, `srcset` or `<picture>` source -/
-  | image
-  /-- a classic script or a module, imported statically or with `import()` -/
-  | script
-  | stylesheet
-  | frame
-  /-- audio, video and text tracks -/
-  | media
-  /-- `<link rel>` preload, prefetch, preconnect and modulepreload -/
-  | link
-  /-- a document: navigation, form submission, `window.open` -/
-  | document
-  /-- CSS text that contains `url(`, until CSS is modeled -/
+  /-- a load that CSS may start, until CSS is modeled -/
   | cssMaybe
   /-- Node's `http`, `https` and `net` -/
   | socket
@@ -77,8 +61,10 @@ instance : Repr ByteArray where
 
 /-- Something the run does to the world (spec 014 FR5). -/
 inductive Effect where
-  /-- a network request or connection, logged when it starts -/
+  /-- a network request, logged when it starts -/
   | request (kind : RequestKind) (method : String) (url : String)
+  /-- a connection without a request, or only the lookup of its name: `preconnect`, `dns-prefetch` (spec 020 FR8) -/
+  | connection (origin : String)
   /-- the page leaves for another document -/
   | navigation (url : String)
   | storageWrite (area : StorageArea) (key : String)
@@ -90,9 +76,10 @@ inductive Effect where
   | other (name : String) (detail : String)
 deriving DecidableEq, Repr, Hashable, Inhabited
 
-/-- Whether the effect reaches the network. A navigation counts: it loads a document. -/
+/-- Whether the effect reaches the network. A navigation counts, since it loads a document, and so does a connection. -/
 def Effect.isRequest : Effect → Bool
   | .request .. => true
+  | .connection _ => true
   | .navigation _ => true
   | _ => false
 
