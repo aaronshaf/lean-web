@@ -34,19 +34,19 @@ Explore the runs of a program in its scenario: every choice the scenario allows,
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO theorem Check.visits_reachable` | proof |
-| FR2 | `TODO theorem Check.sound` | proof |
+| FR1 | `theorem Check.visits_reachable` (any system with choices); `TODO theorem Check.machine_reachable` (the JavaScript machine as one) | proof |
+| FR2 | `theorem Check.sound`, `theorem Check.cut_sound`, `cut_is_not_a_pass`, `stuck_is_not_a_pass` | proof, unit |
 | FR3 | `TODO theorem Check.choices_complete` | proof |
-| FR4 | `TODO bfs_traces_shortest` (against brute-force enumeration on small models) | unit |
+| FR4 | `theorem Check.shortest`; `bfs_traces_shortest` (against brute-force enumeration on small models) | proof, unit |
 | FR5 | `TODO theorem Check.canonical_sound` | proof |
 | FR6 | `TODO theorem Check.por_sound`, `TODO reductions_same_verdict` (with and without each reduction on the examples) | proof, unit |
 | FR7 | `TODO modes_agree_on_examples` | unit |
-| FR8 | `TODO xtask counterexample-replay` | integration |
+| FR8 | `theorem Check.trace_replays`; `TODO xtask counterexample-replay` | proof, integration |
 | FR9 | `TODO liveness_examples` | unit |
-| FR10 | `TODO theorem Check.certificate_sound` | proof |
+| FR10 | `theorem Check.certificate_sound`; `theorem Check.Examples.Race.atomic_is_safe` and the other examples | proof |
 | FR11 | `TODO parallel_equals_sequential` | unit |
 | FR12 | `TODO collision_bound_reported` | unit |
-| FR13 | `TODO coverage_report` | unit |
+| FR13 | `coverage_report`, `counts_of_a_pass`, `queue_counts` | unit |
 
 ## Decision log
 
