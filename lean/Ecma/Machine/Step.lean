@@ -355,10 +355,11 @@ def branchOn (skip : Nat) : Res M Bool → StepResult M H
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `next` -/
-def nextOf (x r skip : Nat) (σ : M.Store) : Value M → StepResult M H
-  | .rest (v :: vs) => goOnWith alg pc (setLocal L r (.rest vs)) dst fs cx ag h k x v σ
-  | .rest [] => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
-  | _ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a List") σ
+def nextOf (x r skip : Nat) (σ : M.Store) (rest : Value M) : StepResult M H :=
+  match rest.visit with
+  | some (some (v, rest)) => goOnWith alg pc (setLocal L r rest) dst fs cx ag h k x v σ
+  | some none => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
+  | none => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a List") σ
 
 /-- `assert` -/
 def assertThat : Res M Bool → StepResult M H

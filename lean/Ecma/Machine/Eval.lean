@@ -148,7 +148,7 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
     | _ => false
   | .byte => between 0 255 v
   | .list => match v with
-    | .list _ => true
+    | .list _ | .interval .. => true
     | _ => false
   | .record => match v with
     | .record _ | .completion .. => true
@@ -724,6 +724,7 @@ def runPrim (p : Notation.Prim) (E : Env M) : Res M (List (Value M)) → Res M (
 /-- The elements a "For each" step goes over. -/
 def elementsOf : Res M (Value M) → Res M (Value M)
   | .ok (.list r) σ => .ok (.rest (M.elems σ r)) σ
+  | .ok (.interval a n d) σ => .ok (.interval a n d) σ
   | .ok _ σ => .fail (.stuck n%"not a List") σ
   | .fail why σ => .fail why σ
 

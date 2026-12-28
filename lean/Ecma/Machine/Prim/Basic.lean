@@ -38,9 +38,8 @@ structure Env (M : Model) where
 
 variable {M : Model}
 
-/-- How many elements a List, or code units a String, can have when one step makes all of them. The text lists "the integers in
-the interval from 0 (inclusive) to _len_ (exclusive)" (§23.1.3.12.1) for a _len_ of up to 2^53 - 1, and a List has all of its
-elements here. A longer one stops the run (spec 011 FR8). -/
+/-- How many elements a List, or code units a String, can have when one step makes all of them. A longer one stops the run
+(spec 011 FR8). A List of consecutive integers has none of them in the store, however many they are (`Val.interval`). -/
 def intervalLimit : Nat := 4194304
 
 /-- `isSame` for the values that have no other values in them. -/

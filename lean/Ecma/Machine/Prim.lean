@@ -318,6 +318,7 @@ def roundUpDigits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Va
 def listLength (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.list r] => pure (nat (M.length σ r)) σ
+  | [.interval _ n _] => pure (nat n) σ
   | _ => badArgs σ
 
 /-- The elements of the Lists `args`, one after the other. -/
@@ -369,6 +370,8 @@ def drop (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
 def reverse (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.list r] => newList (M.elems σ r).reverse σ
+  -- `Val.reverse_integers`
+  | [.interval a n d] => pure (Val.reversed a n d) σ
   | _ => badArgs σ
 
 def replicate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -378,19 +381,9 @@ def replicate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value 
     | false => .fail (.limit n%"List length") σ
   | _ => badArgs σ
 
-/-- `n` integers from `a` on, in front of `rest`. -/
-def integersOnto (a : Int) : (n : Nat) → (rest : List (Value M)) → List (Value M)
-  | 0, rest => rest
-  | n + 1, rest => integersOnto a n (int (a + n) :: rest)
-
-/-- `n` integers from `a` on. -/
-def integers (a : Int) (n : Nat) : List (Value M) := integersOnto a n []
-
 def integersFromTo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.math (.int a), .math (.int b)] => match Nat.ble (b - a + 1).toNat intervalLimit with
-    | true => newList (integers a (b - a + 1).toNat) σ
-    | false => .fail (.limit n%"List length") σ
+  | [.math (.int a), .math (.int b)] => pure (.interval a (b - a + 1).toNat false) σ
   | _ => badArgs σ
 
 def listOf (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -796,7 +789,7 @@ def slotsOf (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M)
 /-- A property of the global object is its number in the table (§19). -/
 def globalProperties (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [] => newList (integers 0 E.prog.globals.length) σ
+  | [] => newList (Val.integers false 0 E.prog.globals.length) σ
   | _ => badArgs σ
 
 /-- The key of a table entry. -/

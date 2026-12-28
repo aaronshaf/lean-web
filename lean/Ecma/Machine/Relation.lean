@@ -151,14 +151,14 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (i : Runs1 P c alg pc L dst fs p (.branch t skip))
       (h : test (env P c fs) L t c.store = .ok false σ) :
       Step P H c none { tick c with frames := .alg alg (pc + 1 + skip) L dst :: fs, store := σ }
-  | nextElement {c alg pc L dst fs p x r skip v vs}
+  | nextElement {c alg pc L dst fs p x r skip v rest}
       (i : Runs1 P c alg pc L dst fs p (.next x r skip))
-      (h : local? L r = .rest (v :: vs)) :
+      (h : (local? L r).visit = some (some (v, rest))) :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) (setLocal (setLocal L r (.rest vs)) x v) dst :: fs }
+        frames := .alg alg (pc + 1) (setLocal (setLocal L r rest) x v) dst :: fs }
   | noElement {c alg pc L dst fs p x r skip}
       (i : Runs1 P c alg pc L dst fs p (.next x r skip))
-      (h : local? L r = .rest []) :
+      (h : (local? L r).visit = some none) :
       Step P H c none { tick c with frames := .alg alg (pc + 1 + skip) L dst :: fs }
   | assert {c alg pc L dst fs p t σ}
       (i : Runs1 P c alg pc L dst fs p (.assert t))
@@ -291,11 +291,15 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
     rfl
-  | eval i h | setFieldRecord i h | setFieldObject i h | branchYes i h | branchNo i h | nextElement i h
-  | noElement i h | assert i h =>
+  | eval i h | setFieldRecord i h | setFieldObject i h | branchYes i h | branchNo i h | assert i h =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
     simp only [exec, h]
+    rfl
+  | nextElement i h | noElement i h =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, nextOf, h]
     rfl
 
 section

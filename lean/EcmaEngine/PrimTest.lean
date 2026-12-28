@@ -150,7 +150,12 @@ def programs : List (Name × List Notation.Step) := [
     .is (.prim .mul [big 5, .prim .pow [big 2, big 3]]) (big 40), .pred .isFinite [big 7]])),
   (n%"Interval", digits (.prim .integersFromTo [num 3, num 6])),
   (n%"EmptyInterval", [.return_ 1 (.prim .listLength [.prim .integersFromTo [num 0, num (-1)]])]),
-  (n%"HugeInterval", [.return_ 1 (.prim .integersFromTo [num 0, num (2 ^ 53 - 2)])]),
+  (n%"HugeInterval", [
+    .let_ 1 n%"xs" (.prim .integersFromTo [num 0, num (2 ^ 53 - 2)]),
+    .if_ 2 (.not (.isA (var n%"xs") (.kind .list))) [.return_ 3 (num (-1))] [],
+    .if_ 4 (.not (.is (.prim .listLength [var n%"xs"]) (num (2 ^ 53 - 1)))) [.return_ 5 (num (-2))] [],
+    .forEach 6 n%"i" (.prim .reverse [var n%"xs"]) [
+      .if_ 7 (.compare .lt (var n%"i") (num (2 ^ 53 - 4))) [.return_ 8 (var n%"i")] []]]),
   (n%"BigTooLarge", [.return_ 1 (.prim .pow [big 2, big (2 ^ 40)])]),
   (n%"OrdinaryMethod", [
     .let_ 1 n%"O" (.prim .newObject [.list []]),
@@ -299,10 +304,11 @@ theorem same_records_and_closures : result n%"Same" = some 11 ∧ result n%"Diff
 /-- spec 011 FR2 (§6.1.6.2.3, §7.2.13): powers of BigInts, exact and signed, and a BigInt is finite. -/
 theorem powers_of_bigints : result n%"BigInts" = some 1 := by decide +kernel
 
-/-- spec 011 FR2, FR8 (§23.1.3.12.1): the integers of an interval, in order; one that no List holds stops the run. -/
+/-- spec 011 FR2, FR8 (§23.1.3.12.1): the integers of an interval, in order; and the last of 2^53 - 1 of them, from the end:
+a loop needs no more of them than it visits. -/
 theorem intervals :
     result n%"Interval" = some 3004005006 ∧ result n%"EmptyInterval" = some 0 ∧
-    outcomeOf primProgram 100 n%"HugeInterval" [] = .stops (.limit n%"List length") := by decide +kernel
+    result n%"HugeInterval" = some (2 ^ 53 - 5) := by decide +kernel
 
 /-- spec 011 FR8: a BigInt that is too large stops the run before it is computed. -/
 example : outcomeOf primProgram 100 n%"BigTooLarge" [] = .stops (.limit n%"BigInt size") := by decide +kernel
