@@ -34,6 +34,34 @@ theorem steady_readLengths (code : Code) (fuel left : Nat) (read : List Nat) : (
       steady
       all_goals exact ih _ _
 
+theorem readLengths_fuel (code : Code) : ∀ (fuel fuel' left : Nat) (read : List Nat), left ≤ fuel → left ≤ fuel' →
+    readLengths code fuel left read = readLengths code fuel' left read
+  | 0, 0, _, _, _, _ => rfl
+  | 0, _ + 1, 0, _, _, _ | _ + 1, 0, 0, _, _, _ | _ + 1, _ + 1, 0, _, _, _ => rfl
+  | 0, _, _ + 1, _, h, _ => absurd h (Nat.not_succ_le_zero _)
+  | _ + 1, 0, _ + 1, _, _, h => absurd h (Nat.not_succ_le_zero _)
+  | fuel + 1, fuel' + 1, left + 1, read, h, h' => by
+    unfold readLengths
+    refine bind_congr fun s => ?_
+    cases s with
+    | none => rfl
+    | some s =>
+      dsimp only
+      split
+      · exact readLengths_fuel code fuel fuel' _ _ (by omega) (by omega)
+      refine bind_congr fun more => ?_
+      split
+      · rfl
+      have : 3 ≤ (if s = 18 then 11 else 3) + more := by split <;> omega
+      generalize (if s = 18 then 11 else 3) + more = count at this ⊢
+      split
+      · rfl
+      · exact readLengths_fuel code fuel fuel' _ _ (by omega) (by omega)
+
+/-- spec 062 FR2: the code lengths of a block take no more steps than there are of them. -/
+theorem lengths_have_steps (code : Code) (left : Nat) (read : List Nat) : Enough left (readLengths code · left read) :=
+  fun _ h => readLengths_fuel code _ _ left read h (Nat.le_refl _)
+
 theorem steady_dynamicCodes (rules : Rules) : (dynamicCodes rules).Steady := by
   unfold dynamicCodes
   steady
@@ -86,16 +114,14 @@ theorem lawful (rules : Rules) (history : ByteArray) : (format rules history).La
     show 8 * data.size - pos' < 8 * data.size - pos
     omega
 
-/-- spec 062 FR4: the decoder uses exactly the bytes of the stream it decodes. Whatever follows them, the result is the same, and
-with fewer it asks for more. -/
-theorem inflate_consumes_its_stream {data history : ByteArray} {limits : Limits} {rules : Rules}
-    (hd : (decode data limits rules history).ended = .done) :
-    (∀ data', data'.extract 0 (decode data limits rules history).used =
-        data.extract 0 (decode data limits rules history).used →
-      decode data' limits rules history = decode data limits rules history) ∧
-    ∀ n < (decode data limits rules history).used,
-      (decode (data.extract 0 n) limits rules history).ended = .needsInput :=
-  ⟨fun _ h => Format.decode_same (lawful rules history) hd h,
-    fun _ hn => Format.decode_needsInput (lawful rules history) hd hn⟩
+/-- spec 062 FR4: a stream is exactly the bytes that are used, whatever follows them; fewer ask for more; and an error stays. -/
+theorem inflate_is_faithful (limits : Limits) (rules : Rules) (history : ByteArray) :
+    Faithful limits (decode · limits rules history) :=
+  Format.faithful (lawful rules history) limits
+
+/-- spec 062 FR2: limits stop a stream when it says more, and change nothing else. It does not say a window. -/
+theorem inflate_obeys (limits : Limits) (rules : Rules) (history : ByteArray) :
+    Format.Obeys limits (fun _ => 0) (decode · limits rules history) (decode · {} rules history) :=
+  Format.obeys (lawful rules history) (fun _ => rfl) limits
 
 end Compression.Deflate

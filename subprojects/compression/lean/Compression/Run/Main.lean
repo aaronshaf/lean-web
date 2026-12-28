@@ -9,7 +9,7 @@ import Protocol.Batch
 `lean-web-compression` answers a line of JSON for each line of JSON:
 
 * it is asked `{"format": …, "data": "<hexadecimal digits>"}`, and may be told `"rules": "reference"`, where the text and the
-  reference decoder are not the same, `"dictionary": "<digits>"` and `"output": <most bytes>`;
+  reference decoder are not the same, `"dictionary": "<digits>"`, and the limits `"output": <bytes>` and `"window": <bytes>`;
 * it answers `{"ended": …, "used": …, "seen": …, "size": …, "crc32": …}`: how the run ended (`done`, `needsInput`, `limit.` and
   its name, `error.` and its name), how many bytes were used, how many it takes to see that end, and the size and the CRC-32 of
   the output. With `"crc64": true` it gives the CRC-64 too, which the names of some published streams have.
@@ -71,7 +71,7 @@ def optional {α : Type} (name : String) (as : Json → Option α) (request : Js
 def respond (request : Json) : Except String (IO Json) := do
   let format ← request.get "format" Json.str?
   let data ← request.get "data" Json.hex?
-  let limits : Limits := { output := ← optional "output" Json.nat? request }
+  let limits : Limits := { output := ← optional "output" Json.nat? request, window := ← optional "window" Json.nat? request }
   let dictionary ← optional "dictionary" Json.hex? request
   let isReference ← match ← optional "rules" Json.str? request with
     | none | some "standard" => pure false

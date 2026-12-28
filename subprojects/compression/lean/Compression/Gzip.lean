@@ -196,13 +196,13 @@ theorem lawful (rules : Deflate.Rules) : (format rules).Lawful where
     show 8 * data.size - pos' < 8 * data.size - pos
     omega
 
-/-- spec 062 FR4: the decoder uses exactly the bytes of the member it decodes. Whatever follows them, the result is the same, and
-with fewer it asks for more. -/
-theorem gzip_consumes_its_stream {data : ByteArray} {limits : Limits} {rules : Deflate.Rules}
-    (hd : (decode data limits rules).ended = .done) :
-    (∀ data', data'.extract 0 (decode data limits rules).used = data.extract 0 (decode data limits rules).used →
-      decode data' limits rules = decode data limits rules) ∧
-    ∀ n < (decode data limits rules).used, (decode (data.extract 0 n) limits rules).ended = .needsInput :=
-  ⟨fun _ h => Format.decode_same (lawful rules) hd h, fun _ hn => Format.decode_needsInput (lawful rules) hd hn⟩
+/-- spec 062 FR4: a member is exactly the bytes that are used, whatever follows them; fewer ask for more; and an error stays. -/
+theorem gzip_is_faithful (limits : Limits) (rules : Deflate.Rules) : Faithful limits (decode · limits rules) :=
+  Format.faithful (lawful rules) limits
+
+/-- spec 062 FR2: limits stop a member when it says more, and change nothing else. It does not say a window. -/
+theorem gzip_obeys (limits : Limits) (rules : Deflate.Rules) :
+    Format.Obeys limits (fun _ => 0) (decode · limits rules) (decode · {} rules) :=
+  Format.obeys (lawful rules) (fun _ => rfl) limits
 
 end Compression.Gzip

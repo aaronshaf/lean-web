@@ -100,6 +100,18 @@ theorem zlib_streams :
     (Zlib.decode ⟨#[0x78, 0x9C, 0x07]⟩).ended = .error (.deflate .reservedBlockType) := by
   decide +kernel
 
+/-- spec 062 FR2: a stream that asks for a larger window than a limit allows is not read. CINFO is 7 in the one, for 32 KiB, and
+0 in the other, for 256 bytes. -/
+theorem zlib_windows :
+    let body : ByteArray := ⟨#[0xF3, 0x48, 0xCD, 0xC9, 0xC9, 0x07, 0x00, 0x05, 0x8C, 0x01, 0xF5]⟩
+    let large : ByteArray := ⟨#[0x78, 0x9C]⟩ ++ body
+    let small : ByteArray := ⟨#[0x08, 0x1D]⟩ ++ body
+    Zlib.decode large { window := some 32768 } = ⟨hello, 13, .done⟩ ∧
+    Zlib.decode large { window := some 32767 } = ⟨.empty, 2, .limit .window⟩ ∧
+    Zlib.decode small { window := some 256 } = ⟨hello, 13, .done⟩ ∧
+    Zlib.decode small { window := some 255 } = ⟨.empty, 2, .limit .window⟩ := by
+  decide +kernel
+
 /-- spec 062 FR1, FR9: a preset dictionary (RFC 1950 §2.2), which the copies reach past the beginning of the output. -/
 theorem zlib_dictionary :
     let data : ByteArray := ⟨#[0x78, 0xBB, 0x05, 0x8C, 0x01, 0xF5, 0xF3, 0x00, 0x11, 0x00, 0x05, 0x8C, 0x01, 0xF5]⟩

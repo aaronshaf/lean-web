@@ -31,25 +31,26 @@ deriving Repr, DecidableEq
 /-- Where in a stream a decoder is. -/
 inductive State where
   | header
-  /-- In the compressed data, with the preset dictionary. -/
-  | body (dictionary : ByteArray) (s : Deflate.State)
+  /-- In the compressed data, with the preset dictionary. "CINFO is the base-2 logarithm of the LZ77 window size, minus eight"
+  (§2.2), and `window` is that size. -/
+  | body (window : Nat) (dictionary : ByteArray) (s : Deflate.State)
   /-- At ADLER32. -/
   | trailer
 deriving DecidableEq
 
 /-- The header (§2.2). `dictionaries` are the preset dictionaries that are known. FLEVEL "is not needed for decompression". The
-text does not say what a distance beyond the window that CINFO gives means. zlib takes it, and so does this. -/
+text does not say what a distance beyond the window of CINFO means. zlib takes it, and so does this. -/
 def header (dictionaries : List ByteArray) : Reader Error (Next State) := do
   let cmf ← .number 8
   let flg ← .number 8
   if (256 * cmf + flg) % 31 ≠ 0 then .fail .headerCheck
   else if cmf % 16 ≠ 8 then .fail .method
   else if cmf / 16 > 7 then .fail .windowSize
-  else if flg / 32 % 2 = 0 then pure (.more .nothing (.body .empty .header))
+  else if flg / 32 % 2 = 0 then pure (.more .nothing (.body (2 ^ (cmf / 16 + 8)) .empty .header))
   else
     let id ← .bigEndian 4 0
     let some dictionary := dictionaries.find? (Adler32.of · == id.toUInt32) | .fail .dictionary
-    pure (.more .nothing (.body dictionary .header))
+    pure (.more .nothing (.body (2 ^ (cmf / 16 + 8)) dictionary .header))
 
 /-- "This contains a checksum value of the uncompressed data (excluding any dictionary data)" (§2.2). -/
 def trailer (out : ByteArray) : Reader Error (Next State) := do
@@ -60,8 +61,8 @@ def trailer (out : ByteArray) : Reader Error (Next State) := do
 /-- The next element of a stream. -/
 def next (rules : Deflate.Rules) (dictionaries : List ByteArray) : State → (out : ByteArray) → Reader Error (Next State)
   | .header, _ => header dictionaries
-  | .body dictionary s, out => do
-    return (← (Deflate.next rules dictionary s out).within .deflate).inside (.body dictionary) .trailer
+  | .body window dictionary s, out => do
+    return (← (Deflate.next rules dictionary s out).within .deflate).inside (.body window dictionary) .trailer
   | .trailer, out => trailer out
 
 /-- zlib streams. -/
@@ -69,6 +70,9 @@ def next (rules : Deflate.Rules) (dictionaries : List ByteArray) : State → (ou
   start := .header
   next := next rules dictionaries
   budget left _ := left
+  window
+    | .body window _ _ => window
+    | _ => 0
 
 /-- What a zlib stream decodes to. "When the other format does not use the preset dictionary feature, a compliant decompressor must
 reject any stream in which the FDICT flag is set" (§2.3), so there are no dictionaries unless they are given. -/
@@ -85,7 +89,7 @@ theorem steady_next (rules : Deflate.Rules) (dictionaries : List ByteArray) (s :
   cases s <;> unfold next
   · unfold header
     steady
-  · next dictionary s =>
+  · next window dictionary s =>
     have := steady_within (f := Error.deflate) (Deflate.steady_next rules dictionary s out)
     steady
   · unfold trailer
@@ -96,7 +100,7 @@ theorem eager_next (rules : Deflate.Rules) (dictionaries : List ByteArray) (s : 
   cases s <;> unfold next
   · refine eager_bind (eager_number (by decide)) fun _ => ?_
     steady
-  · next dictionary s =>
+  · next window dictionary s =>
     refine eager_bind (eager_within (Deflate.eager_next rules dictionary s out)) fun _ => ?_
     steady
   · intro data pos a pos' h
@@ -113,16 +117,111 @@ theorem lawful (rules : Deflate.Rules) (dictionaries : List ByteArray) : (format
     show 8 * data.size - pos' < 8 * data.size - pos
     omega
 
-/-- spec 062 FR4: "Any data which may appear after ADLER32 are not part of the zlib stream" (§2.2): the decoder uses exactly the
-bytes of the stream it decodes. Whatever follows them, the result is the same, and with fewer it asks for more. -/
-theorem zlib_consumes_its_stream {data : ByteArray} {limits : Limits} {rules : Deflate.Rules}
-    {dictionaries : List ByteArray} (hd : (decode data limits rules dictionaries).ended = .done) :
-    (∀ data', data'.extract 0 (decode data limits rules dictionaries).used =
-        data.extract 0 (decode data limits rules dictionaries).used →
-      decode data' limits rules dictionaries = decode data limits rules dictionaries) ∧
-    ∀ n < (decode data limits rules dictionaries).used,
-      (decode (data.extract 0 n) limits rules dictionaries).ended = .needsInput :=
-  ⟨fun _ h => Format.decode_same (lawful rules dictionaries) hd h,
-    fun _ hn => Format.decode_needsInput (lawful rules dictionaries) hd hn⟩
+/-- spec 062 FR4: "Any data which may appear after ADLER32 are not part of the zlib stream" (§2.2): a stream is exactly the
+bytes that are used, whatever follows them; fewer ask for more; and an error stays. -/
+theorem zlib_is_faithful (limits : Limits) (rules : Deflate.Rules) (dictionaries : List ByteArray) :
+    Faithful limits (decode · limits rules dictionaries) :=
+  Format.faithful (lawful rules dictionaries) limits
+
+/-- A header that is taken is followed by compressed data, and adds nothing to the output. -/
+theorem header_more {dictionaries : List ByteArray} {data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
+    (h : header dictionaries data pos = .ok (.more p s) pos') :
+    p.size = 0 ∧ ∃ window dictionary, s = .body window dictionary .header := by
+  unfold header at h
+  obtain ⟨_, _, _, h⟩ := bind_ok h
+  obtain ⟨_, _, _, h⟩ := bind_ok h
+  split at h
+  · cases h
+  split at h
+  · cases h
+  split at h
+  · cases h
+  split at h
+  · cases h
+    exact ⟨rfl, _, _, rfl⟩
+  · obtain ⟨id, _, _, h⟩ := bind_ok h
+    generalize dictionaries.find? _ = known at h
+    cases known <;> cases h
+    exact ⟨rfl, _, _, rfl⟩
+
+/-- The header says the window, and what follows does not change it. -/
+theorem saysWindow (rules : Deflate.Rules) (dictionaries : List ByteArray) : (format rules dictionaries).SaysWindow where
+  nothing h := ⟨(header_more h).1, rfl⟩
+  later {s out data pos p s' pos'} hs h := by
+    refine ⟨?_, rfl⟩
+    cases s with
+    | header => exact absurd rfl hs
+    | body window dictionary s =>
+      obtain ⟨element, _, _, h⟩ := bind_ok h
+      cases element <;> cases h
+      · exact Nat.le_refl _
+      · exact Nat.zero_le _
+    | trailer =>
+      obtain ⟨_, _, _, h⟩ := bind_ok h
+      obtain ⟨_, _, _, h⟩ := bind_ok h
+      split at h <;> cases h
+  once {s out data pos p s' pos'} h := by
+    cases s with
+    | header => obtain ⟨_, _, _, rfl⟩ := header_more h; exact nofun
+    | body window dictionary s =>
+      obtain ⟨element, _, _, h⟩ := bind_ok h
+      cases element <;> cases h <;> exact nofun
+    | trailer =>
+      obtain ⟨_, _, _, h⟩ := bind_ok h
+      obtain ⟨_, _, _, h⟩ := bind_ok h
+      split at h <;> cases h
+
+/-- The number in the first eight bits is the first byte. -/
+theorem number_first {data : ByteArray} {n pos : Nat} (h : (Reader.number 8 : Reader Error Nat) data 0 = .ok n pos) :
+    n = data[0]!.toNat ∧ pos = 8 := by
+  unfold Reader.number at h
+  split at h <;> cases h
+  refine ⟨?_, rfl⟩
+  show (data[0]!.toNat + 256 * 0) >>> 0 &&& (1 <<< 8 - 1) = _
+  rw [Nat.mul_zero, Nat.add_zero, Nat.shiftRight_zero, Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod]
+  exact Nat.mod_eq_of_lt data[0]!.toNat_lt
+
+/-- What the window is that streams ask for, by their first byte. -/
+def AsksByCinfo (dictionaries : List ByteArray) (asked : ByteArray → Nat) : Prop := ∀ data,
+  (∀ p s pos, header dictionaries data 0 = .ok (.more p s) pos → asked data = 2 ^ (data[0]!.toNat / 16 + 8)) ∧
+  ((∀ p s pos, header dictionaries data 0 ≠ .ok (.more p s) pos) → asked data = 0)
+
+/-- spec 062 FR2: the window that a stream asks for, by its first byte, CMF, whose "bits 4 to 7" are CINFO: "CINFO is the base-2
+logarithm of the LZ77 window size, minus eight" (§2.2). It asks for that when its header is taken, and for none when the header
+is refused or not there yet. -/
+theorem asked_window (rules : Deflate.Rules) (dictionaries : List ByteArray) :
+    AsksByCinfo dictionaries (format rules dictionaries).asked := by
+  intro data
+  have start :
+      (format rules dictionaries).next (format rules dictionaries).start .empty data 0 = header dictionaries data 0 := rfl
+  refine ⟨fun p s pos hn => ?_, fun hn => ?_⟩
+  · unfold Format.asked
+    rw [start, hn]
+    unfold header at hn
+    obtain ⟨cmf, _, h1, hn⟩ := bind_ok hn
+    obtain ⟨_, _, _, hn⟩ := bind_ok hn
+    obtain ⟨rfl, _⟩ := number_first h1
+    split at hn
+    · cases hn
+    split at hn
+    · cases hn
+    split at hn
+    · cases hn
+    split at hn
+    · cases hn; rfl
+    · obtain ⟨id, _, _, hn⟩ := bind_ok hn
+      generalize dictionaries.find? _ = known at hn
+      cases known <;> cases hn
+      rfl
+  · unfold Format.asked
+    rw [start]
+    split
+    · next h => exact absurd h (hn _ _ _)
+    · rfl
+
+/-- spec 062 FR2: limits stop a stream when it says more, or asks for a larger window, and change nothing else. -/
+theorem zlib_obeys (limits : Limits) (rules : Deflate.Rules) (dictionaries : List ByteArray) :
+    Format.Obeys limits (format rules dictionaries).asked (decode · limits rules dictionaries) (decode · {} rules dictionaries) :=
+  Format.obeys_asked (lawful rules dictionaries) (saysWindow rules dictionaries) limits
 
 end Compression.Zlib

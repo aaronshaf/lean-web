@@ -220,11 +220,9 @@ def copy (rules : Rules) (known : ByteArray) (m : MetaBlock) (length distance : 
 
 /-! ## Streams (§9, §10) -/
 
-/-- The next element of a stream, where a window of more than `most` bytes is over a limit. -/
-def next (rules : Rules) (known : ByteArray) (most : Option Nat) : State → (out : ByteArray) → Reader Error (Next State)
-  | .start, _ => do
-    let window ← readWindow rules
-    if most.any (· < window.size) then pure (.over .window) else pure (.more .nothing (.header window {}))
+/-- The next element of a stream. -/
+def next (rules : Rules) (known : ByteArray) : State → (out : ByteArray) → Reader Error (Next State)
+  | .start, _ => do pure (.more .nothing (.header (← readWindow rules) {}))
   | .header window past, _ => do
     match ← readKind with
     | .none => pure (.last .nothing)
@@ -267,16 +265,23 @@ def State.rank : State → Nat
   | .metadata .. => 1
   | _ => 0
 
+/-- The window that a stream has, once its header is read. -/
+def State.window : State → Nat
+  | .header window _ | .metadata window .. | .uncompressed window .. => window.size
+  | .command m | .literal m .. | .distance m .. | .copy m .. => m.header.window.size
+  | .start | .finish => 0
+
 /-- Brotli streams. A bit counts for more than a meta-block has bytes, so that the header of one makes less of the input than it
 says there is of the output. -/
-@[inline] def format (rules : Rules) (known : ByteArray) (window : Option Nat) : Format State Error where
+@[inline] def format (rules : Rules) (known : ByteArray) : Format State Error where
   start := .start
-  next := next rules known window
+  next := next rules known
+  window := State.window
   budget left s := 2 ^ 27 * left + 4 * s.left + s.rank
 
 /-- What a Brotli stream decodes to, with an LZ77 dictionary that both sides know. -/
 def decode (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (dictionary : ByteArray := .empty) :
     Decoded Error :=
-  (format rules dictionary limits.window).decode data limits
+  (format rules dictionary).decode data limits
 
 end Compression.Brotli

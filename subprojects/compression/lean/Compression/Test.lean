@@ -1,10 +1,17 @@
-import Compression.Deflate.Inflate
+import Compression.Deflate.Laws
 
 /-!
 # Tests of what the formats share
 -/
 
 namespace Compression.Test
+
+/-- The bytes of a stream with these fields, each a number and how many bits it has: "Data elements […] are packed into bytes in
+order of increasing bit number within the byte", and numbers "starting with the least-significant bit of the data element" (RFC
+7932 §1.5.1). GIF's codes are packed in the same way (GIF89a, appendix F). -/
+def stream (fields : List (Nat × Nat)) : ByteArray :=
+  let (n, size) := fields.foldr (fun (n, size) (rest, all) => (n + rest * 2 ^ size, size + all)) (0, 0)
+  ⟨((List.range ((size + 7) / 8)).map fun i => (n / 2 ^ (8 * i)).toUInt8).toArray⟩
 
 /-- 20,000 zero bytes, in 36. -/
 def zeros : ByteArray := ⟨#[0xED, 0xC1, 0x31, 0x01, 0x00, 0x00, 0x00, 0xC2, 0xA0, 0xF5, 0x4F, 0x6D, 0x0D, 0x0F, 0xA0, 0x00, 0x00,

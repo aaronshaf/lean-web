@@ -110,4 +110,76 @@ theorem Limits.exceeded_some {l : Limits} {used size : Nat} {name : Limit} {n : 
     forall_eq', and_true] at h ⊢
   all_goals (repeat' split at h) <;> simp_all <;> omega
 
+/-- That a limit has this name and allows this much. -/
+def Limits.Has (l : Limits) (used : Nat) (n : Nat) : Limit → Prop
+  | .output => l.output = some n
+  | .ratio => ∃ r, l.ratio = some r ∧ n = r * used
+  | .window => False
+
+/-- Which limit an output is over, and what that allows. -/
+theorem Limits.exceeded_name {l : Limits} {used size : Nat} {name : Limit} {n : Nat}
+    (h : l.exceeded used size = some (name, n)) : l.Has used n name := by
+  obtain ⟨output, ratio, _⟩ := l
+  unfold exceeded at h
+  -- Whichever limit it is, it was made from the one of that name.
+  have byRatio {r : Nat} (h : (if size ≤ r * used then none else some (Limit.ratio, r * used)) = some (name, n)) :
+      name = .ratio ∧ n = r * used := by
+    split at h <;> cases h
+    exact ⟨rfl, rfl⟩
+  cases output with
+  | none =>
+    cases ratio with
+    | none => cases h
+    | some r => obtain ⟨rfl, hn⟩ := byRatio h; exact ⟨r, rfl, hn⟩
+  | some m =>
+    cases ratio with
+    | none =>
+      dsimp only at h
+      split at h <;> cases h
+      exact rfl
+    | some r =>
+      dsimp only at h
+      split at h
+      · obtain ⟨rfl, hn⟩ := byRatio h; exact ⟨r, rfl, hn⟩
+      · by_cases hs : size ≤ r * used
+        · rw [ite_eq_left hs] at h; cases h; exact rfl
+        · rw [ite_eq_right hs] at h
+          dsimp only at h
+          split at h <;> cases h
+          · exact rfl
+          · exact ⟨r, rfl, rfl⟩
+
+theorem Limits.Allows.mono {l : Limits} {used used' size size' : Nat} (h : l.Allows used size) (hu : used ≤ used')
+    (hs : size' ≤ size) : l.Allows used' size' :=
+  ⟨fun n hn => Nat.le_trans hs (h.1 n hn), fun r hr => Nat.le_trans hs (Nat.le_trans (h.2 r hr) (Nat.mul_le_mul_left r hu))⟩
+
+/-- An output that is allowed is not larger than what a limit allows that a larger one is over. -/
+theorem Limits.exceeded_most {l : Limits} {used size size' : Nat} {name : Limit} {n : Nat} (ha : l.Allows used size)
+    (h : l.exceeded used size' = some (name, n)) : size ≤ n := by
+  have := exceeded_name h
+  cases name with
+  | output => exact ha.1 n this
+  | ratio => obtain ⟨r, hr, hn⟩ := this; exact hn ▸ ha.2 r hr
+  | window => cases this
+
+/-- A stream that does not say its window is refused by none. -/
+theorem Limits.refuses_zero (l : Limits) : l.refuses 0 = false := by
+  unfold refuses
+  cases l.window <;> rfl
+
+/-- A smaller window than one that is allowed is allowed too. -/
+theorem Limits.refuses_mono {l : Limits} {size size' : Nat} (h : l.refuses size = false) (hs : size' ≤ size) :
+    l.refuses size' = false := by
+  unfold refuses at h ⊢
+  cases hw : l.window with
+  | none => rfl
+  | some n => rw [hw, Option.any_some, decide_eq_false_iff_not] at h; rw [Option.any_some, decide_eq_false_iff_not]; omega
+
+/-- A window is refused when it is larger than the limit. -/
+theorem Limits.refuses_some {l : Limits} {size : Nat} (h : l.refuses size = true) : ∃ n, l.window = some n ∧ n < size := by
+  unfold refuses at h
+  cases hw : l.window with
+  | none => rw [hw] at h; cases h
+  | some n => rw [hw] at h; exact ⟨n, rfl, by simpa only [Option.any_some, decide_eq_true_eq] using h⟩
+
 end Compression

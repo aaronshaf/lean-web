@@ -1,4 +1,5 @@
 import Compression.Brotli.Laws
+import Compression.Test
 
 /-!
 # Tests of Brotli
@@ -8,12 +9,7 @@ Small streams that the kernel decodes, written field by field.
 
 namespace Compression.Brotli.Test
 
-/-- The bytes of a stream with these fields, each a number and how many bits it has: "Data elements […] are packed into bytes in
-order of increasing bit number within the byte", and numbers "starting with the least-significant bit of the data element"
-(RFC 7932 §1.5.1). -/
-def stream (fields : List (Nat × Nat)) : ByteArray :=
-  let (n, size) := fields.foldr (fun (n, size) (rest, all) => (n + rest * 2 ^ size, size + all)) (0, 0)
-  ⟨((List.range ((size + 7) / 8)).map fun i => (n / 2 ^ (8 * i)).toUInt8).toArray⟩
+open Compression.Test (stream)
 
 /-- A window of 64 KiB and a last meta-block of `length` bytes, up to its prefix codes: one block type for each category, no
 postfix bits and no direct distances, a context mode of 0, and one tree for literals and for distances. -/
@@ -29,7 +25,7 @@ def ending (fields : List (Nat × Nat)) (rules : Rules := .standard) (known : St
   (d.ended, String.ofList (d.output.toList.map fun b => Char.ofNat b.toNat))
 
 /-- spec 062 FR1: two literals, and a copy of six bytes from two before, which overlaps itself. -/
-theorem a_copy_may_overlap_itself :
+theorem a_copy_of_brotli_may_overlap_itself :
     ending (begin 8 ++ simple 8 [97, 98] ++ simple 10 [148] ++ simple 6 [16] ++ [(0, 1), (1, 1), (1, 1)]) =
       (.done, "abababab") := by
   decide +kernel
@@ -93,6 +89,16 @@ theorem windows_above_the_limit_are_refused :
     decode large = ⟨.empty, 0, .error .windowBits⟩ ∧
     decode large {} .shared = ⟨.empty, 2, .done⟩ ∧ decode large {} .referenceLarge = ⟨.empty, 2, .done⟩ ∧
     decode large { window := some (2 ^ 24) } .shared = ⟨.empty, 2, .limit .window⟩ := by
+  decide +kernel
+
+/-- spec 062 FR2, FR10: the window that a stream asks for, by the table of §9.1: "window size = (1 << WBITS) - 16". The other
+bit pattern "is invalid and must not be used", and asks for none. -/
+theorem windows_of_the_standard :
+    let asked (pattern bits : Nat) := (format .standard .empty).asked (stream [(pattern, bits), (0, 8)])
+    [(0b0100001, 7), (0b0110001, 7), (0b1000001, 7), (0b1010001, 7), (0b1100001, 7), (0b1110001, 7), (0b0, 1), (0b0000001, 7),
+      (0b0011, 4), (0b0101, 4), (0b0111, 4), (0b1001, 4), (0b1011, 4), (0b1101, 4), (0b1111, 4)].map (fun (p, n) => asked p n) =
+      (List.range 15).map (fun i => 2 ^ (10 + i) - 16) ∧
+    asked 0b0010001 7 = 0 := by
   decide +kernel
 
 /-- spec 062 FR9: the sizes of the distance alphabets of large windows (RFC 9841 §6). Those of the reference decoder are what its

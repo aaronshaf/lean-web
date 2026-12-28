@@ -1,0 +1,166 @@
+import Compression.Deflate.Laws
+import Compression.Zlib
+
+/-!
+# Decoders that are wrong, and the statements that refuse them (spec 005 FR13)
+
+A theorem about a decoder is worth what its statement refuses. Each decoder here differs from DEFLATE's or zlib's in one thing, and
+breaks one of the statements that are proved of the decoders of `Compression`.
+-/
+
+namespace Compression.WrongTest
+
+open Deflate (Error decode)
+
+/-- A stored block with one byte, which is a whole stream of six bytes. -/
+def stream : ByteArray := ⟨#[0x01, 0x01, 0x00, 0xFE, 0xFF, 0x61]⟩
+
+/-- It takes what follows a stream for a part of it. -/
+def takesTheRest (data : ByteArray) : Decoded Error := { decode data with used := data.size }
+
+/-- It refuses a stream when something follows it. -/
+def looksBehind (data : ByteArray) : Decoded Error :=
+  let d := decode data
+  if d.ended = .done ∧ d.used < data.size then { d with ended := .error .reservedBlockType } else d
+
+/-- It takes a stream that ends early for a whole one. -/
+def takesWhatIsCut (data : ByteArray) : Decoded Error :=
+  let d := decode data
+  if d.ended = .needsInput then { d with ended := .done } else d
+
+/-- It refuses what is not there yet. -/
+def refusesWhatIsCut (data : ByteArray) : Decoded Error :=
+  let d := decode data
+  if d.ended = .needsInput then { d with ended := .error .reservedBlockType } else d
+
+/-- It gives nothing when there is an error, also of what it gave before that came. -/
+def takesBack (data : ByteArray) : Decoded Error :=
+  let d := decode data
+  match d.ended with
+  | .error _ => { d with output := .empty }
+  | _ => d
+
+/-- It gives a byte more than the limit allows. -/
+def goesOver (limit : Nat) (data : ByteArray) : Decoded Error := decode data { output := some (limit + 1) }
+
+/-- It counts the bytes that it still asks for. -/
+def countsWhatIsMissing (data : ByteArray) : Decoded Error :=
+  let d := decode data
+  if d.ended = .needsInput then { d with used := data.size + 1 } else d
+
+/-- spec 005 FR13, spec 062 FR2, FR4: what each of them does wrong is refused by the statement for the right ones. -/
+theorem wrong_decoders_are_refused :
+    ¬ Faithful {} takesTheRest ∧ ¬ Faithful {} looksBehind ∧ ¬ Faithful {} takesWhatIsCut ∧ ¬ Faithful {} refusesWhatIsCut ∧
+    ¬ Faithful {} takesBack ∧ ¬ Faithful { output := some 0 } (goesOver 0) ∧ ¬ Faithful {} countsWhatIsMissing := by
+  -- A stored block that is not the last one, and then a type that is none.
+  let damaged : ByteArray := ⟨#[0x00, 0x01, 0x00, 0xFE, 0xFF, 0x61]⟩
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
+  · exact absurd (h.same (data := stream) (data' := stream.push 0) (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+  · exact absurd (h.same (data := stream) (data' := stream.push 0) (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+  · exact absurd (h.fewer (data := stream) (n := 5) (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+  · exact absurd (h.refused (data := stream.extract 0 5) (more := ⟨#[0x61]⟩) (e := .reservedBlockType) (by decide +kernel))
+      (by decide +kernel)
+  · obtain ⟨bs, hb⟩ := h.grows damaged ⟨#[0x07]⟩
+    have hs := congrArg ByteArray.size hb
+    rw [ByteArray.size_append, show (takesBack damaged).output.size = 1 by decide +kernel,
+      show (takesBack (damaged ++ ⟨#[0x07]⟩)).output.size = 0 by decide +kernel] at hs
+    omega
+  · exact absurd ((h.allows stream).1 0 rfl) (by decide +kernel)
+  · exact absurd (h.used stream.toList.dropLast.toByteArray) (by decide +kernel)
+
+/-! ## Formats -/
+
+/-- DEFLATE with a bound on the number of its elements that is too small. -/
+def boundTooSmall : Format Deflate.State Error := { Deflate.format .standard .empty with budget := fun _ _ => 0 }
+
+/-- DEFLATE that takes an element only when all of the input is there. -/
+def waitsForAll : Format Deflate.State Error :=
+  { Deflate.format .standard .empty with
+    next := fun s out data pos =>
+      if data.size < stream.size then .error .storedLengths else Deflate.next .standard .empty s out data pos }
+
+/-- spec 005 FR13, spec 062 FR2, FR4, FR12: what every theorem about formats asks of them is not so of these, nor what follows
+from it. The one stops for want of steps, and the other does not go on when more input comes. And lengths take a step each. -/
+theorem wrong_formats_are_refused :
+    ¬ boundTooSmall.Lawful ∧ ¬ boundTooSmall.HasSteps ∧ ¬ waitsForAll.Lawful ∧ ¬ waitsForAll.Resumes ∧
+    ¬ Enough 1 (Deflate.readLengths ⟨.symbol 5, .symbol 5⟩ · 2 [] stream 0) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
+  · exact absurd (h.budget (s := .header) (out := .empty) (data := stream) (pos := 0) (Nat.zero_le _) rfl) (Nat.lt_irrefl _)
+  · have := congrArg (fun stop : Stop Deflate.State Error => stop.why)
+      (h {} stream 0 .empty .header (Nat.zero_le _) 3 (by decide +kernel))
+    exact absurd this (by decide +kernel)
+  · have := (h.steady .header .empty).error (data := .empty) (data' := stream) (pos := 0) (Nat.zero_le _) rfl
+      ⟨Nat.le_refl _, Nat.zero_le _, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
+    cases this
+  · have := congrArg (fun stop : Stop Deflate.State Error => stop.why) (h .empty stream {})
+    exact absurd this (by decide +kernel)
+  · exact absurd (h 2 (by decide)) (by decide +kernel)
+
+/-! ## Limits -/
+
+/-- What `Obeys` says, for the limits here. -/
+def ObeysLimits {ε : Type} (window : ByteArray → Nat) (held : ByteArray → Limits → Decoded ε) : Prop :=
+  ∀ limits, Format.Obeys limits window (held · limits) (held · {})
+
+/-- It stops at a limit whatever the stream is. -/
+def alwaysStops (_ : ByteArray) (limits : Limits) : Decoded Error :=
+  ⟨.empty, 0, if limits = {} then .done else .limit .output⟩
+
+/-- It stops at the limit when there is as much as that allows, though the stream says no more. -/
+def stopsEarly (data : ByteArray) (limits : Limits) : Decoded Error :=
+  let d := decode data limits
+  if limits.output = some d.output.size then { d with ended := .limit .output } else d
+
+/-- It gives less than the limit allows. -/
+def givesLess (data : ByteArray) (limits : Limits) : Decoded Error :=
+  let d := decode data limits
+  if d.ended = .limit .output then { d with output := .empty } else d
+
+/-- It gives other bytes when it stops. -/
+def givesOthers (data : ByteArray) (limits : Limits) : Decoded Error :=
+  let d := decode data limits
+  if d.ended = .limit .output then { d with output := ⟨Array.replicate d.output.size 0xFF⟩ } else d
+
+/-- It knows no limits. -/
+def knowsNoLimits (data : ByteArray) (_ : Limits) : Decoded Zlib.Error := Zlib.decode data
+
+/-- It refuses a window that is as large as the limit allows. -/
+def refusesTheWindow (data : ByteArray) (limits : Limits) : Decoded Zlib.Error :=
+  Zlib.decode data { limits with window := limits.window.map (· - 1) }
+
+/-- The window by CM and not by CINFO, the other half of the byte. -/
+def asksByMethod (data : ByteArray) : Nat := 2 ^ (data[0]!.toNat % 16 + 8)
+
+/-- spec 005 FR13, spec 062 FR2: a header that says 32 KiB is none that says 64. -/
+theorem wrong_windows_are_refused : ¬ Zlib.AsksByCinfo [] asksByMethod := fun h =>
+  absurd ((h ⟨#[0x78, 0x9C]⟩).1 .nothing (.body 32768 .empty .header) 16 rfl) (by decide +kernel)
+
+/-- spec 005 FR13, spec 062 FR2: decoders that keep to their limits, and stop where they should not, or do not stop. -/
+theorem wrong_limits_are_refused :
+    ObeysLimits (fun _ => 0) (fun data limits => decode data limits) ∧
+    ¬ ObeysLimits (fun _ => 0) alwaysStops ∧ ¬ ObeysLimits (fun _ => 0) stopsEarly ∧ ¬ ObeysLimits (fun _ => 0) givesLess ∧
+    ¬ ObeysLimits (fun _ => 0) givesOthers ∧
+    ObeysLimits (Zlib.format .standard []).asked (fun data limits => Zlib.decode data limits) ∧
+    ¬ ObeysLimits (Zlib.format .standard []).asked knowsNoLimits ∧
+    ¬ ObeysLimits (Zlib.format .standard []).asked refusesTheWindow := by
+  -- Two bytes, and a header that asks for 256.
+  let two : ByteArray := ⟨#[0x01, 0x02, 0x00, 0xFD, 0xFF, 0x61, 0x62]⟩
+  let small : ByteArray := ⟨#[0x08, 0x1D]⟩
+  have asked : (Zlib.format .standard []).asked small = 256 := by decide +kernel
+  refine ⟨fun limits => Deflate.inflate_obeys limits .standard .empty, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_,
+    fun limits => Zlib.zlib_obeys limits .standard [], fun h => ?_, fun h => ?_⟩
+  · exact absurd ((h { output := some 1 }).output (data := .empty) rfl).1 (by decide +kernel)
+  · exact absurd ((h { output := some 2 }).output (data := two) (by decide +kernel)).2 (by decide +kernel)
+  · exact absurd ((h { output := some 1 }).output (data := two) (by decide +kernel)).1 (by decide +kernel)
+  · obtain ⟨bs, hb⟩ := (h { output := some 1 }).cut two
+    have hb := congrArg (ByteArray.extract · 0 1) hb
+    rw [show (givesOthers two { output := some 1 }).output = ⟨#[0xFF]⟩ by decide +kernel,
+      show ((⟨#[0xFF]⟩ : ByteArray) ++ bs).extract 0 1 = _ from ByteArray.extract_append_eq_left (a := ⟨#[0xFF]⟩) rfl] at hb
+    exact absurd hb (by decide +kernel)
+  · exact absurd ((h { window := some 255 }).window (data := small) |>.2 ⟨255, rfl, by rw [asked]; decide⟩) (by decide +kernel)
+  · obtain ⟨n, hn, hlt⟩ := (h { window := some 256 }).window (data := small) |>.1 (by decide +kernel)
+    cases hn
+    rw [asked] at hlt
+    exact absurd hlt (Nat.lt_irrefl _)
+
+end Compression.WrongTest

@@ -29,7 +29,7 @@ Compression.Zlib.decode data { output := some 1_000_000 }
 
 `{ window := some n }` refuses a stream that asks for a window of more than `n` bytes. Brotli's static dictionary, its transformations and its context tables are written by `cargo xtask gen` from the text of RFC 7932 into `Compression/Gen/`, and checked against the check values that the text gives.
 
-A format is the reading of one element (`Format.next`), and one loop runs them all. What holds for every format is proved about that loop, in `Compression/Decode.lean`: a stream is exactly the bytes that are used, whatever follows them; fewer bytes ask for more; a decoder goes on from where it stopped (`Format.runFrom`, `Stop.goOn`); and limits only cut the output short.
+A format is the reading of one element (`Format.next`), and one loop runs them all. What holds for every format is proved about that loop, in `Compression/Decode.lean`: a stream is exactly the bytes that are used, whatever follows them; fewer bytes ask for more; an error stays (`Faithful`); a decoder goes on from where it stopped (`Format.runFrom`, `Stop.goOn`); and a limit stops a stream exactly when it says more than that, or asks for a larger window (`Format.Obeys`). `Compression/WrongTest.lean` has decoders that these statements refuse.
 
 ## What the texts leave open
 
