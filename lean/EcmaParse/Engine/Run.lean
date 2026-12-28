@@ -1,0 +1,189 @@
+import EcmaParse.Engine.Items
+import EcmaParse.Engine.Tables
+
+/-!
+# The engine
+
+Earley's algorithm over a compiled grammar. At each boundary it keeps the items of `Items.lean`,
+except the ones that a production has when nothing of it is matched yet: those are the productions
+of a set of nonterminals (`mask`), which `CG.preOf` adds in one step. `Exact.lean` proves that the
+items kept are the right ones.
+
+Everything is a structural recursion on lists, or on fuel (spec 011 FR14). Running out of fuel is
+the outcome `limit`.
+-/
+
+namespace EcmaParse
+
+/-- An answer, or why there is none. -/
+inductive Res (α : Type) where
+  | ok (a : α)
+  /-- A nonterminal has two derivations over the same span. -/
+  | ambiguous
+  /-- Out of fuel, or more input than the tables can index. -/
+  | limit
+deriving Repr
+
+/-- What later boundaries need of an earlier one: the nonterminals predicted there, and the items
+that wait for a nonterminal that begins there. -/
+structure Col where
+  mask : Nat
+  wait : List Thread
+deriving Repr, Inhabited
+
+/-- A complete instance of `nt`, begun at boundary `org`. -/
+structure Done where
+  org  : Nat
+  nt   : Nat
+  tree : Raw
+deriving Repr
+
+/-- The items at the current boundary, by what they are about to match. -/
+structure Cur extends Col where
+  scan : List Thread
+  done : List Done
+deriving Repr, Inhabited
+
+namespace Engine
+
+/-- The items of a list that stand before the nonterminal `A`, gone past it, in front of `acc`. -/
+def pastN (A : Nat) (t : Raw) : List Thread → List Thread → List Thread
+  | [], acc => acc
+  | θ :: θs, acc =>
+    match θ.rest with
+    | .n B :: rest => pastN A t θs (if Nat.beq A B then θ.step rest t :: acc else acc)
+    | _ => pastN A t θs acc
+
+/-- The items of a list that stand before the terminal `a`, gone past it, in front of `acc`. -/
+def pastT (a : Nat) (t : Raw) : List Thread → List Thread → List Thread
+  | [], acc => acc
+  | θ :: θs, acc =>
+    match θ.rest with
+    | .t b :: rest => pastT a t θs (if Nat.beq a b then θ.step rest t :: acc else acc)
+    | _ => pastT a t θs acc
+
+/-- The productions of a list that are predicted at boundary `org`, gone past their first symbol,
+in front of `acc`. -/
+def pastFirst (mask org : Nat) (t : Raw) : List Prod → List Thread → List Thread
+  | [], acc => acc
+  | q :: qs, acc =>
+    pastFirst mask org t qs
+      (if mask.testBit q.lhs then (fresh q q.lhs org).step q.rhs.tail t :: acc else acc)
+
+/-- The first items of the productions of a list whose nonterminals are not in `old`, in front of
+`acc`. -/
+def start (old i : Nat) : List Prod → List Thread → List Thread
+  | [], acc => acc
+  | q :: qs, acc => start old i qs (if old.testBit q.lhs then acc else fresh q q.lhs i :: acc)
+
+/-- Every production of a list as the last child of `θ`, in front of `acc`. -/
+def startInto (θ : Thread) : List Prod → List Thread → List Thread
+  | [], acc => acc
+  | q :: qs, acc => startInto θ qs (θ.into q :: acc)
+
+/-- The items that go on when `t`, an instance of `A` begun at boundary `org`, is complete. -/
+def returns (C : CG) (cols : Tab Col) (org A : Nat) (t : Raw) (acc : List Thread) : List Thread :=
+  match cols.get? org with
+  | none => acc
+  | some c => pastN A t c.wait (pastFirst c.mask org t (C.startsN A) acc)
+
+/-- Is an instance of `A` begun at `org` in the list? -/
+def isDone (org A : Nat) : List Done → Bool
+  | [] => false
+  | d :: ds => (Nat.beq org d.org && Nat.beq A d.nt) || isDone org A ds
+
+/-- Work off the items `todo` at boundary `i`: file each, and add what follows from it without
+reading more input. `cols` are the earlier boundaries and `zw` answers the checks at this one. -/
+def close (C : CG) (cols : Tab Col) (zw : Nat → List Raw → Bool) (i : Nat) :
+    Nat → List Thread → Cur → Res Cur
+  | 0, _, _ => .limit
+  | _ + 1, [], s => .ok s
+  | f + 1, θ :: todo, s =>
+    match θ.rest with
+    | [] =>
+      if isDone θ.org θ.nt s.done then .ambiguous
+      else
+        close C cols zw i f (returns C cols θ.org θ.nt θ.tree todo)
+          { s with done := ⟨θ.org, θ.nt, θ.tree⟩ :: s.done }
+    | .t _ :: _ => close C cols zw i f todo { s with scan := θ :: s.scan }
+    | .e r :: rest => close C cols zw i f (θ.step rest r :: todo) s
+    | .z c :: rest =>
+      close C cols zw i f (if zw c θ.kids then θ.skip rest :: todo else todo) s
+    | .n A :: rest =>
+      if C.isTail A rest then close C cols zw i f (startInto θ (C.prodsOf A) todo) s
+      else
+        close C cols zw i f (start s.mask i (C.specOf A) todo)
+          { s with wait := θ :: s.wait, mask := s.mask ||| C.preOf A }
+
+/-- The items that go past an input element. -/
+def shift (C : CG) (i : Nat) (s : Cur) : List (Nat × Raw) → List Thread
+  | [] => []
+  | (a, t) :: ts => pastT a t s.scan (pastFirst s.mask i t (C.startsT a) (shift C i s ts))
+
+/-- Fuel for one boundary. -/
+def fuel : Nat := 2 ^ 30
+
+end Engine
+
+/-- The state of a parse after some input: the current boundary, the earlier ones and the items. -/
+structure St where
+  i    : Nat
+  cols : Tab Col
+  cur  : Cur
+deriving Repr, Inhabited
+
+namespace St
+open Engine
+
+/-- The first items for the goals. -/
+def goals (C : CG) : List Nat → List Thread × Nat
+  | [] => ([], 0)
+  | A :: As =>
+    let r := goals C As
+    (start r.2 0 (C.specOf A) r.1, r.2 ||| C.preOf A)
+
+/-- Begin a parse of any of the nonterminals `As`. -/
+def init (C : CG) (As : List Nat) (zw : Nat → List Raw → Bool) : Res St :=
+  let r := goals C As
+  match close C .nil zw 0 fuel r.1 { mask := r.2, wait := [], scan := [], done := [] } with
+  | .ok cur => .ok { i := 0, cols := .nil, cur }
+  | .ambiguous => .ambiguous
+  | .limit => .limit
+
+/-- Read one input element. `none`: no production allows it here. `zw` answers the checks at the
+boundary after it. -/
+def feed (C : CG) (s : St) (k : Tok) (zw : Nat → List Raw → Bool) : Option (Res St) :=
+  match shift C s.i s.cur k.terms with
+  | [] => none
+  | θ :: θs =>
+    if Tab.fits s.i then
+      let cols := s.cols.set s.i s.cur.toCol
+      match close C cols zw (s.i + 1) fuel (θ :: θs) { mask := 0, wait := [], scan := [], done := [] } with
+      | .ok cur => some (.ok { i := s.i + 1, cols, cur })
+      | .ambiguous => some .ambiguous
+      | .limit => some .limit
+    else some .limit
+
+/-- Read a sequence of input elements. `none`: one of them is not allowed. `zw` answers the checks
+at each boundary. -/
+def feedAll (C : CG) (zw : Nat → Nat → List Raw → Bool) : List Tok → St → Option (Res St)
+  | [], s => some (.ok s)
+  | k :: ks, s =>
+    match feed C s k (zw (s.i + 1)) with
+    | some (.ok s') => feedAll C zw ks s'
+    | r => r
+
+/-- The tree of an instance of `A` over all the input so far. -/
+def result (s : St) (A : Nat) : Option Raw := find s.cur.done
+where
+  find : List Done → Option Raw
+    | [] => none
+    | d :: ds => if Nat.beq d.org 0 && Nat.beq A d.nt then some d.tree else find ds
+
+/-- May the terminal `a` come next? -/
+def permits (C : CG) (s : St) (a : Nat) : Bool :=
+  s.cur.scan.any (fun θ => match θ.rest with | .t b :: _ => Nat.beq a b | _ => false) ||
+    (C.startsT a).any fun q => s.cur.mask.testBit q.lhs
+
+end St
+end EcmaParse
