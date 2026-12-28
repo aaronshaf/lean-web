@@ -1,0 +1,27 @@
+# The Rust workspace: every tool outside the semantics (spec 003 FR5).
+# `cargo xtask` is the one command line (spec 003 FR6). A new crate under crates/ is added to `members`.
+[workspace]
+resolver = "3"
+members = ["xtask"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/vjeux/slean-typescript"
+publish = false
+
+[workspace.dependencies]
+anyhow = "1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# Tools run right after they are built: optimize what they spend their time in (dependencies),
+# keep our own crates quick to compile.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3

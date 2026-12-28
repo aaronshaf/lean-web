@@ -1,0 +1,7 @@
+# Build outputs
+/target/
+/.lake/
+# Fetched upstreams (spec 003 FR7)
+/external/
+# Generated Lean, made by `cargo xtask gen` (spec 003 FR8)
+/lean/**/Gen/

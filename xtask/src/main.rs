@@ -1,0 +1,83 @@
+#![forbid(unsafe_code)]
+//! `cargo xtask`: the one command line of slean-typescript (spec 003 FR6).
+//!
+//! `COMMANDS` is the table of commands; a command is added by adding a row, with the requirements
+//! it serves. Exit status: 0 passed, 1 found something wrong, 2 could not run.
+
+mod cli;
+mod lake;
+mod repo;
+
+use std::process::ExitCode;
+
+use cli::{Arg, Command, Req, Request, Verdict};
+
+const COMMANDS: &[Command] = &[Command {
+    name: "build",
+    summary: "Build the Lean libraries; a warning (such as `sorry`) fails the build.",
+    serves: &[Req(3, 6), Req(2, 16)],
+    args: &[
+        Arg::Flag { name: "allow-warnings", help: "build even with warnings, while working" },
+        Arg::Positional {
+            name: "target",
+            help: "Lake targets, such as `Ecma` or `Ecma.Machine.Step`; all libraries without one",
+            min: 0,
+            max: usize::MAX,
+        },
+    ],
+    run: lake::build,
+}];
+
+fn main() -> ExitCode {
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let (command, args) = match cli::parse(COMMANDS, &argv) {
+        Ok(Request::Help) => {
+            print!("{}", cli::help(COMMANDS));
+            return ExitCode::SUCCESS;
+        }
+        Ok(Request::HelpFor(command)) => {
+            print!("{}", cli::help_for(command));
+            return ExitCode::SUCCESS;
+        }
+        Ok(Request::Run(command, args)) => (command, args),
+        Err(message) => {
+            eprintln!("cargo xtask: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    match repo::Repo::find().and_then(|repo| (command.run)(&repo, &args)) {
+        Ok(Verdict::Pass) => ExitCode::SUCCESS,
+        Ok(Verdict::Fail) => ExitCode::from(1),
+        Err(error) => {
+            eprintln!("cargo xtask {}: {error:#}", command.name);
+            ExitCode::from(2)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 003 FR6: every command's `--help` names the requirement it serves.
+    #[test]
+    fn xtask_help_names_specs() {
+        for command in COMMANDS {
+            assert!(!command.serves.is_empty(), "{} serves no requirement", command.name);
+            let help = cli::help_for(command);
+            for req in command.serves {
+                assert!(help.contains(&req.to_string()), "{}: no {req} in its help", command.name);
+            }
+        }
+    }
+
+    /// spec 003 FR6: one command per name, listed by `cargo xtask --help`.
+    #[test]
+    fn command_names_are_unique_and_listed() {
+        let help = cli::help(COMMANDS);
+        for (i, command) in COMMANDS.iter().enumerate() {
+            assert!(help.contains(command.name), "{} is not listed", command.name);
+            assert!(COMMANDS[..i].iter().all(|c| c.name != command.name), "{} twice", command.name);
+        }
+    }
+}
