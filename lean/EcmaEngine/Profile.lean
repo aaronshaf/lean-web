@@ -56,9 +56,13 @@ def test262 : Profile where
 /-- ECMA-262 without its optional parts, for tests that check the core alone (spec 012 FR9). -/
 def strictSpec : Profile := { test262 with annexB := false }
 
-/-- The profile with a name, as commands take it. -/
-def named? (name : String) : Option Profile :=
-  [("v8", v8), ("spidermonkey", spidermonkey), ("javascriptcore", javascriptcore), ("test262", test262)].lookup name
+/-- The profiles, by the names that commands take. -/
+def all : List (String × Profile) :=
+  [("v8", v8), ("spidermonkey", spidermonkey), ("javascriptcore", javascriptcore), ("test262", test262),
+   ("strict-spec", strictSpec)]
+
+/-- The profile with a name. -/
+def named? (name : String) : Option Profile := all.lookup name
 
 end Profile
 

@@ -50,7 +50,7 @@ The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values
 | FR6 | `TODO xtask gen --check` (UCD version equals the version set's); `suite test262/built-ins/RegExp/property-escapes` | integration, conformance |
 | FR7 | `suite test262/built-ins/BigInt` | conformance |
 | FR8 | `review: docs/open-points.md against the spec's uses of "implementation-defined", "implementation-approximated" and "host-defined"`; `TODO xtask open-points --check` (every use in the transcription has an entry) | review, integration |
-| FR9 | `suite test262/annexB` (web profile); `theorem without_annex_b_cases`, `theorem html_like_comment_cases` | conformance, unit |
+| FR9 | `suite test262/annexB` (web profile); `theorem without_annex_b_cases`, `theorem html_like_comment_cases`, `theorem annex_b_profiles` | conformance, unit |
 | FR10 | `xtask differential node --numbers` (arithmetic, comparison, powers of small integers, rounding of decimals, digits in radix 10), in `xtask full-check --cycle`; `cases_depend_on_the_seed_only`, `programs_have_to_answer_everything`; `TODO xtask differential node` (the conversions and `Math` functions, through programs) | differential |
 
 ## Decision log

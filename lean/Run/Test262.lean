@@ -12,10 +12,13 @@ import Host.Test.Laws
 
 Runs a script with the test host and answers in JSON (spec 004 FR18):
 
-* `slean-ts-run --host test262 --batch` answers one request for each line of standard input:
+* `slean-ts-run --host test262 [--profile <name>] --batch` answers one request for each line of standard input:
   `{"test": …, "mode": "strict" | "non-strict" | "module", "preludes": […], "steps": …}`.
-* `slean-ts-run --host test262 [--strict | --module] [--prelude <file>]… [--steps <n>] <test>` answers one
-  request.
+* `slean-ts-run --host test262 [--profile <name>] [--strict | --module] [--prelude <file>]… [--steps <n>] <test>`
+  answers one request.
+
+`--profile` says whose answers a run gives where the standard leaves the choice to engines (spec 012 FR8): those of an
+engine, or what test262 asserts, which is what a run without it gives (spec 002 FR1).
 
 The configuration after the preludes is kept for the next request with the same ones: a configuration is a
 value, so every request starts from the same one. The files of the modules that a test imports are the only
@@ -25,26 +28,33 @@ choices of a run; `drive` reads them.
 namespace Run.Test262
 
 open Ecma Ecma.Machine Host
+open EcmaEngine (Profile)
 
 /-! ## The machine -/
 
-/-- The model: ECMA-262's data, with the answers that test262 asserts (spec 002 FR1), and V8's where it asserts none. -/
-abbrev M : Model := EcmaEngine.model .test262
+variable {p : Profile}
+
+/-- The model: ECMA-262's data, with the answers of a profile (spec 012 FR8). -/
+abbrev M (p : Profile) : Model := EcmaEngine.model p
 
 /-- The test host, as the machine sees it. -/
-abbrev H : HostOps M := (Host.Test.host M).toOps
+abbrev H (p : Profile) : HostOps (M p) := (Host.Test.host (M p)).toOps
 
-/-- ES2026 with Annex B, as engines have it (spec 012 FR9), and the test host's algorithms, ready to run. -/
-def program? : Except String Machine.Program :=
-  match Notation.Program.link [Ecma.Gen.Es2026.AnnexB.program, Host.Test.program] with
-  | .ok p => .ok (lower p EcmaParse.Es2026.AnnexB.edition.ops)
+/-- ES2026 and the test host's algorithms, ready to run. A profile says whether Annex B is on, as engines have it (spec
+012 FR9): then the program and its parser are the ones with the annex. -/
+def program? (p : Profile) : Except String Machine.Program :=
+  let (es, parser) := match p.annexB with
+    | true => (Ecma.Gen.Es2026.AnnexB.program, EcmaParse.Es2026.AnnexB.edition.ops)
+    | false => (Ecma.Gen.Es2026.program, EcmaParse.Es2026.edition.ops)
+  match Notation.Program.link [es, Host.Test.program] with
+  | .ok p => .ok (lower p parser)
   | .error (.definedTwice n) => .error s!"{Name.toString n} is defined twice"
   | .error (.notDeclared n) => .error s!"{Name.toString n} is not declared"
 
-abbrev Conf := Config M H
+abbrev Conf (p : Profile) := Config (M p) (H p)
 
 /-- The configuration in which an algorithm of the host runs next, when the one before it has returned. -/
-def call (P : Machine.Program) (alg : AlgId) (args : List (Value M)) (c : Conf) : Except Stop Conf :=
+def call (P : Machine.Program) (alg : AlgId) (args : List (Value (M p))) (c : Conf p) : Except Stop (Conf p) :=
   match P.def? alg with
   | some (.proc p) => match bindArgs false p.params args c.store with
     | .ok vs σ => .ok { c with frames := [.alg alg 0 (initialLocals vs p.size) 0], store := σ }
@@ -100,20 +110,20 @@ normally. -/
 abbrev Run := ExceptT Answer IO
 
 /-- A result that ends a request. -/
-def fail {α : Type} (c : Conf) (completion name message : String) : Run α :=
+def fail {α : Type} (c : Conf p) (completion name message : String) : Run α :=
   throw { completion, error := some (name, message), printed := Host.Test.printed c.host.ledger,
           steps := c.steps }
 
 /-- The answer of a run that threw. -/
-def thrown {α : Type} (completion : String) (v : Value M) (c : Conf) : Run α :=
+def thrown {α : Type} (completion : String) (v : Value (M p)) (c : Conf p) : Run α :=
   let (name, message) := Host.Test.describe c.store v
   fail c completion name message
 
 /-- Run until the machine stops. Where the host waits for a file, read it: its text is the only choice that
 a run of this host takes, so the same files give the same run. -/
-partial def drive (P : Machine.Program) (budget : Nat) (c : Conf) (choices : List Choice) :
-    IO (RunResult M H) := do
-  match Machine.run (budget - c.steps) P H c choices with
+partial def drive (P : Machine.Program) (budget : Nat) (c : Conf p) (choices : List Choice) :
+    IO (RunResult (M p) (H p)) := do
+  match Machine.run (budget - c.steps) P (H p) c choices with
   | .needsChoice c => match c.host.reading with
     | some (read, path) =>
       let result ← try pure (.ok (← IO.FS.readBinFile path)) catch _ => pure (.error "ENOENT")
@@ -122,9 +132,9 @@ partial def drive (P : Machine.Program) (budget : Nat) (c : Conf) (choices : Lis
   | r => return r
 
 /-- Run an algorithm of the host to its end, within a budget of steps for the whole request. -/
-def runAlg (P : Machine.Program) (budget : Nat) (alg : AlgId) (args : List (Value M)) (c : Conf) :
-    Run (Value M × Conf) := do
-  let halt (why : Stop) (c : Conf) : Run (Value M × Conf) :=
+def runAlg (P : Machine.Program) (budget : Nat) (alg : AlgId) (args : List (Value (M p))) (c : Conf p) :
+    Run (Value (M p) × Conf p) := do
+  let halt (why : Stop) (c : Conf p) : Run (Value (M p) × Conf p) :=
     let (completion, name, message) := stopped why
     fail c completion name message
   match call P alg args c with
@@ -139,28 +149,28 @@ def runAlg (P : Machine.Program) (budget : Nat) (alg : AlgId) (args : List (Valu
 def unitsOf (s : String) : List Nat := Utf16.unitsOfString s
 
 /-- A text as a String of the machine. -/
-def strOf (s : String) : Value M := .str (M.strOfUnits (unitsOf s))
+def strOf (s : String) : Value (M p) := .str ((M p).strOfUnits (unitsOf s))
 
 /-- The answer for a source text with errors: are they the grammar's doing, or early errors? -/
-def refused {α : Type} (P : Machine.Program) (goal : Name) (source : List Nat) (errors : Ref) (c : Conf) :
+def refused {α : Type} (P : Machine.Program) (goal : Name) (source : List Nat) (errors : Ref) (c : Conf p) :
     Run α :=
   let completion := match P.parser.parse goal 0 false source with
     | .ok _ => "early-error"
     | .error _ => "parse-error"
-  thrown completion ((M.elems c.store errors).headD .undefined) c
+  thrown completion (((M p).elems c.store errors).headD .undefined) c
 
 /-- Run the jobs that are waiting. An error that one of them did not catch ends the request. -/
-def runJobs (P : Machine.Program) (budget : Nat) (c : Conf) : Run Conf := do
+def runJobs (P : Machine.Program) (budget : Nat) (c : Conf p) : Run (Conf p) := do
   let (_, c) ← runAlg P budget n%"TestHost.RunJobs" [] c
   match c.host.ledger.errors.getLast? with
   | some e => fail c "throw" e.name e.message
   | none => return c
 
 /-- Run a script in the realm of `context`, then the jobs that are waiting. -/
-def runScript (P : Machine.Program) (budget : Nat) (context : Value M) (path : String) (source : List Nat)
-    (c : Conf) : Run Conf := do
+def runScript (P : Machine.Program) (budget : Nat) (context : Value (M p)) (path : String) (source : List Nat)
+    (c : Conf p) : Run (Conf p) := do
   let (v, c) ← runAlg P budget n%"TestHost.RunScript"
-    [context, .text (M.strOfUnits source), strOf path] c
+    [context, .text ((M p).strOfUnits source), strOf path] c
   match v with
   | .list errors => refused P n%"Script" source errors c
   | .completion t v _ => unless Nat.beq t n%"normal" do thrown "throw" v c
@@ -168,25 +178,25 @@ def runScript (P : Machine.Program) (budget : Nat) (context : Value M) (path : S
   runJobs P budget c
 
 /-- What a promise was rejected with; `none` when it was not. -/
-def rejection (c : Conf) : Value M → Option (Value M)
-  | .obj p => match M.field c.store p n%"PromiseState" with
+def rejection (c : Conf p) : Value (M p) → Option (Value (M p))
+  | .obj o => match (M p).field c.store o n%"PromiseState" with
     | .enum state =>
-      if Nat.beq state n%"rejected" then some (M.field c.store p n%"PromiseResult") else none
+      if Nat.beq state n%"rejected" then some ((M p).field c.store o n%"PromiseResult") else none
     | _ => none
   | _ => none
 
 /-- Run a module in the realm of `context`: load the modules it imports, link it, evaluate it, and run the
 jobs that are waiting. An error before the evaluation is one of the resolution (test262's phases). -/
-def runModule (P : Machine.Program) (budget : Nat) (context : Value M) (path : String) (source : List Nat)
-    (c : Conf) : Run Conf := do
+def runModule (P : Machine.Program) (budget : Nat) (context : Value (M p)) (path : String) (source : List Nat)
+    (c : Conf p) : Run (Conf p) := do
   let (v, c) ← runAlg P budget n%"TestHost.LoadMain"
-    [context, .text (M.strOfUnits source), strOf path] c
+    [context, .text ((M p).strOfUnits source), strOf path] c
   let main ← match v with
     | .record main => pure main
     | .list errors => refused P n%"Module" source errors c
     | _ => fail c "unsupported" "stuck" "TestHost.LoadMain"
-  let module := M.field c.store main n%"Module"
-  let loading := M.field c.store main n%"Promise"
+  let module := (M p).field c.store main n%"Module"
+  let loading := (M p).field c.store main n%"Promise"
   let c ← runJobs P budget c
   if let some error := rejection c loading then thrown "resolution-error" error c
   let (v, c) ← runAlg P budget n%"TestHost.LinkMain" [context, module] c
@@ -198,8 +208,8 @@ def runModule (P : Machine.Program) (budget : Nat) (context : Value M) (path : S
   return c
 
 /-- The configuration with a new realm, and the realm's execution context. -/
-def newRealm (P : Machine.Program) (budget : Nat) : Run (Value M × Conf) := do
-  let c ← match Machine.start P H n%"TestHost.NewRealm" [] {} with
+def newRealm (P : Machine.Program) (budget : Nat) : Run (Value (M p) × Conf p) := do
+  let c ← match Machine.start P (H p) n%"TestHost.NewRealm" [] {} with
     | .ok c => pure c
     | .error why =>
       let (completion, name, message) := stopped why
@@ -219,14 +229,14 @@ structure Request where
 
 /-- Everything a request starts from: the configuration after the preludes, or the answer of the prelude
 that failed. -/
-structure Prepared where
+structure Prepared (p : Profile) where
   preludes : List String
   budget : Nat
-  state : Except Answer (Value M × Conf)
+  state : Except Answer (Value (M p) × Conf p)
 
 /-- Run the preludes in a new realm. -/
-def prepare (P : Machine.Program) (budget : Nat) (preludes : List String) : IO Prepared := do
-  let mut state ← (newRealm P budget).run
+def prepare (p : Profile) (P : Machine.Program) (budget : Nat) (preludes : List String) : IO (Prepared p) := do
+  let mut state ← (newRealm (p := p) P budget).run
   for file in preludes do
     if let .ok (context, c) := state then
       let source ← IO.FS.readFile file
@@ -236,7 +246,7 @@ def prepare (P : Machine.Program) (budget : Nat) (preludes : List String) : IO P
   return { preludes, budget, state }
 
 /-- Answer a request. -/
-def answer (P : Machine.Program) (prepared : Prepared) (r : Request) : IO Answer := do
+def answer (P : Machine.Program) (prepared : Prepared p) (r : Request) : IO Answer := do
   match prepared.state with
   | .error a => return a
   | .ok (context, c) =>
@@ -275,26 +285,38 @@ other. -/
 def kept : Nat := 4
 
 partial def batch (P : Machine.Program) (input : IO.FS.Stream) (output : IO.FS.Stream)
-    (cache : List Prepared) : IO Unit := do
+    (cache : List (Prepared p)) : IO Unit := do
   let line ← input.getLine
   if line.isEmpty then return
   if line.trimAscii.isEmpty then return ← batch P input output cache
   let r ← IO.ofExcept (readRequest line)
   let mut cache := cache
-  let prepared ← match cache.find? fun p => p.preludes == r.preludes && p.budget == r.steps with
-    | some p => pure p
+  let prepared ← match cache.find? fun x => x.preludes == r.preludes && x.budget == r.steps with
+    | some x => pure x
     | none =>
-      let p ← prepare P r.steps r.preludes
-      cache := (p :: cache).take kept
-      pure p
+      let x ← prepare p P r.steps r.preludes
+      cache := (x :: cache).take kept
+      pure x
   let a ← answer P prepared r
   output.putStrLn (toString a.toJson)
   output.flush
   batch P input output cache
 
 def usage : String :=
-  "usage: slean-ts-run --host test262 --batch\n" ++
-  "       slean-ts-run --host test262 [--strict | --module] [--prelude <file>]... [--steps <n>] <test>"
+  "usage: slean-ts-run --host test262 [--profile <name>] --batch\n" ++
+  "       slean-ts-run --host test262 [--profile <name>] [--strict | --module] [--prelude <file>]... " ++
+    "[--steps <n>] <test>\n" ++
+  s!"profiles: {", ".intercalate (Profile.all.map (·.1))}"
+
+/-- Take `--profile <name>` out of the arguments. A run that names none answers as test262 asserts (spec 002 FR1). -/
+def takeProfile : List String → Except String (Profile × List String)
+  | "--profile" :: name :: as => match Profile.named? name with
+    | some p => .ok (p, as)
+    | none => .error s!"no profile is called `{name}`"
+  | a :: as => do
+    let (p, as) ← takeProfile as
+    return (p, a :: as)
+  | [] => .ok (.test262, [])
 
 /-- The arguments after `--host test262`, in the one-shot form. -/
 def readArgs : List String → Request → Except String Request
@@ -318,17 +340,20 @@ def main (args : List String) : IO UInt32 := do
     return 2
   match args with
   | "--host" :: "test262" :: args =>
-    let P ← match program? with
+    let (p, args) ← match takeProfile args with
+      | .ok x => pure x
+      | .error why => return ← fail why
+    let P ← match program? p with
       | .ok P => pure P
       | .error why => return ← fail why
     match args with
     | ["--batch"] =>
-      batch P (← IO.getStdin) (← IO.getStdout) []
+      batch (p := p) P (← IO.getStdin) (← IO.getStdout) []
       return 0
     | args => match readArgs args { test := "" } with
       | .error why => fail why
       | .ok r =>
-        let a ← answer P (← prepare P r.steps r.preludes) r
+        let a ← answer P (← prepare p P r.steps r.preludes) r
         IO.println (toString a.toJson)
         return 0
   | _ => fail "no host"
