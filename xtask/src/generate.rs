@@ -17,7 +17,10 @@ struct Generator {
     writes: &'static str,
 }
 
-const GENERATORS: &[Generator] = &[Generator { package: "unicode", writes: "lean/EcmaEngine/Gen/Unicode/" }];
+const GENERATORS: &[Generator] = &[
+    Generator { package: "unicode", writes: "lean/EcmaEngine/Gen/Unicode/" },
+    Generator { package: "notation", writes: "lean/Ecma/Gen/" },
+];
 
 pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("check") { check(repo) } else { write(repo) }
