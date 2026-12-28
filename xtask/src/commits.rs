@@ -154,7 +154,8 @@ pub fn labelled(message: &str, label: &str) -> Vec<String> {
 /// What is handed over says how far each requirement is that a subject of its commits names (spec 002 FR17): the last commit
 /// of a hand-off has the line `Requirements: spec 062 FR5: complete`, or `partial, <what is missing>`, or `unsupported,
 /// <the section>`. A landing can have several hand-offs, so the lines that count for a commit are its own, or those of the
-/// next one that has any. A commit that changes only specs and pages builds nothing, and asks for none.
+/// next one that has any. A commit that changes only specs and pages builds nothing, and asks for none. Commits from before the
+/// rule was checked do not have to, and what they say has no form.
 pub fn check_requirements(commits: &[Commit]) -> Vec<Finding> {
     let requirements = |text: &str| -> BTreeSet<(u16, u16)> {
         let of = |citation: &citations::Citation| match citation.item {
@@ -180,7 +181,7 @@ pub fn check_requirements(commits: &[Commit]) -> Vec<Finding> {
                 "partial" | "unsupported" => !what.trim().is_empty(),
                 _ => false,
             };
-            if !is_said {
+            if !is_said && commit.time >= READ_FROM {
                 find(format!(
                     "says `{line}`: a requirement is `complete`, `partial, <what is missing>` or `unsupported, \
                      <section>` (spec 002 FR17)"
@@ -342,6 +343,20 @@ mod tests {
         // What only describes builds nothing.
         assert_eq!(found_in(&[(first, "docs/a.md")], READ_FROM), none);
         assert_eq!(found_in(&[(first, "docs/a.md"), ("Add y (§ 902 FR3)", "a.rs")], READ_FROM).len(), 1);
+    }
+
+    /// spec 002 FR17: what a commit from before the rule says of its requirements has no form, and is refused for none.
+    #[test]
+    fn what_was_said_before_the_rule_has_no_form() {
+        for status in ["complete for lean/Host", "complete, for one input", "partial", "done"] {
+            let message =
+                format!("Add x (§ 901 FR1)\n\nRequirements: § 901 FR1: {status}").replace('§', "spec");
+            let of = |time| {
+                let commit = Commit { changed: vec!["lean/A.lean".to_string()], ..commit(&message, time) };
+                check_requirements(&[commit]).len()
+            };
+            assert_eq!((of(READ_FROM - 1), of(READ_FROM)), (0, 1), "{status}");
+        }
     }
 
     fn assert_refused(found: &[String], message: &str) {
