@@ -292,17 +292,19 @@ end Ecma.Lower
 namespace Ecma
 
 /-- The machine's program for a standard's, with the parser its algorithms call (spec 011 FR4). -/
-def lower (p : Notation.Program) (parser : ParserOps) : Machine.Program where
-  defs := (Notation.NameMap.ofEntries (Lower.sources p)).mapWith fun _ s => s.define p
-  sdos := p.sdos.mapWith fun _ o => Lower.lowerSdo p.productions o
-  earlyErrors := p.earlyErrors.mapWith fun alt cs => Lower.earlyRules p.productions alt 1 cs
-  schemas := p.schemas
-  objects := p.objects
-  slots := p.slots
-  tables := p.tables
-  symbols := p.symbols
-  intrinsics := p.intrinsics.toList.map (·.2)
-  globals := p.globals
-  parser
+def lower (p : Notation.Program) (parser : ParserOps) : Machine.Program :=
+  let defs := (Notation.NameMap.ofEntries (Lower.sources p)).mapWith fun _ s => s.define p
+  { defs
+    sdos := p.sdos.mapWith fun _ o => Lower.lowerSdo p.productions o
+    earlyErrors := p.earlyErrors.mapWith fun alt cs => Lower.earlyRules p.productions alt 1 cs
+    schemas := p.schemas
+    objects := p.objects
+    slots := p.slots
+    tables := p.tables
+    symbols := p.symbols
+    intrinsics := p.intrinsics.toList.map (·.2)
+    globals := p.globals
+    parser
+    index := .mk (.of _ (Machine.idsOf defs)) }
 
 end Ecma

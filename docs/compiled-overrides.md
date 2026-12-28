@@ -4,6 +4,10 @@ Operations whose compiled code is not the definition the kernel sees, through `@
 
 **There are none.** Numbers are computed exactly, with natural numbers, in compiled code and in the kernel alike.
 
-Compiled code is faster than its definition in one way that needs no entry here: a `@[csimp]` theorem proves that two functions are equal, and the compiler uses the faster one. The kernel has checked the proof, so nothing is assumed. Those are in `lean/Ecma/Machine/Locals.lean`, for the arrays that hold an algorithm's locals.
+Compiled code is faster than its definition in one way that needs no entry here: a `@[csimp]` theorem proves that two functions are equal, and the compiler uses the faster one. The kernel has checked the proof, so nothing is assumed. They are:
+
+- `lean/Ecma/Machine/Locals.lean`, for the arrays that hold an algorithm's locals;
+- `Machine.Program.def?_eq`, for the search trees that find the definition of an algorithm: each value in an `Ecma.Memo` comes with the proof that it is the function's;
+- `Utf16.ofUnits_eq` and `log2_eq_nat`, for packing code units and for the highest bit of a number.
 
 Hardware floating point will come the same way (spec 012 DEC-1): since Lean 4.37 the arithmetic of `Float` has a logical model, so an exact operation can be proved equal to the hardware's instead of being replaced by it.

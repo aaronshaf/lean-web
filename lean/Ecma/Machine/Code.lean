@@ -1,4 +1,5 @@
 import Ecma.HostOps
+import Ecma.Memo
 import Ecma.Notation.Program
 
 /-!
@@ -192,6 +193,15 @@ def ownerOf : (fuel : Nat) → AlgId → AlgId
 example : ownerOf 8 (closureId (closureId n%"Foo" 1) 12) = n%"Foo" ∧ ownerOf 8 n%"Foo" = n%"Foo" ∧
     ownerOf 8 n%"#hasDuplicateProto" = n%"#hasDuplicateProto" := by decide
 
+/-- What an id stands for, among the definitions of a program. -/
+def defIn (defs : NameMap (List (AlgId × Def))) (id : AlgId) : Option Def :=
+  match defs.find? (ownerOf 8 id) with
+  | some ds => find? id ds
+  | none => none
+
+/-- An index without anything in it. -/
+abbrev noIndex (defs : NameMap (List (AlgId × Def))) : Squash (Memo (defIn defs)) := .mk .empty
+
 /-- A program as the machine runs it. `Ecma.lower` makes it from the notation. -/
 structure Program where
   /-- The definitions of each algorithm: its own and those of the closures in its steps, by their ids. Which algorithms
@@ -217,11 +227,21 @@ structure Program where
   globals : List PropertyDef := []
   /-- The parser (spec 015). -/
   parser : ParserOps
+  /-- Where compiled code finds the definitions. Programs that differ only here are equal. -/
+  index : Squash (Memo (defIn defs)) := noIndex defs
 
 /-- What an id stands for in a program. -/
-def Program.def? (P : Program) (id : AlgId) : Option Def :=
-  match P.defs.find? (ownerOf 8 id) with
-  | some ds => find? id ds
-  | none => none
+def Program.def? (P : Program) (id : AlgId) : Option Def := defIn P.defs id
+
+/-- `Program.def?` with the index. -/
+def Program.indexed? (P : Program) (id : AlgId) : Option Def := Memo.apply P.index id
+
+/-- spec 001 FR1, spec 002 FR3: compiled code looks definitions up in the index, and they are the program's. -/
+@[csimp] theorem Program.def?_eq : @Program.def? = @Program.indexed? := by
+  funext P id
+  exact (Memo.apply_eq P.index id).symm
+
+/-- The ids of all definitions. -/
+def idsOf (defs : NameMap (List (AlgId × Def))) : List AlgId := defs.toList.flatMap fun (_, ds) => ds.map (·.1)
 
 end Ecma.Machine

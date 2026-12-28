@@ -52,4 +52,4 @@ Lane: machine. Order of work; each task names the requirements it serves and the
 - **Time zones** other than UTC, with the time zone database (spec 012 FR8).
 - **The whole root collation** for `localeCompare`: text that is not ASCII stops the run.
 - **A built-in function without a rest parameter that asks for all of its arguments** still stops the run as unsupported: arguments beyond its parameters are not kept.
-- **Speed of L0**: 86 steps for each index of `Array.prototype.forEach`, about 1,300 for a call of a small function, under a million steps a second. The store grows by about 20 KB for each nested call and nothing is freed. A regular expression takes a few hundred steps for each character, so a test that matches every code point runs out of steps.
+- **Speed of L0**: 86 steps for each index of `Array.prototype.forEach`, about 1,300 for a call of a small function, and 1.9 million steps a second on one processor (*measured*, 4.9 million steps in 2.5 s). The store grows by about 20 KB for each nested call and nothing is freed. A regular expression takes a few hundred steps for each character, so a test that matches every code point runs out of steps.

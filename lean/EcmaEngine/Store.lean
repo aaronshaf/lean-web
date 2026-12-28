@@ -48,7 +48,7 @@ deriving DecidableEq
 /-! ## Lists of pairs, by name, by key and by String -/
 
 /-- Whether two Strings are the same (§5.2.7). -/
-def strSame (s t : Utf16) : Bool := Nat.beq s.bits t.bits && Nat.beq s.length t.length
+def strSame (s t : Utf16) : Bool := Nat.beq s.length t.length && Nat.beq s.bits t.bits
 
 /-- Whether two property keys are the same. -/
 def keySame : Key sorts → Key sorts → Bool
@@ -60,21 +60,21 @@ section Pairs
 variable {κ α : Type} (same : κ → κ → Bool)
 
 /-- The value of the first pair with a key. -/
-def lookup (k : κ) : List (κ × α) → Option α
+@[specialize] def lookup (k : κ) : List (κ × α) → Option α
   | [] => none
   | (j, v) :: ps => match same k j with
     | true => some v
     | false => lookup k ps
 
 /-- The pairs with the value at a key replaced, or added at the end. -/
-def write (k : κ) (v : α) : List (κ × α) → List (κ × α)
+@[specialize] def write (k : κ) (v : α) : List (κ × α) → List (κ × α)
   | [] => [(k, v)]
   | (j, w) :: ps => match same k j with
     | true => (j, v) :: ps
     | false => (j, w) :: write k v ps
 
 /-- The pairs without those of a key. -/
-def erase (k : κ) : List (κ × α) → List (κ × α)
+@[specialize] def erase (k : κ) : List (κ × α) → List (κ × α)
   | [] => []
   | (j, w) :: ps => match same j k with
     | true => erase k ps
@@ -175,7 +175,7 @@ theorem nat_lawful : Lawful Nat.beq where
 
 theorem strSame_iff (s t : Utf16) : strSame s t = true ↔ s = t := by
   cases s; cases t
-  simp [strSame, Nat.beq_eq, and_comm]
+  simp [strSame, Nat.beq_eq]
 
 theorem str_lawful : Lawful strSame where
   refl a := (strSame_iff a a).2 rfl

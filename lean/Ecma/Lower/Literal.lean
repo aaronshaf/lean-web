@@ -34,6 +34,6 @@ theorem lower_eq {p : Notation.Program} {parser : ParserOps} {sources : NameMap 
     lower p parser =
       { defs, sdos, earlyErrors, schemas, objects, slots, tables, symbols, intrinsics, globals, parser } := by
   subst hs hd h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉
-  rfl
+  exact congrArg (Machine.Program.mk _ _ _ _ _ _ _ _ _ _ _) (Quot.sound trivial)
 
 end Ecma

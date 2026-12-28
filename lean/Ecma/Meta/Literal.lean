@@ -254,7 +254,7 @@ def literalProgram (name : Lean.Name) (parts : Parts) : MetaM Unit := do
   -- the program
   let fields := #[defs, sdos, earlyErrors, schemas, objects, slots, tables, symbols, intrinsics, globals]
   let program := mkConst ``Machine.Program
-  let q ← addLiteral name program (mkApp (mkAppN (mkConst ``Machine.Program.mk) fields) parser)
+  let q ← addLiteral name program (mkApp2 (mkAppN (mkConst ``Machine.Program.mk) fields) parser (mkApp (mkConst ``Machine.noIndex) defs))
   addDecl (.thmDecl {
     name := name ++ `eq_lower, levelParams := []
     type := mkApp3 (mkConst ``Eq [1]) program (mkApp2 (mkConst ``Ecma.lower) p parser) q
