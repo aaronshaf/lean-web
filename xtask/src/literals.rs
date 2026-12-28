@@ -24,6 +24,8 @@ pub enum Literal {
     Bytes(Vec<u8>),
     /// A list with greater ones.
     Numbers(Vec<u64>),
+    /// The numbers below 256 of a whole module, whatever is between them, each with its line.
+    Row(Vec<(u8, usize)>),
 }
 
 impl std::fmt::Display for Literal {
@@ -33,6 +35,7 @@ impl std::fmt::Display for Literal {
             Literal::Number(number) | Literal::Decimal(number) => write!(f, "{number}"),
             Literal::Bytes(bytes) => write!(f, "the bytes {}", hex(bytes)),
             Literal::Numbers(numbers) => write!(f, "the list {numbers:?}"),
+            Literal::Row(_) => write!(f, "the numbers of this module, one after the other"),
         }
     }
 }
@@ -59,6 +62,15 @@ pub fn literals(source: &str) -> Vec<(usize, Literal)> {
     for literal in split.literals.iter().filter(|literal| is_there(&literal.place)) {
         let text = if literal.is_raw { literal.text.clone() } else { unescaped(&literal.text) };
         if !literal.is_char {
+            // A string of `\x28\x85\xab` has a character for each byte.
+            let bytes: Option<Vec<u8>> = text.chars().map(|c| u8::try_from(c).ok()).collect();
+            let is_binary = |bytes: &Vec<u8>| {
+                // More than a letter with an accent here and there.
+                4 * bytes.iter().filter(|byte| !(b' '..=b'~').contains(byte)).count() >= bytes.len()
+            };
+            if let Some(bytes) = bytes.filter(is_binary) {
+                found.push((literal.line, Literal::Bytes(bytes)));
+            }
             found.push((literal.line, Literal::Text(text)));
             continue;
         }
@@ -98,7 +110,27 @@ pub fn literals(source: &str) -> Vec<(usize, Literal)> {
     });
     lists.end(&mut |at, list| all.push((at, list)));
     found.extend(all.into_iter().map(|(at, list)| (line_at(at), list)));
+    for row in rows(code.as_bytes()) {
+        let row: Vec<(u8, usize)> = row.into_iter().map(|(at, value)| (value, line_at(at))).collect();
+        found.extend(row.first().map(|(_, line)| *line).map(|line| (line, Literal::Row(row))));
+    }
     found
+}
+
+/// The numbers below 256 of a text in their order, whatever is between them, each with where it is: all of them, every second
+/// and every third, from each beginning. In `| 0 => 0xf8 | 1 => 0x8a` and in `(0, 0x5f), (1, 0x1b)` the answers of a table are
+/// every second one, whatever they are.
+pub fn rows(text: &[u8]) -> Vec<Vec<(usize, u8)>> {
+    let mut all = Vec::new();
+    words(text, |at, word| {
+        let value = (word.len() <= 6).then(|| number(word, Base::Decimal)).flatten().and_then(|n| n.value());
+        all.extend(value.and_then(|value| u8::try_from(value).ok()).map(|value| (at, value)));
+    });
+    let every = |step: usize, start: usize| all.iter().skip(start).step_by(step).copied().collect();
+    (1..=3)
+        .flat_map(|step| (0..step).map(move |start| (step, start)))
+        .map(|(step, start)| every(step, start))
+        .collect()
 }
 
 /// The code without the commands that only show or check something, and where those are: those of Lean, and the definitions
@@ -156,6 +188,50 @@ fn without_examples(code: &str, checks: &BTreeSet<usize>) -> (String, Vec<Range<
         out[place.clone()].iter_mut().filter(|byte| **byte != b'\n').for_each(|byte| *byte = b' ');
     }
     (String::from_utf8(out).expect("a command ends between two characters"), left_out)
+}
+
+/// The strings of a Rust program, with what their escapes stand for: what its comments quote is none.
+pub fn strings_of_rust(program: &str) -> BTreeSet<String> {
+    let text = program.as_bytes();
+    let from = |at: usize, end: &[u8]| {
+        text[at..].windows(end.len()).position(|here| here == end).map_or(text.len(), |n| at + n)
+    };
+    let mut found = BTreeSet::new();
+    let mut at = 0;
+    while at < text.len() {
+        let rest = &text[at..];
+        if rest.starts_with(b"//") {
+            at = from(at, b"\n");
+        } else if rest.starts_with(b"/*") {
+            at = from(at, b"*/") + 2;
+        } else if rest.starts_with(b"'\"'") || rest.starts_with(b"'\\") {
+            // A character, `'"'` or `'\''`; `'a` can also be a lifetime.
+            at = from(at + 2, b"'").max(at + 2) + 1;
+        } else if let Some(marks) = raw_string(rest) {
+            let end = [b"\"".as_slice(), &b"#".repeat(marks)].concat();
+            let start = at + 2 + marks;
+            let close = from(start, &end);
+            found.insert(String::from_utf8_lossy(&text[start..close]).into_owned());
+            at = close + end.len();
+        } else if rest[0] == b'"' {
+            let mut end = at + 1;
+            while end < text.len() && text[end] != b'"' {
+                end += if text[end] == b'\\' { 2 } else { 1 };
+            }
+            let end = end.min(text.len());
+            found.insert(unescaped(&program[at + 1..end]));
+            at = end + 1;
+        } else {
+            at += 1;
+        }
+    }
+    found
+}
+
+/// How many `#` a raw string that starts here has: `r"…"`, `r#"…"#`.
+fn raw_string(text: &[u8]) -> Option<usize> {
+    let marks = text.strip_prefix(b"r")?.iter().take_while(|byte| **byte == b'#').count();
+    (text.get(1 + marks) == Some(&b'"')).then_some(marks)
 }
 
 /// What a string of Lean stands for.
@@ -346,11 +422,17 @@ pub fn number(word: &[u8], base: Base) -> Option<Number> {
     while written.len() > 1 && written.last().is_some_and(|byte| b"nul".contains(byte)) {
         written.pop();
     }
-    if let Some(digits) =
-        written.strip_prefix(b"0b").filter(|digits| digits.iter().all(|d| b"01".contains(d)))
-    {
-        // Four of them are one in hexadecimal.
-        let digits: Vec<u8> = digits
+    // The digits of a base that is a power of two, each by its bits.
+    let bits_of = |prefix: &[u8], width: u8| -> Option<Vec<u8>> {
+        let digits = written.strip_prefix(prefix).filter(|digits| !digits.is_empty())?;
+        let is_digit = |digit: &u8| (b'0'..b'0' + (1 << width)).contains(digit);
+        let bit_of = |digit: u8, bit: u8| b'0' + ((digit - b'0') >> bit & 1);
+        let bits = digits.iter().flat_map(|digit| (0..width).rev().map(move |bit| (*digit, bit)));
+        digits.iter().all(is_digit).then(|| bits.map(|(digit, bit)| bit_of(digit, bit)).collect())
+    };
+    if let Some(bits) = bits_of(b"0b", 1).or_else(|| bits_of(b"0o", 3)) {
+        // Four of them are one digit in hexadecimal.
+        let digits: Vec<u8> = bits
             .rchunks(4)
             .rev()
             .map(|four| four.iter().fold(0, |value, digit| 2 * value + u32::from(digit - b'0')))
@@ -513,6 +595,7 @@ pub fn sequences(literal: &Literal) -> Vec<Vec<u8>> {
         Literal::Decimal(written) => return vec![written.as_bytes().to_vec()],
         Literal::Bytes(bytes) => return vec![bytes.clone()],
         Literal::Numbers(numbers) => return of_a_list(numbers),
+        Literal::Row(row) => return vec![row.iter().map(|(value, _)| *value).collect()],
     };
     let mut all = vec![written.to_vec()];
     in_lists(written, &mut |bytes| all.push(bytes.to_vec()));
@@ -567,6 +650,9 @@ mod tests {
             assert!(!read(round).says_something(), "{round}");
         }
         assert!(read("0xedb88320").says_something() && number(b"deadbeef", Base::Decimal).is_none());
+        assert_eq!(read("0o7555561440").both(), read("0x3db6e320").both());
+        assert_eq!(read("0o363").value(), Some(0xf3));
+        assert!(number(b"0o8", Base::Decimal).is_none() && number(b"0b", Base::Decimal).is_none());
         // As many decimal digits have one less in hexadecimal.
         for eight in ["19761118", "0x12D87DE", "0b1_0010_1101_1000_0111_1101_1110"] {
             assert!(read(eight).says_something(), "{eight}");
@@ -574,6 +660,37 @@ mod tests {
         assert_eq!(decoded(b"abc"), [0x0a, 0xbc]);
         assert_eq!(read("0xedb88320n").digits, read("0xEDB8_8320UL").digits);
         assert!(number(b"n", Base::Either).is_none() && number(b"null", Base::Either).is_none());
+    }
+
+    /// spec 002 FR17: the numbers of a table are one after the other, whatever is between them, with its places and without.
+    #[test]
+    fn a_text_is_read_as_rows() {
+        let read = |text: &str| -> Vec<Vec<u8>> {
+            rows(text.as_bytes())
+                .into_iter()
+                .map(|row| row.into_iter().map(|(_, value)| value).collect())
+                .collect()
+        };
+        for table in [
+            "| 0 => 0xf8\n| 1 => 1\n| 2 => 0",
+            "[(0, 248), (1, 1), (2, 0)]",
+            "if n = 0 then 0o370 else if n = 1 then 0b1 else if n = 2 then 0",
+        ] {
+            let found = read(table);
+            assert_eq!((&found[0], &found[2]), (&vec![0, 0xf8, 1, 1, 2, 0], &vec![0xf8, 1, 0]), "{table}");
+        }
+        assert_eq!(read("| 0, 0 => 9 | 0, 1 => 8 | 1, 0 => 7")[5], [9, 8, 7]);
+        assert_eq!(read("UInt8.ofNat 184, 300, 5 + x1 + 0x1ff")[0], [184, 5]);
+    }
+
+    /// spec 002 FR17: a program says its strings, and not what its comments quote.
+    #[test]
+    fn strings_of_a_program_are_read() {
+        let program = "/// The \"key\" of it.\nfn a<'a>(b: &'a str) -> char { /* \"x\" */ if b == \"a \\\"b\\\"\\n\" { '\"' } else { '\\'' } } \
+                       // \"no\"\nconst C: [&str; 3] = [r\"d\\\", r#\"e \"f\" \"#, \"https://g\"];";
+        let expected = ["a \"b\"\n", "d\\", "e \"f\" ", "https://g"].map(str::to_string);
+        assert_eq!(strings_of_rust(program), BTreeSet::from(expected));
+        assert_eq!(strings_of_rust("let a = \"never closed"), BTreeSet::from(["never closed".to_string()]));
     }
 
     /// spec 002 FR17: a decimal number is read whole, and is the binary64 that it stands for.

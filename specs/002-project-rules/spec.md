@@ -50,7 +50,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | FR14 | `review` | review |
 | FR15 | `review`; `commits_name_what_they_serve` | review, unit |
 | FR16 | `xtask axioms` | proof |
-| FR17 | `no_test_knowledge_in_libraries`, `a_table_is_looked_for_in_parts`, `what_a_text_says_is_no_test_knowledge`, `a_message_can_have_the_words_of_a_test`, `a_generator_can_put_names_together`, `the_list_has_what_is_needed`, `modules_of_test_cases_are_left_out`, `runners_have_the_names_that_are_agreed_on`, `numbers_are_the_same_in_both_bases`, `escapes_are_read`, `xtask test-knowledge` (no library module names a suite, a test, or a test's input or answer); `hand_offs_list_requirement_status`; `review: each reading answers (a) to (f); the coordinator's audit of each hand-off` | unit, integration, review |
+| FR17 | `no_test_knowledge_in_libraries`, `a_table_is_looked_for_in_parts`, `what_a_text_says_is_no_test_knowledge`, `a_message_can_have_the_words_of_a_test`, `a_generator_can_put_names_together`, `the_list_has_what_is_needed`, `modules_of_test_cases_are_left_out`, `runners_have_the_names_that_are_agreed_on`, `the_name_of_a_suite_is_for_its_modules`, `a_text_is_read_as_rows`, `strings_of_a_program_are_read`, `tests_apart_are_found`, `numbers_are_the_same_in_both_bases`, `escapes_are_read`, `xtask test-knowledge` (no library module names a suite, a test, or a test's input or answer); `hand_offs_list_requirement_status`; `review: each reading answers (a) to (f); the coordinator's audit of each hand-off` | unit, integration, review |
 
 ## Decision log
 

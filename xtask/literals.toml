@@ -27,7 +27,6 @@
 "List length" = "the name of a limit (spec 011 FR8)"
 "MergeTwo" = "an operation of our own, for the sorting that ECMA-262 §23.1.3.30.1 leaves to the implementation"
 "animationFrame" = "the name of a cause (spec 014 FR4)"
-"brotli" = "the name of a format in the requests of `lean-web-compression` (spec 062)"
 "cofactored" = "a key of the requests of `lean-web-crypto`: the name of a choice of `Ed25519.Rule` (spec 063 FR16)"
 "decryption error" = "RFC 8017 §7.1.2 and §7.2.2: what the decryption of RSAES answers for every failure, in these words"
 "data-view-out-of-bounds" = "the name of one of our corrections (spec 010 FR7), which its page in `docs/spec-issues/` and its program in `tests/profiles/` have too"
@@ -42,14 +41,12 @@
 "resolution-error" = "a completion of the runner's protocol (spec 004 FR18)"
 "setAttributes" = "the name of a file system operation (spec 014 FR4)"
 "spidermonkey" = "the name of a profile (spec 012 FR8)"
-"test262" = "the name of a profile, for what test262 asserts (spec 002 FR1), and of the host of the runner (spec 004 FR18)"
 "the point at infinity" = "an answer of `lean-web-crypto` (spec 063)"
 "timeZoneIdentifiers" = "the name of a primitive of the machine"
 "too many arguments" = "an error message of the machine"
 "unterminated string" = "an error message of our own JSON reader"
 "withTime" = "a parameter of an operation of our own, for the dates that ECMA-262 §21.4.4 leaves to the implementation"
 "wrong arguments" = "of an error message of our own, about a line of a file of choices"
-"zlib" = "the name of the rules that zlib's decoder adds (spec 062 FR13)"
 
 [numbers]
 "17976931348623157" = "the digits of Number.MAX_VALUE: 1.7976931348623157 × 10^308 (ECMA-262 §21.1.2.7)"
@@ -77,4 +74,21 @@
 "0x1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409" = "P-521: the order of its group, as SP 800-186 gives it; compared with OpenSSL's parameters of the curve"
 
 [bytes]
+"66756e6374696f6e28297b5b6e6174697665" = "`function(){[native`: the NativeFunction of ECMA-262 §20.2.3.5, by its characters"
 "10111200080709060a050b040c030d020e010f" = "RFC 1951 §3.2.7: the order of the code lengths"
+"030405060708090a0b0d0f1113171b1f232b333b4353637383a3c3e3" = "RFC 1951 §3.2.5: the first length of the codes 257 to 284, of Inflate's `lengthTable`"
+"010203040507090d11192131416181c1" = "RFC 1951 §3.2.5: the first distance of the codes 0 to 15, of its `distanceTable`"
+
+# The name of a suite is also the name of something else, in these modules only.
+
+[suites.brotli]
+modules = ["subprojects/compression/lean/Compression/Run/Main.lean"]
+why = "the name of a format in the requests of `lean-web-compression` (spec 062)"
+
+[suites.test262]
+modules = ["lean/EcmaEngine/Profile.lean", "lean/Host/Test/Program.lean", "lean/Run/Test262.lean"]
+why = "the name of a profile, for what test262 asserts (spec 002 FR1), and of the host of the runner (spec 004 FR18)"
+
+[suites.zlib]
+modules = ["subprojects/compression/lean/Compression/Run/Main.lean"]
+why = "the name of a format in the same requests (RFC 1950)"

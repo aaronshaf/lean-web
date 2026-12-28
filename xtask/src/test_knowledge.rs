@@ -23,7 +23,7 @@ use crate::cli::{Args, Verdict};
 use crate::layout;
 use crate::literals::{
     Base, LEAST, LEAST_NUMBERS, Literal, decimals, decoded, hex, in_lists, is_binary64, joined, literals,
-    number, sequences, without_escapes, without_references, words,
+    number, sequences, strings_of_rust, without_escapes, without_references, words,
 };
 use crate::modules::{self, Module};
 use crate::repo::Repo;
@@ -64,6 +64,18 @@ struct Listed {
     /// In hexadecimal digits.
     #[serde(default)]
     bytes: BTreeMap<String, String>,
+    /// The names of suites, each with the modules that may say it and why.
+    #[serde(default)]
+    suites: BTreeMap<String, SuiteName>,
+}
+
+/// Where the name of a suite is also the name of something else.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SuiteName {
+    /// By their paths.
+    modules: Vec<String>,
+    why: String,
 }
 
 /// One line of the exceptions.
@@ -95,6 +107,10 @@ impl Listed {
         for (literal, why) in listed.strings.iter().chain(&listed.numbers).chain(&listed.bytes) {
             ensure!(!why.trim().is_empty(), "`{literal}` does not say where it comes from");
         }
+        for (suite, SuiteName { modules, why }) in &listed.suites {
+            ensure!(!why.trim().is_empty(), "`{suite}` does not say what else it is the name of");
+            ensure!(!modules.is_empty(), "`{suite}` does not say in which modules");
+        }
         Ok(listed)
     }
 
@@ -118,8 +134,8 @@ struct Corpus {
     texts: Vec<Source>,
     /// The names of the suites.
     suites: BTreeSet<String>,
-    /// What our own programs are written in, each by its path.
-    programs: Vec<(String, String)>,
+    /// The strings of our own programs, each by its path.
+    programs: Vec<(String, BTreeSet<String>)>,
 }
 
 pub fn test_knowledge(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -138,6 +154,7 @@ fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
     let corpus = Corpus::load(repo, set)?;
     let said = said(modules);
     let mut findings = compare(&said, &corpus, &listed)?;
+    findings.extend(names_of_suites(modules, &corpus.suites, &listed.suites));
     let verdict = tree::report("test-knowledge", &mut findings);
     println!(
         "test-knowledge: {} strings, numbers and lists of {} modules against {} files of {} suites and of our tests, and \
@@ -166,6 +183,46 @@ fn said(modules: &[Module]) -> BTreeMap<Literal, (String, usize)> {
     said
 }
 
+/// The names of suites that modules say, but for those that may, each in its own modules; and what is listed and not needed. In
+/// each module, for another one that may say a name lets no other say it.
+fn names_of_suites(
+    modules: &[Module],
+    suites: &BTreeSet<String>,
+    listed: &BTreeMap<String, SuiteName>,
+) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    let mut needed: BTreeSet<(&str, &str)> = BTreeSet::new();
+    for module in modules.iter().filter(|module| !deps::is_test(&module.name)) {
+        for (line, literal) in literals(&module.text) {
+            let Literal::Text(text) = literal else { continue };
+            let Some(suite) = suites.get(&text) else { continue };
+            let may =
+                listed.get(suite).and_then(|name| name.modules.iter().find(|path| **path == module.path));
+            match may {
+                Some(path) => drop(needed.insert((suite, path))),
+                None => findings.push(Finding::new(
+                    &module.path,
+                    line,
+                    format!(
+                        "{text:?} is the name of a suite: a library knows none (spec 002 FR17). If it is the name of \
+                         something else here, [suites.{suite}] in {LIST} says of what"
+                    ),
+                )),
+            }
+        }
+    }
+    for (suite, SuiteName { modules, .. }) in listed {
+        for path in modules.iter().filter(|path| !needed.contains(&(suite.as_str(), path.as_str()))) {
+            findings.push(Finding::new(
+                LIST,
+                0,
+                format!("{path} does not say {suite:?}, or that is no suite"),
+            ));
+        }
+    }
+    findings
+}
+
 /// What is in the tests and in no text, and is not listed; and what is listed and not needed.
 fn compare(
     said: &BTreeMap<Literal, (String, usize)>,
@@ -175,24 +232,22 @@ fn compare(
     let lines = listed.lines();
     let mut needed: HashSet<usize> = HashSet::new();
     let mut findings = Vec::new();
-    let mut refuse = |literal: &Literal, what: String| {
-        let (path, line) = &said[literal];
-        findings.push(Finding::new(path, *line, what));
+    // A row is a whole module: which line of it is meant depends on what was found there.
+    let mut refuse = |literal: &Literal, at: usize, what: String| {
+        let (path, first) = &said[literal];
+        let line = match literal {
+            Literal::Row(row) => row.get(at).map_or(*first, |(_, line)| *line),
+            _ => *first,
+        };
+        findings.push(Finding::new(path, line, what));
     };
     let mut wanted = Wanted::default();
     for literal in said.keys() {
         let is_agreed = corpus.is_agreed(literal, &said[literal].0);
         match literal {
-            // In a runner too: what asks a suite says its name, and what is asked has no use for it but to know it.
-            Literal::Text(text) if corpus.suites.contains(text) => {
-                match lines.iter().position(|line| line.table == "strings" && line.key == *text) {
-                    Some(line) => drop(needed.insert(line)),
-                    None => refuse(
-                        literal,
-                        format!("{literal} is the name of a suite: a library knows none (spec 002 FR17)"),
-                    ),
-                }
-            }
+            // In a runner too: what asks a suite says its name, and what is asked has no use for it but to know it. Which
+            // modules may say it is asked of each, below.
+            Literal::Text(text) if corpus.suites.contains(text) => {}
             _ => wanted.add(literal, is_agreed),
         }
     }
@@ -232,7 +287,7 @@ fn compare(
             continue;
         }
         last = Some(literal);
-        let part = &bytes[place];
+        let part = &bytes[place.clone()];
         let shown = match (literal, std::str::from_utf8(part)) {
             _ if part == bytes => String::new(),
             (Literal::Text(_) | Literal::Numbers(_), Ok(words)) => {
@@ -242,6 +297,7 @@ fn compare(
         };
         refuse(
             literal,
+            place.start,
             format!(
                 "{shown}{} is in {test} and in no text that this is written from: what a test says has no place in a \
                  library (spec 002 FR17). If it comes from somewhere else, {LIST} says from where",
@@ -304,6 +360,7 @@ impl Corpus {
                 corpus.add(name, &directory, tests, texts)?;
             }
         }
+        let mut tests_apart = Vec::new();
         for folder in layout::folders() {
             let crates = format!("{folder}crates/");
             if repo.path(&crates).is_dir() {
@@ -311,13 +368,22 @@ impl Corpus {
                     if path.ends_with(".rs") {
                         let text =
                             std::fs::read_to_string(&place).with_context(|| format!("reading {path}"))?;
-                        // Its own tests may have a string of a suite.
-                        let program = text.split("#[cfg(test)]").next().unwrap_or_default();
-                        corpus.programs.push((path, program.to_string()));
+                        // Its own tests may have a string of a suite, there or in a file of their own.
+                        let (program, tests) = text.split_once("#[cfg(test)]").unwrap_or((&text, ""));
+                        let own =
+                            tests.trim_start().strip_prefix("mod ").and_then(|rest| rest.split_once(';'));
+                        let is_name = |name: &str| {
+                            name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+                        };
+                        if let Some((name, _)) = own.filter(|(name, _)| is_name(name)) {
+                            tests_apart.push(beside(&path, name));
+                        }
+                        corpus.programs.push((path, strings_of_rust(program)));
                     }
                 }
             }
         }
+        corpus.programs.retain(|(path, _)| !tests_apart.iter().any(|tests| is_part_of(path, tests)));
         let (tests, expected) = OWN;
         for folder in layout::folders() {
             let (tests, expected) = (format!("{folder}{tests}"), format!("{folder}{expected}"));
@@ -339,9 +405,8 @@ impl Corpus {
         let Literal::Text(text) = literal else { return false };
         let (folder, _) = layout::part(module);
         let name = Module::new(module, "").name;
-        let written = format!("{text:?}");
-        let has = |(path, program): &(String, String)| {
-            path.starts_with(&format!("{folder}crates/")) && program.contains(&written)
+        let has = |(path, strings): &(String, BTreeSet<String>)| {
+            path.starts_with(&format!("{folder}crates/")) && strings.contains(text)
         };
         deps::is_of_a_program(&name) && self.programs.iter().any(has)
     }
@@ -360,6 +425,22 @@ impl Corpus {
         }
         Ok(())
     }
+}
+
+/// Where a module of Rust is that a file declares, without its ending: `src/lib.rs` and `src/main.rs` have theirs beside them,
+/// and `src/parse.rs` in `src/parse/`.
+fn beside(file: &str, module: &str) -> String {
+    let stem = file.strip_suffix(".rs").unwrap_or(file);
+    let (directory, name) = stem.rsplit_once('/').unwrap_or(("", stem));
+    match name {
+        "lib" | "main" | "mod" => format!("{directory}/{module}"),
+        _ => format!("{stem}/{module}"),
+    }
+}
+
+/// Whether a file is that module, or a part of it.
+fn is_part_of(file: &str, module: &str) -> bool {
+    file.strip_prefix(module).is_some_and(|rest| rest == ".rs" || rest.starts_with('/'))
 }
 
 /// The files below a directory, each called by `name` and its path from there.
@@ -395,6 +476,15 @@ fn says_something(bytes: &[u8], is_text: bool) -> bool {
     steps(bytes.iter().map(|byte| u64::from(*byte))) > 2
         && 2 * bytes.iter().filter(|byte| **byte != 0).count() > bytes.len()
         && number.is_none_or(|number| number.says_something())
+}
+
+impl Sought<'_> {
+    /// Whether what is here stands between words as in a sentence, and not between the marks of a table: `a=no cause;b=1`.
+    fn is_in_a_sentence(&self, place: Range<usize>) -> bool {
+        let is_begun = place.start == 0 || b" (\"'`".contains(&self.bytes[place.start - 1]);
+        let next = self.bytes[place.end..].iter().find(|byte| !b".,:;!?)\"'`".contains(byte));
+        is_begun && next.is_none_or(|byte| b" \n".contains(byte))
+    }
 }
 
 /// A word or two in small letters, the first of which may be a capital, and no more than eleven characters.
@@ -436,7 +526,12 @@ impl Sought<'_> {
         let is_word =
             |at: usize| self.bytes.get(at).is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte >= 0x80);
         let is_within = |at: usize| self.is_text && at > 0 && is_word(at - 1) && is_word(at);
-        let is_english = || self.is_text && self.bytes.trim_ascii() != whole && is_a_phrase(whole);
+        let is_english = || {
+            self.is_text
+                && self.bytes.trim_ascii() != whole
+                && is_a_phrase(whole)
+                && self.is_in_a_sentence(at..at + whole.len())
+        };
         self.bytes[at..].starts_with(whole) && !is_within(at) && !is_within(at + whole.len()) && !is_english()
     }
 }
@@ -466,6 +561,15 @@ impl<'a> Wanted<'a> {
                 }
                 (Literal::Text(_), 0) => windows(PART_OF_A_STRING),
                 (Literal::Numbers(numbers), 0) => of_numbers(numbers),
+                (Literal::Row(_), _) => {
+                    let mut parts: Vec<(Range<usize>, Key)> = windows(PART);
+                    // Of a whole module, fewer in a row or the same few again and again can be anything.
+                    parts.retain(|(place, _)| {
+                        let different: BTreeSet<u8> = bytes[place.clone()].iter().copied().collect();
+                        place.len() == PART && different.len() >= LEAST
+                    });
+                    parts
+                }
                 _ => windows(PART),
             };
             self.all.push(Sought { literal, bytes, is_text, parts });
@@ -474,7 +578,7 @@ impl<'a> Wanted<'a> {
 
     fn index(&self) -> Index<'_> {
         let mut index = Index::of(self.all.iter().flat_map(|sought| &sought.parts).map(|(_, key)| key));
-        for sought in &self.all {
+        for sought in self.all.iter().filter(|sought| !matches!(sought.literal, Literal::Row(_))) {
             index.look_inside(sought);
         }
         index
@@ -491,7 +595,8 @@ impl<'a> Wanted<'a> {
         }
         self.all.into_iter().map(move |mut sought| {
             let mut inside = Vec::new();
-            for (at, start) in sought.bytes.windows(LEAST).enumerate() {
+            let is_row = matches!(sought.literal, Literal::Row(_));
+            for (at, start) in sought.bytes.windows(LEAST).enumerate().filter(|_| !is_row) {
                 let here = wholes.get(start).into_iter().flatten().filter(|whole| sought.has(at, whole));
                 inside.extend(here.map(|whole| (at..at + whole.len(), Key::Bytes(whole.to_vec()))));
             }
@@ -730,14 +835,17 @@ mod tests {
                 files.iter().map(place).collect()
             };
             let (tests, texts) = (write(TESTS), write(TEXTS));
-            let programs = PROGRAMS.iter().map(|(path, text)| (path.to_string(), text.to_string())).collect();
+            let programs =
+                PROGRAMS.iter().map(|(path, text)| (path.to_string(), strings_of_rust(text))).collect();
             Demo { corpus: Corpus { tests, texts, suites: ["demo262".to_string()].into(), programs }, root }
         }
 
         /// What is refused in a library module with this text, each with its line.
         fn refused(&self, module: &str, listed: &str) -> Vec<String> {
             let modules = [Module::new("lean/Ecma/A.lean", module)];
-            let found = compare(&said(&modules), &self.corpus, &Listed::read(listed).unwrap()).unwrap();
+            let listed = Listed::read(listed).unwrap();
+            let mut found = compare(&said(&modules), &self.corpus, &listed).unwrap();
+            found.extend(names_of_suites(&modules, &self.corpus.suites, &listed.suites));
             found.iter().map(|finding| format!("{}: {}", finding.line, finding.message)).collect()
         }
 
@@ -881,6 +989,29 @@ mod tests {
         );
         demo.refuses(VECTORS, &[&format!("def a := \"1={digests};2=77\"")]);
         demo.refuses(DATA, &["def a := \"<p>one<p>two=1;<p>three=2\""]);
+        // What is between the answers of a table makes no difference, and neither does how each is written.
+        let answers = decoded(b"9f86d081884c7d659a2feaa0c55ad015");
+        let all = |each: &dyn Fn(usize, u8) -> String| -> String {
+            answers.iter().enumerate().map(|(place, answer)| each(place, *answer)).collect()
+        };
+        demo.refuses(
+            VECTORS,
+            &[
+                &format!(
+                    "def a : Nat → UInt8\n{}  | _ => 0",
+                    all(&|n, answer| format!("  | {n} => {answer:#x}\n"))
+                ),
+                &format!(
+                    "def a (n : Nat) := {}0",
+                    all(&|n, answer| format!("if n = {n} then {answer} else "))
+                ),
+                &format!("def a := [{}]", all(&|n, answer| format!("({n}, {answer:#x}), "))),
+                &format!("def a := [{}]", all(&|n, answer| format!("({n}, true, {answer:#o}, 7), "))),
+                &format!("def a := [{}]", all(&|_, answer| format!("UInt8.ofNat {answer}, "))),
+                &format!("def a := \"{}\"", all(&|_, answer| format!("\\x{answer:02x}"))),
+                &all(&|n, answer| format!("def a{n} := f {answer}\n")),
+            ],
+        );
         // One shorter than a part is there as a whole.
         demo.refuses(
             SPACED,
@@ -899,9 +1030,13 @@ mod tests {
     #[test]
     fn a_message_can_have_the_words_of_a_test() {
         let demo = Demo::new("phrases");
-        for message in
-            ["it keeps no cause", "no cause was entered", "an element keeps no cause", "No cause: it is gone"]
-        {
+        for message in [
+            "it keeps no cause",
+            "no cause was entered",
+            "an element keeps no cause",
+            "No cause: it is gone",
+            "it goes on (no cause), and `no cause`.",
+        ] {
             assert_eq!(
                 demo.refused(&format!("def a := \"{message}\""), ""),
                 Vec::<String>::new(),
@@ -913,6 +1048,8 @@ mod tests {
             &[
                 "def a := \"no cause\"",
                 "def a := \" no cause \"",
+                "def a := \"no cause=1;some=2\"",
+                "def a := \"1:no cause;2:some\"",
                 "def a := \"1=callCount\"",
                 "def a := \"there are no causes at all\"",
                 "def a := ['n', 'o', ' ', 'c', 'a', 'u', 's', 'e']",
@@ -1013,6 +1150,7 @@ mod tests {
         let count = |path: &str, text: &str| {
             let modules = [Module::new(path, &format!("def a := {text}"))];
             compare(&said(&modules), &demo.corpus, &Listed::default()).unwrap().len()
+                + names_of_suites(&modules, &demo.corpus.suites, &BTreeMap::new()).len()
         };
         let (runner, main) = ("subprojects/crypto/lean/Crypto/Run/Main.lean", "lean/Run/Test262.lean");
         let library = "subprojects/crypto/lean/Crypto/Hash.lean";
@@ -1032,6 +1170,46 @@ mod tests {
         // What a library says too is the library's.
         let modules = [runner, library].map(|path| Module::new(path, "def a := \"an odd input\""));
         assert_eq!(said(&modules)[&Literal::Text("an odd input".into())].0, library);
+    }
+
+    /// spec 002 FR17: a module that may say the name of a suite lets no other one say it, and a line that no module needs goes.
+    #[test]
+    fn the_name_of_a_suite_is_for_its_modules() {
+        let (one, other) = ("lean/Ecma/A.lean", "lean/Ecma/B.lean");
+        let found = |modules: &[(&str, &str)], listed: &str| -> Vec<String> {
+            let modules: Vec<Module> = modules.iter().map(|(path, text)| Module::new(path, text)).collect();
+            let suites = ["demo262".to_string()].into();
+            let found = names_of_suites(&modules, &suites, &Listed::read(listed).unwrap().suites);
+            found.into_iter().map(|finding| finding.path).collect()
+        };
+        let text = "def a := \"demo262\"";
+        let listed = "[suites.demo262]\nmodules = [\"lean/Ecma/A.lean\"]\nwhy = \"the name of a profile\"\n";
+        assert_eq!(found(&[(one, text), (other, text)], ""), [one, other]);
+        assert_eq!(found(&[(one, text), (other, text)], listed), [other]);
+        assert_eq!(found(&[(one, "def a := 1")], listed), [LIST]);
+        assert_eq!(found(&[("lean/Ecma/ATest.lean", text)], ""), Vec::<String>::new());
+        for wrong in [
+            "[suites.demo262]\nmodules = []\nwhy = \"x\"\n",
+            "[suites.demo262]\nmodules = [\"a\"]\nwhy = \" \"\n",
+        ] {
+            assert!(Listed::read(wrong).is_err(), "{wrong}");
+        }
+    }
+
+    /// spec 002 FR17: the tests of a program are not the program, also in a file of their own.
+    #[test]
+    fn tests_apart_are_found() {
+        for (file, module) in [
+            ("crates/a/src/lib.rs", "crates/a/src/tests"),
+            ("crates/a/src/main.rs", "crates/a/src/tests"),
+            ("crates/a/src/parse.rs", "crates/a/src/parse/tests"),
+            ("crates/a/src/parse/mod.rs", "crates/a/src/parse/tests"),
+        ] {
+            assert_eq!(beside(file, "tests"), module);
+        }
+        let is_part = |file| is_part_of(file, "crates/a/src/tests");
+        assert!(is_part("crates/a/src/tests.rs") && is_part("crates/a/src/tests/of_lists.rs"));
+        assert!(!is_part("crates/a/src/tests_of.rs") && !is_part("crates/a/src/lib.rs"));
     }
 
     /// spec 002 FR17: a module of test cases may have them. One that is written by a generator is no other than the rest: what
