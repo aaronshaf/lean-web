@@ -55,7 +55,7 @@ The standards, each at the version a version set pins (spec 003 FR7, FR12), tran
 - **FR8 — User activation.** Sticky and transient activation, the activation-triggering input events, the transient activation duration (a profile parameter, measured), consumption by the APIs that consume it, and the history-action activation MUST follow HTML, so that every API that requires activation is gated exactly.
 
 - **FR25 — The Permissions API.** `navigator.permissions.query` with every permission name a profile knows, `PermissionStatus` with its `state` and `change` event, and each permission's state as the profile's default or the user's choice (spec 014), MUST follow W3C Permissions, with the permission names of each standard of this project; requesting and revoking where a profile exposes them MUST be exact too.
-- **FR26 — The Sanitizer API.** `Sanitizer` with its configuration, `setHTML` and `setHTMLUnsafe`, `Document.parseHTML` and `parseHTMLUnsafe`, the built-in safe default configuration, and their interaction with Trusted Types (FR5) MUST follow the Sanitizer API's pinned draft, with the HTML parser of spec 020.
+- **FR26 — The Sanitizer API.** `Sanitizer` with its configuration, `setHTML` and `setHTMLUnsafe`, `Document.parseHTML` and `parseHTMLUnsafe`, the built-in safe default configuration, and their interaction with Trusted Types (FR5) MUST follow HTML §8.6, where the pinned HTML has the Sanitizer, and the Sanitizer API's pinned draft only for what HTML does not yet have, with the HTML parser of spec 020.
 
 ### Requests, responses and navigation
 
