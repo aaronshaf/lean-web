@@ -14,18 +14,26 @@ namespace Compression
 
 variable {σ ε : Type}
 
+/-- Whether a run has come to an end where nothing is wrong and nothing is missing: the stream is complete, or a limit stops
+it. -/
+def End.isSettled : End ε → Bool
+  | done | limit _ => true
+  | needsInput | error _ => false
+
 /-- What spec 062 FR4 asks of a decoder, whatever the input is. That it goes on from where it stopped is a matter of its format
 (`Format.decode_more`). `Compression.WrongTest` has decoders that differ from a right one in one thing each, and are none of
 these.
 
 It does not say that there are streams: a decoder that refuses every input is faithful too. What the ones here decode to is held
-to the texts by their tests, and to other decoders by the suites. -/
+to the texts by their tests, and to other decoders by the suites. Nor does it say how much is used when a run needs more input
+or finds an error, only that it is no more than there is (`Decoded.used`). -/
 structure Faithful (limits : Limits) (decode : ByteArray → Decoded ε) : Prop where
-  /-- A stream is exactly the bytes that are used: whatever has the same bytes at its beginning decodes to the same, -/
-  same : ∀ {data data'}, (decode data).ended = .done →
-    data'.extract 0 (decode data).used = data.extract 0 (decode data).used → decode data' = decode data
-  /-- and fewer of them ask for more. -/
-  fewer : ∀ {data n}, (decode data).ended = .done → n < (decode data).used → (decode (data.extract 0 n)).ended = .needsInput
+  /-- A stream is exactly the bytes that are used, and so is what a limit stops: whatever has the same bytes at its beginning
+  decodes to the same, -/
+  same : ∀ {data data'}, (decode data).ended.isSettled → data'.extract 0 (decode data).used = data.extract 0 (decode data).used →
+    decode data' = decode data
+  /-- and fewer of them ask for more, however it ends. -/
+  fewer : ∀ {data n}, n < (decode data).used → (decode (data.extract 0 n)).ended = .needsInput
   /-- An input that is refused is refused whatever follows it, with the same error. -/
   refused : ∀ {data more e}, (decode data).ended = .error e → decode (data ++ more) = decode data
   /-- The output for the beginning of an input is the beginning of its output, -/
@@ -218,19 +226,25 @@ theorem decode_used (hF : F.Lawful) (data : ByteArray) (limits : Limits) : (F.de
   show ((F.runFrom limits data 0 .empty F.start).pos + 7) / 8 ≤ data.size
   omega
 
+/-- A run that has come to an end follows from the bytes that are used. -/
+theorem run_same (hF : F.Lawful) {data data' : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended.isSettled)
+    (h : data'.extract 0 (F.decode data limits).used = data.extract 0 (F.decode data limits).used) :
+    F.runFrom limits data' 0 .empty F.start = F.runFrom limits data 0 .empty F.start := by
+  replace hd : (F.runFrom limits data 0 .empty F.start).why.isSettled := hd
+  exact runFrom_same hF limits data data' (Nat.zero_le _) .empty F.start (fun h => by rw [h] at hd; cases hd)
+    (fun e h => by rw [h] at hd; cases hd) (agree_of_extract (decode_used hF data limits) h)
+
 /-- spec 062 FR4: whatever has the bytes of a stream at its beginning decodes to the same: a decoder depends on the bytes that it
 uses and on no others. -/
-theorem decode_same (hF : F.Lawful) {data data' : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended = .done)
+theorem decode_same (hF : F.Lawful) {data data' : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended.isSettled)
     (h : data'.extract 0 (F.decode data limits).used = data.extract 0 (F.decode data limits).used) :
     F.decode data' limits = F.decode data limits := by
-  replace hd : (F.runFrom limits data 0 .empty F.start).why = .done := hd
-  have ha := agree_of_extract (decode_used hF data limits) h
-  have := runFrom_same hF limits data data' (Nat.zero_le _) .empty F.start (by rw [hd]; nofun) (by rw [hd]; nofun) ha
+  have := run_same hF hd h
   unfold decode
   rw [this]
 
 /-- spec 062 FR4: what follows a stream changes nothing. -/
-theorem decode_append (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended = .done)
+theorem decode_append (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended.isSettled)
     (more : ByteArray) : F.decode (data ++ more) limits = F.decode data limits := by
   refine decode_same hF hd ?_
   have := decode_used hF data limits
@@ -238,13 +252,13 @@ theorem decode_append (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd :
     ByteArray.extract_same, ByteArray.append_empty]
 
 /-- spec 062 FR4: the bytes that are used are a stream by themselves, with the same output. -/
-theorem decode_extract (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended = .done) :
+theorem decode_extract (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended.isSettled) :
     F.decode (data.extract 0 (F.decode data limits).used) limits = F.decode data limits := by
   refine decode_same hF hd ?_
   rw [ByteArray.extract_extract, Nat.zero_add, Nat.zero_add, Nat.min_self]
 
-/-- What spec 062 FR4 and FR12 ask of input that comes in pieces: a run that stopped for want of it goes on where it stopped, and
-gives what a run over all of it gives. -/
+/-- What spec 062 FR4 and FR12 ask of input that comes in pieces: a run that stopped for want of it goes on where it stopped,
+and gives what a run over all of it gives. -/
 def Resumes (F : Format σ ε) : Prop := ∀ data more limits,
   F.runFrom limits (data ++ more) 0 .empty F.start = (F.runFrom limits data 0 .empty F.start).goOn F limits (data ++ more)
 
@@ -254,10 +268,9 @@ theorem decode_more (hF : F.Lawful) : F.Resumes := by
   refine runFrom_more hF limits data (data ++ more) (agree_of_extract (Nat.le_refl _) ?_) (Nat.zero_le _) .empty F.start
   rw [ByteArray.extract_append, Nat.sub_self, Nat.zero_sub, ByteArray.extract_same, ByteArray.append_empty]
 
-/-- spec 062 FR4: fewer bytes than those of a stream are no stream: the decoder needs more input. -/
-theorem decode_needsInput (hF : F.Lawful) {data : ByteArray} {limits : Limits} (hd : (F.decode data limits).ended = .done)
-    {n : Nat} (hn : n < (F.decode data limits).used) : (F.decode (data.extract 0 n) limits).ended = .needsInput := by
-  replace hd : (F.runFrom limits data 0 .empty F.start).why = .done := hd
+/-- spec 062 FR4: fewer bytes than those that are used are no stream: the decoder needs more input. -/
+theorem decode_needsInput (hF : F.Lawful) {data : ByteArray} {limits : Limits} {n : Nat} (hn : n < (F.decode data limits).used) :
+    (F.decode (data.extract 0 n) limits).ended = .needsInput := by
   replace hn : n < ((F.runFrom limits data 0 .empty F.start).pos + 7) / 8 := hn
   have hs := decode_used hF data limits
   replace hs : ((F.runFrom limits data 0 .empty F.start).pos + 7) / 8 ≤ data.size := hs
@@ -306,7 +319,7 @@ theorem decode_refused (hF : F.Lawful) {data : ByteArray} {limits : Limits} {e :
 /-- spec 062 FR4: every lawful format has a faithful decoder. -/
 theorem faithful (hF : F.Lawful) (limits : Limits) : Faithful limits (F.decode · limits) where
   same := decode_same hF
-  fewer hd hn := decode_needsInput hF hd hn
+  fewer hn := decode_needsInput hF hn
   refused hd := decode_refused hF hd _
   grows data more := decode_grows hF data more limits
   allows data := decode_allows hF data limits

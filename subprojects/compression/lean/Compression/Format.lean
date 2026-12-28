@@ -188,7 +188,8 @@ end Format
 structure Decoded (ε : Type) where
   /-- The output as far as it goes, whatever ended the run. -/
   output : ByteArray
-  /-- How many bytes of the input were used: when the run is done, those of the stream. -/
+  /-- How many bytes of the input were used: when the run is done, those of the stream, when a limit stops it, those that show
+  that, and otherwise those of the elements before the one that is not all there or that is wrong. -/
   used : Nat
   ended : End ε
 deriving DecidableEq

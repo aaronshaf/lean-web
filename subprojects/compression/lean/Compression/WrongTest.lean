@@ -44,6 +44,16 @@ def takesBack (data : ByteArray) : Decoded Error :=
 /-- It gives a byte more than the limit allows. -/
 def goesOver (limit : Nat) (data : ByteArray) : Decoded Error := decode data { output := some (limit + 1) }
 
+/-- It says that all of the input was used when a limit stops it. -/
+def usesAll (limits : Limits) (data : ByteArray) : Decoded Error :=
+  let d := decode data limits
+  if d.ended = .limit .output then { d with used := data.size } else d
+
+/-- It decodes all of a zlib stream, and then says that the window was too large. -/
+def seesTheWindowLate (most : Nat) (data : ByteArray) : Decoded Zlib.Error :=
+  let d := Zlib.decode data
+  if most < (Zlib.format .standard []).asked data then { d with ended := .limit .window } else d
+
 /-- It counts the bytes that it still asks for. -/
 def countsWhatIsMissing (data : ByteArray) : Decoded Error :=
   let d := decode data
@@ -52,13 +62,15 @@ def countsWhatIsMissing (data : ByteArray) : Decoded Error :=
 /-- spec 005 FR13, spec 062 FR2, FR4: what each of them does wrong is refused by the statement for the right ones. -/
 theorem wrong_decoders_are_refused :
     ¬ Faithful {} takesTheRest ∧ ¬ Faithful {} looksBehind ∧ ¬ Faithful {} takesWhatIsCut ∧ ¬ Faithful {} refusesWhatIsCut ∧
-    ¬ Faithful {} takesBack ∧ ¬ Faithful { output := some 0 } (goesOver 0) ∧ ¬ Faithful {} countsWhatIsMissing := by
+    ¬ Faithful {} takesBack ∧ ¬ Faithful { output := some 0 } (goesOver 0) ∧ ¬ Faithful {} countsWhatIsMissing ∧
+    ¬ Faithful { output := some 1 } (usesAll { output := some 1 }) ∧
+    ¬ Faithful { window := some 256 } (seesTheWindowLate 256) := by
   -- A stored block that is not the last one, and then a type that is none.
   let damaged : ByteArray := ⟨#[0x00, 0x01, 0x00, 0xFE, 0xFF, 0x61]⟩
-  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
   · exact absurd (h.same (data := stream) (data' := stream.push 0) (by decide +kernel) (by decide +kernel)) (by decide +kernel)
   · exact absurd (h.same (data := stream) (data' := stream.push 0) (by decide +kernel) (by decide +kernel)) (by decide +kernel)
-  · exact absurd (h.fewer (data := stream) (n := 5) (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+  · exact absurd (h.fewer (data := stream) (n := 5) (by decide +kernel)) (by decide +kernel)
   · exact absurd (h.refused (data := stream.extract 0 5) (more := ⟨#[0x61]⟩) (e := .reservedBlockType) (by decide +kernel))
       (by decide +kernel)
   · obtain ⟨bs, hb⟩ := h.grows damaged ⟨#[0x07]⟩
@@ -68,6 +80,12 @@ theorem wrong_decoders_are_refused :
     omega
   · exact absurd ((h.allows stream).1 0 rfl) (by decide +kernel)
   · exact absurd (h.used stream.toList.dropLast.toByteArray) (by decide +kernel)
+  · -- Two bytes and three that follow them. Seven bytes show the limit, and it says that ten are used.
+    let two : ByteArray := ⟨#[0x01, 0x02, 0x00, 0xFD, 0xFF, 0x61, 0x62, 1, 2, 3]⟩
+    exact absurd (h.fewer (data := two) (n := 7) (by decide +kernel)) (by decide +kernel)
+  · -- "Hello" with a window of 32 KiB. The first two bytes show it, and it says that thirteen are used.
+    let hello : ByteArray := ⟨#[0x78, 0x9C, 0xF3, 0x48, 0xCD, 0xC9, 0xC9, 0x07, 0x00, 0x05, 0x8C, 0x01, 0xF5]⟩
+    exact absurd (h.fewer (data := hello) (n := 2) (by decide +kernel)) (by decide +kernel)
 
 /-! ## Formats -/
 
