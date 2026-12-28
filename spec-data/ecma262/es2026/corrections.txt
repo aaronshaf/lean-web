@@ -84,3 +84,24 @@ correction split-by-nothing
       for each i in #integersFromTo(0, outLen - 1)
         #append(#substring(head, i, i + 1), codeUnits)
       return CreateArrayFromList(codeUnits)
+
+correction function-in-a-block-value
+  in sec-globaldeclarationinstantiation GlobalDeclarationInstantiation
+  step 12.2.2.2.1.2.3.5
+    return ~unused~
+  becomes
+    return ~empty~
+
+correction function-in-a-block-value
+  in sec-evaldeclarationinstantiation EvalDeclarationInstantiation
+  step 13.2.2.7.2.5
+    return ~unused~
+  becomes
+    return ~empty~
+
+correction function-in-a-block-value
+  in sec-functiondeclarationinstantiation FunctionDeclarationInstantiation
+  step 32.1.1.2.3.5
+    return ~unused~
+  becomes
+    return ~empty~

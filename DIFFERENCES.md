@@ -73,6 +73,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262: 12 runs, in `built-ins/String/prototype/split` and `built-ins/RegExp/escape`, that stop as unsupported at the List of code units without the correction and pass with it.
 
+### A function in a block has no value of its own (ES2026 §10.2.11, §16.1.7 and §19.2.1.3, for Annex B.3.2)
+
+- **The reference**: outside strict mode, the steps that take the place of a function declaration's evaluation in a block return `unused`. The evaluation they replace returns `empty`, which says that a statement has no value.
+- **Here** ([function-in-a-block-value](docs/spec-issues/function-in-a-block-value.md)): they return `empty`, in all three operations, as they did in ES2021.
+- **Why**: `unused` is no value of the language, and with it `eval("{ function f() { } }")` gives it to the program.
+- **All three engines** give *undefined* for that program, and `1` for `eval("1; { function f() { } }")`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `replaced_evaluations_have_no_value`, `corrections_have_a_page_and_fit`. We found no test262 test for it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.
