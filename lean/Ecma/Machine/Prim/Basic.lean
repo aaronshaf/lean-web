@@ -5,7 +5,7 @@ import Ecma.Machine.Syntax
 # What every primitive is made of
 
 What an evaluation gives and what it reads, when two values are the same, and the values that most primitives give (spec
-011 FR2). The primitives themselves are in the modules beside this one, by subject, and in `Ecma.Machine.Prim`.
+011 FR2). The primitives themselves are in the modules beside this one, by subject, and `Ecma.Machine.Prim.Run` has them all.
 -/
 
 namespace Ecma.Machine

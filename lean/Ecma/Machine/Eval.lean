@@ -1,6 +1,6 @@
 import Ecma.Machine.Json
 import Ecma.Machine.Locals
-import Ecma.Machine.Prim
+import Ecma.Machine.Prim.Run
 
 /-!
 # Evaluating expressions and conditions
