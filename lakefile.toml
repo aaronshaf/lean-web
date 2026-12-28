@@ -186,6 +186,12 @@ name = "lean-web-numbers"
 srcDir = "lean"
 root = "Run.Numbers"
 
+# The decoders of compressed formats, for their suites (spec 062 FR5).
+[[lean_exe]]
+name = "lean-web-compression"
+srcDir = "subprojects/compression/lean"
+root = "Compression.Run.Main"
+
 # What `cargo xtask axioms` runs to see what every theorem rests on (spec 005 FR2).
 [[lean_exe]]
 name = "axioms"

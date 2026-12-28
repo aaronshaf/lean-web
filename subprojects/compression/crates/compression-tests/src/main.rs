@@ -1,0 +1,24 @@
+#![forbid(unsafe_code)]
+//! The decoders of spec 062 on what others publish, and against the decoders that browsers have.
+//!
+//! `compression-tests <suite> …` runs a suite, as `cargo xtask conformance compression/<suite>` calls it, and
+//! `compression-tests compare <comparison> …` a comparison, as `cargo xtask differential compression/<comparison>`
+//! does.
+
+mod case;
+mod compare;
+mod deflate;
+mod encoders;
+mod node;
+mod random;
+mod vectors;
+
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let mut arguments = std::env::args().skip(1).peekable();
+    if arguments.next_if(|first| first == "compare").is_some() {
+        return compare::main(arguments);
+    }
+    conformance::main(&[&vectors::Vectors, &encoders::Encoders])
+}

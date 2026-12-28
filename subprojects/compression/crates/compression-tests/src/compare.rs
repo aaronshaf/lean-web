@@ -1,0 +1,324 @@
+//! Streams that nobody wrote, on the decoders of spec 062 and on those of a reference (FR5): the ones that the
+//! reference's encoders write from random texts with random settings, and ones that no encoder writes, most of them
+//! damaged. Both have to end in the same way, after the same bytes, with the same output.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context as _, Result, bail, ensure};
+use conformance::{Limits, Program, Worker};
+use serde_json::{Map, Value};
+
+use crate::case::{Case, Decoded, Format, Hex, ask, crc32};
+use crate::deflate;
+use crate::node::{self, Node};
+use crate::random::{Random, damage, text};
+
+/// The most differences that a search looks for.
+const FINDS: usize = 20;
+
+const LIMITS: Limits = Limits { steps: 0, time: Duration::from_secs(60), memory: 2_048 };
+
+struct Options {
+    runner: PathBuf,
+    inputs: BTreeMap<String, PathBuf>,
+    found: PathBuf,
+    seed: u64,
+    seconds: u64,
+    cases: Vec<PathBuf>,
+}
+
+fn options(arguments: impl Iterator<Item = String>) -> Result<Options> {
+    let mut arguments = arguments;
+    let name = arguments.next().context("which comparison?")?;
+    ensure!(name == "node", "no comparison `{name}`: there is `node`");
+    let mut options = Options {
+        runner: PathBuf::new(),
+        inputs: BTreeMap::new(),
+        found: PathBuf::new(),
+        seed: 0,
+        seconds: 30,
+        cases: Vec::new(),
+    };
+    while let Some(argument) = arguments.next() {
+        let value = arguments.next().with_context(|| format!("{argument} has no value"))?;
+        let number = || value.parse().with_context(|| format!("`{value}` is no number"));
+        match argument.as_str() {
+            "--runner" => options.runner = value.into(),
+            "--input" => {
+                let (name, directory) = value.split_once('=').context("--input is <name>=<directory>")?;
+                options.inputs.insert(name.to_string(), directory.into());
+            }
+            "--found" => options.found = value.into(),
+            "--seed" => options.seed = number()?,
+            "--seconds" => options.seconds = number()?,
+            "--case" => options.cases.push(value.into()),
+            _ => bail!("no option {argument}"),
+        }
+    }
+    Ok(options)
+}
+
+/// The comparison, as `cargo xtask differential` calls it: 0 when all are alike, 1 when something is not, 2 when it
+/// could not run.
+pub fn main(arguments: impl Iterator<Item = String>) -> ExitCode {
+    match options(arguments).and_then(|options| run(&options)) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(why) => {
+            eprintln!("{why:#}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run(options: &Options) -> Result<bool> {
+    let node = node::program(options.inputs.get("node").context("no --input node=<directory>")?)?;
+    let versions = Node::new(node.clone(), LIMITS).versions()?;
+    let version = |name: &str| versions.get(name).map_or("unknown", String::as_str);
+    println!("comparing with Node {}: zlib {}", version("node"), version("zlib"));
+    let runner = Program { path: options.runner.clone(), args: Vec::new() };
+    if !options.cases.is_empty() {
+        let mut sides = Sides::new(&runner, &node);
+        let mut good = true;
+        for path in &options.cases {
+            let shown = path.display();
+            let text = std::fs::read_to_string(path).with_context(|| format!("reading {shown}"))?;
+            let case = serde_json::from_str(&text).with_context(|| format!("reading {shown}"))?;
+            match sides.compare(&case)? {
+                Compared::Alike(ended) => println!("{shown}: alike, {ended}"),
+                Compared::Different(difference) => {
+                    println!("{shown}: {difference}");
+                    good = false;
+                }
+            }
+        }
+        return Ok(good);
+    }
+    search(options, &runner, &node)
+}
+
+/// Look for differences on every processor until the time is over.
+fn search(options: &Options, runner: &Program, node: &Program) -> Result<bool> {
+    println!("seed {}, {} seconds", options.seed, options.seconds);
+    let end = Instant::now() + Duration::from_secs(options.seconds);
+    // What each stream was, and how it ended: a comparison is worth what it reaches.
+    let counts: Mutex<BTreeMap<String, usize>> = Mutex::default();
+    let finds = AtomicUsize::new(0);
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|thread| {
+                let (counts, finds) = (&counts, &finds);
+                scope.spawn(move || -> Result<()> {
+                    let mut sides = Sides::new(runner, node);
+                    let mut random = Random(options.seed.wrapping_mul(1_000).wrapping_add(thread as u64));
+                    let mut own: BTreeMap<String, usize> = BTreeMap::new();
+                    while Instant::now() < end && finds.load(Ordering::Relaxed) < FINDS {
+                        let case = sides.next(&mut random)?;
+                        let ended = match sides.compare(&case)? {
+                            Compared::Alike(ended) => ended,
+                            Compared::Different(difference) => {
+                                let case = sides.smaller(case.clone(), &difference)?;
+                                let number = finds.fetch_add(1, Ordering::Relaxed);
+                                keep(&options.found, number, &case, &mut sides)?;
+                                "different".to_string()
+                            }
+                        };
+                        *own.entry(format!("{:?}, {ended}", case.format).to_lowercase()).or_default() += 1;
+                    }
+                    let mut counts = counts.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                    own.into_iter().for_each(|(what, count)| *counts.entry(what).or_default() += count);
+                    Ok(())
+                })
+            })
+            .collect();
+        for worker in workers {
+            worker.join().map_err(|_| anyhow::anyhow!("a thread of the search ended"))??;
+        }
+        Ok::<_, anyhow::Error>(())
+    })?;
+    let counts = counts.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
+    println!("{} streams:", counts.values().sum::<usize>());
+    counts.iter().for_each(|(what, count)| println!("{count:>9}  {what}"));
+    let finds = finds.into_inner();
+    if finds > 0 {
+        println!("{finds} differences, in {}", options.found.display());
+    }
+    Ok(finds == 0)
+}
+
+/// Write a case that differs, and say what it is.
+fn keep(directory: &Path, number: usize, case: &Case, sides: &mut Sides) -> Result<()> {
+    let path = directory.join(format!("{number:02}.json"));
+    std::fs::write(&path, serde_json::to_string(case)?)
+        .with_context(|| format!("writing {}", path.display()))?;
+    if let Compared::Different(difference) = sides.compare(case)? {
+        println!("{}: {difference}", path.display());
+    }
+    Ok(())
+}
+
+/// What came of a case.
+enum Compared {
+    /// Both ended like this.
+    Alike(String),
+    Different(Difference),
+}
+
+struct Difference {
+    /// What differs: while a case is made smaller, this stays.
+    what: &'static str,
+    ours: Decoded,
+    theirs: Decoded,
+}
+
+impl std::fmt::Display for Difference {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "another {}\n  here  {:?}\n  there {:?}", self.what, self.ours, self.theirs)
+    }
+}
+
+struct Sides {
+    ours: Worker,
+    theirs: Node,
+}
+
+impl Sides {
+    fn new(runner: &Program, node: &Program) -> Sides {
+        Sides { ours: Worker::new(runner.clone(), LIMITS), theirs: Node::new(node.clone(), LIMITS) }
+    }
+
+    /// A stream that nobody wrote.
+    fn next(&mut self, random: &mut Random) -> Result<Case> {
+        let format = *random.pick(&[Format::Deflate, Format::Zlib, Format::Gzip]);
+        let dictionary = (format != Format::Gzip && random.percent(15)).then(|| Hex(text(random)));
+        let mut stream = if format == Format::Deflate && random.percent(70) {
+            deflate::stream(random)
+        } else {
+            let mut options = Map::new();
+            let mut set = |name: &str, value: usize| options.insert(name.to_string(), Value::from(value));
+            set("level", random.below(10));
+            set("strategy", random.below(5));
+            set("memLevel", random.within(1, 9));
+            set("windowBits", random.within(9, 15));
+            let text = text(random);
+            self.theirs.encode(format, options, dictionary.as_ref(), text)?
+        };
+        if format == Format::Gzip && random.percent(50) {
+            stream = with_fields(random, &stream);
+        }
+        if random.percent(60) {
+            stream = damage(random, &stream);
+        }
+        // Now and then the reader has another dictionary than the writer, or none.
+        let dictionary = dictionary.and_then(|own| match random.below(10) {
+            0 => None,
+            1 => Some(Hex(text(random))),
+            _ => Some(own),
+        });
+        Ok(Case { format, data: Hex(stream), dictionary })
+    }
+
+    fn compare(&mut self, case: &Case) -> Result<Compared> {
+        let (ours, theirs) = (ask(&mut self.ours, case, "zlib")?, self.theirs.decode(case)?);
+        let output = |decoded: &Decoded| (decoded.size, decoded.crc32);
+        // Node takes what follows a member for the next one: it is asked about this one.
+        if case.format == Format::Gzip && ours.ended == "done" && ours.used < case.data.0.len() {
+            return self.compare(&cut(case, ours.used));
+        }
+        let what = match ours.ended.as_str() {
+            ended if ended != theirs.ended => "end",
+            "done" if ours.used != theirs.used => "number of bytes used",
+            "done" | "needsInput" if output(&ours) != output(&theirs) => "output",
+            "done" | "needsInput" => return Ok(Compared::Alike(ours.ended)),
+            _ if ours.seen != theirs.seen => "place where the error is seen",
+            // The bytes before the one that shows the error ask for more, and give the same output.
+            _ => {
+                let before = cut(case, ours.seen.saturating_sub(1));
+                let is_first = ours.seen == 0;
+                match if is_first { Compared::Alike(String::new()) } else { self.compare(&before)? } {
+                    Compared::Alike(ended) if is_first || ended == "needsInput" => {
+                        return Ok(Compared::Alike(ours.ended));
+                    }
+                    Compared::Alike(_) => "end before the error",
+                    Compared::Different(difference) => return Ok(Compared::Different(difference)),
+                }
+            }
+        };
+        Ok(Compared::Different(Difference { what, ours, theirs }))
+    }
+
+    /// The case with as little as shows the same difference.
+    fn smaller(&mut self, case: Case, difference: &Difference) -> Result<Case> {
+        let mut case = case;
+        let mut size = case.data.0.len().div_ceil(2);
+        while size > 0 {
+            let mut place = 0;
+            while place < case.data.0.len() {
+                let mut without = case.clone();
+                without.data.0.drain(place..(place + size).min(case.data.0.len()));
+                match self.compare(&without)? {
+                    Compared::Different(other) if other.what == difference.what => case = without,
+                    _ => place += size,
+                }
+            }
+            size /= 2;
+        }
+        Ok(case)
+    }
+}
+
+/// The case with only the first `size` bytes.
+fn cut(case: &Case, size: usize) -> Case {
+    let mut case = case.clone();
+    case.data.0.truncate(size);
+    case
+}
+
+/// A gzip member with other fields in its header (RFC 1952 §2.3), and most of the time their right CRC.
+fn with_fields(random: &mut Random, member: &[u8]) -> Vec<u8> {
+    let flags = u8::try_from(random.below(32)).unwrap_or(0);
+    let mut header = vec![0x1f, 0x8b, 8, flags];
+    header.extend((0..6).map(|_| random.byte()));
+    if flags & 4 != 0 {
+        let size = random.below(6);
+        header.extend([u8::try_from(size).unwrap_or(0), 0]);
+        header.extend((0..size).map(|_| random.byte()));
+    }
+    for flag in [8, 16] {
+        if flags & flag != 0 {
+            header.extend((0..random.below(6)).map(|_| random.byte().max(1)));
+            header.push(0);
+        }
+    }
+    if flags & 2 != 0 {
+        header.extend(&crc32(&header).to_le_bytes()[..2]);
+    }
+    header.extend(&member[10..]);
+    header
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 062 FR5: a case is written as it is read, so that `--case` runs what was found.
+    #[test]
+    fn cases_are_kept_whole() {
+        let case = Case {
+            format: Format::Zlib,
+            data: Hex(vec![0x78, 0x9c, 0]),
+            dictionary: Some(Hex(b"Hello".to_vec())),
+        };
+        let text = serde_json::to_string(&case).unwrap();
+        assert_eq!(text, r#"{"format":"zlib","data":"789c00","dictionary":"48656c6c6f"}"#);
+        assert_eq!(serde_json::from_str::<Case>(&text).unwrap(), case);
+        assert_eq!(cut(&case, 1).data.0, [0x78]);
+        assert!(crate::case::read_hex("0g").is_err() && crate::case::read_hex("000").is_err());
+    }
+}

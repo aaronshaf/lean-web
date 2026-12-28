@@ -2,7 +2,7 @@
 # `cargo xtask` is the one command line (spec 003 FR6). Every directory of crates/ is a member.
 [workspace]
 resolver = "3"
-members = ["xtask", "crates/*"]
+members = ["xtask", "crates/*", "subprojects/*/crates/*"]
 
 [workspace.package]
 version = "0.0.0"

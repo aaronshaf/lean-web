@@ -1,0 +1,29 @@
+[package]
+name = "compression-tests"
+description = "The suites of the compressed formats, and their comparison with the decoders of Node (spec 062 FR5)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.suites.vectors]
+runner = "lean-web-compression"
+inputs = ["zlib"]
+
+[package.metadata.suites.encoders]
+runner = "lean-web-compression"
+inputs = ["node"]
+
+[package.metadata.comparisons.node]
+runner = "lean-web-compression"
+inputs = ["node"]
+
+[dependencies]
+anyhow.workspace = true
+conformance.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
