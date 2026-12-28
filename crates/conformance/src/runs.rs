@@ -174,10 +174,6 @@ impl Skips {
                 return Ok(Some(format!("{feature} is in {first}")));
             }
         }
-        // The agent that runs a test can block (`[[CanBlock]]` is true), as in Node.
-        if metadata.has(Flag::CanBlockIsFalse) {
-            return Ok(Some("the test needs an agent that cannot block".to_string()));
-        }
         Ok(None)
     }
 }
@@ -241,7 +237,7 @@ mod tests {
         assert_eq!(reason("a.js", "features: [IsHTMLDDA]", "es2027").unwrap(), "only browsers have it");
         assert_eq!(reason("intl402/a.js", "features: [let]", "es2026").unwrap(), "no ECMA-402");
         assert_eq!(reason("intl402x/a.js", "features: [let]", "es2026"), None);
-        assert!(reason("a.js", "flags: [CanBlockIsFalse]", "es2026").is_some());
+        assert_eq!(reason("a.js", "flags: [CanBlockIsFalse]", "es2026"), None);
         assert!(skips.reason("a.js", &metadata("features: [lett]"), "es2026").is_err());
     }
 

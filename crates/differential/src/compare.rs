@@ -103,6 +103,7 @@ impl Sides {
             mode: if is_strict { "strict" } else { "non-strict" },
             preludes: vec![self.prelude.clone()],
             steps: self.steps,
+            can_block: None,
         })
     }
 

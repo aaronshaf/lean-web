@@ -185,6 +185,7 @@ fn say(
             mode: if case.is_strict { "strict" } else { "non-strict" },
             preludes: vec![prelude.to_string()],
             steps: limits.steps,
+            can_block: None,
         };
         let theirs = match &mut engine {
             Some(engine) => Some(lines(answered(engine.ask(&request)?, path)?)),

@@ -36,6 +36,9 @@ pub struct Request {
     pub mode: &'static str,
     pub preludes: Vec<String>,
     pub steps: u64,
+    /// `false` for an agent that cannot block, as the main one of a browser.
+    #[serde(rename = "canBlock", skip_serializing_if = "Option::is_none")]
+    pub can_block: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -266,7 +269,13 @@ mod tests {
     }
 
     fn request() -> Request {
-        Request { test: "a.js".into(), mode: "strict", preludes: vec!["assert.js".into()], steps: 7 }
+        Request {
+            test: "a.js".into(),
+            mode: "strict",
+            preludes: vec!["assert.js".into()],
+            steps: 7,
+            can_block: None,
+        }
     }
 
     const ANSWER: &str = r#"{"completion":"throw","in":null,"error":{"name":"TypeError","message":"m"},"printed":["a"],"async":"done","steps":3}"#;

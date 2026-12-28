@@ -9,7 +9,7 @@ use anyhow::{Context as _, Result, ensure};
 use crate::drive::{Ended, Plan, Runs};
 use crate::expectations::is_in;
 use crate::judge::judge;
-use crate::metadata::Metadata;
+use crate::metadata::{Flag, Metadata};
 use crate::runner::{Completion, Limits, Outcome, Request, Worker};
 use crate::runs::{self, Mode, Skips};
 
@@ -93,6 +93,7 @@ impl Runs for Test262 {
                         preludes: preludes.clone(),
                         // Whoever runs it says how many.
                         steps: 0,
+                        can_block: metadata.has(Flag::CanBlockIsFalse).then_some(false),
                     };
                     planned.push(((test.clone(), mode), Run { metadata: metadata.clone(), request }));
                 }
@@ -123,4 +124,31 @@ pub fn ended(run: &Run, outcome: &Outcome) -> Ended {
 
 fn read(path: &Path) -> Result<String> {
     std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 004 FR1, FR18: a test with the flag `CanBlockIsFalse` asks for an agent that cannot block, and no other
+    /// test says anything about it.
+    #[test]
+    fn some_agents_cannot_block() {
+        let root = std::env::temp_dir().join(format!("lean-web-can-block-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("test")).unwrap();
+        std::fs::write(root.join("test/a.js"), "/*---\nflags: [raw]\n---*/").unwrap();
+        std::fs::write(root.join("test/b.js"), "/*---\nflags: [raw, CanBlockIsFalse]\n---*/").unwrap();
+        std::fs::write(root.join("features.txt"), "## Standard language features\nlet\n").unwrap();
+        std::fs::write(root.join("skip.toml"), "[directories]\n[features]\n[editions]\n").unwrap();
+        let suite = Test262 { suite: root.clone(), skips: root.join("skip.toml"), edition: "es2026".into() };
+        let plan = suite.plan(&[String::new()]);
+        std::fs::remove_dir_all(&root).unwrap();
+        let plan = plan.unwrap();
+        let asked: Vec<String> =
+            plan.runs.iter().map(|(_, run)| serde_json::to_string(&run.request).unwrap()).collect();
+        assert!(
+            !asked[0].contains("canBlock") && asked[1].ends_with("\"steps\":0,\"canBlock\":false}"),
+            "{asked:?}"
+        );
+    }
 }
