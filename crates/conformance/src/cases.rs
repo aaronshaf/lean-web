@@ -14,6 +14,7 @@
 //! megabytes = 2048
 //! ```
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -36,6 +37,12 @@ pub trait Suite: Sync {
 
     /// Every case there is, in any order.
     fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>>;
+
+    /// The case as it is asked and judged. A suite whose requests are too much to have all of them at once makes each one
+    /// here, when it is its turn, and it is gone afterwards.
+    fn ready<'a>(&self, case: &'a Case) -> Result<Cow<'a, Case>> {
+        Ok(Cow::Borrowed(case))
+    }
 
     /// Whether the answer to a case is right. Runs that say the same are listed together, so what is wrong says it
     /// without the numbers of the case.
@@ -156,9 +163,10 @@ impl Runs for Loaded<'_> {
 
     fn run(&self, worker: &mut Worker, run: &usize, _: &Limits) -> Result<Ended> {
         let case = &self.cases[*run];
+        let case = self.suite.ready(case).with_context(|| format!("making the request of {}", case.id))?;
         let outcome: Outcome<Value> = worker.ask(&case.request)?;
         let verdict = match &outcome {
-            Outcome::Answer(answer) => stopped(answer).unwrap_or_else(|| self.suite.judge(case, answer)),
+            Outcome::Answer(answer) => stopped(answer).unwrap_or_else(|| self.suite.judge(&case, answer)),
             other => without_answer(other),
         };
         Ok(Ended { verdict, steps: None, is_cut_short: outcome.is_cut_short() })
@@ -361,6 +369,40 @@ done
         assert_eq!(summary.reasons[0].test, "a/wrong");
         assert!(place.run(&CASES, &["c"]).unwrap_err().to_string().contains("no case in `c`"));
         assert_eq!(place.run(&CASES, &["c", "--if-present"]).unwrap(), Summary::default());
+    }
+
+    /// spec 060 FR3: a suite may make a request when it is the case's turn, and what it made is what is judged. When it
+    /// cannot make one there is no result at all.
+    #[test]
+    fn a_request_may_be_made_when_it_is_asked() {
+        struct Late;
+        impl Suite for Late {
+            fn name(&self) -> &str {
+                "demo"
+            }
+
+            fn cases(&self, _: &Inputs) -> Result<Vec<Case>> {
+                let case = |i: usize| Case { id: format!("a/{i}"), request: json!(i), expected: Value::Null };
+                Ok((0..3).map(case).collect())
+            }
+
+            fn ready<'a>(&self, case: &'a Case) -> Result<Cow<'a, Case>> {
+                let asked = ["good", "wrong"].get(case.request.as_u64().unwrap() as usize);
+                let request = json!({ "ask": asked.context("no text")? });
+                Ok(Cow::Owned(Case { id: case.id.clone(), request, expected: json!(1) }))
+            }
+
+            fn judge(&self, case: &Case, answer: &Value) -> Verdict {
+                CASES.judge(case, answer)
+            }
+        }
+        let place = Place::new("late");
+        std::fs::create_dir_all(place.0.join("expectations")).unwrap();
+        std::fs::write(place.0.join("expectations/latest.txt"), "run a\n").unwrap();
+        let summary = place.run(&Late, &["a/0", "a/1"]).unwrap();
+        assert_eq!(crate::show_counts(&summary.counts), "2 runs: 1 pass, 1 fail");
+        let why = format!("{:#}", place.run(&Late, &["a/2"]).unwrap_err());
+        assert!(why.contains("making the request of a/2: no text"), "{why}");
     }
 
     /// spec 060 FR3, spec 002 FR13: a case that nobody runs is an error, and so are two of one name and a name that
