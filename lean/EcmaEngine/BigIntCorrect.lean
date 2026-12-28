@@ -6,7 +6,7 @@ import EcmaEngine.PrimResult
 
 "BigInt values represent integer values. The value may be any size" (§6.1.6.2), but an implementation has a limit (spec 011 FR8). These
 theorems say what the primitives give for every BigInt: the integer that the text says, and the limit exactly where that integer has
-more bits than a BigInt can have.
+more bits than a BigInt can have. These are all the primitives that make one; the constants of the text are the only other BigInts.
 
 After each statement come implementations that it refuses (spec 005 FR13).
 -/
@@ -71,6 +71,123 @@ theorem bigOf_gives (hb : 0 < M.limits.bigIntBits) (args : List (Value M)) (r : 
   split
   · next hr => rw [decide_eq_true hr]; exact ⟨M.bigOf r, rfl, M.laws.bigInt_of r⟩
   · next hr => rw [decide_eq_false hr]
+
+/-! ## From an integer -/
+
+/-- "ℤ(_x_)", for an integer: that of a text (§7.1.14), of a literal (§12.9.3.3) or of a Number (§21.2.1.1.1). -/
+def Converts (f : Primitive M) : Prop := ∀ n, Gives f [.math (.int n)] n
+
+/-- spec 012 FR7, spec 011 FR8 (§6.1.6.2, §7.1.14): an integer becomes the BigInt that has its value, or the run stops at the limit. -/
+theorem converts (hb : 0 < M.limits.bigIntBits) : Converts (run (M := M) .toBigInt) :=
+  fun n E σ => bigOf_gives hb [] n E σ
+
+/-- What there was before: a text could give a BigInt of any size. -/
+def withoutLimit : Primitive M := fun _ args σ =>
+  match args with
+  | [.math (.int n)] => .ok (.big (M.bigOf n)) σ
+  | _ => badArgs σ
+
+/-- spec 005 FR13, spec 012 FR7: `Converts` refuses a primitive that knows no limit, and one that never answers. -/
+theorem not_converts : ¬ Converts (withoutLimit (M := M)) ∧ ¬ Converts (givesUp (M := M)) :=
+  ⟨fun h => (nomatch (h (2 ^ M.limits.bigIntBits)).large (by rw [natAbs_two_pow]; exact Nat.le_refl _) PrimResult.env M.empty),
+    fun h => (nomatch (h 0).small (Nat.two_pow_pos _) PrimResult.env M.empty)⟩
+
+/-! ## Arithmetic (§6.1.6.2.1 to §6.1.6.2.8) -/
+
+/-- An operation on two BigInts that says "_x_ `op` _y_". -/
+def Computes (f : Primitive M) (op : Int → Int → Int) : Prop := ∀ x y : M.BigInt, Gives f [.big x, .big y] (op (M.bigInt x) (M.bigInt y))
+
+/-- spec 012 FR7, spec 011 FR8 (§6.1.6.2.4, §6.1.6.2.7, §6.1.6.2.8): products, sums and differences of BigInts. -/
+theorem computes (hb : 0 < M.limits.bigIntBits) :
+    Computes (run (M := M) .mul) (· * ·) ∧ Computes (run (M := M) .add) (· + ·) ∧ Computes (run (M := M) .sub) (· - ·) :=
+  ⟨fun _ _ E σ => bigOf_gives hb [] _ E σ, fun _ _ E σ => bigOf_gives hb [] _ E σ, fun _ _ E σ => bigOf_gives hb [] _ E σ⟩
+
+/-- "-_x_" (§6.1.6.2.1): the negative of a BigInt has as many bits, so there is no limit to reach. -/
+theorem negates (E : Env M) (σ : M.Store) (x : M.BigInt) :
+    ∃ b, run .neg E [.big x] σ = .ok (.big b) σ ∧ M.bigInt b = -(M.bigInt x) ∧ (M.bigInt b).natAbs = (M.bigInt x).natAbs :=
+  ⟨M.bigOf (-(M.bigInt x)), rfl, M.laws.bigInt_of _, by rw [M.laws.bigInt_of, Int.natAbs_neg]⟩
+
+/-- "_base_ raised to the power _exponent_" (§6.1.6.2.3), for an exponent that is not negative. -/
+def Raises (f : Primitive M) : Prop := ∀ (x y : M.BigInt) (n : Nat), M.bigInt y = n → Gives f [.big x, .big y] (M.bigInt x ^ n)
+
+theorem small_power {a : Int} (h : a.natAbs ≤ 1) (n : Nat) : a ^ (n % 2 + 1) = a ^ (n + 1) := by
+  have h2 : ∀ m, a ^ (m + 3) = a ^ (m + 1) := by
+    intro m
+    have : a * a * a = a := by
+      have : a = 0 ∨ a = 1 ∨ a = -1 := by omega
+      rcases this with rfl | rfl | rfl <;> rfl
+    rw [Int.pow_succ, Int.pow_succ, Int.pow_succ, Int.mul_assoc, Int.mul_assoc, ← Int.mul_assoc a a a, this, ← Int.pow_succ]
+  have : ∀ k, a ^ (n % 2 + 1 + 2 * k) = a ^ (n % 2 + 1) := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [show n % 2 + 1 + 2 * (k + 1) = n % 2 + 2 * k + 3 by omega, h2, ← ih, show n % 2 + 1 + 2 * k = n % 2 + 2 * k + 1 by omega]
+  rw [← this (n / 2)]
+  congr 1
+  omega
+
+theorem bigPow_eq (hb : 0 < M.limits.bigIntBits) (a : Int) (n : Nat) (σ : M.Store) : (bigPow a n σ : Res M (Value M)) = bigOf (a ^ n) σ := by
+  unfold bigPow
+  cases ha : Nat.ble a.natAbs 1 with
+  | true => cases n with
+    | zero => simp
+    | succ n =>
+      show bigOf (a ^ (n % 2 + 1)) σ = _
+      rw [small_power (Nat.le_of_ble_eq_true ha)]
+  | false =>
+    have h : 2 ≤ a.natAbs := by rw [← Bool.not_eq_true, Nat.ble_eq] at ha; omega
+    cases hp : Nat.ble (powerBits (.int a) (.ofNat n)) (2 * M.limits.bigIntBits) with
+    | true => cases n <;> simp only [hp]
+    | false =>
+      have hp' : 2 * M.limits.bigIntBits < (log2 a.natAbs + 1) * n := by
+        rw [← Bool.not_eq_true, Nat.ble_eq, Nat.not_le] at hp; exact hp
+      have h0 : a.natAbs ≠ 0 := by omega
+      have h1 : 1 ≤ log2 a.natAbs := by rw [log2_eq]; exact (Nat.le_log2 h0).2 h
+      have hn : M.limits.bigIntBits ≤ log2 a.natAbs * n := by
+        have : (log2 a.natAbs + 1) * n ≤ 2 * (log2 a.natAbs * n) := by
+          rw [← Nat.mul_assoc]; exact Nat.mul_le_mul_right n (by omega)
+        omega
+      have large : 2 ^ M.limits.bigIntBits ≤ (a ^ n).natAbs := by
+        rw [Int.natAbs_pow]
+        have : 2 ^ log2 a.natAbs ≤ a.natAbs := by rw [log2_eq]; exact Nat.log2_self_le h0
+        calc 2 ^ M.limits.bigIntBits ≤ 2 ^ (log2 a.natAbs * n) := Nat.pow_le_pow_right (by decide) hn
+          _ = (2 ^ log2 a.natAbs) ^ n := Nat.pow_mul _ _ _
+          _ ≤ _ := Nat.pow_le_pow_left this n
+      have := (bigOf_gives hb [] (a ^ n)).large large PrimResult.env σ
+      cases n <;> (simp only [hp]; exact this.symm)
+
+/-- spec 012 FR7, spec 011 FR8 (§6.1.6.2.3): a power of a BigInt is the power, and the run stops before it is computed only if it has
+more bits than a BigInt can have. -/
+theorem raises (hb : 0 < M.limits.bigIntBits) : Raises (run (M := M) .pow) := by
+  intro x y n hy E σ
+  have same : run .pow E [.big x, .big y] σ = bigOf (M.bigInt x ^ n) σ := by
+    have hy : M.bigInt y = Int.ofNat n := hy
+    suffices h : Prim.pow E [.big x, .big y] σ = bigOf (M.bigInt x ^ n) σ from h
+    unfold Prim.pow
+    simp only [hy]
+    exact bigPow_eq hb _ n σ
+  rw [same]
+  exact bigOf_gives hb [] _ E σ
+
+/-- spec 005 FR13, spec 012 FR7: `Computes` and `Raises` refuse a primitive that never answers, and `Raises` one that stops for every
+large exponent: 0 has all its powers. -/
+theorem not_raises : ¬ Computes (givesUp (M := M)) (· * ·) ∧ ¬ Raises (givesUp (M := M)) ∧
+    ¬ Raises (fun E args σ => match args with
+      | [_, .big y] => if M.limits.bigIntBits ≤ (M.bigInt y).toNat then .fail (.limit n%"BigInt size") σ else run (M := M) .pow E args σ
+      | _ => badArgs σ) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
+  · have := (h (M.bigOf 0) (M.bigOf 0)).small (by rw [M.laws.bigInt_of]; exact Nat.two_pow_pos _) PrimResult.env M.empty
+    obtain ⟨b, hb, _⟩ := this
+    cases hb
+  · have := (h (M.bigOf 0) (M.bigOf 1) 1 (M.laws.bigInt_of _)).small (by rw [M.laws.bigInt_of]; exact Nat.two_pow_pos _) PrimResult.env M.empty
+    obtain ⟨b, hb, _⟩ := this
+    cases hb
+  · have := (h (M.bigOf 0) (M.bigOf (M.limits.bigIntBits + 1 : Nat)) (M.limits.bigIntBits + 1) (M.laws.bigInt_of _)).small
+      (by rw [M.laws.bigInt_of, Int.zero_pow (Nat.succ_ne_zero _)]; exact Nat.two_pow_pos _) PrimResult.env M.empty
+    obtain ⟨b, hb, _⟩ := this
+    simp only [M.laws.bigInt_of, Int.toNat_natCast, Nat.le_succ, ite_true] at hb
+    cases hb
 
 /-! ## Shifts (§6.1.6.2.9)
 

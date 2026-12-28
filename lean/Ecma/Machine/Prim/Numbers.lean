@@ -161,7 +161,7 @@ def toNumber (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M
 
 def toBigInt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.math (.int n)] => pure (.big (M.bigOf n)) σ
+  | [.math (.int n)] => bigOf n σ
   | [.real (.nearPower ..)] => .fail (.limit n%"BigInt size") σ
   | _ => badArgs σ
 
