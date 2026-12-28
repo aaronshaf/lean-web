@@ -27,7 +27,7 @@ def createObject (fields : List (Name × Value M)) (σ : M.Store) : Ref × M.Sto
   match M.alloc σ n%"List" [] with
   | (elements, σ) => M.alloc σ n%"Object" (fields ++ [(n%"PrivateElements", .list elements)])
 
-/-- MakeBasicObject (§10.1.12) names all of the slots itself, and gives [[PrivateElements]] its value. -/
+/-- MakeBasicObject (§7.3.1) names all of the slots itself, and gives [[PrivateElements]] its value. -/
 def newObject (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.list r] => match slots (M.elems σ r) with

@@ -169,7 +169,7 @@ structure Hooks (M : Model) (State : Type) where
   /-- HostFinalizeImportMeta ( _importMeta_, _moduleRecord_ ) (§13.3.12.1.2). “The default
   implementation of HostFinalizeImportMeta is to return ~unused~.” -/
   finalizeImportMeta : (importMeta moduleRecord : Value M) → Op M State := fun _ _ => .pure unused
-  /-- HostLoadImportedModule ( _referrer_, _moduleRequest_, _hostDefined_, _payload_ ) (§16.2.1.9) -/
+  /-- HostLoadImportedModule ( _referrer_, _moduleRequest_, _hostDefined_, _payload_ ) (§16.2.1.10) -/
   loadImportedModule : (referrer moduleRequest hostDefined payload : Value M) → Op M State :=
     fun _ _ _ _ => .unsupported n%"HostLoadImportedModule"
   /-- HostGetSupportedImportAttributes ( ) (§16.2.1.12.1). “The default implementation of
@@ -183,11 +183,11 @@ structure Hooks (M : Model) (State : Type) where
   /-- HostHasSourceTextAvailable ( _func_ ) (§20.2.5). “The default implementation of
   HostHasSourceTextAvailable is to return *true*.” -/
   hasSourceTextAvailable : (func : Value M) → Op M State := fun _ => .pure (.bool true)
-  /-- HostResizeArrayBuffer ( _buffer_, _newByteLength_ ) (§25.1.3.9). “The default implementation of
+  /-- HostResizeArrayBuffer ( _buffer_, _newByteLength_ ) (§25.1.3.8). “The default implementation of
   HostResizeArrayBuffer is to return NormalCompletion(~unhandled~).” -/
   resizeArrayBuffer : (buffer newByteLength : Value M) → Op M State :=
     fun _ _ => .pure (.normal (.enum n%"unhandled"))
-  /-- HostGrowSharedArrayBuffer ( _buffer_, _newByteLength_ ) (§25.2.2.3). “The default implementation
+  /-- HostGrowSharedArrayBuffer ( _buffer_, _newByteLength_ ) (§25.2.2.4). “The default implementation
   of HostGrowSharedArrayBuffer is to return NormalCompletion(~unhandled~).” -/
   growSharedArrayBuffer : (buffer newByteLength : Value M) → Op M State :=
     fun _ _ => .pure (.normal (.enum n%"unhandled"))

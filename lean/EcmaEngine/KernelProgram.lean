@@ -5,7 +5,7 @@ import EcmaEngine.Model
 /-!
 # The part of ES2026 that creates a realm, as a literal
 
-The definitions that InitializeHostDefinedRealm (§9.6) uses, lowered, and the proof that they are the ones of the whole
+The definitions that InitializeHostDefinedRealm (§9.3.1) uses, lowered, and the proof that they are the ones of the whole
 standard. `EcmaEngine.KernelTest` runs them. They are apart because the kernel checks a module with what it holds in memory
 (spec 003 FR4).
 -/
