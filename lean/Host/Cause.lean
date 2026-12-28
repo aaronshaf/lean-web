@@ -142,6 +142,22 @@ theorem WellFormed.parent_lt {rows : List CauseRow} {n : Nat} (h : WellFormed ro
     | head => exact hp
     | tail _ hr => exact ih r hr
 
+/-- A number has one row. -/
+theorem WellFormed.row_unique {rows : List CauseRow} {n : Nat} (h : WellFormed rows n)
+    {r r' : CauseRow} (hr : r ∈ rows) (hr' : r' ∈ rows) (hid : r.cause.id = r'.cause.id) : r = r' := by
+  induction h with
+  | nil => cases hr
+  | cons hw _ ih =>
+    cases hr with
+    | head =>
+      cases hr' with
+      | head => rfl
+      | tail _ hr' => exact absurd hid (Nat.ne_of_gt (hw.id_lt r' hr'))
+    | tail _ hr =>
+      cases hr' with
+      | head => exact absurd hid (Nat.ne_of_lt (hw.id_lt r hr))
+      | tail _ hr' => exact ih hr hr'
+
 /-- Older rows give the same ancestors in a longer table. -/
 theorem ancestorsIn_cons_of_lt {rows : List CauseRow} {n a : Nat} (origin : Origin)
     (parents : List CauseId) (m : Nat) (ha : a < n) :

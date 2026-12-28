@@ -134,5 +134,72 @@ theorem effect_has_cause {l : Ledger} (h : l.WF) :
 theorem log_cause (l : Ledger) (step : Nat) (e : Effect) :
     (l.log step e).effects = ⟨e, l.current, step⟩ :: l.effects := rfl
 
+/-! ## A ledger only grows -/
+
+/-- `l'` is `l` with more in it: nothing that was recorded is lost or changed (spec 014 FR10). -/
+structure Grows (l l' : Ledger) : Prop where
+  causes  : ∃ new, l'.causes.rows = new ++ l.causes.rows
+  next    : l.causes.next ≤ l'.causes.next
+  effects : ∃ new, l'.effects = new ++ l.effects
+  errors  : ∃ new, l'.errors = new ++ l.errors
+
+theorem Grows.refl (l : Ledger) : Grows l l :=
+  ⟨⟨[], rfl⟩, Nat.le_refl _, ⟨[], rfl⟩, ⟨[], rfl⟩⟩
+
+theorem Grows.trans {l₁ l₂ l₃ : Ledger} (h₁ : Grows l₁ l₂) (h₂ : Grows l₂ l₃) : Grows l₁ l₃ where
+  causes := by
+    obtain ⟨a, ha⟩ := h₁.causes
+    obtain ⟨b, hb⟩ := h₂.causes
+    exact ⟨b ++ a, by rw [hb, ha, List.append_assoc]⟩
+  next := Nat.le_trans h₁.next h₂.next
+  effects := by
+    obtain ⟨a, ha⟩ := h₁.effects
+    obtain ⟨b, hb⟩ := h₂.effects
+    exact ⟨b ++ a, by rw [hb, ha, List.append_assoc]⟩
+  errors := by
+    obtain ⟨a, ha⟩ := h₁.errors
+    obtain ⟨b, hb⟩ := h₂.errors
+    exact ⟨b ++ a, by rw [hb, ha, List.append_assoc]⟩
+
+theorem grows_spawn (l : Ledger) (origin : Origin) (parents : List CauseId) :
+    l.Grows (l.spawn origin parents) :=
+  ⟨⟨[_], rfl⟩, Nat.le_succ _, ⟨[], rfl⟩, ⟨[], rfl⟩⟩
+
+theorem grows_enter (l : Ledger) (c : CauseId) : l.Grows (l.enter c) :=
+  ⟨⟨[], rfl⟩, Nat.le_refl _, ⟨[], rfl⟩, ⟨[], rfl⟩⟩
+
+theorem grows_begin (l : Ledger) (origin : Origin) (parents : List CauseId) :
+    l.Grows (l.begin origin parents) :=
+  ⟨⟨[_], rfl⟩, Nat.le_succ _, ⟨[], rfl⟩, ⟨[], rfl⟩⟩
+
+theorem grows_log (l : Ledger) (step : Nat) (e : Effect) : l.Grows (l.log step e) :=
+  ⟨⟨[], rfl⟩, Nat.le_refl _, ⟨[_], rfl⟩, ⟨[], rfl⟩⟩
+
+theorem grows_report (l : Ledger) (step : Nat) (kind : ErrorKind) (name message : String) :
+    l.Grows (l.report step kind name message) :=
+  ⟨⟨[], rfl⟩, Nat.le_refl _, ⟨[], rfl⟩, ⟨[_], rfl⟩⟩
+
+/-- An older cause keeps its ancestors, and gains none, when the ledger grows. -/
+theorem Grows.causedBy_iff {l l' : Ledger} (h : Grows l l') (hl : l.WF) (hl' : l'.WF)
+    {a b : CauseId} (ha : a < l.causes.next) : causedBy l'.causes a b ↔ causedBy l.causes a b := by
+  obtain ⟨new, hrows⟩ := h.causes
+  constructor
+  · -- the row of an older cause is an older row
+    intro hb
+    induction hb with
+    | refl => exact .refl _
+    | @parent a p b r hr hid hp _ ih =>
+      obtain ⟨r', hr', hid'⟩ := hl.causes.exists_row a ha
+      have hr'' : r' ∈ l'.causes.rows := by rw [hrows]; exact List.mem_append_right _ hr'
+      have : r = r' := hl'.causes.row_unique hr hr'' (hid.trans hid'.symm)
+      subst this
+      exact .parent hr' hid hp (ih (Nat.lt_trans (hl.causes.parent_lt r hr' p hp) (hid ▸ ha)))
+  · intro hb
+    induction hb with
+    | refl => exact .refl _
+    | parent hr hid hp _ ih =>
+      exact .parent (by rw [hrows]; exact List.mem_append_right _ hr) hid hp
+        (ih (Nat.lt_trans (hl.causes.parent_lt _ hr _ hp) (hid ▸ ha)))
+
 end Ledger
 end Host
