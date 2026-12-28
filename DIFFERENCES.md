@@ -27,3 +27,12 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **All three engines** refuse them with a *SyntaxError*.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262: 40 runs of the tests with “duplicates” in their names, all outside strict mode, that fail without the correction and pass with it. Four of them are in the slices of a landing.
+
+### Zero times a negative number is *-0* (ES2026 §6.1.6.1.4, steps 4 and 5)
+
+- **The reference**: the clause says that Number::multiply “performs multiplication according to the rules of IEEE 754-2019 binary double-precision arithmetic”, where the product of zero and a negative number is *-0*. Its steps have that rule for *-0*𝔽 only: for `0 * -5` the last one returns 𝔽(ℝ(_x_) × ℝ(_y_)), which is *+0*𝔽.
+- **Here** ([zero-times-a-negative](docs/spec-issues/zero-times-a-negative.md)): `0 * -5` and `-5 * 0` are *-0*𝔽. Steps 4 and 5 are about zeros of either sign, as the standard has them since December 2026.
+- **Why**: the steps contradict the rules that the clause says it follows, and a program can see it: `1 / (0 * -5)`. For every other pair of Numbers the result is the same.
+- **All three engines** give *-0* for both.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.NumberStepsTest.multiply_steps_are_ieee`, which compares the steps with IEEE 754's product; test262's `language/expressions/multiplication/number-zero-sign.js`, whose 2 runs fail without the correction and pass with it.

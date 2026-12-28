@@ -15,3 +15,25 @@ correction duplicate-parameters-with-rest
     errors FormalParameters : FormalParameterList `,`
     errors FormalParameters : FormalParameterList `,` FunctionRestParameter
       error if IsSimpleParameterList of this |FormalParameters| is false and #hasDuplicates(BoundNames of this |FormalParameters|)
+
+correction zero-times-a-negative
+  in sec-numeric-types-number-multiply Number::multiply
+  step 4
+    if x is -0𝔽 then
+      if y is -0𝔽 or y < -0𝔽 then return +0𝔽
+      return -0𝔽
+  becomes
+    if x is one of (+0𝔽, -0𝔽) then
+      if y is -0𝔽 or y < -0𝔽 then return - x
+      return x
+
+correction zero-times-a-negative
+  in sec-numeric-types-number-multiply Number::multiply
+  step 5
+    if y is -0𝔽 then
+      if x < -0𝔽 then return +0𝔽
+      return -0𝔽
+  becomes
+    if y is one of (+0𝔽, -0𝔽) then
+      if x < -0𝔽 then return - y
+      return y

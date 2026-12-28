@@ -42,7 +42,7 @@ The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `suite test262/built-ins/Number`, `suite test262/language/expressions` (arithmetic); `theorem EcmaEngine.Binary64.digits_edge_cases`, `theorem EcmaEngine.NumberStepsTest.steps_are_ieee`, `theorem EcmaEngine.NumberStepsTest.multiply_steps_lose_a_sign` (the standard's steps on the edge cases, against the model) | conformance, unit, proof |
+| FR1 | `suite test262/built-ins/Number`, `suite test262/language/expressions` (arithmetic); `theorem EcmaEngine.Binary64.digits_edge_cases`, `theorem EcmaEngine.NumberStepsTest.steps_are_ieee`, `theorem EcmaEngine.NumberStepsTest.multiply_steps_are_ieee` (the standard's steps on the edge cases, against the model) | conformance, unit, proof |
 | FR2 | `theorem EcmaEngine.Binary64.round_correct`, `theorem EcmaEngine.Binary64.numberValueFor_unique`, `theorem EcmaEngine.laws` | proof |
 | FR3 | `TODO xtask overrides --check` | integration |
 | FR4 | `theorem EcmaEngine.Binary64.digits_spec`; `suite test262/built-ins/Number/prototype/toString`, `suite test262/built-ins/parseFloat`; `TODO xtask differential node --numbers` | proof, conformance, differential |

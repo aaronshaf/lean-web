@@ -22,8 +22,8 @@
 
 By the steps this is `Infinity`, by the rules that the clause names it is `-Infinity`.
 
-**What the transcription does.** It has the steps as they are, so `0 * -5` and `-5 * 0` are *+0*𝔽. A correction waits for approval, because the text contradicts itself here. Division, `%` and `**` have no such case: with zeros of both signs, their steps give what engines give.
+**What the transcription does.** The transcription has the steps as they are. Run as written, `0 * -5` and `-5 * 0` are *+0*𝔽. The generated Lean has steps 4 and 5 as the text after ES2026 has them, about zeros of either sign (`corrections.txt`, `zero-times-a-negative`), which [DIFFERENCES.md](../../DIFFERENCES.md) lists. For the other pairs of Numbers they give what the steps of ES2026 give. Division, `%` and `**` have no such case: with zeros of both signs, their steps give what engines give.
 
-**What engines do.** Node 26.15.1 (V8 14.6) gives *-0*𝔽 for both, and test262 asks for that in `language/expressions/multiplication/number-zero-sign.js`.
+**What engines do.** All three give *-0*𝔽 for both: Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run. test262 asks for that in `language/expressions/multiplication/number-zero-sign.js`.
 
-**Known elsewhere.** Fixed after ES2026 by [tc39/ecma262#4072](https://github.com/tc39/ecma262/pull/4072), “Normative: Fix the sign of zero results in Number::multiply”: steps 4 and 5 are about zeros of either sign and return -_x_, _x_, -_y_ or _y_. ecma-formal's list has it as [NumberMultiplyZeroSign](https://drcarney66.github.io/ecma-formal/errata.html#NumberMultiplyZeroSign).
+**Known elsewhere.** Fixed after ES2026 by [tc39/ecma262#4072](https://github.com/tc39/ecma262/pull/4072), “Normative: Fix the sign of zero results in Number::multiply”, merged on Dec 17 2026: steps 4 and 5 are about zeros of either sign and return -_x_, _x_, -_y_ or _y_. ecma-formal's list has it as [NumberMultiplyZeroSign](https://drcarney66.github.io/ecma-formal/errata.html#NumberMultiplyZeroSign).

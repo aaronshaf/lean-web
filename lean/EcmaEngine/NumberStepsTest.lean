@@ -40,13 +40,6 @@ def values : List Binary64 :=
 def agree (operation : Name) (model : Binary64 → Binary64 → Binary64) : Bool :=
   values.all fun x => values.all fun y => decide (run operation [x, y] = some (model x y))
 
-/-- Whether one of two Numbers is *+0*𝔽 and the other one is finite and below *-0*𝔽. -/
-def isPositiveZeroTimesNegative (x y : Binary64) : Bool :=
-  let isNegative : Binary64 → Bool
-    | .finite true (_ + 1) _ _ => true
-    | _ => false
-  decide (x = .zero false) && isNegative y || isNegative x && decide (y = .zero false)
-
 set_option maxRecDepth 100000
 
 /-- spec 012 FR1, FR2 (§6.1.6.1.1, §6.1.6.1.5, §6.1.6.1.7, §6.1.6.1.8): the standard's steps for negation, addition,
@@ -57,13 +50,8 @@ theorem steps_are_ieee :
     agree n%"Number::subtract" (fun x y => x.add y.neg) = true ∧
     agree n%"Number::divide" Binary64.div = true := by decide +kernel
 
-/-- spec 012 FR1, FR2 (§6.1.6.1.4): so are its steps for multiplication, but for one case. ES2026 has a rule for *-0*𝔽 and
-none for *+0*𝔽 times a negative Number, so its last step gives 𝔽(0), which is *+0*𝔽. Every engine gives *-0*𝔽, and the text
-after ES2026 does too. When the transcription is corrected, this theorem has to become `agree … Binary64.mul`. -/
-theorem multiply_steps_lose_a_sign :
-    (values.all fun x => values.all fun y => decide (run n%"Number::multiply" [x, y] =
-      some (match isPositiveZeroTimesNegative x y with | true => .zero false | false => x.mul y))) = true ∧
-    run n%"Number::multiply" [int 0, int (-5)] = some (.zero false) ∧ (int 0).mul (int (-5)) = .zero true := by
-  decide +kernel
+/-- spec 012 FR1, FR2 (§6.1.6.1.4): so are its steps for multiplication, with the correction that DIFFERENCES.md lists. As ES2026
+writes them, they give *+0*𝔽 for *+0*𝔽 times a negative Number. -/
+theorem multiply_steps_are_ieee : agree n%"Number::multiply" Binary64.mul = true := by decide +kernel
 
 end EcmaEngine.NumberStepsTest
