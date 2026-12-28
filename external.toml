@@ -394,3 +394,44 @@ commit = "99623ef7097352da7993ba614161fd6a311e046e"
 paths = ["LICENSE", "contrib/puff/Makefile", "test/infcover.c"]
 hash = "sha256:fb82c2ad808899ad1d3356c2d80e8eb1992f4dce5f0be1f81b5da049fa075ba1"
 license = "Zlib (LICENSE)"
+
+# The test vectors of cryptography (spec 063 FR6). Each archive keeps NIST's name for what it has.
+[cavp]
+title = "NIST's Cryptographic Algorithm Validation Program: the response files"
+used-by = ["conformance crypto/cavp"]
+latest = { fixed = "the files of the system that NIST validated with before ACVP, written from 2009 to 2020" }
+
+[cavp.versions.2026-12-28.archives]
+sha-bytes = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/shs/shabytetestvectors.zip"
+sha-bits = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/shs/shabittestvectors.zip"
+sha3-bytes = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/sha3/sha-3bytetestvectors.zip"
+sha3-bits = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/sha3/sha-3bittestvectors.zip"
+shake-bytes = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/sha3/shakebytetestvectors.zip"
+shake-bits = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/sha3/shakebittestvectors.zip"
+hmac = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/hmactestvectors.zip"
+aes-kat = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/aes/KAT_AES.zip"
+aes-mct = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/aes/aesmct.zip"
+aes-mmt = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/aes/aesmmt.zip"
+gcm = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/gcmtestvectors.zip"
+kw = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/kwtestvectors.zip"
+ecccdh = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/components/ecccdhtestvectors.zip"
+ecdsa = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/dss/186-4ecdsatestvectors.zip"
+rsa = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/dss/186-3rsatestvectors.zip"
+rsa-186-2 = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/dss/186-2rsatestvectors.zip"
+
+[cavp.versions.2026-12-28]
+hash = "sha256:da569b3983f55213d5123502b78063a0c014cf138ed86a267dba197fb7dcb427"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[wycheproof]
+title = "Project Wycheproof: test vectors for cryptography"
+used-by = ["conformance crypto/wycheproof"]
+latest = { head = "https://github.com/C2SP/wycheproof" }
+
+# No releases: a version is the newest commit of the day it is named for.
+[wycheproof.versions.2026-12-28]
+git = "https://github.com/C2SP/wycheproof"
+commit = "cb2308fa39a7451e03405ef4796d62dc9924d82d"
+paths = ["LICENSE", "testvectors_v1"]
+hash = "sha256:2adb74d5a4f7deaacf98ba7a63ea8cd8f2dc9872df9a8c35b8ca657d0784b671"
+license = "Apache-2.0 (LICENSE)"
