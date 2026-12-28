@@ -21,6 +21,7 @@ mod lake;
 mod layout;
 mod lean;
 mod modules;
+mod own_suites;
 mod processes;
 mod public_check;
 mod replay;
@@ -192,6 +193,7 @@ pub const COMMANDS: &[Command] = &[
             Req(4, 16),
             Req(4, 17),
             Req(4, 18),
+            Req(60, 3),
         ],
         args: &[
             VERSIONS,
@@ -231,7 +233,7 @@ pub const COMMANDS: &[Command] = &[
             },
             Arg::Positional {
                 name: "suite",
-                help: "`test262`, then slices of it such as `language/statements/if`; what the expectations list without one",
+                help: "`test262`, or `crypto/cavp` for a suite of a sub-project; then slices of it such as `language/statements/if`, and without one what the expectations list",
                 min: 0,
                 max: usize::MAX,
                 one_of: suites::SUITES,

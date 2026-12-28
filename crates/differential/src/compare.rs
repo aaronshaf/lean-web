@@ -111,7 +111,7 @@ impl Sides {
         let request = self.request(program, is_strict)?;
         // The engine is faster, and says first whether it is a program at all.
         let side = &mut self.engines[0];
-        let theirs = match side.theirs.ask(&request)? {
+        let theirs = match side.theirs.ask::<Answer>(&request)? {
             Outcome::Answer(answer) if answer.completion != Completion::OutOfSteps => answer,
             Outcome::Broken(why) => anyhow::bail!("the engine's runner ended: {why}"),
             _ => return Ok(Found::TooLong),

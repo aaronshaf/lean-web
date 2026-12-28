@@ -249,16 +249,22 @@ impl Resolver<'_> {
         }
     }
 
-    /// A slice of a suite, `test262/language/asi`, that the suite's expectations say is run.
+    /// A slice of a suite, `test262/language/asi`, that the suite's expectations say is run. A suite of a
+    /// sub-project, `crypto/cavp`, can be named without a slice.
     fn suite(&self, name: &str) -> Result<bool, String> {
         let not_run = || format!("suite {name} does not run yet");
-        let (suite, slice) = name.split_once('/').ok_or_else(not_run)?;
+        let (first, rest) = name.split_once('/').ok_or_else(not_run)?;
+        let (suite, slice) = match layout::is_sub_project(first) {
+            true => rest.split_once('/').map_or((rest, None), |(suite, slice)| (suite, Some(slice))),
+            false => (first, Some(rest)),
+        };
         let name = format!("{suite}/{}.txt", versions::DEFAULT_SET);
         let mut files = layout::under(self.tree, "tests/expectations/");
         let path = files.find(|(_, inside)| *inside == name).ok_or_else(not_run)?.0;
         let text = &self.tree.files[path];
         let expected = conformance::Expectations::read(text).map_err(|why| format!("{path}: {why:#}"))?;
-        if expected.runs(slice) { Ok(true) } else { Err(not_run()) }
+        let runs = slice.map_or(!expected.slices.is_empty(), |slice| expected.runs(slice));
+        if runs { Ok(true) } else { Err(not_run()) }
     }
 
     fn command(&self, line: &str) -> Result<bool, String> {

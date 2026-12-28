@@ -6,9 +6,10 @@ use std::fmt::Write as _;
 
 use anyhow::{Result, ensure};
 
-use crate::expectations::{Cause, Expectations, Key, is_in};
+use crate::expectations::{Cause, Expectations, Key, is_in, show_key};
 use crate::judge::Status;
 use crate::log::{Log, Logged, Ran};
+use crate::runs::Mode;
 
 /// How many of the slowest runs are shown.
 const SLOWEST: usize = 10;
@@ -113,11 +114,19 @@ pub fn report(
     let mut slowest: Vec<&Logged> = runs.iter().collect();
     slowest
         .sort_by(|a, b| (b.steps, b.seconds).partial_cmp(&(a.steps, a.seconds)).expect("times are numbers"));
-    writeln!(out, "\nMost steps:")?;
+    writeln!(
+        out,
+        "\n{}:",
+        if slowest.iter().any(|run| run.steps.is_some()) { "Most steps" } else { "Slowest" }
+    )?;
     for run in slowest.iter().take(SLOWEST) {
-        let steps = run.steps.map_or("no answer".to_string(), |n| format!("{n} steps"));
-        let (mode, status) = (run.mode.name(), run.status.name());
-        writeln!(out, "- {} [{mode}]: {steps}, {:.2} s, {status}", run.test, run.seconds)?;
+        // The cases of a sub-project have no steps.
+        let steps = match (run.steps, run.mode) {
+            (Some(steps), _) => format!("{steps} steps, "),
+            (None, Mode::Only) => String::new(),
+            (None, _) => "no answer, ".to_string(),
+        };
+        writeln!(out, "- {}: {steps}{:.2} s, {}", show_key(&run.key()), run.seconds, run.status.name())?;
     }
     Ok(out)
 }

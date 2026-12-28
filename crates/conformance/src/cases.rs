@@ -1,0 +1,384 @@
+//! The suites of the sub-projects (spec 060 FR3): cases that a crate reads from what others publish, and a Lean
+//! program of the sub-project answers, a line of JSON for a line of JSON. Statuses, expectations, logs and the
+//! scoreboard are those of every suite.
+//!
+//! A crate with such suites implements `Suite` for each, has `conformance::main(&[…])` for its `main`, and says in its
+//! `Cargo.toml` what `cargo xtask conformance <sub-project>/<suite>` needs to know:
+//!
+//! ```toml
+//! [package.metadata.suites.cavp]
+//! runner = "lean-web-crypto"  # the Lean executable that answers
+//! inputs = ["cavp"]           # what it reads of external.toml
+//! landing = ["sha2"]          # what a landing runs; everything without it
+//! seconds = 60                # the most time for a case, and the most memory of the program
+//! megabytes = 2048
+//! ```
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::time::Duration;
+
+use anyhow::{Context as _, Result, bail, ensure};
+use serde_json::Value;
+
+use crate::budget::Occasion;
+use crate::drive::{Ended, Options, Plan, Runs, Summary, drive};
+use crate::expectations::is_in;
+use crate::judge::{Status, Verdict, without_answer};
+use crate::runner::{Limits, Outcome, Program, Worker, excerpt};
+use crate::runs::Mode;
+
+/// A suite of a sub-project.
+pub trait Suite: Sync {
+    /// Its name: `cavp` in `cargo xtask conformance crypto/cavp`.
+    fn name(&self) -> &str;
+
+    /// Every case there is, in any order.
+    fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>>;
+
+    /// Whether the answer to a case is right. Runs that say the same are listed together, so what is wrong says it
+    /// without the numbers of the case.
+    ///
+    /// `{"unsupported": "<what>"}` and `{"limit": "<which>"}` never come here: a case that needs something that is
+    /// not there yet is skipped, and one that stops at a limit is a timeout (spec 004 FR4, FR17).
+    fn judge(&self, case: &Case, answer: &Value) -> Verdict;
+
+    /// What is in the inputs and is no case, each with why (spec 002 FR13).
+    fn left_out(&self, _inputs: &Inputs) -> Result<Vec<(String, String)>> {
+        Ok(Vec::new())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Case {
+    /// A path without spaces, such as `sha2/SHA256ShortMsg/12`. A slice of the suite is the beginning of paths.
+    pub id: String,
+    /// What the Lean program is asked.
+    pub request: Value,
+    /// What the suite says is right. It is only for `judge`.
+    pub expected: Value,
+}
+
+/// Where the cases come from.
+#[derive(Clone, Debug, Default)]
+pub struct Inputs {
+    directories: BTreeMap<String, PathBuf>,
+    own: PathBuf,
+}
+
+impl Inputs {
+    /// The directory of an input of `external.toml`, in the version that the version set has.
+    pub fn directory(&self, input: &str) -> Result<&Path> {
+        let found = self.directories.get(input);
+        Ok(found.with_context(|| format!("the crate's Cargo.toml does not list the input `{input}`"))?)
+    }
+
+    /// The sub-project's own `tests/`.
+    pub fn own(&self) -> &Path {
+        &self.own
+    }
+}
+
+impl Verdict {
+    pub fn pass() -> Verdict {
+        Verdict { status: Status::Pass, why: String::new() }
+    }
+
+    pub fn fail(why: impl Into<String>) -> Verdict {
+        Verdict { status: Status::Fail, why: why.into() }
+    }
+}
+
+/// A suite with its cases, sorted by their names.
+struct Loaded<'a> {
+    suite: &'a dyn Suite,
+    /// The suite's name on the command line, with the sub-project's.
+    name: String,
+    cases: Vec<Case>,
+    left_out: Vec<(String, String)>,
+}
+
+impl<'a> Loaded<'a> {
+    fn load(suite: &'a dyn Suite, name: String, inputs: &Inputs) -> Result<Loaded<'a>> {
+        let mut cases =
+            suite.cases(inputs).with_context(|| format!("reading the cases of {}", suite.name()))?;
+        cases.sort_by(|a, b| a.id.cmp(&b.id));
+        for case in &cases {
+            let is_path =
+                case.id.split('/').all(|name| !name.is_empty()) && !case.id.contains(char::is_whitespace);
+            ensure!(is_path, "`{}` is no name for a case: a path without spaces", case.id);
+        }
+        if let Some(two) = cases.windows(2).find(|two| two[0].id == two[1].id) {
+            bail!("two cases are called {}", two[0].id);
+        }
+        Ok(Loaded { suite, name, cases, left_out: suite.left_out(inputs)? })
+    }
+}
+
+impl Runs for Loaded<'_> {
+    /// Where the case is in the list.
+    type Run = usize;
+
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn about(&self) -> String {
+        format!("{} cases", self.cases.len())
+    }
+
+    fn plan(&self, slices: &[String]) -> Result<Plan<usize>> {
+        let is_asked = |id: &str| slices.iter().any(|slice| is_in(id, slice));
+        for slice in slices {
+            ensure!(self.has(slice), "{} has no case in `{slice}`", self.name());
+        }
+        let cases = self.cases.iter().enumerate().filter(|(_, case)| is_asked(&case.id));
+        Ok(Plan {
+            runs: cases.map(|(i, case)| ((case.id.clone(), Mode::Only), i)).collect(),
+            skipped: self.left_out.iter().cloned().collect(),
+        })
+    }
+
+    fn has(&self, slice: &str) -> bool {
+        self.cases.iter().any(|case| is_in(&case.id, slice))
+    }
+
+    fn whole(&self) -> Vec<String> {
+        let first = |case: &Case| case.id.split('/').next().unwrap_or_default().to_string();
+        self.cases.iter().map(first).collect::<BTreeSet<_>>().into_iter().collect()
+    }
+
+    fn outside(&self, slices: &[String]) -> Result<Vec<String>> {
+        let ids = self.cases.iter().map(|case| &case.id);
+        Ok(ids.filter(|id| !slices.iter().any(|slice| is_in(id, slice))).cloned().collect())
+    }
+
+    fn run(&self, worker: &mut Worker, run: &usize, _: &Limits) -> Result<Ended> {
+        let case = &self.cases[*run];
+        let outcome: Outcome<Value> = worker.ask(&case.request)?;
+        let verdict = match &outcome {
+            Outcome::Answer(answer) => stopped(answer).unwrap_or_else(|| self.suite.judge(case, answer)),
+            other => without_answer(other),
+        };
+        Ok(Ended { verdict, steps: None, is_cut_short: outcome.is_cut_short() })
+    }
+}
+
+/// An answer that is none: the case needs something that is not there yet, or stops at a limit.
+fn stopped(answer: &Value) -> Option<Verdict> {
+    let object = answer.as_object().filter(|object| object.len() == 1)?;
+    let (word, what) = object.iter().next()?;
+    let status = match word.as_str() {
+        "unsupported" => Status::Skip,
+        "limit" => Status::Timeout,
+        _ => return None,
+    };
+    Some(Verdict { status, why: format!("{word}: {}", excerpt(what.as_str()?)) })
+}
+
+/// The program of a crate with suites: `<suite> --expectations <directory> …`, as `cargo xtask conformance` calls it.
+/// It ends with 0 when everything went as expected, 1 when something did not, and 2 when it could not run.
+pub fn main(suites: &[&dyn Suite]) -> ExitCode {
+    match run(suites, std::env::args().skip(1)) {
+        Ok(summary) if summary.unexpected == 0 => ExitCode::SUCCESS,
+        Ok(_) => ExitCode::FAILURE,
+        Err(why) => {
+            eprintln!("{why:#}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run(suites: &[&dyn Suite], arguments: impl Iterator<Item = String>) -> Result<Summary> {
+    let mut arguments = arguments;
+    let name = arguments.next().context("which suite?")?;
+    let known = suites.iter().map(|suite| suite.name()).collect::<Vec<_>>().join(", ");
+    let suite = suites.iter().find(|suite| suite.name() == name);
+    let suite = *suite.with_context(|| format!("no suite `{name}`: there are {known}"))?;
+    let mut name = name;
+    let mut inputs = Inputs::default();
+    let mut summary_file = None;
+    let mut options = Options {
+        expectations: PathBuf::new(),
+        set: "latest".to_string(),
+        runner: Program { path: PathBuf::new(), args: Vec::new() },
+        slices: Vec::new(),
+        if_present: false,
+        last: false,
+        jobs: 1,
+        occasion: Occasion::Cycle,
+        landing_steps: u64::MAX,
+        limits: Limits { steps: 0, time: Duration::from_secs(60), memory: 2_048 },
+        long: None,
+        update: false,
+        log: PathBuf::new(),
+        origin: String::new(),
+    };
+    while let Some(argument) = arguments.next() {
+        let mut value = || arguments.next().with_context(|| format!("{argument} has no value"));
+        let number = |text: String| text.parse::<u64>().with_context(|| format!("`{text}` is no number"));
+        match argument.as_str() {
+            "--name" => name = value()?,
+            "--expectations" => options.expectations = value()?.into(),
+            "--set" => options.set = value()?,
+            "--runner" => options.runner.path = value()?.into(),
+            "--input" => {
+                let given = value()?;
+                let (input, directory) = given.split_once('=').context("--input is <name>=<directory>")?;
+                inputs.directories.insert(input.to_string(), directory.into());
+            }
+            "--own" => inputs.own = value()?.into(),
+            "--log" => options.log = value()?.into(),
+            "--origin" => options.origin = value()?,
+            "--summary" => summary_file = Some(PathBuf::from(value()?)),
+            "--jobs" => options.jobs = usize::try_from(number(value()?)?)?,
+            "--seconds" => options.limits.time = Duration::from_secs(number(value()?)?),
+            "--megabytes" => options.limits.memory = number(value()?)?,
+            "--landing" => options.occasion = Occasion::Landing,
+            "--if-present" => options.if_present = true,
+            "--last" => options.last = true,
+            "--update" => options.update = true,
+            _ if argument.starts_with("--") => bail!("no option {argument}"),
+            _ => options.slices.push(argument),
+        }
+    }
+    let summary = drive(&Loaded::load(suite, name, &inputs)?, &options)?;
+    if let Some(file) = summary_file {
+        std::fs::write(&file, serde_json::to_string(&summary)?)
+            .with_context(|| format!("writing {}", file.display()))?;
+    }
+    Ok(summary)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// Cases whose names say what the program answers.
+    struct Demo(&'static [&'static str]);
+
+    impl Suite for Demo {
+        fn name(&self) -> &str {
+            "demo"
+        }
+
+        fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
+            assert_eq!(inputs.directory("vectors")?, Path::new("/in/vectors"));
+            assert!(inputs.directory("other").is_err());
+            let case =
+                |id: &&str| Case { id: id.to_string(), request: json!({ "ask": id }), expected: json!(1) };
+            Ok(self.0.iter().map(case).collect())
+        }
+
+        fn judge(&self, case: &Case, answer: &Value) -> Verdict {
+            match answer["is"] == case.expected {
+                true => Verdict::pass(),
+                false => Verdict::fail("another number"),
+            }
+        }
+
+        fn left_out(&self, _: &Inputs) -> Result<Vec<(String, String)>> {
+            Ok(vec![("old.txt".into(), "of a withdrawn standard".into())])
+        }
+    }
+
+    const CASES: Demo = Demo(&["a/good/1", "a/good/2", "a/wrong", "b/big", "b/dead", "b/todo"]);
+
+    const PROGRAM: &str = r#"#!/bin/sh
+while read -r line; do
+  case $line in
+    *good*) echo '{"is":1}';;
+    *wrong*) echo '{"is":2}';;
+    *todo*) echo '{"unsupported":"curves"}';;
+    *big*) echo '{"limit":"output size"}';;
+    *) echo 'it fell' >&2; exit 3;;
+  esac
+done
+"#;
+
+    struct Place(PathBuf);
+
+    impl Place {
+        fn new(name: &str) -> Place {
+            use std::os::unix::fs::PermissionsExt as _;
+            let root = std::env::temp_dir().join(format!("lean-web-cases-{name}-{}", std::process::id()));
+            std::fs::create_dir_all(&root).unwrap();
+            std::fs::write(root.join("program"), PROGRAM).unwrap();
+            let is_program = std::fs::Permissions::from_mode(0o755);
+            std::fs::set_permissions(root.join("program"), is_program).unwrap();
+            Place(root)
+        }
+
+        fn run(&self, suite: &dyn Suite, arguments: &[&str]) -> Result<Summary> {
+            let path = |name: &str| self.0.join(name).to_str().unwrap().to_string();
+            let (expectations, program) = (path("expectations"), path("program"));
+            let (log, summary) = (path("log.jsonl"), path("summary.json"));
+            let all = ["demo", "--expectations", &expectations, "--runner", &program, "--log", &log];
+            let input = ["--input", "vectors=/in/vectors", "--summary", &summary, "--jobs", "2"];
+            let arguments = all.iter().chain(&input).chain(arguments).map(|argument| argument.to_string());
+            let ran = run(&[suite], arguments)?;
+            let written = std::fs::read_to_string(self.0.join("summary.json")).unwrap();
+            assert_eq!(serde_json::from_str::<Summary>(&written).unwrap(), ran);
+            Ok(ran)
+        }
+    }
+
+    impl Drop for Place {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// spec 060 FR3, spec 004 FR4, FR5, FR17: the cases of a sub-project have the statuses and the expectations of
+    /// every suite: what is not there yet is skipped, what stops at a limit is a timeout, and nothing passes that did
+    /// not answer.
+    #[test]
+    fn cases_are_driven_as_every_suite() {
+        let place = Place::new("driven");
+        assert!(place.run(&CASES, &[]).unwrap_err().to_string().contains("name no slice to run"));
+        place.run(&CASES, &["--update"]).unwrap();
+        let written = std::fs::read_to_string(place.0.join("expectations/latest.txt")).unwrap();
+        let listed = "run a\nrun b\n\nfail: another number\n  a/wrong\n\n\
+            crash: the runner ended (exit status: 3): it fell\n  b/dead\n\n\
+            timeout: limit: output size\n  b/big\n\nskip: unsupported: curves\n  b/todo\n";
+        assert!(written.ends_with(listed), "{written}");
+        let summary = place.run(&CASES, &["a", "b/dead"]).unwrap();
+        assert_eq!((summary.unexpected, summary.stale), (0, 0));
+        assert_eq!(crate::show_counts(&summary.counts), "4 runs: 2 pass, 1 fail, 1 crash");
+        // Another list, and what is not expected any more.
+        std::fs::write(
+            place.0.join("expectations/latest.txt"),
+            written.replace("  a/wrong\n", "  a/good/1\n"),
+        )
+        .unwrap();
+        let summary = place.run(&CASES, &[]).unwrap();
+        assert_eq!((summary.unexpected, summary.stale), (1, 1));
+        assert_eq!(summary.reasons[0].test, "a/wrong");
+        assert!(place.run(&CASES, &["c"]).unwrap_err().to_string().contains("no case in `c`"));
+        assert_eq!(place.run(&CASES, &["c", "--if-present"]).unwrap(), Summary::default());
+    }
+
+    /// spec 060 FR3, spec 002 FR13: a case that nobody runs is an error, and so are two of one name and a name that
+    /// the expectations could not hold.
+    #[test]
+    fn every_case_has_a_name_and_a_place() {
+        let place = Place::new("places");
+        std::fs::create_dir_all(place.0.join("expectations")).unwrap();
+        std::fs::write(place.0.join("expectations/latest.txt"), "run a\n").unwrap();
+        let why = place.run(&CASES, &[]).unwrap_err().to_string();
+        assert!(why.contains("b/big and 2 other tests do not run"), "{why}");
+        for (cases, why) in [
+            (&["a/1", "a/1"][..], "two cases are called a/1"),
+            (&["a b"], "`a b` is no name"),
+            (&["a//b"], "`a//b` is no name"),
+        ] {
+            let refused = place.run(&Demo(cases), &["a"]).unwrap_err().to_string();
+            assert!(refused.contains(why), "{refused}");
+        }
+        assert!(run(&[&CASES], ["other".to_string()].into_iter()).is_err());
+        assert!(run(&[&CASES], ["demo", "--colour"].map(str::to_string).into_iter()).is_err());
+    }
+}

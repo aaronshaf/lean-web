@@ -6,12 +6,14 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary};
+use conformance::{
+    Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary, Test262,
+};
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
-use crate::{lake, processes};
+use crate::{lake, own_suites, processes};
 
 /// The suites there are.
 pub const SUITES: &[&str] = &["test262"];
@@ -28,14 +30,19 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         return report(repo, set);
     }
     let [suite, slices @ ..] = &args.positional[..] else { bail!("which suite: {}", SUITES.join(", ")) };
-    ensure!(suite == "test262", "the suite `{suite}` has no runner");
+    let own = own_suites::is_name(suite).then(|| own_suites::find(repo, suite)).transpose()?;
+    ensure!(suite == "test262" || own.is_some(), "the suite `{suite}` has no runner");
     let program = match args.value("runner") {
+        _ if own.is_some() => {
+            ensure!(args.value("runner").is_none(), "{suite} has its own runner");
+            None
+        }
         Some(other) => {
             ensure!(!args.flag("update"), "the expectations are written from the Lean runner only");
             println!("the results below are of the program {other}, not of the semantics");
-            Program { path: other.into(), args: Vec::new() }
+            Some(Program { path: other.into(), args: Vec::new() })
         }
-        None => lean_runner(repo)?,
+        None => Some(lean_runner(repo)?),
     };
     let number = |name: &str| -> Result<Option<u64>> {
         let read = |v: &str| v.parse().with_context(|| format!("--{name} is a number, not `{v}`"));
@@ -57,7 +64,7 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         "the expectations are written with the cycle's budget"
     );
     let settings = Settings {
-        log: log(repo, "test262", set, args.value("runner").is_none()),
+        log: log(repo, suite, set, args.value("runner").is_none()),
         program,
         slices: slices.to_vec(),
         if_present: args.flag("if-present"),
@@ -68,12 +75,16 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         seconds: number("seconds")?,
         update,
     };
-    let summary = test262(repo, set, settings)?;
+    let summary = match own {
+        Some(own) => own.run(repo, set, settings)?,
+        None => test262(repo, set, settings)?,
+    };
     Ok(Verdict::pass_if(summary.unexpected == 0))
 }
 
 pub struct Settings {
-    pub program: Program,
+    /// What answers; a suite of a sub-project has its own.
+    pub program: Option<Program>,
     /// Where the results go: see `log`.
     pub log: PathBuf,
     pub slices: Vec<String>,
@@ -91,8 +102,13 @@ pub struct Settings {
 impl Settings {
     /// Everything that the expectations of a suite say runs, on the semantics, as in the cycle.
     pub fn whole(repo: &Repo, suite: &str, set: &str) -> Result<Settings> {
-        Ok(Settings {
-            program: lean_runner(repo)?,
+        Ok(Settings { program: Some(lean_runner(repo)?), ..Settings::own(repo, suite, set) })
+    }
+
+    /// The same for a suite of a sub-project.
+    pub fn own(repo: &Repo, suite: &str, set: &str) -> Settings {
+        Settings {
+            program: None,
             log: log(repo, suite, set, true),
             slices: Vec::new(),
             if_present: false,
@@ -102,12 +118,13 @@ impl Settings {
             steps: None,
             seconds: None,
             update: false,
-        })
+        }
     }
 }
 
 /// Run slices of test262, after making sure that the runner answers small programs as it should.
 pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
+    let program = settings.program.context("nothing to ask")?;
     let versions = Versions::load(&repo.root)?;
     let set = versions.set(set)?;
     let budgets = budgets(repo)?;
@@ -124,16 +141,20 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
     };
     if !settings.last {
         let cases = repo.path("target/conformance/protocol");
-        let wrong = conformance::check_protocol(&settings.program, limits, &cases)?;
+        let wrong = conformance::check_protocol(&program, limits, &cases)?;
         wrong.iter().for_each(|problem| println!("the runner's protocol: {problem}"));
         ensure!(wrong.is_empty(), "the runner does not answer as spec 004 FR18 says; nothing else was run");
     }
-    conformance::run(&Options {
+    let expectations = repo.path("tests/expectations/test262");
+    let suite = Test262 {
         suite: set.directory("test262")?,
-        expectations: repo.path("tests/expectations/test262"),
-        set: set.name.to_string(),
+        skips: expectations.join("skip.toml"),
         edition: set.version("ecma262")?.to_string(),
-        runner: settings.program,
+    };
+    let options = Options {
+        expectations,
+        set: set.name.to_string(),
+        runner: program,
         slices: settings.slices,
         if_present: settings.if_present,
         last: settings.last,
@@ -145,7 +166,8 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         update: settings.update,
         log: settings.log,
         origin: origin(repo),
-    })
+    };
+    conformance::drive(&suite, &options)
 }
 
 fn budgets(repo: &Repo) -> Result<Budgets> {
@@ -156,11 +178,12 @@ fn budgets(repo: &Repo) -> Result<Budgets> {
 /// Where the results of a suite's last run are. Another runner than ours has a log of its own, so that
 /// its results are never taken for the semantics'.
 pub fn log(repo: &Repo, suite: &str, set: &str, ours: bool) -> PathBuf {
+    let suite = suite.replace('/', "-");
     repo.path(format!("target/conformance/{suite}-{set}{}.jsonl", if ours { "" } else { ".other-runner" }))
 }
 
 /// What is run: the commit, and whether something was changed since.
-fn origin(repo: &Repo) -> String {
+pub fn origin(repo: &Repo) -> String {
     let git = |args: &[&str]| repo::output(repo.command("git").args(args));
     match (git(&["rev-parse", "--short", "HEAD"]), git(&["status", "--porcelain"])) {
         (Ok(commit), Ok(changes)) if changes.is_empty() => format!("commit {}", commit.trim()),

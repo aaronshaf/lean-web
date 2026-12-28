@@ -5,12 +5,26 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
+use serde::{Deserialize, Serialize};
 
 use crate::judge::{Status, Verdict};
 use crate::runs::Mode;
 
 /// A run: a test and how it executes.
 pub type Key = (String, Mode);
+
+/// A run as the output names it.
+pub fn show_key((test, mode): &Key) -> String {
+    format!("{test}{}", show_modes(&[*mode]))
+}
+
+fn show_modes(modes: &[Mode]) -> String {
+    if modes == [Mode::Only] {
+        return String::new();
+    }
+    let names: Vec<&str> = modes.iter().map(|mode| mode.name()).collect();
+    format!(" [{}]", names.join(", "))
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Expectations {
@@ -23,7 +37,7 @@ pub struct Expectations {
 }
 
 /// Why a run is listed.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Cause {
     /// How the run ends. One that is listed and passes takes more steps than a landing waits for.
     pub status: Status,
@@ -152,10 +166,23 @@ impl Expectations {
             ensure!(self.directories.insert(directory.to_string(), entry).is_none(), "it is there twice");
             return Ok(());
         }
-        let (test, modes) = place.split_once(" [").context("no modes")?;
-        for name in modes.strip_suffix(']').context("no modes")?.split(", ") {
-            let mode = Mode::ALL.into_iter().find(|m| m.name() == name);
-            let key = (test.to_string(), mode.with_context(|| format!("`{name}` is no mode"))?);
+        // A suite of cases has no modes.
+        let (test, modes) = match place.split_once(" [") {
+            None => {
+                ensure!(!place.contains(char::is_whitespace), "no modes");
+                (place, vec![Mode::Only])
+            }
+            Some((test, modes)) => {
+                let names = modes.strip_suffix(']').context("no modes")?.split(", ");
+                let find = |name: &str| {
+                    let mode = Mode::ALL.into_iter().find(|mode| mode.name() == name);
+                    mode.with_context(|| format!("`{name}` is no mode"))
+                };
+                (test, names.map(find).collect::<Result<_>>()?)
+            }
+        };
+        for mode in modes {
+            let key = (test.to_string(), mode);
             ensure!(self.runs.insert(key, cause.clone()).is_none(), "the run is there twice");
         }
         Ok(())
@@ -170,7 +197,7 @@ impl Expectations {
              # a commit that adds runs says why in its message.\n#\n\
              # <status>: <why>\n\
              # <status> (<what explains it>): <why>\n\
-             #   <test> [<modes>]\n\
+             #   <test> [<modes>], or only the name of a case that has none\n\
              #   <directory>/ (<all its runs> runs)\n#\n\
              # What explains a run is a page of this repository, a requirement, or `after <version>` for a test\n\
              # of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the\n\
@@ -183,11 +210,11 @@ impl Expectations {
         }
         let mut runs = self.runs.iter().peekable();
         while let Some(((test, mode), cause)) = runs.next() {
-            let mut modes = vec![mode.name()];
+            let mut modes = vec![*mode];
             while let Some(((_, other), _)) = runs.next_if(|((t, _), c)| t == test && *c == cause) {
-                modes.push(other.name());
+                modes.push(*other);
             }
-            places.entry(cause).or_default().insert((test, format!(" [{}]", modes.join(", "))));
+            places.entry(cause).or_default().insert((test, show_modes(&modes)));
         }
         for (cause, places) in places {
             text.push_str(&format!("\n{cause}\n"));
@@ -263,7 +290,7 @@ impl Expectations {
         // A line outside of what runs at all is one that nobody looks at.
         let was_run = |path: &str| slices.iter().any(|slice| is_in(path, slice)) || !self.runs(path);
         let gone = self.runs.keys().filter(|key| was_run(&key.0) && !planned.contains(key));
-        comparison.gone.extend(gone.map(|(test, mode)| format!("{test} [{}]", mode.name())));
+        comparison.gone.extend(gone.map(show_key));
         let mut has: BTreeMap<&str, usize> = BTreeMap::new();
         for directory in planned.iter().flat_map(|(test, _)| around(test)) {
             *has.entry(directory).or_default() += 1;
@@ -426,7 +453,7 @@ skip: unsupported: BigInt
             "fail (x: y",
             "fail (): x",
             "run c",
-            "  a.js",
+            "  a.js strict",
             "  a.js [lax]",
             "  a/b/x.js [strict]",
             "  a/big/1.js [strict]",
@@ -440,6 +467,17 @@ skip: unsupported: BigInt
         assert!(Expectations::read(&format!("{TEXT}  d/ (2 runs)\n")).is_ok());
         let failing = Expectations::read(&format!("{TEXT}fail: x\n  d/ (2 runs)\n"));
         assert!(failing.unwrap_err().root_cause().to_string().contains("by its test"));
+    }
+
+    /// spec 004 FR5, spec 060 FR3: the cases of a sub-project have no modes, and are listed by their names alone.
+    #[test]
+    fn cases_have_no_modes() {
+        let text = "run sha2\n\nfail: another digest\n  sha2/long/1\n  sha2/long/2\n";
+        let read = Expectations::read(text).unwrap();
+        assert_eq!(read.of(&key("sha2/long/2", Mode::Only)).unwrap().why, "another digest");
+        assert!(read.print("crypto/cavp", "latest").ends_with(text));
+        assert_eq!(show_key(&key("sha2/long/1", Mode::Only)), "sha2/long/1");
+        assert_eq!(show_key(&key("a.js", Mode::Strict)), "a.js [strict]");
     }
 
     /// spec 004 FR4: a fail or a crash that is not listed is unexpected, and so is any other change of status

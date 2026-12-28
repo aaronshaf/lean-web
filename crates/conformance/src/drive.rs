@@ -1,31 +1,68 @@
-//! `cargo xtask conformance test262`: run the slices, judge every run, compare with what is expected
-//! and say how it went (spec 004 FR1, FR4, FR5).
+//! Running a suite: its runs, each judged, compared with what is expected, and how it all went (spec 004 FR1,
+//! FR4, FR5). What a suite is made of is its own: `test262` is one, and `cases` has those of the sub-projects.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, ensure};
+use serde::{Deserialize, Serialize};
 
 use crate::budget::Occasion;
-use crate::expectations::{Cause, Expectations, Key, is_in};
-use crate::judge::{Status, judge};
+use crate::expectations::{Cause, Expectations, Key, is_in, show_key};
+use crate::judge::{Status, Verdict};
 use crate::log::{Log, Logged, Ran};
-use crate::metadata::Metadata;
-use crate::runner::{Limits, Outcome, Program, Request, Worker};
-use crate::runs::{self, Mode, Skips};
+use crate::runner::{Limits, Program, Worker};
+
+/// What makes a suite.
+pub trait Runs: Sync {
+    /// What a run is besides its key.
+    type Run: Sync;
+
+    /// Its name on the command line.
+    fn name(&self) -> &str;
+
+    /// What it is about, for whoever reads the output.
+    fn about(&self) -> String;
+
+    /// The runs of these slices, and the tests in them that are not run, each with why.
+    fn plan(&self, slices: &[String]) -> Result<Plan<Self::Run>>;
+
+    /// Whether it has something in this slice.
+    fn has(&self, slice: &str) -> bool;
+
+    /// The slices that are all of it, when nobody has said yet which ones run.
+    fn whole(&self) -> Vec<String>;
+
+    /// The tests that are neither in one of these slices nor left out for a reason.
+    fn outside(&self, slices: &[String]) -> Result<Vec<String>>;
+
+    fn run(&self, worker: &mut Worker, run: &Self::Run, limits: &Limits) -> Result<Ended>;
+}
+
+/// What to run, in the order in which it is best run.
+pub struct Plan<R> {
+    pub runs: Vec<(Key, R)>,
+    pub skipped: BTreeMap<String, String>,
+}
+
+/// How a run ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ended {
+    pub verdict: Verdict,
+    /// The steps it took, when it answered.
+    pub steps: Option<u64>,
+    /// A limit ended it: with more of everything, it might say something else.
+    pub is_cut_short: bool,
+}
 
 pub struct Options {
-    /// The fetched suite: `external/test262/<version>`.
-    pub suite: PathBuf,
-    /// `tests/expectations/test262`: the skip list and the expectations of each version set.
+    /// The directory with the expectations of each version set: `tests/expectations/<suite>`.
     pub expectations: PathBuf,
     pub set: String,
-    /// The version set's edition of ECMA-262.
-    pub edition: String,
     pub runner: Program,
-    /// What to run, from `test/`; without any, what the expectations say runs.
+    /// What to run; without any, what the expectations say runs.
     pub slices: Vec<String>,
     /// Leave out the slices that the suite does not have or the expectations do not say run, instead of
     /// refusing them: another commit may not have them yet.
@@ -61,7 +98,7 @@ pub struct Long {
 const FEW: usize = 10;
 
 /// How a suite went.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Summary {
     /// Runs that do not pass, or not in time, and are not expected not to: they fail the suite (spec 004 FR4).
     pub unexpected: usize,
@@ -73,7 +110,7 @@ pub struct Summary {
 }
 
 /// Runs that say the same.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reason {
     pub cause: Cause,
     pub runs: usize,
@@ -81,25 +118,10 @@ pub struct Reason {
     pub test: String,
 }
 
-/// A run of the plan: what to ask, and what its test says about itself.
-struct Planned {
-    key: Key,
-    metadata: Metadata,
-    request: Request,
-}
+/// A run of the plan.
+type Planned<S> = (Key, <S as Runs>::Run);
 
-pub fn run(options: &Options) -> Result<Summary> {
-    run_with(options, |limits| {
-        let mut worker = Worker::new(options.runner.clone(), limits);
-        move |request: &Request| worker.ask(request)
-    })
-}
-
-/// The same, with what answers the requests given by the caller: one `ask` per thread and limits.
-fn run_with<A>(options: &Options, asker: impl Fn(Limits) -> A + Sync) -> Result<Summary>
-where
-    A: FnMut(&Request) -> Result<Outcome>,
-{
+pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
     let is_landing = options.occasion == Occasion::Landing;
     let steps = options.long.map_or(options.limits.steps, |long| long.limits.steps);
     ensure!(!is_landing || !options.update, "the expectations are written with the cycle's budget");
@@ -111,25 +133,26 @@ where
     let last = options.last.then(|| last_log(options)).transpose()?;
     let slices = match &last {
         Some(last) => last.ran.slices.clone(),
-        None => slices(options, &expected)?,
+        None => slices(suite, options, &expected)?,
     };
     if slices.is_empty() {
-        println!("test262: nothing of what was asked for runs here");
+        println!("{}: nothing of what was asked for runs here", suite.name());
         return Ok(Summary::default());
     }
-    let (mut planned, skipped) = plan(options, &slices)?;
-    let keys: BTreeSet<Key> = planned.iter().map(|run| run.key.clone()).collect();
-    let is_slow = |run: &Planned| expected.of(&run.key).is_some_and(Cause::is_slow);
+    let Plan { runs: mut planned, skipped } = suite.plan(&slices)?;
+    let keys: BTreeSet<Key> = planned.iter().map(|(key, _)| key.clone()).collect();
+    ensure!(keys.len() == planned.len(), "{} has two runs of one name", suite.name());
+    let is_slow = |run: &Planned<S>| expected.of(&run.0).is_some_and(Cause::is_slow);
     // Of some runs the end is known already. A landing does not wait for the long ones, and an update of everything
     // does not either; the cycle has them, and leaves out those that do not end in its budget either. What is asked
     // for by name runs.
     let is_everything = options.slices.is_empty();
-    planned.retain(|run| match expected.of(&run.key) {
+    planned.retain(|(key, _)| match expected.of(key) {
         Some(cause) if is_landing || (is_everything && options.update) => !cause.is_slow(),
         Some(cause) if is_everything => cause.status != Status::Timeout,
         _ => true,
     });
-    let (slow, others): (Vec<&Planned>, Vec<&Planned>) = planned.iter().partition(|run| is_slow(run));
+    let (slow, others): (Vec<&Planned<S>>, Vec<&Planned<S>>) = planned.iter().partition(|run| is_slow(run));
     let started = Instant::now();
     let log = match last {
         Some(last) => last,
@@ -140,7 +163,7 @@ where
                 steps,
                 left: keys.len() - planned.len(),
             };
-            let log = Log { ran, runs: execute(options, &slow, &others, asker)? };
+            let log = Log { ran, runs: execute(suite, options, &slow, &others)? };
             log.write(&options.log)?;
             log
         }
@@ -157,9 +180,10 @@ where
         .collect();
 
     println!(
-        "test262 with the version set `{}` ({}): {} runs {}",
+        "{} with the version set `{}` ({}): {} runs {}",
+        suite.name(),
         options.set,
-        options.edition,
+        suite.about(),
         results.len(),
         match options.last {
             true => format!("of the last time, on {}", log.ran.origin),
@@ -203,21 +227,22 @@ where
         counts: count(results.values().map(|run| run.status)),
         reasons: reasons(comparison.unexpected.iter().filter_map(|key| Some((key, listed(key)?)))),
     };
-    let name = |key: &Key| format!("{} [{}]", key.0, key.1.name());
     if options.update {
         ensure!(log.ran.steps == steps, "the last run was not with the cycle's budget");
         let every: Vec<String> = expected.slices.iter().chain(&slices).cloned().collect();
-        let all = plan(options, &every)?.0.into_iter().map(|run| run.key).collect();
+        let all = suite.plan(&every)?.runs.into_iter().map(|(key, _)| key).collect();
         let lost = expected.update(&slices, &all, &now);
-        std::fs::write(&file, expected.print("test262", &options.set))
+        std::fs::create_dir_all(&options.expectations)
+            .context("creating the directory of the expectations")?;
+        std::fs::write(&file, expected.print(suite.name(), &options.set))
             .with_context(|| format!("writing {}", file.display()))?;
         println!("wrote {}", file.display());
-        list("lost their explanation, because they go wrong in another way", lost.iter().map(name));
+        list("lost their explanation, because they go wrong in another way", lost.iter().map(show_key));
         return Ok(Summary { unexpected: 0, stale: 0, ..summary });
     }
     let result = |key: &Key| match listed(key) {
-        Some(cause) => format!("{} {}: {}", cause.word(), name(key), cause.why),
-        None => format!("pass {}", name(key)),
+        Some(cause) => format!("{} {}: {}", cause.word(), show_key(key), cause.why),
+        None => format!("pass {}", show_key(key)),
     };
     if results.len() <= FEW {
         list("results", results.keys().map(result));
@@ -228,7 +253,7 @@ where
         }
     }
     list("not expected", comparison.unexpected.iter().map(result));
-    list(&format!("pass now, and are still in {}", file.display()), comparison.passing.iter().map(name));
+    list(&format!("pass now, and are still in {}", file.display()), comparison.passing.iter().map(show_key));
     list(&format!("are in {} and not in the suite", file.display()), comparison.gone.into_iter());
     println!("every run: {}", options.log.display());
     Ok(summary)
@@ -242,92 +267,41 @@ fn last_log(options: &Options) -> Result<Log> {
 }
 
 /// What to run.
-fn slices(options: &Options, expected: &Expectations) -> Result<Vec<String>> {
+fn slices<S: Runs>(suite: &S, options: &Options, expected: &Expectations) -> Result<Vec<String>> {
     if options.slices.is_empty() {
-        let slices: Vec<String> = expected.slices.iter().cloned().collect();
-        ensure!(!slices.is_empty(), "the expectations of `{}` name no slice to run", options.set);
-        everything_has_a_place(options, &slices)?;
+        let mut slices: Vec<String> = expected.slices.iter().cloned().collect();
+        if slices.is_empty() && options.update {
+            slices = suite.whole();
+        }
+        ensure!(
+            !slices.is_empty(),
+            "the expectations of `{}` name no slice to run: `--update` writes them from a first run",
+            options.set
+        );
+        // Every test is in a slice that runs, or left out for a reason (spec 004 FR1).
+        if let [first, more @ ..] = &suite.outside(&slices)?[..] {
+            anyhow::bail!(
+                "{first} and {} other tests do not run, and are not on the skip list either",
+                more.len()
+            );
+        }
         return Ok(slices);
     }
     let mut slices: Vec<String> =
         options.slices.iter().map(|slice| slice.trim_end_matches('/').to_string()).collect();
     if options.if_present {
-        slices.retain(|slice| expected.runs(slice) && options.suite.join("test").join(slice).exists());
+        slices.retain(|slice| expected.runs(slice) && suite.has(slice));
     }
     Ok(slices)
-}
-
-/// Every test is in a slice that runs, or in a directory that the skip list names with its reason (FR1).
-fn everything_has_a_place(options: &Options, slices: &[String]) -> Result<()> {
-    let skips = skips(options)?;
-    let tests = runs::tests(&options.suite, "")?;
-    let is_run = |test: &str| slices.iter().any(|slice| is_in(test, slice));
-    let mut nowhere = tests.iter().filter(|test| !is_run(test) && skips.directory(test).is_none());
-    if let Some(first) = nowhere.next() {
-        let more = nowhere.count();
-        anyhow::bail!("{first} and {more} other tests do not run, and are not on the skip list either");
-    }
-    Ok(())
-}
-
-fn skips(options: &Options) -> Result<Skips> {
-    Skips::read(&read(&options.expectations.join("skip.toml"))?, &read(&options.suite.join("features.txt"))?)
-}
-
-fn read(path: &Path) -> Result<String> {
-    std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
-}
-
-/// Read every test of the slices: the runs it asks for, or why it is not run.
-fn plan(options: &Options, slices: &[String]) -> Result<(Vec<Planned>, BTreeMap<String, String>)> {
-    let skips = skips(options)?;
-    let harness = options.suite.join("harness");
-    let text = |path: &Path| path.to_str().map(str::to_string).context("a path is not UTF-8");
-    let mut planned = Vec::new();
-    let mut skipped = BTreeMap::new();
-    for slice in slices {
-        for test in runs::tests(&options.suite, slice)? {
-            let path = options.suite.join("test").join(&test);
-            let source = std::fs::read(&path).with_context(|| format!("reading {test}"))?;
-            let metadata =
-                Metadata::read(&String::from_utf8_lossy(&source)).with_context(|| format!("in {test}"))?;
-            if let Some(why) =
-                skips.reason(&test, &metadata, &options.edition).with_context(|| format!("in {test}"))?
-            {
-                skipped.insert(test, why);
-                continue;
-            }
-            let preludes: Vec<PathBuf> = runs::preludes(&metadata).iter().map(|f| harness.join(f)).collect();
-            for file in &preludes {
-                ensure!(file.is_file(), "{test} includes {}, which is not there", file.display());
-            }
-            let preludes: Vec<String> = preludes.iter().map(|p| text(p)).collect::<Result<_>>()?;
-            for mode in runs::modes(&metadata) {
-                let asked = if mode == Mode::Raw { Mode::NonStrict } else { mode };
-                let request = Request {
-                    test: text(&path)?,
-                    mode: asked.name(),
-                    preludes: preludes.clone(),
-                    steps: options.limits.steps,
-                };
-                planned.push(Planned { key: (test.clone(), mode), metadata: metadata.clone(), request });
-            }
-        }
-    }
-    // Overlapping slices name a test twice. Runs with the same harness files follow each other, so
-    // that a runner prepares them once.
-    planned.sort_by(|a, b| (&a.request.preludes, &a.key).cmp(&(&b.request.preludes, &b.key)));
-    planned.dedup_by(|a, b| a.key == b.key);
-    Ok((planned, skipped))
 }
 
 /// How often a suite says how far it is.
 const EVERY: Duration = Duration::from_secs(30);
 
 /// What is left to run.
-struct Queue<'a> {
-    slow: VecDeque<&'a Planned>,
-    others: std::slice::Iter<'a, &'a Planned>,
+struct Queue<'a, R> {
+    slow: VecDeque<&'a (Key, R)>,
+    others: std::slice::Iter<'a, &'a (Key, R)>,
 }
 
 /// The results so far.
@@ -339,15 +313,12 @@ struct Done {
 /// Run everything, on several runners at once: `slow` is known to need more than `others`, and starts first,
 /// so that nothing waits for one that started last. What turns out to need more joins it, and starts again.
 /// The results are in the order of the runs.
-fn execute<A>(
+fn execute<S: Runs>(
+    suite: &S,
     options: &Options,
-    slow: &[&Planned],
-    others: &[&Planned],
-    asker: impl Fn(Limits) -> A + Sync,
-) -> Result<Vec<Logged>>
-where
-    A: FnMut(&Request) -> Result<Outcome>,
-{
+    slow: &[&Planned<S>],
+    others: &[&Planned<S>],
+) -> Result<Vec<Logged>> {
     let started = Instant::now();
     let total = slow.len() + others.len();
     let queue = Mutex::new(Queue { slow: slow.iter().copied().collect(), others: others.iter() });
@@ -360,28 +331,30 @@ where
         slow.map(|run| (run, true)).or_else(|| queue.others.next().map(|run| (*run, false)))
     };
     let work = |takes_slow: bool| -> Result<()> {
-        let (mut ask, mut ask_slow) = (asker(options.limits), asker(long.limits));
-        while let Some((run, is_slow)) = next(takes_slow) {
+        let new = |limits| Worker::new(options.runner.clone(), limits);
+        let (mut worker, mut slow_worker) = (new(options.limits), new(long.limits));
+        while let Some((planned, is_slow)) = next(takes_slow) {
+            let (key, run) = planned;
             let started_run = Instant::now();
-            let outcome = match is_slow {
-                true => ask_slow(&Request { steps: long.limits.steps, ..run.request.clone() })?,
-                false => ask(&run.request)?,
+            let (worker, limits) = match is_slow {
+                true => (&mut slow_worker, &long.limits),
+                false => (&mut worker, &options.limits),
             };
-            if !is_slow && options.long.is_some() && outcome.is_cut_short() {
-                queue.lock().expect("no thread panicked").slow.push_back(run);
+            let Ended { verdict, steps, is_cut_short } = suite.run(worker, run, limits)?;
+            if !is_slow && options.long.is_some() && is_cut_short {
+                queue.lock().expect("no thread panicked").slow.push_back(planned);
                 continue;
             }
-            let verdict = judge(&run.metadata, &outcome);
             let logged = Logged {
-                test: run.key.0.clone(),
-                mode: run.key.1,
+                test: key.0.clone(),
+                mode: key.1,
                 status: verdict.status,
                 why: verdict.why,
-                steps: if let Outcome::Answer(answer) = &outcome { Some(answer.steps) } else { None },
+                steps,
                 seconds: (started_run.elapsed().as_secs_f64() * 1000.0).round() / 1000.0,
             };
             let mut done = done.lock().expect("no thread panicked");
-            done.runs.insert(run.key.clone(), logged);
+            done.runs.insert(key.clone(), logged);
             if done.said.elapsed() >= EVERY {
                 done.said = Instant::now();
                 println!("  {} of {total} runs after {} s", done.runs.len(), started.elapsed().as_secs());
@@ -451,11 +424,54 @@ fn list(title: &str, lines: impl ExactSizeIterator<Item = String>) {
 mod tests {
     use super::*;
     use crate::judge::Verdict;
-    use crate::runner::{Answer, Completion, Thrown};
+    use crate::runner::{Answer, Completion, Outcome, Request, Thrown};
+    use crate::runs::Mode;
+    use crate::test262::{self, Test262};
+
+    /// test262 with something else for the Lean runner.
+    struct Fake<'a, F> {
+        suite: &'a Test262,
+        answer: F,
+    }
+
+    impl<F: Fn(&Limits, &Request) -> Outcome + Sync> Runs for Fake<'_, F> {
+        type Run = test262::Run;
+
+        fn name(&self) -> &str {
+            self.suite.name()
+        }
+
+        fn about(&self) -> String {
+            self.suite.about()
+        }
+
+        fn plan(&self, slices: &[String]) -> Result<Plan<test262::Run>> {
+            self.suite.plan(slices)
+        }
+
+        fn has(&self, slice: &str) -> bool {
+            self.suite.has(slice)
+        }
+
+        fn whole(&self) -> Vec<String> {
+            // One that is not there yet has to be named.
+            assert!(self.suite.whole().is_empty());
+            Vec::new()
+        }
+
+        fn outside(&self, slices: &[String]) -> Result<Vec<String>> {
+            self.suite.outside(slices)
+        }
+
+        fn run(&self, _: &mut Worker, run: &test262::Run, limits: &Limits) -> Result<Ended> {
+            Ok(test262::ended(run, &(self.answer)(limits, &run.request)))
+        }
+    }
 
     /// A suite of a few tests in a directory of its own, removed at the end.
     struct Demo {
         root: PathBuf,
+        suite: Test262,
         options: Options,
     }
 
@@ -481,11 +497,14 @@ mod tests {
                 "expectations/skip.toml",
                 "[directories]\nother = \"of another standard\"\n[features]\n[editions]\n",
             );
-            let options = Options {
+            let suite = Test262 {
                 suite: root.join("suite"),
+                skips: root.join("expectations/skip.toml"),
+                edition: "es2026".into(),
+            };
+            let options = Options {
                 expectations: root.join("expectations"),
                 set: "latest".into(),
-                edition: "es2026".into(),
                 runner: Program { path: "none".into(), args: vec![] },
                 slices: vec!["a".into()],
                 if_present: false,
@@ -499,16 +518,15 @@ mod tests {
                 log: root.join("log/latest.jsonl"),
                 origin: "a commit".into(),
             };
-            Demo { root, options }
+            Demo { root, suite, options }
         }
 
         /// Run it with answers that the tests' names give, each after the steps it needs.
         fn run(&self) -> Summary {
-            let answer = |limits: Limits, request: &Request| {
+            let answer = |limits: &Limits, request: &Request| {
                 assert_eq!((request.mode, request.preludes.len()), ("strict", 2));
-                assert_eq!(request.steps, limits.steps);
                 let ended = |completion, message: &str, steps: u64| {
-                    let is_enough = steps <= request.steps;
+                    let is_enough = steps <= limits.steps;
                     let error = Thrown { name: "Test262Error".into(), message: message.into() };
                     Outcome::Answer(Answer {
                         completion: if is_enough { completion } else { Completion::OutOfSteps },
@@ -516,10 +534,10 @@ mod tests {
                         error: (is_enough && completion != Completion::Normal).then_some(error),
                         printed: vec![],
                         async_: None,
-                        steps: steps.min(request.steps),
+                        steps: steps.min(limits.steps),
                     })
                 };
-                Ok(match request.test.rsplit('/').next().unwrap() {
+                match request.test.rsplit('/').next().unwrap() {
                     "good.js" => ended(Completion::Normal, "", 5),
                     "long.js" => ended(Completion::Normal, "", 6),
                     "wrong.js" => ended(Completion::Throw, "1 is not 2", 3),
@@ -527,14 +545,19 @@ mod tests {
                     "todo.js" => ended(Completion::Unsupported, "classes", 3),
                     "stuck.js" => Outcome::Broken("it ended".into()),
                     other => panic!("{other} was run"),
-                })
+                }
             };
-            run_with(&self.options, |limits| move |request: &Request| answer(limits, request)).unwrap()
+            drive(&Fake { suite: &self.suite, answer }, &self.options).unwrap()
+        }
+
+        /// The same, with nothing to run.
+        fn read(&self) -> Result<Summary> {
+            let answer = |_: &Limits, request: &Request| panic!("{} was run", request.test);
+            drive(&Fake { suite: &self.suite, answer }, &self.options)
         }
 
         fn refused(&self) -> String {
-            let ran = run_with(&self.options, |_| |request: &Request| panic!("{} was run", request.test));
-            format!("{:#}", ran.unwrap_err())
+            format!("{:#}", self.read().unwrap_err())
         }
 
         fn expect(&self, text: &str) {
@@ -560,7 +583,7 @@ mod tests {
     #[test]
     fn long_runs_do_not_go_all_at_once() {
         let mut demo = Demo::new("memory");
-        let suite = demo.options.suite.join("test/a");
+        let suite = demo.suite.suite.join("test/a");
         std::fs::remove_dir_all(&suite).unwrap();
         std::fs::create_dir_all(&suite).unwrap();
         for i in 0..24 {
@@ -575,33 +598,30 @@ mod tests {
             demo.expect(&format!("run a\nlong: known\n{lines}"));
             // How many long runs go, and the most that did.
             let going = Mutex::new((0, 0));
-            let asker = |limits: Limits| {
-                let going = &going;
-                move |request: &Request| {
-                    let is_long = request.test.contains("long");
-                    let has_more = limits.steps == CYCLE.steps;
-                    assert!(is_long || !has_more, "{} got more than it needs", request.test);
-                    if has_more {
-                        let mut going = going.lock().unwrap();
-                        going.0 += 1;
-                        going.1 = going.0.max(going.1);
-                    }
-                    std::thread::sleep(Duration::from_millis(2));
-                    if has_more {
-                        going.lock().unwrap().0 -= 1;
-                    }
-                    let is_enough = has_more || !is_long;
-                    Ok(Outcome::Answer(Answer {
-                        completion: if is_enough { Completion::Normal } else { Completion::OutOfSteps },
-                        in_: None,
-                        error: None,
-                        printed: vec![],
-                        async_: None,
-                        steps: if is_long { 8 } else { 3 },
-                    }))
+            let answer = |limits: &Limits, request: &Request| {
+                let is_long = request.test.contains("long");
+                let has_more = limits.steps == CYCLE.steps;
+                assert!(is_long || !has_more, "{} got more than it needs", request.test);
+                if has_more {
+                    let mut going = going.lock().unwrap();
+                    going.0 += 1;
+                    going.1 = going.0.max(going.1);
                 }
+                std::thread::sleep(Duration::from_millis(2));
+                if has_more {
+                    going.lock().unwrap().0 -= 1;
+                }
+                let is_enough = has_more || !is_long;
+                Outcome::Answer(Answer {
+                    completion: if is_enough { Completion::Normal } else { Completion::OutOfSteps },
+                    in_: None,
+                    error: None,
+                    printed: vec![],
+                    async_: None,
+                    steps: if is_long { 8 } else { 3 },
+                })
             };
-            let summary = run_with(&demo.options, asker).unwrap();
+            let summary = drive(&Fake { suite: &demo.suite, answer }, &demo.options).unwrap();
             assert_eq!(show_counts(&summary.counts), "24 runs: 24 pass");
             assert_eq!((summary.unexpected, summary.stale), (not_listed, 0));
             let most = going.into_inner().unwrap().1;
@@ -716,8 +736,8 @@ mod tests {
         demo.options.slices.clear();
         demo.expect(EXPECTED);
         assert_eq!(demo.run().unexpected, 0);
-        std::fs::create_dir_all(demo.options.suite.join("test/new/in")).unwrap();
-        std::fs::write(demo.options.suite.join("test/new/in/y.js"), "/*---\n---*/").unwrap();
+        std::fs::create_dir_all(demo.suite.suite.join("test/new/in")).unwrap();
+        std::fs::write(demo.suite.suite.join("test/new/in/y.js"), "/*---\n---*/").unwrap();
         assert!(demo.refused().contains("new/in/y.js and 0 other tests do not run"), "{}", demo.refused());
         demo.options.slices = vec!["a".into()];
         assert_eq!(demo.run().unexpected, 0);
@@ -748,10 +768,9 @@ mod tests {
         let summary = demo.run();
         assert_eq!((summary.unexpected, summary.stale), (1, 1));
         demo.options.last = true;
-        let nothing = |_| |request: &Request| panic!("{} was run", request.test);
-        assert_eq!(run_with(&demo.options, nothing).unwrap(), summary);
+        assert_eq!(demo.read().unwrap(), summary);
         demo.options.update = true;
-        run_with(&demo.options, nothing).unwrap();
+        demo.read().unwrap();
         let again = std::fs::read_to_string(demo.options.expectations.join("latest.txt")).unwrap();
         assert_eq!(again, written);
 
@@ -759,7 +778,7 @@ mod tests {
         demo.options.long = Some(Long { limits: Limits { steps: 10, ..CYCLE }, jobs: 1 });
         assert!(demo.refused().contains("not with the cycle's budget"));
         demo.options.long = Some(Long { limits: CYCLE, jobs: 1 });
-        std::fs::remove_file(demo.options.suite.join("test/a/good.js")).unwrap();
+        std::fs::remove_file(demo.suite.suite.join("test/a/good.js")).unwrap();
         assert!(demo.refused().contains("other runs than the suite"));
         demo.options.occasion = Occasion::Landing;
         assert!(demo.refused().contains("the cycle's budget"));

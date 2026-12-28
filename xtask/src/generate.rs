@@ -2,45 +2,72 @@
 //! FR8). Each generator is a crate of its own with one program; this runs them all, and keeps the
 //! `Gen/` directories to what they write.
 
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
+use crate::tree::Tree;
 use crate::{layout, modules};
 
 /// A crate whose program writes generated Lean. `<package> gen` writes it, and `<package> gen --check`
 /// checks it; both exit with 0 when all is well, 1 when something is wrong, and 2 when they could not
 /// run.
 struct Generator {
-    package: &'static str,
+    package: String,
     /// The directory it writes, which nothing else writes.
-    writes: &'static str,
+    writes: String,
     /// Whether it transcribes a standard: `<package> gen --coverage` lists the standard's clauses, and
     /// which are transcribed.
     transcribes: bool,
 }
 
-const GENERATORS: &[Generator] = &[
-    Generator { package: "unicode", writes: "lean/EcmaEngine/Gen/Unicode/", transcribes: false },
-    Generator { package: "notation", writes: "lean/Ecma/Gen/", transcribes: true },
-];
+/// The main project's.
+const GENERATORS: &[(&str, &str, bool)] =
+    &[("unicode", "lean/EcmaEngine/Gen/Unicode/", false), ("notation", "lean/Ecma/Gen/", true)];
+
+/// Every generator: those of the sub-projects are the crates that say so in their `Cargo.toml`.
+fn generators(tree: &Tree) -> Result<Vec<Generator>> {
+    let of_main = GENERATORS.iter().map(|&(package, writes, transcribes)| Generator {
+        package: package.to_string(),
+        writes: writes.to_string(),
+        transcribes,
+    });
+    let of_crate = |own: layout::Crate| {
+        let layout::Generates { writes, transcribes } = own.metadata.generates?;
+        let writes = format!("{}{writes}", layout::folder(own.sub_project));
+        Some(Generator { package: own.name, writes, transcribes })
+    };
+    let all: Vec<Generator> = of_main.chain(layout::crates(tree)?.into_iter().filter_map(of_crate)).collect();
+    for Generator { package, writes, .. } in &all {
+        ensure!(
+            is_generated(writes) && writes.ends_with('/'),
+            "{package} writes {writes}, which is no `Gen/`"
+        );
+        let mut others = all.iter().filter(|other| other.package != *package);
+        if let Some(other) = others.find(|other| other.writes.starts_with(writes)) {
+            bail!("{package} and {} write to one place", other.package);
+        }
+    }
+    Ok(all)
+}
 
 /// The programs that generate Lean: each package, and where its `main.rs` is, in `crates/` or in that of a
 /// sub-project.
 #[cfg(test)]
-pub fn sources(tree: &crate::tree::Tree) -> Vec<(&'static str, String)> {
-    let find = |package: &'static str| {
+pub fn sources(tree: &Tree) -> Vec<(String, String)> {
+    let find = |package: String| {
         let main = format!("{package}/src/main.rs");
         let path = layout::under(tree, "crates/").find(|(_, inside)| *inside == main);
-        (package, path.unwrap_or_else(|| panic!("no program {package}")).0.to_string())
+        let path = path.unwrap_or_else(|| panic!("no program {package}")).0.to_string();
+        (package, path)
     };
-    GENERATORS.iter().map(|generator| find(generator.package)).collect()
+    generators(tree).unwrap().into_iter().map(|generator| find(generator.package)).collect()
 }
 
 pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
     let mut good = if args.flag("check") { check(repo)? } else { write(repo)? } == Verdict::Pass;
     if args.flag("coverage") {
-        for generator in GENERATORS.iter().filter(|g| g.transcribes) {
+        for generator in generators(&Tree::load(repo)?)?.iter().filter(|g| g.transcribes) {
             good &= run(repo, generator, &["gen", "--coverage"])? == Verdict::Pass;
         }
     }
@@ -50,13 +77,14 @@ pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
 /// Write everything, and remove what no generator writes: git ignores generated files, so those of
 /// another branch stay behind when the branch changes, and Lake would build them.
 pub fn write(repo: &Repo) -> Result<Verdict> {
-    for generator in GENERATORS {
+    let generators = generators(&Tree::load(repo)?)?;
+    for generator in &generators {
         if run(repo, generator, &["gen"])? == Verdict::Fail {
             return Ok(Verdict::Fail);
         }
     }
     let modules = modules::load(repo)?;
-    for path in modules.iter().map(|m| m.path.as_str()).filter(|path| is_left_over(path)) {
+    for path in modules.iter().map(|m| m.path.as_str()).filter(|path| is_left_over(path, &generators)) {
         std::fs::remove_file(repo.path(path)).with_context(|| format!("removing {path}"))?;
         println!("{path}: removed, since no generator writes it");
     }
@@ -70,12 +98,13 @@ pub fn check(repo: &Repo) -> Result<Verdict> {
         return Ok(Verdict::Fail);
     }
     let mut wrong = Vec::new();
-    for generator in GENERATORS {
+    let generators = generators(&Tree::load(repo)?)?;
+    for generator in &generators {
         if run(repo, generator, &["gen", "--check"])? == Verdict::Fail {
-            wrong.push(generator.package);
+            wrong.push(generator.package.as_str());
         }
     }
-    let all: Vec<&str> = GENERATORS.iter().map(|g| g.package).collect();
+    let all: Vec<&str> = generators.iter().map(|g| g.package.as_str()).collect();
     println!("gen: {} checked", all.join(", "));
     if !wrong.is_empty() {
         println!("gen: WRONG: {}", wrong.join(", "));
@@ -88,12 +117,12 @@ pub fn is_generated(path: &str) -> bool {
     layout::inside(path, "lean/").is_some_and(|inside| inside.contains("/Gen/"))
 }
 
-fn is_left_over(path: &str) -> bool {
-    is_generated(path) && !GENERATORS.iter().any(|generator| path.starts_with(generator.writes))
+fn is_left_over(path: &str, generators: &[Generator]) -> bool {
+    is_generated(path) && !generators.iter().any(|generator| path.starts_with(&generator.writes))
 }
 
 fn run(repo: &Repo, generator: &Generator, args: &[&str]) -> Result<Verdict> {
-    let package = generator.package;
+    let package = generator.package.as_str();
     let mut command = repo::cargo(repo);
     command.args(["run", "--quiet", "--release", "--package", package, "--"]).args(args);
     let status = command.status().context("running cargo")?;
@@ -116,9 +145,8 @@ mod tests {
     #[test]
     fn generators_exist_and_write_ignored_files() {
         let repo = Repo::find().unwrap();
-        let sources = sources(&crate::tree::Tree::load(&repo).unwrap());
-        for (Generator { package, writes, .. }, (_, source)) in GENERATORS.iter().zip(sources) {
-            assert!(is_generated(writes) && writes.ends_with('/'), "{package} writes {writes}");
+        let tree = Tree::load(&repo).unwrap();
+        for (Generator { writes, .. }, (_, source)) in generators(&tree).unwrap().iter().zip(sources(&tree)) {
             assert!(writes.starts_with(layout::part(&source).0), "{source} writes {writes}");
             let ignored = repo::run(repo.command("git").args(["check-ignore", "--quiet", writes])).unwrap();
             assert!(ignored, "git does not ignore {writes}");
@@ -138,7 +166,30 @@ mod tests {
             ("lean/EcmaEngine/Generic/A.lean", false),
             ("subprojects/net/lean/Net/Gen/A.lean", true),
         ] {
-            assert_eq!(is_left_over(path), expected, "{path}");
+            assert_eq!(is_left_over(path, &generators(&Tree::default()).unwrap()), expected, "{path}");
         }
+    }
+
+    /// spec 060 FR3, spec 003 FR8: a crate of a sub-project is a generator when it says so, and writes in a `Gen/`
+    /// of its folder that nobody else writes.
+    #[test]
+    fn a_crate_says_that_it_generates() {
+        let manifest = |name: &str, writes: &str| {
+            format!("[package]\nname = \"{name}\"\n[package.metadata.gen]\nwrites = \"{writes}\"\n")
+        };
+        let with = |writes: &str| {
+            let manifest = manifest("tables", writes);
+            let tree = Tree::of(&[("subprojects/net/crates/tables/Cargo.toml", &manifest)]);
+            generators(&tree).map(|all| all.last().unwrap().writes.clone())
+        };
+        assert_eq!(with("lean/Net/Gen/").unwrap(), "subprojects/net/lean/Net/Gen/");
+        assert!(with("lean/Net/Tables/").is_err() && with("lean/Net/Gen").is_err());
+        let (one, other) = (manifest("a", "lean/Net/Gen/"), manifest("b", "lean/Net/Gen/Dns/"));
+        let one = ("subprojects/net/crates/a/Cargo.toml", one.as_str());
+        let other = ("subprojects/net/crates/b/Cargo.toml", other.as_str());
+        assert!(generators(&Tree::of(&[one, other])).is_err());
+        let all = generators(&Tree::of(&[one])).unwrap();
+        assert!(!is_left_over("subprojects/net/lean/Net/Gen/A.lean", &all));
+        assert!(is_left_over("subprojects/fonts/lean/Fonts/Gen/A.lean", &all));
     }
 }

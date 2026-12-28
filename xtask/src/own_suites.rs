@@ -1,0 +1,257 @@
+//! The suites of the sub-projects (spec 060 FR3), `cargo xtask conformance <sub-project>/<suite>`. Each is in a crate
+//! of its sub-project, whose `Cargo.toml` says what this file needs to run it (`conformance::Suite`), so that a new
+//! suite changes nothing outside of its folder but the inputs and the executables that it adds.
+
+use std::collections::BTreeSet;
+
+use anyhow::{Context as _, Result, ensure};
+use conformance::{Occasion, Summary};
+use versions::Versions;
+
+use crate::cli::Verdict;
+use crate::layout::Crate;
+use crate::repo::{self, Repo};
+use crate::suites::Settings;
+use crate::tree::{Finding, Tree};
+use crate::{lake, layout, processes, suites};
+
+/// A suite of a sub-project.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnSuite {
+    /// `crypto/cavp`.
+    pub name: String,
+    /// The folder of its sub-project.
+    folder: String,
+    /// The crate that has it, and where that is.
+    package: String,
+    directory: String,
+    entry: layout::Suite,
+}
+
+/// Every suite of every sub-project, by name.
+pub fn all(tree: &Tree) -> Result<Vec<OwnSuite>> {
+    let mut found = Vec::new();
+    for Crate { sub_project, directory, name: package, metadata } in layout::crates(tree)? {
+        found.extend(metadata.suites.into_iter().map(|(suite, entry)| OwnSuite {
+            name: format!("{sub_project}/{suite}"),
+            folder: layout::folder(sub_project),
+            package: package.clone(),
+            directory: directory.clone(),
+            entry,
+        }));
+    }
+    found.sort_by(|a, b| a.name.cmp(&b.name));
+    ensure!(found.windows(2).all(|two| two[0].name != two[1].name), "two crates have a suite of one name");
+    Ok(found)
+}
+
+/// Whether a name looks like that of a suite of a sub-project.
+pub fn is_name(name: &str) -> bool {
+    name.split_once('/').is_some_and(|(sub_project, suite)| {
+        layout::is_sub_project(sub_project) && !suite.is_empty() && !suite.contains('/')
+    })
+}
+
+pub fn find(repo: &Repo, name: &str) -> Result<OwnSuite> {
+    let all = all(&Tree::load(repo)?)?;
+    let names: Vec<String> = all.iter().map(|suite| suite.name.clone()).collect();
+    let found = all.into_iter().find(|suite| suite.name == name);
+    found.with_context(|| match names.is_empty() {
+        true => format!("no suite `{name}`: no crate of a sub-project has one yet"),
+        false => format!("no suite `{name}`: there are {}", names.join(", ")),
+    })
+}
+
+/// Its executable is one of the lakefile, and what it reads is an input that says so: `fetch` brings what a command
+/// reads.
+pub fn check(tree: &Tree, versions: &Versions) -> Result<Vec<Finding>> {
+    let mut findings = Vec::new();
+    for suite in all(tree)? {
+        let manifest = format!("{}Cargo.toml", suite.directory);
+        let mut find = |message: String| findings.push(Finding::new(&manifest, 0, message));
+        if root(tree, &suite.entry.runner)?.is_none() {
+            find(format!("{}: lakefile.toml has no executable `{}`", suite.name, suite.entry.runner));
+        }
+        let line = format!("conformance {}", suite.name);
+        for input in &suite.entry.inputs {
+            match versions.inputs().find(|(name, _)| name == input) {
+                None => find(format!("{}: external.toml has no input `{input}`", suite.name)),
+                Some((_, known)) if !known.used_by.contains(&line) => {
+                    find(format!(
+                        "{}: `used-by` of {input} in external.toml does not say `{line}`",
+                        suite.name
+                    ));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    Ok(findings)
+}
+
+/// The module that an executable of the lakefile starts in.
+fn root(tree: &Tree, executable: &str) -> Result<Option<String>> {
+    let lakefile: toml::Table = tree.files.get("lakefile.toml").context("no lakefile.toml")?.parse()?;
+    let executables = lakefile.get("lean_exe").and_then(toml::Value::as_array).into_iter().flatten();
+    let text =
+        |table: &toml::Value, key: &str| table.get(key).and_then(toml::Value::as_str).map(str::to_string);
+    let mut found = executables.filter(|table| text(table, "name").as_deref() == Some(executable));
+    Ok(found.next().and_then(|table| text(table, "root")))
+}
+
+/// The suites that a landing runs: those whose executable the change reaches, and those of a changed crate, and of
+/// a sub-project whose `tests/` have changed; all of them when nothing says what the change reaches.
+pub fn of_plan(tree: &Tree, changed: &[String], reached: Option<&BTreeSet<String>>) -> Result<Vec<OwnSuite>> {
+    let Some(reached) = reached else { return all(tree) };
+    let mut found = Vec::new();
+    for suite in all(tree)? {
+        let is_own = |path: &String| {
+            path.starts_with(&suite.directory) || path.starts_with(&format!("{}tests/", suite.folder))
+        };
+        let root = root(tree, &suite.entry.runner)?;
+        if root.is_some_and(|root| reached.contains(&root)) || changed.iter().any(is_own) {
+            found.push(suite);
+        }
+    }
+    Ok(found)
+}
+
+impl OwnSuite {
+    /// What a landing runs of it.
+    pub fn landing(&self, repo: &Repo, set: &str) -> Result<Verdict> {
+        let settings = Settings {
+            slices: self.entry.landing.clone(),
+            occasion: Occasion::Landing,
+            ..Settings::own(repo, &self.name, set)
+        };
+        let summary = self.run(repo, set, settings)?;
+        Ok(Verdict::pass_if(summary.unexpected == 0 && summary.stale == 0))
+    }
+
+    /// Run slices of it, or all of it. What it reads is there, and its executable is built.
+    pub fn run(&self, repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
+        let layout::Suite { runner, inputs, seconds, megabytes, .. } = &self.entry;
+        let suite = self.name.split_once('/').map_or("", |(_, suite)| suite);
+        ensure!(settings.steps.is_none(), "{} has no steps: --seconds is what stops a case", self.name);
+        ensure!(lake::lake(repo, &["--quiet"], &[runner])? == Verdict::Pass, "{runner} does not build");
+        let versions = Versions::load(&repo.root)?;
+        let summary =
+            repo.path(format!("target/conformance/{}-{set}.summary.json", self.name.replace('/', "-")));
+        let mut command = repo::cargo(repo);
+        command.args(["run", "--quiet", "--package", &self.package, "--", suite]);
+        command.args(["--name", &self.name, "--set", set, "--origin", &suites::origin(repo)]);
+        command.arg("--expectations").arg(repo.path(format!("{}tests/expectations/{suite}", self.folder)));
+        command.arg("--own").arg(repo.path(format!("{}tests", self.folder)));
+        command.arg("--runner").arg(repo.path(".lake/build/bin").join(runner));
+        command.arg("--log").arg(&settings.log).arg("--summary").arg(&summary);
+        for input in inputs {
+            let directory = versions.set(set)?.directory(input)?;
+            command.arg("--input").arg(format!("{input}={}", directory.to_str().context("not UTF-8")?));
+        }
+        let seconds = settings.seconds.unwrap_or(*seconds).to_string();
+        let jobs = settings.jobs.min(processes::jobs(*megabytes)).to_string();
+        command.args(["--seconds", &seconds, "--megabytes", &megabytes.to_string(), "--jobs", &jobs]);
+        let flags = [
+            ("--landing", settings.occasion == Occasion::Landing && !settings.update),
+            ("--if-present", settings.if_present),
+            ("--last", settings.last),
+            ("--update", settings.update),
+        ];
+        command.args(flags.iter().filter(|(_, is_set)| *is_set).map(|(flag, _)| flag)).args(&settings.slices);
+        let _ = std::fs::remove_file(&summary);
+        std::fs::create_dir_all(repo.path("target/conformance")).context("creating target/conformance")?;
+        let status = command.status().context("running cargo")?;
+        ensure!(matches!(status.code(), Some(0 | 1)), "{} could not run ({status})", self.name);
+        let text =
+            std::fs::read_to_string(&summary).with_context(|| format!("reading {}", summary.display()))?;
+        serde_json::from_str(&text).with_context(|| format!("reading {}", summary.display()))
+    }
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+
+    /// Suites that some crates would have.
+    pub fn suites(named: &[(&str, &str)]) -> Vec<OwnSuite> {
+        let manifest = |suite: &str| {
+            format!("[package]\nname = \"{suite}\"\n[package.metadata.suites.{suite}]\nrunner = \"r\"\n")
+        };
+        let files: Vec<(String, String)> = named
+            .iter()
+            .map(|(of, suite)| (format!("subprojects/{of}/crates/{suite}/Cargo.toml"), manifest(suite)))
+            .collect();
+        let files: Vec<(&str, &str)> =
+            files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
+        all(&Tree::of(&files)).unwrap()
+    }
+
+    const LAKEFILE: &str = "[[lean_exe]]\nname = \"lean-web-crypto\"\nroot = \"Crypto.Run.Main\"\n";
+    const MANIFEST: &str = "[package]\nname = \"crypto-vectors\"\nversion.workspace = true\n\
+        [package.metadata.suites.cavp]\nrunner = \"lean-web-crypto\"\ninputs = [\"cavp\"]\nlanding = [\"sha2\"]\n\
+        [package.metadata.suites.x509]\nrunner = \"lean-web-x509\"\nseconds = 5\n";
+    const EXTERNAL: &str = "[cavp]\ntitle = \"x\"\nused-by = [\"conformance crypto/x509\"]\n\
+        latest = { fixed = \"it is of 2016\" }\n[cavp.versions.1]\nfiles = { \"a\" = \"https://x.org/a\" }\n\
+        hash = \"sha256:0000000000000000000000000000000000000000000000000000000000000000\"\nlicense = \"MIT\"\n";
+
+    fn tree() -> Tree {
+        Tree::of(&[
+            ("lakefile.toml", LAKEFILE),
+            ("subprojects/crypto/crates/crypto-vectors/Cargo.toml", MANIFEST),
+            ("subprojects/net/crates/dns/Cargo.toml", "[package]\nname = \"dns\"\n"),
+        ])
+    }
+
+    /// spec 060 FR3: a suite is what a crate of a sub-project says it is, and nothing else has to know it.
+    #[test]
+    fn own_suites_are_found() {
+        let suites = all(&tree()).unwrap();
+        let names: Vec<&str> = suites.iter().map(|suite| suite.name.as_str()).collect();
+        assert_eq!(names, ["crypto/cavp", "crypto/x509"]);
+        assert!(names.iter().all(|name| is_name(name)));
+        assert!(
+            !is_name("crypto") && !is_name("wpt/dom") && !is_name("crypto/cavp/sha2") && !is_name("crypto/")
+        );
+        assert_eq!((suites[0].entry.seconds, suites[1].entry.seconds), (60, 5));
+        let wrong = MANIFEST.replace("landing", "landings");
+        assert!(all(&Tree::of(&[("subprojects/crypto/crates/a/Cargo.toml", &wrong)])).is_err());
+    }
+
+    /// spec 060 FR3, spec 004 FR10: a landing runs the suites that a change reaches: by the executable's modules, by
+    /// the crate, by the cases and expectations of the sub-project.
+    #[test]
+    fn a_change_runs_the_suites_it_reaches() {
+        let of = |changed: &str, reached: &str| -> Vec<String> {
+            let reached = BTreeSet::from([reached.to_string()]);
+            let found = of_plan(&tree(), &[changed.to_string()], Some(&reached)).unwrap();
+            found.into_iter().map(|suite| suite.name).collect()
+        };
+        assert_eq!(of("subprojects/crypto/lean/Crypto/Sha2.lean", "Crypto.Run.Main"), ["crypto/cavp"]);
+        assert!(of("subprojects/crypto/lean/Crypto/Rsa.lean", "Crypto.Rsa").is_empty());
+        for changed in ["crates/crypto-vectors/src/main.rs", "tests/expectations/cavp/latest.txt"] {
+            let changed = format!("subprojects/crypto/{changed}");
+            assert_eq!(of(&changed, "Crypto.Rsa"), ["crypto/cavp", "crypto/x509"], "{changed}");
+        }
+        assert!(of("subprojects/net/tests/a.txt", "Net.Dns").is_empty());
+        assert_eq!(of_plan(&tree(), &[], None).unwrap().len(), 2);
+    }
+
+    /// spec 060 FR3, spec 003 FR7: what a suite names has to be there, and an input says who reads it.
+    #[test]
+    fn what_a_suite_names_is_there() {
+        let versions = |external: &str| {
+            Versions::parse(std::path::Path::new("/"), external, "[latest]\ncavp = \"1\"\n").unwrap()
+        };
+        let messages = |external: &str| -> Vec<String> {
+            check(&tree(), &versions(external)).unwrap().into_iter().map(|finding| finding.message).collect()
+        };
+        assert_eq!(
+            messages(EXTERNAL),
+            [
+                "crypto/cavp: `used-by` of cavp in external.toml does not say `conformance crypto/cavp`",
+                "crypto/x509: lakefile.toml has no executable `lean-web-x509`",
+            ]
+        );
+        assert_eq!(messages(&EXTERNAL.replace("crypto/x509", "crypto/cavp")).len(), 1);
+    }
+}

@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use crate::own_suites;
 use crate::repo::Repo;
 
 /// A requirement of a spec: `Req(3, 6)` is spec 003 FR6.
@@ -176,6 +177,8 @@ fn parse_args(command: &Command, argv: &[String]) -> Result<Args, String> {
     if let Some(first) = args.positional.first()
         && !positional.2.is_empty()
         && !positional.2.contains(&first.as_str())
+        // The suites of the sub-projects are in no list here: their crates say which there are.
+        && !(command.name == "conformance" && own_suites::is_name(first))
     {
         return Err(format!("`{first}` is not one of {}", positional.2.join(", ")));
     }

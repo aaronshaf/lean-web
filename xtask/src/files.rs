@@ -9,6 +9,7 @@ use crate::citations;
 use crate::cli::{Args, Verdict};
 use crate::generate;
 use crate::layout;
+use crate::own_suites;
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
 
@@ -32,6 +33,7 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     let names = versions.inputs().flat_map(|(_, input)| input.versions.keys().map(String::as_str)).collect();
     let mut findings = check(tree);
     findings.extend(layout::check(tree));
+    findings.extend(own_suites::check(tree, &versions)?);
     findings.extend(check_links(tree));
     findings.extend(check_spec_data(tree).0);
     findings.extend(check_versions(tree, &names));

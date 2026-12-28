@@ -40,7 +40,34 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
 
 - The commands that look at the whole repository find what is in the folders: `spec-check`, `files`, `deps`, `gen`, `spec-data`, `axioms` and `replay`. A new spec needs its line in `specs/README.md`.
 - A landing builds the libraries with modules that the change reaches, by what imports what, and checks the axioms of their theorems. So a change to a sub-project asks for nothing of the others, unless they import what changed.
-- A program that generates Lean goes into the sub-project's `crates/` and into the list in `xtask/src/generate.rs`. The first crate of any sub-project adds `"subprojects/*/crates/*"` to the members in `Cargo.toml`, which `files` asks for.
+- A crate goes into the sub-project's `crates/`, and says in its `Cargo.toml` what the tools need to know, so that nothing outside of the folder changes. The first crate of any sub-project adds `"subprojects/*/crates/*"` to the members in the root's `Cargo.toml`, which `files` asks for.
+- A crate whose program generates Lean says where it writes, from the folder of the sub-project. It is called as `<package> gen` and `<package> gen --check`:
+
+  ```toml
+  [package.metadata.gen]
+  writes = "lean/Unicode/Gen/"
+  ```
+
+### A suite of a sub-project
+
+`cargo xtask conformance crypto/cavp [<slice>]` runs a suite: cases that a crate reads from what others publish, each answered by a Lean program of the sub-project. The landing runs it when a change reaches that program, the crate or the sub-project's `tests/`, and both cycles have it. It takes four things:
+
+1. **The crate** implements `conformance::Suite`: the suite's name, its cases, and whether an answer is right. Its `main` is `conformance::main(&[&Cavp])`. A case has an id that is a path, such as `sha2/SHA256ShortMsg/12`, and a slice is the beginning of ids. Cases that fail for the same reason are listed together, so a reason leaves out the numbers of the case.
+2. **Its `Cargo.toml`** says which suites it has:
+
+   ```toml
+   [package.metadata.suites.cavp]
+   runner = "lean-web-crypto"  # the Lean executable that answers
+   inputs = ["cavp"]           # what it reads of external.toml
+   landing = ["sha2"]          # the slices that a landing runs; everything without it
+   seconds = 60                # the most time for a case, and the most memory of the executable
+   megabytes = 2048
+   ```
+
+3. **The Lean program** reads a line of JSON for each case, and answers it with a line. `Protocol.serve` in `lean/Protocol/` is the loop. Its modules are in `lean/Crypto/Run/`: they alone may import `Protocol`, and the library does not import them. It is a `[[lean_exe]]` of the lakefile, with `srcDir = "subprojects/crypto/lean"` and `root = "Crypto.Run.Main"`. An answer `{"unsupported": "<what>"}` counts as skipped, and `{"limit": "<which>"}` as a timeout.
+4. **Its expectations** are in `subprojects/crypto/tests/expectations/cavp/latest.txt`. `--update` writes them from a first run, and works as for test262.
+
+An input in `external.toml` says `used-by = ["conformance crypto/cavp"]`. A text that only people read, such as an RFC, says `read-by = "people"` instead, and `fetch` brings it when it is named; what never changes says `latest = { fixed = "<why>" }`. `cargo xtask fetch --sub-project crypto` brings only what one folder needs.
 
 ## The cycle
 

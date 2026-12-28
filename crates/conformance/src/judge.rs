@@ -48,6 +48,14 @@ fn verdict(status: Status, why: impl Into<String>) -> Verdict {
 pub fn judge(metadata: &Metadata, outcome: &Outcome) -> Verdict {
     match outcome {
         Outcome::Answer(answer) => judge_answer(metadata, answer),
+        other => without_answer(other),
+    }
+}
+
+/// What it means that there is no answer. One that is there is for the suite to judge.
+pub fn without_answer<A>(outcome: &Outcome<A>) -> Verdict {
+    match outcome {
+        Outcome::Answer(_) => verdict(Status::Crash, "nobody judged the answer"),
         Outcome::OutOfTime => verdict(Status::Timeout, "out of time"),
         Outcome::OutOfMemory(_) => verdict(Status::Crash, "out of memory"),
         Outcome::Broken(why) => verdict(Status::Crash, why.as_str()),

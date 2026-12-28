@@ -6,6 +6,8 @@
 //! with the committed expectations (`expectations`). `suite` puts them together.
 
 mod budget;
+mod cases;
+mod drive;
 mod expectations;
 mod judge;
 mod log;
@@ -14,12 +16,14 @@ mod protocol;
 mod report;
 mod runner;
 mod runs;
-mod suite;
+mod test262;
 
 pub use budget::{Budget, Budgets, Occasion};
+pub use cases::{Case, Inputs, Suite, main};
+pub use drive::{Long, Options, Reason, Summary, drive, show_counts};
 pub use expectations::{Cause, Expectations};
 pub use judge::{Status, Verdict};
 pub use protocol::check as check_protocol;
 pub use report::report;
 pub use runner::{Answer, Completion, Limits, Outcome, Program, Request, Thrown, Worker};
-pub use suite::{Long, Options, Reason, Summary, run, show_counts};
+pub use test262::Test262;

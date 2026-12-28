@@ -16,8 +16,8 @@ use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
-    spec_check, specs,
+    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, own_suites,
+    public_check, spec_check, specs,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -109,7 +109,9 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     } else {
         map.plan(&changed, &modules::load(repo)?)?
     };
-    println!("{} files changed since {base}: {}", changed.len(), plan.show());
+    let own = own_suites::of_plan(&Tree::load(repo)?, &changed, plan.reached.as_ref())?;
+    let suites = own.iter().map(|suite| suite.name.clone());
+    println!("{} files changed since {base}: {}", changed.len(), plan.show(suites));
     let has = |check: Check| plan.checks.contains(&check);
     if has(Check::Gen) {
         steps.step("gen --check", || generate::check(repo));
@@ -131,6 +133,9 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     if !plan.test262.is_empty() {
         steps.step("test262", || test262(repo, set, &plan.test262));
+    }
+    for suite in own {
+        steps.step(&suite.name, || suite.landing(repo, set));
     }
     println!("public-check is not part of this: whoever pushes the change runs it (spec 006 FR10)");
     Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)))
@@ -229,6 +234,8 @@ struct Plan {
     /// The libraries that `Check::Lean` is for.
     lean: Libraries,
     test262: BTreeSet<String>,
+    /// The modules that the change reaches; nothing when everything runs.
+    reached: Option<BTreeSet<String>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -257,7 +264,7 @@ impl Plan {
         }
     }
 
-    fn show(&self) -> String {
+    fn show(&self, own_suites: impl Iterator<Item = String>) -> String {
         let mut shown: Vec<String> = vec!["files, commits, specs, imports".to_string()];
         let libraries = match &self.lean {
             Libraries::These(libraries) => libraries.iter().cloned().collect::<Vec<_>>().join(", "),
@@ -267,7 +274,7 @@ impl Plan {
             Check::Lean => format!("lean of {libraries}"),
             check => format!("{check:?}").to_lowercase(),
         }));
-        shown.extend(self.test262.iter().map(|slice| format!("test262/{slice}")));
+        shown.extend(self.test262.iter().map(|slice| format!("test262/{slice}")).chain(own_suites));
         shown.join("; ")
     }
 }
@@ -323,6 +330,7 @@ impl Map {
             libraries.extend(reached.iter().filter_map(|module| Some(module.split('.').next()?.to_string())));
             *all = libraries;
         }
+        plan.reached = Some(reached.into_iter().map(str::to_string).collect());
         Ok(plan)
     }
 }
@@ -387,7 +395,8 @@ mod tests {
             let plan = plan(changed).unwrap();
             (plan.libraries().join(" "), plan.test262.len(), plan.lean == Libraries::All)
         };
-        assert_eq!(plan(&["README.md"]).unwrap(), Plan::default());
+        let nothing = Plan { reached: Some(BTreeSet::new()), ..Plan::default() };
+        assert_eq!(plan(&["README.md"]).unwrap(), nothing);
         assert_eq!(plan(&["a.rs", "b.md"]).unwrap().checks, BTreeSet::from([Check::Rust]));
         assert_eq!(plan(&["lean/Ecma/A.lean"]).unwrap().checks, BTreeSet::from([Check::Lean]));
         assert_eq!(shown(&["lean/Ecma/A.lean"]), ("Ecma Run".to_string(), 2, false));
@@ -510,7 +519,7 @@ mod tests {
         for (name, libraries) in layout::SUB_PROJECTS {
             let folder = layout::folder(name);
             let plan = |inside: &str| map.plan(&[format!("{folder}{inside}")], &[]).unwrap();
-            assert_eq!(plan("README.md"), Plan::default());
+            assert_eq!(plan("README.md"), Plan { reached: Some(BTreeSet::new()), ..Plan::default() });
             let library = libraries[0];
             for (inside, checks) in [
                 (&*format!("lean/{library}/Decode.lean"), &[Check::Lean][..]),

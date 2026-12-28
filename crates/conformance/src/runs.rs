@@ -18,6 +18,8 @@ pub enum Mode {
     Module,
     /// As a non-strict script, without the harness.
     Raw,
+    /// The one way of a case that has no modes: those of the sub-projects' suites.
+    Only,
 }
 
 impl Mode {
@@ -29,6 +31,7 @@ impl Mode {
             Mode::Strict => "strict",
             Mode::Module => "module",
             Mode::Raw => "raw",
+            Mode::Only => "only",
         }
     }
 }

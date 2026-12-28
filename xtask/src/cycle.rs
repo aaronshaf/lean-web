@@ -12,6 +12,7 @@ use conformance::{Occasion, Reason};
 use crate::bisect::{self, Found, Tried};
 use crate::cli::{self, Args, Request, Verdict};
 use crate::gates::{CLIPPY, FORMAT, TESTS};
+use crate::own_suites::{self, OwnSuite};
 use crate::repo::{self, Repo};
 use crate::steps::{Ended, Steps};
 use crate::suites::{self, Settings};
@@ -66,11 +67,25 @@ struct Check {
     id: String,
     name: String,
     line: Line,
+    /// The suite that it runs: what goes wrong in one has reasons, each to search for.
+    suite: Option<String>,
 }
 
-/// Every check, with the suites on a version set.
-fn checks(set: &str) -> Vec<Check> {
-    let check = |id: &str, name: &str, line: Line| Check { id: id.to_string(), name: name.to_string(), line };
+impl Check {
+    fn new(id: &str, name: &str, line: Line) -> Check {
+        Check { id: id.to_string(), name: name.to_string(), line, suite: None }
+    }
+
+    fn of_suite(suite: &str, set: &str) -> Check {
+        let line = ["conformance", suite, "--budget", Occasion::Cycle.name(), "--versions", set];
+        let id = format!("{}-{set}", suite.replace('/', "-"));
+        Check { suite: Some(suite.to_string()), ..Check::new(&id, suite, Line::xtask(&line)) }
+    }
+}
+
+/// Every check, with the suites on a version set, those of the sub-projects too.
+fn checks(set: &str, own_suites: &[OwnSuite]) -> Vec<Check> {
+    let check = Check::new;
     let mut checks = vec![
         check(
             &format!("inputs-{set}"),
@@ -93,24 +108,22 @@ fn checks(set: &str) -> Vec<Check> {
     checks.push(check(&format!("numbers-{set}"), "differential node: Numbers", Line::xtask(&numbers)));
     let profiles = ["profiles", "--versions", set];
     checks.push(check(&format!("profiles-{set}"), "profiles", Line::xtask(&profiles)));
-    for suite in suites::SUITES {
-        let line = ["conformance", suite, "--budget", Occasion::Cycle.name(), "--versions", set];
-        checks.push(check(&format!("{suite}-{set}"), suite, Line::xtask(&line)));
-    }
+    checks.extend(suites::SUITES.iter().map(|suite| Check::of_suite(suite, set)));
+    checks.extend(own_suites.iter().map(|suite| Check::of_suite(&suite.name, set)));
     checks
 }
 
 /// Every check of one sub-project, without what is only for the others: the shared tools check the whole
 /// repository in seconds, and all that is built, tested and proved is its own (spec 060 FR3).
-fn checks_of(sub_project: &str, packages: &[String]) -> Vec<Check> {
+fn checks_of(sub_project: &str, set: &str, packages: &[String], own_suites: &[OwnSuite]) -> Vec<Check> {
     let folder = layout::folder(sub_project);
-    let own = |id: &str, name: &str, line: Line| Check {
-        id: format!("{sub_project}-{id}"),
-        name: format!("{sub_project}: {name}"),
-        line,
+    let own = |id: &str, name: &str, line: Line| {
+        Check::new(&format!("{sub_project}-{id}"), &format!("{sub_project}: {name}"), line)
     };
     let of_libraries = |words: &[&'static str]| Line::xtask(&[words, layout::libraries(&folder)].concat());
+    let inputs = ["fetch", "--verify", "--sub-project", sub_project, "--versions", set];
     let mut checks = vec![
+        own(&format!("inputs-{set}"), "inputs as pinned", Line::xtask(&inputs)),
         own("files", "files", Line::xtask(&["files"])),
         own("spec-check", "spec-check", Line::xtask(&["spec-check"])),
         own("gen", "gen --check", Line::xtask(&["gen", "--check"])),
@@ -128,6 +141,8 @@ fn checks_of(sub_project: &str, packages: &[String]) -> Vec<Check> {
     checks.push(own("build", "lean: its libraries build", of_libraries(&["build"])));
     checks.push(own("axioms", "lean: axioms", of_libraries(&["axioms", "--summary"])));
     checks.push(own("replay", "lean: replay", of_libraries(&["replay"])));
+    let is_own = |suite: &&OwnSuite| suite.name.starts_with(&format!("{sub_project}/"));
+    checks.extend(own_suites.iter().filter(is_own).map(|suite| Check::of_suite(&suite.name, set)));
     checks
 }
 
@@ -217,13 +232,15 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
         None => None,
     };
     let sub_project = args.value("sub-project");
+    let tree = Tree::load(repo)?;
+    let own_suites = own_suites::all(&tree)?;
     let checks = match sub_project {
-        None => checks(set),
+        None => checks(set, &own_suites),
         Some(name) => {
             let known: Vec<&str> = layout::SUB_PROJECTS.iter().map(|(name, _)| *name).collect();
             ensure!(known.contains(&name), "no sub-project `{name}`: there are {}", known.join(", "));
-            println!("not in it: the hashes of the inputs (`cargo xtask fetch --verify`)");
-            checks_of(name, &layout::packages(&Tree::load(repo)?, name)?)
+            let crates = layout::crates(&tree)?.into_iter().filter(|own| own.sub_project == name);
+            checks_of(name, set, &crates.map(|own| own.name).collect::<Vec<_>>(), &own_suites)
         }
     };
     let of = sub_project.map_or(String::new(), |name| format!(" for {name} alone"));
@@ -241,9 +258,13 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
                 left_out = refused.len() - found.len();
                 Ok(Verdict::pass_if(refused.is_empty()))
             }
-            id if id.starts_with("test262-") => {
-                let summary = suites::test262(repo, set, Settings::whole(repo, "test262", set)?)?;
-                found = of_reasons("test262", set, &summary.reasons);
+            _ if check.suite.is_some() => {
+                let name = check.suite.as_deref().unwrap_or_default();
+                let summary = match own_suites.iter().find(|suite| suite.name == name) {
+                    Some(own) => own.run(repo, set, Settings::own(repo, name, set))?,
+                    None => suites::test262(repo, set, Settings::whole(repo, name, set)?)?,
+                };
+                found = of_reasons(name, set, &summary.reasons);
                 left_out = summary.reasons.len() - found.len();
                 Ok(Verdict::pass_if(summary.unexpected == 0))
             }
@@ -474,7 +495,7 @@ mod tests {
     /// larger budget, and each of its command lines is one that exists.
     #[test]
     fn the_cycle_has_every_check() {
-        let checks = checks("latest");
+        let checks = checks("latest", &[]);
         let ids: BTreeSet<&str> = checks.iter().map(|check| check.id.as_str()).collect();
         assert_eq!(ids.len(), checks.len(), "two checks share a reference");
         for id in crate::gates::landing_checks().chain(["inputs-latest", "replay"]) {
@@ -494,14 +515,25 @@ mod tests {
     /// its own crates and libraries, and none of JavaScript's suites.
     #[test]
     fn the_cycle_of_a_sub_project_is_its_own() {
-        let whole = checks("latest");
+        let own = own_suites::tests::suites(&[("codecs", "a"), ("net", "b"), ("net", "c")]);
+        let whole = checks("latest", &own);
         for (name, libraries) in layout::SUB_PROJECTS {
-            let checks = checks_of(name, &["tables".to_string(), "vectors".to_string()]);
+            let packages = ["tables", "vectors"].map(str::to_string);
+            let all = checks_of(name, "latest", &packages, &own).into_iter();
+            let (of_suites, checks): (Vec<Check>, Vec<Check>) = all.partition(|check| check.suite.is_some());
+            let of_suites: Vec<&str> = of_suites.iter().map(|check| check.id.as_str()).collect();
+            assert!(of_suites.iter().all(|id| whole.iter().any(|check| check.id == *id)), "{of_suites:?}");
+            match *name {
+                "codecs" => assert_eq!(of_suites, ["codecs-a-latest"]),
+                "net" => assert_eq!(of_suites, ["net-b-latest", "net-c-latest"]),
+                _ => assert!(of_suites.is_empty()),
+            }
             let id = |check: &Check| check.id.strip_prefix(&format!("{name}-")).unwrap().to_string();
             let ids: BTreeSet<String> = checks.iter().map(id).collect();
-            let missing: Vec<&str> =
-                whole.iter().map(|check| check.id.as_str()).filter(|id| !ids.contains(*id)).collect();
-            assert_eq!(missing, ["inputs-latest", "numbers-latest", "profiles-latest", "test262-latest"]);
+            let missing =
+                whole.iter().filter(|check| !check.name.contains('/')).map(|check| check.id.as_str());
+            let missing: Vec<&str> = missing.filter(|id| !ids.contains(*id)).collect();
+            assert_eq!(missing, ["numbers-latest", "profiles-latest", "test262-latest"]);
             for check in &checks {
                 let words = match &check.line {
                     Line::Cargo(words) => words,
@@ -516,7 +548,7 @@ mod tests {
                 }
                 assert_eq!(has("test") || has("clippy"), has("tables") && has("vectors"), "{words:?}");
             }
-            assert!(checks_of(name, &[]).iter().all(|check| !check.name.contains("clippy")));
+            assert!(checks_of(name, "latest", &[], &[]).iter().all(|check| !check.name.contains("clippy")));
         }
     }
 

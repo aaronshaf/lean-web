@@ -9,6 +9,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, sync_channel};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 /// The program to run, with the arguments that make it read requests.
@@ -83,8 +84,8 @@ pub enum AsyncEnd {
 
 /// How one request ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Outcome {
-    Answer(Answer),
+pub enum Outcome<A = Answer> {
+    Answer(A),
     /// No answer within the time limit.
     OutOfTime,
     /// The runner's memory, in MiB, went past the limit.
@@ -93,14 +94,10 @@ pub enum Outcome {
     Broken(String),
 }
 
-impl Outcome {
-    /// Whether a limit ended the run: with more of everything, it might say something else.
+impl<A> Outcome<A> {
+    /// Whether a limit outside of the runner ended the run: with more of everything, it might say something else.
     pub fn is_cut_short(&self) -> bool {
-        match self {
-            Outcome::Answer(answer) => answer.completion == Completion::OutOfSteps,
-            Outcome::OutOfTime | Outcome::OutOfMemory(_) => true,
-            Outcome::Broken(_) => false,
-        }
+        matches!(self, Outcome::OutOfTime | Outcome::OutOfMemory(_))
     }
 }
 
@@ -125,7 +122,7 @@ impl Worker {
     }
 
     /// Ask one request and wait for how it ends. An error only if no runner can be started.
-    pub fn ask(&mut self, request: &Request) -> Result<Outcome> {
+    pub fn ask<A: DeserializeOwned>(&mut self, request: &impl Serialize) -> Result<Outcome<A>> {
         // One that ended after its last answer is not this request's fault.
         if let Some(process) = &mut self.process
             && process.child.try_wait()?.is_some()
@@ -189,7 +186,7 @@ impl Process {
         Ok(Process { child, input, lines, errors })
     }
 
-    fn answer(&mut self, limits: Limits) -> Outcome {
+    fn answer<A: DeserializeOwned>(&mut self, limits: Limits) -> Outcome<A> {
         let deadline = Instant::now() + limits.time;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -309,7 +306,7 @@ mod tests {
     fn one_runner_answers_many_requests() {
         let mut worker = stand_in(&format!("n=$((n+1)); printf '%s\\n' '{ANSWER}' | sed \"s/:3/:$n/\""));
         for n in 1..=3 {
-            match worker.ask(&request()).unwrap() {
+            match worker.ask::<Answer>(&request()).unwrap() {
                 Outcome::Answer(answer) => assert_eq!(answer.steps, n),
                 other => panic!("{other:?}"),
             }
@@ -321,20 +318,22 @@ mod tests {
     #[test]
     fn broken_runners_are_replaced() {
         let mut hangs = stand_in("exec sleep 5");
-        assert_eq!(hangs.ask(&request()).unwrap(), Outcome::OutOfTime);
+        assert_eq!(hangs.ask::<Answer>(&request()).unwrap(), Outcome::OutOfTime);
         let mut crashes = stand_in("echo oops >&2; kill -9 $$");
         for _ in 0..2 {
-            match crashes.ask(&request()).unwrap() {
+            match crashes.ask::<Answer>(&request()).unwrap() {
                 Outcome::Broken(why) => assert!(why.contains("signal: 9") && why.ends_with("oops"), "{why}"),
                 other => panic!("{other:?}"),
             }
         }
         let mut nonsense = stand_in("echo hello");
-        assert!(matches!(nonsense.ask(&request()).unwrap(), Outcome::Broken(why) if why.contains("`hello`")));
+        assert!(
+            matches!(nonsense.ask::<Answer>(&request()).unwrap(), Outcome::Broken(why) if why.contains("`hello`"))
+        );
         if memory(std::process::id()).is_some() {
             let mut big = stand_in("exec sleep 5");
             big.limits = Limits { steps: 1, time: Duration::from_secs(5), memory: 0 };
-            assert!(matches!(big.ask(&request()).unwrap(), Outcome::OutOfMemory(_)));
+            assert!(matches!(big.ask::<Answer>(&request()).unwrap(), Outcome::OutOfMemory(_)));
         }
     }
 
@@ -343,14 +342,14 @@ mod tests {
     #[test]
     fn answers_are_not_shifted() {
         let mut twice = stand_in(&format!("echo '{ANSWER}'; echo '{ANSWER}'"));
-        assert!(matches!(twice.ask(&request()).unwrap(), Outcome::Answer(_)));
+        assert!(matches!(twice.ask::<Answer>(&request()).unwrap(), Outcome::Answer(_)));
         // The second line is on its way.
         std::thread::sleep(Duration::from_millis(100));
-        match twice.ask(&request()).unwrap() {
+        match twice.ask::<Answer>(&request()).unwrap() {
             Outcome::Broken(why) => assert!(why.contains("when nothing was asked"), "{why}"),
             other => panic!("{other:?}"),
         }
-        assert!(matches!(twice.ask(&request()).unwrap(), Outcome::Answer(_)));
+        assert!(matches!(twice.ask::<Answer>(&request()).unwrap(), Outcome::Answer(_)));
     }
 
     /// spec 002 FR13: when there is no runner, nothing is reported as run.
@@ -358,6 +357,6 @@ mod tests {
     fn a_missing_runner_is_an_error() {
         let program = Program { path: "/no/such/runner".into(), args: vec![] };
         let limits = Limits { steps: 1, time: Duration::from_secs(1), memory: 1 };
-        assert!(Worker::new(program, limits).ask(&request()).is_err());
+        assert!(Worker::new(program, limits).ask::<Answer>(&request()).is_err());
     }
 }

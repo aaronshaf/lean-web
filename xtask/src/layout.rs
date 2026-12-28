@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context as _, Result};
+use serde::Deserialize;
 
 use crate::tree::{Finding, Tree};
 
@@ -41,6 +42,10 @@ pub fn inside<'a>(path: &'a str, directory: &str) -> Option<&'a str> {
     part(path).1.strip_prefix(directory)
 }
 
+pub fn is_sub_project(name: &str) -> bool {
+    SUB_PROJECTS.iter().any(|(known, _)| *known == name)
+}
+
 /// The libraries of the sub-project whose folder this is.
 pub fn libraries(folder: &str) -> &'static [&'static str] {
     SUB_PROJECTS.iter().find(|(name, _)| self::folder(name) == folder).map_or(&[], |(_, libraries)| libraries)
@@ -57,18 +62,90 @@ pub fn source_directory(library: &str) -> String {
     own.map_or("lean".to_string(), |(name, _)| format!("{}lean", folder(name)))
 }
 
-/// The names of a sub-project's crates.
-pub fn packages(tree: &Tree, sub_project: &str) -> Result<Vec<String>> {
-    let directory = format!("{}crates/", folder(sub_project));
-    let name = |(path, text): (&str, &str)| -> Result<String> {
-        let manifest: toml::Table = text.parse().with_context(|| format!("reading {path}"))?;
-        let name = manifest.get("package").and_then(|package| package.get("name"));
-        Ok(name
-            .and_then(toml::Value::as_str)
-            .with_context(|| format!("{path} names no package"))?
-            .to_string())
-    };
-    tree.under(&directory, "/Cargo.toml").map(name).collect()
+/// A crate of a sub-project, and what its `Cargo.toml` says to the tools, so that what it adds changes nothing outside
+/// of its folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Crate {
+    pub sub_project: &'static str,
+    /// Where it is, with a `/` at the end.
+    pub directory: String,
+    pub name: String,
+    pub metadata: Metadata,
+}
+
+/// `[package.metadata]`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Metadata {
+    /// The suites that its program runs.
+    #[serde(default)]
+    pub suites: BTreeMap<String, Suite>,
+    /// Its program generates Lean.
+    #[serde(rename = "gen")]
+    pub generates: Option<Generates>,
+}
+
+/// `[package.metadata.suites.<name>]`, what `cargo xtask conformance <sub-project>/<name>` needs to know.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Suite {
+    /// The Lean executable that answers the cases.
+    pub runner: String,
+    /// What the crate reads of `external.toml`.
+    #[serde(default)]
+    pub inputs: Vec<String>,
+    /// The slices that a landing runs; everything without it.
+    #[serde(default)]
+    pub landing: Vec<String>,
+    /// The most time for a case.
+    #[serde(default = "seconds")]
+    pub seconds: u64,
+    /// The most memory for the executable, in MiB.
+    #[serde(default = "megabytes")]
+    pub megabytes: u64,
+}
+
+fn seconds() -> u64 {
+    60
+}
+
+fn megabytes() -> u64 {
+    2_048
+}
+
+/// `[package.metadata.gen]`: its program is a generator, as `generate.rs` says.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Generates {
+    /// The directory that it writes, from the folder of the sub-project.
+    pub writes: String,
+    /// Whether it lists the clauses of a standard, and which are transcribed.
+    #[serde(default)]
+    pub transcribes: bool,
+}
+
+/// Every crate of every sub-project.
+pub fn crates(tree: &Tree) -> Result<Vec<Crate>> {
+    #[derive(Deserialize)]
+    struct Manifest {
+        package: Package,
+    }
+    #[derive(Deserialize)]
+    struct Package {
+        name: String,
+        #[serde(default)]
+        metadata: Metadata,
+    }
+    let mut found = Vec::new();
+    for (sub_project, _) in SUB_PROJECTS {
+        for (path, text) in tree.under(&format!("{}crates/", folder(sub_project)), "/Cargo.toml") {
+            let manifest: Manifest = toml::from_str(text).with_context(|| format!("reading {path}"))?;
+            let Package { name, metadata } = manifest.package;
+            let directory = path.trim_end_matches("Cargo.toml").to_string();
+            found.push(Crate { sub_project, directory, name, metadata });
+        }
+    }
+    Ok(found)
 }
 
 /// The files in a directory of any part, by their paths, with what is after the directory.
@@ -166,16 +243,32 @@ mod tests {
         }
     }
 
-    /// spec 060 FR3: the crates of a sub-project are tested with it.
+    /// spec 060 FR3: the crates of a sub-project are found in its folder, with what they say to the tools. A word that
+    /// the tools do not know is an error, and not something that they pass over.
     #[test]
     fn a_sub_project_has_its_own_crates() {
-        let tree = Tree::of(&[
-            ("subprojects/fonts/crates/hinting/Cargo.toml", "[package]\nname = \"font-hinting\"\n"),
-            ("subprojects/fonts/crates/hinting/src/main.rs", ""),
-            ("subprojects/net/crates/dns/Cargo.toml", "[package]\nname = \"dns\"\n"),
-        ]);
-        assert_eq!(packages(&tree, "fonts").unwrap(), ["font-hinting"]);
-        assert!(packages(&tree, "wasm").unwrap().is_empty());
+        let hinting = "[package]\nname = \"font-hinting\"\nversion.workspace = true\n\
+            [package.metadata.gen]\nwrites = \"lean/Fonts/Gen/\"\n";
+        let tree = |hinting: &str| {
+            Tree::of(&[
+                ("subprojects/fonts/crates/hinting/Cargo.toml", hinting),
+                ("subprojects/fonts/crates/hinting/src/main.rs", ""),
+                ("subprojects/net/crates/dns/Cargo.toml", "[package]\nname = \"dns\"\n"),
+                ("crates/versions/Cargo.toml", "[package]\nname = \"versions\"\n"),
+            ])
+        };
+        let found = crates(&tree(hinting)).unwrap();
+        let shown: Vec<_> =
+            found.iter().map(|c| (c.sub_project, c.name.as_str(), c.directory.as_str())).collect();
+        let expected = [
+            ("fonts", "font-hinting", "subprojects/fonts/crates/hinting/"),
+            ("net", "dns", "subprojects/net/crates/dns/"),
+        ];
+        assert_eq!(shown, expected);
+        assert_eq!(found[0].metadata.generates.as_ref().unwrap().writes, "lean/Fonts/Gen/");
+        assert_eq!(found[1].metadata, Metadata::default());
+        assert!(crates(&tree(&hinting.replace("writes", "write"))).is_err());
+        assert!(crates(&tree(&hinting.replace("metadata.gen", "metadata.generator"))).is_err());
     }
 
     /// spec 060 FR1: nothing is in `subprojects/` that is no part of a sub-project, or that nothing would build.
