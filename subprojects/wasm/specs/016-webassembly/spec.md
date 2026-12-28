@@ -6,36 +6,239 @@
 
 ## Intent
 
-WebAssembly as browsers and Node run it: the core language, its JavaScript API and its Web API. Its core specification is written formally, in SpecTec, so it is transcribed from that source and checked against its published text like ECMA-262 (spec 010), and run by a machine of its own whose memories, tables and globals JavaScript can share. Where the core specification allows more than one result (the bits of a NaN, relaxed SIMD, whether memory grows), the semantics gives exactly the allowed set, and each engine profile pins what its engine does (spec 001 FR13). The core language is the sub-project `subprojects/wasm/` (spec 060); the JavaScript and Web APIs are bindings in the main project's environments.
+WebAssembly as browsers and Node run it: the core language, its JavaScript API and its Web API, whole. Its core specification is written formally, in SpecTec, so its text is read from that source, checked against the published text like ECMA-262 (spec 010), and made into Lean's own types, functions and relations; a machine of its own, proved to take exactly the steps the relations allow, runs it. Its memories, tables, globals, tags and garbage-collected objects are what JavaScript shares through the bindings. Where the core specification allows more than one result (the bits of a NaN, relaxed SIMD, whether memory grows, when resources run out), the semantics gives exactly the allowed set, and each engine profile pins what its engine does (spec 001 FR13). The core language is the sub-project `subprojects/wasm/` (spec 060) and knows nothing of JavaScript; the JavaScript and Web APIs are bindings in the main project's environments.
 
 ## Terms
 
-- **Core specification**: the WebAssembly Core Specification at its latest published version (spec 003 FR7), with its SpecTec source.
-- **JS API** and **Web API**: the WebAssembly JavaScript Interface and Web API specifications, at their latest published versions.
+- **Core specification**: the WebAssembly Core Specification at its latest published version (spec 003 FR7): the W3C Candidate Recommendation Draft of December 11 2026, version `20261211`, whose content is release 3.0.
+- **The source**: the core specification's SpecTec text, the files `specification/wasm-latest/*.spectec` of the commit the published version was built from. **The document**: its prose, `document/core/`, with the formulas the source is spliced into.
+- **JS API** and **Web API**: the WebAssembly JavaScript Interface and the WebAssembly Web API at their latest published versions, the drafts of the same day and commit.
+- **Allowed set**: everything the core specification permits as the result of one operation.
+- **Profile**: what one engine on one kind of processor does wherever an allowed set has more than one element (spec 012 FR8). The specification has *profiles* of its own, subsets of the language; they are called **language profiles** here.
+- **Outcome**: how an invocation ends: with values, with a trap, with an uncaught exception, or out of resources.
+- **Embedder**: what hosts the core language: the bindings, or a runner.
+- **Proposal**: an extension that is not in the pinned version, with its own specification and tests.
+
+## What there is
+
+**The source**, 37 files, 9,357 lines. Every one MUST be read, and every definition in it is generated or listed (FR1).
+
+| Part | Files | What it defines |
+|---|---|---|
+| Auxiliaries | `0.1-aux.vars`, `0.2-aux.num`, `0.3-aux.seq` | Sums, minima, operations on sequences |
+| Syntax | `1.0-syntax.profiles`, `1.1-syntax.values`, `1.2-syntax.types`, `1.3-syntax.instructions`, `1.4-syntax.modules` | Bytes, integers, floating-point numbers, names; every type; every instruction; modules; free indices; substitution, rolling and unrolling of recursive types |
+| Validation | `2.0-validation.contexts`, `2.1-validation.types`, `2.2-validation.subtyping`, `2.3-validation.instructions`, `2.4-validation.modules` | Contexts; well-formed types; matching; the typing of each instruction, of constant expressions and of modules |
+| Numerics | `3.0-numerics.relaxed`, `3.1-numerics.scalar`, `3.2-numerics.vector` | Parameters of relaxed operations; every scalar and vector operation |
+| Execution | `4.0-execution.configurations`, `4.1-execution.values`, `4.2-execution.types`, `4.3-execution.instructions`, `4.4-execution.modules` | The store, frames, labels and handlers; the reduction of each instruction; allocation, instantiation, invocation |
+| Binary format | `5.1-binary.values`, `5.2-binary.types`, `5.3-binary.instructions`, `5.4-binary.modules` | LEB128 integers, names, every opcode, every section |
+| Text format | `6.0-text.lexical`, `6.1-text.values`, `6.2-text.types`, `6.3-text.instructions`, `6.4-text.modules` | Tokens, numbers and strings, identifiers, folded instructions, abbreviations |
+| Soundness | `7.0-soundness.contexts`, `7.1-soundness.configurations` | Typing of stores and configurations |
+| Notation | `X.1` to `X.5` | The conventions the document explains |
+
+**The document's appendices** that carry requirements: the embedding interface (`embedding.rst`, FR15), implementation limitations (`implementation.rst`, FR13), the validation algorithm (`algorithm.rst`, FR16), custom sections and annotations (`custom.rst`, FR17), language profiles (`profiles.rst`, FR3), soundness (`properties.rst`, FR16), and the indices of types, instructions and rules, which are the check that nothing is missing (FR1).
+
+**What release 3.0 holds.** All of it is in, on by default:
+
+| Release | Features |
+|---|---|
+| 1.0 | The first version, with imported and exported mutable globals |
+| 2.0 | Sign extension; conversions that saturate instead of trapping; several values for blocks and functions; reference types and the table instructions; several tables; bulk memory and table instructions; 128-bit vectors |
+| 3.0 | Constant expressions with arithmetic; tail calls; exceptions with `exnref`; several memories; 64-bit memories and tables; typed function references; garbage-collected structs, arrays and `i31`; relaxed vector instructions; language profiles; annotations in the text format; branch hints; in the JS API, string builtins |
+
+**The instructions**, by the families of the source. Each family has its typing rules, its reduction rules, its opcodes and its text, and its files in the core suite:
+
+| Family | Instructions |
+|---|---|
+| Parametric | `nop`, `unreachable`, `drop`, `select` with and without types |
+| Blocks | `block`, `loop`, `if`/`else`, with block types that take parameters |
+| Branches | `br`, `br_if`, `br_table`, `br_on_null`, `br_on_non_null`, `br_on_cast`, `br_on_cast_fail` |
+| Calls | `call`, `call_ref`, `call_indirect`, `return`, `return_call`, `return_call_ref`, `return_call_indirect` |
+| Exceptions | `throw`, `throw_ref`, `try_table` with `catch`, `catch_ref`, `catch_all`, `catch_all_ref` |
+| Variables | `local.get`, `local.set`, `local.tee`, `global.get`, `global.set` |
+| Tables and element segments | `table.get`, `table.set`, `table.size`, `table.grow`, `table.fill`, `table.copy`, `table.init`, `elem.drop` |
+| Memories and data segments | Loads and stores of every number type, with every narrower width and sign; vector loads and stores, extending, splatting, zero-extending and by lane; `memory.size`, `memory.grow`, `memory.fill`, `memory.copy`, `memory.init`, `data.drop`; on any memory, with 32-bit or 64-bit addresses |
+| References | `ref.null`, `ref.is_null`, `ref.as_non_null`, `ref.eq`, `ref.test`, `ref.cast`, `ref.func`, `ref.i31`, `i31.get_s`, `i31.get_u`, `any.convert_extern`, `extern.convert_any` |
+| Structs | `struct.new`, `struct.new_default`, `struct.get`, `struct.get_s`, `struct.get_u`, `struct.set` |
+| Arrays | `array.new`, `array.new_default`, `array.new_fixed`, `array.new_data`, `array.new_elem`, `array.get`, `array.get_s`, `array.get_u`, `array.set`, `array.len`, `array.fill`, `array.copy`, `array.init_data`, `array.init_elem` |
+| Numbers | Constants; unary, binary, test and comparison operators of `i32`, `i64`, `f32` and `f64`; every conversion |
+| Vectors | Constants, bitwise operators, and for every shape its unary, binary, ternary, test, comparison, shift, bitmask, swizzle, shuffle, extending, pairwise, dot product, narrowing and conversion operators, splats and lanes; the relaxed operators |
+
+**Proposals beyond the pinned version** (FR4). Phases are those of the proposals' own list; "on" and "flag" are what the engines' table on webassembly.org says of releases, to be confirmed by running the pinned engines (FR3):
+
+| Proposal | Phase | V8 | SpiderMonkey | JavaScriptCore | Version set |
+|---|---|---|---|---|---|
+| Threads: shared memories, atomic instructions, waiting (FR7) | 4 | on (Chrome 74, Node 16.4) | on (79) | on (14.1) | `wasm-shipped` |
+| JS Promise Integration: `WebAssembly.Suspending`, `promising`, `SuspendError` (FR5) | 5, not merged | on (Chrome 137, Node 26.0) | on (153) | on (27) | `wasm-shipped` |
+| Web Content Security Policy: `'wasm-unsafe-eval'` (FR6) | 5, not merged | on (Chrome 97) | on (102) | on (16) | `wasm-shipped` |
+| Legacy exceptions: `try`, `catch`, `catch_all`, `rethrow`, `delegate` | inactive, still shipped | on (Chrome 95, Node 17.0) | on (100) | on (15.2) | `wasm-shipped` |
+| ES module integration: modules imported with `import`, and as source (FR5) | 3 | on in Node (its own tests run without a flag) | not listed | not listed | `wasm-shipped` |
+| Wide arithmetic | 4 | flag | flag | flag, in previews | `wasm-proposals` |
+| Compact import section | 4 | flag | not listed | not listed | `wasm-proposals` |
+| Stack switching | 3 | flag | not listed | not listed | `wasm-proposals` |
+| Custom descriptors | 3 | tested by WPT | tested by WPT | tested by WPT | `wasm-proposals` |
+| Custom page sizes | 3 | not listed | not listed | not listed | `wasm-proposals` |
+| Extended name section | 3 | not listed | not listed | not listed | `wasm-proposals` |
+| Type reflection: `type()` methods, `WebAssembly.Function` | 1 | flag | flag | the types of imports and exports only | `wasm-proposals` |
+| Acquire-release atomics; compilation hints | 2 | flag | not listed | not listed | `wasm-proposals` |
+
+Every other proposal is without an engine that ships it, and out until one does (DEC-6). Parts of release 3.0 that an engine lacks by the same table, which its profile turns off: several memories in JavaScriptCore; string builtins, and branch hints, without a flag in Node.
+
+## The shape in Lean
+
+What the bindings, the runners and the proofs are written against. Names under `Wasm.Gen` are generated from the source and keep its names, in Lean's casing; the rest is written by hand.
+
+```lean
+namespace Wasm
+
+-- Generated (`Wasm.Gen.*`): the abstract syntax, the runtime's structures, the source's functions,
+-- and its relations and grammars as inductive propositions.
+--   Module, Func, Instr, ValType, RefType, HeapType, RecType, DefType, ExternType, ModuleType, …
+--   Num, Vec, Ref, Val, Store, ModuleInst, FuncInst, MemInst, TableInst, …, Config
+--   Module_ok : Module → ModuleType → Prop        Step : Config → Config → Prop
+--   Bmodule : List Byte → Module → Prop           Tmodule : List Char → Module → Prop
+
+/-- Why bytes, a text or a module is refused. The specification says only that it is an error;
+    the reason is the condition that failed, with the wording of the core suite. -/
+inductive ErrorKind where | malformed | invalid | unlinkable
+structure Error where
+  kind   : ErrorKind
+  reason : Reason                       -- one constructor for each condition (FR12)
+  place  : Option Place                 -- a byte offset, or a line and a column
+
+def Binary.decode  (f : Features) (bytes : ByteArray) : Except Error Module
+def Text.parse     (f : Features) (source : String)   : Except Error Module
+def validate       (f : Features) (m : Module)        : Except Error ModuleType
+
+/-- What an engine does where the specification leaves a choice (FR3). -/
+structure Profile where
+  features : Features
+  nan      : NanChoice                  -- the bits of each NaN an operation makes
+  relaxed  : Relaxed                    -- the ten parameters of the relaxed operations
+  limits   : Limits                     -- syntactic, of instances and of growth (FR13)
+  …
+
+/-- How an invocation ends. -/
+inductive Outcome where
+  | values    (vs : List Val)
+  | trap      (why : Trap)              -- one constructor for each condition (FR11)
+  | exception (exn : ExnAddr)
+  | exhausted (which : Limit)
+
+namespace Machine
+structure Config where …                -- first order, with decidable equality (FR14)
+inductive Next where
+  | step (c : Config)
+  | ask  (p : ChoicePoint) (c : Config) -- a choice the profile leaves open; `Config.answer`
+  | host (f : HostFunc) (args : List Val) (c : Config)  -- `Config.resume` with the outcome
+  | done (r : Outcome) (s : Store)
+def step (p : Profile) (c : Config) : Next
+end Machine
+
+/-- The embedding interface of the specification's appendix, an operation each (FR15). -/
+namespace Embed
+def storeInit : Store
+def moduleInstantiate (s : Store) (m : Module) (imports : List ExternAddr) : Machine.Config
+def funcInvoke (s : Store) (f : FuncAddr) (args : List Val) : Machine.Config
+def memRead (s : Store) (m : MemAddr) (i : Nat) : Option Byte
+…
+end Embed
+```
 
 ## Requirements
 
-- **FR1 — The core language from its formal source.** The syntax, validation and execution of the core specification MUST be read from its SpecTec source by a reader whose result equals the official tool's, checked by a round trip against the published text (spec 010 FR3), and generated into Lean as types, functions and inductive relations (DEC-2). A machine in `subprojects/wasm/lean/Wasm/`, whose configurations hold the store of modules, functions, memories, tables, globals, tags and structured data, MUST run it, with the theorem that its steps are those of the generated relation.
-- **FR2 — Binary and text formats.** Decoding of the binary format and parsing of the text format MUST be exact, and every decoding and validation error MUST be the one the specification gives.
-- **FR3 — Nondeterminism as allowed sets.** NaN bit patterns, relaxed SIMD results, the failure of `memory.grow` and `table.grow`, and resource limits MUST be choices constrained to what the core specification allows; each engine profile MUST pin what its engine does.
-- **FR4 — Features by version.** Every feature of the pinned version of the core specification MUST be in; a proposal outside it MAY be enabled only by a version set that names it (spec 003 FR12).
-- **FR5 — JavaScript API.** `WebAssembly.Module`, `Instance`, `Memory`, `Table`, `Global`, `Tag`, `Exception`, `validate`, `compile` and `instantiate`, the conversion of values between JavaScript and WebAssembly, and calls across the boundary MUST follow the JS API specification, transcribed with the web standards' tools (spec 020 FR1, FR2).
-- **FR6 — Web API.** `compileStreaming` and `instantiateStreaming`, their checks of the response's type and of the page's policies (spec 029 FR1), and the module's fetch as a request effect (spec 020 FR8) MUST follow the Web API specification.
-- **FR7 — Threads.** Shared memories and atomic instructions MUST follow the same memory model as ECMA-262's, with agents that are workers (spec 024 FR1, FR2).
-- **FR8 — Conformance.** The core specification's test suite (its `.wast` scripts) and WPT's `wasm` directories MUST run under spec 004 FR2, and `cargo xtask differential <engine> --wasm` MUST compare generated modules with the engines (spec 004 FR6).
+- **FR1 — The core language from its formal source.** The syntax, validation and execution of the core specification MUST be read from its SpecTec source by a reader whose result equals the official tool's, checked by a round trip against the published text (spec 010 FR3), and generated into Lean as types, functions and inductive relations (DEC-2). Every definition of the 37 files MUST be generated, or be listed as written by hand with its reason; the ones the source leaves to its prose (`hint(builtin)`: the operators on integers, floating-point numbers and vectors, serialization to bytes, the call of a host function) are of the second kind, each with the clauses of the document it follows, quoted and compared with the pinned text. A machine in `subprojects/wasm/lean/Wasm/`, whose configurations hold the store of modules, functions, memories, tables, globals, tags and structured data, MUST run it, with the theorem that its steps are those of the generated relation. The document's indices of types, instructions and rules MUST be covered entry by entry.
+- **FR2 — Binary and text formats.** Decoding and parsing MUST accept exactly what the grammars of the source derive, with the module they give, and refuse the rest with an error of FR12:
+  1. *Binary*: the magic number and version; LEB128 integers of each width with their length and unused bits; the order of the sections, each at most once, their sizes; the custom sections between them; the agreement of the function and code sections and of the data count section; every opcode, with its prefixes; the flags of limits, segments and memory arguments; names in UTF-8.
+  2. *Text*: tokens, white space, comments and nested block comments, annotations; every form of integer and floating-point literal, hexadecimal ones and `nan:0x…` included, with rounding to nearest; strings with their escapes, and UTF-8 where a name is meant; symbolic identifiers with their own index spaces, those of locals, labels and fields included; folded instructions; and every abbreviation the source writes with `==`.
+  3. *Scripts*: the format of the core suite (`interpreter/README.md` at the pinned commit): modules in text, quoted and binary form, module definitions and instances, `register`, `invoke`, `get`, every assertion, and results with `nan:canonical`, `nan:arithmetic`, `either` and types of references.
+- **FR3 — Nondeterminism as allowed sets.** Each of these MUST be a set of allowed results, and a field of the engine profile where engines differ:
+  1. the bits of a NaN that an operation makes: the sign, and the payload, canonical when all NaN operands are canonical and otherwise any arithmetic one;
+  2. the ten parameters of the relaxed vector operations: `R_fmadd`, `R_idot`, `R_idot_add`, `R_iq15mulr`, `R_trunc_u`, `R_trunc_s`, `R_swizzle` and `R_laneselect` with two values each, `R_fmin` and `R_fmax` with four, constant during a run, and where such an operation is itself undetermined, its set;
+  3. whether `memory.grow` and `table.grow` fail below the maximum of the type;
+  4. when an implementation limit ends a run (FR13), and what the embedder is told;
+  5. what a host function answers, which is the embedder's, not the profile's;
+  6. in the JS API: the bits a JavaScript *NaN* gets when it becomes an `f32` or `f64`, the exception for a full stack and for exhausted memory, the content of `WebAssembly.Exception`'s `stack`, and the order in which work that the text runs in parallel finishes;
+  7. with threads: which of the writes a read may see (FR7), and which waiting agent is woken.
+
+  The language profiles of the specification (full and deterministic) MUST be values of the same type. The engine profiles are `v8` and `spidermonkey` and `javascriptcore`, on x86-64 and on arm64, because the processor decides about NaNs and relaxed operations. A profile MUST pin: its features (the table above); the NaN of each operation and operand; the ten parameters; the sizes at which growth fails, for each address type; the depth of nested calls it reaches and the exception it then throws; its deviations from the limits of FR13; whether it reports an invalid function when the module is compiled or when the function is first called; the texts of its `CompileError`, `LinkError` and `RuntimeError`, for comparisons that ask for them (spec 004 FR7). Each value MUST say how it is known: *seen* in the pinned engine, or from its sources, and MUST be in `docs/open-points.md` (spec 012 FR8).
+- **FR4 — Features by version.** Every feature of the pinned version of the core specification MUST be in. A proposal outside it MAY be enabled only by a version set that names it (spec 003 FR12), as an input of its own in `external.toml` with its specification and its tests: `wasm-shipped` holds those that a pinned engine has on by default, `wasm-proposals` also those behind a flag, and `latest` none beyond release 3.0. Each engine profile MUST turn on exactly the sets of what its engine has on by default and turn off what it lacks, checked by running it, so that a module is accepted or refused as that engine does (DEC-4). The table of proposals above MUST be brought up to date whenever a version is moved.
+- **FR5 — JavaScript API.** Every definition of the JS API MUST be transcribed with the web standards' tools (spec 020 FR1, FR2) and bound over FR15:
+  1. the store of each agent, its nine object caches, and the identity of a memory with the Data Block of its buffer;
+  2. `WebAssembly.validate`, `compile`, both forms of `instantiate`, `JSTag`, and their options `builtins` and `importedStringConstants`;
+  3. `Module` with `exports`, `imports` and `customSections`; `Instance` and its frozen exports object;
+  4. `Memory` with `grow`, `buffer`, `toFixedLengthBuffer`, `toResizableBuffer`, the detaching of its buffers and `HostResizeArrayBuffer`; `Table`; `Global`, whose `value` can be set; `Tag`; `Exception` with `getArg`, `is` and `stack`; memories and tables with 64-bit addresses, whose sizes and indices are BigInts;
+  5. exported functions (their names, lengths, identity, realms) and calls both ways, with several results through an iterable or an array; host functions with the incumbent settings of the import;
+  6. `ToJSValue` and `ToWebAssemblyValue` for every type, `v128` and `exnref` refused; structs and arrays as exotic objects with a null prototype;
+  7. exceptions across the boundary, JavaScript values wrapped with the JavaScript exception tag, and traps, which WebAssembly cannot catch;
+  8. the string builtins `cast`, `test`, `fromCharCodeArray`, `intoCharCodeArray`, `fromCharCode`, `fromCodePoint`, `charCodeAt`, `codePointAt`, `length`, `concat`, `substring`, `equals` and `compare`, their checks when a module is compiled, and imported string constants;
+  9. the mapping of errors (FR12) and the limits (FR13);
+  10. of the proposals: JS Promise Integration, ES module integration with source phase imports, type reflection, each from its own text.
+- **FR6 — Web API.** `compileStreaming` and `instantiateStreaming` MUST follow the Web API: the promise of a response, the exact `application/wasm` media type without parameters, CORS-same-origin and an ok status, each refused with a `TypeError`, the body consumed as a request effect (spec 020 FR8), and compilation on the networking task source. A `Module` MUST be serializable (structured clone, `postMessage`, a refusal for storage and across agent clusters), as the Web API defines it. Compilation MUST ask the page's Content Security Policy first (`'wasm-unsafe-eval'`, `'unsafe-eval'`; spec 029 FR1), in every entry of FR5 and here. Locations in stack traces and names of functions MUST follow the Web API's display conventions, `${url}:wasm-function[${funcIndex}]:${pcOffset}`, where a profile pins them.
+- **FR7 — Threads.** Shared memories, every atomic load, store, read-modify-write, compare-exchange and fence, `memory.atomic.wait32`, `memory.atomic.wait64` and `memory.atomic.notify` MUST follow the threads proposal and the same memory model as ECMA-262's, with agents that are workers (spec 024 FR1, FR2): one model, over which both languages' events are defined, so that a page's JavaScript and WebAssembly can race on one memory. The proposal's text has no SpecTec source; it MUST be transcribed from its document, with each clause quoted. The traps of misaligned atomic accesses and of waiting on an unshared memory, and shared memories without a maximum, which are invalid, MUST be as it says.
+- **FR8 — Conformance.** These MUST run under spec 004 FR2 at the versions of the version set, each with its expectations:
+
+  | Suite | What runs | Where |
+  |---|---|---|
+  | `wasm/core` | The 260 scripts of `test/core/**/*.wast`: 97 at the top, and `bulk-memory`, `exceptions`, `gc`, `memory64`, `multi-memory`, `relaxed-simd`, `simd` | the pinned commit of WebAssembly/spec |
+  | `wasm/custom` | `test/custom/{custom,metadata.code.branch_hint,name}/*.wast` | the same |
+  | `wasm/legacy` | `test/legacy/exceptions/**` | the same |
+  | `wasm/threads` | `test/core/threads/*.wast` | WebAssembly/threads |
+  | `wasm/proposals` | `test/core/wide-arithmetic.wast`, `test/core/compact-import-section/`, `test/core/custom-page-sizes/`, `test/core/custom-descriptors/`, and stack switching's scripts | each proposal's repository |
+  | `wpt/wasm/jsapi` | `wasm/jsapi/**`: `constructor`, `module`, `instance`, `memory`, `table`, `global`, `tag`, `exception`, `function`, `functions`, `gc`, `js-string`, `jspi`, `esm-integration`, `custom-descriptors`, and the files at its top | WPT |
+  | `wpt/wasm/webapi` | `wasm/webapi/**` with `esm-integration`, `wasm/serialization/{module,memory,arraybuffer}/**`, `wasm/create_multiple_memory.worker.js` | WPT |
+  | `wpt/wasm/core` | `wasm/core/**/*.wast.js.html` and `wasm/proposals/**`: the core scripts through the JS API, a check of the two against each other | WPT |
+  | `wpt/csp/wasm` | `content-security-policy/wasm-unsafe-eval/**` | WPT |
+  | `node/wasm` | `test/wasm/**`, `test/es-module/test-esm-wasm*`, `test/parallel/test-wasm-*`, `test-worker-message-port-wasm-*` | the pinned Node |
+
+  Every assertion of a script is a case of its own. `cargo xtask differential <engine> --wasm` MUST compare generated modules with the pinned engines (spec 004 FR6), by outcome, values, memories, tables and globals, over: modules that are valid by construction, from the typing rules; valid modules with a byte changed; and each numeric operator on its edge cases and random operands.
+- **FR9 — Types.** Number, vector, packed and reference types; the three hierarchies of heap types with their bottoms (`none`, `nofunc`, `noextern`, `noexn`); recursive types, closed by rolling and unrolling and equal up to that (iso-recursive); final and open types with their supertypes; limits with 32-bit and 64-bit addresses; and matching of every one MUST be decidable functions, proved to answer what the source's relations say.
+- **FR10 — Numbers.** The integer operators MUST be exact on bits. The floating-point operators MUST be the exact real operation rounded to the nearest value, ties to even, for every format the source names, with `sqrt`, `ceil`, `floor`, `trunc`, `nearest` and the fused multiply-add among them, never the processor's; conversions between all formats, trapping and saturating, MUST be exact; subnormals, signed zeros, infinities and NaN payloads MUST be as the document says. A compiled run MAY use hardware only through a proved equality (spec 012 DEC-1).
+- **FR11 — Execution.** Every instruction of the table MUST be executed by its rules. The conditions that end a run in a trap are, and each MUST be told apart: `unreachable`; division or remainder by zero; the overflow of a signed division; a conversion of a NaN, an infinity or a value out of range by a trapping conversion; an access out of the bounds of a memory, a table, an array, or a data or element segment; an element of a table that is undefined or null where a function is called; a function of another type in `call_indirect`; a failed `ref.cast`; a null reference in `call_ref`, `return_call_ref`, `throw_ref`, `ref.as_non_null`, `i31.get_s`, `i31.get_u` and every struct and array instruction. Bulk operations that trap MUST change nothing; instantiation that traps MUST leave what it wrote before, as the specification says. Tail calls MUST NOT grow the stack, those to host functions included.
+- **FR12 — Errors.** The core specification says that decoding, validation and instantiation answer with an error, not which one. The semantics MUST name the condition that failed, with the place where it did, one name for each condition; its text MUST start with what the core suite's assertion expects, as the reference interpreter's does, so that a module refused for another reason is a failure. In the bindings each condition MUST become the exception that the JS API names:
+
+  | Where | Exception |
+  |---|---|
+  | `compile`, `new Module`, `instantiate` on bytes | `CompileError` for bytes that do not decode or validate, that exceed a limit of FR13, or whose imports of builtins or strings have the wrong type or name a builtin set twice; `validate` answers *false* |
+  | Reading the imports | `TypeError` when the imports object, or a module name's object in it, is missing or no object; what a getter throws, as it is; `LinkError` for a function that is not callable, a memory, table or tag of another class, and a value that is not one of its global's type |
+  | Instantiation | `LinkError` when an import does not match its type; `RuntimeError` for a trap of a segment or of the start function; what JavaScript threw in it, as it is |
+  | Calls of exported functions | `TypeError` for `v128` or `exnref` in the type and for arguments that do not convert; `RuntimeError` for a trap; a `WebAssembly.Exception`, or the JavaScript value it wraps, for an exception; the exception of a full stack is the profile's |
+  | Host functions | `TypeError` for a result that does not convert, that is not iterable where several are expected, or whose number is wrong |
+  | `Memory` | `RangeError` for a type that is not valid, a failed allocation, growth that fails, a resize that shrinks or is no multiple of the page size; `TypeError` for a resizable buffer without a maximum, and for sizes that do not convert |
+  | `Table` | `TypeError` for an element type that is no reference type, `exnref`, and values that do not convert or are missing without a default; `RangeError` for a type that is not valid, a failed allocation or growth, and an index out of range |
+  | `Global` | `TypeError` for `v128` and `exnref`, for a value that does not convert, and for setting one that is immutable |
+  | `Tag`, `Exception` | `TypeError` for the JavaScript exception tag, for a payload of the wrong length or type, and for `getArg` with another tag; `RangeError` for an index out of range |
+  | Structs and arrays | `TypeError` for setting or deleting a property |
+  | String builtins | `RuntimeError`, which a WebAssembly caller sees as a trap |
+  | `compileStreaming`, `instantiateStreaming` | `TypeError` for the response (FR6), then as above; what the body's stream was aborted with, as it is |
+- **FR13 — Limits.** The core specification lets an implementation limit every dimension of its appendix (31 of the structure of a module, 6 of its bytes, 6 of its text, 18 of execution); each MUST be a parameter of the profile, unlimited by default. The JS API fixes these, which the bindings MUST enforce with a `CompileError`: a module of 1,073,741,824 bytes; 1,000,000 types, recursion groups, types in one group, functions, imports, exports, globals and tags each; 63 levels of subtyping; 100,000 data segments; 100,000 tables, 10,000,000 entries in a table and in a table's initialization; 100 memories; 65,536 pages in the limits of a 32-bit memory and 2^37 - 1 in those of a 64-bit one; 1,000 parameters and 1,000 results of a function or block; 7,654,321 bytes in a function's body; 50,000 locals; 10,000 fields of a struct; 10,000 operands of `array.new_fixed`. During a run, with a `RuntimeError`: 10,000,000 entries in a table, 65,536 pages in a 32-bit memory, 262,144 pages in a 64-bit one. A run that stops at a limit of the machine itself, not of the profile, MUST say so and is no answer (spec 004 FR4).
+- **FR14 — The machine.** Its configurations MUST be first-order data with decidable equality and a canonical form up to the names of addresses, so that the model checker can compare and store them with the page's (spec 050); one step MUST be a structurally recursive function that the kernel can evaluate, with its cost bounded by the instruction (spec 011 FR13, FR14); a run MUST take its choices from the same stream as the page's (spec 014 FR3); a call of a host function MUST suspend the machine with a configuration that the embedder resumes, so that JavaScript and WebAssembly nest to any depth and an agent has one stack. Compiled runs MUST be fast enough for the core suite in the landing check's time (spec 004 FR10), with any faster representation of memories and code behind its simulation theorem (spec 001 FR1).
+- **FR15 — The embedding interface.** `Wasm.Embed` MUST have every operation of the document's appendix, under its name, total and with its pre- and postconditions as theorems: the store, modules (`module_decode`, `module_parse`, `module_validate`, `module_instantiate`, `module_imports`, `module_exports`), instances, functions, tables, memories, tags, exceptions, globals (allocation, type, reading, writing, size and growth of each), references (`ref_type`, `val_default`) and matching (`match_valtype`, `match_externtype`). The bindings and the runners MUST use nothing else of `Wasm`. Reading and writing a range of a memory at once MUST be part of it, with the theorem that it is the operation for each byte, because a buffer in JavaScript is the memory itself.
+- **FR16 — Theorems.** These MUST be proved, for every module and configuration: the decoder and the text parser accept exactly what the grammars derive; the validator accepts exactly the valid modules, with their types; matching and the operators are decided as the relations say; from a valid configuration the machine takes exactly the steps of the relation, over all choices. Preservation and progress, the document's soundness theorem, SHOULD be proved after them. Until a theorem is there, the coverage report lists its algorithm as unproved and nothing rests on it (DEC-2).
+- **FR17 — Custom sections and annotations.** The name section with all its subsections (module, functions, locals, types, fields, tags), its annotations in the text format, and the branch hints of the metadata document (`document/metadata/code/`) MUST be read, because names show in stack traces and `customSections` returns the bytes. An error in the data of a custom section, or in its place, MUST NOT make a module malformed; one in its name or size does.
+- **FR18 — Used by the rest.** *(review)* The semantics MUST serve, without changes to `Wasm`: the bindings of the browser and of Node, the model checker with configurations that contain a store, and proofs about modules (spec 051), which can state a property of an exported function with `Wasm.Step` and `Wasm.Embed` alone. WASI in Node (`node:wasi`) is a client of FR15 and belongs to spec 021 (DEC-6).
 
 ## Verification plan
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO xtask gen --check` (round trip of the core specification) | integration |
-| FR2 | `TODO suite wasm/core` (the scripts of the binary and text formats) | conformance |
-| FR3 | `TODO nan_results_are_allowed_sets`; `TODO relaxed_simd_per_profile` | unit |
-| FR4 | `TODO features_follow_the_version_set` | unit |
-| FR5 | `TODO suite wpt/wasm/jsapi` | conformance |
-| FR6 | `TODO suite wpt/wasm/webapi` | conformance |
-| FR7 | `TODO suite wasm/threads` | conformance |
-| FR8 | `TODO xtask conformance wasm`; `TODO xtask differential node --wasm` | conformance, differential |
+| FR1 | `TODO the_reader_agrees_with_the_official_tool` (the printed internal form of the 37 files, byte for byte); `TODO xtask gen --check` (every formula of the published pages; every quoted clause); `TODO every_definition_is_generated_or_listed`; `TODO the_indices_of_the_document_are_covered` | integration, unit |
+| FR2 | `TODO suite wasm/core` (`assert_malformed` of both formats); `TODO suite wasm/custom`; `TODO theorem Wasm.Binary.decode_spec`; `TODO theorem Wasm.Text.parse_spec` | conformance, proof |
+| FR3 | `TODO nan_results_are_allowed_sets`; `TODO relaxed_simd_per_profile`; `TODO growth_is_a_choice`; `TODO profile_answers_are_allowed` (each field of each profile picks from its allowed set); `TODO xtask profiles` (each profile against its engine) | unit, integration |
+| FR4 | `TODO features_follow_the_version_set`; `TODO profiles_refuse_what_their_engines_lack` | unit |
+| FR5 | `TODO suite wpt/wasm/jsapi`; `TODO suite node/wasm`; `TODO xtask gen --check` (round trip of the JS API) | conformance, integration |
+| FR6 | `TODO suite wpt/wasm/webapi`; `TODO suite wpt/csp/wasm` | conformance |
+| FR7 | `TODO suite wasm/threads`; `TODO litmus_tests_of_both_languages` (the outcomes of each litmus test are those the model allows, with accesses of JavaScript and WebAssembly mixed) | conformance, unit |
+| FR8 | `TODO xtask conformance wasm`; `TODO suite wasm/legacy`; `TODO suite wasm/proposals`; `TODO suite wpt/wasm/core`; `TODO xtask differential node --wasm` | conformance, differential |
+| FR9 | `TODO theorem Wasm.matches_spec`; `TODO suite wasm/core/gc`; `TODO recursive_types_are_iso_recursive` | proof, conformance, unit |
+| FR10 | `TODO theorem Wasm.Float.round_spec`; `TODO suite wasm/core` (the numeric scripts); `TODO xtask differential node --wasm` (operators on edge cases) | proof, conformance, differential |
+| FR11 | `TODO every_trap_is_reached` (a case for each condition of the list, told apart); `TODO suite wasm/core`; `TODO tail_calls_do_not_grow_the_stack` | unit, conformance |
+| FR12 | `TODO errors_have_the_wording_of_the_suite`; `TODO suite wpt/wasm/jsapi` (exception classes); `review: the table against the JS API's steps, at every version` | unit, conformance, review |
+| FR13 | `TODO limits_of_the_js_api` (each limit at its value and one above it); `TODO limits_are_profile_parameters` | unit |
+| FR14 | `TODO wasm_config_has_decidable_eq`; `TODO theorem Wasm.Kernel.runs_small` (a small module run by the kernel); `TODO calls_nest_both_ways`; `TODO xtask bench` (the core suite's time) | unit, proof, integration |
+| FR15 | `TODO theorem Wasm.Embed.postconditions`; `TODO the_embedding_interface_is_complete` (each operation of the appendix exists); `xtask deps` (nothing else of `Wasm` is imported by a binding) | proof, unit, integration |
+| FR16 | `TODO theorem Wasm.Binary.decode_spec`; `TODO theorem Wasm.validate_spec`; `TODO theorem Wasm.Machine.step_spec`; `TODO xtask gen --coverage` (algorithms without their theorem) | proof, integration |
+| FR17 | `TODO suite wasm/custom`; `TODO names_reach_stack_traces` | conformance, unit |
+| FR18 | `review: what the bindings, the checker and the library of proofs asked of Wasm, each milestone` | review |
 
 ## Decision log
 
@@ -46,3 +249,19 @@ vjeux, Dec 28 2026, 11:47 Paris: "Please add all of them to the plan, even a ttf
 ### DEC-2 — Lean's own types and relations, not data in the notation
 
 The core specification is formal already: its source has types, functions and inductive relations, and says nothing about how to compute with them (validation picks types it does not name, instantiation quantifies over the addresses it will allocate, a grammar only derives). Data in the notation of ECMA-262 would need an interpreter that decides what the source leaves open, and theorems would be about that interpreter. Generated as Lean's own types, definitions and inductive propositions, the source is the semantics itself, Lean checks everything the generator writes, functions run as compiled code, and what runs (decoder, validator, machine) is an algorithm proved to answer what the relations say. Until that proof is done for an algorithm, the coverage report lists it as unproved, and no theorem rests on it (spec 005). Proposed by the wasm lane; coordinator's decision, Dec 28 2026.
+
+### DEC-3 — The latest published draft, and its commit
+
+Spec 003 FR7 asks for the latest published version. The W3C's page of the core specification shows Candidate Recommendation Drafts up to December 11 2026, built from one commit of the specification's repository; the source, the document, the JS API, the Web API and the core suite of that commit are one input. The tag `wg-3.0` is of September 2025 and 429 commits older, many of them corrections of the source. The published pages render their formulas without their TeX, so the round trip reads the same commit's pages from the project's own site. Proposed by the wasm lane, accepted by the coordinator, Dec 28 2026.
+
+### DEC-4 — What browsers ship comes with their profiles
+
+Threads, promise integration, `'wasm-unsafe-eval'` and the legacy exception instructions are outside release 3.0 but on by default in all three browser engines, and module imports are on in Node. The wasm lane proposed putting them in `latest`. Instead, `latest` stays the published standard, release 3.0, as for every other input (spec 003 FR7), and each of them is an input of its own in the set `wasm-shipped`, which every engine profile whose engine has it on turns on, checked by running it (FR4). A page is checked under a browser's profile, so a page that works in every browser runs under each of theirs; the standard alone, as the core suite checks it, keeps release 3.0. Coordinator's decision, Dec 28 2026, on the wasm lane's proposal.
+
+### DEC-5 — Errors say which condition failed
+
+The specification gives an error without saying which. The core suite expects a message, and the reference interpreter compares its start; WPT expects the class of the exception. A semantics that only answered "error" could refuse a module for the wrong reason and pass. So each condition has a name, and its text starts as the suite's does. Engines' texts are the profile's and are not compared unless asked for (spec 004 FR7). Proposed by the wasm lane; coordinator's decision, Dec 28 2026.
+
+### DEC-6 — WASI, proposals no engine ships, and arm64
+
+The wasm lane's three open points, settled as it proposed. WASI (`node:wasi`) runs modules against a system interface that is no part of the JS API and needs only FR15; spec 021 names it, after Node's bindings. Proposals that no pinned engine ships (rounding variants, half precision, flexible vectors, memory control, reference-typed strings, shared-everything threads, more array constructors, type imports, the component model and the others of the list) stay out until a pinned engine has them at least behind a flag, and the list is looked at whenever a version is moved (FR4). The profiles on arm64 (FR3) are taken from the engines' sources, marked as such, until the project has an arm64 machine to run them on. Coordinator's decision, Dec 28 2026.
