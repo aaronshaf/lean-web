@@ -611,6 +611,11 @@ theorem good_unicodeToASCII (domain : M.Str) (checkHyphens useStd3 verifyDnsLeng
   · exact .inr ⟨_, _, rfl⟩
   · exact .inl ⟨_, rfl⟩
 
+theorem good_collectGarbageBetweenTasks {need : M.Store → Need} : Good (M := M) collectGarbageBetweenTasks need where
+  keeps hl := by cases hl; exact .refl _
+  event hf := nomatch hf
+  exact_ hf := nomatch hf
+
 /-! ## All operations -/
 
 theorem good_named {alg : AlgId} {args : List (Value M)} : ∀ {fs : List (Name × Op M (State M))} {f : Op M (State M)},
@@ -628,7 +633,7 @@ theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h :
   split at h
   · refine good_named ?_ h
     simp only [noArgs, List.mem_cons, List.not_mem_nil, or_false]
-    rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+    rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
     · exact good_nextWork
     · exact .same fun _ _ _ => .inr ⟨_, _, rfl⟩
     · exact good_theChosenTaskQueue
@@ -641,6 +646,7 @@ theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h :
     · exact .aside fun _ _ _ => ⟨_, _, _, rfl, rfl, rfl, rfl, rfl, Nat.le_refl _⟩
     · exact good_drawn (fun _ _ _ => rfl) (fun _ => rfl)
     · exact good_drawn (fun _ _ _ => rfl) (fun _ => rfl)
+    · exact good_collectGarbageBetweenTasks
   · refine good_named ?_ h
     simp only [oneArg, List.mem_cons, List.not_mem_nil, or_false]
     rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)

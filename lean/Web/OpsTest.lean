@@ -387,6 +387,12 @@ theorem garbage_between_tasks :
     (isAsked false page, isAsked true page, isAsked false registered, isAsked true registered) = (true, false, true, true) := by
   decide +kernel
 
+/-- spec 013 FR5: between two tasks the page goes through the steps of a collection that is asked for, and nothing of it changes before
+those steps run. -/
+theorem garbage_is_asked_for_between_tasks (σ : M.Store) (s : State M) :
+    own (M := M) n%"CollectGarbageBetweenTasks" [] = some collectGarbageBetweenTasks ∧
+      collectGarbageBetweenTasks 0 σ s = .call n%"#collectGarbage" [.bool true] σ s := ⟨rfl, rfl⟩
+
 /-! ## Text -/
 
 /-- Infra §4.7: a surrogate pair is one character, and a lone surrogate is U+FFFD. -/

@@ -460,6 +460,10 @@ def hostReferences (isRequested : Value M) : Op M (State M) := fun step σ s => 
     | false => Op.list s.values step σ s
   | _ => .stop (.stuck n%"#hostReferences" 0 n%"argument types")
 
+/-- `CollectGarbageBetweenTasks ( )`: the page goes through the steps of `#collectGarbage`, as for a collection that is asked for. The
+notation has no words for that call, so the host makes it. -/
+def collectGarbageBetweenTasks : Op M (State M) := fun _ σ s => .call n%"#collectGarbage" [.bool true] σ s
+
 /-! ## Domains -/
 
 /-- `UnicodeToASCII ( domain_name, CheckHyphens, CheckBidi, CheckJoiners, UseSTD3ASCIIRules, Transitional_Processing, VerifyDnsLength,
@@ -522,7 +526,7 @@ def noArgs : List (Name × Op M (State M)) :=
    (n%"HasAMicrotask", hasAMicrotask), (n%"DequeueAMicrotask", dequeueAMicrotask), (n%"LeaveTheCause", leaveTheCause),
    (n%"UnsafeSharedCurrentTime", unsafeSharedCurrentTime), (n%"NewUniqueInternalValue", newUniqueInternalValue),
    (n%"ThePageToOpen", thePageToOpen), (n%"#registersForCleanup", registersForCleanup), (n%"#currentTime", currentTime),
-   (n%"#random", random)]
+   (n%"#random", random), (n%"CollectGarbageBetweenTasks", collectGarbageBetweenTasks)]
 
 /-- The operations with one argument. -/
 def oneArg (a : Value M) : List (Name × Op M (State M)) :=
