@@ -63,12 +63,16 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "spec-check",
         summary: "Check specs/ against the rules of specs/README.md, and every citation of a spec.",
-        serves: &[Req(3, 6), Req(4, 11), Req(6, 3), Req(6, 7)],
+        serves: &[Req(3, 6), Req(4, 11), Req(5, 14), Req(6, 3), Req(6, 7)],
         args: &[
             Arg::Flag { name: "coverage", help: "print how each requirement's verification stands" },
             Arg::Flag {
                 name: "citations",
                 help: "print every citation with the title of what it cites, to see whether it still means that",
+            },
+            Arg::Flag {
+                name: "whole-names",
+                help: "write each theorem and test of a verification plan by its whole name, then check",
             },
         ],
         run: spec_check::spec_check,

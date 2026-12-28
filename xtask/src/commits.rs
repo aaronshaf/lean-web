@@ -116,6 +116,12 @@ pub fn check(commits: &[Commit], specs: &BTreeMap<u16, Spec>) -> Vec<Finding> {
 /// before did not know.
 const READ_FROM: u64 = 1_798_502_400;
 
+/// When the newest commit here was made.
+pub fn newest(repo: &Repo) -> Result<u64> {
+    let time = repo::output(repo.command("git").args(["show", "--no-patch", "--format=%ct", "HEAD"]))?;
+    time.trim().parse().with_context(|| format!("`{}` is no time", time.trim()))
+}
+
 /// What lands was read by another contributor, and says what ran on exactly this commit and what did not (spec 002
 /// FR11): each commit has `Read-by: <lane>`, and the last one `Ran:` and `Not-run:` too.
 pub fn check_read(commits: &[Commit]) -> Vec<Finding> {

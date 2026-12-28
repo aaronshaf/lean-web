@@ -113,13 +113,13 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR15 | `xtask versions --check` (runs the suites with every listed set, each with its own expectations) | conformance |
 | FR16 | `test262_features_skipped_by_edition`, `skip_list_names_known_features`, `explanations_of_expectations_exist`; `review: reasons in expectations files` | unit, review |
 | FR17 | `unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip), `a_stuck_run_is_a_crash` | unit |
-| FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `answers_are_not_shifted`, `harness_errors_are_crashes`; `runner_protocol_cases`; `theorem profile_cases`, `theorem request_cases`, `theorem unknown_requests_are_refused`, `what_nobody_can_answer_is_refused`, `a_runner_reads_changed_files_again`; `xtask conformance test262` (it first asks the runner small programs with known answers, in the batch and one-shot forms, twice, with failing preludes and files that change among them, and runs nothing if one is wrong) | unit, integration |
+| FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `answers_are_not_shifted`, `harness_errors_are_crashes`; `runner_protocol_cases`; `theorem Run.Test262.Test.profile_cases`, `theorem Run.Test262.Test.request_cases`, `theorem Run.Test262.Test.unknown_requests_are_refused`, `what_nobody_can_answer_is_refused`, `a_runner_reads_changed_files_again`; `xtask conformance test262` (it first asks the runner small programs with known answers, in the batch and one-shot forms, twice, with failing preludes and files that change among them, and runs nothing if one is wrong) | unit, integration |
 | FR19 | `TODO xtask check-browser chromium`, `TODO xtask check-browser firefox`, `TODO xtask check-browser webkit` | differential |
 | FR20 | `xtask profiles`; `profile_programs_round_trip`, `profiles_and_engines_are_held_to_the_lines`, `an_engine_has_to_answer`, `the_page_has_every_known_difference`, `named_programs_are_found_from_anywhere` | differential, unit |
 | FR21 | `TODO xtask conformance ts-emit`, `TODO xtask conformance ts-emit --parse` | conformance |
 | FR22 | `TODO xtask conformance react` | conformance |
 | FR23 | `TODO xtask conformance npm`, `TODO xtask corpus --pick` | conformance |
-| FR24 | `theorem need_exact` (a run's choices are always allowed ones); `TODO xtask replay-determinism`; `review: what the runner reads besides the request` | proof, integration, review |
+| FR24 | `theorem Host.Test.need_exact` (a run's choices are always allowed ones); `TODO xtask replay-determinism`; `review: what the runner reads besides the request` | proof, integration, review |
 
 ## Decision log
 

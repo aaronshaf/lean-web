@@ -97,13 +97,13 @@ Each entry in a Verification cell is in backticks:
 | `` `name_of_test` `` | a Rust `#[test]`, a Lean `theorem`, or a Lean `def` that a `#guard` or a `run_meta` runs, of that name |
 | `` `xtask <command>` `` | a `cargo xtask` subcommand |
 | `` `suite <name>` `` | a conformance suite or a slice of one (`suite test262/built-ins/Array`) |
-| `` `theorem <Name>` `` | a Lean theorem that `cargo xtask axioms` checks |
+| `` `theorem <Name>` `` | a Lean theorem that `cargo xtask axioms` checks, by its whole name |
 | `` `review: <what>` `` or `` `review` `` | a manual check; it may stand beside other entries, and stands alone only for a requirement marked *(review)* |
 | `` `TODO <what>` ``, or `` `TODO` `` and then what | to be built, or not run yet; allowed only in a Draft spec |
 
 Entries are separated by `;` or `,`, and an entry may have words before it. What is in parentheses, or follows an entry without a separator, explains it. Whatever a cell names without `TODO` is there, in a Draft spec too: an entry, and a theorem, a suite or a command in an explanation (spec 005 FR14).
 
-A test's comment starts with the requirement it is listed for. A `#guard` has no name of its own, so what it runs is a definition:
+A name in Lean is whole, `Crypto.Gcm.decrypt_encrypt`, and is that of one test or theorem only: `cargo xtask spec-check --whole-names` writes those that are only the end of one. The comment of a test, and of a theorem, starts with the requirement it is listed for. A `#guard` has no name of its own, so what it runs is a definition:
 
 ```lean
 /-- spec 012 FR4: the shortest digits that read back as the same number. -/
@@ -125,4 +125,4 @@ The level column says what kind of evidence it is: unit, integration, conformanc
 
 ## The check
 
-`cargo xtask spec-check` (spec 003 FR6) fails the build when a spec's directory, header, sections, requirements, verification plan or decisions are not as described above; a requirement has none of the keywords in capitals; numbers repeat; an owner is not a lane of spec 006; this file does not list a spec; a Verification cell names something that is not there and does not say `TODO`, or a test whose comment does not start with the requirement, or says `TODO` of one that is there and does (spec 005 FR14); an Active spec has a requirement without a resolving Verification entry, or a `TODO`; a test protects a spec that has no `plan.md` yet (spec 006 FR3; the coordinator's specs are exempt); or anything in the repository cites a spec, requirement or decision that does not exist. `--coverage` prints how each requirement stands.
+`cargo xtask spec-check` (spec 003 FR6) fails the build when a spec's directory, header, sections, requirements, verification plan or decisions are not as described above; a requirement has none of the keywords in capitals; numbers repeat; an owner is not a lane of spec 006; this file does not list a spec; a Verification cell names something that is not there and does not say `TODO`, or by a name that is not whole or fits several, or a test or a theorem whose comment does not start with the requirement, or says `TODO` of one that is there and does (spec 005 FR14); an Active spec has a requirement without a resolving Verification entry, or a `TODO`; a test protects a spec that has no `plan.md` yet (spec 006 FR3; the coordinator's specs are exempt); or anything in the repository cites a spec, requirement or decision that does not exist. `--coverage` prints how each requirement stands.

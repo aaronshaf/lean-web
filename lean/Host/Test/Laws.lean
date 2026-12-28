@@ -664,7 +664,7 @@ theorem choices_of_the_test_host {M : Model} {alg : AlgId} {args : List (Value M
   | collect objs => exact .inr (.inr (.inr ⟨objs, rfl, this⟩))
   | _ => exact this.elim
 
-/-- spec 014 FR3, FR9: `need` says exactly which choices an operation allows. So the runner, which gives an agent what it
+/-- spec 014 FR3, FR9, spec 004 FR24: `need` says exactly which choices an operation allows. So the runner, which gives an agent what it
 needs, never makes a choice that is refused, and an agent that needs something from others has no choice at all. -/
 theorem need_exact {M : Model} {alg : AlgId} {args : List (Value M)} {step : Nat} {σ : M.Store} {s : State M} {answer}
     (h : (environment M).op alg args step σ s = .choose answer) (ch : Choice) :

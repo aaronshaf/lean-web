@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use versions::Versions;
 
 use crate::citations::{self, Citation, Item};
@@ -16,6 +16,18 @@ use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Requirement, Spec};
 use crate::tree::{self, Finding, Tree};
 use crate::{own_comparisons, own_suites};
+
+/// From Dec 29 2026, 06:00 UTC, a name in a verification plan is whole and fits one test or theorem only, and a theorem there
+/// cites its requirement. A commit from before is told what it has of these, and not refused for it.
+const WHOLE_FROM: u64 = 1_798_524_000;
+
+/// Why something that a table names does not hold a requirement.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Why {
+    Wrong(String),
+    /// By a rule that holds from `WHOLE_FROM`.
+    Soon(String),
+}
 
 /// Requirements of one spec, by how far their verification is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -32,7 +44,49 @@ pub fn spec_check(repo: &Repo, args: &Args) -> Result<Verdict> {
             println!("{line}");
         }
     }
+    if args.flag("whole-names") {
+        let tree = Tree::load(repo)?;
+        for (path, text) in with_whole_names(&tree) {
+            std::fs::write(repo.path(&path), text).with_context(|| format!("writing {path}"))?;
+            println!("{path}: names are whole now");
+        }
+    }
     check_repo(repo, args.flag("coverage"))
+}
+
+/// The specs in whose verification plans a name is only the end of the one that it means, with the whole names. One that fits
+/// several stays, for only its author knows which is meant.
+fn with_whole_names(tree: &Tree) -> Vec<(String, String)> {
+    let tests = tests(tree);
+    let (specs, _) = specs::read(tree);
+    let mut changed = Vec::new();
+    for spec in specs.values() {
+        let mut lines: Vec<String> = tree.files[&spec.path].split('\n').map(str::to_string).collect();
+        for row in &spec.rows {
+            for named in row.entries.iter().chain(&row.explained) {
+                let (Entry::Test(name) | Entry::Theorem(name)) = named else { continue };
+                let is_theorem = matches!(named, Entry::Theorem(_));
+                if let [test] = &meant(&tests, name, is_theorem)[..] {
+                    let word = if is_theorem { "theorem " } else { "" };
+                    let line = &mut lines[row.line - 1];
+                    *line = line.replace(&format!("`{word}{name}`"), &format!("`{word}{}`", test.name));
+                }
+            }
+        }
+        let text = lines.join("\n");
+        if text != tree.files[&spec.path] {
+            changed.push((spec.path.clone(), text));
+        }
+    }
+    changed
+}
+
+/// The tests, or only the theorems, that a name can mean: the one with this whole name, or all that end with it.
+fn meant<'a>(tests: &'a [Test], name: &str, only_theorems: bool) -> Vec<&'a Test> {
+    let named: Vec<&Test> =
+        tests.iter().filter(|test| test.is_called(name) && (test.is_theorem || !only_theorems)).collect();
+    let whole: Vec<&Test> = named.iter().copied().filter(|test| test.name == name).collect();
+    if whole.is_empty() { named } else { whole }
 }
 
 /// Every citation, with what the cited requirement, decision or question is called, for whoever reads whether it still
@@ -118,7 +172,8 @@ fn left_behind(
 pub fn check_repo(repo: &Repo, coverage: bool) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
     let checked = check(&tree, crate::COMMANDS);
-    let mut findings = checked.findings;
+    let (mut findings, told) = refused_at(commits::newest(repo)?, checked.findings, checked.soon);
+    told.iter().for_each(|line| println!("{line}"));
     match Versions::load(&repo.root)?.set(versions::DEFAULT_SET)?.directory("test262") {
         Ok(suite) => findings.extend(missing_slices(&specs::read(&tree).0, &suite.join("test"))),
         Err(why) => {
@@ -148,9 +203,24 @@ pub fn check_repo(repo: &Repo, coverage: bool) -> Result<Verdict> {
     Ok(verdict)
 }
 
+/// What is refused in a commit of this time, and what is only told: what the rules of `WHOLE_FROM` find before they hold.
+fn refused_at(time: u64, findings: Vec<Finding>, soon: Vec<Finding>) -> (Vec<Finding>, Vec<String>) {
+    if time >= WHOLE_FROM || soon.is_empty() {
+        return ([findings, soon].concat(), Vec::new());
+    }
+    let mut told: Vec<String> = soon.iter().map(|finding| format!("not refused yet: {finding}")).collect();
+    told.push(format!(
+        "spec-check: {} found that are refused in commits from Dec 29 2026, 06:00 UTC (spec 005 FR14)",
+        soon.len()
+    ));
+    (findings, told)
+}
+
 /// What `check` found.
 pub struct Checked {
     pub findings: Vec<Finding>,
+    /// What is refused from `WHOLE_FROM`.
+    pub soon: Vec<Finding>,
     pub coverage: BTreeMap<u16, Coverage>,
     pub active: usize,
     /// What the verification plans name without `TODO`.
@@ -179,13 +249,14 @@ pub fn check(tree: &Tree, commands: &[Command]) -> Checked {
         }
     }
     let resolver = Resolver { tree, tests: &tests, commands };
+    let mut soon = Vec::new();
     let mut coverage = BTreeMap::new();
     let mut lines = Vec::new();
     for spec in specs.values() {
         let mut count = Coverage::default();
         for requirement in &spec.requirements {
             count.requirements += 1;
-            let standing = check_requirement(spec, requirement, &resolver, &mut findings);
+            let standing = check_requirement(spec, requirement, &resolver, &mut findings, &mut soon);
             count.resolved += usize::from(standing.is_ok());
             let shown = standing.err().unwrap_or_else(|| "resolves".to_string());
             lines.push(format!("  spec {:03} FR{:<3} {shown}", spec.number, requirement.number));
@@ -197,7 +268,7 @@ pub fn check(tree: &Tree, commands: &[Command]) -> Checked {
     let named =
         specs.values().flat_map(|spec| &spec.rows).flat_map(|row| row.entries.iter().chain(&row.explained));
     let names = named.filter(|entry| !matches!(entry, Entry::Todo(_) | Entry::Review)).count();
-    Checked { findings, coverage, active, names, citations, lines }
+    Checked { findings, soon, coverage, active, names, citations, lines }
 }
 
 /// Whether a requirement has a verification that resolves; if not, why. In an Active spec that is
@@ -208,16 +279,22 @@ fn check_requirement(
     requirement: &Requirement,
     resolver: &Resolver,
     findings: &mut Vec<Finding>,
+    soon: &mut Vec<Finding>,
 ) -> Result<(), String> {
     let number = requirement.number;
     let row = spec.rows.iter().find(|r| r.requirement == number).ok_or("no row")?;
     let mut missing = Vec::new();
     let mut resolves = false;
     let mut find = |message| findings.push(Finding::new(&spec.path, row.line, message));
+    let mut tell = |why: &str| soon.push(Finding::new(&spec.path, row.line, format!("FR{number}: {why}")));
     for entry in &row.entries {
         match resolver.resolve(spec.number, requirement, entry) {
             Ok(counts) => resolves |= counts,
-            Err(why) => {
+            Err(Why::Soon(why)) => {
+                tell(&why);
+                missing.push(why);
+            }
+            Err(Why::Wrong(why)) => {
                 if spec.is_active() {
                     find(format!("FR{number} of an Active spec: {why}"));
                 } else if !matches!(entry, Entry::Todo(_)) {
@@ -233,8 +310,10 @@ fn check_requirement(
         }
     }
     for named in row.explained.iter().filter(|named| !matches!(named, Entry::Todo(_))) {
-        if let Err(why) = resolver.resolve(spec.number, requirement, named) {
-            find(format!("FR{number}: {why}; what is still to come says `TODO`"));
+        match resolver.resolve(spec.number, requirement, named) {
+            Ok(_) => {}
+            Err(Why::Soon(why)) => tell(&why),
+            Err(Why::Wrong(why)) => find(format!("FR{number}: {why}; what is still to come says `TODO`")),
         }
     }
     if spec.is_active() && !resolves {
@@ -378,28 +457,40 @@ impl Resolver<'_> {
     /// Whether a verification entry holds its requirement; an error, saying why, if it names
     /// something that does not exist. A review beside other entries is allowed on any requirement,
     /// and counts only for one marked *(review)*.
-    fn resolve(&self, spec: u16, requirement: &Requirement, entry: &Entry) -> Result<bool, String> {
+    fn resolve(&self, spec: u16, requirement: &Requirement, entry: &Entry) -> Result<bool, Why> {
         match entry {
-            Entry::Todo(what) => Err(format!("TODO {what}").trim_end().to_string()),
+            Entry::Todo(what) => Err(Why::Wrong(format!("TODO {what}").trim_end().to_string())),
             Entry::Review => Ok(requirement.review),
-            Entry::Test(name) => {
-                let mut named = self.tests.iter().filter(|t| t.is_called(name)).peekable();
-                named.peek().ok_or_else(|| format!("no test `{name}`"))?;
-                let wanted = (spec, Item::Requirement(requirement.number));
-                match named.any(|t| t.protects.contains(&wanted)) {
-                    true => Ok(true),
-                    false => Err(format!(
-                        "the comment of `{name}` does not start with spec {spec:03} {}",
-                        wanted.1
-                    )),
-                }
+            Entry::Test(name) => self.named(name, false, (spec, Item::Requirement(requirement.number))),
+            Entry::Theorem(name) => self.named(name, true, (spec, Item::Requirement(requirement.number))),
+            Entry::Xtask(line) => self.command(line).map_err(Why::Wrong),
+            Entry::Suite(name) => self.suite(name).map_err(Why::Wrong),
+        }
+    }
+
+    /// A test or a theorem that a table names: it is there, by its whole name, there is no other one of that name, and its
+    /// comment starts with the requirement.
+    fn named(&self, name: &str, only_theorems: bool, wanted: (u16, Item)) -> Result<bool, Why> {
+        let meant = meant(self.tests, name, only_theorems);
+        let cites = |test: &&Test| test.protects.contains(&wanted);
+        let uncited =
+            || format!("the comment of `{name}` does not start with spec {:03} {}", wanted.0, wanted.1);
+        match &meant[..] {
+            [] if only_theorems => Err(Why::Wrong(format!("no theorem {name}"))),
+            [] => Err(Why::Wrong(format!("no test `{name}`"))),
+            all if !all.iter().any(cites) => {
+                Err(if only_theorems { Why::Soon(uncited()) } else { Why::Wrong(uncited()) })
             }
-            Entry::Xtask(line) => self.command(line),
-            Entry::Suite(name) => self.suite(name),
-            Entry::Theorem(name) => match self.tests.iter().any(|t| t.is_theorem && t.is_called(name)) {
-                true => Ok(true),
-                false => Err(format!("no theorem {name}")),
-            },
+            [test] if test.name != name => Err(Why::Soon(format!(
+                "`{name}` is only the end of `{}`, and `cargo xtask spec-check --whole-names` writes it whole",
+                test.name
+            ))),
+            [_] => Ok(true),
+            several => {
+                let named: Vec<String> =
+                    several.iter().map(|test| format!("`{}` of {}", test.name, test.path)).collect();
+                Err(Why::Soon(format!("`{name}` fits {}: the whole name says which", named.join(" and "))))
+            }
         }
     }
 
@@ -554,7 +645,8 @@ Because.
         for (path, text) in more {
             tree.files.insert(path.to_string(), text.replace('§', "spec"));
         }
-        let mut findings = check(&tree, COMMANDS).findings;
+        let checked = check(&tree, COMMANDS);
+        let mut findings = [checked.findings, checked.soon].concat();
         findings.sort();
         findings.iter().map(|f| f.to_string().replace("spec 90", "§ 90")).collect()
     }
@@ -712,10 +804,9 @@ Because.
             ("lean/A.lean", "/-- § 901 FR1: it holds. -/\ndef one_holds : Bool := true\n#guard one_holds\n");
         for (entry, files) in [
             ("`one_holds`", &[rust, plan][..]),
-            ("`one_holds`", &[lean, plan]),
+            ("`A.one_holds`", &[lean, plan]),
             ("`one_holds`", &[guard, plan]),
             ("`theorem A.one_holds`", &[lean, plan]),
-            ("`theorem one_holds`", &[lean, plan]),
             ("`xtask demo --check`", &[]),
             ("`suite test262/language/asi`", &[slices]),
             ("`suite test262/language/asi/a.js`", &[slices]),
@@ -775,6 +866,105 @@ Because.
         ] {
             let found = with(entry, &[]);
             assert!(found.iter().any(|f| f.ends_with(message)), "{entry}: no `{message}` in {found:#?}");
+        }
+    }
+
+    /// spec 005 FR14: a table names a test or a theorem by its whole name, and one that fits several is refused; the names that
+    /// fit only one are written whole.
+    #[test]
+    fn a_name_is_whole() {
+        let one = "namespace A\n/-- § 901 FR1: it holds. -/\ntheorem one_holds : True := trivial\nend A\n";
+        let two =
+            "namespace B.A\n/-- § 901 FR1: it holds. -/\ntheorem one_holds : True := trivial\nend B.A\n";
+        let rust = "/// § 901 FR1: it holds.\n#[test]\nfn one_holds() {}\n";
+        let plan = ("specs/901-demo/plan.md", "# Plan");
+        let with = |entry: &str, files: &[(&str, &str)]| {
+            findings(&SPEC.replace("`TODO one_holds`", entry), &[files, &[plan]].concat())
+        };
+        for (entry, files, message) in [
+            ("`theorem A.one_holds`", &[("lean/A.lean", one)][..], ""),
+            ("`one_holds`", &[("a.rs", rust)], ""),
+            (
+                "`theorem one_holds`",
+                &[("lean/A.lean", one)],
+                "`one_holds` is only the end of `A.one_holds`, and",
+            ),
+            ("`one_holds`", &[("lean/A.lean", one)], "`one_holds` is only the end of `A.one_holds`, and"),
+            // The whole name of one is the end of another.
+            ("`theorem A.one_holds`", &[("lean/A.lean", one), ("lean/B.lean", two)], ""),
+            (
+                "`theorem one_holds`",
+                &[("lean/A.lean", one), ("lean/B.lean", two)],
+                "`one_holds` fits `A.one_holds` of lean/A.lean and `B.A.one_holds` of lean/B.lean: the whole name says which",
+            ),
+            (
+                "`one_holds`",
+                &[("a.rs", rust), ("b.rs", rust)],
+                "fits `one_holds` of a.rs and `one_holds` of b.rs",
+            ),
+        ] {
+            let found = with(entry, files);
+            let is_right = if message.is_empty() {
+                found.is_empty()
+            } else {
+                found.len() == 1 && found[0].contains(message)
+            };
+            assert!(is_right, "{entry}: {found:#?}");
+        }
+        let spec = SPEC.replace(
+            "`TODO one_holds`",
+            "`one_holds` (`theorem one_holds`), `xtask one_holds`; `A.one_holds`",
+        );
+        let tree = |more: &[(&str, &str)]| {
+            let mut tree = Tree::of(&[("specs/901-demo/spec.md", &spec), ("lean/A.lean", one)]);
+            tree.files.extend(more.iter().map(|(path, text)| (path.to_string(), text.to_string())));
+            with_whole_names(&tree)
+        };
+        let whole = "`A.one_holds` (`theorem A.one_holds`), `xtask one_holds`; `A.one_holds`";
+        assert_eq!(
+            tree(&[]),
+            [("specs/901-demo/spec.md".to_string(), SPEC.replace("`TODO one_holds`", whole))]
+        );
+        assert_eq!(tree(&[("lean/B.lean", two)]), []);
+    }
+
+    /// spec 005 FR14: the rules on whole names and on theorems hold from a time that all lanes know. Before it a commit is told
+    /// what it has, and a name that is not there is refused at any time.
+    #[test]
+    fn new_rules_hold_from_their_time() {
+        let of = |entry: &str| {
+            let lean =
+                "/-- § 901 FR2: it holds. -/\ntheorem one_holds : True := trivial\n".replace('§', "spec");
+            let spec = SPEC.replace("`TODO one_holds`", entry);
+            let checked =
+                check(&Tree::of(&[("specs/901-demo/spec.md", &spec), ("lean/A.lean", &lean)]), COMMANDS);
+            let is_ours = |finding: &Finding| finding.message.starts_with("FR1: ");
+            let [findings, soon] = [checked.findings, checked.soon]
+                .map(|found| found.into_iter().filter(is_ours).collect::<Vec<_>>());
+            [WHOLE_FROM - 1, WHOLE_FROM].map(|time| {
+                let (refused, told) = refused_at(time, findings.clone(), soon.clone());
+                (refused.len(), told.len())
+            })
+        };
+        // A line for what is found, and one for how many.
+        assert_eq!(of("`theorem one_holds`"), [(0, 2), (1, 0)]);
+        assert_eq!(of("`theorem two_holds`"), [(1, 0), (1, 0)]);
+        assert_eq!(of("`xtask demo`"), [(0, 0), (0, 0)]);
+    }
+
+    /// spec 005 FR14: a theorem of a table says which requirement it holds, as a test does.
+    #[test]
+    fn theorems_cite_what_they_prove() {
+        let with = |comment: &str| {
+            let lean = format!("{comment}theorem one_holds : True := trivial\n");
+            let files = [("lean/A.lean", lean.as_str()), ("specs/901-demo/plan.md", "# Plan")];
+            findings(&SPEC.replace("`TODO one_holds`", "`theorem one_holds`"), &files)
+        };
+        assert_eq!(with("/-- § 901 FR2, FR1: it holds. -/\n"), Vec::<String>::new());
+        for comment in ["", "/-- it holds (§ 901 FR1). -/\n", "/-- § 901 FR2: it holds. -/\n"] {
+            let found = with(comment);
+            let message = "the comment of `one_holds` does not start with § 901 FR1";
+            assert!(found.len() == 1 && found[0].contains(message), "{comment}: {found:#?}");
         }
     }
 

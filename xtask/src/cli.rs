@@ -271,7 +271,7 @@ mod tests {
 
     /// spec 003 FR6, spec 002 FR13: nothing on the command line is silently ignored.
     #[test]
-    fn unknown_arguments_are_refused() {
+    fn xtask_refuses_unknown_arguments() {
         for line in ["nope", "demo --chek", "demo a b", "demo b", "demo --base", "demo --check=yes"] {
             assert!(args(line).is_err(), "`{line}` was accepted");
         }

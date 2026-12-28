@@ -46,7 +46,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | FR10 | `xtask full-check --landing` prints its wall time and fails past 5 minutes; `steps_fail_late_and_together`, `processes_below_are_found`, `the_module_of_a_process_is_named` | integration, unit |
 | FR11 | `xtask full-check --landing` (each commit says who read it), `what_lands_was_read`; `review` | integration, unit, review |
 | FR12 | `review` | review |
-| FR13 | `runner_never_passes_with_skips`, `unknown_arguments_are_refused`, `a_missing_runner_is_an_error`; `TODO checker_never_passes_with_skips` (spec 050) | unit |
+| FR13 | `runner_never_passes_with_skips`, `unknown_arguments_are_refused`, `xtask_refuses_unknown_arguments`, `a_missing_runner_is_an_error`; `TODO checker_never_passes_with_skips` (spec 050) | unit |
 | FR14 | `review` | review |
 | FR15 | `review`; `commits_name_what_they_serve` | review, unit |
 | FR16 | `xtask axioms` | proof |
