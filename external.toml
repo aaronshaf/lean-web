@@ -226,6 +226,30 @@ archives = { release = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64
 hash = "sha256:36138a209ce00d206d2b38891781e137638a9fb41fda8fd546fccdd876eaa8f1"
 license = "MIT, and the licenses of its parts (LICENSE)"
 
+# The shell of Firefox's engine, which Mozilla builds with each release: always the release of `firefox`.
+[spidermonkey]
+title = "SpiderMonkey: the shell of Firefox's release"
+used-by = ["differential node"]
+latest = { page = "https://product-details.mozilla.org/1.0/firefox_versions.json", pattern = '"LATEST_FIREFOX_VERSION": "{version}"' }
+
+[spidermonkey.versions."162.0.2"]
+archives = { shell = "https://archive.mozilla.org/pub/firefox/releases/162.0.2/jsshell/jsshell-linux-x86_64.zip" }
+hash = "sha256:b90dd00f536d4c830b36121d4d5fb842e1fa07d73a3616b6781b265900a8fb09"
+license = "MPL-2.0"
+
+# WebKit's engine has no releases of its own for Linux. Its builders publish the shell every night, by the number of
+# the change it is built from.
+[javascriptcore]
+title = "JavaScriptCore: the shell, as WebKit's builders make it every night"
+used-by = ["differential node"]
+kept-for = "about six weeks"
+latest = { page = "https://webkitgtk.org/jsc-built-products/x86_64/release/LAST-IS", pattern = "{version}@main.zip" }
+
+[javascriptcore.versions.331672]
+archives = { shell = "https://webkitgtk.org/jsc-built-products/x86_64/release/331672@main.zip" }
+hash = "sha256:8255cf8e71f6a095c0565eb9d23c0a037e36764cdcbd3ef3a4e83c6087a23f07"
+license = "LGPL-2.1-or-later and BSD-2-Clause, and the licenses of the libraries beside it"
+
 [react]
 title = "React: the packages an app installs, and the repository's packages with their tests"
 used-by = ["conformance react"]

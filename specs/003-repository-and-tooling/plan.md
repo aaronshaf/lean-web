@@ -30,7 +30,9 @@ Lane: tooling. Order of work; each task names the requirements it serves and the
 - **One hash for every kind of source.** A version's hash covers the paths and contents of its directory, whether it came from git, single files or archives, so `fetch --verify` checks it without the network and without git.
 - **`fetch` brings what is used.** Each input names the commands that read it (`used-by`); without arguments, `fetch` brings the inputs of the commands that exist and lists the others. `latest` in `versions.toml` is the one place that says what an input's default is.
 - **Every input is listed, and only used ones are fetched.** `external.toml` has all the inputs of FR7 but the npm corpus, which `corpus --pick` lists later (spec 004 DEC-4). Programs are the builds for Linux on x86-64. Two browsers come as zip files and are kept as they are; the differential lane unpacks them.
+- **An archive is a tar or a zip.** `fetch` unpacks both with what is inside of them: a link stays a link, and a program can be run. SpiderMonkey's and JavaScriptCore's shells are only published as zip files.
+- **A build may be gone.** WebKit's server deletes a build of the shell after about six weeks, and nobody else publishes one that needs nothing else of the machine. `kept-for` in `external.toml` says so. A wrong hash is wrong for such an input too.
 
 ## Not in M1
 
-`differential`, `land`, `bench`, `layers --check`, `full-check --release`, the cycle with slean's toolchain (FR3), `versions --check` beyond the `latest` set (FR13), the npm corpus (spec 004 DEC-4).
+`differential` for the web, `land`, `bench`, `layers --check`, `full-check --release`, the cycle with slean's toolchain (FR3), `versions --check` beyond the `latest` set (FR13), the npm corpus (spec 004 DEC-4).

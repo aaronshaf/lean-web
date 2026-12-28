@@ -44,21 +44,49 @@ pub fn bring_set(
     let mut good = true;
     for (name, version, pin) in chosen {
         let directory = versions.directory(name, version);
+        let kept_for = versions.inputs().find(|(n, _)| *n == name).and_then(|(_, i)| i.kept_for.as_deref());
         let state = if only_verify {
-            verify(&directory, pin)?
+            verify(&directory, pin, kept_for)?
         } else if stamp(&directory).is_some_and(|hash| hash == pin.hash) {
-            Ok("already here".to_string())
+            State::Good("already here".to_string())
         } else {
-            bring(repo, &directory, pin).with_context(|| format!("fetching {name} {version}"))?;
-            Ok("fetched".to_string())
+            match bring(repo, &directory, pin) {
+                Ok(()) => State::Good("fetched".to_string()),
+                Err(why) if why.is::<NotThere>() && kept_for.is_some() => {
+                    absent(&format!("{why:#}"), kept_for)
+                }
+                Err(why) => return Err(why.context(format!("fetching {name} {version}"))),
+            }
         };
-        good &= state.is_ok();
-        println!("{name} {version}: {}", state.unwrap_or_else(|wrong| format!("WRONG: {wrong}")));
+        good &= !matches!(state, State::Wrong(_));
+        match state {
+            State::Good(state) | State::Gone(state) => println!("{name} {version}: {state}"),
+            State::Wrong(wrong) => println!("{name} {version}: WRONG: {wrong}"),
+        }
     }
     if !unused.is_empty() {
         println!("not looked at, since no command reads them yet: {}", unused.join(", "));
     }
     Ok(Verdict::pass_if(good))
+}
+
+/// How an input stands.
+#[derive(Debug, PartialEq, Eq)]
+enum State {
+    Good(String),
+    /// It is not here, and that may be, for its server does not keep it. Whoever uses it says that it goes without.
+    Gone(String),
+    Wrong(String),
+}
+
+/// An input that is not here, and how long its server keeps it when that is not for good.
+fn absent(why: &str, kept_for: Option<&str>) -> State {
+    match kept_for {
+        Some(time) => State::Gone(format!(
+            "{why}; its server keeps a version for {time}, and when it is gone a newer one has to be pinned"
+        )),
+        None => State::Wrong(why.to_string()),
+    }
 }
 
 /// Whether a command that exists reads the input.
@@ -108,16 +136,28 @@ pub fn lend(repo: &Repo, other: &Repo) -> Result<()> {
 }
 
 /// Whether what is on disk is what the pin says, without the network.
-fn verify(directory: &Path, pin: &Version) -> Result<Result<String, String>> {
+fn verify(directory: &Path, pin: &Version, kept_for: Option<&str>) -> Result<State> {
     if !directory.is_dir() {
-        return Ok(Err("not fetched".to_string()));
+        return Ok(absent("not fetched", kept_for));
     }
     let (hash, files) = tree_hash(directory)?;
     Ok(match hash == pin.hash {
-        true => Ok(format!("as pinned ({files} file{})", if files == 1 { "" } else { "s" })),
-        false => Err(format!("its hash is {hash}, and external.toml says {}", pin.hash)),
+        true => State::Good(format!("as pinned ({files} file{})", if files == 1 { "" } else { "s" })),
+        false => State::Wrong(format!("its hash is {hash}, and external.toml says {}", pin.hash)),
     })
 }
+
+/// Nothing came, and not something else than was pinned.
+#[derive(Debug)]
+struct NotThere;
+
+impl std::fmt::Display for NotThere {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("it cannot be downloaded")
+    }
+}
+
+impl std::error::Error for NotThere {}
 
 /// Bring a version, check its hash, and only then put it in place.
 fn bring(repo: &Repo, directory: &Path, pin: &Version) -> Result<()> {
@@ -125,7 +165,7 @@ fn bring(repo: &Repo, directory: &Path, pin: &Version) -> Result<()> {
     let work = parent.join(format!(".fetching-{}", std::process::id()));
     let tree = work.join("tree");
     fs::create_dir_all(&tree).with_context(|| format!("creating {}", tree.display()))?;
-    let result = download(repo, &work, &tree, pin).and_then(|()| {
+    let result = download(repo, &work, &tree, pin).context(NotThere).and_then(|()| {
         let (hash, files) = tree_hash(&tree)?;
         ensure!(hash == pin.hash, "{files} files with the hash {hash}; external.toml says {}", pin.hash);
         if directory.exists() {
@@ -149,7 +189,12 @@ fn download(repo: &Repo, work: &Path, tree: &Path, pin: &Version) -> Result<()> 
         let (archive, to) = (work.join("archive"), tree.join(name));
         curl(repo, url, &archive)?;
         fs::create_dir(&to).with_context(|| format!("creating {}", to.display()))?;
-        repo::output(repo.command("tar").arg("-xf").arg(&archive).arg("-C").arg(&to))?;
+        if url.ends_with(".zip") {
+            let file = fs::File::open(&archive).with_context(|| format!("reading {}", archive.display()))?;
+            zip::ZipArchive::new(file)?.extract(&to).with_context(|| format!("unpacking {url}"))?;
+        } else {
+            repo::output(repo.command("tar").arg("-xf").arg(&archive).arg("-C").arg(&to))?;
+        }
     }
     Ok(())
 }
@@ -379,6 +424,29 @@ mod tests {
         assert_ne!(one, tree("three", &[("a/b", "x"), ("c", "z")]));
         assert_ne!(one, tree("four", &[("a/b", "x"), ("d", "y")]));
         assert_eq!(one.1, 2);
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR7: only an input whose server does not keep it may be missing, and another one in its place is
+    /// always wrong.
+    #[test]
+    fn only_what_is_not_kept_may_be_gone() {
+        let base = std::env::temp_dir().join(format!("slean-ts-gone-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let pin = Version {
+            files: [("x".to_string(), "https://127.0.0.1:1/x".to_string())].into(),
+            hash: format!("sha256:{}", "0".repeat(64)),
+            license: "MIT".into(),
+            ..Version::default()
+        };
+        let (directory, repo) = (base.join("v1"), Repo { root: base.clone() });
+        let verify = |kept_for| verify(&directory, &pin, kept_for).unwrap();
+        assert_eq!(verify(None), State::Wrong("not fetched".into()));
+        assert!(matches!(verify(Some("a day")), State::Gone(why) if why.contains("for a day")));
+        assert!(bring(&repo, &directory, &pin).unwrap_err().is::<NotThere>());
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("x"), "something else").unwrap();
+        assert!(matches!(verify(Some("a day")), State::Wrong(_)));
         fs::remove_dir_all(&base).unwrap();
     }
 

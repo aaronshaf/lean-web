@@ -37,6 +37,9 @@ pub struct Input {
     /// The `cargo xtask` command lines that read it. `fetch` brings the inputs of the commands
     /// that exist.
     pub used_by: Vec<String>,
+    /// How long its server keeps a version, when that is not for good. Then a version may be gone, and what uses
+    /// it says that it goes without.
+    pub kept_for: Option<String>,
     pub latest: Latest,
     pub versions: BTreeMap<String, Version>,
 }
@@ -54,7 +57,7 @@ pub enum Latest {
 }
 
 /// One version of an input: where it comes from and how to know it is the right one.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Version {
     /// A git repository; `commit` is the commit.
@@ -66,7 +69,7 @@ pub struct Version {
     /// Files to download, by the name each gets in the version's directory.
     #[serde(default)]
     pub files: BTreeMap<String, String>,
-    /// Archives (`tar`, compressed or not) to download, by the directory each is unpacked in.
+    /// Archives (`tar`, compressed or not, or `zip`) to download, by the directory each is unpacked in.
     #[serde(default)]
     pub archives: BTreeMap<String, String>,
     /// The SHA-256 of what is in the version's directory, as `cargo xtask fetch` computes it.
