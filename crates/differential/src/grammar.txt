@@ -560,11 +560,8 @@ iterable 1 Iterator.from($iterable)
 iterable 1 Iterator.concat($iterable, $iterable)
 iterable 1 Iterator.from($iterable).map($function)
 iterable 1 Iterator.from($iterable).filter($function)
-# known: limit-of-an-iterator
-iterable@v8 1 Iterator.from($iterable).take($number)
-iterable@v8 1 Iterator.from($iterable).drop($number)
-iterable@!v8 1 Iterator.from($iterable).take($small)
-iterable@!v8 1 Iterator.from($iterable).drop($small)
+iterable 1 Iterator.from($iterable).take($number)
+iterable 1 Iterator.from($iterable).drop($number)
 iterable 1 Iterator.from($iterable).flatMap($function)
 iterable 2 $name
 iterable 1 $expression
@@ -699,8 +696,7 @@ promise 1 Promise.all($iterable)
 promise 1 Promise.allSettled($iterable)
 promise 1 Promise.race($iterable)
 promise 1 Promise.any($iterable)
-# known: promise-try-without-a-wrap
-promise@v8 1 Promise.try($function, $expression)
+promise 1 Promise.try($function, $expression)
 # known: from-async-closes-twice, from-async-rejects-later
 promise@v8 1 Array.fromAsync([$plain, Promise.resolve($expression), $plain])
 promise@!v8 1 Array.fromAsync($iterable)

@@ -78,20 +78,6 @@ long: passes, with more steps than a landing waits for
   staging/sm/misc/getter-setter-outerize-this.js [non-strict, strict]
   staging/sm/regress/regress-619003-1.js [non-strict]
 
-fail (after es2026): Test262Error: Expected SameValue(«[object Promise]», «[object Promise]») to be true (runtime)
-  built-ins/Promise/try/avoids-wrap-for-subclass.js [non-strict, strict]
-  built-ins/Promise/try/avoids-wrap.js [non-strict, strict]
-
-fail (after es2026): Test262Error: Expected a RangeError but got a Test262Error (runtime)
-  built-ins/Iterator/prototype/drop/argument-validation-failure-closes-underlying.js [non-strict, strict]
-  built-ins/Iterator/prototype/take/argument-validation-failure-closes-underlying.js [non-strict, strict]
-
-fail (after es2026): Test262Error: Expected a RangeError to be thrown but no exception was thrown at all (runtime)
-  built-ins/Iterator/prototype/drop/argument-effect-order.js [non-strict, strict]
-  built-ins/Iterator/prototype/drop/limit-rangeerror.js [non-strict, strict]
-  built-ins/Iterator/prototype/take/argument-effect-order.js [non-strict, strict]
-  built-ins/Iterator/prototype/take/limit-rangeerror.js [non-strict, strict]
-
 fail (docs/open-points.md): TypeError (runtime)
   staging/sm/Function/function-caller-restrictions.js [non-strict]
   staging/sm/extensions/arguments-property-access-in-function.js [non-strict]
@@ -461,16 +447,10 @@ skip: unsupported: Data Block
   built-ins/DataView/prototype/buffer/return-buffer.js [non-strict, strict]
   built-ins/DataView/prototype/buffer/this-has-no-dataview-internal-sab.js [non-strict, strict]
   built-ins/DataView/prototype/buffer/this-has-no-dataview-internal.js [non-strict, strict]
-  built-ins/DataView/prototype/byteLength/detached-buffer.js [non-strict, strict]
-  built-ins/DataView/prototype/byteLength/resizable-array-buffer-auto.js [non-strict, strict]
-  built-ins/DataView/prototype/byteLength/resizable-array-buffer-fixed.js [non-strict, strict]
   built-ins/DataView/prototype/byteLength/return-bytelength-sab.js [non-strict, strict]
   built-ins/DataView/prototype/byteLength/return-bytelength.js [non-strict, strict]
   built-ins/DataView/prototype/byteLength/this-has-no-dataview-internal-sab.js [non-strict, strict]
   built-ins/DataView/prototype/byteLength/this-has-no-dataview-internal.js [non-strict, strict]
-  built-ins/DataView/prototype/byteOffset/detached-buffer.js [non-strict, strict]
-  built-ins/DataView/prototype/byteOffset/resizable-array-buffer-auto.js [non-strict, strict]
-  built-ins/DataView/prototype/byteOffset/resizable-array-buffer-fixed.js [non-strict, strict]
   built-ins/DataView/prototype/byteOffset/return-byteoffset-sab.js [non-strict, strict]
   built-ins/DataView/prototype/byteOffset/return-byteoffset.js [non-strict, strict]
   built-ins/DataView/prototype/byteOffset/this-has-no-dataview-internal-sab.js [non-strict, strict]

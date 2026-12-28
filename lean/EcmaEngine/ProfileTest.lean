@@ -3,6 +3,7 @@ import Ecma.Gen.Es2026.Clauses.SourceText
 import Ecma.Gen.Es2026.Clauses.StringObjects
 import Ecma.Gen.Es2026.Clauses.TestingAndComparisonOperations
 import Ecma.Gen.Es2026.Clauses.TypeConversion
+import Ecma.Gen.Es2026.Corrections
 import EcmaEngine.PrimResult
 import EcmaEngine.PrimTest
 
@@ -26,6 +27,15 @@ theorem corrections_are_profile_parameters :
     PrimResult.holds (M := model corrected) .has [.val (.enum n%"join-of-a-cycle")] = some true ∧
     PrimResult.holds (M := model corrected) .has [.val (.enum n%"with-asks-once")] = some false ∧
     PrimResult.holds (M := model { corrected with corrections := [] }) .has [.val (.enum n%"join-of-a-cycle")] = some false := by
+  decide +kernel
+
+/-- spec 002 FR1, spec 012 FR8: a profile lists only corrections whose steps ask for it, so a wrong name can not switch one off
+without a word. Each of those holds in one profile and not in another: what all of them do needs no question. -/
+theorem profiles_list_corrections_that_ask :
+    let profiles := [Profile.v8, .spidermonkey, .javascriptcore, .test262]
+    profiles.all (fun p => p.corrections.all Ecma.Gen.Es2026.corrections.contains) = true ∧
+    Ecma.Gen.Es2026.corrections.all (fun c =>
+      profiles.any (·.corrections.contains c) && profiles.any (!·.corrections.contains c)) = true := by
   decide +kernel
 
 /-- What a function of String.prototype gives for a *this* value and arguments. -/

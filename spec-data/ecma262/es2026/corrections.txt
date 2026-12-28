@@ -286,3 +286,53 @@ correction atomics-error-after-a-resize
   becomes
     if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
     if #has(~atomics-error-after-a-resize~) and byteIndexInBuffer + TypedArrayElementSize(typedArray) > taRecord.[[CachedBufferByteLength]] then throw TypeError
+
+correction data-view-out-of-bounds
+  in sec-get-dataview.prototype.bytelength get DataView.prototype.byteLength
+  step 5
+    if IsViewOutOfBounds(viewRecord) is true then throw TypeError
+  becomes
+    if #has(~data-view-out-of-bounds~) and IsViewOutOfBounds(viewRecord) is true then return 0𝔽
+    if IsViewOutOfBounds(viewRecord) is true then throw TypeError
+
+correction data-view-out-of-bounds
+  in sec-get-dataview.prototype.byteoffset get DataView.prototype.byteOffset
+  step 5
+    if IsViewOutOfBounds(viewRecord) is true then throw TypeError
+  becomes
+    if #has(~data-view-out-of-bounds~) and IsViewOutOfBounds(viewRecord) is true then return 0𝔽
+    if IsViewOutOfBounds(viewRecord) is true then throw TypeError
+
+correction limit-of-an-iterator
+  in sec-iterator.prototype.drop Iterator.prototype.drop
+  step 7
+    let integerLimit = ! ToIntegerOrInfinity(numLimit)
+  becomes
+    if #has(~limit-of-an-iterator~) and numLimit is not +∞𝔽 and numLimit > 9007199254740991𝔽 then
+      let error = ThrowCompletion(#newError(~RangeError~))
+      return ? IteratorClose(iterated, error)
+    let integerLimit = ! ToIntegerOrInfinity(numLimit)
+
+correction limit-of-an-iterator
+  in sec-iterator.prototype.take Iterator.prototype.take
+  step 7
+    let integerLimit = ! ToIntegerOrInfinity(numLimit)
+  becomes
+    if #has(~limit-of-an-iterator~) and numLimit is not +∞𝔽 and numLimit > 9007199254740991𝔽 then
+      let error = ThrowCompletion(#newError(~RangeError~))
+      return ? IteratorClose(iterated, error)
+    let integerLimit = ! ToIntegerOrInfinity(numLimit)
+
+correction promise-try-without-a-wrap
+  in sec-promise.try Promise.try
+  step 3
+    let promiseCapability = ? NewPromiseCapability(C)
+  becomes
+    if #has(~promise-try-without-a-wrap~) then
+      let status = Completion(Call(callback, undefined, args))
+      if status is an abrupt then
+        let promiseCapability = ? NewPromiseCapability(C)
+        perform ? Call(promiseCapability.[[Reject]], undefined, « status.[[Value]] »)
+        return promiseCapability.[[Promise]]
+      return ? PromiseResolve(C, status.[[Value]])
+    let promiseCapability = ? NewPromiseCapability(C)

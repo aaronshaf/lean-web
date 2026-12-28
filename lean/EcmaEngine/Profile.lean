@@ -76,6 +76,7 @@ def spidermonkey : Profile where
     bigIntBits := 1048576
     dataBlockBytes := 140737488355328 }
   annexB := true
+  corrections := [n%"limit-of-an-iterator", n%"promise-try-without-a-wrap"]
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown
@@ -88,7 +89,8 @@ def javascriptcore : Profile where
     callDepth := 10000, tailCalls := true, stringLength := 2147483647, bigIntBits := 1048576
     dataBlockBytes := 140737488355328 }
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize", n%"filter-keeps-zero"]
+  corrections := [n%"atomics-error-after-a-resize", n%"filter-keeps-zero", n%"limit-of-an-iterator",
+    n%"promise-try-without-a-wrap"]
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown
@@ -99,14 +101,16 @@ def javascriptcore : Profile where
 def test262 : Profile where
   limits := { v8.limits with tailCalls := true }
   annexB := true
+  corrections := [n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"promise-try-without-a-wrap"]
   nativeCode := v8.nativeCode
   mathFunctions := .v8
   otherDates := .v8
   dayLimits := none
   utcName := u%""
 
-/-- ECMA-262 without its optional parts, for tests that check the core alone (spec 012 FR9). -/
-def strictSpec : Profile := { test262 with annexB := false }
+/-- ECMA-262 without its optional parts, for tests that check the core alone (spec 012 FR9). It has no correction of a profile: those
+of test262 are what came after the edition. -/
+def strictSpec : Profile := { test262 with annexB := false, corrections := [] }
 
 /-- The profiles, by the names that commands take. -/
 def all : List (String × Profile) :=

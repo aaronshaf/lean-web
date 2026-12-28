@@ -1,9 +1,8 @@
 // mode: strict
-// not yet: spidermonkey, javascriptcore
-// After ES2026, a limit that is no safe integer is a RangeError.
+// After ES2026, a limit that is finite and no safe integer is a RangeError, and test262 asserts it.
 log(Iterator.from([]).take(2 ** 60));
-/* v8, test262:
+/* v8:
 IteratorHelper{ }
-spidermonkey, javascriptcore:
+spidermonkey, javascriptcore, test262:
 throws RangeError
 */

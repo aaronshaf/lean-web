@@ -228,6 +228,33 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/atomics-after-a-resize.js`.
 
+### The length and the start of a DataView that is out of bounds, by profile (ES2026 §25.3.4.2 and §25.3.4.3, step 5)
+
+- **The reference**: `byteLength` and `byteOffset` throw a *TypeError* when the buffer is detached or too short for the view.
+- **Here** ([data-view-out-of-bounds](docs/spec-issues/data-view-out-of-bounds.md)): with the profile `test262` they are `0`, as in the standard since October 2026. The other profiles follow the text.
+- **Why**: that profile does what test262 asserts.
+- **All three engines** throw the *TypeError*.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/data-view-out-of-bounds.js`; test262: the 12 runs of `detached-buffer.js`, `resizable-array-buffer-auto.js` and `resizable-array-buffer-fixed.js` in `built-ins/DataView/prototype/byteLength` and `byteOffset` fail without the correction and pass with it.
+
+### A limit of `take` and `drop` that is too large, by profile (ES2026 §27.1.3.3.11 and §27.1.3.3.2, step 7)
+
+- **The reference**: a limit is refused only when it is *NaN* or its integer part is negative, and any other is accepted, however large.
+- **Here** ([limit-of-an-iterator](docs/spec-issues/limit-of-an-iterator.md)): with the profiles `spidermonkey`, `javascriptcore` and `test262`, a limit that is finite and larger than 2<sup>53</sup> - 1 closes the iterator and is a *RangeError*, as in the text after ES2026. `v8` follows ES2026.
+- **Why**: each engine profile does what its engine does, and `test262` what test262 asserts.
+- **The engines**: SpiderMonkey and JavaScriptCore throw the *RangeError*. V8 accepts the limit.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/limit-of-an-iterator.js`; test262: the 12 runs of `limit-rangeerror.js`, `argument-effect-order.js` and `argument-validation-failure-closes-underlying.js` in `built-ins/Iterator/prototype/take` and `drop` fail without the correction and pass with it.
+
+### `Promise.try` gives a promise as it is, by profile (ES2026 §27.2.4.8)
+
+- **The reference**: `Promise.try` makes a promise before it calls the function, and resolves it with what the function gives.
+- **Here** ([promise-try-without-a-wrap](docs/spec-issues/promise-try-without-a-wrap.md)): with the profiles `spidermonkey`, `javascriptcore` and `test262` it calls the function first and gives PromiseResolve of the result, as in the text after ES2026: a promise of the same constructor is given as it is. `v8` follows ES2026.
+- **Why**: each engine profile does what its engine does, and `test262` what test262 asserts.
+- **The engines**: SpiderMonkey and JavaScriptCore give the promise itself. V8 makes another one.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/promise-try-without-a-wrap.js`; test262: the 4 runs of `built-ins/Promise/try/avoids-wrap.js` and `avoids-wrap-for-subclass.js` fail without the correction and pass with it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.
