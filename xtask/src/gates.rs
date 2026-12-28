@@ -22,7 +22,7 @@ pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
     files_and_specs(repo, &base, &mut steps);
     // Before `deps`: what is generated imports too, and it is not there on a fresh checkout.
     steps.step("gen", || generate::write(repo));
-    steps.step("deps --external", || deps::check_repo(repo, true));
+    steps.step("deps --external", || deps::check_present(repo));
     if args.flag("no-public-check") {
         println!("== public-check: NOT RUN, as asked; whoever pushes the branch runs it");
     } else {
@@ -97,7 +97,7 @@ pub fn full_check(repo: &Repo, args: &Args) -> Result<Verdict> {
     } else if has(Check::Lean) {
         steps.step("gen", || generate::write(repo));
     }
-    steps.step("deps --external", || deps::check_repo(repo, true));
+    steps.step("deps --external", || deps::check_present(repo));
     if has(Check::Rust) {
         steps.step("rust: format", || format(repo));
         steps.step("rust: clippy", || clippy(repo));

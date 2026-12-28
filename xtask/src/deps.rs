@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context as _, Result};
 
 use crate::cli::{Args, Verdict};
+use crate::generate;
 use crate::lean;
 use crate::modules::{self, Module};
 use crate::repo::Repo;
@@ -39,17 +40,21 @@ const CORE: [&str; 3] = ["Init", "Std", "Lean"];
 const META: [&str; 2] = ["Meta", "Tactic"];
 
 pub fn deps(repo: &Repo, args: &Args) -> Result<Verdict> {
-    check_repo(repo, args.flag("external"))
+    check(repo, &modules::after(repo, generate::write)?, args.flag("external"))
 }
 
-/// Check the working tree; `external` adds spec 003 FR4 to FR2.
-pub fn check_repo(repo: &Repo, external: bool) -> Result<Verdict> {
+/// Check the modules there are now, for a caller that has written the generated ones or changed none.
+pub fn check_present(repo: &Repo) -> Result<Verdict> {
+    check(repo, &modules::load(repo)?, true)
+}
+
+/// Check modules and the lakefile; `external` adds spec 003 FR4 to FR2.
+fn check(repo: &Repo, modules: &[Module], external: bool) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
-    let modules = modules::load(repo)?;
-    let mut findings = check(&modules);
+    let mut findings = check_imports(modules);
     findings.extend(check_lakefile(&tree)?);
     if external {
-        findings.extend(check_external(&tree, &modules)?);
+        findings.extend(check_external(&tree, modules)?);
     }
     let verdict = tree::report("deps", &mut findings);
     println!("deps: {} modules checked", modules.len());
@@ -71,7 +76,7 @@ fn allowed(library: &str) -> BTreeSet<&'static str> {
 }
 
 /// The import rules on every module.
-fn check(modules: &[Module]) -> Vec<Finding> {
+fn check_imports(modules: &[Module]) -> Vec<Finding> {
     let mut findings = Vec::new();
     for module in modules {
         let (path, library) = (&module.path, module.library());
@@ -181,7 +186,7 @@ mod tests {
     use super::*;
 
     fn findings(path: &str, text: &str) -> Vec<String> {
-        check(&[Module::new(path, text)]).iter().map(Finding::to_string).collect()
+        check_imports(&[Module::new(path, text)]).iter().map(Finding::to_string).collect()
     }
 
     /// spec 003 FR2: the graph is the one the spec lists, library by library.

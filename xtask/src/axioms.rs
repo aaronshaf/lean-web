@@ -25,8 +25,7 @@ pub fn axioms(repo: &Repo, args: &Args) -> Result<Verdict> {
 
 /// Check every module, built first; `summary` counts the theorems instead of naming them.
 pub fn check_repo(repo: &Repo, summary: bool) -> Result<Verdict> {
-    let modules = modules::load(repo)?;
-    ensure!(lake::build_all(repo)? == Verdict::Pass, "the Lean libraries do not build");
+    let modules = modules::after(repo, lake::build_all)?;
     let overrides = std::fs::read_to_string(repo.path(OVERRIDES)).unwrap_or_default();
     let mut program = repo.command("lake");
     program.args(["env", "lean", "--run"]);
