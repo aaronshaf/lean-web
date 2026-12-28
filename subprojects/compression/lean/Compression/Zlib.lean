@@ -61,9 +61,7 @@ def trailer (out : ByteArray) : Reader Error (Next State) := do
 def next (rules : Deflate.Rules) (dictionaries : List ByteArray) : State → (out : ByteArray) → Reader Error (Next State)
   | .header, _ => header dictionaries
   | .body dictionary s, out => do
-    match ← (Deflate.next rules dictionary s out).within .deflate with
-    | .more p s => pure (.more p (.body dictionary s))
-    | .last p => pure (.more p .trailer)
+    return (← (Deflate.next rules dictionary s out).within .deflate).inside (.body dictionary) .trailer
   | .trailer, out => trailer out
 
 /-- zlib streams. -/

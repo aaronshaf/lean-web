@@ -182,15 +182,6 @@ def header (rules : Rules) : Reader Error (Next State) := do
   | 2 => return .more .nothing (.coded (← dynamicCodes rules) last)
   | _ => .fail .reservedBlockType
 
-/-- `length` more bytes, each the one `distance` before it, when the text before the output begins with `history`. -/
-def copyFrom (history out : ByteArray) (distance : Nat) : (length : Nat) → (bytes : ByteArray) → ByteArray
-  | 0, bytes => bytes
-  | length + 1, bytes =>
-    let i := history.size + out.size + bytes.size - distance
-    let b := if i < history.size then history[i]! else if i - history.size < out.size then out[i - history.size]!
-      else bytes[i - history.size - out.size]!
-    copyFrom history out distance length (bytes.push b)
-
 /-- An element of a compressed block. The extra bits are numbers like all others here, the least-significant bit first
 (§3.1.1). §3.2.5 says "most-significant bit first, e.g., bits 1110 represent the value 14", which zlib does not do either (erratum
 7764, reported and not verified). "A distance cannot refer past the beginning of the output stream. (An application using a
@@ -208,7 +199,7 @@ def element (codes : Codes) (last : Bool) (history out : ByteArray) : Reader Err
     let distance ← .number more
     if first + distance ≤ out.size then pure (.more (.copy (base + length) (first + distance)) (.coded codes last))
     else if first + distance ≤ history.size + out.size then
-      pure (.more (.bytes (copyFrom history out (first + distance) (base + length) .empty)) (.coded codes last))
+      pure (.more (.bytes (copyFrom history out 0 (first + distance) (base + length) .empty)) (.coded codes last))
     else .fail .distanceTooFar
 
 /-- The next element of a stream. -/

@@ -144,6 +144,10 @@ theorem steady_bind {r : Reader ε α} {f : α → Reader ε β} (hr : Steady r)
       cases h
       rw [hr.error hp h1 hd]
 
+theorem number_ne_error (n : Nat) (data : ByteArray) (pos : Nat) (e : ε) : number n data pos ≠ .error e := by
+  unfold number
+  split <;> nofun
+
 theorem steady_number (n : Nat) : Steady (number n : Reader ε Nat) where
   forward h := by
     unfold number at h
@@ -188,11 +192,95 @@ theorem steady_flag : Steady (flag : Reader ε Bool) where
     unfold flag at h
     split at h <;> cases h
 
+theorem steady_branch {zero one : Reader ε α} (hz : Steady zero) (ho : Steady one) : Steady (branch zero one) where
+  forward h := by
+    unfold branch at h
+    split at h
+    · split at h
+      · have := hz.forward h; omega
+      · have := ho.forward h; omega
+    · cases h
+  inside hp h := by
+    unfold branch at h
+    split at h
+    · split at h
+      · exact hz.inside (by omega) h
+      · exact ho.inside (by omega) h
+    · cases h
+  same {data data' pos a pos'} h hd := by
+    unfold branch at h ⊢
+    split at h
+    · split at h
+      · next hb =>
+        have := hz.forward h
+        have := hd.right
+        rw [ite_eq_left (by omega), ← hd.same pos (by omega), hb]
+        exact hz.same h hd
+      · next hb =>
+        have := ho.forward h
+        have := hd.right
+        rw [ite_eq_left (by omega), ← hd.same pos (by omega), hb]
+        exact ho.same h hd
+    · cases h
+  error {data data' pos e} hp h hd := by
+    unfold branch at h ⊢
+    split at h
+    · have := hd.right
+      rw [ite_eq_left (by omega), ← hd.same pos (by omega)]
+      split at h
+      · exact hz.error (by omega) h hd
+      · exact ho.error (by omega) h hd
+    · cases h
+
 theorem steady_align : Steady (align : Reader ε Unit) where
   forward h := by cases h; omega
   inside _ h := by cases h; omega
   same h _ := by cases h; rfl
   error _ h := by cases h
+
+theorem zeros_ok {e : ε} {data : ByteArray} {pos : Nat} {a : Unit} {pos' : Nat} :
+    zeros e data pos = .ok a pos' ↔ (number (8 * ((pos + 7) / 8) - pos) data pos : Read ε Nat) = .ok 0 pos' := by
+  unfold zeros
+  split
+  · next hn =>
+    rw [hn]
+    split
+    · next h => subst h; exact ⟨fun h => by cases h; rfl, fun h => by cases h; rfl⟩
+    · next h => exact ⟨nofun, fun h' => by cases h'; exact absurd rfl h⟩
+  · next hn => rw [hn]; exact ⟨nofun, nofun⟩
+  · next hn => rw [hn]; exact ⟨nofun, nofun⟩
+
+theorem steady_zeros (e : ε) : Steady (zeros e : Reader ε Unit) where
+  forward h := (steady_number _).forward (zeros_ok.1 h)
+  inside hp h := (steady_number _).inside hp (zeros_ok.1 h)
+  same h hd := zeros_ok.2 ((steady_number _).same (zeros_ok.1 h) hd)
+  error {data data' pos e'} hp h hd := by
+    unfold zeros at h ⊢
+    split at h
+    · next n mid hn =>
+      rw [(steady_number _).same hn (hd.mono ((steady_number _).inside hp hn))]
+      split at h
+      · cases h
+      · next hz => cases h; simp only [ite_eq_right hz]
+    · cases h
+    · next hn => exact absurd hn (number_ne_error _ _ _ _)
+
+theorem steady_skip (n : Nat) : Steady (skip n : Reader ε Unit) where
+  forward h := by
+    unfold skip at h
+    split at h <;> cases h
+    omega
+  inside _ h := by
+    unfold skip at h
+    split at h <;> cases h
+    assumption
+  same h hd := by
+    unfold skip at h ⊢
+    split at h <;> cases h
+    rw [ite_eq_left hd.right]
+  error _ h := by
+    unfold skip at h
+    split at h <;> cases h
 
 theorem steady_bigEndian (count value : Nat) : Steady (bigEndian count value : Reader ε Nat) := by
   induction count generalizing value with
@@ -237,6 +325,14 @@ theorem eager_flag : Eager (flag : Reader ε Bool) := fun h => by
   split at h <;> cases h
   omega
 
+theorem eager_branch {zero one : Reader ε α} (hz : Steady zero) (ho : Steady one) : Eager (branch zero one) := fun h => by
+  unfold branch at h
+  split at h
+  · split at h
+    · have := hz.forward h; omega
+    · have := ho.forward h; omega
+  · cases h
+
 theorem eager_within {ε' : Type} {f : ε → ε'} {r : Reader ε α} (hr : Eager r) : Eager (within f r) :=
   fun h => hr (within_ok.1 h)
 
@@ -250,6 +346,8 @@ macro "steady" : tactic => `(tactic| repeat' first
   | with_reducible exact Reader.steady_number _
   | with_reducible exact Reader.steady_flag
   | with_reducible exact Reader.steady_align
+  | with_reducible exact Reader.steady_zeros _
+  | with_reducible exact Reader.steady_skip _
   | with_reducible exact Reader.steady_bigEndian _ _
   | with_reducible refine Reader.steady_bind ?_ fun _ => ?_
   | split

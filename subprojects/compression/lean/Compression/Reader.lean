@@ -1,9 +1,9 @@
 /-!
 # Reading bits
 
-A compressed stream is a sequence of data elements of various bit lengths, and "data elements are packed into bytes in order
-of increasing bit number within the byte, i.e., starting with the least-significant bit of the byte" (RFC 1951 §3.1.1; RFC
-7932 §1.5.1 and GIF89a, appendix F, do the same). A position in a stream is a number of bits.
+A compressed stream is a sequence of data elements of various bit lengths: "Data elements are packed into bytes in order of
+increasing bit number within the byte, i.e., starting with the least-significant bit of the byte" (RFC 1951 §3.1.1; RFC 7932
+§1.5.1 and GIF89a, appendix F, do the same). A position in a stream is a number of bits.
 
 A reader takes an element from a position on. It says where it got to, or that the input ends before the element does, or
 what is wrong with the element.
@@ -52,7 +52,7 @@ instance : Monad (Reader ε) where
 /-- There is something wrong here. -/
 @[inline] def fail (e : ε) : Reader ε α := fun _ _ => .error e
 
-/-- The number in `n` bits: "data elements other than Huffman codes are packed starting with the least-significant bit of the
+/-- The number in `n` bits: "Data elements other than Huffman codes are packed starting with the least-significant bit of the
 data element" (RFC 1951 §3.1.1). -/
 def number (n : Nat) : Reader ε Nat := fun data pos =>
   if pos + n ≤ 8 * data.size then
@@ -62,10 +62,26 @@ def number (n : Nat) : Reader ε Nat := fun data pos =>
 /-- One bit. -/
 def flag : Reader ε Bool := fun data pos => if pos < 8 * data.size then .ok (bit data pos) (pos + 1) else .needsInput
 
+/-- One bit, and then what `zero` or `one` reads, by which one it is. -/
+@[inline] def branch (zero one : Reader ε α) : Reader ε α := fun data pos =>
+  if pos < 8 * data.size then match bit data pos with
+    | false => zero data (pos + 1)
+    | true => one data (pos + 1)
+  else .needsInput
+
 /-- Goes on to the next byte boundary, whatever the bits before it are. -/
 def align : Reader ε Unit := fun _ pos => .ok () (8 * ((pos + 7) / 8))
 
-/-- The number in `count` bytes "with the most-significant byte first" (RFC 1950 §2.1), after the ones that `value` has. -/
+/-- Goes on to the next byte boundary, when the bits before it are all 0. -/
+def zeros (e : ε) : Reader ε Unit := fun data pos => match number (8 * ((pos + 7) / 8) - pos) data pos with
+  | .ok bits pos => if bits = 0 then .ok () pos else .error e
+  | .needsInput => .needsInput
+  | .error e => .error e
+
+/-- Goes over `n` bits, whatever they are. -/
+def skip (n : Nat) : Reader ε Unit := fun data pos => if pos + n ≤ 8 * data.size then .ok () (pos + n) else .needsInput
+
+/-- The number in `count` bytes "with the MOST-significant byte first" (RFC 1950 §2.1), after the ones that `value` has. -/
 def bigEndian : (count : Nat) → (value : Nat) → Reader ε Nat
   | 0, value => pure value
   | count + 1, value => do bigEndian count (256 * value + (← number 8))

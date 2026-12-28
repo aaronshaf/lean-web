@@ -52,6 +52,7 @@ theorem runFrom_grows (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos 
     | none =>
       cases element with
       | last p => rw [runFrom_last hn hl]; exact Piece.grows _ _
+      | over l => rw [runFrom_over hn hl]; exact same
       | more p s' =>
         rw [runFrom_step hF hp hn hl]
         obtain ⟨bs, h⟩ := ih p s' pos' hn hl
@@ -85,6 +86,7 @@ theorem runFrom_allows (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos
       have within := Limits.exceeded_none.1 hl
       cases element with
       | last p => rw [runFrom_last hn hl]; simp only [Piece.size_add]; exact within
+      | over l => rw [runFrom_over hn hl]; exact within
       | more p s' =>
         rw [runFrom_step hF hp hn hl]
         exact ih p s' pos' hn hl (by rw [Piece.size_add]; exact within)
@@ -113,6 +115,7 @@ theorem runFrom_cut (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : 
       obtain ⟨bs', h'⟩ := element.piece.take_grows (l.2 - out.size) out
       cases element with
       | last p => rw [runFrom_last hn (exceeded_unlimited _ _)]; exact ⟨bs', h'⟩
+      | over l => rw [runFrom_over hn (exceeded_unlimited _ _)]; exact ⟨bs', h'⟩
       | more p s' =>
         rw [runFrom_step hF hp hn (exceeded_unlimited _ _)]
         obtain ⟨bs, h⟩ := runFrom_grows hF {} data ((hF.steady s out).inside hp hn) (p.add out) s'
@@ -121,6 +124,9 @@ theorem runFrom_cut (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : 
       cases element with
       | last p =>
         rw [runFrom_last hn hl, runFrom_last hn (exceeded_unlimited _ _)]
+        exact ⟨same _, fun _ => rfl⟩
+      | over l =>
+        rw [runFrom_over hn hl, runFrom_over hn (exceeded_unlimited _ _)]
         exact ⟨same _, fun _ => rfl⟩
       | more p s' =>
         rw [runFrom_step hF hp hn hl, runFrom_step hF hp hn (exceeded_unlimited _ _)]
@@ -211,6 +217,41 @@ theorem decode_allows (hF : F.Lawful) (data : ByteArray) (limits : Limits) :
 theorem decode_cut (hF : F.Lawful) (data : ByteArray) (limits : Limits) :
     ∃ bs, (F.decode data).output = (F.decode data limits).output ++ bs :=
   (runFrom_cut hF limits data (Nat.zero_le _) .empty F.start).1
+
+/-- A format that holds its streams to a limit of its own (`Next.over`) decodes as the one that does not, unless the limit stops
+the run. -/
+theorem decode_over {G : Format σ ε} (hF : F.Lawful) (hG : G.Lawful) (hs : F.start = G.start)
+    (hn : ∀ s out data pos, F.next s out data pos = G.next s out data pos ∨
+      ∃ l pos', F.next s out data pos = .ok (.over l) pos')
+    {data : ByteArray} {limits : Limits} (h : ∀ l, (F.decode data limits).ended ≠ .limit l) :
+    G.decode data limits = F.decode data limits := by
+  have key : ∀ {pos : Nat} (hp : pos ≤ 8 * data.size) (out : ByteArray) (s : σ),
+      (∀ l, (F.runFrom limits data pos out s).why ≠ .limit l) →
+      G.runFrom limits data pos out s = F.runFrom limits data pos out s := by
+    intro pos hp out s
+    refine runFrom_induction hF limits data (P := fun pos out s =>
+      (∀ l, (F.runFrom limits data pos out s).why ≠ .limit l) →
+      G.runFrom limits data pos out s = F.runFrom limits data pos out s) (fun pos out s hp ih h => ?_) hp out s
+    rcases hn s out data pos with he | ⟨l, pos', he⟩
+    · cases hf : F.next s out data pos with
+      | needsInput => rw [runFrom_needsInput hf, runFrom_needsInput (he ▸ hf)]
+      | error e => rw [runFrom_error hf, runFrom_error (he ▸ hf)]
+      | ok element pos' =>
+        cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+        | some l => rw [runFrom_limit hf hl, runFrom_limit (he ▸ hf) hl]
+        | none =>
+          cases element with
+          | last p => exact (runFrom_last (he ▸ hf) hl).trans (runFrom_last hf hl).symm
+          | over l => exact (runFrom_over (he ▸ hf) hl).trans (runFrom_over hf hl).symm
+          | more p s' =>
+            rw [runFrom_step hF hp hf hl] at h ⊢
+            rw [runFrom_step hG hp (he ▸ hf) hl]
+            exact ih p s' pos' hf hl h
+    · cases hl : limits.exceeded ((pos' + 7) / 8) out.size with
+      | some l' => rw [runFrom_limit he hl] at h; exact absurd rfl (h _)
+      | none => rw [runFrom_over he hl] at h; exact absurd rfl (h _)
+  unfold decode
+  rw [← hs, key (Nat.zero_le _) .empty F.start h]
 
 /-- spec 062 FR2: limits change nothing unless they stop the run. -/
 theorem decode_unlimited (hF : F.Lawful) {data : ByteArray} {limits : Limits}

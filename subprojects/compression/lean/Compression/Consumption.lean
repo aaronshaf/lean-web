@@ -45,6 +45,7 @@ theorem run_fuel (hF : F.Lawful) (limits : Limits) (data : ByteArray) :
           have := hF.budget hp hn
           exact run_fuel hF limits data fuel fuel' pos' _ s' ((hF.steady s out).inside hp hn) (by omega) (by omega)
         · rfl
+        · rfl
 
 /-- A property of runs, from what one element does. -/
 theorem runFrom_induction (hF : F.Lawful) (limits : Limits) (data : ByteArray) {P : Nat → ByteArray → σ → Prop}
@@ -92,6 +93,12 @@ theorem runFrom_last {p : Piece} {pos' : Nat} (hn : F.next s out data pos = .ok 
   unfold runFrom run
   simp only [hn, Next.piece, hl]
 
+theorem runFrom_over {l : Limit} {pos' : Nat} (hn : F.next s out data pos = .ok (.over l) pos')
+    (hl : limits.exceeded ((pos' + 7) / 8) out.size = none) :
+    F.runFrom limits data pos out s = ⟨.limit l, pos', out, s⟩ := by
+  unfold runFrom run
+  simp only [hn, Next.piece, Piece.size, Nat.add_zero, hl]
+
 theorem runFrom_step (hF : F.Lawful) (hp : pos ≤ 8 * data.size) {p : Piece} {s' : σ} {pos' : Nat}
     (hn : F.next s out data pos = .ok (.more p s') pos')
     (hl : limits.exceeded ((pos' + 7) / 8) (out.size + p.size) = none) :
@@ -121,6 +128,7 @@ theorem runFrom_pos (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : 
     | none =>
       cases element with
       | last p => rw [runFrom_last hn hl]; exact ⟨hs.forward hn, hs.inside hp hn⟩
+      | over l => rw [runFrom_over hn hl]; exact ⟨hs.forward hn, hs.inside hp hn⟩
       | more p s' =>
         rw [runFrom_step hF hp hn hl]
         have := ih p s' pos' hn hl
@@ -150,6 +158,9 @@ theorem runFrom_same (hF : F.Lawful) (limits : Limits) (data data' : ByteArray) 
       | last p =>
         rw [runFrom_last hn hl] at hd ⊢
         rw [runFrom_last (hs.same hn hd) hl]
+      | over l =>
+        rw [runFrom_over hn hl] at hd ⊢
+        rw [runFrom_over (hs.same hn hd) hl]
       | more p s' =>
         rw [runFrom_step hF hp hn hl] at hw he hd ⊢
         rw [runFrom_step hF hp' (hs.same hn (hd.mono (runFrom_pos hF limits data (hs.inside hp hn) _ s').1)) hl]
@@ -180,6 +191,7 @@ theorem runFrom_more (hF : F.Lawful) (limits : Limits) (data data' : ByteArray) 
     | none =>
       cases element with
       | last p => rw [runFrom_last hn hl, runFrom_last hn' hl]; rfl
+      | over l => rw [runFrom_over hn hl, runFrom_over hn' hl]; rfl
       | more p s' =>
         rw [runFrom_step hF hp hn hl, runFrom_step hF hp' hn' hl]
         exact ih p s' pos' hn hl

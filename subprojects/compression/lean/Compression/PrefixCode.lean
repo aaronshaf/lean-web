@@ -42,12 +42,7 @@ choosing the edge corresponding to the next input bit" (RFC 1951 §3.2.1). `none
 def read {ε : Type} : Tree → Reader ε (Option Nat)
   | unused => pure none
   | symbol s => pure (some s)
-  | node l r => fun data pos =>
-    if pos < 8 * data.size then
-      match bit data pos with
-      | false => l.read data (pos + 1)
-      | true => r.read data (pos + 1)
-    else .needsInput
+  | node l r => .branch l.read r.read
 
 /-- Whether every sequence of bits begins with a code. -/
 def isComplete : Tree → Bool
@@ -123,57 +118,51 @@ def isComplete (c : Code) : Bool := c.zero.isComplete && c.one.isComplete
 
 end Code
 
+/-! ## Codes that use every sequence of bits -/
+
+/-- The tree of a prefix code in which every sequence of bits begins with the code of a symbol. A single symbol takes no bits. -/
+inductive Full where
+  | symbol (s : Nat)
+  | node (zero one : Full)
+deriving Repr, DecidableEq
+
+instance : Inhabited Full := ⟨.symbol 0⟩
+
+/-- Reads a symbol. -/
+def Full.read {ε : Type} : Full → Reader ε Nat
+  | symbol s => pure s
+  | node l r => .branch l.read r.read
+
+/-- The tree as one that uses every sequence of bits, if it does. -/
+def Tree.full? : Tree → Option Full
+  | unused => none
+  | symbol s => some (.symbol s)
+  | node l r => match l.full?, r.full? with
+    | some l, some r => some (.node l r)
+    | _, _ => none
+
+/-- The code with these lengths, which are at most `most`, if it uses every sequence of bits. -/
+def Full.ofLengths? (most : Nat) (lengths : List Nat) : Option Full :=
+  match Tree.insertAll (codesOf most lengths) .unused with
+  | some t => t.full?
+  | none => none
+
 /-! ## Reading symbols is steady -/
 
 theorem Tree.steady_read {ε : Type} (t : Tree) : (t.read : Reader ε (Option Nat)).Steady := by
   induction t with
   | unused => exact Reader.steady_pure _
   | symbol s => exact Reader.steady_pure _
-  | node l r hl hr =>
-    refine ⟨fun {data pos a pos'} h => ?_, fun {data pos a pos'} hp h => ?_, fun {data data' pos a pos'} h hd => ?_,
-      fun {data data' pos e} hp h hd => ?_⟩
-    all_goals unfold Tree.read at h
-    · split at h
-      · split at h
-        · have := hl.forward h; omega
-        · have := hr.forward h; omega
-      · cases h
-    · split at h
-      · split at h
-        · exact hl.inside (by omega) h
-        · exact hr.inside (by omega) h
-      · cases h
-    · unfold Tree.read
-      split at h
-      · split at h
-        · next hb =>
-          have := hl.forward h
-          have := hd.right
-          rw [ite_eq_left (by omega), ← hd.same pos (by omega), hb]
-          exact hl.same h hd
-        · next hb =>
-          have := hr.forward h
-          have := hd.right
-          rw [ite_eq_left (by omega), ← hd.same pos (by omega), hb]
-          exact hr.same h hd
-      · cases h
-    · unfold Tree.read
-      split at h
-      · have := hd.right
-        rw [ite_eq_left (by omega), ← hd.same pos (by omega)]
-        split at h
-        · exact hl.error (by omega) h hd
-        · exact hr.error (by omega) h hd
-      · cases h
+  | node l r hl hr => exact Reader.steady_branch hl hr
+
+theorem Full.steady_read {ε : Type} (t : Full) : (t.read : Reader ε Nat).Steady := by
+  induction t with
+  | symbol s => exact Reader.steady_pure _
+  | node l r hl hr => exact Reader.steady_branch hl hr
 
 theorem Code.steady_read {ε : Type} (c : Code) : (c.read : Reader ε (Option Nat)).Steady := Tree.steady_read _
 
-theorem Code.eager_read {ε : Type} (c : Code) : (c.read : Reader ε (Option Nat)).Eager := fun {data pos a pos'} h => by
-  unfold read Tree.read at h
-  split at h
-  · split at h
-    · have := (Tree.steady_read c.zero).forward h; omega
-    · have := (Tree.steady_read c.one).forward h; omega
-  · cases h
+theorem Code.eager_read {ε : Type} (c : Code) : (c.read : Reader ε (Option Nat)).Eager :=
+  Reader.eager_branch (Tree.steady_read _) (Tree.steady_read _)
 
 end Compression

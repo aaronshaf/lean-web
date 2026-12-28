@@ -118,10 +118,7 @@ def next (rules : Deflate.Rules) : State → (out : ByteArray) → Reader Error 
   | .headerCheck h, _ => do
     let crc ← .number 16
     if crc = h.crc.toNat % 65536 then pure (.more .nothing (.body .header)) else .fail .headerCheck
-  | .body s, out => do
-    match ← (Deflate.next rules .empty s out).within .deflate with
-    | .more p s => pure (.more p (.body s))
-    | .last p => pure (.more p .trailer)
+  | .body s, out => do return (← (Deflate.next rules .empty s out).within .deflate).inside .body .trailer
   | .trailer, out => trailer out
 
 /-- The members of gzip files. -/

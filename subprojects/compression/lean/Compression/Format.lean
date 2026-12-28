@@ -32,6 +32,17 @@ def copyBack (distance : Nat) : (length : Nat) → (out : ByteArray) → ByteArr
   | 0, out => out
   | length + 1, out => copyBack distance length (out.push out[out.size - distance]!)
 
+/-- `length` more bytes after `bytes`, each the one `distance` before it, where a text that both sides know comes before the
+output: `known`, and then the output from `start` on. -/
+def copyFrom (known out : ByteArray) (start distance : Nat) : (length : Nat) → (bytes : ByteArray) → ByteArray
+  | 0, bytes => bytes
+  | length + 1, bytes =>
+    let i := known.size + (out.size - start) + bytes.size - distance
+    let b := if i < known.size then known[i]!
+      else if i - known.size + start < out.size then out[i - known.size + start]!
+      else bytes[i - known.size + start - out.size]!
+    copyFrom known out start distance length (bytes.push b)
+
 namespace Piece
 
 /-- How many bytes a piece adds. -/
@@ -68,12 +79,15 @@ structure Limits where
   output : Option Nat := none
   /-- How many bytes the output may have for each byte of input that is used. -/
   ratio : Option Nat := none
+  /-- How large a window a stream may ask for, in bytes. The formats whose streams say their window hold them to it. -/
+  window : Option Nat := none
 deriving Repr, DecidableEq
 
 /-- The names of the limits. -/
 inductive Limit where
   | output
   | ratio
+  | window
 deriving Repr, DecidableEq
 
 /-- The limit that an output of `size` bytes from `used` bytes of input is over, with what it allows. -/
@@ -97,7 +111,7 @@ inductive End (ε : Type) where
   | needsInput
   /-- The stream is malformed. -/
   | error (e : ε)
-  /-- The output would go over a limit. It holds as much as the limit allows. -/
+  /-- The output would go over a limit, and holds as much as the limit allows; or the stream asks for too large a window. -/
   | limit (l : Limit)
 deriving Repr, DecidableEq
 
@@ -107,10 +121,19 @@ inductive Next (σ : Type) where
   | more (p : Piece) (s : σ)
   /-- What the last element adds. -/
   | last (p : Piece)
+  /-- The stream asks for more than a limit allows. -/
+  | over (l : Limit)
 
 /-- What an element adds to the output. -/
 def Next.piece {σ : Type} : Next σ → Piece
   | more p _ | last p => p
+  | over _ => .nothing
+
+/-- The element of a stream that is inside of another one, which goes on in the state `after` when the inner one ends. -/
+def Next.inside {σ τ : Type} (outer : σ → τ) (after : τ) : Next σ → Next τ
+  | more p s => .more p (outer s)
+  | last p => .more p after
+  | over l => .over l
 
 /-- A compressed format, by how the next element of a stream is read. -/
 structure Format (σ ε : Type) where
@@ -147,6 +170,7 @@ namespace Format
       | none => match element with
         | .more p s => run F limits data fuel pos (p.add out) s
         | .last p => ⟨.done, pos, p.add out, s⟩
+        | .over l => ⟨.limit l, pos, out, s⟩
 
 /-- The run from a position of the input on: at the start of a stream, or where a run stopped that needed more input. -/
 @[specialize] def runFrom (F : Format σ ε) (limits : Limits) (data : ByteArray) (pos : Nat) (out : ByteArray) (s : σ) :
