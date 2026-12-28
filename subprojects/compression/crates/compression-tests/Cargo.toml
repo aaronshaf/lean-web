@@ -9,7 +9,7 @@ publish.workspace = true
 
 [package.metadata.suites.vectors]
 runner = "lean-web-compression"
-inputs = ["zlib", "brotli", "wuffs", "node"]
+inputs = ["rfc7692", "zlib", "brotli", "wuffs", "node"]
 
 [package.metadata.suites.encoders]
 runner = "lean-web-compression"

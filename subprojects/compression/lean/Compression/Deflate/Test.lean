@@ -40,6 +40,15 @@ theorem hello_again :
 X,Y,X,Y,X to the output stream" (RFC 1951 §3.2.3). -/
 theorem a_copy_may_overlap_itself : Piece.add ⟨#[1, 2, 3]⟩ (.copy 5 2) = ⟨#[1, 2, 3, 2, 3, 2, 3, 2]⟩ := by decide +kernel
 
+/-- spec 062 FR1: streams in which two errata of RFC 1951 matter, neither of them verified. In the first one the extra bits of a
+length are 1 and 0. By erratum 7764 that is 1, "the least-significant bit first", so the length is 19 + 1; as §3.2.5 has it, it
+would be 19 + 2. In the second one the only distance code has a length of 0. By erratum 8429 that "means that there are no
+distance codes used at all"; §3.2.7 speaks of a code of zero bits. zlib decodes both like this. -/
+theorem errata_of_deflate :
+    decode ⟨#[0x4B, 0x4C, 0x4A, 0xC6, 0x86, 0x00]⟩ = ⟨"abcabcabcabcabcabcabcab".toUTF8, 6, .done⟩ ∧
+    decode ⟨#[0x05, 0xC0, 0x01, 0x09, 0, 0, 0, 0, 0x90, 0xAD, 0xFE, 0x9F, 0x10, 0x04]⟩ = ⟨"aaaa".toUTF8, 14, .done⟩ := by
+  decide +kernel
+
 /-- spec 062 FR1: the example of RFC 1951 §3.2.2, for the alphabet ABCDEFGH with bit lengths (3, 3, 3, 3, 3, 2, 4, 4). -/
 theorem codes_of_the_standard :
     ((codesOf 15 [3, 3, 3, 3, 3, 2, 4, 4]).map fun (_, code) => code.map Bool.toNat) =

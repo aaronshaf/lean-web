@@ -30,6 +30,15 @@ theorem a_copy_of_brotli_may_overlap_itself :
       (.done, "abababab") := by
   decide +kernel
 
+/-- spec 062 FR1: a stream in which erratum 6977 of RFC 7932 matters, which is not verified. There are two types of blocks of
+distances, and the first block has one distance: that of the first copy, 4. The second command, of two bytes, has an implicit
+distance. By the erratum, and by §10, that reads no block switch; by §9.3 as it stands it would, because the count is zero, and
+the stream would be another one. The reference decoder decodes it like this. -/
+theorem erratum_of_brotli :
+    decode ⟨#[0x82, 0x01, 0x80, 0x88, 0x02, 0x00, 0x40, 0x87, 0x89, 0x8D, 0x91, 0x49, 0x51, 0x10, 0x80, 0x20, 0x22, 0xD8, 0xFB,
+      0x07]⟩ = ⟨"abcdabcddbcdd".toUTF8, 20, .done⟩ := by
+  decide +kernel
+
 /-- spec 062 FR10: the first word of the static dictionary, as it is, and with the transformation 5, whose suffix is " the ". -/
 theorem words_of_the_dictionary :
     ending (begin 4 ++ simple 8 [0] ++ simple 10 [130] ++ simple 6 [16] ++ [(0, 1)]) = (.done, "time") ∧

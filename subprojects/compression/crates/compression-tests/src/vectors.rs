@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::case::{Format, Hex, crc32, read_hex};
 use crate::node::{self, LIMITS, Node, name_of};
-use crate::wuffs;
+use crate::{errata, rfc7692, wuffs};
 
 pub struct Vectors;
 
@@ -24,7 +24,10 @@ impl Suite for Vectors {
         for case in cases.iter_mut().filter(|case| case.expected.is_null()) {
             case.expected = of_reference(&mut node, &case.request)?;
         }
+        cases.extend(errata::cases(&mut node)?);
         cases.extend(puff(&read(&zlib.join("contrib/puff/Makefile"))?)?);
+        cases.push(zeros(std::fs::read(zlib.join("contrib/puff/zeros.raw")).context("reading zeros.raw")?));
+        cases.extend(rfc7692::cases(&read(&inputs.directory("rfc7692")?.join("rfc7692.txt"))?)?);
         let brotli = inputs.directory("brotli")?;
         cases.extend(testdata(&brotli.join("tests/testdata"))?);
         cases.extend(synthetic(&read(&brotli.join("js/decode_synth_test.ts"))?)?);
@@ -84,7 +87,7 @@ struct Infcover {
 }
 
 /// What zlib itself makes of a stream, whose test says nothing of it, or only how the first of several calls ends.
-fn of_reference(node: &mut Node, request: &Value) -> Result<Value> {
+pub fn of_reference(node: &mut Node, request: &Value) -> Result<Value> {
     let decoded = node.decode(&serde_json::from_value(json!({
         "format": request["format"], "data": request["data"],
     }))?)?;
@@ -224,6 +227,14 @@ fn puff(makefile: &str) -> Result<Vec<Case>> {
     }
     ensure!(cases.len() > 10, "only {} lines in puff's Makefile", cases.len());
     Ok(cases)
+}
+
+/// The stream that puff's Makefile has it write (`puff zeros.raw`), and does not say what to: 1,234,567 bytes of zero. zlib
+/// gives the same.
+fn zeros(stream: Vec<u8>) -> Case {
+    let mut expected = output(&vec![0; 1_234_567]);
+    expected["used"] = json!(stream.len());
+    case("zlib/puff/zeros-raw".to_string(), Format::Deflate, stream, expected)
 }
 
 /// The streams of `tests/testdata` in google/brotli: `<name>.compressed`, or with a number after it, is what `<name>`

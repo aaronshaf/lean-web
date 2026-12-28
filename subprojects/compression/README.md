@@ -40,6 +40,7 @@ A decoder has to do something with every input, and the standards do not always 
 |---|---|---|
 | RFC 1951 §3.2.5, extra bits | “stored with the most-significant bit first, e.g., bits 1110 represent the value 14”, against §3.1.1 | The least-significant bit first, as every number. Erratum 7764, reported and not verified, says the same; zlib and all browsers do it |
 | RFC 1951 §3.2.7, HDIST | Up to 32 distance codes, and a decompressor must accept them (§3.3) | `Rules.standard` accepts 32, `Rules.zlib` 30 ([DIFFERENCES.md](../../DIFFERENCES.md)) |
+| RFC 1951 §3.2.7, a single distance code whose length is zero | “One distance code of zero bits means that there are no distance codes used at all”, though the code that §3.2.2 makes from lengths has none of zero bits | A block without distances. Erratum 8429, reported and not verified, says the same, “One distance code length of zero”; zlib does it |
 | RFC 1951 §3.2.7, one code of one bit | Allowed for distances | Allowed for literals and lengths too, as in zlib |
 | RFC 1951 §3.2.1, codes that leave bits without a symbol | Every node of the tree has two edges | An error, but for one code of one bit, and for no distance codes at all |
 | RFC 1951 §3.2.7, a code length code without lengths | Nothing | Every bit is a length of 0, as in zlib, so the block has no code for its end |
@@ -62,6 +63,8 @@ A decoder has to do something with every input, and the standards do not always 
 | GIF89a, appendix F, no Clear code at the beginning | Encoders “should output” one | Not needed, as in all three |
 | GIF89a, appendix F, the end of the data before End of Information | It “must be the last code output by the encoder” | More input is asked for, and what an image makes of it is the image's. All three show what was decoded |
 
+For each erratum here, `compression/vectors` has a stream in which it matters, and which the reference decoder decodes as the erratum says (`errata`).
+
 ## Checking
 
 To build it and to check it alone, from the root of the repository:
@@ -81,4 +84,4 @@ cargo xtask conformance compression/words
 cargo xtask differential compression/node
 ```
 
-`vectors` are streams that others publish with what is right: those of zlib's, Brotli's and Wuffs' own tests. `encoders` are streams that the encoders of the pinned Node write, at every level, with every other setting at one or two levels, and with each kind of flush. `corpora` are the same for the texts of Brotli's tests; the one with more than a megabyte, `bb.binast`, only has every level and every large window. `words` is every word of Brotli's static dictionary with each of its 121 transformations. The comparison writes streams of its own, damages them, and asks Node's decoders and these how they end, after which byte, and with what output; it keeps what differs in `target/differential/compression/node/`, for `--case`. `crates/compression-tests/` has all of them, and `crates/compression-tables/` writes the generated tables.
+`vectors` are streams that others publish with what is right: the examples of RFC 7692 and those of zlib's, Brotli's and Wuffs' own tests. `encoders` are streams that the encoders of the pinned Node write, at every level, with every other setting at one or two levels, and with each kind of flush. `corpora` are the same for the texts of Brotli's tests; the one with more than a megabyte, `bb.binast`, only has every level and every large window. `words` is every word of Brotli's static dictionary with each of its 121 transformations. The comparison writes streams of its own, damages them, and asks Node's decoders and these how they end, after which byte, and with what output; it keeps what differs in `target/differential/compression/node/`, for `--case`. `crates/compression-tests/` has all of them, and `crates/compression-tables/` writes the generated tables.

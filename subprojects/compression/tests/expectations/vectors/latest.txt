@@ -13,5 +13,7 @@
 # run says the same.
 
 run brotli
+run errata
+run rfc7692
 run wuffs
 run zlib
