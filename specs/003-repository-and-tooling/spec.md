@@ -65,6 +65,7 @@ lean-web/
 - **FR1 — The layout above.** *(review)* Directories MUST follow the layout above; a new top-level directory is a spec change. Each Lean directory is one Lake library with a one-line purpose in `lakefile.toml`.
 - **FR2 — Library dependencies form a fixed graph.** Each Lean library MUST import only the libraries listed for it here; `cargo xtask deps` fails on any other import:
   - The standalone sub-projects (spec 060): `Unicode`, `Compression`, `Crypto`, `Raster` and `Wasm`: none (Lean core and `Std` only). `Fonts`: `Unicode`, `Compression`, `Raster`. `Codecs`: `Raster`. `Images`: `Compression`, `Raster`, `Codecs`. `Shaders`: `Raster`. `Net`: `Compression`, `Crypto`. Each may also import the notation's Lean types once they are a library of their own, `Notation` (spec 060 FR2). Their modules are in their folders, `subprojects/<name>/lean/<Lib>/` (spec 060 FR1).
+  - `Protocol`: none. It holds the JSON value with its reader and printer and the loop of a batch runner (spec 004 FR18), written once (spec 002 FR6). `Host`, `Run` and the runner executables of the sub-projects (each in its folder, beside its library) may import it; a sub-project's own library MUST NOT.
   - `Ecma`: none (Lean core and `Std` only).
   - `EcmaEngine`, `EcmaParse`, `Host`: `Ecma`, `Unicode` and the ones before them in this list.
   - `Intl`: `Host` and below.
