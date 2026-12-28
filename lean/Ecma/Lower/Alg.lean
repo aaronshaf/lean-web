@@ -1,0 +1,540 @@
+import Ecma.Lower.Collect
+
+/-!
+# Lowering an algorithm
+
+The steps of an algorithm as the machine's code (spec 011 FR4). What the text leaves implicit becomes
+explicit here:
+
+* **Evaluation order.** "When complex expressions appear in algorithm steps, these are to be understood as
+  being evaluated in a left-to-right, inside-to-outside order" (§5.2). A nested call goes first, into a
+  temporary local; what is on its left and could change meanwhile is put in a temporary before it.
+* **`?` and `!`** (§5.2.4.3) become the instructions `returnIfAbrupt` and `mustBeNormal`.
+* **"Throw a *TypeError* exception"** means "Return ThrowCompletion(a newly created *TypeError* object)"
+  (§5.2.4.2).
+* **The implicit NormalCompletion** (§5.2.4.4): in an algorithm "declared to return a Completion Record, and
+  within all built-in functions, the returned value is first passed to NormalCompletion", unless the step
+  returns "the result of applying Completion, NormalCompletion, ThrowCompletion, or ReturnCompletion" or "the
+  result of constructing a Completion Record".
+* **"such that"**: a search through a List is a loop, and the element it finds has its alias afterwards.
+
+Jumps are relative, so the code of a step does not depend on where it stands.
+-/
+
+namespace Ecma.Lower
+
+open Notation Machine
+
+/-- What the lowering of an algorithm knows. -/
+structure Ctx where
+  /-- The algorithm, for the ids of the closures in it. -/
+  owner : AlgId
+  /-- What its locals hold; the temporaries come after them. -/
+  locals : List Local
+  /-- How many locals there are. -/
+  size : Nat
+  /-- The parameters of the algorithm. -/
+  params : List Name
+  /-- Whether a returned value is passed to NormalCompletion. -/
+  wrap : Bool
+
+/-- What the lowering of an algorithm collects. -/
+structure St where
+  /-- How many temporaries are in use. -/
+  used : Nat := 0
+  /-- The most that were in use at once. -/
+  most : Nat := 0
+  /-- The algorithms of the closures met so far, the last first. -/
+  closures : List Proc := []
+
+/-- A piece of lowering: its result, and what is collected after it. -/
+abbrev L (α : Type) := St → α × St
+
+/-- The local that holds `x`: its position, or one that no algorithm has when nothing declares `x` (reading
+it stops the machine). -/
+def Ctx.slot (c : Ctx) (x : Local) : Nat :=
+  match position? x c.locals 0 with
+  | some i => i
+  | none => 1000000
+
+/-- A new temporary local. -/
+def temp (c : Ctx) : L Nat := fun s =>
+  (c.size + s.used, { s with used := s.used + 1, most := Nat.max s.most (s.used + 1) })
+
+/-- Whether the value of an expression cannot change while a call runs: a call changes no local of its
+caller. -/
+def stable : Exp → Bool
+  | .var _ | .lit _ => true
+  | _ => false
+
+/-- The id of closure number `n` of an algorithm: `Foo#01`. -/
+def closureId (owner : AlgId) (n : Nat) : AlgId :=
+  ((owner * 256 + 0x23) * 256 + (0x30 + n / 10)) * 256 + (0x30 + n % 10)
+
+/-! ## Pieces of code -/
+
+/-- Code before an expression or a condition, and the expression or condition without its calls. -/
+structure Piece (α : Type) where
+  code : List Instr
+  result : α
+
+/-- Code that evaluates the results of the pieces in order, when a later piece has code: an earlier result
+that a call could change is put in a temporary. -/
+def sequence (c : Ctx) : List (Piece Exp) → L (Piece (List Exp))
+  | [], s => (⟨[], []⟩, s)
+  | p :: ps, s =>
+    match sequence c ps s with
+    | (⟨[], es⟩, s) => (⟨p.code, p.result :: es⟩, s)
+    | (⟨code, es⟩, s) => match stable p.result with
+      | true => (⟨p.code ++ code, p.result :: es⟩, s)
+      | false => match temp c s with
+        | (t, s) => (⟨p.code ++ .eval t p.result :: code, .var t :: es⟩, s)
+
+/-- `sequence`, and what is made of the results. -/
+def combine {β : Type} (c : Ctx) (f : List Exp → β) (ps : List (Piece Exp)) : L (Piece β) := fun s =>
+  match sequence c ps s with
+  | (⟨code, es⟩, s) => (⟨code, f es⟩, s)
+
+/-- What a function of two expressions makes of a list of them. Lowering gives it two. -/
+def ofTwo {β : Type} (f : Exp → Exp → β) (dflt : β) : List Exp → β
+  | [a, b] => f a b
+  | _ => dflt
+
+/-- The same code with its result in the local `x`: the instruction that puts it in the temporary `t` can put
+it there. -/
+def retarget (x t : Nat) : List Instr → List Instr
+  | [] => [.eval x (.var t)]
+  | i :: [] => match i with
+    | .call d f args => match Nat.beq d t with
+      | true => [.call x f args]
+      | false => [i, .eval x (.var t)]
+    | .returnIfAbrupt d e => match Nat.beq d t with
+      | true => [.returnIfAbrupt x e]
+      | false => [i, .eval x (.var t)]
+    | .mustBeNormal d e => match Nat.beq d t with
+      | true => [.mustBeNormal x e]
+      | false => [i, .eval x (.var t)]
+    | _ => [i, .eval x (.var t)]
+  | i :: is => i :: retarget x t is
+
+/-- Code that puts the value of a piece in the local `x`. -/
+def putInto (c : Ctx) (x : Nat) (p : Piece Exp) : List Instr :=
+  match p.result with
+  | .var t => match Nat.ble c.size t with
+    | true => retarget x t p.code
+    | false => p.code ++ [.eval x (.var t)]
+  | e => p.code ++ [.eval x e]
+
+/-- `yes` when a condition holds, and otherwise `no`. -/
+def choose (t : Test) (yes no : List Instr) : List Instr :=
+  match no with
+  | [] => .branch t yes.length :: yes
+  | no => .branch t (yes.length + 1) :: yes ++ .jump no.length :: no
+
+/-- `body` for each element of the local `rest`, in the local `x`. Code in `body` that skips past its end
+leaves the loop only if it skips one more. -/
+def eachOf (x rest : Nat) (body : List Instr) : List Instr :=
+  .next x rest (body.length + 1) :: body ++ [.loop (body.length + 1)]
+
+/-- The truth value in a local. -/
+def isTrue (t : Nat) : Test := .is (.var t) (.lit (.bool true))
+
+/-- Puts a truth value in a local. -/
+def setBool (t : Nat) (b : Bool) : Instr := .eval t (.lit (.bool b))
+
+/-! ## Connectives -/
+
+/-- Code that goes through conditions in order and stops at the first that is `stop`: `t` is then `stop`, and
+otherwise the opposite. -/
+def decideBool (t : Nat) (stop : Bool) : List (Piece Test) → List Instr
+  | [] => [setBool t !stop]
+  | p :: ps => p.code ++ match stop with
+    | true => choose p.result [setBool t true] (decideBool t stop ps)
+    | false => choose p.result (decideBool t stop ps) [setBool t false]
+
+/-- Whether a condition after the first has code. Whether that code runs depends on the conditions before
+it. -/
+def needsBranches : List (Piece Test) → Bool
+  | [] => false
+  | _ :: ps => ps.any fun p => !p.code.isEmpty
+
+/-- `and` (or `or`) of conditions: a later part is only evaluated when the earlier ones do not decide. The
+text relies on it: "If _x_ is an Object and _x_.[[F]] is …". -/
+def connect (c : Ctx) (isAnd : Bool) (ps : List (Piece Test)) : L (Piece Test) := fun s =>
+  match needsBranches ps with
+  | false =>
+    let tests := ps.map (·.result)
+    (⟨ps.flatMap (·.code), match isAnd with | true => .and tests | false => .or tests⟩, s)
+  | true => match temp c s with
+    | (t, s) => (⟨decideBool t (!isAnd) ps, isTrue t⟩, s)
+
+/-! ## Searches
+
+`x` is the alias of the element, `xs` the List and `cond` the condition on it. The alias has the element that
+was found when the search is over. -/
+
+/-- "`xs` contains an element `x` such that `cond`": `t` says whether. -/
+def searchAny (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
+  let found := cond.code ++ choose cond.result [setBool t true, .jump 2] []
+  xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest found ++ [setBool t false]
+
+/-- "every element `x` of `xs` is such that `cond`": `t` says whether. -/
+def searchAll (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
+  let failed := cond.code ++ choose cond.result [] [setBool t false, .jump 2]
+  xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest failed ++ [setBool t true]
+
+/-- "Exactly one element `x` of `xs` is such that `cond`": `t` says whether, and `keep` holds the element
+until the end. -/
+def searchOne (x rest t keep : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
+  let found := choose (isTrue t) [setBool t false, .jump 6] [setBool t true, .eval keep (.var x)]
+  let body := cond.code ++ choose cond.result found []
+  xs.code ++ .eval rest (.elements xs.result) :: setBool t false :: eachOf x rest body ++
+    choose (isTrue t) [.eval x (.var keep)] []
+
+/-- "the element `x` of `xs` such that `cond`", in the local `t`. The text says there is one. -/
+def searchThe (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
+  let found := cond.code ++ choose cond.result [.eval t (.var x), .jump 2] []
+  xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest found ++ [.assert (.or [])]
+
+/-! ## Calls and Completion Records -/
+
+/-- A call, with its result in a temporary. -/
+def callInto (c : Ctx) (f : Callee) (args : List (Piece Exp)) : L (Piece Exp) := fun s =>
+  match sequence c args s with
+  | (⟨code, es⟩, s) => match temp c s with
+    | (t, s) => (⟨code ++ [.call t f es], .var t⟩, s)
+
+/-- `?` or `!` on a value: the instruction puts what is inside the Completion Record where the record was,
+when that is a temporary. -/
+def unwrapInto (c : Ctx) (i : Nat → Exp → Instr) (p : Piece Exp) : L (Piece Exp) := fun s =>
+  match p.result with
+  | .var t => match Nat.ble c.size t with
+    | true => (⟨p.code ++ [i t p.result], .var t⟩, s)
+    | false => match temp c s with
+      | (t, s) => (⟨p.code ++ [i t p.result], .var t⟩, s)
+  | _ => match temp c s with
+    | (t, s) => (⟨p.code ++ [i t p.result], .var t⟩, s)
+
+/-- `Completion Record { [[Type]]: type, [[Value]]: e, [[Target]]: ~empty~ }` (§6.2.4). -/
+def completionOf (type : Name) (e : Exp) : Exp :=
+  .record n%"Completion Record" [n%"Type", n%"Value", n%"Target"]
+    [.lit (.enum type), e, .lit (.enum n%"empty")]
+
+/-- Whether an expression is "clearly marked as a Completion Record" in the step that returns it: "the result
+of applying Completion, NormalCompletion, ThrowCompletion, or ReturnCompletion", or "the result of
+constructing a Completion Record" (§5.2.4.4). -/
+def isMarked : Expr → Bool
+  | .call f _ => Nat.beq f n%"Completion" || Nat.beq f n%"NormalCompletion" ||
+      Nat.beq f n%"ThrowCompletion" || Nat.beq f n%"ReturnCompletion"
+  | .record schema _ _ => Nat.beq schema n%"Completion Record"
+  | _ => false
+
+/-! ## Primitives that are more than an expression -/
+
+/-- A newly created *SyntaxError* object. -/
+def newSyntaxError : Exp := .prim .newError [.lit (.enum n%"SyntaxError")]
+
+/-- "Attempt to parse _sourceText_ using _goalSymbol_ as the goal symbol, and analyse the parse result for any
+early error conditions" (§11.1.6): the Parse Node, or a List of *SyntaxError* objects. The early error rules
+are closures that say whether their node has an error; each error is one object. -/
+def parseCode (text goal : Exp) (t rest rule answer errors : Nat) : List Instr :=
+  .eval t (.parse text goal) ::
+  choose (.is (.var t) (.lit (.enum n%"syntax-error")))
+    [.eval t (.list [newSyntaxError])]
+    (.eval rest (.earlyErrors (.var t)) :: .eval errors (.list []) ::
+      eachOf rule rest
+        (.call answer .value [.var rule] ::
+          choose (isTrue answer) [.act .append [newSyntaxError, .var errors]] []) ++
+      choose (.pred .isEmpty [.var errors]) [] [.eval t (.var errors)])
+
+/-- The meaning of a primitive whose arguments are lowered. Most are part of an expression. -/
+def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
+  match p with
+  -- "the Completion Record that is the result of evaluating _F_" (§10.3.3)
+  | .evaluateBuiltin => match callInto c .builtin ps s with
+    | (q, s) => (⟨q.code, .asCompletion q.result⟩, s)
+  | .parse => match sequence c ps s with
+    | (⟨code, [text, goal]⟩, s) => match temp c s with
+      | (t, s) => match temp c s with
+        | (rest, s) => match temp c s with
+          | (rule, s) => match temp c s with
+            | (answer, s) => match temp c s with
+              | (errors, s) =>
+                (⟨code ++ parseCode text goal t rest rule answer errors, .var t⟩, s)
+    | (⟨code, _⟩, s) => (⟨code ++ [.unsupported n%"parse"], .lit .undefined⟩, s)
+  -- A String object is an exotic object, which the standard has an operation for (§10.4.3.4).
+  | .newWrapper => match ps with
+    | [⟨_, .lit (.enum n%"String")⟩, _, value] =>
+      callInto c (.alg n%"StringCreate") [value, ⟨[], .lit (.intrinsic n%"String.prototype")⟩] s
+    | ps => combine c (.prim .newWrapper) ps s
+  -- What an implementation chooses can depend on all that the algorithm was given.
+  | .implementationChoice =>
+    combine c (fun es => .prim .implementationChoice (es ++ c.params.map fun x => .var (c.slot (.alias x))))
+      ps s
+  -- In a syntax-directed operation that is the operation's own Parse Node.
+  | .evaluatedNode => match position? .node c.locals 0 with
+    | some i => (⟨[], .var i⟩, s)
+    | none => (⟨[], .prim .evaluatedNode []⟩, s)
+  | p => combine c (.prim p) ps s
+
+/-! ## Steps as code with their place -/
+
+/-- An instruction with its step, or a jump out of the closest loop around it, or to its next round. -/
+inductive Op where
+  | line (l : Line)
+  | break_ (p : StepPath)
+  | continue_ (p : StepPath)
+
+/-- Instructions of one step. -/
+def ops (p : StepPath) : List Instr → List Op
+  | [] => []
+  | i :: is => .line ⟨p, i⟩ :: ops p is
+
+/-- The body of a loop, whose `n` operations are followed by the one that goes back to the start: the jumps
+in it get their targets. -/
+def inLoop : (n : Nat) → List Op → List Op
+  | _, [] => []
+  | n, .break_ p :: os => .line ⟨p, .jump n⟩ :: inLoop (n - 1) os
+  | n, .continue_ p :: os => .line ⟨p, .jump (n - 1)⟩ :: inLoop (n - 1) os
+  | n, o :: os => o :: inLoop (n - 1) os
+
+/-- `head`, then a branch or `next` that leaves the loop when it skips, then the body, again and again. -/
+def loopOf (p : StepPath) (head : List Instr) (enter : (skip : Nat) → List Instr) (body : List Op) :
+    List Op :=
+  let enter := enter (body.length + 1)
+  ops p (head ++ enter) ++ inLoop body.length body ++
+    ops p [.loop (head.length + enter.length + body.length)]
+
+/-- The lines of an algorithm. A jump that is in no loop is an error of the transcription. -/
+def linesOf : List Op → List Line
+  | [] => []
+  | .line l :: os => l :: linesOf os
+  | .break_ p :: os => ⟨p, .unsupported n%"Break"⟩ :: linesOf os
+  | .continue_ p :: os => ⟨p, .unsupported n%"Continue"⟩ :: linesOf os
+
+/-- The name a trace gives a local. -/
+def nameOf : Local → Name
+  | .alias x => x
+  | .node => n%"this node"
+  | .child nt _ => nt
+  | .this => n%"this value"
+  | .newTarget => n%"NewTarget"
+
+/-- What a closure takes from the algorithm around it: the aliases it says it captures, and the children and
+other values of that algorithm its steps refer to. -/
+def captured (names : List Name) (body : List Step) : List Local :=
+  union (names.map .alias) (outer (steps body))
+
+/-- "Let _x_, _y_, and _z_ be …": the elements of the List in the local `t`, one for each alias. -/
+def spread (c : Ctx) (t : Nat) : (i : Nat) → List Name → List Instr
+  | _, [] => []
+  | i, x :: xs => .eval (c.slot (.alias x)) (.index (.var t) (.lit (.math i 1))) :: spread c t (i + 1) xs
+
+mutual
+
+/-- The code before an expression and the expression without its calls. -/
+def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
+  | .var x, s => (⟨[], .var (c.slot (.alias x))⟩, s)
+  | .lit v, s => (⟨[], .lit v⟩, s)
+  | .thisValue, s => (⟨[], .var (c.slot .this)⟩, s)
+  | .newTarget, s => (⟨[], .var (c.slot .newTarget)⟩, s)
+  | .thisNode, s => (⟨[], .var (c.slot .node)⟩, s)
+  | .child nt n, s => (⟨[], .var (c.slot (.child nt n))⟩, s)
+  | .list items, s => match lowerExprs c items s with
+    | (ps, s) => combine c .list ps s
+  | .record schema fields values, s => match lowerExprs c values s with
+    | (ps, s) => combine c (.record schema fields) ps s
+  | .field e f, s => match lowerExpr c e s with
+    | (p, s) => (⟨p.code, .field p.result f⟩, s)
+  | .index e i, s => match lowerExpr c e s with
+    | (p, s) => match lowerExpr c i s with
+      | (q, s) => combine c (ofTwo .index (.lit .undefined)) [p, q] s
+  | .call a args, s => match lowerExprs c args s with
+    | (ps, s) => callInto c (.alg a) ps s
+  | .method r m args, s => match lowerExpr c r s with
+    | (p, s) => match lowerExprs c args s with
+      | (ps, s) => callInto c (.method m) (p :: ps) s
+  | .internalMethod o m args, s => match lowerExpr c o s with
+    | (p, s) => match lowerExprs c args s with
+      | (ps, s) => callInto c (.internalMethod m) (p :: ps) s
+  | .apply f args, s => match lowerExpr c f s with
+    | (p, s) => match lowerExprs c args s with
+      | (ps, s) => callInto c .value (p :: ps) s
+  | .sdo op n args, s => match lowerExpr c n s with
+    | (p, s) => match lowerExprs c args s with
+      | (ps, s) => callInto c (.sdo op) (p :: ps) s
+  | .prim p args, s => match lowerExprs c args s with
+    | (ps, s) => lowerPrim c p ps s
+  | .find x xs d, s => match lowerExpr c xs s with
+    | (p, s) => match lowerCond c d s with
+      | (q, s) => match temp c s with
+        | (rest, s) => match temp c s with
+          | (t, s) => (⟨searchThe (c.slot (.alias x)) rest t p q, .var t⟩, s)
+  | .returnIfAbrupt e, s => match lowerExpr c e s with
+    | (p, s) => unwrapInto c .returnIfAbrupt p s
+  | .mustBeNormal e, s => match lowerExpr c e s with
+    | (p, s) => unwrapInto c .mustBeNormal p s
+  | .closure job params captures body, s =>
+    let outside := captured captures body
+    let id := closureId c.owner (s.closures.length + 1)
+    let names := params.map (·.name)
+    let locals := union (union outside (names.map .alias)) (steps body)
+    -- The steps of a closure are within the algorithm that creates it, so they return Completion Records
+    -- when that algorithm does; those of a Job always do (§9.5).
+    let inner : Ctx := { owner := id, locals, size := locals.length, params := names, wrap := c.wrap || job }
+    match lowerSteps inner body {} with
+    | (code, t) =>
+      let proc : Proc := {
+        id
+        params := outside.map (fun _ => .optional) ++ params.map (·.mode)
+        size := inner.size + t.most
+        node := position? .node outside 0
+        code := (linesOf code).toArray
+        names := locals.map nameOf }
+      (⟨[], .closure id (outside.map c.slot)⟩,
+        { s with closures := t.closures ++ proc :: s.closures })
+
+/-- `lowerExpr` for each expression of a list. -/
+def lowerExprs (c : Ctx) : List Expr → L (List (Piece Exp))
+  | [], s => ([], s)
+  | e :: es, s => match lowerExpr c e s with
+    | (p, s) => match lowerExprs c es s with
+      | (ps, s) => (p :: ps, s)
+
+/-- The code before a condition and the condition without its calls. -/
+def lowerCond (c : Ctx) : Cond → L (Piece Test)
+  | .is a b, s => match lowerExpr c a s with
+    | (p, s) => match lowerExpr c b s with
+      | (q, s) => combine c (ofTwo .is (.or [])) [p, q] s
+  | .isOneOf a bs, s => match lowerExpr c a s with
+    | (p, s) => match lowerExprs c bs s with
+      | (ps, s) => combine c (fun | a :: bs => .isOneOf a bs | [] => .or []) (p :: ps) s
+  | .isA a t, s => match lowerExpr c a s with
+    | (p, s) => (⟨p.code, .isA p.result t⟩, s)
+  | .compare op a b, s => match lowerExpr c a s with
+    | (p, s) => match lowerExpr c b s with
+      | (q, s) => combine c (ofTwo (.compare op) (.or [])) [p, q] s
+  | .not d, s => match lowerCond c d s with
+    | (p, s) => (⟨p.code, .not p.result⟩, s)
+  | .and cs, s => match lowerConds c cs s with
+    | (ps, s) => connect c true ps s
+  | .or cs, s => match lowerConds c cs s with
+    | (ps, s) => connect c false ps s
+  | .implies a b, s => match lowerCond c a s with
+    | (p, s) => match lowerCond c b s with
+      | (q, s) => connect c false [⟨p.code, .not p.result⟩, q] s
+  | .isPresent e, s => match lowerExpr c e s with
+    | (p, s) => (⟨p.code, .isPresent p.result⟩, s)
+  | .hasField e f, s => match lowerExpr c e s with
+    | (p, s) => (⟨p.code, .hasField p.result f⟩, s)
+  | .hasSlot e f, s => match lowerExpr c e s with
+    | (p, s) => (⟨p.code, .hasSlot p.result f⟩, s)
+  | .hasInternalMethod e m, s => match lowerExpr c e s with
+    | (p, s) => (⟨p.code, .hasInternalMethod p.result m⟩, s)
+  | .contains xs x, s => match lowerExpr c xs s with
+    | (p, s) => match lowerExpr c x s with
+      | (q, s) => combine c (ofTwo .contains (.or [])) [p, q] s
+  | .exists_ x xs d, s => match lowerExpr c xs s with
+    | (p, s) => match lowerCond c d s with
+      | (q, s) => match temp c s with
+        | (rest, s) => match temp c s with
+          | (t, s) => (⟨searchAny (c.slot (.alias x)) rest t p q, isTrue t⟩, s)
+  | .forall_ x xs d, s => match lowerExpr c xs s with
+    | (p, s) => match lowerCond c d s with
+      | (q, s) => match temp c s with
+        | (rest, s) => match temp c s with
+          | (t, s) => (⟨searchAll (c.slot (.alias x)) rest t p q, isTrue t⟩, s)
+  | .existsOne x xs d, s => match lowerExpr c xs s with
+    | (p, s) => match lowerCond c d s with
+      | (q, s) => match temp c s with
+        | (rest, s) => match temp c s with
+          | (t, s) => match temp c s with
+            | (keep, s) => (⟨searchOne (c.slot (.alias x)) rest t keep p q, isTrue t⟩, s)
+  | .isInstanceOf n alts, s => match lowerExpr c n s with
+    | (p, s) => (⟨p.code, .isInstanceOf p.result alts⟩, s)
+  | .pred p args, s => match lowerExprs c args s with
+    | (ps, s) => combine c (.pred p) ps s
+
+/-- `lowerCond` for each condition of a list. -/
+def lowerConds (c : Ctx) : List Cond → L (List (Piece Test))
+  | [], s => ([], s)
+  | d :: ds, s => match lowerCond c d s with
+    | (p, s) => match lowerConds c ds s with
+      | (ps, s) => (p :: ps, s)
+
+/-- The code of one step. -/
+def lowerStep (c : Ctx) : Step → L (List Op)
+  | .let_ p x e, s => match lowerExpr c e s with
+    | (q, s) => (ops p (putInto c (c.slot (.alias x)) q), s)
+  | .lets p xs e, s => match lowerExpr c e s with
+    | (q, s) => match temp c s with
+      | (t, s) => (ops p (putInto c t q ++ spread c t 0 xs), s)
+  | .set p (.var x) e, s => match lowerExpr c e s with
+    | (q, s) => (ops p (putInto c (c.slot (.alias x)) q), s)
+  | .set p (.field r f) e, s => match lowerExpr c r s with
+    | (a, s) => match lowerExpr c e s with
+      | (b, s) => match combine c (ofTwo (.setField · f) (.unsupported f)) [a, b] s with
+        | (q, s) => (ops p (q.code ++ [q.result]), s)
+  | .set p (.index l i) e, s => match lowerExpr c l s with
+    | (a, s) => match lowerExpr c i s with
+      | (b, s) => match lowerExpr c e s with
+        | (d, s) =>
+          match combine c (fun | [l, i, e] => .setElem l i e | _ => .unsupported n%"Set") [a, b, d] s with
+          | (q, s) => (ops p (q.code ++ [q.result]), s)
+  | .set p (.prim .component [r, .lit (.enum f)]) e, s => match lowerExpr c r s with
+    | (a, s) => match lowerExpr c e s with
+      | (b, s) => match combine c (ofTwo (.setField · f) (.unsupported f)) [a, b] s with
+        | (q, s) => (ops p (q.code ++ [q.result]), s)
+  | .set p _ _, s => (ops p [.unsupported n%"Set"], s)
+  | .if_ p d yes no, s => match lowerCond c d s with
+    | (q, s) => match lowerSteps c yes s with
+      | (yes, s) => match lowerSteps c no s with
+        | (no, s) => match no with
+          | [] => (ops p (q.code ++ [.branch q.result yes.length]) ++ yes, s)
+          | no => (ops p (q.code ++ [.branch q.result (yes.length + 1)]) ++ yes ++
+              ops p [.jump no.length] ++ no, s)
+  | .while_ p d body, s => match lowerCond c d s with
+    | (q, s) => match lowerSteps c body s with
+      | (body, s) => (loopOf p q.code (fun skip => [.branch q.result skip]) body, s)
+  | .until_ p d body, s => match lowerCond c d s with
+    | (q, s) => match lowerSteps c body s with
+      | (body, s) => (loopOf p q.code (fun skip => [.branch (.not q.result) skip]) body, s)
+  | .repeat_ p body, s => match lowerSteps c body s with
+    | (body, s) => (loopOf p [] (fun _ => []) body, s)
+  | .forEach p x xs body, s => match lowerExpr c xs s with
+    | (q, s) => match temp c s with
+      | (rest, s) => match lowerSteps c body s with
+        | (body, s) =>
+          (ops p (q.code ++ [.eval rest (.elements q.result)]) ++
+            loopOf p [] (fun skip => [.next (c.slot (.alias x)) rest skip]) body, s)
+  | .return_ p e, s => match lowerExpr c e s with
+    | (q, s) => match c.wrap && !isMarked e with
+      | true => (ops p (q.code ++ [.ret (completionOf n%"normal" q.result)]), s)
+      | false => (ops p (q.code ++ [.ret q.result]), s)
+  | .throw_ p error, s =>
+    (ops p [.ret (completionOf n%"throw" (.prim .newError [.lit (.enum error)]))], s)
+  | .assert p d, s => match lowerCond c d s with
+    | (q, s) => (ops p (q.code ++ [.assert q.result]), s)
+  | .perform p e, s => match lowerExpr c e s with
+    | (q, s) => match stable q.result with
+      | true => (ops p q.code, s)
+      | false => match temp c s with
+        | (t, s) => (ops p (q.code ++ [.eval t q.result]), s)
+  | .break_ p, s => ([.break_ p], s)
+  | .continue_ p, s => ([.continue_ p], s)
+  | .act p a args, s => match lowerExprs c args s with
+    | (ps, s) => match combine c (.act a) ps s with
+      | (q, s) => (ops p (q.code ++ [q.result]), s)
+  | .claim _, s => ([], s)
+  | .note _, s => ([], s)
+
+/-- The code of steps. The temporaries of one are free for the next. -/
+def lowerSteps (c : Ctx) : List Step → L (List Op)
+  | [], s => ([], s)
+  | d :: ds, s => match lowerStep c d s with
+    | (l, s') => match lowerSteps c ds { s' with used := s.used } with
+      | (ls, s) => (l ++ ls, s)
+
+end
+
+end Ecma.Lower

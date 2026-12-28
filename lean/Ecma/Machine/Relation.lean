@@ -24,6 +24,9 @@ structure Runs1 (P : Program) {H : HostOps M} (c : Config M H) (alg : AlgId) (pc
 def env (P : Program) {H : HostOps M} (c : Config M H) (fs : List (Frame M.toSorts)) : Env M :=
   ⟨P, fs, c.context, c.agent⟩
 
+theorem env_prog (P : Program) {H : HostOps M} (c : Config M H) (fs : List (Frame M.toSorts)) :
+    (env P c fs).prog = P := rfl
+
 /-- `c` with one more step counted. -/
 def tick {H : HostOps M} (c : Config M H) : Config M H := { c with steps := c.steps + 1 }
 
@@ -33,7 +36,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (i : Runs1 P c alg pc L dst fs p (.eval d e))
       (h : eval (env P c fs) L e c.store = .ok v σ) :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) (L.setIfInBounds d v) dst :: fs, store := σ }
+        frames := .alg alg (pc + 1) (setLocal L d v) dst :: fs, store := σ }
   | setFieldRecord {c alg pc L dst fs p r f e a v σ}
       (i : Runs1 P c alg pc L dst fs p (.setField r f e))
       (h : evalAll (env P c fs) L [r, e] c.store = .ok [.record a, v] σ) :
@@ -53,60 +56,61 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
   | act {c alg pc L dst fs p a args vs σ σ' cx}
       (i : Runs1 P c alg pc L dst fs p (.act a args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (ha : Act.run a vs σ c.context = .ok σ' cx) :
+      (ha : Act.run a (env P c fs) vs σ c.context = .ok σ' cx) :
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) L dst :: fs, store := σ', context := cx }
   /-- A call of an algorithm with steps puts its activation on top. -/
-  | call {c alg pc L dst fs p d f args vs σ t q c'}
+  | call {c alg pc L dst fs p d f args vs σ t q vs' σ'}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (env P c fs) f = false)
+      (hd : tooDeep (M := M) c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.defs.find? t.alg = some (.proc q))
-      (hc : startProc q t.args t.lenient (.alg alg (pc + 1) L dst :: fs) d
-        { tick c with store := σ } = .ok c') :
-      Step P H c none c'
+      (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ') :
+      Step P H c none { tick c with
+        frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ' }
   /-- One function call too many throws a *RangeError* (spec 011 FR8). -/
   | callTooDeep {c alg pc L dst fs p d f args vs σ e σ'}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (env P c fs) f = true)
+      (hd : tooDeep (M := M) c.context f = true)
       (he : Prim.newError (env P c fs) [.enum n%"RangeError"] σ = .ok e σ') :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) (L.setIfInBounds d (.throw e)) dst :: fs, store := σ' }
+        frames := .alg alg (pc + 1) (setLocal L d (.throw e)) dst :: fs, store := σ' }
   /-- A host-defined operation returns a value. -/
   | host {c alg pc L dst fs p d f args vs σ t v σ' s}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (env P c fs) f = false)
+      (hd : tooDeep (M := M) c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.defs.find? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .value v σ' s) :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) (L.setIfInBounds d v) dst :: fs, store := σ', host := s }
+        frames := .alg alg (pc + 1) (setLocal L d v) dst :: fs, store := σ', host := s }
   /-- A host-defined operation goes on as an algorithm of the program. -/
-  | hostCall {c alg pc L dst fs p d f args vs σ t a as σ' s q c'}
+  | hostCall {c alg pc L dst fs p d f args vs σ t a as σ' s q vs' σ''}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (env P c fs) f = false)
+      (hd : tooDeep (M := M) c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.defs.find? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .call a as σ' s)
       (ha : P.defs.find? a = some (.proc q))
-      (hc : startProc q as false (.alg alg (pc + 1) L dst :: fs) d
-        { tick c with store := σ', host := s } = .ok c') :
-      Step P H c none c'
+      (hb : bindArgs false q.params as σ' = .ok vs' σ'') :
+      Step P H c none { tick c with
+        frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ'',
+        host := s }
   /-- A host-defined operation takes the choice `x`. -/
   | hostChoice {c alg pc L dst fs p d f args vs σ t answer x v σ' s}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
-      (hd : tooDeep (env P c fs) f = false)
+      (hd : tooDeep (M := M) c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.defs.find? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .choose answer)
       (hx : answer x = some (v, σ', s)) :
       Step P H c (some x) { tick c with
-        frames := .alg alg (pc + 1) (L.setIfInBounds d v) dst :: fs, store := σ', host := s }
+        frames := .alg alg (pc + 1) (setLocal L d v) dst :: fs, store := σ', host := s }
   /-- A return puts the value in the caller's local. -/
   | ret {c alg pc L dst fs p e v σ fs'}
       (i : Runs1 P c alg pc L dst fs p (.ret e))
@@ -118,7 +122,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (i : Runs1 P c alg pc L dst fs p (.returnIfAbrupt d e))
       (h : eval (env P c fs) L e c.store = .ok (.completion n%"normal" v w) σ) :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) (L.setIfInBounds d v) dst :: fs, store := σ }
+        frames := .alg alg (pc + 1) (setLocal L d v) dst :: fs, store := σ }
   /-- `?` of an abrupt completion returns it. -/
   | propagate {c alg pc L dst fs p d e t v w σ fs'}
       (i : Runs1 P c alg pc L dst fs p (.returnIfAbrupt d e))
@@ -131,27 +135,30 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (i : Runs1 P c alg pc L dst fs p (.mustBeNormal d e))
       (h : eval (env P c fs) L e c.store = .ok (.completion n%"normal" v w) σ) :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) (L.setIfInBounds d v) dst :: fs, store := σ }
-  | jump {c alg pc L dst fs p to}
-      (i : Runs1 P c alg pc L dst fs p (.jump to)) :
-      Step P H c none { tick c with frames := .alg alg to L dst :: fs }
-  | branchYes {c alg pc L dst fs p t no σ}
-      (i : Runs1 P c alg pc L dst fs p (.branch t no))
+        frames := .alg alg (pc + 1) (setLocal L d v) dst :: fs, store := σ }
+  | jump {c alg pc L dst fs p skip}
+      (i : Runs1 P c alg pc L dst fs p (.jump skip)) :
+      Step P H c none { tick c with frames := .alg alg (pc + 1 + skip) L dst :: fs }
+  | loop {c alg pc L dst fs p back}
+      (i : Runs1 P c alg pc L dst fs p (.loop back)) :
+      Step P H c none { tick c with frames := .alg alg (pc - back) L dst :: fs }
+  | branchYes {c alg pc L dst fs p t skip σ}
+      (i : Runs1 P c alg pc L dst fs p (.branch t skip))
       (h : test (env P c fs) L t c.store = .ok true σ) :
       Step P H c none { tick c with frames := .alg alg (pc + 1) L dst :: fs, store := σ }
-  | branchNo {c alg pc L dst fs p t no σ}
-      (i : Runs1 P c alg pc L dst fs p (.branch t no))
+  | branchNo {c alg pc L dst fs p t skip σ}
+      (i : Runs1 P c alg pc L dst fs p (.branch t skip))
       (h : test (env P c fs) L t c.store = .ok false σ) :
-      Step P H c none { tick c with frames := .alg alg no L dst :: fs, store := σ }
-  | nextElement {c alg pc L dst fs p x r exit v vs}
-      (i : Runs1 P c alg pc L dst fs p (.next x r exit))
+      Step P H c none { tick c with frames := .alg alg (pc + 1 + skip) L dst :: fs, store := σ }
+  | nextElement {c alg pc L dst fs p x r skip v vs}
+      (i : Runs1 P c alg pc L dst fs p (.next x r skip))
       (h : local? L r = .rest (v :: vs)) :
       Step P H c none { tick c with
-        frames := .alg alg (pc + 1) ((L.setIfInBounds r (.rest vs)).setIfInBounds x v) dst :: fs }
-  | noElement {c alg pc L dst fs p x r exit}
-      (i : Runs1 P c alg pc L dst fs p (.next x r exit))
+        frames := .alg alg (pc + 1) (setLocal (setLocal L r (.rest vs)) x v) dst :: fs }
+  | noElement {c alg pc L dst fs p x r skip}
+      (i : Runs1 P c alg pc L dst fs p (.next x r skip))
       (h : local? L r = .rest []) :
-      Step P H c none { tick c with frames := .alg alg exit L dst :: fs }
+      Step P H c none { tick c with frames := .alg alg (pc + 1 + skip) L dst :: fs }
   | assert {c alg pc L dst fs p t σ}
       (i : Runs1 P c alg pc L dst fs p (.assert t))
       (h : test (env P c fs) L t c.store = .ok true σ) :
@@ -161,11 +168,11 @@ variable {P : Program} {H : HostOps M}
 
 /-- The step function on a configuration whose next instruction is known. -/
 theorem step_of_runs1 {c : Config M H} {alg pc L dst fs p i} (h : Runs1 P c alg pc L dst fs p i) :
-    step P H c = exec P H alg pc L dst fs (tick c) p (env P c fs) i := by
+    step P H c = exec alg pc L dst fs c.context c.agent (c.steps + 1) p H c.host (env P c fs) c.store i := by
   obtain ⟨frames, context, agent, store, host, steps⟩ := c
   obtain ⟨hf, hp⟩ := h
   cases hf
-  simp only [step, hp]
+  simp only [step, runLine, hp]
   rfl
 
 theorem beq_false {a b : Nat} (h : a ≠ b) : Nat.beq a b = false := by
@@ -177,69 +184,126 @@ theorem eq_of_beq {a b : Nat} (h : Nat.beq a b = true) : a = b := by
 theorem ne_of_beq_false {a b : Nat} (h : Nat.beq a b = false) : a ≠ b := by
   rwa [← Bool.not_eq_true, Nat.beq_eq] at h
 
+theorem before_eq {c : Config M H} {alg pc L dst fs} (h : c.frames = .alg alg pc L dst :: fs) :
+    before alg pc L dst fs c.context c.agent (c.steps + 1) c.store c.host = c := by
+  obtain ⟨frames, context, agent, store, host, steps⟩ := c
+  cases h
+  rfl
+
 /-- The step relation gives what the step function gives. -/
 theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     (step P H c = .next c' ∧ x = none) ∨
-      ∃ k y, step P H c = .needs k ∧ x = some y ∧ k y = some c' := by
+      ∃ k y, step P H c = .needs c k ∧ x = some y ∧ k y = some c' := by
   cases h with
   | hostChoice i h hd ht hp ho hx =>
     have hs := step_of_runs1 (H := H) i
-    simp only [exec, h, hd, ht, enter, hp, tick, ho] at hs
+    simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, ho, answered] at hs
+    rw [before_eq i.frames] at hs
     exact .inr ⟨_, _, hs, rfl, by simp only [hx]; rfl⟩
   | setElem i h hn =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
-    simp only [exec, tick, h, hn]
+    simp only [exec, h, putInList, hn]
+    rfl
+  | unwrap i h | mustBeNormal i h =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h]
+    rfl
   | propagate i h ht hr =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
-    simp only [exec, tick, h, beq_false ht, returnTo, hr]
-  | eval i | setFieldRecord i | setFieldObject i | act i | call i | callTooDeep i | host i | hostCall i
-  | ret i | unwrap i | mustBeNormal i | jump i | branchYes i | branchNo i | nextElement i | noElement i
-  | assert i =>
+    simp only [exec, h, unwrapped, beq_false ht, returnValue, hr]
+    rfl
+  | ret i h hr =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
-    simp_all [exec, tick, enter, returnTo, deliver]
+    simp only [exec, h, returned, returnValue, hr]
+    rfl
+  | act i h ha =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, actOn, ha]
+    rfl
+  | call i h hd ht hp hb =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, hb]
+    rfl
+  | callTooDeep i h hd he =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, callWith, hd, he]
+    rfl
+  | host i h hd ht hp ho =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, ho]
+    rfl
+  | hostCall i h hd ht hp ho ha hb =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, ho, answered, ha, hb]
+    rfl
+  | jump i | loop i =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    rfl
+  | eval i h | setFieldRecord i h | setFieldObject i h | branchYes i h | branchNo i h | nextElement i h
+  | noElement i h | assert i h =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h]
+    rfl
 
-/-- What `returnTo` gives when it gives a configuration. -/
-theorem returnTo_next {fs : List (Frame M.toSorts)} {dst v} {c c' : Config M H}
-    (h : returnTo fs dst v c = .next c') :
-    ∃ fs', deliver fs dst v = some fs' ∧ c' = { c with frames := fs' } := by
-  unfold returnTo at h
-  split at h
-  · next fs' hd => cases h; exact ⟨fs', hd, rfl⟩
-  · cases h
+section
+variable {alg : AlgId} {pc : Nat} {L : Locals M} {dst : Nat} {fs : List (Frame M.toSorts)}
+  {cx : List Ref} {ag : Ref} {h : H.State} {k : Nat}
 
-theorem returnTo_not_needs {fs : List (Frame M.toSorts)} {dst v} {c : Config M H} {k} :
-    returnTo fs dst v c ≠ .needs k := by
-  unfold returnTo; split <;> simp
+/-- What `returnValue` gives when it gives a configuration. -/
+theorem returnValue_next {v σ} {c' : Config M H} (hr : returnValue dst fs cx ag h k v σ = .next c') :
+    ∃ fs', deliver fs dst v = some fs' ∧ c' = ⟨fs', cx, ag, σ, h, k⟩ := by
+  unfold returnValue at hr
+  split at hr
+  · next fs' hd => cases hr; exact ⟨fs', hd, rfl⟩
+  · cases hr
+
+theorem returnValue_not_needs {v σ} {c' : Config M H} {f} :
+    returnValue dst fs cx ag h k v σ ≠ .needs c' f := by
+  unfold returnValue; split <;> simp
+
+end
 
 /-- When the step function gives a configuration, the step relation holds without a choice. -/
 theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H c none c' := by
+  obtain ⟨frames, cx, ag, σ₀, hs, k⟩ := c
   unfold step at h
   split at h
   case h_2 => cases h
-  next id pc L dst fs hf =>
-  split at h
-  case h_2 => cases h
-  next l hl =>
+  next id pc L dst fs cx ag σ₀ hs k hc =>
+  cases hc
+  generalize hl : fetch P id pc = l at h
+  cases l with
+  | none => cases h
+  | some l =>
   obtain ⟨p, i⟩ := l
-  have r : Runs1 P c id pc L dst fs p i := ⟨hf, hl⟩
+  have r : Runs1 (H := H) P ⟨.alg id pc L dst :: fs, cx, ag, σ₀, hs, k⟩ id pc L dst fs p i := ⟨rfl, hl⟩
+  simp only [runLine] at h
   cases i with
   | eval d e =>
-    simp only [exec] at h
+    simp only [exec, putIn] at h
     split at h
     · next hv => cases h; exact .eval r hv
     · cases h
   | setField a f e =>
-    simp only [exec] at h
+    simp only [exec, putInField] at h
     split at h
     · next hv => cases h; exact .setFieldRecord r hv
     · next hv => cases h; exact .setFieldObject r hv
     · cases h
     · cases h
   | setElem l j e =>
-    simp only [exec] at h
+    simp only [exec, putInList] at h
     split at h
     · next hv =>
       split at h
@@ -248,49 +312,46 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
     · cases h
     · cases h
   | act a args =>
-    simp only [exec] at h
+    simp only [exec, actOn] at h
     split at h
     · next hv =>
+      unfold acted at h
       split at h
       · next ha => cases h; exact .act r hv ha
       · cases h
     · cases h
   | call d f args =>
-    simp only [exec] at h
+    simp only [exec, callWith] at h
     split at h
     case h_2 => cases h
     next vs σ hv =>
     split at h
     · next hd =>
+      unfold refused at h
       split at h
-      · next he =>
-        obtain ⟨fs', hf', rfl⟩ := returnTo_next h
-        simp only [deliver, Option.some.injEq] at hf'
-        subst hf'
-        exact .callTooDeep r hv hd he
+      · next he => cases h; exact .callTooDeep r hv hd he
       · cases h
     · next hd =>
+      unfold enter at h
       split at h
       case h_2 => cases h
       next t ht =>
-      unfold enter at h
       split at h
       · next q hp =>
+        unfold started at h
         split at h
-        · next hc => cases h; exact .call r hv hd ht hp hc
+        · next hb => cases h; exact .call r hv hd ht hp hb
         · cases h
       · next hp =>
+        unfold answered at h
         split at h
-        · next ho =>
-          obtain ⟨fs', hf', rfl⟩ := returnTo_next h
-          simp only [deliver, Option.some.injEq] at hf'
-          subst hf'
-          exact .host r hv hd ht hp ho
+        · next ho => cases h; exact .host r hv hd ht hp ho
         · next ho =>
           split at h
           · next ha =>
+            unfold started at h
             split at h
-            · next hc => cases h; exact .hostCall r hv hd ht hp ho ha hc
+            · next hb => cases h; exact .hostCall r hv hd ht hp ho ha hb
             · cases h
           · cases h
           · cases h
@@ -298,14 +359,14 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
         · cases h
       · cases h
   | ret e =>
-    simp only [exec] at h
+    simp only [exec, returned] at h
     split at h
     · next hv =>
-      obtain ⟨fs', hf', rfl⟩ := returnTo_next h
+      obtain ⟨fs', hf', rfl⟩ := returnValue_next h
       exact .ret r hv hf'
     · cases h
   | returnIfAbrupt d e =>
-    simp only [exec] at h
+    simp only [exec, unwrapped] at h
     split at h
     · next hv =>
       split at h
@@ -313,12 +374,12 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
         obtain rfl := eq_of_beq ht
         cases h; exact .unwrap r hv
       · next ht =>
-        obtain ⟨fs', hf', rfl⟩ := returnTo_next h
+        obtain ⟨fs', hf', rfl⟩ := returnValue_next h
         exact .propagate r hv (ne_of_beq_false ht) hf'
     · cases h
     · cases h
   | mustBeNormal d e =>
-    simp only [exec] at h
+    simp only [exec, normalOnly] at h
     split at h
     · next hv =>
       split at h
@@ -328,86 +389,102 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
       · cases h
     · cases h
     · cases h
-  | jump to =>
+  | jump skip =>
     simp only [exec] at h
     cases h; exact .jump r
-  | branch t no =>
+  | loop back =>
     simp only [exec] at h
+    cases h; exact .loop r
+  | branch t skip =>
+    simp only [exec, branchOn] at h
     split at h
     · next hv => cases h; exact .branchYes r hv
     · next hv => cases h; exact .branchNo r hv
     · cases h
-  | next x l exit =>
-    simp only [exec] at h
+  | next x l skip =>
+    simp only [exec, nextOf] at h
     split at h
     · next hv => cases h; exact .nextElement r hv
     · next hv => cases h; exact .noElement r hv
     · cases h
   | assert t =>
-    simp only [exec] at h
+    simp only [exec, assertThat] at h
     split at h
     · next hv => cases h; exact .assert r hv
     · cases h
     · cases h
+  | unsupported what => cases h
 
-/-- When the step function asks for a choice, the step relation holds with each choice that is
-allowed. -/
-theorem Step_of_needs {c c' : Config M H} {k x} (h : step P H c = .needs k) (hx : k x = some c') :
-    Step P H c (some x) c' := by
+/-- A step that asks for a choice gives back the configuration it was made from. When it does, the step
+relation holds with each choice that is allowed. -/
+theorem of_needs {c c₀ : Config M H} {f} (h : step P H c = .needs c₀ f) :
+    c₀ = c ∧ ∀ x c', f x = some c' → Step P H c (some x) c' := by
+  obtain ⟨frames, cx, ag, σ₀, hs, k⟩ := c
   unfold step at h
   split at h
   case h_2 => cases h
-  next id pc L dst fs hf =>
-  split at h
-  case h_2 => cases h
-  next l hl =>
+  next id pc L dst fs cx ag σ₀ hs k hc =>
+  cases hc
+  generalize hl : fetch P id pc = l at h
+  cases l with
+  | none => cases h
+  | some l =>
   obtain ⟨p, i⟩ := l
-  have r : Runs1 P c id pc L dst fs p i := ⟨hf, hl⟩
+  have r : Runs1 (H := H) P ⟨.alg id pc L dst :: fs, cx, ag, σ₀, hs, k⟩ id pc L dst fs p i := ⟨rfl, hl⟩
+  simp only [runLine] at h
   cases i with
-  | call d f args =>
-    simp only [exec] at h
+  | call d g args =>
+    simp only [exec, callWith] at h
     split at h
     case h_2 => cases h
     next vs σ hv =>
     split at h
-    · split at h
-      · exact absurd h returnTo_not_needs
-      · cases h
+    · unfold refused at h; split at h <;> cases h
     next hd =>
+    unfold enter at h
     split at h
     case h_2 => cases h
     next t ht =>
-    unfold enter at h
     split at h
-    · split at h <;> cases h
+    · unfold started at h; split at h <;> cases h
     · next hp =>
+      unfold answered at h
       split at h
-      · exact absurd h returnTo_not_needs
+      · cases h
       · split at h
-        · split at h <;> cases h
+        · unfold started at h; split at h <;> cases h
         · cases h
         · cases h
       · next answer ho =>
         cases h
+        refine ⟨rfl, fun x c' hx => ?_⟩
         simp only at hx
         split at hx
         · next v σ' s ha =>
-          simp only [returnChoice, deliver, Option.some.injEq] at hx
-          subst hx
+          cases hx
           exact .hostChoice r hv hd ht hp ho ha
         · cases hx
       · cases h
     · cases h
   | _ =>
     exfalso
-    simp only [exec] at h
-    repeat' (first | (cases h; done) | exact returnTo_not_needs h | split at h)
+    simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
+      nextOf, assertThat] at h
+    repeat' (first | (cases h; done) | exact returnValue_not_needs h | split at h)
+
+/-- A step that asks for a choice gives back the configuration it was made from. -/
+theorem needs_config {c c₀ : Config M H} {f} (h : step P H c = .needs c₀ f) : c₀ = c := (of_needs h).1
+
+/-- When the step function asks for a choice, the step relation holds with each choice that is
+allowed. -/
+theorem Step_of_needs {c c₀ c' : Config M H} {f x} (h : step P H c = .needs c₀ f) (hx : f x = some c') :
+    Step P H c (some x) c' := (of_needs h).2 x c' hx
 
 /-- spec 011 FR6: the executable step function and the step relation proofs use are the same
 transition. -/
 theorem step_spec {c c' : Config M H} {x : Option H.Choice} :
     Step P H c x c' ↔ (step P H c = .next c' ∧ x = none) ∨
-      ∃ k y, step P H c = .needs k ∧ x = some y ∧ k y = some c' := by
+      ∃ k y, step P H c = .needs c k ∧ x = some y ∧ k y = some c' := by
   constructor
   · exact step_of_Step
   · rintro (⟨h, rfl⟩ | ⟨k, y, h, rfl, hy⟩)

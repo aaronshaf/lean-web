@@ -1,4 +1,4 @@
-import Ecma.Machine.Eval
+import Ecma.Machine.Realm
 
 /-!
 # Primitives that are steps
@@ -15,26 +15,31 @@ open Notation
 /-- What a step gives: the store and the execution context stack after it, or a fault. -/
 inductive Acted (M : Model) where
   | ok (σ : M.Store) (context : List Ref)
-  | fail (why : Fault)
+  | fail (why : Fault) (σ : M.Store)
 
 namespace Act
 
 variable {M : Model}
 
 /-- The arguments are not what the sentence speaks of. -/
-def badArgs : Acted M := .fail (.stuck n%"argument types")
+def badArgs (σ : M.Store) : Acted M := .fail (.stuck n%"argument types") σ
 
 /-! ## Lists (§6.2.2) -/
 
-def append (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def append (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [v, .list r] => .ok (M.push σ r v) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
-def prepend (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def appendAll (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.list s, .list r] => .ok (M.setElems σ r (M.elems σ r ++ M.elems σ s)) cx
+  | _ => badArgs σ
+
+def prepend (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [v, .list r] => .ok (M.setElems σ r (v :: M.elems σ r)) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
 /-- The elements without the first one that is `v`. -/
 def without (v : Value M) : List (Value M) → List (Value M)
@@ -43,17 +48,17 @@ def without (v : Value M) : List (Value M) → List (Value M)
     | true => ws
     | false => w :: without v ws
 
-def remove (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def remove (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [v, .list r] => .ok (M.setElems σ r (without v (M.elems σ r))) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
-def removeFirst (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def removeFirst (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.list r] => match M.elems σ r with
     | _ :: vs => .ok (M.setElems σ r vs) cx
-    | [] => .fail (.stuck n%"empty List")
-  | _ => badArgs
+    | [] => .fail (.stuck n%"empty List") σ
+  | _ => badArgs σ
 
 /-- The elements with the first one that is `v` replaced by `w`. -/
 def replaced (v w : Value M) : List (Value M) → List (Value M)
@@ -62,24 +67,24 @@ def replaced (v w : Value M) : List (Value M) → List (Value M)
     | true => w :: xs
     | false => x :: replaced v w xs
 
-def replace (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def replace (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [v, .list r, w] => .ok (M.setElems σ r (replaced v w (M.elems σ r))) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
 /-! ## Objects (§10.1) -/
 
 /-- An object without internal methods of its own has the ordinary ones (`internalMethodOf`), so there is
 nothing to write. -/
-def setOrdinaryMethods (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def setOrdinaryMethods (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.obj _] => .ok σ cx
-  | _ => badArgs
+  | _ => badArgs σ
 
-def setInternalMethod (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def setInternalMethod (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.obj o, .enum m, .alg a] => .ok (M.setField σ o m (.alg a)) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
 /-- The field of a Property Descriptor if it has it, and otherwise the attribute's default value
 (§6.1.7.1, Table 3). -/
@@ -94,37 +99,37 @@ def flag (σ : M.Store) (desc : Ref) (f : Name) : Bool :=
   | .bool b => b
   | _ => false
 
-def createDataProperty (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def createDataProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [k, .obj o, .record d] => match k.key? with
     | some k => .ok (M.setProp σ o k (.data (fieldOr σ d n%"Value" .undefined)
         (flag σ d n%"Writable") (flag σ d n%"Enumerable") (flag σ d n%"Configurable"))) cx
-    | none => badArgs
-  | _ => badArgs
+    | none => badArgs σ
+  | _ => badArgs σ
 
-def createAccessorProperty (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def createAccessorProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [k, .obj o, .record d] => match k.key? with
     | some k => .ok (M.setProp σ o k (.accessor (fieldOr σ d n%"Get" .undefined)
         (fieldOr σ d n%"Set" .undefined) (flag σ d n%"Enumerable") (flag σ d n%"Configurable"))) cx
-    | none => badArgs
-  | _ => badArgs
+    | none => badArgs σ
+  | _ => badArgs σ
 
-def replaceWithAccessor (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def replaceWithAccessor (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [k, .obj o, .bool configurable, .bool enumerable, .record d] => match k.key? with
     | some k => .ok (M.setProp σ o k (.accessor (fieldOr σ d n%"Get" .undefined)
         (fieldOr σ d n%"Set" .undefined) enumerable configurable)) cx
-    | none => badArgs
-  | _ => badArgs
+    | none => badArgs σ
+  | _ => badArgs σ
 
-def replaceWithData (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def replaceWithData (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [k, .obj o, .bool configurable, .bool enumerable, .record d] => match k.key? with
     | some k => .ok (M.setProp σ o k (.data (fieldOr σ d n%"Value" .undefined)
         (flag σ d n%"Writable") enumerable configurable)) cx
-    | none => badArgs
-  | _ => badArgs
+    | none => badArgs σ
+  | _ => badArgs σ
 
 /-- A property with the fields of a Property Descriptor written over its attributes; `none` when the
 descriptor has a field the property has no attribute for. -/
@@ -141,103 +146,127 @@ def written (σ : M.Store) (d : Ref) : Property M.toSorts → Option (Property M
         (match M.field σ d n%"Configurable" with | .bool b => b | _ => c))
     | _, _ => none
 
-def setAttributes (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def setAttributes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [k, .obj o, .record d] => match k.key? with
     | some k => match M.prop σ o k with
       | some p => match written σ d p with
         | some p => .ok (M.setProp σ o k p) cx
-        | none => .fail (.stuck n%"no such attribute")
-      | none => .fail (.stuck n%"no such property")
-    | none => badArgs
-  | _ => badArgs
+        | none => .fail (.stuck n%"no such attribute") σ
+      | none => .fail (.stuck n%"no such property") σ
+    | none => badArgs σ
+  | _ => badArgs σ
 
-def removeOwnProperty (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def removeOwnProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [k, .obj o] => match k.key? with
     | some k => .ok (M.removeProp σ o k) cx
-    | none => badArgs
-  | _ => badArgs
+    | none => badArgs σ
+  | _ => badArgs σ
 
 /-! ## Environments (§9.1.1) -/
 
-def createMutable (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def createMutable (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n, .bool deletable] =>
     .ok (M.setBinding σ env n (.direct .absent true false deletable)) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
-def createImmutable (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def createImmutable (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n, .bool strict] =>
     .ok (M.setBinding σ env n (.direct .absent false strict false)) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
-def setBoundValue (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def setBoundValue (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n, v] => match M.binding σ env n with
     | some (.direct _ m s d) => .ok (M.setBinding σ env n (.direct v m s d)) cx
-    | _ => .fail (.stuck n%"no such binding")
-  | _ => badArgs
+    | _ => .fail (.stuck n%"no such binding") σ
+  | _ => badArgs σ
 
 /-- A binding with a value is initialized: there is nothing more to record. -/
-def recordInitialized (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def recordInitialized (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n] => match M.binding σ env n with
-    | some (.direct .absent _ _ _) => .fail (.stuck n%"uninitialized binding")
+    | some (.direct .absent _ _ _) => .fail (.stuck n%"uninitialized binding") σ
     | some _ => .ok σ cx
-    | none => .fail (.stuck n%"no such binding")
-  | _ => badArgs
+    | none => .fail (.stuck n%"no such binding") σ
+  | _ => badArgs σ
 
-def removeBinding (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def removeBinding (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n] => .ok (M.removeBinding σ env n) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
-def createIndirect (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def createIndirect (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n, m, .str n2] => .ok (M.setBinding σ env n (.indirect m n2)) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
 /-! ## Execution contexts (§9.4) -/
 
-def pushContext (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def pushContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record c] => .ok σ (c :: cx)
-  | _ => badArgs
+  | _ => badArgs σ
 
-def restoreContext (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def restoreContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args, cx with
   | [.record a, .record b], c :: d :: cx => match Nat.beq a c && Nat.beq b d with
     | true => .ok σ (d :: cx)
-    | false => .fail (.stuck n%"execution context stack")
-  | _, _ => badArgs
+    | false => .fail (.stuck n%"execution context stack") σ
+  | _, _ => badArgs σ
 
-def removeContext (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def removeContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args, cx with
   | [.record a], c :: cx => match Nat.beq a c with
     | true => .ok σ cx
-    | false => .fail (.stuck n%"execution context stack")
-  | _, _ => badArgs
+    | false => .fail (.stuck n%"execution context stack") σ
+  | _, _ => badArgs σ
 
 /-- The machine only evaluates the running execution context, so the others are suspended already. -/
-def suspend (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def suspend (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record _] => .ok σ cx
-  | _ => badArgs
+  | _ => badArgs σ
 
-def setComponent (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+def setComponent (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record c, .enum f, v] => .ok (M.setField σ c f v) cx
-  | _ => badArgs
+  | _ => badArgs σ
 
-/-- Lowering turns the steps that create a realm's objects into calls; they are never run as one step. -/
-def lowered (_ : List (Value M)) (_ : M.Store) (_ : List Ref) : Acted M :=
-  .fail (.unsupported n%"realm setup")
+/-- There is none: no profile has more state in an execution context than the standard gives it. -/
+def initializeContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.record _] => .ok σ cx
+  | _ => badArgs σ
+
+/-- The closure is what the context runs when it is resumed. -/
+def setResumption (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.record c, f] => .ok (M.setField σ c n%"Resumption" f) cx
+  | _ => badArgs σ
+
+/-- Not implemented yet (Annex B.3.2). -/
+def replaceEvaluation (_ : Env M) (_ : List (Value M)) (σ : M.Store) (_ : List Ref) : Acted M :=
+  .fail (.unsupported n%"Annex B.3.2") σ
+
+/-! ## Realms (§9.3) -/
+
+def createIntrinsics (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.record realm] => match M.field σ realm n%"Intrinsics" with
+    | .record is => match Realm.createIntrinsics E realm is σ with
+      | .ok _ σ => .ok σ cx
+      | .fail why σ => .fail why σ
+    | _ => badArgs σ
+  | _ => badArgs σ
 
 /-- The meaning of a step primitive. -/
-def run : Action → List (Value M) → M.Store → List Ref → Acted M
+def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted M
   | .append => append
+  | .appendAll => appendAll
   | .prepend => prepend
   | .remove => remove
   | .removeFirst => removeFirst
@@ -261,8 +290,10 @@ def run : Action → List (Value M) → M.Store → List Ref → Acted M
   | .removeContext => removeContext
   | .suspend => suspend
   | .setComponent => setComponent
-  | .createIntrinsics => lowered
-  | .defineGlobalProperties => lowered
+  | .initializeContext => initializeContext
+  | .setResumption => setResumption
+  | .replaceEvaluation => replaceEvaluation
+  | .createIntrinsics => createIntrinsics
 
 end Act
 

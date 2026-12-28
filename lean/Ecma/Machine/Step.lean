@@ -90,13 +90,6 @@ def findOnly (op : SdoTable) : List ParseNode → Option (Rule × ParseNode)
     | none => findOnly op ks
 end
 
-/-- The children a rule refers to, as arguments. -/
-def kidArgs (tree : Ref) (kids : List ParseNode) : List Nat → List (Value M)
-  | [] => []
-  | i :: is => (match kids.getD i .absent with
-    | .absent => .absent
-    | k => .node tree k) :: kidArgs tree kids is
-
 /-- The algorithm a call instruction runs, and with which arguments. -/
 def resolve (E : Env M) (σ : M.Store) : Callee → List (Value M) → Except Fault (Target M)
   | .alg a, args => .ok ⟨a, args, false⟩
@@ -129,25 +122,24 @@ def bindArgs (lenient : Bool) : List ParamMode → List (Value M) → M.Store �
   | [], [], σ => .ok [] σ
   | [], _ :: _, σ => match lenient with
     | true => .ok [] σ
-    | false => .fail (.stuck n%"too many arguments")
+    | false => .fail (.stuck n%"too many arguments") σ
   | .rest :: _, args, σ => match Prim.newList args σ with
     | .ok v σ => .ok [v] σ
-    | .fail why => .fail why
+    | .fail why σ => .fail why σ
   | .required :: ps, [], σ => match lenient with
-    | true => match bindArgs lenient ps [] σ with
-      | .ok vs σ => .ok (.undefined :: vs) σ
-      | .fail why => .fail why
-    | false => .fail (.stuck n%"missing argument")
-  | .optional :: ps, [], σ => match bindArgs lenient ps [] σ with
-    | .ok vs σ => .ok (.absent :: vs) σ
-    | .fail why => .fail why
-  | _ :: ps, v :: args, σ => match bindArgs lenient ps args σ with
-    | .ok vs σ => .ok (v :: vs) σ
-    | .fail why => .fail why
+    | true => prependTo .undefined (bindArgs lenient ps [] σ)
+    | false => .fail (.stuck n%"missing argument") σ
+  | .optional :: ps, [], σ => prependTo .absent (bindArgs lenient ps [] σ)
+  | _ :: ps, v :: args, σ => prependTo v (bindArgs lenient ps args σ)
 
 /-- The locals of an algorithm when it starts: its parameters, then locals without a value. -/
 def initialLocals (vs : List (Value M)) (size : Nat) : Locals M :=
-  ⟨vs ++ List.replicate (size - vs.length) .absent⟩
+  ⟨pad vs size⟩
+where
+  /-- The values, then as many `absent` as it takes to have `n` in all. -/
+  pad : List (Value M) → Nat → List (Value M)
+    | [], n => List.replicate n .absent
+    | v :: vs, n => v :: pad vs (n - 1)
 
 /-! ## Returning -/
 
@@ -156,148 +148,204 @@ def initialLocals (vs : List (Value M)) (size : Nat) : Locals M :=
 it computed is what the resumed computation returns (§9.4). -/
 def deliver : List (Frame M.toSorts) → (dst : Nat) → Value M → Option (List (Frame M.toSorts))
   | [], _, _ => none
-  | .alg id pc L d :: fs, dst, v => some (.alg id pc (L.setIfInBounds dst v) d :: fs)
+  | .alg id pc L d :: fs, dst, v => some (.alg id pc (setLocal L dst v) d :: fs)
   | .resumed _ d :: fs, _, v => deliver fs d v
-
-/-- The configuration after a value is returned to `frames`. `c` has the rest of the state. -/
-def returnTo (frames : List (Frame M.toSorts)) (dst : Nat) (v : Value M) (c : Config M H) :
-    StepResult M H :=
-  match deliver frames dst v with
-  | some fs => .next { c with frames := fs }
-  | none => .done v { c with frames := [] }
-
-/-- `returnTo` for the answer to a choice: the main algorithm is never a host operation, so there is a
-caller. -/
-def returnChoice (frames : List (Frame M.toSorts)) (dst : Nat) (v : Value M) (c : Config M H) :
-    Option (Config M H) :=
-  match deliver frames dst v with
-  | some fs => some { c with frames := fs }
-  | none => none
-
-/-! ## Calling -/
-
-/-- Start an algorithm that has steps, for the caller whose frames are `frames`. -/
-def startProc (p : Proc) (args : List (Value M)) (lenient : Bool) (frames : List (Frame M.toSorts))
-    (dst : Nat) (c : Config M H) : Except Fault (Config M H) :=
-  match bindArgs lenient p.params args c.store with
-  | .ok vs σ => .ok { c with frames := .alg p.id 0 (initialLocals vs p.size) dst :: frames, store := σ }
-  | .fail why => .error why
-
-/-- Run a call's target for the caller whose frames are `frames`; its result goes to the caller's local
-`dst`. `stop` says how a fault ends the run. -/
-def enter (P : Program) (H : HostOps M) (t : Target M) (frames : List (Frame M.toSorts)) (dst : Nat)
-    (stop : Fault → StepResult M H) (c : Config M H) : StepResult M H :=
-  match P.defs.find? t.alg with
-  | some (.proc p) => match startProc p t.args t.lenient frames dst c with
-    | .ok c => .next c
-    | .error why => stop why
-  | some .host => match H.op t.alg t.args c.steps c.store c.host with
-    | .value v σ s => returnTo frames dst v { c with store := σ, host := s }
-    | .call a args σ s => match P.defs.find? a with
-      | some (.proc p) => match startProc p args false frames dst { c with store := σ, host := s } with
-        | .ok c => .next c
-        | .error why => stop why
-      | some .host => stop (.stuck a)
-      | none => stop (.unsupported a)
-    | .choose answer => .needs fun x => match answer x with
-      | some (v, σ, s) => returnChoice frames dst v { c with store := σ, host := s }
-      | none => none
-    | .stop why => .stop why c
-  | none => stop (.unsupported t.alg)
 
 /-- Whether a call is one more function call than the implementation allows (spec 011 FR8): the
 execution context stack is full, and the callee would add to it. -/
-def tooDeep (E : Env M) : Callee → Bool
+def tooDeep (cx : List Ref) : Callee → Bool
   | .internalMethod m => match Nat.beq m n%"Call" || Nat.beq m n%"Construct" with
-    | true => Nat.ble M.limits.callDepth E.context.length
+    | true => Nat.ble M.limits.callDepth cx.length
     | false => false
   | _ => false
 
-/-! ## The step -/
+/-! ## The step
 
-/-- Run one instruction. The innermost activation is `(alg, pc, L, dst)`, above the frames `fs`; `c` is
-the whole configuration, with one more step counted. -/
-def exec (P : Program) (H : HostOps M) (alg : AlgId) (pc : Nat) (L : Locals M) (dst : Nat)
-    (fs : List (Frame M.toSorts)) (c : Config M H) (step : StepPath) (E : Env M) :
-    Instr → StepResult M H
-  | .eval d e => match eval E L e c.store with
-    | .ok v σ => .next { c with frames := .alg alg (pc + 1) (L.setIfInBounds d v) dst :: fs, store := σ }
-    | .fail why => .stop (why.stop alg step) c
-  | .setField r f e => match evalAll E L [r, e] c.store with
-    | .ok [.record r, v] σ =>
-      .next { c with frames := .alg alg (pc + 1) L dst :: fs, store := M.setField σ r f v }
-    | .ok [.obj r, v] σ =>
-      .next { c with frames := .alg alg (pc + 1) L dst :: fs, store := M.setField σ r f v }
-    | .ok _ _ => .stop (.stuck alg step f) c
-    | .fail why => .stop (why.stop alg step) c
-  | .setElem l i e => match evalAll E L [l, i, e] c.store with
-    | .ok [.list r, .math (.int (.ofNat n)), v] σ => match Nat.blt n (M.length σ r) with
-      | true => .next { c with
-          frames := .alg alg (pc + 1) L dst :: fs, store := M.setElem σ r n v }
-      | false => .stop (.stuck alg step n%"List index") c
-    | .ok _ _ => .stop (.stuck alg step n%"not a List") c
-    | .fail why => .stop (why.stop alg step) c
-  | .act a args => match evalArgs E L args c.store with
-    | .ok vs σ => match Act.run a vs σ c.context with
-      | .ok σ cx => .next { c with
-          frames := .alg alg (pc + 1) L dst :: fs, store := σ, context := cx }
-      | .fail why => .stop (why.stop alg step) c
-    | .fail why => .stop (why.stop alg step) c
-  | .call d f args => match evalArgs E L args c.store with
-    | .ok vs σ => match tooDeep E f with
-      | true => match Prim.newError E [.enum n%"RangeError"] σ with
-        | .ok e σ => returnTo (.alg alg (pc + 1) L dst :: fs) d (.throw e) { c with store := σ }
-        | .fail why => .stop (why.stop alg step) c
-      | false => match resolve E σ f vs with
-        | .ok t => enter P H t (.alg alg (pc + 1) L dst :: fs) d
-            (fun why => .stop (why.stop alg step) c) { c with store := σ }
-        | .error why => .stop (why.stop alg step) c
-    | .fail why => .stop (why.stop alg step) c
-  | .ret e => match eval E L e c.store with
-    | .ok v σ => returnTo fs dst v { c with store := σ }
-    | .fail why => .stop (why.stop alg step) c
-  | .returnIfAbrupt d e => match eval E L e c.store with
-    | .ok (.completion t v w) σ => match Nat.beq t n%"normal" with
-      | true => .next { c with
-          frames := .alg alg (pc + 1) (L.setIfInBounds d v) dst :: fs, store := σ }
-      | false => returnTo fs dst (.completion t v w) { c with store := σ }
-    | .ok _ _ => .stop (.stuck alg step n%"not a Completion Record") c
-    | .fail why => .stop (why.stop alg step) c
-  | .mustBeNormal d e => match eval E L e c.store with
-    | .ok (.completion t v _) σ => match Nat.beq t n%"normal" with
-      | true => .next { c with
-          frames := .alg alg (pc + 1) (L.setIfInBounds d v) dst :: fs, store := σ }
-      | false => .stop (.assertionFailed alg step) c
-    | .ok _ _ => .stop (.stuck alg step n%"not a Completion Record") c
-    | .fail why => .stop (why.stop alg step) c
-  | .jump to => .next { c with frames := .alg alg to L dst :: fs }
-  | .branch t no => match test E L t c.store with
-    | .ok true σ => .next { c with frames := .alg alg (pc + 1) L dst :: fs, store := σ }
-    | .ok false σ => .next { c with frames := .alg alg no L dst :: fs, store := σ }
-    | .fail why => .stop (why.stop alg step) c
-  | .next x r exit => match local? L r with
-    | .rest (v :: vs) => .next { c with
-        frames := .alg alg (pc + 1) ((L.setIfInBounds r (.rest vs)).setIfInBounds x v) dst :: fs }
-    | .rest [] => .next { c with frames := .alg alg exit L dst :: fs }
-    | _ => .stop (.stuck alg step n%"not a List") c
-  | .assert t => match test E L t c.store with
-    | .ok true σ => .next { c with frames := .alg alg (pc + 1) L dst :: fs, store := σ }
-    | .ok false _ => .stop (.assertionFailed alg step) c
-    | .fail why => .stop (why.stop alg step) c
+The innermost activation is `(alg, pc, L, dst)`, above the frames `fs`; `cx`, `ag`, `σ`, `h` and `k` are the
+rest of the configuration, with this step counted; `p` is the step of the text the instruction comes from.
+They are arguments of their own rather than one `Config`, so that no part of the new configuration refers to
+the old one: the kernel would unfold all configurations behind it (spec 011 FR14), and compiled code could
+not change the store in place. -/
+
+section
+variable (alg : AlgId) (pc : Nat) (L : Locals M) (dst : Nat) (fs : List (Frame M.toSorts))
+  (cx : List Ref) (ag : Ref) (h : H.State) (k : Nat) (p : StepPath)
+
+/-- The run cannot go on from this instruction. -/
+def stopHere (why : Fault) (σ : M.Store) : StepResult M H :=
+  .stop (why.stop alg p) ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩
+
+/-- Go on with the next instruction, when the store or the context stack changed. -/
+def goOn (cx : List Ref) (σ : M.Store) : StepResult M H :=
+  .next ⟨.alg alg (pc + 1) L dst :: fs, cx, ag, σ, h, k⟩
+
+/-- Go on with the next instruction, with a value in the local `d`. -/
+def goOnWith (d : Nat) (v : Value M) (σ : M.Store) : StepResult M H :=
+  .next ⟨.alg alg (pc + 1) (setLocal L d v) dst :: fs, cx, ag, σ, h, k⟩
+
+/-- Return a value to the caller. -/
+def returnValue (v : Value M) (σ : M.Store) : StepResult M H :=
+  match deliver fs dst v with
+  | some fs => .next ⟨fs, cx, ag, σ, h, k⟩
+  | none => .done v ⟨[], cx, ag, σ, h, k⟩
+
+/-- `eval` -/
+def putIn (d : Nat) : Res M (Value M) → StepResult M H
+  | .ok v σ => goOnWith alg pc L dst fs cx ag h k d v σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `setField` -/
+def putInField (f : Name) : Res M (List (Value M)) → StepResult M H
+  | .ok [.record r, v] σ => goOn alg pc L dst fs ag h k cx (M.setField σ r f v)
+  | .ok [.obj r, v] σ => goOn alg pc L dst fs ag h k cx (M.setField σ r f v)
+  | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck f) σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `setElem` -/
+def putInList : Res M (List (Value M)) → StepResult M H
+  | .ok [.list r, .math (.int (.ofNat n)), v] σ => match Nat.blt n (M.length σ r) with
+    | true => goOn alg pc L dst fs ag h k cx (M.setElem σ r n v)
+    | false => stopHere alg pc L dst fs cx ag h k p (.stuck n%"List index") σ
+  | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a List") σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `act`, when the step primitive is done. -/
+def acted : Acted M → StepResult M H
+  | .ok σ cx => goOn alg pc L dst fs ag h k cx σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `act` -/
+def actOn (a : Action) (E : Env M) : Res M (List (Value M)) → StepResult M H
+  | .ok vs σ => acted alg pc L dst fs cx ag h k p (Act.run a E vs σ cx)
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- Start an algorithm that has steps, when its arguments are bound; its result goes to the local `d`. -/
+def started (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
+  | .ok vs σ =>
+    .next ⟨.alg q.id 0 (initialLocals vs q.size) d :: .alg alg (pc + 1) L dst :: fs, cx, ag, σ, h, k⟩
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- The configuration before this step, from the store and the host's state it had. -/
+def before (σ₀ : M.Store) (h₀ : H.State) : Config M H :=
+  ⟨.alg alg pc L dst :: fs, cx, ag, σ₀, h₀, k - 1⟩
+
+/-- What a host-defined operation answers. `σ₀` and `h₀` are the store and the host's state before this
+step. -/
+def answered (P : Program) (d : Nat) (σ₀ : M.Store) (h₀ : H.State) :
+    HostAnswer M H.State H.Choice → StepResult M H
+  | .value v σ h => goOnWith alg pc L dst fs cx ag h k d v σ
+  | .call a args σ h => match P.defs.find? a with
+    | some (.proc q) => started alg pc L dst fs cx ag h k p q d (bindArgs false q.params args σ)
+    | some .host => stopHere alg pc L dst fs cx ag h k p (.stuck a) σ
+    | none => stopHere alg pc L dst fs cx ag h k p (.unsupported a) σ
+  | .choose answer => .needs (before alg pc L dst fs cx ag k σ₀ h₀) fun x => match answer x with
+    | some (v, σ, h) => some ⟨.alg alg (pc + 1) (setLocal L d v) dst :: fs, cx, ag, σ, h, k⟩
+    | none => none
+  | .stop why => .stop why (before alg pc L dst fs cx ag k σ₀ h₀)
+
+/-- Run the target of a call. -/
+def enter (P : Program) (H : HostOps M) (h : H.State) (d : Nat) (σ₀ σ : M.Store) :
+    Except Fault (Target M) → StepResult M H
+  | .ok t => match P.defs.find? t.alg with
+    | some (.proc q) =>
+      started alg pc L dst fs cx ag h k p q d (bindArgs t.lenient q.params t.args σ)
+    | some .host => answered alg pc L dst fs cx ag k p P d σ₀ h (H.op t.alg t.args k σ h)
+    | none => stopHere alg pc L dst fs cx ag h k p (.unsupported t.alg) σ
+  | .error why => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- The *RangeError* of a function call too many (spec 011 FR8), as the result of the call. -/
+def refused (d : Nat) : Res M (Value M) → StepResult M H
+  | .ok e σ => goOnWith alg pc L dst fs cx ag h k d (.throw e) σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `call` -/
+def callWith (E : Env M) (H : HostOps M) (h : H.State) (d : Nat) (f : Callee) (σ₀ : M.Store) :
+    Res M (List (Value M)) → StepResult M H
+  | .ok vs σ => match tooDeep (M := M) cx f with
+    | true => refused alg pc L dst fs cx ag h k p d (Prim.newError E [.enum n%"RangeError"] σ)
+    | false => enter alg pc L dst fs cx ag k p E.prog H h d σ₀ σ (resolve E σ f vs)
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `ret` -/
+def returned : Res M (Value M) → StepResult M H
+  | .ok v σ => returnValue dst fs cx ag h k v σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `?` (§5.2.4.3) -/
+def unwrapped (d : Nat) : Res M (Value M) → StepResult M H
+  | .ok (.completion t v w) σ => match Nat.beq t n%"normal" with
+    | true => goOnWith alg pc L dst fs cx ag h k d v σ
+    | false => returnValue dst fs cx ag h k (.completion t v w) σ
+  | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a Completion Record") σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- An assertion of the text does not hold. -/
+def assertionFailed (σ : M.Store) : StepResult M H :=
+  .stop (.assertionFailed alg p) ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩
+
+/-- `!` (§5.2.4.3) -/
+def normalOnly (d : Nat) : Res M (Value M) → StepResult M H
+  | .ok (.completion t v _) σ => match Nat.beq t n%"normal" with
+    | true => goOnWith alg pc L dst fs cx ag h k d v σ
+    | false => assertionFailed alg pc L dst fs cx ag h k p σ
+  | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a Completion Record") σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `branch` -/
+def branchOn (skip : Nat) : Res M Bool → StepResult M H
+  | .ok true σ => goOn alg pc L dst fs ag h k cx σ
+  | .ok false σ => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- `next` -/
+def nextOf (x r skip : Nat) (σ : M.Store) : Value M → StepResult M H
+  | .rest (v :: vs) => goOnWith alg pc (setLocal L r (.rest vs)) dst fs cx ag h k x v σ
+  | .rest [] => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
+  | _ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a List") σ
+
+/-- `assert` -/
+def assertThat : Res M Bool → StepResult M H
+  | .ok true σ => goOn alg pc L dst fs ag h k cx σ
+  | .ok false σ => assertionFailed alg pc L dst fs cx ag h k p σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- Run one instruction. -/
+def exec (H : HostOps M) (h : H.State) (E : Env M) (σ : M.Store) : Instr → StepResult M H
+  | .eval d e => putIn alg pc L dst fs cx ag h k p d (eval E L e σ)
+  | .setField r f e => putInField alg pc L dst fs cx ag h k p f (evalAll E L [r, e] σ)
+  | .setElem l i e => putInList alg pc L dst fs cx ag h k p (evalAll E L [l, i, e] σ)
+  | .act a args => actOn alg pc L dst fs cx ag h k p a E (evalArgs E L args σ)
+  | .call d f args => callWith alg pc L dst fs cx ag k p E H h d f σ (evalArgs E L args σ)
+  | .ret e => returned alg pc L dst fs cx ag h k p (eval E L e σ)
+  | .returnIfAbrupt d e => unwrapped alg pc L dst fs cx ag h k p d (eval E L e σ)
+  | .mustBeNormal d e => normalOnly alg pc L dst fs cx ag h k p d (eval E L e σ)
+  | .jump skip => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
+  | .loop back => .next ⟨.alg alg (pc - back) L dst :: fs, cx, ag, σ, h, k⟩
+  | .branch t skip => branchOn alg pc L dst fs cx ag h k p skip (test E L t σ)
+  | .next x r skip => nextOf alg pc L dst fs cx ag h k p x r skip σ (local? L r)
+  | .assert t => assertThat alg pc L dst fs cx ag h k p (test E L t σ)
+  | .unsupported what => stopHere alg pc L dst fs cx ag h k p (.unsupported what) σ
+
+end
 
 /-- The instruction at a position of an algorithm. -/
 def fetch (P : Program) (alg : AlgId) (pc : Nat) : Option Line :=
   match P.defs.find? alg with
-  | some (.proc p) => p.code.toList[pc]?
+  | some (.proc p) => item? p.code pc
   | _ => none
+
+/-- Run the instruction the innermost activation is at. -/
+def runLine (P : Program) (H : HostOps M) (alg : AlgId) (pc : Nat) (L : Locals M) (dst : Nat)
+    (fs : List (Frame M.toSorts)) (cx : List Ref) (ag : Ref) (σ : M.Store) (h : H.State) (k : Nat) :
+    Option Line → StepResult M H
+  | some ⟨p, i⟩ => exec alg pc L dst fs cx ag (k + 1) p H h ⟨P, fs, cx, ag⟩ σ i
+  | none => .stop (.stuck alg 0 n%"no instruction") ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩
 
 /-- One step of the machine (spec 011 FR5). -/
 def step (P : Program) (H : HostOps M) (c : Config M H) : StepResult M H :=
-  match c.frames with
-  | .alg id pc L dst :: fs => match fetch P id pc with
-    | some l => exec P H id pc L dst fs { c with steps := c.steps + 1 } l.at
-        ⟨P, fs, c.context, c.agent⟩ l.instr
-    | none => .stop (.stuck id 0 n%"no instruction") c
-  | _ => .stop (.stuck 0 0 n%"nothing to run") c
+  match c with
+  | ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩ =>
+    runLine P H alg pc L dst fs cx ag σ h k (fetch P alg pc)
+  | ⟨fs, cx, ag, σ, h, k⟩ => .stop (.stuck 0 0 n%"nothing to run") ⟨fs, cx, ag, σ, h, k⟩
 
 end Ecma.Machine

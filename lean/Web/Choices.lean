@@ -16,9 +16,9 @@ open Ecma Ecma.Machine Host
 variable {M : Model} {P : Program}
 
 /-- spec 050 FR3: where the run waits, a choice is accepted exactly when the page offers it. -/
-theorem choices_complete {c : Config M (environment M).toOps}
+theorem choices_complete {c c₀ : Config M (environment M).toOps}
     {k : Choice → Option (Config M (environment M).toOps)}
-    (h : step P (environment M).toOps c = .needs k) (ch : Choice) :
+    (h : step P (environment M).toOps c = .needs c₀ k) (ch : Choice) :
     (k ch).isSome ↔ ch ∈ State.offers c.host := by
   obtain ⟨alg, args, σ, answer, ho, hk⟩ := needs_from_op h
   rw [hk ch]

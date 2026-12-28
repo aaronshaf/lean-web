@@ -16,7 +16,7 @@ namespace Ecma.Machine
 
 open Notation
 
-/-- An expression without calls. -/
+/-- An expression without calls. "Such that" conditions are loops, so they are not here either. -/
 inductive Exp where
   /-- The value of a local. -/
   | var (slot : Nat)
@@ -34,6 +34,14 @@ inductive Exp where
   | closure (proc : AlgId) (captures : List Nat)
   /-- The elements of a List, for a "For each" step to go over. -/
   | elements (e : Exp)
+  /-- "the Completion Record that is the result of evaluating" something (§10.3.3): a value that is not one
+  is the [[Value]] of a normal completion. -/
+  | asCompletion (e : Exp)
+  /-- The Parse Node of a source text for a goal symbol, or ~syntax-error~ (§11.1.5, ParseText). -/
+  | parse (text goal : Exp)
+  /-- The early error rules of a parsed text, as Abstract Closures: for every Parse Node the rules apply to,
+  in document order, the ones for its alternative (§17). -/
+  | earlyErrors (root : Exp)
 deriving Inhabited
 
 /-- A condition without calls. -/
@@ -51,10 +59,6 @@ inductive Test where
   | hasSlot (e : Exp) (f : Name)
   | hasInternalMethod (e : Exp) (m : Name)
   | contains (xs x : Exp)
-  /-- Some element of `xs`, put in the local `slot`, satisfies `c`. -/
-  | exists_ (slot : Nat) (xs : Exp) (c : Test)
-  /-- Every element of `xs`, put in the local `slot`, satisfies `c`. -/
-  | forall_ (slot : Nat) (xs : Exp) (c : Test)
   | isInstanceOf (node : Exp) (alts : List AltPattern)
   | pred (p : Pred) (args : List Exp)
 deriving Inhabited
@@ -77,7 +81,8 @@ inductive Callee where
   | builtin
 deriving DecidableEq, Repr, Inhabited
 
-/-- One instruction. `pc`s are positions in the algorithm's code. -/
+/-- One instruction. Jumps are relative, so a piece of code means the same wherever it stands: `skip` counts
+the instructions between a jump and its target, `back` those from the target to the jump. -/
 inductive Instr where
   /-- Evaluate `e` and put its value in the local `dst`. -/
   | eval (dst : Nat) (e : Exp)
@@ -95,14 +100,18 @@ inductive Instr where
   | returnIfAbrupt (dst : Nat) (e : Exp)
   /-- `!` (§5.2.4.3): "Assert: _record_ is a normal completion. Let _result_ be _record_.[[Value]]." -/
   | mustBeNormal (dst : Nat) (e : Exp)
-  | jump (pc : Nat)
-  /-- Go on when `c` holds, and otherwise go to `no`. -/
-  | branch (c : Test) (no : Nat)
-  /-- Take the next element out of the local `rest` and put it in `x`; go to `exit` when there is
-  none. -/
-  | next (x rest : Nat) (exit : Nat)
+  | jump (skip : Nat)
+  /-- Go back to the start of a loop. -/
+  | loop (back : Nat)
+  /-- Go on when `c` holds, and otherwise skip. -/
+  | branch (c : Test) (skip : Nat)
+  /-- Take the next element out of the local `rest` and put it in `x`; skip when there is none. -/
+  | next (x rest : Nat) (skip : Nat)
   /-- "Assert: _c_." -/
   | assert (c : Test)
+  /-- A part of the standard that is not transcribed or not implemented yet: the run stops
+  (spec 004 FR17). -/
+  | unsupported (what : Name)
 deriving Inhabited
 
 /-- An instruction and the step it comes from. -/
@@ -168,12 +177,20 @@ structure Program where
   defs : NameMap Def := .leaf
   /-- The syntax-directed operations, by name. -/
   sdos : NameMap SdoTable := .leaf
+  /-- The early error rules, by alternative (§17). -/
+  earlyErrors : NameMap (List Rule) := .leaf
   /-- The schemas of Records, by name. -/
   schemas : NameMap Schema := .leaf
   /-- The internal methods of each kind of object, each with its algorithm (§6.1.7.2, §10). -/
   objects : NameMap (List (Name × AlgId)) := .leaf
+  /-- The internal slots a kind of object is created with (§10.2, §10.3). -/
+  slots : NameMap (List Name) := .leaf
   /-- The well-known symbols (§6.1.5.1). -/
   symbols : List Name := []
+  /-- The well-known intrinsic objects (§6.1.7.4), as the realm creates them (§9.3.2). -/
+  intrinsics : List Intrinsic := []
+  /-- The properties of the global object (§19). -/
+  globals : List PropertyDef := []
   /-- The parser (spec 015). -/
   parser : ParserOps
 

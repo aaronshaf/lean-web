@@ -100,7 +100,7 @@ theorem breaks_lasting (ev : UserEvent) (p : Effect → Bool) :
 /-- spec 051 FR8, spec 050 FR2: a finished check proves the statement. `hpass` is what `Check.sound` and
 `Check.certificate_sound` give for the exploration that uses `breaks` as its test. -/
 theorem noEffectCausedBy_of_pass {offers : S.Cfg → List Choice} {budget : Nat}
-    (hoffers : ∀ {c k ch}, S.step c = .needs k → S.within c ch → (k ch).isSome → ch ∈ offers c)
+    (hoffers : ∀ {c c₀ k ch}, S.step c = .needs c₀ k → S.within c ch → (k ch).isSome → ch ∈ offers c)
     {load : Nat} {first : Check.Machine.Paused M S.env.toOps}
     (hload : Check.Machine.advance S.step load S.start = .state first)
     (hpass : let sys := Check.Machine.system S.step ⟨offers, budget, fun c => breaks ev p (S.ledger c)⟩

@@ -1,3 +1,4 @@
+import Ecma.Machine.Locals
 import Ecma.Machine.Prim
 
 /-!
@@ -92,6 +93,8 @@ def literal (E : Env M) (σ : M.Store) : Lit → Except Fault (Value M)
   | .codePoint u => .ok (Prim.nat u)
   | .text cps => .ok (.text (M.strOfUnits (encode cps)))
   | .nonterminal x => .ok (.enum x)
+  | .terminal cps => .ok (.text (M.strOfUnits (encode cps)))
+  | .algorithm id => .ok (.alg id)
   | .field x => .ok (.enum x)
 
 /-! ## What a value is -/
@@ -154,6 +157,13 @@ def isExotic (E : Env M) (σ : M.Store) (kind m : Name) : Value M → Bool
     | _, _ => false
   | _ => false
 
+/-- Whether an object's [[Extensible]] internal slot is *true*. -/
+def isExtensible (σ : M.Store) : Value M → Bool
+  | .obj r => match M.field σ r n%"Extensible" with
+    | .bool true => true
+    | _ => false
+  | _ => false
+
 /-- Whether an integer is between two others. -/
 def between (lo hi : Nat) : Value M → Bool
   | .math (.int (.ofNat n)) => Nat.ble lo n && Nat.ble n hi
@@ -184,6 +194,16 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
   | .integralNumber => match v with
     | .num x => (Prim.intOfNum x).isSome
     | _ => false
+  | .nonNegativeIntegralNumber => match v with
+    | .num x => match Prim.intOfNum x with
+      | some (.ofNat _) => true
+      | _ => false
+    | _ => false
+  | .nonNegativeFiniteNumber => match v with
+    | .num x => match M.numMath x with
+      | some x => !x.lt (.int 0)
+      | none => false
+    | _ => false
   | .closure | .jobClosure => match v with
     | .closure .. => true
     | _ => false
@@ -204,6 +224,9 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
     | .node _ (.node ..) => true
     | _ => false
   | .grammarSymbol => match v with
+    | .enum _ | .text _ => true
+    | _ => false
+  | .nonterminal | .fieldName => match v with
     | .enum _ => true
     | _ => false
   | .codeUnit => between 0 0xFFFF v
@@ -227,11 +250,12 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
   | .ordinaryObject => match v with
     | .obj r => isOrdinary E σ r
     | _ => false
-  | .extensibleObject => match v with
-    | .obj r => match M.field σ r n%"Extensible" with
-      | .bool true => true
-      | _ => false
+  | .extensibleObject => isExtensible σ v
+  | .ordinaryExtensibleObject => match v with
+    | .obj r => isOrdinary E σ r && isExtensible σ v
     | _ => false
+  | .immutablePrototype =>
+    isExotic E σ n%"immutable prototype exotic object" n%"SetPrototypeOf" v
   | .array => isExotic E σ n%"Array exotic object" n%"DefineOwnProperty" v
   | .stringExotic => isExotic E σ n%"String exotic object" n%"GetOwnProperty" v
   | .argumentsExotic => isExotic E σ n%"arguments exotic object" n%"GetOwnProperty" v
@@ -244,6 +268,7 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
   | .iteratorResult => match v with
     | .obj _ => true
     | _ => false
+  | .finalizationRegistry => hasSlot σ n%"CleanupCallback" v
 
 /-- Whether a Completion Record's [[Type]] is of a kind (§6.2.4). -/
 def isCompletionKind (type : Name) : CompletionKind → Bool
@@ -347,6 +372,45 @@ def propertyIs (f : Property M.toSorts → Bool) (args : List (Value M)) (σ : M
     | none => .error (.stuck n%"no such property")
   | _ => badTest
 
+/-- "`child` is an instance of `symbol`" (§5.1.4): a nonterminal, or a terminal given by its text. -/
+def isInstanceOfSymbol (σ : M.Store) (tree : Ref) (n : ParseNode) : Value M → Except Fault Bool
+  | .enum nt => .ok (n.isInstance nt)
+  | .text s => match n with
+    | .term .. => match Prim.textOf σ tree n with
+      | some t => .ok (M.strIs t s)
+      | none => badTest
+    | _ => .ok false
+  | _ => badTest
+
+/-- "a fully populated Property Descriptor": "either an accessor descriptor or a data descriptor" that "has
+all of the corresponding fields" (§6.2.6). -/
+def isFullyPopulated (σ : M.Store) (d : Ref) : Bool :=
+  let has := fun f => isThere (M.field σ d f)
+  has n%"Enumerable" && has n%"Configurable" &&
+    ((has n%"Get" && has n%"Set") || (has n%"Value" && has n%"Writable"))
+
+/-- Whether an own property is configurable. -/
+def isConfigurable : Property M.toSorts → Bool
+  | .data _ _ _ c | .accessor _ _ _ c => c
+
+/-- Whether each of the own properties with these keys is configurable. -/
+def allConfigurable (σ : M.Store) (o : Ref) : List (Key M.toSorts) → Bool
+  | [] => true
+  | k :: ks => match M.prop σ o k with
+    | some p => isConfigurable p && allConfigurable σ o ks
+    | none => false
+
+/-- Whether a source text is `use strict` between quotation marks: "either of the exact code point sequences
+`"use strict"` or `'use strict'`" (§11.2.1). -/
+def isUseStrict (s : M.Str) : Bool :=
+  M.strIs s (M.strLit u%"\"use strict\"") || M.strIs s (M.strLit u%"'use strict'")
+
+/-- "the Directive Prologue of" a body "contains a Use Strict Directive" (§11.2.1). -/
+def hasUseStrict (σ : M.Store) (tree : Ref) (n : ParseNode) : Except Fault Bool :=
+  match M.field σ tree n%"Text" with
+  | .text s => .ok ((prologue (bodyItems n)).any fun (a, b) => isUseStrict (M.strSub s a b))
+  | _ => badTest
+
 /-- The meaning of each `Ecma.Notation.Pred`: its constructor quotes the sentence. -/
 def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fault Bool
   | .isFinite, [.num x] => match M.numView x with
@@ -367,13 +431,25 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hasDuplicates, [.list r] => .ok (hasDuplicates (M.elems σ r))
   | .sameCodeUnits, [.str a, .str b] => .ok (M.strIs a b)
   | .isStrictModeCode, [.node _ n] => .ok n.strict
-  | .hasUseStrictDirective, _ => .error (.unsupported n%"Use Strict Directive")
+  | .hasUseStrictDirective, [.node t n] => hasUseStrict σ t n
+  | .hasAtMostDigits, [.math x, .math (.int (.ofNat n))] => match x.hasAtMostDigits n with
+    | some b => .ok b
+    | none => badTest
+  | .isInstanceOf, [.node t n, symbol] => isInstanceOfSymbol σ t n symbol
   | .sameNode, [a, b] => .ok (isSame a b)
   | .hasOwnProperty, [.obj o, k] => match k.key? with
     | some k => .ok (M.prop σ o k).isSome
     | none => badTest
   | .isDataProperty, args => propertyIs (fun | .data .. => true | _ => false) args σ
   | .isAccessorProperty, args => propertyIs (fun | .accessor .. => true | _ => false) args σ
+  | .hasSlotNamed, [.obj o, .enum f] => .ok (isThere (M.field σ o f))
+  | .isFullyPopulated, [.record d] => .ok (isFullyPopulated σ d)
+  | .hasNoFields, [.record d] => .ok (M.fields σ d).isEmpty
+  | .hasNoOwnProperties, [.obj o] => .ok (M.propKeys σ o).isEmpty
+  | .allConfigurable, [.obj o] => .ok (allConfigurable σ o (M.propKeys σ o))
+  | .isIntrinsicName, [.str s] =>
+    .ok (Prim.intrinsic E (Prim.nameOfUnits 0 (M.strUnits s)) σ).isSome
+  | .isReplaceable, _ => .error (.unsupported n%"Annex B.3.2")
   | .hasBinding, [.record env, .str n] => .ok (M.binding σ env n).isSome
   | .isUninitialized, args => bindingIs (fun | .direct .absent _ _ _ => true | _ => false) args σ
   | .isMutable, args => bindingIs (fun | .direct _ m _ _ => m | _ => false) args σ
@@ -383,6 +459,10 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .contextStackEmpty, [] => .ok E.context.isEmpty
   | .isSuspended, [_] => .ok false
   | .hostSupports, _ => .ok M.annexB
+  -- No profile is a web browser's yet.
+  | .hostIsBrowser, _ => .ok false
+  -- "Optionally, set _F_.[[InitialName]] to _name_" (§10.2.9): every profile does.
+  | .implementationDecides, _ => .ok true
   | _, _ => badTest
 
 /-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.5). On Numbers they are
@@ -435,104 +515,186 @@ def matchesAlt (n : ParseNode) : List AltPattern → Bool
       | false => matchesAlt n as
     | false => matchesAlt n as
 
-/-! ## Expressions -/
+/-! ## Expressions
+
+A function that goes on with the result of an evaluation is a definition of its own, because the kernel
+copies the body of a function each time it unfolds it (spec 011 FR14). -/
 
 /-- The locals of an algorithm. -/
 abbrev Locals (M : Model) := Array (Value M)
-
-/-- The value of a local. Reading one that has no value yet is an error, except to ask whether a
-parameter is present. -/
-def local? (L : Locals M) (i : Nat) : Value M := L.toList.getD i .absent
 
 /-- The values of the captured locals. -/
 def capture (L : Locals M) : List Nat → List (Value M)
   | [] => []
   | i :: is => local? L i :: capture L is
 
+/-- The value of a local that has to have one. -/
+def readLocal (v : Value M) (σ : M.Store) : Res M (Value M) :=
+  match v with
+  | .absent => .fail (.stuck n%"no value") σ
+  | v => .ok v σ
+
+/-- The value of a literal. -/
+def readLiteral (v : Except Fault (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match v with
+  | .ok v => .ok v σ
+  | .error why => .fail why σ
+
+/-- « `vs` » -/
+def makeList : Res M (List (Value M)) → Res M (Value M)
+  | .ok vs σ => Prim.newList vs σ
+  | .fail why σ => .fail why σ
+
+/-- A field of a Completion Record (§6.2.4). -/
+def completionField (f : Name) (t : Name) (v w : Value M) (σ : M.Store) : Res M (Value M) :=
+  match Nat.beq f n%"Value" with
+  | true => .ok v σ
+  | false => match Nat.beq f n%"Type" with
+    | true => .ok (.enum t) σ
+    | false => match Nat.beq f n%"Target" with
+      | true => .ok w σ
+      | false => .fail (.stuck f) σ
+
 /-- `v.[[f]]`: a field of a Record, an internal slot of an object, or the [[Description]] of a
 Symbol. -/
-def getField (f : Name) (σ : M.Store) : Value M → Res M (Value M)
-  | .record r => Prim.fieldOf σ r f
-  | .obj r => Prim.fieldOf σ r f
-  | .sym r => Prim.fieldOf σ r f
-  | .completion t v w =>
-    match Nat.beq f n%"Value" with
-    | true => .ok v σ
-    | false => match Nat.beq f n%"Type" with
-      | true => .ok (.enum t) σ
-      | false => match Nat.beq f n%"Target" with
-        | true => .ok w σ
-        | false => .fail (.stuck f)
-  | _ => .fail (.stuck f)
+def getField (f : Name) : Res M (Value M) → Res M (Value M)
+  | .ok (.record r) σ => Prim.fieldOf σ r f
+  | .ok (.obj r) σ => Prim.fieldOf σ r f
+  | .ok (.sym r) σ => Prim.fieldOf σ r f
+  | .ok (.completion t v w) σ => completionField f t v w σ
+  | .ok _ σ => .fail (.stuck f) σ
+  | .fail why σ => .fail why σ
+
+/-- The Completion Record with these fields. No algorithm puts one inside another. -/
+def makeCompletion (fields : List (Name × Value M)) (σ : M.Store) : Res M (Value M) :=
+  match find? n%"Type" fields, find? n%"Value" fields, find? n%"Target" fields with
+  | some (.enum _), some (.completion ..), _ => .fail (.stuck n%"nested Completion Record") σ
+  | some (.enum t), some v, some w => .ok (.completion t v w) σ
+  | _, _, _ => .fail (.stuck n%"Completion Record") σ
 
 /-- A new Record (§6.2.2). A Completion Record is a value; every other Record is in the store. -/
-def newRecordOf (schema : Name) (fields : List Name) (values : List (Value M)) (σ : M.Store) :
-    Res M (Value M) :=
-  match Nat.beq schema n%"Completion Record" with
-  | true => match find? n%"Type" (fields.zip values), find? n%"Value" (fields.zip values),
-      find? n%"Target" (fields.zip values) with
-    | some (.enum t), some v, some w => match v with
-      | .completion .. => .fail (.stuck n%"nested Completion Record")
-      | _ => .ok (.completion t v w) σ
-    | _, _, _ => .fail (.stuck n%"Completion Record")
-  | false => match M.alloc σ schema (fields.zip values) with
-    | (r, σ) => .ok (.record r) σ
+def makeRecord (schema : Name) (fields : List Name) : Res M (List (Value M)) → Res M (Value M)
+  | .ok vs σ => match Nat.beq schema n%"Completion Record" with
+    | true => makeCompletion (fields.zip vs) σ
+    | false => match M.alloc σ schema (fields.zip vs) with
+      | (r, σ) => .ok (.record r) σ
+  | .fail why σ => .fail why σ
+
+/-- `r[i]`, for the List at `r`. -/
+def elementAt (r : Ref) : Res M (Value M) → Res M (Value M)
+  | .ok (.math (.int (.ofNat n))) σ => match M.elem σ r n with
+    | some v => .ok v σ
+    | none => .fail (.stuck n%"List index") σ
+  | .ok _ σ => .fail (.stuck n%"List index") σ
+  | .fail why σ => .fail why σ
+
+/-- `e[i]` (§6.2.2), when `e` is evaluated and `i` is not. -/
+def getElement (i : M.Store → Res M (Value M)) : Res M (Value M) → Res M (Value M)
+  | .ok (.list r) σ => elementAt r (i σ)
+  | .ok _ σ => .fail (.stuck n%"not a List") σ
+  | .fail why σ => .fail why σ
+
+/-- The value of a primitive, when its arguments are evaluated. -/
+def runPrim (p : Notation.Prim) (E : Env M) : Res M (List (Value M)) → Res M (Value M)
+  | .ok vs σ => Prim.run p E vs σ
+  | .fail why σ => .fail why σ
+
+/-- The elements a "For each" step goes over. -/
+def elementsOf : Res M (Value M) → Res M (Value M)
+  | .ok (.list r) σ => .ok (.rest (M.elems σ r)) σ
+  | .ok _ σ => .fail (.stuck n%"not a List") σ
+  | .fail why σ => .fail why σ
+
+/-- A value as a Completion Record. -/
+def toCompletion : Res M (Value M) → Res M (Value M)
+  | .ok (.completion t v w) σ => .ok (.completion t v w) σ
+  | .ok v σ => .ok (.normal v) σ
+  | .fail why σ => .fail why σ
+
+/-- The children a rule refers to, as arguments. -/
+def kidArgs (tree : Ref) (kids : List ParseNode) : List Nat → List (Value M)
+  | [] => []
+  | i :: is => (match nth .absent kids i with
+    | .absent => .absent
+    | k => .node tree k) :: kidArgs tree kids is
+
+/-- The Parse Node of a source text (§11.1.6), or ~syntax-error~. The text becomes a Record of its own, whose
+address tells the nodes of one parse from those of another: "Parse Nodes are … unique to a parse"
+(§5.1.4). -/
+def parseText (E : Env M) (text : M.Str) (goal : Name) (σ : M.Store) : Res M (Value M) :=
+  match E.prog.parser.parse goal 0 false (M.strUnits text) with
+  | .ok root => match M.alloc σ n%"Source Text" [(n%"Text", .text text)] with
+    | (tree, σ) => .ok (.node tree root) (M.setField σ tree n%"Root" (.node tree root))
+  | .error (.syntaxError _) => .ok (.enum n%"syntax-error") σ
+  | .error (.unsupported what) => .fail (.unsupported what) σ
+  | .error .limit => .fail (.limit n%"parser") σ
+
+/-- `parseText` for a String, or a sequence of code points, and a goal symbol. -/
+def parseValues (E : Env M) : Res M (List (Value M)) → Res M (Value M)
+  | .ok [.text s, .enum goal] σ => parseText E s goal σ
+  | .ok [.str s, .enum goal] σ => parseText E s goal σ
+  | .ok [v, .enum goal] σ => match Prim.codePointsVal σ v with
+    | some cps => parseText E (M.strOfUnits (encode cps)) goal σ
+    | none => .fail (.stuck n%"source text") σ
+  | .ok _ σ => .fail (.stuck n%"source text") σ
+  | .fail why σ => .fail why σ
+
+/-- The rules among `rs` for a node with these children, as Abstract Closures over the node and the children
+they refer to. -/
+def closuresFor (tree : Ref) (n : ParseNode) : List Rule → List (Value M)
+  | [] => []
+  | r :: rs => match presentAs n.kids r.optionals with
+    | true => .closure r.proc (.node tree n :: kidArgs tree n.kids r.kids) :: closuresFor tree n rs
+    | false => closuresFor tree n rs
+
+/-- `closuresFor` for every node of a list. -/
+def earlyErrorClosures (P : Program) (tree : Ref) : List ParseNode → List (Value M)
+  | [] => []
+  | n :: ns => match P.earlyErrors.find? n.alt with
+    | some rs => closuresFor tree n rs ++ earlyErrorClosures P tree ns
+    | none => earlyErrorClosures P tree ns
+
+/-- The early error rules of a parsed text. -/
+def earlyErrorsOf (P : Program) : Res M (Value M) → Res M (Value M)
+  | .ok (.node tree n) σ => .ok (.rest (earlyErrorClosures P tree (n.earlyErrorNodes []))) σ
+  | .ok _ σ => .fail (.stuck n%"not a Parse Node") σ
+  | .fail why σ => .fail why σ
+
+/-- `v` in front of the values that come after it. -/
+def prependTo (v : Value M) : Res M (List (Value M)) → Res M (List (Value M))
+  | .ok vs σ => .ok (v :: vs) σ
+  | .fail why σ => .fail why σ
+
+/-- A value in front of the ones that are still to be evaluated. -/
+def andThen (rest : M.Store → Res M (List (Value M))) : Res M (Value M) → Res M (List (Value M))
+  | .ok v σ => prependTo v (rest σ)
+  | .fail why σ => .fail why σ
 
 mutual
 /-- The value of an expression, and the store after it. -/
 def eval (E : Env M) (L : Locals M) : Exp → M.Store → Res M (Value M)
-  | .var i, σ => match local? L i with
-    | .absent => .fail (.stuck n%"no value")
-    | v => .ok v σ
-  | .lit l, σ => match literal E σ l with
-    | .ok v => .ok v σ
-    | .error why => .fail why
-  | .list items, σ => match evalAll E L items σ with
-    | .ok vs σ => Prim.newList vs σ
-    | .fail why => .fail why
-  | .record schema fields values, σ => match evalAll E L values σ with
-    | .ok vs σ => newRecordOf schema fields vs σ
-    | .fail why => .fail why
-  | .field e f, σ => match eval E L e σ with
-    | .ok v σ => getField f σ v
-    | .fail why => .fail why
-  | .index e i, σ => match eval E L e σ with
-    | .ok (.list r) σ => match eval E L i σ with
-      | .ok (.math (.int (.ofNat n))) σ => match M.elem σ r n with
-        | some v => .ok v σ
-        | none => .fail (.stuck n%"List index")
-      | .ok _ _ => .fail (.stuck n%"List index")
-      | .fail why => .fail why
-    | .ok _ _ => .fail (.stuck n%"not a List")
-    | .fail why => .fail why
-  | .prim p args, σ => match evalArgs E L args σ with
-    | .ok vs σ => Prim.run p E vs σ
-    | .fail why => .fail why
+  | .var i, σ => readLocal (local? L i) σ
+  | .lit l, σ => readLiteral (literal E σ l) σ
+  | .list items, σ => makeList (evalAll E L items σ)
+  | .record schema fields values, σ => makeRecord schema fields (evalAll E L values σ)
+  | .field e f, σ => getField f (eval E L e σ)
+  | .index e i, σ => getElement (eval E L i) (eval E L e σ)
+  | .prim p args, σ => runPrim p E (evalArgs E L args σ)
   | .closure a captures, σ => .ok (.closure a (capture L captures)) σ
-  | .elements e, σ => match eval E L e σ with
-    | .ok (.list r) σ => .ok (.rest (M.elems σ r)) σ
-    | .ok _ _ => .fail (.stuck n%"not a List")
-    | .fail why => .fail why
+  | .elements e, σ => elementsOf (eval E L e σ)
+  | .asCompletion e, σ => toCompletion (eval E L e σ)
+  | .parse e g, σ => parseValues E (andThen (fun σ => andThen (.ok []) (eval E L g σ)) (eval E L e σ))
+  | .earlyErrors e, σ => earlyErrorsOf E.prog (eval E L e σ)
 /-- The values of expressions, from left to right. -/
 def evalAll (E : Env M) (L : Locals M) : List Exp → M.Store → Res M (List (Value M))
   | [], σ => .ok [] σ
-  | e :: es, σ => match eval E L e σ with
-    | .ok v σ => match evalAll E L es σ with
-      | .ok vs σ => .ok (v :: vs) σ
-      | .fail why => .fail why
-    | .fail why => .fail why
+  | e :: es, σ => andThen (evalAll E L es) (eval E L e σ)
 /-- The values of arguments, from left to right. An optional parameter that is not present can be passed
 on, and is then not present there either. -/
 def evalArgs (E : Env M) (L : Locals M) : List Exp → M.Store → Res M (List (Value M))
   | [], σ => .ok [] σ
-  | .var i :: es, σ => match evalArgs E L es σ with
-    | .ok vs σ => .ok (local? L i :: vs) σ
-    | .fail why => .fail why
-  | e :: es, σ => match eval E L e σ with
-    | .ok v σ => match evalArgs E L es σ with
-      | .ok vs σ => .ok (v :: vs) σ
-      | .fail why => .fail why
-    | .fail why => .fail why
+  | .var i :: es, σ => prependTo (local? L i) (evalArgs E L es σ)
+  | e :: es, σ => andThen (evalArgs E L es) (eval E L e σ)
 end
 
 /-! ## Conditions -/
@@ -546,104 +708,109 @@ def isPresent : Value M → Bool
 /-- A truth value and the store, from a predicate. -/
 def Res.ofExcept (σ : M.Store) : Except Fault Bool → Res M Bool
   | .ok b => .ok b σ
-  | .error why => .fail why
+  | .error why => .fail why σ
 
-/-- Whether one of the values satisfies `f`. -/
-def someOf (f : Value M → M.Store → Res M Bool) : List (Value M) → M.Store → Res M Bool
-  | [], σ => .ok false σ
-  | v :: vs, σ => match f v σ with
-    | .ok true σ => .ok true σ
-    | .ok false σ => someOf f vs σ
-    | .fail why => .fail why
+/-- What a function of a value and the store says about an evaluated expression. -/
+def about (f : Value M → M.Store → Except Fault Bool) : Res M (Value M) → Res M Bool
+  | .ok v σ => .ofExcept σ (f v σ)
+  | .fail why σ => .fail why σ
 
-/-- Whether each of the values satisfies `f`. -/
-def eachOf (f : Value M → M.Store → Res M Bool) : List (Value M) → M.Store → Res M Bool
-  | [], σ => .ok true σ
-  | v :: vs, σ => match f v σ with
-    | .ok true σ => eachOf f vs σ
-    | .ok false σ => .ok false σ
-    | .fail why => .fail why
+/-- What a function of values and the store says about evaluated expressions. -/
+def aboutAll (f : List (Value M) → M.Store → Except Fault Bool) : Res M (List (Value M)) → Res M Bool
+  | .ok vs σ => .ofExcept σ (f vs σ)
+  | .fail why σ => .fail why σ
+
+/-- "`a` is `b`" -/
+def areSame (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
+  match vs with
+  | [v, w] => .ok (isSame v w)
+  | _ => badTest
+
+/-- "`a` is one of" the others. -/
+def firstIsAmong (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
+  match vs with
+  | v :: ws => .ok (isAmong v ws)
+  | _ => badTest
+
+/-- "`a` < `b`" and the like. -/
+def compareTwo (op : Compare) (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
+  match vs with
+  | [v, w] => compareValues op v w
+  | _ => badTest
+
+/-- "`e` is present" -/
+def onePresent (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
+  match vs with
+  | [v] => .ok (isPresent v)
+  | _ => badTest
+
+/-- "`xs` contains `x`" -/
+def listHas (vs : List (Value M)) (σ : M.Store) : Except Fault Bool :=
+  match vs with
+  | [.list r, v] => .ok (isAmong v (M.elems σ r))
+  | _ => badTest
+
+/-- "`v` has a [[f]] field" -/
+def hasFieldOf (f : Name) (v : Value M) (σ : M.Store) : Except Fault Bool :=
+  match v with
+  | .record r | .obj r => .ok (isThere (M.field σ r f))
+  | .completion .. => .ok (Nat.beq f n%"Type" || Nat.beq f n%"Value" || Nat.beq f n%"Target")
+  | _ => badTest
+
+/-- "`v` has an [[f]] internal slot" -/
+def hasSlotOf (f : Name) (v : Value M) (σ : M.Store) : Except Fault Bool :=
+  match v with
+  | .obj r => .ok (isThere (M.field σ r f))
+  | _ => badTest
+
+/-- "`v` is" an instance of one of the alternatives. -/
+def isOneOfAlts (alts : List AltPattern) (v : Value M) (_ : M.Store) : Except Fault Bool :=
+  match v with
+  | .node _ n => .ok (matchesAlt n alts)
+  | _ => .ok false
+
+/-- The opposite. -/
+def negate : Res M Bool → Res M Bool
+  | .ok b σ => .ok (!b) σ
+  | .fail why σ => .fail why σ
+
+/-- `b` if the first condition holds. -/
+def ifTrue (b : M.Store → Res M Bool) : Res M Bool → Res M Bool
+  | .ok true σ => b σ
+  | r => r
+
+/-- `b` if the first condition does not hold. -/
+def ifFalse (b : M.Store → Res M Bool) : Res M Bool → Res M Bool
+  | .ok false σ => b σ
+  | r => r
 
 mutual
 /-- Whether a condition holds, and the store after it. `and` and `or` stop at the first part that
 decides. -/
 def test (E : Env M) (L : Locals M) : Test → M.Store → Res M Bool
-  | .is a b, σ => match evalAll E L [a, b] σ with
-    | .ok [v, w] σ => .ok (isSame v w) σ
-    | .ok _ _ => .fail (.stuck n%"arguments")
-    | .fail why => .fail why
-  | .isOneOf a bs, σ => match eval E L a σ with
-    | .ok v σ => match evalAll E L bs σ with
-      | .ok ws σ => .ok (isAmong v ws) σ
-      | .fail why => .fail why
-    | .fail why => .fail why
-  | .isA e t, σ => match eval E L e σ with
-    | .ok v σ => .ok (isA E σ t v) σ
-    | .fail why => .fail why
-  | .compare op a b, σ => match evalAll E L [a, b] σ with
-    | .ok [v, w] σ => .ofExcept σ (compareValues op v w)
-    | .ok _ _ => .fail (.stuck n%"arguments")
-    | .fail why => .fail why
-  | .not c, σ => match test E L c σ with
-    | .ok b σ => .ok (!b) σ
-    | .fail why => .fail why
+  | .is a b, σ => aboutAll areSame (evalAll E L [a, b] σ)
+  | .isOneOf a bs, σ => aboutAll firstIsAmong (evalAll E L (a :: bs) σ)
+  | .isA e t, σ => about (fun v σ => .ok (isA E σ t v)) (eval E L e σ)
+  | .compare op a b, σ => aboutAll (compareTwo op) (evalAll E L [a, b] σ)
+  | .not c, σ => negate (test E L c σ)
   | .and cs, σ => testAll E L cs σ
   | .or cs, σ => testAny E L cs σ
-  | .implies c d, σ => match test E L c σ with
-    | .ok true σ => test E L d σ
-    | .ok false σ => .ok true σ
-    | .fail why => .fail why
-  | .isPresent e, σ => match evalArgs E L [e] σ with
-    | .ok [v] σ => .ok (isPresent v) σ
-    | .ok _ _ => .fail (.stuck n%"arguments")
-    | .fail why => .fail why
-  | .hasField e f, σ => match eval E L e σ with
-    | .ok (.record r) σ => .ok (isThere (M.field σ r f)) σ
-    | .ok (.completion ..) σ => .ok
-        (Nat.beq f n%"Type" || Nat.beq f n%"Value" || Nat.beq f n%"Target") σ
-    | .ok (.obj r) σ => .ok (isThere (M.field σ r f)) σ
-    | .ok _ _ => .fail (.stuck n%"argument types")
-    | .fail why => .fail why
-  | .hasSlot e f, σ => match eval E L e σ with
-    | .ok (.obj r) σ => .ok (isThere (M.field σ r f)) σ
-    | .ok _ _ => .fail (.stuck n%"argument types")
-    | .fail why => .fail why
-  | .hasInternalMethod e m, σ => match eval E L e σ with
-    | .ok v σ => .ok (hasInternalMethod E σ m v) σ
-    | .fail why => .fail why
-  | .contains xs x, σ => match evalAll E L [xs, x] σ with
-    | .ok [.list r, v] σ => .ok (isAmong v (M.elems σ r)) σ
-    | .ok _ _ => .fail (.stuck n%"argument types")
-    | .fail why => .fail why
-  | .exists_ slot xs c, σ => match eval E L xs σ with
-    | .ok (.list r) σ => someOf (fun v => test E (L.setIfInBounds slot v) c) (M.elems σ r) σ
-    | .ok _ _ => .fail (.stuck n%"not a List")
-    | .fail why => .fail why
-  | .forall_ slot xs c, σ => match eval E L xs σ with
-    | .ok (.list r) σ => eachOf (fun v => test E (L.setIfInBounds slot v) c) (M.elems σ r) σ
-    | .ok _ _ => .fail (.stuck n%"not a List")
-    | .fail why => .fail why
-  | .isInstanceOf e alts, σ => match eval E L e σ with
-    | .ok (.node _ n) σ => .ok (matchesAlt n alts) σ
-    | .ok _ σ => .ok false σ
-    | .fail why => .fail why
-  | .pred p args, σ => match evalAll E L args σ with
-    | .ok vs σ => .ofExcept σ (predicate E σ p vs)
-    | .fail why => .fail why
+  | .implies c d, σ => ifFalse (fun σ => .ok true σ) (ifTrue (test E L d) (test E L c σ))
+  | .isPresent e, σ => aboutAll onePresent (evalArgs E L [e] σ)
+  | .hasField e f, σ => about (hasFieldOf f) (eval E L e σ)
+  | .hasSlot e f, σ => about (hasSlotOf f) (eval E L e σ)
+  | .hasInternalMethod e m, σ => about (fun v σ => .ok (hasInternalMethod E σ m v)) (eval E L e σ)
+  | .contains xs x, σ => aboutAll listHas (evalAll E L [xs, x] σ)
+  | .isInstanceOf e alts, σ => about (isOneOfAlts alts) (eval E L e σ)
+  | .pred p args, σ => aboutAll (fun vs σ => predicate E σ p vs) (evalAll E L args σ)
 /-- Whether all the conditions hold. -/
 def testAll (E : Env M) (L : Locals M) : List Test → M.Store → Res M Bool
   | [], σ => .ok true σ
-  | c :: cs, σ => match test E L c σ with
-    | .ok true σ => testAll E L cs σ
-    | .ok false σ => .ok false σ
-    | .fail why => .fail why
+  | c :: cs, σ => ifTrue (testAll E L cs) (test E L c σ)
 /-- Whether one of the conditions holds. -/
 def testAny (E : Env M) (L : Locals M) : List Test → M.Store → Res M Bool
   | [], σ => .ok false σ
-  | c :: cs, σ => match test E L c σ with
-    | .ok true σ => .ok true σ
-    | .ok false σ => testAny E L cs σ
-    | .fail why => .fail why
+  | c :: cs, σ => ifFalse (testAny E L cs) (test E L c σ)
 end
 
 end Ecma.Machine

@@ -28,17 +28,19 @@ structure Config (M : Model) (H : HostOps M) where
 inductive StepResult (M : Model) (H : HostOps M) where
   /-- The next configuration. -/
   | next (c : Config M H)
-  /-- The next configuration depends on a choice; `none` where the choice is not allowed. -/
-  | needs (k : H.Choice → Option (Config M H))
+  /-- The next configuration depends on a choice; `none` where the choice is not allowed. `c` is the
+  configuration that asks: the one the step was made from (`needs_config`). A run gets it back here, so that
+  it does not have to keep a second reference to the state while a step changes it in place. -/
+  | needs (c : Config M H) (k : H.Choice → Option (Config M H))
   /-- The main algorithm returned `v`. -/
   | done (v : Value M) (c : Config M H)
   /-- The run cannot go on. -/
   | stop (why : Stop) (c : Config M H)
 
-/-- What a run gives. Each case has the configuration the run ended in; the choices it did not take
-are in `outOfChoices`' place empty by definition, and in the others `rest`. -/
+/-- What a run gives. Each case has the configuration the run ended in, and `rest`, the choices it did not
+take. -/
 inductive RunResult (M : Model) (H : HostOps M) where
-  /-- The main algorithm returned `v`; `rest` are the choices that were not taken. -/
+  /-- The main algorithm returned `v`. -/
   | done (v : Value M) (c : Config M H) (rest : List H.Choice)
   /-- The run cannot go on. -/
   | stop (why : Stop) (c : Config M H) (rest : List H.Choice)

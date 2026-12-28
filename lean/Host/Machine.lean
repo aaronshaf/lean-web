@@ -16,34 +16,22 @@ open Notation Host
 
 variable {M : Model} {P : Program} {H : HostOps M}
 
-theorem startProc_host {p : Proc} {args : List (Value M)} {lenient : Bool}
-    {frames : List (Frame M.toSorts)} {dst : Nat} {c c' : Config M H}
-    (h : startProc p args lenient frames dst c = .ok c') : c'.host = c.host := by
-  unfold startProc at h
-  split at h
-  · cases h; rfl
-  · cases h
-
 /-- spec 014 FR10: a step changes the host's state only through `HostOps.op`. -/
 theorem host_only_through_op {c c' : Config M H} {x : Option H.Choice} (h : Step P H c x c') :
     c'.host = c.host ∨ ∃ alg args σ, Leads c'.host (H.op alg args (c.steps + 1) σ c.host) := by
   cases h with
   | host _ _ _ _ _ ho => exact .inr ⟨_, _, _, by rw [ho]; rfl⟩
-  | hostCall _ _ _ _ _ ho _ hc =>
-    have hh := startProc_host hc
-    exact .inr ⟨_, _, _, by rw [ho]; exact hh⟩
+  | hostCall _ _ _ _ _ ho _ _ => exact .inr ⟨_, _, _, by rw [ho]; rfl⟩
   | hostChoice _ _ _ _ _ ho hx => exact .inr ⟨_, _, _, by rw [ho]; exact ⟨_, _, _, hx⟩⟩
-  | call _ _ _ _ _ hc =>
-    have hh := startProc_host hc
-    exact .inl hh
   | _ => exact .inl rfl
 
-theorem returnTo_done {fs : List (Frame M.toSorts)} {dst : Nat} {v w : Value M} {c c' : Config M H}
-    (h : returnTo fs dst v c = .done w c') : deliver fs dst v = none ∧ c'.host = c.host := by
-  unfold returnTo at h
+theorem returnValue_done {dst : Nat} {fs : List (Frame M.toSorts)} {cx : List Ref} {ag : Ref}
+    {s : H.State} {k : Nat} {v w : Value M} {σ : M.Store} {c' : Config M H}
+    (h : returnValue dst fs cx ag s k v σ = .done w c') : c'.host = s := by
+  unfold returnValue at h
   split at h
   · cases h
-  · next hd => cases h; exact ⟨hd, rfl⟩
+  · cases h; rfl
 
 /-- The step that ends a run does not change the host's state. -/
 theorem done_host {c c' : Config M H} {v : Value M} (h : step P H c = .done v c') :
@@ -51,81 +39,87 @@ theorem done_host {c c' : Config M H} {v : Value M} (h : step P H c = .done v c'
   unfold step at h
   split at h
   case h_2 => cases h
-  split at h
-  case h_2 => cases h
-  next l _ =>
+  next alg pc L dst fs cx ag σ s k =>
+  generalize fetch P alg pc = l at h
+  cases l with
+  | none => cases h
+  | some l =>
   obtain ⟨p, i⟩ := l
+  simp only [runLine] at h
   cases i with
   | ret e =>
-    simp only [exec] at h
+    simp only [exec, returned] at h
     split at h
-    · exact (returnTo_done h).2
+    · exact returnValue_done h
     · cases h
   | returnIfAbrupt d e =>
-    simp only [exec] at h
+    simp only [exec, unwrapped] at h
     split at h
     · split at h
       · cases h
-      · exact (returnTo_done h).2
+      · exact returnValue_done h
     · cases h
     · cases h
   | call d f args =>
     -- a call returns to the activation that made it, so it never ends the run
-    simp only [exec] at h
+    simp only [exec, callWith] at h
     split at h
     case h_2 => cases h
     split at h
-    · split at h
-      · exact absurd (returnTo_done h).1 (by simp [deliver])
-      · cases h
-    split at h
-    case h_2 => cases h
+    · unfold refused at h; split at h <;> cases h
     unfold enter at h
     split at h
-    · split at h <;> cases h
-    · split at h
-      · exact absurd (returnTo_done h).1 (by simp [deliver])
+    case h_2 => cases h
+    split at h
+    · unfold started at h; split at h <;> cases h
+    · unfold answered at h
+      split at h
+      · cases h
       · split at h
-        · split at h <;> cases h
+        · unfold started at h; split at h <;> cases h
         · cases h
         · cases h
       · cases h
       · cases h
     · cases h
   | _ =>
-    simp only [exec] at h
+    simp only [exec, putIn, putInField, putInList, actOn, acted, normalOnly, branchOn, nextOf,
+      assertThat] at h
     repeat' (first | (cases h; done) | split at h)
 
 /-- A step that asks for a choice is a call of a host operation that does, and the machine allows exactly
 the choices the operation allows. -/
-theorem needs_from_op {c : Config M H} {k : H.Choice → Option (Config M H)} (h : step P H c = .needs k) :
+theorem needs_from_op {c c₀ : Config M H} {k : H.Choice → Option (Config M H)}
+    (h : step P H c = .needs c₀ k) :
     ∃ alg args σ answer, H.op alg args (c.steps + 1) σ c.host = .choose answer ∧
       ∀ x, (k x).isSome = (answer x).isSome := by
   unfold step at h
   split at h
   case h_2 => cases h
-  split at h
-  case h_2 => cases h
-  next l _ =>
+  next alg pc L dst fs cx ag σ₀ s n =>
+  generalize fetch P alg pc = l at h
+  cases l with
+  | none => cases h
+  | some l =>
   obtain ⟨p, i⟩ := l
+  simp only [runLine] at h
   cases i with
   | call d f args =>
-    simp only [exec] at h
+    simp only [exec, callWith] at h
     split at h
     case h_2 => cases h
     split at h
-    · split at h
-      · exact absurd h returnTo_not_needs
-      · cases h
-    split at h
-    case h_2 => cases h
+    · unfold refused at h; split at h <;> cases h
     unfold enter at h
     split at h
-    · split at h <;> cases h
-    · split at h
-      · exact absurd h returnTo_not_needs
+    case h_2 => cases h
+    split at h
+    · unfold started at h; split at h <;> cases h
+    · unfold answered at h
+      split at h
+      · cases h
       · split at h
-        · split at h <;> cases h
+        · unfold started at h; split at h <;> cases h
         · cases h
         · cases h
       · next answer ho =>
@@ -133,21 +127,19 @@ theorem needs_from_op {c : Config M H} {k : H.Choice → Option (Config M H)} (h
         refine ⟨_, _, _, answer, ho, fun x => ?_⟩
         cases ha : answer x with
         | none => simp only [ha]; rfl
-        | some r =>
-          obtain ⟨v, σ, s⟩ := r
-          simp only [ha, returnChoice, deliver]
-          rfl
+        | some r => simp only [ha]; rfl
       · cases h
     · cases h
   | _ =>
     exfalso
-    simp only [exec] at h
-    repeat' (first | (cases h; done) | exact returnTo_not_needs h | split at h)
+    simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
+      nextOf, assertThat] at h
+    repeat' (first | (cases h; done) | exact returnValue_not_needs h | split at h)
 
 /-- spec 014 FR3: a choice the configuration does not allow ends the run there. -/
-theorem invalid_choice_ends_run {c : Config M H} {k : H.Choice → Option (Config M H)} {x : H.Choice}
-    {cs : List H.Choice} {n : Nat} (h : step P H c = .needs k) (hx : k x = none) :
-    run (n + 1) P H c (x :: cs) = .stop .invalidChoice c cs := by
+theorem invalid_choice_ends_run {c c₀ : Config M H} {k : H.Choice → Option (Config M H)} {x : H.Choice}
+    {cs : List H.Choice} {n : Nat} (h : step P H c = .needs c₀ k) (hx : k x = none) :
+    run (n + 1) P H c (x :: cs) = .stop .invalidChoice c₀ cs := by
   simp only [run, h, hx]
 
 /-- What every host operation keeps, every step keeps. -/

@@ -28,9 +28,9 @@ inductive Reaches (step : Config M H → StepResult M H) (within : Config M H �
   | refl (c : Config M H) : Reaches step within c [] c
   | next {c c' d : Config M H} {cs : List H.Choice} :
       step c = .next c' → Reaches step within c' cs d → Reaches step within c cs d
-  | choose {c c' d : Config M H} {cs : List H.Choice} {ch : H.Choice}
+  | choose {c c₀ c' d : Config M H} {cs : List H.Choice} {ch : H.Choice}
       {k : H.Choice → Option (Config M H)} :
-      step c = .needs k → within c ch → k ch = some c' → Reaches step within c' cs d →
+      step c = .needs c₀ k → within c ch → k ch = some c' → Reaches step within c' cs d →
         Reaches step within c (ch :: cs) d
 
 /-- Runs one after the other. -/
@@ -70,7 +70,7 @@ def advance (step : Config M H → StepResult M H) : (budget : Nat) → Config M
   | budget + 1, c =>
     match step c with
     | .next c' => advance step budget c'
-    | .needs _ => .state (.waits c)
+    | .needs .. => .state (.waits c)
     | .done v c' => .state (.ended v c')
     | .stop why _ => .stuck (describe why)
 
@@ -93,7 +93,7 @@ def system (step : Config M H → StepResult M H) (e : Exploration M H) : System
   next
     | .waits c, ch =>
       match step c with
-      | .needs k =>
+      | .needs _ k =>
         match k ch with
         | some c' => advance step e.budget c'
         | none => .stuck (describe .invalidChoice)
@@ -111,7 +111,7 @@ variable {step : Config M H → StepResult M H} {e : Exploration M H}
 theorem advance_reaches : ∀ {budget : Nat} {c : Config M H} {p : Paused M H},
     advance step budget c = .state p →
       match p with
-      | .waits d => Reaches step within c [] d ∧ ∃ k, step d = .needs k
+      | .waits d => Reaches step within c [] d ∧ ∃ c₀ k, step d = .needs c₀ k
       | .ended v d => ∃ c', Reaches step within c [] c' ∧ step c' = .done v d
   | 0, _, _, h => by simp [advance] at h
   | budget + 1, c, p, h => by
@@ -123,7 +123,7 @@ theorem advance_reaches : ∀ {budget : Nat} {c : Config M H} {p : Paused M H},
       cases p with
       | waits d => exact ⟨.next hs this.1, this.2⟩
       | ended v d => exact ⟨this.choose, .next hs this.choose_spec.1, this.choose_spec.2⟩
-    | needs k => simp only [hs] at h; cases h; exact ⟨.refl _, k, hs⟩
+    | needs c₀ k => simp only [hs] at h; cases h; exact ⟨.refl _, c₀, k, hs⟩
     | done v d => simp only [hs] at h; cases h; exact ⟨c, .refl _, hs⟩
     | stop why d => simp only [hs] at h; cases h
 
@@ -152,7 +152,7 @@ theorem machine_reachable {budget : Nat} {start : Config M H} {p q : (system ste
       | next _ => simp [hs] at hn
       | done _ _ => simp [hs] at hn
       | stop _ _ => simp [hs] at hn
-      | needs k =>
+      | needs c₀ k =>
         simp only [hs] at hn
         cases hk : k ch with
         | none => simp [hk] at hn
@@ -188,7 +188,7 @@ what is true of every configuration of a run and makes it so. -/
 structure Lasting (step : Config M H → StepResult M H) (inv : Config M H → Prop)
     (bad : Config M H → Bool) : Prop where
   next : ∀ {c c'}, inv c → step c = .next c' → inv c' ∧ (bad c = true → bad c' = true)
-  choose : ∀ {c k ch c'}, inv c → step c = .needs k → k ch = some c' → inv c'
+  choose : ∀ {c c₀ k ch c'}, inv c → step c = .needs c₀ k → k ch = some c' → inv c'
   done : ∀ {c v c'}, inv c → step c = .done v c' → bad c = true → bad c' = true
 
 /-- A configuration is no violation when the next pause is not. -/
@@ -205,7 +205,7 @@ theorem good_before {inv : Config M H → Prop} (hl : Lasting step inv e.bad) :
       cases hbc : e.bad c with
       | false => rfl
       | true => rw [(hl.next hi hs).2 hbc] at hc'; cases hc'
-    | needs k => simp only [hs] at h; cases h; exact hb
+    | needs c₀ k => simp only [hs] at h; cases h; exact hb
     | done v c' =>
       simp only [hs] at h
       cases h
@@ -218,7 +218,7 @@ theorem good_before {inv : Config M H → Prop} (hl : Lasting step inv e.bad) :
 what `Check.sound` and `Check.certificate_sound` give), no configuration the machine reaches within the
 scenario breaks it, in the middle of a task included. -/
 theorem machine_sound {inv : Config M H → Prop} (hl : Lasting step inv e.bad)
-    (hoffers : ∀ {c k ch}, step c = .needs k → within c ch → (k ch).isSome → ch ∈ e.offers c)
+    (hoffers : ∀ {c c₀ k ch}, step c = .needs c₀ k → within c ch → (k ch).isSome → ch ∈ e.offers c)
     {budget : Nat} {start : Config M H} {p : Paused M H} (hi : inv start)
     (hp : advance step budget start = .state p)
     (hpass : ∀ q, (system step e).Reachable p q → (system step e).bad q = false ∧
@@ -241,7 +241,7 @@ theorem machine_sound {inv : Config M H → Prop} (hl : Lasting step inv e.bad)
       | succ budget =>
         simp only [advance, hs] at hq
         exact ih (hl.next hi hs).1 hq hr
-    | @choose c c' d cs ch k hs hw hk _ ih =>
+    | @choose c c₀ c' d cs ch k hs hw hk _ ih =>
       intro hi budget q hq hr
       cases budget with
       | zero => simp [advance] at hq

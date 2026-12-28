@@ -1,0 +1,197 @@
+import Ecma.Lower.Alg
+import Ecma.Lower.Table
+
+/-!
+# Lowering a program
+
+`Ecma.lower` makes the machine's program out of a standard's (spec 011 FR4): every algorithm with steps
+becomes code, and so does every rule of a syntax-directed operation and every early error rule. An algorithm
+that is declared without steps is the host's (spec 011 FR12). One that is not transcribed yet is code that
+stops the run as unsupported, with its name (spec 004 FR17).
+-/
+
+namespace Ecma.Lower
+
+open Notation Machine
+
+/-! ## Algorithms -/
+
+/-- The aliases of parameters. -/
+def aliases (ps : List Param) : List Local := ps.map fun p => .alias p.name
+
+/-- The code of steps, as an algorithm whose first locals are `first` and take their values from the
+arguments as `modes` says, and the algorithms of the closures in it. -/
+def lowerBody (id : AlgId) (isConstructor : Bool) (first : List Local) (modes : List ParamMode)
+    (params : List Param) (wrap : Bool) (body : List Step) : List Proc :=
+  let locals := union first (steps body)
+  let c : Ctx := { owner := id, locals, size := locals.length, params := params.map (·.name), wrap }
+  match lowerSteps c body {} with
+  | (code, s) => {
+      id, isConstructor
+      params := modes
+      size := c.size + s.most
+      node := position? .node first 0
+      code := (linesOf code).toArray
+      names := locals.map nameOf } :: s.closures
+
+/-- An algorithm that stops the run: `what` is not there yet. -/
+def missing (id : AlgId) (first : List Local) (modes : List ParamMode) (what : Name) : List Proc :=
+  [{ id, params := modes, size := first.length, code := #[⟨0, .unsupported what⟩] }]
+
+/-- What an algorithm takes before its parameters: the *this* value and NewTarget of a built-in function
+(§10.3.3), the receiver of a method. -/
+def before (a : Alg) : List Local :=
+  match a.kind with
+  | .builtinFunction | .builtinConstructor => [.this, .newTarget]
+  | .method .. | .internalMethod .. => match a.receiver with
+    | some x => [.alias x]
+    | none => [.this]
+  | .operation => []
+
+/-- Whether an algorithm is the behaviour of a constructor. -/
+def isConstructor (a : Alg) : Bool :=
+  match a.kind with
+  | .builtinConstructor => true
+  | _ => false
+
+/-- Whether the values an algorithm returns are passed to NormalCompletion (§5.2.4.4). -/
+def wraps (a : Alg) : Bool := a.completion && !a.skipReturnChecks
+
+/-- The definitions an algorithm gives: its own and those of its closures. `first` is what it takes before
+its parameters. -/
+def define (first : List Local) (firstModes : List ParamMode) (a : Alg) : List (Name × Def) :=
+  let first := first ++ aliases a.params
+  let modes := firstModes ++ a.params.map (·.mode)
+  match a.body with
+  | .steps body => (lowerBody a.id (isConstructor a) first modes a.params (wraps a) body).map
+      fun p => (p.id, .proc p)
+  | .hostDefined | .hostDefault _ => [(a.id, .host)]
+  | .untranscribed => (missing a.id first modes a.id).map fun p => (p.id, .proc p)
+
+/-- The definitions of an algorithm that is called by name. -/
+def defineAlg (a : Alg) : List (Name × Def) := define (before a) ((before a).map fun _ => .required) a
+
+/-! ## Rules for alternatives (§5.2.3) -/
+
+/-- The nonterminals of the children of a Parse Node of this alternative, in order. A restriction has no
+child; a child without a nonterminal has 0. -/
+def childNames : List Symbol → List Name
+  | [] => []
+  | s :: ss => match s.hasChild with
+    | true => s.nonterminal?.getD 0 :: childNames ss
+    | false => childNames ss
+
+/-- The position of occurrence `n` of a nonterminal, counted from `i`, or one that no Parse Node has. -/
+def occurrence (nt : Name) : (n i : Nat) → List Name → Nat
+  | _, i, [] => i + 1000000
+  | n, i, x :: xs => match Nat.beq x nt with
+    | true => match n with
+      | 0 => i
+      | n + 1 => occurrence nt n (i + 1) xs
+    | false => occurrence nt n (i + 1) xs
+
+/-- The alternative with an id. -/
+def alternative? (productions : NameMap Production) (alt : Name) : Option Alternative :=
+  match productions.find? (ParseNode.lhs 8 alt) with
+  | some p => p.alternatives.find? fun a => Nat.beq a.id alt
+  | none => none
+
+/-- Where the children an algorithm refers to are in a Parse Node of an alternative. -/
+def positions (productions : NameMap Production) (alt : Name) (kids : List (Name × Nat)) : List Nat :=
+  match alternative? productions alt with
+  | some a =>
+    let names := childNames a.symbols
+    kids.map fun (nt, n) => occurrence nt n 0 names
+  | none => kids.map fun _ => 1000000
+
+/-- The children the steps of a rule refer to. -/
+def ruleKids (body : Body) : List (Name × Nat) :=
+  match body with
+  | .steps body => children (union [] (steps body))
+  | _ => []
+
+/-- The definitions of the algorithm of a rule. It takes the Parse Node and the children it refers to before
+its parameters. -/
+def defineRule (a : Alg) : List (Name × Def) :=
+  let kids := ruleKids a.body
+  define (.node :: kids.map fun (nt, n) => .child nt n) (.required :: kids.map fun _ => .optional) a
+
+/-- The rules of an operation for one alternative. -/
+def rulesFor (productions : NameMap Production) (alt : Name) (cases : List SdoCase) : List Rule :=
+  cases.map fun c =>
+    { optionals := c.optionals, proc := c.alg.id, kids := positions productions alt (ruleKids c.alg.body) }
+
+/-- A syntax-directed operation. -/
+def lowerSdo (productions : NameMap Production) (o : Sdo) : SdoTable where
+  rules := o.rules.mapWith (rulesFor productions)
+  otherwise := o.otherwise.map fun a => { optionals := [], proc := a.id, kids := [] }
+
+/-- The definitions of an operation's rules. -/
+def defineSdo (o : Sdo) : List (Name × Def) :=
+  (o.rules.toList.flatMap fun (_, cases) => cases.flatMap fun c => defineRule c.alg) ++
+    match o.otherwise with
+    | some a => defineRule a
+    | none => []
+
+/-! ## Early errors (§17) -/
+
+/-- An early error rule as a step: it returns *true* when there is an error. The parser finds the errors of
+"must cover" rules, because it parses again what a node covers (spec 015 FR4). -/
+def ruleStep : EarlyRule → List Step
+  | .syntaxErrorIf c => [.if_ 0x01 c [.return_ 0x0100 (.lit (.bool true))] []]
+  | .mustCover _ _ => []
+  | .when c rule => [.if_ 0x01 c (ruleStep rule) []]
+  | .untranscribed => [.set 0x01 (.lit (.enum n%"early error")) (.lit .undefined)]
+
+/-- The rules of one clause for one alternative, as an algorithm that says whether there is an error. -/
+def earlyAlg (id : AlgId) (c : EarlyCase) : Alg where
+  id
+  clause := c.clause
+  body := .steps (c.rules.flatMap ruleStep ++ [.return_ 0x02 (.lit (.bool false))])
+
+/-- How many bytes a name has. -/
+def nameLength (x : Name) : Nat := Nat.div (Nat.log2 x) 8 + 1
+
+/-- The id of the early error rules number `i` of an alternative: `EarlyErrors@IfStatement.1#01`. -/
+def earlyId (alt : Name) (i : Nat) : AlgId :=
+  closureId (n%"EarlyErrors@" * 256 ^ nameLength alt + alt) i
+
+/-- The rules for one alternative, from number `i`. -/
+def earlyRules (productions : NameMap Production) (alt : Name) : (i : Nat) → List EarlyCase → List Rule
+  | _, [] => []
+  | i, c :: cs =>
+    { optionals := c.optionals, proc := earlyId alt i,
+      kids := positions productions alt (ruleKids (earlyAlg 0 c).body) } ::
+      earlyRules productions alt (i + 1) cs
+
+/-- The definitions of the rules for one alternative, from number `i`. -/
+def defineEarly (alt : Name) : (i : Nat) → List EarlyCase → List (Name × Def)
+  | _, [] => []
+  | i, c :: cs => defineRule (earlyAlg (earlyId alt i) c) ++ defineEarly alt (i + 1) cs
+
+/-! ## Programs -/
+
+/-- Every definition of a program, in no order. A rule for several productions is there several times. -/
+def definitions (p : Notation.Program) : List (Name × Def) :=
+  (p.algs.toList.flatMap fun (_, a) => defineAlg a) ++
+    (p.sdos.toList.flatMap fun (_, o) => defineSdo o) ++
+    p.earlyErrors.toList.flatMap fun (alt, cs) => defineEarly alt 1 cs
+
+end Ecma.Lower
+
+namespace Ecma
+
+/-- The machine's program for a standard's, with the parser its algorithms call (spec 011 FR4). -/
+def lower (p : Notation.Program) (parser : ParserOps) : Machine.Program where
+  defs := .ofEntries (Lower.definitions p)
+  sdos := p.sdos.mapWith fun _ o => Lower.lowerSdo p.productions o
+  earlyErrors := p.earlyErrors.mapWith fun alt cs => Lower.earlyRules p.productions alt 1 cs
+  schemas := p.schemas
+  objects := p.objects
+  slots := p.slots
+  symbols := p.symbols
+  intrinsics := p.intrinsics.toList.map (·.2)
+  globals := p.globals
+  parser
+
+end Ecma

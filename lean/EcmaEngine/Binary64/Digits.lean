@@ -1,3 +1,4 @@
+import Ecma.Digits
 import EcmaEngine.Binary64.Ops
 
 /-!
@@ -14,30 +15,12 @@ The search tries _k_ = 1, 2, …: the two numbers of _k_ digits on each side of 
 
 namespace EcmaEngine.Binary64
 
+open Ecma
+
 /-- Whether the magnitude `N / D` rounds to the finite value `m * 2 ^ e`. -/
 def roundsTo (m e N D : Nat) : Bool :=
   match roundPair N D with
   | (m', e') => Nat.beq m m' && Nat.beq e e'
-
-/-- How many digits the positive natural number `n` has in a radix. `fuel` bounds them. -/
-def digitCount (radix : Nat) : (fuel n : Nat) → Nat
-  | 0, _ => 0
-  | fuel + 1, n => match n with
-    | 0 => 0
-    | n + 1 => digitCount radix fuel (Nat.div (n + 1) radix) + 1
-
-/-- The smallest `j` with `D ≤ N * radix ^ j`, counted from `j`. `fuel` bounds the search. -/
-def leadingZeros (radix D : Nat) : (fuel N j : Nat) → Nat
-  | 0, _, j => j
-  | fuel + 1, N, j => match Nat.ble D N with
-    | true => j
-    | false => leadingZeros radix D fuel (N * radix) (j + 1)
-
-/-- The `n` for which `radix ^ (n - 1) ≤ N / D < radix ^ n`. -/
-def scale (radix N D : Nat) : Int :=
-  match Nat.div N D with
-  | 0 => 1 - Int.ofNat (leadingZeros radix D (Nat.log2 D + 1) N 0)
-  | q + 1 => Int.ofNat (digitCount radix (Nat.log2 (q + 1) + 1) (q + 1))
 
 /-- The search for `k`, from `k` up: `N / D` is the magnitude `m * 2 ^ e` in units of 1, `n` its scale. -/
 def search (radix m e N D : Nat) (n : Int) : (fuel k : Nat) → Int × Nat × Nat
