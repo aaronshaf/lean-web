@@ -240,4 +240,11 @@ theorem laws : Laws (ops p) where
 /-- The exact model, with an implementation's answers where ECMA-262 leaves a choice. -/
 def model (p : Profile) : Model := { ops p with laws := laws p }
 
+/-! Configurations with this model can be compared (spec 011 FR13). -/
+
+instance (p : Profile) : DecidableEq (model p).Number := inferInstanceAs (DecidableEq Binary64)
+instance (p : Profile) : DecidableEq (model p).BigInt := inferInstanceAs (DecidableEq Int)
+instance (p : Profile) : DecidableEq (model p).Str := inferInstanceAs (DecidableEq Utf16)
+instance (p : Profile) : DecidableEq (model p).Store := inferInstanceAs (DecidableEq Store)
+
 end EcmaEngine

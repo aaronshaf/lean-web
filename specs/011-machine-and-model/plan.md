@@ -19,6 +19,11 @@ Lane: machine. Order of work; each task names the requirements it serves and the
 - **Calls are left to right, inside out** (§5.2, Evaluation Order): lowering names every nested call with a temporary local. `and` and `or` evaluate their right side only when it decides: the text relies on it ("If _x_ is an Object and _x_.[[F]] is ...").
 - **Suspended execution contexts keep their frames in the store**, as their "code evaluation state" (§9.4); a resumed context is a boundary in the frame stack. Generators and async functions need nothing else.
 - **A program carries its parser** (`Program.parser`), because `Ecma` cannot import `EcmaParse`.
+- **A program's definitions are kept by the algorithm they are of**, the closures in its steps included. Only lowering says which closures there are, so a table by every id would make the kernel lower the whole standard to look up one algorithm.
+- **Early error rules that need other operations are algorithms in the notation** (`Lower/Prose.lean`): `#hasDuplicateProto`, `#duplicatesAreFunctions`, `#hasPrivateNameConflict`, `#isReplaceable`. A condition is evaluated inside one step and cannot call; lowering turns such a condition into a call.
+- **A question about "a |X|" passes through productions with a single symbol** (`ParseNode.through`): "|LeftHandSideExpression| is an |ObjectLiteral|" is about the node those productions passed on. Contains and "the parent of" are about the node itself.
+- **A missing argument of a built-in function is bound to *undefined*, and what was passed is kept beside it** where the steps ask "if _x_ is present" (§18). Operations and closures have no such rule: a missing optional parameter has no value.
+- **A call in tail position does not count against the limit on nested calls** (§15.10.3). The execution context stays on the stack until the call returns, because the steps after the call remove it by name; no program can see it there.
 
 ## Needed from other lanes
 

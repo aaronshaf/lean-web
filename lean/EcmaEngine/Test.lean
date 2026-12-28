@@ -208,6 +208,21 @@ theorem host_defined_calls_go_through_op : outcome 100 n%"Ask" [5] [7] = .return
 example : outcome 100 n%"Ask" [5] [10] = .stops .invalidChoice ∧ outcome 100 n%"Ask" [5] = .needsChoice := by
   decide +kernel
 
+/-- The configuration after `n` steps of `Ask`, with one choice. -/
+def after (n choice : Nat) : Option (Config (model .v8) (host .v8)) :=
+  match start program (host .v8) n%"Ask" [.math (.int 5)] (0 : Nat) with
+  | .error _ => none
+  | .ok c => match run n program (host .v8) c [choice] with
+    | .outOfSteps c _ => some c
+    | _ => none
+
+instance (p : Profile) : DecidableEq (host p).State := inferInstanceAs (DecidableEq Nat)
+
+/-- spec 011 FR13: whole configurations are compared, with their stores, frames and host states. -/
+theorem configurations_are_compared :
+    decide (after 1 7 = after 1 7) = true ∧ decide (after 1 7 = after 1 8) = false ∧
+    decide (after 0 7 = after 1 7) = false := by decide +kernel
+
 /-- The profile with room for `n` execution contexts. -/
 def shallow (n : Nat) (tailCalls : Bool := true) : Profile :=
   { Profile.v8 with limits := { Profile.v8.limits with callDepth := n, tailCalls } }
