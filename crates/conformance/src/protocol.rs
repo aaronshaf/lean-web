@@ -155,7 +155,11 @@ fn compare(case: &Case, request: &Request, answer: &Answer) -> Result<(), String
         true => Ok(()),
         false => Err(format!("{what} is {got}, not {expected}")),
     };
-    differs("the completion", format!("{:?}", answer.completion), format!("{:?}", case.completion))?;
+    if answer.completion != case.completion {
+        // What stopped it is in the error.
+        let why = answer.error.as_ref().map_or(String::new(), |e| format!(" ({}: {})", e.name, e.message));
+        return Err(format!("the completion is {:?}{why}, not {:?}", answer.completion, case.completion));
+    }
     let file = case.ends_in.map(|i| request.preludes[i].clone());
     differs("`in`", format!("{:?}", answer.in_), format!("{file:?}"))?;
     if let Some(name) = case.error {
@@ -210,5 +214,24 @@ mod tests {
         let is_wrong = |case: &Case| wrong.iter().any(|w| w.starts_with(&format!("{}: ", case.name)));
         let right: Vec<&str> = CASES.iter().filter(|c| !is_wrong(c)).map(|c| c.name).collect();
         assert_eq!(right, ["nothing"], "{wrong:#?}");
+    }
+
+    /// spec 004 FR18, spec 002 FR13: a program that ends otherwise than it should is reported with what
+    /// stopped it.
+    #[test]
+    fn protocol_problems_say_what_stopped_the_runner() {
+        let answer = Answer {
+            completion: Completion::Unsupported,
+            in_: None,
+            error: Some(Thrown { name: "stuck".into(), message: "ToString, step 3: x".into() }),
+            printed: vec![],
+            async_: None,
+            steps: 1,
+        };
+        let request = Request { test: "a.js".into(), mode: "strict", preludes: vec![], steps: 9 };
+        assert_eq!(
+            compare(&CASE, &request, &answer).unwrap_err(),
+            "the completion is Unsupported (stuck: ToString, step 3: x), not Normal"
+        );
     }
 }
