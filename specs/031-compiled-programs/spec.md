@@ -48,6 +48,6 @@ theorem sound (n : ParseNode) (scope) (ctx : RunCtx) :
 
 ## Decision log
 
-### DEC-1 — Closures, not code generation per program *(proposed)*
+### DEC-1 — Closures, not code generation per program
 
-Compiling each user program to Lean source (as tla-ts translates TypeScript to TLA+) would make every program's translation something to trust or prove separately. Closure compilation is a function from syntax to values inside Lean, so one theorem covers all programs, and there is no per-program build step. Proposed Dec 28 2026.
+Compiling each user program to Lean source (as tla-ts translates TypeScript to TLA+) would make every program's translation something to trust or prove separately. Closure compilation is a function from syntax to values inside Lean, so one theorem covers all programs, and there is no per-program build step. Accepted by vjeux, Dec 28 2026.

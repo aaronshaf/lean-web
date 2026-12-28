@@ -18,7 +18,7 @@ How the work is ordered and split so that many agents can build it in parallel w
 
 Milestones follow spec 001 FR10's order. Each ends when all its exit criteria hold on `main`.
 
-- **M0 — The plan.** This repository with the specs. Exit: vjeux has read the specs and accepted, changed or rejected each *(proposed)* decision.
+- **M0 — The plan.** This repository with the specs. Exit: vjeux has read the specs and accepted, changed or rejected each decision.
 - **M1 — Walking skeleton, end to end, tiny.** Every layer that M7 needs exists in miniature, so interfaces are real before they are big.
   - `cargo xtask` with `spec-check`, `deps`, `public-check`, `fetch`, `gen --check`, `axioms`, `replay`, `pre-push`, `full-check --landing` (spec 003, 004).
   - The notation and its round trip for a first slice of ECMA-262: the algorithms behind expressions, statements, functions, ordinary objects, Promise and jobs (spec 010); the machine and the exact model (spec 011, 012); a parser for that slice (spec 015); the minimal test host and `$262` (spec 014).
@@ -64,17 +64,30 @@ Each lane owns directories and specs; others touch them only for small interface
 - **effects**: `lean/Effects/` (spec 052). Active from M7.
 - **react**: `lean/Models/`, `lean/React/` (spec 033, 053). Active from M3 (running React), fully from M7.
 
+## M1 assignment
+
+The coordinator lands everything (FR10). Five agents build M1, each covering several lanes:
+
+1. **tooling** (lanes tooling, conformance): the Cargo workspace; `cargo xtask` with M1's commands (`spec-check`, `deps`, `public-check`, `fetch`, `gen --check`, `axioms`, `replay`, `pre-push`, `full-check --landing`); `external.toml` and `versions.toml` with the `latest` set (spec 003); the test262 runner with expectations (spec 004 FR1, FR4, FR5).
+2. **notation** (lanes notation, ecma-language): `crates/notation`; the notation's Lean types in `lean/Ecma/Notation/`; M1's slice of the latest edition transcribed in `spec-data/ecma262/<edition>/`, its round trip, and its generation into `lean/Ecma/Gen/` (spec 010).
+3. **machine** (lanes machine, numerics): the machine, lowering, model and laws in `lean/Ecma/` outside `Notation/` and `Gen/`; the exact model in `lean/EcmaEngine/` (spec 011, 012).
+4. **parser** (lanes parser, and the host lane's test host): `lean/EcmaParse/` for the slice (spec 015); the minimal test host with `$262` in `lean/Host/Test/` (spec 014 FR9).
+5. **check** (lanes host, web-dom, web-loop, checker, logic, surface, front-end, in miniature): the host interface with choices, causes, effects and observations in `lean/Host/` outside `Test/` (spec 014); the web environment in miniature in `lean/Web/` (spec 020); the checker in `lean/Check/` (spec 050); the theorem shapes and the skeleton theorem in `lean/Logic/` (spec 051); the front end as a stub that passes JavaScript through (spec 040).
+
+The interfaces between them are spec 011's model and machine shapes and spec 014's host shapes: agents 3 and 5 land those signatures first, and agent 2 lands the notation's Lean types first.
+
 ## Requirements
 
 - **FR1 — Milestones in order.** *(review)* A lane MUST NOT start work that belongs to a later milestone than the next one, unless the coordinator records why in this spec. Exit criteria MUST be checked on `main` by the command or theorem they name before a milestone is called done.
 - **FR2 — Ownership.** *(review)* Every directory MUST belong to exactly one lane, as listed above. A change to another lane's directory MUST be a small interface fix and say so in its commit message.
 - **FR3 — A lane starts with a plan.** Before its first code, a lane MUST write `specs/<NNN-slug>/plan.md` for each spec it owns: the tasks in order, each naming the requirements it serves and the test that will show it; the interfaces it needs from other lanes; what it will not do yet.
-- **FR4 — Agent count.** *(review)* The number of agents at work at once MUST stay within the cap vjeux sets (OQ1); a lane goes dormant before another starts when the cap is reached. Helpers count.
+- **FR4 — Agent count.** *(review)* At most 5 agents MUST work on this project at once, helpers counted and the coordinator not (DEC-3); a lane goes dormant before another starts when the cap is reached. The cap is this project's alone.
 - **FR5 — Interfaces are specs.** *(review)* The types and theorem statements one lane gives another (the model's laws, the host interface, the choice and effect types, the layers' theorems, the input format, the observation type) MUST be written in the owning spec before either side codes against them. Changing one is a spec change: vjeux decides.
 - **FR6 — Definition of done for a task.** A task is done when its tests cite the requirements it serves, the landing check is green, another agent has read it (spec 002 FR11), and the spec's Verification cells it covers name real tests instead of `TODO`.
 - **FR7 — A spec becomes Active.** When every requirement of a spec has a resolving Verification entry, its lane asks vjeux to mark it Active. `cargo xtask spec-check` then holds it there.
 - **FR8 — Progress is numbers.** *(review)* Lanes report progress as numbers the tools print: suite counts by status (spec 004 FR14), requirements with resolving entries (spec 003 FR6), theorems checked and assumptions left (spec 005 FR4), benchmark rows (spec 004 FR12). Status reports without them are not progress.
 - **FR9 — Blocked means said.** *(review)* A lane that waits on another names the requirement it waits for in its `plan.md` and tells the coordinator; it does not build a local substitute (spec 002 FR5).
+- **FR10 — The coordinator lands.** Agents MUST NOT push to the public repository. A lane hands a finished branch to the coordinator, who runs the landing check and the public check on it, makes sure another agent has read it, and lands it on `main`.
 
 ## Verification plan
 
@@ -89,18 +102,18 @@ Each lane owns directories and specs; others touch them only for small interface
 | FR7 | `TODO xtask spec-check` | integration |
 | FR8 | `review` | review |
 | FR9 | `review` | review |
+| FR10 | `review: every commit on main was landed by the coordinator` | review |
 
 ## Decision log
 
-### DEC-1 — A walking skeleton first *(proposed)*
+### DEC-1 — A walking skeleton first
 
-M1 builds every layer the north-star example needs in miniature before any layer is built in full, so the interfaces between lanes (model laws, host interface, choices, effects, checker, theorem shapes) are exercised end to end early, when they are cheap to change. Building L0 completely first was rejected: the interfaces would be designed without their users. Proposed Dec 28 2026.
+M1 builds every layer the north-star example needs in miniature before any layer is built in full, so the interfaces between lanes (model laws, host interface, choices, effects, checker, theorem shapes) are exercised end to end early, when they are cheap to change. Building L0 completely first was rejected: the interfaces would be designed without their users. Accepted by vjeux, Dec 28 2026.
 
-### DEC-2 — Speed after proofs on L0 *(proposed)*
+### DEC-2 — Speed after proofs on L0
 
-Proofs (M7) are first developed against L0 and L1 rather than waiting for L3 and L4, because the simulation theorems make them carry over. Speed work starts at M6 with L1 and L2, the largest expected gains. Proposed Dec 28 2026.
+Proofs (M7) are first developed against L0 and L1 rather than waiting for L3 and L4, because the simulation theorems make them carry over. Speed work starts at M6 with L1 and L2, the largest expected gains. Accepted by vjeux, Dec 28 2026.
 
-## Open questions
+### DEC-3 — Five agents, independent of slean
 
-- **OQ1 — The cap.** How many agents at once, and is the cap shared with other projects?
-- **OQ2 — Coordinator.** One coordinator for slean and slean-typescript, or one each?
+vjeux, Dec 28 2026: "Can you have a maximum of 5 subagents for this work. This is independent from the slean project. Please go for it." The project has its own coordinator and its own cap (FR4), and M1 starts with the assignment above.

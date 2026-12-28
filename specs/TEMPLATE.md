@@ -28,7 +28,7 @@
 
 ### DEC-1 — <Title>
 
-<The decision. Why. What else was considered and why not. Date. Quote vjeux when it is his decision; mark *(proposed)* otherwise.>
+<The decision. Why. What else was considered and why not. Date. Quote vjeux when it is his decision; write "Coordinator's decision" otherwise.>
 
 ## Open questions
 

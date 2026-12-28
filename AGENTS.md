@@ -2,7 +2,7 @@
 
 These rules apply to every contributor, human or agent. The specs in [specs/](specs/README.md) are the source of truth: this file summarizes them (mostly spec 002), and where the two differ, the specs win.
 
-**Status: plan only.** Nothing is implemented. Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones and lanes), then the specs your lane owns.
+**Status: M1, the walking skeleton, is being built** (spec 006). Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones, lanes and who builds what), then the specs your lane owns.
 
 ## Rule #1 — Correctness above all
 
@@ -25,4 +25,7 @@ These rules apply to every contributor, human or agent. The specs in [specs/](sp
 - **Claims need numbers** from the tools: suite counts, theorems, benchmark rows (spec 002 FR12, spec 006 FR8).
 - **No contact outside** (issues, pull requests, comments on other projects) without vjeux's approval of that item (spec 002 FR8).
 - **Nothing internal** in the repository: no secrets, hostnames, internal links or personal paths (spec 002 FR9).
-- **Written from the standards.** Do not copy or port code from projects whose licenses do not allow it; cite designs and results instead (spec 001 DEC-6).
+- **Written from the standards.** No code from ecma-formal or tla-ts; cite designs and results instead (spec 001 DEC-6).
+- **Only Lean's own library:** `Init`, `Std`, and `Lean` for tactics. No Mathlib and no other package (spec 003 FR4).
+- **Versions are data.** Every upstream is a swappable version, the latest published by default; never compare version numbers in code outside release records (spec 003 FR12–FR13).
+- **The coordinator lands.** Never push to the public repository: hand your branch to the coordinator (spec 006 FR10).

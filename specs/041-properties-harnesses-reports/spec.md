@@ -28,12 +28,13 @@ What a user writes and reads. A user (often a coding agent) states what must be 
   - `linearizable(service)` for concurrent calls of async functions, as tla-ts checks for services.
 - **FR4 — Properties are compiled to Lean statements.** Every property MUST be translated to a Lean proposition about L0 runs of the program's input (spec 001 FR11) by one translation in `lean/Logic/Properties/`, the same proposition for the checker (spec 050) and for proofs (spec 051).
 - **FR5 — Rules about what was meant are the user's.** *(review)* Reports MUST say that a pass means the stated properties held, and nothing more; documentation MUST show how to check that a property can fail (a variant expected to fail), as tla-ts's guides do.
-- **FR6 — Scenarios.** A check file MUST be able to declare, for the web target: the page (an HTML document in the restricted subset of spec 020 FR4, or a component to mount), the server model (responses per URL pattern, with alternatives the checker tries, and delays), the user events allowed (`click(selector)`, `type(selector, values)`, `press(key)`, with counts), timer and clock bounds, and layout values (spec 020 FR12); for the node target: argv, env, the virtual file system, the server and client models, stdin. Everything in a scenario becomes choices (spec 014 FR3).
+- **FR6 — Scenarios.** A check file MUST be able to declare, for the web target: the page (an HTML document, or a component to mount), the server model (responses per URL pattern, with alternatives the checker tries, and delays), the user events allowed (`click(selector)`, `type(selector, values)`, `press(key)`, with counts), timer and clock bounds, and layout values (spec 020 FR12); for the node target: argv, env, the virtual file system, the server and client models, stdin. Everything in a scenario becomes choices (spec 014 FR3).
 - **FR7 — Bounds are explicit and reported.** Every bound (domain sizes, number of events, depth, number of concurrent calls, steps per task) MUST have a default printed at the start of a run and MUST be changeable by name in the check file or on the command line.
 - **FR8 — Built-in properties.** Without any written property, a run MUST check: no uncaught exception and no unhandled rejection (configurable per error type, `TypeError`, `RangeError`, `ReferenceError` on by default); every value returned by an exported function and every value read through a cast is within its declared type (with `strictNullChecks`); no run of a task exceeds its step bound (reported as a possible infinite loop, with its trace).
 - **FR9 — Nothing silently skipped.** An action whose parameters have no domain, a scenario element outside the semantics' scope, or a search cut by a bound MUST be reported, and the run MUST exit non-zero unless the check file allows that item by name (`allowSkip("record")`) (spec 002 FR13).
 - **FR10 — Reports.** A failure MUST print: the property, the trace as steps in TypeScript source terms (the action or event, its arguments, the source location, the state change as a diff, the effects with their causes), and the choice stream file that replays it (spec 014 FR7). A pass MUST print what was covered (FR7, FR9) and, when a proof was produced, the theorem name and the assumptions it takes (spec 005 FR4). `--json` MUST give the same content in a documented schema for agents. Exit codes: 0 pass, 1 usage, 10 property violated, 11 built-in property violated, 12 skipped without allowance, 13 search cut by a bound without allowance, 20 proof failed, 30 internal error.
 - **FR11 — The worked examples.** The repository MUST keep these examples with their expected results as tests: tla-ts's counter, the deposit race (both versions), the round-to-even case, the deposit with `NaN`, the queue at lengths 5, 6 and 7 (the counts tla-ts and the December 2026 prototype printed: 4, 11 and 11 distinct states; 19,608, 137,257 and 960,800 distinct states for the queues), and the north-star property on a vanilla page and on a React component (spec 053 FR6).
+- **FR12 — Project configuration.** A project MAY have a `slean-ts.toml` naming its target (`web` or `node`), its bundler plugin (spec 040 FR11), its version set or single version overrides (spec 003 FR12; for example the Node release it deploys on), and default bounds. Every run MUST print the versions it used.
 
 ## The north star, as a user writes it
 
@@ -67,13 +68,14 @@ export default scenario({
 | FR9 | `TODO skip_without_allowance_fails` | unit |
 | FR10 | `TODO report_golden_files`, `TODO report_json_schema` | unit |
 | FR11 | `TODO worked_examples` | integration |
+| FR12 | `TODO project_config_cases`; `TODO run_prints_versions` | unit |
 
 ## Decision log
 
-### DEC-1 — tla-ts's conventions, plus typed check files *(proposed)*
+### DEC-1 — tla-ts's conventions, plus typed check files
 
-Plain modules keep tla-ts's conventions, which work without writing anything new. Check files use a typed API instead of JSDoc tags, so properties are checked by TypeScript, autocompleted, and refactored with the code. Proposed Dec 28 2026.
+Plain modules keep tla-ts's conventions, which work without writing anything new. Check files use a typed API instead of JSDoc tags, so properties are checked by TypeScript, autocompleted, and refactored with the code. Accepted by vjeux, Dec 28 2026.
 
-### DEC-2 — Default domains include JavaScript's surprises *(proposed)*
+### DEC-2 — Default domains include JavaScript's surprises
 
-Defaulting `number` to small integers hides the bugs JavaScript is known for (`NaN` passing `amount <= 0`, precision past `2 ** 53`). The default domains include those values (FR2). Proposed Dec 28 2026.
+Defaulting `number` to small integers hides the bugs JavaScript is known for (`NaN` passing `amount <= 0`, precision past `2 ** 53`). The default domains include those values (FR2). Accepted by vjeux, Dec 28 2026.

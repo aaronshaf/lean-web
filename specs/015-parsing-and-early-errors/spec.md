@@ -42,6 +42,6 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 
 ## Decision log
 
-### DEC-1 — The semantics owns parsing; external parsers only send certificates *(proposed)*
+### DEC-1 — The semantics owns parsing; external parsers only send certificates
 
-A fast Rust parser (oxc or similar) would be quicker to build, but its parse would then be trusted for every program. Owning parsing in Lean keeps the trusted base fixed (spec 005 FR1); certificates recover most of the speed, since checking a tree is linear while finding one is not. ecma-formal parses in Lean with a checked kernel and a memoized search, which shows the approach works on the full grammar. Proposed Dec 28 2026.
+A fast Rust parser (oxc or similar) would be quicker to build, but its parse would then be trusted for every program. Owning parsing in Lean keeps the trusted base fixed (spec 005 FR1); certificates recover most of the speed, since checking a tree is linear while finding one is not. ecma-formal parses in Lean with a checked kernel and a memoized search, which shows the approach works on the full grammar. Accepted by vjeux, Dec 28 2026.

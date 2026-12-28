@@ -9,7 +9,7 @@ Your code, React and the browser or Node APIs it calls run on a formal semantics
 
 The example this project is built around: *after a click on this button, nothing makes a network request because of that click*, for a React app, for every state it can reach.
 
-**Status: plan only.** Nothing is implemented yet. The [specs](specs/README.md) lay out every piece, its requirements and how it is tested, so that many agents can build it in parallel. Start with [spec 001](specs/001-architecture/spec.md) and [spec 006](specs/006-milestones-and-lanes/spec.md).
+**Status: being built; nothing runs yet.** Work started on Dec 28 2026 with milestone M1, the walking skeleton ([spec 006](specs/006-milestones-and-lanes/spec.md)). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006.
 
 ## How it fits together
 
@@ -31,6 +31,7 @@ your TypeScript ──► front end (Rust): type stripping, module graph, types,
 - **L0** is the semantics. Everything else is a faster way to run it, and each layer comes with a theorem that it behaves like L0. A layer without its theorem never runs.
 - Everything outside the program is an explicit **choice**: which task runs next, when a timer fires, what the network answers, what the user clicks, what `Date.now()` and `Math.random()` return. A run is its starting state plus its choices, so every counterexample can be replayed.
 - Every host **effect** (a request, a storage write, a navigation, output) is logged with the **cause** that led to it, so "because of the click" is something the semantics can state.
+- Every upstream (ECMA-262, the web standards, Node, React, TypeScript, the bundler) is a **version** chosen by a version set. Each defaults to its latest published version; other versions are added beside it as data and swapped by name.
 
 ## The specs
 

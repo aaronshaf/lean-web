@@ -21,8 +21,8 @@ A result of slean-typescript is only worth what it rests on. This spec lists eve
   2. the transcription of ECMA-262 (spec 010) and of the WHATWG standards (spec 020), each checked to print back to its standard's text (spec 010 FR3) and tested by the suites (spec 004);
   3. the parts of the environments with no formal standard (Node, spec 021 FR1; implementation-defined choices fixed by a profile, spec 012 FR8), tested against the pinned engines;
   4. the TypeScript front end's type stripping (spec 040 FR3), which is outside the semantics: a theorem is about the JavaScript the front end produced, and that JavaScript is tested to equal the official TypeScript emit;
-  5. the assumptions the theorem lists as hypotheses (FR4);
-  6. the external Lean libraries in `lake-manifest.json` that proof libraries use (spec 003 FR4).
+  5. the assumptions the theorem lists as hypotheses (FR4).
+  No Lean package is trusted: there are none (spec 003 FR4).
   Results of the runner and the checker (not theorems) additionally rest on Lean's compiler and on hardware floating point (FR5).
 - **FR2 — Axioms.** `cargo xtask axioms` MUST print the axioms of every theorem in the repository and MUST fail when any depends on something other than `propext`, `Quot.sound` and `Classical.choice`: no `sorryAx`, no `Lean.ofReduceBool` (that is, no `native_decide`), no `axiom` declared in the repository.
 - **FR3 — Replay.** Every module MUST be replayed by Lean's `leanchecker` in the cycle (spec 004 FR10), and a module it rejects is red, whatever `lake build` said.
@@ -49,10 +49,10 @@ A result of slean-typescript is only worth what it rests on. This spec lists eve
 
 ## Decision log
 
-### DEC-1 — No `native_decide` *(proposed)*
+### DEC-1 — No `native_decide`
 
-`native_decide` trusts the compiler and every `implemented_by` in its way; a result obtained that way is a run, not a proof. Large finite checks that should become theorems use certificates the kernel checks (spec 050 FR10). This is the rule slean follows too. Proposed Dec 28 2026.
+`native_decide` trusts the compiler and every `implemented_by` in its way; a result obtained that way is a run, not a proof. Large finite checks that should become theorems use certificates the kernel checks (spec 050 FR10). This is the rule slean follows too. Accepted by vjeux, Dec 28 2026.
 
-### DEC-2 — Assumptions as hypotheses, not axioms *(proposed)*
+### DEC-2 — Assumptions as hypotheses, not axioms
 
-An `axiom` enters every theorem that touches it, invisibly; a hypothesis appears in the statement of each theorem that uses it. Proposed Dec 28 2026.
+An `axiom` enters every theorem that touches it, invisibly; a hypothesis appears in the statement of each theorem that uses it. Accepted by vjeux, Dec 28 2026.

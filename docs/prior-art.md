@@ -1,6 +1,6 @@
 # Prior art
 
-Projects this plan learned from, what each does, and what slean-typescript takes from it. Designs and public results are cited; code is not copied from any project whose license does not allow it (spec 001 DEC-6).
+Projects this plan learned from, what each does, and what slean-typescript takes from it. Designs and public results are cited; no code is copied from them (spec 001 DEC-6), and none of them is a dependency (spec 003 DEC-4).
 
 ## Checking TypeScript and JavaScript
 
@@ -10,7 +10,7 @@ Projects this plan learned from, what each does, and what slean-typescript takes
 
 ## JavaScript semantics
 
-- **[ecma-formal](https://github.com/drcarney66/ecma-formal)** (2026). ECMA-262 formalized in Lean: the spec as data in an ECMA SpecTec notation, checked against `spec.html`; a step machine generic in a model with laws; a concrete engine with binary64 numbers, UTF-16 strings and a parser, proved to implement the spec's machine; proved shortcuts; a spec-step debugger; about 99% of the test262 tests it runs passing, with no wrong answers recorded. No license file as of December 2026. *Taken:* the design of specs 010, 011 and 015 (spec 001 DEC-5).
+- **[ecma-formal](https://github.com/drcarney66/ecma-formal)** (2026). ECMA-262 formalized in Lean: the spec as data in an ECMA SpecTec notation, checked against `spec.html`; a step machine generic in a model with laws; a concrete engine with binary64 numbers, UTF-16 strings and a parser, proved to implement the spec's machine; proved shortcuts; a spec-step debugger; about 99% of the test262 tests it runs passing, with no wrong answers recorded. *Taken:* the design of specs 010, 011 and 015 (spec 001 DEC-5). Its code is not reused and its author is not contacted (spec 001 DEC-6).
 - **[ESMeta](https://github.com/es-meta/esmeta)**. Extracts a mechanized specification from ECMA-262 into an executable intermediate language; interpreter, conformance test synthesis, type analysis. *Taken:* as an independent oracle and an idea source for spec-coverage-guided test generation (spec 004 FR6, spec 010 DEC-2).
 - **JSCert** (Coq) and **KJS** (K framework): earlier mechanized semantics of ECMAScript 5; evidence that full semantics are feasible and costly when hand-written.
 
@@ -22,7 +22,7 @@ Projects this plan learned from, what each does, and what slean-typescript takes
 ## Lean infrastructure
 
 - **[Veil](https://github.com/verse-lab/veil)**: transition systems in Lean with explicit-state model checking, temporal checking, SMT-backed invariant checks and proofs. *Taken:* ideas for the checker and liveness (spec 050).
-- **[iris-lean](https://github.com/leanprover-community/iris-lean)**: the Iris separation logic in Lean. *Candidate* for the heap logic (spec 051 FR3).
-- **[FloatLib](https://github.com/lean-dojo/FloatLib)**: verified floating point arithmetic in Lean. *Candidate* for the exact binary64 model (spec 012 DEC-1).
+- **[iris-lean](https://github.com/leanprover-community/iris-lean)**: the Iris separation logic in Lean. *Taken:* design ideas for the heap logic (spec 051 FR3).
+- **[FloatLib](https://github.com/lean-dojo/FloatLib)**: verified floating point arithmetic in Lean. *Taken:* design ideas for the exact binary64 model (spec 012 DEC-1).
 - Lean's own `mvcgen`, `grind`, `omega` and `bv_decide`: automation for the program logic (spec 051 FR6).
 - The Sail-to-Lean backend for instruction set specifications and **Talos** (a WebAssembly interpreter in Lean for proofs): precedents for large executable semantics in Lean generated from or checked against specifications.

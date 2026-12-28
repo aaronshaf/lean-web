@@ -50,6 +50,6 @@ Explore the runs of a program in its scenario: every choice the scenario allows,
 
 ## Decision log
 
-### DEC-1 — The checker is Lean code *(proposed)*
+### DEC-1 — The checker is Lean code
 
-Writing the checker in Lean lets its soundness be a theorem (FR2) and keeps it on the same definitions as proofs. The December 2026 prototype's breadth-first checker, compiled by Lean, reproduced tla-ts's state counts and explored 960,800 states in 2.44 s against tla-ts's 20.35 s on the same machine, on one model, which suggests speed will come from the semantics' layers rather than from the search loop. Proposed Dec 28 2026.
+Writing the checker in Lean lets its soundness be a theorem (FR2) and keeps it on the same definitions as proofs. The December 2026 prototype's breadth-first checker, compiled by Lean, reproduced tla-ts's state counts and explored 960,800 states in 2.44 s against tla-ts's 20.35 s on the same machine, on one model, which suggests speed will come from the semantics' layers rather than from the search loop. Accepted by vjeux, Dec 28 2026.

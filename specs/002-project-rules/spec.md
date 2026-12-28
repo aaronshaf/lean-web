@@ -15,7 +15,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 - **FR1 — Correctness above all.** *(review)* A change that makes the semantics answer differently from its reference (ECMA-262 with the pinned profile, the WHATWG standards, the pinned Node release) MUST NOT land, unless the difference is approved by vjeux and listed in [DIFFERENCES.md](../../DIFFERENCES.md) in the same commit. A wrong answer is never traded for speed or coverage.
 - **FR2 — Lean for the semantics, Rust for tools.** *(review)* The semantics, layers, checker and proofs MUST be Lean. Every tool outside them MUST be Rust and run through `cargo xtask`. There MUST NOT be shell or Python script files; a shell line in documentation types one command.
 - **FR3 — Every speed-up lands with its proof.** *(review)* A faster layer, data structure, shortcut or reduction MUST land with a Lean theorem that it gives the same observations as what it replaces, for every input it accepts, and the commit message MUST name the theorem. What cannot be proved stays out, however fast it is. A heuristic that only chooses between ways that are each proved right needs numbers, not a proof.
-- **FR4 — No dual paths, no dead code.** *(review)* A new path replaces the old one in the same change that turns it on, everywhere; there MUST NOT be a switch that keeps both. L0 is the exception by design (spec 001 FR1): it is the reference, not an alternative path. Parked experiments, unused options and permanent A/B toggles MUST be deleted.
+- **FR4 — No dual paths, no dead code.** *(review)* A new path replaces the old one in the same change that turns it on, everywhere; there MUST NOT be a switch that keeps both. L0 is the exception by design (spec 001 FR1): it is the reference, not an alternative path. Versions of an upstream kept side by side (spec 003 FR12) are not dual paths either: each is its own reference. Parked experiments, unused options and permanent A/B toggles MUST be deleted.
 - **FR5 — Fix the shared piece.** *(review)* When a shared definition, lemma, data structure or tool is slow or wrong, it MUST be fixed in place so every user benefits. A parallel "fast" twin or a local workaround MUST NOT be added.
 - **FR6 — One answer to each question.** *(review)* An algorithm MUST be written once; a question asked in several places (where is this module, is this the same state, what is this object's shape) MUST be answered by one function that the others call.
 - **FR7 — Every bug is a sweep.** A commit that fixes a bug MUST carry a `Sweep:` line naming the sibling places audited and what was fixed, or that none exist, and MUST add a test cited from a spec. `cargo xtask pre-push` refuses a fix without it.
@@ -23,7 +23,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 - **FR9 — Nothing internal in the repository.** *(review)* The repository MUST NOT contain secrets, hostnames, internal links, internal tool names or personal paths, in files or commit messages. `cargo xtask pre-push` checks added lines against a list kept outside the repository (spec 003 FR9).
 - **FR10 — Checks before landing take under five minutes.** Everything a landing waits for MUST finish in under five minutes of wall time, all together, for every change. Full suites run on `main` all the time (spec 004 FR10); what they find is reverted at once and repaired beside.
 - **FR11 — Read by someone else.** *(review)* A change lands only after another contributor has read it. The commit says who read it, what ran on exactly that commit, and what did not.
-- **FR12 — Claims need evidence.** *(review)* A conformance claim names the suite, its pinned commit and the counts. A speed claim gives before and after numbers from the same machine, end to end, with the losing cases shown.
+- **FR12 — Claims need evidence.** *(review)* A conformance claim names the suite, its version set and the counts. A speed claim gives before and after numbers from the same machine, end to end, with the losing cases shown.
 - **FR13 — Nothing silently dropped.** A run, a check or a build that could not do part of its work MUST say so and MUST NOT report success: a skipped test counts as not passed, a skipped action makes a model check fail unless the harness allows it by name (spec 041 FR9), a timeout is its own status.
 - **FR14 — Specs first.** *(review)* Work starts from the spec that covers it. A contributor who finds no spec, or a spec that is wrong, asks vjeux in one line before widening scope. Decisions are recorded as [specs/README.md](../README.md) says.
 - **FR15 — Small commits, one concern each.** *(review)* Commits are small and frequent, rebased on the latest `main`, each about one concern, with a message that names the spec requirements it touches (`spec 013 FR4`).
@@ -52,10 +52,10 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 
 ## Decision log
 
-### DEC-1 — slean's rules, adapted *(proposed)*
+### DEC-1 — slean's rules, adapted
 
-The project follows the rules vjeux set for slean (correctness first, proofs for optimizations, no dual paths, Rust-only tooling, checks under five minutes, decisions recorded in specs), adapted where slean's are about stock Lean: here the references are ECMA-262, the WHATWG standards and Node. Proposed Dec 28 2026.
+The project follows the rules vjeux set for slean (correctness first, proofs for optimizations, no dual paths, Rust-only tooling, checks under five minutes, decisions recorded in specs), adapted where slean's are about stock Lean: here the references are ECMA-262, the WHATWG standards and Node. Accepted by vjeux, Dec 28 2026.
 
-### DEC-2 — Wrong answers block, timeouts are tracked *(proposed)*
+### DEC-2 — Wrong answers block, timeouts are tracked
 
-A wrong answer on a conformance test is a release blocker and a bug to sweep. A timeout is not a wrong answer: it is counted and tracked as a speed problem (spec 004 FR4). This keeps speed work from hiding correctness work and the other way round. Proposed Dec 28 2026.
+A wrong answer on a conformance test is a release blocker and a bug to sweep. A timeout is not a wrong answer: it is counted and tracked as a speed problem (spec 004 FR4). This keeps speed work from hiding correctness work and the other way round. Accepted by vjeux, Dec 28 2026.

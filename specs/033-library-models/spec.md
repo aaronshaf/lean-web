@@ -20,7 +20,7 @@ Running a large library's internals step by step (React's reconciler and schedul
 - **FR2 — Over-approximation, proved or assumed.** Each model MUST come with `theorem Models.<Lib>.overApproximates` or, until it is proved, the named hypothesis `Models.<Lib>.Refines` (spec 005 FR4) that every theorem using the model takes. `cargo xtask assumptions` lists which theorems depend on it.
 - **FR3 — Counterexamples are replayed on the real library.** A trace found with a model MUST be replayed with the real library on L0 (spec 005 FR7); if the replay does not break the property, the trace is reported as a model-only behavior (a sign the model is too loose), not as a bug in the user's code.
 - **FR4 — Differential testing of models.** `cargo xtask differential react-model` MUST generate programs in the fragment (component trees, hooks, event sequences) and check that each observation of the real library on the semantics is reachable by the model (a search over the model's choices), and report observations of the model the real library never produced as looseness.
-- **FR5 — Models are versioned with their library.** *(review)* A model MUST name the library version it models, pinned in `external.toml`, and MUST be revalidated (FR4) when the pin moves.
+- **FR5 — Models are versioned with their library.** *(review)* A model MUST name the library releases it covers and MUST be revalidated (FR4) for every version set that uses it (spec 003 FR12); behavior that differs between releases goes into the library's release record (spec 053 FR7), not into a forked model.
 
 ## Verification plan
 
@@ -34,6 +34,6 @@ Running a large library's internals step by step (React's reconciler and schedul
 
 ## Decision log
 
-### DEC-1 — Over-approximation, with replay *(proposed)*
+### DEC-1 — Over-approximation, with replay
 
-A model that over-approximates keeps proofs sound and may produce counterexamples the real library cannot; replaying every counterexample on the real library (FR3) keeps reports precise. An exact model would be simpler to explain but much harder to keep true across library versions. Proposed Dec 28 2026.
+A model that over-approximates keeps proofs sound and may produce counterexamples the real library cannot; replaying every counterexample on the real library (FR3) keeps reports precise. An exact model would be simpler to explain but much harder to keep true across library versions. Accepted by vjeux, Dec 28 2026.

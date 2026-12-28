@@ -2,7 +2,7 @@
 
 A spec records a contract slean-typescript keeps, and the tests that hold it to that contract. It is how a requirement survives refactors, rewrites and new contributors: if a change breaks a requirement, a test cited by the spec fails, and the change does not land.
 
-Each spec has numbered requirements (in RFC 2119 terms), a verification plan naming the tests that hold them, and a decision log. Today every spec is a **Draft**: nothing is implemented, and the Verification cells say what test or check is to be built (`TODO …`).
+Each spec has numbered requirements (in RFC 2119 terms), a verification plan naming the tests that hold them, and a decision log. Specs start as **Drafts** whose Verification cells say what test or check is to be built (`TODO …`), and become Active as those tests exist.
 
 ## Layout
 
@@ -66,7 +66,7 @@ Then these sections, in this order:
 2. **Terms** (optional): words the requirements use in a precise sense.
 3. **Requirements**: one bullet per requirement, `- **FR<n> — <title>.** <text>`, using the RFC 2119 keywords (MUST, MUST NOT, SHOULD, MAY) in capitals. Each requirement is one testable promise. A requirement checked by reading is marked *(review)*.
 4. **Verification plan**: a table, `| Req | Verification | Level |`, with one row per requirement.
-5. **Decision log**: `### DEC-<n> — <title>`, each giving the decision, why, the alternatives rejected, and the date. A decision vjeux made quotes his words; a decision the plan proposes says *(proposed)* until vjeux agrees.
+5. **Decision log**: `### DEC-<n> — <title>`, each giving the decision, why, the alternatives rejected, and the date. A decision vjeux made or accepted says so, quoting him where he wrote it (he accepted the plan's first proposed decisions on Dec 28 2026: "okay that looks good"). A design decision the coordinator made says "Coordinator's decision": vjeux delegated design (Dec 28 2026: "you design the plan, why do you ask me!?"), and he can change any decision.
 6. **Open questions** (optional): `- **OQ<n> — <question>.**`
 
 ## Verification entries

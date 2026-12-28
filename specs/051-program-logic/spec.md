@@ -19,7 +19,7 @@ Proofs about programs need more than the semantics: one line of JavaScript is ma
 
 - **FR1 — Derived rules are theorems.** Every rule the logic uses MUST be a Lean theorem about `Machine.Step` (or about L1 through `Compiled.agree`); no rule is an axiom or a hypothesis (spec 005 FR2, FR4).
 - **FR2 — Rules per construct.** There MUST be derived rules for: expressions (literals, identifiers, member access, calls, `new`, operators with their coercions), statements (declarations, assignment, control flow, `try`/`catch`/`finally`, loops with invariants), functions and closures, classes, iterators and `for…of`, generators and async functions (as state machines with their suspension points), promises (reactions as jobs), modules; each with the side conditions under which it applies ("plain data": no proxies, getters or setters on the path, no prototype pollution) stated as heap assertions.
-- **FR3 — A heap logic.** The logic MUST include a separation logic over the store, with points-to assertions for objects and their properties, a frame rule, and invariants over shared objects; iris-lean is the candidate to build on (spec 003 FR4) if its license and fit allow, otherwise a smaller logic in `lean/Logic/Heap/`.
+- **FR3 — A heap logic.** The logic MUST include a separation logic over the store, with points-to assertions for objects and their properties, a frame rule, and invariants over shared objects, written in `lean/Logic/Heap/` on Lean's own library (spec 003 DEC-4); Iris's design MAY guide it.
 - **FR4 — Specifications of built-ins.** Built-ins that programs commonly call (`Array.prototype` methods, `Object.keys`/`entries`/`assign`, `Map` and `Set`, `JSON`, `Promise` combinators, string methods) MUST have specifications proved against their transcribed algorithms, so user proofs use the specification and not the algorithm.
 - **FR5 — Specifications of environment APIs.** The DOM, event dispatch, timers, `fetch` and Node APIs the north-star example and the worked examples use MUST have specifications in terms of the environment's state, effects and causes (spec 014), proved against their transcribed algorithms.
 - **FR6 — Tactics.** The logic MUST provide tactics that symbolically execute code with the derived rules (`js_step`, `js_run`), discharge side conditions with `simp`, `omega`, `grind`, `bv_decide` and the binary64 lemma library (spec 012 FR2), and leave the user readable goals named after source positions.
@@ -59,10 +59,10 @@ Proofs about programs need more than the semantics: one line of JavaScript is ma
 
 ## Decision log
 
-### DEC-1 — Derived rules over the spec machine *(proposed)*
+### DEC-1 — Derived rules over the spec machine
 
-The logic is derived from the semantics rather than defining its own meaning for JavaScript, so a proof in the logic is a proof about the semantics, and the logic grows rule by rule as programs need it. A separate verification language with its own semantics (the approach of LemmaScript or TScert's calculus) was rejected for the core, though their ideas (contracts, footprints, effect annotations) are welcome on top. Proposed Dec 28 2026.
+The logic is derived from the semantics rather than defining its own meaning for JavaScript, so a proof in the logic is a proof about the semantics, and the logic grows rule by rule as programs need it. A separate verification language with its own semantics (the approach of LemmaScript or TScert's calculus) was rejected for the core, though their ideas (contracts, footprints, effect annotations) are welcome on top. Accepted by vjeux, Dec 28 2026.
 
-## Open questions
+### DEC-2 — Properties over two runs come second
 
-- **OQ1 — Properties over two runs.** Some properties compare runs ("the click changes nothing the server sees", noninterference). Add a relational shape after the cause-based one (spec 014 DEC-1)?
+Some properties compare two runs ("the click changes nothing the server sees", noninterference). A relational shape, with product runs in the checker and relational rules in the logic, comes after the cause-based shapes of FR8 work on the north star (spec 014 DEC-1). Coordinator's decision, Dec 28 2026.

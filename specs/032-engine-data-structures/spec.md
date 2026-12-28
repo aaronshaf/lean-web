@@ -42,6 +42,6 @@ The spec's data model is built for clarity: objects as maps from keys to propert
 
 ## Decision log
 
-### DEC-1 — A second model, not a rewrite of the machine *(proposed)*
+### DEC-1 — A second model, not a rewrite of the machine
 
-Engine data structures enter as a model that meets the same laws, so the machine, L1 and L2 and every proof about them stay as they are; only `Fast.refines` is new. Proposed Dec 28 2026.
+Engine data structures enter as a model that meets the same laws, so the machine, L1 and L2 and every proof about them stay as they are; only `Fast.refines` is new. Accepted by vjeux, Dec 28 2026.

@@ -36,6 +36,6 @@ The key lemma of the north-star proof is "no code that can run because of the cl
 
 ## Decision log
 
-### DEC-1 — One proved analysis, many lemmas *(proposed)*
+### DEC-1 — One proved analysis, many lemmas
 
-Proving the analysis sound once turns the per-program part of a proof into running the analysis, which a theorem then lifts: the north-star proof for a new component costs a run, not a manual proof, whenever the analysis is precise enough. Proposed Dec 28 2026.
+Proving the analysis sound once turns the per-program part of a proof into running the analysis, which a theorem then lifts: the north-star proof for a new component costs a run, not a manual proof, whenever the analysis is precise enough. Accepted by vjeux, Dec 28 2026.

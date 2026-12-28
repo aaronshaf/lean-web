@@ -85,10 +85,10 @@ structure Host (M : Model) where
 
 ## Decision log
 
-### DEC-1 — Causes are part of the semantics *(proposed)*
+### DEC-1 — Causes are part of the semantics
 
-Engines do not track causes; the semantics does, because the properties users care about ("because of this click") are about causes, and recording them in the model costs nothing at runtime in a real engine. The alternative, comparing a run with the click and a run without it (a property over two runs), is harder to state, check and prove, and is kept for later as an extra property shape (spec 051 OQ1). Proposed Dec 28 2026.
+Engines do not track causes; the semantics does, because the properties users care about ("because of this click") are about causes, and recording them in the model costs nothing at runtime in a real engine. The alternative, comparing a run with the click and a run without it (a property over two runs), is harder to state, check and prove, and is kept for later as an extra property shape (spec 051 DEC-2). Accepted by vjeux, Dec 28 2026.
 
-### DEC-2 — One choice type for every environment *(proposed)*
+### DEC-2 — One choice type for every environment
 
-A single `Choice` type keeps the checker, replay and trace printing environment-independent. Proposed Dec 28 2026.
+A single `Choice` type keeps the checker, replay and trace printing environment-independent. Accepted by vjeux, Dec 28 2026.

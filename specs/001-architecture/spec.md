@@ -27,6 +27,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 - **Property**: a rule about runs: an invariant over states, a rule about effects and causes, a temporal rule, an equivalence between two functions (spec 041, 051).
 - **Trace**: a counterexample: a choice stream that breaks a property, shown as steps in the user's source (spec 041, 050).
 - **Certificate**: data from a finished search that the kernel checks to turn a pass into a theorem (spec 050).
+- **Version set**: one version of each upstream input: the ECMA-262 edition, the version of each web standard, the Node, React, TypeScript and bundler releases, the Unicode and time zone database versions. `latest`, the default, takes the latest published version of each (spec 003 FR7, FR12).
 
 ## The layers
 
@@ -69,15 +70,16 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 - **FR5 — Total and executable.** Every definition a theorem mentions MUST be total: no `partial`, no `unsafe`, divergence represented as runs that do not finish within their step budget. The same definitions MUST compile to native code for the runner and the checker.
 - **FR6 — Checking and proving share definitions.** The model checker MUST explore runs of the same machine that proofs quantify over (spec 050 FR1). A counterexample MUST be a choice stream that replays on L0 (spec 050 FR8).
 - **FR7 — The layers and their theorems.** Each layer MUST state its simulation theorem in Lean before it runs anything: L1 `Compiled.agree` (spec 030 FR3), L2 `Closure.sound` (spec 031 FR4), L3 `Fast.refines` (spec 032 FR2), L4 `Model.overApproximates` or an explicit hypothesis (spec 033 FR2). Their composition `Engine.sound` MUST state that a run of the fastest enabled stack is a run of L0 with the same observation.
-- **FR8 — The input.** The Lean side MUST take as input: for each module, its source text after type stripping (spec 040 FR3), its specifier and resolved dependencies (the module graph), the TypeScript type table (spec 040 FR5), source maps (spec 040 FR8), and the harness (spec 041). Parsing MUST happen on the Lean side by the semantics (spec 015); a parse tree from the front end MAY be passed only as a hint that Lean checks (spec 015 FR6).
+- **FR8 — The input.** The Lean side MUST take as input: for each module, its source text after type stripping (spec 040 FR3), its specifier and resolved dependencies (the module graph), the TypeScript type table (spec 040 FR5), source maps (spec 040 FR8), the harness (spec 041), and the version set (FR12). Parsing MUST happen on the Lean side by the semantics (spec 015); a parse tree from the front end MAY be passed only as a hint that Lean checks (spec 015 FR6).
 - **FR9 — Nothing per program is trusted.** No per-program artifact (a parse tree, a translation, a compiled closure, a model) MAY be trusted: it MUST be checked by Lean or covered by a theorem. The trusted base is fixed and listed in spec 005.
 - **FR10 — Scope order.** Work MUST follow this order of scope unless vjeux changes it:
-  1. ECMA-262 at the pinned commit (spec 010), without ECMA-402 (Intl).
+  1. ECMA-262's latest published edition (spec 010), without ECMA-402 (Intl).
   2. The web platform subset that React DOM and typical app code use (spec 020, phase 1), and the Node subset needed to run module code and test suites (spec 021, phase 1).
   3. The front end for TypeScript projects (spec 040) and the property surface (spec 041).
   4. Model checking (spec 050), then proofs (spec 051, 052, 053).
   5. Speed layers (spec 030–033), each with its theorem.
 - **FR11 — Composition is a theorem, not a convention.** The statement users rely on ("this property holds of my program") MUST be a Lean theorem about L0 runs of the program's input, whatever layers produced the evidence.
+- **FR12 — Versions are parameters (DEC-7).** The semantics MUST be parameterized by the version set: the machine takes the edition's program data, the environments take their standards' versions and their release records, the library models name the releases they cover. Every run, check and proof MUST name its version set; a theorem is stated for that version set, or for every version set when its proof does not depend on the version. Swapping a version MUST NOT change code outside that version's own data and records (spec 003 FR13).
 
 ## Verification plan
 
@@ -94,6 +96,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 | FR9 | `review: spec 005 trusted-base list matches the code` | review |
 | FR10 | `review: milestone order in spec 006` | review |
 | FR11 | `TODO theorem shapes in spec 051 state properties of L0 runs` | proof |
+| FR12 | `TODO xtask versions --check` (every listed version set builds and runs its suites, spec 003 FR13) | integration |
 
 ## Decision log
 
@@ -105,24 +108,22 @@ vjeux, Dec 28 2026: "Okay, I want this. Can you create a project called slean-ty
 
 vjeux, Dec 28 2026: "if I want to ensure that nothing makes a network request after a react click handler, would that be possible to check?" and "if I have the entire js modeled as lean, and then run react + my code through it, wouldn't that be enough?" The answer that shaped this spec: running the program on a JavaScript semantics is not enough by itself, because requests also come from the DOM (`img.src`, `<link rel=prefetch>`, form submission, navigation), from the event loop and from host APIs that ECMA-262 does not define. Hence environments behind a host interface (spec 014, 020, 021), effects with causes (FR4), and choices for everything outside the program (FR2).
 
-### DEC-3 — Lean for the semantics and proofs, Rust for tools *(proposed)*
+### DEC-3 — Lean for the semantics and proofs, Rust for tools
 
-The semantics, the layers, the checker and the proofs are Lean: one language in which the definitions run and are proved about. Tools that are not part of the semantics (the TypeScript front end, the transcription tools, the conformance runners, `cargo xtask`) are Rust, as in slean. No shell or Python scripts (spec 002 FR2). Proposed Dec 28 2026.
+The semantics, the layers, the checker and the proofs are Lean: one language in which the definitions run and are proved about. Tools that are not part of the semantics (the TypeScript front end, the transcription tools, the conformance runners, `cargo xtask`) are Rust, as in slean. No shell or Python scripts (spec 002 FR2). Accepted by vjeux, Dec 28 2026.
 
-### DEC-4 — One semantics, with model checking and proofs on top *(proposed)*
+### DEC-4 — One semantics, with model checking and proofs on top
 
-A prototype in December 2026 compared tla-ts (TypeScript checked through TLA+) with a Lean version. tla-ts uses two meanings of a program: its model checker runs JavaScript doubles, while its prover reads `number` as unbounded integers. A prover that reads `number` as integers accepts claims that are false in JavaScript: `x + 1 > x` after adding `2 ** 53`, and `balance >= 0` after `deposit(NaN)` gets past `if (amount <= 0) return`. In Lean the definitions that run are the definitions that are proved about, so the two cannot disagree. The prototype reproduced tla-ts's traces and state counts on its own examples, turned counterexamples and finished searches over finite types into kernel-checked theorems, and proved an interpreter equal to a direct translation for every state. Model checking stays: it finds wrong rules and wrong code quickly with a trace, tests candidate invariants before proofs, shows that properties are not vacuous, and exercises the semantics. Proofs give "never". Proposed Dec 28 2026.
+A prototype in December 2026 compared tla-ts (TypeScript checked through TLA+) with a Lean version. tla-ts uses two meanings of a program: its model checker runs JavaScript doubles, while its prover reads `number` as unbounded integers. A prover that reads `number` as integers accepts claims that are false in JavaScript: `x + 1 > x` after adding `2 ** 53`, and `balance >= 0` after `deposit(NaN)` gets past `if (amount <= 0) return`. In Lean the definitions that run are the definitions that are proved about, so the two cannot disagree. The prototype reproduced tla-ts's traces and state counts on its own examples, turned counterexamples and finished searches over finite types into kernel-checked theorems, and proved an interpreter equal to a direct translation for every state. Model checking stays: it finds wrong rules and wrong code quickly with a trace, tests candidate invariants before proofs, shows that properties are not vacuous, and exercises the semantics. Proofs give "never". Accepted by vjeux, Dec 28 2026.
 
-### DEC-5 — ECMA-262 as data, checked against the spec text *(proposed)*
+### DEC-5 — ECMA-262 as data, checked against the spec text
 
-The JavaScript semantics is ECMA-262 transcribed as data, checked to print back to the specification's own text, and compiled to a machine (spec 010, 011). This follows the design of ecma-formal (a public Lean formalization of ECMA-262), which reaches about 99% of the test262 tests it runs with no wrong answers recorded. A hand-written interpreter (the approach of tla-ts's `JS.tla`) was rejected: it drifts from the spec, and nothing ties a line of it to a line of the standard. Proposed Dec 28 2026.
+The JavaScript semantics is ECMA-262 transcribed as data, checked to print back to the specification's own text, and compiled to a machine (spec 010, 011). This follows the design of ecma-formal (a public Lean formalization of ECMA-262), which reaches about 99% of the test262 tests it runs with no wrong answers recorded. A hand-written interpreter (the approach of tla-ts's `JS.tla`) was rejected: it drifts from the spec, and nothing ties a line of it to a line of the standard. Accepted by vjeux, Dec 28 2026.
 
-### DEC-6 — Written from the standards, not ported *(proposed)*
+### DEC-6 — Written from the standards; ecma-formal's code is not reused
 
-The semantics is written from ECMA-262, the WHATWG standards and Node's documentation and behavior. No code is copied or ported from tla-ts (its license restricts some uses) or ecma-formal (no license file as of December 2026) unless their authors license it for this project; their designs and public results may be cited. Proposed Dec 28 2026.
+vjeux, Dec 28 2026: "ecma-formal, let's not reuse their code so no need to contact them." The semantics is written from ECMA-262, the WHATWG standards and Node's documentation and behavior. No code from ecma-formal is copied, ported or adapted, and its author is not contacted; its design and public results may be cited ([docs/prior-art.md](../../docs/prior-art.md)). tla-ts's code is not reused either: its license asks for written permission for some uses.
 
-## Open questions
+### DEC-7 — The latest published versions, swappable
 
-- **OQ1 — ecma-formal.** Ask its author for a license, to build on its transcription and engine rather than rebuild that shape? Contacting anyone needs vjeux's word (spec 002 FR8).
-- **OQ2 — Lean version.** Pin the newest Lean that slean supports (v4.37.x today), and move with slean (spec 003 FR3)?
-- **OQ3 — Mathlib.** Keep L0–L3 free of Mathlib (faster builds, no version lock), and allow it only in proof libraries that need it (spec 003 FR4)?
+vjeux, Dec 28 2026: "pins: let's use the latest published version for each. Can we make it modular so that different versions can be swapped easily?" Every upstream input defaults to its latest published version, Lean included (spec 003 FR3, FR7), and versions are parameters of the semantics (FR12, spec 003 FR12–FR13): another ECMA-262 edition, version of a web standard, or Node, React, TypeScript or bundler release is added beside the others as data and chosen by a version set.

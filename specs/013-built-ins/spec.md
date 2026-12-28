@@ -24,11 +24,11 @@ ECMA-262's standard library (clauses 19 to 28 and Annex B's additions), transcri
   5. **Keyed collections and memory**: `Map`, `Set`, `WeakMap`, `WeakSet`, `WeakRef`, `FinalizationRegistry` (`built-ins/{Map,Set,WeakMap,WeakSet,WeakRef,FinalizationRegistry,MapIteratorPrototype,SetIteratorPrototype}`).
   6. **Control abstraction**: iterators and iterator helpers, generators, async generators, `Promise`, async functions, `AsyncFromSyncIteratorPrototype` (`built-ins/{Iterator,GeneratorPrototype,GeneratorFunction,AsyncGeneratorPrototype,AsyncGeneratorFunction,AsyncFunction,Promise,AsyncFromSyncIteratorPrototype,AsyncIteratorPrototype}`).
   7. **Reflection and data**: `Reflect`, `Proxy`, `JSON`, `globalThis` (`built-ins/{Reflect,Proxy,JSON,global}`).
-  8. **Newer clauses at the pin**: whatever the pinned spec adds (for example `Temporal`, explicit resource management with `DisposableStack`), each as its own group when it is in the pinned spec (spec 010 FR10).
-- **FR3 — Annex B.** Annex B's built-ins (`escape`, `unescape`, `String.prototype.substr` and the HTML methods, `Date.prototype.getYear`/`setYear`/`toGMTString`, `RegExp.prototype.compile`, legacy RegExp features where in the pinned spec, `__proto__`, `__defineGetter__` and friends) MUST be transcribed and on in the web and Node profiles (spec 012 FR9), tested by `test262/annexB`.
-- **FR4 — RegExp patterns follow the spec's matcher semantics.** RegExp matching MUST be the spec's pattern semantics (§22.2.2: matchers and continuations), including backtracking, captures, lookbehind, named groups, modifiers where pinned, and the `u` and `v` flags. Its slowness on hard patterns is tracked as timeouts (spec 004 FR4), and fixed only by a compiled matcher with a theorem (spec 030 FR5), never by a hand-written matcher in L0.
+  8. **Newer clauses**: whatever an edition adds (for example `Temporal`, explicit resource management with `DisposableStack`), each as its own group in the edition that includes it (spec 010 FR10).
+- **FR3 — Annex B.** Annex B's built-ins (`escape`, `unescape`, `String.prototype.substr` and the HTML methods, `Date.prototype.getYear`/`setYear`/`toGMTString`, `RegExp.prototype.compile`, legacy RegExp features where in the edition, `__proto__`, `__defineGetter__` and friends) MUST be transcribed and on in the web and Node profiles (spec 012 FR9), tested by `test262/annexB`.
+- **FR4 — RegExp patterns follow the spec's matcher semantics.** RegExp matching MUST be the spec's pattern semantics (§22.2.2: matchers and continuations), including backtracking, captures, lookbehind, named groups, modifiers where in the edition, and the `u` and `v` flags. Its slowness on hard patterns is tracked as timeouts (spec 004 FR4), and fixed only by a compiled matcher with a theorem (spec 030 FR5), never by a hand-written matcher in L0.
 - **FR5 — Garbage collection is a choice.** What `WeakRef.prototype.deref` returns after objects become unreachable, and when `FinalizationRegistry` callbacks are queued, MUST be decided by choices (spec 014 FR3) constrained by the spec's rules (§9.9: an object kept alive by `[[KeptAlive]]` during the current job is not collected; only unreachable objects may be collected).
-- **FR6 — Agents and Atomics.** Multiple agents (`$262.agent` in test262; workers in the web environment, spec 020 phase 3) MUST be modeled with an interleaving chosen step by step, and shared memory MUST follow the memory model's sequentially consistent part for `Atomics` operations; data races on non-atomic accesses MUST be detected and reported rather than given a single meaning, until the memory model's candidate executions (§29) are modeled.
+- **FR6 — Agents and Atomics.** Multiple agents (`$262.agent` in test262; workers in the web environment, spec 020 phase 3) MUST be modeled with an interleaving chosen step by step, and shared memory MUST follow the memory model's sequentially consistent part for `Atomics` operations; data races on non-atomic accesses MUST be detected and reported rather than given a single meaning until workers arrive in phase 3 of spec 020, when the memory model's candidate executions (§29) MUST be modeled (DEC-2).
 - **FR7 — ECMA-402 is out of scope for now.** *(review)* `Intl` and the locale-sensitive overloads it defines MUST NOT be implemented until vjeux moves it into scope (spec 001 FR10). Without it, the locale-sensitive methods behave as ECMA-262 allows (spec 012 FR8).
 
 ## Verification plan
@@ -45,10 +45,10 @@ ECMA-262's standard library (clauses 19 to 28 and Annex B's additions), transcri
 
 ## Decision log
 
-### DEC-1 — Groups follow test262's directories *(proposed)*
+### DEC-1 — Groups follow test262's directories
 
-Splitting the standard library by test262 directories gives every group its own green-or-red signal from day one and lets agents work in parallel without sharing files. Proposed Dec 28 2026.
+Splitting the standard library by test262 directories gives every group its own green-or-red signal from day one and lets agents work in parallel without sharing files. Accepted by vjeux, Dec 28 2026.
 
-## Open questions
+### DEC-2 — The memory model with workers
 
-- **OQ1 — The memory model.** Model §29's candidate executions fully (needed for programs with data races on `SharedArrayBuffer`), or keep reporting races as unsupported?
+Shared memory between agents is rare in application code and the full memory model (§29) is large, so races are detected and reported until workers arrive (phase 3 of spec 020); then the candidate executions are modeled and racy programs get every behavior the memory model allows. Coordinator's decision, Dec 28 2026.

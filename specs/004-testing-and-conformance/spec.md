@@ -18,27 +18,29 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 
 ## Requirements
 
-- **FR1 — test262.** `cargo xtask conformance test262` MUST run test262 at the pinned commit as its `INTERPRETING.md` says: strict and non-strict runs per the `flags`, modules, async tests through `$DONE`, negative tests matched on phase and error type, `includes`, and the `$262` host API (`createRealm`, `evalScript`, `detachArrayBuffer`, `gc`, `agent`) provided by the minimal test host (spec 014 FR9). Every directory MUST be run except those the skip list names with a reason (ECMA-402 `intl402/` until spec 001 FR10 moves it; features not in the pinned ECMA-262).
+- **FR1 — test262.** `cargo xtask conformance test262` MUST run test262 at the version set's commit (FR16) as its `INTERPRETING.md` says: strict and non-strict runs per the `flags`, modules, async tests through `$DONE`, negative tests matched on phase and error type, `includes`, and the `$262` host API (`createRealm`, `evalScript`, `detachArrayBuffer`, `gc`, `agent`) provided by the minimal test host (spec 014 FR9). Every directory MUST be run except those the skip list names with a reason (ECMA-402 `intl402/` until spec 001 FR10 moves it; features not in the version set's edition, by test262's `features` metadata).
 - **FR2 — WPT.** `cargo xtask conformance wpt` MUST run the testharness.js tests of the directories spec 020 puts in scope, inside the web environment, with `testharness.js` and `testharnessreport.js` provided as the suite ships them. Tests that need the WPT server MUST get their responses from a recorded server model replayed as choices (spec 014 FR3), not from a live server. Reftests, manual tests and visual tests are out of scope.
 - **FR3 — Node's tests.** `cargo xtask conformance node` MUST run the files of Node's `test/parallel`, `test/es-module` and `test/sequential` that spec 021 puts in scope, inside the Node environment, with Node's `test/common` helpers loaded as Node loads them; I/O goes through the environment's file system and network models (spec 021 FR6, FR7).
 - **FR4 — Zero wrong answers.** A `fail` or `crash` that is not in the expectations file MUST fail the run. A `timeout` MUST be reported in its own count and MUST NOT be counted as a pass or as a fail. A release MUST have no `fail` and no `crash` in test262, and none outside the expectations file in the other suites.
-- **FR5 — Expectations only shrink.** Expectations files MUST be committed; a commit that adds an entry MUST say why in its message and name the spec requirement or DIFFERENCES.md entry that explains it. A test that starts passing MUST be removed from the file in the same commit.
-- **FR6 — Differential testing against real engines.** `cargo xtask differential <target>` MUST generate programs and compare observations between the semantics and real engines at pinned versions: Node (V8) for language and Node programs; Chromium and Firefox, headless, for DOM programs. Generators:
+- **FR5 — Expectations only shrink.** Expectations files MUST be committed, one per suite and version set (`tests/expectations/<suite>/<version-set>.txt`); a commit that adds an entry MUST say why in its message and name the spec requirement or DIFFERENCES.md entry that explains it. A test that starts passing MUST be removed from the file in the same commit.
+- **FR6 — Differential testing against real engines.** `cargo xtask differential <target>` MUST generate programs and compare observations between the semantics and real engines at the version set's versions: Node (V8) for language and Node programs; Chromium and Firefox, headless, for DOM programs; WebKit (Playwright's Linux build) for DOM programs from phase 2 of spec 020 (DEC-3). Generators:
   1. JavaScript programs from the grammar, guided by which spec steps they reach (spec 010 FR8), printing values and effects;
   2. DOM programs: sequences of DOM API calls, event dispatches, timers, microtasks and fetches against a recorded server, logging DOM serializations and event order;
   3. Node programs: module graphs (CommonJS and ES modules), timers, `process.nextTick`, file system calls against a scripted file system.
   When all real engines agree and the semantics differs, it is a bug in the semantics until shown otherwise. When engines disagree, the spec decides and the case is recorded in `docs/engine-disagreements.md`.
-- **FR7 — Implementation-defined behavior in comparisons.** Comparisons MUST hold the profile's choices fixed (spec 012 FR8): the `v8` profile when comparing with Node or Chromium, the `spidermonkey` profile with Firefox. Error message text and `Error.prototype.stack` MUST NOT be compared unless the profile pins them.
+- **FR7 — Implementation-defined behavior in comparisons.** Comparisons MUST hold the profile's choices fixed (spec 012 FR8): the `v8` profile when comparing with Node or Chromium, the `spidermonkey` profile with Firefox, the `javascriptcore` profile with WebKit. Error message text and `Error.prototype.stack` MUST NOT be compared unless the profile pins them.
 - **FR8 — Layers agree.** Every suite MUST also run on the fastest enabled stack of layers (spec 001 FR7), and its results MUST equal those on L0 test by test. This is the positive control for the simulation theorems and catches a theorem that is true but about the wrong thing.
 - **FR9 — Proofs are checked twice.** `lake build` checks every proof; `cargo xtask replay` MUST also replay every module with Lean's `leanchecker` (spec 005 FR3), and `cargo xtask axioms` MUST list the axioms of every theorem (spec 005 FR2).
 - **FR10 — Three cadences.**
   1. **Landing check** (`full-check --landing`): what a change's files can affect, chosen by a committed map from paths to suites and slices, plus `spec-check`, `deps`, `axioms` of touched modules and the touched modules' proofs; under five minutes of wall time in total (spec 002 FR10).
-  2. **Cycle** (`full-check --cycle`): every suite on `main` all the time, on L0 and on the fastest stack, both Lean toolchains, `replay` of every module; a red result names the first bad commit by bisection, and that commit is reverted at once.
-  3. **Release check** (`full-check --release`): the cycle's results on the exact release commit, plus the differential targets for a fixed budget, plus the benchmarks of FR12.
+  2. **Cycle** (`full-check --cycle`): every suite on `main` all the time with the `latest` version set, and once a day with every other listed version set, on L0 and on the fastest stack, both Lean toolchains, `replay` of every module; a red result names the first bad commit by bisection, and that commit is reverted at once.
+  3. **Release check** (`full-check --release`): the cycle's results on the exact release commit for every listed version set, plus the differential targets for a fixed budget, plus the benchmarks of FR12.
 - **FR11 — Our own tests.** Every requirement in every spec MUST end up with at least one test, in `tests/<spec>/` or as a Lean theorem or `#guard`, citing the requirement in its doc comment. A bug fix MUST add a test that fails without the fix (spec 002 FR7).
 - **FR12 — Honest benchmarks.** `cargo xtask bench` MUST report end-to-end wall time and peak memory for a fixed list of scenarios (test262 in full; a React app loading and handling a click; a model check of the race examples; a model check of a React component with its scenario; a proof of the north-star property), on L0 and on the fastest stack, from the published release, with no extra flags, showing the cases that got slower.
 - **FR13 — Mutation testing of the semantics.** Each release MUST run a mutation campaign: single-step mutations of the transcription (spec 010) and of environment algorithms (spec 020, 021), each run against a fixed slice of the suites; the share of mutations no test catches is reported, and every surviving mutation in a spec area is a missing test to add.
 - **FR14 — The scoreboard.** `cargo xtask conformance --report` MUST produce per suite: counts per status, the change since the last release, and the slowest tests. `README.md` quotes only numbers from a published release.
+- **FR15 — Suites per version.** Every suite MUST run against the versions its version set names: test262 against the edition, WPT against the standards' versions, Node's tests from the Node release, React's tests from the React release, TypeScript's baselines from the TypeScript release; the scoreboard (FR14) MUST report per version set.
+- **FR16 — Suites without releases.** test262 and WPT have no releases: a version set pins each to the newest commit on the day it is made. Tests of features outside the version set's edition or standards' versions MUST be skipped through the suite's own metadata where it has it (test262's `features`), and otherwise listed in the expectations file with the reason `after <version>`.
 
 ## Verification plan
 
@@ -58,18 +60,23 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR12 | `TODO xtask bench` | integration |
 | FR13 | `TODO xtask mutate` | integration |
 | FR14 | `TODO xtask conformance --report` | integration |
+| FR15 | `TODO xtask conformance --versions <set>`, for every listed set | conformance |
+| FR16 | `TODO test262_features_skipped_by_edition`; `review: reasons in expectations files` | unit, review |
 
 ## Decision log
 
-### DEC-1 — Browsers and Node are the oracles, not other models *(proposed)*
+### DEC-1 — Browsers and Node are the oracles, not other models
 
-Differential testing compares with real engines (V8 through Node and Chromium, SpiderMonkey through Firefox), not with jsdom or another model: other models have their own bugs, and the semantics must match what users run. Proposed Dec 28 2026.
+Differential testing compares with real engines (V8 through Node and Chromium, SpiderMonkey through Firefox), not with jsdom or another model: other models have their own bugs, and the semantics must match what users run. Accepted by vjeux, Dec 28 2026.
 
-### DEC-2 — Recorded servers instead of live networks *(proposed)*
+### DEC-2 — Recorded servers instead of live networks
 
-Tests that need a server (WPT's `wptserve` handlers, Node's HTTP tests) get their responses from recorded models replayed as choices. Live servers would make runs depend on the network and the clock, which breaks replay (spec 001 FR2). Proposed Dec 28 2026.
+Tests that need a server (WPT's `wptserve` handlers, Node's HTTP tests) get their responses from recorded models replayed as choices. Live servers would make runs depend on the network and the clock, which breaks replay (spec 001 FR2). Accepted by vjeux, Dec 28 2026.
 
-## Open questions
+### DEC-3 — WebKit through Playwright's Linux build
 
-- **OQ1 — Safari.** WebKit has no headless build on Linux in the pinned set; add a macOS differential target later?
-- **OQ2 — The npm corpus.** Which packages, at which commits, and run with which test runners (spec 021 FR11)?
+Safari's engine is tested through the WebKit build that Playwright publishes for Linux, as a third differential target from phase 2 of spec 020, so every engine family is covered without a macOS machine. Coordinator's decision, Dec 28 2026.
+
+### DEC-4 — The npm corpus
+
+The corpus is the most depended-upon packages on npm that ship a test suite runnable under Node, at their latest published versions, picked by `cargo xtask corpus --pick` and listed in `external.toml` (spec 021 FR13). Coordinator's decision, Dec 28 2026.

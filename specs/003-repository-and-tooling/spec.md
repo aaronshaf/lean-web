@@ -15,7 +15,8 @@ slean-typescript/
   README.md  AGENTS.md  DIFFERENCES.md  LICENSE
   specs/                         the specs (this directory's README explains them)
   docs/                          explanations, prior art, spec issues found (docs/spec-issues/)
-  external.toml                  every upstream input, pinned by commit (FR7)
+  external.toml                  every upstream input and its versions, each pinned (FR7)
+  versions.toml                  version sets: one version of each input; `latest` is the default (FR12)
   lakefile.toml  lean-toolchain  the Lean workspace (FR3)
   lean/
     Ecma/                        L0 language: notation, the transcription's generated code (Gen/),
@@ -41,8 +42,9 @@ slean-typescript/
     differential/                program generators and the drivers for Node, Chromium, Firefox (spec 004)
     report/                      reading checker and runner output for humans and agents (spec 041)
   xtask/                         `cargo xtask` (FR6)
-  spec-data/                     the transcriptions: ecma262/, dom/, html/, fetch/, url/, encoding/,
-                                 webidl/, node/ (spec 010, 020, 021)
+  spec-data/                     the transcriptions, one directory per version: ecma262/<edition>/,
+                                 html/<version>/, dom/, fetch/, streams/, url/, encoding/, webidl/, …
+                                 (spec 010, 020)
   tests/                         our own cases, one directory per spec (tests/013-built-ins/…)
   external/                      fetched upstreams (git-ignored; FR7)
 ```
@@ -61,8 +63,8 @@ slean-typescript/
   - `Check`, `Logic`: any library above.
   - `Effects`: `Logic` and below. `React`: `Effects`, `Models` and below.
   - `Run`: any library.
-- **FR3 — Lean version.** The workspace MUST pin one Lean release in `lean-toolchain` and build with it and with slean's toolchain for that release; both are part of the cycle on `main` (spec 004 FR10). Moving to a new release is one commit that moves everything.
-- **FR4 — Dependencies.** L0 through L3 (`Ecma` to `Fast`) MUST depend on Lean's core and `Std` only. Proof libraries (`Logic`, `Effects`, `React`) MAY depend on published Lean libraries that are pinned in `lake-manifest.json` and listed in spec 005 FR1 (for example iris-lean, FloatLib), each with its license recorded.
+- **FR3 — Lean version.** The workspace MUST pin the latest published stable Lean release in `lean-toolchain` and build with it, and also with slean's toolchain for that release once slean supports it; both are part of the cycle on `main` (spec 004 FR10). Moving to a new release is one commit that moves everything.
+- **FR4 — Only Lean's own library (DEC-4).** Every Lean library MUST use only what ships with the pinned Lean toolchain: `Init` (imported by default), `Std`, and `Lean` (only in tactic and code-generation modules). There MUST NOT be any Lake package dependency (no Mathlib, Batteries, Aesop or any other package): `lake-manifest.json` lists no packages.
 - **FR5 — Rust workspace.** Tools MUST be crates in one Cargo workspace with a pinned toolchain (`rust-toolchain.toml`) and `Cargo.lock` committed. `#![forbid(unsafe_code)]` in every crate.
 - **FR6 — `cargo xtask` is the one command line.** It MUST provide at least:
   - `spec-check` (specs/README.md), `deps` (FR2), `public-check` (FR9);
@@ -73,11 +75,19 @@ slean-typescript/
   - `pre-push` (format, the checks above that are fast, a type check of every target, the commit message rules of spec 002 FR7 and FR15), `full-check` (`--landing`, `--cycle`, `--release`; spec 004 FR10), `land`;
   - `bench <scenario>` (spec 004 FR12), `layers --check` (spec 001 FR1).
   Each subcommand has a `--help` that names the spec requirement it serves.
-- **FR7 — Pinned upstreams.** Every upstream input (ECMA-262, test262, WPT and the WHATWG standards, Node and its tests, React, TypeScript and its test baselines, the npm corpus) MUST be listed in `external.toml` with its repository, commit and license, and fetched by `cargo xtask fetch` into `external/`. Nothing is fetched from a moving branch at build or test time. Moving a pin is one commit that updates the expectations it changes.
+- **FR7 — Pinned upstreams, latest published by default.** Every upstream input (ECMA-262, test262, the web standards of spec 020, WPT, Node and its tests, React and its tests, TypeScript and its test baselines, the bundlers of spec 040 FR11, the npm corpus, Unicode, the time zone database, Chromium, Firefox, WebKit) MUST be listed in `external.toml` with one or more versions, each with where it comes from, its exact release or commit, its hash and its license, and fetched by `cargo xtask fetch` into `external/<input>/<version>/`. The default version of each input MUST be its latest published version:
+  - ECMA-262: the latest published edition;
+  - each WHATWG standard: its latest published Review Draft; each W3C standard: its latest published version;
+  - Node, React, TypeScript, the bundlers, Chromium, Firefox, WebKit, and Lean (FR3): the latest stable release;
+  - Unicode and the time zone database: the latest published version;
+  - test262 and WPT, which have no releases: the newest commit on the day the default moves (spec 004 FR16).
+  Nothing is fetched from a moving branch at build or test time. `cargo xtask fetch --latest` MUST report every input whose default is no longer its latest published version.
 - **FR8 — Generated code.** Generated files MUST live in `Gen/` directories, MUST NOT be edited by hand, and MUST be byte-for-byte reproducible by `cargo xtask gen` from `spec-data/` and `external/`. Generated Lean is not committed; `cargo xtask gen --check` verifies that generation is deterministic and that the transcription round-trips (spec 010 FR3).
 - **FR9 — The public check.** `cargo xtask public-check` MUST refuse added lines, file names and commit messages that contain an entry of a private word list read from a path outside the repository, and MUST refuse to run without that list rather than pass.
 - **FR10 — GitHub Actions only for releases.** *(review)* No general CI on GitHub: checks run through `cargo xtask` on project machines, and the cycle on `main` runs there (spec 004 FR10). GitHub Actions MAY be used to publish a release.
-- **FR11 — Every check runs from a clean clone.** `git clone` then `cargo xtask fetch && cargo xtask full-check --landing` MUST work on a fresh Linux machine with only the pinned Rust and Lean toolchains installed (Node, Chromium and Firefox are fetched by `xtask fetch` for the differential targets, at pinned versions).
+- **FR11 — Every check runs from a clean clone.** `git clone` then `cargo xtask fetch && cargo xtask full-check --landing` MUST work on a fresh Linux machine with only the pinned Rust and Lean toolchains installed (Node, Chromium, Firefox and WebKit are fetched by `xtask fetch` for the differential targets, at the version set's versions).
+- **FR12 — Version sets.** `versions.toml` MUST name version sets, each picking one version of every input in `external.toml`. `latest`, made of the default versions of FR7, MUST always exist and is what every command uses unless given `--versions <set>`. A user project MAY name a version set or override single inputs (`node = "22"`) in its configuration (spec 041 FR12).
+- **FR13 — A version is data, not a fork.** Adding a version of an input MUST add only that version's data and records: its transcription directory (spec 010 FR9, spec 020 FR1), its expectations files (spec 004 FR5), its release record where behavior is not data (spec 021 FR14, spec 053 FR7), and its entry in `external.toml`. Code MUST NOT compare version numbers outside those records. Moving a default to a newly published version is one commit that adds the version, makes it the default and updates the expectations it changes; an older version stays until a decision removes it. `cargo xtask versions --check` MUST build and test every listed version set.
 
 ## Verification plan
 
@@ -86,30 +96,35 @@ slean-typescript/
 | FR1 | `review: layout` | review |
 | FR2 | `TODO xtask deps` | integration |
 | FR3 | `TODO xtask full-check --cycle` builds with both toolchains | integration |
-| FR4 | `TODO xtask deps --external` (lists Lake packages per library, fails on one not allowed) | integration |
+| FR4 | `TODO xtask deps --external` (fails when `lake-manifest.json` lists a package, or a module imports from outside `Init`, `Std` and `Lean`) | integration |
 | FR5 | `TODO xtask pre-push` (checks `forbid(unsafe_code)` in every crate) | integration |
 | FR6 | `TODO xtask_help_names_specs` | unit |
-| FR7 | `TODO xtask fetch --verify` (every input at its pinned commit, no network at test time) | integration |
+| FR7 | `TODO xtask fetch --verify` (every input at its pinned version, no network at test time); `TODO xtask fetch --latest` | integration |
 | FR8 | `TODO xtask gen --check` | integration |
 | FR9 | `TODO public_check_refuses_listed_words`, `TODO public_check_refuses_without_list` | unit |
 | FR10 | `review: .github/ holds release workflows only` | review |
 | FR11 | `TODO xtask full-check --landing` on a fresh machine, monthly | integration |
+| FR12 | `TODO versions_toml_has_latest`, `TODO cli_takes_versions_flag` | unit |
+| FR13 | `TODO xtask versions --check`; `TODO no_version_checks_outside_records` | integration |
 
 ## Decision log
 
-### DEC-1 — Pinned manifest instead of git submodules *(proposed)*
+### DEC-1 — Pinned manifest instead of git submodules
 
-Upstreams are fetched by `cargo xtask fetch` from `external.toml` rather than kept as git submodules: one place lists every input with its license, a pin moves in one reviewed line, and fetching can verify hashes. Proposed Dec 28 2026.
+Upstreams are fetched by `cargo xtask fetch` from `external.toml` rather than kept as git submodules: one place lists every input with its license, a pin moves in one reviewed line, and fetching can verify hashes. Accepted by vjeux, Dec 28 2026.
 
-### DEC-2 — Generated Lean is not committed *(proposed)*
+### DEC-2 — Generated Lean is not committed
 
-The transcription produces tens of thousands of lines of Lean; committing it would turn every transcription edit into a huge diff and invite hand edits. `cargo xtask gen` regenerates it deterministically, and the build depends on it. Proposed Dec 28 2026.
+The transcription produces tens of thousands of lines of Lean; committing it would turn every transcription edit into a huge diff and invite hand edits. `cargo xtask gen` regenerates it deterministically, and the build depends on it. Accepted by vjeux, Dec 28 2026.
 
-### DEC-3 — One Lake workspace with libraries by layer *(proposed)*
+### DEC-3 — One Lake workspace with libraries by layer
 
-One workspace with one library per layer keeps imports checkable (FR2) and lets the cycle build each layer alone. Separate repositories per layer were rejected: the layers change together while the project is young. Proposed Dec 28 2026.
+One workspace with one library per layer keeps imports checkable (FR2) and lets the cycle build each layer alone. Separate repositories per layer were rejected: the layers change together while the project is young. Accepted by vjeux, Dec 28 2026.
 
-## Open questions
+### DEC-4 — No Mathlib, no packages
 
-- **OQ1 — Lean release.** Which release to pin first (spec 001 OQ2).
-- **OQ2 — Machines.** Which machines run the cycle on `main`, and how many agents run at once (spec 006 FR4).
+vjeux, Dec 28 2026: "do we need mathlib? if not, let's not use it. Just use the prelude". Nothing in the plan needs Mathlib. Binary64 numbers are integers times powers of two, so their arithmetic, rounding and conversions are integer computations, and the spec's exact mathematical values are rational (spec 012 FR1). The proofs are about discrete structures (runs, heaps, syntax) and use the tactics in Lean's core (`simp`, `omega`, `grind`, `decide`, `bv_decide`, `mvcgen`). Without packages, a new Lean release can be adopted as soon as it is out, builds stay fast, and nothing outside the toolchain is trusted. "The prelude" is read as what ships with the toolchain: `Init`, `Std`, and `Lean` for tactics. What the project needs beyond it (exact binary64, a separation logic) is written here.
+
+### DEC-5 — Latest published versions, side by side
+
+vjeux, Dec 28 2026: "pins: let's use the latest published version for each. Can we make it modular so that different versions can be swapped easily?" Defaults follow FR7, and versions live side by side as data (FR12, FR13). The WHATWG standards are living standards; their published versions are the Review Drafts the WHATWG publishes every six months.

@@ -51,6 +51,6 @@ theorem agree (alg : AlgId) (args) : call alg args = Machine.callRun P alg args
 
 ## Decision log
 
-### DEC-1 — Generate code and its proofs together *(proposed)*
+### DEC-1 — Generate code and its proofs together
 
-Proving a generator correct once is elegant but slow to get; generating per-algorithm proofs from a small set of hand-proved lemmas gets agreement early and turns each mismatch into a failing proof for one algorithm, which is easy to find. Either way the theorem statement is the same. Proposed Dec 28 2026.
+Proving a generator correct once is elegant but slow to get; generating per-algorithm proofs from a small set of hand-proved lemmas gets agreement early and turns each mismatch into a failing proof for one algorithm, which is easy to find. Either way the theorem statement is the same. Accepted by vjeux, Dec 28 2026.
