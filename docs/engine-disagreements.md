@@ -16,11 +16,16 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `array-in-itself` | the text of an array that contains itself has no end (§23.1.3.18), so it is a RangeError | V8 and SpiderMonkey take the inner one for an empty string |
 | `function-of-a-name-around-it` | a function in a block does not become a variable when a block between has a function of its name (§10.2.11) | in V8 and SpiderMonkey it does |
 | `for-in-over-a-proxy` | leaves the order open in which `for-in` asks a Proxy (§14.7.5.9); the semantics does as the standard's example | V8 and JavaScriptCore: the keys of the whole prototype chain first, then each property before its key. SpiderMonkey: all properties first, then the prototype |
+| `for-in-while-the-prototype-changes` | leaves open what `for-in` gives after its loop has changed the prototype or taken a property away (§14.7.5.9); the semantics does as the standard's example | V8 and JavaScriptCore take the keys at the start and leave out what is gone. SpiderMonkey takes them at the start too, and leaves out only an own key that is gone |
 | `promise-try-without-a-wrap` | `Promise.try` makes a new promise for one that the function gives (§27.2.4.8) | SpiderMonkey and JavaScriptCore do as the text after ES2026: they take it as it is, which takes fewer jobs |
 | `limit-of-an-iterator` | `take` and `drop` of an iterator accept any limit (§27.1.3.3.11, §27.1.3.3.2) | SpiderMonkey and JavaScriptCore do as the text after ES2026: one that is no safe integer is a RangeError |
 | `prototype-of-the-global-object` | leaves the global object to the host (§9.3.1); in Node its prototype can be changed, and here too | in the shells of SpiderMonkey and JavaScriptCore, as in browsers, it cannot |
 | `text-of-a-bound-function` | leaves the text of a function that is not written in the program open (§20.2.3.5) | SpiderMonkey has no space after `function`, and JavaScriptCore has the name |
 | `arguments-as-a-label` | a label can be called `arguments` in a static block and in the initializer of a field: it refers to nothing (§15.7.1). test262 has one | V8 and SpiderMonkey refuse the program |
+| `variables-that-no-code-reads` | a value goes only when nothing can reach it (§9.9.3), and here a function keeps every variable around it | all three let a variable go when no function around has code to read it |
+| `value-of-a-statement-before` | the value of a script is that of its last statement that has one (§14.2.2) | V8 and JavaScriptCore let the value of one before that go at once; SpiderMonkey keeps it until then, and so do we |
+| `object-of-a-template` | the array of a tagged template is in the [[TemplateMap]] of its realm (§13.2.8.4), and here that keeps it | all three let it go when its code is gone |
+| `iterator-that-is-done` | what an iterator went over can go when it is done, and the target of a proxy when that is revoked (§9.9.2) | V8 keeps an array and the function of an iterator helper; JavaScriptCore also a Map, a Set and the target |
 
 ## V8
 
@@ -39,6 +44,8 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `new-of-an-import` | `new` cannot stand before `import(…)` (§13.3) | takes it when a property or a template follows: `new import('').a` |
 | `let-in-a-pattern-of-catch` | in sloppy code a parameter of `catch` can be called `let` (§14.15.1) | takes `catch (let)` and refuses `catch ([let])` |
 | `await-in-a-static-field` | in a script `await` is a name, except in an async function and in a static block (§13.1) | refuses it in the initializer of a static field too |
+| `subarray-of-another-content-type` | a species constructor of an array of BigInts has to give one of BigInts (§23.2.4.3) | does not look at that in `subarray` |
+| `with-counts-from-the-end-too-late` | `with` counts a negative index from the length that the array had at the start (§23.2.3.36) | counts from the length after the conversions |
 
 ## SpiderMonkey
 
@@ -50,6 +57,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `constant-that-is-not-assigned` | `a ??= 2` leaves a constant alone when there is nothing to do (§13.15.2) | throws in a function that has an `eval` |
 | `normalize-replaces-lone-surrogates` | `normalize` leaves a surrogate that stands alone as it is (§22.1.3.15) | puts U+FFFD in its place |
 | `to-source-for-a-message` | nothing of a value is asked for the message of an error | asks for `toSource` |
+| `generator-that-is-done` | what a generator had goes when nothing leads to it (§9.9.3); one that is done still leads there | lets it go when the generator is done |
 
 ## JavaScriptCore
 
@@ -74,3 +82,4 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `comment-before-a-colon` | a comment like those of HTML can stand where any other can (§B.1.1) | refuses one before the colon of a label, and between `continue` or `break` and a semicolon |
 | `new-of-an-await` | `await` cannot follow `new` (§13.3) | takes `new await f()` |
 | `third-private-accessor` | a class has a private name once, or once for a getter and once for a setter (§15.7.1) | takes a third entry when it is an accessor again: `get #a() {} set #a(v) {} get #a() {}` |
+| `symbol-that-is-a-key` | a symbol that is the key of a property is live (§9.9.2) | lets it go: a WeakRef of it is empty, and the property is still there |
