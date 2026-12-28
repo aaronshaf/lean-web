@@ -16,7 +16,7 @@ theorem Edwards.square {p : Nat} [IsPrime p] {d A B : Field p} (nz : B ≠ 0) (k
 
 /-- With a square a = s², d not a square, 2 ≠ 0, two points of a x² + y² = 1 + d x² y², and e with e² = 1,
 d x₁x₂y₁y₂ ≠ e: the denominators of the sum, 1 + d x₁x₂y₁y₂ and 1 - d x₁x₂y₁y₂, are not 0 (Bernstein and Lange, "Faster
-addition and doubling on elliptic curves", Theorem 3.3). -/
+addition and doubling on elliptic curves", Theorem 3.3) (spec 063 FR5). -/
 theorem Edwards.denominator_ne {p : Nat} [IsPrime p] {a d s x1 y1 x2 y2 e : Field p} (hs : s * s = a)
     (two : (2 : Field p) ≠ 0) (hd : ∀ z : Field p, z * z ≠ d) (he : e * e = 1)
     (h1 : a * x1 * x1 + y1 * y1 = 1 + d * x1 * x1 * y1 * y1) (h2 : a * x2 * x2 + y2 * y2 = 1 + d * x2 * x2 * y2 * y2) :
@@ -66,7 +66,8 @@ theorem Edwards.div_form {p : Nat} [IsPrime p] (a d A B P M : Field p) (hp : P �
     a * (A / P) * (A / P) + (B / M) * (B / M) = 1 + d * (A / P) * (A / P) * (B / M) * (B / M) := by
   grind
 
-/-- The sum of two points of a x² + y² = 1 + d x² y² is on the curve, when its denominators are not 0 (RFC 8032, 3). -/
+/-- The sum of two points of a x² + y² = 1 + d x² y² is on the curve, when its denominators are not 0 (RFC 8032, 3) (spec 063
+FR5). -/
 theorem Edwards.add_on_curve {p : Nat} [IsPrime p] {a d x1 y1 x2 y2 : Field p}
     (h1 : a * x1 * x1 + y1 * y1 = 1 + d * x1 * x1 * y1 * y1) (h2 : a * x2 * x2 + y2 * y2 = 1 + d * x2 * x2 * y2 * y2)
     (hp : 1 + d * x1 * x2 * y1 * y2 ≠ 0) (hm : 1 - d * x1 * x2 * y1 * y2 ≠ 0) :

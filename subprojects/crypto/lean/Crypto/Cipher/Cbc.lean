@@ -178,7 +178,7 @@ theorem unpad?_pad (input : ByteArray) : unpad? (pad input) = some input := by
   simp only [unpad?, size, last, start, padded, whole]
   exact ite_eq_left ⟨by omega, by omega, bounds.1, bounds.2, trivial⟩
 
-/-- What is encrypted with padding is decrypted, for every string of bytes. -/
+/-- What is encrypted with padding is decrypted, for every string of bytes (spec 063 FR5). -/
 theorem decryptPadded_encryptPadded (cipher : BlockCipher) (iv : Block) (plaintext : ByteArray) :
     decryptPadded cipher iv (encryptPadded cipher iv plaintext) = some plaintext := by
   have whole : (pad plaintext).size % 16 = 0 := by simp [pad]; omega
@@ -201,7 +201,7 @@ theorem pad_unpad? {padded input : ByteArray} (h : unpad? padded = some input) :
     exact append_extract_tag (by omega)
   · simp at h
 
-/-- Only what is encrypted with padding is decrypted. -/
+/-- Only what is encrypted with padding is decrypted (spec 063 FR5). -/
 theorem encryptPadded_decryptPadded {cipher : BlockCipher} {iv : Block} {plaintext ciphertext : ByteArray}
     (h : decryptPadded cipher iv ciphertext = some plaintext) : encryptPadded cipher iv plaintext = ciphertext := by
   rw [decryptPadded, Option.bind_eq_some_iff] at h

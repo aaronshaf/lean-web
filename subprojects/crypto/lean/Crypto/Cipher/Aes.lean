@@ -315,7 +315,7 @@ theorem invCipher_rounds (ks rest : List State) (h : ks ≠ []) (h' : rest ≠ [
         | cons r rest => simp [invRounds]
       · simp
 
-/-- The inverse of the cipher undoes the cipher, for any round keys. -/
+/-- The inverse of the cipher undoes the cipher, for any round keys (spec 063 FR5). -/
 theorem invCipher_cipher (keys : List State) (s : State) : invCipher keys.reverse (cipher keys s) = s := by
   cases keys with
   | nil => rfl

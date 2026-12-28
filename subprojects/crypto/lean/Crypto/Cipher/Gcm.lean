@@ -96,7 +96,7 @@ theorem size_encrypt {cipher : BlockCipher} {iv plaintext aad sealed : ByteArray
     omega
   · simp at h
 
-/-- What is encrypted is decrypted, under any key, for every length that a tag can have. -/
+/-- What is encrypted is decrypted, under any key, for every length that a tag can have (spec 063 FR5). -/
 theorem decrypt_encrypt {cipher : BlockCipher} {iv plaintext aad sealed : ByteArray} {tagSize : Nat}
     (h : encrypt cipher iv plaintext aad tagSize = some sealed) : decrypt cipher iv sealed aad tagSize = some plaintext := by
   have size := size_encrypt h
@@ -114,7 +114,7 @@ theorem decrypt_encrypt {cipher : BlockCipher} {iv plaintext aad sealed : ByteAr
     rw [size, Nat.add_sub_cancel, ite_eq_left ⟨by omega, allowed⟩, ite_eq_left trivial]
   · simp at h
 
-/-- Only what is encrypted is decrypted: a ciphertext, a tag and additional data that belong together. -/
+/-- Only what is encrypted is decrypted: a ciphertext, a tag and additional data that belong together (spec 063 FR5). -/
 theorem encrypt_decrypt {cipher : BlockCipher} {iv plaintext aad sealed : ByteArray} {tagSize : Nat}
     (h : decrypt cipher iv sealed aad tagSize = some plaintext) : encrypt cipher iv plaintext aad tagSize = some sealed := by
   simp only [decrypt] at h

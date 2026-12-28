@@ -159,7 +159,7 @@ theorem bytes_words {data : ByteArray} (h : data.size % 8 = 0) : bytes (words da
   have := congrArg (·[i]?) (words_bytes (words data))
   simpa [words, size, hi] using this
 
-/-- What is wrapped is unwrapped, under any key. -/
+/-- What is wrapped is unwrapped, under any key (spec 063 FR5). -/
 theorem unwrap_wrap {cipher : BlockCipher} {keyData ciphertext : ByteArray} (h : wrap cipher keyData = some ciphertext) :
     unwrap cipher ciphertext = some keyData := by
   unfold wrap at h
@@ -181,7 +181,7 @@ theorem unwrap_wrap {cipher : BlockCipher} {keyData ciphertext : ByteArray} (h :
     simp [unwrapSteps, bytes_words allowed.1]
   · simp at h
 
-/-- Only what is wrapped is unwrapped. -/
+/-- Only what is wrapped is unwrapped (spec 063 FR5). -/
 theorem wrap_unwrap {cipher : BlockCipher} {keyData ciphertext : ByteArray} (h : unwrap cipher ciphertext = some keyData) :
     wrap cipher keyData = some ciphertext := by
   unfold unwrap at h

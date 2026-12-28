@@ -203,7 +203,7 @@ instance [IsPrime p] : NeZero p := ⟨fun zero => by have := IsPrime.prime (p :=
 
 theorem val_inv (a : Field p) : (a⁻¹).val = ((Nat.extendedGcd a.val p).coeffA % (p : Int)).toNat := rfl
 
-/-- What is not 0 has an inverse. -/
+/-- What is not 0 has an inverse (spec 063 FR5). -/
 theorem mul_inv [IsPrime p] {a : Field p} (h : a ≠ 0) : a * a⁻¹ = 1 := by
   have prime := IsPrime.prime (p := p)
   have two := prime.two_le
@@ -303,7 +303,7 @@ theorem mul_self_of_sqrt {a r : Field p} (h : sqrt? a = some r) : r * r = a := b
   · next square => simp only [Option.some.injEq] at h; subst h; exact square
   · simp at h
 
-/-- When p ≡ 3 mod 4, `sqrt?` finds a square root of every square. -/
+/-- When p ≡ 3 mod 4, `sqrt?` finds a square root of every square (spec 063 FR5). -/
 theorem sqrt_isSome [IsPrime p] (h : p % 4 = 3) (y : Field p) : (sqrt? (y * y)).isSome := by
   have prime := IsPrime.prime (p := p)
   have two := prime.two_le
@@ -327,7 +327,7 @@ theorem one_or_neg_one [IsPrime p] {e : Field p} (h : e * e = 1) : e = 1 ∨ e =
 def ratioRoot (u v : Field p) : Field p := u * v ^ 3 * (u * v ^ 7) ^ ((p - 5) / 8)
 
 /-- For p ≡ 5 mod 8, the candidate x has v x² = u or v x² = -u whenever v x² = u has a root t at all (RFC 8032, 5.1.3, step 3): with
-s = t v⁴, u v⁷ = s² and v x² = u s^((p - 1)/2), and that power is 1 or -1, since its square is s^(p - 1) = 1. -/
+s = t v⁴, u v⁷ = s² and v x² = u s^((p - 1)/2), and that power is 1 or -1, since its square is s^(p - 1) = 1 (spec 063 FR5). -/
 theorem ratioRoot_square [IsPrime p] (h : p % 8 = 5) {u v t : Field p} (ht : v * (t * t) = u) :
     v * (ratioRoot u v * ratioRoot u v) = u ∨ v * (ratioRoot u v * ratioRoot u v) = -u := by
   unfold ratioRoot

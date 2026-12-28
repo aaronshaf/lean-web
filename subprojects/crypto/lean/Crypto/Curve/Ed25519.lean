@@ -41,7 +41,7 @@ theorem minus_one_ne_zero : (-1 : Field p) ≠ 0 := by decide +kernel
 set_option maxRecDepth 100000 in
 theorem two_ne_zero : (2 : Field p) ≠ 0 := by decide +kernel
 
-/-- d is not a square: its power (p - 1)/2 is -1, where that of a square is 1 (Euler's criterion, one way). -/
+/-- d is not a square: its power (p - 1)/2 is -1, where that of a square is 1 (Euler's criterion, one way) (spec 063 FR5). -/
 theorem d_not_square (z : Field p) : z * z ≠ d := by
   intro h
   have nonzero : z ≠ 0 := by
@@ -112,7 +112,8 @@ theorem times_sqrtM1 {u v x : Field p} (h : v * (x * x) = -u) : v * (x * sqrtM1 
   generalize sqrtM1 = m at i ⊢
   rw [show v * (x * m * (x * m)) = v * (x * x) * (m * m) by grind, h, i]; grind
 
-/-- An x with v x² = u, if there is one (5.1.3, steps 2 and 3): the candidate u v³ (u v⁷)^((p - 5)/8), or that times a root of -1. -/
+/-- An x with v x² = u, if there is one (5.1.3, steps 2 and 3): the candidate u v³ (u v⁷)^((p - 5)/8), or that times a root of -1.
+-/
 def root? (u v : Field p) : Option { r : Field p // v * (r * r) = u } :=
   let x := Field.ratioRoot u v
   if h : v * (x * x) = u then some ⟨x, h⟩ else if h : v * (x * x) = -u then some ⟨x * sqrtM1, times_sqrtM1 h⟩ else none
@@ -212,7 +213,7 @@ theorem ofY_self (strict : Bool) (P : Point) : ofY strict P.y (P.x.val % 2) = so
   rw [hr, Option.bind_some, ite_eq_right kept]
   exact congrArg some (Point.mk_eq (withBit_eq either) rfl)
 
-/-- Decoding the bytes of a point gives the point, whatever the point is: no point is refused. -/
+/-- Decoding the bytes of a point gives the point, whatever the point is: no point is refused (spec 063 FR5). -/
 theorem decode_encode (P : Point) : decode (encode P) = some P := by
   have hy := P.y.lt
   have hx : P.x.val % 2 < 2 := Nat.mod_lt _ (by decide)
@@ -269,7 +270,8 @@ theorem encode_decode {bytes : ByteArray} {P : Point} (h : decode bytes = some P
   · simp at h
 
 /-- Bytes are those of a point exactly when they decode to it. So it is the same whether a verifier compares the bytes of
-[S]B - [k]A' with those of R, as BoringSSL and OpenSSL do, or decodes R and compares the points, as RFC 8032, 5.1.7 says. -/
+[S]B - [k]A' with those of R, as BoringSSL and OpenSSL do, or decodes R and compares the points, as RFC 8032, 5.1.7 says
+(spec 063 FR5). -/
 theorem encode_eq_iff {bytes : ByteArray} {P : Point} : encode P = bytes ↔ decode bytes = some P :=
   ⟨fun h => h ▸ decode_encode P, encode_decode⟩
 

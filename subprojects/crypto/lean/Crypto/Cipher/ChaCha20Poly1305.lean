@@ -48,7 +48,7 @@ theorem size_encrypt {key nonce plaintext aad sealed : ByteArray} (h : encrypt k
     simp
   · simp at h
 
-/-- What is encrypted is decrypted, under any key. -/
+/-- What is encrypted is decrypted, under any key (spec 063 FR5). -/
 theorem decrypt_encrypt {key nonce plaintext aad sealed : ByteArray} (h : encrypt key nonce plaintext aad = some sealed) :
     decrypt key nonce sealed aad = some plaintext := by
   have size := size_encrypt h
@@ -63,7 +63,7 @@ theorem decrypt_encrypt {key nonce plaintext aad sealed : ByteArray} (h : encryp
     rw [size, Nat.add_sub_cancel, ite_eq_left ⟨by omega, allowed⟩, ite_eq_left trivial]
   · simp at h
 
-/-- Only what is encrypted is decrypted: a ciphertext, a tag and additional data that belong together. -/
+/-- Only what is encrypted is decrypted: a ciphertext, a tag and additional data that belong together (spec 063 FR5). -/
 theorem encrypt_decrypt {key nonce plaintext aad sealed : ByteArray} (h : decrypt key nonce sealed aad = some plaintext) :
     encrypt key nonce plaintext aad = some sealed := by
   simp only [decrypt] at h

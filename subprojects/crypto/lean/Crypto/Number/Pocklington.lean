@@ -87,7 +87,7 @@ theorem product_dvd {fs : List Factor} {m : Nat} (hc : coprime fs) (h : ∀ f �
     simp only [coprime, Bool.and_eq_true, beq_iff_eq] at hc
     exact Nat.Coprime.mul_dvd_of_dvd_of_dvd hc.1 (h f List.mem_cons_self) (ih hc.2 fun g hg => h g (List.mem_cons_of_mem f hg))
 
-/-- Pocklington's criterion. -/
+/-- Pocklington's criterion (spec 063 FR5). -/
 theorem Prime.pocklington {known : List Nat} (h : ∀ q ∈ known, Prime q) (c : Certificate) (hc : c.check known) : Prime c.n := by
   simp only [Certificate.check, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at hc
   obtain ⟨⟨⟨⟨two, factors⟩, coprime⟩, divides⟩, large⟩ := hc
