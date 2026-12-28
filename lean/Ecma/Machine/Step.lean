@@ -361,6 +361,13 @@ def nextOf (x r skip : Nat) (σ : M.Store) (rest : Value M) : StepResult M H :=
   | some none => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
   | none => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a List") σ
 
+/-- `search` -/
+def searched (what : Search) (d x : Nat) : Res M (Option (Value M)) → StepResult M H
+  | .ok found σ => match what.answer found with
+    | some v => goOnWith alg pc (setFound L x found) dst fs cx ag h k d v σ
+    | none => assertionFailed alg pc L dst fs cx ag h k p σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
 /-- `assert` -/
 def assertThat : Res M Bool → StepResult M H
   | .ok true σ => goOn alg pc L dst fs ag h k cx σ
@@ -381,6 +388,8 @@ def exec (H : HostOps M) (h : H.State) (E : Env M) (σ : M.Store) : Instr → St
   | .loop back => .next ⟨.alg alg (pc - back) L dst :: fs, cx, ag, σ, h, k⟩
   | .branch t skip => branchOn alg pc L dst fs cx ag h k p skip (test E L t σ)
   | .next x r skip => nextOf alg pc L dst fs cx ag h k p x r skip σ (local? L r)
+  | .search what d x xs c =>
+    searched alg pc L dst fs cx ag h k p what d x (find E L what c x (allElements (eval E L (.elements xs) σ)))
   | .assert t => assertThat alg pc L dst fs cx ag h k p (test E L t σ)
   | .resume d c v => resumeWith alg pc L dst fs cx ag h k p d (evalAll E L [c, v] σ)
   | .suspend d r v c => suspendWith alg pc L dst fs cx ag h k p d (evalAll E L [r, v, c] σ)

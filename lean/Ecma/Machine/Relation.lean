@@ -160,6 +160,12 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (i : Runs1 P c alg pc L dst fs p (.next x r skip))
       (h : (local? L r).visit = some none) :
       Step P H c none { tick c with frames := .alg alg (pc + 1 + skip) L dst :: fs }
+  | search {c alg pc L dst fs p what d x xs t found v σ}
+      (i : Runs1 P c alg pc L dst fs p (.search what d x xs t))
+      (h : find (env P c fs) L what t x (allElements (eval (env P c fs) L (.elements xs) c.store)) = .ok found σ)
+      (hv : what.answer found = some v) :
+      Step P H c none { tick c with
+        frames := .alg alg (pc + 1) (setLocal (setFound L x found) d v) dst :: fs, store := σ }
   | assert {c alg pc L dst fs p t σ}
       (i : Runs1 P c alg pc L dst fs p (.assert t))
       (h : test (env P c fs) L t c.store = .ok true σ) :
@@ -300,6 +306,11 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
     simp only [exec, nextOf, h]
+    rfl
+  | search i h hv =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, searched, h, hv]
     rfl
 
 section
@@ -456,6 +467,14 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
     · next hv => cases h; exact .nextElement r hv
     · next hv => cases h; exact .noElement r hv
     · cases h
+  | search what d x xs t =>
+    simp only [exec, searched] at h
+    split at h
+    · next hs =>
+      split at h
+      · next hv => cases h; exact .search r hs hv
+      · cases h
+    · cases h
   | assert t =>
     simp only [exec, assertThat] at h
     split at h
@@ -547,7 +566,7 @@ theorem of_needs {c c₀ : Config M H} {f} (h : step P H c = .needs c₀ f) :
   | _ =>
     exfalso
     simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
-      nextOf, assertThat, resumeWith, runContext, suspendWith] at h
+      nextOf, searched, assertThat, resumeWith, runContext, suspendWith] at h
     repeat' (first | (cases h; done) | exact returnValue_not_needs h | split at h)
 
 /-- A step that asks for a choice gives back the configuration it was made from. -/

@@ -65,6 +65,7 @@ deriving instance ToExpr for Notation.ParamMode
 deriving instance ToExpr for Machine.Exp
 deriving instance ToExpr for Machine.Test
 deriving instance ToExpr for Machine.Callee
+deriving instance ToExpr for Machine.Search
 deriving instance ToExpr for Machine.Instr
 deriving instance ToExpr for Machine.Line
 deriving instance ToExpr for Machine.ProcKind

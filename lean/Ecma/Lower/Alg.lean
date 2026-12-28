@@ -179,30 +179,42 @@ def connect (c : Ctx) (isAnd : Bool) (ps : List (Piece Test)) : L (Piece Test) :
 /-! ## Searches
 
 `x` is the alias of the element, `xs` the List and `cond` the condition on it. The alias has the element that
-was found when the search is over. -/
+was found when the search is over. A search is one instruction when the condition has no calls, and a loop otherwise. -/
 
 /-- "`xs` contains an element `x` such that `cond`": `t` says whether. -/
 def searchAny (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
-  let found := cond.code ++ choose cond.result [setBool t true, .jump 2] []
-  xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest found ++ [setBool t false]
+  match cond.code with
+  | [] => xs.code ++ [.search .any t x xs.result cond.result]
+  | code =>
+    let found := code ++ choose cond.result [setBool t true, .jump 2] []
+    xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest found ++ [setBool t false]
 
 /-- "every element `x` of `xs` is such that `cond`": `t` says whether. -/
 def searchAll (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
-  let failed := cond.code ++ choose cond.result [] [setBool t false, .jump 2]
-  xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest failed ++ [setBool t true]
+  match cond.code with
+  | [] => xs.code ++ [.search .all t x xs.result cond.result]
+  | code =>
+    let failed := code ++ choose cond.result [] [setBool t false, .jump 2]
+    xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest failed ++ [setBool t true]
 
 /-- "Exactly one element `x` of `xs` is such that `cond`": `t` says whether, and `keep` holds the element
 until the end. -/
 def searchOne (x rest t keep : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
-  let found := choose (isTrue t) [setBool t false, .jump 6] [setBool t true, .eval keep (.var x)]
-  let body := cond.code ++ choose cond.result found []
-  xs.code ++ .eval rest (.elements xs.result) :: setBool t false :: eachOf x rest body ++
-    choose (isTrue t) [.eval x (.var keep)] []
+  match cond.code with
+  | [] => xs.code ++ [.search .one t x xs.result cond.result]
+  | code =>
+    let found := choose (isTrue t) [setBool t false, .jump 6] [setBool t true, .eval keep (.var x)]
+    let body := code ++ choose cond.result found []
+    xs.code ++ .eval rest (.elements xs.result) :: setBool t false :: eachOf x rest body ++
+      choose (isTrue t) [.eval x (.var keep)] []
 
 /-- "the element `x` of `xs` such that `cond`", in the local `t`. The text says there is one. -/
 def searchThe (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
-  let found := cond.code ++ choose cond.result [.eval t (.var x), .jump 2] []
-  xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest found ++ [.assert (.or [])]
+  match cond.code with
+  | [] => xs.code ++ [.search .the t x xs.result cond.result]
+  | code =>
+    let found := code ++ choose cond.result [.eval t (.var x), .jump 2] []
+    xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest found ++ [.assert (.or [])]
 
 /-! ## Calls and Completion Records -/
 

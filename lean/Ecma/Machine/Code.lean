@@ -82,6 +82,18 @@ inductive Callee where
   | builtin
 deriving DecidableEq, Repr, Inhabited
 
+/-- What a search through a List asks. -/
+inductive Search where
+  /-- "`xs` contains an element `x` such that `c`": whether it does. -/
+  | any
+  /-- "every element `x` of `xs` is such that `c`": whether it is. -/
+  | all
+  /-- "Exactly one element `x` of `xs` is such that `c`": whether it is so. -/
+  | one
+  /-- "the element `x` of `xs` such that `c`": that element. The text says that there is one. -/
+  | the
+deriving DecidableEq, Repr, Inhabited
+
 /-- One instruction. Jumps are relative, so a piece of code means the same wherever it stands: `skip` counts
 the instructions between a jump and its target, `back` those from the target to the jump. -/
 inductive Instr where
@@ -108,6 +120,9 @@ inductive Instr where
   | branch (c : Test) (skip : Nat)
   /-- Take the next element out of the local `rest` and put it in `x`; skip when there is none. -/
   | next (x rest : Nat) (skip : Nat)
+  /-- Look for an element of the List `xs`, in the local `x`, and put the answer in the local `dst`; `x` has the element that was
+  found. A condition with calls in it is not here: a search for that is a loop. -/
+  | search (what : Search) (dst x : Nat) (xs : Exp) (c : Test)
   /-- "Assert: _c_." -/
   | assert (c : Test)
   /-- "Resume the suspended evaluation of _context_ using _value_ as the result of the operation that

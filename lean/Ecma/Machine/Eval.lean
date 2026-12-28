@@ -987,4 +987,90 @@ def testAny (E : Env M) (L : Locals M) : List Test → M.Store → Res M Bool
   | c :: cs, σ => ifFalse (testAny E L cs) (test E L c σ)
 end
 
+/-! ## Searches -/
+
+/-- The elements of a value that a "For each" step could go over. -/
+def allElements : Res M (Value M) → Res M (List (Value M))
+  | .ok (.rest vs) σ => .ok vs σ
+  | .ok (.interval a n d) σ => match Nat.ble n intervalLimit with
+    | true => .ok (Val.integers d a n) σ
+    | false => .fail (.limit n%"interval") σ
+  | .ok _ σ => .fail (.stuck n%"not a List") σ
+  | .fail why σ => .fail why σ
+
+/-- The first of some values that makes a condition on the local `x` true, or false when `wanted` is. -/
+def seek (E : Env M) (c : Test) (x : Nat) (wanted : Bool) : List (Value M) → Locals M → M.Store → Res M (Option (Value M))
+  | [], _, σ => .ok none σ
+  | v :: vs, L, σ =>
+    let L := setLocal L x v
+    match test E L c σ with
+    | .ok b σ => match b, wanted with
+      | true, true | false, false => .ok (some v) σ
+      | _, _ => seek E c x wanted vs L σ
+    | .fail why σ => .fail why σ
+
+/-- The only one of some values that makes a condition on the local `x` true, if there is exactly one. `found` is one that did
+before these. -/
+def seekOne (E : Env M) (c : Test) (x : Nat) :
+    List (Value M) → (found : Option (Value M)) → Locals M → M.Store → Res M (Option (Value M))
+  | [], found, _, σ => .ok found σ
+  | v :: vs, found, L, σ =>
+    let L := setLocal L x v
+    match test E L c σ with
+    | .ok true σ => match found with
+      | some _ => .ok none σ
+      | none => seekOne E c x vs (some v) L σ
+    | .ok false σ => seekOne E c x vs found L σ
+    | .fail why σ => .fail why σ
+
+/-- The element that a search finds in a List. -/
+def find (E : Env M) (L : Locals M) (what : Search) (c : Test) (x : Nat) : Res M (List (Value M)) → Res M (Option (Value M))
+  | .ok vs σ => match what with
+    | .any | .the => seek E c x true vs L σ
+    | .all => seek E c x false vs L σ
+    | .one => seekOne E c x vs none L σ
+  | .fail why σ => .fail why σ
+
+/-- The answer of a search, from the element that it found. -/
+def Search.answer : Search → Option (Value M) → Option (Value M)
+  | .any, found | .one, found => some (.bool found.isSome)
+  | .all, found => some (.bool found.isNone)
+  | .the, found => found
+
+theorem setLocal_again (L : Locals M) (x : Nat) (v w : Value M) : setLocal (setLocal L x v) x w = setLocal L x w := by
+  simp only [setLocal_eq, setLocalAt, Array.setIfInBounds_setIfInBounds]
+
+/-- spec 011 FR2: "contains an element `x` such that", "every element", "the element such that". When the condition is true or false
+for each of the values, a search gives the first one for which it is what is wanted. -/
+theorem seek_finds_the_first (E : Env M) (c : Test) (x : Nat) (wanted : Bool) (p : Value M → Bool) (σ : M.Store) :
+    ∀ (vs : List (Value M)) (L : Locals M), (∀ v ∈ vs, test E (setLocal L x v) c σ = .ok (p v) σ) →
+      seek E c x wanted vs L σ = .ok (vs.find? fun v => p v == wanted) σ
+  | [], _, _ => rfl
+  | v :: vs, L, h => by
+    simp only [seek, h v (.head _), List.find?]
+    have ih := seek_finds_the_first E c x wanted p σ vs (setLocal L x v) fun w hw => by
+      rw [setLocal_again]; exact h w (.tail _ hw)
+    cases p v <;> cases wanted <;> first | rfl | exact ih
+
+/-- spec 011 FR2: "Exactly one element": then a search gives it, and otherwise nothing. -/
+theorem seekOne_finds_the_only_one (E : Env M) (c : Test) (x : Nat) (p : Value M → Bool) (σ : M.Store) :
+    ∀ (vs : List (Value M)) (L : Locals M) (found : Option (Value M)),
+      (∀ v ∈ vs, test E (setLocal L x v) c σ = .ok (p v) σ) →
+      seekOne E c x vs found L σ = .ok (match found.toList ++ vs.filter p with | [v] => some v | _ => none) σ
+  | [], _, found, _ => by cases found <;> rfl
+  | v :: vs, L, found, h => by
+    simp only [seekOne, h v (.head _), List.filter]
+    have ih := fun found => seekOne_finds_the_only_one E c x p σ vs (setLocal L x v) found fun w hw => by
+      rw [setLocal_again]; exact h w (.tail _ hw)
+    cases p v with
+    | false => exact ih found
+    | true => cases found with
+      | none => exact ih (some v)
+      | some w => rfl
+
+/-- The locals after a search. -/
+def setFound (L : Locals M) (x : Nat) : Option (Value M) → Locals M
+  | some v => setLocal L x v
+  | none => L
+
 end Ecma.Machine
