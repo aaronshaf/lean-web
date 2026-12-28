@@ -43,34 +43,7 @@
             {{error}}
           </li>
           <li>
-            It is a Syntax Error if |Pattern| contains two distinct |GroupSpecifier|s _x_ and _y_ such that the CapturingGroupName of _x_ is the CapturingGroupName of _y_ and such that MightBothParticipate(_x_, _y_) is *true*.
-          </li>
-        </ul>
-        <emu-grammar>{{rule}}</emu-grammar>
-        <ul>
-          <li>
             {{error}}
-          </li>
-        </ul>
-        <emu-grammar>{{rule}}</emu-grammar>
-        <ul>
-          <li>
-            It is a Syntax Error if the source text matched by |RegularExpressionModifiers| contains the same code point more than once.
-          </li>
-        </ul>
-        <emu-grammar>{{rule}}</emu-grammar>
-        <ul>
-          <li>
-            It is a Syntax Error if the source text matched by the first |RegularExpressionModifiers| and the source text matched by the second |RegularExpressionModifiers| are both empty.
-          </li>
-          <li>
-            It is a Syntax Error if the source text matched by the first |RegularExpressionModifiers| contains the same code point more than once.
-          </li>
-          <li>
-            It is a Syntax Error if the source text matched by the second |RegularExpressionModifiers| contains the same code point more than once.
-          </li>
-          <li>
-            It is a Syntax Error if any code point in the source text matched by the first |RegularExpressionModifiers| is also contained in the source text matched by the second |RegularExpressionModifiers|.
           </li>
         </ul>
         <emu-grammar>{{rule}}</emu-grammar>
@@ -93,6 +66,24 @@
           <li>
             {{error}}
           </li>
+          <li>
+            {{error}}
+          </li>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+        </ul>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
         </ul>
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
@@ -106,43 +97,52 @@
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
-            It is a Syntax Error if the CharacterValue of |RegExpUnicodeEscapeSequence| is not the numeric value of some code point matched by the |IdentifierStartChar| lexical grammar production.
+            {{error}}
+          </li>
+          <li>
+            {{error}}
           </li>
         </ul>
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
-            It is a Syntax Error if the RegExpIdentifierCodePoint of |RegExpIdentifierStart| is not matched by the |UnicodeIDStart| lexical grammar production.
+            {{error}}
           </li>
         </ul>
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
-            It is a Syntax Error if the CharacterValue of |RegExpUnicodeEscapeSequence| is not the numeric value of some code point matched by the |IdentifierPartChar| lexical grammar production.
+            {{error}}
           </li>
         </ul>
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
-            It is a Syntax Error if the RegExpIdentifierCodePoint of |RegExpIdentifierPart| is not matched by the |UnicodeIDContinue| lexical grammar production.
+            {{error}}
           </li>
         </ul>
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
-            It is a Syntax Error if the source text matched by |UnicodePropertyName| is not a <emu-not-ref>Unicode property name</emu-not-ref> or property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#table-nonbinary-unicode-properties"></emu-xref>.
-          </li>
-          <li>
-            It is a Syntax Error if the source text matched by |UnicodePropertyValue| is not a property value or property value alias for the Unicode property or property alias given by the source text matched by |UnicodePropertyName| listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a>.
+            {{error}}
           </li>
         </ul>
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
-            It is a Syntax Error if the source text matched by |LoneUnicodePropertyNameOrValue| is not a Unicode property value or property value alias for the General_Category (gc) property listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a>, nor a binary property or binary property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties"></emu-xref>, nor a binary property of strings listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties-of-strings"></emu-xref>.
+            {{error}}
           </li>
           <li>
-            It is a Syntax Error if the enclosing |Pattern| does not have a <sub>[UnicodeSetsMode]</sub> parameter and the source text matched by |LoneUnicodePropertyNameOrValue| is a binary property of strings listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties-of-strings"></emu-xref>.
+            {{error}}
+          </li>
+        </ul>
+        <emu-grammar>{{rule}}</emu-grammar>
+        <ul>
+          <li>
+            {{error}}
+          </li>
+          <li>
+            {{error}}
           </li>
         </ul>
         <emu-grammar>{{rule}}</emu-grammar>
@@ -183,8 +183,7 @@
           <p>This section is amended in <emu-xref href="#sec-countleftcapturingparens-annexb"></emu-xref>.</p>
         </emu-note>
         <emu-alg>
-          1. Assert: _node_ is an instance of a production in <emu-xref href="#sec-patterns">the RegExp Pattern grammar</emu-xref>.
-          1. Return the number of <emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> Parse Nodes contained within _node_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -200,9 +199,7 @@
           <p>This section is amended in <emu-xref href="#sec-countleftcapturingparens-annexb"></emu-xref>.</p>
         </emu-note>
         <emu-alg>
-          1. Assert: _node_ is an instance of a production in <emu-xref href="#sec-patterns">the RegExp Pattern grammar</emu-xref>.
-          1. Let _pattern_ be the |Pattern| containing _node_.
-          1. Return the number of <emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> Parse Nodes contained within _pattern_ that either occur before _node_ or contain _node_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -213,9 +210,7 @@
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Assert: _x_ and _y_ have the same enclosing |Pattern|.
-          1. If the enclosing |Pattern| contains a <emu-grammar>Disjunction :: Alternative `|` Disjunction</emu-grammar> Parse Node such that either _x_ is contained within the |Alternative| and _y_ is contained within the derived |Disjunction|, or _x_ is contained within the derived |Disjunction| and _y_ is contained within the |Alternative|, return *false*.
-          1. Return *true*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -267,7 +262,7 @@
           {{rule}}
         </emu-grammar>
         <emu-alg>
-          1. Return the numeric value of U+002D (HYPHEN-MINUS).
+          {{steps}}
         </emu-alg>
         <emu-grammar>
           {{rule}}
@@ -279,17 +274,17 @@
           {{rule}}
         </emu-grammar>
         <emu-alg>
-          1. Return the numeric value of U+0008 (BACKSPACE).
+          {{steps}}
         </emu-alg>
         <emu-grammar>
           {{rule}}
         </emu-grammar>
         <emu-alg>
-          1. Return the numeric value of U+002D (HYPHEN-MINUS).
+          {{steps}}
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the numeric value according to <emu-xref href="#table-controlescape-code-point-values"></emu-xref>.
+          {{steps}}
         </emu-alg>
         <emu-table id="{{table}}" caption="ControlEscape Code Point Values" oldids="table-47">
           <table>
@@ -401,13 +396,11 @@
         </emu-table>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _ch_ be the code point matched by |AsciiLetter|.
-          1. Let _i_ be the numeric value of _ch_.
-          1. Return the remainder of dividing _i_ by 32.
+          {{steps}}
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the numeric value of U+0000 (NULL).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>`\\0` represents the &lt;NUL> character and cannot be followed by a decimal digit.</p>
@@ -448,7 +441,7 @@
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the numeric value of U+0008 (BACKSPACE).
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -464,8 +457,7 @@
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. If the source text matched by |LoneUnicodePropertyNameOrValue| is a binary property of strings listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties-of-strings"></emu-xref>, return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
@@ -516,13 +508,7 @@
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Let _name_ be the CapturingGroupName of _thisGroupName_.
-          1. Let _pattern_ be the |Pattern| containing _thisGroupName_.
-          1. Let _result_ be a new empty List.
-          1. For each |GroupSpecifier| _gs_ that _pattern_ contains, do
-            1. If the CapturingGroupName of _gs_ is _name_, then
-              1. Append _gs_ to _result_.
-          1. Return _result_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -672,24 +658,13 @@
 
       <emu-clause id="sec-compilepattern" type="sdo" oldids="sec-pattern">
         <h1>
-          Runtime Semantics: CompilePattern (
-            _rer_: a RegExp Record,
-          ): an Abstract Closure that takes a List of characters and a non-negative integer and returns either a MatchState or ~failure~
+          Runtime Semantics: {{header}}
         </h1>
         <dl class="header">
         </dl>
-        <emu-grammar>Pattern :: Disjunction</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m_ be CompileSubpattern of |Disjunction| with arguments _rer_ and ~forward~.
-          1. Return a new Abstract Closure with parameters (_Input_, _index_) that captures _rer_ and _m_ and performs the following steps when called:
-            1. Assert: _Input_ is a List of characters.
-            1. Assert: 0 ≤ _index_ ≤ the number of elements in _Input_.
-            1. Let _c_ be a new MatcherContinuation with parameters (_y_) that captures nothing and performs the following steps when called:
-              1. Assert: _y_ is a MatchState.
-              1. Return _y_.
-            1. Let _cap_ be a List of _rer_.[[CapturingGroupsCount]] *undefined* values, indexed 1 through _rer_.[[CapturingGroupsCount]].
-            1. Let _x_ be the MatchState { [[Input]]: _Input_, [[EndIndex]]: _index_, [[Captures]]: _cap_ }.
-            1. Return _m_(_x_, _c_).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>A Pattern compiles to an Abstract Closure value. RegExpBuiltinExec can then apply this procedure to a List of characters and an offset within that List to determine whether the pattern would match starting at exactly that offset within the List, and, if it does match, what the values of the capturing parentheses would be. The algorithms in <emu-xref href="#sec-pattern-semantics"></emu-xref> are designed so that compiling a pattern may throw a *SyntaxError* exception; on the other hand, once the pattern is successfully compiled, applying the resulting Abstract Closure to find a match in a List of characters cannot throw an exception (except for any implementation-defined exceptions that can occur anywhere such as out-of-memory).</p>
@@ -698,10 +673,7 @@
 
       <emu-clause id="sec-compilesubpattern" type="sdo" oldids="sec-disjunction,sec-alternative,sec-term">
         <h1>
-          Runtime Semantics: CompileSubpattern (
-            _rer_: a RegExp Record,
-            _direction_: ~forward~ or ~backward~,
-          ): a Matcher
+          Runtime Semantics: {{header}}
         </h1>
         <dl class="header">
         </dl>
@@ -710,11 +682,9 @@
         </emu-note>
 
         <!-- Disjunction -->
-        <emu-grammar>Disjunction :: Alternative `|` Disjunction</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m1_ be CompileSubpattern of |Alternative| with arguments _rer_ and _direction_.
-          1. Let _m2_ be CompileSubpattern of |Disjunction| with arguments _rer_ and _direction_.
-          1. Return MatchTwoAlternatives(_m1_, _m2_).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The `|` regular expression operator separates two alternatives. The pattern first tries to match the left |Alternative| (followed by the sequel of the regular expression); if it fails, it tries to match the right |Disjunction| (followed by the sequel of the regular expression). If the left |Alternative|, the right |Disjunction|, and the sequel all have choice points, all choices in the sequel are tried before moving on to the next choice in the left |Alternative|. If choices in the left |Alternative| are exhausted, the right |Disjunction| is tried instead of the left |Alternative|. Any capturing parentheses inside a portion of the pattern skipped by `|` produce *undefined* values instead of Strings. Thus, for example,</p>
@@ -729,81 +699,43 @@
         </emu-note>
 
         <!-- Alternative -->
-        <emu-grammar>Alternative :: [empty]</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return EmptyMatcher().
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Alternative :: Alternative Term</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m1_ be CompileSubpattern of |Alternative| with arguments _rer_ and _direction_.
-          1. Let _m2_ be CompileSubpattern of |Term| with arguments _rer_ and _direction_.
-          1. Return MatchSequence(_m1_, _m2_, _direction_).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>Consecutive |Term|s try to simultaneously match consecutive portions of _Input_. When _direction_ is ~forward~, if the left |Alternative|, the right |Term|, and the sequel of the regular expression all have choice points, all choices in the sequel are tried before moving on to the next choice in the right |Term|, and all choices in the right |Term| are tried before moving on to the next choice in the left |Alternative|. When _direction_ is ~backward~, the evaluation order of |Alternative| and |Term| are reversed.</p>
         </emu-note>
 
         <!-- Term -->
-        <emu-grammar>Term :: Assertion</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return CompileAssertion of |Assertion| with argument _rer_.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The resulting Matcher is independent of _direction_.</p>
         </emu-note>
-        <emu-grammar>Term :: Atom</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return CompileAtom of |Atom| with arguments _rer_ and _direction_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Term :: Atom Quantifier</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m_ be CompileAtom of |Atom| with arguments _rer_ and _direction_.
-          1. Let _q_ be CompileQuantifier of |Quantifier|.
-          1. Assert: _q_.[[Min]] ≤ _q_.[[Max]].
-          1. Let _parenIndex_ be CountLeftCapturingParensBefore(|Term|).
-          1. Let _parenCount_ be CountLeftCapturingParensWithin(|Atom|).
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _m_, _q_, _parenIndex_, and _parenCount_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Return RepeatMatcher(_m_, _q_.[[Min]], _q_.[[Max]], _q_.[[Greedy]], _x_, _c_, _parenIndex_, _parenCount_).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-runtime-semantics-repeatmatcher-abstract-operation" type="abstract operation">
           <h1>
-            RepeatMatcher (
-              _m_: a Matcher,
-              _min_: a non-negative integer,
-              _max_: a non-negative integer or +&infin;,
-              _greedy_: a Boolean,
-              _x_: a MatchState,
-              _c_: a MatcherContinuation,
-              _parenIndex_: a non-negative integer,
-              _parenCount_: a non-negative integer,
-            ): either a MatchState or ~failure~
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. If _max_ = 0, return _c_(_x_).
-            1. Let _d_ be a new MatcherContinuation with parameters (_y_) that captures _m_, _min_, _max_, _greedy_, _x_, _c_, _parenIndex_, and _parenCount_ and performs the following steps when called:
-              1. Assert: _y_ is a MatchState.
-              1. [id="step-repeatmatcher-done"] If _min_ = 0 and _y_.[[EndIndex]] = _x_.[[EndIndex]], return ~failure~.
-              1. If _min_ = 0, let _min2_ be 0; else let _min2_ be _min_ - 1.
-              1. If _max_ = +∞, let _max2_ be +∞; else let _max2_ be _max_ - 1.
-              1. Return RepeatMatcher(_m_, _min2_, _max2_, _greedy_, _y_, _c_, _parenIndex_, _parenCount_).
-            1. Let _cap_ be a copy of _x_.[[Captures]].
-            1. [id="step-repeatmatcher-clear-captures"] For each integer _k_ in the inclusive interval from _parenIndex_ + 1 to _parenIndex_ + _parenCount_, set _cap_[_k_] to *undefined*.
-            1. Let _Input_ be _x_.[[Input]].
-            1. Let _e_ be _x_.[[EndIndex]].
-            1. Let _xr_ be the MatchState { [[Input]]: _Input_, [[EndIndex]]: _e_, [[Captures]]: _cap_ }.
-            1. If _min_ ≠ 0, return _m_(_xr_, _d_).
-            1. If _greedy_ is *false*, then
-              1. Let _z_ be _c_(_x_).
-              1. If _z_ is not ~failure~, return _z_.
-              1. Return _m_(_xr_, _d_).
-            1. Let _z_ be _m_(_xr_, _d_).
-            1. If _z_ is not ~failure~, return _z_.
-            1. Return _c_(_x_).
+            {{steps}}
           </emu-alg>
           <emu-note>
             <p>An |Atom| followed by a |Quantifier| is repeated the number of times specified by the |Quantifier|. A |Quantifier| can be non-greedy, in which case the |Atom| pattern is repeated as few times as possible while still matching the sequel, or it can be greedy, in which case the |Atom| pattern is repeated as many times as possible while still matching the sequel. The |Atom| pattern is repeated rather than the input character sequence that it matches, so different repetitions of the |Atom| can match different input substrings.</p>
@@ -848,145 +780,68 @@
         </emu-clause>
 
         <emu-clause id="sec-emptymatcher" type="abstract operation">
-          <h1>EmptyMatcher ( ): a Matcher</h1>
+          <h1>{{header}}</h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Return a new Matcher with parameters (_x_, _c_) that captures nothing and performs the following steps when called:
-              1. Assert: _x_ is a MatchState.
-              1. Assert: _c_ is a MatcherContinuation.
-              1. Return _c_(_x_).
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-matchtwoalternatives" type="abstract operation">
           <h1>
-            MatchTwoAlternatives (
-              _m1_: a Matcher,
-              _m2_: a Matcher,
-            ): a Matcher
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Return a new Matcher with parameters (_x_, _c_) that captures _m1_ and _m2_ and performs the following steps when called:
-              1. Assert: _x_ is a MatchState.
-              1. Assert: _c_ is a MatcherContinuation.
-              1. Let _r_ be _m1_(_x_, _c_).
-              1. If _r_ is not ~failure~, return _r_.
-              1. Return _m2_(_x_, _c_).
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-matchsequence" type="abstract operation">
           <h1>
-            MatchSequence (
-              _m1_: a Matcher,
-              _m2_: a Matcher,
-              _direction_: ~forward~ or ~backward~,
-            ): a Matcher
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. If _direction_ is ~forward~, then
-              1. Return a new Matcher with parameters (_x_, _c_) that captures _m1_ and _m2_ and performs the following steps when called:
-                1. Assert: _x_ is a MatchState.
-                1. Assert: _c_ is a MatcherContinuation.
-                1. Let _d_ be a new MatcherContinuation with parameters (_y_) that captures _c_ and _m2_ and performs the following steps when called:
-                  1. Assert: _y_ is a MatchState.
-                  1. Return _m2_(_y_, _c_).
-                1. Return _m1_(_x_, _d_).
-            1. Assert: _direction_ is ~backward~.
-            1. Return a new Matcher with parameters (_x_, _c_) that captures _m1_ and _m2_ and performs the following steps when called:
-              1. Assert: _x_ is a MatchState.
-              1. Assert: _c_ is a MatcherContinuation.
-              1. Let _d_ be a new MatcherContinuation with parameters (_y_) that captures _c_ and _m1_ and performs the following steps when called:
-                1. Assert: _y_ is a MatchState.
-                1. Return _m1_(_y_, _c_).
-              1. Return _m2_(_x_, _d_).
+            {{steps}}
           </emu-alg>
         </emu-clause>
       </emu-clause>
 
       <emu-clause id="sec-compileassertion" type="sdo" oldids="sec-assertion">
         <h1>
-          Runtime Semantics: CompileAssertion (
-            _rer_: a RegExp Record,
-          ): a Matcher
+          Runtime Semantics: {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-note>
           <p>This section is amended in <emu-xref href="#sec-compileassertion-annexb"></emu-xref>.</p>
         </emu-note>
-        <emu-grammar>Assertion :: `^`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _rer_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _Input_ be _x_.[[Input]].
-            1. Let _e_ be _x_.[[EndIndex]].
-            1. If _e_ = 0, or if _rer_.[[Multiline]] is *true* and the character _Input_[_e_ - 1] is matched by |LineTerminator|, then
-              1. Return _c_(_x_).
-            1. Return ~failure~.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>Even when the `y` flag is used with a pattern, `^` always matches only at the beginning of _Input_, or (if _rer_.[[Multiline]] is *true*) at the beginning of a line.</p>
         </emu-note>
-        <emu-grammar>Assertion :: `$`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _rer_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _Input_ be _x_.[[Input]].
-            1. Let _e_ be _x_.[[EndIndex]].
-            1. Let _InputLength_ be the number of elements in _Input_.
-            1. If _e_ = _InputLength_, or if _rer_.[[Multiline]] is *true* and the character _Input_[_e_] is matched by |LineTerminator|, then
-              1. Return _c_(_x_).
-            1. Return ~failure~.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Assertion :: `\b`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _rer_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _Input_ be _x_.[[Input]].
-            1. Let _e_ be _x_.[[EndIndex]].
-            1. Let _a_ be IsWordChar(_rer_, _Input_, _e_ - 1).
-            1. Let _b_ be IsWordChar(_rer_, _Input_, _e_).
-            1. If _a_ is *true* and _b_ is *false*, or if _a_ is *false* and _b_ is *true*, return _c_(_x_).
-            1. Return ~failure~.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Assertion :: `\B`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _rer_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _Input_ be _x_.[[Input]].
-            1. Let _e_ be _x_.[[EndIndex]].
-            1. Let _a_ be IsWordChar(_rer_, _Input_, _e_ - 1).
-            1. Let _b_ be IsWordChar(_rer_, _Input_, _e_).
-            1. If _a_ is *true* and _b_ is *true*, or if _a_ is *false* and _b_ is *false*, return _c_(_x_).
-            1. Return ~failure~.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Assertion :: `(?=` Disjunction `)`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m_ be CompileSubpattern of |Disjunction| with arguments _rer_ and ~forward~.
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _m_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _d_ be a new MatcherContinuation with parameters (_y_) that captures nothing and performs the following steps when called:
-              1. Assert: _y_ is a MatchState.
-              1. Return _y_.
-            1. Let _r_ be _m_(_x_, _d_).
-            1. If _r_ is ~failure~, return ~failure~.
-            1. Assert: _r_ is a MatchState.
-            1. Let _cap_ be _r_.[[Captures]].
-            1. Let _Input_ be _x_.[[Input]].
-            1. Let _xe_ be _x_.[[EndIndex]].
-            1. Let _z_ be the MatchState { [[Input]]: _Input_, [[EndIndex]]: _xe_, [[Captures]]: _cap_ }.
-            1. Return _c_(_z_).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The form `(?=` |Disjunction| `)` specifies a zero-width positive lookahead. In order for it to succeed, the pattern inside |Disjunction| must match at the current position, but the current position is not advanced before matching the sequel. If |Disjunction| can match at the current position in several ways, only the first one is tried. Unlike other regular expression operators, there is no backtracking into a `(?=` form (this unusual behaviour is inherited from Perl). This only matters when the |Disjunction| contains capturing parentheses and the sequel of the pattern contains backreferences to those captures.</p>
@@ -1001,18 +856,9 @@
           <p>and not:</p>
           <pre><code class="javascript">["aaaba", "a"]</code></pre>
         </emu-note>
-        <emu-grammar>Assertion :: `(?!` Disjunction `)`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m_ be CompileSubpattern of |Disjunction| with arguments _rer_ and ~forward~.
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _m_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _d_ be a new MatcherContinuation with parameters (_y_) that captures nothing and performs the following steps when called:
-              1. Assert: _y_ is a MatchState.
-              1. Return _y_.
-            1. Let _r_ be _m_(_x_, _d_).
-            1. If _r_ is not ~failure~, return ~failure~.
-            1. Return _c_(_x_).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The form `(?!` |Disjunction| `)` specifies a zero-width negative lookahead. In order for it to succeed, the pattern inside |Disjunction| must fail to match at the current position. The current position is not advanced before matching the sequel. |Disjunction| can contain capturing parentheses, but backreferences to them only make sense from within |Disjunction| itself. Backreferences to these capturing parentheses from elsewhere in the pattern always return *undefined* because the negative lookahead must fail for the pattern to succeed. For example,</p>
@@ -1020,54 +866,23 @@
           <p>looks for an `a` not immediately followed by some positive number n of `a`'s, a `b`, another n `a`'s (specified by the first `\\2`) and a `c`. The second `\\2` is outside the negative lookahead, so it matches against *undefined* and therefore always succeeds. The whole expression returns the array:</p>
           <pre><code class="javascript">["baaabaac", "ba", undefined, "abaac"]</code></pre>
         </emu-note>
-        <emu-grammar>Assertion :: `(?&lt;=` Disjunction `)`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m_ be CompileSubpattern of |Disjunction| with arguments _rer_ and ~backward~.
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _m_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _d_ be a new MatcherContinuation with parameters (_y_) that captures nothing and performs the following steps when called:
-              1. Assert: _y_ is a MatchState.
-              1. Return _y_.
-            1. Let _r_ be _m_(_x_, _d_).
-            1. If _r_ is ~failure~, return ~failure~.
-            1. Assert: _r_ is a MatchState.
-            1. Let _cap_ be _r_.[[Captures]].
-            1. Let _Input_ be _x_.[[Input]].
-            1. Let _xe_ be _x_.[[EndIndex]].
-            1. Let _z_ be the MatchState { [[Input]]: _Input_, [[EndIndex]]: _xe_, [[Captures]]: _cap_ }.
-            1. Return _c_(_z_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Assertion :: `(?&lt;!` Disjunction `)`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m_ be CompileSubpattern of |Disjunction| with arguments _rer_ and ~backward~.
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _m_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _d_ be a new MatcherContinuation with parameters (_y_) that captures nothing and performs the following steps when called:
-              1. Assert: _y_ is a MatchState.
-              1. Return _y_.
-            1. Let _r_ be _m_(_x_, _d_).
-            1. If _r_ is not ~failure~, return ~failure~.
-            1. Return _c_(_x_).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-runtime-semantics-iswordchar-abstract-operation" type="abstract operation">
           <h1>
-            IsWordChar (
-              _rer_: a RegExp Record,
-              _Input_: a List of characters,
-              _e_: an integer,
-            ): a Boolean
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Let _InputLength_ be the number of elements in _Input_.
-            1. If _e_ = -1 or _e_ = _InputLength_, return *false*.
-            1. Let _c_ be the character _Input_[_e_].
-            1. If WordCharacters(_rer_) contains _c_, return *true*.
-            1. Return *false*.
+            {{steps}}
           </emu-alg>
         </emu-clause>
       </emu-clause>
@@ -1118,10 +933,7 @@
 
       <emu-clause id="sec-compileatom" type="sdo" oldids="sec-atom,sec-atomescape,sec-characterescape,sec-decimalescape">
         <h1>
-          Runtime Semantics: CompileAtom (
-            _rer_: a RegExp Record,
-            _direction_: ~forward~ or ~backward~,
-          ): a Matcher
+          Runtime Semantics: {{header}}
         </h1>
         <dl class="header">
         </dl>
@@ -1130,228 +942,85 @@
         </emu-note>
 
         <!-- Atom -->
-        <emu-grammar>Atom :: PatternCharacter</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _ch_ be the character matched by |PatternCharacter|.
-          1. Let _A_ be a one-element CharSet containing the character _ch_.
-          1. Return CharacterSetMatcher(_rer_, _A_, *false*, _direction_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Atom :: `.`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be AllCharacters(_rer_).
-          1. If _rer_.[[DotAll]] is not *true*, then
-            1. Remove from _A_ all characters corresponding to a code point on the right-hand side of the |LineTerminator| production.
-          1. Return CharacterSetMatcher(_rer_, _A_, *false*, _direction_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Atom :: CharacterClass</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _cc_ be CompileCharacterClass of |CharacterClass| with argument _rer_.
-          1. Let _cs_ be _cc_.[[CharSet]].
-          1. If _rer_.[[UnicodeSets]] is *false*, or if every CharSetElement of _cs_ consists of a single character (including if _cs_ is empty), return CharacterSetMatcher(_rer_, _cs_, _cc_.[[Invert]], _direction_).
-          1. Assert: _cc_.[[Invert]] is *false*.
-          1. Let _lm_ be an empty List of Matchers.
-          1. For each CharSetElement _s_ in _cs_ containing more than 1 character, iterating in descending order of length, do
-            1. Let _cs2_ be a one-element CharSet containing the last code point of _s_.
-            1. Let _m2_ be CharacterSetMatcher(_rer_, _cs2_, *false*, _direction_).
-            1. For each code point _c1_ in _s_, iterating backwards from its second-to-last code point, do
-              1. Let _cs1_ be a one-element CharSet containing _c1_.
-              1. Let _m1_ be CharacterSetMatcher(_rer_, _cs1_, *false*, _direction_).
-              1. Set _m2_ to MatchSequence(_m1_, _m2_, _direction_).
-            1. Append _m2_ to _lm_.
-          1. Let _singles_ be the CharSet containing every CharSetElement of _cs_ that consists of a single character.
-          1. Append CharacterSetMatcher(_rer_, _singles_, *false*, _direction_) to _lm_.
-          1. If _cs_ contains the empty sequence of characters, append EmptyMatcher() to _lm_.
-          1. Let _m2_ be the last Matcher in _lm_.
-          1. For each Matcher _m1_ of _lm_, iterating backwards from its second-to-last element, do
-            1. Set _m2_ to MatchTwoAlternatives(_m1_, _m2_).
-          1. Return _m2_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _m_ be CompileSubpattern of |Disjunction| with arguments _rer_ and _direction_.
-          1. Let _parenIndex_ be CountLeftCapturingParensBefore(|Atom|).
-          1. Return a new Matcher with parameters (_x_, _c_) that captures _direction_, _m_, and _parenIndex_ and performs the following steps when called:
-            1. Assert: _x_ is a MatchState.
-            1. Assert: _c_ is a MatcherContinuation.
-            1. Let _d_ be a new MatcherContinuation with parameters (_y_) that captures _x_, _c_, _direction_, and _parenIndex_ and performs the following steps when called:
-              1. Assert: _y_ is a MatchState.
-              1. Let _cap_ be a copy of _y_.[[Captures]].
-              1. Let _Input_ be _x_.[[Input]].
-              1. Let _xe_ be _x_.[[EndIndex]].
-              1. Let _ye_ be _y_.[[EndIndex]].
-              1. If _direction_ is ~forward~, then
-                1. Assert: _xe_ ≤ _ye_.
-                1. Let _r_ be the CaptureRange { [[StartIndex]]: _xe_, [[EndIndex]]: _ye_ }.
-              1. Else,
-                1. Assert: _direction_ is ~backward~.
-                1. Assert: _ye_ ≤ _xe_.
-                1. Let _r_ be the CaptureRange { [[StartIndex]]: _ye_, [[EndIndex]]: _xe_ }.
-              1. Set _cap_[_parenIndex_ + 1] to _r_.
-              1. Let _z_ be the MatchState { [[Input]]: _Input_, [[EndIndex]]: _ye_, [[Captures]]: _cap_ }.
-              1. Return _c_(_z_).
-            1. Return _m_(_x_, _d_).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>Parentheses of the form `(` |Disjunction| `)` serve both to group the components of the |Disjunction| pattern together and to save the result of the match. The result can be used either in a backreference (`\\` followed by a non-zero decimal number), referenced in a replace String, or returned as part of an array from the regular expression matching Abstract Closure. To inhibit the capturing behaviour of parentheses, use the form `(?:` |Disjunction| `)` instead.</p>
         </emu-note>
-        <emu-grammar>Atom :: `(?` RegularExpressionModifiers `:` Disjunction `)`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _addModifiers_ be the source text matched by |RegularExpressionModifiers|.
-          1. Let _removeModifiers_ be the empty String.
-          1. Let _modifiedRer_ be UpdateModifiers(_rer_, CodePointsToString(_addModifiers_), _removeModifiers_).
-          1. Return CompileSubpattern of |Disjunction| with arguments _modifiedRer_ and _direction_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Atom :: `(?` RegularExpressionModifiers `-` RegularExpressionModifiers `:` Disjunction `)`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _addModifiers_ be the source text matched by the first |RegularExpressionModifiers|.
-          1. Let _removeModifiers_ be the source text matched by the second |RegularExpressionModifiers|.
-          1. Let _modifiedRer_ be UpdateModifiers(_rer_, CodePointsToString(_addModifiers_), CodePointsToString(_removeModifiers_)).
-          1. Return CompileSubpattern of |Disjunction| with arguments _modifiedRer_ and _direction_.
+          {{steps}}
         </emu-alg>
 
         <!-- AtomEscape -->
-        <emu-grammar>AtomEscape :: DecimalEscape</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _n_ be the CapturingGroupNumber of |DecimalEscape|.
-          1. Assert: _n_ ≤ _rer_.[[CapturingGroupsCount]].
-          1. Return BackreferenceMatcher(_rer_, « _n_ », _direction_).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>An escape sequence of the form `\\` followed by a non-zero decimal number _n_ matches the result of the _n_<sup>th</sup> set of capturing parentheses (<emu-xref href="#sec-pattern-notation"></emu-xref>). It is an error if the regular expression has fewer than _n_ capturing parentheses. If the regular expression has _n_ or more capturing parentheses but the _n_<sup>th</sup> one is *undefined* because it has not captured anything, then the backreference always succeeds.</p>
         </emu-note>
-        <emu-grammar>AtomEscape :: CharacterEscape</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _cv_ be the CharacterValue of |CharacterEscape|.
-          1. Let _ch_ be the character whose character value is _cv_.
-          1. Let _A_ be a one-element CharSet containing the character _ch_.
-          1. Return CharacterSetMatcher(_rer_, _A_, *false*, _direction_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>AtomEscape :: CharacterClassEscape</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _cs_ be CompileToCharSet of |CharacterClassEscape| with argument _rer_.
-          1. If _rer_.[[UnicodeSets]] is *false*, or if every CharSetElement of _cs_ consists of a single character (including if _cs_ is empty), return CharacterSetMatcher(_rer_, _cs_, *false*, _direction_).
-          1. Let _lm_ be an empty List of Matchers.
-          1. For each CharSetElement _s_ in _cs_ containing more than 1 character, iterating in descending order of length, do
-            1. Let _cs2_ be a one-element CharSet containing the last code point of _s_.
-            1. Let _m2_ be CharacterSetMatcher(_rer_, _cs2_, *false*, _direction_).
-            1. For each code point _c1_ in _s_, iterating backwards from its second-to-last code point, do
-              1. Let _cs1_ be a one-element CharSet containing _c1_.
-              1. Let _m1_ be CharacterSetMatcher(_rer_, _cs1_, *false*, _direction_).
-              1. Set _m2_ to MatchSequence(_m1_, _m2_, _direction_).
-            1. Append _m2_ to _lm_.
-          1. Let _singles_ be the CharSet containing every CharSetElement of _cs_ that consists of a single character.
-          1. Append CharacterSetMatcher(_rer_, _singles_, *false*, _direction_) to _lm_.
-          1. If _cs_ contains the empty sequence of characters, append EmptyMatcher() to _lm_.
-          1. Let _m2_ be the last Matcher in _lm_.
-          1. For each Matcher _m1_ of _lm_, iterating backwards from its second-to-last element, do
-            1. Set _m2_ to MatchTwoAlternatives(_m1_, _m2_).
-          1. Return _m2_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>AtomEscape :: `k` GroupName</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _matchingGroupSpecifiers_ be GroupSpecifiersThatMatch(|GroupName|).
-          1. Let _parenIndices_ be a new empty List.
-          1. For each |GroupSpecifier| _groupSpecifier_ of _matchingGroupSpecifiers_, do
-            1. Let _parenIndex_ be CountLeftCapturingParensBefore(_groupSpecifier_).
-            1. Append _parenIndex_ to _parenIndices_.
-          1. Return BackreferenceMatcher(_rer_, _parenIndices_, _direction_).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-runtime-semantics-charactersetmatcher-abstract-operation" type="abstract operation">
           <h1>
-            CharacterSetMatcher (
-              _rer_: a RegExp Record,
-              _A_: a CharSet,
-              _invert_: a Boolean,
-              _direction_: ~forward~ or ~backward~,
-            ): a Matcher
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. If _rer_.[[UnicodeSets]] is *true*, then
-              1. Assert: _invert_ is *false*.
-              1. Assert: Every CharSetElement of _A_ consists of a single character.
-            1. Return a new Matcher with parameters (_x_, _c_) that captures _rer_, _A_, _invert_, and _direction_ and performs the following steps when called:
-              1. Assert: _x_ is a MatchState.
-              1. Assert: _c_ is a MatcherContinuation.
-              1. Let _Input_ be _x_.[[Input]].
-              1. Let _e_ be _x_.[[EndIndex]].
-              1. If _direction_ is ~forward~, let _f_ be _e_ + 1.
-              1. Else, let _f_ be _e_ - 1.
-              1. Let _InputLength_ be the number of elements in _Input_.
-              1. If _f_ &lt; 0 or _f_ > _InputLength_, return ~failure~.
-              1. Let _index_ be min(_e_, _f_).
-              1. Let _ch_ be the character _Input_[_index_].
-              1. Let _cc_ be Canonicalize(_rer_, _ch_).
-              1. If there exists a CharSetElement in _A_ containing exactly one character _a_ such that Canonicalize(_rer_, _a_) is _cc_, let _found_ be *true*; else let _found_ be *false*.
-              1. If _invert_ is *false* and _found_ is *false*, return ~failure~.
-              1. If _invert_ is *true* and _found_ is *true*, return ~failure~.
-              1. Let _cap_ be _x_.[[Captures]].
-              1. Let _y_ be the MatchState { [[Input]]: _Input_, [[EndIndex]]: _f_, [[Captures]]: _cap_ }.
-              1. Return _c_(_y_).
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-backreference-matcher" type="abstract operation">
           <h1>
-            BackreferenceMatcher (
-              _rer_: a RegExp Record,
-              _ns_: a List of positive integers,
-              _direction_: ~forward~ or ~backward~,
-            ): a Matcher
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Return a new Matcher with parameters (_x_, _c_) that captures _rer_, _ns_, and _direction_ and performs the following steps when called:
-              1. Assert: _x_ is a MatchState.
-              1. Assert: _c_ is a MatcherContinuation.
-              1. Let _Input_ be _x_.[[Input]].
-              1. Let _cap_ be _x_.[[Captures]].
-              1. Let _r_ be *undefined*.
-              1. For each integer _n_ of _ns_, do
-                1. If _cap_[_n_] is not *undefined*, then
-                  1. Assert: _r_ is *undefined*.
-                  1. Set _r_ to _cap_[_n_].
-              1. If _r_ is *undefined*, return _c_(_x_).
-              1. Let _e_ be _x_.[[EndIndex]].
-              1. Let _rs_ be _r_.[[StartIndex]].
-              1. Let _re_ be _r_.[[EndIndex]].
-              1. Let _len_ be _re_ - _rs_.
-              1. If _direction_ is ~forward~, let _f_ be _e_ + _len_.
-              1. Else, let _f_ be _e_ - _len_.
-              1. Let _InputLength_ be the number of elements in _Input_.
-              1. If _f_ &lt; 0 or _f_ > _InputLength_, return ~failure~.
-              1. Let _g_ be min(_e_, _f_).
-              1. If there exists an integer _i_ in the interval from 0 (inclusive) to _len_ (exclusive) such that Canonicalize(_rer_, _Input_[_rs_ + _i_]) is not Canonicalize(_rer_, _Input_[_g_ + _i_]), return ~failure~.
-              1. Let _y_ be the MatchState { [[Input]]: _Input_, [[EndIndex]]: _f_, [[Captures]]: _cap_ }.
-              1. Return _c_(_y_).
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-runtime-semantics-canonicalize-ch" type="abstract operation">
           <h1>
-            Canonicalize (
-              _rer_: a RegExp Record,
-              _ch_: a character,
-            ): a character
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. If HasEitherUnicodeFlag(_rer_) is *true* and _rer_.[[IgnoreCase]] is *true*, then
-              1. If the file <a href="https://unicode.org/Public/UCD/latest/ucd/CaseFolding.txt"><code>CaseFolding.txt</code></a> of the Unicode Character Database provides a simple or common case folding mapping for _ch_, return the result of applying that mapping to _ch_.
-              1. Return _ch_.
-            1. If _rer_.[[IgnoreCase]] is *false*, return _ch_.
-            1. Assert: _ch_ is a UTF-16 code unit.
-            1. Let _cp_ be the code point whose numeric value is the numeric value of _ch_.
-            1. Let _u_ be toUppercase(« _cp_ »), according to the Unicode Default Case Conversion algorithm.
-            1. Let _uStr_ be CodePointsToString(_u_).
-            1. If the length of _uStr_ ≠ 1, return _ch_.
-            1. Let _cu_ be _uStr_'s single code unit element.
-            1. If the numeric value of _ch_ ≥ 128 and the numeric value of _cu_ &lt; 128, return _ch_.
-            1. Return _cu_.
+            {{steps}}
           </emu-alg>
           <emu-note>
             <p>In case-insignificant matches when HasEitherUnicodeFlag(_rer_) is *true*, all characters are implicitly case-folded using the simple mapping provided by the Unicode Standard immediately before they are compared. The simple mapping always maps to a single code point, so it does not map, for example, `ß` (U+00DF LATIN SMALL LETTER SHARP S) to `ss` or `SS`. It may however map code points outside the Basic Latin block to code points within it—for example, `ſ` (U+017F LATIN SMALL LETTER LONG S) case-folds to `s` (U+0073 LATIN SMALL LETTER S) and `K` (U+212A KELVIN SIGN) case-folds to `k` (U+006B LATIN SMALL LETTER K). Strings containing those code points are matched by regular expressions such as `/[a-z]/ui`.</p>
@@ -1361,60 +1030,35 @@
 
         <emu-clause id="sec-updatemodifiers" type="abstract operation">
           <h1>
-            UpdateModifiers (
-              _rer_: a RegExp Record,
-              _add_: a String,
-              _remove_: a String,
-            ): a RegExp Record
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Assert: _add_ and _remove_ have no elements in common.
-            1. Let _ignoreCase_ be _rer_.[[IgnoreCase]].
-            1. Let _multiline_ be _rer_.[[Multiline]].
-            1. Let _dotAll_ be _rer_.[[DotAll]].
-            1. Let _unicode_ be _rer_.[[Unicode]].
-            1. Let _unicodeSets_ be _rer_.[[UnicodeSets]].
-            1. Let _capturingGroupsCount_ be _rer_.[[CapturingGroupsCount]].
-            1. If _remove_ contains *"i"*, set _ignoreCase_ to *false*.
-            1. Else if _add_ contains *"i"*, set _ignoreCase_ to *true*.
-            1. If _remove_ contains *"m"*, set _multiline_ to *false*.
-            1. Else if _add_ contains *"m"*, set _multiline_ to *true*.
-            1. If _remove_ contains *"s"*, set _dotAll_ to *false*.
-            1. Else if _add_ contains *"s"*, set _dotAll_ to *true*.
-            1. Return the RegExp Record { [[IgnoreCase]]: _ignoreCase_, [[Multiline]]: _multiline_, [[DotAll]]: _dotAll_, [[Unicode]]: _unicode_, [[UnicodeSets]]: _unicodeSets_, [[CapturingGroupsCount]]: _capturingGroupsCount_ }.
+            {{steps}}
           </emu-alg>
         </emu-clause>
       </emu-clause>
 
       <emu-clause id="sec-compilecharacterclass" type="sdo" oldids="sec-characterclass">
         <h1>
-          Runtime Semantics: CompileCharacterClass (
-            _rer_: a RegExp Record,
-          ): a Record with fields [[CharSet]] (a CharSet) and [[Invert]] (a Boolean)
+          Runtime Semantics: {{header}}
         </h1>
         <dl class="header">
         </dl>
-        <emu-grammar>CharacterClass :: `[` ClassContents `]`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassContents| with argument _rer_.
-          1. Return the Record { [[CharSet]]: _A_, [[Invert]]: *false* }.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>CharacterClass :: `[^` ClassContents `]`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassContents| with argument _rer_.
-          1. If _rer_.[[UnicodeSets]] is *true*, then
-            1. Return the Record { [[CharSet]]: CharacterComplement(_rer_, _A_), [[Invert]]: *false* }.
-          1. Return the Record { [[CharSet]]: _A_, [[Invert]]: *true* }.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-compiletocharset" type="sdo" oldids="sec-classranges,sec-nonemptyclassranges,sec-nonemptyclassrangesnodash,sec-classatom,sec-classatomnodash,sec-classescape,sec-characterclassescape">
         <h1>
-          Runtime Semantics: CompileToCharSet (
-            _rer_: a RegExp Record,
-          ): a CharSet
+          Runtime Semantics: {{header}}
         </h1>
         <dl class="header">
         </dl>
@@ -1423,41 +1067,29 @@
         </emu-note>
 
         <!-- ClassContents -->
-        <emu-grammar>ClassContents :: [empty]</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the empty CharSet.
+          {{steps}}
         </emu-alg>
 
         <!-- NonemptyClassRanges -->
-        <emu-grammar>NonemptyClassRanges :: ClassAtom NonemptyClassRangesNoDash</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassAtom| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of |NonemptyClassRangesNoDash| with argument _rer_.
-          1. Return the union of CharSets _A_ and _B_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of the first |ClassAtom| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of the second |ClassAtom| with argument _rer_.
-          1. Let _C_ be CompileToCharSet of |ClassContents| with argument _rer_.
-          1. Let _D_ be CharacterRange(_A_, _B_).
-          1. Return the union of _D_ and _C_.
+          {{steps}}
         </emu-alg>
 
         <!-- NonemptyClassRangesNoDash -->
-        <emu-grammar>NonemptyClassRangesNoDash :: ClassAtomNoDash NonemptyClassRangesNoDash</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassAtomNoDash| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of |NonemptyClassRangesNoDash| with argument _rer_.
-          1. Return the union of CharSets _A_ and _B_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassAtomNoDash| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of |ClassAtom| with argument _rer_.
-          1. Let _C_ be CompileToCharSet of |ClassContents| with argument _rer_.
-          1. Let _D_ be CharacterRange(_A_, _B_).
-          1. Return the union of _D_ and _C_.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>|ClassContents| can expand into a single |ClassAtom| and/or ranges of two |ClassAtom| separated by dashes. In the latter case the |ClassContents| includes all characters between the first |ClassAtom| and the second |ClassAtom|, inclusive; an error occurs if either |ClassAtom| does not represent a single character (for example, if one is \w) or if the first |ClassAtom|'s character value is strictly greater than the second |ClassAtom|'s character value.</p>
@@ -1470,341 +1102,245 @@
         </emu-note>
 
         <!-- ClassAtom -->
-        <emu-grammar>ClassAtom :: `-`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the CharSet containing the single character `-` U+002D (HYPHEN-MINUS).
+          {{steps}}
         </emu-alg>
 
         <!-- ClassAtomNoDash -->
-        <emu-grammar>ClassAtomNoDash :: SourceCharacter but not one of `\` or `]` or `-`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the CharSet containing the character matched by |SourceCharacter|.
+          {{steps}}
         </emu-alg>
 
         <!-- ClassEscape -->
         <emu-grammar>
-          ClassEscape ::
-            `b`
-            `-`
-            CharacterEscape
+          {{rule block}}
         </emu-grammar>
         <emu-alg>
-          1. Let _cv_ be the CharacterValue of this |ClassEscape|.
-          1. Let _c_ be the character whose character value is _cv_.
-          1. Return the CharSet containing the single character _c_.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>A |ClassAtom| can use any of the escape sequences that are allowed in the rest of the regular expression except for `\\b`, `\\B`, and backreferences. Inside a |CharacterClass|, `\\b` means the backspace character, while `\\B` and backreferences raise errors. Using a backreference inside a |ClassAtom| causes an error.</p>
         </emu-note>
 
         <!-- CharacterClassEscape -->
-        <emu-grammar>CharacterClassEscape :: `d`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the ten-element CharSet containing the characters `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, and `9`.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>CharacterClassEscape :: `D`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _S_ be the CharSet returned by <emu-grammar>CharacterClassEscape :: `d`</emu-grammar>.
-          1. Return CharacterComplement(_rer_, _S_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>CharacterClassEscape :: `s`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the CharSet containing all characters corresponding to a code point on the right-hand side of the |WhiteSpace| or |LineTerminator| productions.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>CharacterClassEscape :: `S`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _S_ be the CharSet returned by <emu-grammar>CharacterClassEscape :: `s`</emu-grammar>.
-          1. Return CharacterComplement(_rer_, _S_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>CharacterClassEscape :: `w`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return MaybeSimpleCaseFolding(_rer_, WordCharacters(_rer_)).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>CharacterClassEscape :: `W`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _S_ be the CharSet returned by <emu-grammar>CharacterClassEscape :: `w`</emu-grammar>.
-          1. Return CharacterComplement(_rer_, _S_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>CharacterClassEscape :: `p{` UnicodePropertyValueExpression `}`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return CompileToCharSet of |UnicodePropertyValueExpression| with argument _rer_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>CharacterClassEscape :: `P{` UnicodePropertyValueExpression `}`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _S_ be CompileToCharSet of |UnicodePropertyValueExpression| with argument _rer_.
-          1. Assert: _S_ contains only single code points.
-          1. Return CharacterComplement(_rer_, _S_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>UnicodePropertyValueExpression :: UnicodePropertyName `=` UnicodePropertyValue</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _ps_ be the source text matched by |UnicodePropertyName|.
-          1. Let _p_ be UnicodeMatchProperty(_rer_, _ps_).
-          1. Assert: _p_ is a <emu-not-ref>Unicode property name</emu-not-ref> or property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#table-nonbinary-unicode-properties"></emu-xref>.
-          1. Let _vs_ be the source text matched by |UnicodePropertyValue|.
-          1. Let _v_ be UnicodeMatchPropertyValue(_p_, _vs_).
-          1. Let _A_ be the CharSet containing all Unicode code points whose character database definition includes the property _p_ with value _v_.
-          1. Return MaybeSimpleCaseFolding(_rer_, _A_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _s_ be the source text matched by |LoneUnicodePropertyNameOrValue|.
-          1. If UnicodeMatchPropertyValue(`General_Category`, _s_) is a Unicode property value or property value alias for the General_Category (gc) property listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a>, then
-            1. Return the CharSet containing all Unicode code points whose character database definition includes the property “General_Category” with value _s_.
-          1. Let _p_ be UnicodeMatchProperty(_rer_, _s_).
-          1. Assert: _p_ is a binary Unicode property or binary property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties"></emu-xref>, or a binary Unicode property of strings listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties-of-strings"></emu-xref>.
-          1. Let _A_ be the CharSet containing all CharSetElements whose character database definition includes the property _p_ with value “True”.
-          1. Return MaybeSimpleCaseFolding(_rer_, _A_).
+          {{steps}}
         </emu-alg>
 
         <!-- ClassUnion -->
-        <emu-grammar>ClassUnion :: ClassSetRange ClassUnion?</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassSetRange| with argument _rer_.
-          1. If |ClassUnion| is present, then
-            1. Let _B_ be CompileToCharSet of |ClassUnion| with argument _rer_.
-            1. Return the union of CharSets _A_ and _B_.
-          1. Return _A_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>ClassUnion :: ClassSetOperand ClassUnion?</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassSetOperand| with argument _rer_.
-          1. If |ClassUnion| is present, then
-            1. Let _B_ be CompileToCharSet of |ClassUnion| with argument _rer_.
-            1. Return the union of CharSets _A_ and _B_.
-          1. Return _A_.
+          {{steps}}
         </emu-alg>
 
         <!-- ClassIntersection -->
-        <emu-grammar>ClassIntersection :: ClassSetOperand `&amp;&amp;` ClassSetOperand</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of the first |ClassSetOperand| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of the second |ClassSetOperand| with argument _rer_.
-          1. Return the intersection of CharSets _A_ and _B_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>ClassIntersection :: ClassIntersection `&amp;&amp;` ClassSetOperand</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of the |ClassIntersection| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of the |ClassSetOperand| with argument _rer_.
-          1. Return the intersection of CharSets _A_ and _B_.
+          {{steps}}
         </emu-alg>
 
         <!-- ClassSubtraction -->
-        <emu-grammar>ClassSubtraction :: ClassSetOperand `--` ClassSetOperand</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of the first |ClassSetOperand| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of the second |ClassSetOperand| with argument _rer_.
-          1. Return the CharSet containing the CharSetElements of _A_ which are not also CharSetElements of _B_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>ClassSubtraction :: ClassSubtraction `--` ClassSetOperand</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of the |ClassSubtraction| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of the |ClassSetOperand| with argument _rer_.
-          1. Return the CharSet containing the CharSetElements of _A_ which are not also CharSetElements of _B_.
+          {{steps}}
         </emu-alg>
 
         <!-- ClassSetRange -->
-        <emu-grammar>ClassSetRange :: ClassSetCharacter `-` ClassSetCharacter</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of the first |ClassSetCharacter| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of the second |ClassSetCharacter| with argument _rer_.
-          1. Return MaybeSimpleCaseFolding(_rer_, CharacterRange(_A_, _B_)).
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The result will often consist of two or more ranges. When UnicodeSets is *true* and IgnoreCase is *true*, then MaybeSimpleCaseFolding(_rer_, [Ā-č]) will include only the odd-numbered code points of that range.</p>
         </emu-note>
 
         <!-- ClassSetOperand -->
-        <emu-grammar>ClassSetOperand :: ClassSetCharacter</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassSetCharacter| with argument _rer_.
-          1. Return MaybeSimpleCaseFolding(_rer_, _A_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>ClassSetOperand :: ClassStringDisjunction</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassStringDisjunction| with argument _rer_.
-          1. Return MaybeSimpleCaseFolding(_rer_, _A_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>ClassSetOperand :: NestedClass</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return CompileToCharSet of |NestedClass| with argument _rer_.
+          {{steps}}
         </emu-alg>
 
         <!-- NestedClass -->
-        <emu-grammar>NestedClass :: `[` ClassContents `]`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return CompileToCharSet of |ClassContents| with argument _rer_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>NestedClass :: `[^` ClassContents `]`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassContents| with argument _rer_.
-          1. Return CharacterComplement(_rer_, _A_).
+          {{steps}}
         </emu-alg>
-        <emu-grammar>NestedClass :: `\` CharacterClassEscape</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return CompileToCharSet of |CharacterClassEscape| with argument _rer_.
+          {{steps}}
         </emu-alg>
 
         <!-- ClassStringDisjunction -->
-        <emu-grammar>ClassStringDisjunction :: `\q{` ClassStringDisjunctionContents `}`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return CompileToCharSet of |ClassStringDisjunctionContents| with argument _rer_.
+          {{steps}}
         </emu-alg>
 
         <!-- ClassStringDisjunctionContents -->
-        <emu-grammar>ClassStringDisjunctionContents :: ClassString</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _s_ be CompileClassSetString of |ClassString| with argument _rer_.
-          1. Return the CharSet containing the one string _s_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>ClassStringDisjunctionContents :: ClassString `|` ClassStringDisjunctionContents</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _s_ be CompileClassSetString of |ClassString| with argument _rer_.
-          1. Let _A_ be the CharSet containing the one string _s_.
-          1. Let _B_ be CompileToCharSet of |ClassStringDisjunctionContents| with argument _rer_.
-          1. Return the union of CharSets _A_ and _B_.
+          {{steps}}
         </emu-alg>
 
         <!-- ClassSetCharacter -->
         <emu-grammar>
-          ClassSetCharacter ::
-            SourceCharacter but not ClassSetSyntaxCharacter
-            `\` CharacterEscape
-            `\` ClassSetReservedPunctuator
+          {{rule block}}
         </emu-grammar>
         <emu-alg>
-          1. Let _cv_ be the CharacterValue of this |ClassSetCharacter|.
-          1. Let _c_ be the character whose character value is _cv_.
-          1. Return the CharSet containing the single character _c_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>ClassSetCharacter :: `\b`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the CharSet containing the single character U+0008 (BACKSPACE).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-runtime-semantics-characterrange-abstract-operation" type="abstract operation">
           <h1>
-            CharacterRange (
-              _A_: a CharSet,
-              _B_: a CharSet,
-            ): a CharSet
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Assert: _A_ and _B_ each contain exactly one character.
-            1. Let _a_ be the one character in CharSet _A_.
-            1. Let _b_ be the one character in CharSet _B_.
-            1. Let _i_ be the character value of character _a_.
-            1. Let _j_ be the character value of character _b_.
-            1. Assert: _i_ ≤ _j_.
-            1. Return the CharSet containing all characters with a character value in the inclusive interval from _i_ to _j_.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-runtime-semantics-haseitherunicodeflag-abstract-operation" type="abstract operation">
           <h1>
-            HasEitherUnicodeFlag (
-              _rer_: a RegExp Record,
-            ): a Boolean
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. If _rer_.[[Unicode]] is *true* or _rer_.[[UnicodeSets]] is *true*, return *true*.
-            1. Return *false*.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-wordcharacters" type="abstract operation" oldids="sec-runtime-semantics-wordcharacters-abstract-operation">
           <h1>
-            WordCharacters (
-              _rer_: a RegExp Record,
-            ): a CharSet
+            {{header}}
           </h1>
           <dl class="header">
             <dt>description</dt>
             <dd>Returns a CharSet containing the characters considered "word characters" for the purposes of `\\b`, `\\B`, `\\w`, and `\\W`</dd>
           </dl>
           <emu-alg>
-            1. Let _basicWordChars_ be the CharSet containing every character in the ASCII word characters.
-            1. Let _extraWordChars_ be the CharSet containing all characters _c_ such that _c_ is not in _basicWordChars_ but Canonicalize(_rer_, _c_) is in _basicWordChars_.
-            1. Assert: _extraWordChars_ is empty unless HasEitherUnicodeFlag(_rer_) is *true* and _rer_.[[IgnoreCase]] is *true*.
-            1. Return the union of _basicWordChars_ and _extraWordChars_.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-allcharacters" type="abstract operation">
           <h1>
-            AllCharacters (
-              _rer_: a RegExp Record,
-            ): a CharSet
+            {{header}}
           </h1>
           <dl class="header">
             <dt>description</dt>
             <dd>Returns the set of “all characters” according to the regular expression flags.</dd>
           </dl>
           <emu-alg>
-            1. If _rer_.[[UnicodeSets]] is *true* and _rer_.[[IgnoreCase]] is *true*, then
-              1. [declared="c"] Return the CharSet containing all Unicode code points _c_ that do not have a <a href="https://www.unicode.org/reports/tr44/#Simple_Case_Folding">Simple Case Folding</a> mapping (that is, scf(_c_)=_c_).
-            1. If HasEitherUnicodeFlag(_rer_) is *true*, then
-              1. Return the CharSet containing all code point values.
-            1. Return the CharSet containing all code unit values.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-maybesimplecasefolding" type="abstract operation">
           <h1>
-            MaybeSimpleCaseFolding (
-              _rer_: a RegExp Record,
-              _A_: a CharSet,
-            ): a CharSet
+            {{header}}
           </h1>
           <dl class="header">
             <dt>description</dt>
             <dd>If _rer_.[[UnicodeSets]] is *false* or _rer_.[[IgnoreCase]] is *false*, it returns _A_. Otherwise, it uses the <a href="https://www.unicode.org/reports/tr44/#Simple_Case_Folding">Simple Case Folding</a> (<emu-eqn id="eqn-scf" aoid="scf">scf(_cp_)</emu-eqn>) definitions in the file <a href="https://unicode.org/Public/UCD/latest/ucd/CaseFolding.txt"><code>CaseFolding.txt</code></a> of the Unicode Character Database (each of which maps a single code point to another single code point) to map each CharSetElement of _A_ character-by-character into a canonical form and returns the resulting CharSet.</dd>
           </dl>
           <emu-alg>
-            1. If _rer_.[[UnicodeSets]] is *false* or _rer_.[[IgnoreCase]] is *false*, return _A_.
-            1. Let _B_ be a new empty CharSet.
-            1. For each CharSetElement _s_ of _A_, do
-              1. Let _t_ be an empty sequence of characters.
-              1. For each single code point _cp_ in _s_, do
-                1. Append scf(_cp_) to _t_.
-              1. Add _t_ to _B_.
-            1. Return _B_.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-charactercomplement" type="abstract operation">
           <h1>
-            CharacterComplement (
-              _rer_: a RegExp Record,
-              _S_: a CharSet,
-            ): a CharSet
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Let _A_ be AllCharacters(_rer_).
-            1. Return the CharSet containing the CharSetElements of _A_ which are not also CharSetElements of _S_.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-runtime-semantics-unicodematchproperty-p" type="abstract operation">
           <h1>
-            UnicodeMatchProperty (
-              _rer_: a RegExp Record,
-              _p_: ECMAScript source text,
-            ): a <emu-not-ref>Unicode property name</emu-not-ref>
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. If _rer_.[[UnicodeSets]] is *true* and _p_ is a <emu-not-ref>Unicode property name</emu-not-ref> listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties-of-strings"></emu-xref>, then
-              1. Return the List of Unicode code points _p_.
-            1. Assert: _p_ is a <emu-not-ref>Unicode property name</emu-not-ref> or property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#table-nonbinary-unicode-properties"></emu-xref> or <emu-xref href="#table-binary-unicode-properties"></emu-xref>.
-            1. Let _c_ be the canonical <emu-not-ref>property name</emu-not-ref> of _p_ as given in the “<emu-not-ref>Canonical property name</emu-not-ref>” column of the corresponding row.
-            1. Return the List of Unicode code points _c_.
+            {{steps}}
           </emu-alg>
           <p>Implementations must support the <emu-not-ref>Unicode property names</emu-not-ref> and aliases listed in <emu-xref href="#table-nonbinary-unicode-properties"></emu-xref>, <emu-xref href="#table-binary-unicode-properties"></emu-xref>, and <emu-xref href="#table-binary-unicode-properties-of-strings"></emu-xref>. To ensure interoperability, implementations must not support any other <emu-not-ref>property names</emu-not-ref> or aliases.</p>
           <emu-note>
@@ -2241,18 +1777,12 @@
 
         <emu-clause id="sec-runtime-semantics-unicodematchpropertyvalue-p-v" type="abstract operation">
           <h1>
-            UnicodeMatchPropertyValue (
-              _p_: ECMAScript source text,
-              _v_: ECMAScript source text,
-            ): a Unicode property value
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Assert: _p_ is a canonical, unaliased <emu-not-ref>Unicode property name</emu-not-ref> listed in the “<emu-not-ref>Canonical property name</emu-not-ref>” column of <emu-xref href="#table-nonbinary-unicode-properties"></emu-xref>.
-            1. Assert: _v_ is a property value or property value alias for the Unicode property _p_ listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a>.
-            1. Let _value_ be the canonical property value of _v_ as given in the “Canonical property value” column of the corresponding row.
-            1. Return the List of Unicode code points _value_.
+            {{steps}}
           </emu-alg>
           <p>Implementations must support the Unicode property values and property value aliases listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a> for the properties listed in <emu-xref href="#table-nonbinary-unicode-properties"></emu-xref>. To ensure interoperability, implementations must not support any other property values or property value aliases.</p>
           <emu-note>
@@ -2266,29 +1796,22 @@
 
       <emu-clause id="sec-compileclasssetstring" type="sdo">
         <h1>
-          Runtime Semantics: CompileClassSetString (
-            _rer_: a RegExp Record,
-          ): a sequence of characters
+          Runtime Semantics: {{header}}
         </h1>
         <dl class="header">
         </dl>
 
-        <emu-grammar>ClassString :: [empty]</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return an empty sequence of characters.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>ClassString :: NonEmptyClassString</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return CompileClassSetString of |NonEmptyClassString| with argument _rer_.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>NonEmptyClassString :: ClassSetCharacter NonEmptyClassString?</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _cs_ be CompileToCharSet of |ClassSetCharacter| with argument _rer_.
-          1. Let _s1_ be the sequence of characters that is the single CharSetElement of _cs_.
-          1. If |NonEmptyClassString| is present, then
-            1. Let _s2_ be CompileClassSetString of |NonEmptyClassString| with argument _rer_.
-            1. Return the concatenation of _s1_ and _s2_.
-          1. Return _s1_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
     </emu-clause>
@@ -2325,31 +1848,7 @@
         <dl class="header">
         </dl>
         <emu-alg>
-          1. If _pattern_ is *undefined*, let _P_ be the empty String.
-          1. Else, let _P_ be ? ToString(_pattern_).
-          1. If _flags_ is *undefined*, let _F_ be the empty String.
-          1. Else, let _F_ be ? ToString(_flags_).
-          1. If _F_ contains any code unit other than *"d"*, *"g"*, *"i"*, *"m"*, *"s"*, *"u"*, *"v"*, or *"y"*, or if _F_ contains any code unit more than once, throw a *SyntaxError* exception.
-          1. If _F_ contains *"i"*, let _i_ be *true*; else let _i_ be *false*.
-          1. If _F_ contains *"m"*, let _m_ be *true*; else let _m_ be *false*.
-          1. If _F_ contains *"s"*, let _s_ be *true*; else let _s_ be *false*.
-          1. If _F_ contains *"u"*, let _u_ be *true*; else let _u_ be *false*.
-          1. If _F_ contains *"v"*, let _v_ be *true*; else let _v_ be *false*.
-          1. If _u_ is *true* or _v_ is *true*, then
-            1. Let _patternText_ be StringToCodePoints(_P_).
-          1. Else,
-            1. Let _patternText_ be the result of interpreting each of _P_'s 16-bit elements as a Unicode BMP code point. UTF-16 decoding is not applied to the elements.
-          1. Let _parseResult_ be ParsePattern(_patternText_, _u_, _v_).
-          1. If _parseResult_ is a non-empty List of *SyntaxError* objects, throw a *SyntaxError* exception.
-          1. Assert: _parseResult_ is a |Pattern| Parse Node.
-          1. Set _obj_.[[OriginalSource]] to _P_.
-          1. Set _obj_.[[OriginalFlags]] to _F_.
-          1. Let _capturingGroupsCount_ be CountLeftCapturingParensWithin(_parseResult_).
-          1. Let _rer_ be the RegExp Record { [[IgnoreCase]]: _i_, [[Multiline]]: _m_, [[DotAll]]: _s_, [[Unicode]]: _u_, [[UnicodeSets]]: _v_, [[CapturingGroupsCount]]: _capturingGroupsCount_ }.
-          1. Set _obj_.[[RegExpRecord]] to _rer_.
-          1. Set _obj_.[[RegExpMatcher]] to CompilePattern of _parseResult_ with argument _rer_.
-          1. Perform ? <emu-meta suppress-effects="user-code">Set(_obj_, *"lastIndex"*, *+0*<sub>𝔽</sub>, *true*)</emu-meta>.
-          1. Return _obj_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -2363,15 +1862,7 @@
           <p>This section is amended in <emu-xref href="#sec-parsepattern-annexb"></emu-xref>.</p>
         </emu-note>
         <emu-alg>
-          1. If _v_ is *true* and _u_ is *true*, then
-            1. Let _parseResult_ be a List containing one or more *SyntaxError* objects.
-          1. Else if _v_ is *true*, then
-            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[+UnicodeMode, +UnicodeSetsMode, +NamedCaptureGroups]|).
-          1. Else if _u_ is *true*, then
-            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[+UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|).
-          1. Else,
-            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[~UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|).
-          1. Return _parseResult_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
     </emu-clause>
@@ -2413,19 +1904,7 @@
         <p>It performs the following steps when called:</p>
 
         <emu-alg>
-          1. If _S_ is not a String, throw a *TypeError* exception.
-          1. Let _escaped_ be the empty String.
-          1. Let _cpList_ be StringToCodePoints(_S_).
-          1. For each code point _cp_ of _cpList_, do
-            1. If _escaped_ is the empty String and _cp_ is matched by either |DecimalDigit| or |AsciiLetter|, then
-              1. NOTE: Escaping a leading digit ensures that output corresponds with pattern text which may be used after a `\0` character escape or a |DecimalEscape| such as `\1` and still match _S_ rather than be interpreted as an extension of the preceding escape sequence. Escaping a leading ASCII letter does the same for the context after `\c`.
-              1. Let _numericValue_ be the numeric value of _cp_.
-              1. Let _hex_ be Number::toString(𝔽(_numericValue_), 16).
-              1. Assert: The length of _hex_ is 2.
-              1. Set _escaped_ to the string-concatenation of the code unit 0x005C (REVERSE SOLIDUS), *"x"*, and _hex_.
-            1. Else,
-              1. Set _escaped_ to the string-concatenation of _escaped_ and EncodeForRegExpEscape(_cp_).
-          1. Return _escaped_.
+          {{steps}}
         </emu-alg>
 
         <emu-note>
@@ -2442,23 +1921,7 @@
           </dl>
 
           <emu-alg>
-            1. If _cp_ is matched by |SyntaxCharacter| or _cp_ is U+002F (SOLIDUS), then
-              1. Return the string-concatenation of 0x005C (REVERSE SOLIDUS) and UTF16EncodeCodePoint(_cp_).
-            1. If _cp_ is a code point listed in the “Code Point” column of <emu-xref href="#table-controlescape-code-point-values"></emu-xref>, then
-              1. Return the string-concatenation of 0x005C (REVERSE SOLIDUS) and the string in the “ControlEscape” column of the row whose “Code Point” column contains _cp_.
-            1. Let _otherPunctuators_ be the string-concatenation of *",-=&lt;>#&amp;!%:;@~'`"* and the code unit 0x0022 (QUOTATION MARK).
-            1. Let _toEscape_ be StringToCodePoints(_otherPunctuators_).
-            1. If _toEscape_ contains _cp_, _cp_ is matched by either |WhiteSpace| or |LineTerminator|, or _cp_ has the same numeric value as a leading surrogate or trailing surrogate, then
-              1. Let _cpNum_ be the numeric value of _cp_.
-              1. If _cpNum_ ≤ 0xFF, then
-                1. Let _hex_ be Number::toString(𝔽(_cpNum_), 16).
-                1. Return the string-concatenation of the code unit 0x005C (REVERSE SOLIDUS), *"x"*, and StringPad(_hex_, 2, *"0"*, ~start~).
-              1. Let _escaped_ be the empty String.
-              1. Let _codeUnits_ be UTF16EncodeCodePoint(_cp_).
-              1. For each code unit _cu_ of _codeUnits_, do
-                1. Set _escaped_ to the string-concatenation of _escaped_ and UnicodeEscape(_cu_).
-              1. Return _escaped_.
-            1. Return UTF16EncodeCodePoint(_cp_).
+            {{steps}}
           </emu-alg>
         </emu-clause>
       </emu-clause>
@@ -2521,26 +1984,7 @@
         <h1>{{header}}</h1>
         <p>`RegExp.prototype.flags` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
-          1. Let _R_ be the *this* value.
-          1. If _R_ is not an Object, throw a *TypeError* exception.
-          1. Let _codeUnits_ be a new empty List.
-          1. Let _hasIndices_ be ToBoolean(? Get(_R_, *"hasIndices"*)).
-          1. If _hasIndices_ is *true*, append the code unit 0x0064 (LATIN SMALL LETTER D) to _codeUnits_.
-          1. Let _global_ be ToBoolean(? Get(_R_, *"global"*)).
-          1. If _global_ is *true*, append the code unit 0x0067 (LATIN SMALL LETTER G) to _codeUnits_.
-          1. Let _ignoreCase_ be ToBoolean(? Get(_R_, *"ignoreCase"*)).
-          1. If _ignoreCase_ is *true*, append the code unit 0x0069 (LATIN SMALL LETTER I) to _codeUnits_.
-          1. Let _multiline_ be ToBoolean(? Get(_R_, *"multiline"*)).
-          1. If _multiline_ is *true*, append the code unit 0x006D (LATIN SMALL LETTER M) to _codeUnits_.
-          1. Let _dotAll_ be ToBoolean(? Get(_R_, *"dotAll"*)).
-          1. If _dotAll_ is *true*, append the code unit 0x0073 (LATIN SMALL LETTER S) to _codeUnits_.
-          1. Let _unicode_ be ToBoolean(? Get(_R_, *"unicode"*)).
-          1. If _unicode_ is *true*, append the code unit 0x0075 (LATIN SMALL LETTER U) to _codeUnits_.
-          1. Let _unicodeSets_ be ToBoolean(? Get(_R_, *"unicodeSets"*)).
-          1. If _unicodeSets_ is *true*, append the code unit 0x0076 (LATIN SMALL LETTER V) to _codeUnits_.
-          1. Let _sticky_ be ToBoolean(? Get(_R_, *"sticky"*)).
-          1. If _sticky_ is *true*, append the code unit 0x0079 (LATIN SMALL LETTER Y) to _codeUnits_.
-          1. Return the String value whose code units are the elements of the List _codeUnits_. If _codeUnits_ has no elements, the empty String is returned.
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-regexphasflag" type="abstract operation">
@@ -2643,15 +2087,7 @@
           <dl class="header">
           </dl>
           <emu-alg>
-            1. If _F_ contains *"v"*, then
-              1. Let _patternSymbol_ be |Pattern[+UnicodeMode, +UnicodeSetsMode]|.
-            1. Else if _F_ contains *"u"*, then
-              1. Let _patternSymbol_ be |Pattern[+UnicodeMode, ~UnicodeSetsMode]|.
-            1. Else,
-              1. Let _patternSymbol_ be |Pattern[~UnicodeMode, ~UnicodeSetsMode]|.
-            1. Let _S_ be a String in the form of a _patternSymbol_ equivalent to _P_ interpreted as UTF-16 encoded Unicode code points (<emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>), in which certain code points are escaped as described below. _S_ may or may not differ from _P_; however, the Abstract Closure that would result from evaluating _S_ as a _patternSymbol_ must behave identically to the Abstract Closure given by the constructed object's [[RegExpMatcher]] internal slot. Multiple calls to this abstract operation using the same values for _P_ and _F_ must produce identical results.
-            1. The code points `/` or any |LineTerminator| occurring in the pattern shall be escaped in _S_ as necessary to ensure that the string-concatenation of *"/"*, _S_, *"/"*, and _F_ can be parsed (in an appropriate lexical context) as a |RegularExpressionLiteral| that behaves identically to the constructed regular expression. For example, if _P_ is *"/"*, then _S_ could be *"\\/"* or *"\\u002F"*, among other possibilities, but not *"/"*, because `///` followed by _F_ would be parsed as a |SingleLineComment| rather than a |RegularExpressionLiteral|. If _P_ is the empty String, this specification can be met by letting _S_ be *"(?:)"*.
-            1. Return _S_.
+            {{steps}}
           </emu-alg>
 
           <emu-note>
@@ -2744,97 +2180,12 @@
 
       <emu-clause id="sec-regexpbuiltinexec" type="abstract operation">
         <h1>
-          RegExpBuiltinExec (
-            _R_: an initialized RegExp instance,
-            _S_: a String,
-          ): either a normal completion containing either an Array exotic object or *null*, or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Let _length_ be the length of _S_.
-          1. Let _lastIndex_ be ℝ(? ToLength(! Get(_R_, *"lastIndex"*))).
-          1. Let _flags_ be _R_.[[OriginalFlags]].
-          1. If _flags_ contains *"g"*, let _global_ be *true*; else let _global_ be *false*.
-          1. If _flags_ contains *"y"*, let _sticky_ be *true*; else let _sticky_ be *false*.
-          1. If _flags_ contains *"d"*, let _hasIndices_ be *true*; else let _hasIndices_ be *false*.
-          1. If _global_ is *false* and _sticky_ is *false*, set _lastIndex_ to 0.
-          1. Let _matcher_ be _R_.[[RegExpMatcher]].
-          1. If _flags_ contains *"u"* or _flags_ contains *"v"*, let _fullUnicode_ be *true*; else let _fullUnicode_ be *false*.
-          1. Let _matchSucceeded_ be *false*.
-          1. If _fullUnicode_ is *true*, let _input_ be StringToCodePoints(_S_); else let _input_ be a List whose elements are the code units that are the elements of _S_.
-          1. NOTE: Each element of _input_ is considered to be a character.
-          1. Repeat, while _matchSucceeded_ is *false*,
-            1. If _lastIndex_ > _length_, then
-              1. If _global_ is *true* or _sticky_ is *true*, then
-                1. Perform ? <emu-meta suppress-effects="user-code">Set(_R_, *"lastIndex"*, *+0*<sub>𝔽</sub>, *true*)</emu-meta>.
-              1. Return *null*.
-            1. Let _inputIndex_ be the index into _input_ of the character that was obtained from element _lastIndex_ of _S_.
-            1. Let _r_ be _matcher_(_input_, _inputIndex_).
-            1. If _r_ is ~failure~, then
-              1. If _sticky_ is *true*, then
-                1. Perform ? <emu-meta suppress-effects="user-code">Set(_R_, *"lastIndex"*, *+0*<sub>𝔽</sub>, *true*)</emu-meta>.
-                1. Return *null*.
-              1. Set _lastIndex_ to AdvanceStringIndex(_S_, _lastIndex_, _fullUnicode_).
-            1. Else,
-              1. Assert: _r_ is a MatchState.
-              1. Set _matchSucceeded_ to *true*.
-          1. Let _e_ be _r_.[[EndIndex]].
-          1. If _fullUnicode_ is *true*, set _e_ to GetStringIndex(_S_, _e_).
-          1. If _global_ is *true* or _sticky_ is *true*, then
-            1. Perform ? <emu-meta suppress-effects="user-code">Set(_R_, *"lastIndex"*, 𝔽(_e_), *true*)</emu-meta>.
-          1. Let _n_ be the number of elements in _r_.[[Captures]].
-          1. Assert: _n_ = _R_.[[RegExpRecord]].[[CapturingGroupsCount]].
-          1. Assert: _n_ &lt; 2<sup>32</sup> - 1.
-          1. Let _A_ be ! ArrayCreate(_n_ + 1).
-          1. Assert: The mathematical value of _A_'s *"length"* property is _n_ + 1.
-          1. Perform ! CreateDataPropertyOrThrow(_A_, *"index"*, 𝔽(_lastIndex_)).
-          1. Perform ! CreateDataPropertyOrThrow(_A_, *"input"*, _S_).
-          1. Let _match_ be the Match Record { [[StartIndex]]: _lastIndex_, [[EndIndex]]: _e_ }.
-          1. Let _indices_ be a new empty List.
-          1. Let _groupNames_ be a new empty List.
-          1. Append _match_ to _indices_.
-          1. Let _matchedSubstr_ be GetMatchString(_S_, _match_).
-          1. Perform ! CreateDataPropertyOrThrow(_A_, *"0"*, _matchedSubstr_).
-          1. If _R_ contains any |GroupName|, then
-            1. Let _groups_ be OrdinaryObjectCreate(*null*).
-            1. Let _hasGroups_ be *true*.
-          1. Else,
-            1. Let _groups_ be *undefined*.
-            1. Let _hasGroups_ be *false*.
-          1. Perform ! CreateDataPropertyOrThrow(_A_, *"groups"*, _groups_).
-          1. Let _matchedGroupNames_ be a new empty List.
-          1. For each integer _i_ such that 1 ≤ _i_ ≤ _n_, in ascending order, do
-            1. Let _captureI_ be _i_<sup>th</sup> element of _r_.[[Captures]].
-            1. If _captureI_ is *undefined*, then
-              1. Let _capturedValue_ be *undefined*.
-              1. Append *undefined* to _indices_.
-            1. Else,
-              1. Let _captureStart_ be _captureI_.[[StartIndex]].
-              1. Let _captureEnd_ be _captureI_.[[EndIndex]].
-              1. If _fullUnicode_ is *true*, then
-                1. Set _captureStart_ to GetStringIndex(_S_, _captureStart_).
-                1. Set _captureEnd_ to GetStringIndex(_S_, _captureEnd_).
-              1. Let _capture_ be the Match Record { [[StartIndex]]: _captureStart_, [[EndIndex]]: _captureEnd_ }.
-              1. Let _capturedValue_ be GetMatchString(_S_, _capture_).
-              1. Append _capture_ to _indices_.
-            1. Perform ! CreateDataPropertyOrThrow(_A_, ! ToString(𝔽(_i_)), _capturedValue_).
-            1. If the _i_<sup>th</sup> capture of _R_ was defined with a |GroupName|, then
-              1. Let _s_ be the CapturingGroupName of that |GroupName|.
-              1. If _matchedGroupNames_ contains _s_, then
-                1. Assert: _capturedValue_ is *undefined*.
-                1. Append *undefined* to _groupNames_.
-              1. Else,
-                1. If _capturedValue_ is not *undefined*, append _s_ to _matchedGroupNames_.
-                1. NOTE: If there are multiple groups named _s_, _groups_ may already have an _s_ property at this point. However, because _groups_ is an ordinary object whose properties are all writable data properties, the call to CreateDataPropertyOrThrow is nevertheless guaranteed to succeed.
-                1. Perform ! CreateDataPropertyOrThrow(_groups_, _s_, _capturedValue_).
-                1. Append _s_ to _groupNames_.
-            1. Else,
-              1. Append *undefined* to _groupNames_.
-          1. If _hasIndices_ is *true*, then
-            1. Let _indicesArray_ be MakeMatchIndicesIndexPairArray(_S_, _indices_, _groupNames_, _hasGroups_).
-            1. Perform ! CreateDataPropertyOrThrow(_A_, *"indices"*, _indicesArray_).
-          1. Return _A_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -2891,70 +2242,34 @@
 
       <emu-clause id="sec-getmatchstring" type="abstract operation">
         <h1>
-          GetMatchString (
-            _S_: a String,
-            _match_: a Match Record,
-          ): a String
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Assert: _match_.[[StartIndex]] ≤ _match_.[[EndIndex]] ≤ the length of _S_.
-          1. Return the substring of _S_ from _match_.[[StartIndex]] to _match_.[[EndIndex]].
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-getmatchindexpair" type="abstract operation">
         <h1>
-          GetMatchIndexPair (
-            _S_: a String,
-            _match_: a Match Record,
-          ): an Array
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Assert: _match_.[[StartIndex]] ≤ _match_.[[EndIndex]] ≤ the length of _S_.
-          1. Return CreateArrayFromList(« 𝔽(_match_.[[StartIndex]]), 𝔽(_match_.[[EndIndex]]) »).
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-makematchindicesindexpairarray" type="abstract operation">
         <h1>
-          MakeMatchIndicesIndexPairArray (
-            _S_: a String,
-            _indices_: a List of either Match Records or *undefined*,
-            _groupNames_: a List of either Strings or *undefined*,
-            _hasGroups_: a Boolean,
-          ): an Array
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Let _n_ be the number of elements in _indices_.
-          1. Assert: _n_ &lt; 2<sup>32</sup> - 1.
-          1. Assert: _groupNames_ has _n_ - 1 elements.
-          1. NOTE: The _groupNames_ List contains elements aligned with the _indices_ List starting at _indices_[1].
-          1. Let _A_ be ! ArrayCreate(_n_).
-          1. If _hasGroups_ is *true*, then
-            1. Let _groups_ be OrdinaryObjectCreate(*null*).
-          1. Else,
-            1. Let _groups_ be *undefined*.
-          1. Perform ! CreateDataPropertyOrThrow(_A_, *"groups"*, _groups_).
-          1. For each integer _i_ such that 0 ≤ _i_ &lt; _n_, in ascending order, do
-            1. Let _matchIndices_ be _indices_[_i_].
-            1. If _matchIndices_ is not *undefined*, then
-              1. Let _matchIndexPair_ be GetMatchIndexPair(_S_, _matchIndices_).
-            1. Else,
-              1. Let _matchIndexPair_ be *undefined*.
-            1. Perform ! CreateDataPropertyOrThrow(_A_, ! ToString(𝔽(_i_)), _matchIndexPair_).
-            1. If _i_ > 0, then
-              1. Let _s_ be _groupNames_[_i_ - 1].
-              1. If _s_ is not *undefined*, then
-                1. Assert: _groups_ is not *undefined*.
-                1. NOTE: If there are multiple groups named _s_, _groups_ may already have an _s_ property at this point. However, because _groups_ is an ordinary object whose properties are all writable data properties, the call to CreateDataPropertyOrThrow is nevertheless guaranteed to succeed.
-                1. Perform ! CreateDataPropertyOrThrow(_groups_, _s_, _matchIndexPair_).
-          1. Return _A_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
     </emu-clause>
@@ -3001,28 +2316,7 @@
         <emu-clause id="sec-%regexpstringiteratorprototype%.next" type="built-in function">
           <h1>{{header}}</h1>
           <emu-alg>
-            1. Let _O_ be the *this* value.
-            1. If _O_ is not an Object, throw a *TypeError* exception.
-            1. If _O_ does not have all of the internal slots of a RegExp String Iterator Object Instance (see <emu-xref href="#sec-properties-of-regexp-string-iterator-instances"></emu-xref>), throw a *TypeError* exception.
-            1. If _O_.[[Done]] is *true*, then
-              1. Return CreateIteratorResultObject(*undefined*, *true*).
-            1. Let _R_ be _O_.[[IteratingRegExp]].
-            1. Let _S_ be _O_.[[IteratedString]].
-            1. Let _global_ be _O_.[[Global]].
-            1. Let _fullUnicode_ be _O_.[[Unicode]].
-            1. Let _match_ be ? RegExpExec(_R_, _S_).
-            1. If _match_ is *null*, then
-              1. Set _O_.[[Done]] to *true*.
-              1. Return CreateIteratorResultObject(*undefined*, *true*).
-            1. If _global_ is *false*, then
-              1. Set _O_.[[Done]] to *true*.
-              1. Return CreateIteratorResultObject(_match_, *false*).
-            1. Let _matchStr_ be ? ToString(? Get(_match_, *"0"*)).
-            1. If _matchStr_ is the empty String, then
-              1. Let _thisIndex_ be ℝ(? ToLength(? Get(_R_, *"lastIndex"*))).
-              1. Let _nextIndex_ be AdvanceStringIndex(_S_, _thisIndex_, _fullUnicode_).
-              1. Perform ? Set(_R_, *"lastIndex"*, 𝔽(_nextIndex_), *true*).
-            1. Return CreateIteratorResultObject(_match_, *false*).
+            {{steps}}
           </emu-alg>
         </emu-clause>
 

@@ -172,7 +172,9 @@ clause sec-patterns-static-semantics-character-value-annexb
     untranscribed
 
   rule ClassEscape :: `c` ClassControlLetter
-    untranscribed
+    let ch = #codePoint(|ClassControlLetter|)
+    let i = #numericValue(ch)
+    return i modulo 32
 
   rule CharacterEscape :: LegacyOctalEscapeSequence
     return MV of |LegacyOctalEscapeSequence|
@@ -192,15 +194,30 @@ clause sec-compiletocharset-annexb
   rules CompileToCharSet
 
   rule NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents
-    untranscribed
+    let A = CompileToCharSet of |ClassAtom|^1 with (rer)
+    let B = CompileToCharSet of |ClassAtom|^2 with (rer)
+    let C = CompileToCharSet of |ClassContents| with (rer)
+    let D = CharacterRangeOrUnion(rer, A, B)
+    return #charSetUnion(D, C)
 
   rule NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents
-    untranscribed
+    let A = CompileToCharSet of |ClassAtomNoDash| with (rer)
+    let B = CompileToCharSet of |ClassAtom| with (rer)
+    let C = CompileToCharSet of |ClassContents| with (rer)
+    let D = CharacterRangeOrUnion(rer, A, B)
+    return #charSetUnion(D, C)
 
   rule ClassEscape :: `c` ClassControlLetter
-    untranscribed
+    let cv = CharacterValue of this |ClassEscape|
+    let c = #toCodePoint(cv)
+    return #charSet(« c »)
 
   rule ClassAtomNoDash :: `\` [lookahead == `c`]
+    untranscribed
+
+clause sec-runtime-semantics-characterrangeorunion-abstract-operation
+
+  operation CharacterRangeOrUnion(rer: RegExp Record, A: CharSet, B: CharSet): CharSet
     untranscribed
 
 clause sec-parsepattern-annexb

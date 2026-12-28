@@ -204,6 +204,8 @@ fn field_name(text: &str) -> Code {
 
 /// The primitives that take a grammar symbol.
 const ON_SYMBOLS: &[&str] = &[
+    "charactersOf",
+    "nodesIn",
     "childOf",
     "closest",
     "codePointCountExcluding",
@@ -328,6 +330,11 @@ const TYPES: &[(&str, &str)] = &[
     ("time value", ".either [.kind .integralNumber, .lit (.number .nan)]"),
     ("DataView", ".withSlot n%\"DataView\""),
     ("iterator object", ".object"),
+    ("CharSet", ".kind .charSet"),
+    ("character", ".kind .codePoint"),
+    ("Matcher", ".kind .closure"),
+    ("MatcherContinuation", ".kind .closure"),
+    ("RegExp instance", ".withSlot n%\"RegExpMatcher\""),
     ("ArrayBuffer", ".withSlot n%\"ArrayBufferData\""),
     ("SharedArrayBuffer", ".withSlot n%\"ArrayBufferData\""),
     // The values of the column “Element Type” (§23.2, Table 67).
@@ -341,7 +348,7 @@ const TYPES: &[(&str, &str)] = &[
 ];
 
 /// Schemas whose names do not end in “Record”.
-const SCHEMAS: &[&str] = &["Property Descriptor", "PrivateElement"];
+const SCHEMAS: &[&str] = &["Property Descriptor", "PrivateElement", "MatchState", "CaptureRange"];
 
 /// The id of the lookup in a table by named columns: the one that is looked up, and that of the value, if
 /// a step asks for one.
@@ -523,6 +530,19 @@ impl Writer<'_> {
                 let id = lookup(table.parts()[0].text(), from.parts()[0].text(), None);
                 let table = apply(".lit", vec![apply(".enum", vec![name(&id)])]);
                 apply(".pred", vec![atom(".isInTable"), Code::List(vec![table, self.expr(key)?])])
+            }
+            // “the enclosing |X| has a [P] parameter”
+            "pred" if text(0) == "hasParameter" && parts[1].parts()[0].is("symbol") => {
+                let [around, param] = parts[1].parts() else { bail!("not a parameter: {term:?}") };
+                let (nt, param) = (around.parts()[0].text(), param.parts()[0].text());
+                let at = self.alternatives.params(nt)?.iter().position(|p| p == param);
+                let at = at.with_context(|| format!("`{nt}` has no parameter [{param}]"))?;
+                let around = apply(
+                    ".prim",
+                    vec![atom(".enclosing"), Code::List(vec![self.expr(around)?, atom(".thisNode")])],
+                );
+                let at = apply(".lit", vec![apply(".math", vec![atom(at.to_string()), atom("1")])]);
+                apply(".pred", vec![atom(".hasParameter"), Code::List(vec![around, at])])
             }
             "pred" => apply(".pred", vec![atom(format!(".{}", text(0))), exprs(1)?]),
             "derives" => {

@@ -80,9 +80,7 @@
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _ch_ be the code point matched by |ClassControlLetter|.
-          1. Let _i_ be the numeric value of _ch_.
-          1. Return the remainder of dividing _i_ by 32.
+          {{steps}}
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
@@ -127,27 +125,17 @@
         <p>The following two rules replace the corresponding rules of CompileToCharSet.</p>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of the first |ClassAtom| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of the second |ClassAtom| with argument _rer_.
-          1. Let _C_ be CompileToCharSet of |ClassContents| with argument _rer_.
-          1. Let _D_ be CharacterRangeOrUnion(_rer_, _A_, _B_).
-          1. Return the union of _D_ and _C_.
+          {{steps}}
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be CompileToCharSet of |ClassAtomNoDash| with argument _rer_.
-          1. Let _B_ be CompileToCharSet of |ClassAtom| with argument _rer_.
-          1. Let _C_ be CompileToCharSet of |ClassContents| with argument _rer_.
-          1. Let _D_ be CharacterRangeOrUnion(_rer_, _A_, _B_).
-          1. Return the union of _D_ and _C_.
+          {{steps}}
         </emu-alg>
 
         <p>In addition, the following rules are added to CompileToCharSet.</p>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _cv_ be the CharacterValue of this |ClassEscape|.
-          1. Let _c_ be the character whose character value is _cv_.
-          1. Return the CharSet containing the single character _c_.
+          {{steps}}
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
@@ -158,11 +146,7 @@
 
         <emu-annex id="sec-runtime-semantics-characterrangeorunion-abstract-operation" type="abstract operation">
           <h1>
-            CharacterRangeOrUnion (
-              _rer_: a RegExp Record,
-              _A_: a CharSet,
-              _B_: a CharSet,
-            ): a CharSet
+            {{header}}
           </h1>
           <dl class="header">
           </dl>

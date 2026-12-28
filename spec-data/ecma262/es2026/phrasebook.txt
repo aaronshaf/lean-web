@@ -57,6 +57,8 @@ SameValue: “meets this criterion”, which the step before states with it (§2
 IsStrict: “is strict mode code”
 BoundNames: “has one bound name”
 CreateForInIterator: “an iterator object whose `next` method iterates over …”, made by the function under it
+MaybeSimpleCaseFolding: “the CharSet returned by” the rule for `\w`, whose one step is this (§22.2.2.9)
+WordCharacters: the same
 
 [parents]
 Declarative Environment Record: Environment Record
@@ -1879,6 +1881,316 @@ built-in function object: [[Prototype]], [[Extensible]], [[Realm]], [[InitialNam
 For-In Iterator: [[Object]], [[ObjectWasVisited]], [[VisitedKeys]], [[RemainingKeys]]
 Array Iterator: [[IteratedArrayLike]], [[ArrayLikeNextIndex]], [[ArrayLikeIterationKind]]
 RegExp String Iterator: [[IteratingRegExp]], [[IteratedString]], [[Global]], [[Unicode]], [[Done]]
+
+# Regular expressions (§22.2). A character is a code unit or a code point, by the flags; a CharSet is a
+# value without identity.
+
+[typenames]
+RegExp Record | a RegExp Record | RegExp Records
+Match Record | a Match Record | Match Records
+MatchState | a MatchState | MatchStates
+CaptureRange | a CaptureRange | CaptureRanges
+MatcherContinuation | a MatcherContinuation | MatcherContinuations
+Matcher | a Matcher | Matchers
+CharSet | a CharSet | CharSets
+character | a character | characters
+RegExp instance | an initialized RegExp instance | initialized RegExp instances
+
+[kind]
+List of character
+  a sequence of characters {sequence}
+source text
+  a <emu-not-ref>Unicode property name</emu-not-ref> {property-name}
+  a Unicode property value {property-value}
+Abstract Closure
+  an Abstract Closure that takes a List of characters and a non-negative integer and returns either a MatchState or ~failure~ {pattern-closure}
+
+[atom]
+« »
+  an empty List of Matchers {matchers}
+  an empty sequence of characters {characters}
+<U+0000 NULL>
+  U+0000 (NULL)
+<U+0008 BACKSPACE>
+  U+0008 (BACKSPACE)
+<U+002D HYPHEN-MINUS>
+  U+002D (HYPHEN-MINUS)
+
+[power]
+$a modulo $b
+  the remainder of dividing $a by $b {remainder}
+
+[single]
+$xs[$i]
+  the character $xs:atom[$i] {character}
+$xs[$i - 1]
+  $i:atom<sup>th</sup> element of $xs {nth}
+#numericValue($c)
+  the character value of character $c {character}
+#toCodePoint($n)
+  the character whose character value is $n {character}
+#codePoint($n)
+  the character matched by $n:single {character}
+#last($xs)
+  the last Matcher in $xs {matcher}
+  the last code point of $xs {code-point}
+#allButLast($xs)
+  the elements of $xs before its last {unread}
+#listConcat($a, $b)
+  the concatenation of $a and $b {concatenation}
+#listOf($n, $x)
+  a List of $n $x values, indexed 1 through $n
+#codeUnits($s)
+  a List whose elements are the code units that are the elements of $s {list}
+#codeUnitAt($s, 0)
+  $s:atom's single code unit element {single}
+#codeUnitsAsCodePoints($s)
+  the result of interpreting each of $s:atom's 16-bit elements as a Unicode BMP code point. UTF-16 decoding is not applied to the elements {regexp}
+#syntaxErrors()
+  a List containing one or more *SyntaxError* objects
+#simpleCaseFolding($c)
+  scf($c)
+#charSet(« »)
+  the empty CharSet
+  a new empty CharSet {new}
+#charSet(« $c »)
+  a one-element CharSet containing the character $c
+  a one-element CharSet containing $c {bare}
+  the CharSet containing the single character $c {single}
+  the CharSet containing the one string $c {string}
+  the CharSet containing $c:single {containing}
+#charSet(« <U+002D HYPHEN-MINUS> »)
+  the CharSet containing the single character `-` U+002D (HYPHEN-MINUS) {hyphen}
+#charSet(#codeUnits($s))
+  the CharSet containing every character in $s:single
+#charSetUnion($a, $b)
+  the union of CharSets $a and $b
+  the union of $a and $b {bare}
+#charSetIntersection($a, $b)
+  the intersection of CharSets $a and $b
+#charSetDifference($a, $b)
+  the CharSet containing the CharSetElements of $a which are not also CharSetElements of $b
+#characterRange($a, $b)
+  the CharSet containing all characters with a character value in the inclusive interval from $a to $b
+#characterRange(0x0030, 0x0039)
+  the ten-element CharSet containing the characters `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, and `9` {digits}
+#charSetUnion(#charactersOf(symbol |$m|), #charactersOf(symbol |$n|))
+  the CharSet containing all characters corresponding to a code point on the right-hand side of the |$m| or |$n| productions {of-two}
+#onlyCharacter($a)
+  the one character in CharSet $a
+#onlyElement($a)
+  the sequence of characters that is the single CharSetElement of $a
+#singleCharacters($a)
+  the CharSet containing every CharSetElement of $a that consists of a single character
+#allCodePoints()
+  the CharSet containing all code point values
+#allCodeUnits()
+  the CharSet containing all code unit values
+#unfoldedCodePoints()
+  the CharSet containing all Unicode code points _c_ that do not have a <a href="https://www.unicode.org/reports/tr44/#Simple_Case_Folding">Simple Case Folding</a> mapping (that is, scf(_c_)=_c_)
+#extraWordCharacters(rer, basicWordChars)
+  the CharSet containing all characters _c_ such that _c_ is not in _basicWordChars_ but Canonicalize(_rer_, _c_) is in _basicWordChars_
+# The rules for `d`, `s` and `w` are what the text returns for them.
+#characterRange(0x0030, 0x0039)
+  the CharSet returned by <emu-grammar>CharacterClassEscape :: `d`</emu-grammar> {of-d}
+#charSetUnion(#charactersOf(symbol |WhiteSpace|), #charactersOf(symbol |LineTerminator|))
+  the CharSet returned by <emu-grammar>CharacterClassEscape :: `s`</emu-grammar> {of-s}
+MaybeSimpleCaseFolding(rer, WordCharacters(rer))
+  the CharSet returned by <emu-grammar>CharacterClassEscape :: `w`</emu-grammar> {of-w}
+#charactersWithProperty($p, $v)
+  the CharSet containing all Unicode code points whose character database definition includes the property $p with value $v
+#charactersWithProperty(`General_Category`, $v)
+  the CharSet containing all Unicode code points whose character database definition includes the property “General_Category” with value $v {category}
+#elementsWithProperty($p)
+  the CharSet containing all CharSetElements whose character database definition includes the property $p with value “True”
+#toString(#tableValue(~table-controlescape-code-point-values~, "Code Point", $c, "ControlEscape"))
+  the string in the “ControlEscape” column of the row whose “Code Point” column contains $c
+
+[test]
+#enclosing(symbol |$n|, $x) is #enclosing(symbol |$n|, $y)
+  $x and $y have the same enclosing |$n|
+$x is a code unit
+  $x is a UTF-16 code unit {utf16}
+#listLength($xs) is $n
+  $xs has $n elements {has-elements}
+not #hasSlotsOf($x, ~RegExp String Iterator~)
+  $x does not have all of the internal slots of a RegExp String Iterator Object Instance (see <emu-xref href="#sec-properties-of-regexp-string-iterator-instances"></emu-xref>)
+#isMatchedBy($c, symbol |$n|)
+  $c is matched by |$n|
+not #isMatchedBy($c, symbol |$n|)
+  $c is not matched by the |$n| lexical grammar production {not}
+  $c is not the numeric value of some code point matched by the |$n| lexical grammar production {numeric}
+#isMatchedBy($c, symbol |$m|) or #isMatchedBy($c, symbol |$n|)
+  $c is matched by either |$m| or |$n| {either}
+$c is <U+002F SOLIDUS>
+  $c is U+002F (SOLIDUS) {solidus}
+#hasOnlyCharacters($a)
+  every CharSetElement of $a consists of a single character
+  Every CharSetElement of $a consists of a single character {capital}
+  every CharSetElement of $a consists of a single character (including if $a is empty) {including}
+  $a contains only single code points {code-points}
+$a contains « »
+  $a contains the empty sequence of characters {empty-sequence}
+#hasCanonical(A, rer, cc)
+  there exists a CharSetElement in _A_ containing exactly one character _a_ such that Canonicalize(_rer_, _a_) is _cc_
+some i in #integersFromTo(0, $n - 1) satisfies ($c)
+  there exists an integer _i_ in the interval from 0 (inclusive) to $n (exclusive) such that $c {index}
+not (some c in #codeUnits($a) satisfies ($b contains c))
+  $a and $b have no elements in common
+#hasRepeatedCodePoint($t)
+  $t contains the same code point more than once {same}
+  $t contains any code unit more than once {unit}
+#hasCodePointsOtherThan($t, « $cs... »)
+  $t contains any code unit other than $cs{,or} {unit}
+some c in #codePoints($a) satisfies ($b contains c)
+  any code point in $a is also contained in $b {any}
+#isInTable(~$t~, $p)
+  $p is a <emu-not-ref>Unicode property name</emu-not-ref> listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#$t"></emu-xref> {name}
+  $p is a binary property of strings listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#$t"></emu-xref> {of-strings}
+  $p is a <emu-not-ref>Unicode property name</emu-not-ref> or property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#$t"></emu-xref> {name-or-alias}
+#isInTable(~$t~, $p) or #isInTable(~$u~, $p)
+  $p is a <emu-not-ref>Unicode property name</emu-not-ref> or property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#$t"></emu-xref> or <emu-xref href="#$u"></emu-xref> {two-tables}
+  $p is a binary Unicode property or binary property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#$t"></emu-xref>, or a binary Unicode property of strings listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#$u"></emu-xref> {binary}
+not #isInTable(~$t~, $p)
+  $p is not a <emu-not-ref>Unicode property name</emu-not-ref> or property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#$t"></emu-xref> {not-name-or-alias}
+#isInTable(~$t~, "Code Point", $c)
+  $c is a code point listed in the “Code Point” column of <emu-xref href="#$t"></emu-xref> {code-point}
+#isPropertyValue($p, $v)
+  $v is a property value or property value alias for the Unicode property $p listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a>
+not #isPropertyValue($p, $v)
+  $v is not a property value or property value alias for the Unicode property or property alias given by $p listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a> {not}
+#isPropertyValue(`General_Category`, $v)
+  $v is a Unicode property value or property value alias for the General_Category (gc) property listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a> {category}
+#isInTable(~table-nonbinary-unicode-properties~, $p) and #tableValue(~table-nonbinary-unicode-properties~, $p) is $p
+  $p is a canonical, unaliased <emu-not-ref>Unicode property name</emu-not-ref> listed in the “<emu-not-ref>Canonical property name</emu-not-ref>” column of <emu-xref href="#table-nonbinary-unicode-properties"></emu-xref>
+
+[both]
+#hasOnlyOneCharacter($a) and #hasOnlyOneCharacter($b)
+  $a and $b each contain exactly one character {each}
+#codePointCount($a) is 0 and #codePointCount($b) is 0
+  $a and $b are both empty {both-empty}
+
+[either]
+$a or $b or $c
+  $a:test, $b:test, or $c:test {three}
+
+[cond]
+if not $c then $a is #charSet(« »)
+  $a is empty unless $c {unless}
+
+[step]
+set $a = #charSetDifference($a, #charactersOf(symbol |$n|))
+  remove from $a all characters corresponding to a code point on the right-hand side of the |$n| production
+set $a = #charSetUnion($a, #charSet(« $t »))
+  add $t to $a {char-set}
+
+[line]
+# “Contained within” a Parse Node is the Parse Node itself too: the number of groups in `(a)` is one.
+let parens = all a in #nodesIn(symbol |Atom|, node) satisfying (a derives ⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩); return #listLength(parens)
+  Return the number of <emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> Parse Nodes contained within _node_.
+let parens = all a in #nodesIn(symbol |Atom|, pattern) satisfying (a derives ⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩ and #startsBefore(a, node)); return #listLength(parens)
+  Return the number of <emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> Parse Nodes contained within _pattern_ that either occur before _node_ or contain _node_.
+if some d in #nodesIn(symbol |Disjunction|, #enclosing(symbol |Pattern|, x)) satisfies (d derives ⟨Disjunction :: Alternative `|` Disjunction⟩ and (#isWithin(x, #childOf(symbol |Alternative|, d)) and #isWithin(y, #childOf(symbol |Disjunction|, d)) or #isWithin(x, #childOf(symbol |Disjunction|, d)) and #isWithin(y, #childOf(symbol |Alternative|, d)))) then return false
+  If the enclosing |Pattern| contains a <emu-grammar>Disjunction :: Alternative `|` Disjunction</emu-grammar> Parse Node such that either _x_ is contained within the |Alternative| and _y_ is contained within the derived |Disjunction|, or _x_ is contained within the derived |Disjunction| and _y_ is contained within the |Alternative|, return *false*.
+return #tableValue(~table-controlescape-code-point-values~, #sourceText(|ControlEscape|))
+  Return the numeric value according to <emu-xref href="#table-controlescape-code-point-values"></emu-xref>.
+for each $gs in #itemsIn(symbol |$n|, $x)
+  For each |$n| _$gs_ that $x contains, do
+for each $x in $xs
+  For each |GroupSpecifier| _$x_ of $xs, do {group-specifier}
+  For each single code point _$x_ in $xs, do {single-code-point}
+for each $x in #reverse(#allButLast($xs))
+  For each code point _$x_ in $xs, iterating backwards from its second-to-last code point, do {code-point}
+  For each Matcher _$x_ of $xs, iterating backwards from its second-to-last element, do {matcher}
+for each $x in #stringsByLength($a)
+  For each CharSetElement _$x_ in $a containing more than 1 character, iterating in descending order of length, do
+for each $x in #charSetElements($a)
+  For each CharSetElement _$x_ of $a, do
+for each $x in #codeUnits($s)
+  For each code unit _$x_ of $s, do
+# “A List … indexed 1 through …” has its first element at 1 (§22.2.2.2).
+for each k in #integersFromTo(parenIndex + 1, parenIndex + parenCount) do set cap[k - 1] = undefined
+  For each integer _k_ in the inclusive interval from _parenIndex_ + 1 to _parenIndex_ + _parenCount_, set _cap_[_k_] to *undefined*.
+set cap[parenIndex + 1 - 1] = r
+  Set _cap_[_parenIndex_ + 1] to _r_.
+if cap[n - 1] is not undefined then
+  If _cap_[_n_] is not *undefined*, then
+set r = cap[n - 1]
+  Set _r_ to _cap_[_n_].
+if #simpleCaseFolding($c) is not $c then return #simpleCaseFolding($c)
+  If the file <a href="https://unicode.org/Public/UCD/latest/ucd/CaseFolding.txt"><code>CaseFolding.txt</code></a> of the Unicode Character Database provides a simple or common case folding mapping for $c, return the result of applying that mapping to $c.
+if #isInTable(~table-nonbinary-unicode-properties~, p) then let c = #tableValue(~table-nonbinary-unicode-properties~, p) else let c = #tableValue(~table-binary-unicode-properties~, p)
+  Let _c_ be the canonical <emu-not-ref>property name</emu-not-ref> of _p_ as given in the “<emu-not-ref>Canonical property name</emu-not-ref>” column of the corresponding row.
+let value = #canonicalPropertyValue(p, v)
+  Let _value_ be the canonical property value of _v_ as given in the “Canonical property value” column of the corresponding row.
+return #toString($xs)
+  Return the String value whose code units are the elements of the List $xs. If $xs has no elements, the empty String is returned. {of-list}
+let inputIndex = #characterIndex(input, lastIndex)
+  Let _inputIndex_ be the index into _input_ of the character that was obtained from element _lastIndex_ of _S_.
+if #listLength(#itemsIn(symbol |GroupName|, PatternOf(R))) >= 1 then
+  If _R_ contains any |GroupName|, then
+if GroupNameOf(R, i) is not ~empty~ then
+  If the _i_<sup>th</sup> capture of _R_ was defined with a |GroupName|, then
+let s = CapturingGroupName of GroupNameOf(R, i)
+  Let _s_ be the CapturingGroupName of that |GroupName|.
+let S = EscapedPattern(P, F)
+  Let _S_ be a String in the form of a _patternSymbol_ equivalent to _P_ interpreted as UTF-16 encoded Unicode code points (<emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>), in which certain code points are escaped as described below. _S_ may or may not differ from _P_; however, the Abstract Closure that would result from evaluating _S_ as a _patternSymbol_ must behave identically to the Abstract Closure given by the constructed object's [[RegExpMatcher]] internal slot. Multiple calls to this abstract operation using the same values for _P_ and _F_ must produce identical results.
+note "what EscapedPattern escapes"
+  The code points `/` or any |LineTerminator| occurring in the pattern shall be escaped in _S_ as necessary to ensure that the string-concatenation of *"/"*, _S_, *"/"*, and _F_ can be parsed (in an appropriate lexical context) as a |RegularExpressionLiteral| that behaves identically to the constructed regular expression. For example, if _P_ is *"/"*, then _S_ could be *"\\/"* or *"\\u002F"*, among other possibilities, but not *"/"*, because `///` followed by _F_ would be parsed as a |SingleLineComment| rather than a |RegularExpressionLiteral|. If _P_ is the empty String, this specification can be met by letting _S_ be *"(?:)"*.
+return $v
+  Return the List of Unicode code points $v. {code-points}
+# The text leaves out the third parameter here; every pattern is parsed with it (§22.2.3.4).
+let patternSymbol = symbol |Pattern[+UnicodeMode, +UnicodeSetsMode, +NamedCaptureGroups]|
+  Let _patternSymbol_ be |Pattern[+UnicodeMode, +UnicodeSetsMode]|.
+let patternSymbol = symbol |Pattern[+UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|
+  Let _patternSymbol_ be |Pattern[+UnicodeMode, ~UnicodeSetsMode]|.
+let patternSymbol = symbol |Pattern[~UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|
+  Let _patternSymbol_ be |Pattern[~UnicodeMode, ~UnicodeSetsMode]|.
+return closure($ps...) captures ($cs...)
+  Return a new Matcher with parameters ($ps{,}) that captures $cs{,and} and performs the following steps when called: {matcher}
+  Return a new Abstract Closure with parameters ($ps{,}) that captures $cs{,and} and performs the following steps when called:
+return closure($ps...) captures ()
+  Return a new Matcher with parameters ($ps{,}) that captures nothing and performs the following steps when called: {matcher-of-nothing}
+let $x = closure($ps...) captures ($cs...)
+  Let _$x_ be a new MatcherContinuation with parameters ($ps{,}) that captures $cs{,and} and performs the following steps when called: {continuation}
+let $x = closure($ps...) captures ()
+  Let _$x_ be a new MatcherContinuation with parameters ($ps{,}) that captures nothing and performs the following steps when called: {continuation-of-nothing}
+
+[error]
+error if some groups in « #itemsIn(symbol |GroupSpecifier|, this |Pattern|) » satisfies (some x in groups satisfies (some y in groups satisfies (x is not y and CapturingGroupName of x is CapturingGroupName of y and MightBothParticipate(x, y) is true)))
+  It is a Syntax Error if |Pattern| contains two distinct |GroupSpecifier|s _x_ and _y_ such that the CapturingGroupName of _x_ is the CapturingGroupName of _y_ and such that MightBothParticipate(_x_, _y_) is *true*.
+error if not #isPropertyValue(`General_Category`, $t) and not #isInTable(~table-binary-unicode-properties~, $t) and not #isInTable(~table-binary-unicode-properties-of-strings~, $t)
+  It is a Syntax Error if $t is not a Unicode property value or property value alias for the General_Category (gc) property listed in <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyValueAliases.txt"><code>PropertyValueAliases.txt</code></a>, nor a binary property or binary property alias listed in the “<emu-not-ref>Property name and aliases</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties"></emu-xref>, nor a binary property of strings listed in the “<emu-not-ref>Property name</emu-not-ref>” column of <emu-xref href="#table-binary-unicode-properties-of-strings"></emu-xref>.
+error if not #hasParameter(symbol |Pattern|, ~UnicodeSetsMode~) and $c
+  It is a Syntax Error if the enclosing |Pattern| does not have a <sub>[UnicodeSetsMode]</sub> parameter and $c.
+
+[claims]
+_node_ is an instance of a production in <emu-xref href="#sec-patterns">the RegExp Pattern grammar</emu-xref>
+The mathematical value of _A_'s *"length"* property is _n_ + 1
+
+[operations]
+clause sec-regexpbuiltinexec
+
+  operation PatternOf(R: RegExp instance): Parse Node
+    let F = R.[[OriginalFlags]]
+    if F contains "u" then let u = true else let u = false
+    if F contains "v" then let v = true else let v = false
+    if u is true or v is true then
+      let patternText = StringToCodePoints(R.[[OriginalSource]])
+    else
+      let patternText = #codeUnitsAsCodePoints(R.[[OriginalSource]])
+    return ParsePattern(patternText, u, v)
+
+  operation GroupNameOf(R: RegExp instance, i: positive integer): Parse Node | ~empty~
+    let groups = all a in #nodesIn(symbol |Atom|, PatternOf(R)) satisfying (a derives ⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩)
+    let group = groups[i - 1]
+    if group derives ⟨Atom :: `(` GroupSpecifier Disjunction `)`⟩ then
+      return #first(#itemsIn(symbol |GroupName|, #childOf(symbol |GroupSpecifier|, group)))
+    return ~empty~
+
+clause sec-escaperegexppattern
+
+  implementation operation EscapedPattern(P: String, F: String): String
 
 # TypedArrays (§23.2). A name with `_TypedArray_` stands for each of the constructors of its table.
 

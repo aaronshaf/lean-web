@@ -143,6 +143,8 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
   | .executionContext => isRecordOf E σ n%"execution context" v
   | .dataBlock => isRecordOf E σ n%"Data Block" v
   | .sharedDataBlock => isRecordOf E σ n%"Shared Data Block" v
+  -- No primitive makes one yet.
+  | .charSet => false
   | .byte => between 0 255 v
   | .list => match v with
     | .list _ => true
@@ -518,6 +520,12 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hasOnlyUtc, _ => .error (.unsupported n%"hasOnlyUtc")
   | .isPrimaryTimeZone, _ => .error (.unsupported n%"isPrimaryTimeZone")
   | .hasDateTimeString, _ => .error (.unsupported n%"hasDateTimeString")
+  | .isWithin, _ => .error (.unsupported n%"isWithin")
+  | .startsBefore, _ => .error (.unsupported n%"startsBefore")
+  | .hasOnlyCharacters, _ => .error (.unsupported n%"hasOnlyCharacters")
+  | .hasOnlyOneCharacter, _ => .error (.unsupported n%"hasOnlyOneCharacter")
+  | .hasCanonical, _ => .error (.unsupported n%"hasCanonical")
+  | .isPropertyValue, _ => .error (.unsupported n%"isPropertyValue")
   | _, _ => badTest
 
 /-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.5). On Numbers they are

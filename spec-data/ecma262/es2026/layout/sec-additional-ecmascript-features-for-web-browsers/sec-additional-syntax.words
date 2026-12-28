@@ -1,3 +1,9 @@
+sec-compiletocharset-annexb 2 5 1=bare
+sec-compiletocharset-annexb 3 5 1=bare
+sec-compiletocharset-annexb 4 1 2=the
+sec-compiletocharset-annexb 4 2 2=character
+sec-compiletocharset-annexb 4 3 1=single
+sec-patterns-static-semantics-character-value-annexb 3 3 1=remainder
 sec-patterns-static-semantics-character-value-annexb 4 1 1=the ~ (see <emu-xref href="#sec-string-literals-static-semantics-mv"></emu-xref>).
 sec-patterns-static-semantics-early-errors-annexb 2 e2 19=words 21=the 27=the
 sec-patterns-static-semantics-early-errors-annexb 3 e2 19=words 21=the 27=the

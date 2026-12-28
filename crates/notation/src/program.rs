@@ -544,7 +544,9 @@ fn with_parameters(term: &Term, productions: &[Production], all: &Alternatives) 
         parts.iter().map(|part| with_parameters(part, productions, all)).collect()
     };
     Ok(match term {
-        Term::Node("pred", parts) if parts[0].text() == "hasParameter" => {
+        Term::Node("pred", parts)
+            if parts[0].text() == "hasParameter" && !parts[1].parts()[0].is("symbol") =>
+        {
             let [Term::Node("enum", param)] = parts[1].parts() else { bail!("not a parameter: {term:?}") };
             let at = all.parameter(productions, param[0].text())?;
             let args = vec![Term::node("node", vec![]), Term::node("math", vec![Term::word(at.to_string())])];

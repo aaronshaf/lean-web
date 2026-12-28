@@ -101,6 +101,9 @@ inductive Kind where
   | dataBlock
   /-- “a Shared Data Block” (§6.2.9) -/
   | sharedDataBlock
+  /-- “a CharSet”: a mathematical set of characters and, with the `v` flag, of sequences of characters
+  (§22.2.2.1). It has no identity: two with the same elements are the same. -/
+  | charSet
   /-- “a byte value” (§6.2.9) -/
   | byte
   /-- “a List” (§6.2.2) -/

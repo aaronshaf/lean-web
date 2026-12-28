@@ -311,6 +311,73 @@ inductive Prim where
   /-- “the syntactic production that is being evaluated” (§9.4.2) -/
   | evaluatedNode
 
+  /-- “each |`a`| contained within” the Parse Node `b`, in source text order: `b` itself if it is one, and
+  those within another one too, where `itemsIn` gives the outermost (§22.2.1.2) -/
+  | nodesIn
+
+  /- ## Regular expressions (§22.2). A character is the number of a code unit or, with the `u` or the `v`
+  flag, of a code point. A CharSet is a value without identity; what stands for a CharSetElement in a List
+  is a character, or a sequence of characters as a List. -/
+  /-- “the CharSet containing” the elements of the List `a` (§22.2.2.7) -/
+  | charSet
+  /-- “the union of CharSets `a` and `b`” (§22.2.2.9) -/
+  | charSetUnion
+  /-- “the intersection of CharSets `a` and `b`” (§22.2.2.9) -/
+  | charSetIntersection
+  /-- “the CharSet containing the CharSetElements of `a` which are not also CharSetElements of `b`”
+  (§22.2.2.9) -/
+  | charSetDifference
+  /-- “the CharSet containing all characters with a character value in the inclusive interval from `a` to
+  `b`” (§22.2.2.9.1) -/
+  | characterRange
+  /-- “all characters corresponding to a code point on the right-hand side of the |`a`| production”
+  (§22.2.2.7), a CharSet -/
+  | charactersOf
+  /-- “the one character in CharSet `a`” (§22.2.2.9.1) -/
+  | onlyCharacter
+  /-- “the sequence of characters that is the single CharSetElement of `a`” (§22.2.2.10), a List -/
+  | onlyElement
+  /-- “the CharSet containing every CharSetElement of `a` that consists of a single character” (§22.2.2.7) -/
+  | singleCharacters
+  /-- “each CharSetElement in `a` containing more than 1 character, iterating in descending order of length”
+  (§22.2.2.7), a List of Lists of characters. The order of those with the same length decides nothing: they
+  are different texts, so at most one of them matches. -/
+  | stringsByLength
+  /-- “each CharSetElement of `a`” (§22.2.2.9.5), a List of Lists of characters -/
+  | charSetElements
+  /-- “the CharSet containing all code point values” (§22.2.2.9.4) -/
+  | allCodePoints
+  /-- “the CharSet containing all code unit values” (§22.2.2.9.4) -/
+  | allCodeUnits
+  /-- “the CharSet containing all Unicode code points _c_ that do not have a Simple Case Folding mapping
+  (that is, scf(_c_)=_c_)” (§22.2.2.9.4) -/
+  | unfoldedCodePoints
+  /-- “the CharSet containing all characters _c_ such that _c_ is not in `b` but Canonicalize(`a`, _c_) is in
+  `b`”, `a` a RegExp Record (§22.2.2.9.3) -/
+  | extraWordCharacters
+  /-- “the CharSet containing all Unicode code points whose character database definition includes the property
+  `a` with value `b`”, both source texts (§22.2.2.9) -/
+  | charactersWithProperty
+  /-- “the CharSet containing all CharSetElements whose character database definition includes the property `a`
+  with value “True””: a binary property, or one of strings (§22.2.2.9) -/
+  | elementsWithProperty
+  /-- “the canonical property value of `b`”, a value or an alias of one, for the property `a` (§22.2.2.9.8) -/
+  | canonicalPropertyValue
+  /-- “scf(`a`)”: what CaseFolding.txt of the Unicode Character Database maps the code point `a` to with its
+  simple and common mappings, and `a` itself where it has none (§22.2.2.7.3, §22.2.2.9.5) -/
+  | simpleCaseFolding
+  /-- “a List of `a` `b` values”, all of them the same (§22.2.2.2) -/
+  | listOf
+  /-- The elements of the List `a` before its last one, for “iterating backwards from its second-to-last
+  element” (§22.2.2.7) -/
+  | allButLast
+  /-- “the index into `a` of the character that was obtained from element `b`” of the String that `a` is the
+  List of characters of: a code point beyond U+FFFF was obtained from two elements. One past the last when the
+  String has no element `b` (§22.2.7.2) -/
+  | characterIndex
+  /-- “a List containing one or more *SyntaxError* objects” (§22.2.3.4) -/
+  | syntaxErrors
+
   /- ## Objects (§6.1.7, §10.1) -/
   /-- “a newly created object with an internal slot for each name in `a`” (§10.1.12) -/
   | newObject
@@ -527,6 +594,23 @@ inductive Pred where
   for a getter and once for a setter and in no other entries, and the getter and setter are either
   both static or both non-static” (§15.7.1) -/
   | hasPrivateNameConflict
+
+  /- ## Parse Nodes and regular expressions (§22.2) -/
+  /-- “`a` is contained within `b`”, both Parse Nodes (§22.2.1.4) -/
+  | isWithin
+  /-- “`a` occurs before `b`” in the source text, or “contains” it: `a` starts before `b`, both Parse Nodes
+  (§22.2.1.3) -/
+  | startsBefore
+  /-- “every CharSetElement of `a` consists of a single character (including if `a` is empty)” (§22.2.2.7) -/
+  | hasOnlyCharacters
+  /-- “`a` contains exactly one character” (§22.2.2.9.1) -/
+  | hasOnlyOneCharacter
+  /-- “there exists a CharSetElement in `a` containing exactly one character _a_ such that Canonicalize(`b`,
+  _a_) is `c`”, `b` a RegExp Record (§22.2.2.7.1) -/
+  | hasCanonical
+  /-- “`b` is a property value or property value alias for the Unicode property `a` listed in
+  PropertyValueAliases.txt”, both source texts; false where `a` is no such property (§22.2.1.1) -/
+  | isPropertyValue
 
   /- ## Objects -/
   /-- “`a` has an own property with key `b`” (§10.1.5.1) -/

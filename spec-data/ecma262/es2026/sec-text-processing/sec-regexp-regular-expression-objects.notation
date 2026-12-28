@@ -274,19 +274,19 @@ clause sec-patterns-static-semantics-early-errors
 
   errors Pattern :: Disjunction
     error if CountLeftCapturingParensWithin(this |Pattern|) >= 2 ^ 32 - 1
-    untranscribed
+    error if some groups in « #itemsIn(symbol |GroupSpecifier|, this |Pattern|) » satisfies (some x in groups satisfies (some y in groups satisfies (x is not y and CapturingGroupName of x is CapturingGroupName of y and MightBothParticipate(x, y) is true)))
 
   errors QuantifierPrefix :: `{` DecimalDigits `,` DecimalDigits `}`
     error if MV of |DecimalDigits|^1 > MV of |DecimalDigits|^2
 
   errors Atom :: `(?` RegularExpressionModifiers `:` Disjunction `)`
-    untranscribed
+    error if #hasRepeatedCodePoint(#sourceText(|RegularExpressionModifiers|))
 
   errors Atom :: `(?` RegularExpressionModifiers `-` RegularExpressionModifiers `:` Disjunction `)`
-    untranscribed
-    untranscribed
-    untranscribed
-    untranscribed
+    error if #codePointCount(#sourceText(|RegularExpressionModifiers|^1)) is 0 and #codePointCount(#sourceText(|RegularExpressionModifiers|^2)) is 0
+    error if #hasRepeatedCodePoint(#sourceText(|RegularExpressionModifiers|^1))
+    error if #hasRepeatedCodePoint(#sourceText(|RegularExpressionModifiers|^2))
+    error if some c in #codePoints(#sourceText(|RegularExpressionModifiers|^1)) satisfies (#sourceText(|RegularExpressionModifiers|^2) contains c)
 
   errors AtomEscape :: `k` GroupName
     error if #isEmpty(GroupSpecifiersThatMatch(|GroupName|))
@@ -303,24 +303,24 @@ clause sec-patterns-static-semantics-early-errors
     error if IsCharacterClass of |ClassAtomNoDash| is false and IsCharacterClass of |ClassAtom| is false and CharacterValue of |ClassAtomNoDash| > CharacterValue of |ClassAtom|
 
   errors RegExpIdentifierStart :: `\` RegExpUnicodeEscapeSequence
-    untranscribed
+    error if not #isMatchedBy(CharacterValue of |RegExpUnicodeEscapeSequence|, symbol |IdentifierStartChar|)
 
   errors RegExpIdentifierStart :: UnicodeLeadSurrogate UnicodeTrailSurrogate
-    untranscribed
+    error if not #isMatchedBy(RegExpIdentifierCodePoint of this |RegExpIdentifierStart|, symbol |UnicodeIDStart|)
 
   errors RegExpIdentifierPart :: `\` RegExpUnicodeEscapeSequence
-    untranscribed
+    error if not #isMatchedBy(CharacterValue of |RegExpUnicodeEscapeSequence|, symbol |IdentifierPartChar|)
 
   errors RegExpIdentifierPart :: UnicodeLeadSurrogate UnicodeTrailSurrogate
-    untranscribed
+    error if not #isMatchedBy(RegExpIdentifierCodePoint of this |RegExpIdentifierPart|, symbol |UnicodeIDContinue|)
 
   errors UnicodePropertyValueExpression :: UnicodePropertyName `=` UnicodePropertyValue
-    untranscribed
-    untranscribed
+    error if not #isInTable(~table-nonbinary-unicode-properties~, #sourceText(|UnicodePropertyName|))
+    error if not #isPropertyValue(#sourceText(|UnicodePropertyName|), #sourceText(|UnicodePropertyValue|))
 
   errors UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
-    untranscribed
-    untranscribed
+    error if not #isPropertyValue(`General_Category`, #sourceText(|LoneUnicodePropertyNameOrValue|)) and not #isInTable(~table-binary-unicode-properties~, #sourceText(|LoneUnicodePropertyNameOrValue|)) and not #isInTable(~table-binary-unicode-properties-of-strings~, #sourceText(|LoneUnicodePropertyNameOrValue|))
+    error if not #hasParameter(symbol |Pattern|, ~UnicodeSetsMode~) and #isInTable(~table-binary-unicode-properties-of-strings~, #sourceText(|LoneUnicodePropertyNameOrValue|))
 
   errors CharacterClassEscape :: `P{` UnicodePropertyValueExpression `}`
     error if MayContainStrings of |UnicodePropertyValueExpression| is true
@@ -337,17 +337,22 @@ clause sec-patterns-static-semantics-early-errors
 clause sec-countleftcapturingparenswithin
 
   operation CountLeftCapturingParensWithin(node: Parse Node): nonnegative integer
-    untranscribed
+    assert "_node_ is an instance of a production in <emu-xref href=\"#sec-patterns\">the RegExp Pattern grammar</emu-xref>"
+    let parens = all a in #nodesIn(symbol |Atom|, node) satisfying (a derives ⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩); return #listLength(parens)
 
 clause sec-countleftcapturingparensbefore
 
   operation CountLeftCapturingParensBefore(node: Parse Node): nonnegative integer
-    untranscribed
+    assert "_node_ is an instance of a production in <emu-xref href=\"#sec-patterns\">the RegExp Pattern grammar</emu-xref>"
+    let pattern = #enclosing(symbol |Pattern|, node)
+    let parens = all a in #nodesIn(symbol |Atom|, pattern) satisfying (a derives ⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩ and #startsBefore(a, node)); return #listLength(parens)
 
 clause sec-mightbothparticipate
 
   operation MightBothParticipate(x: Parse Node, y: Parse Node): Boolean
-    untranscribed
+    assert #enclosing(symbol |Pattern|, x) is #enclosing(symbol |Pattern|, y)
+    if some d in #nodesIn(symbol |Disjunction|, #enclosing(symbol |Pattern|, x)) satisfies (d derives ⟨Disjunction :: Alternative `|` Disjunction⟩ and (#isWithin(x, #childOf(symbol |Alternative|, d)) and #isWithin(y, #childOf(symbol |Disjunction|, d)) or #isWithin(x, #childOf(symbol |Disjunction|, d)) and #isWithin(y, #childOf(symbol |Alternative|, d)))) then return false
+    return true
 
 clause sec-patterns-static-semantics-capturing-group-number
 
@@ -379,20 +384,20 @@ clause sec-patterns-static-semantics-character-value
   sdo CharacterValue(): nonnegative integer
 
   rule ClassAtom :: `-`
-    untranscribed
+    return #numericValue(<U+002D HYPHEN-MINUS>)
 
   rule ClassAtomNoDash :: SourceCharacter but not one of `\` or `]` or `-`
     let ch = #codePoint(|SourceCharacter|)
     return #numericValue(ch)
 
   rule ClassEscape :: `b`
-    untranscribed
+    return #numericValue(<U+0008 BACKSPACE>)
 
   rule ClassEscape :: `-`
-    untranscribed
+    return #numericValue(<U+002D HYPHEN-MINUS>)
 
   rule CharacterEscape :: ControlEscape
-    untranscribed
+    return #tableValue(~table-controlescape-code-point-values~, #sourceText(|ControlEscape|))
 
   table table-controlescape-code-point-values ("ControlEscape", "Numeric Value", "Code Point")
     `t` => 9 => <U+0009 CHARACTER TABULATION>
@@ -402,10 +407,12 @@ clause sec-patterns-static-semantics-character-value
     `r` => 13 => <U+000D CARRIAGE RETURN (CR)>
 
   rule CharacterEscape :: `c` AsciiLetter
-    untranscribed
+    let ch = #codePoint(|AsciiLetter|)
+    let i = #numericValue(ch)
+    return i modulo 32
 
   rule CharacterEscape :: `0` [lookahead ∉ DecimalDigit]
-    untranscribed
+    return #numericValue(<U+0000 NULL>)
 
   rule CharacterEscape :: HexEscapeSequence
     return MV of |HexEscapeSequence|
@@ -440,7 +447,7 @@ clause sec-patterns-static-semantics-character-value
     return #numericValue(ch)
 
   rule ClassSetCharacter :: `\b`
-    untranscribed
+    return #numericValue(<U+0008 BACKSPACE>)
 
 clause sec-static-semantics-maycontainstrings
 
@@ -461,7 +468,8 @@ clause sec-static-semantics-maycontainstrings
     return false
 
   rule UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
-    untranscribed
+    if #isInTable(~table-binary-unicode-properties-of-strings~, #sourceText(|LoneUnicodePropertyNameOrValue|)) then return true
+    return false
 
   rule ClassUnion :: ClassSetRange ClassUnion?
     if |ClassUnion| is present then return MayContainStrings of |ClassUnion|
@@ -505,7 +513,13 @@ clause sec-static-semantics-maycontainstrings
 clause sec-groupspecifiersthatmatch
 
   operation GroupSpecifiersThatMatch(thisGroupName: |GroupName|): List of |GroupSpecifier|
-    untranscribed
+    let name = CapturingGroupName of thisGroupName
+    let pattern = #enclosing(symbol |Pattern|, thisGroupName)
+    let result = « »
+    for each gs in #itemsIn(symbol |GroupSpecifier|, pattern)
+      if CapturingGroupName of gs is name then
+        #append(gs, result)
+    return result
 
 clause sec-static-semantics-capturinggroupname
 
@@ -548,6 +562,232 @@ clause sec-regexpidentifiercodepoint
     let trail = #toCodeUnit(#numericValue(#codePoint(|UnicodeTrailSurrogate|)))
     return UTF16SurrogatePairToCodePoint(lead, trail)
 
+clause sec-compilepattern
+
+  sdo CompilePattern(rer: RegExp Record): Abstract Closure
+
+  rule Pattern :: Disjunction
+    let m = CompileSubpattern of |Disjunction| with (rer, ~forward~)
+    return closure(Input, index) captures (rer, m)
+      assert Input is a List of character
+      assert 0 <= index and index <= #listLength(Input)
+      let c = closure(y)
+        assert y is a MatchState
+        return y
+      let cap = #listOf(rer.[[CapturingGroupsCount]], undefined)
+      let x = MatchState { [[Input]]: Input, [[EndIndex]]: index, [[Captures]]: cap }
+      return m.(x, c)
+
+clause sec-compilesubpattern
+
+  sdo CompileSubpattern(rer: RegExp Record, direction: ~forward~ | ~backward~): Matcher
+
+  rule Disjunction :: Alternative `|` Disjunction
+    let m1 = CompileSubpattern of |Alternative| with (rer, direction)
+    let m2 = CompileSubpattern of |Disjunction| with (rer, direction)
+    return MatchTwoAlternatives(m1, m2)
+
+  rule Alternative :: [empty]
+    return EmptyMatcher()
+
+  rule Alternative :: Alternative Term
+    let m1 = CompileSubpattern of |Alternative| with (rer, direction)
+    let m2 = CompileSubpattern of |Term| with (rer, direction)
+    return MatchSequence(m1, m2, direction)
+
+  rule Term :: Assertion
+    return CompileAssertion of |Assertion| with (rer)
+
+  rule Term :: Atom
+    return CompileAtom of |Atom| with (rer, direction)
+
+  rule Term :: Atom Quantifier
+    let m = CompileAtom of |Atom| with (rer, direction)
+    let q = CompileQuantifier of |Quantifier|
+    assert q.[[Min]] <= q.[[Max]]
+    let parenIndex = CountLeftCapturingParensBefore(this |Term|)
+    let parenCount = CountLeftCapturingParensWithin(|Atom|)
+    return closure(x, c) captures (m, q, parenIndex, parenCount)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      return RepeatMatcher(m, q.[[Min]], q.[[Max]], q.[[Greedy]], x, c, parenIndex, parenCount)
+
+clause sec-runtime-semantics-repeatmatcher-abstract-operation
+
+  operation RepeatMatcher(m: Matcher, min: nonnegative integer, max: nonnegative integer | +∞, greedy: Boolean, x: MatchState, c: MatcherContinuation, parenIndex: nonnegative integer, parenCount: nonnegative integer): MatchState | ~failure~
+    if max = 0 then return c.(x)
+    let d = closure(y) captures (m, min, max, greedy, x, c, parenIndex, parenCount)
+      assert y is a MatchState
+      [step-repeatmatcher-done] if min = 0 and y.[[EndIndex]] = x.[[EndIndex]] then return ~failure~
+      if min = 0 then let min2 = 0 else let min2 = min - 1
+      if max = +∞ then let max2 = +∞ else let max2 = max - 1
+      return RepeatMatcher(m, min2, max2, greedy, y, c, parenIndex, parenCount)
+    let cap = #copy(x.[[Captures]])
+    [step-repeatmatcher-clear-captures] for each k in #integersFromTo(parenIndex + 1, parenIndex + parenCount) do set cap[k - 1] = undefined
+    let Input = x.[[Input]]
+    let e = x.[[EndIndex]]
+    let xr = MatchState { [[Input]]: Input, [[EndIndex]]: e, [[Captures]]: cap }
+    if min != 0 then return m.(xr, d)
+    if greedy is false then
+      let z = c.(x)
+      if z is not ~failure~ then return z
+      return m.(xr, d)
+    let z = m.(xr, d)
+    if z is not ~failure~ then return z
+    return c.(x)
+
+clause sec-emptymatcher
+
+  operation EmptyMatcher(): Matcher
+    return closure(x, c)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      return c.(x)
+
+clause sec-matchtwoalternatives
+
+  operation MatchTwoAlternatives(m1: Matcher, m2: Matcher): Matcher
+    return closure(x, c) captures (m1, m2)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let r = m1.(x, c)
+      if r is not ~failure~ then return r
+      return m2.(x, c)
+
+clause sec-matchsequence
+
+  operation MatchSequence(m1: Matcher, m2: Matcher, direction: ~forward~ | ~backward~): Matcher
+    if direction is ~forward~ then
+      return closure(x, c) captures (m1, m2)
+        assert x is a MatchState
+        assert c is a MatcherContinuation
+        let d = closure(y) captures (c, m2)
+          assert y is a MatchState
+          return m2.(y, c)
+        return m1.(x, d)
+    assert direction is ~backward~
+    return closure(x, c) captures (m1, m2)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let d = closure(y) captures (c, m1)
+        assert y is a MatchState
+        return m1.(y, c)
+      return m2.(x, d)
+
+clause sec-compileassertion
+
+  sdo CompileAssertion(rer: RegExp Record): Matcher
+
+  rule Assertion :: `^`
+    return closure(x, c) captures (rer)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let Input = x.[[Input]]
+      let e = x.[[EndIndex]]
+      if e = 0 or rer.[[Multiline]] is true and #isMatchedBy(Input[e - 1], symbol |LineTerminator|) then
+        return c.(x)
+      return ~failure~
+
+  rule Assertion :: `$`
+    return closure(x, c) captures (rer)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let Input = x.[[Input]]
+      let e = x.[[EndIndex]]
+      let InputLength = #listLength(Input)
+      if e = InputLength or rer.[[Multiline]] is true and #isMatchedBy(Input[e], symbol |LineTerminator|) then
+        return c.(x)
+      return ~failure~
+
+  rule Assertion :: `\b`
+    return closure(x, c) captures (rer)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let Input = x.[[Input]]
+      let e = x.[[EndIndex]]
+      let a = IsWordChar(rer, Input, e - 1)
+      let b = IsWordChar(rer, Input, e)
+      if a is true and b is false or a is false and b is true then return c.(x)
+      return ~failure~
+
+  rule Assertion :: `\B`
+    return closure(x, c) captures (rer)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let Input = x.[[Input]]
+      let e = x.[[EndIndex]]
+      let a = IsWordChar(rer, Input, e - 1)
+      let b = IsWordChar(rer, Input, e)
+      if a is true and b is true or a is false and b is false then return c.(x)
+      return ~failure~
+
+  rule Assertion :: `(?=` Disjunction `)`
+    let m = CompileSubpattern of |Disjunction| with (rer, ~forward~)
+    return closure(x, c) captures (m)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let d = closure(y)
+        assert y is a MatchState
+        return y
+      let r = m.(x, d)
+      if r is ~failure~ then return ~failure~
+      assert r is a MatchState
+      let cap = r.[[Captures]]
+      let Input = x.[[Input]]
+      let xe = x.[[EndIndex]]
+      let z = MatchState { [[Input]]: Input, [[EndIndex]]: xe, [[Captures]]: cap }
+      return c.(z)
+
+  rule Assertion :: `(?!` Disjunction `)`
+    let m = CompileSubpattern of |Disjunction| with (rer, ~forward~)
+    return closure(x, c) captures (m)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let d = closure(y)
+        assert y is a MatchState
+        return y
+      let r = m.(x, d)
+      if r is not ~failure~ then return ~failure~
+      return c.(x)
+
+  rule Assertion :: `(?<=` Disjunction `)`
+    let m = CompileSubpattern of |Disjunction| with (rer, ~backward~)
+    return closure(x, c) captures (m)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let d = closure(y)
+        assert y is a MatchState
+        return y
+      let r = m.(x, d)
+      if r is ~failure~ then return ~failure~
+      assert r is a MatchState
+      let cap = r.[[Captures]]
+      let Input = x.[[Input]]
+      let xe = x.[[EndIndex]]
+      let z = MatchState { [[Input]]: Input, [[EndIndex]]: xe, [[Captures]]: cap }
+      return c.(z)
+
+  rule Assertion :: `(?<!` Disjunction `)`
+    let m = CompileSubpattern of |Disjunction| with (rer, ~backward~)
+    return closure(x, c) captures (m)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let d = closure(y)
+        assert y is a MatchState
+        return y
+      let r = m.(x, d)
+      if r is not ~failure~ then return ~failure~
+      return c.(x)
+
+clause sec-runtime-semantics-iswordchar-abstract-operation
+
+  operation IsWordChar(rer: RegExp Record, Input: List of character, e: integer): Boolean
+    let InputLength = #listLength(Input)
+    if e = - 1 or e = InputLength then return false
+    let c = Input[e]
+    if WordCharacters(rer) contains c then return true
+    return false
+
 clause sec-compilequantifier
 
   sdo CompileQuantifier(): Record { [[Min]]: nonnegative integer, [[Max]]: nonnegative integer | +∞, [[Greedy]]: Boolean }
@@ -586,7 +826,452 @@ clause sec-compilequantifierprefix
     let j = MV of |DecimalDigits|^2
     return Record { [[Min]]: i, [[Max]]: j }
 
+clause sec-compileatom
+
+  sdo CompileAtom(rer: RegExp Record, direction: ~forward~ | ~backward~): Matcher
+
+  rule Atom :: PatternCharacter
+    let ch = #codePoint(|PatternCharacter|)
+    let A = #charSet(« ch »)
+    return CharacterSetMatcher(rer, A, false, direction)
+
+  rule Atom :: `.`
+    let A = AllCharacters(rer)
+    if rer.[[DotAll]] is not true then
+      set A = #charSetDifference(A, #charactersOf(symbol |LineTerminator|))
+    return CharacterSetMatcher(rer, A, false, direction)
+
+  rule Atom :: CharacterClass
+    let cc = CompileCharacterClass of |CharacterClass| with (rer)
+    let cs = cc.[[CharSet]]
+    if rer.[[UnicodeSets]] is false or #hasOnlyCharacters(cs) then return CharacterSetMatcher(rer, cs, cc.[[Invert]], direction)
+    assert cc.[[Invert]] is false
+    let lm = « »
+    for each s in #stringsByLength(cs)
+      let cs2 = #charSet(« #last(s) »)
+      let m2 = CharacterSetMatcher(rer, cs2, false, direction)
+      for each c1 in #reverse(#allButLast(s))
+        let cs1 = #charSet(« c1 »)
+        let m1 = CharacterSetMatcher(rer, cs1, false, direction)
+        set m2 = MatchSequence(m1, m2, direction)
+      #append(m2, lm)
+    let singles = #singleCharacters(cs)
+    #append(CharacterSetMatcher(rer, singles, false, direction), lm)
+    if cs contains « » then #append(EmptyMatcher(), lm)
+    let m2 = #last(lm)
+    for each m1 in #reverse(#allButLast(lm))
+      set m2 = MatchTwoAlternatives(m1, m2)
+    return m2
+
+  rule Atom :: `(` GroupSpecifier? Disjunction `)`
+    let m = CompileSubpattern of |Disjunction| with (rer, direction)
+    let parenIndex = CountLeftCapturingParensBefore(this |Atom|)
+    return closure(x, c) captures (direction, m, parenIndex)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let d = closure(y) captures (x, c, direction, parenIndex)
+        assert y is a MatchState
+        let cap = #copy(y.[[Captures]])
+        let Input = x.[[Input]]
+        let xe = x.[[EndIndex]]
+        let ye = y.[[EndIndex]]
+        if direction is ~forward~ then
+          assert xe <= ye
+          let r = CaptureRange { [[StartIndex]]: xe, [[EndIndex]]: ye }
+        else
+          assert direction is ~backward~
+          assert ye <= xe
+          let r = CaptureRange { [[StartIndex]]: ye, [[EndIndex]]: xe }
+        set cap[parenIndex + 1 - 1] = r
+        let z = MatchState { [[Input]]: Input, [[EndIndex]]: ye, [[Captures]]: cap }
+        return c.(z)
+      return m.(x, d)
+
+  rule Atom :: `(?` RegularExpressionModifiers `:` Disjunction `)`
+    let addModifiers = #sourceText(|RegularExpressionModifiers|)
+    let removeModifiers = ""
+    let modifiedRer = UpdateModifiers(rer, CodePointsToString(addModifiers), removeModifiers)
+    return CompileSubpattern of |Disjunction| with (modifiedRer, direction)
+
+  rule Atom :: `(?` RegularExpressionModifiers `-` RegularExpressionModifiers `:` Disjunction `)`
+    let addModifiers = #sourceText(|RegularExpressionModifiers|^1)
+    let removeModifiers = #sourceText(|RegularExpressionModifiers|^2)
+    let modifiedRer = UpdateModifiers(rer, CodePointsToString(addModifiers), CodePointsToString(removeModifiers))
+    return CompileSubpattern of |Disjunction| with (modifiedRer, direction)
+
+  rule AtomEscape :: DecimalEscape
+    let n = CapturingGroupNumber of |DecimalEscape|
+    assert n <= rer.[[CapturingGroupsCount]]
+    return BackreferenceMatcher(rer, « n », direction)
+
+  rule AtomEscape :: CharacterEscape
+    let cv = CharacterValue of |CharacterEscape|
+    let ch = #toCodePoint(cv)
+    let A = #charSet(« ch »)
+    return CharacterSetMatcher(rer, A, false, direction)
+
+  rule AtomEscape :: CharacterClassEscape
+    let cs = CompileToCharSet of |CharacterClassEscape| with (rer)
+    if rer.[[UnicodeSets]] is false or #hasOnlyCharacters(cs) then return CharacterSetMatcher(rer, cs, false, direction)
+    let lm = « »
+    for each s in #stringsByLength(cs)
+      let cs2 = #charSet(« #last(s) »)
+      let m2 = CharacterSetMatcher(rer, cs2, false, direction)
+      for each c1 in #reverse(#allButLast(s))
+        let cs1 = #charSet(« c1 »)
+        let m1 = CharacterSetMatcher(rer, cs1, false, direction)
+        set m2 = MatchSequence(m1, m2, direction)
+      #append(m2, lm)
+    let singles = #singleCharacters(cs)
+    #append(CharacterSetMatcher(rer, singles, false, direction), lm)
+    if cs contains « » then #append(EmptyMatcher(), lm)
+    let m2 = #last(lm)
+    for each m1 in #reverse(#allButLast(lm))
+      set m2 = MatchTwoAlternatives(m1, m2)
+    return m2
+
+  rule AtomEscape :: `k` GroupName
+    let matchingGroupSpecifiers = GroupSpecifiersThatMatch(|GroupName|)
+    let parenIndices = « »
+    for each groupSpecifier in matchingGroupSpecifiers
+      let parenIndex = CountLeftCapturingParensBefore(groupSpecifier)
+      #append(parenIndex, parenIndices)
+    return BackreferenceMatcher(rer, parenIndices, direction)
+
+clause sec-runtime-semantics-charactersetmatcher-abstract-operation
+
+  operation CharacterSetMatcher(rer: RegExp Record, A: CharSet, invert: Boolean, direction: ~forward~ | ~backward~): Matcher
+    if rer.[[UnicodeSets]] is true then
+      assert invert is false
+      assert #hasOnlyCharacters(A)
+    return closure(x, c) captures (rer, A, invert, direction)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let Input = x.[[Input]]
+      let e = x.[[EndIndex]]
+      if direction is ~forward~ then let f = e + 1
+      else let f = e - 1
+      let InputLength = #listLength(Input)
+      if f < 0 or f > InputLength then return ~failure~
+      let index = #min(e, f)
+      let ch = Input[index]
+      let cc = Canonicalize(rer, ch)
+      if #hasCanonical(A, rer, cc) then let found = true else let found = false
+      if invert is false and found is false then return ~failure~
+      if invert is true and found is true then return ~failure~
+      let cap = x.[[Captures]]
+      let y = MatchState { [[Input]]: Input, [[EndIndex]]: f, [[Captures]]: cap }
+      return c.(y)
+
+clause sec-backreference-matcher
+
+  operation BackreferenceMatcher(rer: RegExp Record, ns: List of positive integer, direction: ~forward~ | ~backward~): Matcher
+    return closure(x, c) captures (rer, ns, direction)
+      assert x is a MatchState
+      assert c is a MatcherContinuation
+      let Input = x.[[Input]]
+      let cap = x.[[Captures]]
+      let r = undefined
+      for each n in ns
+        if cap[n - 1] is not undefined then
+          assert r is undefined
+          set r = cap[n - 1]
+      if r is undefined then return c.(x)
+      let e = x.[[EndIndex]]
+      let rs = r.[[StartIndex]]
+      let re = r.[[EndIndex]]
+      let len = re - rs
+      if direction is ~forward~ then let f = e + len
+      else let f = e - len
+      let InputLength = #listLength(Input)
+      if f < 0 or f > InputLength then return ~failure~
+      let g = #min(e, f)
+      if some i in #integersFromTo(0, len - 1) satisfies (Canonicalize(rer, Input[rs + i]) is not Canonicalize(rer, Input[g + i])) then return ~failure~
+      let y = MatchState { [[Input]]: Input, [[EndIndex]]: f, [[Captures]]: cap }
+      return c.(y)
+
+clause sec-runtime-semantics-canonicalize-ch
+
+  operation Canonicalize(rer: RegExp Record, ch: character): character
+    if HasEitherUnicodeFlag(rer) is true and rer.[[IgnoreCase]] is true then
+      if #simpleCaseFolding(ch) is not ch then return #simpleCaseFolding(ch)
+      return ch
+    if rer.[[IgnoreCase]] is false then return ch
+    assert ch is a code unit
+    let cp = #toCodePoint(#numericValue(ch))
+    let u = #toUppercase(« cp »)
+    let uStr = CodePointsToString(u)
+    if #stringLength(uStr) != 1 then return ch
+    let cu = #codeUnitAt(uStr, 0)
+    if #numericValue(ch) >= 128 and #numericValue(cu) < 128 then return ch
+    return cu
+
+clause sec-updatemodifiers
+
+  operation UpdateModifiers(rer: RegExp Record, add: String, remove: String): RegExp Record
+    assert not some c in #codeUnits(add) satisfies (remove contains c)
+    let ignoreCase = rer.[[IgnoreCase]]
+    let multiline = rer.[[Multiline]]
+    let dotAll = rer.[[DotAll]]
+    let unicode = rer.[[Unicode]]
+    let unicodeSets = rer.[[UnicodeSets]]
+    let capturingGroupsCount = rer.[[CapturingGroupsCount]]
+    if remove contains "i" then set ignoreCase = false
+    else if add contains "i" then set ignoreCase = true
+    if remove contains "m" then set multiline = false
+    else if add contains "m" then set multiline = true
+    if remove contains "s" then set dotAll = false
+    else if add contains "s" then set dotAll = true
+    return RegExp Record { [[IgnoreCase]]: ignoreCase, [[Multiline]]: multiline, [[DotAll]]: dotAll, [[Unicode]]: unicode, [[UnicodeSets]]: unicodeSets, [[CapturingGroupsCount]]: capturingGroupsCount }
+
+clause sec-compilecharacterclass
+
+  sdo CompileCharacterClass(rer: RegExp Record): Record { [[CharSet]]: CharSet, [[Invert]]: Boolean }
+
+  rule CharacterClass :: `[` ClassContents `]`
+    let A = CompileToCharSet of |ClassContents| with (rer)
+    return Record { [[CharSet]]: A, [[Invert]]: false }
+
+  rule CharacterClass :: `[^` ClassContents `]`
+    let A = CompileToCharSet of |ClassContents| with (rer)
+    if rer.[[UnicodeSets]] is true then
+      return Record { [[CharSet]]: CharacterComplement(rer, A), [[Invert]]: false }
+    return Record { [[CharSet]]: A, [[Invert]]: true }
+
+clause sec-compiletocharset
+
+  sdo CompileToCharSet(rer: RegExp Record): CharSet
+
+  rule ClassContents :: [empty]
+    return #charSet(« »)
+
+  rule NonemptyClassRanges :: ClassAtom NonemptyClassRangesNoDash
+    let A = CompileToCharSet of |ClassAtom| with (rer)
+    let B = CompileToCharSet of |NonemptyClassRangesNoDash| with (rer)
+    return #charSetUnion(A, B)
+
+  rule NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents
+    let A = CompileToCharSet of |ClassAtom|^1 with (rer)
+    let B = CompileToCharSet of |ClassAtom|^2 with (rer)
+    let C = CompileToCharSet of |ClassContents| with (rer)
+    let D = CharacterRange(A, B)
+    return #charSetUnion(D, C)
+
+  rule NonemptyClassRangesNoDash :: ClassAtomNoDash NonemptyClassRangesNoDash
+    let A = CompileToCharSet of |ClassAtomNoDash| with (rer)
+    let B = CompileToCharSet of |NonemptyClassRangesNoDash| with (rer)
+    return #charSetUnion(A, B)
+
+  rule NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents
+    let A = CompileToCharSet of |ClassAtomNoDash| with (rer)
+    let B = CompileToCharSet of |ClassAtom| with (rer)
+    let C = CompileToCharSet of |ClassContents| with (rer)
+    let D = CharacterRange(A, B)
+    return #charSetUnion(D, C)
+
+  rule ClassAtom :: `-`
+    return #charSet(« <U+002D HYPHEN-MINUS> »)
+
+  rule ClassAtomNoDash :: SourceCharacter but not one of `\` or `]` or `-`
+    return #charSet(« #codePoint(|SourceCharacter|) »)
+
+  rule ClassEscape :: `b`
+  rule ClassEscape :: `-`
+  rule ClassEscape :: CharacterEscape
+    let cv = CharacterValue of this |ClassEscape|
+    let c = #toCodePoint(cv)
+    return #charSet(« c »)
+
+  rule CharacterClassEscape :: `d`
+    return #characterRange(0x0030, 0x0039)
+
+  rule CharacterClassEscape :: `D`
+    let S = #characterRange(0x0030, 0x0039)
+    return CharacterComplement(rer, S)
+
+  rule CharacterClassEscape :: `s`
+    return #charSetUnion(#charactersOf(symbol |WhiteSpace|), #charactersOf(symbol |LineTerminator|))
+
+  rule CharacterClassEscape :: `S`
+    let S = #charSetUnion(#charactersOf(symbol |WhiteSpace|), #charactersOf(symbol |LineTerminator|))
+    return CharacterComplement(rer, S)
+
+  rule CharacterClassEscape :: `w`
+    return MaybeSimpleCaseFolding(rer, WordCharacters(rer))
+
+  rule CharacterClassEscape :: `W`
+    let S = MaybeSimpleCaseFolding(rer, WordCharacters(rer))
+    return CharacterComplement(rer, S)
+
+  rule CharacterClassEscape :: `p{` UnicodePropertyValueExpression `}`
+    return CompileToCharSet of |UnicodePropertyValueExpression| with (rer)
+
+  rule CharacterClassEscape :: `P{` UnicodePropertyValueExpression `}`
+    let S = CompileToCharSet of |UnicodePropertyValueExpression| with (rer)
+    assert #hasOnlyCharacters(S)
+    return CharacterComplement(rer, S)
+
+  rule UnicodePropertyValueExpression :: UnicodePropertyName `=` UnicodePropertyValue
+    let ps = #sourceText(|UnicodePropertyName|)
+    let p = UnicodeMatchProperty(rer, ps)
+    assert #isInTable(~table-nonbinary-unicode-properties~, p)
+    let vs = #sourceText(|UnicodePropertyValue|)
+    let v = UnicodeMatchPropertyValue(p, vs)
+    let A = #charactersWithProperty(p, v)
+    return MaybeSimpleCaseFolding(rer, A)
+
+  rule UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
+    let s = #sourceText(|LoneUnicodePropertyNameOrValue|)
+    if #isPropertyValue(`General_Category`, UnicodeMatchPropertyValue(`General_Category`, s)) then
+      return #charactersWithProperty(`General_Category`, s)
+    let p = UnicodeMatchProperty(rer, s)
+    assert #isInTable(~table-binary-unicode-properties~, p) or #isInTable(~table-binary-unicode-properties-of-strings~, p)
+    let A = #elementsWithProperty(p)
+    return MaybeSimpleCaseFolding(rer, A)
+
+  rule ClassUnion :: ClassSetRange ClassUnion?
+    let A = CompileToCharSet of |ClassSetRange| with (rer)
+    if |ClassUnion| is present then
+      let B = CompileToCharSet of |ClassUnion| with (rer)
+      return #charSetUnion(A, B)
+    return A
+
+  rule ClassUnion :: ClassSetOperand ClassUnion?
+    let A = CompileToCharSet of |ClassSetOperand| with (rer)
+    if |ClassUnion| is present then
+      let B = CompileToCharSet of |ClassUnion| with (rer)
+      return #charSetUnion(A, B)
+    return A
+
+  rule ClassIntersection :: ClassSetOperand `&&` ClassSetOperand
+    let A = CompileToCharSet of |ClassSetOperand|^1 with (rer)
+    let B = CompileToCharSet of |ClassSetOperand|^2 with (rer)
+    return #charSetIntersection(A, B)
+
+  rule ClassIntersection :: ClassIntersection `&&` ClassSetOperand
+    let A = CompileToCharSet of |ClassIntersection| with (rer)
+    let B = CompileToCharSet of |ClassSetOperand| with (rer)
+    return #charSetIntersection(A, B)
+
+  rule ClassSubtraction :: ClassSetOperand `--` ClassSetOperand
+    let A = CompileToCharSet of |ClassSetOperand|^1 with (rer)
+    let B = CompileToCharSet of |ClassSetOperand|^2 with (rer)
+    return #charSetDifference(A, B)
+
+  rule ClassSubtraction :: ClassSubtraction `--` ClassSetOperand
+    let A = CompileToCharSet of |ClassSubtraction| with (rer)
+    let B = CompileToCharSet of |ClassSetOperand| with (rer)
+    return #charSetDifference(A, B)
+
+  rule ClassSetRange :: ClassSetCharacter `-` ClassSetCharacter
+    let A = CompileToCharSet of |ClassSetCharacter|^1 with (rer)
+    let B = CompileToCharSet of |ClassSetCharacter|^2 with (rer)
+    return MaybeSimpleCaseFolding(rer, CharacterRange(A, B))
+
+  rule ClassSetOperand :: ClassSetCharacter
+    let A = CompileToCharSet of |ClassSetCharacter| with (rer)
+    return MaybeSimpleCaseFolding(rer, A)
+
+  rule ClassSetOperand :: ClassStringDisjunction
+    let A = CompileToCharSet of |ClassStringDisjunction| with (rer)
+    return MaybeSimpleCaseFolding(rer, A)
+
+  rule ClassSetOperand :: NestedClass
+    return CompileToCharSet of |NestedClass| with (rer)
+
+  rule NestedClass :: `[` ClassContents `]`
+    return CompileToCharSet of |ClassContents| with (rer)
+
+  rule NestedClass :: `[^` ClassContents `]`
+    let A = CompileToCharSet of |ClassContents| with (rer)
+    return CharacterComplement(rer, A)
+
+  rule NestedClass :: `\` CharacterClassEscape
+    return CompileToCharSet of |CharacterClassEscape| with (rer)
+
+  rule ClassStringDisjunction :: `\q{` ClassStringDisjunctionContents `}`
+    return CompileToCharSet of |ClassStringDisjunctionContents| with (rer)
+
+  rule ClassStringDisjunctionContents :: ClassString
+    let s = CompileClassSetString of |ClassString| with (rer)
+    return #charSet(« s »)
+
+  rule ClassStringDisjunctionContents :: ClassString `|` ClassStringDisjunctionContents
+    let s = CompileClassSetString of |ClassString| with (rer)
+    let A = #charSet(« s »)
+    let B = CompileToCharSet of |ClassStringDisjunctionContents| with (rer)
+    return #charSetUnion(A, B)
+
+  rule ClassSetCharacter :: SourceCharacter but not ClassSetSyntaxCharacter
+  rule ClassSetCharacter :: `\` CharacterEscape
+  rule ClassSetCharacter :: `\` ClassSetReservedPunctuator
+    let cv = CharacterValue of this |ClassSetCharacter|
+    let c = #toCodePoint(cv)
+    return #charSet(« c »)
+
+  rule ClassSetCharacter :: `\b`
+    return #charSet(« <U+0008 BACKSPACE> »)
+
+clause sec-runtime-semantics-characterrange-abstract-operation
+
+  operation CharacterRange(A: CharSet, B: CharSet): CharSet
+    assert #hasOnlyOneCharacter(A) and #hasOnlyOneCharacter(B)
+    let a = #onlyCharacter(A)
+    let b = #onlyCharacter(B)
+    let i = #numericValue(a)
+    let j = #numericValue(b)
+    assert i <= j
+    return #characterRange(i, j)
+
+clause sec-runtime-semantics-haseitherunicodeflag-abstract-operation
+
+  operation HasEitherUnicodeFlag(rer: RegExp Record): Boolean
+    if rer.[[Unicode]] is true or rer.[[UnicodeSets]] is true then return true
+    return false
+
+clause sec-wordcharacters
+
+  operation WordCharacters(rer: RegExp Record): CharSet
+    let basicWordChars = #charSet(#codeUnits("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_"))
+    let extraWordChars = #extraWordCharacters(rer, basicWordChars)
+    assert if not (HasEitherUnicodeFlag(rer) is true and rer.[[IgnoreCase]] is true) then extraWordChars is #charSet(« »)
+    return #charSetUnion(basicWordChars, extraWordChars)
+
+clause sec-allcharacters
+
+  operation AllCharacters(rer: RegExp Record): CharSet
+    if rer.[[UnicodeSets]] is true and rer.[[IgnoreCase]] is true then
+      return #unfoldedCodePoints()
+    if HasEitherUnicodeFlag(rer) is true then
+      return #allCodePoints()
+    return #allCodeUnits()
+
+clause sec-maybesimplecasefolding
+
+  operation MaybeSimpleCaseFolding(rer: RegExp Record, A: CharSet): CharSet
+    if rer.[[UnicodeSets]] is false or rer.[[IgnoreCase]] is false then return A
+    let B = #charSet(« »)
+    for each s in #charSetElements(A)
+      let t = « »
+      for each cp in s
+        #append(#simpleCaseFolding(cp), t)
+      set B = #charSetUnion(B, #charSet(« t »))
+    return B
+
+clause sec-charactercomplement
+
+  operation CharacterComplement(rer: RegExp Record, S: CharSet): CharSet
+    let A = AllCharacters(rer)
+    return #charSetDifference(A, S)
+
 clause sec-runtime-semantics-unicodematchproperty-p
+
+  operation UnicodeMatchProperty(rer: RegExp Record, p: source text): source text
+    if rer.[[UnicodeSets]] is true and #isInTable(~table-binary-unicode-properties-of-strings~, p) then
+      return p
+    assert #isInTable(~table-nonbinary-unicode-properties~, p) or #isInTable(~table-binary-unicode-properties~, p)
+    if #isInTable(~table-nonbinary-unicode-properties~, p) then let c = #tableValue(~table-nonbinary-unicode-properties~, p) else let c = #tableValue(~table-binary-unicode-properties~, p)
+    return c
 
   table table-nonbinary-unicode-properties
     `General_Category` => `General_Category`
@@ -705,6 +1390,32 @@ clause sec-runtime-semantics-unicodematchproperty-p
     `RGI_Emoji_ZWJ_Sequence`
     `RGI_Emoji`
 
+clause sec-runtime-semantics-unicodematchpropertyvalue-p-v
+
+  operation UnicodeMatchPropertyValue(p: source text, v: source text): source text
+    assert #isInTable(~table-nonbinary-unicode-properties~, p) and #tableValue(~table-nonbinary-unicode-properties~, p) is p
+    assert #isPropertyValue(p, v)
+    let value = #canonicalPropertyValue(p, v)
+    return value
+
+clause sec-compileclasssetstring
+
+  sdo CompileClassSetString(rer: RegExp Record): List of character
+
+  rule ClassString :: [empty]
+    return « »
+
+  rule ClassString :: NonEmptyClassString
+    return CompileClassSetString of |NonEmptyClassString| with (rer)
+
+  rule NonEmptyClassString :: ClassSetCharacter NonEmptyClassString?
+    let cs = CompileToCharSet of |ClassSetCharacter| with (rer)
+    let s1 = #onlyElement(cs)
+    if |NonEmptyClassString| is present then
+      let s2 = CompileClassSetString of |NonEmptyClassString| with (rer)
+      return #listConcat(s1, s2)
+    return s1
+
 clause sec-regexpcreate
 
   operation RegExpCreate(P: language value, F: String | undefined): normal(Object) | throw
@@ -721,12 +1432,44 @@ clause sec-regexpalloc
 clause sec-regexpinitialize
 
   operation RegExpInitialize(obj: Object, pattern: language value, flags: language value): normal(Object) | throw
-    untranscribed
+    if pattern is undefined then let P = ""
+    else let P = ? ToString(pattern)
+    if flags is undefined then let F = ""
+    else let F = ? ToString(flags)
+    if #hasCodePointsOtherThan(F, « "d", "g", "i", "m", "s", "u", "v", "y" ») or #hasRepeatedCodePoint(F) then throw SyntaxError
+    if F contains "i" then let i = true else let i = false
+    if F contains "m" then let m = true else let m = false
+    if F contains "s" then let s = true else let s = false
+    if F contains "u" then let u = true else let u = false
+    if F contains "v" then let v = true else let v = false
+    if u is true or v is true then
+      let patternText = StringToCodePoints(P)
+    else
+      let patternText = #codeUnitsAsCodePoints(P)
+    let parseResult = ParsePattern(patternText, u, v)
+    if parseResult is a nonempty List of SyntaxError object then throw SyntaxError
+    assert parseResult is a |Pattern|
+    set obj.[[OriginalSource]] = P
+    set obj.[[OriginalFlags]] = F
+    let capturingGroupsCount = CountLeftCapturingParensWithin(parseResult)
+    let rer = RegExp Record { [[IgnoreCase]]: i, [[Multiline]]: m, [[DotAll]]: s, [[Unicode]]: u, [[UnicodeSets]]: v, [[CapturingGroupsCount]]: capturingGroupsCount }
+    set obj.[[RegExpRecord]] = rer
+    set obj.[[RegExpMatcher]] = CompilePattern of parseResult with (rer)
+    perform ? Set(obj, "lastIndex", +0𝔽, true)
+    return obj
 
 clause sec-parsepattern
 
   operation ParsePattern(patternText: source text, u: Boolean, v: Boolean): Parse Node | nonempty List of SyntaxError object
-    untranscribed
+    if v is true and u is true then
+      let parseResult = #syntaxErrors()
+    else if v is true then
+      let parseResult = ParseText(patternText, symbol |Pattern[+UnicodeMode, +UnicodeSetsMode, +NamedCaptureGroups]|)
+    else if u is true then
+      let parseResult = ParseText(patternText, symbol |Pattern[+UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|)
+    else
+      let parseResult = ParseText(patternText, symbol |Pattern[~UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|)
+    return parseResult
 
 clause sec-regexp-constructor
 
@@ -771,12 +1514,40 @@ clause sec-properties-of-the-regexp-constructor
 clause sec-regexp.escape
 
   function RegExp.escape(S)
-    untranscribed
+    if S is not a String then throw TypeError
+    let escaped = ""
+    let cpList = StringToCodePoints(S)
+    for each cp in #codePoints(cpList)
+      if escaped is "" and (#isMatchedBy(cp, symbol |DecimalDigit|) or #isMatchedBy(cp, symbol |AsciiLetter|)) then
+        note "Escaping a leading digit ensures that output corresponds with pattern text which may be used after a `\0` character escape or a |DecimalEscape| such as `\1` and still match _S_ rather than be interpreted as an extension of the preceding escape sequence. Escaping a leading ASCII letter does the same for the context after `\c`."
+        let numericValue = #numericValue(cp)
+        let hex = Number::toString(#toNumber(numericValue), 16)
+        assert #stringLength(hex) is 2
+        set escaped = #stringConcat(<0x005C REVERSE SOLIDUS>, "x", hex)
+      else
+        set escaped = #stringConcat(escaped, EncodeForRegExpEscape(cp))
+    return escaped
 
 clause sec-encodeforregexpescape
 
   operation EncodeForRegExpEscape(cp: code point): String
-    untranscribed
+    if #isMatchedBy(cp, symbol |SyntaxCharacter|) or cp is <U+002F SOLIDUS> then
+      return #stringConcat(<0x005C REVERSE SOLIDUS>, UTF16EncodeCodePoint(cp))
+    if #isInTable(~table-controlescape-code-point-values~, "Code Point", cp) then
+      return #stringConcat(<0x005C REVERSE SOLIDUS>, #toString(#tableValue(~table-controlescape-code-point-values~, "Code Point", cp, "ControlEscape")))
+    let otherPunctuators = #stringConcat(",-=<>#&!%:;@~'`", <0x0022 QUOTATION MARK>)
+    let toEscape = StringToCodePoints(otherPunctuators)
+    if toEscape contains cp or (#isMatchedBy(cp, symbol |WhiteSpace|) or #isMatchedBy(cp, symbol |LineTerminator|)) or cp is a (leading surrogate | trailing surrogate) then
+      let cpNum = #numericValue(cp)
+      if cpNum <= 0xFF then
+        let hex = Number::toString(#toNumber(cpNum), 16)
+        return #stringConcat(<0x005C REVERSE SOLIDUS>, "x", StringPad(hex, 2, "0", ~start~))
+      let escaped = ""
+      let codeUnits = UTF16EncodeCodePoint(cp)
+      for each cu in #codeUnits(codeUnits)
+        set escaped = #stringConcat(escaped, UnicodeEscape(cu))
+      return escaped
+    return UTF16EncodeCodePoint(cp)
 
 clause sec-regexp.prototype
 
@@ -820,7 +1591,26 @@ clause sec-get-regexp.prototype.dotAll
 clause sec-get-regexp.prototype.flags
 
   function get RegExp.prototype.flags
-    untranscribed
+    let R = this
+    if R is not an Object then throw TypeError
+    let codeUnits = « »
+    let hasIndices = ToBoolean(? Get(R, "hasIndices"))
+    if hasIndices is true then #append(<0x0064 LATIN SMALL LETTER D>, codeUnits)
+    let global = ToBoolean(? Get(R, "global"))
+    if global is true then #append(<0x0067 LATIN SMALL LETTER G>, codeUnits)
+    let ignoreCase = ToBoolean(? Get(R, "ignoreCase"))
+    if ignoreCase is true then #append(<0x0069 LATIN SMALL LETTER I>, codeUnits)
+    let multiline = ToBoolean(? Get(R, "multiline"))
+    if multiline is true then #append(<0x006D LATIN SMALL LETTER M>, codeUnits)
+    let dotAll = ToBoolean(? Get(R, "dotAll"))
+    if dotAll is true then #append(<0x0073 LATIN SMALL LETTER S>, codeUnits)
+    let unicode = ToBoolean(? Get(R, "unicode"))
+    if unicode is true then #append(<0x0075 LATIN SMALL LETTER U>, codeUnits)
+    let unicodeSets = ToBoolean(? Get(R, "unicodeSets"))
+    if unicodeSets is true then #append(<0x0076 LATIN SMALL LETTER V>, codeUnits)
+    let sticky = ToBoolean(? Get(R, "sticky"))
+    if sticky is true then #append(<0x0079 LATIN SMALL LETTER Y>, codeUnits)
+    return #toString(codeUnits)
 
 clause sec-regexphasflag
 
@@ -1006,7 +1796,15 @@ clause sec-get-regexp.prototype.source
 clause sec-escaperegexppattern
 
   operation EscapeRegExpPattern(P: String, F: String): String
-    untranscribed
+    if F contains "v" then
+      let patternSymbol = symbol |Pattern[+UnicodeMode, +UnicodeSetsMode, +NamedCaptureGroups]|
+    else if F contains "u" then
+      let patternSymbol = symbol |Pattern[+UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|
+    else
+      let patternSymbol = symbol |Pattern[~UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|
+    let S = EscapedPattern(P, F)
+    note "what EscapedPattern escapes"
+    return S
 
 clause sec-regexp.prototype-%symbol.split%
 
@@ -1116,6 +1914,93 @@ clause sec-regexpexec
     perform ? RequireInternalSlot(R, [[RegExpMatcher]])
     return ? RegExpBuiltinExec(R, S)
 
+clause sec-regexpbuiltinexec
+
+  operation RegExpBuiltinExec(R: RegExp instance, S: String): normal(Array exotic object | null) | throw
+    let length = #stringLength(S)
+    let lastIndex = #toMath(? ToLength(! Get(R, "lastIndex")))
+    let flags = R.[[OriginalFlags]]
+    if flags contains "g" then let global = true else let global = false
+    if flags contains "y" then let sticky = true else let sticky = false
+    if flags contains "d" then let hasIndices = true else let hasIndices = false
+    if global is false and sticky is false then set lastIndex = 0
+    let matcher = R.[[RegExpMatcher]]
+    if flags contains "u" or flags contains "v" then let fullUnicode = true else let fullUnicode = false
+    let matchSucceeded = false
+    if fullUnicode is true then let input = StringToCodePoints(S) else let input = #codeUnits(S)
+    note "Each element of _input_ is considered to be a character."
+    while matchSucceeded is false
+      if lastIndex > length then
+        if global is true or sticky is true then
+          perform ? Set(R, "lastIndex", +0𝔽, true)
+        return null
+      let inputIndex = #characterIndex(input, lastIndex)
+      let r = matcher.(input, inputIndex)
+      if r is ~failure~ then
+        if sticky is true then
+          perform ? Set(R, "lastIndex", +0𝔽, true)
+          return null
+        set lastIndex = AdvanceStringIndex(S, lastIndex, fullUnicode)
+      else
+        assert r is a MatchState
+        set matchSucceeded = true
+    let e = r.[[EndIndex]]
+    if fullUnicode is true then set e = GetStringIndex(S, e)
+    if global is true or sticky is true then
+      perform ? Set(R, "lastIndex", #toNumber(e), true)
+    let n = #listLength(r.[[Captures]])
+    assert n = R.[[RegExpRecord]].[[CapturingGroupsCount]]
+    assert n < 2 ^ 32 - 1
+    let A = ! ArrayCreate(n + 1)
+    assert "The mathematical value of _A_'s *\"length\"* property is _n_ + 1"
+    perform ! CreateDataPropertyOrThrow(A, "index", #toNumber(lastIndex))
+    perform ! CreateDataPropertyOrThrow(A, "input", S)
+    let match = Match Record { [[StartIndex]]: lastIndex, [[EndIndex]]: e }
+    let indices = « »
+    let groupNames = « »
+    #append(match, indices)
+    let matchedSubstr = GetMatchString(S, match)
+    perform ! CreateDataPropertyOrThrow(A, "0", matchedSubstr)
+    if #listLength(#itemsIn(symbol |GroupName|, PatternOf(R))) >= 1 then
+      let groups = OrdinaryObjectCreate(null)
+      let hasGroups = true
+    else
+      let groups = undefined
+      let hasGroups = false
+    perform ! CreateDataPropertyOrThrow(A, "groups", groups)
+    let matchedGroupNames = « »
+    for each i in #integersFromTo(1, n)
+      let captureI = r.[[Captures]][i - 1]
+      if captureI is undefined then
+        let capturedValue = undefined
+        #append(undefined, indices)
+      else
+        let captureStart = captureI.[[StartIndex]]
+        let captureEnd = captureI.[[EndIndex]]
+        if fullUnicode is true then
+          set captureStart = GetStringIndex(S, captureStart)
+          set captureEnd = GetStringIndex(S, captureEnd)
+        let capture = Match Record { [[StartIndex]]: captureStart, [[EndIndex]]: captureEnd }
+        let capturedValue = GetMatchString(S, capture)
+        #append(capture, indices)
+      perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(i)), capturedValue)
+      if GroupNameOf(R, i) is not ~empty~ then
+        let s = CapturingGroupName of GroupNameOf(R, i)
+        if matchedGroupNames contains s then
+          assert capturedValue is undefined
+          #append(undefined, groupNames)
+        else
+          if capturedValue is not undefined then #append(s, matchedGroupNames)
+          note "If there are multiple groups named _s_, _groups_ may already have an _s_ property at this point. However, because _groups_ is an ordinary object whose properties are all writable data properties, the call to CreateDataPropertyOrThrow is nevertheless guaranteed to succeed."
+          perform ! CreateDataPropertyOrThrow(groups, s, capturedValue)
+          #append(s, groupNames)
+      else
+        #append(undefined, groupNames)
+    if hasIndices is true then
+      let indicesArray = MakeMatchIndicesIndexPairArray(S, indices, groupNames, hasGroups)
+      perform ! CreateDataPropertyOrThrow(A, "indices", indicesArray)
+    return A
+
 clause sec-advancestringindex
 
   operation AdvanceStringIndex(S: String, index: nonnegative integer, unicode: Boolean): integer
@@ -1140,6 +2025,46 @@ clause sec-getstringindex
       set codePointCount = codePointCount + 1
     return len
 
+clause sec-getmatchstring
+
+  operation GetMatchString(S: String, match: Match Record): String
+    assert match.[[StartIndex]] <= match.[[EndIndex]] and match.[[EndIndex]] <= #stringLength(S)
+    return #substring(S, match.[[StartIndex]], match.[[EndIndex]])
+
+clause sec-getmatchindexpair
+
+  operation GetMatchIndexPair(S: String, match: Match Record): Array
+    assert match.[[StartIndex]] <= match.[[EndIndex]] and match.[[EndIndex]] <= #stringLength(S)
+    return CreateArrayFromList(« #toNumber(match.[[StartIndex]]), #toNumber(match.[[EndIndex]]) »)
+
+clause sec-makematchindicesindexpairarray
+
+  operation MakeMatchIndicesIndexPairArray(S: String, indices: List of (Match Record | undefined), groupNames: List of (String | undefined), hasGroups: Boolean): Array
+    let n = #listLength(indices)
+    assert n < 2 ^ 32 - 1
+    assert #listLength(groupNames) is n - 1
+    note "The _groupNames_ List contains elements aligned with the _indices_ List starting at _indices_[1]."
+    let A = ! ArrayCreate(n)
+    if hasGroups is true then
+      let groups = OrdinaryObjectCreate(null)
+    else
+      let groups = undefined
+    perform ! CreateDataPropertyOrThrow(A, "groups", groups)
+    for each i in #integersFromTo(0, n - 1)
+      let matchIndices = indices[i]
+      if matchIndices is not undefined then
+        let matchIndexPair = GetMatchIndexPair(S, matchIndices)
+      else
+        let matchIndexPair = undefined
+      perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(i)), matchIndexPair)
+      if i > 0 then
+        let s = groupNames[i - 1]
+        if s is not undefined then
+          assert groups is not undefined
+          note "If there are multiple groups named _s_, _groups_ may already have an _s_ property at this point. However, because _groups_ is an ordinary object whose properties are all writable data properties, the call to CreateDataPropertyOrThrow is nevertheless guaranteed to succeed."
+          perform ! CreateDataPropertyOrThrow(groups, s, matchIndexPair)
+    return A
+
 clause sec-createregexpstringiterator
 
   operation CreateRegExpStringIterator(R: Object, S: String, global: Boolean, fullUnicode: Boolean): Object
@@ -1161,7 +2086,28 @@ clause sec-%regexpstringiteratorprototype%-object
 clause sec-%regexpstringiteratorprototype%.next
 
   function %RegExpStringIteratorPrototype%.next()
-    untranscribed
+    let O = this
+    if O is not an Object then throw TypeError
+    if not #hasSlotsOf(O, ~RegExp String Iterator~) then throw TypeError
+    if O.[[Done]] is true then
+      return CreateIteratorResultObject(undefined, true)
+    let R = O.[[IteratingRegExp]]
+    let S = O.[[IteratedString]]
+    let global = O.[[Global]]
+    let fullUnicode = O.[[Unicode]]
+    let match = ? RegExpExec(R, S)
+    if match is null then
+      set O.[[Done]] = true
+      return CreateIteratorResultObject(undefined, true)
+    if global is false then
+      set O.[[Done]] = true
+      return CreateIteratorResultObject(match, false)
+    let matchStr = ? ToString(? Get(match, "0"))
+    if matchStr is "" then
+      let thisIndex = #toMath(? ToLength(? Get(R, "lastIndex")))
+      let nextIndex = AdvanceStringIndex(S, thisIndex, fullUnicode)
+      perform ? Set(R, "lastIndex", #toNumber(nextIndex), true)
+    return CreateIteratorResultObject(match, false)
 
 clause sec-%regexpstringiteratorprototype%-%symbol.tostringtag%
 
