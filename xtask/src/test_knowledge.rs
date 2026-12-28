@@ -43,6 +43,8 @@ const PART_OF_A_STRING: usize = 32;
 /// do, by the beginnings of their paths. The rest of these inputs is neither.
 const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("node", &["test/"], &["doc/", "lib/"]),
+    // A suite compares with the text itself, which may be gone (`kept-for`): what is found must not depend on that.
+    ("opentype", &[], &[]),
     ("test262", &["harness/", "src/", "test/"], &["INTERPRETING.md"]),
     ("unicode", &["NormalizationTest.txt"], &[""]),
     ("wasm", &["test/"], &["document/", "specification/", "spectec/"]),
@@ -353,6 +355,10 @@ impl Corpus {
                 // An engine.
                 None => continue,
             };
+            // Neither, so it does not matter whether it is there.
+            if tests.is_empty() && texts.is_empty() {
+                continue;
+            }
             if is_suite && !is_engine {
                 corpus.suites.insert(name.to_string());
             }
@@ -815,6 +821,30 @@ fn look(sources: &[Source], index: &Index) -> Result<HashMap<Key, String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 002 FR17, spec 003 FR7: what is neither a test nor a text is not looked at, and need not be there. Another
+    /// input has to be.
+    #[test]
+    fn what_may_be_gone_is_not_asked_for() {
+        let repo =
+            Repo { root: std::env::temp_dir().join(format!("lean-web-known-gone-{}", std::process::id())) };
+        let load = |name: &str| {
+            let external = format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"conformance fonts/structures\"]\nkept-for = \"a week\"\n\
+                 latest = {{ fixed = \"it is one\" }}\n[{name}.versions.1]\n\
+                 files = {{ \"a.md\" = \"https://example.com/a\" }}\nhash = \"sha256:{}\"\nlicense = \"MIT\"\n",
+                "0".repeat(64)
+            );
+            std::fs::create_dir_all(&repo.root).unwrap();
+            std::fs::write(repo.path("external.toml"), external).unwrap();
+            std::fs::write(repo.path("versions.toml"), format!("[latest]\n{name} = \"1\"\n")).unwrap();
+            Corpus::load(&repo, "latest")
+        };
+        let corpus = load("opentype").unwrap();
+        assert!(corpus.tests.is_empty() && corpus.texts.is_empty() && corpus.suites.is_empty());
+        assert!(load("demo").is_err());
+        std::fs::remove_dir_all(&repo.root).unwrap();
+    }
 
     /// A directory of its own with the files of a suite and a text, removed at the end.
     struct Demo {

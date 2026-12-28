@@ -8,6 +8,7 @@ use std::time::Instant;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Occasion, Reason};
+use versions::Versions;
 
 use crate::bisect::{self, Found, Tried};
 use crate::cli::{self, Args, Request, Verdict};
@@ -254,9 +255,16 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
     let of = sub_project.map_or(String::new(), |name| format!(" for {name} alone"));
     println!("the cycle of {}{of}", describe(repo, &head));
 
+    let versions = Versions::load(&repo.root)?;
     let mut steps = Steps::start();
     let mut probes = Vec::new();
     for check in checks {
+        let own_suite = own_suites.iter().find(|suite| check.suite.as_ref() == Some(&suite.name));
+        if let Some(why) = own_suite.map(|suite| suite.without(&versions, set)).transpose()?.flatten() {
+            // Nothing is known of this commit then, so the commit is not kept as one that passes.
+            steps.go_without(why);
+            continue;
+        }
         let mut found = Vec::new();
         let mut left_out = 0;
         let ended = steps.step(&check.name, || match check.id.as_str() {
@@ -268,7 +276,7 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
             }
             _ if check.suite.is_some() => {
                 let name = check.suite.as_deref().unwrap_or_default();
-                let summary = match own_suites.iter().find(|suite| suite.name == name) {
+                let summary = match own_suite {
                     Some(own) => own.run(repo, set, Settings::own(repo, name, set))?,
                     None => suites::test262(repo, set, Settings::whole(repo, name, set)?)?,
                 };

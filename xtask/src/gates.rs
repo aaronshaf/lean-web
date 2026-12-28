@@ -155,8 +155,12 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     if !plan.test262.is_empty() {
         steps.step("test262", || test262(repo, set, &plan.test262));
     }
+    let versions = Versions::load(&repo.root)?;
     for suite in own {
-        steps.step(&suite.name, || suite.landing(repo, set));
+        match suite.without(&versions, set)? {
+            Some(why) => steps.go_without(why),
+            None => drop(steps.step(&suite.name, || suite.landing(repo, set))),
+        }
     }
     if !left.is_empty() {
         let left: Vec<&str> = left.iter().map(|suite| suite.name.as_str()).collect();

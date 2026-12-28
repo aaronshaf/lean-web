@@ -144,6 +144,21 @@ impl OwnSuite {
         self.entry.landing.as_ref().is_none_or(|slices| !slices.is_empty())
     }
 
+    /// Why it cannot run here, when all that is missing of what it reads may be missing: its server does not keep a
+    /// version for good (`kept-for`, spec 003 FR7). Whoever would have run it says that it goes without. An input that has
+    /// to be there is an error of the run, whatever else is missing.
+    pub fn without(&self, versions: &Versions, set: &str) -> Result<Option<String>> {
+        let set = versions.set(set)?;
+        let inputs = self.entry.inputs.iter();
+        let missing: Vec<_> = inputs.filter_map(|input| Some((input, set.directory(input).err()?))).collect();
+        let may_be_gone =
+            |name: &String| versions.inputs().any(|(known, input)| known == name && input.kept_for.is_some());
+        if missing.iter().any(|(name, _)| !may_be_gone(name)) {
+            return Ok(None);
+        }
+        Ok(missing.first().map(|(_, why)| format!("without {}: {why:#}", self.name)))
+    }
+
     /// What a landing runs of it.
     pub fn landing(&self, repo: &Repo, set: &str) -> Result<Verdict> {
         let settings = Settings {
@@ -262,6 +277,39 @@ pub mod tests {
         }
         assert!(of("subprojects/net/tests/a.txt", "Net.Dns").is_empty());
         assert_eq!(of_plan(&tree(), &[], None).unwrap().len(), 2);
+    }
+
+    /// spec 003 FR7, spec 002 FR13: a suite goes without an input that is not fetched and may be gone, and says so. One
+    /// that has to be there is an error of the run, also when another one may be gone.
+    #[test]
+    fn a_suite_can_go_without_what_may_be_gone() {
+        let without = |kept: &[&str], inputs: &str| {
+            let manifest = MANIFEST.replace("[\"cavp\"]", inputs);
+            let tree = Tree::of(&[("subprojects/crypto/crates/crypto-vectors/Cargo.toml", &manifest)]);
+            let external: Vec<String> = ["cavp", "acvp"]
+                .iter()
+                .map(|name| {
+                    let kept =
+                        if kept.contains(name) { "kept-for = \"a week\"\nlatest = {" } else { "latest = {" };
+                    EXTERNAL.replace("cavp", name).replace("latest = {", kept)
+                })
+                .collect();
+            let sets = "[latest]\ncavp = \"1\"\nacvp = \"1\"\n";
+            let versions =
+                Versions::parse(std::path::Path::new("/nowhere"), &external.concat(), sets).unwrap();
+            all(&tree).unwrap()[0].without(&versions, "latest").unwrap()
+        };
+        let why = without(&["cavp"], "[\"cavp\"]").unwrap();
+        assert!(why.starts_with("without crypto/cavp: cavp 1 is not fetched"), "{why}");
+        assert!(without(&["cavp", "acvp"], "[\"cavp\", \"acvp\"]").is_some());
+        for (kept, inputs) in [
+            (&[][..], "[\"cavp\"]"),
+            (&["cavp"], "[\"cavp\", \"acvp\"]"),
+            (&["cavp"], "[\"acvp\"]"),
+            (&["cavp"], "[]"),
+        ] {
+            assert_eq!(without(kept, inputs), None, "{kept:?} {inputs}");
+        }
     }
 
     /// spec 060 FR3, spec 002 FR13: a suite can be for the cycle alone, and the landing knows which ones are.

@@ -11,6 +11,7 @@ use crate::processes::{self, Largest};
 pub struct Steps {
     started: Instant,
     done: Vec<Step>,
+    left_out: Vec<String>,
 }
 
 struct Step {
@@ -31,7 +32,7 @@ pub enum Ended {
 
 impl Steps {
     pub fn start() -> Steps {
-        Steps { started: Instant::now(), done: Vec::new() }
+        Steps { started: Instant::now(), done: Vec::new(), left_out: Vec::new() }
     }
 
     /// Run one step. One that cannot run fails the whole as well.
@@ -51,6 +52,12 @@ impl Steps {
         ended
     }
 
+    /// Go without a step, and say why, now and at the end: it is no failure, and nobody should take it for a pass.
+    pub fn go_without(&mut self, why: String) {
+        println!("== {why}");
+        self.left_out.push(why);
+    }
+
     /// Say how it went. Past the limit it has failed, whatever the steps found.
     pub fn finish(self, what: &str, limit: Option<Duration>) -> Verdict {
         let total = self.started.elapsed();
@@ -59,6 +66,9 @@ impl Steps {
             let memory = step.largest.as_ref().map_or(String::new(), Largest::to_string);
             let verdict = if step.ended == Ended::Passed { "ok    " } else { "FAILED" };
             println!("{verdict} {:>6.1} s  {:<32} {memory}", step.time.as_secs_f64(), step.name);
+        }
+        for why in &self.left_out {
+            println!("{why}");
         }
         let in_time = limit.is_none_or(|limit| total <= limit);
         let good = self.done.iter().all(|s| s.ended == Ended::Passed);
@@ -99,5 +109,14 @@ mod tests {
         assert_eq!(run(vec![Err(anyhow::anyhow!("no")), Ok(Verdict::Pass)], minute), Verdict::Fail);
         assert_eq!(run(vec![Ok(Verdict::Pass)], Some(Duration::ZERO)), Verdict::Fail);
         assert_eq!(run(vec![Ok(Verdict::Pass)], None), Verdict::Pass);
+    }
+
+    /// spec 003 FR7, spec 002 FR13: what a check goes without does not fail it, and is not one of its steps.
+    #[test]
+    fn what_is_left_out_is_no_step() {
+        let mut steps = Steps::start();
+        steps.go_without("without a/b: x 1 is not fetched".to_string());
+        assert_eq!((steps.done.len(), steps.left_out.len()), (0, 1));
+        assert_eq!(steps.finish("check", None), Verdict::Pass);
     }
 }
