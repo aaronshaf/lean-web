@@ -1,0 +1,52 @@
+/-!
+# Strings of bytes
+
+The standards compute with strings of bytes and with the numbers that these stand for. A string of bytes is Lean's
+`ByteArray`, which compiled code stores as bytes and the kernel sees as a list; a number is a `Nat`.
+-/
+
+namespace Crypto
+
+/-- The bytes `f 0`, `f 1`, …, `f (n - 1)`. -/
+@[specialize] def tabulate (n : Nat) (f : Nat → UInt8) : ByteArray :=
+  go n 0 .empty
+where
+  /-- `n` more bytes, from `f i` on. -/
+  @[specialize] go : (n i : Nat) → ByteArray → ByteArray
+    | 0, _, bytes => bytes
+    | n + 1, i, bytes => go n (i + 1) (bytes.push (f i))
+
+/-- `n` bytes 0. -/
+def zeros (n : Nat) : ByteArray := tabulate n fun _ => 0
+
+/-- The exclusive or of two strings of bytes, byte by byte; as long as the shorter one. -/
+def xor (a b : ByteArray) : ByteArray := tabulate (min a.size b.size) fun i => a.get! i ^^^ b.get! i
+
+/-- The number that bytes stand for, the first one the most significant: OS2IP (RFC 8017, 4.2). -/
+def toNatBE (bytes : ByteArray) : Nat := bytes.foldl (fun n byte => n * 256 + byte.toNat) 0
+
+/-- The `length` bytes of a number, the first one the most significant. More than they have room for is left out. -/
+def ofNatBE (length n : Nat) : ByteArray := tabulate length fun i => (n >>> (8 * (length - 1 - i))).toUInt8
+
+/-- The `length` bytes of a number, the first one the least significant. More than they have room for is left out. -/
+def ofNatLE (length n : Nat) : ByteArray := tabulate length fun i => (n >>> (8 * i)).toUInt8
+
+/-! ## Sizes -/
+
+theorem size_go (f : Nat → UInt8) (n i : Nat) (bytes : ByteArray) : (tabulate.go f n i bytes).size = bytes.size + n := by
+  induction n generalizing i bytes with
+  | zero => rfl
+  | succ n ih => rw [tabulate.go, ih, ByteArray.size_push]; omega
+
+@[simp] theorem size_tabulate (n : Nat) (f : Nat → UInt8) : (tabulate n f).size = n := by
+  rw [tabulate, size_go, ByteArray.size_empty, Nat.zero_add]
+
+@[simp] theorem size_zeros (n : Nat) : (zeros n).size = n := size_tabulate n _
+
+@[simp] theorem size_xor (a b : ByteArray) : (xor a b).size = min a.size b.size := size_tabulate _ _
+
+@[simp] theorem size_ofNatBE (length n : Nat) : (ofNatBE length n).size = length := size_tabulate _ _
+
+@[simp] theorem size_ofNatLE (length n : Nat) : (ofNatLE length n).size = length := size_tabulate _ _
+
+end Crypto

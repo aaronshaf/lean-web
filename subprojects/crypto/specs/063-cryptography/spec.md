@@ -95,7 +95,7 @@ Whether an implementation runs in constant time is observable only by timing, an
   | ChaCha20 | a key that has not 32 bytes, a nonce that has not 12, a block counter past 2^32 − 1 (RFC 8439, 2.3) |
   | ChaCha20-Poly1305 | the same; plaintext over 2^38 − 64 bytes; a tag that is not the right one (2.8) |
   | OCB | a nonce over 120 bits; a tag of another length than 64, 96 or 128; a tag that is not the right one (RFC 7253, 4) |
-  | SHA-1, SHA-2 | a message of 2^64 bits or more; of 2^128 for SHA-384 and SHA-512 (FIPS 180-4, 1) |
+  | SHA-1, SHA-2 | a message of 2^64 bits or more; of 2^128 for SHA-384 and SHA-512 (FIPS 180-4, 1). No computer holds one, so FR17's `digest` is total all the same and says so |
   | HKDF | more than 255 digests of output (RFC 5869, 2.3) |
   | PBKDF2 | no iterations, no output, or more than 2^32 − 1 digests of it (RFC 8018, 5.2); Web Crypto answers a length of zero by itself |
   | Argon2 | a tag under 4 bytes, no lane or over 2^24 − 1, under 8 KiB of memory for each lane, no pass, or an input over 2^32 − 1 bytes (RFC 9106, 3.1) |
@@ -175,11 +175,11 @@ Whether an implementation runs in constant time is observable only by timing, an
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO suite crypto/cavp` (`sha*`, `shake*`, `hmac`); `TODO suite crypto/wycheproof` (`hmac`, `hkdf`, `pbkdf2`, `kmac`); `TODO suite crypto/acvp` (`cSHAKE`, `KMAC`); `TODO argon2_examples` (RFC 9106, 5); `TODO md5_examples` (RFC 1321, A.5) | conformance, unit |
+| FR1 | `TODO suite crypto/cavp` (`sha*`, `shake*`, `hmac`); `TODO suite crypto/wycheproof` (`hmac`, `hkdf`, `pbkdf2`, `kmac`); `TODO suite crypto/acvp` (`cSHAKE`, `KMAC`); `md4_examples` (RFC 1320, A.5); `md5_examples` (RFC 1321, A.5); `TODO argon2_examples` (RFC 9106, 5) | conformance, unit |
 | FR2 | `TODO suite crypto/cavp` (`aes*`, `gcm`, `kw`); `TODO suite crypto/wycheproof` (`aes`, `chacha20`); `TODO ocb_examples` (RFC 7253, A) | conformance, unit |
 | FR3 | `TODO suite crypto/wycheproof` (`ecdh`, `ecdsa`, `x25519`, `x448`, `ed25519`, `ed448`, `rsa`); `TODO suite crypto/cavp` (`ecdsa`, `rsa`, `ecccdh`); `TODO suite crypto/acvp` (`EDDSA`, `XECDH`, `RSA`) | conformance |
 | FR4 | `TODO suite crypto/x509` (`limbo`, `pkits`); `TODO certificate_paths_cases` | conformance, unit |
-| FR5 | `TODO theorem Crypto.Aes.decrypt_encrypt`; `TODO theorem Crypto.point_add_on_curve`; `TODO theorem Crypto.Ecdsa.verify_sign`; `TODO theorem Crypto.Rsa.decrypt_encrypt`; `TODO theorem Crypto.Der.read_write`; `TODO theorem Crypto.Prime.pocklington` | proof |
+| FR5 | `theorem Crypto.Test.Tables.md4_constants`; `theorem Crypto.Test.Tables.md5_constants`; `theorem Crypto.Test.Tables.sha256_constants`; `theorem Crypto.Test.Tables.sha512_constants`; `theorem Crypto.Test.Tables.sha2_initial_values`; `theorem Crypto.Test.Tables.sha512_t_initial_values`; `theorem Crypto.Test.Tables.round_constants`; `theorem Crypto.Test.Tables.rho_pi`; `TODO theorem Crypto.Aes.decrypt_encrypt`; `TODO theorem Crypto.point_add_on_curve`; `TODO theorem Crypto.Ecdsa.verify_sign`; `TODO theorem Crypto.Rsa.decrypt_encrypt`; `TODO theorem Crypto.Der.read_write`; `TODO theorem Crypto.Prime.pocklington` | proof |
 | FR6 | `TODO suite crypto/examples`; `TODO suite wpt/WebCryptoAPI`; `TODO every_file_of_a_suite_is_read_or_listed` | conformance, unit |
 | FR7 | `TODO suite crypto/acvp` (`ML-KEM`, `ML-DSA`, `X-WING`); `TODO suite crypto/wycheproof` (`mlkem`, `mldsa`) | conformance |
 | FR8 | `TODO der_refuses_what_is_not_canonical` (a case for each rule of the list); `TODO theorem Crypto.Der.write_read` | unit, proof |
