@@ -19,11 +19,50 @@ open Notation Machine
 /-- The aliases of parameters. -/
 def aliases (ps : List Param) : List Local := ps.map fun p => .alias p.name
 
+/-- Whether a local is what was passed for a parameter. -/
+def isPassed : Local → Bool
+  | .passed _ => true
+  | _ => false
+
+/-- The parameters whose presence the steps of a built-in function ask about: they are bound to what was passed,
+and the parameter is a local after it. -/
+def bindPassed (asked : List Local) : List Local → List Local
+  | [] => []
+  | .alias x :: ls => match asked.any (Local.passed x).same with
+    | true => .passed x :: bindPassed asked ls
+    | false => .alias x :: bindPassed asked ls
+  | l :: ls => l :: bindPassed asked ls
+
+/-- "Such missing arguments are considered to be 'not present'", but the function behaves "as if it had been given …
+the *undefined* value" (§18): the parameter gets what was passed, or *undefined*. -/
+def fillPassed (locals : List Local) : List Local → List Line
+  | [] => []
+  | .passed x :: ls => match position? (.alias x) locals 0, position? (.passed x) locals 0 with
+    | some i, some j =>
+      ⟨0, .eval i (.lit .undefined)⟩ :: ⟨0, .branch (.isPresent (.var j)) 1⟩ :: ⟨0, .eval i (.var j)⟩ ::
+        fillPassed locals ls
+    | _, _ => fillPassed locals ls
+  | _ :: ls => fillPassed locals ls
+
 /-- The code of steps, as an algorithm whose first locals are `first` and take their values from the
 arguments as `modes` says, and the algorithms of the closures in it. -/
 def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool) (first : List Local)
-    (modes : List ParamMode) (params : List Param) (wrap : Bool) (body : List Step) : List Proc :=
-  let locals := union first (steps body)
+    (modes : List ParamMode) (params : List Param) (wrap : Bool) (body : List Step) (isBuiltin : Bool := false) :
+    List Proc :=
+  let asked := match isBuiltin with
+    | true => (steps body).filter isPassed
+    | false => []
+  let aliases := first
+  let first := bindPassed asked first
+  let locals := union (union first aliases) ((steps body).filter fun l => !isPassed l)
+  let modes := match isBuiltin with
+    -- A parameter whose presence nobody asks about is *undefined* when it is missing.
+    | true => (first.zip modes).map fun (l, m) => match m with
+      | .rest => .rest
+      | _ => match isPassed l with
+        | true => .optional
+        | false => .required
+    | false => modes
   let c : Ctx := {
     grammar, owner := id, locals, size := locals.length, params := params.map (·.name), wrap
     hasThis := first.any ofFunction }
@@ -33,7 +72,7 @@ def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool)
       params := modes
       size := c.size + s.most
       node := position? .node first 0
-      code := (linesOf code).toArray
+      code := (fillPassed locals first ++ linesOf code).toArray
       names := locals.map nameOf } :: s.closures
 
 /-- An algorithm that stops the run: `what` is not there yet. -/
@@ -49,6 +88,12 @@ def before (a : Alg) : List Local :=
     | some x => [.alias x]
     | none => [.this]
   | .operation => []
+
+/-- Whether an algorithm is the behaviour of a built-in function (§10.3, §18). -/
+def isBuiltin (a : Alg) : Bool :=
+  match a.kind with
+  | .builtinFunction | .builtinConstructor => true
+  | _ => false
 
 /-- Whether an algorithm is the behaviour of a constructor. -/
 def isConstructor (a : Alg) : Bool :=
@@ -66,7 +111,7 @@ def define (grammar : NameMap Production) (first : List Local) (firstModes : Lis
   let first := first ++ aliases a.params
   let modes := firstModes ++ a.params.map (·.mode)
   match a.body with
-  | .steps body => (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body).map
+  | .steps body => (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body (isBuiltin a)).map
       fun p => (p.id, .proc p)
   | .hostDefined | .hostDefault _ => [(a.id, .host)]
   | .untranscribed => (missing a.id first modes a.id).map fun p => (p.id, .proc p)

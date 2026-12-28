@@ -27,6 +27,9 @@ inductive Local where
   | newTarget
   /-- "the List of arguments that was passed to this function by [[Call]] or [[Construct]]" (§15.7.14). -/
   | arguments
+  /-- What was passed for the parameter `x` of a built-in function, if anything: a missing argument is
+  *undefined*, but it is also "not present" (§18). -/
+  | passed (x : Name)
 deriving DecidableEq, Repr, Inhabited
 
 /-- Whether two locals are the same. -/
@@ -37,6 +40,7 @@ def Local.same : Local → Local → Bool
   | .this, .this => true
   | .newTarget, .newTarget => true
   | .arguments, .arguments => true
+  | .passed x, .passed y => Nat.beq x y
   | _, _ => false
 
 /-- The position of a local, counted from `i`. -/
@@ -100,6 +104,7 @@ def cond : Cond → List Local
   | .and cs => conds cs
   | .or cs => conds cs
   | .implies c d => cond c ++ cond d
+  | .isPresent (.var x) => [.passed x]
   | .isPresent e => expr e
   | .hasField e _ => expr e
   | .hasSlot e _ => expr e

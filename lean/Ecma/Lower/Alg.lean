@@ -388,6 +388,7 @@ def nameOf : Local → Name
   | .this => n%"this value"
   | .newTarget => n%"NewTarget"
   | .arguments => n%"arguments"
+  | .passed x => x
 
 /-- Whether a local is the *this* value, NewTarget or the List of arguments: what a function has. -/
 def ofFunction : Local → Bool
@@ -449,7 +450,12 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
   | .mustBeNormal e, s => match lowerExpr c e s with
     | (p, s) => unwrapInto c .mustBeNormal p s
   | .closure job params captures body, s =>
-    let outside := captured captures body
+    -- A parameter of its own is present or not by itself.
+    let own? : Local → Bool := fun x => params.any fun p => x.same (.passed p.name)
+    let known : Local → Bool := fun x => match x with
+      | .passed _ => c.locals.any x.same && !own? x
+      | _ => true
+    let outside := (captured captures body).filter known
     -- Steps that are not within a built-in function and refer to the *this* value are the behaviour of one:
     -- "Let _steps_ be the following series of steps" that CreateBuiltinFunction takes (Web IDL §3.7.6).
     let isFunction := !c.hasThis && outside.any ofFunction
@@ -466,7 +472,7 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     let rest : List Local := match takesArguments with
       | true => [.arguments]
       | false => []
-    let locals := union (union (outside ++ own) (names.map .alias) ++ rest) (steps body)
+    let locals := union (union (outside ++ own) (names.map .alias) ++ rest) ((steps body).filter known)
     -- The steps of a closure are within the algorithm that creates it, so they return Completion Records
     -- when that algorithm does; those of a Job always do (§9.5), and so do those of "all built-in functions"
     -- (§5.2.4.4).
@@ -526,6 +532,9 @@ def lowerCond (c : Ctx) : Cond → L (Piece Test)
   -- "_genContext_ does not have a Generator component" (§27.5.3.5): reading it would be an error
   | .isPresent (.prim .component [r, .lit (.enum f)]), s => match lowerExpr c r s with
     | (p, s) => (⟨p.code, .hasField p.result f⟩, s)
+  | .isPresent (.var x), s => match position? (.passed x) c.locals 0 with
+    | some i => (⟨[], .isPresent (.var i)⟩, s)
+    | none => (⟨[], .isPresent (.var (c.slot (.alias x)))⟩, s)
   | .isPresent e, s => match lowerExpr c e s with
     | (p, s) => (⟨p.code, .isPresent p.result⟩, s)
   | .hasField e f, s => match lowerExpr c e s with

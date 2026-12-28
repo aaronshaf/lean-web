@@ -32,9 +32,31 @@ def unitsOf (s : Expr) : List Notation.Step := [
 /-- 1 when a condition holds, and otherwise 0. -/
 def asks (c : Cond) : List Notation.Step := [.if_ 1 c [.return_ 2 (num 1)] [], .return_ 3 (num 0)]
 
-/-- A built-in function. -/
+/-- A built-in function with a rest parameter that another one follows, as Function ( ..._parameterArgs_,
+_bodyArg_ ): 100 for each of the first, and the last. -/
+def restThenOne : Alg :=
+  { id := n%"%RestThenOne%", clause := n%"test", kind := .builtinFunction
+    params := [{ name := n%"rest", mode := .rest }, { name := n%"last" }], completion := true
+    body := .steps [
+      .if_ 1 (.is (var n%"last") none_) [.return_ 2 (num (-1))] [],
+      .return_ 3 (.prim .add [.prim .mul [num 100, .prim .listLength [var n%"rest"]], var n%"last"])] }
+
+/-- A built-in function that reads an optional parameter, and asks whether it is present: 1 for *undefined*, and 10
+for present. -/
 def optional : Alg :=
-  { id := n%"%Optional%", clause := n%"test", kind := .builtinFunction, completion := true, body := .steps [.return_ 1 none_] }
+  { id := n%"%Optional%", clause := n%"test", kind := .builtinFunction
+    params := [{ name := n%"x", mode := .optional }], completion := true
+    body := .steps [
+      .let_ 1 n%"n" (num 0),
+      .if_ 2 (.is (var n%"x") none_) [.set 3 (var n%"n") (.prim .add [var n%"n", num 1])] [],
+      .if_ 4 (.isPresent (var n%"x")) [.set 5 (var n%"n") (.prim .add [var n%"n", num 10])] [],
+      .return_ 6 (var n%"n")] }
+
+/-- What a built-in function gives when it is called with arguments. -/
+def callWith (id behaviour : Name) (args : List Expr) : Alg := alg id [] [
+  .let_ 1 n%"F" (.prim .newBuiltinFunction [.lit (.algorithm behaviour), .list []]),
+  .let_ 2 n%"result" (.prim .evaluateBuiltin [var n%"F", none_, .list args, none_]),
+  .return_ 3 (.field (var n%"result") n%"Value")]
 
 /-- A generator's body: it gives 1 to whoever resumes it, then what it was resumed with plus 1, and returns 9. The
 context that runs it is on the stack while it runs (§27.5.3). -/
@@ -120,7 +142,11 @@ def parser : ParserOps where
     | false, _ => .error (.unsupported goal)
 
 def primProgram : Machine.Program :=
-  lower { algs := .ofEntries (([optional, generator, wrongCaller] ++ programs.map fun (id, steps) => alg id [] steps).map
+  lower { algs := .ofEntries (([restThenOne, optional, generator, wrongCaller,
+    callWith n%"Rest0" n%"%RestThenOne%" [], callWith n%"Rest1" n%"%RestThenOne%" [num 5],
+    callWith n%"Rest3" n%"%RestThenOne%" [num 3, num 4, num 5],
+    callWith n%"Missing" n%"%Optional%" [], callWith n%"Undefined" n%"%Optional%" [none_],
+    callWith n%"Given" n%"%Optional%" [num 5]] ++ programs.map fun (id, steps) => alg id [] steps).map
       fun (a : Alg) => (a.id, a)) } parser
 
 /-- The number an algorithm returns; `none` when it does not. -/
@@ -136,6 +162,17 @@ theorem generators_resume : result n%"Generator" = some (1 * 10000 + 21 * 100 + 
 /-- spec 011 FR5: the context that is resumed has to be the running one. -/
 example : outcomeOf primProgram 100 n%"WrongCaller" [] =
     .stops (.stuck n%"WrongCaller#01" 1 n%"execution context") := by decide +kernel
+
+/-- spec 011 FR4 (§18): a missing argument of a built-in function is *undefined*, and not present; *undefined* itself is
+present. -/
+theorem missing_arguments :
+    result n%"Missing" = some 1 ∧ result n%"Undefined" = some 11 ∧ result n%"Given" = some 10 := by
+  decide +kernel
+
+/-- spec 011 FR4 (§20.2.1.1): the parameters after a rest parameter get the last arguments. -/
+theorem rest_leaves_the_last :
+    result n%"Rest0" = some (-1) ∧ result n%"Rest1" = some 5 ∧ result n%"Rest3" = some 205 := by
+  decide +kernel
 
 /-- spec 011 FR2: numbers in text (§19.2.5), UTF-8 (§19.2.6), and what no engine has to agree on has no answer. -/
 theorem text_primitives :

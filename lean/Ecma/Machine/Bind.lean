@@ -14,14 +14,16 @@ variable {M : Model}
 
 /-- The values of the parameters (§5.2): an optional one that is not given is not present, and a rest
 parameter "captures all of the arguments provided following the required and optional parameters into a
-List". -/
+List". One that others follow, as in Function ( ..._parameterArgs_, _bodyArg_ ), leaves the last arguments to
+them: "The last argument (if any) specifies the body …; any preceding arguments specify formal parameters"
+(§20.2.1.1). -/
 def bindArgs (lenient : Bool) : List ParamMode → List (Value M) → M.Store → Res M (List (Value M))
   | [], [], σ => .ok [] σ
   | [], _ :: _, σ => match lenient with
     | true => .ok [] σ
     | false => .fail (.stuck n%"too many arguments") σ
-  | .rest :: _, args, σ => match Prim.newList args σ with
-    | .ok v σ => .ok [v] σ
+  | .rest :: ps, args, σ => match Prim.newList (args.take (args.length - ps.length)) σ with
+    | .ok v σ => prependTo v (bindArgs lenient ps (args.drop (args.length - ps.length)) σ)
     | .fail why σ => .fail why σ
   | .required :: ps, [], σ => match lenient with
     | true => prependTo .undefined (bindArgs lenient ps [] σ)
