@@ -105,6 +105,32 @@ def specOf (C : CG) (A : Nat) : List Prod := C.spec.list A
 def startsT (C : CG) (a : Nat) : List Prod := C.startT.list a
 def startsN (C : CG) (A : Nat) : List Prod := C.startN.list A
 
+/-- The sum of some numbers, one more for each; `none` when one of them is not there. -/
+def sumSome : List (Option Nat) → Option Nat
+  | [] => some 0
+  | none :: _ => none
+  | some n :: ns => (sumSome ns).map (n + ·)
+
+/-- How many steps the engine takes for an item that still has these symbols, and for all that follows from it without reading
+anything, but for what waits for it. `none` when tail calls are nested `f` deep. -/
+def cost (C : CG) : (f : Nat) → List Sym → Option Nat
+  | 0, _ => none
+  | _ + 1, [] => some 1
+  | _ + 1, .t _ :: _ => some 1
+  | f + 1, .e _ :: rest => (cost C f rest).map (· + 1)
+  | f + 1, .z _ :: rest => (cost C f rest).map (· + 1)
+  | f + 1, .n A :: rest => match C.isTail A rest with
+    | true => (sumSome ((C.prodsOf A).map fun q => cost C f q.rhs)).map (· + 1)
+    | false => some 1
+
+/-- How deep tail calls and symbols that match nothing may be nested. -/
+def nesting : Nat := 32
+
+/-- The most steps that these symbols take, or a part of them from some symbol to the end. -/
+def mostOf (C : CG) : List Sym → Nat
+  | [] => (C.cost nesting []).getD 0
+  | s :: rest => Nat.max ((C.cost nesting (s :: rest)).getD 0) (mostOf C rest)
+
 /-- What the engine relies on. -/
 structure Ok (C : CG) : Prop where
   lhs : ∀ A, ∀ q ∈ C.prodsOf A, q.lhs = A
@@ -121,6 +147,13 @@ structure Ok (C : CG) : Prop where
     ∀ B, (C.preOf A).testBit B = true → P B
   spec : ∀ A q, q ∈ C.specOf A ↔
     (C.preOf A).testBit q.lhs = true ∧ q ∈ C.prodsOf q.lhs ∧ plain C.tail q = false
+
+/-- What the engine relies on to come to an end: the numbers `size` and `most` are right. -/
+structure Tame (C : CG) : Prop where
+  small : ∀ A, ∀ q ∈ C.prodsOf A, A < C.size
+  cost : ∀ A, ∀ q ∈ C.prodsOf A, ∀ s, s <:+ q.rhs → ∃ k, C.cost nesting s = some k ∧ k ≤ C.most
+  spec : ∀ A, (C.specOf A).length ≤ C.most
+  startN : ∀ A, (C.startsN A).length ≤ C.most
 
 /-- Add the nonterminal that `q` starts with to the set, and to the work list when it is new. -/
 def grow (tail : Nat) (r : List Nat × Nat) (q : Prod) : List Nat × Nat :=
@@ -173,10 +206,15 @@ def build (ps : List Prod) (tail : Nat) : Option CG :=
     match preTable prods tail (2 ^ 30) lhss with
     | none => none
     | some pre =>
-      some { prods, pre, tail,
-             spec := specTable pre (ps.filter fun q => !plain tail q) lhss,
-             startT := Tab.file firstT ps,
-             startN := Tab.file (firstN tail) ps }
+      let C : CG := {
+                 prods, pre, tail,
+                 spec := specTable pre (ps.filter fun q => !plain tail q) lhss,
+                 startT := Tab.file firstT ps,
+                 startN := Tab.file (firstN tail) ps,
+                 size := lhss.foldl Nat.max 0 + 1, most := 0 }
+      some { C with
+        most := ((ps.map fun q => C.mostOf q.rhs) ++ lhss.map fun A =>
+          Nat.max (C.specOf A).length (C.startsN A).length).foldl Nat.max 0 }
   else none
 
 section proofs

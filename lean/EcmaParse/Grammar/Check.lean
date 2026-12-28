@@ -100,6 +100,15 @@ def pre (rank : Tab Nat) (A : Nat) : Bool :=
     | some m => Nat.beq m (C.preOf A)
     | none => false
 
+/-- These symbols, and each part of them up to the end, take at most as many steps as the grammar says. -/
+def costs : List Sym → Bool
+  | [] => within []
+  | s :: rest => within (s :: rest) && costs rest
+where
+  within (ss : List Sym) : Bool := match C.cost CG.nesting ss with
+    | some k => Nat.ble k C.most
+    | none => false
+
 /-- What the tables hold about the nonterminal `A` is right, and they hold all of it: the nonterminals that
 can start one of its instances, and its productions by what they start with. `N` is the number of
 nonterminals. -/
@@ -107,11 +116,12 @@ def nonterminal (rank : Tab Nat) (N A : Nat) : Bool :=
   pre C rank A && (C.prodsOf A).all fun q =>
     (match CG.firstT q with | some a => isIn q (C.startsT a) | none => true) &&
     (match CG.firstN C.tail q with | some B => isIn q (C.startsN B) | none => true) &&
-    (CG.plain C.tail q || range (fun B => !(C.preOf B).testBit A || isIn q (C.specOf B)) N 0)
+    (CG.plain C.tail q || range (fun B => !(C.preOf B).testBit A || isIn q (C.specOf B)) N 0) &&
+    costs C q.rhs
 
 /-- The tables hold nothing about other nonterminals. -/
 def bounds (N : Nat) : Bool :=
-  C.prods.all (fun A _ => Nat.blt A N) && C.pre.all (fun A _ => Nat.blt A N)
+  C.prods.all (fun A _ => Nat.blt A N) && C.pre.all (fun A _ => Nat.blt A N) && C.prods.all (fun A _ => Nat.blt A C.size)
 
 /-- Nothing else is in the table of the productions by their first terminal. -/
 def startT : Bool :=
@@ -120,12 +130,12 @@ def startT : Bool :=
 
 /-- Nothing else is in the table of the productions by their first nonterminal. -/
 def startN : Bool :=
-  C.startN.all fun A qs => qs.all fun q =>
+  C.startN.all fun A qs => Nat.ble qs.length C.most && qs.all fun q =>
     (match CG.firstN C.tail q with | some B => Nat.beq B A | none => false) && isIn q (C.prodsOf q.lhs)
 
 /-- Nothing else is in the table of the productions that need an item of their own. -/
 def spec : Bool :=
-  C.spec.all fun A qs => qs.all fun q =>
+  C.spec.all fun A qs => Nat.ble qs.length C.most && qs.all fun q =>
     (C.preOf A).testBit q.lhs && !CG.plain C.tail q && isIn q (C.prodsOf q.lhs)
 
 /-! ## What they show -/
@@ -202,6 +212,23 @@ theorem Below.more {p : Nat → Bool} {a : Nat} (h : Below p a) (n : Nat) (hn : 
   by_cases h' : A < a
   · exact h A h'
   · exact range_spec hn A (by omega) hA
+
+theorem costs_spec {C : CG} : ∀ {ss : List Sym}, costs C ss = true → ∀ s, s <:+ ss → ∃ k, C.cost CG.nesting s = some k ∧ k ≤ C.most := by
+  have one : ∀ {ss : List Sym}, costs.within C ss = true → ∃ k, C.cost CG.nesting ss = some k ∧ k ≤ C.most := by
+    intro ss h
+    unfold costs.within at h
+    split at h
+    · rename_i k hk; exact ⟨k, hk, Nat.le_of_ble_eq_true h⟩
+    · cases h
+  intro ss
+  induction ss with
+  | nil => intro h s hs; rw [List.suffix_nil.mp hs]; exact one h
+  | cons x ss ih =>
+    intro h s hs
+    simp only [costs, Bool.and_eq_true] at h
+    rcases List.suffix_cons_iff.mp hs with rfl | hs
+    · exact one h.1
+    · exact ih h.2 s hs
 
 theorem texts_spec {X : Tables} {C : CG} : ∀ {ts : List (List Nat)} {A : Nat},
     texts X C A ts = true → ∀ (k : Nat) (cs : List Nat), ts[k]? = some cs →
@@ -383,6 +410,7 @@ theorem compiled {rank : Tab Nat} (hi : Below (inst G lv X C) X.size) (ht : text
     (hb : bounds C (X.size + X.texts.length) = true) (hT : startT C = true) (hN : startN C = true)
     (hs : spec C = true) : Compiled G lv X C := by
   simp only [bounds, Bool.and_eq_true] at hb
+  obtain ⟨hb, hsize⟩ := hb
   have ht := texts_spec ht
   -- a nonterminal with productions has a number that the tables hold
   have small : ∀ A q, q ∈ C.prodsOf A → A < X.size + X.texts.length := by
@@ -441,8 +469,21 @@ theorem compiled {rank : Tab Nat} (hi : Below (inst G lv X C) X.size) (ht : text
     cases h : t.get? n with
     | none => rw [h] at hq; simp at hq
     | some qs => rw [h] at hq; exact ⟨qs, rfl, hq⟩
+  -- a list of a table is not longer than the longest
+  have short : ∀ {t : Tab (List Prod)} {p : Nat → List Prod → Bool} (_ : t.all (fun n qs => Nat.ble qs.length C.most && p n qs) = true)
+      (n : Nat), (t.list n).length ≤ C.most := by
+    intro t p h n
+    unfold Tab.list
+    cases hn : t.get? n with
+    | none => exact Nat.zero_le _
+    | some qs => exact Nat.le_of_ble_eq_true (Bool.and_eq_true_iff.mp (Tab.all_get? h hn)).1
+  have tame : C.Tame := by
+    refine ⟨fun A q hq => ?_, fun A q hq => costs_spec (at_ A q hq).2, short hs, short hN⟩
+    cases hA : C.prods.get? A with
+    | none => simp [CG.prodsOf, hA] at hq
+    | some ps => exact Nat.blt_eq.mp (Tab.all_get? hsize hA)
   refine ⟨⟨fun A q hq => (prod A q hq).1, fun A q hq => (prod A q hq).2, fun a q => ?_, fun A q => ?_,
-    fun A => (pre A).self, fun A => (pre A).step, fun A => (pre A).ind, fun A q => ?_⟩,
+    fun A => (pre A).self, fun A => (pre A).step, fun A => (pre A).ind, fun A q => ?_⟩, tame,
     fun A hA => (inst_ok (hi A hA)).1, fun k cs hk => ?_⟩
   · constructor
     · intro hq
@@ -455,12 +496,12 @@ theorem compiled {rank : Tab Nat} (hi : Below (inst G lv X C) X.size) (ht : text
       · rename_i b hb; rw [hb, Nat.eq_of_beq_eq_true h]
       · cases h
     · rintro ⟨hq, hf⟩
-      have := (at_ _ q hq).1.1
+      have := (at_ _ q hq).1.1.1
       rw [hf] at this; exact isIn_mem this
   · constructor
     · intro hq
       obtain ⟨qs, h, hq⟩ := entry hq
-      have := List.all_eq_true.mp (Tab.all_get? hN h) q hq
+      have := List.all_eq_true.mp (Bool.and_eq_true_iff.mp (Tab.all_get? hN h)).2 q hq
       simp only [Bool.and_eq_true] at this
       refine ⟨isIn_mem this.2, ?_⟩
       have h := this.1
@@ -468,16 +509,16 @@ theorem compiled {rank : Tab Nat} (hi : Below (inst G lv X C) X.size) (ht : text
       · rename_i b hb; rw [hb, Nat.eq_of_beq_eq_true h]
       · cases h
     · rintro ⟨hq, hf⟩
-      have := (at_ _ q hq).1.2
+      have := (at_ _ q hq).1.1.2
       rw [hf] at this; exact isIn_mem this
   · constructor
     · intro hq
       obtain ⟨qs, h, hq⟩ := entry hq
-      have := List.all_eq_true.mp (Tab.all_get? hs h) q hq
+      have := List.all_eq_true.mp (Bool.and_eq_true_iff.mp (Tab.all_get? hs h)).2 q hq
       simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
       exact ⟨this.1.1, isIn_mem this.2, this.1.2⟩
     · rintro ⟨hb', hq, hp⟩
-      have := (at_ _ q hq).2
+      have := (at_ _ q hq).1.2
       rw [hp, Bool.false_or] at this
       by_cases hA : A < X.size + X.texts.length
       · have := range_spec this A (Nat.zero_le _) (by omega)

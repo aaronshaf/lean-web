@@ -64,6 +64,10 @@ structure CG where
   startN : Tab (List Prod)
   /-- The nonterminals whose instances in last position are tail calls. -/
   tail   : Nat
+  /-- The numbers of the nonterminals are below this one. -/
+  size   : Nat
+  /-- An item takes at most as many steps (`CG.cost`), and no list in `spec` or `startN` is longer. -/
+  most   : Nat
 deriving Inhabited
 
 namespace CG

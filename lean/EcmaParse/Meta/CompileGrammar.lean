@@ -175,7 +175,7 @@ def elabCompileGrammar : CommandElab := fun stx => do
     i := i + 1
   let table := prodTable names key
   let grammar := mkAppN (Lean.mkConst ``CG.mk)
-    #[table c.prods, toExpr c.pre, table c.spec, table c.startT, table c.startN, toExpr c.tail]
+    #[table c.prods, toExpr c.pre, table c.spec, table c.startT, table c.startN, toExpr c.tail, toExpr c.size, toExpr c.most]
   let grammarName := ns ++ `grammar
   addData grammarName (Lean.mkConst ``CG) grammar
   let xE := Lean.mkConst tablesName

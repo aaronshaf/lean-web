@@ -421,6 +421,19 @@ theorem Inv.work {cols : Tab Col} {i : Nat} {P : Thread → Prop} {θ : Thread} 
       · exact k (inv.spec A hs q hq hp)
       · exact .inr (spec A hA (by simpa using hs) q hq hp) }
 
+/-- Everything that `preOf` predicts for a nonterminal is an item where one waits for it. -/
+theorem called_items (hC : C.Ok) {i A : Nat} {θ : Thread} {rest : List Sym} (hθ : Item C I goals i θ) (hr : θ.rest = .n A :: rest)
+    (ht : C.isTail A rest = false) : ∀ B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B, Item C I goals i (fresh q B i) := by
+  refine hC.pre_ind A (fun B => ∀ q ∈ C.prodsOf B, Item C I goals i (fresh q B i)) (fun q hq => .call hθ hr ht hq) ?_
+  intro B hB q hq D hD q' hq'
+  have hf := hD
+  simp only [CG.firstN] at hf
+  split at hf
+  · rename_i E rest' hrhs
+    obtain ⟨rfl, ht'⟩ := not_tail_of_firstN hrhs hD
+    exact .call (hB q hq) hrhs ht' hq'
+  · simp at hf
+
 /-- `close` keeps the invariant and works everything off. -/
 theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
     {zw : Nat → List Kid → Bool} (hzw : ∀ c ks, zw c ks = true ↔ I.zw i c (ks.map Kid.full)) :
@@ -594,19 +607,7 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
             have bit : ∀ B, (s.mask ||| C.preOf A).testBit B = true ↔
                 s.mask.testBit B = true ∨ (C.preOf A).testBit B = true := by
               intro B; rw [Nat.testBit_or, Bool.or_eq_true]
-            -- everything that `preOf A` predicts is an item here
-            have pre : ∀ B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B,
-                Item C I goals i (fresh q B i) := by
-              refine hC.pre_ind A (fun B => ∀ q ∈ C.prodsOf B, Item C I goals i (fresh q B i))
-                (fun q hq => .call hθ hr ht hq) ?_
-              intro B hB q hq D hD q' hq'
-              have hf := hD
-              simp only [CG.firstN] at hf
-              split at hf
-              · rename_i E rest' hrhs
-                obtain ⟨rfl, ht'⟩ := not_tail_of_firstN hrhs hD
-                exact .call (hB q hq) hrhs ht' hq'
-              · simp at hf
+            have pre := called_items hC hθ hr ht
             refine finish _ _ h sub (fun B hB => (bit B).mpr (.inl hB)) (inv.work sub ?_
               (fun B hB => (bit B).mpr (.inl hB)) ?_ ?_ ?_ ?_ inv.uniq inv.seen ?_ ?_ ?_ ?_ ?_ ?_ ?_)
             · intro x hx
@@ -856,6 +857,42 @@ variable {C : CG} {I : Input} {goals : List Nat}
 structure Right (C : CG) (I : Input) (goals : List Nat) (s : St) : Prop where
   cols : ColsRight C I goals s.i s.cols
   cur  : CurRight C I goals s.i s.cur
+  load : s.load = sumTo (weight C s.cols) s.i
+
+/-- What the goals predict are items. -/
+theorem goal_items (hC : C.Ok) {A : Nat} (hA : A ∈ goals) : ∀ B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B,
+    Item C I goals 0 (fresh q B 0) := by
+  refine hC.pre_ind A (fun B => ∀ q ∈ C.prodsOf B, Item C I goals 0 (fresh q B 0)) (fun q hq => .goal hA hq) ?_
+  intro B hB q hq D hD q' hq'
+  have hf := hD
+  simp only [CG.firstN] at hf
+  split at hf
+  · rename_i E rest' hrhs
+    obtain ⟨rfl, ht'⟩ := not_tail_of_firstN hrhs hD
+    exact .call (hB q hq) hrhs ht' hq'
+  · simp at hf
+
+/-- The columns with the current one stored are right. -/
+theorem Right.cols_set {s : St} (right : s.Right C I goals) (fit : s.i + 1 < 2 ^ Tab.depth) :
+    ColsRight C I goals (s.i + 1) (s.cols.set s.i s.cur.toCol) := by
+  intro j hj
+  by_cases e : j = s.i
+  · subst e; exact ⟨_, by rw [Tab.get?_set _ _ _ _ fit]; simp, right.cur.col⟩
+  · obtain ⟨c, hc, hr⟩ := right.cols j (by omega)
+    exact ⟨c, by rw [Tab.get?_set _ _ _ _ fit]; simp [e, hc], hr⟩
+
+/-- The sum of the weights with the current boundary. -/
+theorem Right.load_set {s : St} (right : s.Right C I goals) (fit : s.i + 1 < 2 ^ Tab.depth) :
+    s.load + (s.cur.wait.length + C.most) = sumTo (weight C (s.cols.set s.i s.cur.toCol)) (s.i + 1) := by
+  -- those of the boundaries before are as they were
+  have old : ∀ n, n ≤ s.i → sumTo (weight C (s.cols.set s.i s.cur.toCol)) n = sumTo (weight C s.cols) n := by
+    intro n
+    induction n with
+    | zero => intro _; rfl
+    | succ n ih =>
+      intro hn
+      simp only [sumTo, ih (by omega), weight, Tab.get?_set _ _ _ _ fit, show n ≠ s.i by omega, ite_false]
+  simp only [sumTo, old _ (Nat.le_refl _), ← right.load, weight, Tab.get?_set _ _ _ _ fit, ite_true]
 
 /-- The first state is right. -/
 theorem init_right (hC : C.Ok) {zw : Nat → List Kid → Bool}
@@ -867,20 +904,7 @@ theorem init_right (hC : C.Ok) {zw : Nat → List Kid → Bool}
     cases h
     have hcols : ColsRight C I goals 0 .nil := fun j hj => by omega
     obtain ⟨g₁, g₂, g₃⟩ := goals_spec hC goals
-    -- what the goals predict are items
-    have pre : ∀ A ∈ goals, ∀ B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B,
-        Item C I goals 0 (fresh q B 0) := by
-      intro A hA
-      refine hC.pre_ind A (fun B => ∀ q ∈ C.prodsOf B, Item C I goals 0 (fresh q B 0))
-        (fun q hq => .goal hA hq) ?_
-      intro B hB q hq D hD q' hq'
-      have hf := hD
-      simp only [CG.firstN] at hf
-      split at hf
-      · rename_i E rest' hrhs
-        obtain ⟨rfl, ht'⟩ := not_tail_of_firstN hrhs hD
-        exact .call (hB q hq) hrhs ht' hq'
-      · simp at hf
+    have pre : ∀ A ∈ goals, _ := fun A hA => goal_items (I := I) hC hA
     have inv : Inv C I goals .nil 0 (fun _ => False) (St.goals C goals).1
         (.start (St.goals C goals).2) := by
       refine Inv.start (fun θ h => ?_) (fun B hB => ?_) (fun B hB q hq D hD => ?_) g₃
@@ -891,7 +915,7 @@ theorem init_right (hC : C.Ok) {zw : Nat → List Kid → Bool}
       · obtain ⟨A, hA, hB⟩ := (g₁ B).mp hB
         exact (g₁ D).mpr ⟨A, hA, hC.pre_step A B hB q hq D hD⟩
     obtain ⟨P, inv', _, hm⟩ := close_inv hC hcols hzw _ _ _ _ _ inv hc
-    refine ⟨⟨hcols, inv'.right hC hcols (fun _ A hA => ?_) (fun j _ _ _ _ e => by omega)⟩, rfl⟩
+    refine ⟨⟨hcols, inv'.right hC hcols (fun _ A hA => ?_) (fun j _ _ _ _ e => by omega), rfl⟩, rfl⟩
     exact hm A ((g₁ A).mpr ⟨A, hA, hC.pre_self A⟩)
   · cases h
   · cases h
@@ -910,20 +934,15 @@ theorem feed_right (hC : C.Ok) {s s' : St} (right : s.Right C I goals) {k : Tok}
       split at h
       · rename_i cur hc
         cases h
-        have hcols : ColsRight C I goals (s.i + 1) (s.cols.set s.i s.cur.toCol) := by
-          intro j hj
-          have fit : s.i + 1 < 2 ^ Tab.depth := by
-            simp only [Tab.fits, Nat.blt_eq] at hfit; simp only [Tab.depth]; omega
-          by_cases e : j = s.i
-          · subst e; exact ⟨_, by rw [Tab.get?_set _ _ _ _ fit]; simp, right.cur.col⟩
-          · obtain ⟨c, hc, hr⟩ := right.cols j (by omega)
-            exact ⟨c, by rw [Tab.get?_set _ _ _ _ fit]; simp [e, hc], hr⟩
+        have fit : s.i + 1 < 2 ^ Tab.depth := by
+          simp only [Tab.fits, Nat.blt_eq] at hfit; simp only [Tab.depth]; omega
+        have hcols := right.cols_set fit
         have inv : Inv C I goals (s.cols.set s.i s.cur.toCol) (s.i + 1) (fun _ => False) (θ :: θs)
             (.start 0) := by
           rw [← hs]
           exact Inv.start (fun θ h => shift_item hC right.cur hk h) (by simp) (by simp) (by simp)
         obtain ⟨P, inv', hP, _⟩ := close_inv hC hcols hzw _ _ _ _ _ inv hc
-        refine ⟨⟨hcols, inv'.right hC hcols (fun e => by omega) ?_⟩, rfl⟩
+        refine ⟨⟨hcols, inv'.right hC hcols (fun e => by omega) ?_, right.load_set fit⟩, rfl⟩
         intro j θ' a r rest e hi hr hm
         obtain rfl : j = s.i := by omega
         have := hk.all a r hm (EcmaParse.permits_iff.mpr ⟨θ', rest, hi, hr⟩)
@@ -1118,6 +1137,7 @@ theorem Right.congr (hC : C.Ok) {I' : Input} {s : St} (right : s.Right C I goals
     all := fun θ A rest hθ => h.all θ A rest ((to hi).mpr hθ) }
   have le := Nat.le_refl s.i
   exact {
+    load := right.load
     cols := fun j hj => by
       obtain ⟨c, hc, h⟩ := right.cols j hj
       exact ⟨c, hc, col (Nat.le_of_lt hj) h⟩

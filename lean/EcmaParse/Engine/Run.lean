@@ -9,8 +9,9 @@ except the ones that a production has when nothing of it is matched yet: those a
 of a set of nonterminals (`mask`), which `CG.preOf` adds in one step. `Exact.lean` proves that the
 items kept are the right ones.
 
-Everything is a structural recursion on lists, or on fuel (spec 011 FR14). Running out of fuel is
-the outcome `limit`.
+Everything is a structural recursion on lists, or on fuel (spec 011 FR14). `close` has as much fuel as the
+work at its boundary can take (`fuel`), so it never runs out: `St.feed_ends` in `Ends.lean` says that the engine
+only stops when the input is longer than the tables can index.
 -/
 
 namespace EcmaParse
@@ -20,7 +21,7 @@ inductive Res (α : Type) where
   | ok (a : α)
   /-- A nonterminal has two derivations over the same span. -/
   | ambiguous
-  /-- Out of fuel, or more input than the tables can index. -/
+  /-- More input than the tables can index, which is 2 ^ 63 elements. -/
   | limit
 deriving Repr
 
@@ -152,8 +153,20 @@ def shift (C : CG) (i : Nat) (s : Cur) : List (Nat × Raw) → List Thread
   | (a, t) :: ts =>
     pastT a (.raw t) s.scan (pastFirst s.mask i (.raw t) (C.startsT a) (shift C i s ts))
 
-/-- Fuel for one boundary. -/
-def fuel : Nat := 2 ^ 30
+/-- The sum of `f` over the numbers below `n`. -/
+def sumTo (f : Nat → Nat) : (n : Nat) → Nat
+  | 0 => 0
+  | n + 1 => sumTo f n + f n
+
+/-- What an instance that began at boundary `j` leads to when it is complete: at most so many items. -/
+def weight (C : CG) (cols : Tab Col) (j : Nat) : Nat :=
+  match cols.get? j with
+  | none => 0
+  | some c => c.wait.length + C.most
+
+/-- More steps than the work at a boundary takes when it begins with `n` items (`close_ends`). `load` is the sum of `weight` over
+the boundaries before it: each nonterminal is complete at most once from each of these, and is predicted at most once. -/
+def fuel (C : CG) (load n : Nat) : Nat := C.most * (n + C.size * (C.most + load)) + 1
 
 end Engine
 
@@ -161,6 +174,8 @@ end Engine
 structure St where
   i    : Nat
   cols : Tab Col
+  /-- The sum of `Engine.weight` over the boundaries before this one. -/
+  load : Nat
   cur  : Cur
 deriving Repr, Inhabited
 
@@ -176,8 +191,8 @@ def goals (C : CG) : List Nat → List Thread × Nat
 
 /-- Begin a parse from the first items `r` for its goals. `zw` answers the checks at the first boundary. -/
 def initFrom (C : CG) (r : List Thread × Nat) (zw : Nat → List Kid → Bool) : Res St :=
-  match close C .nil zw 0 fuel r.1 (.start r.2) with
-  | .ok cur => .ok { i := 0, cols := .nil, cur }
+  match close C .nil zw 0 (fuel C 0 r.1.length) r.1 (.start r.2) with
+  | .ok cur => .ok { i := 0, cols := .nil, load := 0, cur }
   | .ambiguous => .ambiguous
   | .limit => .limit
 
@@ -192,8 +207,9 @@ def feed (C : CG) (s : St) (k : Tok) (zw : Nat → List Kid → Bool) : Option (
   | θ :: θs =>
     if Tab.fits s.i then
       let cols := s.cols.set s.i s.cur.toCol
-      match close C cols zw (s.i + 1) fuel (θ :: θs) (.start 0) with
-      | .ok cur => some (.ok { i := s.i + 1, cols, cur })
+      let load := s.load + (s.cur.wait.length + C.most)
+      match close C cols zw (s.i + 1) (fuel C load (θ :: θs).length) (θ :: θs) (.start 0) with
+      | .ok cur => some (.ok { i := s.i + 1, cols, load, cur })
       | .ambiguous => some .ambiguous
       | .limit => some .limit
     else some .limit

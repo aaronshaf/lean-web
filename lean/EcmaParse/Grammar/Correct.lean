@@ -231,6 +231,7 @@ theorem compileAlt_lhs {p : Production} {A mask : Nat} {a : Alternative} {ps : L
 /-- What the compiled grammar holds. -/
 structure Compiled (G : Prods) (lv : Level) (X : Tables) (C : CG) : Prop where
   ok : C.Ok
+  tame : C.Tame
   inst : ∀ A, A < X.size → ∃ nt mask p, InstOk G lv X C A nt mask p
   text : ∀ (k : Nat) (cs : List Nat), X.texts[k]? = some cs →
     ∃ as, allSome (fun c => X.elemId (.char c)) cs = some as ∧
