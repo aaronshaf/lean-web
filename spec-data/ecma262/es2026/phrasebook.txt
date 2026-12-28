@@ -2432,3 +2432,11 @@ for each $x in $xs
 
 [claims]
 ℝ(_timeOfJobExecution_) ≥ _waiterRecord_.[[TimeoutTime]] (ignoring potential non-monotonicity of time values)
+
+# ToBigInt (§7.1.13) looks up what to do in a table.
+
+[line]
+by type of $x in ~$t~
+  Return the value that $x corresponds to in <emu-xref href="#$t"></emu-xref>.
+if $x is true then return 1ℤ else return 0ℤ
+  Return `1n` if $x is *true* and `0n` if $x is *false*.

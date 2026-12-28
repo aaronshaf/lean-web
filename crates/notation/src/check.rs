@@ -95,6 +95,7 @@ pub enum Status {
 pub fn untranscribed(lines: &[String]) -> usize {
     let mut count = 0;
     let mut note = false;
+    let mut table = false;
     for line in lines {
         let tag = line.trim_start();
         if tag.starts_with("<emu-note") {
@@ -121,7 +122,18 @@ pub fn untranscribed(lines: &[String]) -> usize {
         }
         count +=
             usize::from(tag.contains("Syntax Error") && !tag.starts_with("<p>") && !tag.starts_with("<h1>"));
-        count += usize::from(tag.starts_with("<emu-table") && !tag.contains("{{table}}"));
+        // The table with the cases of an algorithm has no hole for itself, only for what is in it.
+        if tag.starts_with("<emu-table") {
+            table = !tag.contains("{{table}}");
+            count += usize::from(table);
+        }
+        if table && tag.starts_with("{{key}}") {
+            table = false;
+            count -= 1;
+        }
+        if tag.starts_with("{{cell steps}}") {
+            count -= 1;
+        }
     }
     count
 }
@@ -462,6 +474,86 @@ clause sec-c
 ";
         assert_eq!(file::show(&standard.parts[0].clauses), notation);
         let changed = notation.replace("`Alpha` => `Alphabetic`", "`Alpha` => `ASCII`");
+        standard.parts[0].clauses = file::parse(&changed).expect("the notation still reads");
+        assert_eq!(wrong(&standard).len(), 1);
+    }
+
+    /// spec 010 FR1, FR2, FR3: the steps for each type of a value can be in a table under the algorithm. They
+    /// are in the notation as the cases of its last step, and every cell goes around.
+    #[test]
+    fn the_cases_of_a_step_can_be_in_a_table() {
+        let spec = "\
+<emu-clause id=\"sec-a\">
+  <h1>A</h1>
+  <emu-clause id=\"sec-less\" type=\"abstract operation\">
+    <h1>Less ( _x_: a String ): an integer</h1>
+    <dl class=\"header\">
+    </dl>
+    <emu-alg>
+      1. Return the value for _x_ in <emu-xref href=\"#table-less\"></emu-xref>.
+    </emu-alg>
+    <emu-table id=\"table-less\">
+      <table>
+        <tr>
+          <th>Type</th>
+          <th>Result</th>
+        </tr>
+        <tr>
+          <td>
+            Undefined
+          </td>
+          <td>
+            Return 0.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            String
+          </td>
+          <td>
+            <emu-alg>
+              1. If _x_ is *\"a\"*, return 1.
+              1. Let _y_ be 3 - 1.
+              1. Return _y_.
+            </emu-alg>
+          </td>
+        </tr>
+      </table>
+    </emu-table>
+  </emu-clause>
+</emu-clause>
+";
+        let book = format!(
+            "{BOOK}by type of $x in ~$t~\n  Return the value for $x in <emu-xref href=\"#$t\"></emu-xref>.\n"
+        );
+        let mut standard = standard_of(&book, spec);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        assert_eq!(missing(&standard.spec, &standard.parts), vec![]);
+        let notation = "\
+clause sec-less
+
+  operation Less(x: String): integer
+    by type of x in ~table-less~
+      case Undefined
+        return 0
+      case String
+        if x is \"a\" then return 1
+        let y = 3 - 1
+        return y
+";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let parts: Vec<&Transcribed> = standard.parts.iter().collect();
+        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
+        let lean = files.values().map(String::as_str).collect::<String>();
+        let lean = lean.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            lean.contains(".if_ 0x0101 (.is (.var n%\"x\") (.lit .undefined)) [.return_ 0x010101"),
+            "{lean}"
+        );
+        assert!(lean.contains(".if_ 0x0102 (.isA (.var n%\"x\") .string)"), "{lean}");
+        // A row that says something else than the standard is found.
+        let changed = notation.replace("let y = 3 - 1", "let y = 3 - 2");
         standard.parts[0].clauses = file::parse(&changed).expect("the notation still reads");
         assert_eq!(wrong(&standard).len(), 1);
     }

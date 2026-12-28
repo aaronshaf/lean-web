@@ -406,6 +406,20 @@ impl Drafter<'_> {
             return end;
         }
         if let Some(id) = spec::attribute(tag, "id").filter(|_| tag.starts_with("<emu-table"))
+            && let Some(Drafted { item: Item::Algorithm(_, steps), .. }) = items.last()
+            && let Some(Line { step: Term::Node("bytype", parts), body, .. }) = steps.last()
+            && parts[1].parts()[0].text() == id
+            && body.is_empty()
+        {
+            let end = self.end_of(i, "</emu-table>");
+            let item = items.last_mut().expect("just seen");
+            if let Err(e) = self.cases(i, end, item) {
+                item.whole = false;
+                self.problem(i, format!("{e:#}"));
+            }
+            return end;
+        }
+        if let Some(id) = spec::attribute(tag, "id").filter(|_| tag.starts_with("<emu-table"))
             && let Some(table) = TABLES.iter().find(|table| table.id == id)
         {
             let end = self.end_of(i, "</emu-table>");
@@ -943,6 +957,56 @@ impl Drafter<'_> {
         Ok(())
     }
 
+    /// The steps for each type of a value, which the last step of an algorithm looks up in a table.
+    fn cases(&mut self, start: usize, end: usize, of: &mut Drafted) -> Result<()> {
+        let mut rows: Vec<Vec<Cell>> = Vec::new();
+        for i in start..end {
+            match self.lines[i].trim() {
+                "<tr>" => rows.push(vec![]),
+                "<td>" => rows.last_mut().context("a cell outside a row")?.push(Cell::at(&self.lines, i)?),
+                _ => {}
+            }
+        }
+        rows.retain(|row| !row.is_empty());
+        let Item::Algorithm(_, steps) = &mut of.item else { bail!("cases of no algorithm") };
+        let mut words = BTreeMap::new();
+        let mut holes = Vec::new();
+        let mut cases = Vec::new();
+        for (i, row) in rows.iter().enumerate() {
+            let [key, result] = row.as_slice() else { bail!("a row with {} cells", row.len()) };
+            holes.push((key.line, key.line + 1, vec![format!("{}{{{{key}}}}{}", key.before, key.after)]));
+            let mut path = vec![steps.len(), i + 1];
+            let body = if result.text == "<emu-alg>" {
+                let close = self.end_of(result.line, "</emu-alg>") - 1;
+                let depth = indent(&self.lines[result.line]).len() + 2;
+                let mut at = result.line + 1;
+                let (body, whole) = self.steps(&mut at, close, depth, &mut path, &mut words);
+                ensure!(whole && at == close, "steps that can not be read in a cell");
+                holes.push((
+                    result.line + 1,
+                    close,
+                    vec![format!("{}{{{{cell steps}}}}", " ".repeat(depth))],
+                ));
+                body
+            } else {
+                path.push(1);
+                let line = Line::of(self.words(&show_path(&path), &result.text, "line", &mut words)?);
+                self.reads_back(&line)?;
+                let hole = format!("{}{{{{cell}}}}{}", result.before, result.after);
+                holes.push((result.line, result.line + 1, vec![hole]));
+                vec![line]
+            };
+            let case = Term::node("case", vec![Term::word(&key.text)]);
+            cases.push(Line { label: None, step: case, body });
+        }
+        let last = steps.last_mut().context("no step")?;
+        last.body = cases;
+        self.reads_back(last)?;
+        of.words.extend(words);
+        of.holes.extend(holes);
+        Ok(())
+    }
+
     /// The columns of a table that algorithms look something up in.
     fn table(&mut self, start: usize, end: usize, table: &Table) -> Result<Drafted> {
         let mut headings = Vec::new();
@@ -1105,7 +1169,10 @@ impl Drafter<'_> {
                         out.push(line);
                         continue;
                     }
-                    if let Err(e) = self.reads_back(&line) {
+                    // The cases of a step are in the table after the algorithm.
+                    if !line.step.is("bytype")
+                        && let Err(e) = self.reads_back(&line)
+                    {
                         self.problem(start, format!("{e:#}"));
                         whole = false;
                     }

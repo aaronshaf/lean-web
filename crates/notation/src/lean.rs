@@ -821,6 +821,23 @@ impl Writer<'_> {
             "foreach" => {
                 one(".forEach", vec![name(parts[0].text()), self.expr(&parts[1])?, self.lines(body, path)?])
             }
+            // “the value that _x_ corresponds to in” a table with steps for each type: a test for each.
+            "bytype" => {
+                let mut tests = Vec::new();
+                for (i, case) in body.iter().enumerate() {
+                    let Term::Node("case", kind) = &case.step else { bail!("not a case: {:?}", case.step) };
+                    let test = match kind[0].text() {
+                        "Undefined" => ("is", Term::node("undefined", vec![])),
+                        "Null" => ("is", Term::node("null", vec![])),
+                        name => ("isa", Term::node("tname", vec![Term::word(name)])),
+                    };
+                    let test = self.cond(&Term::node(test.0, vec![parts[0].clone(), test.1]))?;
+                    let place = under(path, i + 1);
+                    let steps = self.lines(&case.body, &place)?;
+                    tests.push(apply(".if_", vec![path_of(&place)?, test, steps, Code::List(vec![])]));
+                }
+                Ok(tests)
+            }
             // “For each _x_ of _xs_, set …”, on one line.
             "foreachdo" => one(
                 ".forEach",

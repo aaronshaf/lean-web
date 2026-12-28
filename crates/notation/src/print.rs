@@ -318,6 +318,8 @@ pub fn step(term: &Term) -> String {
         ("until", [condition]) => format!("until {}", cond(condition)),
         ("repeat" | "break" | "continue" | UNTRANSCRIBED, []) => head.to_string(),
         ("anyorder", []) => "in any order".to_string(),
+        ("bytype", [of, table]) => format!("by type of {} in {}", expr(of), expr(table)),
+        ("case", [kind]) => format!("case {}", name(kind)),
         ("foreach", [alias, list]) => format!("for each {} in {}", name(alias), expr(list)),
         ("foreachdo", [alias, list, then]) => {
             format!("for each {} in {} do {}", name(alias), expr(list), step(then))
@@ -443,7 +445,10 @@ const STEPS: &[&str] = &[
     "until",
     "repeat",
     "anyorder",
+    "bytype",
+    "case",
     "foreach",
+    "foreachdo",
     "foreachif",
     "foreachpair",
     "break",

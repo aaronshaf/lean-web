@@ -189,9 +189,19 @@ fn to_show(item: &Item) -> Vec<Shown> {
                 parts.push(Shown::Steps);
             }
             parts.extend((0..header.facts.len()).map(Shown::Fact));
+            if let Some((_, cases)) = cases(steps) {
+                parts.extend((0..cases.len()).flat_map(|i| [Shown::Cell(i, 0), Shown::Cell(i, 1)]));
+            }
             parts
         }
     }
+}
+
+/// The cases of an algorithm that does something else for each type, which the text has in a table under
+/// it: the place of the step with them, and a line for each.
+fn cases(steps: &[Line]) -> Option<(usize, &[Line])> {
+    let at = steps.iter().position(|line| line.step.is("bytype"))?;
+    Some((at + 1, &steps[at].body))
 }
 
 /// Prints transcribed clauses into their layout.
@@ -480,11 +490,15 @@ impl Filler<'_> {
             // The first cell of a row is its key. `same` is for the cells after this one that the text
             // does not write again, because one of the row before is as high as both.
             "key" | "cell" => {
-                let Item::Table(table) = at.current()? else { bail!("no table here") };
                 let next = at.left.first().copied();
                 let Some(Shown::Cell(i, j)) = next else { bail!("no cell is left") };
                 ensure!((kind == "key") == (j == 0), "a {kind} where cell {j} of row {i} comes");
                 at.show(Shown::Cell(i, j))?;
+                let table = match at.current()? {
+                    Item::Table(table) => table,
+                    Item::Algorithm(_, steps) => return self.case(at, steps, i, j, options),
+                    _ => bail!("no table here"),
+                };
                 let row = table.rows[i].parts();
                 if options == "same" {
                     for (k, cell) in row.iter().enumerate().skip(j + 1) {
@@ -502,6 +516,30 @@ impl Filler<'_> {
                 Ok(vec![cell_text(&row[j])?])
             }
             _ => bail!("no hole `{kind}`"),
+        }
+    }
+
+    /// A cell of the table with the cases of an algorithm: the name of the type, or the steps for it, which
+    /// are a sentence, or an algorithm with the option `steps`.
+    fn case(&self, at: &Position, steps: &[Line], i: usize, j: usize, options: &str) -> Result<Vec<String>> {
+        let (place, cases) = cases(steps).context("no step with cases")?;
+        let case = &cases[i];
+        if j == 0 {
+            return Ok(vec![case.step.parts()[0].text().to_string()]);
+        }
+        let mut path = vec![place, i + 1];
+        match (options, case.body.as_slice()) {
+            ("steps", body) => {
+                let mut out = Vec::new();
+                self.steps(at, body, &mut path, &mut out)?;
+                // The steps start at the margin here.
+                Ok(out.iter().map(|line| line.strip_prefix("    ").unwrap_or(line).to_string()).collect())
+            }
+            ("", [line]) if line.is_plain() => {
+                path.push(1);
+                Ok(vec![self.print(at, &show_path(&path), &line.step, "line")?])
+            }
+            _ => bail!("steps where a sentence is expected"),
         }
     }
 
@@ -596,7 +634,10 @@ impl Filler<'_> {
                 let figure = figure(&rows, wording.style.as_deref().unwrap_or(""))?;
                 out.extend(figure.iter().map(|line| format!("{indent}  {line}")));
             }
-            self.steps(at, &line.body, path, out)?;
+            // The cases are in the table.
+            if !line.step.is("bytype") {
+                self.steps(at, &line.body, path, out)?;
+            }
             path.pop();
         }
         Ok(())

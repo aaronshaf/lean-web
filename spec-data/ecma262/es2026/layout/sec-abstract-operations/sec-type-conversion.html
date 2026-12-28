@@ -331,8 +331,7 @@
         <dd>It converts _argument_ to a BigInt value, or throws if an implicit conversion from Number would be required.</dd>
       </dl>
       <emu-alg>
-        1. Let _prim_ be ? ToPrimitive(_argument_, ~number~).
-        1. Return the value that _prim_ corresponds to in <emu-xref href="#table-tobigint"></emu-xref>.
+        {{steps}}
       </emu-alg>
       <emu-table id="table-tobigint" caption="BigInt Conversions">
         <table>
@@ -348,62 +347,60 @@
           </thead>
           <tr>
             <td>
-              Undefined
+              {{key}}
             </td>
             <td>
-              Throw a *TypeError* exception.
-            </td>
-          </tr>
-          <tr>
-            <td>
-              Null
-            </td>
-            <td>
-              Throw a *TypeError* exception.
+              {{cell}}
             </td>
           </tr>
           <tr>
             <td>
-              Boolean
+              {{key}}
             </td>
             <td>
-              Return `1n` if _prim_ is *true* and `0n` if _prim_ is *false*.
-            </td>
-          </tr>
-          <tr>
-            <td>
-              BigInt
-            </td>
-            <td>
-              Return _prim_.
+              {{cell}}
             </td>
           </tr>
           <tr>
             <td>
-              Number
+              {{key}}
             </td>
             <td>
-              Throw a *TypeError* exception.
+              {{cell}}
             </td>
           </tr>
           <tr>
             <td>
-              String
+              {{key}}
+            </td>
+            <td>
+              {{cell}}
+            </td>
+          </tr>
+          <tr>
+            <td>
+              {{key}}
+            </td>
+            <td>
+              {{cell}}
+            </td>
+          </tr>
+          <tr>
+            <td>
+              {{key}}
             </td>
             <td>
               <emu-alg>
-                1. Let _n_ be StringToBigInt(_prim_).
-                1. If _n_ is *undefined*, throw a *SyntaxError* exception.
-                1. Return _n_.
+                {{cell steps}}
               </emu-alg>
             </td>
           </tr>
           <tr>
             <td>
-              Symbol
+              {{key}}
             </td>
             <td>
-              Throw a *TypeError* exception.
+              {{cell}}
             </td>
           </tr>
         </table>

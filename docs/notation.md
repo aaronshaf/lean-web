@@ -124,6 +124,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `while c`, `until c`, `repeat` | Repeat, while c, … |
 | `for each x in xs` | For each element _x_ of xs, do … |
 | `for each x in xs do step` | the same on one line, with a single step |
+| `by type of x in ~table-t~`, with a `case Boolean` for each type under it | Return the value that _x_ corresponds to in Table t, whose rows have the steps for each type |
 | `in any order` | Perform the following substeps in an implementation-defined order … |
 | `break`, `continue` | not in ECMA-262; other standards use them |
 | `#append(x, xs)` | an action of the notation (see [Primitives](#primitives)) |
@@ -213,7 +214,7 @@ A name for a type is a line `name | one | several` under `[typenames]`. `[claims
 
 ## The layout
 
-A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{prose}}` for the steps that a paragraph says, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{property}}` for the path in a heading, `{{fact}}`, `{{table}}`, `{{key}}` for the first cell of a row and `{{cell}}` for another; `{{cell same}}` says that the next cells of the row are those above, which are as high as both rows, and `{{cell empty}}` that nothing is in the next one. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
+A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{prose}}` for the steps that a paragraph says, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{property}}` for the path in a heading, `{{fact}}`, `{{table}}`, `{{key}}` for the first cell of a row and `{{cell}}` for another; `{{cell same}}` says that the next cells of the row are those above, which are as high as both rows, and `{{cell empty}}` that nothing is in the next one. The table with the cases of an algorithm is after `{{steps}}`: `{{key}}` is the type of a case, `{{cell}}` its step as a sentence, and `{{cell steps}}` its steps as an algorithm. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
 
 In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written.
 

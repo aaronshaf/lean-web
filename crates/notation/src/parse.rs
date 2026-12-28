@@ -748,6 +748,21 @@ impl Parser {
                 return Ok((Term::node(name, vec![self.cond()?]), true));
             }
         }
+        // `by type of x in ~table-…~`, with a `case Boolean` under it for each row of the table.
+        if self.is_word("by") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "type") {
+            self.at += 2;
+            self.keyword("of")?;
+            let of = self.expr()?;
+            self.keyword("in")?;
+            return Ok((Term::node("bytype", vec![of, self.expr()?]), true));
+        }
+        if self.is_word("case")
+            && let (Some(Tok::Name(name)), None) = (self.peek_at(1), self.peek_at(2))
+        {
+            let case = Term::node("case", vec![word(name)]);
+            self.at += 2;
+            return Ok((case, true));
+        }
         if self.is_word("in") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "any") {
             self.at += 2;
             self.keyword("order")?;

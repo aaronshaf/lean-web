@@ -100,6 +100,8 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "let" | "foreach" => &[Name, Expr],
         "foreachif" => &[Name, Expr, Cond],
         "foreachdo" => &[Name, Expr, Step],
+        "bytype" => &[Expr, Expr],
+        "case" => &[Name],
         "foreachpair" => &[Name, Name, Expr],
         "ifthrows" => &[Expr, Name],
         "lets" => &[Names, Expr],

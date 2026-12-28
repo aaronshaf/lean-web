@@ -232,7 +232,24 @@ clause sec-touint8clamp
 clause sec-tobigint
 
   operation ToBigInt(argument: language value): normal(BigInt) | throw
-    untranscribed
+    let prim = ? ToPrimitive(argument, ~number~)
+    by type of prim in ~table-tobigint~
+      case Undefined
+        throw TypeError
+      case Null
+        throw TypeError
+      case Boolean
+        if prim is true then return 1ℤ else return 0ℤ
+      case BigInt
+        return prim
+      case Number
+        throw TypeError
+      case String
+        let n = StringToBigInt(prim)
+        if n is undefined then throw SyntaxError
+        return n
+      case Symbol
+        throw TypeError
 
 clause sec-stringtobigint
 

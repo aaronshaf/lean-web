@@ -569,8 +569,7 @@ fn can_end(lines: &[Line]) -> bool {
     };
     match &last.step {
         // A loop without an end goes on until it returns. A table has a case for every type.
-        // A loop without an end goes on until it returns.
-        Term::Node("repeat" | UNTRANSCRIBED, _) => false,
+        Term::Node("repeat" | "bytype" | UNTRANSCRIBED, _) => false,
         Term::Node("else" | "elsedo", _) => {
             let chain = before.iter().rev();
             let first = |line: &&Line| matches!(line.step, Term::Node("if" | "ifthen", _));
