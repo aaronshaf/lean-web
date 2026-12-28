@@ -232,7 +232,7 @@ used-by = ["conformance react"]
 latest = { page = "https://registry.npmjs.org/react/latest", pattern = '"version":"{version}"' }
 
 [react.versions."19.3.1"]
-git = "https://github.com/facebook/react"
+git = "https://github.com/react/react"
 commit = "61aa00df822d0eb76d0362eb8b6fdd3527693efe"
 paths = ["LICENSE", "babel.config.js", "package.json", "packages", "scripts/jest", "yarn.lock"]
 hash = "sha256:db5be8bbc26fa6ebf830de712fa0c238317df09dcd07e870766c7f55e7cddaa3"
