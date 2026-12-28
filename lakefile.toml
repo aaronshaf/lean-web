@@ -90,6 +90,11 @@ globs = ["React.+"]
 name = "Run"
 globs = ["Run.+"]
 
+# The runner of conformance suites: a test in, an answer in JSON out (spec 004 FR18).
+[[lean_exe]]
+name = "slean-ts-run"
+root = "Run.Test262"
+
 # Calculations with Numbers, for the comparison with Node (spec 012 FR10).
 [[lean_exe]]
 name = "slean-ts-numbers"
