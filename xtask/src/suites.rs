@@ -21,8 +21,6 @@ const RUNNER: (&str, &str) = ("slean-ts-run", ".lake/build/bin/slean-ts-run");
 
 /// How far a run goes, unless the command line says otherwise.
 const BUDGETS: &str = "tests/expectations/test262/budgets.toml";
-/// The most memory a runner takes, in MiB.
-const MEMORY: u64 = 2048;
 
 pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
     let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
@@ -91,7 +89,7 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
     let budget = budgets.of(settings.occasion);
     let steps = settings.steps.unwrap_or(budget.steps);
     let time = Duration::from_secs(settings.seconds.unwrap_or(budget.seconds));
-    let limits = Limits { time, memory: MEMORY };
+    let limits = Limits { time, memory: budget.megabytes };
     let cases = repo.path("target/conformance/protocol");
     let wrong = conformance::check_protocol(&settings.program, limits, steps, &cases)?;
     wrong.iter().for_each(|problem| println!("the runner's protocol: {problem}"));

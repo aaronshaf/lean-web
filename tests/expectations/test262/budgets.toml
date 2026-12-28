@@ -1,6 +1,7 @@
 # How far a run of a test goes before it counts as a timeout, which is neither right nor wrong (spec 004
-# FR4). The steps are the machine's and stop a run at the same place on every computer; the seconds are
-# behind them, for a runner that hangs.
+# FR4). The steps are the machine's and stop a run at the same place on every computer. Behind them are the
+# seconds, for a runner that hangs, and the megabytes, which a runner that takes more is stopped at: that is
+# a crash. A run keeps all it allocates, some 15 bytes for a step, so a budget of more steps needs more.
 #
 # `latest.txt` is written with the landing's budget. A run that it lists as `timeout` is too long for a
 # landing, and nothing more: with the cycle's budget, that run has to pass.
@@ -8,6 +9,7 @@
 [landing]
 steps = 20_000_000
 seconds = 120
+megabytes = 2_048
 why = """
 A landing has five minutes for everything (spec 002 FR10). Of the runs of M1's slices, only the two of
 the tests of proper tail calls need more; the longest of the others takes 6 million steps."""
@@ -15,6 +17,8 @@ the tests of proper tail calls need more; the longest of the others takes 6 mill
 [cycle]
 steps = 200_000_000
 seconds = 900
+megabytes = 4_096
 why = """
 Enough for language/statements/if/tco-if-body.js and tco-else-body.js, which make 100,000 calls. On L0
-they pass after 128 million steps, in 140 seconds on a machine with 3 processors (Dec 28 2026)."""
+they pass after 128 million steps, in 140 seconds on a machine with 3 processors, and take 1,940
+megabytes (Dec 28 2026)."""

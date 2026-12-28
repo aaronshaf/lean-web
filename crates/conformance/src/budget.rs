@@ -32,6 +32,8 @@ pub struct Budget {
     pub steps: u64,
     /// The time behind the steps, for a runner that hangs.
     pub seconds: u64,
+    /// The most memory a runner takes, in MiB. A run keeps what it allocates, so more steps need more.
+    pub megabytes: u64,
     pub why: String,
 }
 
@@ -51,10 +53,9 @@ impl Budgets {
             ensure!(has_reason, "the budget of a {} has no reason", occasion.name());
         }
         let Budgets { landing, cycle } = &budgets;
-        ensure!(
-            cycle.steps >= landing.steps && cycle.seconds >= landing.seconds,
-            "the cycle's budget is smaller than the landing's"
-        );
+        let limits = |budget: &Budget| [budget.steps, budget.seconds, budget.megabytes];
+        let grows = limits(landing).into_iter().zip(limits(cycle)).all(|(landing, cycle)| landing <= cycle);
+        ensure!(grows, "the cycle's budget is smaller than the landing's");
         Ok(budgets)
     }
 
@@ -70,10 +71,12 @@ impl Budgets {
 mod tests {
     use super::*;
 
-    /// spec 004 FR10: each budget has a reason, and the cycle's is not the smaller one.
+    /// spec 004 FR10: each budget has a reason, and the cycle's is smaller in nothing: not in steps, not in
+    /// seconds, not in memory.
     #[test]
     fn budgets_have_reasons() {
-        let text = "[landing]\nsteps = 1_000\nseconds = 2\nwhy = \"a\"\n[cycle]\nsteps = 3_000\nseconds = 4\nwhy = \"b\"\n";
+        let text = "[landing]\nsteps = 1_000\nseconds = 2\nmegabytes = 5\nwhy = \"a\"\n\
+            [cycle]\nsteps = 3_000\nseconds = 4\nmegabytes = 6\nwhy = \"b\"\n";
         let budgets = Budgets::read(text).unwrap();
         assert_eq!(Occasion::ALL.map(|o| budgets.of(o).steps), [1000, 3000]);
         for (from, to) in [
@@ -81,6 +84,8 @@ mod tests {
             ("why = \"b\"", ""),
             ("3_000", "999"),
             ("seconds = 4", "seconds = 1"),
+            ("megabytes = 6", "megabytes = 4"),
+            ("megabytes = 6", ""),
             ("[cycle]", "[night]"),
             ("steps = 1_000", "steps = 1_000\nminutes = 1"),
         ] {
