@@ -1,0 +1,147 @@
+import Ecma.Gen.Es2026.Clauses.Addtokeptobjects
+import Ecma.Gen.Es2026.Clauses.ClearKeptObjects
+import Ecma.Gen.Es2026.Clauses.WeakRefObjects
+import Ecma.Machine.Garbage
+import EcmaEngine.PrimTest
+
+/-!
+# Tests of garbage collection
+
+The kernel collects garbage in a small store, and runs WeakRefDeref with every choice.
+-/
+
+namespace EcmaEngine.GarbageTest
+
+open Ecma Ecma.Notation Ecma.Machine EcmaEngine.Test
+
+abbrev M : Model := model .v8
+
+/-! ## A store -/
+
+/-- What is at the addresses from 0 on: an agent with a [[KeptAlive]] List, what it keeps alive (2), objects that nothing but weak
+places refer to (4, 11 and 19), and these places. The object 11 refers to 4 and is what the WeakMap has for 4. The agent and another
+one have a Waiter Record in one WaiterList (21), each with a promise that refers to a WeakRef. -/
+def cells : List (List (Name × Value M) × List (Value M)) := [
+  /- 0 -/ ([(n%"KeptAlive", .list 1)], []), /- 1 -/ ([], [.obj 2]), /- 2 -/ ([], []),
+  /- 3 -/ ([(n%"WeakRefTarget", .obj 2)], []), /- 4 -/ ([], []), /- 5 -/ ([(n%"WeakRefTarget", .obj 4)], []),
+  /- 6 -/ ([(n%"WeakMapData", .list 7)], []), /- 7 -/ ([], [.record 8, .record 9]),
+  /- 8 -/ ([(n%"Key", .obj 2), (n%"Value", .obj 10)], []), /- 9 -/ ([(n%"Key", .obj 4), (n%"Value", .obj 11)], []),
+  /- 10 -/ ([], []), /- 11 -/ ([(n%"Prototype", .obj 4)], []),
+  /- 12 -/ ([(n%"WeakRefTarget", .obj 10)], []), /- 13 -/ ([(n%"WeakRefTarget", .obj 11)], []),
+  /- 14 -/ ([(n%"WeakSetData", .list 15)], []), /- 15 -/ ([], [.obj 2, .obj 4]),
+  /- 16 -/ ([(n%"Cells", .list 17)], []), /- 17 -/ ([], [.record 18]),
+  /- 18 -/ ([(n%"WeakRefTarget", .obj 4), (n%"HeldValue", .undefined)], []),
+  /- 19 -/ ([], []), /- 20 -/ ([(n%"WeakRefTarget", .obj 19)], []),
+  /- 21 -/ ([(n%"Waiters", .list 22)], []), /- 22 -/ ([], [.record 23, .record 24]),
+  /- 23 -/ ([(n%"AgentSignifier", .enum n%"first"), (n%"PromiseCapability", .obj 25)], []),
+  /- 24 -/ ([(n%"AgentSignifier", .enum n%"second"), (n%"PromiseCapability", .obj 27)], []),
+  /- 25 -/ ([(n%"WeakRefTarget", .obj 26)], []), /- 26 -/ ([], []),
+  /- 27 -/ ([(n%"WeakRefTarget", .obj 28)], []), /- 28 -/ ([], [])]
+
+def store : M.Store := cells.foldl (fun σ (fields, elems) =>
+  match M.alloc σ n%"Record" fields with | (r, σ) => M.setElems σ r elems) M.empty
+
+/-- What the run uses. -/
+def used : List Ref := [0, 3, 5, 6, 12, 13, 14, 16, 20, 21]
+
+def garbage : Option (List (Val sorts)) := Garbage.garbage n%"first" store used
+
+/-- What there is after a collection. -/
+structure After where
+  /-- What the WeakRefs and the cell refer to: 3, 5, 12, 13, 18, 20, 25 and 27. -/
+  targets : List (Val sorts)
+  /-- The keys and the values of the WeakMap. -/
+  entries : List (Val sorts)
+  /-- The members of the WeakSet. -/
+  members : List (Val sorts)
+  /-- The FinalizationRegistries that lost something. -/
+  registries : List Ref
+deriving DecidableEq
+
+def after (chosen : List Ref) : Option After :=
+  (Garbage.collect n%"first" store used (chosen.map .obj)).map fun (registries, σ) => {
+    targets := [3, 5, 12, 13, 18, 20, 25, 27].map fun r => M.field σ r n%"WeakRefTarget"
+    entries := [8, 9].flatMap fun r => [M.field σ r n%"Key", M.field σ r n%"Value"]
+    members := M.elems σ 15
+    registries }
+
+abbrev gone : Val sorts := .enum n%"empty"
+
+/-- spec 013 FR5 (§9.9.2, §9.9.3): the garbage is what only weak places refer to; the value for a key in a WeakMap is alive when the
+key is. An object is not taken while something that is not chosen can still give it: 4 is the prototype of 11, and 11 is what the
+WeakMap has for 4. So the two go together or not at all, and nothing that is in the [[KeptAlive]] List goes.
+
+FR6: what another agent waits for is its own: whether it still uses 28 is not known here, and so 28 is not taken. -/
+theorem collects_what_is_not_alive :
+    garbage = some [.obj 4, .obj 11, .obj 19, .obj 26] ∧
+    [[], [4], [11], [2, 10], [28]].all (fun chosen => after chosen = some
+      { targets := [.obj 2, .obj 4, .obj 10, .obj 11, .obj 4, .obj 19, .obj 26, .obj 28], entries := [.obj 2, .obj 10, .obj 4, .obj 11]
+        members := [.obj 2, .obj 4], registries := [] }) = true ∧
+    after [19, 4] = some
+      { targets := [.obj 2, .obj 4, .obj 10, .obj 11, .obj 4, gone, .obj 26, .obj 28], entries := [.obj 2, .obj 10, .obj 4, .obj 11]
+        members := [.obj 2, .obj 4], registries := [] } ∧
+    after [4, 11, 26] = some
+      { targets := [.obj 2, gone, .obj 10, gone, gone, .obj 19, gone, .obj 28], entries := [.obj 2, .obj 10, gone, gone]
+        members := [.obj 2, gone], registries := [16] } := by
+  decide +kernel
+
+/-! ## WeakRefDeref -/
+
+def program : Machine.Program :=
+  lower { algs := .ofEntries (([Ecma.Gen.Es2026.«WeakRefDeref», Ecma.Gen.Es2026.«AddToKeptObjects»,
+      Ecma.Gen.Es2026.«ClearKeptObjects»,
+      { id := n%"HostEnqueueFinalizationRegistryCleanupJob", clause := n%"test", params := [{ name := n%"registry" }],
+        body := .hostDefined },
+      -- a Record that refers to a new symbol only weakly
+      alg n%"NewWeakRef" [] [.return_ 1 (.record n%"WeakRef" [n%"WeakRefTarget"] [.prim .newSymbol [none_]])],
+      -- 1 when the target is gone, and 2 when it is there
+      alg n%"Ask" [n%"weakRef"] [
+        .let_ 1 n%"target" (.call n%"WeakRefDeref" [var n%"weakRef"]),
+        .if_ 2 (.is (var n%"target") none_) [.return_ 3 (num 1)] [], .return_ 4 (num 2)],
+      alg n%"Main" [] [
+        .let_ 1 n%"weakRef" (.call n%"NewWeakRef" []),
+        .let_ 2 n%"a" (.call n%"Ask" [var n%"weakRef"]),
+        .let_ 3 n%"b" (.call n%"Ask" [var n%"weakRef"]),
+        .perform 4 (.call n%"ClearKeptObjects" []),
+        .let_ 5 n%"c" (.call n%"Ask" [var n%"weakRef"]),
+        .return_ 6 (.prim .add [.prim .add [.prim .mul [var n%"a", num 100], .prim .mul [var n%"b", num 10]], var n%"c"])],
+      alg n%"Register" [] [
+        .let_ 1 n%"weakRef" (.call n%"NewWeakRef" []),
+        .let_ 2 n%"registry" (.record n%"FinalizationRegistry" [n%"Cells"] [.list [var n%"weakRef", var n%"weakRef"]]),
+        .perform 3 (.call n%"#collectGarbage" [.lit (.bool true)]),
+        .return_ 4 (num 0)]]).map fun (a : Alg) => (a.id, a)) } PrimTest.parser
+
+/-- A host that has no references of its own, takes everything or nothing, and counts the jobs for registries. -/
+def host : HostOps M where
+  State := Nat
+  Choice := Bool
+  op := fun alg args _ σ jobs => match args with
+    | [.bool _] => match M.alloc σ n%"List" [] with | (r, σ) => .value (.list r) σ jobs
+    | [.list r] => .choose fun all => match all, M.alloc σ n%"List" [] with
+      | true, _ => some (.list r, σ, jobs)
+      | false, (nothing, σ) => some (.list nothing, σ, jobs)
+    | [.obj _] => .value (.enum n%"unused") σ (jobs + 1)
+    | _ => .stop (.unsupported alg)
+
+/-- What an algorithm returns, and how many jobs there are for registries then. -/
+def result (main : Name) (choices : List Bool) : Option (Val sorts × Nat) :=
+  match start program host main [] (0 : Nat) with
+  | .error _ => none
+  | .ok c => match run 1000 program host c choices with
+    | .done v c _ => some (v, c.host)
+    | _ => none
+
+/-- spec 013 FR5 (§9.9.1): whether a WeakRef still has its target is a choice each time that it is asked, but not between the first
+time that it gave it and the end of the job: then it gives it again. Once the target is gone it is gone. -/
+theorem deref_asks_for_a_choice :
+    [[false, false, false], [false, false, true], [false, true, false], [false, true, true], [true, false, false], [true, true, true]].map
+      (fun choices => (result n%"Main" choices).map (·.1)) =
+    [222, 221, 222, 221, 111, 111].map fun n => some (.math (.int n)) := by
+  decide +kernel
+
+/-- spec 013 FR5 (§9.9.3): a FinalizationRegistry gets one job when cells of it lose their targets, and none when nothing is taken. -/
+theorem one_job_for_a_registry :
+    (result n%"Register" [true]).map (·.2) = some 1 ∧ (result n%"Register" [false]).map (·.2) = some 0 := by
+  decide +kernel
+
+end EcmaEngine.GarbageTest

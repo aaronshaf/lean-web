@@ -1,4 +1,5 @@
 import Ecma.HostOps
+import Ecma.Refs
 import Host.Ledger
 
 /-!
@@ -81,6 +82,46 @@ def random {M : Model} {State : Type} : Op M State :=
   drawn isRandom fun ch => .num (M.numOf (.ofRat (mkRat (match ch with
     | .random bits => Nat.div bits.toNat 2048
     | _ => 0) 9007199254740992)))
+
+/-! ## Garbage collection (spec 013 FR5)
+
+`#collectGarbage` (`Ecma.Lower.Prose`) asks an environment two things: what it refers to itself, and which of the objects and symbols
+are taken that nothing refers to. The second is a choice of the run. -/
+
+/-- `#hostReferences ( _isRequested_ )` of an environment that collects garbage only when a program asks it to; `values` are all
+values that its state has of the agent that runs. -/
+def hostReferences {M : Model} {State : Type} (values : State → List (Value M)) (isRequested : Value M) : Op M State :=
+  fun step σ s => match isRequested with
+    | .bool true => Op.list (values s) step σ s
+    | .bool false => .value (.enum n%"empty") σ s
+    | _ => .stop (.stuck n%"#hostReferences" 0 n%"argument types")
+
+/-- Is an address in a list? -/
+def isAmong (r : Ref) : List Ref → Bool
+  | [] => false
+  | s :: rs => Nat.beq r s || isAmong r rs
+
+/-- Is this choice some of these objects and symbols? Each is named by its address. -/
+def isCollection (garbage : List Ref) : Choice → Bool
+  | .collect objs => objs.all fun r => isAmong r garbage
+  | _ => false
+
+/-- Those of some values that a choice names. -/
+def collected {M : Model} (vs : List (Value M)) : Choice → List (Value M)
+  | .collect objs => vs.filter fun v => v.refs.any fun r => isAmong r objs
+  | _ => []
+
+/-- The objects and symbols in a List, by their addresses. -/
+def addressesIn {M : Model} (σ : M.Store) : Value M → List Ref
+  | .list r => Val.refsOfList (M.elems σ r)
+  | _ => []
+
+/-- `#garbageToTake ( _garbage_ )`: a List of those that a choice names. -/
+def garbageToTake {M : Model} {State : Type} (garbage : Value M) : Op M State := fun _ σ s =>
+  match garbage with
+  | .list r => .choose (choose (isCollection (addressesIn σ garbage)) fun ch => match M.alloc σ n%"List" [] with
+    | (l, σ) => (.list l, M.setElems σ l (collected (M.elems σ r) ch), s))
+  | _ => .stop (.stuck n%"#garbageToTake" 0 n%"argument types")
 
 /-- `~unused~` (§6.2.1): what an operation returns that has no result. -/
 def unused {M : Model} : Value M := .enum n%"unused"

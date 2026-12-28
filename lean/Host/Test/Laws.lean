@@ -64,7 +64,7 @@ a random number, which changes nothing. -/
 def Takes (s s' : State M) : Choice → Prop
   | .io read _ => (∃ path, s.reading = some (read, path)) ∧ s'.reading = none
   | .now ns => s.waiting.now ≤ ns ∧ s'.waiting.now = ns
-  | .random _ => s' = s
+  | .random _ | .collect _ => s' = s
   | _ => False
 
 /-- What every answer of the test host keeps to, when it is in the state `s`. It asks for a choice only when the agent needs
@@ -105,10 +105,10 @@ theorem Fine.wait {s : State M} {step : Nat} {σ : M.Store} : Fine s .others (Op
     fun _ he ch => (by cases he; exact (allows_others s ch).symm)⟩
 
 /-- What every operation of the test host keeps to; `need` says what an agent that calls it needs. -/
-def Good (need : State M → Need) (f : Op M (State M)) : Prop := ∀ step σ s, Fine s (need s) (f step σ s)
+def Good (need : M.Store → State M → Need) (f : Op M (State M)) : Prop := ∀ step σ s, Fine s (need σ s) (f step σ s)
 
 /-- What an agent needs that calls an operation which asks for a choice only while it waits for another one. -/
-abbrev waits : State M → Need := fun _ => .others
+abbrev waits : M.Store → State M → Need := fun _ _ => .others
 
 /-! ## The operations of the first agent and of every other -/
 
@@ -169,9 +169,10 @@ theorem good_startRead (path : Value M) : Good waits (startRead path) := fun ste
   · exact .stop
 
 /-- The file's text changes nothing but that the agent does not wait for it any more. -/
-theorem good_finishRead (read : Value M) : Good needOfRead (finishRead read) := fun _ _ s => by
+theorem good_finishRead (read : Value M) : Good (fun _ => needOfRead) (finishRead read) := fun _ _ s => by
   refine .choose (fun ch => ?_) fun ch hr => ⟨.keep (fun hv => { hv with }) rfl rfl rfl rfl, ?_⟩
-  · unfold needOfRead isResult
+  · show isResult s ch = (needOfRead s).allows s ch
+    unfold needOfRead isResult
     cases ch <;> cases s.reading <;> rfl
   · unfold isResult at hr
     split at hr
@@ -185,12 +186,30 @@ theorem good_finishRead (read : Value M) : Good needOfRead (finishRead read) := 
         exact ⟨⟨path, hp⟩, rfl⟩
     · cases hr
 
-theorem good_random : Good (M := M) (fun _ => .random) random := fun _ _ s => by
+theorem good_random : Good (M := M) (fun _ _ => .random) random := fun _ _ s => by
   refine .choose (fun ch => by cases ch <;> rfl) fun ch hr => ⟨.refl _, ?_⟩
   unfold isRandom at hr
   split at hr
   · rfl
   · cases hr
+
+theorem good_hostReferences (isRequested : Value M) : Good waits (hostReferences State.values isRequested) := fun step σ s => by
+  unfold hostReferences
+  split
+  · exact .same
+  · exact .same
+  · exact .stop
+
+theorem good_garbageToTake (garbage : Value M) : Good (fun σ _ => .garbage (addressesIn σ garbage)) (garbageToTake garbage) :=
+  fun step σ s => by
+    unfold garbageToTake
+    split
+    · refine .choose (fun ch => by cases ch <;> rfl) fun ch hc => ⟨.refl _, ?_⟩
+      unfold isCollection at hc
+      split at hc
+      · rfl
+      · cases hc
+    · exact .stop
 
 /-! ## Waiting -/
 
@@ -207,7 +226,7 @@ theorem Fine.waiting {f : Op M (State M)} (h : Waiting.Does waitingIn f fun _ =>
     Fine s n (f step σ s) :=
   ⟨fun _ => follows_waiting h, fun answer ha => (hc answer ha).choice answer rfl, fun answer ha => (hc answer ha).exact_ answer rfl⟩
 
-theorem good_goOnFrom (t : Nat) (value : Nat → Value M) : Good (fun _ => .time t) (Waiting.goOnFrom waitingIn t value) :=
+theorem good_goOnFrom (t : Nat) (value : Nat → Value M) : Good (fun _ _ => .time t) (Waiting.goOnFrom waitingIn t value) :=
   fun step σ s => by
     refine .choose (fun ch => by cases ch <;> rfl) fun ch h => ⟨?_, ?_⟩
     · exact follows_waiting (step := step) (σ := σ) (Waiting.goOnFrom_keeps waitingIn t value)
@@ -218,12 +237,12 @@ theorem good_goOnFrom (t : Nat) (value : Nat → Value M) : Good (fun _ => .time
         exact ⟨Nat.le_trans (Nat.le_max_right _ _) h, rfl⟩
       | _ => cases h
 
-theorem good_readClock (value : Nat → Value M) : Good (fun _ => .time 0) (Waiting.readClock waitingIn value) :=
+theorem good_readClock (value : Nat → Value M) : Good (fun _ _ => .time 0) (Waiting.readClock waitingIn value) :=
   good_goOnFrom _ _
 
-theorem good_currentTime : Good (M := M) (fun _ => .time 0) (Waiting.currentTime waitingIn) := good_readClock _
+theorem good_currentTime : Good (M := M) (fun _ _ => .time 0) (Waiting.currentTime waitingIn) := good_readClock _
 
-theorem good_waitUntil (time : Math) : Good (M := M) (fun _ => needOfTime time) (Waiting.waitUntil waitingIn time) :=
+theorem good_waitUntil (time : Math) : Good (M := M) (fun _ _ => needOfTime time) (Waiting.waitUntil waitingIn time) :=
   fun step σ s => by
     unfold Waiting.waitUntil needOfTime
     cases Waiting.nanoseconds time with
@@ -256,7 +275,7 @@ theorem good_isInCriticalSection (WL : Option (Value M)) : Good waits (Waiting.i
     repeat' split at h
     all_goals cases h
 
-theorem good_suspendAgent (time : Value M) : Good (fun _ => needOfArgument time) (Waiting.suspendAgent waitingIn time) :=
+theorem good_suspendAgent (time : Value M) : Good (fun _ _ => needOfArgument time) (Waiting.suspendAgent waitingIn time) :=
   fun step σ s => .waiting (Waiting.suspendAgent_keeps _ _) fun answer h => by
     unfold Waiting.suspendAgent at h
     split at h
@@ -359,15 +378,15 @@ theorem good_takeReport (AR : Value M) : Good waits (takeReport AR) := fun step 
   · exact .value (.keep (fun hv => { hv with }) rfl rfl rfl rfl)
   · exact .stop
 
-theorem good_monotonicNow : Good (M := M) (fun _ => .time 0) monotonicNow := good_readClock _
+theorem good_monotonicNow : Good (M := M) (fun _ _ => .time 0) monotonicNow := good_readClock _
 
-theorem good_timeAfter (milliseconds : Value M) : Good (fun _ => .time 0) (timeAfter milliseconds) := fun step σ s => by
+theorem good_timeAfter (milliseconds : Value M) : Good (fun _ _ => .time 0) (timeAfter milliseconds) := fun step σ s => by
   unfold timeAfter
   split
   · exact good_readClock _ _ _ _
   · exact .stop
 
-theorem good_sleepUntil (time : Value M) : Good (fun _ => needOfArgument time) (sleepUntil time) := fun step σ s => by
+theorem good_sleepUntil (time : Value M) : Good (fun _ _ => needOfArgument time) (sleepUntil time) := fun step σ s => by
   unfold sleepUntil
   split
   · exact good_waitUntil _ _ _ _
@@ -411,14 +430,15 @@ theorem firstDue_mem {k : Nat} {l : List (Timer M)} {t : Timer M} (h : firstDue 
     · cases h; exact .head _
     · exact .tail _ (ih h)
 
-theorem good_takeTask : Good (M := M) needOfTask takeTask := fun step σ s => by
+theorem good_takeTask : Good (M := M) (fun _ => needOfTask) takeTask := fun step σ s => by
   unfold takeTask
   split
   · next k job tasks ht =>
     obtain ⟨ht, hs⟩ := takeFirst_mem ht
     refine .value ⟨fun hv => ?_, Ledger.grows_enter _ _, .inl rfl, rfl, Nat.le_refl _⟩
     exact { hv.withLedger (hv.ledger.enter (hv.tasks _ ht)) (Nat.le_refl _) with tasks := fun u hu => hv.tasks u (hs u hu) }
-  · unfold needOfTask
+  · show Fine s (needOfTask s) _
+    unfold needOfTask
     split
     · next t ht =>
       have ht := firstDue_mem ht
@@ -463,7 +483,7 @@ theorem good_ofEveryProgram (args : List (Value M)) : EachGood (ofEveryProgram a
   split
   · exact ⟨good_currentTime, good_random, good_isInCriticalSection none, fun _ _ _ => .same, trivial⟩
   · exact ⟨good_enterCriticalSection _, good_leaveCriticalSection _, good_isInCriticalSection (some _), good_suspendAgent _,
-      good_wakeAgent _, trivial⟩
+      good_wakeAgent _, good_hostReferences _, good_garbageToTake _, trivial⟩
   · exact ⟨good_waiterList _ _, trivial⟩
   · trivial
 

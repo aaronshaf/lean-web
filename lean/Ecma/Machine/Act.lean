@@ -412,6 +412,47 @@ def createIntrinsics (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : Li
     | _ => badArgs σ
   | _ => badArgs σ
 
+/-! ## Garbage (§9.9.3) -/
+
+def takeGarbage (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args, M.field σ E.agent n%"Signifier" with
+  | [.list chosen, .list held, .list registries], .enum home =>
+    match Garbage.collect home σ (Garbage.roots E.callers cx E.agent ++ Val.refsOfList (M.elems σ held)) (M.elems σ chosen) with
+    | some (fgs, σ) => .ok (M.setElems σ registries (M.elems σ registries ++ fgs.map .obj)) cx
+    | none => .fail (.limit n%"garbage") σ
+  | _, _ => badArgs σ
+
+/-- spec 013 FR5: “When `WeakRef.prototype.deref` is called, the referent (if *undefined* is not returned) is kept alive so that
+subsequent, synchronous accesses also return the same value. This list is reset when synchronous work is done” (§9.9.1). Whatever is
+chosen, what is in the [[KeptAlive]] List of the agent stays the target of each WeakRef and of each cell of a FinalizationRegistry,
+and the key of each entry of a WeakMap. -/
+theorem gc_choices_respect_kept_alive {E : Env M} {chosen held registries : Ref} {σ σ' : M.Store} {cx cx' : List Ref} {home : Name}
+    (h : takeGarbage E [.list chosen, .list held, .list registries] σ cx = .ok σ' cx') (hr : M.kind σ registries ≠ none)
+    (hh : M.field σ E.agent n%"Signifier" = .enum home) (ha : Garbage.isForeign home σ E.agent = false)
+    {l : Ref} (hl : M.field σ E.agent n%"KeptAlive" = .list l) (hl' : Garbage.isForeign home σ l = false)
+    {v : Value M} (hv : v ∈ M.elems σ l) {r o : Ref} {f : Name} (hf : f = n%"WeakRefTarget" ∨ f = n%"Key")
+    (ho : M.field σ r f = v) (hv' : v.refs = [o]) : M.field σ' r f = v := by
+  unfold takeGarbage at h
+  rw [hh] at h
+  simp only at h
+  split at h
+  · next fgs σ₁ hc =>
+    cases h
+    have ha := Garbage.alive_of_keptAlive (callers := E.callers) (context := cx) (more := Val.refsOfList (M.elems σ held)) ha hl hl' hv
+      (by rw [hv']; exact .head _ : o ∈ v.refs)
+    have hs := Garbage.field_of_alive hc (r := r) (o := o) (f := f) (by rcases hf with rfl | rfl <;> decide)
+      (by rw [ho, hv']; exact .head _) ha
+    obtain ⟨_, _, he, _⟩ := Garbage.collect_spec hc
+    have hk : M.kind σ₁ registries ≠ none := by
+      rw [show M.kind σ₁ registries = M.kind σ registries from congrArg Contents.kind (he.same registries)]; exact hr
+    have hc := M.laws.setElems_eq σ₁ registries (M.elems σ₁ registries ++ fgs.map .obj) hk r
+    rw [← ho, ← hs, M.laws.fields_eq, M.laws.fields_eq]
+    refine congrArg (fun fs => (find? f fs).getD .absent) ((congrArg Contents.fields hc).trans ?_)
+    split
+    · next hr => rw [hr]; rfl
+    · rfl
+  · cases h
+
 /-- Lowering turns these into calls. -/
 def lowered (_ : Env M) (_ : List (Value M)) (σ : M.Store) (_ : List Ref) : Acted M :=
   .fail (.stuck n%"not an action") σ
@@ -449,6 +490,7 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .initializeContext => initializeContext
   | .setResumption => setResumption
   | .replaceEvaluation => replaceEvaluation
+  | .takeGarbage => takeGarbage
   | .createIntrinsics => createIntrinsics
   | .setMethodsOf => setMethodsOf
   | .zeroBytes => zeroBytes

@@ -60,11 +60,13 @@ partial def turn (P : Machine.Program) (last jumped : Nat) (c : Config M (TestHo
   match Machine.run (last - c.steps) P (TestHost M) c choices with
   | .needsChoice c =>
     let some (alg, args) := nextCall P c | return .ended (.needsChoice c)
-    match Host.Test.need alg args c.host with
+    match Host.Test.need alg args c.store c.host with
     | .file read path =>
       let result ← try pure (.ok (← IO.FS.readBinFile path)) catch _ => pure (.error "ENOENT")
       turn P last jumped c [.io read result]
     | .random => turn P last jumped c [.random (randomBits c.steps)]
+    -- a collection takes all that it can
+    | .garbage objs => turn P last jumped c [.collect objs]
     | .time t =>
       let now := time c.steps jumped
       if t ≤ now then turn P last jumped c [.now now] else return .waits c (some t)

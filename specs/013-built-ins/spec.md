@@ -39,7 +39,7 @@ ECMA-262's standard library (clauses 19 to 28 and Annex B's additions), transcri
 | FR2 | `suite test262/built-ins/<directories of each group>` | conformance |
 | FR3 | `suite test262/annexB` | conformance |
 | FR4 | `suite test262/built-ins/RegExp`; `TODO regexp_semantics_agree_with_v8` in `xtask differential node --regexp` | conformance, differential |
-| FR5 | `suite test262/built-ins/WeakRef`, `suite test262/built-ins/FinalizationRegistry`; `TODO gc_choices_respect_kept_alive` | conformance, unit |
+| FR5 | `suite test262/built-ins/WeakRef`, `suite test262/built-ins/FinalizationRegistry`; `theorem Ecma.Machine.Act.gc_choices_respect_kept_alive`, `theorem Ecma.Machine.Garbage.together_spec`, `theorem EcmaEngine.GarbageTest.deref_asks_for_a_choice` | conformance, proof, unit |
 | FR6 | `suite test262/built-ins/Atomics`; `theorem EcmaEngine.SharedTest.reads_find_the_last_write`, `theorem EcmaEngine.SharedTest.events_are_recorded`, `theorem EcmaEngine.SharedTest.agents_that_synchronize`, `theorem EcmaEngine.SharedTest.agents_that_race`, `theorem Ecma.Machine.Memory.isBefore_readFrom`, `theorem Ecma.Machine.Memory.isBefore_past`; `theorem Host.Cluster.one_agent`, `theorem Host.Cluster.turn_reaches`, `theorem Host.Waiting.woken_goes_on`, `theorem Host.Test.TestHost.cluster_step`, `theorem Host.Test.AgentCases.interleaving_cases`, `theorem Host.Test.AgentCases.waiting_cases` | conformance, unit, proof |
 | FR7 | `review` | review |
 

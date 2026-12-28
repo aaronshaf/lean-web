@@ -166,9 +166,37 @@ def suspendAgent : Alg := byEnvironment n%"#suspendAgent" n%"sec-suspendthisagen
 def wakeAgent : Alg := byEnvironment n%"#wakeAgent" n%"sec-notifywaiter" [n%"signifier"]
 def additionalTimeout : Alg := byEnvironment n%"#additionalTimeout" n%"sec-dowait" []
 
+/-! ## Garbage collection (spec 013 FR5)
+
+“At any time, if a set of objects and/or symbols _S_ is not live, an ECMAScript implementation may perform the following steps
+atomically” (§9.9.3). A program can see it only when a WeakRef is asked for its target, or when a callback of a FinalizationRegistry
+runs. So it is enough to ask the environment at those times: lowering puts a call of `#collectGarbage` in front of the steps of
+WeakRefDeref, and an environment calls it between two jobs, or when a program asks for a collection. -/
+
+/-- What the environment refers to itself, as a List, or ~empty~ when it collects nothing now. _isRequested_ says whether the program
+asked for a collection. -/
+def hostReferences : Alg := byEnvironment n%"#hostReferences" n%"sec-weakref-execution" [n%"isRequested"]
+/-- The environment chooses which of these objects and symbols are taken. -/
+def garbageToTake : Alg := byEnvironment n%"#garbageToTake" n%"sec-weakref-execution" [n%"garbage"]
+
+/-- “Optionally, perform HostEnqueueFinalizationRegistryCleanupJob(_fg_)”: once for every one that lost a target. -/
+def collectGarbage : Alg :=
+  { id := n%"#collectGarbage", clause := n%"sec-weakref-execution", params := [{ name := n%"isRequested" }]
+    body := .steps [
+      .let_ 1 n%"held" (.call hostReferences.id [var n%"isRequested"]),
+      .if_ 2 (.is (var n%"held") (.lit (.enum n%"empty"))) [.return_ 0x0201 (.lit (.enum n%"unused"))] [],
+      .let_ 3 n%"garbage" (.prim .garbage [var n%"held"]),
+      .let_ 4 n%"chosen" (.call garbageToTake.id [var n%"garbage"]),
+      .let_ 5 n%"registries" (.list []),
+      .act 6 .takeGarbage [var n%"chosen", var n%"held", var n%"registries"],
+      .forEach 7 n%"fg" (var n%"registries") [
+        .perform 0x0701 (.call n%"HostEnqueueFinalizationRegistryCleanupJob" [var n%"fg"])],
+      .return_ 8 (.lit (.enum n%"unused"))] }
+
 /-- All of them. They become part of every program. -/
 def algorithms : List Alg :=
   [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable, currentTime, random,
-    modify, waiterList, enterCriticalSection, leaveCriticalSection, isInCriticalSection, suspendAgent, wakeAgent, additionalTimeout]
+    modify, waiterList, enterCriticalSection, leaveCriticalSection, isInCriticalSection, suspendAgent, wakeAgent, additionalTimeout,
+    hostReferences, garbageToTake, collectGarbage]
 
 end Ecma.Lower.Prose

@@ -1,4 +1,5 @@
 import Ecma.Machine.Code
+import Ecma.Machine.Garbage
 import Ecma.Machine.Syntax
 
 /-!

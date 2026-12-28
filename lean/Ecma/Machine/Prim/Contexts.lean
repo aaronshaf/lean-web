@@ -109,6 +109,36 @@ def agentRecord (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Valu
   | [] => pure (.record E.agent) σ
   | _ => badArgs σ
 
+/-! ## Garbage (§9.9) -/
+
+def garbage (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list held] => match M.field σ E.agent n%"Signifier" with
+    | .enum home =>
+      match Garbage.garbage home σ (Garbage.roots E.callers E.context E.agent ++ Val.refsOfList (M.elems σ held)) with
+      | some vs => newList vs σ
+      | none => .fail (.limit n%"garbage") σ
+    | _ => .fail (.stuck n%"no signifier") σ
+  | _ => badArgs σ
+
+/-- The first cell without a target. -/
+def emptyCell (σ : M.Store) : List (Value M) → Option (Value M)
+  | [] => none
+  | .record c :: cs => match M.field σ c n%"WeakRefTarget" with
+    | .enum e => match Nat.beq e n%"empty" with
+      | true => some (.record c)
+      | false => emptyCell σ cs
+    | _ => emptyCell σ cs
+  | _ :: cs => emptyCell σ cs
+
+/-- The one that was registered first. -/
+def anyEmptyCell (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => match emptyCell σ (M.elems σ r) with
+    | some c => pure c σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
 /-- A choice the standard leaves open can depend on all that its algorithm was given, so lowering adds the
 algorithm's parameters to the two answers. In RoundMVResult (§7.1.4.1.3) they are the two neighbours of
 _n_ with 20 digits, and every profile takes the one that rounds as _n_ itself: "the Number value for

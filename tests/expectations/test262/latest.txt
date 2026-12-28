@@ -74,6 +74,7 @@ long: passes, with more steps than a landing waits for
   staging/sm/class/newTargetEval.js [non-strict, strict]
   staging/sm/expressions/object-literal-__proto__.js [non-strict, strict]
   staging/sm/extensions/es5ish-defineGetter-defineSetter.js [non-strict, strict]
+  staging/sm/generators/iteration.js [non-strict]
   staging/sm/misc/getter-setter-outerize-this.js [non-strict, strict]
   staging/sm/regress/regress-619003-1.js [non-strict]
 
@@ -2124,17 +2125,6 @@ skip: unsupported: Data Block
   staging/sm/object/values-entries-typedarray.js [non-strict, strict]
   staging/sm/regress/regress-571014.js [non-strict, strict]
   staging/sm/regress/regress-665355.js [non-strict, strict]
-
-skip: unsupported: HostCollectGarbage
-  staging/sm/extensions/recursion.js [non-strict]
-  staging/sm/extensions/regress-650753.js [non-strict, strict]
-  staging/sm/extensions/weakmap.js [non-strict, strict]
-  staging/sm/generators/gen-with-call-obj.js [non-strict, strict]
-  staging/sm/generators/iteration.js [non-strict]
-  staging/sm/object/clear-dictionary-accessor-getset.js [non-strict, strict]
-  staging/sm/regress/regress-592556-c35.js [non-strict, strict]
-  staging/sm/regress/regress-596103.js [non-strict, strict]
-  staging/sm/statements/for-in-with-gc-and-unvisited-deletion.js [non-strict, strict]
 
 skip: unsupported: Number::exponentiate
   built-ins/Math/pow/int32_min-exponent.js [non-strict, strict]

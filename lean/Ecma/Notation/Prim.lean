@@ -544,6 +544,9 @@ inductive Prim where
   | bytesOfBase64
   /-- “Choose any such _cell_”: a Record of the List `a` whose [[WeakRefTarget]] is ~empty~ (§9.12) -/
   | anyEmptyCell
+  /-- The objects and symbols that are held weakly and are “not live” otherwise (§9.9.2), a List; `a` is a List of what the
+  environment refers to. No transcription says it: `#collectGarbage` does (`Ecma.Lower.Prose`). -/
+  | garbage
   /-- “Attempt to parse `a` using `b` as the goal symbol, and analyse the parse result for any early
   error conditions”: the Parse Node, or a List of *SyntaxError* objects (§11.1.6) -/
   | parse
@@ -872,6 +875,12 @@ inductive Action where
   | replaceEvaluation
   /-- “Set the `b` of `a`”, a state component of an execution context, to `c` (§9.4) -/
   | setComponent
+
+  /- ## Garbage collection (§9.9.3) -/
+  /-- “If a set of objects and/or symbols _S_ is not live, an ECMAScript implementation may perform the following steps atomically”:
+  those of the List `a` that can be taken together are; `b` is a List of what the environment refers to, and the
+  FinalizationRegistries that lost a target are appended to the List `c`. Only `#collectGarbage` says it. -/
+  | takeGarbage
 
   /- ## Realms (§9.3) -/
   /-- “Set fields of `a` with the values listed in Table 6 …”: the well-known intrinsic objects,

@@ -81,7 +81,7 @@ def evalScript : Alg := function n%"$262.evalScript" [n%"sourceText"] [
 
 /-- "**`gc`** - a function that wraps the host's garbage collection invocation mechanism" -/
 def gc : Alg := function n%"$262.gc" [] [
-  .perform 1 (.call n%"HostCollectGarbage" []),
+  .perform 1 (.call n%"#collectGarbage" [.lit (.bool true)]),
   .return_ 2 undef]
 
 /-- “**`IsHTMLDDA`** … an object that: has an [[IsHTMLDDA]] internal slot, and when called with no arguments or with
@@ -380,13 +380,16 @@ def says (question : Name) : Cond := .is (.call question []) (.lit (.bool true))
 and the jobs that HostEnqueueGenericJob and HostEnqueueTimeoutJob schedule in it. When one of those is ready it goes after
 the next promise job: “Host environments are not required to treat Jobs uniformly with respect to scheduling” (§9.5), and
 test262 has loops of promise jobs that wait for the others. Without promise jobs the agent waits for the others, if there
-can be any. -/
+can be any. “ECMAScript implementations are expected to call ClearKeptObjects when a synchronous sequence of ECMAScript
+executions completes” (§9.10): engines do when no promise job is left. -/
 def runTasks : Alg := operation n%"TestHost.RunTasks" [] [
   .while_ 1 (.or [says n%"HostHasJob", says n%"HostAwaitsTask"]) [
     .if_ 0x0101 (says n%"HostHasJob") (runNext 0x0101 (.call n%"HostTakeJob" [])) [],
     .if_ 0x0102 (.or [says n%"HostHasTask", .and [.not (says n%"HostHasJob"), says n%"HostAwaitsTask"]])
-      (runNext 0x0102 (.call n%"HostTakeTask" [])) []],
-  .return_ 2 unused]
+      (.if_ 0x010200 (says n%"HostHasJob") [] [.perform 0x01020001 (.call n%"ClearKeptObjects" [])] ::
+        runNext 0x0102 (.call n%"HostTakeTask" [])) []],
+  .perform 2 (.call n%"ClearKeptObjects" []),
+  .return_ 3 unused]
 
 /-- What an agent that another one started does: it makes a realm, runs its script there, and then all that it has to do. An
 error that nothing caught is reported. -/
@@ -402,9 +405,23 @@ def runAgent : Alg := operation n%"TestHost.RunAgent" [n%"sourceText", n%"path"]
   .perform 5 (.call n%"TestHost.RunTasks" []),
   .return_ 6 unused]
 
+/-- HostEnqueueFinalizationRegistryCleanupJob ( _finalizationRegistry_ ) (§9.9.4.1): “Let _cleanupJob_ be a new Job Abstract
+Closure with no parameters that captures _finalizationRegistry_ and performs the following steps when called … If
+_cleanupResult_ is an abrupt completion, perform any host-defined steps for reporting the error.” It is a job of the realm that
+the registry was made in. -/
+def enqueueCleanupJob : Alg := operation n%"HostEnqueueFinalizationRegistryCleanupJob" [n%"finalizationRegistry"] [
+  .let_ 1 n%"cleanupJob" (.closure true [] [n%"finalizationRegistry"] [
+    .let_ 0x0101 n%"cleanupResult" (.call n%"Completion"
+      [.call n%"CleanupFinalizationRegistry" [var n%"finalizationRegistry"]]),
+    .if_ 0x0102 (.isA (var n%"cleanupResult") (.completion .abrupt .any)) [
+      .perform 0x010201 (.call n%"HostReportError" [.field (var n%"cleanupResult") n%"Value"])] [],
+    .return_ 0x0103 unused]),
+  .perform 2 (.call n%"HostEnqueueGenericJob" [var n%"cleanupJob", .field (var n%"finalizationRegistry") n%"Realm"]),
+  .return_ 3 unused]
+
 /-- The operations that `Host.Test.environment` does in one step. -/
 def atoms : List Alg := [
-  atomic n%"HostPrint" [n%"text"], atomic n%"HostReportError" [n%"error"], atomic n%"HostCollectGarbage" [],
+  atomic n%"HostPrint" [n%"text"], atomic n%"HostReportError" [n%"error"],
   atomic n%"HostHasJob" [], atomic n%"HostTakeJob" [], atomic n%"HostHasTask" [], atomic n%"HostAwaitsTask" [],
   atomic n%"HostTakeTask" [],
   atomic n%"HostResolveSpecifier" [n%"base", n%"specifier"], atomic n%"HostStartRead" [n%"path"],
@@ -421,6 +438,6 @@ def program : Program where
     agentGetReport, agentSleep, agentMonotonicNow, agentReceiveBroadcast, agentReport, agentLeaving, readFile, loadModule,
     newRealm, runScript, parse, loadMain, linkMain, evaluateMain, runTasks, runAgent] ++ atoms).map fun a => (a.id, a))
   fills := [defineGlobalProperties, requiresGlobalObject, requiresGlobalThis, loadImportedModule,
-    supportedImportAttributes]
+    supportedImportAttributes, enqueueCleanupJob]
 
 end Host.Test

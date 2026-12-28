@@ -273,6 +273,12 @@ def refuseLocale (n : Nat) : Def → Def
         [⟨0, .branch (.not (.is (.var x) (.lit .undefined))) 1⟩, ⟨0, .unsupported n%"locales"⟩]).toArray ++ p.code }
   | d => d
 
+/-- WeakRefDeref, after a call of `#collectGarbage`: it is where a program sees whether an object is still there. -/
+def collectFirst (a : Alg) : Alg :=
+  match Nat.beq a.id n%"WeakRefDeref", a.body with
+  | true, .steps ds => { a with body := .steps (.perform 0 (.call Prose.collectGarbage.id [.lit (.bool false)]) :: ds) }
+  | _, _ => a
+
 /-- The definitions from a source. -/
 def Source.define (p : Notation.Program) : Source → List (Name × Def)
   | .alg id => match p.algs.find? id, localeParameters.lookup id with
@@ -281,7 +287,7 @@ def Source.define (p : Notation.Program) : Source → List (Name × Def)
         | some b => { a with body := b.body }
         | none => a
       (defineAlg p.productions a).map fun (x, d) => (x, refuseLocale n d)
-    | some a, none => defineAlg p.productions a
+    | some a, none => defineAlg p.productions (collectFirst a)
     | none, _ => []
   | .copy id of => match p.algs.find? of with
     | some a => defineAlg p.productions { a with id }

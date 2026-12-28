@@ -427,6 +427,18 @@ def takeTask : Op M (State M) := fun step σ s =>
           ledger := s.ledger.begin (.timer t.id) [t.job.cause] }
     | none => Op.wait step σ s
 
+/-! ## Garbage collection (spec 013 FR5) -/
+
+/-- Everything that the host refers to for the agent that runs: its jobs, and what it waits for. The jobs of other agents are left
+out, because they would lead to WeakRefs whose targets those agents still use, in frames that are not looked at. A WaiterList Record
+has the Waiter Records of all agents, and the search does not go into those of others (`Garbage.isForeign`). The host collects garbage
+only when a program asks for it, with `$262.gc`. -/
+def State.values (s : State M) : List (Value M) :=
+  let ofJob (j : PendingJob M) : List (Value M) := [j.job, j.realm]
+  s.jobs.flatMap ofJob ++ (s.tasks.filter fun t => Nat.beq t.1 s.running).flatMap (fun t => ofJob t.2) ++
+    (s.timers.filter fun t => Nat.beq t.agent s.running).flatMap (fun t => ofJob t.job) ++
+    s.waiting.lists.flatMap fun (block, _, wl) => [.record block, .record wl]
+
 /-! ## The environment -/
 
 /-- What an agent whose operation asks for a choice needs to go on. -/
@@ -436,6 +448,8 @@ inductive Need where
   | random
   /-- This time, in nanoseconds, or a later one. -/
   | time (t : Nat)
+  /-- Which of these objects and symbols, which nothing refers to, are taken. -/
+  | garbage (objs : List Ref)
   /-- Something that another agent does. -/
   | others
 deriving DecidableEq, Repr
@@ -444,13 +458,14 @@ deriving DecidableEq, Repr
 def Need.allows (s : State M) : Need → Choice → Bool
   | .file read _, .io n _ => Nat.beq read n
   | .random, .random _ => true
+  | .garbage objs, ch => isCollection objs ch
   | .time t, .now ns => Nat.ble (Nat.max t s.waiting.now) ns
   | _, _ => false
 
 /-- An operation that the host does in one step, and what the agent that calls it needs if it asks for a choice. -/
 structure Atom (M : Model) where
   op : Op M (State M)
-  need : State M → Need := fun _ => .others
+  need : M.Store → State M → Need := fun _ _ => .others
 
 /-- What an agent needs that waits for a time in milliseconds. -/
 def needOfTime (time : Math) : Need :=
@@ -485,16 +500,18 @@ def named (alg : AlgId) : List (Name × Atom M) → Option (Atom M)
 /-- The operations that every program has. -/
 def ofEveryProgram : (args : List (Value M)) → List (Name × Atom M)
   | [] => [
-    (n%"#currentTime", ⟨Waiting.currentTime waitingIn, fun _ => .time 0⟩),
-    (n%"#random", ⟨random, fun _ => .random⟩),
+    (n%"#currentTime", ⟨Waiting.currentTime waitingIn, fun _ _ => .time 0⟩),
+    (n%"#random", ⟨random, fun _ _ => .random⟩),
     (n%"#isInCriticalSection", { op := Waiting.isInCriticalSection waitingIn none }),
     (n%"#additionalTimeout", { op := Waiting.additionalTimeout })]
   | [a] => [
     (n%"#enterCriticalSection", { op := Waiting.enterCriticalSection waitingIn a }),
     (n%"#leaveCriticalSection", { op := Waiting.leaveCriticalSection waitingIn a }),
     (n%"#isInCriticalSection", { op := Waiting.isInCriticalSection waitingIn (some a) }),
-    (n%"#suspendAgent", ⟨Waiting.suspendAgent waitingIn a, fun _ => needOfArgument a⟩),
-    (n%"#wakeAgent", { op := Waiting.wakeAgent waitingIn a })]
+    (n%"#suspendAgent", ⟨Waiting.suspendAgent waitingIn a, fun _ _ => needOfArgument a⟩),
+    (n%"#wakeAgent", { op := Waiting.wakeAgent waitingIn a }),
+    (n%"#hostReferences", { op := hostReferences State.values a }),
+    (n%"#garbageToTake", ⟨garbageToTake a, fun σ _ => .garbage (addressesIn σ a)⟩)]
   | [a, b] => [(n%"#waiterList", { op := Waiting.waiterList waitingIn a b })]
   | _ => []
 
@@ -505,22 +522,22 @@ def ofTestHost : (args : List (Value M)) → List (Name × Atom M)
     (n%"HostTakeJob", { op := takeJob }),
     (n%"HostHasTask", { op := hasTask }),
     (n%"HostAwaitsTask", { op := awaitsTask }),
-    (n%"HostTakeTask", ⟨takeTask, needOfTask⟩),
+    (n%"HostTakeTask", ⟨takeTask, fun _ => needOfTask⟩),
     (n%"HostIsFirstAgent", { op := isFirstAgent }),
     (n%"HostLeave", { op := leave }),
     (n%"HostAwaitRetrieval", { op := awaitRetrieval }),
-    (n%"HostMonotonicNow", ⟨monotonicNow, fun _ => .time 0⟩)]
+    (n%"HostMonotonicNow", ⟨monotonicNow, fun _ _ => .time 0⟩)]
   | [a] => [
     (n%"HostPrint", { op := printLine a }),
     (n%"HostReportError", { op := reportError a }),
     (n%"HostStartRead", { op := startRead a }),
-    (n%"HostFinishRead", ⟨finishRead a, needOfRead⟩),
+    (n%"HostFinishRead", ⟨finishRead a, fun _ => needOfRead⟩),
     (n%"HostAwaitAgent", { op := awaitAgent a }),
     (n%"HostBegin", { op := begin a }),
     (n%"HostRetrieve", { op := retrieve a }),
     (n%"HostTakeReport", { op := takeReport a }),
-    (n%"HostTimeAfter", ⟨timeAfter a, fun _ => .time 0⟩),
-    (n%"HostSleepUntil", ⟨sleepUntil a, fun _ => needOfArgument a⟩)]
+    (n%"HostTimeAfter", ⟨timeAfter a, fun _ _ => .time 0⟩),
+    (n%"HostSleepUntil", ⟨sleepUntil a, fun _ _ => needOfArgument a⟩)]
   | [a, b] => [
     (n%"HostResolveSpecifier", { op := resolveSpecifier a b }),
     (n%"HostReport", { op := report a b })]
@@ -536,9 +553,9 @@ def atom? (alg : AlgId) (args : List (Value M)) : Option (Atom M) :=
   | none => named alg (ofEveryProgram args)
 
 /-- What an agent needs that calls an operation of the host, if it asks for a choice (`need_exact`). -/
-def need (alg : AlgId) (args : List (Value M)) (s : State M) : Need :=
+def need (alg : AlgId) (args : List (Value M)) (σ : M.Store) (s : State M) : Need :=
   match atom? alg args with
-  | some a => a.need s
+  | some a => a.need σ s
   | none => .others
 
 /-- HostEnqueuePromiseJob ( _job_, _realm_ ) (§9.5.5): the job joins the queue at its end. -/

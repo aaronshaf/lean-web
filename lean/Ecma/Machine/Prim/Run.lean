@@ -165,7 +165,8 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .emptyNode => emptyNode
   | .goalSymbol => goalSymbol
   | .passedArguments => lowered
-  | .anyEmptyCell => notYet n%"anyEmptyCell"
+  | .anyEmptyCell => anyEmptyCell
+  | .garbage => garbage
   | .closestDigits => closestDigits
   | .shortestDecimal => shortestDecimal
   | .closestInteger => closestInteger
