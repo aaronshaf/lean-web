@@ -412,9 +412,9 @@ def createIntrinsics (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : Li
     | _ => badArgs σ
   | _ => badArgs σ
 
-/-- An action that a transcribed clause uses and the machine does not implement yet. -/
-def notYet (name : Name) (_ : Env M) (_ : List (Value M)) (σ : M.Store) (_ : List Ref) : Acted M :=
-  .fail (.unsupported name) σ
+/-- Lowering turns these into calls. -/
+def lowered (_ : Env M) (_ : List (Value M)) (σ : M.Store) (_ : List Ref) : Acted M :=
+  .fail (.stuck n%"not an action") σ
 
 /-- The meaning of a step primitive. -/
 def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted M
@@ -455,10 +455,10 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .storeBytes => storeBytes
   | .addEvent => addEvent
   | .addSynchronization => addSynchronization
-  | .enterCriticalSection => notYet n%"enterCriticalSection"
-  | .leaveCriticalSection => notYet n%"leaveCriticalSection"
-  | .suspendAgent => notYet n%"suspendAgent"
-  | .wakeAgent => notYet n%"wakeAgent"
+  | .enterCriticalSection => lowered
+  | .leaveCriticalSection => lowered
+  | .suspendAgent => lowered
+  | .wakeAgent => lowered
   | .sortByKey => sortByKey
   | .resumeTopContext => resumeTopContext
   | .discardResources => discardResources

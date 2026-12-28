@@ -151,9 +151,24 @@ def modify : Alg :=
       .act 3 .storeBytes [var n%"bytesModified", event n%"Block", event n%"ByteIndex"],
       .return_ 4 (.lit (.enum n%"unused"))] }
 
+/-! What the steps of §25.4.3 say about the agents of a cluster, which only the environment knows (spec 013 FR6). -/
+
+/-- An algorithm that the environment answers. -/
+def byEnvironment (id : Name) (clause : ClauseId) (params : List Name) : Alg :=
+  { id, clause, params := params.map fun x => { name := x }, body := .hostDefined }
+
+def waiterList : Alg := byEnvironment n%"#waiterList" n%"sec-getwaiterlist" [n%"block", n%"i"]
+def enterCriticalSection : Alg := byEnvironment n%"#enterCriticalSection" n%"sec-entercriticalsection" [n%"WL"]
+def leaveCriticalSection : Alg := byEnvironment n%"#leaveCriticalSection" n%"sec-leavecriticalsection" [n%"WL"]
+/-- Without an argument, it is about any WaiterList Record. -/
+def isInCriticalSection : Alg := byEnvironment n%"#isInCriticalSection" n%"sec-entercriticalsection" [n%"WL"]
+def suspendAgent : Alg := byEnvironment n%"#suspendAgent" n%"sec-suspendthisagent" [n%"time"]
+def wakeAgent : Alg := byEnvironment n%"#wakeAgent" n%"sec-notifywaiter" [n%"signifier"]
+def additionalTimeout : Alg := byEnvironment n%"#additionalTimeout" n%"sec-dowait" []
+
 /-- All of them. They become part of every program. -/
 def algorithms : List Alg :=
   [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable, currentTime, random,
-    modify]
+    modify, waiterList, enterCriticalSection, leaveCriticalSection, isInCriticalSection, suspendAgent, wakeAgent, additionalTimeout]
 
 end Ecma.Lower.Prose

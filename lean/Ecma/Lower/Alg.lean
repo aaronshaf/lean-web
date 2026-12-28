@@ -392,6 +392,8 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
   -- What the environment answers.
   | .currentTime => callInto c (.alg Prose.currentTime.id) [] s
   | .random => callInto c (.alg Prose.random.id) [] s
+  | .waiterList => callInto c (.alg Prose.waiterList.id) ps s
+  | .additionalTimeout => callInto c (.alg Prose.additionalTimeout.id) [] s
   | .parseDate => match sequence c ps s with
     | (⟨code, [string]⟩, s) => match temp c s with
       | (t, s) => (⟨code ++ parseDateCode string t, .var t⟩, s)
@@ -462,6 +464,14 @@ def reservedWords (G : NameMap Production) (except : List Exp) : List Exp :=
     | _ => none
   | none => []
 
+/-- The algorithm of the environment that an action is. -/
+def byEnvironment? : Action → Option Alg
+  | .enterCriticalSection => some Prose.enterCriticalSection
+  | .leaveCriticalSection => some Prose.leaveCriticalSection
+  | .suspendAgent => some Prose.suspendAgent
+  | .wakeAgent => some Prose.wakeAgent
+  | _ => none
+
 /-- The meaning of a predicate whose arguments are lowered. Most are part of a condition. -/
 def lowerPred (c : Ctx) (p : Pred) (ps : List (Piece Exp)) : L (Piece Test) := fun s =>
   match p with
@@ -470,6 +480,7 @@ def lowerPred (c : Ctx) (p : Pred) (ps : List (Piece Exp)) : L (Piece Test) := f
   | .hasPrivateNameConflict => ask c Prose.hasPrivateNameConflict ps s
   -- The third argument is the function, script or body that _f_ is in.
   | .areReplaceable => ask c Prose.areReplaceable (ps.take 2) s
+  | .isInCriticalSection => ask c Prose.isInCriticalSection ps s
   | .isReservedWord => match ps with
     | [x, ⟨_, .list except⟩] => (⟨x.code, .isOneOf x.result (reservedWords c.grammar except)⟩, s)
     | _ => combine c (.pred .isReservedWord) ps s
@@ -771,8 +782,11 @@ def lowerStep (c : Ctx) : Step → L (List Op)
           choose (.isA (.var t) (.record n%"ReadModifyWriteSharedMemory")) q.code [] ++ [setInEvent false]), s)
     | some a, (ps, s) => match combine c (.act a) ps s with
       | (q, s) => (ops p (q.code ++ [q.result]), s)
-    | none, (ps, s) => match combine c (.act a) ps s with
-      | (q, s) => (ops p (q.code ++ [q.result]), s)
+    | none, (ps, s) => match byEnvironment? a with
+      | some answer => match callInto c (.alg answer.id) ps s with
+        | (q, s) => (ops p q.code, s)
+      | none => match combine c (.act a) ps s with
+        | (q, s) => (ops p (q.code ++ [q.result]), s)
   | .claim _, s => ([], s)
   | .note _, s => ([], s)
 

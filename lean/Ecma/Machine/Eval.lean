@@ -541,9 +541,8 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
     | _ => false)
   -- Lowering turns these into code.
   | .isReservedWord, _ | .hasDuplicateProto, _ | .duplicatesAreFunctions, _ | .hasPrivateNameConflict, _
-  | .areReplaceable, _ =>
+  | .areReplaceable, _ | .isInCriticalSection, _ =>
     .error (.stuck n%"not a condition")
-  -- Not implemented yet, each used by a transcribed clause.
   | .isSingleCodePoint, [v, .math (.int (.ofNat c))] => match Prim.codePointsVal σ v with
     | some [d] => .ok (Nat.beq c d)
     | some _ => .ok false
@@ -562,7 +561,6 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
     | some (unicode, ignoreCase) => .ok (Prim.hasCanonical M.unicode unicode ignoreCase A.chars c)
     | none => badTest
   | .isPropertyValue, [p, v] => .ok (Prim.canonicalValue σ p v).isSome
-  | .isInCriticalSection, _ => .error (.unsupported n%"isInCriticalSection")
   | _, _ => badTest
 
 /-- Whether two numbers that are in this order are as an operator asks. -/

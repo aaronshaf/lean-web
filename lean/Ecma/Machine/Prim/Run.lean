@@ -222,8 +222,8 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .syntaxErrors => notYet n%"syntaxErrors"
   | .nodesIn => nodesIn
   | .localeCompare => localeCompare
-  | .waiterList => notYet n%"waiterList"
-  | .additionalTimeout => notYet n%"additionalTimeout"
+  | .waiterList => lowered
+  | .additionalTimeout => lowered
   | .base64 => base64
   | .bytesOfBase64 => bytesOfBase64
   | .listPrefix => take
