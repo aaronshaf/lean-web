@@ -27,7 +27,7 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 3. **The machine as a system** (FR1, FR3): a state is a configuration whose next step needs a choice; a choice leads to the next such configuration, to the end of the run, to a stop, or out of the step budget (which is never a finished pass). Shown by `theorem Check.choices_complete` and `theorem Check.machine_reachable` (the instance's states are configurations reachable by `Machine.Step`).
 4. **Traces replay** (FR8): every reported trace is replayed from the start with `Machine.run` before it is printed; shown by `Check.trace_replays` on the abstract system and by a replay of the printed `*.choices` file in the executable's tests.
 5. **The executable** (FR13, spec 041 FR10): `check <input directory>`.
-6. **Every run of a program in the kernel** (FR10): shown by `theorem Check.Tactic.Test.Explore.fewer_than_four_heads`, and by the skeleton page's theorem when the web environment is there (spec 051 FR8).
+6. **Every run of a program in the kernel** (FR10): shown by `theorem Check.Tactic.ExploreTest.fewer_than_four_heads`, and by the skeleton page's theorem when the web environment is there (spec 051 FR8).
 
 ## Design
 
@@ -47,7 +47,7 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 
 A toy register machine with binary tries for locals and heap: 0.8 ms per step with fuel recursion and instance-based arithmetic, 0.5 ms in plain style with `Nat.beq`, `Nat.div`, `Nat.mod` and `match`, 0.14 ms written on recursors. A comparison of two 23-character `String`s: 1.1 ms. A map operation over 300 `Nat` keys: binary trie 0.28 ms, `Std.TreeMap` 0.9 ms; `Std.HashMap` does not reduce.
 
-On main fa052a5, on one of three processors: `Check.Kernel` has 1,108 copies and takes 18 to 24 s and 1.9 GB; without V8's floating-point numbers on its list, it did not finish within 4.5 GB. The host of `Check.Tactic.Test.Explore` adds 31 copies, and its 90 theorems take 1.4 s. Of its 1.6 GB, 1.5 are what Lean's own library takes.
+On main fa052a5, on one of three processors: `Check.Kernel` has 1,108 copies and takes 18 to 24 s and 1.9 GB; without V8's floating-point numbers on its list, it did not finish within 4.5 GB. The host of `Check.Tactic.ExploreTest` adds 31 copies, and its 90 theorems take 1.4 s. Of its 1.6 GB, 1.5 are what Lean's own library takes.
 
 The machine of `lean/Ecma/Machine/` with the exact model, in loops of one instruction and one jump: 0.2 ms for a jump, 0.3 to 1.2 ms for the other instructions, 50 to 250 KB of kernel cache a step. A store that is never matched open makes a chain of projections that every read walks again, which is quadratic: a run in the kernel matches the configuration open every few steps.
 

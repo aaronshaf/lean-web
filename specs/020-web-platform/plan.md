@@ -9,11 +9,11 @@ M1's web environment, in two parts (spec 006 DEC-4): the algorithms of the stand
 | `spec-data/{dom,html,fetch,webidl,…}/<version>/`, `lean/Web/Gen/` | the algorithms, transcribed and generated (FR1) | notation |
 | `lean/Web/State.lean` | the state of the host: the task queues, the microtask queue, steps in parallel, the clock, what the scenario still allows, the ledger (spec 014 FR10); `State.offers`, what may happen next | check |
 | `lean/Web/Ops.lean` | the operations that the algorithms call by name, one step of the machine each | check |
-| `lean/Web/Domains.lean` | ToASCII for domains in ASCII, until spec 061 FR11 has the whole operation | check |
+| `lean/Web/Domains.lean`, `lean/Web/DomainsTest.lean` | ToASCII for domains in ASCII, until spec 061 FR11 has the whole operation, and its tests | check |
 | `lean/Web/Laws.lean` | the environment as a `Host.Host`, with `Web.hostLaws` (spec 014 FR2) | check |
 | `lean/Web/Choices.lean` | which choices are accepted (`Web.need_exact`, `Web.choices_complete`, spec 050 FR3), and what the offered ones are and do (`Web.State.timer_is_due`, `Web.fired_timer_runs`, …) | check |
-| `lean/Web/Orders.lean` | the orders of tasks by the text and by the operations, compared on small programs | check |
-| `lean/Web/Cases.lean` | unit tests of the state and of each operation, computed by the kernel | check |
+| `lean/Web/OrdersTest.lean` | the orders of tasks by the text and by the operations, compared on small programs | check |
+| `lean/Web/OpsTest.lean` | unit tests of the state and of each operation, computed by the kernel | check |
 
 ## The operations of the host
 
@@ -41,7 +41,7 @@ What the algorithms call and no standard gives steps for. A name with `#` is cal
 ## Design
 
 - **A step of a standard is never here.** Lean code in `lean/Web/` outside `Gen/` holds the state and one-step operations on it (spec 011 FR12). Where a standard gives steps, they are an algorithm of the program; that includes twelve of ECMA-262's sixteen host hooks, which HTML defines (§8.1.6), so `Web.hooks` answers none of these.
-- **Steps in parallel.** By the text they can queue their task at any moment, in the middle of another task too. Here they run only when the event loop looks for work, and the task that they queue is taken at once. One rule makes the orders the same: that task goes before everything that joined its queue after the steps had started, and the steps wait while something older is in that queue. Steps that queue several tasks queue the later ones at any time after that, in order. `Web.Orders` compares this with a small model of the text: 384 programs of tasks in two queues, 384 with timers, 548 with steps that queue several tasks, 12 with a user. Not modeled, so a run stops: steps in parallel that queue tasks on two sources, that queue none, or that start others.
+- **Steps in parallel.** By the text they can queue their task at any moment, in the middle of another task too. Here they run only when the event loop looks for work, and the task that they queue is taken at once. One rule makes the orders the same: that task goes before everything that joined its queue after the steps had started, and the steps wait while something older is in that queue. Steps that queue several tasks queue the later ones at any time after that, in order. `Web.OrdersTest` compares this with a small model of the text: 384 programs of tasks in two queues, 384 with timers, 548 with steps that queue several tasks, 12 with a user. Not modeled, so a run stops: steps in parallel that queue tasks on two sources, that queue none, or that start others.
 - **The user** acts at any time, so a user event goes before whatever waits in its queue. The parts of one event are steps in parallel one after the other, and no other event begins before the last.
 - **The clock** moves from one timer's time to the next, and may move on while a due timer has not fired: the standard lets an implementation wait longer. It stands still while a task runs. No order of tasks is lost by that, but a page that reads the time would see fewer values than in a browser, so an algorithm that gives the time to a page has to stop.
 - **Task sources.** A page has the queues of `State.sources`, and a task of another source stops the run.

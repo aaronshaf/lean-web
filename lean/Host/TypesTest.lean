@@ -9,7 +9,7 @@ Each case is a named `Bool` that a `#guard` runs, or a theorem, and cites the re
 protects.
 -/
 
-namespace Host.Cases
+namespace Host.TypesTest
 
 open Protocol
 
@@ -168,4 +168,4 @@ theorem hooks_cover_spec :
     (hookArity.map (·.1) ++ notHooks).all (fun id => open_.any (·.1.beq id)) = true := by
   decide +kernel
 
-end Host.Cases
+end Host.TypesTest

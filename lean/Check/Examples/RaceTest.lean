@@ -12,7 +12,7 @@ The processes are interchangeable, so a state and the state with the processes s
 canonical form; `sorted_canonical` is the proof that lets the search use it (spec 050 FR5).
 -/
 
-namespace Check.Examples.Race
+namespace Check.Examples.RaceTest
 
 /-- What a process will do next. -/
 inductive Proc where
@@ -146,4 +146,4 @@ theorem atomic_is_safe : ∀ s, (race true).Reachable ⟨0, .reads, .reads⟩ s 
     (race true).bad s = false ∧ ∀ ch ∈ (race true).choices s, ∃ t, (race true).next s ch = .state t := by
   model_check (sorted_canonical true) 100
 
-end Check.Examples.Race
+end Check.Examples.RaceTest

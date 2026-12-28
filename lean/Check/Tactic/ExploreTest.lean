@@ -8,7 +8,7 @@ import Check.Tactic.Explore
 that has one choice (spec 050 FR10). A piece of a run is five steps here, so that there are several between two choices.
 -/
 
-namespace Check.Tactic.Test.Explore
+namespace Check.Tactic.ExploreTest
 
 open Ecma Ecma.Notation EcmaEngine Check.Pieces
 
@@ -82,7 +82,7 @@ def used : List AlgId := Check.Explore.called (tosses 4) program
 literal_program Literal := lower standard parser for used
 
 set_option explore.size 5 in
-explore_runs Four := tosses 4 on program as Literal with Check.Tactic.Test.Explore in 2 parts
+explore_runs Four := tosses 4 on program as Literal with Check.Tactic.ExploreTest in 2 parts
 
 check_runs 1 of Four
 check_runs 2 of Four
@@ -97,6 +97,6 @@ theorem fewer_than_four_heads : (tosses 4).Passes program := by
 
 /-- error: a run breaks the property -/
 #guard_msgs in
-explore_runs Three := tosses 3 on program as Literal with Check.Tactic.Test.Explore in 2 parts
+explore_runs Three := tosses 3 on program as Literal with Check.Tactic.ExploreTest in 2 parts
 
-end Check.Tactic.Test.Explore
+end Check.Tactic.ExploreTest

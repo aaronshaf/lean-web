@@ -1,12 +1,12 @@
-import Check.Examples.Jugs
+import Check.Examples.JugsTest
 
 /-!
 # The search against brute force, and its other results
 -/
 
-namespace Check.Examples.Search
+namespace Check.Examples.SearchTest
 
-open Jugs
+open JugsTest
 
 /-- Every state reached by exactly `n` choices, one entry per run. -/
 def runsOf (sys : System) : Nat → sys.State → List sys.State
@@ -70,4 +70,4 @@ def coverage_report : Bool :=
   | _ => false
 #guard coverage_report
 
-end Check.Examples.Search
+end Check.Examples.SearchTest

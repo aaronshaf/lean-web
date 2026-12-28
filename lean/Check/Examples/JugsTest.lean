@@ -9,7 +9,7 @@ big one? The classic first example of a model checker, with known answers: 16 di
 the shortest way takes 6 moves.
 -/
 
-namespace Check.Examples.Jugs
+namespace Check.Examples.JugsTest
 
 inductive Move where
   | fillSmall | fillBig | emptySmall | emptyBig | smallToBig | bigToSmall
@@ -63,4 +63,4 @@ theorem never_six : ∀ s, (jugs 6).Reachable ⟨0, 0⟩ s → (jugs 6).bad s = 
     ∀ ch ∈ (jugs 6).choices s, ∃ t, (jugs 6).next s ch = .state t := by
   model_check (System.Canonical.id (jugs 6)) 100
 
-end Check.Examples.Jugs
+end Check.Examples.JugsTest

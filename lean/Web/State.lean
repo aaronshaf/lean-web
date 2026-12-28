@@ -12,7 +12,7 @@ standards' own, generated from their text; they call the operations of `Web.Ops`
 The standards let steps run in parallel that end by queuing a task: the wait of a timer, a request. By the text the task can be
 queued at any moment, in the middle of another task too. Here such steps run when the event loop looks for work, and the task
 that they queue is taken at once. One rule makes the orders of tasks the same: the task goes before everything that joined its
-queue after the steps had started, and the steps have to wait while something older is in that queue. `Web.Orders` compares this
+queue after the steps had started, and the steps have to wait while something older is in that queue. `Web.OrdersTest` compares this
 with the text, on every small program.
 
 The state is first-order data (spec 011 FR13), and everything here reduces in the kernel (spec 011 FR14).

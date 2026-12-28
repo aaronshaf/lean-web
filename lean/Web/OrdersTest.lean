@@ -9,7 +9,7 @@ with a rule for where their task goes. Here is the text's reading as a small mod
 program with a few tasks, the operations of the host run them in the orders of the text, and in no other (spec 020 FR5–FR7).
 -/
 
-namespace Web.Orders
+namespace Web.OrdersTest
 
 open Ecma Host
 
@@ -237,4 +237,4 @@ def withAUser : List Program := programs { acts := #[[], [], [], []], user := [[
 def orders_with_a_user_are_the_texts : Bool := withAUser.length = 12 && (differences withAUser).isEmpty
 #guard orders_with_a_user_are_the_texts
 
-end Web.Orders
+end Web.OrdersTest

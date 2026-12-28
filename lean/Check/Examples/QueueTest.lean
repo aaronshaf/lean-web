@@ -9,7 +9,7 @@ at most `n` values, so a queue of capacity `n` has `1 + 7 + … + 7 ^ n` of them
 137,257 for 6 and 960,800 for 7, the counts spec 041 FR11 records for the same example.
 -/
 
-namespace Check.Examples.Queue
+namespace Check.Examples.QueueTest
 
 /-- `none` takes the oldest value, `some v` pushes `v`. -/
 abbrev Op := Option Nat
@@ -46,4 +46,4 @@ theorem never_over_capacity : ∀ q, (queue 3).Reachable [] q → (queue 3).bad 
     ∀ ch ∈ (queue 3).choices q, ∃ t, (queue 3).next q ch = .state t := by
   model_check (System.Canonical.id (queue 3)) 100
 
-end Check.Examples.Queue
+end Check.Examples.QueueTest

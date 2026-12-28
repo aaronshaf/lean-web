@@ -8,7 +8,7 @@ checked already when the command is done. What is tested here is that the copy c
 have what the kernel is slow with (spec 050 FR10, spec 011 FR14).
 -/
 
-namespace Check.Tactic.Test.KernelCopy
+namespace Check.Tactic.KernelCopyTest
 
 open Lean Meta
 
@@ -108,4 +108,4 @@ def copy_leaves_what_it_is_told : MetaM Unit := do
 
 run_meta copy_leaves_what_it_is_told
 
-end Check.Tactic.Test.KernelCopy
+end Check.Tactic.KernelCopyTest

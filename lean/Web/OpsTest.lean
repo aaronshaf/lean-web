@@ -9,7 +9,7 @@ What may happen in a state (spec 020 FR5–FR9), what each choice does to it, an
 states small enough to read. The kernel computes every one of them.
 -/
 
-namespace Web.Cases
+namespace Web.OpsTest
 
 open Ecma Host State
 
@@ -393,4 +393,4 @@ theorem garbage_between_tasks :
 theorem characters_of_surrogates :
     characters [0x61, 0xD83D, 0xDE00, 0xD83D, 0x62, 0xDE00] = ['a', '😀', '\uFFFD', 'b', '\uFFFD'] := by decide +kernel
 
-end Web.Cases
+end Web.OpsTest
