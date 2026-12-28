@@ -1,0 +1,28 @@
+# Working on slean-typescript
+
+These rules apply to every contributor, human or agent. The specs in [specs/](specs/README.md) are the source of truth: this file summarizes them (mostly spec 002), and where the two differ, the specs win.
+
+**Status: plan only.** Nothing is implemented. Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones and lanes), then the specs your lane owns.
+
+## Rule #1 — Correctness above all
+
+1. **The semantics must answer what the reference answers**: ECMA-262 with the pinned profile, the pinned WHATWG standards, the pinned Node release. An intended difference needs vjeux's approval and an entry in [DIFFERENCES.md](DIFFERENCES.md) in the same commit (spec 002 FR1).
+2. **One semantics.** L0 defines what programs mean. Any faster way to run it (L1–L4) runs only with its simulation theorem, and there is no fallback between a proved path and an unproved one (spec 001 FR1).
+3. **Every speed-up lands with its proof**, named in the commit message. What cannot be proved stays out (spec 002 FR3).
+4. **Proof hygiene.** Only `propext`, `Quot.sound` and `Classical.choice`. No `sorry`, no `native_decide`, no `axiom`, no `partial` or `unsafe` under a theorem. Assumptions are named hypotheses (spec 005).
+5. **Zero wrong answers.** A conformance `fail` or `crash` outside the expectations file blocks; timeouts are counted apart (spec 004 FR4).
+6. **Nothing silently dropped.** A skipped test, action or bound is reported and never counted as a pass (spec 002 FR13).
+
+## How to work
+
+- **Specs first.** Read the spec and its `plan.md` before coding. No spec, or a wrong one: ask vjeux in one line before widening scope. Decisions go into specs with their date and vjeux's words.
+- **Your lane owns its directories** (spec 006). Touch another lane's only for a small interface fix, named as such.
+- **Lean for the semantics and proofs, Rust for tools,** through `cargo xtask`. No shell or Python scripts (spec 002 FR2).
+- **Tests cite what they protect**: `/-- spec 012 FR4: ... -/` in Lean, `/// spec 040 FR3: ...` in Rust. A requirement without a test is not done.
+- **Every bug is a sweep.** A fix carries a `Sweep:` line (siblings audited, siblings fixed) and a test that fails without it (spec 002 FR7).
+- **Small commits, one concern each,** rebased on `main`, naming the requirements they touch. `cargo xtask pre-push` before pushing; landing checks take under five minutes (spec 002 FR10, FR15).
+- **Read by someone else** before landing; the commit says who read it, what ran on exactly that commit and what did not (spec 002 FR11).
+- **Claims need numbers** from the tools: suite counts, theorems, benchmark rows (spec 002 FR12, spec 006 FR8).
+- **No contact outside** (issues, pull requests, comments on other projects) without vjeux's approval of that item (spec 002 FR8).
+- **Nothing internal** in the repository: no secrets, hostnames, internal links or personal paths (spec 002 FR9).
+- **Written from the standards.** Do not copy or port code from projects whose licenses do not allow it; cite designs and results instead (spec 001 DEC-6).

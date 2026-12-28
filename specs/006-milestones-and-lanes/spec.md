@@ -1,0 +1,106 @@
+**ID**: `006-milestones-and-lanes` · **Created**: 2026-12-28 · **Status**: Draft · **Decider**: vjeux · **Owner**: coordinator · **Builds on**: spec 001–005
+
+# Milestones and lanes
+
+> The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are to be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they appear in capitals.
+
+## Intent
+
+How the work is ordered and split so that many agents can build it in parallel without stepping on each other: milestones with exit criteria that can be checked, lanes that each own a part of the repository and a set of specs, and the protocol a lane follows from its first task to a spec becoming Active.
+
+## Terms
+
+- **Lane**: a unit of ownership: one to three agents that own a set of directories and specs (FR2). A lane is active or dormant.
+- **Coordinator**: the lane that owns specs 001–006, the landing queue, the cycle and releases.
+- **Exit criterion**: a check a milestone ends with; every one names a command or a theorem.
+
+## Milestones
+
+Milestones follow spec 001 FR10's order. Each ends when all its exit criteria hold on `main`.
+
+- **M0 — The plan.** This repository with the specs. Exit: vjeux has read the specs and accepted, changed or rejected each *(proposed)* decision.
+- **M1 — Walking skeleton, end to end, tiny.** Every layer that M7 needs exists in miniature, so interfaces are real before they are big.
+  - `cargo xtask` with `spec-check`, `deps`, `public-check`, `fetch`, `gen --check`, `axioms`, `replay`, `pre-push`, `full-check --landing` (spec 003, 004).
+  - The notation and its round trip for a first slice of ECMA-262: the algorithms behind expressions, statements, functions, ordinary objects, Promise and jobs (spec 010); the machine and the exact model (spec 011, 012); a parser for that slice (spec 015); the minimal test host and `$262` (spec 014).
+  - test262 slices running with expectations: `language/expressions/addition`, `language/statements/if`, `language/statements/function`, `built-ins/Promise/prototype/then` (spec 004).
+  - A web environment in miniature: `Document`, `Element`, `Text`, `appendChild`, `addEventListener`, `dispatchEvent`, `setTimeout`, `queueMicrotask`, `fetch` as an effect with a chosen response, causes (spec 014, 020).
+  - The checker in miniature: breadth-first over choices, traces, certificates (spec 050).
+  - The north star in miniature: a vanilla JavaScript page whose click handler updates the DOM; the theorem that the click causes no request is proved (spec 051 FR8); a variant whose handler fetches gets a trace from the checker.
+  - Exit: `xtask full-check --landing` green in under five minutes; `theorem Skeleton.click_sends_nothing` checked; the variant's trace replays on L0.
+- **M2 — ECMA-262 at L0.** The whole pinned ECMA-262 transcribed, round-tripping, compiled to the machine (spec 010, 011, 012, 013, 015). Exit: test262 with every directory run except the skip list, zero `fail`, zero `crash`, timeouts listed; `xtask differential node` running for a fixed budget in the cycle with no open disagreement older than a week.
+- **M3 — Web platform, phase 1.** Spec 020's phase 1 scope. Exit: the WPT directories of spec 020 FR11 green against their expectations; `xtask differential chromium` and `firefox` running in the cycle; React's production build (spec 053 FR1) loads, renders a component tree, and handles a click on L0, its observations equal to Chromium's.
+- **M4 — Node, phase 1.** Spec 021's phase 1 scope. Exit: the Node test slices of spec 021 FR11 green against their expectations; `xtask differential node` covering module graphs, timers and file system programs.
+- **M5 — Front end and user surface.** Spec 040 and 041. Exit: type stripping equal to TypeScript's emit on its baselines (spec 040 FR3); a TypeScript React app with a scenario model checked end to end with a source-mapped trace; the race examples of spec 041 FR11 give the expected traces and counts.
+- **M6 — Speed: L1 and L2.** Spec 030 and 031. Exit: `theorem Compiled.agree` and `theorem Closure.sound` checked; test262 and the WPT slices give identical results on L0 and on L1+L2 (spec 004 FR8); `xtask bench` shows the speed-up on its scenarios.
+- **M7 — Proofs on real code.** Spec 051, 052, 053 phase 1. Exit: the effect analysis with its soundness theorem; React facts stated as hypotheses; the north-star theorem for a real React component (spec 053 FR6) checked, with its assumptions listed by `xtask assumptions`.
+- **M8 — L3, L4 and shrinking trust.** Spec 032, 033, 053 phase 2–3. Exit: `theorem Fast.refines` checked and the suites identical on the fastest stack; the React model used by checks with counterexamples replayed on real React; each React fact either proved against React's code or still listed, with the count going down release by release.
+
+## Lanes
+
+Each lane owns directories and specs; others touch them only for small interface fixes named as such in the commit.
+
+- **coordinator**: specs 001–006, `AGENTS.md`, `DIFFERENCES.md`, the landing queue, the cycle, releases. Active from M0.
+- **tooling**: `xtask/`, `external.toml`, the scoreboard (spec 003; spec 004 FR10, FR14). Active from M1.
+- **notation**: `crates/notation/`, the notation itself, round trip and generation (spec 010 FR1–FR5). Active from M1.
+- **ecma-language**: transcription of ECMA-262's language clauses (types, abstract operations, executable code and execution contexts, syntax-directed operations, statements, expressions, functions, classes, scripts and modules) in `spec-data/ecma262/` (spec 010 FR2). Active from M1.
+- **ecma-builtins**: transcription of the built-in clauses (spec 013). Active from M2, one to three agents split by clause groups (spec 013 FR2).
+- **machine**: `lean/Ecma/` outside `Gen/`: the machine, lowering, the abstract model and its laws (spec 011). Active from M1.
+- **numerics**: `lean/EcmaEngine/` numbers, strings, BigInt, Unicode data, profiles (spec 012). Active from M1.
+- **parser**: `lean/EcmaParse/` (spec 015). Active from M1.
+- **host**: `lean/Host/` (spec 014). Active from M1.
+- **conformance**: `crates/conformance/`, expectations files (spec 004 FR1–FR5, FR8). Active from M1.
+- **differential**: `crates/differential/` (spec 004 FR6, FR7, FR13). Active from M2.
+- **web-dom**: DOM, WebIDL bindings, HTML elements (spec 020 FR2–FR4). Active from M1 (miniature), fully from M3.
+- **web-loop**: the HTML event loop, timers, messaging, user input, rendering opportunities (spec 020 FR5–FR7). Active from M1 (miniature), fully from M3.
+- **web-net**: Fetch, URL, Encoding, storage, resource loading, navigation (spec 020 FR8–FR10). Active from M3.
+- **node-modules**: module resolution and loading, CommonJS and ES modules (spec 021 FR2–FR4). Active from M4.
+- **node-runtime**: the Node event loop, process, timers, events, Buffer, fs, net, http, crypto (spec 021 FR5–FR10). Active from M4.
+- **front-end**: `crates/front/` (spec 040). Active from M5 (a stub that passes JavaScript through from M1).
+- **surface**: the property API, harnesses, reports (spec 041, `crates/report/`). Active from M5 (miniature from M1).
+- **checker**: `lean/Check/` (spec 050). Active from M1 (miniature), fully from M5.
+- **compiled**: `lean/Compiled/`, `lean/Closure/` (spec 030, 031). Active from M6.
+- **fast**: `lean/Fast/` (spec 032). Active from M8.
+- **logic**: `lean/Logic/` (spec 051). Active from M1 (miniature), fully from M7.
+- **effects**: `lean/Effects/` (spec 052). Active from M7.
+- **react**: `lean/Models/`, `lean/React/` (spec 033, 053). Active from M3 (running React), fully from M7.
+
+## Requirements
+
+- **FR1 — Milestones in order.** *(review)* A lane MUST NOT start work that belongs to a later milestone than the next one, unless the coordinator records why in this spec. Exit criteria MUST be checked on `main` by the command or theorem they name before a milestone is called done.
+- **FR2 — Ownership.** *(review)* Every directory MUST belong to exactly one lane, as listed above. A change to another lane's directory MUST be a small interface fix and say so in its commit message.
+- **FR3 — A lane starts with a plan.** Before its first code, a lane MUST write `specs/<NNN-slug>/plan.md` for each spec it owns: the tasks in order, each naming the requirements it serves and the test that will show it; the interfaces it needs from other lanes; what it will not do yet.
+- **FR4 — Agent count.** *(review)* The number of agents at work at once MUST stay within the cap vjeux sets (OQ1); a lane goes dormant before another starts when the cap is reached. Helpers count.
+- **FR5 — Interfaces are specs.** *(review)* The types and theorem statements one lane gives another (the model's laws, the host interface, the choice and effect types, the layers' theorems, the input format, the observation type) MUST be written in the owning spec before either side codes against them. Changing one is a spec change: vjeux decides.
+- **FR6 — Definition of done for a task.** A task is done when its tests cite the requirements it serves, the landing check is green, another agent has read it (spec 002 FR11), and the spec's Verification cells it covers name real tests instead of `TODO`.
+- **FR7 — A spec becomes Active.** When every requirement of a spec has a resolving Verification entry, its lane asks vjeux to mark it Active. `cargo xtask spec-check` then holds it there.
+- **FR8 — Progress is numbers.** *(review)* Lanes report progress as numbers the tools print: suite counts by status (spec 004 FR14), requirements with resolving entries (spec 003 FR6), theorems checked and assumptions left (spec 005 FR4), benchmark rows (spec 004 FR12). Status reports without them are not progress.
+- **FR9 — Blocked means said.** *(review)* A lane that waits on another names the requirement it waits for in its `plan.md` and tells the coordinator; it does not build a local substitute (spec 002 FR5).
+
+## Verification plan
+
+| Req | Verification | Level |
+|---|---|---|
+| FR1 | `review: milestone exit criteria checked by their commands` | review |
+| FR2 | `TODO xtask owners --check` (every directory listed in `OWNERS.toml`, generated from this spec) | integration |
+| FR3 | `TODO xtask spec-check` (a lane's spec has `plan.md` once code cites it) | integration |
+| FR4 | `review` | review |
+| FR5 | `review: interface types and theorem statements appear in the owning spec` | review |
+| FR6 | `review` | review |
+| FR7 | `TODO xtask spec-check` | integration |
+| FR8 | `review` | review |
+| FR9 | `review` | review |
+
+## Decision log
+
+### DEC-1 — A walking skeleton first *(proposed)*
+
+M1 builds every layer the north-star example needs in miniature before any layer is built in full, so the interfaces between lanes (model laws, host interface, choices, effects, checker, theorem shapes) are exercised end to end early, when they are cheap to change. Building L0 completely first was rejected: the interfaces would be designed without their users. Proposed Dec 28 2026.
+
+### DEC-2 — Speed after proofs on L0 *(proposed)*
+
+Proofs (M7) are first developed against L0 and L1 rather than waiting for L3 and L4, because the simulation theorems make them carry over. Speed work starts at M6 with L1 and L2, the largest expected gains. Proposed Dec 28 2026.
+
+## Open questions
+
+- **OQ1 — The cap.** How many agents at once, and is the cap shared with other projects?
+- **OQ2 — Coordinator.** One coordinator for slean and slean-typescript, or one each?

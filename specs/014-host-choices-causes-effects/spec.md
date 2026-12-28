@@ -1,0 +1,94 @@
+**ID**: `014-host-choices-causes-effects` · **Created**: 2026-12-28 · **Status**: Draft · **Decider**: vjeux · **Owner**: host · **Builds on**: spec 001, spec 011
+
+# Host interface, choices, causes and effects
+
+> The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are to be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they appear in capitals.
+
+## Intent
+
+The seam between JavaScript and the world. ECMA-262 leaves some operations to its host (`HostEnqueuePromiseJob`, `HostLoadImportedModule`, …); the web platform and Node are hosts. This spec defines that interface once for every environment, plus the three things every environment shares: **choices** (everything the program does not decide), **effects** (everything the program does to the world) and **causes** (why a piece of code is running). A property like "no request because of this click" (spec 041, 051) is stated in these terms.
+
+## The shape in Lean
+
+```lean
+namespace Host
+
+/-- Why code is running: the event or task at the root, and the chain of tasks, jobs and
+    callbacks that led from it to the current one. -/
+structure Cause where
+  id     : CauseId
+  origin : Origin                 -- .load, .userEvent ev, .timer id, .response req,
+                                  -- .message port, .moduleEvaluation, .nodeIo op, …
+  parent : Option CauseId
+
+/-- Something the run does to the world. -/
+inductive Effect where
+  | request (kind : RequestKind) (method : String) (url : String)  -- fetch, XHR, WebSocket,
+                                                                   -- beacon, resource load, …
+  | navigation (url : String)
+  | storageWrite (area : StorageArea) (key : String)
+  | console (level : Level) (text : String)
+  | write (stream : Stream) (bytes : ByteArray)                    -- stdout, stderr, files
+  | fsChange (op : FsOp) (path : String)
+  | processExit (code : Int)
+  | other (name : String) (detail : String)
+
+structure EffectEntry where
+  effect : Effect
+  cause  : CauseId
+  step   : Nat
+
+/-- Everything a run takes from outside. -/
+inductive Choice where
+  | nextTask    (queueIndex : Nat)            -- which runnable task goes next, within the rules
+  | timerFires  (timerId : Nat)
+  | response    (requestId : Nat) (r : ResponseSpec)  -- status, headers, body, or a network error
+  | userEvent   (ev : UserEvent)              -- click, input, key, focus …, from the harness's set
+  | now         (ms : Binary64)               -- Date.now, performance.now; monotonic where required
+  | random      (bits : UInt64)               -- Math.random, crypto.getRandomValues
+  | collect     (objs : List ObjId)           -- garbage collection, for WeakRef and FinalizationRegistry
+  | openPoint   (point : OpenPointId) (answer : Nat)  -- spec 012 FR8
+  | interleave  (agent : Nat)                 -- multiple agents
+  | io          (op : Nat) (result : IoResult) -- file and socket results in Node
+
+structure Host (M : Model) where
+  State      : Type
+  hooks      : Hooks M State                 -- FR1
+  laws       : HostLaws hooks                -- FR2
+```
+
+## Requirements
+
+- **FR1 — The hooks.** `Host.Hooks` MUST provide every host-defined operation of the pinned ECMA-262, with the signature the spec gives it: `HostEnqueuePromiseJob`, `HostEnqueueGenericJob`, `HostEnqueueTimeoutJob`, `HostMakeJobCallback`, `HostCallJobCallback`, `HostPromiseRejectionTracker`, `HostLoadImportedModule`, `HostGetImportMetaProperties`, `HostFinalizeImportMeta`, `HostGetSupportedImportAttributes`, `HostEnsureCanCompileStrings`, `HostHasSourceTextAvailable`, `HostEnqueueFinalizationRegistryCleanupJob`, `HostGrowSharedArrayBuffer`, `HostResizeArrayBuffer`, `InitializeHostDefinedRealm`'s host steps, the agent and agent cluster operations, and the host-defined global object and `this` value.
+- **FR2 — Host laws.** The requirements ECMA-262 places on hosts (for example: jobs enqueued by `HostEnqueuePromiseJob` run in FIFO order relative to each other; a job runs only when the execution context stack is empty; `HostLoadImportedModule` eventually calls `FinishLoadingImportedModule` exactly once per request with the same result for the same specifier and referrer) MUST be stated as `Host.Laws`, each quoting its sentence, and every environment MUST prove them (`theorem Web.hostLaws`, `theorem Node.hostLaws`, `theorem TestHost.hostLaws`).
+- **FR3 — Choices.** Every point where a run's next step does not follow from the configuration MUST draw a `Choice` from the run's choice stream, through one function (`Host.choose`) that checks the choice is allowed in the current configuration (a timer can fire only if it is pending and its delay has passed on the chosen clock; a response must answer an open request; a user event must be in the harness's set). An invalid choice ends the run with `invalidChoice`; the checker only generates valid ones (spec 050 FR3).
+- **FR4 — Causes.** Every task, job, timer, callback and event listener invocation MUST carry a `Cause`: a new one when the harness injects an event, a load or a response; otherwise the cause of the code that created it (a promise job takes the cause of the code that resolved the promise and the cause of the code that registered the reaction, both recorded; FR6). The current cause is part of the configuration.
+- **FR5 — Effects.** Every operation of an environment that acts on the world outside the program MUST append an `EffectEntry` with the current cause and step, and MUST do so in the environment's algorithm at the point its standard says the effect happens (for `fetch`, when the request is started per the Fetch standard; for `img.src`, when the image's update-the-image-data steps start a fetch). An environment MUST NOT have a way to reach the outside that does not log an effect (spec 052 relies on it).
+- **FR6 — Cause chains for joins.** Where code runs because of two things (a promise reaction: who resolved it, who registered the reaction; a React effect: the render and the state update), the cause MUST record every contributor, and "caused by X" MUST mean "X is an ancestor through any contributor". `Host.causedBy : CauseId → CauseId → Prop` is defined once, here.
+- **FR7 — Replay.** A run MUST be replayable from its starting configuration and its choice stream alone (spec 001 FR2), and the runner MUST be able to print and read choice streams (`*.choices` files), which are the traces of spec 050.
+- **FR8 — The observation type.** `Host.Observation` (spec 001 FR3) MUST be defined here: effects log, outputs, final environment state through the environment's serializer, uncaught errors, unhandled rejections reported through `HostPromiseRejectionTracker`, exit status.
+- **FR9 — The minimal test host.** `TestHost` MUST implement the hooks for test262: a global object with `print`, the `$262` API (`createRealm`, `evalScript`, `detachArrayBuffer`, `gc`, `global`, `agent` with `start`, `broadcast`, `getReport`, `sleep`, `monotonicNow`), FIFO job queue, and module loading from the test's directory.
+
+## Verification plan
+
+| Req | Verification | Level |
+|---|---|---|
+| FR1 | `TODO hooks_cover_spec` (every host-defined operation of the transcription has a field) | unit |
+| FR2 | `TODO theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `TODO theorem TestHost.hostLaws` | proof |
+| FR3 | `TODO invalid_choice_ends_run`; `TODO theorem Host.choose_valid` | unit, proof |
+| FR4 | `TODO cause_of_promise_job`, `TODO cause_of_timer`, `TODO cause_of_listener` | unit |
+| FR5 | `TODO effect_has_cause`; `TODO xtask effects --audit` (every environment function that reaches outside logs an effect; spec 052 FR2) | unit, integration |
+| FR6 | `TODO theorem Host.causedBy_trans`; `TODO cause_of_react_effect` (spec 053) | proof, unit |
+| FR7 | `TODO xtask replay-determinism` | integration |
+| FR8 | `TODO observation_serializer_roundtrip` | unit |
+| FR9 | `suite test262` | conformance |
+
+## Decision log
+
+### DEC-1 — Causes are part of the semantics *(proposed)*
+
+Engines do not track causes; the semantics does, because the properties users care about ("because of this click") are about causes, and recording them in the model costs nothing at runtime in a real engine. The alternative, comparing a run with the click and a run without it (a property over two runs), is harder to state, check and prove, and is kept for later as an extra property shape (spec 051 OQ1). Proposed Dec 28 2026.
+
+### DEC-2 — One choice type for every environment *(proposed)*
+
+A single `Choice` type keeps the checker, replay and trace printing environment-independent. Proposed Dec 28 2026.

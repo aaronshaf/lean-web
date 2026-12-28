@@ -1,0 +1,64 @@
+**ID**: `012-numbers-strings-and-implementation-choices` · **Created**: 2026-12-28 · **Status**: Draft · **Decider**: vjeux · **Owner**: numerics · **Builds on**: spec 011
+
+# Numbers, strings and implementation choices
+
+> The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are to be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they appear in capitals.
+
+## Intent
+
+The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values, Strings as UTF-16 code units, BigInts as integers, and the places where ECMA-262 lets implementations choose, made explicit as **profiles** or **choices**. This is where proofs about JavaScript usually go wrong (`NaN`, `-0`, `2 ** 53 + 1`, `"😀".length`), so it is exact first and fast later (spec 032).
+
+## Terms
+
+- **Exact binary64**: a Lean definition of IEEE 754 binary64 values (sign, exponent, significand; `NaN`, `±Infinity`, `±0`) and their operations, computed by the kernel without hardware floating point.
+- **Implementation-defined**, **implementation-approximated**, **host-defined**: the spec's terms for behavior it leaves open (§4.2).
+- **Profile**: a fixed set of answers for those open points, matching one engine family: `v8` (Node, Chromium) and `spidermonkey` (Firefox).
+- **Open point**: a place where the profile does not fix the answer and the run takes a choice instead (spec 014 FR3), so a check can cover every allowed behavior.
+
+## Requirements
+
+- **FR1 — Exact binary64.** Numbers MUST be modeled as exact binary64 values in Lean (`EcmaEngine.Binary64`), with every operation of §6.1.6.1 (`Number::add`, `multiply`, `divide`, `remainder`, `exponentiate`, the shifts and bitwise operations through `ToInt32`/`ToUint32`, `lessThan`, `equal`, `sameValue`, `sameValueZero`, `toString`) defined by its spec algorithm over exact real arithmetic and correct rounding (round to nearest, ties to even; overflow to an infinity). `-0` and `NaN` MUST be distinct values where the spec distinguishes them.
+- **FR2 — Proved laws.** The binary64 laws of spec 011 FR3 MUST be proved for the exact model: rounding is correct (the result is the double nearest the exact value, ties to even), operations agree with IEEE 754 for every input class (finite, zero signs, infinities, NaN).
+- **FR3 — Hardware only in compiled code, only where checked.** Compiled runs MAY replace exact operations with hardware instructions through `@[implemented_by]` only for operations listed in `docs/compiled-overrides.md` (spec 005 FR5), each checked against the exact definition: exhaustively for float32 where applicable (`Math.fround`), and on a fixed corpus of edge cases plus random inputs for binary64.
+- **FR4 — Number to string and back.** `Number::toString` (radix 10 and other radixes), `ToNumber` on strings (`StringToNumber`, `parseFloat`, `parseInt`, numeric literals) MUST follow the spec exactly; where `Number::toString` allows several digit strings, the profile MUST choose (`v8`: the shortest, nearest to the exact value).
+- **FR5 — Strings are UTF-16.** Strings MUST be sequences of 16-bit code units; lone surrogates MUST be representable. String operations MUST follow the spec on code units and code points (`String.prototype.at`, `codePointAt`, `isWellFormed`, `toWellFormed`, iteration by code points).
+- **FR6 — Unicode data is pinned.** Case mapping, normalization (`String.prototype.normalize`), identifier characters (`ID_Start`, `ID_Continue`), white space and line terminators, and RegExp property escapes MUST use the Unicode Character Database version the pinned spec requires, fetched by `cargo xtask fetch` and compiled to Lean tables by `cargo xtask gen`.
+- **FR7 — BigInt.** BigInts MUST be Lean integers with the operations of §6.1.6.2, including `BigInt::toString`, `asIntN`, `asUintN` and the conversions between BigInt and Number.
+- **FR8 — Profiles.** Every implementation-defined or implementation-approximated point MUST be listed in `docs/open-points.md` with: the clause, what the spec allows, the `v8` answer, the `spidermonkey` answer, and whether the default run fixes it (profile) or takes a choice (open point). The list MUST include at least:
+  - `Number::toString` digit choice when several are allowed (FR4);
+  - `Math` functions (`sin`, `cos`, `exp`, `log`, `pow` corner cases, `hypot` …): implementation-approximated; the `v8` profile follows V8's algorithms (fdlibm ports), proofs treat results as values with the stated laws only;
+  - NaN bit patterns written to typed arrays (`SetValueInBuffer` with NaN);
+  - `Array.prototype.sort` order with an inconsistent comparator, and its sort algorithm's call sequence where observable;
+  - `Date`: the local time zone and its rules (time zone database pinned), `Date.parse` on non-ISO strings, `Date.prototype.toString` formats;
+  - `Function.prototype.toString` for built-in and bound functions;
+  - error messages and `Error.prototype.stack` (not part of the spec; profiles MAY pin V8's message text for comparisons, spec 004 FR7);
+  - `String.prototype.localeCompare`, `toLocaleString` and friends without ECMA-402;
+  - call stack depth before `RangeError` (spec 011 FR8);
+  - `Math.random` and `Date.now`: always open points (choices), never fixed by a profile.
+- **FR9 — Annex B in the web profile.** Annex B (additional features for web browsers) MUST be on in the web profile and the Node profile, as engines do, and off in a `strict-spec` profile used by tests that check the core alone.
+- **FR10 — Differential corpus for numbers.** `cargo xtask differential node --numbers` MUST compare, on random and edge-case inputs: arithmetic, `toString` in every radix, `toFixed`, `toPrecision`, `toExponential`, `parseFloat`, `Number()` on strings, `Math` functions in the `v8` profile, typed array conversions, and `Date` conversions in a fixed time zone.
+
+## Verification plan
+
+| Req | Verification | Level |
+|---|---|---|
+| FR1 | `suite test262/built-ins/Number`, `suite test262/language/expressions` (arithmetic); `TODO binary64_edge_cases` | conformance, unit |
+| FR2 | `TODO theorem Binary64.round_correct`, `TODO theorem EcmaEngine.laws` | proof |
+| FR3 | `TODO xtask overrides --check` | integration |
+| FR4 | `suite test262/built-ins/Number/prototype/toString`, `suite test262/built-ins/parseFloat`; `TODO xtask differential node --numbers` | conformance, differential |
+| FR5 | `suite test262/built-ins/String` | conformance |
+| FR6 | `TODO xtask gen --check` (UCD version equals the pinned spec's); `suite test262/built-ins/RegExp/property-escapes` | integration, conformance |
+| FR7 | `suite test262/built-ins/BigInt` | conformance |
+| FR8 | `review: docs/open-points.md against the spec's uses of "implementation-defined", "implementation-approximated" and "host-defined"`; `TODO xtask open-points --check` (every use in the transcription has an entry) | review, integration |
+| FR9 | `suite test262/annexB` (web profile) | conformance |
+| FR10 | `TODO xtask differential node --numbers` | differential |
+
+## Decision log
+
+### DEC-1 — Exact first, hardware second *(proposed)*
+
+The kernel can only reason about definitions it can unfold, so the reference Numbers are exact Lean definitions. Lean's built-in `Float` is opaque to the kernel and was rejected for L0. Hardware enters only compiled runs, behind checked overrides (FR3). FloatLib (a verified floating point library for Lean) is a candidate to build on for the exact model, subject to its license and dependencies (spec 003 FR4). Proposed Dec 28 2026.
+
+### DEC-2 — Open points as choices *(proposed)*
+
+Where the spec allows several behaviors and a program's correctness could depend on which one, a check can explore them all, so open points are choices by default in model checking and fixed by the profile in differential tests. Proposed Dec 28 2026.
