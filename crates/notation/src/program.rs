@@ -425,7 +425,10 @@ fn clause_code(
                 }
             }
             Item::Extension(..) => bail!("productions that extend others, outside an annex"),
-            Item::Rules(name) => operation = Some(name.clone()),
+            Item::Rules(name, facts) => {
+                ensure!(facts.is_empty(), "rules that are for others, outside an annex");
+                operation = Some(name.clone());
+            }
             Item::Algorithm(header, lines) => {
                 let at = || format!("in {}", header.name);
                 match header.kind {

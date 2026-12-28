@@ -11,7 +11,7 @@ use crate::edition::Transcribed;
 use crate::file::{Header, Item, Kind};
 use crate::grammar::{self, Production, Symbol};
 use crate::parse;
-use crate::term::Term;
+use crate::term::{Line, Term};
 
 /// The standard with its annex.
 pub struct Merged {
@@ -60,9 +60,199 @@ pub fn merge(main: &[&Transcribed], annex: &[&Transcribed]) -> Result<Merged> {
         clause.items = items;
     }
     redefine(&mut main, &mut annex)?;
+    rules_like_others(&main, &mut annex)?;
+    interpret(&mut main, &mut annex)?;
     override_rules(&mut main, &annex, &changed)?;
     main.extend(annex);
     Ok(Merged { parts: main, as_blocks })
+}
+
+/// The rules of the main text that the annex has for its own alternatives too: “The rule for _A_ is the
+/// same as for _B_ but with |Y| substituted for |X|.”
+fn rules_like_others(main: &[Transcribed], annex: &mut [Transcribed]) -> Result<()> {
+    for clause in annex.iter_mut().flat_map(|part| &mut part.clauses) {
+        let mut items = Vec::new();
+        for item in std::mem::take(&mut clause.items) {
+            let Item::Rules(operation, facts) = item else {
+                items.push(item);
+                continue;
+            };
+            items.push(Item::Rules(operation.clone(), vec![]));
+            for fact in facts {
+                let more = like(main, &operation, &fact);
+                items.extend(more.with_context(|| format!("in clause {}: {fact:?}", clause.id))?);
+            }
+        }
+        clause.items = items;
+    }
+    Ok(())
+}
+
+fn like(main: &[Transcribed], operation: &str, fact: &Term) -> Result<Vec<Item>> {
+    let (kind, args) = (fact.parts()[0].text(), fact.parts()[1].parts());
+    let production = |term: &Term| -> Result<Production> {
+        ensure!(term.is("alternative"), "not an alternative: {term:?}");
+        let mut found = grammar::productions(&[term.parts()[0].text()])?;
+        ensure!(found.len() == 1, "{} productions", found.len());
+        Ok(found.remove(0))
+    };
+    let nonterminal = |term: &Term| match term {
+        Term::Node("symbol", parts) => Ok(parts[0].text().to_string()),
+        _ => bail!("not a nonterminal: {term:?}"),
+    };
+    // The rules of the main text for alternatives of `x`.
+    let mut found = Vec::new();
+    let mut rules_of = |x: &str| {
+        for clause in main.iter().flat_map(|part| &part.clauses) {
+            let mut current = None;
+            for item in &clause.items {
+                current = operation_of(item).or(current);
+                if let Item::Rule(productions, steps) = item
+                    && current == Some(operation)
+                {
+                    for production in productions.iter().filter(|p| p.name == x) {
+                        found.extend(
+                            production.each().into_iter().map(|a| (production.clone(), a, steps.clone())),
+                        );
+                    }
+                }
+            }
+        }
+        std::mem::take(&mut found)
+    };
+    let same = |a: &grammar::Alternative, b: &grammar::Alternative| {
+        let text = |s: &Symbol| s.nonterminal().map_or_else(|| grammar::show_symbol(s), str::to_string);
+        a.symbols.iter().map(text).eq(b.symbols.iter().map(text))
+    };
+    let rule = |production: Production, steps: &[Line], y: &str, x: &str| {
+        Item::Rule(vec![production], steps.iter().map(|line| with_child(line, x, y)).collect())
+    };
+    let mut out = Vec::new();
+    match (kind, args) {
+        ("ruleLike", [new, old, y, x]) => {
+            let (new, old) = (production(new)?, production(old)?);
+            let wanted = &old.each()[0];
+            let rules = rules_of(&old.name);
+            let (_, _, steps) = rules.iter().find(|(_, a, _)| same(a, wanted)).context("no such rule")?;
+            out.push(rule(new, steps, &nonterminal(y)?, &nonterminal(x)?));
+        }
+        ("rulesLike" | "rulesLikeOthers", [y, x, listed @ ..]) => {
+            let (y, x) = (nonterminal(y)?, nonterminal(x)?);
+            let listed: Vec<Production> = listed.iter().map(production).collect::<Result<_>>()?;
+            let is_listed = |a: &grammar::Alternative| listed.iter().any(|p| same(&p.each()[0], a));
+            let rules = rules_of(&x);
+            ensure!(
+                listed.iter().all(|p| rules.iter().any(|(_, a, _)| same(a, &p.each()[0]))),
+                "no such rule"
+            );
+            for (of, alternative, steps) in &rules {
+                if is_listed(alternative) == (kind == "rulesLike") {
+                    let alternatives = grammar::Alternatives::Lines(vec![alternative.clone()]);
+                    out.push(rule(Production { name: y.clone(), alternatives, ..of.clone() }, steps, &y, &x));
+                }
+            }
+        }
+        _ => bail!("said about rules"),
+    }
+    Ok(out)
+}
+
+/// A line with `y` for each part `x`.
+fn with_child(line: &Line, x: &str, y: &str) -> Line {
+    fn term(of: &Term, x: &str, y: &str) -> Term {
+        match of {
+            Term::Node(head @ ("child" | "thisnode"), parts) if parts[0].text() == x => {
+                let rest = parts[1..].iter().cloned();
+                Term::Node(head, [Term::word(y)].into_iter().chain(rest).collect())
+            }
+            Term::Node(head, parts) => Term::Node(head, parts.iter().map(|t| term(t, x, y)).collect()),
+            Term::List(parts) => Term::List(parts.iter().map(|t| term(t, x, y)).collect()),
+            Term::Word(_) | Term::Meta(_) => of.clone(),
+        }
+    }
+    let body = line.body.iter().map(|line| with_child(line, x, y)).collect();
+    Line { label: line.label.clone(), step: term(&line.step, x, y), body }
+}
+
+/// “References to _A_ are to be interpreted as meaning _A_ or _B_”: in every algorithm that looks for such
+/// nodes.
+fn interpret(main: &mut [Transcribed], annex: &mut [Transcribed]) -> Result<()> {
+    let mut meanings = Vec::new();
+    for clause in annex.iter_mut().flat_map(|part| &mut part.clauses) {
+        clause.items.retain(|item| {
+            let Item::Defaults(facts) = item else { return true };
+            let found = facts.iter().filter(|fact| fact.parts()[0].text() == "meansAlso");
+            let before = meanings.len();
+            meanings.extend(found.map(|fact| fact.parts()[1].parts().to_vec()));
+            before == meanings.len()
+        });
+    }
+    for meaning in meanings {
+        let [Term::Node("alternative", old), Term::Node("alternative", new)] = meaning.as_slice() else {
+            bail!("not two alternatives: {meaning:?}")
+        };
+        let (old, new) = (old[0].text(), new[0].text());
+        let name = |text: &str| text.split(' ').next().unwrap_or_default().to_string();
+        let mut changed = 0;
+        for item in main.iter_mut().flat_map(|part| &mut part.clauses).flat_map(|clause| &mut clause.items) {
+            if let Item::Algorithm(_, steps) = item
+                && steps.iter().any(|line| mentions(&line.step, old))
+            {
+                for line in steps {
+                    line.step = meaning_also(&line.step, (old, new), (&name(old), &name(new)));
+                    ensure!(
+                        line.body.iter().all(|line| !mentions(&line.step, old)),
+                        "{old} in a deeper step"
+                    );
+                }
+                changed += 1;
+            }
+        }
+        ensure!(changed > 0, "nothing looks for {old}");
+    }
+    Ok(())
+}
+
+/// Whether a test for this alternative, with its optional part or without a mark for it, is in a term.
+fn mentions(term: &Term, alternative: &str) -> bool {
+    match term {
+        Term::Node("derives", parts) => {
+            parts[1].parts().iter().any(|a| a.text().replace('?', "") == alternative.replace('?', ""))
+        }
+        Term::Node(_, parts) | Term::List(parts) => parts.iter().any(|part| mentions(part, alternative)),
+        Term::Word(_) | Term::Meta(_) => false,
+    }
+}
+
+/// A term that takes nodes of either alternative. No pattern has both kinds, so the nodes of the one and
+/// then of the other are in source text order.
+fn meaning_also(term: &Term, (old, new): (&str, &str), names: (&str, &str)) -> Term {
+    let each = |parts: &[Term]| parts.iter().map(|t| meaning_also(t, (old, new), names)).collect::<Vec<_>>();
+    match term {
+        Term::Node("derives", _) if mentions(term, old) => {
+            let known = term.parts()[1].parts();
+            let more = known.iter().map(|a| match a.text() {
+                text if text == old => Term::word(new),
+                // The same with its optional part, or without it.
+                text => Term::word(text.replacen(names.0, names.1, 1)),
+            });
+            let all = known.iter().cloned().chain(more).collect();
+            Term::node("derives", vec![term.parts()[0].clone(), Term::List(all)])
+        }
+        Term::Node("prim", parts)
+            if parts[0].text() == "nodesIn" && parts[1].parts()[0].parts()[0].text() == names.0 =>
+        {
+            let with = |name: &str| {
+                let args = vec![Term::node("symbol", vec![Term::word(name)]), parts[1].parts()[1].clone()];
+                Term::node("prim", vec![parts[0].clone(), Term::List(args)])
+            };
+            let both = Term::List(vec![with(names.0), with(names.1)]);
+            Term::node("prim", vec![Term::word("listConcat"), both])
+        }
+        Term::Node(head, parts) => Term::Node(head, each(parts)),
+        Term::List(parts) => Term::List(each(parts)),
+        Term::Word(_) | Term::Meta(_) => term.clone(),
+    }
 }
 
 fn production_of<'a>(parts: &'a mut [Transcribed], name: &str) -> Option<&'a mut Production> {
@@ -216,7 +406,7 @@ fn override_rules(main: &mut [Transcribed], annex: &[Transcribed], changed: &BTr
 /// The operation whose rules come after an item.
 fn operation_of(item: &Item) -> Option<&str> {
     match item {
-        Item::Rules(name) => Some(name),
+        Item::Rules(name, _) => Some(name),
         Item::Algorithm(Header { kind: Kind::Sdo, name, .. }, _) => Some(name),
         _ => None,
     }
@@ -281,13 +471,17 @@ clause sec-a
     return 2
 
   rule If : `if` Statement
-    return 1
+    return Size of |Statement|
 
   rule Item :: `old`
     return 3
 
   operation Twice(n: integer): integer
     return n + n
+
+  operation Items(n: Parse Node): integer
+    let found = all i in #nodesIn(symbol |Item|, n) satisfying (i derives ⟨Item :: `old`⟩)
+    return #listLength(found)
 ";
 
     const ANNEX: &str = "\
@@ -309,6 +503,13 @@ clause sec-b
     Function :
       `function`
 
+    Kind :
+      `if` Statement `else` Statement
+      `new`
+
+    Wrapped :
+      Function
+
   rules Size
 
   rule Item :: `old`
@@ -316,6 +517,13 @@ clause sec-b
 
   redefinition Twice(m)
     return 2 * m
+
+  rules Size
+    where ruleLike(⟨Wrapped : Function⟩, ⟨If : `if` Statement⟩, symbol |Function|, symbol |Statement|)
+    where rulesLikeOthers(symbol |Kind|, symbol |If|, ⟨If : `if` Statement⟩)
+
+  defaults
+    where meansAlso(⟨Item :: `old`⟩, ⟨Kind : `new`⟩)
 ";
 
     fn part(id: &str, text: &str) -> Transcribed {
@@ -350,6 +558,24 @@ clause sec-b
         has("AnnexB/Clauses.lean", "def «Twice» : Alg :=");
         has("AnnexB/Clauses.lean", "n%\"m\"");
         assert!(!files["AnnexB/Program.lean"].contains("Size@Item.1"));
+    }
+
+    /// spec 010 FR2: a sentence of an annex gives rules of the main text to other alternatives, with one
+    /// nonterminal for another, and widens what an algorithm looks for.
+    #[test]
+    fn an_annex_has_rules_like_others() {
+        let clauses = &generated()["AnnexB/Clauses.lean"];
+        let lean = clauses.split_whitespace().collect::<Vec<_>>().join(" ");
+        for said in [
+            "def «Size@Wrapped.1» : Body := .steps [.return_ 0x01 (.sdo n%\"Size\" (.child n%\"Function\" 0) [])]",
+            "def «Size@Kind.1» : Body := .steps [.return_ 0x01 (.lit (.math 2 1))]",
+            ".prim .listConcat [ .prim .nodesIn [.lit (.nonterminal n%\"Item\"), .var n%\"n\"], \
+             .prim .nodesIn [.lit (.nonterminal n%\"Kind\"), .var n%\"n\"]]",
+            "(.isInstanceOf (.var n%\"i\") [{ alt := n%\"Item.2\" }, { alt := n%\"Kind.2\" }])",
+        ] {
+            assert!(lean.contains(said), "{said} in {lean}");
+        }
+        assert!(!lean.contains("Size@Kind.2"), "that rule is not for others: {lean}");
     }
 
     /// spec 010 FR2: the program with an annex says nothing again that the annex leaves as it is.

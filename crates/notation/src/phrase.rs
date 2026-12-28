@@ -58,7 +58,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
     };
     Some(match head {
         "var" | "math" | "number" | "bigint" | "string" | "enum" | "intrinsic" | "text" | "fieldname"
-        | "symbol" | "terminal" | "algorithm" | "thisnode" | "constant" => &[Name],
+        | "symbol" | "terminal" | "algorithm" | "alternative" | "thisnode" | "constant" => &[Name],
         "undefined" | "null" | "true" | "false" | "this" | "newtarget" | "node" => &[],
         "codeunit" | "codepoint" | "child" => &[Name, Name],
         "list" => &[Exprs],

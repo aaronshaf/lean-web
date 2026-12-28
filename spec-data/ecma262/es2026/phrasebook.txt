@@ -1931,6 +1931,7 @@ $xs[$i - 1]
   the character whose character value is $n {character}
 #codePoint($n)
   the character matched by $n:single {character}
+  the character represented by $n:single {represented}
 #last($xs)
   the last Matcher in $xs {matcher}
   the last code point of $xs {code-point}
@@ -2440,3 +2441,39 @@ by type of $x in ~$t~
   Return the value that $x corresponds to in <emu-xref href="#$t"></emu-xref>.
 if $x is true then return 1ℤ else return 0ℤ
   Return `1n` if $x is *true* and `0n` if $x is *false*.
+
+# The patterns of Annex B.1.2. Its rules are those of §22.2 for alternatives of its own, and a few more.
+
+[atom]
+<U+005C REVERSE SOLIDUS>
+  U+005C (REVERSE SOLIDUS)
+
+[single]
+#charSet(« <U+005C REVERSE SOLIDUS> »)
+  the CharSet containing the single character `\\` U+005C (REVERSE SOLIDUS) {backslash}
+#charSetUnion(#charSetUnion($a, $b), $c)
+  the union of CharSets $a, $b and $c
+
+[test]
+not #hasOnlyOneCharacter($a) or not #hasOnlyOneCharacter($b)
+  $a does not contain exactly one character or $b does not contain exactly one character
+$x is a Parse Node and #listLength(#itemsIn(symbol |$n|, $x)) >= 1
+  $x is a Parse Node and $x contains a |$n|
+
+[error]
+error if $c and #hasParameter(~UnicodeMode~)
+  It is a Syntax Error if $c <ins>and this production has a <sub>[UnicodeMode]</sub> parameter</ins>.
+
+[fact]
+ruleLike(⟨Term :: QuantifiableAssertion Quantifier⟩, ⟨Term :: Atom Quantifier⟩, symbol |QuantifiableAssertion|, symbol |Atom|)
+  The rule for <emu-grammar>Term :: QuantifiableAssertion Quantifier</emu-grammar> is the same as for <emu-grammar>Term :: Atom Quantifier</emu-grammar> but with |QuantifiableAssertion| substituted for |Atom|.
+ruleLike(⟨Term :: ExtendedAtom Quantifier⟩, ⟨Term :: Atom Quantifier⟩, symbol |ExtendedAtom|, symbol |Atom|)
+  The rule for <emu-grammar>Term :: ExtendedAtom Quantifier</emu-grammar> is the same as for <emu-grammar>Term :: Atom Quantifier</emu-grammar> but with |ExtendedAtom| substituted for |Atom|.
+ruleLike(⟨Term :: ExtendedAtom⟩, ⟨Term :: Atom⟩, symbol |ExtendedAtom|, symbol |Atom|)
+  The rule for <emu-grammar>Term :: ExtendedAtom</emu-grammar> is the same as for <emu-grammar>Term :: Atom</emu-grammar> but with |ExtendedAtom| substituted for |Atom|.
+rulesLike(symbol |QuantifiableAssertion|, symbol |Assertion|, ⟨Assertion :: `(?=` Disjunction `)`⟩, ⟨Assertion :: `(?!` Disjunction `)`⟩)
+  CompileAssertion rules for the <emu-grammar>Assertion :: `(?=` Disjunction `)`</emu-grammar> and <emu-grammar>Assertion :: `(?!` Disjunction `)`</emu-grammar> productions are also used for the |QuantifiableAssertion| productions, but with |QuantifiableAssertion| substituted for |Assertion|.
+rulesLikeOthers(symbol |ExtendedAtom|, symbol |Atom|, ⟨Atom :: PatternCharacter⟩)
+  CompileAtom rules for the |Atom| productions except for <emu-grammar>Atom :: PatternCharacter</emu-grammar> are also used for the |ExtendedAtom| productions, but with |ExtendedAtom| substituted for |Atom|. The following rules, with parameter _direction_, are also added:
+meansAlso(⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩, ⟨ExtendedAtom :: `(` GroupSpecifier? Disjunction `)`⟩)
+  In the definitions of CountLeftCapturingParensWithin and CountLeftCapturingParensBefore, references to “<emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ” are to be interpreted as meaning “<emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ” or “<emu-grammar>ExtendedAtom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ”.

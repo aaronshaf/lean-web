@@ -124,15 +124,15 @@ pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(usize, String)>) -> Dr
     for (_, id, mut items) in done {
         // A heading for rules none of which was read stays text.
         for i in 0..items.len() {
-            if matches!(items[i].item, Item::Rules(_)) {
-                items[i].whole = items[i + 1..].iter().any(|item| item.whole);
+            if let Item::Rules(_, facts) = &items[i].item {
+                items[i].whole = !facts.is_empty() || items[i + 1..].iter().any(|item| item.whole);
             }
         }
         let mut whole = Vec::new();
         let mut operation = false;
         for item in items.into_iter().filter(|item| item.whole && !item.is_only_a_header()) {
             match &item.item {
-                Item::Rules(_) => operation = true,
+                Item::Rules(..) => operation = true,
                 Item::Algorithm(header, _) => operation = header.kind == Kind::Sdo,
                 // Rules of an operation whose header was not read stay text with it.
                 Item::Rule(..) if !operation => continue,
@@ -252,7 +252,7 @@ impl Drafter<'_> {
         let clause = format!("#{}", spec::attribute(clause_tag, "id").unwrap_or_default());
         if let Some(name) = augmented(tag) {
             // “The static semantics of VarDeclaredNames in … are augmented with the following:”
-            let mut item = Drafted::new(Item::Rules(name.to_string()));
+            let mut item = Drafted::new(Item::Rules(name.to_string(), vec![]));
             item.holes.push((i, i + 1, vec![line.replacen(name, "{{rules}}", 1)]));
             items.push(item);
             return i + 1;
@@ -460,6 +460,8 @@ impl Drafter<'_> {
                     "property of this function",
                     "property of this method",
                     "</dfn> intrinsic object",
+                    " substituted for |",
+                    " are to be interpreted as meaning ",
                 ];
                 if !remark && (listed || telling.iter().any(|words| text.contains(words))) {
                     self.problem(i, format!("{e:#}"));
@@ -476,6 +478,7 @@ impl Drafter<'_> {
                 }
             }
             ("augments" | "extends", _) => items.push(Drafted::new(Item::Extension(vec![], vec![]))),
+            ("meansAlso", _) => items.push(Drafted::new(Item::Defaults(vec![]))),
             ("constant", _) => {
                 if !matches!(items.last(), Some(Drafted { item: Item::Constants(_), .. })) {
                     items.push(Drafted::new(Item::Constants(vec![])));
@@ -517,7 +520,7 @@ impl Drafter<'_> {
         };
         let facts = match &mut item.item {
             Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => facts,
-            Item::Property(_, facts, _) | Item::Extension(facts, _) => facts,
+            Item::Property(_, facts, _) | Item::Extension(facts, _) | Item::Rules(_, facts) => facts,
             Item::Algorithm(header, _) if header.kind == Kind::Function => &mut header.facts,
             _ => {
                 self.problem(i, format!("nothing to say it about: {text}"));
@@ -617,7 +620,7 @@ impl Drafter<'_> {
             }
             let Some((_, name)) = title.split_once(" Semantics: ") else { return };
             let in_annex = clause_tag.starts_with("<emu-annex");
-            let has_rules = own.any(|l| l.trim() == "<emu-alg>");
+            let has_rules = own.any(|l| l.trim() == "<emu-alg>" || l.contains(" substituted for |"));
             if in_annex && name.ends_with(" )") && has_rules {
                 // Other steps for an operation of the main text.
                 match self.header(start, end, Kind::Redefinition) {
@@ -628,7 +631,7 @@ impl Drafter<'_> {
                 || (in_annex && has_rules && self.names.has_rules(name))
             {
                 // More rules of an operation that another clause declares.
-                let mut item = Drafted::new(Item::Rules(name.to_string()));
+                let mut item = Drafted::new(Item::Rules(name.to_string(), vec![]));
                 let line = line.replace(&format!(" {name}</h1>"), " {{rules}}</h1>");
                 item.holes.push((start, end, vec![line]));
                 items.push(item);
@@ -661,7 +664,7 @@ impl Drafter<'_> {
         let text = &text[prefix.len()..];
         if kind == Kind::Sdo && one_line && !text.contains('(') {
             // More rules for an operation defined elsewhere.
-            let mut item = Drafted::new(Item::Rules(text.to_string()));
+            let mut item = Drafted::new(Item::Rules(text.to_string(), vec![]));
             item.holes.push((start, end, vec![format!("{}<h1>{prefix}{{{{rules}}}}</h1>", indent(&line))]));
             return Ok(item);
         }

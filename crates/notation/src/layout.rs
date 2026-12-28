@@ -150,7 +150,9 @@ fn to_show(item: &Item) -> Vec<Shown> {
     match item {
         Item::Grammar(_) => vec![Shown::Grammar],
         Item::Extension(facts, _) => (0..facts.len()).map(Shown::Fact).chain([Shown::Grammar]).collect(),
-        Item::Rules(_) => vec![Shown::Rules],
+        Item::Rules(_, facts) => {
+            [Shown::Rules].into_iter().chain((0..facts.len()).map(Shown::Fact)).collect()
+        }
         Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => {
             (0..facts.len()).map(Shown::Fact).collect()
         }
@@ -255,7 +257,7 @@ impl<'a> Position<'a> {
     fn operation(&self) -> Result<&'a str> {
         let before = self.clause.items[..self.item].iter().rev();
         let mut names = before.filter_map(|item| match item {
-            Item::Rules(name) => Some(name.as_str()),
+            Item::Rules(name, _) => Some(name.as_str()),
             Item::Algorithm(header, _) if header.kind == Kind::Sdo => Some(header.name.as_str()),
             _ => None,
         });
@@ -419,7 +421,7 @@ impl Filler<'_> {
                 }
             }
             "rules" => match at.next(Shown::Rules)? {
-                Item::Rules(name) => Ok(vec![name.clone()]),
+                Item::Rules(name, _) => Ok(vec![name.clone()]),
                 _ => bail!("no rules here"),
             },
             "rule" => {
@@ -476,7 +478,7 @@ impl Filler<'_> {
                 };
                 let facts = match at.current()? {
                     Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => facts,
-                    Item::Property(_, facts, _) | Item::Extension(facts, _) => facts,
+                    Item::Property(_, facts, _) | Item::Extension(facts, _) | Item::Rules(_, facts) => facts,
                     Item::Algorithm(header, _) => &header.facts,
                     _ => bail!("no facts here"),
                 };

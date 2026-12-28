@@ -36,7 +36,7 @@
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
-            It is a Syntax Error if IsCharacterClass of the first |ClassAtom| is *true* or IsCharacterClass of the second |ClassAtom| is *true* <ins>and this production has a <sub>[UnicodeMode]</sub> parameter</ins>.
+            {{error}}
           </li>
           <li>
             {{error}}
@@ -45,7 +45,7 @@
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
-            It is a Syntax Error if IsCharacterClass of |ClassAtomNoDash| is *true* or IsCharacterClass of |ClassAtom| is *true* <ins>and this production has a <sub>[UnicodeMode]</sub> parameter</ins>.
+            {{error}}
           </li>
           <li>
             {{error}}
@@ -55,7 +55,7 @@
 
       <emu-annex id="sec-countleftcapturingparens-annexb">
         <h1>Static Semantics: CountLeftCapturingParensWithin and CountLeftCapturingParensBefore</h1>
-        <p>In the definitions of CountLeftCapturingParensWithin and CountLeftCapturingParensBefore, references to “<emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ” are to be interpreted as meaning “<emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ” or “<emu-grammar>ExtendedAtom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> ”.</p>
+        <p>{{fact}}</p>
       </emu-annex>
 
       <emu-annex id="sec-patterns-static-semantics-is-character-class-annexb">
@@ -76,7 +76,7 @@
           {{rule}}
         </emu-grammar>
         <emu-alg>
-          1. Return the numeric value of U+005C (REVERSE SOLIDUS).
+          {{steps}}
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
@@ -89,32 +89,29 @@
       </emu-annex>
 
       <emu-annex id="sec-compilesubpattern-annexb" oldids="sec-regular-expression-patterns-semantics">
-        <h1>Runtime Semantics: CompileSubpattern</h1>
+        <h1>Runtime Semantics: {{rules}}</h1>
         <p>The semantics of CompileSubpattern is extended as follows:</p>
 
-        <p>The rule for <emu-grammar>Term :: QuantifiableAssertion Quantifier</emu-grammar> is the same as for <emu-grammar>Term :: Atom Quantifier</emu-grammar> but with |QuantifiableAssertion| substituted for |Atom|.</p>
-        <p>The rule for <emu-grammar>Term :: ExtendedAtom Quantifier</emu-grammar> is the same as for <emu-grammar>Term :: Atom Quantifier</emu-grammar> but with |ExtendedAtom| substituted for |Atom|.</p>
-        <p>The rule for <emu-grammar>Term :: ExtendedAtom</emu-grammar> is the same as for <emu-grammar>Term :: Atom</emu-grammar> but with |ExtendedAtom| substituted for |Atom|.</p>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-annex>
 
       <emu-annex id="sec-compileassertion-annexb">
-        <h1>Runtime Semantics: CompileAssertion</h1>
-        <p>CompileAssertion rules for the <emu-grammar>Assertion :: `(?=` Disjunction `)`</emu-grammar> and <emu-grammar>Assertion :: `(?!` Disjunction `)`</emu-grammar> productions are also used for the |QuantifiableAssertion| productions, but with |QuantifiableAssertion| substituted for |Assertion|.</p>
+        <h1>Runtime Semantics: {{rules}}</h1>
+        <p>{{fact}}</p>
       </emu-annex>
 
       <emu-annex id="sec-compileatom-annexb">
         <h1>Runtime Semantics: {{rules}}</h1>
-        <p>CompileAtom rules for the |Atom| productions except for <emu-grammar>Atom :: PatternCharacter</emu-grammar> are also used for the |ExtendedAtom| productions, but with |ExtendedAtom| substituted for |Atom|. The following rules, with parameter _direction_, are also added:</p>
+        <p>{{fact}}</p>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _A_ be the CharSet containing the single character `\\` U+005C (REVERSE SOLIDUS).
-          1. Return CharacterSetMatcher(_rer_, _A_, *false*, _direction_).
+          {{steps}}
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _ch_ be the character represented by |ExtendedPatternCharacter|.
-          1. Let _A_ be a one-element CharSet containing the character _ch_.
-          1. Return CharacterSetMatcher(_rer_, _A_, *false*, _direction_).
+          {{steps}}
         </emu-alg>
       </emu-annex>
 
@@ -139,7 +136,7 @@
         </emu-alg>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the CharSet containing the single character `\\` U+005C (REVERSE SOLIDUS).
+          {{steps}}
         </emu-alg>
 
         <emu-note>This production can only be reached from the sequence `\c` within a character class where it is not followed by an acceptable control character.</emu-note>
@@ -151,11 +148,7 @@
           <dl class="header">
           </dl>
           <emu-alg>
-            1. If HasEitherUnicodeFlag(_rer_) is *false*, then
-              1. If _A_ does not contain exactly one character or _B_ does not contain exactly one character, then
-                1. Let _C_ be the CharSet containing the single character `-` U+002D (HYPHEN-MINUS).
-                1. Return the union of CharSets _A_, _B_ and _C_.
-            1. Return CharacterRange(_A_, _B_).
+            {{steps}}
           </emu-alg>
         </emu-annex>
       </emu-annex>
@@ -165,17 +158,7 @@
         <p>The semantics of <emu-xref href="#sec-parsepattern"></emu-xref> is extended as follows:</p>
         <p>The abstract operation ParsePattern takes arguments _patternText_ (a sequence of Unicode code points), _u_ (a Boolean), and _v_ (a Boolean). It performs the following steps when called:</p>
         <emu-alg>
-          1. If _v_ is *true* and _u_ is *true*, then
-            1. Let _parseResult_ be a List containing one or more *SyntaxError* objects.
-          1. Else if _v_ is *true*, then
-            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[+UnicodeMode, +UnicodeSetsMode, +NamedCaptureGroups]|).
-          1. Else if _u_ is *true*, then
-            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[+UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|).
-          1. Else,
-            1. Let _parseResult_ be ParseText(_patternText_, |Pattern[~UnicodeMode, ~UnicodeSetsMode, ~NamedCaptureGroups]|).
-            1. If _parseResult_ is a Parse Node and _parseResult_ contains a |GroupName|, then
-              1. Set _parseResult_ to ParseText(_patternText_, |Pattern[~UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|).
-          1. Return _parseResult_.
+          {{steps}}
         </emu-alg>
       </emu-annex>
     </emu-annex>

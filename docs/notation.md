@@ -54,7 +54,7 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 | `internal method [[Get]](…): … for ordinary object as O` | An internal method of a kind of object. |
 | `function Promise.prototype.then(onFulfilled: anything, onRejected: anything)` | A built-in function. `function get Map.prototype.size` is a getter. |
 | `shorthand IfAbruptCloseIterator(value: anything, iteratorRecord: anything)` | A name for some steps, written out wherever it is used. |
-| `rules Evaluation` | The rules after it define more of an operation that another clause declares. |
+| `rules Evaluation` | The rules after it define more of an operation that another clause declares. In Annex B it can have facts, for rules of the main text that are also those of other alternatives: `where ruleLike(⟨Term :: ExtendedAtom⟩, ⟨Term :: Atom⟩, symbol \|ExtendedAtom\|, symbol \|Atom\|)`. |
 | ``rule Statement : LabelledStatement`` | The definition of the operation for an alternative. Several `rule` lines after each other share the steps under the last one. |
 | ``errors Block : `{` StatementList `}` `` | The early errors of an alternative, one per line under it. |
 | `table table-…` | A table that algorithms look something up in: `` `b` => 0x0008 `` per line. With more than two columns it has their headings, `table table-x ("Element Type", "Element Size", …)`, and a step names the ones it means: `#tableValue(~table-x~, "Element Type", type, "Element Size")`, `#isInTable(~table-x~, "Code Point", cp)`. |

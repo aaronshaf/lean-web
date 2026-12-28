@@ -294,6 +294,8 @@ impl Parser {
             }
             Tok::Sym("«") => Ok(Term::node("list", vec![self.items("»", Parser::expr)?])),
             Tok::Name(name) => self.named(name),
+            // In a fact about rules: the alternative that they are for.
+            Tok::Alternative(text) => Ok(Term::node("alternative", vec![word(&text)])),
             tok => bail!("expected an expression, found {tok:?} in `{}`", self.line),
         }
     }

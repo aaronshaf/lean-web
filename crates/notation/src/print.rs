@@ -79,6 +79,7 @@ fn shown(term: &Term) -> (String, Level) {
         ("symbol", _) => mark("symbol |", "|"),
         ("terminal", _) => mark("symbol `", "`"),
         ("algorithm", _) => mark("algorithm \"", "\""),
+        ("alternative", _) => mark("⟨", "⟩"),
         ("child", [nt, ordinal]) => match ordinal.text() {
             "" => format!("|{}|", name(nt)),
             n => format!("|{}|^{n}", name(nt)),

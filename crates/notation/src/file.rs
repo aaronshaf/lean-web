@@ -97,8 +97,9 @@ pub enum Item {
     Extension(Vec<Term>, Vec<Production>),
     /// An algorithm, or the header of a syntax-directed operation.
     Algorithm(Header, Vec<Line>),
-    /// The operation that the rules after it define more of: `Evaluation`.
-    Rules(String),
+    /// The operation that the rules after it define more of: `Evaluation`. In an annex, with the rules of
+    /// the main text that are also for its alternatives: `fact` terms.
+    Rules(String, Vec<Term>),
     /// The definition of the operation for some alternatives.
     Rule(Vec<Production>, Vec<Line>),
     /// Early errors for some alternatives: `error`, `mustcover` and `when` terms.
@@ -195,7 +196,11 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
                 let lines: Vec<&str> = more.iter().map(|l| l.get(4..).unwrap_or("")).collect();
                 out.push(Item::Extension(facts, grammar::productions(&lines).with_context(at)?));
             }
-            "rules" => out.push(Item::Rules(rest.to_string())),
+            "rules" => {
+                let (facts, more) = facts(block.body, 4).with_context(at)?;
+                ensure!(more.iter().all(|line| line.is_empty()), "only facts can be under {}", at());
+                out.push(Item::Rules(rest.to_string(), facts));
+            }
             "defaults" | "constants" | "object" | "property" => {
                 let (facts, more) = facts(block.body, 4).with_context(at)?;
                 let steps = steps(more, block.line + 1 + facts.len(), 4)?;
@@ -393,7 +398,10 @@ pub fn show(clauses: &[Clause]) -> String {
                     show_facts(&header.facts, &mut out);
                     print::lines(steps, 4, &mut out);
                 }
-                Item::Rules(name) => out += &format!("  rules {name}\n"),
+                Item::Rules(name, facts) => {
+                    out += &format!("  rules {name}\n");
+                    show_facts(facts, &mut out);
+                }
                 Item::Defaults(facts) => {
                     out += "  defaults\n";
                     show_facts(facts, &mut out);

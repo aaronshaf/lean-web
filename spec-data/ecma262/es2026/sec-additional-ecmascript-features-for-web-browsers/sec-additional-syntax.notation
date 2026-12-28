@@ -150,12 +150,17 @@ clause sec-patterns-static-semantics-early-errors-annexb
     error if #productionMatches()
 
   errors NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents
-    untranscribed
+    error if (IsCharacterClass of |ClassAtom|^1 is true or IsCharacterClass of |ClassAtom|^2 is true) and #hasParameter(~UnicodeMode~)
     error if IsCharacterClass of |ClassAtom|^1 is false and IsCharacterClass of |ClassAtom|^2 is false and CharacterValue of |ClassAtom|^1 > CharacterValue of |ClassAtom|^2
 
   errors NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents
-    untranscribed
+    error if (IsCharacterClass of |ClassAtomNoDash| is true or IsCharacterClass of |ClassAtom| is true) and #hasParameter(~UnicodeMode~)
     error if IsCharacterClass of |ClassAtomNoDash| is false and IsCharacterClass of |ClassAtom| is false and CharacterValue of |ClassAtomNoDash| > CharacterValue of |ClassAtom|
+
+clause sec-countleftcapturingparens-annexb
+
+  defaults
+    where meansAlso(⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩, ⟨ExtendedAtom :: `(` GroupSpecifier? Disjunction `)`⟩)
 
 clause sec-patterns-static-semantics-is-character-class-annexb
 
@@ -169,7 +174,7 @@ clause sec-patterns-static-semantics-character-value-annexb
   rules CharacterValue
 
   rule ClassAtomNoDash :: `\` [lookahead == `c`]
-    untranscribed
+    return #numericValue(<U+005C REVERSE SOLIDUS>)
 
   rule ClassEscape :: `c` ClassControlLetter
     let ch = #codePoint(|ClassControlLetter|)
@@ -179,15 +184,31 @@ clause sec-patterns-static-semantics-character-value-annexb
   rule CharacterEscape :: LegacyOctalEscapeSequence
     return MV of |LegacyOctalEscapeSequence|
 
+clause sec-compilesubpattern-annexb
+
+  rules CompileSubpattern
+    where ruleLike(⟨Term :: QuantifiableAssertion Quantifier⟩, ⟨Term :: Atom Quantifier⟩, symbol |QuantifiableAssertion|, symbol |Atom|)
+    where ruleLike(⟨Term :: ExtendedAtom Quantifier⟩, ⟨Term :: Atom Quantifier⟩, symbol |ExtendedAtom|, symbol |Atom|)
+    where ruleLike(⟨Term :: ExtendedAtom⟩, ⟨Term :: Atom⟩, symbol |ExtendedAtom|, symbol |Atom|)
+
+clause sec-compileassertion-annexb
+
+  rules CompileAssertion
+    where rulesLike(symbol |QuantifiableAssertion|, symbol |Assertion|, ⟨Assertion :: `(?=` Disjunction `)`⟩, ⟨Assertion :: `(?!` Disjunction `)`⟩)
+
 clause sec-compileatom-annexb
 
   rules CompileAtom
+    where rulesLikeOthers(symbol |ExtendedAtom|, symbol |Atom|, ⟨Atom :: PatternCharacter⟩)
 
   rule ExtendedAtom :: `\` [lookahead == `c`]
-    untranscribed
+    let A = #charSet(« <U+005C REVERSE SOLIDUS> »)
+    return CharacterSetMatcher(rer, A, false, direction)
 
   rule ExtendedAtom :: ExtendedPatternCharacter
-    untranscribed
+    let ch = #codePoint(|ExtendedPatternCharacter|)
+    let A = #charSet(« ch »)
+    return CharacterSetMatcher(rer, A, false, direction)
 
 clause sec-compiletocharset-annexb
 
@@ -213,14 +234,28 @@ clause sec-compiletocharset-annexb
     return #charSet(« c »)
 
   rule ClassAtomNoDash :: `\` [lookahead == `c`]
-    untranscribed
+    return #charSet(« <U+005C REVERSE SOLIDUS> »)
 
 clause sec-runtime-semantics-characterrangeorunion-abstract-operation
 
   operation CharacterRangeOrUnion(rer: RegExp Record, A: CharSet, B: CharSet): CharSet
-    untranscribed
+    if HasEitherUnicodeFlag(rer) is false then
+      if not #hasOnlyOneCharacter(A) or not #hasOnlyOneCharacter(B) then
+        let C = #charSet(« <U+002D HYPHEN-MINUS> »)
+        return #charSetUnion(#charSetUnion(A, B), C)
+    return CharacterRange(A, B)
 
 clause sec-parsepattern-annexb
 
   redefinition ParsePattern(patternText, u, v)
-    untranscribed
+    if v is true and u is true then
+      let parseResult = #syntaxErrors()
+    else if v is true then
+      let parseResult = ParseText(patternText, symbol |Pattern[+UnicodeMode, +UnicodeSetsMode, +NamedCaptureGroups]|)
+    else if u is true then
+      let parseResult = ParseText(patternText, symbol |Pattern[+UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|)
+    else
+      let parseResult = ParseText(patternText, symbol |Pattern[~UnicodeMode, ~UnicodeSetsMode, ~NamedCaptureGroups]|)
+      if parseResult is a Parse Node and #listLength(#itemsIn(symbol |GroupName|, parseResult)) >= 1 then
+        set parseResult = ParseText(patternText, symbol |Pattern[~UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|)
+    return parseResult
