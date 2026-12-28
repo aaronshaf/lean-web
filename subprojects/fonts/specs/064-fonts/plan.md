@@ -2,19 +2,22 @@
 
 Lane: fonts. Order of work; each task names the requirements it serves and the test that shows it.
 
-1. **Reading fonts** (FR1). Structures written as the standard's own tables (`Fonts.Record`), font files and collections, and the tables that metrics and outlines need: `head`, `maxp`, `hhea`, `hmtx`, `vhea`, `vmtx`, `VORG`, `OS/2`, `post`, `name`, `cmap`, `loca`. Shown by `record_layouts_are_the_standards` (every structure of the pinned OpenType specification is one of ours, row by row, or is listed with the reason why not) and by `font_tables_parse` on the font corpus.
+1. **Reading fonts** (FR1, FR10, FR13, FR14, FR23). Structures written as the standard's own tables (`Fonts.Record`), font files and collections, and the tables that metrics and outlines need: `head`, `maxp`, `hhea`, `hmtx`, `vhea`, `vmtx`, `VORG`, `OS/2`, `post`, `name`, `cmap`, `loca`. Shown by `record_layouts_are_the_standards` (every structure of the pinned OpenType specification is one of ours, row by row, or is listed with the reason why not), by `cmap_formats_match_harfbuzz`, and by `font_tables_parse` on the font corpus.
 2. **Outlines** (FR2). `glyf` with composite glyphs, and the Type 2 charstrings of `CFF ` and `CFF2` with subroutines, hints and `blend`. Shown by `outlines_match_freetype`.
 3. **Exact coverage** (FR8). A glyph's outline as a path of `Raster` (spec 065), which owns coverage. Shown by `theorem Fonts.coverage_between_0_and_1` and `theorem Fonts.exact_coverage_is_area`, which are Raster's theorems about that path.
 4. **TrueType instructions** (FR4). The interpreter with every instruction, `fpgm`, `prep`, the control value table, and the ways FreeType's versions 35 and 40 differ from the documents, as parameters. Shown by `hinted_outlines_match_freetype`, for each version and rendering mode, on fonts whose instructions were written by hand (Liberation, DejaVu) and by ttfautohint (Noto).
 5. **Variations** (FR3). `fvar`, `avar`, `gvar` with inferred deltas, `cvar`, the item variation store with `HVAR`, `VVAR` and `MVAR`, `STAT`, and CFF2's `blend`. Shown by `variable_instances_match_freetype`, and by theorems that a scalar is between 0 and 1 and that the default instance is the font without variations.
-6. **WOFF and WOFF2** (FR1), over `Compression`. Shown by `font_tables_parse` on the W3C's test files of both formats.
-7. **Color** (FR5). `CPAL`, `COLR` of both versions as paints for `Raster`, `sbix`, `CBDT` and `CBLC`, `SVG `. Shown by `color_glyphs_match`.
-8. **Shaping** (FR6), from the bottom up: characters to glyphs with variation sequences; `GDEF`, every lookup of `GSUB` and `GPOS`, and `BASE`; the default model with normalization, features, `kern` and marks without anchors; then the models of the scripts, each from its document: Arabic and the scripts that join like it, Hebrew, Hangul, Thai and Lao, the Indic scripts, Khmer, Myanmar, and the Universal Shaping Engine; `morx`, `kerx`, `trak` and `ankr` last. Shown by `suite harfbuzz/shaping`, whose three parts take these in turn: the Adobe OpenType tests for the lookups, Unicode's text rendering tests, and HarfBuzz's own; and by `corpus_shaping_matches_harfbuzz`.
-9. **FreeType's rasterizers** (FR8). The smooth one, the monochrome one with its drop-out control, and the LCD modes; what each profile does with a mask (gamma, contrast, subpixel positions). Shown by `glyph_images_match_freetype`, and by a theorem that the smooth rasterizer adds up the area of the lines it is given.
+6. **WOFF and WOFF2** (FR12), over `Compression`. Shown by the suite `wpt/css/WOFF2`, whose files have the font that each one decodes to, or say that it has to be refused.
+7. **Color and bitmaps** (FR5, FR21). `CPAL`, `COLR` of both versions as paints for `Raster`, `sbix`, `CBDT` and `CBLC`, `EBDT` and `EBLC`, `SVG `. Shown by `color_glyphs_match` and `bitmap_strikes_match_freetype`.
+8. **Shaping** (FR6, FR15, FR16, FR17), from the bottom up: characters to glyphs with variation sequences; `GDEF`, every lookup of `GSUB` and `GPOS`, and `BASE`; the default model with normalization, features, `kern` and marks without anchors; then the models of the scripts, each from its document: Arabic and the scripts that join like it, Hebrew, Hangul, Thai and Lao, the Indic scripts, Khmer, Myanmar, and the Universal Shaping Engine; `morx`, `kerx`, `trak` and `ankr` last. Shown by `suite harfbuzz/shaping`, whose three parts take these in turn: the Adobe OpenType tests for the lookups, Unicode's text rendering tests, and HarfBuzz's own; and by `corpus_shaping_matches_harfbuzz`.
+9. **FreeType's rasterizers** (FR8, FR20). The smooth one, the monochrome one with its drop-out control, and the LCD modes; what each profile does with a mask (gamma, contrast, subpixel positions). Shown by `glyph_images_match_freetype`, and by a theorem that the smooth rasterizer adds up the area of the lines it is given.
 10. **FreeType's other hinters** (FR4). Adobe's hinter for CFF, and the automatic hinter. Light hinting (`FT_LOAD_TARGET_LIGHT`) takes these two and not a font's instructions, so FR9 needs them wherever a browser asks for it. Shown by `hinted_outlines_match_freetype`, in light mode and on CFF fonts.
-11. **Matching and fallback** (FR7). CSS Fonts' matching, `@font-face`, `font-display` with time as choices, synthesized styles, and each profile's fallback lists. Shown by the `css/css-fonts` directory of WPT, once the CSS lane runs it, and before that by its cases as our own.
-12. **Sanitizers** (FR1). What OTS refuses or drops, for the profiles of the browsers that use it. Shown by `sanitizer_refusals_match`, on OTS's own good and bad fonts.
-13. **Browsers** (FR9). Text drawn by each pinned browser against its profile. Shown by `xtask differential chromium --text`.
+11. **Matching, fallback and loading** (FR7, FR14, FR19, FR22). CSS Fonts' matching, `@font-face`, `font-display` with time as choices, synthesized styles, and each profile's fallback lists. Shown by the `css/css-fonts` directory of WPT, once the CSS lane runs it, and before that by its cases as our own.
+12. **Sanitizers** (FR11). What OTS refuses or drops, for the profiles of the browsers that use it. Shown by `sanitizer_refusals_match`, on OTS's own good and bad fonts.
+13. **Mathematics** (FR18). `MATH` and the algorithm that stretches glyphs. Shown by `math_table_matches_harfbuzz`, and by WPT's `mathml` once layout runs it.
+14. **Browsers** (FR9, FR22). Text drawn by each pinned browser against its profile. Shown by `xtask differential chromium --text`.
+
+The interface of FR24 grows with the tasks: outlines and metrics with 2 and 5, shaping with 8, masks with 9, matching with 11.
 
 Tasks 1 and 2 have a first version. On Dec 28 2026 it read all test fonts of HarfBuzz, OTS and Unicode that have `glyf` or `CFF `, and nine families that sites use: 1,117 different files. In 1,086 of them every unhinted outline and advance, in font units and at one size, was FreeType 2.15.0's to the last bit. Of the 31 others, 11 have bitmaps instead of outlines, 12 draw with `VARC` (see "Not yet"), and 8 are broken on purpose.
 
@@ -30,11 +33,11 @@ Tasks 1 and 2 have a first version. On Dec 28 2026 it read all test fonts of Har
 
 ## What the pinned browsers do
 
-Read in their sources at the versions of `external.toml`, for tasks 9, 10 and 13:
+Annex I of the spec has it, from the sources of each version. What it means for the order of work:
 
-- **Chromium on Linux** draws a page's fonts from outlines that its Rust libraries read and hint (skrifa, in Skia's `SkTypeface_fontations.cpp`), and Skia makes the pixels. FreeType's rasterizer has no part in them. So Chromium's glyph images are Raster's Skia over outlines from here, and skrifa's hinting has to be compared with FreeType's, which it ports.
-- **Chromium shapes with HarfBuzz**; its Rust port is behind a flag for tests.
-- Firefox and WebKit: to be read in task 9.
+- **Chromium on Linux** draws a page's fonts from outlines that skrifa reads and hints, and Skia makes the pixels. So its glyph images are Raster's Skia over outlines from here, and skrifa's hinting has to be compared with FreeType's, which it ports.
+- **Firefox and WebKit on Linux** load the system's FreeType, so the comparison runs them with the pinned one, and tasks 9 and 10 are about both.
+- **Shaping** is HarfBuzz's in all three; its versions differ, and `external.toml` pins the newest.
 
 ## Needed from other lanes
 
