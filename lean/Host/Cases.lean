@@ -59,7 +59,7 @@ def choices_file_text : Bool :=
   f.print = "{\"format\":\"lean-web choices\",\"version\":2,\"input\":\"sha256:00\",\"versions\":\"latest\"}\n[\"userEvent\",\"click\",\"#go\"]\n[\"response\",0,\"networkError\"]\n[\"nextTask\",1]\n"
 #guard choices_file_text
 
-/-- spec 002 FR13: a line that is not a choice is an error, never skipped. -/
+/-- spec 014 FR7, spec 002 FR13: a line that is not a choice is an error, never skipped. -/
 def choices_file_refuses : Bool :=
   let header := "{\"format\":\"lean-web choices\",\"version\":2,\"input\":\"\",\"versions\":\"\"}\n"
   ["", "[\"nextTask\",0]\n", "{\"format\":\"lean-web choices\",\"version\":1,\"input\":\"\",\"versions\":\"\"}\n",

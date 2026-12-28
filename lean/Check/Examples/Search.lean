@@ -52,7 +52,7 @@ def breaks : System where
   next n _ := if n < 2 then .state (n + 1) else .stuck "out of steps"
   bad _ := false
 
-/-- spec 002 FR13: a run that cannot go on is reported with its choices, never counted as covered. -/
+/-- spec 050 FR2, spec 002 FR13: a run that cannot go on is reported with its choices, never counted as covered. -/
 def stuck_is_not_a_pass : Bool :=
   match search (sys := breaks) (K := Nat) (fun n => n) (fun _ => 0) { depth := 10, states := 10 }
       (0 : Nat) with

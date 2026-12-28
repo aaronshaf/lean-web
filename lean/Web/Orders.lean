@@ -204,7 +204,7 @@ def withTwoQueues : List Program := programs { acts := #[[]] }
   [.queue n%"DOM manipulation task source", .queue n%"networking task source", .parallel n%"DOM manipulation task source",
     .parallel n%"networking task source"] 3
 
-/-- spec 020 FR5: tasks run in the orders of the text: 384 programs. -/
+/-- spec 020 FR5, spec 014 FR3: tasks run in the orders of the text: 384 programs. -/
 def orders_are_the_texts : Bool := withTwoQueues.length = 384 && (differences withTwoQueues).isEmpty
 #guard orders_are_the_texts
 
@@ -217,7 +217,7 @@ def withSeveral : List Program :=
     programs { acts := #[[steps]] ++ Array.replicate n [] } ways 2 ++
       programs { acts := #[[⟨.queue n%"networking task source", n + 1⟩]] ++ Array.replicate n [] ++ #[[steps]] } ways 1
 
-/-- spec 020 FR5: tasks that the same steps queue run in the orders of the text: 548 programs. -/
+/-- spec 020 FR5, spec 014 FR3: tasks that the same steps queue run in the orders of the text: 548 programs. -/
 def orders_of_several_are_the_texts : Bool := withSeveral.length = 548 && (differences withSeveral).isEmpty
 #guard orders_of_several_are_the_texts
 
@@ -225,7 +225,7 @@ def orders_of_several_are_the_texts : Bool := withSeveral.length = 548 && (diffe
 def withTimers : List Program :=
   programs { acts := #[[]] } [.queue n%"DOM manipulation task source", .timer 0, .timer 1, .timer 2] 3
 
-/-- spec 020 FR6: so do timers, among each other and among other tasks: 384 programs. -/
+/-- spec 020 FR6, spec 014 FR3: so do timers, among each other and among other tasks: 384 programs. -/
 def orders_with_timers_are_the_texts : Bool := withTimers.length = 384 && (differences withTimers).isEmpty
 #guard orders_with_timers_are_the_texts
 
@@ -233,7 +233,7 @@ def orders_with_timers_are_the_texts : Bool := withTimers.length = 384 && (diffe
 def withAUser : List Program := programs { acts := #[[], [], [], []], user := [[1, 2], [3]] }
   [.queue n%"user interaction task source", .parallel n%"user interaction task source", .queue n%"networking task source"] 1
 
-/-- spec 020 FR7: and so does what the user does, at any time and one thing after the other: 12 programs. -/
+/-- spec 020 FR7, spec 014 FR3: and so does what the user does, at any time and one thing after the other: 12 programs. -/
 def orders_with_a_user_are_the_texts : Bool := withAUser.length = 12 && (differences withAUser).isEmpty
 #guard orders_with_a_user_are_the_texts
 

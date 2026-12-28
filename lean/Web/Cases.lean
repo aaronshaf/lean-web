@@ -167,8 +167,8 @@ def keyStops (key : Nat) : Bool :=
   (stopOf (startATimer key (M.strLit u%"setTimeout/setInterval") 0 .undefined) M.empty
     ({ made := 3, parallel := [timer 1 10] } : State M)).isSome
 
-/-- “Let timerKey be a new unique internal value.” (HTML §8.7) A timer with a number that was never made, or that another one has,
-stops the run. -/
+/-- spec 020 FR6: “Let timerKey be a new unique internal value.” (HTML §8.7) A timer with a number that was never made, or that
+another one has, stops the run. -/
 theorem timer_keys_are_new : (keyStops 0, keyStops 1, keyStops 2, keyStops 3) = (false, true, false, true) := by decide +kernel
 
 /-! ## Requests -/
@@ -305,7 +305,7 @@ theorem cause_of_promise_job :
     becauseOf job = [2] ∧ becauseOf called = [1, 2] ∧
       becauseOf (after hasAMicrotask (after leaveTheCause called)) = [0] := by decide +kernel
 
-/-- spec 014 FR6: the event for rejected promises is because of the code that rejected each of them. -/
+/-- spec 014 FR4, FR6: the event for rejected promises is because of the code that rejected each of them. -/
 theorem cause_of_rejections :
     let (promise, start) := registered
     let list := match after (keepTheCause promise) start with
