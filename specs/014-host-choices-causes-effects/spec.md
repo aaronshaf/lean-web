@@ -41,6 +41,8 @@ inductive Effect where
                                                                    -- playback (spec 023)
   | send (channel : Nat) (bytes : ByteArray)                       -- WebSocket, WebTransport, data
                                                                    -- channels (spec 024 FR4)
+  | blocked (policy : String) (what : String)                      -- a policy stopped something
+                                                                   -- (spec 029 FR5)
 
 structure EffectEntry where
   effect : Effect

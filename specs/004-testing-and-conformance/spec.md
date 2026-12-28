@@ -51,6 +51,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
   - Strings in `error` and `printed` are UTF-8 with each lone surrogate written as U+FFFD, as engines write them to standard output; the observation itself keeps code units (spec 014 FR8).
   - The configuration after setting up the realm and running the preludes MAY be computed once per list of preludes and reused for every request that names the same list: it is the same immutable value, so results do not change.
 
+- **FR19 — Browsers checked against the semantics (spec 001 FR13).** `cargo xtask check-browser <chromium | firefox | webkit>` MUST drive the pinned browser (spec 003 FR7) through WebDriver BiDi on generated pages (FR6) and on the suites' pages, collect its observations at every level the semantics has (the DOM and the order of events, effects and the bytes of each connection, computed style and geometry, frames, audio samples, GPU readbacks, decoded images and video frames, the accessibility tree), and check each against what the semantics allows under that browser's profile. A difference MUST be reduced to a small case and classified: a bug of the browser, a bug of the semantics, or a profile parameter to set. Reporting a browser bug to its vendor needs vjeux's word for that report (spec 002 FR8).
 ## Verification plan
 
 | Req | Verification | Level |
@@ -73,6 +74,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR16 | `test262_features_skipped_by_edition`, `skip_list_names_known_features`, `explanations_of_expectations_exist`; `review: reasons in expectations files` | unit, review |
 | FR17 | `unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip), `a_stuck_run_is_a_crash` | unit |
 | FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `answers_are_not_shifted`, `harness_errors_are_crashes`; `runner_protocol_cases`; `theorem profile_cases`; `xtask conformance test262` (it first asks the runner small programs with known answers, in the batch and one-shot forms, twice, with failing preludes among them, and runs nothing if one is wrong) | unit, integration |
+| FR19 | `TODO xtask check-browser chromium`, `TODO xtask check-browser firefox`, `TODO xtask check-browser webkit` | differential |
 
 ## Decision log
 

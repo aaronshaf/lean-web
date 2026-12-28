@@ -65,7 +65,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 
 - **FR1 — One semantics.** Every execution, check and proof MUST be defined by L0. A faster layer MAY run a program only if its simulation theorem covers that program; there MUST NOT be a per-program, per-algorithm or per-feature fallback between a proved layer and an unproved one. L0 is never deleted: it stays the reference that test suites also run on (spec 004 FR8).
 - **FR2 — Nondeterminism only through choices.** Every source of nondeterminism MUST go through a choice (spec 014 FR3). Given a starting configuration and a choice stream, a run MUST be determined: `theorem Run.deterministic` in Lean, and byte-identical replays in the runner.
-- **FR3 — Observations.** The observation of a run MUST be: the effects log (each entry with its cause chain and the step it happened at), console and standard output, the final DOM (serialized per spec 020) or file system (spec 021), uncaught errors and unhandled rejections, and the exit status. Two runs behave the same exactly when their observations are equal; every equivalence theorem and every differential test compares observations.
+- **FR3 — Observations.** The observation of a run MUST be: the effects log (each entry with its cause chain and the step it happened at), console and standard output, the final DOM (serialized per spec 020) or file system (spec 021), uncaught errors and unhandled rejections, and the exit status. An environment that renders, plays or talks to the network MUST also observe, when a harness or a browser check asks for them, its frames (spec 023 FR5), audio samples (spec 027 FR4), accessibility tree (spec 022 FR11) and the bytes of each connection (spec 069 FR8). Two runs behave the same exactly when their observations are equal; every equivalence theorem and every differential test compares observations.
 - **FR4 — Effects carry causes.** Every effect MUST be logged with the cause chain of the code that performed it (spec 014 FR5), so a property can say "no request caused by this click".
 - **FR5 — Total and executable.** Every definition a theorem mentions MUST be total: no `partial`, no `unsafe`, divergence represented as runs that do not finish within their step budget. The same definitions MUST compile to native code for the runner and the checker.
 - **FR6 — Checking and proving share definitions.** The model checker MUST explore runs of the same machine that proofs quantify over (spec 050 FR1). A counterexample MUST be a choice stream that replays on L0 (spec 050 FR8).
@@ -78,9 +78,11 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
   3. The front end for TypeScript projects (spec 040) and the property surface (spec 041).
   4. Model checking (spec 050), then proofs (spec 051, 052, 053).
   5. Speed layers (spec 030–033), each with its theorem.
-  6. The rest of the browser, after the web platform's phase 2: workers, storage and networking (spec 024), style, then layout and rendering (spec 022), then graphics, media and devices (spec 023, spec 024); spec 006 M9–M13 (vjeux, Dec 28 2026: "Okay please put the whole browser in the plan").
+  6. The rest of the browser, after the web platform's phase 2: workers, storage and networking (spec 024), style, then layout and rendering (spec 022), then canvas, SVG and frames, GPU, media and devices (spec 023, 026, 027, 024), and security policies (spec 029); spec 006 M9–M13 and M18–M21 (vjeux, Dec 28 2026: "Okay please put the whole browser in the plan").
+  7. The whole stack under it, as sub-projects (spec 060): WebAssembly (spec 016) and Intl (spec 017) after ECMA-262, and the standalone sub-projects (specs 061–069) whenever agents are free; then browsers checked against all of it (spec 004 FR19); spec 006 M14–M22 (DEC-8).
 - **FR11 — Composition is a theorem, not a convention.** The statement users rely on ("this property holds of my program") MUST be a Lean theorem about L0 runs of the program's input, whatever layers produced the evidence.
 - **FR12 — Versions are parameters (DEC-7).** The semantics MUST be parameterized by the version set: the machine takes the edition's program data, the environments take their standards' versions and their release records, the library models name the releases they cover. Every run, check and proof MUST name its version set; a theorem is stated for that version set, or for every version set when its proof does not depend on the version. Swapping a version MUST NOT change code outside that version's own data and records (spec 003 FR13).
+- **FR13 — Browsers are checked against the semantics (DEC-8).** The semantics MUST serve as a reference that real browsers are checked against (spec 004 FR19). Where a standard leaves a result open, the semantics MUST give exactly the set of results it allows: choices constrained by the standard's rules and tolerances. Each engine or browser profile MUST narrow that set to what its engine does wherever the engine is deterministic and its behavior known (spec 012 FR8). A browser passes a case when its result is in its profile's set.
 
 ## Verification plan
 
@@ -98,6 +100,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 | FR10 | `review: milestone order in spec 006` | review |
 | FR11 | `TODO theorem shapes in spec 051 state properties of L0 runs` | proof |
 | FR12 | `xtask versions --check` (every listed version set builds and runs its suites, spec 003 FR13) | integration |
+| FR13 | `TODO xtask check-browser chromium` (spec 004 FR19); `TODO reference_results_are_in_their_sets` | differential, unit |
 
 ## Decision log
 
@@ -128,3 +131,7 @@ vjeux, Dec 28 2026: "ecma-formal, let's not reuse their code so no need to conta
 ### DEC-7 — The latest published versions, swappable
 
 vjeux, Dec 28 2026: "pins: let's use the latest published version for each. Can we make it modular so that different versions can be swapped easily?" Every upstream input defaults to its latest published version, Lean included (spec 003 FR3, FR7), and versions are parameters of the semantics (FR12, spec 003 FR12–FR13): another ECMA-262 edition, version of a web standard, or Node, React, TypeScript or bundler release is added beside the others as data and chosen by a version set.
+
+### DEC-8 — The entire stack, to check browsers
+
+vjeux, Dec 28 2026, 11:47 Paris: "Please add all of them to the plan, even a ttf font rasterizer. I want to have the entire stack formalized in lean so we can check browsers against it". Then "Same for glsl", "Same for image loading..." and, at 11:48, "You may want to split into sub projects". Everything the plan had left as a choice because it is computed below the web's APIs (pixels and the rasterizers of fonts and shapes, image decoding, shader output, decoded media, audio samples, the bytes of network protocols) is now formalized, and so are WebAssembly and Intl. Where the standards leave a result open, the semantics is the set of results they allow, narrowed by each engine's profile, so a browser can be checked by asking whether its result is in its set (FR13). The parts that need no JavaScript are standalone sub-projects (spec 060). Coordinator's decision on the split and the order, Dec 28 2026.

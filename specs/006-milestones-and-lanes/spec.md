@@ -38,15 +38,24 @@ Milestones follow spec 001 FR10's order. Each ends when all its exit criteria ho
 - **M10 — Workers, storage and networking.** Spec 024 FR1–FR7 with ECMA-262's memory model. Exit: spec 024 FR10's directories for workers, service workers, messaging, WebSocket, EventSource, IndexedDB, storage, cookies, Web Crypto and files green against their expectations; the memory model's litmus cases find every allowed outcome and no other.
 - **M11 — Style.** Spec 022's first phase: CSS syntax, selectors, the cascade, values, the CSSOM, media queries, exact invalidation. Exit: their WPT directories green against their expectations; `getComputedStyle` equal to Chromium's on generated pages in the cycle.
 - **M12 — Layout and rendering.** Spec 022's second and third phases. Exit: the layout directories of spec 022 FR9 green against their expectations; `xtask differential chromium --layout` and `firefox --layout` in the cycle; `theorem Visual.no_shift_above_fold` checked on a sample page.
-- **M13 — Graphics, media and devices.** Spec 023, spec 024 FR8–FR9. Exit: the suites of spec 023 FR8 green against their expectations for their API and validation parts; `xtask web-apis --inventory` lists every interface with a spec.
+- **M13 — Devices and the inventory.** Spec 024 FR8–FR9. Exit: spec 024 FR10's directories for devices and permissions green against their expectations; `xtask web-apis --inventory` lists every interface with the spec that models it.
+- **M14 — WebAssembly.** Spec 016. Exit: the core specification's test suite and WPT's `wasm` green against their expectations; `xtask differential node --wasm` in the cycle.
+- **M15 — Intl.** Spec 017. Exit: test262's `intl402` green against its expectations under each engine profile's CLDR.
+- **M16 — Unicode, compression and cryptography.** Specs 061, 062, 063. Exit: Unicode's conformance files, each compression format's vectors, NIST's and Wycheproof's vectors, all passing.
+- **M17 — Fonts.** Spec 064. Exit: shaping equal to HarfBuzz on its tests and on the font corpus; glyph images equal to FreeType's under the profiles that use it; `theorem Fonts.exact_coverage_is_area` checked.
+- **M18 — 2D rendering and images.** Specs 065, 066, 023. Exit: the image formats' conformance suites decoded exactly; canvas and SVG WPT green; frames equal to Chromium's software rendering on reference tests and generated pages.
+- **M19 — Shaders and GPU.** Specs 067, 026. Exit: Khronos's WebGL conformance tests and the WebGPU conformance test suite green, every result in its allowed set.
+- **M20 — Media and audio.** Specs 068, 027. Exit: the codecs' conformance streams decoded exactly or within their tolerance; the media and Web Audio WPT directories green; `OfflineAudioContext` output equal to Chromium's under its profile.
+- **M21 — Network protocols and security policies.** Specs 069, 029. Exit: h2spec and the protocols' suites green; WPT's `fetch`, `cookies` and policy directories green; a browser's traffic checked against the semantics in the cycle.
+- **M22 — Browsers checked.** Spec 004 FR19, spec 001 FR13. Exit: `xtask check-browser` for Chromium, Firefox and WebKit at every level of observation in the cycle, with every difference classified.
 
-M9 to M13 follow spec 001 FR10's order after M3; lanes of different milestones may work at the same time when agents are free, as FR1 allows when this spec records it: the browser's lanes (css, layout, graphics, web-apis) may start once M3 is done, whatever M5 to M8's state (vjeux, Dec 28 2026: "Okay please put the whole browser in the plan").
+M9 to M22 follow spec 001 FR10's order after M3; lanes of different milestones may work at the same time when agents are free, as FR1 allows when this spec records it: the browser's lanes (css, layout, graphics, web-apis) may start once M3 is done, whatever M5 to M8's state (vjeux, Dec 28 2026: "Okay please put the whole browser in the plan"). The standalone sub-projects (spec 060) wait for no milestone of the JavaScript semantics, so their lanes may start whenever an agent is free, within FR4's cap; M12 needs spec 064's shaping and metrics, so the fonts lane comes before it; WebAssembly and Intl may start once M2 is done (vjeux, Dec 28 2026, 11:47 Paris: "Please add all of them to the plan, even a ttf font rasterizer. I want to have the entire stack formalized in lean so we can check browsers against it", and "You may want to split into sub projects").
 
 ## Lanes
 
 Each lane owns directories and specs; others touch them only for small interface fixes named as such in the commit.
 
-- **coordinator**: specs 001–006, `AGENTS.md`, `DIFFERENCES.md`, the landing queue, the cycle, releases. Active from M0.
+- **coordinator**: specs 001–006 and 060, `AGENTS.md`, `DIFFERENCES.md`, the landing queue, the cycle, releases. Active from M0.
 - **tooling**: `xtask/`, `external.toml`, the scoreboard (spec 003; spec 004 FR10, FR14). Active from M1.
 - **notation**: `crates/notation/`, the notation itself, round trip and generation (spec 010 FR1–FR5). Active from M1.
 - **ecma-language**: transcription of ECMA-262's language clauses (types, abstract operations, executable code and execution contexts, syntax-directed operations, statements, expressions, functions, classes, scripts and modules) in `spec-data/ecma262/` (spec 010 FR2). Active from M1.
@@ -61,9 +70,23 @@ Each lane owns directories and specs; others touch them only for small interface
 - **web-loop**: the HTML event loop, timers, messaging, user input, rendering opportunities (spec 020 FR5–FR7). Active from M1 (miniature), fully from M3.
 - **web-net**: Fetch, URL, Encoding, storage, resource loading, navigation (spec 020 FR8–FR10). Active from M3.
 - **css**: `lean/Web/Css/`, the CSS standards' transcriptions, style and the CSSOM (spec 022 FR1–FR3). Active from M11.
-- **layout**: `lean/Web/Layout/`, layout, fonts and text, rendering, visual stability (spec 022 FR4–FR9). Active from M12.
-- **graphics**: `lean/Web/Graphics/`, canvas, WebGL, WebGPU, images, media, Web Audio (spec 023). Active from M13.
+- **layout**: `lean/Web/Layout/`, layout, fonts and text, rendering, visual stability (spec 022 FR4–FR11). Active from M12.
+- **graphics**: `lean/Web/Graphics/`, canvas, images in documents, SVG and frames (spec 023). Active from M18.
 - **web-apis**: `lean/Web/Apis/`, workers, shared memory, messaging across agents, WebSocket and the other networking APIs, storage, Web Crypto, files, devices and the API inventory (spec 024). Active from M10.
+- **gpu**: `lean/Web/Gpu/`, WebGL and WebGPU (spec 026). Active from M19.
+- **media**: `lean/Web/Media/`, media elements, the media APIs, Web Audio and WebRTC's media (spec 027). Active from M20.
+- **security**: `lean/Web/Security/`, the security and privacy policies (spec 029). Active from M21.
+- **wasm**: `lean/Wasm/`, WebAssembly (spec 016). Active from M14.
+- **intl**: `lean/Intl/`, ECMA-402 and its locale data (spec 017). Active from M15.
+- **unicode**: `lean/Unicode/`, the Character Database and Unicode's algorithms (spec 061). Active from M16.
+- **compression**: `lean/Compression/`, the compression formats (spec 062). Active from M16.
+- **crypto**: `lean/Crypto/`, cryptography and certificates (spec 063). Active from M16.
+- **fonts**: `lean/Fonts/`, font files, hinting, shaping and glyph rasterization (spec 064). Active from M17.
+- **raster**: `lean/Raster/`, 2D rasterization, compositing, filters and color (spec 065). Active from M18.
+- **images**: `lean/Images/`, the image formats (spec 066). Active from M18.
+- **shaders**: `lean/Shaders/`, GLSL ES, WGSL and the GPU pipelines (spec 067). Active from M19.
+- **codecs**: `lean/Codecs/`, containers and the video and audio codecs (spec 068). Active from M20.
+- **net**: `lean/Net/`, the network protocols (spec 069). Active from M21.
 - **node-modules**: module resolution and loading, CommonJS and ES modules (spec 021 FR2–FR4). Active from M4.
 - **node-runtime**: the Node event loop, process, timers, events, Buffer, fs, net, http, crypto (spec 021 FR5–FR10). Active from M4.
 - **front-end**: `crates/front/` (spec 040). Active from M5 (a stub that passes JavaScript through from M1).

@@ -37,7 +37,9 @@ Like ECMA-262, the WHATWG standards are written as algorithms in prose, so they 
 - **FR13 — The DOM serializer.** The final DOM of a run (spec 001 FR3) MUST be serialized by the HTML fragment serialization algorithm, with form control state (values, checkedness, selection) and focus appended, so observations compare with Chromium's and Firefox's.
 - **FR14 — Differential against browsers.** `cargo xtask differential chromium`, `firefox` and, from phase 2, `webkit` MUST run generated DOM programs (spec 004 FR6) and compare: the DOM serialization after each task, the order of event listener invocations with their event types and phases, the effects log, and console output.
 - **FR15 — Forced layout is an effect, phase 1.** The environment MUST keep whether style and layout are out of date: any DOM mutation, attribute change, `style` change or style sheet change since the last rendering opportunity makes them so, and a rendering opportunity makes them current. When an API of FR12 runs while they are out of date, it MUST log a `forcedLayout` effect (spec 014 FR5) with its cause and the API's name, before returning its chosen value. This over-approximates what the standards would invalidate, so "an event forces no synchronous layout" proved now stays true when spec 022 FR3 makes invalidation exact.
-- **FR16 — The whole browser, assigned.** Every interface and algorithm a browser exposes to pages MUST belong to this spec or to spec 022, 023 or 024, as spec 024 FR9's inventory lists. Until it is modeled, a run that reaches it MUST stop as `unsupported` with its name (spec 004 FR17, spec 002 FR13).
+- **FR16 — The whole browser, assigned.** Every interface and algorithm a browser exposes to pages MUST belong to this spec or to spec 016, 017, 022, 023, 024, 026, 027 or 029, over the sub-projects of spec 060, as spec 024 FR9's inventory lists. Until it is modeled, a run that reaches it MUST stop as `unsupported` with its name (spec 004 FR17, spec 002 FR13).
+- **FR17 — Editing and selection, phase 2.** The Selection API, Input Events, `contenteditable` and the editing commands MUST follow their drafts, with each browser profile's behavior where the drafts are silent or the browsers differ (spec 001 FR13).
+- **FR18 — MIME sniffing, phase 2.** Every place where HTML and Fetch sniff a resource's type MUST follow the WHATWG MIME Sniffing standard.
 
 ## Verification plan
 
@@ -59,6 +61,8 @@ Like ECMA-262, the WHATWG standards are written as algorithms in prose, so they 
 | FR14 | `TODO xtask differential chromium`, `TODO xtask differential firefox` | differential |
 | FR15 | `TODO layout_read_after_write_logs_forced_layout`; `TODO read_after_frame_logs_nothing` | unit |
 | FR16 | `TODO xtask web-apis --inventory` (spec 024 FR9) | integration |
+| FR17 | `TODO suite wpt/selection`, `TODO suite wpt/input-events`, `TODO suite wpt/editing` | conformance |
+| FR18 | `TODO suite wpt/mimesniff` | conformance |
 
 ## Decision log
 
@@ -84,4 +88,4 @@ The Fetch standard defines bodies as streams, and Node's `fetch` and many packag
 
 ### DEC-6 — The whole browser
 
-vjeux, Dec 28 2026, after asking how much of the browser is in the plan and whether layout jank could be proved: "Okay please put the whole browser in the plan". The browser is split by how it is modeled: this spec is the host core; spec 022 adds style, layout and rendering, with jank and visual stability as observable effects; spec 023 adds graphics and media, with their APIs exact and the hardware as choices; spec 024 adds workers, storage, networking and devices, with the outside as choices and actions as effects, and an inventory so that no interface is forgotten. Each comes as milestones M9–M13 of spec 006. The cheap part of jank, forced synchronous layout as an effect, comes now in phase 1 (FR15), since it needs no layout engine. Coordinator's decision on the split and the order, Dec 28 2026.
+vjeux, Dec 28 2026, after asking how much of the browser is in the plan and whether layout jank could be proved: "Okay please put the whole browser in the plan". The browser is split by how it is modeled: this spec is the host core; spec 022 adds style, layout and rendering, with jank and visual stability as observable effects; spec 023 adds graphics and media, with their APIs exact and the hardware as choices; spec 024 adds workers, storage, networking and devices, with the outside as choices and actions as effects, and an inventory so that no interface is forgotten. Each comes as milestones M9–M13 of spec 006. The cheap part of jank, forced synchronous layout as an effect, comes now in phase 1 (FR15), since it needs no layout engine. Coordinator's decision on the split and the order, Dec 28 2026. vjeux then widened it to the whole stack under the browser (spec 001 DEC-8): what needs no JavaScript is standalone sub-projects (spec 060), bound here by specs 023, 026, 027 and 029.

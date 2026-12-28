@@ -39,10 +39,15 @@ specs/
 - [013 built-ins](013-built-ins/spec.md): the standard library, clause by clause.
 - [014 host interface, choices, causes and effects](014-host-choices-causes-effects/spec.md): the seam every environment plugs into.
 - [015 parsing and early errors](015-parsing-and-early-errors/spec.md): the parser the semantics owns.
+- [016 WebAssembly](016-webassembly/spec.md): the core language from its formal source, its JavaScript and Web APIs.
+- [017 ECMA-402 (Intl)](017-ecma402-intl/spec.md): Intl with CLDR's data, per engine profile.
 - [020 web platform](020-web-platform/spec.md): DOM, events, the HTML event loop, timers, Fetch, URL, Encoding, storage; the core of the browser.
 - [022 CSS, style, layout and rendering](022-css-style-layout/spec.md): the cascade, layout, fonts, frames, jank and visual stability.
-- [023 graphics and media](023-graphics-and-media/spec.md): canvas, WebGL, WebGPU, images, video and audio.
+- [023 canvas, images, SVG and frames](023-canvas-svg-and-frames/spec.md): the 2D APIs, SVG, and the pixels of each frame.
 - [024 workers, storage, networking and device APIs](024-workers-storage-devices/spec.md): everything else a browser exposes, with an inventory of every interface.
+- [026 WebGL and WebGPU](026-webgl-and-webgpu/spec.md): the GPU APIs, over spec 067.
+- [027 media elements and Web Audio](027-media-and-audio/spec.md): media, Web Audio's samples and WebRTC's media, over spec 068.
+- [029 security and privacy policies](029-security-policies/spec.md): CSP, permissions, cross-origin policies, partitions.
 - [021 Node](021-node/spec.md): modules, the Node event loop, process, fs, net and http as effects.
 - [030 compiled spec](030-compiled-spec/spec.md): L1.
 - [031 compiled programs](031-compiled-programs/spec.md): L2.
@@ -54,6 +59,16 @@ specs/
 - [051 program logic and proof automation](051-program-logic/spec.md): proving things about programs.
 - [052 effect analysis](052-effect-analysis/spec.md): which effects code can reach, proved sound.
 - [053 React](053-react/spec.md): React on the semantics, its model, the facts proofs rely on.
+- [060 sub-projects](060-sub-projects/spec.md): how the whole stack is split into libraries that stand alone.
+- [061 Unicode and text algorithms](061-unicode/spec.md): the Character Database, normalization, bidi, breaks, collation.
+- [062 compression formats](062-compression/spec.md): DEFLATE, zlib, gzip, Brotli, Zstandard, LZW.
+- [063 cryptography](063-cryptography/spec.md): hashes, ciphers, signatures, certificates.
+- [064 fonts, shaping and glyph rasterization](064-fonts/spec.md): font files, TrueType hinting, OpenType shaping, glyphs to pixels.
+- [065 2D rasterization, compositing and color](065-raster-and-color/spec.md): paths to pixels, blending, filters, color spaces.
+- [066 image formats](066-images/spec.md): PNG, GIF, JPEG, WebP, AVIF, JPEG XL and the rest, decoded exactly.
+- [067 shading languages and GPU pipelines](067-shaders-and-gpu/spec.md): GLSL ES, WGSL and what a GPU may compute.
+- [068 media codecs and containers](068-media-codecs/spec.md): AV1, VP9, VP8, Opus, FLAC and the others.
+- [069 network protocols](069-network-protocols/spec.md): HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, WebRTC's transports, cookies.
 
 ## A spec
 

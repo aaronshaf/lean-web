@@ -5,7 +5,8 @@ Check and prove what TypeScript and JavaScript programs do, with Lean.
 Your code, React and the browser or Node APIs it calls run on a formal semantics of JavaScript, the DOM and Node written in Lean. On that one semantics you can:
 
 - **model check**: try every order of events and every input within bounds, and get the exact sequence of steps that breaks a rule;
-- **prove**: show that a rule holds for every input, every state and every order of events, checked by Lean's kernel.
+- **prove**: show that a rule holds for every input, every state and every order of events, checked by Lean's kernel;
+- **check browsers**: run pages in Chromium, Firefox and WebKit and check what they do, down to pixels, audio samples and network bytes, against what the standards allow ([spec 004](specs/004-testing-and-conformance/spec.md) FR19). The whole stack under the browser (fonts, images, shaders, codecs, protocols) is formalized as sub-projects that stand alone ([spec 060](specs/060-sub-projects/spec.md)).
 
 The example this project is built around: *after a click on this button, nothing makes a network request because of that click*, for a React app, for every state it can reach.
 
