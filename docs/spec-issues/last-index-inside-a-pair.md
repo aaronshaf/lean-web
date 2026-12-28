@@ -18,8 +18,10 @@ r.lastIndex = 1;
 r.exec("\u{1F600}");
 ```
 
-**What the transcription does.** It has the steps as they are: this run stops at the assertion, and `/./gu` in its place gives the second half of the pair as the match, with the index 1.
+As ES2026 writes the steps, this run stops at the assertion, and `/./gu` in its place gives the second half of the pair as the match, with the index 1.
 
-**What engines do.** They differ. V8 and SpiderMonkey go back to the start of the pair: they give a match with the index 0 for both, the empty String and the whole pair. JavaScriptCore gives the empty String with the index 1, and no match for `/./gu`. Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run. Since the engines differ, what is right depends on the profile (spec 002 FR1); so far every profile runs the text.
+**What the transcription does.** The transcription has the steps as they are. In the generated steps, _lastIndex_ is set to GetStringIndex(_S_, _inputIndex_) once a match is found, as in the text after ES2026 (`corrections.txt`, `last-index-inside-a-pair`), which [DIFFERENCES.md](../../DIFFERENCES.md) lists.
+
+**What engines do.** V8 and SpiderMonkey go back to the start of the pair: they give a match with the index 0 for both, the empty String and the whole pair, and test262 asks for that in `built-ins/RegExp/prototype/exec/u-lastindex-mid-surrogate.js` and three more files. JavaScriptCore begins at the second half, which is no character for it: it gives the empty String with the index 1 and finds the next character with `/./gu`. With `y` it finds none (`tests/profiles/last-index-inside-a-pair.js`; its profile does not do that yet). Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run, with 19 patterns, 17 sets of flags and every *"lastIndex"* of four Strings.
 
 **Known elsewhere.** Fixed after ES2026 by [tc39/ecma262#4111](https://github.com/tc39/ecma262/pull/4111), “Normative: in `fullUnicode` mode, if `lastIndex` falls mid-surrogate, grab the pair”, merged on Dec 17 2026: once a match is found, _lastIndex_ is set to GetStringIndex(_S_, _inputIndex_), which is what V8 and SpiderMonkey do. [#128](https://github.com/tc39/ecma262/issues/128) had reported it, and [#2511](https://github.com/tc39/ecma262/issues/2511), about the same place, is still open. ecma-formal's list has it as [GetMatchStringStartAfterEnd](https://drcarney66.github.io/ecma-formal/errata.html#GetMatchStringStartAfterEnd).

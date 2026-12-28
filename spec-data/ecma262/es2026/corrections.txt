@@ -232,6 +232,14 @@ correction control-letter-in-a-range
     rule ClassEscape :: `c` ClassControlLetter
       return false
 
+correction last-index-inside-a-pair
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 13.5.1
+    assert r is a MatchState
+  becomes
+    assert r is a MatchState
+    if fullUnicode is true then set lastIndex = GetStringIndex(S, inputIndex)
+
 correction sort-of-one-element
   in sec-array.prototype.sort Array.prototype.sort
   step 3

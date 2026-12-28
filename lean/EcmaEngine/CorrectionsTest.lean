@@ -7,7 +7,9 @@ import Ecma.Gen.Es2026.Clauses.EcmascriptSpecificationTypes
 import Ecma.Gen.Es2026.Clauses.Iteration
 import Ecma.Gen.Es2026.Clauses.OrdinaryObjectInternalMethodsAndInternalSlots
 import Ecma.Gen.Es2026.Clauses.PromiseObjects
+import Ecma.Gen.Es2026.Clauses.RegexpRegularExpressionObjects
 import Ecma.Gen.Es2026.Clauses.SharedarraybufferObjects
+import Ecma.Gen.Es2026.Clauses.SourceText
 import Ecma.Gen.Es2026.Clauses.TestingAndComparisonOperations
 import Ecma.Gen.Es2026.Clauses.TypeConversion
 import Ecma.Gen.Es2026.Clauses.TypedarrayObjects
@@ -181,6 +183,39 @@ theorem elements_that_are_gone :
     byProfile (Ecma.Gen.Es2026.«%TypedArray.prototype.filter%» :: gone)
       (calls n%"%TypedArray.prototype.filter%" slots [none_, none_]) =
         [.throws .undefined, .throws .undefined, .throws (.bigint 0), .throws .undefined, .throws .undefined] := by
+  kernel_decides
+
+/-! ## A match from inside of a surrogate pair -/
+
+/-- What `exec` with the flags `gu` gives for *"index"* or for *"0"*, which is a text and stands as its length here. It begins at this
+*"lastIndex"*, in two characters beyond U+FFFF, that is, in four code units. The pattern matches `size` characters wherever it is asked. -/
+def execAt (key : Utf16) (lastIndex size : Int) : List End :=
+  let pattern : List Notation.Step := [.return_ 1 (.record n%"MatchState" [n%"EndIndex", n%"Captures"]
+    [.prim .add [var n%"index", num size], .list []])]
+  let regExp := object n%"R" [(n%"OriginalFlags", .lit (.string u%"gu")), (n%"RegExpMatcher", .call n%"MatcherOf" []),
+    (n%"RegExpRecord", .record n%"RegExp Record" [n%"CapturingGroupsCount"] [num 0])]
+  let value := match key == u%"index" with
+    | true => var n%"V"
+    | false => .prim .stringLength [var n%"V"]
+  let keeps : Alg := { alg n%"CreateDataPropertyOrThrow" [n%"O", n%"P", n%"V"] [
+    .if_ 1 (.is (var n%"P") (.lit (.string key))) [.set 2 (field n%"O" n%"Found") value] [], .return_ 3 none_] with completion := true }
+  byProfile [Ecma.Gen.Es2026.«RegExpBuiltinExec», Ecma.Gen.Es2026.«GetStringIndex», Ecma.Gen.Es2026.«GetMatchString»,
+      Ecma.Gen.Es2026.«StringToCodePoints», Ecma.Gen.Es2026.«CodePointAt», Ecma.Gen.Es2026.«UTF16SurrogatePairToCodePoint», keeps,
+      gives n%"MatcherOf" [] (.closure false [{ name := n%"input" }, { name := n%"index" }] [] pattern),
+      completes n%"Get" [n%"O", n%"P"] (num lastIndex), completes n%"ToLength" [n%"argument"] (.prim .toNumber [var n%"argument"]),
+      completes n%"Set" [n%"O", n%"P", n%"V", n%"Throw"] none_, gives n%"HasGroupNames" [n%"R"] (.lit (.bool false)),
+      completes n%"ArrayCreate" [n%"length"] (.prim .newObject [.list [.lit (.field n%"Found")]])]
+    (main regExp (.field (.returnIfAbrupt
+      (.call n%"RegExpBuiltinExec" [var n%"R", .lit (.string (.ofUnits [0xD83D, 0xDE00, 0xD83D, 0xDE01]))])) n%"Found"))
+
+/-- spec 010 FR7 (§22.2.7.2, `last-index-inside-a-pair`): a match that begins between the two halves of a character has the whole
+character, and its index is that of the first half. As ES2026 writes the steps, its text is the second half alone, and for a match of
+nothing the run stops at an assertion. -/
+theorem a_match_has_whole_characters :
+    let same : What → List End := fun v => .replicate 5 (.returns v)
+    (execAt u%"index" 1 1, execAt u%"0" 1 1) = (same (.number (.zero false)), same (.integer 2)) ∧
+    (execAt u%"index" 1 0, execAt u%"0" 1 0) = (same (.number (.zero false)), same (.integer 0)) ∧
+    (execAt u%"0" 2 1, execAt u%"0" 3 1) = (same (.integer 2), same (.integer 2)) := by
   kernel_decides
 
 /-! ## An array of one element -/

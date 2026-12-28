@@ -26,6 +26,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `value-of-a-statement-before` | the value of a script is that of its last statement that has one (§14.2.2) | V8 and JavaScriptCore let the value of one before that go at once; SpiderMonkey keeps it until then, and so do we |
 | `object-of-a-template` | the array of a tagged template is in the [[TemplateMap]] of its realm (§13.2.8.4), and here that keeps it | all three let it go when its code is gone |
 | `iterator-that-is-done` | what an iterator went over can go when it is done, and the target of a proxy when that is revoked (§9.9.2) | V8 keeps an array and the function of an iterator helper; JavaScriptCore also a Map, a Set and the target |
+| `empty-match-inside-a-pair` | with the flag `u` or `v` a match begins at a character (§22.2.7.2) | V8 and JavaScriptCore also try between the halves of a surrogate pair, where a pattern that matches nothing can match |
 
 ## V8
 
@@ -64,6 +65,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 
 | Program | What the standard says | What JavaScriptCore does |
 |---|---|---|
+| `last-index-inside-a-pair` | a match from a `lastIndex` between the halves of a surrogate pair begins at the first half (§22.2.7.2) | begins at the second half: it finds the next character, or none with `y` |
 | `bind-asks-for-the-prototype-last` | `bind` asks a function for its prototype first (§10.4.1.3) | last |
 | `cause-of-an-aggregate-error` | the error of `Promise.any` has no `cause` (§27.2.4.3.1) | it has one, undefined |
 | `finally-takes-other-jobs` | after how many jobs the promise of `finally` is settled (§27.2.5.3) | another number |

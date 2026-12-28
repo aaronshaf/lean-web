@@ -174,6 +174,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-errors-of-annex-b.js`. We found no test262 test for it.
 
+### A match from inside of a surrogate pair has the whole character (ES2026 §22.2.7.2, step 13.e.i)
+
+- **The reference**: with the flag `u` or `v` and a `lastIndex` between the two halves of a surrogate pair, the match begins at the first half, and its index and its text begin at the second one. For an empty match an assertion fails.
+- **Here** ([last-index-inside-a-pair](docs/spec-issues/last-index-inside-a-pair.md)): the index is that of the first half, and the text has the whole character, as the standard has it since December 2026.
+- **Why**: a match is made of characters, and the text has no answer for the empty one.
+- **The engines**: V8 and SpiderMonkey do the same, and test262 asserts it. JavaScriptCore begins at the character after the pair, which its profile does not do yet ([engine-disagreements](docs/engine-disagreements.md)).
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `a_match_has_whole_characters`; `tests/profiles/last-index-inside-a-pair.js`; test262: the 8 runs of `u-lastindex-mid-surrogate.js`, `u-lastindex-mid-surrogate-sticky.js`, `u-lastindex-mid-surrogate-indices.js` and `v-lastindex-mid-surrogate-indices.js` in `built-ins/RegExp/prototype/exec` fail without the correction and pass with it.
+
 ### `sort` leaves an array of one element alone (ES2026 §23.1.3.30, step 3)
 
 - **The reference**: `Array.prototype.sort` reads and writes the element also when it is the only one, which a getter, a Proxy and a frozen array show.
