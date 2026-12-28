@@ -21,7 +21,7 @@ Where ECMA-262 lets an implementation choose, what each engine answers, and what
 | §6.1.6.1.20 Number::toString | Several digit strings can satisfy step 5; the standard recommends the closest one, the even one on a tie | The recommended one, radix 10 (*seen*: 540,000 comparisons) | ? | ? | same everywhere for radix 10 |
 | §6.1.6.1.20, other radixes | The same | Its own algorithm (*seen*: `(0.1).toString(3)` ends in `…02201`) | ? | ? | the recommended digits; comparing the other radixes is open |
 | §7.1.4.1.3 RoundMVResult | After the 20th digit, rounding may use either neighbour | Rounds the exact value (*seen*: 360,000 comparisons, among them exact halves) | ? | ? | same everywhere: the neighbour that rounds as the exact value does |
-| §19.2.5 parseInt | Digits after the 20th may count as 0; radixes other than 2, 4, 8, 10, 16 and 32 may be approximated | ? | ? | ? | unsupported (not in M1) |
+| §19.2.5 parseInt | Digits after the 20th may count as 0; radixes other than 2, 4, 8, 10, 16 and 32 may be approximated | Exact up to 2^53; beyond it approximated in those radixes | ? | ? | same everywhere where the value is at most 2^53 or the radix one of the six: exact. Otherwise unsupported |
 | §21.1.3.4, §21.2.3.2 toLocaleString of Number, BigInt | Any locale's format | ECMA-402 | ECMA-402 | ECMA-402 | unsupported |
 | §22.1.3.12 String.prototype.localeCompare | Any order that respects canonical equivalence | ECMA-402 | ECMA-402 | ECMA-402 | unsupported |
 
@@ -33,6 +33,7 @@ The standard sets no limits; engines have them (spec 011 FR8).
 |---|---|---|---|---|
 | Nested calls before a `RangeError` | Depends on the size of the frames: 12,546 for an empty function (*seen*) | Depends on the frames | Depends on the frames | profile (`callDepth`, 10,000 for all three): the call throws a *RangeError* |
 | Longest String, in code units | 536,870,888 (*seen*), then a `RangeError` | 1,073,741,822 | 2,147,483,647 | profile (`stringLength`): the run stops with a named limit |
+| Calls in tail position in strict mode code (§15.10.3) | Count like any other: V8 has no proper tail calls | Count like any other | Do not count | profile: they count like any other. JavaScriptCore's behaviour is not modeled yet |
 | Largest BigInt, in bits | 1,073,741,824 (*seen*), then a `RangeError` | 1,048,576 | 1,048,576 | profile (`bigIntBits`): the run stops with a named limit |
 
 ## Functions, errors and source text
@@ -44,8 +45,9 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | §11.1.6 ParseText, step 4 | How many errors, and in which order | Reports one, the first | Reports one | Reports one | same everywhere: one for a text that does not parse, and otherwise one for each early error |
 | §14.16 `debugger` | A debugging facility may act | None without a debugger | None | None | same everywhere: none |
 | §17 Error handling | Extensions to syntax and to error properties | `Error.captureStackTrace`, `error.stack` | `error.stack`, `fileName`, `lineNumber` | `error.stack`, `line`, `column` | not modeled |
-| §20.2.3.5 Function.prototype.toString | Any `NativeFunction` text for built-in functions | `function map() { [native code] }`, without a name for a bound function (*seen*) | Line breaks around `[native code]` | Line breaks around `[native code]` | unsupported (not in M1) |
-| Annex B | Normative for web browsers only | On | On | On | profile (`annexB`; off in `strictSpec`). Functions in blocks (B.3.2) are unsupported |
+| §20.2.3.5 Function.prototype.toString | Any `NativeFunction` text for built-in functions | `function map() { [native code] }`, without a name for a bound function (*seen*) | Line breaks around `[native code]` | Line breaks around `[native code]` | profile (`nativeCode`) |
+| Annex B | Normative for web browsers only | On | On | On | profile (`annexB`; off in `strictSpec`) |
+| Annex B.3.2 Functions in blocks | Two functions with one name in the same block: read literally, neither also becomes a `var` binding, because replacing one with a `var` conflicts with the other | The name becomes a `var` binding (*seen*) | ? | ? | same everywhere: as the text says. test262 has no test for it |
 | Annex B.3.6 [[IsHTMLDDA]] | Hosts may have such objects | `document.all` in Chromium, none in Node | `document.all` | `document.all` | host |
 
 ## Math
@@ -68,7 +70,7 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | Clause | What the standard allows | `v8` | `spidermonkey` | `javascriptcore` | Run |
 |---|---|---|---|---|---|
 | §23.1.3.30.1 SortIndexedProperties, step 4 | Any sequence of calls to the comparator; any order when the comparator is inconsistent | Binary insertion for short arrays, then merging runs (TimSort). `[3,1,2,5,4]` calls it with 1,3 2,3 2,1 5,2 5,3 4,3 4,5 (*seen*) | Merge sort | Merge sort | unsupported (not in M1) |
-| §23.1.3.32 Array.prototype.toLocaleString | Any separator | `,` (*seen*) | `,` | `,` | unsupported |
+| §23.1.3.32 Array.prototype.toLocaleString | Any separator | `,` (*seen*) | `,` | `,` | same everywhere: `,` |
 
 ## Agents, jobs and shared memory
 
