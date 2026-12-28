@@ -1,4 +1,4 @@
-# Plan: testing and conformance (M1)
+# Plan: testing and conformance
 
 Lane: conformance (built by the tooling agent), for FR1, FR4, FR5, FR10, FR11 and FR14–FR18.
 
@@ -8,6 +8,13 @@ Lane: conformance (built by the tooling agent), for FR1, FR4, FR5, FR10, FR11 an
 4. **Expectations** (FR4, FR5) in `tests/expectations/test262/latest.txt`. Shown by unit tests of the comparison. `--update` writes the file, and a landing runs M1's slices against it.
 5. **M1's slices** (spec 006): `language/expressions/addition`, `language/statements/if`, `language/statements/function`, `built-ins/Promise/prototype/then`.
 6. **`full-check --landing`** (FR10): the committed map from paths to checks, the wall time, the five-minute limit. Shown by running it.
+
+For M2:
+
+7. **`full-check --cycle`** (FR10, spec 005 FR3): everything a landing can ask for, `replay` of every module and every suite with the cycle's budget, on one commit; what fails is searched for the first bad commit. Shown by unit tests of the search, and by a run on a branch with a commit that breaks a proof and one that breaks a test262 run, which has to name both.
+8. **All of test262 in the cycle** (FR1, FR4, FR5, spec 006 M2): expectations for every directory outside the skip list, with reasons that can be counted. Landings keep M1's slices. Shown by the cycle, and by the scoreboard by reason.
+9. **`differential node --numbers`** (FR6, spec 012 FR10), for a fixed budget in the cycle.
+10. **`differential node` on generated programs** (FR6, FR7).
 
 ## Decisions
 
@@ -20,6 +27,11 @@ Lane: conformance (built by the tooling agent), for FR1, FR4, FR5, FR10, FR11 an
 - **An explanation is bound to what it explains.** A line can name, in parentheses after the modes, what explains why the run does not pass: a page, such as an issue of the standard, a requirement, or `after <version>` for a test of what came after a version that the set picks (FR16). It is written by hand and vouches for one way to go wrong: the run is unexpected as soon as its reason changes, and `--update` keeps the explanation only while the reason stays. `pre-push` refuses one that names nothing.
 - **The suite runner has a control.** `--runner <program>` asks another program that speaks the protocol. On Dec 28 2026 an adapter around Node 26.15.1 gave, for M1's four slices, 1,156 passes in 1,158 runs; the two others are tail calls, which V8 does not implement. For everything but the skip list it gave 83,431 passes in 84,887 runs, in 92 seconds on 3 processors.
 - **What five minutes hold.** Measured on Dec 28 2026 on 3 processors, from nothing: 46 s for the Lean files of the 256 modules under a runner (Ecma with all of ES2026's generated modules, EcmaEngine, EcmaParse, Host), 43 s to compile them to native code and link, 20 s for the Rust checks. That leaves the landing slices of test262 over two minutes in the worst case, about 0.3 s for each of M1's 1,158 runs. A process that has all of it starts in 0.06 s.
+
+- **The cycle is about one commit.** `full-check --cycle` refuses to run with uncommitted changes. A check that passes leaves the commit in `refs/cycle/<check>` of the checkout, so the search for what broke a check starts at the last commit that is known to pass it; `--good <commit>` names another.
+- **A search tries what went wrong, not the whole check.** What fails becomes probes: for a suite one test for each reason, for `replay` the refused modules, for the rest the check itself. A probe is a command line, and every commit is tried with its own `xtask`, in a second working tree under `target/cycle/`. All probes are searched for together, so two commits that broke two things are both named, and a commit is built once.
+- **The two ends are tried first.** A probe that passes on the newest commit when it runs again was not broken by a commit, and one that fails on the last good commit neither: the machine or an input has changed. A commit that cannot be tried is said to be one, and never taken for good or bad.
+- **A line that is out of date does not make the cycle red.** It means that a run passes that was not expected to, and there is no commit to revert. The cycle lists such lines. A landing still refuses them in the slices it runs.
 
 ## Not in M1
 
