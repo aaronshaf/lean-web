@@ -79,50 +79,47 @@ def hexValue? (c : Char) : Option Nat :=
   else if 65 ≤ n ∧ n ≤ 70 then some (n - 55)
   else none
 
-/-- Four hexadecimal digits. -/
-def readHex4 : List Char → Option (Nat × List Char)
-  | a :: b :: c :: d :: cs => do
-    let a ← hexValue? a
-    let b ← hexValue? b
-    let c ← hexValue? c
-    let d ← hexValue? d
-    return (((a * 16 + b) * 16 + c) * 16 + d, cs)
-  | _ => none
+/-- The number that four hexadecimal digits stand for. -/
+def hex4? (a b c d : Char) : Option Nat := do
+  return ((((← hexValue? a) * 16 + (← hexValue? b)) * 16 + (← hexValue? c)) * 16 + (← hexValue? d))
 
 /-- The rest of a string literal, after its opening quote; `acc` holds the characters read so far,
 newest first. Surrogate pairs become one character; a lone surrogate is refused, since Lean's
-strings cannot hold it. -/
-def readString : Nat → List Char → List Char → Except String (String × List Char)
-  | 0, _, _ => .error "unterminated string"
-  | _ + 1, _, [] => .error "unterminated string"
-  | fuel + 1, acc, '"' :: cs => let _ := fuel; .ok (String.ofList acc.reverse, cs)
-  | fuel + 1, acc, '\\' :: c :: cs =>
+strings cannot hold it. It goes along the text itself, so nothing has to count first how much is left. -/
+def readString (acc : List Char) : List Char → Except String (String × List Char)
+  | [] => .error "unterminated string"
+  | '"' :: cs => .ok (String.ofList acc.reverse, cs)
+  | '\\' :: c :: cs =>
     match c with
-    | '"' => readString fuel ('"' :: acc) cs
-    | '\\' => readString fuel ('\\' :: acc) cs
-    | '/' => readString fuel ('/' :: acc) cs
-    | 'b' => readString fuel (Char.ofNat 8 :: acc) cs
-    | 'f' => readString fuel (Char.ofNat 12 :: acc) cs
-    | 'n' => readString fuel ('\n' :: acc) cs
-    | 'r' => readString fuel ('\r' :: acc) cs
-    | 't' => readString fuel ('\t' :: acc) cs
+    | '"' => readString ('"' :: acc) cs
+    | '\\' => readString ('\\' :: acc) cs
+    | '/' => readString ('/' :: acc) cs
+    | 'b' => readString (Char.ofNat 8 :: acc) cs
+    | 'f' => readString (Char.ofNat 12 :: acc) cs
+    | 'n' => readString ('\n' :: acc) cs
+    | 'r' => readString ('\r' :: acc) cs
+    | 't' => readString ('\t' :: acc) cs
     | 'u' =>
-      match readHex4 cs with
-      | none => .error "bad \\u escape"
-      | some (n, cs) =>
-        if n < 0xD800 ∨ 0xDFFF < n then readString fuel (Char.ofNat n :: acc) cs
-        else match cs with
-          | '\\' :: 'u' :: cs =>
-            match readHex4 cs with
-            | some (m, cs) =>
-              if n < 0xDC00 ∧ 0xDC00 ≤ m ∧ m ≤ 0xDFFF then
-                readString fuel (Char.ofNat (0x10000 + (n - 0xD800) * 0x400 + (m - 0xDC00)) :: acc) cs
-              else .error "lone surrogate in a string"
-            | none => .error "bad \\u escape"
-          | _ => .error "lone surrogate in a string"
+      match cs with
+      | a :: b :: c :: d :: cs =>
+        match hex4? a b c d with
+        | none => .error "bad \\u escape"
+        | some n =>
+          if n < 0xD800 ∨ 0xDFFF < n then readString (Char.ofNat n :: acc) cs
+          else match cs with
+            | '\\' :: 'u' :: a :: b :: c :: d :: cs =>
+              match hex4? a b c d with
+              | none => .error "bad \\u escape"
+              | some m =>
+                if n < 0xDC00 ∧ 0xDC00 ≤ m ∧ m ≤ 0xDFFF then
+                  readString (Char.ofNat (0x10000 + (n - 0xD800) * 0x400 + (m - 0xDC00)) :: acc) cs
+                else .error "lone surrogate in a string"
+            | '\\' :: 'u' :: _ => .error "bad \\u escape"
+            | _ => .error "lone surrogate in a string"
+      | _ => .error "bad \\u escape"
     | _ => .error "unknown escape in a string"
-  | fuel + 1, acc, c :: cs =>
-    if c.toNat < 32 then .error "control character in a string" else readString fuel (c :: acc) cs
+  | c :: cs =>
+    if c.toNat < 32 then .error "control character in a string" else readString (c :: acc) cs
 
 /-- Digits, and how many were read. -/
 def readDigits : List Char → Nat → Nat → Nat × Nat × List Char
@@ -155,7 +152,7 @@ def readValue : Nat → List Char → Except String (Json × List Char)
     | 't' :: 'r' :: 'u' :: 'e' :: cs => .ok (.bool true, cs)
     | 'f' :: 'a' :: 'l' :: 's' :: 'e' :: cs => .ok (.bool false, cs)
     | '"' :: cs => do
-      let (s, cs) ← readString (cs.length + 1) [] cs
+      let (s, cs) ← readString [] cs
       return (.str s, cs)
     | '[' :: cs =>
       match skipSpace cs with
@@ -189,7 +186,7 @@ def readFields : Nat → List Char → Except String (List (String × Json) × L
   | fuel + 1, cs =>
     match skipSpace cs with
     | '"' :: cs => do
-      let (k, cs) ← readString (cs.length + 1) [] cs
+      let (k, cs) ← readString [] cs
       match skipSpace cs with
       | ':' :: cs => do
         let (v, cs) ← readValue fuel cs

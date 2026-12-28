@@ -175,7 +175,21 @@ pub fn check(batch: &Program, limits: Limits, directory: &Path) -> Result<Vec<St
             wrong.push(format!("{name}: {why:#}"));
         }
     }
+    if let Some(why) = long(batch, limits)? {
+        wrong.push(format!("a long request: {why}"));
+    }
     Ok(wrong)
+}
+
+/// What is wrong when a runner is asked a request of a megabyte: 100,000 keys that nobody knows. One that goes through all of the text
+/// that is left for each string in it does not refuse it in time.
+fn long(batch: &Program, limits: Limits) -> Result<Option<String>> {
+    let request: serde_json::Map<String, serde_json::Value> =
+        (0..100_000).map(|n| (n.to_string(), "".into())).collect();
+    Ok(match Worker::new(batch.clone(), limits).ask::<Answer>(&request)? {
+        Outcome::Broken(why) if why.starts_with("the runner ended (exit status: 2)") => None,
+        other => Some(format!("{other:?}")),
+    })
 }
 
 /// What is wrong with the answers of a runner when a file says something else the next time.
@@ -293,7 +307,8 @@ mod tests {
         let right: Vec<&str> = CASES.iter().filter(|c| !is_wrong(c)).map(|c| c.name).collect();
         assert_eq!(right, ["nothing"], "{wrong:#?}");
         // It refuses nothing.
-        assert!(REFUSED.iter().all(|(name, _)| wrong.iter().any(|w| w.starts_with(&format!("{name}: ")))));
+        let mut refused = REFUSED.iter().map(|(name, _)| *name).chain(["a long request"]);
+        assert!(refused.all(|name| wrong.iter().any(|w| w.starts_with(&format!("{name}: ")))));
     }
 
     /// spec 004 FR18: a runner that keeps what stood in a file the first time is found.
@@ -317,6 +332,21 @@ mod tests {
         assert_eq!(wrong(1, 2).len(), 1);
         assert_eq!(wrong(1, 1).len(), 1);
         std::fs::remove_dir_all(&directory).unwrap();
+    }
+
+    /// spec 004 FR18: a runner that takes too long to read a long request is found, and so is one that answers it.
+    #[test]
+    fn a_long_request_is_read_in_time() {
+        let limits = Limits { steps: 1, time: Duration::from_secs(2), memory: 4096 };
+        let wrong = |script: &str| {
+            let runner = Program { path: "sh".into(), args: vec!["-c".into(), script.into()] };
+            long(&runner, limits).unwrap()
+        };
+        assert_eq!(wrong("read -r line; echo why >&2; exit 2"), None);
+        assert_eq!(wrong("read -r line; exec sleep 9"), Some("OutOfTime".to_string()));
+        assert!(wrong("read -r line; echo '{}'").is_some_and(|why| why.contains("is no answer")));
+        // It has read all of it: the end of the last value is there.
+        assert_eq!(wrong(r#"read -r line; case "$line" in *'"99999":""}') exit 2;; esac"#), None);
     }
 
     /// spec 004 FR18: a runner refuses what nobody can answer: it ends with 2, says why in one line and answers nothing. One
