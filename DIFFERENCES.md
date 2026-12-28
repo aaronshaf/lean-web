@@ -6,4 +6,15 @@ Every intended difference between slean-typescript's semantics and its reference
 
 Each entry gives: the reference and the clause or API, what the reference does, what slean-typescript does, why, the approval, and the tests that pin the difference.
 
-None yet.
+## ECMA-262
+
+Each difference here is a correction in `spec-data/ecma262/es2026/corrections.txt`, with the name in brackets: the transcription says what the standard says, and the generated Lean has another step in its place. A page in `docs/spec-issues/` has the steps, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main, which ran the page's program on Dec 28 2026. Each entry holds in every profile unless it says otherwise.
+
+### AsyncBlockStart accepts `empty` (ES2026 §27.7.5.2, step 7)
+
+- **The reference**: step 7 asserts that the first result of an async function's body is “a normal completion with a value of ~unused~”. §27.7.5.3 Await, step 10, gives `empty` in that place.
+- **Here** ([async-block-start-awaits](docs/spec-issues/async-block-start-awaits.md)): the step accepts `empty` too, `assert result is ~empty~ or result is a normal(~unused~)`.
+- **Why**: the two steps contradict each other, and a run stops at an assertion that fails (spec 010 FR6), so every program with an async function that awaits would stop there. Nothing reads the value, so no program can see the difference.
+- **All three engines** run such functions to their end.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262: of the 8,458 runs of the async tests in `language/`, 1,356 stop at the assertion without the correction and pass with it.

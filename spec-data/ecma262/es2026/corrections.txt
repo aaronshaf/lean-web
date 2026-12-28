@@ -1,0 +1,9 @@
+# What is generated differently from how ES2026 writes it, because the text contradicts itself.
+# Each has a page in docs/spec-issues/ (spec 010 FR7). The transcription itself says what the standard says.
+
+correction async-block-start-awaits
+  in sec-asyncblockstart AsyncBlockStart
+  step 7
+    assert result is a normal(~unused~)
+  becomes
+    assert result is ~empty~ or result is a normal(~unused~)

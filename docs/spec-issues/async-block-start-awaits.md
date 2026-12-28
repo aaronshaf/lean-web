@@ -21,8 +21,8 @@ f().then((v) => print("value", v));
 print("first");
 ```
 
-**What the transcription does.** The transcription has both steps as they are, and the semantics runs them: `f()` stops the run at the assertion, which is reported with its clause (spec 010 FR6). So every program with an async function that awaits stops there.
+**What the transcription does.** The transcription has both steps as they are. Run as written, `f()` stops the run at the assertion (spec 010 FR6), and so does every program with an async function that awaits. The generated Lean accepts `empty` in step 7 too (`corrections.txt`, `async-block-start-awaits`), which [DIFFERENCES.md](../../DIFFERENCES.md) lists.
 
-**What engines do.** They print `first`, then `value 2`: Node 26.15.1 (V8 14.6) was run. An assertion has no effect a program could see.
+**What engines do.** All three print `first`, then `value 2`: Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run. An assertion has no effect a program could see.
 
-**Known elsewhere.** [tc39/ecma262#3435](https://github.com/tc39/ecma262/issues/3435) reports the mismatch and is open. The draft of the next edition words both steps differently and has the same mismatch (read on Dec 28 2026). ecma-formal's list has it as [AsyncBlockStartAwaitResult](https://drcarney66.github.io/ecma-formal/errata.html#AsyncBlockStartAwaitResult).
+**Known elsewhere.** Reported upstream: [tc39/ecma262#3435](https://github.com/tc39/ecma262/issues/3435), open; the open pull request [#2962](https://github.com/tc39/ecma262/pull/2962) rewrites these steps. The draft of Dec 23 2026 has other words and the same mismatch: Await gives `empty` through RunCallerContext, and AsyncBlockStart asserts `unused`. ecma-formal's list has it as [AsyncBlockStartAwaitResult](https://drcarney66.github.io/ecma-formal/errata.html#AsyncBlockStartAwaitResult).

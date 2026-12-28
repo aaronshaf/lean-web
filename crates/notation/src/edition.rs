@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::corrections::{self, Correction};
 use crate::file::{self, Clause};
 use crate::layout::{Filler, Words};
 use crate::phrase::Phrasebook;
@@ -122,6 +123,15 @@ impl Edition {
     pub fn phrasebook(&self) -> Result<Phrasebook> {
         let path = self.data.join("phrasebook.txt");
         Phrasebook::parse(&read(&path)?).with_context(|| format!("in {}", path.display()))
+    }
+
+    /// The steps that are generated differently from how the edition writes them.
+    pub fn corrections(&self) -> Result<Vec<Correction>> {
+        let path = self.data.join("corrections.txt");
+        match path.is_file() {
+            true => corrections::parse(&read(&path)?).with_context(|| format!("in {}", path.display())),
+            false => Ok(vec![]),
+        }
     }
 
     /// Where the files of a part are.

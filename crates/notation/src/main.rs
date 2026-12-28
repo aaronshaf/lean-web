@@ -20,6 +20,7 @@ mod annex;
 mod check;
 mod code;
 mod constants;
+mod corrections;
 mod draft;
 mod edition;
 mod file;
@@ -113,6 +114,7 @@ fn generate(edition: &Edition, check: bool, coverage: bool) -> Result<bool> {
     let items: usize = transcribed.iter().flat_map(|t| &t.clauses).map(|c| c.items.len()).sum();
     println!("{}: {} parts, {items} items", edition.name, transcribed.len());
     let files = lean_of(edition, &book, &transcribed)?;
+    println!("{} steps are corrected (docs/spec-issues/)", edition.corrections()?.len());
     let mut ok = true;
     if check {
         if lean_of(edition, &book, &edition.read()?)? != files {
@@ -153,10 +155,11 @@ fn main_and_annex(transcribed: &[Transcribed]) -> (Vec<&Transcribed>, Vec<&Trans
     transcribed.iter().partition(|t| !t.in_annex())
 }
 
-/// The Lean files of an edition.
+/// The Lean files of an edition, with its corrected steps.
 fn lean_of(edition: &Edition, book: &phrase::Phrasebook, transcribed: &[Transcribed]) -> Result<Files> {
     let target = Target { namespace: &edition.namespace, title: &edition.title, types: &[] };
-    let (main, annex) = main_and_annex(transcribed);
+    let corrected = corrections::apply(transcribed.to_vec(), &edition.corrections()?)?;
+    let (main, annex) = main_and_annex(&corrected);
     program::generate(&target, book, &main, &annex)
 }
 
