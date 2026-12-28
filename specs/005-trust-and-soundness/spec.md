@@ -31,7 +31,7 @@ A result of slean-typescript is only worth what it rests on. This spec lists eve
 - **FR6 — Totality.** No definition reachable from a theorem MAY be `partial` or `unsafe`, or use `implemented_by` (FR5 aside). `cargo xtask axioms` MUST also fail on that.
 - **FR7 — Counterexamples are replayed on the reference.** A trace the checker reports MUST be replayed on L0, with the real libraries when L4 models were used (spec 033 FR3), and reported only if the replay breaks the property too (spec 050 FR8).
 - **FR8 — A pass says what it covered.** A model checking pass MUST report its bounds, the actions and arguments it did not try and why, and whether the search finished (spec 041 FR9). A pass over incomplete bounds MUST NOT be presented as a proof.
-- **FR9 — Fidelity bugs are soundness bugs.** A difference between the semantics and the reference that changes a property's truth value MUST be handled like a wrong proof: a `Soundness-Fix:` line in the fix's commit, a sweep (spec 002 FR7), and a note in the release that lists the properties checked before that may change.
+- **FR9 — Fidelity bugs are soundness bugs.** *(review)* A difference between the semantics and the reference that changes a property's truth value MUST be handled like a wrong proof: a `Soundness-Fix:` line in the fix's commit, a sweep (spec 002 FR7), and a note in the release that lists the properties checked before that may change.
 
 ## Verification plan
 
