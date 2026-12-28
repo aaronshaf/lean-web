@@ -667,11 +667,11 @@ impl Drafter<'_> {
         }
         let read = match self.book.exact(category, text) {
             Some(phrase) => vec![phrase.pattern.clone()],
-            None => read::read(self.book, category, text),
+            None => read::read(self.book, self.names, category, text)?,
         };
         for reading in read {
             let reading = self.symbols(&reading, false, &self.tested)?;
-            if self.names.know(&reading) && !readings.contains(&reading) {
+            if !readings.contains(&reading) {
                 readings.push(reading);
             }
         }

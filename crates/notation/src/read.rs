@@ -8,10 +8,13 @@
 //! that ends in a place, such as “the substring of S from i to $b”, takes as much as that place can
 //! hold: nothing of the same row can follow it unless it could not be a part of the place.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use anyhow::{Result, ensure};
+
+use crate::names::Names;
 use crate::phrase::{Join, Part, Phrase, Phrasebook, Piece, ROWS, mark_of, same, schema_named};
 use crate::prose::{self, Kind, Token};
 use crate::term::Term;
@@ -35,15 +38,19 @@ struct Read {
     open: Open,
 }
 
-/// More readings than this for one place mean the phrasebook is too loose.
+/// More readings than this for one place mean the phrasebook is too loose. The line is refused then:
+/// those that were not looked at could be others that fit.
 const READINGS: usize = 400;
 
 /// Reads one line of prose.
 struct Reader<'a> {
     book: &'a Phrasebook,
+    names: &'a Names,
     tokens: Vec<Token>,
     /// Readings by row of categories and place.
     known: RefCell<HashMap<(usize, usize), Readings>>,
+    /// Whether a place had more than `READINGS`.
+    too_many: Cell<bool>,
 }
 
 type Readings = Rc<Vec<Read>>;
@@ -54,22 +61,24 @@ fn row_of(category: &str) -> Option<(usize, usize)> {
 }
 
 /// The readings of a text as a category. More than one means that the phrasebook is ambiguous there.
-pub fn read(book: &Phrasebook, category: &str, text: &str) -> Vec<Term> {
-    let reader = Reader { book, tokens: prose::tokens(text), known: RefCell::default() };
+pub fn read(book: &Phrasebook, names: &Names, category: &str, text: &str) -> Result<Vec<Term>> {
+    let (known, too_many) = Default::default();
+    let reader = Reader { book, names, tokens: prose::tokens(text), known, too_many };
     let end = reader.tokens.len();
     let mut out: Vec<Term> = Vec::new();
     if category == "line"
         && let Some(claim) = text.strip_prefix("Assert: ").and_then(|t| t.strip_suffix('.'))
         && book.claims.iter().any(|known| known == claim)
     {
-        return vec![Term::node("claim", vec![Term::word(claim)])];
+        return Ok(vec![Term::node("claim", vec![Term::word(claim)])]);
     }
     for read in reader.readings(category, 0, true).iter().filter(|r| r.end == end) {
         if !out.contains(&read.term) && sensible(&read.term) {
             out.push(read.term.clone());
         }
     }
-    out
+    ensure!(!reader.too_many.get(), "more than {READINGS} readings of a part as {category}: {text}");
+    Ok(out)
 }
 
 /// Whether a reading says something in the way the notation says it: a value is compared with `is`,
@@ -141,8 +150,14 @@ impl Reader<'_> {
                     && r.open.iter().zip(&read.open).all(|(a, b)| a >= b)
                     && r.term == read.term
             };
-            if reads.len() < READINGS && !reads.iter().any(covers) {
+            // “the length of _s_” is not an operation called `length`.
+            if reads.iter().any(covers) || !self.names.know(&read.term) {
+                return;
+            }
+            if reads.len() < READINGS {
                 reads.push(read);
+            } else {
+                self.too_many.set(true);
             }
         };
         for (phrase, level) in &phrases {
@@ -215,6 +230,7 @@ impl Reader<'_> {
                 out.extend(self.pieces(rest, false, end, found));
             }
             if out.len() > READINGS {
+                self.too_many.set(true);
                 break;
             }
         }
@@ -331,6 +347,7 @@ impl Reader<'_> {
         out: &mut Vec<(usize, Vec<Term>, Open)>,
     ) {
         if out.len() > READINGS {
+            self.too_many.set(true);
             return;
         }
         for (end, item, open) in self.item(category, at) {
@@ -419,5 +436,54 @@ fn fill(pattern: &Term, found: &Found) -> Term {
         Term::Word(_) => pattern.clone(),
         Term::List(parts) => Term::List(parts.iter().map(|p| fill(p, found)).collect()),
         Term::Node(head, parts) => Term::Node(head, parts.iter().map(|p| fill(p, found)).collect()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BOOK: &str = "\
+[atom]
+@var($x)
+  _$x_
+@enum($x)
+  _$x_ {enum}
+
+[single]
+$f($xs...)
+  $f($xs{,})
+#length($x)
+  the length of $x
+
+[sum]
+$a + $b
+  $a:sum + $b:product
+";
+
+    fn sum(terms: usize) -> String {
+        (0..terms).map(|i| format!("_x{i}_")).collect::<Vec<_>>().join(" + ")
+    }
+
+    /// spec 010 FR3, spec 002 FR13: a line with more readings than are looked at is refused. It is not
+    /// taken for one of those that were, nor for one without a reading.
+    #[test]
+    fn too_many_readings_are_refused() {
+        let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
+        let readings = |text: &str| read(&book, &Names::default(), "sum", text);
+        assert_eq!(readings(&sum(3)).expect("they are few").len(), 8);
+        let error = readings(&sum(12)).expect_err("4096 are too many");
+        assert!(error.to_string().starts_with("more than 400 readings"), "{error}");
+    }
+
+    /// spec 010 FR3: words that would call an operation nobody declares are not read so, however often
+    /// they stand in a line.
+    #[test]
+    fn unknown_operations_are_no_readings() {
+        let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
+        let text = "length(_x_)";
+        assert_eq!(read(&book, &Names::default(), "single", text).expect("it is short"), vec![]);
+        let names = Names::of(&["length"]);
+        assert_eq!(read(&book, &names, "single", text).expect("it is short").len(), 2);
     }
 }

@@ -61,6 +61,13 @@ impl Names {
         Ok(names)
     }
 
+    /// Only these operations.
+    #[cfg(test)]
+    pub fn of(operations: &[&str]) -> Names {
+        let operations = operations.iter().map(|name| name.to_string()).collect();
+        Names { operations, ..Names::default() }
+    }
+
     /// Whether every operation the term calls exists.
     pub fn know(&self, term: &Term) -> bool {
         let parts = term.parts();
