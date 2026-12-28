@@ -1,6 +1,6 @@
-# Plan: parsing and early errors, the test host, the runner (M1)
+# Plan: parsing and early errors, the test host, the runner
 
-Lane: parser. Order of work; each task names the requirements it serves and the test that shows it.
+Lane: parser. Order of work; each task names the requirements it serves and the test that shows it. Tasks 1 to 9 are done (milestone M1); what comes after them is under "M2".
 
 1. **The parsing engine** (`lean/EcmaParse/Engine/`; FR1, FR4, FR9). Generic in a compiled grammar and in the input, so characters and tokens, programs and patterns, all go through it. Shown by unit tests on small grammars (left and right recursion, optional symbols, restrictions, an ambiguous grammar).
 2. **Its theorems** (FR2, FR3): the engine returns a tree exactly when the input has one derivation, and that tree is the derivation. Shown by `theorem Engine.sound`, `theorem Engine.complete`.
@@ -39,6 +39,23 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 - **check**: `Host.Host` (spec 014).
 - **tooling**: the test262 runner that calls `slean-ts-run`.
 
-## Not in M1
+## M2
 
-`Parse.check_sound` and certificates (FR6), `xtask differential node --parse` (FR7), `$262.agent`. The grammar of JSON text (ECMA-404) as data (FR9): `JSON.parse` parses its text as a script, by the grammar, but whether it is JSON at all is asked of a function of the machine that is written by hand. Chains of unit productions in one step: an identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is.
+What the first milestone left open, and several agents for the test host. In this order, each handed off alone.
+
+10. **Several agents** (spec 013 FR6, spec 014 FR3 and FR9): `$262.agent`, and what ECMA-262 has for agents that wait for each other (§25.4). What a read of shared memory gives, and which accesses race, is the machine's part.
+    - `Host.Cluster`, runs of several agents. Shown by theorems that one agent alone runs as on the machine, and that a turn of many steps is those steps one by one.
+    - Critical sections, WaiterLists, suspending and waking, and a clock, for every environment with agents. Shown by `Host.Laws` and by theorems that a critical section has one agent at most, that a wake-up is not lost and that the clock never goes back.
+    - The functions of `$262.agent`, HostEnqueueGenericJob and HostEnqueueTimeoutJob in the test host, and turns in `slean-ts-run`. Shown by unit tests and `suite test262/built-ins/Atomics`.
+11. **The parser against the engines** (FR7): `cargo xtask differential <engine> --parse`, together with the tooling agent. Its programs are every file of test262, programs written from the transcribed grammar, and both of them with tokens and line breaks changed; what V8, SpiderMonkey and JavaScriptCore refuse is what the parser and the early errors have to refuse.
+12. **The grammar of JSON text as data** (FR9). `JSON.parse` parses its text as a script, by the grammar, but whether it is JSON at all (ECMA-404) is asked of a function of the machine that is written by hand. Shown by the theorems of the engine for this grammar and `suite test262/built-ins/JSON/parse`.
+13. **Certificates** (FR6). Shown by `theorem Parse.check_sound` and `bad_certificate_ignored`.
+14. **Chains of productions in one step.** An identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is. Shown by the same theorems as before, and by the time it takes.
+
+### Decisions about agents
+
+- **An agent owns its activations, its execution context stack and its Agent Record; the store, the host's state and the count of steps belong to the cluster.** It has to be one store, for §25.4's steps reach into other agents: a Waiter Record holds a promise of the agent that waits.
+- **Every step of a cluster is a step of the machine, of the agent that an `interleave` choice names.** `Machine.step` and what is proved about it stay as they are. A checker will want fewer choices than one for each step; leaving any out is a reduction and comes with its theorem.
+- **To wait is to have no choice that is allowed.** An operation that has to wait for another agent or for a time asks for a choice, and allows none until it can go on. So the machine needs no notion of a waiting agent.
+- **One clock, which never goes back.** `Date`, `monotonicNow`, `sleep` and the timeouts of `Atomics.wait` read the same clock. A reading is a choice that is not before the last one; the job of §25.4.3.15 asserts as much.
+- **The runner's time is made up.** It moves on with every step, and when all agents wait it jumps to the first moment that one of them waits for. A test that waits for ten seconds takes none, and the same files give the same run.
