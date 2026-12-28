@@ -97,9 +97,8 @@ pub struct Suite {
     /// What the crate reads of `external.toml`.
     #[serde(default)]
     pub inputs: Vec<String>,
-    /// The slices that a landing runs; everything without it.
-    #[serde(default)]
-    pub landing: Vec<String>,
+    /// The slices that a landing runs: everything without it, and nothing when it is empty.
+    pub landing: Option<Vec<String>>,
     /// The most time for a case.
     #[serde(default = "seconds")]
     pub seconds: u64,

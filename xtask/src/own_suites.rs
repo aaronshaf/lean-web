@@ -134,10 +134,15 @@ pub fn of_plan(tree: &Tree, changed: &[String], reached: Option<&BTreeSet<String
 }
 
 impl OwnSuite {
+    /// Whether a landing runs anything of it. `landing = []` leaves all of it to the cycle.
+    pub fn is_in_landings(&self) -> bool {
+        self.entry.landing.as_ref().is_none_or(|slices| !slices.is_empty())
+    }
+
     /// What a landing runs of it.
     pub fn landing(&self, repo: &Repo, set: &str) -> Result<Verdict> {
         let settings = Settings {
-            slices: self.entry.landing.clone(),
+            slices: self.entry.landing.clone().unwrap_or_default(),
             occasion: Occasion::Landing,
             ..Settings::own(repo, &self.name, set)
         };
@@ -252,6 +257,17 @@ pub mod tests {
         }
         assert!(of("subprojects/net/tests/a.txt", "Net.Dns").is_empty());
         assert_eq!(of_plan(&tree(), &[], None).unwrap().len(), 2);
+    }
+
+    /// spec 060 FR3, spec 002 FR13: a suite can be for the cycle alone, and the landing knows which ones are.
+    #[test]
+    fn a_suite_can_be_left_to_the_cycle() {
+        let in_landings = |manifest: &str| -> Vec<bool> {
+            let tree = Tree::of(&[("subprojects/crypto/crates/crypto-vectors/Cargo.toml", manifest)]);
+            all(&tree).unwrap().iter().map(OwnSuite::is_in_landings).collect()
+        };
+        assert_eq!(in_landings(MANIFEST), [true, true]);
+        assert_eq!(in_landings(&MANIFEST.replace("\"sha2\"", "")), [false, true]);
     }
 
     /// spec 060 FR3, spec 003 FR7: what a suite names has to be there, and an input says who reads it.

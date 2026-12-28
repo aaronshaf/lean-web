@@ -60,7 +60,7 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
    [package.metadata.suites.cavp]
    runner = "lean-web-crypto"  # the Lean executable that answers
    inputs = ["cavp"]           # what it reads of external.toml
-   landing = ["sha2"]          # the slices that a landing runs; everything without it
+   landing = ["sha2"]          # the slices that a landing runs; everything without it, and nothing with []
    seconds = 60                # the most time for a case, and the most memory of the executable
    megabytes = 2048
    ```

@@ -11,13 +11,14 @@ use versions::Versions;
 
 use crate::cli::{Args, Verdict};
 use crate::modules::{self, Module};
+use crate::own_suites::{self, OwnSuite};
 use crate::repo::{self, Repo};
 use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, own_suites,
-    public_check, spec_check, specs,
+    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
+    spec_check, specs,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -113,6 +114,7 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         map.plan(&changed, &modules::load(repo)?)?
     };
     let own = own_suites::of_plan(&Tree::load(repo)?, &changed, plan.reached.as_ref())?;
+    let (own, left): (Vec<_>, Vec<_>) = own.into_iter().partition(OwnSuite::is_in_landings);
     let suites = own.iter().map(|suite| suite.name.clone());
     println!("{} files changed since {base}: {}", changed.len(), plan.show(suites));
     let has = |check: Check| plan.checks.contains(&check);
@@ -139,6 +141,10 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     for suite in own {
         steps.step(&suite.name, || suite.landing(repo, set));
+    }
+    if !left.is_empty() {
+        let left: Vec<&str> = left.iter().map(|suite| suite.name.as_str()).collect();
+        println!("left to the cycle, which the change reaches too: {}", left.join(", "));
     }
     println!("public-check is not part of this: whoever pushes the change runs it (spec 006 FR10)");
     Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)))

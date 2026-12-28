@@ -9,7 +9,7 @@
 //! [package.metadata.suites.cavp]
 //! runner = "lean-web-crypto"  # the Lean executable that answers
 //! inputs = ["cavp"]           # what it reads of external.toml
-//! landing = ["sha2"]          # what a landing runs; everything without it
+//! landing = ["sha2"]          # what a landing runs; everything without it, and nothing with []
 //! seconds = 60                # the most time for a case, and the most memory of the program
 //! megabytes = 2048
 //! ```

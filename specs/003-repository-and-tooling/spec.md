@@ -275,7 +275,7 @@ unicode = "17.0.0"
 [package.metadata.suites.<name>]       # cargo xtask conformance <sub-project>/<name>
 runner = "<Lean executable>"
 inputs = ["<input>", …]                # each says so in its used-by; none without this
-landing = ["<slice>", …]               # what a landing runs; everything without this
+landing = ["<slice>", …]               # what a landing runs; everything without this, and nothing with []
 seconds = 60                           # the most time for a case, and the most memory of the program:
 megabytes = 2048                       #   these are the values without the two
 
