@@ -1,4 +1,4 @@
-import EcmaEngine.Binary64.Digits
+import EcmaEngine.Binary64.DigitsCorrect
 import EcmaEngine.Binary64.Laws
 import EcmaEngine.Binary64.Power
 import EcmaEngine.Profile
@@ -150,6 +150,7 @@ theorem laws : Laws (ops p) where
   numView_mul := Binary64.view_mul
   numView_div := Binary64.view_div
   numLt_iff := Binary64.view_lt
+  numDigits_shortest _ _ _ := Binary64.digits_spec
   bigInt_of _ := rfl
   bigIs_iff (a b : Int) := show decide (a = b) = true ↔ a = b from decide_eq_true_iff
   strUnits_lt := Utf16.units_lt

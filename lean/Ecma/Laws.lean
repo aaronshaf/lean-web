@@ -137,6 +137,10 @@ def Digits (x : NumberView) (radix : Nat) (n : Int) (k s : Nat) : Prop :=
   1 ≤ k ∧ radix ^ (k - 1) ≤ s ∧ s < radix ^ k ∧
     NumberValueFor ((s : Rat) * (radix : Rat) ^ (n - k)) x
 
+/-- `d` is the _n_, _k_ and _s_ of such digits, "and _k_ is as small as possible" (§6.1.6.1.20, step 5). -/
+def ShortestDigits (x : NumberView) (radix : Nat) (d : Int × Nat × Nat) : Prop :=
+  Digits x radix d.1 d.2.1 d.2.2 ∧ ∀ n k s, Digits x radix n k s → d.2.1 ≤ k
+
 /-! ## The store -/
 
 /-- Whether two property keys are the same value (§5.2.7). -/
@@ -215,6 +219,12 @@ structure Laws (O : Ops) : Prop where
   numView_div : ∀ x y, (O.numView x).Div (O.numView y) (O.numView (O.numDiv x y))
   /-- "If ℝ(_x_) < ℝ(_y_), return *true*" (§6.1.6.1.12). -/
   numLt_iff : ∀ x y, O.numLt x y = true ↔ (O.numView x).Lt (O.numView y)
+  /-- "Let _n_, _k_, and _s_ be integers such that _k_ ≥ 1, _radix_^(_k_ - 1) ≤ _s_ < _radix_^_k_,
+  𝔽(_s_ × _radix_^(_n_ - _k_)) is _x_, and _k_ is as small as possible." (§6.1.6.1.20, step 5, after the
+  steps that return for *NaN*, zeros, negative Numbers and infinities) -/
+  numDigits_shortest : ∀ x q radix, O.numView x = .real q → 0 < q → 2 ≤ radix →
+    ShortestDigits (O.numView x) radix (O.numDigits x radix)
+
   -- ## BigInts (§6.1.6.2)
 
   /-- "BigInts: ECMAScript language values representing arbitrary integers in a one-to-one
