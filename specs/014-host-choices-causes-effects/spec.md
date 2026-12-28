@@ -97,7 +97,7 @@ structure Host (M : Model) extends Environment M where
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO hooks_cover_spec` (every host-defined operation of the transcription has a field) | unit |
+| FR1 | `hooks_cover_spec` (every operation that ES2026 leaves open is a hook with the standard's number of parameters, or is listed with the reason why not) | unit |
 | FR2 | `theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `theorem Host.Test.TestHost.hostLaws` | proof |
 | FR3 | `theorem Host.choose_valid`, `theorem Ecma.Machine.invalid_choice_ends_run`, `theorem Host.Test.AgentCases.every_step_names_its_agent` | proof, unit |
 | FR4 | `cause_of_promise_job`, `cause_of_timer`, `cause_of_response`, `cause_of_listener`, `cause_of_event` | unit |

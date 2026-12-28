@@ -1,3 +1,4 @@
+import Ecma.Gen.Es2026.Program
 import Host.Interface
 import Host.Serialize
 
@@ -140,5 +141,30 @@ theorem hooks_run_every_name {M : Ecma.Model} {State : Type} (h : Hooks M State)
   simp only [hookArity, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl <;> rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+/-- What a program leaves to its host or to the implementation, each with its number of parameters. -/
+def leftOpen (p : Ecma.Notation.Program) : List (Ecma.Name × Nat) :=
+  p.algs.toList.filterMap fun (id, alg) => match alg.body with
+    | .hostDefined | .hostDefault _ => some (id, alg.params.length)
+    | _ => none
+
+/-- The operations of ES2026 that are no hook: what a host does for a new realm (§9.3.1), which an environment gives as steps
+in its program; what is implementation-defined about debugging (§14.16.1); and HostReportCleanupError (§9.9.4.1), which is the
+host's, but only the default steps of HostEnqueueFinalizationRegistryCleanupJob call it, and a hook takes the place of those.
+A run that calls one that nothing defines stops with its name (spec 004 FR17). -/
+def notHooks : List Ecma.Name :=
+  [n%"HostRequiresGlobalObject", n%"HostCreateGlobalObject", n%"HostRequiresGlobalThis",
+   n%"HostCreateGlobalThis", n%"HostDefineGlobalProperties", n%"DebuggerIsEnabled", n%"RunDebugger",
+   n%"DebuggerCompletion", n%"HostReportCleanupError"]
+
+/-- spec 014 FR1: every operation that ES2026 leaves open is a hook with the standard's number of parameters, or is in
+the list above, and nothing is in both. Every hook is an operation of ES2026. -/
+theorem hooks_cover_spec :
+    let open_ := leftOpen Ecma.Gen.Es2026.program
+    (open_.all fun (id, n) => match hookArity.find? (·.1.beq id) with
+      | some (_, k) => k.beq n && !notHooks.any (·.beq id)
+      | none => notHooks.any (·.beq id)) = true ∧
+    (hookArity.map (·.1) ++ notHooks).all (fun id => open_.any (·.1.beq id)) = true := by
+  decide +kernel
 
 end Host.Cases

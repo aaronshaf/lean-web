@@ -20,7 +20,7 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"). FR9 (th
 ## Tasks, in order
 
 1. **Data types** (FR3–FR8): the files that import nothing from `Ecma`. Shown by `Host.choose_valid`, `Host.causedBy_trans`, `Host.Causes.causedBy_iff_isCausedBy` (the bit test the checker and the kernel use says the same as the relation), `effect_has_cause`, `choices_file_roundtrip`, `observation_serializer_roundtrip`.
-2. **The interface** (FR1, FR2, FR10): `Hooks` with one typed field per host-defined operation of the edition, `Laws`, `Host`, `toOps`. Shown by `hooks_cover_spec`: every algorithm the edition declares without steps is a hook.
+2. **The interface** (FR1, FR2, FR10): `Hooks` with one typed field per host-defined operation of the edition, `Laws`, `Host`, `toOps`. Shown by `hooks_cover_spec`: every algorithm the edition declares without steps is a hook, or one of nine that are listed with the reason why not.
 3. **Causes of jobs, timers and listeners** (FR4, FR6): `cause_of_promise_job`, `cause_of_timer`, `cause_of_listener`, on the web environment in miniature (spec 020).
 4. **`Machine.host_only_through_op`** (FR10), as soon as `Machine.step` exists.
 5. **Host laws for the web environment** (FR2): `Web.hostLaws` for the hooks M1's slice uses.
