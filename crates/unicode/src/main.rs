@@ -28,7 +28,7 @@ fn run(args: &[String]) -> Result<bool> {
     };
     let versions = Versions::load(Path::new("."))?;
     let set = versions.set("latest")?;
-    let (version, ucd) = (set.version("unicode")?, set.directory("unicode")?);
+    let (version, ucd) = (set.version_of_profiles("unicode")?, set.directory_of_profiles("unicode")?);
     let files = unicode::generate(&ucd, version)?;
     let lean = Path::new("lean");
     if check {

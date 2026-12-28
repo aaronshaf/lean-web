@@ -152,6 +152,30 @@ title = "The Unicode Character Database, and the emoji sequences of UTS #51"
 used-by = ["gen"]
 latest = { page = "https://www.unicode.org/Public/UCD/latest/ReadMe.txt", pattern = "for version {version} of the" }
 
+# What the engines have today, and test262 with them: the version of the profiles (versions.toml).
+[unicode.versions."17.0.0"]
+hash = "sha256:059bbb697afc3cc665613acd268a33d65e592bd164b4f89e1b28f0b7388159a3"
+license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
+
+[unicode.versions."17.0.0".files]
+"UnicodeData.txt" = "https://www.unicode.org/Public/17.0.0/ucd/UnicodeData.txt"
+"PropList.txt" = "https://www.unicode.org/Public/17.0.0/ucd/PropList.txt"
+"DerivedCoreProperties.txt" = "https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt"
+"DerivedNormalizationProps.txt" = "https://www.unicode.org/Public/17.0.0/ucd/DerivedNormalizationProps.txt"
+"CompositionExclusions.txt" = "https://www.unicode.org/Public/17.0.0/ucd/CompositionExclusions.txt"
+"SpecialCasing.txt" = "https://www.unicode.org/Public/17.0.0/ucd/SpecialCasing.txt"
+"CaseFolding.txt" = "https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt"
+"Scripts.txt" = "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt"
+"ScriptExtensions.txt" = "https://www.unicode.org/Public/17.0.0/ucd/ScriptExtensions.txt"
+"PropertyAliases.txt" = "https://www.unicode.org/Public/17.0.0/ucd/PropertyAliases.txt"
+"PropertyValueAliases.txt" = "https://www.unicode.org/Public/17.0.0/ucd/PropertyValueAliases.txt"
+"NormalizationTest.txt" = "https://www.unicode.org/Public/17.0.0/ucd/NormalizationTest.txt"
+"DerivedBinaryProperties.txt" = "https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedBinaryProperties.txt"
+"DerivedGeneralCategory.txt" = "https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt"
+"emoji-data.txt" = "https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt"
+"emoji-sequences.txt" = "https://www.unicode.org/Public/17.0.0/emoji/emoji-sequences.txt"
+"emoji-zwj-sequences.txt" = "https://www.unicode.org/Public/17.0.0/emoji/emoji-zwj-sequences.txt"
+
 [unicode.versions."18.0.0"]
 hash = "sha256:00235d31590d40c9f28b20427ab471566f2d8dcfeec2011d27c3115542d2e139"
 license = "Unicode-3.0 (https://www.unicode.org/license.txt)"

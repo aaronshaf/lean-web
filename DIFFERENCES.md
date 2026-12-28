@@ -117,3 +117,11 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Why:** a program that needs tail calls runs out of stack in Node, Chromium and Firefox, so the semantics of these engines has to say so.
 - **Approval:** vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests:** `EcmaEngine.Test.tail_calls_are_a_profile_parameter` (each profile).
+
+## Unicode's version, by profile
+
+- **The reference**: “A conforming implementation of ECMAScript must interpret source text input in conformance with the latest version of the Unicode Standard” (§2). That is 18.0.0 today.
+- **Here**: every profile uses 17.0.0, `strict-spec` too, because the tables are generated once: for identifiers, case mapping, normalization, white space and the properties of regular expressions. A version set names the version of its profiles beside its own (`[latest.profiles]` in `versions.toml`, spec 003 FR12). The latest version is what Unicode's own algorithms are checked against (spec 061).
+- **Why**: an engine brings its Unicode data itself and has the next version only with a later release. All three engines have 17.0.0 (`process.versions.unicode` in Node 26.15.1; each knows 299,382 assigned code points, and 18.0.0 has 312,389), and the tests of test262 are written for it.
+- **Approval**: vjeux's rule of Dec 28 2026: each engine profile does what its live engine does, and the `test262` profile what test262 asserts. Coordinator's decision, the same day.
+- **Tests**: `tests/profiles/unicode-version.js`, on the four profiles and the three engines; test262's `built-ins/RegExp/property-escapes/generated`.

@@ -26,7 +26,18 @@ pub const DEFAULT_SET: &str = "latest";
 pub struct Versions {
     root: PathBuf,
     inputs: BTreeMap<String, Input>,
-    sets: BTreeMap<String, BTreeMap<String, String>>,
+    sets: BTreeMap<String, Picks>,
+}
+
+/// A set of `versions.toml`.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct Picks {
+    /// The versions that the profiles have where that is another one: an engine brings its own Unicode, and answers by
+    /// it until its next release does.
+    #[serde(default)]
+    profiles: BTreeMap<String, String>,
+    #[serde(flatten)]
+    inputs: BTreeMap<String, String>,
 }
 
 /// One upstream input: a table of `external.toml`.
@@ -87,7 +98,7 @@ pub struct Version {
 pub struct VersionSet<'a> {
     versions: &'a Versions,
     pub name: &'a str,
-    picks: &'a BTreeMap<String, String>,
+    picks: &'a Picks,
 }
 
 impl Versions {
@@ -131,7 +142,7 @@ impl Versions {
             "versions.toml has no set `{DEFAULT_SET}` (spec 003 FR12)"
         );
         for (set, picks) in &self.sets {
-            for (input, version) in picks {
+            for (input, version) in picks.inputs.iter().chain(&picks.profiles) {
                 let known = self.inputs.get(input).is_some_and(|i| i.versions.contains_key(version));
                 ensure!(
                     known,
@@ -139,7 +150,7 @@ impl Versions {
                 );
             }
             for input in self.inputs.keys() {
-                ensure!(picks.contains_key(input), "versions.toml: {set} picks no version of {input}");
+                ensure!(picks.inputs.contains_key(input), "versions.toml: {set} picks no version of {input}");
             }
         }
         Ok(())
@@ -177,23 +188,39 @@ impl Versions {
 impl<'a> VersionSet<'a> {
     /// The version of `input` this set picks.
     pub fn version(&self, input: &str) -> Result<&'a str> {
-        let version = self.picks.get(input);
+        let version = self.picks.inputs.get(input);
         version.map(String::as_str).with_context(|| format!("external.toml has no input `{input}`"))
     }
 
-    /// Where that version is after `cargo xtask fetch`. An error if it has not been fetched.
+    /// The version of `input` that the profiles of this set have: the set's own, or the one that the engines bring
+    /// (`[<set>.profiles]`).
+    pub fn version_of_profiles(&self, input: &str) -> Result<&'a str> {
+        self.picks.profiles.get(input).map_or_else(|| self.version(input), |version| Ok(version))
+    }
+
+    /// Where the set's version is after `cargo xtask fetch`. An error if it has not been fetched.
     pub fn directory(&self, input: &str) -> Result<PathBuf> {
-        let version = self.version(input)?;
+        self.fetched(input, self.version(input)?)
+    }
+
+    /// Where the profiles' version is.
+    pub fn directory_of_profiles(&self, input: &str) -> Result<PathBuf> {
+        self.fetched(input, self.version_of_profiles(input)?)
+    }
+
+    fn fetched(&self, input: &str, version: &str) -> Result<PathBuf> {
         let directory = self.versions.directory(input, version);
         ensure!(directory.is_dir(), "{input} {version} is not fetched; run `cargo xtask fetch {input}`");
         Ok(directory)
     }
 
-    /// Every input with the version this set picks.
+    /// Every input with the version this set picks, and with the one that its profiles have where that is another.
     pub fn picks(&self) -> impl Iterator<Item = (&'a str, &'a str, &'a Version)> {
+        let Picks { inputs: own, profiles } = self.picks;
+        let of_profiles = profiles.iter().filter(|(input, version)| own.get(*input) != Some(*version));
         let inputs = &self.versions.inputs;
-        self.picks
-            .iter()
+        own.iter()
+            .chain(of_profiles)
             .map(move |(input, version)| (input.as_str(), version.as_str(), &inputs[input].versions[version]))
     }
 }
@@ -289,6 +316,28 @@ mod tests {
         let (_, spec) = versions.inputs().next().unwrap();
         assert!(spec.used_by.is_empty() && spec.read_by.as_deref() == Some("people"));
         assert!(matches!(&spec.latest, Latest::Fixed { fixed } if fixed == "an RFC does not change"));
+    }
+
+    /// spec 003 FR12: a set has one version of an input, and can have another one for the profiles, whose engines
+    /// bring their own; both are fetched.
+    #[test]
+    fn profiles_have_versions_of_their_own() {
+        let versions =
+            parse(EXTERNAL, "[latest]\nspec = \"es2026\"\n[latest.profiles]\nspec = \"es2025\"\n").unwrap();
+        let set = versions.set("latest").unwrap();
+        assert_eq!(
+            (set.version("spec").unwrap(), set.version_of_profiles("spec").unwrap()),
+            ("es2026", "es2025")
+        );
+        let picked: Vec<_> = set.picks().map(|(input, version, _)| (input, version)).collect();
+        assert_eq!(picked, [("spec", "es2026"), ("spec", "es2025")]);
+        let same = parse(EXTERNAL, SETS).unwrap();
+        assert_eq!(same.set("latest").unwrap().version_of_profiles("spec").unwrap(), "es2026");
+        assert_eq!(same.set("latest").unwrap().picks().count(), 1);
+        for profiles in ["spec = \"es2024\"", "other = \"es2025\""] {
+            let sets = format!("[latest]\nspec = \"es2026\"\n[latest.profiles]\n{profiles}\n");
+            assert!(parse(EXTERNAL, &sets).is_err(), "`{profiles}` was accepted");
+        }
     }
 
     /// spec 003 FR7: every version says where it comes from, its exact commit or address, its hash
