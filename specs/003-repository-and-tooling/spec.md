@@ -65,7 +65,8 @@ slean-typescript/
   - `Fast`: `EcmaEngine` and below (a second concrete model, refined to the first).
   - `Closure`: `Compiled`, `EcmaParse` and below.
   - `Models`: `Closure`, `Fast` and below.
-  - `Check`, `Logic`: any library above.
+  - `Check`: any library above.
+  - `Logic`: `Check` and below (a finished check proves the statement: spec 050 FR10, spec 051 FR8).
   - `Effects`: `Logic` and below. `React`: `Effects`, `Models` and below.
   - `Run`: any library.
 - **FR3 — Lean version.** The workspace MUST pin the latest published stable Lean release in `lean-toolchain` and build with it, and also with slean's toolchain for that release once slean supports it; both are part of the cycle on `main` (spec 004 FR10). Moving to a new release is one commit that moves everything.
