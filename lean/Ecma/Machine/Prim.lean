@@ -910,6 +910,13 @@ def slots : List (Value M) → Option (List (Name × Value M))
     | none => none
   | _ => none
 
+/-- A new object with internal slots and internal methods. "All objects have an internal slot named
+[[PrivateElements]] … Initially, it is an empty List" (§6.1.7.2). -/
+def createObject (fields : List (Name × Value M)) (σ : M.Store) : Ref × M.Store :=
+  match M.alloc σ n%"List" [] with
+  | (elements, σ) => M.alloc σ n%"Object" (fields ++ [(n%"PrivateElements", .list elements)])
+
+/-- MakeBasicObject (§10.1.12) names all of the slots itself, and gives [[PrivateElements]] its value. -/
 def newObject (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.list r] => match slots (M.elems σ r) with
@@ -1046,8 +1053,8 @@ slot, whose prototype is the current realm's. -/
 def newError (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.enum ctor] => match intrinsic E (ctor * 2 ^ 80 + n%".prototype") σ with
-    | some proto => match M.alloc σ n%"Object"
-        [(n%"Prototype", proto), (n%"Extensible", .bool true), (n%"ErrorData", .undefined)] with
+    | some proto => match createObject
+        [(n%"Prototype", proto), (n%"Extensible", .bool true), (n%"ErrorData", .undefined)] σ with
       | (o, σ) => .ok (.obj o) σ
     | none => .fail (.unsupported ctor) σ
   | _ => badArgs σ
@@ -1077,7 +1084,7 @@ def newBuiltinFunction (E : Env M) (args : List (Value M)) (σ : M.Store) : Res 
       let ms := match isConstructorSteps E behaviour with
         | true => [call, (n%"Construct", methodOf E n%"built-in function object" n%"Construct")]
         | false => [call]
-      match M.alloc σ n%"Object" (fs ++ (n%"Behaviour", behaviour) :: ms) with
+      match createObject (fs ++ (n%"Behaviour", behaviour) :: ms) σ with
       | (o, σ) => .ok (.obj o) σ
     | none => badArgs σ
   | _ => badArgs σ
@@ -1088,7 +1095,7 @@ def newWrapper (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value
   match args with
   | [.enum ctor, .enum slot, v] => match intrinsic E (ctor * 2 ^ 80 + n%".prototype") σ with
     | some proto =>
-      match M.alloc σ n%"Object" [(n%"Prototype", proto), (n%"Extensible", .bool true), (slot, v)] with
+      match createObject [(n%"Prototype", proto), (n%"Extensible", .bool true), (slot, v)] σ with
       | (o, σ) => .ok (.obj o) σ
     | none => .fail (.unsupported ctor) σ
   | _ => badArgs σ

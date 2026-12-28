@@ -127,6 +127,9 @@ def programs : List (Name × List Notation.Step) := [
     .if_ 3 (.is (.prim .nativeFunctionSource [var n%"F"]) (str u%"function get size() { [native code] }"))
       [.return_ 4 (num 1)] [],
     .return_ 5 (num 0)]),
+  (n%"PrivateElements", [
+    .let_ 1 n%"F" (.prim .newBuiltinFunction [.lit (.algorithm n%"%Optional%"), .list []]),
+    .return_ 2 (.prim .listLength [.field (var n%"F") n%"PrivateElements"])]),
   (n%"Contains", asks (.and [
     .contains (.lit (.text [0x67, 0x1F600])) (.lit (.text [0x1F600])),
     .not (.contains (.lit (.text [0x67])) (.lit (.text [0x75]))),
@@ -212,6 +215,9 @@ theorem not_json_texts :
 theorem list_primitives :
     result n%"Occurrences" = some 2 ∧ result n%"Sorted" = some 2 ∧ result n%"IntegerIndex" = some 1 := by
   decide +kernel
+
+/-- spec 011 FR2 (§6.1.7.2): every object has [[PrivateElements]], which is empty. -/
+example : result n%"PrivateElements" = some 0 := by decide +kernel
 
 /-- spec 012 FR8 (§20.2.3.5): the source text of a built-in function, as V8 writes it. -/
 example : result n%"Native" = some 1 := by decide +kernel

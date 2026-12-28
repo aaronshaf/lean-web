@@ -54,7 +54,7 @@ def nameFunction (o : Ref) (f : FunctionObject) (σ : M.Store) : M.Store :=
 /-- A new built-in function object. -/
 def newFunction (E : Env M) (realm : Ref) (proto : Value M) (f : FunctionObject) (σ : M.Store) :
     Ref × M.Store :=
-  match M.alloc σ n%"Object" (functionFields E realm proto f) with
+  match Prim.createObject (functionFields E realm proto f) σ with
   | (o, σ) => (o, nameFunction o f σ)
 
 /-! ## The objects -/
@@ -62,11 +62,11 @@ def newFunction (E : Env M) (realm : Ref) (proto : Value M) (f : FunctionObject)
 /-- A new object for a table entry, without its prototype and the values of its other slots. -/
 def newIntrinsic (E : Env M) (realm : Ref) (i : Intrinsic) (σ : M.Store) : Ref × M.Store :=
   match i.kind with
-  | .ordinary => M.alloc σ n%"Object" [(n%"Prototype", .null), (n%"Extensible", .bool i.extensible)]
+  | .ordinary => Prim.createObject [(n%"Prototype", .null), (n%"Extensible", .bool i.extensible)] σ
   | .function f => match newFunction E realm .null f σ with
     | (o, σ) => (o, M.setField σ o n%"Extensible" (.bool i.extensible))
-  | .exotic kind => M.alloc σ n%"Object"
-      ([(n%"Prototype", .null), (n%"Extensible", .bool i.extensible)] ++ methodsOf E kind)
+  | .exotic kind => Prim.createObject
+      ([(n%"Prototype", .null), (n%"Extensible", .bool i.extensible)] ++ methodsOf E kind) σ
 
 /-- Creates the object of each entry, and makes it the field of the Record `is` with the entry's name. -/
 def createObjects (E : Env M) (realm is : Ref) : List Intrinsic → M.Store → M.Store
