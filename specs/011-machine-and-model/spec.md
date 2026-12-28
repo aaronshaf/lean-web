@@ -113,7 +113,7 @@ theorem run_spec : run n P H c cs = r → r.ended → Runs P H c cs r
 | FR11 | `TODO theorem Realm.snapshot_eq` | proof |
 | FR12 | `theorem EcmaEngine.Test.host_defined_calls_go_through_op`; `xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
 | FR13 | `theorem EcmaEngine.Test.configurations_are_compared` | unit |
-| FR14 | `theorem EcmaEngine.Test.Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel) | proof |
+| FR14 | `theorem EcmaEngine.Test.Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel); `theorem EcmaEngine.KernelTest.creates_a_realm` (the kernel creates a realm of the whole standard); `theorem Ecma.lower_eq` | proof |
 
 ## Decision log
 
