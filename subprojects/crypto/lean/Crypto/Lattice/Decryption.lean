@@ -9,8 +9,10 @@ import Crypto.Lattice.MlKem
   (`pkeDecrypt_pkeEncrypt`).
 - So decapsulation gives the secret that encapsulation gave when the noise is small (`decaps_encaps_of_small`), and for every other
   ciphertext the implicit rejection (`decaps_rejects`).
+- For all inputs, and not only for keys that key generation makes, there is a result exactly when the checks pass and the matrix can be
+  sampled (`keyGen_isSome`, `encaps_isSome_iff`, `decaps_isSome_iff`).
 
-The text has no bound for the noise that always holds: it gives the probability that it is not small (3.2).
+The text has no bound for the noise that always holds: it gives the rate of failures (3.2).
 -/
 
 namespace Crypto.MlKem
@@ -554,12 +556,55 @@ theorem decaps_encaps {P : Params} {d z ek dk m K c : ByteArray} (keys : keyGen 
   rw [decrypts, second, third, encrypted]
   simp
 
-/-- spec 063 FR5: **Decapsulation gives the secret whenever the noise is small** (3.2, 6.3). The text gives the probability that some
-coefficient of the noise is not: at most 2^-138.8, 2^-164.8 and 2^-174.8 (Table 1). -/
+/-- spec 063 FR5: **Decapsulation gives the secret whenever the noise is small** (3.2, 6.3). The text gives the rates of decapsulation
+failures, 2^-138.8, 2^-164.8 and 2^-174.8 (Table 1), under the heuristic assumption that the hashes are random functions: rates, and
+not bounds. -/
 theorem decaps_encaps_of_small {P : Params} {d z ek dk m K c : ByteArray} (keys : keyGen P d z = some (ek, dk))
     (sent : encaps P ek m = some (K, c)) (small : ∀ n, noiseOf P d m (G (m ++ H ek)).2 = some n → Small n) : decaps P dk c = some K := by
   obtain ⟨valid, encrypted, _⟩ := encaps_eq.mp sent
   exact decaps_encaps keys sent (pkeDecrypt_pkeEncrypt (keyGen_eq keys).1 encrypted valid.2 small)
+
+/-! ## When there is a result -/
+
+/-- K-PKE.Encrypt has a result exactly when its matrix can be sampled. -/
+theorem pkeEncrypt_isSome {P : Params} {ek m r : ByteArray} :
+    (pkeEncrypt P ek m r).isSome = (sampleMatrix P.k (ek.extract (384 * P.k) (384 * P.k + 32))).isSome := by
+  unfold pkeEncrypt; dsimp only; cases sampleMatrix P.k (ek.extract (384 * P.k) (384 * P.k + 32)) <;> rfl
+
+/-- spec 063 FR15: **key generation has a result exactly when d and z have 32 bytes**, and the matrix can be sampled, which takes at most
+2^64 blocks of SHAKE128 for each polynomial (`Lattice.sample`). -/
+theorem keyGen_isSome {P : Params} {d z : ByteArray} : (keyGen P d z).isSome = true ↔
+    (d.size = 32 ∧ z.size = 32) ∧ (sampleMatrix P.k (G (d.push P.k.toUInt8)).1).isSome = true := by
+  unfold keyGen pkeKeyGen
+  by_cases sizes : d.size = 32 ∧ z.size = 32
+  · rw [ite_eq_left sizes]; dsimp only; cases sampleMatrix P.k (G (d.push P.k.toUInt8)).1 <;> simp [sizes]
+  · rw [ite_eq_right sizes]; simp [sizes]
+
+/-- spec 063 FR15: **encapsulation has a result exactly when the key passes the checks of 7.2 and m has 32 bytes**, for every key, and the
+matrix can be sampled. -/
+theorem encaps_isSome_iff {P : Params} {ek m : ByteArray} : (encaps P ek m).isSome = true ↔
+    (isEncapsulationKey P ek = true ∧ m.size = 32) ∧ (sampleMatrix P.k (ek.extract (384 * P.k) (384 * P.k + 32))).isSome = true := by
+  unfold encaps
+  by_cases valid : isEncapsulationKey P ek = true ∧ m.size = 32
+  · rw [ite_eq_left valid, ← pkeEncrypt_isSome (m := m) (r := (G (m ++ H ek)).2)]
+    dsimp only
+    cases pkeEncrypt P ek m (G (m ++ H ek)).2 <;> simp [valid]
+  · rw [ite_eq_right valid]; simp [valid]
+
+/-- spec 063 FR15: **decapsulation has a result exactly when the key and the ciphertext pass the checks of 7.3**, for every key, and the
+matrix can be sampled: the text asks no more of the encapsulation key in it. -/
+theorem decaps_isSome_iff {P : Params} {dk c : ByteArray} : (decaps P dk c).isSome = true ↔
+    (isDecapsulationKey P dk = true ∧ c.size = P.ciphertextSize) ∧
+      (sampleMatrix P.k ((dk.extract (384 * P.k) (768 * P.k + 32)).extract (384 * P.k) (384 * P.k + 32))).isSome = true := by
+  unfold decaps
+  by_cases valid : isDecapsulationKey P dk = true ∧ c.size = P.ciphertextSize
+  · rw [ite_eq_left valid]
+    dsimp only
+    rw [← pkeEncrypt_isSome (m := pkeDecrypt P (dk.extract 0 (384 * P.k)) c)
+      (r := (G (pkeDecrypt P (dk.extract 0 (384 * P.k)) c ++ dk.extract (768 * P.k + 32) (768 * P.k + 64))).2)]
+    cases pkeEncrypt P (dk.extract (384 * P.k) (768 * P.k + 32)) (pkeDecrypt P (dk.extract 0 (384 * P.k)) c)
+      (G (pkeDecrypt P (dk.extract 0 (384 * P.k)) c ++ dk.extract (768 * P.k + 32) (768 * P.k + 64))).2 <;> simp [valid]
+  · rw [ite_eq_right valid]; simp [valid]
 
 /-- spec 063 FR15: **Every other ciphertext gives the implicit rejection** (Algorithm 18, steps 7 to 11): a ciphertext of the right
 length that encapsulation gives for no m, or only for one that decryption does not find, decapsulates to J(z ‖ c). -/
@@ -575,6 +620,33 @@ theorem decaps_rejects {P : Params} {d z ek dk c : ByteArray} (keys : keyGen P d
   dsimp only
   rw [second, third, last, encrypted]
   simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_some, ite_eq_right differs]
+
+/-- One bit of the message with a noise: it comes back exactly when the noise does not carry it past a quarter of q. -/
+theorem compress_noise_iff {b : Nat} (hb : b < 2) (x : Field q) :
+    compress 1 (decompress 1 b + x) = b ↔ x.val + b ≤ 832 ∨ q - 832 ≤ x.val := by
+  have hx := x.lt
+  rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
+  · simp only [compress, Field.val_add, show (decompress 1 0).val = 0 from rfl, show q = 3329 from rfl] at hx ⊢; omega
+  · simp only [compress, Field.val_add, show (decompress 1 1).val = 1665 from rfl, show q = 3329 from rfl] at hx ⊢; omega
+
+/-- spec 063 FR5: **exactly when decryption finds the message**: when each coefficient of the noise, with the message's bit, stays below a
+quarter of q. A noise of 832 still loses no bit 0. -/
+theorem pkeDecrypt_iff {P : Params} {d ek dk m r c : ByteArray} (keys : pkeKeyGen P d = some (ek, dk))
+    (sent : pkeEncrypt P ek m r = some c) (hm : m.size = 32) : pkeDecrypt P dk c = m ↔
+      ∃ n, noiseOf P d m r = some n ∧ ∀ i (hi : i < 256), (n.at i).val + (unpack 1 m)[i] ≤ 832 ∨ q - 832 ≤ (n.at i).val := by
+  obtain ⟨n, hn, eq⟩ := pkeDecrypt_eq keys sent
+  have bits (i : Nat) (hi : i < 256) : (((lengthen 1 m).add n).map (compress 1))[i] = (unpack 1 m)[i] ↔
+      (n.at i).val + (unpack 1 m)[i] ≤ 832 ∨ q - 832 ≤ (n.at i).val := by
+    rw [Vector.getElem_map, Lattice.Poly.getElem_nat _ hi, Lattice.Poly.at_add _ _ _ hi, at_lengthen 1 m hi]
+    exact compress_noise_iff (Lattice.unpack_lt 1 m hi) _
+  rw [eq]
+  constructor
+  · intro same
+    exact ⟨n, hn, fun i hi => (bits i hi).mp (by rw [← unpack_shorten, same])⟩
+  · rintro ⟨n', hn', small⟩
+    obtain rfl : n = n' := Option.some.inj (hn.symm.trans hn')
+    rw [shorten, show ((lengthen 1 m).add n).map (compress 1) = unpack 1 m from Vector.ext fun i hi => (bits i hi).mpr (small i hi)]
+    exact Lattice.pack_unpack hm
 
 /-! ## Whether a result is one that some random value gives -/
 
