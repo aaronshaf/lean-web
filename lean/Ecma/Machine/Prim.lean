@@ -1086,6 +1086,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .implementationChoice => implementationChoice
   | .anyByte => dataBlocks
   | .parse => lowered
+  | .sortedStrings => notYet n%"sortedStrings"
   | .longestPrefix => notYet n%"longestPrefix"
   | .radixDigitsEnd => notYet n%"radixDigitsEnd"
   | .integerInRadix => notYet n%"integerInRadix"

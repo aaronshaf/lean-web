@@ -398,40 +398,7 @@
         <dd>{{for}}</dd>
       </dl>
       <emu-alg>
-        1. Perform ? ValidateNonRevokedProxy(_O_).
-        1. Let _target_ be _O_.[[ProxyTarget]].
-        1. Let _handler_ be _O_.[[ProxyHandler]].
-        1. Assert: _handler_ is an Object.
-        1. Let _trap_ be ? GetMethod(_handler_, *"ownKeys"*).
-        1. If _trap_ is *undefined*, then
-          1. Return ? <emu-meta effects="user-code">_target_.[[OwnPropertyKeys]]()</emu-meta>.
-        1. Let _trapResultArray_ be ? Call(_trap_, _handler_, « _target_ »).
-        1. Let _trapResult_ be ? CreateListFromArrayLike(_trapResultArray_, ~property-key~).
-        1. If _trapResult_ contains any duplicate entries, throw a *TypeError* exception.
-        1. Let _extensibleTarget_ be ? IsExtensible(_target_).
-        1. Let _targetKeys_ be ? <emu-meta effects="user-code">_target_.[[OwnPropertyKeys]]()</emu-meta>.
-        1. Assert: _targetKeys_ is a List of property keys.
-        1. Assert: _targetKeys_ contains no duplicate entries.
-        1. Let _targetConfigurableKeys_ be a new empty List.
-        1. Let _targetNonconfigurableKeys_ be a new empty List.
-        1. For each element _key_ of _targetKeys_, do
-          1. Let _desc_ be ? <emu-meta effects="user-code">_target_.[[GetOwnProperty]](_key_)</emu-meta>.
-          1. If _desc_ is not *undefined* and _desc_.[[Configurable]] is *false*, then
-            1. Append _key_ to _targetNonconfigurableKeys_.
-          1. Else,
-            1. Append _key_ to _targetConfigurableKeys_.
-        1. If _extensibleTarget_ is *true* and _targetNonconfigurableKeys_ is empty, then
-          1. Return _trapResult_.
-        1. Let _uncheckedResultKeys_ be a List whose elements are the elements of _trapResult_.
-        1. For each element _key_ of _targetNonconfigurableKeys_, do
-          1. If _uncheckedResultKeys_ does not contain _key_, throw a *TypeError* exception.
-          1. Remove _key_ from _uncheckedResultKeys_.
-        1. If _extensibleTarget_ is *true*, return _trapResult_.
-        1. For each element _key_ of _targetConfigurableKeys_, do
-          1. If _uncheckedResultKeys_ does not contain _key_, throw a *TypeError* exception.
-          1. Remove _key_ from _uncheckedResultKeys_.
-        1. If _uncheckedResultKeys_ is not empty, throw a *TypeError* exception.
-        1. Return _trapResult_.
+        {{steps}}
       </emu-alg>
       <emu-note>
         <p>[[OwnPropertyKeys]] for Proxy objects enforces the following invariants:</p>
@@ -517,17 +484,7 @@
         <dd>It is used to specify the creation of new Proxy objects.</dd>
       </dl>
       <emu-alg>
-        1. If _target_ is not an Object, throw a *TypeError* exception.
-        1. If _handler_ is not an Object, throw a *TypeError* exception.
-        1. Let _P_ be MakeBasicObject(« [[ProxyHandler]], [[ProxyTarget]] »).
-        1. Set _P_'s essential internal methods, except for [[Call]] and [[Construct]], to the definitions specified in <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots"></emu-xref>.
-        1. If IsCallable(_target_) is *true*, then
-          1. Set _P_.[[Call]] as specified in <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots-call-thisargument-argumentslist"></emu-xref>.
-          1. If IsConstructor(_target_) is *true*, then
-            1. Set _P_.[[Construct]] as specified in <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots-construct-argumentslist-newtarget"></emu-xref>.
-        1. Set _P_.[[ProxyTarget]] to _target_.
-        1. Set _P_.[[ProxyHandler]] to _handler_.
-        1. Return _P_.
+        {{steps}}
       </emu-alg>
     </emu-clause>
   </emu-clause>

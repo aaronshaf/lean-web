@@ -97,6 +97,9 @@ inductive Prim where
   | listConcat
   /-- “a copy of `a`”, a shallow copy of a List or Record (§5.2) -/
   | copy
+  /-- “a List whose elements are the elements of `a`, sorted according to lexicographic code unit order”
+  (§10.4.6.12) -/
+  | sortedStrings
   /-- “the first element of `a`”, “the sole element of `a`” (§6.2.2) -/
   | first
   /-- “the last element of `a`” (§6.2.2) -/
@@ -336,6 +339,8 @@ inductive Pred where
   | isEmpty
   /-- “`a` contains any duplicate entries” (§6.2.2) -/
   | hasDuplicates
+  /-- “`a` is an integer index”, a property key (§6.1.7) -/
+  | isIntegerIndex
   /-- “`a` and `b` have the same length and the same code units in the same positions” (§7.2.11) -/
   | sameCodeUnits
   /-- “the source text matched by `a` is strict mode code” (§11.2.2.1) -/
@@ -478,6 +483,10 @@ inductive Action where
   /-- “Set `a`'s essential internal methods to the default ordinary object definitions specified in
   §10.1” (§10.1.12) -/
   | setOrdinaryMethods
+  /-- “Set `a`'s essential internal methods to the definitions specified in” the clause of objects of
+  kind `b`, those that `Program.objects` lists. For a Proxy: “except for [[Call]] and [[Construct]]”,
+  which are not among the essential ones (§10.4.6.12, §10.5.14) -/
+  | setMethodsOf
   /-- “Set `a`.[[`b`]] to the definition specified in” the algorithm `c` (§10.2.3) -/
   | setInternalMethod
   /-- “Create an own data property named `a` of object `b` whose [[Value]], [[Writable]],

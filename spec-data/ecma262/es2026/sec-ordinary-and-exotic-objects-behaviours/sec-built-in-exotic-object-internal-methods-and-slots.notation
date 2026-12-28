@@ -20,7 +20,17 @@ clause sec-bound-function-exotic-objects-construct-argumentslist-newtarget
 clause sec-boundfunctioncreate
 
   operation BoundFunctionCreate(targetFunction: function object, boundThis: language value, boundArgs: List of language value): normal(function object) | throw
-    untranscribed
+    let proto = ? targetFunction.[[GetPrototypeOf]]()
+    let internalSlotsList = #listConcat(« [[Prototype]], [[Extensible]] », #slotsOf(~bound function exotic object~))
+    let obj = MakeBasicObject(internalSlotsList)
+    set obj.[[Prototype]] = proto
+    set obj.[[Call]] = algorithm "bound function exotic object.[[Call]]"
+    if IsConstructor(targetFunction) is true then
+      set obj.[[Construct]] = algorithm "bound function exotic object.[[Construct]]"
+    set obj.[[BoundTargetFunction]] = targetFunction
+    set obj.[[BoundThis]] = boundThis
+    set obj.[[BoundArguments]] = boundArgs
+    return obj
 
 clause sec-array-exotic-objects-defineownproperty-p-desc
 
@@ -47,17 +57,69 @@ clause sec-array-exotic-objects-defineownproperty-p-desc
 clause sec-arraycreate
 
   operation ArrayCreate(length: nonnegative integer, optional proto: Object): normal(Array exotic object) | throw
-    untranscribed
+    if length > 2 ^ 32 - 1 then throw RangeError
+    if proto is not present then set proto = %Array.prototype%
+    let A = MakeBasicObject(« [[Prototype]], [[Extensible]] »)
+    set A.[[Prototype]] = proto
+    set A.[[DefineOwnProperty]] = algorithm "Array exotic object.[[DefineOwnProperty]]"
+    perform ! OrdinaryDefineOwnProperty(A, "length", Property Descriptor { [[Value]]: #toNumber(length), [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: false })
+    return A
 
 clause sec-arrayspeciescreate
 
   operation ArraySpeciesCreate(originalArray: Object, length: nonnegative integer): normal(Object) | throw
-    untranscribed
+    let isArray = ? IsArray(originalArray)
+    if isArray is false then return ? ArrayCreate(length)
+    let C = ? Get(originalArray, "constructor")
+    if IsConstructor(C) is true then
+      let thisRealm = #currentRealm()
+      let realmC = ? GetFunctionRealm(C)
+      if thisRealm is not realmC then
+        if SameValue(C, realmC.[[Intrinsics]].[[%Array%]]) is true then set C = undefined
+    if C is an Object then
+      set C = ? Get(C, %Symbol.species%)
+      if C is null then set C = undefined
+    if C is undefined then return ? ArrayCreate(length)
+    if IsConstructor(C) is false then throw TypeError
+    return ? Construct(C, « #toNumber(length) »)
 
 clause sec-arraysetlength
 
   operation ArraySetLength(A: Array, Desc: Property Descriptor): normal(Boolean) | throw
-    untranscribed
+    if Desc has no field [[Value]] then
+      return ! OrdinaryDefineOwnProperty(A, "length", Desc)
+    let newLenDesc = #copy(Desc)
+    [step-arraysetlength-newlen] let newLen = ? ToUint32(Desc.[[Value]])
+    [step-arraysetlength-numberlen] let numberLen = ? ToNumber(Desc.[[Value]])
+    if SameValueZero(newLen, numberLen) is false then throw RangeError
+    set newLenDesc.[[Value]] = newLen
+    let oldLenDesc = OrdinaryGetOwnProperty(A, "length")
+    assert oldLenDesc is not undefined
+    assert IsDataDescriptor(oldLenDesc) is true
+    assert oldLenDesc.[[Configurable]] is false
+    let oldLen = oldLenDesc.[[Value]]
+    if newLen >= oldLen then
+      return ! OrdinaryDefineOwnProperty(A, "length", newLenDesc)
+    if oldLenDesc.[[Writable]] is false then return false
+    if newLenDesc has no field [[Writable]] or newLenDesc.[[Writable]] is true then
+      let newWritable = true
+    else
+      note "Setting the [[Writable]] attribute to *false* is deferred in case any elements cannot be deleted."
+      let newWritable = false
+      set newLenDesc.[[Writable]] = true
+    let succeeded = ! OrdinaryDefineOwnProperty(A, "length", newLenDesc)
+    if succeeded is false then return false
+    for each P in #reverse(#ownArrayIndexKeys(A)) satisfying (! ToUint32(P) >= newLen)
+      let deleteSucceeded = ! A.[[Delete]](P)
+      if deleteSucceeded is false then
+        set newLenDesc.[[Value]] = ! ToUint32(P) + 1𝔽
+        if newWritable is false then set newLenDesc.[[Writable]] = false
+        perform ! OrdinaryDefineOwnProperty(A, "length", newLenDesc)
+        return false
+    if newWritable is false then
+      set succeeded = ! OrdinaryDefineOwnProperty(A, "length", Property Descriptor { [[Writable]]: false })
+      assert succeeded is true
+    return true
 
 clause sec-string-exotic-objects-getownproperty-p
 
@@ -78,12 +140,32 @@ clause sec-string-exotic-objects-defineownproperty-p-desc
 clause sec-string-exotic-objects-ownpropertykeys
 
   internal method [[OwnPropertyKeys]](): normal(List of property key) for String exotic object as O
-    untranscribed
+    let keys = « »
+    let str = O.[[StringData]]
+    assert str is a String
+    let len = #stringLength(str)
+    for each i in #integersFromTo(0, len - 1)
+      #append(! ToString(#toNumber(i)), keys)
+    for each P in #ownArrayIndexKeys(O) satisfying (! ToIntegerOrInfinity(P) >= len)
+      #append(P, keys)
+    for each P in #ownStringKeys(O)
+      #append(P, keys)
+    for each P in #ownSymbolKeys(O)
+      #append(P, keys)
+    return keys
 
 clause sec-stringcreate
 
   operation StringCreate(value: String, prototype: Object): String exotic object
-    untranscribed
+    let S = MakeBasicObject(« [[Prototype]], [[Extensible]], [[StringData]] »)
+    set S.[[Prototype]] = prototype
+    set S.[[StringData]] = value
+    set S.[[GetOwnProperty]] = algorithm "String exotic object.[[GetOwnProperty]]"
+    set S.[[DefineOwnProperty]] = algorithm "String exotic object.[[DefineOwnProperty]]"
+    set S.[[OwnPropertyKeys]] = algorithm "String exotic object.[[OwnPropertyKeys]]"
+    let length = #stringLength(value)
+    perform ! DefinePropertyOrThrow(S, "length", Property Descriptor { [[Value]]: #toNumber(length), [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    return S
 
 clause sec-stringgetownproperty
 
@@ -113,17 +195,47 @@ clause sec-arguments-exotic-objects-getownproperty-p
 clause sec-arguments-exotic-objects-defineownproperty-p-desc
 
   internal method [[DefineOwnProperty]](P: property key, Desc: Property Descriptor): normal(Boolean) for arguments exotic object as args
-    untranscribed
+    let map = args.[[ParameterMap]]
+    let isMapped = ! HasOwnProperty(map, P)
+    let newArgDesc = Desc
+    if isMapped is true and IsDataDescriptor(Desc) is true then
+      if Desc has no field [[Value]] and Desc has field [[Writable]] and Desc.[[Writable]] is false then
+        set newArgDesc = #copy(Desc)
+        set newArgDesc.[[Value]] = ! Get(map, P)
+    let allowed = ! OrdinaryDefineOwnProperty(args, P, newArgDesc)
+    if allowed is false then return false
+    if isMapped is true then
+      if IsAccessorDescriptor(Desc) is true then
+        perform ! map.[[Delete]](P)
+      else
+        if Desc has field [[Value]] then
+          assert "The following Set will succeed, since formal parameters mapped by arguments objects are always writable"
+          perform ! Set(map, P, Desc.[[Value]], false)
+        if Desc has field [[Writable]] and Desc.[[Writable]] is false then
+          perform ! map.[[Delete]](P)
+    return true
 
 clause sec-arguments-exotic-objects-get-p-receiver
 
   internal method [[Get]](P: property key, Receiver: language value): normal(language value) | throw for arguments exotic object as args
-    untranscribed
+    let map = args.[[ParameterMap]]
+    let isMapped = ! HasOwnProperty(map, P)
+    if isMapped is false then return ? OrdinaryGet(args, P, Receiver)
+    assert "_map_ contains a formal parameter mapping for _P_"
+    return ! Get(map, P)
 
 clause sec-arguments-exotic-objects-set-p-v-receiver
 
   internal method [[Set]](P: property key, V: language value, Receiver: language value): normal(Boolean) | throw for arguments exotic object as args
-    untranscribed
+    if SameValue(args, Receiver) is false then
+      let isMapped = false
+    else
+      let map = args.[[ParameterMap]]
+      let isMapped = ! HasOwnProperty(map, P)
+    if isMapped is true then
+      assert "The following Set will succeed, since formal parameters mapped by arguments objects are always writable"
+      perform ! Set(map, P, V, false)
+    return ? OrdinarySet(args, P, V, Receiver)
 
 clause sec-arguments-exotic-objects-delete-p
 
@@ -154,7 +266,39 @@ clause sec-createunmappedargumentsobject
 clause sec-createmappedargumentsobject
 
   operation CreateMappedArgumentsObject(func: Object, formals: Parse Node, argumentsList: List of language value, env: Environment Record): arguments exotic object
-    untranscribed
+    assert "_formals_ does not contain a rest parameter, any binding patterns, or any initializers. It may contain duplicate identifiers"
+    let len = #listLength(argumentsList)
+    let obj = MakeBasicObject(« [[Prototype]], [[Extensible]], [[ParameterMap]] »)
+    set obj.[[GetOwnProperty]] = algorithm "arguments exotic object.[[GetOwnProperty]]"
+    set obj.[[DefineOwnProperty]] = algorithm "arguments exotic object.[[DefineOwnProperty]]"
+    set obj.[[Get]] = algorithm "arguments exotic object.[[Get]]"
+    set obj.[[Set]] = algorithm "arguments exotic object.[[Set]]"
+    set obj.[[Delete]] = algorithm "arguments exotic object.[[Delete]]"
+    set obj.[[Prototype]] = %Object.prototype%
+    let map = OrdinaryObjectCreate(null)
+    set obj.[[ParameterMap]] = map
+    let parameterNames = BoundNames of formals
+    let numberOfParameters = #listLength(parameterNames)
+    let index = 0
+    while index < len
+      let val = argumentsList[index]
+      perform ! CreateDataPropertyOrThrow(obj, ! ToString(#toNumber(index)), val)
+      set index = index + 1
+    perform ! DefinePropertyOrThrow(obj, "length", Property Descriptor { [[Value]]: #toNumber(len), [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    let mappedNames = « »
+    set index = numberOfParameters - 1
+    while index >= 0
+      let name = parameterNames[index]
+      if mappedNames does not contain name then
+        #append(name, mappedNames)
+        if index < len then
+          let g = MakeArgGetter(name, env)
+          let p = MakeArgSetter(name, env)
+          perform ! map.[[DefineOwnProperty]](! ToString(#toNumber(index)), Property Descriptor { [[Set]]: p, [[Get]]: g, [[Enumerable]]: false, [[Configurable]]: true })
+      set index = index - 1
+    perform ! DefinePropertyOrThrow(obj, %Symbol.iterator%, Property Descriptor { [[Value]]: %Array.prototype.values%, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    perform ! DefinePropertyOrThrow(obj, "callee", Property Descriptor { [[Value]]: func, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    return obj
 
 clause sec-makearggetter
 
@@ -249,12 +393,87 @@ clause sec-typedarray-delete
 clause sec-typedarray-ownpropertykeys
 
   internal method [[OwnPropertyKeys]](): normal(List of property key) for TypedArray as O
-    untranscribed
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+    let keys = « »
+    if IsTypedArrayOutOfBounds(taRecord) is false then
+      let length = TypedArrayLength(taRecord)
+      for each i in #integersFromTo(0, length - 1)
+        #append(! ToString(#toNumber(i)), keys)
+    for each P in #ownStringKeys(O) satisfying (not #isIntegerIndex(P))
+      #append(P, keys)
+    for each P in #ownSymbolKeys(O)
+      #append(P, keys)
+    return keys
+
+clause sec-maketypedarraywithbufferwitnessrecord
+
+  operation MakeTypedArrayWithBufferWitnessRecord(obj: TypedArray, order: ~seq-cst~ | ~unordered~): TypedArray With Buffer Witness Record
+    let buffer = obj.[[ViewedArrayBuffer]]
+    if IsDetachedBuffer(buffer) is true then
+      let byteLength = ~detached~
+    else
+      let byteLength = ArrayBufferByteLength(buffer, order)
+    return TypedArray With Buffer Witness Record { [[Object]]: obj, [[CachedBufferByteLength]]: byteLength }
 
 clause sec-typedarraycreate
 
   operation TypedArrayCreate(prototype: Object): TypedArray
-    untranscribed
+    let internalSlotsList = « [[Prototype]], [[Extensible]], [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], [[ArrayLength]] »
+    let A = MakeBasicObject(internalSlotsList)
+    set A.[[PreventExtensions]] = algorithm "TypedArray.[[PreventExtensions]]"
+    set A.[[GetOwnProperty]] = algorithm "TypedArray.[[GetOwnProperty]]"
+    set A.[[HasProperty]] = algorithm "TypedArray.[[HasProperty]]"
+    set A.[[DefineOwnProperty]] = algorithm "TypedArray.[[DefineOwnProperty]]"
+    set A.[[Get]] = algorithm "TypedArray.[[Get]]"
+    set A.[[Set]] = algorithm "TypedArray.[[Set]]"
+    set A.[[Delete]] = algorithm "TypedArray.[[Delete]]"
+    set A.[[OwnPropertyKeys]] = algorithm "TypedArray.[[OwnPropertyKeys]]"
+    set A.[[Prototype]] = prototype
+    return A
+
+clause sec-typedarraybytelength
+
+  operation TypedArrayByteLength(taRecord: TypedArray With Buffer Witness Record): nonnegative integer
+    assert IsTypedArrayOutOfBounds(taRecord) is false
+    let O = taRecord.[[Object]]
+    if O.[[ByteLength]] is not ~auto~ then return O.[[ByteLength]]
+    let length = TypedArrayLength(taRecord)
+    let elementSize = TypedArrayElementSize(O)
+    note "The returned byte length is always an integer multiple of _elementSize_, even when the underlying buffer has been resized to a non-integer multiple."
+    return length * elementSize
+
+clause sec-typedarraylength
+
+  operation TypedArrayLength(taRecord: TypedArray With Buffer Witness Record): nonnegative integer
+    assert IsTypedArrayOutOfBounds(taRecord) is false
+    let O = taRecord.[[Object]]
+    if O.[[ArrayLength]] is not ~auto~ then return O.[[ArrayLength]]
+    assert IsFixedLengthArrayBuffer(O.[[ViewedArrayBuffer]]) is false
+    let byteOffset = O.[[ByteOffset]]
+    let elementSize = TypedArrayElementSize(O)
+    let byteLength = taRecord.[[CachedBufferByteLength]]
+    assert byteLength is not ~detached~
+    return #floor((byteLength - byteOffset) / elementSize)
+
+clause sec-istypedarrayoutofbounds
+
+  operation IsTypedArrayOutOfBounds(taRecord: TypedArray With Buffer Witness Record): Boolean
+    let O = taRecord.[[Object]]
+    let bufferByteLength = taRecord.[[CachedBufferByteLength]]
+    if IsDetachedBuffer(O.[[ViewedArrayBuffer]]) is true then
+      assert bufferByteLength is ~detached~
+      return true
+    assert bufferByteLength is a nonnegative integer
+    let byteOffsetStart = O.[[ByteOffset]]
+    if O.[[ArrayLength]] is ~auto~ then
+      let byteOffsetEnd = bufferByteLength
+    else
+      let elementSize = TypedArrayElementSize(O)
+      let arrayByteLength = O.[[ArrayLength]] * elementSize
+      let byteOffsetEnd = byteOffsetStart + arrayByteLength
+    note "A 0-length TypedArray whose [[ByteOffset]] is _bufferByteLength_ is not considered out-of-bounds."
+    if byteOffsetStart > bufferByteLength or byteOffsetEnd > bufferByteLength then return true
+    return false
 
 clause sec-istypedarrayfixedlength
 
@@ -299,6 +518,15 @@ clause sec-typedarraysetelement
       let elementType = TypedArrayElementType(O)
       perform SetValueInBuffer(O.[[ViewedArrayBuffer]], byteIndexInBuffer, elementType, numValue, true, ~unordered~)
     return ~unused~
+
+clause sec-isarraybufferviewoutofbounds
+
+  operation IsArrayBufferViewOutOfBounds(O: TypedArray | DataView): Boolean
+    if O has slot [[DataView]] then
+      let viewRecord = MakeDataViewWithBufferWitnessRecord(O, ~seq-cst~)
+      return IsViewOutOfBounds(viewRecord)
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
+    return IsTypedArrayOutOfBounds(taRecord)
 
 clause sec-module-namespace-exotic-objects-getprototypeof
 
@@ -392,7 +620,16 @@ clause sec-module-namespace-exotic-objects-ownpropertykeys
 clause sec-modulenamespacecreate
 
   operation ModuleNamespaceCreate(module: Module Record, exports: List of String): module namespace exotic object
-    untranscribed
+    assert module.[[Namespace]] is ~empty~
+    let internalSlotsList = #slotsOf(~module namespace exotic object~)
+    let M = MakeBasicObject(internalSlotsList)
+    #setMethodsOf(M, ~module namespace exotic object~)
+    set M.[[Module]] = module
+    let sortedExports = #sortedStrings(exports)
+    set M.[[Exports]] = sortedExports
+    perform ! DefinePropertyOrThrow(M, %Symbol.toStringTag%, Property Descriptor { [[Value]]: "Module", [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    set module.[[Namespace]] = M
+    return M
 
 clause sec-immutable-prototype-exotic-objects-setprototypeof-v
 

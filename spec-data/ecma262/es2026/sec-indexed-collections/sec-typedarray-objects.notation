@@ -754,6 +754,15 @@ clause typedarray-species-create
   operation TypedArraySpeciesCreate(exemplar: TypedArray, argumentList: List of language value): normal(TypedArray) | throw
     untranscribed
 
+clause sec-validatetypedarray
+
+  operation ValidateTypedArray(O: language value, order: ~seq-cst~ | ~unordered~): normal(TypedArray With Buffer Witness Record) | throw
+    perform ? RequireInternalSlot(O, [[TypedArrayName]])
+    assert O has slot [[ViewedArrayBuffer]]
+    let taRecord = MakeTypedArrayWithBufferWitnessRecord(O, order)
+    if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+    return taRecord
+
 clause sec-typedarrayelementsize
 
   operation TypedArrayElementSize(O: TypedArray): nonnegative integer

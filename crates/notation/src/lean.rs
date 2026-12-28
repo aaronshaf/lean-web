@@ -323,6 +323,7 @@ const TYPES: &[(&str, &str)] = &[
     ("IteratorResult", ".kind .iteratorResult"),
     ("FinalizationRegistry", ".kind .finalizationRegistry"),
     ("ForIn Iterator", ".withSlot n%\"RemainingKeys\""),
+    ("DataView", ".withSlot n%\"DataView\""),
     ("iterator object", ".object"),
 ];
 
@@ -739,13 +740,61 @@ impl Writer<'_> {
             "foreach" => {
                 one(".forEach", vec![name(parts[0].text()), self.expr(&parts[1])?, self.lines(body, path)?])
             }
+            // “For each _x_ of _xs_, whose …:” passes over the others.
+            "foreachif" => {
+                let others = apply(".not", vec![self.cond(&parts[2])?]);
+                let go_on = Code::List(one(".continue_", vec![])?);
+                let test = one(".if_", vec![others, go_on, Code::List(vec![])])?;
+                let body = self.lines_after(test, body, path)?;
+                one(".forEach", vec![name(parts[0].text()), self.expr(&parts[1])?, body])
+            }
+            // “For each _key_ → _value_ of _map_:” goes over the pairs.
+            "foreachpair" => {
+                let (key, value) = (name(parts[0].text()), name(parts[1].text()));
+                let pair = apply(".var", vec![key.clone()]);
+                let pairs = apply(".prim", vec![atom(".entries"), Code::List(vec![self.expr(&parts[2])?])]);
+                let both = one(".lets", vec![Code::List(vec![key.clone(), value]), pair])?;
+                one(".forEach", vec![key, pairs, self.lines_after(both, body, path)?])
+            }
+            // “… If this throws an exception _e_:”: _e_ is what was returned, then what it holds.
+            "ifthrows" => {
+                let e = name(parts[1].text());
+                let var = apply(".var", vec![e.clone()]);
+                let thrown = apply(".completion", vec![atom(".throw_"), atom(".any")]);
+                let value = apply(".field", vec![var.clone(), name("Value")]);
+                let take = one(".set", vec![var.clone(), value])?;
+                let mut steps = one(".let_", vec![e, expr(0)?])?;
+                let test = apply(".isA", vec![var, thrown]);
+                let yes = self.lines_after(take, body, path)?;
+                steps.extend(one(".if_", vec![test, yes, Code::List(vec![])])?);
+                Ok(steps)
+            }
             _ => bail!("no step `{head}`"),
         }
     }
 
+    /// Some steps and the ones under a line after them.
+    fn lines_after(&self, mut first: Vec<Code>, body: &[Line], path: &[usize]) -> Result<Code> {
+        match self.lines(body, path)? {
+            Code::List(more) => first.extend(more),
+            _ => bail!("steps are a list"),
+        }
+        Ok(Code::List(first))
+    }
+
     /// An expression of a step. The steps of a closure are the ones under the step.
     fn closure(&self, term: &Term, body: &[Line], path: &[usize]) -> Result<Code> {
-        let Term::Node(head @ ("closure" | "jobclosure"), parts) = term else { return self.expr(term) };
+        let within = |t: &Term| self.closure(t, body, path);
+        let (head, parts) = match term {
+            Term::Node(head @ ("closure" | "jobclosure"), parts) => (head, parts),
+            // A closure given to an operation: “… add the following steps to it:”
+            Term::Node("call", parts) => {
+                return Ok(apply(".call", vec![name(parts[0].text()), each(&parts[1], within)?]));
+            }
+            Term::Node("try", parts) => return Ok(apply(".returnIfAbrupt", vec![within(&parts[0])?])),
+            Term::Node("bang", parts) => return Ok(apply(".mustBeNormal", vec![within(&parts[0])?])),
+            _ => return self.expr(term),
+        };
         let params = each(&parts[0], |p| self.param(p))?;
         let steps = self.lines(body, path)?;
         Ok(apply(".closure", vec![boolean(*head == "jobclosure"), params, names(&parts[1]), steps]))

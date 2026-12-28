@@ -782,19 +782,12 @@
 
       <emu-clause id="sec-validatetypedarray" type="abstract operation">
         <h1>
-          ValidateTypedArray (
-            _O_: an ECMAScript language value,
-            _order_: ~seq-cst~ or ~unordered~,
-          ): either a normal completion containing a TypedArray With Buffer Witness Record or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Perform ? RequireInternalSlot(_O_, [[TypedArrayName]]).
-          1. Assert: _O_ has a [[ViewedArrayBuffer]] internal slot.
-          1. Let _taRecord_ be MakeTypedArrayWithBufferWitnessRecord(_O_, _order_).
-          1. If IsTypedArrayOutOfBounds(_taRecord_) is *true*, throw a *TypeError* exception.
-          1. Return _taRecord_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 

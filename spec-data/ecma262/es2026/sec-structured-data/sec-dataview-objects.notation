@@ -1,3 +1,43 @@
+clause sec-makedataviewwithbufferwitnessrecord
+
+  operation MakeDataViewWithBufferWitnessRecord(obj: DataView, order: ~seq-cst~ | ~unordered~): DataView With Buffer Witness Record
+    let buffer = obj.[[ViewedArrayBuffer]]
+    if IsDetachedBuffer(buffer) is true then
+      let byteLength = ~detached~
+    else
+      let byteLength = ArrayBufferByteLength(buffer, order)
+    return DataView With Buffer Witness Record { [[Object]]: obj, [[CachedBufferByteLength]]: byteLength }
+
+clause sec-getviewbytelength
+
+  operation GetViewByteLength(viewRecord: DataView With Buffer Witness Record): nonnegative integer
+    assert IsViewOutOfBounds(viewRecord) is false
+    let view = viewRecord.[[Object]]
+    if view.[[ByteLength]] is not ~auto~ then return view.[[ByteLength]]
+    assert IsFixedLengthArrayBuffer(view.[[ViewedArrayBuffer]]) is false
+    let byteOffset = view.[[ByteOffset]]
+    let byteLength = viewRecord.[[CachedBufferByteLength]]
+    assert byteLength is not ~detached~
+    return byteLength - byteOffset
+
+clause sec-isviewoutofbounds
+
+  operation IsViewOutOfBounds(viewRecord: DataView With Buffer Witness Record): Boolean
+    let view = viewRecord.[[Object]]
+    let bufferByteLength = viewRecord.[[CachedBufferByteLength]]
+    if IsDetachedBuffer(view.[[ViewedArrayBuffer]]) is true then
+      assert bufferByteLength is ~detached~
+      return true
+    assert bufferByteLength is a nonnegative integer
+    let byteOffsetStart = view.[[ByteOffset]]
+    if view.[[ByteLength]] is ~auto~ then
+      let byteOffsetEnd = bufferByteLength
+    else
+      let byteOffsetEnd = byteOffsetStart + view.[[ByteLength]]
+    note "A 0-length DataView whose [[ByteOffset]] is _bufferByteLength_ is not considered out-of-bounds."
+    if byteOffsetStart > bufferByteLength or byteOffsetEnd > bufferByteLength then return true
+    return false
+
 clause sec-dataview-constructor
 
   object %DataView%

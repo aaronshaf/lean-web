@@ -6,6 +6,30 @@ clause sec-atomics-object
     where ordinary()
     where slot([[Prototype]], %Object.prototype%)
 
+clause sec-validateintegertypedarray
+
+  operation ValidateIntegerTypedArray(typedArray: language value, waitable: Boolean): normal(TypedArray With Buffer Witness Record) | throw
+    let taRecord = ? ValidateTypedArray(typedArray, ~unordered~)
+    note "Bounds checking is not a synchronizing operation when _typedArray_'s backing buffer is a growable SharedArrayBuffer."
+    if waitable is true then
+      if typedArray.[[TypedArrayName]] is not one of ("Int32Array", "BigInt64Array") then throw TypeError
+    else
+      let type = TypedArrayElementType(typedArray)
+      if IsUnclampedIntegerElementType(type) is false and IsBigIntElementType(type) is false then throw TypeError
+    return taRecord
+
+clause sec-validateatomicaccess
+
+  operation ValidateAtomicAccess(taRecord: TypedArray With Buffer Witness Record, requestIndex: language value): normal(integer) | throw
+    let length = TypedArrayLength(taRecord)
+    let accessIndex = ? ToIndex(requestIndex)
+    assert accessIndex >= 0
+    if accessIndex >= length then throw RangeError
+    let typedArray = taRecord.[[Object]]
+    let elementSize = TypedArrayElementSize(typedArray)
+    let offset = typedArray.[[ByteOffset]]
+    return accessIndex * elementSize + offset
+
 clause sec-validateatomicaccessonintegertypedarray
 
   operation ValidateAtomicAccessOnIntegerTypedArray(typedArray: language value, requestIndex: language value): normal(integer) | throw

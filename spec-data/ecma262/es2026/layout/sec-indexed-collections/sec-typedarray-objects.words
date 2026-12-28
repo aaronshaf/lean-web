@@ -37,4 +37,5 @@ sec-settypedarrayfromtypedarray 1 p2 8=entity
 sec-settypedarrayfromtypedarray 1 returns 0=either
 sec-typedarray-create-same-type 1 returns 0=either
 sec-typedarraycreatefromconstructor 1 returns 0=either
+sec-validatetypedarray 1 returns 0=either
 typedarray-species-create 1 returns 0=either

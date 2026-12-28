@@ -2,4 +2,7 @@ sec-atomics-%symbol.tostringtag% 1 f1 0=string
 sec-atomics-%symbol.tostringtag% 1 f2 3=bare
 sec-dowait 1 returns 0=comma-or
 sec-revalidateatomicaccess 1 returns 0=either
+sec-validateatomicaccess 1 8 4=parens
+sec-validateatomicaccess 1 returns 0=either
 sec-validateatomicaccessonintegertypedarray 1 returns 0=either
+sec-validateintegertypedarray 1 returns 0=comma-or

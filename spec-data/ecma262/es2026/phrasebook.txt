@@ -15,6 +15,9 @@ The current execution context will not subsequently be used for the evaluation o
 The following loop will terminate
 When we return here, _genContext_ has already been removed from the execution context stack and _methodContext_ is the currently running execution context
 When we return here, _genContext_ has already been removed from the execution context stack and _callerContext_ is the currently running execution context
+The following Set will succeed, since formal parameters mapped by arguments objects are always writable
+_map_ contains a formal parameter mapping for _P_
+_formals_ does not contain a rest parameter, any binding patterns, or any initializers. It may contain duplicate identifiers
 When we reach this step, _asyncContext_ has already been removed from the execution context stack and _prevContext_ is the currently running execution context
 The execution context stack has at least two elements
 If we return here, the generator either threw an exception or performed either an implicit or explicit return
@@ -92,6 +95,9 @@ builtin function object | a built-in function object | built-in function objects
 bound function exotic object | a bound function exotic object | bound function exotic objects
 ordinary object | an ordinary object | ordinary objects
 Array | an Array | Arrays
+DataView | a DataView | DataViews
+TypedArray With Buffer Witness Record | a TypedArray With Buffer Witness Record | TypedArray With Buffer Witness Records
+DataView With Buffer Witness Record | a DataView With Buffer Witness Record | DataView With Buffer Witness Records
 Array exotic object | an Array exotic object | Array exotic objects
 String exotic object | a String exotic object | String exotic objects
 arguments exotic object | an arguments exotic object | arguments exotic objects
@@ -301,6 +307,48 @@ NaN𝔽
   the definition specified in <emu-xref href="#sec-ecmascript-function-objects-construct-argumentslist-newtarget"></emu-xref>
 @algorithm(built-in function object.[[Construct]])
   the definition specified in <emu-xref href="#sec-built-in-function-objects-construct-argumentslist-newtarget"></emu-xref>
+@algorithm(bound function exotic object.[[Call]])
+  <emu-xref href="#sec-bound-function-exotic-objects-call-thisargument-argumentslist"></emu-xref> {clause}
+@algorithm(bound function exotic object.[[Construct]])
+  <emu-xref href="#sec-bound-function-exotic-objects-construct-argumentslist-newtarget"></emu-xref> {clause}
+@algorithm(Array exotic object.[[DefineOwnProperty]])
+  <emu-xref href="#sec-array-exotic-objects-defineownproperty-p-desc"></emu-xref> {clause}
+@algorithm(String exotic object.[[GetOwnProperty]])
+  <emu-xref href="#sec-string-exotic-objects-getownproperty-p"></emu-xref> {clause}
+@algorithm(String exotic object.[[DefineOwnProperty]])
+  <emu-xref href="#sec-string-exotic-objects-defineownproperty-p-desc"></emu-xref> {clause}
+@algorithm(String exotic object.[[OwnPropertyKeys]])
+  <emu-xref href="#sec-string-exotic-objects-ownpropertykeys"></emu-xref> {clause}
+@algorithm(arguments exotic object.[[GetOwnProperty]])
+  <emu-xref href="#sec-arguments-exotic-objects-getownproperty-p"></emu-xref> {clause}
+@algorithm(arguments exotic object.[[DefineOwnProperty]])
+  <emu-xref href="#sec-arguments-exotic-objects-defineownproperty-p-desc"></emu-xref> {clause}
+@algorithm(arguments exotic object.[[Get]])
+  <emu-xref href="#sec-arguments-exotic-objects-get-p-receiver"></emu-xref> {clause}
+@algorithm(arguments exotic object.[[Set]])
+  <emu-xref href="#sec-arguments-exotic-objects-set-p-v-receiver"></emu-xref> {clause}
+@algorithm(arguments exotic object.[[Delete]])
+  <emu-xref href="#sec-arguments-exotic-objects-delete-p"></emu-xref> {clause}
+@algorithm(TypedArray.[[PreventExtensions]])
+  <emu-xref href="#sec-typedarray-preventextensions"></emu-xref> {clause}
+@algorithm(TypedArray.[[GetOwnProperty]])
+  <emu-xref href="#sec-typedarray-getownproperty"></emu-xref> {clause}
+@algorithm(TypedArray.[[HasProperty]])
+  <emu-xref href="#sec-typedarray-hasproperty"></emu-xref> {clause}
+@algorithm(TypedArray.[[DefineOwnProperty]])
+  <emu-xref href="#sec-typedarray-defineownproperty"></emu-xref> {clause}
+@algorithm(TypedArray.[[Get]])
+  <emu-xref href="#sec-typedarray-get"></emu-xref> {clause}
+@algorithm(TypedArray.[[Set]])
+  <emu-xref href="#sec-typedarray-set"></emu-xref> {clause}
+@algorithm(TypedArray.[[Delete]])
+  <emu-xref href="#sec-typedarray-delete"></emu-xref> {clause}
+@algorithm(TypedArray.[[OwnPropertyKeys]])
+  <emu-xref href="#sec-typedarray-ownpropertykeys"></emu-xref> {clause}
+@algorithm(Proxy exotic object.[[Call]])
+  <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots-call-thisargument-argumentslist"></emu-xref> {clause}
+@algorithm(Proxy exotic object.[[Construct]])
+  <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots-construct-argumentslist-newtarget"></emu-xref> {clause}
 @codeunit($n, $name)
   the code unit $n:number ($name:words)
   $n:number ($name:words) {bare}
@@ -512,8 +560,11 @@ $a ^ $b
   a List of the integers in the interval from $a (inclusive) to $b (exclusive), in ascending order
 #reverse(#integersFromTo($a, $b - 1))
   a List of the integers in the interval from $a (inclusive) to $b (exclusive), in descending order
+#sortedStrings($xs)
+  a List whose elements are the elements of $xs, sorted according to lexicographic code unit order
 #copy($x)
   a copy of $x
+  a List whose elements are the elements of $x {elements}
   a copy of the List $x {list}
 #first($xs)
   the first element of $xs:single
@@ -595,6 +646,10 @@ $a ^ $b
   the number of bytes in $b
 #slotsOf(~ECMAScript function object~)
   the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>
+#slotsOf(~bound function exotic object~)
+  the internal slots listed in <emu-xref href="#table-internal-slots-of-bound-function-exotic-objects"></emu-xref>
+#slotsOf(~module namespace exotic object~)
+  the internal slots listed in <emu-xref href="#table-internal-slots-of-module-namespace-exotic-objects"></emu-xref>
 #slotsOf(~built-in function object~)
   a List containing the names of all the internal slots that <emu-xref href="#sec-built-in-function-objects"></emu-xref> requires for the built-in function object that is about to be created
 #nativeFunctionSource($f)
@@ -889,6 +944,7 @@ $x has slot [[$f]] and $x has slot [[$g]]
   The VariableEnvironment of $c and $e are the same Environment Record {same-record}
 $x is not $y
   $x and $y are not the same Environment Record {not-same-record}
+  $x and $y are not the same Realm Record {not-same-realm}
 not #isForCatchClause($e)
   $e is not the Environment Record for a |Catch| clause
 #component($c, ~$n~) is not present
@@ -937,6 +993,7 @@ not #isEmpty($xs)
   $xs contains any duplicate elements {contains-elements}
 not #hasDuplicates($xs)
   $xs has no duplicate entries
+  $xs contains no duplicate entries {contains-no}
 #hasBinding($env, $n)
   $env has a binding for $n
 not #hasBinding($env, $n)
@@ -993,6 +1050,8 @@ let $x = $e
   let _$x_ be $e
 set $t = $e
   set $t to $e
+set $t = $a
+  set $t as specified in $a {as-specified}
 return $e
   return $e
 perform $e
@@ -1043,6 +1102,12 @@ return DebuggerCompletion()
   return a new implementation-defined Completion Record {host}
 perform HostReportCleanupError(cleanupResult)
   perform any host-defined steps for reporting the error {host}
+#setMethodsOf($o, ~module namespace exotic object~)
+  set $o's essential internal methods to the definitions specified in <emu-xref href="#sec-module-namespace-exotic-objects"></emu-xref>
+#setMethodsOf($o, ~Proxy exotic object~)
+  set $o's essential internal methods, except for [[Call]] and [[Construct]], to the definitions specified in <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots"></emu-xref>
+perform ! DefinePropertyOrThrow($m, %Symbol.toStringTag%, Property Descriptor { [[Value]]: "Module", [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+  create own properties of $m corresponding to the definitions in <emu-xref href="#sec-module-namespace-objects"></emu-xref> {namespace}
 #setOrdinaryMethods($o)
   set $o's essential internal methods to the default ordinary object definitions specified in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>
 #createDataProperty($p, $o, $d)
@@ -1154,6 +1219,12 @@ for each property in #globalProperties()
   For each property of the Global Object specified in clause <emu-xref href="#sec-global-object"></emu-xref>, do
 for each $p in #ownArrayIndexKeys($o)
   For each own property key _$p_ of $o such that _$p_ is an array index, in ascending numeric index order, do
+for each $p in #ownArrayIndexKeys($o) satisfying ($c)
+  For each own property key _$p_ of $o such that _$p_ is an array index and $c, in ascending numeric index order, do
+for each $p in #reverse(#ownArrayIndexKeys($o)) satisfying ($c)
+  For each own property key _$p_ of $o such that _$p_ is an array index and $c, in descending numeric index order, do
+for each P in #ownStringKeys($o) satisfying (not #isIntegerIndex(P))
+  For each own property key _P_ of $o such that _P_ is a String and _P_ is not an integer index, in ascending chronological order of property creation, do
 for each $p in #ownStringKeys($o)
   For each own property key _$p_ of $o such that _$p_ is a String and _$p_ is not an array index, in ascending chronological order of property creation, do
 for each $p in #ownSymbolKeys($o)
@@ -1483,6 +1554,7 @@ also creates and initializes a new Array when called as a function rather than a
 contains two functions, `parse` and `stringify`,
 Generator instances directly inherit properties from
 AsyncGenerator instances directly inherit properties from
+A module namespace exotic object is an exotic object that exposes the bindings
 
 [asides]
 " (see {x})."
@@ -1498,7 +1570,9 @@ AsyncGenerator instances directly inherit properties from
 ". NOTE: This sorting is observable only in that hosts are prohibited from changing behaviour based on the order in which attributes are enumerated."
 
 [created]
-ECMAScript function object: [[Prototype]], [[Extensible]], [[Environment]], [[PrivateEnvironment]], [[FormalParameters]], [[ECMAScriptCode]], [[ConstructorKind]], [[Realm]], [[ScriptOrModule]], [[ThisMode]], [[Strict]], [[HomeObject]], [[SourceText]], [[Fields]], [[PrivateMethods]], [[ClassFieldInitializerName]], [[IsClassConstructor]]
+bound function exotic object: [[BoundTargetFunction]], [[BoundThis]], [[BoundArguments]]
+module namespace exotic object: [[Module]], [[Exports]]
+ECMAScript function object: [[Environment]], [[PrivateEnvironment]], [[FormalParameters]], [[ECMAScriptCode]], [[ConstructorKind]], [[Realm]], [[ScriptOrModule]], [[ThisMode]], [[Strict]], [[HomeObject]], [[SourceText]], [[Fields]], [[PrivateMethods]], [[ClassFieldInitializerName]], [[IsClassConstructor]]
 built-in function object: [[Prototype]], [[Extensible]], [[Realm]], [[InitialName]], [[Async]]
 For-In Iterator: [[Object]], [[ObjectWasVisited]], [[VisitedKeys]], [[RemainingKeys]]
 Array Iterator: [[IteratedArrayLike]], [[ArrayLikeNextIndex]], [[ArrayLikeIterationKind]]

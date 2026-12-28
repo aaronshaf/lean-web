@@ -97,6 +97,9 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "texcept" => &[Type, Type],
         "tinterval" => &[Type, Expr, Expr],
         "let" | "foreach" => &[Name, Expr],
+        "foreachif" => &[Name, Expr, Cond],
+        "foreachpair" => &[Name, Name, Expr],
+        "ifthrows" => &[Expr, Name],
         "lets" => &[Names, Expr],
         "set" => &[Expr, Expr],
         "return" | "perform" => &[Expr],
@@ -295,6 +298,9 @@ type Filled<'t> = BTreeMap<String, (usize, &'t Term)>;
 /// they are for.
 pub type Choices = Vec<(usize, String)>;
 
+/// The sections that are not a category of phrases.
+const SECTIONS: &[&str] = &["typenames", "claims", "host", "parents", "remarks", "asides", "created"];
+
 impl Phrasebook {
     /// Read a phrasebook.
     pub fn parse(text: &str) -> Result<Phrasebook> {
@@ -307,6 +313,7 @@ impl Phrasebook {
         let mut slots = Vec::new();
         let mut category = String::new();
         let mut pattern: Option<Term> = None;
+        let mut problems: Vec<String> = Vec::new();
         let phrase = |category: &str, pattern: &Term, template: &str, label: Option<String>, line: usize| {
             let template = read_template(template, pattern, category)?;
             // `{unread}`, or `{bare, unread}` when it has a label too.
@@ -333,9 +340,7 @@ impl Phrasebook {
                 continue;
             }
             if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']'))
-                && (["typenames", "claims", "host", "parents", "remarks", "asides", "created"]
-                    .contains(&name)
-                    || ROWS.iter().any(|row| row.contains(&name)))
+                && (SECTIONS.contains(&name) || ROWS.iter().any(|row| row.contains(&name)))
             {
                 category = name.to_string();
                 pattern = None;
@@ -373,6 +378,7 @@ impl Phrasebook {
                 parents.push((child.to_string(), parent.to_string()));
                 continue;
             }
+
             if category == "typenames" {
                 // `name | one | several`
                 let parts: Vec<&str> = line.split(" | ").collect();
@@ -394,12 +400,16 @@ impl Phrasebook {
                     }
                     _ => (template, None),
                 };
-                phrases.push(phrase(&category, &pattern, template, label, i + 1).with_context(at)?);
+                match phrase(&category, &pattern, template, label, i + 1).with_context(at) {
+                    Ok(phrase) => phrases.push(phrase),
+                    Err(e) => problems.push(format!("{e:#}")),
+                }
                 continue;
             }
             ensure!(!category.is_empty(), "a pattern before any category, {}", at());
             pattern = Some(read_pattern(&category, line).with_context(at)?);
         }
+        ensure!(problems.is_empty(), "{}", problems.join("\n"));
         Ok(Phrasebook { phrases, claims, host, parents, remarks, asides, slots })
     }
 

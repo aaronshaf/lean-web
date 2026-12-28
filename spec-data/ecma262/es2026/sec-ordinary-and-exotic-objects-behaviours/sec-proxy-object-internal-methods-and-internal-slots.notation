@@ -206,7 +206,40 @@ clause sec-proxy-object-internal-methods-and-internal-slots-delete-p
 clause sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys
 
   internal method [[OwnPropertyKeys]](): normal(List of property key) | throw for Proxy exotic object as O
-    untranscribed
+    perform ? ValidateNonRevokedProxy(O)
+    let target = O.[[ProxyTarget]]
+    let handler = O.[[ProxyHandler]]
+    assert handler is an Object
+    let trap = ? GetMethod(handler, "ownKeys")
+    if trap is undefined then
+      return ? target.[[OwnPropertyKeys]]()
+    let trapResultArray = ? Call(trap, handler, « target »)
+    let trapResult = ? CreateListFromArrayLike(trapResultArray, ~property-key~)
+    if #hasDuplicates(trapResult) then throw TypeError
+    let extensibleTarget = ? IsExtensible(target)
+    let targetKeys = ? target.[[OwnPropertyKeys]]()
+    assert targetKeys is a List of property key
+    assert not #hasDuplicates(targetKeys)
+    let targetConfigurableKeys = « »
+    let targetNonconfigurableKeys = « »
+    for each key in targetKeys
+      let desc = ? target.[[GetOwnProperty]](key)
+      if desc is not undefined and desc.[[Configurable]] is false then
+        #append(key, targetNonconfigurableKeys)
+      else
+        #append(key, targetConfigurableKeys)
+    if extensibleTarget is true and #isEmpty(targetNonconfigurableKeys) then
+      return trapResult
+    let uncheckedResultKeys = #copy(trapResult)
+    for each key in targetNonconfigurableKeys
+      if uncheckedResultKeys does not contain key then throw TypeError
+      #remove(key, uncheckedResultKeys)
+    if extensibleTarget is true then return trapResult
+    for each key in targetConfigurableKeys
+      if uncheckedResultKeys does not contain key then throw TypeError
+      #remove(key, uncheckedResultKeys)
+    if not #isEmpty(uncheckedResultKeys) then throw TypeError
+    return trapResult
 
 clause sec-proxy-object-internal-methods-and-internal-slots-call-thisargument-argumentslist
 
@@ -247,4 +280,14 @@ clause sec-validatenonrevokedproxy
 clause sec-proxycreate
 
   operation ProxyCreate(target: language value, handler: language value): normal(Proxy exotic object) | throw
-    untranscribed
+    if target is not an Object then throw TypeError
+    if handler is not an Object then throw TypeError
+    let P = MakeBasicObject(« [[ProxyHandler]], [[ProxyTarget]] »)
+    #setMethodsOf(P, ~Proxy exotic object~)
+    if IsCallable(target) is true then
+      set P.[[Call]] = algorithm "Proxy exotic object.[[Call]]"
+      if IsConstructor(target) is true then
+        set P.[[Construct]] = algorithm "Proxy exotic object.[[Construct]]"
+    set P.[[ProxyTarget]] = target
+    set P.[[ProxyHandler]] = handler
+    return P
