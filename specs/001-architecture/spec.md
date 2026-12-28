@@ -33,7 +33,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 
 ```
    TypeScript project + harness
-            │  front end, Rust (spec 040, 041): type stripping as TypeScript emits it,
+            │  front end, Rust (spec 040, 041): the JavaScript the project's pipeline emits,
             │  module graph, resolved types, source maps, harness
             ▼
    source text + module graph + type table + harness            (the input, FR8)
@@ -70,7 +70,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 - **FR5 — Total and executable.** Every definition a theorem mentions MUST be total: no `partial`, no `unsafe`, divergence represented as runs that do not finish within their step budget. The same definitions MUST compile to native code for the runner and the checker.
 - **FR6 — Checking and proving share definitions.** The model checker MUST explore runs of the same machine that proofs quantify over (spec 050 FR1). A counterexample MUST be a choice stream that replays on L0 (spec 050 FR8).
 - **FR7 — The layers and their theorems.** Each layer MUST state its simulation theorem in Lean before it runs anything: L1 `Compiled.agree` (spec 030 FR3), L2 `Closure.sound` (spec 031 FR4), L3 `Fast.refines` (spec 032 FR2), L4 `Model.overApproximates` or an explicit hypothesis (spec 033 FR2). Their composition `Engine.sound` MUST state that a run of the fastest enabled stack is a run of L0 with the same observation.
-- **FR8 — The input.** The Lean side MUST take as input: for each module, its source text after type stripping (spec 040 FR3), its specifier and resolved dependencies (the module graph), the TypeScript type table (spec 040 FR5), source maps (spec 040 FR8), the harness (spec 041), and the version set (FR12). Parsing MUST happen on the Lean side by the semantics (spec 015); a parse tree from the front end MAY be passed only as a hint that Lean checks (spec 015 FR6).
+- **FR8 — The input.** The Lean side MUST take as input: for each module, its JavaScript as the project's own pipeline emits it (spec 040 FR3), its specifier and resolved dependencies (the module graph), the TypeScript type table (spec 040 FR5), source maps (spec 040 FR8), the harness (spec 041), and the version set (FR12). Parsing MUST happen on the Lean side by the semantics (spec 015); a parse tree from the front end MAY be passed only as a hint that Lean checks (spec 015 FR6).
 - **FR9 — Nothing per program is trusted.** *(review)* No per-program artifact (a parse tree, a translation, a compiled closure, a model) MAY be trusted: it MUST be checked by Lean or covered by a theorem. The trusted base is fixed and listed in spec 005.
 - **FR10 — Scope order.** *(review)* Work MUST follow this order of scope unless vjeux changes it:
   1. ECMA-262's latest published edition (spec 010), without ECMA-402 (Intl).
