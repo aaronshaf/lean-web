@@ -46,12 +46,13 @@ fn files_and_specs(repo: &Repo, base: &str, is_landing: bool, steps: &mut Steps)
         let tree = Tree::load(repo)?;
         let mut findings = files::check_repo(repo, &tree)?;
         let commits = commits::since(repo, base)?;
-        findings.extend(commits::check(&commits, &specs::read(&tree).0));
+        let specs = specs::read(&tree).0;
+        findings.extend(commits::check(&commits, &specs));
         let messages: Vec<&str> = commits.iter().map(|commit| commit.message.as_str()).collect();
         findings.extend(spec_check::check_renamed(repo, base, &tree, &messages.join("\n"))?);
         if is_landing {
             findings.extend(commits::check_read(&commits));
-            findings.extend(commits::check_requirements(&commits));
+            findings.extend(commits::check_requirements(&commits, &specs));
         }
         let verdict = tree::report("files and commits", &mut findings);
         println!("{} files, {} commits since {base}", tree.files.len() + tree.binary.len(), commits.len());

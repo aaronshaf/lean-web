@@ -8,7 +8,7 @@ use versions::Versions;
 
 use crate::citations::{self, Citation, Item};
 use crate::cli::{Args, Command, Request, Verdict};
-use crate::commits;
+use crate::commits::{self, WHOLE_FROM};
 use crate::diff;
 use crate::layout;
 use crate::lean;
@@ -16,10 +16,6 @@ use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Requirement, Spec};
 use crate::tree::{self, Finding, Tree};
 use crate::{own_comparisons, own_suites};
-
-/// From Dec 29 2026, 06:00 UTC, a name in a verification plan is whole and fits one test or theorem only, and a theorem there
-/// cites its requirement. A commit from before is told what it has of these, and not refused for it.
-const WHOLE_FROM: u64 = 1_798_524_000;
 
 /// Why something that a table names does not hold a requirement.
 #[derive(Clone, Debug, PartialEq, Eq)]

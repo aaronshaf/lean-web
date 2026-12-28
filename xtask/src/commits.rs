@@ -11,7 +11,7 @@ use crate::citations::{self, Item};
 use crate::diff::{self, Added};
 use crate::layout;
 use crate::repo::{self, Repo};
-use crate::specs::Spec;
+use crate::specs::{Entry, Spec};
 use crate::tree::Finding;
 
 /// One commit of a branch.
@@ -122,6 +122,10 @@ pub fn newest(repo: &Repo) -> Result<u64> {
     time.trim().parse().with_context(|| format!("`{}` is no time", time.trim()))
 }
 
+/// From Dec 29 2026, 06:00 UTC, a name in a verification plan is whole and fits one test or theorem only, a theorem there cites
+/// its requirement (spec 005 FR14), and no hand-off says that a requirement is complete whose row still has a `TODO`.
+pub const WHOLE_FROM: u64 = 1_798_524_000;
+
 /// What lands was read by another contributor, and says what ran on exactly this commit and what did not (spec 002
 /// FR11): each commit has `Read-by: <lane>`, and the last one `Ran:` and `Not-run:` too.
 pub fn check_read(commits: &[Commit]) -> Vec<Finding> {
@@ -161,8 +165,9 @@ pub fn labelled(message: &str, label: &str) -> Vec<String> {
 /// of a hand-off has the line `Requirements: spec 062 FR5: complete`, or `partial, <what is missing>`, or `unsupported,
 /// <the section>`. A landing can have several hand-offs, so the lines that count for a commit are its own, or those of the
 /// next one that has any. A commit that changes only specs and pages builds nothing, and asks for none. Commits from before the
-/// rule was checked do not have to, and what they say has no form.
-pub fn check_requirements(commits: &[Commit]) -> Vec<Finding> {
+/// rule was checked do not have to, and what they say has no form. What is complete has nothing in its row that is still to be
+/// built.
+pub fn check_requirements(commits: &[Commit], specs: &BTreeMap<u16, Spec>) -> Vec<Finding> {
     let requirements = |text: &str| -> BTreeSet<(u16, u16)> {
         let of = |citation: &citations::Citation| match citation.item {
             Some(Item::Requirement(number)) => Some((citation.spec, number)),
@@ -193,7 +198,18 @@ pub fn check_requirements(commits: &[Commit]) -> Vec<Finding> {
                      <section>` (spec 002 FR17)"
                 ));
             }
-            said.extend(requirements(named));
+            let named = requirements(named);
+            for (spec, number) in
+                named.iter().filter(|_| word.trim() == "complete" && commit.time >= WHOLE_FROM)
+            {
+                if let Some(what) = specs.get(spec).and_then(|spec| to_be_built(spec, *number)) {
+                    find(format!(
+                        "says that spec {spec:03} FR{number} is complete, and its row still has `{what}`: it is \
+                         partial, or the row is out of date (spec 002 FR17)"
+                    ));
+                }
+            }
+            said.extend(named);
         }
         if commit.time < READ_FROM || commit.changed.iter().all(|path| path.ends_with(".md")) {
             continue;
@@ -207,6 +223,15 @@ pub fn check_requirements(commits: &[Commit]) -> Vec<Finding> {
         }
     }
     findings
+}
+
+/// The first thing that the verification plan says is still to be built for a requirement.
+fn to_be_built(spec: &Spec, requirement: u16) -> Option<String> {
+    let rows = spec.rows.iter().filter(|row| row.requirement == requirement);
+    rows.flat_map(|row| row.entries.iter().chain(&row.explained)).find_map(|entry| match entry {
+        Entry::Todo(what) => Some(format!("TODO {what}").trim_end().to_string()),
+        _ => None,
+    })
 }
 
 /// A commit is a fix when its subject says so, or when it has the lines a fix has.
@@ -309,7 +334,7 @@ mod tests {
                 changed: vec!["specs/901-demo/spec.md".to_string(), path.to_string()],
                 ..commit(&message.replace('§', "spec"), time)
             });
-            let found = check_requirements(&commits.collect::<Vec<_>>());
+            let found = check_requirements(&commits.collect::<Vec<_>>(), &BTreeMap::new());
             found.into_iter().map(|finding| finding.message.replace("spec 90", "§ 90")).collect()
         };
         let found = |messages: &[&str], time| {
@@ -359,10 +384,39 @@ mod tests {
                 format!("Add x (§ 901 FR1)\n\nRequirements: § 901 FR1: {status}").replace('§', "spec");
             let of = |time| {
                 let commit = Commit { changed: vec!["lean/A.lean".to_string()], ..commit(&message, time) };
-                check_requirements(&[commit]).len()
+                check_requirements(&[commit], &BTreeMap::new()).len()
             };
             assert_eq!((of(READ_FROM - 1), of(READ_FROM)), (0, 1), "{status}");
         }
+    }
+
+    /// spec 002 FR17: a hand-off does not say that a requirement is complete while its row names something that is still to be
+    /// built, in an entry or in an explanation.
+    #[test]
+    fn what_is_complete_has_nothing_to_be_built() {
+        let of = |row: &str, status: &str, time: u64| {
+            let plan = "## Verification plan\n| Req | Verification | Level |\n|---|---|---|";
+            let spec = format!("{SPEC}{plan}\n| FR1 | {row} | unit |\n");
+            let (specs, _) = specs::read(&Tree::of(&[("specs/901-demo/spec.md", &spec)]));
+            let message =
+                format!("Add x (§ 901 FR1)\n\nRequirements: § 901 FR1: {status}").replace('§', "spec");
+            let commit = Commit { changed: vec!["lean/A.lean".to_string()], ..commit(&message, time) };
+            let found = check_requirements(&[commit], &specs);
+            found.into_iter().map(|finding| finding.message).collect::<Vec<_>>()
+        };
+        let none: Vec<String> = Vec::new();
+        assert_eq!(of("`xtask deps`", "complete", WHOLE_FROM), none);
+        assert_refused(
+            &of("`xtask deps`; `TODO xtask x`", "complete", WHOLE_FROM),
+            "still has `TODO xtask x`",
+        );
+        assert_refused(
+            &of("`xtask deps` (`TODO suite a/b`)", "complete", WHOLE_FROM),
+            "still has `TODO suite a/b`",
+        );
+        assert_refused(&of("`TODO`", "complete", WHOLE_FROM), "still has `TODO`");
+        assert_eq!(of("`xtask deps`; `TODO xtask x`", "partial, x", WHOLE_FROM), none);
+        assert_eq!(of("`xtask deps`; `TODO xtask x`", "complete", WHOLE_FROM - 1), none);
     }
 
     fn assert_refused(found: &[String], message: &str) {
