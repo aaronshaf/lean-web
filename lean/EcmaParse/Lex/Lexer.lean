@@ -83,6 +83,16 @@ structure Ok (G : Prods) (L : Lexer) : Prop where
   tables : L = ofTables L.X L.C L.U
   fits : ∀ e ∈ number 0 L.X.elems, ∀ c, Elem.char? e = some c → Tab.fits c = true
 
+/-- `ofTables` makes a lexer that is right when its grammar is what `compile` makes of the transcription, and no
+element of it is beyond what the tables can index. -/
+theorem Ok.of_tables {G : Prods} {L : Lexer} {X : Tables} {C : CG} {U : Unicode}
+    (compiled : Compiled G .codePoints X C) (h : L = ofTables X C U)
+    (fits : ((number 0 X.elems).all fun e => ((Elem.char? e).map Tab.fits).getD true) = true) : L.Ok G := by
+  subst h
+  refine ⟨compiled, rfl, fun e he c hc => ?_⟩
+  have := List.all_eq_true.mp fits e he
+  rw [hc] at this; exact this
+
 variable (L : Lexer)
 
 /-- A code point as an input element of the engine: each element that it is, with its leaf. -/

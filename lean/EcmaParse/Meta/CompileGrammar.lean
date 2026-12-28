@@ -237,4 +237,81 @@ def elabPrecomputeValue : CommandElab := fun stx => addPrecomputed stx false
 @[command_elab precomputeSome]
 def elabPrecomputeSome : CommandElab := fun stx => addPrecomputed stx true
 
+
+/-! ## The tables of a parser
+
+The lexer and the parser look things up in tables that follow from the compiled grammars. They are written out
+as data too, so that a proof about a program does not compute them again. -/
+
+/-- `compile_lexer l := G, U` defines `l : Lexer`, the lexer of the compiled lexical grammar `G` with the sets
+of code points `U`; `l_eq` says that it is what `Lexer.ofTables` makes. -/
+syntax (name := compileLexer) (docComment)? "compile_lexer " ident " := " ident ", " ident : command
+
+/-- `compile_parser p := l, G` defines `p : Parser`, the parser of the compiled syntactic grammar `G` over the
+lexer `l`; `p_eq` says that it is what `Parser.ofTables` makes. -/
+syntax (name := compileParser) (docComment)? "compile_parser " ident " := " ident ", " ident : command
+
+@[command_elab compileLexer]
+def elabCompileLexer : CommandElab := fun stx => do
+  let `(command| $[$doc:docComment]? compile_lexer $l := $g, $u) := stx | throwUnsupportedSyntax
+  let new (x : Lean.Name) : Ident := mkIdentFrom l (l.getId ++ x)
+  let eq (x : Lean.Name) : Ident := mkIdentFrom l ((l.getId ++ x).appendAfter "_eq")
+  let tables := mkIdentFrom g (g.getId ++ `tables)
+  let grammar := mkIdentFrom g (g.getId ++ `grammar)
+  elabCommand (← `(command| precompute $(new `chars) := Tab.file Elem.char? (number 0 ($tables).elems)))
+  elabCommand (← `(command| precompute $(new `classes) :=
+    (number 0 ($tables).elems).filter fun e => (Elem.char? e).isNone))
+  elabCommand (← `(command| precompute $(new `ascii) :=
+    EcmaParse.Lexer.asciiOf $u $(new `chars) $(new `classes)))
+  elabCommand (← `(command| $[$doc:docComment]? def $l : EcmaParse.Lexer where
+    X := $tables
+    C := $grammar
+    chars := $(new `chars)
+    classes := $(new `classes)
+    ascii := $(new `ascii)
+    U := $u))
+  elabCommand (← `(command| theorem $(eq .anonymous) : $l = .ofTables $tables $grammar $u := by
+    simp only [$l:ident, EcmaParse.Lexer.ofTables, $(eq `chars):ident, $(eq `classes):ident,
+      $(eq `ascii):ident]))
+
+@[command_elab compileParser]
+def elabCompileParser : CommandElab := fun stx => do
+  let `(command| $[$doc:docComment]? compile_parser $p := $l, $g) := stx | throwUnsupportedSyntax
+  let new (x : Lean.Name) : Ident := mkIdentFrom p (p.getId ++ x)
+  let eq (x : Lean.Name) : Ident := mkIdentFrom p ((p.getId ++ x).appendAfter "_eq")
+  let tables := mkIdentFrom g (g.getId ++ `tables)
+  let grammar := mkIdentFrom g (g.getId ++ `grammar)
+  -- the lexer's nonterminals that the parser asks for, and the elements of the grammar by what they are
+  elabCommand (← `(command| precompute $(new `ids) from EcmaParse.Parser.lexIds $l))
+  elabCommand (← `(command| precompute $(new `toks) from
+    EcmaParse.Parser.tokElems $l (number 0 ($tables).elems)))
+  elabCommand (← `(command| precompute $(new `words) := Tab.file Elem.word? (number 0 ($tables).elems)))
+  elabCommand (← `(command| precompute $(new `semis) :=
+    EcmaParse.Parser.semiElems (number 0 ($tables).elems)))
+  elabCommand (← `(command| precompute $(new `regExp) :=
+    EcmaParse.Parser.elemsOf n%"RegularExpressionLiteral" (number 0 ($tables).elems)))
+  elabCommand (← `(command| precompute $(new `tail) :=
+    EcmaParse.Parser.elemsOf n%"TemplateMiddle" (number 0 ($tables).elems) ++
+      EcmaParse.Parser.elemsOf n%"TemplateTail" (number 0 ($tables).elems)))
+  elabCommand (← `(command| precompute $(new `goals) :=
+    EcmaParse.Parser.goalsOf $l $(new `ids) $(new `toks) $(new `regExp) $(new `tail)))
+  elabCommand (← `(command| precompute $(new `checks) := number 0 ($tables).checks))
+  elabCommand (← `(command| $[$doc:docComment]? def $p : EcmaParse.Parser where
+    L := $l
+    X := $tables
+    C := $grammar
+    words := $(new `words)
+    semis := $(new `semis)
+    toks := $(new `toks)
+    ids := $(new `ids)
+    regExp := $(new `regExp)
+    tail := $(new `tail)
+    goals := $(new `goals)
+    checks := $(new `checks)))
+  elabCommand (← `(command| theorem $(eq .anonymous) :
+      EcmaParse.Parser.ofTables $l $tables $grammar = some $p := by
+    simp only [EcmaParse.Parser.ofTables, $(eq `ids):ident, $(eq `toks):ident, $(eq `words):ident,
+      $(eq `semis):ident, $(eq `regExp):ident, $(eq `tail):ident, $(eq `goals):ident, $(eq `checks):ident]
+    rfl))
+
 end EcmaParse.Meta

@@ -1,0 +1,41 @@
+import Ecma.Notation.Name
+
+/-!
+# The goal symbols that ES2026's grammars are compiled for
+
+Each with its grammatical parameters, as the bits of a number. The grammars with Annex B have the same ones.
+-/
+
+namespace EcmaParse.Es2026
+open Ecma
+
+/-- The goal symbols of the lexical grammar (§12), the input elements that are not tokens, and the
+nonterminals that the syntactic grammar uses as tokens. -/
+def lexicalGoals : List (Name × Nat) :=
+  [(n%"InputElementDiv", 0), (n%"InputElementRegExp", 0),
+   (n%"InputElementRegExpOrTemplateTail", 0), (n%"InputElementTemplateTail", 0),
+   (n%"InputElementHashbangOrRegExp", 0),
+   (n%"WhiteSpace", 0), (n%"LineTerminator", 0), (n%"Comment", 0), (n%"HashbangComment", 0),
+   (n%"IdentifierName", 0), (n%"PrivateIdentifier", 0), (n%"NullLiteral", 0),
+   (n%"BooleanLiteral", 0), (n%"NumericLiteral", 0),
+   (n%"StringLiteral", 0), (n%"RegularExpressionLiteral", 0), (n%"NoSubstitutionTemplate", 0),
+   (n%"TemplateHead", 0), (n%"TemplateMiddle", 0), (n%"TemplateTail", 0)]
+
+/-- The goal symbols that algorithms parse source text with, and the nonterminals of the supplemental
+grammars, which the cover grammars are parsed again as (§5.1.4). -/
+def sourceGoals : List (Name × Nat) :=
+  [(n%"Script", 0), (n%"Module", 0),
+   -- CreateDynamicFunction (§20.2.1.1.1): bodies, parameters [Yield, Await], and the whole function
+   (n%"FunctionBody", 0), (n%"GeneratorBody", 0), (n%"AsyncFunctionBody", 0),
+   (n%"AsyncGeneratorBody", 0), (n%"FormalParameters", 0), (n%"FormalParameters", 1),
+   (n%"FormalParameters", 2), (n%"FormalParameters", 3), (n%"FunctionExpression", 0),
+   (n%"GeneratorExpression", 0), (n%"AsyncFunctionExpression", 0),
+   (n%"AsyncGeneratorExpression", 0),
+   -- supplemental grammars, with every value of [Yield, Await]
+   (n%"ParenthesizedExpression", 0), (n%"ParenthesizedExpression", 1),
+   (n%"ParenthesizedExpression", 2), (n%"ParenthesizedExpression", 3),
+   (n%"ArrowFormalParameters", 0), (n%"ArrowFormalParameters", 1), (n%"ArrowFormalParameters", 2),
+   (n%"ArrowFormalParameters", 3), (n%"AssignmentPattern", 0), (n%"AssignmentPattern", 1),
+   (n%"AssignmentPattern", 2), (n%"AssignmentPattern", 3), (n%"AsyncArrowHead", 0)]
+
+end EcmaParse.Es2026
