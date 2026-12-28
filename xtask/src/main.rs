@@ -21,6 +21,7 @@ mod lake;
 mod layout;
 mod lean;
 mod modules;
+mod own_comparisons;
 mod own_suites;
 mod processes;
 mod public_check;
@@ -244,7 +245,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "differential",
         summary: "Compare the semantics with a real engine on programs that nobody wrote.",
-        serves: &[Req(4, 6), Req(4, 7), Req(12, 10)],
+        serves: &[Req(4, 6), Req(4, 7), Req(12, 10), Req(60, 3)],
         args: &[
             VERSIONS,
             Arg::Flag { name: "numbers", help: "Numbers instead, one operation at a time" },
@@ -261,11 +262,11 @@ pub const COMMANDS: &[Command] = &[
             Arg::Value {
                 name: "case",
                 value: "file",
-                help: "run only this program; for --numbers a calculation, as a difference is shown: `add 3ff0000000000000 4000000000000000`",
+                help: "run only this program, or this case of a sub-project's comparison; for --numbers a calculation, as a difference is shown: `add 3ff0000000000000 4000000000000000`",
             },
             Arg::Positional {
                 name: "engine",
-                help: "`node`, `spidermonkey` or `javascriptcore`, at the version set's version",
+                help: "`node`, `spidermonkey` or `javascriptcore`, at the version set's version; or `compression/node` for a comparison of a sub-project",
                 min: 1,
                 max: 1,
                 one_of: differential::ENGINES,

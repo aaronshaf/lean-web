@@ -80,6 +80,9 @@ pub struct Metadata {
     /// The suites that its program runs.
     #[serde(default)]
     pub suites: BTreeMap<String, Suite>,
+    /// What its program compares with others.
+    #[serde(default)]
+    pub comparisons: BTreeMap<String, Comparison>,
     /// Its program generates Lean.
     #[serde(rename = "gen")]
     pub generates: Option<Generates>,
@@ -111,6 +114,24 @@ fn seconds() -> u64 {
 
 fn megabytes() -> u64 {
     2_048
+}
+
+/// `[package.metadata.comparisons.<name>]`, what `cargo xtask differential <sub-project>/<name>` needs to know.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Comparison {
+    /// The Lean executable that is compared.
+    pub runner: String,
+    /// What the crate reads of `external.toml`: what it is compared with is there.
+    #[serde(default)]
+    pub inputs: Vec<String>,
+    /// How long a cycle looks for something new.
+    #[serde(default = "search")]
+    pub seconds: u64,
+}
+
+fn search() -> u64 {
+    30
 }
 
 /// `[package.metadata.gen]`: its program is a generator, as `generate.rs` says.

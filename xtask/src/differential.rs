@@ -1,6 +1,6 @@
 //! `cargo xtask differential <engine>`: the semantics against a real engine (spec 004 FR6): programs that nobody
 //! wrote, which `crates/differential` makes and compares, and Numbers one operation at a time (spec 012 FR10), which
-//! `crates/numbers` does.
+//! `crates/numbers` does. `differential <sub-project>/<name>` is a comparison of a sub-project (`own_comparisons`).
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -10,7 +10,7 @@ use versions::Versions;
 
 use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
-use crate::{lake, suites};
+use crate::{lake, own_comparisons, own_suites, suites};
 
 /// The engines there are, and the profile that has to do as each does.
 const PROFILES: [(&str, &str); 3] =
@@ -37,6 +37,12 @@ pub fn differential(repo: &Repo, args: &Args) -> Result<Verdict> {
     let now = now()?;
     let seed = args.value("seed").unwrap_or(&now);
     let seconds = args.value("seconds");
+    if let Some(name) = args.positional.first().filter(|name| own_suites::is_name(name)) {
+        ensure!(!args.flag("numbers"), "--numbers is for engines of JavaScript");
+        let cases = args.values("case").iter().flat_map(|case| ["--case", case]);
+        let options = ["--seed", seed, "--seconds", seconds.unwrap_or(SECONDS)].into_iter().chain(cases);
+        return own_comparisons::find(repo, name)?.run(repo, set, &options.collect::<Vec<_>>());
+    }
     let cases = args.values("case").iter().flat_map(|case| ["--case", case]);
     if args.flag("numbers") {
         let options = ["--seed", seed, "--seconds", seconds.unwrap_or("0")];
@@ -85,7 +91,7 @@ fn whole_paths(named: &[String]) -> Result<Vec<String>> {
 }
 
 /// A seed that was not there before, so that every run looks at something new. It is printed.
-fn now() -> Result<String> {
+pub fn now() -> Result<String> {
     let time = SystemTime::now().duration_since(UNIX_EPOCH).context("reading the clock")?;
     Ok(time.as_millis().to_string())
 }

@@ -29,12 +29,12 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     bring_set(repo, &versions, set, &names, args.flag("verify"))
 }
 
-/// The inputs that a sub-project cannot be checked without: those of its suites, and those that Lean is generated
-/// from, which every build needs.
+/// The inputs that a sub-project cannot be checked without: those of its suites and comparisons, and those that Lean is
+/// generated from, which every build needs.
 fn of_sub_project(versions: &Versions, sub_project: &str) -> Result<Vec<String>> {
     ensure!(!layout::libraries(&layout::folder(sub_project)).is_empty(), "no sub-project `{sub_project}`");
-    let suites = format!("conformance {sub_project}/");
-    let is_read = |line: &String| line == "gen" || line.starts_with(&suites);
+    let own = ["conformance", "differential"].map(|command| format!("{command} {sub_project}/"));
+    let is_read = |line: &String| line == "gen" || own.iter().any(|own| line.starts_with(own));
     let read = versions
         .inputs()
         .filter(|(name, input)| is_used(versions, name) && input.used_by.iter().any(is_read));

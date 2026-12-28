@@ -177,8 +177,8 @@ fn parse_args(command: &Command, argv: &[String]) -> Result<Args, String> {
     if let Some(first) = args.positional.first()
         && !positional.2.is_empty()
         && !positional.2.contains(&first.as_str())
-        // The suites of the sub-projects are in no list here: their crates say which there are.
-        && !(command.name == "conformance" && own_suites::is_name(first))
+        // What the sub-projects have is in no list here: their crates say which suites and comparisons there are.
+        && !(["conformance", "differential"].contains(&command.name) && own_suites::is_name(first))
     {
         return Err(format!("`{first}` is not one of {}", positional.2.join(", ")));
     }

@@ -17,7 +17,7 @@ use crate::repo::{self, Repo};
 use crate::steps::{Ended, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::Tree;
-use crate::{COMMANDS, differential, fetch, layout, replay};
+use crate::{COMMANDS, differential, fetch, layout, own_comparisons, replay};
 
 /// A command line, so that a check is the same here and on any other commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -302,10 +302,17 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
              slean's toolchain (spec 003 FR3)"
         );
     }
+    let is_asked = |of: &str| sub_project.is_none_or(|name| name == of);
+    for comparison in own_comparisons::all(&tree)?.iter().filter(|own| is_asked(own.sub_project)) {
+        steps.step(&format!("differential {}: new cases", comparison.name), || {
+            found.extend(comparison.search(repo, set)?);
+            Ok(Verdict::Pass)
+        });
+    }
     let verdict = steps.finish("full-check --cycle", None);
     if !found.is_empty() {
         println!(
-            "{} new programs do something else than in Node, and are open until someone says why:",
+            "{} new cases do something else than what they are compared with, and are open until someone says why:",
             found.len()
         );
         found.iter().take(PROBES).for_each(|path| println!("  {}", path.display()));

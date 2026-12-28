@@ -69,6 +69,19 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
 
 An input in `external.toml` says `used-by = ["conformance crypto/cavp"]`. A text that only people read, such as an RFC, says `read-by = "people"` instead, and `fetch` brings it when it is named; what never changes says `latest = { fixed = "<why>" }`. `cargo xtask fetch --sub-project crypto` brings only what one folder needs.
 
+### A comparison of a sub-project
+
+`cargo xtask differential compression/node` gives cases that nobody wrote to a Lean program of the sub-project and to a reference, and says where they differ. Both cycles look for something new this way, for the seconds that the crate says; what they find is listed, and does not make them red, for it was there before. A case that has to stay right goes into a suite. The crate says which comparisons it has:
+
+```toml
+[package.metadata.comparisons.node]
+runner = "lean-web-compression"  # the Lean executable
+inputs = ["node"]                # what it reads of external.toml, whose used-by says "differential compression/node"
+seconds = 30                     # how long a cycle looks
+```
+
+Its program is called as `<package> compare node --runner <executable> --input node=<directory> --found <directory> --seed <n> --seconds <n>`, or with `--case <file>`, which runs only that one. What it finds it makes as small as it can, and leaves in the directory, which is empty when a search starts, in files that `--case` takes. It ends with 0 when all are alike, 1 when something is not, and 2 when it could not run.
+
 ## The cycle
 
 `cargo xtask full-check --cycle` checks the commit that is checked out with everything there is: the inputs against their hashes, all that a landing can ask for, the kernel's second look at every module (`replay`), and every suite with a budget large enough for its longest runs. On a machine with 3 processors it takes six minutes for M1's slices of test262.

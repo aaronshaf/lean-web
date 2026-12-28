@@ -1,0 +1,214 @@
+//! What the sub-projects compare with others (spec 060 FR3), `cargo xtask differential <sub-project>/<name>`: cases that
+//! nobody wrote, given to a Lean program of the sub-project and to a reference, such as a decoder that browsers have.
+//! Each is in a crate of its sub-project, whose `Cargo.toml` says what this file needs to run it:
+//!
+//! ```toml
+//! [package.metadata.comparisons.node]
+//! runner = "lean-web-compression"  # the Lean executable
+//! inputs = ["node"]                # what the crate reads of external.toml
+//! seconds = 30                     # how long a cycle looks for something new
+//! ```
+//!
+//! The crate's program is called as `<package> compare <name> --runner <executable> --input <name>=<directory>…
+//! --found <directory> --seed <n> --seconds <n>`, or with `--case <file>…`, which runs only these. What it finds it
+//! makes as small as it can, and leaves in the directory, which is empty, in files that `--case` takes. It ends with 0 when all are
+//! alike, 1 when something is not, and 2 when it could not run.
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context as _, Result, bail, ensure};
+use versions::Versions;
+
+use crate::cli::Verdict;
+use crate::layout::{self, Crate};
+use crate::own_suites::check_named;
+use crate::repo::{self, Repo};
+use crate::tree::{Finding, Tree};
+use crate::{differential, lake};
+
+/// A comparison of a sub-project.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnComparison {
+    /// `compression/node`.
+    pub name: String,
+    pub sub_project: &'static str,
+    /// The crate that has it, and where that is.
+    package: String,
+    directory: String,
+    entry: layout::Comparison,
+}
+
+/// Every comparison of every sub-project, by name.
+pub fn all(tree: &Tree) -> Result<Vec<OwnComparison>> {
+    let mut found = Vec::new();
+    for Crate { sub_project, directory, name: package, metadata } in layout::crates(tree)? {
+        found.extend(metadata.comparisons.into_iter().map(|(name, entry)| OwnComparison {
+            name: format!("{sub_project}/{name}"),
+            sub_project,
+            package: package.clone(),
+            directory: directory.clone(),
+            entry,
+        }));
+    }
+    found.sort_by(|a, b| a.name.cmp(&b.name));
+    ensure!(
+        found.windows(2).all(|two| two[0].name != two[1].name),
+        "two crates have a comparison of one name"
+    );
+    Ok(found)
+}
+
+pub fn find(repo: &Repo, name: &str) -> Result<OwnComparison> {
+    let all = all(&Tree::load(repo)?)?;
+    let names: Vec<String> = all.iter().map(|comparison| comparison.name.clone()).collect();
+    let found = all.into_iter().find(|comparison| comparison.name == name);
+    found.with_context(|| match names.is_empty() {
+        true => format!("no comparison `{name}`: no crate of a sub-project has one yet"),
+        false => format!("no comparison `{name}`: there are {}", names.join(", ")),
+    })
+}
+
+pub fn check(tree: &Tree, versions: &Versions) -> Result<Vec<Finding>> {
+    let mut findings = Vec::new();
+    for OwnComparison { name, directory, entry, .. } in all(tree)? {
+        findings.extend(check_named(
+            tree,
+            versions,
+            &directory,
+            ("differential", &name),
+            &entry.runner,
+            &entry.inputs,
+        )?);
+    }
+    Ok(findings)
+}
+
+impl OwnComparison {
+    /// Compare, with these options of the crate's program; whether all are alike.
+    pub fn run(&self, repo: &Repo, set: &str, options: &[&str]) -> Result<Verdict> {
+        let layout::Comparison { runner, inputs, .. } = &self.entry;
+        ensure!(lake::lake(repo, &["--quiet"], &[runner])? == Verdict::Pass, "{runner} does not build");
+        let versions = Versions::load(&repo.root)?;
+        if !options.contains(&"--case") {
+            empty(&self.found(repo))?;
+        }
+        let name = self.name.split_once('/').map_or("", |(_, name)| name);
+        let mut command = repo::cargo(repo);
+        command.args(["run", "--quiet", "--package", &self.package, "--", "compare", name]);
+        command.arg("--runner").arg(repo.path(".lake/build/bin").join(runner));
+        command.arg("--found").arg(self.found(repo));
+        for input in inputs {
+            let directory = versions.set(set)?.directory(input)?;
+            command.arg("--input").arg(format!("{input}={}", directory.to_str().context("not UTF-8")?));
+        }
+        // Whatever it is compared with says the same everywhere.
+        command.args(options).env("TZ", "UTC");
+        match command.status().context("running cargo")?.code() {
+            Some(0) => Ok(Verdict::Pass),
+            Some(1) => Ok(Verdict::Fail),
+            _ => bail!("{} could not run", self.name),
+        }
+    }
+
+    /// Look for differences that nobody knows, as long as a cycle does: the cases that show one.
+    pub fn search(&self, repo: &Repo, set: &str) -> Result<Vec<PathBuf>> {
+        let options = ["--seed", &differential::now()?, "--seconds", &self.entry.seconds.to_string()];
+        if self.run(repo, set, &options)? == Verdict::Pass {
+            return Ok(Vec::new());
+        }
+        let directory = self.found(repo);
+        let entries =
+            std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?;
+        let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
+        paths.sort();
+        Ok(paths)
+    }
+
+    /// Where the cases of the last search are that differ.
+    fn found(&self, repo: &Repo) -> PathBuf {
+        repo.path("target/differential").join(&self.name)
+    }
+}
+
+/// Make a directory, or empty it: what an earlier search found is not what the next one finds.
+fn empty(directory: &Path) -> Result<()> {
+    if directory.exists() {
+        std::fs::remove_dir_all(directory).with_context(|| format!("emptying {}", directory.display()))?;
+    }
+    std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cli::{self, Request};
+
+    const MANIFEST: &str = "[package]\nname = \"compression-tests\"\n[package.metadata.comparisons.node]\n\
+        runner = \"lean-web-compression\"\ninputs = [\"node\"]\n[package.metadata.comparisons.chromium]\n\
+        runner = \"lean-web-deflate\"\nseconds = 5\n";
+    const EXTERNAL: &str = "[node]\ntitle = \"x\"\nused-by = [\"differential node\"]\n\
+        latest = { fixed = \"x\" }\n[node.versions.1]\nfiles = { \"a\" = \"https://x.org/a\" }\n\
+        hash = \"sha256:0000000000000000000000000000000000000000000000000000000000000000\"\nlicense = \"MIT\"\n";
+
+    fn tree(manifest: &str) -> Tree {
+        Tree::of(&[
+            (
+                "lakefile.toml",
+                "[[lean_exe]]\nname = \"lean-web-compression\"\nroot = \"Compression.Run.Main\"\n",
+            ),
+            ("subprojects/compression/crates/tests/Cargo.toml", manifest),
+        ])
+    }
+
+    /// spec 060 FR3, spec 004 FR6: a comparison is what a crate of a sub-project says it is, and the command line takes
+    /// it without a list that names it.
+    #[test]
+    fn own_comparisons_are_found() {
+        let found = all(&tree(MANIFEST)).unwrap();
+        let shown: Vec<_> = found.iter().map(|c| (c.name.as_str(), c.sub_project, c.entry.seconds)).collect();
+        assert_eq!(
+            shown,
+            [("compression/chromium", "compression", 5), ("compression/node", "compression", 30)]
+        );
+        for (word, good) in
+            [("compression/node", true), ("node", true), ("compression", false), ("wpt/node", false)]
+        {
+            let line = ["differential", word].map(str::to_string);
+            assert_eq!(matches!(cli::parse(crate::COMMANDS, &line), Ok(Request::Run(..))), good, "{word}");
+        }
+        assert!(all(&tree(&MANIFEST.replace("seconds", "second"))).is_err());
+    }
+
+    /// spec 060 FR3, spec 003 FR7: what a comparison names has to be there, and an input says who reads it.
+    #[test]
+    fn what_a_comparison_names_is_there() {
+        let messages = |external: &str| -> Vec<String> {
+            let versions =
+                Versions::parse(std::path::Path::new("/"), external, "[latest]\nnode = \"1\"\n").unwrap();
+            let findings = check(&tree(MANIFEST), &versions).unwrap();
+            findings.into_iter().map(|finding| finding.message).collect()
+        };
+        assert_eq!(
+            messages(EXTERNAL),
+            [
+                "compression/chromium: lakefile.toml has no executable `lean-web-deflate`",
+                "compression/node: `used-by` of node in external.toml does not say `differential compression/node`",
+            ]
+        );
+        let says = "\"differential node\", \"differential compression/node\"";
+        assert_eq!(messages(&EXTERNAL.replace("\"differential node\"", says)).len(), 1);
+    }
+
+    /// spec 060 FR3: a search starts with an empty directory, so that an old find is never taken for a new one.
+    #[test]
+    fn old_finds_are_gone() {
+        let directory =
+            std::env::temp_dir().join(format!("lean-web-finds-{}", std::process::id())).join("node");
+        for _ in 0..2 {
+            empty(&directory).unwrap();
+            assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 0);
+            std::fs::write(directory.join("00.json"), "").unwrap();
+        }
+        std::fs::remove_dir_all(directory.parent().unwrap()).unwrap();
+    }
+}

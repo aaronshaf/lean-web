@@ -62,28 +62,45 @@ pub fn find(repo: &Repo, name: &str) -> Result<OwnSuite> {
     })
 }
 
-/// Its executable is one of the lakefile, and what it reads is an input that says so: `fetch` brings what a command
-/// reads.
 pub fn check(tree: &Tree, versions: &Versions) -> Result<Vec<Finding>> {
     let mut findings = Vec::new();
-    for suite in all(tree)? {
-        let manifest = format!("{}Cargo.toml", suite.directory);
-        let mut find = |message: String| findings.push(Finding::new(&manifest, 0, message));
-        if root(tree, &suite.entry.runner)?.is_none() {
-            find(format!("{}: lakefile.toml has no executable `{}`", suite.name, suite.entry.runner));
-        }
-        let line = format!("conformance {}", suite.name);
-        for input in &suite.entry.inputs {
-            match versions.inputs().find(|(name, _)| name == input) {
-                None => find(format!("{}: external.toml has no input `{input}`", suite.name)),
-                Some((_, known)) if !known.used_by.contains(&line) => {
-                    find(format!(
-                        "{}: `used-by` of {input} in external.toml does not say `{line}`",
-                        suite.name
-                    ));
-                }
-                Some(_) => {}
+    for OwnSuite { name, directory, entry, .. } in all(tree)? {
+        findings.extend(check_named(
+            tree,
+            versions,
+            &directory,
+            ("conformance", &name),
+            &entry.runner,
+            &entry.inputs,
+        )?);
+    }
+    Ok(findings)
+}
+
+/// What a crate names for a command such as `conformance crypto/cavp`: its executable is one of the lakefile, and what
+/// it reads is an input that says so, for `fetch` brings what a command reads.
+pub fn check_named(
+    tree: &Tree,
+    versions: &Versions,
+    directory: &str,
+    (command, name): (&str, &str),
+    runner: &str,
+    inputs: &[String],
+) -> Result<Vec<Finding>> {
+    let mut findings = Vec::new();
+    let manifest = format!("{directory}Cargo.toml");
+    let mut find = |message: String| findings.push(Finding::new(&manifest, 0, format!("{name}: {message}")));
+    if root(tree, runner)?.is_none() {
+        find(format!("lakefile.toml has no executable `{runner}`"));
+    }
+    let line = format!("{command} {name}");
+    for input in inputs {
+        match versions.inputs().find(|(known, _)| known == input) {
+            None => find(format!("external.toml has no input `{input}`")),
+            Some((_, known)) if !known.used_by.contains(&line) => {
+                find(format!("`used-by` of {input} in external.toml does not say `{line}`"));
             }
+            Some(_) => {}
         }
     }
     Ok(findings)
