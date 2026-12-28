@@ -53,11 +53,21 @@ inductive Choice where
   | interleave  (agent : Nat)                 -- multiple agents
   | io          (op : Nat) (result : IoResult) -- file and socket results in Node
 
-structure Host (M : Model) where
-  State      : Type
-  hooks      : Hooks M State                 -- FR1: one typed field per host-defined operation
-  laws       : HostLaws hooks                -- FR2
-  toOps      : Ecma.HostOps M                -- FR10: what the machine sees (spec 011 FR12)
+/-- What an environment (web, Node, test262) fills in: its state and what the machine may ask it. -/
+structure Environment (M : Model) where
+  State  : Type
+  hooks  : Hooks M State                     -- FR1: one typed field per host-defined operation,
+                                             -- defaults as the standard states them
+  own    : AlgId → List (Value M) → Option (Op M State)  -- the environment's own operations
+  ledger : State → Ledger                    -- effects and causes (FR5, FR6)
+  jobs   : State → List (Value M)            -- the pending jobs
+  final  : M.Store → State → String          -- the final state's observation
+
+def Environment.toOps (e : Environment M) : Ecma.HostOps M   -- FR10: what the machine sees (spec 011 FR12)
+
+structure Host (M : Model) extends Environment M where
+  valid : State → Prop                       -- true of every state a run reaches
+  laws  : Laws toEnvironment valid           -- FR2: every operation keeps `valid`, and more
 ```
 
 ## Requirements

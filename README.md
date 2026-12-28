@@ -9,7 +9,7 @@ Your code, React and the browser or Node APIs it calls run on a formal semantics
 
 The example this project is built around: *after a click on this button, nothing makes a network request because of that click*, for a React app, for every state it can reach.
 
-**Status: being built; nothing runs yet.** Work started on Dec 28 2026 with milestone M1, the walking skeleton ([spec 006](specs/006-milestones-and-lanes/spec.md)). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006.
+**Status: being built; nothing runs yet.** Work started on Dec 28 2026 with milestone M1, the walking skeleton ([spec 006](specs/006-milestones-and-lanes/spec.md)). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
 
 ## How it fits together
 
