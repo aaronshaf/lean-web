@@ -40,7 +40,7 @@ From a TypeScript project to the semantics' input (spec 001 FR8): JavaScript for
 | FR6 | `TODO theorem Parse.check_sound` (spec 015) | proof |
 | FR7 | `TODO harness_extraction_cases` | unit |
 | FR8 | `TODO source_map_roundtrip` | unit |
-| FR9 | `front_end_input_roundtrip`, `changed_files_are_refused`; `TODO` the same directory read by `Run.Input.load` | integration |
+| FR9 | `front_end_input_roundtrip`, `changed_files_are_refused`; `input_refuses_what_it_does_not_know`, `sha256_examples` (`Run.Input`); `TODO` the same directory read by `Run.Input.load` in a check that runs | integration, unit |
 | FR10 | `TODO xtask conformance ts-emit` | conformance |
 | FR11 | `TODO bundler_vite_matches_vite` (fixtures built by Vite and by the plugin; graphs, asset values and constants compared); `review: no bundler-specific code outside crates/front/src/bundler/` | differential, review |
 
