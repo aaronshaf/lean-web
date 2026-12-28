@@ -54,7 +54,7 @@ There are two answers to most questions here, and both are given. The standards 
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO font_tables_parse` (the font corpus, every table); `TODO suite fonts/tables` | unit, conformance |
+| FR1 | `files_and_collections`, `versions_that_are_read`, `versions_that_are_refused`, `versions_of_os2`, `checksums_of_tables`; `TODO font_tables_parse` (the font corpus, every table); `TODO suite fonts/tables` | unit, conformance |
 | FR2 | `TODO outlines_match_freetype` (the font corpus); `TODO theorem Fonts.curves_of_contour_closed` | differential, proof |
 | FR3 | `TODO variable_instances_match_freetype`; `TODO theorem Fonts.regionScalar_mem`, `TODO theorem Fonts.regionScalar_default` | differential, proof |
 | FR4 | `TODO hinted_outlines_match_freetype` (each interpreter version and mode); `TODO instruction_cases` (one for each instruction of Annex B) | differential, unit |
@@ -67,7 +67,7 @@ There are two answers to most questions here, and both are given. The standards 
 | FR11 | `TODO sanitizer_refusals_match` (OTS's good, bad and fuzzed fonts) | differential |
 | FR12 | `TODO suite wpt/css/WOFF2`; `TODO woff_cases` | conformance, unit |
 | FR13 | `TODO cmap_formats_match_harfbuzz`; `TODO theorem Fonts.cmap4_search_is_lookup` | differential, proof |
-| FR14 | `TODO font_metrics_match_browsers` | differential |
+| FR14 | `metrics_of_glyphs`, `vertical_origins`, `vertical_header_of_the_standard`; `TODO font_metrics_match_browsers` | unit, differential |
 | FR15 | `TODO feature_precedence_cases`; `TODO suite wpt/css/css-fonts` | unit, conformance |
 | FR16 | `TODO clusters_match_harfbuzz`; `TODO script_runs_match_browsers` | differential |
 | FR17 | `TODO suite wpt/css/css-writing-modes` | conformance |
@@ -76,7 +76,7 @@ There are two answers to most questions here, and both are given. The standards 
 | FR20 | `TODO synthesized_styles_match` | differential |
 | FR21 | `TODO bitmap_strikes_match_freetype` | differential |
 | FR22 | `TODO profiles_name_their_libraries` | unit |
-| FR23 | `TODO record_layouts_are_the_standards` | unit |
+| FR23 | `suite fonts/structures` (every structure of the pages, row by row; the ones that are not written yet are named), `a_page_gives_its_structures`, `a_wrong_row_fails` | conformance, unit |
 | FR24 | `TODO small_fonts_in_the_kernel` | unit |
 
 ## The shape in Lean
@@ -84,7 +84,10 @@ There are two answers to most questions here, and both are given. The standards 
 What other parts of the project code against. The library is `Fonts`, in `subprojects/fonts/lean/Fonts/`; it imports `Unicode`, `Compression` and `Raster`. Names can still move until they are on `main`; what they mean does not.
 
 ```lean
-abbrev Fault := String                         -- one of Annex G's names, then where it was
+inductive Fault where                          -- why something can not be read (FR10, Annex G)
+  | broken (why : String)                      -- the font breaks a rule of its format, and what breaks it has no meaning
+  | unsupported (what : String)                -- a part of the standard that is not written yet, with its section
+  | limit (which : String)                     -- a named limit that the font goes beyond
 abbrev Read := Except Fault
 
 structure Font                                 -- a font of a file, its tables found and not yet read
@@ -92,12 +95,14 @@ def Font.ofFile (data : ByteArray) (index : Nat := 0) : Read Font
 def Font.load (p : Profile) (data : ByteArray) : Read Font    -- WOFF and WOFF2 too, and the profile's sanitizer
 
 abbrev Coordinates := Array Int                -- an instance, one number in 1/16384 for each axis
-def Font.instance (f : Font) (settings : List (Tag × Rat)) : Read Coordinates
+def Font.instance (f : Font) (values : List (Tag × Int)) : Read Coordinates    -- each value in 1/65536, as `fvar` has them
 
 def Font.glyphOf (p : Profile) (f : Font) (c : Char) (selector : Option Char := none) : Option Nat
 
 structure Outline (α : Type)                   -- points of kind on, quadratic or cubic, and the ends of the contours
-def Font.outline (f : Font) (at_ : Coordinates) (glyph : Nat) : Read (Outline Rat)      -- in units, y up, exact
+structure OutlineOptions                       -- the size, for what depends on one; the numbers of `random`; the limits
+def Font.outline (f : Font) (at_ : Coordinates) (glyph : Nat) (options : OutlineOptions := {}) :
+    Read (Outline Rat)                         -- in units, y up, exact
 def Font.path (f : Font) (at_ : Coordinates) (glyph : Nat) (pixelsPerEm : Rat) : Read Raster.Path  -- in pixels, y down
 def Font.paint (f : Font) (at_ : Coordinates) (glyph : Nat) (palette : Palette) : Read (Option Raster.Paint)
 
@@ -239,26 +244,28 @@ Faults, by what happens:
 - **The glyph is empty or missing**: `loca` offsets out of order or beyond `glyf`, a charstring or a glyph description that ends early, components nested too deep or in a cycle, an instruction that is a fault (the profile says whether the unhinted outline is drawn then).
 - **The operation has no effect**: a lookup of an unknown type or format, a coverage index beyond its array, a class beyond the last, a nested lookup beyond the limit, a paint in a cycle.
 
-Limits, with the values of the profiles that have them:
+The exact answer has one rule for them: what breaks a rule of the format and still has one meaning is read, and what has none is a fault `broken`, whose words say why. A part of the standard that is not written yet is `unsupported`, with its section, and a limit is `limit`, with its name. Neither is ever taken for a broken font.
 
-| Limit | Standard | FreeType 2.15.0 | HarfBuzz 15.2.0 |
-|---|---|---|---|
-| Composite glyphs inside of each other | `maxp.maxComponentDepth` | 100, and no glyph inside of itself | 64 |
-| Points of a glyph | `maxp.maxPoints`, `maxCompositePoints` | — | 200,000 |
-| Charstring subroutines inside of each other | 10 | 16 | 10 |
-| Charstring operand stack | 48; CFF2 513 | the same | 513 |
-| Charstring operators | — | 20,000,000 | 200,000 |
-| Instructions of one program | — | 1,000,000 | — |
-| Backward jumps, and loops of `LOOPCALL` | — | with points: max(50, 10 × points) + max(50, control values / 10); without: 300 + 22 × control values; never more than 100 × glyphs | — |
-| Instruction stack | `maxp.maxStackElements` | half as many more, at least 128 more | — |
-| Calls inside of each other | — | 32 | — |
-| Twilight points | `maxp.maxTwilightPoints` | that and 4, at most max(30, 2 × (points + control values)) | — |
-| Lookups inside of each other | — | — | 64 |
-| Glyphs of a context | — | — | 64 |
-| Characters of a syllable | — | — | 64 |
-| Glyphs that a run can grow to | — | — | max(65,536, 512 × its length) |
-| Operations on a run | — | — | max(524,288, 65,536 × its length) |
-| Paints inside of each other | — | — | 64 |
+Limits, with the values of the profiles that have them. Those of the exact answer that are no rule of the standard are parameters:
+
+| Limit | Standard | Exact | FreeType 2.15.0 | HarfBuzz 15.2.0 |
+|---|---|---|---|---|
+| Composite glyphs inside of each other | `maxp.maxComponentDepth` | 100, and no glyph inside of itself | 100, and no glyph inside of itself | 64 |
+| Points of a glyph | `maxp.maxPoints`, `maxCompositePoints` | 1,000,000, with the components | — | 200,000 |
+| Charstring subroutines inside of each other | 10 | 10 | 16 | 10 |
+| Charstring operand stack | 48; CFF2 513 | the same | the same | 513 |
+| Charstring operators | — | 1,000,000, with the numbers | 20,000,000 | 200,000 |
+| Instructions of one program | — | — | 1,000,000 | — |
+| Backward jumps, and loops of `LOOPCALL` | — | — | with points: max(50, 10 × points) + max(50, control values / 10); without: 300 + 22 × control values; never more than 100 × glyphs | — |
+| Instruction stack | `maxp.maxStackElements` | — | half as many more, at least 128 more | — |
+| Calls inside of each other | — | — | 32 | — |
+| Twilight points | `maxp.maxTwilightPoints` | — | that and 4, at most max(30, 2 × (points + control values)) | — |
+| Lookups inside of each other | — | — | — | 64 |
+| Glyphs of a context | — | — | — | 64 |
+| Characters of a syllable | — | — | — | 64 |
+| Glyphs that a run can grow to | — | — | — | max(65,536, 512 × its length) |
+| Operations on a run | — | — | — | max(524,288, 65,536 × its length) |
+| Paints inside of each other | — | — | — | 64 |
 
 ## Annex H — Conformance suites
 

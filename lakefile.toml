@@ -200,6 +200,12 @@ name = "lean-web-raster"
 srcDir = "subprojects/raster/lean"
 root = "Raster.Run.Main"
 
+# Fonts, for their suites (spec 064 FR9).
+[[lean_exe]]
+name = "lean-web-fonts"
+srcDir = "subprojects/fonts/lean"
+root = "Fonts.Run.Main"
+
 # The runner of the suites of cryptography: an algorithm and its inputs in, what it gives out (spec 063 FR6).
 [[lean_exe]]
 name = "lean-web-crypto"

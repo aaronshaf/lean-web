@@ -48,6 +48,9 @@
 "withTime" = "a parameter of an operation of our own, for the dates that ECMA-262 §21.4.4 leaves to the implementation"
 "wrong arguments" = "of an error message of our own, about a line of a file of choices"
 
+# Of fonts (spec 064).
+"Version 0" = "the caption of a table on OpenType's page about `OS/2` (spec 064 FR23)"
+
 [numbers]
 "17976931348623157" = "the digits of Number.MAX_VALUE: 1.7976931348623157 × 10^308 (ECMA-262 §21.1.2.7)"
 "0x03040102" = "the number of a step, as the generator writes it"

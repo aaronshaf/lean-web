@@ -157,6 +157,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fonts-check"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "conformance",
+ "serde_json",
+]
+
+[[package]]
 name = "front"
 version = "0.0.0"
 dependencies = [

@@ -1,0 +1,95 @@
+import Fonts.Bytes
+
+/-!
+# The data types of a font
+
+OpenType, "OpenType font file", Data Types: each type with the number of its bytes and how a value is read. The
+names are the standard's. Numbers of fixed point types keep their integer: a `Fixed` counts in 1/65536, an
+`F2DOT14` in 1/16384.
+-/
+
+namespace Fonts
+
+/-- Four bytes that name a table, a feature, a script, a language or an axis. -/
+structure Tag where
+  /-- The four bytes as one number, the first byte the highest. -/
+  code : Nat
+deriving DecidableEq, Inhabited, Repr
+
+namespace Tag
+
+/-- The tag of up to four characters, filled with spaces ("padded with trailing spaces"). -/
+def of (s : String) : Tag :=
+  ⟨((s.toList.map Char.toNat ++ [0x20, 0x20, 0x20, 0x20]).take 4).foldl (fun n c => n * 0x100 + c % 0x100) 0⟩
+
+/-- The four characters. -/
+def toString (t : Tag) : String :=
+  String.ofList ([0x1000000, 0x10000, 0x100, 1].map fun d => Char.ofNat (t.code / d % 0x100))
+
+instance : ToString Tag := ⟨toString⟩
+instance : Ord Tag := ⟨fun a b => compare a.code b.code⟩
+instance : Hashable Tag := ⟨fun t => hash t.code⟩
+
+end Tag
+
+/-- How the values of a type are stored: in how many bytes, and how one is read. -/
+structure Shape (α : Type) where
+  size : Nat
+  read : Bytes → Nat → Read α
+
+instance {α : Type} : Inhabited (Shape α) := ⟨0, fun _ _ => throw "no shape"⟩
+
+@[inline] def uint8 : Shape Nat := ⟨1, Bytes.u8⟩
+@[inline] def int8 : Shape Int := ⟨1, Bytes.i8⟩
+@[inline] def uint16 : Shape Nat := ⟨2, Bytes.u16⟩
+@[inline] def int16 : Shape Int := ⟨2, Bytes.i16⟩
+@[inline] def uint24 : Shape Nat := ⟨3, Bytes.u24⟩
+@[inline] def uint32 : Shape Nat := ⟨4, Bytes.u32⟩
+@[inline] def int32 : Shape Int := ⟨4, Bytes.i32⟩
+@[inline] def Fixed : Shape Int := ⟨4, Bytes.i32⟩
+@[inline] def FWORD : Shape Int := ⟨2, Bytes.i16⟩
+@[inline] def UFWORD : Shape Nat := ⟨2, Bytes.u16⟩
+@[inline] def F2DOT14 : Shape Int := ⟨2, Bytes.i16⟩
+@[inline] def LONGDATETIME : Shape Int := ⟨8, Bytes.i64⟩
+@[inline] def Offset8 : Shape Nat := ⟨1, Bytes.u8⟩
+@[inline] def Offset16 : Shape Nat := ⟨2, Bytes.u16⟩
+@[inline] def Offset24 : Shape Nat := ⟨3, Bytes.u24⟩
+@[inline] def Offset32 : Shape Nat := ⟨4, Bytes.u32⟩
+@[inline] def Version16Dot16 : Shape Nat := ⟨4, Bytes.u32⟩
+@[inline] def Tag.shape : Shape Tag := ⟨4, fun b i => Tag.mk <$> b.u32 i⟩
+
+/-- The values of a shape, as something else. -/
+def Shape.map {α β : Type} (f : α → β) (s : Shape α) : Shape β := ⟨s.size, fun b i => f <$> s.read b i⟩
+
+/-- An array in a font: `count` values one after the other. None is read before it is asked for. -/
+structure Elems (α : Type) where
+  bytes : Bytes
+  start : Nat
+  count : Nat
+  shape : Shape α
+deriving Inhabited
+
+namespace Elems
+
+variable {α : Type}
+
+/-- The array of `count` values at an offset. All of it is inside of the window. -/
+def of (shape : Shape α) (b : Bytes) (offset count : Nat) : Read (Elems α) :=
+  if offset + count * shape.size ≤ b.size then .ok ⟨b, offset, count, shape⟩
+  else throw "an array reaches beyond the end"
+
+/-- An array of something else, by a function of each value. -/
+def map {β : Type} (f : α → β) (a : Elems α) : Elems β := { a with shape := a.shape.map f }
+
+/-- One value. -/
+def get (a : Elems α) (k : Nat) : Read α :=
+  if k < a.count then a.shape.read a.bytes (a.start + k * a.shape.size)
+  else throw "an index beyond the end of an array"
+
+/-- All values. -/
+def toArray (a : Elems α) : Read (Array α) :=
+  a.count.foldM (init := Array.emptyWithCapacity a.count) fun k _ r => return r.push (← a.get k)
+
+end Elems
+
+end Fonts

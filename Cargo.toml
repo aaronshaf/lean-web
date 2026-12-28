@@ -1,5 +1,6 @@
 # The Rust workspace: every tool outside the semantics (spec 003 FR5).
-# `cargo xtask` is the one command line (spec 003 FR6). Every directory of crates/ is a member.
+# `cargo xtask` is the one command line (spec 003 FR6). Every directory of crates/ is a member, here and in the
+# sub-projects.
 [workspace]
 resolver = "3"
 members = ["xtask", "crates/*", "subprojects/*/crates/*"]
