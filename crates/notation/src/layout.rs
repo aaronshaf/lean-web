@@ -599,10 +599,13 @@ pub fn figure(rows: &[&str], style: &str) -> Result<Vec<String>> {
     Ok(out)
 }
 
-/// What a table's cell says of a term, without the marks its column puts around it.
-fn cell_text(term: &Term) -> Result<String> {
+/// What a table's cell says of a term, without the marks its column puts around it. The standard writes
+/// a backslash twice there.
+pub fn cell_text(term: &Term) -> Result<String> {
     match term {
-        Term::Node("text", parts) => Ok(parts[0].text().replace('&', "&amp;").replace('<', "&lt;")),
+        Term::Node("text", parts) => {
+            Ok(parts[0].text().replace('\\', "\\\\").replace('&', "&amp;").replace('<', "&lt;"))
+        }
         Term::Node("math" | "intrinsic" | "codepoint", parts) => Ok(parts[0].text().to_string()),
         Term::Node("string", parts) => Ok(parts[0].text().replace('\\', "\\\\")),
         _ => bail!("not in a table: {term:?}"),

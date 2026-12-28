@@ -456,7 +456,7 @@ clause sec-static-semantics-sv
     `r` => 0x000D
     `"` => 0x0022
     `'` => 0x0027
-    `\\` => 0x005C
+    `\` => 0x005C
 
   rule NonEscapeCharacter :: SourceCharacter but not one of EscapeCharacter or LineTerminator
     return UTF16EncodeCodePoint(#codePoint(|SourceCharacter|))

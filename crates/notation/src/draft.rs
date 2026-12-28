@@ -1130,7 +1130,8 @@ fn cell(text: &str) -> Option<(String, Term, String)> {
     }
     let inner = text.strip_prefix('`')?.strip_suffix('`')?;
     if let Some(escape) = inner.strip_prefix("\\\\") {
-        // `\b`: the backslash is the same in every row.
+        // `\b`: the backslash is the same in every row. The text writes each backslash twice.
+        let escape = escape.replace("\\\\", "\\");
         return Some(("`\\\\".to_string(), Term::node("text", vec![Term::word(escape)]), "`".to_string()));
     }
     let head = if inner.starts_with("0x") { "math" } else { "text" };
@@ -1149,5 +1150,23 @@ fn figure_row(line: &str) -> Option<String> {
     match cells.as_slice() {
         [a, b] => Some(format!("{} ⇒ {}", cell(a)?, cell(b)?)),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 010 FR2, FR3: a cell of a table says one backslash where the standard writes two, and prints
+    /// the same text again.
+    #[test]
+    fn a_cell_has_one_backslash_for_two() {
+        let cases = [("`\\\\b`", "b"), ("`\\\\\\\\`", "\\"), ("`&lt;`", "<"), ("`0x005C`", "0x005C")];
+        for (text, value) in cases {
+            let (before, term, after) = cell(text).expect("it is a cell");
+            assert_eq!(term.parts()[0].text(), value, "{text}");
+            let again = crate::layout::cell_text(&term).expect("it prints");
+            assert_eq!(format!("{before}{again}{after}"), text);
+        }
     }
 }
