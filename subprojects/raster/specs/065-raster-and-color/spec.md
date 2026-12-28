@@ -216,12 +216,12 @@ def Profile.exact : Profile
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `TODO path_building_cases`; `TODO path_data_cases`; `TODO arcs_cases`; `TODO path_length_cases` | unit |
-| FR2 | `theorem Raster.coverage_between_0_and_1`, `theorem Raster.exact_coverage_is_area`, `theorem Raster.coverage_adds`; for paths with curves `theorem Raster.curved_coverage_between_0_and_1`, `theorem Raster.curved_coverage_is_area`, `theorem Raster.coverage_bounds_close`, `theorem Raster.curved_coverage_adds`; `coverage_cases`, `fill_rule_cases`, `curve_cases`; `TODO coverage_matches_skia` | proof, unit, differential |
+| FR2 | `theorem Raster.coverage_between_0_and_1`, `theorem Raster.exact_coverage_is_area`, `theorem Raster.coverage_adds`; for paths with curves `theorem Raster.curved_coverage_between_0_and_1`, `theorem Raster.curved_coverage_is_area`, `theorem Raster.coverage_bounds_close`, `theorem Raster.curved_coverage_adds`; `coverage_cases`, `fill_rule_cases`, `curve_cases`; for Skia `small_shapes`, `rectangles`, `curves`, `clipped_shapes`, `wide_shapes` and `xtask differential raster/chromium`; `TODO fills_without_antialiasing` | proof, unit, differential |
 | FR3 | `TODO theorem Raster.source_over_associative`; `TODO theorem Raster.composite_in_range`; `TODO theorem Raster.group_flattens`; `TODO blend_modes_examples`; `TODO composites_match_profile` | proof, unit, differential |
 | FR4 | `TODO filter_examples`; `TODO turbulence_reference_code`; `TODO theorem Raster.blur_bounds_close`; `TODO filters_match_profile`; `TODO suite wpt/css/filter-effects` | unit, proof, differential, conformance |
 | FR5 | `TODO color_conversion_examples`; `TODO theorem Raster.conversions_undo`; `TODO gamut_mapping_examples`; `TODO suite wpt/css/css-color` | unit, proof, conformance |
 | FR6 | `TODO resampling_kernels_cases`; `TODO resampling_matches_profile` | unit, differential |
-| FR7 | `TODO xtask differential chromium --raster` | differential |
+| FR7 | `xtask differential raster/chromium` (fills so far) | differential |
 | FR8 | `TODO gradient_cases`; `TODO pattern_cases`; `TODO paints_match_profile` | unit, differential |
 | FR9 | `TODO stroke_outlines_cases`; `TODO dash_positions_cases`; `TODO theorem Raster.stroke_of_a_line`; `TODO strokes_match_profile` | unit, proof, differential |
 | FR10 | `TODO clip_and_mask_cases`; `TODO suite wpt/css/css-masking` | unit, conformance |

@@ -8,6 +8,7 @@ Everything goes through one command line, `cargo xtask` (spec 003 FR6). `cargo x
 - `git`, `curl` and `tar`, to fetch the upstream inputs.
 - A C linker named `cc`, for Rust. Lean brings its own.
 - `libatomic.so.1`, for the Node that `differential node` compares with. Most systems have it with their C compiler.
+- Libraries of a desktop, for the browser that `differential raster/chromium` compares with: its headless shell shows nothing, and is linked with them all the same. `ldd external/chromium/*/shell/*/chrome-headless-shell` names those that are missing. `deb.deps` beside it has the packages of Debian and Ubuntu. On Fedora and its relatives they are `nss`, `nss-util`, `nspr`, `atk`, `at-spi2-atk`, `at-spi2-core`, `dbus-libs`, `libX11`, `libXcomposite`, `libXdamage`, `libXext`, `libXfixes`, `libXrandr`, `libxcb`, `libxkbcommon`, `mesa-libgbm` and `alsa-lib`.
 
 ## From a clone to a green check
 
