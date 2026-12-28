@@ -29,14 +29,15 @@ Lane: raster. Everything is in `subprojects/raster/`; the library is `Raster` an
 1. **Exact coverage** (FR2, and the paths of FR1). The coverage of a pixel by a region with straight edges, as a rational number; for paths with curves, a lower and an upper bound that close by 4 or more with each halving. Shown by `theorem Raster.exact_coverage_is_area`, `theorem Raster.coverage_between_0_and_1`, `theorem Raster.coverage_adds`, and for curves `theorem Raster.curved_coverage_is_area`, `theorem Raster.coverage_bounds_close` and `theorem Raster.curved_coverage_adds`; values worked out by hand in `coverage_cases`. **Done**, with the interface that the fonts lane codes against.
 2. **Skia's coverage** (FR2). The analytic scan converter that Chromium 159 fills every anti-aliased path with (`SkScan_AAAPath`): edges in 16.16 fixed point, quadratic and cubic edges by forward differences, heights snapped to quarters of a pixel, partial rows, the masks for small paths and the runs for large ones. Shown by `coverage_matches_skia`: generated paths, filled in black on a software canvas and read back, equal bit for bit; the cases that found something are kept and run at every landing.
 3. **The comparison** (FR7), in the same change as the first part of task 2, because it is how that task is checked: `cargo xtask differential chromium --raster` generates drawings from a seed, makes each difference small, and says which operation differs. The pinned headless shell answers a page of drawings in 0.1 s.
-4. **Arcs, rounded rectangles and strokes** (FR1). HTML's `arcTo`, `ellipse` and `roundRect` and SVG's elliptical arcs; "trace a path" with its caps, joins, miter limit and dashes. Shown by `arcs_cases` and `stroke_outlines_cases`, and by a theorem that a point is in the stroke of a line exactly when its distance and its place along the line say so. Then what Skia does instead: conics, its stroker's quadratic approximations, its dashes.
+4. **Arcs, rounded rectangles and strokes** (FR1, FR9). HTML's `arcTo`, `ellipse` and `roundRect` and SVG's path data with its elliptical arcs; lengths along a path; "trace a path" with its caps, joins, miter limit and dashes. Shown by `path_building_cases`, `path_data_cases`, `arcs_cases`, `dash_positions_cases` and `stroke_outlines_cases`, and by `theorem Raster.stroke_of_a_line`, that a point is in the stroke of a line exactly when its distance and its place along the line say so. Then what Skia does instead: conics, its stroker's quadratic approximations, its dashes.
 5. **Compositing and blending** (FR3). The Porter–Duff operators and all blend modes of Compositing and Blending on exact premultiplied values; groups. Shown by `theorem Raster.source_over_associative`, by theorems that every operator keeps colors within their alpha and alpha within 0 to 1, and by `blend_modes_examples`. Then Skia's arithmetic for each: 8-bit integers with its rounding, 16-bit fixed point (its low precision pipeline) and binary32 (the high one), and the rule by which it picks one.
 6. **Color** (FR5). The spaces and conversions of CSS Color 4 and 5, exact where the formulas are rational and by closing bounds where they have roots and powers; hue interpolation, `color-mix()`, relative colors, gamut mapping. Shown by `color_conversion_examples`, which runs the examples of both standards, and by theorems that the pairs of conversions undo each other. Then each engine's numbers.
-7. **Paints**: solid colors; linear, radial and conic gradients as HTML, CSS Images, SVG and OpenType's `COLR` define them; patterns. Shown by `gradient_cases` and by the comparison. See "What the spec does not say yet".
+7. **Paints** (FR8): solid colors; linear, radial and conic gradients as HTML, CSS Images, SVG and OpenType's `COLR` define them; patterns; the tree of drawings that `COLR`, SVG groups and canvas layers share. Shown by `gradient_cases`, `pattern_cases` and by the comparison.
 8. **Resampling** (FR6). Nearest, bilinear, bicubic and mipmapped filters as formulas; each engine's choice of filter, its sampling positions and its rounding. Shown by `resampling_matches_profile`.
 9. **Filters** (FR4). The seventeen primitives and the CSS filter functions; `feTurbulence` from the reference code in the standard; the Gaussian blur by its formula and as each engine approximates it. Shown by `filter_examples` and the comparison.
-10. **ICC profiles** (FR5). Reading versions 2 and 4, their curves, matrices and tables, rendering intents, and the transform between two profiles. Shown by `icc_transform_cases` and by comparison with skcms, which Chromium uses.
-11. **Firefox and WebKit** (FR2 to FR6). Both draw a software canvas with their own copies of Skia, in Playwright's build of WebKit too, so their profiles are parameters of the same definitions where the copies differ. Shown by `cargo xtask differential firefox --raster` and `webkit --raster`.
+10. **ICC profiles** (FR14). Reading versions 2 and 4, their curves, matrices and tables, rendering intents, and the transform between two profiles. Shown by `icc_transform_cases` and by the profiles that skcms publishes with their expected values (`suite raster/skcms-profiles`), since Chromium uses skcms.
+11. **Clips and masks** (FR10). Clips as intersections of exact regions; alpha and luminance masks, mask layers and their operators; how Skia combines anti-aliased clips. Shown by `clip_and_mask_cases` and the comparison.
+12. **Firefox and WebKit** (FR12, for FR2 to FR11). Both draw a software canvas with their own copies of Skia, in Playwright's build of WebKit too, so their profiles are parameters of the same definitions where the copies differ. Shown by `cargo xtask differential firefox --raster` and `webkit --raster`.
 
 The spec asks for strokes before coverage. Coverage comes first because the fonts lane waits for it, and Skia's right after it because everything a canvas shows goes through it: until it is exact, no later task can be compared with a browser bit for bit.
 
@@ -64,12 +65,12 @@ The proofs of task 1 are 2,900 lines and build in 12 seconds on 3 processors. Th
 - From **tooling**: `cargo xtask differential <browser> --raster` calls this sub-project's crate, and the suites interface for the cases that are kept.
 - From the **graphics** lane, later: WPT's `css/compositing`, `css/filter-effects`, `css/css-color` and `html/canvas` run through its bindings (spec 023 FR6); until then the formulas are held to the standards' worked examples and to the comparison.
 
-## What the spec does not say yet
+## In every task
 
-Two changes to spec 065, asked of the coordinator with this plan:
-
-- **Paints have no requirement.** Spec 023 FR3 takes the colors of gradients from here and spec 064 FR5 the paints of `COLR`, and nothing says what they are. The plan has them as task 7.
-- **The types that other lanes use belong in the spec** (spec 006 FR5): the path types, `coverage`, `Path.coverage` and the statements of their theorems, as a section like the one of spec 011.
+- Bitmaps and the order of drawing (FR11) grow with tasks 5, 8 and 9: each brings the formats and the steps of the drawing model it needs.
+- What the profile pins (FR12) lands with the definition that has the choice, with the file and function of the engine it follows.
+- Arguments that are not finite, degenerate shapes and limits (FR13) are cases of each task's tests, not a task at the end.
+- A sentence of a standard that cannot be followed as it is written goes into `readings.md` (FR15) in the commit that reads it.
 
 ## Not yet
 
