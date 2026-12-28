@@ -64,6 +64,8 @@ def returnsRecord : Alg :=
       .let_ 1 n%"R" (.call n%"Seven" []),
       .return_ 2 (var n%"R")] with completion := true }
 def seven : Alg := { alg n%"Seven" [] [.return_ 1 (num 7)] with completion := true }
+def eight : Alg := { alg n%"Eight" [] [.return_ 1 (num 8)] with completion := true }
+def completion : Alg := { alg n%"Completion" [n%"record"] [.return_ 1 (var n%"record")] with completion := true }
 
 /-- A generator's body: it gives 1 to whoever resumes it, then what it was resumed with plus 1, and returns 9. The
 context that runs it is on the stack while it runs (§27.5.3). -/
@@ -100,7 +102,23 @@ def wrongCaller : Alg := alg n%"WrongCaller" [] [
     .let_ 1 n%"x" (.prim .resumeCaller [var n%"genContext", num 1, var n%"genContext"]), .return_ 2 (num 0)]],
   .return_ 5 (.prim .resume [var n%"genContext", .lit (.enum n%"empty")])]
 
+/-- Whether two aliases hold the same Completion Record, and the same closure: 1 and 10. The third is another one. -/
+def compares (same : Bool) : List Notation.Step :=
+  let other (x y : Expr) : Expr := match same with | true => x | false => y
+  [ .let_ 1 n%"R" (.call n%"Completion" [.call n%"Seven" []]),
+    .let_ 2 n%"S" (other (var n%"R") (.call n%"Completion" [.call n%"Eight" []])),
+    .let_ 3 n%"k" (num 5),
+    .let_ 4 n%"f" (.closure false [] [n%"k"] [.return_ 1 (var n%"k")]),
+    .let_ 5 n%"g" (var n%"f"),
+    .set 6 (var n%"k") (num 6),
+    .let_ 7 n%"h" (other (var n%"g") (.closure false [] [n%"k"] [.return_ 1 (var n%"k")])),
+    .let_ 8 n%"n" (num 0),
+    .if_ 9 (.is (var n%"R") (var n%"S")) [.set 10 (var n%"n") (.prim .add [var n%"n", num 1])] [],
+    .if_ 11 (.is (var n%"f") (var n%"h")) [.set 12 (var n%"n") (.prim .add [var n%"n", num 10])] [],
+    .return_ 13 (var n%"n")]
+
 def programs : List (Name × List Notation.Step) := [
+  (n%"Same", compares true), (n%"Different", compares false),
   (n%"Occurrences", [.return_ 1 (.prim .occurrences [.list [num 1, num 2, num 1, str u%"a"], num 1])]),
   (n%"DigitsEnd", [.return_ 1 (.prim .radixDigitsEnd [str u%"1fGz", num 16])]),
   (n%"InRadix", [.return_ 1 (.prim .integerInRadix [str u%"zZ", num 36])]),
@@ -152,7 +170,7 @@ def parser : ParserOps where
     | false, _ => .error (.unsupported goal)
 
 def primProgram : Machine.Program :=
-  lower { algs := .ofEntries (([restThenOne, optional, returnsRecord, seven, generator, wrongCaller,
+  lower { algs := .ofEntries (([restThenOne, optional, returnsRecord, seven, eight, completion, generator, wrongCaller,
     callWith n%"Rest0" n%"%RestThenOne%" [], callWith n%"Rest1" n%"%RestThenOne%" [num 5],
     callWith n%"Rest3" n%"%RestThenOne%" [num 3, num 4, num 5],
     callWith n%"Missing" n%"%Optional%" [], callWith n%"Undefined" n%"%Optional%" [none_],
@@ -215,6 +233,10 @@ theorem not_json_texts :
 theorem list_primitives :
     result n%"Occurrences" = some 2 ∧ result n%"Sorted" = some 2 ∧ result n%"IntegerIndex" = some 1 := by
   decide +kernel
+
+/-- spec 011 FR2 (§5.2.7, §16.2.1.6.1.3): "are the same Completion Record" holds for one and itself, and not for two
+that differ; so it is for Abstract Closures. -/
+theorem same_records_and_closures : result n%"Same" = some 11 ∧ result n%"Different" = some 0 := by decide +kernel
 
 /-- spec 011 FR2 (§6.1.7.2): every object has [[PrivateElements]], which is empty. -/
 example : result n%"PrivateElements" = some 0 := by decide +kernel

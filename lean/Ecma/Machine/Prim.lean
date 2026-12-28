@@ -42,9 +42,8 @@ structure Env (M : Model) where
 
 variable {M : Model}
 
-/-- "The word “is” is used to compare two values for equality" (§5.2.7): the same value, by identity for
-values with identity and by content for the others. -/
-def isSame : Value M → Value M → Bool
+/-- `isSame` for the values that have no other values in them. -/
+def isSameFlat : Value M → Value M → Bool
   | .undefined, .undefined => true
   | .null, .null => true
   | .bool a, .bool b => a == b
@@ -63,6 +62,31 @@ def isSame : Value M → Value M → Bool
   | .prop o (.str a), .prop o' (.str b) => Nat.beq o o' && M.strIs a b
   | .prop o (.sym a), .prop o' (.sym b) => Nat.beq o o' && Nat.beq a b
   | _, _ => false
+
+mutual
+/-- `isSame` for every value. -/
+def isSameDeep : Value M → Value M → Bool
+  | .completion t v w, .completion t' v' w' => Nat.beq t t' && isSameDeep v v' && isSameDeep w w'
+  | .closure a vs, .closure b ws => Nat.beq a b && areSameDeep vs ws
+  | v, w => isSameFlat v w
+/-- `isSame` for the elements of two lists. -/
+def areSameDeep : List (Value M) → List (Value M) → Bool
+  | [], [] => true
+  | v :: vs, w :: ws => isSameDeep v w && areSameDeep vs ws
+  | _, _ => false
+end
+
+/-- "The word “is” is used to compare two values for equality" (§5.2.7): the same value, by identity for
+values with identity and by content for the others.
+
+Completion Records and Abstract Closures have identity in the text, and here they are values without an address. So two of
+them with the same content are the same, also when they were made one after the other. ES2026 compares Completion Records
+in one place, an assertion (§16.2.1.6.1.3), and closures nowhere; a standard that keeps closures in sets has to give each
+an address. -/
+def isSame (v w : Value M) : Bool :=
+  match v with
+  | .completion .. | .closure .. => isSameDeep v w
+  | _ => isSameFlat v w
 
 namespace Prim
 
