@@ -18,7 +18,8 @@ Runs a script with the test host and answers in JSON (spec 004 FR18):
   request.
 
 The configuration after the preludes is kept for the next request with the same ones: a configuration is a
-value, so every request starts from the same one.
+value, so every request starts from the same one. The files of the modules that a test imports are the only
+choices of a run; `drive` reads them.
 -/
 
 namespace Run.Test262
@@ -94,57 +95,110 @@ def stopped : Stop → String × String × String
 
 /-! ## Running -/
 
-/-- What has been run so far, or how it ended. -/
-abbrev Run := Except Answer Conf
+/-- What a request does: it may read files, and it stops with an answer when a part of it does not end
+normally. -/
+abbrev Run := ExceptT Answer IO
+
+/-- A result that ends a request. -/
+def fail {α : Type} (c : Conf) (completion name message : String) : Run α :=
+  throw { completion, error := some (name, message), printed := Host.Test.printed c.host.ledger,
+          steps := c.steps }
+
+/-- The answer of a run that threw. -/
+def thrown {α : Type} (completion : String) (v : Value M) (c : Conf) : Run α :=
+  let (name, message) := Host.Test.describe c.store v
+  fail c completion name message
+
+/-- Run until the machine stops. Where the host waits for a file, read it: its text is the only choice that
+a run of this host takes, so the same files give the same run. -/
+partial def drive (P : Machine.Program) (budget : Nat) (c : Conf) (choices : List Choice) :
+    IO (RunResult M H) := do
+  match Machine.run (budget - c.steps) P H c choices with
+  | .needsChoice c => match c.host.reading with
+    | some (read, path) =>
+      let result ← try pure (.ok (← IO.FS.readBinFile path)) catch _ => pure (.error "ENOENT")
+      drive P budget c [.io read result]
+    | none => return .needsChoice c
+  | r => return r
 
 /-- Run an algorithm of the host to its end, within a budget of steps for the whole request. -/
 def runAlg (P : Machine.Program) (budget : Nat) (alg : AlgId) (args : List (Value M)) (c : Conf) :
-    Except Answer (Value M × Conf) :=
-  let fail (c : Conf) (completion name message : String) : Except Answer (Value M × Conf) :=
-    .error { completion, error := some (name, message), printed := Host.Test.printed c.host.ledger,
-             steps := c.steps }
-  let halt (why : Stop) (c : Conf) :=
+    Run (Value M × Conf) := do
+  let halt (why : Stop) (c : Conf) : Run (Value M × Conf) :=
     let (completion, name, message) := stopped why
     fail c completion name message
   match call P alg args c with
   | .error why => halt why c
-  | .ok c => match Machine.run (budget - c.steps) P H c [] with
-    | .done v c _ => .ok (v, c)
+  | .ok c => match ← drive P budget c [] with
+    | .done v c _ => return (v, c)
     | .stop why c _ => halt why c
     | .needsChoice c => fail c "unsupported" "unsupported" "choice"
     | .outOfSteps c _ => fail c "out-of-steps" "out-of-steps" ""
 
-/-- The answer of a run that threw. -/
-def thrown (completion : String) (v : Value M) (c : Conf) : Answer :=
-  { completion, error := some (Host.Test.describe c.store v), printed := Host.Test.printed c.host.ledger,
-    steps := c.steps }
-
-/-- UTF-16 code units of a file. -/
+/-- UTF-16 code units of a text. -/
 def unitsOf (s : String) : List Nat := Utf16.unitsOfString s
 
-/-- Run a script in the realm of `context`, then the jobs that are waiting. -/
-def runScript (P : Machine.Program) (budget : Nat) (context : Value M) (source : List Nat) (c : Conf) :
-    Except Answer Conf := do
-  let (v, c) ← runAlg P budget n%"TestHost.RunScript" [context, .text (M.strOfUnits source)] c
-  match v with
-  | .list errors =>
-    -- the source is no script: is it the grammar's doing, or an early error?
-    let completion := match P.parser.parse n%"Script" 0 false source with
-      | .ok _ => "early-error"
-      | .error _ => "parse-error"
-    throw (thrown completion ((M.elems c.store errors).headD .undefined) c)
-  | .completion t v _ =>
-    if Nat.beq t n%"normal" then pure ()
-    else throw (thrown "throw" v c)
-  | _ => pure ()
+/-- A text as a String of the machine. -/
+def strOf (s : String) : Value M := .str (M.strOfUnits (unitsOf s))
+
+/-- The answer for a source text with errors: are they the grammar's doing, or early errors? -/
+def refused {α : Type} (P : Machine.Program) (goal : Name) (source : List Nat) (errors : Ref) (c : Conf) :
+    Run α :=
+  let completion := match P.parser.parse goal 0 false source with
+    | .ok _ => "early-error"
+    | .error _ => "parse-error"
+  thrown completion ((M.elems c.store errors).headD .undefined) c
+
+/-- Run the jobs that are waiting. An error that one of them did not catch ends the request. -/
+def runJobs (P : Machine.Program) (budget : Nat) (c : Conf) : Run Conf := do
   let (_, c) ← runAlg P budget n%"TestHost.RunJobs" [] c
   match c.host.ledger.errors.getLast? with
-  | some e => throw { completion := "throw", error := some (e.name, e.message),
-                      printed := Host.Test.printed c.host.ledger, steps := c.steps }
-  | none => pure c
+  | some e => fail c "throw" e.name e.message
+  | none => return c
+
+/-- Run a script in the realm of `context`, then the jobs that are waiting. -/
+def runScript (P : Machine.Program) (budget : Nat) (context : Value M) (path : String) (source : List Nat)
+    (c : Conf) : Run Conf := do
+  let (v, c) ← runAlg P budget n%"TestHost.RunScript"
+    [context, .text (M.strOfUnits source), strOf path] c
+  match v with
+  | .list errors => refused P n%"Script" source errors c
+  | .completion t v _ => unless Nat.beq t n%"normal" do thrown "throw" v c
+  | _ => pure ()
+  runJobs P budget c
+
+/-- What a promise was rejected with; `none` when it was not. -/
+def rejection (c : Conf) : Value M → Option (Value M)
+  | .obj p => match M.field c.store p n%"PromiseState" with
+    | .enum state =>
+      if Nat.beq state n%"rejected" then some (M.field c.store p n%"PromiseResult") else none
+    | _ => none
+  | _ => none
+
+/-- Run a module in the realm of `context`: load the modules it imports, link it, evaluate it, and run the
+jobs that are waiting. An error before the evaluation is one of the resolution (test262's phases). -/
+def runModule (P : Machine.Program) (budget : Nat) (context : Value M) (path : String) (source : List Nat)
+    (c : Conf) : Run Conf := do
+  let (v, c) ← runAlg P budget n%"TestHost.LoadMain"
+    [context, .text (M.strOfUnits source), strOf path] c
+  let main ← match v with
+    | .record main => pure main
+    | .list errors => refused P n%"Module" source errors c
+    | _ => fail c "unsupported" "stuck" "TestHost.LoadMain"
+  let module := M.field c.store main n%"Module"
+  let loading := M.field c.store main n%"Promise"
+  let c ← runJobs P budget c
+  if let some error := rejection c loading then thrown "resolution-error" error c
+  let (v, c) ← runAlg P budget n%"TestHost.LinkMain" [context, module] c
+  if let .completion t v _ := v then
+    unless Nat.beq t n%"normal" do thrown "resolution-error" v c
+  let (evaluation, c) ← runAlg P budget n%"TestHost.EvaluateMain" [context, module] c
+  let c ← runJobs P budget c
+  if let some error := rejection c evaluation then thrown "throw" error c
+  return c
 
 /-- The configuration with a new realm, and the realm's execution context. -/
-def newRealm (P : Machine.Program) (budget : Nat) : Except Answer (Value M × Conf) := do
+def newRealm (P : Machine.Program) (budget : Nat) : Run (Value M × Conf) := do
   let c ← match Machine.start P H n%"TestHost.NewRealm" [] {} with
     | .ok c => pure c
     | .error why =>
@@ -152,8 +206,8 @@ def newRealm (P : Machine.Program) (budget : Nat) : Except Answer (Value M × Co
       throw { completion, error := some (name, message), steps := 0 }
   let (v, c) ← runAlg P budget n%"TestHost.NewRealm" [] c
   match v with
-  | .completion _ v _ => pure (v, c)
-  | v => pure (v, c)
+  | .completion _ v _ => return (v, c)
+  | v => return (v, c)
 
 /-! ## Requests -/
 
@@ -172,11 +226,11 @@ structure Prepared where
 
 /-- Run the preludes in a new realm. -/
 def prepare (P : Machine.Program) (budget : Nat) (preludes : List String) : IO Prepared := do
-  let mut state := newRealm P budget
+  let mut state ← (newRealm P budget).run
   for file in preludes do
     if let .ok (context, c) := state then
       let source ← IO.FS.readFile file
-      state := match runScript P budget context (unitsOf source) c with
+      state := match ← (runScript P budget context file (unitsOf source) c).run with
         | .ok c => .ok (context, c)
         | .error a => .error { a with inFile := some file }
   return { preludes, budget, state }
@@ -186,11 +240,12 @@ def answer (P : Machine.Program) (prepared : Prepared) (r : Request) : IO Answer
   match prepared.state with
   | .error a => return a
   | .ok (context, c) =>
-    if r.mode == "module" then
-      return { completion := "unsupported", error := some ("unsupported", "modules"), steps := c.steps }
     let source ← IO.FS.readFile r.test
-    let source := if r.mode == "strict" then "\"use strict\";\n" ++ source else source
-    match runScript P r.steps context (unitsOf source) c with
+    let ran := if r.mode == "module" then runModule P r.steps context r.test (unitsOf source) c
+      else
+        let source := if r.mode == "strict" then "\"use strict\";\n" ++ source else source
+        runScript P r.steps context r.test (unitsOf source) c
+    match ← ran.run with
     | .ok c => return { completion := "normal", printed := Host.Test.printed c.host.ledger,
                         steps := c.steps }
     | .error a => return a

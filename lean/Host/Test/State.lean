@@ -17,6 +17,10 @@ structure State (M : Model) where
   ledger : Ledger := .start
   /-- The promise jobs that have not run yet, the next one first. -/
   jobs : List (PendingJob M) := []
+  /-- How many files the run has asked for. -/
+  reads : Nat := 0
+  /-- The file it is waiting for: the number of the read, and the path. -/
+  reading : Option (Nat × String) := none
 deriving Inhabited
 
 /-! ## Text for the outside -/
@@ -93,6 +97,64 @@ def reportError (error : Value M) : Op M (State M) := fun step σ s =>
   let (name, message) := describe σ error
   .value unused σ { s with ledger := s.ledger.report step .exception name message }
 
+/-! ## Files -/
+
+/-- The parts of a path between its slashes. -/
+def parts : (path part : List Nat) → List (List Nat)
+  | [], part => [part.reverse]
+  | u :: us, part => if Nat.beq u 0x2F then part.reverse :: parts us [] else parts us (u :: part)
+
+/-- Go from the directory `dir`, whose parts are latest first, along a path: `.` stays and `..` goes up, but
+not out of the root, whose only part is empty. -/
+def walk : (dir path : List (List Nat)) → List (List Nat)
+  | dir, [] => dir
+  | dir, p :: ps =>
+    if decide (p = [0x2E]) then walk dir ps
+    else if decide (p = [0x2E, 0x2E]) then match dir with
+      | [] | [0x2E, 0x2E] :: _ => walk (p :: dir) ps
+      | [[]] => walk [[]] ps
+      | _ :: dir => walk dir ps
+    else walk (p :: dir) ps
+
+/-- The path that a module specifier means in the file `base`: "All module specifiers used by Test262 begin
+with the character sequence `./`", and are relative to the file's directory (INTERPRETING.md). -/
+def resolve (base specifier : List Nat) : List Nat :=
+  let dir := (parts base []).reverse.tail
+  let path := walk (match specifier with | 0x2F :: _ => [] | _ => dir) (parts specifier [])
+  [0x2F].intercalate path.reverse
+
+/-- `HostResolveSpecifier ( _base_, _specifier_ )`: `resolve` for a String; a _base_ of *undefined* is the
+directory the runner is in. -/
+def resolveSpecifier (base specifier : Value M) : Op M (State M) := fun _ σ s =>
+  match base, specifier with
+  | .str b, .str n => .value (.str (M.strOfUnits (resolve (M.strUnits b) (M.strUnits n)))) σ s
+  | .undefined, .str n => .value (.str (M.strOfUnits (resolve [] (M.strUnits n)))) σ s
+  | _, _ => .stop (.stuck n%"HostResolveSpecifier" 0 n%"not a String")
+
+/-- `HostStartRead ( _path_ )`: asks for a file; the value is the number of the read. -/
+def startRead (path : Value M) : Op M (State M) := fun _ σ s =>
+  match path with
+  | .str p => .value (.math (.int s.reads)) σ
+      { s with reads := s.reads + 1, reading := some (s.reads, textOf p) }
+  | _ => .stop (.stuck n%"HostStartRead" 0 n%"not a String")
+
+/-- Is this choice the result of the read that the host is waiting for? -/
+def isResult (s : State M) : Choice → Bool
+  | .io n _ => (s.reading.map fun r => Nat.beq r.1 n).getD false
+  | _ => false
+
+/-- The text of a file, as a String; *null* when it could not be read, or is not UTF-8. -/
+def textValue : Choice → Value M
+  | .io _ (.ok bytes) => match String.fromUTF8? bytes with
+    | some text => .str (M.strOfUnits (Utf16.unitsOfString text))
+    | none => .null
+  | _ => .null
+
+/-- `HostFinishRead ( _read_ )`: the text of the file asked for, which comes from outside: it is a choice of
+the run (spec 014 FR3). -/
+def finishRead (_read : Value M) : Op M (State M) := fun _ σ s =>
+  .choose (choose (isResult s) fun ch => (textValue ch, σ, { s with reading := none }))
+
 /-- The operations that `Program.lean` declares. -/
 def own (alg : AlgId) (args : List (Value M)) : Option (Op M (State M)) :=
   match args with
@@ -103,6 +165,11 @@ def own (alg : AlgId) (args : List (Value M)) : Option (Op M (State M)) :=
   | [a] =>
     if Nat.beq alg n%"HostPrint" then some (printLine a)
     else if Nat.beq alg n%"HostReportError" then some (reportError a)
+    else if Nat.beq alg n%"HostStartRead" then some (startRead a)
+    else if Nat.beq alg n%"HostFinishRead" then some (finishRead a)
+    else none
+  | [a, b] =>
+    if Nat.beq alg n%"HostResolveSpecifier" then some (resolveSpecifier a b)
     else none
   | _ => none
 

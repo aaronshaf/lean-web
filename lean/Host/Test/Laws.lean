@@ -19,15 +19,17 @@ structure State.Valid (s : State M) : Prop where
   ledger : s.ledger.WF
   jobs : ∀ j ∈ s.jobs, j.cause < s.ledger.causes.next
 
-/-- What every operation of the test host does and does not do: it takes no choice, keeps the state valid,
-only adds to the ledger, and lets jobs join the queue at its end and leave it at its front. -/
+/-- What every operation of the test host does and does not do: it takes no other choice than the result of
+the read the host is waiting for, keeps the state valid, only adds to the ledger, and lets jobs join the
+queue at its end and leave it at its front. -/
 structure Good (f : Op M (State M)) : Prop where
   valid : ∀ {step σ s s'}, s.Valid → Leads s' (f step σ s) → s'.Valid
   grows : ∀ {step σ s s'}, Leads s' (f step σ s) → s.ledger.Grows s'.ledger
   fifo : ∀ {step σ s s'}, Leads s' (f step σ s) → s'.jobs.map (·.job) = s.jobs.map (·.job) ∨
     (∃ job, s'.jobs.map (·.job) = s.jobs.map (·.job) ++ [job]) ∨
       ∃ job, s.jobs.map (·.job) = job :: s'.jobs.map (·.job)
-  certain : ∀ {step σ s answer}, f step σ s ≠ .choose answer
+  choice : ∀ {step σ s answer}, f step σ s = .choose answer → ∀ {ch v σ' s'},
+    answer ch = some (v, σ', s') → s' = { s with reading := none } ∧ isResult s ch = true
 
 /-- An operation that stops, or answers with a value and a state that `h` describes. -/
 theorem Good.value {f : Op M (State M)}
@@ -50,7 +52,7 @@ theorem Good.value {f : Op M (State M)}
       · exact .inl (by rw [hj])
       · exact .inr (.inl ⟨job.job, by simp [hj]⟩)
       · exact .inr (.inr ⟨job.job, by simp [hj]⟩)
-  certain {step σ s answer} hf := by
+  choice {step σ s answer} hf := by
     rcases h step σ s with ⟨why, h⟩ | ⟨v, σ', t, h, _⟩ <;> rw [h] at hf <;> cases hf
 
 /-- An operation that stops, or changes nothing in the state. -/
@@ -115,7 +117,43 @@ theorem good_callJobCallback (jobCallback V args : Value M) :
   fifo hl := by
     obtain ⟨registered, _, rfl⟩ := Jobs.callJobCallback_leads hl
     exact .inl rfl
-  certain := Jobs.callJobCallback_not_choose
+  choice h := absurd h Jobs.callJobCallback_not_choose
+
+theorem good_resolveSpecifier (base specifier : Value M) : Good (resolveSpecifier base specifier) :=
+  .same fun step σ s => by
+    unfold resolveSpecifier
+    split
+    · exact .inr ⟨_, _, rfl⟩
+    · exact .inr ⟨_, _, rfl⟩
+    · exact .inl ⟨_, rfl⟩
+
+theorem good_startRead (path : Value M) : Good (startRead path) :=
+  .value fun step σ s => by
+    unfold startRead
+    split
+    · exact .inr ⟨_, _, _, rfl, fun hv => ⟨hv.ledger, hv.jobs⟩, .refl _, .inl rfl⟩
+    · exact .inl ⟨_, rfl⟩
+
+/-- The file's text changes nothing but that the host does not wait for it any more. -/
+theorem finishRead_choice {read : Value M} {step : Nat} {σ : M.Store} {s : State M} {answer}
+    (h : finishRead read step σ s = .choose answer) {ch v σ' s'} (ha : answer ch = some (v, σ', s')) :
+    s' = { s with reading := none } ∧ isResult s ch = true := by
+  simp only [finishRead, HostAnswer.choose.injEq] at h
+  subst h
+  obtain ⟨h₁, h₂⟩ := choose_valid.mp ha
+  simp only [Prod.mk.injEq] at h₂
+  exact ⟨h₂.2.2.symm, h₁⟩
+
+theorem finishRead_leads {read : Value M} {step : Nat} {σ : M.Store} {s s' : State M}
+    (h : Leads s' (finishRead read step σ s)) : s' = { s with reading := none } := by
+  obtain ⟨ch, v, σ', h⟩ := h
+  exact (finishRead_choice (step := step) (σ := σ) (read := read) rfl h).1
+
+theorem good_finishRead (read : Value M) : Good (finishRead read) where
+  valid hv hl := by rw [finishRead_leads hl]; exact ⟨hv.ledger, hv.jobs⟩
+  grows hl := by rw [finishRead_leads hl]; exact .refl _
+  fifo hl := by rw [finishRead_leads hl]; exact .inl rfl
+  choice h := finishRead_choice h
 
 theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h : own alg args = some f) :
     Good f := by
@@ -130,7 +168,14 @@ theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h :
     · cases h; exact good_printLine _
     · split at h
       · cases h; exact good_reportError _
-      · cases h
+      · split at h
+        · cases h; exact good_startRead _
+        · split at h
+          · cases h; exact good_finishRead _
+          · cases h
+  · split at h
+    · cases h; exact good_resolveSpecifier _ _
+    · cases h
   · cases h
 
 /-- Every operation of the test host is good. -/
@@ -182,7 +227,7 @@ theorem TestHost.hostLaws : Laws (environment M) State.Valid where
     exact h.1.symm.trans h₂.1
   ledger_wf _ hv := hv.ledger
   ledger_grows alg args _ _ _ _ hl := (good_op alg args).grows hl
-  event_is_a_cause alg args _ _ _ _ hf _ _ _ _ _ := absurd hf (good_op alg args).certain
+  event_is_a_cause alg args _ _ _ _ hf _ _ _ _ h := by cases ((good_op alg args).choice hf h).2
 
 /-- The test host. -/
 def host (M : Model) : Host M where

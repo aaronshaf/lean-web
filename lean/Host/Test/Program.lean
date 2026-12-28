@@ -7,7 +7,8 @@ import Ecma.Notation.Program
 What test262 asks of its host (INTERPRETING.md, "Host-Defined Functions"), and how a host runs scripts
 and jobs, as algorithms in the notation: everything with more than one step is run by the machine
 (spec 011 FR12). They call the host's atomic operations, which are declared here without steps:
-`HostPrint`, `HostHasJob`, `HostTakeJob`, `HostReportError` and `HostCollectGarbage`.
+`HostPrint`, `HostHasJob`, `HostTakeJob`, `HostReportError`, `HostCollectGarbage`, `HostResolveSpecifier`,
+`HostStartRead` and `HostFinishRead`.
 -/
 
 namespace Host.Test
@@ -60,17 +61,22 @@ def detachArrayBuffer : Alg := function n%"$262.detachArrayBuffer" [n%"arrayBuff
   .return_ 2 (.lit .null)]
 
 /-- "**`evalScript`** - a function which accepts a string value as its first argument and executes it as an
-ECMAScript script according to the following algorithm": steps 2 to 6 are the document's. -/
+ECMAScript script according to the following algorithm": steps 5 to 8 are the document's, from its step 2
+on. The script imports modules from where the script that called the function does. -/
 def evalScript : Alg := function n%"$262.evalScript" [n%"sourceText"] [
   .let_ 1 n%"source" (.returnIfAbrupt (.call n%"ToString" [var n%"sourceText"])),
-  .let_ 2 n%"realm" realm,
-  .let_ 3 n%"s" (.call n%"ParseScript"
-    [.call n%"StringToCodePoints" [var n%"source"], var n%"realm", undef]),
-  .if_ 4 (.isA (var n%"s") (.kind .list)) [
-    .let_ 0x0401 n%"error" (.prim .first [var n%"s"]),
-    .return_ 0x0402 (.returnIfAbrupt (.call n%"ThrowCompletion" [var n%"error"]))] [],
-  .let_ 5 n%"status" (.call n%"Completion" [.call n%"ScriptEvaluation" [var n%"s"]]),
-  .return_ 6 (.returnIfAbrupt (var n%"status"))]
+  .let_ 2 n%"path" undef,
+  .let_ 3 n%"active" (.call n%"GetActiveScriptOrModule" []),
+  .if_ 4 (.not (.is (var n%"active") (.lit .null))) [
+    .set 0x0401 (var n%"path") (.field (var n%"active") n%"HostDefined")] [],
+  .let_ 5 n%"realm" realm,
+  .let_ 6 n%"s" (.call n%"ParseScript"
+    [.call n%"StringToCodePoints" [var n%"source"], var n%"realm", var n%"path"]),
+  .if_ 7 (.isA (var n%"s") (.kind .list)) [
+    .let_ 0x0701 n%"error" (.prim .first [var n%"s"]),
+    .return_ 0x0702 (.returnIfAbrupt (.call n%"ThrowCompletion" [var n%"error"]))] [],
+  .let_ 8 n%"status" (.call n%"Completion" [.call n%"ScriptEvaluation" [var n%"s"]]),
+  .return_ 9 (.returnIfAbrupt (var n%"status"))]
 
 /-- "**`gc`** - a function that wraps the host's garbage collection invocation mechanism" -/
 def gc : Alg := function n%"$262.gc" [] [
@@ -95,7 +101,13 @@ def newFunction (behaviour : Alg) (name : Utf16) : Expr :=
 def defineOn262 (p : StepPath) (name : Utf16) (value : Expr) : Step :=
   .perform p <| .mustBeNormal <| .call n%"CreateDataPropertyOrThrow" [var n%"$262", .lit (.string name), value]
 
-/-- "Create any host-defined global object properties on _realm_.[[GlobalObject]]." (§9.3.1, step 17) -/
+/-- What the host keeps in a realm's [[HostDefined]] field: [[Base]], the path of the script or module that
+the realm runs, and [[Modules]], the modules it has loaded: Records with the fields [[Path]], [[Type]] and
+[[Module]]. -/
+def newHostDefined : Expr := .record n%"Record" [n%"Base", n%"Modules"] [undef, .list []]
+
+/-- "Create any host-defined global object properties on _realm_.[[GlobalObject]]." (§9.3.1, step 17) The
+realm's [[HostDefined]] field starts here too: this is the first host-defined operation that runs in it. -/
 def defineGlobalProperties : Alg := operation n%"HostDefineGlobalProperties" [n%"global"] [
   defineGlobal 1 u%"print" (newFunction print u%"print"),
   .let_ 2 n%"$262" (.call n%"OrdinaryObjectCreate"
@@ -106,7 +118,8 @@ def defineGlobalProperties : Alg := operation n%"HostDefineGlobalProperties" [n%
   defineOn262 6 u%"gc" (newFunction gc u%"gc"),
   defineOn262 7 u%"global" (var n%"global"),
   defineGlobal 8 u%"$262" (var n%"$262"),
-  .return_ 9 unused]
+  .set 9 (.field realm n%"HostDefined") newHostDefined,
+  .return_ 10 unused]
 
 /-- "If the host requires use of an exotic object to serve as _realm_'s global object" (§9.3.1, step 10):
 this one does not. -/
@@ -118,6 +131,71 @@ the global object" (§9.3.1, step 12): this one does not. -/
 def requiresGlobalThis : Alg := operation n%"HostRequiresGlobalThis" [n%"realm"] [
   .return_ 1 (.lit (.bool false))]
 
+/-! ## Modules -/
+
+/-- The Record of a loaded module. -/
+def loaded (path type module : Expr) : Expr :=
+  .record n%"Record" [n%"Path", n%"Type", n%"Module"] [path, type, module]
+
+/-- The text of a file, as a String. The read is an operation outside of the program, so its result is a
+choice of the run. -/
+def readFile : Alg := operation n%"TestHost.ReadFile" [n%"path"] (completion := true) [
+  .let_ 1 n%"read" (.call n%"HostStartRead" [var n%"path"]),
+  .let_ 2 n%"text" (.call n%"HostFinishRead" [var n%"read"]),
+  .if_ 3 (.is (var n%"text") (.lit .null)) [.throw_ 0x0301 n%"TypeError"] [],
+  .return_ 4 (var n%"text")]
+
+/-- The Module Record that a script, module or realm imports with a request. A realm has one for each path
+and type, so asking again gives the same one: "with the same _result_ each time" (§16.2.1.10). -/
+def loadModule : Alg := operation n%"TestHost.LoadModule" [n%"referrer", n%"moduleRequest"]
+    (completion := true) [
+  .if_ 1 (.isA (var n%"referrer") (.record n%"Realm Record")) [
+    .let_ 0x0101 n%"realm" (var n%"referrer"),
+    .let_ 0x0102 n%"base" (.field (.field (var n%"realm") n%"HostDefined") n%"Base")] [
+    .let_ 0x0201 n%"realm" (.field (var n%"referrer") n%"Realm"),
+    .let_ 0x0202 n%"base" (.field (var n%"referrer") n%"HostDefined")],
+  .let_ 3 n%"path" (.call n%"HostResolveSpecifier"
+    [var n%"base", .field (var n%"moduleRequest") n%"Specifier"]),
+  .let_ 4 n%"type" undef,
+  .forEach 5 n%"attribute" (.field (var n%"moduleRequest") n%"Attributes") [
+    .if_ 0x0501 (.is (.field (var n%"attribute") n%"Key") (.lit (.string u%"type"))) [
+      .set 0x050101 (var n%"type") (.field (var n%"attribute") n%"Value")] []],
+  .let_ 6 n%"modules" (.field (.field (var n%"realm") n%"HostDefined") n%"Modules"),
+  .forEach 7 n%"record" (var n%"modules") [
+    .if_ 0x0701 (.and [.is (.field (var n%"record") n%"Path") (var n%"path"),
+        .is (.field (var n%"record") n%"Type") (var n%"type")]) [
+      .return_ 0x070101 (.field (var n%"record") n%"Module")] []],
+  .if_ 8 (.is (var n%"type") undef) [
+    .let_ 0x0801 n%"text" (.returnIfAbrupt (.call n%"TestHost.ReadFile" [var n%"path"])),
+    .let_ 0x0802 n%"module" (.call n%"ParseModule"
+      [.call n%"StringToCodePoints" [var n%"text"], var n%"realm", var n%"path"]),
+    .if_ 0x0803 (.isA (var n%"module") (.kind .list)) [
+      .let_ 0x080301 n%"error" (.prim .first [var n%"module"]),
+      .return_ 0x080302 (.returnIfAbrupt (.call n%"ThrowCompletion" [var n%"error"]))] []] [
+    -- "If _moduleRequest_.[[Attributes]] has an entry … *"json"*, … _result_ must either be the Completion
+    -- Record returned by an invocation of ParseJSONModule or a throw completion." (§16.2.1.10)
+    .if_ 0x0901 (.is (var n%"type") (.lit (.string u%"json"))) [] [.throw_ 0x090101 n%"TypeError"],
+    .let_ 0x0902 n%"text" (.returnIfAbrupt (.call n%"TestHost.ReadFile" [var n%"path"])),
+    .let_ 0x0903 n%"module" (.returnIfAbrupt (.call n%"ParseJSONModule" [var n%"text"]))],
+  .act 10 .append [loaded (var n%"path") (var n%"type") (var n%"module"), var n%"modules"],
+  .return_ 11 (var n%"module")]
+
+/-- HostLoadImportedModule (§16.2.1.10): "The host environment must perform
+FinishLoadingImportedModule(_referrer_, _moduleRequest_, _payload_, _result_) … either synchronously or
+asynchronously." This one does it at once. -/
+def loadImportedModule : Alg := operation n%"HostLoadImportedModule"
+    [n%"referrer", n%"moduleRequest", n%"hostDefined", n%"payload"] [
+  .let_ 1 n%"result" (.call n%"Completion"
+    [.call n%"TestHost.LoadModule" [var n%"referrer", var n%"moduleRequest"]]),
+  .perform 2 (.call n%"FinishLoadingImportedModule"
+    [var n%"referrer", var n%"moduleRequest", var n%"payload", var n%"result"]),
+  .return_ 3 unused]
+
+/-- HostGetSupportedImportAttributes (§16.2.1.12.1): "a List of Strings, each indicating a supported
+attribute". -/
+def supportedImportAttributes : Alg := operation n%"HostGetSupportedImportAttributes" [] [
+  .return_ 1 (.list [.lit (.string u%"type")])]
+
 /-! ## Running -/
 
 /-- A new realm; the value is its execution context, which is on no stack: scripts and jobs of the realm
@@ -128,17 +206,49 @@ def newRealm : Alg := operation n%"TestHost.NewRealm" [] (completion := true) [
   .act 3 .removeContext [var n%"context"],
   .return_ 4 (var n%"context")]
 
-/-- Runs a script in the realm of an execution context that `newRealm` gave. The value is the script's
-completion, or, when the source text is not a script, the List of the errors found in it. -/
-def runScript : Alg := operation n%"TestHost.RunScript" [n%"context", n%"sourceText"] [
+/-- Runs the script at a path in the realm of an execution context that `newRealm` gave. The value is the
+script's completion, or, when the source text is not a script, the List of the errors found in it. -/
+def runScript : Alg := operation n%"TestHost.RunScript" [n%"context", n%"sourceText", n%"path"] [
   .act 1 .pushContext [var n%"context"],
-  .let_ 2 n%"script" (.call n%"ParseScript" [var n%"sourceText", realm, undef]),
-  .if_ 3 (.isA (var n%"script") (.kind .list)) [
-    .act 0x0301 .removeContext [var n%"context"],
-    .return_ 0x0302 (var n%"script")] [],
-  .let_ 4 n%"result" (.call n%"Completion" [.call n%"ScriptEvaluation" [var n%"script"]]),
-  .act 5 .removeContext [var n%"context"],
-  .return_ 6 (var n%"result")]
+  .set 2 (.field (.field realm n%"HostDefined") n%"Base") (var n%"path"),
+  .let_ 3 n%"script" (.call n%"ParseScript" [var n%"sourceText", realm, var n%"path"]),
+  .if_ 4 (.isA (var n%"script") (.kind .list)) [
+    .act 0x0401 .removeContext [var n%"context"],
+    .return_ 0x0402 (var n%"script")] [],
+  .let_ 5 n%"result" (.call n%"Completion" [.call n%"ScriptEvaluation" [var n%"script"]]),
+  .act 6 .removeContext [var n%"context"],
+  .return_ 7 (var n%"result")]
+
+/-- Parses the module at a path, for the realm of an execution context, and loads what it imports. The value
+is a Record with the module and the promise of its LoadRequestedModules, or, when the source text is not a
+module, the List of the errors found in it. -/
+def loadMain : Alg := operation n%"TestHost.LoadMain" [n%"context", n%"sourceText", n%"path"] [
+  .act 1 .pushContext [var n%"context"],
+  .set 2 (.field (.field realm n%"HostDefined") n%"Base") (var n%"path"),
+  .let_ 3 n%"module" (.call n%"ParseModule" [var n%"sourceText", realm, var n%"path"]),
+  .if_ 4 (.isA (var n%"module") (.kind .list)) [
+    .act 0x0401 .removeContext [var n%"context"],
+    .return_ 0x0402 (var n%"module")] [],
+  -- a module that imports itself gets this one
+  .act 5 .append [loaded (var n%"path") undef (var n%"module"),
+    .field (.field realm n%"HostDefined") n%"Modules"],
+  .let_ 6 n%"promise" (.method (var n%"module") n%"LoadRequestedModules" []),
+  .act 7 .removeContext [var n%"context"],
+  .return_ 8 (.record n%"Record" [n%"Module", n%"Promise"] [var n%"module", var n%"promise"])]
+
+/-- Links a loaded module; the value is the completion. -/
+def linkMain : Alg := operation n%"TestHost.LinkMain" [n%"context", n%"module"] [
+  .act 1 .pushContext [var n%"context"],
+  .let_ 2 n%"result" (.call n%"Completion" [.method (var n%"module") n%"Link" []]),
+  .act 3 .removeContext [var n%"context"],
+  .return_ 4 (var n%"result")]
+
+/-- Evaluates a linked module; the value is the promise of its evaluation. -/
+def evaluateMain : Alg := operation n%"TestHost.EvaluateMain" [n%"context", n%"module"] [
+  .act 1 .pushContext [var n%"context"],
+  .let_ 2 n%"promise" (.method (var n%"module") n%"Evaluate" []),
+  .act 3 .removeContext [var n%"context"],
+  .return_ 4 (var n%"promise")]
 
 /-- Runs the jobs in the order they were enqueued, until there are none (§9.5): "At some future point in
 time, when there is no running context in the agent for which the job is scheduled and that agent's
@@ -161,9 +271,13 @@ def runJobs : Alg := operation n%"TestHost.RunJobs" [] [
 
 /-- The test host as a program: to be linked with an edition of ECMA-262. -/
 def program : Program where
-  algs := .ofEntries ([print, createRealm, detachArrayBuffer, evalScript, gc, newRealm, runScript, runJobs,
+  algs := .ofEntries ([print, createRealm, detachArrayBuffer, evalScript, gc, readFile, loadModule, newRealm,
+    runScript, loadMain, linkMain, evaluateMain, runJobs,
     atomic n%"HostPrint" [n%"text"], atomic n%"HostHasJob" [], atomic n%"HostTakeJob" [],
-    atomic n%"HostReportError" [n%"error"], atomic n%"HostCollectGarbage" []].map fun a => (a.id, a))
-  fills := [defineGlobalProperties, requiresGlobalObject, requiresGlobalThis]
+    atomic n%"HostReportError" [n%"error"], atomic n%"HostCollectGarbage" [],
+    atomic n%"HostResolveSpecifier" [n%"base", n%"specifier"], atomic n%"HostStartRead" [n%"path"],
+    atomic n%"HostFinishRead" [n%"read"]].map fun a => (a.id, a))
+  fills := [defineGlobalProperties, requiresGlobalObject, requiresGlobalThis, loadImportedModule,
+    supportedImportAttributes]
 
 end Host.Test
