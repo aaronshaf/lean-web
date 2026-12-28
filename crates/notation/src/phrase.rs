@@ -299,7 +299,8 @@ type Filled<'t> = BTreeMap<String, (usize, &'t Term)>;
 pub type Choices = Vec<(usize, String)>;
 
 /// The sections that are not a category of phrases.
-const SECTIONS: &[&str] = &["typenames", "claims", "host", "parents", "remarks", "asides", "created"];
+const SECTIONS: &[&str] =
+    &["typenames", "claims", "host", "unnamed", "parents", "remarks", "asides", "created"];
 
 impl Phrasebook {
     /// Read a phrasebook.
@@ -311,6 +312,9 @@ impl Phrasebook {
         let mut remarks = Vec::new();
         let mut asides = Vec::new();
         let mut slots = Vec::new();
+        let mut unnamed = Vec::new();
+        // The operations that a phrase calls although its words do not name them, with its line.
+        let mut calls = Vec::new();
         let mut category = String::new();
         let mut pattern: Option<Term> = None;
         let mut problems: Vec<String> = Vec::new();
@@ -353,6 +357,11 @@ impl Phrasebook {
             if category == "host" {
                 let (clause, header) = line.split_once(": ").with_context(at)?;
                 host.push((clause.to_string(), header.to_string()));
+                continue;
+            }
+            if category == "unnamed" {
+                let (operation, _reason) = line.split_once(": ").with_context(at)?;
+                unnamed.push(operation.to_string());
                 continue;
             }
             if category == "created" {
@@ -400,6 +409,10 @@ impl Phrasebook {
                     }
                     _ => (template, None),
                 };
+                let mut called = Vec::new();
+                operations(&pattern, &mut called);
+                called.retain(|operation| !template.contains(operation.as_str()));
+                calls.extend(called.into_iter().map(|operation| (operation, i + 1)));
                 match phrase(&category, &pattern, template, label, i + 1).with_context(at) {
                     Ok(phrase) => phrases.push(phrase),
                     Err(e) => problems.push(format!("{e:#}")),
@@ -408,6 +421,13 @@ impl Phrasebook {
             }
             ensure!(!category.is_empty(), "a pattern before any category, {}", at());
             pattern = Some(read_pattern(&category, line).with_context(at)?);
+        }
+        for (operation, line) in calls {
+            let of_host =
+                |(_, header): &(String, String)| header.contains(&format!(" operation {operation}("));
+            if !unnamed.contains(&operation) && !host.iter().any(of_host) {
+                problems.push(format!("phrasebook line {line}: the words do not name {operation}"));
+            }
         }
         ensure!(problems.is_empty(), "{}", problems.join("\n"));
         Ok(Phrasebook { phrases, claims, host, parents, remarks, asides, slots })
@@ -499,10 +519,18 @@ pub fn unify<'t>(pattern: &Term, term: &'t Term, index: usize) -> Option<Filled<
     fits(pattern, term, index, &mut filled).then_some(filled)
 }
 
+/// Whether a term can stand twice in the meaning of a phrase although the text has it once. Evaluated
+/// twice, a call can give two different Records, or take twice as long at every level of a recursion.
+fn can_repeat(term: &Term) -> bool {
+    const NOT: &[&str] =
+        &["call", "method", "apply", "sdo", "expand", "try", "bang", "record", "closure", "jobclosure"];
+    !NOT.iter().any(|head| term.is(head)) && term.parts().iter().all(can_repeat)
+}
+
 fn fits<'t>(pattern: &Term, term: &'t Term, index: usize, filled: &mut Filled<'t>) -> bool {
     match (pattern, term) {
         (Term::Meta(name), _) => match filled.get(name) {
-            Some((_, known)) => *known == term,
+            Some((_, known)) => *known == term && can_repeat(term),
             None => {
                 filled.insert(name.clone(), (index, term));
                 true
@@ -527,6 +555,16 @@ fn fit_all<'t>(patterns: &[Term], terms: &'t [Term], index: usize, filled: &mut 
         at += term.size();
     }
     true
+}
+
+/// The operations of the standard that a meaning calls.
+fn operations(term: &Term, out: &mut Vec<String>) {
+    if let Term::Node("call" | "sdo" | "expand", parts) = term
+        && let Term::Word(name) = &parts[0]
+    {
+        out.push(name.clone());
+    }
+    term.parts().iter().for_each(|part| operations(part, out));
 }
 
 /// The items of a list with their numbers.
@@ -1006,4 +1044,64 @@ fn read_hole(text: &str, sorts: &BTreeMap<String, Sort>) -> Result<(Part, usize)
         _ => Part::Hole(name, category, capital),
     };
     Ok((part, len))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BOOK: &str = "\
+[atom]
+@var($x)
+  _$x_
+
+[single]
+$f of $n
+  the $f of $n
+
+[test]
+$x is not $y
+  $x is not $y
+some a in $xs satisfies (some b in $xs satisfies (a is not b))
+  $xs has two different entries {two}
+";
+
+    /// spec 010 FR2: evaluated twice, an operation gives two different Records, and the entries of both
+    /// are never the same. A meaning that would do so with the one call of the text has no words.
+    #[test]
+    fn a_call_is_not_repeated() {
+        let two = "some a in $xs satisfies (some b in $xs satisfies (a is not b))";
+        let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
+        let printed = |xs: &str| {
+            let term = parse::cond(&two.replace("$xs", xs)).expect("a condition");
+            book.print(&term, "test", &vec![])
+        };
+        assert_eq!(printed("xs").expect("a name can stand twice"), "_xs_ has two different entries");
+        assert!(printed("Entries of n").is_err());
+        let once = BOOK.replace(
+            two,
+            &two.replace("$xs", "l")
+                .replacen("some a", "some l in « $xs » satisfies (some a", 1)
+                .replacen("))", ")))", 1),
+        );
+        let book = Phrasebook::parse(&once).expect("the phrasebook reads");
+        let term = "some l in « Entries of n » satisfies (some a in l satisfies (some b in l satisfies (a is not b)))";
+        let term = parse::cond(term).expect("a condition");
+        let words = book.print(&term, "test", &vec![]).expect("it is evaluated once");
+        assert_eq!(words, "the Entries of _n_ has two different entries");
+    }
+
+    /// spec 010 FR2, FR3: where the words name no operation, the meaning calls none, unless the phrasebook
+    /// says why it does.
+    #[test]
+    fn a_call_is_named() {
+        let phrase = "[step]\nperform Define($x)\n  create the property $x\n";
+        let of = |more: &str| Phrasebook::parse(&format!("{more}{phrase}")).map(|_| ());
+        let error = of("").expect_err("the words do not name it").to_string();
+        assert_eq!(error, "phrasebook line 3: the words do not name Define");
+        assert!(of("[unnamed]\nDefine: “create the property”\n").is_ok());
+        assert!(of("[host]\nsec-a: host operation Define(x: String): ~unused~\n").is_ok());
+        let named = phrase.replace("create the property $x", "perform Define($x)");
+        assert!(Phrasebook::parse(&named).is_ok());
+    }
 }

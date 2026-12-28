@@ -796,7 +796,7 @@ clause sec-imports-static-semantics-early-errors
     error if #hasDuplicates(BoundNames of |ImportDeclaration|)
 
   errors WithClause : `with` `{` WithEntries `,`? `}`
-    error if some a in WithClauseToAttributes of this |WithClause| satisfies (some b in WithClauseToAttributes of this |WithClause| satisfies (a is not b and a.[[Key]] is b.[[Key]]))
+    error if some entries in « WithClauseToAttributes of this |WithClause| » satisfies (some a in entries satisfies (some b in entries satisfies (a is not b and a.[[Key]] is b.[[Key]])))
 
 clause sec-static-semantics-importentries
 

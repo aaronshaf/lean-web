@@ -627,7 +627,7 @@ clause sec-modulenamespacecreate
     set M.[[Module]] = module
     let sortedExports = #sortedStrings(exports)
     set M.[[Exports]] = sortedExports
-    perform ! DefinePropertyOrThrow(M, %Symbol.toStringTag%, Property Descriptor { [[Value]]: "Module", [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    #createDataProperty(%Symbol.toStringTag%, M, Property Descriptor { [[Value]]: "Module", [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
     set module.[[Namespace]] = M
     return M
 

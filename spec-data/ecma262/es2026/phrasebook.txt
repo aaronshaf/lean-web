@@ -51,6 +51,13 @@ sec-debugger-statement-runtime-semantics-evaluation: implementation operation De
 sec-weakref-host-hooks: host operation HostReportCleanupError(error: throw): ~unused~
 sec-sortindexedproperties: implementation operation SortItems(items: List of language value, SortCompare: Abstract Closure): normal(~unused~) | throw
 
+[unnamed]
+# Operations that a meaning calls although the words do not name them, and what the words say instead.
+SameValue: “meets this criterion”, which the step before states with it (§24.2.1.2)
+IsStrict: “is strict mode code”
+BoundNames: “has one bound name”
+CreateForInIterator: “an iterator object whose `next` method iterates over …”, made by the function under it
+
 [parents]
 Declarative Environment Record: Environment Record
 Object Environment Record: Environment Record
@@ -1014,7 +1021,7 @@ some $r in $xs satisfies ($c)
 not (some $r in $xs satisfies ($c))
   $xs does not contain an ImportAttribute Record _$r_ such that $c {contains-import-attribute}
   $xs does not contain a ModuleRequest Record _$r_ such that $c {contains-module-request}
-some a in $xs satisfies (some b in $xs satisfies (a is not b and $c))
+some entries in « $xs » satisfies (some a in entries satisfies (some b in entries satisfies (a is not b and $c)))
   $xs has two different entries _a_ and _b_ such that $c {two-entries}
 some n in $xs satisfies (#isInstanceOf(n, symbol |StringLiteral|))
   $xs contains any |StringLiteral|s {string-literals}
@@ -1339,7 +1346,8 @@ perform HostReportCleanupError(cleanupResult)
   set $o's essential internal methods to the definitions specified in <emu-xref href="#sec-module-namespace-exotic-objects"></emu-xref>
 #setMethodsOf($o, ~Proxy exotic object~)
   set $o's essential internal methods, except for [[Call]] and [[Construct]], to the definitions specified in <emu-xref href="#sec-proxy-object-internal-methods-and-internal-slots"></emu-xref>
-perform ! DefinePropertyOrThrow($m, %Symbol.toStringTag%, Property Descriptor { [[Value]]: "Module", [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+# An object that is not extensible refuses it when it is asked, so this creates the property itself.
+#createDataProperty(%Symbol.toStringTag%, $m, Property Descriptor { [[Value]]: "Module", [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
   create own properties of $m corresponding to the definitions in <emu-xref href="#sec-module-namespace-objects"></emu-xref> {namespace}
 #setOrdinaryMethods($o)
   set $o's essential internal methods to the default ordinary object definitions specified in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>

@@ -41,7 +41,7 @@ sec-getmodulenamespace 1 p1 3=concrete
 sec-importedlocalnames 1 1 2=new
 sec-importedlocalnames 1 2 0=import-entry
 sec-imports-static-semantics-early-errors 1 e1 1=contains 4=the
-sec-imports-static-semantics-early-errors 2 e1 1=two-entries 5=bare
+sec-imports-static-semantics-early-errors 2 e1 1=two-entries 7=bare
 sec-innermoduleevaluation 1 11 0=module-request
 sec-innermoduleevaluation 1 13.1 2=user-code
 sec-innermoduleevaluation 1 14 1=occurs-once
