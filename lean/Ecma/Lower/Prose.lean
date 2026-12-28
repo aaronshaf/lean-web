@@ -77,23 +77,24 @@ def hasPrivateNameConflict : Alg :=
   let kindOf (x : Name) : Expr := .call accessorKind.id [var x]
   question n%"#hasPrivateNameConflict" n%"sec-class-definitions-static-semantics-early-errors" [n%"list"] [
     .let_ 1 n%"names" (namesOf n%"list"),
-    .let_ 2 n%"elements" (items n%"ClassElement" n%"list"),
-    .forEach 3 n%"a" (var n%"elements") [
-      .forEach 0x0301 n%"name" (namesOf n%"a") [
-        .if_ 0x030101 (.compare .gt (.prim .occurrences [var n%"names", var n%"name"]) (int 2))
-          [.return_ 0x03010101 yes] [],
-        .forEach 0x030102 n%"b" (var n%"elements") [
-          .if_ 0x03010201
+    .if_ 2 (.not (.pred .hasDuplicates [var n%"names"])) [.return_ 0x0201 no] [],
+    .let_ 3 n%"elements" (items n%"ClassElement" n%"list"),
+    .forEach 4 n%"a" (var n%"elements") [
+      .forEach 0x0401 n%"name" (namesOf n%"a") [
+        .if_ 0x040101 (.compare .gt (.prim .occurrences [var n%"names", var n%"name"]) (int 2))
+          [.return_ 0x04010101 yes] [],
+        .forEach 0x040102 n%"b" (var n%"elements") [
+          .if_ 0x04010201
             (.and [.not (.pred .sameNode [var n%"a", var n%"b"]), .contains (namesOf n%"b") (var n%"name")]) [
-              .if_ 0x0301020101
+              .if_ 0x0401020101
                 (.not (.is (.sdo n%"IsStatic" (var n%"a") []) (.sdo n%"IsStatic" (var n%"b") [])))
-                [.return_ 0x030102010101 yes] [],
-              .if_ 0x0301020102
+                [.return_ 0x040102010101 yes] [],
+              .if_ 0x0401020102
                 (.not (.or [
                   .and [.is (kindOf n%"a") (.lit (.enum n%"getter")), .is (kindOf n%"b") (.lit (.enum n%"setter"))],
                   .and [.is (kindOf n%"a") (.lit (.enum n%"setter")), .is (kindOf n%"b") (.lit (.enum n%"getter"))]]))
-                [.return_ 0x030102010201 yes] []] []]]],
-    .return_ 4 no]
+                [.return_ 0x040102010201 yes] []] []]]],
+    .return_ 5 no]
 
 /-- "replacing the |FunctionDeclaration| _f_ with a |VariableStatement| that has _F_ as a |BindingIdentifier| would
 not produce any Early Errors" (Annex B.3.2.1 to B.3.2.3). `var F` would be an error where something around _f_, up
