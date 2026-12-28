@@ -13,6 +13,9 @@
 //!   becomes
 //!     assert result is ~empty~ or result is a normal(~unused~)
 //! ```
+//!
+//! A correction can also add items to a clause, with `adds` and the items under it, where the text
+//! has no rule for something that it says there is one for.
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -23,18 +26,28 @@ use crate::file::{self, Item};
 use crate::grammar;
 use crate::term::Line;
 
-/// A step that is generated differently from how the standard writes it.
+/// Something that is generated differently from how the standard writes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Correction {
     /// The name of its page, `docs/spec-issues/<name>.md`.
     pub name: String,
     clause: String,
-    /// The name of the algorithm, or the first production of the rule.
-    item: String,
-    /// The place of the step: `[3, 1]` is step 3.a.
-    path: Vec<usize>,
-    written: Line,
-    becomes: Line,
+    change: Change,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Change {
+    /// Another step in the place of one.
+    Step {
+        /// The name of the algorithm, or the first production of the rule.
+        item: String,
+        /// The place of the step: `[3, 1]` is step 3.a.
+        path: Vec<usize>,
+        written: Line,
+        becomes: Line,
+    },
+    /// Items that the clause does not have.
+    Adds(Vec<Item>),
 }
 
 /// Read the corrections of an edition.
@@ -59,7 +72,16 @@ fn one(lines: &[&str]) -> Result<Correction> {
         let line = lines.get(i).and_then(|line| line.strip_prefix(start));
         line.with_context(|| format!("line {} does not start with `{start}`", i + 1))
     };
-    let (clause, item) = field(1, "  in ")?.split_once(' ').context("a clause without an item")?;
+    let place = field(1, "  in ")?;
+    if field(2, "  adds").is_ok() {
+        let lines: Vec<&str> = lines[3..].iter().map(|line| line.get(2..).unwrap_or("")).collect();
+        let text = format!("clause {place}\n{}\n", lines.join("\n"));
+        let clauses = file::parse(&text)?;
+        let items = clauses.into_iter().next().context("no items")?.items;
+        ensure!(!items.is_empty(), "nothing is added");
+        return Ok(Correction { name, clause: place.to_string(), change: Change::Adds(items) });
+    }
+    let (clause, item) = place.split_once(' ').context("a clause without an item")?;
     let path = field(2, "  step ")?.split('.').map(str::parse).collect::<Result<_, _>>()?;
     let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
     let step = |lines: &[&str]| -> Result<Line> {
@@ -68,14 +90,13 @@ fn one(lines: &[&str]) -> Result<Correction> {
             other => bail!("one step expected, there are {}", other.len()),
         }
     };
-    Ok(Correction {
-        name,
-        clause: clause.to_string(),
+    let change = Change::Step {
         item: item.to_string(),
         path,
         written: step(&lines[3..becomes])?,
         becomes: step(&lines[becomes + 1..])?,
-    })
+    };
+    Ok(Correction { name, clause: clause.to_string(), change })
 }
 
 /// The transcription with the corrected steps in it.
@@ -90,28 +111,34 @@ impl Correction {
     fn apply(&self, parts: &mut [Transcribed]) -> Result<()> {
         let clause = parts.iter_mut().flat_map(|part| &mut part.clauses).find(|c| c.id == self.clause);
         let clause = clause.with_context(|| format!("no clause {}", self.clause))?;
-        let mut found = clause.items.iter_mut().filter_map(|item| match item {
-            Item::Algorithm(header, steps) if header.name == self.item => Some(steps),
+        let (item, path, written, becomes) = match &self.change {
+            Change::Step { item, path, written, becomes } => (item, path, written, becomes),
+            Change::Adds(items) => {
+                clause.items.extend(items.iter().cloned());
+                return Ok(());
+            }
+        };
+        let mut found = clause.items.iter_mut().filter_map(|known| match known {
+            Item::Algorithm(header, steps) if header.name == *item => Some(steps),
             Item::Rule(productions, steps)
-                if productions.iter().flat_map(grammar::show_lines).next().as_ref() == Some(&self.item) =>
+                if productions.iter().flat_map(grammar::show_lines).next().as_ref() == Some(item) =>
             {
                 Some(steps)
             }
             _ => None,
         });
-        let mut steps = found.next().with_context(|| format!("no item `{}`", self.item))?;
-        ensure!(found.next().is_none(), "several items `{}`", self.item);
-        let (last, above) = self.path.split_last().context("no step")?;
+        let mut steps = found.next().with_context(|| format!("no item `{item}`"))?;
+        ensure!(found.next().is_none(), "several items `{item}`");
+        let (last, above) = path.split_last().context("no step")?;
         for at in above {
-            steps = &mut steps.get_mut(at - 1).with_context(|| format!("no step {:?}", self.path))?.body;
+            steps = &mut steps.get_mut(at - 1).with_context(|| format!("no step {path:?}"))?.body;
         }
-        let step = steps.get_mut(last - 1).with_context(|| format!("no step {:?}", self.path))?;
-        let same = step.step == self.written.step
-            && (self.written.body.is_empty() || step.body == self.written.body);
-        ensure!(same, "the standard has something else at step {:?}: {:?}", self.path, step.step);
-        step.step = self.becomes.step.clone();
-        if !self.becomes.body.is_empty() {
-            step.body = self.becomes.body.clone();
+        let step = steps.get_mut(last - 1).with_context(|| format!("no step {path:?}"))?;
+        let same = step.step == written.step && (written.body.is_empty() || step.body == written.body);
+        ensure!(same, "the standard has something else at step {path:?}: {:?}", step.step);
+        step.step = becomes.step.clone();
+        if !becomes.body.is_empty() {
+            step.body = becomes.body.clone();
         }
         Ok(())
     }

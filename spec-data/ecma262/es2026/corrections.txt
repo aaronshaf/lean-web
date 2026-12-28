@@ -7,3 +7,11 @@ correction async-block-start-awaits
     assert result is a normal(~unused~)
   becomes
     assert result is ~empty~ or result is a normal(~unused~)
+
+correction duplicate-parameters-with-rest
+  in sec-parameter-lists-static-semantics-early-errors
+  adds
+    errors FormalParameters : FunctionRestParameter
+    errors FormalParameters : FormalParameterList `,`
+    errors FormalParameters : FormalParameterList `,` FunctionRestParameter
+      error if IsSimpleParameterList of this |FormalParameters| is false and #hasDuplicates(BoundNames of this |FormalParameters|)

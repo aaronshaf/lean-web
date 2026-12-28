@@ -18,3 +18,12 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **All three engines** run such functions to their end.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262: of the 8,458 runs of the async tests in `language/`, 1,356 stop at the assertion without the correction and pass with it.
+
+### A duplicate parameter is refused in every list that is not simple (ES2026 §15.1.1)
+
+- **The reference**: the rule “It is a Syntax Error if IsSimpleParameterList of |FormalParameterList| is *false* and the BoundNames of |FormalParameterList| contains any duplicate elements” is given for `FormalParameters : FormalParameterList` only. Read as written, `function f(a, ...a) {}` and `function f(a = 0, a,) {}` are allowed outside strict mode code.
+- **Here** ([duplicate-parameters-with-rest](docs/spec-issues/duplicate-parameters-with-rest.md)): they are a *SyntaxError*. The three alternatives with a rest parameter or a trailing comma have the same rule.
+- **Why**: the rule and the note beside it disagree. The note says that duplicates are “only allowed for functions which have simple parameter lists”.
+- **All three engines** refuse them with a *SyntaxError*.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262: 40 runs of the tests with “duplicates” in their names, all outside strict mode, that fail without the correction and pass with it. Four of them are in the slices of a landing.

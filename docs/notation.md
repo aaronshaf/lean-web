@@ -31,7 +31,7 @@ Everything about an edition is in `spec-data/ecma262/<edition>/`:
 | `contents.txt` | The parts of the standard in its order, each with its number: properties are defined in this order. |
 | `phrasebook.txt` | The words of every construct. |
 | `missing.txt` | The clauses with something that is not transcribed yet, and how much. `gen --check` compares it with the transcription. |
-| `corrections.txt` | The steps that the generated Lean has differently, because the standard contradicts itself there. |
+| `corrections.txt` | What the generated Lean has differently, because the standard contradicts itself there. |
 | `LICENSE.md` | The standard's copyright notice and license. |
 
 `cargo xtask gen` writes `lean/Ecma/Gen/<Edition>/` from the `.notation` files. `cargo xtask gen --check` prints them into the layouts and compares the result with the published `spec.html`, with the files that it imports in their place. `cargo xtask gen --coverage` lists the clauses that are not transcribed, or not whole.
@@ -67,7 +67,7 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 
 A parameter is `x: T`, `optional x: T` or `rest x: T`. A header can end in `skipping return checks` (§5.2.4.1).
 
-**Corrections.** A transcription says what the standard says, also where that can not be run. `corrections.txt` lists the steps that are generated differently: the clause, the algorithm, the step as it is written, and the one that takes its place. The name of a correction is that of the page in [spec-issues](spec-issues/README.md) that explains it (spec 010 FR7).
+**Corrections.** A transcription says what the standard says, also where that can not be run. `corrections.txt` lists the steps that are generated differently: the clause, the algorithm, the step as it is written, and the one that takes its place. With `adds`, a correction adds items to a clause instead, such as an early error rule that is missing. The name of a correction is that of the page in [spec-issues](spec-issues/README.md) that explains it (spec 010 FR7).
 
 **`untranscribed`** in the place of steps, or of an early error, says that the standard defines something here that is not in the notation yet. Its text stays in the layout, `--coverage` counts it, and the generated Lean carries the mark, so that a run which needs it stops as unsupported instead of doing something wrong (spec 004 FR17).
 

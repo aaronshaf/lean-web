@@ -19,8 +19,8 @@ function g(...[a, a]) {}
 function h(a = 0, a,) {}
 ```
 
-**What the transcription does.** The transcription has the one rule, and the semantics accepts the three programs outside strict mode code.
+**What the transcription does.** The transcription has the one rule. Run as written, it accepts the three programs outside strict mode code. The generated Lean has the same rule for the other alternatives too, on the whole list (`corrections.txt`, `duplicate-parameters-with-rest`), which [DIFFERENCES.md](../../DIFFERENCES.md) lists.
 
-**What engines do.** Node 26.15.1 (V8 14.6) refuses all three with a *SyntaxError*. test262 asks for the same in `language/statements/function/params-duplicates-rest.js`, `rest-params-duplicates.js`, `rest-params-dstr-duplicates.js` and `dflt-params-duplicates-trailing-comma.js`, and has tests of the same names for async functions, function expressions and generators. Those we have run, for functions and async functions, fail outside strict mode.
+**What engines do.** All three engines refuse the three programs with a *SyntaxError*: Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run. test262 asks for the same in `language/statements/function/params-duplicates-rest.js`, `rest-params-duplicates.js`, `rest-params-dstr-duplicates.js` and `dflt-params-duplicates-trailing-comma.js`, and has tests of the same names for async functions, function expressions and generators. With the added rule they all pass; without it, 40 of their runs fail, all outside strict mode.
 
-**Known elsewhere.** [tc39/ecma262#4068](https://github.com/tc39/ecma262/issues/4068) reports it, and [#4069](https://github.com/tc39/ecma262/pull/4069), which its author calls a normative change, proposes a rule for all the forms. Both are open.
+**Known elsewhere.** Reported upstream: [tc39/ecma262#4068](https://github.com/tc39/ecma262/issues/4068), with the pull request [#4069](https://github.com/tc39/ecma262/pull/4069), “Normative: Fix duplicate parameters check with rest”. Both are open, and the draft of Dec 23 2026 has the one rule.
