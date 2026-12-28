@@ -1,5 +1,6 @@
 import EcmaEngine.Binary64.Digits
 import EcmaEngine.Binary64.Laws
+import EcmaEngine.Binary64.Power
 import EcmaEngine.Profile
 import EcmaEngine.Store
 
@@ -64,7 +65,7 @@ open Ecma
   setSuspended := Store.setSuspended
   limits := p.limits
   annexB := p.annexB
-  approximatePower := fun _ _ => .nan
+  approximatePower := Binary64.power
 
 /-! ## The laws -/
 

@@ -249,7 +249,9 @@ def ofBitString32 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Va
 
 def approximatePower (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.math a, .math b] => pure (.num (M.approximatePower (M.numOf a) (M.numOf b))) σ
+  | [.math a, .math b] => match M.approximatePower (M.numOf a) (M.numOf b) with
+    | some x => pure (.num x) σ
+    | none => .fail (.unsupported n%"Number::exponentiate") σ
   | _ => badArgs σ
 
 /-! ### Digits (§6.1.6.1.20) -/

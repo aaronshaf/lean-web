@@ -174,7 +174,8 @@ structure Ops extends Sorts where
   FR9). -/
   annexB : Bool
   /-- "an implementation-approximated Number value representing the result of raising _x_ to the _y_
-  power", for a finite _x_ that is not 0 and a finite _y_ that is not 0 (§6.1.6.1.3). -/
-  approximatePower : Number → Number → Number
+  power", for a finite _x_ that is not 0 and a finite _y_ that is not 0 (§6.1.6.1.3); `none` where the
+  model does not know what the implementation answers. -/
+  approximatePower : Number → Number → Option Number
 
 end Ecma
