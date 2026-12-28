@@ -166,7 +166,7 @@ def Profile.exact : Profile
   - *Gamut mapping*: clipping and the three algorithms of CSS Color 4 (§14.2: binary search with local MINDE, EdgeSeeker, ray trace), the profile saying which one its browser uses, and where.
   - The conversion to the output device's color space, and tone mapping of what is brighter than it shows, MUST be the profile's. Theorems MUST state that each pair of conversions undoes the other, on exact values or within the bounds.
 - **FR6 — Resampling.** Drawing an image scaled or transformed MUST be exact for the profile's filter: nearest, bilinear, bicubic (each kernel by its two parameters), Lanczos and other windowed kernels, and mipmaps with how each level is made. The profile MUST pin which filter `imageSmoothingEnabled` and `imageSmoothingQuality` select, `resizeQuality` of `createImageBitmap`, and `image-rendering`'s `auto`, `smooth`, `high-quality`, `crisp-edges` and `pixelated` (nearest to the closest integer multiple, then smooth); the sampling position, what is read outside the image or outside the source rectangle, whether colors are premultiplied and linear while they are filtered, and the snapping of positions. `drawImage`'s clipping of the source rectangle, its negative sizes and its zero sizes, `object-fit`, `object-position`, `preserveAspectRatio`, orientation (spec 066 FR7) and perspective MUST place each sample as their standards say.
-- **FR7 — Conformance.** The formulas MUST reproduce every worked example and every sample table of the standards, and the values of the standards' sample code. `cargo xtask differential <browser> --raster` MUST compare generated drawings with each browser's software rendering under its profile. These WPT directories run through spec 023 FR6 and spec 022 FR9, and their results count for the requirements named:
+- **FR7 — Conformance.** The formulas MUST reproduce every worked example and every sample table of the standards, and the values of the standards' sample code. `cargo xtask differential <browser> --raster` MUST compare generated drawings with each browser's software rendering under its profile. These WPT directories run through spec 023 FR18 and spec 022 FR22, and their results count for the requirements named:
 
   | Directory | For |
   |---|---|
@@ -215,19 +215,19 @@ def Profile.exact : Profile
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO path_building_cases`; `TODO path_data_cases`; `TODO arcs_cases`; `TODO path_length_cases` | unit |
-| FR2 | `theorem Raster.coverage_between_0_and_1`, `theorem Raster.exact_coverage_is_area`, `theorem Raster.coverage_adds`; for paths with curves `theorem Raster.curved_coverage_between_0_and_1`, `theorem Raster.curved_coverage_is_area`, `theorem Raster.coverage_bounds_close`, `theorem Raster.curved_coverage_adds`; `coverage_cases`, `fill_rule_cases`, `curve_cases`; for Skia `small_shapes`, `rectangles`, `curves`, `clipped_shapes`, `wide_shapes`, `wide_clips`, `aliased_shapes`, `large_bitmaps_are_tiled` and `xtask differential raster/chromium`; `TODO points_in_paths` | proof, unit, differential |
+| FR1 | `TODO path_building_cases`; `TODO path_data_cases`; `TODO arcs_cases`; `TODO path_length_cases`; for Skia `whole_shapes`, `arcs_and_conics`, `Raster.Skia.Test.matrices`; for a canvas in Chromium `arcs`, `arcs_that_are_points`, `ellipses`, `arcs_between_lines`, `round_rectangles` and `xtask differential raster/chromium` | unit, differential |
+| FR2 | `theorem Raster.coverage_between_0_and_1`, `theorem Raster.exact_coverage_is_area`, `theorem Raster.coverage_adds`; for paths with curves `theorem Raster.curved_coverage_between_0_and_1`, `theorem Raster.curved_coverage_is_area`, `theorem Raster.coverage_bounds_close`, `theorem Raster.curved_coverage_adds`; `coverage_cases`, `fill_rule_cases`, `curve_cases`; for Skia `small_shapes`, `Raster.Skia.Test.rectangles`, `Raster.Skia.Test.curves`, `clipped_shapes`, `wide_shapes`, `wide_clips`, `aliased_shapes`, `rejected_shapes`, `turned_shapes`, `large_bitmaps_are_tiled` and `xtask differential raster/chromium`; `TODO points_in_paths` | proof, unit, differential |
 | FR3 | `TODO theorem Raster.source_over_associative`; `TODO theorem Raster.composite_in_range`; `TODO theorem Raster.group_flattens`; `TODO blend_modes_examples`; `TODO composites_match_profile` | proof, unit, differential |
 | FR4 | `TODO filter_examples`; `TODO turbulence_reference_code`; `TODO theorem Raster.blur_bounds_close`; `TODO filters_match_profile`; `TODO suite wpt/css/filter-effects` | unit, proof, differential, conformance |
 | FR5 | `TODO color_conversion_examples`; `TODO theorem Raster.conversions_undo`; `TODO gamut_mapping_examples`; `TODO suite wpt/css/css-color` | unit, proof, conformance |
 | FR6 | `TODO resampling_kernels_cases`; `TODO resampling_matches_profile` | unit, differential |
-| FR7 | `xtask differential raster/chromium` (fills so far) | differential |
+| FR7 | `xtask differential raster/chromium` (so far fills of paths, arcs and whole shapes, under matrices) | differential |
 | FR8 | `TODO gradient_cases`; `TODO pattern_cases`; `TODO paints_match_profile` | unit, differential |
 | FR9 | `TODO stroke_outlines_cases`; `TODO dash_positions_cases`; `TODO theorem Raster.stroke_of_a_line`; `TODO strokes_match_profile` | unit, proof, differential |
 | FR10 | `TODO clip_and_mask_cases`; `TODO suite wpt/css/css-masking` | unit, conformance |
 | FR11 | `TODO drawing_model_order`; `TODO pixels_read_back_match_profile` | unit, differential |
-| FR12 | `TODO every_profile_entry_names_its_source` | unit |
-| FR13 | `TODO not_finite_and_degenerate_cases`; `TODO enormous_paths_stop_at_a_limit` | unit |
+| FR12 | `TODO every_profile_entry_names_its_source`; for Chromium `Raster.Libm.Test.known_values`, `not_always_the_nearest`, `convexity_is_remembered`, `slow_paths_are_counted` | unit |
+| FR13 | `TODO not_finite_and_degenerate_cases`; `TODO enormous_paths_stop_at_a_limit`; for Chromium `calls_that_do_nothing`, `matrices_without_inverse`, `far_last_moves`, `roundings`, `wide_clips` | unit |
 | FR14 | `TODO icc_transform_cases`; `TODO suite raster/skcms-profiles`; `TODO malformed_profiles_match_profile` | unit, conformance, differential |
 | FR15 | `review: every reading names its sentence, the engines' behavior and its test` | review |
 
