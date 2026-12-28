@@ -17,11 +17,16 @@ A result of lean-web is only worth what it rests on. This spec lists everything 
 ## Requirements
 
 - **FR1 — The trusted base is this list.** *(review)* A theorem produced by lean-web MUST rest only on:
-  1. Lean's kernel, with the proofs also replayed by `leanchecker` (FR3);
-  2. the transcription of ECMA-262 (spec 010) and of the WHATWG standards (spec 020), each checked to print back to its standard's text (spec 010 FR3) and tested by the suites (spec 004);
-  3. the parts of the environments with no formal standard (Node, spec 021 FR1; implementation-defined choices fixed by a profile, spec 012 FR8), tested against the pinned engines;
-  4. the TypeScript front end's type stripping (spec 040 FR3), which is outside the semantics: a theorem is about the JavaScript the front end produced, and that JavaScript is tested to equal the official TypeScript emit;
-  5. the assumptions the theorem lists as hypotheses (FR4).
+  1. Lean's kernel with its three axioms (FR2), with the proofs also replayed by `leanchecker` (FR3), and the definitions of Lean's own library that a statement uses (`Nat`, `Int`, `Rat`, `BitVec`, `Char`, `String` with `String.utf8EncodeChar`, `ByteArray` and the others), on which a theorem's meaning rests;
+  2. the transcription of ECMA-262 (spec 010) and of the WHATWG standards (spec 020), each checked to print back to its standard's text (spec 010 FR3) and tested by the suites (spec 004); and the sub-projects' transcribed data (Unicode's data files, CLDR and the time zone database, the Khronos Data Format Specification's CC-BY-4.0 sources, the RFCs' tables), each checked the same way, and the WebAssembly specification's source, of which what is checked today is that our reading prints exactly what its official tool prints (11,886 lines), the round trip against the published text being still to come (spec 016 FR1);
+  3. what gives transcribed data its meaning: the notation's semantics and the machine that runs each step (spec 010, spec 011), and the generators that turn transcriptions into Lean (`gen` for ECMA-262 and the WHATWG standards, `wasm-gen`, about 6,600 lines with its tests, for WebAssembly), which the suites test and nothing proves;
+  4. the corrections (spec 010 FR7): where a standard contradicts itself or all engines, the generated Lean differs from the text on purpose, each with its page in `docs/spec-issues/` and its entry in `DIFFERENCES.md` (21 corrections on 11 pages today; the other pages of `docs/spec-issues/` describe problems where the generated Lean follows the text);
+  5. the readings (spec 020 FR1, spec 022 FR1): steps written beside sentences that give no steps, each read by a second agent and tested against the engines or browsers;
+  6. the definitions written by hand from a standard's text, neither transcribed nor readings in item 5's sense (the cryptography of spec 063, the codecs of spec 068, the compression of spec 062, and the functions that WebAssembly's document defines only in prose): they rest on that reading, cited by clause, and on published vectors and comparisons;
+  7. the texts that contributors read and may not copy (the ISO standards of fonts, images and media, and the Khronos specifications of GLSL ES and OpenGL ES, `read-by = "people"` in `external.toml`, spec 003 FR14): what is built from them rests on their reading, cited by clause, and on their conformance suites;
+  8. the parts of the environments with no formal standard (Node, spec 021 FR1; implementation-defined choices fixed by a profile, spec 012 FR8; each engine's and browser's behavior that a profile pins, spec 001 FR13), tested against the pinned engines and browsers;
+  9. what the TypeScript front end hands over (spec 001 FR8): its type stripping (spec 040 FR3) and the resolved module graph, which decides which program a theorem is about; it is outside the semantics, so a theorem is about the JavaScript and the graph the front end produced, which are tested against the official TypeScript emit and resolution;
+  10. the assumptions the theorem lists as hypotheses (FR4).
   No Lean package is trusted: there are none (spec 003 FR4).
   Results of the runner and the checker (not theorems) additionally rest on Lean's compiler and on hardware floating point (FR5).
 - **FR2 — Axioms.** `cargo xtask axioms` MUST print the axioms of every theorem in the repository and MUST fail when any depends on something other than `propext`, `Quot.sound` and `Classical.choice`: no `sorryAx`, no `Lean.ofReduceBool` (that is, no `native_decide`), no `axiom` declared in the repository.
@@ -32,6 +37,9 @@ A result of lean-web is only worth what it rests on. This spec lists everything 
 - **FR7 — Counterexamples are replayed on the reference.** A trace the checker reports MUST be replayed on L0, with the real libraries when L4 models were used (spec 033 FR3), and reported only if the replay breaks the property too (spec 050 FR8).
 - **FR8 — A pass says what it covered.** A model checking pass MUST report its bounds, the actions and arguments it did not try and why, and whether the search finished (spec 041 FR9). A pass over incomplete bounds MUST NOT be presented as a proof.
 - **FR9 — Fidelity bugs are soundness bugs.** *(review)* A difference between the semantics and the reference that changes a property's truth value MUST be handled like a wrong proof: a `Soundness-Fix:` line in the fix's commit, a sweep (spec 002 FR7), and a note in the release that lists the properties checked before that may change.
+- **FR10 — The trusted base, printed.** `cargo xtask trusted-base` MUST print FR1's list as it is in the repository: every transcription and data input with the check that holds it to its source, every reading with its reader, every text read by people with its pin, every profile with what it pins and how that was measured, and every hypothesis with the theorems that take it, every correction with its page, and every constant without a value (`opaque`) that a theorem reaches, since a theorem about one is sound but says nothing about the real function; a release's notes MUST include it (spec 007 FR11).
+- **FR11 — Two toolchains.** *(review)* Every theorem MUST also be checked by the second Lean toolchain of spec 003 FR3 once it is pinned (spec 004 FR9), and a module that one toolchain refuses is red, whatever the other says. Since two toolchains share most of the kernel's code, a proof checker written apart from Lean's kernel SHOULD also replay every module in the cycle, as a tool of the cycle and never as a dependency.
+- **FR12 — Generated code is checked like written code.** Modules that a generator writes (from a transcription, spec 010; from a table, spec 022 FR1; from SpecTec, spec 016) MUST pass the same `axioms`, `replay` and totality checks as hand-written ones, and `gen --check` MUST hold each to its source, so that generation adds no trust beyond FR1's items (the generators being item 3).
 
 ## Verification plan
 
@@ -46,6 +54,9 @@ A result of lean-web is only worth what it rests on. This spec lists everything 
 | FR7 | `TODO xtask counterexample-replay` | integration |
 | FR8 | `TODO checker_reports_coverage` | unit |
 | FR9 | `review` | review |
+| FR10 | `TODO xtask trusted-base` (prints every item of FR1 with its check) | integration |
+| FR11 | `review: the second toolchain checks every theorem once pinned` | review |
+| FR12 | `xtask axioms`, `xtask replay` (generated modules included); `TODO xtask gen --check` | proof, integration |
 
 ## Decision log
 
@@ -56,3 +67,7 @@ A result of lean-web is only worth what it rests on. This spec lists everything 
 ### DEC-2 — Assumptions as hypotheses, not axioms
 
 An `axiom` enters every theorem that touches it, invisibly; a hypothesis appears in the statement of each theorem that uses it. Accepted by vjeux, Dec 28 2026.
+
+### DEC-3 — The trusted base, exhaustive
+
+vjeux, Dec 28 2026, 13:08 Paris: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." The trusted base now names what the whole stack rests on, sub-projects included: transcribed data, readings, the texts that only people read, and what profiles measure; it is printed by a command, checked by two toolchains, and generated code adds nothing to it. Coordinator's decision, Dec 28 2026.
