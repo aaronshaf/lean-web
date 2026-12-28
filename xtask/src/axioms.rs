@@ -113,7 +113,9 @@ fn not_total(modules: &[Module]) -> Vec<Finding> {
     let mut findings = Vec::new();
     for module in modules.iter().filter(|m| TOTAL.contains(&m.library())) {
         for (i, line) in lean::split(&module.text).code.lines().enumerate() {
-            for word in line.split_whitespace().filter(|w| matches!(*w, "partial" | "unsafe")) {
+            // `@[inline]partial def` is one too; `partial'` and `partial_fixpoint` are other words.
+            let words = line.split(|c: char| !c.is_alphanumeric() && !matches!(c, '_' | '\'' | '!' | '?'));
+            for word in words.filter(|w| matches!(*w, "partial" | "unsafe")) {
                 let message = format!("`{word}`: every definition of {} is total", module.library());
                 findings.push(Finding::new(&module.path, i + 1, message));
             }
@@ -200,6 +202,22 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
         let modules = [Module::new("lean/Ecma/A.lean", text), Module::new("lean/Run/A.lean", text)];
         let found: Vec<String> = not_total(&modules).iter().map(Finding::to_string).collect();
         assert_eq!(found, ["lean/Ecma/A.lean:2: `partial`: every definition of Ecma is total"]);
+    }
+
+    /// spec 005 FR6: `partial` and `unsafe` are found whatever they are written against, and not in the
+    /// words that contain them.
+    #[test]
+    fn partial_is_found_as_a_word() {
+        for (line, found) in [
+            ("@[inline]partial def f := 1", 1),
+            ("(unsafe f)", 1),
+            ("private unsafe def f := 1", 1),
+            ("partial_fixpoint", 0),
+            ("def partial' := unsafe'", 0),
+            ("def x := \"partial\" -- unsafe", 0),
+        ] {
+            assert_eq!(not_total(&[Module::new("lean/Ecma/A.lean", line)]).len(), found, "{line}");
+        }
     }
 
     /// spec 005 FR2: every module is looked at, the ones with a `main` each on its own.
