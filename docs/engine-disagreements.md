@@ -20,6 +20,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `limit-of-an-iterator` | `take` and `drop` of an iterator accept any limit (§27.1.3.3.11, §27.1.3.3.2) | SpiderMonkey and JavaScriptCore do as the text after ES2026: one that is no safe integer is a RangeError |
 | `prototype-of-the-global-object` | leaves the global object to the host (§9.3.1); in Node its prototype can be changed, and here too | in the shells of SpiderMonkey and JavaScriptCore, as in browsers, it cannot |
 | `text-of-a-bound-function` | leaves the text of a function that is not written in the program open (§20.2.3.5) | SpiderMonkey has no space after `function`, and JavaScriptCore has the name |
+| `arguments-as-a-label` | a label can be called `arguments` in a static block and in the initializer of a field: it refers to nothing (§15.7.1). test262 has one | V8 and SpiderMonkey refuse the program |
 
 ## V8
 
@@ -33,6 +34,11 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `from-async-closes-twice` | `Array.fromAsync` closes an iterator once when one of its values rejects (§27.1.5.4) | twice |
 | `from-async-rejects-later` | after how many jobs `Array.fromAsync` rejects when the iterator throws (§23.1.2.2) | one more |
 | `no-sum-precise` | `Math.sumPrecise` (§21.3.2.34) | does not have it yet |
+| `call-as-a-target-in-strict-code` | in strict code a call is no target for an assignment (§8.6.4) | takes it wherever sloppy code can have it: `f() = 1`, `f()++`, `for (f() of a)` |
+| `field-named-get-with-an-escape` | a field can have the name `get` or `set`, also written with an escape, and a line break can end it (§15.7) | refuses the program when a name follows on the next line |
+| `new-of-an-import` | `new` cannot stand before `import(…)` (§13.3) | takes it when a property or a template follows: `new import('').a` |
+| `let-in-a-pattern-of-catch` | in sloppy code a parameter of `catch` can be called `let` (§14.15.1) | takes `catch (let)` and refuses `catch ([let])` |
+| `await-in-a-static-field` | in a script `await` is a name, except in an async function and in a static block (§13.1) | refuses it in the initializer of a static field too |
 
 ## SpiderMonkey
 
@@ -62,3 +68,8 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `arguments-inside-of-a-field` | a function in the initializer of a field can use `arguments` (§15.7.1) | refuses it in the parameters of the function |
 | `eval-in-a-parameter` | the code of an `eval` in a parameter can declare a function with the name of the function around it (§19.2.1.3) | refuses it when that function is in a block |
 | `text-of-a-proxy` | leaves the text of a function that is a Proxy open (§20.2.3.5) | gives it a name, `ProxyObject` |
+| `attribute-that-nobody-knows` | an attribute of an import that the host does not know is an error when the module is loaded (§16.2.1.10) | an error when it is parsed |
+| `escaped-word-in-a-pattern` | `let` and `yield` are names in sloppy code, and `await` in any script, also with an escape (§13.1) | refuses them so in `{ l\u0065t }` in a pattern, and takes them everywhere else |
+| `arguments-inside-of-an-arrow-function` | a static block and the initializer of a field cannot refer to `arguments` (§15.7.1) | misses it in `{ arguments }`, and in an arrow function in a static block |
+| `comment-before-a-colon` | a comment like those of HTML can stand where any other can (§B.1.1) | refuses one before the colon of a label, and between `continue` or `break` and a semicolon |
+| `new-of-an-await` | `await` cannot follow `new` (§13.3) | takes `new await f()` |
