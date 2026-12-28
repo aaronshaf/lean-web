@@ -325,6 +325,51 @@ def scalars (variations? : Option ItemVariations) (instance_ : Array Int) (vsind
   let scalars ← (← v.regionsOf vsindex).toList.mapM fun k => return deltaScalar (← v.region k).toList instance_.toList
   return scalars.toArray
 
+/-- spec 064 FR3: at the default no region of a part of the store counts, so `blend_default` is about every charstring there. -/
+theorem scalars_default (v? : Option ItemVariations) {c : Array Int} (h : c.toList.all (· = 0) = true) (k : Nat) {a : Array Rat}
+    (ha : scalars v? c k = .ok a) : ∀ s ∈ a, s = 0 := by
+  unfold scalars at ha
+  cases v? with
+  | none => cases ha
+  | some v =>
+    simp only at ha
+    cases hr : v.regionsOf k with
+    | error e => rw [hr] at ha; cases ha
+    | ok regions =>
+      rw [hr] at ha
+      have go : ∀ (l : List Nat) (r : List Rat),
+          (l.mapM fun k => do return deltaScalar (← v.region k).toList c.toList : Read (List Rat)) = .ok r → ∀ s ∈ r, s = 0 := by
+        intro l
+        induction l with
+        | nil => intro r hl s hs; cases hl; cases hs
+        | cons x l ih =>
+          intro r hl s hs
+          rw [List.mapM_cons] at hl
+          cases hx : v.region x with
+          | error e => rw [hx] at hl; cases hl
+          | ok region =>
+            rw [hx] at hl
+            cases hm : (l.mapM fun k => do return deltaScalar (← v.region k).toList c.toList : Read (List Rat)) with
+            | error e => rw [hm] at hl; cases hl
+            | ok rest =>
+              rw [hm] at hl
+              cases hl
+              rcases List.mem_cons.mp hs with rfl | hs
+              · exact deltaScalar_default _ h
+              · exact ih _ hm s hs
+      cases hm : (regions.toList.mapM fun k => do return deltaScalar (← v.region k).toList c.toList : Read (List Rat)) with
+      | error e =>
+        have ha : (do return (← (regions.toList.mapM fun k => do
+          return deltaScalar (← v.region k).toList c.toList : Read (List Rat))).toArray : Read (Array Rat)) = .ok a := ha
+        rw [hm] at ha; cases ha
+      | ok r =>
+        have ha : (do return (← (regions.toList.mapM fun k => do
+          return deltaScalar (← v.region k).toList c.toList : Read (List Rat))).toArray : Read (Array Rat)) = .ok a := ha
+        rw [hm] at ha
+        cases ha
+        intro s hs
+        exact go _ _ hm s (by simpa using hs)
+
 /-- What `blend` does with the numbers before it (CFF2, "Variation operators"): "The blend operator pops n + n * k + 1
 arguments from the stack", which are `n` values, for each value its delta in each of the `k` regions, and `n`. "The k
 delta values for a particular default value are respectively multiplied by the k scalars", and "all added to the default
