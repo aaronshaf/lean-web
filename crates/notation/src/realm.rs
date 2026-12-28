@@ -186,7 +186,7 @@ fn function(header: &Header, facts: &[&Term], key: Option<&Key>, constructor: bo
             _ => key.clone(),
         },
         // §18 says that the text always gives the name of a function whose key is a Symbol. It does
-        // not for the accessors of `Iterator.prototype [ %Symbol.toStringTag% ]` (§27.1.4.14): they
+        // not for the accessors of `Iterator.prototype [ %Symbol.toStringTag% ]` (§27.1.3.3.14): they
         // get the name that SetFunctionName makes of such a key (§10.2.9), like all the others.
         (None, Some(Key::Symbol(symbol))) => match header.name.split_once(' ') {
             Some((prefix @ ("get" | "set"), _)) => format!("{prefix} [{symbol}]"),
