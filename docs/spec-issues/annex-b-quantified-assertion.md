@@ -18,7 +18,7 @@ The rule for `Term :: Atom Quantifier` starts with
 /(?=a)*a/
 ```
 
-**What the transcription does.** It has the rule with the substitution, so a run has no rule to go on with there.
+**What the transcription does.** The transcription has the rule with the substitution, and nothing more: a run has no rule to go on with there. The generated program has a rule of CompileAtom for the two alternatives of |QuantifiableAssertion|, which returns CompileAssertion of the same node (`corrections.txt`, `annex-b-quantified-assertion`); [DIFFERENCES.md](../../DIFFERENCES.md) lists it. An assertion looks at the place where it stands, so _direction_ does not matter.
 
 **What engines do.** All three accept the pattern without the flags `u` and `v`, and it matches `a`: Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run. With the flag `u` it is a *SyntaxError*, as in the text. test262 asks for such patterns in `annexB/language/literals/regexp/quantifiable-assertion-followed-by.js`.
 

@@ -138,6 +138,42 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-of-a-lone-property.js`. We found no test262 test for it.
 
+### Modifiers are checked in every pattern (ES2026 §22.2.1.1, §B.1.2.1)
+
+- **The reference**: a modifier that is there twice in `(?ii:a)`, or both added and removed, or a group with neither, is an early error for `Atom`. In Annex B's grammar a pattern without the flags `u` and `v` has |ExtendedAtom| there, for which the annex gives no such rule.
+- **Here** ([annex-b-modifier-errors](docs/spec-issues/annex-b-modifier-errors.md)): the two alternatives of |ExtendedAtom| have the same early errors.
+- **Why**: without them the pattern is accepted, and a run stops at the assertion of UpdateModifiers when a modifier is added and removed.
+- **All three engines** refuse such patterns with a *SyntaxError*, with and without the flag `u`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-errors-of-annex-b.js`; test262: the 64 runs of the 32 tests with “modifiers” in their names in `built-ins/RegExp` and `language/literals/regexp` that fail without the correction and pass with it.
+
+### `[\c]` is no class with the flag `u` (ES2026 §B.1.2)
+
+- **The reference**: Annex B's alternative of |ClassAtomNoDash| for a backslash in front of `c` is not restricted to patterns without the flag, so `/[\c]/u` is a pattern.
+- **Here** ([backslash-c-in-a-class](docs/spec-issues/backslash-c-in-a-class.md)): the alternative has `[~UnicodeMode]`.
+- **Why**: the clause says that it changes nothing for patterns with the flag.
+- **All three engines** refuse it with `u` and with `v`, and accept it without.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-errors-of-annex-b.js`; test262: the 6 runs of `built-ins/RegExp/unicode_restricted_identity_escape_c.js`, `unicode_restricted_identity_escape_alpha.js` and `staging/sm/RegExp/unicode-disallow-extended.js` fail without the correction and pass with it.
+
+### A quantifier after a lookahead (ES2026 §B.1.2.5, §B.1.2.7)
+
+- **The reference**: the rule for `Term :: QuantifiableAssertion Quantifier` asks for CompileAtom of |QuantifiableAssertion|, which only has CompileAssertion. A run of `/(?=a)*a/` stops there.
+- **Here** ([annex-b-quantified-assertion](docs/spec-issues/annex-b-quantified-assertion.md)): CompileAtom has a rule for the two alternatives of |QuantifiableAssertion|, which returns CompileAssertion of the same node.
+- **Why**: the annex accepts these patterns, so they have to mean something.
+- **All three engines** accept such patterns without the flags `u` and `v`, and match them so.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/quantifier-after-a-lookahead.js`; test262: the 4 runs of `annexB/language/literals/regexp/quantifiable-assertion-followed-by.js` and `quantifiable-assertion-not-followed-by.js` stop without the correction and pass with it.
+
+### `[\c1-\c5]` is a range (ES2026 §B.1.2.3)
+
+- **The reference**: Annex B reads `\c1` in a class as one character, and the early errors of a range ask IsCharacterClass of it, which has no answer. A run stops at the pattern.
+- **Here** ([control-letter-in-a-range](docs/spec-issues/control-letter-in-a-range.md)): the answer is *false*, as for every other escape of one character.
+- **Why**: the annex gives the value of that character, which only a range needs.
+- **All three engines** accept such ranges without the flags `u` and `v`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/pattern-errors-of-annex-b.js`. We found no test262 test for it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

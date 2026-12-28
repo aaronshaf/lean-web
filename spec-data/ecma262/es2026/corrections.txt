@@ -193,3 +193,41 @@ correction lone-general-category
     return #charactersWithProperty(`General_Category`, s)
   becomes
     return MaybeSimpleCaseFolding(rer, #charactersWithProperty(`General_Category`, s))
+
+correction annex-b-modifier-errors
+  in sec-patterns-static-semantics-early-errors-annexb
+  adds
+    errors ExtendedAtom :: `(?` RegularExpressionModifiers `:` Disjunction `)`
+      error if #hasRepeatedCodePoint(#sourceText(|RegularExpressionModifiers|))
+
+    errors ExtendedAtom :: `(?` RegularExpressionModifiers `-` RegularExpressionModifiers `:` Disjunction `)`
+      error if #codePointCount(#sourceText(|RegularExpressionModifiers|^1)) is 0 and #codePointCount(#sourceText(|RegularExpressionModifiers|^2)) is 0
+      error if #hasRepeatedCodePoint(#sourceText(|RegularExpressionModifiers|^1))
+      error if #hasRepeatedCodePoint(#sourceText(|RegularExpressionModifiers|^2))
+      error if some c in #codePoints(#sourceText(|RegularExpressionModifiers|^1)) satisfies (#sourceText(|RegularExpressionModifiers|^2) contains c)
+
+correction backslash-c-in-a-class
+  in sec-regular-expressions-patterns
+  production
+    ClassAtomNoDash[UnicodeMode, NamedCaptureGroups] ::
+      SourceCharacter but not one of `\` or `]` or `-`
+      `\` ClassEscape[?UnicodeMode, ?NamedCaptureGroups]
+      `\` [lookahead == `c`]
+  becomes
+    ClassAtomNoDash[UnicodeMode, NamedCaptureGroups] ::
+      SourceCharacter but not one of `\` or `]` or `-`
+      `\` ClassEscape[?UnicodeMode, ?NamedCaptureGroups]
+      [~UnicodeMode] `\` [lookahead == `c`]
+
+correction annex-b-quantified-assertion
+  in sec-compileatom-annexb
+  adds
+    rule QuantifiableAssertion :: `(?=` Disjunction `)`
+    rule QuantifiableAssertion :: `(?!` Disjunction `)`
+      return CompileAssertion of this |QuantifiableAssertion| with (rer)
+
+correction control-letter-in-a-range
+  in sec-patterns-static-semantics-is-character-class-annexb
+  adds
+    rule ClassEscape :: `c` ClassControlLetter
+      return false

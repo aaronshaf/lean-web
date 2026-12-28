@@ -17,7 +17,7 @@
 
 With the flag `u` it is an early error.
 
-**What the transcription does.** It has the rules for |Atom| only, so the program with Annex B accepts the pattern. The program without the annex refuses it.
+**What the transcription does.** The transcription has the rules for |Atom| only, as the text does. The generated program has the same rules for the two alternatives of |ExtendedAtom| (`corrections.txt`, `annex-b-modifier-errors`), which [DIFFERENCES.md](../../DIFFERENCES.md) lists.
 
 **What engines do.** All three refuse `/(?ii:a)/`, `/(?-:a)/` and `/(?i-i:a)/` with a *SyntaxError*, with and without the flag `u`: Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run. test262 asks for that in `built-ins/RegExp/early-err-modifiers-code-point-repeat-i-1.js` and the tests beside it.
 
