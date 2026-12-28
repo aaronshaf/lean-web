@@ -255,7 +255,7 @@ def field (σ : Store) (r : Ref) (f : Name) : Val sorts :=
   | none => .absent
 
 def setField (σ : Store) (r : Ref) (f : Name) (v : Val sorts) : Store :=
-  σ.change (fun c => { c with fields := write Nat.beq f v c.fields }) r
+  σ.change (fun c => { c with fields := setIn f v c.fields }) r
 
 def elemArray (σ : Store) (r : Ref) : Array (Val sorts) :=
   match σ.cell? r with

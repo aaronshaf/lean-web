@@ -37,6 +37,40 @@ def find? {α : Type} (f : Name) : List (Name × α) → Option α
     | true => some v
     | false => find? f fs
 
+/-- Whether there is no value: a field, binding or parameter that is not there. -/
+def Val.isAbsent {S : Sorts} : Val S → Bool
+  | .absent => true
+  | _ => false
+
+/-- The fields that have a value: "Any fields that are not explicitly listed are considered to be absent"
+(§6.2.2), and a field listed without a value is absent too. -/
+def present {S : Sorts} : List (Name × Val S) → List (Name × Val S)
+  | [] => []
+  | (f, v) :: fs => match v.isAbsent with
+    | true => present fs
+    | false => (f, v) :: present fs
+
+/-- The fields without `f`. -/
+def without {S : Sorts} (f : Name) : List (Name × Val S) → List (Name × Val S)
+  | [] => []
+  | (g, w) :: fs => match Nat.beq f g with
+    | true => without f fs
+    | false => (g, w) :: without f fs
+
+/-- The fields with the value `v` for `f`: in its place, or at the end if it is new. -/
+def withField {S : Sorts} (f : Name) (v : Val S) : List (Name × Val S) → List (Name × Val S)
+  | [] => [(f, v)]
+  | (g, w) :: fs => match Nat.beq f g with
+    | true => (g, v) :: fs
+    | false => (g, w) :: withField f v fs
+
+/-- The fields of a Record after `f` is set to `v`: one that is there keeps its place, a new one comes last,
+and one set to no value is not there any more. -/
+def setIn {S : Sorts} (f : Name) (v : Val S) (fs : List (Name × Val S)) : List (Name × Val S) :=
+  match v.isAbsent with
+  | true => without f fs
+  | false => withField f v fs
+
 /-- Where an implementation stops for lack of resources (spec 011 FR8). A profile sets them (spec 012
 FR8); 0 would forbid everything, so a limit that does not apply is a large number. -/
 structure Limits where

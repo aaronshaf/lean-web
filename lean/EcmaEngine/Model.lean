@@ -43,7 +43,7 @@ open Ecma
   strSub := Utf16.sub
   Store := Store
   empty := ⟨0, .leaf⟩
-  alloc := fun σ k fs => σ.add { kind := k, fields := fs }
+  alloc := fun σ k fs => σ.add { kind := k, fields := present fs }
   kind := Store.kind
   field := Store.field
   fields := Store.fields
@@ -76,9 +76,7 @@ def contentsOf : Option Cell → Contents (ops p)
   | none => .none (ops p)
   | some c =>
     { kind := some c.kind
-      field := fun f => match find? f c.fields with
-        | some v => v
-        | none => .absent
+      fields := c.fields
       elems := c.elems.toList
       prop := fun k => lookup keySame k c.props
       propKeys := c.props.map Prod.fst
@@ -88,13 +86,7 @@ def contentsOf : Option Cell → Contents (ops p)
 theorem contents_eq (σ : Store) (r : Ref) :
     (ops p).contents σ r = contentsOf p (σ.cell? r) := by
   unfold Ops.contents
-  simp only [Store.kind, Store.elemArray, Store.props, Store.bindings, Store.suspended]
-  have hf : Store.field σ r = fun f => match find? f (match σ.cell? r with
-      | some c => c.fields
-      | none => []) with
-      | some v => v
-      | none => .absent := rfl
-  rw [hf]
+  simp only [Store.kind, Store.fields, Store.elemArray, Store.props, Store.bindings, Store.suspended]
   cases σ.cell? r <;> rfl
 
 /-- A change of a cell changes the contents of its address only. -/
@@ -120,21 +112,6 @@ theorem changed_of_cell {f : Cell → Cell} {σ : Store} {r : Ref} {c' : Content
 theorem keyIs_eq : (ops p).keyIs = keySame := by
   funext a b
   cases a <;> cases b <;> rfl
-
-theorem find?_write (f g : Name) (v : Val sorts) (fs : List (Name × Val sorts)) :
-    find? f (write Nat.beq g v fs) = if f = g then some v else find? f fs := by
-  have h : ∀ (ps : List (Name × Val sorts)), find? f ps = lookup Nat.beq f ps := by
-    intro ps
-    induction ps with
-    | nil => rfl
-    | cons p ps ih =>
-      simp only [find?, lookup, ih]
-      cases Nat.beq f p.1 <;> rfl
-  rw [h, h, lookup_write nat_lawful]
-  by_cases hfg : f = g
-  · simp [hfg]
-  · have : Nat.beq f g = false := by rw [← Bool.not_eq_true, Nat.beq_eq]; exact hfg
-    simp [this, hfg]
 
 /-- spec 011 FR3, spec 012 FR2: the exact model satisfies every law. -/
 theorem laws : Laws (ops p) where
@@ -173,33 +150,21 @@ theorem laws : Laws (ops p) where
     rfl
   alloc_contents σ k fs r := by
     rw [contents_eq, contents_eq]
-    show contentsOf p ((σ.add { kind := k, fields := fs }).2.cell? r) = if r = σ.size then _ else _
+    show contentsOf p ((σ.add { kind := k, fields := present fs }).2.cell? r) =
+      if r = σ.size then _ else _
     rw [Store.cell?_add]
-    split
-    · unfold contentsOf Contents.none
-      simp only [Contents.mk.injEq, true_and, and_true]
-      refine ⟨?_, ?_⟩
-      · funext f
-        cases find? f fs <;> rfl
-      · exact ⟨rfl, rfl, rfl⟩
-    · rfl
+    split <;> rfl
   fields_eq σ r f := by
     show Store.field σ r f = (find? f (σ.fields r)).getD .absent
     unfold Store.field
     cases find? f (σ.fields r) <;> rfl
   setField_eq σ r f v hk := changed_of_cell p hk fun c hc => by
-    rw [contents_eq, hc]
-    unfold contentsOf
-    simp only [Contents.mk.injEq, true_and, and_true]
-    funext f'
-    rw [find?_write]
-    by_cases h : f' = f
-    · simp [h]
-    · simp only [h, ite_false]
-      show _ = Store.field σ r f'
-      unfold Store.field Store.fields
+    have : (ops p).fields σ r = c.fields := by
+      show σ.fields r = _
+      unfold Store.fields
       rw [hc]
-      cases find? f' c.fields <;> rfl
+    rw [contents_eq, hc, this]
+    rfl
   length_eq σ r := by
     show (σ.elemArray r).size = (σ.elemArray r).toList.length
     simp

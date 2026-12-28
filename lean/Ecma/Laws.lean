@@ -152,7 +152,7 @@ def Ops.keyIs (O : Ops) : Key O.toSorts → Key O.toSorts → Bool
 /-- Everything the store says about one value with identity. -/
 structure Contents (O : Ops) where
   kind : Option Name
-  field : Name → Val O.toSorts
+  fields : List (Name × Val O.toSorts)
   elems : List (Val O.toSorts)
   prop : Key O.toSorts → Option (Property O.toSorts)
   propKeys : List (Key O.toSorts)
@@ -162,7 +162,7 @@ structure Contents (O : Ops) where
 /-- What the store says about the address `r`. -/
 def Ops.contents (O : Ops) (σ : O.Store) (r : Ref) : Contents O where
   kind := O.kind σ r
-  field := O.field σ r
+  fields := O.fields σ r
   elems := O.elems σ r
   prop := O.prop σ r
   propKeys := O.propKeys σ r
@@ -172,7 +172,7 @@ def Ops.contents (O : Ops) (σ : O.Store) (r : Ref) : Contents O where
 /-- What there is where nothing was created. -/
 def Contents.none (O : Ops) : Contents O where
   kind := .none
-  field _ := .absent
+  fields := []
   elems := []
   prop _ := .none
   propKeys := []
@@ -262,14 +262,17 @@ structure Laws (O : Ops) : Prop where
   alloc_new : ∀ σ k fs, O.contents σ (O.alloc σ k fs).1 = .none O
   /-- "Any fields that are not explicitly listed are considered to be absent." (§6.2.2) -/
   alloc_contents : ∀ σ k fs, O.Changed σ (O.alloc σ k fs).2 (O.alloc σ k fs).1
-    { Contents.none O with kind := some k, field := fun f => (find? f fs).getD .absent }
+    { Contents.none O with kind := some k, fields := present fs }
 
   -- ## The store: a read returns what was last written there, and a write changes nothing else.
   -- The laws are about addresses where something was created.
 
   fields_eq : ∀ σ r f, O.field σ r f = (find? f (O.fields σ r)).getD .absent
+  /-- The fields are in the order they were first set, like the entries of Infra's ordered maps: "update the
+  value of any existing entry if _map_ contains an entry with _key_, or if none such exists, … add a new entry
+  with _key_/_value_ to the end of _map_" (Infra §5.2). -/
   setField_eq : ∀ σ r f v, O.kind σ r ≠ none → O.Changed σ (O.setField σ r f v) r
-    { O.contents σ r with field := fun f' => if f' = f then v else O.field σ r f' }
+    { O.contents σ r with fields := setIn f v (O.fields σ r) }
 
   length_eq : ∀ σ r, O.length σ r = (O.elems σ r).length
   elem_eq : ∀ σ r i, O.elem σ r i = (O.elems σ r)[i]?
@@ -303,6 +306,124 @@ structure Laws (O : Ops) : Prop where
 
   setSuspended_eq : ∀ σ r fs, O.kind σ r ≠ none → O.Changed σ (O.setSuspended σ r fs) r
     { O.contents σ r with suspended := fs }
+
+/-! ## What follows for a single field -/
+
+theorem find?_present {S : Sorts} (f : Name) (fs : List (Name × Val S))
+    (h : (fs.map (·.1)).Nodup) : (find? f (present fs)).getD .absent = (find? f fs).getD .absent := by
+  induction fs with
+  | nil => rfl
+  | cons p fs ih =>
+    obtain ⟨g, w⟩ := p
+    rw [List.map_cons, List.nodup_cons] at h
+    simp only [present, find?]
+    cases hw : w.isAbsent with
+    | false => simp only [find?]; cases Nat.beq f g with | true => rfl | false => exact ih h.2
+    | true =>
+      simp only
+      cases hf : Nat.beq f g with
+      | false => exact ih h.2
+      | true =>
+        rw [Nat.beq_eq] at hf
+        subst hf
+        have none : ∀ (gs : List (Name × Val S)), f ∉ gs.map (·.1) → find? f gs = none := by
+          intro gs hgs
+          induction gs with
+          | nil => rfl
+          | cons q gs ih =>
+            simp only [List.map_cons, List.mem_cons, not_or] at hgs
+            simp only [find?]
+            rw [show Nat.beq f q.1 = false by rw [← Bool.not_eq_true, Nat.beq_eq]; exact hgs.1]
+            exact ih hgs.2
+        rw [ih h.2, none fs h.1]
+        cases w <;> first | rfl | cases hw
+
+theorem find?_setIn {S : Sorts} (f g : Name) (v : Val S) (fs : List (Name × Val S)) :
+    (find? f (setIn g v fs)).getD .absent = if f = g then v else (find? f fs).getD .absent := by
+  have hfg : Nat.beq f g = decide (f = g) := by
+    rw [Bool.eq_iff_iff, Nat.beq_eq, decide_eq_true_iff]
+  unfold setIn
+  cases hv : v.isAbsent with
+  | true =>
+    have hv : v = .absent := by cases v <;> first | rfl | cases hv
+    subst hv
+    simp only
+    induction fs with
+    | nil => simp [without, find?]
+    | cons p fs ih =>
+      obtain ⟨j, w⟩ := p
+      simp only [without]
+      cases hj : Nat.beq g j with
+      | true =>
+        rw [Nat.beq_eq] at hj
+        subst hj
+        simp only [ih, find?, hfg]
+        by_cases h : f = g <;> simp [h]
+      | false =>
+        simp only [find?]
+        cases hf : Nat.beq f j with
+        | false => exact ih
+        | true =>
+          rw [Nat.beq_eq] at hf
+          subst hf
+          rw [← Bool.not_eq_true, Nat.beq_eq] at hj
+          rw [ite_eq_right (fun h => hj h.symm)]
+  | false =>
+    simp only
+    induction fs with
+    | nil => simp only [withField, find?, hfg]; by_cases h : f = g <;> simp [h]
+    | cons p fs ih =>
+      obtain ⟨j, w⟩ := p
+      simp only [withField]
+      cases hj : Nat.beq g j with
+      | true =>
+        rw [Nat.beq_eq] at hj
+        subst hj
+        simp only [find?, hfg]
+        by_cases h : f = g <;> simp [h]
+      | false =>
+        simp only [find?]
+        cases hf : Nat.beq f j with
+        | false => exact ih
+        | true =>
+          rw [Nat.beq_eq] at hf
+          subst hf
+          rw [← Bool.not_eq_true, Nat.beq_eq] at hj
+          rw [ite_eq_right (fun h => hj h.symm)]
+
+/-- Numbers, BigInts and Strings are all the same here: this is about names. -/
+def onlyNames : Sorts := ⟨Unit, Unit, Unit⟩
+
+/-- spec 011 FR3: setting a field again keeps its place, a new one comes last, and one that is set to no value is gone:
+after « a, b, c », `b` set again and `a` taken out and set again, the order is « b, c, a ». -/
+example :
+    let fs : List (Name × Val onlyNames) := [(1, .null), (2, .null), (3, .null)]
+    (setIn 1 .undefined (setIn 1 .absent (setIn 2 .undefined fs))).map (·.1) = [2, 3, 1] ∧
+    (setIn 1 .absent fs).map (·.1) = [2, 3] ∧ (present [(1, .absent), (2, (.null : Val onlyNames))]).map (·.1) = [2] := by
+  decide
+
+namespace Laws
+variable {O : Ops} (h : Laws O)
+include h
+
+/-- A new Record has the fields it was created with. -/
+theorem field_alloc (σ : O.Store) (k f : Name) (fs : List (Name × Val O.toSorts))
+    (hfs : (fs.map (·.1)).Nodup) :
+    O.field (O.alloc σ k fs).2 (O.alloc σ k fs).1 f = (find? f fs).getD .absent := by
+  rw [h.fields_eq]
+  have := congrArg Contents.fields (h.alloc_contents σ k fs (O.alloc σ k fs).1)
+  simp only [↓reduceIte] at this
+  rw [show O.fields (O.alloc σ k fs).2 (O.alloc σ k fs).1 = present fs from this, find?_present f fs hfs]
+
+/-- A field that was set has the value it was set to, and the others have the values they had. -/
+theorem field_setField (σ : O.Store) (r : Ref) (f f' : Name) (v : Val O.toSorts)
+    (hk : O.kind σ r ≠ none) : O.field (O.setField σ r f v) r f' = if f' = f then v else O.field σ r f' := by
+  rw [h.fields_eq, h.fields_eq]
+  have := congrArg Contents.fields (h.setField_eq σ r f v hk r)
+  simp only [↓reduceIte] at this
+  rw [show O.fields (O.setField σ r f v) r = setIn f v (O.fields σ r) from this, find?_setIn]
+
+end Laws
 
 /-- A model: carriers and operations that satisfy the laws. -/
 structure Model extends Ops where

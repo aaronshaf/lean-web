@@ -76,12 +76,7 @@ theorem makeJobCallback_returns (ledger : State → Ledger) (callback : Value M)
   simp only [makeJobCallback, HostAnswer.value.injEq] at h
   obtain ⟨rfl, rfl, rfl⟩ := h
   refine ⟨_, rfl, ?_⟩
-  have := M.laws.alloc_contents σ n%"JobCallback Record"
-    [(n%"Callback", callback), (n%"HostDefined", causeValue (ledger s).current)]
-    (M.alloc σ n%"JobCallback Record"
-      [(n%"Callback", callback), (n%"HostDefined", causeValue (ledger s).current)]).1
-  simp only [↓reduceIte] at this
-  exact congrFun (congrArg Contents.field this) n%"Callback"
+  exact M.laws.field_alloc σ _ _ _ (by simp)
 
 /-- spec 014 FR2, §9.5.3: the callback is called with the arguments it was given, and its result is
 the hook's result. -/
