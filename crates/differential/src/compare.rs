@@ -237,7 +237,7 @@ mod tests {
     /// spec 004 FR7: an engine is compared with its own profile.
     #[test]
     fn differential_uses_profile() {
-        let runner = Program { path: "slean-ts-run".into(), args: vec!["--host".into(), "test262".into()] };
+        let runner = Program { path: "lean-web-run".into(), args: vec!["--host".into(), "test262".into()] };
         let ours = with_profile(&runner, "spidermonkey");
         assert_eq!(ours.args, ["--host", "test262", "--profile", "spidermonkey", "--batch"]);
     }

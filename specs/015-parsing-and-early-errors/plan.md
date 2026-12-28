@@ -10,7 +10,7 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 6. **`theorem Parse.sound`** and the statement of completeness (FR2, FR3).
 7. **Early errors** (FR5), run by the machine from the transcription, with `suite test262` negative tests of M1's slices.
 8. **The test host** (`lean/Host/Test/`; spec 014 FR9): `print`, `$262`, the job queue, script and module loading. Shown by unit tests of each and by the slices.
-9. **`slean-ts-run`** (`lean/Run/`; spec 004 FR17) and **M1's test262 slices** with expectations, together with the tooling and machine agents.
+9. **`lean-web-run`** (`lean/Run/`; spec 004 FR17) and **M1's test262 slices** with expectations, together with the tooling and machine agents.
 
 ## Decisions
 
@@ -37,7 +37,7 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 - **notation**: the grammar's Lean types and the generated grammar of clauses 12 to 16; early errors as rules per alternative, with "must cover" as its own construct.
 - **machine**: `Ecma.ParseNode` and `Ecma.ParserOps` in `lean/Ecma/ParseNode.lean`; the primitive that lists a tree's nodes for early errors; `ID_Start`, `ID_Continue` and `Space_Separator` predicates (spec 012 FR6); `Machine.start` and `Machine.run`.
 - **check**: `Host.Host` (spec 014).
-- **tooling**: the test262 runner that calls `slean-ts-run`.
+- **tooling**: the test262 runner that calls `lean-web-run`.
 
 ## M2
 
@@ -46,7 +46,7 @@ What the first milestone left open, and several agents for the test host. In thi
 10. **Several agents** (spec 013 FR6, spec 014 FR3 and FR9): `$262.agent`, and what ECMA-262 has for agents that wait for each other (§25.4). What a read of shared memory gives, and which accesses race, is the machine's part.
     - `Host.Cluster`, runs of several agents. Shown by theorems that one agent alone runs as on the machine, and that a turn of many steps is those steps one by one.
     - Critical sections, WaiterLists, suspending and waking, and a clock, for every environment with agents. Shown by `Host.Laws` and by theorems that a critical section has one agent at most, that a wake-up is not lost and that the clock never goes back.
-    - The functions of `$262.agent`, HostEnqueueGenericJob and HostEnqueueTimeoutJob in the test host, and turns in `slean-ts-run`. Shown by unit tests and `suite test262/built-ins/Atomics`.
+    - The functions of `$262.agent`, HostEnqueueGenericJob and HostEnqueueTimeoutJob in the test host, and turns in `lean-web-run`. Shown by unit tests and `suite test262/built-ins/Atomics`.
 11. **The parser against the engines** (FR7): `cargo xtask differential <engine> --parse`, together with the tooling agent. Its programs are every file of test262, programs written from the transcribed grammar, and both of them with tokens and line breaks changed; what V8, SpiderMonkey and JavaScriptCore refuse is what the parser and the early errors have to refuse.
 12. **The grammar of JSON text as data** (FR9). `JSON.parse` parses its text as a script, by the grammar, but whether it is JSON at all (ECMA-404) is asked of a function of the machine that is written by hand. Shown by the theorems of the engine for this grammar and `suite test262/built-ins/JSON/parse`.
 13. **Certificates** (FR6). Shown by `theorem Parse.check_sound` and `bad_certificate_ignored`.

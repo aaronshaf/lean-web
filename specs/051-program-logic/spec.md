@@ -37,7 +37,7 @@ Proofs about programs need more than the semantics: one line of JavaScript is ma
   - equivalence of two functions (FR10);
   - linearizability of a service.
   Each shape comes with a proof strategy and a checker mode.
-- **FR9 — Proofs as files.** `slean-ts prove` MUST produce a Lean file per property in the project's `.slean/proofs/` directory, with the theorem in its shape, the program input it is about (by content hash, spec 040 FR9), the assumptions it takes, and the proof script; the file MUST be checkable by `lake build` alone, without the front end.
+- **FR9 — Proofs as files.** `lean-web prove` MUST produce a Lean file per property in the project's `.lean-web/proofs/` directory, with the theorem in its shape, the program input it is about (by content hash, spec 040 FR9), the assumptions it takes, and the proof script; the file MUST be checkable by `lake build` alone, without the front end.
 - **FR10 — Equivalence of functions.** For two functions (an optimization of a function, a refactor), the prover MUST state and attempt `∀ args, Observation (call f args) = Observation (call g args)` under the declared argument types, with explicit assumptions where the types are unsound (spec 040 DEC-1).
 - **FR11 — Assumptions listed.** Every theorem the prover produces MUST be listed by `cargo xtask assumptions` with the hypotheses it takes (spec 005 FR4): typically the program's declared types, `Models.React.Refines` while unproved, and the scenario's choice domains.
 

@@ -461,7 +461,7 @@ mod tests {
 
     impl Demo {
         fn new(name: &str) -> Demo {
-            let root = std::env::temp_dir().join(format!("slean-ts-suite-{name}-{}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("lean-web-suite-{name}-{}", std::process::id()));
             let write = |path: &str, text: &str| {
                 let path = root.join(path);
                 std::fs::create_dir_all(path.parent().unwrap()).unwrap();

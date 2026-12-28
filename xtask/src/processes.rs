@@ -48,10 +48,10 @@ fn largest(pid: u32) -> Option<Largest> {
 }
 
 /// The memory that new programs may take, in MiB, for a machine that does not say it itself.
-const MEMORY_VARIABLE: &str = "SLEAN_TS_MEMORY";
+const MEMORY_VARIABLE: &str = "LEAN_WEB_MEMORY";
 
 /// The memory that new programs can have, in MiB: what the machine has free, but in a container no more than this
-/// may still take, and no more than `SLEAN_TS_MEMORY` says.
+/// may still take, and no more than `LEAN_WEB_MEMORY` says.
 pub fn free_memory() -> Option<u64> {
     let free = || -> Option<u64> {
         let memory = fs::read_to_string("/proc/meminfo").ok()?;
@@ -260,7 +260,7 @@ mod tests {
     /// it was killed; no job runs twice, and no more at once than asked.
     #[test]
     fn each_job_has_its_own_end() {
-        let logs = std::env::temp_dir().join(format!("slean-ts-processes-{}", std::process::id()));
+        let logs = std::env::temp_dir().join(format!("lean-web-processes-{}", std::process::id()));
         // A directory per running job: with two at once there is never a third.
         let script = "echo $1 >> runs; mkdir one 2>/dev/null && mine=one || { mkdir two && mine=two; }; \
             sleep 0.05; rmdir $mine; \

@@ -101,7 +101,7 @@ mod tests {
     /// checkout that did not have them; and there is nothing to check when the build fails.
     #[test]
     fn modules_are_listed_after_they_are_written() {
-        let root = std::env::temp_dir().join(format!("slean-ts-modules-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("lean-web-modules-{}", std::process::id()));
         let repo = Repo { root };
         std::fs::create_dir_all(repo.path("lean/A/Gen")).unwrap();
         std::fs::create_dir_all(repo.path("subprojects/fonts/lean/Fonts")).unwrap();

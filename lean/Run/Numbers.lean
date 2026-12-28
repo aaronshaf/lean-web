@@ -4,7 +4,7 @@ import EcmaEngine.Model
 /-!
 # Numbers, one calculation per line
 
-`slean-ts-numbers` reads calculations from its input and writes one result per line, for
+`lean-web-numbers` reads calculations from its input and writes one result per line, for
 `crates/numbers` to compare with Node's (spec 012 FR10). A Number is the 16 hexadecimal digits of its
 binary64 encoding.
 
@@ -63,6 +63,6 @@ def main : IO UInt32 := do
     match Run.Numbers.answer line with
     | some result => out.putStrLn result
     | none =>
-      IO.eprintln s!"slean-ts-numbers: not a calculation: {line}"
+      IO.eprintln s!"lean-web-numbers: not a calculation: {line}"
       return 2
   return 0

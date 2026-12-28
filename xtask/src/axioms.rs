@@ -170,7 +170,7 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
     #[test]
     fn axioms_refuses_each_fault() {
         let repo = Repo::find().unwrap();
-        let directory = std::env::temp_dir().join(format!("slean-ts-axioms-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("lean-web-axioms-{}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();
         std::fs::write(directory.join("Cases.lean"), CASES).unwrap();
         // Run where `lean-toolchain` is, so that this is the pinned Lean.

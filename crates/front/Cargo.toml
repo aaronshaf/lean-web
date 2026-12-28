@@ -9,7 +9,7 @@ publish.workspace = true
 
 # The user's command line (spec 040 FR1, spec 041).
 [[bin]]
-name = "slean-ts"
+name = "lean-web"
 path = "src/main.rs"
 
 [dependencies]

@@ -17,7 +17,7 @@ use crate::{lake, processes};
 pub const SUITES: &[&str] = &["test262"];
 
 /// The Lean runner: a Lake executable, and where Lake puts it.
-const RUNNER: (&str, &str) = ("slean-ts-run", ".lake/build/bin/slean-ts-run");
+const RUNNER: (&str, &str) = ("lean-web-run", ".lake/build/bin/lean-web-run");
 
 /// How far a run goes, unless the command line says otherwise.
 const BUDGETS: &str = "tests/expectations/test262/budgets.toml";

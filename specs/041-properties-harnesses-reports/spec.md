@@ -34,7 +34,7 @@ What a user writes and reads. A user (often a coding agent) states what must be 
 - **FR9 — Nothing silently skipped.** An action whose parameters have no domain, a scenario element outside the semantics' scope, or a search cut by a bound MUST be reported, and the run MUST exit non-zero unless the check file allows that item by name (`allowSkip("record")`) (spec 002 FR13).
 - **FR10 — Reports.** A failure MUST print: the property, the trace as steps in TypeScript source terms (the action or event, its arguments, the source location, the state change as a diff, the effects with their causes), and the choice stream file that replays it (spec 014 FR7). A pass MUST print what was covered (FR7, FR9) and, when a proof was produced, the theorem name and the assumptions it takes (spec 005 FR4). `--json` MUST give the same content in a documented schema for agents. Exit codes: 0 pass, 1 usage, 10 property violated, 11 built-in property violated, 12 skipped without allowance, 13 search cut by a bound without allowance, 20 proof failed, 30 internal error.
 - **FR11 — The worked examples.** The repository MUST keep these examples with their expected results as tests: tla-ts's counter, the deposit race (both versions), the round-to-even case, the deposit with `NaN`, the queue at lengths 5, 6 and 7 (the counts tla-ts and the December 2026 prototype printed: 4, 11 and 11 distinct states; 19,608, 137,257 and 960,800 distinct states for the queues), and the north-star property on a vanilla page and on a React component (spec 053 FR6).
-- **FR12 — Project configuration.** A project MAY have a `slean-ts.toml` naming its target (`web` or `node`), its bundler plugin (spec 040 FR11), its version set or single version overrides (spec 003 FR12; for example the Node release it deploys on), and default bounds. Every run MUST print the versions it used.
+- **FR12 — Project configuration.** A project MAY have a `lean-web.toml` naming its target (`web` or `node`), its bundler plugin (spec 040 FR11), its version set or single version overrides (spec 003 FR12; for example the Node release it deploys on), and default bounds. Every run MUST print the versions it used.
 
 ## The north star, as a user writes it
 
@@ -51,7 +51,7 @@ export default scenario({
 });
 ```
 
-`slean-ts check save-button.check.ts` model checks it; `slean-ts prove save-button.check.ts` produces the theorem (spec 051 FR8).
+`lean-web check save-button.check.ts` model checks it; `lean-web prove save-button.check.ts` produces the theorem (spec 051 FR8).
 
 ## Verification plan
 

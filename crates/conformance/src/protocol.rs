@@ -208,7 +208,7 @@ mod tests {
         );
         let runner = Program { path: "sh".into(), args: vec!["-c".into(), script, "runner".into()] };
         let limits = Limits { steps: 100, time: Duration::from_secs(5), memory: 4096 };
-        let directory = std::env::temp_dir().join(format!("slean-ts-protocol-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("lean-web-protocol-{}", std::process::id()));
         let wrong = check(&runner, limits, &directory).unwrap();
         std::fs::remove_dir_all(&directory).unwrap();
         let is_wrong = |case: &Case| wrong.iter().any(|w| w.starts_with(&format!("{}: ", case.name)));

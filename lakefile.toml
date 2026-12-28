@@ -4,7 +4,7 @@
 #
 # A library is every module in its directory: `globs = ["X.+"]` builds them all, so a file
 # cannot be left out by forgetting to import it.
-name = "slean-typescript"
+name = "lean-web"
 defaultTargets = [
   "Ecma", "EcmaEngine", "EcmaParse", "Host", "Web", "Node", "Compiled", "Fast", "Closure",
   "Models", "Check", "Logic", "Effects", "React", "Run",
@@ -170,13 +170,13 @@ globs = ["Wasm.+"]
 
 # The runner of conformance suites: a test in, an answer in JSON out (spec 004 FR18).
 [[lean_exe]]
-name = "slean-ts-run"
+name = "lean-web-run"
 srcDir = "lean"
 root = "Run.Test262"
 
 # Calculations with Numbers, for the comparison with Node (spec 012 FR10).
 [[lean_exe]]
-name = "slean-ts-numbers"
+name = "lean-web-numbers"
 srcDir = "lean"
 root = "Run.Numbers"
 

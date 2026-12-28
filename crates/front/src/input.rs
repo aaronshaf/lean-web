@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
 /// What `manifest.json` says it is.
-pub const FORMAT: &str = "slean-typescript input";
+pub const FORMAT: &str = "lean-web input";
 /// The version of the format this crate writes and reads.
 pub const VERSION: u32 = 1;
 
@@ -212,7 +212,7 @@ pub(crate) mod tests {
     pub(crate) fn scratch() -> PathBuf {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("slean-ts-front-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lean-web-front-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

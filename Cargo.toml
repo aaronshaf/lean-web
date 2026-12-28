@@ -8,7 +8,7 @@ members = ["xtask", "crates/*"]
 version = "0.0.0"
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/vjeux/slean-typescript"
+repository = "https://github.com/vjeux/lean-web"
 publish = false
 
 [workspace.dependencies]

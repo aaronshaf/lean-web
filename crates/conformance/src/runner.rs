@@ -1,4 +1,4 @@
-//! Talking to the Lean runner, `slean-ts-run --host <host> --batch` (spec 004 FR18): one JSON
+//! Talking to the Lean runner, `lean-web-run --host <host> --batch` (spec 004 FR18): one JSON
 //! request per line, one JSON answer per line. A runner that crashes, runs out of time or takes too
 //! much memory is stopped, and the next request starts a new one.
 

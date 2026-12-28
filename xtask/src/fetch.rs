@@ -409,7 +409,7 @@ mod tests {
     /// spec 003 FR7: the hash covers every path and every byte, and nothing else.
     #[test]
     fn tree_hash_covers_paths_and_contents() {
-        let base = std::env::temp_dir().join(format!("slean-ts-tree-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("lean-web-tree-{}", std::process::id()));
         let tree = |name: &str, files: &[(&str, &str)]| {
             let root = base.join(name);
             for (path, text) in files {
@@ -431,7 +431,7 @@ mod tests {
     /// always wrong.
     #[test]
     fn only_what_is_not_kept_may_be_gone() {
-        let base = std::env::temp_dir().join(format!("slean-ts-gone-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("lean-web-gone-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let pin = Version {
             files: [("x".to_string(), "https://127.0.0.1:1/x".to_string())].into(),
@@ -454,7 +454,7 @@ mod tests {
     /// other files for the same version, it gets none, and what `fetch` puts there does not reach ours.
     #[test]
     fn lent_inputs_stay_as_they_are() {
-        let base = std::env::temp_dir().join(format!("slean-ts-lend-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("lean-web-lend-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let hash = |digit: &str| format!("sha256:{}", digit.repeat(64));
         let checkout = |name: &str, pins: [&str; 2]| {

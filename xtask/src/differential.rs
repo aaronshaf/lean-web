@@ -18,7 +18,7 @@ const PROFILES: [(&str, &str); 3] =
 pub const ENGINES: &[&str] = &[PROFILES[0].0, PROFILES[1].0, PROFILES[2].0];
 
 /// The Lean program that calculates: a Lake executable, and where Lake puts it.
-const NUMBERS: (&str, &str) = ("slean-ts-numbers", ".lake/build/bin/slean-ts-numbers");
+const NUMBERS: (&str, &str) = ("lean-web-numbers", ".lake/build/bin/lean-web-numbers");
 
 /// The calculations of the last run whose results differ, one on each line, as `--case` takes them.
 const DIFFERENT: &str = "target/differential/numbers.txt";

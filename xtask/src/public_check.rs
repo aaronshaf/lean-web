@@ -14,7 +14,10 @@ use crate::repo::{self, Repo};
 use crate::tree::{self, Finding};
 
 /// The environment variable that names the list.
-pub const LIST_VARIABLE: &str = "SLEAN_TS_PRIVATE_WORDS";
+pub const LIST_VARIABLE: &str = "LEAN_WEB_PRIVATE_WORDS";
+
+/// Its name before the project was renamed, which is taken until Dec 29 2026.
+const OLD_LIST_VARIABLE: &str = "SLEAN_TS_PRIVATE_WORDS";
 
 /// One entry of the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,7 +105,7 @@ pub fn check_since(repo: &Repo, base: &str) -> Result<Verdict> {
 
 /// Check the commits of a range as git writes one, and what is not committed yet.
 fn check_commits(repo: &Repo, range: &str) -> Result<Verdict> {
-    let list = std::env::var_os(LIST_VARIABLE).map(PathBuf::from);
+    let list = named_list(|name| std::env::var_os(name).map(PathBuf::from));
     let entries = read_list(repo, list.as_deref())?;
     let public = std::fs::read_to_string(repo.path(PUBLIC)).with_context(|| format!("reading {PUBLIC}"))?;
     let public = read_public(&public, &entries).with_context(|| format!("reading {PUBLIC}"))?;
@@ -118,6 +121,17 @@ fn check_commits(repo: &Repo, range: &str) -> Result<Verdict> {
         entries.len()
     );
     Ok(verdict)
+}
+
+/// Where the list is, by the environment variables.
+fn named_list(get: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
+    get(LIST_VARIABLE).or_else(|| {
+        let list = get(OLD_LIST_VARIABLE)?;
+        println!(
+            "public-check: {OLD_LIST_VARIABLE} is {LIST_VARIABLE} now; the old name goes on Dec 29 2026"
+        );
+        Some(list)
+    })
 }
 
 /// The list: one entry per line, matched without regard to case; `<word>` matches only as a whole
@@ -225,6 +239,18 @@ mod tests {
         text.lines().enumerate().map(|(i, l)| ("file".to_string(), i + 1, l.to_string())).collect()
     }
 
+    /// spec 003 FR9: the list is found by the variable's old name too, for a day, and the new name comes first.
+    #[test]
+    fn the_list_has_an_old_name() {
+        let with = |set: &'static [(&str, &str)]| {
+            named_list(|name| set.iter().find(|(set, _)| *set == name).map(|(_, path)| PathBuf::from(path)))
+        };
+        assert_eq!(with(&[]), None);
+        assert_eq!(with(&[("SLEAN_TS_PRIVATE_WORDS", "a")]), Some(PathBuf::from("a")));
+        let both = &[("SLEAN_TS_PRIVATE_WORDS", "a"), ("LEAN_WEB_PRIVATE_WORDS", "b")];
+        assert_eq!(with(both), Some(PathBuf::from("b")));
+    }
+
     /// spec 003 FR9: an entry of the list is refused wherever it is added, whatever its case, and
     /// the finding does not repeat it.
     #[test]
@@ -298,7 +324,7 @@ mod tests {
 
     impl Scratch {
         fn new(name: &str) -> Scratch {
-            let root = std::env::temp_dir().join(format!("slean-ts-public-{name}-{}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("lean-web-public-{name}-{}", std::process::id()));
             std::fs::create_dir_all(&root).unwrap();
             let scratch = Scratch(Repo { root });
             scratch.git(&["init", "--quiet"]);
@@ -384,7 +410,7 @@ mod tests {
         assert!(read_list(&repo, None).is_err());
         assert!(read_list(&repo, Some(&repo.path("no/such/list"))).is_err());
         assert!(read_list(&repo, Some(&repo.path("LICENSE"))).is_err());
-        let empty = std::env::temp_dir().join(format!("slean-ts-empty-list-{}", std::process::id()));
+        let empty = std::env::temp_dir().join(format!("lean-web-empty-list-{}", std::process::id()));
         std::fs::write(&empty, "# nothing\n").unwrap();
         let read = read_list(&repo, Some(&empty));
         std::fs::remove_file(&empty).unwrap();

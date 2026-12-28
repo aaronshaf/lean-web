@@ -184,9 +184,8 @@ fn parse_args(command: &Command, argv: &[String]) -> Result<Args, String> {
 
 /// The text of `cargo xtask --help`.
 pub fn help(commands: &[Command]) -> String {
-    let mut out = String::from(
-        "cargo xtask <command>: the one command line of slean-typescript (spec 003 FR6)\n\nCommands:\n",
-    );
+    let mut out =
+        String::from("cargo xtask <command>: the one command line of lean-web (spec 003 FR6)\n\nCommands:\n");
     let width = commands.iter().map(|c| c.name.len()).max().unwrap_or(0);
     for c in commands {
         let _ = writeln!(out, "  {:width$}  {}", c.name, c.summary);

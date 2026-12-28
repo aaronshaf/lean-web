@@ -8,7 +8,7 @@ import Host.Json
 that names the input the run starts from, then one array per choice:
 
 ```
-{"format":"slean-typescript choices","version":1,"input":"sha256:…","versions":"latest"}
+{"format":"lean-web choices","version":1,"input":"sha256:…","versions":"latest"}
 ["userEvent","click","#go"]
 ["nextTask",0]
 ["response",0,{"status":200,"statusText":"OK","headers":[],"body":"hello"}]
@@ -105,7 +105,7 @@ deriving DecidableEq, Repr, Inhabited
 
 namespace ChoiceFile
 
-def format : String := "slean-typescript choices"
+def format : String := "lean-web choices"
 def version : Nat := 1
 
 /-- The file's text: a header line, then a line per choice. -/
@@ -314,7 +314,7 @@ def Exit.ofJson : Json → Except String Exit
 
 namespace Observation
 
-def format : String := "slean-typescript observation"
+def format : String := "lean-web observation"
 def version : Nat := 1
 
 def toJson (o : Observation) : Json :=

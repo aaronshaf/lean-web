@@ -1,5 +1,5 @@
 // An engine as a runner of spec 004 FR18: it reads one JSON request per line and writes one JSON answer per line,
-// as `slean-ts-run --batch` does. It runs in Node, and in the shells of SpiderMonkey and JavaScriptCore. Each
+// as `lean-web-run --batch` does. It runs in Node, and in the shells of SpiderMonkey and JavaScriptCore. Each
 // request gets a realm of its own, in which its preludes and its test run as scripts, each followed by the promise
 // jobs it left.
 'use strict';

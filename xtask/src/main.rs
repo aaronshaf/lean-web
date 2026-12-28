@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! `cargo xtask`: the one command line of slean-typescript (spec 003 FR6).
+//! `cargo xtask`: the one command line of lean-web (spec 003 FR6).
 //!
 //! `COMMANDS` is the table of commands; a command is added by adding a row, with the requirements
 //! it serves. Exit status: 0 passed, 1 found something wrong, 2 could not run.
@@ -82,7 +82,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "public-check",
-        summary: "Refuse additions that contain a word of the private list, which SLEAN_TS_PRIVATE_WORDS names.",
+        summary: "Refuse additions that contain a word of the private list, which LEAN_WEB_PRIVATE_WORDS names.",
         serves: &[Req(3, 9), Req(2, 9)],
         args: &[
             BASE,

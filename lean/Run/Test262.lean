@@ -8,13 +8,13 @@ import Host.Test.Program
 import Host.Test.Laws
 
 /-!
-# `slean-ts-run`: one test262 test at a time
+# `lean-web-run`: one test262 test at a time
 
 Runs a script with the test host and answers in JSON (spec 004 FR18):
 
-* `slean-ts-run --host test262 [--profile <name>] --batch` answers one request for each line of standard input:
+* `lean-web-run --host test262 [--profile <name>] --batch` answers one request for each line of standard input:
   `{"test": …, "mode": "strict" | "non-strict" | "module", "preludes": […], "steps": …}`.
-* `slean-ts-run --host test262 [--profile <name>] [--strict | --module] [--prelude <file>]… [--steps <n>] <test>`
+* `lean-web-run --host test262 [--profile <name>] [--strict | --module] [--prelude <file>]… [--steps <n>] <test>`
   answers one request.
 
 `--profile` says whose answers a run gives where the standard leaves the choice to engines (spec 012 FR8): those of an
@@ -320,8 +320,8 @@ partial def batch (P : Machine.Program) (input : IO.FS.Stream) (output : IO.FS.S
   batch P input output cache
 
 def usage : String :=
-  "usage: slean-ts-run --host test262 [--profile <name>] --batch\n" ++
-  "       slean-ts-run --host test262 [--profile <name>] [--strict | --module] [--prelude <file>]... " ++
+  "usage: lean-web-run --host test262 [--profile <name>] --batch\n" ++
+  "       lean-web-run --host test262 [--profile <name>] [--strict | --module] [--prelude <file>]... " ++
     "[--steps <n>] <test>\n" ++
   s!"profiles: {", ".intercalate (Profile.all.map (·.1))}"
 
@@ -353,7 +353,7 @@ end Run.Test262
 open Run.Test262 in
 def main (args : List String) : IO UInt32 := do
   let fail (why : String) : IO UInt32 := do
-    IO.eprintln s!"slean-ts-run: {why}\n{usage}"
+    IO.eprintln s!"lean-web-run: {why}\n{usage}"
     return 2
   match args with
   | "--host" :: "test262" :: args =>

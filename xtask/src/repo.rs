@@ -22,7 +22,7 @@ impl Repo {
         let root = start
             .ancestors()
             .find(|dir| dir.join("specs/README.md").is_file() && dir.join("lakefile.toml").is_file())
-            .with_context(|| format!("no slean-typescript checkout at or above {}", start.display()))?;
+            .with_context(|| format!("no lean-web checkout at or above {}", start.display()))?;
         Ok(Repo { root: root.to_path_buf() })
     }
 

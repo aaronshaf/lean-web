@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! `slean-ts`: the user's command line (spec 040 FR1, spec 041).
+//! `lean-web`: the user's command line (spec 040 FR1, spec 041).
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -8,7 +8,7 @@ use anyhow::{Result, bail};
 use front::stub::Project;
 
 const USAGE: &str = "\
-slean-ts front --scenario <scenario.json> --out <directory> [--versions <set>] <script.js>...
+lean-web front --scenario <scenario.json> --out <directory> [--versions <set>] <script.js>...
 
 Writes the input directory of a page that runs the scripts in order, and prints the input's name
 (spec 040 FR9). In M1 only JavaScript files are taken; anything else is refused.
@@ -65,12 +65,12 @@ fn main() -> ExitCode {
                 ExitCode::SUCCESS
             }
             Err(e) => {
-                eprintln!("slean-ts front: {e:#}");
+                eprintln!("lean-web front: {e:#}");
                 ExitCode::from(30)
             }
         },
         Err(e) => {
-            eprintln!("slean-ts: {e:#}\n\n{USAGE}");
+            eprintln!("lean-web: {e:#}\n\n{USAGE}");
             ExitCode::from(1)
         }
     }
@@ -84,7 +84,7 @@ mod tests {
         line.split_whitespace().map(str::to_string).collect()
     }
 
-    /// spec 040 FR1: `slean-ts front` takes the scripts in order, a scenario and a directory.
+    /// spec 040 FR1: `lean-web front` takes the scripts in order, a scenario and a directory.
     #[test]
     fn front_cli_smoke() {
         let Command::Front { project, out } =
