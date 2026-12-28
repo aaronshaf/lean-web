@@ -307,6 +307,12 @@ def blockOrThrow (c : Ctx) (new : Prim) (possible : Pred) (size : List (Piece Ex
   | (⟨code, es⟩, s) => (⟨code ++ [.branch (.not (.pred possible es)) 1,
       .ret (completionOf n%"throw" (.prim .newError [.lit (.enum n%"RangeError")]))], .prim new es⟩, s)
 
+/-- Whether the closures of an algorithm are read-modify-write modification functions: "a read-modify-write modification function
+… takes two Lists of byte values as arguments and returns a List of byte values" (§25.1.1). -/
+def makesModification (owner : AlgId) : Bool :=
+  [n%"%Atomics.add%", n%"%Atomics.and%", n%"%Atomics.exchange%", n%"%Atomics.or%", n%"%Atomics.sub%", n%"%Atomics.xor%"].any
+    (Nat.beq owner)
+
 /-- MakeDay without what an implementation finds out of range. -/
 def everyDay : AlgId := n%"#MakeDay"
 
@@ -567,10 +573,10 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     let locals := union (union (outside ++ own) (names.map .alias) ++ rest) ((steps body).filter known)
     -- The steps of a closure are within the algorithm that creates it, so they return Completion Records
     -- when that algorithm does; those of a Job always do (§9.5), and so do those of "all built-in functions"
-    -- (§5.2.4.4).
+    -- (§5.2.4.4). A read-modify-write modification function gives a List of bytes (§25.1.1).
     let inner : Ctx := {
       grammar := c.grammar, owner := id, locals, size := locals.length, params := names
-      wrap := c.wrap || job || isFunction
+      wrap := (c.wrap && !makesModification c.owner) || job || isFunction
       hasThis := c.hasThis || isFunction }
     match lowerSteps inner body {} with
     | (code, t) =>

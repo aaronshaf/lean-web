@@ -97,6 +97,19 @@ example : (lowerBody .leaf n%"Test" false [.alias n%"x"] [.required] [{ name := 
     [(n%"Test", [.required], 1, [(1, .ret (.closure n%"Test#01" [0]))]),
       (n%"Test#01", [.optional, .required], 2, [(2, .ret (.list [.var 0, .var 1]))])] := rfl
 
+/-- The instructions of a closure that returns the List of its two parameters, in an algorithm that returns Completion Records. -/
+def closureOf (id : Name) : List Instr :=
+  match lowerBody .leaf id false [] [] [] true
+      [.return_ 1 (.closure false [{ name := n%"x" }, { name := n%"y" }] [] [.return_ 2 (.list [x, y])])] with
+  | [_, p] => p.code.toList.map (·.instr)
+  | _ => []
+
+/-- spec 011 FR4 (§5.2.4.4, §25.1.1): the closures of an algorithm return Completion Records when it does. A read-modify-write
+modification function "returns a List of byte values", so those of Atomics.add and its companions do not. -/
+theorem lower_modification_functions :
+    closureOf n%"%Array.from%" = [.ret (.asCompletion (.list [.var 0, .var 1]))] ∧
+    closureOf n%"%Atomics.add%" = [.ret (.list [.var 0, .var 1])] := ⟨rfl, rfl⟩
+
 /-- spec 011 FR4: a rule of a syntax-directed operation takes its Parse Node and the children its steps refer
 to; where they are depends on the alternative (§5.2.3). -/
 example : occurrence n%"Statement" 1 0 [0, 0, n%"Expression", 0, n%"Statement", 0, n%"Statement"] = 6 := rfl
