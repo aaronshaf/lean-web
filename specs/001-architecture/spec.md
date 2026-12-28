@@ -89,7 +89,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `review: every layer's entry point checks its theorem's coverage condition`; `TODO xtask layers --check` (each enabled layer names its theorem, and the theorem exists) | review, proof |
-| FR2 | `TODO theorem Run.deterministic`; `TODO xtask replay-determinism` (every conformance run replayed twice, observations byte-identical) | proof, integration |
+| FR2 | `theorem Ecma.Machine.Run.deterministic`; `TODO xtask replay-determinism` (every conformance run replayed twice, observations byte-identical) | proof, integration |
 | FR3 | `TODO Observation` type and its serializer tests; `review: differential and equivalence code compares Observation only` | unit, review |
 | FR4 | `TODO effect_has_cause` tests in spec 014 | unit |
 | FR5 | `xtask axioms` (no `partial`/`unsafe` reachable from any theorem, spec 005 FR6) | proof |

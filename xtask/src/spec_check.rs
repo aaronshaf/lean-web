@@ -1,11 +1,13 @@
 //! `cargo xtask spec-check`: the rules of specs/README.md (spec 003 FR6, spec 006 FR3, FR7).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use anyhow::Result;
+use versions::Versions;
 
 use crate::citations::{self, Citation, Item};
-use crate::cli::{Args, Command, Verdict};
+use crate::cli::{Args, Command, Request, Verdict};
 use crate::commits;
 use crate::diff;
 use crate::layout;
@@ -13,6 +15,7 @@ use crate::lean;
 use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Requirement, Spec};
 use crate::tree::{self, Finding, Tree};
+use crate::{own_comparisons, own_suites};
 
 /// Requirements of one spec, by how far their verification is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -116,6 +119,12 @@ pub fn check_repo(repo: &Repo, coverage: bool) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
     let checked = check(&tree, crate::COMMANDS);
     let mut findings = checked.findings;
+    match Versions::load(&repo.root)?.set(versions::DEFAULT_SET)?.directory("test262") {
+        Ok(suite) => findings.extend(missing_slices(&specs::read(&tree).0, &suite.join("test"))),
+        Err(why) => {
+            println!("the slices of test262 that the verification plans name were not looked up: {why:#}")
+        }
+    }
     let verdict = tree::report("spec-check", &mut findings);
     if coverage {
         for line in &checked.lines {
@@ -127,11 +136,13 @@ pub fn check_repo(repo: &Repo, coverage: bool) -> Result<Verdict> {
         resolved: a.resolved + c.resolved,
     });
     println!(
-        "spec-check: {} specs ({} Active), {} requirements, {} with a verification that resolves, {} citations checked",
+        "spec-check: {} specs ({} Active), {} requirements, {} with a verification that resolves, {} names in \
+         verification plans and {} citations looked up",
         checked.coverage.len(),
         checked.active,
         total.requirements,
         total.resolved,
+        checked.names,
         checked.citations,
     );
     Ok(verdict)
@@ -142,6 +153,8 @@ pub struct Checked {
     pub findings: Vec<Finding>,
     pub coverage: BTreeMap<u16, Coverage>,
     pub active: usize,
+    /// What the verification plans name without `TODO`.
+    pub names: usize,
     pub citations: usize,
     /// One line per requirement, for `--coverage`.
     pub lines: Vec<String>,
@@ -181,11 +194,15 @@ pub fn check(tree: &Tree, commands: &[Command]) -> Checked {
         coverage.insert(spec.number, count);
     }
     let active = specs.values().filter(|s| s.is_active()).count();
-    Checked { findings, coverage, active, citations, lines }
+    let named =
+        specs.values().flat_map(|spec| &spec.rows).flat_map(|row| row.entries.iter().chain(&row.explained));
+    let names = named.filter(|entry| !matches!(entry, Entry::Todo(_) | Entry::Review)).count();
+    Checked { findings, coverage, active, names, citations, lines }
 }
 
 /// Whether a requirement has a verification that resolves; if not, why. In an Active spec that is
-/// a finding, and so is any entry that names something missing.
+/// a finding. An entry that names something missing is one in every spec, unless it says `TODO`, and
+/// so is an explanation that does.
 fn check_requirement(
     spec: &Spec,
     requirement: &Requirement,
@@ -194,20 +211,70 @@ fn check_requirement(
 ) -> Result<(), String> {
     let number = requirement.number;
     let row = spec.rows.iter().find(|r| r.requirement == number).ok_or("no row")?;
-    let entries = row.entries.iter().map(|entry| resolver.resolve(spec.number, requirement, entry));
-    let (counts, missing): (Vec<_>, Vec<_>) = entries.partition(Result::is_ok);
-    let missing: Vec<String> = missing.into_iter().filter_map(Result::err).collect();
-    let resolves = counts.contains(&Ok(true));
-    if spec.is_active() {
-        let mut find = |message| findings.push(Finding::new(&spec.path, row.line, message));
-        for why in &missing {
-            find(format!("FR{number} of an Active spec: {why}"));
-        }
-        if !resolves {
-            find(format!("FR{number} of an Active spec has no verification that resolves"));
+    let mut missing = Vec::new();
+    let mut resolves = false;
+    let mut find = |message| findings.push(Finding::new(&spec.path, row.line, message));
+    for entry in &row.entries {
+        match resolver.resolve(spec.number, requirement, entry) {
+            Ok(counts) => resolves |= counts,
+            Err(why) => {
+                if spec.is_active() {
+                    find(format!("FR{number} of an Active spec: {why}"));
+                } else if !matches!(entry, Entry::Todo(_)) {
+                    find(format!("FR{number}: {why}; what is still to come says `TODO`"));
+                }
+                if let Entry::Todo(what) = entry
+                    && let Some(test) = resolver.done(what, (spec.number, Item::Requirement(number)))
+                {
+                    find(format!("FR{number}: `TODO {what}` is there, as `{}`", test.name));
+                }
+                missing.push(why);
+            }
         }
     }
+    for named in row.explained.iter().filter(|named| !matches!(named, Entry::Todo(_))) {
+        if let Err(why) = resolver.resolve(spec.number, requirement, named) {
+            find(format!("FR{number}: {why}; what is still to come says `TODO`"));
+        }
+    }
+    if spec.is_active() && !resolves {
+        find(format!("FR{number} of an Active spec has no verification that resolves"));
+    }
     if resolves { Ok(()) } else { Err(missing.join("; ")) }
+}
+
+/// What the verification plans run of test262 and its directory `tests` does not have. The expectations only say which
+/// directories run whole, so for them everything below one is run, `language/expressions/{yield,await}` too.
+fn missing_slices(specs: &BTreeMap<u16, Spec>, tests: &Path) -> Vec<Finding> {
+    let slices = |named: &Entry| -> Vec<String> {
+        match named {
+            Entry::Suite(name) => name.strip_prefix("test262/").map(str::to_string).into_iter().collect(),
+            Entry::Xtask(line) => {
+                let argv: Vec<String> = line.split_whitespace().map(str::to_string).collect();
+                match crate::cli::parse(crate::COMMANDS, &argv) {
+                    Ok(Request::Run(command, args)) if command.name == "conformance" => {
+                        match &args.positional[..] {
+                            [suite, slices @ ..] if suite == "test262" => slices.to_vec(),
+                            _ => Vec::new(),
+                        }
+                    }
+                    _ => Vec::new(),
+                }
+            }
+            _ => Vec::new(),
+        }
+    };
+    let mut findings = Vec::new();
+    for spec in specs.values() {
+        for row in &spec.rows {
+            let named = row.entries.iter().chain(&row.explained).flat_map(slices);
+            for slice in named.filter(|slice| !tests.join(slice).exists()) {
+                let message = format!("FR{}: test262 has no `{slice}`", row.requirement);
+                findings.push(Finding::new(&spec.path, row.line, message));
+            }
+        }
+    }
+    findings
 }
 
 /// specs/README.md lists every spec, those of the sub-projects too.
@@ -283,7 +350,7 @@ fn check_plans(tests: &[Test], specs: &BTreeMap<u16, Spec>, findings: &mut Vec<F
     }
 }
 
-/// A Rust test, a Lean theorem, or a Lean definition that a `#guard` runs.
+/// A Rust test, a Lean theorem, or a Lean definition that a `#guard` or a `run_meta` runs.
 #[derive(Clone, Debug)]
 struct Test {
     path: String,
@@ -336,19 +403,25 @@ impl Resolver<'_> {
         }
     }
 
-    /// A slice of a suite, `test262/language/asi`, that the suite's expectations say is run. A suite of a
-    /// sub-project, `crypto/cavp`, can be named without a slice.
+    /// The test or the theorem that this is, if it is there by now and says that it protects the requirement. Another one
+    /// can have the same name.
+    fn done(&self, what: &str, wanted: (u16, Item)) -> Option<&Test> {
+        let name = what.strip_prefix("theorem ").unwrap_or(what);
+        self.tests.iter().find(|test| test.is_called(name) && test.protects.contains(&wanted))
+    }
+
+    /// A slice of a suite, `test262/language/asi`, that the suite's expectations say is run; or a suite by its name alone,
+    /// `test262` or `crypto/cavp`, which runs what they say.
     fn suite(&self, name: &str) -> Result<bool, String> {
         let not_run = || format!("suite {name} does not run yet");
-        let (first, rest) = name.split_once('/').ok_or_else(not_run)?;
-        let (suite, slice) = match layout::is_sub_project(first) {
-            true => rest.split_once('/').map_or((rest, None), |(suite, slice)| (suite, Some(slice))),
-            false => (first, Some(rest)),
+        let (part, (suite, slice)) = match first_part(name) {
+            (sub_project, Some(rest)) if layout::is_sub_project(sub_project) => {
+                (format!("subprojects/{sub_project}/"), first_part(rest))
+            }
+            whole => (String::new(), whole),
         };
-        let name = format!("{suite}/{}.txt", versions::DEFAULT_SET);
-        let mut files = layout::under(self.tree, "tests/expectations/");
-        let path = files.find(|(_, inside)| *inside == name).ok_or_else(not_run)?.0;
-        let text = &self.tree.files[path];
+        let path = format!("{part}tests/expectations/{suite}/{}.txt", versions::DEFAULT_SET);
+        let text = self.tree.files.get(&path).ok_or_else(not_run)?;
         let expected = conformance::Expectations::read(text).map_err(|why| format!("{path}: {why:#}"))?;
         let runs = slice.map_or(!expected.slices.is_empty(), |slice| expected.runs(slice));
         if runs { Ok(true) } else { Err(not_run()) }
@@ -356,11 +429,30 @@ impl Resolver<'_> {
 
     fn command(&self, line: &str) -> Result<bool, String> {
         let argv: Vec<String> = line.split_whitespace().map(str::to_string).collect();
-        match crate::cli::parse(self.commands, &argv) {
-            Ok(_) => Ok(true),
-            Err(why) => Err(format!("`xtask {line}`: {why}")),
+        let wrong = |why: String| format!("`xtask {line}`: {why}");
+        let request = crate::cli::parse(self.commands, &argv).map_err(wrong)?;
+        // What the sub-projects have is said by their crates.
+        if let Request::Run(command, args) = request
+            && let Some(name) = args.positional.first().filter(|name| own_suites::is_name(name))
+        {
+            let there: Vec<String> = match command.name {
+                "differential" => {
+                    own_comparisons::all(self.tree).map(|all| all.into_iter().map(|own| own.name).collect())
+                }
+                _ => own_suites::all(self.tree).map(|all| all.into_iter().map(|own| own.name).collect()),
+            }
+            .map_err(|why| wrong(format!("{why:#}")))?;
+            if !there.contains(name) {
+                return Err(wrong(format!("no crate has `{name}`")));
+            }
         }
+        Ok(true)
     }
+}
+
+/// What is before the first `/`, and what is after it, if there is one.
+fn first_part(name: &str) -> (&str, Option<&str>) {
+    name.split_once('/').map_or((name, None), |(first, rest)| (first, Some(rest)))
 }
 
 /// Every test of the repository.
@@ -386,7 +478,7 @@ fn tests(tree: &Tree) -> Vec<Test> {
         }
     }
     for (path, text) in tree.under("", ".lean") {
-        let is_test = |d: &lean::Declaration| d.kind != lean::Kind::Definition { guarded: false };
+        let is_test = |d: &lean::Declaration| d.kind != lean::Kind::Definition { run_by: None };
         for declaration in lean::declarations(text).into_iter().filter(is_test) {
             tests.push(Test {
                 path: path.to_string(),
@@ -646,6 +738,126 @@ Because.
             let found = findings(&with(entry), files);
             assert!(found.iter().any(|f| f.contains(message)), "{entry}: no `{message}` in {found:#?}");
         }
+    }
+
+    /// spec 005 FR14, spec 003 FR6, spec 002 FR17: a name that is not there is a claim that is not true, in a Draft too, and
+    /// also in an explanation; what is still to come says `TODO`.
+    #[test]
+    fn a_draft_names_only_what_is_there() {
+        let with =
+            |entry: &str, files: &[(&str, &str)]| findings(&SPEC.replace("`TODO one_holds`", entry), files);
+        let plan = ("specs/901-demo/plan.md", "# Plan");
+        let lean = "/-- § 901 FR1: it holds. -/\ndef one_holds : MetaM Unit := throwError \"no\"\nrun_meta one_holds\n";
+        let slices = ("tests/expectations/test262/latest.txt", "run language/asi\n");
+        for (entry, files) in [
+            ("`TODO one_holds`", &[][..]),
+            ("`one_holds`", &[("lean/A.lean", lean), plan]),
+            ("`suite test262` (`asi`)", &[slices]),
+            // What explains something that is to be built is to be built too.
+            ("`TODO one_holds` in `xtask other` (`theorem B.two`)", &[]),
+        ] {
+            assert_eq!(with(entry, files), Vec::<String>::new(), "for {entry}");
+        }
+        for (entry, message) in [
+            ("`one_holds`", "FR1: no test `one_holds`; what is still to come says `TODO`"),
+            ("`theorem A.one_holds`", "FR1: no theorem A.one_holds; what is still to come says `TODO`"),
+            ("`suite wpt/dom`", "FR1: suite wpt/dom does not run yet; what is still to come says `TODO`"),
+            ("`suite test262`", "FR1: suite test262 does not run yet; what is still to come says `TODO`"),
+            (
+                "`xtask demo`; for all `theorem B.two`",
+                "FR1: no theorem B.two; what is still to come says `TODO`",
+            ),
+            ("`xtask demo` (by `theorem B.two`)", "FR1: no theorem B.two; what is still to come says `TODO`"),
+            (
+                "`xtask demo` for `suite wpt/dom`",
+                "FR1: suite wpt/dom does not run yet; what is still to come says `TODO`",
+            ),
+        ] {
+            let found = with(entry, &[]);
+            assert!(found.iter().any(|f| f.ends_with(message)), "{entry}: no `{message}` in {found:#?}");
+        }
+    }
+
+    /// spec 005 FR14: what is to be built says so only until it is there. A test of another requirement with that name is
+    /// another.
+    #[test]
+    fn what_is_there_is_not_to_be_built() {
+        let with = |entry: &str, comment: &str| {
+            let lean = format!("namespace A\n/-- {comment} -/\ntheorem one_holds : True := trivial\n");
+            let files = [("lean/A.lean", lean.as_str()), ("specs/901-demo/plan.md", "# Plan")];
+            findings(&SPEC.replace("`TODO one_holds`", entry), &files)
+        };
+        for entry in ["`TODO one_holds`", "`TODO theorem A.one_holds`"] {
+            let found = with(entry, "§ 901 FR1: it holds.");
+            assert!(
+                found.len() == 1 && found[0].ends_with("one_holds` is there, as `A.one_holds`"),
+                "{found:?}"
+            );
+            assert_eq!(with(entry, "§ 901 FR2: it holds."), Vec::<String>::new());
+        }
+        assert_eq!(with("`TODO theorem B.one_holds`", "§ 901 FR1: it holds."), Vec::<String>::new());
+    }
+
+    /// spec 005 FR14, spec 060 FR3: what a table runs of a sub-project is in one of its crates.
+    #[test]
+    fn a_table_runs_what_a_crate_has() {
+        let toml = "[package]\nname = \"crypto-vectors\"\nversion.workspace = true\n\
+            [package.metadata.suites.cavp]\nrunner = \"lean-web-crypto\"\ninputs = []\n\
+            [package.metadata.comparisons.node]\nrunner = \"lean-web-crypto\"\ninputs = []\n";
+        let tree = Tree::of(&[("subprojects/crypto/crates/crypto-vectors/Cargo.toml", toml)]);
+        let resolver = Resolver { tree: &tree, tests: &[], commands: crate::COMMANDS };
+        for line in [
+            "conformance crypto/cavp",
+            "conformance crypto/cavp aes",
+            "differential crypto/node",
+            "conformance",
+        ] {
+            assert_eq!(resolver.command(line), Ok(true), "{line}");
+        }
+        for line in ["conformance crypto/node", "differential crypto/cavp", "conformance fonts/cavp"] {
+            assert!(resolver.command(line).unwrap_err().contains("no crate has"), "{line}");
+        }
+    }
+
+    /// spec 005 FR14, spec 060 FR3: a suite is that of the sub-project it is named with, and not another one's of that name.
+    #[test]
+    fn a_suite_belongs_to_its_sub_project() {
+        let own = ("subprojects/compression/tests/expectations/vectors/latest.txt", "run zlib\n");
+        let with = |entry: &str| findings(&SPEC.replace("`TODO one_holds`", entry), &[own]);
+        for entry in ["`suite compression/vectors`", "`suite compression/vectors/zlib`"] {
+            assert_eq!(with(entry), Vec::<String>::new(), "for {entry}");
+        }
+        for name in ["fonts/vectors", "vectors", "compression/vectors/brotli", "compression/encoders"] {
+            let message = format!("FR1: suite {name} does not run yet; what is still to come says `TODO`");
+            let found = with(&format!("`suite {name}`"));
+            assert!(found.iter().any(|f| f.ends_with(&message)), "{name}: {found:#?}");
+        }
+    }
+
+    /// spec 005 FR14: a slice that a table names is in the suite, and not only below a directory that runs.
+    #[test]
+    fn a_table_runs_what_test262_has() {
+        let scratch = Scratch::new("slices");
+        let tests = scratch.0.path("test");
+        std::fs::create_dir_all(tests.join("language/asi")).unwrap();
+        std::fs::write(tests.join("language/asi/S1.js"), "").unwrap();
+        let missing = |entry: &str| -> Vec<String> {
+            let tree = Tree::of(&[("specs/901-demo/spec.md", &SPEC.replace("`TODO one_holds`", entry))]);
+            let found = missing_slices(&specs::read(&tree).0, &tests);
+            found.into_iter().map(|finding| finding.message).collect()
+        };
+        for entry in [
+            "`suite test262/language/asi`",
+            "`suite test262/language/asi/S1.js`; `suite test262`",
+            "`TODO suite test262/other`",
+            "`suite wpt/dom`",
+            "`xtask conformance test262 language/asi --jobs 2`; `xtask conformance crypto/cavp aes`",
+        ] {
+            assert_eq!(missing(entry), Vec::<String>::new(), "{entry}");
+        }
+        assert_eq!(missing("`xtask conformance test262 a/b language`"), ["FR1: test262 has no `a/b`"]);
+        assert_eq!(missing("`suite test262/language/{asi,b}`"), ["FR1: test262 has no `language/{asi,b}`"]);
+        assert_eq!(missing("`a` (`suite test262/language/b`)"), ["FR1: test262 has no `language/b`"]);
     }
 
     /// spec 003 FR6: a bare `TODO`, with what is to do in plain text after it, is told as something to

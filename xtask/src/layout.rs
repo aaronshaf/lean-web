@@ -294,8 +294,8 @@ mod tests {
         }
     }
 
-    /// spec 060 FR3: the crates of a sub-project are found in its folder, with what they say to the tools. A word that
-    /// the tools do not know is an error, and not something that they pass over.
+    /// spec 060 FR3, spec 003 FR16: the crates of a sub-project are found in its folder, with what they say to the tools.
+    /// A word that the tools do not know is an error, and not something that they pass over.
     #[test]
     fn a_sub_project_has_its_own_crates() {
         let hinting = "[package]\nname = \"font-hinting\"\nversion.workspace = true\n\

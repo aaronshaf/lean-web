@@ -110,7 +110,8 @@ mod tests {
   </emu-grammar>
 ";
 
-    /// spec 015 FR9: the productions are those that the source defines, with code points by number, and examples are none.
+    /// spec 015 FR1, FR9: the productions are those that the source defines, with code points by number, and examples are
+    /// none.
     #[test]
     fn json_productions_are_read() {
         let found = productions(SOURCE).unwrap();

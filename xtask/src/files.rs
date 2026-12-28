@@ -380,7 +380,7 @@ mod tests {
         assert_eq!(found, ["crates/a/src/lib.rs:2", "lean/Run/Main.lean:1"]);
     }
 
-    /// spec 003 FR1: a link to what is not there is refused, from wherever the page is.
+    /// spec 003 FR15: a link to what is not there is refused, from wherever the page is.
     #[test]
     fn links_lead_somewhere() {
         let tree = Tree::of(&[

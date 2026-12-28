@@ -365,7 +365,7 @@ mod tests {
         assert!(!refused("lean/Run/A.lean", "Host.Test.Program"));
     }
 
-    /// spec 003 FR2: no library imports one above it: the machine names neither a concrete model
+    /// spec 003 FR2, spec 060 FR2: no library imports one above it: the machine names neither a concrete model
     /// nor the host interface.
     #[test]
     fn imports_outside_the_graph_are_refused() {
@@ -401,7 +401,7 @@ mod tests {
         }
     }
 
-    /// spec 003 FR1: a module belongs to a library of the layout, or nothing would build it.
+    /// spec 003 FR1, FR17, spec 060 FR1: a module belongs to a library of the layout, or nothing would build it.
     #[test]
     fn modules_outside_the_layout_are_refused() {
         assert_eq!(findings("lean/Ecma.lean", "").len(), 1);

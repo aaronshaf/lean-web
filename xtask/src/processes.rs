@@ -243,7 +243,7 @@ pub fn each(
 mod tests {
     use super::*;
 
-    /// spec 004 FR10: in a container, the memory is what its limit leaves, and not what the whole machine has.
+    /// spec 003 FR6, spec 004 FR10: in a container, the memory is what its limit leaves, and not what the whole machine has.
     #[test]
     fn a_container_has_its_own_memory() {
         let mib = |n: u64| format!("{}\n", n << 20);

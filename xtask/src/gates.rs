@@ -391,7 +391,7 @@ mod tests {
         }
     }
 
-    /// spec 004 FR10: a landing runs what the rules of its files ask for, together, and refuses a file
+    /// spec 004 FR10, spec 060 FR3: a landing runs what the rules of its files ask for, together, and refuses a file
     /// that has no rule.
     #[test]
     fn landing_plan_follows_the_map() {

@@ -283,7 +283,7 @@ mod tests {
         Versions::parse(Path::new("/checkout"), external, sets)
     }
 
-    /// spec 003 FR12: `latest` always exists, in this repository's files and by rule.
+    /// spec 003 FR12, FR16: `latest` always exists, in this repository's files and by rule.
     #[test]
     fn versions_toml_has_latest() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -292,7 +292,7 @@ mod tests {
         assert!(parse(EXTERNAL, "old = { spec = \"es2025\" }").is_err());
     }
 
-    /// spec 003 FR12: a set picks one version of every input, and only versions that are listed.
+    /// spec 003 FR12, FR16: a set picks one version of every input, and only versions that are listed.
     #[test]
     fn sets_pick_every_input() {
         let versions = parse(EXTERNAL, SETS).unwrap();
@@ -306,7 +306,7 @@ mod tests {
         }
     }
 
-    /// spec 003 FR7: an input can be a text that people read and no command does, and one that never changes.
+    /// spec 003 FR7, FR16: an input can be a text that people read and no command does, and one that never changes.
     #[test]
     fn texts_are_for_people_and_can_be_fixed() {
         let external = EXTERNAL.replace("used-by = [\"gen\"]", "read-by = \"people\"");
@@ -318,7 +318,7 @@ mod tests {
         assert!(matches!(&spec.latest, Latest::Fixed { fixed } if fixed == "an RFC does not change"));
     }
 
-    /// spec 003 FR12: a set has one version of an input, and can have another one for the profiles, whose engines
+    /// spec 003 FR12, FR16: a set has one version of an input, and can have another one for the profiles, whose engines
     /// bring their own; both are fetched.
     #[test]
     fn profiles_have_versions_of_their_own() {
@@ -340,7 +340,7 @@ mod tests {
         }
     }
 
-    /// spec 003 FR7: every version says where it comes from, its exact commit or address, its hash
+    /// spec 003 FR7, FR16: every version says where it comes from, its exact commit or address, its hash
     /// and its license.
     #[test]
     fn incomplete_pins_are_refused() {

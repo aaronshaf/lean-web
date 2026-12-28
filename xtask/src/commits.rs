@@ -277,8 +277,8 @@ mod tests {
         Commit { hash, message, parents: 1, changed: vec![], added: vec![], expected: 0, time }
     }
 
-    /// spec 002 FR11: what lands says who has read each commit, and of the last one what ran on it and what did not.
-    /// Commits from before the rule was checked do not have to.
+    /// spec 002 FR11, spec 006 FR11: what lands says who has read each commit, and of the last one what ran on it and
+    /// what did not. Commits from before the rule was checked do not have to.
     #[test]
     fn what_lands_was_read() {
         let found = |messages: &[&str], time| -> Vec<String> {

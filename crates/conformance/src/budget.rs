@@ -71,7 +71,7 @@ impl Budgets {
 mod tests {
     use super::*;
 
-    /// spec 004 FR10: each budget has a reason, and the cycle's is smaller in nothing: not in steps, not in
+    /// spec 004 FR10, spec 003 FR16: each budget has a reason, and the cycle's is smaller in nothing: not in steps, not in
     /// seconds, not in memory.
     #[test]
     fn budgets_have_reasons() {

@@ -163,7 +163,7 @@ mod tests {
     use super::*;
     use crate::print;
 
-    /// spec 010 FR7: every correction in the repository is about the step it quotes, and has a page that
+    /// spec 010 FR7, spec 003 FR15: every correction in the repository is about the step it quotes, and has a page that
     /// explains it.
     #[test]
     fn corrections_have_a_page_and_fit() {

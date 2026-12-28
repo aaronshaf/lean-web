@@ -36,7 +36,7 @@ ECMA-262's standard library (clauses 19 to 28 and Annex B's additions), transcri
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `review: no hand-written built-in in lean/`; `TODO intrinsics_match_table` (every intrinsic of the §6.1.7.4 table exists with the transcribed attributes) | review, unit |
-| FR2 | `suite test262/built-ins/<directories of each group>` | conformance |
+| FR2 | `suite test262/built-ins` (the directories of each group) | conformance |
 | FR3 | `suite test262/annexB` | conformance |
 | FR4 | `suite test262/built-ins/RegExp`; `TODO regexp_semantics_agree_with_v8` in `xtask differential node --regexp` | conformance, differential |
 | FR5 | `suite test262/built-ins/WeakRef`, `suite test262/built-ins/FinalizationRegistry`; `theorem Ecma.Machine.Act.gc_choices_respect_kept_alive`, `theorem Ecma.Machine.Garbage.together_spec`, `theorem EcmaEngine.GarbageTest.deref_asks_for_a_choice`, `theorem EcmaEngine.GarbageTest.register_tells_the_environment`; *partial*: that a collection takes what was chosen (`TODO theorem Ecma.Machine.Garbage.collect_takes`), which cell goes first and whether a cleanup goes on (`TODO cleanup_choices`), and what a variable has that no code reads any more (`TODO unread_variables_are_garbage`) | conformance, proof, unit |

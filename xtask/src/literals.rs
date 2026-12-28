@@ -46,7 +46,7 @@ pub fn hex(bytes: &[u8]) -> String {
 pub fn literals(source: &str) -> Vec<(usize, Literal)> {
     let split = lean::split(source);
     let is_guarded = |declaration: &lean::Declaration| {
-        matches!(declaration.kind, lean::Kind::Definition { guarded: true })
+        matches!(declaration.kind, lean::Kind::Definition { run_by: Some(lean::Runs::Guard) })
     };
     let checks = lean::declarations(source).into_iter().filter(is_guarded).map(|check| check.start).collect();
     let (code, left_out) = without_examples(&split.code, &checks);

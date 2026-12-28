@@ -97,7 +97,7 @@ pub fn reached<'a>(modules: &'a [Module], changed: &[&'a str]) -> BTreeSet<&'a s
 mod tests {
     use super::*;
 
-    /// spec 003 FR8, spec 005 FR2, FR3: a check on every module sees the ones that the build writes, on a
+    /// spec 003 FR8, spec 005 FR2, FR3, spec 060 FR3: a check on every module sees the ones that the build writes, on a
     /// checkout that did not have them; and there is nothing to check when the build fails.
     #[test]
     fn modules_are_listed_after_they_are_written() {

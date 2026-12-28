@@ -475,7 +475,7 @@ mod tests {
     const TEXT: &str = "// mode: strict\n// not yet: v8\n// open since: 2026-12-28\n// Why.\nprint(1);\n\
                         /* v8, spidermonkey:\n1\n2:\njavascriptcore, test262:\nthrows RangeError\n*/\n";
 
-    /// spec 012 FR8: a program says what each profile prints, and is written as it was read.
+    /// spec 012 FR8, spec 004 FR20: a program says what each profile prints, and is written as it was read.
     #[test]
     fn profile_programs_round_trip() {
         let case = Case::read(TEXT).unwrap();
@@ -511,7 +511,7 @@ mod tests {
         }
     }
 
-    /// spec 004 FR7: an engine that gives no answer is an error, and not what it prints.
+    /// spec 004 FR7, FR20: an engine that gives no answer is an error, and not what it prints.
     #[test]
     fn an_engine_has_to_answer() {
         let refused = answered(Outcome::Broken("it could not open the file".into()), Path::new("a.js"));
@@ -519,8 +519,8 @@ mod tests {
         assert!(answered(Outcome::OutOfTime, Path::new("a.js")).is_err());
     }
 
-    /// spec 015 FR7: a text that is refused or taken as a kept program says, in the same mode, and has its shape or that of
-    /// one that it stands for, is known. With another answer it is new.
+    /// spec 015 FR7, spec 004 FR6: a text that is refused or taken as a kept program says, in the same mode, and has its
+    /// shape or that of one that it stands for, is known. With another answer it is new.
     #[test]
     fn known_programs_are_found_again() {
         let engines = [("V8", "v8"), ("SpiderMonkey", "spidermonkey"), ("JavaScriptCore", "javascriptcore")]
@@ -549,8 +549,8 @@ mod tests {
         assert_eq!(name("g()++", "strict", [TAKES, REFUSES]), None);
     }
 
-    /// spec 002 FR1, spec 012 FR8: a profile and its engine are held to what a program says of them, and what a
-    /// profile does not do yet has to differ.
+    /// spec 002 FR1, spec 012 FR8, spec 004 FR20: a profile and its engine are held to what a program says of them, and
+    /// what a profile does not do yet has to differ.
     #[test]
     fn profiles_and_engines_are_held_to_the_lines() {
         let mut case = Case::read(TEXT).unwrap();
@@ -579,8 +579,8 @@ mod tests {
         assert_eq!(complaints(&case, "v8", &Said { ours: Vec::new(), theirs: None }).len(), 1);
     }
 
-    /// spec 002 FR1: the page of what the profiles do not do yet has a line for every such program, and for no
-    /// other.
+    /// spec 002 FR1, spec 003 FR15, spec 004 FR20: the page of what the profiles do not do yet has a line for every such
+    /// program, and for no other.
     #[test]
     fn the_page_has_every_known_difference() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

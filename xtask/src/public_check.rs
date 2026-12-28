@@ -298,7 +298,7 @@ mod tests {
         }
     }
 
-    /// spec 003 FR9: a public string has a reason, and cannot be an entry of the list itself, which it
+    /// spec 003 FR9, FR16: a public string has a reason, and cannot be an entry of the list itself, which it
     /// would switch off.
     #[test]
     fn public_strings_switch_no_entry_off() {

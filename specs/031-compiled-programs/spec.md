@@ -42,7 +42,7 @@ theorem sound (n : ParseNode) (scope) (ctx : RunCtx) :
 | FR2 | `TODO static_semantics_not_at_runtime` (instrumented run: no static semantics operation executed after load) | unit |
 | FR3 | `TODO slot_resolution_cases` (eval, with, arguments aliasing) | unit |
 | FR4 | `TODO theorem Closure.sound` | proof |
-| FR5 | `suite test262/language/expressions/{yield,await}`, `suite test262/language/module-code` | conformance |
+| FR5 | `suite test262/language/expressions/yield`, `suite test262/language/expressions/await`, `suite test262/language/module-code` | conformance |
 | FR6 | `TODO xtask conformance --layers L1+L2 --compare L0` | conformance |
 | FR7 | `TODO traces_keep_positions` | unit |
 

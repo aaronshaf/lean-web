@@ -70,14 +70,14 @@ The Node release the version set names (spec 003 FR7, FR12), 26.15.1 today, with
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `review: docs/node-notes.md` | review |
-| FR2 | `suite node/test/parallel/test-require-*`, `suite node/test/es-module`; `TODO resolution_fixtures`; `TODO theorem Node.resolution_deterministic` | conformance, unit, proof |
-| FR3 | `suite node/test/parallel/test-module-*`, `suite node/test/es-module`; `TODO suite node/test/module-hooks`; `TODO theorem Node.cjs_cache_identity` | conformance, proof |
+| FR2 | `TODO suite node/test/parallel/test-require-*`, `TODO suite node/test/es-module`; `TODO resolution_fixtures`; `TODO theorem Node.resolution_deterministic` | conformance, unit, proof |
+| FR3 | `TODO suite node/test/parallel/test-module-*`, `TODO suite node/test/es-module`; `TODO suite node/test/module-hooks`; `TODO theorem Node.cjs_cache_identity` | conformance, proof |
 | FR4 | `TODO strip_types_matches_node` | differential |
-| FR5 | `suite node/test/parallel/test-timers-*`, `suite node/test/parallel/test-next-tick-*`; `TODO immediate_vs_timeout_is_choice`; `TODO theorem Node.next_tick_before_promises`; `TODO theorem Node.exit_when_idle` | conformance, unit, proof |
-| FR6 | `suite node/test/parallel/test-fs-*`; `TODO theorem Node.fs_effects_replay` | conformance, proof |
-| FR7 | `suite node/test/parallel/test-http-*` (with the server model); `TODO suite node/test/parallel/test-net-*`, `TODO suite node/test/parallel/test-tls-*` | conformance |
-| FR8 | `suite node/test/parallel/test-process-*` | conformance |
-| FR9 | `suite node/test/parallel/test-{event-emitter,buffer,util,assert,crypto-hash,crypto-random}-*`; `TODO theorem Node.listener_order` | conformance, proof |
+| FR5 | `TODO suite node/test/parallel/test-timers-*`, `TODO suite node/test/parallel/test-next-tick-*`; `TODO immediate_vs_timeout_is_choice`; `TODO theorem Node.next_tick_before_promises`; `TODO theorem Node.exit_when_idle` | conformance, unit, proof |
+| FR6 | `TODO suite node/test/parallel/test-fs-*`; `TODO theorem Node.fs_effects_replay` | conformance, proof |
+| FR7 | `TODO suite node/test/parallel/test-http-*` (with the server model); `TODO suite node/test/parallel/test-net-*`, `TODO suite node/test/parallel/test-tls-*` | conformance |
+| FR8 | `TODO suite node/test/parallel/test-process-*` | conformance |
+| FR9 | `TODO suite node/test/parallel/test-{event-emitter,buffer,util,assert,crypto-hash,crypto-random}-*`; `TODO theorem Node.listener_order` | conformance, proof |
 | FR10 | `TODO globals_match_pinned_release` (names and property descriptors of `globalThis`) | differential |
 | FR11 | `TODO xtask conformance node` (FR11's directories, the rest listed with reasons) | conformance |
 | FR12 | `TODO xtask differential node --env` | differential |

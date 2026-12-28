@@ -37,6 +37,9 @@ pub enum Entry {
 pub struct Row {
     pub requirement: u16,
     pub entries: Vec<Entry>,
+    /// What the explanations name with a word before it: a theorem, a suite, a command, or what is to be built. What
+    /// explains something that is to be built is not here.
+    pub explained: Vec<Entry>,
     pub line: usize,
 }
 
@@ -323,18 +326,23 @@ impl Reader<'_> {
             }
         }
         let mut entries = Vec::new();
-        for text in entry_texts(verification) {
+        let mut explained = Vec::new();
+        for (text, is_entry) in quoted(verification) {
             match entry(text) {
-                Some(entry) => entries.push(entry),
-                None => {
+                Some(entry) if is_entry => entries.push(entry),
+                None if is_entry => {
                     self.find(n, format!("FR{number}: `{text}` is no verification entry (specs/README.md)"))
                 }
+                // A word alone can be anything: a file of a suite, a parameter.
+                Some(Entry::Test(_) | Entry::Review) | None => {}
+                Some(_) if matches!(entries.last(), Some(Entry::Todo(_))) => {}
+                Some(entry) => explained.push(entry),
             }
         }
         if verification.matches('`').count() % 2 == 1 {
             self.find(n, format!("FR{number}: a backtick is not closed"));
         }
-        spec.rows.push(Row { requirement: number, entries, line: n });
+        spec.rows.push(Row { requirement: number, entries, explained, line: n });
     }
 
     /// The verification plan has one row per requirement, and review entries only where they count.
@@ -395,9 +403,10 @@ fn cells(line: &str) -> Vec<String> {
     cells.iter().map(|c| c.trim().to_string()).collect()
 }
 
-/// The entries of a Verification cell: the text in backticks at its start and after `;`, `,`, `or`
-/// or `and`. Any other text, in parentheses or not, explains the entry before it.
-fn entry_texts(cell: &str) -> Vec<&str> {
+/// What a Verification cell has in backticks, and whether each is an entry: the first one, and one after `;`, `,`, `or` or
+/// `and`, with words before it or not. What is in parentheses explains the entry before it, and so does what follows it
+/// without any of these.
+fn quoted(cell: &str) -> Vec<(&str, bool)> {
     let mut found = Vec::new();
     let mut between = String::new();
     let mut depth = 0;
@@ -413,12 +422,13 @@ fn entry_texts(cell: &str) -> Vec<&str> {
             }
             continue;
         }
-        let separator = between.rsplit([';', ',']).next().unwrap_or_default().trim();
-        let separated = between.contains([';', ',']) && separator.is_empty();
-        if depth <= 0 && (found.is_empty() || separated || matches!(separator, "or" | "and")) {
-            found.push(text);
+        let is_first = !found.iter().any(|(_, is_entry)| *is_entry);
+        let is_next = between.contains([';', ',']) || matches!(between.trim(), "or" | "and");
+        found.push((text, depth <= 0 && (is_first || is_next)));
+        // What explains something in parentheses is no end of the entry.
+        if depth <= 0 {
+            between.clear();
         }
-        between.clear();
     }
     found
 }
@@ -467,8 +477,16 @@ mod tests {
             ("`theorem A.b` or `xtask c` listing `D.e`", vec!["theorem A.b", "xtask c"]),
             ("`TODO theorem` statements in `lean/A.lean`; `review`", vec!["TODO theorem", "review"]),
             ("text first (`x`, `y`)", vec![]),
+            // Words before an entry do not hide it.
+            (
+                "`a`; for curves `theorem B.c`, in `xtask d`; e (`f`, g), `h`",
+                vec!["a", "theorem B.c", "xtask d", "h"],
+            ),
+            ("`a` (`b`; `c`) in `d`", vec!["a"]),
         ] {
-            assert_eq!(entry_texts(cell), expected, "in {cell}");
+            let entries: Vec<&str> =
+                quoted(cell).into_iter().filter(|(_, is)| *is).map(|(text, _)| text).collect();
+            assert_eq!(entries, expected, "in {cell}");
         }
     }
 

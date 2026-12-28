@@ -80,7 +80,7 @@ impl Steps {
 mod tests {
     use super::*;
 
-    /// spec 002 FR10: a check past its time limit fails, and so does one with a step that failed or
+    /// spec 002 FR10, spec 003 FR6: a check past its time limit fails, and so does one with a step that failed or
     /// could not run; the steps after it still run.
     #[test]
     fn steps_fail_late_and_together() {

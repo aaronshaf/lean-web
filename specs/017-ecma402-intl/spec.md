@@ -153,32 +153,32 @@ theorem parts_concat (p : Profile) (nf : NumberFormatRecord) (x : IntlMV) :
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `TODO xtask gen --check` (round trip of ECMA-402); `TODO no_annex_a_constant` (every Annex A item reaches the profile) | integration, unit |
-| FR2 | `TODO tables_are_generated`; `suite test262/intl402` (`resolvedOptions` order) | unit, conformance |
+| FR2 | `TODO tables_are_generated`; `TODO suite test262/intl402` (`resolvedOptions` order) | unit, conformance |
 | FR3 | `TODO cldr_round_trip` (every locale's data printed back equals the XML); `TODO tzdata_transitions_match_zic` | unit |
 | FR4 | `TODO every_annex_a_item_is_a_parameter` | unit |
 | FR5 | `TODO profiles_pin_icu_cldr_tz`; `TODO xtask differential node --intl` | unit, differential |
 | FR6 | `review: notices of ICU, CLDR and tzdata in spec-data` | review |
-| FR7 | `TODO suite cldr/localeIdentifiers`; `suite test262/intl402/Intl` | conformance |
-| FR8 | `suite test262/intl402/Intl` (`supportedValuesOf`), `TODO time_zone_identifiers_match_tzdata` | conformance, unit |
-| FR9 | `suite test262/intl402/Intl` | conformance |
-| FR10 | `suite test262/intl402` (read order, getters once) | conformance |
-| FR11 | `suite test262/intl402/Collator`; `TODO suite unicode/collation` (spec 061) | conformance |
-| FR12 | `suite test262/intl402/DateTimeFormat`, `suite test262/intl402/Date` | conformance |
-| FR13 | `suite test262/intl402/DisplayNames` | conformance |
-| FR14 | `suite test262/intl402/DurationFormat` | conformance |
-| FR15 | `suite test262/intl402/ListFormat` | conformance |
-| FR16 | `suite test262/intl402/Locale` | conformance |
-| FR17 | `suite test262/intl402/NumberFormat`, `suite test262/intl402/Number`, `suite test262/intl402/BigInt` | conformance |
-| FR18 | `suite test262/intl402/PluralRules` | conformance |
-| FR19 | `suite test262/intl402/RelativeTimeFormat` | conformance |
-| FR20 | `suite test262/intl402/Segmenter`; `TODO suite unicode/segmentation` (spec 061) | conformance |
-| FR21 | `suite test262/intl402/FallbackSymbol` | conformance |
-| FR22 | `suite test262/intl402/String`, `suite test262/intl402/Array`, `suite test262/intl402/TypedArray` | conformance |
-| FR23 | `TODO version_set_temporal_intl` (`suite test262/intl402/Temporal` under its set) | conformance |
+| FR7 | `TODO suite cldr/localeIdentifiers`; `TODO suite test262/intl402/Intl` | conformance |
+| FR8 | `TODO suite test262/intl402/Intl` (`supportedValuesOf`), `TODO time_zone_identifiers_match_tzdata` | conformance, unit |
+| FR9 | `TODO suite test262/intl402/Intl` | conformance |
+| FR10 | `TODO suite test262/intl402` (read order, getters once) | conformance |
+| FR11 | `TODO suite test262/intl402/Collator`; `TODO suite unicode/collation` (spec 061) | conformance |
+| FR12 | `TODO suite test262/intl402/DateTimeFormat`, `TODO suite test262/intl402/Date` | conformance |
+| FR13 | `TODO suite test262/intl402/DisplayNames` | conformance |
+| FR14 | `TODO suite test262/intl402/DurationFormat` | conformance |
+| FR15 | `TODO suite test262/intl402/ListFormat` | conformance |
+| FR16 | `TODO suite test262/intl402/Locale` | conformance |
+| FR17 | `TODO suite test262/intl402/NumberFormat`, `TODO suite test262/intl402/Number`, `TODO suite test262/intl402/BigInt` | conformance |
+| FR18 | `TODO suite test262/intl402/PluralRules` | conformance |
+| FR19 | `TODO suite test262/intl402/RelativeTimeFormat` | conformance |
+| FR20 | `TODO suite test262/intl402/Segmenter`; `TODO suite unicode/segmentation` (spec 061) | conformance |
+| FR21 | `TODO suite test262/intl402/FallbackSymbol` | conformance |
+| FR22 | `TODO suite test262/intl402/String`, `TODO suite test262/intl402/Array`, `TODO suite test262/intl402/TypedArray` | conformance |
+| FR23 | `TODO version_set_temporal_intl` (`TODO suite test262/intl402/Temporal` under its set) | conformance |
 | FR24 | `review: intl402 on the skip list with its reason until phase 1 is on main` | review |
 | FR25 | `TODO xtask conformance test262` (every `intl402` directory, every profile); `TODO xtask differential node --intl` | conformance, differential |
 | FR26 | `TODO theorem Intl.canonicalize_idempotent`, `TODO theorem Intl.canonical_is_well_formed`, `TODO theorem Intl.resolveLocale_available`, `TODO theorem Intl.parts_concat`, `TODO theorem Intl.plural_select_in_categories`, `TODO theorem Intl.rounding_exact`, `TODO theorem Intl.segments_partition`, `TODO theorem Intl.compare_is_a_total_preorder` | proof |
-| FR27 | `suite test262/intl402` (the `throws-*` and range tests) | conformance |
+| FR27 | `TODO suite test262/intl402` (the `throws-*` and range tests) | conformance |
 
 ## Decision log
 

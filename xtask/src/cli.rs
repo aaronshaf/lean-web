@@ -269,7 +269,7 @@ mod tests {
         assert!(!args("demo").unwrap().flag("check"));
     }
 
-    /// spec 002 FR13: nothing on the command line is silently ignored.
+    /// spec 003 FR6, spec 002 FR13: nothing on the command line is silently ignored.
     #[test]
     fn unknown_arguments_are_refused() {
         for line in ["nope", "demo --chek", "demo a b", "demo b", "demo --base", "demo --check=yes"] {

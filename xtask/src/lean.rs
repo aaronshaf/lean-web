@@ -227,10 +227,19 @@ pub fn header(source: &str) -> Header {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Theorem,
-    /// `guarded`: a `#guard` of the same file is this name and nothing else, so it is a named test.
+    /// With the command of the same file that is this name and nothing else: then it is a named test.
     Definition {
-        guarded: bool,
+        run_by: Option<Runs>,
     },
+}
+
+/// What runs a definition when the file is built, and fails the build.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Runs {
+    /// `#guard`, when it is false.
+    Guard,
+    /// `run_meta`, when it throws.
+    Meta,
 }
 
 /// A theorem or a definition of a file.
@@ -249,7 +258,7 @@ pub struct Declaration {
 pub fn declarations(source: &str) -> Vec<Declaration> {
     let Split { code, comments, .. } = split(source);
     let mut found = Vec::new();
-    let mut guards = Vec::new();
+    let mut run: Vec<(String, Runs)> = Vec::new();
     // One entry per open scope: its name for a namespace, nothing for a section or `mutual`.
     let mut scopes: Vec<Option<String>> = Vec::new();
     let mut words = words(&code).peekable();
@@ -272,11 +281,12 @@ pub fn declarations(source: &str) -> Vec<Declaration> {
                 scopes.truncate(scopes.len().saturating_sub(n));
             }
             // Only one that is nothing but a name: in `#guard f 1 = 2`, `f` is what is tested, and no test.
-            "#guard" => {
-                let Some(guard) = name(words.peek()) else { continue };
+            "#guard" | "run_meta" => {
+                let Some(test) = name(words.peek()) else { continue };
                 words.next();
                 let is_all = words.peek().is_none_or(|next| next.at == 0 || code[..next.at].ends_with('\n'));
-                guards.extend(is_all.then_some(guard));
+                let by = if word == "#guard" { Runs::Guard } else { Runs::Meta };
+                run.extend(is_all.then_some((test, by)));
             }
             "theorem" | "lemma" | "def" => {
                 let Some(next) = words.peek() else { continue };
@@ -296,7 +306,7 @@ pub fn declarations(source: &str) -> Vec<Declaration> {
                 };
                 let above = comments.iter().rev().find(|c| c.end <= at);
                 let comment = above.filter(|c| only_modifiers(&code[c.end..at])).map(|c| c.text.clone());
-                let kind = if word == "def" { Kind::Definition { guarded: false } } else { Kind::Theorem };
+                let kind = if word == "def" { Kind::Definition { run_by: None } } else { Kind::Theorem };
                 let comment = comment.unwrap_or_default();
                 found.push((own, Declaration { kind, name, comment, start: at }));
             }
@@ -304,8 +314,8 @@ pub fn declarations(source: &str) -> Vec<Declaration> {
         }
     }
     let finish = |(own, mut declaration): (String, Declaration)| {
-        if let Kind::Definition { guarded } = &mut declaration.kind {
-            *guarded = guards.contains(&own);
+        if let Kind::Definition { run_by } = &mut declaration.kind {
+            *run_by = run.iter().find(|(test, _)| *test == own).map(|(_, by)| *by);
         }
         declaration
     };
@@ -410,18 +420,22 @@ mod tests {
         assert_eq!(names, ["A.B.one", "A.B.C.two", "A.B.three", "four", "five"]);
     }
 
-    /// spec 003 FR6: a definition is a test when a `#guard` runs it.
+    /// spec 003 FR6: a definition is a test when a `#guard` or a `run_meta` runs it.
     #[test]
     fn guarded_definitions_are_tests() {
         let source = "namespace A\n/-- holds -/\ndef one : Bool := true\n#guard one\ndef two : Bool := true\n\
             #guard 1 + 1 = 2\ndef three (n : Nat) := n\n#guard three 1 = 1\n#guard three\n  2 = 2\nend A\n";
         let found = declarations(source);
         let kinds: Vec<_> = found.iter().map(|d| (d.name.as_str(), d.kind, d.comment.as_str())).collect();
-        let [guarded, not_guarded] = [true, false].map(|guarded| Kind::Definition { guarded });
+        let [guarded, not_guarded] = [Some(Runs::Guard), None].map(|run_by| Kind::Definition { run_by });
         let expected =
             [("A.one", guarded, "/-- holds -/"), ("A.two", not_guarded, ""), ("A.three", not_guarded, "")];
         assert_eq!(kinds, expected);
         assert_eq!(declarations("def a := true\n#guard a")[0].kind, guarded);
+        let run =
+            "def a : MetaM Unit := throwError \"no\"\nrun_meta a\ndef b := 1\nrun_meta do\n  b\nrun_meta b 1";
+        let kinds: Vec<_> = declarations(run).into_iter().map(|declaration| declaration.kind).collect();
+        assert_eq!(kinds, [Kind::Definition { run_by: Some(Runs::Meta) }, not_guarded]);
     }
 
     /// spec 003 FR6: what a theorem protects is read from the comment above it, and only from it.

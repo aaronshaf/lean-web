@@ -434,8 +434,8 @@ skip: unsupported: BigInt
         Expectations::read(text).unwrap().compare(&slices(&["a", "c"]), &planned, now)
     }
 
-    /// spec 004 FR5: the file reads back as what was written. A run without a reason, twice, or in a directory
-    /// that is listed too, is refused, and so is a directory of runs that are not all skipped.
+    /// spec 004 FR5, spec 003 FR16: the file reads back as what was written. A run without a reason, twice, or in a
+    /// directory that is listed too, is refused, and so is a directory of runs that are not all skipped.
     #[test]
     fn expectations_round_trip() {
         let read = Expectations::read(TEXT).unwrap();

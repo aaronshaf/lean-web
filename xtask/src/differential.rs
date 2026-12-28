@@ -217,7 +217,7 @@ mod tests {
         assert!(!places.contains(DIFFERENT));
     }
 
-    /// spec 012 FR8: a program that is named by hand is found by an engine that runs in another directory.
+    /// spec 012 FR8, spec 004 FR20: a program that is named by hand is found by an engine that runs in another directory.
     #[test]
     fn named_programs_are_found_from_anywhere() {
         let paths = whole_paths(&["Cargo.toml".to_string()]).unwrap();

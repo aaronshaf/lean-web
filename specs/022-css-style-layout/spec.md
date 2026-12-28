@@ -87,20 +87,20 @@ The CSS Working Group's specifications, each at its latest published version (sp
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `TODO xtask gen --check` (round trip of each CSS standard and its property tables); `review: docs/css-readings.md lists every reading with its differential tests` | integration, review |
-| FR2 | `suite wpt/css/css-syntax`; `TODO suite wpt/css/css-nesting`, `TODO suite wpt/css/css-namespaces` | conformance |
-| FR3 | `suite wpt/css/cssom`; `TODO suite wpt/css/css-typed-om`, `TODO suite wpt/css/css-properties-values-api` | conformance |
-| FR4 | `suite wpt/css/selectors`; `TODO suite wpt/css/css-pseudo` | conformance |
-| FR5 | `suite wpt/css/css-cascade`, `suite wpt/css/css-variables`; `TODO suite wpt/css/css-values`; `TODO theorem Css.cascade_order` | conformance, proof |
+| FR2 | `TODO suite wpt/css/css-syntax`; `TODO suite wpt/css/css-nesting`, `TODO suite wpt/css/css-namespaces` | conformance |
+| FR3 | `TODO suite wpt/css/cssom`; `TODO suite wpt/css/css-typed-om`, `TODO suite wpt/css/css-properties-values-api` | conformance |
+| FR4 | `TODO suite wpt/css/selectors`; `TODO suite wpt/css/css-pseudo` | conformance |
+| FR5 | `TODO suite wpt/css/css-cascade`, `TODO suite wpt/css/css-variables`; `TODO suite wpt/css/css-values`; `TODO theorem Css.cascade_order` | conformance, proof |
 | FR6 | `TODO only_layout_reads_after_writes_force_layout`; `TODO theorem Css.invalidation_sound` | unit, proof |
 | FR7 | `TODO suite wpt/css/css-display`, `TODO suite wpt/css/css-lists`, `TODO suite wpt/css/css-content` | conformance |
-| FR8 | `suite wpt/css/css-flexbox`, `suite wpt/css/css-grid`, `suite wpt/css/css-position`, `suite wpt/css/CSS2`; `TODO suite wpt/mathml` | conformance |
+| FR8 | `TODO suite wpt/css/css-flexbox`, `TODO suite wpt/css/css-grid`, `TODO suite wpt/css/css-position`, `TODO suite wpt/css/CSS2`; `TODO suite wpt/mathml` | conformance |
 | FR9 | `TODO suite wpt/css/css-sizing`, `TODO suite wpt/css/css-box` | conformance |
 | FR10 | `TODO suite wpt/css/css-overflow`, `TODO suite wpt/css/css-break`, `TODO suite wpt/css/css-writing-modes` | conformance |
-| FR11 | `suite wpt/css/css-text`, `suite wpt/css/css-fonts`; `TODO ahem_metrics_exact` | conformance, unit |
+| FR11 | `TODO suite wpt/css/css-text`, `TODO suite wpt/css/css-fonts`; `TODO ahem_metrics_exact` | conformance, unit |
 | FR12 | `TODO suite wpt/web-animations`, `TODO suite wpt/css/css-transitions`, `TODO suite wpt/css/css-view-transitions` | conformance |
 | FR13 | `TODO suite wpt/css/css-backgrounds`; `TODO theorem Css.hit_test_topmost` | conformance, proof |
 | FR14 | `TODO suite wpt/css/cssom-view`, `TODO suite wpt/css/css-scroll-snap` | conformance |
-| FR15 | `suite wpt/intersection-observer`, `suite wpt/resize-observer`, `suite wpt/layout-instability`; `TODO suite wpt/largest-contentful-paint` | conformance |
+| FR15 | `TODO suite wpt/intersection-observer`, `TODO suite wpt/resize-observer`, `TODO suite wpt/layout-instability`; `TODO suite wpt/largest-contentful-paint` | conformance |
 | FR16 | `TODO update_the_rendering_order` | unit |
 | FR17 | `TODO theorem Visual.no_shift_above_fold` (a sample page and update); `TODO task_steps_are_observed`; `TODO theorem Css.forced_layout_only_on_read` | proof, unit |
 | FR18 | `TODO xtask differential chromium --layout`, `TODO xtask differential firefox --layout`; `TODO ua_choices_are_profile_parameters` | differential, unit |
