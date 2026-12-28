@@ -1,3 +1,4 @@
+import Ecma.Log2
 import Ecma.Math
 
 /-!
@@ -26,8 +27,8 @@ def leadingZeros (radix D : Nat) : (fuel N j : Nat) → Nat
 /-- The `n` for which `radix ^ (n - 1) ≤ N / D < radix ^ n`: where the first digit of `N / D` is. -/
 def scale (radix N D : Nat) : Int :=
   match Nat.div N D with
-  | 0 => 1 - Int.ofNat (leadingZeros radix D (Nat.log2 D + 1) N 0)
-  | q + 1 => Int.ofNat (digitCount radix (Nat.log2 (q + 1) + 1) (q + 1))
+  | 0 => 1 - Int.ofNat (leadingZeros radix D (log2 D + 1) N 0)
+  | q + 1 => Int.ofNat (digitCount radix (log2 (q + 1) + 1) (q + 1))
 
 /-- The first `count` significant digits of the positive rational number `N / D` in decimal: the integer
 they spell, the exponent of the power of ten it is multiplied by, and whether nothing is left over. -/

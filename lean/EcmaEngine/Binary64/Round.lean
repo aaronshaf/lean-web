@@ -1,3 +1,5 @@
+import Ecma.Log2
+
 /-!
 # Rounding to the nearest
 
@@ -27,7 +29,7 @@ theorem canonical_iff {m e : Nat} :
 def exponent (N D : Nat) : Nat :=
   match Nat.blt (Nat.div N D) 9007199254740992 with
   | true => 0
-  | false => Nat.log2 (Nat.div N D) - 52
+  | false => Ecma.log2 (Nat.div N D) - 52
 
 /-- The significand for the magnitude `N / d`: the nearest natural number, and the even one of two. -/
 def nearest (N d : Nat) : Nat :=
@@ -65,6 +67,7 @@ theorem exponent_spec (N D : Nat) :
     have h1 := Nat.log2_self_le hne
     have h2 := Nat.lt_log2_self (n := N / D)
     have h3 : 53 ≤ Nat.log2 (N / D) := (Nat.le_log2 hne).2 hq
+    rw [Ecma.log2_eq]
     show (Nat.log2 (N / D) - 52 = 0 ∧ _) ∨ (0 < Nat.log2 (N / D) - 52 ∧
       2 ^ 52 ≤ N / D / 2 ^ (Nat.log2 (N / D) - 52) ∧ N / D / 2 ^ (Nat.log2 (N / D) - 52) < 2 ^ 53)
     generalize Nat.log2 (N / D) = l at *

@@ -146,6 +146,7 @@ theorem scale_spec {b N D : Nat} (hb : 2 ≤ b) (hN : 0 < N) (hD : 0 < D) :
   have one : (0 : Rat) < 1 := by decide
   have inv_one : (1 : Rat)⁻¹ = 1 := Rat.inv_eq_of_mul_eq_one (Rat.mul_one 1)
   unfold scale
+  simp only [log2_eq]
   generalize hq : Nat.div N D = q
   have hq : N / D = q := hq
   have hmod := Nat.div_add_mod N D

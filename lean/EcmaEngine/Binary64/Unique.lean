@@ -59,6 +59,7 @@ theorem exponent_canonical {m e : Nat} (h : canonical m e = true) : exponent (m 
         · rw [Nat.pow_add]; exact Nat.mul_le_mul_right _ h52
         · rw [show 52 + e + 1 = 53 + e by omega, Nat.pow_add]
           exact Nat.mul_lt_mul_of_pos_right h1 (Nat.two_pow_pos e)
+      rw [Ecma.log2_eq]
       omega
   · rw [Nat.pow_zero, Nat.mul_one, show Nat.blt m 9007199254740992 = true by rw [Nat.blt_eq]; exact h1]
 

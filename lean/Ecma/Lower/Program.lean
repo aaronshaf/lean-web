@@ -1,3 +1,4 @@
+import Ecma.Log2
 import Ecma.Lower.Alg
 import Ecma.Lower.Table
 
@@ -192,7 +193,7 @@ def earlyAlg (id : AlgId) (c : EarlyCase) : Alg where
   body := .steps (c.rules.flatMap ruleStep ++ [.return_ 0x02 (.lit (.bool false))])
 
 /-- How many bytes a name has. -/
-def nameLength (x : Name) : Nat := Nat.div (Nat.log2 x) 8 + 1
+def nameLength (x : Name) : Nat := Nat.div (log2 x) 8 + 1
 
 /-- What the early error rules of an alternative are kept under: `EarlyErrors@IfStatement.1`. -/
 def earlyOwner (alt : Name) : AlgId := n%"EarlyErrors@" * 256 ^ nameLength alt + alt

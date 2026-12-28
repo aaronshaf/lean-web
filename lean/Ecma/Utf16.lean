@@ -1,3 +1,4 @@
+import Ecma.Log2
 import Ecma.Notation.Utf16
 
 /-!
@@ -31,7 +32,7 @@ def unpackOnto : (fuel n bits : Nat) → (rest : List Nat) → List Nat
         (unpackOnto fuel (n - half) (Nat.shiftRight bits (16 * half)) rest)
 
 /-- The code units, in order. -/
-def units (s : Utf16) : List Nat := unpackOnto (Nat.log2 s.length) s.length s.bits []
+def units (s : Utf16) : List Nat := unpackOnto (log2 s.length) s.length s.bits []
 
 theorem unpack_succ (n bits : Nat) :
     unpack (n + 1) bits = bits % 65536 :: unpack n (bits / 65536) := rfl
@@ -165,7 +166,7 @@ theorem packOnto_eq : ∀ (fuel n : Nat) (us : List Nat), n ≤ us.length →
 /-- `ofUnits`, by halves. -/
 def ofUnitsByHalves (us : List Nat) : Utf16 where
   length := us.length
-  bits   := (packOnto (Nat.log2 us.length) us.length us).1
+  bits   := (packOnto (log2 us.length) us.length us).1
   valid  := by rw [packOnto_eq _ _ _ (Nat.le_refl _), List.take_length]; exact (ofUnits us).valid
 
 @[csimp] theorem ofUnits_eq : @ofUnits = @ofUnitsByHalves := by

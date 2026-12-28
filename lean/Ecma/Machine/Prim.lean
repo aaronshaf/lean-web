@@ -149,7 +149,7 @@ def div (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
 no implementation could hold. -/
 def powerBits (a : Math) (e : Int) : Nat :=
   match a, e with
-  | .int b, .ofNat n => (Nat.log2 b.natAbs + 1) * n
+  | .int b, .ofNat n => (log2 b.natAbs + 1) * n
   | _, _ => 0
 
 def pow (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -321,7 +321,7 @@ def digitUnit (d : Nat) : Nat :=
 def digitUnits (radix n : Nat) : List Nat :=
   match n with
   | 0 => [0x30]
-  | n + 1 => (digitsOf radix (Nat.log2 (n + 1) + 1) (n + 1) []).map digitUnit
+  | n + 1 => (digitsOf radix (log2 (n + 1) + 1) (n + 1) []).map digitUnit
 
 def shortestDigits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
@@ -783,7 +783,7 @@ def hexDigits (a : Nat) : (fuel n : Nat) → (rest : List Nat) → List Nat
 /-- A number in hexadecimal, as a String. -/
 def hexOf (a : Nat) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.math (.int (.ofNat n))] => pure (.str (M.strOfUnits (hexDigits a (Nat.log2 n + 1) n []))) σ
+  | [.math (.int (.ofNat n))] => pure (.str (M.strOfUnits (hexDigits a (log2 n + 1) n []))) σ
   | _ => badArgs σ
 
 def uppercaseHex (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := hexOf 0x41 args σ
