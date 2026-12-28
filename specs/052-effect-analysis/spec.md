@@ -6,7 +6,7 @@
 
 ## Intent
 
-The key lemma of the north-star proof is "no code that can run because of the click reaches a network operation". Proving it by hand for every component does not scale. The effect analysis computes, for a set of entry points, an over-approximation of the effects code can reach (through calls, closures, prototype lookups, promise reactions, timers, event listeners, and React effects through its model), and it is proved sound once. Running it on a program either produces the lemma or names a path that might reach an effect.
+The key lemma of the click example's proof is "no code that can run because of the click reaches a network operation". Proving it by hand for every component does not scale. The effect analysis computes, for a set of entry points, an over-approximation of the effects code can reach (through calls, closures, prototype lookups, promise reactions, timers, event listeners, and React effects through its model), and it is proved sound once. Running it on a program either produces the lemma or names a path that might reach an effect.
 
 ## Terms
 
@@ -38,4 +38,4 @@ The key lemma of the north-star proof is "no code that can run because of the cl
 
 ### DEC-1 — One proved analysis, many lemmas
 
-Proving the analysis sound once turns the per-program part of a proof into running the analysis, which a theorem then lifts: the north-star proof for a new component costs a run, not a manual proof, whenever the analysis is precise enough. Accepted by vjeux, Dec 28 2026.
+Proving the analysis sound once turns the per-program part of a proof into running the analysis, which a theorem then lifts: the click example's proof for a new component costs a run, not a manual proof, whenever the analysis is precise enough. Accepted by vjeux, Dec 28 2026.

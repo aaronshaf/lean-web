@@ -6,7 +6,7 @@
 
 ## Intent
 
-React is the first library the project carries all the way: the real React running on the semantics, in a page and on a server; a model of React for speed (spec 033); the facts about React that proofs rely on (when a commit runs an effect, which props an event handler sees, how updates are batched), first stated as hypotheses and tested against the real release, then proved against React's code; and the north-star theorem on a real component. React has no formal standard, so its behavior is taken from the pinned release: its documentation for intent and its code and tests for truth, like Node's (spec 021 DEC-1).
+React is the first library the project carries all the way: the real React running on the semantics, in a page and on a server; a model of React for speed (spec 033); the facts about React that proofs rely on (when a commit runs an effect, which props an event handler sees, how updates are batched), first stated as hypotheses and tested against the real release, then proved against React's code; and the click example's theorem on a real component. React has no formal standard, so its behavior is taken from the pinned release: its documentation for intent and its code and tests for truth, like Node's (spec 021 DEC-1).
 
 ## Scope
 
@@ -59,11 +59,11 @@ The React release the version set names, the latest published by default (spec 0
   Until proved, each fact is a hypothesis (spec 005 FR4) named `React.Fact<n>`.
 - **FR6 — Testing and proving the facts.** Each fact's tests (FR5) MUST run in the cycle with the React release's builds, and each fact MUST eventually be proved for the real React running on the semantics, for the fragment, or for the model together with `Models.React.overApproximates`; `cargo xtask assumptions` tracks which remain.
 
-### The model, the north star, releases
+### The model, the click example, releases
 
 - **FR7 — The model.** The model of spec 033 MUST cover each phase's fragment (FR8) and be compared with the real React on generated component trees and event sequences (spec 033 FR4).
 - **FR8 — Fragments by phase.** *(review)* Every phase belongs to spec 006 M24, the last milestone, which starts once the entire browser and the stack under it are complete in Lean (spec 001 FR10, DEC-10). Phase 1: function components; `useState`, `useReducer`, `useEffect`, `useLayoutEffect`, `useInsertionEffect`, `useMemo`, `useCallback`, `useRef`, `useContext`, `useId`; keys and reconciliation of lists; event handlers; automatic batching; `flushSync`; StrictMode in development builds; the JSX runtimes. Phase 2: class components with error boundaries, `Suspense` and `use`, `lazy`, transitions and `useDeferredValue`, `useSyncExternalStore`, `useOptimistic` and actions, `Activity`, `ViewTransition`, portals, resource hints and metadata, hydration, and server rendering (FR2). Phase 3: what remains of the Scope. Until a part is in, a program that reaches it MUST run on the real React (FR1) and MUST NOT use the model.
-- **FR9 — The north star on a real component.** The repository MUST contain a small React app (a form with a save button that calls `fetch` only on submit, and a variant whose click handler indirectly fetches through an effect), its check file (spec 041), the model-checking results (the variant's trace through the effect, the original's pass), and `theorem SaveButton.click_sends_nothing` with the assumptions it takes.
+- **FR9 — The click example on a real component.** The repository MUST contain a small React app (a form with a save button that calls `fetch` only on submit, and a variant whose click handler indirectly fetches through an effect), its check file (spec 041), the model-checking results (the variant's trace through the effect, the original's pass), and `theorem SaveButton.click_sends_nothing` with the assumptions it takes.
 - **FR10 — Release records.** Behavior that differs between React releases and matters to the model or the facts (batching rules, effect ordering, StrictMode behavior, which APIs exist) MUST be a field of one record, `React.Release`, with a test per field per kept release; facts (FR5) are stated per release where they differ.
 - **FR11 — Theorems.** These MUST be proved, for the real React on the fragment of phase 1 once it runs (FR6's first steps):
   - `react_no_requests`: fact 5, that the stable build's own code calls no API that starts a request or a navigation (spec 020 FR8), so every request whose cause lies in React's code is a load of an element or resource it inserted;
