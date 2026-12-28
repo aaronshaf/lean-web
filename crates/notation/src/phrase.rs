@@ -424,6 +424,21 @@ impl Phrasebook {
         self.phrases.iter().filter(move |p| row.contains(&p.category.as_str()))
     }
 
+    /// The phrase without any place that says exactly this text, if there is one: the phrasebook says
+    /// what the text means as a whole, and no other reading of it counts.
+    pub fn exact(&self, category: &str, text: &str) -> Option<&Phrase> {
+        let tokens = prose::tokens(text);
+        let is_it = |phrase: &&Phrase| {
+            let same = |(i, (piece, token)): (usize, (&Piece, &Token))| {
+                piece.part == Part::Fixed(token.kind.clone()) && (i == 0 || piece.space == token.space)
+            };
+            phrase.read
+                && phrase.template.len() == tokens.len()
+                && phrase.template.iter().zip(&tokens).enumerate().all(same)
+        };
+        self.of_category(category).find(is_it)
+    }
+
     /// The usual phrase for a term where a category is asked for: of those without a label the one
     /// with the most specific pattern, or the first of all when every one has a label.
     fn usual<'a>(&'a self, term: &Term, category: &str) -> Option<&'a Phrase> {

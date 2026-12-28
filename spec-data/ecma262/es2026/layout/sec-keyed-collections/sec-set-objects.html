@@ -73,25 +73,12 @@
 
       <emu-clause id="sec-getsetrecord" type="abstract operation">
         <h1>
-          GetSetRecord (
-            _obj_: an ECMAScript language value,
-          ): either a normal completion containing a Set Record or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. If _obj_ is not an Object, throw a *TypeError* exception.
-          1. Let _rawSize_ be ? Get(_obj_, *"size"*).
-          1. Let _numSize_ be ? ToNumber(_rawSize_).
-          1. NOTE: If _rawSize_ is *undefined*, then _numSize_ will be *NaN*.
-          1. If _numSize_ is *NaN*, throw a *TypeError* exception.
-          1. Let _intSize_ be ! ToIntegerOrInfinity(_numSize_).
-          1. If _intSize_ &lt; 0, throw a *RangeError* exception.
-          1. Let _has_ be ? Get(_obj_, *"has"*).
-          1. If IsCallable(_has_) is *false*, throw a *TypeError* exception.
-          1. Let _keys_ be ? Get(_obj_, *"keys"*).
-          1. If IsCallable(_keys_) is *false*, throw a *TypeError* exception.
-          1. Return a new Set Record { [[SetObject]]: _obj_, [[Size]]: _intSize_, [[Has]]: _has_, [[Keys]]: _keys_ }.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -198,11 +185,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _S_ be the *this* value.
-          1. Perform ? RequireInternalSlot(_S_, [[SetData]]).
-          1. For each element _e_ of _S_.[[SetData]], do
-            1. Replace the element of _S_.[[SetData]] whose value is _e_ with an element whose value is ~empty~.
-          1. Return *undefined*.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The existing [[SetData]] List is preserved because there may be existing Set Iterator objects that are suspended midway through iterating over that List.</p>
@@ -218,14 +201,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _S_ be the *this* value.
-          1. Perform ? RequireInternalSlot(_S_, [[SetData]]).
-          1. Set _value_ to CanonicalizeKeyedCollectionKey(_value_).
-          1. For each element _e_ of _S_.[[SetData]], do
-            1. If _e_ is not ~empty~ and SameValue(_e_, _value_) is *true*, then
-              1. Replace the element of _S_.[[SetData]] whose value is _e_ with an element whose value is ~empty~.
-              1. Return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>The value ~empty~ is used as a specification device to indicate that an entry has been deleted. Actual implementations may take other actions such as physically removing the entry from internal data structures.</p>

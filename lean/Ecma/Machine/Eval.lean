@@ -466,6 +466,9 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   -- "Optionally, set _F_.[[InitialName]] to _name_" (§10.2.9): every profile does.
   | .implementationDecides, _ => .ok true
   -- Not implemented yet, each used by a transcribed clause.
+  | .isJsonText, _ => .error (.unsupported n%"isJsonText")
+  | .isInTable, _ => .error (.unsupported n%"isInTable")
+  | .isReached, _ => .error (.unsupported n%"isReached")
   | .isIntegerIndex, _ => .error (.unsupported n%"isIntegerIndex")
   | .isValidUtf8, _ => .error (.unsupported n%"isValidUtf8")
   | .isForCatchClause, _ => .error (.unsupported n%"isForCatchClause")

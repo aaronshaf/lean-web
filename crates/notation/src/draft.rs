@@ -529,6 +529,17 @@ impl Drafter<'_> {
                 }
                 return;
             }
+            // `JSON.rawJSON ( _text_ )` has no type, but it has steps.
+            let title = line.trim().trim_start_matches("<h1>").trim_end_matches("</h1>");
+            let is_clause = |l: &&String| l.trim().starts_with("<emu-clause") || l.trim() == "</emu-clause>";
+            let mut own = self.lines[end..].iter().take_while(|l| !is_clause(l));
+            if title.contains('.') && title.ends_with(" )") && own.any(|l| l.trim() == "<emu-alg>") {
+                match self.header(start, end, Kind::Function) {
+                    Ok(item) => items.push(item),
+                    Err(e) => self.problem(start, format!("{e:#}")),
+                }
+                return;
+            }
             // More rules of an operation that another clause declares.
             for name in ["Evaluation", "MV"] {
                 if line.trim().ends_with(&format!(" Semantics: {name}</h1>")) {
@@ -654,7 +665,11 @@ impl Drafter<'_> {
             let name = text[..before].rsplit('|').next().unwrap_or_default();
             self.asked.borrow_mut().insert(name.to_string());
         }
-        for reading in read::read(self.book, category, text) {
+        let read = match self.book.exact(category, text) {
+            Some(phrase) => vec![phrase.pattern.clone()],
+            None => read::read(self.book, category, text),
+        };
+        for reading in read {
             let reading = self.symbols(&reading, false, &self.tested)?;
             if self.names.know(&reading) && !readings.contains(&reading) {
                 readings.push(reading);
@@ -879,7 +894,22 @@ impl Drafter<'_> {
             let mut parts = Vec::new();
             for (hole, column) in [("key", table.key), ("cell", table.value)] {
                 let (line, text) = row.get(column).context("a row without that column")?;
-                let (before, term, after) = cell(text.trim()).with_context(|| format!("a cell: {text}"))?;
+                let text = text.as_str();
+                let read = match text.trim().strip_prefix("U+") {
+                    // A code point with its name in the next column.
+                    Some(_) => {
+                        let name = row.get(column + 1).context("a code point without a name")?.1.trim();
+                        let (number, name) = (Term::word(text.trim()), Term::word(name));
+                        Some((String::new(), Term::node("codepoint", vec![number, name]), String::new()))
+                    }
+                    // `` `\\b` `` as a value is a String with the backslash.
+                    None if hole == "cell" && text.trim().starts_with("`\\\\") => {
+                        let inner = text.trim().trim_matches('`').replace("\\\\", "\\");
+                        Some(("`".into(), Term::node("string", vec![Term::word(inner)]), "`".into()))
+                    }
+                    None => cell(text.trim()),
+                };
+                let (before, term, after) = read.with_context(|| format!("a cell: {text}"))?;
                 let hole = format!("{}{before}{{{{{hole}}}}}{after}", indent(text));
                 item.holes.push((*line, line + 1, vec![hole]));
                 parts.push(term);
@@ -1088,6 +1118,7 @@ struct Table {
 const TABLES: &[Table] = &[
     Table { id: "table-string-single-character-escape-sequences", key: 0, value: 1 },
     Table { id: "table-well-known-symbols", key: 0, value: 1 },
+    Table { id: "table-json-single-character-escapes", key: 0, value: 2 },
 ];
 
 /// A cell of a table: the marks around its value, and the value.

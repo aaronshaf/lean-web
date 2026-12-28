@@ -70,7 +70,6 @@ sec-static-semantics-tv 2 1 1=empty
 sec-static-semantics-tv 3 1 1=empty
 sec-static-semantics-tv 4 1 1=empty
 sec-static-semantics-tv 5 1 1=empty
-sec-static-semantics-tv 6 1 4=the 12=the 25=the 31=the
 sec-static-semantics-tv 7 1 1=performing
 sec-static-semantics-tv 9 1 1=the
 sec-static-semantics-tv 11 1 1=the

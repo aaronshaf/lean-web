@@ -28,6 +28,7 @@ sec-string.prototype.towellformed 1 7.2.1 8=bare
 sec-string.prototype.valueof 1 1 5=bare
 sec-string.raw 1 5 8=empty
 sec-string.raw 1 6 2=empty
+sec-stringpaddingbuiltinsimpl 1 5 8=solely
 sec-stringpaddingbuiltinsimpl 1 returns 0=either
 sec-thisstringvalue 1 returns 0=either
 sec-trimstring 1 returns 0=either

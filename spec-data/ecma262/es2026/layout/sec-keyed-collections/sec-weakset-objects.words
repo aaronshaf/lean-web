@@ -3,3 +3,4 @@ sec-weakset.prototype 1 f1 5=title
 sec-weakset.prototype 1 f2 3=bare
 sec-weakset.prototype-%symbol.tostringtag% 1 f1 0=string
 sec-weakset.prototype-%symbol.tostringtag% 1 f2 3=bare
+sec-weakset.prototype.delete 1 4.1.1 0=element

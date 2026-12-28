@@ -281,7 +281,13 @@ clause sec-string.prototype.padstart
 clause sec-stringpaddingbuiltinsimpl
 
   operation StringPaddingBuiltinsImpl(O: language value, maxLength: language value, fillString: language value, placement: ~start~ | ~end~): normal(String) | throw
-    untranscribed
+    let S = ? ToString(O)
+    let intMaxLength = #toMath(? ToLength(maxLength))
+    let stringLength = #stringLength(S)
+    if intMaxLength <= stringLength then return S
+    if fillString is undefined then set fillString = #toString(<0x0020 SPACE>)
+    else set fillString = ? ToString(fillString)
+    return StringPad(S, intMaxLength, fillString, placement)
 
 clause sec-stringpad
 

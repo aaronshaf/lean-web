@@ -141,6 +141,12 @@ inductive Prim where
   | toCodeUnit
   /-- “the code point whose numeric value is `a`” (§11.1.4) -/
   | toCodePoint
+  /-- “the String value formed by concatenating all the element Strings of `a` with each adjacent pair of
+  Strings separated with `b`. The separator String is not inserted either before the first String or
+  after the last String” (§25.5.4.5) -/
+  | join
+  /-- “the String representation of `a`, formatted as a lowercase hexadecimal number” (§25.5.4.4) -/
+  | lowercaseHex
   /-- “the String value consisting of `a`”: a code unit, or a List of code units (§11.1.1) -/
   | toString
   /-- “the source text matched by `a`”, a Parse Node, as a sequence of code points (§5.2.3) -/
@@ -188,6 +194,8 @@ inductive Prim where
   | itemsIn
   /-- “each child node of `a`”, a Parse Node (§8.5.1) -/
   | children
+  /-- “the parent of `a`”, a Parse Node; ~empty~ for the root of a tree (§25.5.2.4) -/
+  | parent
   /-- “the |`a`| containing `b`”: the closest one around the Parse Node `b` (§14.3.1.1) -/
   | enclosing
   /-- “the |FunctionBody|, |ConciseBody|, or |AsyncConciseBody| that most closely contains `b`”:
@@ -368,6 +376,13 @@ inductive Pred where
   | hasCodePointsOtherThan
   /-- “`a` contains any code point more than once” (§13.2.7.2) -/
   | hasRepeatedCodePoint
+  /-- “`a` is a valid JSON text as specified in ECMA-404”, a sequence of code points (§25.5.2.1) -/
+  | isJsonText
+  /-- “`b` is listed in” the table `a` of the standard, by its id: in the column that `tableValue` looks
+  up (§25.5.4.3) -/
+  | isInTable
+  /-- “This step is reached”: always. An assertion that it is not always fails (§25.5.2.5) -/
+  | isReached
   /-- “`a` contains a valid UTF-8 encoding of a Unicode code point”: `a` a List of octets
   (§19.2.6.6) -/
   | isValidUtf8
@@ -471,6 +486,8 @@ inductive Action where
   | remove
   /-- “Remove the first element from `a`” (§6.2.2) -/
   | removeFirst
+  /-- “Remove the last element of `a`” (§25.5.4.5) -/
+  | removeLast
   /-- “Replace `a` in `b` with `c`” (§15.7.14) -/
   | replace
   /-- “Set all of the bytes of `a` to 0”, a Data Block (§6.2.9.1) -/

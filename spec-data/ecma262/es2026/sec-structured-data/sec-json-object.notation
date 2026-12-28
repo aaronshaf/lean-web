@@ -29,12 +29,125 @@ clause sec-json.parse
 clause sec-ParseJSON
 
   operation ParseJSON(text: String): normal(Record { [[ParseNode]]: Parse Node, [[Value]]: language value }) | throw
-    untranscribed
+    [step-json-parse-validate] if not #isJsonText(StringToCodePoints(text)) then throw SyntaxError
+    let scriptString = #stringConcat("(", text, ");")
+    [step-json-parse-parse] let script = ParseText(scriptString, symbol |Script|)
+    note "The early error rules defined in <emu-xref href=\"#sec-object-initializer-static-semantics-early-errors\"></emu-xref> have special handling for the above invocation of ParseText."
+    assert script is a Parse Node
+    [step-json-parse-eval] let result = ! Evaluation of script
+    note "The PropertyDefinitionEvaluation semantics defined in <emu-xref href=\"#sec-runtime-semantics-propertydefinitionevaluation\"></emu-xref> have special handling for the above evaluation."
+    [step-json-parse-assert-type] assert result is a (String | Number | Boolean | Object | null)
+    return Record { [[ParseNode]]: script, [[Value]]: result }
+
+clause sec-createjsonparserecord
+
+  operation CreateJSONParseRecord(parseNode: Parse Node, key: property name, val: language value): JSON Parse Record
+    let typedValNode = ShallowestContainedJSONValue(parseNode)
+    assert typedValNode is not ~empty~
+    let elements = « »
+    let entries = « »
+    if val is an Object then
+      let isArray = ! IsArray(val)
+      if isArray is true then
+        assert typedValNode is an |ArrayLiteral|
+        let contentNodes = JSONArrayLiteralContentNodes of typedValNode
+        let len = #listLength(contentNodes)
+        let valLen = ! LengthOfArrayLike(val)
+        assert valLen is len
+        let index = 0
+        while index < len
+          let propName = ! ToString(#toNumber(index))
+          let elementParseRecord = CreateJSONParseRecord(contentNodes[index], propName, ! Get(val, propName))
+          #append(elementParseRecord, elements)
+          set index = index + 1
+      else
+        assert typedValNode is an |ObjectLiteral|
+        let propertyNodes = PropertyDefinitionNodes of typedValNode
+        note "Because _val_ was produced from JSON text and has not been modified, all of its property keys are Strings and will be exhaustively enumerated."
+        let keys = ! EnumerableOwnProperties(val, ~key~)
+        for each P in keys
+          note "In the case of JSON text specifying multiple name/value pairs with the same name for a single object (such as <code>{\"a\":\"lost\",\"a\":\"kept\"}</code>), the value for the corresponding property of the resulting ECMAScript object is specified by the last pair with that name."
+          let propertyDefinition = ~empty~
+          for each propertyNode in propertyNodes
+            let propName = PropName of propertyNode
+            if propName is P then set propertyDefinition = propertyNode
+          assert propertyDefinition derives ⟨PropertyDefinition : PropertyName `:` AssignmentExpression⟩
+          let propertyValueNode = #childOf(symbol |AssignmentExpression|, propertyDefinition)
+          let entryParseRecord = CreateJSONParseRecord(propertyValueNode, P, ! Get(val, P))
+          #append(entryParseRecord, entries)
+    else
+      assert typedValNode is not an (|ArrayLiteral| | |ObjectLiteral|)
+    return JSON Parse Record { [[ParseNode]]: typedValNode, [[Key]]: key, [[Value]]: val, [[Elements]]: elements, [[Entries]]: entries }
+
+clause sec-internalizejsonproperty
+
+  operation InternalizeJSONProperty(holder: Object, name: String, reviver: function object, parseRecord: JSON Parse Record | ~empty~): normal(language value) | throw
+    let val = ? Get(holder, name)
+    let context = OrdinaryObjectCreate(%Object.prototype%)
+    if parseRecord is a JSON Parse Record and SameValue(parseRecord.[[Value]], val) is true then
+      if val is not an Object then
+        let parseNode = parseRecord.[[ParseNode]]
+        assert parseNode is not an (|ArrayLiteral| | |ObjectLiteral|)
+        let sourceText = #sourceText(parseNode)
+        perform ! CreateDataPropertyOrThrow(context, "source", CodePointsToString(sourceText))
+      let elementRecords = parseRecord.[[Elements]]
+      let entryRecords = parseRecord.[[Entries]]
+    else
+      let elementRecords = « »
+      let entryRecords = « »
+    if val is an Object then
+      let isArray = ? IsArray(val)
+      if isArray is true then
+        let elementRecordsLen = #listLength(elementRecords)
+        let len = ? LengthOfArrayLike(val)
+        let index = 0
+        while index < len
+          let prop = ! ToString(#toNumber(index))
+          if index < elementRecordsLen then let elementRecord = elementRecords[index] else let elementRecord = ~empty~
+          let newElement = ? InternalizeJSONProperty(val, prop, reviver, elementRecord)
+          if newElement is undefined then
+            perform ? val.[[Delete]](prop)
+          else
+            perform ? CreateDataProperty(val, prop, newElement)
+          set index = index + 1
+      else
+        let keys = ? EnumerableOwnProperties(val, ~key~)
+        for each P in keys
+          if some e in entryRecords satisfies (e.[[Key]] is P) then let entryRecord = e else let entryRecord = ~empty~
+          let newElement = ? InternalizeJSONProperty(val, P, reviver, entryRecord)
+          if newElement is undefined then
+            perform ? val.[[Delete]](P)
+          else
+            perform ? CreateDataProperty(val, P, newElement)
+    return ? Call(reviver, holder, « name, val, context »)
 
 clause sec-shallowestcontainedjsonvalue
 
   operation ShallowestContainedJSONValue(root: Parse Node): Parse Node | ~empty~
-    untranscribed
+    let F = #activeFunction()
+    assert "_F_ is a `JSON.parse` built-in function object (see <emu-xref href=\"#sec-json.parse\">JSON.parse</emu-xref>)"
+    let types = « symbol |NullLiteral|, symbol |BooleanLiteral|, symbol |NumericLiteral|, symbol |StringLiteral|, symbol |ArrayLiteral|, symbol |ObjectLiteral|, symbol |UnaryExpression| »
+    let unaryExpression = ~empty~
+    let queue = « root »
+    while not #isEmpty(queue)
+      let candidate = #first(queue)
+      #removeFirst(queue)
+      let queuedChildren = false
+      for each type in types
+        if #isInstanceOf(candidate, type) then
+          note "In the JSON grammar, a <code>number</code> token may represent a negative value. In ECMAScript, negation is represented as a unary operation in which a |UnaryExpression| parses to a `-` followed by a derived |UnaryExpression|."
+          if type is symbol |UnaryExpression| then
+            if #parent(candidate) is not an |UnaryExpression| then set unaryExpression = candidate
+          else if type is symbol |NumericLiteral| then
+            assert "_candidate_ is contained within _unaryExpression_"
+            return unaryExpression
+          else
+            return candidate
+        if queuedChildren is false and candidate is a nonterminal instance and Contains of candidate with (type) is true then
+          let children = #children(candidate)
+          set queue = #listConcat(queue, children)
+          set queuedChildren = true
+    return ~empty~
 
 clause sec-static-semantics-jsonarrayliteralcontentnodes
 
@@ -43,7 +156,9 @@ clause sec-static-semantics-jsonarrayliteralcontentnodes
   rule ArrayLiteral : `[` Elision? `]`
   rule ArrayLiteral : `[` ElementList `]`
   rule ArrayLiteral : `[` ElementList `,` Elision? `]`
-    untranscribed
+    assert |Elision| is not present
+    if |ElementList| is not present then return « »
+    return JSONArrayLiteralContentNodes of |ElementList|
 
   rule ElementList : Elision? AssignmentExpression
     assert |Elision| is not present
@@ -56,23 +171,206 @@ clause sec-static-semantics-jsonarrayliteralcontentnodes
 
   rule ElementList : Elision? SpreadElement
   rule ElementList : ElementList `,` Elision? SpreadElement
-    untranscribed
+    note "JSON text as specified in ECMA-404 does not include |SpreadElement|."
+    assert not #isReached()
+
+clause sec-json.rawjson
+
+  function JSON.rawJSON(text)
+    let jsonString = ? ToString(text)
+    if jsonString is "" then throw SyntaxError
+    if "abcdefghijklmnopqrstuvwxyz0123456789\"-" does not contain #codeUnitAt(jsonString, 0) then throw SyntaxError
+    if "abcdefghijklmnopqrstuvwxyz0123456789\"" does not contain #codeUnitAt(jsonString, #stringLength(jsonString) - 1) then throw SyntaxError
+    let parseResult = ? ParseJSON(jsonString)
+    assert parseResult.[[Value]] is a (String | Number | Boolean | null)
+    let internalSlotsList = « [[IsRawJSON]] »
+    let obj = OrdinaryObjectCreate(null, internalSlotsList)
+    perform ! CreateDataPropertyOrThrow(obj, "rawJSON", jsonString)
+    perform ! SetIntegrityLevel(obj, ~frozen~)
+    return obj
 
 clause sec-json.stringify
 
   function JSON.stringify(value, optional replacer, optional space)
     where length(3𝔽)
-    untranscribed
+    let stack = « »
+    let indent = ""
+    let PropertyList = undefined
+    let ReplacerFunction = undefined
+    if replacer is an Object then
+      if IsCallable(replacer) is true then
+        set ReplacerFunction = replacer
+      else
+        let isArray = ? IsArray(replacer)
+        if isArray is true then
+          set PropertyList = « »
+          let len = ? LengthOfArrayLike(replacer)
+          let k = 0
+          while k < len
+            let prop = ! ToString(#toNumber(k))
+            let v = ? Get(replacer, prop)
+            let item = undefined
+            if v is a String then
+              set item = v
+            else if v is a Number then
+              set item = ! ToString(v)
+            else if v is an Object then
+              if v has slot [[StringData]] or v has slot [[NumberData]] then set item = ? ToString(v)
+            if item is not undefined and PropertyList does not contain item then
+              #append(item, PropertyList)
+            set k = k + 1
+    if space is an Object then
+      if space has slot [[NumberData]] then
+        set space = ? ToNumber(space)
+      else if space has slot [[StringData]] then
+        set space = ? ToString(space)
+    if space is a Number then
+      let spaceMV = ! ToIntegerOrInfinity(space)
+      set spaceMV = #min(10, spaceMV)
+      if spaceMV < 1 then let gap = "" else let gap = #replicate(<0x0020 SPACE>, spaceMV)
+    else if space is a String then
+      if #stringLength(space) <= 10 then let gap = space else let gap = #substring(space, 0, 10)
+    else
+      let gap = ""
+    let wrapper = OrdinaryObjectCreate(%Object.prototype%)
+    perform ! CreateDataPropertyOrThrow(wrapper, "", value)
+    let state = JSON Serialization Record { [[ReplacerFunction]]: ReplacerFunction, [[Stack]]: stack, [[Indent]]: indent, [[Gap]]: gap, [[PropertyList]]: PropertyList }
+    return ? SerializeJSONProperty(state, "", wrapper)
+
+clause sec-serializejsonproperty
+
+  operation SerializeJSONProperty(state: JSON Serialization Record, key: String, holder: Object): normal(String | undefined) | throw
+    let value = ? Get(holder, key)
+    if value is an Object or value is a BigInt then
+      let toJSON = ? GetV(value, "toJSON")
+      if IsCallable(toJSON) is true then
+        set value = ? Call(toJSON, value, « key »)
+    if state.[[ReplacerFunction]] is not undefined then
+      set value = ? Call(state.[[ReplacerFunction]], holder, « key, value »)
+    if value is an Object then
+      if value has slot [[IsRawJSON]] then
+        let rawJSON = ! Get(value, "rawJSON")
+        assert rawJSON is a String
+        return rawJSON
+      if value has slot [[NumberData]] then
+        set value = ? ToNumber(value)
+      else if value has slot [[StringData]] then
+        set value = ? ToString(value)
+      else if value has slot [[BooleanData]] then
+        set value = value.[[BooleanData]]
+      else if value has slot [[BigIntData]] then
+        set value = value.[[BigIntData]]
+    if value is null then return "null"
+    if value is true then return "true"
+    if value is false then return "false"
+    if value is a String then return QuoteJSONString(value)
+    if value is a Number then
+      if #isFinite(value) then return ! ToString(value)
+      return "null"
+    if value is a BigInt then throw TypeError
+    if value is an Object and IsCallable(value) is false then
+      let isArray = ? IsArray(value)
+      if isArray is true then return ? SerializeJSONArray(state, value)
+      return ? SerializeJSONObject(state, value)
+    return undefined
 
 clause sec-quotejsonstring
 
   operation QuoteJSONString(value: String): String
-    untranscribed
+    let product = #toString(<0x0022 QUOTATION MARK>)
+    for each C in #codePoints(StringToCodePoints(value))
+      if #isInTable(~table-json-single-character-escapes~, C) then
+        set product = #stringConcat(product, #tableValue(~table-json-single-character-escapes~, C))
+      else if #numericValue(C) < <0x0020 SPACE> or C is a (leading surrogate | trailing surrogate) then
+        let unit = #toCodeUnit(#numericValue(C))
+        set product = #stringConcat(product, UnicodeEscape(unit))
+      else
+        set product = #stringConcat(product, UTF16EncodeCodePoint(C))
+    set product = #stringConcat(product, <0x0022 QUOTATION MARK>)
+    return product
+
+  table table-json-single-character-escapes
+    <U+0008 BACKSPACE> => "\b"
+    <U+0009 CHARACTER TABULATION> => "\t"
+    <U+000A LINE FEED (LF)> => "\n"
+    <U+000C FORM FEED (FF)> => "\f"
+    <U+000D CARRIAGE RETURN (CR)> => "\r"
+    <U+0022 QUOTATION MARK> => "\""
+    <U+005C REVERSE SOLIDUS> => "\\"
 
 clause sec-unicodeescape
 
   operation UnicodeEscape(C: code unit): String
-    untranscribed
+    let n = #numericValue(C)
+    assert n <= 0xFFFF
+    let hex = #lowercaseHex(n)
+    return #stringConcat(<0x005C REVERSE SOLIDUS>, "u", StringPad(hex, 4, "0", ~start~))
+
+clause sec-serializejsonobject
+
+  operation SerializeJSONObject(state: JSON Serialization Record, value: Object): normal(String) | throw
+    if state.[[Stack]] contains value then throw TypeError
+    #append(value, state.[[Stack]])
+    let stepBack = state.[[Indent]]
+    set state.[[Indent]] = #stringConcat(state.[[Indent]], state.[[Gap]])
+    if state.[[PropertyList]] is not undefined then
+      let K = state.[[PropertyList]]
+    else
+      let K = ? EnumerableOwnProperties(value, ~key~)
+    let partial = « »
+    for each P in K
+      let strP = ? SerializeJSONProperty(state, P, value)
+      if strP is not undefined then
+        let member = QuoteJSONString(P)
+        set member = #stringConcat(member, ":")
+        if state.[[Gap]] is not "" then
+          set member = #stringConcat(member, <0x0020 SPACE>)
+        set member = #stringConcat(member, strP)
+        #append(member, partial)
+    if #isEmpty(partial) then
+      let final = "{}"
+    else
+      if state.[[Gap]] is "" then
+        let properties = #join(partial, <0x002C COMMA>)
+        let final = #stringConcat("{", properties, "}")
+      else
+        let separator = #stringConcat(<0x002C COMMA>, <0x000A LINE FEED>, state.[[Indent]])
+        let properties = #join(partial, separator)
+        let final = #stringConcat("{", <0x000A LINE FEED>, state.[[Indent]], properties, <0x000A LINE FEED>, stepBack, "}")
+    #removeLast(state.[[Stack]])
+    set state.[[Indent]] = stepBack
+    return final
+
+clause sec-serializejsonarray
+
+  operation SerializeJSONArray(state: JSON Serialization Record, value: language value): normal(String) | throw
+    if state.[[Stack]] contains value then throw TypeError
+    #append(value, state.[[Stack]])
+    let stepBack = state.[[Indent]]
+    set state.[[Indent]] = #stringConcat(state.[[Indent]], state.[[Gap]])
+    let partial = « »
+    let len = ? LengthOfArrayLike(value)
+    let index = 0
+    while index < len
+      let strP = ? SerializeJSONProperty(state, ! ToString(#toNumber(index)), value)
+      if strP is undefined then
+        #append("null", partial)
+      else
+        #append(strP, partial)
+      set index = index + 1
+    if #isEmpty(partial) then
+      let final = "[]"
+    else
+      if state.[[Gap]] is "" then
+        let properties = #join(partial, <0x002C COMMA>)
+        let final = #stringConcat("[", properties, "]")
+      else
+        let separator = #stringConcat(<0x002C COMMA>, <0x000A LINE FEED>, state.[[Indent]])
+        let properties = #join(partial, separator)
+        let final = #stringConcat("[", <0x000A LINE FEED>, state.[[Indent]], properties, <0x000A LINE FEED>, stepBack, "]")
+    #removeLast(state.[[Stack]])
+    set state.[[Indent]] = stepBack
+    return final
 
 clause sec-json-%symbol.tostringtag%
 

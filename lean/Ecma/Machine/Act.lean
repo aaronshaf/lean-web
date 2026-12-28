@@ -306,6 +306,7 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .setResumption => setResumption
   | .replaceEvaluation => replaceEvaluation
   | .createIntrinsics => createIntrinsics
+  | .removeLast => notYet n%"removeLast"
   | .setMethodsOf => notYet n%"setMethodsOf"
   | .zeroBytes => notYet n%"zeroBytes"
   | .sortByKey => notYet n%"sortByKey"

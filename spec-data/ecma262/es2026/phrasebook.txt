@@ -25,6 +25,8 @@ If we return here, the async generator either threw an exception or performed ei
 If we return here, the async function either threw an exception or performed an implicit or explicit return; all awaiting is done
 When we return here, _asyncContext_ has already been removed from the execution context stack and _runningContext_ is the currently running execution context
 The mathematical value of _array_'s *"length"* property is _numberOfArgs_
+_F_ is a `JSON.parse` built-in function object (see <emu-xref href="#sec-json.parse">JSON.parse</emu-xref>)
+_candidate_ is contained within _unaryExpression_
 
 [host]
 sec-initializehostdefinedrealm: host operation HostRequiresGlobalObject(realm: Realm Record): Boolean
@@ -95,6 +97,10 @@ builtin function object | a built-in function object | built-in function objects
 bound function exotic object | a bound function exotic object | bound function exotic objects
 ordinary object | an ordinary object | ordinary objects
 Array | an Array | Arrays
+property name | a property name | property names
+Set Record | a Set Record | Set Records
+JSON Parse Record | a JSON Parse Record | JSON Parse Records
+JSON Serialization Record | a JSON Serialization Record | JSON Serialization Records
 DataView | a DataView | DataViews
 TypedArray With Buffer Witness Record | a TypedArray With Buffer Witness Record | TypedArray With Buffer Witness Records
 DataView With Buffer Witness Record | a DataView With Buffer Witness Record | DataView With Buffer Witness Records
@@ -428,6 +434,7 @@ $op of $n
   $op of $n:single
   the $op of $n:single {the}
   the result of $op of $n:single {result}
+  the the $op of $n:single {the-the}
   $op of |CaseClause| $n:single {case-clause}
 $op of $n with ($a)
   $op of $n:single with argument $a
@@ -556,6 +563,7 @@ $a ^ $b
   the list-concatenation of $xs{,and}
 #replicate($x, $n)
   $n:sum occurrences of $x
+  the String value containing $n:sum occurrences of $x {containing}
 #integersFromTo($a, $b - 1)
   a List of the integers in the interval from $a (inclusive) to $b (exclusive), in ascending order
 #reverse(#integersFromTo($a, $b - 1))
@@ -609,6 +617,15 @@ $a ^ $b
   the code point $n:single {bare}
 #toString($c)
   the String value consisting of $c
+  the String value consisting solely of $c {solely}
+#join($xs, <0x002C COMMA>)
+  the String value formed by concatenating all the element Strings of $xs with each adjacent pair of Strings separated with the code unit 0x002C (COMMA). A comma is not inserted either before the first String or after the last String
+#join($xs, separator)
+  the String value formed by concatenating all the element Strings of $xs with each adjacent pair of Strings separated with _separator_. The _separator_ String is not inserted either before the first String or after the last String
+#lowercaseHex($n)
+  the String representation of $n, formatted as a lowercase hexadecimal number
+#tableValue(~table-json-single-character-escapes~, $c)
+  the escape sequence for $c as specified in the “Escape Sequence” column of the corresponding row
 #toString(#toCodeUnit(#tableValue(~$t~, #sourceText($n))))
   the String value consisting of the code unit whose numeric value is determined by the $n:single according to <emu-xref href="#$t"></emu-xref> {by-table}
 #sourceText($n)
@@ -671,6 +688,10 @@ $a ^ $b
   |$n| {bare, unread}
 #itemsIn(symbol |$n|, $x)
   the List of |$n| items in $x, in source text order
+#children($x)
+  a List containing each child node of $x, in order
+#parent($x)
+  the parent of $x:single
 #enclosing(symbol |$n|, $x)
   the |$n| containing $x
 #closest(« $a, $b, $c », $x)
@@ -755,6 +776,22 @@ $x is not a ($t | $u | $v)
   $x is either $ts:onetype{,or}
 $x is a List
   $x is a possibly empty List {possibly-empty}
+$x is a (String | Number | Boolean | Object | null)
+  $x is either a String, a Number, a Boolean, an Object that is defined by either an |ArrayLiteral| or an |ObjectLiteral|, or *null* {json-value}
+$x is a (leading surrogate | trailing surrogate)
+  $x has the same numeric value as a leading surrogate or trailing surrogate {same-value}
+#numericValue($c) < $n
+  $c has a numeric value less than $n {less-than}
+not #isJsonText($t)
+  $t is not a valid JSON text as specified in ECMA-404
+#isInTable(~table-json-single-character-escapes~, $c)
+  $c is listed in the “Code Point” column of <emu-xref href="#table-json-single-character-escapes"></emu-xref>
+not #isReached()
+  This step is never reached
+"abcdefghijklmnopqrstuvwxyz0123456789\"-" does not contain #codeUnitAt($s, 0)
+  the first code unit of $s is not either an ASCII lowercase letter code unit (0x0061 through 0x007A, inclusive), an ASCII digit code unit (0x0030 through 0x0039, inclusive), 0x0022 (QUOTATION MARK), or 0x002D (HYPHEN-MINUS)
+"abcdefghijklmnopqrstuvwxyz0123456789\"" does not contain #codeUnitAt($s, #stringLength($s) - 1)
+  the last code unit of $s is not either an ASCII lowercase letter code unit (0x0061 through 0x007A, inclusive), an ASCII digit code unit (0x0030 through 0x0039, inclusive), or 0x0022 (QUOTATION MARK)
 $x is a List of SyntaxError object
   $x is a List of errors {errors}
 $x is a $t
@@ -824,6 +861,8 @@ some $r in $xs satisfies ($c)
   $xs contains a PrivateElement _$r_ such that $c {private-element}
   $xs contains a Record _$r_ such that $c {record}
   $xs contains a Private Name _$r_ such that $c {private-name}
+some $r in $xs satisfies ($c)
+  there exists an element _$r_ of $xs such that $c {exists}
 some name in $xs satisfies ($ys contains name)
   any element of $xs also occurs in $ys {common}
 some name in $xs satisfies ($ys does not contain name and $zs does not contain name)
@@ -1018,6 +1057,8 @@ $a <= $x and $x <= $b
   $x is in the inclusive interval from $a to $b {interval}
 
 [either]
+$x has slot [[$f]] or $x has slot [[$g]]
+  $x has a [[$f]] or [[$g]] internal slot {or-slots}
 @or($cs)
   $cs:both{,or}
 $c or $d
@@ -1058,6 +1099,7 @@ perform $e
   perform $e
 throw $e
   throw a *$e* exception
+  throw a *$e* exception because the structure is cyclical {cyclical}
 assert $c
   Assert: $c
 @note($t)
@@ -1137,6 +1179,9 @@ perform ? SortItems($xs, $f)
   remove the first element from $xs
 #replace($x, $xs, $y)
   replace $x in $xs with $y
+  replace the element of $xs whose value is $x with an element whose value is $y {element}
+#removeLast($xs)
+  remove the last element of $xs
 #sortByKey($xs)
   sort $xs according to the lexicographic order of their [[Key]] field, treating the value of each such field as a sequence of UTF-16 code unit values
 #append($x, $xs)
@@ -1246,6 +1291,7 @@ for each $x in $xs
   For each |CaseClause| _$x_ of $xs, do {case-clause}
   For each |ClassElement| _$x_ of $xs, do {class-element}
   For each integer _$x_ of $xs, do {integer}
+  For each nonterminal _$x_ of $xs, do {nonterminal}
   For each Record _$x_ of $xs, do {record}
 for each $x in #codePoints($t)
   For each code point _$x_ of $t, do
@@ -1275,6 +1321,8 @@ let $a = $b; return $x
 let $a = $b; let $c = $d; return $x
   is $x, where _$a_ is $b, and _$c_ is $d.
   is $x, where _$a_ is $b and _$c_ is $d. {no-comma}
+let first = TV of |TemplateCharacter|; let rest = TV of |TemplateCharacters|; if first is undefined or rest is undefined then return undefined else return #stringConcat(first, rest)
+  is *undefined* if the TV of |TemplateCharacter| is *undefined* or the TV of |TemplateCharacters| is *undefined*. Otherwise, it is the string-concatenation of the TV of |TemplateCharacter| and the TV of |TemplateCharacters|. {evaluated-once}
 if $c then return $a else return $b
   is $a if $c. Otherwise, it is $b.
 

@@ -603,7 +603,8 @@ pub fn figure(rows: &[&str], style: &str) -> Result<Vec<String>> {
 fn cell_text(term: &Term) -> Result<String> {
     match term {
         Term::Node("text", parts) => Ok(parts[0].text().replace('&', "&amp;").replace('<', "&lt;")),
-        Term::Node("math" | "intrinsic" | "string", parts) => Ok(parts[0].text().to_string()),
+        Term::Node("math" | "intrinsic" | "codepoint", parts) => Ok(parts[0].text().to_string()),
+        Term::Node("string", parts) => Ok(parts[0].text().replace('\\', "\\\\")),
         _ => bail!("not in a table: {term:?}"),
     }
 }

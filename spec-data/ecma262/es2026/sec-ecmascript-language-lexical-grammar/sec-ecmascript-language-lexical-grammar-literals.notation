@@ -659,7 +659,7 @@ clause sec-static-semantics-tv
     return ""
 
   rule TemplateCharacters :: TemplateCharacter TemplateCharacters
-    if TV of |TemplateCharacter| is undefined or TV of |TemplateCharacters| is undefined then return undefined else return #stringConcat(TV of |TemplateCharacter|, TV of |TemplateCharacters|)
+    let first = TV of |TemplateCharacter|; let rest = TV of |TemplateCharacters|; if first is undefined or rest is undefined then return undefined else return #stringConcat(first, rest)
 
   rule TemplateCharacter :: SourceCharacter but not one of ``` or `\` or `$` or LineTerminator
     return UTF16EncodeCodePoint(#codePoint(|SourceCharacter|))

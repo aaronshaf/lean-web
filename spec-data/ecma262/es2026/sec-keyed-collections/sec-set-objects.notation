@@ -1,3 +1,19 @@
+clause sec-getsetrecord
+
+  operation GetSetRecord(obj: language value): normal(Set Record) | throw
+    if obj is not an Object then throw TypeError
+    let rawSize = ? Get(obj, "size")
+    let numSize = ? ToNumber(rawSize)
+    note "If _rawSize_ is *undefined*, then _numSize_ will be *NaN*."
+    if numSize is NaN𝔽 then throw TypeError
+    let intSize = ! ToIntegerOrInfinity(numSize)
+    if intSize < 0 then throw RangeError
+    let has = ? Get(obj, "has")
+    if IsCallable(has) is false then throw TypeError
+    let keys = ? Get(obj, "keys")
+    if IsCallable(keys) is false then throw TypeError
+    return Set Record { [[SetObject]]: obj, [[Size]]: intSize, [[Has]]: has, [[Keys]]: keys }
+
 clause sec-setdatahas
 
   operation SetDataHas(setData: List of (language value | ~empty~), value: language value): Boolean
@@ -88,7 +104,11 @@ clause sec-set.prototype.add
 clause sec-set.prototype.clear
 
   function Set.prototype.clear()
-    untranscribed
+    let S = this
+    perform ? RequireInternalSlot(S, [[SetData]])
+    for each e in S.[[SetData]]
+      #replace(e, S.[[SetData]], ~empty~)
+    return undefined
 
 clause sec-set.prototype.constructor
 
@@ -98,7 +118,14 @@ clause sec-set.prototype.constructor
 clause sec-set.prototype.delete
 
   function Set.prototype.delete(value)
-    untranscribed
+    let S = this
+    perform ? RequireInternalSlot(S, [[SetData]])
+    set value = CanonicalizeKeyedCollectionKey(value)
+    for each e in S.[[SetData]]
+      if e is not ~empty~ and SameValue(e, value) is true then
+        #replace(e, S.[[SetData]], ~empty~)
+        return true
+    return false
 
 clause sec-set.prototype.difference
 

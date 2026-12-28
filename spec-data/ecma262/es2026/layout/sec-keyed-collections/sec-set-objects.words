@@ -2,11 +2,16 @@ sec-%setiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
 sec-%setiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
 sec-%setiteratorprototype%.next 1 1 2=no-user-code 5=bare
 sec-createsetiterator 1 returns 0=either
+sec-getsetrecord 1 12 1=new
+sec-getsetrecord 1 5 4=nan
+sec-getsetrecord 1 returns 0=either
 sec-set-iterable 1 3 5=new
 sec-set.prototype 1 f1 5=title
 sec-set.prototype 1 f2 3=bare
 sec-set.prototype-%symbol.iterator% 1 f1 0=property ~, defined in <emu-xref href="#sec-set.prototype.values"></emu-xref>.
 sec-set.prototype-%symbol.tostringtag% 1 f1 0=string
 sec-set.prototype-%symbol.tostringtag% 1 f2 3=bare
+sec-set.prototype.clear 1 3.1 0=element
+sec-set.prototype.delete 1 4.1.1 0=element
 sec-set.prototype.intersection 1 4 2=new
 sec-set.prototype.keys 1 f1 0=property ~, defined in <emu-xref href="#sec-set.prototype.values"></emu-xref>.

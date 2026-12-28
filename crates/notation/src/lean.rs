@@ -323,6 +323,7 @@ const TYPES: &[(&str, &str)] = &[
     ("IteratorResult", ".kind .iteratorResult"),
     ("FinalizationRegistry", ".kind .finalizationRegistry"),
     ("ForIn Iterator", ".withSlot n%\"RemainingKeys\""),
+    ("property name", ".string"),
     ("DataView", ".withSlot n%\"DataView\""),
     ("iterator object", ".object"),
 ];

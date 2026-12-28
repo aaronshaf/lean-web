@@ -60,7 +60,14 @@ clause sec-weakset.prototype.constructor
 clause sec-weakset.prototype.delete
 
   function WeakSet.prototype.delete(value)
-    untranscribed
+    let S = this
+    perform ? RequireInternalSlot(S, [[WeakSetData]])
+    if CanBeHeldWeakly(value) is false then return false
+    for each e in S.[[WeakSetData]]
+      if e is not ~empty~ and SameValue(e, value) is true then
+        #replace(e, S.[[WeakSetData]], ~empty~)
+        return true
+    return false
 
 clause sec-weakset.prototype.has
 

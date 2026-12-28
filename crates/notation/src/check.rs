@@ -120,7 +120,7 @@ pub fn untranscribed(lines: &[String]) -> usize {
         }
         count +=
             usize::from(tag.contains("Syntax Error") && !tag.starts_with("<p>") && !tag.starts_with("<h1>"));
-        count += usize::from(tag.starts_with("<emu-table"));
+        count += usize::from(tag.starts_with("<emu-table") && !tag.contains("{{table}}"));
     }
     count
 }
