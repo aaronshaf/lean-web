@@ -24,9 +24,12 @@ pub struct Encoders {
 pub struct Text {
     name: String,
     bytes: Arc<Vec<u8>>,
+    /// The number of bits of the window that it is about, if it is about one.
+    window: Option<usize>,
 }
 
-/// From this size on a text has only every level, and every large window: the other settings would take minutes.
+/// From this size on a text has only every level, and every large window: the other settings would take minutes. One that is about
+/// a window has the settings with that.
 const LARGE: usize = 1_000_000;
 
 /// How an encoder can be told to give out what it has, by the names of Node's constants.
@@ -43,7 +46,11 @@ impl Suite for Encoders {
         for text in (self.texts)(inputs)? {
             for (format, folder) in FORMATS {
                 for setting in settings(format) {
-                    if text.bytes.len() >= LARGE && !setting.is_for_large {
+                    let is_for_large = match text.window {
+                        Some(bits) => setting.name.ends_with(&format!("window-{bits}")),
+                        None => setting.is_for_large,
+                    };
+                    if text.bytes.len() >= LARGE && !is_for_large {
                         continue;
                     }
                     // A dictionary is something that the text has too.
@@ -125,35 +132,71 @@ fn encode(jobs: &[Job], node: &Path) -> Result<Vec<Case>> {
     Ok(cases.into_iter().map(|(_, case)| case).collect())
 }
 
-/// Texts that make an encoder do each thing that it does: nothing at all, what a stored block just holds and just
-/// does not, what fits no window, what cannot be made smaller, and what is one long repetition.
+/// Texts that make an encoder do each thing that it does: nothing at all, what a stored block and one of Zstandard just hold and
+/// just do not, what cannot be made smaller, what is one long repetition, and what is about as large as a window (`around`).
 pub fn made(_: &Inputs) -> Result<Vec<Text>> {
-    let mut random = Random(62);
-    let mut letters =
-        |size: usize| -> Vec<u8> { (0..size).map(|_| *random.pick(b"aaaaaaaabbbbccde     \n")).collect() };
-    let (block, more) = (letters(65_535), letters(65_536));
     let mut random = Random(63);
     let mut words = Vec::new();
     while words.len() < 100_000 {
         let word = random.next() % 700;
         words.extend(format!("w{word} ").bytes());
     }
+    let mut noise = |size: usize| -> Vec<u8> { (0..size).map(|_| random.byte()).collect() };
     let texts = [
         ("nothing", Vec::new()),
         ("one-byte", b"a".to_vec()),
-        ("letters-65535", block),
-        ("letters-65536", more),
-        ("noise-70000", (0..70_000).map(|_| random.byte()).collect()),
+        ("letters-65535", letters(65_535)),
+        ("noise-70000", noise(70_000)),
+        ("noise-131073", noise(131_073)),
         ("words-100000", words),
         ("zeros-300000", vec![0; 300_000]),
     ];
-    Ok(texts
-        .into_iter()
-        .map(|(name, bytes)| Text { name: name.to_string(), bytes: Arc::new(bytes) })
-        .collect())
+    let texts =
+        texts.map(|(name, bytes)| Text { name: name.to_string(), bytes: Arc::new(bytes), window: None });
+    Ok(texts.into_iter().chain((9..19).flat_map(around)).collect())
 }
 
-/// The texts and other files that Brotli's tests encode.
+/// Some letters at random, a few of them more often.
+fn letters(size: usize) -> Vec<u8> {
+    let mut random = Random(62);
+    (0..size).map(|_| *random.pick(b"aaaaaaaabbbbccde     \n")).collect()
+}
+
+/// Texts about a window of `1 << bits` bytes: as many letters, one more, and bytes that come again after about as many.
+fn around(bits: usize) -> [Text; 3] {
+    let window = 1 << bits;
+    let text = |name: &str, size: usize, bytes: Vec<u8>| Text {
+        name: format!("{name}-{size}"),
+        bytes: Arc::new(bytes),
+        window: Some(bits),
+    };
+    [
+        text("letters", window, letters(window)),
+        text("letters", window + 1, letters(window + 1)),
+        text("again-after", window, again(window)),
+    ]
+}
+
+/// Bytes of which 40 come again after each of these distances, with zeros between them.
+fn again(window: usize) -> Vec<u8> {
+    let mut random = Random(64);
+    let mut bytes = vec![0; window + 600];
+    for (i, distance) in distances(window).into_iter().enumerate() {
+        for at in 100 * i..100 * i + 40 {
+            bytes[at] = random.byte();
+            bytes[at + distance] = bytes[at];
+        }
+    }
+    bytes
+}
+
+/// The farthest that the encoders copy from in a window, and one byte farther: zlib's goes 262 bytes less far than the window
+/// does, Brotli's 16, which a window has less there (RFC 7932 §9.1), and Zstandard's as far as the window.
+fn distances(window: usize) -> [usize; 6] {
+    [window - 262, window - 261, window - 16, window - 15, window, window + 1]
+}
+
+/// The texts and other files that Brotli's tests encode, and texts for the larger windows.
 pub fn published(inputs: &Inputs) -> Result<Vec<Text>> {
     let directory = inputs.directory("brotli")?.join("tests/testdata");
     let mut texts = Vec::new();
@@ -161,10 +204,11 @@ pub fn published(inputs: &Inputs) -> Result<Vec<Text>> {
         let path = entry?.path();
         let name = path.file_name().and_then(|name| name.to_str()).context("a name")?.to_string();
         if !name.contains(".compressed") {
-            texts.push(Text { name, bytes: Arc::new(std::fs::read(&path)?) });
+            texts.push(Text { name, bytes: Arc::new(std::fs::read(&path)?), window: None });
         }
     }
     texts.sort_by(|a, b| a.name.cmp(&b.name));
+    texts.extend((19..25).flat_map(around));
     Ok(texts)
 }
 
@@ -315,8 +359,19 @@ mod tests {
         assert_eq!(FORMATS.map(|(format, _)| count(format)), [43, 43, 41, 60, 20]);
         let of_large = |format: Format| settings(format).iter().filter(|one| one.is_for_large).count();
         assert_eq!(FORMATS.map(|(format, _)| of_large(format)), [10, 10, 10, 12, 18]);
-        for Text { name, bytes } in made(&Inputs::default()).unwrap() {
-            if let Some(size) = name.rsplit('-').next().and_then(|size| size.parse::<usize>().ok()) {
+        for Text { name, bytes, window } in made(&Inputs::default()).unwrap() {
+            let size = name.rsplit('-').next().and_then(|size| size.parse::<usize>().ok());
+            if name.starts_with("again-after-") {
+                let window = 1 << window.unwrap();
+                assert_eq!((size, bytes.len()), (Some(window), window + 600), "{name}");
+                for (i, distance) in distances(window).into_iter().enumerate() {
+                    let first = &bytes[100 * i..][..40];
+                    assert_eq!(first, &bytes[100 * i + distance..][..40], "{name}, {distance}");
+                    // There is no other place that they could be copied from.
+                    let places = bytes.windows(40).filter(|bytes| *bytes == first).count();
+                    assert_eq!(places, 2, "{name}, {distance}");
+                }
+            } else if let Some(size) = size {
                 assert!((size..size + 5).contains(&bytes.len()), "{name}: {}", bytes.len());
             }
         }
