@@ -104,6 +104,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "crypto-vectors"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "conformance",
+ "serde_json",
+]
+
+[[package]]
 name = "differential"
 version = "0.0.0"
 dependencies = [

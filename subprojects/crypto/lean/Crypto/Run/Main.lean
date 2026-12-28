@@ -1,0 +1,27 @@
+import Crypto.Run.Digests
+
+/-!
+# The runner of the suites
+
+It answers each JSON request with a JSON object (spec 063 FR6).
+-/
+
+namespace Crypto.Run
+
+open Protocol (Json)
+
+/-- What there is to ask for. -/
+def operations : List (String × (Json → Answer)) := [
+  ("digest", digest), ("digest chain", digestChain), ("xof", xof), ("xof chain", xofChain), ("hmac", mac),
+  ("hmac verify", macVerify), ("hkdf", hkdf), ("pbkdf2", pbkdf2)]
+
+/-- The answer to a request: an operation that is not there is `unsupported` by its name (spec 063 FR18). -/
+def answer (request : Json) : Answer := do
+  let op ← Request.string request "op"
+  match operations.find? (·.1 == op) with
+  | some (_, run) => run request
+  | none => return Protocol.unsupported op
+
+end Crypto.Run
+
+def main : IO UInt32 := Protocol.serve fun request => (Crypto.Run.answer request).map pure

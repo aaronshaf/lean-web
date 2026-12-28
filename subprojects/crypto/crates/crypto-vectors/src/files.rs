@@ -1,0 +1,89 @@
+//! The files of an input. Each is read, or listed with why it is not: nothing is left out in silence (spec 063 FR6).
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context as _, Result, bail};
+
+/// What becomes of a file.
+pub enum Use<R> {
+    /// It has cases, which this reads.
+    Read(R),
+    /// It is left out, for this reason.
+    LeftOut(&'static str),
+}
+
+/// A file of an input that is read.
+pub struct Found<R> {
+    pub path: PathBuf,
+    /// Its path in the input, with `/` between the names.
+    pub name: String,
+    pub reader: R,
+}
+
+/// The files of an input, by what becomes of them.
+pub struct Sorted<R> {
+    pub read: Vec<Found<R>>,
+    pub left_out: Vec<(String, String)>,
+}
+
+/// Every file below a directory, sorted by `what`. A file of which `what` says nothing is an error.
+pub fn sort<R>(root: &Path, what: impl Fn(&str) -> Option<Use<R>>) -> Result<Sorted<R>> {
+    let mut sorted = Sorted { read: Vec::new(), left_out: Vec::new() };
+    for (name, path) in below(root)? {
+        match what(&name) {
+            Some(Use::Read(reader)) => sorted.read.push(Found { path, name, reader }),
+            Some(Use::LeftOut(why)) => sorted.left_out.push((name, why.to_string())),
+            None => bail!("{name} is neither read nor on the list of what is left out"),
+        }
+    }
+    Ok(sorted)
+}
+
+/// The files below a directory with their paths from it, in order.
+fn below(root: &Path) -> Result<Vec<(String, PathBuf)>> {
+    let mut found = Vec::new();
+    let mut directories = vec![(String::new(), root.to_path_buf())];
+    while let Some((prefix, directory)) = directories.pop() {
+        let entries =
+            std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?;
+        for entry in entries {
+            let entry = entry?;
+            let name = entry.file_name().into_string().ok().context("a file name that is no text")?;
+            let name = format!("{prefix}{name}");
+            match entry.file_type()?.is_dir() {
+                true => directories.push((format!("{name}/"), entry.path())),
+                false => found.push((name, entry.path())),
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 063 FR6: a file of a suite that nobody reads needs a reason, and one that nobody knows is an error.
+    #[test]
+    fn every_file_of_a_suite_is_read_or_listed() {
+        let root = std::env::temp_dir().join(format!("crypto-vectors-files-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("aes/new")).unwrap();
+        for name in ["aes/new/CBC.rsp", "aes/readme.txt", "sha.rsp"] {
+            std::fs::write(root.join(name), "").unwrap();
+        }
+        let what = |name: &str| match name {
+            _ if name.ends_with(".rsp") => Some(Use::Read(name.len())),
+            "aes/readme.txt" => Some(Use::LeftOut("it is no vector")),
+            _ => None,
+        };
+        let sorted = sort(&root, what).unwrap();
+        let read: Vec<_> = sorted.read.iter().map(|file| (file.name.as_str(), file.reader)).collect();
+        assert_eq!(read, [("aes/new/CBC.rsp", 15), ("sha.rsp", 7)]);
+        assert_eq!(sorted.left_out, [("aes/readme.txt".to_string(), "it is no vector".to_string())]);
+        std::fs::write(root.join("aes/more.txt"), "").unwrap();
+        let why = sort(&root, what).err().unwrap().to_string();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(why.starts_with("aes/more.txt is neither read"), "{why}");
+    }
+}

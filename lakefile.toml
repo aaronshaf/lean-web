@@ -199,3 +199,9 @@ root = "Compression.Run.Main"
 name = "axioms"
 srcDir = "xtask/lean"
 root = "Axioms"
+
+# The runner of the suites of cryptography: an algorithm and its inputs in, what it gives out (spec 063 FR6).
+[[lean_exe]]
+name = "lean-web-crypto"
+srcDir = "subprojects/crypto/lean"
+root = "Crypto.Run.Main"

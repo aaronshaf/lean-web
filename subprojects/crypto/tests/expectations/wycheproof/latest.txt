@@ -1,0 +1,37 @@
+# crypto/wycheproof with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance crypto/wycheproof --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run hkdf_sha1
+run hkdf_sha256
+run hkdf_sha384
+run hkdf_sha512
+run hmac_sha1
+run hmac_sha224
+run hmac_sha256
+run hmac_sha384
+run hmac_sha3_224
+run hmac_sha3_256
+run hmac_sha3_384
+run hmac_sha3_512
+run hmac_sha512
+run hmac_sha512_224
+run hmac_sha512_256
+run pbkdf2_hmacsha1
+run pbkdf2_hmacsha224
+run pbkdf2_hmacsha256
+run pbkdf2_hmacsha384
+run pbkdf2_hmacsha512
+
+timeout: out of time
+  pbkdf2_hmacsha1/4
