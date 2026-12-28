@@ -262,7 +262,8 @@ theorem size_hintPack {k omega : Nat} (h : Hint k) (few : ones h ≤ omega) : (h
 def lifted {k : Nat} (t1 : Vector (Vector Nat 256) k) : Vector Poly k := t1.map fun f => f.map fun (x : Nat) => ((x * 2 ^ d : Nat) : Field q)
 
 /-- The same for the representative μ (Algorithms 7 and 8). -/
-theorem verifyRepresentative_eq {P : Params} (good : Good P) {rho mu : ByteArray} (hrho : rho.size = 32) {A : Vector (Vector Poly P.l) P.k}
+theorem verifyRepresentative_eq {P : Params} (good : Good P) {rho mu : ByteArray} (hrho : rho.size = 32) (hmu : mu.size = 64)
+    {A : Vector (Vector Poly P.l) P.k}
     (hA : expandA P rho = some A) {s1 : Vector Poly P.l} {s2 t : Vector Poly P.k} (short2 : ∀ i (hi : i < P.k), Short P.eta s2[i])
     (ht : t = plus (product A (s1.map ntt)) s2) {rho' : ByteArray} {kappa : Nat} {sigma : ByteArray}
     (round : attempt P A (s1.map ntt) (s2.map ntt) ((lowPart t).map ntt) mu rho' kappa = some (some sigma)) :
@@ -302,7 +303,7 @@ theorem verifyRepresentative_eq {P : Params} (good : Good P) {rho mu : ByteArray
     rw [Vector.getElem_ofFn, pkT1 i hi, lifted, Vector.getElem_map]
   unfold verifyRepresentative
   rw [decide_eq_true_eq]
-  refine ⟨pkSize, sSize, ?_⟩
+  refine ⟨hmu, pkSize, sSize, ?_⟩
   dsimp only
   rw [sCommit, sZ, sHint, hintUnpack_hintPack good.omega hint few, pkRho, hA, readT1]
   simp only [Option.bind_eq_bind, Option.bind_some, hc, Option.pure_def, Option.some.injEq]
@@ -366,11 +367,12 @@ theorem verify_sign {P : Params} (good : Good P) {xi pk sk message context rnd s
     generalize representative (H (publicEncode s.rho (highPart t)) 64) (header context ++ message) (8 * (header context).size + length) = mu at *
     unfold signRepresentative at signed
     split at signed
-    · rw [hA] at signed
+    · next sizes =>
+      rw [hA] at signed
       dsimp only [Option.bind_eq_bind, Option.bind_some] at signed
       obtain ⟨kappa, round⟩ := rounds_spec signed
       rw [h0] at round
-      exact verifyRepresentative_eq good hrho hA short2 ht round
+      exact verifyRepresentative_eq good hrho sizes.1 hA short2 ht round
     · simp at signed
   · simp at signed
 

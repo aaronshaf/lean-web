@@ -91,7 +91,8 @@ def dsa_round_trip : Bool :=
 
 /-- spec 063 FR15: what does not pass the checks gives no result, or is not verified: a seed of another length; a context of 256 bytes,
 for signing and for verifying (5.2, 5.3, and NIST's list of corrections); a private key of another length, or with a coefficient of s₁
-outside -η to η (Algorithm 25); a public key or a signature of another length (Algorithm 8). -/
+outside -η to η (Algorithm 25); a public key or a signature of another length (Algorithm 8); and a μ of another length than 64 bytes,
+for signing's internal function (Algorithm 7, step 6). -/
 def dsa_refusals : Bool :=
   keyGen mlDsa44 (zeros 31) == none && keyGen mlDsa44 (zeros 33) == none &&
     match keyGen mlDsa44 (zeros 32) with
@@ -105,7 +106,11 @@ def dsa_refusals : Bool :=
           sign mlDsa44 (sk.set! 128 ((sk.get! 128 &&& 0xF8) ||| 7)) (zeros 1) .empty (zeros 32) == none &&
           sign mlDsa44 sk (zeros 1) .empty (zeros 31) == none &&
           !verify mlDsa44 (pk.push 0) (zeros 1) .empty sigma && !verify mlDsa44 pk (zeros 1) .empty (sigma.push 0) &&
-          !verify mlDsa44 pk (zeros 1) .empty (sigma.extract 0 2419)
+          !verify mlDsa44 pk (zeros 1) .empty (sigma.extract 0 2419) &&
+          -- A μ of 63 bytes, to signing's internal function.
+          (match Secret.decode mlDsa44 sk with
+            | some secret => signRepresentative mlDsa44 secret (zeros 63) (zeros 32) == none
+            | none => false)
       | none => false
     | none => false
 #guard dsa_refusals
@@ -122,5 +127,12 @@ def dsa_hints : Bool :=
     hintUnpack 4 80 (ends ([3, 5, 1] ++ List.replicate 77 0 ++ [2, 2, 2, 2])) == none &&
     hintUnpack 4 80 (ends ([3, 5] ++ List.replicate 78 0 ++ [2, 1, 2, 2])) == none
 #guard dsa_hints
+
+/-- spec 063 FR15: verification's internal function is false for a μ of another length than the 64 bytes of Algorithm 8, step 7, whatever
+the key and the signature: one that has the right hash for w₁ is not taken either. -/
+theorem dsa_mu_of_64_bytes (P : Params) (pk mu signature : ByteArray) (h : mu.size ≠ 64) :
+    verifyRepresentative P pk mu signature = false := by
+  unfold verifyRepresentative
+  simp [h]
 
 end Crypto.Test.MlDsa

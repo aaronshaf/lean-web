@@ -340,9 +340,10 @@ def sign (P : Params) (sk message context rnd : ByteArray) (length : Nat := 8 * 
 
 /-! ## Verifying (5.3, 6.3) -/
 
-/-- ML-DSA.Verify_internal (Algorithm 8) from μ on. False for a key or a signature of another length. -/
+/-- ML-DSA.Verify_internal (Algorithm 8) from μ on. False for a key or a signature of another length, and for a μ of another length than the
+64 bytes of step 7. -/
 def verifyRepresentative (P : Params) (pk mu signature : ByteArray) : Bool :=
-  pk.size = P.publicKeySize ∧ signature.size = P.signatureSize ∧ (do
+  mu.size = 64 ∧ pk.size = P.publicKeySize ∧ signature.size = P.signatureSize ∧ (do
     let commitment := signature.extract 0 (P.lambda / 4)
     let responses := signature.extract (P.lambda / 4) signature.size
     let z : Vector Poly P.l := Vector.ofFn fun i => bitUnpack (P.gamma1 - 1) P.gamma1 (part responses P.responseSize i.val)
