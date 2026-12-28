@@ -103,15 +103,15 @@ theorem run_spec : run n P H c cs = r → r.ended → Runs P H c cs r
 | FR1 | `xtask deps` (no import of `EcmaEngine` from `Ecma`) | integration |
 | FR2 | `TODO primitives_cite_clauses` (each primitive's doc names a clause) | unit |
 | FR3 | `theorem EcmaEngine.laws` | proof |
-| FR4 | `TODO lower_shorthands` unit tests (one per shorthand of §5.2.3); `suite test262` | unit, conformance |
-| FR5 | `xtask axioms`; `TODO run_reports_out_of_steps` | proof, unit |
+| FR4 | `theorem Ecma.Lower.Test.lower_shorthands` (one case per shorthand of §5.2.4), `theorem Ecma.Lower.Test.lower_evaluation_order`; `suite test262` | unit, conformance |
+| FR5 | `xtask axioms`; `theorem EcmaEngine.Test.run_reports_out_of_steps` | proof, unit |
 | FR6 | `theorem Ecma.Machine.step_spec` | proof |
 | FR7 | `theorem Ecma.Machine.Run.deterministic` | proof |
-| FR8 | `TODO limits_are_profile_parameters`; `suite test262` (stack overflow tests per profile) | unit, conformance |
-| FR9 | `TODO machine_stops_on_failed_assert` | unit |
+| FR8 | `theorem EcmaEngine.Test.limits_are_profile_parameters`; `suite test262` (stack overflow tests per profile) | unit, conformance |
+| FR9 | `theorem EcmaEngine.Test.machine_stops_on_failed_assert` | unit |
 | FR10 | `theorem Ecma.Machine.trace_does_not_change_results`; `TODO` every conformance test run with and without tracing, same observations | proof, integration |
 | FR11 | `TODO theorem Realm.snapshot_eq` | proof |
-| FR12 | `TODO host_defined_calls_go_through_op`; `xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
+| FR12 | `theorem EcmaEngine.Test.host_defined_calls_go_through_op`; `xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
 | FR13 | `TODO config_has_decidable_eq` | unit |
 | FR14 | `theorem EcmaEngine.Test.Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel) | proof |
 
