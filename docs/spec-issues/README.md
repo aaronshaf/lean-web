@@ -6,7 +6,10 @@ The transcription says what the standard says, word for word, and the semantics 
 
 | Page | Clause (ES2026) | What it is | What runs |
 |---|---|---|---|
+| [annex-b-modifier-errors](annex-b-modifier-errors.md) | §22.2.1.1, §B.1.2 | The early errors for modifiers in a group are missing for Annex B's patterns | the text: such patterns are accepted |
+| [annex-b-quantified-assertion](annex-b-quantified-assertion.md) | §B.1.2.5 CompileSubpattern | A rule asks for CompileAtom of a node that only has CompileAssertion | the text: the run stops there |
 | [async-block-start-awaits](async-block-start-awaits.md) | §27.7.5.2 AsyncBlockStart | An assertion that is false for every async function that awaits | step 7 corrected |
+| [atomics-wait-timeout](atomics-wait-timeout.md) | §25.4.3.14 DoWait | Nothing tells a timeout from a notification when an agent waits | the text: `Atomics.wait` returns *"ok"* after a timeout |
 | [await-in-field-initializers](await-in-field-initializers.md) | §15.7 the production of `FieldDefinition` | `await` and `yield` are allowed in a field's initializer, whose function is neither async nor a generator | the text: accepted, and the run stops when an object is made |
 | [built-in-async-functions](built-in-async-functions.md) | §10.3.3 BuiltinCallOrConstruct | The promise of `Array.fromAsync` is resolved with *undefined* | step 10.b.iii corrected: with the array |
 | [duplicate-parameters-with-rest](duplicate-parameters-with-rest.md) | §15.1.1 early errors of parameter lists | The rule against a duplicate name is missing for lists with a rest parameter or a trailing comma | the rule added for them |
