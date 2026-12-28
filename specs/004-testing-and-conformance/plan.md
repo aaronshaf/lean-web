@@ -21,10 +21,6 @@ Lane: conformance (built by the tooling agent), for FR1, FR4, FR5, FR10, FR11 an
 - **The suite runner has a control.** `--runner <program>` asks another program that speaks the protocol. On Dec 28 2026 an adapter around Node 26.15.1 gave, for M1's four slices, 1,156 passes in 1,158 runs; the two others are tail calls, which V8 does not implement. For everything but the skip list it gave 83,431 passes in 84,887 runs, in 92 seconds on 3 processors.
 - **What five minutes hold.** Measured on Dec 28 2026 on 3 processors, from nothing: 46 s for the Lean files of the 256 modules under a runner (Ecma with all of ES2026's generated modules, EcmaEngine, EcmaParse, Host), 43 s to compile them to native code and link, 20 s for the Rust checks. That leaves the landing slices of test262 over two minutes in the worst case, about 0.3 s for each of M1's 1,158 runs. A process that has all of it starts in 0.06 s.
 
-## Needed from other lanes
-
-- **parser**: `slean-ts-run` in `lean/Run/`, a Lake executable that speaks FR18's protocol.
-
 ## Not in M1
 
 The other suites (FR2, FR3), the differential targets (FR6, FR7), layers (FR8), `--cycle` and `--release` (FR10), `bench` (FR12), mutation testing (FR13).

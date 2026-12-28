@@ -31,11 +31,6 @@ Lane: tooling. Order of work; each task names the requirements it serves and the
 - **`fetch` brings what is used.** Each input names the commands that read it (`used-by`); without arguments, `fetch` brings the inputs of the commands that exist and lists the others. `latest` in `versions.toml` is the one place that says what an input's default is.
 - **Every input is listed, and only used ones are fetched.** `external.toml` has all the inputs of FR7 but the npm corpus, which `corpus --pick` lists later (spec 004 DEC-4). Programs are the builds for Linux on x86-64. Two browsers come as zip files and are kept as they are; the differential lane unpacks them.
 
-## Needed from other lanes
-
-- **notation**: a program `notation` in `crates/notation` with `gen`, `gen --check` and `gen --coverage`, exit status 0 when all is well (FR8).
-- **parser**: the executable `slean-ts-run` in `lean/Run/` (spec 004's plan).
-
 ## Not in M1
 
 `differential`, `land`, `bench`, `layers --check`, `full-check --cycle` and `--release`, `versions --check` beyond the `latest` set (FR13), the npm corpus (spec 004 DEC-4).
