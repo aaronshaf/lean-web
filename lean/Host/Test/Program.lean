@@ -318,6 +318,14 @@ def runScript : Alg := operation n%"TestHost.RunScript" [n%"context", n%"sourceT
   .act 6 .removeContext [var n%"context"],
   .return_ 7 (var n%"result")]
 
+/-- Parses a source text as an instance of a goal symbol, in the realm of an execution context, and runs nothing. The value is
+the Parse Node, or the List of the errors found in the text. -/
+def parse : Alg := operation n%"TestHost.Parse" [n%"context", n%"sourceText", n%"goalSymbol"] [
+  .act 1 .pushContext [var n%"context"],
+  .let_ 2 n%"parsed" (.call n%"ParseText" [var n%"sourceText", var n%"goalSymbol"]),
+  .act 3 .removeContext [var n%"context"],
+  .return_ 4 (var n%"parsed")]
+
 /-- Parses the module at a path, for the realm of an execution context, and loads what it imports. The value
 is a Record with the module and the promise of its LoadRequestedModules, or, when the source text is not a
 module, the List of the errors found in it. -/
@@ -411,7 +419,7 @@ def atoms : List Alg := [
 def program : Program where
   algs := .ofEntries (([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, agentStart, agentBroadcast,
     agentGetReport, agentSleep, agentMonotonicNow, agentReceiveBroadcast, agentReport, agentLeaving, readFile, loadModule,
-    newRealm, runScript, loadMain, linkMain, evaluateMain, runTasks, runAgent] ++ atoms).map fun a => (a.id, a))
+    newRealm, runScript, parse, loadMain, linkMain, evaluateMain, runTasks, runAgent] ++ atoms).map fun a => (a.id, a))
   fills := [defineGlobalProperties, requiresGlobalObject, requiresGlobalThis, loadImportedModule,
     supportedImportAttributes]
 

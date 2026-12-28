@@ -13,9 +13,9 @@ Runs a script with the test host and answers in JSON (spec 004 FR18):
 
 * `lean-web-run --host test262 [--profile <name>] --batch` answers one request for each line of standard input:
   `{"test": …, "mode": "strict" | "non-strict" | "module", "preludes": […], "steps": …}`, and `"canBlock": false` for an
-  agent that cannot block.
+  agent that cannot block, or `"parse": true` to be told only whether the test is a program.
 * `lean-web-run --host test262 [--profile <name>] [--strict | --module] [--prelude <file>]… [--steps <n>] [--cannot-block]
-  <test>` answers one request.
+  [--parse] <test>` answers one request.
 
 `--profile` says whose answers a run gives where the standard leaves the choice to engines (spec 012 FR8): those of an
 engine, or what test262 asserts, which is what a run without it gives (spec 002 FR1).
@@ -156,6 +156,14 @@ def runScript (P : Machine.Program) (budget : Nat) (context : Value (M p)) (path
   | _ => pure ()
   runJobs P budget c
 
+/-- Say whether a source text is a program, and run nothing (spec 015 FR7). -/
+def parseOnly (P : Machine.Program) (budget : Nat) (context : Value (M p)) (goal : Name) (source : List Nat)
+    (c : Conf (M p)) : Run (Conf (M p)) := do
+  let (v, c) ← runAlg P budget n%"TestHost.Parse" [context, .text ((M p).strOfUnits source), .enum goal] c
+  match v with
+  | .list errors => refused P goal source errors c
+  | _ => return c
+
 /-- What a promise was rejected with; `none` when it was not. -/
 def rejection (c : Conf (M p)) : Value (M p) → Option (Value (M p))
   | .obj o => match (M p).field c.store o n%"PromiseState" with
@@ -207,6 +215,11 @@ structure Request where
   steps : Nat := 100000000
   /-- The [[CanBlock]] field of the agent that runs the test (§9.6). -/
   canBlock : Bool := true
+  /-- Only say whether the test is a program. Nothing runs, the preludes included. -/
+  parse : Bool := false
+
+/-- The preludes that run before the test. -/
+def Request.before (r : Request) : List String := if r.parse then [] else r.preludes
 
 /-- Everything a request starts from: the configuration after the preludes, or the answer of the prelude
 that failed. -/
@@ -238,10 +251,11 @@ def answer (P : Machine.Program) (prepared : Prepared p) (r : Request) : IO Answ
   | .ok (context, c) =>
     let c := if r.canBlock then c else cannotBlock c
     let source ← IO.FS.readFile r.test
-    let ran := if r.mode == "module" then runModule P r.steps context r.test (unitsOf source) c
-      else
-        let source := if r.mode == "strict" then "\"use strict\";\n" ++ source else source
-        runScript P r.steps context r.test (unitsOf source) c
+    let isModule := r.mode == "module"
+    let source := unitsOf (if r.mode == "strict" then "\"use strict\";\n" ++ source else source)
+    let ran := if r.parse then parseOnly P r.steps context (if isModule then n%"Module" else n%"Script") source c
+      else if isModule then runModule P r.steps context r.test source c
+      else runScript P r.steps context r.test source c
     match ← ran.run with
     | .ok c => return { completion := "normal", printed := Host.Test.printed c.ledger,
                         steps := c.steps }
@@ -253,7 +267,7 @@ def readRequest (j : Json) : Except String Request := do
   let strings (j : Json) := j.arr?.bind (·.mapM Json.str?)
   return { test := ← j.get "test" Json.str?, mode := ← j.get "mode" Json.str?,
            preludes := ← j.get "preludes" strings, steps := ← j.get "steps" Json.nat?,
-           canBlock := ← j.getD "canBlock" Json.bool? true }
+           canBlock := ← j.getD "canBlock" Json.bool? true, parse := ← j.getD "parse" Json.bool? false }
 
 /-- How many prepared configurations are kept: requests with the same preludes come one after the
 other. -/
@@ -264,17 +278,17 @@ def respond (P : Machine.Program) (cache : List (Prepared p)) (j : Json) :
     Except String (IO (Json × List (Prepared p))) := do
   let r ← readRequest j
   return do
-    let (prepared, cache) ← match cache.find? fun x => x.preludes == r.preludes && x.budget == r.steps with
+    let (prepared, cache) ← match cache.find? fun x => x.preludes == r.before && x.budget == r.steps with
       | some x => pure (x, cache)
       | none =>
-        let x ← prepare p P r.steps r.preludes
+        let x ← prepare p P r.steps r.before
         pure (x, (x :: cache).take kept)
     return ((← answer P prepared r).toJson, cache)
 
 def usage : String :=
   "usage: lean-web-run --host test262 [--profile <name>] --batch\n" ++
   "       lean-web-run --host test262 [--profile <name>] [--strict | --module] [--prelude <file>]... " ++
-    "[--steps <n>] [--cannot-block] <test>\n" ++
+    "[--steps <n>] [--cannot-block] [--parse] <test>\n" ++
   s!"profiles: {", ".intercalate (Profile.all.map (·.1))}"
 
 /-- Take `--profile <name>` out of the arguments. A run that names none answers as test262 asserts (spec 002 FR1). -/
@@ -293,6 +307,7 @@ def readArgs : List String → Request → Except String Request
   | "--strict" :: as, r => readArgs as { r with mode := "strict" }
   | "--module" :: as, r => readArgs as { r with mode := "module" }
   | "--cannot-block" :: as, r => readArgs as { r with canBlock := false }
+  | "--parse" :: as, r => readArgs as { r with parse := true }
   | "--prelude" :: f :: as, r => readArgs as { r with preludes := r.preludes ++ [f] }
   | "--steps" :: n :: as, r => match Json.read n with
     | .ok (.num (.ofNat n)) => readArgs as { r with steps := n }
@@ -321,7 +336,7 @@ def main (args : List String) : IO UInt32 := do
     | args => match readArgs args { test := "" } with
       | .error why => fail why
       | .ok r =>
-        let a ← answer P (← prepare p P r.steps r.preludes) r
+        let a ← answer P (← prepare p P r.steps r.before) r
         IO.println (toString a.toJson)
         return 0
   | _ => fail "no host"

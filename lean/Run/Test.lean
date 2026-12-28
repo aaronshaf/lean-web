@@ -35,6 +35,18 @@ theorem request_cases :
     ways (readArgs ["a.js"] { test := "" }) = some ("non-strict", true, 100000000) := by
   decide +kernel
 
+/-- What runs before the test of a request, and whether the test is only parsed. -/
+def before (r : Except String Request) : Option (List String × Bool) := r.toOption.map fun r => (r.before, r.parse)
+
+/-- spec 004 FR18, spec 015 FR7: a test that is only parsed has no preludes. -/
+theorem parse_cases :
+    before (asked "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": [\"b.js\"], \"steps\": 7, \"parse\": true}") =
+      some ([], true) ∧
+    before (asked "{\"test\": \"a.js\", \"mode\": \"strict\", \"preludes\": [\"b.js\"], \"steps\": 7}") =
+      some (["b.js"], false) ∧
+    before (readArgs ["--parse", "--prelude", "b.js", "a.js"] { test := "" }) = some ([], true) := by
+  decide +kernel
+
 /-- spec 012 FR9: Annex B is on in every profile but `strict-spec`, whose program and parser are the ones without
 it. -/
 theorem annex_b_profiles :
