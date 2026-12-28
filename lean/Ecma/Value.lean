@@ -1,0 +1,237 @@
+import Ecma.Math
+import Ecma.ParseNode
+import Ecma.Notation.Utf16
+
+/-!
+# Values
+
+What the algorithms of the specification compute with (§6): ECMAScript language values and
+specification values, over the carriers a model chooses for Numbers, BigInts and Strings.
+
+Values are first-order data (spec 011 FR13). A value with identity (§5.2.7: "each value with identity
+is unique and therefore only equal to itself") is an address in the store: Objects, Symbols, Lists and
+every kind of Record, Environment Records, Realm Records, execution contexts and Private Names
+included. Completion Records are the exception: no algorithm changes one in place or compares two for
+identity, so a Completion Record is its three fields.
+-/
+
+namespace Ecma
+
+/-- An address in the store. -/
+abbrev Ref := Nat
+
+/-- The id of an algorithm: its name. -/
+abbrev AlgId := Name
+
+/-- The carriers a model chooses: how it represents what JavaScript programs hold. -/
+structure Sorts where
+  /-- The Number type (§6.1.6.1). -/
+  Number : Type
+  /-- The BigInt type (§6.1.6.2). -/
+  BigInt : Type
+  /-- The String type (§6.1.4). -/
+  Str    : Type
+
+/-- A value of the specification's algorithms (§6). -/
+inductive Val (S : Sorts) where
+  /-- *undefined* (§6.1.1) -/
+  | undefined
+  /-- *null* (§6.1.2) -/
+  | null
+  /-- *true* or *false* (§6.1.3) -/
+  | bool (b : Bool)
+  /-- A String (§6.1.4). -/
+  | str (s : S.Str)
+  /-- A Symbol (§6.1.5); its [[Description]] is in the store. -/
+  | sym (r : Ref)
+  /-- A Number (§6.1.6.1). -/
+  | num (n : S.Number)
+  /-- A BigInt (§6.1.6.2). -/
+  | big (n : S.BigInt)
+  /-- An Object (§6.1.7); its properties, internal slots and internal methods are in the store. -/
+  | obj (r : Ref)
+  /-- An extended mathematical value (§5.2.5). Code units and code points are their numeric values. -/
+  | math (x : Math)
+  /-- An enum, such as ~empty~ (§6.2.1). -/
+  | enum (e : Name)
+  /-- A List (§6.2.2). -/
+  | list (r : Ref)
+  /-- A Record (§6.2.2), an execution context (§9.4) or a Private Name (§6.2.12). -/
+  | record (r : Ref)
+  /-- A Completion Record (§6.2.4): its [[Type]], [[Value]] and [[Target]]. -/
+  | completion (type : Name) (value target : Val S)
+  /-- An Abstract Closure (§6.2.8): the algorithm that holds its steps, and the captured values, which
+  are that algorithm's first parameters. -/
+  | closure (alg : AlgId) (captured : List (Val S))
+  /-- An algorithm, where the text passes one around: the behaviour of a built-in function, the
+  definition of an internal method. -/
+  | alg (a : AlgId)
+  /-- A Parse Node (§5.1.4). `tree` is the address of the record of its source text. -/
+  | node (tree : Ref) (n : ParseNode)
+  /-- ECMAScript source text, "a sequence of Unicode code points" (§11.1), in its UTF-16 encoding. It
+  is not a String. -/
+  | text (s : S.Str)
+  /-- An own property of an object ("Let _X_ be _O_'s own property whose key is _P_"). -/
+  | prop (o : Ref) (key : Val S)
+  /-- The elements a "For each" step has still to visit. Never the value of an alias. -/
+  | rest (elements : List (Val S))
+  /-- No value: an optional parameter that is not present, a field that is absent, a binding that is
+  not initialized. -/
+  | absent
+deriving Inhabited
+
+namespace Val
+
+variable {S : Sorts}
+
+section Eq
+variable [DecidableEq S.Number] [DecidableEq S.BigInt] [DecidableEq S.Str]
+
+mutual
+/-- Whether two values are the same data. -/
+def beq : Val S → Val S → Bool
+  | undefined, undefined => true
+  | null, null => true
+  | bool a, bool b => a == b
+  | str a, str b => decide (a = b)
+  | sym a, sym b => Nat.beq a b
+  | num a, num b => decide (a = b)
+  | big a, big b => decide (a = b)
+  | obj a, obj b => Nat.beq a b
+  | math a, math b => decide (a = b)
+  | enum a, enum b => Nat.beq a b
+  | list a, list b => Nat.beq a b
+  | record a, record b => Nat.beq a b
+  | completion t v w, completion t' v' w' => Nat.beq t t' && beq v v' && beq w w'
+  | closure a cs, closure b ds => Nat.beq a b && beqList cs ds
+  | alg a, alg b => Nat.beq a b
+  | node t n, node t' n' => Nat.beq t t' && decide (n = n')
+  | text a, text b => decide (a = b)
+  | prop o k, prop o' k' => Nat.beq o o' && beq k k'
+  | rest vs, rest ws => beqList vs ws
+  | absent, absent => true
+  | _, _ => false
+/-- `beq` for lists of values. -/
+def beqList : List (Val S) → List (Val S) → Bool
+  | [], [] => true
+  | a :: as, b :: bs => beq a b && beqList as bs
+  | _, _ => false
+end
+
+mutual
+theorem beq_iff : ∀ a b : Val S, beq a b = true ↔ a = b
+  | undefined, b => by cases b <;> simp [beq]
+  | null, b => by cases b <;> simp [beq]
+  | bool _, b => by cases b <;> simp [beq]
+  | str _, b => by cases b <;> simp [beq]
+  | sym _, b => by cases b <;> simp [beq]
+  | num _, b => by cases b <;> simp [beq]
+  | big _, b => by cases b <;> simp [beq]
+  | obj _, b => by cases b <;> simp [beq]
+  | math _, b => by cases b <;> simp [beq]
+  | enum _, b => by cases b <;> simp [beq]
+  | list _, b => by cases b <;> simp [beq]
+  | record _, b => by cases b <;> simp [beq]
+  | completion _ v w, b => by cases b <;> simp [beq, beq_iff v, beq_iff w, and_assoc]
+  | closure _ cs, b => by cases b <;> simp [beq, beqList_iff cs]
+  | alg _, b => by cases b <;> simp [beq]
+  | node _ _, b => by cases b <;> simp [beq]
+  | text _, b => by cases b <;> simp [beq]
+  | prop _ k, b => by cases b <;> simp [beq, beq_iff k]
+  | rest vs, b => by cases b <;> simp [beq, beqList_iff vs]
+  | absent, b => by cases b <;> simp [beq]
+theorem beqList_iff : ∀ as bs : List (Val S), beqList as bs = true ↔ as = bs
+  | [], bs => by cases bs <;> simp [beqList]
+  | a :: as, bs => by cases bs <;> simp [beqList, beq_iff a, beqList_iff as]
+end
+
+/-- spec 011 FR13: values have decidable equality. -/
+instance : DecidableEq (Val S) := fun a b => decidable_of_iff _ (beq_iff a b)
+
+end Eq
+
+/-- `NormalCompletion(value)` (§6.2.4.1). -/
+def normal (v : Val S) : Val S := completion n%"normal" v (enum n%"empty")
+
+/-- `ThrowCompletion(value)` (§6.2.4.2). -/
+def throw (v : Val S) : Val S := completion n%"throw" v (enum n%"empty")
+
+/-- Whether a value is an ECMAScript language value (§6.1). -/
+def isLanguageValue : Val S → Bool
+  | undefined | null | bool _ | str _ | sym _ | num _ | big _ | obj _ => true
+  | _ => false
+
+end Val
+
+/-- A property key: "either a String or a Symbol" (§6.1.7). -/
+inductive Key (S : Sorts) where
+  | str (s : S.Str)
+  | sym (r : Ref)
+
+/-- The key as a value. -/
+def Key.val {S : Sorts} : Key S → Val S
+  | str s => .str s
+  | sym r => .sym r
+
+/-- The key a value is, if it is one. -/
+def Val.key? {S : Sorts} : Val S → Option (Key S)
+  | .str s => some (.str s)
+  | .sym r => some (.sym r)
+  | _ => none
+
+/-- An own property of an object: the attributes of a data property or of an accessor property
+(§6.1.7.1). -/
+inductive Property (S : Sorts) where
+  | data (value : Val S) (writable enumerable configurable : Bool)
+  | accessor (get set : Val S) (enumerable configurable : Bool)
+
+/-- A binding of a Declarative Environment Record (§9.1.1.1), or of a Module one (§9.1.1.5). -/
+inductive Binding (S : Sorts) where
+  /-- A binding with its value (`Val.absent` until it is initialized) and what the steps that create it
+  record: whether it is mutable, whether it is a strict binding, whether it may be deleted. -/
+  | direct (value : Val S) (mutable strict deletable : Bool)
+  /-- "an immutable indirect binding … that references _M_ and _N2_ as its target binding"
+  (§9.1.1.5.5, CreateImportBinding). -/
+  | indirect (module : Val S) (name : S.Str)
+
+/-- One activation of an algorithm: which one, which instruction is next, its aliases, and the local of
+the caller that receives its result. A `resumed` frame marks where the evaluation of a suspended
+execution context was resumed (§9.4): the frames above it belong to that context. -/
+inductive Frame (S : Sorts) where
+  | alg (id : AlgId) (pc : Nat) (locals : Array (Val S)) (dst : Nat)
+  | resumed (context : Ref) (dst : Nat)
+
+section Eq
+variable {S : Sorts} [DecidableEq S.Number] [DecidableEq S.BigInt] [DecidableEq S.Str]
+
+instance : DecidableEq (Key S)
+  | .str a, .str b => decidable_of_iff (a = b) (by simp)
+  | .sym a, .sym b => decidable_of_iff (a = b) (by simp)
+  | .str _, .sym _ => isFalse (by simp)
+  | .sym _, .str _ => isFalse (by simp)
+
+instance : DecidableEq (Property S)
+  | .data v w e c, .data v' w' e' c' =>
+    decidable_of_iff (v = v' ∧ w = w' ∧ e = e' ∧ c = c') (by simp)
+  | .accessor g s e c, .accessor g' s' e' c' =>
+    decidable_of_iff (g = g' ∧ s = s' ∧ e = e' ∧ c = c') (by simp)
+  | .data .., .accessor .. => isFalse (by simp)
+  | .accessor .., .data .. => isFalse (by simp)
+
+instance : DecidableEq (Binding S)
+  | .direct v m s d, .direct v' m' s' d' =>
+    decidable_of_iff (v = v' ∧ m = m' ∧ s = s' ∧ d = d') (by simp)
+  | .indirect m n, .indirect m' n' => decidable_of_iff (m = m' ∧ n = n') (by simp)
+  | .direct .., .indirect .. => isFalse (by simp)
+  | .indirect .., .direct .. => isFalse (by simp)
+
+instance : DecidableEq (Frame S)
+  | .alg i p l d, .alg i' p' l' d' =>
+    decidable_of_iff (i = i' ∧ p = p' ∧ l = l' ∧ d = d') (by simp)
+  | .resumed c d, .resumed c' d' => decidable_of_iff (c = c' ∧ d = d') (by simp)
+  | .alg .., .resumed .. => isFalse (by simp)
+  | .resumed .., .alg .. => isFalse (by simp)
+
+end Eq
+
+end Ecma

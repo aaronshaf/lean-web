@@ -1,0 +1,165 @@
+import Ecma.Value
+import Ecma.Utf16
+
+/-!
+# What a model provides
+
+The carriers and operations the machine is generic in (spec 011 FR1, FR2): how a Number, a BigInt, a
+String and the store are represented, and what can be done with them. Each operation names the clause
+that defines it; what it must satisfy is in `Ecma.Laws`.
+
+What is the same in every model is not here: exact mathematical values (`Ecma.Math`), enums, Lists of
+values as data. The operations of the notation that combine these are functions of the machine.
+-/
+
+namespace Ecma
+
+/-- What a Number is, whatever a model represents it with: "18,437,736,874,454,810,627 … values,
+representing the double-precision floating point IEEE 754-2019 binary64 values" with a single *NaN*
+(§6.1.6.1). -/
+inductive NumberView where
+  /-- *NaN* -/
+  | nan
+  /-- *+∞*𝔽 -/
+  | posInf
+  /-- *-∞*𝔽 -/
+  | negInf
+  /-- *-0*𝔽 -/
+  | negZero
+  /-- The finite Number whose mathematical value is `q`; *+0*𝔽 for 0. -/
+  | real (q : Rat)
+deriving DecidableEq
+
+/-- Where an implementation stops for lack of resources (spec 011 FR8). A profile sets them (spec 012
+FR8); 0 would forbid everything, so a limit that does not apply is a large number. -/
+structure Limits where
+  /-- How many execution contexts the stack may hold. A call beyond it throws a *RangeError*. -/
+  callDepth : Nat
+  /-- The longest String, in code units. A longer one throws a *RangeError*. -/
+  stringLength : Nat
+deriving DecidableEq, Repr
+
+/-- The carriers and operations of a model. -/
+structure Ops extends Sorts where
+  -- ## Numbers (§6.1.6.1)
+
+  /-- What a Number is. -/
+  numView : Number → NumberView
+  /-- Whether two Numbers are the same value ("_x_ is _y_", §5.2.7): *NaN* is *NaN*, and *+0*𝔽 is not
+  *-0*𝔽. -/
+  numIs : Number → Number → Bool
+  /-- *NaN* -/
+  numNaN : Number
+  /-- *-0*𝔽 -/
+  numNegZero : Number
+  /-- 𝔽(_x_), "the Number value for _x_" (§6.1.6.1), also for +∞ and -∞. -/
+  numOf : Math → Number
+  /-- ℝ(_x_), "the mathematical value of _x_" (§5.2.5): "The mathematical value of *+0*𝔽 and *-0*𝔽 is
+  the mathematical value 0. The mathematical value of non-finite values is not defined." -/
+  numMath : Number → Option Math
+  /-- -_x_ on Numbers (§5.2.5: "When applied to Numbers, the operators refer to the relevant operations
+  within IEEE 754-2019"). -/
+  numNeg : Number → Number
+  /-- _x_ + _y_ on Numbers (§5.2.5). -/
+  numAdd : Number → Number → Number
+  /-- _x_ × _y_ on Numbers (§5.2.5). -/
+  numMul : Number → Number → Number
+  /-- _x_ / _y_ on Numbers (§5.2.5). -/
+  numDiv : Number → Number → Number
+  /-- _x_ < _y_ on Numbers (§5.2.5); false when either is *NaN*. -/
+  numLt : Number → Number → Bool
+  /-- The integers _n_, _k_ and _s_ of Number::toString (§6.1.6.1.20, step 5) for a finite _x_ > *+0*𝔽
+  and a radix. -/
+  numDigits : (x : Number) → (radix : Nat) → Int × Nat × Nat
+
+  -- ## BigInts (§6.1.6.2)
+
+  /-- Whether two BigInts are the same value (§5.2.7). -/
+  bigIs : BigInt → BigInt → Bool
+  /-- ℤ(_x_), "the BigInt value for _x_" (§5.2.5). -/
+  bigOf : Int → BigInt
+  /-- ℝ(_x_), "the mathematical value of _x_" (§5.2.5). -/
+  bigInt : BigInt → Int
+
+  -- ## Strings (§6.1.4)
+
+  /-- The code units of a String, in order. -/
+  strUnits : Str → List Nat
+  /-- The String with the given code units. -/
+  strOfUnits : List Nat → Str
+  /-- The String value a literal of an algorithm denotes. -/
+  strLit : Utf16 → Str
+  /-- Whether two Strings are the same value (§5.2.7). -/
+  strIs : Str → Str → Bool
+  /-- "The length of a String is the number of elements (i.e., 16-bit values) within it." (§6.1.4) -/
+  strLength : Str → Nat
+  /-- The code unit at an index; `none` at or beyond the length. -/
+  strUnit : Str → Nat → Option Nat
+  /-- "The string-concatenation of" two Strings (§6.1.4). -/
+  strConcat : Str → Str → Str
+  /-- "the substring of _S_ from _inclusiveStart_ to _exclusiveEnd_" (§6.1.4). -/
+  strSub : Str → (inclusiveStart exclusiveEnd : Nat) → Str
+
+  -- ## The store: every value with identity (§5.2.7)
+
+  /-- The state of every value with identity. -/
+  Store : Type
+  /-- The store before anything is created. -/
+  empty : Store
+  /-- Creates a value with identity of the given kind (`n%"Object"`, `n%"List"`, the name of a Record's
+  schema) and fields. -/
+  alloc : Store → (kind : Name) → (fields : List (Name × Val toSorts)) → Ref × Store
+  /-- The kind a value was created with; `none` where nothing was created. -/
+  kind : Store → Ref → Option Name
+
+  /-- The value of a field of a Record (§6.2.2), or of an internal slot or internal method of an object
+  (§6.1.7.2); `absent` if there is none. -/
+  field : Store → Ref → Name → Val toSorts
+  /-- The fields of a Record that are present, in the order they were first set. -/
+  fields : Store → Ref → List (Name × Val toSorts)
+  /-- Sets a field of a Record, or an internal slot or internal method of an object. -/
+  setField : Store → Ref → Name → Val toSorts → Store
+
+  /-- The elements of a List (§6.2.2), in order. -/
+  elems : Store → Ref → List (Val toSorts)
+  /-- The number of elements of a List. -/
+  length : Store → Ref → Nat
+  /-- The element at a 0-origin index: "_arguments_[2] is shorthand for saying the 3rd element" (§6.2.2);
+  `none` beyond the last. -/
+  elem : Store → Ref → Nat → Option (Val toSorts)
+  /-- Replaces the elements of a List. -/
+  setElems : Store → Ref → List (Val toSorts) → Store
+  /-- Replaces the element at an index of a List. -/
+  setElem : Store → Ref → Nat → Val toSorts → Store
+  /-- "Append _x_ to _list_." -/
+  push : Store → Ref → Val toSorts → Store
+
+  /-- The own property of an object with a key (§6.1.7). -/
+  prop : Store → Ref → Key toSorts → Option (Property toSorts)
+  /-- The keys of the own properties of an object, "in ascending chronological order of property
+  creation" (§10.1.11.1). -/
+  propKeys : Store → Ref → List (Key toSorts)
+  /-- Creates the own property with a key, or replaces it if there is one. -/
+  setProp : Store → Ref → Key toSorts → Property toSorts → Store
+  /-- "Remove the own property with name _P_ from _O_." (§10.1.10.1) -/
+  removeProp : Store → Ref → Key toSorts → Store
+
+  /-- The binding for a name in an Environment Record (§9.1.1). -/
+  binding : Store → Ref → Str → Option (Binding toSorts)
+  /-- Creates the binding for a name, or replaces it if there is one. -/
+  setBinding : Store → Ref → Str → Binding toSorts → Store
+  /-- "Remove the binding for _N_ from _envRec_." (§9.1.1.1.7) -/
+  removeBinding : Store → Ref → Str → Store
+
+  /-- The code evaluation state of a suspended execution context (§9.4): "Any state needed to perform,
+  suspend, and resume evaluation of the code associated with this execution context." -/
+  suspended : Store → Ref → List (Frame toSorts)
+  /-- Sets the code evaluation state of an execution context. -/
+  setSuspended : Store → Ref → List (Frame toSorts) → Store
+
+  -- ## What an implementation limits
+
+  /-- The limits of the implementation (spec 011 FR8). -/
+  limits : Limits
+
+end Ecma
