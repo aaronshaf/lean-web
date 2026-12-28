@@ -39,6 +39,9 @@ pub struct Request {
     /// `false` for an agent that cannot block, as the main one of a browser.
     #[serde(rename = "canBlock", skip_serializing_if = "Option::is_none")]
     pub can_block: Option<bool>,
+    /// Only say whether it is a program, and run nothing.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub parse: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -275,6 +278,7 @@ mod tests {
             preludes: vec!["assert.js".into()],
             steps: 7,
             can_block: None,
+            parse: false,
         }
     }
 

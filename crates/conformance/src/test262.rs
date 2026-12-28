@@ -94,6 +94,7 @@ impl Runs for Test262 {
                         // Whoever runs it says how many.
                         steps: 0,
                         can_block: metadata.has(Flag::CanBlockIsFalse).then_some(false),
+                        parse: false,
                     };
                     planned.push(((test.clone(), mode), Run { metadata: metadata.clone(), request }));
                 }

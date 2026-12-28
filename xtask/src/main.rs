@@ -245,10 +245,14 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "differential",
         summary: "Compare the semantics with a real engine on programs that nobody wrote.",
-        serves: &[Req(4, 6), Req(4, 7), Req(12, 10), Req(60, 3)],
+        serves: &[Req(4, 6), Req(4, 7), Req(12, 10), Req(15, 7), Req(60, 3)],
         args: &[
             VERSIONS,
             Arg::Flag { name: "numbers", help: "Numbers instead, one operation at a time" },
+            Arg::Flag {
+                name: "parse",
+                help: "whether texts are programs, for all engines: test262's, changed ones, and new ones",
+            },
             Arg::Value {
                 name: "seed",
                 value: "n",

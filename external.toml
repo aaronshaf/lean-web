@@ -20,7 +20,7 @@ license = "Ecma International text and software policies (LICENSE.md)"
 
 [test262]
 title = "test262, the ECMAScript conformance suite"
-used-by = ["conformance test262"]
+used-by = ["conformance test262", "differential node --parse"]
 latest = { head = "https://github.com/tc39/test262" }
 
 # No releases: a version is the newest commit of the day it is named for.
@@ -254,7 +254,7 @@ license = "BSD-3-Clause (LICENSE.md)"
 
 [node]
 title = "Node: its documentation, its library sources, its tests, and the program"
-used-by = ["conformance node", "differential node", "conformance compression/encoders", "differential compression/node"]
+used-by = ["conformance node", "differential node", "differential node --parse", "conformance compression/encoders", "differential compression/node"]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 
 [node.versions."26.15.1"]
@@ -271,7 +271,7 @@ license = "MIT, and the licenses of its parts (LICENSE)"
 # The shell of Firefox's engine, which Mozilla builds with each release: always the release of `firefox`.
 [spidermonkey]
 title = "SpiderMonkey: the shell of Firefox's release"
-used-by = ["differential node"]
+used-by = ["differential node", "differential node --parse"]
 latest = { page = "https://product-details.mozilla.org/1.0/firefox_versions.json", pattern = '"LATEST_FIREFOX_VERSION": "{version}"' }
 
 [spidermonkey.versions."162.0.2"]
@@ -283,7 +283,7 @@ license = "MPL-2.0"
 # the change it is built from.
 [javascriptcore]
 title = "JavaScriptCore: the shell, as WebKit's builders make it every night"
-used-by = ["differential node"]
+used-by = ["differential node", "differential node --parse"]
 kept-for = "about six weeks"
 latest = { page = "https://webkitgtk.org/jsc-built-products/x86_64/release/LAST-IS", pattern = "{version}@main.zip" }
 

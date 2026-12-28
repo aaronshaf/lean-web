@@ -24,7 +24,6 @@ mod corrections;
 mod draft;
 mod edition;
 mod file;
-mod grammar;
 mod layout;
 mod lean;
 mod lex;
@@ -43,6 +42,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar;
 use versions::Versions;
 
 use check::Status;

@@ -27,6 +27,7 @@ const node = () => {
     // Its promise jobs run at the end of each script.
     realm: () => plain(vm.createContext(vm.constants.DONT_CONTEXTIFY, { microtaskMode: 'afterEvaluate' })),
     check: (source) => void new vm.Script(source),
+    checkModule: (source) => void new vm.SourceTextModule(source),
     // Without `displayErrors: false` it reads `stack` of what is thrown, which a program can see.
     run: (realm, source) =>
       void new vm.Script(source).runInContext(realm, { timeout: TIMEOUT, displayErrors: false }),
@@ -56,27 +57,30 @@ const spidermonkey = ({ compileToStencil, drainJobQueue, newGlobal, os } = globa
   shell({
     realm: () => plain(newGlobal()),
     check: (source) => void compileToStencil(source),
+    checkModule: (source) => void compileToStencil(source, { module: true }),
     run: (realm, source) => void realm.evaluate(source),
     finish: () => drainJobQueue(),
     read: (file) => os.file.readFile(file),
   });
 
-const javascriptcore = ({ $, checkScriptSyntax, drainMicrotasks, readFile } = globalThis) => {
+const javascriptcore = ({ $, checkModuleSyntax, checkScriptSyntax, drainMicrotasks, readFile } = globalThis) => {
   const realms = new WeakMap();
+  // What these throw is a string.
+  const syntax = (check, source) => {
+    try {
+      check(source);
+    } catch (error) {
+      throw new SyntaxError(String(error));
+    }
+  };
   return shell({
     realm: () => {
       const realm = $.createRealm();
       realms.set(realm.global, realm);
       return plain(realm.global);
     },
-    // What it throws is a string.
-    check: (source) => {
-      try {
-        checkScriptSyntax(source);
-      } catch (error) {
-        throw new SyntaxError(String(error));
-      }
-    },
+    check: (source) => syntax(checkScriptSyntax, source),
+    checkModule: (source) => syntax(checkModuleSyntax, source),
     run: (realm, source) => void realms.get(realm).evalScript(source),
     finish: () => drainMicrotasks(),
     read: (file) => readFile(file),
@@ -97,12 +101,21 @@ const show = (error) => {
   }
 };
 
-const answer = ({ test, mode, preludes, steps }) => {
+const answer = ({ test, mode, preludes, steps, parse }) => {
   const printed = [];
   const ended = (completion, file, error = null) =>
     ({ completion, in: file, error, printed: printed.slice(), async: null, steps: 0 });
   // One step is not enough for anything.
   if (steps <= 1) return ended('out-of-steps', null);
+  if (parse) {
+    const source = (mode === 'strict' ? '"use strict";\n' : '') + engine.read(test);
+    try {
+      (mode === 'module' ? engine.checkModule : engine.check)(source);
+    } catch (error) {
+      return ended('parse-error', null, show(error));
+    }
+    return ended('normal', null);
+  }
   if (mode === 'module') return ended('unsupported', null, { name: 'unsupported', message: 'modules' });
   const realm = engine.realm();
   Object.defineProperty(realm, 'print', { value: (text) => void printed.push(text), configurable: true });

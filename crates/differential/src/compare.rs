@@ -23,7 +23,7 @@ pub enum Found {
 pub struct Difference {
     /// The engine that does something else than the semantics with its profile.
     pub engine: String,
-    /// What differs: while a program is made smaller, this stays.
+    /// What differs.
     pub what: &'static str,
     /// The first line of the output that differs, counted from one, if that is what differs.
     pub line: Option<usize>,
@@ -34,6 +34,21 @@ pub struct Difference {
 }
 
 impl Difference {
+    /// Whether another one is of the same kind, while a program is made smaller: everybody still says the same about a
+    /// text that is only parsed. What a program prints may change.
+    pub fn is_like(&self, other: &Difference) -> bool {
+        self.what == other.what
+            && (self.what != IS_A_PROGRAM
+                || (&self.engine, &self.ours, &self.theirs, &self.others)
+                    == (&other.engine, &other.ours, &other.theirs, &other.others))
+    }
+
+    /// What each engine says about a text that is only parsed.
+    pub fn answers(&self) -> impl Iterator<Item = (&str, &str)> {
+        let others = self.others.iter().map(|(name, said)| (name.as_str(), said.as_str()));
+        std::iter::once((self.engine.as_str(), self.theirs.as_str())).chain(others)
+    }
+
     /// Who is alone with what it does.
     pub fn verdict(&self) -> String {
         let all = |said: &String| self.others.iter().all(|(_, other)| other == said);
@@ -51,6 +66,14 @@ impl Difference {
 pub struct Engine {
     pub name: &'static str,
     pub profile: &'static str,
+}
+
+/// How a program is run: in which mode, or whether it is only parsed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Way {
+    /// `strict`, `non-strict` or `module`.
+    pub mode: &'static str,
+    pub parse: bool,
 }
 
 /// The semantics' runner with a profile (FR7).
@@ -96,20 +119,24 @@ impl Sides {
         Sides { engines: engines.collect(), steps: limits.steps, prelude, file }
     }
 
-    fn request(&self, program: &str, is_strict: bool) -> Result<Request> {
+    fn request(&self, program: &str, way: Way) -> Result<Request> {
         std::fs::write(&self.file, program).with_context(|| format!("writing {}", self.file.display()))?;
         Ok(Request {
             test: self.file.to_str().context("a path is not UTF-8")?.to_string(),
-            mode: if is_strict { "strict" } else { "non-strict" },
+            mode: way.mode,
             preludes: vec![self.prelude.clone()],
             steps: self.steps,
             can_block: None,
+            parse: way.parse,
         })
     }
 
     /// Compare the semantics with the first engine.
-    pub fn compare(&mut self, program: &str, is_strict: bool) -> Result<Found> {
-        let request = self.request(program, is_strict)?;
+    pub fn compare(&mut self, program: &str, way: Way) -> Result<Found> {
+        let request = self.request(program, way)?;
+        if way.parse {
+            return self.parse(&request);
+        }
         // The engine is faster, and says first whether it is a program at all.
         let side = &mut self.engines[0];
         let theirs = match side.theirs.ask::<Answer>(&request)? {
@@ -120,9 +147,44 @@ impl Sides {
         Ok(judge(side.engine.name, &side.ours.ask(&request)?, &theirs))
     }
 
+    /// Whether each engine and the semantics with its profile agree that it is a program, or that it is none.
+    fn parse(&mut self, request: &Request) -> Result<Found> {
+        let mut said = Vec::new();
+        for side in &mut self.engines {
+            let ours: Answer = match side.ours.ask(request)? {
+                Outcome::Answer(answer) => answer,
+                Outcome::OutOfTime | Outcome::OutOfMemory(_) => return Ok(Found::TooLong),
+                Outcome::Broken(why) => anyhow::bail!("the semantics' runner ended: {why}"),
+            };
+            let ours = match ours.completion {
+                Completion::Unsupported => {
+                    return Ok(Found::Unsupported(ours.error.map_or(String::new(), |error| error.message)));
+                }
+                Completion::OutOfSteps | Completion::Limit => return Ok(Found::TooLong),
+                _ => takes(&ours),
+            };
+            let theirs = match side.theirs.ask(request)? {
+                Outcome::Answer(answer) => takes(&answer),
+                other => anyhow::bail!("{} gives no answer: {other:?}", side.engine.name),
+            };
+            said.push((side.engine.name.to_string(), ours, theirs));
+        }
+        let Some(at) = said.iter().position(|(_, ours, theirs)| ours != theirs) else {
+            let is_refused = said.iter().all(|(_, ours, _)| ours == REFUSES);
+            return Ok(if is_refused { Found::Refused } else { Found::Same });
+        };
+        let (engine, ours, theirs) = said.remove(at);
+        let others = said.into_iter().map(|(name, _, theirs)| (name, theirs)).collect();
+        Ok(Found::Different(Difference { engine, what: IS_A_PROGRAM, line: None, ours, theirs, others }))
+    }
+
     /// Ask the other engines what they do where a program differs.
-    pub fn ask_others(&mut self, program: &str, is_strict: bool, difference: &mut Difference) -> Result<()> {
-        let request = self.request(program, is_strict)?;
+    pub fn ask_others(&mut self, program: &str, way: Way, difference: &mut Difference) -> Result<()> {
+        // Where a program is only parsed, all have been asked.
+        if way.parse {
+            return Ok(());
+        }
+        let request = self.request(program, way)?;
         for side in self.engines.iter_mut().skip(1) {
             let said = match side.theirs.ask(&request)? {
                 Outcome::Answer(answer) => at(&answer, difference.line),
@@ -131,6 +193,27 @@ impl Sides {
             difference.others.push((side.engine.name.to_string(), said));
         }
         Ok(())
+    }
+}
+
+/// What differs when a text is only parsed.
+const IS_A_PROGRAM: &str = "whether it is a program";
+pub const TAKES: &str = "takes it";
+pub const REFUSES: &str = "refuses it";
+
+/// Whether an answer takes the text for a program, or what kind of error it is (§16: a SyntaxError each time). An answer
+/// that ends in another way says how: it is none to that.
+fn takes(answer: &Answer) -> String {
+    match (answer.completion, &answer.error) {
+        (Completion::Normal, _) => TAKES.to_string(),
+        (Completion::ParseError | Completion::EarlyError, Some(error)) if error.name != "SyntaxError" => {
+            format!("{REFUSES} with a {}", error.name)
+        }
+        (Completion::ParseError | Completion::EarlyError, _) => REFUSES.to_string(),
+        _ => {
+            let why = answer.error.as_ref().map_or(String::new(), |error| format!(": {}", error.message));
+            format!("stops with {}{why}", ended(answer))
+        }
     }
 }
 
@@ -241,6 +324,25 @@ mod tests {
         let runner = Program { path: "lean-web-run".into(), args: vec!["--host".into(), "test262".into()] };
         let ours = with_profile(&runner, "spidermonkey");
         assert_eq!(ours.args, ["--host", "test262", "--profile", "spidermonkey", "--batch"]);
+    }
+
+    /// spec 015 FR7: only what ends normally is taken for a program, and what is refused is a SyntaxError. A run that stops
+    /// says so: it agrees with nobody.
+    #[test]
+    fn only_programs_are_taken() {
+        let says = |completion, error| takes(&answer(completion, error, &[]));
+        assert_eq!(says(Completion::Normal, None), TAKES);
+        assert_eq!(says(Completion::ParseError, Some(("SyntaxError", "x"))), REFUSES);
+        assert_eq!(says(Completion::EarlyError, Some(("SyntaxError", ""))), REFUSES);
+        assert_eq!(
+            says(Completion::ParseError, Some(("ReferenceError", "x"))),
+            "refuses it with a ReferenceError"
+        );
+        assert_eq!(
+            says(Completion::AssertFailed, Some(("Assert", "Foo, step 1"))),
+            "stops with assertfailed: Foo, step 1"
+        );
+        assert_eq!(says(Completion::Limit, Some(("limit", "depth"))), "stops with limit: depth");
     }
 
     /// spec 004 FR6: a difference says who is alone with it.

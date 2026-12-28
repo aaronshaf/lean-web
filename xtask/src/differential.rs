@@ -28,6 +28,8 @@ const PROGRAMS: &str = "tests/profiles";
 
 /// Where the programs of the last search are that did something else, as small as they got.
 const FOUND: &str = "target/differential/node";
+/// The same for texts that are only parsed.
+const PARSED: &str = "target/differential/parse";
 
 /// How long a search goes on, unless the command line says otherwise.
 const SECONDS: &str = "30";
@@ -51,7 +53,8 @@ pub fn differential(repo: &Repo, args: &Args) -> Result<Verdict> {
     let engine = args.positional.first().map_or(ENGINES[0], String::as_str);
     let options = ["--seed", seed, "--seconds", seconds.unwrap_or(SECONDS)];
     let profile = PROFILES.iter().find(|(name, _)| *name == engine).context("no such engine")?.1;
-    Ok(Verdict::pass_if(programs(repo, set, profile, options.into_iter().chain(cases).collect())?))
+    let options = options.into_iter().chain(cases).collect();
+    Ok(Verdict::pass_if(programs(repo, set, profile, args.flag("parse"), options)?))
 }
 
 /// `cargo xtask profiles [--update] [<file>...]`: hold programs to what they say each profile prints (spec 002 FR1,
@@ -78,7 +81,8 @@ pub fn hold_profiles(repo: &Repo, set: &str, named: Vec<String>, update: bool) -
     }
     let update = update.then_some("--update");
     let cases = paths.iter().flat_map(|path| ["--case", path]);
-    Ok(Verdict::pass_if(programs(repo, set, "profiles", update.into_iter().chain(cases).collect())?))
+    let options = update.into_iter().chain(cases).collect();
+    Ok(Verdict::pass_if(programs(repo, set, "profiles", false, options)?))
 }
 
 /// Programs as an engine finds them from whatever directory it runs in.
@@ -98,7 +102,7 @@ pub fn now() -> Result<String> {
 
 /// Run the program `differential` for `what`, an engine's profile or `profiles`, with these options; whether all did
 /// as they should.
-fn programs(repo: &Repo, set: &str, what: &str, options: Vec<&str>) -> Result<bool> {
+fn programs(repo: &Repo, set: &str, what: &str, is_parsed: bool, options: Vec<&str>) -> Result<bool> {
     let runner = suites::lean_runner(repo)?;
     let versions = Versions::load(&repo.root)?;
     let picked = versions.set(set)?;
@@ -112,7 +116,13 @@ fn programs(repo: &Repo, set: &str, what: &str, options: Vec<&str>) -> Result<bo
             Err(why) => println!("without {engine}: {why:#}"),
         }
     }
-    command.arg("--directory").arg(repo.path(FOUND));
+    command.arg("--directory").arg(repo.path(if is_parsed { PARSED } else { FOUND }));
+    if is_parsed {
+        let edition = repo.path("spec-data/ecma262").join(picked.version("ecma262")?);
+        command.arg("--parse").arg(picked.directory("test262")?).arg("--edition").arg(edition);
+        command.arg("--skips").arg(repo.path("tests/expectations/test262/skip.toml"));
+        command.arg("--known").arg(repo.path(PROGRAMS));
+    }
     command.args(["--jobs", &suites::default_jobs().to_string()]).args(options);
     // The time zone is the host's (§21.4.1.19), and the semantics' runner has UTC.
     command.env("TZ", "UTC");
@@ -123,12 +133,14 @@ fn programs(repo: &Repo, set: &str, what: &str, options: Vec<&str>) -> Result<bo
     }
 }
 
-/// Look for differences that nobody knows, for so many seconds: the programs that show one.
-pub fn search(repo: &Repo, set: &str, seconds: u64) -> Result<Vec<PathBuf>> {
-    if programs(repo, set, PROFILES[0].1, vec!["--seed", &now()?, "--seconds", &seconds.to_string()])? {
+/// Look for differences that nobody knows, for so many seconds, in what programs do or in whether texts are programs
+/// at all: those that show one.
+pub fn search(repo: &Repo, set: &str, is_parsed: bool, seconds: u64) -> Result<Vec<PathBuf>> {
+    let options = ["--seed", &now()?, "--seconds", &seconds.to_string()];
+    if programs(repo, set, PROFILES[0].1, is_parsed, options.to_vec())? {
         return Ok(Vec::new());
     }
-    let directory = repo.path(FOUND);
+    let directory = repo.path(if is_parsed { PARSED } else { FOUND });
     let entries =
         std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?;
     let paths = entries.flatten().map(|entry| entry.path());

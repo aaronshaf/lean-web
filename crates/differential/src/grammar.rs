@@ -249,8 +249,8 @@ pub struct Writer<'a> {
 const DEEPEST: usize = 14;
 
 impl Writer<'_> {
-    /// The program of a seed for an engine, and whether it runs in strict mode.
-    pub fn program(grammar: &Grammar, engine: &'static str, seed: u64) -> (Node, bool) {
+    /// The program of a seed for an engine, and its mode.
+    pub fn program(grammar: &Grammar, engine: &'static str, seed: u64) -> (Node, &'static str) {
         let mut random = Random(seed);
         let is_strict = random.below(2) == 0;
         let left = usize::try_from(40 + random.below(200)).unwrap_or(40);
@@ -260,7 +260,7 @@ impl Writer<'_> {
         }
         let scopes = vec![Scope { flags, ..Scope::default() }];
         let mut writer = Writer { grammar, random, scopes, soon: Vec::new(), left, tags: 0 };
-        (writer.write("program", 0), is_strict)
+        (writer.write("program", 0), if is_strict { "strict" } else { "non-strict" })
     }
 
     fn scope(&mut self) -> &mut Scope {

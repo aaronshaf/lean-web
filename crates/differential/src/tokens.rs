@@ -1,0 +1,448 @@
+//! Texts as lists of tokens (spec 015 FR7): taken apart, made smaller, and compared by what is left when names do not matter.
+
+use std::ops::Range;
+
+/// What a token of a program is changed into, or what comes in between two. The words are those that the grammar has a
+/// use for, as reserved words or in some places only.
+pub const TOKENS: [&str; 89] = [
+    "as",
+    "async",
+    "await",
+    "break",
+    "case",
+    "catch",
+    "class",
+    "const",
+    "continue",
+    "default",
+    "delete",
+    "do",
+    "else",
+    "enum",
+    "export",
+    "extends",
+    "finally",
+    "for",
+    "from",
+    "function",
+    "get",
+    "if",
+    "import",
+    "in",
+    "instanceof",
+    "let",
+    "meta",
+    "new",
+    "null",
+    "of",
+    "return",
+    "set",
+    "static",
+    "super",
+    "switch",
+    "target",
+    "this",
+    "throw",
+    "try",
+    "typeof",
+    "var",
+    "void",
+    "while",
+    "with",
+    "yield",
+    "eval",
+    "arguments",
+    "a",
+    "b",
+    "0",
+    "010",
+    "08",
+    "1n",
+    "''",
+    "'use strict'",
+    "``",
+    "#a",
+    "{",
+    "}",
+    "(",
+    ")",
+    "[",
+    "]",
+    ".",
+    "...",
+    ";",
+    ",",
+    "<",
+    "<!--",
+    "-->",
+    "+",
+    "*",
+    "/",
+    "**",
+    "++",
+    "--",
+    "!",
+    "?",
+    ":",
+    "?.",
+    "??",
+    "=",
+    "=>",
+    "**=",
+    "??=",
+    "/=",
+    "&&",
+    "/a/",
+    "\n",
+];
+
+/// The parts of a text: words, runs of white space, string literals, comments, and otherwise the longest of `TOKENS` that
+/// is there, or a character. A template or a regular expression comes in pieces.
+pub fn tokens(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(first) = rest.chars().next() {
+        let run = |is_in: fn(char) -> bool| rest.find(|c| !is_in(c)).unwrap_or(rest.len());
+        let length = if is_part_of_a_word(first) {
+            word(rest)
+        } else if first == '#' && word(&rest[1..]) > 0 {
+            1 + word(&rest[1..])
+        } else if first.is_whitespace() {
+            run(char::is_whitespace)
+        } else if rest.starts_with("//") {
+            rest.find('\n').unwrap_or(rest.len())
+        } else if rest.starts_with("/*") {
+            rest.find("*/").map_or(rest.len(), |end| end + 2)
+        } else if matches!(first, '\'' | '"') {
+            quoted(rest, first)
+        } else {
+            let longest =
+                TOKENS.iter().filter(|token| rest.starts_with(**token)).map(|token| token.len()).max();
+            longest.unwrap_or(first.len_utf8())
+        };
+        let (token, after) = rest.split_at(length);
+        out.push(token.to_string());
+        rest = after;
+    }
+    out
+}
+
+fn is_part_of_a_word(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '$' | '\\' | '\u{200c}' | '\u{200d}')
+}
+
+/// How long the word at the start of a text is, `\u{61}` in it included.
+fn word(text: &str) -> usize {
+    let mut end = 0;
+    while let Some(c) = text[end..].chars().next() {
+        end += match text[end..].strip_prefix("\\u{").and_then(|escape| escape.find('}')) {
+            Some(length) => "\\u{".len() + length + 1,
+            None if is_part_of_a_word(c) => c.len_utf8(),
+            None => break,
+        };
+    }
+    end
+}
+
+/// How long the string literal at the start of a text is; one byte when it does not end in its line.
+fn quoted(text: &str, quote: char) -> usize {
+    let mut is_escaped = false;
+    for (i, c) in text.char_indices().skip(1) {
+        match c {
+            _ if is_escaped => is_escaped = false,
+            '\\' => is_escaped = true,
+            '\n' => break,
+            _ if c == quote => return i + 1,
+            _ => {}
+        }
+    }
+    1
+}
+
+/// A word with its escapes undone (§12.7.1).
+fn unescaped(word: &str) -> String {
+    let mut out = String::new();
+    let mut rest = word;
+    while let Some((before, escape)) = rest.split_once("\\u") {
+        out += before;
+        let (digits, after) = match escape.strip_prefix('{').and_then(|escape| escape.split_once('}')) {
+            Some(found) => found,
+            None => escape.split_at(escape.char_indices().nth(4).map_or(escape.len(), |(end, _)| end)),
+        };
+        out.extend(u32::from_str_radix(digits, 16).ok().and_then(char::from_u32));
+        rest = after;
+    }
+    out + rest
+}
+
+/// Whether the grammar has a use for a word. No such word has one letter.
+fn is_of_the_grammar(word: &str) -> bool {
+    word.len() > 1 && TOKENS.contains(&word)
+}
+
+/// What a token is when it does not matter what it says: a name, a number, a string or a break between lines. `None` for one
+/// that says something.
+fn plain(token: &str) -> Option<&'static str> {
+    let first = token.chars().next()?;
+    if first.is_whitespace() || token.starts_with("//") || token.starts_with("/*") {
+        return Some(if token.contains(['\n', '\r', '\u{2028}', '\u{2029}']) { "\n" } else { "" });
+    }
+    match first {
+        '#' if token.len() > 1 => Some(if token.contains('\\') { "#\\a" } else { "#a" }),
+        '\'' | '"' if token.len() > 1 && !token.contains("use strict") && !token.contains('\\') => Some("''"),
+        '1'..='9' if token.bytes().all(|b| b.is_ascii_digit()) => Some("0"),
+        _ if is_part_of_a_word(first) && !first.is_ascii_digit() && !is_of_the_grammar(&unescaped(token)) => {
+            Some(if token.contains('\\') { "\\a" } else { "a" })
+        }
+        _ => None,
+    }
+}
+
+/// A text by its tokens, when it does not matter which names it has. Two programs with one shape differ for one reason.
+pub fn shape(text: &str) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for token in tokens(text) {
+        let token = match plain(&token) {
+            Some("") => continue,
+            Some("\n") if out.last().is_none_or(|last| last == "\n") => continue,
+            Some(plain) => plain.to_string(),
+            None if token.contains('\\') && !token.starts_with(['\'', '"']) => {
+                format!("\\{}", unescaped(&token))
+            }
+            None => token,
+        };
+        out.push(token);
+    }
+    while out.last().is_some_and(|last| last == "\n" || last == ";") {
+        out.pop();
+    }
+    out.join(" ")
+}
+
+/// The bracket that a bracket goes with.
+fn other_bracket(open: &str) -> Option<&'static str> {
+    match open {
+        "(" => Some(")"),
+        "[" => Some("]"),
+        "{" => Some("}"),
+        _ => None,
+    }
+}
+
+/// How many tokens are a short run.
+const SHORT: usize = 6;
+
+/// Make a text as small as it gets while `is_wanted` holds, in at most `tries` tries: without some of its tokens, without a
+/// pair of brackets or what is around it, and with plain tokens for others.
+pub fn reduce(text: &str, tries: usize, is_wanted: impl FnMut(&str) -> bool) -> String {
+    let mut work = Reduction { tokens: tokens(text), tries, is_wanted };
+    loop {
+        let before = work.tokens.clone();
+        work.leave_out();
+        work.unwrap();
+        work.declare();
+        work.simplify();
+        if work.tokens == before || work.tries == 0 {
+            return work.tokens.concat();
+        }
+    }
+}
+
+struct Reduction<F> {
+    tokens: Vec<String>,
+    tries: usize,
+    is_wanted: F,
+}
+
+impl<F: FnMut(&str) -> bool> Reduction<F> {
+    /// Go on with these tokens if they do; whether they did.
+    fn take(&mut self, other: Vec<String>) -> bool {
+        if self.tries == 0 || other == self.tokens {
+            return false;
+        }
+        self.tries -= 1;
+        let does = (self.is_wanted)(&other.concat());
+        if does {
+            self.tokens = other;
+        }
+        does
+    }
+
+    /// Try others in the place of some tokens.
+    fn replace(&mut self, range: Range<usize>, by: &[&str]) -> bool {
+        self.take(replaced(&self.tokens, range, by))
+    }
+
+    /// Leave out runs of tokens, the longest first, and the short ones at every place.
+    fn leave_out(&mut self) {
+        let mut length = self.tokens.len().div_ceil(2);
+        while length > 0 {
+            let is_short = length <= SHORT;
+            let mut at = 0;
+            while at < self.tokens.len() {
+                let end = (at + length).min(self.tokens.len());
+                if !self.replace(at..end, &[]) {
+                    at += if is_short { 1 } else { length };
+                }
+            }
+            length = if is_short { length - 1 } else { (length / 2).max(SHORT) };
+        }
+    }
+
+    /// Leave out what is around a pair of brackets, the two with everything in them, what is in them, or only the two; or
+    /// put a name in the place of all.
+    fn unwrap(&mut self) {
+        let mut at = 0;
+        while at < self.tokens.len() {
+            let mut depth = 0;
+            let close = other_bracket(&self.tokens[at]).and_then(|close| {
+                let open = &self.tokens[at];
+                (at..self.tokens.len()).find(|i| {
+                    depth += i32::from(self.tokens[*i] == *open) - i32::from(self.tokens[*i] == close);
+                    depth == 0
+                })
+            });
+            if let Some(close) = close {
+                if self.take(self.tokens[at..=close].to_vec()) {
+                    at = 0;
+                    continue;
+                }
+                let inside = replaced(&replaced(&self.tokens, close..close + 1, &[]), at..at + 1, &[]);
+                if self.replace(at..close + 1, &[])
+                    || self.replace(at..close + 1, &["a"])
+                    || self.take(inside)
+                {
+                    continue;
+                }
+                self.replace(at + 1..close, &[]);
+            }
+            at += 1;
+        }
+    }
+
+    /// Write a class or a function that is given to a name as a declaration of that name.
+    fn declare(&mut self) {
+        let mut at = 0;
+        while at + 2 < self.tokens.len() {
+            let [name, equals, word] = [at, at + 1, at + 2].map(|i| self.tokens[i].clone());
+            if equals == "=" && ["class", "function"].contains(&word.as_str()) {
+                self.replace(at..at + 3, &[&word, &name]);
+            }
+            at += 1;
+        }
+    }
+
+    /// Put something plain in the place of each token that is not.
+    fn simplify(&mut self) {
+        let mut at = 0;
+        while at < self.tokens.len() {
+            let token = self.tokens[at].clone();
+            let simpler: &[&[&str]] = match token.chars().next() {
+                Some(c) if c.is_whitespace() || token.starts_with("//") || token.starts_with("/*") => {
+                    if plain(&token) == Some("\n") { &[&[], &[" "], &["\n"]] } else { &[&[], &[" "]] }
+                }
+                Some('\'' | '"') => &[&["a"], &["''"]],
+                Some('#') => &[&["a"], &["#a"]],
+                Some(c) if c.is_ascii_digit() => &[&["a"], &["0"]],
+                _ if token == "let" || token == "const" => &[&["a"], &["var"]],
+                Some(c) if is_part_of_a_word(c) => &[&["a"]],
+                Some(';') => &[&["a"]],
+                _ if token.ends_with('=') => &[&["="]],
+                _ if token == "--" => &[&["++"]],
+                _ => &[],
+            };
+            for simple in simpler {
+                if [&token] == *simple || self.replace(at..at + 1, simple) {
+                    break;
+                }
+            }
+            at += 1;
+        }
+    }
+}
+
+/// Tokens with others in the place of some, and with a space where two words would become one.
+fn replaced(tokens: &[String], range: Range<usize>, by: &[&str]) -> Vec<String> {
+    let mut out = tokens[..range.start].to_vec();
+    let next = tokens.get(range.end).map(String::as_str);
+    for token in by.iter().copied().chain(next) {
+        let is_in_a_word = |c: Option<char>| c.is_some_and(is_part_of_a_word);
+        if out.last().is_some_and(|last| is_in_a_word(last.chars().next_back()))
+            && is_in_a_word(token.chars().next())
+        {
+            out.push(" ".to_string());
+        }
+        out.push(token.to_string());
+    }
+    out.extend(tokens.iter().skip(range.end + 1).cloned());
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 015 FR7: the tokens of a text are the text.
+    #[test]
+    fn a_text_is_its_tokens() {
+        for text in [
+            "",
+            "a",
+            "a  b\n\n c\r\n",
+            "\u{2028}'x' ;",
+            "'a\\'b' + \"\n 'c",
+            "/* x */ a // b\n<!-- c",
+            "`${a}`/b/u",
+        ] {
+            assert_eq!(tokens(text).concat(), text);
+        }
+        assert_eq!(tokens("a??=b=>'\\''"), ["a", "??=", "b", "=>", "'\\''"]);
+        assert_eq!(tokens("\\u{61}wait{"), ["\\u{61}wait", "{"]);
+    }
+
+    /// spec 015 FR7: programs that differ in names, numbers and white space have one shape, and a word that the grammar
+    /// has a use for is no name, also when it is written with an escape.
+    #[test]
+    fn shapes_leave_names_out() {
+        assert_eq!(shape("foo( 12 , 'x')/* c */ = this ;\n"), shape("b(3,\"yz\")=this"));
+        assert_eq!(shape("class C{\n\n g\\u0065t // x\n b }"), "class a { \n \\get \n a }");
+        assert_eq!(shape("\\u{61}wait"), "\\await");
+        assert_ne!(shape("await"), shape("a"));
+        assert_ne!(shape("a\nb"), shape("a b"));
+        assert_ne!(shape("'use strict'"), shape("'x'"));
+    }
+
+    /// spec 004 FR6, spec 015 FR7: a text gets as small as it can while something about it stays, brackets go in pairs, and
+    /// what a name says goes too.
+    #[test]
+    fn texts_are_made_small() {
+        let balanced = |text: &str| {
+            let count = |c: char| text.matches(c).count();
+            count('(') == count(')') && count('{') == count('}')
+        };
+        let text = "{ let x = foo(1, this)(bar) ; /* c */ while (y) { await z; } }\n f();";
+        assert_eq!(reduce(text, 1000, |text| balanced(text) && text.contains("await")), "await");
+        assert_eq!(reduce(text, 1000, |text| balanced(text) && text.contains("foo(")), "foo()");
+        let calls = |text: &str| balanced(text) && text.contains(")(");
+        assert_eq!(reduce(text, 1000, calls), "()()");
+        assert_eq!(reduce("some + thing", 1000, |text| text.contains('+')), "+");
+        assert_eq!(reduce("f ( name\n+ 7 )", 1000, |text| shape(text).ends_with("+ 0 )")), "+0)");
+        assert_eq!(reduce(text, 0, |_| true), text);
+        // What is in brackets comes out of what is around them.
+        let assigns = |text: &str| {
+            balanced(text) && !text.contains("){}=") && text.contains("()=") && !text.starts_with("{}")
+        };
+        assert_eq!(reduce("function*a({}=b()=c){}", 1000, assigns), "()=");
+        // Two tokens go that neither can go without, and a declaration is plainer. No two words become one.
+        let is_sum = |text: &str| ["a+b", "c=a+b"].contains(&text);
+        assert_eq!(reduce("c=a+b", 1000, is_sum), "a+b");
+        let is_class = |text: &str| ["a=class{}", "class a{}"].contains(&text);
+        assert_eq!(reduce("a=class{}", 1000, is_class), "class a{}");
+        let is_of = |text: &str| ["for(a()of[]){}", "for(a()of a){}", "for(a()of a)a"].contains(&text);
+        assert_eq!(reduce("for(a()of[]){}", 1000, is_of), "for(a()of a)a");
+        let is_call = |text: &str| ["--b(function(){})", "--b()", "++b()", "++a()"].contains(&text);
+        assert_eq!(reduce("--b(function(){})", 1000, is_call), "++a()");
+        let is_function = |text: &str| ["function*b(){}", "function b(){}", "function a(){}"].contains(&text);
+        assert_eq!(reduce("function*b(){}", 1000, is_function), "function a(){}");
+    }
+}

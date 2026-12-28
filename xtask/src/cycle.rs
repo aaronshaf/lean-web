@@ -294,7 +294,11 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
     let mut found = Vec::new();
     if sub_project.is_none() {
         steps.step("differential node: new programs", || {
-            found = differential::search(repo, set, SEARCH)?;
+            found = differential::search(repo, set, false, SEARCH)?;
+            Ok(Verdict::Pass)
+        });
+        steps.step("differential node --parse: new texts", || {
+            found.extend(differential::search(repo, set, true, SEARCH)?);
             Ok(Verdict::Pass)
         });
         println!(

@@ -148,6 +148,7 @@ fn write(case: &Case, steps: u64, directory: &Path) -> Result<Request> {
         mode: case.mode,
         steps: case.steps.unwrap_or(steps),
         can_block: None,
+        parse: false,
     })
 }
 
@@ -229,8 +230,14 @@ mod tests {
             async_: None,
             steps: 1,
         };
-        let request =
-            Request { test: "a.js".into(), mode: "strict", preludes: vec![], steps: 9, can_block: None };
+        let request = Request {
+            test: "a.js".into(),
+            mode: "strict",
+            preludes: vec![],
+            steps: 9,
+            can_block: None,
+            parse: false,
+        };
         assert_eq!(
             compare(&CASE, &request, &answer).unwrap_err(),
             "the completion is Unsupported (stuck: ToString, step 3: x), not Normal"

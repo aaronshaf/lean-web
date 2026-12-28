@@ -2,7 +2,10 @@
 //! `differential <engine> --lean <program> --node <program> [--spidermonkey <directory>]
 //! [--javascriptcore <directory>] --directory <directory> [--seed <n>] [--seconds <n>] [--jobs <n>]
 //! [--case <file>]...`: programs that nobody wrote, on an engine and on the semantics with that engine's profile (spec
-//! 004 FR6, FR7). Where they differ, the other engines that are given say what they do.
+//! 004 FR6, FR7). Where they differ, the other engines that are given say what they do. With `--parse <test262>
+//! --skips <file> --edition <directory>` all only say whether they take a text for a program (spec 015 FR7): the texts are
+//! test262's files that are not on the skip list, those with a few tokens changed, and what the transcription of an edition
+//! of ECMA-262 lets one write. With `--known <directory>`, a difference that a program there shows is counted, and nothing new.
 //!
 //! It writes a program for each seed from the first one on, as long as `--seconds`, and compares what the two do
 //! with it. One that shows a difference is made as small as it gets and stays in the directory, as `<seed>.js`.
@@ -13,7 +16,10 @@
 
 mod compare;
 mod grammar;
+mod parse;
+mod productions;
 mod profiles;
+mod tokens;
 mod tree;
 
 use std::collections::BTreeMap;
@@ -26,9 +32,9 @@ use std::time::{Duration, Instant};
 use anyhow::{Context as _, Result, bail};
 use conformance::{Limits, Program};
 
-use compare::{Difference, Engine, Found, Sides};
+use compare::{Difference, Engine, Found, Sides, Way};
 use grammar::{Grammar, Writer};
-use tree::Node;
+use tree::{Kind, Node};
 
 /// The engines' side of the protocol, and what runs before each program.
 const ENGINE: &str = include_str!("engine.js");
@@ -40,9 +46,11 @@ const LIMITS: Limits = Limits { steps: 3_000_000, time: Duration::from_secs(30),
 /// What stops one that somebody chose.
 const CHOSEN: Limits = Limits { steps: 30_000_000, time: Duration::from_secs(120), memory: 4096 };
 
-/// How many differences are made small, and in how many tries each.
+/// How many programs that show a difference are made small, and in how many tries each. A text that is only parsed always
+/// is: a try takes no time, and its shape says whether the difference is known.
 const REDUCED: usize = 10;
 const TRIES: usize = 600;
+const PARSED_TRIES: usize = 2000;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -65,6 +73,12 @@ struct Settings {
     spidermonkey: Option<PathBuf>,
     javascriptcore: Option<PathBuf>,
     update: bool,
+    /// The test262 to take programs from that are only parsed, and the transcription whose grammar writes others.
+    parse: Option<PathBuf>,
+    skips: PathBuf,
+    edition: PathBuf,
+    /// Programs that show differences which are known.
+    known: Option<PathBuf>,
     directory: PathBuf,
     seed: u64,
     seconds: u64,
@@ -92,6 +106,10 @@ fn settings(args: &[String]) -> Result<Settings> {
             "--seconds" => settings.seconds = value.parse()?,
             "--jobs" => settings.jobs = value.parse()?,
             "--case" => settings.cases.push(value.into()),
+            "--parse" => settings.parse = Some(value.into()),
+            "--skips" => settings.skips = value.into(),
+            "--edition" => settings.edition = value.into(),
+            "--known" => settings.known = Some(value.into()),
             _ => bail!("no option {arg}"),
         }
     }
@@ -125,14 +143,19 @@ fn run(args: &[String]) -> Result<bool> {
     if !settings.cases.is_empty() {
         return cases(&settings.cases, sides(0, CHOSEN));
     }
-    let grammar = Grammar::load()?;
+    let engine = ENGINES.iter().find(|engine| engine.profile == settings.engine);
+    let programs_of = match &settings.parse {
+        Some(suite) => Programs::Parsed(parse::Programs::load(suite, &settings.skips, &settings.edition)?),
+        None => Programs::Written(Grammar::load()?, engine.context("no engine to compare with")?.profile),
+    };
     // What an earlier run left would pass for this one's.
     for path in programs(&settings.directory)? {
         std::fs::remove_file(&path).with_context(|| format!("removing {}", path.display()))?;
     }
     let search = Search {
         settings: &settings,
-        grammar,
+        programs: programs_of,
+        known: settings.known.as_deref().map(profiles::Known::load).transpose()?.unwrap_or_default(),
         started: Instant::now(),
         next: AtomicU64::new(settings.seed),
         tally: Mutex::default(),
@@ -160,7 +183,8 @@ const ENGINES: [Engine; 3] = [
 fn engines(settings: &Settings, adapter: &str) -> Result<Vec<(Engine, Program)>> {
     let args = |words: &[String]| words.iter().cloned().chain([adapter.to_string()]).collect();
     let [v8, spidermonkey, javascriptcore] = ENGINES;
-    let mut engines = vec![(v8, Program { path: settings.node.clone(), args: args(&[]) })];
+    let modules = ["--experimental-vm-modules", "--no-warnings"].map(str::to_string);
+    let mut engines = vec![(v8, Program { path: settings.node.clone(), args: args(&modules) })];
     if let Some(shell) = &settings.spidermonkey {
         // Its libraries are beside it.
         let words = [format!("LD_LIBRARY_PATH={}", shell.display()), shell.join("js").display().to_string()];
@@ -191,8 +215,11 @@ fn programs(directory: &Path) -> Result<Vec<PathBuf>> {
 struct Tally {
     same: usize,
     refused: usize,
-    too_long: usize,
+    /// The seeds of those.
+    too_long: Vec<u64>,
     unsupported: BTreeMap<String, usize>,
+    /// How often a difference came up that a kept program shows, by the name of that.
+    known: BTreeMap<String, usize>,
     different: Vec<Different>,
 }
 
@@ -203,9 +230,34 @@ struct Different {
     difference: Difference,
 }
 
+/// Where new programs come from.
+enum Programs {
+    /// From the grammar, for the engine with this profile.
+    Written(Grammar, &'static str),
+    /// Texts that are only parsed.
+    Parsed(parse::Programs),
+}
+
+impl Programs {
+    /// The program of a seed, and how it is run.
+    fn program(&self, seed: u64) -> Result<(Node, Way)> {
+        Ok(match self {
+            Programs::Written(grammar, profile) => {
+                let (program, mode) = Writer::program(grammar, profile, seed);
+                (program, Way { mode, parse: false })
+            }
+            Programs::Parsed(programs) => {
+                let (text, mode) = programs.program(seed)?;
+                (Node::text(Kind::Other, &text), Way { mode, parse: true })
+            }
+        })
+    }
+}
+
 struct Search<'a> {
     settings: &'a Settings,
-    grammar: Grammar,
+    programs: Programs,
+    known: profiles::Known,
     started: Instant,
     next: AtomicU64,
     tally: Mutex<Tally>,
@@ -214,38 +266,41 @@ struct Search<'a> {
 impl Search<'_> {
     /// Go on with the next seeds until the time is over.
     fn run(&self, mut sides: Sides) -> Result<()> {
-        let engine = ENGINES.iter().find(|engine| engine.profile == self.settings.engine);
-        let engine = engine.context("no engine to compare with")?.profile;
         while self.started.elapsed() < Duration::from_secs(self.settings.seconds) {
             let seed = self.next.fetch_add(1, Ordering::Relaxed);
-            let (program, is_strict) = Writer::program(&self.grammar, engine, seed);
-            let found = sides.compare(&program.to_string(), is_strict)?;
+            let (program, way) = self.programs.program(seed)?;
+            let found = sides.compare(&program.to_string(), way)?;
             let mut tally = self.tally.lock().expect("no thread panicked");
             let difference = match found {
                 Found::Different(difference) => difference,
                 other => {
                     match other {
                         Found::Refused => tally.refused += 1,
-                        Found::TooLong => tally.too_long += 1,
+                        Found::TooLong => tally.too_long.push(seed),
                         Found::Unsupported(what) => *tally.unsupported.entry(what).or_default() += 1,
                         _ => tally.same += 1,
                     }
                     continue;
                 }
             };
-            let at = tally.different.len();
-            tally.different.push(Different { seed, text: String::new(), difference: difference.clone() });
+            let is_made_small = way.parse || tally.different.len() < REDUCED;
             drop(tally);
-            let (program, mut difference) = match at < REDUCED {
-                true => reduce(&mut sides, program, is_strict, difference),
-                false => (program, difference),
+            let (program, way, mut difference) = match is_made_small {
+                true => reduce(&mut sides, program, way, difference),
+                false => (program, way, difference),
             };
-            sides.ask_others(&program.to_string(), is_strict, &mut difference)?;
-            let text = format!("{}\n{program}\n", if is_strict { STRICT } else { SLOPPY });
+            let program = program.to_string();
+            if let Some(name) = self.known.name(&program, way.mode, &difference, &ENGINES) {
+                let mut tally = self.tally.lock().expect("no thread panicked");
+                *tally.known.entry(name.to_string()).or_default() += 1;
+                continue;
+            }
+            sides.ask_others(&program, way, &mut difference)?;
+            let text = format!("{}{program}\n", head(way));
             let path = self.file(seed);
             std::fs::write(&path, &text).with_context(|| format!("writing {}", path.display()))?;
-            self.tally.lock().expect("no thread panicked").different[at] =
-                Different { seed, text, difference };
+            let mut tally = self.tally.lock().expect("no thread panicked");
+            tally.different.push(Different { seed, text, difference });
         }
         Ok(())
     }
@@ -262,12 +317,19 @@ impl Search<'_> {
         println!("seeds {} to {last}, in {} s", self.settings.seed, self.settings.seconds);
         println!(
             "{} programs did the same, {not_there} the same until something is not there yet, {} took too long, {} are \
-             no programs; {} did something else",
+             no programs for anybody; {} did something else",
             tally.same,
-            tally.too_long,
+            tally.too_long.len(),
             tally.refused,
             tally.different.len()
         );
+        if !tally.too_long.is_empty() {
+            let seeds: Vec<String> = tally.too_long.iter().take(12).map(u64::to_string).collect();
+            println!("  the seeds of those that took too long: {}", seeds.join(" "));
+        }
+        for (name, count) in &tally.known {
+            println!("  {count} more differ as `{name}` says");
+        }
         let mut unsupported: Vec<(String, usize)> = tally.unsupported.into_iter().collect();
         unsupported.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
         for (what, count) in unsupported.iter().take(12) {
@@ -285,18 +347,31 @@ impl Search<'_> {
     }
 }
 
-/// The smallest program that shows the same kind of difference, and that difference.
-fn reduce(sides: &mut Sides, program: Node, is_strict: bool, first: Difference) -> (Node, Difference) {
+/// The smallest program that shows the same kind of difference, how it is run, and that difference.
+fn reduce(sides: &mut Sides, program: Node, mut way: Way, first: Difference) -> (Node, Way, Difference) {
     let mut last = first.clone();
-    let mut is_wanted = |node: &Node| match sides.compare(&node.to_string(), is_strict) {
-        Ok(Found::Different(found)) if found.what == first.what => {
+    let mut is_wanted = |text: &str, way: Way| match sides.compare(text, way) {
+        Ok(Found::Different(found)) if found.is_like(&first) => {
             last = found;
             true
         }
         _ => false,
     };
-    let program = tree::reduce(program, TRIES, &mut is_wanted);
-    (program, last)
+    if !way.parse {
+        let program = tree::reduce(program, TRIES, |node| is_wanted(&node.to_string(), way));
+        return (program, way, last);
+    }
+    // What shows in strict code does not need the class, the function or the module that makes it strict. It may show there
+    // only when it is small.
+    let strict = Way { mode: "strict", ..way };
+    let mut text = program.to_string();
+    for _ in 0..2 {
+        if way.mode != strict.mode && is_wanted(&text, strict) {
+            way = strict;
+        }
+        text = tokens::reduce(&text, PARSED_TRIES, |text| is_wanted(text, way));
+    }
+    (Node::text(Kind::Other, &text), way, last)
 }
 
 fn show(file: &Path, text: &str, difference: &Difference) {
@@ -310,12 +385,17 @@ fn show(file: &Path, text: &str, difference: &Difference) {
     }
 }
 
-/// The first line of a program's file.
-const STRICT: &str = "// mode: strict";
-const SLOPPY: &str = "// mode: non-strict";
+/// What stands above a program in its file.
+fn head(Way { mode, parse }: Way) -> String {
+    format!("// mode: {mode}\n{}", if parse { "// parse\n" } else { "" })
+}
 
-fn is_strict(text: &str) -> bool {
-    text.starts_with(STRICT)
+/// How the program in a file is run, and the program. Without a word about it, it is a script that is not strict.
+fn read(text: &str) -> (Way, &str) {
+    let ways = ["strict", "non-strict", "module"].into_iter();
+    let mut ways = ways.flat_map(|mode| [true, false].map(|parse| Way { mode, parse }));
+    let found = ways.find_map(|way| Some((way, text.strip_prefix(&head(way))?)));
+    found.unwrap_or((Way { mode: "non-strict", parse: false }, text))
 }
 
 /// Run these files, and say what each does.
@@ -323,9 +403,10 @@ fn cases(files: &[PathBuf], mut sides: Sides) -> Result<bool> {
     let mut is_same = true;
     for file in files {
         let text = std::fs::read_to_string(file).with_context(|| format!("reading {}", file.display()))?;
-        match sides.compare(&text, is_strict(&text))? {
+        let (way, program) = read(&text);
+        match sides.compare(program, way)? {
             Found::Different(mut difference) => {
-                sides.ask_others(&text, is_strict(&text), &mut difference)?;
+                sides.ask_others(program, way, &mut difference)?;
                 show(file, &text, &difference);
                 is_same = false;
             }
