@@ -24,7 +24,6 @@ skip: unsupported: not read: browsers do not look at signatures
   1.9.1/dsig/ (3 runs)
 
 skip: unsupported: not written yet
-  1.9.1/avar/ (3 runs)
   1.9.1/base/ (14 runs)
   1.9.1/cbdt/ (6 runs)
   1.9.1/cblc/BitmapSize-record
@@ -34,7 +33,6 @@ skip: unsupported: not written yet
   1.9.1/cmap/ (19 runs)
   1.9.1/colr/ (49 runs)
   1.9.1/cpal/ (7 runs)
-  1.9.1/cvar/'cvar'-table-header
   1.9.1/cvt/table
   1.9.1/ebdt/ (11 runs)
   1.9.1/eblc/ (14 runs)
@@ -42,17 +40,14 @@ skip: unsupported: not written yet
   1.9.1/ebsc/EBSC-table
   1.9.1/features_ae/Tag:-'cv01'-–-'cv99'
   1.9.1/fpgm/table
-  1.9.1/fvar/ (5 runs)
   1.9.1/gasp/'gasp'-Header
   1.9.1/gasp/GaspRange-Record
   1.9.1/gdef/ (11 runs)
   1.9.1/glyf/ (3 runs)
   1.9.1/gpos/ (29 runs)
   1.9.1/gsub/ (13 runs)
-  1.9.1/gvar/ (3 runs)
   1.9.1/hdmx/DeviceRecord
   1.9.1/hdmx/HdmxHeader
-  1.9.1/hvar/Horizontal-metrics-variations-table
   1.9.1/jstf/ (9 runs)
   1.9.1/kern/ (6 runs)
   1.9.1/loca/Long-format
@@ -61,14 +56,10 @@ skip: unsupported: not written yet
   1.9.1/math/ (14 runs)
   1.9.1/meta/DataMap-record
   1.9.1/meta/MetaHeader
-  1.9.1/mvar/Metrics-variations-table
-  1.9.1/mvar/ValueRecord
   1.9.1/name/ (4 runs)
-  1.9.1/otvarcommonformats/ (12 runs)
   1.9.1/post/ (3 runs)
   1.9.1/prep/table
   1.9.1/sbix/ (3 runs)
   1.9.1/stat/ (8 runs)
   1.9.1/svg/ (3 runs)
   1.9.1/vdmx/ (4 runs)
-  1.9.1/vvar/Vertical-metrics-variations-table

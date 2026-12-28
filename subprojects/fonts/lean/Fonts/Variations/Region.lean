@@ -1,0 +1,261 @@
+import Fonts.Sfnt
+
+/-!
+# Regions of the variation space
+
+A variable font has deltas: what a value changes by at one place of the space of its axes. How much of a delta an
+instance gets is a scalar from 0 to 1, by where the instance is in the region of the delta (OpenType, "OpenType Font
+Variations overview", Algorithm for Interpolation of Instance Values).
+
+Coordinates are normalized: the default of an axis is 0, its ends are -1 and 1. They count in 1/16384.
+-/
+
+namespace Fonts
+
+/-- Where a region begins, is strongest and ends, on one axis. -/
+record RegionAxisCoordinates in "otvarcommonformats" "RegionAxisCoordinates record" where
+  startCoord : F2DOT14
+  peakCoord : F2DOT14
+  endCoord : F2DOT14
+
+namespace RegionAxisCoordinates
+
+/-- The region on one axis that only its peak describes: from the default to the peak ("In this case, the start and end
+coordinates are implicit: one is the same as the peak, and the other is the zero origin"). -/
+def ofPeak (peak : Int) : RegionAxisCoordinates := ⟨min peak 0, peak, max peak 0⟩
+
+/-- What one axis gives to the scalar of a region, for an instance at a coordinate: the variable `AS` of the standard's
+algorithm. -/
+def scalar (r : RegionAxisCoordinates) (instanceCoord : Int) : Rat :=
+  if r.startCoord > r.peakCoord ∨ r.peakCoord > r.endCoord then 1
+  else if r.startCoord < 0 ∧ r.endCoord > 0 ∧ r.peakCoord ≠ 0 then 1
+  else if r.peakCoord = 0 then 1
+  else if instanceCoord < r.startCoord ∨ instanceCoord > r.endCoord then 0
+  else if instanceCoord = r.peakCoord then 1
+  else if instanceCoord < r.peakCoord then
+    ((instanceCoord - r.startCoord : Int) : Rat) / (r.peakCoord - r.startCoord : Int)
+  else
+    ((r.endCoord - instanceCoord : Int) : Rat) / (r.endCoord - r.peakCoord : Int)
+
+end RegionAxisCoordinates
+
+/-- The scalar of a region: the product of what each axis gives. An axis without a coordinate is at its default. -/
+def regionScalar : List RegionAxisCoordinates → List Int → Rat
+  | [], _ => 1
+  | r :: region, instance_ => r.scalar (instance_.headD 0) * regionScalar region instance_.tail
+
+/-- What the deltas of a region count at an instance. The default instance "uses the default values for such items without any
+adjustments", also where a region has its peak at the default on every axis, and is everywhere by the algorithm alone. -/
+def deltaScalar (region : List RegionAxisCoordinates) (instance_ : List Int) : Rat :=
+  if instance_.all (· = 0) then 0 else regionScalar region instance_
+
+/-- At the default the deltas of a region do not count. -/
+theorem deltaScalar_default (region : List RegionAxisCoordinates) {c : List Int} (h : c.all (· = 0) = true) :
+    deltaScalar region c = 0 := by
+  unfold deltaScalar
+  rw [h]
+  rfl
+
+/-! ## The scalar is a part of the whole -/
+
+/-- What the text asks of a region on an axis: "the start axis coordinate must be less than or equal to the peak coordinate, and
+the peak coordinate must be less than or equal to the end", and they "cannot cross zero" unless the peak is there. -/
+def RegionAxisCoordinates.IsOrdered (r : RegionAxisCoordinates) : Prop :=
+  r.startCoord ≤ r.peakCoord ∧ r.peakCoord ≤ r.endCoord ∧ (r.peakCoord ≠ 0 → 0 ≤ r.startCoord ∨ r.endCoord ≤ 0)
+
+/-- A quotient of two integers, the first between 0 and the second, is between 0 and 1. -/
+theorem ratio_mem {a b : Int} (ha : 0 ≤ a) (hb : 0 < b) (hab : a ≤ b) :
+    0 ≤ (a : Rat) / (b : Rat) ∧ (a : Rat) / (b : Rat) ≤ 1 := by
+  have hb' : (0 : Rat) < b := by exact_mod_cast hb
+  have ha' : (0 : Rat) ≤ a := by exact_mod_cast ha
+  have hab' : (a : Rat) ≤ b := by exact_mod_cast hab
+  constructor
+  · rw [Rat.div_def]
+    exact Rat.mul_nonneg ha' (Rat.le_of_lt (Rat.inv_pos.mpr hb'))
+  · refine Rat.le_of_mul_le_mul_right ?_ hb'
+    rw [Rat.div_mul_cancel (Rat.ne_of_gt hb'), Rat.one_mul]
+    exact hab'
+
+/-- spec 064 FR3: what an axis gives is between 0 and 1. -/
+theorem RegionAxisCoordinates.scalar_mem (r : RegionAxisCoordinates) (c : Int) : 0 ≤ r.scalar c ∧ r.scalar c ≤ 1 := by
+  unfold RegionAxisCoordinates.scalar
+  repeat' split
+  all_goals first
+    | exact ratio_mem (by omega) (by omega) (by omega)
+    | constructor <;> decide
+
+/-- A part of the whole, for every region and every instance. -/
+def IsPart (scalar : List RegionAxisCoordinates → List Int → Rat) : Prop :=
+  ∀ region c, 0 ≤ scalar region c ∧ scalar region c ≤ 1
+
+/-- spec 064 FR3: the scalar of a region is between 0 and 1. -/
+theorem regionScalar_mem : IsPart regionScalar := by
+  intro region c
+  induction region generalizing c with
+  | nil => simp only [regionScalar]; constructor <;> decide
+  | cons r region ih =>
+    simp only [regionScalar]
+    have h₁ := r.scalar_mem (c.headD 0)
+    have h₂ := ih c.tail
+    refine ⟨Rat.mul_nonneg h₁.1 h₂.1, ?_⟩
+    calc r.scalar (c.headD 0) * regionScalar region c.tail
+        ≤ 1 * regionScalar region c.tail := Rat.mul_le_mul_of_nonneg_right h₁.2 h₂.1
+      _ = regionScalar region c.tail := Rat.one_mul _
+      _ ≤ 1 := h₂.2
+
+theorem RegionAxisCoordinates.ofPeak_isOrdered (p : Int) : (RegionAxisCoordinates.ofPeak p).IsOrdered := by
+  unfold RegionAxisCoordinates.IsOrdered RegionAxisCoordinates.ofPeak
+  dsimp only
+  omega
+
+/-- At the default, an axis gives nothing to a region that is in order and has its peak elsewhere. -/
+theorem RegionAxisCoordinates.scalar_default {r : RegionAxisCoordinates} (h : r.IsOrdered) (hp : r.peakCoord ≠ 0) :
+    r.scalar 0 = 0 := by
+  obtain ⟨h₁, h₂, h₃⟩ := h
+  have h₃ := h₃ hp
+  unfold RegionAxisCoordinates.scalar
+  repeat' split
+  all_goals first
+    | omega
+    | rfl
+    | (rw [show 0 - r.startCoord = 0 by omega]; simp [Rat.div_def])
+    | (rw [show r.endCoord - 0 = 0 by omega]; simp [Rat.div_def])
+
+/-- Nothing at the default, with a 0 for each axis or without coordinates, for a region that is in order and has its peak
+elsewhere. -/
+def IsNothingAtDefault (scalar : List RegionAxisCoordinates → List Int → Rat) : Prop :=
+  ∀ region, (∀ r ∈ region, r.IsOrdered) → (∃ r ∈ region, r.peakCoord ≠ 0) → ∀ c, (∀ x ∈ c, x = 0) → scalar region c = 0
+
+/-- spec 064 FR3: the default instance gets nothing of a region that is in order and has its peak elsewhere. -/
+theorem regionScalar_default : IsNothingAtDefault regionScalar := by
+  intro region ordered peak c hc
+  induction region generalizing c with
+  | nil => simp at peak
+  | cons r region ih =>
+    have head : c.headD 0 = 0 := by cases c with
+      | nil => rfl
+      | cons x c => exact hc x List.mem_cons_self
+    have tail : ∀ x ∈ c.tail, x = 0 := fun x hx => hc x (List.mem_of_mem_tail hx)
+    simp only [regionScalar, head]
+    by_cases hp : r.peakCoord = 0
+    · have rest : ∃ q ∈ region, q.peakCoord ≠ 0 := by
+        obtain ⟨q, hq, hne⟩ := peak
+        rcases List.mem_cons.mp hq with rfl | hq
+        · exact absurd hp hne
+        · exact ⟨q, hq, hne⟩
+      rw [ih (fun q hq => ordered q (List.mem_cons_of_mem _ hq)) rest _ tail, Rat.mul_zero]
+    · rw [RegionAxisCoordinates.scalar_default (ordered r List.mem_cons_self) hp, Rat.zero_mul]
+
+/-! ## The scalar is what the text says
+
+A scalar that is always 0 would do for the two theorems above. This is what it has to be. -/
+
+/-- What the algorithm says of an axis: it is ignored when the region is not in order there, or when its peak is at the default. All
+others give everything at the peak, nothing outside, and a straight line from each end to the peak. -/
+structure IsInterpolation (scalar : RegionAxisCoordinates → Int → Rat) : Prop where
+  ignored : ∀ r c, ¬ r.IsOrdered → scalar r c = 1
+  everywhere : ∀ r c, r.IsOrdered → r.peakCoord = 0 → scalar r c = 1
+  peak : ∀ r, r.IsOrdered → r.peakCoord ≠ 0 → scalar r r.peakCoord = 1
+  outside : ∀ r c, r.IsOrdered → r.peakCoord ≠ 0 → c < r.startCoord ∨ r.endCoord < c → scalar r c = 0
+  rising : ∀ r c, r.IsOrdered → r.peakCoord ≠ 0 → r.startCoord ≤ c → c < r.peakCoord →
+    scalar r c = ((c - r.startCoord : Int) : Rat) / (r.peakCoord - r.startCoord : Int)
+  falling : ∀ r c, r.IsOrdered → r.peakCoord ≠ 0 → r.peakCoord < c → c ≤ r.endCoord →
+    scalar r c = ((r.endCoord - c : Int) : Rat) / (r.endCoord - r.peakCoord : Int)
+
+/-- spec 064 FR3: the scalar of an axis is what the algorithm says. -/
+theorem RegionAxisCoordinates.scalar_isInterpolation : IsInterpolation RegionAxisCoordinates.scalar where
+  ignored r c h := by
+    unfold RegionAxisCoordinates.IsOrdered at h
+    unfold RegionAxisCoordinates.scalar
+    repeat' split
+    all_goals first | rfl | omega
+  everywhere r c h hp := by
+    obtain ⟨h₁, h₂, _⟩ := h
+    unfold RegionAxisCoordinates.scalar
+    repeat' split
+    all_goals first | rfl | omega
+  peak r h hp := by
+    obtain ⟨h₁, h₂, h₃⟩ := h
+    unfold RegionAxisCoordinates.scalar
+    repeat' split
+    all_goals first | rfl | omega
+  outside r c h hp hc := by
+    obtain ⟨h₁, h₂, h₃⟩ := h
+    have h₃ := h₃ hp
+    unfold RegionAxisCoordinates.scalar
+    repeat' split
+    all_goals first | rfl | omega
+  rising r c h hp hs hc := by
+    obtain ⟨h₁, h₂, h₃⟩ := h
+    have h₃ := h₃ hp
+    unfold RegionAxisCoordinates.scalar
+    repeat' split
+    all_goals first | rfl | omega
+  falling r c h hp hs hc := by
+    obtain ⟨h₁, h₂, h₃⟩ := h
+    have h₃ := h₃ hp
+    unfold RegionAxisCoordinates.scalar
+    repeat' split
+    all_goals first | rfl | omega
+
+/-- spec 064 FR3: nothing else is: the algorithm leaves no choice, for any region and any coordinate. -/
+theorem IsInterpolation.unique {f g : RegionAxisCoordinates → Int → Rat} (hf : IsInterpolation f) (hg : IsInterpolation g) :
+    f = g := by
+  funext r c
+  by_cases h : r.IsOrdered
+  · by_cases hp : r.peakCoord = 0
+    · rw [hf.everywhere r c h hp, hg.everywhere r c h hp]
+    by_cases ho : c < r.startCoord ∨ r.endCoord < c
+    · rw [hf.outside r c h hp ho, hg.outside r c h hp ho]
+    by_cases hc : c = r.peakCoord
+    · rw [hc, hf.peak r h hp, hg.peak r h hp]
+    by_cases hl : c < r.peakCoord
+    · rw [hf.rising r c h hp (by omega) hl, hg.rising r c h hp (by omega) hl]
+    · rw [hf.falling r c h hp (by omega) (by omega), hg.falling r c h hp (by omega) (by omega)]
+  · rw [hf.ignored r c h, hg.ignored r c h]
+
+/-- All of a region that is in order at the peaks of its axes. -/
+def IsWholeAtPeaks (scalar : List RegionAxisCoordinates → List Int → Rat) : Prop :=
+  ∀ region, (∀ r ∈ region, r.IsOrdered) → scalar region (region.map (·.peakCoord)) = 1
+
+/-- spec 064 FR3: at the peaks of its axes an instance gets all of a region that is in order. -/
+theorem regionScalar_peaks : IsWholeAtPeaks regionScalar := by
+  intro region ordered
+  induction region with
+  | nil => rfl
+  | cons r region ih =>
+    simp only [regionScalar, List.map_cons, List.headD_cons, List.tail_cons]
+    rw [ih fun q hq => ordered q (List.mem_cons_of_mem _ hq), Rat.mul_one]
+    have h := ordered r List.mem_cons_self
+    by_cases hp : r.peakCoord = 0
+    · exact RegionAxisCoordinates.scalar_isInterpolation.everywhere r _ h hp
+    · exact RegionAxisCoordinates.scalar_isInterpolation.peak r h hp
+
+/-! ### Scalars that are wrong
+
+Each of the statements refuses one (spec 005 FR13). -/
+
+/-- The algorithm without the test for what is outside of a region. -/
+def uncutScalar : List RegionAxisCoordinates → List Int → Rat
+  | [], _ => 1
+  | r :: region, instance_ =>
+    let c := instance_.headD 0
+    (if c ≤ r.peakCoord then ((c - r.startCoord : Int) : Rat) / (r.peakCoord - r.startCoord : Int)
+      else ((r.endCoord - c : Int) : Rat) / (r.endCoord - r.peakCoord : Int)) * uncutScalar region instance_.tail
+
+/-- spec 064 FR3: `regionScalar_mem` refuses a scalar that goes on outside of the region. -/
+theorem uncutScalar_is_wrong : ¬ IsPart uncutScalar := fun h => absurd (h [⟨0, 1, 2⟩] [-1]) (by decide +kernel)
+
+/-- spec 064 FR3: `regionScalar_default` refuses a scalar that is always 1. -/
+theorem full_scalar_is_wrong : ¬ IsNothingAtDefault fun _ _ => 1 :=
+  fun h => absurd (h [.ofPeak 1] (by simp [RegionAxisCoordinates.ofPeak_isOrdered]) ⟨.ofPeak 1, by simp, by decide⟩ [] nofun)
+    (by decide)
+
+/-- spec 064 FR3: `IsInterpolation` refuses a scalar that is always 0, which the two theorems before it do not. -/
+theorem empty_scalar_is_wrong : ¬ IsInterpolation fun _ _ => 0 :=
+  fun h => absurd (h.peak (.ofPeak 1) (RegionAxisCoordinates.ofPeak_isOrdered 1) (by decide)) (by decide)
+
+/-- spec 064 FR3: `regionScalar_peaks` refuses one for whole regions, too. -/
+theorem empty_region_scalar_is_wrong : ¬ IsWholeAtPeaks fun _ _ => 0 := fun h => absurd (h [] nofun) (by decide)
+
+end Fonts

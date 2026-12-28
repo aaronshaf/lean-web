@@ -54,9 +54,9 @@ There are two answers to most questions here, and both are given. The standards 
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `files_and_collections`, `versions_that_are_read`, `versions_that_are_refused`, `versions_of_os2`, `checksums_of_tables`; `TODO font_tables_parse` (the font corpus, every table); `TODO suite fonts/tables` | unit, conformance |
+| FR1 | `files_and_collections`, `versions_that_are_read`, `versions_that_are_refused`, `versions_of_os2`, `checksums_of_tables`, `metrics_and_axes_agree`; `TODO font_tables_parse` (the font corpus, every table); `TODO suite fonts/tables` | unit, conformance |
 | FR2 | `TODO outlines_match_freetype` (the font corpus); `TODO theorem Fonts.curves_of_contour_closed` | differential, proof |
-| FR3 | `TODO variable_instances_match_freetype`; `TODO theorem Fonts.regionScalar_mem`, `TODO theorem Fonts.regionScalar_default` | differential, proof |
+| FR3 | `theorem Fonts.regionScalar_mem`, `theorem Fonts.regionScalar_default`, `theorem Fonts.regionScalar_peaks`, `theorem Fonts.RegionAxisCoordinates.scalar_isInterpolation`, `theorem Fonts.IsInterpolation.unique`; for the default instance `theorem Fonts.ItemVariations.delta_default`; `scalar_of_the_standard`, `axes_and_named_instances`, `coordinates_of_an_instance`, `avar_example_of_the_standard`, `packed_deltas_of_the_standard`, `packed_points`, `rows_of_a_store`, `maps_to_rows`, `variations_of_control_values`, `advances_of_an_instance`, `values_of_an_instance`, `metrics_and_axes_agree`; `TODO variable_instances_match_freetype` | proof, unit, differential |
 | FR4 | `TODO hinted_outlines_match_freetype` (each interpreter version and mode); `TODO instruction_cases` (one for each instruction of Annex B) | differential, unit |
 | FR5 | `TODO color_glyphs_match` (the color fonts of the corpus and HarfBuzz's paint tests) | differential |
 | FR6 | `TODO suite harfbuzz/shaping`; `TODO corpus_shaping_matches_harfbuzz` | conformance, differential |
@@ -67,7 +67,7 @@ There are two answers to most questions here, and both are given. The standards 
 | FR11 | `TODO sanitizer_refusals_match` (OTS's good, bad and fuzzed fonts) | differential |
 | FR12 | `TODO suite wpt/css/WOFF2`; `TODO woff_cases` | conformance, unit |
 | FR13 | `TODO cmap_formats_match_harfbuzz`; `TODO theorem Fonts.cmap4_search_is_lookup` | differential, proof |
-| FR14 | `metrics_of_glyphs`, `vertical_origins`, `vertical_header_of_the_standard`; `TODO font_metrics_match_browsers` | unit, differential |
+| FR14 | `metrics_of_glyphs`, `vertical_origins`, `vertical_header_of_the_standard`, `advances_of_an_instance`, `values_of_an_instance`; `TODO font_metrics_match_browsers` | unit, differential |
 | FR15 | `TODO feature_precedence_cases`; `TODO suite wpt/css/css-fonts` | unit, conformance |
 | FR16 | `TODO clusters_match_harfbuzz`; `TODO script_runs_match_browsers` | differential |
 | FR17 | `TODO suite wpt/css/css-writing-modes` | conformance |
