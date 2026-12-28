@@ -261,24 +261,24 @@ def literalProgram (name : Lean.Name) (parts : Parts) : MetaM Unit := do
 
 /-- `literal_program Q := lower p parser for ids` defines `Q`, the program `lower p parser` with literal code for the
 algorithms `ids`, and proves `Q.eq_lower : lower p parser = Q`. The standard `p` should be a constant, since every
-theorem here repeats it. -/
+theorem here repeats it, and one whose tables are literals: `link_literal` makes one of several standards. -/
 syntax (name := literalProgramCommand)
   "literal_program " ident " := " &"lower " term:max ppSpace term:max " for " term : command
 
 /-- Defines `name` as the closed term `stx` of the type `type`, for the kernel. -/
-def addClosed (name : Lean.Name) (type : Lean.Name) (stx : Term) : TermElabM Unit := do
-  let e ← Term.elabTermEnsuringType stx (mkConst type)
+def addClosed (name : Lean.Name) (type : Expr) (stx : Term) : TermElabM Unit := do
+  let e ← Term.elabTermEnsuringType stx type
   Term.synthesizeSyntheticMVarsNoPostponing
   let e ← instantiateMVars e
-  if e.hasFVar || e.hasMVar then throwErrorAt stx "literal_program: expected a closed term"
-  discard (addLiteral name (mkConst type) e)
+  if e.hasFVar || e.hasMVar then throwErrorAt stx "expected a closed term"
+  discard (addLiteral name type e)
 
 elab_rules : command
   | `(literal_program $q := lower $p $parser for $ids) => do
     let name := (← getCurrNamespace) ++ q.getId
     liftTermElabM do
-      addClosed (name ++ `standard) ``Notation.Program p
-      addClosed (name ++ `parser) ``ParserOps parser
+      addClosed (name ++ `standard) (mkConst ``Notation.Program) p
+      addClosed (name ++ `parser) (mkConst ``ParserOps) parser
     -- `run_meta` evaluates the parts, so that nothing here is unsafe
     elabCommand (← `(run_meta literalProgram $(quote name) (parts $p $ids)))
 
