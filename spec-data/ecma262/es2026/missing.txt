@@ -40,12 +40,7 @@ sec-synthetic-module-records 1
 sec-symbol.for 1
 sec-number.parsefloat 1
 sec-number.parseint 1
-sec-number.prototype.tolocalestring 1
-sec-bigint.prototype.tolocalestring 1
 sec-time-zone-identifier-record 1
-sec-date.prototype.tolocaledatestring 1
-sec-date.prototype.tolocalestring 1
-sec-date.prototype.tolocaletimestring 1
 sec-string.prototype.tolocalelowercase 1
 sec-string.prototype.tolocaleuppercase 1
 sec-regexp-records 1

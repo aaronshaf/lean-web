@@ -62,7 +62,8 @@ clause sec-bigint.prototype.constructor
 clause sec-bigint.prototype.tolocalestring
 
   function BigInt.prototype.toLocaleString(optional reserved1, optional reserved2)
-    untranscribed
+    let x = ? ThisBigIntValue(this)
+    return BigIntInLocale(x)
 
 clause sec-bigint.prototype.tostring
 

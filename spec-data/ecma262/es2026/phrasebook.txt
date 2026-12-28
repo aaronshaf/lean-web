@@ -2269,6 +2269,82 @@ clause sec-%typedarray%.prototype.tolocalestring
       set k = k + 1
     return R
 
+# Numbers and dates in the format of the host's locale (§21.1.3.4, §21.2.3.2, §21.4.4.38 to §21.4.4.40), which is English in
+# every profile: `1,234.568` and `12/28/2026, 1:05:00 PM`. A Number has at most three digits after the point. They are
+# rounded from the shortest digits that stand for the Number, not from its exact value: 1.0005 gives `1.001` in all three
+# engines, though it is a little less than that. What other locales and options ask for is ECMA-402's.
+
+[prose]
+let x = ? ThisNumberValue(this); return NumberInLocale(x)
+  This method produces a String value that represents this Number value formatted according to the conventions of the host environment's current locale. This method is implementation-defined, and it is permissible, but not encouraged, for it to return the same thing as `toString`.
+let x = ? ThisBigIntValue(this); return BigIntInLocale(x)
+  This method produces a String value that represents this BigInt value formatted according to the conventions of the host environment's current locale. This method is implementation-defined, and it is permissible, but not encouraged, for it to return the same thing as `toString`.
+let dateObject = this; perform ? RequireInternalSlot(dateObject, [[DateValue]]); return DateInLocale(dateObject.[[DateValue]], true, false)
+  This method returns a String value. The contents of the String are implementation-defined, but are intended to represent the “date” portion of the Date in the current time zone in a convenient, human-readable form that corresponds to the conventions of the host environment's current locale.
+let dateObject = this; perform ? RequireInternalSlot(dateObject, [[DateValue]]); return DateInLocale(dateObject.[[DateValue]], true, true)
+  This method returns a String value. The contents of the String are implementation-defined, but are intended to represent the Date in the current time zone in a convenient, human-readable form that corresponds to the conventions of the host environment's current locale.
+let dateObject = this; perform ? RequireInternalSlot(dateObject, [[DateValue]]); return DateInLocale(dateObject.[[DateValue]], false, true)
+  This method returns a String value. The contents of the String are implementation-defined, but are intended to represent the “time” portion of the Date in the current time zone in a convenient, human-readable form that corresponds to the conventions of the host environment's current locale.
+
+[operations]
+clause sec-number.prototype.tolocalestring
+
+  implementation operation NumberInLocale(x: Number): String
+    if x is NaN𝔽 then return "NaN"
+    if x is -0𝔽 or x < -0𝔽 then return #stringConcat("-", NumberInLocale(- x))
+    if x is +0𝔽 then return "0"
+    if x is +∞𝔽 then return "∞"
+    let (n, k, s) = #shortestDigits(x, 10)
+    if n - k + 3 >= 0 then
+      let thousandths = s * 10 ^ (n - k + 3)
+    else
+      let thousandths = #floor(s / 10 ^ (k - n - 3) + 1 / 2)
+    let whole = #floor(thousandths / 1000)
+    let decimals = #stringConcat(#digits(1000 + thousandths - whole * 1000, 10))
+    if decimals is "1000" then return InThousands(whole)
+    let end = 4
+    while #substring(decimals, end - 1, end) is "0"
+      set end = end - 1
+    return #stringConcat(InThousands(whole), ".", #substring(decimals, 1, end))
+
+  operation InThousands(n: nonnegative integer): String
+    let ds = #stringConcat(#digits(n, 10))
+    let R = ""
+    let end = #stringLength(ds)
+    while end > 3
+      set R = #stringConcat(",", #substring(ds, end - 3, end), R)
+      set end = end - 3
+    return #stringConcat(#substring(ds, 0, end), R)
+
+clause sec-bigint.prototype.tolocalestring
+
+  implementation operation BigIntInLocale(x: BigInt): String
+    if x < 0ℤ then return #stringConcat("-", InThousands(#abs(#toMath(x))))
+    return InThousands(#toMath(x))
+
+clause sec-date.prototype.tolocalestring
+
+  implementation operation DateInLocale(tv: Number, withDate: Boolean, withTime: Boolean): String
+    if tv is NaN𝔽 then return "Invalid Date"
+    let t = LocalTime(tv)
+    let R = ""
+    if withDate is true then
+      let month = #digits(#toMath(MonthFromTime(t)) + 1, 10)
+      let day = #digits(#toMath(DateFromTime(t)), 10)
+      let y = #toMath(YearFromTime(t))
+      if y <= 0 then set y = 1 - y
+      set R = #stringConcat(month, "/", day, "/", #digits(y, 10))
+    if withDate is true and withTime is true then set R = #stringConcat(R, ", ")
+    if withTime is true then
+      let hour = #toMath(HourFromTime(t))
+      if hour < 12 then let half = "AM" else let half = "PM"
+      set hour = hour modulo 12
+      if hour = 0 then set hour = 12
+      let minute = ToZeroPaddedDecimalString(#toMath(MinFromTime(t)), 2)
+      let second = ToZeroPaddedDecimalString(#toMath(SecFromTime(t)), 2)
+      set R = #stringConcat(R, #digits(hour, 10), ":", minute, ":", second, <0x0020 SPACE>, half)
+    return R
+
 # How V8 sorts (§23.1.3.30.1): the standard leaves the sequence of comparisons to the implementation, and a comparator
 # with side effects can see it. It is TimSort: runs that are in order already are found, or made by inserting, and merged,
 # with leaps where one of the two wins again and again. Fewer than 8 values are inserted one by one, and the values of a

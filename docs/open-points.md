@@ -22,7 +22,7 @@ Where ECMA-262 lets an implementation choose, what each engine answers, and what
 | §6.1.6.1.20, other radixes | The same | Its own algorithm (*seen*: `(0.1).toString(3)` ends in `…02201`) | ? | ? | the recommended digits; comparing the other radixes is open |
 | §7.1.4.1.3 RoundMVResult | After the 20th digit, rounding may use either neighbour | Rounds the exact value (*seen*: 360,000 comparisons, among them exact halves) | ? | ? | same everywhere: the neighbour that rounds as the exact value does |
 | §19.2.5 parseInt | Digits after the 20th may count as 0; radixes other than 2, 4, 8, 10, 16 and 32 may be approximated | Exact up to 2^53; beyond it approximated in those radixes | ? | ? | same everywhere where the value is at most 2^53 or the radix one of the six: exact. Otherwise unsupported |
-| §21.1.3.4, §21.2.3.2 toLocaleString of Number, BigInt | Any locale's format | ECMA-402 | ECMA-402 | ECMA-402 | unsupported |
+| §21.1.3.4, §21.2.3.2 toLocaleString of Number, BigInt | Any locale's format | ECMA-402's in English: `1,234.568` (*seen*). At most three digits after the point, rounded from the shortest digits that stand for the Number and not from its value: `(1.0005).toLocaleString()` is `1.001` | The same (*seen*) | The same (*seen*) | same everywhere, for the default locale (*seen*: 460 Numbers, the same in all three engines and here); unsupported with a locale or options (spec 017) |
 | §22.1.3.12 String.prototype.localeCompare | Any order that respects canonical equivalence | ICU's order for English, the root collation of Unicode's CLDR (*seen*: 2,601 pairs of ASCII Strings) | ECMA-402, also with ICU | ECMA-402, also with ICU | same everywhere: *+0* for canonically equivalent Strings, ICU's order for ASCII; unsupported for other text and with a locale |
 | §22.1.3.26 toLocaleLowerCase, §22.1.3.27 toLocaleUpperCase | The case mappings of the host's locale | Those of English, which are Unicode's (*seen*) | The same | The same | same everywhere: as `toLowerCase` and `toUpperCase`; unsupported with a locale |
 
@@ -72,7 +72,7 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | §21.4.3.1 Date.now | The current time | | | | choice, in every profile |
 | §21.4.3.2 Date.parse | Any answer for a String that is not in the standard's format | Reads `Jan 5 2020`, `1/2/70`, `5 March 1999 5:30 PM EST` and more; a text without an offset is local time (*seen*: 1,300,000 random Strings) | ? | ? | profile (`otherDates`): `v8` and `test262` as V8 (`EcmaEngine.V8.dateOf`). Unsupported in the other two |
 | §21.4.4.41.3 TimeZoneString | A time zone name in parentheses, or none | `(Coordinated Universal Time)` for UTC (*seen*) | ? | ? | profile (`utcName`): V8's in the three engine profiles, none in `test262` |
-| §21.4.4 toLocaleString and its two companions | Any locale's format | ECMA-402 | ECMA-402 | ECMA-402 | unsupported |
+| §21.4.4 toLocaleString and its two companions | Any locale's format | ECMA-402's in English: `12/28/2026, 1:05:00 PM` (*seen*). The years before 1 are those of BC, without a sign | The same (*seen*) | The same (*seen*) | same everywhere, for the default locale (*seen*: 150 dates, the same in all three engines and here); unsupported with a locale or options (spec 017) |
 
 ## Arrays
 

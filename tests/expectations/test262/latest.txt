@@ -5,7 +5,7 @@
 #
 # <status>: <why>
 # <status> (<what explains it>): <why>
-#   <test> [<modes>]
+#   <test> [<modes>], or only the name of a case that has none
 #   <directory>/ (<all its runs> runs)
 #
 # What explains a run is a page of this repository, a requirement, or `after <version>` for a test
@@ -375,9 +375,6 @@ skip: unsupported: Data Block
   built-ins/Array/prototype/sort/comparefn-shrink.js [non-strict, strict]
   built-ins/Array/prototype/sort/delete-holes.js [non-strict, strict]
   built-ins/Array/prototype/sort/resizable-buffer-default-comparator.js [non-strict, strict]
-  built-ins/Array/prototype/toLocaleString/resizable-buffer.js [non-strict, strict]
-  built-ins/Array/prototype/toLocaleString/user-provided-tolocalestring-grow.js [non-strict, strict]
-  built-ins/Array/prototype/toLocaleString/user-provided-tolocalestring-shrink.js [non-strict, strict]
   built-ins/Array/prototype/values/resizable-buffer-grow-mid-iteration.js [non-strict, strict]
   built-ins/Array/prototype/values/resizable-buffer-shrink-mid-iteration.js [non-strict, strict]
   built-ins/Array/prototype/values/resizable-buffer.js [non-strict, strict]
@@ -1723,26 +1720,6 @@ skip: unsupported: Data Block
   built-ins/TypedArray/prototype/subarray/this-is-not-typedarray-instance.js [non-strict, strict]
   built-ins/TypedArray/prototype/subarray/tointeger-begin.js [non-strict, strict]
   built-ins/TypedArray/prototype/subarray/tointeger-end.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/BigInt/ (28 runs)
-  built-ins/TypedArray/prototype/toLocaleString/calls-tolocalestring-from-each-value.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/calls-tostring-from-each-value.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/calls-valueof-from-each-value.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/detached-buffer.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/empty-instance-returns-empty-string.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/get-length-uses-internal-arraylength.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/not-a-constructor.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/resizable-buffer.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/return-abrupt-from-firstelement-tolocalestring.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/return-abrupt-from-firstelement-tostring.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/return-abrupt-from-firstelement-valueof.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/return-abrupt-from-nextelement-tolocalestring.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/return-abrupt-from-nextelement-tostring.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/return-abrupt-from-nextelement-valueof.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/return-abrupt-from-this-out-of-bounds.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/return-result.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/this-is-not-typedarray-instance.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/user-provided-tolocalestring-grow.js [non-strict, strict]
-  built-ins/TypedArray/prototype/toLocaleString/user-provided-tolocalestring-shrink.js [non-strict, strict]
   built-ins/TypedArray/prototype/toReversed/ignores-species.js [non-strict, strict]
   built-ins/TypedArray/prototype/toReversed/immutable.js [non-strict, strict]
   built-ins/TypedArray/prototype/toReversed/length-property-ignored.js [non-strict, strict]
@@ -2371,9 +2348,6 @@ skip: unsupported: currentTime
   built-ins/Date/prototype/toDateString/not-a-constructor.js [non-strict, strict]
   built-ins/Date/prototype/toISOString/not-a-constructor.js [non-strict, strict]
   built-ins/Date/prototype/toJSON/not-a-constructor.js [non-strict, strict]
-  built-ins/Date/prototype/toLocaleDateString/not-a-constructor.js [non-strict, strict]
-  built-ins/Date/prototype/toLocaleString/not-a-constructor.js [non-strict, strict]
-  built-ins/Date/prototype/toLocaleTimeString/not-a-constructor.js [non-strict, strict]
   built-ins/Date/prototype/toString/not-a-constructor.js [non-strict, strict]
   built-ins/Date/prototype/toTimeString/not-a-constructor.js [non-strict, strict]
   built-ins/Date/prototype/toUTCString/not-a-constructor.js [non-strict, strict]

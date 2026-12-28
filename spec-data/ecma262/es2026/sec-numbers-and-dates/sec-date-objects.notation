@@ -863,17 +863,23 @@ clause sec-date.prototype.tojson
 clause sec-date.prototype.tolocaledatestring
 
   function Date.prototype.toLocaleDateString(optional reserved1, optional reserved2)
-    untranscribed
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    return DateInLocale(dateObject.[[DateValue]], true, false)
 
 clause sec-date.prototype.tolocalestring
 
   function Date.prototype.toLocaleString(optional reserved1, optional reserved2)
-    untranscribed
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    return DateInLocale(dateObject.[[DateValue]], true, true)
 
 clause sec-date.prototype.tolocaletimestring
 
   function Date.prototype.toLocaleTimeString(optional reserved1, optional reserved2)
-    untranscribed
+    let dateObject = this
+    perform ? RequireInternalSlot(dateObject, [[DateValue]])
+    return DateInLocale(dateObject.[[DateValue]], false, true)
 
 clause sec-date.prototype.tostring
 

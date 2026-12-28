@@ -203,7 +203,8 @@ clause sec-number.prototype.tofixed
 clause sec-number.prototype.tolocalestring
 
   function Number.prototype.toLocaleString(optional reserved1, optional reserved2)
-    untranscribed
+    let x = ? ThisNumberValue(this)
+    return NumberInLocale(x)
 
 clause sec-number.prototype.toprecision
 
