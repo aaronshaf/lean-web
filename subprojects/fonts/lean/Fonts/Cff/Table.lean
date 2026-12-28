@@ -1,0 +1,601 @@
+import Fonts.Cff.Standard
+import Fonts.Table.Head
+import Fonts.Variations.Store
+
+/-!
+# The Compact Font Format
+
+`CFF ` holds a font of Adobe Technical Note #5176 (version 1 of the format, section numbers are those of the note),
+`CFF2` one of the OpenType chapter of that name. Both are made of INDEXes, which are arrays of objects of any size,
+and DICTs, which are lists of operators with numbers before them.
+-/
+
+namespace Fonts
+
+/-- The start of the `CFF2` table. -/
+record Cff2Header in "cff2" "CFF2 Header" where
+  majorVersion : uint8
+  minorVersion : uint8
+  headerSize : uint8
+  topDICTSize : uint16
+
+/-- The Font DICT of each glyph. -/
+record FontDICTSelectFormat0 (numGlyphs : Nat) in "cff2" "FontDICTSelectFormat0 table" where
+  format : uint8
+  fontDICTIDs : uint8[numGlyphs]
+
+/-- Glyphs from `first` to the next range's have one Font DICT. -/
+record Range3 in "cff2" "Range3 record" where
+  first : uint16
+  fontDICTID : uint8
+
+/-- Ranges of glyphs. -/
+record FontDICTSelectFormat3 in "cff2" "FontDICTSelectFormat3 table" where
+  format : uint8
+  numRanges : uint16
+  ranges : Range3[numRanges]
+  sentinel : uint16
+
+/-- Glyphs from `first` to the next range's have one Font DICT. -/
+record Range4 in "cff2" "Range4 record" where
+  first : uint32
+  fontDICTID : uint16
+
+/-- Ranges of glyphs, in wider numbers. -/
+record FontDICTSelectFormat4 in "cff2" "FontDICTSelectFormat4 table" where
+  format : uint8
+  numRanges : uint32
+  ranges : Range4[numRanges]
+  sentinel : uint32
+
+/-- The regions that charstrings blend by: an item variation store after its length. -/
+record Cff2VariationStore in "cff2" "VariationStore table" where
+  length : uint16
+  data : uint8[length]
+
+namespace Cff
+
+/-! ## INDEX -/
+
+/-- An array of objects (§5; CFF2, "INDEX data"). Offset 1 is the first byte of the object data. -/
+structure Index where
+  bytes : Bytes
+  count : Nat
+  offsetSize : Nat
+  /-- Where the array of offsets is. -/
+  offsets : Nat
+  /-- The byte before the object data. -/
+  base : Nat
+deriving Inhabited
+
+namespace Index
+
+/-- The row of the standard's table for CFF2. -/
+def layout : Layout := ⟨"cff2", "INDEX table", [("uint32", "count"), ("uint8", "offsetSize"),
+  ("Offset8 or Offset16 or Offset24 or Offset32", "offsets[count+1]"), ("uint8", "data[variable]")]⟩
+
+/-- An INDEX without objects. -/
+def empty : Index := default
+
+/-- An offset of 1 to 4 bytes. -/
+def readOffset (b : Bytes) (size offset : Nat) : Read Nat :=
+  match size with
+  | 1 => b.u8 offset
+  | 2 => b.u16 offset
+  | 3 => b.u24 offset
+  | 4 => b.u32 offset
+  | _ => throw "an INDEX with offsets of a size other than 1 to 4"
+
+/-- The INDEX at an offset, and the offset after it. The number of objects has 2 bytes in CFF and 4 in CFF2. -/
+def read (cff2 : Bool) (b : Bytes) (offset : Nat) : Read (Index × Nat) := do
+  let (count, offset) ← if cff2 then pure (← b.u32 offset, offset + 4) else pure (← b.u16 offset, offset + 2)
+  if count = 0 then return (empty, offset)
+  let offsetSize ← b.u8 offset
+  let offsets := offset + 1
+  let base := offsets + offsetSize * (count + 1) - 1
+  let last ← readOffset b offsetSize (offsets + offsetSize * count)
+  return ({ bytes := b, count, offsetSize, offsets, base }, base + last)
+
+/-- One object. -/
+def get (i : Index) (k : Nat) : Read Bytes := do
+  if k ≥ i.count then throw "an INDEX has no such object"
+  let first ← readOffset i.bytes i.offsetSize (i.offsets + i.offsetSize * k)
+  let last ← readOffset i.bytes i.offsetSize (i.offsets + i.offsetSize * (k + 1))
+  if first = 0 ∨ last < first then throw "the offsets of an INDEX are not in order"
+  i.bytes.sub (i.base + first) (last - first)
+
+end Index
+
+/-! ## DICT -/
+
+/-- A DICT: each operator, with 0x0C00 added to the second byte of one that has two, and the numbers before it. -/
+abbrev Dict := List (Nat × Array Rat)
+
+namespace Dict
+
+/-- `n × 10^e` -/
+def decimal (n e : Int) : Rat :=
+  if e ≥ 0 then (n * 10 ^ e.toNat : Int) else mkRat n (10 ^ (-e).toNat)
+
+/-- The number that nibbles spell in decimal (§4, Table 5; CFF2, "Binary coded decimal"): `10` is the point, `11` an E,
+`12` an E with a minus after it, and `14` a minus. CFF2 has a regular expression for what is one,
+`-?([1-9][0-9]*|0)?(\.[0-9]*)?(E-?[1-9][0-9]*)?`, and examples: nothing and `.` are 0, `05` and `E05` are invalid, and so
+is `E5`, although the expression takes it. #5176 has none of this. -/
+def decimalOf (cff2 : Bool) (nibbles : List Nat) : Read Rat := do
+  let digits (l : List Nat) : List Nat × List Nat := (l.takeWhile (· < 10), l.dropWhile (· < 10))
+  let number (l : List Nat) : Int := (l.foldl (fun n d => 10 * n + d) 0 : Nat)
+  let (isNegative, unsigned) := match nibbles with
+    | 14 :: rest => (true, rest)
+    | _ => (false, nibbles)
+  let (whole, rest) := digits unsigned
+  let (fraction, exponent) := match rest with
+    | 10 :: rest => digits rest
+    | _ => ([], rest)
+  let sized (l : List Nat) : Bool := l.head? ≠ some 0 ∨ !cff2
+  unless sized whole ∨ whole = [0] do throw "a real number with a 0 before it"
+  if cff2 ∧ rest = exponent ∧ whole.isEmpty ∧ !exponent.isEmpty then throw "an exponent without a number"
+  let exponent ← match exponent with
+    | [] => pure 0
+    | sign :: e =>
+      unless (sign = 11 ∨ sign = 12) ∧ !e.isEmpty ∧ e.all (· < 10) ∧ sized e do throw "a real number that is none"
+      pure (if sign = 12 then -number e else number e)
+  let value := decimal (number (whole ++ fraction)) (exponent - fraction.length)
+  return if isNegative then -value else value
+
+/-- A real number, from the byte after its first one, and the offset after it. It "is terminated by one (or two) 0xf
+nibbles so that it is always padded to a full byte". -/
+def readReal (cff2 : Bool) (b : Bytes) (offset : Nat) : Read (Rat × Nat) := do
+  let mut nibbles : List Nat := []
+  let mut offset := offset
+  let mut ended := false
+  for _ in [offset:b.size] do
+    if ended then break
+    let byte ← b.u8 offset
+    offset := offset + 1
+    if byte = 0xFF then ended := true
+    else if byte / 16 = 15 then throw "a real number that goes on after its end"
+    else
+      nibbles := byte / 16 :: nibbles
+      if byte % 16 = 15 then ended := true else nibbles := byte % 16 :: nibbles
+  unless ended do throw "a real number without an end"
+  return (← decimalOf cff2 nibbles.reverse, offset)
+
+/-- The operators of a DICT and their numbers (§4). `blend` is what the CFF2 operator of that name does to the numbers
+before it; `none` where there is none. -/
+def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Rat)) := none) : Read Dict := do
+  let mut dict : Dict := []
+  let mut operands : Array Rat := #[]
+  let mut offset := 0
+  for _ in [0:b.size] do
+    -- "An operator may be preceded by up to a maximum of 48 operands"; CFF2 has 513
+    if operands.size > (if cff2 then 513 else 48) then throw "too many numbers before an operator"
+    if offset ≥ b.size then break
+    let b0 ← b.u8 offset
+    if b0 = 30 then
+      let (x, next) ← readReal cff2 b (offset + 1)
+      operands := operands.push x
+      offset := next
+    else if b0 = 28 then
+      operands := operands.push (← b.i16 (offset + 1))
+      offset := offset + 3
+    else if b0 = 29 then
+      operands := operands.push (← b.i32 (offset + 1))
+      offset := offset + 5
+    else if 32 ≤ b0 ∧ b0 ≤ 246 then
+      operands := operands.push ((b0 : Int) - 139)
+      offset := offset + 1
+    else if 247 ≤ b0 ∧ b0 ≤ 250 then
+      operands := operands.push (((b0 : Int) - 247) * 256 + (← b.u8 (offset + 1)) + 108)
+      offset := offset + 2
+    else if 251 ≤ b0 ∧ b0 ≤ 254 then
+      operands := operands.push (-((b0 : Int) - 251) * 256 - (← b.u8 (offset + 1)) - 108)
+      offset := offset + 2
+    else if b0 = 12 then
+      dict := (0x0C00 + (← b.u8 (offset + 1)), operands) :: dict
+      operands := #[]
+      offset := offset + 2
+    else if h : b0 = 23 ∧ blend.isSome then
+      operands ← blend.get h.2 operands
+      offset := offset + 1
+    -- 22 to 27 and 31 "are reserved"; CFF2: "if an unrecognized operator is encountered while decoding, it is ignored"
+    else if b0 ≤ 27 ∨ b0 = 31 then
+      dict := (b0, operands) :: dict
+      operands := #[]
+      offset := offset + 1
+    else throw "a byte that is not in a DICT"
+  unless operands.isEmpty do throw "numbers without an operator"
+  -- CFF2: "A given key must not be defined more than once in any DICT"
+  if cff2 ∧ !decide (dict.map (·.1)).Nodup then throw "an operator that is twice in a DICT"
+  return dict.reverse
+
+/-- The numbers of an operator. One that is there twice in `CFF ` counts the last time, as a key of a dictionary does;
+what #5176 leaves open. -/
+def get? (d : Dict) (operator : Nat) : Option (Array Rat) :=
+  (d.reverse.find? (·.1 = operator)).map (·.2)
+
+/-- The numbers of an operator that takes offsets, sizes or indexes, if it is there. -/
+def naturals? (d : Dict) (operator : Nat) : Read (Option (List Nat)) :=
+  match d.get? operator with
+  | none => .ok none
+  | some numbers => some <$> numbers.toList.mapM fun x =>
+    if x.den = 1 ∧ x.num ≥ 0 then .ok x.num.toNat else throw "an operator of a DICT with a number that is not natural"
+
+/-- The one natural number of an operator, if it is there. -/
+def natural? (d : Dict) (operator : Nat) : Read (Option Nat) := do
+  match ← d.naturals? operator with
+  | none => return none
+  | some [n] => return some n
+  | some _ => throw "an operator of a DICT without one number"
+
+/-- The numbers of an operator that takes a delta: each but the first is the difference from the one before it. -/
+def deltas (d : Dict) (operator : Nat) : Array Rat :=
+  ((d.get? operator).getD #[]).foldl (init := (#[], (0 : Rat))) (fun (all, sum) x => (all.push (sum + x), sum + x)) |>.1
+
+end Dict
+
+/-! ## Which Private DICT a glyph uses -/
+
+/-- Which Font DICT each glyph is in, and with it which Private DICT and subroutines. -/
+inductive FontSelect where
+  /-- There is one for all. -/
+  | one
+  | each (fonts : Elems Nat)
+  /-- The first glyph of each range, and its Font DICT. -/
+  | ranges (count : Nat) (get : Nat → Read (Nat × Nat))
+deriving Inhabited
+
+namespace FontSelect
+
+/-- Ranges, if they are what the text asks for: the first one begins with glyph 0, each after the one before it, and the
+sentinel is the number of glyphs. -/
+def ofRanges (count sentinel numGlyphs : Nat) (get : Nat → Read (Nat × Nat)) : Read FontSelect := do
+  if sentinel ≠ numGlyphs then throw "a sentinel that is not the number of glyphs"
+  let firsts := (← (List.range count).mapM get).map (·.1) ++ [sentinel]
+  unless firsts.head? = some 0 ∧ (firsts.zip firsts.tail).all fun (first, next) => first < next do
+    throw "ranges of glyphs that are not in order"
+  return .ranges count get
+
+/-- FDSelect (§19), and FontDICTSelect of CFF2, which has the same formats and one more. -/
+def read (cff2 : Bool) (b : Bytes) (offset numGlyphs : Nat) : Read FontSelect := do
+  match ← b.u8 offset with
+  | 0 => return .each (← FontDICTSelectFormat0.read numGlyphs b offset).fontDICTIDs
+  | 3 =>
+    let t ← FontDICTSelectFormat3.read b offset
+    ofRanges t.numRanges t.sentinel numGlyphs fun k => return (fun r => (r.first, r.fontDICTID)) (← t.ranges.get k)
+  | 4 =>
+    if !cff2 then throw "an unknown format of FDSelect"
+    let t ← FontDICTSelectFormat4.read b offset
+    ofRanges t.numRanges t.sentinel numGlyphs fun k => return (fun r => (r.first, r.fontDICTID)) (← t.ranges.get k)
+  | _ => throw "an unknown format of FDSelect"
+
+/-- The Font DICT of the last of `count` ranges, from `first` on, that starts at a glyph or before it. The range before
+`first` starts there. -/
+def search (range : Nat → Read (Nat × Nat)) (glyph : Nat) : (count first : Nat) → Read Nat
+  | 0, first => return (← range (first - 1)).2
+  | count + 1, first => do
+    let half := (count + 1) / 2
+    if (← range (first + half)).1 ≤ glyph then search range glyph (count - half) (first + half + 1)
+    else search range glyph half first
+termination_by count => count
+decreasing_by all_goals omega
+
+/-- The Font DICT of a glyph. -/
+def get (s : FontSelect) (glyph : Nat) : Read Nat :=
+  match s with
+  | one => .ok 0
+  | each fonts => fonts.get glyph
+  | ranges count range => do
+    if count = 0 ∨ glyph < (← range 0).1 then throw "a glyph without a Font DICT"
+    search range glyph count 0
+
+end FontSelect
+
+/-! ## The table -/
+
+/-- A Font DICT with its Private DICT and its subroutines. -/
+structure FontDict where
+  dict : Dict
+  privateDict : Dict
+  subrs : Index
+  /-- CFF2: which part of the store `blend` uses for its glyphs, unless their charstrings say another one. -/
+  vsindex : Nat := 0
+deriving Inhabited
+
+/-- `CFF `, or `CFF2` at an instance. -/
+structure Table where
+  bytes : Bytes
+  cff2 : Bool
+  top : Dict
+  strings : Index
+  globalSubrs : Index
+  charStrings : Index
+  fonts : Array FontDict
+  select : FontSelect
+  /-- The regions that `blend` uses, in CFF2. -/
+  variations? : Option ItemVariations := none
+  /-- The coordinates that `blend` uses, in 1/16384. -/
+  instance_ : Array Int := #[]
+deriving Inhabited
+
+/-! ## Variations -/
+
+/-- The scalars of the regions that a part of the store has, at an instance. -/
+def scalars (variations? : Option ItemVariations) (instance_ : Array Int) (vsindex : Nat) : Read (Array Rat) := do
+  let some v := variations? | throw "a blend without variations"
+  let scalars ← (← v.regionsOf vsindex).toList.mapM fun k => return deltaScalar (← v.region k).toList instance_.toList
+  return scalars.toArray
+
+/-- What `blend` does with the numbers before it (CFF2, "Variation operators"): "The blend operator pops n + n * k + 1
+arguments from the stack", which are `n` values, for each value its delta in each of the `k` regions, and `n`. "The k
+delta values for a particular default value are respectively multiplied by the k scalars", and "all added to the default
+value". -/
+def blend (scalars : Array Rat) (stack : Array Rat) : Read (Array Rat) := do
+  let some last := stack.back? | throw "blend without a number"
+  let k := scalars.size
+  unless last.den = 1 ∧ last.num ≥ 0 ∧ last.num.toNat * (k + 1) < stack.size do throw "blend without enough numbers"
+  let n := last.num.toNat
+  let base := stack.size - 1 - n * (k + 1)
+  let blended := (Array.range n).map fun i =>
+    (List.range k).foldl (init := stack[base + i]!) fun v j => v + stack[base + n + i * k + j]! * scalars[j]!
+  return stack.extract 0 base ++ blended
+
+/-- What `blend` leaves when no region counts: the values without their deltas. -/
+def IsPlainWithoutScalars (blend : Array Rat → Array Rat → Read (Array Rat)) : Prop :=
+  ∀ scalars stack result, (∀ s ∈ scalars, s = 0) → blend scalars stack = .ok result →
+    ∃ base n, base + n * (scalars.size + 1) + 1 = stack.size ∧ stack.back? = some (n : Rat) ∧
+      result = stack.extract 0 base ++ (Array.range n).map fun i => stack[base + i]!
+
+/-- spec 064 FR3: at the default instance, where every scalar is 0, `blend` leaves the default values. -/
+theorem blend_default : IsPlainWithoutScalars blend := by
+  intro scalars stack result h hb
+  unfold blend at hb
+  cases hl : stack.back? with
+  | none => rw [hl] at hb; cases hb
+  | some last =>
+    rw [hl] at hb
+    dsimp only at hb
+    split at hb
+    next hn =>
+      cases hb
+      obtain ⟨hd, hp, hs⟩ := hn
+      refine ⟨stack.size - 1 - last.num.toNat * (scalars.size + 1), last.num.toNat, by omega, ?_, ?_⟩
+      · congr 1
+        refine Rat.ext ?_ ?_
+        · show last.num = _
+          rw [Rat.num_natCast, Int.toNat_of_nonneg hp]
+        · rw [hd, Rat.den_natCast]
+      · congr 1
+        refine Array.map_congr_left fun i _ => ?_
+        have go : ∀ (l : List Nat) (v : Rat) (f : Nat → Rat), (∀ j ∈ l, j < scalars.size) →
+            l.foldl (init := v) (fun v j => v + f j * scalars[j]!) = v := by
+          intro l
+          induction l with
+          | nil => intro v f _; rfl
+          | cons j l ih =>
+            intro v f hj
+            have hj' := hj j List.mem_cons_self
+            rw [List.foldl_cons, getElem!_pos scalars j hj', h _ (Array.getElem_mem hj'), Rat.mul_zero, Rat.add_zero]
+            exact ih v f fun k hk => hj k (List.mem_cons_of_mem _ hk)
+        exact go _ _ _ fun j hj => List.mem_range.mp hj
+    next => cases hb
+
+/-- spec 064 FR3: `blend_default` refuses a `blend` that leaves the deltas in the place of the values (spec 005 FR13). -/
+theorem swapped_blend_is_wrong : ¬ IsPlainWithoutScalars fun _ stack => return stack.extract 1 2 := by
+  intro h
+  obtain ⟨base, n, h1, h2, h3⟩ := h #[0] #[5, 7, 1] #[7] (by simp) rfl
+  have hn : (n : Rat) = 1 := by simpa using h2.symm
+  have hn : n = 1 := by exact_mod_cast hn
+  subst hn
+  have hb : base = 0 := by simpa using h1
+  subst hb
+  revert h3
+  decide +kernel
+
+/-! ## Matrices -/
+
+/-- Where a FontMatrix takes the points of a charstring: `(x, y)` goes to `(a x + c y + tx, b x + d y + ty)`. -/
+structure FontMatrix where
+  a : Rat
+  b : Rat
+  c : Rat
+  d : Rat
+  tx : Rat
+  ty : Rat
+deriving Repr, DecidableEq, Inhabited
+
+namespace FontMatrix
+
+/-- The numbers of the operator FontMatrix (§9, Table 9; CFF2, "FontMatrix"). -/
+def ofNumbers (numbers : Array Rat) (cff2 : Bool) : Read FontMatrix := do
+  let #[a, b, c, d, tx, ty] := numbers | throw "a FontMatrix without six numbers"
+  -- CFF2: "both scale operands must have the same value. Other operands must be zero."
+  if cff2 ∧ (a ≠ d ∨ b ≠ 0 ∨ c ≠ 0 ∨ tx ≠ 0 ∨ ty ≠ 0) then throw "a FontMatrix that does more than scale"
+  return ⟨a, b, c, d, tx, ty⟩
+
+def apply (m : FontMatrix) (x y : Rat) : Rat × Rat := (m.a * x + m.c * y + m.tx, m.b * x + m.d * y + m.ty)
+
+/-- What `first` does, and then what `m` does. -/
+def after (m first : FontMatrix) : FontMatrix where
+  a := m.a * first.a + m.c * first.b
+  b := m.b * first.a + m.d * first.b
+  c := m.a * first.c + m.c * first.d
+  d := m.b * first.c + m.d * first.d
+  tx := m.a * first.tx + m.c * first.ty + m.tx
+  ty := m.b * first.tx + m.d * first.ty + m.ty
+
+/-- The same with `k` times as many units. -/
+def times (m : FontMatrix) (k : Rat) : FontMatrix := ⟨k * m.a, k * m.b, k * m.c, k * m.d, k * m.tx, k * m.ty⟩
+
+/-- What a unit of a charstring is of an em: the size of the last coefficient, which is the scale of a matrix that does
+nothing else, or of another one if that is 0. -/
+def scale? (m : FontMatrix) : Option Rat := ([m.d, m.b, m.a, m.c].find? (· ≠ 0)).map (·.abs)
+
+/-- A matrix made of two does what the one does and then what the other does. -/
+def IsComposition (after : FontMatrix → FontMatrix → FontMatrix) : Prop :=
+  ∀ m first x y, (after m first).apply x y = m.apply (first.apply x y).1 (first.apply x y).2
+
+/-- spec 064 FR2: matrices are put together as what they do is. -/
+theorem apply_after : IsComposition after := by
+  intro m first x y
+  simp only [apply, after, Prod.mk.injEq]
+  constructor <;> grind
+
+/-- spec 064 FR2: `apply_after` refuses matrices that are put together in the other order (spec 005 FR13). -/
+theorem before_is_wrong : ¬ IsComposition fun m first => first.after m :=
+  fun h => absurd (h ⟨2, 0, 0, 2, 0, 0⟩ ⟨1, 0, 0, 1, 1, 0⟩ 0 0) (by decide +kernel)
+
+end FontMatrix
+
+namespace Table
+
+/-- The Private DICT that a Top DICT or a Font DICT points to, with its subroutines, whose offset is from the start of
+the Private DICT. `scalars` are those of `blend`, by `vsindex`. -/
+def readFont (b : Bytes) (cff2 : Bool) (dict : Dict)
+    (scalars : Nat → Read (Array Rat) := fun _ => throw "a blend without variations") : Read FontDict := do
+  -- "The Private operator" has a size and an offset. Without glyphs a font needs none; CFF2 requires it.
+  let some place ← dict.naturals? 18
+    | if cff2 then throw "a Font DICT without a Private DICT" else return { dict, privateDict := [], subrs := .empty }
+  let [size, offset] := place | throw "a Private DICT without a size and an offset"
+  let bytes ← b.sub offset size
+  -- "the key-value pairs for a DICT may be specified in any order", so `vsindex` is read before what is blended
+  let unblended ← Dict.read cff2 bytes (if cff2 then some fun _ => .ok #[] else none)
+  let vsindex ← if cff2 then unblended.natural? 22 else pure none
+  let vsindex := vsindex.getD 0
+  let privateDict ← Dict.read cff2 bytes
+    (if cff2 then some fun operands => do blend (← scalars vsindex) operands else none)
+  let subrs ← match ← privateDict.natural? 19 with
+    | some o => (·.1) <$> Index.read cff2 b (offset + o)
+    | none => pure .empty
+  return { dict, privateDict, subrs, vsindex }
+
+/-- The table `CFF `: a header, a Name INDEX, a Top DICT INDEX, a String INDEX and a Global Subr INDEX, one after the
+other (§2, Table 1). The Top DICT has the offsets of the rest. "The Name INDEX in the 'CFF ' table must contain only one
+entry" (OpenType, "CFF"). -/
+def read (b : Bytes) : Read Table := do
+  if (← b.u8 0) ≠ 1 then throw "an unknown version of CFF"
+  let (names, offset) ← Index.read false b (← b.u8 2)
+  let (tops, offset) ← Index.read false b offset
+  if names.count ≠ 1 ∨ tops.count ≠ 1 then throw "a CFF table without one font"
+  let (strings, offset) ← Index.read false b offset
+  let (globalSubrs, _) ← Index.read false b offset
+  let top ← Dict.read false (← tops.get 0)
+  -- "SyntheticBase … specifies the zero-based index of the font that is to be used as the base font" (§17), which "shall not
+  -- be … a synthetic font"
+  if (top.get? 0x0C14).isSome then throw "a synthetic font, whose base would have to be another font of the table"
+  let some offset ← top.natural? 17 | throw "no CharStrings INDEX"
+  let (charStrings, _) ← Index.read false b offset
+  -- a CIDFont (§18) begins with ROS and has an array of Font DICTs
+  if (top.get? 0x0C1E).isSome then
+    let some offset ← top.natural? 0x0C24 | throw "a CIDFont without an FDArray"
+    let (dicts, _) ← Index.read false b offset
+    let some offset ← top.natural? 0x0C25 | throw "a CIDFont without an FDSelect"
+    let select ← FontSelect.read false b offset charStrings.count
+    let fonts ← (Array.range dicts.count).mapM fun k => do readFont b false (← Dict.read false (← dicts.get k))
+    return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings, fonts, select }
+  else
+    return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings
+             fonts := #[← readFont b false top], select := .one }
+
+/-- The store of regions at an offset. Its length does not fit into 16 bits when it is 65,535 or more: that number says
+so then, and the store goes as far as its own parts do. OpenType 1.9.1 does not say it; HarfBuzz writes such stores
+(`hb-subset-cff2.cc`) and reads them. -/
+def readVariations (b : Bytes) (offset axisCount : Nat) : Read ItemVariations := do
+  let length ← b.u16 offset
+  ItemVariations.read (← if length = 0xFFFF then b.drop (offset + 2) else b.sub (offset + 2) length) axisCount
+
+/-- The table `CFF2` at an instance, whose coordinates are in 1/16384, of a font with so many axes. -/
+def read2 (b : Bytes) (instance_ : Array Int) (axisCount : Nat) : Read Table := do
+  let header ← Cff2Header.read b
+  if header.majorVersion ≠ 2 then throw "an unknown version of CFF2"
+  let top ← Dict.read true (← b.sub header.headerSize header.topDICTSize)
+  let (globalSubrs, _) ← Index.read true b (header.headerSize + header.topDICTSize)
+  let some offset ← top.natural? 17 | throw "no CharStringINDEX"
+  let (charStrings, _) ← Index.read true b offset
+  let some offset ← top.natural? 0x0C24 | throw "no FontDICTINDEX"
+  let (dicts, _) ← Index.read true b offset
+  let select ← match ← top.natural? 0x0C25 with
+    | some offset => FontSelect.read true b offset charStrings.count
+    | none => if dicts.count = 1 then pure .one else throw "Font DICTs without a FontDICTSelect"
+  let variations? ← match ← top.natural? 24 with
+    | some offset => some <$> readVariations b offset axisCount
+    | none => pure none
+  let fonts ← (Array.range dicts.count).mapM fun k => do
+    readFont b true (← Dict.read true (← dicts.get k)) (scalars variations? instance_)
+  return { bytes := b, cff2 := true, top, strings := .empty, globalSubrs, charStrings, fonts, select, variations?, instance_ }
+
+/-- The Font DICT of a glyph, with its Private DICT and subroutines. -/
+def font (t : Table) (glyph : Nat) : Read FontDict := do
+  let some f := t.fonts[← t.select.get glyph]? | throw "a glyph in a Font DICT that is not there"
+  return f
+
+/-- Whether the glyphs have CIDs in place of names (§18). -/
+def isCid (t : Table) : Bool := (t.top.get? 0x0C1E).isSome
+
+/-- What takes the charstring of a glyph to units of the font; `none` when they are the same.
+
+A FontMatrix goes from the units of charstrings to ems, and `unitsPerEm` of `head` says how many units an em has. Both
+say the same of a font, and in CFF2 the two "must correspond": so `unitsPerEm` is what counts of the scale of the Top
+DICT. A Font DICT can have a matrix too, for its glyphs alone (§18 gives it a DICT of its own): that comes first, and
+its numbers count as they are. A Top DICT whose matrix leaves an em an em says nothing about units: then the ones of
+the Font DICT do. -/
+def matrix? (t : Table) (unitsPerEm : Nat) (glyph : Nat) : Read (Option FontMatrix) := do
+  let read (d : Dict) : Read (Option FontMatrix) := match d.get? 0x0C07 with
+    | none => return none
+    | some numbers => some <$> FontMatrix.ofNumbers numbers t.cff2
+  let units : Rat := unitsPerEm
+  match ← read t.top, ← if t.isCid then read (← t.font glyph).dict else pure none with
+  | none, none => return none
+  | none, some sub => return some (sub.times units)
+  | some top, none => return some (top.times (match top.scale? with | some s => 1 / s | none => units))
+  | some top, some sub =>
+    return some ((top.after sub).times (match top.scale? with | some s => if s = 1 then units else 1 / s | none => units))
+
+/-- The string of an SID (§10): one of the standard strings, or one of the String INDEX. -/
+def string (t : Table) (sid : Nat) : Read String := do
+  match standardStrings[sid]? with
+  | some s => return s
+  | none =>
+    let b ← t.strings.get (sid - standardStrings.size)
+    return String.ofList (b.toByteArray.data.toList.map fun c => Char.ofNat c.toNat)
+
+/-- The SIDs of the glyphs in order, or the CIDs in a CIDFont (§13). Glyph 0 is `.notdef`, which no charset lists. "CID
+fonts must not use predefined charsets." -/
+def charset (t : Table) : Read (Array Nat) := do
+  let b := t.bytes
+  let numGlyphs := t.charStrings.count
+  let predefined (charset : Array Nat) : Read (Array Nat) :=
+    if t.isCid then throw "a CIDFont with a charset of names" else .ok (charset.extract 0 numGlyphs)
+  match ← t.top.natural? 15 with
+  | none | some 0 => predefined isoAdobeCharset
+  | some 1 => predefined expertCharset
+  | some 2 => predefined expertSubsetCharset
+  | some offset =>
+    let format ← b.u8 offset
+    if format = 0 then return #[0] ++ (← (← Elems.of uint16 b (offset + 1) (numGlyphs - 1)).toArray)
+    unless format = 1 ∨ format = 2 do throw "an unknown format of a charset"
+    let mut sids := #[0]
+    let mut offset := offset + 1
+    for _ in [1:numGlyphs] do
+      if sids.size ≥ numGlyphs then break
+      let first ← b.u16 offset
+      let left ← if format = 1 then b.u8 (offset + 2) else b.u16 (offset + 2)
+      sids := sids ++ (Array.range (left + 1)).map (first + ·)
+      offset := offset + if format = 1 then 3 else 4
+    return sids.extract 0 numGlyphs
+
+end Table
+
+end Cff
+
+/-- The table `CFF ` of a font, or its table `CFF2` at an instance, if it has one. In both the number of charstrings "must be the
+same" as that of `maxp`. -/
+def Font.cff? (f : Font) (instance_ : Array Int := #[]) : Read (Option Cff.Table) := do
+  let table ← match ← f.table? (.of "CFF ") with
+    | some b => Cff.Table.read b
+    | none =>
+      let some b ← f.table? (.of "CFF2") | return none
+      Cff.Table.read2 b instance_ (← f.axisCount)
+  unless table.charStrings.count = (← f.numGlyphs) do throw "CFF has another number of glyphs than maxp"
+  return some table
+
+end Fonts

@@ -28,7 +28,6 @@ skip: unsupported: not written yet
   1.9.1/cbdt/ (6 runs)
   1.9.1/cblc/BitmapSize-record
   1.9.1/cblc/CblcHeader
-  1.9.1/cff2/ (8 runs)
   1.9.1/chapter2/ (39 runs)
   1.9.1/cmap/ (19 runs)
   1.9.1/colr/ (49 runs)

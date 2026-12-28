@@ -1,4 +1,5 @@
 import Protocol.Batch
+import Fonts.Cff.Table
 import Fonts.Table.Head
 import Fonts.Table.Os2
 import Fonts.TrueType.Glyph
@@ -39,6 +40,9 @@ def structures : List Layout :=
     Hvar.layout, Vvar.layout, Mvar.layout, ValueRecord.layout]
   -- loca, glyf
   ++ [LocaShort.layout, LocaLong.layout, GlyphHeader.layout, TrueType.SimpleGlyph.layout, TrueType.Component.layout]
+  -- cff2
+  ++ [Cff2Header.layout, Cff.Index.layout, FontDICTSelectFormat0.layout, FontDICTSelectFormat3.layout, Range3.layout,
+    FontDICTSelectFormat4.layout, Range4.layout, Cff2VariationStore.layout]
 
 /-- Pages with structures that no browser needs to show text, and why. -/
 def notRead : List (String × String) :=

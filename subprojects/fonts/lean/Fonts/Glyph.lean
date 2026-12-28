@@ -1,11 +1,12 @@
+import Fonts.Cff.Charstring
 import Fonts.TrueType.Exact
 import Fonts.Variations.Space
 
 /-!
 # The outline of a glyph
 
-What a font says a glyph is: closed contours on rational numbers, in units of the font, y upwards, and the glyph's origin at
-(0, 0). No engine's roundings are in it. So far this is for fonts with TrueType outlines.
+What a font says a glyph is, for fonts with TrueType outlines and with CFF outlines alike: closed contours on rational
+numbers, in units of the font, y upwards, and the glyph's origin at (0, 0). No engine's roundings are in it.
 -/
 
 namespace Fonts
@@ -23,6 +24,7 @@ def Font.instance (f : Font) (values : List (Tag × Int)) : Read Coordinates := 
 /-- Where the outlines of a font are, at an instance. -/
 inductive Outlines where
   | trueType (s : TrueType.Source)
+  | cff (t : Cff.Table) (unitsPerEm : Nat)
   /-- A font of bitmaps or drawings only: every glyph is empty. -/
   | none (numGlyphs : Nat)
 
@@ -41,14 +43,23 @@ def Font.outlines (f : Font) (instance_ : Coordinates := #[]) : Read Outlines :=
       return .trueType {
         glyphs, horizontal := ← f.horizontalMetrics, vertical? := ← f.verticalMetrics?
         variations? := ← f.glyphVariations?, instance_ }
-  if ["CFF ", "CFF2"].any fun tag => f.tables.any (·.tableTag = .of tag) then
-    unsupported "CFF outlines (Adobe #5176 and #5177, OpenType's CFF2)"
-  if ["CBDT", "EBDT", "sbix", "SVG "].any fun tag => f.tables.any (·.tableTag = .of tag) then return .none (← f.numGlyphs)
-  else throw "a font without outlines and bitmaps"
+  match ← f.cff? instance_ with
+  | some table => return .cff table (← f.head).unitsPerEm
+  | none =>
+    if ["CBDT", "EBDT", "sbix", "SVG "].any fun tag => f.tables.any (·.tableTag = .of tag) then return .none (← f.numGlyphs)
+    else throw "a font without outlines and bitmaps"
 
-/-- What an outline depends on beside the font, the instance and the glyph: limits, for fonts that ask for more than anybody waits
-for (spec 064, Annex G). -/
+/-- What an outline depends on beside the font, the instance and the glyph. -/
 structure OutlineOptions where
+  /-- The size, in pixels per em across and up. A flex of a charstring is a line where it is less deep than a part of a pixel
+  that the font says; without a size every flex is two curves. -/
+  size? : Option (Rat × Rat) := none
+  /-- The numbers that the operator `random` of charstrings gives, one after the other: the font leaves them to whoever draws
+  it. Without them they are pseudo-random, and the same each time. -/
+  random? : Option (Nat → Cff.Fraction) := none
+  /-- Limits, for fonts that ask for more than anybody waits for (spec 064, Annex G). First, how many operators and numbers a
+  charstring can have, with those of its subroutines: the standard has no such limit. -/
+  mostOperators : Nat := 1000000
   /-- How many points and components a glyph can have, those of its components among them. -/
   mostPoints : Nat := 1000000
   /-- How many glyphs can be inside of each other. "There is no minimum nesting depth that must be supported." -/
@@ -61,6 +72,7 @@ def Outlines.get (o : Outlines) (glyph : Nat) (options : OutlineOptions := {}) :
     let (g, _) ← s.glyph options.mostNesting [] glyph options.mostPoints
     let origin := g.phantoms[0]!.1
     return g.outline.map fun x y => (x - origin, y)
+  | .cff t unitsPerEm => Cff.exactOutline t unitsPerEm glyph options.mostOperators options.size? options.random?
   | .none numGlyphs => if glyph < numGlyphs then return {} else throw "no glyph with this number"
 
 /-- The outline of a glyph at an instance. -/

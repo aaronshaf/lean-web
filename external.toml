@@ -5810,3 +5810,14 @@ license = "Microsoft's, only to read (https://learn.microsoft.com/en-us/legal/te
 "script-tibetan.md" = "https://learn.microsoft.com/en-us/typography/script-development/tibetan?accept=text/markdown"
 "script-use.md" = "https://learn.microsoft.com/en-us/typography/script-development/use?accept=text/markdown"
 "cleartype.md" = "https://learn.microsoft.com/en-us/typography/cleartype/truetypecleartype?accept=text/markdown"
+
+# What OpenType's `CFF ` table is by reference.
+[cff]
+title = "Adobe's Technical Notes #5176 and #5177: the Compact Font Format, and its charstrings"
+read-by = "people"
+latest = { fixed = "Adobe ended the series of these notes" }
+
+[cff.versions."2003-12"]
+files = { "5176.pdf" = "https://adobe-type-tools.github.io/font-tech-notes/pdfs/5176.CFF.pdf", "5177.pdf" = "https://adobe-type-tools.github.io/font-tech-notes/pdfs/5177.Type2.pdf" }
+hash = "sha256:349a8db0cdd755e06f7578a96c737f1eae4b9b775f9b3df55054113ffdc8357f"
+license = "Adobe's, only to read"

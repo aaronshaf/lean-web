@@ -49,7 +49,10 @@
 "wrong arguments" = "of an error message of our own, about a line of a file of choices"
 
 # Of fonts (spec 064).
+"257,0,0,0" = "codes of the Expert Encoding of Adobe's Technical Note #5176, Appendix B"
 "Version 0" = "the caption of a table on OpenType's page about `OS/2` (spec 064 FR23)"
+"offsetSize" = "a field of an INDEX, on OpenType's page about `CFF2` (spec 064 FR23)"
+"one two three four five" = "names of glyphs, as Adobe's Technical Note #5176 lists them in Appendix A"
 
 [numbers]
 "17976931348623157" = "the digits of Number.MAX_VALUE: 1.7976931348623157 × 10^308 (ECMA-262 §21.1.2.7)"
