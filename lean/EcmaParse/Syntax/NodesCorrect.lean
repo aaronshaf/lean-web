@@ -667,12 +667,13 @@ theorem Parse.nodes_sound {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (r
     obtain ⟨hp, unique⟩ := Parse.sound ok hrun
     refine ⟨ts, t, hp, unique, ?_⟩
     have tree : Tree G P.L.U nt mask src ts t := by cases hp <;> assumption
+    unfold Parser.nodes at h
     split at h
     · rename_i n' a hn
       simp only [Except.ok.injEq] at h; subst h
       have hk := Nodes.KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
         (Nodes.tokens_reading G P.L.U _ src ts) tree
-      refine (Nodes.nodeTo_spec ok ro coverDepth _ _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ (Nat.zero_le _) hn).1
+      refine (Nodes.nodeTo_spec ok ro _ _ _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ (Nat.zero_le _) hn).1
       exact ok.start nt
     · cases h
 
@@ -694,13 +695,14 @@ theorem Parse.nodes_refused {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) 
     obtain ⟨hp, unique⟩ := Parse.sound ok hrun
     obtain ⟨rfl, rfl⟩ := unique ts' t' hp'
     have tree : Tree G P.L.U nt mask src ts' t' := by cases hp <;> assumption
+    unfold Parser.nodes at h
     split at h
     · cases h
     · rename_i e he
       simp only [Except.error.injEq] at h; subst h
       have hk := Nodes.KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
         (Nodes.tokens_reading G P.L.U _ src ts') tree
-      refine Nodes.nodeTo_refused ok ro coverDepth _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ (Nat.zero_le _) he n
+      refine Nodes.nodeTo_refused ok ro _ _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ (Nat.zero_le _) he n
       exact ok.start nt
 
 end EcmaParse

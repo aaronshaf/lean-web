@@ -32,7 +32,8 @@ def sourceGoals : List (Name × Nat) :=
    (n%"GeneratorExpression", 0), (n%"AsyncFunctionExpression", 0),
    (n%"AsyncGeneratorExpression", 0),
    -- supplemental grammars, with every value of [Yield, Await]
-   (n%"ParenthesizedExpression", 0), (n%"ParenthesizedExpression", 1),
+   (n%"CallMemberExpression", 0), (n%"CallMemberExpression", 1), (n%"CallMemberExpression", 2),
+   (n%"CallMemberExpression", 3), (n%"ParenthesizedExpression", 0), (n%"ParenthesizedExpression", 1),
    (n%"ParenthesizedExpression", 2), (n%"ParenthesizedExpression", 3),
    (n%"ArrowFormalParameters", 0), (n%"ArrowFormalParameters", 1), (n%"ArrowFormalParameters", 2),
    (n%"ArrowFormalParameters", 3), (n%"AssignmentPattern", 0), (n%"AssignmentPattern", 1),

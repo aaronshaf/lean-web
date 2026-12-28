@@ -316,8 +316,14 @@ def nodeTo (P : Parser) (R : Roles) : (f : Nat) → (strict : Bool) → Raw → 
 
 end Finish
 
-/-- How deep nodes that cover others may be nested in one another. -/
-def coverDepth : Nat := 1000
+/-- The Parse Node of the parse tree `t` of the source `src`, whose tokens are `ts`, or `limit` when nodes that cover others are
+nested in one another more than `depth` times. -/
+def Parser.nodes (P : Parser) (R : Roles) (depth : Nat) (nt : Name) (strict : Bool) (src : List Ch) (ts : List Token) (t : Raw) :
+    Except ParseFailure ParseNode :=
+  match Finish.nodeTo P R depth (Finish.sourceStrict nt strict t) t
+      { ts, rest := src, first := startsScript nt, pos := 0, id := 0 } with
+  | .ok (n, _) => .ok n
+  | .error e => .error e
 
 /-- The Parse Node of the source `src`, as an instance of `nt` with the parameters `mask`, inside
 strict mode code or not. -/
@@ -329,9 +335,8 @@ def Parser.parse (P : Parser) (R : Roles) (nt : Name) (mask : Nat) (strict : Boo
   | some .limit => .error .limit
   | some (.syntaxError n) => .error (.syntaxError n)
   | some (.tree ts t) =>
-    match Finish.nodeTo P R coverDepth (Finish.sourceStrict nt strict t) t
-        { ts, rest := src, first := startsScript nt, pos := 0, id := 0 } with
-    | .ok (n, _) => .ok n
-    | .error e => .error e
+    -- A node that covers another has more tokens than one inside of what it covers, so this is as deep as they can be nested
+    -- (`Parse.answers`).
+    P.nodes R (ts.length + 1) nt strict src ts t
 
 end EcmaParse

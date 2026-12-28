@@ -663,13 +663,14 @@ theorem Parse.ranged {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (ro : R
     obtain ⟨hp, _⟩ := Parse.sound ok hrun
     have tree : Tree G P.L.U nt mask (decode 0 us) ts t := by cases hp <;> assumption
     obtain ⟨placed, stop⟩ := Ranges.isParse_placed hus hp
+    unfold Parser.nodes at h
     split at h
     · rename_i n' a hn
       simp only [Except.ok.injEq] at h; subst h
       have hk := Nodes.KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
         (Nodes.tokens_reading G P.L.U _ (decode 0 us) ts) tree
       have good : Ranges.Good ts n' a 0 ts.length := by
-        refine Ranges.nodeTo_good ok ro placed coverDepth _ _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ rfl
+        refine Ranges.nodeTo_good ok ro placed _ _ _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ rfl
           (Nat.zero_le _) hn
         exact ok.start nt
       refine ⟨good.1, good.2.1.widen (Nat.zero_le _) ?_⟩

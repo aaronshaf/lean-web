@@ -1,7 +1,7 @@
 import EcmaParse.Es2026.Parser
 import EcmaParse.Syntax.Edition
-import EcmaParse.Syntax.Ends
 import EcmaParse.Syntax.Goals
+import EcmaParse.Syntax.OpsEnd
 
 /-!
 # What the parser's definitions assume, of ES2026's grammar and of its program
@@ -33,9 +33,17 @@ hint semicolons := Twice.of source
 one is inserted there, and the parser goes on. -/
 theorem semicolons_ok : semicolons.For source := .of_check ok (by decide +kernel)
 
-/-- spec 015 FR1, FR9, FR11: the parser knows every goal symbol that the program parses with, so no run stops because one
-of them is not compiled. -/
-theorem goals_known : Goals.All edition.knows Ecma.Gen.Es2026.program :=
+/-- spec 015 FR4, FR17 (§5.1.4): what is inside of a node that covers another has fewer tokens than it, so patterns and parameters end
+wherever they are nested; and each |N| that a node covers is compiled, with every value of its parameters. -/
+theorem covers_ok : Nodes.CoversOk Ecma.Gen.Es2026.productions source roles := ⟨by decide +kernel, by decide +kernel⟩
+
+/-- spec 015 FR9, FR17: ES2026's parser has an answer for every text of less than 2 ^ 62 code units. -/
+theorem answered : Parse.Answered (fun goal args => edition.isGoal semicolons semicolons goal args = true) edition.parse :=
+  Edition.answered edition_ok covers_ok semicolons_ok ok roles_ok covers_ok semicolons_ok
+
+/-- spec 015 FR1, FR9, FR11: the goal symbols that the program parses with are among those of `answered`, so no run stops because one of
+them is not compiled. -/
+theorem goals_known : Goals.All (edition.isGoal semicolons semicolons) Ecma.Gen.Es2026.program :=
   .of_halves (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end EcmaParse.Es2026

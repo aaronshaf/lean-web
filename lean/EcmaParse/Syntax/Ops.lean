@@ -56,14 +56,6 @@ def parse (goal args : Nat) (strict : Bool) (src : List Nat) : Except ParseFailu
     if Nat.beq goal n%"Module" then E.module.parse E.moduleRoles goal args strict cs
     else E.source.parse E.roles goal args strict cs
 
-/-- Whether the edition parses with this goal symbol and these parameters. -/
-def knows (goal args : Nat) : Bool :=
-  if Nat.beq goal n%"Pattern" then E.patterns.asked.any fun x => Nat.beq x.1 args
-  else if Nat.beq goal n%"JSONText" then (Json.lexer.X.instId goal args).isSome
-  else (E.texts.X.instId goal args).isSome ||
-    (if Nat.beq goal n%"Module" then (E.module.X.instId goal args).isSome
-     else (E.source.X.instId goal args).isSome)
-
 /-- The parser as the machine takes it. -/
 def ops : ParserOps where
   parse := E.parse

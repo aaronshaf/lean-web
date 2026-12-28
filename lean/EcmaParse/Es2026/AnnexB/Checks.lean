@@ -1,6 +1,6 @@
 import EcmaParse.Es2026.AnnexB.Parser
+import EcmaParse.Es2026.Checks
 import EcmaParse.Syntax.Edition
-import EcmaParse.Syntax.Ends
 import EcmaParse.Syntax.Goals
 
 /-! # What the definitions of the parser with Annex B assume, of the grammar and of the program -/
@@ -26,9 +26,16 @@ hint semicolons := Twice.of source
 /-- spec 015 FR3, FR4, FR17 (§12.10.1): no semicolon is inserted twice at one place with the annex either. -/
 theorem semicolons_ok : semicolons.For source := .of_check ok (by decide +kernel)
 
-/-- spec 015 FR1, FR9, FR11: the parser knows every goal symbol that the program parses with, so no run stops because one
-of them is not compiled. -/
-theorem goals_known : Goals.All edition.knows Ecma.Gen.Es2026.AnnexB.program :=
+/-- spec 015 FR4, FR17 (§5.1.4): what is covered has fewer tokens, and is compiled, with the annex too. -/
+theorem covers_ok : Nodes.CoversOk Ecma.Gen.Es2026.AnnexB.productions source roles := ⟨by decide +kernel, by decide +kernel⟩
+
+/-- spec 015 FR9, FR17: with the annex too, the parser has an answer for every text of less than 2 ^ 62 code units. -/
+theorem answered : Parse.Answered (fun goal args => edition.isGoal semicolons Es2026.semicolons goal args = true) edition.parse :=
+  Edition.answered edition_ok covers_ok semicolons_ok Es2026.ok Es2026.roles_ok Es2026.covers_ok Es2026.semicolons_ok
+
+/-- spec 015 FR1, FR9, FR11: the goal symbols that the program parses with are among those of `answered`, so no run stops because one of
+them is not compiled. -/
+theorem goals_known : Goals.All (edition.isGoal semicolons Es2026.semicolons) Ecma.Gen.Es2026.AnnexB.program :=
   .of_halves (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end EcmaParse.Es2026.AnnexB

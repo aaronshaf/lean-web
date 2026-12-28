@@ -132,7 +132,7 @@ Two formats that algorithms read are no grammars: the numbers of `parseInt` (§1
     | JavaScriptCore | `arguments-inside-of-a-field`, `arguments-inside-of-an-arrow-function`, `attribute-that-nobody-knows`, `escaped-word-in-a-pattern`, `comment-before-a-colon`, `new-of-an-await`, `third-private-accessor` |
 
     What came into the standard's draft after ES2026 is no such difference: `using` and `await using`, also in the heads of `for` statements, are for the engine profiles, each as its engine has them, and for the profile `test262`, by the coordinator's decision of Dec 28 2026 (spec 010). The parser MUST then have them for these profiles, and not for `strict-spec`.
-- **FR17 — Limits.** The parser MUST have no limit on the length of a text, on the depth of its nesting or on the number of its tokens that a program could reach before the machine's memory ends, and MUST name the one it stops at, as `limit`, never as a syntax error. Those that there are: 2³⁰ items at one place of the text, 2⁶³ places, and patterns and parameters that cover others nested 1,000 deep, which MUST go. The engines end deep nesting where their stack ends, with a *RangeError* or an *InternalError* that depends on how much of it is in use; no profile has that. What parsing costs is in the plan, and a construct whose cost grows with the square of its length MUST be listed there.
+- **FR17 — Limits.** The parser MUST have no limit on the length of a text, on the depth of its nesting or on the number of its tokens that a program could reach before the machine's memory ends, and MUST name the one it stops at, as `limit`, never as a syntax error. There is one: a text of 2⁶² code units or more. `theorem answered` MUST state that any shorter one, whatever it is parsed as, gets a Parse Node or a syntax error, or `ambiguous` (FR3); so the fuel of each loop MUST be computed from the text and proved to be enough. The engines end deep nesting where their stack ends, with a *RangeError* or an *InternalError* that depends on how much of it is in use; no profile has that. What parsing costs is in the plan, and a construct whose cost grows with the square of its length MUST be listed there.
 
 ## The suites
 
@@ -168,7 +168,7 @@ They are those of the pinned test262, with the default profile and with Annex B.
 | FR14 | `suite test262/annexB/language`; `theorem EcmaParse.Es2026.AnnexB.Test.html_like_comment_cases`, `theorem EcmaParse.Es2026.AnnexB.Test.if_function_cases`, `theorem EcmaParse.Es2026.AnnexB.Test.if_function_block`, `theorem EcmaParse.Es2026.AnnexB.Test.for_in_initializer_cases`, `theorem EcmaParse.Es2026.Test.without_annex_b_cases` | conformance, unit |
 | FR15 | `theorem EcmaParse.Parse.sound`, `theorem EcmaParse.Parse.nodes_sound`; `theorem EcmaParse.Es2026.Test.without_annex_b_cases`; `xtask differential node --parse` | proof, unit, differential |
 | FR16 | `xtask profiles`; `TODO engine_profiles_parse_as_their_engines` | differential |
-| FR17 | `TODO theorem Parse.no_limit_from_nesting`; `TODO deep_texts_parse` | proof, integration |
+| FR17 | `theorem EcmaParse.Es2026.answered`, `theorem EcmaParse.Es2026.AnnexB.answered`; `theorem EcmaParse.Es2026.semicolons_ok`, `theorem EcmaParse.Es2026.covers_ok`, `theorem EcmaParse.Es2026.AnnexB.semicolons_ok`, `theorem EcmaParse.Es2026.AnnexB.covers_ok`; `theorem EcmaParse.PatternParser.no_limit`; `TODO deep_texts_parse` | proof, unit, integration |
 
 ## Decision log
 
