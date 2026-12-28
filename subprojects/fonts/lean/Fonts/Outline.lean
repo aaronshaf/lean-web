@@ -36,10 +36,11 @@ namespace Outline
 
 variable {α β : Type}
 
-/-- Another outline's contours after those of this one. -/
-def append (a b : Outline α) : Outline α where
-  points := a.points ++ b.points
-  ends := a.ends ++ b.ends.map (· + a.points.size)
+/-- Another outline's contours after those of this one, whose arrays grow in place if nothing else holds them. -/
+def append (a b : Outline α) : Outline α :=
+  let { points, ends } := a
+  let n := points.size
+  { points := points ++ b.points, ends := ends ++ b.ends.map (· + n) }
 
 /-- Every point moved by `f`. -/
 def map (f : α → α → β × β) (o : Outline α) : Outline β where

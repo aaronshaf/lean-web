@@ -170,8 +170,9 @@ def glyph (s : Source) : (nesting : Nat) → (parents : List Nat) → (glyph wor
           let (part, left) ← s.glyph nesting (glyph :: parents) c.glyph work
           work := left
           let placed ← place c moved[k]! whole part
-          whole := { outline := whole.outline.append placed
-                     phantoms := if c.useMyMetrics then part.phantoms else whole.phantoms }
+          -- apart, so that nothing else holds the arrays while they grow
+          let { outline, phantoms } := whole
+          whole := { outline := outline.append placed, phantoms := if c.useMyMetrics then part.phantoms else phantoms }
         return (whole, work)
 
 /-- The same font without the variations of its glyphs. -/
