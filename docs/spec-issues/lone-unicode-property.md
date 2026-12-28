@@ -20,6 +20,6 @@ UnicodeMatchPropertyValue starts with
 
 **What the transcription does.** It has both steps as they are, so a run stops at the assertion for every binary property, and for every property of strings.
 
-**What engines do.** They accept the pattern, and it matches the characters with the property.
+**What engines do.** All three accept the pattern, and it matches the characters with the property: Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run.
 
-**Known elsewhere.** [tc39/ecma262#3586](https://github.com/tc39/ecma262/issues/3586) reports it, and [#3587](https://github.com/tc39/ecma262/pull/3587), “Editorial: Fix incorrect use of UnicodeMatchPropertyValue”, would ask only whether _s_ is such a value. Both are open. ecma-formal's list has it as [LonePropertyGeneralCategoryAssert](https://drcarney66.github.io/ecma-formal/errata.html#LonePropertyGeneralCategoryAssert).
+**Known elsewhere.** Reported upstream: [tc39/ecma262#3586](https://github.com/tc39/ecma262/issues/3586), and [#3587](https://github.com/tc39/ecma262/pull/3587), “Editorial: Fix incorrect use of UnicodeMatchPropertyValue”, would ask only whether _s_ is such a value. Both are open. ecma-formal's list has it as [LonePropertyGeneralCategoryAssert](https://drcarney66.github.io/ecma-formal/errata.html#LonePropertyGeneralCategoryAssert).

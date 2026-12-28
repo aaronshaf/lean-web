@@ -23,4 +23,4 @@ export default (function () {});
 
 **What engines do.** Nothing that a program sees depends on it.
 
-**Known elsewhere.** The editors changed both places after ES2026: ExecuteModule uses the context that InitializeEnvironment made ([tc39/ecma262#2886](https://github.com/tc39/ecma262/pull/2886)), and the other sets the component to *null* ([#4083](https://github.com/tc39/ecma262/pull/4083)). Both are marked as editorial, so the meaning is the one above.
+**Known elsewhere.** The editors changed both places after ES2026: ExecuteModule uses the context that InitializeEnvironment made ([tc39/ecma262#2886](https://github.com/tc39/ecma262/pull/2886), merged on Apr 9 2026), and the other sets the component to *null* ([#4083](https://github.com/tc39/ecma262/pull/4083), merged on Nov 19 2026). Both are marked as editorial, so the meaning is the one above.

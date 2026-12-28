@@ -17,6 +17,6 @@ print(get.name, "/", set.name);
 
 **What the transcription does.** The generator gives them the names `get [Symbol.toStringTag]` and `set [Symbol.toStringTag]`. §18 has the prefix of an accessor function passed to CreateBuiltinFunction, and SetFunctionName (§10.2.9) makes these names of such a prefix and such a key. The text gives no other name that this one could differ from.
 
-**What engines do.** Node 26.15.1 (V8 14.6) has the same two names. We found no test for them in test262.
+**What engines do.** V8 and SpiderMonkey have the same two names. JavaScriptCore has `get ` and `set `, without the key. Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run. We found no test for them in test262.
 
-**Known elsewhere.** [tc39/ecma262#3621](https://github.com/tc39/ecma262/pull/3621), open, adds the two missing sentences, with the same names.
+**Known elsewhere.** The pull request [tc39/ecma262#3621](https://github.com/tc39/ecma262/pull/3621), “Normative: Add missing function name for Iterator.prototype[Symbol.toStringTag] accessors”, adds the two missing sentences, with the same names. It is open, and the draft of Dec 23 2026 does not have them.

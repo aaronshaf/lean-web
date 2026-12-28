@@ -18,6 +18,6 @@ By the text this is `[true, false]`.
 
 **What the transcription does.** It has the step as it is.
 
-**What engines do.** Node 26.15.1 (V8 14.6) gives `[false, false]`: it treats both ways to write it alike.
+**What engines do.** All three give `[false, false]`: they treat both ways to write it alike. Node 26.15.1 (V8 14.6), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main were run.
 
-**Known elsewhere.** [tc39/ecma262#4006](https://github.com/tc39/ecma262/issues/4006), open.
+**Known elsewhere.** Reported upstream: [tc39/ecma262#4006](https://github.com/tc39/ecma262/issues/4006), open. A pull request with a fix, [#4032](https://github.com/tc39/ecma262/pull/4032), was closed without being merged, and the draft of Dec 23 2026 has the same step.

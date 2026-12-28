@@ -1,6 +1,6 @@
 # Issues in the standards
 
-Places where a standard contradicts itself, stops a run, or does not say what it means to say, found while transcribing or running it (spec 010 FR7). Each has a page with the clause and its steps, a small program, what our transcription does, and what engines do. None of them is reported by us to the standard's editors: that needs a decision of its own (spec 002 FR8).
+Places where a standard contradicts itself, stops a run, or does not say what it means to say, found while transcribing or running it (spec 010 FR7). Each has a page with the clause and its steps, a small program, what our transcription does, and what engines do. None of them is reported by us to the standard's editors: that needs a decision of its own (spec 002 FR8). “The draft” in a page is the text of tc39/ecma262 at commit db75a09a, of Dec 23 2026, and its issues and pull requests were searched on Dec 28 2026.
 
 The transcription says what the standard says, word for word, and the semantics runs it as it is written, unless the last column says otherwise. What is generated differently is listed in `spec-data/<standard>/<version>/corrections.txt`. Each such place is a difference from the reference: it needs vjeux's approval and an entry in [DIFFERENCES.md](../../DIFFERENCES.md) (spec 002 FR1).
 
@@ -11,7 +11,7 @@ The transcription says what the standard says, word for word, and the semantics 
 | [built-in-async-functions](built-in-async-functions.md) | §10.3.3 BuiltinCallOrConstruct | The promise of `Array.fromAsync` is resolved with *undefined* | step 10.b.iii corrected: with the array |
 | [duplicate-parameters-with-rest](duplicate-parameters-with-rest.md) | §15.1.1 early errors of parameter lists | The rule against a duplicate name is missing for lists with a rest parameter or a trailing comma | the rule added for them |
 | [iterator-tag-function-names](iterator-tag-function-names.md) | §27.1.3.3.14 `Iterator.prototype [ %Symbol.toStringTag% ]` | Two built-in functions whose *"name"* the text does not give | the name that the other such functions have |
-| [last-index-inside-a-pair](last-index-inside-a-pair.md) | §22.2.7.2 RegExpBuiltinExec | With `u` or `v`, a match that starts before the place its Record names | the text: a wrong index, or a stop at an assertion |
+| [last-index-inside-a-pair](last-index-inside-a-pair.md) | §22.2.7.2 RegExpBuiltinExec | With `u` or `v`, a match that starts before the place its Record names | the text: a wrong index, or a stop at an assertion. The engines differ |
 | [lone-general-category](lone-general-category.md) | §22.2.2.9 CompileToCharSet | `\p{Lu}` is not case folded with the flags `v` and `i`, and `\p{gc=Lu}` is | the text |
 | [lone-unicode-property](lone-unicode-property.md) | §22.2.2.9 CompileToCharSet, §22.2.2.9.8 UnicodeMatchPropertyValue | An assertion that is false for every binary property in a pattern | the text: the run stops there |
 | [loosely-equal-with-a-boolean](loosely-equal-with-a-boolean.md) | §7.2.13 IsLooselyEqual | `!` on a call that can throw | steps 9 and 10 corrected: `?` |
