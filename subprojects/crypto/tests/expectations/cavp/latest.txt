@@ -12,7 +12,12 @@
 # of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
 # run says the same.
 
+run aes-kat
+run aes-mct
+run aes-mmt
+run gcm
 run hmac
+run kw
 run sha-bits
 run sha-bytes
 run sha3-bits

@@ -5,7 +5,7 @@ use conformance::{Case, Inputs, Suite, Verdict};
 use serde_json::{Value, json};
 
 use crate::files::{self, Found, Sorted, Use};
-use crate::judge::judge;
+use crate::judge::{judge, no_result};
 use crate::response::{self, Group};
 
 pub struct Cavp;
@@ -24,6 +24,11 @@ const READ: &[(&str, &str, Reader)] = &[
     ("shake-bytes/", ".rsp", outputs),
     ("shake-bits/", ".rsp", outputs),
     ("hmac/", ".rsp", macs),
+    ("aes-kat/", ".rsp", aes),
+    ("aes-mmt/", ".rsp", aes),
+    ("aes-mct/", ".rsp", aes),
+    ("gcm/", ".rsp", gcm),
+    ("kw/", ".txt", key_wrap),
 ];
 
 /// The files without a reader, by a directory and what stands in the name after it, and why. The first line that fits counts,
@@ -36,9 +41,6 @@ const LEFT_OUT: &[(&str, &str, &str)] = &[
     ("aes-kat/", ".html", "it says what the files are"),
     ("kw/", "KWP_", "key wrap with padding is not in spec 063 (DEC-3)"),
     ("kw/", "TKW_", "Triple DES is not in spec 063 (DEC-3)"),
-    ("aes-", "", "AES is not there yet"),
-    ("gcm/", "", "AES is not there yet"),
-    ("kw/", "", "AES is not there yet"),
     ("ecccdh/", "", "the curves are not there yet"),
     ("ecdsa/", "", "the curves are not there yet"),
     ("rsa/", "", "RSA is not there yet"),
@@ -215,6 +217,70 @@ fn macs(file: &File) -> Result<Vec<Case>> {
         let request = json!({ "op": "hmac", "hash": hash, "key": group.get("Key")?, "text": group.get("Msg")?,
                               "size": group.number("Tlen")? });
         cases.push(file.case(i, request, json!({ "mac": group.get("Mac")? })));
+    }
+    Ok(cases)
+}
+
+/// Blocks one by one and in CBC mode, encrypted and decrypted: known answers, longer texts, and the last text of 1,000
+/// (AESAVS, 6).
+fn aes(file: &File) -> Result<Vec<Case>> {
+    let is_chain = file.name.contains("MCT");
+    let mut cases = Vec::new();
+    for (i, group) in file.groups.iter().enumerate() {
+        let decrypt = match (group.is_under("ENCRYPT"), group.is_under("DECRYPT")) {
+            (true, false) => false,
+            (false, true) => true,
+            _ => bail!("neither encryption nor decryption: {:?}", group.sections),
+        };
+        let (from, to) = if decrypt { ("CIPHERTEXT", "PLAINTEXT") } else { ("PLAINTEXT", "CIPHERTEXT") };
+        let mut request =
+            json!({ "op": "aes", "key": group.get("KEY")?, "text": group.get(from)?, "decrypt": decrypt });
+        if file.name.starts_with("CBC") {
+            request["op"] = json!("aes-cbc");
+            request["iv"] = json!(group.get("IV")?);
+        } else {
+            ensure!(file.name.starts_with("ECB"), "which mode is `{}`?", file.name);
+        }
+        if is_chain {
+            request["op"] = json!("aes chain");
+        }
+        cases.push(file.case(i, request, json!({ "text": group.get(to)? })));
+    }
+    Ok(cases)
+}
+
+/// Authenticated encryption, and decryption of texts of which some are not authentic (GCMVS, 6).
+fn gcm(file: &File) -> Result<Vec<Case>> {
+    let decrypt = file.name.starts_with("gcmDecrypt");
+    let mut cases = Vec::new();
+    for (i, group) in file.groups.iter().enumerate() {
+        let size = group.section("Taglen")?.parse::<usize>()? / 8;
+        let mut request = json!({ "op": "aes-gcm", "key": group.get("Key")?, "iv": group.get("IV")?,
+                                  "aad": group.get("AAD")?, "tag size": size, "decrypt": decrypt });
+        let expected = if decrypt {
+            request["text"] = json!(group.get("CT")?);
+            request["tag"] = json!(group.get("Tag")?);
+            if group.has("FAIL") { no_result() } else { json!({ "text": group.get("PT")? }) }
+        } else {
+            request["text"] = json!(group.get("PT")?);
+            json!({ "text": group.get("CT")?, "tag": group.get("Tag")? })
+        };
+        cases.push(file.case(i, request, expected));
+    }
+    Ok(cases)
+}
+
+/// Key wrap, with the cipher and with its inverse as the function that wraps (KWVS, 6).
+fn key_wrap(file: &File) -> Result<Vec<Case>> {
+    let decrypt = file.name.starts_with("KW_AD");
+    let inverse = file.name.ends_with("_inv");
+    let mut cases = Vec::new();
+    for (i, group) in file.groups.iter().enumerate() {
+        let (from, to) = if decrypt { ("C", "P") } else { ("P", "C") };
+        let request = json!({ "op": "aes-kw", "key": group.get("K")?, "text": group.get(from)?, "decrypt": decrypt,
+                              "inverse": inverse });
+        let expected = if group.has("FAIL") { no_result() } else { json!({ "text": group.get(to)? }) };
+        cases.push(file.case(i, request, expected));
     }
     Ok(cases)
 }

@@ -12,6 +12,12 @@
 # of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
 # run says the same.
 
+run aes_cbc_pkcs5
+run aes_gcm
+run aes_gmac
+run aes_wrap
+run chacha20_counter
+run chacha20_poly1305
 run hkdf_sha1
 run hkdf_sha256
 run hkdf_sha384
@@ -35,3 +41,33 @@ run pbkdf2_hmacsha512
 
 timeout: out of time
   pbkdf2_hmacsha1/4
+
+skip: unsupported: xchacha20
+  chacha20_counter/1
+  chacha20_counter/10
+  chacha20_counter/11
+  chacha20_counter/12
+  chacha20_counter/13
+  chacha20_counter/14
+  chacha20_counter/15
+  chacha20_counter/16
+  chacha20_counter/17
+  chacha20_counter/18
+  chacha20_counter/19
+  chacha20_counter/2
+  chacha20_counter/20
+  chacha20_counter/21
+  chacha20_counter/22
+  chacha20_counter/23
+  chacha20_counter/24
+  chacha20_counter/25
+  chacha20_counter/26
+  chacha20_counter/27
+  chacha20_counter/28
+  chacha20_counter/3
+  chacha20_counter/4
+  chacha20_counter/5
+  chacha20_counter/6
+  chacha20_counter/7
+  chacha20_counter/8
+  chacha20_counter/9

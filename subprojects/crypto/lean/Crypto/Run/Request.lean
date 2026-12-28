@@ -23,6 +23,9 @@ def bytes (r : Json) (name : String) : Except String ByteArray := r.get name Jso
 /-- A number that need not be there. -/
 def nat? (r : Json) (name : String) : Option Nat := (r.field? name).bind Json.nat?
 
+/-- Whether a field is there and true. -/
+def flag (r : Json) (name : String) : Bool := r.field? name == some (.bool true)
+
 /-- The hash functions by name: on whole bytes, and on the first bits of a message. -/
 def hashes : List (String × Hash × (ByteArray → (length : Nat) → ByteArray)) :=
   let onBits := fun (digest : Bits → ByteArray) (message : ByteArray) (length : Nat) =>

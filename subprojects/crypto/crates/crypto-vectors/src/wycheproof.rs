@@ -1,6 +1,6 @@
 //! Project Wycheproof's vectors.
 
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Case, Inputs, Suite, Verdict};
 use serde_json::{Value, json};
 
@@ -19,15 +19,20 @@ struct File {
 }
 
 /// Who reads the files whose names begin so. The first line that fits counts, here and below, before `NOT_YET` and `LEFT_OUT`.
-const READ: &[(&str, Reader)] = &[("hmac_sha", mac), ("hkdf_sha", hkdf), ("pbkdf2_hmacsha", pbkdf2)];
+const READ: &[(&str, Reader)] = &[
+    ("hmac_sha", mac),
+    ("hkdf_sha", hkdf),
+    ("pbkdf2_hmacsha", pbkdf2),
+    ("aes_cbc_pkcs5", aes_cbc),
+    ("aes_gcm_test", aes_gcm),
+    ("aes_gmac", aes_gmac),
+    ("aes_wrap", aes_wrap),
+    ("chacha20_counter", chacha20),
+    ("chacha20_poly1305", chacha20_poly1305),
+];
 
 /// The files whose algorithms spec 063 has, and the library not yet.
 const NOT_YET: &[(&str, &str)] = &[
-    ("aes_cbc_pkcs5", "AES is not there yet"),
-    ("aes_gcm_test", "AES is not there yet"),
-    ("aes_gmac", "AES is not there yet"),
-    ("aes_wrap", "AES is not there yet"),
-    ("chacha20_", "ChaCha20 is not there yet"),
     ("ec_prime_order_curves", "the curves are not there yet"),
     ("ecdh_secp256r1", "the curves are not there yet"),
     ("ecdh_secp384r1", "the curves are not there yet"),
@@ -182,6 +187,10 @@ fn is_valid(test: &Value) -> Result<bool> {
     }
 }
 
+fn has_flag(test: &Value, flag: &str) -> bool {
+    test["flags"].as_array().is_some_and(|flags| flags.iter().any(|f| f == flag))
+}
+
 /// What a test says of its answer: that it is `right`, or that there is none.
 fn right_or_error(test: &Value, right: Value) -> Result<Value> {
     Ok(if is_valid(test)? { right } else { no_result() })
@@ -207,4 +216,83 @@ fn pbkdf2(file: &File, _: &Value, test: &Value) -> Result<Asked> {
     let request = json!({ "op": "pbkdf2", "hash": file.hash, "password": test["password"], "salt": test["salt"],
                           "iterations": test["iterationCount"], "size": test["dkLen"] });
     Ok(vec![("", request, right_or_error(test, json!({ "key": test["dk"] }))?)])
+}
+
+/// Decryption, and encryption where the ciphertext is right.
+fn aes_cbc(_: &File, _: &Value, test: &Value) -> Result<Asked> {
+    let request = |text: &Value, decrypt: bool| json!({ "op": "aes-cbc", "key": test["key"], "iv": test["iv"], "text": text, "decrypt": decrypt, "padded": true });
+    let mut cases =
+        vec![("decrypt", request(&test["ct"], true), right_or_error(test, json!({ "text": test["msg"] }))?)];
+    if is_valid(test)? {
+        cases.push(("encrypt", request(&test["msg"], false), json!({ "text": test["ct"] })));
+    }
+    Ok(cases)
+}
+
+/// Authenticated encryption, both ways. Encryption of an invalid test gives another tag, or is refused.
+fn aead(op: &str, group: &Value, test: &Value, text: &str) -> Result<Asked> {
+    let size = bits(group, "tagSize")? / 8;
+    let empty = json!("");
+    let (message, ciphertext) = if text.is_empty() { (&empty, &empty) } else { (&test[text], &test["ct"]) };
+    let aad = if text.is_empty() { &test["msg"] } else { &test["aad"] };
+    let request = |text: &Value, decrypt: bool| {
+        json!({ "op": op, "key": test["key"], "iv": test["iv"], "aad": aad, "text": text, "tag": test["tag"],
+                "tag size": size, "decrypt": decrypt })
+    };
+    let mut cases =
+        vec![("decrypt", request(ciphertext, true), right_or_error(test, json!({ "text": message }))?)];
+    if is_valid(test)? {
+        let expected = json!({ "text": ciphertext, "tag": test["tag"] });
+        cases.push(("encrypt", request(message, false), expected));
+    } else if has_flag(test, "ZeroLengthIv") || has_flag(test, "InvalidNonceSize") {
+        cases.push(("encrypt", request(message, false), no_result()));
+    }
+    Ok(cases)
+}
+
+fn aes_gcm(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    aead("aes-gcm", group, test, "msg")
+}
+
+/// GMAC is GCM without a plaintext: the message is the additional data (SP 800-38D, 5.2).
+fn aes_gmac(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    aead("aes-gcm", group, test, "")
+}
+
+fn chacha20_poly1305(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    aead("chacha20-poly1305", group, test, "msg")
+}
+
+fn aes_wrap(_: &File, _: &Value, test: &Value) -> Result<Asked> {
+    let request = |text: &Value, decrypt: bool| json!({ "op": "aes-kw", "key": test["key"], "text": text, "decrypt": decrypt });
+    let error = no_result();
+    if test["result"] == "acceptable" {
+        // "The only restriction the key wrap algorithm places on n is that n be at least two" (RFC 3394, 2).
+        ensure!(has_flag(test, "ShortKey"), "why is it acceptable?");
+        return Ok(vec![
+            ("decrypt", request(&test["ct"], true), error.clone()),
+            ("encrypt", request(&test["msg"], false), error),
+        ]);
+    }
+    let mut cases =
+        vec![("decrypt", request(&test["ct"], true), right_or_error(test, json!({ "text": test["msg"] }))?)];
+    if is_valid(test)? {
+        cases.push(("encrypt", request(&test["msg"], false), json!({ "text": test["ct"] })));
+    } else if has_flag(test, "WrongDataSize") || has_flag(test, "EmptyKey") {
+        cases.push(("encrypt", request(&test["msg"], false), error));
+    }
+    Ok(cases)
+}
+
+/// ChaCha20 by itself, from any block counter. The counters of XChaCha20 have 64 bits.
+fn chacha20(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let counter = test["initialCounter"].as_str().context("no counter")?;
+    let bytes = (0..counter.len()).step_by(2).map(|i| u8::from_str_radix(&counter[i..i + 2], 16));
+    let bytes = bytes.collect::<Result<Vec<u8>, _>>()?;
+    let counter = bytes.iter().rev().fold(0u64, |n, byte| n << 8 | u64::from(*byte));
+    let algorithm = group["algorithm"].as_str().context("no algorithm")?;
+    let op = if algorithm == "XChaCha20" { "xchacha20" } else { "chacha20" };
+    let request =
+        json!({ "op": op, "key": test["key"], "iv": test["iv"], "counter": counter, "text": test["msg"] });
+    Ok(vec![("", request, right_or_error(test, json!({ "text": test["ct"] }))?)])
 }

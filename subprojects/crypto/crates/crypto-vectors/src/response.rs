@@ -36,6 +36,10 @@ impl Group {
         let value = values.filter(|(n, _)| n.trim() == name).map(|(_, value)| value.trim()).next_back();
         value.with_context(|| format!("no section `{name}` in {:?}", self.sections))
     }
+
+    pub fn is_under(&self, section: &str) -> bool {
+        self.sections.iter().any(|s| s == section)
+    }
 }
 
 /// The groups of a file.
