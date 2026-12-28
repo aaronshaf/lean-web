@@ -134,6 +134,8 @@ Their milestones (M14, M16–M18) start now, as FR1 allows when this spec record
 - **FR8 — Progress is numbers.** *(review)* Lanes MUST report progress as numbers the tools print: suite counts by status (spec 004 FR14), requirements with resolving entries (spec 003 FR6), theorems checked and assumptions left (spec 005 FR4), benchmark rows (spec 004 FR12). Status reports without them are not progress.
 - **FR9 — Blocked means said.** *(review)* A lane that waits on another MUST name the requirement it waits for in its `plan.md` and tell the coordinator; it MUST NOT build a local substitute (spec 002 FR5).
 - **FR10 — The coordinator lands.** *(review)* Agents MUST NOT push to the public repository. A lane hands a finished branch to the coordinator, who runs the landing check and the public check on it, makes sure another agent has read it, and lands it on `main`.
+- **FR11 — Readers and backups.** Every lane MUST have a reader and a backup reader, listed here; a hand-off goes to the backup when the reader has not started within 30 minutes, and the coordinator is told. Readers: machine by parser (backup notation); parser by machine (backup tooling); notation by parser (backup check); check by notation (backup machine); tooling by parser (backup machine); compression-unicode by fonts (backup raster-images); fonts by raster-images (backup compression-unicode); raster-images by fonts (backup compression-unicode); crypto by wasm (backup compression-unicode); wasm by crypto (backup parser). The coordinator's own spec commits are read by the lane that knows their subject best, and lanes' spec-only commits by the coordinator. A reader who asked for changes MUST confirm the corrected text before it lands with their name (spec 002 FR11, FR17).
+- **FR12 — Every spec audited by its owner.** *(review)* Each spec MUST be made exhaustive against the texts it models (vjeux, Dec 28 2026, 13:08) by its owning lane, or by the coordinator for specs whose lane has not started, in a spec-only commit read as FR11 says.
 
 ## Verification plan
 
@@ -149,6 +151,8 @@ Their milestones (M14, M16–M18) start now, as FR1 allows when this spec record
 | FR8 | `review` | review |
 | FR9 | `review` | review |
 | FR10 | `review: every commit on main was landed by the coordinator` | review |
+| FR11 | `what_lands_was_read` (with `Read-by:`, spec 002 FR11); `review: hand-offs moved to the backup after 30 minutes, corrected texts confirmed` | unit, review |
+| FR12 | `review: each spec's audit commit, read` | review |
 
 ## Decision log
 
@@ -167,3 +171,7 @@ vjeux, Dec 28 2026: "Can you have a maximum of 5 subagents for this work. This i
 ### DEC-4 — M1's web slice from the standards' text
 
 vjeux, Dec 28 2026, 12:52 Paris, after the check lane's audit found wrong answers in the hand-written web environment (the order of a click's events, the `location` setter that Web IDL's `[PutForwards]` defines, a style's `url()` load not logged, coarse tasks): "For m1, can we focus on actual full spec correctness instead of building an adhoc thing that is likely wrong and will need tons of small iterations". M1's web environment is the slice of the standards the north star in miniature runs, transcribed and generated as spec 020 FR1 and FR2 ask, instead of a model written by hand: what it covers is right by construction, and what it does not cover stops instead of guessing. The hand-written models in `lean/Web/` are deleted when the generated slice replaces them (no two paths, spec 002), and the skeleton theorem is proved again on the slice. The notation lane writes the readers of the WHATWG sources; the check lane binds the generated code to the host. Coordinator's decision on the split, Dec 28 2026.
+
+### DEC-5 — Readers, backups and audits, enforced
+
+vjeux, Dec 28 2026, 15:17 Paris: "Okay, please enforce that all the subagents are doing an exhaustive job. In their nature they are likely trying to cheat." Then, 15:24, asking whether any process was suboptimal: hand-offs waited on readers, so each lane got a backup (FR11), and a reader now confirms the corrected text before it lands under their name; every spec is audited by its owner (FR12). Coordinator's decision, Dec 28 2026.
