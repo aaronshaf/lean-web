@@ -32,7 +32,7 @@ From a TypeScript project to the semantics' input (spec 001 FR8): JavaScript for
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO front_cli_smoke` | integration |
+| FR1 | `front_cli_smoke` | integration |
 | FR2 | `TODO xtask conformance ts-emit --parse` (accept/refuse parity on TypeScript's test cases) | conformance |
 | FR3 | `TODO xtask conformance ts-emit` | conformance |
 | FR4 | `TODO resolution_fixtures_node`, `TODO resolution_fixtures_web` | differential |
@@ -40,7 +40,7 @@ From a TypeScript project to the semantics' input (spec 001 FR8): JavaScript for
 | FR6 | `TODO theorem Parse.check_sound` (spec 015) | proof |
 | FR7 | `TODO harness_extraction_cases` | unit |
 | FR8 | `TODO source_map_roundtrip` | unit |
-| FR9 | `TODO front_end_input_roundtrip` | integration |
+| FR9 | `front_end_input_roundtrip`, `changed_files_are_refused`; `TODO` the same directory read by `Run.Input.load` | integration |
 | FR10 | `TODO xtask conformance ts-emit` | conformance |
 | FR11 | `TODO bundler_vite_matches_vite` (fixtures built by Vite and by the plugin; graphs, asset values and constants compared); `review: no bundler-specific code outside crates/front/src/bundler/` | differential, review |
 
