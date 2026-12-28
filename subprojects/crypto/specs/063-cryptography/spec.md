@@ -80,7 +80,8 @@ Whether an implementation runs in constant time is observable only by timing, an
   - **Web Push's** message encryption (RFC 8291 with RFC 8188).
   - **Signatures over HTTP messages** with Ed25519 (RFC 9421), which signature-based integrity checks.
   - **WebAuthn's pseudorandom function**: the salts and the results of its `prf` extension (Web Authentication Level 3, 10.1.4), with HMAC and SHA-256.
-  - **Encrypted media's schemes** `cenc`, AES in counter mode, and `cbcs`, AES in CBC mode on one block of ten (ISO/IEC 23001-7, as the Encrypted Media Extensions name them), for Clear Key.
+  - **Encrypted media's schemes** `cenc`, AES in counter mode, and `cbcs`, AES in CBC mode on one block of ten (ISO/IEC 23001-7, as the Encrypted Media Extensions name them), and **WebM's own**, AES in counter mode from a vector of 64 bits in each frame, after a byte that says whether the frame is encrypted and whether only parts of it are (WebM Encryption, 4), for Clear Key (spec 027 FR6).
+  - **SFrame** (RFC 9605), for the encoded transforms of WebRTC (spec 027 FR10): its five cipher suites, three of them AES in counter mode with a truncated HMAC, the derivation of keys, salts and nonces (4.4.2, 4.4.3), and the header with its counter (4.3).
   - **UUIDs** of version 4 from 16 random bytes (RFC 9562, 5.4), for `crypto.randomUUID`.
 - **FR14 — Randomness is an argument.** A function MUST NOT draw a random value: nonces, salts, seeds, the padding of encryption and the numbers that keys come from MUST be arguments, which the environment draws as `random` choices (spec 014 FR3). For each operation that takes one, the library MUST also say whether a given result is one that some value of the argument gives: for ECDSA by the only nonce that the result can have, for PSS by the salt that verification finds, for OAEP, PKCS #1 v1.5 and key encapsulation with the private key, for a generated key by FR3's pairs. What the standards leave to the implementation, such as how the primes of an RSA key are found, MUST NOT be guessed (spec 001 FR13).
 - **FR15 — Errors and limits.** A function MUST give no result exactly where its standard has none, and its documentation MUST list when, with the clause. These are the cases; what an API makes of them is the API's:
@@ -187,7 +188,7 @@ Whether an implementation runs in constant time is observable only by timing, an
 | FR10 | `TODO suite crypto/x509`; `TODO certificate_extensions_cases` (each extension of the list) | conformance, unit |
 | FR11 | `TODO suite crypto/x509` (`limbo/bettertls`); `TODO theorem Crypto.Path.find_complete` | conformance, proof |
 | FR12 | `TODO server_names_cases` (RFC 9525); `TODO suite crypto/x509` (`limbo` with revocation lists, `pkits`); `TODO timestamps_cases` | unit, conformance |
-| FR13 | `TODO suite crypto/examples` (RFC 9180, RFC 8291, RFC 3711, RFC 9001, RFC 9421); `TODO suite crypto/wycheproof` (`hpke`); `TODO suite crypto/acvp` (`TLS`, `srtp`) | conformance |
+| FR13 | `TODO suite crypto/examples` (RFC 9180, RFC 8291, RFC 3711, RFC 9001, RFC 9421, RFC 9605); `TODO suite crypto/wycheproof` (`hpke`); `TODO suite crypto/acvp` (`TLS`, `srtp`) | conformance |
 | FR14 | `TODO possible_results_are_recognized` (each operation, with results of its own and changed ones); `review: no function of the library draws a value` | unit, review |
 | FR15 | `hkdf_limit`; `pbkdf2_limits`; `TODO each_limit_has_its_case` (a case just inside and one just outside of each row); `TODO suite crypto/wycheproof` (`invalid`) | unit, conformance |
 | FR16 | `TODO xtask differential chromium --crypto`; `TODO xtask differential firefox --crypto`; `TODO xtask differential webkit --crypto` | differential |
