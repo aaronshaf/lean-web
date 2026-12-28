@@ -14,9 +14,10 @@ use conformance::{Limits, Program, Worker};
 use serde_json::{Map, Value};
 
 use crate::case::{Case, Decoded, Format, Hex, ask, crc32};
-use crate::deflate;
+use crate::encoders::{BROTLI_FLUSHES, ZLIB_FLUSHES};
 use crate::node::{self, Node};
 use crate::random::{Random, damage, text};
+use crate::{brotli, deflate};
 
 /// The most differences that a search looks for.
 const FINDS: usize = 20;
@@ -80,7 +81,12 @@ fn run(options: &Options) -> Result<bool> {
     let node = node::program(options.inputs.get("node").context("no --input node=<directory>")?)?;
     let versions = Node::new(node.clone(), LIMITS).versions()?;
     let version = |name: &str| versions.get(name).map_or("unknown", String::as_str);
-    println!("comparing with Node {}: zlib {}", version("node"), version("zlib"));
+    println!(
+        "comparing with Node {}: zlib {}, Brotli {}",
+        version("node"),
+        version("zlib"),
+        version("brotli")
+    );
     let runner = Program { path: options.runner.clone(), args: Vec::new() };
     if !options.cases.is_empty() {
         let mut sides = Sides::new(&runner, &node);
@@ -195,19 +201,33 @@ impl Sides {
 
     /// A stream that nobody wrote.
     fn next(&mut self, random: &mut Random) -> Result<Case> {
-        let format = *random.pick(&[Format::Deflate, Format::Zlib, Format::Gzip]);
+        let formats = [
+            Format::Deflate,
+            Format::Zlib,
+            Format::Gzip,
+            Format::Brotli,
+            Format::Brotli,
+            Format::BrotliLarge,
+        ];
+        let format = *random.pick(&formats);
+        let is_brotli = matches!(format, Format::Brotli | Format::BrotliLarge);
         let dictionary = (format != Format::Gzip && random.percent(15)).then(|| Hex(text(random)));
         let mut stream = if format == Format::Deflate && random.percent(70) {
             deflate::stream(random)
+        } else if is_brotli && random.percent(5) {
+            // A word of the static dictionary; one transformation in ten is none.
+            let length = random.within(4, 24);
+            let index = random.below(1 << brotli::WORD_BITS[length]);
+            brotli::words(length, random.below(brotli::TRANSFORMS + 12), std::iter::once(index))
+        } else if is_brotli && random.percent(70) {
+            let known = dictionary.as_ref().map_or(&[][..], |Hex(known)| known);
+            brotli::stream(random, format == Format::BrotliLarge, known)
         } else {
-            let mut options = Map::new();
-            let mut set = |name: &str, value: usize| options.insert(name.to_string(), Value::from(value));
-            set("level", random.below(10));
-            set("strategy", random.below(5));
-            set("memLevel", random.within(1, 9));
-            set("windowBits", random.within(9, 15));
+            let options = if is_brotli { brotli_options(random, format) } else { zlib_options(random) };
             let text = text(random);
-            self.theirs.encode(format, options, dictionary.as_ref(), text)?
+            let flushes: &[&str] = if is_brotli { &BROTLI_FLUSHES } else { &ZLIB_FLUSHES };
+            let flush = random.percent(20).then(|| *random.pick(flushes));
+            self.theirs.encode(format, options, flush, dictionary.as_ref(), text)?
         };
         if format == Format::Gzip && random.percent(50) {
             stream = with_fields(random, &stream);
@@ -225,7 +245,7 @@ impl Sides {
     }
 
     fn compare(&mut self, case: &Case) -> Result<Compared> {
-        let (ours, theirs) = (ask(&mut self.ours, case, "zlib")?, self.theirs.decode(case)?);
+        let (ours, theirs) = (ask(&mut self.ours, case, "reference")?, self.theirs.decode(case)?);
         let output = |decoded: &Decoded| (decoded.size, decoded.crc32);
         // Node takes what follows a member for the next one: it is asked about this one.
         if case.format == Format::Gzip && ours.ended == "done" && ours.used < case.data.0.len() {
@@ -271,6 +291,33 @@ impl Sides {
         }
         Ok(case)
     }
+}
+
+/// Settings for zlib's encoder.
+fn zlib_options(random: &mut Random) -> Map<String, Value> {
+    let options = [
+        ("level", random.below(10)),
+        ("strategy", random.below(5)),
+        ("memLevel", random.within(1, 9)),
+        ("windowBits", random.within(9, 15)),
+    ];
+    options.into_iter().map(|(name, value)| (name.to_string(), Value::from(value))).collect()
+}
+
+/// Settings for Brotli's, by the names of Node's constants.
+fn brotli_options(random: &mut Random, format: Format) -> Map<String, Value> {
+    let is_large = format == Format::BrotliLarge;
+    let postfix = random.below(4);
+    let options = [
+        ("BROTLI_PARAM_QUALITY", random.below(12)),
+        ("BROTLI_PARAM_MODE", random.below(3)),
+        ("BROTLI_PARAM_LGWIN", random.within(10, if is_large { 30 } else { 24 })),
+        ("BROTLI_PARAM_LARGE_WINDOW", usize::from(is_large)),
+        ("BROTLI_PARAM_NPOSTFIX", postfix),
+        ("BROTLI_PARAM_NDIRECT", random.below(16) << postfix),
+        ("BROTLI_PARAM_DISABLE_LITERAL_CONTEXT_MODELING", random.below(2)),
+    ];
+    options.into_iter().map(|(name, value)| (name.to_string(), Value::from(value))).collect()
 }
 
 /// The case with only the first `size` bytes.

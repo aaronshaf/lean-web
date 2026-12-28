@@ -1,0 +1,35 @@
+# compression/words with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance compression/words --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run length-04
+run length-05
+run length-06
+run length-07
+run length-08
+run length-09
+run length-10
+run length-11
+run length-12
+run length-13
+run length-14
+run length-15
+run length-16
+run length-17
+run length-18
+run length-19
+run length-20
+run length-21
+run length-22
+run length-23
+run length-24

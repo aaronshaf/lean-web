@@ -1,87 +1,8 @@
 //! DEFLATE streams that no encoder writes: blocks of every kind with random codes, most of them valid. The elements
 //! follow RFC 1951, and now and then one breaks a rule of it.
 
+use crate::bits::{Bits, Code, lengths};
 use crate::random::Random;
-
-/// Bits, packed as RFC 1951 §3.1.1 says.
-#[derive(Default)]
-pub struct Bits {
-    bytes: Vec<u8>,
-    count: usize,
-}
-
-impl Bits {
-    pub fn bit(&mut self, bit: bool) {
-        if self.count.is_multiple_of(8) {
-            self.bytes.push(0);
-        }
-        if let Some(last) = self.bytes.last_mut() {
-            *last |= u8::from(bit) << (self.count % 8);
-        }
-        self.count += 1;
-    }
-
-    /// A number in `size` bits, the least-significant one first.
-    pub fn number(&mut self, value: usize, size: usize) {
-        (0..size).for_each(|i| self.bit(value >> i & 1 == 1));
-    }
-
-    /// A code in `size` bits, the most-significant one first.
-    pub fn code(&mut self, code: usize, size: usize) {
-        (0..size).rev().for_each(|i| self.bit(code >> i & 1 == 1));
-    }
-
-    pub fn into_bytes(self) -> Vec<u8> {
-        self.bytes
-    }
-}
-
-/// A prefix code: the length and the code of each symbol, from the lengths (§3.2.2).
-struct Code(Vec<(usize, usize)>);
-
-impl Code {
-    fn new(lengths: &[usize]) -> Code {
-        let mut first = [0; 17];
-        for length in 1..17 {
-            let count = lengths.iter().filter(|l| **l == length - 1 && length > 1).count();
-            first[length] = (first[length - 1] + count) << 1;
-        }
-        let assign = |length: &usize| {
-            let code = first[*length];
-            first[*length] += usize::from(*length > 0);
-            (*length, code)
-        };
-        Code(lengths.iter().map(assign).collect())
-    }
-
-    fn write(&self, bits: &mut Bits, symbol: usize) {
-        let (length, code) = self.0[symbol];
-        bits.code(code, length);
-    }
-
-    /// The symbols that have a code.
-    fn symbols(&self) -> Vec<usize> {
-        (0..self.0.len()).filter(|s| self.0[*s].0 > 0).collect()
-    }
-}
-
-/// Lengths of a complete code for `used` of `count` symbols, none longer than `longest`.
-fn lengths(random: &mut Random, count: usize, used: usize, longest: usize) -> Vec<usize> {
-    let mut leaves = vec![1; used.min(2)];
-    while leaves.len() < used {
-        let i = random.below(leaves.len());
-        if leaves[i] < longest {
-            leaves[i] += 1;
-            leaves.push(leaves[i]);
-        }
-    }
-    let mut free: Vec<usize> = (0..count).collect();
-    let mut lengths = vec![0; count];
-    for leaf in leaves {
-        lengths[free.swap_remove(random.below(free.len()))] = leaf;
-    }
-    lengths
-}
 
 /// "code lengths for the code length alphabet given just above, in the order" (§3.2.7).
 const ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
@@ -116,7 +37,7 @@ pub fn stream(random: &mut Random) -> Vec<u8> {
 
 fn stored(random: &mut Random, bits: &mut Bits, size: &mut usize) {
     bits.number(0, 2);
-    while !bits.count.is_multiple_of(8) {
+    while !bits.is_aligned() {
         bits.bit(random.percent(50));
     }
     let length = *random.pick(&[0, 1, 2, 5, 20]);
@@ -235,32 +156,7 @@ fn elements(random: &mut Random, bits: &mut Bits, size: &mut usize, literals: &[
             }
         }
     }
-    if literal_code.0[256].0 > 0 {
+    if literal_code.has(256) {
         literal_code.write(bits, 256);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// spec 062 FR5: the example of RFC 1951 §3.2.2, for the alphabet ABCDEFGH.
-    #[test]
-    fn codes_are_those_of_the_standard() {
-        let code = Code::new(&[3, 3, 3, 3, 3, 2, 4, 4]);
-        let codes: Vec<usize> = code.0.iter().map(|(_, code)| *code).collect();
-        assert_eq!(codes, [0b010, 0b011, 0b100, 0b101, 0b110, 0b00, 0b1110, 0b1111]);
-    }
-
-    /// spec 062 FR5: codes are complete, so that a stream is wrong only where it is made so.
-    #[test]
-    fn random_codes_are_complete() {
-        let mut random = Random(7);
-        for used in 2..40 {
-            let lengths = lengths(&mut random, 286, used, 15);
-            let space: usize =
-                lengths.iter().filter(|length| **length > 0).map(|length| 1 << (15 - length)).sum();
-            assert_eq!((space, lengths.iter().filter(|length| **length > 0).count()), (1 << 15, used));
-        }
     }
 }

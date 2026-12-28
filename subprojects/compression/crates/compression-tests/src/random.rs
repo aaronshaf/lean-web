@@ -21,6 +21,12 @@ impl Random {
         first + self.below(last - first + 1)
     }
 
+    /// A number of up to `bits` bits, but never of more than `most`, and mostly of fewer.
+    pub fn small(&mut self, bits: usize, most: usize) -> usize {
+        let size = self.within(0, most).min(bits);
+        self.below(1 << size)
+    }
+
     /// True so many times out of a hundred.
     pub fn percent(&mut self, times: usize) -> bool {
         self.below(100) < times
@@ -35,11 +41,12 @@ impl Random {
     }
 }
 
-/// A text of one of the kinds that compressors tell apart: noise, few letters, repetitions, one byte, words.
+/// A text of one of the kinds that compressors tell apart: noise, few letters, repetitions, one byte, words, and the markup
+/// that Brotli has words for.
 pub fn text(random: &mut Random) -> Vec<u8> {
     let size = *random.pick(&[0, 1, 2, 3, 5, 10, 30, 100, 300, 1_000, 3_000]);
     let mut text = Vec::with_capacity(size);
-    match random.below(5) {
+    match random.below(6) {
         0 => text.extend((0..size).map(|_| random.byte())),
         1 => {
             let letters = random.within(2, 7);
@@ -58,6 +65,33 @@ pub fn text(random: &mut Random) -> Vec<u8> {
             }
         }
         3 => text = vec![random.byte(); size],
+        4 => {
+            const MARKUP: [&str; 16] = [
+                "<div class=\"",
+                "</div>\n",
+                "<a href=\"http://",
+                "function",
+                "return ",
+                "Content",
+                "<p>",
+                "</p>\n",
+                " style=\"",
+                "document",
+                "international",
+                "Information",
+                ".com/",
+                "width",
+                " the ",
+                "\">",
+            ];
+            while text.len() < size {
+                text.extend(random.pick(&MARKUP).bytes());
+                if random.percent(20) {
+                    text.push(random.byte());
+                }
+            }
+            text.truncate(size);
+        }
         _ => {
             const WORDS: [&str; 10] =
                 ["the ", "of ", "and ", "a ", "to ", "in ", "is ", "you ", "that ", "it "];

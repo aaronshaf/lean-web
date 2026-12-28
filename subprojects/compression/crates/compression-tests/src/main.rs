@@ -5,6 +5,8 @@
 //! `compression-tests compare <comparison> …` a comparison, as `cargo xtask differential compression/<comparison>`
 //! does.
 
+mod bits;
+mod brotli;
 mod case;
 mod compare;
 mod deflate;
@@ -12,6 +14,7 @@ mod encoders;
 mod node;
 mod random;
 mod vectors;
+mod words;
 
 use std::process::ExitCode;
 
@@ -20,5 +23,7 @@ fn main() -> ExitCode {
     if arguments.next_if(|first| first == "compare").is_some() {
         return compare::main(arguments);
     }
-    conformance::main(&[&vectors::Vectors, &encoders::Encoders])
+    let made = encoders::Encoders { name: "encoders", texts: encoders::made };
+    let published = encoders::Encoders { name: "corpora", texts: encoders::published };
+    conformance::main(&[&vectors::Vectors, &made, &published, &words::Words])
 }

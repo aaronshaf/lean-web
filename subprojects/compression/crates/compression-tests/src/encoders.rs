@@ -1,9 +1,13 @@
 //! The streams that the encoders of a reference write, at every level and with every other setting (spec 062 FR5): each
-//! has to decode to what went in.
+//! has to decode to what went in. The texts are some that make an encoder do each thing that it does, and the ones that
+//! Brotli's own tests have (FR15).
 
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use anyhow::Result;
+use anyhow::{Context as _, Result, anyhow};
 use conformance::{Case, Inputs, Limits, Suite, Verdict};
 use serde_json::{Map, Value, json};
 
@@ -11,32 +15,54 @@ use crate::case::{Format, Hex, crc32};
 use crate::node::{self, Node};
 use crate::random::Random;
 
-pub struct Encoders;
+/// A suite: its name, and where its texts come from.
+pub struct Encoders {
+    pub name: &'static str,
+    pub texts: fn(&Inputs) -> Result<Vec<Text>>,
+}
+
+pub struct Text {
+    name: String,
+    bytes: Arc<Vec<u8>>,
+}
+
+/// From this size on a text has only every level, and every large window: the other settings would take minutes.
+const LARGE: usize = 1_000_000;
+
+/// How an encoder can be told to give out what it has, by the names of Node's constants.
+pub const ZLIB_FLUSHES: [&str; 4] = ["Z_PARTIAL_FLUSH", "Z_SYNC_FLUSH", "Z_FULL_FLUSH", "Z_BLOCK"];
+pub const BROTLI_FLUSHES: [&str; 2] = ["BROTLI_OPERATION_FLUSH", "BROTLI_OPERATION_EMIT_METADATA"];
 
 impl Suite for Encoders {
     fn name(&self) -> &str {
-        "encoders"
+        self.name
     }
 
     fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
-        let limits = Limits { steps: 0, time: Duration::from_secs(60), memory: 2_048 };
-        let mut node = Node::new(node::program(inputs.directory("node")?)?, limits);
-        let mut cases = Vec::new();
-        for (name, text) in texts() {
-            for (format, folder) in
-                [(Format::Deflate, "deflate"), (Format::Zlib, "zlib"), (Format::Gzip, "gzip")]
-            {
-                for (setting, options) in settings() {
-                    let stream = node.encode(format, options, None, text.clone())?;
-                    cases.push(Case {
-                        id: format!("{folder}/{name}/{setting}"),
-                        request: json!({ "format": format, "data": Hex(stream) }),
-                        expected: json!({ "size": text.len(), "crc32": crc32(&text) }),
+        let mut jobs = Vec::new();
+        for text in (self.texts)(inputs)? {
+            for (format, folder) in FORMATS {
+                for setting in settings(format) {
+                    if text.bytes.len() >= LARGE && !setting.is_for_large {
+                        continue;
+                    }
+                    // A dictionary is something that the text has too.
+                    let from = text.bytes.len() / 3;
+                    let known = setting
+                        .has_dictionary
+                        .then(|| Hex(text.bytes[from..(from + 5_000).min(2 * from)].to_vec()));
+                    jobs.push(Job {
+                        id: format!("{folder}/{}/{}", text.name, setting.name),
+                        format,
+                        text: Arc::clone(&text.bytes),
+                        options: setting.options,
+                        flush: setting.flush,
+                        dictionary: known,
                     });
                 }
             }
         }
-        Ok(cases)
+        encode(&jobs, inputs.directory("node")?)
     }
 
     fn judge(&self, case: &Case, answer: &Value) -> Verdict {
@@ -55,9 +81,53 @@ impl Suite for Encoders {
     }
 }
 
+struct Job {
+    id: String,
+    format: Format,
+    text: Arc<Vec<u8>>,
+    options: Map<String, Value>,
+    flush: Option<&'static str>,
+    dictionary: Option<Hex>,
+}
+
+/// What Node's encoders write, with a program for each processor.
+fn encode(jobs: &[Job], node: &Path) -> Result<Vec<Case>> {
+    let limits = Limits { steps: 0, time: Duration::from_secs(300), memory: 4_096 };
+    let program = node::program(node)?;
+    let next = AtomicUsize::new(0);
+    let work = || -> Result<Vec<(usize, Case)>> {
+        let mut node = Node::new(program.clone(), limits);
+        let mut cases = Vec::new();
+        while let i = next.fetch_add(1, Ordering::Relaxed)
+            && let Some(job) = jobs.get(i)
+        {
+            let text = job.text.to_vec();
+            let (options, dictionary) = (job.options.clone(), job.dictionary.as_ref());
+            let stream = node.encode(job.format, options, job.flush, dictionary, text);
+            let stream = stream.with_context(|| job.id.clone())?;
+            let mut request = json!({ "format": job.format, "data": Hex(stream) });
+            if let Some(dictionary) = &job.dictionary {
+                request["dictionary"] = json!(dictionary);
+            }
+            let expected = json!({ "size": job.text.len(), "crc32": crc32(&job.text) });
+            cases.push((i, Case { id: job.id.clone(), request, expected }));
+        }
+        Ok(cases)
+    };
+    let threads = std::thread::available_parallelism().map_or(1, usize::from).min(16);
+    let mut cases = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads).map(|_| scope.spawn(work)).collect();
+        let found = workers.into_iter().map(|worker| worker.join().map_err(|_| anyhow!("a thread ended"))?);
+        found.collect::<Result<Vec<_>>>()
+    })?
+    .concat();
+    cases.sort_by_key(|(i, _)| *i);
+    Ok(cases.into_iter().map(|(_, case)| case).collect())
+}
+
 /// Texts that make an encoder do each thing that it does: nothing at all, what a stored block just holds and just
 /// does not, what fits no window, what cannot be made smaller, and what is one long repetition.
-fn texts() -> Vec<(&'static str, Vec<u8>)> {
+pub fn made(_: &Inputs) -> Result<Vec<Text>> {
     let mut random = Random(62);
     let mut letters =
         |size: usize| -> Vec<u8> { (0..size).map(|_| *random.pick(b"aaaaaaaabbbbccde     \n")).collect() };
@@ -68,7 +138,7 @@ fn texts() -> Vec<(&'static str, Vec<u8>)> {
         let word = random.next() % 700;
         words.extend(format!("w{word} ").bytes());
     }
-    vec![
+    let texts = [
         ("nothing", Vec::new()),
         ("one-byte", b"a".to_vec()),
         ("letters-65535", block),
@@ -76,26 +146,151 @@ fn texts() -> Vec<(&'static str, Vec<u8>)> {
         ("noise-70000", (0..70_000).map(|_| random.byte()).collect()),
         ("words-100000", words),
         ("zeros-300000", vec![0; 300_000]),
-    ]
+    ];
+    Ok(texts
+        .into_iter()
+        .map(|(name, bytes)| Text { name: name.to_string(), bytes: Arc::new(bytes) })
+        .collect())
 }
 
-/// Every level; every strategy with a level of each of zlib's three algorithms; every window and amount of memory.
-fn settings() -> Vec<(String, Map<String, Value>)> {
-    let options = |options: &[(&str, usize)]| -> Map<String, Value> {
-        options.iter().map(|(name, value)| ((*name).to_string(), Value::from(*value))).collect()
+/// The texts and other files that Brotli's tests encode.
+pub fn published(inputs: &Inputs) -> Result<Vec<Text>> {
+    let directory = inputs.directory("brotli")?.join("tests/testdata");
+    let mut texts = Vec::new();
+    for entry in std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))? {
+        let path = entry?.path();
+        let name = path.file_name().and_then(|name| name.to_str()).context("a name")?.to_string();
+        if !name.contains(".compressed") {
+            texts.push(Text { name, bytes: Arc::new(std::fs::read(&path)?) });
+        }
+    }
+    texts.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(texts)
+}
+
+const FORMATS: [(Format, &str); 5] = [
+    (Format::Deflate, "deflate"),
+    (Format::Zlib, "zlib"),
+    (Format::Gzip, "gzip"),
+    (Format::Brotli, "brotli"),
+    (Format::BrotliLarge, "brotli-large"),
+];
+
+struct Setting {
+    name: String,
+    options: Map<String, Value>,
+    has_dictionary: bool,
+    flush: Option<&'static str>,
+    /// Whether texts of a megabyte and more have it.
+    is_for_large: bool,
+}
+
+impl Setting {
+    fn of(name: impl Into<String>, options: &[(&str, usize)]) -> Setting {
+        let options =
+            options.iter().map(|(name, value)| ((*name).to_string(), Value::from(*value))).collect();
+        Setting { name: name.into(), options, has_dictionary: false, flush: None, is_for_large: false }
+    }
+
+    fn for_large(self) -> Setting {
+        Setting { is_for_large: true, ..self }
+    }
+
+    /// One for each kind of flush.
+    fn flushed(kinds: &'static [&'static str], options: &[(&str, usize)]) -> Vec<Setting> {
+        let of = |kind: &&'static str| {
+            let name = kind.trim_start_matches("BROTLI_OPERATION_").trim_start_matches("Z_");
+            let name = name.to_lowercase().replace('_', "-");
+            Setting { flush: Some(kind), ..Setting::of(name, options) }
+        };
+        kinds.iter().map(of).collect()
+    }
+}
+
+fn settings(format: Format) -> Vec<Setting> {
+    let mut settings = match format {
+        Format::Deflate | Format::Zlib | Format::Gzip => zlib_settings(),
+        Format::Brotli => brotli_settings(),
+        Format::BrotliLarge => large_settings(),
     };
-    let levels = (0..10).map(|level| (format!("level-{level}"), options(&[("level", level)])));
+    if format != Format::Gzip {
+        let own: &[(&str, &str, usize)] = match format {
+            Format::Deflate | Format::Zlib => {
+                &[("dictionary", "level", 6), ("dictionary-level-1", "level", 1)]
+            }
+            _ => &[
+                ("dictionary", "BROTLI_PARAM_QUALITY", 11),
+                ("dictionary-quality-5", "BROTLI_PARAM_QUALITY", 5),
+            ],
+        };
+        for (name, option, value) in own {
+            let mut setting = Setting::of(*name, &[(option, *value)]);
+            if format == Format::BrotliLarge {
+                setting.options.insert("BROTLI_PARAM_LARGE_WINDOW".to_string(), Value::from(1));
+            }
+            settings.push(Setting { has_dictionary: true, ..setting });
+        }
+    }
+    settings
+}
+
+/// Every level; every strategy with a level of each of zlib's three algorithms; every window and amount of memory; and every
+/// kind of flush.
+fn zlib_settings() -> Vec<Setting> {
+    let levels = (0..10).map(|level| Setting::of(format!("level-{level}"), &[("level", level)]).for_large());
     let strategies = (1..5).flat_map(|strategy| {
         [1, 5, 9].map(|level| {
-            (
-                format!("level-{level}-strategy-{strategy}"),
-                options(&[("level", level), ("strategy", strategy)]),
-            )
+            let options = [("level", level), ("strategy", strategy)];
+            Setting::of(format!("level-{level}-strategy-{strategy}"), &options)
         })
     });
-    let windows = (9..15).map(|bits| (format!("window-{bits}"), options(&[("windowBits", bits)])));
-    let memory = (1..10).map(|level| (format!("memory-{level}"), options(&[("memLevel", level)])));
-    levels.chain(strategies).chain(windows).chain(memory).collect()
+    let windows = (9..15).map(|bits| Setting::of(format!("window-{bits}"), &[("windowBits", bits)]));
+    let memory = (1..10).map(|level| Setting::of(format!("memory-{level}"), &[("memLevel", level)]));
+    let flushes = Setting::flushed(&ZLIB_FLUSHES, &[("level", 6)]);
+    levels.chain(strategies).chain(windows).chain(memory).chain(flushes).collect()
+}
+
+/// Every quality; and with one of those that look for repetitions, and one that weighs what they cost, every window and
+/// block size, every kind of text, distances with every number of postfix bits, a size that is said before, and every
+/// kind of flush.
+fn brotli_settings() -> Vec<Setting> {
+    let quality = |quality: usize| ("BROTLI_PARAM_QUALITY", quality);
+    let qualities = (0..12).map(|q| Setting::of(format!("quality-{q}"), &[quality(q)]).for_large());
+    let windows = (10..25)
+        .map(|bits| Setting::of(format!("window-{bits}"), &[quality(5), ("BROTLI_PARAM_LGWIN", bits)]));
+    let blocks = (16..25)
+        .map(|bits| Setting::of(format!("block-{bits}"), &[quality(5), ("BROTLI_PARAM_LGBLOCK", bits)]));
+    let modes = [(1, 5), (2, 5), (1, 10), (2, 10)].map(|(mode, q)| {
+        Setting::of(format!("quality-{q}-mode-{mode}"), &[quality(q), ("BROTLI_PARAM_MODE", mode)])
+    });
+    let distances = (0..4).flat_map(|postfix| {
+        [(0, 5), (15, 5), (15, 10)].map(|(direct, q)| {
+            let options =
+                [quality(q), ("BROTLI_PARAM_NPOSTFIX", postfix), ("BROTLI_PARAM_NDIRECT", direct << postfix)];
+            Setting::of(format!("quality-{q}-postfix-{postfix}-direct-{}", direct << postfix), &options)
+        })
+    });
+    let plain = [("BROTLI_PARAM_DISABLE_LITERAL_CONTEXT_MODELING", 1), quality(5)];
+    let plain = [Setting::of("no-context-modeling", &plain)];
+    let hints = [(1, 5), (1 << 30, 5), (1 << 30, 9)].map(|(size, q)| {
+        Setting::of(format!("quality-{q}-size-hint-{size}"), &[quality(q), ("BROTLI_PARAM_SIZE_HINT", size)])
+    });
+    let flushes = Setting::flushed(&BROTLI_FLUSHES, &[quality(5)]);
+    let all = qualities.chain(windows).chain(blocks).chain(modes).chain(distances);
+    all.chain(plain).chain(hints).chain(flushes).collect()
+}
+
+/// Large windows (RFC 9841 §6), as far as the reference decoder takes them.
+fn large_settings() -> Vec<Setting> {
+    let of = |(bits, quality): (usize, usize)| {
+        let options = [
+            ("BROTLI_PARAM_LARGE_WINDOW", 1),
+            ("BROTLI_PARAM_LGWIN", bits),
+            ("BROTLI_PARAM_QUALITY", quality),
+        ];
+        Setting::of(format!("quality-{quality}-window-{bits}"), &options).for_large()
+    };
+    [10, 16, 24, 25, 26, 27, 28, 29, 30].into_iter().flat_map(|bits| [(bits, 1), (bits, 9)]).map(of).collect()
 }
 
 #[cfg(test)]
@@ -105,14 +300,24 @@ mod tests {
     /// spec 062 FR5, FR15: every setting is another one, and the texts are what their names say.
     #[test]
     fn settings_are_all_there_is() {
-        let settings = settings();
-        assert_eq!(settings.len(), 10 + 12 + 6 + 9);
-        for (i, (name, options)) in settings.iter().enumerate() {
-            assert!(settings[..i].iter().all(|(other, set)| other != name && set != options), "{name}");
-        }
-        for (name, text) in texts() {
+        let count = |format: Format| {
+            let settings = settings(format);
+            for (i, one) in settings.iter().enumerate() {
+                let is_new = |other: &Setting| {
+                    other.name != one.name
+                        && (&other.options, other.has_dictionary, other.flush)
+                            != (&one.options, one.has_dictionary, one.flush)
+                };
+                assert!(settings[..i].iter().all(is_new), "{}", one.name);
+            }
+            settings.len()
+        };
+        assert_eq!(FORMATS.map(|(format, _)| count(format)), [43, 43, 41, 60, 20]);
+        let of_large = |format: Format| settings(format).iter().filter(|one| one.is_for_large).count();
+        assert_eq!(FORMATS.map(|(format, _)| of_large(format)), [10, 10, 10, 12, 18]);
+        for Text { name, bytes } in made(&Inputs::default()).unwrap() {
             if let Some(size) = name.rsplit('-').next().and_then(|size| size.parse::<usize>().ok()) {
-                assert!((size..size + 5).contains(&text.len()), "{name}: {}", text.len());
+                assert!((size..size + 5).contains(&bytes.len()), "{name}: {}", bytes.len());
             }
         }
     }
@@ -129,7 +334,7 @@ mod tests {
         let passes = |field: &str, value: Value| {
             let mut answer = answer.clone();
             answer[field] = value;
-            Encoders.judge(&case, &answer) == Verdict::pass()
+            Encoders { name: "encoders", texts: made }.judge(&case, &answer) == Verdict::pass()
         };
         assert!(passes("ended", json!("done")));
         assert!(!passes("ended", json!("needsInput")) && !passes("used", json!(3)));

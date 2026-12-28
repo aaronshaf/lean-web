@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
-use anyhow::{Context as _, Result, ensure};
+use anyhow::{Context as _, Result, anyhow, ensure};
 use conformance::{Case, Inputs, Suite, Verdict};
 use serde_json::{Value, json};
 
-use crate::case::{Format, Hex, read_hex};
+use crate::case::{Format, Hex, crc32, read_hex};
 use crate::node::name_of;
 
 pub struct Vectors;
@@ -20,17 +20,31 @@ impl Suite for Vectors {
         let zlib = inputs.directory("zlib")?;
         let mut cases = infcover(&read(&zlib.join("test/infcover.c"))?)?.cases;
         cases.extend(puff(&read(&zlib.join("contrib/puff/Makefile"))?)?);
+        let brotli = inputs.directory("brotli")?;
+        cases.extend(testdata(&brotli.join("tests/testdata"))?);
+        cases.extend(synthetic(&read(&brotli.join("js/decode_synth_test.ts"))?)?);
+        cases.extend(archived(&brotli.join("js/test_data.tar"))?);
         Ok(cases)
     }
 
     fn judge(&self, case: &Case, answer: &Value) -> Verdict {
         let ended = answer.get("ended").and_then(Value::as_str).unwrap_or("no answer");
-        let expected = case.expected.as_str().unwrap_or_default();
-        // Some say only that there is an error.
-        if ended == expected || expected == "error" && ended.starts_with("error.") {
-            return Verdict::pass();
+        let expected = case.expected["ended"].as_str().unwrap_or_default();
+        let is_right = match expected {
+            // Some say only that there is an error, and some only that this is no stream.
+            "error" => ended.starts_with("error."),
+            "no stream" => ended.starts_with("error.") || ended == "needsInput",
+            _ => ended == expected,
+        };
+        if !is_right {
+            return Verdict::fail(format!("ends with {ended}, not {expected}"));
         }
-        Verdict::fail(format!("ends with {ended}, not {expected}"))
+        // Not all say what the output is.
+        let is_other = |field: &str| !case.expected[field].is_null() && case.expected[field] != answer[field];
+        match ["size", "crc32", "crc64"].into_iter().find(|field| is_other(field)) {
+            Some(field) => Verdict::fail(format!("another {field} of the output")),
+            None => Verdict::pass(),
+        }
     }
 
     fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
@@ -42,13 +56,14 @@ fn read(path: &Path) -> Result<String> {
     std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
 }
 
-fn case(id: String, format: Format, data: Vec<u8>, ended: String) -> Case {
-    // What is published here is about zlib, and so are its rules.
-    Case {
-        id,
-        request: json!({ "format": format, "data": Hex(data), "rules": "zlib" }),
-        expected: Value::String(ended),
-    }
+fn case(id: String, format: Format, data: Vec<u8>, expected: Value) -> Case {
+    // What is published here is about reference decoders, and so their rules are the ones to follow.
+    Case { id, request: json!({ "format": format, "data": Hex(data), "rules": "reference" }), expected }
+}
+
+/// What is expected when an output is known.
+fn output(bytes: &[u8]) -> Value {
+    json!({ "ended": "done", "size": bytes.len(), "crc32": crc32(bytes) })
 }
 
 /// A name for a case, from its place in the file and what the file says about it.
@@ -122,7 +137,7 @@ fn infcover(source: &str) -> Result<Infcover> {
             };
             (format, ended.to_string())
         };
-        found.cases.push(case(id, format, data, ended));
+        found.cases.push(case(id, format, data, json!({ "ended": ended })));
     }
     ensure!(found.cases.len() > 20, "only {} calls in infcover.c", found.cases.len());
     Ok(found)
@@ -189,15 +204,158 @@ fn puff(makefile: &str) -> Result<Vec<Case>> {
             data.push(0);
         }
         let id = id("puff", cases.len() + 1, digits);
-        cases.push(case(id, Format::Deflate, data, (*ended).to_string()));
+        cases.push(case(id, Format::Deflate, data, json!({ "ended": ended })));
     }
     ensure!(cases.len() > 10, "only {} lines in puff's Makefile", cases.len());
+    Ok(cases)
+}
+
+/// The streams of `tests/testdata` in google/brotli: `<name>.compressed`, or with a number after it, is what `<name>`
+/// comes from.
+fn testdata(directory: &Path) -> Result<Vec<Case>> {
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(directory).with_context(|| format!("reading {}", directory.display()))? {
+        names.push(entry?.file_name().into_string().map_err(|name| anyhow!("the name {}", name.display()))?);
+    }
+    names.sort();
+    let mut cases = Vec::new();
+    for name in names {
+        if let Some((text, _)) = name.split_once(".compressed") {
+            let expected =
+                output(&std::fs::read(directory.join(text)).with_context(|| format!("reading {text}"))?);
+            let stream = std::fs::read(directory.join(&name))?;
+            cases.push(case(format!("brotli/testdata/{name}"), Format::Brotli, stream, expected));
+        }
+    }
+    ensure!(cases.len() > 40, "only {} streams in {}", cases.len(), directory.display());
+    Ok(cases)
+}
+
+/// The tests of google/brotli's `decode_synth_test.ts`, which are made by a program: a name, the bytes of a stream, whether it
+/// is one, and what it gives.
+fn synthetic(source: &str) -> Result<Vec<Case>> {
+    let mut cases = Vec::new();
+    for test in source.split("\ntest").skip(1) {
+        let name = test.split('(').next().unwrap_or_default();
+        let part = |from: &str, to: &str| -> Result<&str> {
+            let (_, rest) = test.split_once(from).with_context(|| format!("no `{from}` in {name}"))?;
+            Ok(rest.split_once(to).with_context(|| format!("no `{to}` in {name}"))?.0)
+        };
+        let bytes =
+            part("const compressed = [", "]")?.split(',').map(str::trim).filter(|byte| !byte.is_empty());
+        let bytes = bytes.map(|byte| u8::from_str_radix(byte.trim_start_matches("0x"), 16));
+        let stream = bytes.collect::<Result<Vec<_>, _>>().with_context(|| format!("the bytes of {name}"))?;
+        let arguments = part("*/\n    compressed,\n", "\n  );")?;
+        let (is_stream, text) = arguments.split_once(",\n").context("two more arguments")?;
+        let expected = match is_stream.trim() {
+            "true" => output(&javascript(text).with_context(|| format!("the text of {name}"))?),
+            "false" => json!({ "ended": "no stream" }),
+            other => anyhow::bail!("`{other}` in {name}"),
+        };
+        cases.push(case(format!("brotli/synthetic/{name}"), Format::Brotli, stream, expected));
+    }
+    ensure!(cases.len() > 40, "only {} tests in decode_synth_test.ts", cases.len());
+    Ok(cases)
+}
+
+/// The value of an expression such as `'a\n' + times(10, 'b')`, a byte for each character.
+fn javascript(expression: &str) -> Result<Vec<u8>> {
+    let mut found = Vec::new();
+    let mut rest = expression;
+    loop {
+        rest = rest.trim_start_matches([' ', '\n', '+']);
+        if let Some(comment) = rest.strip_prefix("//") {
+            rest = comment.split_once('\n').map_or("", |(_, rest)| rest);
+        } else if let Some(call) = rest.strip_prefix("times(") {
+            let (count, text) = call.split_once(',').context("a call without a second argument")?;
+            let (bytes, after) = quoted(text.trim_start())?;
+            found.extend(bytes.repeat(count.trim().parse()?));
+            rest = after.strip_prefix(')').context("a call without an end")?;
+        } else if rest.is_empty() {
+            return Ok(found);
+        } else {
+            let (bytes, after) = quoted(rest)?;
+            found.extend(bytes);
+            rest = after;
+        }
+    }
+}
+
+/// A string in single quotes, and what is after it.
+fn quoted(text: &str) -> Result<(Vec<u8>, &str)> {
+    let mut found = Vec::new();
+    let mut characters = text.strip_prefix('\'').with_context(|| format!("no string: {text}"))?.chars();
+    loop {
+        let mut character = characters.next().context("a string without an end")?;
+        if character == '\'' {
+            return Ok((found, characters.as_str()));
+        }
+        if character == '\\' {
+            let escape = characters.next().context("an escape without an end")?;
+            let mut coded = |digits: usize| -> Result<char> {
+                let digits: String = characters.by_ref().take(digits).collect();
+                char::from_u32(u32::from_str_radix(&digits, 16)?).context("no character")
+            };
+            character = match escape {
+                'n' => '\n',
+                't' => '\t',
+                'r' => '\r',
+                'x' => coded(2)?,
+                'u' => coded(4)?,
+                '\'' | '"' | '\\' => escape,
+                _ => anyhow::bail!("the escape \\{escape}"),
+            };
+        }
+        found.push(u8::try_from(character).with_context(|| format!("`{character}` is no byte"))?);
+    }
+}
+
+/// The files of a tar archive that are streams by the name `<CRC-64 of the output>.<name>.br`: google/brotli's
+/// `js/test_data.tar`.
+fn archived(path: &Path) -> Result<Vec<Case>> {
+    let archive = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+    let mut cases = Vec::new();
+    let mut place = 0;
+    // A header of 512 bytes begins with the name, and has the size in octal digits after 124 bytes; the file follows, up to
+    // the next multiple of 512. A header of zeros ends the archive.
+    while let Some(header) = archive.get(place..place + 512)
+        && header[0] != 0
+    {
+        let field = |bytes: &[u8]| -> Result<String> {
+            let end = bytes.iter().position(|byte| *byte == 0).unwrap_or(bytes.len());
+            Ok(std::str::from_utf8(&bytes[..end])?.trim().to_string())
+        };
+        let (name, size) = (field(&header[..100])?, usize::from_str_radix(&field(&header[124..136])?, 8)?);
+        let stream = archive.get(place + 512..place + 512 + size).context("a file that is cut")?;
+        let (check, _) = name.split_once('.').with_context(|| format!("the name {name}"))?;
+        let mut one = case(
+            format!("brotli/archived/{name}"),
+            Format::Brotli,
+            stream.to_vec(),
+            json!({ "ended": "done", "crc64": check }),
+        );
+        one.request["crc64"] = json!(true);
+        cases.push(one);
+        place += 512 + size.next_multiple_of(512);
+    }
+    ensure!(cases.len() > 10, "only {} files in {}", cases.len(), path.display());
     Ok(cases)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 062 FR15: expressions of JavaScript give the bytes that they stand for.
+    #[test]
+    fn expressions_are_read_as_javascript_has_them() {
+        let read = |text: &str| javascript(text).ok();
+        assert_eq!(read("// typo:off\n    'a\\n\\'' + times(3, 'bc')\n + '\\xc2\\u00a0|'"), {
+            Some(b"a\n'bcbcbc\xc2\xa0|".to_vec())
+        });
+        assert_eq!(read("''"), Some(Vec::new()));
+        assert!(read("'a").is_none() && read("b").is_none() && read("'\u{100}'").is_none());
+    }
 
     /// spec 062 FR15: calls are read with strings that go over several lines, and what says nothing is named.
     #[test]
@@ -225,9 +383,9 @@ mod tests {
         let cases = puff(&makefile).unwrap();
         assert_eq!(
             (&cases[0].expected, &cases[1].expected),
-            (&json!("needsInput"), &json!("error.distanceTooFar"))
+            (&json!({ "ended": "needsInput" }), &json!({ "ended": "error.distanceTooFar" }))
         );
-        assert_eq!(cases[1].request, json!({ "format": "deflate", "data": "0cc0", "rules": "zlib" }));
+        assert_eq!(cases[1].request, json!({ "format": "deflate", "data": "0cc0", "rules": "reference" }));
         assert!(puff(&makefile.replace("245", "200")).is_err());
     }
 }

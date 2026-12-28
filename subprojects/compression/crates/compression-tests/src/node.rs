@@ -39,8 +39,37 @@ const WRAPPERS: [(Format, &str, &str); 11] = [
     (Format::Gzip, "incorrect data check", "dataCheck"),
 ];
 
-/// The name here of the error that zlib has a message for.
+/// What Node calls the errors of Brotli's decoder.
+const BROTLI: [(&str, &str); 17] = [
+    ("EXUBERANT_NIBBLE", "metaBlockLength"),
+    ("RESERVED", "reserved"),
+    ("EXUBERANT_META_NIBBLE", "metadataLength"),
+    ("SIMPLE_HUFFMAN_ALPHABET", "symbolRange"),
+    ("SIMPLE_HUFFMAN_SAME", "symbolTwice"),
+    ("CL_SPACE", "codeLengthSpace"),
+    ("HUFFMAN_SPACE", "codeSpace"),
+    ("CONTEXT_MAP_REPEAT", "contextMapRepeat"),
+    // The one is found where output is given out, and the other at the end of the meta-block.
+    ("BLOCK_LENGTH_1", "tooLong"),
+    ("BLOCK_LENGTH_2", "tooLong"),
+    ("TRANSFORM", "transform"),
+    ("DICTIONARY", "wordLength"),
+    ("WINDOW_BITS", "windowBits"),
+    ("PADDING_1", "padding"),
+    ("PADDING_2", "lastPadding"),
+    ("DISTANCE", "distance"),
+    ("BLOCK_SWITCH", "blockSwitch"),
+];
+
+/// The name here of the error that a reference decoder has a message for.
 pub fn name_of(format: Format, message: &str) -> Option<String> {
+    if matches!(format, Format::Brotli | Format::BrotliLarge) {
+        if message == "ERR__ERROR_COMPOUND_DICTIONARY" {
+            return Some("dictionaryEnd".to_string());
+        }
+        let own = message.strip_prefix("ERR__ERROR_FORMAT_")?;
+        return BROTLI.iter().find(|(said, _)| *said == own).map(|(_, name)| (*name).to_string());
+    }
     if let Some((_, name)) = ZLIB.iter().find(|(said, _)| *said == message) {
         return Some(if format == Format::Deflate { (*name).to_string() } else { format!("deflate.{name}") });
     }
@@ -85,16 +114,19 @@ impl Node {
         Ok(decoded)
     }
 
-    /// The stream that its encoder writes with these options.
+    /// The stream that its encoder writes with these options, and when it is told so, with a flush of a kind after each
+    /// third of the text but the last.
     pub fn encode(
         &mut self,
         format: Format,
         options: Map<String, Value>,
+        flush: Option<&str>,
         dictionary: Option<&Hex>,
         text: Vec<u8>,
     ) -> Result<Vec<u8>> {
         let request = json!({
-            "encode": true, "format": format, "options": options, "dictionary": dictionary, "data": Hex(text),
+            "encode": true, "format": format, "options": options, "flush": flush, "dictionary": dictionary,
+            "data": Hex(text),
         });
         let Hex(stream) = answer(self.0.ask(&request)?)?;
         Ok(stream)

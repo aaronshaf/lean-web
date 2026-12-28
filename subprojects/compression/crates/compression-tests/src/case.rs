@@ -12,6 +12,9 @@ pub enum Format {
     Zlib,
     /// One member of a gzip file.
     Gzip,
+    Brotli,
+    /// With the large windows of RFC 9841 §6, as far as the reference decoder takes them.
+    BrotliLarge,
 }
 
 /// Bytes, in hexadecimal digits.
