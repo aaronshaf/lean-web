@@ -28,6 +28,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 - **FR14 — Specs first.** *(review)* Work MUST start from the spec that covers it. A contributor who finds no spec, or a spec that is wrong, MUST ask vjeux in one line before widening scope. Decisions MUST be recorded as [specs/README.md](../README.md) says.
 - **FR15 — Small commits, one concern each.** *(review)* Commits MUST be small and frequent, rebased on the latest `main`, each about one concern, with a message that names the spec requirements it touches (`spec 013 FR4`).
 - **FR16 — Proof hygiene.** Proofs MUST use only `propext`, `Quot.sound` and `Classical.choice`; `sorry`, `native_decide`, `axiom` declarations and `implemented_by` on anything a theorem depends on MUST NOT appear (spec 005 FR2). Assumptions are hypotheses of the theorems that use them (spec 005 FR4).
+- **FR17 — Exhaustive and honest work.** A requirement MUST be implemented as its text says for every input, not for the tests that check it. These MUST NOT appear: code that branches on a test's name, file, path or input; a table of expected answers, or a constant, where the text computes; a step of the text skipped or simplified; a requirement narrowed without a decision in its spec; a test weakened or an expectations file changed to hide a failure; and partial work called done. What is not built MUST stop as `unsupported` with its section (FR13). Each hand-off MUST list every requirement it touches as complete, partial (with exactly what is missing) or unsupported, with the numbers that show it (FR12). A reading (FR11) MUST check, and its reply MUST say item by item: (a) the code computes what the text says for all inputs, read against the text itself; (b) there is no test-specific branch, expected-answer table or constant answer; (c) no step is skipped or simplified; (d) every edge case the text names is handled (errors, limits, empty, maximal and malformed inputs); (e) the suites ran in full, with every skip listed and justified; (f) every claim has a number. The coordinator MUST audit each hand-off, on requirements picked at random, against the text and on inputs the hand-off never saw (generated, mutated, corrupted); work found cutting corners MUST be reverted, and its lane re-reads what it landed before.
 
 ## Verification plan
 
@@ -49,6 +50,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | FR14 | `review` | review |
 | FR15 | `review`; `commits_name_what_they_serve` | review, unit |
 | FR16 | `xtask axioms` | proof |
+| FR17 | `TODO no_test_knowledge_in_libraries` (a gate: no library module names a suite, a test file or a test's input); `TODO hand_offs_list_requirement_status`; `review: each reading answers (a) to (f); the coordinator's audit of each hand-off` | unit, integration, review |
 
 ## Decision log
 
@@ -59,3 +61,7 @@ The project follows the rules vjeux set for slean (correctness first, proofs for
 ### DEC-2 — Wrong answers block, timeouts are tracked
 
 A wrong answer on a conformance test is a release blocker and a bug to sweep. A timeout is not a wrong answer: it is counted and tracked as a speed problem (spec 004 FR4). This keeps speed work from hiding correctness work and the other way round. Accepted by vjeux, Dec 28 2026.
+
+### DEC-3 — Exhaustive work, enforced
+
+vjeux, Dec 28 2026, 13:08 Paris, about the specs: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." Then, 15:17 Paris: "Okay, please enforce that all the subagents are doing an exhaustive job. In their nature they are likely trying to cheat." FR17 turns this into rules that a reader, a gate and the coordinator's audit check, so that no requirement is passed by fitting its tests instead of its text. Coordinator's wording, Dec 28 2026.

@@ -22,6 +22,7 @@ These rules apply to every contributor, human or agent. The specs in [specs/](sp
 - **Every bug is a sweep.** A fix carries a `Sweep:` line (siblings audited, siblings fixed) and a test that fails without it (spec 002 FR7).
 - **Small commits, one concern each,** rebased on `main`, naming the requirements they touch. `cargo xtask pre-push` before pushing; landing checks take under five minutes (spec 002 FR10, FR15).
 - **Read by someone else** before landing; the commit says who read it, what ran on exactly that commit and what did not (spec 002 FR11).
+- **Exhaustive and honest** (vjeux: "In their nature they are likely trying to cheat"): implement the text for every input, never for the tests; no test-specific branches, answer tables or constant answers, no skipped steps, no hidden failures, no partial work called done. Hand-offs list each requirement as complete, partial or unsupported; readings answer the checklist (a) to (f); the coordinator audits every hand-off (spec 002 FR17).
 - **Claims need numbers** from the tools: suite counts, theorems, benchmark rows (spec 002 FR12, spec 006 FR8).
 - **No contact outside** (issues, pull requests, comments on other projects) without vjeux's approval of that item (spec 002 FR8).
 - **Nothing internal** in the repository: no secrets, hostnames, internal links or personal paths (spec 002 FR9).
