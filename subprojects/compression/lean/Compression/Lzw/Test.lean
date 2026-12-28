@@ -59,6 +59,36 @@ theorem images_of_a_file :
     all .firefox #[] = [[1, 2, 3], [2, 0], [6, 0]] ∧ all .webkit #[] = [[1, 2, 3], [0, 0], [6, 0]] := by
   decide +kernel
 
+/-- What the images of a file in Firefox come to, one after the other, each by its minimum code size, its codes and how many
+values it has. -/
+def file : (images : List (Nat × List (Nat × Nat) × Nat)) → (memory : Table) → List (List UInt8)
+  | [], _ => []
+  | (size, codes, area) :: images, memory =>
+    let d := expand size (stream codes) {} .firefox memory (some area)
+    d.output.toList :: file images d.table
+
+/-- spec 062 FR13: the table that an image leaves in Firefox is the one of its last value, though the codes after it would
+change it: a Clear code and a value more, or another entry. And values are last values of their own again in the next image,
+also when an image before had entries in their places. -/
+theorem tables_that_images_leave :
+    let second := (2, [(4, 3), (7, 3), (0, 3), (5, 3)], 2)
+    -- The entry 7 is made by the third value.
+    file [(2, [(4, 3), (1, 3), (2, 3), (3, 3), (5, 4)], 3), second] #[] = [[1, 2, 3], [3, 0]] ∧
+    file [(2, [(4, 3), (1, 3), (2, 3), (3, 3), (5, 4)], 2), second] #[] = [[1, 2], [0, 0]] ∧
+    -- 7 is an entry, then a value, and then the first code of a table again.
+    file [(2, [(4, 3), (1, 3), (2, 3), (3, 3), (5, 4)], 3), (3, [(8, 4), (1, 4), (9, 4)], 1), second] #[] =
+      [[1, 2, 3], [1], [7, 0]] := by
+  decide +kernel
+
+/-- spec 062 FR2, FR13: the memory of a table can lead to the last place that a decoder has room for, 4,096, and no further. -/
+theorem places_that_memory_leads_to :
+    let memory (last : Nat) : Table :=
+      ((List.range 4097).map fun c => if c = 6 then ⟨last, 0⟩ else if c = 4096 then ⟨3, 0⟩ else {}).toArray
+    let codes := [(4, 3), (6, 3), (7, 3), (5, 3)]
+    ending codes .webkit (memory := memory 4096) = (.done, [0, 3, 0, 0, 6]) ∧
+    ending codes .webkit (memory := memory 4097) = (.error .endlessSeries, [0]) := by
+  decide +kernel
+
 /-- spec 062 FR13: in WebKit what comes before the last value of an entry is what its memory had. Here the entry of 6 leads to
 the value 3, and the first code is 6: that is 0 there, the last value of a new table. The next code is above the table, so it
 stands for the same series, 3 and 0, and the first value of the code before, which is its number, 6. In Firefox the last value
@@ -79,11 +109,13 @@ theorem an_image_ends_with_its_last_value :
     ending codes (area := some 5) = (.error .unknownCode, [1, 2, 1, 2]) := by
   decide +kernel
 
-/-- spec 062 FR7, FR13: the minimum code sizes that decoders take. -/
+/-- spec 062 FR7, FR13: the minimum code sizes that decoders take, which an image has before its values, and so also when it has
+none of them. -/
 theorem code_sizes_by_rules :
-    let taken (rules : Rules) := (List.range 14).filter fun size => (ending [] rules size).1 ≠ .error .codeSize
-    taken .standard = [2, 3, 4, 5, 6, 7, 8] ∧ taken .wuffs = List.range 9 ∧ taken .firefox = List.range 13 ∧
-      taken .webkit = List.range 12 := by
+    let taken (rules : Rules) (area : Option Nat) :=
+      (List.range 14).filter fun size => (ending [] rules size (area := area)).1 ≠ .error .codeSize
+    ∀ area ∈ [none, some 0], taken .standard area = [2, 3, 4, 5, 6, 7, 8] ∧ taken .wuffs area = List.range 9 ∧
+      taken .firefox area = List.range 13 ∧ taken .webkit area = List.range 12 := by
   decide +kernel
 
 /-- spec 062 FR13: below a code size of 2, which GIF89a does not have, codes get longer one code sooner in Wuffs than elsewhere.
@@ -98,12 +130,13 @@ theorem codes_of_other_sizes :
 
 /-- spec 062 FR1: "when the decoder's table is full, it must not change the table until a clear code is received. The Code Size
 is that of the maximum Code Size" (cover sheet). After the first value every other one makes an entry, so the last one, 4,095,
-stands for the values 4,089 and 4,090. -/
+stands for the values 4,089 and 4,090. The decoders that go on do the same. -/
 def a_full_table_stays : Bool :=
-  let values := (List.range 6000).map fun i => (i % 4, min 12 (Nat.log2 (i + 5) + 1))
-  let d := decode 2 (stream ([(4, 3)] ++ values ++ [(4095, 12), (4095, 12), (4, 12), (1, 3), (5, 3)]))
-  d.ended == .done && d.output.size == 6005 && d.output.extract 0 6 == ⟨#[0, 1, 2, 3, 0, 1]⟩ &&
-    d.output.extract 6000 6005 == ⟨#[1, 2, 1, 2, 1]⟩
+  [Rules.standard, .wuffs, .firefox, .webkit].all fun rules =>
+    let values := (List.range 6000).map fun i => (i % 4, min 12 (Nat.log2 (i + 5) + 1))
+    let d := decode 2 (stream ([(4, 3)] ++ values ++ [(4095, 12), (4095, 12), (4, 12), (1, 3), (5, 3)])) {} rules
+    d.ended == .done && d.output.size == 6005 && d.output.extract 0 6 == ⟨#[0, 1, 2, 3, 0, 1]⟩ &&
+      d.output.extract 6000 6005 == ⟨#[1, 2, 1, 2, 1]⟩
 
 #guard a_full_table_stays
 

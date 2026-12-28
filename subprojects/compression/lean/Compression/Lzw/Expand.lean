@@ -43,6 +43,9 @@ structure Rules where
   startsAnew : Bool := true
 deriving Repr, DecidableEq
 
+/-- Whether an image may have this minimum code size. -/
+def Rules.takes (rules : Rules) (size : Nat) : Bool := rules.least ≤ size && size ≤ rules.most
+
 /-- What GIF89a says, where every code has to stand for something. -/
 def Rules.standard : Rules := { least := 2, most := 8, goesOn := false }
 /-- What Wuffs does, which Chromium has. -/
@@ -143,25 +146,23 @@ def State.settle (s : State) : State :=
 Information code "LZW processing terminates". A decoder is one entry behind the encoder, so a code may stand for the entry that
 it makes itself: the values of the code before, and the first of them again. -/
 def next (rules : Rules) (size : Nat) (s : State) : Reader Error (Next State) := do
-  if size < rules.least || rules.most < size then .fail .codeSize
-  else
-    let code ← readCode (s.size + 1) s.mask
-    if code = clearCode size then pure (.more .nothing (.new size s.table))
-    else if code = clearCode size + 1 then pure (.last .nothing)
-    else match s.before with
-      | none =>
-        if code < clearCode size then pure (.more (.byte code.toUInt8) (s.enter rules code code.toUInt8))
-        else if rules.goesOn && code < places then
-          pure (.more (.byte (s.table.entry code).last) (s.enter rules code code.toUInt8))
-        else .fail .firstCode
-      | some (before, first) =>
-        if s.next < code && !rules.goesOn then .fail .unknownCode
-        else
-          let series := if code < s.next then seriesOf s.table size places code []
-            else seriesOf s.table size (places - 1) before [first]
-          match series with
-          | some (value :: values) => pure (.more (.bytes (value :: values).toByteArray) (s.enter rules code value))
-          | _ => .fail .endlessSeries
+  let code ← readCode (s.size + 1) s.mask
+  if code = clearCode size then pure (.more .nothing (.new size s.table))
+  else if code = clearCode size + 1 then pure (.last .nothing)
+  else match s.before with
+    | none =>
+      if code < clearCode size then pure (.more (.byte code.toUInt8) (s.enter rules code code.toUInt8))
+      else if rules.goesOn && code < places then
+        pure (.more (.byte (s.table.entry code).last) (s.enter rules code code.toUInt8))
+      else .fail .firstCode
+    | some (before, first) =>
+      if s.next < code && !rules.goesOn then .fail .unknownCode
+      else
+        let series := if code < s.next then seriesOf s.table size places code []
+          else seriesOf s.table size (places - 1) before [first]
+        match series with
+        | some (value :: values) => pure (.more (.bytes (value :: values).toByteArray) (s.enter rules code value))
+        | _ => .fail .endlessSeries
 
 /-- The codes of an image. `memory` is what its table holds before (`Table.start`). -/
 @[inline] def format (rules : Rules) (size : Nat) (memory : Table) : Format State Error where
@@ -177,16 +178,19 @@ structure Expanded extends Decoded Error where
   had. -/
   table : Table
 
-/-- What the codes of an image stand for, with its LZW minimum code size, and the table that they leave. `area` is how many
-values the image has, if that is known: when all of them are there, what follows is not looked at. -/
+/-- What the codes of an image stand for, with its LZW minimum code size, and the table that they leave. The size comes before
+the codes, and so it is looked at first, also when there are none. `area` is how many values the image has, if that is known:
+when all of them are there, what follows is not looked at. -/
 def expand (size : Nat) (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (memory : Table := #[])
     (area : Option Nat := none) : Expanded :=
-  let format := format rules size memory
-  let format := match area with
-    | none => format
-    | some n => format.upTo n
-  let stop := format.runFrom limits data 0 .empty format.start
-  { output := stop.out, used := (stop.pos + 7) / 8, ended := stop.why, table := stop.state.table }
+  if rules.takes size then
+    let format := format rules size memory
+    let format := match area with
+      | none => format
+      | some n => format.upTo n
+    let stop := format.runFrom limits data 0 .empty format.start
+    { output := stop.out, used := (stop.pos + 7) / 8, ended := stop.why, table := stop.state.table }
+  else { output := .empty, used := 0, ended := .error .codeSize, table := memory }
 
 /-- What the codes of an image stand for. -/
 def decode (size : Nat) (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (memory : Table := #[])

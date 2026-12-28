@@ -44,6 +44,15 @@ structure Faithful (limits : Limits) (decode : ByteArray → Decoded ε) : Prop 
   /-- What is used is a part of the input. -/
   used : ∀ data, (decode data).used ≤ data.size
 
+/-- A decoder that refuses whatever it is given, for something that it knows before, is faithful. -/
+theorem faithful_refusal (limits : Limits) (e : ε) : Faithful limits fun _ => ⟨.empty, 0, .error e⟩ where
+  same h := nomatch h
+  fewer h := absurd h (Nat.not_lt_zero _)
+  refused _ := rfl
+  grows _ _ := ⟨.empty, rfl⟩
+  allows _ := ⟨fun _ _ => Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
+  used _ := Nat.zero_le _
+
 /-! ## Inputs that begin with the same bytes -/
 
 theorem agree_of_extract {data data' : ByteArray} {n : Nat} (hn : n ≤ data.size)
@@ -345,6 +354,15 @@ structure Obeys (limits : Limits) (window : ByteArray → Nat) (held all : ByteA
   cut : ∀ data, ∃ bs, (all data).output = (held data).output ++ bs
   /-- and limits that do not stop a stream change nothing. -/
   same : ∀ {data}, (∀ l, (held data).ended ≠ .limit l) → all data = held data
+
+/-- What refuses everything has nothing that a limit could stop. -/
+theorem obeys_refusal (limits : Limits) (e : ε) :
+    Obeys limits (fun _ => 0) (fun _ => ⟨.empty, 0, .error e⟩) (fun _ => ⟨.empty, 0, .error e⟩) where
+  output h := nomatch h
+  ratio h := nomatch h
+  window := ⟨nofun, fun ⟨_, _, h⟩ => absurd h (Nat.not_lt_zero _)⟩
+  cut _ := ⟨.empty, rfl⟩
+  same _ := rfl
 
 /-- A limit of the window stops no run whose states ask for none that is over it. -/
 theorem runFrom_ne_window (hF : F.Lawful) {limits : Limits} {data : ByteArray} {I : σ → Prop}

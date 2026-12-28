@@ -42,7 +42,7 @@ def takesFewer (data : ByteArray) (n : Nat) : Decoded Error := { decode 2 data {
 theorem wrong_areas_are_refused :
     HasItsArea (fun data n => decode 2 data (area := some n)) ∧
     ¬ HasItsArea looksBehind ∧ ¬ HasItsArea goesOver ∧ ¬ HasItsArea takesFewer := by
-  refine ⟨fun data n => an_image_has_its_area 2 data {} .standard #[] n, fun h => ?_, fun h => ?_, fun h => ?_⟩
+  refine ⟨fun data n => an_image_has_its_area rfl data {} #[] n, fun h => ?_, fun h => ?_, fun h => ?_⟩
   -- Two values, and then a code that the table does not have.
   · exact absurd ((h (stream [(1, 3), (2, 3), (7, 3)]) 2).2 (by decide +kernel)).1 (by decide +kernel)
   -- Three values from two codes.

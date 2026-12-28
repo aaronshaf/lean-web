@@ -52,12 +52,10 @@ theorem steady_next (rules : Rules) (size : Nat) (s : State) : (next rules size 
 /-- Every code takes a bit at least. -/
 theorem eager_next (rules : Rules) (size : Nat) (s : State) : (next rules size s).Eager := by
   unfold next
-  split
-  · exact eager_fail _
-  · refine eager_bind (fun h => ?_) fun _ => by steady
-    unfold readCode at h
-    split at h <;> cases h
-    omega
+  refine eager_bind (fun h => ?_) fun _ => by steady
+  unfold readCode at h
+  split at h <;> cases h
+  omega
 
 theorem lawful (rules : Rules) (size : Nat) (memory : Table) : (format rules size memory).Lawful where
   steady s _ := steady_next rules size s
@@ -67,27 +65,54 @@ theorem lawful (rules : Rules) (size : Nat) (memory : Table) : (format rules siz
     show 8 * data.size - pos' < 8 * data.size - pos
     omega
 
+/-- What a decoder does with a code size that its rules take. -/
+theorem decode_taken {rules : Rules} {size : Nat} (h : rules.takes size = true) (data : ByteArray) (limits : Limits)
+    (memory : Table) (area : Option Nat) : decode size data limits rules memory area = match area with
+      | none => (format rules size memory).decode data limits
+      | some n => ((format rules size memory).upTo n).decode data limits := by
+  unfold decode expand
+  rw [h]
+  cases area <;> rfl
+
+/-- spec 062 FR7: a code size that an image may not have is an error, whatever follows it, and also when the image has no
+values. -/
+theorem code_size_comes_first {rules : Rules} {size : Nat} (h : rules.takes size = false) (data : ByteArray) (limits : Limits)
+    (memory : Table) (area : Option Nat) : decode size data limits rules memory area = ⟨.empty, 0, .error .codeSize⟩ := by
+  unfold decode expand
+  rw [h]
+  rfl
+
 /-- spec 062 FR4: a series is exactly the bytes that are used, up to End of Information, or up to the last value that an image
 has room for; whatever follows them, the result is the same, fewer ask for more, and an error stays. That holds by each
 browser's rules, and whatever its memory had. -/
 theorem lzw_is_faithful (size : Nat) (limits : Limits) (rules : Rules) (memory : Table) (area : Option Nat) :
     Faithful limits (decode size · limits rules memory area) := by
-  cases area with
-  | none => exact Format.faithful (lawful rules size memory) limits
-  | some n => exact Format.faithful (Format.lawful_upTo (lawful rules size memory) n) limits
+  cases h : rules.takes size with
+  | false => simp only [code_size_comes_first h]; exact faithful_refusal limits _
+  | true =>
+    simp only [decode_taken h]
+    cases area with
+    | none => exact Format.faithful (lawful rules size memory) limits
+    | some n => exact Format.faithful (Format.lawful_upTo (lawful rules size memory) n) limits
 
 /-- spec 062 FR2: limits stop a series when it says more, and change nothing else. It does not say a window. -/
 theorem lzw_obeys (size : Nat) (limits : Limits) (rules : Rules) (memory : Table) (area : Option Nat) :
     Format.Obeys limits (fun _ => 0) (decode size · limits rules memory area) (decode size · {} rules memory area) := by
-  cases area with
-  | none => exact Format.obeys (lawful rules size memory) (fun _ => rfl) limits
-  | some n => exact Format.obeys (Format.lawful_upTo (lawful rules size memory) n) (fun _ => rfl) limits
+  cases h : rules.takes size with
+  | false => simp only [code_size_comes_first h]; exact Format.obeys_refusal limits _
+  | true =>
+    simp only [decode_taken h]
+    cases area with
+    | none => exact Format.obeys (lawful rules size memory) (fun _ => rfl) limits
+    | some n => exact Format.obeys (Format.lawful_upTo (lawful rules size memory) n) (fun _ => rfl) limits
 
-/-- spec 062 FR1, FR2: an image that has `n` values gets the first `n` of its series, and is done when there are as many. When
-there are fewer, it is as if nothing was known about their number. -/
-theorem an_image_has_its_area (size : Nat) (data : ByteArray) (limits : Limits) (rules : Rules) (memory : Table) (n : Nat) :
-    Format.IsUpTo n (decode size data limits rules memory (some n)) (decode size data limits rules memory) :=
-  Format.decode_upTo (lawful rules size memory) (fun _ => rfl) data limits n
+/-- spec 062 FR1, FR2: an image that has `n` values, and a code size that it may have, gets the first `n` of its series, and is
+done when there are as many. When there are fewer, it is as if nothing was known about their number. -/
+theorem an_image_has_its_area {size : Nat} {rules : Rules} (h : rules.takes size = true) (data : ByteArray) (limits : Limits)
+    (memory : Table) (n : Nat) :
+    Format.IsUpTo n (decode size data limits rules memory (some n)) (decode size data limits rules memory) := by
+  rw [decode_taken h, decode_taken h]
+  exact Format.decode_upTo (lawful rules size memory) (fun _ => rfl) data limits n
 
 /-! ## What the table holds -/
 
@@ -252,15 +277,11 @@ theorem readCode_ne_error (width mask : Nat) (data : ByteArray) (pos : Nat) (e :
   split at h <;> cases h
   next hn => exact number_ne_error _ _ _ _ hn
 
-theorem next_sound {rules : Rules} (hr : rules.goesOn = false) (hm : rules.most ≤ 11) {size : Nat} {s : State}
+theorem next_sound {rules : Rules} (hr : rules.goesOn = false) {size : Nat} (hsize : size ≤ 11) {s : State}
     (hs : s.Sound size) (data : ByteArray) (pos : Nat) :
     next rules size s data pos ≠ .error .endlessSeries ∧
       ∀ p s' pos', next rules size s data pos = .ok (.more p s') pos' → s'.settle.Sound size := by
   unfold next
-  split
-  · exact ⟨nofun, nofun⟩
-  next hsize =>
-  have hsize : size ≤ 11 := by simp only [Bool.or_eq_true, decide_eq_true_eq] at hsize; omega
   have ⟨settled, least, most, room, small, older, stands⟩ := hs
   show Reader.bind _ _ data pos ≠ _ ∧ ∀ p s' pos', Reader.bind _ _ data pos = _ → _
   unfold Reader.bind
@@ -319,19 +340,21 @@ from an entry to the one before it is never reached. Those that go on have serie
 (`Compression.Lzw.WrongTest.rules_that_go_on_are_refused`). -/
 theorem no_series_is_endless {rules : Rules} (hr : rules.goesOn = false) (hm : rules.most ≤ 11) : SeriesEnd rules := by
   intro size data limits memory area
+  cases ht : rules.takes size with
+  | false => rw [code_size_comes_first ht]; nofun
+  | true =>
+  have hsize : size ≤ 11 := by
+    unfold Rules.takes at ht
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at ht
+    omega
   have all : (decode size data limits rules memory).ended ≠ .error .endlessSeries := by
-    by_cases hsize : size ≤ 11
-    · exact Format.decode_ne_error (lawful rules size memory) (I := State.Sound size)
-        (sound_new hsize (size_start rules hsize memory)) (fun s _ data pos hs => next_sound hr hm hs data pos) data limits
-    · refine Format.decode_ne_error (lawful rules size memory) (I := fun _ => True) trivial (fun s _ data pos _ => ?_) data limits
-      show next rules size s data pos ≠ _ ∧ _
-      unfold next
-      rw [ite_eq_left (by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega)]
-      exact ⟨nofun, fun _ _ _ _ => trivial⟩
+    rw [decode_taken ht]
+    exact Format.decode_ne_error (lawful rules size memory) (I := State.Sound size)
+      (sound_new hsize (size_start rules hsize memory)) (fun s _ data pos hs => next_sound hr hsize hs data pos) data limits
   cases area with
   | none => exact all
   | some n =>
-    obtain ⟨less, more⟩ := an_image_has_its_area size data limits rules memory n
+    obtain ⟨less, more⟩ := an_image_has_its_area ht data limits memory n
     rcases Nat.lt_or_ge (decode size data limits rules memory).output.size n with h | h
     · rw [less h]; exact all
     · rw [(more h).1]; nofun
@@ -385,16 +408,12 @@ theorem alike_new {size : Nat} (h : size ≤ 11) {table table' : Table} (ht : fi
   ⟨sound_new h ht, rfl, rfl, rfl, rfl, rfl, ht',
     fun c hc hc' => absurd (show c < firstCode size from hc') (by omega)⟩
 
-theorem alike_next {rules : Rules} (hr : rules.goesOn = false) (hm : rules.most ≤ 11) {size : Nat} {s t : State}
+theorem alike_next {rules : Rules} (hr : rules.goesOn = false) {size : Nat} (hsize : size ≤ 11) {s t : State}
     (h : Alike size s t) (data : ByteArray) (pos : Nat) :
     Format.Same (fun s t => Alike size s.settle t.settle) (next rules size s data pos) (next rules size t data pos) := by
-  have go := (next_sound hr hm h.sound data pos).2
+  have go := (next_sound hr hsize h.sound data pos).2
   revert go
   unfold next
-  split
-  · exact fun _ => .error _
-  next hsize =>
-  have hsize : size ≤ 11 := by simp only [Bool.or_eq_true, decide_eq_true_eq] at hsize; omega
   show (∀ p s' pos', Reader.bind _ _ data pos = _ → _) → Format.Same _ (Reader.bind _ _ data pos) (Reader.bind _ _ data pos)
   unfold Reader.bind
   rw [← h.width, ← h.mask]
@@ -446,31 +465,24 @@ def ForgetsMemory (rules : Rules) : Prop :=
 go on see it (`Compression.Lzw.WrongTest.rules_that_go_on_are_refused`). -/
 theorem memory_is_not_seen {rules : Rules} (hr : rules.goesOn = false) (hm : rules.most ≤ 11) : ForgetsMemory rules := by
   intro size data limits memory area
-  by_cases hsize : size ≤ 11
-  · have step s t (data : ByteArray) pos (h : Alike size s t) := (alike_next hr hm h data pos).mono fun h =>
-      And.intro (rfl : 0 = 0) h
-    have start := alike_new hsize (size_start rules hsize memory) (size_start rules hsize #[])
-    cases area with
-    | none =>
-      exact Format.decode_simulation (lawful rules size memory) (lawful rules size #[]) (R := Alike size) start
-        (fun s t _ data pos h => step s t data pos h) data limits
-    | some n =>
-      exact Format.decode_simulation (Format.lawful_upTo (lawful rules size memory) n)
-        (Format.lawful_upTo (lawful rules size #[]) n) (R := Alike size) start
-        (fun s t _ data pos h => Format.same_upTo (step s t data pos h) n) data limits
-  · have step s t (data : ByteArray) pos :
-        Format.Same (fun _ _ => 0 = 0 ∧ True) (next rules size s data pos) (next rules size t data pos) := by
-      unfold next
-      rw [ite_eq_left (by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega),
-        ite_eq_left (by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega)]
-      exact .error _
-    cases area with
-    | none =>
-      exact Format.decode_simulation (lawful rules size memory) (lawful rules size #[]) (R := fun _ _ => True) trivial
-        (fun s t _ data pos _ => step s t data pos) data limits
-    | some n =>
-      exact Format.decode_simulation (Format.lawful_upTo (lawful rules size memory) n)
-        (Format.lawful_upTo (lawful rules size #[]) n) (R := fun _ _ => True) trivial
-        (fun s t _ data pos _ => Format.same_upTo (step s t data pos) n) data limits
+  cases ht : rules.takes size with
+  | false => rw [code_size_comes_first ht, code_size_comes_first ht]
+  | true =>
+  have hsize : size ≤ 11 := by
+    unfold Rules.takes at ht
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at ht
+    omega
+  have step s t (data : ByteArray) pos (h : Alike size s t) := (alike_next hr hsize h data pos).mono fun h =>
+    And.intro (rfl : 0 = 0) h
+  have start := alike_new hsize (size_start rules hsize memory) (size_start rules hsize #[])
+  rw [decode_taken ht, decode_taken ht]
+  cases area with
+  | none =>
+    exact Format.decode_simulation (lawful rules size memory) (lawful rules size #[]) (R := Alike size) start
+      (fun s t _ data pos h => step s t data pos h) data limits
+  | some n =>
+    exact Format.decode_simulation (Format.lawful_upTo (lawful rules size memory) n)
+      (Format.lawful_upTo (lawful rules size #[]) n) (R := Alike size) start
+      (fun s t _ data pos h => Format.same_upTo (step s t data pos h) n) data limits
 
 end Compression.Lzw
