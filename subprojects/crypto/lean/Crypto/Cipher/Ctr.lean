@@ -1,4 +1,5 @@
-import Crypto.Cipher.Block
+import Crypto.Basic.Bits
+import Crypto.Cipher.Counter
 
 /-!
 # Counter mode
@@ -6,21 +7,7 @@ import Crypto.Cipher.Block
 SP 800-38A, 6.5, with the standard incrementing function (B.1) on the last bits of the counter block.
 -/
 
-namespace Crypto
-
-/-- A word whose last `n` bits are 1 and the others 0. -/
-@[inline] def lastBits (n : Nat) : UInt64 := if n < 64 then (1 <<< n.toUInt64) - 1 else 0xffffffffffffffff
-
-/-- The block after its last `m` bits, as a number, have been incremented modulo 2^m (SP 800-38A, B.1; SP 800-38D, 6.2). -/
-def Block.increment (m : Nat) (b : Block) : Block :=
-  let mask := lastBits m
-  let low := b.low + 1
-  -- What does not fit the last 64 bits goes to those before them, if they count.
-  let high := if low = 0 then b.high + 1 else b.high
-  let maskHigh := lastBits (m - 64)
-  ⟨(b.high &&& ~~~maskHigh) ||| (high &&& maskHigh), (b.low &&& ~~~mask) ||| (low &&& mask)⟩
-
-namespace Ctr
+namespace Crypto.Ctr
 
 /-- `stream`, and then the output blocks (6.5) for `n` counter blocks from `counter` on. -/
 def keyStream (cipher : BlockCipher) (m : Nat) : (n : Nat) → (counter : Block) → (stream : ByteArray) → ByteArray
@@ -39,6 +26,13 @@ def combine (cipher : BlockCipher) (m : Nat) (counter : Block) (text : ByteArray
 `none` unless 1 ≤ m ≤ 128, and when the text has more than 2^m blocks: then a counter block would come back (B.1). -/
 def apply (cipher : BlockCipher) (m : Nat) (counter : Block) (text : ByteArray) : Option ByteArray :=
   if 1 ≤ m ∧ m ≤ 128 ∧ blockCount text ≤ 2 ^ m then some (combine cipher m counter text) else none
+
+/-- The same for a text of any number of bits (6.5): of the last output block, as many of the first bits count as the text has
+there. The bytes that hold a string of bits have as many blocks as it. -/
+def applyBits (cipher : BlockCipher) (m : Nat) (counter : Block) (text : Bits) : Option Bits :=
+  (apply cipher m counter text.bytes).map fun result => { text with bytes := result }.clear
+
+/-! ## What is encrypted is decrypted -/
 
 @[simp] theorem size_keyStream (cipher : BlockCipher) (m n : Nat) (counter : Block) (stream : ByteArray) :
     (keyStream cipher m n counter stream).size = stream.size + 16 * n := by
@@ -70,6 +64,18 @@ theorem apply_apply {cipher : BlockCipher} {m : Nat} {counter : Block} {text res
     rw [apply, count, ite_eq_left allowed, combine_combine]
   · simp at h
 
-end Ctr
+/-- What is encrypted is decrypted, for texts of any number of bits. -/
+theorem applyBits_applyBits {cipher : BlockCipher} {m : Nat} {counter : Block} {text result : Bits}
+    (h : applyBits cipher m counter text = some result) : applyBits cipher m counter result = some text.clear := by
+  unfold applyBits apply at h
+  split at h
+  · next allowed =>
+    simp only [Option.map_some, Option.some.injEq] at h
+    subst h
+    have count : blockCount (combine cipher m counter text.bytes) = blockCount text.bytes := by simp [blockCount]
+    have count' (bits : Bits) : blockCount bits.clear.bytes = blockCount bits.bytes := by simp [blockCount]
+    rw [applyBits, apply, count', count, ite_eq_left allowed, Option.map_some, combine, count', count, combine]
+    exact congrArg some (Bits.clear_xor_clear_xor text (by simp [blockCount]; omega))
+  · simp at h
 
-end Crypto
+end Crypto.Ctr

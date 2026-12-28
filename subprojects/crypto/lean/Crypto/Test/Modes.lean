@@ -66,12 +66,19 @@ theorem padding_limits :
       Cbc.unpad? (ofNatBE 32 0x1111111111111111111111111111111111111111111111111111111111111111) = none ∧
       Cbc.unpad? (ofNatBE 16 0x00112233445566778899aabbcc030203) = none := by decide +kernel
 
-/-- spec 063 FR15: the last 1 to 128 bits of a counter block count, and a text has no more blocks than they do
-(SP 800-38A, B.1). -/
+/-- spec 063 FR2: a counter of 32 bits, and a text of 9 bits: the first case of NIST's `ACVP-AES-CTR-1.0`. -/
+theorem ctr_bits_example :
+    ((Crypto.Aes.withKey (ofNatBE 16 0x15e82beba243a77e466bc9a7fc7f58cd)).bind fun c =>
+      Ctr.applyBits c 32 (block 0x70d5931e75c4f63d32c932c200000001) ⟨ofNatBE 2 0x7a80, 7⟩).map (·.bytes) =
+      some (ofNatBE 2 0x0400) := by decide +kernel
+
+/-- spec 063 FR15: the last 1 to 128 bits of a counter block count, and a text has no more blocks than they do, however many bits
+the last one has (SP 800-38A, B.1). -/
 theorem ctr_limits (c : BlockCipher) (counter : Block) :
     Ctr.apply c 0 counter .empty = none ∧ (Ctr.apply c 1 counter (zeros 32)).isSome ∧ Ctr.apply c 1 counter (zeros 33) = none ∧
-      (Ctr.apply c 128 counter .empty).isSome ∧ Ctr.apply c 129 counter .empty = none := by
-  simp [Ctr.apply, Ctr.blockCount]
+      (Ctr.apply c 128 counter .empty).isSome ∧ Ctr.apply c 129 counter .empty = none ∧
+      (Ctr.applyBits c 1 counter ⟨zeros 32, 7⟩).isSome ∧ Ctr.applyBits c 1 counter ⟨zeros 33, 7⟩ = none := by
+  simp [Ctr.applyBits, Ctr.apply, Ctr.blockCount]
 
 /-- spec 063 FR15: the lengths that GCM has (SP 800-38D, 5.2.1): a plaintext of 2^39 - 256 bits and not a byte more, an
 initialization vector that is not empty, vectors and additional data of fewer than 2^64 bits, and seven lengths of tags. -/

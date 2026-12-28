@@ -59,8 +59,13 @@ def aesChain (r : Json) : Answer := do
     (text, before) := (before, result)
   return value "text" before.bytes
 
+/-- Counter mode, in which the last `bits` bits of the first counter block count, on whole bytes or on the first `length` bits of
+a text. -/
 def aesCtr (r : Json) : Answer := do
-  let out := Ctr.apply (← aesOf r) (← nat r "bits") (← blockOf r "counter") (← bytes r "text")
+  let (cipher, m, counter, text) := (← aesOf r, ← nat r "bits", ← blockOf r "counter", ← bytes r "text")
+  let out := match nat? r "length" with
+    | none => Ctr.apply cipher m counter text
+    | some length => (Ctr.applyBits cipher m counter (firstBits text length)).map Bits.bytes
   return value? "text" out "a counter of no length, or more blocks than it counts"
 
 /-- An algorithm for authenticated encryption, in the two directions. The vectors have the tag apart. -/
@@ -73,6 +78,7 @@ def authenticated (r : Json) (encrypt decrypt : (iv text aad : ByteArray) → Op
     return .obj [("text", Json.ofHex (sealed.extract 0 text.size)), ("tag", Json.ofHex (sealed.extract text.size sealed.size))]
   | none => return failed "a length that the algorithm does not have"
 
+/-- GCM with tags of `tag size` bytes. -/
 def aesGcm (r : Json) : Answer := do
   let c ← aesOf r
   let size ← nat r "tag size"

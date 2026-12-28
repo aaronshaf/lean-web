@@ -29,7 +29,7 @@ Whether an implementation runs in constant time is observable only by timing, an
   - **HKDF** (RFC 5869), its two steps apart and together; **PBKDF2** (RFC 8018, 5.2) with HMAC; and **Argon2d, Argon2i and Argon2id**, version 0x13 (RFC 9106), with the BLAKE2b (RFC 7693) that they use.
 - **FR2 — Ciphers.** These MUST be exact, tags and errors included:
   - **AES** with keys of 128, 192 and 256 bits (FIPS 197), a single block included, which protects QUIC's headers (RFC 9001, 5.4.3).
-  - **CBC** (SP 800-38A, 6.2) without padding and with that of RFC 5652, 6.3; **CTR** (SP 800-38A, 6.5) with a counter of the last *m* bits of the block, for *m* from 1 to 128 (B.1).
+  - **CBC** (SP 800-38A, 6.2) without padding and with that of RFC 5652, 6.3; **CTR** (SP 800-38A, 6.5) on texts of any number of bits, with a counter of the last *m* bits of the block, for *m* from 1 to 128 (B.1).
   - **GCM** and GMAC (SP 800-38D) with initialization vectors of every length and tags of 128, 120, 112, 104, 96, 64 and 32 bits.
   - **Key wrap** (RFC 3394) with its default initial value.
   - **ChaCha20**, **Poly1305** and **ChaCha20-Poly1305** (RFC 8439).
@@ -148,6 +148,7 @@ Whether an implementation runs in constant time is observable only by timing, an
   def Cbc.encryptPadded (cipher : BlockCipher) (iv : Block) (text : ByteArray) : ByteArray
   def Cbc.decryptPadded (cipher : BlockCipher) (iv : Block) (text : ByteArray) : Option ByteArray
   def Ctr.apply (cipher : BlockCipher) (bits : Nat) (counter : Block) (text : ByteArray) : Option ByteArray
+  def Ctr.applyBits (cipher : BlockCipher) (bits : Nat) (counter : Block) (text : Bits) : Option Bits
   def KeyWrap.wrap (cipher : BlockCipher) (text : ByteArray) : Option ByteArray       -- and `unwrap`
 
   structure Aead where                       -- AES-GCM and ChaCha20-Poly1305 under a key
