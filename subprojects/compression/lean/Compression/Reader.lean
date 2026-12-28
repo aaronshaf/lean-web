@@ -81,6 +81,10 @@ def zeros (e : ε) : Reader ε Unit := fun data pos => match number (8 * ((pos +
 /-- Goes over `n` bits, whatever they are. -/
 def skip (n : Nat) : Reader ε Unit := fun data pos => if pos + n ≤ 8 * data.size then .ok () (pos + n) else .needsInput
 
+/-- The next `count` bytes, from the byte on that the position is in. -/
+def bytes (count : Nat) : Reader ε ByteArray := fun data pos =>
+  if pos + 8 * count ≤ 8 * data.size then .ok (data.extract (pos / 8) (pos / 8 + count)) (pos + 8 * count) else .needsInput
+
 /-- The number in `count` bytes "with the MOST-significant byte first" (RFC 1950 §2.1), after the ones that `value` has. -/
 def bigEndian : (count : Nat) → (value : Nat) → Reader ε Nat
   | 0, value => pure value

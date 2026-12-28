@@ -365,6 +365,51 @@ theorem steady_skip (n : Nat) : Steady (skip n : Reader ε Unit) where
     unfold skip at h
     split at h <;> cases h
 
+theorem steady_bytes (count : Nat) : Steady (bytes count : Reader ε ByteArray) where
+  moved before data pos := by
+    unfold bytes
+    rw [ByteArray.size_append, show (8 * before.size + pos) / 8 = before.size + pos / 8 by omega]
+    by_cases h : pos + 8 * count ≤ 8 * data.size
+    · rw [ite_eq_left h, ite_eq_left (by omega), ByteArray.extract_append, ByteArray.extract_eq_empty_iff.2 (by omega),
+        ByteArray.empty_append, Nat.add_sub_cancel_left, Nat.add_assoc before.size, Nat.add_sub_cancel_left, Nat.add_assoc]
+      rfl
+    · rw [ite_eq_right h, ite_eq_right (by omega)]; rfl
+  forward h := by
+    unfold bytes at h
+    split at h <;> cases h
+    omega
+  inside _ h := by
+    unfold bytes at h
+    split at h <;> cases h
+    assumption
+  same {data data' pos a pos'} h hd := by
+    unfold bytes at h ⊢
+    split at h
+    · next hs =>
+      cases h
+      have := hd.right
+      rw [ite_eq_left (by omega)]
+      congr 1
+      refine ByteArray.ext_getElem ?_ fun i hi hi' => ?_
+      · rw [ByteArray.size_extract, ByteArray.size_extract]
+        omega
+      · rw [ByteArray.size_extract] at hi hi'
+        rw [ByteArray.getElem_extract, ByteArray.getElem_extract, ← UInt8.toNat_inj]
+        refine Nat.eq_of_testBit_eq fun j => ?_
+        rw [← getElem!_pos data' (pos / 8 + i) (by omega), ← getElem!_pos data (pos / 8 + i) (by omega)]
+        by_cases hj : j < 8
+        · have := hd.same (8 * (pos / 8 + i) + j) (by omega)
+          rw [bit_eq, bit_eq, show (8 * (pos / 8 + i) + j) / 8 = pos / 8 + i by omega,
+            show (8 * (pos / 8 + i) + j) % 8 = j by omega] at this
+          exact this.symm
+        · have high (b : UInt8) : b.toNat.testBit j = false :=
+            Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le b.toNat_lt (Nat.pow_le_pow_right (by decide) (by omega)))
+          rw [high, high]
+    · cases h
+  error _ h := by
+    unfold bytes at h
+    split at h <;> cases h
+
 theorem steady_bigEndian (count value : Nat) : Steady (bigEndian count value : Reader ε Nat) := by
   induction count generalizing value with
   | zero => exact steady_pure _
@@ -412,6 +457,16 @@ theorem eager_flag : Eager (flag : Reader ε Bool) := fun h => by
   split at h <;> cases h
   omega
 
+theorem eager_bytes {count : Nat} (hn : 0 < count) : Eager (bytes count : Reader ε ByteArray) := fun h => by
+  unfold bytes at h
+  split at h <;> cases h
+  omega
+
+theorem eager_skip {n : Nat} (hn : 0 < n) : Eager (skip n : Reader ε Unit) := fun h => by
+  unfold skip at h
+  split at h <;> cases h
+  omega
+
 theorem eager_branch {zero one : Reader ε α} (hz : Steady zero) (ho : Steady one) : Eager (branch zero one) := fun h => by
   unfold branch at h
   split at h
@@ -435,6 +490,7 @@ macro "steady" : tactic => `(tactic| repeat' first
   | with_reducible exact Reader.steady_align
   | with_reducible exact Reader.steady_zeros _
   | with_reducible exact Reader.steady_skip _
+  | with_reducible exact Reader.steady_bytes _
   | with_reducible exact Reader.steady_bigEndian _ _
   | with_reducible refine Reader.steady_bind ?_ fun _ => ?_
   | split
