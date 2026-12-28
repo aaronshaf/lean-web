@@ -2127,7 +2127,7 @@ return #toString($xs)
   Return the String value whose code units are the elements of the List $xs. If $xs has no elements, the empty String is returned. {of-list}
 let inputIndex = #characterIndex(input, lastIndex)
   Let _inputIndex_ be the index into _input_ of the character that was obtained from element _lastIndex_ of _S_.
-if #listLength(#itemsIn(symbol |GroupName|, PatternOf(R))) >= 1 then
+if HasGroupNames(R) is true then
   If _R_ contains any |GroupName|, then
 if GroupNameOf(R, i) is not ~empty~ then
   If the _i_<sup>th</sup> capture of _R_ was defined with a |GroupName|, then
@@ -2168,10 +2168,21 @@ error if not #hasParameter(symbol |Pattern|, ~UnicodeSetsMode~) and $c
 _node_ is an instance of a production in <emu-xref href="#sec-patterns">the RegExp Pattern grammar</emu-xref>
 The mathematical value of _A_'s *"length"* property is _n_ + 1
 
+# The pattern of a RegExp, for the steps that ask what is in it. It is parsed again where one of them first asks, and kept in
+# the RegExp Record: the object gets a new one whenever it gets a pattern. A |GroupName| comes after `(?<`, so most patterns
+# are never parsed again.
+
 [operations]
 clause sec-regexpbuiltinexec
 
+  operation HasGroupNames(R: RegExp instance): Boolean
+    if R.[[OriginalSource]] does not contain "(?<" then return false
+    if #listLength(#itemsIn(symbol |GroupName|, PatternOf(R))) >= 1 then return true
+    return false
+
   operation PatternOf(R: RegExp instance): Parse Node
+    let rer = R.[[RegExpRecord]]
+    if rer has field [[Pattern]] then return rer.[[Pattern]]
     let F = R.[[OriginalFlags]]
     if F contains "u" then let u = true else let u = false
     if F contains "v" then let v = true else let v = false
@@ -2179,9 +2190,12 @@ clause sec-regexpbuiltinexec
       let patternText = StringToCodePoints(R.[[OriginalSource]])
     else
       let patternText = #codeUnitsAsCodePoints(R.[[OriginalSource]])
-    return ParsePattern(patternText, u, v)
+    let pattern = ParsePattern(patternText, u, v)
+    set rer.[[Pattern]] = pattern
+    return pattern
 
   operation GroupNameOf(R: RegExp instance, i: positive integer): Parse Node | ~empty~
+    if HasGroupNames(R) is false then return ~empty~
     let groups = all a in #nodesIn(symbol |Atom|, PatternOf(R)) satisfying (a derives ⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩)
     let group = groups[i - 1]
     if group derives ⟨Atom :: `(` GroupSpecifier Disjunction `)`⟩ then

@@ -1961,7 +1961,7 @@ clause sec-regexpbuiltinexec
     #append(match, indices)
     let matchedSubstr = GetMatchString(S, match)
     perform ! CreateDataPropertyOrThrow(A, "0", matchedSubstr)
-    if #listLength(#itemsIn(symbol |GroupName|, PatternOf(R))) >= 1 then
+    if HasGroupNames(R) is true then
       let groups = OrdinaryObjectCreate(null)
       let hasGroups = true
     else

@@ -2561,7 +2561,6 @@ skip: unsupported: in nativeFunctionMatcher.js: nodesIn
   built-ins/Function/prototype/toString/setter-object.js [non-strict, strict]
   built-ins/Function/prototype/toString/symbol-named-builtins.js [non-strict, strict]
   built-ins/Function/prototype/toString/unicode.js [non-strict, strict]
-  harness/nativeFunctionMatcher.js [non-strict, strict]
   staging/sm/Function/function-bind.js [non-strict]
   staging/sm/Function/function-toString-builtin.js [non-strict, strict]
 
