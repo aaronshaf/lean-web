@@ -113,6 +113,25 @@ def longest (g : Nat) (others : List Nat) (cs : List Ch) : Res (Option Match) :=
   | .ambiguous => .ambiguous
   | .limit => .limit
 
+/-- Read exactly `n` more code points; `none` when no instance of a goal goes that far. -/
+def readOn : Nat → List Ch → St → Res (Option St)
+  | 0, _, s => .ok (some s)
+  | _ + 1, [], _ => .ok none
+  | n + 1, c :: cs, s =>
+    match s.feed L.C (L.tok c) (L.check cs) with
+    | none => .ok none
+    | some (.ok s') => readOn n cs s'
+    | some .ambiguous => .ambiguous
+    | some .limit => .limit
+
+/-- Read the first `n` code points of `cs`: the state tells which of the instances `goals` they
+are. -/
+def exactly (goals : List Nat) (cs : List Ch) (n : Nat) : Res (Option St) :=
+  match St.init L.C goals (L.check cs) with
+  | .ok s => L.readOn n cs s
+  | .ambiguous => .ambiguous
+  | .limit => .limit
+
 variable {L} {G : Prods}
 
 theorem mem_classTerms {c : Nat} {r r' : Raw} {a : Nat} : ∀ {es : List (Nat × Elem)},

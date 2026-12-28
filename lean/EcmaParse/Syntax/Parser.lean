@@ -230,7 +230,8 @@ def tokenTerms (toks : List TokElem) (src : List Ch) (s : St) : Tok :=
   ⟨((P.words.list (textKey text)).filter fun e => decide (e.2 = .word text)).map (fun e => (e.1, leaf)) ++
     ((if text = [0x3B] then P.semis.map fun e => (e.1, leaf) else []) ++
       toks.filterMap fun e =>
-        if text ∈ e.excluded then none else (s.result e.nt).map fun t => (e.id, t))⟩
+        if text ∈ e.excluded then none
+        else (s.result e.nt).map fun t => (e.id, Token.tokenTree t))⟩
 
 /-- The elements that a semicolon inserted at `pos` is. -/
 def semiTerms (doWhile : Bool) (pos : Nat) : Tok :=

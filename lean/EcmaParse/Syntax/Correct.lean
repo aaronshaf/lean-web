@@ -267,7 +267,7 @@ theorem tokenTerms_gives (ok : P.Ok G) {I : Input} {goals : List Nat} {j : Nat} 
         obtain ⟨t', ht', h⟩ := Option.map_eq_some_iff.mp h
         cases h
         obtain ⟨nt', hn, hN⟩ := ok.tok (sub e he)
-        exact ⟨_, hn, (answers e he nt' hN t).mp ht', hex⟩
+        exact ⟨_, hn, t', (answers e he nt' hN t').mp ht', hex, rfl⟩
   · intro a t ht' hp
     rw [term] at ht'
     obtain ⟨e, he, hk⟩ := ht'
@@ -286,13 +286,13 @@ theorem tokenTerms_gives (ok : P.Ok G) {I : Input} {goals : List Nat} {j : Nat} 
       refine List.mem_map.mpr ⟨(a, s'), ?_, rfl⟩
       rw [hs, mem_semiElems]; exact mem_elems.mpr he
     | token nt' ex =>
-      obtain ⟨hd, hex⟩ := hk
+      obtain ⟨t', hd, hex, rfl⟩ := hk
       obtain ⟨A', hi, hmem⟩ := t₁ a nt' ex (mem_elems.mpr he)
       have hmem' := all _ hmem hp
       obtain ⟨nt'', hn, hN⟩ := ok.tok hmem
       rw [he] at hn; cases hn
       refine .inr (.inr ⟨_, hmem', ?_⟩)
-      rw [ite_eq_right hex, (answers _ hmem' _ hN t).mpr hd]
+      rw [ite_eq_right hex, (answers _ hmem' _ hN t').mpr hd]
       rfl
     | char c => cases hk
     | cls d => cases hk

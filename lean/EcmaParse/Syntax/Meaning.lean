@@ -97,6 +97,10 @@ def stop : Token → Nat
   | .source src n => endOf 0 src n
   | .semicolon _ pos _ => pos
 
+/-- The tree of a token that the lexical grammar derives, inside a tree of the syntactic grammar:
+`Raw.node 0` marks one terminal. -/
+def tokenTree (t : Raw) : Raw := .node 0 0 [t]
+
 /-- `k.Is G U e r`: the token `k` is an instance of the terminal `e`, with the tree `r`. A terminal
 of fixed text is a token with exactly that text; a terminal that the lexical grammar defines is a
 token which that nonterminal derives. An inserted semicolon is only where §12.10.1 allows one. -/
@@ -106,7 +110,7 @@ def Is : Token → Elem → Raw → Prop
   | .source src n, .semi _, r =>
     (source src n).text = [0x3B] ∧ r = .leaf (source src n).start (source src n).stop 0
   | .source src n, .token nt excluded, r =>
-    LexDerives G U nt src n r ∧ (source src n).text ∉ excluded
+    ∃ t, LexDerives G U nt src n t ∧ (source src n).text ∉ excluded ∧ r = tokenTree t
   | .semicolon doWhile pos _, .semi s, r =>
     (s = .doWhile ∨ (s = .free ∧ doWhile = false)) ∧ r = .leaf pos pos 0
   | _, _, _ => False

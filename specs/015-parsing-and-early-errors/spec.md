@@ -30,10 +30,10 @@ The semantics takes source text (spec 001 FR8), so parsing is part of it: a prog
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `suite test262/language` (all syntax tests) | conformance |
+| FR1 | `suite test262/language` (all syntax tests); `theorem hashbang_cases`, `theorem goal_symbol_cases` | conformance, unit |
 | FR2 | `theorem Parse.sound`, `theorem Parse.refuses`; `TODO theorem Parse.earlyErrors_checked` | proof |
 | FR3 | `theorem Parse.complete`; `TODO xtask differential node --parse` | proof, differential |
-| FR4 | `suite test262/language/asi`; `TODO cover_grammar_cases` | conformance, unit |
+| FR4 | `suite test262/language/asi`; `theorem semicolon_cases`; `TODO cover_grammar_cases`; `TODO theorem Parse.covers_sound` | conformance, unit, proof |
 | FR5 | `suite test262` negative tests (phase parse and resolution) | conformance |
 | FR6 | `TODO theorem Parse.check_sound`; `TODO bad_certificate_ignored` | proof, unit |
 | FR7 | `TODO xtask differential node --parse` | differential |
