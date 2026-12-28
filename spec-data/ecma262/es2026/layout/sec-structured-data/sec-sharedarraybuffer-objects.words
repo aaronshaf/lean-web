@@ -1,3 +1,5 @@
+sec-allocatesharedarraybuffer 1 returns 0=either
+sec-hostgrowsharedarraybuffer 1 returns 0=comma-or
 sec-sharedarraybuffer-constructor 1 f3 0=if-present
 sec-sharedarraybuffer.prototype 1 f1 5=title
 sec-sharedarraybuffer.prototype 1 f2 3=bare

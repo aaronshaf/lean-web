@@ -33,7 +33,7 @@ Everything about an edition is in `spec-data/ecma262/<edition>/`:
 | `missing.txt` | The clauses with something that is not transcribed yet, and how much. `gen --check` compares it with the transcription. |
 | `LICENSE.md` | The standard's copyright notice and license. |
 
-`cargo xtask gen` writes `lean/Ecma/Gen/<Edition>/` from the `.notation` files. `cargo xtask gen --check` prints them into the layouts and compares the result with the published `spec.html`. `cargo xtask gen --coverage` lists the clauses that are not transcribed, or not whole.
+`cargo xtask gen` writes `lean/Ecma/Gen/<Edition>/` from the `.notation` files. `cargo xtask gen --check` prints them into the layouts and compares the result with the published `spec.html`, with the files that it imports in their place. `cargo xtask gen --coverage` lists the clauses that are not transcribed, or not whole.
 
 `cargo run --release -p notation -- draft 14.6` reads a clause of the standard with the phrasebook and prints its notation; with `--write` it writes the three files, with `--problems` it lists the lines it can not read. A draft is only a start: what counts is what is committed and passes `--check`.
 
@@ -56,7 +56,7 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 | `rules Evaluation` | The rules after it define more of an operation that another clause declares. |
 | ``rule Statement : LabelledStatement`` | The definition of the operation for an alternative. Several `rule` lines after each other share the steps under the last one. |
 | ``errors Block : `{` StatementList `}` `` | The early errors of an alternative, one per line under it. |
-| `table table-…` | A table that algorithms look something up in: `` `b` => 0x0008 `` per line. |
+| `table table-…` | A table that algorithms look something up in: `` `b` => 0x0008 `` per line. With more than two columns it has their headings, `table table-x ("Element Type", "Element Size", …)`, and a step names the ones it means: `#tableValue(~table-x~, "Element Type", type, "Element Size")`, `#isInTable(~table-x~, "Code Point", cp)`. |
 | `object %Promise.prototype%` | An intrinsic object, and what the clause says about it (see [Objects](#objects-of-a-realm)). |
 | `property Promise.prototype.constructor` | A property that has a clause of its own and is not a function defined there. |
 | `defaults` | What holds for built-in objects unless a clause says otherwise (§18). |
@@ -86,7 +86,7 @@ clause sec-promise.prototype.constructor
     where value(`Promise.prototype.constructor`, %Promise%)
 ```
 
-The facts are the patterns of the phrasebook's `[fact]` section: `constructor(%C%)`, `slot([[F]], v)`, `property("name", v)`, `exotic(~Array exotic object~)`, `length(2𝔽)`, `name("[Symbol.iterator]")`, `async()`, `attributes(Record { [[Writable]]: false, … })`, `value(p, v)`, `accessor(p, …)`, `see(~sec-math-object~)` and a few more. `_NativeError_` in a name stands for each of the native errors (§20.5.6). A property's steps, when it has any, are those of “an object created by the following steps”.
+The facts are the patterns of the phrasebook's `[fact]` section: `constructor(%C%)`, `slot([[F]], v)`, `property("name", v)`, `exotic(~Array exotic object~)`, `length(2𝔽)`, `name("[Symbol.iterator]")`, `async()`, `attributes(Record { [[Writable]]: false, … })`, `value(p, v)`, `accessor(p, …)`, `see(~sec-math-object~)` and a few more. `_NativeError_` in a name stands for each of the native errors (§20.5.6), and `_TypedArray_` for each of the constructors in the table of §23.2. A property's steps, when it has any, are those of “an object created by the following steps”.
 
 From these items the generator makes the intrinsic objects with their properties, and the properties of the global object. The *"length"* of a function is the number of required parameters in its heading, and its *"name"* the key of its property, unless a fact says otherwise. A function that something names, such as `%Array.prototype.values%`, is an intrinsic of its own.
 
@@ -120,6 +120,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `if c then`, `else if c then`, `else`, with steps under them | If c, then … |
 | `while c`, `until c`, `repeat` | Repeat, while c, … |
 | `for each x in xs` | For each element _x_ of xs, do … |
+| `for each x in xs do step` | the same on one line, with a single step |
 | `in any order` | Perform the following substeps in an implementation-defined order … |
 | `break`, `continue` | not in ECMA-262; other standards use them |
 | `#append(x, xs)` | an action of the notation (see [Primitives](#primitives)) |
@@ -197,6 +198,8 @@ A place is `$x`. After a colon it can have a category: `$x:sum` takes a sum or s
 
 A name for a type is a line `name | one | several` under `[typenames]`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which, `[created]` the internal slots that a kind of object is created with. `[asides]` lists what can follow a sentence for the reader only, such as `" (see {x})."`, where `{x}` is a reference to a clause. `[remarks]` lists the sentences about built-in objects that say nothing the data needs, by how they start, or whole clauses, `#sec-…`: any other sentence there has to be a fact.
 
+`[operations]` has operations of our own, in the notation, for words whose meaning needs steps, by the clause with those words: “If _R_ contains any |GroupName|” asks for the pattern that an object was made from. They are generated into `Clauses/OwnOperations.lean`.
+
 `[prose]` is for the built-in functions that the standard describes in a sentence instead of steps: the pattern has the steps that the sentence means, with `;` between them. A function without steps and without such a sentence is in the notation as `untranscribed`, so that its object is there and a call of it stops as unsupported.
 
 **One reading.** The words of a line must have exactly one reading; `draft` refuses a line with several, and `gen --check` reads the standard's text again and compares what it reads with the transcription. Without that, two constructs with the same words could be mixed up and still print the right text. A wording without any place says what exactly that text means, as a whole, and no other reading of it counts. A line with more readings than can be looked at is refused too.
@@ -207,7 +210,7 @@ A name for a type is a line `name | one | several` under `[typenames]`. `[claims
 
 ## The layout
 
-A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{prose}}` for the steps that a paragraph says, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{property}}` for the path in a heading, `{{fact}}`, `{{table}}`, `{{key}}` and `{{cell}}`. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
+A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{prose}}` for the steps that a paragraph says, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{property}}` for the path in a heading, `{{fact}}`, `{{table}}`, `{{key}}` for the first cell of a row and `{{cell}}` for another; `{{cell same}}` says that the next cells of the row are those above, which are as high as both rows, and `{{cell empty}}` that nothing is in the next one. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
 
 In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written.
 

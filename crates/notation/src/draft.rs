@@ -661,7 +661,8 @@ impl Drafter<'_> {
             returns = "";
         } else if one_line {
             let open = text.find('(').context("no parameters")?;
-            let close = text.rfind(')').context("no parameters")?;
+            // The type of the result can have parentheses too.
+            let close = text.find("): ").or_else(|| text.rfind(')')).context("no parameters")?;
             name = text[..open].trim_end().to_string();
             let mut optional = false;
             for (i, param) in text[open + 1..close].split(',').enumerate() {
@@ -944,49 +945,73 @@ impl Drafter<'_> {
 
     /// The columns of a table that algorithms look something up in.
     fn table(&mut self, start: usize, end: usize, table: &Table) -> Result<Drafted> {
-        let mut rows: Vec<Vec<(usize, String)>> = Vec::new();
+        let mut headings = Vec::new();
+        let mut rows: Vec<Vec<Cell>> = Vec::new();
         for i in start..end {
-            match self.lines[i].trim() {
-                "<tr>" => rows.push(vec![]),
-                "<td>" => {
-                    let row = rows.last_mut().context("a cell outside a row")?;
-                    row.push((i + 1, self.lines[i + 1].clone()));
-                }
-                _ => {}
+            let tag = self.lines[i].trim();
+            if tag == "<tr>" {
+                rows.push(vec![]);
+            } else if tag.starts_with("<th>") {
+                headings.push(Cell::at(&self.lines, i)?.text);
+            } else if tag.starts_with("<td") {
+                rows.last_mut().context("a cell outside a row")?.push(Cell::at(&self.lines, i)?);
             }
         }
-        let mut item = Drafted::new(Item::Table(table.id.to_string(), vec![]));
+        // The first row has the headings.
+        rows.retain(|row| !row.is_empty());
+        let columns = match table.columns.len() > 2 {
+            true => table.columns.iter().map(|&c| headings.get(c).cloned()).collect::<Option<_>>(),
+            false => Some(vec![]),
+        };
+        let columns = columns.context("a table without that column")?;
         let tag = self.lines[start].replacen(&format!("id=\"{}\"", table.id), "id=\"{{table}}\"", 1);
-        item.holes.push((start, start + 1, vec![tag]));
-        let mut entries = Vec::new();
-        // The heading has `<th>` cells only.
-        for row in rows.iter().filter(|row| !row.is_empty()) {
+        let mut holes = vec![(start, start + 1, vec![tag])];
+        // The cells of the rows above that reach down to the next one, by column.
+        let mut high: Vec<(usize, Term)> = vec![(0, Term::word("")); headings.len()];
+        let mut out = Vec::new();
+        for row in rows {
+            let width = row.len();
+            let mut cells = row.into_iter().peekable();
             let mut parts = Vec::new();
-            for (hole, column) in [("key", table.key), ("cell", table.value)] {
-                let (line, text) = row.get(column).context("a row without that column")?;
-                let text = text.as_str();
-                let read = match text.trim().strip_prefix("U+") {
-                    // A code point with its name in the next column.
-                    Some(_) => {
-                        let name = row.get(column + 1).context("a code point without a name")?.1.trim();
-                        let (number, name) = (Term::word(text.trim()), Term::word(name));
-                        Some((String::new(), Term::node("codepoint", vec![number, name]), String::new()))
+            for (column, (left, above)) in high.iter_mut().enumerate() {
+                let chosen = table.columns.contains(&column);
+                if *left > 0 {
+                    *left -= 1;
+                    if chosen {
+                        parts.push(above.clone());
+                        let (_, _, hole) = holes.last_mut().expect("the table's own is first");
+                        hole[0] = hole[0].replacen("{{key}}", "{{key same}}", 1).replacen(
+                            "{{cell}}",
+                            "{{cell same}}",
+                            1,
+                        );
                     }
-                    // `` `\\b` `` as a value is a String with the backslash.
-                    None if hole == "cell" && text.trim().starts_with("`\\\\") => {
-                        let inner = text.trim().trim_matches('`').replace("\\\\", "\\");
-                        Some(("`".into(), Term::node("string", vec![Term::word(inner)]), "`".into()))
-                    }
-                    None => cell(text.trim()),
-                };
-                let (before, term, after) = read.with_context(|| format!("a cell: {text}"))?;
-                let hole = format!("{}{before}{{{{{hole}}}}}{after}", indent(text));
-                item.holes.push((*line, line + 1, vec![hole]));
-                parts.push(term);
+                    continue;
+                }
+                let cell = cells.next().with_context(|| format!("a row with {width} cells"))?;
+                if chosen && cell.text == "</td>" {
+                    // Nothing is in the cell, not even a line.
+                    parts.push(Term::node("enum", vec![Term::word("empty")]));
+                    let (_, _, hole) = holes.last_mut().expect("the table's own is first");
+                    hole[0] = hole[0].replacen("{{cell}}", "{{cell empty}}", 1);
+                } else if chosen {
+                    // The name of a code point is in the next column.
+                    let name = cells.peek().map(|next| next.text.clone());
+                    let (before, term, after) = cell_value(&cell.text, parts.is_empty(), name.as_deref())
+                        .with_context(|| format!("a cell: {}", cell.text))?;
+                    let hole = if parts.is_empty() { "{{key}}" } else { "{{cell}}" };
+                    let line = format!("{}{before}{hole}{after}{}", cell.before, cell.after);
+                    holes.push((cell.line, cell.line + 1, vec![line]));
+                    *above = term.clone();
+                    parts.push(term);
+                }
+                *left = cell.height - 1;
             }
-            entries.push(Term::node("entry", parts));
+            out.push(Term::node("row", parts));
         }
-        item.item = Item::Table(table.id.to_string(), entries);
+        let mut item =
+            Drafted::new(Item::Table(file::Table { id: table.id.to_string(), columns, rows: out }));
+        item.holes = holes;
         Ok(item)
     }
 
@@ -1177,19 +1202,96 @@ impl Drafter<'_> {
     }
 }
 
-/// A table that algorithms look something up in: which column is looked up and which is the value,
-/// from 0.
+/// A table that algorithms look something up in, and which of its columns they need, from 0.
 struct Table {
     id: &'static str,
-    key: usize,
-    value: usize,
+    columns: &'static [usize],
 }
 
 const TABLES: &[Table] = &[
-    Table { id: "table-string-single-character-escape-sequences", key: 0, value: 1 },
-    Table { id: "table-well-known-symbols", key: 0, value: 1 },
-    Table { id: "table-json-single-character-escapes", key: 0, value: 2 },
+    Table { id: "table-string-single-character-escape-sequences", columns: &[0, 1] },
+    Table { id: "table-well-known-symbols", columns: &[0, 1] },
+    Table { id: "table-json-single-character-escapes", columns: &[0, 2] },
+    Table { id: "table-controlescape-code-point-values", columns: &[0, 1, 2] },
+    Table { id: "table-nonbinary-unicode-properties", columns: &[0, 1] },
+    Table { id: "table-binary-unicode-properties", columns: &[0, 1] },
+    Table { id: "table-binary-unicode-properties-of-strings", columns: &[0] },
+    Table { id: "table-the-typedarray-constructors", columns: &[0, 1, 2, 3] },
 ];
+
+/// A cell of a table in the text: the line of its content, what stands around the content there, and
+/// how many rows it is high.
+struct Cell {
+    line: usize,
+    before: String,
+    text: String,
+    after: String,
+    height: usize,
+}
+
+impl Cell {
+    /// The cell whose tag is on line `i`. Its content is on that line too, or on the next.
+    fn at(lines: &[String], i: usize) -> Result<Cell> {
+        let line = &lines[i];
+        let (tag, rest) = line.split_once('>').context("a tag without end")?;
+        let height = spec::attribute(tag, "rowspan").map_or(Ok(1), str::parse)?;
+        let (line, mut before, mut text, mut after) = match rest {
+            "" => {
+                let line = lines.get(i + 1).context("a cell without end")?;
+                (i + 1, indent(line).to_string(), line.trim().to_string(), String::new())
+            }
+            _ => {
+                let at = rest.rfind("</t").context("a cell without end")?;
+                (i, format!("{tag}>"), rest[..at].to_string(), rest[at..].to_string())
+            }
+        };
+        for name in ["a", "emu-not-ref"] {
+            let close = format!("</{name}>");
+            if text.starts_with(&format!("<{name}"))
+                && let Some((open, inner)) = text.split_once('>')
+                && let Some(inner) = inner.strip_suffix(&close)
+            {
+                (before, after) = (format!("{before}{open}>"), format!("{close}{after}"));
+                text = inner.to_string();
+            }
+        }
+        Ok(Cell { line, before, text, after, height })
+    }
+}
+
+/// The value of a cell with the marks around it. `name` is what the next column says: the name of a code
+/// point stands there.
+fn cell_value(text: &str, is_key: bool, name: Option<&str>) -> Option<(String, Term, String)> {
+    // The name of a constructor, and its intrinsic on the next line.
+    if let Some(name) = text.strip_suffix("<br>") {
+        let term = Term::node("string", vec![Term::word(name)]);
+        return Some((String::new(), term, "<br>".to_string()));
+    }
+    if let Some(name) = text.strip_prefix('~').and_then(|t| t.strip_suffix('~')) {
+        return Some(("~".to_string(), Term::node("enum", vec![Term::word(name)]), "~".to_string()));
+    }
+    // The name of an operation.
+    if text.starts_with(|c: char| c.is_ascii_uppercase()) && text.chars().all(|c| c.is_ascii_alphanumeric()) {
+        let term = Term::node("algorithm", vec![Term::word(text)]);
+        return Some((String::new(), term, String::new()));
+    }
+    let (mark, inner) = match text.strip_prefix('`').and_then(|t| t.strip_suffix('`')) {
+        Some(inner) => ("`", inner),
+        None => ("", text),
+    };
+    let marked = |term: Term| Some((mark.to_string(), term, mark.to_string()));
+    if inner.starts_with("U+") {
+        return marked(Term::node("codepoint", vec![Term::word(inner), Term::word(name?)]));
+    }
+    if !is_key && mark == "`" && inner.starts_with("\\\\") {
+        // `` `\\b` `` as a value is a String with the backslash.
+        return marked(Term::node("string", vec![Term::word(inner.replace("\\\\", "\\"))]));
+    }
+    if mark.is_empty() && !inner.is_empty() && inner.chars().all(|c| c.is_ascii_digit()) {
+        return marked(Term::node("math", vec![Term::word(inner)]));
+    }
+    cell(text)
+}
 
 /// A cell of a table: the marks around its value, and the value.
 fn cell(text: &str) -> Option<(String, Term, String)> {

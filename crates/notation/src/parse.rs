@@ -777,6 +777,9 @@ impl Parser {
                 self.symbol(")")?;
                 return Ok((Term::node("foreachif", vec![alias, list, condition]), true));
             }
+            if self.take_word("do") {
+                return Ok((Term::node("foreachdo", vec![alias, list, self.step()?]), false));
+            }
             return Ok((Term::node("foreach", vec![alias, list]), true));
         }
         if self.is_word(UNTRANSCRIBED) && self.peek_at(1).is_none() {
@@ -998,7 +1001,34 @@ pub fn fact(text: &str) -> Result<Term> {
     Ok(term)
 }
 
-/// A row of a table, from text: `` `b` => 0x0008 ``.
+/// A row of a table, from text: `` `b` => 0x0008 ``, or more cells or one.
+pub fn row(text: &str) -> Result<Term> {
+    let mut parser = Parser::new(text)?;
+    let mut cells = vec![parser.expr()?];
+    while parser.take_symbol("=>") {
+        cells.push(parser.expr()?);
+    }
+    parser.finish()?;
+    Ok(Term::node("row", cells))
+}
+
+/// The headings of a table's columns, from text: `("Code Point", "Value")`, or nothing.
+pub fn columns(text: &str) -> Result<Vec<String>> {
+    let mut parser = Parser::new(text)?;
+    if parser.at_end() {
+        return Ok(vec![]);
+    }
+    parser.symbol("(")?;
+    let columns = parser.arguments()?;
+    parser.finish()?;
+    let heading = |term: &Term| match term {
+        Term::Node("string", parts) => Ok(parts[0].text().to_string()),
+        _ => bail!("the heading of a column is a string: {text}"),
+    };
+    columns.parts().iter().map(heading).collect()
+}
+
+/// A row of a table under a step, from text: `` `b` => 0x0008 ``.
 pub fn entry(text: &str) -> Result<Term> {
     let mut parser = Parser::new(text)?;
     let term = parser.entry()?;
@@ -1159,6 +1189,7 @@ mod tests {
             ("untranscribed", false),
             ("for each x in xs", true),
             ("for each x in xs satisfying (x.[[removed]] is false)", true),
+            ("for each k in #integersFromTo(1, n) do set xs[k] = undefined", false),
             ("for each (key, value) in map", true),
             ("if Call(f, x) throws e then", true),
             ("let steps = closure(x) captures (y)", true),

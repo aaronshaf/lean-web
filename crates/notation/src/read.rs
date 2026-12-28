@@ -256,7 +256,9 @@ impl Reader<'_> {
         let spaced = first || token.space == piece.space;
         match &piece.part {
             Part::Fixed(kind) => {
-                let equal = same(kind, &token.kind, false) || (at == 0 && same(kind, &token.kind, true));
+                // A sentence starts with a capital letter, also after “Assert:”.
+                let starts = at == 0 || self.tokens[at - 1].text() == ":";
+                let equal = same(kind, &token.kind, false) || (starts && same(kind, &token.kind, true));
                 if spaced && equal { vec![closed(at + 1, None, nothing)] } else { vec![] }
             }
             Part::Name(mark, name) => {

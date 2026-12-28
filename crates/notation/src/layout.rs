@@ -142,8 +142,8 @@ enum Shown {
     Fact(usize),
     Property,
     Table,
-    Key(usize),
-    Cell(usize),
+    /// The row and the column of a cell.
+    Cell(usize, usize),
 }
 
 fn to_show(item: &Item) -> Vec<Shown> {
@@ -158,8 +158,9 @@ fn to_show(item: &Item) -> Vec<Shown> {
             let steps = (!steps.is_empty()).then_some(Shown::Steps);
             [Shown::Property].into_iter().chain((0..facts.len()).map(Shown::Fact)).chain(steps).collect()
         }
-        Item::Table(_, rows) => {
-            let cells = (0..rows.len()).flat_map(|i| [Shown::Key(i), Shown::Cell(i)]);
+        Item::Table(table) => {
+            let cells = table.rows.iter().enumerate();
+            let cells = cells.flat_map(|(i, row)| (0..row.parts().len()).map(move |j| Shown::Cell(i, j)));
             [Shown::Table].into_iter().chain(cells).collect()
         }
         Item::Rule(_, steps) => match untranscribed(steps) {
@@ -473,16 +474,32 @@ impl Filler<'_> {
                 Ok(vec![self.with_aside(at, &place, self.print(at, &place, &facts[i], "fact")?)?])
             }
             "table" => {
-                let Item::Table(id, _) = at.next(Shown::Table)? else { bail!("no table here") };
-                Ok(vec![id.clone()])
+                let Item::Table(table) = at.next(Shown::Table)? else { bail!("no table here") };
+                Ok(vec![table.id.clone()])
             }
+            // The first cell of a row is its key. `same` is for the cells after this one that the text
+            // does not write again, because one of the row before is as high as both.
             "key" | "cell" => {
-                let Item::Table(_, rows) = at.current()? else { bail!("no table here") };
-                let next = at.left.first().copied().context("no cell is left")?;
-                let (Shown::Key(i) | Shown::Cell(i)) = next else { bail!("no cell is left") };
-                ensure!((kind == "key") == matches!(next, Shown::Key(_)), "a {kind} where {next:?} comes");
-                at.show(next)?;
-                Ok(vec![cell_text(&rows[i].parts()[usize::from(kind == "cell")])?])
+                let Item::Table(table) = at.current()? else { bail!("no table here") };
+                let next = at.left.first().copied();
+                let Some(Shown::Cell(i, j)) = next else { bail!("no cell is left") };
+                ensure!((kind == "key") == (j == 0), "a {kind} where cell {j} of row {i} comes");
+                at.show(Shown::Cell(i, j))?;
+                let row = table.rows[i].parts();
+                if options == "same" {
+                    for (k, cell) in row.iter().enumerate().skip(j + 1) {
+                        let above = i.checked_sub(1).and_then(|above| table.rows[above].parts().get(k));
+                        ensure!(above == Some(cell), "cell {k} of row {i} is not the one above it");
+                        at.show(Shown::Cell(i, k))?;
+                    }
+                }
+                // `empty`: nothing is in the next cell.
+                if options == "empty" {
+                    let next = row.get(j + 1).with_context(|| format!("no cell after {j}"))?;
+                    ensure!(*next == Term::node("enum", vec![Term::word("empty")]), "a cell with {next:?}");
+                    at.show(Shown::Cell(i, j + 1))?;
+                }
+                Ok(vec![cell_text(&row[j])?])
             }
             _ => bail!("no hole `{kind}`"),
         }
@@ -632,7 +649,9 @@ pub fn cell_text(term: &Term) -> Result<String> {
         Term::Node("text", parts) => {
             Ok(parts[0].text().replace('\\', "\\\\").replace('&', "&amp;").replace('<', "&lt;"))
         }
-        Term::Node("math" | "intrinsic" | "codepoint" | "number", parts) => Ok(parts[0].text().to_string()),
+        Term::Node("math" | "intrinsic" | "codepoint" | "number" | "enum" | "algorithm", parts) => {
+            Ok(parts[0].text().to_string())
+        }
         Term::Node("string", parts) => Ok(parts[0].text().replace('\\', "\\\\")),
         _ => bail!("not in a table: {term:?}"),
     }

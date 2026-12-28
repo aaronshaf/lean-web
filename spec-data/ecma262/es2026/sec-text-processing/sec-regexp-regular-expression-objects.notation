@@ -394,6 +394,13 @@ clause sec-patterns-static-semantics-character-value
   rule CharacterEscape :: ControlEscape
     untranscribed
 
+  table table-controlescape-code-point-values ("ControlEscape", "Numeric Value", "Code Point")
+    `t` => 9 => <U+0009 CHARACTER TABULATION>
+    `n` => 10 => <U+000A LINE FEED (LF)>
+    `v` => 11 => <U+000B LINE TABULATION>
+    `f` => 12 => <U+000C FORM FEED (FF)>
+    `r` => 13 => <U+000D CARRIAGE RETURN (CR)>
+
   rule CharacterEscape :: `c` AsciiLetter
     untranscribed
 
@@ -540,6 +547,163 @@ clause sec-regexpidentifiercodepoint
     let lead = #toCodeUnit(#numericValue(#codePoint(|UnicodeLeadSurrogate|)))
     let trail = #toCodeUnit(#numericValue(#codePoint(|UnicodeTrailSurrogate|)))
     return UTF16SurrogatePairToCodePoint(lead, trail)
+
+clause sec-compilequantifier
+
+  sdo CompileQuantifier(): Record { [[Min]]: nonnegative integer, [[Max]]: nonnegative integer | +∞, [[Greedy]]: Boolean }
+
+  rule Quantifier :: QuantifierPrefix
+    let qp = CompileQuantifierPrefix of |QuantifierPrefix|
+    return Record { [[Min]]: qp.[[Min]], [[Max]]: qp.[[Max]], [[Greedy]]: true }
+
+  rule Quantifier :: QuantifierPrefix `?`
+    let qp = CompileQuantifierPrefix of |QuantifierPrefix|
+    return Record { [[Min]]: qp.[[Min]], [[Max]]: qp.[[Max]], [[Greedy]]: false }
+
+clause sec-compilequantifierprefix
+
+  sdo CompileQuantifierPrefix(): Record { [[Min]]: nonnegative integer, [[Max]]: nonnegative integer | +∞ }
+
+  rule QuantifierPrefix :: `*`
+    return Record { [[Min]]: 0, [[Max]]: +∞ }
+
+  rule QuantifierPrefix :: `+`
+    return Record { [[Min]]: 1, [[Max]]: +∞ }
+
+  rule QuantifierPrefix :: `?`
+    return Record { [[Min]]: 0, [[Max]]: 1 }
+
+  rule QuantifierPrefix :: `{` DecimalDigits `}`
+    let i = MV of |DecimalDigits|
+    return Record { [[Min]]: i, [[Max]]: i }
+
+  rule QuantifierPrefix :: `{` DecimalDigits `,}`
+    let i = MV of |DecimalDigits|
+    return Record { [[Min]]: i, [[Max]]: +∞ }
+
+  rule QuantifierPrefix :: `{` DecimalDigits `,` DecimalDigits `}`
+    let i = MV of |DecimalDigits|^1
+    let j = MV of |DecimalDigits|^2
+    return Record { [[Min]]: i, [[Max]]: j }
+
+clause sec-runtime-semantics-unicodematchproperty-p
+
+  table table-nonbinary-unicode-properties
+    `General_Category` => `General_Category`
+    `gc` => `General_Category`
+    `Script` => `Script`
+    `sc` => `Script`
+    `Script_Extensions` => `Script_Extensions`
+    `scx` => `Script_Extensions`
+
+  table table-binary-unicode-properties
+    `ASCII` => `ASCII`
+    `ASCII_Hex_Digit` => `ASCII_Hex_Digit`
+    `AHex` => `ASCII_Hex_Digit`
+    `Alphabetic` => `Alphabetic`
+    `Alpha` => `Alphabetic`
+    `Any` => `Any`
+    `Assigned` => `Assigned`
+    `Bidi_Control` => `Bidi_Control`
+    `Bidi_C` => `Bidi_Control`
+    `Bidi_Mirrored` => `Bidi_Mirrored`
+    `Bidi_M` => `Bidi_Mirrored`
+    `Case_Ignorable` => `Case_Ignorable`
+    `CI` => `Case_Ignorable`
+    `Cased` => `Cased`
+    `Changes_When_Casefolded` => `Changes_When_Casefolded`
+    `CWCF` => `Changes_When_Casefolded`
+    `Changes_When_Casemapped` => `Changes_When_Casemapped`
+    `CWCM` => `Changes_When_Casemapped`
+    `Changes_When_Lowercased` => `Changes_When_Lowercased`
+    `CWL` => `Changes_When_Lowercased`
+    `Changes_When_NFKC_Casefolded` => `Changes_When_NFKC_Casefolded`
+    `CWKCF` => `Changes_When_NFKC_Casefolded`
+    `Changes_When_Titlecased` => `Changes_When_Titlecased`
+    `CWT` => `Changes_When_Titlecased`
+    `Changes_When_Uppercased` => `Changes_When_Uppercased`
+    `CWU` => `Changes_When_Uppercased`
+    `Dash` => `Dash`
+    `Default_Ignorable_Code_Point` => `Default_Ignorable_Code_Point`
+    `DI` => `Default_Ignorable_Code_Point`
+    `Deprecated` => `Deprecated`
+    `Dep` => `Deprecated`
+    `Diacritic` => `Diacritic`
+    `Dia` => `Diacritic`
+    `Emoji` => `Emoji`
+    `Emoji_Component` => `Emoji_Component`
+    `EComp` => `Emoji_Component`
+    `Emoji_Modifier` => `Emoji_Modifier`
+    `EMod` => `Emoji_Modifier`
+    `Emoji_Modifier_Base` => `Emoji_Modifier_Base`
+    `EBase` => `Emoji_Modifier_Base`
+    `Emoji_Presentation` => `Emoji_Presentation`
+    `EPres` => `Emoji_Presentation`
+    `Extended_Pictographic` => `Extended_Pictographic`
+    `ExtPict` => `Extended_Pictographic`
+    `Extender` => `Extender`
+    `Ext` => `Extender`
+    `Grapheme_Base` => `Grapheme_Base`
+    `Gr_Base` => `Grapheme_Base`
+    `Grapheme_Extend` => `Grapheme_Extend`
+    `Gr_Ext` => `Grapheme_Extend`
+    `Hex_Digit` => `Hex_Digit`
+    `Hex` => `Hex_Digit`
+    `IDS_Binary_Operator` => `IDS_Binary_Operator`
+    `IDSB` => `IDS_Binary_Operator`
+    `IDS_Trinary_Operator` => `IDS_Trinary_Operator`
+    `IDST` => `IDS_Trinary_Operator`
+    `ID_Continue` => `ID_Continue`
+    `IDC` => `ID_Continue`
+    `ID_Start` => `ID_Start`
+    `IDS` => `ID_Start`
+    `Ideographic` => `Ideographic`
+    `Ideo` => `Ideographic`
+    `Join_Control` => `Join_Control`
+    `Join_C` => `Join_Control`
+    `Logical_Order_Exception` => `Logical_Order_Exception`
+    `LOE` => `Logical_Order_Exception`
+    `Lowercase` => `Lowercase`
+    `Lower` => `Lowercase`
+    `Math` => `Math`
+    `Noncharacter_Code_Point` => `Noncharacter_Code_Point`
+    `NChar` => `Noncharacter_Code_Point`
+    `Pattern_Syntax` => `Pattern_Syntax`
+    `Pat_Syn` => `Pattern_Syntax`
+    `Pattern_White_Space` => `Pattern_White_Space`
+    `Pat_WS` => `Pattern_White_Space`
+    `Quotation_Mark` => `Quotation_Mark`
+    `QMark` => `Quotation_Mark`
+    `Radical` => `Radical`
+    `Regional_Indicator` => `Regional_Indicator`
+    `RI` => `Regional_Indicator`
+    `Sentence_Terminal` => `Sentence_Terminal`
+    `STerm` => `Sentence_Terminal`
+    `Soft_Dotted` => `Soft_Dotted`
+    `SD` => `Soft_Dotted`
+    `Terminal_Punctuation` => `Terminal_Punctuation`
+    `Term` => `Terminal_Punctuation`
+    `Unified_Ideograph` => `Unified_Ideograph`
+    `UIdeo` => `Unified_Ideograph`
+    `Uppercase` => `Uppercase`
+    `Upper` => `Uppercase`
+    `Variation_Selector` => `Variation_Selector`
+    `VS` => `Variation_Selector`
+    `White_Space` => `White_Space`
+    `space` => `White_Space`
+    `XID_Continue` => `XID_Continue`
+    `XIDC` => `XID_Continue`
+    `XID_Start` => `XID_Start`
+    `XIDS` => `XID_Start`
+
+  table table-binary-unicode-properties-of-strings
+    `Basic_Emoji`
+    `Emoji_Keycap_Sequence`
+    `RGI_Emoji_Modifier_Sequence`
+    `RGI_Emoji_Flag_Sequence`
+    `RGI_Emoji_Tag_Sequence`
+    `RGI_Emoji_ZWJ_Sequence`
+    `RGI_Emoji`
 
 clause sec-regexpcreate
 

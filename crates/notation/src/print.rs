@@ -319,6 +319,9 @@ pub fn step(term: &Term) -> String {
         ("repeat" | "break" | "continue" | UNTRANSCRIBED, []) => head.to_string(),
         ("anyorder", []) => "in any order".to_string(),
         ("foreach", [alias, list]) => format!("for each {} in {}", name(alias), expr(list)),
+        ("foreachdo", [alias, list, then]) => {
+            format!("for each {} in {} do {}", name(alias), expr(list), step(then))
+        }
         ("foreachif", [alias, list, condition]) => {
             format!("for each {} in {} satisfying ({})", name(alias), expr(list), cond(condition))
         }
@@ -349,7 +352,12 @@ pub fn fact(term: &Term) -> String {
     }
 }
 
-/// A row of a table.
+/// A row of a table: a cell, or several.
+pub fn row(term: &Term) -> String {
+    term.parts().iter().map(expr).collect::<Vec<_>>().join(" => ")
+}
+
+/// A row of a table under a step.
 pub fn entry(term: &Term) -> String {
     match term.parts() {
         [key, value] => format!("{} => {}", expr(key), expr(value)),

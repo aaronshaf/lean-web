@@ -171,9 +171,6 @@ fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) -> Result<()> {
         };
         println!("{word:12} {} {}", clause.number, clause.id);
     }
-    for name in program::missing(&main_and_annex(transcribed).0)? {
-        println!("{:12} {name}", "no object");
-    }
     println!(
         "{} clauses: {} transcribed, {} text only, {} missing",
         statuses.len(),

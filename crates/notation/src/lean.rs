@@ -328,10 +328,29 @@ const TYPES: &[(&str, &str)] = &[
     ("time value", ".either [.kind .integralNumber, .lit (.number .nan)]"),
     ("DataView", ".withSlot n%\"DataView\""),
     ("iterator object", ".object"),
+    ("ArrayBuffer", ".withSlot n%\"ArrayBufferData\""),
+    ("SharedArrayBuffer", ".withSlot n%\"ArrayBufferData\""),
+    // The values of the column “Element Type” (§23.2, Table 67).
+    (
+        "TypedArray element type",
+        ".either [.lit (.enum n%\"int8\"), .lit (.enum n%\"uint8\"), .lit (.enum n%\"uint8clamped\"), \
+         .lit (.enum n%\"int16\"), .lit (.enum n%\"uint16\"), .lit (.enum n%\"int32\"), \
+         .lit (.enum n%\"uint32\"), .lit (.enum n%\"bigint64\"), .lit (.enum n%\"biguint64\"), \
+         .lit (.enum n%\"float16\"), .lit (.enum n%\"float32\"), .lit (.enum n%\"float64\")]",
+    ),
 ];
 
 /// Schemas whose names do not end in “Record”.
 const SCHEMAS: &[&str] = &["Property Descriptor", "PrivateElement"];
+
+/// The id of the lookup in a table by named columns: the one that is looked up, and that of the value, if
+/// a step asks for one.
+pub fn lookup(table: &str, from: &str, to: Option<&str>) -> String {
+    match to {
+        Some(to) => format!("{table}:{from}:{to}"),
+        None => format!("{table}:{from}"),
+    }
+}
 
 /// Shorthands by name: their parameters and steps.
 pub type Shorthands<'a> = BTreeMap<&'a str, (Vec<&'a str>, &'a [Line])>;
@@ -456,6 +475,14 @@ impl Writer<'_> {
             "internal" => apply(".internalMethod", vec![expr(0)?, name(text(1)), exprs(2)?]),
             "apply" => apply(".apply", vec![expr(0)?, exprs(1)?]),
             "sdo" => apply(".sdo", vec![name(text(0)), expr(1)?, exprs(2)?]),
+            // “the _to_ in the row whose _from_ is _key_”: the lookup by those columns.
+            "prim" if text(0) == "tableValue" && parts[1].parts().len() == 4 => {
+                let [table, from, key, to] = parts[1].parts() else { unreachable!("four were counted") };
+                let named = |t: &Term| t.parts()[0].text().to_string();
+                let id = lookup(&named(table), &named(from), Some(&named(to)));
+                let table = apply(".lit", vec![apply(".enum", vec![name(&id)])]);
+                apply(".prim", vec![atom(".tableValue"), Code::List(vec![table, self.expr(key)?])])
+            }
             "prim" => apply(".prim", vec![atom(format!(".{}", text(0))), exprs(1)?]),
             "try" => apply(".returnIfAbrupt", vec![expr(0)?]),
             "bang" => apply(".mustBeNormal", vec![expr(0)?]),
@@ -491,6 +518,12 @@ impl Writer<'_> {
             "some" => apply(".exists_", vec![name(text(0)), expr(1)?, cond(2)?]),
             "every" => apply(".forall_", vec![name(text(0)), expr(1)?, cond(2)?]),
             "one" => apply(".existsOne", vec![name(text(0)), expr(1)?, cond(2)?]),
+            "pred" if text(0) == "isInTable" && parts[1].parts().len() == 3 => {
+                let [table, from, key] = parts[1].parts() else { unreachable!("three were counted") };
+                let id = lookup(table.parts()[0].text(), from.parts()[0].text(), None);
+                let table = apply(".lit", vec![apply(".enum", vec![name(&id)])]);
+                apply(".pred", vec![atom(".isInTable"), Code::List(vec![table, self.expr(key)?])])
+            }
             "pred" => apply(".pred", vec![atom(format!(".{}", text(0))), exprs(1)?]),
             "derives" => {
                 let patterns = each(&parts[1], |text| self.alternatives.pattern(text.text()))?;
@@ -765,6 +798,11 @@ impl Writer<'_> {
             "foreach" => {
                 one(".forEach", vec![name(parts[0].text()), self.expr(&parts[1])?, self.lines(body, path)?])
             }
+            // “For each _x_ of _xs_, set …”, on one line.
+            "foreachdo" => one(
+                ".forEach",
+                vec![name(parts[0].text()), self.expr(&parts[1])?, self.inline(&parts[2], path)?],
+            ),
             // “For each _x_ of _xs_, whose …:” passes over the others.
             "foreachif" => {
                 let others = apply(".not", vec![self.cond(&parts[2])?]);

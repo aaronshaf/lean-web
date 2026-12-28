@@ -21,6 +21,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::file::{self, Clause, Item};
 use crate::parse;
 use crate::prose::{self, Kind, Mark, Token};
 use crate::term::Term;
@@ -98,6 +99,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "tinterval" | "tbelow" => &[Type, Expr, Expr],
         "let" | "foreach" => &[Name, Expr],
         "foreachif" => &[Name, Expr, Cond],
+        "foreachdo" => &[Name, Expr, Step],
         "foreachpair" => &[Name, Name, Expr],
         "ifthrows" => &[Expr, Name],
         "lets" => &[Names, Expr],
@@ -279,6 +281,8 @@ pub struct Phrasebook {
     /// Host-defined operations that the standard asks for in passing, by the clause that does (“such
     /// an object created in a host-defined manner”). The phrases say where they are called.
     pub host: Vec<(String, String)>,
+    /// Operations of our own, for words whose meaning needs steps, by the clause with those words.
+    pub operations: Vec<Clause>,
     /// Which schema of Records extends which: the child, then its parent.
     pub parents: Vec<(String, String)>,
     /// How sentences about objects start that say nothing the data needs: what follows from the
@@ -301,7 +305,7 @@ pub type Choices = Vec<(usize, String)>;
 
 /// The sections that are not a category of phrases.
 const SECTIONS: &[&str] =
-    &["typenames", "claims", "host", "unnamed", "parents", "remarks", "asides", "created"];
+    &["typenames", "claims", "host", "operations", "unnamed", "parents", "remarks", "asides", "created"];
 
 impl Phrasebook {
     /// Read a phrasebook.
@@ -314,6 +318,7 @@ impl Phrasebook {
         let mut asides = Vec::new();
         let mut slots = Vec::new();
         let mut unnamed = Vec::new();
+        let mut own = String::new();
         // The operations that a phrase calls although its words do not name them, with its line.
         let mut calls = Vec::new();
         let mut category = String::new();
@@ -353,6 +358,11 @@ impl Phrasebook {
             }
             if category == "claims" {
                 claims.push(line.to_string());
+                continue;
+            }
+            if category == "operations" {
+                own += line;
+                own.push('\n');
                 continue;
             }
             if category == "host" {
@@ -426,15 +436,25 @@ impl Phrasebook {
             ensure!(!category.is_empty(), "a pattern before any category, {}", at());
             pattern = Some(read_pattern(&category, line).with_context(at)?);
         }
+        let operations = file::parse(&own).context("in [operations]")?;
+        let declared: Vec<&str> = operations
+            .iter()
+            .flat_map(|clause| &clause.items)
+            .filter_map(|item| match item {
+                Item::Algorithm(header, _) => Some(header.name.as_str()),
+                _ => None,
+            })
+            .collect();
         for (operation, line) in calls {
             let of_host =
                 |(_, header): &(String, String)| header.contains(&format!(" operation {operation}("));
-            if !unnamed.contains(&operation) && !host.iter().any(of_host) {
+            let of_ours = declared.contains(&operation.as_str());
+            if !unnamed.contains(&operation) && !host.iter().any(of_host) && !of_ours {
                 problems.push(format!("phrasebook line {line}: the words do not name {operation}"));
             }
         }
         ensure!(problems.is_empty(), "{}", problems.join("\n"));
-        Ok(Phrasebook { phrases, claims, host, parents, remarks, asides, slots })
+        Ok(Phrasebook { phrases, claims, host, operations, parents, remarks, asides, slots })
     }
 
     /// The phrases that can stand where `category` is asked for, in order: those of narrower

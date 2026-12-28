@@ -1068,8 +1068,6 @@ not #isMatchedBy($c, symbol |$n|)
   $t contains any code point more than once
 #substring($s, 0, 2) is one of ($a, $b)
   the first two code units of $s are either $a or $b {first-two}
-#listLength(Octets) is n
-  The length of _Octets_ is _n_ {octets}
 not #isValidUtf8($os)
   $os does not contain a valid UTF-8 encoding of a Unicode code point
 @isa($x, @tcompletion(normal, @tvalue($v)))
@@ -1413,6 +1411,9 @@ let $x = job closure() captures ($cs...)
   NOTE: $t:rest
 @claim($t)
   Assert: $t:rest. {unread}
+# “The length of” a List, where it is that of a String everywhere else (§19.2.6.7).
+assert #listLength(Octets) is n
+  Assert: The length of _Octets_ is _n_.
 if #implementationDecides() then $s
   Optionally, $s. {optionally}
 if not #isSuspended($c) then #suspend($c)
@@ -1534,6 +1535,9 @@ let ($n, $k, $s) = #shortestDigits($x, $r)
 
 $s
   $s:Step.
+# After the usual words, so that only a condition that starts with a word has this label.
+assert $c
+  Assert: $c:Cond. {capital}
 
 [value]
 return $x
@@ -1875,3 +1879,94 @@ built-in function object: [[Prototype]], [[Extensible]], [[Realm]], [[InitialNam
 For-In Iterator: [[Object]], [[ObjectWasVisited]], [[VisitedKeys]], [[RemainingKeys]]
 Array Iterator: [[IteratedArrayLike]], [[ArrayLikeNextIndex]], [[ArrayLikeIterationKind]]
 RegExp String Iterator: [[IteratingRegExp]], [[IteratedString]], [[Global]], [[Unicode]], [[Done]]
+
+# TypedArrays (§23.2). A name with `_TypedArray_` stands for each of the constructors of its table.
+
+[typenames]
+TypedArray element type | a TypedArray element type | TypedArray element types
+ArrayBuffer | an ArrayBuffer | ArrayBuffers
+SharedArrayBuffer | a SharedArrayBuffer | SharedArrayBuffers
+
+[kind]
+String
+  a String which is the name of a TypedArray constructor in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> {typed-array-name}
+
+[param]
+arrayLike: Object except (TypedArray | ArrayBuffer)
+  _arrayLike_: an Object, but not a TypedArray or an ArrayBuffer
+[onetype]
+ArrayBuffer | SharedArrayBuffer
+  an ArrayBuffer or SharedArrayBuffer {one-article}
+
+[atom]
+"%_TypedArray_.prototype%"
+  <code>"%<var>TypedArray</var>.prototype%"</code> {typed-array}
+
+[single]
+#tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", $n, "Element Size")
+  the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for $n
+#tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", $n, "Element Type")
+  the Element Type value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for $n
+#tableValue(~table-the-typedarray-constructors~, "Element Type", $t, "Element Size")
+  the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type $t
+#tableValue(~table-the-typedarray-constructors~, "Element Type", $t, "Conversion Operation")
+  the abstract operation named in the “Conversion Operation” column of <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for Element Type $t
+# “%name%” is the intrinsic of the current realm (§6.1.7.4).
+#intrinsicNamed(#currentRealm(), #stringConcat("%", $n, "%"))
+  the intrinsic object associated with the constructor name $n in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>
+"_TypedArray_"
+  the String value of the Constructor Name value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for this <var>TypedArray</var> constructor {typed-array}
+
+[test]
+#isEmpty($xs)
+  $xs is now an empty List {now}
+#hasSlotsOf($x, ~TypedArray~)
+  $x has all the internal slots mentioned in <emu-xref href="#sec-properties-of-typedarray-instances" title></emu-xref>
+$x has no slot [[$f]] and $x has no slot [[$g]]
+  $x does not have either a(n) [[$f]] or an [[$g]] internal slot
+
+[prose]
+return ? TypedArrayToLocaleString(this)
+  This is a distinct method that implements the same algorithm as `Array.prototype.toLocaleString` as defined in <emu-xref href="#sec-array.prototype.tolocalestring"></emu-xref> except that TypedArrayLength is called in place of performing a [[Get]] of *"length"*. The implementation of the algorithm may be optimized with the knowledge that the *this* value has a fixed length when the underlying buffer is not resizable and whose integer-indexed properties are not sparse. However, such optimization must not introduce any observable changes in the specified behaviour of the algorithm.
+
+[operations]
+clause sec-%typedarray%.prototype.tolocalestring
+
+  operation TypedArrayToLocaleString(O: language value): normal(String) | throw
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let separator = #listSeparator()
+    let R = ""
+    let k = 0
+    while k < len
+      if k > 0 then set R = #stringConcat(R, separator)
+      let element = ? Get(O, ! ToString(#toNumber(k)))
+      if element is not one of (undefined, null) then
+        let S = ? ToString(? Invoke(element, "toLocaleString"))
+        set R = #stringConcat(R, S)
+      set k = k + 1
+    return R
+
+[fact]
+constructor(%_TypedArray_%)
+  Each _TypedArray_ constructor: {typed-array}
+object(%_TypedArray_.prototype%)
+  Each _TypedArray_ prototype object: {typed-array}
+property("name", "_TypedArray_")
+  has a *"name"* property whose value is the String value of the constructor name specified for it in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>. {typed-array}
+value(`_TypedArray_.BYTES_PER_ELEMENT`, #toNumber(#tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", "_TypedArray_", "Element Size")))
+  The value of _TypedArray_`.BYTES_PER_ELEMENT` is the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _TypedArray_.
+value(`_TypedArray_.prototype.BYTES_PER_ELEMENT`, #toNumber(#tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", "_TypedArray_", "Element Size")))
+  The value of _TypedArray_`.prototype.BYTES_PER_ELEMENT` is the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _TypedArray_.
+value(`_TypedArray_.prototype`, %_TypedArray_.prototype%)
+  The initial value of _TypedArray_`.prototype` is the corresponding _TypedArray_ prototype intrinsic object.
+value("constructor", %_TypedArray_%)
+  The initial value of the *"constructor"* property of the prototype for a given _TypedArray_ constructor is the constructor itself. {typed-array}
+
+[remarks]
+is an intrinsic object that has the structure described below, differing only in the name used as the constructor name instead of _TypedArray_
+is a function whose behaviour differs based upon the number and types of its arguments.
+is not intended to be called as a function and will throw an exception when called in that manner.
+
+[created]
+TypedArray: [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], [[ArrayLength]]

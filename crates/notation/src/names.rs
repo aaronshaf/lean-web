@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 
-use crate::file;
+use crate::file::{self, Item};
 use crate::phrase::Phrasebook;
 use crate::spec::{self, Spec};
 use crate::term::Term;
@@ -74,6 +74,11 @@ impl Names {
             .extend(spec.lines.iter().filter_map(|line| constant(line)).map(|(_, name, _)| name.into()));
         for (_, line) in &book.host {
             names.operations.insert(file::header(line)?.name);
+        }
+        for item in book.operations.iter().flat_map(|clause| &clause.items) {
+            if let Item::Algorithm(header, _) = item {
+                names.operations.insert(header.name.clone());
+            }
         }
         Ok(names)
     }

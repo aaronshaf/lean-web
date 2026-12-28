@@ -1,3 +1,24 @@
+clause sec-allocatesharedarraybuffer
+
+  operation AllocateSharedArrayBuffer(constructor: constructor, byteLength: nonnegative integer, optional maxByteLength: nonnegative integer | ~empty~): normal(SharedArrayBuffer) | throw
+    untranscribed
+
+clause sec-issharedarraybuffer
+
+  operation IsSharedArrayBuffer(obj: ArrayBuffer | SharedArrayBuffer): Boolean
+    if obj.[[ArrayBufferData]] is a Shared Data Block then return true
+    return false
+
+clause sec-isgrowablesharedarraybuffer
+
+  operation IsGrowableSharedArrayBuffer(obj: ArrayBuffer | SharedArrayBuffer): Boolean
+    if IsSharedArrayBuffer(obj) is true and obj has slot [[ArrayBufferByteLengthData]] then return true
+    return false
+
+clause sec-hostgrowsharedarraybuffer
+
+  host operation HostGrowSharedArrayBuffer(buffer: SharedArrayBuffer, newByteLength: nonnegative integer): normal(~handled~ | ~unhandled~) | throw
+
 clause sec-sharedarraybuffer-constructor
 
   object %SharedArrayBuffer%

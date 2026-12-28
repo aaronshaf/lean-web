@@ -291,7 +291,7 @@
         <emu-alg>
           1. Return the numeric value according to <emu-xref href="#table-controlescape-code-point-values"></emu-xref>.
         </emu-alg>
-        <emu-table id="table-controlescape-code-point-values" caption="ControlEscape Code Point Values" oldids="table-47">
+        <emu-table id="{{table}}" caption="ControlEscape Code Point Values" oldids="table-47">
           <table>
             <thead>
               <tr>
@@ -314,13 +314,13 @@
             </thead>
             <tr>
               <td>
-                `t`
+                `{{key}}`
               </td>
               <td>
-                9
+                {{cell}}
               </td>
               <td>
-                `U+0009`
+                `{{cell}}`
               </td>
               <td>
                 CHARACTER TABULATION
@@ -331,13 +331,13 @@
             </tr>
             <tr>
               <td>
-                `n`
+                `{{key}}`
               </td>
               <td>
-                10
+                {{cell}}
               </td>
               <td>
-                `U+000A`
+                `{{cell}}`
               </td>
               <td>
                 LINE FEED (LF)
@@ -348,13 +348,13 @@
             </tr>
             <tr>
               <td>
-                `v`
+                `{{key}}`
               </td>
               <td>
-                11
+                {{cell}}
               </td>
               <td>
-                `U+000B`
+                `{{cell}}`
               </td>
               <td>
                 LINE TABULATION
@@ -365,13 +365,13 @@
             </tr>
             <tr>
               <td>
-                `f`
+                `{{key}}`
               </td>
               <td>
-                12
+                {{cell}}
               </td>
               <td>
-                `U+000C`
+                `{{cell}}`
               </td>
               <td>
                 FORM FEED (FF)
@@ -382,13 +382,13 @@
             </tr>
             <tr>
               <td>
-                `r`
+                `{{key}}`
               </td>
               <td>
-                13
+                {{cell}}
               </td>
               <td>
-                `U+000D`
+                `{{cell}}`
               </td>
               <td>
                 CARRIAGE RETURN (CR)
@@ -1073,52 +1073,46 @@
       </emu-clause>
 
       <emu-clause id="sec-compilequantifier" type="sdo" oldids="sec-quantifier">
-        <h1>Runtime Semantics: CompileQuantifier ( ): a Record with fields [[Min]] (a non-negative integer), [[Max]] (a non-negative integer or +&infin;), and [[Greedy]] (a Boolean)</h1>
+        <h1>Runtime Semantics: {{header}}</h1>
         <dl class="header">
         </dl>
-        <emu-grammar>Quantifier :: QuantifierPrefix</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _qp_ be CompileQuantifierPrefix of |QuantifierPrefix|.
-          1. Return the Record { [[Min]]: _qp_.[[Min]], [[Max]]: _qp_.[[Max]], [[Greedy]]: *true* }.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>Quantifier :: QuantifierPrefix `?`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _qp_ be CompileQuantifierPrefix of |QuantifierPrefix|.
-          1. Return the Record { [[Min]]: _qp_.[[Min]], [[Max]]: _qp_.[[Max]], [[Greedy]]: *false* }.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-compilequantifierprefix" type="sdo">
-        <h1>Runtime Semantics: CompileQuantifierPrefix ( ): a Record with fields [[Min]] (a non-negative integer) and [[Max]] (a non-negative integer or +&infin;)</h1>
+        <h1>Runtime Semantics: {{header}}</h1>
         <dl class="header">
         </dl>
-        <emu-grammar>QuantifierPrefix :: `*`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the Record { [[Min]]: 0, [[Max]]: +∞ }.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>QuantifierPrefix :: `+`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the Record { [[Min]]: 1, [[Max]]: +∞ }.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>QuantifierPrefix :: `?`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the Record { [[Min]]: 0, [[Max]]: 1 }.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>QuantifierPrefix :: `{` DecimalDigits `}`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _i_ be the MV of |DecimalDigits| (see <emu-xref href="#sec-literals-numeric-literals"></emu-xref>).
-          1. Return the Record { [[Min]]: _i_, [[Max]]: _i_ }.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>QuantifierPrefix :: `{` DecimalDigits `,}`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _i_ be the MV of |DecimalDigits|.
-          1. Return the Record { [[Min]]: _i_, [[Max]]: +∞ }.
+          {{steps}}
         </emu-alg>
-        <emu-grammar>QuantifierPrefix :: `{` DecimalDigits `,` DecimalDigits `}`</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Let _i_ be the MV of the first |DecimalDigits|.
-          1. Let _j_ be the MV of the second |DecimalDigits|.
-          1. Return the Record { [[Min]]: _i_, [[Max]]: _j_ }.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -1822,9 +1816,427 @@
           <emu-note>
             <p>The spellings of entries in these tables (including casing) match the spellings used in the file <a href="https://unicode.org/Public/UCD/latest/ucd/PropertyAliases.txt"><code>PropertyAliases.txt</code></a> in the Unicode Character Database. The precise spellings in that file are <a href="https://www.unicode.org/policies/stability_policy.html#Alias_Stability">guaranteed to be stable</a>.</p>
           </emu-note>
-          <emu-import href="table-nonbinary-unicode-properties.html"></emu-import>
-          <emu-import href="table-binary-unicode-properties.html"></emu-import>
-          <emu-import href="table-binary-unicode-properties-of-strings.html"></emu-import>
+<emu-table id="{{table}}">
+  <emu-caption>Non-binary Unicode property aliases and their canonical <emu-not-ref>property names</emu-not-ref></emu-caption>
+  <table class="real-table unicode-property-table">
+    <thead>
+      <tr>
+        <th><emu-not-ref>Property name and aliases</emu-not-ref></th>
+        <th><emu-not-ref>Canonical property name</emu-not-ref></th>
+      </tr>
+    </thead>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr18/#General_Category_Property">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr24/#Script">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr24/#Script_Extensions">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+  </table>
+</emu-table>
+<emu-table id="{{table}}">
+  <emu-caption>Binary Unicode property aliases and their canonical <emu-not-ref>property names</emu-not-ref></emu-caption>
+  <table class="real-table unicode-property-table">
+    <thead>
+      <tr>
+        <th><emu-not-ref>Property name and aliases</emu-not-ref></th>
+        <th><emu-not-ref>Canonical property name</emu-not-ref></th>
+      </tr>
+    </thead>
+    <tr>
+      <td>`{{key}}`</td>
+      <td><a href="https://unicode.org/reports/tr18/#General_Category_Property">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#ASCII_Hex_Digit">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Alphabetic">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td><a href="https://unicode.org/reports/tr18/#General_Category_Property">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td><a href="https://unicode.org/reports/tr18/#General_Category_Property">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Bidi_Control">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Bidi_Mirrored">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Case_Ignorable">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td><a href="https://unicode.org/reports/tr44/#Cased">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#CWCF">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#CWCM">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#CWL">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#CWKCF">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#CWT">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#CWU">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td><a href="https://unicode.org/reports/tr44/#Dash">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Default_Ignorable_Code_Point">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Deprecated">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Diacritic">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td><a href="https://unicode.org/reports/tr51/#Emoji_Properties">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr51/#Emoji_Properties">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr51/#Emoji_Properties">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr51/#Emoji_Properties">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr51/#Emoji_Properties">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr51/#Emoji_Properties">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Extender">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Grapheme_Base">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Grapheme_Extend">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Hex_Digit">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#IDS_Binary_Operator">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#IDS_Trinary_Operator">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#ID_Continue">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#ID_Start">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Ideographic">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Join_Control">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Logical_Order_Exception">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Lowercase">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td><a href="https://unicode.org/reports/tr44/#Math">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Noncharacter_Code_Point">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Pattern_Syntax">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Pattern_White_Space">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Quotation_Mark">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td><a href="https://unicode.org/reports/tr44/#Radical">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Regional_Indicator">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#STerm">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Soft_Dotted">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Terminal_Punctuation">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Unified_Ideograph">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Uppercase">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#Variation_Selector">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#White_Space">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#XID_Continue">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+      <td rowspan="2"><a href="https://unicode.org/reports/tr44/#XID_Start">`{{cell}}`</a></td>
+    </tr>
+    <tr>
+      <td>`{{key same}}`</td>
+    </tr>
+  </table>
+</emu-table>
+<emu-table id="{{table}}">
+  <emu-caption>Binary Unicode properties of strings</emu-caption>
+  <table class="real-table unicode-property-table">
+    <thead>
+      <tr>
+        <th><emu-not-ref>Property name</emu-not-ref></th>
+      </tr>
+    </thead>
+    <tr>
+      <td>`{{key}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+    </tr>
+    <tr>
+      <td>`{{key}}`</td>
+    </tr>
+  </table>
+</emu-table>
         </emu-clause>
 
         <emu-clause id="sec-runtime-semantics-unicodematchpropertyvalue-p-v" type="abstract operation">

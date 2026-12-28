@@ -17,10 +17,11 @@ use crate::code::{
 };
 use crate::constants::Constants;
 use crate::edition::Transcribed;
-use crate::file::{self, Clause, Header, Item, Kind};
+use crate::file::{self, Clause, Header, Item, Kind, Table};
 use crate::grammar::Production;
-use crate::lean::{Writer, production};
+use crate::lean::{Writer, lookup, production};
 use crate::phrase::Phrasebook;
+use crate::print;
 use crate::realm::{self, Realm};
 use crate::term::{Line, Term, untranscribed};
 
@@ -85,20 +86,69 @@ struct Tables {
     as_blocks: Vec<(String, String)>,
 }
 
-/// The standard describes the native errors once, for `_NativeError_`: a copy of each such item for
-/// each of them (§20.5.6).
-fn native_errors(parts: &[&Transcribed]) -> Vec<Transcribed> {
-    const ANY: &str = "_NativeError_";
-    let mut names: Vec<String> = Vec::new();
+/// The standard describes the native errors once, for `_NativeError_` (§20.5.6), and the constructors of
+/// TypedArrays once, for `_TypedArray_` (§23.2.5): a copy of each such item for each of them.
+fn families(parts: &[&Transcribed]) -> Vec<Transcribed> {
+    let mut errors: Vec<String> = Vec::new();
+    let mut arrays: Vec<String> = Vec::new();
     for item in parts.iter().flat_map(|p| &p.clauses).flat_map(|c| &c.items) {
-        if let Item::Object(name, facts) = item
-            && facts.iter().any(|f| f.parts()[0].text() == "nativeError")
-        {
-            names.push(name.clone());
+        match item {
+            Item::Object(name, facts) if facts.iter().any(|f| f.parts()[0].text() == "nativeError") => {
+                errors.push(name.clone());
+            }
+            Item::Table(table) if table.id == "table-the-typedarray-constructors" => {
+                arrays.extend(table.rows.iter().map(|row| row.parts()[0].parts()[0].text().to_string()));
+            }
+            _ => {}
         }
     }
+    let parts: Vec<Transcribed> = parts.iter().map(|p| (*p).clone()).collect();
+    copies(copies(parts, "_NativeError_", &errors), "_TypedArray_", &arrays)
+}
+
+/// What the text says about properties, with the values that it looks up in a table by a name.
+fn look_up(parts: &mut [Transcribed]) -> Result<()> {
+    let mut known: BTreeMap<String, Term> = BTreeMap::new();
+    for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
+        let Item::Table(table) = item else { continue };
+        for (id, from, to) in lookups(table) {
+            for row in &table.rows {
+                known.insert(format!("{id}:{}", print::expr(&row.parts()[from])), row.parts()[to].clone());
+            }
+        }
+    }
+    for item in parts.iter_mut().flat_map(|part| &mut part.clauses).flat_map(|clause| &mut clause.items) {
+        if let Item::Property(_, facts, _) = item {
+            for fact in facts {
+                *fact = looked_up(fact, &known)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn looked_up(term: &Term, known: &BTreeMap<String, Term>) -> Result<Term> {
+    if let Term::Node("prim", parts) = term
+        && parts[0].text() == "tableValue"
+        && let [table, from, key, to] = parts[1].parts()
+    {
+        let named = |t: &Term| t.parts()[0].text().to_string();
+        let id = lookup(&named(table), &named(from), Some(&named(to)));
+        let found = known.get(&format!("{id}:{}", print::expr(key)));
+        return found.cloned().with_context(|| format!("{} is not in {id}", print::expr(key)));
+    }
+    let each = |parts: &[Term]| parts.iter().map(|part| looked_up(part, known)).collect::<Result<Vec<_>>>();
+    Ok(match term {
+        Term::Node(head, parts) => Term::Node(head, each(parts)?),
+        Term::List(parts) => Term::List(each(parts)?),
+        Term::Word(_) | Term::Meta(_) => term.clone(),
+    })
+}
+
+/// The parts with a copy for each name of every item whose own name has `any` in it.
+fn copies(parts: Vec<Transcribed>, any: &str, names: &[String]) -> Vec<Transcribed> {
     let one = |item: &Item, name: &str| -> Item {
-        let text = |t: &str| t.replace(ANY, name);
+        let text = |t: &str| t.replace(any, name);
         let term = |t: &Term| t.map_words(&text);
         let lines = |lines: &[Line]| lines.iter().map(|l| l.map_words(&text)).collect();
         match item {
@@ -115,11 +165,11 @@ fn native_errors(parts: &[&Transcribed]) -> Vec<Transcribed> {
         }
     };
     let general = |item: &Item| match item {
-        Item::Object(name, _) | Item::Property(name, ..) => name.contains(ANY),
-        Item::Algorithm(header, _) => header.name.contains(ANY),
+        Item::Object(name, _) | Item::Property(name, ..) => name.contains(any),
+        Item::Algorithm(header, _) => header.name.contains(any),
         _ => false,
     };
-    let mut out: Vec<Transcribed> = parts.iter().map(|p| (*p).clone()).collect();
+    let mut out = parts;
     for clause in out.iter_mut().flat_map(|p| &mut p.clauses) {
         if clause.items.iter().any(general) {
             let items = std::mem::take(&mut clause.items);
@@ -132,13 +182,6 @@ fn native_errors(parts: &[&Transcribed]) -> Vec<Transcribed> {
         }
     }
     out
-}
-
-/// What the realm's tables lack although the transcription names it.
-pub fn missing(parts: &[&Transcribed]) -> Result<Vec<String>> {
-    let parts = native_errors(parts);
-    let realm = realm::realm(&parts.iter().collect::<Vec<_>>())?;
-    Ok(realm.map_or(vec![], |realm| realm.missing))
 }
 
 /// The modules of a program, by their path from its directory, without `.lean`.
@@ -160,6 +203,8 @@ pub fn generate(
     main: &[&Transcribed],
     annex: &[&Transcribed],
 ) -> Result<Files> {
+    let ours = own_operations(book);
+    let main: &[&Transcribed] = &main.iter().copied().chain(&ours).collect::<Vec<_>>();
     let plain = modules(target, book, main, &[])?;
     if annex.is_empty() {
         return Ok(files(target, &plain, ""));
@@ -174,6 +219,37 @@ pub fn generate(
     out.extend(files(&inner, &only_changed(target, &inner, &plain, whole), "AnnexB/"));
     Ok(out)
 }
+
+/// The lookups that a table is for, each with an id, the column that is looked up and the one with the
+/// value. The table's own id is for the first column and the one after it. Where a step names columns, the
+/// id has them: `table-x:Element Type:Element Size`. Only a column without a value twice can be looked up.
+fn lookups(table: &Table) -> Vec<(String, usize, usize)> {
+    let width = table.rows.first().map_or(0, |row| row.parts().len());
+    let mut out = vec![(table.id.clone(), 0, 1.min(width.saturating_sub(1)))];
+    let unique = |column: usize| {
+        let cells: Vec<&Term> = table.rows.iter().map(|row| &row.parts()[column]).collect();
+        cells.iter().enumerate().all(|(i, cell)| !cells[..i].contains(cell))
+    };
+    if table.columns.len() > 2 {
+        for from in (0..width).filter(|&from| unique(from)) {
+            // Whether something is in the column, whatever stands beside it.
+            out.push((lookup(&table.id, &table.columns[from], None), from, usize::from(from == 0)));
+            for to in (0..width).filter(|&to| to != from) {
+                out.push((lookup(&table.id, &table.columns[from], Some(&table.columns[to])), from, to));
+            }
+        }
+    }
+    out
+}
+
+/// The part that the phrasebook's own operations are, if it has any.
+fn own_operations(book: &Phrasebook) -> Option<Transcribed> {
+    let clauses = book.operations.clone();
+    let (id, layout, words) = (OWN.to_string(), String::new(), Default::default());
+    (!clauses.is_empty()).then(|| Transcribed { top: id.clone(), id, clauses, layout, words })
+}
+
+const OWN: &str = "sec-own-operations";
 
 /// The definitions of `whole` that `plain` does not have, or that use one of those.
 fn only_changed(target: &Target, inner: &Target, plain: &Modules, whole: Modules) -> Modules {
@@ -221,7 +297,8 @@ fn modules(
     parts: &[&Transcribed],
     as_blocks: &[(String, String)],
 ) -> Result<Modules> {
-    let mut parts = native_errors(parts);
+    let mut parts = families(parts);
+    look_up(&mut parts)?;
     Constants::of(&parts)?.put_in(&mut parts)?;
     let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
     let alternatives = Alternatives::new(parts)?;
@@ -266,7 +343,12 @@ fn modules(
             grammars.push(add("Grammar", &part.id, "Ecma.Notation.Grammar", doc, grammar));
         }
         if !algorithms.is_empty() {
-            let doc = format!("Algorithms, rules and early errors of `{}`.", part.id);
+            let doc = match part.id.as_str() {
+                OWN => {
+                    "Operations of our own, for words of the standard whose meaning needs steps.".to_string()
+                }
+                id => format!("Algorithms, rules and early errors of `{id}`."),
+            };
             clauses.push(add("Clauses", &part.id, "Ecma.Notation.Program", doc, algorithms));
         }
     }
@@ -423,8 +505,8 @@ fn clause_code(
             Item::Defaults(..) | Item::Object(..) | Item::Property(..) => {}
             // Their values are in the steps already.
             Item::Constants(..) => {}
-            Item::Table(id, rows) if id == "table-well-known-symbols" => {
-                for row in rows {
+            Item::Table(table) if table.id == "table-well-known-symbols" => {
+                for row in &table.rows {
                     let [Term::Node("intrinsic", symbol), Term::Node("string", description)] = row.parts()
                     else {
                         bail!("not a well-known symbol: {row:?}")
@@ -433,19 +515,22 @@ fn clause_code(
                     tables.symbols.push(symbol[0].text().to_string());
                 }
             }
-            Item::Table(id, rows) => {
-                let rows = rows
-                    .iter()
-                    .map(|row| {
-                        let cell = |i: usize| match writer.expr(&row.parts()[i])? {
-                            Code::Apply(head, args) if head == ".lit" => Ok(args[0].flat(false)),
-                            _ => bail!("not a value: {row:?}"),
-                        };
-                        Ok(atom(format!("({}, {})", cell(0)?, cell(1)?)))
-                    })
-                    .collect::<Result<_>>()?;
-                define(id, "List (Lit × Lit)", &Code::List(rows), out);
-                tables.tables.push(id.clone());
+            Item::Table(table) => {
+                for (id, from, to) in lookups(table) {
+                    let rows = table
+                        .rows
+                        .iter()
+                        .map(|row| {
+                            let cell = |i: usize| match writer.expr(&row.parts()[i])? {
+                                Code::Apply(head, args) if head == ".lit" => Ok(args[0].flat(false)),
+                                _ => bail!("not a value: {row:?}"),
+                            };
+                            Ok(atom(format!("({}, {})", cell(from)?, cell(to)?)))
+                        })
+                        .collect::<Result<_>>()?;
+                    define(&id, "List (Lit × Lit)", &Code::List(rows), out);
+                    tables.tables.push(id);
+                }
             }
         }
     }

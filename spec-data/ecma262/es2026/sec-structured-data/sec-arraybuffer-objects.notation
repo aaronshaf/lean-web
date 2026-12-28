@@ -1,3 +1,70 @@
+clause sec-allocatearraybuffer
+
+  operation AllocateArrayBuffer(constructor: constructor, byteLength: nonnegative integer, optional maxByteLength: nonnegative integer | ~empty~): normal(ArrayBuffer) | throw
+    untranscribed
+
+clause sec-arraybufferbytelength
+
+  operation ArrayBufferByteLength(arrayBuffer: ArrayBuffer | SharedArrayBuffer, order: ~seq-cst~ | ~unordered~): nonnegative integer
+    if IsGrowableSharedArrayBuffer(arrayBuffer) is true then
+      let bufferByteLengthBlock = arrayBuffer.[[ArrayBufferByteLengthData]]
+      let rawLength = GetRawBytesFromSharedBlock(bufferByteLengthBlock, 0, ~biguint64~, true, order)
+      let AR = #agentRecord()
+      let isLittleEndian = AR.[[LittleEndian]]
+      return #toMath(RawBytesToNumeric(~biguint64~, rawLength, isLittleEndian))
+    assert IsDetachedBuffer(arrayBuffer) is false
+    return arrayBuffer.[[ArrayBufferByteLength]]
+
+clause sec-arraybuffercopyanddetach
+
+  operation ArrayBufferCopyAndDetach(arrayBuffer: language value, newLength: language value, preserveResizability: ~preserve-resizability~ | ~fixed-length~): normal(ArrayBuffer) | throw
+    perform ? RequireInternalSlot(arrayBuffer, [[ArrayBufferData]])
+    if IsSharedArrayBuffer(arrayBuffer) is true then throw TypeError
+    if newLength is undefined then
+      let newByteLength = arrayBuffer.[[ArrayBufferByteLength]]
+    else
+      let newByteLength = ? ToIndex(newLength)
+    if IsDetachedBuffer(arrayBuffer) is true then throw TypeError
+    if preserveResizability is ~preserve-resizability~ and IsFixedLengthArrayBuffer(arrayBuffer) is false then
+      let newMaxByteLength = arrayBuffer.[[ArrayBufferMaxByteLength]]
+    else
+      let newMaxByteLength = ~empty~
+    if arrayBuffer.[[ArrayBufferDetachKey]] is not undefined then throw TypeError
+    let newBuffer = ? AllocateArrayBuffer(%ArrayBuffer%, newByteLength, newMaxByteLength)
+    let copyLength = #min(newByteLength, arrayBuffer.[[ArrayBufferByteLength]])
+    let fromBlock = arrayBuffer.[[ArrayBufferData]]
+    let toBlock = newBuffer.[[ArrayBufferData]]
+    perform CopyDataBlockBytes(toBlock, 0, fromBlock, 0, copyLength)
+    note "Neither creation of the new Data Block nor copying from the old Data Block are observable. Implementations may implement this method as a zero-copy move or a `realloc`."
+    perform ! DetachArrayBuffer(arrayBuffer)
+    return newBuffer
+
+clause sec-isdetachedbuffer
+
+  operation IsDetachedBuffer(arrayBuffer: ArrayBuffer | SharedArrayBuffer): Boolean
+    if arrayBuffer.[[ArrayBufferData]] is null then return true
+    return false
+
+clause sec-detacharraybuffer
+
+  operation DetachArrayBuffer(arrayBuffer: ArrayBuffer, optional key): normal(~unused~) | throw
+    assert IsSharedArrayBuffer(arrayBuffer) is false
+    if key is not present then set key = undefined
+    if arrayBuffer.[[ArrayBufferDetachKey]] is not key then throw TypeError
+    set arrayBuffer.[[ArrayBufferData]] = null
+    set arrayBuffer.[[ArrayBufferByteLength]] = 0
+    return ~unused~
+
+clause sec-clonearraybuffer
+
+  operation CloneArrayBuffer(srcBuffer: ArrayBuffer | SharedArrayBuffer, srcByteOffset: nonnegative integer, srcLength: nonnegative integer): normal(ArrayBuffer) | throw
+    assert IsDetachedBuffer(srcBuffer) is false
+    let targetBuffer = ? AllocateArrayBuffer(%ArrayBuffer%, srcLength)
+    let srcBlock = srcBuffer.[[ArrayBufferData]]
+    let targetBlock = targetBuffer.[[ArrayBufferData]]
+    perform CopyDataBlockBytes(targetBlock, 0, srcBlock, srcByteOffset, srcLength)
+    return targetBuffer
+
 clause sec-getarraybuffermaxbytelengthoption
 
   operation GetArrayBufferMaxByteLengthOption(options: language value): normal(nonnegative integer | ~empty~) | throw
@@ -5,6 +72,66 @@ clause sec-getarraybuffermaxbytelengthoption
     let maxByteLength = ? Get(options, "maxByteLength")
     if maxByteLength is undefined then return ~empty~
     return ? ToIndex(maxByteLength)
+
+clause sec-hostresizearraybuffer
+
+  host operation HostResizeArrayBuffer(buffer: ArrayBuffer, newByteLength: nonnegative integer): normal(~handled~ | ~unhandled~) | throw
+
+clause sec-isfixedlengtharraybuffer
+
+  operation IsFixedLengthArrayBuffer(arrayBuffer: ArrayBuffer | SharedArrayBuffer): Boolean
+    if arrayBuffer has slot [[ArrayBufferMaxByteLength]] then return false
+    return true
+
+clause sec-isunsignedelementtype
+
+  operation IsUnsignedElementType(type: TypedArray element type): Boolean
+    if type is one of (~uint8~, ~uint8clamped~, ~uint16~, ~uint32~, ~biguint64~) then return true
+    return false
+
+clause sec-isunclampedintegerelementtype
+
+  operation IsUnclampedIntegerElementType(type: TypedArray element type): Boolean
+    if type is one of (~int8~, ~uint8~, ~int16~, ~uint16~, ~int32~, ~uint32~) then return true
+    return false
+
+clause sec-isbigintelementtype
+
+  operation IsBigIntElementType(type: TypedArray element type): Boolean
+    if type is one of (~biguint64~, ~bigint64~) then return true
+    return false
+
+clause sec-isnotearconfiguration
+
+  operation IsNoTearConfiguration(type: TypedArray element type, order: ~seq-cst~ | ~unordered~ | ~init~): Boolean
+    if IsUnclampedIntegerElementType(type) is true then return true
+    if IsBigIntElementType(type) is true and order is not one of (~init~, ~unordered~) then return true
+    return false
+
+clause sec-rawbytestonumeric
+
+  operation RawBytesToNumeric(type: TypedArray element type, rawBytes: List of byte value, isLittleEndian: Boolean): Number | BigInt
+    untranscribed
+
+clause sec-getrawbytesfromsharedblock
+
+  operation GetRawBytesFromSharedBlock(block: Shared Data Block, byteIndex: nonnegative integer, type: TypedArray element type, isTypedArray: Boolean, order: ~seq-cst~ | ~unordered~): List of byte value
+    untranscribed
+
+clause sec-getvaluefrombuffer
+
+  operation GetValueFromBuffer(arrayBuffer: ArrayBuffer | SharedArrayBuffer, byteIndex: nonnegative integer, type: TypedArray element type, isTypedArray: Boolean, order: ~seq-cst~ | ~unordered~, optional isLittleEndian: Boolean): Number | BigInt
+    untranscribed
+
+clause sec-numerictorawbytes
+
+  operation NumericToRawBytes(type: TypedArray element type, value: Number | BigInt, isLittleEndian: Boolean): List of byte value
+    untranscribed
+
+clause sec-setvalueinbuffer
+
+  operation SetValueInBuffer(arrayBuffer: ArrayBuffer | SharedArrayBuffer, byteIndex: nonnegative integer, type: TypedArray element type, value: Number | BigInt, isTypedArray: Boolean, order: ~seq-cst~ | ~unordered~ | ~init~, optional isLittleEndian: Boolean): ~unused~
+    untranscribed
 
 clause sec-arraybuffer-constructor
 

@@ -21,8 +21,6 @@ pub struct Realm {
     pub globals: Code,
     /// Functions whose steps the text gives in a sentence: the id of the algorithm, the clause.
     pub simple: Vec<(String, String)>,
-    /// What is not in the tables although something names it, because it is not transcribed.
-    pub missing: Vec<String>,
 }
 
 /// A property's key.
@@ -311,6 +309,7 @@ struct Reader<'a> {
     /// Every intrinsic that an algorithm or a property names.
     named: BTreeSet<String>,
     globals: Vec<Property>,
+    /// What is not in the tables although something names it.
     missing: Vec<String>,
 }
 
@@ -482,7 +481,9 @@ impl<'a> Reader<'a> {
             let attributes = [flag(&args[1], "Enumerable")?, flag(&args[1], "Configurable")?];
             Definition::Accessor { get: None, set: None, attributes }
         } else if let Some(args) = fact(facts, "see") {
-            let Some(id) = self.by_clause.get(args[0].parts()[0].text()) else {
+            // The clause of the TypedArrays is about all of them.
+            let same = self.objects.get_key_value(path).map(|(id, _)| id);
+            let Some(id) = same.or_else(|| self.by_clause.get(args[0].parts()[0].text())) else {
                 self.missing.push(format!("the global property {path}"));
                 return Ok(());
             };
@@ -500,14 +501,17 @@ impl<'a> Reader<'a> {
                 self.missing.push(format!("%{id}%"));
             }
         }
+        // To a program, an object that is not transcribed would look as if the standard had none.
+        ensure!(self.missing.is_empty(), "the realm has no object for {}", self.missing.join(", "));
         let mut simple = Vec::new();
         let mut entries = Vec::new();
         for id in &self.order {
             let code = self.entry(id, &mut simple).with_context(|| format!("the object %{id}%"))?;
             entries.push((id.clone(), code));
         }
+
         let globals = self.globals.iter().map(definition).collect::<Result<_>>()?;
-        Ok(Realm { intrinsics: table(entries), globals: Code::List(globals), simple, missing: self.missing })
+        Ok(Realm { intrinsics: table(entries), globals: Code::List(globals), simple })
     }
 
     /// The entry of an intrinsic object.

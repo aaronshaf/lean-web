@@ -77,6 +77,16 @@ pub struct Header {
     pub facts: Vec<Term>,
 }
 
+/// A table that algorithms look something up in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Table {
+    pub id: String,
+    /// The headings of its columns, where a step names a column.
+    pub columns: Vec<String>,
+    /// The rows, each a `row` term with its cells.
+    pub rows: Vec<Term>,
+}
+
 /// One thing a clause defines.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Item {
@@ -93,8 +103,7 @@ pub enum Item {
     Rule(Vec<Production>, Vec<Line>),
     /// Early errors for some alternatives: `error`, `mustcover` and `when` terms.
     Errors(Vec<Production>, Vec<Term>),
-    /// A table that algorithms look something up in: its id and its rows, `entry` terms.
-    Table(String, Vec<Term>),
+    Table(Table),
     /// What holds for built-in objects unless a clause says otherwise (§18): `fact` terms.
     Defaults(Vec<Term>),
     /// Constants with their values, for the algorithms of other clauses (§21.4.1.2): `fact` terms.
@@ -203,10 +212,12 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
                 });
             }
             "table" => {
+                let (id, columns) = rest.split_once(' ').unwrap_or((rest, ""));
                 let rows = blocks(block.body, block.line + 1, 4)?;
                 let rows =
-                    rows.iter().map(|row| parse::entry(row.head)).collect::<Result<_>>().with_context(at)?;
-                out.push(Item::Table(rest.to_string(), rows));
+                    rows.iter().map(|row| parse::row(row.head)).collect::<Result<_>>().with_context(at)?;
+                let columns = parse::columns(columns).with_context(at)?;
+                out.push(Item::Table(Table { id: id.to_string(), columns, rows }));
             }
             "rule" | "errors" => {
                 let production = grammar::productions(&[rest]).with_context(at)?;
@@ -400,10 +411,13 @@ pub fn show(clauses: &[Clause]) -> String {
                     show_facts(facts, &mut out);
                     print::lines(steps, 4, &mut out);
                 }
-                Item::Table(id, rows) => {
-                    out += &format!("  table {id}\n");
-                    for row in rows {
-                        out += &format!("    {}\n", print::entry(row));
+                Item::Table(table) => {
+                    let columns: Vec<String> = table.columns.iter().map(|c| format!("\"{c}\"")).collect();
+                    let columns = columns.join(", ");
+                    let columns = if columns.is_empty() { columns } else { format!(" ({columns})") };
+                    out += &format!("  table {}{columns}\n", table.id);
+                    for row in &table.rows {
+                        out += &format!("    {}\n", print::row(row));
                     }
                 }
                 Item::Rule(productions, steps) => {

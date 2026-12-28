@@ -31,11 +31,7 @@
 
       <emu-clause id="sec-allocatearraybuffer" type="abstract operation">
         <h1>
-          AllocateArrayBuffer (
-            _constructor_: a constructor,
-            _byteLength_: a non-negative integer,
-            optional _maxByteLength_: a non-negative integer or ~empty~,
-          ): either a normal completion containing an ArrayBuffer or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
@@ -61,91 +57,47 @@
 
       <emu-clause id="sec-arraybufferbytelength" type="abstract operation">
         <h1>
-          ArrayBufferByteLength (
-            _arrayBuffer_: an ArrayBuffer or SharedArrayBuffer,
-            _order_: ~seq-cst~ or ~unordered~,
-          ): a non-negative integer
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. If IsGrowableSharedArrayBuffer(_arrayBuffer_) is *true*, then
-            1. Let _bufferByteLengthBlock_ be _arrayBuffer_.[[ArrayBufferByteLengthData]].
-            1. Let _rawLength_ be GetRawBytesFromSharedBlock(_bufferByteLengthBlock_, 0, ~biguint64~, *true*, _order_).
-            1. Let _AR_ be the Agent Record of the surrounding agent.
-            1. Let _isLittleEndian_ be _AR_.[[LittleEndian]].
-            1. Return ℝ(RawBytesToNumeric(~biguint64~, _rawLength_, _isLittleEndian_)).
-          1. Assert: IsDetachedBuffer(_arrayBuffer_) is *false*.
-          1. Return _arrayBuffer_.[[ArrayBufferByteLength]].
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-arraybuffercopyanddetach" type="abstract operation">
         <h1>
-          ArrayBufferCopyAndDetach (
-            _arrayBuffer_: an ECMAScript language value,
-            _newLength_: an ECMAScript language value,
-            _preserveResizability_: ~preserve-resizability~ or ~fixed-length~,
-          ): either a normal completion containing an ArrayBuffer or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Perform ? RequireInternalSlot(_arrayBuffer_, [[ArrayBufferData]]).
-          1. If IsSharedArrayBuffer(_arrayBuffer_) is *true*, throw a *TypeError* exception.
-          1. If _newLength_ is *undefined*, then
-            1. Let _newByteLength_ be _arrayBuffer_.[[ArrayBufferByteLength]].
-          1. Else,
-            1. Let _newByteLength_ be ? ToIndex(_newLength_).
-          1. If IsDetachedBuffer(_arrayBuffer_) is *true*, throw a *TypeError* exception.
-          1. If _preserveResizability_ is ~preserve-resizability~ and IsFixedLengthArrayBuffer(_arrayBuffer_) is *false*, then
-            1. Let _newMaxByteLength_ be _arrayBuffer_.[[ArrayBufferMaxByteLength]].
-          1. Else,
-            1. Let _newMaxByteLength_ be ~empty~.
-          1. If _arrayBuffer_.[[ArrayBufferDetachKey]] is not *undefined*, throw a *TypeError* exception.
-          1. Let _newBuffer_ be ? <emu-meta suppress-effects="user-code">AllocateArrayBuffer(%ArrayBuffer%, _newByteLength_, _newMaxByteLength_)</emu-meta>.
-          1. Let _copyLength_ be min(_newByteLength_, _arrayBuffer_.[[ArrayBufferByteLength]]).
-          1. Let _fromBlock_ be _arrayBuffer_.[[ArrayBufferData]].
-          1. Let _toBlock_ be _newBuffer_.[[ArrayBufferData]].
-          1. Perform CopyDataBlockBytes(_toBlock_, 0, _fromBlock_, 0, _copyLength_).
-          1. NOTE: Neither creation of the new Data Block nor copying from the old Data Block are observable. Implementations may implement this method as a zero-copy move or a `realloc`.
-          1. Perform ! DetachArrayBuffer(_arrayBuffer_).
-          1. Return _newBuffer_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-isdetachedbuffer" type="abstract operation">
         <h1>
-          IsDetachedBuffer (
-            _arrayBuffer_: an ArrayBuffer or a SharedArrayBuffer,
-          ): a Boolean
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. If _arrayBuffer_.[[ArrayBufferData]] is *null*, return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-detacharraybuffer" type="abstract operation">
         <h1>
-          DetachArrayBuffer (
-            _arrayBuffer_: an ArrayBuffer,
-            optional _key_: anything,
-          ): either a normal completion containing ~unused~ or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
           <dt>skip global checks</dt>
           <dd>true</dd>
         </dl>
         <emu-alg>
-          1. Assert: IsSharedArrayBuffer(_arrayBuffer_) is *false*.
-          1. If _key_ is not present, set _key_ to *undefined*.
-          1. If _arrayBuffer_.[[ArrayBufferDetachKey]] is not _key_, throw a *TypeError* exception.
-          1. Set _arrayBuffer_.[[ArrayBufferData]] to *null*.
-          1. Set _arrayBuffer_.[[ArrayBufferByteLength]] to 0.
-          1. Return ~unused~.
+          {{steps}}
         </emu-alg>
         <emu-note>
           <p>Detaching an ArrayBuffer instance disassociates the Data Block used as its backing store from the instance and sets the byte length of the buffer to 0.</p>
@@ -154,23 +106,14 @@
 
       <emu-clause id="sec-clonearraybuffer" type="abstract operation">
         <h1>
-          CloneArrayBuffer (
-            _srcBuffer_: an ArrayBuffer or a SharedArrayBuffer,
-            _srcByteOffset_: a non-negative integer,
-            _srcLength_: a non-negative integer,
-          ): either a normal completion containing an ArrayBuffer or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
           <dd>It creates a new ArrayBuffer whose data is a copy of _srcBuffer_'s data over the range starting at _srcByteOffset_ and continuing for _srcLength_ bytes.</dd>
         </dl>
         <emu-alg>
-          1. Assert: IsDetachedBuffer(_srcBuffer_) is *false*.
-          1. Let _targetBuffer_ be ? <emu-meta suppress-effects="user-code">AllocateArrayBuffer(%ArrayBuffer%, _srcLength_)</emu-meta>.
-          1. Let _srcBlock_ be _srcBuffer_.[[ArrayBufferData]].
-          1. Let _targetBlock_ be _targetBuffer_.[[ArrayBufferData]].
-          1. Perform CopyDataBlockBytes(_targetBlock_, 0, _srcBlock_, _srcByteOffset_, _srcLength_).
-          1. Return _targetBuffer_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -187,10 +130,7 @@
 
       <emu-clause id="sec-hostresizearraybuffer" type="host-defined abstract operation">
         <h1>
-          HostResizeArrayBuffer (
-            _buffer_: an ArrayBuffer,
-            _newByteLength_: a non-negative integer,
-          ): either a normal completion containing either ~handled~ or ~unhandled~, or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
@@ -208,89 +148,68 @@
 
       <emu-clause id="sec-isfixedlengtharraybuffer" type="abstract operation">
         <h1>
-          IsFixedLengthArrayBuffer (
-            _arrayBuffer_: an ArrayBuffer or a SharedArrayBuffer,
-          ): a Boolean
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. If _arrayBuffer_ has an [[ArrayBufferMaxByteLength]] internal slot, return *false*.
-          1. Return *true*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-isunsignedelementtype" type="abstract operation">
         <h1>
-          IsUnsignedElementType (
-            _type_: a TypedArray element type,
-          ): a Boolean
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
           <dd>It verifies if the argument _type_ is an unsigned TypedArray element type.</dd>
         </dl>
         <emu-alg>
-          1. If _type_ is one of ~uint8~, ~uint8clamped~, ~uint16~, ~uint32~, or ~biguint64~, return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-isunclampedintegerelementtype" type="abstract operation">
         <h1>
-          IsUnclampedIntegerElementType (
-            _type_: a TypedArray element type,
-          ): a Boolean
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
           <dd>It verifies if the argument _type_ is an Integer TypedArray element type not including ~uint8clamped~.</dd>
         </dl>
         <emu-alg>
-          1. If _type_ is one of ~int8~, ~uint8~, ~int16~, ~uint16~, ~int32~, or ~uint32~, return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-isbigintelementtype" type="abstract operation">
         <h1>
-          IsBigIntElementType (
-            _type_: a TypedArray element type,
-          ): a Boolean
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
           <dd>It verifies if the argument _type_ is a BigInt TypedArray element type.</dd>
         </dl>
         <emu-alg>
-          1. If _type_ is either ~biguint64~ or ~bigint64~, return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-isnotearconfiguration" type="abstract operation">
         <h1>
-          IsNoTearConfiguration (
-            _type_: a TypedArray element type,
-            _order_: ~seq-cst~, ~unordered~, or ~init~,
-          ): a Boolean
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. If IsUnclampedIntegerElementType(_type_) is *true*, return *true*.
-          1. If IsBigIntElementType(_type_) is *true* and _order_ is neither ~init~ nor ~unordered~, return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-rawbytestonumeric" type="abstract operation" oldids="sec-rawbytestonumber">
         <h1>
-          RawBytesToNumeric (
-            _type_: a TypedArray element type,
-            _rawBytes_: a List of byte values,
-            _isLittleEndian_: a Boolean,
-          ): a Number or a BigInt
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
@@ -320,13 +239,7 @@
 
       <emu-clause id="sec-getrawbytesfromsharedblock" type="abstract operation">
         <h1>
-          GetRawBytesFromSharedBlock (
-            _block_: a Shared Data Block,
-            _byteIndex_: a non-negative integer,
-            _type_: a TypedArray element type,
-            _isTypedArray_: a Boolean,
-            _order_: ~seq-cst~ or ~unordered~,
-          ): a List of byte values
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
@@ -347,14 +260,7 @@
 
       <emu-clause id="sec-getvaluefrombuffer" type="abstract operation">
         <h1>
-          GetValueFromBuffer (
-            _arrayBuffer_: an ArrayBuffer or SharedArrayBuffer,
-            _byteIndex_: a non-negative integer,
-            _type_: a TypedArray element type,
-            _isTypedArray_: a Boolean,
-            _order_: ~seq-cst~ or ~unordered~,
-            optional _isLittleEndian_: a Boolean,
-          ): a Number or a BigInt
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
@@ -378,11 +284,7 @@
 
       <emu-clause id="sec-numerictorawbytes" type="abstract operation" oldids="sec-numbertorawbytes">
         <h1>
-          NumericToRawBytes (
-            _type_: a TypedArray element type,
-            _value_: a Number or a BigInt,
-            _isLittleEndian_: a Boolean,
-          ): a List of byte values
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
@@ -408,15 +310,7 @@
 
       <emu-clause id="sec-setvalueinbuffer" type="abstract operation">
         <h1>
-          SetValueInBuffer (
-            _arrayBuffer_: an ArrayBuffer or SharedArrayBuffer,
-            _byteIndex_: a non-negative integer,
-            _type_: a TypedArray element type,
-            _value_: a Number or a BigInt,
-            _isTypedArray_: a Boolean,
-            _order_: ~seq-cst~, ~unordered~, or ~init~,
-            optional _isLittleEndian_: a Boolean,
-          ): ~unused~
+          {{header}}
         </h1>
         <dl class="header">
         </dl>

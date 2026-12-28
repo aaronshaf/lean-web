@@ -201,7 +201,7 @@ pub fn lost<'a>(before: &[(String, usize)], now: &'a [(String, usize)]) -> Vec<&
 mod tests {
     use super::*;
     use crate::draft::Draft;
-    use crate::program::{Target, generate};
+    use crate::program::{Files, Target, generate};
 
     /// A standard with one clause, and the words of the few constructs it uses.
     const SPEC: &str = "\
@@ -294,8 +294,11 @@ $s
     }
 
     fn standard_of(book: &str, spec: &str) -> Standard {
+        read_standard(book, Spec::parse(spec).expect("the standard has clauses"))
+    }
+
+    fn read_standard(book: &str, spec: Spec) -> Standard {
         let book = Phrasebook::parse(book).expect("the phrasebook reads");
-        let spec = Spec::parse(spec).expect("the standard has clauses");
         let names = Names::new(&spec, &book).expect("the headings have names");
         let parts = parts(&spec).iter().filter_map(|part| transcribe(&book, &names, &spec, part)).collect();
         Standard { book, names, spec, parts }
@@ -365,6 +368,133 @@ clause sec-pad
         let notation = "clause sec-pads\n\n  function pads(n)\n    untranscribed\n";
         assert_eq!(file::show(&standard.parts[0].clauses), notation);
         assert_eq!(missing(&standard.spec, &standard.parts), vec![("sec-pads".to_string(), 1)]);
+    }
+
+    /// spec 010 FR2, FR3: a table goes around with the columns that steps look at, whether it is in the
+    /// standard's text or in a file that it imports. A cell can be as high as two rows, and can be empty.
+    #[test]
+    fn a_table_goes_around() {
+        let spec = "\
+<emu-clause id=\"sec-c\">
+  <h1>C</h1>
+  <emu-import href=\"names.html\"></emu-import>
+  <emu-table id=\"table-the-typedarray-constructors\">
+    <table>
+      <tr>
+        <th>Name</th>
+        <th>Element Type</th>
+        <th>Size</th>
+        <th>Conversion</th>
+        <th>Description</th>
+      </tr>
+      <tr>
+        <td>
+          Int8Array<br>
+          <dfn>%Int8Array%</dfn>
+        </td>
+        <td>
+          ~int8~
+        </td>
+        <td>
+          1
+        </td>
+        <td>
+          ToInt8
+        </td>
+        <td>
+          An integer
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Float64Array<br>
+          <dfn>%Float64Array%</dfn>
+        </td>
+        <td>
+          ~float64~
+        </td>
+        <td>
+          8
+        </td>
+        <td>
+        </td>
+        <td>
+          Not one
+        </td>
+      </tr>
+    </table>
+  </emu-table>
+</emu-clause>
+";
+        let names = "\
+<emu-table id=\"table-binary-unicode-properties\">
+  <table>
+    <tr>
+      <th><emu-not-ref>Name</emu-not-ref></th>
+      <th>Canonical name</th>
+    </tr>
+    <tr>
+      <td>`Alphabetic`</td>
+      <td rowspan=\"2\"><a href=\"https://example.org\">`Alphabetic`</a></td>
+    </tr>
+    <tr>
+      <td>`Alpha`</td>
+    </tr>
+  </table>
+</emu-table>
+";
+        let imported = |name: &str| {
+            assert_eq!(name, "names.html");
+            Ok(names.to_string())
+        };
+        let mut standard = read_standard(BOOK, Spec::cut(spec, &imported).expect("it has clauses"));
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let notation = "\
+clause sec-c
+
+  table table-binary-unicode-properties
+    `Alphabetic` => `Alphabetic`
+    `Alpha` => `Alphabetic`
+
+  table table-the-typedarray-constructors (\"Name\", \"Element Type\", \"Size\", \"Conversion\")
+    \"Int8Array\" => ~int8~ => 1 => algorithm \"ToInt8\"
+    \"Float64Array\" => ~float64~ => 8 => ~empty~
+";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+        let changed = notation.replace("`Alpha` => `Alphabetic`", "`Alpha` => `ASCII`");
+        standard.parts[0].clauses = file::parse(&changed).expect("the notation still reads");
+        assert_eq!(wrong(&standard).len(), 1);
+    }
+
+    /// spec 010 FR1, FR3: where the words need steps of their own, the phrasebook has an operation with
+    /// them, and it is generated with the rest.
+    #[test]
+    fn the_phrasebook_can_have_operations() {
+        let book = BOOK.replace(
+            "[step]\n",
+            "\
+[operations]
+clause sec-pad
+
+  operation Repeated(x: String): String
+    return #stringConcat(x, x)
+
+[single]
+Repeated($x)
+  $x twice
+
+[step]
+",
+        );
+        let spec = SPEC.replace("If _n_ is 0, return _x_.", "If _n_ is 0, return _x_ twice.");
+        let standard = standard_of(&book, &spec);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let parts: Vec<&Transcribed> = standard.parts.iter().collect();
+        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
+        assert!(files["Clauses/OwnOperations.lean"].contains("def «Repeated»"));
+        let calls = |text: &String| text.contains(".call n%\"Repeated\" [.var n%\"x\"]");
+        assert!(files.values().any(calls), "{:?}", files.keys());
     }
 
     /// spec 010 FR3: a step that says something else than the standard is found.
@@ -578,13 +708,74 @@ clause sec-letters
 
     /// One of the Lean files that a part in the notation gives, with one space for any.
     fn generated(id: &str, notation: &str, path: &str) -> String {
+        let files = generate_from(id, notation).expect("it generates");
+        files[path].split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    fn generate_from(id: &str, notation: &str) -> Result<Files> {
         let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
         let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
         let clauses = file::parse(notation).expect("the notation reads");
         let (layout, words) = Default::default();
         let part = Transcribed { id: id.into(), top: id.into(), clauses, layout, words };
-        let files = generate(&target, &book, &[&part], &[]).expect("it generates");
-        files[path].split_whitespace().collect::<Vec<_>>().join(" ")
+        generate(&target, &book, &[&part], &[])
+    }
+
+    /// What the realm of the tests below starts from.
+    const DEFAULTS: &str = "\
+clause sec-globals
+
+  defaults
+    where functionPrototype(%Function.prototype%)
+    where objectPrototype(%Object.prototype%)
+    where dataAttributes(Record { [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    where accessorAttributes(Record { [[Enumerable]]: false, [[Configurable]]: true })
+
+  property Int8Array
+    where see(~sec-typedarrays~)
+";
+
+    /// spec 002 FR13, spec 004 FR17: to a program, a global that is not transcribed looks as if the standard
+    /// had none, so there is no realm without it.
+    #[test]
+    fn a_realm_lacks_nothing() {
+        let error = generate_from("sec-globals", DEFAULTS).expect_err("Int8Array is nowhere");
+        assert_eq!(error.to_string(), "the realm has no object for the global property Int8Array");
+    }
+
+    /// spec 010 FR2, FR4: what the standard says once for every `_TypedArray_` is there for each name of the
+    /// table, with the values that the table gives it, and each global is the object of its own name.
+    #[test]
+    fn a_family_has_a_copy_for_each_name() {
+        let family = "
+  property Int16Array
+    where see(~sec-typedarrays~)
+
+clause sec-typedarrays
+
+  table table-the-typedarray-constructors (\"Name\", \"Element Type\", \"Element Size\")
+    \"Int8Array\" => ~int8~ => 1
+    \"Int16Array\" => ~int16~ => 2
+
+  object %_TypedArray_%
+    where object(%_TypedArray_%)
+    where slot([[Prototype]], null)
+
+  property _TypedArray_.SIZE
+    where value(`_TypedArray_.SIZE`, #toNumber(#tableValue(~table-the-typedarray-constructors~, \"Name\", \"_TypedArray_\", \"Element Size\")))
+";
+        let program = generated("sec-globals", &format!("{DEFAULTS}{family}"), "Program.lean");
+        for (name, size) in [("Int8Array", 1), ("Int16Array", 2)] {
+            let global = format!("(.string u%\"{name}\") (.lit (.intrinsic n%\"{name}\")) true false true");
+            assert!(program.contains(&global), "{global}: {program}");
+            let entry = format!("id := n%\"{name}\"");
+            let entry = program.split_once(&entry).expect("the object is there").1;
+            let value = format!("(.string u%\"SIZE\") (.lit (.number (.rational {size} 1)))");
+            assert!(
+                entry.split("id := ").next().expect("a first part").contains(&value),
+                "{value}: {program}"
+            );
+        }
     }
 
     /// spec 010 FR1: “a List consisting of each _x_ of _xs_ such that …” is a new List, and a loop that

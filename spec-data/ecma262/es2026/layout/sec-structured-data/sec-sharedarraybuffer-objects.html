@@ -13,11 +13,7 @@
 
       <emu-clause id="sec-allocatesharedarraybuffer" type="abstract operation">
         <h1>
-          AllocateSharedArrayBuffer (
-            _constructor_: a constructor,
-            _byteLength_: a non-negative integer,
-            optional _maxByteLength_: a non-negative integer or ~empty~,
-          ): either a normal completion containing a SharedArrayBuffer or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
@@ -49,42 +45,33 @@
 
       <emu-clause id="sec-issharedarraybuffer" type="abstract operation">
         <h1>
-          IsSharedArrayBuffer (
-            _obj_: an ArrayBuffer or a SharedArrayBuffer,
-          ): a Boolean
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
           <dd>It tests whether an object is a SharedArrayBuffer.</dd>
         </dl>
         <emu-alg>
-          1. If _obj_.[[ArrayBufferData]] is a Shared Data Block, return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-isgrowablesharedarraybuffer" type="abstract operation">
         <h1>
-          IsGrowableSharedArrayBuffer (
-            _obj_: an ArrayBuffer or a SharedArrayBuffer,
-          ): a Boolean
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>
           <dd>It tests whether an object is a growable SharedArrayBuffer.</dd>
         </dl>
         <emu-alg>
-          1. If IsSharedArrayBuffer(_obj_) is *true* and _obj_ has an [[ArrayBufferByteLengthData]] internal slot, return *true*.
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-hostgrowsharedarraybuffer" type="host-defined abstract operation">
         <h1>
-          HostGrowSharedArrayBuffer (
-            _buffer_: a SharedArrayBuffer,
-            _newByteLength_: a non-negative integer,
-          ): either a normal completion containing either ~handled~ or ~unhandled~, or a throw completion
+          {{header}}
         </h1>
         <dl class="header">
           <dt>description</dt>

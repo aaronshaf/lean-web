@@ -1,3 +1,19 @@
+clause sec-typedarray-objects
+
+  table table-the-typedarray-constructors ("Constructor Name and Intrinsic", "Element Type", "Element Size", "Conversion Operation")
+    "Int8Array" => ~int8~ => 1 => algorithm "ToInt8"
+    "Uint8Array" => ~uint8~ => 1 => algorithm "ToUint8"
+    "Uint8ClampedArray" => ~uint8clamped~ => 1 => algorithm "ToUint8Clamp"
+    "Int16Array" => ~int16~ => 2 => algorithm "ToInt16"
+    "Uint16Array" => ~uint16~ => 2 => algorithm "ToUint16"
+    "Int32Array" => ~int32~ => 4 => algorithm "ToInt32"
+    "Uint32Array" => ~uint32~ => 4 => algorithm "ToUint32"
+    "BigInt64Array" => ~bigint64~ => 8 => algorithm "ToBigInt64"
+    "BigUint64Array" => ~biguint64~ => 8 => algorithm "ToBigUint64"
+    "Float16Array" => ~float16~ => 2 => ~empty~
+    "Float32Array" => ~float32~ => 4 => ~empty~
+    "Float64Array" => ~float64~ => 8 => ~empty~
+
 clause sec-%typedarray%-intrinsic-object
 
   object %TypedArray%
@@ -19,7 +35,46 @@ clause sec-properties-of-the-%typedarray%-intrinsic-object
 clause sec-%typedarray%.from
 
   function %TypedArray%.from(source, optional mapper, optional thisArg)
-    untranscribed
+    let C = this
+    if IsConstructor(C) is false then throw TypeError
+    if mapper is undefined then
+      let mapping = false
+    else
+      if IsCallable(mapper) is false then throw TypeError
+      let mapping = true
+    let usingIterator = ? GetMethod(source, %Symbol.iterator%)
+    if usingIterator is not undefined then
+      let values = ? IteratorToList(? GetIteratorFromMethod(source, usingIterator))
+      let len = #listLength(values)
+      let targetObj = ? TypedArrayCreateFromConstructor(C, « #toNumber(len) »)
+      let k = 0
+      while k < len
+        let Pk = ! ToString(#toNumber(k))
+        let kValue = #first(values)
+        #removeFirst(values)
+        if mapping is true then
+          let mappedValue = ? Call(mapper, thisArg, « kValue, #toNumber(k) »)
+        else
+          let mappedValue = kValue
+        perform ? Set(targetObj, Pk, mappedValue, true)
+        set k = k + 1
+      assert #isEmpty(values)
+      return targetObj
+    note "_source_ is not an iterable object, so assume it is already an array-like object."
+    let arrayLike = ! ToObject(source)
+    let len = ? LengthOfArrayLike(arrayLike)
+    let targetObj = ? TypedArrayCreateFromConstructor(C, « #toNumber(len) »)
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ? Get(arrayLike, Pk)
+      if mapping is true then
+        let mappedValue = ? Call(mapper, thisArg, « kValue, #toNumber(k) »)
+      else
+        let mappedValue = kValue
+      perform ? Set(targetObj, Pk, mappedValue, true)
+      set k = k + 1
+    return targetObj
 
 clause sec-%typedarray%.of
 
@@ -657,7 +712,7 @@ clause sec-%typedarray%.prototype.subarray
 clause sec-%typedarray%.prototype.tolocalestring
 
   function %TypedArray%.prototype.toLocaleString(optional reserved1, optional reserved2)
-    untranscribed
+    return ? TypedArrayToLocaleString(this)
 
 clause sec-%typedarray%.prototype.toreversed
 
@@ -747,17 +802,32 @@ clause sec-get-%typedarray%.prototype-%symbol.tostringtag%
 clause sec-typedarraycreatefromconstructor
 
   operation TypedArrayCreateFromConstructor(constructor: constructor, argumentList: List of language value): normal(TypedArray) | throw
-    untranscribed
+    let newTypedArray = ? Construct(constructor, argumentList)
+    let taRecord = ? ValidateTypedArray(newTypedArray, ~seq-cst~)
+    assert #hasSlotsOf(newTypedArray, ~TypedArray~)
+    if #listLength(argumentList) is 1 and argumentList[0] is a Number then
+      if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+      let length = TypedArrayLength(taRecord)
+      if length < #toMath(argumentList[0]) then throw TypeError
+    return newTypedArray
 
 clause sec-typedarray-create-same-type
 
   operation TypedArrayCreateSameType(exemplar: TypedArray, length: nonnegative integer): normal(TypedArray) | throw
-    untranscribed
+    let constructor = #intrinsicNamed(#currentRealm(), #stringConcat("%", exemplar.[[TypedArrayName]], "%"))
+    let result = ? TypedArrayCreateFromConstructor(constructor, « #toNumber(length) »)
+    assert result has slot [[TypedArrayName]] and result has slot [[ContentType]]
+    assert result.[[ContentType]] is exemplar.[[ContentType]]
+    return result
 
 clause typedarray-species-create
 
   operation TypedArraySpeciesCreate(exemplar: TypedArray, argumentList: List of language value): normal(TypedArray) | throw
-    untranscribed
+    let defaultConstructor = #intrinsicNamed(#currentRealm(), #stringConcat("%", exemplar.[[TypedArrayName]], "%"))
+    let constructor = ? SpeciesConstructor(exemplar, defaultConstructor)
+    let result = ? TypedArrayCreateFromConstructor(constructor, argumentList)
+    if result.[[ContentType]] is not exemplar.[[ContentType]] then throw TypeError
+    return result
 
 clause sec-validatetypedarray
 
@@ -771,7 +841,12 @@ clause sec-validatetypedarray
 clause sec-typedarrayelementsize
 
   operation TypedArrayElementSize(O: TypedArray): nonnegative integer
-    untranscribed
+    return #tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", O.[[TypedArrayName]], "Element Size")
+
+clause sec-typedarrayelementtype
+
+  operation TypedArrayElementType(O: TypedArray): TypedArray element type
+    return #tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", O.[[TypedArrayName]], "Element Type")
 
 clause sec-comparetypedarrayelements
 
@@ -790,10 +865,58 @@ clause sec-comparetypedarrayelements
     if x is +0𝔽 and y is -0𝔽 then return 1𝔽
     return +0𝔽
 
+clause sec-typedarray-constructors
+
+  object %_TypedArray_%
+    where constructor(%_TypedArray_%)
+
 clause sec-typedarray
 
   function _TypedArray_(rest args)
-    untranscribed
+    if NewTarget is undefined then throw TypeError
+    let constructorName = "_TypedArray_"
+    let proto = "%_TypedArray_.prototype%"
+    let numberOfArgs = #listLength(args)
+    if numberOfArgs = 0 then return ? AllocateTypedArray(constructorName, NewTarget, proto, 0)
+    let firstArgument = args[0]
+    if firstArgument is an Object then
+      let O = ? AllocateTypedArray(constructorName, NewTarget, proto)
+      if firstArgument has slot [[TypedArrayName]] then
+        perform ? InitializeTypedArrayFromTypedArray(O, firstArgument)
+      else if firstArgument has slot [[ArrayBufferData]] then
+        if numberOfArgs > 1 then let byteOffset = args[1] else let byteOffset = undefined
+        if numberOfArgs > 2 then let length = args[2] else let length = undefined
+        perform ? InitializeTypedArrayFromArrayBuffer(O, firstArgument, byteOffset, length)
+      else
+        assert firstArgument is an Object and (firstArgument has no slot [[TypedArrayName]] and firstArgument has no slot [[ArrayBufferData]])
+        let usingIterator = ? GetMethod(firstArgument, %Symbol.iterator%)
+        if usingIterator is not undefined then
+          let values = ? IteratorToList(? GetIteratorFromMethod(firstArgument, usingIterator))
+          perform ? InitializeTypedArrayFromList(O, values)
+        else
+          note "_firstArgument_ is not an iterable object, so assume it is already an array-like object."
+          perform ? InitializeTypedArrayFromArrayLike(O, firstArgument)
+      return O
+    assert firstArgument is not an Object
+    let elementLength = ? ToIndex(firstArgument)
+    return ? AllocateTypedArray(constructorName, NewTarget, proto, elementLength)
+
+clause sec-allocatetypedarray
+
+  operation AllocateTypedArray(constructorName: String, newTarget: constructor, defaultProto: String, optional length: nonnegative integer): normal(TypedArray) | throw
+    let proto = ? GetPrototypeFromConstructor(newTarget, defaultProto)
+    let obj = TypedArrayCreate(proto)
+    assert obj.[[ViewedArrayBuffer]] is undefined
+    set obj.[[TypedArrayName]] = constructorName
+    if constructorName is one of ("BigInt64Array", "BigUint64Array") then set obj.[[ContentType]] = ~bigint~
+    else set obj.[[ContentType]] = ~number~
+    if length is not present then
+      set obj.[[ByteLength]] = 0
+      set obj.[[ByteOffset]] = 0
+      set obj.[[ArrayLength]] = 0
+    else
+      perform ? AllocateTypedArrayBuffer(obj, length)
+    return obj
 
 clause sec-initializetypedarrayfromtypedarray
 
@@ -828,10 +951,62 @@ clause sec-initializetypedarrayfromtypedarray
     set O.[[ArrayLength]] = elementLength
     return ~unused~
 
+clause sec-initializetypedarrayfromarraybuffer
+
+  operation InitializeTypedArrayFromArrayBuffer(O: TypedArray, buffer: ArrayBuffer | SharedArrayBuffer, byteOffset: language value, length: language value): normal(~unused~) | throw
+    let elementSize = TypedArrayElementSize(O)
+    let offset = ? ToIndex(byteOffset)
+    if offset modulo elementSize != 0 then throw RangeError
+    let bufferIsFixedLength = IsFixedLengthArrayBuffer(buffer)
+    if length is not undefined then
+      let newLength = ? ToIndex(length)
+    if IsDetachedBuffer(buffer) is true then throw TypeError
+    let bufferByteLength = ArrayBufferByteLength(buffer, ~seq-cst~)
+    if length is undefined and bufferIsFixedLength is false then
+      if offset > bufferByteLength then throw RangeError
+      set O.[[ByteLength]] = ~auto~
+      set O.[[ArrayLength]] = ~auto~
+    else
+      if length is undefined then
+        if bufferByteLength modulo elementSize != 0 then throw RangeError
+        let newByteLength = bufferByteLength - offset
+        if newByteLength < 0 then throw RangeError
+      else
+        let newByteLength = newLength * elementSize
+        if offset + newByteLength > bufferByteLength then throw RangeError
+      set O.[[ByteLength]] = newByteLength
+      set O.[[ArrayLength]] = newByteLength / elementSize
+    set O.[[ViewedArrayBuffer]] = buffer
+    set O.[[ByteOffset]] = offset
+    return ~unused~
+
 clause sec-initializetypedarrayfromlist
 
   operation InitializeTypedArrayFromList(O: TypedArray, values: List of language value): normal(~unused~) | throw
-    untranscribed
+    let len = #listLength(values)
+    perform ? AllocateTypedArrayBuffer(O, len)
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = #first(values)
+      #removeFirst(values)
+      perform ? Set(O, Pk, kValue, true)
+      set k = k + 1
+    assert #isEmpty(values)
+    return ~unused~
+
+clause sec-initializetypedarrayfromarraylike
+
+  operation InitializeTypedArrayFromArrayLike(O: TypedArray, arrayLike: Object except (TypedArray | ArrayBuffer)): normal(~unused~) | throw
+    let len = ? LengthOfArrayLike(arrayLike)
+    perform ? AllocateTypedArrayBuffer(O, len)
+    let k = 0
+    while k < len
+      let Pk = ! ToString(#toNumber(k))
+      let kValue = ? Get(arrayLike, Pk)
+      perform ? Set(O, Pk, kValue, true)
+      set k = k + 1
+    return ~unused~
 
 clause sec-allocatetypedarraybuffer
 
@@ -845,3 +1020,41 @@ clause sec-allocatetypedarraybuffer
     set O.[[ByteOffset]] = 0
     set O.[[ArrayLength]] = length
     return ~unused~
+
+clause sec-properties-of-the-typedarray-constructors
+
+  object %_TypedArray_%
+    where constructor(%_TypedArray_%)
+    where slot([[Prototype]], %TypedArray%)
+    where property("length", 3𝔽)
+    where property("name", "_TypedArray_")
+
+clause sec-typedarray.bytes_per_element
+
+  property _TypedArray_.BYTES_PER_ELEMENT
+    where value(`_TypedArray_.BYTES_PER_ELEMENT`, #toNumber(#tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", "_TypedArray_", "Element Size")))
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-typedarray.prototype
+
+  property _TypedArray_.prototype
+    where value(`_TypedArray_.prototype`, %_TypedArray_.prototype%)
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-properties-of-typedarray-prototype-objects
+
+  object %_TypedArray_.prototype%
+    where object(%_TypedArray_.prototype%)
+    where slot([[Prototype]], %TypedArray.prototype%)
+    where ordinary()
+
+clause sec-typedarray.prototype.bytes_per_element
+
+  property _TypedArray_.prototype.BYTES_PER_ELEMENT
+    where value(`_TypedArray_.prototype.BYTES_PER_ELEMENT`, #toNumber(#tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", "_TypedArray_", "Element Size")))
+    where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+
+clause sec-typedarray.prototype.constructor
+
+  property _TypedArray_.prototype.constructor
+    where value("constructor", %_TypedArray_%)

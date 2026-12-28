@@ -1,15 +1,29 @@
 sec-%regexpstringiteratorprototype%-%symbol.tostringtag% 1 f1 0=string
 sec-%regexpstringiteratorprototype%-%symbol.tostringtag% 1 f2 3=bare
+sec-compilequantifier 1 returns 13=entity
+sec-compilequantifier 2 2 1=the
+sec-compilequantifier 3 2 1=the
+sec-compilequantifierprefix 1 returns 13=entity
+sec-compilequantifierprefix 2 1 1=the
+sec-compilequantifierprefix 3 1 1=the
+sec-compilequantifierprefix 4 1 1=the
+sec-compilequantifierprefix 5 1 2=the ~ (see <emu-xref href="#sec-literals-numeric-literals"></emu-xref>).
+sec-compilequantifierprefix 5 2 1=the
+sec-compilequantifierprefix 6 1 2=the
+sec-compilequantifierprefix 6 2 1=the
+sec-compilequantifierprefix 7 1 2=the
+sec-compilequantifierprefix 7 2 2=the
+sec-compilequantifierprefix 7 3 1=the
 sec-getstringindex 1 1 4=empty
 sec-parsepattern 1 p1 3=sequence
 sec-patterns-static-semantics-capturing-group-number 2 1 1=the
 sec-patterns-static-semantics-capturing-group-number 3 2 1=parens 1=plus 7=the 20=the
-sec-patterns-static-semantics-character-value 9 1 1=the
-sec-patterns-static-semantics-character-value 10 1 2=the
-sec-patterns-static-semantics-character-value 10 2 2=the
-sec-patterns-static-semantics-character-value 11 1 1=the
+sec-patterns-static-semantics-character-value 10 1 1=the
+sec-patterns-static-semantics-character-value 11 1 2=the
+sec-patterns-static-semantics-character-value 11 2 2=the
 sec-patterns-static-semantics-character-value 12 1 1=the
 sec-patterns-static-semantics-character-value 13 1 1=the
+sec-patterns-static-semantics-character-value 14 1 1=the
 sec-patterns-static-semantics-early-errors 1 e1 6=bare
 sec-patterns-static-semantics-early-errors 2 e1 1=words 3=the 9=the
 sec-patterns-static-semantics-early-errors 6 e1 1=words 3=the 17=bare

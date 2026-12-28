@@ -1,7 +1,7 @@
   <emu-clause id="sec-typedarray-objects">
     <h1>TypedArray Objects</h1>
     <p>A _TypedArray_ presents an array-like view of an underlying binary data buffer (<emu-xref href="#sec-arraybuffer-objects"></emu-xref>). A <dfn variants="TypedArray element types">TypedArray element type</dfn> is the underlying binary scalar data type that all elements of a _TypedArray_ instance have. There is a distinct _TypedArray_ constructor, listed in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>, for each of the supported element types. Each constructor in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> has a corresponding distinct prototype object.</p>
-    <emu-table id="table-the-typedarray-constructors" caption="The TypedArray Constructors" oldids="table-49">
+    <emu-table id="{{table}}" caption="The TypedArray Constructors" oldids="table-49">
       <table>
         <thead>
           <tr>
@@ -24,17 +24,17 @@
         </thead>
         <tr>
           <td>
-            Int8Array<br>
+            {{key}}<br>
             <dfn>%Int8Array%</dfn>
           </td>
           <td>
-            ~int8~
+            ~{{cell}}~
           </td>
           <td>
-            1
+            {{cell}}
           </td>
           <td>
-            ToInt8
+            {{cell}}
           </td>
           <td>
             8-bit two's complement signed integer
@@ -42,17 +42,17 @@
         </tr>
         <tr>
           <td>
-            Uint8Array<br>
+            {{key}}<br>
             <dfn>%Uint8Array%</dfn>
           </td>
           <td>
-            ~uint8~
+            ~{{cell}}~
           </td>
           <td>
-            1
+            {{cell}}
           </td>
           <td>
-            ToUint8
+            {{cell}}
           </td>
           <td>
             8-bit unsigned integer
@@ -60,17 +60,17 @@
         </tr>
         <tr>
           <td>
-            Uint8ClampedArray<br>
+            {{key}}<br>
             <dfn>%Uint8ClampedArray%</dfn>
           </td>
           <td>
-            ~uint8clamped~
+            ~{{cell}}~
           </td>
           <td>
-            1
+            {{cell}}
           </td>
           <td>
-            ToUint8Clamp
+            {{cell}}
           </td>
           <td>
             8-bit unsigned integer (clamped conversion)
@@ -78,17 +78,17 @@
         </tr>
         <tr>
           <td>
-            Int16Array<br>
+            {{key}}<br>
             <dfn>%Int16Array%</dfn>
           </td>
           <td>
-            ~int16~
+            ~{{cell}}~
           </td>
           <td>
-            2
+            {{cell}}
           </td>
           <td>
-            ToInt16
+            {{cell}}
           </td>
           <td>
             16-bit two's complement signed integer
@@ -96,17 +96,17 @@
         </tr>
         <tr>
           <td>
-            Uint16Array<br>
+            {{key}}<br>
             <dfn>%Uint16Array%</dfn>
           </td>
           <td>
-            ~uint16~
+            ~{{cell}}~
           </td>
           <td>
-            2
+            {{cell}}
           </td>
           <td>
-            ToUint16
+            {{cell}}
           </td>
           <td>
             16-bit unsigned integer
@@ -114,17 +114,17 @@
         </tr>
         <tr>
           <td>
-            Int32Array<br>
+            {{key}}<br>
             <dfn>%Int32Array%</dfn>
           </td>
           <td>
-            ~int32~
+            ~{{cell}}~
           </td>
           <td>
-            4
+            {{cell}}
           </td>
           <td>
-            ToInt32
+            {{cell}}
           </td>
           <td>
             32-bit two's complement signed integer
@@ -132,17 +132,17 @@
         </tr>
         <tr>
           <td>
-            Uint32Array<br>
+            {{key}}<br>
             <dfn>%Uint32Array%</dfn>
           </td>
           <td>
-            ~uint32~
+            ~{{cell}}~
           </td>
           <td>
-            4
+            {{cell}}
           </td>
           <td>
-            ToUint32
+            {{cell}}
           </td>
           <td>
             32-bit unsigned integer
@@ -150,17 +150,17 @@
         </tr>
         <tr>
           <td>
-            BigInt64Array<br>
+            {{key}}<br>
             <dfn>%BigInt64Array%</dfn>
           </td>
           <td>
-            ~bigint64~
+            ~{{cell}}~
           </td>
           <td>
-            8
+            {{cell}}
           </td>
           <td>
-            ToBigInt64
+            {{cell}}
           </td>
           <td>
             64-bit two's complement signed integer
@@ -168,17 +168,17 @@
         </tr>
         <tr>
           <td>
-            BigUint64Array<br>
+            {{key}}<br>
             <dfn>%BigUint64Array%</dfn>
           </td>
           <td>
-            ~biguint64~
+            ~{{cell}}~
           </td>
           <td>
-            8
+            {{cell}}
           </td>
           <td>
-            ToBigUint64
+            {{cell}}
           </td>
           <td>
             64-bit unsigned integer
@@ -186,14 +186,14 @@
         </tr>
         <tr>
           <td>
-            Float16Array<br>
+            {{key}}<br>
             <dfn>%Float16Array%</dfn>
           </td>
           <td>
-            ~float16~
+            ~{{cell}}~
           </td>
           <td>
-            2
+            {{cell empty}}
           </td>
           <td>
           </td>
@@ -203,14 +203,14 @@
         </tr>
         <tr>
           <td>
-            Float32Array<br>
+            {{key}}<br>
             <dfn>%Float32Array%</dfn>
           </td>
           <td>
-            ~float32~
+            ~{{cell}}~
           </td>
           <td>
-            4
+            {{cell empty}}
           </td>
           <td>
           </td>
@@ -220,14 +220,14 @@
         </tr>
         <tr>
           <td>
-            Float64Array<br>
+            {{key}}<br>
             <dfn>%Float64Array%</dfn>
           </td>
           <td>
-            ~float64~
+            ~{{cell}}~
           </td>
           <td>
-            8
+            {{cell empty}}
           </td>
           <td>
           </td>
@@ -273,46 +273,7 @@
         <h1>{{header}}</h1>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
-          1. Let _C_ be the *this* value.
-          1. If IsConstructor(_C_) is *false*, throw a *TypeError* exception.
-          1. If _mapper_ is *undefined*, then
-            1. Let _mapping_ be *false*.
-          1. Else,
-            1. If IsCallable(_mapper_) is *false*, throw a *TypeError* exception.
-            1. Let _mapping_ be *true*.
-          1. Let _usingIterator_ be ? GetMethod(_source_, %Symbol.iterator%).
-          1. If _usingIterator_ is not *undefined*, then
-            1. Let _values_ be ? IteratorToList(? GetIteratorFromMethod(_source_, _usingIterator_)).
-            1. Let _len_ be the number of elements in _values_.
-            1. Let _targetObj_ be ? TypedArrayCreateFromConstructor(_C_, « 𝔽(_len_) »).
-            1. Let _k_ be 0.
-            1. Repeat, while _k_ &lt; _len_,
-              1. Let _Pk_ be ! ToString(𝔽(_k_)).
-              1. Let _kValue_ be the first element of _values_.
-              1. Remove the first element from _values_.
-              1. If _mapping_ is *true*, then
-                1. Let _mappedValue_ be ? Call(_mapper_, _thisArg_, « _kValue_, 𝔽(_k_) »).
-              1. Else,
-                1. Let _mappedValue_ be _kValue_.
-              1. Perform ? Set(_targetObj_, _Pk_, _mappedValue_, *true*).
-              1. Set _k_ to _k_ + 1.
-            1. Assert: _values_ is now an empty List.
-            1. Return _targetObj_.
-          1. NOTE: _source_ is not an iterable object, so assume it is already an array-like object.
-          1. Let _arrayLike_ be ! ToObject(_source_).
-          1. Let _len_ be ? LengthOfArrayLike(_arrayLike_).
-          1. Let _targetObj_ be ? TypedArrayCreateFromConstructor(_C_, « 𝔽(_len_) »).
-          1. Let _k_ be 0.
-          1. Repeat, while _k_ &lt; _len_,
-            1. Let _Pk_ be ! ToString(𝔽(_k_)).
-            1. Let _kValue_ be ? Get(_arrayLike_, _Pk_).
-            1. If _mapping_ is *true*, then
-              1. Let _mappedValue_ be ? Call(_mapper_, _thisArg_, « _kValue_, 𝔽(_k_) »).
-            1. Else,
-              1. Let _mappedValue_ be _kValue_.
-            1. Perform ? Set(_targetObj_, _Pk_, _mappedValue_, *true*).
-            1. Set _k_ to _k_ + 1.
-          1. Return _targetObj_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -663,7 +624,7 @@
 
       <emu-clause id="sec-%typedarray%.prototype.tolocalestring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This is a distinct method that implements the same algorithm as `Array.prototype.toLocaleString` as defined in <emu-xref href="#sec-array.prototype.tolocalestring"></emu-xref> except that TypedArrayLength is called in place of performing a [[Get]] of *"length"*. The implementation of the algorithm may be optimized with the knowledge that the *this* value has a fixed length when the underlying buffer is not resizable and whose integer-indexed properties are not sparse. However, such optimization must not introduce any observable changes in the specified behaviour of the algorithm.</p>
+        <p>{{prose}}</p>
         <p>This method is not generic. ValidateTypedArray is called with the *this* value and ~seq-cst~ as arguments prior to evaluating the algorithm. If its result is an abrupt completion that exception is thrown instead of evaluating the algorithm.</p>
         <emu-note>
           <p>If the ECMAScript implementation includes the ECMA-402 Internationalization API this method is based upon the algorithm for `Array.prototype.toLocaleString` that is in the ECMA-402 specification.</p>
@@ -735,14 +696,7 @@
           <dd>It is used to specify the creation of a new TypedArray using a constructor function.</dd>
         </dl>
         <emu-alg>
-          1. Let _newTypedArray_ be ? Construct(_constructor_, _argumentList_).
-          1. Let _taRecord_ be ? ValidateTypedArray(_newTypedArray_, ~seq-cst~).
-          1. Assert: _newTypedArray_ has all the internal slots mentioned in <emu-xref href="#sec-properties-of-typedarray-instances" title></emu-xref>.
-          1. If the number of elements in _argumentList_ is 1 and _argumentList_[0] is a Number, then
-            1. If IsTypedArrayOutOfBounds(_taRecord_) is *true*, throw a *TypeError* exception.
-            1. Let _length_ be TypedArrayLength(_taRecord_).
-            1. If _length_ &lt; ℝ(_argumentList_[0]), throw a *TypeError* exception.
-          1. Return _newTypedArray_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -755,11 +709,7 @@
           <dd>It is used to specify the creation of a new TypedArray using a constructor function that is derived from _exemplar_. Unlike TypedArraySpeciesCreate, which can construct custom TypedArray subclasses through the use of %Symbol.species%, this operation always uses one of the built-in TypedArray constructors.</dd>
         </dl>
         <emu-alg>
-          1. Let _constructor_ be the intrinsic object associated with the constructor name _exemplar_.[[TypedArrayName]] in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>.
-          1. Let _result_ be ? <emu-meta suppress-effects="user-code">TypedArrayCreateFromConstructor(_constructor_, « 𝔽(_length_) »)</emu-meta>.
-          1. Assert: _result_ has [[TypedArrayName]] and [[ContentType]] internal slots.
-          1. Assert: _result_.[[ContentType]] is _exemplar_.[[ContentType]].
-          1. Return _result_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -772,11 +722,7 @@
           <dd>It is used to specify the creation of a new TypedArray using a constructor function that is derived from _exemplar_. Unlike ArraySpeciesCreate, which can create non-Array objects through the use of %Symbol.species%, this operation enforces that the constructor function creates an actual TypedArray.</dd>
         </dl>
         <emu-alg>
-          1. Let _defaultConstructor_ be the intrinsic object associated with the constructor name _exemplar_.[[TypedArrayName]] in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>.
-          1. Let _constructor_ be ? SpeciesConstructor(_exemplar_, _defaultConstructor_).
-          1. Let _result_ be ? TypedArrayCreateFromConstructor(_constructor_, _argumentList_).
-          1. If _result_.[[ContentType]] is not _exemplar_.[[ContentType]], throw a *TypeError* exception.
-          1. Return _result_.
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -798,20 +744,18 @@
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Return the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _O_.[[TypedArrayName]].
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
       <emu-clause id="sec-typedarrayelementtype" type="abstract operation">
         <h1>
-          TypedArrayElementType (
-            _O_: a TypedArray,
-          ): a TypedArray element type
+          {{header}}
         </h1>
         <dl class="header">
         </dl>
         <emu-alg>
-          1. Return the Element Type value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _O_.[[TypedArrayName]].
+          {{steps}}
         </emu-alg>
       </emu-clause>
 
@@ -832,7 +776,7 @@
 
     <emu-clause id="sec-typedarray-constructors">
       <h1>The _TypedArray_ Constructors</h1>
-      <p>Each _TypedArray_ constructor:</p>
+      <p>{{fact}}</p>
       <ul>
         <li>is an intrinsic object that has the structure described below, differing only in the name used as the constructor name instead of _TypedArray_, in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>, except where otherwise noted.</li>
         <li>is a function whose behaviour differs based upon the number and types of its arguments. The actual behaviour of a call of _TypedArray_ depends upon the number and kind of arguments that are passed to it.</li>
@@ -844,62 +788,19 @@
         <h1>{{header}}</h1>
         <p>Each _TypedArray_ constructor performs the following steps when called:</p>
         <emu-alg>
-          1. If NewTarget is *undefined*, throw a *TypeError* exception.
-          1. Let _constructorName_ be the String value of the Constructor Name value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for this <var>TypedArray</var> constructor.
-          1. Let _proto_ be <code>"%<var>TypedArray</var>.prototype%"</code>.
-          1. Let _numberOfArgs_ be the number of elements in _args_.
-          1. If _numberOfArgs_ = 0, return ? AllocateTypedArray(_constructorName_, NewTarget, _proto_, 0).
-          1. Let _firstArgument_ be _args_[0].
-          1. If _firstArgument_ is an Object, then
-            1. Let _O_ be ? AllocateTypedArray(_constructorName_, NewTarget, _proto_).
-            1. If _firstArgument_ has a [[TypedArrayName]] internal slot, then
-              1. Perform ? InitializeTypedArrayFromTypedArray(_O_, _firstArgument_).
-            1. Else if _firstArgument_ has an [[ArrayBufferData]] internal slot, then
-              1. If _numberOfArgs_ > 1, let _byteOffset_ be _args_[1]; else let _byteOffset_ be *undefined*.
-              1. If _numberOfArgs_ > 2, let _length_ be _args_[2]; else let _length_ be *undefined*.
-              1. Perform ? InitializeTypedArrayFromArrayBuffer(_O_, _firstArgument_, _byteOffset_, _length_).
-            1. Else,
-              1. Assert: _firstArgument_ is an Object and _firstArgument_ does not have either a [[TypedArrayName]] or an [[ArrayBufferData]] internal slot.
-              1. Let _usingIterator_ be ? GetMethod(_firstArgument_, %Symbol.iterator%).
-              1. If _usingIterator_ is not *undefined*, then
-                1. Let _values_ be ? IteratorToList(? GetIteratorFromMethod(_firstArgument_, _usingIterator_)).
-                1. Perform ? InitializeTypedArrayFromList(_O_, _values_).
-              1. Else,
-                1. NOTE: _firstArgument_ is not an iterable object, so assume it is already an array-like object.
-                1. Perform ? InitializeTypedArrayFromArrayLike(_O_, _firstArgument_).
-            1. Return _O_.
-          1. Assert: _firstArgument_ is not an Object.
-          1. Let _elementLength_ be ? ToIndex(_firstArgument_).
-          1. Return ? AllocateTypedArray(_constructorName_, NewTarget, _proto_, _elementLength_).
+          {{steps}}
         </emu-alg>
 
         <emu-clause id="sec-allocatetypedarray" type="abstract operation">
           <h1>
-            AllocateTypedArray (
-              _constructorName_: a String which is the name of a TypedArray constructor in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>,
-              _newTarget_: a constructor,
-              _defaultProto_: a String,
-              optional _length_: a non-negative integer,
-            ): either a normal completion containing a TypedArray or a throw completion
+            {{header}}
           </h1>
           <dl class="header">
             <dt>description</dt>
             <dd>It is used to validate and create an instance of a TypedArray constructor. If the _length_ argument is passed, an ArrayBuffer of that length is also allocated and associated with the new TypedArray instance. AllocateTypedArray provides common semantics that is used by _TypedArray_.</dd>
           </dl>
           <emu-alg>
-            1. Let _proto_ be ? GetPrototypeFromConstructor(_newTarget_, _defaultProto_).
-            1. Let _obj_ be TypedArrayCreate(_proto_).
-            1. Assert: _obj_.[[ViewedArrayBuffer]] is *undefined*.
-            1. Set _obj_.[[TypedArrayName]] to _constructorName_.
-            1. If _constructorName_ is either *"BigInt64Array"* or *"BigUint64Array"*, set _obj_.[[ContentType]] to ~bigint~.
-            1. Else, set _obj_.[[ContentType]] to ~number~.
-            1. If _length_ is not present, then
-              1. Set _obj_.[[ByteLength]] to 0.
-              1. Set _obj_.[[ByteOffset]] to 0.
-              1. Set _obj_.[[ArrayLength]] to 0.
-            1. Else,
-              1. Perform ? AllocateTypedArrayBuffer(_obj_, _length_).
-            1. Return _obj_.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
@@ -916,41 +817,12 @@
 
         <emu-clause id="sec-initializetypedarrayfromarraybuffer" type="abstract operation" oldids="sec-typedarray-buffer-byteoffset-length">
           <h1>
-            InitializeTypedArrayFromArrayBuffer (
-              _O_: a TypedArray,
-              _buffer_: an ArrayBuffer or a SharedArrayBuffer,
-              _byteOffset_: an ECMAScript language value,
-              _length_: an ECMAScript language value,
-            ): either a normal completion containing ~unused~ or a throw completion
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Let _elementSize_ be TypedArrayElementSize(_O_).
-            1. Let _offset_ be ? ToIndex(_byteOffset_).
-            1. If _offset_ modulo _elementSize_ ≠ 0, throw a *RangeError* exception.
-            1. Let _bufferIsFixedLength_ be IsFixedLengthArrayBuffer(_buffer_).
-            1. If _length_ is not *undefined*, then
-              1. Let _newLength_ be ? ToIndex(_length_).
-            1. If IsDetachedBuffer(_buffer_) is *true*, throw a *TypeError* exception.
-            1. Let _bufferByteLength_ be ArrayBufferByteLength(_buffer_, ~seq-cst~).
-            1. If _length_ is *undefined* and _bufferIsFixedLength_ is *false*, then
-              1. If _offset_ > _bufferByteLength_, throw a *RangeError* exception.
-              1. Set _O_.[[ByteLength]] to ~auto~.
-              1. Set _O_.[[ArrayLength]] to ~auto~.
-            1. Else,
-              1. If _length_ is *undefined*, then
-                1. If _bufferByteLength_ modulo _elementSize_ ≠ 0, throw a *RangeError* exception.
-                1. Let _newByteLength_ be _bufferByteLength_ - _offset_.
-                1. If _newByteLength_ &lt; 0, throw a *RangeError* exception.
-              1. Else,
-                1. Let _newByteLength_ be _newLength_ × _elementSize_.
-                1. If _offset_ + _newByteLength_ > _bufferByteLength_, throw a *RangeError* exception.
-              1. Set _O_.[[ByteLength]] to _newByteLength_.
-              1. Set _O_.[[ArrayLength]] to _newByteLength_ / _elementSize_.
-            1. Set _O_.[[ViewedArrayBuffer]] to _buffer_.
-            1. Set _O_.[[ByteOffset]] to _offset_.
-            1. Return ~unused~.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
@@ -961,39 +833,18 @@
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Let _len_ be the number of elements in _values_.
-            1. Perform ? AllocateTypedArrayBuffer(_O_, _len_).
-            1. Let _k_ be 0.
-            1. Repeat, while _k_ &lt; _len_,
-              1. Let _Pk_ be ! ToString(𝔽(_k_)).
-              1. Let _kValue_ be the first element of _values_.
-              1. Remove the first element from _values_.
-              1. Perform ? Set(_O_, _Pk_, _kValue_, *true*).
-              1. Set _k_ to _k_ + 1.
-            1. Assert: _values_ is now an empty List.
-            1. Return ~unused~.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
         <emu-clause id="sec-initializetypedarrayfromarraylike" type="abstract operation">
           <h1>
-            InitializeTypedArrayFromArrayLike (
-              _O_: a TypedArray,
-              _arrayLike_: an Object, but not a TypedArray or an ArrayBuffer,
-            ): either a normal completion containing ~unused~ or a throw completion
+            {{header}}
           </h1>
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Let _len_ be ? LengthOfArrayLike(_arrayLike_).
-            1. Perform ? AllocateTypedArrayBuffer(_O_, _len_).
-            1. Let _k_ be 0.
-            1. Repeat, while _k_ &lt; _len_,
-              1. Let _Pk_ be ! ToString(𝔽(_k_)).
-              1. Let _kValue_ be ? Get(_arrayLike_, _Pk_).
-              1. Perform ? Set(_O_, _Pk_, _kValue_, *true*).
-              1. Set _k_ to _k_ + 1.
-            1. Return ~unused~.
+            {{steps}}
           </emu-alg>
         </emu-clause>
 
@@ -1014,45 +865,45 @@
 
     <emu-clause id="sec-properties-of-the-typedarray-constructors">
       <h1>Properties of the _TypedArray_ Constructors</h1>
-      <p>Each _TypedArray_ constructor:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>has a [[Prototype]] internal slot whose value is %TypedArray%.</li>
-        <li>has a *"length"* property whose value is *3*<sub>𝔽</sub>.</li>
-        <li>has a *"name"* property whose value is the String value of the constructor name specified for it in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>has the following properties:</li>
       </ul>
 
       <emu-clause id="sec-typedarray.bytes_per_element">
-        <h1>_TypedArray_.BYTES_PER_ELEMENT</h1>
-        <p>The value of _TypedArray_`.BYTES_PER_ELEMENT` is the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _TypedArray_.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-typedarray.prototype">
-        <h1>_TypedArray_.prototype</h1>
-        <p>The initial value of _TypedArray_`.prototype` is the corresponding _TypedArray_ prototype intrinsic object (<emu-xref href="#sec-properties-of-typedarray-prototype-objects"></emu-xref>).</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 
     <emu-clause id="sec-properties-of-typedarray-prototype-objects">
       <h1>Properties of the _TypedArray_ Prototype Objects</h1>
-      <p>Each _TypedArray_ prototype object:</p>
+      <p>{{fact}}</p>
       <ul>
-        <li>has a [[Prototype]] internal slot whose value is %TypedArray.prototype%.</li>
-        <li>is an ordinary object.</li>
+        <li>{{fact}}</li>
+        <li>{{fact}}</li>
         <li>does not have a [[ViewedArrayBuffer]] or any other of the internal slots that are specific to _TypedArray_ instance objects.</li>
       </ul>
 
       <emu-clause id="sec-typedarray.prototype.bytes_per_element">
-        <h1>_TypedArray_.prototype.BYTES_PER_ELEMENT</h1>
-        <p>The value of _TypedArray_`.prototype.BYTES_PER_ELEMENT` is the Element Size value specified in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> for _TypedArray_.</p>
-        <p>This property has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
+        <p>{{fact}}</p>
       </emu-clause>
 
       <emu-clause id="sec-typedarray.prototype.constructor">
-        <h1>_TypedArray_.prototype.constructor</h1>
-        <p>The initial value of the *"constructor"* property of the prototype for a given _TypedArray_ constructor is the constructor itself.</p>
+        <h1>{{property}}</h1>
+        <p>{{fact}}</p>
       </emu-clause>
     </emu-clause>
 

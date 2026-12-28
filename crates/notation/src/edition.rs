@@ -73,11 +73,11 @@ impl Part {
         while i < self.end {
             match self.without.iter().find(|(start, ..)| *start == i) {
                 Some((_, end, id)) => {
-                    out.push((i + 1, format!("  {{{{clause {id}}}}}")));
+                    out.push((spec.numbers[i], format!("  {{{{clause {id}}}}}")));
                     i = *end;
                 }
                 None => {
-                    out.push((i + 1, spec.lines[i].clone()));
+                    out.push((spec.numbers[i], spec.lines[i].clone()));
                     i += 1;
                 }
             }

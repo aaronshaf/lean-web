@@ -2,4 +2,6 @@ sec-dataview.prototype 1 f1 5=title
 sec-dataview.prototype 1 f2 3=bare
 sec-dataview.prototype-%symbol.tostringtag% 1 f1 0=string
 sec-dataview.prototype-%symbol.tostringtag% 1 f2 3=bare
+sec-getviewvalue 1 returns 0=comma-or
 sec-makedataviewwithbufferwitnessrecord 1 4 1=the
+sec-setviewvalue 1 returns 0=either

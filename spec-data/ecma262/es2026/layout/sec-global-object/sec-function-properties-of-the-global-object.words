@@ -1,5 +1,4 @@
 sec-decode 1 2 2=empty
-sec-decode 1 4.3.8.5 1=octets
 sec-decode 1 returns 0=either
 sec-decodeuri-encodeduri 1 2 2=raw
 sec-decodeuri-encodeduri 1 f1 0=it

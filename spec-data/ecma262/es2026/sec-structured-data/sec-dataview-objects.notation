@@ -38,6 +38,43 @@ clause sec-isviewoutofbounds
     if byteOffsetStart > bufferByteLength or byteOffsetEnd > bufferByteLength then return true
     return false
 
+clause sec-getviewvalue
+
+  operation GetViewValue(view: language value, requestIndex: language value, isLittleEndian: language value, type: TypedArray element type): normal(Number | BigInt) | throw
+    perform ? RequireInternalSlot(view, [[DataView]])
+    assert view has slot [[ViewedArrayBuffer]]
+    let getIndex = ? ToIndex(requestIndex)
+    set isLittleEndian = ToBoolean(isLittleEndian)
+    let viewOffset = view.[[ByteOffset]]
+    let viewRecord = MakeDataViewWithBufferWitnessRecord(view, ~unordered~)
+    note "Bounds checking is not a synchronizing operation when _view_'s backing buffer is a growable SharedArrayBuffer."
+    if IsViewOutOfBounds(viewRecord) is true then throw TypeError
+    let viewSize = GetViewByteLength(viewRecord)
+    let elementSize = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size")
+    if getIndex + elementSize > viewSize then throw RangeError
+    let bufferIndex = getIndex + viewOffset
+    return GetValueFromBuffer(view.[[ViewedArrayBuffer]], bufferIndex, type, false, ~unordered~, isLittleEndian)
+
+clause sec-setviewvalue
+
+  operation SetViewValue(view: language value, requestIndex: language value, isLittleEndian: language value, type: TypedArray element type, value: language value): normal(undefined) | throw
+    perform ? RequireInternalSlot(view, [[DataView]])
+    assert view has slot [[ViewedArrayBuffer]]
+    let getIndex = ? ToIndex(requestIndex)
+    if IsBigIntElementType(type) is true then let numberValue = ? ToBigInt(value)
+    else let numberValue = ? ToNumber(value)
+    set isLittleEndian = ToBoolean(isLittleEndian)
+    let viewOffset = view.[[ByteOffset]]
+    let viewRecord = MakeDataViewWithBufferWitnessRecord(view, ~unordered~)
+    note "Bounds checking is not a synchronizing operation when _view_'s backing buffer is a growable SharedArrayBuffer."
+    if IsViewOutOfBounds(viewRecord) is true then throw TypeError
+    let viewSize = GetViewByteLength(viewRecord)
+    let elementSize = #tableValue(~table-the-typedarray-constructors~, "Element Type", type, "Element Size")
+    if getIndex + elementSize > viewSize then throw RangeError
+    let bufferIndex = getIndex + viewOffset
+    perform SetValueInBuffer(view.[[ViewedArrayBuffer]], bufferIndex, type, numberValue, false, ~unordered~, isLittleEndian)
+    return undefined
+
 clause sec-dataview-constructor
 
   object %DataView%
