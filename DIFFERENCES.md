@@ -183,6 +183,24 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/atomics-wait-timeout.js`; test262: 80 runs of 40 tests in `built-ins/Atomics` fail without the correction and pass with it.
 
+### Atomics look for a whole element after a buffer became shorter (ES2026 §25.4.3.4, step 5)
+
+- **The reference**: RevalidateAtomicAccess compares the index of the first byte of an element with the length of the buffer. An element that starts in the buffer and ends behind it passes, and the access stops at an assertion.
+- **Here** ([atomics-after-a-resize](docs/spec-issues/atomics-after-a-resize.md)): the step adds the size of the element, as the standard has it since October 2026.
+- **Why**: read as written, the bytes are not there.
+- **All three engines** throw an exception for such an element, each the one it throws for an element that starts behind the end.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/atomics-after-a-resize.js`; test262: the 18 runs of the 9 tests called `revalidate-range.js` in `built-ins/Atomics` stop at an assertion without the correction and pass with it.
+
+### The error of Atomics for an element that is gone, by profile (ES2026 §25.4.3.4)
+
+- **The reference**: RevalidateAtomicAccess throws a *RangeError* for an element that is gone from an array that follows the length of its buffer.
+- **Here** ([atomics-error-after-a-resize](docs/spec-issues/atomics-error-after-a-resize.md)): with the profiles `v8` and `javascriptcore` it is a *TypeError*. `spidermonkey` and `test262` follow the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: V8 and JavaScriptCore throw a *TypeError*. SpiderMonkey throws the *RangeError*, and test262 asserts it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/atomics-after-a-resize.js`.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

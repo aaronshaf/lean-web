@@ -241,3 +241,18 @@ correction atomics-wait-timeout
     if WL.[[Waiters]] contains waiterRecord then
       set waiterRecord.[[Result]] = "timed-out"
       perform RemoveWaiter(WL, waiterRecord)
+
+correction atomics-after-a-resize
+  in sec-revalidateatomicaccess RevalidateAtomicAccess
+  step 5
+    if byteIndexInBuffer >= taRecord.[[CachedBufferByteLength]] then throw RangeError
+  becomes
+    if byteIndexInBuffer + TypedArrayElementSize(typedArray) > taRecord.[[CachedBufferByteLength]] then throw RangeError
+
+correction atomics-error-after-a-resize
+  in sec-revalidateatomicaccess RevalidateAtomicAccess
+  step 3
+    if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+  becomes
+    if IsTypedArrayOutOfBounds(taRecord) is true then throw TypeError
+    if #has(~atomics-error-after-a-resize~) and byteIndexInBuffer + TypedArrayElementSize(typedArray) > taRecord.[[CachedBufferByteLength]] then throw TypeError

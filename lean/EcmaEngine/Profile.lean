@@ -61,6 +61,7 @@ def v8 : Profile where
     callDepth := 10000, tailCalls := false, stringLength := 536870888, bigIntBits := 1073741824
     dataBlockBytes := 140737488355328 }
   annexB := true
+  corrections := [n%"atomics-error-after-a-resize"]
   nativeCode := u%" { [native code] }"
   mathFunctions := .v8
   otherDates := .v8
@@ -87,6 +88,7 @@ def javascriptcore : Profile where
     callDepth := 10000, tailCalls := true, stringLength := 2147483647, bigIntBits := 1048576
     dataBlockBytes := 140737488355328 }
   annexB := true
+  corrections := [n%"atomics-error-after-a-resize"]
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown
