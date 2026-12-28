@@ -71,6 +71,15 @@ theorem deltas_of_the_standard :
       some #[(1623 / 10, -284 / 10), (88 / 10, -284 / 10), (88 / 10, 364 / 10), (1623 / 10, 364 / 10), (0, 0), (1727 / 10, 0)] := by
   decide +kernel
 
+/-- spec 064 FR3: the deltas for y follow those for x in one sequence, so a run can have some of both. -/
+theorem runs_of_x_and_y :
+    let deltas (bytes : List UInt8) :=
+      let v : TupleVariation := { region := #[.ofPeak 10], isIntermediate := false, data := window bytes, shared := some none }
+      (glyphDeltas #[v] #[10] #[0] (.replicate 2 0) (.replicate 2 0)).toOption
+    deltas [1, 40, 30, 1, 0xF8, 5] = some #[(40, -8), (30, 5)] ∧ deltas [3, 40, 30, 0xF8, 5] = some #[(40, -8), (30, 5)] ∧
+    deltas [0, 40, 1, 30, 0xF8, 0, 5] = some #[(40, -8), (30, 5)] := by
+  decide +kernel
+
 /-- spec 064 FR3: a point without a delta, in the standard's example between the two that have one in x, and beyond the second one
 in y; it is the same the other way round. Where both are at one place it has their delta if they have the same, and otherwise
 none. -/

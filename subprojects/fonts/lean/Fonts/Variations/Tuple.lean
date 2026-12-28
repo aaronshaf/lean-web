@@ -133,19 +133,15 @@ def readTupleVariations (b : Bytes) (count dataOffset : Nat) (headers : Array Tu
 namespace TupleVariation
 
 /-- The points of a variation, `none` for all of them, and its deltas: `lists` lists, the second one after the first
-(x and y in `gvar`). -/
+(x and y in `gvar`). They are one sequence, "the total logical delta count is two times the point number count", so a run can go on
+from one list to the next. -/
 def deltas (v : TupleVariation) (pointCount lists : Nat) : Read (Option (Array Nat) × Array (Array Int)) := do
   let (points, offset) ← match v.shared with
     | some points => pure (points, 0)
     | none => readPackedPoints v.data 0
   let count := (points.map (·.size)).getD pointCount
-  let mut offset := offset
-  let mut all := #[]
-  for _ in [0:lists] do
-    let (d, next) ← readPackedDeltas v.data offset count
-    all := all.push d
-    offset := next
-  return (points, all)
+  let (all, _) ← readPackedDeltas v.data offset (lists * count)
+  return (points, (Array.range lists).map fun k => all.extract (k * count) ((k + 1) * count))
 
 end TupleVariation
 
