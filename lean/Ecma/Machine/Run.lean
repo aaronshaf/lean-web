@@ -207,11 +207,12 @@ def createSymbols (agent : Ref) : List Name → M.Store → M.Store
 candidate fields say what every profile's engine answers. -/
 def createAgent (P : Program) (M : Model) : Ref × M.Store :=
   match M.alloc M.empty n%"List" [] with
-  | (kept, σ) => match M.alloc σ n%"Agent Record" [
+  | (kept, σ) => match M.alloc σ n%"List" [] with
+  | (registry, σ) => match M.alloc σ n%"Agent Record" [
       (n%"LittleEndian", .bool true), (n%"CanBlock", .bool true), (n%"Signifier", .enum n%"agent"),
       (n%"IsLockFree1", .bool true), (n%"IsLockFree2", .bool true), (n%"IsLockFree8", .bool true),
       (n%"CandidateExecution", .undefined), (n%"KeptAlive", .list kept),
-      (n%"ModuleAsyncEvaluationCount", Prim.int 0)] with
+      (n%"ModuleAsyncEvaluationCount", Prim.int 0), (n%"GlobalSymbolRegistry", .list registry)] with
     | (agent, σ) => (agent, createSymbols agent P.symbols σ)
 
 /-- The configuration in which a run starts: the host's main algorithm `main` is called with `args`, the

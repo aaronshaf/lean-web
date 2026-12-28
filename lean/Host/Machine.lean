@@ -82,7 +82,7 @@ theorem done_host {c c' : Config M H} {v : Value M} (h : step P H c = .done v c'
       · cases h
       · cases h
     · cases h
-  | suspend d e₁ e₂ =>
+  | suspend d e₁ e₂ e₃ =>
     simp only [exec, suspendWith] at h
     repeat' (first | exact returnValue_done h | (cases h; done) | split at h)
   | _ =>

@@ -114,7 +114,7 @@ inductive Instr where
   | resume (dst : Nat) (context value : Exp)
   /-- "Resume _callerContext_ passing _value_. If _context_ is ever resumed again, let" `dst` "be the
   Completion Record with which it is resumed" (§27.5.3.7). -/
-  | suspend (dst : Nat) (context value : Exp)
+  | suspend (dst : Nat) (callerContext value context : Exp)
   /-- A part of the standard that is not transcribed or not implemented yet: the run stops
   (spec 004 FR17). -/
   | unsupported (what : Name)
@@ -191,6 +191,8 @@ structure Program where
   objects : NameMap (List (Name × AlgId)) := .leaf
   /-- The internal slots a kind of object is created with (§10.2, §10.3). -/
   slots : NameMap (List Name) := .leaf
+  /-- The tables that algorithms look something up in: what is looked up, and the value beside it. -/
+  tables : NameMap (List (Lit × Lit)) := .leaf
   /-- The well-known symbols (§6.1.5.1). -/
   symbols : List Name := []
   /-- The well-known intrinsic objects (§6.1.7.4), as the realm creates them (§9.3.2). -/

@@ -136,11 +136,12 @@ inductive Outcome where
   | outOfSteps
 deriving DecidableEq, Repr
 
-def outcome (budget : Nat) (main : Name) (args : List Int) (choices : List Nat := [])
+/-- What a run of an algorithm of `P` ends with, for integers as arguments. -/
+def outcomeOf (P : Machine.Program) (budget : Nat) (main : Name) (args : List Int) (choices : List Nat := [])
     (p : Profile := .v8) : Outcome :=
-  match start program (host p) main (args.map fun n => .math (.int n)) (0 : Nat) with
+  match start P (host p) main (args.map fun n => .math (.int n)) (0 : Nat) with
   | .error why => .stops why
-  | .ok c => match run budget program (host p) c choices with
+  | .ok c => match run budget P (host p) c choices with
     | .done (.math (.int n)) c _ => .returns n c.steps c.host
     | .done (.completion t _ _) c _ => match Nat.beq t n%"throw" with
       | true => .throws c.steps
@@ -149,6 +150,9 @@ def outcome (budget : Nat) (main : Name) (args : List Int) (choices : List Nat :
     | .stop why _ _ => .stops why
     | .needsChoice _ => .needsChoice
     | .outOfSteps _ _ => .outOfSteps
+
+def outcome (budget : Nat) (main : Name) (args : List Int) (choices : List Nat := []) (p : Profile := .v8) :
+    Outcome := outcomeOf program budget main args choices p
 
 /-! ## Tests -/
 

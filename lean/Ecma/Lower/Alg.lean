@@ -1,4 +1,5 @@
 import Ecma.Lower.Collect
+import Ecma.Lower.Prose
 
 /-!
 # Lowering an algorithm
@@ -27,6 +28,8 @@ open Notation Machine
 
 /-- What the lowering of an algorithm knows. -/
 structure Ctx where
+  /-- The productions of the program's grammars. -/
+  grammar : NameMap Production
   /-- The algorithm, for the ids of the closures in it. -/
   owner : AlgId
   /-- What its locals hold; the temporaries come after them. -/
@@ -249,6 +252,20 @@ def parseCode (text goal : Exp) (t rest rule answer errors : Nat) : List Instr :
           choose (isTrue answer) [.act .append [newSyntaxError, .var errors]] []) ++
       choose (.pred .isEmpty [.var errors]) [] [.eval t (.var errors)])
 
+/-- The alternative of a nonterminal whose right-hand side is empty. -/
+def emptyAlternative? (G : NameMap Production) (nt : Name) : Option Name :=
+  match G.find? nt with
+  | some p => match p.alternatives.find? (·.symbols.isEmpty) with
+    | some a => some a.id
+    | none => none
+  | none => none
+
+/-- `f` on two values, in a temporary: the instruction puts it there. -/
+def instrInto (c : Ctx) (f : Nat → List Exp → Instr) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
+  match sequence c ps s with
+  | (⟨code, es⟩, s) => match temp c s with
+    | (t, s) => (⟨code ++ [f t es], .var t⟩, s)
+
 /-- The meaning of a primitive whose arguments are lowered. Most are part of an expression. -/
 def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
   match p with
@@ -277,7 +294,56 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
   | .evaluatedNode => match position? .node c.locals 0 with
     | some i => (⟨[], .var i⟩, s)
     | none => (⟨[], .prim .evaluatedNode []⟩, s)
+  -- "The goal symbol of the syntactic grammar" is that of the text the operation's Parse Node is part of.
+  | .goalSymbol => (⟨[], .prim .goalSymbol [.var (c.slot .node)]⟩, s)
+  | .emptyNode => match ps with
+    | [⟨_, .lit (.nonterminal nt)⟩] => match emptyAlternative? c.grammar nt with
+      | some alt => (⟨[], .prim .emptyNode [.lit (.enum alt)]⟩, s)
+      | none => (⟨[.unsupported nt], .lit .undefined⟩, s)
+    | _ => (⟨[.unsupported n%"emptyNode"], .lit .undefined⟩, s)
+  -- With no parameters, all arguments are the rest.
+  | .passedArguments => match c.params with
+    | [] => (⟨[], .var (c.slot .arguments)⟩, s)
+    | _ :: _ => (⟨[.unsupported n%"passedArguments"], .lit .undefined⟩, s)
+  | .resume => instrInto c (fun t es => match es with
+    | [context, value] => .resume t context value
+    | _ => .unsupported n%"resume") ps s
+  | .resumeCaller => instrInto c (fun t es => match es with
+    | [caller, value, context] => .suspend t caller value context
+    | _ => .unsupported n%"resumeCaller") ps s
   | p => combine c (.prim p) ps s
+
+/-- A question that an algorithm answers with *true* or *false*. -/
+def ask (c : Ctx) (question : Alg) (ps : List (Piece Exp)) : L (Piece Test) := fun s =>
+  match callInto c (.alg question.id) ps s with
+  | (p, s) => (⟨p.code, .is p.result (.lit (.bool true))⟩, s)
+
+/-- Whether two literals are the same text. -/
+def sameText : Lit → Lit → Bool
+  | .terminal s, .terminal t => s == t
+  | _, _ => false
+
+/-- "the StringValue of any |ReservedWord|", as Strings, but for the words in `except`. The words are the
+alternatives of the production (§12.7.2). -/
+def reservedWords (G : NameMap Production) (except : List Exp) : List Exp :=
+  match G.find? n%"ReservedWord" with
+  | some p => p.alternatives.filterMap fun a => match a.symbols with
+    | [.terminal word] => match except.any fun | .lit l => sameText l (.terminal word) | _ => false with
+      | true => none
+      | false => some (.lit (.string (Utf16.ofUnits word)))
+    | _ => none
+  | none => []
+
+/-- The meaning of a predicate whose arguments are lowered. Most are part of a condition. -/
+def lowerPred (c : Ctx) (p : Pred) (ps : List (Piece Exp)) : L (Piece Test) := fun s =>
+  match p with
+  | .hasDuplicateProto => ask c Prose.hasDuplicateProto ps s
+  | .duplicatesAreFunctions => ask c Prose.duplicatesAreFunctions ps s
+  | .hasPrivateNameConflict => ask c Prose.hasPrivateNameConflict ps s
+  | .isReservedWord => match ps with
+    | [x, ⟨_, .list except⟩] => (⟨x.code, .isOneOf x.result (reservedWords c.grammar except)⟩, s)
+    | _ => combine c (.pred .isReservedWord) ps s
+  | p => combine c (.pred p) ps s
 
 /-! ## Steps as code with their place -/
 
@@ -321,10 +387,11 @@ def nameOf : Local → Name
   | .child nt _ => nt
   | .this => n%"this value"
   | .newTarget => n%"NewTarget"
+  | .arguments => n%"arguments"
 
-/-- Whether a local is the *this* value or NewTarget. -/
+/-- Whether a local is the *this* value, NewTarget or the List of arguments: what a function has. -/
 def ofFunction : Local → Bool
-  | .this | .newTarget => true
+  | .this | .newTarget | .arguments => true
   | _ => false
 
 /-- What a closure takes from the algorithm around it: the aliases it says it captures, and the children and
@@ -387,6 +454,7 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     -- "Let _steps_ be the following series of steps" that CreateBuiltinFunction takes (Web IDL §3.7.6).
     let isFunction := !c.hasThis && outside.any ofFunction
     let takesNewTarget := outside.any Local.newTarget.same
+    let takesArguments := isFunction && outside.any Local.arguments.same
     let outside := match isFunction with
       | true => outside.filter fun x => !ofFunction x
       | false => outside
@@ -395,12 +463,15 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
       | false => []
     let id := closureId c.owner (s.closures.length + 1)
     let names := params.map (·.name)
-    let locals := union (union (outside ++ own) (names.map .alias)) (steps body)
+    let rest : List Local := match takesArguments with
+      | true => [.arguments]
+      | false => []
+    let locals := union (union (outside ++ own) (names.map .alias) ++ rest) (steps body)
     -- The steps of a closure are within the algorithm that creates it, so they return Completion Records
     -- when that algorithm does; those of a Job always do (§9.5), and so do those of "all built-in functions"
     -- (§5.2.4.4).
     let inner : Ctx := {
-      owner := id, locals, size := locals.length, params := names
+      grammar := c.grammar, owner := id, locals, size := locals.length, params := names
       wrap := c.wrap || job || isFunction
       hasThis := c.hasThis || isFunction }
     match lowerSteps inner body {} with
@@ -410,7 +481,8 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
         kind := match isFunction with | true => .builtin | false => .operation
         -- Steps that ask for NewTarget are a constructor's.
         isConstructor := isFunction && takesNewTarget
-        params := (outside ++ own).map (fun _ => .optional) ++ params.map (·.mode)
+        params := (outside ++ own).map (fun _ => .optional) ++ params.map (·.mode) ++
+          rest.map fun _ => .rest
         size := inner.size + t.most
         node := position? .node outside 0
         code := (linesOf code).toArray
@@ -433,6 +505,10 @@ def lowerCond (c : Ctx) : Cond → L (Piece Test)
   | .isOneOf a bs, s => match lowerExpr c a s with
     | (p, s) => match lowerExprs c bs s with
       | (ps, s) => combine c (fun | a :: bs => .isOneOf a bs | [] => .or []) (p :: ps) s
+  -- "the parent of _candidate_ is not an |UnaryExpression|" (§25.5.2.4): that node itself, not one it stands for
+  | .isA (.prim .parent args) (.node nt), s => match lowerExprs c args s with
+    | (ps, s) => match lowerPrim c .parent ps s with
+      | (p, s) => (⟨p.code, .pred .isInstanceOf [p.result, .lit (.nonterminal nt)]⟩, s)
   | .isA a t, s => match lowerExpr c a s with
     | (p, s) => (⟨p.code, .isA p.result t⟩, s)
   | .compare op a b, s => match lowerExpr c a s with
@@ -447,6 +523,9 @@ def lowerCond (c : Ctx) : Cond → L (Piece Test)
   | .implies a b, s => match lowerCond c a s with
     | (p, s) => match lowerCond c b s with
       | (q, s) => connect c false [⟨p.code, .not p.result⟩, q] s
+  -- "_genContext_ does not have a Generator component" (§27.5.3.5): reading it would be an error
+  | .isPresent (.prim .component [r, .lit (.enum f)]), s => match lowerExpr c r s with
+    | (p, s) => (⟨p.code, .hasField p.result f⟩, s)
   | .isPresent e, s => match lowerExpr c e s with
     | (p, s) => (⟨p.code, .isPresent p.result⟩, s)
   | .hasField e f, s => match lowerExpr c e s with
@@ -477,7 +556,7 @@ def lowerCond (c : Ctx) : Cond → L (Piece Test)
   | .isInstanceOf n alts, s => match lowerExpr c n s with
     | (p, s) => (⟨p.code, .isInstanceOf p.result alts⟩, s)
   | .pred p args, s => match lowerExprs c args s with
-    | (ps, s) => combine c (.pred p) ps s
+    | (ps, s) => lowerPred c p ps s
 
 /-- `lowerCond` for each condition of a list. -/
 def lowerConds (c : Ctx) : List Cond → L (List (Piece Test))

@@ -25,6 +25,8 @@ inductive Local where
   | this
   /-- NewTarget. -/
   | newTarget
+  /-- "the List of arguments that was passed to this function by [[Call]] or [[Construct]]" (§15.7.14). -/
+  | arguments
 deriving DecidableEq, Repr, Inhabited
 
 /-- Whether two locals are the same. -/
@@ -34,6 +36,7 @@ def Local.same : Local → Local → Bool
   | .child nt n, .child nt' n' => Nat.beq nt nt' && Nat.beq n n'
   | .this, .this => true
   | .newTarget, .newTarget => true
+  | .arguments, .arguments => true
   | _, _ => false
 
 /-- The position of a local, counted from `i`. -/
@@ -78,7 +81,9 @@ def expr : Expr → List Local
   | .internalMethod o _ args => expr o ++ exprs args
   | .apply f args => expr f ++ exprs args
   | .sdo _ n args => expr n ++ exprs args
-  | .prim _ args => exprs args
+  | .prim p args => match p with
+    | .passedArguments => [.arguments]
+    | _ => exprs args
   | .find x xs c => .alias x :: expr xs ++ cond c
   | .returnIfAbrupt e => expr e
   | .mustBeNormal e => expr e

@@ -1,0 +1,172 @@
+import EcmaEngine.Test
+
+/-!
+# Tests of primitives and calls
+
+One small algorithm for each, run by the kernel. The answer is a number: where a primitive gives a List or a
+String, the algorithm folds it into one.
+-/
+
+namespace EcmaEngine.PrimTest
+
+open Ecma Ecma.Notation Ecma.Machine EcmaEngine.Test
+
+def str (s : Utf16) : Expr := .lit (.string s)
+def nt (x : Name) : Expr := .lit (.nonterminal x)
+
+/-- The numbers of a List, as the digits of a number in base 1000. -/
+def digits (xs : Expr) : List Notation.Step := [
+  .let_ 90 n%"n" (num 0),
+  .forEach 91 n%"d" xs [.set 92 (var n%"n") (.prim .add [.prim .mul [var n%"n", num 1000], var n%"d"])],
+  .return_ 93 (var n%"n")]
+
+/-- The code units of a String, in base 1000. -/
+def unitsOf (s : Expr) : List Notation.Step := [
+  .let_ 94 n%"s" s, .let_ 95 n%"n" (num 0), .let_ 96 n%"i" (num 0),
+  .while_ 97 (.compare .lt (var n%"i") (.prim .stringLength [var n%"s"])) [
+    .set 98 (var n%"n") (.prim .add [.prim .mul [var n%"n", num 1000],
+      .prim .numericValue [.prim .codeUnitAt [var n%"s", var n%"i"]]]),
+    .set 99 (var n%"i") (.prim .add [var n%"i", num 1])],
+  .return_ 100 (var n%"n")]
+
+/-- 1 when a condition holds, and otherwise 0. -/
+def asks (c : Cond) : List Notation.Step := [.if_ 1 c [.return_ 2 (num 1)] [], .return_ 3 (num 0)]
+
+/-- A built-in function. -/
+def optional : Alg :=
+  { id := n%"%Optional%", clause := n%"test", kind := .builtinFunction, completion := true, body := .steps [.return_ 1 none_] }
+
+/-- A generator's body: it gives 1 to whoever resumes it, then what it was resumed with plus 1, and returns 9. The
+context that runs it is on the stack while it runs (§27.5.3). -/
+def body : List Notation.Step := [
+  .act 1 .removeContext [var n%"genContext"],
+  .let_ 2 n%"x" (.prim .resumeCaller [.prim .runningContext [], num 1, var n%"genContext"]),
+  .act 3 .removeContext [var n%"genContext"],
+  .let_ 4 n%"y" (.prim .resumeCaller
+    [.prim .runningContext [], .prim .add [var n%"x", num 1], var n%"genContext"]),
+  .act 5 .removeContext [var n%"genContext"],
+  .return_ 6 (num 9)]
+
+/-- Resumes the generator three times: with nothing, 20 and 30. -/
+def generator : Alg := alg n%"Generator" [] [
+  .let_ 1 n%"callerContext" (.prim .newContext []),
+  .act 2 .pushContext [var n%"callerContext"],
+  .let_ 3 n%"genContext" (.prim .newContext []),
+  .act 4 .setResumption [var n%"genContext", .closure false [] [n%"genContext"] body],
+  .act 5 .pushContext [var n%"genContext"],
+  .let_ 6 n%"a" (.prim .resume [var n%"genContext", .lit (.enum n%"empty")]),
+  .act 7 .pushContext [var n%"genContext"],
+  .let_ 8 n%"b" (.prim .resume [var n%"genContext", num 20]),
+  .act 9 .pushContext [var n%"genContext"],
+  .let_ 10 n%"c" (.prim .resume [var n%"genContext", num 30]),
+  .return_ 11 (.prim .add [.prim .mul [num 10000, var n%"a"],
+    .prim .add [.prim .mul [num 100, var n%"b"], var n%"c"]])]
+
+/-- The caller passed to `resumeCaller` is not the running context. -/
+def wrongCaller : Alg := alg n%"WrongCaller" [] [
+  .let_ 1 n%"callerContext" (.prim .newContext []),
+  .act 2 .pushContext [var n%"callerContext"],
+  .let_ 3 n%"genContext" (.prim .newContext []),
+  .act 4 .setResumption [var n%"genContext", .closure false [] [n%"genContext"] [
+    .let_ 1 n%"x" (.prim .resumeCaller [var n%"genContext", num 1, var n%"genContext"]), .return_ 2 (num 0)]],
+  .return_ 5 (.prim .resume [var n%"genContext", .lit (.enum n%"empty")])]
+
+def programs : List (Name × List Notation.Step) := [
+  (n%"Occurrences", [.return_ 1 (.prim .occurrences [.list [num 1, num 2, num 1, str u%"a"], num 1])]),
+  (n%"DigitsEnd", [.return_ 1 (.prim .radixDigitsEnd [str u%"1fGz", num 16])]),
+  (n%"InRadix", [.return_ 1 (.prim .integerInRadix [str u%"zZ", num 36])]),
+  (n%"InRadixApproximate", [.return_ 1 (.prim .integerInRadix [str u%"zzzzzzzzzzzz", num 36])]),
+  (n%"Encode", digits (.prim .utf8Encode [num 0x20AC])),
+  (n%"Decode", [.return_ 1 (.prim .utf8Decode [.list [num 0xF0, num 0x9F, num 0x98, num 0x80]])]),
+  -- an overlong encoding, a surrogate, and a code point beyond the last
+  (n%"Invalid", asks (.or [
+    .pred .isValidUtf8 [.list [num 0xC0, num 0x80]],
+    .pred .isValidUtf8 [.list [num 0xED, num 0xA0, num 0x80]],
+    .pred .isValidUtf8 [.list [num 0xF4, num 0x90, num 0x80, num 0x80]]])),
+  (n%"Hex", unitsOf (.prim .uppercaseHex [num 0xA0F])),
+  (n%"LeadingOnes", [.return_ 1 (.prim .leadingOnes [num 0xE2])]),
+  (n%"Sorted", [
+    .let_ 1 n%"xs" (.prim .sortedStrings [.list [str u%"b", str u%"ab", str u%"a", str u%"B"]]),
+    .return_ 2 (.prim .stringLength [.prim .stringConcat [.index (var n%"xs") (num 2)]])]),
+  (n%"IntegerIndex", asks (.and [
+    .pred .isIntegerIndex [str u%"0"], .pred .isIntegerIndex [str u%"9007199254740991"],
+    .not (.pred .isIntegerIndex [str u%"9007199254740992"]), .not (.pred .isIntegerIndex [str u%"01"]),
+    .not (.pred .isIntegerIndex [str u%"-0"]), .not (.pred .isIntegerIndex [str u%""])])),
+  (n%"Native", [
+    .let_ 1 n%"F" (.prim .newBuiltinFunction [.lit (.algorithm n%"%Optional%"), .list [.lit (.field n%"InitialName")]]),
+    .set 2 (.field (var n%"F") n%"InitialName") (str u%"get size"),
+    .if_ 3 (.is (.prim .nativeFunctionSource [var n%"F"]) (str u%"function get size() { [native code] }"))
+      [.return_ 4 (num 1)] [],
+    .return_ 5 (num 0)]),
+  (n%"Contains", asks (.and [
+    .contains (.lit (.text [0x67, 0x1F600])) (.lit (.text [0x1F600])),
+    .not (.contains (.lit (.text [0x67])) (.lit (.text [0x75]))),
+    .contains (str u%"gu") (str u%"u"), .contains (str u%"gu") (.lit (.codeUnit 0x67)),
+    .not (.contains (str u%"g") (str u%"gu"))])),
+  (n%"Join", unitsOf (.prim .join [.list [str u%"a", str u%"", str u%"bc"], str u%", "])),
+  (n%"JoinNone", [.return_ 1 (.prim .stringLength [.prim .join [.list [], str u%", "]])]),
+  (n%"Prefix", asks (.is (.prim .codePointCount [.prim .longestPrefix [.lit (.text [0x31, 0x32, 0x70]), nt n%"Digits"]])
+    (num 2))),
+  (n%"NoPrefix", asks (.is (.prim .longestPrefix [.lit (.text [0x70]), nt n%"Digits"]) (.lit (.enum n%"empty"))))]
+
+/-- A parser for one goal symbol: a text of digits is |Digits|, or nothing with the parameter 1. -/
+def parser : ParserOps where
+  parse goal args _ src :=
+    match Nat.beq goal n%"Digits", src with
+    | true, u :: us => match (u :: us).all fun u => Nat.ble 0x30 u && Nat.ble u 0x39 with
+      | true => .ok (.node 0 n%"Digits.1" args false 0 src.length [] [])
+      | false => .error (.syntaxError 0)
+    | true, [] => .error (.syntaxError 0)
+    | false, _ => .error (.unsupported goal)
+
+def primProgram : Machine.Program :=
+  lower { algs := .ofEntries (([optional, generator, wrongCaller] ++ programs.map fun (id, steps) => alg id [] steps).map
+      fun (a : Alg) => (a.id, a)) } parser
+
+/-- The number an algorithm returns; `none` when it does not. -/
+def result (main : Name) : Option Int :=
+  match outcomeOf primProgram 2000 main [] with
+  | .returns n _ _ => some n
+  | _ => none
+
+/-- spec 011 FR4, FR5 (§9.4, §27.5.3): a context that suspends itself gives a value to the one that resumed it, and goes
+on with the value it is resumed with. -/
+theorem generators_resume : result n%"Generator" = some (1 * 10000 + 21 * 100 + 9) := by decide +kernel
+
+/-- spec 011 FR5: the context that is resumed has to be the running one. -/
+example : outcomeOf primProgram 100 n%"WrongCaller" [] =
+    .stops (.stuck n%"WrongCaller#01" 1 n%"execution context") := by decide +kernel
+
+/-- spec 011 FR2: numbers in text (§19.2.5), UTF-8 (§19.2.6), and what no engine has to agree on has no answer. -/
+theorem text_primitives :
+    result n%"DigitsEnd" = some 2 ∧ result n%"InRadix" = some 1295 ∧
+    result n%"InRadixApproximate" = none ∧
+    result n%"Encode" = some 226130172 ∧ result n%"Decode" = some 0x1F600 ∧ result n%"Invalid" = some 0 ∧
+    result n%"Hex" = some 65048070 ∧ result n%"LeadingOnes" = some 3 ∧
+    result n%"Prefix" = some 1 ∧ result n%"NoPrefix" = some 1 ∧ result n%"Contains" = some 1 ∧
+    result n%"Join" = some 97044032044032098099 ∧ result n%"JoinNone" = some 0 := by
+  decide +kernel
+
+/-- The code points of a Lean string. -/
+def points (s : String) : List Nat := s.toList.map Char.toNat
+
+/-- spec 011 FR2 (§25.5.2.1): valid JSON texts, as ECMA-404 specifies them. -/
+theorem json_texts :
+    (["{}", " [ ] ", "[1, -0, 2.50e+10, 0E-1]", "{\"a\": {\"\\u0041\": [true, false, null]}, \"b\": \"/\\/\"}", "0", "\"\x7f\""].all
+      fun s => Json.isJsonText (points s)) = true := by decide +kernel
+
+/-- spec 011 FR2 (§25.5.2.1): texts that are not JSON, most of which JavaScript would read. -/
+theorem not_json_texts :
+    (["", "{", "[1,]", "{\"a\":1,}", "{a:1}", "'a'", "01", "-", "1.", ".5", "1e", "+1", "tru", "truee", "1 2", "[1}", "\"\t\"",
+      "\"\\x41\"", "\"\\u004\"", "\"a", "\u00a0 1", "NaN", "[1 2]", "{\"a\" 1}", "[]]"].any
+      fun s => Json.isJsonText (points s)) = false := by decide +kernel
+
+/-- spec 011 FR2: counting and sorting (§15.7.1, §10.4.6.12), integer indices (§6.1.7). -/
+theorem list_primitives :
+    result n%"Occurrences" = some 2 ∧ result n%"Sorted" = some 2 ∧ result n%"IntegerIndex" = some 1 := by
+  decide +kernel
+
+/-- spec 012 FR8 (§20.2.3.5): the source text of a built-in function, as V8 writes it. -/
+example : result n%"Native" = some 1 := by decide +kernel
+
+end EcmaEngine.PrimTest

@@ -65,6 +65,7 @@ open Ecma
   setSuspended := Store.setSuspended
   limits := p.limits
   annexB := p.annexB
+  nativeCode := p.nativeCode
   approximatePower := Binary64.power
 
 /-! ## The laws -/

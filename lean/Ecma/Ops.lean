@@ -207,6 +207,9 @@ structure Ops extends Sorts where
   /-- Whether Annex B is on: "normative … when the ECMAScript host is a web browser" (Annex B; spec 012
   FR9). -/
   annexB : Bool
+  /-- What stands after `()` in the source text of a function that has none of its own: "`{ [native code] }`" with
+  the engine's white space (§20.2.3.5). -/
+  nativeCode : Utf16
   /-- "an implementation-approximated Number value representing the result of raising _x_ to the _y_
   power", for a finite _x_ that is not 0 and a finite _y_ that is not 0 (§6.1.6.1.3); `none` where the
   model does not know what the implementation answers. -/

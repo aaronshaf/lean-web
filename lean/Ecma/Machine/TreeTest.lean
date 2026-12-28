@@ -1,0 +1,97 @@
+import Ecma.Machine.Syntax
+import Ecma.Machine.Eval
+
+/-!
+# Tests of what the machine asks a parse tree
+
+Small trees written by hand, with only the nodes a question is about. Real ones come from the parser, and test262
+runs on those.
+-/
+
+namespace Ecma.Machine.TreeTest
+
+open ParseNode Notation
+
+/-- A node with these children, whose text goes from the start of the first to the end of the last. -/
+def tree (id : Nat) (alt : Name) (kids : List ParseNode) (covers : List ParseNode := []) (strict : Bool := true) :
+    ParseNode :=
+  .node id alt 0 strict ((kids.head?.map start).getD 0) ((kids.getLast?.map stop).getD 0) kids covers
+
+/-- `x`, at a position. -/
+def identifier (id pos : Nat) (strict : Bool := true) : ParseNode :=
+  tree id n%"PrimaryExpression.2" [tree (id + 1) n%"IdentifierReference.1" [.term pos (pos + 1)] [] strict] [] strict
+
+/-- `(e)`: a cover grammar's node, which covers a |ParenthesizedExpression|. -/
+def parenthesized (id : Nat) (e : ParseNode) (strict : Bool := true) : ParseNode :=
+  let parts := [.term (e.start - 1) e.start, e, .term e.stop (e.stop + 1)]
+  tree id n%"PrimaryExpression.13"
+    [tree (id + 1) n%"CoverParenthesizedExpressionAndArrowParameterList.1" parts
+      [tree (id + 2) n%"ParenthesizedExpression.1" parts [] strict] strict] [] strict
+
+/-- `x.#p`: |MemberExpression|, a dot and a |PrivateIdentifier|. -/
+def privateMember (id : Nat) : ParseNode :=
+  tree id n%"MemberExpression.8" [identifier (id + 1) 0, .term 1 2, tree (id + 3) n%"PrivateIdentifier.1" [.term 2 4]]
+
+/-- `x?.#p`: an |OptionalExpression| whose |OptionalChain| ends with a |PrivateIdentifier|. -/
+def optionalPrivate (id : Nat) : ParseNode :=
+  tree id n%"OptionalExpression.1" [identifier (id + 1) 0,
+    tree (id + 3) n%"OptionalChain.5" [.term 1 3, tree (id + 4) n%"PrivateIdentifier.1" [.term 3 5]]]
+
+/-- The node with a production of one symbol above it. -/
+def above (id : Nat) (alt : Name) (n : ParseNode) : ParseNode := tree id alt [n]
+
+/-- spec 011 FR2: "|LeftHandSideExpression| is an |ObjectLiteral|" is about the node that productions with a single symbol
+passed on (§13.15.1); between parentheses it is something else. -/
+example :
+    let literal := tree 9 n%"ObjectLiteral.1" [.term 1 2, .term 2 3]
+    let chain := fun n => above 0 n%"LeftHandSideExpression.1" (above 1 n%"MemberExpression.1" n)
+    ((chain literal).as? n%"ObjectLiteral").isSome = true ∧
+    ((chain (parenthesized 2 literal)).as? n%"ObjectLiteral").isSome = false := by decide
+
+/-- spec 011 FR2: "the |LabelledItem| of _stmt_" (§14.13.1), when _stmt_ is a |Statement| with a |LabelledStatement| in
+it. -/
+example :
+    let item := tree 5 n%"LabelledItem.1" [.term 2 3]
+    let labelled := tree 1 n%"LabelledStatement.1" [tree 2 n%"LabelIdentifier.1" [.term 0 1], .term 1 2, item]
+    ((above 0 n%"Statement.11" labelled).child? n%"LabelledItem") = some item := by decide
+
+/-- spec 011 FR2: "the derived |UnaryExpression| is OptionalChain : `?.` |PrivateIdentifier|" (§13.5.1.1). -/
+example : derives [{ alt := n%"OptionalChain.5" }] (above 0 n%"UpdateExpression.1" (optionalPrivate 1)) = true ∧
+    derives [{ alt := n%"PrimaryExpression.2" }] (above 0 n%"UpdateExpression.1" (identifier 1 0)) = true ∧
+    derives [{ alt := n%"PrimaryExpression.2" }] (above 0 n%"UpdateExpression.1" (parenthesized 1 (identifier 4 1))) =
+      false := by decide
+
+/-- spec 011 FR2: `delete` of a reference, of a private member, and of those between parentheses, "recursively applied"
+(§13.5.1.1); in code that is not strict, a reference is allowed. -/
+theorem delete_errors :
+    (above 0 n%"UpdateExpression.1" (identifier 1 0)).isDeleteError = true ∧
+    (above 0 n%"UpdateExpression.1" (parenthesized 1 (parenthesized 4 (identifier 7 2)))).isDeleteError = true ∧
+    (privateMember 0).isDeleteError = true ∧ (optionalPrivate 0).isDeleteError = true ∧
+    (parenthesized 0 (identifier 3 1 false) false).isDeleteError = false ∧
+    (tree 0 n%"MemberExpression.3" [identifier 1 0, .term 1 2, tree 3 n%"IdentifierName.1" [.term 2 3]]).isDeleteError =
+      false := by decide
+
+/-- `while (…) { … function () { break } … }`: the statement 4 is in the function's body, the statement 5 is not. -/
+def loop : ParseNode :=
+  tree 0 n%"Script.1" [tree 1 n%"IterationStatement.2" [
+    tree 2 n%"FunctionExpression.1" [tree 3 n%"FunctionBody.1" [tree 4 n%"BreakStatement.1" [.term 10 15]]],
+    tree 5 n%"BreakStatement.1" [.term 20 25]]]
+
+/-- spec 011 FR2: "nested, directly or indirectly (but not crossing function … boundaries), within an
+|IterationStatement|" (§14.9.1), and "contained within" (§15.10.1), which crosses them. -/
+theorem nesting :
+    let around := fun id lo hi => (loop.enclosing? (.node id n%"BreakStatement.1" 0 true lo hi [] [])).getD []
+    nestedWithin [n%"IterationStatement"] (around 5 20 25) = true ∧
+    nestedWithin [n%"IterationStatement"] (around 4 10 15) = false ∧
+    (around 4 10 15).any (·.isInstanceOfAny [n%"IterationStatement"]) = true ∧
+    (around 4 10 15).map ParseNode.id = [3, 2, 1, 0] ∧ loop.enclosing? (.node 9 0 0 true 10 15 [] []) = none := by decide
+
+/-- spec 011 FR2 (Annex B.3.2): a function in a block is one of them, one at the top or in another function is not. -/
+example :
+    let function := fun id pos => tree id n%"FunctionDeclaration.1" [.term pos (pos + 1)]
+    let list := fun id n => tree id n%"StatementList.1" [tree (id + 1) n%"StatementListItem.2" [n]]
+    (legacyFunctions false (tree 0 n%"Script.1" [list 1 (function 3 0),
+      tree 4 n%"Block.1" [.term 1 2, list 5 (function 7 2), .term 3 4],
+      tree 8 n%"FunctionExpression.1" [tree 9 n%"Block.1" [list 10 (function 12 5)]]]) []).map ParseNode.id = [7] := by decide
+
+end Ecma.Machine.TreeTest

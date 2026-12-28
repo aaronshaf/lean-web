@@ -61,6 +61,13 @@ def removeFirst (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Re
     | [] => .fail (.stuck n%"empty List") σ
   | _ => badArgs σ
 
+def removeLast (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.list r] => match M.elems σ r with
+    | [] => .fail (.stuck n%"empty List") σ
+    | vs => .ok (M.setElems σ r vs.dropLast) cx
+  | _ => badArgs σ
+
 /-- The elements with the first one that is `v` replaced by `w`. -/
 def replaced (v w : Value M) : List (Value M) → List (Value M)
   | [] => []
@@ -88,6 +95,29 @@ def insertAt (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) 
     | none => .fail (.stuck n%"List index") σ
   | _ => badArgs σ
 
+/-- The code units of the [[Key]] of a Record, "treating the value of each such field as a sequence of UTF-16
+code unit values". -/
+def keyUnits (σ : M.Store) : Value M → Option (List Nat)
+  | .record r => match M.field σ r n%"Key" with
+    | .str s => some (M.strUnits s)
+    | _ => none
+  | _ => none
+
+/-- The Records in the order of their keys. -/
+def sortedByKey (σ : M.Store) : List (Value M) → (sorted : List (List Nat × Value M)) →
+    Option (List (Value M))
+  | [], sorted => some (sorted.map (·.2))
+  | v :: vs, sorted => match keyUnits σ v with
+    | some k => sortedByKey σ vs (Prim.insertByKey k v sorted)
+    | none => none
+
+def sortByKey (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.list r] => match sortedByKey σ (M.elems σ r) [] with
+    | some vs => .ok (M.setElems σ r vs) cx
+    | none => badArgs σ
+  | _ => badArgs σ
+
 /-! ## Objects (§10.1) -/
 
 /-- An object without internal methods of its own has the ordinary ones (`internalMethodOf`), so there is
@@ -95,6 +125,21 @@ nothing to write. -/
 def setOrdinaryMethods (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.obj _] => .ok σ cx
+  | _ => badArgs σ
+
+/-- The fields set, one after the other. -/
+def setFields (o : Ref) : List (Name × AlgId) → M.Store → M.Store
+  | [], σ => σ
+  | (m, a) :: ms, σ => setFields o ms (M.setField σ o m (.alg a))
+
+/-- The internal methods that every object has, "essential" ones (§6.1.7.2, Table 4): all but those of functions. -/
+def isEssential (m : Name) : Bool := !(Nat.beq m n%"Call" || Nat.beq m n%"Construct")
+
+def setMethodsOf (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.obj o, .enum kind] => match E.prog.objects.find? kind with
+    | some ms => .ok (setFields o (ms.filter fun (m, _) => isEssential m) σ) cx
+    | none => .fail (.unsupported kind) σ
   | _ => badArgs σ
 
 def setInternalMethod (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
@@ -281,6 +326,19 @@ def setResumption (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List 
 def replaceEvaluation (_ : Env M) (_ : List (Value M)) (σ : M.Store) (_ : List Ref) : Acted M :=
   .fail (.unsupported n%"Annex B.3.2") σ
 
+/-- The running execution context is the one on the top of the stack, so there is nothing to change. -/
+def resumeTopContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args, cx with
+  | [], _ :: _ => .ok σ cx
+  | _, _ => .fail (.stuck n%"execution context stack") σ
+
+/-- An execution context keeps its place on the stack until the call in tail position returns: no program can
+see the difference but by the limit on nested calls (spec 011 FR8), which is a profile's. -/
+def discardResources (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [] => .ok σ cx
+  | _ => badArgs σ
+
 /-! ## Realms (§9.3) -/
 
 def createIntrinsics (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
@@ -303,6 +361,7 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .prepend => prepend
   | .remove => remove
   | .removeFirst => removeFirst
+  | .removeLast => removeLast
   | .replace => replace
   | .insertAt => insertAt
   | .setOrdinaryMethods => setOrdinaryMethods
@@ -329,12 +388,11 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .setResumption => setResumption
   | .replaceEvaluation => replaceEvaluation
   | .createIntrinsics => createIntrinsics
-  | .removeLast => notYet n%"removeLast"
-  | .setMethodsOf => notYet n%"setMethodsOf"
+  | .setMethodsOf => setMethodsOf
   | .zeroBytes => notYet n%"zeroBytes"
-  | .sortByKey => notYet n%"sortByKey"
-  | .resumeTopContext => notYet n%"resumeTopContext"
-  | .discardResources => notYet n%"discardResources"
+  | .sortByKey => sortByKey
+  | .resumeTopContext => resumeTopContext
+  | .discardResources => discardResources
 
 end Act
 

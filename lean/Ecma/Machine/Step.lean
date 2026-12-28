@@ -152,6 +152,12 @@ def split : List (Frame M.toSorts) → (above : List (Frame M.toSorts)) →
   | .resumed c d :: fs, above => some (above.reverse, c, d, fs)
   | f :: fs, above => split fs (f :: above)
 
+/-- Whether an execution context is the running one (§9.4). -/
+def isRunningContext (cx : List Ref) (c : Ref) : Bool :=
+  match cx with
+  | top :: _ => Nat.beq top c
+  | [] => false
+
 /-- Whether a call is one more function call than the implementation allows (spec 011 FR8): the
 execution context stack is full, and the callee would add to it. -/
 def tooDeep (cx : List Ref) : Callee → Bool
@@ -312,14 +318,15 @@ def resumeWith (d : Nat) : Res M (List (Value M)) → StepResult M H
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `suspend` (§27.5.3.7): the activations since the context was resumed become its code evaluation state,
-with a mark for the local that waits, and the activation that resumed it gets the value. -/
+with a mark for the local that waits, and the activation that resumed it gets the value. The context that is
+resumed is the running one: the step before restored it. -/
 def suspendWith (d : Nat) : Res M (List (Value M)) → StepResult M H
-  | .ok [.record c, v] σ => match split fs [] with
-    | some (above, c', d', below) => match Nat.beq c c' with
+  | .ok [.record caller, v, .record c] σ => match isRunningContext cx caller, split fs [] with
+    | true, some (above, c', d', below) => match Nat.beq c c' with
       | true => returnValue d' below cx ag h k v
           (M.setSuspended σ c (.resumed c d :: .alg alg (pc + 1) L dst :: above))
       | false => stopHere alg pc L dst fs cx ag h k p (.stuck n%"execution context") σ
-    | none => stopHere alg pc L dst fs cx ag h k p (.stuck n%"execution context") σ
+    | _, _ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"execution context") σ
   | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck n%"argument types") σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
@@ -357,7 +364,7 @@ def exec (H : HostOps M) (h : H.State) (E : Env M) (σ : M.Store) : Instr → St
   | .next x r skip => nextOf alg pc L dst fs cx ag h k p x r skip σ (local? L r)
   | .assert t => assertThat alg pc L dst fs cx ag h k p (test E L t σ)
   | .resume d c v => resumeWith alg pc L dst fs cx ag h k p d (evalAll E L [c, v] σ)
-  | .suspend d c v => suspendWith alg pc L dst fs cx ag h k p d (evalAll E L [c, v] σ)
+  | .suspend d r v c => suspendWith alg pc L dst fs cx ag h k p d (evalAll E L [r, v, c] σ)
   | .unsupported what => stopHere alg pc L dst fs cx ag h k p (.unsupported what) σ
 
 end

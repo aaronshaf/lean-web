@@ -13,7 +13,7 @@ open Notation Machine
 
 /-- The instructions of an algorithm with the parameters `x` and `y`, in locals 0 and 1. -/
 def code (body : List Step) (wrap : Bool := false) : List (StepPath × Instr) :=
-  match lowerBody n%"Test" false [.alias n%"x", .alias n%"y"] [.required, .required]
+  match lowerBody .leaf n%"Test" false [.alias n%"x", .alias n%"y"] [.required, .required]
       [{ name := n%"x" }, { name := n%"y" }] wrap body with
   | p :: _ => p.code.toList.map fun l => (l.at, l.instr)
   | [] => []
@@ -71,7 +71,7 @@ example : code [.while_ 1 (.is x y) [.set 2 x y]] =
     [(1, .branch (.is (.var 0) (.var 1)) 2), (2, .eval 0 (.var 1)), (1, .loop 2)] := rfl
 
 /-- spec 011 FR4: an Abstract Closure is an algorithm that takes what it captures first (§6.2.8). -/
-example : (lowerBody n%"Test" false [.alias n%"x"] [.required] [{ name := n%"x" }] false
+example : (lowerBody .leaf n%"Test" false [.alias n%"x"] [.required] [{ name := n%"x" }] false
       [.return_ 1 (.closure false [{ name := n%"z" }] [n%"x"] [.return_ 2 (.list [x, .var n%"z"])])]).map
       (fun p => (p.id, p.params, p.size, p.code.toList.map fun l => (l.at, l.instr))) =
     [(n%"Test", [.required], 1, [(1, .ret (.closure n%"Test#01" [0]))]),

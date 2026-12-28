@@ -86,7 +86,7 @@ def reference (is : Ref) (x : Name) (σ : M.Store) : Res M (Value M) :=
 def tableLiteral (E : Env M) (is : Ref) (l : Lit) (σ : M.Store) : Res M (Value M) :=
   match l with
   | .intrinsic x => reference is x σ
-  | l => readLiteral (literal E σ l) σ
+  | l => readLiteral (Prim.literal E σ l) σ
 
 /-- The value of a property a table defines; a function object is created for it. -/
 def tableValue (E : Env M) (realm is : Ref) (v : PropValue) (σ : M.Store) : Res M (Value M) :=

@@ -21,11 +21,11 @@ def aliases (ps : List Param) : List Local := ps.map fun p => .alias p.name
 
 /-- The code of steps, as an algorithm whose first locals are `first` and take their values from the
 arguments as `modes` says, and the algorithms of the closures in it. -/
-def lowerBody (id : AlgId) (isConstructor : Bool) (first : List Local) (modes : List ParamMode)
-    (params : List Param) (wrap : Bool) (body : List Step) : List Proc :=
+def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool) (first : List Local)
+    (modes : List ParamMode) (params : List Param) (wrap : Bool) (body : List Step) : List Proc :=
   let locals := union first (steps body)
   let c : Ctx := {
-    owner := id, locals, size := locals.length, params := params.map (·.name), wrap
+    grammar, owner := id, locals, size := locals.length, params := params.map (·.name), wrap
     hasThis := first.any ofFunction }
   match lowerSteps c body {} with
   | (code, s) => {
@@ -61,17 +61,19 @@ def wraps (a : Alg) : Bool := a.completion && !a.skipReturnChecks
 
 /-- The definitions an algorithm gives: its own and those of its closures. `first` is what it takes before
 its parameters. -/
-def define (first : List Local) (firstModes : List ParamMode) (a : Alg) : List (Name × Def) :=
+def define (grammar : NameMap Production) (first : List Local) (firstModes : List ParamMode) (a : Alg) :
+    List (Name × Def) :=
   let first := first ++ aliases a.params
   let modes := firstModes ++ a.params.map (·.mode)
   match a.body with
-  | .steps body => (lowerBody a.id (isConstructor a) first modes a.params (wraps a) body).map
+  | .steps body => (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body).map
       fun p => (p.id, .proc p)
   | .hostDefined | .hostDefault _ => [(a.id, .host)]
   | .untranscribed => (missing a.id first modes a.id).map fun p => (p.id, .proc p)
 
 /-- The definitions of an algorithm that is called by name. -/
-def defineAlg (a : Alg) : List (Name × Def) := define (before a) ((before a).map fun _ => .required) a
+def defineAlg (grammar : NameMap Production) (a : Alg) : List (Name × Def) :=
+  define grammar (before a) ((before a).map fun _ => .required) a
 
 /-! ## Rules for alternatives (§5.2.3) -/
 
@@ -114,9 +116,9 @@ def ruleKids (body : Body) : List (Name × Nat) :=
 
 /-- The definitions of the algorithm of a rule. It takes the Parse Node and the children it refers to before
 its parameters. -/
-def defineRule (a : Alg) : List (Name × Def) :=
+def defineRule (grammar : NameMap Production) (a : Alg) : List (Name × Def) :=
   let kids := ruleKids a.body
-  define (.node :: kids.map fun (nt, n) => .child nt n) (.required :: kids.map fun _ => .optional) a
+  define grammar (.node :: kids.map fun (nt, n) => .child nt n) (.required :: kids.map fun _ => .optional) a
 
 /-- The rules of an operation for one alternative. -/
 def rulesFor (productions : NameMap Production) (alt : Name) (cases : List SdoCase) : List Rule :=
@@ -129,10 +131,10 @@ def lowerSdo (productions : NameMap Production) (o : Sdo) : SdoTable where
   otherwise := o.otherwise.map fun a => { optionals := [], proc := a.id, kids := [] }
 
 /-- The definitions of an operation's rules. -/
-def defineSdo (o : Sdo) : List (Name × Def) :=
-  (o.rules.toList.flatMap fun (_, cases) => cases.flatMap fun c => defineRule c.alg) ++
+def defineSdo (grammar : NameMap Production) (o : Sdo) : List (Name × Def) :=
+  (o.rules.toList.flatMap fun (_, cases) => cases.flatMap fun c => defineRule grammar c.alg) ++
     match o.otherwise with
-    | some a => defineRule a
+    | some a => defineRule grammar a
     | none => []
 
 /-! ## Early errors (§17) -/
@@ -167,17 +169,18 @@ def earlyRules (productions : NameMap Production) (alt : Name) : (i : Nat) → L
       earlyRules productions alt (i + 1) cs
 
 /-- The definitions of the rules for one alternative, from number `i`. -/
-def defineEarly (alt : Name) : (i : Nat) → List EarlyCase → List (Name × Def)
+def defineEarly (grammar : NameMap Production) (alt : Name) : (i : Nat) → List EarlyCase → List (Name × Def)
   | _, [] => []
-  | i, c :: cs => defineRule (earlyAlg (earlyId alt i) c) ++ defineEarly alt (i + 1) cs
+  | i, c :: cs => defineRule grammar (earlyAlg (earlyId alt i) c) ++ defineEarly grammar alt (i + 1) cs
 
 /-! ## Programs -/
 
 /-- Every definition of a program, in no order. A rule for several productions is there several times. -/
 def definitions (p : Notation.Program) : List (Name × Def) :=
-  (p.algs.toList.flatMap fun (_, a) => defineAlg a) ++
-    (p.sdos.toList.flatMap fun (_, o) => defineSdo o) ++
-    p.earlyErrors.toList.flatMap fun (alt, cs) => defineEarly alt 1 cs
+  (p.algs.toList.flatMap fun (_, a) => defineAlg p.productions a) ++
+    Prose.algorithms.flatMap (defineAlg p.productions) ++
+    (p.sdos.toList.flatMap fun (_, o) => defineSdo p.productions o) ++
+    p.earlyErrors.toList.flatMap fun (alt, cs) => defineEarly p.productions alt 1 cs
 
 end Ecma.Lower
 
@@ -191,6 +194,7 @@ def lower (p : Notation.Program) (parser : ParserOps) : Machine.Program where
   schemas := p.schemas
   objects := p.objects
   slots := p.slots
+  tables := p.tables
   symbols := p.symbols
   intrinsics := p.intrinsics.toList.map (·.2)
   globals := p.globals

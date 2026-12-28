@@ -180,9 +180,10 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
         frames := (.alg a pc' L' d' :: above) ++ .resumed r d :: .alg alg (pc + 1) L dst :: fs,
         store := M.setSuspended σ r [] }
   /-- The running context is suspended, and the one that resumed it goes on (§27.5.3.7). -/
-  | suspend {c alg pc L dst fs p d e₁ e₂ r v σ above d' below fs'}
-      (i : Runs1 P c alg pc L dst fs p (.suspend d e₁ e₂))
-      (h : evalAll (env P c fs) L [e₁, e₂] c.store = .ok [.record r, v] σ)
+  | suspend {c alg pc L dst fs p d e₁ e₂ e₃ caller r v σ above d' below fs'}
+      (i : Runs1 P c alg pc L dst fs p (.suspend d e₁ e₂ e₃))
+      (h : evalAll (env P c fs) L [e₁, e₂, e₃] c.store = .ok [.record caller, v, .record r] σ)
+      (hc : isRunningContext c.context caller = true)
       (hs : split fs [] = some (above, r, d', below))
       (hr : deliver below d' v = some fs') :
       Step P H c none { tick c with
@@ -280,10 +281,10 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     rw [step_of_runs1 i]
     simp only [exec, h, resumeWith, hs]
     rfl
-  | suspend i h hs hr =>
+  | suspend i h hc hs hr =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
-    simp only [exec, h, suspendWith, hs, Nat.beq_refl, returnValue, hr]
+    simp only [exec, h, suspendWith, hc, hs, Nat.beq_refl, returnValue, hr]
     rfl
   | jump i | loop i =>
     refine .inl ⟨?_, rfl⟩
@@ -467,17 +468,17 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
       · cases h
     · cases h
     · cases h
-  | suspend d e₁ e₂ =>
+  | suspend d e₁ e₂ e₃ =>
     simp only [exec, suspendWith] at h
     split at h
     · next hv =>
       split at h
-      · next hs =>
+      · next ht hs =>
         split at h
         · next hc =>
           obtain rfl := eq_of_beq hc
           obtain ⟨fs', hf', rfl⟩ := returnValue_next h
-          exact .suspend r hv hs hf'
+          exact .suspend r hv ht hs hf'
         · cases h
       · cases h
     · cases h

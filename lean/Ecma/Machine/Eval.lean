@@ -1,3 +1,4 @@
+import Ecma.Machine.Json
 import Ecma.Machine.Locals
 import Ecma.Machine.Prim
 
@@ -28,54 +29,6 @@ def hasDuplicates : List (Value M) → Bool
   | v :: vs => match isAmong v vs with
     | true => true
     | false => hasDuplicates vs
-
-/-! ## Literals -/
-
-/-- The rational number `num / den`. -/
-def ratio (num : Int) (den : Nat) : Math :=
-  match den with
-  | 1 => .int num
-  | _ => .ofRat (mkRat num den)
-
-/-- The UTF-16 encoding of code points (§11.1.1). -/
-def encode : List Nat → List Nat
-  | [] => []
-  | cp :: cps => match Nat.ble cp 0xFFFF with
-    | true => cp :: encode cps
-    | false => (Nat.div (cp - 0x10000) 0x400 + 0xD800) ::
-        (Nat.mod (cp - 0x10000) 0x400 + 0xDC00) :: encode cps
-
-/-- The value a literal denotes. -/
-def literal (E : Env M) (σ : M.Store) : Lit → Except Fault (Value M)
-  | .undefined => .ok .undefined
-  | .null => .ok .null
-  | .bool b => .ok (.bool b)
-  | .string s => .ok (.str (M.strLit s))
-  | .number .nan => .ok (.num M.numNaN)
-  | .number (.infinity false) => .ok (.num (M.numOf .posInf))
-  | .number (.infinity true) => .ok (.num (M.numOf .negInf))
-  | .number .negativeZero => .ok (.num M.numNegZero)
-  | .number (.rational n d) => .ok (.num (M.numOf (ratio n d)))
-  | .bigint n => .ok (.big (M.bigOf n))
-  | .math n d => .ok (.math (ratio n d))
-  | .infinity false => .ok (.math .posInf)
-  | .infinity true => .ok (.math .negInf)
-  | .enum x => .ok (.enum x)
-  | .intrinsic x => match Prim.intrinsic E x σ with
-    | some v => .ok v
-    | none => .error (.unsupported x)
-  | .symbol x => match M.field σ E.agent x with
-    | .absent => .error (.unsupported x)
-    | v => .ok v
-  | .codeUnit u => .ok (Prim.nat u)
-  | .codePoint u => .ok (Prim.nat u)
-  | .text cps => .ok (.text (M.strOfUnits (encode cps)))
-  | .nonterminal x => .ok (.enum x)
-  -- Not implemented yet: a goal symbol with its grammatical parameters.
-  | .goal x _ => .error (.unsupported x)
-  | .terminal cps => .ok (.text (M.strOfUnits (encode cps)))
-  | .algorithm id => .ok (.alg id)
-  | .field x => .ok (.enum x)
 
 /-! ## What a value is -/
 
@@ -284,7 +237,7 @@ def isA (E : Env M) (σ : M.Store) : Ty → Value M → Bool
   | .bigint, v => match v with | .big _ => true | _ => false
   | .object, v => match v with | .obj _ => true | _ => false
   | .kind k, v => isKind E σ v k
-  | .lit l, v => match literal E σ l with
+  | .lit l, v => match Prim.literal E σ l with
     | .ok w => isSame v w
     | .error _ => false
   | .record schema, v => isRecordOf E σ schema v
@@ -305,9 +258,9 @@ def isA (E : Env M) (σ : M.Store) : Ty → Value M → Bool
   | .either ts, v => isAnyOf E σ ts v
   | .butNot t u, v => isA E σ t v && !isA E σ u v
   | .node nt, v => match v with
-    | .node _ n => n.isInstance nt
+    | .node _ n => (n.as? nt).isSome
     | _ => false
-  | .interval t lo hi, v => isA E σ t v && match literal E σ lo, literal E σ hi with
+  | .interval t lo hi, v => isA E σ t v && match Prim.literal E σ lo, Prim.literal E σ hi with
     | .ok a, .ok b => intervalLe a v && intervalLe v b
     | _, _ => false
   | .errorObject _, v => hasSlot σ n%"ErrorData" v
@@ -391,6 +344,75 @@ def hasUseStrict (σ : M.Store) (tree : Ref) (n : ParseNode) : Except Fault Bool
   | .text s => .ok ((prologue (bodyItems n)).any fun (a, b) => isUseStrict (M.strSub s a b))
   | _ => badTest
 
+/-- Whether a code point is matched by a production of the lexical grammar: it is when the parser accepts a text
+of that code point alone for the nonterminal. -/
+def isMatchedBy (E : Env M) (cp nt : Nat) : Except Fault Bool :=
+  match E.prog.parser.parse nt 0 false (Prim.encode [cp]) with
+  | .ok _ => .ok true
+  | .error (.syntaxError _) => .ok false
+  | .error (.unsupported what) => .error (.unsupported what)
+  | .error .limit => .error (.limit n%"parser")
+
+/-- Whether a code point is there twice. -/
+def hasRepeated : List Nat → Bool
+  | [] => false
+  | cp :: cps => cps.any (Nat.beq cp) || hasRepeated cps
+
+/-- The code points of the texts in a List: "`d`, `g`, …" -/
+def codePointsIn (σ : M.Store) : List (Value M) → Option (List Nat)
+  | [] => some []
+  | v :: vs => match Prim.codePointsVal σ v, codePointsIn σ vs with
+    | some a, some b => some (a ++ b)
+    | _, _ => none
+
+/-- What is true of the nodes around a Parse Node, the closest first. -/
+def aroundIs (σ : M.Store) (t : Ref) (n : ParseNode) (f : List ParseNode → Bool) : Except Fault Bool :=
+  match Prim.around σ t n with
+  | some ns => .ok (f ns)
+  | none => badTest
+
+/-- What is true of the nodes around a Parse Node, for the nonterminals in a List. -/
+def aroundIsAny (σ : M.Store) (t : Ref) (n : ParseNode) (r : Ref) (f : List Name → List ParseNode → Bool) :
+    Except Fault Bool :=
+  match Prim.names (M.elems σ r) with
+  | some nts => aroundIs σ t n (f nts)
+  | none => badTest
+
+/-- The value of an alias in an activation. -/
+def aliasOf (P : Program) (x : Name) : Frame M.toSorts → Value M
+  | .alg id _ L _ => match P.defs.find? id with
+    | some (.proc p) => match p.names.findIdx? (Nat.beq x) with
+      | some i => local? L i
+      | none => .absent
+    | _ => .absent
+  | .resumed .. => .absent
+
+/-- Whether the activation is of the algorithm `alg` and its parameter `x` is *true*. -/
+def saysTrue (P : Program) (alg x : Name) (f : Frame M.toSorts) : Bool :=
+  match f with
+  | .alg id .. => match Nat.beq id alg with
+    | true => match aliasOf P x f with
+      | .bool true => true
+      | _ => false
+    | false => false
+  | .resumed .. => false
+
+/-- Whether the text being parsed "is eval code that is being processed by a direct eval" (§16.1.1): the early
+error rules run in ParseText, which PerformEval called with its parameter _direct_ (§19.2.1.1). -/
+def isDirectEval (P : Program) : List (Frame M.toSorts) → Bool
+  | .alg id _ _ _ :: caller :: _ => match Nat.beq id n%"ParseText" with
+    | true => saysTrue P n%"PerformEval" n%"direct" caller
+    | false => false
+  | _ => false
+
+/-- Whether an algorithm is being evaluated. -/
+def isRunning (alg : AlgId) : List (Frame M.toSorts) → Bool
+  | [] => false
+  | .alg id _ _ _ :: fs => match Nat.beq id alg with
+    | true => true
+    | false => isRunning alg fs
+  | .resumed .. :: fs => isRunning alg fs
+
 /-- The meaning of each `Ecma.Notation.Pred`: its constructor quotes the sentence. -/
 def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fault Bool
   | .isFinite, [.num x] => match M.numView x with
@@ -416,6 +438,8 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
     | some b => .ok b
     | none => badTest
   | .isInstanceOf, [.node t n, symbol] => isInstanceOfSymbol σ t n symbol
+  -- ~empty~, where the text asks about the parent of a root
+  | .isInstanceOf, [.enum _, _] => .ok false
   | .sameNode, [a, b] => .ok (isSame a b)
   | .hasOwnProperty, [.obj o, k] => match k.key? with
     | some k => .ok (M.prop σ o k).isSome
@@ -443,29 +467,49 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hostIsBrowser, _ => .ok false
   -- "Optionally, set _F_.[[InitialName]] to _name_" (§10.2.9): every profile does.
   | .implementationDecides, _ => .ok true
-  -- Not implemented yet, each used by a transcribed clause.
-  | .isJsonText, _ => .error (.unsupported n%"isJsonText")
-  | .isInTable, _ => .error (.unsupported n%"isInTable")
-  | .isReached, _ => .error (.unsupported n%"isReached")
-  | .isIntegerIndex, _ => .error (.unsupported n%"isIntegerIndex")
-  | .isValidUtf8, _ => .error (.unsupported n%"isValidUtf8")
-  | .isForCatchClause, _ => .error (.unsupported n%"isForCatchClause")
-  | .productionMatches, _ => .error (.unsupported n%"productionMatches")
-  | .hasParameter, _ => .error (.unsupported n%"hasParameter")
-  | .isMatchedBy, _ => .error (.unsupported n%"isMatchedBy")
-  | .isReservedWord, _ => .error (.unsupported n%"isReservedWord")
-  | .hasCodePointsOtherThan, _ => .error (.unsupported n%"hasCodePointsOtherThan")
-  | .hasRepeatedCodePoint, _ => .error (.unsupported n%"hasRepeatedCodePoint")
-  | .hasDuplicateProto, _ => .error (.unsupported n%"hasDuplicateProto")
-  | .isForParseJSON, _ => .error (.unsupported n%"isForParseJSON")
-  | .isDirectEval, _ => .error (.unsupported n%"isDirectEval")
-  | .isNestedWithin, _ => .error (.unsupported n%"isNestedWithin")
-  | .isContainedWithin, _ => .error (.unsupported n%"isContainedWithin")
-  | .isBodyOf, _ => .error (.unsupported n%"isBodyOf")
-  | .duplicatesAreFunctions, _ => .error (.unsupported n%"duplicatesAreFunctions")
-  | .isDeleteError, _ => .error (.unsupported n%"isDeleteError")
-  | .hasPrivateNameConflict, _ => .error (.unsupported n%"hasPrivateNameConflict")
-  | .hasSlotsOf, _ => .error (.unsupported n%"hasSlotsOf")
+  | .isJsonText, [v] => match Prim.codePointsVal σ v with
+    | some cps => .ok (Json.isJsonText cps)
+    | none => badTest
+  | .isInTable, [.enum table, key] => match E.prog.tables.find? table with
+    | some rows => Prim.isInRows E key σ rows
+    | none => .error (.unsupported table)
+  | .isReached, _ => .ok true
+  | .isIntegerIndex, [v] => .ok (match v with
+    | .str s => (Prim.integerIndex? s).isSome
+    | _ => false)
+  -- A rule is only asked about a Parse Node that matches its production.
+  | .productionMatches, _ => .ok true
+  | .hasParameter, [.node _ (.node _ _ p _ _ _ _ _), .math (.int (.ofNat k))] =>
+    .ok (Nat.beq (Nat.mod (Nat.div p (2 ^ k)) 2) 1)
+  | .isMatchedBy, [.math (.int (.ofNat cp)), .enum nt] => isMatchedBy E cp nt
+  | .hasCodePointsOtherThan, [v, .list r] => match Prim.codePointsVal σ v, codePointsIn σ (M.elems σ r) with
+    | some cps, some allowed => .ok (cps.any fun cp => !allowed.any (Nat.beq cp))
+    | _, _ => badTest
+  | .hasRepeatedCodePoint, [v] => match Prim.codePointsVal σ v with
+    | some cps => .ok (hasRepeated cps)
+    | none => badTest
+  -- The text of JSON has no functions, so nothing else runs while it is parsed and evaluated (§25.5.1.1).
+  | .isForParseJSON, [] => .ok (isRunning n%"ParseJSON" E.callers)
+  | .isDirectEval, [] => .ok (isDirectEval E.prog E.callers)
+  | .isNestedWithin, [.node t n, .list r] => aroundIsAny σ t n r ParseNode.nestedWithin
+  | .isContainedWithin, [.node t n, .list r] =>
+    aroundIsAny σ t n r fun nts ns => ns.any (·.isInstanceOfAny nts)
+  | .isBodyOf, [.node t n, .enum nt] => aroundIs σ t n fun
+    | [] => false
+    | m :: _ => m.isInstance nt
+  | .isDeleteError, [.node _ n] => .ok n.isDeleteError
+  | .hasSlotsOf, [.obj o, .enum kind] => match E.prog.slots.find? kind with
+    | some fs => .ok (fs.all fun f => isThere (M.field σ o f))
+    | none => .error (.unsupported kind)
+  | .isValidUtf8, [.list r] => match Prim.unitsOfVals (M.elems σ r) with
+    | some octets => .ok (Prim.decodeOctets octets).isSome
+    | none => badTest
+  | .isForCatchClause, [.record env] => .ok (E.callers.any fun f => match aliasOf E.prog n%"catchEnv" f with
+    | .record r => Nat.beq r env
+    | _ => false)
+  -- Lowering turns these into code.
+  | .isReservedWord, _ | .hasDuplicateProto, _ | .duplicatesAreFunctions, _ | .hasPrivateNameConflict, _ =>
+    .error (.stuck n%"not a condition")
   | _, _ => badTest
 
 /-- "`a` < `b`" and the like, "as determined by the type of the operands" (§5.2.5). On Numbers they are
@@ -517,6 +561,20 @@ def matchesAlt (n : ParseNode) : List AltPattern → Bool
       | true => true
       | false => matchesAlt n as
     | false => matchesAlt n as
+
+/-- Whether a Parse Node, or the one it stands for, matches one of the alternatives: "the derived
+|UnaryExpression| is PrimaryExpression : IdentifierReference" (§13.5.1.1). There, an |OptionalExpression| is
+spoken of as its |OptionalChain|, the last symbol of each of its alternatives. -/
+def derives (alts : List AltPattern) (n : ParseNode) : Bool :=
+  (n.through fun m => match matchesAlt m alts with
+    | true => some ()
+    | false => match m.isInstance n%"OptionalExpression" with
+      | true => match m.kids.getLast? with
+        | some k => match matchesAlt k alts with
+          | true => some ()
+          | false => none
+        | none => none
+      | false => none).isSome
 
 /-! ## Expressions
 
@@ -621,11 +679,18 @@ def kidArgs (tree : Ref) (kids : List ParseNode) : List Nat → List (Value M)
     | .absent => .absent
     | k => .node tree k) :: kidArgs tree kids is
 
+/-- Whether the text that ParseText is about to parse is that of "a direct eval that is contained in strict mode
+code", which makes it strict mode code (§11.2.2): PerformEval's parameter _strictCaller_ says so. -/
+def isStrictEval (P : Program) : List (Frame M.toSorts) → Bool
+  | caller :: _ => saysTrue P n%"PerformEval" n%"strictCaller" caller
+  | [] => false
+
 /-- The Parse Node of a source text (§11.1.6), or ~syntax-error~. The text becomes a Record of its own, whose
 address tells the nodes of one parse from those of another: "Parse Nodes are … unique to a parse"
 (§5.1.4). -/
 def parseText (E : Env M) (text : M.Str) (goal : Name) (σ : M.Store) : Res M (Value M) :=
-  match E.prog.parser.parse goal 0 false (M.strUnits text) with
+  match E.prog.parser.parse (Prim.goalOf goal).1 (Prim.goalOf goal).2 (isStrictEval E.prog E.callers)
+      (M.strUnits text) with
   | .ok root => match M.alloc σ n%"Source Text" [(n%"Text", .text text)] with
     | (tree, σ) => .ok (.node tree root) (M.setField σ tree n%"Root" (.node tree root))
   | .error (.syntaxError _) => .ok (.enum n%"syntax-error") σ
@@ -637,7 +702,10 @@ def parseValues (E : Env M) : Res M (List (Value M)) → Res M (Value M)
   | .ok [.text s, .enum goal] σ => parseText E s goal σ
   | .ok [.str s, .enum goal] σ => parseText E s goal σ
   | .ok [v, .enum goal] σ => match Prim.codePointsVal σ v with
-    | some cps => parseText E (M.strOfUnits (encode cps)) goal σ
+    -- The parser takes UTF-16, in which two code points that are surrogates can look like one.
+    | some cps => match Prim.codePointsOf (Prim.encode cps) == cps with
+      | true => parseText E (M.strOfUnits (Prim.encode cps)) goal σ
+      | false => .fail (.unsupported n%"surrogate code points") σ
     | none => .fail (.stuck n%"source text") σ
   | .ok _ σ => .fail (.stuck n%"source text") σ
   | .fail why σ => .fail why σ
@@ -677,7 +745,7 @@ mutual
 /-- The value of an expression, and the store after it. -/
 def eval (E : Env M) (L : Locals M) : Exp → M.Store → Res M (Value M)
   | .var i, σ => readLocal (local? L i) σ
-  | .lit l, σ => readLiteral (literal E σ l) σ
+  | .lit l, σ => readLiteral (Prim.literal E σ l) σ
   | .list items, σ => makeList (evalAll E L items σ)
   | .record schema fields values, σ => makeRecord schema fields (evalAll E L values σ)
   | .field e f, σ => getField f (eval E L e σ)
@@ -747,10 +815,25 @@ def onePresent (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
   | [v] => .ok (isPresent v)
   | _ => badTest
 
-/-- "`xs` contains `x`" -/
+/-- Whether `xs` starts with `ys`. -/
+def startsWith : (xs ys : List Nat) → Bool
+  | _, [] => true
+  | [], _ :: _ => false
+  | x :: xs, y :: ys => Nat.beq x y && startsWith xs ys
+
+/-- Whether `ys` stands somewhere in `xs`. -/
+def hasPart (ys : List Nat) : (xs : List Nat) → Bool
+  | [] => ys.isEmpty
+  | x :: xs => startsWith (x :: xs) ys || hasPart ys xs
+
+/-- "`xs` contains `x`": an element of a List, a code point of a source text ("_flags_ contains `u`"), or a part of a
+String ("_F_ contains *"u"*"), which can be a code unit. -/
 def listHas (vs : List (Value M)) (σ : M.Store) : Except Fault Bool :=
   match vs with
   | [.list r, v] => .ok (isAmong v (M.elems σ r))
+  | [.text s, .text t] => .ok (hasPart (Prim.codePointsOf (M.strUnits t)) (Prim.codePointsOf (M.strUnits s)))
+  | [.str s, .str t] => .ok (hasPart (M.strUnits t) (M.strUnits s))
+  | [.str s, .math (.int (.ofNat u))] => .ok ((M.strUnits s).any (Nat.beq u))
   | _ => badTest
 
 /-- "`v` has a [[f]] field" -/
@@ -769,7 +852,7 @@ def hasSlotOf (f : Name) (v : Value M) (σ : M.Store) : Except Fault Bool :=
 /-- "`v` is" an instance of one of the alternatives. -/
 def isOneOfAlts (alts : List AltPattern) (v : Value M) (_ : M.Store) : Except Fault Bool :=
   match v with
-  | .node _ n => .ok (matchesAlt n alts)
+  | .node _ n => .ok (derives alts n)
   | _ => .ok false
 
 /-- The opposite. -/

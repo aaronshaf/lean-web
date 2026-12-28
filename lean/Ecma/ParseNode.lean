@@ -72,6 +72,11 @@ def kids : ParseNode → List ParseNode
   | node _ _ _ _ _ _ ks _ => ks
   | _ => []
 
+/-- The nodes a node covers. -/
+def covers : ParseNode → List ParseNode
+  | node _ _ _ _ _ _ _ cs => cs
+  | _ => []
+
 /-- Whether the source text a node matches is strict mode code (§11.2.2). -/
 def strict : ParseNode → Bool
   | node _ _ _ s .. => s
@@ -125,29 +130,119 @@ def itemsList (nt : Name) : List ParseNode → (rest : List ParseNode) → List 
   | k :: ks, rest => items nt k (itemsList nt ks rest)
 end
 
+/-! ## What the text calls a node
+
+The text speaks of a node and of the one it was only passed on from as the same: "If |LeftHandSideExpression|
+is an |ObjectLiteral|" is about a node with a dozen nodes between it and the |ObjectLiteral|, each the instance
+of a production with one symbol on its right-hand side. A node that is one of two symbols, or between
+parentheses, is something else. -/
+
 mutual
-/-- The closest instance of `nt` around the node number `target`, where `best` is the closest one around
-the tree itself; `none` when the node is not in the tree. -/
-def enclosing? (nt : Name) (target : Nat) : (best : Option ParseNode) → ParseNode →
-    Option (Option ParseNode)
-  | best, node i a p s x y ks cs =>
-    match Nat.beq i target with
-    | true => some best
-    | false =>
-      let best := match Nat.beq (lhs 8 a) nt with
-        | true => some (node i a p s x y ks cs)
-        | false => best
-      match enclosingList? nt target best ks with
-      | some r => some r
-      | none => enclosingList? nt target best cs
-  | _, _ => none
-/-- `enclosing?` for a list of trees. -/
-def enclosingList? (nt : Name) (target : Nat) : (best : Option ParseNode) → List ParseNode →
-    Option (Option ParseNode)
-  | _, [] => none
-  | best, k :: ks => match enclosing? nt target best k with
+/-- The first answer of `f` for a node, its child if it has a single one, the single child of that, and so
+on. -/
+def through {α : Type} (f : ParseNode → Option α) : ParseNode → Option α
+  | node i a p s x y ks cs => match f (node i a p s x y ks cs) with
     | some r => some r
-    | none => enclosingList? nt target best ks
+    | none => throughOnly f ks
+  | _ => none
+/-- `through` for the only element of a list. -/
+def throughOnly {α : Type} (f : ParseNode → Option α) : List ParseNode → Option α
+  | [] => none
+  | k :: ks => match ks with
+    | [] => through f k
+    | _ :: _ => none
+end
+
+/-- The node itself, or the one it stands for, that is an instance of `nt`. -/
+def as? (nt : Name) (n : ParseNode) : Option ParseNode :=
+  n.through fun m => match m.isInstance nt with
+    | true => some m
+    | false => none
+
+/-- "the |`nt`| of" a node: its first child that is an instance of `nt`, or that of the node it stands
+for. -/
+def child? (nt : Name) (n : ParseNode) : Option ParseNode :=
+  n.through fun m => m.kids.find? (·.isInstance nt)
+
+/-- "the |`nt`| that is covered by" a node, or by the node it stands for. -/
+def covered? (nt : Name) (n : ParseNode) : Option ParseNode :=
+  n.through fun m => m.covers.find? (·.isInstance nt)
+
+/-! ## What is around a node -/
+
+mutual
+/-- The nodes around node number `target`, which matches the text from `lo` to `hi`: the closest first, in
+front of `above`. `none` when it is not in the tree. Only a node with that text in it can have it below. -/
+def around? (target lo hi : Nat) : (above : List ParseNode) → ParseNode → Option (List ParseNode)
+  | above, node i a p s x y ks cs => match Nat.beq i target with
+    | true => some above
+    | false => match Nat.ble x lo && Nat.ble hi y with
+      | false => none
+      | true => match aroundIn? target lo hi (node i a p s x y ks cs :: above) ks with
+        | some r => some r
+        | none => aroundIn? target lo hi (node i a p s x y ks cs :: above) cs
+  | _, _ => none
+/-- `around?` for a list of trees. -/
+def aroundIn? (target lo hi : Nat) : (above : List ParseNode) → List ParseNode → Option (List ParseNode)
+  | _, [] => none
+  | above, k :: ks => match around? target lo hi above k with
+    | some r => some r
+    | none => aroundIn? target lo hi above ks
+end
+
+/-- The nodes of the tree `root` that `n` is in, the closest first. -/
+def enclosing? (root n : ParseNode) : Option (List ParseNode) := around? n.id n.start n.stop [] root
+
+/-- Whether a node is an instance of one of the nonterminals. -/
+def isInstanceOfAny (nts : List Name) (n : ParseNode) : Bool := nts.any fun nt => n.isInstance nt
+
+/-- "nested, directly or indirectly (but not crossing function or `static` initialization block boundaries),
+within" one of the nonterminals (§14.8.1, §14.9.1), from the nodes around a statement. A statement that is in a
+function is in its |FunctionBody|. -/
+def nestedWithin (nts : List Name) : (around : List ParseNode) → Bool
+  | [] => false
+  | n :: ns => match n.isInstanceOfAny nts with
+    | true => true
+    | false => match n.isInstanceOfAny [n%"FunctionBody", n%"ClassStaticBlockBody"] with
+      | true => false
+      | false => nestedWithin nts ns
+
+/-! ## The operand of `delete` (§13.5.1.1) -/
+
+/-- Whether the last symbol is a |PrivateIdentifier|. -/
+def endsPrivate : List ParseNode → Bool
+  | [] => false
+  | k :: ks => match ks with
+    | [] => k.isInstance n%"PrivateIdentifier"
+    | _ :: _ => endsPrivate ks
+
+mutual
+/-- "a phrase that, if used in place of" the operand of `delete`, "would produce a Syntax Error": in strict mode
+code an |IdentifierReference| or a member with a private name, and one of those between parentheses. "This rule
+is recursively applied." An |OptionalExpression| is spoken of as its |OptionalChain|. -/
+def isDeleteError : ParseNode → Bool
+  | node _ a _ s _ _ ks cs => match cs with
+    | c :: _ => isDeleteError c
+    | [] => match lhs 8 a with
+      | n%"IdentifierReference" => s
+      | n%"ParenthesizedExpression" => isDeleteErrorAt 1 ks
+      | n%"OptionalExpression" => isDeleteErrorAt 1 ks
+      | n%"MemberExpression" => (s && endsPrivate ks) || isDeleteErrorOnly ks
+      | n%"CallExpression" => (s && endsPrivate ks) || isDeleteErrorOnly ks
+      | n%"OptionalChain" => s && endsPrivate ks
+      | _ => isDeleteErrorOnly ks
+  | _ => false
+/-- `isDeleteError` for the only element of a list. -/
+def isDeleteErrorOnly : List ParseNode → Bool
+  | [] => false
+  | k :: ks => match ks with
+    | [] => isDeleteError k
+    | _ :: _ => false
+/-- `isDeleteError` for the element at a position. -/
+def isDeleteErrorAt : Nat → List ParseNode → Bool
+  | _, [] => false
+  | 0, k :: _ => isDeleteError k
+  | i + 1, _ :: ks => isDeleteErrorAt i ks
 end
 
 mutual
