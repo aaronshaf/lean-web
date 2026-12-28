@@ -121,19 +121,16 @@ def clampTo (x low high : Int32) : Int32 :=
 def truncate (x : Float32) : Int32 :=
   x.toInt32
 
-
-
 /-- What `sk_float_saturate2int` allows. -/
 def saturate (n : Int) : Int32 :=
   (max (-2147483520) (min 2147483520 n)).toInt32
 
-/-- `sk_float_floor2int`. -/
+/-- `sk_float_floor2int`. A number that is not finite is the largest or the smallest one. -/
 def floor2int (x : Float32) : Int32 :=
-  saturate (floor x)
+  if x.isFinite then saturate (floor x) else if x < 0 then -2147483520 else 2147483520
 
 /-- `sk_float_ceil2int`. -/
 def ceil2int (x : Float32) : Int32 :=
-  saturate (-floor (-x))
-
+  if x.isFinite then saturate (-floor (-x)) else if x < 0 then -2147483520 else 2147483520
 
 end Raster.Skia

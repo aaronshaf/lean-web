@@ -8,7 +8,13 @@ These parts of the repository are ported from [Skia](https://skia.googlesource.c
 - `lean/Raster/Skia/Geometry.lean`, from `src/core/SkGeometry.cpp`;
 - `lean/Raster/Skia/Cubics.lean`, from `src/core/SkCubics.cpp`, `src/core/SkQuads.cpp`, `src/core/SkBezierCurves.cpp`,
   `src/core/SkGeometry.cpp`, `src/core/SkFloatingPoint.cpp` and `src/core/SkEdgeClipper.cpp`;
-- `lean/Raster/Skia/Path.lean`, from `src/core/SkPathBuilder.cpp`, `src/core/SkPathPriv.h` and `src/core/SkPathPriv.cpp`;
+- `lean/Raster/Skia/Path.lean`, from `src/core/SkPathPriv.h` and `src/core/SkPathPriv.cpp`;
+- `lean/Raster/Skia/Matrix.lean`, from `src/core/SkMatrix.cpp`, `include/core/SkMatrix.h`, `src/core/SkPathData.cpp` and
+  `src/core/SkPathPriv.cpp`;
+- `lean/Raster/Skia/PathBuilder.lean`, from `src/core/SkPathBuilder.cpp`, `src/core/SkPathRawShapes.cpp`,
+  `src/core/SkPathMakers.h`, `src/core/SkGeometry.cpp`, `src/core/SkPoint.cpp` and `include/core/SkScalar.h`;
+- `lean/Raster/Skia/RoundRect.lean`, from `src/core/SkRRect.cpp`, `src/core/SkScaleToSides.h`, `src/core/SkPathRawShapes.cpp` and
+  `src/core/SkPathMakers.h`;
 - `lean/Raster/Skia/Clip.lean`, from `src/core/SkLineClipper.cpp` and `src/core/SkEdgeClipper.cpp`;
 - `lean/Raster/Skia/Edge.lean`, from `src/core/SkAnalyticEdge.h` and `src/core/SkAnalyticEdge.cpp`;
 - `lean/Raster/Skia/Builder.lean`, from `src/core/SkEdgeBuilder.cpp`, `src/core/SkTSort.h` and `src/core/SkScan_AAAPath.cpp`;
@@ -18,7 +24,7 @@ These parts of the repository are ported from [Skia](https://skia.googlesource.c
   `src/core/SkScan_Path.cpp`;
 - `lean/Raster/Skia/Scan.lean`, from `src/core/SkScan_AntiPath.cpp`, `src/core/SkScan_AAAPath.cpp`, `src/core/SkDraw.cpp` and
   `src/core/SkPathPriv.h`;
-- `lean/Raster/Skia/Draw.lean`, from `src/core/SkBitmapDevice.cpp`;
+- `lean/Raster/Skia/Draw.lean`, from `src/core/SkBitmapDevice.cpp`, `src/core/SkCanvas.cpp` and `src/core/SkM44.cpp`;
 - `lean/Raster/Skia/Device.lean`, from `src/core/SkBlitter_ARGB32.cpp`, `src/core/SkBlitter_A8.cpp` and
   `src/core/SkScalerContext.cpp`.
 

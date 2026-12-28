@@ -53,7 +53,8 @@ def Device.coverage (device : Device) (area : IRect) (blits : Array Blit) : Byte
 The outline is in pixels, y down. -/
 def Path.glyph (p : Path) (bounds : IRect) (samples : Nat := 1) : Except Gap ByteArray :=
   let area : IRect := ⟨0, 0, bounds.width * samples, bounds.height⟩
-  let placed := p.place (.ofNat samples) (-(.ofInt bounds.left) * .ofNat samples) (-(.ofInt bounds.top))
+  let placed := p.transform
+    { sx := .ofNat samples, tx := -(.ofInt bounds.left) * .ofNat samples, ty := -(.ofInt bounds.top) }
   (placed.fill area).map (Device.a8.coverage area)
 
 end Raster.Skia

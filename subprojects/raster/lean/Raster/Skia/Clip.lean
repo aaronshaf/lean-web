@@ -11,8 +11,6 @@ what is inside to the right of it; so does what is to the right, unless nothing 
 
 namespace Raster.Skia
 
-
-
 /-- A number moved between two others, whichever of them is the lower one (`pin_unsorted`). -/
 def pinBetween (x a b : Float32) : Float32 :=
   let (a, b) := if b < a then (b, a) else (a, b)

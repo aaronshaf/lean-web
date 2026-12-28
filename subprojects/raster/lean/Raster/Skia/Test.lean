@@ -1,4 +1,5 @@
 import Raster.Skia.Device
+import Raster.Skia.RoundRect
 
 /-!
 # Skia's scan converter, by hand
@@ -10,23 +11,27 @@ path. `cargo xtask differential raster/chromium` compares any others.
 namespace Raster.Skia.Test
 
 /-- What is drawn in each row of an area, each pixel by its coverage. -/
-def drawn (width height : Nat) (rule : FillRule) (steps : List Verb) (isAntialiased : Bool) (pixel : UInt8 → List Char) :
-    List String :=
-  match (Path.ofSteps steps rule).draw width height isAntialiased with
+def drawn (width height : Nat) (blits : Except Gap (Array Blit)) (pixel : UInt8 → List Char) : List String :=
+  match blits with
   | .error _ => []
   | .ok blits =>
     let alphas := Device.argb32.coverage ⟨0, 0, width, height⟩ blits
     (List.range height).map fun j =>
       String.ofList ((alphas.extract (j * width) ((j + 1) * width)).toList.flatMap pixel)
 
-/-- With antialiasing: two hexadecimal digits for each pixel. -/
-def rows (width height : Nat) (rule : FillRule) (steps : List Verb) : List String :=
+/-- The coverage of each pixel in two hexadecimal digits. -/
+def digits (width height : Nat) (blits : Except Gap (Array Blit)) : List String :=
   let digit (n : Nat) : Char := if n < 10 then Char.ofNat (48 + n) else Char.ofNat (87 + n)
-  drawn width height rule steps true fun a => [digit (a.toNat / 16), digit (a.toNat % 16)]
+  drawn width height blits fun a => [digit (a.toNat / 16), digit (a.toNat % 16)]
+
+/-- With antialiasing. -/
+def rows (width height : Nat) (rule : FillRule) (steps : List Verb) : List String :=
+  digits width height ((Path.ofSteps steps rule).draw width height)
 
 /-- Without antialiasing: whether each pixel is inside. -/
 def picture (width height : Nat) (rule : FillRule) (steps : List Verb) : List String :=
-  drawn width height rule steps false fun a => if a == 0 then ['.'] else if a == 255 then ['#'] else ['?']
+  drawn width height ((Path.ofSteps steps rule).draw width height false) fun a =>
+    if a == 0 then ['.'] else if a == 255 then ['#'] else ['?']
 
 /-- A closed path through some points. -/
 def polygon : List (Float32 × Float32) → List Verb
@@ -142,6 +147,83 @@ def aliased_shapes : Bool :=
 
 #guard aliased_shapes
 
+/-- √½, the weight of a quarter of a circle. -/
+def quarter : Float32 := 0.707106781
+
+/-- spec 065 FR1: whole shapes in both directions and from other points than the first: the steps that `SkPathRawShapes.cpp` puts
+together. Radii that are too large make an oval, and a shape that is alone is known to be convex. -/
+def whole_shapes : Bool :=
+  let r : FRect := ⟨1, 2, 9, 6⟩
+  let b : PathBuilder := {}
+  let isMadeOf (b : PathBuilder) (steps : List Verb) : Bool := b.verbs.toList == steps && b.convexity == some true
+  let s := RoundRect.of ⟨0, 0, 10, 8⟩ ⟨1, 2⟩ ⟨2, 1⟩ ⟨3, 2⟩ ⟨1, 1⟩
+  isMadeOf (b.addRect r) [.move ⟨1, 2⟩, .line ⟨9, 2⟩, .line ⟨9, 6⟩, .line ⟨1, 6⟩, .close] &&
+  isMadeOf (b.addRect r false 2) [.move ⟨9, 6⟩, .line ⟨9, 2⟩, .line ⟨1, 2⟩, .line ⟨1, 6⟩, .close] &&
+  isMadeOf (b.addOval r) [.move ⟨9, 4⟩, .conic ⟨9, 6⟩ ⟨5, 6⟩ quarter, .conic ⟨1, 6⟩ ⟨1, 4⟩ quarter, .conic ⟨1, 2⟩ ⟨5, 2⟩ quarter,
+    .conic ⟨9, 2⟩ ⟨9, 4⟩ quarter, .close] &&
+  isMadeOf (b.addOval r false 0) [.move ⟨5, 2⟩, .conic ⟨1, 2⟩ ⟨1, 4⟩ quarter, .conic ⟨1, 6⟩ ⟨5, 6⟩ quarter,
+    .conic ⟨9, 6⟩ ⟨9, 4⟩ quarter, .conic ⟨9, 2⟩ ⟨5, 2⟩ quarter, .close] &&
+  isMadeOf (b.addRoundRect s) [.move ⟨1, 0⟩, .line ⟨8, 0⟩, .conic ⟨10, 0⟩ ⟨10, 1⟩ quarter, .line ⟨10, 6⟩, .conic ⟨10, 8⟩ ⟨7, 8⟩ quarter,
+    .line ⟨1, 8⟩, .conic ⟨0, 8⟩ ⟨0, 7⟩ quarter, .line ⟨0, 2⟩, .conic ⟨0, 0⟩ ⟨1, 0⟩ quarter, .close] &&
+  isMadeOf (b.addRoundRect s false) [.move ⟨1, 0⟩, .conic ⟨0, 0⟩ ⟨0, 2⟩ quarter, .line ⟨0, 7⟩, .conic ⟨0, 8⟩ ⟨1, 8⟩ quarter, .line ⟨7, 8⟩,
+    .conic ⟨10, 8⟩ ⟨10, 6⟩ quarter, .line ⟨10, 1⟩, .conic ⟨10, 0⟩ ⟨8, 0⟩ quarter, .close] &&
+  (b.addRoundRect (.of r ⟨8, 4⟩ ⟨8, 4⟩ ⟨8, 4⟩ ⟨8, 4⟩)).verbs == (b.addOval r true 0).verbs &&
+  (b.addRoundRect (.of r ⟨8, 0⟩ ⟨0, 4⟩ ⟨-1, 4⟩ ⟨0, 0⟩)).verbs == (b.addRect r).verbs &&
+  ((b.lineTo ⟨1, 1⟩).addRect r).convexity == none && ((b.addRect r).lineTo ⟨3, 3⟩).convexity == none
+
+#guard whole_shapes
+
+/-- spec 065 FR1: arcs by quarters, whose points are exact, in both directions; and what a conic becomes by its weight. -/
+def arcs_and_conics : Bool :=
+  let arc (start sweep : Float32) : List Verb := (({} : PathBuilder).arcTo ⟨0, 0, 8, 4⟩ start sweep true).verbs.toList
+  let conic (w : Float32) : List Verb := (({} : PathBuilder).conicTo ⟨1, 2⟩ ⟨3, 4⟩ w).verbs.toList.tail
+  arc 0 90 == [.move ⟨8, 2⟩, .conic ⟨8, 4⟩ ⟨4, 4⟩ quarter] && arc 0 (-90) == [.move ⟨8, 2⟩, .conic ⟨8, 0⟩ ⟨4, 0⟩ quarter] &&
+  arc 90 180 == [.move ⟨4, 4⟩, .conic ⟨0, 4⟩ ⟨0, 2⟩ quarter, .conic ⟨0, 0⟩ ⟨4, 0⟩ quarter] && arc 360 0 == [.move ⟨8, 2⟩] &&
+  (Path.ofArc ⟨0, 0, 8, 4⟩ 7 (-400)).map (·.verbs) == some (({} : PathBuilder).addOval ⟨0, 0, 8, 4⟩).verbs.toList &&
+  (Path.ofArc ⟨0, 0, 8, 0⟩ 0 90).isNone && (Path.ofArc ⟨0, 0, 8, 4⟩ 7 0).isNone &&
+  conic 0 == [.line ⟨3, 4⟩] && conic (-1) == [.line ⟨3, 4⟩] && conic 1 == [.quad ⟨1, 2⟩ ⟨3, 4⟩] &&
+  conic 0.5 == [.conic ⟨1, 2⟩ ⟨3, 4⟩ 0.5] && conic (1 / 0) == [.line ⟨1, 2⟩, .line ⟨3, 4⟩]
+
+#guard arcs_and_conics
+
+/-- spec 065 FR1: matrices: which of two comes first, what they do to a point and a rectangle, and that a path whose sides are
+straight up and down is still known to be convex after one that keeps them so. -/
+def matrices : Bool :=
+  let (scale, turn) := (Matrix.scale 2 3, Matrix.turn 1 0)
+  let path := (({} : PathBuilder).addRect ⟨1, 2, 9, 6⟩).path
+  (scale.concat turn).map ⟨5, 7⟩ == ⟨-14, 15⟩ && (turn.concat scale).map ⟨5, 7⟩ == ⟨-21, 10⟩ &&
+  ((scale.thenShift 1 2).concat (.shift 10 20)).map ⟨5, 7⟩ == ⟨31, 83⟩ && turn.keepsRectangles && scale.keepsRectangles &&
+  !(Matrix.turn 0.6 0.8).keepsRectangles && !(Matrix.scale 0 1).keepsRectangles &&
+  (Matrix.scale (-1) 2).mapRect ⟨1, 2, 9, 6⟩ == ⟨-9, 4, -1, 12⟩ && turn.mapRect ⟨1, 2, 9, 6⟩ == ⟨-6, 1, -2, 9⟩ &&
+  (path.transform (.scale 2 2)).convexity == some true && (path.transform (.turn 0.6 0.8)).convexity == none
+
+#guard matrices
+
+/-- spec 065 FR2: a rounded rectangle after a quarter turn, which rounding leaves with a corner that turns the wrong way. Skia no
+longer takes it as convex when it draws it. The pixels are those of a box with these corners in Chromium, turned by a matrix. -/
+def turned_shapes : Bool :=
+  let corner (x y : UInt32) : FPoint := ⟨.ofBits x, .ofBits y⟩
+  let shape := RoundRect.of ⟨2, 2, 11, 12⟩ (corner 0x3FC13456 0x4047E993) (corner 0x3F1C6622 0x3FC967B9)
+    (corner 0x40768CB3 0x3FFA79AB) (corner 0x40A4B9A7 0x40890C5E)
+  let path := (({} : PathBuilder).addRoundRect shape).path.transform { sx := 0, kx := -1, tx := 14, ky := 1, sy := 0 }
+  let pixels (path : Path) : List String := digits 14 14 (path.fill ⟨0, 0, 14, 14⟩)
+  !path.isConvex && pixels path != pixels { path with convexity := some true } &&
+  pixels path ==
+    ["0000000000000000000000000000", "0000000000000000000000000000", "0000000061c4fdffffdea8560000", "000000a6fffffffffffffff70000",
+      "00004affffffffffffffffff0000", "0000b9ffffffffffffffffff0000", "0000e5ffffffffffffffffff0000", "0000faffffffffffffffffff0000",
+      "0000ecffffffffffffffffff0000", "0000bdffffffffffffffffff0000", "00003ddeffffffffffffffe50000", "0000000000000000000000000000",
+      "0000000000000000000000000000", "0000000000000000000000000000"]
+
+#guard turned_shapes
+
+/-- spec 065 FR2: what cannot be seen on a bitmap is not drawn, and neither is what has no width. One pixel more is looked at. -/
+def rejected_shapes : Bool :=
+  quickReject {} ⟨11, 0, 20, 5⟩ 10 10 && !quickReject {} ⟨10.5, 0, 20, 5⟩ 10 10 && quickReject {} ⟨5, 0, 5, 5⟩ 10 10 &&
+  quickReject (.shift 0 (-20)) ⟨2, 0, 5, 19⟩ 10 10 && !quickReject (.shift 0 (-20)) ⟨2, 0, 5, 19.5⟩ 10 10 &&
+  quickReject (.scale 1e38 1) ⟨0, 0, 9, 5⟩ 10 10 && !quickReject (.turn 1 0) ⟨2, -5, 5, 0⟩ 10 10
+
+#guard rejected_shapes
+
 /-- spec 065 FR2: a bitmap beyond 8191 pixels is drawn in tiles, as many as the shape needs, and a tile counts from its corner. -/
 theorem large_bitmaps_are_tiled :
     tiles ⟨0, 0, 8191, 8191⟩ ⟨-5, 3, 9000, 4⟩ = [(⟨0, 0, 8191, 8191⟩, 0, 0)] ∧
@@ -167,6 +249,14 @@ def conversions : Bool :=
     (fun bits => (narrow (.ofBits bits)).toBits == (Float.ofBits bits).toFloat32.toBits)
 
 #guard conversions
+
+/-- spec 065 FR13: rounding a number to 32 bits ends at the largest ones that binary32 has, and NaN counts as large. -/
+def roundings : Bool :=
+  let ends : List Float32 := [1.5, -1.5, 3e9, -3e9, 1 / 0, -1 / 0, 0 / 0]
+  ends.map floor2int == [1, -2, 2147483520, -2147483520, 2147483520, -2147483520, 2147483520] &&
+    ends.map ceil2int == [2, -1, 2147483520, -2147483520, 2147483520, -2147483520, 2147483520]
+
+#guard roundings
 
 /-- spec 065 FR2: some of the table of `quick_inverse`. -/
 theorem inverses :

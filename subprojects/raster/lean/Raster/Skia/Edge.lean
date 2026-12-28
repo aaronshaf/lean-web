@@ -12,8 +12,6 @@ one. So a curve's edge holds the state of its differences.
 
 namespace Raster.Skia
 
-
-
 /-- What a quadratic edge has left to make (`SkAnalyticQuadraticEdge`). -/
 structure QuadState where
   /-- How many of its sides are to come. -/

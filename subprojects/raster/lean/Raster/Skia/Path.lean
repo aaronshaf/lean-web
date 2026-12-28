@@ -21,6 +21,15 @@ inductive Verb where
   | close
 deriving Inhabited, Repr, BEq
 
+/-- The step with its points moved. -/
+def Verb.map (f : FPoint → FPoint) : Verb → Verb
+  | move p => .move (f p)
+  | line p => .line (f p)
+  | quad p₁ p₂ => .quad (f p₁) (f p₂)
+  | conic p₁ p₂ w => .conic (f p₁) (f p₂) w
+  | cubic p₁ p₂ p₃ => .cubic (f p₁) (f p₂) (f p₃)
+  | close => .close
+
 /-- The points of a step. -/
 def Verb.points : Verb → List FPoint
   | move p | line p => [p]
@@ -28,11 +37,13 @@ def Verb.points : Verb → List FPoint
   | cubic p₁ p₂ p₃ => [p₁, p₂, p₃]
   | close => []
 
-/-- A path. It begins with a `move`, there is one after each `close`, and there are no two of them in a row, as
-`SkPathBuilder` sees to (`Path.add`). -/
+/-- A path. It begins with a `move`, there is one after each `close`, and there are no two of them in a row: `PathBuilder` sees
+to that. -/
 structure Path where
   verbs : List Verb
   rule : FillRule := .nonzero
+  /-- Whether it is convex, where that is known from how it was made. -/
+  convexity : Option Bool := none
 deriving Inhabited, Repr
 
 /-- A segment of a path, with the point that it starts at. -/
@@ -53,10 +64,12 @@ deriving Inhabited, Repr, BEq
 
 /-- The part of a rectangle that is inside of another one, if there is one (`SkRect::intersect`). -/
 def FRect.inter (r s : FRect) : Option FRect :=
-  let larger (a b : Float32) : Float32 := if a < b then b else a
-  let smaller (a b : Float32) : Float32 := if b < a then b else a
-  let t : FRect := ⟨larger r.left s.left, larger r.top s.top, smaller r.right s.right, smaller r.bottom s.bottom⟩
+  let t : FRect := ⟨greatest r.left s.left, greatest r.top s.top, least r.right s.right, least r.bottom s.bottom⟩
   if t.left < t.right && t.top < t.bottom then some t else none
+
+/-- The corners of a rectangle, clockwise from the left upper one. -/
+def FRect.corners (r : FRect) : List FPoint :=
+  [⟨r.left, r.top⟩, ⟨r.right, r.top⟩, ⟨r.right, r.bottom⟩, ⟨r.left, r.bottom⟩]
 
 /-- The rectangle between two corners. -/
 def FRect.of (p q : FPoint) : FRect :=
@@ -66,46 +79,7 @@ def FRect.of (p q : FPoint) : FRect :=
 
 namespace Path
 
-/-! ## Making paths -/
-
-/-- What `SkPathBuilder` does with a step: a `move` takes the place of the one before it, and anything else that has no `move`
-before it goes on from where the last part of the path began. A conic whose weight makes it something simpler becomes that. -/
-def step (verbs : Array Verb) (v : Verb) : Array Verb :=
-  let steps : Array Verb := match v with
-    | .conic p₁ p₂ w =>
-      if w ≤ 0 then #[.line p₂] else if w == 1 then #[.quad p₁ p₂] else if w.isFinite then #[v] else #[.line p₁, .line p₂]
-    | v => #[v]
-  match v, verbs.back? with
-  | .move _, some (.move _) => verbs.pop.push v
-  | .move _, _ => verbs.push v
-  | .close, none | .close, some .close => verbs
-  | _, none => verbs.push (.move ⟨0, 0⟩) ++ steps
-  | _, some .close =>
-    let start := verbs.foldl (init := ⟨0, 0⟩) fun start v => match v with
-      | .move p => p
-      | _ => start
-    verbs.push (.move start) ++ steps
-  | _, _ => verbs ++ steps
-
-/-- The path that some calls of `SkPathBuilder` make. -/
-def ofSteps (steps : List Verb) (rule : FillRule := .nonzero) : Path :=
-  ⟨(steps.foldl step #[]).toList, rule⟩
-
-/-- The path with every point (x, y) at (x · scale + dx, y + dy). -/
-def place (p : Path) (scale dx dy : Float32) : Path :=
-  let move (q : FPoint) : FPoint := ⟨q.x * scale + dx, q.y + dy⟩
-  { p with
-    verbs := p.verbs.map fun
-      | .move q => .move (move q)
-      | .line q => .line (move q)
-      | .quad q r => .quad (move q) (move r)
-      | .conic q r w => .conic (move q) (move r) w
-      | .cubic q r s => .cubic (move q) (move r) (move s)
-      | .close => .close }
-
 /-! ## The segments of a path -/
-
-
 
 /-- `SkPathEdgeIter`: the segments of some steps, with a line that closes each part of the path. `start` is where the part
 began, `here` where the last segment ended, and `isOpen` says that there is one that is not closed yet. -/
@@ -208,7 +182,7 @@ def Turns.close (t : Turns) : Option Turns :=
 
 /-- `SkPathPriv::ComputeConvexity`: whether the path has one part, which turns only one way. This is what Skia asks, not
 geometry: a path can be convex and not be called so. -/
-def isConvex (p : Path) : Bool :=
+def turnsOneWay (p : Path) : Bool :=
   let verbs := (p.verbs.reverse.dropWhile fun | .move _ => true | _ => false).reverse
   if turnsTooOften (verbs.flatMap Verb.points) then false
   else
@@ -225,6 +199,14 @@ where
     | v :: vs => match v.points.foldlM Turns.add t with
       | some t => inside t vs
       | none => false
+
+/-- Whether Skia takes the path as convex. -/
+def isConvex (p : Path) : Bool := p.convexity.getD p.turnsOneWay
+
+/-- `SkPathPriv::IsAxisAligned`: whether every point is beside the one before it, or above or below it. -/
+def isAxisAligned (p : Path) : Bool :=
+  let points := p.points
+  (points.zip points.tail).all fun (a, b) => !(a.x != b.x && a.y != b.y)
 
 /-! ## Rectangles -/
 
@@ -280,8 +262,6 @@ def Corners.step (c : Corners) : Verb → Option Corners
   | .line p => { c with last := p }.line p false
   | .close => { c with closed := true }.line c.first true
   | _ => none
-
-
 
 /-- `SkPathRaw::isRect`: the rectangle that the path is, if it is one. -/
 def rect? (p : Path) : Option FRect :=
