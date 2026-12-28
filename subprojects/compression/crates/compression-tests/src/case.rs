@@ -5,7 +5,7 @@ use conformance::{Outcome, Worker};
 use serde::{Deserialize, Serialize};
 
 /// A compressed format.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Format {
     Deflate,
@@ -18,7 +18,7 @@ pub enum Format {
 }
 
 /// Bytes, in hexadecimal digits.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Hex(pub Vec<u8>);
 
 impl Serialize for Hex {
@@ -45,7 +45,7 @@ pub fn read_hex(digits: &str) -> Result<Vec<u8>> {
 }
 
 /// Something to decode.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Case {
     pub format: Format,

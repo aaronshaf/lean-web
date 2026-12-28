@@ -2,7 +2,8 @@
 //! reference's encoders write from random texts with random settings, and ones that no encoder writes, most of them
 //! damaged. Both have to end in the same way, after the same bytes, with the same output.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Mutex;
@@ -114,18 +115,24 @@ fn search(options: &Options, runner: &Program, node: &Program) -> Result<bool> {
     let end = Instant::now() + Duration::from_secs(options.seconds);
     // What each stream was, and how it ended: a comparison is worth what it reaches.
     let counts: Mutex<BTreeMap<String, usize>> = Mutex::default();
+    // And how many were not the same as another one: a count of streams says nothing when they are.
+    let seen: Mutex<HashSet<u64>> = Mutex::default();
     let finds = AtomicUsize::new(0);
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
     std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
             .map(|thread| {
-                let (counts, finds) = (&counts, &finds);
+                let (counts, seen, finds) = (&counts, &seen, &finds);
                 scope.spawn(move || -> Result<()> {
                     let mut sides = Sides::new(runner, node);
                     let mut random = Random(options.seed.wrapping_mul(1_000).wrapping_add(thread as u64));
                     let mut own: BTreeMap<String, usize> = BTreeMap::new();
+                    let mut own_seen = HashSet::new();
                     while Instant::now() < end && finds.load(Ordering::Relaxed) < FINDS {
                         let case = sides.next(&mut random)?;
+                        let mut hasher = DefaultHasher::new();
+                        case.hash(&mut hasher);
+                        own_seen.insert(hasher.finish());
                         let ended = match sides.compare(&case)? {
                             Compared::Alike(ended) => ended,
                             Compared::Different(difference) => {
@@ -139,6 +146,7 @@ fn search(options: &Options, runner: &Program, node: &Program) -> Result<bool> {
                     }
                     let mut counts = counts.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     own.into_iter().for_each(|(what, count)| *counts.entry(what).or_default() += count);
+                    seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).extend(own_seen);
                     Ok(())
                 })
             })
@@ -149,7 +157,8 @@ fn search(options: &Options, runner: &Program, node: &Program) -> Result<bool> {
         Ok::<_, anyhow::Error>(())
     })?;
     let counts = counts.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
-    println!("{} streams:", counts.values().sum::<usize>());
+    let seen = seen.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
+    println!("{} streams, {} of them different:", counts.values().sum::<usize>(), seen.len());
     counts.iter().for_each(|(what, count)| println!("{count:>9}  {what}"));
     let finds = finds.into_inner();
     if finds > 0 {
@@ -223,10 +232,13 @@ impl Sides {
             let known = dictionary.as_ref().map_or(&[][..], |Hex(known)| known);
             brotli::stream(random, format == Format::BrotliLarge, known)
         } else {
-            let options = if is_brotli { brotli_options(random, format) } else { zlib_options(random) };
-            let text = text(random);
             let flushes: &[&str] = if is_brotli { &BROTLI_FLUSHES } else { &ZLIB_FLUSHES };
             let flush = random.percent(20).then(|| *random.pick(flushes));
+            let options = match is_brotli {
+                true => brotli_options(random, format, flush.is_some()),
+                false => zlib_options(random),
+            };
+            let text = text(random);
             self.theirs.encode(format, options, flush, dictionary.as_ref(), text)?
         };
         if format == Format::Gzip && random.percent(50) {
@@ -304,12 +316,13 @@ fn zlib_options(random: &mut Random) -> Map<String, Value> {
     options.into_iter().map(|(name, value)| (name.to_string(), Value::from(value))).collect()
 }
 
-/// Settings for Brotli's, by the names of Node's constants.
-fn brotli_options(random: &mut Random, format: Format) -> Map<String, Value> {
+/// Settings for Brotli's, by the names of Node's constants. With one of the two highest qualities, an encoder that does not
+/// get all of a text at once takes memory for all of its window: 8 GB for one of 30 bits.
+fn brotli_options(random: &mut Random, format: Format, is_flushed: bool) -> Map<String, Value> {
     let is_large = format == Format::BrotliLarge;
     let postfix = random.below(4);
     let options = [
-        ("BROTLI_PARAM_QUALITY", random.below(12)),
+        ("BROTLI_PARAM_QUALITY", random.below(if is_large && is_flushed { 10 } else { 12 })),
         ("BROTLI_PARAM_MODE", random.below(3)),
         ("BROTLI_PARAM_LGWIN", random.within(10, if is_large { 30 } else { 24 })),
         ("BROTLI_PARAM_LARGE_WINDOW", usize::from(is_large)),
