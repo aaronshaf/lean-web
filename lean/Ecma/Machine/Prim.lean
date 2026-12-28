@@ -1,0 +1,961 @@
+import Ecma.Machine.Code
+
+/-!
+# Primitives that give a value
+
+The meaning of each `Ecma.Notation.Prim` (spec 011 FR2). A primitive's constructor quotes the sentence
+of the specification it stands for, with its clause; the function here is named after it. Arguments of
+other types than the sentence speaks of make the machine stop: `fail`.
+
+Everything is a plain function on data, so the kernel can run it (spec 011 FR14).
+-/
+
+namespace Ecma.Machine
+
+open Notation
+
+/-- Why an evaluation has no result. The instruction that evaluates turns it into a `Stop`. -/
+inductive Fault where
+  /-- The specification gives this no meaning. -/
+  | stuck (why : Name)
+  /-- Not implemented yet (spec 004 FR17). -/
+  | unsupported (what : Name)
+  /-- An implementation limit (spec 011 FR8). -/
+  | limit (which : Name)
+deriving DecidableEq, Repr
+
+/-- What an evaluation gives: a result and the store after it, or a fault. -/
+inductive Res (M : Model) (α : Type) where
+  | ok (a : α) (σ : M.Store)
+  | fail (why : Fault)
+
+/-- What an evaluation reads besides the locals and the store. -/
+structure Env (M : Model) where
+  prog : Program
+  /-- The activations of the algorithms that called the current one, the innermost first. -/
+  callers : List (Frame M.toSorts)
+  /-- The execution context stack, the running execution context first. -/
+  context : List Ref
+  agent : Ref
+
+namespace Prim
+
+variable {M : Model}
+
+/-- The arguments are not what the sentence speaks of. -/
+def badArgs {α : Type} : Res M α := .fail (.stuck n%"argument types")
+
+/-- A value and the same store. -/
+def pure (v : Value M) (σ : M.Store) : Res M (Value M) := .ok v σ
+
+/-- An integer, as a value. -/
+def int (n : Int) : Value M := .math (.int n)
+
+/-- A natural number, as a value. -/
+def nat (n : Nat) : Value M := .math (.int (Int.ofNat n))
+
+/-- ~empty~ -/
+def empty : Value M := .enum n%"empty"
+
+/-- The value, where the operation is defined (§5.2.5). -/
+def defined (x : Option Math) (σ : M.Store) : Res M (Value M) :=
+  match x with
+  | some x => .ok (.math x) σ
+  | none => .fail (.stuck n%"undefined arithmetic")
+
+/-- A new List with the given elements (§6.2.2). -/
+def newList (vs : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match M.alloc σ n%"List" [] with
+  | (r, σ) => .ok (.list r) (M.setElems σ r vs)
+
+/-! ## Numeric values (§5.2.5) -/
+
+def add (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a, .math b] => defined (a.add b) σ
+  | [.num a, .num b] => pure (.num (M.numAdd a b)) σ
+  | [.big a, .big b] => pure (.big (M.bigOf (M.bigInt a + M.bigInt b))) σ
+  | _ => badArgs
+
+def sub (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a, .math b] => defined (a.sub b) σ
+  | [.num a, .num b] => pure (.num (M.numAdd a (M.numNeg b))) σ
+  | [.big a, .big b] => pure (.big (M.bigOf (M.bigInt a - M.bigInt b))) σ
+  | _ => badArgs
+
+def mul (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a, .math b] => defined (a.mul b) σ
+  | [.num a, .num b] => pure (.num (M.numMul a b)) σ
+  | [.big a, .big b] => pure (.big (M.bigOf (M.bigInt a * M.bigInt b))) σ
+  | _ => badArgs
+
+def div (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a, .math b] => defined (a.div b) σ
+  | [.num a, .num b] => pure (.num (M.numDiv a b)) σ
+  | _ => badArgs
+
+/-- The bits a power of an integer can have, at most: a bound that keeps a run from computing a number
+no implementation could hold. -/
+def powerBits (a : Math) (e : Int) : Nat :=
+  match a, e with
+  | .int b, .ofNat n => (Nat.log2 b.natAbs + 1) * n
+  | _, _ => 0
+
+def pow (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a, .math (.int e)] =>
+    match Nat.ble (powerBits a e) (2 * M.limits.bigIntBits) with
+    | true => defined (a.pow e) σ
+    | false => .fail (.limit n%"BigInt size")
+  | _ => badArgs
+
+def neg (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a] => pure (.math a.neg) σ
+  | [.num a] => pure (.num (M.numNeg a)) σ
+  | [.big a] => pure (.big (M.bigOf (-(M.bigInt a)))) σ
+  | _ => badArgs
+
+def modulo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a, .math b] => defined (a.modulo b) σ
+  | _ => badArgs
+
+def abs (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a] => pure (.math a.abs) σ
+  | _ => badArgs
+
+/-- `min` and `max` of one or more mathematical values. -/
+def fold (f : Math → Math → Math) : Math → List (Value M) → Option Math
+  | a, [] => some a
+  | a, .math b :: vs => fold f (f a b) vs
+  | _, _ => none
+
+def min (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | .math a :: vs => defined (fold Math.min a vs) σ
+  | _ => badArgs
+
+def max (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | .math a :: vs => defined (fold Math.max a vs) σ
+  | _ => badArgs
+
+def floor (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a] => defined (a.floor.map .int) σ
+  | _ => badArgs
+
+def truncate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a] => defined (a.truncate.map .int) σ
+  | _ => badArgs
+
+def clamp (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math x, .math lo, .math hi] => pure (.math ((x.max lo).min hi)) σ
+  | _ => badArgs
+
+def toNumber (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a] => pure (.num (M.numOf a)) σ
+  | _ => badArgs
+
+def toBigInt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int n)] => pure (.big (M.bigOf n)) σ
+  | _ => badArgs
+
+def toMath (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.num x] => defined (M.numMath x) σ
+  | [.big x] => pure (int (M.bigInt x)) σ
+  | _ => badArgs
+
+def toExtendedMath (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.num x] => match M.numView x with
+    | .posInf => pure (.math .posInf) σ
+    | .negInf => pure (.math .negInf) σ
+    | _ => defined (M.numMath x) σ
+  | [.big x] => pure (int (M.bigInt x)) σ
+  | _ => badArgs
+
+/-! ### 32-bit integers (§6.1.6.1.2, §6.1.6.1.9 to §6.1.6.1.16)
+
+The operands are integral Numbers; a bit string of 32 bits is the natural number it spells. -/
+
+/-- The integer an integral Number is. -/
+def intOfNum (x : M.Number) : Option Int :=
+  match M.numMath x with
+  | some (.int n) => some n
+  | _ => none
+
+/-- The integer whose 32-bit two's complement bit string is that of `n`. -/
+def signed32 (n : Int) : Int :=
+  match Nat.blt (Int.emod n 4294967296).toNat 2147483648 with
+  | true => Int.emod n 4294967296
+  | false => Int.emod n 4294967296 - 4294967296
+
+def complement32 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.num x] => match intOfNum x with
+    | some n => pure (.num (M.numOf (.int (-n - 1)))) σ
+    | none => badArgs
+  | _ => badArgs
+
+/-- A shift of an integral Number by a count of bits. -/
+def shift (f : Int → Nat → Int) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.num x, .math (.int (.ofNat s))] => match intOfNum x with
+    | some n => pure (.num (M.numOf (.int (f n s)))) σ
+    | none => badArgs
+  | _ => badArgs
+
+def shiftLeft32 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  shift (fun n s => signed32 (n * (2 ^ s : Nat))) args σ
+
+def shiftRightSigned32 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  shift (fun n s => Int.fdiv n (2 ^ s : Nat)) args σ
+
+def shiftRightZero32 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  shift (fun n s => Int.fdiv (Int.emod n 4294967296) (2 ^ s : Nat)) args σ
+
+def bitString32 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int n)] => pure (int (Int.emod n 4294967296)) σ
+  | _ => badArgs
+
+/-- An operation on the bits of two bit strings. -/
+def bits (f : Nat → Nat → Nat) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat a)), .math (.int (.ofNat b))] => pure (nat (f a b)) σ
+  | _ => badArgs
+
+def bitAnd (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := bits Nat.land args σ
+def bitXor (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := bits Nat.xor args σ
+def bitOr (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) := bits Nat.lor args σ
+
+def ofBitString32 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int n)] => pure (int (signed32 n)) σ
+  | _ => badArgs
+
+def approximatePower (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math a, .math b] => pure (.num (M.approximatePower (M.numOf a) (M.numOf b))) σ
+  | _ => badArgs
+
+/-! ### Digits (§6.1.6.1.20) -/
+
+/-- The digits of `n` in a radix, the most significant first, in front of `acc`; 0 has none. `fuel` is
+at least the number of digits. -/
+def digitsOf (radix : Nat) : (fuel n : Nat) → (acc : List Nat) → List Nat
+  | 0, _, acc => acc
+  | fuel + 1, n, acc => match n with
+    | 0 => acc
+    | n + 1 => digitsOf radix fuel (Nat.div (n + 1) radix) (Nat.mod (n + 1) radix :: acc)
+
+/-- The code unit of a digit: "taken from the first _r_ code units of
+*"0123456789abcdefghijklmnopqrstuvwxyz"* in order" (§6.1.6.1.20). -/
+def digitUnit (d : Nat) : Nat :=
+  match Nat.blt d 10 with
+  | true => 0x30 + d
+  | false => 0x57 + d
+
+/-- The code units of the representation of a natural number in a radix; 0 is one digit. -/
+def digitUnits (radix n : Nat) : List Nat :=
+  match n with
+  | 0 => [0x30]
+  | n + 1 => (digitsOf radix (Nat.log2 (n + 1) + 1) (n + 1) []).map digitUnit
+
+def shortestDigits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.num x, .math (.int (.ofNat radix))] => match M.numDigits x radix with
+    | (n, k, s) => newList [int n, nat k, nat s] σ
+  | _ => badArgs
+
+def digits (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat a)), .math (.int (.ofNat radix))] =>
+    newList ((digitUnits radix a).map nat) σ
+  | _ => badArgs
+
+def radixString (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.big a, .math (.int (.ofNat radix))] =>
+    pure (.str (M.strOfUnits (digitUnits radix (M.bigInt a).toNat))) σ
+  | [.math (.int (.ofNat a)), .math (.int (.ofNat radix))] =>
+    pure (.str (M.strOfUnits (digitUnits radix a))) σ
+  | _ => badArgs
+
+/-! ## Lists (§6.2.2) -/
+
+def listLength (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => pure (nat (M.length σ r)) σ
+  | _ => badArgs
+
+/-- The elements of the Lists `args`, one after the other. -/
+def allElems (σ : M.Store) : List (Value M) → Option (List (Value M))
+  | [] => some []
+  | .list r :: args => match allElems σ args with
+    | some vs => some (M.elems σ r ++ vs)
+    | none => none
+  | _ => none
+
+def listConcat (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match allElems σ args with
+  | some vs => newList vs σ
+  | none => badArgs
+
+def copy (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => newList (M.elems σ r) σ
+  | [.record r] => match M.kind σ r with
+    | some k => match M.alloc σ k (M.fields σ r) with
+      | (r', σ) => .ok (.record r') σ
+    | none => badArgs
+  | _ => badArgs
+
+def first (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => match M.elems σ r with
+    | v :: _ => pure v σ
+    | [] => .fail (.stuck n%"empty List")
+  | _ => badArgs
+
+def last (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => match (M.elems σ r).getLast? with
+    | some v => pure v σ
+    | none => .fail (.stuck n%"empty List")
+  | _ => badArgs
+
+def take (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r, .math (.int (.ofNat n))] => newList ((M.elems σ r).take n) σ
+  | _ => badArgs
+
+def drop (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r, .math (.int (.ofNat n))] => newList ((M.elems σ r).drop n) σ
+  | _ => badArgs
+
+def reverse (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => newList (M.elems σ r).reverse σ
+  | _ => badArgs
+
+def replicate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v, .math (.int (.ofNat n))] => newList (List.replicate n v) σ
+  | _ => badArgs
+
+/-- The `n` integers from `a` up. -/
+def integers (a : Int) : Nat → List (Value M)
+  | 0 => []
+  | n + 1 => int a :: integers (a + 1) n
+
+def integersFromTo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int a), .math (.int b)] => newList (integers a (b - a + 1).toNat) σ
+  | _ => badArgs
+
+/-! ## Strings and source text (§6.1.4, §11.1) -/
+
+/-- The code units a List holds. -/
+def unitsOfVals : List (Value M) → Option (List Nat)
+  | [] => some []
+  | .math (.int (.ofNat u)) :: vs => match unitsOfVals vs with
+    | some us => some (u :: us)
+    | none => none
+  | _ => none
+
+/-- The String a part of a string-concatenation is: a String, a code unit, or a List of code units. -/
+def strOfPart (σ : M.Store) : Value M → Option M.Str
+  | .str s => some s
+  | .math (.int (.ofNat u)) => some (M.strOfUnits [u])
+  | .list r => match unitsOfVals (M.elems σ r) with
+    | some us => some (M.strOfUnits us)
+    | none => none
+  | _ => none
+
+def stringLength (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s] => pure (nat (M.strLength s)) σ
+  | _ => badArgs
+
+/-- The concatenation of `s` and the parts `args`. -/
+def concatParts (σ : M.Store) : M.Str → List (Value M) → Option M.Str
+  | s, [] => some s
+  | s, v :: args => match strOfPart σ v with
+    | some t => concatParts σ (M.strConcat s t) args
+    | none => none
+
+def stringConcat (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match concatParts σ (M.strOfUnits []) args with
+  | some s => match Nat.ble (M.strLength s) M.limits.stringLength with
+    | true => pure (.str s) σ
+    | false => .fail (.limit n%"String length")
+  | none => badArgs
+
+def substring (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat a)), .math (.int (.ofNat b))] =>
+    match Nat.ble a b && Nat.ble b (M.strLength s) with
+    | true => pure (.str (M.strSub s a b)) σ
+    | false => .fail (.stuck n%"substring bounds")
+  | _ => badArgs
+
+def substringFrom (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat a))] =>
+    match Nat.ble a (M.strLength s) with
+    | true => pure (.str (M.strSub s a (M.strLength s))) σ
+    | false => .fail (.stuck n%"substring bounds")
+  | _ => badArgs
+
+def codeUnitAt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s, .math (.int (.ofNat i))] => match M.strUnit s i with
+    | some u => pure (nat u) σ
+    | none => .fail (.stuck n%"code unit index")
+  | _ => badArgs
+
+/-- A code unit or code point is its numeric value. -/
+def numericValue (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat u))] => pure (nat u) σ
+  | _ => badArgs
+
+def toString (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v] => match strOfPart σ v with
+    | some s => pure (.str s) σ
+    | none => badArgs
+  | _ => badArgs
+
+/-- The code points a sequence of code units encodes: a leading surrogate followed by a trailing one is
+one code point, any other code unit is itself (§11.1.3, §11.1.4). -/
+def codePointsOf : List Nat → List Nat
+  | [] => []
+  | u :: us => match us with
+    | [] => [u]
+    | v :: vs =>
+      match Nat.beq (Nat.div u 1024) 54 && Nat.beq (Nat.div v 1024) 55 with
+      | true => ((u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000) :: codePointsOf vs
+      | false => u :: codePointsOf (v :: vs)
+
+/-- The source text a Parse Node matches, in UTF-16. `tree` is the record of the text it was parsed
+from. -/
+def textOf (σ : M.Store) (tree : Ref) (n : ParseNode) : Option M.Str :=
+  match M.field σ tree n%"Text" with
+  | .text s => some (M.strSub s n.start n.stop)
+  | _ => none
+
+def sourceText (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.node t n] => match textOf σ t n with
+    | some s => pure (.text s) σ
+    | none => badArgs
+  | _ => badArgs
+
+/-- The code points of a sequence of code points or of the text of a Parse Node. -/
+def codePointsVal (σ : M.Store) : Value M → Option (List Nat)
+  | .text s => some (codePointsOf (M.strUnits s))
+  | .list r => unitsOfVals (M.elems σ r)
+  | .node t n => match textOf σ t n with
+    | some s => some (codePointsOf (M.strUnits s))
+    | none => none
+  | _ => none
+
+def codePointCount (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v] => match codePointsVal σ v with
+    | some cps => pure (nat cps.length) σ
+    | none => badArgs
+  | _ => badArgs
+
+/-- How many code units the instances of `nt` in a list of trees match. -/
+def excluded : List ParseNode → Nat
+  | [] => 0
+  | n :: ns => (n.stop - n.start) + excluded ns
+
+def codePointCountExcluding (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.node t n, .enum nt] => match codePointsVal σ (.node t n) with
+    | some cps => pure (nat (cps.length - excluded (n.items nt []))) σ
+    | none => badArgs
+  | _ => badArgs
+
+def codePoint (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.node t n] => match codePointsVal σ (.node t n) with
+    | some [cp] => pure (nat cp) σ
+    | _ => .fail (.stuck n%"not one code point")
+  | _ => badArgs
+
+def codePoints (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v] => match codePointsVal σ v with
+    | some cps => newList (cps.map nat) σ
+    | none => badArgs
+  | _ => badArgs
+
+/-! ## Parse Nodes (§5.1.4) -/
+
+/-- The first instance of a nonterminal in a list of trees. -/
+def findInstance (nt : Name) : List ParseNode → Option ParseNode
+  | [] => none
+  | k :: ks => match k.isInstance nt with
+    | true => some k
+    | false => findInstance nt ks
+
+def covered (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.enum nt, .node t (.node _ _ _ _ _ _ _ covers)] => match findInstance nt covers with
+    | some n => pure (.node t n) σ
+    | none => .fail (.stuck n%"nothing covered")
+  | _ => badArgs
+
+def childOf (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.enum nt, .node t n] => match findInstance nt n.kids with
+    | some k => pure (.node t k) σ
+    | none => .fail (.stuck n%"no such child")
+  | _ => badArgs
+
+def itemsIn (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.enum nt, .node t n] => newList ((n.items nt []).map (.node t)) σ
+  | [.enum _, .enum _] => newList [] σ
+  | [.enum _, .absent] => newList [] σ
+  | _ => badArgs
+
+/-- The children that are there. -/
+def presentKids (t : Ref) : List ParseNode → List (Value M)
+  | [] => []
+  | k :: ks => match k.present with
+    | true => .node t k :: presentKids t ks
+    | false => presentKids t ks
+
+def children (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.node t n] => newList (presentKids t n.kids) σ
+  | _ => badArgs
+
+def enclosing (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.enum nt, .node t n] => match M.field σ t n%"Root" with
+    | .node _ root => match root.enclosing? nt n.id none with
+      | some (some k) => pure (.node t k) σ
+      | _ => .fail (.stuck n%"nothing around")
+    | _ => badArgs
+  | _ => badArgs
+
+/-- The Parse Node of the innermost activation of a syntax-directed operation. -/
+def nodeOfFrames (P : Program) : List (Frame M.toSorts) → Option (Value M)
+  | [] => none
+  | .resumed .. :: fs => nodeOfFrames P fs
+  | .alg id _ locals _ :: fs => match P.defs.find? id with
+    | some (.proc p) => match p.node with
+      | some slot => some (locals.toList.getD slot .absent)
+      | none => nodeOfFrames P fs
+    | _ => nodeOfFrames P fs
+
+def evaluatedNode (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [] => match nodeOfFrames E.prog E.callers with
+    | some v => pure v σ
+    | none => .fail (.stuck n%"nothing evaluated")
+  | _ => badArgs
+
+/-! ## Objects (§6.1.7, §10.1) -/
+
+/-- The internal slots named by the elements of a List, each with "the value *undefined*", "the initial
+value of an internal slot" (§6.1.7.2). -/
+def slots : List (Value M) → Option (List (Name × Value M))
+  | [] => some []
+  | .enum f :: vs => match slots vs with
+    | some fs => some ((f, .undefined) :: fs)
+    | none => none
+  | _ => none
+
+def newObject (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => match slots (M.elems σ r) with
+    | some fs => match M.alloc σ n%"Object" fs with
+      | (o, σ) => .ok (.obj o) σ
+    | none => badArgs
+  | _ => badArgs
+
+/-- The current Realm Record (§9.4). -/
+def realmOf (E : Env M) (σ : M.Store) : Value M :=
+  match E.context with
+  | c :: _ => M.field σ c n%"Realm"
+  | [] => .absent
+
+/-- The intrinsic object of the current realm with a name (§6.1.7.4). -/
+def intrinsic (E : Env M) (name : Name) (σ : M.Store) : Option (Value M) :=
+  match realmOf E σ with
+  | .record realm => match M.field σ realm n%"Intrinsics" with
+    | .record is => match M.field σ is name with
+      | .absent => none
+      | v => some v
+    | _ => none
+  | _ => none
+
+/-- "a newly created *TypeError* object" (§5.2.4.2): an ordinary object with an [[ErrorData]] internal
+slot, whose prototype is the current realm's. -/
+def newError (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.enum ctor] => match intrinsic E (ctor * 2 ^ 80 + n%".prototype") σ with
+    | some proto => match M.alloc σ n%"Object"
+        [(n%"Prototype", proto), (n%"Extensible", .bool true), (n%"ErrorData", .undefined)] with
+      | (o, σ) => .ok (.obj o) σ
+    | none => .fail (.unsupported ctor)
+  | _ => badArgs
+
+/-- The algorithm that defines an internal method of a kind of object. -/
+def methodOf (E : Env M) (kind m : Name) : Value M :=
+  match E.prog.objects.find? kind with
+  | some ms => match ms.lookup m with
+    | some a => .alg a
+    | none => .absent
+  | none => .absent
+
+/-- Whether an algorithm is the behaviour of a constructor (§10.3). -/
+def isConstructorSteps (E : Env M) : Value M → Bool
+  | .alg a => match E.prog.defs.find? a with
+    | some (.proc p) => p.isConstructor
+    | _ => false
+  | _ => false
+
+/-- A built-in function object has the internal methods of §10.3, its behaviour, and the slots named by
+the List. -/
+def newBuiltinFunction (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [behaviour, .list r] => match slots (M.elems σ r) with
+    | some fs =>
+      let call := (n%"Call", methodOf E n%"built-in function object" n%"Call")
+      let ms := match isConstructorSteps E behaviour with
+        | true => [call, (n%"Construct", methodOf E n%"built-in function object" n%"Construct")]
+        | false => [call]
+      match M.alloc σ n%"Object" (fs ++ (n%"Behaviour", behaviour) :: ms) with
+      | (o, σ) => .ok (.obj o) σ
+    | none => badArgs
+  | _ => badArgs
+
+def ownProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.obj o, k] => pure (.prop o k) σ
+  | _ => badArgs
+
+/-- The value of an attribute of a property (§6.1.7.1). -/
+def attributeOf : Property M.toSorts → Name → Option (Value M)
+  | .data v w e c, a =>
+    match Nat.beq a n%"Value" with
+    | true => some v
+    | false => match Nat.beq a n%"Writable" with
+      | true => some (.bool w)
+      | false => match Nat.beq a n%"Enumerable" with
+        | true => some (.bool e)
+        | false => match Nat.beq a n%"Configurable" with
+          | true => some (.bool c)
+          | false => none
+  | .accessor g s e c, a =>
+    match Nat.beq a n%"Get" with
+    | true => some g
+    | false => match Nat.beq a n%"Set" with
+      | true => some s
+      | false => match Nat.beq a n%"Enumerable" with
+        | true => some (.bool e)
+        | false => match Nat.beq a n%"Configurable" with
+          | true => some (.bool c)
+          | false => none
+
+/-- The property a `Val.prop` stands for. -/
+def propertyOf (σ : M.Store) (o : Ref) (k : Value M) : Option (Property M.toSorts) :=
+  match k.key? with
+  | some k => M.prop σ o k
+  | none => none
+
+def attributeValue (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.prop o k, .enum a] => match propertyOf σ o k with
+    | some p => match attributeOf p a with
+      | some v => pure v σ
+      | none => .fail (.stuck a)
+    | none => .fail (.stuck n%"no such property")
+  | _ => badArgs
+
+/-- The number a sequence of decimal digits spells after `n`; `none` if there is another unit. -/
+def decimal : (n : Nat) → List Nat → Option Nat
+  | n, [] => some n
+  | n, u :: us => match Nat.ble 0x30 u && Nat.ble u 0x39 with
+    | true => decimal (10 * n + (u - 0x30)) us
+    | false => none
+
+/-- The array index a String is: "an integer index _n_ … in the inclusive interval from *+0*𝔽 to
+𝔽(2^32 - 2)", written in canonical form (§6.1.7). -/
+def arrayIndex? (s : M.Str) : Option Nat :=
+  match Nat.ble (M.strLength s) 10 with
+  | false => none
+  | true => match M.strUnits s with
+    | [] => none
+    | u :: us => match Nat.beq u 0x30, us with
+      | true, [] => some 0
+      | true, _ :: _ => none
+      | false, us => match decimal 0 (u :: us) with
+        | some n => match Nat.blt n 4294967295 with
+          | true => some n
+          | false => none
+        | none => none
+
+/-- Puts an index in a list that is in decreasing order. -/
+def insertIndex (n : Nat) (k : Value M) : List (Nat × Value M) → List (Nat × Value M)
+  | [] => [(n, k)]
+  | (m, j) :: rest => match Nat.ble m n with
+    | true => (n, k) :: (m, j) :: rest
+    | false => (m, j) :: insertIndex n k rest
+
+/-- The array indices among the keys, the largest first, in front of `acc`. -/
+def indexKeys : List (Key M.toSorts) → (acc : List (Nat × Value M)) → List (Nat × Value M)
+  | [], acc => acc
+  | .sym _ :: ks, acc => indexKeys ks acc
+  | .str s :: ks, acc => match arrayIndex? s with
+    | some n => indexKeys ks (insertIndex n (.str s) acc)
+    | none => indexKeys ks acc
+
+/-- The second components, last to first. -/
+def reverseKeys : List (Nat × Value M) → (acc : List (Value M)) → List (Value M)
+  | [], acc => acc
+  | (_, k) :: ks, acc => reverseKeys ks (k :: acc)
+
+def ownArrayIndexKeys (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.obj o] => newList (reverseKeys (indexKeys (M.propKeys σ o) []) []) σ
+  | _ => badArgs
+
+/-- The keys that are Strings and not array indices. -/
+def stringKeys : List (Key M.toSorts) → List (Value M)
+  | [] => []
+  | .sym _ :: ks => stringKeys ks
+  | .str s :: ks => match arrayIndex? s with
+    | some _ => stringKeys ks
+    | none => .str s :: stringKeys ks
+
+def ownStringKeys (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.obj o] => newList (stringKeys (M.propKeys σ o)) σ
+  | _ => badArgs
+
+/-- The keys that are Symbols. -/
+def symbolKeys : List (Key M.toSorts) → List (Value M)
+  | [] => []
+  | .sym r :: ks => .sym r :: symbolKeys ks
+  | .str _ :: ks => symbolKeys ks
+
+def ownSymbolKeys (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.obj o] => newList (symbolKeys (M.propKeys σ o)) σ
+  | _ => badArgs
+
+/-- The name a String such as *"%Array.prototype%"* spells, without its percent signs. -/
+def nameOfUnits : (n : Name) → List Nat → Name
+  | n, [] => n
+  | n, u :: us => match Nat.beq u 0x25 with
+    | true => nameOfUnits n us
+    | false => nameOfUnits (n * 256 + u) us
+
+def intrinsicNamed (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.record realm, .str s] => match M.field σ realm n%"Intrinsics" with
+    | .record is =>
+      let name := nameOfUnits 0 (M.strUnits s)
+      match M.field σ is name with
+      | .absent => .fail (.unsupported name)
+      | v => pure v σ
+    | _ => badArgs
+  | _ => badArgs
+
+/-! ## Records and environments (§6.2.2, §9.1) -/
+
+def newRecord (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.enum schema] => match M.alloc σ schema [] with
+    | (r, σ) => .ok (.record r) σ
+  | _ => badArgs
+
+def boundValue (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.record env, .str n] => match M.binding σ env n with
+    | some (.direct .absent _ _ _) => .fail (.stuck n%"uninitialized binding")
+    | some (.direct v _ _ _) => pure v σ
+    | _ => .fail (.stuck n%"no such binding")
+  | _ => badArgs
+
+def indirection (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.record env, .str n] => match M.binding σ env n with
+    | some (.indirect m n2) => newList [m, .str n2] σ
+    | _ => .fail (.stuck n%"no such binding")
+  | _ => badArgs
+
+def newPrivateName (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s] => match M.alloc σ n%"Private Name" [(n%"Description", .str s)] with
+    | (r, σ) => .ok (.record r) σ
+  | _ => badArgs
+
+/-! ## Execution contexts and agents (§9.4, §9.6) -/
+
+def runningContext (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args, E.context with
+  | [], c :: _ => pure (.record c) σ
+  | [], [] => .fail (.stuck n%"no running context")
+  | _, _ => badArgs
+
+def newContext (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [] => match M.alloc σ n%"execution context" [] with
+    | (r, σ) => .ok (.record r) σ
+  | _ => badArgs
+
+/-- A field that must be there. -/
+def fieldOf (σ : M.Store) (r : Ref) (f : Name) : Res M (Value M) :=
+  match M.field σ r f with
+  | .absent => .fail (.stuck f)
+  | v => .ok v σ
+
+def component (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.record c, .enum f] => fieldOf σ c f
+  | _ => badArgs
+
+/-- The first context of a stack whose ScriptOrModule is not *null*. -/
+def scriptContext (σ : M.Store) : List Ref → Value M
+  | [] => empty
+  | c :: cs => match M.field σ c n%"ScriptOrModule" with
+    | .null => scriptContext σ cs
+    | .absent => scriptContext σ cs
+    | _ => .record c
+
+def topScriptContext (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [] => pure (scriptContext σ E.context) σ
+  | _ => badArgs
+
+def currentRealm (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args, E.context with
+  | [], c :: _ => fieldOf σ c n%"Realm"
+  | [], [] => .fail (.stuck n%"no running context")
+  | _, _ => badArgs
+
+def activeFunction (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args, E.context with
+  | [], c :: _ => fieldOf σ c n%"Function"
+  | [], [] => .fail (.stuck n%"no running context")
+  | _, _ => badArgs
+
+def agentRecord (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [] => pure (.record E.agent) σ
+  | _ => badArgs
+
+/-- Not decided by any profile yet (spec 012 FR8). -/
+def implementationChoice (_ : Env M) (_ : List (Value M)) (_ : M.Store) : Res M (Value M) :=
+  .fail (.unsupported n%"implementation-defined choice")
+
+/-- The meaning of a primitive. -/
+def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Value M)
+  | .add => add
+  | .sub => sub
+  | .mul => mul
+  | .div => div
+  | .pow => pow
+  | .neg => neg
+  | .modulo => modulo
+  | .abs => abs
+  | .min => min
+  | .max => max
+  | .floor => floor
+  | .truncate => truncate
+  | .clamp => clamp
+  | .toNumber => toNumber
+  | .toBigInt => toBigInt
+  | .toMath => toMath
+  | .toExtendedMath => toExtendedMath
+  | .complement32 => complement32
+  | .shiftLeft32 => shiftLeft32
+  | .shiftRightSigned32 => shiftRightSigned32
+  | .shiftRightZero32 => shiftRightZero32
+  | .bitString32 => bitString32
+  | .bitAnd => bitAnd
+  | .bitXor => bitXor
+  | .bitOr => bitOr
+  | .ofBitString32 => ofBitString32
+  | .approximatePower => approximatePower
+  | .shortestDigits => shortestDigits
+  | .digits => digits
+  | .radixString => radixString
+  | .listLength => listLength
+  | .listConcat => listConcat
+  | .copy => copy
+  | .first => first
+  | .last => last
+  | .take => take
+  | .drop => drop
+  | .reverse => reverse
+  | .replicate => replicate
+  | .integersFromTo => integersFromTo
+  | .stringLength => stringLength
+  | .stringConcat => stringConcat
+  | .substring => substring
+  | .substringFrom => substringFrom
+  | .codeUnitAt => codeUnitAt
+  | .numericValue => numericValue
+  | .toCodeUnit => numericValue
+  | .toCodePoint => numericValue
+  | .toString => toString
+  | .sourceText => sourceText
+  | .codePointCount => codePointCount
+  | .codePointCountExcluding => codePointCountExcluding
+  | .codePoint => codePoint
+  | .codePoints => codePoints
+  | .covered => covered
+  | .childOf => childOf
+  | .itemsIn => itemsIn
+  | .children => children
+  | .enclosing => enclosing
+  | .evaluatedNode => evaluatedNode
+  | .newObject => newObject
+  | .newError => newError
+  | .newBuiltinFunction => newBuiltinFunction
+  | .ownProperty => ownProperty
+  | .attribute => attributeValue
+  | .ownArrayIndexKeys => ownArrayIndexKeys
+  | .ownStringKeys => ownStringKeys
+  | .ownSymbolKeys => ownSymbolKeys
+  | .intrinsicNamed => intrinsicNamed
+  | .newRecord => newRecord
+  | .boundValue => boundValue
+  | .indirection => indirection
+  | .newPrivateName => newPrivateName
+  | .runningContext => runningContext
+  | .newContext => newContext
+  | .component => component
+  | .topScriptContext => topScriptContext
+  | .currentRealm => currentRealm
+  | .activeFunction => activeFunction
+  | .agentRecord => agentRecord
+  | .implementationChoice => implementationChoice
+
+end Prim
+
+end Ecma.Machine

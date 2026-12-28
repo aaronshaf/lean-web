@@ -177,6 +177,23 @@ def isInt : Math → Bool
   | int _ => true
   | _ => false
 
+/-- x = y -/
+def same : Math → Math → Bool
+  | int (.ofNat a), int (.ofNat b) => Nat.beq a b
+  | int (.negSucc a), int (.negSucc b) => Nat.beq a b
+  | int _, int _ => false
+  | frac p _, frac q _ => decide (p = q)
+  | posInf, posInf => true
+  | negInf, negInf => true
+  | _, _ => false
+
+theorem same_iff (x y : Math) : same x y = true ↔ x = y := by
+  cases x with
+  | int a => cases y with
+    | int b => cases a <;> cases b <;> simp [same, Int.ofNat_inj]
+    | _ => simp [same]
+  | _ => cases y <;> simp [same]
+
 /-! ## The operations are those of the rational numbers -/
 
 theorem rat?_int (n : Int) : (int n).rat? = some (n : Rat) := rfl

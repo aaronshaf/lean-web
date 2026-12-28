@@ -1,0 +1,226 @@
+import Ecma.Machine.Relation
+
+/-!
+# Runs
+
+A run is a sequence of steps from a configuration, with a stream of choices (spec 011). `Machine.run`
+computes one within a budget of steps; `Machine.Runs` is the relation proofs use.
+-/
+
+namespace Ecma.Machine
+
+open Notation
+
+variable {M : Model}
+
+/-- Run at most `budget` steps from `c`, taking choices from `cs` (spec 011 FR5). -/
+def run (budget : Nat) (P : Program) (H : HostOps M) (c : Config M H) (cs : List H.Choice) :
+    RunResult M H :=
+  match budget with
+  | 0 => .outOfSteps c cs
+  | n + 1 => match step P H c with
+    | .next c' => run n P H c' cs
+    | .needs k => match cs with
+      | [] => .needsChoice c
+      | x :: cs => match k x with
+        | some c' => run n P H c' cs
+        | none => .stop .invalidChoice c cs
+    | .done v c' => .done v c' cs
+    | .stop why c' => .stop why c' cs
+
+/-- The run from `c` with the choices `cs` ends in `r`. -/
+inductive Runs (P : Program) (H : HostOps M) : Config M H → List H.Choice → RunResult M H → Prop where
+  /-- A step that takes no choice. -/
+  | next {c c' cs r} (h : Step P H c none c') (hr : Runs P H c' cs r) : Runs P H c cs r
+  /-- A step that takes the first choice. -/
+  | choice {c c' x cs r} (h : Step P H c (some x) c') (hr : Runs P H c' cs r) : Runs P H c (x :: cs) r
+  /-- The main algorithm returns. -/
+  | done {c v c' cs} (h : step P H c = .done v c') : Runs P H c cs (.done v c' cs)
+  /-- The machine stops. -/
+  | stop {c why c' cs} (h : step P H c = .stop why c') : Runs P H c cs (.stop why c' cs)
+  /-- The step needs a choice and there is none left. -/
+  | needsChoice {c k} (h : step P H c = .needs k) : Runs P H c [] (.needsChoice c)
+  /-- The first choice is not allowed here. -/
+  | invalidChoice {c k x cs} (h : step P H c = .needs k) (hx : k x = none) :
+      Runs P H c (x :: cs) (.stop .invalidChoice c cs)
+
+variable {P : Program} {H : HostOps M}
+
+theorem step_of_none {c c' : Config M H} (h : Step P H c none c') : step P H c = .next c' := by
+  rcases step_spec.1 h with ⟨h, _⟩ | ⟨_, _, _, h, _⟩
+  · exact h
+  · cases h
+
+theorem step_of_some {c c' : Config M H} {x} (h : Step P H c (some x) c') :
+    ∃ k, step P H c = .needs k ∧ k x = some c' := by
+  rcases step_spec.1 h with ⟨_, h⟩ | ⟨k, _, h, hx, hk⟩
+  · cases h
+  · cases hx; exact ⟨k, h, hk⟩
+
+/-- spec 011 FR7, spec 001 FR2: a configuration and a stream of choices determine the run. -/
+theorem Run.deterministic {c : Config M H} {cs r₁ r₂} (h₁ : Runs P H c cs r₁)
+    (h₂ : Runs P H c cs r₂) : r₁ = r₂ := by
+  induction h₁ with
+  | next h _ ih =>
+    have hs := step_of_none h
+    cases h₂ with
+    | next h' hr' => rw [step_of_none h'] at hs; cases hs; exact ih hr'
+    | choice h' _ => obtain ⟨k, hk, _⟩ := step_of_some h'; rw [hk] at hs; cases hs
+    | done h' | stop h' | needsChoice h' | invalidChoice h' => rw [h'] at hs; cases hs
+  | choice h _ ih =>
+    obtain ⟨k, hs, hx⟩ := step_of_some h
+    cases h₂ with
+    | next h' _ => rw [step_of_none h'] at hs; cases hs
+    | choice h' hr' =>
+      obtain ⟨k', hs', hx'⟩ := step_of_some h'
+      rw [hs'] at hs; cases hs; rw [hx'] at hx; cases hx; exact ih hr'
+    | done h' | stop h' => rw [h'] at hs; cases hs
+    | invalidChoice h' hx' => rw [h'] at hs; cases hs; rw [hx'] at hx; cases hx
+  | done hs =>
+    cases h₂ with
+    | next h' _ => rw [step_of_none h'] at hs; cases hs
+    | choice h' _ => obtain ⟨k, hk, _⟩ := step_of_some h'; rw [hk] at hs; cases hs
+    | done h' => rw [h'] at hs; cases hs; rfl
+    | stop h' | needsChoice h' | invalidChoice h' => rw [h'] at hs; cases hs
+  | stop hs =>
+    cases h₂ with
+    | next h' _ => rw [step_of_none h'] at hs; cases hs
+    | choice h' _ => obtain ⟨k, hk, _⟩ := step_of_some h'; rw [hk] at hs; cases hs
+    | stop h' => rw [h'] at hs; cases hs; rfl
+    | done h' | needsChoice h' | invalidChoice h' => rw [h'] at hs; cases hs
+  | needsChoice hs =>
+    cases h₂ with
+    | next h' _ => rw [step_of_none h'] at hs; cases hs
+    | needsChoice h' => rfl
+    | done h' | stop h' => rw [h'] at hs; cases hs
+  | invalidChoice hs hx =>
+    cases h₂ with
+    | next h' _ => rw [step_of_none h'] at hs; cases hs
+    | choice h' _ =>
+      obtain ⟨k, hk, hx'⟩ := step_of_some h'; rw [hk] at hs; cases hs; rw [hx'] at hx; cases hx
+    | invalidChoice h' _ => rfl
+    | done h' | stop h' => rw [h'] at hs; cases hs
+
+/-- Whether a run ended for a reason other than its budget. -/
+def RunResult.ended : RunResult M H → Bool
+  | .outOfSteps .. => false
+  | _ => true
+
+/-- spec 011 FR5, FR6: what `run` computes within its budget is the run the relation describes. -/
+theorem run_spec {n : Nat} {c : Config M H} {cs r} (h : run n P H c cs = r) (he : r.ended = true) :
+    Runs P H c cs r := by
+  induction n generalizing c cs with
+  | zero => subst h; simp [run, RunResult.ended] at he
+  | succ n ih =>
+    unfold run at h
+    split at h
+    · next hs => exact .next (Step_of_next hs) (ih h)
+    · next hs =>
+      split at h
+      · subst h; exact .needsChoice hs
+      · split at h
+        · next hx => exact .choice (Step_of_needs hs hx) (ih h)
+        · next hx => subst h; exact .invalidChoice hs hx
+    · next hs => subst h; exact .done hs
+    · next hs => subst h; exact .stop hs
+
+/-- Every run that ends is computed by `run` with some budget. -/
+theorem run_complete {c : Config M H} {cs r} (h : Runs P H c cs r) :
+    ∃ n, run n P H c cs = r ∧ r.ended = true := by
+  induction h with
+  | next h _ ih =>
+    obtain ⟨n, hn, he⟩ := ih
+    exact ⟨n + 1, by simp only [run, step_of_none h, hn], he⟩
+  | choice h _ ih =>
+    obtain ⟨n, hn, he⟩ := ih
+    obtain ⟨k, hs, hx⟩ := step_of_some h
+    exact ⟨n + 1, by simp only [run, hs, hx, hn], he⟩
+  | done h => exact ⟨1, by simp only [run, h], rfl⟩
+  | stop h => exact ⟨1, by simp only [run, h], rfl⟩
+  | needsChoice h => exact ⟨1, by simp only [run, h], rfl⟩
+  | invalidChoice h hx => exact ⟨1, by simp only [run, h, hx], rfl⟩
+
+/-- A budget only decides whether a run ends, not how: two budgets that are both enough give the same
+result. -/
+theorem run_budget {n m : Nat} {c : Config M H} {cs} (hn : (run n P H c cs).ended = true)
+    (hm : (run m P H c cs).ended = true) : run n P H c cs = run m P H c cs :=
+  Run.deterministic (run_spec rfl hn) (run_spec rfl hm)
+
+/-! ## Watching a run (spec 011 FR10) -/
+
+/-- `run`, while `f` collects something from every configuration it goes through: a trace, the steps it
+reached, how often each algorithm ran. -/
+def watch {τ : Type} (budget : Nat) (P : Program) (H : HostOps M) (f : Config M H → τ → τ)
+    (c : Config M H) (cs : List H.Choice) (t : τ) : RunResult M H × τ :=
+  match budget with
+  | 0 => (.outOfSteps c cs, t)
+  | n + 1 => match step P H c with
+    | .next c' => watch n P H f c' cs (f c t)
+    | .needs k => match cs with
+      | [] => (.needsChoice c, t)
+      | x :: cs => match k x with
+        | some c' => watch n P H f c' cs (f c t)
+        | none => (.stop .invalidChoice c cs, t)
+    | .done v c' => (.done v c' cs, f c t)
+    | .stop why c' => (.stop why c' cs, f c t)
+
+/-- spec 011 FR10 (`trace_does_not_change_results`): watching a run does not change it. -/
+theorem trace_does_not_change_results {τ : Type} (f : Config M H → τ → τ) (n : Nat)
+    (c : Config M H) (cs : List H.Choice) (t : τ) :
+    (watch n P H f c cs t).1 = run n P H c cs := by
+  induction n generalizing c cs t with
+  | zero => rfl
+  | succ n ih =>
+    unfold watch run
+    cases step P H c with
+    | next c' => exact ih ..
+    | needs k => cases cs with
+      | nil => rfl
+      | cons x cs =>
+        simp only
+        cases k x with
+        | some c' => exact ih ..
+        | none => rfl
+    | done v c' => rfl
+    | stop why c' => rfl
+
+/-- Where a configuration is: the algorithm and step it is about to run, and how many activations there
+are. -/
+def location (P : Program) (c : Config M H) : Option (AlgId × StepPath × Nat) :=
+  match c.frames with
+  | .alg id pc _ _ :: fs => (fetch P id pc).map fun l => (id, l.at, fs.length)
+  | _ => none
+
+/-! ## Starting -/
+
+/-- Creates the well-known symbols (§6.1.5.1): "built-in Symbol values that are explicitly referenced by
+algorithms of this specification". Each is a field of the Agent Record, because all realms share
+them. -/
+def createSymbols : List Name → M.Store → List (Name × Value M) × M.Store
+  | [], σ => ([], σ)
+  | n :: ns, σ =>
+    match M.alloc σ n%"Symbol" [(n%"Description", .str (M.strOfUnits (Name.bytes n)))] with
+    | (r, σ) => match createSymbols ns σ with
+      | (fs, σ) => ((n, .sym r) :: fs, σ)
+
+/-- The configuration in which a run starts: the host's main algorithm `main` is called with `args`, the
+execution context stack is empty, and there are an Agent Record (§9.6) and the well-known symbols. The
+stop says why `main` cannot start. -/
+def start (P : Program) (H : HostOps M) (main : AlgId) (args : List (Value M)) (host : H.State) :
+    Except Stop (Config M H) :=
+  match createSymbols P.symbols M.empty with
+  | (symbols, σ) => match M.alloc σ n%"List" [] with
+    | (kept, σ) => match M.alloc σ n%"Agent Record" ([
+        (n%"LittleEndian", .bool true), (n%"CanBlock", .bool true),
+        (n%"Signifier", .enum n%"agent"), (n%"IsLockFree1", .bool true),
+        (n%"IsLockFree2", .bool true), (n%"IsLockFree8", .bool true),
+        (n%"KeptAlive", .list kept), (n%"ModuleAsyncEvaluationCount", Prim.int 0)] ++ symbols) with
+      | (agent, σ) => match P.defs.find? main with
+        | some (.proc p) =>
+          match startProc p args false [] 0
+              { frames := [], context := [], agent, store := σ, host, steps := 0 } with
+          | .ok c => .ok c
+          | .error why => .error (why.stop main 0)
+        | _ => .error (.unsupported main)
+
+end Ecma.Machine

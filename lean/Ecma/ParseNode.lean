@@ -94,6 +94,79 @@ def present : ParseNode → Bool
   | absent => false
   | _ => true
 
+/-- The left-hand side of an alternative's name: `IfStatement` for `IfStatement.1`. `fuel` bounds the
+digits of the position. -/
+def lhs : (fuel : Nat) → (alt : Name) → Name
+  | 0, _ => 0
+  | fuel + 1, a => match Nat.beq (Nat.mod a 256) 0x2E with
+    | true => Nat.div a 256
+    | false => lhs fuel (Nat.div a 256)
+
+/-- The nonterminal a node is an instance of; 0 for a terminal. -/
+def nonterminal : ParseNode → Name
+  | node _ a .. => lhs 8 a
+  | _ => 0
+
+/-- Whether a node is an instance of the nonterminal `nt`. -/
+def isInstance (nt : Name) (n : ParseNode) : Bool := Nat.beq n.nonterminal nt
+
+mutual
+/-- The outermost instances of `nt` in a tree, in source text order, in front of `rest`: "the |CaseClause|
+items in |CaseClauses|". -/
+def items (nt : Name) : ParseNode → (rest : List ParseNode) → List ParseNode
+  | node i a p s x y ks cs, rest =>
+    match Nat.beq (lhs 8 a) nt with
+    | true => node i a p s x y ks cs :: rest
+    | false => itemsList nt ks rest
+  | _, rest => rest
+/-- `items` for a list of trees. -/
+def itemsList (nt : Name) : List ParseNode → (rest : List ParseNode) → List ParseNode
+  | [], rest => rest
+  | k :: ks, rest => items nt k (itemsList nt ks rest)
+end
+
+mutual
+/-- The closest instance of `nt` around the node number `target`, where `best` is the closest one around
+the tree itself; `none` when the node is not in the tree. -/
+def enclosing? (nt : Name) (target : Nat) : (best : Option ParseNode) → ParseNode →
+    Option (Option ParseNode)
+  | best, node i a p s x y ks cs =>
+    match Nat.beq i target with
+    | true => some best
+    | false =>
+      let best := match Nat.beq (lhs 8 a) nt with
+        | true => some (node i a p s x y ks cs)
+        | false => best
+      match enclosingList? nt target best ks with
+      | some r => some r
+      | none => enclosingList? nt target best cs
+  | _, _ => none
+/-- `enclosing?` for a list of trees. -/
+def enclosingList? (nt : Name) (target : Nat) : (best : Option ParseNode) → List ParseNode →
+    Option (Option ParseNode)
+  | _, [] => none
+  | best, k :: ks => match enclosing? nt target best k with
+    | some r => some r
+    | none => enclosingList? nt target best ks
+end
+
+mutual
+/-- The nodes whose early error rules apply when a tree is the result of a parse, in document order: a
+node, then its covers if it has any and otherwise its children. "All Early Error rules for |N| and its
+derived productions also apply to the |N| that is covered by" a cover grammar's node (§13.2.9.1), and
+the rules of what it was first parsed as do not. -/
+def earlyErrorNodes : ParseNode → (rest : List ParseNode) → List ParseNode
+  | node i a p s x y ks cs, rest =>
+    node i a p s x y ks cs :: match cs with
+      | [] => earlyErrorNodesList ks rest
+      | c :: cs => earlyErrorNodes c (earlyErrorNodesList cs rest)
+  | _, rest => rest
+/-- `earlyErrorNodes` for a list of trees. -/
+def earlyErrorNodesList : List ParseNode → (rest : List ParseNode) → List ParseNode
+  | [], rest => rest
+  | k :: ks, rest => earlyErrorNodes k (earlyErrorNodesList ks rest)
+end
+
 end ParseNode
 
 /-- Why a source text has no Parse Node. -/

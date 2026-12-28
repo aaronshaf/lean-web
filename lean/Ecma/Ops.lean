@@ -35,8 +35,10 @@ FR8); 0 would forbid everything, so a limit that does not apply is a large numbe
 structure Limits where
   /-- How many execution contexts the stack may hold. A call beyond it throws a *RangeError*. -/
   callDepth : Nat
-  /-- The longest String, in code units. A longer one throws a *RangeError*. -/
+  /-- The longest String, in code units. -/
   stringLength : Nat
+  /-- The largest BigInt, in bits. -/
+  bigIntBits : Nat
 deriving DecidableEq, Repr
 
 /-- The carriers and operations of a model. -/
@@ -157,9 +159,15 @@ structure Ops extends Sorts where
   /-- Sets the code evaluation state of an execution context. -/
   setSuspended : Store → Ref → List (Frame toSorts) → Store
 
-  -- ## What an implementation limits
+  -- ## What the specification leaves to an implementation (spec 012 FR8)
 
   /-- The limits of the implementation (spec 011 FR8). -/
   limits : Limits
+  /-- Whether Annex B is on: "normative … when the ECMAScript host is a web browser" (Annex B; spec 012
+  FR9). -/
+  annexB : Bool
+  /-- "an implementation-approximated Number value representing the result of raising _x_ to the _y_
+  power", for a finite _x_ that is not 0 and a finite _y_ that is not 0 (§6.1.6.1.3). -/
+  approximatePower : Number → Number → Number
 
 end Ecma
