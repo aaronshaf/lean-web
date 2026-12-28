@@ -217,7 +217,7 @@ A command that gets built moves up, with its test. The milestone is the one that
 | `overrides [--check]` | Runs the test of each entry of `docs/compiled-overrides.md`: compiled code against the definition, on the edge cases that the test names and on random ones for ten seconds. | landings that touch an override; cycle |
 | `owners [--check]` | Prints the lane of every directory, by the list of spec 006. `--check` refuses a committed file that is in no lane's directory, and one that is in two. | every landing |
 | `replay-determinism [--versions <set>] <suite> [<slice>...]` | Runs slices twice, the second time from the choices that the first wrote (spec 014 FR7), in another order and with another number of programs at once. Every observation has to be the same byte for byte (spec 001 FR2). | cycle |
-| `web-apis [--inventory]` | Prints every interface of the API inventory with the spec that models it and its state, member by member (spec 024 FR9). An interface that no spec has is refused. | cycle; M13 |
+| `web-apis [--inventory]` | Prints every interface of the API inventory with the spec that models it and its state, member by member (spec 024 FR14). An interface that no spec has is refused. | cycle; M13 |
 
 And options of commands that there are: `full-check --release` (spec 004 FR10); `conformance --step-coverage` (spec 010 FR8) and `conformance --layers <stack> --compare <stack>` (spec 004 FR8); the suites of spec 004 Annex B and the comparisons of its Annex C that are marked as to be built.
 
