@@ -42,14 +42,14 @@ The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `suite test262/built-ins/Number`, `suite test262/language/expressions` (arithmetic); `theorem EcmaEngine.Binary64.digits_edge_cases`, `theorem EcmaEngine.NumberStepsTest.steps_are_ieee`, `theorem EcmaEngine.NumberStepsTest.multiply_steps_are_ieee` (the standard's steps on the edge cases, against the model) | conformance, unit, proof |
+| FR1 | `suite test262/built-ins/Number`, `suite test262/language/expressions` (arithmetic); `theorem EcmaEngine.Binary64.digits_edge_cases`, `theorem EcmaEngine.Binary64.view_sqrt` (a square root is the nearest Number), `theorem EcmaEngine.BytesTest.bytes_as_floats`, `theorem EcmaEngine.NumberStepsTest.steps_are_ieee`, `theorem EcmaEngine.NumberStepsTest.multiply_steps_are_ieee` (the standard's steps on the edge cases, against the model) | conformance, unit, proof |
 | FR2 | `theorem EcmaEngine.Binary64.round_correct`, `theorem EcmaEngine.Binary64.numberValueFor_unique`, `theorem EcmaEngine.laws` | proof |
 | FR3 | `TODO xtask overrides --check` | integration |
 | FR4 | `theorem EcmaEngine.Binary64.digits_spec`; `suite test262/built-ins/Number/prototype/toString`, `suite test262/built-ins/parseFloat`; `TODO xtask differential node --numbers` | proof, conformance, differential |
-| FR5 | `suite test262/built-ins/String` | conformance |
-| FR6 | `TODO xtask gen --check` (UCD version equals the version set's); `suite test262/built-ins/RegExp/property-escapes` | integration, conformance |
+| FR5 | `theorem EcmaEngine.TextTest.trims`; `suite test262/built-ins/String` | unit, conformance |
+| FR6 | `theorem EcmaEngine.TextTest.case_mappings`, `theorem EcmaEngine.TextTest.normal_forms`, `theorem EcmaEngine.PatternTest.characters_without_case`, `theorem EcmaEngine.PatternTest.properties`; `TODO xtask gen --check` (UCD version equals the version set's); `suite test262/built-ins/RegExp/property-escapes` | unit, integration, conformance |
 | FR7 | `suite test262/built-ins/BigInt` | conformance |
-| FR8 | `review: docs/open-points.md against the spec's uses of "implementation-defined", "implementation-approximated" and "host-defined"`; `TODO xtask open-points --check` (every use in the transcription has an entry) | review, integration |
+| FR8 | `theorem EcmaEngine.MathTest.trigonometric_functions_of_v8`, `theorem EcmaEngine.MathTest.exponential_functions_of_v8`, `theorem EcmaEngine.MathTest.roots_of_v8`, `theorem EcmaEngine.V8.powers_as_v8_computes_them`, `theorem EcmaEngine.DateTest.dates_of_v8`, `theorem EcmaEngine.TextTest.compares`, `theorem EcmaEngine.SortTest.sorts_a_short_array_as_v8`, `theorem EcmaEngine.SortTest.sorts_an_array_as_v8`, `theorem EcmaEngine.SortTest.sorts_a_typed_array_as_v8`, `theorem EcmaEngine.ProfileTest.corrections_are_profile_parameters`, `theorem EcmaEngine.ProfileTest.limits_of_days_are_a_profile_parameter`, `theorem EcmaEngine.ProfileTest.case_in_the_default_locale`; `review: docs/open-points.md against the spec's uses of "implementation-defined", "implementation-approximated" and "host-defined"`; `TODO xtask open-points --check` (every use in the transcription has an entry) | unit, review, integration |
 | FR9 | `suite test262/annexB` (web profile); `theorem without_annex_b_cases`, `theorem html_like_comment_cases`, `theorem annex_b_profiles` | conformance, unit |
 | FR10 | `xtask differential node --numbers` (arithmetic, comparison, powers of small integers, rounding of decimals, digits in radix 10), in `xtask full-check --cycle`; `cases_depend_on_the_seed_only`, `programs_have_to_answer_everything`; `TODO xtask differential node` (the conversions and `Math` functions, through programs) | differential |
 

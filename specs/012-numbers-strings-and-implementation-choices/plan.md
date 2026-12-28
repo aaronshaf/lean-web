@@ -16,6 +16,20 @@ Lane: numerics (built by the machine agent). Order of work; each task names the 
 - **Lean's own `Float` is not used in M1.** Since Lean 4.37 its arithmetic has a logical model (`Float.Model`), so compiled code can get hardware speed by a proof that the exact operation equals the model's, instead of an override that is only tested. That is the intended way to serve FR3, after M1. `docs/compiled-overrides.md` starts empty.
 - **Everything reduces in the kernel** (spec 011 FR14): natural numbers and integers, structural recursion, no `UInt64`, no `Float`.
 
-## Not in M1
+## M2
 
-Unicode tables (FR6), `Math`'s approximated functions and the other open points no slice reaches (listed in `docs/open-points.md` all the same), hardware arithmetic in compiled code (FR3), `Date` (FR8, FR10), Annex B switches beyond the profile record (FR9).
+8. **Bytes of Numbers** (FR1, FR8): `Ecma/Format.lean` has the three formats of IEEE 754 that typed arrays store, as one definition with two parameters. Shown by `floats_as_bytes` and `bytes_as_floats`; compared with Node on random bits.
+9. **Text** (FR4, FR5, FR6): digits for `toFixed` and its companions, white space, case, normal forms and properties. `cargo xtask gen` writes the tables from the Unicode Character Database. Shown by `EcmaEngine.TextTest`, `EcmaEngine.PatternTest`, and by Unicode's own `NormalizationTest.txt` (20,171 lines, none wrong; run by hand on Dec 28 2026).
+10. **Dates** (FR8): the calendar with whole numbers, proved to find the year of every day (`Calendar.yearOfDay_spec`); the standard's format; V8's reading of others, compared with Node on 1,300,000 random texts.
+11. **`Math`** (FR1, FR8): square roots exactly, with a proof; V8's other functions as ports of its code over exact arithmetic, compared with Node on 69,000 arguments, to the last bit.
+
+### Decisions
+
+- **A table is packed.** A leaf of a table holds 16 entries in one natural number, 21 bits for each code point: the kernel builds a table of 5,982 entries in 0.7 s and 2 MB instead of 9.6 s and 25 MB.
+- **The ports of fdlibm keep Sun's and V8's notices** in the file, as their licenses ask.
+- **`Math.pow` is not V8's code** but the platform's C library, so the model answers only where the stated error of that library leaves one Number (`EcmaEngine/V8/Power.lean`).
+- **A profile that does not know an answer says so** (`MathFunctions.unknown`, `OtherDates.unknown`), and the run stops with the name of the function.
+
+## Not yet
+
+Hardware arithmetic in compiled code (FR3), time zones other than UTC and their database (FR8), and what `docs/open-points.md` lists as unsupported.

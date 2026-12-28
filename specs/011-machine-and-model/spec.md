@@ -101,9 +101,9 @@ theorem run_spec : run n P H c cs = r → r.ended → Runs P H c cs r
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `xtask deps` (no import of `EcmaEngine` from `Ecma`) | integration |
-| FR2 | `theorem EcmaEngine.PrimTest.text_primitives`, `theorem EcmaEngine.PrimTest.list_primitives`, `theorem EcmaEngine.PrimTest.json_texts`, `theorem EcmaEngine.PrimTest.not_json_texts`, `theorem Ecma.Machine.TreeTest.delete_errors`, `theorem Ecma.Machine.TreeTest.nesting`; `TODO primitives_cite_clauses` (each primitive's doc names a clause) | unit |
+| FR2 | `theorem EcmaEngine.PrimTest.text_primitives`, `theorem EcmaEngine.PrimTest.list_primitives`, `theorem EcmaEngine.PrimTest.json_texts`, `theorem EcmaEngine.PrimTest.not_json_texts`, `theorem EcmaEngine.PrimTest.joins_know_their_object`, `theorem Ecma.Machine.TreeTest.delete_errors`, `theorem Ecma.Machine.TreeTest.nesting`; `theorem EcmaEngine.BytesTest.floats_as_bytes`, `theorem EcmaEngine.BytesTest.integers_as_bytes`, `theorem EcmaEngine.BytesTest.blocks`, `theorem EcmaEngine.TextTest.repeats`, `theorem EcmaEngine.PatternTest.char_sets`, `theorem EcmaEngine.DateTest.dates_of_the_standard`, `theorem EcmaEngine.MathTest.real_numbers`, `theorem EcmaEngine.MathTest.integral_numbers`; `TODO primitives_cite_clauses` (each primitive's doc names a clause) | unit |
 | FR3 | `theorem EcmaEngine.laws` | proof |
-| FR4 | `theorem Ecma.Lower.Test.lower_shorthands` (one case per shorthand of §5.2.4), `theorem Ecma.Lower.Test.lower_evaluation_order`, `theorem EcmaEngine.PrimTest.missing_arguments`, `theorem EcmaEngine.PrimTest.rest_leaves_the_last`; `suite test262` | unit, conformance |
+| FR4 | `theorem Ecma.Lower.Test.lower_shorthands` (one case per shorthand of §5.2.4), `theorem Ecma.Lower.Test.lower_evaluation_order`, `theorem Ecma.Lower.Test.lower_values_from_branches`, `theorem Ecma.Lower.Test.lower_modification_functions`, `theorem EcmaEngine.PrimTest.missing_arguments`, `theorem EcmaEngine.PrimTest.rest_leaves_the_last`; `suite test262` | unit, conformance |
 | FR5 | `xtask axioms`; `theorem EcmaEngine.Test.run_reports_out_of_steps`, `theorem EcmaEngine.PrimTest.generators_resume` | proof, unit |
 | FR6 | `theorem Ecma.Machine.step_spec` | proof |
 | FR7 | `theorem Ecma.Machine.Run.deterministic` | proof |
@@ -113,7 +113,7 @@ theorem run_spec : run n P H c cs = r → r.ended → Runs P H c cs r
 | FR11 | `TODO theorem Realm.snapshot_eq` | proof |
 | FR12 | `theorem EcmaEngine.Test.host_defined_calls_go_through_op`; `xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
 | FR13 | `theorem EcmaEngine.Test.configurations_are_compared` | unit |
-| FR14 | `theorem EcmaEngine.Test.Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel); `theorem EcmaEngine.KernelTest.creates_a_realm` (the kernel creates a realm of the whole standard); `theorem Ecma.lower_eq` | proof |
+| FR14 | `theorem EcmaEngine.Test.Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel); `theorem EcmaEngine.KernelTest.creates_a_realm` (the kernel creates a realm of the whole standard); `theorem Ecma.lower_eq` (and in every build the command kernel_reducible, in EcmaEngine.ReducibleTest: nothing that the machine and the exact model compute with is defined by well-founded recursion) | proof |
 
 ## Decision log
 

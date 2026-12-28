@@ -25,7 +25,15 @@ Lane: machine. Order of work; each task names the requirements it serves and the
 - **Early error rules that need other operations are algorithms in the notation** (`Lower/Prose.lean`): `#hasDuplicateProto`, `#duplicatesAreFunctions`, `#hasPrivateNameConflict`, `#isReplaceable`. A condition is evaluated inside one step and cannot call; lowering turns such a condition into a call.
 - **A question about "a |X|" passes through productions with a single symbol** (`ParseNode.through`): "|LeftHandSideExpression| is an |ObjectLiteral|" is about the node those productions passed on. Contains and "the parent of" are about the node itself.
 - **A missing argument of a built-in function is bound to *undefined*, and what was passed is kept beside it** where the steps ask "if _x_ is present" (§18). Operations and closures have no such rule: a missing optional parameter has no value.
-- **A call in tail position does not count against the limit on nested calls** (§15.10.3). The execution context stays on the stack until the call returns, because the steps after the call remove it by name; no program can see it there.
+- **A call in tail position does not count against the limit on nested calls** where the profile has proper tail calls (§15.10.3, DIFFERENCES.md). The execution context stays on the stack until the call returns, because the steps after the call remove it by name; no program can see it there.
+- **A Data Block is a Record whose elements are its bytes** (§6.2.9). It has an identity and is changed in place, as a List is, and `block[i]` reads a List and a block alike. What a block cannot be is up to the profile (a *RangeError*), and a run has room for 16,777,216 bytes.
+- **A CharSet is a value** (§22.2.2.1: "a mathematical set"). Its characters are kept as the places where membership changes, so `\p{L}` is a few hundred numbers and not a hundred thousand, and sets are equal when their data is. `Ecma/CharSet.lean` proves what union, intersection and difference contain.
+- **A real number that is not rational is what the text said of it** (`Ecma.RealTerm`; §21.3). No step computes with one: it ends in "an implementation-approximated Number value", which the model answers for the function and the Numbers it was given, or in the Number nearest to a square root, which is exact.
+- **Lowering keeps what an implementation needs to answer.** The words "if this is not possible (because some argument is out of range)" are about arguments that the step does not name, and an approximation is asked for without its function. Lowering adds them to the primitive (`monthStart`, `approximate`, `localeCompare`).
+- **The Unicode data is a part of the model** (`Ops.unicode`), with laws for the two places that need a table and its inverse to agree. The machine's algorithms on it are fixed (`Ecma/Unicode.lean`).
+- **The current time and random numbers are operations of the host** that take a choice (`Choice.now`, `Choice.random`), although the standard has only words for them.
+- **What the standard leaves to an implementation and needs steps is written in the notation**, under `[operations]` of `phrasebook.txt`: V8's sort calls the comparator, so it cannot be a primitive.
+- **`kernel_reducible` fails the build** when something that the machine or the exact model computes with is defined by well-founded recursion. Lean falls back to it without a word, and a certificate would be the first to notice (FR14).
 
 ## Needed from other lanes
 
@@ -39,12 +47,9 @@ Lane: machine. Order of work; each task names the requirements it serves and the
 
 ## What comes next
 
-What the first wide runs of test262 (`language/` and most of `built-ins/`) and the kernel's runs asked for:
-
+- **Shared memory and agents** (spec 013 FR6): `SharedArrayBuffer`, `Atomics` on it, and waiting. The transcription has the events of the memory model; the machine stops at a Shared Data Block.
 - **Intervals of integers without their elements.** "for each integer _k_ of the interval from 0 to _len_" builds a List, and beyond 4,194,304 elements the run stops with the limit `List length` (two tests of `findLast` ask for 2^53 - 1). A value that holds only the two ends needs a new case of `Val`.
-- **Real numbers that stay symbolic** until 𝔽 or an approximation turns them into a Number: `Math.sin` and the others of §21.3.2, with each engine's rounding (spec 012 FR8).
-- **V8's order of comparisons in `sort`** (`SortItems`, §23.1.3.30.1), as steps in the notation.
-- **Sets of characters** for regular expressions, as ranges inside a value.
+- **Time zones** other than UTC, with the time zone database (spec 012 FR8).
+- **The whole root collation** for `localeCompare`: text that is not ASCII stops the run.
 - **A built-in function without a rest parameter that asks for all of its arguments** still stops the run as unsupported: arguments beyond its parameters are not kept.
-- **Data Blocks** (`zeroBytes`) for ArrayBuffer and what builds on it.
-- **Speed of L0**: 86 steps for each index of `Array.prototype.forEach`, about 1,300 for a call of a small function, under a million steps a second. The store grows by about 20 KB for each nested call and nothing is freed.
+- **Speed of L0**: 86 steps for each index of `Array.prototype.forEach`, about 1,300 for a call of a small function, under a million steps a second. The store grows by about 20 KB for each nested call and nothing is freed. A regular expression takes a few hundred steps for each character, so a test that matches every code point runs out of steps.
