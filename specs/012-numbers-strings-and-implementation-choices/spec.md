@@ -42,10 +42,10 @@ The concrete model of L0: JavaScript's Numbers as exact IEEE 754 binary64 values
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `suite test262/built-ins/Number`, `suite test262/language/expressions` (arithmetic); `TODO binary64_edge_cases` | conformance, unit |
-| FR2 | `theorem EcmaEngine.Binary64.round_correct`, `theorem EcmaEngine.laws` | proof |
+| FR1 | `suite test262/built-ins/Number`, `suite test262/language/expressions` (arithmetic); `theorem EcmaEngine.Binary64.digits_edge_cases`; `TODO binary64_edge_cases` | conformance, unit, proof |
+| FR2 | `theorem EcmaEngine.Binary64.round_correct`, `theorem EcmaEngine.Binary64.numberValueFor_unique`, `theorem EcmaEngine.laws` | proof |
 | FR3 | `TODO xtask overrides --check` | integration |
-| FR4 | `suite test262/built-ins/Number/prototype/toString`, `suite test262/built-ins/parseFloat`; `TODO xtask differential node --numbers` | conformance, differential |
+| FR4 | `theorem EcmaEngine.Binary64.digits_spec`; `suite test262/built-ins/Number/prototype/toString`, `suite test262/built-ins/parseFloat`; `TODO xtask differential node --numbers` | proof, conformance, differential |
 | FR5 | `suite test262/built-ins/String` | conformance |
 | FR6 | `TODO xtask gen --check` (UCD version equals the version set's); `suite test262/built-ins/RegExp/property-escapes` | integration, conformance |
 | FR7 | `suite test262/built-ins/BigInt` | conformance |
