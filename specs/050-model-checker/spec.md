@@ -34,9 +34,9 @@ Explore the runs of a program in its scenario: every choice the scenario allows,
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `theorem Check.visits_reachable` (any system with choices); `TODO theorem Check.machine_reachable` (the JavaScript machine as one) | proof |
-| FR2 | `theorem Check.sound`, `theorem Check.cut_sound`, `cut_is_not_a_pass`, `stuck_is_not_a_pass` | proof, unit |
-| FR3 | `TODO theorem Check.choices_complete` | proof |
+| FR1 | `theorem Check.visits_reachable` (any system with choices), `theorem Check.Machine.machine_reachable` (the JavaScript machine as one) | proof |
+| FR2 | `theorem Check.sound`, `theorem Check.cut_sound`, `theorem Check.Machine.machine_sound` (looking where runs pause misses nothing), `cut_is_not_a_pass`, `stuck_is_not_a_pass` | proof, unit |
+| FR3 | `theorem Web.choices_complete` (a page); `TODO theorem Node.choices_complete` | proof |
 | FR4 | `theorem Check.shortest`; `bfs_traces_shortest` (against brute-force enumeration on small models) | proof, unit |
 | FR5 | `TODO theorem Check.canonical_sound` | proof |
 | FR6 | `TODO theorem Check.por_sound`, `TODO reductions_same_verdict` (with and without each reduction on the examples) | proof, unit |

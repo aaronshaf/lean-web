@@ -11,7 +11,7 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 | `lean/Check/Sound.lean` | `Check.sound`, `Check.visits_reachable`, `Check.trace_replays`, `Check.shortest` |
 | `lean/Check/Certificate.lean` | certificates, the checker the kernel runs, `Check.certificate_sound` |
 | `lean/Check/Tactic.lean` | the tactic that searches with compiled code, then writes a proof the kernel checks |
-| `lean/Check/Machine.lean` | the instance for the JavaScript machine, through spec 011's signatures only |
+| `lean/Check/Machine.lean` | the JavaScript machine as a system: its states are the configurations where a run waits for a choice or is over |
 | `lean/Check/Examples/` | small hand-made systems with known state counts and shortest traces |
 | `lean/Run/Check/` | the executable |
 
@@ -35,6 +35,8 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): FR1–F
 ## Measurements (Lean 4.37.1, `decide +kernel`)
 
 A toy register machine with binary tries for locals and heap: 0.8 ms per step with fuel recursion and instance-based arithmetic, 0.5 ms in plain style with `Nat.beq`, `Nat.div`, `Nat.mod` and `match`, 0.14 ms written on recursors. A comparison of two 23-character `String`s: 1.1 ms. A map operation over 300 `Nat` keys: binary trie 0.28 ms, `Std.TreeMap` 0.9 ms; `Std.HashMap` does not reduce.
+
+The machine of `lean/Ecma/Machine/` with the exact model, in loops of one instruction and one jump: 0.2 ms for a jump, 0.3 to 1.2 ms for the other instructions, 50 to 250 KB of kernel cache a step. A store that is never matched open makes a chain of projections that every read walks again, which is quadratic: a run in the kernel matches the configuration open every few steps.
 
 ## Needed from other lanes
 

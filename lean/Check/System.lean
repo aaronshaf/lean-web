@@ -62,6 +62,13 @@ theorem Run.eq_snoc {s u : sys.State} {cs : List sys.Choice} {ch : sys.Choice}
       obtain ⟨t, ht, h⟩ := ih h₃
       exact ⟨t, .cons h₁ h₂ ht, h⟩
 
+/-- Nothing follows a state without choices. -/
+theorem Run.of_no_choices {s t : sys.State} {cs : List sys.Choice} (h : sys.Run s cs t)
+    (hs : sys.choices s = []) : cs = [] ∧ t = s := by
+  cases h with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons hch _ _ => rw [hs] at hch; cases hch
+
 /-- A choice stream determines the state it leads to (spec 001 FR2). -/
 theorem Run.deterministic {s t u : sys.State} {cs : List sys.Choice} (h₁ : sys.Run s cs t)
     (h₂ : sys.Run s cs u) : t = u := by
