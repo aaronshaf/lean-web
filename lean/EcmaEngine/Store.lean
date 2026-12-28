@@ -257,6 +257,30 @@ def field (σ : Store) (r : Ref) (f : Name) : Val sorts :=
 def setField (σ : Store) (r : Ref) (f : Name) (v : Val sorts) : Store :=
   σ.change (fun c => { c with fields := setIn f v c.fields }) r
 
+/-- Several changes of one cell are one change. -/
+theorem foldl_change {β : Type} (f : β → Cell → Cell) (r : Ref) : ∀ (xs : List β) (σ : Store),
+    xs.foldl (fun σ x => σ.change (f x) r) σ = σ.change (fun c => xs.foldl (fun c x => f x c) c) r
+  | [], σ => by simp only [List.foldl_nil, change, Trie.modify_id]
+  | x :: xs, σ => by
+    rw [List.foldl_cons, foldl_change f r xs]
+    simp only [change, Trie.modify_modify, List.foldl_cons]
+
+/-- The fields after each of `fs` is set. -/
+def setAll (cs : List (Name × Val sorts)) : List (Name × Val sorts) → List (Name × Val sorts)
+  | [] => cs
+  | (f, v) :: fs => setAll (setIn f v cs) fs
+
+def setFields (σ : Store) (r : Ref) (fs : List (Name × Val sorts)) : Store :=
+  σ.change (fun c => { c with fields := setAll c.fields fs }) r
+
+theorem setFields_eq (σ : Store) (r : Ref) (fs : List (Name × Val sorts)) :
+    σ.setFields r fs = fs.foldl (fun σ p => σ.setField r p.1 p.2) σ := by
+  refine .trans ?_ (foldl_change (fun p c => { c with fields := setIn p.1 p.2 c.fields }) r fs σ).symm
+  refine congrArg (σ.change · r) (funext fun c => ?_)
+  induction fs generalizing c with
+  | nil => rfl
+  | cons p fs ih => exact ih { c with fields := setIn p.1 p.2 c.fields }
+
 def elemArray (σ : Store) (r : Ref) : Array (Val sorts) :=
   match σ.cell? r with
   | some c => c.elems
@@ -278,6 +302,23 @@ def props (σ : Store) (r : Ref) : List (Key sorts × Property sorts) :=
 
 def setProp (σ : Store) (r : Ref) (k : Key sorts) (p : Property sorts) : Store :=
   σ.change (fun c => { c with props := write keySame k p c.props }) r
+
+/-- The properties after each of `ps` is set. -/
+def writeAll (cs : List (Key sorts × Property sorts)) :
+    List (Key sorts × Property sorts) → List (Key sorts × Property sorts)
+  | [] => cs
+  | (k, p) :: ps => writeAll (write keySame k p cs) ps
+
+def setProps (σ : Store) (r : Ref) (ps : List (Key sorts × Property sorts)) : Store :=
+  σ.change (fun c => { c with props := writeAll c.props ps }) r
+
+theorem setProps_eq (σ : Store) (r : Ref) (ps : List (Key sorts × Property sorts)) :
+    σ.setProps r ps = ps.foldl (fun σ p => σ.setProp r p.1 p.2) σ := by
+  refine .trans ?_ (foldl_change (fun p c => { c with props := write keySame p.1 p.2 c.props }) r ps σ).symm
+  refine congrArg (σ.change · r) (funext fun c => ?_)
+  induction ps generalizing c with
+  | nil => rfl
+  | cons p ps ih => exact ih { c with props := write keySame p.1 p.2 c.props }
 
 def removeProp (σ : Store) (r : Ref) (k : Key sorts) : Store :=
   σ.change (fun c => { c with props := erase keySame k c.props }) r

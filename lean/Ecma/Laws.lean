@@ -274,6 +274,10 @@ structure Laws (O : Ops) : Prop where
   setField_eq : ∀ σ r f v, O.kind σ r ≠ none → O.Changed σ (O.setField σ r f v) r
     { O.contents σ r with fields := setIn f v (O.fields σ r) }
 
+  /-- Setting fields together is setting them one after the other. -/
+  setFields_eq : ∀ σ r fs, O.setFields σ r fs = fs.foldl (fun σ p => O.setField σ r p.1 p.2) σ := by
+    intros; rfl
+
   length_eq : ∀ σ r, O.length σ r = (O.elems σ r).length
   elem_eq : ∀ σ r i, O.elem σ r i = (O.elems σ r)[i]?
   setElems_eq : ∀ σ r vs, O.kind σ r ≠ none → O.Changed σ (O.setElems σ r vs) r
@@ -292,6 +296,9 @@ structure Laws (O : Ops) : Prop where
       prop := fun p' => if O.keyIs p' p then some a else O.prop σ r p'
       propKeys := if (O.propKeys σ r).any (O.keyIs p) then O.propKeys σ r
                   else O.propKeys σ r ++ [p] }
+  /-- Setting properties together is setting them one after the other. -/
+  setProps_eq : ∀ σ r ps, O.setProps σ r ps = ps.foldl (fun σ p => O.setProp σ r p.1 p.2) σ := by
+    intros; rfl
   removeProp_eq : ∀ σ r p, O.kind σ r ≠ none → O.Changed σ (O.removeProp σ r p) r
     { O.contents σ r with
       prop := fun p' => if O.keyIs p' p then none else O.prop σ r p'

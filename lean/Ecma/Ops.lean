@@ -165,6 +165,9 @@ structure Ops extends Sorts where
   fields : Store → Ref → List (Name × Val toSorts)
   /-- Sets a field of a Record, or an internal slot or internal method of an object. -/
   setField : Store → Ref → Name → Val toSorts → Store
+  /-- Sets several fields, one after the other. A model can do it in one write. -/
+  setFields : Store → Ref → List (Name × Val toSorts) → Store :=
+    fun σ r fs => fs.foldl (fun σ p => setField σ r p.1 p.2) σ
 
   /-- The elements of a List (§6.2.2), in order. -/
   elems : Store → Ref → List (Val toSorts)
@@ -187,6 +190,9 @@ structure Ops extends Sorts where
   propKeys : Store → Ref → List (Key toSorts)
   /-- Creates the own property with a key, or replaces it if there is one. -/
   setProp : Store → Ref → Key toSorts → Property toSorts → Store
+  /-- Sets several properties, one after the other. A model can do it in one write. -/
+  setProps : Store → Ref → List (Key toSorts × Property toSorts) → Store :=
+    fun σ r ps => ps.foldl (fun σ p => setProp σ r p.1 p.2) σ
   /-- "Remove the own property with name _P_ from _O_." (§10.1.10.1) -/
   removeProp : Store → Ref → Key toSorts → Store
 

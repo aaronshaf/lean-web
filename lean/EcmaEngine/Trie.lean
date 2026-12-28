@@ -115,6 +115,27 @@ theorem get?_modify (f : α → α) (t : Trie α) (k j : Nat) :
           simp only [modify, ek, get?, ej, ihl, ihr]
         all_goals ((repeat' split) <;> first | rfl | (exfalso; omega))
 
+/-- One change is two, when its function is theirs one after the other. -/
+theorem modify_modify (f g : α → α) (t : Trie α) (k : Nat) :
+    (t.modify f k).modify g k = t.modify (fun a => g (f a)) k := by
+  induction t generalizing k with
+  | leaf => rfl
+  | node v l r ihl ihr =>
+    cases k with
+    | zero => cases v <;> rfl
+    | succ k =>
+      rcases mod_two k with ⟨ek, _⟩ | ⟨ek, _⟩
+      · simp only [modify, ek, ihl]
+      · simp only [modify, ek, ihr]
+
+theorem modify_id (t : Trie α) (k : Nat) : t.modify (fun a => a) k = t := by
+  induction t generalizing k with
+  | leaf => rfl
+  | node v l r ihl ihr =>
+    cases k with
+    | zero => cases v <;> rfl
+    | succ k => simp only [modify]; split <;> simp only [ihl, ihr]
+
 end Trie
 
 end EcmaEngine

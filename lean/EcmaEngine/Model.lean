@@ -48,6 +48,7 @@ open Ecma
   field := Store.field
   fields := Store.fields
   setField := Store.setField
+  setFields := Store.setFields
   elems := fun σ r => (σ.elemArray r).toList
   length := fun σ r => (σ.elemArray r).size
   elem := fun σ r i => (σ.elemArray r)[i]?
@@ -57,6 +58,7 @@ open Ecma
   prop := fun σ r k => lookup keySame k (σ.props r)
   propKeys := fun σ r => (σ.props r).map Prod.fst
   setProp := Store.setProp
+  setProps := Store.setProps
   removeProp := Store.removeProp
   binding := fun σ r n => lookup strSame n (σ.bindings r)
   setBinding := Store.setBinding
@@ -166,6 +168,7 @@ theorem laws : Laws (ops p) where
       rw [hc]
     rw [contents_eq, hc, this]
     rfl
+  setFields_eq := Store.setFields_eq
   length_eq σ r := by
     show (σ.elemArray r).size = (σ.elemArray r).toList.length
     simp
@@ -204,6 +207,7 @@ theorem laws : Laws (ops p) where
     · show _ = if ((σ.props r).map Prod.fst).any (keySame k) then (σ.props r).map Prod.fst
         else (σ.props r).map Prod.fst ++ [k]
       rw [h, keys_write]
+  setProps_eq := Store.setProps_eq
   removeProp_eq σ r k hk := changed_of_cell p hk fun c hc => by
     have h : σ.props r = c.props := by unfold Store.props; rw [hc]
     rw [contents_eq, hc, keyIs_eq]

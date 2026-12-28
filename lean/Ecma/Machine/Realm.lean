@@ -1,3 +1,4 @@
+import Ecma.Lower.Table
 import Ecma.Machine.Eval
 
 /-!
@@ -10,6 +11,9 @@ object is created before any property is, so the tables can refer to each other 
 
 A built-in function is what CreateBuiltinFunction (§10.3.4) makes of its table entry: "All values that are
 built-in function objects are created by performing CreateBuiltinFunction".
+
+There are about a thousand objects, and the kernel makes them in one step (spec 011 FR14). So an object gets all of its
+slots in one write and all of its properties in another, and the intrinsics are looked up in a table of their own.
 -/
 
 namespace Ecma.Machine.Realm
@@ -18,10 +22,12 @@ open Notation
 
 variable {M : Model}
 
-/-- Goes on with the store after a step that gives no value. -/
-def next (k : M.Store → Res M Unit) : Res M Unit → Res M Unit
-  | .ok _ σ => k σ
+/-- Goes on after a step that gives a value. -/
+def bind {α β : Type} (k : α → M.Store → Res M β) : Res M α → Res M β
+  | .ok a σ => k a σ
   | .fail why σ => .fail why σ
+
+/-! ## Functions -/
 
 /-- The internal methods of a kind of object, as fields. -/
 def methodsOf (E : Env M) (kind : Name) : List (Name × Value M) :=
@@ -37,25 +43,23 @@ def functionMethods (E : Env M) (isConstructor : Bool) : List (Name × Value M) 
   | false => [call]
 
 /-- The internal slots and methods of a built-in function object (§10.3.4). -/
-def functionFields (E : Env M) (realm : Ref) (proto : Value M) (f : FunctionObject) :
+def functionFields (E : Env M) (realm : Ref) (proto : Value M) (extensible : Bool) (f : FunctionObject) :
     List (Name × Value M) :=
-  [(n%"Prototype", proto), (n%"Extensible", .bool true), (n%"InitialName", .str (M.strLit f.name)),
+  [(n%"Prototype", proto), (n%"Extensible", .bool extensible), (n%"InitialName", .str (M.strLit f.name)),
     (n%"Realm", .record realm), (n%"Async", .bool f.async), (n%"Behaviour", .alg f.alg)] ++
     functionMethods E f.constructor
 
 /-- The *"length"* and *"name"* properties of a built-in function: SetFunctionLength (§10.2.10), then
 SetFunctionName (§10.2.9). -/
-def nameFunction (o : Ref) (f : FunctionObject) (σ : M.Store) : M.Store :=
-  M.setProp
-    (M.setProp σ o (.str (M.strLit u%"length"))
-      (.data (.num (M.numOf (.int f.length))) false false true))
-    o (.str (M.strLit u%"name")) (.data (.str (M.strLit f.name)) false false true)
+def functionProperties (f : FunctionObject) : List (Key M.toSorts × Property M.toSorts) :=
+  [(.str (M.strLit u%"length"), .data (.num (M.numOf (.int f.length))) false false true),
+    (.str (M.strLit u%"name"), .data (.str (M.strLit f.name)) false false true)]
 
 /-- A new built-in function object. -/
-def newFunction (E : Env M) (realm : Ref) (proto : Value M) (f : FunctionObject) (σ : M.Store) :
+def newFunction (E : Env M) (realm : Ref) (proto : Value M) (extensible : Bool) (f : FunctionObject) (σ : M.Store) :
     Ref × M.Store :=
-  match Prim.createObject (functionFields E realm proto f) σ with
-  | (o, σ) => (o, nameFunction o f σ)
+  match Prim.createObject (functionFields E realm proto extensible f) σ with
+  | (o, σ) => (o, M.setProps σ o (functionProperties f))
 
 /-! ## The objects -/
 
@@ -63,106 +67,108 @@ def newFunction (E : Env M) (realm : Ref) (proto : Value M) (f : FunctionObject)
 def newIntrinsic (E : Env M) (realm : Ref) (i : Intrinsic) (σ : M.Store) : Ref × M.Store :=
   match i.kind with
   | .ordinary => Prim.createObject [(n%"Prototype", .null), (n%"Extensible", .bool i.extensible)] σ
-  | .function f => match newFunction E realm .null f σ with
-    | (o, σ) => (o, M.setField σ o n%"Extensible" (.bool i.extensible))
+  | .function f => newFunction E realm .null i.extensible f σ
   | .exotic kind => Prim.createObject
       ([(n%"Prototype", .null), (n%"Extensible", .bool i.extensible)] ++ methodsOf E kind) σ
 
-/-- Creates the object of each entry, and makes it the field of the Record `is` with the entry's name. -/
-def createObjects (E : Env M) (realm is : Ref) : List Intrinsic → M.Store → M.Store
-  | [], σ => σ
-  | i :: rest, σ => match newIntrinsic E realm i σ with
-    | (o, σ) => createObjects E realm is rest (M.setField σ is i.id (.obj o))
+/-- Creates the object of each entry. They come back under the names of their entries, after `made`, which has the last
+one first. -/
+def createObjects (E : Env M) (realm : Ref) : List Intrinsic → (made : List (Name × Value M)) → M.Store →
+    List (Name × Value M) × M.Store
+  | [], made, σ => (made.reverse, σ)
+  | i :: rest, made, σ => match newIntrinsic E realm i σ with
+    | (o, σ) => createObjects E realm rest ((i.id, .obj o) :: made) σ
 
 /-! ## Their properties -/
 
+/-- What the properties of a realm's intrinsics are made with. -/
+structure Making (M : Model) where
+  env : Env M
+  /-- The Realm Record. -/
+  realm : Ref
+  /-- The intrinsics, by name. -/
+  objects : NameMap (Value M)
+  /-- %Function.prototype%, if the program has it: the [[Prototype]] of the functions that have no name of their own. -/
+  functionPrototype : Option (Value M)
+
 /-- The intrinsic with a name, now that all of them exist. -/
-def reference (is : Ref) (x : Name) (σ : M.Store) : Res M (Value M) :=
-  match M.field σ is x with
-  | .absent => .fail (.unsupported x) σ
-  | v => .ok v σ
+def reference (K : Making M) (x : Name) (σ : M.Store) : Res M (Value M) :=
+  match K.objects.find? x with
+  | some v => .ok v σ
+  | none => .fail (.unsupported x) σ
 
 /-- The value a table gives: an intrinsic of this realm, or a literal. -/
-def tableLiteral (E : Env M) (is : Ref) (l : Lit) (σ : M.Store) : Res M (Value M) :=
+def tableLiteral (K : Making M) (l : Lit) (σ : M.Store) : Res M (Value M) :=
   match l with
-  | .intrinsic x => reference is x σ
-  | l => readLiteral (Prim.literal E σ l) σ
+  | .intrinsic x => reference K x σ
+  | l => readLiteral (Prim.literal K.env σ l) σ
 
 /-- The value of a property a table defines; a function object is created for it. -/
-def tableValue (E : Env M) (realm is : Ref) (v : PropValue) (σ : M.Store) : Res M (Value M) :=
+def tableValue (K : Making M) (v : PropValue) (σ : M.Store) : Res M (Value M) :=
   match v with
-  | .lit l => tableLiteral E is l σ
-  | .function f => match M.field σ is n%"Function.prototype" with
-    | .absent => .fail (.unsupported n%"Function.prototype") σ
-    | proto => match newFunction E realm proto f σ with
+  | .lit l => tableLiteral K l σ
+  | .function f => match K.functionPrototype with
+    | some proto => match newFunction K.env K.realm proto true f σ with
       | (o, σ) => .ok (.obj o) σ
+    | none => .fail (.unsupported n%"Function.prototype") σ
   | .globalThis => .fail (.stuck n%"globalThis") σ
 
 /-- The value of the getter or setter of an accessor property; *undefined* when the table has none. -/
-def accessorValue (E : Env M) (realm is : Ref) (v : Option PropValue) (σ : M.Store) : Res M (Value M) :=
+def accessorValue (K : Making M) (v : Option PropValue) (σ : M.Store) : Res M (Value M) :=
   match v with
-  | some v => tableValue E realm is v σ
+  | some v => tableValue K v σ
   | none => .ok .undefined σ
 
-/-- The key of a table entry; `none` for a symbol the program does not have. -/
-def tableKey (E : Env M) (σ : M.Store) (k : PropKey) : Option (Key M.toSorts) :=
-  (Prim.keyOf E σ k).key?
+/-- The key and the attributes of a table entry; a symbol the program does not have is no key. -/
+def property (K : Making M) (k : PropKey) (p : Property M.toSorts) (σ : M.Store) :
+    Res M (Key M.toSorts × Property M.toSorts) :=
+  match (Prim.keyOf K.env σ k).key? with
+  | some key => .ok (key, p) σ
+  | none => .fail (.unsupported n%"property key") σ
 
-/-- Defines a property with a value on the object at `o`. -/
-def defineWith (E : Env M) (o : Ref) (k : PropKey) (p : Value M → Property M.toSorts) :
-    Res M (Value M) → Res M Unit
-  | .ok v σ => match tableKey E σ k with
-    | some key => .ok () (M.setProp σ o key (p v))
-    | none => .fail (.unsupported n%"property key") σ
-  | .fail why σ => .fail why σ
+/-- The property that a table entry describes. The functions it needs are created. -/
+def tableProperty (K : Making M) (σ : M.Store) : PropertyDef → Res M (Key M.toSorts × Property M.toSorts)
+  | .data k v w e c => bind (fun v => property K k (.data v w e c)) (tableValue K v σ)
+  | .accessor k g s e c => bind (fun g => bind (fun s => property K k (.accessor g s e c)) ∘ accessorValue K s)
+      (accessorValue K g σ)
 
-/-- Defines an accessor property, when its getter exists and its setter is still to be made. -/
-def defineAccessor (E : Env M) (realm is o : Ref) (k : PropKey) (set : Option PropValue)
-    (enumerable configurable : Bool) : Res M (Value M) → Res M Unit
-  | .ok g σ => defineWith E o k (fun s => .accessor g s enumerable configurable)
-      (accessorValue E realm is set σ)
-  | .fail why σ => .fail why σ
+/-- The properties that table entries describe, in the order of the table, after `made`, which has the last one
+first. -/
+def tableProperties (K : Making M) : List PropertyDef → (made : List (Key M.toSorts × Property M.toSorts)) → M.Store →
+    Res M (List (Key M.toSorts × Property M.toSorts))
+  | [], made, σ => .ok made.reverse σ
+  | p :: ps, made, σ => bind (fun q => tableProperties K ps (q :: made)) (tableProperty K σ p)
 
-/-- Defines a property of the object at `o`. -/
-def defineProperty (E : Env M) (realm is o : Ref) (σ : M.Store) : PropertyDef → Res M Unit
-  | .data k v w e c => defineWith E o k (fun v => .data v w e c) (tableValue E realm is v σ)
-  | .accessor k g s e c => defineAccessor E realm is o k s e c (accessorValue E realm is g σ)
+/-- The values of internal slots, after `made`, which has the last one first. -/
+def tableSlots (K : Making M) : List (Name × Lit) → (made : List (Name × Value M)) → M.Store →
+    Res M (List (Name × Value M))
+  | [], made, σ => .ok made.reverse σ
+  | (f, l) :: rest, made, σ => bind (fun v => tableSlots K rest ((f, v) :: made)) (tableLiteral K l σ)
 
-/-- Defines the properties of the object at `o`, in the order of the table. -/
-def defineProperties (E : Env M) (realm is o : Ref) : List PropertyDef → M.Store → Res M Unit
-  | [], σ => .ok () σ
-  | p :: ps, σ => next (defineProperties E realm is o ps) (defineProperty E realm is o σ p)
-
-/-- Sets a field of the object at `o` to a value. -/
-def setTo (o : Ref) (f : Name) : Res M (Value M) → Res M Unit
-  | .ok v σ => .ok () (M.setField σ o f v)
-  | .fail why σ => .fail why σ
-
-/-- Sets internal slots of the object at `o`. -/
-def setSlots (E : Env M) (is o : Ref) : List (Name × Lit) → M.Store → Res M Unit
-  | [], σ => .ok () σ
-  | (f, l) :: rest, σ => next (setSlots E is o rest) (setTo o f (tableLiteral E is l σ))
-
-/-- Sets the [[Prototype]] of the object at `o`. -/
-def setPrototype (is o : Ref) (p : Option Name) (σ : M.Store) : Res M Unit :=
+/-- The [[Prototype]] of an entry, as the first of its slots; *null* is there already. -/
+def prototypeSlot (K : Making M) (p : Option Name) (σ : M.Store) : Res M (List (Name × Value M)) :=
   match p with
-  | none => .ok () σ
-  | some x => setTo o n%"Prototype" (reference is x σ)
+  | none => .ok [] σ
+  | some x => bind (fun v => .ok [(n%"Prototype", v)]) (reference K x σ)
 
-/-- Gives the object of an entry its prototype, slots and properties. -/
-def populate (E : Env M) (realm is : Ref) (i : Intrinsic) (σ : M.Store) : Res M Unit :=
-  match M.field σ is i.id with
-  | .obj o => next (defineProperties E realm is o i.properties)
-      (next (setSlots E is o i.slots) (setPrototype is o i.prototype σ))
-  | _ => .fail (.stuck i.id) σ
+/-- Gives the object at `o` the slots and the properties of its entry. -/
+def fill (K : Making M) (i : Intrinsic) (o : Ref) (σ : M.Store) : Res M Unit :=
+  bind (fun slots σ => bind (fun ps σ => .ok () (M.setProps (M.setFields σ o slots) o ps))
+      (tableProperties K i.properties [] σ))
+    (bind (tableSlots K i.slots) (prototypeSlot K i.prototype σ))
 
-/-- `populate` for each entry. -/
-def populateAll (E : Env M) (realm is : Ref) : List Intrinsic → M.Store → Res M Unit
+/-- `fill` for each entry. -/
+def fillAll (K : Making M) : List Intrinsic → M.Store → Res M Unit
   | [], σ => .ok () σ
-  | i :: rest, σ => next (populateAll E realm is rest) (populate E realm is i σ)
+  | i :: rest, σ => match K.objects.find? i.id with
+    | some (.obj o) => bind (fun _ => fillAll K rest) (fill K i o σ)
+    | _ => .fail (.stuck i.id) σ
 
 /-- Creates the intrinsic objects of the realm at `realm`, whose [[Intrinsics]] is the Record at `is`. -/
 def createIntrinsics (E : Env M) (realm is : Ref) (σ : M.Store) : Res M Unit :=
-  populateAll E realm is E.prog.intrinsics (createObjects E realm is E.prog.intrinsics σ)
+  match createObjects E realm E.prog.intrinsics [] σ with
+  | (made, σ) =>
+    let objects := NameMap.ofEntries made
+    fillAll ⟨E, realm, objects, objects.find? n%"Function.prototype"⟩ E.prog.intrinsics (M.setFields σ is made)
 
 end Ecma.Machine.Realm
