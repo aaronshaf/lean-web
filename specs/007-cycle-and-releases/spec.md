@@ -1,0 +1,87 @@
+**ID**: `007-cycle-and-releases` · **Created**: 2026-12-28 · **Status**: Draft · **Decider**: vjeux · **Owner**: coordinator · **Builds on**: spec 002, spec 003, spec 004, spec 006
+
+# The cycle and releases
+
+> The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are to be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they appear in capitals.
+
+## Intent
+
+Spec 004 FR10 says what the three checks run: a landing check per change, a cycle over all of `main`, and a release check per release. This spec says the rest: how landings queue, when the cycle runs, on which machine, how long it may take, who reads it and what happens when it is red; what a release is, when one is cut, how it is numbered, what it must have passed, what its notes claim and how it is published; and how the machines that do all this are kept alive. It exists so that "main is green", "the release passes" and "this number is true" are facts with a schedule and an owner, not hopes.
+
+## Terms
+
+- **Cycle**: `cargo xtask full-check --cycle` on one commit of `main`, as spec 004 FR10 and Annex D define it.
+- **Daily cycle**: a cycle with every version set of `versions.toml`, not only `latest`.
+- **Release**: a commit of `main` with a tag `v<major>.<minor>.<patch>`, its notes and its release check's report.
+- **Train**: the regular release between two milestones, cut from the newest commit whose cycle is green.
+- **Statuses**: a run's result is one of pass, fail, crash, timeout and skip, each counted per reason (spec 004 FR14): "out of steps" and "out of time" are reasons of a timeout, and `long` is a reason of a pass that a landing leaves to the cycle.
+- **The machines**: the landing machine (landing checks), the cycle machine (cycles), the release machine (release checks, where one exists), the coordinator's machine (fetching, pushing), and the hub (the branches lanes hand off); none of them is named in the repository (spec 002 FR9).
+
+## Requirements
+
+### The land queue
+
+- **FR1 — Land as they come, in batches.** Every hand-off that is read (spec 002 FR11) and carries its lines (spec 002 FR17) MUST join the land queue. When a landing ends, the next MUST start at once with everything in the queue, as one batch rebased on the newest `main`, never waiting for a schedule; when the queue is empty, the next hand-off that joins it MUST start a landing alone. A batch whose landing check fails MUST be split: a failure that names a change sends that change back to its lane with the failure, and the others land without it in the same round; a batch that fails by the landing check's time limit alone (five minutes, spec 002 FR10), with no change at fault, MUST be cut into smaller batches. The landing check on the rebased batch is what counts; the `Ran:` lines of a hand-off say what ran on its commits before the rebase. Pushing follows each passing batch at once (spec 006 FR10).
+
+### The cycle
+
+- **FR2 — When the cycle runs.** A cycle MUST start on the newest commit of `main` whenever `main` has moved since the last cycle started and no cycle is running, and at least once every six hours even when `main` has not moved, so that the searches of Annex D (item 4) get new inputs. A daily cycle MUST start at 01:00 UTC on the newest commit of `main`, and MUST also report what `fetch --latest` finds newer than the pins (a step Annex D gains). A cycle MUST NOT be skipped because the one before it was red. With these rules a bad commit is found within two cycles' time: the one running when it lands, and its own.
+- **FR3 — On which machine.** Cycles MUST run on the cycle machine, never on the landing machine, so that a landing check keeps its five minutes (spec 002 FR10). The cycle machine MUST have at least 64 processors and 256 GB of memory, enough to run `budgets.toml`'s memory limit (4 GB a run) on every processor at once, with the same toolchains, pins and inputs as the landing machine (`fetch --verify` passing on both). Until it exists, the landing machine MAY run a cycle only when no landing is waiting; a landing that arrives MUST stop the cycle's running jobs, which start again from the beginning after it, the time before the stop counting for no limit and not for FR4's bound (a step `full-check` gains).
+- **FR4 — How long it may take.** A cycle with `latest` MUST end within 60 minutes of wall time, and a daily cycle within 4 hours, each measured and printed in its report. A cycle that goes over MUST say which checks took the time, and the coordinator MUST bring it back within the bound in the next round: by changing the cycle's budget in `tests/expectations/<suite>/budgets.toml` with its reason and the counts it changes, by running suites side by side, or by speeding up the semantics; never by listing a passing run as a `timeout`, which would stop it from being run (spec 002 FR17), and never by leaving a check out unannounced (spec 002 FR13).
+- **FR5 — Who reads it, and what a red cycle does.** The coordinator MUST read every cycle's report within an hour of its end. When Annex D's search names a first bad commit, the coordinator MUST revert it on `main` at once, with every later commit that the revert would break, and send them with the probes to the lanes that landed them, which land the fixes again through the usual reading; a revert made by `git revert` of landed commits, and nothing else, MUST carry `Revert-of: <commits>` and `Read-by: coordinator`, which the landing check accepts for it. When the search ends with a range of commits, they MUST all be reverted the same way. When it finds that no commit broke the check (the same commit passes and fails), that is a bug of determinism and MUST be fixed as one (spec 004 FR24), never retried until it passes. A find of the searches MUST go to the lane that owns what it touches and be explained within a week (spec 004 FR6).
+- **FR6 — What a cycle reports.** Each cycle MUST write one report with: the commit; the version sets; for each suite, the counts of each status with its reasons, and what changed since the previous cycle; the axioms' counts (spec 005); `replay`'s modules and memory peaks; the time and memory of each check; the finds; what `fetch --latest` found, for a daily cycle; and every check that did not run, with its reason. The report MUST pass `public-check` (spec 002 FR9). The scoreboard (spec 004 FR14) MUST be generated from the newest green cycle.
+
+### Releases
+
+- **FR7 — When a release is cut.** A release MUST be cut when a milestone's exit criteria hold on `main` (spec 006), and a train release every Monday from the newest commit of `main` whose cycle is green, if `main` has moved since the last release and the release check can pass: a train waits while test262's expectations have any `fail` or `crash` (spec 004 FR4). Once cut, nothing more gets on a release: what lands afterwards waits for the next one. A soundness fix goes out with the next train or milestone release like every other change, never alone (DEC-2).
+- **FR8 — Numbers.** Releases MUST be numbered `0.<m>.<n>`: `<m>` is the largest number for which the exit criteria of M1 to M`<m>` all hold (milestones of the sub-projects may end before earlier ones, and do not count until those have), and `<n>` counts the trains since the release that set `<m>`, from 0. Version 1.0.0 MUST NOT be cut without vjeux's word.
+- **FR9 — What a release must pass.** A release MUST pass `cargo xtask full-check --release` (spec 004 FR10) on its exact commit: a cycle for every version set, every comparison for an hour, every run listed as `timeout` with the release's budget (as many at a time as memory allows), `versions --check`, `bench` and `mutate`, within 24 hours of wall time. It MUST run on the release machine where one exists, and otherwise on the cycle machine with half of its processors while it runs, the cycles keeping the other half and FR4's bound measured without the release check's share. A release check that is red MUST stop the release; the release is cut again from a later commit once the cause is fixed, never from the red one with an exception.
+- **FR10 — Version sets at a release.** At the cut, `latest` MUST be the newest published version of every upstream (`fetch --latest` reports no drift) or each drift MUST be listed in the notes with its reason; `previous` MUST be kept from milestone M4 on (spec 003 FR12); every listed version set MUST pass the release check.
+- **FR11 — What the notes claim.** A release's notes MUST give, from its release check's report and nothing else, so that report MUST contain each of them (Annex D's release report gains what it lacks): each suite's counts per status and reason for each version set, skipped runs with their reasons (spec 004 FR4); the programs still `not yet` (spec 004 FR20); the benchmarks with their losing and unmeasured rows first and every scenario that got 5% slower, with why (spec 004 FR12); the mutations that no test noticed (spec 004 FR13); every entry of `DIFFERENCES.md` added or changed since the last release; for each spec, how many requirements are complete, partial and unsupported, from the hand-offs' `Requirements:` lines (spec 002 FR17); the runs that are still timeouts after the release's budget; and the changes since the last release by lane. A number that the report does not have MUST NOT appear in the notes (spec 002 FR12).
+- **FR12 — Publishing.** *(review)* The coordinator alone MUST tag a release and publish it on the project's GitHub releases with its notes and its report (spec 006 FR10), after `public-check` over both. Its assets MUST be the source archive and the report; built programs come with spec 041's command line (M5), as decided then. A release MUST NOT be announced anywhere else without vjeux's approval (spec 002 FR8).
+- **FR13 — Who is told.** *(review)* The coordinator MUST tell vjeux of each milestone release with its numbers and its open limitations, in plain words; train releases are listed in the next status.
+
+### The machines
+
+- **FR14 — Nothing depends on one machine.** *(review)* Each machine of the Terms MUST be replaced before its lease ends, with its state moved (the hub's branches, the landing machine's inputs, the coordinator's private files outside the repository), and `docs/building.md` MUST say how to rebuild each from nothing within an hour. Every pinned input MUST be fetched onto the landing and cycle machines before a landing needs it, so that no landing fails for an input that is not there.
+
+## Verification plan
+
+| Req | Verification | Level |
+|---|---|---|
+| FR1 | `TODO land_queue_batches_what_is_ready` (each landing takes everything ready when the previous ended); `review: a failing batch split by its cause, or cut smaller when it failed by time alone` | unit, review |
+| FR2 | `TODO cycle_schedule_is_followed` (the reports' start times against the rule); `TODO daily_cycle_reports_drift` | integration |
+| FR3 | `TODO stopped_cycle_jobs_restart` (a landing stops them; their time before the stop counts for nothing) | unit |
+| FR4 | `TODO cycle_reports_their_time` (each report has its wall time and each check's) | unit |
+| FR5 | `TODO revert_carries_revert_of` (the landing check accepts a pure revert with `Revert-of:` and refuses any other change with it); `review: each red cycle's first bad commit or range reverted, with its probes sent` | unit, review |
+| FR6 | `TODO cycle_report_has_every_field`; `xtask public-check` over a report | unit, integration |
+| FR7 | `TODO train_waits_for_no_fail_or_crash`; `review: each release cut by FR7's rule, nothing added after its cut` | unit, review |
+| FR8 | `TODO release_numbers_follow_milestones` (the largest m with M1 to Mm holding) | unit |
+| FR9 | `TODO xtask full-check --release` (passes on the release's commit within 24 hours) | integration |
+| FR10 | `TODO xtask fetch --latest` (no drift unlisted at the cut) | integration |
+| FR11 | `TODO notes_numbers_come_from_the_report` (every number of the notes is in the report, and the report has every field of FR11) | unit |
+| FR12 | `review: tags and releases made by the coordinator only, after public-check` | review |
+| FR13 | `review: vjeux told of each milestone release` | review |
+| FR14 | `review: docs/building.md rebuilds each machine; fetch --verify on the landing and cycle machines` | review |
+
+## Decision log
+
+### DEC-1 — The cycle: when main moves, read by the coordinator
+
+The tooling lane measured a full test262 run at 18 minutes on the landing budget in the morning, and 395 seconds in the afternoon, and left the cycle's interval, machine, reader and bound to the coordinator (Dec 28 2026). A cycle that starts whenever `main` moves catches a bad commit within two cycles' time; six hours is the longest the searches go without new inputs; a separate machine keeps landing checks under five minutes; one reader, the coordinator, reverts at once, because a red `main` stops every lane. The parser lane's reading (Dec 28 2026) corrected how budgets, stopped jobs, ranges, reverts and statuses work. Coordinator's decision, Dec 28 2026.
+
+### DEC-2 — Releases at milestones and every Monday, nothing alone
+
+A milestone is the natural release, and a weekly train keeps what is finished from waiting weeks for the next one. Cutting from a green cycle, closing the release at the cut and sending every fix with the next release, including soundness fixes, follows vjeux's rule for slean's releases (Dec 25 and 27 2026: "use the normal train model, don't just push one fix"), which this project adopts by the coordinator's decision until vjeux says otherwise. Coordinator's decision, Dec 28 2026.
+
+### DEC-3 — Numbers from milestones
+
+`0.<m>.<n>` says at a glance how far the project is, without promising stability before the whole plan holds; counting only milestones that hold with all those before them keeps the numbers increasing while sub-projects end out of order; 1.0.0 is vjeux's to declare. Coordinator's decision, Dec 28 2026.
+
+### DEC-4 — Exhaustive
+
+vjeux, Dec 28 2026, 13:08 Paris: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." This spec covers every part of running the project that spec 004 left open: the land queue, the cycle's schedule, machine, bound, reader and red path; releases from cut to publication; and the machines' lives. Coordinator's decision, Dec 28 2026.
+
+### DEC-5 — A land queue, not a schedule
+
+vjeux, Dec 28 2026, 15:32 Paris, when the coordinator proposed landing every half hour: "Why don't you use a land queue where you land all in batch as they come, don't wait for a cron job, start when the first has finished". FR1 says it: a landing starts as soon as the previous one ends, with all that is ready. Decided by vjeux, Dec 28 2026.

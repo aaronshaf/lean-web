@@ -33,6 +33,7 @@ specs/
 - [004 testing and conformance](004-testing-and-conformance/spec.md): test262, WPT, Node's tests, differential testing, gates.
 - [005 trust and soundness](005-trust-and-soundness/spec.md): what is trusted, axioms, assumptions.
 - [006 milestones and lanes](006-milestones-and-lanes/spec.md): the order of work and how agents split it.
+- [007 the cycle and releases](007-cycle-and-releases/spec.md): when the cycle runs, who reads it, and how releases are cut, numbered, checked and published.
 - [010 ECMA-262 as data](010-ecma262-as-data/spec.md): the spec transcribed, checked against its text, compiled to Lean.
 - [011 machine and model](011-machine-and-model/spec.md): the step machine, the abstract model and its laws, the concrete model.
 - [012 numbers, strings and implementation choices](012-numbers-strings-and-implementation-choices/spec.md): binary64, UTF-16, BigInt, implementation-defined behavior.
