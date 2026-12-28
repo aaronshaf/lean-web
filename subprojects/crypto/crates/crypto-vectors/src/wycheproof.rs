@@ -5,13 +5,11 @@ use conformance::{Case, Inputs, Suite, Verdict};
 use serde_json::{Value, json};
 
 use crate::files::{self, Sorted, Use};
+use crate::json::{self, Asked, number};
 use crate::judge::{judge, no_result};
 
 pub struct Wycheproof;
 
-/// What a test and its group ask, each with what it is called besides the test's number, the request, and what is
-/// expected.
-type Asked = Vec<(&'static str, Value, Value)>;
 type Reader = fn(&File, group: &Value, test: &Value) -> Result<Asked>;
 
 struct File {
@@ -126,23 +124,8 @@ impl Suite for Wycheproof {
             let stem =
                 found.path.file_stem().and_then(|name| name.to_str()).context("a file without a name")?;
             let name = stem.strip_suffix("_test").unwrap_or(stem);
-            let text =
-                std::fs::read_to_string(&found.path).with_context(|| format!("reading {}", found.name))?;
-            let whole: Value =
-                serde_json::from_str(&text).with_context(|| format!("reading {}", found.name))?;
             let file = File { hash: hash(name) };
-            for group in list(&whole, "testGroups")? {
-                for test in list(group, "tests")? {
-                    let number = test["tcId"].as_u64().context("a test without a number")?;
-                    let id = format!("{name}/{number}");
-                    for (part, request, expected) in
-                        (found.reader)(&file, group, test).with_context(|| format!("in {id}"))?
-                    {
-                        let id = if part.is_empty() { id.clone() } else { format!("{id}/{part}") };
-                        cases.push(Case { id, request, expected });
-                    }
-                }
-            }
+            cases.extend(json::cases(&found.path, name, |group, test| (found.reader)(&file, group, test))?);
         }
         Ok(cases)
     }
@@ -154,10 +137,6 @@ impl Suite for Wycheproof {
     fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
         Ok(sorted(inputs)?.left_out)
     }
-}
-
-fn list<'a>(value: &'a Value, name: &str) -> Result<&'a Vec<Value>> {
-    value[name].as_array().with_context(|| format!("no list `{name}`"))
 }
 
 /// The hash function in the name of a file.
@@ -196,13 +175,9 @@ fn right_or_error(test: &Value, right: Value) -> Result<Value> {
     Ok(if is_valid(test)? { right } else { no_result() })
 }
 
-fn bits(group: &Value, name: &str) -> Result<u64> {
-    group[name].as_u64().with_context(|| format!("no `{name}`"))
-}
-
 fn mac(file: &File, group: &Value, test: &Value) -> Result<Asked> {
     let request = json!({ "op": "hmac verify", "hash": file.hash, "key": test["key"], "text": test["msg"],
-                          "mac": test["tag"], "bits": bits(group, "tagSize")? });
+                          "mac": test["tag"], "bits": number(group, "tagSize")? });
     Ok(vec![("", request, json!({ "valid": is_valid(test)? }))])
 }
 
@@ -231,7 +206,7 @@ fn aes_cbc(_: &File, _: &Value, test: &Value) -> Result<Asked> {
 
 /// Authenticated encryption, both ways. Encryption of an invalid test gives another tag, or is refused.
 fn aead(op: &str, group: &Value, test: &Value, text: &str) -> Result<Asked> {
-    let size = bits(group, "tagSize")? / 8;
+    let size = number(group, "tagSize")? / 8;
     let empty = json!("");
     let (message, ciphertext) = if text.is_empty() { (&empty, &empty) } else { (&test[text], &test["ct"]) };
     let aad = if text.is_empty() { &test["msg"] } else { &test["aad"] };

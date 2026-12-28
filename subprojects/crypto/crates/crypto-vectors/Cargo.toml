@@ -15,6 +15,12 @@ serde_json.workspace = true
 [lints]
 workspace = true
 
+[package.metadata.suites.acvp]
+runner = "lean-web-crypto"
+inputs = ["acvp"]
+seconds = 60
+megabytes = 2048
+
 [package.metadata.suites.cavp]
 runner = "lean-web-crypto"
 inputs = ["cavp"]

@@ -67,6 +67,16 @@ def hkdf (r : Json) : Answer := do
   let key := Hkdf.derive (← hash r).1 (← bytes r "ikm") (← bytes r "salt") (← bytes r "info") (← nat r "size")
   return value? "key" key "too long"
 
+/-- The two steps of HKDF apart: one key is extracted, and expanded for each of the `uses`. -/
+def hkdfSteps (r : Json) : Answer := do
+  let (h, _) ← hash r
+  let prk := Hkdf.extract h (← bytes r "salt") (← bytes r "ikm")
+  let uses ← r.get "uses" Json.arr?
+  let keys ← uses.mapM fun use => return Hkdf.expand h prk (← bytes use "info") (← nat use "size")
+  return match keys.mapM id with
+    | some keys => .obj [("keys", .arr (keys.map Json.ofHex))]
+    | none => failed "too long"
+
 def pbkdf2 (r : Json) : Answer := do
   let key := Pbkdf2.derive (← hash r).1 (← bytes r "password") (← bytes r "salt") (← nat r "iterations") (← nat r "size")
   return value? "key" key "too long, or no iterations, or no length"

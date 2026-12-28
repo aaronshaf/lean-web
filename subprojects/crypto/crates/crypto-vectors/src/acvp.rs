@@ -1,0 +1,240 @@
+//! NIST's newer vectors: the files of the server of its Automated Cryptographic Validation Protocol, each with the questions and
+//! the answers of one algorithm.
+
+use anyhow::{Context as _, Result, bail, ensure};
+use conformance::{Case, Inputs, Suite, Verdict};
+use serde_json::{Value, json};
+
+use crate::files::{self, Sorted, Use};
+use crate::json::{self, Asked, list, number, text};
+use crate::judge::{another, judge, no_result};
+
+pub struct Acvp;
+
+type Reader = fn(group: &Value, test: &Value) -> Result<Asked>;
+
+/// Who reads the file of an algorithm.
+const READ: &[(&str, Reader)] = &[
+    ("ACVP-AES-CTR-1.0", aes_ctr),
+    ("ACVP-AES-GMAC-1.0", aes_gmac),
+    ("ACVP-AES-KW-1.0", aes_wrap),
+    ("KDA-HKDF-Sp800-56Cr1", hkdf),
+    ("KDA-HKDF-Sp800-56Cr2", hkdf),
+    ("PBKDF-1.0", pbkdf2),
+];
+
+/// The algorithms that spec 063 has, and the library not yet, by the beginnings of their names.
+const NOT_YET: &[(&str, &str)] = &[
+    ("cSHAKE-", "cSHAKE is not there yet"),
+    ("KMAC-", "KMAC is not there yet"),
+    ("ECDSA-", "the curves are not there yet"),
+    ("DetECDSA-", "the curves are not there yet"),
+    ("KAS-ECC-CDH-Component-", "the curves are not there yet"),
+    ("EDDSA-", "Ed25519 and Ed448 are not there yet"),
+    ("XECDH-", "X25519 and X448 are not there yet"),
+    ("RSA-", "RSA is not there yet"),
+    ("ML-KEM-", "ML-KEM is not there yet"),
+    ("X-WING-", "ML-KEM is not there yet"),
+    ("ML-DSA-", "ML-DSA is not there yet"),
+    ("TLS-", "TLS's key derivation is not there yet"),
+    ("kdf-components-srtp-", "SRTP's key derivation is not there yet"),
+];
+
+/// The algorithm that a file is of. Beside it are the same questions without answers, which nothing reads.
+fn algorithm(name: &str) -> Option<&str> {
+    name.strip_prefix("gen-val/json-files/")?.strip_suffix("/internalProjection.json")
+}
+
+fn what(name: &str) -> Option<Use<Reader>> {
+    let Some(algorithm) = algorithm(name) else {
+        return (name == "README.md")
+            .then_some(Use::LeftOut("it says what the files are, and has the license"));
+    };
+    if let Some((_, reader)) = READ.iter().find(|(name, _)| *name == algorithm) {
+        return Some(Use::Read(*reader));
+    }
+    NOT_YET.iter().find(|(start, _)| algorithm.starts_with(start)).map(|(_, why)| Use::LeftOut(why))
+}
+
+fn sorted(inputs: &Inputs) -> Result<Sorted<Reader>> {
+    files::sort(inputs.directory("acvp")?, what)
+}
+
+impl Suite for Acvp {
+    fn name(&self) -> &str {
+        "acvp"
+    }
+
+    fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
+        let mut cases = Vec::new();
+        for found in sorted(inputs)?.read {
+            let name = algorithm(&found.name).context("a file of no algorithm")?;
+            cases.extend(json::cases(&found.path, name, found.reader)?);
+        }
+        Ok(cases)
+    }
+
+    fn judge(&self, case: &Case, answer: &Value) -> Verdict {
+        judge(&case.expected, answer)
+    }
+
+    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
+        Ok(sorted(inputs)?.left_out)
+    }
+}
+
+/// Bytes, which are written with capitals here.
+fn hex(value: &Value, name: &str) -> Result<String> {
+    Ok(text(value, name)?.to_ascii_lowercase())
+}
+
+/// How many bytes there are where a number of bits is given.
+fn bytes(value: &Value, name: &str) -> Result<u64> {
+    let bits = number(value, name)?;
+    ensure!(bits.is_multiple_of(8), "{bits} bits are not whole bytes");
+    Ok(bits / 8)
+}
+
+fn hash(value: &Value) -> Result<String> {
+    let name = text(value, "hmacAlg")?;
+    Ok(name.strip_prefix("SHA2-").map_or(name.to_string(), |size| format!("SHA-{size}")))
+}
+
+fn is_decryption(group: &Value) -> Result<bool> {
+    match text(group, "direction")? {
+        "encrypt" => Ok(false),
+        "decrypt" => Ok(true),
+        other => bail!("a direction `{other}`"),
+    }
+}
+
+/// Whether a test says that what it gives is right. It says nothing where the answer is asked for.
+fn is_right(test: &Value) -> Result<bool> {
+    match test.get("testPassed") {
+        None => Ok(true),
+        Some(passed) => passed.as_bool().context("neither passed nor failed"),
+    }
+}
+
+/// Counter mode on texts of any number of bits, with the counter blocks of IPsec, whose last 32 bits count (RFC 3686, 4).
+fn aes_ctr(group: &Value, test: &Value) -> Result<Asked> {
+    ensure!(group["rfcTestMode"] == true, "which bits of the counter block count?");
+    let (from, to) = if is_decryption(group)? { ("ct", "pt") } else { ("pt", "ct") };
+    let request = json!({ "op": "aes-ctr", "key": hex(test, "key")?, "counter": hex(test, "iv")?, "bits": 32,
+                          "text": hex(test, from)?, "length": number(test, "payloadLen")? });
+    Ok(vec![("", request, json!({ "text": hex(test, to)? }))])
+}
+
+/// GMAC is GCM without a plaintext (SP 800-38D, 5.2).
+fn aes_gmac(group: &Value, test: &Value) -> Result<Asked> {
+    let decrypt = is_decryption(group)?;
+    let request = json!({ "op": "aes-gcm", "key": hex(test, "key")?, "iv": hex(test, "iv")?, "aad": hex(test, "aad")?,
+                          "text": hex(test, "pt")?, "tag": hex(test, "tag")?, "tag size": bytes(group, "tagLen")?,
+                          "decrypt": decrypt });
+    let expected = match (decrypt, is_right(test)?) {
+        (false, true) => json!({ "text": hex(test, "ct")?, "tag": hex(test, "tag")? }),
+        (true, true) => json!({ "text": hex(test, "pt")? }),
+        (true, false) => no_result(),
+        (false, false) => bail!("an encryption that is wrong"),
+    };
+    Ok(vec![("", request, expected)])
+}
+
+/// Key wrap, with the cipher and with its inverse as the function that wraps (SP 800-38F, 5.1).
+fn aes_wrap(group: &Value, test: &Value) -> Result<Asked> {
+    let decrypt = is_decryption(group)?;
+    let inverse = match text(group, "kwCipher")? {
+        "cipher" => false,
+        "inverse" => true,
+        other => bail!("a cipher `{other}`"),
+    };
+    let (from, to) = if decrypt { ("ct", "pt") } else { ("pt", "ct") };
+    let request = json!({ "op": "aes-kw", "key": hex(test, "key")?, "text": hex(test, from)?, "decrypt": decrypt,
+                          "inverse": inverse });
+    let expected = if is_right(test)? { json!({ "text": hex(test, to)? }) } else { no_result() };
+    Ok(vec![("", request, expected)])
+}
+
+/// HKDF as a key agreement uses it (SP 800-56C, 5): on the shared secret, or on two, one after the other (2), and for one key or for
+/// several. What a key is for says who the two parties are and how many bits it has.
+fn hkdf(group: &Value, test: &Value) -> Result<Asked> {
+    let several = group["multiExpansion"] == true;
+    let of = &test[if several { "kdfMultiExpansionParameter" } else { "kdfParameter" }];
+    let mut secret = hex(of, "z")?;
+    if group["usesHybridSharedSecret"] == true {
+        secret += &hex(of, "t")?;
+    } else {
+        ensure!(of.get("t").is_none(), "a second secret that nobody asks for");
+    }
+    let mut uses = Vec::new();
+    if several {
+        for each in list(of, "iterationParameters")? {
+            uses.push(json!({ "info": hex(each, "fixedInfo")?, "size": bytes(each, "l")? }));
+        }
+    } else {
+        ensure!(text(of, "fixedInfoPattern")? == "uPartyInfo||vPartyInfo||l", "another pattern");
+        ensure!(text(of, "fixedInputEncoding")? == "concatenation", "another encoding");
+        let bits = u32::try_from(number(of, "l")?)?;
+        let info =
+            party(&test["fixedInfoPartyU"])? + &party(&test["fixedInfoPartyV"])? + &format!("{bits:08x}");
+        uses.push(json!({ "info": info, "size": bytes(of, "l")? }));
+    }
+    let request = json!({ "op": "hkdf steps", "hash": hash(of)?, "ikm": secret, "salt": hex(of, "salt")?, "uses": uses });
+    let keys = if several { list(test, "dkms")?.clone() } else { vec![test["dkm"].clone()] };
+    let keys = keys.iter().map(|key| Ok(key.as_str().context("a key that is no text")?.to_ascii_lowercase()));
+    let expected = json!({ "keys": keys.collect::<Result<Vec<String>>>()? });
+    Ok(vec![("", request, if is_right(test)? { expected } else { another(expected) })])
+}
+
+/// A party by its name and, where it has some, its public key or number of this one agreement.
+fn party(party: &Value) -> Result<String> {
+    let fields = party.as_object().context("no party")?;
+    ensure!(
+        fields.keys().all(|name| name == "partyId" || name == "ephemeralData"),
+        "a party with more: {fields:?}"
+    );
+    let ephemeral =
+        if fields.contains_key("ephemeralData") { hex(party, "ephemeralData")? } else { String::new() };
+    Ok(hex(party, "partyId")? + &ephemeral)
+}
+
+fn pbkdf2(group: &Value, test: &Value) -> Result<Asked> {
+    let password: String = text(test, "password")?.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let request = json!({ "op": "pbkdf2", "hash": hash(group)?, "password": password, "salt": hex(test, "salt")?,
+                          "iterations": number(test, "iterationCount")?, "size": bytes(test, "keyLen")? });
+    Ok(vec![("", request, json!({ "key": hex(test, "derivedKey")? }))])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 063 FR6: a file of an algorithm that nobody knows is neither read nor left out, and the files whose names only begin
+    /// like those of an algorithm that is read are not read as it.
+    #[test]
+    fn a_file_of_an_unknown_algorithm_stops_the_suite() {
+        let of = |algorithm: &str| what(&format!("gen-val/json-files/{algorithm}/internalProjection.json"));
+        assert!(matches!(of("ACVP-AES-CTR-1.0"), Some(Use::Read(_))));
+        assert!(matches!(of("KMAC-128-1.0"), Some(Use::LeftOut(_))));
+        assert!(of("ACVP-AES-CTR-2.0").is_none());
+        assert!(what("gen-val/json-files/ACVP-AES-CTR-1.0/prompt.json").is_none());
+    }
+
+    /// spec 063 FR6: what a key is for has both parties, with what each of them made for this agreement, and the bits of the key
+    /// as a number of 32 bits.
+    #[test]
+    fn hkdf_is_asked_with_the_parties_and_the_length() {
+        let group = json!({ "usesHybridSharedSecret": true, "multiExpansion": false });
+        let test = json!({
+            "kdfParameter": { "salt": "00", "z": "AA", "t": "BB", "l": 1024, "hmacAlg": "SHA2-512/224",
+                              "fixedInfoPattern": "uPartyInfo||vPartyInfo||l", "fixedInputEncoding": "concatenation" },
+            "fixedInfoPartyU": { "partyId": "01", "ephemeralData": "02" }, "fixedInfoPartyV": { "partyId": "03" },
+            "dkm": "CC", "testPassed": false });
+        let [(_, request, expected)] = &hkdf(&group, &test).unwrap()[..] else { panic!("one question") };
+        assert_eq!(request["hash"], "SHA-512/224");
+        assert_eq!(request["ikm"], "aabb");
+        assert_eq!(request["uses"], json!([{ "info": "01020300000400", "size": 128 }]));
+        assert_eq!(judge(expected, &json!({ "keys": ["dd"] })), Verdict::pass());
+        assert_ne!(judge(expected, &json!({ "keys": ["cc"] })), Verdict::pass());
+    }
+}

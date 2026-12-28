@@ -16,10 +16,11 @@ cargo xtask build Crypto
 cargo xtask full-check --cycle --sub-project crypto
 ```
 
-To run the vectors of NIST and of Project Wycheproof:
+To run the vectors of NIST, the older and the newer ones, and of Project Wycheproof:
 
 ```
 cargo xtask fetch --sub-project crypto
 cargo xtask conformance crypto/cavp
+cargo xtask conformance crypto/acvp
 cargo xtask conformance crypto/wycheproof
 ```

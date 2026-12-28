@@ -14,7 +14,7 @@ open Protocol (Json)
 /-- What there is to ask for. -/
 def operations : List (String × (Json → Answer)) := [
   ("digest", digest), ("digest chain", digestChain), ("xof", xof), ("xof chain", xofChain), ("hmac", mac),
-  ("hmac verify", macVerify), ("hkdf", hkdf), ("pbkdf2", pbkdf2),
+  ("hmac verify", macVerify), ("hkdf", hkdf), ("hkdf steps", hkdfSteps), ("pbkdf2", pbkdf2),
   ("aes", aesBlocks), ("aes chain", aesChain), ("aes-cbc", aesCbc), ("aes-ctr", aesCtr), ("aes-gcm", aesGcm),
   ("aes-kw", aesWrap), ("chacha20", chacha20), ("chacha20-poly1305", chacha20Poly1305)]
 
