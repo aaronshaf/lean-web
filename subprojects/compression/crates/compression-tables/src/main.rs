@@ -4,6 +4,7 @@
 
 mod brotli;
 mod lean;
+mod zstd;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -38,7 +39,8 @@ fn run(arguments: &[String]) -> Result<bool> {
         let path = versions.set(DEFAULT_SET)?.directory(rfc)?.join(format!("{rfc}.txt"));
         std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
     };
-    let files = brotli::files(&text("rfc7932")?).context("RFC 7932")?;
+    let mut files = brotli::files(&text("rfc7932")?).context("RFC 7932")?;
+    files.extend(zstd::files(&text("rfc8878")?).context("RFC 8878")?);
     let paths = files.iter().map(|(name, lean)| (Path::new(DIRECTORY).join(name), lean));
     let stale: Vec<(PathBuf, &String)> =
         paths.filter(|(path, lean)| !std::fs::read_to_string(path).is_ok_and(|old| old == **lean)).collect();
