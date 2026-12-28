@@ -143,8 +143,9 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
   | .executionContext => isRecordOf E σ n%"execution context" v
   | .dataBlock => isRecordOf E σ n%"Data Block" v
   | .sharedDataBlock => isRecordOf E σ n%"Shared Data Block" v
-  -- No primitive makes one yet.
-  | .charSet => false
+  | .charSet => match v with
+    | .charSet _ => true
+    | _ => false
   | .byte => between 0 255 v
   | .list => match v with
     | .list _ => true
@@ -360,7 +361,7 @@ def hasRepeated : List Nat → Bool
   | [] => false
   | cp :: cps => cps.any (Nat.beq cp) || hasRepeated cps
 
-/-- The code points of the texts in a List: "`d`, `g`, …" -/
+/-- What the texts or the Strings in a List consist of: "`d`, `g`, …" -/
 def codePointsIn (σ : M.Store) : List (Value M) → Option (List Nat)
   | [] => some []
   | v :: vs => match Prim.characterNumbers σ v, codePointsIn σ vs with
@@ -486,6 +487,7 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hasParameter, [.node _ (.node _ _ p _ _ _ _ _), .math (.int (.ofNat k))] =>
     .ok (Nat.beq (Nat.mod (Nat.div p (2 ^ k)) 2) 1)
   | .isMatchedBy, [.math (.int (.ofNat cp)), .enum nt] => isMatchedBy E cp nt
+  -- "any code unit other than …" for a String (§22.2.3.3).
   | .hasCodePointsOtherThan, [v, .list r] => match Prim.characterNumbers σ v, codePointsIn σ (M.elems σ r) with
     | some cps, some allowed => .ok (cps.any fun cp => !allowed.any (Nat.beq cp))
     | _, _ => badTest
@@ -516,19 +518,24 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .areReplaceable, _ =>
     .error (.stuck n%"not a condition")
   -- Not implemented yet, each used by a transcribed clause.
-  | .isSingleCodePoint, _ => .error (.unsupported n%"isSingleCodePoint")
+  | .isSingleCodePoint, [v, .math (.int (.ofNat c))] => match Prim.codePointsVal σ v with
+    | some [d] => .ok (Nat.beq c d)
+    | some _ => .ok false
+    | none => badTest
   | .startsWith, [.str s, .str t] => .ok (Prim.startsWith s t)
   | .startsWithDigits, [.str s, .str t, .math (.int (.ofNat n))] =>
     .ok (Prim.startsWith s t && Prim.digitsFrom s n (M.strLength t))
   | .hasOnlyUtc, _ => .error (.unsupported n%"hasOnlyUtc")
   | .isPrimaryTimeZone, _ => .error (.unsupported n%"isPrimaryTimeZone")
   | .hasDateTimeString, _ => .error (.unsupported n%"hasDateTimeString")
-  | .isWithin, _ => .error (.unsupported n%"isWithin")
-  | .startsBefore, _ => .error (.unsupported n%"startsBefore")
-  | .hasOnlyCharacters, _ => .error (.unsupported n%"hasOnlyCharacters")
-  | .hasOnlyOneCharacter, _ => .error (.unsupported n%"hasOnlyOneCharacter")
-  | .hasCanonical, _ => .error (.unsupported n%"hasCanonical")
-  | .isPropertyValue, _ => .error (.unsupported n%"isPropertyValue")
+  | .isWithin, [.node t n, .node t' m] => .ok (Nat.beq t t' && n.isWithin m)
+  | .startsBefore, [.node _ n, .node _ m] => .ok (Nat.blt n.start m.start)
+  | .hasOnlyCharacters, [.charSet A] => .ok A.hasOnlyCharacters
+  | .hasOnlyOneCharacter, [.charSet A] => .ok (A.hasOnlyCharacters && Nat.beq A.chars.size 1)
+  | .hasCanonical, [.charSet A, .record rer, .math (.int (.ofNat c))] => match Prim.flagsOf σ rer with
+    | some (unicode, ignoreCase) => .ok (Prim.hasCanonical M.unicode unicode ignoreCase A.chars c)
+    | none => badTest
+  | .isPropertyValue, [p, v] => .ok (Prim.canonicalValue σ p v).isSome
   | .isInCriticalSection, _ => .error (.unsupported n%"isInCriticalSection")
   | _, _ => badTest
 
@@ -667,6 +674,8 @@ def makeRecord (schema : Name) (fields : List Name) : Res M (List (Value M)) →
 def elements? : Value M → Option Ref
   | .list r | .record r => some r
   | _ => none
+
+/-- `r[i]`, for the elements at `r`. -/
 def elementAt (r : Ref) : Res M (Value M) → Res M (Value M)
   | .ok (.math (.int (.ofNat n))) σ => match M.elem σ r n with
     | some v => .ok v σ
@@ -723,13 +732,20 @@ def parseText (E : Env M) (text : M.Str) (goal : Name) (σ : M.Store) : Res M (V
   | .error (.unsupported what) => .fail (.unsupported what) σ
   | .error .limit => .fail (.limit n%"parser") σ
 
+/-- Whether a goal symbol is a |Pattern| without its first parameter, [UnicodeMode]. Its text comes from "interpreting each of
+_P_'s 16-bit elements as a Unicode BMP code point. UTF-16 decoding is not applied to the elements" (§22.2.3.3). -/
+def isUnitPattern (goal : Name) : Bool :=
+  match Prim.goalOf goal with
+  | (nt, args) => Nat.beq nt n%"Pattern" && Nat.beq (Nat.mod args 2) 0
+
 /-- `parseText` for a String, or a sequence of code points, and a goal symbol. -/
 def parseValues (E : Env M) : Res M (List (Value M)) → Res M (Value M)
   | .ok [.text s, .enum goal] σ => parseText E s goal σ
   | .ok [.str s, .enum goal] σ => parseText E s goal σ
   | .ok [v, .enum goal] σ => match Prim.codePointsVal σ v with
-    -- The parser takes UTF-16, in which two code points that are surrogates can look like one.
-    | some cps => match Prim.codePointsOf (Prim.encode cps) == cps with
+    -- The parser takes UTF-16, in which two code points that are surrogates can look like one, except in a pattern whose
+    -- characters are code units.
+    | some cps => match isUnitPattern goal || Prim.codePointsOf (Prim.encode cps) == cps with
       | true => parseText E (M.strOfUnits (Prim.encode cps)) goal σ
       | false => .fail (.unsupported n%"surrogate code points") σ
     | none => .fail (.stuck n%"source text") σ
@@ -852,12 +868,16 @@ def hasPart (ys : List Nat) : (xs : List Nat) → Bool
   | [] => ys.isEmpty
   | x :: xs => startsWith (x :: xs) ys || hasPart ys xs
 
-/-- "`xs` contains `x`": an element of a List, a code point of a source text ("_flags_ contains `u`"), or a part of a
+/-- "`xs` contains `x`": an element of a List or of a CharSet, a code point of a source text ("_flags_ contains `u`"), or a part of a
 String ("_F_ contains *"u"*"), which can be a code unit. -/
 def listHas (vs : List (Value M)) (σ : M.Store) : Except Fault Bool :=
   match vs with
   | [.list r, v] => .ok (isAmong v (M.elems σ r))
+  | [.charSet A, v] => match Prim.charSetElement σ v with
+    | some s => .ok (A.contains s)
+    | none => badTest
   | [.text s, .text t] => .ok (hasPart (Prim.codePointsOf (M.strUnits t)) (Prim.codePointsOf (M.strUnits s)))
+  | [.text s, .math (.int (.ofNat c))] => .ok ((Prim.codePointsOf (M.strUnits s)).any (Nat.beq c))
   | [.str s, .str t] => .ok (hasPart (M.strUnits t) (M.strUnits s))
   | [.str s, .math (.int (.ofNat u))] => .ok ((M.strUnits s).any (Nat.beq u))
   | _ => badTest

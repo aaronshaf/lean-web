@@ -385,6 +385,10 @@ inductive Prim where
   | characterIndex
   /-- “a List containing one or more *SyntaxError* objects” (§22.2.3.4) -/
   | syntaxErrors
+  /-- “a String in the form of a _patternSymbol_ equivalent to `a` interpreted as UTF-16 encoded Unicode code points …, in
+  which certain code points are escaped”: `/` and any |LineTerminator|, as a |RegularExpressionLiteral| with the flags `b`
+  needs it (§22.2.6.13.1) -/
+  | escapedPattern
 
   /- ## Objects (§6.1.7, §10.1) -/
   /-- “a newly created object with an internal slot for each name in `a`” (§10.1.12) -/

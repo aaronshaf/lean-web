@@ -130,6 +130,21 @@ def itemsList (nt : Name) : List ParseNode → (rest : List ParseNode) → List 
   | k :: ks, rest => items nt k (itemsList nt ks rest)
 end
 
+mutual
+/-- Every instance of `nt` in a tree, the tree itself included, in the order they start, in front of `rest`: "the number of
+… Parse Nodes contained within _node_" (§22.2.1.2). -/
+def instances (nt : Name) : ParseNode → (rest : List ParseNode) → List ParseNode
+  | node i a p s x y ks cs, rest =>
+    match Nat.beq (lhs 8 a) nt with
+    | true => node i a p s x y ks cs :: instancesIn nt ks rest
+    | false => instancesIn nt ks rest
+  | _, rest => rest
+/-- `instances` for a list of trees. -/
+def instancesIn (nt : Name) : List ParseNode → (rest : List ParseNode) → List ParseNode
+  | [], rest => rest
+  | k :: ks, rest => instances nt k (instancesIn nt ks rest)
+end
+
 /-! ## What the text calls a node
 
 The text speaks of a node and of the one it was only passed on from as the same: "If |LeftHandSideExpression|
@@ -192,6 +207,9 @@ end
 
 /-- The nodes of the tree `root` that `n` is in, the closest first. -/
 def enclosing? (root n : ParseNode) : Option (List ParseNode) := around? n.id n.start n.stop [] root
+
+/-- Whether a node is in another one, or is that one. -/
+def isWithin (n outer : ParseNode) : Bool := (outer.enclosing? n).isSome
 
 /-- Whether a node is an instance of one of the nonterminals. -/
 def isInstanceOfAny (nts : List Name) (n : ParseNode) : Bool := nts.any fun nt => n.isInstance nt

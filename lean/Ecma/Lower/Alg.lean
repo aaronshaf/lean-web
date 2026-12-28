@@ -257,6 +257,18 @@ def emptyAlternative? (G : NameMap Production) (nt : Name) : Option Name :=
     | none => none
   | none => none
 
+/-- "all characters corresponding to a code point on the right-hand side of" the alternatives of a production (§22.2.2.9),
+as CharSets: the code points that are written, and what a phrase stands for. -/
+def charactersOf (alts : List Alternative) : Option (List Exp) :=
+  match alts with
+  | [] => some []
+  | a :: alts => match a.symbols, charactersOf alts with
+    | [.terminal [c]], some es => some (.prim .charSet [.list [.lit (.codePoint c)]] :: es)
+    -- <USP> is "any code point in general category “Space_Separator”" (§12.2).
+    | [.descriptive .spaceSeparator], some es => some (.prim .charactersWithProperty
+        [.lit (.text (Name.bytes n%"General_Category")), .lit (.text (Name.bytes n%"Space_Separator"))] :: es)
+    | _, _ => none
+
 /-- `f` on two values, in a temporary: the instruction puts it there. -/
 def instrInto (c : Ctx) (f : Nat → List Exp → Instr) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
   match sequence c ps s with
@@ -319,6 +331,13 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
       | some alt => (⟨[], .prim .emptyNode [.lit (.enum alt)]⟩, s)
       | none => (⟨[.unsupported nt], .lit .undefined⟩, s)
     | _ => (⟨[.unsupported n%"emptyNode"], .lit .undefined⟩, s)
+  | .charactersOf => match ps with
+    | [⟨_, .lit (.nonterminal nt)⟩] => match (c.grammar.find? nt).bind fun p => charactersOf p.alternatives with
+      | some es => (⟨[], es.foldr (fun e f => .prim .charSetUnion [e, f]) (.prim .charSet [.list []])⟩, s)
+      | none => (⟨[.unsupported nt], .lit .undefined⟩, s)
+    | _ => (⟨[.unsupported n%"charactersOf"], .lit .undefined⟩, s)
+  -- "a List containing one or more *SyntaxError* objects" (§22.2.3.4)
+  | .syntaxErrors => (⟨[], .list [newSyntaxError]⟩, s)
   -- With no parameters, all arguments are the rest.
   | .passedArguments => match c.params with
     | [] => (⟨[], .var (c.slot .arguments)⟩, s)

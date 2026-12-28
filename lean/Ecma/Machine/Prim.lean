@@ -1,5 +1,6 @@
 import Ecma.Digits
 import Ecma.Machine.Prim.Bytes
+import Ecma.Machine.Prim.Pattern
 import Ecma.Machine.Prim.Text
 
 /-!
@@ -386,6 +387,20 @@ def integersFromTo (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (V
   | [.math (.int a), .math (.int b)] => match Nat.ble (b - a + 1).toNat intervalLimit with
     | true => newList (integers a (b - a + 1).toNat) σ
     | false => .fail (.limit n%"List length") σ
+  | _ => badArgs σ
+
+def listOf (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.math (.int (.ofNat n)), v] => match Nat.ble n intervalLimit with
+    | true => newList (List.replicate n v) σ
+    | false => .fail (.limit n%"List length") σ
+  | _ => badArgs σ
+
+def allButLast (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.list r] => match M.elems σ r with
+    | [] => .fail (.stuck n%"empty List") σ
+    | vs => newList vs.dropLast σ
   | _ => badArgs σ
 
 /-- A Record put into a List that is sorted by an integer field, after those with the same integer. -/
@@ -1256,30 +1271,31 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .normalize => normalize
   | .toLowercase => toLowercase
   | .trim => trim
-  | .charSet => notYet n%"charSet"
-  | .charSetUnion => notYet n%"charSetUnion"
-  | .charSetIntersection => notYet n%"charSetIntersection"
-  | .charSetDifference => notYet n%"charSetDifference"
-  | .characterRange => notYet n%"characterRange"
+  | .charSet => charSet
+  | .charSetUnion => charSetUnion
+  | .charSetIntersection => charSetIntersection
+  | .charSetDifference => charSetDifference
+  | .characterRange => characterRange
   | .charactersOf => notYet n%"charactersOf"
-  | .onlyCharacter => notYet n%"onlyCharacter"
-  | .onlyElement => notYet n%"onlyElement"
-  | .singleCharacters => notYet n%"singleCharacters"
-  | .stringsByLength => notYet n%"stringsByLength"
-  | .charSetElements => notYet n%"charSetElements"
-  | .allCodePoints => notYet n%"allCodePoints"
-  | .allCodeUnits => notYet n%"allCodeUnits"
-  | .unfoldedCodePoints => notYet n%"unfoldedCodePoints"
-  | .extraWordCharacters => notYet n%"extraWordCharacters"
-  | .charactersWithProperty => notYet n%"charactersWithProperty"
-  | .elementsWithProperty => notYet n%"elementsWithProperty"
-  | .canonicalPropertyValue => notYet n%"canonicalPropertyValue"
-  | .simpleCaseFolding => notYet n%"simpleCaseFolding"
-  | .listOf => notYet n%"listOf"
-  | .allButLast => notYet n%"allButLast"
-  | .characterIndex => notYet n%"characterIndex"
+  | .onlyCharacter => onlyCharacter
+  | .onlyElement => onlyElement
+  | .singleCharacters => singleCharacters
+  | .stringsByLength => stringsByLength
+  | .charSetElements => charSetElements
+  | .allCodePoints => allCodePoints
+  | .allCodeUnits => allCodeUnits
+  | .unfoldedCodePoints => unfoldedCodePoints
+  | .extraWordCharacters => extraWordCharacters
+  | .charactersWithProperty => charactersWithProperty
+  | .elementsWithProperty => elementsWithProperty
+  | .canonicalPropertyValue => canonicalPropertyValue
+  | .simpleCaseFolding => simpleCaseFolding
+  | .listOf => listOf
+  | .allButLast => allButLast
+  | .characterIndex => characterIndex
+  | .escapedPattern => escapedPattern
   | .syntaxErrors => notYet n%"syntaxErrors"
-  | .nodesIn => notYet n%"nodesIn"
+  | .nodesIn => nodesIn
   | .localeCompare => notYet n%"localeCompare"
   | .waiterList => notYet n%"waiterList"
   | .additionalTimeout => notYet n%"additionalTimeout"

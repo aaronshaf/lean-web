@@ -1802,7 +1802,7 @@ clause sec-escaperegexppattern
       let patternSymbol = symbol |Pattern[+UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|
     else
       let patternSymbol = symbol |Pattern[~UnicodeMode, ~UnicodeSetsMode, +NamedCaptureGroups]|
-    let S = EscapedPattern(P, F)
+    let S = #escapedPattern(P, F)
     note "what EscapedPattern escapes"
     return S
 

@@ -1,3 +1,4 @@
+import Ecma.CharSet
 import Ecma.Math
 import Ecma.ParseNode
 import Ecma.Notation.Utf16
@@ -71,6 +72,8 @@ inductive Val (S : Sorts) where
   /-- ECMAScript source text, "a sequence of Unicode code points" (§11.1), in its UTF-16 encoding. It
   is not a String. -/
   | text (s : S.Str)
+  /-- A CharSet (§22.2.2.1), "a mathematical set": it has no identity. -/
+  | charSet (A : CharSet)
   /-- An own property of an object ("Let _X_ be _O_'s own property whose key is _P_"). -/
   | prop (o : Ref) (key : Val S)
   /-- The elements a "For each" step has still to visit. Never the value of an alias. -/
@@ -107,6 +110,7 @@ def beq : Val S → Val S → Bool
   | alg a, alg b => Nat.beq a b
   | node t n, node t' n' => Nat.beq t t' && decide (n = n')
   | text a, text b => decide (a = b)
+  | charSet A, charSet B => decide (A = B)
   | prop o k, prop o' k' => Nat.beq o o' && beq k k'
   | rest vs, rest ws => beqList vs ws
   | absent, absent => true
@@ -137,6 +141,7 @@ theorem beq_iff : ∀ a b : Val S, beq a b = true ↔ a = b
   | alg _, b => by cases b <;> simp [beq]
   | node _ _, b => by cases b <;> simp [beq]
   | text _, b => by cases b <;> simp [beq]
+  | charSet _, b => by cases b <;> simp [beq]
   | prop _ k, b => by cases b <;> simp [beq, beq_iff k]
   | rest vs, b => by cases b <;> simp [beq, beqList_iff vs]
   | absent, b => by cases b <;> simp [beq]
