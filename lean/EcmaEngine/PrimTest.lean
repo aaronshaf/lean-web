@@ -117,7 +117,20 @@ def compares (same : Bool) : List Notation.Step :=
     .if_ 11 (.is (var n%"f") (var n%"h")) [.set 12 (var n%"n") (.prim .add [var n%"n", num 10])] [],
     .return_ 13 (var n%"n")]
 
+def big (n : Int) : Expr := .lit (.bigint n)
+
 def programs : List (Name × List Notation.Step) := [
+  (n%"BigInts", asks (.and [
+    .is (.prim .pow [big 2, big 100]) (big (2 ^ 100)), .is (.prim .pow [big (-3), big 3]) (big (-27)),
+    .is (.prim .pow [big 0, big 0]) (big 1), .is (.prim .pow [big 0, big 4]) (big 0),
+    .is (.prim .pow [big (-1), big (2 ^ 80)]) (big 1), .is (.prim .pow [big (-1), big (2 ^ 80 + 1)]) (big (-1)),
+    .is (.prim .mul [big 5, .prim .pow [big 2, big 3]]) (big 40), .pred .isFinite [big 7]])),
+  (n%"BigTooLarge", [.return_ 1 (.prim .pow [big 2, big (2 ^ 40)])]),
+  (n%"OrdinaryMethod", [
+    .let_ 1 n%"O" (.prim .newObject [.list []]),
+    .if_ 2 (.is (.field (var n%"O") n%"Get") (.lit (.algorithm n%"Seven"))) [.return_ 3 (num 1)] [],
+    .return_ 4 (num 0)]),
+  (n%"NoSlot", [.let_ 1 n%"O" (.prim .newObject [.list []]), .return_ 2 (.field (var n%"O") n%"Slot")]),
   (n%"Same", compares true), (n%"Different", compares false),
   (n%"Occurrences", [.return_ 1 (.prim .occurrences [.list [num 1, num 2, num 1, str u%"a"], num 1])]),
   (n%"DigitsEnd", [.return_ 1 (.prim .radixDigitsEnd [str u%"1fGz", num 16])]),
@@ -175,7 +188,8 @@ def primProgram : Machine.Program :=
     callWith n%"Rest3" n%"%RestThenOne%" [num 3, num 4, num 5],
     callWith n%"Missing" n%"%Optional%" [], callWith n%"Undefined" n%"%Optional%" [none_],
     callWith n%"Given" n%"%Optional%" [num 5]] ++ programs.map fun (id, steps) => alg id [] steps).map
-      fun (a : Alg) => (a.id, a)) } parser
+      fun (a : Alg) => (a.id, a))
+          objects := .node n%"ordinary object" [(n%"Get", n%"Seven")] .leaf .leaf } parser
 
 /-- The number an algorithm returns; `none` when it does not. -/
 def result (main : Name) : Option Int :=
@@ -237,6 +251,17 @@ theorem list_primitives :
 /-- spec 011 FR2 (§5.2.7, §16.2.1.6.1.3): "are the same Completion Record" holds for one and itself, and not for two
 that differ; so it is for Abstract Closures. -/
 theorem same_records_and_closures : result n%"Same" = some 11 ∧ result n%"Different" = some 0 := by decide +kernel
+
+/-- spec 011 FR2 (§6.1.6.2.3, §7.2.13): powers of BigInts, exact and signed, and a BigInt is finite. -/
+theorem powers_of_bigints : result n%"BigInts" = some 1 := by decide +kernel
+
+/-- spec 011 FR8: a BigInt that is too large stops the run before it is computed. -/
+example : outcomeOf primProgram 100 n%"BigTooLarge" [] = .stops (.limit n%"BigInt size") := by decide +kernel
+
+/-- spec 011 FR2 (§10.1.2.1): `p.[[GetPrototypeOf]]` is the ordinary internal method where the object has none of its own,
+and a slot that is not there is an error of the transcription. -/
+theorem ordinary_methods_are_read : result n%"OrdinaryMethod" = some 1 ∧
+    outcomeOf primProgram 100 n%"NoSlot" [] = .stops (.stuck n%"NoSlot" 2 n%"Slot") := by decide +kernel
 
 /-- spec 011 FR2 (§6.1.7.2): every object has [[PrivateElements]], which is empty. -/
 example : result n%"PrivateElements" = some 0 := by decide +kernel

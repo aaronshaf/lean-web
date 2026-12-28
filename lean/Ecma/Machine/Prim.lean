@@ -118,25 +118,31 @@ def newList (vs : List (Value M)) (σ : M.Store) : Res M (Value M) :=
 
 /-! ## Numeric values (§5.2.5) -/
 
+/-- A BigInt that arithmetic gives, unless it has more bits than an implementation holds (spec 011 FR8). -/
+def bigOf (n : Int) (σ : M.Store) : Res M (Value M) :=
+  match Nat.blt (log2 n.natAbs) M.limits.bigIntBits with
+  | true => .ok (.big (M.bigOf n)) σ
+  | false => .fail (.limit n%"BigInt size") σ
+
 def add (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.add b) σ
   | [.num a, .num b] => pure (.num (M.numAdd a b)) σ
-  | [.big a, .big b] => pure (.big (M.bigOf (M.bigInt a + M.bigInt b))) σ
+  | [.big a, .big b] => bigOf (M.bigInt a + M.bigInt b) σ
   | _ => badArgs σ
 
 def sub (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.sub b) σ
   | [.num a, .num b] => pure (.num (M.numAdd a (M.numNeg b))) σ
-  | [.big a, .big b] => pure (.big (M.bigOf (M.bigInt a - M.bigInt b))) σ
+  | [.big a, .big b] => bigOf (M.bigInt a - M.bigInt b) σ
   | _ => badArgs σ
 
 def mul (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.math a, .math b] => defined (a.mul b) σ
   | [.num a, .num b] => pure (.num (M.numMul a b)) σ
-  | [.big a, .big b] => pure (.big (M.bigOf (M.bigInt a * M.bigInt b))) σ
+  | [.big a, .big b] => bigOf (M.bigInt a * M.bigInt b) σ
   | _ => badArgs σ
 
 def div (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
@@ -152,8 +158,21 @@ def powerBits (a : Math) (e : Int) : Nat :=
   | .int b, .ofNat n => (log2 b.natAbs + 1) * n
   | _, _ => 0
 
+/-- _a_ raised to the power _n_, for BigInts. The powers of 0, 1 and -1 are small for every _n_. -/
+def bigPow (a : Int) (n : Nat) (σ : M.Store) : Res M (Value M) :=
+  match Nat.ble a.natAbs 1, n with
+  | true, 0 => bigOf 1 σ
+  | true, n + 1 => bigOf (a ^ (Nat.mod n 2 + 1)) σ
+  | false, n => match Nat.ble (powerBits (.int a) (.ofNat n)) (2 * M.limits.bigIntBits) with
+    | true => bigOf (a ^ n) σ
+    | false => .fail (.limit n%"BigInt size") σ
+
 def pow (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
+  | [.big a, .big b] => match M.bigInt b with
+    | .ofNat n => bigPow (M.bigInt a) n σ
+    -- not an integer
+    | .negSucc _ => badArgs σ
   | [.math a, .math (.int e)] =>
     match Nat.ble (powerBits a e) (2 * M.limits.bigIntBits) with
     | true => defined (a.pow e) σ

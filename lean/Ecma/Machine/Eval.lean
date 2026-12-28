@@ -419,6 +419,7 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
     | .real _ | .negZero => .ok true
     | _ => .ok false
   | .isFinite, [.math x] => .ok x.rat?.isSome
+  | .isFinite, [.big _] => .ok true
   | .isEven, [.math (.int n)] => .ok (Int.emod n 2 == 0)
   | .isEven, [.num x] => .ok (match Prim.intOfNum x with
     | some n => Int.emod n 2 == 0
@@ -616,11 +617,13 @@ def completionField (f : Name) (t : Name) (v w : Value M) (σ : M.Store) : Res M
       | true => .ok w σ
       | false => .fail (.stuck f) σ
 
-/-- `v.[[f]]`: a field of a Record, an internal slot of an object, or the [[Description]] of a
-Symbol. -/
-def getField (f : Name) : Res M (Value M) → Res M (Value M)
+/-- `v.[[f]]`: a field of a Record, an internal slot or internal method of an object, or the [[Description]] of a
+Symbol. An object has the ordinary internal method where it has none of its own (§6.1.7.2, §10.1). -/
+def getField (E : Env M) (f : Name) : Res M (Value M) → Res M (Value M)
   | .ok (.record r) σ => Prim.fieldOf σ r f
-  | .ok (.obj r) σ => Prim.fieldOf σ r f
+  | .ok (.obj r) σ => match internalMethodOf E σ r f with
+    | .absent => .fail (.stuck f) σ
+    | v => .ok v σ
   | .ok (.sym r) σ => Prim.fieldOf σ r f
   | .ok (.completion t v w) σ => completionField f t v w σ
   | .ok _ σ => .fail (.stuck f) σ
@@ -748,7 +751,7 @@ def eval (E : Env M) (L : Locals M) : Exp → M.Store → Res M (Value M)
   | .lit l, σ => readLiteral (Prim.literal E σ l) σ
   | .list items, σ => makeList (evalAll E L items σ)
   | .record schema fields values, σ => makeRecord schema fields (evalAll E L values σ)
-  | .field e f, σ => getField f (eval E L e σ)
+  | .field e f, σ => getField E f (eval E L e σ)
   | .index e i, σ => getElement (eval E L i) (eval E L e σ)
   | .prim p args, σ => runPrim p E (evalArgs E L args σ)
   | .closure a captures, σ => .ok (.closure a (capture L captures)) σ
