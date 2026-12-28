@@ -706,7 +706,7 @@ license = "BSD-3-Clause (LICENSE)"
 [optimized-routines]
 title = "Arm's Optimized Routines"
 read-by = "people"
-latest = { tags = "https://github.com/ARM-software/optimized-routines", pattern = "refs/tags/{version}\n" }
+latest = { page = "https://github.com/ARM-software/optimized-routines/releases.atom", pattern = '/releases/tag/v{version}"' }
 
 [optimized-routines.versions."v26.07".files]
 "cosf.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/cosf.c"

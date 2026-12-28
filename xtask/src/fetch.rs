@@ -3,6 +3,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use sha2::{Digest as _, Sha256};
@@ -42,7 +43,7 @@ fn of_sub_project(versions: &Versions, sub_project: &str) -> Result<Vec<String>>
 }
 
 /// Bring the inputs of a set, or with `verify` check the ones that are there: the named ones, or those
-/// that some command reads.
+/// that some command reads. One that does not come, or is something else than was pinned, does not keep the others from coming.
 pub fn bring_set(
     repo: &Repo,
     versions: &Versions,
@@ -77,7 +78,7 @@ pub fn bring_set(
                 Err(why) if why.is::<NotThere>() && kept_for.is_some() => {
                     absent(&format!("{why:#}"), kept_for)
                 }
-                Err(why) => return Err(why.context(format!("fetching {name} {version}"))),
+                Err(why) => State::Wrong(format!("{why:#}")),
             }
         };
         good &= !matches!(state, State::Wrong(_));
@@ -208,11 +209,11 @@ fn download(repo: &Repo, work: &Path, tree: &Path, pin: &Version) -> Result<()> 
         checkout(repo, &work.join("git"), tree, url, commit, &pin.paths)?;
     }
     for (name, url) in &pin.files {
-        curl(repo, url, &tree.join(name))?;
+        save(repo, url, &tree.join(name))?;
     }
     for (name, url) in &pin.archives {
         let (archive, to) = (work.join("archive"), tree.join(name));
-        curl(repo, url, &archive)?;
+        save(repo, url, &archive)?;
         fs::create_dir(&to).with_context(|| format!("creating {}", to.display()))?;
         if url.ends_with(".zip") {
             let file = fs::File::open(&archive).with_context(|| format!("reading {}", archive.display()))?;
@@ -225,9 +226,9 @@ fn download(repo: &Repo, work: &Path, tree: &Path, pin: &Version) -> Result<()> 
 }
 
 /// One commit of a repository, or the named parts of it, without its history.
-fn checkout(repo: &Repo, git: &Path, tree: &Path, url: &str, commit: &str, paths: &[String]) -> Result<()> {
+fn checkout(repo: &Repo, own: &Path, tree: &Path, url: &str, commit: &str, paths: &[String]) -> Result<()> {
     let run = |args: &[&str]| {
-        let mut command = repo.command("git");
+        let mut command = git(repo);
         // Nothing of the machine's own configuration may change what is checked out.
         command.args([
             "-c",
@@ -237,7 +238,7 @@ fn checkout(repo: &Repo, git: &Path, tree: &Path, url: &str, commit: &str, paths
             "-c",
             "advice.detachedHead=false",
         ]);
-        repo::output(command.arg("--git-dir").arg(git).args(args))
+        repo::output(command.arg("--git-dir").arg(own).args(args))
     };
     run(&["init", "--quiet", "--bare"])?;
     run(&["remote", "add", "origin", url])?;
@@ -247,8 +248,8 @@ fn checkout(repo: &Repo, git: &Path, tree: &Path, url: &str, commit: &str, paths
     if !paths.is_empty() {
         run(&["config", "core.sparseCheckout", "true"])?;
         let patterns: String = paths.iter().map(|path| format!("/{path}\n")).collect();
-        fs::create_dir_all(git.join("info")).context("creating the repository's info directory")?;
-        fs::write(git.join("info/sparse-checkout"), patterns).context("writing the paths")?;
+        fs::create_dir_all(own.join("info")).context("creating the repository's info directory")?;
+        fs::write(own.join("info/sparse-checkout"), patterns).context("writing the paths")?;
     }
     let fetch = ["fetch", "--quiet", "--depth=1", "--no-tags"];
     run(&[&fetch[..], filter, &["origin", commit]].concat())?;
@@ -260,10 +261,40 @@ fn checkout(repo: &Repo, git: &Path, tree: &Path, url: &str, commit: &str, paths
     Ok(())
 }
 
-fn curl(repo: &Repo, url: &str, to: &Path) -> Result<()> {
+/// How many seconds a server may take until it answers, and may then send nothing, and how often it is asked again.
+struct Patience {
+    until_it_answers: u32,
+    without_a_byte: u32,
+    again: u32,
+}
+
+const PATIENCE: Patience = Patience { until_it_answers: 30, without_a_byte: 60, again: 3 };
+
+/// `curl`, which follows a page that has moved, fails when there is none, and does not wait forever.
+fn curl(repo: &Repo, patience: &Patience) -> Command {
     let mut command = repo.command("curl");
-    command.args(["--fail", "--silent", "--show-error", "--location", "--retry", "3", "--proto", "=https"]);
-    repo::output(command.arg("--output").arg(to).arg(url))?;
+    command.args(["--fail", "--silent", "--show-error", "--location"]);
+    for (option, value) in [
+        ("--connect-timeout", patience.until_it_answers),
+        ("--speed-time", patience.without_a_byte),
+        ("--retry", patience.again),
+    ] {
+        command.arg(option).arg(value.to_string());
+    }
+    command
+}
+
+/// `git` for what is elsewhere: it asks nobody for a name or a password, and gives up on a server that sends nothing for five
+/// minutes, for one that packs a large repository can be silent for longer than one that sends a file.
+fn git(repo: &Repo) -> Command {
+    let mut command = repo.command("git");
+    command.env("GIT_TERMINAL_PROMPT", "0");
+    command.args(["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=300"]);
+    command
+}
+
+fn save(repo: &Repo, url: &str, to: &Path) -> Result<()> {
+    repo::output(curl(repo, &PATIENCE).args(["--proto", "=https", "--output"]).arg(to).arg(url))?;
     Ok(())
 }
 
@@ -304,39 +335,56 @@ fn hex(bytes: &[u8]) -> String {
 /// Compare every default with the newest published version (spec 003 FR7).
 fn latest(repo: &Repo, versions: &Versions) -> Result<Verdict> {
     let set = versions.set(versions::DEFAULT_SET)?;
-    let mut behind = 0;
-    let mut row = |name: &str, pinned: &str, newest: &str, is_behind: bool| {
-        behind += usize::from(is_behind);
-        println!(
-            "{name}: {pinned}{}",
-            if is_behind { format!(", newest is {newest}") } else { String::new() }
-        );
-    };
+    let mut found_so_far = Looked::default();
     for (name, input) in versions.inputs() {
         let pinned = set.version(name)?;
         if let Latest::Fixed { fixed } = &input.latest {
             println!("{name}: {pinned}; {fixed}");
             continue;
         }
-        let newest = newest(repo, &input.latest).with_context(|| format!("looking for the newest {name}"))?;
-        match (&input.latest, &input.versions[pinned].commit) {
+        let newest = newest(repo, &input.latest);
+        match (&input.latest, &input.versions[pinned].commit, &newest) {
             // Without releases, the default moves when a commit moves it, not every day.
-            (Latest::Head { .. }, Some(commit)) if *commit != newest => {
+            (Latest::Head { .. }, Some(commit), Ok(newest)) if commit != newest => {
                 println!("{name}: {pinned}; it has no releases, and its newest commit is {newest}");
             }
-            (Latest::Head { .. }, _) => row(name, pinned, &newest, false),
-            _ => row(name, pinned, &newest, order(pinned) < order(&newest)),
+            (Latest::Head { .. }, _, Ok(_)) => println!("{name}: {pinned}"),
+            _ => println!("{}", found_so_far.row(name, pinned, newest)),
         }
     }
     for (name, (file, pin), (tags, tag)) in TOOLCHAINS {
         let text = fs::read_to_string(repo.path(file)).with_context(|| format!("reading {file}"))?;
         let pinned = found(&text, pin).with_context(|| format!("no version in {file}"))?;
         let source = Latest::Tags { tags: tags.to_string(), pattern: tag.to_string() };
-        let newest = newest(repo, &source).with_context(|| format!("looking for the newest {name}"))?;
-        row(name, &pinned, &newest, order(&pinned) < order(&newest));
+        println!("{}", found_so_far.row(name, &pinned, newest(repo, &source)));
     }
-    println!("fetch: {behind} behind their latest published version");
-    Ok(Verdict::pass_if(behind == 0))
+    let Looked { behind, unknown } = found_so_far;
+    println!("fetch: {behind} behind their latest published version, and {unknown} could not be looked up");
+    Ok(Verdict::pass_if(found_so_far == Looked::default()))
+}
+
+/// How many inputs are behind their latest published version, and how many nobody knows it of.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Looked {
+    behind: usize,
+    unknown: usize,
+}
+
+impl Looked {
+    /// What to say of an input, whose server may not have answered: the others are looked up all the same.
+    fn row(&mut self, name: &str, pinned: &str, newest: Result<String>) -> String {
+        match newest {
+            Ok(newest) if order(pinned) < order(&newest) => {
+                self.behind += 1;
+                format!("{name}: {pinned}, newest is {newest}")
+            }
+            Ok(_) => format!("{name}: {pinned}"),
+            Err(why) => {
+                self.unknown += 1;
+                format!("{name}: {pinned}, and its newest version could not be looked up: {why:#}")
+            }
+        }
+    }
 }
 
 /// A file or a repository, and what a version looks like in it.
@@ -361,16 +409,13 @@ fn newest(repo: &Repo, latest: &Latest) -> Result<String> {
     let (listing, pattern) = match latest {
         Latest::Fixed { .. } => bail!("it has only one"),
         Latest::Head { head } => {
-            let line = repo::output(repo.command("git").args(["ls-remote", head, "HEAD"]))?;
+            let line = repo::output(git(repo).args(["ls-remote", head, "HEAD"]))?;
             return line.split_whitespace().next().map(str::to_string).context("no HEAD");
         }
         Latest::Tags { tags, pattern } => {
-            (repo::output(repo.command("git").args(["ls-remote", "--tags", "--refs", tags]))?, pattern)
+            (repo::output(git(repo).args(["ls-remote", "--tags", "--refs", tags]))?, pattern)
         }
-        Latest::Page { page, pattern } => {
-            let curl = ["--fail", "--silent", "--show-error", "--location", "--retry", "3", page];
-            (repo::output(repo.command("curl").args(curl))?, pattern)
-        }
+        Latest::Page { page, pattern } => (repo::output(curl(repo, &PATIENCE).arg(page))?, pattern),
     };
     found(&listing, pattern).with_context(|| format!("nothing matches `{}`", pattern.trim_end()))
 }
@@ -478,6 +523,88 @@ mod tests {
         fs::write(directory.join("x"), "something else").unwrap();
         assert!(matches!(verify(Some("a day")), State::Wrong(_)));
         fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR7: an input that does not come, or is not what was pinned, keeps no other one from coming, and `fetch` fails.
+    #[test]
+    fn one_input_keeps_no_other_from_coming() {
+        let repo =
+            Repo { root: std::env::temp_dir().join(format!("lean-web-others-{}", std::process::id())) };
+        let _ = fs::remove_dir_all(&repo.root);
+        let external: String = ["a", "b", "c"]
+            .iter()
+            .map(|name| {
+                format!(
+                    "[{name}]\ntitle = \"x\"\nused-by = [\"gen\"]\nlatest = {{ fixed = \"it is one\" }}\n\
+                     [{name}.versions.1]\nfiles = {{ x = \"https://127.0.0.1:1/x\" }}\n\
+                     hash = \"sha256:{}\"\nlicense = \"MIT\"\n",
+                    "0".repeat(64)
+                )
+            })
+            .collect();
+        let sets = "[latest]\na = \"1\"\nb = \"1\"\nc = \"1\"\n";
+        let versions = Versions::parse(&repo.root, &external, sets).unwrap();
+        // The last one is there already, so it is good whatever the others are.
+        let there = versions.directory("c", "1");
+        fs::create_dir_all(&there).unwrap();
+        fs::write(stamp_path(&there), format!("sha256:{}\n", "0".repeat(64))).unwrap();
+        let bring = |names: &[&str]| {
+            let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
+            bring_set(&repo, &versions, versions.set("latest").unwrap(), &names, false).unwrap()
+        };
+        assert_eq!(
+            (bring(&["c"]), bring(&["a", "c"]), bring(&[])),
+            (Verdict::Pass, Verdict::Fail, Verdict::Fail)
+        );
+        fs::remove_dir_all(&repo.root).unwrap();
+    }
+
+    /// spec 003 FR7: what is behind is told, and so is what cannot be looked up: neither passes.
+    #[test]
+    fn what_cannot_be_looked_up_is_told() {
+        let mut looked = Looked::default();
+        assert_eq!(looked.row("a", "1.9", Ok("1.9".into())), "a: 1.9");
+        assert_eq!(looked, Looked::default());
+        assert_eq!(looked.row("a", "1.9", Ok("1.10".into())), "a: 1.9, newest is 1.10");
+        assert!(
+            looked
+                .row("b", "1", Err(anyhow::anyhow!("no answer")))
+                .ends_with("could not be looked up: no answer")
+        );
+        assert_eq!(looked, Looked { behind: 1, unknown: 1 });
+    }
+
+    /// spec 003 FR7: a server that takes the connection and says nothing is given up, and so is one that stops in the middle.
+    #[test]
+    fn a_silent_server_is_given_up() {
+        use std::io::Write as _;
+        use std::net::TcpListener;
+        let repo = Repo { root: std::env::temp_dir() };
+        let short = Patience { until_it_answers: 1, without_a_byte: 1, again: 0 };
+        let ask = |url: String| {
+            let out = curl(&repo, &short).args(["--noproxy", "*"]).arg(url).output().unwrap();
+            (out.status.code(), String::from_utf8(out.stdout).unwrap())
+        };
+        const TIMEOUT: Option<i32> = Some(28);
+        // Nobody takes this connection from the system, which has made it.
+        let silent = TcpListener::bind("127.0.0.1:0").unwrap();
+        assert_eq!(ask(format!("https://{}/x", silent.local_addr().unwrap())), (TIMEOUT, String::new()));
+        let stops = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/x", stops.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = stops.accept().unwrap();
+            stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nabc").unwrap();
+            // Until the other side has gone.
+            let _ = std::io::copy(&mut stream, &mut std::io::sink());
+        });
+        assert_eq!(ask(url), (TIMEOUT, "abc".to_string()));
+        server.join().unwrap();
+        let written: Vec<_> = curl(&repo, &PATIENCE).get_args().map(|arg| arg.to_os_string()).collect();
+        assert!(
+            ["--connect-timeout", "30", "--speed-time", "60"]
+                .iter()
+                .all(|arg| written.contains(&(*arg).into()))
+        );
     }
 
     /// spec 003 FR7, spec 004 FR10: another checkout gets links to the inputs that its commit pins. When it pins
