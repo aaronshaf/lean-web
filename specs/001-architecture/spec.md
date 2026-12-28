@@ -122,7 +122,7 @@ The JavaScript semantics is ECMA-262 transcribed as data, checked to print back 
 
 ### DEC-6 — Written from the standards; ecma-formal's code is not reused
 
-vjeux, Dec 28 2026: "ecma-formal, let's not reuse their code so no need to contact them." The semantics is written from ECMA-262, the WHATWG standards and Node's documentation and behavior. No code from ecma-formal is copied, ported or adapted, and its author is not contacted; its design and public results may be cited ([docs/prior-art.md](../../docs/prior-art.md)). tla-ts's code is not reused either: its license asks for written permission for some uses.
+vjeux, Dec 28 2026: "ecma-formal, let's not reuse their code so no need to contact them." The semantics is written from ECMA-262, the WHATWG standards and Node's documentation and behavior. No code from ecma-formal is copied, ported or adapted; its design and public results may be cited ([docs/prior-art.md](../../docs/prior-art.md)). Its author was contacted once, at vjeux's word ("Can you create an issue asking for a license as well", Dec 28 2026), to ask for a license ([drcarney66/ecma-formal#3](https://github.com/drcarney66/ecma-formal/issues/3)); a license would not change this decision by itself. tla-ts's code is not reused either: its license asks for written permission for some uses.
 
 ### DEC-7 — The latest published versions, swappable
 

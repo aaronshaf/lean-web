@@ -53,7 +53,8 @@ structure Config (M : Model) (H : HostOps M) where
 
 inductive StepResult (M : Model) (H : HostOps M) where
   | next  (c : Config M H)
-  | needs (k : H.Choice → Option (Config M H))   -- a choice; none: not allowed here
+  | needs (c : Config M H) (k : H.Choice → Option (Config M H))  -- c: the configuration that asks;
+                                                                -- k: none where the choice is not allowed
   | done  (v : Value M) (c : Config M H)          -- the main algorithm returned v
   | stop  (why : Stop) (c : Config M H)          -- limits, failed assertions, invalid choices
 
@@ -71,7 +72,7 @@ inductive Step (P) (H) : Config M H → Option H.Choice → Config M H → Prop
 
 theorem step_spec :
     Step P H c ch c' ↔ (step P H c = .next c' ∧ ch = none) ∨
-                       (∃ k x, step P H c = .needs k ∧ ch = some x ∧ k x = some c')
+                       (∃ k x, step P H c = .needs c k ∧ ch = some x ∧ k x = some c')
 def run (budget : Nat) (P) (H) : Config M H → List H.Choice → RunResult M H
 inductive Runs (P) (H) : Config M H → List H.Choice → RunResult M H → Prop
 theorem Run.deterministic : Runs P H c cs r₁ → Runs P H c cs r₂ → r₁ = r₂
@@ -112,7 +113,7 @@ theorem run_spec : run n P H c cs = r → r.ended → Runs P H c cs r
 | FR11 | `TODO theorem Realm.snapshot_eq` | proof |
 | FR12 | `TODO host_defined_calls_go_through_op`; `xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
 | FR13 | `TODO config_has_decidable_eq` | unit |
-| FR14 | `TODO theorem Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel) | proof |
+| FR14 | `theorem EcmaEngine.Test.Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel) | proof |
 
 ## Decision log
 
