@@ -6,40 +6,145 @@
 
 ## Intent
 
-Image loading, decoded exactly: PNG, APNG, GIF, JPEG, WebP, AVIF, JPEG XL, BMP and ICO, with the metadata browsers read (orientation, color profiles, gamma). Each format's specification defines its decoding; where it leaves room (JPEG's inverse DCT and chroma upsampling), each engine profile pins its engine's decoder, so a browser's decoded pixels can be checked exactly. A standalone sub-project (spec 060).
+Image loading, decoded exactly: PNG and APNG, GIF, JPEG, WebP, AVIF, JPEG XL, BMP, ICO and CUR, with the metadata browsers read (orientation, resolution, color profiles, gain maps), what shows while the bytes arrive, how animations run, and the files a canvas writes. Each format's specification defines its decoding; where it leaves room (JPEG's inverse DCT and chroma upsampling, what a damaged file gives), each engine profile pins its engine's decoder, so a browser's decoded pixels can be checked exactly. A standalone sub-project (spec 060).
+
+This spec goes from bytes to pixels and back. Fetching, `srcset`, lazy loading, events and `decode()` are spec 023's; drawing, resampling, color conversion and ICC transforms are spec 065's; DEFLATE, Brotli and LZW are spec 062's; AV1's decoding process, and VP8's between frames, are spec 068's; SVG documents used as images are spec 023's.
 
 ## Terms
 
-- **Decoded image**: the pixels, their color space and the frame timing of an image, before it is drawn (spec 065 FR6).
-- **Conformance images**: PngSuite, the JPEG conformance streams, libwebp's and libavif's test files, the JPEG XL conformance suite, each pinned (spec 003 FR7).
+- **Decoded image**: the pixels of each frame, their color space, bit depth and alpha, the timing of the frames, and the orientation and density of an image, before it is drawn (spec 065 FR6).
+- **Conformance images**: the suites of FR10, each pinned (spec 003 FR7).
+- **Damaged**: not what the format's specification allows: truncated, corrupted, or written wrong.
+- **Partial image**: what an image shows when only a part of its bytes has arrived.
+- **Default image**: what a format defines to be shown when an animation does not run.
+
+## Standards
+
+Each is pinned at its latest published version (spec 003 FR7).
+
+| Standard | What of it | Here |
+|---|---|---|
+| Portable Network Graphics (PNG), third edition | datastream structure and chunk ordering (§5), color types and alpha (§6), filtering (§9), interlacing (§8), compression (§10), all chunks (§11), APNG (§4.9, §11.3.6), error handling and error checking (§13.1, §13.2), rescaling, gamma, color, background and alpha in viewers (§13.12 to §13.16) | FR1, FR8, FR9, FR13 |
+| GIF89a | blocks (§12 to §27), conventions (appendix D), interlacing (appendix E), LZW (appendix F); the looping application extension, which no standard has | FR2, FR12 |
+| ITU-T T.81 with T.871 (JFIF), T.872 (printing systems: CMYK, YCCK and Adobe's marker), T.83 (compliance) | markers and syntax (annex B), Huffman and arithmetic coding (annexes C, D), sequential, progressive, lossless and hierarchical modes (annexes F, G, H, J), dequantization and IDCT (annex A) | FR3, FR13 |
+| RFC 9649, RFC 6386 | WebP's container, animation and canvas assembly, alpha, lossless bitstream; VP8's key frames | FR4 |
+| AVIF 1.2, HEIF and MIAF (ISO/IEC 23008-12, 23000-22), ISOBMFF (ISO/IEC 14496-12), AV1-ISOBMFF | items, properties, layered items, sequences, auxiliary and derived items, groups, brands, profiles, required boxes | FR5 |
+| ISO/IEC 18181-1 to -4 | JPEG XL's codestream, file format, conformance and reference software | FR16 |
+| Microsoft's `BITMAPFILEHEADER`, `BITMAPINFOHEADER`, `BITMAPV4HEADER` and `BITMAPV5HEADER`, and the file structures of icons and cursors | every header and compression browsers accept | FR6 |
+| Exif (CIPA DC-008), ICC.1, XMP, CIPA DC-007 (multi-picture), ISO 21496-1 (gain maps) | where each format keeps them, and what of them changes pixels or sizes | FR7, FR13 |
+| MIME Sniffing | the image type patterns (§6.1), sniffing in an image context (§8.2) | FR11 |
+| HTML | preparing an image for presentation (§4.8.4.3.6), images as sources of a canvas (§4.12.5.1.9), serializing bitmaps to a file (§4.12.5.5), `ImageBitmap` (§8.11.2) | FR7, FR12, FR14 |
+| CSS Images 3 and 4, CSS Color 4 | `image-orientation`, `image-resolution`; the color space of tagged and untagged images | FR7, FR13 |
+| ITU-T H.273 | code points of primaries, transfer functions, matrix coefficients and range | FR13 |
+| WebCodecs | `ImageDecoder`: tracks, frames, `completeFramesOnly`, `desiredWidth`, `colorSpaceConversion` | FR8, FR12 |
+
+Of these, HEIF, MIAF, JPEG XL, gain maps and T.83 are sold. What a sold standard says MUST be read from its text, or from its reference software where the license allows (spec 003 FR14), and the code MUST say which of the two it follows.
+
+## The shape in Lean
+
+What the other lanes code against (spec 006 FR5); this section follows the code in the same commit.
+
+```lean
+namespace Images
+
+inductive Format where | png | gif | jpeg | webp | avif | jxl | bmp | ico
+/-- By the bytes themselves, as the profile does it (FR11); `none` while they are too few, or no format's. -/
+def sniff (profile : Profile) (bytes : ByteArray) (complete : Bool) : Option Format
+
+inductive Orientation where   -- Exif's 1 to 8
+  | topLeft | topRight | bottomRight | bottomLeft | leftTop | rightTop | rightBottom | leftBottom
+
+structure Header where
+  (width height : Nat) (orientation : Orientation) (density : Option (Nat × Nat))
+  (space : Raster.Space) (bitDepth : Nat) (hasAlpha : Bool)
+  (animated : Bool) (plays : Option Nat)   -- `none`: without end
+
+structure Frame where
+  (pixels : Raster.Bitmap)      -- composited with the frames before it, before orientation
+  (duration : Rat)              -- seconds, as the file says
+  (complete : Bool)
+
+inductive End (ε : Type) where
+  | done | needsInput | error (e : ε) | limit (l : Limit)
+
+structure Decoded where
+  (header : Option Header) (frames : List Frame) (default : Option Frame) (gainMap : Option GainMap)
+  (metadata : Metadata) (ended : End Error) (used : Nat)
+
+/-- What the profile's decoder has after these pieces have arrived, `complete` when no more will. -/
+def decode (profile : Profile) (format : Format) (pieces : List ByteArray) (complete : Bool) : Decoded
+
+/-- The files that a canvas may write for a bitmap (FR14). -/
+def Encoding (type : MimeType) (quality : Option Rat) (bitmap : Raster.Bitmap) (file : ByteArray) : Prop
+```
 
 ## Requirements
 
-- **FR1 — PNG and APNG.** The W3C PNG specification's chunks, filters, interlacing, bit depths, palettes, transparency, `gAMA`, `cHRM`, `iCCP`, `sRGB` and `cICP`, and APNG's frame control, disposal and blending, MUST decode exactly, with zlib from spec 062; how CRC errors and damaged data are handled MUST be the profile's decoder's.
-- **FR2 — GIF.** GIF89a with its LZW (spec 062), frames, disposal methods, transparency and loop counts MUST decode exactly; the timing rules each profile applies (for example to very short delays) MUST be profile parameters.
-- **FR3 — JPEG.** ITU-T T.81 with JFIF and Adobe markers (baseline, progressive, and arithmetic coding where a profile decodes it, restart markers) MUST decode its entropy-coded data exactly; the inverse DCT, color conversion and chroma upsampling, which T.81 leaves within an accuracy, MUST be each profile's decoder's, and an allowed set within T.81's accuracy for a profile whose decoder is not known (spec 001 FR13).
-- **FR4 — WebP.** WebP (RFC 9649) MUST decode exactly: lossless images, lossy images through VP8's decoding process (RFC 6386), alpha and animation.
-- **FR5 — AVIF.** The AV1 Image File Format on HEIF and MIAF (ISO/IEC 23008-12) MUST decode exactly: its boxes, AV1 intra frames through spec 068, alpha, grids, transformations (rotation, mirroring, clean aperture), image sequences, HDR metadata and gain maps where a profile uses them.
-- **FR6 — Other formats.** JPEG XL (ISO/IEC 18181) for the profiles that ship it, BMP and ICO in every variant browsers accept, and SVG documents used as images (spec 023 FR4) MUST decode as their specifications define.
-- **FR7 — Metadata.** Exif orientation (CSS `image-orientation`), embedded ICC profiles and gamma (spec 065 FR5), and the density-corrected intrinsic size (HTML) MUST be applied as the standards say.
-- **FR8 — Partial data.** What an image shows while its bytes arrive MUST be what the profile's decoder shows for the bytes received so far, with the arrival of bytes as choices of the network (spec 020 FR9).
-- **FR9 — Limits and errors.** Decoders MUST be total, with sizes and memory as named limits (spec 011 FR8), and every malformed input MUST be decoded or refused exactly as the profile's decoder does.
-- **FR10 — Conformance.** The conformance images MUST decode to what the reference decoders give, and `cargo xtask differential <browser> --images` MUST compare decoded pixels with each browser's (read through a canvas with color management as the profile sets it).
+- **FR1 — PNG and APNG.**
+  - *Structure*: the signature; chunks with their length (at most 2³¹ − 1), type and CRC; the order and the number of each chunk (the standard's table 7); critical, private and reserved bits. A critical chunk that is not known MUST be an error, an ancillary one MUST be skipped.
+  - *Image*: `IHDR` (sizes from 1 to 2³¹ − 1, the fifteen pairs of color type and bit depth, the methods); `PLTE` (at most 2 to the bit depth entries, its color types); `IDAT` as one zlib stream (spec 062) whatever the borders of its chunks, bytes after it ignored; the five filters on bytes; Adam7 with its empty passes; an index beyond the palette, which the third edition makes opaque black; `IEND`.
+  - *Transparency*: `tRNS` for color types 0, 2 and 3, its high bits masked, compared at full depth before any reduction, missing entries opaque.
+  - *Color*: `cICP`, `iCCP`, `sRGB`, and `cHRM` with `gAMA`, in this order of priority; a `gAMA` of zero ignored; `mDCV` and `cLLI`; `sBIT`.
+  - *The rest*: `eXIf` (FR7), `bKGD` (not used where there is another background), `pHYs`, `hIST`, `sPLT`, `tIME`, `tEXt`, `zTXt` and `iTXt` MUST be parsed with their errors, and MUST NOT change pixels unless the profile's decoder lets them.
+  - *APNG*: `acTL` before `IDAT`; `fcTL` with its sequence numbers, region inside the canvas, delay (a denominator of 0 is 100), the operations of disposal and blending, the first frame's `previous` taken as `background`; `fdAT`; the default image as first frame or outside the animation; what frames inherit. Out of order or missing chunks and a wrong number of frames MUST end the animation as the standard and the profile say, showing the default image.
+- **FR2 — GIF.** The header of either version; the logical screen with its color table, background index and aspect ratio; image descriptors with local color tables, interlacing in four passes, frames that reach beyond the screen; LZW with its clear and end codes, the deferred clear code when the table is full, code sizes from 2 to 8 and what decoders do with others (spec 062); sub-blocks; the graphic control extension (disposal methods 0 to 7, transparent index, delay, user input), whose effect ends with the next image; comment, plain text and application extensions, the looping ones (`NETSCAPE2.0`, `ANIMEXTS1.0`) included; a missing trailer, missing color tables, too few or too many pixels, codes beyond the table: each MUST be decoded as GIF89a says, and as the profile's decoder does where GIF89a says nothing or is not followed.
+- **FR3 — JPEG.**
+  - *Syntax*: every marker of T.81's table B.1, with the ranges of tables B.2 to B.10: `SOF0` to `SOF15`, `DHT`, `DAC`, `DQT`, `DRI` with `RST0` to `RST7`, `SOS`, `DNL`, `DHP`, `EXP`, `APP0` to `APP15`, `COM`, `TEM`; fill bytes and stuffed zeros; tables that change between scans; sampling factors from 1 to 4; one to four components, interleaved or not; partial minimum coded units at the edges; a height of zero with `DNL`.
+  - *Entropy coding*: Huffman, baseline and extended, and progressive with spectral selection and successive approximation, MUST be decoded exactly. Arithmetic coding, 12-bit samples, lossless and hierarchical frames MUST be decoded for a profile that decodes them, and refused as the profile refuses them otherwise.
+  - *Reconstruction*: the dequantization is exact. The inverse DCT, chroma upsampling, smoothing of blocks in incomplete progressive images, and decoding at a reduced size MUST be each profile's decoder's, bit for bit, and an allowed set within the accuracy of T.83 for a profile whose decoder is not known (spec 001 FR13).
+  - *Color* (FR13): JFIF, Adobe's `APP14` with its transform, and what decoders conclude from component identifiers when both are missing; gray, Y′CbCr, RGB, CMYK and YCCK, inverted as Adobe writes them.
+  - *Damage*: a bad code, a missing or wrong restart marker, an early end, extra data, tables that are missing, and a second image in the file MUST give what the profile's decoder gives.
+- **FR4 — WebP.** RFC 9649 whole: the RIFF container with its sizes and padding, `VP8 `, `VP8L`, `VP8X` with its flags, `ALPH` (four filters, both compressions, what decoders do with preprocessing), `ICCP`, `ANIM`, `ANMF`, `EXIF`, `XMP `, unknown chunks, chunks out of order, data after the end, and the limits of canvas and frames; canvas assembly with blending, disposal and the background color; the lossless bitstream with its four transforms, fourteen predictors, color cache, prefix codes and meta prefix codes, distance map and every error; and VP8's key frames as RFC 6386 decodes them (header, segments, both loop filters, partitions, coefficients, prediction at the edges, both inverse transforms). Conversion of lossy images to RGB with its chroma upsampling, dithering and rounding MUST be the profile's decoder's.
+- **FR5 — AVIF.** The boxes of AVIF §9.1 in their versions, with ISOBMFF's sizes, `iloc`'s construction methods and extents, `idat` and `mdat`; brands and how a file is recognized; coded items (`av01`), derived items (`grid`, HEIF's `iovl` and `iden`, `tmap`, and `sato`, the sample transform, whose expressions MUST be evaluated as §4.2.3 says); the properties `av1C`, `ispe`, `pixi`, `colr`, `pasp`, `auxC`, `clap`, `irot` and `imir` in this order of transformation, `clli`, `mdcv`, `cclv`, `amve`, `reve`, `ndwt`, `a1op`, `lsel` and `a1lx`; an essential property that is not known, which excludes its item; references `auxl`, `dimg`, `prem`, `cdsc` and `thmb`; the groups `altr` and `ster`; alpha and depth as auxiliary images, premultiplied or not, of another size or depth; layered images shown progressively; image sequences with their track, timing, edit list and repetition; monochrome, all chroma formats and siting, 8, 10 and 12 bits, film grain; the profiles `MA1B` and `MA1A`. AV1's frames decode through spec 068. Each constraint a file breaks MUST be refused or let through as the profile's decoder does.
+- **FR6 — BMP, ICO and CUR.** Every variant that browsers accept: the headers of 12, 16 to 64, 40, 52, 56, 108 and 124 bytes; 1, 2, 4, 8, 16, 24 and 32 bits; no compression, RLE4, RLE8, RLE24, OS/2's Huffman, bit fields with and without alpha; top-down rows; masks of any width; color tables too short or too long; the color spaces and embedded profiles of versions 4 and 5; alpha that is zero everywhere; run-length data with deltas, early ends and overruns; bitmap arrays (`BA`); icon directories, sizes of 256 written as 0, entries that hold a BMP with its mask or a PNG, which entry is taken for which size, and a cursor's hot spot. The rules no document gives MUST be the profile's decoder's.
+- **FR7 — Metadata.** What each container keeps, and where, MUST be found as its standard says: Exif in `APP1`, `eXIf`, `EXIF`, an `Exif` item or box; ICC profiles in the numbered pieces of `APP2`, `iCCP`, `ICCP`, `colr`, JPEG XL's codestream, BMP's version 5; XMP; gain maps (FR13). From Exif, orientation (0x0112), resolutions (0x011A, 0x011B, 0x0128) and pixel dimensions (0xA002, 0xA003) MUST be read in both byte orders, with bad offsets, types and counts handled as the profile does. HTML's density-corrected natural size MUST follow its steps, and `image-orientation` and `image-resolution` CSS Images'; where a format has its own orientation (`irot` and `imir`, JPEG XL's header), it wins over Exif as its standard says.
+- **FR8 — Partial data.** What an image shows while its bytes arrive MUST be what the profile's decoder shows for the bytes received so far, with the arrival of bytes as choices of the network (spec 020 FR9). Interlaced PNG and GIF (whether a pixel stands for its block), progressive JPEG (which scans, which smoothing), layered AVIF, JPEG XL's passes, rows of a sequential image, frames of an animation, and the moment the size is known, are covered. Where the result depends on how the bytes were divided and not only on how many came, the pieces MUST be a parameter.
+- **FR9 — Limits and errors.** Decoders MUST be total and structural, with width, height, pixels, frames, chunks, boxes, scans, memory and decompressed size as named limits (spec 011 FR8), and each profile's own limits as profile parameters (for example Chromium 159 stops a progressive JPEG after 100 scans, a PNG or GIF at a million pixels a side, and a JPEG XL file at 2³⁰ samples). Every malformed input MUST be decoded, cut short or refused exactly as the profile's decoder does, and the outcome MUST say which: complete, partial with what is shown, or broken. No input MAY read outside its bytes, and a theorem MUST state that decoding a longer prefix never reads less.
+- **FR10 — Conformance.** These suites MUST decode to what their reference decoders or their reference images give:
+
+  | Suite | What of it | For |
+  |---|---|---|
+  | PngSuite (`PngSuite-2017jul19.tgz`) | all: basic, interlaced, odd sizes, background, transparency, gamma, filtering, palettes, ancillary chunks, chunk order, zlib levels, corrupted files | FR1, FR9 |
+  | libpng | `contrib/testpngs` with `badpal` and `crashers`; `contrib/pngsuite` | FR1, FR9 |
+  | WPT | `png` (`apng`, `errors`, `progressive`, `support`), `apng`, `gif`, `avif`, `jpegxl`, `mimesniff/media`, `mimesniff/sniffing`, `density-size-correction`, `css/css-images/image-orientation`, `html/semantics/embedded-content/the-img-element`, `webcodecs` (`image-decoder*` and its `four-colors*` images) | FR1, FR2, FR5, FR7, FR8, FR11, FR12, FR16 |
+  | libjpeg-turbo; ITU-T T.83's test data, which is sold with its text, if it can be had | `testimages` with the checksums of its tests for every IDCT, sampling and scale | FR3 |
+  | libwebp-test-data | `vp80-00-comprehensive-001` to `-017`, `vp80-01-intra-*` to `vp80-05-sharpness-*`, `lossless_vec_1_*`, `lossless_vec_2_*`, `alpha_*`, `bad_palette_index`, with `libwebp_tests.md5` | FR4 |
+  | av1-avif; libavif | `testFiles/{Apple,Link-U,Microsoft,Netflix,Xiph}`; `tests/data` with `goldens` and `io` | FR5, FR13 |
+  | libjxl's conformance repository | `testcases`, by the lists `main_level5.txt` and `main_level10.txt`, within the bounds of ISO/IEC 18181-3 | FR16 |
+  | BMP Suite 2.8 | `g` (good), `q` (questionable), `b` (bad), `x` | FR6 |
+  | exif-orientation-examples | `Landscape_0` to `_8`, `Portrait_0` to `_8` | FR7 |
+  | GIFs of every feature and defect of FR2 | made here, since pygif's suite is under the LGPL | FR2 |
+
+  `cargo xtask differential <browser> --images` MUST generate files of every format with every feature, damage them, and compare the decoded pixels, sizes, frames and outcomes with each browser's, read through a canvas with color management as the profile sets it, and through `ImageDecoder` where the browser has it.
+- **FR11 — Which decoder.** The format MUST be found from the bytes by MIME Sniffing's image patterns and by what each profile adds (AVIF's brands, both signatures of JPEG XL, `BA`, cursors as icons), with how many bytes it waits for, what it does with the `Content-Type` header, the `type` attribute and `X-Content-Type-Options`, and which formats it refuses.
+- **FR12 — Animation.** Which frame shows at each time MUST follow from the frames' durations, the number of plays and the profile's rules: the least duration (Chromium 159 shows a frame of 10 ms or less for 100 ms), whether a count of loops counts plays or repetitions, what shows after the last play, what happens to frames that come late, to frames whose decoding fails, and to images that are not on screen. Drawing an animated image on a canvas or into an `ImageBitmap` MUST take the default image, or the first frame if there is none, as HTML says; `ImageDecoder` MUST give every frame with its timestamp and duration.
+- **FR13 — From samples to colors.** Decoded samples MUST become pixels of a `Raster.Bitmap` with the profile's arithmetic: matrix coefficients in full and narrow range (BT.601, BT.709, BT.2020, identity, YCgCo and its reversible forms), chroma upsampling and siting, CMYK by profile or by the decoder's formula, gray, palettes, depths above 8 bits kept or reduced and how (rounded, or the low byte dropped), premultiplication, and rounding. An embedded profile, `cICP`-like code points or gamma MUST be applied through spec 065 FR5 and FR14, and an image without any taken as sRGB; whether that happens while decoding or while drawing is the profile's. PQ and HLG images, their light level metadata, and gain maps (in JPEG with multi-picture or ISO metadata, AVIF's `tmap`, JPEG XL's `jhgm`) MUST be combined for the headroom of the output as ISO 21496-1 and the profile say.
+- **FR14 — Encoding.** The files that `toDataURL`, `toBlob` and `convertToBlob` give MUST be a choice among the files HTML allows (§4.12.5.5): the types a profile supports, PNG for all others; no alpha over black for JPEG; the bitmap's color space as an embedded profile, or converted to sRGB; the bit depth that keeps most; `quality`. A PNG MUST decode to the bitmap's pixels, a lossy file to pixels within a stated tolerance for its quality. A profile MAY pin its browser's encoders so that the bytes are exact, and MUST state its default quality.
+- **FR15 — Profiles.** Each profile MUST state for its pinned browser, per format: the decoder, its revision and build options, the switches in force (Chromium 159 has two JPEG decoders and two ICO decoders), whether SIMD changes any result, the reduced sizes and planes it decodes to, all limits of FR9, all choices of FR2 to FR14, and formats that only its platform decodes (HEIC, TIFF or PDF in a browser of a closed platform), which are compared and never transcribed. Each entry MUST name the file and function it follows, or say how it was measured.
+- **FR16 — JPEG XL.** For the profiles that ship it (the pinned Chromium 159 decodes it with its default switches), ISO/IEC 18181 MUST be decoded: the bare codestream and the container with `jxlc`, `jxlp`, `jxll`, `jxli`, `Exif`, `xml `, `jumb`, `brob`, `jbrd` and `jhgm`; the image header (sizes, bit depths, integer and floating-point samples, orientation, preview, animation, extra channels, color encoding or compressed ICC profile, tone mapping); frames (blend modes, references, crops, durations, passes, permuted groups, upsampling); entropy coding with its histograms, clusters and LZ77; Modular mode with its trees, predictors and transforms (reversible color, palette, squeeze); VarDCT with every transform size, chroma from luma and adaptive quantization; XYB; patches, splines and noise; both restoration filters; levels 5 and 10. Lossless images MUST be exact; others MUST be the profile's decoder's, or within the bounds of part 3 where it is not known. The JPEG file that `jbrd` describes MUST be rebuilt byte for byte.
+- **FR17 — Theorems.** It MUST be proved that each filter of PNG and each reversible transform of WebP and JPEG XL is undone by its inverse; that decoding the files of FR14's PNG encoder gives the bitmap back; that every decoder's output has the size its header says; and that what decoding gives for all bytes does not depend on their division into pieces, for the formats where that is so. Theorems SHOULD bound the difference between a profile's IDCT and the exact one.
 
 ## Verification plan
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO suite images/pngsuite` | conformance |
-| FR2 | `TODO gif_frames_cases` | unit |
-| FR3 | `TODO suite images/jpeg`; `TODO idct_per_profile_matches` | conformance, differential |
+| FR1 | `TODO suite images/pngsuite`; `TODO png_chunk_rules_cases`; `TODO apng_frames_cases` | conformance, unit |
+| FR2 | `TODO gif_frames_cases`; `TODO gif_defects_match_profile` | unit, differential |
+| FR3 | `TODO suite images/jpeg`; `TODO idct_per_profile_matches`; `TODO jpeg_markers_cases` | conformance, differential, unit |
 | FR4 | `TODO suite images/webp` | conformance |
-| FR5 | `TODO suite images/avif` | conformance |
-| FR6 | `TODO suite images/jxl`; `TODO bmp_ico_variants` | conformance, unit |
-| FR7 | `TODO orientation_and_icc_cases` | unit |
+| FR5 | `TODO suite images/avif`; `TODO sample_transform_cases` | conformance, unit |
+| FR6 | `TODO suite images/bmpsuite`; `TODO icon_entries_cases` | conformance, unit |
+| FR7 | `TODO orientation_and_density_cases`; `TODO icc_pieces_cases` | unit |
 | FR8 | `TODO partial_images_match_profile` | differential |
-| FR9 | `TODO malformed_images_match_profile` | differential |
+| FR9 | `TODO malformed_images_match_profile`; `TODO images_stop_at_a_limit` | differential, unit |
 | FR10 | `TODO xtask differential chromium --images` | differential |
+| FR11 | `TODO sniffing_table_cases`; `TODO sniffing_matches_profile` | unit, differential |
+| FR12 | `TODO animation_timeline_cases`; `TODO animations_match_profile` | unit, differential |
+| FR13 | `TODO samples_to_colors_cases`; `TODO gain_map_cases` | unit |
+| FR14 | `TODO encoded_files_decode_to_their_bitmap`; `TODO encoders_match_profile` | unit, differential |
+| FR15 | `TODO every_profile_entry_names_its_source` | unit |
+| FR16 | `TODO suite images/jxl` | conformance |
+| FR17 | `TODO theorem Images.png_filters_undo`; `TODO theorem Images.webp_transforms_undo`; `TODO theorem Images.png_round_trip`; `TODO theorem Images.decode_of_pieces` | proof |
 
 ## Decision log
 
@@ -50,3 +155,11 @@ vjeux, Dec 28 2026, 11:47 Paris: "Same for image loading...", after "Please add 
 ### DEC-2 — Exact where the format says, the profile's decoder where it does not
 
 The formats specify their bitstreams exactly, so decoding is exact; where a specification allows a range of results (JPEG's arithmetic), the engine's decoder pins it, and a tolerance applies only where the engine is not known. Coordinator's decision, Dec 28 2026.
+
+### DEC-3 — Exhaustive, by the standards' tables of contents
+
+vjeux, Dec 28 2026: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." The table of standards says where each part of each standard is. Which decoder is chosen, animation, the way from samples to colors, encoding, profiles, JPEG XL and theorems became requirements of their own (FR11 to FR17); the numbers of FR1 to FR10 did not change.
+
+### DEC-4 — VP8's key frames in Codecs, sold standards from their reference software
+
+WebP's lossy frames are VP8 key frames (RFC 6386), which spec 068 needs too, and `Codecs` cannot import `Images` (spec 003 FR2): they live in `Codecs`, written by the raster-images lane when it reaches WebP, and VP8's inter frames stay with the codecs lane. HEIF, MIAF, JPEG XL, gain maps (ISO 21496-1) and ITU-T T.83's test data are sold; until vjeux says he wants them bought, their requirements are read from AVIF's own free text and from the permissively licensed reference decoders (libavif, CrabbyAvif, jxl-rs, libjxl, spec 003 FR14), and the code says which it follows. The raster-images lane's recommendations; coordinator's decision, Dec 28 2026.
