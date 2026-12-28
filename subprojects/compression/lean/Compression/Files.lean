@@ -112,19 +112,19 @@ theorem Piece.add_append (before : ByteArray) {out : ByteArray} {p : Piece} (h :
   | copy length distance => exact copyBack_append before distance length out h
   | bytes bs => exact ByteArray.append_assoc
 
-theorem copyFrom_append (known before out : ByteArray) (distance : Nat) : ∀ (length : Nat) (bytes : ByteArray),
-    copyFrom known (before ++ out) before.size distance length bytes = copyFrom known out 0 distance length bytes
+theorem copyFrom_append (known before out : ByteArray) (start distance : Nat) : ∀ (length : Nat) (bytes : ByteArray),
+    copyFrom known (before ++ out) (before.size + start) distance length bytes = copyFrom known out start distance length bytes
   | 0, _ => rfl
   | length + 1, bytes => by
     unfold copyFrom
     dsimp only
-    rw [ByteArray.size_append, Nat.add_sub_cancel_left, Nat.sub_zero, copyFrom_append known before out distance length]
-    generalize known.size + out.size + bytes.size - distance = i
+    rw [ByteArray.size_append, Nat.add_sub_add_left, copyFrom_append known before out start distance length]
+    generalize known.size + (out.size - start) + bytes.size - distance = i
     congr 2
     split
     · rfl
-    rw [Nat.add_zero, Nat.add_comm _ before.size, getElem!_append_add]
-    by_cases h : i - known.size < out.size
+    rw [Nat.add_left_comm, getElem!_append_add]
+    by_cases h : i - known.size + start < out.size
     · rw [ite_eq_left h, ite_eq_left (by omega)]
     · rw [ite_eq_right h, ite_eq_right (by omega), Nat.add_sub_add_left]
 
@@ -153,8 +153,8 @@ structure Repeats (F : Format σ ε) (G : Format τ ε) (isBetween : τ → Bool
   between : ∀ {n s}, isBetween (place n s) = true ↔ s = F.start
   /-- A stream has a byte at least, -/
   waits : ∀ data, F.next F.start .empty data (8 * data.size) = .needsInput
-  /-- ends where a byte does, -/
-  whole : ∀ {s out data pos p pos'}, F.next s out data pos = .ok (.last p) pos' → pos' % 8 = 0
+  /-- ends where a byte does (`runFrom_done_whole`, `runFrom_whole`), -/
+  whole : ∀ data, (F.runFrom {} data 0 .empty F.start).why = .done → (F.runFrom {} data 0 .empty F.start).pos % 8 = 0
   /-- and has one beginning. -/
   once : ∀ {s out data pos p s' pos'}, F.next s out data pos = .ok (.more p s') pos' → F.settle s' ≠ F.start
 
@@ -235,7 +235,27 @@ theorem runFrom_at_start (hF : F.Lawful) (once : ∀ {s out data pos p s' pos'},
       rw [runFrom_step hF hp hn (exceeded_unlimited _ _) (refuses_unlimited _)]
       exact fun hw hs => absurd (ih p s' pos' hn (exceeded_unlimited _ _) (refuses_unlimited _) hw hs).1 (once hn)
 
-/-- A run that is done ends where a byte does. -/
+/-- A run ends where a byte does when every element does that begins there. -/
+theorem runFrom_whole (hF : F.Lawful) (whole : ∀ {s out data pos element pos'}, F.next s out data pos = .ok element pos' →
+    pos % 8 = 0 → pos' % 8 = 0) (limits : Limits) (data : ByteArray) {pos : Nat} (hp : pos ≤ 8 * data.size) (out : ByteArray)
+    (s : σ) : pos % 8 = 0 → (F.runFrom limits data pos out s).pos % 8 = 0 := by
+  refine runFrom_induction hF limits data (P := fun pos out s => pos % 8 = 0 → (F.runFrom limits data pos out s).pos % 8 = 0)
+    (fun pos out s hp ih h8 => ?_) hp out s
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn]; exact h8
+  | error e => rw [runFrom_error hn]; exact h8
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l => rw [runFrom_limit hn hl]; exact whole hn h8
+    | none =>
+      cases element with
+      | last p => rw [runFrom_last hn hl]; exact whole hn h8
+      | more p s' =>
+        cases hw : limits.refuses (F.window s') with
+        | true => rw [runFrom_window hn hl hw]; exact whole hn h8
+        | false => rw [runFrom_step hF hp hn hl hw]; exact ih p s' pos' hn hl hw (whole hn h8)
+
+/-- A run that is done ends where a byte does when the last element does. -/
 theorem runFrom_done_whole (hF : F.Lawful) (whole : ∀ {s out data pos p pos'}, F.next s out data pos = .ok (.last p) pos' →
     pos' % 8 = 0) (data : ByteArray) {pos : Nat} (hp : pos ≤ 8 * data.size) (out : ByteArray) (s : σ) :
     (F.runFrom {} data pos out s).why = .done → (F.runFrom {} data pos out s).pos % 8 = 0 := by
@@ -276,7 +296,7 @@ theorem rest_of_file (hF : F.Lawful) (hG : G.Lawful) (h : F.Repeats G isBetween 
       dsimp only
       have hu := decode_used hF left {}
       have hd' : (F.decode left).ended = .done := hd
-      have hw := runFrom_done_whole hF h.whole left (Nat.zero_le _) .empty F.start hd
+      have hw := h.whole left hd
       have used : (F.runFrom {} left 0 .empty F.start).pos = 8 * (F.decode left).used := by
         show _ = 8 * (((F.runFrom {} left 0 .empty F.start).pos + 7) / 8)
         omega
@@ -420,20 +440,289 @@ theorem faithful_to_files (hF : F.Lawful) (hG : G.Lawful) (h : F.Repeats G isBet
   allows data := decode_allows hG data limits
   used data := decode_used hG data limits
 
-/-- spec 062 FR2: a file obeys limits that are those of all of it, when its streams do not say their window. -/
-theorem obeys_in_files (hG : G.Lawful) (hw : ∀ s, G.window s = 0) (isBetween : τ → Bool) (limits : Limits) :
-    Obeys limits (fun _ => 0) (G.decodeAll isBetween · limits) (G.decodeAll isBetween ·) := by
-  have all := obeys hG hw limits
+/-- spec 062 FR2: a file obeys limits that are those of all of it, with `asks` for what its streams ask for. -/
+theorem obeys_in_files (hG : G.Lawful) (isBetween : τ → Bool) (limits : Limits) (asks : ByteArray → Nat → Prop)
+    (hw : ∀ data, (G.decode data limits).ended = .limit .window ↔ ∃ n, limits.window = some n ∧ asks data n) :
+    Obeys limits asks (G.decodeAll isBetween · limits) (G.decodeAll isBetween ·) := by
+  have all := obeys_of_window hG limits asks hw
   -- The one ends at a limit when the run does.
   have limit {data l} (h : (G.decodeAll isBetween data limits).ended = .limit l) : (G.decode data limits).ended = .limit l := by
     rcases G.decodeAll_ended isBetween data limits with ⟨hd, _⟩ | he
     · exact absurd (hd.symm.trans h) nofun
     · exact he.symm.trans h
   refine ⟨fun h => all.output (limit h), fun h => all.ratio (limit h), fun {data} => ?_, all.cut, fun {data} h => ?_⟩
-  · exact ⟨fun h => all.window.1 (limit h), fun ⟨n, _, h⟩ => absurd h (Nat.not_lt_zero n)⟩
+  · refine ⟨fun h => all.window.1 (limit h), fun h => ?_⟩
+    rcases G.decodeAll_ended isBetween data limits with ⟨_, hn, _⟩ | he
+    · exact nomatch hn.symm.trans ((hw data).2 h)
+    · exact he.trans ((hw data).2 h)
   · show G.decodeAll isBetween data {} = G.decodeAll isBetween data limits
     unfold decodeAll
     rw [run_without_limits hG h]
+
+/-- That a format goes on after each stream: a run over it ends with its input, or at an error or a limit, and not by itself. -/
+def GoesOn (F : Format σ ε) : Prop := ∀ {s out data pos p pos'}, F.next s out data pos ≠ .ok (.last p) pos'
+
+theorem runFrom_goes_on (hF : F.Lawful) (hg : F.GoesOn) (limits : Limits) (data : ByteArray) {pos : Nat}
+    (hp : pos ≤ 8 * data.size) (out : ByteArray) (s : σ) : (F.runFrom limits data pos out s).why ≠ .done := by
+  refine runFrom_induction hF limits data (P := fun pos out s => (F.runFrom limits data pos out s).why ≠ .done)
+    (fun pos out s hp ih => ?_) hp out s
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn]; nofun
+  | error e => rw [runFrom_error hn]; nofun
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l => rw [runFrom_limit hn hl]; nofun
+    | none =>
+      cases element with
+      | last p => exact absurd hn hg
+      | more p s' =>
+        cases hw : limits.refuses (F.window s') with
+        | true => rw [runFrom_window hn hl hw]; nofun
+        | false => rw [runFrom_step hF hp hn hl hw]; exact ih p s' pos' hn hl hw
+
+/-- What a format of files keeps to whose streams take whole bytes and say their window in their first element. -/
+structure SaysWindows (F : Format σ ε) (isBetween : σ → Bool) : Prop where
+  /-- Between two streams a decoder is in the state that it starts in, -/
+  between : ∀ {s}, isBetween s = true ↔ s = F.start
+  /-- and a stream has a byte at least. -/
+  waits : ∀ out data, F.next F.start out data (8 * data.size) = .needsInput
+  /-- The first element adds nothing to the output. -/
+  first : ∀ {out data pos p s' pos'}, F.next F.start out data pos = .ok (.more p s') pos' →
+    p.size = 0 ∧ F.window (F.settle s') = F.window s'
+  /-- No other one asks for a larger window. -/
+  later : ∀ {s out data pos p s' pos'}, s ≠ F.start → F.next s out data pos = .ok (.more p s') pos' →
+    F.window s' ≤ F.window s ∧ F.window (F.settle s') = F.window s'
+  /-- Every element ends where a byte does. -/
+  bytes : ∀ {s out data pos element pos'}, F.next s out data pos = .ok element pos' → pos % 8 = 0 → pos' % 8 = 0
+
+/-- That the first element of a stream asks for the same window whatever the output before it is. -/
+def SaysTheSame (F : Format σ ε) : Prop :=
+  ∀ out data pos, F.said (F.next F.start out data pos) = F.said (F.next F.start .empty data pos)
+
+/-- A stream of a file asks for a window of more than `n` bytes: the first one, or one that comes after a file which is taken.
+`F` is the format of one stream, and so says where the streams before end, and what the bytes that follow them ask for. `decode`
+is the decoder of files with the limits of the output only, which may stop it before it gets there. -/
+def AsksInFile (F : Format σ ε) (decode : ByteArray → Decoded ε) (data : ByteArray) (n : Nat) : Prop :=
+  n < F.asked data ∨ ∃ before rest, data = before ++ rest ∧ (decode before).ended = .done ∧
+    InFile (F.decode ·) before (decode before) ∧ n < F.asked rest
+
+/-- A limit of the window stops a run, or changes nothing. -/
+theorem runFrom_without_window (hF : F.Lawful) (limits : Limits) (data : ByteArray) {pos : Nat} (hp : pos ≤ 8 * data.size)
+    (out : ByteArray) (s : σ) : (F.runFrom limits data pos out s).why = .limit .window ∨
+      F.runFrom limits data pos out s = F.runFrom { limits with window := none } data pos out s := by
+  refine runFrom_induction hF limits data (P := fun pos out s => (F.runFrom limits data pos out s).why = .limit .window ∨
+    F.runFrom limits data pos out s = F.runFrom { limits with window := none } data pos out s)
+    (fun pos out s hp ih => ?_) hp out s
+  cases hn : F.next s out data pos with
+  | needsInput => rw [runFrom_needsInput hn, runFrom_needsInput hn]; exact .inr rfl
+  | error e => rw [runFrom_error hn, runFrom_error hn]; exact .inr rfl
+  | ok element pos' =>
+    cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+    | some l => rw [runFrom_limit hn hl, runFrom_limit (limits := { limits with window := none }) hn hl]; exact .inr rfl
+    | none =>
+      cases element with
+      | last p => rw [runFrom_last hn hl, runFrom_last (limits := { limits with window := none }) hn hl]; exact .inr rfl
+      | more p s' =>
+        cases hw : limits.refuses (F.window s') with
+        | true => rw [runFrom_window hn hl hw]; exact .inl rfl
+        | false =>
+          rw [runFrom_step hF hp hn hl hw, runFrom_step (limits := { limits with window := none }) hF hp hn hl rfl]
+          exact ih p s' pos' hn hl hw
+
+/-- How a file ends that is taken: between two streams, at the end of the input. -/
+theorem decodeAll_done (hF : F.Lawful) (hg : F.GoesOn) {isBetween : σ → Bool} {data : ByteArray} {limits : Limits}
+    (h : (F.decodeAll isBetween data limits).ended = .done) : ∃ out s, 0 < data.size ∧ isBetween s = true ∧
+      F.runFrom limits data 0 .empty F.start = ⟨.needsInput, 8 * data.size, out, s⟩ := by
+  have never := runFrom_goes_on hF hg limits data (Nat.zero_le _) .empty F.start
+  unfold decodeAll at h
+  generalize F.runFrom limits data 0 .empty F.start = stop at h never
+  obtain ⟨why, pos, out, s⟩ := stop
+  cases why with
+  | needsInput =>
+    dsimp only at h
+    split at h
+    · next hw =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hw
+      obtain ⟨⟨hb, h0⟩, rfl⟩ := hw
+      exact ⟨out, s, by omega, hb, rfl⟩
+    · cases h
+  | done => exact absurd rfl never
+  | error | limit => cases h
+
+/-- Where a stream begins in a file, a limit of the window stops the run when the stream asks for more. -/
+theorem runFrom_asked (hF : F.Lawful) {isBetween : σ → Bool} (hs : F.SaysWindows isBetween) (same : F.SaysTheSame)
+    {limits : Limits} {data : ByteArray} {i n : Nat} (hn : limits.window = some n) (ha : n < F.askedAt data i) {out : ByteArray}
+    (ho : limits.Allows i out.size) : (F.runFrom limits data (8 * i) out F.start).why = .limit .window := by
+  unfold askedAt at ha
+  rw [← same out] at ha
+  cases hr : F.next F.start out data (8 * i) with
+  | needsInput | error => rw [hr] at ha; exact absurd ha (Nat.not_lt_zero n)
+  | ok element pos' =>
+    cases element with
+    | last p => rw [hr] at ha; exact absurd ha (Nat.not_lt_zero n)
+    | more p s' =>
+      rw [hr] at ha
+      have hf := (hF.steady _ _).forward hr
+      have hl : limits.exceeded ((pos' + 7) / 8) (out.size + p.size) = Option.none := by
+        rw [(hs.first hr).1]
+        exact Limits.exceeded_none.2 (ho.mono (by omega) (Nat.le_refl _))
+      have hw : limits.refuses (F.window s') = true := by
+        unfold Limits.refuses
+        rw [hn, Option.any_some]
+        exact decide_eq_true ha
+      rw [runFrom_window hr hl hw]
+
+/-- A limit of the window stops a run over a file exactly where a stream asks for more that begins after a file which is taken. -/
+theorem window_in_run (hF : F.Lawful) (hg : F.GoesOn) {isBetween : σ → Bool} (hs : F.SaysWindows isBetween)
+    (same : F.SaysTheSame) (limits : Limits) (data : ByteArray) : (F.decode data limits).ended = .limit .window ↔ ∃ n, limits.window = some n ∧
+      ∃ i ≤ data.size, (i = 0 ∨ (F.decodeAll isBetween (data.extract 0 i) { limits with window := none }).ended = .done) ∧
+        n < F.askedAt data i := by
+  have none_used used : limits.Allows used (ByteArray.empty).size := ⟨fun _ _ => Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
+  constructor
+  · -- Up to every state that the run gets to, the bytes before are what it was decoded from, without a limit of the window.
+    have key := runFrom_induction hF limits data (P := fun pos out s => pos % 8 = 0 →
+      (s ≠ F.start → limits.refuses (F.window s) = false) →
+      F.runFrom { limits with window := none } (data.extract 0 (pos / 8)) 0 .empty F.start =
+        F.runFrom { limits with window := none } (data.extract 0 (pos / 8)) pos out s →
+      (F.runFrom limits data pos out s).why = .limit .window → ∃ n, limits.window = some n ∧
+        ∃ i ≤ data.size, (i = 0 ∨ (F.decodeAll isBetween (data.extract 0 i) { limits with window := none }).ended = .done) ∧
+          n < F.askedAt data i) (fun pos out s hp ih h8 hr hb h => ?_)
+      (Nat.zero_le _) .empty F.start rfl (fun h => absurd rfl h) rfl
+    · exact key
+    cases hn : F.next s out data pos with
+    | needsInput => rw [runFrom_needsInput hn] at h; cases h
+    | error e => rw [runFrom_error hn] at h; cases h
+    | ok element pos' =>
+      cases hl : limits.exceeded ((pos' + 7) / 8) (out.size + element.piece.size) with
+      | some l =>
+        obtain ⟨l, _⟩ := l
+        rw [runFrom_limit hn hl] at h
+        cases h
+        exact (Limits.exceeded_name hl).elim
+      | none =>
+        cases element with
+        | last p => exact absurd hn hg
+        | more p s' =>
+          have hin := (hF.steady s out).inside hp hn
+          have hfw := (hF.steady s out).forward hn
+          have h8' := hs.bytes hn h8
+          have hsize : (data.extract 0 (pos / 8)).size = pos / 8 := by rw [ByteArray.size_extract]; omega
+          have hsize' : (data.extract 0 (pos' / 8)).size = pos' / 8 := by rw [ByteArray.size_extract]; omega
+          cases hw : limits.refuses (F.window s') with
+          | true =>
+            obtain ⟨n, hlim, hlt⟩ := Limits.refuses_some hw
+            -- Only the first element of a stream can ask for more, so the bytes before it are a file.
+            have : s = F.start := Classical.byContradiction fun hne => by
+              have := Limits.refuses_mono (hr hne) (hs.later hne hn).1
+              rw [this] at hw
+              cases hw
+            subst this
+            refine ⟨n, hlim, pos / 8, by omega, ?_, ?_⟩
+            · by_cases h0 : pos = 0
+              · exact .inl (by omega)
+              · right
+                have hwait := hs.waits out (data.extract 0 (pos / 8))
+                rw [hsize, show 8 * (pos / 8) = pos by omega] at hwait
+                show (F.decodeAll isBetween (data.extract 0 (pos / 8)) { limits with window := none }).ended = _
+                unfold decodeAll
+                rw [hb, runFrom_needsInput hwait]
+                dsimp only
+                rw [hsize, hs.between.2 rfl, decide_eq_true (by omega : 0 < pos), decide_eq_true (by omega : pos = 8 * (pos / 8))]
+                rfl
+            · unfold askedAt
+              rw [show 8 * (pos / 8) = pos by omega, ← same out, hn]
+              exact hlt
+          | false =>
+            rw [runFrom_step hF hp hn hl hw] at h
+            refine ih p s' pos' hn hl hw h8' (fun _ => ?_) ?_ h
+            · by_cases hstart : s = F.start
+              · subst hstart; rw [(hs.first hn).2]; exact hw
+              · rw [(hs.later hstart hn).2]; exact hw
+            · -- With the bytes of the element too, the run gets to where it was, and one element further.
+              have hagree : Agree (data.extract 0 (pos / 8)) (data.extract 0 (pos' / 8))
+                  (8 * (data.extract 0 (pos / 8)).size) := by
+                rw [hsize]
+                exact agree_extract_extract data (by omega) (by omega)
+              have hn' : F.next s out (data.extract 0 (pos' / 8)) pos = .ok (.more p s') pos' :=
+                (hF.steady s out).same hn (agree_extract data (by omega) (by omega))
+              rw [runFrom_more hF _ _ _ hagree (Nat.zero_le _) .empty F.start, hb,
+                ← runFrom_more hF _ _ _ hagree (by omega) out s]
+              exact runFrom_step (limits := { limits with window := none }) hF (by omega) hn' hl rfl
+  · rintro ⟨n, hn, i, hi, h, ha⟩
+    show (F.runFrom limits data 0 .empty F.start).why = _
+    rcases h with rfl | h
+    · exact runFrom_asked hF hs same hn ha (none_used 0)
+    · obtain ⟨out, s, h0, hb, hr⟩ := decodeAll_done hF hg h
+      have hsize : (data.extract 0 i).size = i := by rw [ByteArray.size_extract]; omega
+      obtain rfl := hs.between.1 hb
+      have hagree : Agree (data.extract 0 i) data (8 * (data.extract 0 i).size) := by
+        rw [hsize]
+        exact (agree_extract data hi (Nat.le_refl _)).symm
+      rw [runFrom_more hF limits _ _ hagree (Nat.zero_le _) .empty F.start]
+      rcases runFrom_without_window hF limits (data.extract 0 i) (Nat.zero_le _) .empty F.start with hw | hw
+      · unfold Stop.goOn
+        rw [hw]
+        exact hw
+      · have allowed := runFrom_allows hF limits (data.extract 0 i) (Nat.zero_le _) .empty F.start (none_used _)
+        rw [hw, hr] at allowed ⊢
+        dsimp only at allowed
+        rw [hsize, show (8 * i + 7) / 8 = i by omega] at allowed
+        unfold Stop.goOn
+        dsimp only
+        rw [hsize]
+        exact runFrom_asked hF hs same hn ha allowed
+
+/-- The first element of a stream in a file asks for the window that it asks for by itself. -/
+theorem said_start (hs : G.SaysWindows isBetween) (h : F.Repeats G isBetween place) (hw : ∀ n s, G.window (place n s) = F.window s)
+    (h0 : F.window F.start = 0) (out data : ByteArray) (pos : Nat) :
+    G.said (G.next G.start out data pos) = F.said (F.next F.start .empty data pos) := by
+  have hn := h.next out .empty F.start data pos
+  rw [ByteArray.append_empty, hs.between.1 (h.between.2 rfl)] at hn
+  rw [hn]
+  cases F.next F.start .empty data pos with
+  | needsInput | error => rfl
+  | ok element pos => cases element with
+    | more p s => exact hw _ _
+    | last p => exact (hw _ _).trans h0
+
+theorem says_the_same (hs : G.SaysWindows isBetween) (h : F.Repeats G isBetween place)
+    (hw : ∀ n s, G.window (place n s) = F.window s) (h0 : F.window F.start = 0) : G.SaysTheSame := fun out data pos => by
+  rw [said_start hs h hw h0, said_start hs h hw h0]
+
+/-- What the stream that begins in a file after some whole bytes asks for is what it asks for by itself. -/
+theorem askedAt_append (hF : F.Lawful) (hs : G.SaysWindows isBetween) (h : F.Repeats G isBetween place)
+    (hw : ∀ n s, G.window (place n s) = F.window s) (h0 : F.window F.start = 0) (before rest : ByteArray) :
+    G.askedAt (before ++ rest) before.size = F.asked rest := by
+  unfold asked askedAt
+  rw [said_start hs h hw h0, show 8 * before.size = 8 * before.size + 0 from rfl, (hF.steady F.start .empty).moved, Nat.mul_zero]
+  cases F.next F.start .empty rest 0 with
+  | needsInput | error => rfl
+  | ok element pos => cases element <;> rfl
+
+/-- spec 062 FR2: a limit of the window stops a file exactly when one of its streams asks for more: the first one, or one that
+comes after a file which is taken. -/
+theorem window_in_files (hF : F.Lawful) (hG : G.Lawful) (hg : G.GoesOn) (hs : G.SaysWindows isBetween)
+    (h : F.Repeats G isBetween place) (hw : ∀ n s, G.window (place n s) = F.window s) (h0 : F.window F.start = 0) (limits : Limits)
+    (data : ByteArray) : (G.decode data limits).ended = .limit .window ↔
+      ∃ n, limits.window = some n ∧ F.AsksInFile (G.decodeAll isBetween · { limits with window := none }) data n := by
+  have first (data : ByteArray) : G.askedAt data 0 = F.asked data := by
+    have := askedAt_append hF hs h hw h0 .empty data
+    rwa [ByteArray.empty_append] at this
+  rw [window_in_run hG hg hs (says_the_same hs h hw h0)]
+  refine exists_congr fun n => and_congr_right fun _ => ⟨fun ⟨i, hi, hd, ha⟩ => ?_, fun hd => ?_⟩
+  · rcases hd with rfl | hd
+    · exact .inl (first data ▸ ha)
+    · have hsize : (data.extract 0 i).size = i := by rw [ByteArray.size_extract]; omega
+      have split : data = data.extract 0 i ++ data.extract i data.size := by
+        rw [ByteArray.extract_append_extract, Nat.zero_min, ByteArray.extract_zero_max_size]
+      refine .inr ⟨_, _, split, hd, (faithful_to_files hF hG h _).streams (by rw [hd]; nofun), ?_⟩
+      rw [← askedAt_append hF hs h hw h0, ← split, hsize]
+      exact ha
+  · rcases hd with ha | ⟨before, rest, rfl, hd, _, ha⟩
+    · exact ⟨0, Nat.zero_le _, .inl rfl, first data ▸ ha⟩
+    · refine ⟨before.size, by rw [ByteArray.size_append]; omega, .inr ?_, ?_⟩
+      · rw [extract_first]; exact hd
+      · rw [askedAt_append hF hs h hw h0]; exact ha
 
 end Format
 

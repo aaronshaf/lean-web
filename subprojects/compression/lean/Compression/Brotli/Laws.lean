@@ -589,7 +589,8 @@ theorem saysWindow (rules : Rules) (known : ByteArray) : (format rules known).Sa
 
 /-- spec 062 FR2: limits stop a stream when it says more, or asks for a larger window, and change nothing else. -/
 theorem brotli_obeys (limits : Limits) (rules : Rules) (dictionary : ByteArray) :
-    Format.Obeys limits (format rules dictionary).asked (decode · limits rules dictionary) (decode · {} rules dictionary) :=
+    Format.Obeys limits (fun data n => n < (format rules dictionary).asked data)
+      (decode · limits rules dictionary) (decode · {} rules dictionary) :=
   Format.obeys_asked (lawful rules dictionary) (saysWindow rules dictionary) limits
 
 /-- spec 062 FR4: a stream is exactly the bytes that are used, whatever follows them; fewer ask for more; and an error stays. -/

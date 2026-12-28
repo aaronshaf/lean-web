@@ -212,7 +212,7 @@ theorem gzip_is_faithful (limits : Limits) (rules : Deflate.Rules) : Faithful li
 
 /-- spec 062 FR2: limits stop a member when it says more, and change nothing else. It does not say a window. -/
 theorem gzip_obeys (limits : Limits) (rules : Deflate.Rules) :
-    Format.Obeys limits (fun _ => 0) (decode · limits rules) (decode · {} rules) :=
+    Format.Obeys limits (fun _ _ => False) (decode · limits rules) (decode · {} rules) :=
   Format.obeys (lawful rules) (fun _ => rfl) limits
 
 /-! ## Files -/
@@ -363,7 +363,7 @@ theorem repeats (rules : Deflate.Rules) :
     show Reader.bind (number 16) _ data (8 * data.size) = _
     unfold Reader.bind number
     rw [ite_eq_right (by omega)]
-  whole h := by cases next_element h; assumption
+  whole data := Format.runFrom_done_whole (lawful rules) (fun h => by cases next_element h; assumption) data (Nat.zero_le _) _ _
   once h := by cases next_element h; assumption
 
 /-- spec 062 FR4: a file comes to what its members do, each decoded by itself: it is taken when it is one whole member or more,
@@ -382,7 +382,7 @@ theorem members_follow_each_other (rules : Deflate.Rules) {first rest : ByteArra
 
 /-- spec 062 FR2: limits are those of the whole file: they stop it when it says more, and change nothing else. -/
 theorem gzip_files_obey (limits : Limits) (rules : Deflate.Rules) :
-    Format.Obeys limits (fun _ => 0) (decodeFile · limits rules) (decodeFile · {} rules) :=
-  Format.obeys_in_files (lawful_files rules) (fun _ => rfl) _ limits
+    Format.Obeys limits (fun _ _ => False) (decodeFile · limits rules) (decodeFile · {} rules) :=
+  Format.obeys_in_files (lawful_files rules) _ limits _ fun _ => (Format.obeys (lawful_files rules) (fun _ => rfl) limits).window
 
 end Compression.Gzip

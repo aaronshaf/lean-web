@@ -196,8 +196,8 @@ theorem asked_window (rules : Deflate.Rules) (dictionaries : List ByteArray) :
   have start :
       (format rules dictionaries).next (format rules dictionaries).start .empty data 0 = header dictionaries data 0 := rfl
   refine ⟨fun p s pos hn => ?_, fun hn => ?_⟩
-  · unfold Format.asked
-    rw [start, hn]
+  · unfold Format.asked Format.askedAt
+    rw [Nat.mul_zero, start, hn]
     unfold header at hn
     obtain ⟨cmf, _, h1, hn⟩ := bind_ok hn
     obtain ⟨_, _, _, hn⟩ := bind_ok hn
@@ -214,15 +214,16 @@ theorem asked_window (rules : Deflate.Rules) (dictionaries : List ByteArray) :
       generalize dictionaries.find? _ = known at hn
       cases known <;> cases hn
       rfl
-  · unfold Format.asked
-    rw [start]
+  · unfold Format.asked Format.askedAt Format.said
+    rw [Nat.mul_zero, start]
     split
     · next h => exact absurd h (hn _ _ _)
     · rfl
 
 /-- spec 062 FR2: limits stop a stream when it says more, or asks for a larger window, and change nothing else. -/
 theorem zlib_obeys (limits : Limits) (rules : Deflate.Rules) (dictionaries : List ByteArray) :
-    Format.Obeys limits (format rules dictionaries).asked (decode · limits rules dictionaries) (decode · {} rules dictionaries) :=
+    Format.Obeys limits (fun data n => n < (format rules dictionaries).asked data)
+      (decode · limits rules dictionaries) (decode · {} rules dictionaries) :=
   Format.obeys_asked (lawful rules dictionaries) (saysWindow rules dictionaries) limits
 
 end Compression.Zlib

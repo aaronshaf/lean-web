@@ -69,6 +69,17 @@ theorem agree_of_extract {data data' : ByteArray} {n : Nat} (hn : n ≤ data.siz
     simp only [Nat.zero_add]
   rw [bit_eq, bit_eq, get data hn, get data' hs, h]
 
+/-- The beginning of an input agrees with it, -/
+theorem agree_extract (data : ByteArray) {n m : Nat} (hn : n ≤ data.size) (hm : m ≤ 8 * n) :
+    Agree data (data.extract 0 n) m :=
+  Agree.mono (agree_of_extract hn (by rw [ByteArray.extract_extract, Nat.zero_add, Nat.zero_add, Nat.min_self])) hm
+
+/-- and so do two beginnings. -/
+theorem agree_extract_extract (data : ByteArray) {n m : Nat} (hn : n ≤ m) (hm : m ≤ data.size) :
+    Agree (data.extract 0 n) (data.extract 0 m) (8 * n) := by
+  refine agree_of_extract (by rw [ByteArray.size_extract]; omega) ?_
+  rw [ByteArray.extract_extract, ByteArray.extract_extract, Nat.zero_add, Nat.zero_add, Nat.min_self, Nat.min_eq_left hn]
+
 namespace Format
 
 variable {F : Format σ ε}
@@ -340,16 +351,17 @@ theorem decode_cut (hF : F.Lawful) (data : ByteArray) (limits : Limits) :
     ∃ bs, (F.decode data).output = (F.decode data limits).output ++ bs :=
   runFrom_cut hF limits data (Nat.zero_le _) .empty F.start
 
-/-- What spec 062 FR2 asks of a decoder that is held to limits, beside the same one without any (`all`). `Compression.WrongTest`
-has decoders that keep to their limits, and are none of these. -/
-structure Obeys (limits : Limits) (window : ByteArray → Nat) (held all : ByteArray → Decoded ε) : Prop where
+/-- What spec 062 FR2 asks of a decoder that is held to limits, beside the same one without any (`all`). `asks data n` says that
+a stream there asks for a window of more than `n` bytes. `Compression.WrongTest` has decoders that keep to their limits, and are
+none of these. -/
+structure Obeys (limits : Limits) (asks : ByteArray → Nat → Prop) (held all : ByteArray → Decoded ε) : Prop where
   /-- A limit of the output stops a stream when there is as much as it allows, and the stream says more. -/
   output : ∀ {data}, (held data).ended = .limit .output →
     limits.output = some (held data).output.size ∧ (held data).output.size < (all data).output.size
   ratio : ∀ {data}, (held data).ended = .limit .ratio →
     ∃ r, limits.ratio = some r ∧ (held data).output.size = r * (held data).used ∧ (held data).output.size < (all data).output.size
-  /-- The one of the window stops it exactly when it asks for a larger one: for `window` bytes, and for 0 when it does not say. -/
-  window : ∀ {data}, (held data).ended = .limit .window ↔ ∃ n, limits.window = some n ∧ n < window data
+  /-- The one of the window stops it exactly when it asks for a larger one. -/
+  window : ∀ {data}, (held data).ended = .limit .window ↔ ∃ n, limits.window = some n ∧ asks data n
   /-- What was decoded before a limit is the beginning of what the stream says, -/
   cut : ∀ data, ∃ bs, (all data).output = (held data).output ++ bs
   /-- and limits that do not stop a stream change nothing. -/
@@ -357,10 +369,10 @@ structure Obeys (limits : Limits) (window : ByteArray → Nat) (held all : ByteA
 
 /-- What refuses everything has nothing that a limit could stop. -/
 theorem obeys_refusal (limits : Limits) (e : ε) :
-    Obeys limits (fun _ => 0) (fun _ => ⟨.empty, 0, .error e⟩) (fun _ => ⟨.empty, 0, .error e⟩) where
+    Obeys limits (fun _ _ => False) (fun _ => ⟨.empty, 0, .error e⟩) (fun _ => ⟨.empty, 0, .error e⟩) where
   output h := nomatch h
   ratio h := nomatch h
-  window := ⟨nofun, fun ⟨_, _, h⟩ => absurd h (Nat.not_lt_zero _)⟩
+  window := ⟨nofun, fun ⟨_, _, h⟩ => h.elim⟩
   cut _ := ⟨.empty, rfl⟩
   same _ := rfl
 
@@ -392,9 +404,9 @@ theorem runFrom_ne_window (hF : F.Lawful) {limits : Limits} {data : ByteArray} {
         exact ih p s' pos' hn hl hw hi'
 
 /-- Every lawful format obeys the limits of its output, and changes nothing else. -/
-theorem obeys_of_window (hF : F.Lawful) (limits : Limits) (window : ByteArray → Nat)
-    (hw : ∀ data, (F.decode data limits).ended = .limit .window ↔ ∃ n, limits.window = some n ∧ n < window data) :
-    Obeys limits window (F.decode · limits) (F.decode ·) := by
+theorem obeys_of_window (hF : F.Lawful) (limits : Limits) (asks : ByteArray → Nat → Prop)
+    (hw : ∀ data, (F.decode data limits).ended = .limit .window ↔ ∃ n, limits.window = some n ∧ asks data n) :
+    Obeys limits asks (F.decode · limits) (F.decode ·) := by
   have key data := runFrom_limits hF limits data (Nat.zero_le _) .empty F.start
     ⟨fun _ _ => Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
   refine ⟨fun {data} h => ?_, fun {data} h => ?_, fun {data} => hw data, fun data => decode_cut hF data limits,
@@ -418,8 +430,8 @@ theorem obeys_of_window (hF : F.Lawful) (limits : Limits) (window : ByteArray �
 
 /-- spec 062 FR2: a format whose streams do not say their window obeys its limits. -/
 theorem obeys (hF : F.Lawful) (hw : ∀ s, F.window s = 0) (limits : Limits) :
-    Obeys limits (fun _ => 0) (F.decode · limits) (F.decode ·) := by
-  refine obeys_of_window hF limits _ fun data => ⟨fun h => absurd h ?_, fun ⟨n, _, h⟩ => absurd h (Nat.not_lt_zero n)⟩
+    Obeys limits (fun _ _ => False) (F.decode · limits) (F.decode ·) := by
+  refine obeys_of_window hF limits _ fun data => ⟨fun h => absurd h ?_, fun ⟨_, _, h⟩ => h.elim⟩
   exact runFrom_ne_window hF (I := fun _ => True)
     (fun _ _ _ _ s' _ _ _ => ⟨(congrArg limits.refuses (hw s')).trans limits.refuses_zero, trivial⟩) (Nat.zero_le _) _ _ trivial
 
@@ -434,18 +446,24 @@ structure SaysWindow (F : Format σ ε) : Prop where
   /-- And a stream has one beginning. -/
   once : ∀ {s out data pos p s' pos'}, F.next s out data pos = .ok (.more p s') pos' → F.settle s' ≠ F.start
 
-/-- The window that a stream asks for in its first element. -/
-def asked (F : Format σ ε) (data : ByteArray) : Nat :=
-  match F.next F.start .empty data 0 with
+/-- The window that an element asks for, and 0 when there is none or it does not say. -/
+def said (F : Format σ ε) : Read ε (Next σ) → Nat
   | .ok (.more _ s) _ => F.window s
   | _ => 0
 
+/-- The window that the stream which begins at byte `i` asks for, in its first element. -/
+def askedAt (F : Format σ ε) (data : ByteArray) (i : Nat) : Nat := F.said (F.next F.start .empty data (8 * i))
+
+/-- The window that a stream asks for. -/
+def asked (F : Format σ ε) (data : ByteArray) : Nat := F.askedAt data 0
+
 /-- spec 062 FR2: a format whose streams say their window obeys its limits. -/
 theorem obeys_asked (hF : F.Lawful) (hs : F.SaysWindow) (limits : Limits) :
-    Obeys limits F.asked (F.decode · limits) (F.decode ·) := by
+    Obeys limits (fun data n => n < F.asked data) (F.decode · limits) (F.decode ·) := by
   refine obeys_of_window hF limits _ fun data => ?_
   show (F.runFrom limits data 0 .empty F.start).why = _ ↔ _
-  unfold asked
+  unfold asked askedAt said
+  rw [Nat.mul_zero]
   cases hn : F.next F.start .empty data 0 with
   | needsInput => rw [runFrom_needsInput hn]; exact ⟨nofun, fun ⟨n, _, h⟩ => absurd h (Nat.not_lt_zero n)⟩
   | error e => rw [runFrom_error hn]; exact ⟨nofun, fun ⟨n, _, h⟩ => absurd h (Nat.not_lt_zero n)⟩

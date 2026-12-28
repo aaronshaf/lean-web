@@ -97,7 +97,7 @@ theorem lzw_is_faithful (size : Nat) (limits : Limits) (rules : Rules) (memory :
 
 /-- spec 062 FR2: limits stop a series when it says more, and change nothing else. It does not say a window. -/
 theorem lzw_obeys (size : Nat) (limits : Limits) (rules : Rules) (memory : Table) (area : Option Nat) :
-    Format.Obeys limits (fun _ => 0) (decode size · limits rules memory area) (decode size · {} rules memory area) := by
+    Format.Obeys limits (fun _ _ => False) (decode size · limits rules memory area) (decode size · {} rules memory area) := by
   cases h : rules.takes size with
   | false => simp only [code_size_comes_first h]; exact Format.obeys_refusal limits _
   | true =>

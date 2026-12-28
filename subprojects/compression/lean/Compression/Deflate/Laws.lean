@@ -85,8 +85,9 @@ theorem next_moved (rules : Rules) (history before : ByteArray) (s : State) (out
   cases s with
   | header | stored => rfl
   | coded codes last =>
+    have copied := copyFrom_append history before out 0
     unfold next element
-    simp only [ByteArray.size_append, Nat.add_sub_cancel_left, Nat.sub_zero, copyFrom_append]
+    simp only [ByteArray.size_append, Nat.add_sub_cancel_left, Nat.sub_zero, ← copied, Nat.add_zero]
 
 /-- What a stream copies is its own, or in what is known. -/
 theorem next_within {rules : Rules} {history : ByteArray} {s : State} {out data : ByteArray} {pos pos' : Nat} {e : Next State}
@@ -163,7 +164,7 @@ theorem inflate_is_faithful (limits : Limits) (rules : Rules) (history : ByteArr
 
 /-- spec 062 FR2: limits stop a stream when it says more, and change nothing else. It does not say a window. -/
 theorem inflate_obeys (limits : Limits) (rules : Rules) (history : ByteArray) :
-    Format.Obeys limits (fun _ => 0) (decode · limits rules history) (decode · {} rules history) :=
+    Format.Obeys limits (fun _ _ => False) (decode · limits rules history) (decode · {} rules history) :=
   Format.obeys (lawful rules history) (fun _ => rfl) limits
 
 end Compression.Deflate

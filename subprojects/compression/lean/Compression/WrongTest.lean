@@ -121,8 +121,8 @@ theorem wrong_formats_are_refused :
 /-! ## Limits -/
 
 /-- What `Obeys` says, for the limits here. -/
-def ObeysLimits {ε : Type} (window : ByteArray → Nat) (held : ByteArray → Limits → Decoded ε) : Prop :=
-  ∀ limits, Format.Obeys limits window (held · limits) (held · {})
+def ObeysLimits {ε : Type} (asks : ByteArray → Nat → Prop) (held : ByteArray → Limits → Decoded ε) : Prop :=
+  ∀ limits, Format.Obeys limits asks (held · limits) (held · {})
 
 /-- It stops at a limit whatever the stream is. -/
 def alwaysStops (_ : ByteArray) (limits : Limits) : Decoded Error :=
@@ -150,6 +150,12 @@ def knowsNoLimits (data : ByteArray) (_ : Limits) : Decoded Zlib.Error := Zlib.d
 def refusesTheWindow (data : ByteArray) (limits : Limits) : Decoded Zlib.Error :=
   Zlib.decode data { limits with window := limits.window.map (· - 1) }
 
+/-- What streams ask for that do not say their window. -/
+def asksNone (_ : ByteArray) (_ : Nat) : Prop := False
+
+/-- What zlib's streams ask for. -/
+def asksZlib (data : ByteArray) (n : Nat) : Prop := n < (Zlib.format .standard []).asked data
+
 /-- The window by CM and not by CINFO, the other half of the byte. -/
 def asksByMethod (data : ByteArray) : Nat := 2 ^ (data[0]!.toNat % 16 + 8)
 
@@ -159,12 +165,12 @@ theorem wrong_windows_are_refused : ¬ Zlib.AsksByCinfo [] asksByMethod := fun h
 
 /-- spec 005 FR13, spec 062 FR2: decoders that keep to their limits, and stop where they should not, or do not stop. -/
 theorem wrong_limits_are_refused :
-    ObeysLimits (fun _ => 0) (fun data limits => decode data limits) ∧
-    ¬ ObeysLimits (fun _ => 0) alwaysStops ∧ ¬ ObeysLimits (fun _ => 0) stopsEarly ∧ ¬ ObeysLimits (fun _ => 0) givesLess ∧
-    ¬ ObeysLimits (fun _ => 0) givesOthers ∧
-    ObeysLimits (Zlib.format .standard []).asked (fun data limits => Zlib.decode data limits) ∧
-    ¬ ObeysLimits (Zlib.format .standard []).asked knowsNoLimits ∧
-    ¬ ObeysLimits (Zlib.format .standard []).asked refusesTheWindow := by
+    ObeysLimits asksNone (fun data limits => decode data limits) ∧
+    ¬ ObeysLimits asksNone alwaysStops ∧ ¬ ObeysLimits asksNone stopsEarly ∧ ¬ ObeysLimits asksNone givesLess ∧
+    ¬ ObeysLimits asksNone givesOthers ∧
+    ObeysLimits asksZlib (fun data limits => Zlib.decode data limits) ∧
+    ¬ ObeysLimits asksZlib knowsNoLimits ∧
+    ¬ ObeysLimits asksZlib refusesTheWindow := by
   -- Two bytes, and a header that asks for 256.
   let two : ByteArray := ⟨#[0x01, 0x02, 0x00, 0xFD, 0xFF, 0x61, 0x62]⟩
   let small : ByteArray := ⟨#[0x08, 0x1D]⟩
@@ -179,9 +185,11 @@ theorem wrong_limits_are_refused :
     rw [show (givesOthers two { output := some 1 }).output = ⟨#[0xFF]⟩ by decide +kernel,
       show ((⟨#[0xFF]⟩ : ByteArray) ++ bs).extract 0 1 = _ from ByteArray.extract_append_eq_left (a := ⟨#[0xFF]⟩) rfl] at hb
     exact absurd hb (by decide +kernel)
-  · exact absurd ((h { window := some 255 }).window (data := small) |>.2 ⟨255, rfl, by rw [asked]; decide⟩) (by decide +kernel)
+  · exact absurd ((h { window := some 255 }).window (data := small) |>.2 ⟨255, rfl, by unfold asksZlib; rw [asked]; decide⟩)
+      (by decide +kernel)
   · obtain ⟨n, hn, hlt⟩ := (h { window := some 256 }).window (data := small) |>.1 (by decide +kernel)
     cases hn
+    unfold asksZlib at hlt
     rw [asked] at hlt
     exact absurd hlt (Nat.lt_irrefl _)
 
@@ -197,7 +205,7 @@ def holdsEachMember (data : ByteArray) (limits : Limits) : Decoded Gzip.Error :=
 
 /-- spec 005 FR13, spec 062 FR2: a file is stopped by the limits of all of it, and not by those of one member. -/
 theorem members_with_limits_of_their_own_are_refused :
-    ObeysLimits (fun _ => 0) (fun data limits => Gzip.decodeFile data limits) ∧ ¬ ObeysLimits (fun _ => 0) holdsEachMember := by
+    ObeysLimits asksNone (fun data limits => Gzip.decodeFile data limits) ∧ ¬ ObeysLimits asksNone holdsEachMember := by
   refine ⟨fun limits => Gzip.gzip_files_obey limits .standard, fun h => ?_⟩
   -- A member of nothing, and the beginning of one that gives 259 bytes of the 14 that it has.
   let head : ByteArray := ⟨#[0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF]⟩
