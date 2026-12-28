@@ -315,17 +315,17 @@ def ask (c : Ctx) (question : Alg) (ps : List (Piece Exp)) : L (Piece Test) := f
   match callInto c (.alg question.id) ps s with
   | (p, s) => (⟨p.code, .is p.result (.lit (.bool true))⟩, s)
 
-/-- Whether two literals are the same text. -/
-def sameText : Lit → Lit → Bool
-  | .terminal s, .terminal t => s == t
-  | _, _ => false
+/-- Whether an expression is a text that is written down: `yield` is one as a terminal symbol and as source text. -/
+def isText (text : List Nat) : Exp → Bool
+  | .lit (.terminal s) | .lit (.text s) => s == text
+  | _ => false
 
 /-- "the StringValue of any |ReservedWord|", as Strings, but for the words in `except`. The words are the
 alternatives of the production (§12.7.2). -/
 def reservedWords (G : NameMap Production) (except : List Exp) : List Exp :=
   match G.find? n%"ReservedWord" with
   | some p => p.alternatives.filterMap fun a => match a.symbols with
-    | [.terminal word] => match except.any fun | .lit l => sameText l (.terminal word) | _ => false with
+    | [.terminal word] => match except.any (isText word) with
       | true => none
       | false => some (.lit (.string (Utf16.ofUnits word)))
     | _ => none

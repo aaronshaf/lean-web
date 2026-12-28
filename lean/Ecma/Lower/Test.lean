@@ -21,6 +21,21 @@ def code (body : List Step) (wrap : Bool := false) : List (StepPath × Instr) :=
 def x : Expr := .var n%"x"
 def y : Expr := .var n%"y"
 
+/-- The words of a language with `if`, `yield` and `do`. -/
+def words : NameMap Production :=
+  let word (id : Name) (text : List Nat) : Alternative := { id, guards := [], symbols := [.terminal text] }
+  .node n%"ReservedWord" {
+    nt := n%"ReservedWord", kind := .lexical, params := []
+    alternatives := [word n%"ReservedWord.1" [0x69, 0x66], word n%"ReservedWord.2" [0x79, 0x69, 0x65, 0x6C, 0x64],
+      word n%"ReservedWord.3" [0x64, 0x6F]] } .leaf .leaf
+
+/-- spec 011 FR4, spec 015 FR8 (§13.1.1): "the StringValue of any |ReservedWord| except for `yield`", with the exception
+as a terminal symbol and as source text. -/
+theorem reserved_words_but_for_exceptions :
+    reservedWords words [.lit (.terminal [0x79, 0x69, 0x65, 0x6C, 0x64])] = [.lit (.string u%"if"), .lit (.string u%"do")] ∧
+    reservedWords words [.lit (.text [0x79, 0x69, 0x65, 0x6C, 0x64])] = [.lit (.string u%"if"), .lit (.string u%"do")] ∧
+    (reservedWords words []).length = 3 := ⟨rfl, rfl, rfl⟩
+
 /-- spec 011 FR4: each shorthand of §5.2.4 is what the clause says it stands for. -/
 theorem lower_shorthands :
     -- `? F(x)` is a call, then ReturnIfAbrupt (§5.2.4.3)

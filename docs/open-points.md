@@ -41,6 +41,7 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | Clause | What the standard allows | `v8` | `spidermonkey` | `javascriptcore` | Run |
 |---|---|---|---|---|---|
 | §10.2.9 SetFunctionName, step 6 | "Optionally" keep the prefix in [[InitialName]] | Yes: `function get size() { [native code] }` (*seen*) | Yes | Yes | same everywhere: kept |
+| §10.2.4 AddRestrictedFunctionProperties, §17.1 | Functions that are not strict may have own properties *"caller"* and *"arguments"*; without them, reading `f.caller` reaches the accessor of %Function.prototype%, which throws | No own ones, but `f.caller` is *null* and does not throw (*seen*) | ? | ? | same everywhere: as the text says, a *TypeError*. Two tests of test262 use `arguments.callee.caller` and fail with it |
 | §10.3.3 BuiltinCallOrConstruct, step 9 | Extra initialization of the callee's context | None observable | None observable | None observable | same everywhere: none |
 | §11.1.6 ParseText, step 4 | How many errors, and in which order | Reports one, the first | Reports one | Reports one | same everywhere: one for a text that does not parse, and otherwise one for each early error |
 | §14.16 `debugger` | A debugging facility may act | None without a debugger | None | None | same everywhere: none |
