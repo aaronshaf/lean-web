@@ -30,6 +30,7 @@ structure Shape where
   intrinsics : Notation.NameMap Unit
   symbols : List Ecma.Name
   globals : List Notation.PropertyDef
+  asBlocks : Notation.NameMap Unit
 
 /-- The shape of the linked program, or why the programs do not link. -/
 def shape (ps : List Notation.Program) : Except String Shape :=
@@ -41,7 +42,7 @@ def shape (ps : List Notation.Program) : Except String Shape :=
       productions := only p.productions, algs := only p.algs, sdos := only p.sdos
       earlyErrors := only p.earlyErrors, schemas := only p.schemas, objects := only p.objects
       slots := only p.slots, tables := only p.tables, intrinsics := only p.intrinsics
-      symbols := p.symbols, globals := p.globals }
+      symbols := p.symbols, globals := p.globals, asBlocks := only p.asBlocks }
 
 /-! ## Reading terms -/
 
@@ -119,10 +120,12 @@ def linkLiteral (name : Lean.Name) (shape : Except String Shape) : MetaM Unit :=
   let intrinsics ← table `intrinsics (mkConst ``Notation.Intrinsic) shape.intrinsics
   let symbols ← addCompiled (name ++ `symbols) (listOf nameType) (toExpr shape.symbols)
   let globals ← addCompiled (name ++ `globals) (listOf (mkConst ``Notation.PropertyDef)) (toExpr shape.globals)
+  let asBlocks ← table `asBlocks nameType shape.asBlocks
   let program := mkConst ``Notation.Program
   let noFills := mkApp (mkConst ``List.nil [0]) (mkConst ``Notation.Alg)
   let q ← addCompiled name program (mkAppN (mkConst ``Notation.Program.mk)
-    #[productions, algs, sdos, earlyErrors, schemas, objects, slots, tables, symbols, intrinsics, globals, noFills])
+    #[productions, algs, sdos, earlyErrors, schemas, objects, slots, tables, symbols, intrinsics, globals, noFills,
+      asBlocks])
   let error := mkConst ``Notation.LinkError
   discard (addEvaluated (name ++ `eq_link) (mkApp2 (mkConst ``Except [0, 0]) error program)
     (mkApp (mkConst ``Notation.Program.link) list) (mkApp3 (mkConst ``Except.ok [0, 0]) error program q))

@@ -175,6 +175,11 @@ structure Program where
   globals : List PropertyDef := []
   /-- Definitions this standard gives to host-defined operations that another one declares. -/
   fills : List Alg := []
+  /-- Alternatives that are “processed as if each matching occurrence of” a |FunctionDeclaration| in them
+  “was the sole |StatementListItem| of a |BlockStatement| occupying that position in the source text”
+  (Annex B.3.3): each with the alternative that has a |Statement| in that place, `IfStatement.3` with
+  `IfStatement.1`. -/
+  asBlocks : NameMap Name := .leaf
 
 /-- Why programs do not link. -/
 inductive LinkError where
@@ -216,7 +221,8 @@ def combine (a b : Program) : Except LinkError Program := do
     symbols := a.symbols ++ b.symbols
     intrinsics := ← twice (a.intrinsics.unionDisjoint b.intrinsics)
     globals := a.globals ++ b.globals
-    fills := a.fills ++ b.fills }
+    fills := a.fills ++ b.fills
+    asBlocks := ← twice (a.asBlocks.unionDisjoint b.asBlocks) }
 
 /-- `combine` over a list. -/
 def combineAll : Program → List Program → Except LinkError Program

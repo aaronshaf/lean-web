@@ -1,5 +1,7 @@
 String.prototype.trimleft 1 f1 0=property ~, defined in <emu-xref href="#sec-string.prototype.trimstart"></emu-xref>.
 String.prototype.trimright 1 f1 0=property ~, defined in <emu-xref href="#sec-string.prototype.trimend"></emu-xref>.
+sec-createhtml 1 4 5=empty
+sec-createhtml 1 4.3 0=bullets
 sec-createhtml 1 returns 0=either
 sec-date.prototype.getyear 1 4 4=nan 7=nan
 sec-date.prototype.setyear 1 5 4=nan

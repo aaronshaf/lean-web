@@ -82,11 +82,11 @@
 
     <emu-annex id="sec-functiondeclarations-in-ifstatement-statement-clauses">
       <h1>FunctionDeclarations in IfStatement Statement Clauses</h1>
-      <p>The following augments the |IfStatement| production in <emu-xref href="#sec-if-statement"></emu-xref>:</p>
+      <p>{{fact}}</p>
       <emu-grammar type="definition">
         {{grammar}}
       </emu-grammar>
-      <p>This production only applies when parsing non-strict code. Source text matched by this production is processed as if each matching occurrence of |FunctionDeclaration[?Yield, ?Await, ~Default]| was the sole |StatementListItem| of a |BlockStatement| occupying that position in the source text. The semantics of such a synthetic |BlockStatement| includes the web legacy compatibility semantics specified in <emu-xref href="#sec-block-level-function-declarations-web-legacy-compatibility-semantics"></emu-xref>.</p>
+      <p>{{fact}}</p>
     </emu-annex>
 
     <emu-annex id="sec-variablestatements-in-catch-blocks">
@@ -100,63 +100,47 @@
 
     <emu-annex id="sec-initializers-in-forin-statement-heads">
       <h1>Initializers in ForIn Statement Heads</h1>
-      <p>The following augments the |ForInOfStatement| production in <emu-xref href="#sec-for-in-and-for-of-statements"></emu-xref>:</p>
+      <p>{{fact}}</p>
       <emu-grammar type="definition">
         {{grammar}}
       </emu-grammar>
-      <p>This production only applies when parsing non-strict code.</p>
-      <p>The static semantics of ContainsDuplicateLabels in <emu-xref href="#sec-static-semantics-containsduplicatelabels"></emu-xref> are augmented with the following:</p>
-      <emu-grammar>ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement</emu-grammar>
+      <p>{{fact}}</p>
+      <p>The static semantics of {{rules}} in <emu-xref href="#sec-static-semantics-containsduplicatelabels"></emu-xref> are augmented with the following:</p>
+      <emu-grammar>{{rule}}</emu-grammar>
       <emu-alg>
-        1. Return ContainsDuplicateLabels of |Statement| with argument _labelSet_.
+        {{steps}}
       </emu-alg>
-      <p>The static semantics of ContainsUndefinedBreakTarget in <emu-xref href="#sec-static-semantics-containsundefinedbreaktarget"></emu-xref> are augmented with the following:</p>
-      <emu-grammar>ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement</emu-grammar>
+      <p>The static semantics of {{rules}} in <emu-xref href="#sec-static-semantics-containsundefinedbreaktarget"></emu-xref> are augmented with the following:</p>
+      <emu-grammar>{{rule}}</emu-grammar>
       <emu-alg>
-        1. Return ContainsUndefinedBreakTarget of |Statement| with argument _labelSet_.
+        {{steps}}
       </emu-alg>
-      <p>The static semantics of ContainsUndefinedContinueTarget in <emu-xref href="#sec-static-semantics-containsundefinedcontinuetarget"></emu-xref> are augmented with the following:</p>
-      <emu-grammar>ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement</emu-grammar>
+      <p>The static semantics of {{rules}} in <emu-xref href="#sec-static-semantics-containsundefinedcontinuetarget"></emu-xref> are augmented with the following:</p>
+      <emu-grammar>{{rule}}</emu-grammar>
       <emu-alg>
-        1. Return ContainsUndefinedContinueTarget of |Statement| with arguments _iterationSet_ and « ».
+        {{steps}}
       </emu-alg>
-      <p>The static semantics of IsDestructuring in <emu-xref href="#sec-static-semantics-isdestructuring"></emu-xref> are augmented with the following:</p>
+      <p>The static semantics of {{rules}} in <emu-xref href="#sec-static-semantics-isdestructuring"></emu-xref> are augmented with the following:</p>
       <emu-grammar>
-        BindingIdentifier :
-          Identifier
-          `yield`
-          `await`
+        {{rule block}}
       </emu-grammar>
       <emu-alg>
-        1. Return *false*.
+        {{steps}}
       </emu-alg>
-      <p>The static semantics of VarDeclaredNames in <emu-xref href="#sec-static-semantics-vardeclarednames"></emu-xref> are augmented with the following:</p>
-      <emu-grammar>ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement</emu-grammar>
+      <p>The static semantics of {{rules}} in <emu-xref href="#sec-static-semantics-vardeclarednames"></emu-xref> are augmented with the following:</p>
+      <emu-grammar>{{rule}}</emu-grammar>
       <emu-alg>
-        1. Let _names1_ be the BoundNames of |BindingIdentifier|.
-        1. Let _names2_ be the VarDeclaredNames of |Statement|.
-        1. Return the list-concatenation of _names1_ and _names2_.
+        {{steps}}
       </emu-alg>
-      <p>The static semantics of VarScopedDeclarations in <emu-xref href="#sec-static-semantics-varscopeddeclarations"></emu-xref> are augmented with the following:</p>
-      <emu-grammar>ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement</emu-grammar>
+      <p>The static semantics of {{rules}} in <emu-xref href="#sec-static-semantics-varscopeddeclarations"></emu-xref> are augmented with the following:</p>
+      <emu-grammar>{{rule}}</emu-grammar>
       <emu-alg>
-        1. Let _declarations1_ be « |BindingIdentifier| ».
-        1. Let _declarations2_ be the VarScopedDeclarations of |Statement|.
-        1. Return the list-concatenation of _declarations1_ and _declarations2_.
+        {{steps}}
       </emu-alg>
-      <p>The runtime semantics of ForInOfLoopEvaluation in <emu-xref href="#sec-runtime-semantics-forinofloopevaluation"></emu-xref> are augmented with the following:</p>
-      <emu-grammar>ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement</emu-grammar>
+      <p>The runtime semantics of {{rules}} in <emu-xref href="#sec-runtime-semantics-forinofloopevaluation"></emu-xref> are augmented with the following:</p>
+      <emu-grammar>{{rule}}</emu-grammar>
       <emu-alg>
-        1. Let _bindingId_ be the StringValue of |BindingIdentifier|.
-        1. Let _lhs_ be ? ResolveBinding(_bindingId_).
-        1. If IsAnonymousFunctionDefinition(|Initializer|) is *true*, then
-          1. Let _value_ be ? NamedEvaluation of |Initializer| with argument _bindingId_.
-        1. Else,
-          1. Let _rhs_ be ? Evaluation of |Initializer|.
-          1. Let _value_ be ? GetValue(_rhs_).
-        1. Perform ? PutValue(_lhs_, _value_).
-        1. Let _keyResult_ be ? ForIn/OfHeadEvaluation(« », |Expression|, ~enumerate~).
-        1. Return ? ForIn/OfBodyEvaluation(|BindingIdentifier|, |Statement|, _keyResult_, ~enumerate~, ~var-binding~, _labelSet_).
+        {{steps}}
       </emu-alg>
     </emu-annex>
 

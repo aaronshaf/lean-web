@@ -1618,6 +1618,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .dateTimeString => notYet n%"dateTimeString"
   | .timeZoneName => notYet n%"timeZoneName"
   | .cycle => notYet n%"cycle"
+  | .replaceAll => notYet n%"replaceAll"
   | .codeUnits => notYet n%"codeUnits"
   | .normalize => notYet n%"normalize"
   | .toLowercase => notYet n%"toLowercase"

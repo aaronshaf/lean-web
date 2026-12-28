@@ -1,6 +1,7 @@
 clause sec-html-like-comments
 
-  grammar
+  extension
+    where extends(~sec-comments~, symbol |Module|)
     InputElementHashbangOrRegExp ::
       WhiteSpace
       LineTerminator
@@ -57,7 +58,8 @@ clause sec-html-like-comments
 
 clause sec-regular-expressions-patterns
 
-  grammar
+  extension
+    where extends(~sec-patterns~)
     Term[UnicodeMode, UnicodeSetsMode, NamedCaptureGroups] ::
       [+UnicodeMode] Assertion[+UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups]
       [+UnicodeMode] Atom[+UnicodeMode, ?UnicodeSetsMode, ?NamedCaptureGroups] Quantifier
@@ -154,3 +156,54 @@ clause sec-patterns-static-semantics-early-errors-annexb
   errors NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents
     untranscribed
     error if IsCharacterClass of |ClassAtomNoDash| is false and IsCharacterClass of |ClassAtom| is false and CharacterValue of |ClassAtomNoDash| > CharacterValue of |ClassAtom|
+
+clause sec-patterns-static-semantics-is-character-class-annexb
+
+  rules IsCharacterClass
+
+  rule ClassAtomNoDash :: `\` [lookahead == `c`]
+    return false
+
+clause sec-patterns-static-semantics-character-value-annexb
+
+  rules CharacterValue
+
+  rule ClassAtomNoDash :: `\` [lookahead == `c`]
+    untranscribed
+
+  rule ClassEscape :: `c` ClassControlLetter
+    untranscribed
+
+  rule CharacterEscape :: LegacyOctalEscapeSequence
+    return MV of |LegacyOctalEscapeSequence|
+
+clause sec-compileatom-annexb
+
+  rules CompileAtom
+
+  rule ExtendedAtom :: `\` [lookahead == `c`]
+    untranscribed
+
+  rule ExtendedAtom :: ExtendedPatternCharacter
+    untranscribed
+
+clause sec-compiletocharset-annexb
+
+  rules CompileToCharSet
+
+  rule NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents
+    untranscribed
+
+  rule NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents
+    untranscribed
+
+  rule ClassEscape :: `c` ClassControlLetter
+    untranscribed
+
+  rule ClassAtomNoDash :: `\` [lookahead == `c`]
+    untranscribed
+
+clause sec-parsepattern-annexb
+
+  redefinition ParsePattern(patternText, u, v)
+    untranscribed

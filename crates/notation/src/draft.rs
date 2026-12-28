@@ -176,6 +176,15 @@ fn tests_in(condition: &Term, out: &mut Vec<(Term, Production)>) -> Result<()> {
     Ok(())
 }
 
+/// The operation that a sentence of Annex B gives more rules for.
+fn augmented(tag: &str) -> Option<&str> {
+    let start = ["<p>The static semantics of ", "<p>The runtime semantics of "];
+    let rest = start.iter().find_map(|s| tag.strip_prefix(s))?;
+    let (name, _) =
+        rest.strip_suffix(" are augmented with the following:</p>")?.split_once(" in <emu-xref ")?;
+    Some(name)
+}
+
 /// The indentation of a line.
 fn indent(line: &str) -> &str {
     &line[..line.len() - line.trim_start().len()]
@@ -232,6 +241,13 @@ impl Drafter<'_> {
             return end;
         }
         let clause = format!("#{}", spec::attribute(clause_tag, "id").unwrap_or_default());
+        if let Some(name) = augmented(tag) {
+            // “The static semantics of VarDeclaredNames in … are augmented with the following:”
+            let mut item = Drafted::new(Item::Rules(name.to_string()));
+            item.holes.push((i, i + 1, vec![line.replacen(name, "{{rules}}", 1)]));
+            items.push(item);
+            return i + 1;
+        }
         if (tag.starts_with("<p") || tag.starts_with("<li"))
             && let Some((open, rest)) = tag.split_once('>')
             && let close = format!("</{}>", open[1..].split(' ').next().unwrap_or_default())
@@ -305,10 +321,19 @@ impl Drafter<'_> {
             let end = self.end_of(i, "</emu-grammar>");
             match self.productions(i + 1, end - 1, "  ") {
                 Ok((productions, options)) => {
-                    let mut item = Drafted::new(Item::Grammar(productions));
                     let hole = format!("{}  {{{{grammar{options}}}}}", indent(&line));
-                    item.holes.push((i + 1, end - 1, vec![hole]));
-                    items.push(item);
+                    let hole = (i + 1, end - 1, vec![hole]);
+                    match items.last_mut() {
+                        Some(Drafted { item: Item::Extension(_, new), holes, .. }) if new.is_empty() => {
+                            *new = productions;
+                            holes.push(hole);
+                        }
+                        _ => {
+                            let mut item = Drafted::new(Item::Grammar(productions));
+                            item.holes.push(hole);
+                            items.push(item);
+                        }
+                    }
                 }
                 Err(e) => self.problem(i, format!("{e:#}")),
             }
@@ -413,6 +438,7 @@ impl Drafter<'_> {
                     items.push(Drafted::new(Item::Defaults(vec![])));
                 }
             }
+            ("augments" | "extends", _) => items.push(Drafted::new(Item::Extension(vec![], vec![]))),
             ("constant", _) => {
                 if !matches!(items.last(), Some(Drafted { item: Item::Constants(_), .. })) {
                     items.push(Drafted::new(Item::Constants(vec![])));
@@ -454,7 +480,7 @@ impl Drafter<'_> {
         };
         let facts = match &mut item.item {
             Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => facts,
-            Item::Property(_, facts, _) => facts,
+            Item::Property(_, facts, _) | Item::Extension(facts, _) => facts,
             Item::Algorithm(header, _) if header.kind == Kind::Function => &mut header.facts,
             _ => {
                 self.problem(i, format!("nothing to say it about: {text}"));
@@ -540,7 +566,10 @@ impl Drafter<'_> {
             }
             // `JSON.rawJSON ( _text_ )` has no type, but it has steps.
             let title = line.trim().trim_start_matches("<h1>").trim_end_matches("</h1>");
-            let is_clause = |l: &&String| l.trim().starts_with("<emu-clause") || l.trim() == "</emu-clause>";
+            let is_clause = |l: &&String| {
+                let tags = ["<emu-clause", "</emu-clause", "<emu-annex", "</emu-annex"];
+                tags.iter().any(|tag| l.trim().starts_with(tag))
+            };
             let mut own = self.lines[end..].iter().take_while(|l| !is_clause(l));
             if title.contains('.') && title.ends_with(" )") && own.any(|l| l.trim() == "<emu-alg>") {
                 match self.header(start, end, Kind::Function) {
@@ -549,14 +578,23 @@ impl Drafter<'_> {
                 }
                 return;
             }
-            // More rules of an operation that another clause declares.
-            for name in ["Evaluation", "MV"] {
-                if line.trim().ends_with(&format!(" Semantics: {name}</h1>")) {
-                    let mut item = Drafted::new(Item::Rules(name.to_string()));
-                    let line = line.replace(&format!(" {name}</h1>"), " {{rules}}</h1>");
-                    item.holes.push((start, end, vec![line]));
-                    items.push(item);
+            let Some((_, name)) = title.split_once(" Semantics: ") else { return };
+            let in_annex = clause_tag.starts_with("<emu-annex");
+            let has_rules = own.any(|l| l.trim() == "<emu-alg>");
+            if in_annex && name.ends_with(" )") && has_rules {
+                // Other steps for an operation of the main text.
+                match self.header(start, end, Kind::Redefinition) {
+                    Ok(item) => items.push(item),
+                    Err(e) => self.problem(start, format!("{e:#}")),
                 }
+            } else if ["Evaluation", "MV"].contains(&name)
+                || (in_annex && has_rules && self.names.has_rules(name))
+            {
+                // More rules of an operation that another clause declares.
+                let mut item = Drafted::new(Item::Rules(name.to_string()));
+                let line = line.replace(&format!(" {name}</h1>"), " {{rules}}</h1>");
+                item.holes.push((start, end, vec![line]));
+                items.push(item);
             }
             return;
         };

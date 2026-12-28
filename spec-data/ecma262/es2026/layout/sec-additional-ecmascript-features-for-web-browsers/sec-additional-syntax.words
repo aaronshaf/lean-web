@@ -1,2 +1,3 @@
+sec-patterns-static-semantics-character-value-annexb 4 1 1=the ~ (see <emu-xref href="#sec-string-literals-static-semantics-mv"></emu-xref>).
 sec-patterns-static-semantics-early-errors-annexb 2 e2 19=words 21=the 27=the
 sec-patterns-static-semantics-early-errors-annexb 3 e2 19=words 21=the 27=the

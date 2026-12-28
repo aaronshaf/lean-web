@@ -85,6 +85,11 @@ impl Names {
         Names { operations, ..Names::default() }
     }
 
+    /// Whether an operation has rules for productions.
+    pub fn has_rules(&self, name: &str) -> bool {
+        self.directed.contains(name)
+    }
+
     /// Whether every operation the term calls exists.
     pub fn know(&self, term: &Term) -> bool {
         let parts = term.parts();

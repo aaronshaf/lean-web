@@ -16,6 +16,7 @@
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
 mod alternatives;
+mod annex;
 mod check;
 mod code;
 mod constants;
@@ -146,16 +147,17 @@ fn generate(edition: &Edition, check: bool, coverage: bool) -> Result<bool> {
     Ok(ok)
 }
 
-/// The parts of an edition's program. Annex B changes the grammar and the rules of the others: it is a
-/// program of its own.
-fn main_parts(transcribed: &[Transcribed]) -> Vec<&Transcribed> {
-    transcribed.iter().filter(|t| !t.in_annex()).collect()
+/// The parts of an edition's program, and those of Annex B, which changes the grammar and the rules of the
+/// others.
+fn main_and_annex(transcribed: &[Transcribed]) -> (Vec<&Transcribed>, Vec<&Transcribed>) {
+    transcribed.iter().partition(|t| !t.in_annex())
 }
 
 /// The Lean files of an edition.
 fn lean_of(edition: &Edition, book: &phrase::Phrasebook, transcribed: &[Transcribed]) -> Result<Files> {
     let target = Target { namespace: &edition.namespace, title: &edition.title, types: &[] };
-    program::generate(&target, book, &main_parts(transcribed))
+    let (main, annex) = main_and_annex(transcribed);
+    program::generate(&target, book, &main, &annex)
 }
 
 fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) -> Result<()> {
@@ -169,7 +171,7 @@ fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) -> Result<()> {
         };
         println!("{word:12} {} {}", clause.number, clause.id);
     }
-    for name in program::missing(&main_parts(transcribed))? {
+    for name in program::missing(&main_and_annex(transcribed).0)? {
         println!("{:12} {name}", "no object");
     }
     println!(

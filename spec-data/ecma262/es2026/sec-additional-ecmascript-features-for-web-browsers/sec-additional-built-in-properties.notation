@@ -76,7 +76,17 @@ clause sec-string.prototype.anchor
 clause sec-createhtml
 
   operation CreateHTML(string: language value, tag: String, attribute: String, value: language value): normal(String) | throw
-    untranscribed
+    perform ? RequireObjectCoercible(string)
+    let S = ? ToString(string)
+    let p1 = #stringConcat("<", tag)
+    if attribute is not "" then
+      let V = ? ToString(value)
+      let escapedV = #replaceAll(V, <0x0022 QUOTATION MARK>, "&quot;")
+      set p1 = #stringConcat(p1, <0x0020 SPACE>, attribute, <0x003D EQUALS SIGN>, <0x0022 QUOTATION MARK>, escapedV, <0x0022 QUOTATION MARK>)
+    let p2 = #stringConcat(p1, ">")
+    let p3 = #stringConcat(p2, S)
+    let p4 = #stringConcat(p3, "</", tag, ">")
+    return p4
 
 clause sec-string.prototype.big
 

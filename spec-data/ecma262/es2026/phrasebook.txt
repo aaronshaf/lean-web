@@ -695,6 +695,8 @@ $a ^ $b
   the String representing the host environment's current time zone, either a primary time zone identifier or an offset time zone identifier
 #normalize($s, $f)
   the String value that is the result of normalizing $s into the normalization form named by $f as specified in <a href="https://www.unicode.org/versions/latest/ch03.pdf">the latest Unicode Standard, Normalization Forms</a>
+#replaceAll($s, <0x0022 QUOTATION MARK>, "&quot;")
+  the String value that is the same as $s except that each occurrence of the code unit 0x0022 (QUOTATION MARK) in $s has been replaced with the six code unit sequence *"&amp;quot;"*
 #cycle($s, $n)
   the String value consisting of repeated concatenations of $s truncated to length $n
 #join(#replicate($s, $n), "")
@@ -1453,6 +1455,8 @@ for each $i in #reverse(#integersFromTo($a, $b))
   For each integer _$i_ such that $a ≤ _$i_ ≤ $b, in descending order, do
 return #stringConcat($xs...)
   Return the string-concatenation of: • $xs{•} {bullets}
+set $t = #stringConcat($xs...)
+  Set $t to the string-concatenation of: • $xs{•} {bullets}
 let t = #monthStart($y, $m); if t is ~empty~ then return NaN𝔽
   Find a finite time value _t_ such that YearFromTime(_t_) is $y, MonthFromTime(_t_) is $m, and DateFromTime(_t_) is *1*<sub>𝔽</sub>; but if this is not possible (because some argument is out of range), return *NaN*.
 let $i = #instantsBefore($z, $t)
@@ -1573,6 +1577,16 @@ when $c: $r
 # What clauses 18 to 28 say about objects, functions and properties
 
 [fact]
+augments(symbol |$n|, ~$c~)
+  The following augments the |$n| production in <emu-xref href="#$c"></emu-xref>:
+extends(~sec-comments~, symbol |Module|)
+  The syntax and semantics of <emu-xref href="#sec-comments"></emu-xref> is extended as follows except that this extension is not allowed when parsing source text using the goal symbol |Module|:
+extends(~sec-patterns~)
+  The syntax of <emu-xref href="#sec-patterns"></emu-xref> is modified and extended as follows. These changes introduce ambiguities that are broken by the ordering of grammar productions and by contextual information. When parsing using the following grammar, each alternative is considered only if previous production alternatives do not match.
+nonstrict()
+  This production only applies when parsing non-strict code.
+block(symbol |FunctionDeclaration|)
+  This production only applies when parsing non-strict code. Source text matched by this production is processed as if each matching occurrence of |FunctionDeclaration[?Yield, ?Await, ~Default]| was the sole |StatementListItem| of a |BlockStatement| occupying that position in the source text. The semantics of such a synthetic |BlockStatement| includes the web legacy compatibility semantics specified in <emu-xref href="#sec-block-level-function-declarations-web-legacy-compatibility-semantics"></emu-xref>.
 constant($n, $v)
   $n:atom = $v
 constant($n, $v, $d)

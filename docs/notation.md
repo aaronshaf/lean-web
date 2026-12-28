@@ -60,6 +60,8 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 | `object %Promise.prototype%` | An intrinsic object, and what the clause says about it (see [Objects](#objects-of-a-realm)). |
 | `property Promise.prototype.constructor` | A property that has a clause of its own and is not a function defined there. |
 | `defaults` | What holds for built-in objects unless a clause says otherwise (§18). |
+| `extension` | Productions of Annex B, which add to those of the main text or take their place, with what the text says about them as facts: `where augments(symbol \|IfStatement\|, ~sec-if-statement~)`, `where nonstrict()`. |
+| `redefinition ParsePattern(patternText, u, v)` | Other steps for an operation of the main text, in Annex B. |
 | `constants` | Constants with their values, one `where constant(@msPerDay, 86400000𝔽, @msPerHour * …)` for each: its value, and how the text calculates it when it says so, which has to give the same number (§21.4.1.2). |
 
 A parameter is `x: T`, `optional x: T` or `rest x: T`. A header can end in `skipping return checks` (§5.2.4.1).
@@ -208,5 +210,7 @@ In a words file, ` @declared="x"` after the labels gives the attributes of a ste
 ## The generated Lean
 
 `Ecma.Gen.<Edition>.Program.program` is an `Ecma.Notation.Program` (`lean/Ecma/Notation/Program.lean`): productions, algorithms, syntax-directed operations, early errors, schemas of Records, internal methods, tables, intrinsic objects, well-known symbols and the global object's properties. Every name in it is a number, the name's bytes read as one (`n%"ToBoolean"`), so it does not move when something is added, and the tables are balanced search trees that Lean's kernel can evaluate (spec 011 FR14).
+
+**With Annex B.** `Ecma.Gen.<Edition>.AnnexB` has `productions`, `earlyErrors` and `program` once more, for the standard with Annex B in it: its productions, rules, early errors and algorithms take the place of those for the same alternative or of the same name, and its objects and properties are added. Only what differs is defined in that namespace. An alternative that the annex adds comes after the others of its production, so their ids stay. Text that “only applies when parsing non-strict code” is an early error for those alternatives, and `asBlocks` says which of them are “processed as if” a function declaration were alone in a block (B.3.3). A profile chooses one of the two programs (spec 012 FR9).
 
 The id of an algorithm is its name; a method has its owner in front (`Declarative Environment Record.HasBinding`, `ordinary object.[[Get]]`), a rule its operation and alternative (`BoundNames@LexicalDeclaration.1`), and a built-in function is between percent signs (`%Promise.prototype.then%`). A step has its place, packed: step 3.a.ii is `0x030102`; a step on the line of an `if` has 0 as its last digit.

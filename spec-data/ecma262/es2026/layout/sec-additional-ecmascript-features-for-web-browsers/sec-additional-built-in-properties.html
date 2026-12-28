@@ -99,24 +99,7 @@
           <dl class="header">
           </dl>
           <emu-alg>
-            1. Perform ? RequireObjectCoercible(_string_).
-            1. Let _S_ be ? ToString(_string_).
-            1. Let _p1_ be the string-concatenation of *"&lt;"* and _tag_.
-            1. If _attribute_ is not the empty String, then
-              1. Let _V_ be ? ToString(_value_).
-              1. Let _escapedV_ be the String value that is the same as _V_ except that each occurrence of the code unit 0x0022 (QUOTATION MARK) in _V_ has been replaced with the six code unit sequence *"&amp;quot;"*.
-              1. Set _p1_ to the string-concatenation of:
-                * _p1_
-                * the code unit 0x0020 (SPACE)
-                * _attribute_
-                * the code unit 0x003D (EQUALS SIGN)
-                * the code unit 0x0022 (QUOTATION MARK)
-                * _escapedV_
-                * the code unit 0x0022 (QUOTATION MARK)
-            1. Let _p2_ be the string-concatenation of _p1_ and *">"*.
-            1. Let _p3_ be the string-concatenation of _p2_ and _S_.
-            1. Let _p4_ be the string-concatenation of _p3_, *"&lt;/"*, _tag_, and *">"*.
-            1. Return _p4_.
+            {{steps}}
           </emu-alg>
         </emu-annex>
       </emu-annex>

@@ -255,6 +255,9 @@ inductive Prim where
   /-- “the String value consisting of repeated concatenations of `a` truncated to length `b`”
   (§22.1.3.17.2) -/
   | cycle
+  /-- “the String value that is the same as `a` except that each occurrence of the code unit `b` in `a` has
+  been replaced with” the String `c` (Annex B.2.2.2.1) -/
+  | replaceAll
   /-- “the sequence of code units that are the elements of `a`”, as a List (§22.1.3.23) -/
   | codeUnits
   /-- “the String value that is the result of normalizing `a` into the normalization form named by `b` as

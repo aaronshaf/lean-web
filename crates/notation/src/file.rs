@@ -40,6 +40,8 @@ pub enum Kind {
     Function,
     /// A name for some steps that are written out where it stands: `IfAbruptCloseIterator`.
     Shorthand,
+    /// Other steps for an operation that the main text declares: Annex B's ParsePattern.
+    Redefinition,
 }
 
 /// The words of the headers, and the `type` attribute of their clauses.
@@ -54,6 +56,7 @@ pub const KINDS: &[(Kind, &str, &str)] = &[
     (Kind::Internal, "internal method", "internal method"),
     (Kind::Function, "function", "built-in function"),
     (Kind::Shorthand, "shorthand", ""),
+    (Kind::Redefinition, "redefinition", ""),
 ];
 
 /// The header of an algorithm.
@@ -79,6 +82,9 @@ pub struct Header {
 pub enum Item {
     /// Productions.
     Grammar(Vec<Production>),
+    /// Productions of an annex, which add to those of the main text or take their place, with what the
+    /// text says about them: `fact` terms.
+    Extension(Vec<Term>, Vec<Production>),
     /// An algorithm, or the header of a syntax-directed operation.
     Algorithm(Header, Vec<Line>),
     /// The operation that the rules after it define more of: `Evaluation`.
@@ -174,6 +180,11 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
             "grammar" => {
                 let lines: Vec<&str> = block.body.iter().map(|l| l.get(4..).unwrap_or("")).collect();
                 out.push(Item::Grammar(grammar::productions(&lines).with_context(at)?));
+            }
+            "extension" => {
+                let (facts, more) = facts(block.body, 4).with_context(at)?;
+                let lines: Vec<&str> = more.iter().map(|l| l.get(4..).unwrap_or("")).collect();
+                out.push(Item::Extension(facts, grammar::productions(&lines).with_context(at)?));
             }
             "rules" => out.push(Item::Rules(rest.to_string())),
             "defaults" | "constants" | "object" | "property" => {
@@ -359,11 +370,12 @@ pub fn show(clauses: &[Clause]) -> String {
             match item {
                 Item::Grammar(productions) => {
                     out += "  grammar\n";
-                    for line in grammar::show_productions(productions) {
-                        out += if line.is_empty() { "" } else { "    " };
-                        out += &line;
-                        out.push('\n');
-                    }
+                    show_grammar(productions, &mut out);
+                }
+                Item::Extension(facts, productions) => {
+                    out += "  extension\n";
+                    show_facts(facts, &mut out);
+                    show_grammar(productions, &mut out);
                 }
                 Item::Algorithm(header, steps) => {
                     out += &format!("  {}\n", show_header(header));
@@ -408,6 +420,14 @@ pub fn show(clauses: &[Clause]) -> String {
         }
     }
     out
+}
+
+fn show_grammar(productions: &[Production], out: &mut String) {
+    for line in grammar::show_productions(productions) {
+        *out += if line.is_empty() { "" } else { "    " };
+        *out += &line;
+        out.push('\n');
+    }
 }
 
 /// One line for each alternative that shares a definition.

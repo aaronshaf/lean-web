@@ -511,7 +511,7 @@ clause sec-letters
             let (id, top) = ("sec-letters".into(), "sec-a".into());
             let clauses = file::parse(notation).expect("the notation reads");
             let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
-            generate(&target, &book, &[&part])
+            generate(&target, &book, &[&part], &[])
         };
         assert!(generated(notation).is_ok(), "{:?}", generated(notation).err());
         let error = generated(&notation.replace("of |Statement|", "of symbol |Other|"));
@@ -525,8 +525,8 @@ clause sec-letters
         let standard = standard(BOOK);
         let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let files = generate(&target, &standard.book, &parts).expect("it generates");
-        assert_eq!(files, generate(&target, &standard.book, &parts).expect("it generates"));
+        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
+        assert_eq!(files, generate(&target, &standard.book, &parts, &[]).expect("it generates"));
         let clause = &files["Clauses/Pad.lean"];
         let step = ".if_ 0x02 (.is (.var n%\"n\") (.lit (.math 0 1))) [.return_ 0x0200 (.var n%\"x\")] []";
         assert!(clause.contains(step), "{clause}");

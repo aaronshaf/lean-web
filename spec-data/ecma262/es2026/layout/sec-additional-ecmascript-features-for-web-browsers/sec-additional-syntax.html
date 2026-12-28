@@ -3,7 +3,7 @@
 
     <emu-annex id="sec-html-like-comments">
       <h1>HTML-like Comments</h1>
-      <p>The syntax and semantics of <emu-xref href="#sec-comments"></emu-xref> is extended as follows except that this extension is not allowed when parsing source text using the goal symbol |Module|:</p>
+      <p>{{fact}}</p>
       <h2>Syntax</h2>
       <emu-grammar type="definition">
         {{grammar}}
@@ -13,7 +13,7 @@
 
     <emu-annex id="sec-regular-expressions-patterns">
       <h1>Regular Expressions Patterns</h1>
-      <p>The syntax of <emu-xref href="#sec-patterns"></emu-xref> is modified and extended as follows. These changes introduce ambiguities that are broken by the ordering of grammar productions and by contextual information. When parsing using the following grammar, each alternative is considered only if previous production alternatives do not match.</p>
+      <p>{{fact}}</p>
       <p>This alternative pattern grammar and semantics only changes the syntax and semantics of BMP patterns. The following grammar extensions include productions parameterized with the [UnicodeMode] parameter. However, none of these extensions change the syntax of Unicode patterns recognized when parsing with the [UnicodeMode] parameter present on the goal symbol.</p>
       <h2>Syntax</h2>
       <emu-grammar type="definition">
@@ -59,34 +59,34 @@
       </emu-annex>
 
       <emu-annex id="sec-patterns-static-semantics-is-character-class-annexb">
-        <h1>Static Semantics: IsCharacterClass</h1>
+        <h1>Static Semantics: {{rules}}</h1>
         <p>The semantics of <emu-xref href="#sec-patterns-static-semantics-is-character-class"></emu-xref> is extended as follows:</p>
         <emu-grammar>
-          ClassAtomNoDash :: `\` [lookahead == `c`]
+          {{rule}}
         </emu-grammar>
         <emu-alg>
-          1. Return *false*.
+          {{steps}}
         </emu-alg>
       </emu-annex>
 
       <emu-annex id="sec-patterns-static-semantics-character-value-annexb">
-        <h1>Static Semantics: CharacterValue</h1>
+        <h1>Static Semantics: {{rules}}</h1>
         <p>The semantics of <emu-xref href="#sec-patterns-static-semantics-character-value"></emu-xref> is extended as follows:</p>
         <emu-grammar>
-          ClassAtomNoDash :: `\` [lookahead == `c`]
+          {{rule}}
         </emu-grammar>
         <emu-alg>
           1. Return the numeric value of U+005C (REVERSE SOLIDUS).
         </emu-alg>
-        <emu-grammar>ClassEscape :: `c` ClassControlLetter</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           1. Let _ch_ be the code point matched by |ClassControlLetter|.
           1. Let _i_ be the numeric value of _ch_.
           1. Return the remainder of dividing _i_ by 32.
         </emu-alg>
-        <emu-grammar>CharacterEscape :: LegacyOctalEscapeSequence</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
-          1. Return the MV of |LegacyOctalEscapeSequence| (see <emu-xref href="#sec-string-literals-static-semantics-mv"></emu-xref>).
+          {{steps}}
         </emu-alg>
       </emu-annex>
 
@@ -105,14 +105,14 @@
       </emu-annex>
 
       <emu-annex id="sec-compileatom-annexb">
-        <h1>Runtime Semantics: CompileAtom</h1>
+        <h1>Runtime Semantics: {{rules}}</h1>
         <p>CompileAtom rules for the |Atom| productions except for <emu-grammar>Atom :: PatternCharacter</emu-grammar> are also used for the |ExtendedAtom| productions, but with |ExtendedAtom| substituted for |Atom|. The following rules, with parameter _direction_, are also added:</p>
-        <emu-grammar>ExtendedAtom :: `\` [lookahead == `c`]</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           1. Let _A_ be the CharSet containing the single character `\\` U+005C (REVERSE SOLIDUS).
           1. Return CharacterSetMatcher(_rer_, _A_, *false*, _direction_).
         </emu-alg>
-        <emu-grammar>ExtendedAtom :: ExtendedPatternCharacter</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           1. Let _ch_ be the character represented by |ExtendedPatternCharacter|.
           1. Let _A_ be a one-element CharSet containing the character _ch_.
@@ -121,11 +121,11 @@
       </emu-annex>
 
       <emu-annex id="sec-compiletocharset-annexb">
-        <h1>Runtime Semantics: CompileToCharSet</h1>
+        <h1>Runtime Semantics: {{rules}}</h1>
         <p>The semantics of <emu-xref href="#sec-compiletocharset"></emu-xref> is extended as follows:</p>
 
         <p>The following two rules replace the corresponding rules of CompileToCharSet.</p>
-        <emu-grammar>NonemptyClassRanges :: ClassAtom `-` ClassAtom ClassContents</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           1. Let _A_ be CompileToCharSet of the first |ClassAtom| with argument _rer_.
           1. Let _B_ be CompileToCharSet of the second |ClassAtom| with argument _rer_.
@@ -133,7 +133,7 @@
           1. Let _D_ be CharacterRangeOrUnion(_rer_, _A_, _B_).
           1. Return the union of _D_ and _C_.
         </emu-alg>
-        <emu-grammar>NonemptyClassRangesNoDash :: ClassAtomNoDash `-` ClassAtom ClassContents</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           1. Let _A_ be CompileToCharSet of |ClassAtomNoDash| with argument _rer_.
           1. Let _B_ be CompileToCharSet of |ClassAtom| with argument _rer_.
@@ -143,13 +143,13 @@
         </emu-alg>
 
         <p>In addition, the following rules are added to CompileToCharSet.</p>
-        <emu-grammar>ClassEscape :: `c` ClassControlLetter</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           1. Let _cv_ be the CharacterValue of this |ClassEscape|.
           1. Let _c_ be the character whose character value is _cv_.
           1. Return the CharSet containing the single character _c_.
         </emu-alg>
-        <emu-grammar>ClassAtomNoDash :: `\` [lookahead == `c`]</emu-grammar>
+        <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           1. Return the CharSet containing the single character `\\` U+005C (REVERSE SOLIDUS).
         </emu-alg>
@@ -177,7 +177,7 @@
       </emu-annex>
 
       <emu-annex id="sec-parsepattern-annexb">
-        <h1>Static Semantics: ParsePattern ( _patternText_, _u_, _v_ )</h1>
+        <h1>Static Semantics: {{header}}</h1>
         <p>The semantics of <emu-xref href="#sec-parsepattern"></emu-xref> is extended as follows:</p>
         <p>The abstract operation ParsePattern takes arguments _patternText_ (a sequence of Unicode code points), _u_ (a Boolean), and _v_ (a Boolean). It performs the following steps when called:</p>
         <emu-alg>

@@ -5,12 +5,16 @@
 //! `Program`. The order of everything is that of the parts' ids or of the names, so the files depend
 //! on the transcription only.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::alternatives::{Alternatives, Case};
-use crate::code::{Code, apply, atom, boolean, define, definition, module, module_of, name, table};
+use crate::annex;
+use crate::code::{
+    Code, Definitions, Module, apply, atom, boolean, define, definition, mentions, module, module_of, name,
+    table,
+};
 use crate::constants::Constants;
 use crate::edition::Transcribed;
 use crate::file::{self, Clause, Header, Item, Kind};
@@ -77,6 +81,8 @@ struct Tables {
     /// Definitions of the tables that algorithms look something up in, by their id.
     tables: Vec<String>,
     symbols: Vec<String>,
+    /// Alternatives that are processed as another one (B.3.3).
+    as_blocks: Vec<(String, String)>,
 }
 
 /// The standard describes the native errors once, for `_NativeError_`: a copy of each such item for
@@ -135,8 +141,86 @@ pub fn missing(parts: &[&Transcribed]) -> Result<Vec<String>> {
     Ok(realm.map_or(vec![], |realm| realm.missing))
 }
 
-/// The Lean files of a transcription, whose parts are in the order of the standard.
-pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> Result<Files> {
+/// The modules of a program, by their path from its directory, without `.lean`.
+type Modules = BTreeMap<String, Module>;
+
+fn files(target: &Target, modules: &Modules, directory: &str) -> Files {
+    let file =
+        |(path, one): (&String, &Module)| (format!("{directory}{path}.lean"), module(one, target.namespace));
+    modules.iter().map(file).collect()
+}
+
+/// The Lean files of a transcription, whose parts are in the order of the standard, and of its annex
+/// when it has one: the standard's program, and in the namespace `AnnexB` the one with the annex. That
+/// one defines again only what the annex changes: any other name in it is the standard's, because Lean
+/// looks in the enclosing namespace next.
+pub fn generate(
+    target: &Target,
+    book: &Phrasebook,
+    main: &[&Transcribed],
+    annex: &[&Transcribed],
+) -> Result<Files> {
+    let plain = modules(target, book, main, &[])?;
+    if annex.is_empty() {
+        return Ok(files(target, &plain, ""));
+    }
+    let merged = annex::merge(main, annex)?;
+    let namespace = format!("{}.AnnexB", target.namespace);
+    let title = format!("{} with Annex B", target.title);
+    let inner = Target { namespace: &namespace, title: &title, types: target.types };
+    let parts: Vec<&Transcribed> = merged.parts.iter().collect();
+    let whole = modules(&inner, book, &parts, &merged.as_blocks)?;
+    let mut out = files(target, &plain, "");
+    out.extend(files(&inner, &only_changed(target, &inner, &plain, whole), "AnnexB/"));
+    Ok(out)
+}
+
+/// The definitions of `whole` that `plain` does not have, or that use one of those.
+fn only_changed(target: &Target, inner: &Target, plain: &Modules, whole: Modules) -> Modules {
+    let known: BTreeMap<&str, &str> = plain
+        .values()
+        .flat_map(|one| &one.definitions)
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect();
+    let mut changed: HashSet<String> = HashSet::new();
+    loop {
+        let before = changed.len();
+        for (name, text) in whole.values().flat_map(|one| &one.definitions) {
+            if known.get(name.as_str()) != Some(&text.as_str()) || mentions(text, &changed) {
+                changed.insert(name.clone());
+            }
+        }
+        if changed.len() == before {
+            break;
+        }
+    }
+    let mut out = Modules::new();
+    for (path, one) in whole {
+        let path = path.split('/').next().expect("a path has a first part").to_string();
+        let all = out.entry(path).or_default();
+        all.definitions.extend(one.definitions.into_iter().filter(|(name, _)| changed.contains(name)));
+    }
+    let notation = |module: &str| format!("Ecma.Notation.{module}");
+    let ours = |module: &str| format!("{}.{module}", inner.namespace);
+    for (path, one) in &mut out {
+        let theirs = format!("{}.{path}", target.namespace);
+        let (imports, doc) = match path.as_str() {
+            "Grammar" => (vec![notation("Grammar")], "The productions that Annex B adds or changes."),
+            "Clauses" => (vec![notation("Program")], "What Annex B adds to the clauses or changes in them."),
+            "Productions" => (vec![theirs, ours("Grammar")], "The table of the productions with Annex B."),
+            _ => (vec![theirs, ours("Productions"), ours("Clauses")], "The tables with Annex B."),
+        };
+        (one.imports, one.doc) = (imports, doc.to_string());
+    }
+    out
+}
+
+fn modules(
+    target: &Target,
+    book: &Phrasebook,
+    parts: &[&Transcribed],
+    as_blocks: &[(String, String)],
+) -> Result<Modules> {
     let mut parts = native_errors(parts);
     Constants::of(&parts)?.put_in(&mut parts)?;
     let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
@@ -158,33 +242,35 @@ pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> R
         }
     }
     let writer = Writer { shorthands, alternatives, errors, types: target.types };
-    let mut files = Files::new();
-    let mut tables = Tables::default();
-    let mut add = |directory: &str, id: &str, import: &str, doc: String, body: &str| {
+    let mut out = Modules::new();
+    let mut tables = Tables { as_blocks: as_blocks.to_vec(), ..Tables::default() };
+    let mut add = |directory: &str, id: &str, import: &str, doc: String, definitions: Definitions| {
         let name = module_of(id);
-        let text = module(&[import.to_string()], &doc, target.namespace, body);
-        files.insert(format!("{directory}/{name}.lean"), text);
+        out.insert(
+            format!("{directory}/{name}"),
+            Module { imports: vec![import.to_string()], doc, definitions },
+        );
         format!("{}.{directory}.{name}", target.namespace)
     };
     let mut grammars = Vec::new();
     let mut clauses = Vec::new();
     for part in parts {
-        let mut grammar = String::new();
-        let mut algorithms = String::new();
+        let mut grammar = Definitions::new();
+        let mut algorithms = Definitions::new();
         for clause in &part.clauses {
             clause_code(clause, &writer, &mut tables, &mut grammar, &mut algorithms)
                 .with_context(|| format!("in clause {}", clause.id))?;
         }
         if !grammar.is_empty() {
             let doc = format!("Productions of `{}`.", part.id);
-            grammars.push(add("Grammar", &part.id, "Ecma.Notation.Grammar", doc, &grammar));
+            grammars.push(add("Grammar", &part.id, "Ecma.Notation.Grammar", doc, grammar));
         }
         if !algorithms.is_empty() {
             let doc = format!("Algorithms, rules and early errors of `{}`.", part.id);
-            clauses.push(add("Clauses", &part.id, "Ecma.Notation.Program", doc, &algorithms));
+            clauses.push(add("Clauses", &part.id, "Ecma.Notation.Program", doc, algorithms));
         }
     }
-    let mut host = String::new();
+    let mut host = Definitions::new();
     for (clause, line) in &book.host {
         let header = file::header(line)?;
         let code = alg(&writer, clause, &header, &header.name, atom(".hostDefined"))?;
@@ -193,13 +279,13 @@ pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> R
     }
     if !host.is_empty() {
         let doc = "Host-defined operations that the standard asks for in passing.".to_string();
-        clauses.push(add("Clauses", "HostOperations", "Ecma.Notation.Program", doc, &host));
+        clauses.push(add("Clauses", "HostOperations", "Ecma.Notation.Program", doc, host));
     }
     declare_the_rest(&mut tables);
     let realm = realm::realm(parts)?;
     let simple = realm.as_ref().map_or(&[][..], |realm| realm.simple.as_slice());
     if !simple.is_empty() {
-        let mut code = String::new();
+        let mut code = Definitions::new();
         for (id, clause) in simple {
             let fields = vec![
                 ("id", name(id)),
@@ -212,27 +298,26 @@ pub fn generate(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> R
             tables.algs.push(id.clone());
         }
         let doc = "Functions whose steps the standard gives in a sentence.".to_string();
-        clauses.push(add("Clauses", "SimpleFunctions", "Ecma.Notation.Program", doc, &code));
+        clauses.push(add("Clauses", "SimpleFunctions", "Ecma.Notation.Program", doc, code));
     }
     // Only a language has a grammar.
     let grammar = !tables.productions.is_empty();
     if grammar {
         let mut imports = vec!["Ecma.Notation.NameMap".to_string()];
         imports.extend(grammars);
-        let body = production_table(&tables)?;
+        let definitions = production_table(&tables);
         let doc = format!("The table of the productions of {}.", target.title);
-        let text = module(&imports, &doc, target.namespace, &body);
-        files.insert("Productions.lean".to_string(), text);
+        out.insert("Productions".to_string(), Module { imports, doc, definitions });
     }
     let mut imports = vec!["Ecma.Notation.Program".to_string()];
     if grammar {
         imports = vec![format!("{}.Productions", target.namespace)];
     }
     imports.extend(clauses);
-    let body = program(target, book, &writer, &tables, realm.as_ref())?;
+    let definitions = program(target, book, &writer, &tables, realm.as_ref())?;
     let doc = format!("The tables of {}, and its program.", target.title);
-    files.insert("Program.lean".to_string(), module(&imports, &doc, target.namespace, &body));
-    Ok(files)
+    out.insert("Program".to_string(), Module { imports, doc, definitions });
+    Ok(out)
 }
 
 /// The definitions of one clause.
@@ -240,11 +325,11 @@ fn clause_code(
     clause: &Clause,
     writer: &Writer,
     tables: &mut Tables,
-    grammar: &mut String,
-    out: &mut String,
+    grammar: &mut Definitions,
+    out: &mut Definitions,
 ) -> Result<()> {
     let mut operation: Option<String> = None;
-    let define = |id: &str, kind: &str, code: &Code, out: &mut String| {
+    let define = |id: &str, kind: &str, code: &Code, out: &mut Definitions| {
         define(&definition(id), kind, "", code, out);
     };
     for item in &clause.items {
@@ -257,11 +342,13 @@ fn clause_code(
                     define(&p.name, "Production", &production(p)?, grammar);
                 }
             }
+            Item::Extension(..) => bail!("productions that extend others, outside an annex"),
             Item::Rules(name) => operation = Some(name.clone()),
             Item::Algorithm(header, lines) => {
                 let at = || format!("in {}", header.name);
                 match header.kind {
                     Kind::Shorthand => {}
+                    Kind::Redefinition => bail!("steps for an operation of the main text, outside an annex"),
                     Kind::Sdo => {
                         operation = Some(header.name.clone());
                         if !lines.is_empty() {
@@ -488,11 +575,11 @@ fn listed(ids: &[String]) -> Code {
     table(ids.iter().map(|id| (id.clone(), atom(definition(id)))).collect())
 }
 
-fn production_table(tables: &Tables) -> Result<String> {
-    let mut out = String::new();
+fn production_table(tables: &Tables) -> Definitions {
+    let mut out = Definitions::new();
     let doc = "The productions, by nonterminal.";
     define("productions", "NameMap Production", doc, &listed(&tables.productions), &mut out);
-    Ok(out)
+    out
 }
 
 /// The tables but that of the productions, and the program.
@@ -502,8 +589,8 @@ fn program(
     writer: &Writer,
     tables: &Tables,
     realm: Option<&Realm>,
-) -> Result<String> {
-    let mut out = String::new();
+) -> Result<Definitions> {
+    let mut out = Definitions::new();
     define("algs", "NameMap Alg", "The algorithms, by id.", &listed(&tables.algs), &mut out);
     operations(writer, tables, &mut out)?;
     let errors = tables.errors.iter().map(|(alternative, cases)| {
@@ -562,6 +649,12 @@ fn program(
     if realm.is_some() {
         fields += ", symbols,\n    intrinsics, globals";
     }
+    if !tables.as_blocks.is_empty() {
+        let doc = "Alternatives that are processed as another one, with a block in it.";
+        let pairs = tables.as_blocks.iter().map(|(a, b)| (a.clone(), name(b))).collect();
+        define("asBlocks", "NameMap Name", doc, &table(pairs), &mut out);
+        fields += ", asBlocks";
+    }
     if !tables.fills.is_empty() {
         let doc = "Definitions of host-defined operations that another standard declares.";
         let fills = tables.fills.iter().map(|id| atom(definition(id))).collect();
@@ -574,7 +667,7 @@ fn program(
 }
 
 /// A definition for each syntax-directed operation, and their table.
-fn operations(writer: &Writer, tables: &Tables, out: &mut String) -> Result<()> {
+fn operations(writer: &Writer, tables: &Tables, out: &mut Definitions) -> Result<()> {
     let mut rules: BTreeMap<&str, BTreeMap<&str, Vec<Code>>> = BTreeMap::new();
     for rule in &tables.rules {
         let operation = tables.operations.get(&rule.operation);

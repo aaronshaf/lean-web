@@ -149,6 +149,7 @@ enum Shown {
 fn to_show(item: &Item) -> Vec<Shown> {
     match item {
         Item::Grammar(_) => vec![Shown::Grammar],
+        Item::Extension(facts, _) => (0..facts.len()).map(Shown::Fact).chain([Shown::Grammar]).collect(),
         Item::Rules(_) => vec![Shown::Rules],
         Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => {
             (0..facts.len()).map(Shown::Fact).collect()
@@ -381,8 +382,18 @@ impl Filler<'_> {
                 Ok(out)
             }
             "grammar" => {
-                let Item::Grammar(productions) = at.next(Shown::Grammar)? else { bail!("no grammar here") };
-                grammar_text(productions, options)
+                // What the text says about an extension comes first.
+                let started = at.left.contains(&Shown::Grammar);
+                let item = if started { at.current()? } else { at.next(Shown::Grammar)? };
+                if started {
+                    at.show(Shown::Grammar)?;
+                }
+                match item {
+                    Item::Grammar(productions) | Item::Extension(_, productions) => {
+                        grammar_text(productions, options)
+                    }
+                    _ => bail!("no grammar here"),
+                }
             }
             "rules" => match at.next(Shown::Rules)? {
                 Item::Rules(name) => Ok(vec![name.clone()]),
@@ -442,7 +453,7 @@ impl Filler<'_> {
                 };
                 let facts = match at.current()? {
                     Item::Defaults(facts) | Item::Constants(facts) | Item::Object(_, facts) => facts,
-                    Item::Property(_, facts, _) => facts,
+                    Item::Property(_, facts, _) | Item::Extension(facts, _) => facts,
                     Item::Algorithm(header, _) => &header.facts,
                     _ => bail!("no facts here"),
                 };
@@ -618,7 +629,7 @@ pub fn cell_text(term: &Term) -> Result<String> {
 /// The category of the parameters of a header: those of a built-in function have no types.
 pub fn params_of(kind: Kind) -> &'static str {
     match kind {
-        Kind::Function | Kind::Shorthand => "argument",
+        Kind::Function | Kind::Shorthand | Kind::Redefinition => "argument",
         _ => "param",
     }
 }

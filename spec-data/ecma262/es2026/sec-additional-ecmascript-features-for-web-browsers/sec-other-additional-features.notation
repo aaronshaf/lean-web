@@ -1,6 +1,8 @@
 clause sec-functiondeclarations-in-ifstatement-statement-clauses
 
-  grammar
+  extension
+    where augments(symbol |IfStatement|, ~sec-if-statement~)
+    where block(symbol |FunctionDeclaration|)
     IfStatement[Yield, Await, Return] :
       `if` `(` Expression[+In, ?Yield, ?Await] `)` FunctionDeclaration[?Yield, ?Await, ~Default] `else` Statement[?Yield, ?Await, ?Return]
       `if` `(` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return] `else` FunctionDeclaration[?Yield, ?Await, ~Default]
@@ -9,6 +11,58 @@ clause sec-functiondeclarations-in-ifstatement-statement-clauses
 
 clause sec-initializers-in-forin-statement-heads
 
-  grammar
+  extension
+    where augments(symbol |ForInOfStatement|, ~sec-for-in-and-for-of-statements~)
+    where nonstrict()
     ForInOfStatement[Yield, Await, Return] :
       `for` `(` `var` BindingIdentifier[?Yield, ?Await] Initializer[~In, ?Yield, ?Await] `in` Expression[+In, ?Yield, ?Await] `)` Statement[?Yield, ?Await, ?Return]
+
+  rules ContainsDuplicateLabels
+
+  rule ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement
+    return ContainsDuplicateLabels of |Statement| with (labelSet)
+
+  rules ContainsUndefinedBreakTarget
+
+  rule ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement
+    return ContainsUndefinedBreakTarget of |Statement| with (labelSet)
+
+  rules ContainsUndefinedContinueTarget
+
+  rule ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement
+    return ContainsUndefinedContinueTarget of |Statement| with (iterationSet, « »)
+
+  rules IsDestructuring
+
+  rule BindingIdentifier : Identifier
+  rule BindingIdentifier : `yield`
+  rule BindingIdentifier : `await`
+    return false
+
+  rules VarDeclaredNames
+
+  rule ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement
+    let names1 = BoundNames of |BindingIdentifier|
+    let names2 = VarDeclaredNames of |Statement|
+    return #listConcat(names1, names2)
+
+  rules VarScopedDeclarations
+
+  rule ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement
+    let declarations1 = « |BindingIdentifier| »
+    let declarations2 = VarScopedDeclarations of |Statement|
+    return #listConcat(declarations1, declarations2)
+
+  rules ForInOfLoopEvaluation
+
+  rule ForInOfStatement : `for` `(` `var` BindingIdentifier Initializer `in` Expression `)` Statement
+    let bindingId = StringValue of |BindingIdentifier|
+    let lhs = ? ResolveBinding(bindingId)
+    if IsAnonymousFunctionDefinition(|Initializer|) is true then
+      let value = ? NamedEvaluation of |Initializer| with (bindingId)
+    else
+      let rhs = ? Evaluation of |Initializer|
+      let value = ? GetValue(rhs)
+    perform ? PutValue(lhs, value)
+    let keyResult = ? ForIn/OfHeadEvaluation(« », |Expression|, ~enumerate~)
+    return ? ForIn/OfBodyEvaluation(|BindingIdentifier|, |Statement|, keyResult, ~enumerate~, ~var-binding~, labelSet)
