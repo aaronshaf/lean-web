@@ -84,7 +84,8 @@ lean-web/
   - `spec-check` (specs/README.md), `deps` (FR2), `public-check` (FR9);
   - `fetch` (FR7), `gen` (regenerate everything generated; FR8), `build`;
   - `conformance <suite> [slice]` for `test262`, `wpt`, `node`, `ts-emit`, `react`, `npm` (spec 004);
-  - `differential <target>` for `node`, `chromium`, `firefox` (spec 004 FR6);
+  - `differential <target>` for `node`, `spidermonkey`, `javascriptcore`, `chromium`, `firefox` (spec 004 FR6);
+  - `profiles` (what each profile prints, and its engine; spec 002 FR1, spec 012 FR8);
   - `axioms` (spec 005 FR2), `replay` (`leanchecker` on every module; spec 005 FR3);
   - `pre-push` (format, the checks above that are fast, a type check of every target, the commit message rules of spec 002 FR7 and FR15), `full-check` (`--landing`, `--cycle`, `--release`; spec 004 FR10), `land`;
   - `bench <scenario>` (spec 004 FR12), `layers --check` (spec 001 FR1).

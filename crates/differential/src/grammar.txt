@@ -4,7 +4,8 @@
 #   $word*    is a few of them, with commas between them, or for statements and members one after the other
 #   $[word]   enters what `word` is about (a function, a loop, ...), up to the matching `$]`
 #   $1, $2    is the first name that this line has declared, the second
-# `sort@word` is only taken inside of such a thing. The sorts `let`, `var`, `fun`, `class`, `param` and `count`
+# `sort@word` is only taken inside of such a thing, and `sort@!word` only outside. Everything is inside of the
+# profile whose engine it is compared with: `v8`, `spidermonkey` or `javascriptcore`. The sorts `let`, `var`, `fun`, `class`, `param` and `count`
 # declare a name, `letobject`, `letarray` and `letfunction` one for such a thing, and `label` a label; `name` is one that is declared, `tag` a string that no other has, `code` a
 # string that is itself a program, and `nothing` nothing.
 #
@@ -12,8 +13,8 @@
 # take the place of any other. A loop has a counter that nothing else changes, and a function starts with
 # `tick()`, so every program ends.
 #
-# V8 does some things that its profile does not do yet: `programs/` has a program for each, and the lines below that
-# say `known` avoid it.
+# An engine does some things that its profile does not do yet: `tests/profiles/` has a program for each, and the lines
+# below that say `known` avoid it.
 
 program 1 $setup $top $top* $top*
 
@@ -130,7 +131,9 @@ expression 3 ($unary $expression)
 expression 1 (typeof $name)
 expression@sloppy 1 (delete $name)
 expression 4 ($target = $expression)
-# known: key-converted-twice
+# known: key-converted-twice, key-before-a-base-that-is-none
+expression@javascriptcore 1 ($object[$key]$update)
+expression@javascriptcore 1 ($object[$key] $assign $expression)
 expression 2 ($stable$update)
 expression 1 ($update$stable)
 expression 3 ($stable $assign $expression)
@@ -153,7 +156,8 @@ expression 1 $function.call($expression, $argument*)
 expression 1 $function.apply($expression, $array)
 expression 2 `a${$expression}b${$expression}c`
 expression 1 $function`a${$expression}b\u{61}`
-expression 1 eval($code)
+# known: value-before-a-false-if
+expression@!spidermonkey 1 eval($code)
 expression 3 $builtin
 expression@function 2 this
 expression@function 2 arguments
@@ -188,6 +192,10 @@ number 1 NaN
 number 1 Infinity
 number 1 0x1F
 number 1 1_000
+
+small 1 0
+small 1 1
+small 1 2
 
 string 4 'a'
 string 3 'b'
@@ -297,9 +305,10 @@ plainkey 2 Symbol.iterator
 plainkey 1 1
 
 object! 6 ({ $member* })
+object@!v8 1 ({ $member, ...$object, $member* })
 # known: literal-order-after-spread, literal-duplicate-after-spread
-object 1 ({ ...$object, $datamember })
-object 1 ({ $datamember, ...$object, $datamember })
+object@v8 1 ({ ...$object, $datamember })
+object@v8 1 ({ $datamember, ...$object, $datamember })
 object! 5 $name
 object 4 trace($tag, $object)
 object 3 $array
@@ -374,8 +383,11 @@ iterable 1 Iterator.from($iterable)
 iterable 1 Iterator.concat($iterable, $iterable)
 iterable 1 Iterator.from($iterable).map($function)
 iterable 1 Iterator.from($iterable).filter($function)
-iterable 1 Iterator.from($iterable).take($number)
-iterable 1 Iterator.from($iterable).drop($number)
+# known: limit-of-an-iterator
+iterable@v8 1 Iterator.from($iterable).take($number)
+iterable@v8 1 Iterator.from($iterable).drop($number)
+iterable@!v8 1 Iterator.from($iterable).take($small)
+iterable@!v8 1 Iterator.from($iterable).drop($small)
 iterable 1 Iterator.from($iterable).flatMap($function)
 iterable 2 $name
 iterable 1 $expression
@@ -393,7 +405,9 @@ function 1 (async ($[async arrow]$params) => { tick(); $statement* }$])
 function 1 (async function* ($[async generator function]$params) { tick(); $statement* }$])
 function! 6 $name
 function 2 $constructor
-function 1 $function.bind($argument*)
+# known: bind-asks-for-the-prototype-last
+function@!javascriptcore 1 $function.bind($argument*)
+function@javascriptcore 1 (function ($param) { tick(); return $1; }).bind($argument*)
 function 1 trace($tag, $function)
 function 1 log
 function 1 $object.$property
@@ -409,7 +423,7 @@ constructor 1 Error
 constructor 1 TypeError
 constructor 1 Function
 constructor 1 (trace($tag, $constructor))
-constructor 1 ($constructor.bind($argument*))
+constructor@!javascriptcore 1 ($constructor.bind($argument*))
 
 classrest 4 { $[class base]#a = $expression; #b($[method function]$params) { tick(); $statement* }$] $classmember*$] }
 classrest 3 extends $constructor { $[class]#a = $expression; #b() { return this; } constructor($[method function]$params) { tick(); $statement* super($argument*); $statement* }$] $classmember*$] }
@@ -432,6 +446,7 @@ classmember 1 static get [$classkey]() { $[method function]tick(); $statement*$]
 # known: class-keys-before-heritage
 classkey 2 $plainkey
 classkey@base 1 prim($tag, 'b')
+classkey@!v8 1 prim($tag, 'b')
 
 field 4 a
 field 3 b
@@ -501,14 +516,17 @@ promise 2 new Promise((resolve, reject) => { $[arrow]$statement* resolve($expres
 promise 2 $promise.then($function)
 promise 1 $promise.then($function, $function)
 promise 1 $promise.catch($function)
-promise 1 $promise.finally($function)
+# known: finally-takes-other-jobs
+promise@!javascriptcore 1 $promise.finally($function)
 promise 1 Promise.all($iterable)
 promise 1 Promise.allSettled($iterable)
 promise 1 Promise.race($iterable)
 promise 1 Promise.any($iterable)
-promise 1 Promise.try($function, $expression)
+# known: promise-try-without-a-wrap
+promise@v8 1 Promise.try($function, $expression)
 # known: from-async-closes-twice, from-async-rejects-later
-promise 1 Array.fromAsync([$plain, Promise.resolve($expression), $plain])
+promise@v8 1 Array.fromAsync([$plain, Promise.resolve($expression), $plain])
+promise@!v8 1 Array.fromAsync($iterable)
 promise 1 (async function () { $[async function]$statement*$] })()
 
 descriptor 3 { value: $expression, writable: $boolean, enumerable: $boolean, configurable: $boolean }
@@ -590,6 +608,8 @@ builtin 1 Math.abs($expression)
 builtin 1 Math.sign($expression)
 builtin 1 Error.isError($expression)
 builtin 1 Math.imul($expression, $expression)
+# known: no-sum-precise
+builtin@!v8 1 Math.sumPrecise($iterable)
 builtin 1 parseInt($expression, $number)
 builtin 1 parseFloat($expression)
 builtin 1 BigInt.asUintN(8, $bigint)

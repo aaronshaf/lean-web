@@ -6,7 +6,7 @@
 #         `gen`  = `cargo xtask gen --check`: the generated Lean, written twice, and what its generators
 #                  promise;
 #         `lean` = the build of every library and the axioms of every theorem;
-#         `programs` = the programs kept from comparisons with Node, in crates/differential/programs.
+#         `profiles` = `cargo xtask profiles`: what each profile and its engine print for tests/profiles.
 # test262: slices to run; they are in tests/expectations/test262/latest.txt.
 
 # Text: the checks that always run read it.
@@ -51,12 +51,14 @@ checks = ["lean"]
 paths = ["spec-data/**"]
 checks = ["rust"]
 
-# The comparison with Node, whose grammar is data.
+# The comparison with real engines, whose grammar is data, and what each profile prints.
 [[rule]]
-paths = ["crates/differential/**", "xtask/src/differential.rs"]
-checks = ["rust", "programs"]
+paths = [
+  "crates/differential/**", "tests/profiles/**", "xtask/src/differential.rs", "docs/engine-disagreements.md",
+]
+checks = ["rust", "profiles"]
 
-# What a run of test262 goes through, and of the programs that are kept: the semantics, its parser and its test host, what generates them and
+# What a run of test262 goes through, and what the profiles print: the semantics, its parser and its test host, what generates them and
 # from what, the runners, and what is expected. The slices are those of M1 (spec 006).
 [[rule]]
 paths = [
@@ -66,7 +68,7 @@ paths = [
   "xtask/src/gates.rs", "xtask/src/generate.rs", "xtask/src/lake.rs", "xtask/src/suites.rs",
   "xtask/landing.toml", "tests/expectations/test262/**",
 ]
-checks = ["programs"]
+checks = ["profiles"]
 test262 = [
   "built-ins/Promise/prototype/then",
   "language/expressions/addition",

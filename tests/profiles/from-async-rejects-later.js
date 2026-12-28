@@ -1,5 +1,5 @@
 // mode: strict
-// differs: V8
+// not yet: v8
 // When an iterator throws, the promise of V8's Array.fromAsync is rejected one job later than the standard says
 // (§23.1.2.2).
 const values = { [Symbol.iterator]: () => ({ next() { throw 'no'; } }) };
@@ -10,3 +10,8 @@ const count = () => {
 };
 Array.fromAsync(values).catch(() => log('rejected after', jobs));
 count();
+/* v8:
+"rejected after" 3
+spidermonkey, javascriptcore, test262:
+"rejected after" 2
+*/

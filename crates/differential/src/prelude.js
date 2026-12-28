@@ -47,14 +47,16 @@ var show = (value, depth = 2) =>
 var showObject = (object, depth) => {
   if (object === null) return 'null';
   if (depth === 0) return '…';
-  const kind = typeof object === 'function' ? 'function'
+  // How long a function is and what it makes objects of is seen elsewhere, and its name comes first
+  // (known: function-properties-as-asked-for).
+  const isFunction = typeof object === 'function';
+  const kind = isFunction ? `function ${show(Reflect.getOwnPropertyDescriptor(object, 'name')?.value, 0)}`
     : Array.isArray(object) ? 'array'
     : kinds.get(Reflect.getPrototypeOf(object)) ?? 'object';
   let text = `${kind}{`;
   for (const key of Reflect.ownKeys(object)) {
-    // How long a function is and what it makes objects of is seen elsewhere, and what an error says is the
-    // implementation's own.
-    if (kind === 'function' ? key === 'prototype' || key === 'length' : ofErrors.has(key) && Error.isError(object)) continue;
+    // What an error says is the implementation's own (known: cause-of-an-aggregate-error).
+    if (isFunction ? ofFunctions.includes(key) : ofErrors.has(key) && Error.isError(object)) continue;
     text += showProperty(key, Reflect.getOwnPropertyDescriptor(object, key), depth);
   }
   return `${text} }${Reflect.isExtensible(object) ? '' : '!'}`;
@@ -62,8 +64,9 @@ var showObject = (object, depth) => {
 var showProperty = (key, { get, set, value, writable, enumerable, configurable }, depth) =>
   ` ${String(key)}${enumerable ? '' : '-e'}${configurable ? '' : '-c'}`
   + (get || set ? `:${get ? ' get' : ''}${set ? ' set' : ''}` : `${writable ? '' : '-w'}: ${show(value, depth - 1)}`);
+var ofFunctions = ['length', 'name', 'prototype'];
 var ofErrors = new Set([
-  'message', 'stack', 'fileName', 'lineNumber', 'columnNumber', 'line', 'column', 'sourceURL',
+  'message', 'cause', 'stack', 'fileName', 'lineNumber', 'columnNumber', 'line', 'column', 'sourceURL',
 ]);
 
 function log(...values) {
@@ -103,9 +106,10 @@ function conv(name, asNumber, asString) {
 }
 
 // What can be asked for all of its properties: not a built-in object, for their order is the implementation's own,
-// and no error, for it has more of them than the standard says.
+// no error, for it has more of them than the standard says, and no function
+// (known: function-properties-as-asked-for).
 function listable(value) {
-  return builtIn.has(value) || Error.isError(value) ? {} : value;
+  return builtIn.has(value) || Error.isError(value) || typeof value === 'function' ? {} : value;
 }
 
 // The text of an error has its message, which is the implementation's own.
@@ -116,15 +120,22 @@ Error.prototype.toString = function toString() {
 // A Proxy that says every operation on it.
 var traces = new WeakSet();
 function trace(name, object) {
-  const target = builtIn.has(object) && typeof object === 'function' ? class extends object {} : listable(object);
+  const isFunction = typeof object === 'function';
+  const target = !isFunction ? listable(object) : builtIn.has(object) ? class extends object {} : object;
   const handler = {};
   for (const trap of Reflect.ownKeys(Reflect)) {
     if (typeof trap === 'symbol') continue;
     handler[trap] = (...operands) => {
-      tick();
       const [, key] = operands;
+      // Nobody but SpiderMonkey asks for it (known: to-source-for-a-message).
+      if (key === 'toSource') return () => '';
+      tick();
       log(name, trap, typeof key === 'string' || typeof key === 'symbol' ? key : '');
-      return Reflect[trap](...operands);
+      const result = Reflect[trap](...operands);
+      if (trap !== 'ownKeys' || !isFunction) return result;
+      return [
+        ...ofFunctions.filter((own) => result.includes(own)), ...result.filter((own) => !ofFunctions.includes(own)),
+      ];
     };
   }
   const proxy = new Proxy(target, handler);
@@ -134,7 +145,7 @@ function trace(name, object) {
 }
 
 // What `for-in` can go over: the standard leaves the order open in which it asks a Proxy, also for a prototype
-// (`programs/for-in-over-a-proxy.js`).
+// (known: for-in-over-a-proxy).
 function ordinary(value) {
   let object = Object(value);
   while (object !== null && !traces.has(object)) object = Reflect.getPrototypeOf(object);
@@ -169,7 +180,7 @@ function iter(name, ...values) {
   return iterator;
 }
 
-// The engines do not agree on the text of an array that contains itself (`programs/array-in-itself.js`), so here it is
+// The engines do not agree on the text of an array that contains itself (known: array-in-itself), so here it is
 // an error on all of them.
 var plainJoin = Array.prototype.join;
 var joining = new Set();

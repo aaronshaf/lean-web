@@ -239,7 +239,7 @@ pub const COMMANDS: &[Command] = &[
             Arg::Value {
                 name: "seconds",
                 value: "n",
-                help: "how long to go on with the next seeds: 30 without it, one seed for --numbers; with 0, only the programs that are kept in crates/differential",
+                help: "how long to go on with the next seeds: 30 without it, one seed for --numbers",
             },
             Arg::Value {
                 name: "case",
@@ -248,13 +248,33 @@ pub const COMMANDS: &[Command] = &[
             },
             Arg::Positional {
                 name: "engine",
-                help: "`node`, at the version set's version",
+                help: "`node`, `spidermonkey` or `javascriptcore`, at the version set's version",
                 min: 1,
                 max: 1,
                 one_of: differential::ENGINES,
             },
         ],
         run: differential::differential,
+    },
+    Command {
+        name: "profiles",
+        summary: "Hold each profile, and its engine, to what the programs of tests/profiles say it prints.",
+        serves: &[Req(2, 1), Req(12, 8)],
+        args: &[
+            VERSIONS,
+            Arg::Flag {
+                name: "update",
+                help: "write what they print: the engines, and for the profile of test262 the semantics",
+            },
+            Arg::Positional {
+                name: "file",
+                help: "programs to look at; all without one",
+                min: 0,
+                max: usize::MAX,
+                one_of: &[],
+            },
+        ],
+        run: differential::profiles,
     },
     Command {
         name: "spec-data",

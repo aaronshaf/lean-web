@@ -12,8 +12,10 @@ use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
 use crate::{lake, suites};
 
-/// The engines there are.
-pub const ENGINES: &[&str] = &["node"];
+/// The engines there are, and the profile that has to do as each does.
+const PROFILES: [(&str, &str); 3] =
+    [("node", "v8"), ("spidermonkey", "spidermonkey"), ("javascriptcore", "javascriptcore")];
+pub const ENGINES: &[&str] = &[PROFILES[0].0, PROFILES[1].0, PROFILES[2].0];
 
 /// The Lean program that calculates: a Lake executable, and where Lake puts it.
 const NUMBERS: (&str, &str) = ("slean-ts-numbers", ".lake/build/bin/slean-ts-numbers");
@@ -21,8 +23,8 @@ const NUMBERS: (&str, &str) = ("slean-ts-numbers", ".lake/build/bin/slean-ts-num
 /// The calculations of the last run whose results differ, one on each line, as `--case` takes them.
 const DIFFERENT: &str = "target/differential/numbers.txt";
 
-/// The programs that are kept.
-const KEPT: &str = "crates/differential/programs";
+/// The programs with what each profile prints.
+const PROGRAMS: &str = "tests/profiles";
 
 /// Where the programs of the last search are that did something else, as small as they got.
 const FOUND: &str = "target/differential/node";
@@ -40,8 +42,36 @@ pub fn differential(repo: &Repo, args: &Args) -> Result<Verdict> {
         let options = ["--seed", seed, "--seconds", seconds.unwrap_or("0")];
         return numbers(repo, set, options.into_iter().chain(cases).collect());
     }
+    let engine = args.positional.first().map_or(ENGINES[0], String::as_str);
     let options = ["--seed", seed, "--seconds", seconds.unwrap_or(SECONDS)];
-    Ok(Verdict::pass_if(programs(repo, set, options.into_iter().chain(cases).collect())?))
+    let profile = PROFILES.iter().find(|(name, _)| *name == engine).context("no such engine")?.1;
+    Ok(Verdict::pass_if(programs(repo, set, profile, options.into_iter().chain(cases).collect())?))
+}
+
+/// `cargo xtask profiles [--update] [<file>...]`: hold programs to what they say each profile prints (spec 002 FR1,
+/// spec 012 FR8).
+pub fn profiles(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
+    hold_profiles(repo, set, args.positional.clone(), args.flag("update"))
+}
+
+/// Hold these programs to what they say, or all there are, or make them say it.
+pub fn hold_profiles(repo: &Repo, set: &str, mut paths: Vec<String>, update: bool) -> Result<Verdict> {
+    if paths.is_empty() {
+        let directory = repo.path(PROGRAMS);
+        let entries =
+            std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?;
+        for entry in entries {
+            let path = entry?.path();
+            if path.extension().is_some_and(|extension| extension == "js") {
+                paths.push(path.to_str().context("a path is not UTF-8")?.to_string());
+            }
+        }
+        paths.sort();
+    }
+    let update = update.then_some("--update");
+    let cases = paths.iter().flat_map(|path| ["--case", path]);
+    Ok(Verdict::pass_if(programs(repo, set, "profiles", update.into_iter().chain(cases).collect())?))
 }
 
 /// A seed that was not there before, so that every run looks at something new. It is printed.
@@ -50,13 +80,14 @@ fn now() -> Result<String> {
     Ok(time.as_millis().to_string())
 }
 
-/// Compare programs, with these options of the program `differential`; whether all did as they should.
-fn programs(repo: &Repo, set: &str, options: Vec<&str>) -> Result<bool> {
+/// Run the program `differential` for `what`, an engine's profile or `profiles`, with these options; whether all did
+/// as they should.
+fn programs(repo: &Repo, set: &str, what: &str, options: Vec<&str>) -> Result<bool> {
     let runner = suites::lean_runner(repo)?;
     let versions = Versions::load(&repo.root)?;
     let picked = versions.set(set)?;
     let mut command = repo::cargo(repo);
-    command.args(["run", "--quiet", "--package", "differential", "--"]);
+    command.args(["run", "--quiet", "--package", "differential", "--", what]);
     command.arg("--lean").arg(runner.path).arg("--node").arg(node(repo, set)?);
     // They say what they do where Node differs. One that is not there is not asked.
     for engine in ["spidermonkey", "javascriptcore"] {
@@ -65,7 +96,7 @@ fn programs(repo: &Repo, set: &str, options: Vec<&str>) -> Result<bool> {
             Err(why) => println!("without {engine}: {why:#}"),
         }
     }
-    command.arg("--programs").arg(repo.path(KEPT)).arg("--directory").arg(repo.path(FOUND));
+    command.arg("--directory").arg(repo.path(FOUND));
     command.args(["--jobs", &suites::default_jobs().to_string()]).args(options);
     match command.status().context("running differential")?.code() {
         Some(0) => Ok(true),
@@ -74,14 +105,9 @@ fn programs(repo: &Repo, set: &str, options: Vec<&str>) -> Result<bool> {
     }
 }
 
-/// Run only the programs that are kept.
-pub fn kept(repo: &Repo, set: &str) -> Result<Verdict> {
-    Ok(Verdict::pass_if(programs(repo, set, vec!["--seconds", "0"])?))
-}
-
 /// Look for differences that nobody knows, for so many seconds: the programs that show one.
 pub fn search(repo: &Repo, set: &str, seconds: u64) -> Result<Vec<PathBuf>> {
-    if programs(repo, set, vec!["--seed", &now()?, "--seconds", &seconds.to_string()])? {
+    if programs(repo, set, PROFILES[0].1, vec!["--seed", &now()?, "--seconds", &seconds.to_string()])? {
         return Ok(Vec::new());
     }
     let directory = repo.path(FOUND);

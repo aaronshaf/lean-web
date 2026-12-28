@@ -90,13 +90,8 @@ fn checks(set: &str) -> Vec<Check> {
     // Half a minute of new cases each time, for the cycle goes on all the time.
     let numbers = ["differential", "node", "--numbers", "--seconds", "30", "--versions", set];
     checks.push(check(&format!("numbers-{set}"), "differential node: Numbers", Line::xtask(&numbers)));
-    // Only the programs that are kept: what new ones find is not this commit's.
-    let programs = ["differential", "node", "--seconds", "0", "--versions", set];
-    checks.push(check(
-        &format!("programs-{set}"),
-        "differential node: kept programs",
-        Line::xtask(&programs),
-    ));
+    let profiles = ["profiles", "--versions", set];
+    checks.push(check(&format!("profiles-{set}"), "profiles", Line::xtask(&profiles)));
     for suite in suites::SUITES {
         let line = ["conformance", suite, "--budget", Occasion::Cycle.name(), "--versions", set];
         checks.push(check(&format!("{suite}-{set}"), suite, Line::xtask(&line)));

@@ -148,6 +148,16 @@ impl Grammar {
     }
 }
 
+impl Line {
+    /// Whether it can be taken inside of these.
+    fn is_allowed(&self, flags: &BTreeSet<&str>) -> bool {
+        self.inside.is_none_or(|inside| match inside.strip_prefix('!') {
+            Some(word) => !flags.contains(word),
+            None => flags.contains(inside),
+        })
+    }
+}
+
 impl Piece {
     fn sort(&self) -> Option<&'static str> {
         match self {
@@ -216,6 +226,9 @@ fn kept(what: &str) -> &'static [&'static str] {
     }
 }
 
+/// The engines, by their profiles: which one a program is for holds everywhere in it.
+const ENGINES: [&str; 3] = ["v8", "spidermonkey", "javascriptcore"];
+
 pub struct Writer<'a> {
     grammar: &'a Grammar,
     random: Random,
@@ -231,12 +244,15 @@ pub struct Writer<'a> {
 const DEEPEST: usize = 14;
 
 impl Writer<'_> {
-    /// The program of a seed, and whether it runs in strict mode.
-    pub fn program(grammar: &Grammar, seed: u64) -> (Node, bool) {
+    /// The program of a seed for an engine, and whether it runs in strict mode.
+    pub fn program(grammar: &Grammar, engine: &'static str, seed: u64) -> (Node, bool) {
         let mut random = Random(seed);
         let is_strict = random.below(2) == 0;
         let left = usize::try_from(40 + random.below(200)).unwrap_or(40);
-        let flags = if is_strict { BTreeSet::new() } else { BTreeSet::from(["sloppy"]) };
+        let mut flags = BTreeSet::from([engine]);
+        if !is_strict {
+            flags.insert("sloppy");
+        }
         let scopes = vec![Scope { flags, ..Scope::default() }];
         let mut writer = Writer { grammar, random, scopes, soon: Vec::new(), left, tags: 0 };
         (writer.write("program", 0), is_strict)
@@ -264,8 +280,7 @@ impl Writer<'_> {
         let grammar = self.grammar;
         let flags = &self.scopes.last().expect("the outermost scope is never left").flags;
         let lines = &grammar.sorts[sort];
-        let mut allowed: Vec<&Line> =
-            lines.iter().filter(|line| line.inside.is_none_or(|inside| flags.contains(inside))).collect();
+        let mut allowed: Vec<&Line> = lines.iter().filter(|line| line.is_allowed(flags)).collect();
         if self.left == 0 || depth >= DEEPEST {
             let least = allowed.iter().map(|line| line.height).min().unwrap_or(0);
             let has_small = allowed.iter().any(|line| line.is_small);
@@ -398,7 +413,8 @@ impl Writer<'_> {
     fn enter(&mut self, what: &'static str) {
         let mut scope = Scope::default();
         let kept = kept(what);
-        scope.flags.extend(self.scope().flags.iter().copied().filter(|flag| kept.contains(flag)));
+        let holds = |flag: &&str| kept.contains(flag) || ENGINES.contains(flag);
+        scope.flags.extend(self.scope().flags.iter().copied().filter(holds));
         for word in what.split(' ') {
             match word {
                 "function" | "arrow" => drop(scope.flags.insert("return")),
@@ -422,7 +438,7 @@ mod tests {
     #[test]
     fn programs_depend_on_the_seed_only() {
         let grammar = Grammar::load().unwrap();
-        let program = |seed| Writer::program(&grammar, seed).0.to_string();
+        let program = |seed| Writer::program(&grammar, "v8", seed).0.to_string();
         assert_eq!(program(7), program(7));
         let all: BTreeSet<String> = (0..50).map(program).collect();
         assert!(all.len() > 40, "{} programs of 50 seeds", all.len());

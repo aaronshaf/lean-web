@@ -21,6 +21,8 @@ pub enum Found {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Difference {
+    /// The engine that does something else than the semantics with its profile.
+    pub engine: String,
     /// What differs: while a program is made smaller, this stays.
     pub what: &'static str,
     /// The first line of the output that differs, counted from one, if that is what differs.
@@ -33,22 +35,42 @@ pub struct Difference {
 
 impl Difference {
     /// Who is alone with what it does.
-    pub fn verdict(&self) -> &'static str {
+    pub fn verdict(&self) -> String {
         let all = |said: &String| self.others.iter().all(|(_, other)| other == said);
         match self.others.is_empty() {
-            true => "no other engine was asked",
-            false if all(&self.theirs) => "all engines agree against the semantics",
-            false if all(&self.ours) => "V8 is alone",
-            false => "the engines do not agree",
+            true => "no other engine was asked".to_string(),
+            false if all(&self.theirs) => "all engines agree against the semantics".to_string(),
+            false if all(&self.ours) => format!("{} is alone", self.engine),
+            false => "the engines do not agree".to_string(),
         }
     }
 }
 
-/// The runners of spec 004 FR18: the semantics', and one around each engine, by its name. The first engine is the
-/// one that new programs are compared with; the others are asked where that one differs.
-pub struct Sides {
+/// An engine, and the profile that has to do as it does (spec 002 FR1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Engine {
+    pub name: &'static str,
+    pub profile: &'static str,
+}
+
+/// The semantics' runner with a profile (FR7).
+pub fn with_profile(runner: &Program, profile: &str) -> Program {
+    let mut runner = runner.clone();
+    runner.args.extend(["--profile", profile, "--batch"].map(str::to_string));
+    runner
+}
+
+/// The runners of spec 004 FR18 for one engine: one around it, and the semantics' with its profile.
+struct Side {
+    engine: Engine,
+    theirs: Worker,
     ours: Worker,
-    engines: Vec<(String, Worker)>,
+}
+
+/// The engines. The first is the one that new programs are compared with; the others are asked where that one
+/// differs.
+pub struct Sides {
+    engines: Vec<Side>,
     steps: u64,
     prelude: String,
     /// Where the program is written for them.
@@ -57,15 +79,21 @@ pub struct Sides {
 
 impl Sides {
     pub fn new(
-        ours: Program,
-        engines: &[(String, Program)],
+        ours: &Program,
+        engines: &[(Engine, Program)],
         limits: Limits,
         prelude: String,
         file: PathBuf,
     ) -> Sides {
-        let worker = |program: &Program| Worker::new(program.clone(), limits);
-        let engines = engines.iter().map(|(name, program)| (name.clone(), worker(program))).collect();
-        Sides { ours: worker(&ours), engines, steps: limits.steps, prelude, file }
+        let engines = engines.iter().map(|(engine, program)| {
+            let worker = |program| Worker::new(program, limits);
+            Side {
+                engine: *engine,
+                theirs: worker(program.clone()),
+                ours: worker(with_profile(ours, engine.profile)),
+            }
+        });
+        Sides { engines: engines.collect(), steps: limits.steps, prelude, file }
     }
 
     fn request(&self, program: &str, is_strict: bool) -> Result<Request> {
@@ -82,37 +110,24 @@ impl Sides {
     pub fn compare(&mut self, program: &str, is_strict: bool) -> Result<Found> {
         let request = self.request(program, is_strict)?;
         // The engine is faster, and says first whether it is a program at all.
-        let theirs = match self.engines[0].1.ask(&request)? {
+        let side = &mut self.engines[0];
+        let theirs = match side.theirs.ask(&request)? {
             Outcome::Answer(answer) if answer.completion != Completion::OutOfSteps => answer,
             Outcome::Broken(why) => anyhow::bail!("the engine's runner ended: {why}"),
             _ => return Ok(Found::TooLong),
         };
-        Ok(judge(&self.ours.ask(&request)?, &theirs))
-    }
-
-    /// Compare the semantics with every engine, by the names of these.
-    pub fn compare_all(&mut self, program: &str, is_strict: bool) -> Result<Vec<(String, Found)>> {
-        let request = self.request(program, is_strict)?;
-        let ours = self.ours.ask(&request)?;
-        let found = self.engines.iter_mut().map(|(name, worker)| {
-            let found = match worker.ask(&request)? {
-                Outcome::Answer(theirs) => judge(&ours, &theirs),
-                other => anyhow::bail!("{name} gives no answer: {other:?}"),
-            };
-            Ok((name.clone(), found))
-        });
-        found.collect()
+        Ok(judge(side.engine.name, &side.ours.ask(&request)?, &theirs))
     }
 
     /// Ask the other engines what they do where a program differs.
     pub fn ask_others(&mut self, program: &str, is_strict: bool, difference: &mut Difference) -> Result<()> {
         let request = self.request(program, is_strict)?;
-        for (name, worker) in self.engines.iter_mut().skip(1) {
-            let said = match worker.ask(&request)? {
+        for side in self.engines.iter_mut().skip(1) {
+            let said = match side.theirs.ask(&request)? {
                 Outcome::Answer(answer) => at(&answer, difference.line),
                 other => format!("{other:?}"),
             };
-            difference.others.push((name.clone(), said));
+            difference.others.push((side.engine.name.to_string(), said));
         }
         Ok(())
     }
@@ -137,7 +152,7 @@ fn at(answer: &Answer, line: Option<usize>) -> String {
 }
 
 /// How an answer ended, as far as the two can agree on it: not with which message (FR7).
-fn ended(answer: &Answer) -> String {
+pub fn ended(answer: &Answer) -> String {
     match (answer.completion, &answer.error) {
         (Completion::Throw, Some(error)) if ERRORS.contains(&error.name.as_str()) => {
             format!("throws {}", error.name)
@@ -147,9 +162,16 @@ fn ended(answer: &Answer) -> String {
     }
 }
 
-pub fn judge(ours: &Outcome, theirs: &Answer) -> Found {
+pub fn judge(engine: &str, ours: &Outcome, theirs: &Answer) -> Found {
     let different_at = |what, line, ours: String, theirs: String| {
-        Found::Different(Difference { what, line, ours, theirs, others: Vec::new() })
+        Found::Different(Difference {
+            engine: engine.to_string(),
+            what,
+            line,
+            ours,
+            theirs,
+            others: Vec::new(),
+        })
     };
     let different = |what, ours: String, theirs: String| different_at(what, None, ours, theirs);
     let ours = match ours {
@@ -212,12 +234,21 @@ mod tests {
         Answer { completion, in_: None, error, printed, async_: None, steps: 1 }
     }
 
+    /// spec 004 FR7: an engine is compared with its own profile.
+    #[test]
+    fn differential_uses_profile() {
+        let runner = Program { path: "slean-ts-run".into(), args: vec!["--host".into(), "test262".into()] };
+        let ours = with_profile(&runner, "spidermonkey");
+        assert_eq!(ours.args, ["--host", "test262", "--profile", "spidermonkey", "--batch"]);
+    }
+
     /// spec 004 FR6: a difference says who is alone with it.
     #[test]
     fn engines_are_told_apart() {
         let verdict = |others: &[&str]| {
             let others = others.iter().map(|said| ("an engine".to_string(), said.to_string())).collect();
-            Difference { what: "", line: None, ours: "1".into(), theirs: "2".into(), others }.verdict()
+            let (ours, theirs) = ("1".to_string(), "2".to_string());
+            Difference { engine: "V8".into(), what: "", line: None, ours, theirs, others }.verdict()
         };
         assert_eq!(verdict(&["2", "2"]), "all engines agree against the semantics");
         assert_eq!(verdict(&["1", "1"]), "V8 is alone");
@@ -232,7 +263,7 @@ mod tests {
     fn answers_are_compared() {
         use Completion::*;
         let theirs = answer(Throw, Some(("TypeError", "x is not a function")), &["1", "2"]);
-        let what = |ours: Answer, theirs: &Answer| match judge(&Outcome::Answer(ours), theirs) {
+        let what = |ours: Answer, theirs: &Answer| match judge("V8", &Outcome::Answer(ours), theirs) {
             Found::Different(difference) => difference.what,
             Found::Same => "same",
             Found::Refused => "refused",
@@ -268,6 +299,6 @@ mod tests {
         // An error of the program's own has no name that both have to give.
         let own = answer(Throw, Some(("", "out of ticks")), &[]);
         assert_eq!(what(answer(Throw, Some(("A", "")), &[]), &own), "same");
-        assert_eq!(judge(&Outcome::OutOfTime, &own), Found::TooLong);
+        assert_eq!(judge("V8", &Outcome::OutOfTime, &own), Found::TooLong);
     }
 }

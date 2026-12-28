@@ -7,3 +7,7 @@ for (const compare of [(object) => true == object, (object) => object == false])
     log(error);
   }
 }
+/* all:
+"thrown"
+"thrown"
+*/

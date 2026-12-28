@@ -2,23 +2,61 @@
 
 What JavaScript engines do otherwise than ECMA-262 says, or each in its own way where it leaves the choice to them, found by comparing them with the semantics (spec 004 FR6).
 
-An engine's profile has to do what the engine does, and the `test262` profile what test262 asserts ([DIFFERENCES.md](../DIFFERENCES.md) has the rule). So this is a list of what the profiles do not do yet. Each line has a program in `crates/differential/programs/` that names the engines that differ from the semantics, and every landing checks that these do and the others do not. The programs that nobody wrote avoid it (`crates/differential/src/grammar.txt` says where), since they would find it again and again. When a profile does as its engine does, or the engine has changed, that check fails. Then the engine's name goes from the program, and with the last one the line here goes too, and the generator stops avoiding it.
+An engine's profile has to do what the engine does, and the `test262` profile what test262 asserts ([DIFFERENCES.md](../DIFFERENCES.md) has the rule). So this is a list of what the profiles do not do yet. Each line has a program in `tests/profiles/` that says what each profile prints, and for which profiles the semantics does something else yet (`// not yet:`). `cargo xtask profiles`, which every landing runs, holds the semantics and the engines to that. When a profile does as its engine does, or the engine has changed, the check fails. Then the profile's name goes from the program, and with the last one the line here goes too.
+
+The programs that nobody wrote avoid what they would find again and again: `crates/differential/src/grammar.txt` and `prelude.js` say where.
 
 The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of Firefox 162.0.2, JavaScriptCore 331672.
 
-| Program | What the standard says | V8 | SpiderMonkey | JavaScriptCore |
-|---|---|---|---|---|
-| `key-converted-twice` | `o[key]++` and `o[key] += 1` convert the key once and keep it (§6.2.5.5) | converts it twice | as the standard | as the standard |
-| `with-initializer-first` | in `with (o) { var x = y; }`, `x` is resolved before `y` (§14.3.2.1) | `y` first | as the standard | as the standard |
-| `class-keys-before-heritage` | `class extends 0 { [key]… }` throws before the key is computed (§15.7.14) | computes the key first | as the standard | as the standard |
-| `literal-order-after-spread` | `{ ...o, set a(v) {}, b: 1 }` defines `a`, then `b` (§13.2.5.6) | `b`, then `a` | as the standard | as the standard |
-| `literal-duplicate-after-spread` | `{ ...o, a: 1, b: 2, a: 3 }` defines `a`, then `b` (§13.2.5.6) | `b`, then `a` | as the standard | as the standard |
-| `from-async-closes-twice` | `Array.fromAsync` closes an iterator once when one of its values rejects (§27.1.5.4) | twice | as the standard | as the standard |
-| `from-async-rejects-later` | after how many jobs `Array.fromAsync` rejects when the iterator throws (§23.1.2.2) | one more | as the standard | as the standard |
-| `function-of-a-name-around-it` | a function in a block does not become a variable when a block between has a function of its name (§10.2.11) | becomes one | becomes one | as the standard |
-| `no-sum-precise` | `Math.sumPrecise` (§21.3.2.34) | not there yet | as the standard | as the standard |
-| `with-asks-once` | reading `x` in `with (o)` asks `o` a second time whether it has `x` (§9.1.1.2.6), and test262 asserts it | asks once | asks once | asks once |
-| `array-in-itself` | the text of an array that contains itself has no end (§23.1.3.18), so it is a RangeError | an empty string for the inner one | an empty string for the inner one | as the standard |
-| `for-in-over-a-proxy` | leaves the order open in which `for-in` asks a Proxy (§14.7.5.9); the semantics does as the standard's example | prototype, then properties | properties, then prototype | prototype, then properties |
+## More than one engine
 
-What runs before a generated program (`crates/differential/src/prelude.js`) makes the text of an array inside of itself the same error on all sides, since a program easily puts an array into itself.
+| Program | What the standard says | What they do |
+|---|---|---|
+| `with-asks-once` | reading `x` in `with (o)` asks `o` a second time whether it has `x` (§9.1.1.2.6), and test262 asserts it | all three ask once |
+| `array-in-itself` | the text of an array that contains itself has no end (§23.1.3.18), so it is a RangeError | V8 and SpiderMonkey take the inner one for an empty string |
+| `function-of-a-name-around-it` | a function in a block does not become a variable when a block between has a function of its name (§10.2.11) | in V8 and SpiderMonkey it does |
+| `for-in-over-a-proxy` | leaves the order open in which `for-in` asks a Proxy (§14.7.5.9); the semantics does as the standard's example | V8 and JavaScriptCore: the keys of the whole prototype chain first, then each property before its key. SpiderMonkey: all properties first, then the prototype |
+| `promise-try-without-a-wrap` | `Promise.try` makes a new promise for one that the function gives (§27.2.4.8) | SpiderMonkey and JavaScriptCore do as the text after ES2026: they take it as it is, which takes fewer jobs |
+| `limit-of-an-iterator` | `take` and `drop` of an iterator accept any limit (§27.1.3.3.11, §27.1.3.3.2) | SpiderMonkey and JavaScriptCore do as the text after ES2026: one that is no safe integer is a RangeError |
+| `text-of-a-bound-function` | leaves the text of a function that is not written in the program open (§20.2.3.5) | SpiderMonkey has no space after `function`, and JavaScriptCore has the name |
+
+## V8
+
+| Program | What the standard says | What V8 does |
+|---|---|---|
+| `key-converted-twice` | `o[key]++` and `o[key] += 1` convert the key once and keep it (§6.2.5.5) | converts it twice |
+| `with-initializer-first` | in `with (o) { var x = y; }`, `x` is resolved before `y` (§14.3.2.1) | `y` first |
+| `class-keys-before-heritage` | `class extends 0 { [key]… }` throws before the key is computed (§15.7.14) | computes the key first |
+| `literal-order-after-spread` | `{ ...o, set a(v) {}, b: 1 }` defines `a`, then `b` (§13.2.5.6) | `b`, then `a` |
+| `literal-duplicate-after-spread` | `{ ...o, a: 1, b: 2, a: 3 }` defines `a`, then `b` (§13.2.5.6) | `b`, then `a` |
+| `from-async-closes-twice` | `Array.fromAsync` closes an iterator once when one of its values rejects (§27.1.5.4) | twice |
+| `from-async-rejects-later` | after how many jobs `Array.fromAsync` rejects when the iterator throws (§23.1.2.2) | one more |
+| `no-sum-precise` | `Math.sumPrecise` (§21.3.2.34) | does not have it yet |
+
+## SpiderMonkey
+
+| Program | What the standard says | What SpiderMonkey does |
+|---|---|---|
+| `function-properties-as-asked-for` | a function has `length`, `name` and `prototype` in this order (§10.2.10, §10.2.9, §10.2.5) | `prototype` first, or whichever is asked for first |
+| `key-before-a-base-that-is-none` | `undefined[key]++` throws before it converts the key (§6.2.5.5) | converts it first |
+| `value-before-a-false-if` | the value of `1; if (0) break l;` is undefined (§14.6.2) | it is 1 |
+| `constant-that-is-not-assigned` | `a ??= 2` leaves a constant alone when there is nothing to do (§13.15.2) | throws in a function that has an `eval` |
+| `to-source-for-a-message` | nothing of a value is asked for the message of an error | asks for `toSource` |
+
+## JavaScriptCore
+
+| Program | What the standard says | What JavaScriptCore does |
+|---|---|---|
+| `bind-asks-for-the-prototype-last` | `bind` asks a function for its prototype first (§10.4.1.3) | last |
+| `cause-of-an-aggregate-error` | the error of `Promise.any` has no `cause` (§27.2.4.3.1) | it has one, undefined |
+| `finally-takes-other-jobs` | after how many jobs the promise of `finally` is settled (§27.2.5.3) | another number |
+| `key-converted-after-the-value` | `{ [key]: value }` converts the key before it evaluates the value (§13.2.5.6) | after |
+| `delete-of-a-parameter` | `delete a` leaves a parameter alone (§9.1.1.1.7) | deletes it, once `arguments` is kept somewhere |
+| `constant-before-the-value` | `a += value` evaluates the value before it finds that `a` is a constant (§13.15.2) | finds it first, in a block |
+| `uninitialized-before-the-value` | `a = value` evaluates the value before it finds that `a` has no value yet (§13.15.2) | finds it first, when a function uses `a` |
+| `for-of-an-uninitialized-variable` | `for (a of values)` throws when `a` has no value yet, and closes the iterator (§14.7.5.7) | goes on |
+| `delete-in-a-field` | `delete object?.[key]` deletes, also in the initializer of a field (§13.5.1.2) | reads the property there |
+| `getter-written-twice` | `{ get a() {}, b: 1, get a() {} }` defines `a`, then `b` (§13.2.5.6) | `b`, then `a` |
+| `arguments-inside-of-a-field` | a function in the initializer of a field can use `arguments` (§15.7.1) | refuses it in the parameters of the function |
+| `eval-in-a-parameter` | the code of an `eval` in a parameter can declare a function with the name of the function around it (§19.2.1.3) | refuses it when that function is in a block |
+| `text-of-a-proxy` | leaves the text of a function that is a Proxy open (§20.2.3.5) | gives it a name, `ProxyObject` |

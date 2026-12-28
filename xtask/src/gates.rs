@@ -124,8 +124,8 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         steps.step("lean: axioms", || axioms::check_repo(repo, true));
     }
     let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
-    if has(Check::Programs) {
-        steps.step("differential node: kept programs", || differential::kept(repo, set));
+    if has(Check::Profiles) {
+        steps.step("profiles", || differential::hold_profiles(repo, set, Vec::new(), false));
     }
     if !plan.test262.is_empty() {
         steps.step("test262", || test262(repo, set, &plan.test262));
@@ -181,8 +181,8 @@ enum Check {
     Gen,
     /// The build of every library, and the axioms of every theorem.
     Lean,
-    /// The programs that are kept from comparisons with Node (`crates/differential/programs`).
-    Programs,
+    /// `profiles`: what each profile prints for the programs of `tests/profiles/`, and its engine.
+    Profiles,
 }
 
 /// The checks that a landing can run besides the suites, by their names in the cycle, which has them all.
@@ -192,9 +192,9 @@ pub fn landing_checks() -> impl Iterator<Item = &'static str> {
         Check::Rust => &["format", "clippy", "rust-tests"][..],
         Check::Gen => &["gen"],
         Check::Lean => &["build", "axioms"],
-        Check::Programs => &["programs-latest"],
+        Check::Profiles => &["profiles-latest"],
     };
-    let asked = [Check::Rust, Check::Gen, Check::Lean, Check::Programs];
+    let asked = [Check::Rust, Check::Gen, Check::Lean, Check::Profiles];
     ["files", "spec-check", "deps"].into_iter().chain(asked.iter().flat_map(of).copied().collect::<Vec<_>>())
 }
 

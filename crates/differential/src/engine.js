@@ -7,6 +7,16 @@
 // Behind the step budget, which only the semantics counts.
 const TIMEOUT = 5000;
 
+// The text of the global object is up to the host, and in the shells it says what Node's says. A program that goes over
+// the properties of an error's constructor does not see what an engine adds to `Error`.
+const plain = (global) => {
+  Object.defineProperty(global, Symbol.toStringTag, { value: 'Object', configurable: true });
+  for (const name of ['stackTraceLimit', 'captureStackTrace']) {
+    Object.defineProperty(global.Error, name, { enumerable: false });
+  }
+  return global;
+};
+
 // What each of them has for it: a realm in which `print` is the given function, whether a text is a script, running
 // one, running the promise jobs, reading a file, and answering every line of the input.
 const node = () => {
@@ -14,14 +24,8 @@ const node = () => {
   // What a program leaves rejected is its own business.
   process.on('unhandledRejection', () => {});
   return {
-    // Its promise jobs run at the end of each script. What it adds to `Error` has to go, for a program that goes over
-    // the properties of an error's constructor sees it.
-    realm: () => {
-      const realm = vm.createContext(vm.constants.DONT_CONTEXTIFY, { microtaskMode: 'afterEvaluate' });
-      delete realm.Error.stackTraceLimit;
-      delete realm.Error.captureStackTrace;
-      return realm;
-    },
+    // Its promise jobs run at the end of each script.
+    realm: () => plain(vm.createContext(vm.constants.DONT_CONTEXTIFY, { microtaskMode: 'afterEvaluate' })),
     check: (source) => void new vm.Script(source),
     // Without `displayErrors: false` it reads `stack` of what is thrown, which a program can see.
     run: (realm, source) =>
@@ -50,7 +54,7 @@ const shell = (engine) => {
 
 const spidermonkey = ({ compileToStencil, drainJobQueue, newGlobal, os } = globalThis) =>
   shell({
-    realm: () => newGlobal(),
+    realm: () => plain(newGlobal()),
     check: (source) => void compileToStencil(source),
     run: (realm, source) => void realm.evaluate(source),
     finish: () => drainJobQueue(),
@@ -63,7 +67,7 @@ const javascriptcore = ({ $, checkScriptSyntax, drainMicrotasks, readFile } = gl
     realm: () => {
       const realm = $.createRealm();
       realms.set(realm.global, realm);
-      return realm.global;
+      return plain(realm.global);
     },
     // What it throws is a string.
     check: (source) => {
