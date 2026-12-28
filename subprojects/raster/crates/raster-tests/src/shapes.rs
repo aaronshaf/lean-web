@@ -32,6 +32,11 @@ impl Place {
         };
         let (left, right) = (-around(random) * 1.0, width + around(random));
         let (top, bottom) = (-around(random) * 1.0, height + around(random));
+        // Skia gives up on numbers that are close to the largest ones.
+        if random.one_in(200) {
+            let far = 10_f64.powf(random.between(3.0, 38.4));
+            return Self { left: -far, right: far, top: -far, bottom: far, grid: None };
+        }
         // Some are small.
         if random.one_in(4) {
             let (x, y) = (random.between(0.0, width), random.between(0.0, height));
@@ -57,7 +62,15 @@ pub fn shape(random: &mut Random) -> (&'static str, Scene) {
         1 => 40 + random.below(60),
         _ => 12 + random.below(40),
     };
-    let (width, height) = (side(random), side(random));
+    let (mut width, mut height) = (side(random), side(random));
+    // Skia does not antialias what is beyond 8191 pixels.
+    let wide = random.one_in(200);
+    if wide {
+        (width, height) = (8180 + random.below(200), 1 + random.below(8));
+        if random.one_in(3) {
+            (width, height) = (height, width);
+        }
+    }
     #[expect(clippy::cast_precision_loss, reason = "sides are small")]
     let place = Place::new(random, width as f64, height as f64);
     let (kind, path) = match random.below(10) {
@@ -66,7 +79,22 @@ pub fn shape(random: &mut Random) -> (&'static str, Scene) {
         3 => ("many short sides", many(random, &place)),
         _ => ("any steps", any(random, &place)),
     };
-    (kind, Scene { width, height, even_odd: random.one_in(3), path })
+    let is_near = path.iter().flat_map(|step| &step.numbers).all(|number| number.abs() < 16384.0);
+    let aliased = random.one_in(4) && is_near;
+    let mut scene = Scene { width, height, aliased, even_odd: random.one_in(3), path };
+    if scene.aliased {
+        for number in scene.path.iter_mut().flat_map(|step| &mut step.numbers) {
+            *number = (*number * 1024.0).round() / 1024.0;
+        }
+    }
+    let kind = if wide {
+        "beyond 8191 pixels"
+    } else if scene.aliased {
+        "without antialiasing"
+    } else {
+        kind
+    };
+    (kind, scene)
 }
 
 /// A rectangle, or something near one.

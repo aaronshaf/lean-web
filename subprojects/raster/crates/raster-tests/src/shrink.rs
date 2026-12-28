@@ -49,6 +49,9 @@ fn smaller(scene: &Scene) -> Vec<Scene> {
             scenes.push(Scene { width, height, ..scene.clone() });
         }
     }
+    if scene.aliased {
+        scenes.push(Scene { aliased: false, ..scene.clone() });
+    }
     if scene.even_odd {
         scenes.push(Scene { even_odd: false, ..scene.clone() });
     }

@@ -37,7 +37,6 @@ def answer (request : Json) : Except String (IO Json) := do
   let area : Skia.IRect := ⟨0, 0, width, height⟩
   return match (Skia.Path.ofSteps steps rule).draw width height !isAliased with
     | .ok blits => pure (.obj [("coverage", .ofHex (Skia.Device.argb32.coverage area blits))])
-
     | .error .tooManySteps => pure (Protocol.limit "steps")
 
 end Raster.Run

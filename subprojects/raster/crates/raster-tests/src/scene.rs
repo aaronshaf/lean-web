@@ -20,14 +20,17 @@ const STEPS: [(char, usize); 5] = [('M', 2), ('L', 2), ('Q', 4), ('C', 6), ('Z',
 pub struct Scene {
     pub width: usize,
     pub height: usize,
+    /// Every pixel is in or out. The numbers are multiples of 1/1024 then, below 16384.
+    pub aliased: bool,
     pub even_odd: bool,
     pub path: Vec<Step>,
 }
 
 impl Step {
     pub fn new(name: char, numbers: &[f64]) -> Self {
+        let most = f64::from(f32::MAX);
         #[expect(clippy::cast_possible_truncation, reason = "that is what a canvas does with its numbers")]
-        let numbers = numbers.iter().map(|x| *x as f32).collect();
+        let numbers = numbers.iter().map(|x| x.clamp(-most, most) as f32).collect();
         Self { name, numbers }
     }
 }
@@ -51,7 +54,8 @@ impl Scene {
             path.push(Step::new(name, &numbers));
         }
         let even_odd = value["rule"].as_str() == Some("evenodd");
-        Ok(Self { width: side("width")?, height: side("height")?, even_odd, path })
+        let aliased = value["aliased"].as_bool().unwrap_or(false);
+        Ok(Self { width: side("width")?, height: side("height")?, aliased, even_odd, path })
     }
 
     fn json(&self, number: impl Fn(f32) -> Value) -> Value {
@@ -64,7 +68,11 @@ impl Scene {
             })
             .collect();
         let rule = if self.even_odd { "evenodd" } else { "nonzero" };
-        json!({ "width": self.width, "height": self.height, "rule": rule, "path": steps })
+        let mut scene = json!({ "width": self.width, "height": self.height, "rule": rule, "path": steps });
+        if self.aliased {
+            scene["aliased"] = json!(true);
+        }
+        scene
     }
 
     /// What the Lean program is asked: numbers are the bits of binary32 numbers.
@@ -103,11 +111,11 @@ mod tests {
     fn seeds_give_the_same_shapes() {
         let shapes = |seed: u64| -> Vec<(&str, String)> {
             let mut random = Random::new(seed);
-            (0..200).map(|_| shape(&mut random)).map(|(kind, scene)| (kind, scene.request())).collect()
+            (0..2_000).map(|_| shape(&mut random)).map(|(kind, scene)| (kind, scene.request())).collect()
         };
         assert_eq!(shapes(1), shapes(1));
         assert_ne!(shapes(1), shapes(2));
         let kinds: std::collections::BTreeSet<&str> = shapes(3).into_iter().map(|(kind, _)| kind).collect();
-        assert_eq!(kinds.len(), 4, "{kinds:?}");
+        assert_eq!(kinds.len(), 6, "{kinds:?}");
     }
 }
