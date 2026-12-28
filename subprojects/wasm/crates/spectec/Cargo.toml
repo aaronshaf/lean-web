@@ -1,0 +1,13 @@
+[package]
+name = "spectec"
+description = "Reads SpecTec, the language of the WebAssembly Core Specification (spec 016 FR1)"
+version.workspace = true
+edition.workspace = true
+# A port of the official tool: LICENSE.md.
+license = "Apache-2.0"
+license-file = "LICENSE.md"
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
