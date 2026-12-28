@@ -15,12 +15,25 @@ use crate::tree::{self, Finding, Tree};
 /// Spec 003 FR2's graph: each library, and the libraries named for it. What those may import, it
 /// may import too ("and below").
 const GRAPH: &[(&str, &[&str])] = &[
+    // The standalone sub-projects, which know nothing of JavaScript (spec 060 FR2).
+    ("Unicode", &[]),
+    ("Compression", &[]),
+    ("Crypto", &[]),
+    ("Raster", &[]),
+    ("Wasm", &[]),
+    ("Fonts", &["Unicode", "Compression", "Raster"]),
+    ("Codecs", &["Raster"]),
+    ("Images", &["Compression", "Raster", "Codecs"]),
+    ("Shaders", &["Raster"]),
+    ("Net", &["Compression", "Crypto"]),
+    // JavaScript, its environments, and what is said about programs in them.
     ("Ecma", &[]),
-    ("EcmaEngine", &["Ecma"]),
+    ("EcmaEngine", &["Ecma", "Unicode"]),
     ("EcmaParse", &["EcmaEngine"]),
     ("Host", &["EcmaParse"]),
-    ("Web", &["Host"]),
-    ("Node", &["Host"]),
+    ("Intl", &["Host"]),
+    ("Web", &["Intl", "Fonts", "Images", "Shaders", "Net", "Wasm"]),
+    ("Node", &["Intl", "Fonts", "Images", "Shaders", "Net", "Wasm"]),
     ("Compiled", &["Web", "Node"]),
     ("Fast", &["EcmaEngine"]),
     ("Closure", &["Compiled", "EcmaParse"]),
@@ -103,8 +116,8 @@ fn check_imports(modules: &[Module]) -> Vec<Finding> {
     findings
 }
 
-/// Every library of the layout is declared, and built whole: a module that no library builds
-/// would never be checked.
+/// Every library of the layout that has begun is declared, and built whole: a module that no library builds would
+/// never be checked.
 fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
     let path = "lakefile.toml";
     let lakefile = parse_lakefile(tree)?;
@@ -123,6 +136,10 @@ fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
         .filter_map(toml::Value::as_str)
         .collect();
     for (library, _) in GRAPH {
+        let has_begun = tree.files.keys().any(|path| path.starts_with(&format!("lean/{library}/")));
+        if !has_begun && !globs.contains_key(library) {
+            continue;
+        }
         match globs.get(library) {
             None => findings.push(Finding::new(path, 0, format!("does not declare the library {library}"))),
             Some(globs) if *globs != [format!("{library}.+")] => {
@@ -192,33 +209,42 @@ mod tests {
     /// spec 003 FR2: the graph is the one the spec lists, library by library.
     #[test]
     fn the_graph_is_the_specs() {
+        let standalone = "Codecs Compression Crypto Fonts Images Net Raster Shaders Unicode Wasm";
+        let engine = "Ecma EcmaEngine EcmaParse Unicode";
+        let environment = format!("{standalone} {engine} Host Intl");
+        let closure = format!("{environment} Web Node Compiled");
+        let models = format!("{closure} Closure Fast");
         for (library, may) in [
+            ("Unicode", ""),
+            ("Compression", ""),
+            ("Crypto", ""),
+            ("Raster", ""),
+            ("Wasm", ""),
+            ("Fonts", "Unicode Compression Raster"),
+            ("Codecs", "Raster"),
+            ("Images", "Compression Raster Codecs"),
+            ("Shaders", "Raster"),
+            ("Net", "Compression Crypto"),
             ("Ecma", ""),
-            ("EcmaEngine", "Ecma"),
-            ("EcmaParse", "Ecma EcmaEngine"),
-            ("Host", "Ecma EcmaEngine EcmaParse"),
-            ("Web", "Ecma EcmaEngine EcmaParse Host"),
-            ("Node", "Ecma EcmaEngine EcmaParse Host"),
-            ("Compiled", "Ecma EcmaEngine EcmaParse Host Node Web"),
-            ("Fast", "Ecma EcmaEngine"),
-            ("Closure", "Compiled Ecma EcmaEngine EcmaParse Host Node Web"),
-            ("Models", "Closure Compiled Ecma EcmaEngine EcmaParse Fast Host Node Web"),
-            ("Check", "Closure Compiled Ecma EcmaEngine EcmaParse Fast Host Models Node Web"),
-            ("Logic", "Check Closure Compiled Ecma EcmaEngine EcmaParse Fast Host Models Node Web"),
-            ("Effects", "Check Closure Compiled Ecma EcmaEngine EcmaParse Fast Host Logic Models Node Web"),
-            (
-                "React",
-                "Check Closure Compiled Ecma EcmaEngine EcmaParse Effects Fast Host Logic Models Node Web",
-            ),
-            (
-                "Run",
-                "Check Closure Compiled Ecma EcmaEngine EcmaParse Effects Fast Host Logic Models Node React Web",
-            ),
+            ("EcmaEngine", "Ecma Unicode"),
+            ("EcmaParse", "Ecma EcmaEngine Unicode"),
+            ("Host", engine),
+            ("Intl", &format!("{engine} Host")),
+            ("Web", &environment),
+            ("Node", &environment),
+            ("Compiled", &format!("{environment} Web Node")),
+            ("Fast", "Ecma EcmaEngine Unicode"),
+            ("Closure", &closure),
+            ("Models", &models),
+            ("Check", &format!("{models} Models")),
+            ("Logic", &format!("{models} Models Check")),
+            ("Effects", &format!("{models} Models Check Logic")),
+            ("React", &format!("{models} Models Check Logic Effects")),
+            ("Run", &format!("{models} Models Check Logic Effects React")),
         ] {
-            let allowed: Vec<&str> = allowed(library).into_iter().collect();
-            assert_eq!(allowed.join(" "), may, "for {library}");
+            assert_eq!(allowed(library), may.split_whitespace().collect(), "for {library}");
         }
-        assert_eq!(GRAPH.len(), 15);
+        assert_eq!(GRAPH.len(), 26);
     }
 
     /// spec 003 FR2: no library imports one above it: the machine names neither a concrete model
@@ -231,6 +257,9 @@ mod tests {
             ("lean/Compiled/Call.lean", "Fast.Shape"),
             ("lean/Check/Search.lean", "Logic.Shapes"),
             ("lean/Web/Dom.lean", "Node.Fs"),
+            ("lean/Raster/Path.lean", "Ecma.Model"),
+            ("lean/Net/Http.lean", "Web.Fetch"),
+            ("lean/Images/Png.lean", "Fonts.Glyph"),
             ("lean/Logic/Rules.lean", "Mathlib.Logic.Basic"),
         ] {
             let found = findings(path, &format!("import Init.Data.List\nimport {import}\n"));
@@ -241,6 +270,8 @@ mod tests {
             ("lean/Ecma/Machine/Step.lean", "Ecma.Model"),
             ("lean/Ecma/Machine/Step.lean", "Std.Data.HashMap"),
             ("lean/Web/Dom.lean", "Ecma.Model"),
+            ("lean/Web/Graphics/Canvas.lean", "Raster.Path"),
+            ("lean/Images/Png.lean", "Compression.Deflate"),
             ("lean/Run/Test262.lean", "Host.Test.Host"),
         ] {
             assert_eq!(findings(path, &format!("import {import}\n")), Vec::<String>::new());
@@ -253,11 +284,15 @@ mod tests {
         assert_eq!(findings("lean/Ecma.lean", "").len(), 1);
         assert_eq!(findings("lean/Extra/A.lean", "").len(), 1);
         let lakefile = "defaultTargets = [\"Ecma\"]\n[[lean_lib]]\nname = \"Ecma\"\nglobs = [\"Ecma\"]\n";
-        let found = check_lakefile(&Tree::of(&[("lakefile.toml", lakefile)])).unwrap();
+        let tree =
+            Tree::of(&[("lakefile.toml", lakefile), ("lean/Ecma/A.lean", ""), ("lean/Host/README.md", "")]);
+        let found = check_lakefile(&tree).unwrap();
         let has = |message: &str| found.iter().any(|f| f.message.starts_with(message));
         assert!(has("Ecma is built whole") && has("does not declare the library Host"), "{found:?}");
         assert!(has("`defaultTargets` leaves out Host"), "{found:?}");
         assert_eq!(found.iter().filter(|f| f.message.ends_with(" Ecma")).count(), 0, "{found:?}");
+        // A sub-project is declared once it has begun.
+        assert!(!has("does not declare the library Raster"), "{found:?}");
     }
 
     /// spec 003 FR4: no package, nothing from outside Lean's library, `Lean` only for tactics and
