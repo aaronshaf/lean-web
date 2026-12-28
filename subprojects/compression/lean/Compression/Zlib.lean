@@ -23,8 +23,9 @@ inductive Error where
   /-- "A compliant decompressor must give an error indication if FDICT is set and DICTID is not the identifier of a known preset
   dictionary" (§2.3). -/
   | dictionary
+  /-- An error of the compressed data, "the "deflate" compression method" (§2.2). -/
   | deflate (e : Deflate.Error)
-  /-- ADLER32 is not the checksum of the output. -/
+  /-- ADLER32 is not the "checksum value of the uncompressed data (excluding any dictionary data)" (§2.2). -/
   | dataCheck
 deriving Repr, DecidableEq
 

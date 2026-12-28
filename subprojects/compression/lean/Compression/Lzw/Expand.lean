@@ -19,11 +19,14 @@ inductive Error where
   will be the same as the number of color bits", of which there are eight at most. "Because of some algorithmic constraints
   however, black & white images which have one color bit must be indicated as having a code size of 2." -/
   | codeSize
-  /-- The first code of a new table is no value. -/
+  /-- The first code of a new table is no value: the Clear code "resets all compression/decompression parameters and tables to a
+  start-up state", and in that a table has no entry. -/
   | firstCode
-  /-- The table does not have the code, nor will it have it next. -/
+  /-- The table does not have the code, nor will it have it next: codes are "raw values or a code designating a series of
+  values", and "The expander takes input from the compressed data stream and builds the code or translation table from it". -/
   | unknownCode
-  /-- The codes that a code stands for lead to one another and never to a value. That takes a decoder that goes on. -/
+  /-- What a code stands for is no "series of values": the codes that it leads to lead to one another, or there is no room for
+  all of them (`next`). Both take a decoder that goes on. -/
   | endlessSeries
 deriving Repr, DecidableEq
 

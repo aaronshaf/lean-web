@@ -31,14 +31,17 @@ inductive Error where
   | codeSpace
   /-- "If a run length would result in more lengths in total than the size of the context map" (§7.3). -/
   | contextMapRepeat
-  /-- A block ends, and the category has no other block type and so no code for one (§6). -/
+  /-- A block ends, and the category has one block type and so no code for another (§6): "set block count, BLEN_i to 16777216"
+  (§10) is as many symbols as a meta-block can have bytes. -/
   | blockSwitch
   /-- "if the number of literals to insert, the copy length, or the resulting dictionary word length would cause MLEN to be
   exceeded" (§9.3). -/
   | tooLong
   /-- "If a special distance symbol resolves to a zero or negative value" (§4). -/
   | distance
-  /-- A copy from the LZ77 dictionary that goes on after its end, where the rules do not let it (RFC 9841 §3.2). -/
+  /-- A copy from the LZ77 dictionary that goes on after its end, where the rules do not let it. The text does: "the reference
+  continues to copy (length - LZ77_DICTIONARY_LENGTH + dictionary_address) bytes from the regular LZ77 window starting at the
+  beginning" (RFC 9841 §3.2). -/
   | dictionaryEnd
   /-- "The copy length for a static dictionary reference must be between 4 and 24" (§8). -/
   | wordLength

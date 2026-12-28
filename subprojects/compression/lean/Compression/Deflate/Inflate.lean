@@ -14,17 +14,23 @@ inductive Error where
   | reservedBlockType
   /-- NLEN is not "the one's complement of LEN" (§3.2.4). -/
   | storedLengths
-  /-- HLIT or HDIST is more than there are codes (§3.2.7). -/
+  /-- More codes than HLIT and HDIST may say: "# of Literal/Length codes - 257 (257 - 286)" and "# of Distance codes - 1 (1 -
+  32)" (§3.2.7), of which there are 30 with a meaning. -/
   | tooManySymbols
-  /-- The lengths of the code length code are those of no code. -/
+  /-- The lengths of the code length code are those of no code. In a Huffman code "[a]ll codes of a given bit length have
+  lexicographically consecutive values", and "[s]horter codes lexicographically precede longer codes" (§3.2.2): that has no room
+  for these, or leaves some without a symbol. -/
   | codeLengthCode
-  /-- A repeat of the length before the first one, or of more lengths than there are. -/
+  /-- "Copy the previous code length 3 - 6 times" when there is none before, or a repeat of more lengths than the "HLIT + HDIST
+  + 258 values" that there are (§3.2.7). -/
   | lengthRepeat
-  /-- The block has no code for the end of the block, 256. -/
+  /-- No code for "[t]he literal/length symbol 256 (end of data)" (§3.2.7), without which the block has no end. -/
   | noEndOfBlock
-  /-- The lengths of the literal/length code are those of no code. -/
+  /-- The lengths of the literal/length code are those of no code by "the bit lengths of the codes for each symbol of the
+  alphabet in order", which are "sufficient to determine the actual codes" (§3.2.2), as in `codeLengthCode`. -/
   | literalLengths
-  /-- The lengths of the distance code are those of no code. -/
+  /-- The lengths of the distance code are those of no code, as in `codeLengthCode` (§3.2.2), and not of the one that §3.2.7
+  allows: "in this case there is a single code length of one, with one unused code". -/
   | distanceLengths
   /-- The bits are no literal/length code, or are 286 or 287, which "will never actually occur" (§3.2.6). -/
   | literalCode

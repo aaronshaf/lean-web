@@ -19,10 +19,12 @@ inductive Error where
   | method
   /-- "A compliant decompressor must give an error indication if any reserved bit is non-zero" (§2.3.1.2). -/
   | reservedFlags
-  /-- CRC16 is not that of the header. -/
+  /-- CRC16 is not "the two least significant bytes of the CRC32 for all bytes of the gzip header up to and not including the
+  CRC16" (§2.3.1). -/
   | headerCheck
+  /-- An error of the compressed data, "the "deflate" compression method" (§2.3.1). -/
   | deflate (e : Deflate.Error)
-  /-- CRC32 is not that of the output. -/
+  /-- CRC32 is not the "Cyclic Redundancy Check value of the uncompressed data" (§2.3.1). -/
   | dataCheck
   /-- ISIZE is not "the size of the original (uncompressed) input data modulo 2^32". -/
   | lengthCheck
