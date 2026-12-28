@@ -32,7 +32,7 @@ The Unicode Standard as data and algorithms: the Character Database, normalizati
 | FR3 | `TODO suite unicode/bidi` (both files) | conformance |
 | FR4 | `TODO suite unicode/breaks` (the four files of line, grapheme, word and sentence breaks) | conformance |
 | FR5 | `TODO suite unicode/collation` | conformance |
-| FR6 | `review: no table of the UCD outside lean/Unicode/` | review |
+| FR6 | `review: no table of the UCD outside subprojects/unicode/` | review |
 
 ## Decision log
 

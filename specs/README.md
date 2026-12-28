@@ -59,7 +59,7 @@ specs/
 - [051 program logic and proof automation](051-program-logic/spec.md): proving things about programs.
 - [052 effect analysis](052-effect-analysis/spec.md): which effects code can reach, proved sound.
 - [053 React](053-react/spec.md): React on the semantics, its model, the facts proofs rely on.
-- [060 sub-projects](060-sub-projects/spec.md): how the whole stack is split into libraries that stand alone.
+- [060 sub-projects](060-sub-projects/spec.md): how the whole stack is split into sub-projects, a folder each under `subprojects/`, that stand alone. Their specs move into their folders; this list stays the index of every spec.
 - [061 Unicode and text algorithms](061-unicode/spec.md): the Character Database, normalization, bidi, breaks, collation.
 - [062 compression formats](062-compression/spec.md): DEFLATE, zlib, gzip, Brotli, Zstandard, LZW.
 - [063 cryptography](063-cryptography/spec.md): hashes, ciphers, signatures, certificates.

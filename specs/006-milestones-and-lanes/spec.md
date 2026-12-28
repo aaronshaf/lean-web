@@ -76,17 +76,17 @@ Each lane owns directories and specs; others touch them only for small interface
 - **gpu**: `lean/Web/Gpu/`, WebGL and WebGPU (spec 026). Active from M19.
 - **media**: `lean/Web/Media/`, media elements, the media APIs, Web Audio and WebRTC's media (spec 027). Active from M20.
 - **security**: `lean/Web/Security/`, the security and privacy policies (spec 029). Active from M21.
-- **wasm**: `lean/Wasm/`, WebAssembly (spec 016). Active from M14.
+- **wasm**: `subprojects/wasm/`, WebAssembly (spec 016). Active from M14.
 - **intl**: `lean/Intl/`, ECMA-402 and its locale data (spec 017). Active from M15.
-- **unicode**: `lean/Unicode/`, the Character Database and Unicode's algorithms (spec 061). Active from M16.
-- **compression**: `lean/Compression/`, the compression formats (spec 062). Active from M16.
-- **crypto**: `lean/Crypto/`, cryptography and certificates (spec 063). Active from M16.
-- **fonts**: `lean/Fonts/`, font files, hinting, shaping and glyph rasterization (spec 064). Active from M17.
-- **raster**: `lean/Raster/`, 2D rasterization, compositing, filters and color (spec 065). Active from M18.
-- **images**: `lean/Images/`, the image formats (spec 066). Active from M18.
-- **shaders**: `lean/Shaders/`, GLSL ES, WGSL and the GPU pipelines (spec 067). Active from M19.
-- **codecs**: `lean/Codecs/`, containers and the video and audio codecs (spec 068). Active from M20.
-- **net**: `lean/Net/`, the network protocols (spec 069). Active from M21.
+- **unicode**: `subprojects/unicode/`, the Character Database and Unicode's algorithms (spec 061). Active from M16.
+- **compression**: `subprojects/compression/`, the compression formats (spec 062). Active from M16.
+- **crypto**: `subprojects/crypto/`, cryptography and certificates (spec 063). Active from M16.
+- **fonts**: `subprojects/fonts/`, font files, hinting, shaping and glyph rasterization (spec 064). Active from M17.
+- **raster**: `subprojects/raster/`, 2D rasterization, compositing, filters and color (spec 065). Active from M18.
+- **images**: `subprojects/images/`, the image formats (spec 066). Active from M18.
+- **shaders**: `subprojects/shaders/`, GLSL ES, WGSL and the GPU pipelines (spec 067). Active from M19.
+- **codecs**: `subprojects/codecs/`, containers and the video and audio codecs (spec 068). Active from M20.
+- **net**: `subprojects/net/`, the network protocols (spec 069). Active from M21.
 - **node-modules**: module resolution and loading, CommonJS and ES modules (spec 021 FR2–FR4). Active from M4.
 - **node-runtime**: the Node event loop, process, timers, events, Buffer, fs, net, http, crypto (spec 021 FR5–FR10). Active from M4.
 - **front-end**: `crates/front/` (spec 040). Active from M5 (a stub that passes JavaScript through from M1).
@@ -110,12 +110,24 @@ The coordinator lands everything (FR10). Five agents build M1, each covering sev
 
 The interfaces between them are spec 011's model, machine and host seam (`HostOps`, FR12–FR14) and spec 014's host shapes: agents 3 and 5 land those signatures first, and agent 2 lands the notation's Lean types first. Agents may message each other directly to exchange signatures and branch names; decisions and spec changes go through the coordinator.
 
+
+## Sub-project assignment
+
+From Dec 28 2026, five more agents work on the sub-projects of spec 060, alongside the five of M1, each in its own folders and through the same landing queue (FR10):
+
+6. **compression-unicode** (lanes compression, unicode): `subprojects/compression/` first, which fonts and images need, then `subprojects/unicode/` (specs 062, 061).
+7. **fonts** (lane fonts): `subprojects/fonts/` (spec 064).
+8. **raster-images** (lanes raster, images): `subprojects/raster/` first, then `subprojects/images/` (specs 065, 066).
+9. **crypto** (lane crypto): `subprojects/crypto/` (spec 063).
+10. **wasm** (lane wasm): `subprojects/wasm/`, and the JavaScript and Web APIs' bindings in `lean/Web/` and `lean/Node/` when the core runs (spec 016).
+
+Their milestones (M14, M16–M18) start now, as FR1 allows when this spec records why: these sub-projects import nothing of the JavaScript semantics, so they wait for none of M1–M13.
 ## Requirements
 
 - **FR1 — Milestones in order.** *(review)* A lane MUST NOT start work that belongs to a later milestone than the next one, unless the coordinator records why in this spec. Exit criteria MUST be checked on `main` by the command or theorem they name before a milestone is called done.
 - **FR2 — Ownership.** *(review)* Every directory MUST belong to exactly one lane, as listed above. A change to another lane's directory MUST be a small interface fix and say so in its commit message.
 - **FR3 — A lane starts with a plan.** Before its first code, a lane MUST write `specs/<NNN-slug>/plan.md` for each spec it owns: the tasks in order, each naming the requirements it serves and the test that will show it; the interfaces it needs from other lanes; what it will not do yet.
-- **FR4 — Agent count.** *(review)* At most 5 agents MUST work on this project at once, helpers counted and the coordinator not (DEC-3); a lane goes dormant before another starts when the cap is reached. The cap is this project's alone.
+- **FR4 — Agent count.** *(review)* At most 10 agents MUST work on this project at once, helpers counted and the coordinator not (DEC-3); a lane goes dormant before another starts when the cap is reached. The cap is this project's alone.
 - **FR5 — Interfaces are specs.** *(review)* The types and theorem statements one lane gives another (the model's laws, the host interface, the choice and effect types, the layers' theorems, the input format, the observation type) MUST be written in the owning spec before either side codes against them. Changing one is a spec change: vjeux decides.
 - **FR6 — Definition of done for a task.** *(review)* A task MUST NOT be called done before its tests cite the requirements it serves, the landing check is green, another agent has read it (spec 002 FR11), and the spec's Verification cells it covers name real tests instead of `TODO`.
 - **FR7 — A spec becomes Active.** When every requirement of a spec has a resolving Verification entry, its lane MUST ask vjeux to mark it Active. `cargo xtask spec-check` MUST then hold it there.
@@ -148,6 +160,6 @@ M1 builds every layer the north-star example needs in miniature before any layer
 
 Proofs (M7) are first developed against L0 and L1 rather than waiting for L3 and L4, because the simulation theorems make them carry over. Speed work starts at M6 with L1 and L2, the largest expected gains. Accepted by vjeux, Dec 28 2026.
 
-### DEC-3 — Five agents, independent of slean
+### DEC-3 — Ten agents, independent of slean
 
-vjeux, Dec 28 2026: "Can you have a maximum of 5 subagents for this work. This is independent from the slean project. Please go for it." The project has its own coordinator and its own cap (FR4), and M1 starts with the assignment above.
+vjeux, Dec 28 2026: "Can you have a maximum of 5 subagents for this work. This is independent from the slean project. Please go for it." The project has its own coordinator and its own cap (FR4), and M1 starts with the assignment above. The same day, at 12:17 Paris, once the sub-projects of spec 060 gave work that conflicts little with the first five lanes: "Do it to 10". The five new agents take sub-projects (the sub-project assignment above).

@@ -6,35 +6,33 @@
 
 ## Intent
 
-The whole stack a browser runs, formalized in Lean so that browsers can be checked against it (spec 001 DEC-8), is too large to build as one undivided project. It is split into sub-projects. The parts that do not depend on JavaScript (Unicode, compression, cryptography, fonts, 2D rendering, images, shading languages and GPU pipelines, media codecs, network protocols, WebAssembly's core language) are standalone Lean libraries; the browser environment binds them to the JavaScript semantics. Each sub-project has its own specs, suites, expectations, lanes and landing checks, so it can be built, checked and used alone, by this project or by anyone, and moved to a repository of its own if vjeux decides so (DEC-2).
+The whole stack a browser runs, formalized in Lean so that browsers can be checked against it (spec 001 DEC-8), is too large to build as one undivided project. It is split into sub-projects, each in a folder of its own in this one repository (DEC-1). The parts that do not depend on JavaScript (Unicode, compression, cryptography, fonts, 2D rendering, images, shading languages and GPU pipelines, media codecs, network protocols, WebAssembly's core language) are the sub-projects, in `subprojects/<name>/`; the main project at the root (the JavaScript semantics, the Node and browser environments, and checking and proving) binds them. Each sub-project has its own specs, suites, expectations, lanes and landing checks in its folder, so it can be built, checked and used alone, by this project or by anyone.
 
 ## Terms
 
-- **Sub-project**: a set of Lean libraries in `lean/`, the specs that define them, their suites and expectations, and the lanes that own them.
-- **Standalone**: a sub-project that imports no library of the JavaScript semantics (`Ecma`, `EcmaEngine`, `EcmaParse`, `Host`) and none of the environments (`Web`, `Node`).
+- **Sub-project**: a folder `subprojects/<name>/` that holds one part of the stack: its specs, its Lean libraries, its data, its suites and expectations; and the lanes that own it.
+- **Main project**: the root of the repository: the JavaScript semantics, Intl, the Node and browser environments, the layers, and checking and proving.
+- **Standalone**: importing no library of the JavaScript semantics (`Ecma`, `EcmaEngine`, `EcmaParse`, `Host`), of Intl, or of the environments (`Web`, `Node`). Every sub-project is standalone.
 - **Binding**: the part of an environment that exposes a standalone sub-project to JavaScript, for example `lean/Web/Graphics/` over `Raster` and `Images`.
 
 ## Requirements
 
-- **FR1 — The sub-projects.** The repository MUST hold these sub-projects, each with its libraries, its specs and its lanes in spec 006:
-  - JavaScript: `Ecma`, `EcmaEngine`, `EcmaParse`, `Host` (specs 010–015).
-  - WebAssembly: `Wasm` (spec 016); standalone for the core language, bound by `Web` and `Node`.
-  - Intl: `Intl` (spec 017).
-  - Unicode: `Unicode` (spec 061); standalone.
-  - Compression: `Compression` (spec 062); standalone.
-  - Cryptography: `Crypto` (spec 063); standalone.
-  - Fonts: `Fonts` (spec 064); standalone.
-  - 2D rendering: `Raster` (spec 065); standalone.
-  - Images: `Images` (spec 066); standalone.
-  - Shading languages and GPU pipelines: `Shaders` (spec 067); standalone.
-  - Media codecs: `Codecs` (spec 068); standalone.
-  - Network protocols: `Net` (spec 069); standalone.
-  - The browser environment: `Web` (specs 020, 022–024, 026, 027, 029).
-  - Node: `Node` (spec 021).
-  - Checking and proving: `Check`, `Logic`, `Effects`, `Models`, `React` and the layers (specs 030–033, 040, 041, 050–053).
+- **FR1 — The sub-projects, a folder each.** The repository MUST hold these sub-projects, each in its folder with its libraries, its specs and its lanes in spec 006:
+  - `subprojects/unicode/`: `Unicode` (spec 061).
+  - `subprojects/compression/`: `Compression` (spec 062).
+  - `subprojects/crypto/`: `Crypto` (spec 063).
+  - `subprojects/fonts/`: `Fonts` (spec 064).
+  - `subprojects/raster/`: `Raster` (spec 065).
+  - `subprojects/images/`: `Images` (spec 066).
+  - `subprojects/shaders/`: `Shaders` (spec 067).
+  - `subprojects/codecs/`: `Codecs` (spec 068).
+  - `subprojects/net/`: `Net` (spec 069).
+  - `subprojects/wasm/`: `Wasm`, WebAssembly's core language (spec 016); its JavaScript and Web APIs are bindings of the main project.
+
+  Each folder MUST hold: `README.md` (what the sub-project is, and how to build and check it alone); `specs/` (its specs, numbered in the one series that `specs/README.md` indexes); `lean/<Lib>/` (its libraries, declared in the root `lakefile.toml` with that source directory); `spec-data/` (its transcriptions and data, each version with its `LICENSE.md`, spec 003 FR14); `tests/` (its own cases and its expectations); and `crates/` when it has Rust tools (members of the root workspace). Nothing of a sub-project MAY be outside its folder. The main project stays at the root: `lean/`, `specs/`, `spec-data/`, `tests/` and `crates/` there are its own and the shared tools'.
 - **FR2 — Standalone means no JavaScript.** A standalone sub-project MUST import only Lean's own library (spec 003 FR4), the standalone sub-projects listed for it in spec 003 FR2, and the notation's Lean types (spec 010 FR1), which move from `Ecma` to a library of their own, `Notation`, when the first standalone sub-project transcribes a standard. `cargo xtask deps` MUST refuse any other import.
-- **FR3 — Each sub-project checks alone.** Each sub-project MUST have its own entries in the landing map (spec 004 FR10), its own suites and expectations files (`tests/expectations/<suite>/`), and `cargo xtask full-check --cycle --sub-project <name>` MUST run its whole cycle alone. A landing MUST run the checks of the sub-projects its files touch and of those that import them, and no others.
-- **FR4 — Movable.** *(review)* A standalone sub-project MUST be kept movable: its libraries, specs, suites and expectations MUST NOT depend on a file outside it other than the shared tools (`xtask`, `crates/notation`, `crates/versions`), so that it can become a repository of its own when vjeux decides. How this repository would then use it is decided then: today spec 003 FR4 allows no Lake package.
+- **FR3 — Each sub-project checks alone.** The shared tools (`cargo xtask spec-check`, `deps`, `gen`, `axioms`, `replay`, `spec-data --check`, the gates) MUST find every sub-project's specs, modules, data and expectations in its folder. Each sub-project MUST have its own entries in the landing map (spec 004 FR10), its own suites and expectations files (`subprojects/<name>/tests/expectations/<suite>/`), and `cargo xtask full-check --cycle --sub-project <name>` MUST run its whole cycle alone. A landing MUST run the checks of the sub-projects its files touch and of those that import them, and no others.
+- **FR4 — Self-contained.** *(review)* A sub-project's folder MUST NOT depend on a file outside it other than the shared tools (`xtask`, `crates/notation`, `crates/versions`, and the notation's Lean types once they are the library `Notation`, FR2), and the main project MUST reach it only through its libraries' modules.
 - **FR5 — One cap, one queue.** *(review)* All sub-projects together MUST stay within spec 006 FR4's cap of agents and land through the coordinator (spec 006 FR10). A sub-project is not a project of its own for the cap unless vjeux says so.
 - **FR6 — One profile through every sub-project.** Where a sub-project models what a standard leaves to the implementation, it MUST take the engine or browser profile (spec 012 FR8, spec 001 FR13) as a parameter, so that an environment passes one profile through every sub-project it binds.
 
@@ -42,19 +40,19 @@ The whole stack a browser runs, formalized in Lean so that browsers can be check
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO sub_projects_are_listed` (each library of the list in the lakefile once it exists, each lane in spec 006); `review: the list against the repository, each milestone` | unit, review |
+| FR1 | `TODO sub_projects_have_their_folders` (each folder of the list has its README.md, specs/ and lean/, and each of its libraries is declared with its source directory there); `review: the list against the repository, each milestone` | unit, review |
 | FR2 | `TODO xtask deps` (no standalone sub-project imports a library of JavaScript or of an environment) | integration |
-| FR3 | `TODO landing_map_covers_each_sub_project`; `TODO xtask full-check --cycle --sub-project` | unit, integration |
-| FR4 | `review: a standalone sub-project builds with only its own directories and the shared tools` | review |
+| FR3 | `TODO tools_find_sub_projects` (a spec, a module, data and expectations in a sub-project's folder are each found); `TODO landing_map_covers_each_sub_project`; `TODO xtask full-check --cycle --sub-project` | unit, integration |
+| FR4 | `review: a sub-project builds and checks with only its folder and the shared tools` | review |
 | FR5 | `review` | review |
 | FR6 | `TODO profile_reaches_every_binding` | unit |
 
 ## Decision log
 
-### DEC-1 — Sub-projects in one repository
+### DEC-1 — A folder each, one repository
 
-vjeux, Dec 28 2026, 11:48 Paris, on the plan for the whole stack: "You may want to split into sub projects". The split follows the standards: everything that does not need JavaScript becomes a standalone library, so that a TrueType rasterizer, a PNG decoder or the semantics of GLSL can be built, checked and used alone. They stay in this repository: the notation's tools, the landing checks and the version sets are shared, a change across sub-projects lands as one commit, and the GitHub access granted to the coordinator covers this repository only. Coordinator's decision, Dec 28 2026.
+vjeux, Dec 28 2026, 11:48 Paris, on the plan for the whole stack: "You may want to split into sub projects". Asked whether they should be repositories of their own, vjeux, Dec 28 2026, 12:12 Paris: "Different folders, same repo." The split follows the standards: everything that does not need JavaScript is a sub-project, so that a TrueType rasterizer, a PNG decoder or the semantics of GLSL can be built, checked and used alone, and each lives under `subprojects/` with everything that is its own. The notation's tools, the landing checks, the version sets and the landing queue are shared, and a change across sub-projects lands as one commit.
 
-### DEC-2 — A repository of its own is vjeux's call
+### DEC-2 — The main project stays at the root
 
-Moving a sub-project to a repository of its own needs his decision and access. FR2 and FR4 keep that possible at any time.
+The JavaScript semantics, the environments and checking bind every sub-project, and five lanes work in them; moving them into a folder of their own would rename every path those lanes use and gain a reader nothing. Coordinator's decision, Dec 28 2026.

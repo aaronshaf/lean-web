@@ -31,10 +31,7 @@ lean-web/
                                  (spec 023), Apis/ (spec 024), Gpu/ (spec 026), Media/ (spec 027), Security/
                                  (spec 029)
     Node/                        the Node environment (spec 021)
-    Wasm/                        WebAssembly (spec 016)
     Intl/                        ECMA-402 (spec 017)
-    Unicode/ Compression/ Crypto/ Fonts/ Raster/ Images/ Shaders/ Codecs/ Net/
-                                 the standalone sub-projects (spec 060, specs 061–069)
     Compiled/                    L1, generated, with its equivalence proofs (spec 030)
     Closure/                     L2 (spec 031)
     Fast/                        L3 (spec 032)
@@ -53,6 +50,9 @@ lean-web/
     differential/                program generators and the drivers for Node, Chromium, Firefox (spec 004)
     report/                      reading checker and runner output for humans and agents (spec 041)
   xtask/                         `cargo xtask` (FR6)
+  subprojects/                   the sub-projects, a folder each (spec 060): unicode/, compression/, crypto/,
+                                 fonts/, raster/, images/, shaders/, codecs/, net/, wasm/; each with its
+                                 README.md, specs/, lean/, spec-data/ and tests/
   spec-data/                     the transcriptions, one directory per version: ecma262/<edition>/,
                                  html/<version>/, dom/, fetch/, streams/, url/, encoding/, webidl/, …
                                  (spec 010, 020)
@@ -64,7 +64,7 @@ lean-web/
 
 - **FR1 — The layout above.** *(review)* Directories MUST follow the layout above; a new top-level directory is a spec change. Each Lean directory is one Lake library with a one-line purpose in `lakefile.toml`.
 - **FR2 — Library dependencies form a fixed graph.** Each Lean library MUST import only the libraries listed for it here; `cargo xtask deps` fails on any other import:
-  - The standalone sub-projects (spec 060): `Unicode`, `Compression`, `Crypto`, `Raster` and `Wasm`: none (Lean core and `Std` only). `Fonts`: `Unicode`, `Compression`, `Raster`. `Codecs`: `Raster`. `Images`: `Compression`, `Raster`, `Codecs`. `Shaders`: `Raster`. `Net`: `Compression`, `Crypto`. Each may also import the notation's Lean types once they are a library of their own, `Notation` (spec 060 FR2).
+  - The standalone sub-projects (spec 060): `Unicode`, `Compression`, `Crypto`, `Raster` and `Wasm`: none (Lean core and `Std` only). `Fonts`: `Unicode`, `Compression`, `Raster`. `Codecs`: `Raster`. `Images`: `Compression`, `Raster`, `Codecs`. `Shaders`: `Raster`. `Net`: `Compression`, `Crypto`. Each may also import the notation's Lean types once they are a library of their own, `Notation` (spec 060 FR2). Their modules are in their folders, `subprojects/<name>/lean/<Lib>/` (spec 060 FR1).
   - `Ecma`: none (Lean core and `Std` only).
   - `EcmaEngine`, `EcmaParse`, `Host`: `Ecma`, `Unicode` and the ones before them in this list.
   - `Intl`: `Host` and below.
@@ -103,7 +103,7 @@ lean-web/
 - **FR11 — Every check runs from a clean clone.** `git clone` then `cargo xtask fetch && cargo xtask full-check --landing` MUST work on a fresh Linux machine with only the pinned Rust and Lean toolchains installed (Node, Chromium, Firefox and WebKit are fetched by `xtask fetch` for the differential targets, at the version set's versions).
 - **FR12 — Version sets.** `versions.toml` MUST name version sets, each picking one version of every input in `external.toml`. `latest`, made of the default versions of FR7, MUST always exist and is what every command uses unless given `--versions <set>`. A user project MAY name a version set or override single inputs (`node = "22"`) in its configuration (spec 041 FR12).
 - **FR13 — A version is data, not a fork.** Adding a version of an input MUST add only that version's data and records: its transcription directory (spec 010 FR9, spec 020 FR1), its expectations files (spec 004 FR5), its release record where behavior is not data (spec 021 FR14, spec 053 FR7), and its entry in `external.toml`. Code MUST NOT compare version numbers outside those records; in Rust and Lean code, a string naming a version of `external.toml` MAY appear only in tests and in files named `Release.lean` (what differs between releases of a program) or `Editions.lean` (the editions the Lean side holds). Moving a default to a newly published version is one commit that adds the version, makes it the default and updates the expectations it changes; an older version stays until a decision removes it. `cargo xtask versions --check` MUST build and test every listed version set.
-- **FR14 — Standards' text keeps its own license (DEC-6).** Text copied from a standard (the layout sidecars of spec 010, the standards' own sources) MUST live under `spec-data/<standard>/<version>/` with that standard's copyright notice and license in a `LICENSE.md` there, and nothing else in the repository MAY contain it. The README MUST say the repository is MIT except `spec-data/`. Data or algorithms taken from an implementation rather than a standard (an engine's rasterizer, a decoder's inverse DCT, the modes of a font engine's interpreter) MUST come only from implementations whose licenses allow it (BSD, MIT, Apache 2.0, zlib, the FreeType License), with their notices in `spec-data/<implementation>/<version>/LICENSE.md`; a closed implementation MUST only be compared with, never transcribed.
+- **FR14 — Standards' text keeps its own license (DEC-6).** Text copied from a standard (the layout sidecars of spec 010, the standards' own sources) MUST live under `spec-data/<standard>/<version>/` (in a sub-project, its own `spec-data/`, spec 060 FR1) with that standard's copyright notice and license in a `LICENSE.md` there, and nothing else in the repository MAY contain it. The README MUST say the repository is MIT except `spec-data/`. Data or algorithms taken from an implementation rather than a standard (an engine's rasterizer, a decoder's inverse DCT, the modes of a font engine's interpreter) MUST come only from implementations whose licenses allow it (BSD, MIT, Apache 2.0, zlib, the FreeType License), with their notices in `spec-data/<implementation>/<version>/LICENSE.md`; a closed implementation MUST only be compared with, never transcribed.
 
 ## Verification plan
 

@@ -6,7 +6,7 @@
 
 ## Intent
 
-WebAssembly as browsers and Node run it: the core language, its JavaScript API and its Web API. Its core specification is written formally, in SpecTec, so it is transcribed from that source and checked against its published text like ECMA-262 (spec 010), and run by a machine of its own whose memories, tables and globals JavaScript can share. Where the core specification allows more than one result (the bits of a NaN, relaxed SIMD, whether memory grows), the semantics gives exactly the allowed set, and each engine profile pins what its engine does (spec 001 FR13). The core language is standalone (spec 060); the JavaScript and Web APIs bind it.
+WebAssembly as browsers and Node run it: the core language, its JavaScript API and its Web API. Its core specification is written formally, in SpecTec, so it is transcribed from that source and checked against its published text like ECMA-262 (spec 010), and run by a machine of its own whose memories, tables and globals JavaScript can share. Where the core specification allows more than one result (the bits of a NaN, relaxed SIMD, whether memory grows), the semantics gives exactly the allowed set, and each engine profile pins what its engine does (spec 001 FR13). The core language is the sub-project `subprojects/wasm/` (spec 060); the JavaScript and Web APIs are bindings in the main project's environments.
 
 ## Terms
 
@@ -15,7 +15,7 @@ WebAssembly as browsers and Node run it: the core language, its JavaScript API a
 
 ## Requirements
 
-- **FR1 — The core language from its formal source.** The syntax, validation and execution of the core specification MUST be transcribed from its SpecTec source into the notation (spec 010 FR1), checked by a round trip against the published text (spec 010 FR3), generated into Lean and run by a machine in `lean/Wasm/`, whose configurations hold the store of modules, functions, memories, tables, globals, tags and structured data.
+- **FR1 — The core language from its formal source.** The syntax, validation and execution of the core specification MUST be transcribed from its SpecTec source into the notation (spec 010 FR1), checked by a round trip against the published text (spec 010 FR3), generated into Lean and run by a machine in `subprojects/wasm/lean/Wasm/`, whose configurations hold the store of modules, functions, memories, tables, globals, tags and structured data.
 - **FR2 — Binary and text formats.** Decoding of the binary format and parsing of the text format MUST be exact, and every decoding and validation error MUST be the one the specification gives.
 - **FR3 — Nondeterminism as allowed sets.** NaN bit patterns, relaxed SIMD results, the failure of `memory.grow` and `table.grow`, and resource limits MUST be choices constrained to what the core specification allows; each engine profile MUST pin what its engine does.
 - **FR4 — Features by version.** Every feature of the pinned version of the core specification MUST be in; a proposal outside it MAY be enabled only by a version set that names it (spec 003 FR12).
