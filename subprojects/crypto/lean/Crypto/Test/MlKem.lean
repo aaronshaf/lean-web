@@ -3,8 +3,8 @@ import Crypto.Lattice.MlKem
 /-!
 # Examples of ML-KEM
 
-The table of FIPS 203's Appendix A, the rounding of (4.7) and (4.8), and the checks of keys, computed by the kernel. NIST's and
-Wycheproof's vectors run in the suites.
+The table of FIPS 203's Appendix A and the rounding of (4.7) and (4.8), computed by the kernel; the checks of keys and whole
+exchanges, as `#guard`s, which run compiled code. NIST's and Wycheproof's vectors run in the suites.
 -/
 
 namespace Crypto.Test.MlKem

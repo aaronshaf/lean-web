@@ -3,8 +3,8 @@ import Crypto.Lattice.Signing
 /-!
 # Examples of ML-DSA
 
-The table of FIPS 204's Appendix B, rounding at the ends of its ranges, the checks of keys, signatures and contexts, and whole
-signatures, computed by the kernel. NIST's and Wycheproof's vectors run in the suites.
+The table of FIPS 204's Appendix B and rounding at the ends of its ranges, computed by the kernel; the checks of keys, signatures and
+contexts, and whole signatures, as `#guard`s, which run compiled code. NIST's and Wycheproof's vectors run in the suites.
 -/
 
 namespace Crypto.Test.MlDsa
