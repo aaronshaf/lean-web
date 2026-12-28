@@ -1,5 +1,6 @@
 import Compression.Crc32
 import Compression.Deflate.Laws
+import Compression.Files
 
 /-!
 # gzip (RFC 1952)
@@ -231,15 +232,153 @@ theorem lawful_files (rules : Deflate.Rules) : (files rules).Lawful where
     show 8 * data.size - pos' < 8 * data.size - pos
     cases element <;> cases h2 <;> omega
 
-theorem files_go_on (rules : Deflate.Rules) : (files rules).GoesOn := by
-  intro s out data pos p pos' h
-  obtain ⟨element, _, _, h⟩ := Reader.bind_ok (f := fun element => _) h
-  cases element <;> cases h
+/-- Where a member of a file is, after so much output. -/
+def inFile (start : Nat) (member : State) : FileState := ⟨member, start⟩
 
-/-- spec 062 FR4: a file is taken whole or not at all, and an error stays whatever follows. -/
+/-- An element of a member is the same wherever its output begins, and takes nothing from before that. -/
+theorem next_moved (rules : Deflate.Rules) (before : ByteArray) (s : State) (out : ByteArray) :
+    next rules before.size s (before ++ out) = next rules 0 s out := by
+  cases s with
+  | body s =>
+    show Reader.bind (Reader.within Error.deflate (Deflate.next rules .empty before.size s (before ++ out))) _ = _
+    rw [Deflate.next_moved]
+    rfl
+  | trailer =>
+    show trailer ((before ++ out).extract before.size (before ++ out).size) = trailer (out.extract 0 out.size)
+    rw [extract_rest, ByteArray.extract_zero_size]
+  | _ => rfl
+
+theorem afterComment_ne (h : Header) : afterComment h ≠ .header := by unfold afterComment; split <;> nofun
+
+theorem afterName_ne (h : Header) : afterName h ≠ .header := by
+  unfold afterName
+  split
+  · nofun
+  · exact afterComment_ne h
+
+theorem afterExtra_ne (h : Header) : afterExtra h ≠ .header := by
+  unfold afterExtra
+  split
+  · nofun
+  · exact afterName_ne h
+
+/-- What an element of a member is: the last one ends where a byte does, and no other one goes back to where the member begins.
+None takes anything from before the output of the member. -/
+inductive IsElement (out : ByteArray) (pos : Nat) : Next State → Prop where
+  | last : pos % 8 = 0 → IsElement out pos (.last .nothing)
+  | more {p s} : p.Within out → s ≠ .header → IsElement out pos (.more p s)
+
+theorem next_element {rules : Deflate.Rules} {s : State} {out data : ByteArray} {pos pos' : Nat} {element : Next State}
+    (h : next rules 0 s out data pos = .ok element pos') : IsElement out pos' element := by
+  cases s with
+  | header =>
+    unfold next header at h
+    obtain ⟨id, _, _, h⟩ := bind_ok h
+    by_cases h1 : id ≠ 0x8B1F
+    · rw [ite_eq_left h1] at h; cases h
+    rw [ite_eq_right h1] at h
+    obtain ⟨method, _, _, h⟩ := bind_ok h
+    by_cases h2 : method % 256 ≠ 8
+    · rw [ite_eq_left h2] at h; cases h
+    rw [ite_eq_right h2] at h
+    dsimp only at h
+    by_cases h3 : method / 256 / 32 ≠ 0
+    · rw [ite_eq_left h3] at h; cases h
+    rw [ite_eq_right h3] at h
+    obtain ⟨_, _, _, h⟩ := bind_ok h
+    cases h
+    refine .more trivial ?_
+    split
+    · nofun
+    · exact afterExtra_ne _
+  | extraLength =>
+    obtain ⟨length, _, _, h⟩ := bind_ok h
+    cases length <;> cases h
+    · exact .more trivial (afterExtra_ne _)
+    · exact .more trivial nofun
+  | extra _ more =>
+    obtain ⟨_, _, _, h⟩ := bind_ok h
+    cases more <;> cases h
+    · exact .more trivial (afterExtra_ne _)
+    · exact .more trivial nofun
+  | name =>
+    obtain ⟨_, _, _, h⟩ := bind_ok h
+    cases h
+    refine .more trivial ?_
+    split
+    · exact afterName_ne _
+    · nofun
+  | comment =>
+    obtain ⟨_, _, _, h⟩ := bind_ok h
+    cases h
+    refine .more trivial ?_
+    split
+    · exact afterComment_ne _
+    · nofun
+  | headerCheck =>
+    unfold next at h
+    obtain ⟨_, _, _, h⟩ := bind_ok h
+    split at h <;> cases h
+    exact .more trivial nofun
+  | body s =>
+    unfold next at h
+    obtain ⟨inner, _, h1, h⟩ := bind_ok h
+    have := Deflate.next_within (within_ok.1 h1)
+    cases inner <;> cases h <;> exact .more this nofun
+  | trailer =>
+    unfold next trailer at h
+    obtain ⟨_, _, h1, h⟩ := bind_ok h
+    obtain ⟨crc, _, h2, h⟩ := bind_ok h
+    by_cases hc : crc.toUInt32 ≠ Crc32.of (out.extract 0 out.size)
+    · rw [ite_eq_left hc] at h; cases h
+    rw [ite_eq_right hc] at h
+    obtain ⟨size, _, h3, h⟩ := bind_ok h
+    by_cases hs : size ≠ (out.extract 0 out.size).size % 2 ^ 32
+    · rw [ite_eq_left hs] at h; cases h
+    rw [ite_eq_right hs] at h
+    cases h
+    cases h1
+    have := number_ok h2
+    have := number_ok h3
+    exact .last (by omega)
+
+theorem repeats (rules : Deflate.Rules) :
+    (format rules).Repeats (files rules) (fun s => s.member matches .header) inFile where
+  start := rfl
+  next before out s data pos := by
+    show Reader.bind (next rules before.size s (before ++ out)) _ data pos =
+      Format.inFile inFile before.size (before.size + out.size) .header (next rules 0 s out data pos)
+    unfold Reader.bind
+    rw [next_moved, ← ByteArray.size_append]
+    cases next rules 0 s out data pos with
+    | needsInput | error => rfl
+    | ok element _ => cases element <;> rfl
+  within h := by cases next_element h <;> first | trivial | assumption
+  settle _ _ := rfl
+  settle_start := rfl
+  between {n s} := by
+    show (match s with | .header => true | _ => false) = true ↔ s = .header
+    cases s <;> simp only [reduceCtorEq]
+  waits data := by
+    show Reader.bind (number 16) _ data (8 * data.size) = _
+    unfold Reader.bind number
+    rw [ite_eq_right (by omega)]
+  whole h := by cases next_element h; assumption
+  once h := by cases next_element h; assumption
+
+/-- spec 062 FR4: a file comes to what its members do, each decoded by itself: it is taken when it is one whole member or more,
+and its output is theirs. -/
 theorem gzip_files_are_faithful (limits : Limits) (rules : Deflate.Rules) :
-    Format.FaithfulToFiles limits (decodeFile · limits rules) :=
-  Format.faithful_to_files (lawful_files rules) (files_go_on rules) _ limits
+    FaithfulToFiles limits (decode · {} rules) (decodeFile · limits rules) :=
+  Format.faithful_to_files (lawful rules) (lawful_files rules) (repeats rules) limits
+
+/-- spec 062 FR1, FR4: "The members simply appear one after another in the file, with no additional information before, between,
+or after them" (§2.2). -/
+theorem members_follow_each_other (rules : Deflate.Rules) {first rest : ByteArray} (hd : (decode first {} rules).ended = .done)
+    (hu : (decode first {} rules).used = first.size) (h0 : 0 < rest.size) :
+    let file := decodeFile rest {} rules
+    decodeFile (first ++ rest) {} rules = ⟨(decode first {} rules).output ++ file.output, first.size + file.used, file.ended⟩ :=
+  Format.decodeAll_append (lawful rules) (lawful_files rules) (repeats rules) hd hu h0
 
 /-- spec 062 FR2: limits are those of the whole file: they stop it when it says more, and change nothing else. -/
 theorem gzip_files_obey (limits : Limits) (rules : Deflate.Rules) :

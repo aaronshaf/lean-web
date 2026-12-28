@@ -17,6 +17,11 @@ theorem number_pos {ε : Type} {n : Nat} {data : ByteArray} {pos a pos' : Nat}
 
 /-- What a code is follows from the bytes that it is in. -/
 theorem steady_readCode (width mask : Nat) : (readCode width mask).Steady where
+  moved before data pos := by
+    unfold readCode
+    rw [show 8 * ((8 * before.size + pos + width + 7) / 8) - (8 * before.size + pos) = 8 * ((pos + width + 7) / 8) - pos by omega,
+      (Reader.steady_number _).moved, Nat.add_assoc (8 * before.size) pos width]
+    cases (Reader.number (8 * ((pos + width + 7) / 8) - pos) data pos : Read Error Nat) <;> rfl
   forward h := by
     unfold readCode at h
     split at h <;> cases h

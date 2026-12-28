@@ -1,4 +1,4 @@
-import Compression.Decode
+import Compression.Files
 import Compression.Deflate.Inflate
 
 /-!
@@ -78,6 +78,75 @@ theorem eager_next (rules : Rules) (history : ByteArray) (start : Nat) (s : Stat
   · exact eager_header rules
   · exact eager_bind (eager_number (by decide)) fun _ => by steady
   · exact eager_element _ _ _ _ _
+
+/-- An element is the same wherever its stream's output begins. -/
+theorem next_moved (rules : Rules) (history before : ByteArray) (s : State) (out : ByteArray) :
+    next rules history before.size s (before ++ out) = next rules history 0 s out := by
+  cases s with
+  | header | stored => rfl
+  | coded codes last =>
+    unfold next element
+    simp only [ByteArray.size_append, Nat.add_sub_cancel_left, Nat.sub_zero, copyFrom_append]
+
+/-- What a stream copies is its own, or in what is known. -/
+theorem next_within {rules : Rules} {history : ByteArray} {s : State} {out data : ByteArray} {pos pos' : Nat} {e : Next State}
+    (h : next rules history 0 s out data pos = .ok e pos') : e.piece.Within out := by
+  have ends {last : Bool} {p : Piece} (hp : p.Within out) : (endOfBlock last p).piece.Within out := by cases last <;> exact hp
+  cases s with
+  | header =>
+    unfold next header at h
+    obtain ⟨bits, _, _, h⟩ := bind_ok h
+    dsimp only at h
+    generalize bits / 2 = type at h
+    match type with
+    | 0 =>
+      obtain ⟨_, _, _, h⟩ := bind_ok h
+      obtain ⟨lengths, _, _, h⟩ := bind_ok h
+      split at h
+      · cases h
+      generalize lengths % 65536 = length at h
+      cases length <;> cases h
+      · exact ends trivial
+      · trivial
+    | 1 => cases h; trivial
+    | 2 => obtain ⟨_, _, _, h⟩ := bind_ok h; cases h; trivial
+    | _ + 3 => cases h
+  | stored more last =>
+    unfold next at h
+    obtain ⟨_, _, _, h⟩ := bind_ok h
+    cases more <;> cases h
+    · exact ends trivial
+    · trivial
+  | coded codes last =>
+    unfold next element at h
+    obtain ⟨value, _, _, h⟩ := bind_ok h
+    cases value with
+    | none => cases h
+    | some value =>
+      dsimp only at h
+      split at h
+      · cases h; trivial
+      split at h
+      · cases h; exact ends trivial
+      generalize lengthOf value = found at h
+      cases found with
+      | none => cases h
+      | some found =>
+        obtain ⟨_, _, _, h⟩ := bind_ok h
+        obtain ⟨code, _, _, h⟩ := bind_ok h
+        cases code with
+        | none => cases h
+        | some code =>
+          dsimp only at h
+          generalize distanceOf code = found at h
+          cases found with
+          | none => cases h
+          | some found =>
+            obtain ⟨_, _, _, h⟩ := bind_ok h
+            split at h
+            · next hd => cases h; exact hd
+            split at h <;> cases h
+            trivial
 
 theorem lawful (rules : Rules) (history : ByteArray) : (format rules history).Lawful where
   steady := steady_next rules history 0

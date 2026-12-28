@@ -206,14 +206,65 @@ theorem members_with_limits_of_their_own_are_refused :
   cases hr
   exact absurd hs (by decide +kernel)
 
-/-- spec 005 FR13, spec 062 FR4: a file is all of the input, and not only its first member; and one that ends in a member is
-none. -/
+/-- It takes every file that is cut for a whole one. -/
+def takesCutFiles (data : ByteArray) : Decoded Gzip.Error :=
+  let d := Gzip.decodeFile data
+  if d.ended = .needsInput then { d with ended := .done, used := data.size } else d
+
+/-- It gives the members in another order. -/
+def turnsMembersAround (data : ByteArray) : Decoded Gzip.Error :=
+  let first := Gzip.decode data
+  let second := Gzip.decode (data.extract first.used data.size)
+  if first.ended = .done ∧ second.ended = .done ∧ first.used + second.used = data.size then
+    ⟨second.output ++ first.output, data.size, .done⟩
+  else Gzip.decodeFile data
+
+/-- It counts the bytes of the last member only. -/
+def countsTheLastMember (data : ByteArray) : Decoded Gzip.Error :=
+  let first := Gzip.decode data
+  let d := Gzip.decodeFile data
+  if d.ended = .done then { d with used := data.size - first.used } else d
+
+/-- It lets a member copy from the ones before it. -/
+def reachesBack (data : ByteArray) : Decoded Gzip.Error :=
+  let F := Gzip.files .standard
+  let next (s : Gzip.FileState) := F.next (if s.member matches .body _ then { s with start := 0 } else s)
+  let keep (start : Nat) : Next Gzip.FileState → Next Gzip.FileState
+    | .more p s => .more p (if s.member matches .header then s else { s with start })
+    | element => element
+  Format.decodeAll { F with next := fun s out => return keep s.start (← next s out) } (fun s => s.member matches .header) data
+
+/-- A member with the bytes "Hello" in a stored block, and one that copies five bytes from five before. -/
+def member : ByteArray :=
+  ⟨#[0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF, 1, 5, 0, 0xFA, 0xFF, 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x82, 0x89, 0xD1, 0xF7, 5, 0, 0,
+    0]⟩
+def reaches : ByteArray :=
+  ⟨#[0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF, 0x03, 0x13, 0x00, 0x82, 0x89, 0xD1, 0xF7, 5, 0, 0, 0]⟩
+
+/-- spec 005 FR13, spec 062 FR4: a file is all of its members, each decoded by itself, one after the other, and nothing else is
+one. -/
 theorem wrong_files_are_refused :
-    ¬ Format.FaithfulToFiles {} (Gzip.decode ·) ∧
-    ¬ Format.FaithfulToFiles {} fun data => ({ Gzip.decodeFile data with ended := .done } : Decoded Gzip.Error) := by
-  let member : ByteArray := ⟨#[0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]⟩
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · exact absurd (h.whole (data := member ++ member) (by decide +kernel)) (by decide +kernel)
-  · exact absurd (h.whole (data := member.push 0x1F) (by decide +kernel)) (by decide +kernel)
+    FaithfulToFiles {} (Gzip.decode ·) (Gzip.decodeFile ·) ∧ ¬ FaithfulToFiles {} (Gzip.decode ·) (Gzip.decode ·) ∧
+    ¬ FaithfulToFiles {} (Gzip.decode ·) (fun data => ({ Gzip.decodeFile data with ended := .done } : Decoded Gzip.Error)) ∧
+    ¬ FaithfulToFiles {} (Gzip.decode ·) takesCutFiles ∧ ¬ FaithfulToFiles {} (Gzip.decode ·) turnsMembersAround ∧
+    ¬ FaithfulToFiles {} (Gzip.decode ·) countsTheLastMember ∧ ¬ FaithfulToFiles {} (Gzip.decode ·) reachesBack := by
+  have right := Gzip.gzip_files_are_faithful {} .standard
+  -- What a file comes to is one thing, so another one is refused.
+  have other {decode : ByteArray → Decoded Gzip.Error} (data : ByteArray) (h1 : ∀ l, (decode data).ended ≠ .limit l)
+      (h2 : ∀ l, (Gzip.decodeFile data).ended ≠ .limit l) (h3 : decode data ≠ Gzip.decodeFile data) :
+      ¬ FaithfulToFiles {} (Gzip.decode ·) decode := fun h =>
+    h3 (InFile.unique (Gzip.gzip_is_faithful {} .standard) (h.streams h1) (right.streams h2))
+  have free (l : Limit) {e : End Gzip.Error} (h : e = .done ∨ e = .needsInput ∨ e = .error (.deflate .distanceTooFar)) :
+      e ≠ .limit l := by rcases h with rfl | rfl | rfl <;> nofun
+  refine ⟨right, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact other (member ++ member) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
+  · exact other (member.push 0x1F) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
+  · exact other (member.extract 0 25) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
+  · -- "a", in a stored block.
+    let letter : ByteArray :=
+      ⟨#[0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF, 1, 1, 0, 0xFE, 0xFF, 0x61, 0x43, 0xBE, 0xB7, 0xE8, 1, 0, 0, 0]⟩
+    exact other (member ++ letter) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
+  · exact other (member ++ member) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
+  · exact other (member ++ reaches) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
 
 end Compression.WrongTest
