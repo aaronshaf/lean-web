@@ -65,8 +65,8 @@ def endOf (budget : Nat) (choices : List Choice) : String :=
     | _ => "other"
   | .error _ => "other"
 
-/-- spec 014 FR3: every step takes a choice that names an agent which is there. The first agent starts the second with its
-first step. -/
+/-- spec 014 FR15, spec 014 FR3: every step takes a choice that names an agent which is there. The first agent starts the
+second with its first step. -/
 theorem every_step_names_its_agent :
     [endOf 1 [], endOf 1 [.now 0], endOf 1 [.interleave 1], endOf 1 [.interleave 0], endOf 2 [.interleave 0, .interleave 1],
       endOf 2 [.interleave 0, .interleave 2]] =

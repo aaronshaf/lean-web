@@ -46,7 +46,7 @@ From a TypeScript project to the semantics' input (spec 001 FR8): the JavaScript
 | FR6 | `TODO theorem Parse.check_sound` (spec 015) | proof |
 | FR7 | `TODO harness_extraction_cases` | unit |
 | FR8 | `TODO source_map_roundtrip`, `TODO source_maps_compose` | unit |
-| FR9 | `front_end_input_roundtrip`, `changed_files_are_refused`; `input_refuses_what_it_does_not_know`, `sha256_examples` (`Run.Input`); `TODO` the same directory read by `Run.Input.load` in a check that runs | integration, unit |
+| FR9 | `front_end_input_roundtrip`, `changed_files_are_refused`; `Run.Input.input_refuses_what_it_does_not_know`, `Run.Sha256.sha256_examples`; `TODO` the same directory read by `Run.Input.load` in a check that runs | integration, unit |
 | FR10 | `TODO xtask conformance ts-emit` (against the projects' own builds and the npm corpus) | conformance |
 | FR11 | `TODO bundler_vite_matches_vite` (fixtures built by Vite and by the plugin; each module's code, graphs, asset values and constants compared); `review: no bundler-specific code outside crates/front/src/bundler/` | differential, review |
 | FR12 | `TODO tsconfig_fixtures` (each key, against `tsc --showConfig` on the fixtures) | differential |
