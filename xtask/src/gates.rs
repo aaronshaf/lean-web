@@ -296,6 +296,26 @@ mod tests {
         }
     }
 
+    /// spec 004 FR10, spec 010 FR3: by the committed map, a change to any generator, or to a transcription,
+    /// runs the round trip and builds the Lean that comes out.
+    #[test]
+    fn a_change_to_a_generator_builds_its_lean() {
+        let repo = Repo::find().unwrap();
+        let map = Map::read(&std::fs::read_to_string(repo.path(MAP)).unwrap()).unwrap();
+        let tree = Tree::load(&repo).unwrap();
+        let sources = generate::packages().map(|package| format!("crates/{package}/src/main.rs"));
+        let transcriptions: Vec<String> = tree.under("spec-data/", "").map(|(path, _)| path.into()).collect();
+        assert!(!transcriptions.is_empty());
+        for path in sources.chain(transcriptions) {
+            assert!(repo.path(&path).is_file(), "no {path}");
+            let checks = map.plan(std::slice::from_ref(&path)).unwrap().checks;
+            assert!(
+                checks.is_superset(&BTreeSet::from([Check::Gen, Check::Lean])),
+                "{path}: only {checks:?}"
+            );
+        }
+    }
+
     /// spec 004 FR10: every file of this repository has a rule.
     #[test]
     fn landing_map_covers_the_repository() {

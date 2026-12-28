@@ -22,6 +22,12 @@ const GENERATORS: &[Generator] = &[
     Generator { package: "notation", writes: "lean/Ecma/Gen/" },
 ];
 
+/// The crates that generate Lean.
+#[cfg(test)]
+pub fn packages() -> impl Iterator<Item = &'static str> {
+    GENERATORS.iter().map(|generator| generator.package)
+}
+
 pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("check") { check(repo) } else { write(repo) }
 }

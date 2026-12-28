@@ -24,9 +24,13 @@ paths = [
 ]
 checks = ["rust"]
 
-# What generates Lean, and the versions of what it reads.
+# What generates Lean: the generators that xtask/src/generate.rs lists, what they read, and which
+# version of it.
 [[rule]]
-paths = ["crates/unicode/**", "xtask/src/generate.rs", "external.toml", "versions.toml"]
+paths = [
+  "crates/notation/**", "crates/unicode/**", "crates/versions/**", "spec-data/**",
+  "xtask/src/generate.rs", "external.toml", "versions.toml",
+]
 checks = ["gen", "lean"]
 
 # What these checks are made of: a change to them runs them.
@@ -41,7 +45,7 @@ checks = ["gen", "lean"]
 paths = ["lean/**.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "xtask/lean/**"]
 checks = ["lean"]
 
-# Transcriptions of standards: tests read them, and Lean is generated from them.
+# Tests read the transcriptions too.
 [[rule]]
 paths = ["spec-data/**"]
-checks = ["rust", "lean"]
+checks = ["rust"]
