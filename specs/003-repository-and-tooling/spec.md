@@ -108,7 +108,7 @@ slean-typescript/
 | FR6 | `xtask_help_names_specs` | unit |
 | FR7 | `xtask fetch --verify` (every input at its pinned version, no network at test time); `xtask fetch --latest`; `newest_versions_are_found`, `tree_hash_covers_paths_and_contents`, `incomplete_pins_are_refused` | integration, unit |
 | FR8 | `xtask gen --check`; `generators_exist_and_write_ignored_files`, `only_unowned_generated_files_are_left_over`, `generated_files_are_not_committed` | integration, unit |
-| FR9 | `public_check_refuses_listed_words`, `public_check_refuses_without_list` | unit |
+| FR9 | `public_check_refuses_listed_words`, `public_check_reads_every_commit`, `public_check_reads_the_working_tree`, `public_check_refuses_without_list` | unit |
 | FR10 | `review: .github/ holds release workflows only` | review |
 | FR11 | `xtask full-check --landing` on a fresh machine, monthly | integration |
 | FR12 | `versions_toml_has_latest`, `sets_pick_every_input`, `cli_takes_versions_flag` | unit |

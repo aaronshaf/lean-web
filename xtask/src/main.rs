@@ -66,7 +66,13 @@ pub const COMMANDS: &[Command] = &[
         name: "public-check",
         summary: "Refuse additions that contain a word of the private list, which SLEAN_TS_PRIVATE_WORDS names.",
         serves: &[Req(3, 9), Req(2, 9)],
-        args: &[BASE],
+        args: &[
+            BASE,
+            Arg::Flag {
+                name: "history",
+                help: "read every commit there is instead of the branch's: for when the list grows",
+            },
+        ],
         run: public_check::public_check,
     },
     Command {

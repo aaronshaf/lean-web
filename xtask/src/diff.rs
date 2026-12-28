@@ -13,12 +13,12 @@ pub struct Added {
     pub text: String,
 }
 
-/// The lines a git command that prints a diff shows as added: `["diff", base]`, `["show", commit]`.
+/// The lines a git command that prints a diff shows as added: `["diff", "HEAD"]`, `["show", commit]`.
 /// Bytes that are not UTF-8 are replaced.
 pub fn added(repo: &Repo, git: &[&str]) -> Result<Vec<Added>> {
     let mut command = repo.command("git");
     command.args(["-c", "core.quotePath=false"]).args(git);
-    command.args(["--no-color", "--no-ext-diff", "--no-renames", "--text", "--unified=0"]);
+    command.args(["--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--text", "--unified=0"]);
     let out = command.output().context("running git")?;
     if !out.status.success() {
         bail!("`git {}` failed: {}", git.join(" "), String::from_utf8_lossy(&out.stderr).trim());
