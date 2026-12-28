@@ -38,7 +38,7 @@ A result of lean-web is only worth what it rests on. This spec lists everything 
 - **FR8 — A pass says what it covered.** A model checking pass MUST report its bounds, the actions and arguments it did not try and why, and whether the search finished (spec 041 FR9). A pass over incomplete bounds MUST NOT be presented as a proof.
 - **FR9 — Fidelity bugs are soundness bugs.** *(review)* A difference between the semantics and the reference that changes a property's truth value MUST be handled like a wrong proof: a `Soundness-Fix:` line in the fix's commit, a sweep (spec 002 FR7), and a note in the release that lists the properties checked before that may change.
 - **FR10 — The trusted base, printed.** `cargo xtask trusted-base` MUST print FR1's list as it is in the repository: every transcription and data input with the check that holds it to its source, every reading with its reader, every text read by people with its pin, every profile with what it pins and how that was measured, and every hypothesis with the theorems that take it, every correction with its page, and every constant without a value (`opaque`) that a theorem reaches, since a theorem about one is sound but says nothing about the real function; a release's notes MUST include it (spec 007 FR11).
-- **FR11 — Two toolchains.** *(review)* Every theorem MUST also be checked by the second Lean toolchain of spec 003 FR3 once it is pinned (spec 004 FR9), and a module that one toolchain refuses is red, whatever the other says. Since two toolchains share most of the kernel's code, a proof checker written apart from Lean's kernel SHOULD also replay every module in the cycle, as a tool of the cycle and never as a dependency.
+- **FR11 — One toolchain.** *(review)* Every theorem MUST be checked by stock Lean's kernel when it builds and again by Lean's `leanchecker` (FR3, spec 004 FR9), and by no other toolchain or checker (spec 003 FR3 and DEC-7; this spec's DEC-4); a module that either refuses is red.
 - **FR12 — Generated code is checked like written code.** Modules that a generator writes (from a transcription, spec 010; from a table, spec 022 FR1; from SpecTec, spec 016) MUST pass the same `axioms`, `replay` and totality checks as hand-written ones, and `gen --check` MUST hold each to its source, so that generation adds no trust beyond FR1's items (the generators being item 3).
 
 ## Verification plan
@@ -55,7 +55,7 @@ A result of lean-web is only worth what it rests on. This spec lists everything 
 | FR8 | `TODO checker_reports_coverage` | unit |
 | FR9 | `review` | review |
 | FR10 | `TODO xtask trusted-base` (prints every item of FR1 with its check) | integration |
-| FR11 | `review: the second toolchain checks every theorem once pinned` | review |
+| FR11 | `xtask replay`; `review: no toolchain or checker but stock Lean's in any check` | integration, review |
 | FR12 | `xtask axioms`, `xtask replay` (generated modules included); `TODO xtask gen --check` | proof, integration |
 
 ## Decision log
@@ -70,4 +70,8 @@ An `axiom` enters every theorem that touches it, invisibly; a hypothesis appears
 
 ### DEC-3 — The trusted base, exhaustive
 
-vjeux, Dec 28 2026, 13:08 Paris: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." The trusted base now names what the whole stack rests on, sub-projects included: transcribed data, readings, the texts that only people read, and what profiles measure; it is printed by a command, checked by two toolchains, and generated code adds nothing to it. Coordinator's decision, Dec 28 2026.
+vjeux, Dec 28 2026, 13:08 Paris: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." The trusted base now names what the whole stack rests on, sub-projects included: transcribed data, readings, the texts that only people read, and what profiles measure; it is printed by a command, checked by Lean's kernel and replayed by `leanchecker`, and generated code adds nothing to it. Coordinator's decision, Dec 28 2026.
+
+### DEC-4 — Stock Lean only
+
+vjeux, Dec 28 2026, 17:58 Paris: "Okay no worries, keep using stock lean". FR11 checks theorems with stock Lean's kernel and `leanchecker` only, with no second toolchain and no other checker (spec 003 DEC-7). Decided by vjeux, Dec 28 2026.
