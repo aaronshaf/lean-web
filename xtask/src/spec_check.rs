@@ -72,7 +72,7 @@ pub fn check(tree: &Tree, commands: &[Command]) -> Checked {
             }
         }
     }
-    let resolver = Resolver { tests: &tests, commands };
+    let resolver = Resolver { tree, tests: &tests, commands };
     let mut coverage = BTreeMap::new();
     let mut lines = Vec::new();
     for spec in specs.values() {
@@ -208,6 +208,7 @@ impl Test {
 }
 
 struct Resolver<'a> {
+    tree: &'a Tree,
     tests: &'a [Test],
     commands: &'a [Command],
 }
@@ -233,12 +234,22 @@ impl Resolver<'_> {
                 }
             }
             Entry::Xtask(line) => self.command(line),
-            Entry::Suite(name) => Err(format!("suite {name} does not run yet")),
+            Entry::Suite(name) => self.suite(name),
             Entry::Theorem(name) => match self.tests.iter().any(|t| t.is_theorem && t.is_called(name)) {
                 true => Ok(true),
                 false => Err(format!("no theorem {name}")),
             },
         }
+    }
+
+    /// A slice of a suite, `test262/language/asi`, that the suite's expectations say is run.
+    fn suite(&self, name: &str) -> Result<bool, String> {
+        let not_run = || format!("suite {name} does not run yet");
+        let (suite, slice) = name.split_once('/').ok_or_else(not_run)?;
+        let path = format!("tests/expectations/{suite}/{}.txt", versions::DEFAULT_SET);
+        let text = self.tree.files.get(&path).ok_or_else(not_run)?;
+        let expected = conformance::Expectations::read(text).map_err(|why| format!("{path}: {why:#}"))?;
+        if expected.runs(slice) { Ok(true) } else { Err(not_run()) }
     }
 
     fn command(&self, line: &str) -> Result<bool, String> {
@@ -433,6 +444,7 @@ Because.
             "lean/A.lean",
             "namespace A\n/-- § 901 FR1: it holds. -/\ntheorem one_holds : True := trivial\n",
         );
+        let slices = ("tests/expectations/test262/latest.txt", "run language/asi\n");
         let guard =
             ("lean/A.lean", "/-- § 901 FR1: it holds. -/\ndef one_holds : Bool := true\n#guard one_holds\n");
         for (entry, files) in [
@@ -442,6 +454,8 @@ Because.
             ("`theorem A.one_holds`", &[lean, plan]),
             ("`theorem one_holds`", &[lean, plan]),
             ("`xtask demo --check`", &[]),
+            ("`suite test262/language/asi`", &[slices]),
+            ("`suite test262/language/asi/a.js`", &[slices]),
             ("`xtask demo --check`; `review: and by reading`", &[]),
         ] {
             assert_eq!(findings(&with(entry), files), Vec::<String>::new(), "for {entry}");
@@ -454,6 +468,9 @@ Because.
             ("`theorem B.one_holds`", &[lean, plan], "no theorem B.one_holds"),
             ("`xtask demo --chek`", &[], "unknown option --chek"),
             ("`xtask other`", &[], "unknown command `other`"),
+            ("`suite test262/language/asi`", &[], "suite test262/language/asi does not run yet"),
+            ("`suite test262/language`", &[slices], "suite test262/language does not run yet"),
+            ("`suite wpt/dom`", &[slices], "suite wpt/dom does not run yet"),
         ] {
             let found = findings(&with(entry), files);
             assert!(found.iter().any(|f| f.contains(message)), "{entry}: no `{message}` in {found:#?}");
