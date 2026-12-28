@@ -13,6 +13,7 @@ mod lake;
 mod lean;
 mod modules;
 mod public_check;
+mod replay;
 mod repo;
 mod spec_check;
 mod specs;
@@ -99,6 +100,13 @@ pub const COMMANDS: &[Command] = &[
         serves: &[Req(5, 2), Req(5, 5), Req(5, 6), Req(2, 16), Req(4, 9)],
         args: &[Arg::Flag { name: "summary", help: "count the theorems instead of naming them" }],
         run: axioms::axioms,
+    },
+    Command {
+        name: "replay",
+        summary: "Have the kernel check every module again, with Lean's `leanchecker`.",
+        serves: &[Req(5, 3), Req(4, 9)],
+        args: &[],
+        run: replay::replay,
     },
 ];
 
