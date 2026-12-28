@@ -59,6 +59,11 @@ clause sec-bigint.prototype.constructor
   property BigInt.prototype.constructor
     where value(`BigInt.prototype.constructor`, %BigInt%)
 
+clause sec-bigint.prototype.tolocalestring
+
+  function BigInt.prototype.toLocaleString(optional reserved1, optional reserved2)
+    untranscribed
+
 clause sec-bigint.prototype.tostring
 
   function BigInt.prototype.toString(optional radix)

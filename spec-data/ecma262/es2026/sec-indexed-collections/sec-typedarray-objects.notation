@@ -654,6 +654,11 @@ clause sec-%typedarray%.prototype.subarray
       let argumentsList = « buffer, #toNumber(beginByteOffset), #toNumber(newLength) »
     return ? TypedArraySpeciesCreate(O, argumentsList)
 
+clause sec-%typedarray%.prototype.tolocalestring
+
+  function %TypedArray%.prototype.toLocaleString(optional reserved1, optional reserved2)
+    untranscribed
+
 clause sec-%typedarray%.prototype.toreversed
 
   function %TypedArray%.prototype.toReversed()

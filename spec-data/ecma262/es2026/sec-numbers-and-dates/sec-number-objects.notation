@@ -200,6 +200,11 @@ clause sec-number.prototype.tofixed
         set m = #stringConcat(a, ".", b)
     return #stringConcat(s, m)
 
+clause sec-number.prototype.tolocalestring
+
+  function Number.prototype.toLocaleString(optional reserved1, optional reserved2)
+    untranscribed
+
 clause sec-number.prototype.toprecision
 
   function Number.prototype.toPrecision(precision)

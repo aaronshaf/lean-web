@@ -1,7 +1,7 @@
 //! Layouts: the text of the clauses around what is transcribed.
 //!
 //! A layout is the clauses' own text from `spec.html`, with a hole where a transcribed piece goes:
-//! `{{header}}`, `{{for}}`, `{{skip}}`, `{{steps}}`, `{{grammar}}`, `{{rules}}`, `{{rule}}`,
+//! `{{header}}`, `{{for}}`, `{{skip}}`, `{{steps}}`, `{{prose}}`, `{{grammar}}`, `{{rules}}`, `{{rule}}`,
 //! `{{error}}`. Beside it, the words file says where a line is not worded in the usual way: one line
 //! per case, with the clause, the number of the item in the clause, the place in the item, and the
 //! labels of the wordings used.
@@ -380,6 +380,18 @@ impl Filler<'_> {
                 let mut out = Vec::new();
                 self.steps(at, steps, &mut vec![], &mut out)?;
                 Ok(out)
+            }
+            // The steps of a function that the text states in a paragraph.
+            "prose" => {
+                at.show(Shown::Steps)?;
+                let Item::Algorithm(_, steps) = at.current()? else { bail!("no function here") };
+                ensure!(steps.iter().all(Line::is_plain), "steps in prose have no labels and no blocks");
+                let steps: Vec<Term> = steps.iter().map(|line| line.step.clone()).collect();
+                let step = match <[Term; 1]>::try_from(steps) {
+                    Ok([step]) => step,
+                    Err(steps) => Term::node("steps", vec![Term::List(steps)]),
+                };
+                Ok(vec![self.print(at, "p", &step, "prose")?])
             }
             "grammar" => {
                 // What the text says about an extension comes first.

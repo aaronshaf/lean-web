@@ -4,10 +4,11 @@ use anyhow::Result;
 
 use crate::draft::draft;
 use crate::edition::{Part, Transcribed, parts};
-use crate::file;
+use crate::file::{self, Item, Kind};
 use crate::names::Names;
 use crate::phrase::Phrasebook;
 use crate::spec::{Clause, Spec};
+use crate::term;
 
 /// What is wrong with a transcription (spec 010 FR3), where nothing is:
 ///
@@ -155,8 +156,19 @@ pub fn coverage<'a>(spec: &'a Spec, transcribed: &[Transcribed]) -> Vec<(&'a Cla
     for part in transcribed {
         collect(&mut part.layout.lines().map(str::to_string), true);
     }
+    let items = |id: &str| {
+        let clauses = transcribed.iter().flat_map(|part| &part.clauses);
+        clauses.filter(|clause| clause.id == id).flat_map(|clause| clause.items.clone()).collect::<Vec<_>>()
+    };
     for clause in spec.all() {
-        let left = own.get(&clause.id).map_or(0, |lines| untranscribed(lines));
+        let lines = own.get(&clause.id).map_or(&[][..], Vec::as_slice);
+        // A function that the text only has sentences for, none of which is read.
+        let prose = lines.iter().all(|line| !line.trim_start().starts_with("<emu-alg"))
+            && items(&clause.id).iter().any(|item| {
+                let Item::Algorithm(header, steps) = item else { return false };
+                header.kind == Kind::Function && term::untranscribed(steps)
+            });
+        let left = untranscribed(lines) + usize::from(prose);
         out.push((
             clause,
             match left {
@@ -227,6 +239,10 @@ integer | an integer | integers
 @param(required, $x, $t)
   _$x_: $t
 
+[argument]
+@param(required, $x, @tany())
+  _$x_
+
 [atom]
 @var($x)
   _$x_
@@ -274,8 +290,12 @@ $s
 
     /// The standard, transcribed by reading it.
     fn standard(book: &str) -> Standard {
+        standard_of(book, SPEC)
+    }
+
+    fn standard_of(book: &str, spec: &str) -> Standard {
         let book = Phrasebook::parse(book).expect("the phrasebook reads");
-        let spec = Spec::parse(SPEC).expect("the standard has clauses");
+        let spec = Spec::parse(spec).expect("the standard has clauses");
         let names = Names::new(&spec, &book).expect("the headings have names");
         let parts = parts(&spec).iter().filter_map(|part| transcribe(&book, &names, &spec, part)).collect();
         Standard { book, names, spec, parts }
@@ -308,6 +328,43 @@ clause sec-pad
     return #stringConcat(x, #replicate(\" \", n - k))
 ";
         assert_eq!(file::show(&standard.parts[0].clauses), notation);
+    }
+
+    /// A built-in function that has only sentences.
+    const PROSE: &str = "\
+<emu-clause id=\"sec-b\">
+  <h1>B</h1>
+  <emu-clause id=\"sec-pads\" type=\"built-in function\">
+    <h1>pads ( _n_ )</h1>
+    <p>This function gives _n_ back, but as an integer less.</p>
+    <p>It takes one argument.</p>
+  </emu-clause>
+</emu-clause>
+";
+
+    /// spec 010 FR2, FR3: where the standard only has a sentence, the phrasebook says what steps it
+    /// means, and the steps print back to the sentence.
+    #[test]
+    fn a_paragraph_can_be_the_steps() {
+        let book = format!(
+            "{BOOK}\n[prose]\nlet k = n - 1; return k\n  This function gives _n_ back, but as an integer less.\n"
+        );
+        let standard = standard_of(&book, PROSE);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let notation = "clause sec-pads\n\n  function pads(n)\n    let k = n - 1\n    return k\n";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+        assert_eq!(missing(&standard.spec, &standard.parts), vec![]);
+    }
+
+    /// spec 010 FR2, spec 004 FR17: a function with no sentence that is read is there all the same, and
+    /// a call of it stops as unsupported; it is listed as missing.
+    #[test]
+    fn a_function_without_steps_is_there() {
+        let standard = standard_of(BOOK, PROSE);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let notation = "clause sec-pads\n\n  function pads(n)\n    untranscribed\n";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+        assert_eq!(missing(&standard.spec, &standard.parts), vec![("sec-pads".to_string(), 1)]);
     }
 
     /// spec 010 FR3: a step that says something else than the standard is found.
@@ -519,6 +576,17 @@ clause sec-letters
         assert!(error.contains("|Other| is no part of the rule's production"), "{error}");
     }
 
+    /// One of the Lean files that a part in the notation gives, with one space for any.
+    fn generated(id: &str, notation: &str, path: &str) -> String {
+        let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
+        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let clauses = file::parse(notation).expect("the notation reads");
+        let (layout, words) = Default::default();
+        let part = Transcribed { id: id.into(), top: id.into(), clauses, layout, words };
+        let files = generate(&target, &book, &[&part], &[]).expect("it generates");
+        files[path].split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     /// spec 010 FR1: “a List consisting of each _x_ of _xs_ such that …” is a new List, and a loop that
     /// appends the elements that fit.
     #[test]
@@ -530,14 +598,7 @@ clause sec-positive
     let ys = all x in xs satisfying (x > 0)
     return ys
 ";
-        let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
-        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
-        let clauses = file::parse(notation).expect("the notation reads");
-        let (id, top) = ("sec-positive".into(), "sec-positive".into());
-        let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
-        let files = generate(&target, &book, &[&part], &[]).expect("it generates");
-        let lean: Vec<&str> = files["Clauses/Positive.lean"].split_whitespace().collect();
-        let lean = lean.join(" ");
+        let lean = generated("sec-positive", notation, "Clauses/Positive.lean");
         assert!(
             lean.contains(".let_ 0x01 n%\"ys\" (.list []), .forEach 0x01 n%\"x\" (.var n%\"xs\")"),
             "{lean}"

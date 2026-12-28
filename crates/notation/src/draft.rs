@@ -97,7 +97,16 @@ pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(usize, String)>) -> Dr
             open.push((id, tag.to_string(), vec![]));
             done.push((i, String::new(), vec![]));
         } else if matches!(tag, "</emu-clause>" | "</emu-annex>") {
-            if let Some((id, _, items)) = open.pop() {
+            if let Some((id, _, mut items)) = open.pop() {
+                // The realm has the function all the same, and a call of it stops as unsupported.
+                for item in items.iter_mut().filter(|item| item.is_only_a_header()) {
+                    if let Item::Algorithm(header, steps) = &mut item.item
+                        && header.kind == Kind::Function
+                    {
+                        *steps = missing();
+                        drafter.problem(i, format!("no steps for the function {}", header.name));
+                    }
+                }
                 // Keep the order in which the clauses open.
                 let at =
                     done.iter().rposition(|(_, name, _)| name.is_empty()).expect("the clause was opened");
@@ -192,7 +201,7 @@ fn indent(line: &str) -> &str {
 
 /// Steps that are not transcribed.
 fn missing() -> Vec<Line> {
-    vec![Line { label: None, step: Term::node(UNTRANSCRIBED, vec![]), body: vec![] }]
+    vec![Line::of(Term::node(UNTRANSCRIBED, vec![]))]
 }
 
 impl Drafted {
@@ -256,6 +265,20 @@ impl Drafter<'_> {
             && !self.book.remarks.contains(&clause)
         {
             self.sentence(i, &format!("{open}>"), text, &close, items);
+        }
+        if let Some(text) = tag.strip_prefix("<p>").and_then(|t| t.strip_suffix("</p>"))
+            && let Some(phrase) = self.book.exact("prose", text)
+        {
+            match items.last_mut() {
+                Some(Drafted { item: Item::Algorithm(header, steps), holes, .. })
+                    if header.kind == Kind::Function && steps.is_empty() =>
+                {
+                    *steps = phrase.pattern.several().iter().cloned().map(Line::of).collect();
+                    holes.push((i, i + 1, vec![format!("{}<p>{{{{prose}}}}</p>", indent(&line))]));
+                }
+                _ => self.problem(i, "steps in prose of nothing"),
+            }
+            return i + 1;
         }
         if let Some((open, _, equation)) = names::constant(&line) {
             self.sentence(i, open, equation, "</emu-eqn>", items);

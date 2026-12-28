@@ -388,6 +388,17 @@ clause sec-properties-of-the-date-constructor
     where slot([[Prototype]], %Function.prototype%)
     where property("length", 7𝔽)
 
+clause sec-date.now
+
+  function Date.now()
+    return #currentTime()
+
+clause sec-date.parse
+
+  function Date.parse(string)
+    let s = ? ToString(string)
+    return #parseDate(s)
+
 clause sec-date.prototype
 
   property Date.prototype
@@ -848,6 +859,21 @@ clause sec-date.prototype.tojson
     let tv = ? ToPrimitive(O, ~number~)
     if tv is a Number and not #isFinite(tv) then return null
     return ? Invoke(O, "toISOString")
+
+clause sec-date.prototype.tolocaledatestring
+
+  function Date.prototype.toLocaleDateString(optional reserved1, optional reserved2)
+    untranscribed
+
+clause sec-date.prototype.tolocalestring
+
+  function Date.prototype.toLocaleString(optional reserved1, optional reserved2)
+    untranscribed
+
+clause sec-date.prototype.tolocaletimestring
+
+  function Date.prototype.toLocaleTimeString(optional reserved1, optional reserved2)
+    untranscribed
 
 clause sec-date.prototype.tostring
 

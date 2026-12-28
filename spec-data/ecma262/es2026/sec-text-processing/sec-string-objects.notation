@@ -568,6 +568,16 @@ clause sec-string.prototype.substring
     let to = #max(finalStart, finalEnd)
     return #substring(S, from, to)
 
+clause sec-string.prototype.tolocalelowercase
+
+  function String.prototype.toLocaleLowerCase(optional reserved1, optional reserved2)
+    untranscribed
+
+clause sec-string.prototype.tolocaleuppercase
+
+  function String.prototype.toLocaleUpperCase(optional reserved1, optional reserved2)
+    untranscribed
+
 clause sec-string.prototype.tolowercase
 
   function String.prototype.toLowerCase()
@@ -583,6 +593,17 @@ clause sec-string.prototype.tostring
 
   function String.prototype.toString()
     return ? ThisStringValue(this)
+
+clause sec-string.prototype.touppercase
+
+  function String.prototype.toUpperCase()
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let sText = StringToCodePoints(S)
+    let upperText = #toUppercase(sText)
+    let L = CodePointsToString(upperText)
+    return L
 
 clause sec-string.prototype.towellformed
 

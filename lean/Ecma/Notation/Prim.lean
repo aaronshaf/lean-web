@@ -128,6 +128,9 @@ inductive Prim where
   | convert
   /-- “the ECMAScript Number value corresponding to `a`”, a number in binary64 format (§21.3.2.17) -/
   | numberOf
+  /-- “a Number value with positive sign, greater than or equal to +0 but strictly less than 1, chosen
+  randomly or pseudo randomly with approximately uniform distribution over that range” (§21.3.2.28) -/
+  | random
 
   /- ## Dates (§21.4) -/
   /-- “the time value (UTC) identifying the current time” (§21.4.2.1) -/
@@ -269,6 +272,9 @@ inductive Prim where
   /-- “toLowercase(`a`), according to the Unicode Default Case Conversion algorithm”, on code points
   (§22.1.3.28) -/
   | toLowercase
+  /-- “toUppercase(`a`), according to the Unicode Default Case Conversion algorithm”, on code points
+  (§22.1.3.30, §22.2.2.7.3) -/
+  | toUppercase
   /-- “the String value that is a copy of `a` with leading white space removed” when the enum `b` is `start`,
   trailing white space for `end`, both for `start+end` (§22.1.3.32.1) -/
   | trim

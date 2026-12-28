@@ -348,6 +348,11 @@ clause sec-math.pow
     set exponent = ? ToNumber(exponent)
     return Number::exponentiate(base, exponent)
 
+clause sec-math.random
+
+  function Math.random()
+    return #random()
+
 clause sec-math.round
 
   function Math.round(x)

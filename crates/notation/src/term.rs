@@ -84,6 +84,14 @@ impl Term {
     pub fn size(&self) -> usize {
         1 + self.parts().iter().map(Term::size).sum::<usize>()
     }
+
+    /// The steps that one line states: `a; b` is two.
+    pub fn several(&self) -> &[Term] {
+        match self {
+            Term::Node("steps", parts) => parts[0].parts(),
+            _ => std::slice::from_ref(self),
+        }
+    }
 }
 
 /// What stands for the steps of an algorithm, or for an early error, that is not transcribed yet.
@@ -108,6 +116,16 @@ pub struct Line {
 }
 
 impl Line {
+    /// A step with nothing under it.
+    pub fn of(step: Term) -> Line {
+        Line { label: None, step, body: vec![] }
+    }
+
+    /// Whether it is only a step.
+    pub fn is_plain(&self) -> bool {
+        self.label.is_none() && self.body.is_empty()
+    }
+
     /// The line with every word changed, and those under it.
     pub fn map_words(&self, change: &impl Fn(&str) -> String) -> Line {
         Line {

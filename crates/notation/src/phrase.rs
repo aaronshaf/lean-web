@@ -137,6 +137,7 @@ pub const ROWS: &[&[&str]] = &[
     &["fieldtype"],
     &["param"],
     &["argument"],
+    &["prose"],
 ];
 
 /// The category a place of this sort asks for when the template does not say.
@@ -409,10 +410,13 @@ impl Phrasebook {
                     }
                     _ => (template, None),
                 };
-                let mut called = Vec::new();
-                operations(&pattern, &mut called);
-                called.retain(|operation| !template.contains(operation.as_str()));
-                calls.extend(called.into_iter().map(|operation| (operation, i + 1)));
+                // A paragraph that tells what a function does sums its steps up.
+                if category != "prose" {
+                    let mut called = Vec::new();
+                    operations(&pattern, &mut called);
+                    called.retain(|operation| !template.contains(operation.as_str()));
+                    calls.extend(called.into_iter().map(|operation| (operation, i + 1)));
+                }
                 match phrase(&category, &pattern, template, label, i + 1).with_context(at) {
                     Ok(phrase) => phrases.push(phrase),
                     Err(e) => problems.push(format!("{e:#}")),
@@ -861,7 +865,7 @@ fn read_pattern(category: &str, text: &str) -> Result<Term> {
         "expr" | "sum" | "product" | "power" | "prefix" | "single" | "atom" => parse::expr(text),
         "cond" | "either" | "both" | "test" => parse::cond(text),
         "type" | "types" | "onetype" | "kind" => parse::ty(text),
-        "step" | "line" | "value" => Ok(parse::line(text)?.0),
+        "step" | "line" | "value" | "prose" => Ok(parse::line(text)?.0),
         "entry" => parse::entry(text),
         "fact" => parse::fact(text),
         "error" => parse::error(text),
@@ -947,7 +951,7 @@ fn whole(category: &str) -> Sort {
     match category {
         "cond" | "either" | "both" | "test" => Sort::Cond,
         "type" | "types" | "onetype" | "kind" => Sort::Type,
-        "step" | "line" => Sort::Step,
+        "step" | "line" | "prose" => Sort::Step,
         "error" => Sort::Rule,
         _ => Sort::Expr,
     }
