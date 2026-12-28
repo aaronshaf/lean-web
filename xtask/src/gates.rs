@@ -335,6 +335,37 @@ mod tests {
         }
     }
 
+    /// spec 004 FR10, FR5: by the committed map, a change to anything a run of test262 goes through runs
+    /// the slices of the map, and the expectations say that those slices run.
+    #[test]
+    fn a_change_to_the_semantics_runs_test262() {
+        let repo = Repo::find().unwrap();
+        let read = |path: &str| std::fs::read_to_string(repo.path(path)).unwrap();
+        let map = Map::read(&read(MAP)).unwrap();
+        let slices = map.everything().test262;
+        assert!(!slices.is_empty());
+        for path in [
+            "lean/Ecma/Laws.lean",
+            "lean/EcmaEngine/Model.lean",
+            "lean/EcmaParse/Es2026/Parser.lean",
+            "lean/Host/Test/Program.lean",
+            "lean/Run/Test262.lean",
+            "crates/conformance/src/judge.rs",
+            "crates/notation/src/main.rs",
+            "xtask/src/suites.rs",
+            "tests/expectations/test262/skip.toml",
+            MAP,
+        ] {
+            assert!(repo.path(path).is_file(), "no {path}");
+            assert_eq!(map.plan(&[path.to_string()]).unwrap().test262, slices, "{path}");
+        }
+        let file = format!("tests/expectations/test262/{}.txt", versions::DEFAULT_SET);
+        let expected = conformance::Expectations::read(&read(&file)).unwrap();
+        for slice in slices {
+            assert!(expected.runs(&slice), "{file} does not say that {slice} runs");
+        }
+    }
+
     /// spec 004 FR10: every file of this repository has a rule.
     #[test]
     fn landing_map_covers_the_repository() {

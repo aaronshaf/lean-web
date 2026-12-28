@@ -55,7 +55,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO xtask conformance test262`; `test262_runner_handles_flags` (strict, module, async, raw), `errors_are_matched_on_phase_and_type`, `async_tests_must_say_they_are_done`, `metadata_is_read`, `unknown_metadata_is_an_error` | conformance, unit |
+| FR1 | `xtask conformance test262`; `test262_runner_handles_flags` (strict, module, async, raw), `errors_are_matched_on_phase_and_type`, `async_tests_must_say_they_are_done`, `metadata_is_read`, `unknown_metadata_is_an_error` | conformance, unit |
 | FR2 | `TODO xtask conformance wpt`; `TODO wpt_server_model_replays` | conformance, unit |
 | FR3 | `TODO xtask conformance node` | conformance |
 | FR4 | `runner_fails_on_unexpected_fail`, `runner_counts_timeouts_apart`, `abnormal_ends_are_not_answers`, `broken_runners_are_replaced` | unit |
@@ -64,7 +64,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR7 | `TODO differential_uses_profile` | unit |
 | FR8 | `TODO xtask conformance --layers fastest --compare L0` | conformance |
 | FR9 | `xtask replay`, `xtask axioms` | proof |
-| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `budgets_have_reasons`, `the_committed_budgets_are_read`, `a_listed_timeout_passes_in_the_cycle`, `a_change_to_a_check_runs_it`, `a_change_to_a_generator_builds_its_lean`; `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration, unit |
+| FR10 | `xtask full-check --landing` (prints wall time; fails past 5 minutes), `landing_plan_follows_the_map`, `landing_map_covers_the_repository`, `budgets_have_reasons`, `the_committed_budgets_are_read`, `a_listed_timeout_passes_in_the_cycle`, `a_change_to_a_check_runs_it`, `a_change_to_a_generator_builds_its_lean`, `a_change_to_the_semantics_runs_test262`; `TODO xtask full-check --cycle`, `TODO xtask full-check --release` | integration, unit |
 | FR11 | `xtask spec-check --coverage` (every requirement of an Active spec has a resolving entry) | integration |
 | FR12 | `TODO xtask bench` | integration |
 | FR13 | `TODO xtask mutate` | integration |
@@ -72,7 +72,7 @@ The proofs are checked by Lean's kernel; what they are *about* is the semantics,
 | FR15 | `xtask versions --check` (runs the suites with every listed set, each with its own expectations) | conformance |
 | FR16 | `test262_features_skipped_by_edition`, `skip_list_names_known_features`; `review: reasons in expectations files` | unit, review |
 | FR17 | `unsupported_is_skip_not_pass` (a negative test whose construct is unsupported is reported as skip) | unit |
-| FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `answers_are_not_shifted`, `harness_errors_are_crashes`; `runner_protocol_cases`; `TODO xtask conformance test262` (it first asks the runner small programs with known answers, in the batch and one-shot forms, twice, with failing preludes among them, and runs nothing if one is wrong) | unit, integration |
+| FR18 | `runner_protocol_fields`, `one_runner_answers_many_requests`, `answers_are_not_shifted`, `harness_errors_are_crashes`; `runner_protocol_cases`; `xtask conformance test262` (it first asks the runner small programs with known answers, in the batch and one-shot forms, twice, with failing preludes among them, and runs nothing if one is wrong) | unit, integration |
 
 ## Decision log
 

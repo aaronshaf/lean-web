@@ -1,0 +1,24 @@
+# test262 with the version set `latest`: the slices that run, and every run that does not pass
+# (spec 004 FR4, FR5). `cargo xtask conformance test262 --update` writes this file from a run;
+# a commit that adds a line says why in its message.
+#
+# <status> <test> [<modes>]: <why>
+# <status> <test> [<modes>] (<page or requirement that explains it>): <why>
+#
+# An explanation is written by hand. It stays as long as the run says the same.
+
+run built-ins/Promise/prototype/then
+run language/expressions/addition
+run language/statements/function
+run language/statements/if
+
+skip language/expressions/addition/S11.6.1_A2.2_T2.js [non-strict, strict]: unsupported: %Date%
+skip language/statements/function/S13.2.1_A5_T1.js [non-strict, strict]: unsupported: SortItems
+skip language/statements/function/S13.2.1_A5_T2.js [non-strict, strict]: unsupported: %Math.sin%
+skip language/statements/function/S13_A18.js [non-strict, strict]: unsupported: %Math.sin%
+fail language/statements/function/dflt-params-duplicates-trailing-comma.js [non-strict] (docs/spec-issues/duplicate-parameters-with-rest.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
+fail language/statements/function/params-duplicates-rest.js [non-strict] (docs/spec-issues/duplicate-parameters-with-rest.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
+fail language/statements/function/rest-params-dstr-duplicates.js [non-strict] (docs/spec-issues/duplicate-parameters-with-rest.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
+fail language/statements/function/rest-params-duplicates.js [non-strict] (docs/spec-issues/duplicate-parameters-with-rest.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
+timeout language/statements/if/tco-else-body.js [strict] (spec 004 FR10): out of steps
+timeout language/statements/if/tco-if-body.js [strict] (spec 004 FR10): out of steps

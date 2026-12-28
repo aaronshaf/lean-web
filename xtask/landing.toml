@@ -49,3 +49,20 @@ checks = ["lean"]
 [[rule]]
 paths = ["spec-data/**"]
 checks = ["rust"]
+
+# What a run of test262 goes through: the semantics, its parser and its test host, what generates them and
+# from what, the runners, and what is expected. The slices are those of M1 (spec 006).
+[[rule]]
+paths = [
+  "lean/Ecma/**", "lean/EcmaEngine/**", "lean/EcmaParse/**", "lean/Host/**", "lean/Run/**",
+  "lakefile.toml", "lean-toolchain", "external.toml", "versions.toml", "spec-data/**",
+  "crates/conformance/**", "crates/notation/**", "crates/unicode/**", "crates/versions/**",
+  "xtask/src/gates.rs", "xtask/src/generate.rs", "xtask/src/lake.rs", "xtask/src/suites.rs",
+  "xtask/landing.toml", "tests/expectations/test262/**",
+]
+test262 = [
+  "built-ins/Promise/prototype/then",
+  "language/expressions/addition",
+  "language/statements/function",
+  "language/statements/if",
+]
