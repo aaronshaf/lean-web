@@ -83,6 +83,10 @@ def gc : Alg := function n%"$262.gc" [] [
   .perform 1 (.call n%"HostCollectGarbage" []),
   .return_ 2 undef]
 
+/-- “**`IsHTMLDDA`** … an object that: has an [[IsHTMLDDA]] internal slot, and when called with no arguments or with
+the first argument `""` (an empty string) returns `null`.” The slot is given in `newIsHTMLDDA`. -/
+def callIsHTMLDDA : Alg := function n%"$262.IsHTMLDDA" [] [.return_ 1 (.lit .null)]
+
 /-! ## Setting up a realm -/
 
 /-- A property of the global object: "writable, configurable, non-enumerable properties of the global
@@ -96,6 +100,11 @@ def defineGlobal (p : StepPath) (name : Utf16) (value : Expr) : Step :=
 def newFunction (behaviour : Alg) (name : Utf16) : Expr :=
   .call n%"CreateBuiltinFunction" [.lit (.algorithm behaviour.id),
     .lit (.math behaviour.params.length 1), .lit (.string name), .list []]
+
+/-- “An [[IsHTMLDDA]] internal slot may exist on host-defined objects.” (§B.3.6) -/
+def newIsHTMLDDA : Expr :=
+  .call n%"CreateBuiltinFunction" [.lit (.algorithm callIsHTMLDDA.id), .lit (.math 0 1),
+    .lit (.string u%"IsHTMLDDA"), .list [.lit (.field n%"IsHTMLDDA")]]
 
 /-- A property of `$262`. -/
 def defineOn262 (p : StepPath) (name : Utf16) (value : Expr) : Step :=
@@ -116,10 +125,11 @@ def defineGlobalProperties : Alg := operation n%"HostDefineGlobalProperties" [n%
   defineOn262 4 u%"detachArrayBuffer" (newFunction detachArrayBuffer u%"detachArrayBuffer"),
   defineOn262 5 u%"evalScript" (newFunction evalScript u%"evalScript"),
   defineOn262 6 u%"gc" (newFunction gc u%"gc"),
-  defineOn262 7 u%"global" (var n%"global"),
-  defineGlobal 8 u%"$262" (var n%"$262"),
-  .set 9 (.field realm n%"HostDefined") newHostDefined,
-  .return_ 10 unused]
+  defineOn262 7 u%"IsHTMLDDA" newIsHTMLDDA,
+  defineOn262 8 u%"global" (var n%"global"),
+  defineGlobal 9 u%"$262" (var n%"$262"),
+  .set 10 (.field realm n%"HostDefined") newHostDefined,
+  .return_ 11 unused]
 
 /-- "If the host requires use of an exotic object to serve as _realm_'s global object" (§9.3.1, step 10):
 this one does not. -/
@@ -271,8 +281,8 @@ def runJobs : Alg := operation n%"TestHost.RunJobs" [] [
 
 /-- The test host as a program: to be linked with an edition of ECMA-262. -/
 def program : Program where
-  algs := .ofEntries ([print, createRealm, detachArrayBuffer, evalScript, gc, readFile, loadModule, newRealm,
-    runScript, loadMain, linkMain, evaluateMain, runJobs,
+  algs := .ofEntries ([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, readFile, loadModule,
+    newRealm, runScript, loadMain, linkMain, evaluateMain, runJobs,
     atomic n%"HostPrint" [n%"text"], atomic n%"HostHasJob" [], atomic n%"HostTakeJob" [],
     atomic n%"HostReportError" [n%"error"], atomic n%"HostCollectGarbage" [],
     atomic n%"HostResolveSpecifier" [n%"base", n%"specifier"], atomic n%"HostStartRead" [n%"path"],
