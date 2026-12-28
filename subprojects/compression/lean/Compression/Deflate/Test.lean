@@ -76,6 +76,16 @@ theorem every_error_has_a_name :
     ending ⟨#[0xF3, 0x48, 0x05, 0x52]⟩ = (.error .distanceTooFar, 2) := by
   decide +kernel
 
+/-- spec 062 FR13: a block with 30, 31 and 32 distance codes, of which the first one is used: "aaaa". The text allows all three,
+and zlib only the first (DIFFERENCES.md). -/
+theorem distance_codes_by_rules :
+    let stream (a b : UInt8) : ByteArray := ⟨#[0x0D, a, 0x81, 0, 0, 0, 0, 0x80, 0x20, 0xD6, 0xFC, 0x25, 0x3E, b, 0x0B]⟩
+    let text : ByteArray := ⟨#[0x61, 0x61, 0x61, 0x61]⟩
+    (∀ rules ∈ [Rules.standard, .zlib], decode (stream 0xDD 0x12) {} rules = ⟨text, 15, .done⟩) ∧
+    ∀ data ∈ [stream 0xDE 0x13, stream 0xDF 0x14],
+      decode data = ⟨text, 15, .done⟩ ∧ decode data {} .zlib = ⟨.empty, 0, .error .tooManySymbols⟩ := by
+  decide +kernel
+
 /-- spec 062 FR1: "Hello" in a zlib stream, with its Adler-32, and the errors of the wrapper. -/
 theorem zlib_streams :
     let body : ByteArray := ⟨#[0xF3, 0x48, 0xCD, 0xC9, 0xC9, 0x07, 0x00]⟩

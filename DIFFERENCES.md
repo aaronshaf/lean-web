@@ -125,3 +125,14 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Why**: an engine brings its Unicode data itself and has the next version only with a later release. All three engines have 17.0.0 (`process.versions.unicode` in Node 26.15.1; each knows 299,382 assigned code points, and 18.0.0 has 312,389), and the tests of test262 are written for it.
 - **Approval**: vjeux's rule of Dec 28 2026: each engine profile does what its live engine does, and the `test262` profile what test262 asserts. Coordinator's decision, the same day.
 - **Tests**: `tests/profiles/unicode-version.js`, on the four profiles and the three engines; test262's `built-ins/RegExp/property-escapes/generated`.
+
+## Compression formats
+
+### More than 30 distance codes are refused, by profile (RFC 1951 §3.2.7, §3.3)
+
+- **Reference:** a block of DEFLATE says how many distance codes it has in “5 Bits: HDIST, # of Distance codes - 1 (1 - 32)”, and “a compliant decompressor must accept the full range of possible values defined in the previous section”. The codes 30 and 31 “will never actually occur in the compressed data” (§3.2.6), but may have a length.
+- **What is live:** zlib refuses a block with 31 or 32 distance codes, “too many length or distance symbols”. So do Node 26.15.1 and `DecompressionStream` in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, which ran the three streams of the test on Dec 28 2026: each decodes the one with 30 codes, and ends with a *TypeError* at the other two.
+- **What lean-web does:** how many codes a block may have is a parameter of the decoder. `Deflate.Rules.standard` accepts all 32, as the text says it must; the profiles of Node and the three browsers take `Deflate.Rules.zlib`, which refuses more than 30.
+- **Why:** no encoder is known to write such a block, so no page meets one by chance, but a program can see the difference.
+- **Approval:** vjeux's rule above, Dec 28 2026; coordinator's decision for this case, Dec 28 2026.
+- **Tests:** `Compression.Deflate.Test.distance_codes_by_rules` (each rule); `cargo xtask differential compression/node`, whose streams have such blocks.
