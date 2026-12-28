@@ -1,4 +1,4 @@
-**ID**: `069-network-protocols` · **Created**: 2026-12-28 · **Status**: Draft · **Decider**: vjeux · **Owner**: net · **Builds on**: spec 014, spec 060, spec 062, spec 063
+**ID**: `069-network-protocols` · **Created**: 2026-12-28 · **Status**: Draft · **Decider**: vjeux · **Owner**: net · **Builds on**: spec 014, spec 020, spec 029, spec 060, spec 062, spec 063
 
 # Network protocols
 
@@ -6,38 +6,151 @@
 
 ## Intent
 
-The network below Fetch: the bytes a browser sends and how it reads what comes back. Spec 020 treats a request as an effect and a response as a choice; this spec makes the browser's side of the protocols exact: HTTP's semantics and caching, HTTP/1.1, HTTP/2, HTTP/3 and QUIC, TLS 1.3 and certificate validation, DNS, WebSocket's protocol, WebRTC's transports and cookies. Servers stay choices, now at the level of bytes when a harness scripts one (DEC-2), and a browser's traffic can be checked against the semantics. A standalone sub-project (spec 060).
+The network below Fetch, from the client's side: what a browser or Node sends and how it reads what comes back. HTTP's semantics and caching; HTTP/1.1, HTTP/2 with HPACK, HTTP/3 with QPACK over QUIC; TLS 1.3 and 1.2 and how a client uses certificates; DNS with service bindings and Happy Eyeballs; cookies; WebSocket and WebTransport on the wire; WebRTC's transports (ICE, STUN, TURN, DTLS, SRTP, SCTP); proxies; compression dictionaries, early hints and alternative services. Each protocol is modeled as its RFC's state machines and wire formats, total and with named limits, so the bytes a page's requests put on each connection are exact, and a browser's traffic can be checked against what its profile allows. What servers, resolvers and the network do stays a choice (spec 020 FR9, spec 014), given as messages or as bytes (DEC-2); randomness (keys, nonces, masks, connection IDs) is a choice too. A standalone sub-project (spec 060); Fetch (spec 020) and the environments bind it.
+
+## Scope
+
+Each text at the version a version set pins (spec 003 FR7, FR12): RFCs are fixed (`latest = { fixed = … }`), drafts at the revision the pinned browsers cite.
+
+- **HTTP semantics, RFC 9110:** §3 to §8 (resources, representations, messages, intermediaries, caches, identifiers, fields with their limits and common rules, message abstraction with framing, control data, header and trailer fields, routing and `Upgrade`, representation metadata and validators), §9 methods, §10 context fields, §11 authentication (with Basic, RFC 7617; Digest, RFC 7616; Bearer, RFC 6750; and NTLM, by Microsoft's MS-NLMP, and Negotiate, by RFC 4559, as the profiles that offer them have them), §12 content negotiation, §13 conditional requests and the order of their evaluation, §14 range requests and `multipart/byteranges`, §15 status codes (with `103 Early Hints`, RFC 8297), early data in HTTP (RFC 8470: `Early-Data` and status 425, where a profile sends early data), §16's registries; Structured Field Values, RFC 9651.
+- **Caching, RFC 9111** (§3 storing, §4 constructing responses: keys with `Vary`, freshness with heuristics, validation, invalidation; §5 `Age`, `Cache-Control`, `Expires`, `Pragma`), RFC 5861 (`stale-while-revalidate`, `stale-if-error`), RFC 8246 (`immutable`), RFC 9213 (targeted cache control, which browsers ignore), and Fetch's use of the HTTP cache.
+- **HTTP/1.1, RFC 9112** (message format and parsing, request and status lines, field parsing with obsolete folding, message body length, transfer codings with chunked, incomplete messages, connection management with persistence, concurrency, failures, tear-down, TLS initiation and closure), with Fetch's own HTTP/1 parsing rules.
+- **HTTP/2, RFC 9113** (starting with ALPN, the preface, frames, streams and their states, flow control, error handling, every frame of §6, error codes, HTTP's mapping with pseudo-header fields, `CONNECT` and push, connection management and TLS features), **HPACK, RFC 7541**, **Extensible Prioritization, RFC 9218**, **Extended CONNECT, RFC 8441**.
+- **QUIC:** RFC 8999 (invariants), RFC 9000 (streams, flow control, connections and connection IDs, version negotiation, handshake and transport parameters, address validation and tokens, migration and paths, termination with idle timeout, immediate close and stateless reset, error handling, packets and frames, packetization and acknowledgments, ECN, datagram size and path MTU discovery, variable-length integers, packet formats, transport parameter encoding, every frame type), RFC 9001 (TLS's use: carrying the handshake, packet and header protection, key updates, retry integrity), RFC 9002 (loss detection and congestion control), RFC 9221 (datagrams), RFC 9287 (greasing the QUIC bit), RFC 9368 and RFC 9369 (compatible version negotiation, QUIC version 2).
+- **HTTP/3, RFC 9114** (discovery, connection setup and reuse, HTTP's mapping, closure, stream mapping, framing, errors), **QPACK, RFC 9204**, **HTTP datagrams and the capsule protocol, RFC 9297**, **WebSocket over HTTP/3, RFC 9220**.
+- **TLS:** TLS 1.3, RFC 9846 (which replaces RFC 8446): presentation language, handshake (key exchange, every extension, server parameters, authentication with client certificates, early data, post-handshake messages), record protocol with padding and key-usage limits, alerts, key schedule, traffic keys and exporters, tickets and 0-RTT, backward compatibility and middlebox compatibility mode. TLS 1.2 as the texts that RFC 9846 obsoletes still define it: RFC 5246, RFC 8422 (ECDHE), RFC 7627 (extended master secret), RFC 5077 (session tickets), RFC 5746 (renegotiation indication), the suites of RFC 5288, RFC 5289 and RFC 7905 that each profile offers, and False Start (RFC 7918) where a profile uses it. Hybrid post-quantum key exchange, X25519MLKEM768 (RFC 10024), and ML-DSA signatures (draft-ietf-tls-mldsa at its pinned revision), with each profile's order from spec 063 FR7 and FR16. The extensions browsers send or accept: server name and status request (RFC 6066), ALPN (RFC 7301), signed certificate timestamps (RFC 6962), certificate compression (RFC 8879, through spec 062, with each profile's algorithms), GREASE (RFC 8701), padding (RFC 7685), record size limit (RFC 8449), delegated credentials (RFC 9345), application settings, trust anchor identifiers (draft-ietf-tls-trust-anchor-ids at its pinned revision), and Encrypted Client Hello (RFC 9849, with RFC 9848's `ech` parameter of HTTPS records). The cryptography, the key derivations of TLS, QUIC and SRTP included, is spec 063's (FR13 there).
+- **How a client uses certificates:** service identity (RFC 9525), path validation and its policies (spec 063 FR4), fetching missing issuers from a certificate's `caIssuers` address where a profile does (a request on the wire that decides whether a path is found), each profile's static key pins, each profile's Certificate Transparency policy (RFC 6962 and RFC 9162), revocation as each profile does it, client certificates, and what a certificate error does (a blocked effect, and a user's choice to proceed where the browser allows one).
+- **Names:** DNS as a stub resolver uses it (RFC 1034, RFC 1035, RFC 3596, RFC 6891, negative caching per RFC 2308), `localhost` and the special-use names (RFC 6761, and the URL Standard's), service bindings, RFC 9460 (client behavior, the HTTPS record with `alpn`, `no-default-alpn`, `port`, `ipv4hint`, `ipv6hint`, `ech`, `mandatory`), DNS over HTTPS (RFC 8484) where a profile uses it, default address selection (RFC 6724), and Happy Eyeballs (RFC 8305, and its successor draft where a profile has it).
+- **Cookies:** RFC 6265bis at its pinned draft revision (syntax, the storage model, `Expires`, `Max-Age`, `Domain`, `Path`, `Secure`, `HttpOnly`, `SameSite`, the `__Secure-` and `__Host-` prefixes and those the draft adds, the retrieval algorithm with site for cookies, limits), and `Partitioned` (with spec 029 FR15).
+- **WebSocket:** RFC 6455 (URIs, the client's opening handshake, framing with masking, fragmentation, control frames, close codes, the closing handshake, error handling), RFC 7692 (permessage-deflate, through spec 062 FR12), RFC 8441 and RFC 9220 (over HTTP/2 and HTTP/3).
+- **WebTransport:** the IETF drafts of WebTransport over HTTP/3 and over HTTP/2 at their pinned revisions, with capsules (RFC 9297).
+- **WebRTC's transports:** ICE (RFC 8445, with trickle ICE, RFC 8838; ICE-TCP, RFC 6544; and mDNS host candidates at the draft revision browsers ship), STUN (RFC 8489), TURN (RFC 8656, over UDP, TCP and TLS), DTLS 1.2 (RFC 6347) and 1.3 (RFC 9147), DTLS-SRTP (RFC 5764) with SRTP (RFC 3711, RFC 7714), SCTP (RFC 9260) over DTLS (RFC 8261) with data channels and their establishment protocol (RFC 8831, RFC 8832), JSEP (RFC 9429), SDP (RFC 8866) with the SDP of ICE, SCTP and DTLS (RFC 8839, RFC 8841, RFC 8842) and fingerprints (RFC 8122), BUNDLE (RFC 9143), RTP/RTCP multiplexing (RFC 5761), telling STUN, DTLS and SRTP apart on one port (RFC 7983), and consent freshness (RFC 7675). RTP's media and payload formats are spec 027's.
+- **Compression dictionaries** (RFC 9842: `Use-As-Dictionary`, `Available-Dictionary`, `Dictionary-ID`, `dcb` and `dcz` through spec 062), **alternative services** (RFC 7838) and connection coalescing (RFC 9113 §9.1.1, RFC 9114 §3.3).
+- **Proxies:** direct connection by default; HTTP proxies with `CONNECT`, SOCKS5 (RFC 1928, RFC 1929) and proxy auto-configuration scripts, whose `FindProxyForURL` runs on the JavaScript semantics with the PAC helper functions as each profile has them, all as profile parameters.
 
 ## Terms
 
-- **Server model**: what servers send, as choices (spec 020 FR9); here it can be scripted as messages or as bytes.
-- **Connection observation**: the bytes a connection sends, in order, with the step of each write (spec 001 FR3).
+- **Server model**: what servers, resolvers and the network do, as choices (spec 020 FR9): responses as messages, or scripted bytes and datagrams; connection success, failure and timing; loss, reordering and duplication of datagrams within bounds the harness gives.
+- **Connection observation**: the bytes a connection sends and receives, in order, with the step of each write: for TLS, the plaintext of each record with the record's framing, and the keys that the choices made (as a key log), so that a browser's encrypted traffic can be compared; for QUIC, each datagram with its decrypted packets (spec 001 FR3).
+- **Stack**: the network implementation a profile's browser or runtime has: Chromium's own (with BoringSSL and its QUIC), Firefox's (with NSS and its QUIC), WebKit's on Linux (the system's HTTP library and TLS through the system's libraries), Node's (its HTTP parser, OpenSSL, its HTTP/2 and resolver libraries, and the `fetch` of its bundled client).
 
 ## Requirements
 
-- **FR1 — HTTP semantics and caching.** HTTP's semantics (RFC 9110: methods, status codes, header fields, conditional and range requests, content negotiation and content codings through spec 062) and caching (RFC 9111: freshness, validation, `Vary`, invalidation), with each profile's cache keys and partitioning (spec 029 FR4), MUST decide what a fetch sends and whether a stored response answers it.
-- **FR2 — HTTP versions.** HTTP/1.1 (RFC 9112), HTTP/2 (RFC 9113, with HPACK, RFC 7541) and HTTP/3 (RFC 9114, with QPACK, RFC 9204) over QUIC (RFC 9000, 9001 and 9002) MUST be modeled as the client's state machines and wire formats those define; connection reuse, prioritization (RFC 9218) and congestion control MUST be profile parameters, with timing as choices.
-- **FR3 — TLS.** TLS 1.3 (RFC 8446) with its handshake, key schedule and record layer, the cipher suites, groups and extensions each profile offers, certificate path validation against each profile's trust store as data, and what each profile does with revocation and Certificate Transparency, MUST be exact, with the cryptography of spec 063 and randomness as choices.
-- **FR4 — Names.** DNS (RFC 1035 and its successors), DNS over HTTPS (RFC 8484), SVCB and HTTPS records (RFC 9460) and Happy Eyeballs (RFC 8305) MUST decide which addresses a connection tries, with the resolver's answers as choices.
-- **FR5 — WebSocket and WebTransport.** The WebSocket protocol (RFC 6455, with permessage-deflate, RFC 7692, and over HTTP/2, RFC 8441) and WebTransport over HTTP/3 MUST be exact on the wire, below spec 024 FR4's API.
-- **FR6 — WebRTC transports.** ICE (RFC 8445), STUN, TURN, DTLS 1.2 and 1.3, SRTP, SCTP over DTLS for data channels, and JSEP's use of SDP (RFC 9429) MUST be modeled, with candidates and network paths as choices.
-- **FR7 — Cookies.** Cookies as RFC 6265bis defines them (parsing, storage, `SameSite`, `Partitioned`, which cookies a request carries) MUST be exact, with each profile's partitioning (spec 029 FR4).
-- **FR8 — Bytes as observations.** The bytes each connection sends MUST be an observation (spec 001 FR3), and a harness MAY script a server at the level of bytes, which the semantics then reads exactly.
-- **FR9 — Conformance.** h2spec and the other public suites of the protocols, and WPT's `fetch`, `xhr`, `websockets`, `cookies` and `webtransport` through the browser environment, MUST run; `cargo xtask differential <browser> --net` MUST capture a browser's traffic against a scripted server and check it against the semantics under the browser's profile.
+### Modeling
+
+- **FR1 — Total state machines and wire formats.** Every protocol of the scope MUST be modeled as the state machines and wire formats its text defines, from the client's side: every message, frame and packet parsed and printed exactly with its error by name (the text's error code where it has one), every state transition the text allows and no other, total and structural, with every limit named and a parameter (spec 011 FR8): field sizes, header list sizes, frame and record sizes, stream and connection counts, table sizes, window sizes, redirects, retries, timeouts as steps.
+- **FR2 — Codecs round-trip.** For every wire format, printing then parsing MUST give back the value, and parsing MUST accept exactly the encodings the text allows (with the leniencies a profile's stack has as rules, FR22); varints, Huffman coding, HPACK and QPACK representations, frames, packets, records and DNS messages included.
+- **FR3 — Choices, not guesses.** What the server model, the resolver, the network or randomness decide MUST be choices (spec 014), and nothing about them MAY be assumed beyond what the harness's model allows; time MUST be steps with timers as events (spec 020 FR5).
+- **FR4 — Bytes as observations.** The connection observation of every connection MUST be an observation (spec 001 FR3), and a harness MAY script a server at the level of bytes, which the semantics then reads exactly.
+
+### HTTP
+
+- **FR5 — Semantics.** Methods, status codes (redirects with the method rewriting of §15.4 and Fetch's), fields and their combination, content negotiation (each profile's `Accept`, `Accept-Encoding` and `Accept-Language`), conditional requests with §13.2's evaluation, ranges and `multipart/byteranges`, `Expect: 100-continue` as each profile does it, `103 Early Hints` with the `Link` preloads HTML takes from it, authentication (Basic, Digest with its algorithms, Bearer, NTLM and Negotiate where a profile offers them, the credentials as user choices) and content codings (spec 062 FR16) MUST be exact.
+- **FR6 — Caching.** Storing (with incomplete responses and partial content combined), cache keys with `Vary` and each profile's partition key (spec 029 FR15), freshness with each profile's heuristic, validation with `ETag` and `Last-Modified`, invalidation by unsafe methods, every `Cache-Control` directive of RFC 9111, RFC 5861 and RFC 8246, `Age`, `Expires`, `Pragma`, and Fetch's cache modes MUST be exact; what a cache evicts and when MUST be a choice.
+- **FR7 — HTTP/1.1.** Request serialization (each profile's header order and casing), response parsing with every rule of §2 to §8 and Fetch's HTTP/1 parsing (status lines, field lines, `Content-Length` and `Transfer-Encoding` with their conflicts, chunked with extensions and trailers, early closes), persistence and reuse, and each profile's limit of connections per host and in total MUST be exact.
+- **FR8 — HTTP/2.** The preface and `SETTINGS` (each profile's values), every frame and its flags, stream states, flow control on streams and connection (each profile's window updates), priorities (RFC 9218's signals and each profile's use of RFC 9113's), pseudo-header fields in each profile's order, `CONNECT` and Extended `CONNECT`, push as each profile refuses or accepts it, `GOAWAY` and retries, and HPACK (the static and dynamic tables, Huffman, each profile's indexing choices) MUST be exact.
+- **FR9 — QUIC and HTTP/3.** Version negotiation (version 1, version 2, compatible negotiation), the handshake through TLS 1.3 with transport parameters (each profile's), packet and header protection, connection IDs, tokens and address validation, path validation and migration, idle timeout, close and stateless reset, streams and flow control, acknowledgment generation, loss detection and congestion control (each profile's controller as its parameter, RFC 9002's as the reference), datagrams, path MTU discovery, the spin bit and greasing; HTTP/3's discovery by `Alt-Svc` and HTTPS records, control and QPACK streams, every frame, settings, priorities, closure and errors; QPACK's encoder and decoder streams with each profile's table choices; and HTTP datagrams with capsules, MUST be exact.
+
+### Security of connections and names
+
+- **FR10 — TLS.** The ClientHello each profile sends (versions, cipher suites, groups with key shares, X25519MLKEM768 among them where the profile offers it, signature algorithms with ML-DSA where accepted, every extension in that profile's order, or in a random order where the browser shuffles them, GREASE values, trust anchor identifiers, certificate compression algorithms, ECH or its GREASE), the handshake state machines of TLS 1.3 and TLS 1.2 with every alert, client certificates (the server's request, the certificate as the user's choice, none included, and the signature with its key, spec 063), the key schedule and record protection, padding, key updates, tickets and resumption (TLS 1.2's session tickets too), 0-RTT and early data where a profile uses them, False Start where a profile uses it, certificate compression and the exporters QUIC and WebRTC use, MUST be exact, with randomness and the server's choices as choices.
+- **FR11 — Certificates in use.** Service identity matching (RFC 9525) with each profile's rules, path validation (spec 063 FR4) against the profile's anchors at the run's chosen time, fetching missing issuers from `caIssuers` addresses where a profile does (as request effects whose answers are choices), the profile's static key pins with its enforcement, the profile's Certificate Transparency policy with SCTs from the handshake, stapled OCSP or the certificate, its revocation mechanism (sets of revoked certificates sent to the browser, CRLite, OCSP) as data or choices, and what a failure does (a blocked effect of spec 029 FR3; where the browser offers to proceed, the user's choice) MUST be exact.
+- **FR12 — Names and addresses.** The stub resolver's queries and their answers as choices, caching with TTLs and negative caching, `localhost` and special-use names, HTTPS and SVCB records with their parameters (which decide ALPN, ports, address hints and ECH), DNS over HTTPS where a profile has it, address sorting (RFC 6724) and Happy Eyeballs with each profile's delays MUST decide which addresses a connection tries and in what order.
+
+### Cookies, sockets and transports
+
+- **FR13 — Cookies.** Parsing `Set-Cookie` with every attribute and its limits, the storage model with eviction as the draft and each profile say, `SameSite` with each profile's default when it is absent, the prefixes, `Partitioned`, the retrieval algorithm (which cookies a request carries, in which order), the site for cookies of each request (spec 020), and `document.cookie`'s and the Cookie Store API's views (spec 024) MUST be exact.
+- **FR14 — WebSocket.** The opening handshake (the key a choice, the accept value checked, extensions and subprotocols negotiated), framing with a masking key chosen for each frame, fragmentation, control frames, close codes and the closing handshake, permessage-deflate with its parameters, and WebSocket over HTTP/2 and HTTP/3 MUST be exact, below spec 024 FR4's API.
+- **FR15 — WebTransport.** Session establishment by Extended `CONNECT`, bidirectional and unidirectional streams, datagrams, capsules, flow control, draining and closing, over HTTP/3 and over HTTP/2, MUST follow the pinned drafts, below spec 024 FR4's API.
+- **FR16 — WebRTC's transports.** ICE gathering (host candidates, with mDNS names where the profile hides addresses; server-reflexive and relayed candidates through STUN and TURN), pairing and connectivity checks, nomination, trickle and restart; DTLS's handshake with fingerprints from SDP; SRTP keys from DTLS-SRTP; SCTP over DTLS with the data channel establishment protocol, ordered and unordered, reliable and partially reliable channels; JSEP's offer and answer with SDP and BUNDLE, demultiplexing by RFC 7983, and consent freshness, MUST be exact below spec 024 FR4's API, with network paths and timing as choices.
+
+### The rest
+
+- **FR17 — Proxies.** A profile's proxy configuration (direct by default; an HTTP proxy with `CONNECT`; SOCKS5; a PAC script run on the JavaScript semantics with the PAC functions of that profile) MUST decide each connection's route, with proxy authentication as user choices.
+- **FR18 — Dictionaries, alternatives, coalescing.** Compression dictionary transport (storing a response as a dictionary by `Use-As-Dictionary`, matching, `Available-Dictionary`, decoding by spec 062), `Alt-Svc` with its cache, and connection coalescing by each profile's rules (certificate and address conditions) MUST be exact.
+- **FR19 — Profiles.** Each browser and Node profile MUST pin its stack and set every parameter this spec names to what that stack does, checked by running it with its traffic captured (FR21): default headers and their order, HTTP/2 settings and windows, pseudo-header order, QUIC transport parameters and congestion controller, the ClientHello, connection limits, the resolver and Happy Eyeballs delays, DoH, cookie defaults and limits, cache heuristics, proxy defaults. Where a stack is taken from the system it runs on (WebKit on Linux takes its HTTP library, its TLS and its resolver from there), the profile MUST pin that system's packages too, or its results are not a profile.
+- **FR20 — Order of work.** *(review)* Phase 1 (spec 006 M21): FR1 to FR7, FR10 to FR14. Phase 2: FR8, FR9, FR17, FR18. Phase 3: FR15, FR16. Until a protocol is on `main`, Fetch and the environments MUST answer at the level above it, as spec 020 FR9 does (a response as a choice), never with invented bytes.
+- **FR21 — Conformance and comparison.** These MUST run under spec 004 with expectations: WPT's `fetch/http-cache`, `fetch/connection-pool`, `fetch/h1-parsing`, `fetch/content-length`, `fetch/content-encoding`, `fetch/compression-dictionary`, `fetch/range`, `fetch/stale-while-revalidate`, `cookies`, `websockets` and `webtransport`, and the transport tests of `webrtc` (spec 027 runs its media tests), through the browser environment; the HTTP cache tests of `http-tests/cache-tests`; the Autobahn test suite's client cases for WebSocket; the client role of the QUIC interop runner's test cases; `http2jp/hpack-test-case`; the QPACK interop files of `qpackers/qifs`; the example traces of RFC 8448, RFC 9001's appendix A, RFC 7541's appendix C and RFC 9204's examples; the `limbo` and `pkits` slices of spec 063 FR6's suite `crypto/x509` (path validation and names); and BoringSSL's TLS test suite through a shim, for the client cases. `cargo xtask differential <browser> --net` MUST capture a browser's traffic (with its TLS key log) against scripted servers on generated pages and compare it with the semantics under the browser's profile, protocol by protocol.
+- **FR22 — Where stacks leave the text.** Each stack's leniencies and departures (fields it accepts that RFC 9112 forbids, frames it tolerates, limits it imposes) MUST be rules of its profile, each with a line in the sub-project's README (clause, what it says, what each stack does, the test), and each departure from a text's MUST in DIFFERENCES.md under vjeux's rule (spec 002 FR1); the reference profile follows the texts.
+- **FR23 — Theorems.** These MUST be proved:
+  - `codecs_round_trip`: FR2's round trip, for varints, Huffman coding, HPACK, QPACK, HTTP/2 frames, QUIC frames and packets, TLS records and handshake messages, DNS messages and WebSocket frames;
+  - `h2_states_respected` and `quic_states_respected`: no frame is sent or accepted in a stream state where its text forbids it;
+  - `flow_control_respected`: no endpoint sends past the window the peer gave, on a stream or a connection;
+  - `secure_cookies_never_cleartext`: a cookie with `Secure` is never sent on an unencrypted connection;
+  - `strict_cookies_same_site`: a cookie with `SameSite=Strict` is never sent on a cross-site request;
+  - `no_store_never_reused`: a response with `no-store` is never served from the cache;
+  - `client_frames_masked`: every WebSocket frame a client sends is masked;
+  - `tls13_traces`: the key schedule and messages compute RFC 8448's traces exactly.
+
+## The shape in Lean
+
+```lean
+namespace Net
+
+abbrev Bytes := ByteArray
+
+/-- A protocol's endpoint as a state machine: what it does on an event, with the bytes and effects it emits. -/
+structure Machine (σ ε : Type) where
+  step : σ → Event → Except ε (σ × List Output)
+
+namespace Http
+  structure Field where (name : String) (value : Bytes)
+  structure Request where (method : String) (target : Url) (fields : List Field) (body : Body)
+  structure Response where (status : Nat) (fields : List Field) (body : Body) (trailers : List Field)
+end Http
+
+namespace Http2
+  inductive Frame where
+    | data (stream : Nat) (endStream : Bool) (payload : Bytes) (padding : Nat)
+    | headers (stream : Nat) (block : Bytes) (endStream endHeaders : Bool) (priority : Option Priority) (padding : Nat)
+    | priority (stream : Nat) (p : Priority) | rstStream (stream : Nat) (code : ErrorCode)
+    | settings (ack : Bool) (params : List (Nat × Nat)) | pushPromise (stream promised : Nat) (block : Bytes) (endHeaders : Bool) (padding : Nat)
+    | ping (ack : Bool) (opaque : UInt64) | goaway (last : Nat) (code : ErrorCode) (debug : Bytes)
+    | windowUpdate (stream : Nat) (increment : Nat) | continuation (stream : Nat) (block : Bytes) (endHeaders : Bool)
+    | unknown (type flags : UInt8) (stream : Nat) (payload : Bytes)
+  def Frame.parse : Bytes → Limits → Except Error (Frame × Nat)
+  def Frame.print : Frame → Bytes
+  theorem round_trip (f : Frame) (l : Limits) : f.WithinLimits l → Frame.parse f.print l = .ok (f, f.print.size)
+end Http2
+
+namespace Hpack  def encode : Table → Choices → List Http.Field → Table × Bytes  def decode : Table → Bytes → Except Error (Table × List Http.Field)  end Hpack
+namespace Quic   inductive Frame | …  structure Connection | …  end Quic
+namespace Tls    structure ClientHello where …  def client : Profile → Machine ClientState Alert  end Tls
+namespace Dns    structure Message where …  end Dns
+namespace Cookies
+  structure Cookie where (name value domain path : String) (expiry : Option Time) (secure httpOnly hostOnly persistent partitioned : Bool) (sameSite : SameSite) (partitionKey : Option Site)
+  def store : Profile → Store → Url → SetCookie → Store
+  def retrieve : Profile → Store → Request → List Cookie
+end Cookies
+```
 
 ## Verification plan
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO caching_cases` (RFC 9111's rules, one case each) | unit |
-| FR2 | `TODO suite net/h2spec`; `TODO hpack_qpack_vectors` | conformance, unit |
-| FR3 | `TODO tls13_traces` (RFC 8448's example handshakes) | unit |
-| FR4 | `TODO happy_eyeballs_cases` | unit |
-| FR5 | `TODO suite wpt/websockets`; `TODO websocket_frames_cases` | conformance, unit |
-| FR6 | `TODO ice_and_dtls_cases` | unit |
-| FR7 | `TODO suite wpt/cookies` | conformance |
-| FR8 | `TODO scripted_server_bytes_cases` | unit |
-| FR9 | `TODO xtask differential chromium --net` | differential |
+| FR1 | `TODO every_error_has_a_name` (each protocol); `TODO limits_are_parameters` | unit |
+| FR2 | `TODO theorem Net.codecs_round_trip` | proof |
+| FR3 | `TODO no_hidden_randomness` (every random value is a choice) | unit |
+| FR4 | `TODO scripted_server_bytes_cases` | unit |
+| FR5 | `TODO suite wpt/fetch/range`, `TODO suite wpt/fetch/content-encoding`; `TODO conditional_request_order_cases` | conformance, unit |
+| FR6 | `TODO suite http-tests/cache-tests`, `TODO suite wpt/fetch/http-cache`, `TODO suite wpt/fetch/stale-while-revalidate` | conformance |
+| FR7 | `TODO suite wpt/fetch/h1-parsing`, `TODO suite wpt/fetch/content-length`, `TODO suite wpt/fetch/connection-pool` | conformance |
+| FR8 | `TODO suite net/hpack-test-case`; `TODO h2_frames_cases` | conformance, unit |
+| FR9 | `TODO suite net/qifs`; `TODO quic_interop_client_cases`; `TODO rfc9001_appendix_a` | conformance, unit |
+| FR10 | `TODO theorem Net.tls13_traces`; `TODO bogo_client_cases` | proof, conformance |
+| FR11 | `TODO suite crypto/x509` (its `limbo` and `pkits` slices); `TODO certificate_errors_are_blocked_effects` | conformance, unit |
+| FR12 | `TODO happy_eyeballs_cases`; `TODO svcb_rfc9460_appendix_d` | unit |
+| FR13 | `TODO suite wpt/cookies`; `TODO theorem Net.secure_cookies_never_cleartext`, `TODO theorem Net.strict_cookies_same_site` | conformance, proof |
+| FR14 | `TODO suite wpt/websockets`; `TODO autobahn_client_cases`; `TODO theorem Net.client_frames_masked` | conformance, proof |
+| FR15 | `TODO suite wpt/webtransport` | conformance |
+| FR16 | `TODO suite wpt/webrtc` (transport tests); `TODO ice_dtls_sctp_cases` | conformance, unit |
+| FR17 | `TODO pac_script_cases` | unit |
+| FR18 | `TODO suite wpt/fetch/compression-dictionary`; `TODO coalescing_cases` | conformance, unit |
+| FR19 | `TODO xtask differential chromium --net`, `TODO xtask differential firefox --net`, `TODO xtask differential webkit --net` | differential |
+| FR20 | `review: phase 1 on main before phase 2; no invented bytes above a missing protocol` | review |
+| FR21 | `TODO xtask conformance wpt` (FR21's directories); `TODO xtask differential chromium --net` | conformance, differential |
+| FR22 | `TODO stack_rules_match_their_stacks` (each README line, against each stack) | differential |
+| FR23 | `TODO theorem Net.codecs_round_trip`, `TODO theorem Net.h2_states_respected`, `TODO theorem Net.quic_states_respected`, `TODO theorem Net.flow_control_respected`, `TODO theorem Net.secure_cookies_never_cleartext`, `TODO theorem Net.strict_cookies_same_site`, `TODO theorem Net.no_store_never_reused`, `TODO theorem Net.client_frames_masked`, `TODO theorem Net.tls13_traces` | proof |
 
 ## Decision log
 
@@ -48,3 +161,7 @@ vjeux, Dec 28 2026, 11:47 Paris: "Please add all of them to the plan, even a ttf
 ### DEC-2 — Servers stay choices
 
 What a server sends is outside the browser, so it stays a choice, now possibly given as bytes. Proofs about a page still hold for every server the harness allows. Coordinator's decision, Dec 28 2026.
+
+### DEC-3 — Exhaustive, every protocol a browser speaks
+
+vjeux, Dec 28 2026, 13:08 Paris: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." This spec now names every RFC and draft that a browser's network stack speaks, from each text's own table of contents: HTTP's semantics, caching and three versions with their header compression, QUIC with its extensions, TLS 1.3 (RFC 9846, which the crypto lane found replaced RFC 8446 in July 2026) and TLS 1.2 with the extensions browsers send, certificates in use, DNS with service bindings and Happy Eyeballs, cookies, WebSocket, WebTransport, WebRTC's transports, proxies with PAC scripts, compression dictionaries, early hints and alternative services; the conformance suites a client can run (h2spec, which tests servers, is replaced by suites with client cases); and what each stack pins, with WebKit's system libraries on Linux. Coordinator's decision, Dec 28 2026.
