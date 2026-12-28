@@ -1,6 +1,7 @@
 import Crypto.Run.Ciphers
 import Crypto.Run.Curves
 import Crypto.Run.Digests
+import Crypto.Run.Lattice
 import Crypto.Run.Rsa
 
 /-!
@@ -25,7 +26,8 @@ def operations : List (String × (Json → Answer)) := [
   ("ed25519 public key", ed25519PublicKey), ("ed25519 sign", ed25519Sign), ("ed25519 verify", ed25519Verify),
   ("ed25519 check", ed25519Check), ("rsa oaep decrypt", rsaOaepDecrypt), ("rsa oaep encrypt", rsaOaepEncrypt),
   ("rsa pkcs1 decrypt", rsaPkcs1Decrypt), ("rsa pkcs1 sign", rsaPkcs1Sign), ("rsa pkcs1 verify", rsaPkcs1Verify),
-  ("rsa pss sign", rsaPssSign), ("rsa pss verify", rsaPssVerify), ("rsa key", rsaKey)]
+  ("rsa pss sign", rsaPssSign), ("rsa pss verify", rsaPssVerify), ("rsa key", rsaKey), ("ml-kem key pair", kemKeyPair),
+  ("ml-kem encapsulate", kemEncapsulate), ("ml-kem decapsulate", kemDecapsulate), ("ml-kem check", kemCheck)]
 
 /-- The answer to a request: an operation that is not there is `unsupported` by its name (spec 063 FR18). -/
 def answer (request : Json) : Answer := do

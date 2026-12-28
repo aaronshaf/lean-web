@@ -39,6 +39,9 @@ const READ: &[(&str, Reader)] = &[
     ("RSA-KeyGen-FIPS186-5", rsa_key),
     ("RSA-SigGen-FIPS186-5", rsa_verify),
     ("RSA-SigVer-FIPS186-5", rsa_verify),
+    ("ML-KEM-keyGen-FIPS203", ml_kem_key_pair),
+    ("ML-KEM-encapDecap-FIPS203", ml_kem),
+    ("ML-KEM-encapDecap-FIPS203-tr1", ml_kem),
 ];
 
 /// The algorithms that spec 063 has, and the library not yet, by the beginnings of their names.
@@ -46,8 +49,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("cSHAKE-", "cSHAKE is not there yet"),
     ("KMAC-", "KMAC is not there yet"),
     ("ECDSA-", "ECDSA of FIPS 186-4 is not there yet (spec 063 FR19)"),
-    ("ML-KEM-", "ML-KEM is not there yet"),
-    ("X-WING-", "ML-KEM is not there yet"),
+    ("X-WING-", "ML-KEM with X25519 is not there yet"),
     ("ML-DSA-", "ML-DSA is not there yet"),
     ("TLS-", "TLS's key derivation is not there yet"),
     ("kdf-components-srtp-", "SRTP's key derivation is not there yet"),
@@ -397,6 +399,46 @@ fn rsa_verify(group: &Value, test: &Value) -> Result<Asked> {
         request["salt length"] = json!(number(group, "saltLen")?);
     }
     Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
+}
+
+/// The keys of ML-KEM from the random d and z (FIPS 203, Algorithm 16).
+fn ml_kem_key_pair(group: &Value, test: &Value) -> Result<Asked> {
+    let request = json!({ "op": "ml-kem key pair", "set": text(group, "parameterSet")?, "d": hex(test, "d")?, "z": hex(test, "z")? });
+    Ok(vec![("", request, json!({ "ek": hex(test, "ek")?, "dk": hex(test, "dk")? }))])
+}
+
+/// Encapsulation with the m that the file gives, decapsulation with the key or with the d and z that make it, and the checks of keys
+/// (FIPS 203, 7.2 and 7.3).
+fn ml_kem(group: &Value, test: &Value) -> Result<Asked> {
+    let set = text(group, "parameterSet")?;
+    Ok(match text(group, "function")? {
+        "encapsulation" => {
+            let request = json!({ "op": "ml-kem encapsulate", "set": set, "ek": hex(test, "ek")?, "m": hex(test, "m")? });
+            vec![("", request, json!({ "secret": hex(test, "k")?, "ciphertext": hex(test, "c")? }))]
+        }
+        "decapsulation" => {
+            // What the test calls failed is an implicit rejection: `k` is the secret that it gives.
+            let expected = json!({ "secret": hex(test, "k")? });
+            let mut request = json!({ "op": "ml-kem decapsulate", "set": set, "ciphertext": hex(test, "c")?, "dk": hex(test, "dk")? });
+            let mut asked = vec![("", request.clone(), expected.clone())];
+            if group.get("keyFormat") == Some(&json!("seed")) {
+                request.as_object_mut().context("no request")?.remove("dk");
+                request["d"] = json!(hex(test, "d")?);
+                request["z"] = json!(hex(test, "z")?);
+                asked.push(("seed", request, expected));
+            }
+            asked
+        }
+        "encapsulationKeyCheck" => {
+            let request = json!({ "op": "ml-kem check", "set": set, "ek": hex(test, "ek")? });
+            vec![("", request, json!({ "valid": is_right(test)? }))]
+        }
+        "decapsulationKeyCheck" => {
+            let request = json!({ "op": "ml-kem check", "set": set, "dk": hex(test, "dk")? });
+            vec![("", request, json!({ "valid": is_right(test)? }))]
+        }
+        other => bail!("a function `{other}`"),
+    })
 }
 
 #[cfg(test)]

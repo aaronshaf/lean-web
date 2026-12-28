@@ -41,6 +41,9 @@ const READ: &[(&str, Reader)] = &[
     ("rsa_pkcs1_4096_sig_gen", rsa_pkcs1_sign),
     ("rsa_pkcs1_", rsa_pkcs1_decrypt),
     ("rsa_signature_", rsa_pkcs1_verify),
+    ("mlkem_512_", ml_kem),
+    ("mlkem_768_", ml_kem),
+    ("mlkem_1024_", ml_kem),
 ];
 
 /// The files of signatures of ECDSA as r and s one after the other, which IEEE 1363 writes.
@@ -61,7 +64,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("x448", "X448 is not there yet"),
     ("rsa_pss_", "the formats of keys are not there yet"),
     ("primality", "Node's tests of primality are not there yet (spec 063 FR19)"),
-    ("mlkem_", "ML-KEM is not there yet"),
     ("mldsa_", "ML-DSA is not there yet"),
     ("hpke_", "HPKE is not there yet"),
     ("json_web_", "the formats of keys are not there yet"),
@@ -486,4 +488,46 @@ fn rsa_pss_verify(_: &File, group: &Value, test: &Value) -> Result<Asked> {
                           "mgf": mgf, "mgf hash": mgf_hash, "salt length": group["sLen"], "message": test["msg"],
                           "signature": test["sig"] });
     Ok(vec![("", request, json!({ "valid": is_valid(test)? }))])
+}
+
+/// ML-KEM (FIPS 203): keys from a seed, which is d and then z; encapsulation with the m of the file; and decapsulation with a key or with a
+/// seed. A ciphertext that was changed gives the secret of the implicit rejection, which the file has as valid.
+fn ml_kem(_: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let set = &group["parameterSet"];
+    let halves = || -> Result<(&str, &str)> {
+        let seed = test["seed"].as_str().context("no seed")?;
+        ensure!(seed.is_char_boundary(seed.len().min(64)), "a seed that is not hexadecimal");
+        Ok(seed.split_at(seed.len().min(64)))
+    };
+    let (request, expected) = match group["type"].as_str() {
+        Some("MLKEMKeyGen") => {
+            let (d, z) = halves()?;
+            (
+                json!({ "op": "ml-kem key pair", "set": set, "d": d, "z": z }),
+                json!({ "ek": test["ek"], "dk": test["dk"] }),
+            )
+        }
+        Some("MLKEMEncapsTest") => (
+            json!({ "op": "ml-kem encapsulate", "set": set, "ek": test["ek"], "m": test["m"] }),
+            json!({ "secret": test["K"], "ciphertext": test["c"] }),
+        ),
+        Some("MLKEMTest") => {
+            let (d, z) = halves()?;
+            let request =
+                json!({ "op": "ml-kem decapsulate", "set": set, "d": d, "z": z, "ciphertext": test["c"] });
+            let expected = right_or_error(test, json!({ "secret": test["K"] }))?;
+            let keys = json!({ "op": "ml-kem key pair", "set": set, "d": d, "z": z });
+            let mut asked = vec![("", request, expected)];
+            if let Some(ek) = test.get("ek").filter(|ek| *ek != "") {
+                asked.push(("key", keys, json!({ "ek": ek })));
+            }
+            return Ok(asked);
+        }
+        Some("MLKEMDecapsValidationTest") => (
+            json!({ "op": "ml-kem decapsulate", "set": set, "dk": test["dk"], "ciphertext": test["c"] }),
+            json!({ "secret": test["K"] }),
+        ),
+        other => bail!("a group of the type {other:?}"),
+    };
+    Ok(vec![("", request, right_or_error(test, expected)?)])
 }
