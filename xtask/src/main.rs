@@ -172,7 +172,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "pre-push",
         summary: "Everything fast, before a branch is handed over: files, commits, specs, imports, types.",
-        serves: &[Req(3, 6), Req(2, 2), Req(2, 7), Req(2, 9), Req(2, 15), Req(3, 5), Req(4, 5)],
+        serves: &[Req(3, 6), Req(2, 2), Req(2, 7), Req(2, 9), Req(2, 15), Req(3, 5), Req(3, 13), Req(4, 5)],
         args: &[
             BASE,
             Arg::Flag {

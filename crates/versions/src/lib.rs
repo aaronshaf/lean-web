@@ -143,6 +143,14 @@ impl Versions {
         })
     }
 
+    /// Every version of an input that `external.toml` keeps, whatever the sets pick, with where it is
+    /// after `cargo xtask fetch`: for what works on all of them, such as the transcribed editions.
+    pub fn every(&self, input: &str) -> Result<Vec<(&str, PathBuf)>> {
+        let found =
+            self.inputs.get(input).with_context(|| format!("external.toml has no input `{input}`"))?;
+        Ok(found.versions.keys().map(|version| (version.as_str(), self.directory(input, version))).collect())
+    }
+
     /// Where a version of an input is after `cargo xtask fetch`: `external/<input>/<version>`.
     pub fn directory(&self, input: &str, version: &str) -> PathBuf {
         self.root.join("external").join(input).join(version)
@@ -281,6 +289,9 @@ mod tests {
     fn versions_have_directories() {
         let versions = parse(EXTERNAL, SETS).unwrap();
         assert_eq!(versions.directory("spec", "es2025"), Path::new("/checkout/external/spec/es2025"));
+        let every: Vec<_> = versions.every("spec").unwrap().into_iter().map(|(version, _)| version).collect();
+        assert_eq!(every, ["es2025", "es2026"]);
+        assert!(versions.every("other").is_err());
         let missing = versions.set("latest").unwrap().directory("spec").unwrap_err().to_string();
         assert!(missing.contains("cargo xtask fetch spec"), "{missing}");
     }

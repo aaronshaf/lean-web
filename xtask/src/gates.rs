@@ -34,8 +34,7 @@ pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
 fn fast(repo: &Repo, base: &str, steps: &mut Steps) {
     steps.step("files and commits", || {
         let tree = Tree::load(repo)?;
-        let mut findings = files::check(&tree);
-        findings.extend(files::check_spec_data(&tree).0);
+        let mut findings = files::check_repo(repo, &tree)?;
         let commits = commits::since(repo, base)?;
         findings.extend(commits::check(&commits, &specs::read(&tree).0));
         let verdict = tree::report("files and commits", &mut findings);

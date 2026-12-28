@@ -1,8 +1,9 @@
-//! The rules on the files of the repository (spec 002 FR2, spec 003 FR5, FR14).
+//! The rules on the files of the repository (spec 002 FR2, spec 003 FR5, FR13, FR14).
 
 use std::collections::BTreeSet;
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
+use versions::Versions;
 
 use crate::cli::{Args, Verdict};
 use crate::repo::Repo;
@@ -15,8 +16,45 @@ const INTERPRETERS: [&str; 9] = ["sh", "bash", "dash", "zsh", "ksh", "fish", "py
 
 const FORBID: &str = "#![forbid(unsafe_code)]";
 
+/// Every rule, on the working tree.
+pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
+    let versions = Versions::load(&repo.root).context("reading the versions of the inputs")?;
+    let names = versions.inputs().flat_map(|(_, input)| input.versions.keys().map(String::as_str)).collect();
+    let mut findings = check(tree);
+    findings.extend(check_spec_data(tree).0);
+    findings.extend(check_versions(tree, &names));
+    Ok(findings)
+}
+
+/// Where code may name a version of an input: the records of what differs between releases, and the
+/// table of the editions the Lean side holds (spec 003 FR13).
+const RECORDS: [&str; 2] = ["Release.lean", "Editions.lean"];
+
+/// Code does not name a version of an input: which one is used is the version set's to say, and what
+/// differs between versions is in their data and records, so that adding a version changes no code.
+/// Tests may: they are after `#[cfg(test)]`.
+fn check_versions(tree: &Tree, names: &BTreeSet<&str>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for (path, text) in tree.under("", ".rs").chain(tree.under("", ".lean")) {
+        if RECORDS.iter().any(|record| path.rsplit('/').next() == Some(record)) {
+            continue;
+        }
+        let code = text.lines().take_while(|line| line.trim() != "#[cfg(test)]").enumerate();
+        for (i, line) in code.filter(|(_, line)| !line.trim_start().starts_with("//")) {
+            // Every second piece of a line split at quotes is the text of a literal.
+            for name in line.split('"').skip(1).step_by(2).filter(|text| names.contains(text)) {
+                let message = format!(
+                    "names the version `{name}`: ask the version set, or put what differs in a record (spec 003 FR13)"
+                );
+                findings.push(Finding::new(path, i + 1, message));
+            }
+        }
+    }
+    findings
+}
+
 /// Tools are Rust, and no crate has `unsafe` code.
-pub fn check(tree: &Tree) -> Vec<Finding> {
+fn check(tree: &Tree) -> Vec<Finding> {
     let mut findings = Vec::new();
     for (path, text) in &tree.files {
         let extension = path.rsplit_once('.').map_or("", |(_, e)| e);
@@ -74,7 +112,7 @@ pub fn spec_data(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(verdict)
 }
 
-pub fn check_spec_data(tree: &Tree) -> (Vec<Finding>, usize) {
+fn check_spec_data(tree: &Tree) -> (Vec<Finding>, usize) {
     let mut findings = Vec::new();
     let mut versions = BTreeSet::new();
     for (path, _) in tree.under("spec-data/", "") {
@@ -138,6 +176,24 @@ mod tests {
         let roots =
             ["crates/a/src/bin/x.rs", "crates/a/src/main.rs", "crates/a/tests/y.rs", "crates/b/build.rs"];
         assert_eq!(found(check(&tree)), roots);
+    }
+
+    /// spec 003 FR13: code names no version of an input outside the records and its tests.
+    #[test]
+    fn no_version_checks_outside_records() {
+        let tree = Tree::of(&[
+            (
+                "crates/a/src/lib.rs",
+                "// \"es2026\"\nif edition == \"es2026\" {\n#[cfg(test)]\nlet x = \"es2026\";",
+            ),
+            ("crates/a/src/other.rs", "let x = \"es2026.html\"; // es2026"),
+            ("lean/Run/Main.lean", "def edition := \"es2026\""),
+            ("lean/Run/Editions.lean", "def edition := \"es2026\""),
+            ("external.toml", "\"es2026\""),
+        ]);
+        let findings = check_versions(&tree, &BTreeSet::from(["es2026", "26.15.1"]));
+        let found: Vec<String> = findings.iter().map(|f| format!("{}:{}", f.path, f.line)).collect();
+        assert_eq!(found, ["crates/a/src/lib.rs:2", "lean/Run/Main.lean:1"]);
     }
 
     /// spec 003 FR14: a version of a standard without its license is refused.
