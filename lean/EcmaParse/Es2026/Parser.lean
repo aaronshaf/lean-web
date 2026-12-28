@@ -64,6 +64,7 @@ pattern it refuses has none. -/
 theorem edition_ok : edition.Ok Ecma.Gen.Es2026.program.productions where
   source := ok
   roles := roles_ok
+  module := ⟨_, ok, roles_ok, by decide +kernel⟩
   texts := .of_tables text.compiled texts_eq (by decide +kernel)
   patterns := ⟨_, by
     rw [show inOrder Ecma.Gen.Es2026.program.productions _ _ = patterns from patterns_eq]

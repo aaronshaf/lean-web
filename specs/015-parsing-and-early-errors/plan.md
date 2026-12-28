@@ -29,7 +29,8 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 - **Which code is strict is part of the theorem.** `Parse.nodes_sound` says of every node whether it is strict mode code, by the rules of §11.2.2, because the annex refuses the functions above in strict mode code.
 - **The kernel can run all of it** (spec 011 FR14): structural recursion, lists, binary tries indexed by `Nat`, bit sets as `Nat`. The kernel takes about the same time for every step of a recursion, and next to none for arithmetic, so what is asked at every token is a bit test or a lookup: the instances that are complete at a position are a bit set, the elements that an ASCII character is and the first items of each lexical goal symbol are worked out when the grammar is compiled, and most tokens are told from the reserved words by one bit.
 - **A token is read once.** The restrictions need the next token under `InputElementDiv` before the parser knows which goal symbol the grammar asks for. The goal symbols differ only in what starts with `/` or `}`; the kernel checks that of the compiled grammar (`Parser.Ok.alike`), and only such a token, or one after a comment, is read again.
-- **Constructs that a grammar does not have yet come out as `unsupported`** (spec 004 FR17), never as a syntax error: the front of the parser knows which nonterminals the generated grammar lacks.
+- **Annex B is an edition of its own.** Its productions are a second grammar, compiled like the first and proved by the same theorems (`EcmaParse.Es2026.AnnexB.edition`), for the profiles that have the annex on (spec 012 FR9). Modules keep the main grammar: HTML-like comments are not allowed there, and the rest is for code that is not strict.
+- **What the parser cannot tell comes out as `unsupported` or `limit`** (spec 004 FR17), never as a syntax error: a goal symbol that is not compiled, a second derivation, more input than the tables can index.
 
 ## Needed from other lanes
 
@@ -40,4 +41,4 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 
 ## Not in M1
 
-`Parse.check_sound` and certificates (FR6), `xtask differential node --parse` (FR7), Annex B's RegExp grammar, `$262.agent`. Chains of unit productions in one step: an identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is.
+`Parse.check_sound` and certificates (FR6), `xtask differential node --parse` (FR7), `$262.agent`. Chains of unit productions in one step: an identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is.

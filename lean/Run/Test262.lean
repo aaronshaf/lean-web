@@ -1,6 +1,6 @@
 import EcmaEngine.Model
 import EcmaEngine.Profile
-import EcmaParse.Es2026.Parser
+import EcmaParse.Es2026.AnnexB.Parser
 import Ecma.Lower.Program
 import Ecma.Machine.Run
 import Host.Json
@@ -34,10 +34,10 @@ abbrev M : Model := EcmaEngine.model .v8
 /-- The test host, as the machine sees it. -/
 abbrev H : HostOps M := (Host.Test.host M).toOps
 
-/-- ES2026 with the test host's algorithms, ready to run. -/
+/-- ES2026 with Annex B, as engines have it (spec 012 FR9), and the test host's algorithms, ready to run. -/
 def program? : Except String Machine.Program :=
-  match Notation.Program.link [Ecma.Gen.Es2026.program, Host.Test.program] with
-  | .ok p => .ok (lower p EcmaParse.Es2026.edition.ops)
+  match Notation.Program.link [Ecma.Gen.Es2026.AnnexB.program, Host.Test.program] with
+  | .ok p => .ok (lower p EcmaParse.Es2026.AnnexB.edition.ops)
   | .error (.definedTwice n) => .error s!"{Name.toString n} is defined twice"
   | .error (.notDeclared n) => .error s!"{Name.toString n} is not declared"
 

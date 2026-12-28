@@ -150,16 +150,13 @@ theorem number_cases :
     ([u%"3 in a", u%"1..a", u%"1.0.a", u%"a?.3:1"].all fun s => script s matches .ok _) = true := by
   decide +kernel
 
-/-- spec 004 FR17: programs that need Annex B's syntax, which the transcription does not have yet, are
-unsupported and not syntax errors; what Annex B does not change is still refused. -/
-theorem annex_b_cases :
+/-- spec 012 FR9: without Annex B, what only the annex allows is refused. -/
+theorem without_annex_b_cases :
     ([u%"if (a(b)) function f() {}", u%"if (a) b; else function f() {}", u%"for (var a = 0 in b);",
-      u%"if (a) /**/ function f() {}", u%"a <!-- b", u%"a\n/**/ --> b"].all fun s =>
-        edition.parse n%"Script" 0 false s.units matches .error (.unsupported _)) = true ∧
-    ([u%"while (a) function f() {}", u%"'use strict'; if (a) function f() {}", u%"if (a) function* f() {}",
-      u%"var in = 1"].all fun s =>
+      u%"<!-- a", u%"a\n--> b"].all fun s =>
         edition.parse n%"Script" 0 false s.units matches .error (.syntaxError _)) = true ∧
-    edition.parse n%"Script" 0 false u%"a --> b".units matches .ok _ := by
+    ([u%"a --> b", u%"a <!-- b"].all fun s =>
+        edition.parse n%"Script" 0 false s.units matches .ok _) = true := by
   decide +kernel
 
 /-- spec 015 FR9: numeric strings are parsed by the same machinery, from their own grammar. -/

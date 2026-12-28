@@ -1,6 +1,5 @@
 import EcmaParse.Grammar.Ordered
 import EcmaParse.Lex.Pattern
-import EcmaParse.Syntax.AnnexB
 import EcmaParse.Syntax.NodesCorrect
 
 /-!
@@ -19,6 +18,9 @@ and those of other texts. -/
 structure Edition where
   source : Parser
   roles : Roles
+  /-- For the goal symbol |Module|, where the extensions of Annex B do not apply. -/
+  module : Parser := source
+  moduleRoles : Roles := roles
   texts : Lexer
   patterns : PatternParser
 
@@ -45,10 +47,10 @@ def text (goal args : Nat) (cs : List Ch) : Option (Res (Option Raw)) :=
 def parse (goal args : Nat) (strict : Bool) (src : List Nat) : Except ParseFailure ParseNode :=
   let cs := if isUnitPattern goal args then separate 0 src else decode 0 src
   match E.text goal args cs with
-  | some answer =>
-    let answer := textNode strict answer
-    if Nat.beq goal n%"Pattern" then AnnexB.adjustPattern args answer else answer
-  | none => AnnexB.adjustSource goal strict src (E.source.parse E.roles goal args strict cs)
+  | some answer => textNode strict answer
+  | none =>
+    if Nat.beq goal n%"Module" then E.module.parse E.moduleRoles goal args strict cs
+    else E.source.parse E.roles goal args strict cs
 
 /-- The parser as the machine takes it. -/
 def ops : ParserOps where
@@ -56,11 +58,25 @@ def ops : ParserOps where
 
 /-! ## An edition's parsers are those of one grammar -/
 
-/-- Every parser of the edition follows the grammar `G`, whose rules the machine applies to the trees. In the
-grammar of patterns, the alternatives of some nonterminals are considered in order. -/
+/-- The children of an alternative, by what rules can say about them: the nonterminal of each that is one. -/
+def children (a : Alternative) : List (Option Name) := (a.symbols.filter Symbol.hasChild).map Symbol.nonterminal?
+
+/-- Whether the alternatives of the nonterminals that `goal` leads to in `G` are in `G'` under the same names, with
+the same children. A rule for an alternative of `G'` is then one for the alternative of `G`. -/
+def sameAlternatives (G G' : Prods) (goal : Name) : Bool :=
+  (reached G (2 ^ 16) [goal] []).all fun nt => match G.find? nt, G'.find? nt with
+    | some p, some q => p.alternatives.all fun a => q.alternatives.any fun b =>
+        Nat.beq b.id a.id && decide (b.guards = a.guards) && decide (children b = children a)
+    | _, _ => false
+
+/-- Every parser of the edition follows the grammar `G`, whose rules the machine applies to the trees. So a tree
+never comes with the number of an alternative in another grammar. The grammar of modules may be another one, with the
+same alternatives where it has them. In the grammar of patterns, the alternatives of some nonterminals are
+considered in order. -/
 structure Ok (G : Prods) (E : Edition) : Prop where
   source : E.source.Ok G
   roles : E.roles.Ok G
+  module : ∃ G₀, E.module.Ok G₀ ∧ E.moduleRoles.Ok G₀ ∧ sameAlternatives G₀ G n%"Module" = true
   texts : E.texts.Ok G
   patterns : ∃ names, E.patterns.Ok (inOrder G names n%"Pattern")
 
