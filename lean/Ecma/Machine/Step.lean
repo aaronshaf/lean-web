@@ -107,6 +107,16 @@ def behaviourArgs (P : Program) (a : AlgId) (this newTarget : Value M) (args : L
   | true => this :: newTarget :: args
   | false => args
 
+/-- What a rule of a syntax-directed operation runs for a node. The evaluation of a function in a block can be
+replaced (Annex B.3.2). -/
+def ruleTarget (σ : M.Store) (op : Name) (t : Ref) (args : List (Value M)) (r : Rule) (n : ParseNode) : Target M :=
+  let target : Target M := ⟨r.proc, .node t n :: kidArgs t n.kids r.kids ++ args, false⟩
+  match Nat.beq op n%"Evaluation" with
+  | true => match M.field σ t (evaluationOf n) with
+    | .closure a captured => ⟨a, captured, false⟩
+    | _ => target
+  | false => target
+
 /-- The algorithm a call instruction runs, and with which arguments. -/
 def resolve (E : Env M) (σ : M.Store) : Callee → List (Value M) → Except Fault (Target M)
   | .alg a, args => .ok ⟨a, args, false⟩
@@ -126,7 +136,7 @@ def resolve (E : Env M) (σ : M.Store) : Callee → List (Value M) → Except Fa
   | .value, .alg a :: args => .ok ⟨a, args, false⟩
   | .sdo op, .node t n :: args => match E.prog.sdos.find? op with
     | some table => match findRule table n with
-      | some (r, n) => .ok ⟨r.proc, .node t n :: kidArgs t n.kids r.kids ++ args, false⟩
+      | some (r, n) => .ok (ruleTarget σ op t args r n)
       | none => .error (.unsupported op)
     | none => .error (.unsupported op)
   | .builtin, [.obj f, this, .list l, newTarget] => match M.field σ f n%"Behaviour" with

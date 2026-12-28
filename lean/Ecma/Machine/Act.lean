@@ -322,9 +322,13 @@ def setResumption (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List 
     | _ => .fail (.stuck a) σ
   | _ => badArgs σ
 
-/-- Not implemented yet (Annex B.3.2). -/
-def replaceEvaluation (_ : Env M) (_ : List (Value M)) (σ : M.Store) (_ : List Ref) : Acted M :=
-  .fail (.unsupported n%"Annex B.3.2") σ
+/-- "When the |FunctionDeclaration| _f_ is evaluated, perform the following steps in place of the
+|FunctionDeclaration| Evaluation algorithm" (Annex B.3.2): the steps are kept with the text _f_ is part of, and
+`resolve` finds them. -/
+def replaceEvaluation (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.node t f, .closure a captured] => .ok (M.setField σ t (evaluationOf f) (.closure a captured)) cx
+  | _ => badArgs σ
 
 /-- The running execution context is the one on the top of the stack, so there is nothing to change. -/
 def resumeTopContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=

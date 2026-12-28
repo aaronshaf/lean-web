@@ -453,7 +453,6 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .allConfigurable, [.obj o] => .ok (allConfigurable σ o (M.propKeys σ o))
   | .isIntrinsicName, [.str s] =>
     .ok (Prim.intrinsic E (Prim.nameOfUnits 0 (M.strUnits s)) σ).isSome
-  | .isReplaceable, _ => .error (.unsupported n%"Annex B.3.2")
   | .hasBinding, [.record env, .str n] => .ok (M.binding σ env n).isSome
   | .isUninitialized, args => bindingIs (fun | .direct .absent _ _ _ => true | _ => false) args σ
   | .isMutable, args => bindingIs (fun | .direct _ m _ _ => m | _ => false) args σ
@@ -508,7 +507,8 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
     | .record r => Nat.beq r env
     | _ => false)
   -- Lowering turns these into code.
-  | .isReservedWord, _ | .hasDuplicateProto, _ | .duplicatesAreFunctions, _ | .hasPrivateNameConflict, _ =>
+  | .isReservedWord, _ | .hasDuplicateProto, _ | .duplicatesAreFunctions, _ | .hasPrivateNameConflict, _
+  | .isReplaceable, _ =>
     .error (.stuck n%"not a condition")
   | _, _ => badTest
 
