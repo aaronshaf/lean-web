@@ -42,9 +42,12 @@ theorem scaled_differs : ¬ x1.scale (2 ^ 7) = x1 := fun h => by
   have same : (x1.scale (2 ^ 7)).at 1 = x1.at 1 := by rw [h]
   exact absurd same (by decide +kernel)
 
-/-- spec 063 FR7: an inverse without the last factor, 3303, does not undo the transform (`MlKem.nttInverse_ntt`). -/
-theorem no_last_factor_is_refused : ¬ ∀ f, Lattice.inverse zeta [2, 4, 8, 16, 32, 64, 128] (ntt f) = f := fun h =>
-  scaled_differs ((inverse_ntt x1).symm.trans (h x1))
+/-- spec 063 FR7: an inverse without the last factor, 3303, does not undo the transform (`MlKem.nttInverse_ntt`), and the transform does
+not undo it either (`MlKem.ntt_nttInverse`). -/
+theorem no_last_factor_is_refused : (¬ ∀ f, Lattice.inverse zeta [2, 4, 8, 16, 32, 64, 128] (ntt f) = f) ∧
+    ¬ ∀ f, ntt (Lattice.inverse zeta [2, 4, 8, 16, 32, 64, 128] f) = f :=
+  ⟨fun h => scaled_differs ((inverse_ntt x1).symm.trans (h x1)),
+    fun h => scaled_differs ((Lattice.transform_inverse [128, 64, 32, 16, 8, 4, 2] zeta_opposite x1).symm.trans (h x1))⟩
 
 set_option maxRecDepth 100000 in
 /-- X is X modulo X² - 17. -/
@@ -69,6 +72,19 @@ theorem product_by_numbers_is_refused : ¬ ∀ f g : Poly, ntt (f.mul g) = byNum
     rwa [ntt_x1.1, ntt_x1.2] at this
   rw [root_eq 0 (by decide)] at values
   exact absurd values (by decide +kernel)
+
+/-! ## Bytes -/
+
+/-- 1 and then zeros. -/
+def firstOne : Vector Nat 256 := Vector.ofFn fun i => if i.val = 0 then 1 else 0
+
+/-- spec 063 FR7: numbers with the most significant byte first, the other order of bytes, are refused by `Lattice.unpack_pack` and
+`Lattice.pack_unpack`. -/
+theorem big_endian_is_refused :
+    (¬ ∀ (d : Nat) (F : Vector Nat 256), (∀ x ∈ F, x < 2 ^ d) → unpack d (ofNatBE (32 * d) (Lattice.join d F.toList)) = F) ∧
+      ¬ ∀ (d : Nat) (B : ByteArray), B.size = 32 * d → ofNatBE (32 * d) (Lattice.join d (unpack d B).toList) = B :=
+  ⟨fun h => absurd (h 1 firstOne (by decide +kernel)) (by decide +kernel),
+    fun h => absurd (h 1 (ByteArray.empty.push 1 ++ zeros 31) (by decide +kernel)) (by decide +kernel)⟩
 
 /-! ## Rounding -/
 
@@ -274,6 +290,35 @@ theorem always_yes_is_refused : ¬ Judges (fun _ _ _ _ => true) := fun h => by
   obtain ⟨m, sent⟩ := h (keys_bare 1 (d := zeros 32) (z := zeros 32) (by decide +kernel) (by decide +kernel)) (K := .empty) (c := .empty) rfl
   have := size_pkeEncrypt (encaps_eq.mp sent).2.1
   exact absurd this (by decide)
+
+/-- What `MlKem.isEncapsulation_complete` says of a judge: a result that some m gives, and that decryption finds, it accepts. -/
+def Recognizes (E : Params → ByteArray → ByteArray → ByteArray → Bool) : Prop :=
+  ∀ {P d z ek dk m K c}, keyGen P d z = some (ek, dk) → encaps P ek m = some (K, c) →
+    pkeDecrypt P (dk.extract 0 (384 * P.k)) c = m → E P dk K c = true
+
+/-- spec 063 FR14: ours does. -/
+theorem recognizes_spec : Recognizes isEncapsulation := isEncapsulation_complete
+
+/-- spec 063 FR14: a judge that always says no is refused. -/
+theorem always_no_is_refused : ¬ Recognizes (fun _ _ _ _ => false) := fun h => by
+  have keys := keys_bare 1 (d := zeros 32) (z := zeros 32) (by decide +kernel) (by decide +kernel)
+  obtain ⟨⟨K, c⟩, sent⟩ := Option.isSome_iff_exists.mp (encaps_isSome keys (m := zeros 32) (by decide +kernel))
+  obtain ⟨valid, encrypted, _⟩ := encaps_eq.mp sent
+  have found := pkeDecrypt_pkeEncrypt (keyGen_eq keys).1 encrypted valid.2 fun n hn => noise_bare hn
+  exact absurd (h keys sent found) (by simp)
+
+/-- What `MlKem.encaps_isSome` says of an encapsulation: it has a result for every key that key generation makes, and every m of 32
+bytes. -/
+def Encapsulates (E : Params → ByteArray → ByteArray → Option (ByteArray × ByteArray)) : Prop :=
+  ∀ {P d z ek dk m}, keyGen P d z = some (ek, dk) → m.size = 32 → (E P ek m).isSome
+
+/-- spec 063 FR15: ours does. -/
+theorem encapsulates_spec : Encapsulates encaps := encaps_isSome
+
+/-- spec 063 FR15: one that never gives a result is refused. -/
+theorem encapsulating_nothing_is_refused : ¬ Encapsulates fun _ _ _ => none := fun h => by
+  have := h (keys_bare 1 (d := zeros 32) (z := zeros 32) (by decide +kernel) (by decide +kernel)) (m := zeros 32) (by decide +kernel)
+  simp at this
 
 /-! ## When there is a result -/
 
