@@ -1,0 +1,71 @@
+import Crypto.Lattice.MlKem
+
+/-!
+# Examples of ML-KEM
+
+The table of FIPS 203's Appendix A, the rounding of (4.7) and (4.8), and the checks of keys, computed by the kernel. NIST's and
+Wycheproof's vectors run in the suites.
+-/
+
+namespace Crypto.Test.MlKem
+
+open Crypto Crypto.MlKem
+
+set_option maxRecDepth 100000 in
+/-- spec 063 FR5: the powers of ζ that the transforms use are those of Appendix A. -/
+theorem kem_zetas : zetas.toList.map (·.val) = [
+      1, 1729, 2580, 3289, 2642, 630, 1897, 848, 1062, 1919, 193, 797, 2786, 3260, 569, 1746,
+      296, 2447, 1339, 1476, 3046, 56, 2240, 1333, 1426, 2094, 535, 2882, 2393, 2879, 1974, 821,
+      289, 331, 3253, 1756, 1197, 2304, 2277, 2055, 650, 1977, 2513, 632, 2865, 33, 1320, 1915,
+      2319, 1435, 807, 452, 1438, 2868, 1534, 2402, 2647, 2617, 1481, 648, 2474, 3110, 1227, 910,
+      17, 2761, 583, 2649, 1637, 723, 2288, 1100, 1409, 2662, 3281, 233, 756, 2156, 3015, 3050,
+      1703, 1651, 2789, 1789, 1847, 952, 1461, 2687, 939, 2308, 2437, 2388, 733, 2337, 268, 641,
+      1584, 2298, 2037, 3220, 375, 2549, 2090, 1645, 1063, 319, 2773, 757, 2099, 561, 2466, 2594,
+      2804, 1092, 403, 1026, 1143, 2150, 2775, 886, 1722, 1212, 1874, 1029, 2110, 2935, 885, 2154] := by decide +kernel
+
+/-- spec 063 FR7: halves are rounded up (2.3): 2/q · 832 is just below 1/2 and 2/q · 833 above it, and q/2 · 1 is 1664.5, which gives 1665. -/
+theorem kem_rounding : compress 1 832 = 0 ∧ compress 1 833 = 1 ∧ compress 1 2496 = 1 ∧ compress 1 2497 = 0 ∧ decompress 1 1 = 1665 := by
+  decide +kernel
+
+/-- An encapsulation key of ML-KEM-512 whose first number is `n` and whose others are 0. -/
+def keyWith (n : Nat) : ByteArray := ofNatLE 800 n
+
+/-- spec 063 FR15: an encapsulation key has 384 k + 32 bytes, and numbers below q (7.2): 3328 is allowed and 3329 is not. -/
+def kem_encapsulation_key_limits : Bool :=
+  isEncapsulationKey mlKem512 (keyWith 3328) && !isEncapsulationKey mlKem512 (keyWith 3329) && !isEncapsulationKey mlKem512 (zeros 799) &&
+    !isEncapsulationKey mlKem512 (zeros 801) && !isEncapsulationKey mlKem768 (zeros 800)
+#guard kem_encapsulation_key_limits
+
+/-- 32 bytes: the numbers from `n` on. -/
+def bytesFrom (n : Nat) : ByteArray := tabulate 32 fun i => (n + i).toUInt8
+
+/-- spec 063 FR5, FR7: for each parameter set, what is encapsulated is decapsulated (7), a ciphertext with a bit changed gives another
+secret, the implicit rejection, which the same ciphertext gives again and another z changes (Algorithm 18, steps 7 to 11), and the
+keys and the ciphertext have the lengths of Table 3. -/
+def kem_round_trip : Bool :=
+  [(mlKem512, 800, 1632, 768), (mlKem768, 1184, 2400, 1088), (mlKem1024, 1568, 3168, 1568)].all fun (P, ekSize, dkSize, cSize) =>
+    match keyGen P (bytesFrom 1) (bytesFrom 2), keyGen P (bytesFrom 1) (bytesFrom 3) with
+    | some (ek, dk), some (_, dk') =>
+      match encaps P ek (bytesFrom 4) with
+      | some (K, c) =>
+        let changed := c.set! 0 (c.get! 0 ^^^ 1)
+        ek.size == ekSize && dk.size == dkSize && c.size == cSize && K.size == 32 && decaps P dk c == some K && decaps P dk' c == some K &&
+          decaps P dk changed == some (J (bytesFrom 2 ++ changed)) && decaps P dk' changed == some (J (bytesFrom 3 ++ changed))
+      | none => false
+    | _, _ => false
+#guard kem_round_trip
+
+/-- spec 063 FR15: what does not pass the checks gives no result: a seed of another length (3.3), a key with a number that is not below q or
+an m of another length (7.2), a decapsulation key or a ciphertext of another length, and a key whose digest is not that of its
+encapsulation key (7.3). -/
+def kem_refusals : Bool :=
+  keyGen mlKem512 (zeros 31) (zeros 32) == none && keyGen mlKem512 (zeros 32) (zeros 33) == none &&
+    encaps mlKem512 (keyWith 3329) (zeros 32) == none && encaps mlKem512 (keyWith 0) (zeros 31) == none &&
+    match keyGen mlKem512 (zeros 32) (zeros 32) with
+    | some (_, dk) =>
+      decaps mlKem512 dk (zeros 768) != none && decaps mlKem512 dk (zeros 767) == none && decaps mlKem512 (dk.push 0) (zeros 768) == none &&
+        decaps mlKem512 (dk.set! 1568 (dk.get! 1568 ^^^ 1)) (zeros 768) == none
+    | none => false
+#guard kem_refusals
+
+end Crypto.Test.MlKem
