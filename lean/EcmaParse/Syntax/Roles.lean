@@ -4,10 +4,11 @@ import EcmaParse.Grammar.Meaning
 /-!
 # What an alternative says about the parts of its Parse Nodes
 
-Two things about a Parse Node follow from the alternative it matches, not from the tokens alone:
-which of its children must cover an instance of another nonterminal (§5.1.4), and which of them are
-strict mode code (§11.2.2). `rolesOf` reads both from the transcription: the early error rules say
-“must cover”, and the names of nonterminals tell functions and classes.
+Three things about a Parse Node follow from the alternative it matches, not from the tokens alone:
+which of its children must cover an instance of another nonterminal (§5.1.4), which of them are strict
+mode code (§11.2.2), and which stand in a block that the text does not have (§B.3.3). `rolesOf` reads them
+from the transcription: the early error rules say “must cover”, the names of nonterminals tell functions and
+classes, and the annex says which alternatives are processed as others.
 -/
 
 namespace EcmaParse
@@ -29,6 +30,36 @@ structure Cover where
   same : List (Name × Name)
 deriving Repr, Inhabited
 
+/-- What a reference to a nonterminal passes on (§5.1.5.4): the parameters of the production it stands in, its
+arguments, and the parameters of the nonterminal. -/
+structure Passing where
+  given : List Name
+  args : List Arg
+  params : List Name
+deriving Repr, Inhabited
+
+/-- The parameters of the nonterminal, where `mask` are those of the production; both as bits of a number. -/
+def Passing.mask (p : Passing) (mask : Nat) : Nat := argMask (isSet p.given mask) p.args p.params
+
+/-- A node with one nonterminal in it: the alternative, whether the nonterminal stands in braces, and what is
+passed on to it. -/
+structure Around where
+  alt : Name
+  braces : Bool
+  pass : Passing
+deriving Repr, Inhabited
+
+/-- For an alternative with a |FunctionDeclaration| where a |Statement| belongs: “Source text matched by this
+production is processed as if each matching occurrence of |FunctionDeclaration| … was the sole
+|StatementListItem| of a |BlockStatement| occupying that position in the source text.” (§B.3.3) -/
+structure Block where
+  /-- The alternative that has a |Statement| in that position, and what it passes on to it. -/
+  alt : Name
+  pass : Passing
+  /-- The nodes around the |FunctionDeclaration|, from the |Statement| down. -/
+  around : List Around
+deriving Repr, Inhabited
+
 /-- What an alternative says about its children. -/
 structure Role where
   /-- “All parts of a |ClassDeclaration| or a |ClassExpression| are strict mode code.” (§11.2.2) -/
@@ -38,6 +69,7 @@ structure Role where
   /-- For a function: whether each child is function code (§11.2). -/
   code : List Bool := []
   cover : Option Cover := none
+  block : Option Block := none
 deriving Repr, Inhabited
 
 namespace Roles
@@ -130,10 +162,45 @@ def coverOf (G : Prods) (ss : List Symbol) : Rule → Option Cover
       some { child, pos, only, nt, given := p.params, params := q.params, same := sameAlternatives p q }
     | _, _, _ => none
 
-/-- The role of an alternative of the production `p`; the outer `none` when a rule cannot be read. An
-alternative without a role has the inner `none`. -/
-def roleOf (G : Prods) (early : NameMap (List EarlyCase)) (p : Production) (a : Alternative) :
-    Option (Option Role) :=
+/-- The nonterminals from a |Statement| down to a |FunctionDeclaration| that is “the sole
+|StatementListItem| of a |BlockStatement|”. -/
+def blockPath : List Name :=
+  [n%"Statement", n%"BlockStatement", n%"Block", n%"StatementList", n%"StatementListItem", n%"Declaration",
+   n%"HoistableDeclaration", n%"FunctionDeclaration"]
+
+/-- When a right-hand side is the nonterminal `B` alone, or `B` in braces: whether it is in braces, and the
+arguments. -/
+def sole (B : Name) : List Symbol → Option (Bool × List Arg)
+  | [.nonterminal nt args] => if Nat.beq nt B then some (false, args) else none
+  | [.terminal l, .opt (.nonterminal nt args), .terminal r] =>
+    if Nat.beq nt B && decide (l = [0x7B]) && decide (r = [0x7D]) then some (true, args) else none
+  | _ => none
+
+/-- The nodes along a path of nonterminals, each alone in the one before it. -/
+def aroundOf (G : Prods) : (path : List Name) → Option (List Around)
+  | A :: B :: path =>
+    match G.find? A, G.find? B, aroundOf G (B :: path) with
+    | some p, some q, some as =>
+      (p.alternatives.findSome? fun a => if a.guards.isEmpty then
+        (sole B a.symbols).map fun s => { alt := a.id, braces := s.1, pass := ⟨p.params, s.2, q.params⟩ }
+      else none).map (· :: as)
+    | _, _, _ => none
+  | _ => some []
+
+/-- The block that an alternative of `p` asks for, when `alt` is the alternative it is processed as. -/
+def blockOf (G : Prods) (p : Production) (alt : Name) : Option Block :=
+  match p.alternatives.find? fun a => Nat.beq a.id alt, G.find? n%"Statement", aroundOf G blockPath with
+  | some a, some q, some around =>
+    (a.symbols.findSome? fun
+      | .nonterminal nt args => if Nat.beq nt n%"Statement" then some args else none
+      | _ => none).map fun args => { alt, pass := ⟨p.params, args, q.params⟩, around }
+  | _, _, _ => none
+
+/-- The role of an alternative of the production `p`; the outer `none` when something cannot be read. An
+alternative without a role has the inner `none`. `asBlocks` has the alternatives of Annex B.3.3, each with the
+one it is processed as. -/
+def roleOf (G : Prods) (early : NameMap (List EarlyCase)) (asBlocks : NameMap Name) (p : Production)
+    (a : Alternative) : Option (Option Role) :=
   let ss := a.symbols.filter Symbol.hasChild
   let isBody (s : Symbol) : Bool := match s.nonterminal? with
     | some nt => bodies.contains nt
@@ -142,17 +209,20 @@ def roleOf (G : Prods) (early : NameMap (List EarlyCase)) (p : Production) (a : 
   let body := if functions.contains p.nt then place isBody ss else none
   -- a method's name is not function code
   let code := ss.map fun s => !(s.nonterminal? == some n%"ClassElementName")
-  match rulesOf early p.nt a with
-  | none => none
-  | some [] =>
-    if isClass || body.isSome then some (some { isClass, body, code }) else some none
-  | some [r] => (coverOf G ss r).map fun c => some { isClass, body, code, cover := some c }
-  | some _ => none
+  match asBlocks.find? a.id with
+  | some alt => (blockOf G p alt).map fun b => some { block := some b }
+  | none =>
+    match rulesOf early p.nt a with
+    | none => none
+    | some [] =>
+      if isClass || body.isSome then some (some { isClass, body, code }) else some none
+    | some [r] => (coverOf G ss r).map fun c => some { isClass, body, code, cover := some c }
+    | some _ => none
 
 /-- The roles of the alternatives of a production that have one. -/
-def rolesOfProduction (G : Prods) (early : NameMap (List EarlyCase)) (p : Production) :
-    Option (List (Name × Role)) :=
-  (allSome (fun a => (roleOf G early p a).map fun r => (a.id, r)) p.alternatives).map
+def rolesOfProduction (G : Prods) (early : NameMap (List EarlyCase)) (asBlocks : NameMap Name)
+    (p : Production) : Option (List (Name × Role)) :=
+  (allSome (fun a => (roleOf G early asBlocks p a).map fun r => (a.id, r)) p.alternatives).map
     (·.filterMap fun (id, r) => r.map (id, ·))
 
 end Roles
@@ -160,15 +230,18 @@ end Roles
 /-- What the parser looks up for each alternative. -/
 abbrev Roles := NameMap Role
 
+/-- The role of an alternative; most have none. -/
+def Roles.role (R : Roles) (alt : Name) : Role := (R.find? alt).getD {}
+
 /-- Put an entry where it belongs in a list in increasing order of names. -/
 def Roles.insert (e : Name × Role) : List (Name × Role) → List (Name × Role)
   | [] => [e]
   | x :: xs => if Nat.ble e.1 x.1 then e :: x :: xs else x :: Roles.insert e xs
 
-/-- The roles of all alternatives, from the productions and the early error rules. `none` when a
-“must cover” rule has a form that is not known. -/
-def rolesOf (G : Prods) (early : NameMap (List EarlyCase)) : Option Roles :=
-  (allSome (fun p => Roles.rolesOfProduction G early p.2) G.toList).map fun rs =>
+/-- The roles of all alternatives, from the productions, the early error rules, and the alternatives that Annex
+B.3.3 processes as others. `none` when a rule or a block has a form that is not known. -/
+def rolesOf (G : Prods) (early : NameMap (List EarlyCase)) (asBlocks : NameMap Name := .leaf) : Option Roles :=
+  (allSome (fun p => Roles.rolesOfProduction G early asBlocks p.2) G.toList).map fun rs =>
     NameMap.ofSorted (rs.flatten.foldr Roles.insert [])
 
 end EcmaParse

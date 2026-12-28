@@ -374,6 +374,54 @@ theorem ranged_withCover {m n : ParseNode} (hn : Ranged n) (hm : Ranged m) :
   | term => exact ⟨.term, rfl⟩
   | node h hk _ => exact ⟨.node h hk (.cons hm .nil), rfl⟩
 
+theorem terminals_brace (s : Nat) : terminals (.term s s) = [] := by
+  have : Nat.blt s s = false := by
+    cases h : Nat.blt s s with
+    | false => rfl
+    | true => exact absurd (Nat.blt_eq.mp h) (Nat.lt_irrefl _)
+  simp [terminals, this]
+
+/-- The nodes that `wrap` puts around `n` have the range and the terminals of `n`. -/
+theorem wrap_ranged {n : ParseNode} (hn : Ranged n) (hm : Matched (terminals n) n.start n.stop) :
+    ∀ (as : List Around) (mask id : Nat), Ranged (Finish.wrap n as mask id).1 ∧
+      terminals (Finish.wrap n as mask id).1 = terminals n
+  | [], _, _ => ⟨hn, rfl⟩
+  | a :: as, mask, id => by
+    obtain ⟨h₁, h₂⟩ := wrap_ranged hn hm as (a.pass.mask mask) (id + 1)
+    simp only [Finish.wrap]
+    cases a.braces with
+    | true =>
+      have h : terminalsAll [.term n.start n.start, (Finish.wrap n as (a.pass.mask mask) (id + 1)).1,
+          .term n.stop n.stop] = terminals n := by simp [terminalsAll, terminals_brace, h₂]
+      exact ⟨.node (by simp only [ite_true]; rw [h]; exact hm) (.cons .term (.cons h₁ (.cons .term .nil))) .nil,
+        by simp only [terminals, ite_true]; exact h⟩
+    | false =>
+      have h : terminalsAll [(Finish.wrap n as (a.pass.mask mask) (id + 1)).1] = terminals n := by
+        simp [terminalsAll, h₂]
+      exact ⟨.node (by simp only [Bool.false_eq_true, ite_false]; rw [h]; exact hm) (.cons h₁ .nil) .nil,
+        by simp only [terminals, Bool.false_eq_true, ite_false]; exact h⟩
+
+theorem inBlocks_ranged (b : Block) (args : Nat) : ∀ {ns : List ParseNode} (_ : RangedAll ns) (id : Nat),
+    RangedAll (Finish.inBlocks b args ns id).1 ∧
+      terminalsAll (Finish.inBlocks b args ns id).1 = terminalsAll ns
+  | [], _, _ => ⟨.nil, rfl⟩
+  | n :: ns, h, id => by
+    cases h with
+    | cons hn hns =>
+      unfold Finish.inBlocks
+      split
+      · rename_i hi
+        have hm : Matched (terminals n) n.start n.stop := by
+          cases hn with
+          | absent => cases hi
+          | term => cases hi
+          | node h _ _ => exact h
+        obtain ⟨h₁, h₂⟩ := wrap_ranged hn hm b.around (b.pass.mask args) id
+        obtain ⟨h₃, h₄⟩ := inBlocks_ranged b args hns (Finish.wrap n b.around (b.pass.mask args) id).2
+        exact ⟨.cons h₁ h₃, by simp only [terminalsAll, h₂, h₄]⟩
+      · obtain ⟨h₃, h₄⟩ := inBlocks_ranged b args hns id
+        exact ⟨.cons hn h₃, by simp only [terminalsAll, h₄]⟩
+
 section walk
 variable {G : Prods} {P : Parser} {Ro : Roles} {g₀ : Name} {src : List Ch} {us : List Nat}
   {ts : List Token}
@@ -521,20 +569,21 @@ theorem node_good (ok : P.Ok G) (ro : Ro.Ok G) (hcov₀ : Nodes.Covers G P Ro g�
         | true => exact absurd (Nat.eq_of_beq_eq_true hb) h0
       simp only [Finish.node, hb, Bool.false_eq_true, ite_false] at h
       split at h
-      · split at h
-        · rename_i ns a₁ hns
-          simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
+      · cases h
+      · rename_i ns a₁ hns
+        obtain ⟨h₁, h₂, h₃⟩ := nodes_good ok ro hcov₀ hcov hts ks hks (ha.numbered (a.id + 1)) hp hj hns
+        have range := matched_of (d := a.pos) h₁ h₂
+        split at h
+        · simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
           obtain ⟨rfl, rfl⟩ := h
-          obtain ⟨h₁, h₂, h₃⟩ := nodes_good ok ro hcov₀ hcov hts ks hks (ha.numbered (a.id + 1)) hp hj hns
-          exact ⟨.node (matched_of h₁ h₂) h₁ .nil, h₂, h₃⟩
-        · cases h
-      · split at h
-        · rename_i ns a₁ hns
-          simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
-          obtain ⟨rfl, rfl⟩ := h
-          obtain ⟨h₁, h₂, h₃⟩ := nodes_good ok ro hcov₀ hcov hts ks hks (ha.numbered (a.id + 1)) hp hj hns
-          exact ⟨.node (matched_of h₁ h₂) h₁ .nil, h₂, h₃⟩
-        · cases h
+          exact ⟨.node range h₁ .nil, h₂, h₃⟩
+        · rename_i b _
+          split at h
+          · cases h
+          · simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            obtain ⟨h₄, h₅⟩ := inBlocks_ranged b args h₁ a₁.id
+            exact ⟨.node (by rw [h₅]; exact range) h₄ .nil, by simp only [terminals, h₅]; exact h₂, h₃⟩
 theorem nodes_good (ok : P.Ok G) (ro : Ro.Ok G) (hcov₀ : Nodes.Covers G P Ro g₀ src ts covered)
     (hcov : CoversGood G P g₀ src ts covered)
     (hts : ∀ j k, ts[j]? = some k → Placed us (offset ts j) k) :
@@ -560,7 +609,7 @@ theorem nodes_good (ok : P.Ok G) (ro : Ro.Ok G) (hcov₀ : Nodes.Covers G P Ro g
         have ha₁ := (Nodes.node_spec ok ro hcov₀ k hk ha hj hn).2
         have hm := hk.tokens.2 hj
         have first : ∀ {n' id'}, (match Finish.need c p k with
-            | some (c, mask) => Finish.cover P covered c mask (match code with | true :: _ => inner | _ => outer) k n a a₁.id
+            | some (c, mask) => Finish.cover P covered c mask (Finish.kidStrict outer inner code) k n a a₁.id
             | none => .ok (n, a₁.id)) = .ok (n', id') → Ranged n' ∧ terminals n' = terminals n := by
           intro n' id' hf
           cases hneed : Finish.need c p k with
@@ -614,7 +663,6 @@ theorem Parse.ranged {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (ro : R
     obtain ⟨hp, _⟩ := Parse.sound ok hrun
     have tree : Tree G P.L.U nt mask (decode 0 us) ts t := by cases hp <;> assumption
     obtain ⟨placed, stop⟩ := Ranges.isParse_placed hus hp
-    simp only at h
     split at h
     · rename_i n' a hn
       simp only [Except.ok.injEq] at h; subst h

@@ -263,7 +263,7 @@ def Covers (G : Prods) (P : Parser) (Ro : Roles) (g₀ : Name) (src : List Ch) (
   ∀ (strict : Bool) (t : Raw) (a : Finish.At) (n : ParseNode) (a' : Finish.At) (j i : Nat),
     KidAt G (tokenReading G P.L.U g₀ src ts) ts.length t j i → AtIs P g₀ src ts a j → j ≤ ts.length →
     covered strict t a = .ok (n, a') →
-      Shows G (tokenReading G P.L.U g₀ src ts) Ro n t none j i ∧ AtIs P g₀ src ts a' i
+      Shows G (tokenReading G P.L.U g₀ src ts) Ro strict n t none j i ∧ AtIs P g₀ src ts a' i
 
 /-- What the tokens of the child `k` match with another goal symbol, as a derivation at its place. -/
 theorem again_derives (ok : P.Ok G) {k : Raw} {a : Finish.At} {nt mask j i : Nat} {r : Option Raw}
@@ -279,14 +279,35 @@ theorem again_derives (ok : P.Ok G) {k : Raw} {a : Finish.At} {nt mask j i : Nat
     rw [List.length_take, List.length_drop]; omega
   rw [Parser.again_spec ok ha.first h t, len, derives_slice, ← hi]
 
+/-- What the role of an alternative says that a role does not say by default is in the table. -/
+theorem role_some {α : Type} {Ro : Roles} {alt : Name} (f : Role → Option α) (h₀ : f {} = none) {x : α}
+    (h : f (Ro.role alt) = some x) : ∃ r, Ro.find? alt = some r ∧ f r = some x := by
+  unfold Roles.role at h
+  cases hr : Ro.find? alt with
+  | none => rw [hr] at h; simp only [Option.getD_none, h₀] at h; cases h
+  | some r => rw [hr] at h; exact ⟨r, rfl, h⟩
+
+theorem role_none {Ro : Roles} {alt : Name} (h : Ro.find? alt = none) : Ro.role alt = {} := by
+  simp [Roles.role, h]
+
+theorem inBlocks_spec {b : Block} (h : ∀ n mask id, Alone G n Roles.blockPath mask (Finish.wrap n b.around mask id).1)
+    (args : Nat) : ∀ (ns : List ParseNode) (id : Nat),
+      InBlocks G (b.pass.mask args) ns (Finish.inBlocks b args ns id).1
+  | [], _ => .nil
+  | n :: ns, id => by
+    unfold Finish.inBlocks
+    split
+    · rename_i hn; exact .block hn (h _ _ _) (inBlocks_spec h args ns _)
+    · rename_i hn; exact .same hn (inBlocks_spec h args ns _)
+
 theorem cover_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src ts covered)
     {alt₀ : Name} {r : Role} {c : Cover} (hr : Ro.find? alt₀ = some r) (hrc : r.cover = some c)
     {k : Raw} {n n' : ParseNode} {a : Finish.At} {id id' p mask j i : Nat} {strict : Bool} {c' : Cover}
     (hk : KidAt G (tokenReading G P.L.U g₀ src ts) ts.length k j i) (ha : AtIs P g₀ src ts a j)
-    (hj : j ≤ ts.length) (hn : Shows G (tokenReading G P.L.U g₀ src ts) Ro n k none j i)
+    (hj : j ≤ ts.length) (hn : Shows G (tokenReading G P.L.U g₀ src ts) Ro strict n k none j i)
     (hneed : Finish.need (some c) p k = some (c', mask))
     (h : Finish.cover P covered c' mask strict k n a id = .ok (n', id')) :
-    Shows G (tokenReading G P.L.U g₀ src ts) Ro n' k (some (c'.nt, mask)) j i := by
+    Shows G (tokenReading G P.L.U g₀ src ts) Ro strict n' k (some (c'.nt, mask)) j i := by
   unfold Finish.need at hneed
   split at hneed
   case h_2 => cases hneed
@@ -299,21 +320,25 @@ theorem cover_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src t
   have h0 : alt ≠ 0 := by
     intro e; subst e
     simp at hcond
-  cases hn with
-  | token => exact absurd rfl h0
-  | @node nid _ _ nstrict s e kids _ nt _ _ hD hAll =>
-    unfold Finish.cover at h
-    split at h
-    · -- the same right-hand side
-      rename_i s₁ b hfind
-      have hs := List.find?_some hfind
-      have hm := List.mem_of_find?_eq_some hfind
-      simp only [ParseNode.alt, Bool.and_eq_true] at hs
-      obtain rfl := Nat.eq_of_beq_eq_true hs.1
-      have hchild := Nat.eq_of_beq_eq_true hs.2
-      obtain ⟨p, q, hp, hq, hg, hpar, hqp, hsemi, hra, hrb, halt⟩ := ro.same alt₀ r c hr hrc _ hm
+  unfold Finish.cover at h
+  split at h
+  · -- the same right-hand side
+    rename_i s₁ b hfind
+    have hs := List.find?_some hfind
+    have hm := List.mem_of_find?_eq_some hfind
+    simp only [Finish.altOf, Bool.and_eq_true] at hs
+    obtain rfl := Nat.eq_of_beq_eq_true hs.1
+    have hchild := Nat.eq_of_beq_eq_true hs.2
+    obtain ⟨p, q, hp, hq, hg, hpar, hqp, hsemi, hra, hrb, halt⟩ := ro.same alt₀ r c hr hrc _ hm
+    have hra := role_none hra
+    have hrb := role_none hrb
+    cases hn with
+    | token => exact absurd rfl h0
+    | inBlocks _ hb _ _ _ => rw [hra] at hb; cases hb
+    | @node _ nid _ _ s e kids _ nt _ _ hD hb hAll =>
       simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
+      have shown := Shows.node (id := nid) (s := s) (e := e) hD hb hAll
       obtain ⟨p', a', qs, ks', hG, ha', hR, hP, he⟩ := hD
       simp only [Raw.node.injEq] at he
       obtain ⟨rfl, _, rfl⟩ := he
@@ -325,33 +350,42 @@ theorem cover_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src t
       have hR' : readAlternative G .tokens q (Finish.coverMask c args) y = some qs := by
         rw [← hR]
         simp only [readAlternative, hqp, env, hyg, hys, hsemi]
-      refine .covers (.node ⟨p, a', qs, ks', hp, ha', hR, hP, rfl⟩ hAll)
+      have hD' : Derives G .tokens (tokenReading G P.L.U g₀ src ts) c.nt (Finish.coverMask c args) j i
+          (.node y.id (Finish.coverMask c args) ks'.reverse) :=
         ⟨q, y, qs, ks', hq, hy, hR', by rw [hqp, env]; exact hP, rfl⟩
-        (.node (nt := c.nt) ⟨q, y, qs, ks', hq, hy, hR', by rw [hqp, env]; exact hP, rfl⟩ ?_)
-      rw [hrb]; rw [hra] at hAll; exact hAll
-    · -- parsed again
+      rw [hra] at hAll
+      have shown' := Shows.node (Ro := Ro) (strict := strict) (id := id) (s := s) (e := e) (kids := kids) hD'
+        (by rw [hrb]) (by rw [hrb]; exact hAll)
+      have plain : Finish.outer (Ro.role y.id) strict = strict := by rw [hrb]; simp [Finish.outer]
+      rw [plain] at shown'
+      exact .covers shown hD' shown'
+  · -- parsed again
+    split at h
+    · cases h
+    · cases h
+    · cases h
+    · cases h
+    · rename_i t hagain
       split at h
+      · rename_i m a₁ hm
+        simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        have hD' := (again_derives ok hk ha hj hagain t).mp rfl
+        have hk' := KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
+          (tokens_reading G P.L.U g₀ src ts) hD'
+        have hm := (hcov _ _ _ _ _ _ _ hk' (ha.numbered _) hj hm).1
+        cases hn with
+        | token => exact absurd rfl h0
+        | node hD hb hAll => exact .covers (.node hD hb hAll) hD' hm
+        | inBlocks hD hb hs hAll hB => exact .covers (.inBlocks hD hb hs hAll hB) hD' hm
       · cases h
-      · cases h
-      · cases h
-      · cases h
-      · rename_i t hagain
-        split at h
-        · rename_i m a₁ hm
-          simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
-          obtain ⟨rfl, rfl⟩ := h
-          have hD' := (again_derives ok hk ha hj hagain t).mp rfl
-          have hk' := KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
-            (tokens_reading G P.L.U g₀ src ts) hD'
-          exact .covers (.node hD hAll) hD' (hcov _ _ _ _ _ _ _ hk' (ha.numbered _) hj hm).1
-        · cases h
 
 mutual
 theorem node_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src ts covered) :
     ∀ (t : Raw) {strict : Bool} {a : Finish.At} {n : ParseNode} {a' : Finish.At} {j i : Nat},
       KidAt G (tokenReading G P.L.U g₀ src ts) ts.length t j i → AtIs P g₀ src ts a j → j ≤ ts.length →
       Finish.node P Ro covered strict t a = .ok (n, a') →
-        Shows G (tokenReading G P.L.U g₀ src ts) Ro n t none j i ∧ AtIs P g₀ src ts a' i
+        Shows G (tokenReading G P.L.U g₀ src ts) Ro strict n t none j i ∧ AtIs P g₀ src ts a' i
   | .absent, strict, a, n, a', j, i, hk, ha, hj, h => by
     cases hk
     simp only [Finish.node, Except.ok.injEq, _root_.Prod.mk.injEq] at h
@@ -377,31 +411,31 @@ theorem node_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src ts
         | true => exact absurd (Nat.eq_of_beq_eq_true hb) h0
       simp only [Finish.node, hb, Bool.false_eq_true, ite_false] at h
       split at h
-      · rename_i hr
+      · cases h
+      · rename_i ns a₁ hns
+        obtain ⟨hAll, ha'⟩ := nodes_spec ok ro hcov ks (fun c hc => ⟨alt, role_some (·.cover) rfl hc⟩) hks
+          (ha.numbered _) hj hns
         split at h
-        · rename_i ns a₁ hns
+        · rename_i hbl
           simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
           obtain ⟨rfl, rfl⟩ := h
-          obtain ⟨hAll, ha'⟩ := nodes_spec ok ro hcov ks (c := none) (fun c hc => by cases hc) hks
-            (ha.numbered _) hj hns
-          exact ⟨.node hD (by rw [hr]; exact hAll), ha'⟩
-        · cases h
-      · rename_i r hr
-        split at h
-        · rename_i ns a₁ hns
-          simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
-          obtain ⟨rfl, rfl⟩ := h
-          obtain ⟨hAll, ha'⟩ := nodes_spec ok ro hcov ks (c := r.cover) (fun c hc => ⟨alt, r, hr, hc⟩) hks
-            (ha.numbered _) hj hns
-          exact ⟨.node hD (by rw [hr]; exact hAll), ha'⟩
-        · cases h
+          exact ⟨.node hD hbl hAll, ha'⟩
+        · rename_i b hbl
+          split at h
+          · cases h
+          · rename_i hst
+            simp only [Except.ok.injEq, _root_.Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            obtain ⟨r, hr, hb'⟩ := role_some (·.block) rfl hbl
+            exact ⟨.inBlocks hD hbl hst hAll (inBlocks_spec (ro.around alt r b hr hb') args ns _),
+              ha'.numbered _⟩
 theorem nodes_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src ts covered) :
     ∀ (ks : List Raw) {outer inner : Bool} {c : Option Cover} {p : Nat} {code : List Bool}
       {a : Finish.At} {ns : List ParseNode} {a' : Finish.At} {j i : Nat},
       (∀ c', c = some c' → ∃ alt r, Ro.find? alt = some r ∧ r.cover = some c') →
       KidsAt G (tokenReading G P.L.U g₀ src ts) ts.length ks j i → AtIs P g₀ src ts a j →
       j ≤ ts.length → Finish.nodes P Ro covered outer inner c p code ks a = .ok (ns, a') →
-        ShowsAll G (tokenReading G P.L.U g₀ src ts) Ro ns ks c p j i ∧ AtIs P g₀ src ts a' i
+        ShowsAll G (tokenReading G P.L.U g₀ src ts) Ro outer inner code ns ks c p j i ∧ AtIs P g₀ src ts a' i
   | [], outer, inner, c, p, code, a, ns, a', j, i, _, hks, ha, hj, h => by
     cases hks
     simp only [Finish.nodes, Except.ok.injEq, _root_.Prod.mk.injEq] at h
@@ -418,9 +452,9 @@ theorem nodes_spec (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src t
         have hm := hk.tokens.2 hj
         -- the node, with what it covers
         have first : ∀ {n' id'}, (match Finish.need c p k with
-            | some (c, mask) => Finish.cover P covered c mask (match code with | true :: _ => inner | _ => outer) k n a a₁.id
+            | some (c, mask) => Finish.cover P covered c mask (Finish.kidStrict outer inner code) k n a a₁.id
             | none => .ok (n, a₁.id)) = .ok (n', id') →
-            Shows G (tokenReading G P.L.U g₀ src ts) Ro n' k
+            Shows G (tokenReading G P.L.U g₀ src ts) Ro (Finish.kidStrict outer inner code) n' k
               ((Finish.need c p k).map fun x => (x.1.nt, x.2)) j m := by
           intro n' id' hf
           cases hneed : Finish.need c p k with
@@ -459,7 +493,7 @@ theorem nodeTo_spec (ok : P.Ok G) (ro : Ro.Ok G) : ∀ f : Nat,
 
 /-- A Parse Node spans as many tokens as its tree has. -/
 theorem shows_tokens (ro : Ro.Ok G) {n : ParseNode} {t : Raw} {c : Option (Name × Nat)} {j i : Nat}
-    (h : Shows G (tokenReading G P.L.U g₀ src ts) Ro n t c j i) : i = j + t.tokens := by
+    {strict : Bool} (h : Shows G (tokenReading G P.L.U g₀ src ts) Ro strict n t c j i) : i = j + t.tokens := by
   have node : ∀ {nt mask alt args ks},
       Derives G .tokens (tokenReading G P.L.U g₀ src ts) nt mask j i (.node alt args ks) →
         i = j + (Raw.node alt args ks).tokens := fun hD =>
@@ -469,14 +503,16 @@ theorem shows_tokens (ro : Ro.Ok G) {n : ParseNode} {t : Raw} {c : Option (Name 
   | absent => rfl
   | fixed => rfl
   | token => rfl
-  | node hD _ => exact node hD
-  | @covers id alt args strict s e kids _ _ _ _ _ _ _ h _ _ =>
-    generalize ParseNode.node id alt args strict s e kids [] = m at h
+  | node hD _ _ => exact node hD
+  | inBlocks hD _ _ _ _ => exact node hD
+  | @covers _ id alt args b s e kids _ _ _ _ _ _ _ h _ _ =>
+    generalize ParseNode.node id alt args b s e kids [] = m at h
     cases h with
     | absent => rfl
     | fixed => rfl
     | token => rfl
-    | node hD _ => exact node hD
+    | node hD _ _ => exact node hD
+    | inBlocks hD _ _ _ _ => exact node hD
 
 /-- The hypothesis about nodes that others cover, when the pass refuses one. -/
 def Refuses (G : Prods) (P : Parser) (Ro : Roles) (g₀ : Name) (src : List Ch) (ts : List Token)
@@ -484,17 +520,17 @@ def Refuses (G : Prods) (P : Parser) (Ro : Roles) (g₀ : Name) (src : List Ch) 
   ∀ (strict : Bool) (t : Raw) (a : Finish.At) (x j i : Nat),
     KidAt G (tokenReading G P.L.U g₀ src ts) ts.length t j i → AtIs P g₀ src ts a j → j ≤ ts.length →
     covered strict t a = .error (.syntaxError x) →
-      ∀ n, ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro n t none j i
+      ∀ n, ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro strict n t none j i
 
 theorem cover_refused (ok : P.Ok G) (ro : Ro.Ok G) (hno : Refuses G P Ro g₀ src ts covered)
     {k : Raw} {m : ParseNode} {a : Finish.At} {id mask x j i : Nat} {strict : Bool} {c : Cover}
     (hk : KidAt G (tokenReading G P.L.U g₀ src ts) ts.length k j i) (ha : AtIs P g₀ src ts a j)
     (hj : j ≤ ts.length)
     (h : Finish.cover P covered c mask strict k m a id = .error (.syntaxError x)) (n : ParseNode) :
-    ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro n k (some (c.nt, mask)) j i := by
+    ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro strict n k (some (c.nt, mask)) j i := by
   intro hn
   cases hn with
-  | @covers _ _ _ _ _ _ _ _ _ t' _ _ _ _ _ hD hm =>
+  | @covers _ _ _ _ _ _ _ _ _ _ t' _ _ _ _ _ hD hm =>
     unfold Finish.cover at h
     split at h
     · cases h
@@ -519,7 +555,7 @@ theorem node_refused (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src
     ∀ (t : Raw) {strict : Bool} {a : Finish.At} {x j i : Nat},
       KidAt G (tokenReading G P.L.U g₀ src ts) ts.length t j i → AtIs P g₀ src ts a j → j ≤ ts.length →
       Finish.node P Ro covered strict t a = .error (.syntaxError x) →
-        ∀ n, ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro n t none j i
+        ∀ n, ¬ Shows G (tokenReading G P.L.U g₀ src ts) Ro strict n t none j i
   | .absent, strict, a, x, j, i, hk, ha, hj, h, n => by cases h
   | .leaf s e c, strict, a, x, j, i, hk, ha, hj, h, n => by cases h
   | .node alt args ks, strict, a, x, j, i, hk, ha, hj, h, n => by
@@ -532,26 +568,25 @@ theorem node_refused (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src
         | true => exact absurd (Nat.eq_of_beq_eq_true hb) h0
       simp only [Finish.node, hb, Bool.false_eq_true, ite_false] at h
       intro hn
-      cases hn with
-      | token => exact h0 rfl
-      | node _ hAll =>
-        split at h
-        · rename_i hr
-          rw [hr] at hAll
-          split at h
-          · cases h
-          · rename_i e he
-            simp only [Except.error.injEq] at h; subst h
-            exact nodes_refused ok ro hcov hno ks (c := none) (fun c hc => by cases hc) hks
-              (ha.numbered _) hj he _ hAll
-        · rename_i r hr
-          rw [hr] at hAll
-          split at h
-          · cases h
-          · rename_i e he
-            simp only [Except.error.injEq] at h; subst h
-            exact nodes_refused ok ro hcov hno ks (c := r.cover) (fun c hc => ⟨alt, r, hr, hc⟩) hks
-              (ha.numbered _) hj he _ hAll
+      -- its children show theirs, and an alternative that asks for blocks is not in strict mode code
+      obtain ⟨kids, hAll, hst⟩ : ∃ kids, ShowsAll G (tokenReading G P.L.U g₀ src ts) Ro
+          (Finish.outer (Ro.role alt) strict) (Finish.inner (Ro.role alt) strict ks) (Ro.role alt).code kids ks
+          (Ro.role alt).cover 0 j i ∧
+          ∀ b, (Ro.role alt).block = some b → Finish.outer (Ro.role alt) strict = false := by
+        cases hn with
+        | token => exact absurd rfl h0
+        | node _ hbl hAll => exact ⟨_, hAll, fun b h => by rw [hbl] at h; cases h⟩
+        | inBlocks _ _ hst hAll _ => exact ⟨_, hAll, fun _ _ => hst⟩
+      split at h
+      · rename_i e he
+        simp only [Except.error.injEq] at h; subst h
+        exact nodes_refused ok ro hcov hno ks (fun c hc => ⟨alt, role_some (·.cover) rfl hc⟩) hks
+          (ha.numbered _) hj he _ hAll
+      · split at h
+        · cases h
+        · rename_i b hbl
+          rw [hst b hbl] at h
+          cases h
 theorem nodes_refused (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ src ts covered)
     (hno : Refuses G P Ro g₀ src ts covered) :
     ∀ (ks : List Raw) {outer inner : Bool} {c : Option Cover} {p : Nat} {code : List Bool}
@@ -559,17 +594,18 @@ theorem nodes_refused (ok : P.Ok G) (ro : Ro.Ok G) (hcov : Covers G P Ro g₀ sr
       (∀ c', c = some c' → ∃ alt r, Ro.find? alt = some r ∧ r.cover = some c') →
       KidsAt G (tokenReading G P.L.U g₀ src ts) ts.length ks j i → AtIs P g₀ src ts a j →
       j ≤ ts.length → Finish.nodes P Ro covered outer inner c p code ks a = .error (.syntaxError x) →
-        ∀ ns, ¬ ShowsAll G (tokenReading G P.L.U g₀ src ts) Ro ns ks c p j i
+        ∀ ns, ¬ ShowsAll G (tokenReading G P.L.U g₀ src ts) Ro outer inner code ns ks c p j i
   | [], outer, inner, c, p, code, a, x, j, i, _, hks, ha, hj, h, ns => by cases h
   | k :: ks, outer, inner, c, p, code, a, x, j, i, hc, hks, ha, hj, h, ns => by
     cases hks with
     | @cons _ _ _ m _ hk hks =>
       intro hn
       cases hn with
-      | @cons n ns _ _ _ _ _ m' _ hn hns =>
+      | @cons _ _ _ n ns _ _ _ _ _ m' _ hn hns =>
         obtain rfl : m' = m := by rw [shows_tokens ro hn, ← hk.tokens.1]
         -- the node without what it covers
-        have bare : ∃ n, Shows G (tokenReading G P.L.U g₀ src ts) Ro n k none j m' := by
+        have bare : ∃ n, Shows G (tokenReading G P.L.U g₀ src ts) Ro (Finish.kidStrict outer inner code) n k
+            none j m' := by
           cases hx : Finish.need c p k with
           | none => rw [hx] at hn; exact ⟨_, hn⟩
           | some x => rw [hx] at hn; cases hn with | covers h _ _ => exact ⟨_, h⟩
@@ -619,7 +655,7 @@ theorem Parse.nodes_sound {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (r
     (h : P.parse Ro nt mask strict src = .ok n) :
     ∃ ts t, IsParse G P.L.U nt mask src ts t ∧
       (∀ ts' t', IsParse G P.L.U nt mask src ts' t' → ts' = ts ∧ t' = t) ∧
-      Shows G (readingOf G P.L.U nt src ts) Ro n t none 0 ts.length := by
+      Shows G (readingOf G P.L.U nt src ts) Ro (Finish.sourceStrict nt strict t) n t none 0 ts.length := by
   unfold Parser.parse at h
   split at h
   · cases h
@@ -630,7 +666,6 @@ theorem Parse.nodes_sound {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (r
     obtain ⟨hp, unique⟩ := Parse.sound ok hrun
     refine ⟨ts, t, hp, unique, ?_⟩
     have tree : Tree G P.L.U nt mask src ts t := by cases hp <;> assumption
-    simp only at h
     split at h
     · rename_i n' a hn
       simp only [Except.ok.injEq] at h; subst h
@@ -646,7 +681,7 @@ theorem Parse.nodes_refused {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) 
     {mask x : Nat} {strict : Bool} {src : List Ch}
     (h : P.parse Ro nt mask strict src = .error (.syntaxError x)) :
     ∀ ts t n, IsParse G P.L.U nt mask src ts t →
-      ¬ Shows G (readingOf G P.L.U nt src ts) Ro n t none 0 ts.length := by
+      ¬ Shows G (readingOf G P.L.U nt src ts) Ro (Finish.sourceStrict nt strict t) n t none 0 ts.length := by
   intro ts' t' n hp'
   unfold Parser.parse at h
   split at h
@@ -658,7 +693,6 @@ theorem Parse.nodes_refused {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) 
     obtain ⟨hp, unique⟩ := Parse.sound ok hrun
     obtain ⟨rfl, rfl⟩ := unique ts' t' hp'
     have tree : Tree G P.L.U nt mask src ts' t' := by cases hp <;> assumption
-    simp only at h
     split at h
     · cases h
     · rename_i e he

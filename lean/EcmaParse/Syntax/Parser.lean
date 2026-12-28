@@ -144,12 +144,14 @@ def lexIds (L : Lexer) : Option LexIds :=
   match L.X.instId n%"InputElementDiv" 0, L.X.instId n%"InputElementRegExp" 0,
     L.X.instId n%"InputElementRegExpOrTemplateTail" 0, L.X.instId n%"InputElementTemplateTail" 0,
     L.X.instId n%"InputElementHashbangOrRegExp" 0,
-    allSome (fun nt => L.X.instId nt 0) triviaNames, L.X.instId n%"NumericLiteral" 0,
+    L.X.instId n%"NumericLiteral" 0,
     allSome (fun nt => L.X.instId nt 0) EcmaParse.afterNumber with
-  | some div, some regExp, some regExpOrTail, some tail, some hashbang, some trivia, some numeric,
+  | some div, some regExp, some regExpOrTail, some tail, some hashbang, some numeric,
     some afterNumber =>
-    some { div, regExp, regExpOrTail, tail, hashbang, trivia, numeric, afterNumber }
-  | _, _, _, _, _, _, _, _ => none
+    some {
+      div, regExp, regExpOrTail, tail, hashbang, numeric, afterNumber
+      trivia := triviaNames.filterMap fun nt => L.X.instId nt 0 }
+  | _, _, _, _, _, _, _ => none
 
 /-- The nonterminals of the elements `toks`, but for those among `skip`. -/
 def readable (toks : List TokElem) (skip : List Nat) : List Nat :=

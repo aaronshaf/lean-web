@@ -109,6 +109,8 @@ structure Ok (G : Prods) (P : Parser) : Prop where
   /-- No input element of the lexical grammar matches nothing. -/
   eats : ∀ A ∈ P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
     P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt))), P.L.X.empties.get? A = none
+  /-- Every kind of input element that is not a token is looked for, or the grammar has none of it. -/
+  trivia : ∀ nt ∈ triviaNames, P.L.X.instId nt 0 = none → G.find? nt = none
   /-- The goal symbols read alike what does not start with a code point that is apart … -/
   alike : ∀ A ∈ P.ids.goals, ∀ B ∈ P.ids.goals, P.L.coversBut B A = true
   /-- … and a token that not all of them can read starts with one. -/
@@ -123,6 +125,7 @@ theorem Ok.of_tables {L : Lexer} {X : Tables} {C : CG} (h : ofTables L X C = som
     (eats : ((P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
       P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt)))).all fun A =>
         (P.L.X.empties.get? A).isNone) = true)
+    (trivia : (triviaNames.all fun nt => (P.L.X.instId nt 0).isSome || (G.find? nt).isNone) = true)
     (alike : (P.ids.goals.all fun A => P.ids.goals.all fun B => P.L.coversBut B A) = true)
     (apart : (P.toks.all fun e => !(P.regExp ++ P.tail).contains e.id ||
       P.L.startsApart Lexer.apartDepth [.n e.nt]) = true) :
@@ -137,6 +140,9 @@ theorem Ok.of_tables {L : Lexer} {X : Tables} {C : CG} (h : ofTables L X C = som
     lexer, compiled, texts
     tables := h
     eats := fun A hA => by simpa using List.all_eq_true.mp eats A hA
+    trivia := fun nt hn hi => by
+      have := List.all_eq_true.mp trivia nt hn
+      rw [hi] at this; simpa using this
     alike := fun A hA B hB => List.all_eq_true.mp (List.all_eq_true.mp alike A hA) B hB
     apart := fun e he hm => by
       have := List.all_eq_true.mp apart e he
@@ -147,7 +153,7 @@ theorem Ok.ids (ok : P.Ok G) : P.L.X.instId n%"InputElementDiv" 0 = some P.ids.d
     P.L.X.instId n%"InputElementRegExpOrTemplateTail" 0 = some P.ids.regExpOrTail ∧
     P.L.X.instId n%"InputElementTemplateTail" 0 = some P.ids.tail ∧
     P.L.X.instId n%"InputElementHashbangOrRegExp" 0 = some P.ids.hashbang ∧
-    allSome (fun nt => P.L.X.instId nt 0) triviaNames = some P.ids.trivia ∧
+    P.ids.trivia = triviaNames.filterMap (fun nt => P.L.X.instId nt 0) ∧
     P.L.X.instId n%"NumericLiteral" 0 = some P.ids.numeric ∧
     allSome (fun nt => P.L.X.instId nt 0) EcmaParse.afterNumber = some P.ids.afterNumber := by
   have h := ok.tables
@@ -161,10 +167,10 @@ theorem Ok.ids (ok : P.Ok G) : P.L.X.instId n%"InputElementDiv" 0 = some P.ids.d
     clear h
     simp only [lexIds] at hids
     split at hids
-    · rename_i h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
+    · rename_i h₁ h₂ h₃ h₄ h₅ h₆ h₇
       simp only [Option.some.injEq] at hids
       rw [← hids]
-      exact ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈⟩
+      exact ⟨h₁, h₂, h₃, h₄, h₅, rfl, h₆, h₇⟩
     · cases hids
   · cases h
 
@@ -258,19 +264,33 @@ theorem Ok.not_apart (ok : P.Ok G) {e : TokElem} (he : e ∈ P.toks) (hm : e.id 
     ¬ LexDerives G P.L.U nt (x :: cs) n t := fun hd =>
   Lexer.startsApart_der (ok.apart e he hm) hx ((Lexer.lexDerives_iff ok.lexer hN).mp hd)
 
+/-- The parser looks for every kind of input element that is not a token, as far as the grammar has it. -/
+theorem Ok.trivia_ids (ok : P.Ok G) :
+    (∀ nt ∈ triviaNames, ∀ {cs n t}, LexDerives G P.L.U nt cs n t →
+      ∃ A ∈ P.ids.trivia, P.L.X.instId nt 0 = some A) ∧
+    ∀ A ∈ P.ids.trivia, ∃ nt ∈ triviaNames, P.L.X.instId nt 0 = some A := by
+  have h := ok.ids.2.2.2.2.2.1
+  refine ⟨fun nt hn cs n t hd => ?_, fun A hA => ?_⟩
+  · cases hi : P.L.X.instId nt 0 with
+    | none =>
+      obtain ⟨p, _, _, _, hG, _⟩ := hd
+      rw [ok.trivia nt hn hi] at hG; cases hG
+    | some A => exact ⟨A, by rw [h]; exact List.mem_filterMap.mpr ⟨nt, hn, hi⟩, rfl⟩
+  · rw [h] at hA; exact List.mem_filterMap.mp hA
+
 /-- The first `n` code points are white space, a line terminator or a comment exactly when the match
 says so. -/
 theorem trivia_iff (ok : P.Ok G) {g : Nat} {goals : List Nat} {cs : List Ch} {m : Lexer.Match}
     (h : m.Right P.L g goals cs) (sub : ∀ A ∈ P.ids.trivia, A ∈ goals) :
     P.ids.trivia.any m.st.has = true ↔ Trivia G P.L.U cs m.st.i := by
-  obtain ⟨h₁, h₂⟩ := allSome_some ok.ids.2.2.2.2.2.1
+  obtain ⟨h₁, h₂⟩ := ok.trivia_ids
   simp only [List.any_eq_true, h.right.has_iff, Trivia]
   constructor
   · rintro ⟨A, hA, t, ht⟩
     obtain ⟨nt, hn, hi⟩ := h₂ A hA
     exact ⟨nt, hn, t, (Lexer.Match.answers ok.lexer h (ok.named hi (by simp [hA])) (sub A hA) t).mp ht⟩
   · rintro ⟨nt, hn, t, hd⟩
-    obtain ⟨A, hA, hi⟩ := h₁ nt hn
+    obtain ⟨A, hA, hi⟩ := h₁ nt hn hd
     exact ⟨A, hA, t, (Lexer.Match.answers ok.lexer h (ok.named hi (by simp [hA])) (sub A hA) t).mpr hd⟩
 
 /-- `startsAny` finds a nonterminal that starts the source when there is one. -/
@@ -466,7 +486,7 @@ theorem next_spec (ok : P.Ok G) {others : List Nat} {gN : Name} {g : Lexer.Goal}
 /-- Nothing of the lexical grammar matches at the end of the source. -/
 theorem stops_nil (ok : P.Ok G) (c : Name) : Stops G P.L.U c [] := by
   rintro n ⟨h, _, _⟩ ⟨nt, hn, t, hd⟩
-  obtain ⟨A, hA, hi⟩ := (allSome_some ok.ids.2.2.2.2.2.1).1 nt hn
+  obtain ⟨A, hA, hi⟩ := ok.trivia_ids.1 nt hn hd
   have := Lexer.lexDerives_le ok.lexer (ok.named hi (by simp [hA])) hd
   simp at this; omega
 

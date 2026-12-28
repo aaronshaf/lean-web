@@ -42,7 +42,7 @@ tree it returns is the parse of the source by the transcribed grammar, and the o
 `Parse.refuses ok` that a program it refuses has none. -/
 theorem ok : source.Ok Ecma.Gen.Es2026.productions :=
   .of_tables source_eq (.of_tables lexical.compiled lexer_eq (by decide +kernel)) syntactic.compiled
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 /-- spec 015 FR4: so do the theorems about covers: `Parse.nodes_sound ok roles_ok` says that the Parse Nodes
 are the parse tree and, wherever a node must cover an |N|, a parse of the same tokens as an |N|;

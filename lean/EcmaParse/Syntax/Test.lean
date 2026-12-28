@@ -1,10 +1,11 @@
 import EcmaParse.Meta.CompileGrammar
 import EcmaParse.Syntax.AnnexB
 import EcmaParse.Syntax.Correct
+import EcmaParse.Syntax.Nodes
 import Ecma.Utf16
 
 /-!
-# Cases for goal symbols, restrictions and semicolon insertion
+# Cases for goal symbols, restrictions, semicolon insertion and blocks
 
 A language of a dozen productions that has what makes tokens hard: a `/` that divides or starts a
 regular expression, statements that start like expressions, a hashbang comment.
@@ -181,6 +182,57 @@ theorem number_cases :
     parse u%"a[1]" = .tokens [(0, 1), (1, 2), (2, 3), (3, 4), (4, 4)] ∧
     parse u%"a[1b]" = .refused 2 ∧
     parse u%"1\nb" = .tokens [(0, 1), (1, 1), (2, 3), (3, 3)] := by
+  decide +kernel
+
+/-! ## Blocks that the text does not have -/
+
+/-- The productions from a |Statement| down to a |FunctionDeclaration|, and an |IfStatement| whose second
+alternative has a |FunctionDeclaration| where the first has a |Statement|. -/
+def blockProductions : List Production := [
+  rule n%"Block" .syntactic [(n%"Block.1", [t u%"{", .opt (n n%"StatementList"), t u%"}"])],
+  rule n%"Statement" .syntactic [
+    (n%"Statement.1", [n n%"IfStatement"]), (n%"Statement.2", [n n%"BlockStatement"])],
+  rule n%"Declaration" .syntactic [(n%"Declaration.1", [n n%"HoistableDeclaration"])],
+  rule n%"IfStatement" .syntactic [
+    (n%"IfStatement.1", [t u%"if", n n%"Statement"]),
+    (n%"IfStatement.2", [t u%"if", n n%"FunctionDeclaration"])],
+  rule n%"StatementList" .syntactic [(n%"StatementList.1", [n n%"StatementListItem"])],
+  rule n%"BlockStatement" .syntactic [(n%"BlockStatement.1", [n n%"Block"])],
+  rule n%"StatementListItem" .syntactic [
+    (n%"StatementListItem.1", [n n%"Statement"]), (n%"StatementListItem.2", [n n%"Declaration"])],
+  rule n%"FunctionDeclaration" .syntactic [(n%"FunctionDeclaration.1", [t u%"function"])],
+  rule n%"HoistableDeclaration" .syntactic [(n%"HoistableDeclaration.1", [n n%"FunctionDeclaration"])]]
+
+def B : Prods := .ofSorted (blockProductions.map fun p => (p.nt, p))
+
+/-- The names are in order. -/
+example : B.ordered = true := by decide +kernel
+
+/-- What the alternatives of a grammar say when |IfStatement|'s second one is processed as the first. -/
+def blockRoles (G : Prods) : Option Roles :=
+  rolesOf G .leaf (.ofSorted [(n%"IfStatement.2", n%"IfStatement.1")])
+
+/-- spec 015 FR4: a |FunctionDeclaration| where a |Statement| belongs gets the nodes of a block around it
+(§B.3.3). They match its text, the braces have none, and their numbers go on from the last one. -/
+theorem block_cases :
+    ((blockRoles B).bind fun R => (R.role n%"IfStatement.2").block).map (fun b =>
+        (b.alt, Finish.inBlocks b 0
+          [.term 0 2, .node 5 n%"FunctionDeclaration.1" 0 false 3 9 [.term 3 9] []] 6)) =
+      some (n%"IfStatement.1", [.term 0 2,
+        .node 6 n%"Statement.2" 0 false 3 9 [.node 7 n%"BlockStatement.1" 0 false 3 9
+          [.node 8 n%"Block.1" 0 false 3 9 [.term 3 3,
+            .node 9 n%"StatementList.1" 0 false 3 9 [.node 10 n%"StatementListItem.2" 0 false 3 9
+              [.node 11 n%"Declaration.1" 0 false 3 9 [.node 12 n%"HoistableDeclaration.1" 0 false 3 9
+                [.node 5 n%"FunctionDeclaration.1" 0 false 3 9 [.term 3 9] []] []] []] []] [],
+            .term 9 9] []] []] []], 13) ∧
+    (blockRoles B).map (Roles.check B) = some true := by
+  decide +kernel
+
+/-- spec 015 FR4: a grammar that has no block to put the function in is not compiled, and nor is one whose
+|IfStatement| has no |Statement| in that place: neither becomes a program without a block. -/
+theorem no_block_cases :
+    (blockRoles (.ofSorted (blockProductions.tail.map fun p => (p.nt, p)))).isNone = true ∧
+    (rolesOf B .leaf (.ofSorted [(n%"IfStatement.2", n%"IfStatement.2")])).isNone = true := by
   decide +kernel
 
 /-- spec 004 FR17: where Annex B.3.3 or B.3.5 could apply, by the text around a place. A comment, a string

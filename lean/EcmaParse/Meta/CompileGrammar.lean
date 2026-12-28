@@ -38,6 +38,11 @@ deriving instance ToExpr for EcmaParse.Prod
 deriving instance ToExpr for Tables
 
 deriving instance ToExpr for Cover
+deriving instance ToExpr for Ecma.Notation.ArgMode
+deriving instance ToExpr for Ecma.Notation.Arg
+deriving instance ToExpr for Passing
+deriving instance ToExpr for Around
+deriving instance ToExpr for Block
 deriving instance ToExpr for Role
 deriving instance ToExpr for TokElem
 deriving instance ToExpr for LexIds

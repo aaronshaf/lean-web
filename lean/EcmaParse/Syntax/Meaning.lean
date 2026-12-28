@@ -28,9 +28,10 @@ def Longest (g : Name) (cs : List Ch) (n : Nat) : Prop :=
 
 /-- The input elements that are not tokens. “Input elements other than white space and comments form
 the terminal symbols for the syntactic grammar … line terminators, although not considered to be
-tokens, also become part of the stream of input elements” (§5.1.2). -/
+tokens, also become part of the stream of input elements” (§5.1.2). Annex B.1.1 lets a script start with an
+|HTMLCloseComment|; without the annex there is no such nonterminal. -/
 def triviaNames : List Name :=
-  [n%"WhiteSpace", n%"LineTerminator", n%"Comment", n%"HashbangComment"]
+  [n%"WhiteSpace", n%"LineTerminator", n%"Comment", n%"HashbangComment", n%"HTMLCloseComment"]
 
 /-- The first `n` code points of `cs` are white space, a line terminator or a comment. -/
 def Trivia (cs : List Ch) (n : Nat) : Prop := ∃ nt ∈ triviaNames, ∃ t, LexDerives G U nt cs n t

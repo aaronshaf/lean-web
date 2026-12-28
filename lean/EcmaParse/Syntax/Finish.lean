@@ -4,9 +4,10 @@ import EcmaParse.Syntax.Roles
 /-!
 # From the engine's trees to Parse Nodes
 
-One pass over a parse tree gives its nodes their spans and numbers, marks strict mode code
-(§11.2.2) and attaches what cover grammars cover (§5.1.4). It goes along the tokens of the tree, so
-that a covered node is parsed again from exactly the tokens that its node matched.
+One pass over a parse tree gives its nodes their spans and numbers, marks strict mode code (§11.2.2),
+attaches what cover grammars cover (§5.1.4) and puts a function declaration that stands where a statement
+belongs in a block (§B.3.3). It goes along the tokens of the tree, so that a covered node is parsed again from
+exactly the tokens that its node matched.
 -/
 
 namespace EcmaParse
@@ -96,6 +97,22 @@ def bodyStrict (body : Option Nat) (ks : List Raw) : Bool :=
     | some k => beginsStrict k
     | none => false
 
+/-- Is what an alternative with the role `r` matches strict mode code, inside strict mode code or not? -/
+def outer (r : Role) (strict : Bool) : Bool := strict || r.isClass
+
+/-- Is the function code in it strict, when its children are `ks`? -/
+def inner (r : Role) (strict : Bool) (ks : List Raw) : Bool := outer r strict || bodyStrict r.body ks
+
+/-- Is the next child strict, where `code` tells which of the children from there on are function code? -/
+def kidStrict (outer inner : Bool) : (code : List Bool) → Bool
+  | true :: _ => inner
+  | _ => outer
+
+/-- Is the source text with the parse tree `t` for `nt` strict mode code, inside strict mode code or not?
+“Module code is always strict mode code.” (§11.2.2) -/
+def sourceStrict (nt : Name) (strict : Bool) (t : Raw) : Bool :=
+  strict || Nat.beq nt n%"Module" || beginsStrict t
+
 /-! ## Covers -/
 
 /-- Is the tree an instance of `nt`? “If |LeftHandSideExpression| is either an |ObjectLiteral| or an
@@ -183,15 +200,50 @@ def withCover (c : ParseNode) : ParseNode → ParseNode
     .node id alt args strict start stop kids [c]
   | n => n
 
+/-! ## Blocks that the text does not have (§B.3.3) -/
+
+/-- The nodes `as` around `n`, the outermost first and with the parameters `mask`, numbered from `id`; and the
+next number. They match the text that `n` matches: the braces have none. -/
+def wrap (n : ParseNode) : List Around → (mask id : Nat) → ParseNode × Nat
+  | [], _, id => (n, id)
+  | a :: as, mask, id =>
+    match wrap n as (a.pass.mask mask) (id + 1) with
+    | (m, id') =>
+      (.node id a.alt mask false n.start n.stop
+        (if a.braces then [.term n.start n.start, m, .term n.stop n.stop] else [m]) [], id')
+
+/-- Put each |FunctionDeclaration| among some children in a block. -/
+def inBlocks (b : Block) (args : Nat) : List ParseNode → (id : Nat) → List ParseNode × Nat
+  | [], id => ([], id)
+  | n :: ns, id =>
+    match n.isInstance n%"FunctionDeclaration" with
+    | true => match wrap n b.around (b.pass.mask args) id with
+      | (m, id) => match inBlocks b args ns id with
+        | (ms, id) => (m :: ms, id)
+    | false => match inBlocks b args ns id with
+      | (ms, id) => (n :: ms, id)
+
+/-- Where the first |FunctionDeclaration| among some children starts. -/
+def functionStart (d : Nat) : List ParseNode → Nat
+  | [] => d
+  | n :: ns => match n.isInstance n%"FunctionDeclaration" with
+    | true => n.start
+    | false => functionStart d ns
+
 section
 variable (P : Parser) (R : Roles)
   (covered : (strict : Bool) → Raw → At → Except ParseFailure (ParseNode × At))
+
+/-- The alternative that a tree matches at its root; 0 for a terminal. -/
+def altOf : Raw → Name
+  | .node alt _ _ => alt
+  | _ => 0
 
 /-- The Parse Node `n` of the tree `k`, which starts at `a`, with the |N| that it covers; `mask` has the
 parameters of |N| and `id` is the next number. -/
 def cover (c : Cover) (mask : Nat) (strict : Bool) (k : Raw) (n : ParseNode) (a : At) (id : Nat) :
     Except ParseFailure (ParseNode × Nat) :=
-  match c.same.find? fun s => Nat.beq s.1 n.alt && Nat.beq (lhs n.alt) c.child with
+  match c.same.find? fun s => Nat.beq s.1 (altOf k) && Nat.beq (lhs (altOf k)) c.child with
   | some (_, alt) =>
     -- the same right-hand side, so the same children
     .ok (withCover (.node id alt mask strict n.start n.stop n.kids []) n, id + 1)
@@ -220,28 +272,27 @@ def node (strict : Bool) : Raw → At → Except ParseFailure (ParseNode × At)
       | (n :: _, id) => .ok (n, { a.pass with id })
       | ([], _) => .ok (.absent, a.pass)
     else
-      match R.find? alt with
-      | none =>
-        match nodes strict strict none 0 [] ks { a with id := a.id + 1 } with
-        | .ok (ns, a') =>
-          .ok (.node a.id alt args strict (startOf a.pos ns) (stopOf a.pos ns) ns [], a')
-        | .error e => .error e
-      | some r =>
-        let outer := strict || r.isClass
-        let inner := outer || bodyStrict r.body ks
-        match nodes outer inner r.cover 0 r.code ks { a with id := a.id + 1 } with
-        | .ok (ns, a') =>
-          .ok (.node a.id alt args outer (startOf a.pos ns) (stopOf a.pos ns) ns [], a')
-        | .error e => .error e
+      let r := R.role alt
+      match nodes (outer r strict) (inner r strict ks) r.cover 0 r.code ks { a with id := a.id + 1 } with
+      | .error e => .error e
+      | .ok (ns, a') =>
+        match r.block with
+        | none => .ok (.node a.id alt args (outer r strict) (startOf a.pos ns) (stopOf a.pos ns) ns [], a')
+        | some b =>
+          -- “This production only applies when parsing non-strict code.” (§B.3.3)
+          match outer r strict with
+          | true => .error (.syntaxError (functionStart a.pos ns))
+          | false =>
+            match inBlocks b args ns a'.id with
+            | (ms, id) =>
+              .ok (.node a.id b.alt args false (startOf a.pos ns) (stopOf a.pos ns) ms [], { a' with id })
 /-- `node` for the children from number `i` on. Function code, which `code` marks, is strict when
 `inner` is set, and other children when `outer` is. -/
 def nodes (outer inner : Bool) (c : Option Cover) (i : Nat) (code : List Bool) :
     List Raw → At → Except ParseFailure (List ParseNode × At)
   | [], a => .ok ([], a)
   | k :: ks, a =>
-    let strict := match code with
-      | true :: _ => inner
-      | _ => outer
+    let strict := kidStrict outer inner code
     match node strict k a with
     | .error e => .error e
     | .ok (n, a') =>
@@ -278,9 +329,7 @@ def Parser.parse (P : Parser) (R : Roles) (nt : Name) (mask : Nat) (strict : Boo
   | some .limit => .error .limit
   | some (.syntaxError n) => .error (.syntaxError n)
   | some (.tree ts t) =>
-    -- “Module code is always strict mode code.” (§11.2.2)
-    let strict := strict || Nat.beq nt n%"Module" || Finish.beginsStrict t
-    match Finish.nodeTo P R coverDepth strict t
+    match Finish.nodeTo P R coverDepth (Finish.sourceStrict nt strict t) t
         { ts, rest := src, first := startsScript nt, pos := 0, id := 0 } with
     | .ok (n, _) => .ok n
     | .error e => .error e
