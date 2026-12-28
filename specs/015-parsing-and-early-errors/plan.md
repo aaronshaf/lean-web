@@ -22,7 +22,8 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 - **Inserted semicolons are tokens that fit fewer places.** Compilation gives the `;` of an empty statement and the two of a `for` header their own terminal, and the `;` that ends a `do`-`while` another. A `;` in the source matches all of them; an inserted one matches only the places 12.10.1 allows.
 - **Lookahead restrictions read the source after the current position**, with any lexical goal: the standard makes it an editorial error for the choice of goal to matter there (5.1.5).
 - **Trees are built with their items**, so there is no second pass to extract them; then one pass numbers the nodes, marks strict mode code and attaches covered nodes.
-- **The kernel can run all of it** (spec 011 FR14): structural recursion, lists, binary tries indexed by `Nat`, bit sets as `Nat`.
+- **The kernel can run all of it** (spec 011 FR14): structural recursion, lists, binary tries indexed by `Nat`, bit sets as `Nat`. The kernel takes about the same time for every step of a recursion, and next to none for arithmetic, so what is asked at every token is a bit test or a lookup: the instances that are complete at a position are a bit set, the elements that an ASCII character is and the first items of each lexical goal symbol are worked out when the grammar is compiled, and most tokens are told from the reserved words by one bit.
+- **A token is read once.** The restrictions need the next token under `InputElementDiv` before the parser knows which goal symbol the grammar asks for. The goal symbols differ only in what starts with `/` or `}`; the kernel checks that of the compiled grammar (`Parser.Ok.alike`), and only such a token, or one after a comment, is read again.
 - **Constructs that a grammar does not have yet come out as `unsupported`** (spec 004 FR17), never as a syntax error: the front of the parser knows which nonterminals the generated grammar lacks.
 
 ## Needed from other lanes
@@ -34,4 +35,4 @@ Lane: parser. Order of work; each task names the requirements it serves and the 
 
 ## Not in M1
 
-`Parse.check_sound` and certificates (FR6), `xtask differential node --parse` (FR7), Annex B's RegExp grammar, `$262.agent`.
+`Parse.check_sound` and certificates (FR6), `xtask differential node --parse` (FR7), Annex B's RegExp grammar, `$262.agent`. Chains of unit productions in one step: an identifier completes 27 nonterminals up to `Expression` one by one, which is most of what a token costs now, and the chain could be a lookup as prediction is.

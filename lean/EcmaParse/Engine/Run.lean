@@ -38,20 +38,48 @@ structure Done where
   tree : Kid
 deriving Repr
 
+/-- For each boundary where an instance of `Cur.done` begins, the set of their nonterminals. -/
+abbrev Seen := List (Nat × Nat)
+
 /-- The items at the current boundary, by what they are about to match. -/
 structure Cur extends Col where
   scan : List Thread
   done : List Done
+  /-- What `done` holds, without the trees. -/
+  seen : Seen
 deriving Repr, Inhabited
 
+/-- A boundary where the nonterminals in `mask` are predicted and nothing else is known yet. -/
+def Cur.start (mask : Nat) : Cur := { mask, wait := [], scan := [], done := [], seen := [] }
+
 namespace Engine
+
+/-- The nonterminals of the instances begun at boundary `org`. -/
+def seenAt (org : Nat) : Seen → Nat
+  | [] => 0
+  | (o, m) :: ss => match Nat.beq org o with
+    | true => m
+    | false => seenAt org ss
+
+/-- Add an instance of `A` begun at boundary `org`; `none` when there is one already. -/
+def mark (org A : Nat) : Seen → Option Seen
+  | [] => some [(org, 1 <<< A)]
+  | (o, m) :: ss => match Nat.beq org o with
+    | true => match hasBit m A with
+      | true => none
+      | false => some ((o, m ||| 1 <<< A) :: ss)
+    | false => match mark org A ss with
+      | none => none
+      | some ss => some ((o, m) :: ss)
 
 /-- The items of a list that stand before the nonterminal `A`, gone past it, in front of `acc`. -/
 def pastN (A : Nat) (t : Kid) : List Thread → List Thread → List Thread
   | [], acc => acc
   | θ :: θs, acc =>
     match θ.rest with
-    | .n B :: rest => pastN A t θs (if Nat.beq A B then θ.step rest t :: acc else acc)
+    | .n B :: rest => match Nat.beq A B with
+      | true => pastN A t θs (θ.step rest t :: acc)
+      | false => pastN A t θs acc
     | _ => pastN A t θs acc
 
 /-- The items of a list that stand before the terminal `a`, gone past it, in front of `acc`. -/
@@ -59,22 +87,26 @@ def pastT (a : Nat) (t : Kid) : List Thread → List Thread → List Thread
   | [], acc => acc
   | θ :: θs, acc =>
     match θ.rest with
-    | .t b :: rest => pastT a t θs (if Nat.beq a b then θ.step rest t :: acc else acc)
+    | .t b :: rest => match Nat.beq a b with
+      | true => pastT a t θs (θ.step rest t :: acc)
+      | false => pastT a t θs acc
     | _ => pastT a t θs acc
 
 /-- The productions of a list that are predicted at boundary `org`, gone past their first symbol,
 in front of `acc`. -/
 def pastFirst (mask org : Nat) (t : Kid) : List Prod → List Thread → List Thread
   | [], acc => acc
-  | q :: qs, acc =>
-    pastFirst mask org t qs
-      (if mask.testBit q.lhs then (fresh q q.lhs org).step q.rhs.tail t :: acc else acc)
+  | q :: qs, acc => match hasBit mask q.lhs with
+    | true => pastFirst mask org t qs ((fresh q q.lhs org).step q.rhs.tail t :: acc)
+    | false => pastFirst mask org t qs acc
 
 /-- The first items of the productions of a list whose nonterminals are not in `old`, in front of
 `acc`. -/
 def start (old i : Nat) : List Prod → List Thread → List Thread
   | [], acc => acc
-  | q :: qs, acc => start old i qs (if old.testBit q.lhs then acc else fresh q q.lhs i :: acc)
+  | q :: qs, acc => match hasBit old q.lhs with
+    | true => start old i qs acc
+    | false => start old i qs (fresh q q.lhs i :: acc)
 
 /-- Every production of a list as the last child of `θ`, in front of `acc`. -/
 def startInto (θ : Thread) : List Prod → List Thread → List Thread
@@ -87,11 +119,6 @@ def returns (C : CG) (cols : Tab Col) (org A : Nat) (t : Kid) (acc : List Thread
   | none => acc
   | some c => pastN A t c.wait (pastFirst c.mask org t (C.startsN A) acc)
 
-/-- Is an instance of `A` begun at `org` in the list? -/
-def isDone (org A : Nat) : List Done → Bool
-  | [] => false
-  | d :: ds => (Nat.beq org d.org && Nat.beq A d.nt) || isDone org A ds
-
 /-- Work off the items `todo` at boundary `i`: file each, and add what follows from it without
 reading more input. `cols` are the earlier boundaries and `zw` answers the checks at this one. -/
 def close (C : CG) (cols : Tab Col) (zw : Nat → List Kid → Bool) (i : Nat) :
@@ -101,17 +128,21 @@ def close (C : CG) (cols : Tab Col) (zw : Nat → List Kid → Bool) (i : Nat) :
   | f + 1, θ :: todo, s =>
     match θ.rest with
     | [] =>
-      if isDone θ.org θ.nt s.done then .ambiguous
-      else
+      match mark θ.org θ.nt s.seen with
+      | none => .ambiguous
+      | some seen =>
         close C cols zw i f (returns C cols θ.org θ.nt θ.tree todo)
-          { s with done := ⟨θ.org, θ.nt, θ.tree⟩ :: s.done }
+          { s with done := ⟨θ.org, θ.nt, θ.tree⟩ :: s.done, seen }
     | .t _ :: _ => close C cols zw i f todo { s with scan := θ :: s.scan }
     | .e r :: rest => close C cols zw i f (θ.step rest (.raw r) :: todo) s
     | .z c :: rest =>
-      close C cols zw i f (if zw c θ.kids then θ.skip rest :: todo else todo) s
+      match zw c θ.kids with
+      | true => close C cols zw i f (θ.skip rest :: todo) s
+      | false => close C cols zw i f todo s
     | .n A :: rest =>
-      if C.isTail A rest then close C cols zw i f (startInto θ (C.prodsOf A) todo) s
-      else
+      match C.isTail A rest with
+      | true => close C cols zw i f (startInto θ (C.prodsOf A) todo) s
+      | false =>
         close C cols zw i f (start s.mask i (C.specOf A) todo)
           { s with wait := θ :: s.wait, mask := s.mask ||| C.preOf A }
 
@@ -143,13 +174,15 @@ def goals (C : CG) : List Nat → List Thread × Nat
     let r := goals C As
     (start r.2 0 (C.specOf A) r.1, r.2 ||| C.preOf A)
 
-/-- Begin a parse of any of the nonterminals `As`. -/
-def init (C : CG) (As : List Nat) (zw : Nat → List Kid → Bool) : Res St :=
-  let r := goals C As
-  match close C .nil zw 0 fuel r.1 { mask := r.2, wait := [], scan := [], done := [] } with
+/-- Begin a parse from the first items `r` for its goals. `zw` answers the checks at the first boundary. -/
+def initFrom (C : CG) (r : List Thread × Nat) (zw : Nat → List Kid → Bool) : Res St :=
+  match close C .nil zw 0 fuel r.1 (.start r.2) with
   | .ok cur => .ok { i := 0, cols := .nil, cur }
   | .ambiguous => .ambiguous
   | .limit => .limit
+
+/-- Begin a parse of any of the nonterminals `As`. -/
+def init (C : CG) (As : List Nat) (zw : Nat → List Kid → Bool) : Res St := initFrom C (goals C As) zw
 
 /-- Read one input element. `none`: no production allows it here. `zw` answers the checks at the
 boundary after it. -/
@@ -159,7 +192,7 @@ def feed (C : CG) (s : St) (k : Tok) (zw : Nat → List Kid → Bool) : Option (
   | θ :: θs =>
     if Tab.fits s.i then
       let cols := s.cols.set s.i s.cur.toCol
-      match close C cols zw (s.i + 1) fuel (θ :: θs) { mask := 0, wait := [], scan := [], done := [] } with
+      match close C cols zw (s.i + 1) fuel (θ :: θs) (.start 0) with
       | .ok cur => some (.ok { i := s.i + 1, cols, cur })
       | .ambiguous => some .ambiguous
       | .limit => some .limit
@@ -175,7 +208,7 @@ def feedAll (C : CG) (zw : Nat → Nat → List Kid → Bool) : List Tok → St 
     | r => r
 
 /-- Is there an instance of `A` over all the input so far? -/
-def has (s : St) (A : Nat) : Bool := isDone 0 A s.cur.done
+def has (s : St) (A : Nat) : Bool := hasBit (seenAt 0 s.cur.seen) A
 
 /-- The tree of an instance of `A` over all the input so far. -/
 def result (s : St) (A : Nat) : Option Raw := find s.cur.done
@@ -187,7 +220,7 @@ where
 /-- May the terminal `a` come next? -/
 def permits (C : CG) (s : St) (a : Nat) : Bool :=
   s.cur.scan.any (fun θ => match θ.rest with | .t b :: _ => Nat.beq a b | _ => false) ||
-    (C.startsT a).any fun q => s.cur.mask.testBit q.lhs
+    (C.startsT a).any fun q => hasBit s.cur.mask q.lhs
 
 end St
 end EcmaParse

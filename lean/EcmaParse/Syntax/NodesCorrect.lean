@@ -243,8 +243,8 @@ structure AtIs (P : Parser) (g₀ : Name) (src : List Ch) (ts : List Token) (a :
     Prop where
   toks : a.ts = ts.drop j
   rest : a.rest = restAt src ts j
-  first : P.L.Named (if Nat.beq j 0 then g₀ else n%"InputElementDiv")
-    (if a.first then P.ids.hashbang else P.ids.div)
+  first : P.LooksFor P.divTokens (if Nat.beq j 0 then g₀ else n%"InputElementDiv")
+    (if a.first then P.goals.hashbang else P.goals.div)
 
 theorem AtIs.numbered {a : Finish.At} {j : Nat} (h : AtIs P g₀ src ts a j) (id : Nat) :
     AtIs P g₀ src ts { a with id } j := ⟨h.toks, h.rest, h.first⟩
@@ -254,7 +254,7 @@ theorem AtIs.pass (ok : P.Ok G) {a : Finish.At} {j : Nat} (h : AtIs P g₀ src t
   have e : a.ts = ts[j] :: ts.drop (j + 1) := by rw [h.toks]; exact List.drop_eq_getElem_cons hj
   unfold Finish.At.pass
   rw [e]
-  refine ⟨rfl, ?_, ok.div⟩
+  refine ⟨rfl, ?_, ok.looks.1⟩
   simp only [restAt, List.getElem?_eq_getElem hj]
 
 /-- The hypothesis about nodes that others cover, which the pass goes over in the same way. -/
@@ -269,7 +269,7 @@ def Covers (G : Prods) (P : Parser) (Ro : Roles) (g₀ : Name) (src : List Ch) (
 theorem again_derives (ok : P.Ok G) {k : Raw} {a : Finish.At} {nt mask j i : Nat} {r : Option Raw}
     (hk : KidAt G (tokenReading G P.L.U g₀ src ts) ts.length k j i) (ha : AtIs P g₀ src ts a j)
     (hj : j ≤ ts.length)
-    (h : P.again nt mask (if a.first then P.ids.hashbang else P.ids.div) a.rest (a.ts.take k.tokens) =
+    (h : P.again nt mask (if a.first then P.goals.hashbang else P.goals.div) a.rest (a.ts.take k.tokens) =
       some (.ok r)) (t : Raw) :
     r = some t ↔ Derives G .tokens (tokenReading G P.L.U g₀ src ts) nt mask j i t := by
   obtain ⟨hi, hle⟩ := hk.tokens
@@ -637,7 +637,7 @@ theorem Parse.nodes_sound {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (r
       have hk := Nodes.KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
         (Nodes.tokens_reading G P.L.U _ src ts) tree
       refine (Nodes.nodeTo_spec ok ro coverDepth _ _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ (Nat.zero_le _) hn).1
-      exact ok.first nt 0 ok.div
+      exact ok.start nt
     · cases h
 
 /-- When the parser reports a syntax error, the source has no parse, or its parse tree has a node that must
@@ -666,6 +666,6 @@ theorem Parse.nodes_refused {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) 
       have hk := Nodes.KidAt.of_derives (fun nt p hG a ha => (ro.ids nt p hG a ha).1)
         (Nodes.tokens_reading G P.L.U _ src ts') tree
       refine Nodes.nodeTo_refused ok ro coverDepth _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ (Nat.zero_le _) he n
-      exact ok.first nt 0 ok.div
+      exact ok.start nt
 
 end EcmaParse

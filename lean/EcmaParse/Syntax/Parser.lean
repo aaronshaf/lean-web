@@ -1,4 +1,4 @@
-import EcmaParse.Lex.Lexer
+import EcmaParse.Lex.Apart
 import EcmaParse.Syntax.Meaning
 
 /-!
@@ -20,13 +20,26 @@ def Elem.word? : Nat × Elem → Option Nat
   | (_, .word w) => some (textKey w)
   | _ => none
 
-/-- An element that is a token of the lexical grammar: its number, the texts it excludes, and the
-number of its nonterminal in the lexer. -/
+/-- The set of the keys of some texts. -/
+def keysOf : List (List Nat) → Nat
+  | [] => 0
+  | text :: texts => keysOf texts ||| 1 <<< textKey text
+
+/-- An element that is a token of the lexical grammar: its number, the texts it excludes, the set of their
+keys, and the number of its nonterminal in the lexer. -/
 structure TokElem where
   id : Nat
   excluded : List (List Nat)
+  keys : Nat
   nt : Nat
 deriving Repr, Inhabited
+
+/-- Does the element exclude the text `text`, whose key is `key`? For most texts the key tells that it does
+not. -/
+def TokElem.excludes (e : TokElem) (key : Nat) (text : List Nat) : Bool :=
+  match hasBit e.keys key with
+  | true => decide (text ∈ e.excluded)
+  | false => false
 
 /-- The numbers, in the lexer, of the nonterminals that the parser asks for. -/
 structure LexIds where
@@ -41,6 +54,18 @@ structure LexIds where
   afterNumber : List Nat
 deriving Repr, Inhabited
 
+/-- The goal symbols of the lexical grammar (§12), made ready for the lexer. A match answers for what is not
+a token, for |NumericLiteral|, and for each token that the goal symbol can read. -/
+structure Goals where
+  div : Lexer.Goal
+  regExp : Lexer.Goal
+  regExpOrTail : Lexer.Goal
+  tail : Lexer.Goal
+  hashbang : Lexer.Goal
+  /-- What must not come right after a |NumericLiteral|. -/
+  afterNumber : List Lexer.Goal
+deriving Repr, Inhabited
+
 /-- The compiled grammars, with the elements of the syntactic one sorted for lookup. -/
 structure Parser where
   L : Lexer
@@ -53,6 +78,7 @@ structure Parser where
   /-- The elements |RegularExpressionLiteral|, and |TemplateMiddle| and |TemplateTail|. -/
   regExp : List Nat
   tail : List Nat
+  goals : Goals
   /-- The restrictions, with their numbers. -/
   checks : List (Nat × Check)
 
@@ -60,8 +86,9 @@ structure Parser where
 inductive Next where
   /-- No token is left. -/
   | fin (nl : Bool)
-  /-- A token at the start of `src`, after a line terminator or not. -/
-  | tok (nl : Bool) (src : List Ch) (m : Lexer.Match)
+  /-- A token at the start of `src`, after a line terminator or not. `any` tells that every goal symbol
+  reads the source like this up to and with the token. -/
+  | tok (nl : Bool) (src : List Ch) (m : Lexer.Match) (any : Bool)
   /-- The source goes on with something that is no input element, or no token where it stands. -/
   | bad (src : List Ch)
 
@@ -104,7 +131,7 @@ def tokElems (L : Lexer) : List (Nat × Elem) → Option (List TokElem)
   | [] => some []
   | (a, .token nt excluded) :: es =>
     match L.X.instId nt 0, tokElems L es with
-    | some A, some ts => some (⟨a, excluded, A⟩ :: ts)
+    | some A, some ts => some (⟨a, excluded, keysOf excluded, A⟩ :: ts)
     | _, _ => none
   | _ :: es => tokElems L es
 
@@ -124,51 +151,67 @@ def lexIds (L : Lexer) : Option LexIds :=
     some { div, regExp, regExpOrTail, tail, hashbang, trivia, numeric, afterNumber }
   | _, _, _, _, _, _, _, _ => none
 
+/-- The nonterminals of the elements `toks`, but for those among `skip`. -/
+def readable (toks : List TokElem) (skip : List Nat) : List Nat :=
+  (toks.filter fun e => !skip.contains e.id).map (·.nt)
+
+/-- The goal symbols, for the elements `toks`. Only some goal symbols can read `regExp` and `tail`. -/
+def goalsOf (L : Lexer) (ids : LexIds) (toks : List TokElem) (regExp tail : List Nat) : Goals :=
+  let goal (id : Nat) (skip : List Nat) := L.goal id (ids.trivia ++ ids.numeric :: readable toks skip)
+  { div := goal ids.div (regExp ++ tail)
+    regExp := goal ids.regExp tail
+    regExpOrTail := goal ids.regExpOrTail []
+    tail := goal ids.tail regExp
+    hashbang := goal ids.hashbang []
+    afterNumber := ids.afterNumber.map fun A => L.goal A [] }
+
 /-- The parser of the compiled grammars: a lexer, and the tables and productions of a syntactic
 grammar. -/
 def ofTables (L : Lexer) (X : Tables) (C : CG) : Option Parser :=
   let es := number 0 X.elems
   match lexIds L, tokElems L es with
   | some ids, some toks =>
+    let regExp := elemsOf n%"RegularExpressionLiteral" es
+    let tail := elemsOf n%"TemplateMiddle" es ++ elemsOf n%"TemplateTail" es
     some {
-      L, X, C, ids, toks
+      L, X, C, ids, toks, regExp, tail
       words := .file Elem.word? es
       semis := semiElems es
-      regExp := elemsOf n%"RegularExpressionLiteral" es
-      tail := elemsOf n%"TemplateMiddle" es ++ elemsOf n%"TemplateTail" es
+      goals := goalsOf L ids toks regExp tail
       checks := number 0 X.checks }
   | _, _ => none
 
 variable (P : Parser)
 
-/-- Does the source start with an instance of one of these nonterminals of the lexer? -/
-def startsAny (L : Lexer) : List Nat → List Ch → Res Bool
+/-- Does the source start with one of these? -/
+def startsAny (L : Lexer) : List Lexer.Goal → List Ch → Res Bool
   | [], _ => .ok false
   | g :: gs, cs =>
-    match L.longest g [] cs with
+    match L.longest g cs with
     | .ok (some _) => .ok true
     | .ok none => startsAny L gs cs
     | .ambiguous => .ambiguous
     | .limit => .limit
 
 /-- Go to the next token. The goal symbol is `c` for the first input element and `g` for the ones
-after it; the state of the token's match also answers for the nonterminals `others`. -/
-def next (g : Nat) (others : List Nat) : Nat → Nat → List Ch → Bool → Res Next
-  | 0, _, _, _ => .limit
-  | _ + 1, _, [], nl => .ok (.fin nl)
-  | f + 1, c, x :: cs, nl =>
-    match P.L.longest c (P.ids.trivia ++ P.ids.numeric :: others) (x :: cs) with
+after it. `any` tells whether every goal symbol reads what came before `cs` alike. -/
+def next (g : Lexer.Goal) : Nat → Lexer.Goal → List Ch → (nl any : Bool) → Res Next
+  | 0, _, _, _, _ => .limit
+  | _ + 1, _, [], nl, _ => .ok (.fin nl)
+  | f + 1, c, x :: cs, nl, any =>
+    match P.L.longest c (x :: cs) with
     | .ok none => .ok (.bad (x :: cs))
     | .ok (some m) =>
+      let any := any && !isApart x.cp
       if P.ids.trivia.any m.st.has then
-        next g others f g m.rest (nl || hasLineTerminator (x :: cs) m.st.i)
+        next g f g m.rest (nl || hasLineTerminator (x :: cs) m.st.i) any
       else if m.st.has P.ids.numeric then
-        match startsAny P.L P.ids.afterNumber m.rest with
+        match startsAny P.L P.goals.afterNumber m.rest with
         | .ok true => .ok (.bad (x :: cs))
-        | .ok false => .ok (.tok nl (x :: cs) m)
+        | .ok false => .ok (.tok nl (x :: cs) m any)
         | .ambiguous => .ambiguous
         | .limit => .limit
-      else .ok (.tok nl (x :: cs) m)
+      else .ok (.tok nl (x :: cs) m any)
     | .ambiguous => .ambiguous
     | .limit => .limit
 
@@ -180,15 +223,15 @@ def goesOn : List Ahead → Next → Res Bool
   | [], _ => .ok true
   | .noLineTerminator :: s, x =>
     match x with
-    | .tok true _ _ => .ok false
+    | .tok true _ _ _ => .ok false
     | _ => goesOn s x
   | .elem (.word w) :: s, x =>
     match x with
-    | .tok _ src m =>
+    | .tok _ src m _ =>
       if (Token.source src m.st.i).text = w then
         if s.isEmpty then .ok true
         else
-          match P.next P.ids.div [] nextFuel P.ids.div m.rest false with
+          match P.next P.goals.div nextFuel P.goals.div m.rest false true with
           | .ok x => goesOn s x
           | .ambiguous => .ambiguous
           | .limit => .limit
@@ -226,14 +269,10 @@ def holding (x : Next) : List (Nat × Check) → Res (List Nat)
       | _ => .ok held
     | r => r
 
-/-- The lexer's nonterminals for the tokens that |InputElementDiv| can read. -/
-def divTokens : List Nat :=
-  (P.toks.filter fun e => !(P.regExp.contains e.id || P.tail.contains e.id)).map (·.nt)
-
 /-- What the source goes on with where it is `rest`, and the numbers of the restrictions that hold
 there. `c` is the goal symbol of the first input element. -/
-def look (c : Nat) (rest : List Ch) : Res (Next × List Nat) :=
-  match P.next P.ids.div P.divTokens nextFuel c rest false with
+def look (c : Lexer.Goal) (rest : List Ch) : Res (Next × List Nat) :=
+  match P.next P.goals.div nextFuel c rest false true with
   | .ok x =>
     match P.holding x P.checks with
     | .ok held => .ok (x, held)
@@ -247,12 +286,16 @@ lexer's state after it, which answers for the nonterminals of the elements `toks
 def tokenTerms (toks : List TokElem) (src : List Ch) (s : St) : Tok :=
   let k := Token.source src s.i
   let text := k.text
+  let key := textKey text
   let leaf := .leaf k.start k.stop 0
-  ⟨((P.words.list (textKey text)).filter fun e => decide (e.2 = .word text)).map (fun e => (e.1, leaf)) ++
+  ⟨((P.words.list key).filter fun e => decide (e.2 = .word text)).map (fun e => (e.1, leaf)) ++
     ((if text = [0x3B] then P.semis.map fun e => (e.1, leaf) else []) ++
       toks.filterMap fun e =>
-        if text ∈ e.excluded then none
-        else (s.result e.nt).map fun t => (e.id, Token.tokenTree t))⟩
+        match s.has e.nt with
+        | false => none
+        | true => match e.excludes key text with
+          | true => none
+          | false => (s.result e.nt).map fun t => (e.id, Token.tokenTree t))⟩
 
 /-- The elements that a semicolon inserted at `pos` is. -/
 def semiTerms (doWhile : Bool) (pos : Nat) : Tok :=
@@ -261,7 +304,7 @@ def semiTerms (doWhile : Bool) (pos : Nat) : Tok :=
 
 /-- Read one more token: `none` when it is not allowed. -/
 def push (w : Work) (k : Token) (terms : Tok) : Option (Res Work) :=
-  match P.look P.ids.div k.rest with
+  match P.look P.goals.div k.rest with
   | .ok (ahead, held) =>
     match w.st.feed P.C terms fun c _ => held.contains c with
     | none => none
@@ -279,26 +322,27 @@ def finish (A : Nat) (w : Work) : Option Raw :=
 
 /-- The goal symbol of the first input element after the tokens so far, where `g` is that of the ones
 after it. `start` tells whether the parse is for a |Script| or |Module|. -/
-def firstGoalId (start : Bool) (w : Work) (g : Nat) : Nat :=
-  if w.ts.isEmpty && start then P.ids.hashbang else g
+def firstGoalOf (start : Bool) (w : Work) (g : Lexer.Goal) : Lexer.Goal :=
+  if w.ts.isEmpty && start then P.goals.hashbang else g
 
-/-- The next token of the source, under the goal symbol that the grammar asks for, with the elements
-that its match answers for. -/
-def nextToken (start : Bool) (w : Work) : Res Next × List TokElem :=
-  let toks := P.toks.filter fun e => w.st.permits P.C e.id
-  let read g := P.next g (toks.map (·.nt)) nextFuel (P.firstGoalId start w g) w.rest false
-  (match P.regExp.any (w.st.permits P.C), P.tail.any (w.st.permits P.C) with
-    | true, true => read P.ids.regExpOrTail
-    | true, false => read P.ids.regExp
-    | false, true => read P.ids.tail
-    | false, false => .ok w.ahead, toks)
+/-- The next token of the source, under the goal symbol that the grammar asks for. It is not read again when
+every goal symbol reads what `w.ahead` has. -/
+def nextToken (start : Bool) (w : Work) : Res Next :=
+  match w.ahead with
+  | .tok _ _ _ true => .ok w.ahead
+  | _ =>
+    let read g := P.next g nextFuel (P.firstGoalOf start w g) w.rest false true
+    match P.regExp.any (w.st.permits P.C), P.tail.any (w.st.permits P.C) with
+    | true, true => read P.goals.regExpOrTail
+    | true, false => read P.goals.regExp
+    | false, true => read P.goals.tail
+    | false, false => .ok w.ahead
 
 /-- Read the rest of the source, as an instance of `A`. -/
 def loop (A : Nat) (start : Bool) : Nat → Work → Outcome
   | 0, _ => .limit
   | f + 1, w =>
-    let r := P.nextToken start w
-    match r.1 with
+    match P.nextToken start w with
     | .ambiguous => .ambiguous
     | .limit => .limit
     | .ok (.bad src) => .syntaxError (Token.source src 0).start
@@ -315,9 +359,9 @@ def loop (A : Nat) (start : Bool) : Nat → Work → Outcome
         | some .ambiguous => .ambiguous
         | some .limit => .limit
         | none => .syntaxError pos
-    | .ok (.tok nl src m) =>
+    | .ok (.tok nl src m _) =>
       let k := Token.source src m.st.i
-      match P.push w k (P.tokenTerms r.2 src m.st) with
+      match P.push w k (P.tokenTerms P.toks src m.st) with
       | some (.ok w') => loop A start f w'
       | some .ambiguous => .ambiguous
       | some .limit => .limit
@@ -337,7 +381,7 @@ def startsScript (nt : Name) : Bool := Nat.beq nt n%"Script" || Nat.beq nt n%"Mo
 
 /-- The start of a parse of `src` as an instance of `A`. `c` is the goal symbol of the first input
 element, for the restrictions there. -/
-def start? (A c : Nat) (src : List Ch) : Res Work :=
+def start? (A : Nat) (c : Lexer.Goal) (src : List Ch) : Res Work :=
   match P.look c src with
   | .ambiguous => .ambiguous
   | .limit => .limit
@@ -353,7 +397,7 @@ def run (nt : Name) (mask : Nat) (src : List Ch) : Option Outcome :=
   match P.X.instId nt mask with
   | none => none
   | some A =>
-    some <| match P.start? A (if startsScript nt then P.ids.hashbang else P.ids.div) src with
+    some <| match P.start? A (if startsScript nt then P.goals.hashbang else P.goals.div) src with
       | .ambiguous => .ambiguous
       | .limit => .limit
       | .ok w => P.loop A (startsScript nt) (2 * src.length + 2) w

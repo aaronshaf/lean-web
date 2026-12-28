@@ -76,10 +76,12 @@ theorem asi_more_cases :
     inserted u%"do x; while(y) z" = some [14, 16] := by
   decide +kernel
 
-/-- spec 015 FR1: which goal symbol reads a `/` or a `}` depends on what the grammar permits there. -/
+/-- spec 015 FR1: which goal symbol reads a `/` or a `}` depends on what the grammar permits there, also
+after a comment. -/
 theorem goal_symbol_cases :
     spans n%"RegularExpressionLiteral" u%"a = b\n/hi/g.exec(c);" = some [] ∧
     spans n%"RegularExpressionLiteral" u%"a = /hi/g / c" = some [(4, 9, false)] ∧
+    spans n%"RegularExpressionLiteral" u%"a = /*/*/ /hi/; b = /*/*/ c" = some [(10, 14, false)] ∧
     spans n%"TemplateTail" u%"`a${ {} }b`" = some [(8, 11, false)] := by
   decide +kernel
 

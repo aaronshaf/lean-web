@@ -12,7 +12,6 @@ far (`St.Right.result`), a derivation that exists is returned (`St.Right.result_
 
 namespace EcmaParse
 namespace Engine
-
 theorem beq_false {a b : Nat} (h : a ≠ b) : Nat.beq a b = false := by
   cases hb : Nat.beq a b with
   | false => rfl
@@ -29,14 +28,13 @@ theorem mem_pastN {A : Nat} {t : Kid} {θ' : Thread} : ∀ {θs acc : List Threa
     unfold pastN
     split
     · rename_i B rest hr
-      rw [ih]
       by_cases h : A = B
       · subst h
-        simp only [Nat.beq_refl, ite_true, List.mem_cons, exists_eq_or_imp, hr,
+        simp only [Nat.beq_refl, ih, List.mem_cons, exists_eq_or_imp, hr,
           List.cons.injEq, true_and, exists_eq_left']
         grind
       · have : Nat.beq A B = false := beq_false h
-        simp only [this, Bool.false_eq_true, ite_false, List.mem_cons, exists_eq_or_imp, hr,
+        simp only [this, ih, List.mem_cons, exists_eq_or_imp, hr,
           List.cons.injEq, Sym.n.injEq]
         grind
     · rename_i hr
@@ -62,14 +60,13 @@ theorem mem_pastT {a : Nat} {t : Kid} {θ' : Thread} : ∀ {θs acc : List Threa
     unfold pastT
     split
     · rename_i B rest hr
-      rw [ih]
       by_cases h : a = B
       · subst h
-        simp only [Nat.beq_refl, ite_true, List.mem_cons, exists_eq_or_imp, hr,
+        simp only [Nat.beq_refl, ih, List.mem_cons, exists_eq_or_imp, hr,
           List.cons.injEq, true_and, exists_eq_left']
         grind
       · have : Nat.beq a B = false := beq_false h
-        simp only [this, Bool.false_eq_true, ite_false, List.mem_cons, exists_eq_or_imp, hr,
+        simp only [this, ih, List.mem_cons, exists_eq_or_imp, hr,
           List.cons.injEq, Sym.t.injEq]
         grind
     · rename_i hr
@@ -94,11 +91,10 @@ theorem mem_pastFirst {mask org : Nat} {t : Kid} {θ' : Thread} :
   | cons q qs ih =>
     intro acc
     unfold pastFirst
-    rw [ih]
-    by_cases h : mask.testBit q.lhs = true
-    · simp only [h, ite_true, List.mem_cons, exists_eq_or_imp, true_and]; grind
-    · simp only [h, Bool.false_eq_true, ite_false, List.mem_cons, exists_eq_or_imp, false_and,
-        false_or]
+    rw [hasBit_eq]
+    cases h : mask.testBit q.lhs with
+    | true => simp only [ih, h, List.mem_cons, exists_eq_or_imp, true_and]; grind
+    | false => simp only [ih, h, Bool.false_eq_true, List.mem_cons, exists_eq_or_imp, false_and, false_or]
 
 theorem mem_start {old i : Nat} {θ' : Thread} :
     ∀ {qs : List Prod} {acc : List Thread}, θ' ∈ start old i qs acc ↔
@@ -109,13 +105,10 @@ theorem mem_start {old i : Nat} {θ' : Thread} :
   | cons q qs ih =>
     intro acc
     unfold start
-    rw [ih]
-    by_cases h : old.testBit q.lhs = true
-    · simp only [h, ite_true, List.mem_cons, exists_eq_or_imp, Bool.true_eq_false, false_and,
-        false_or]
-    · have h : old.testBit q.lhs = false := by simpa using h
-      simp only [h, Bool.false_eq_true, ite_false, List.mem_cons, exists_eq_or_imp, true_and]
-      grind
+    rw [hasBit_eq]
+    cases h : old.testBit q.lhs with
+    | true => simp only [ih, h, List.mem_cons, exists_eq_or_imp, Bool.true_eq_false, false_and, false_or]
+    | false => simp only [ih, h, List.mem_cons, exists_eq_or_imp, true_and]; grind
 
 theorem mem_startInto {θ θ' : Thread} : ∀ {qs : List Prod} {acc : List Thread},
     θ' ∈ startInto θ qs acc ↔ θ' ∈ acc ∨ ∃ q ∈ qs, θ' = θ.into q := by
@@ -124,14 +117,57 @@ theorem mem_startInto {θ θ' : Thread} : ∀ {qs : List Prod} {acc : List Threa
   | nil => simp [startInto]
   | cons q qs ih => intro acc; unfold startInto; rw [ih]; simp only [List.mem_cons]; grind
 
-theorem isDone_iff {org A : Nat} {ds : List Done} :
-    isDone org A ds = true ↔ ∃ d ∈ ds, d.org = org ∧ d.nt = A := by
-  induction ds with
-  | nil => simp [isDone]
-  | cons d ds ih =>
-    simp only [isDone, Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq, ih, List.mem_cons,
-      exists_eq_or_imp]
-    grind
+/-- `mark` refuses an instance that is there already, and only that. -/
+theorem mark_none {org A : Nat} : ∀ {ss : Seen},
+    mark org A ss = none ↔ (seenAt org ss).testBit A = true := by
+  intro ss
+  induction ss with
+  | nil => simp [mark, seenAt]
+  | cons s ss ih =>
+    obtain ⟨o, m⟩ := s
+    simp only [mark, seenAt, hasBit_eq]
+    cases Nat.beq org o with
+    | true => cases m.testBit A <;> simp
+    | false => simp only [← ih]; cases mark org A ss <;> simp
+
+/-- `mark` adds one instance to those that are there. -/
+theorem mark_some {org A : Nat} : ∀ {ss ss' : Seen}, mark org A ss = some ss' → ∀ o B,
+    (seenAt o ss').testBit B = true ↔ (seenAt o ss).testBit B = true ∨ (o = org ∧ B = A) := by
+  have one : ∀ B, (1 <<< A).testBit B = true ↔ B = A := by
+    intro B; rw [Nat.one_shiftLeft, Nat.testBit_two_pow]; simp [eq_comm]
+  intro ss
+  induction ss with
+  | nil =>
+    intro ss' h o B
+    cases h
+    simp only [seenAt]
+    by_cases ho : o = org
+    · subst ho; simp only [Nat.beq_refl, one, Nat.zero_testBit, Bool.false_eq_true, false_or, true_and]
+    · simp [beq_false ho, ho]
+  | cons s ss ih =>
+    obtain ⟨o₁, m⟩ := s
+    intro ss' h o B
+    simp only [mark, hasBit_eq] at h
+    split at h
+    · rename_i hb
+      obtain rfl := Nat.eq_of_beq_eq_true hb
+      split at h
+      · cases h
+      · cases h
+        simp only [seenAt]
+        by_cases ho : o = org
+        · subst ho; simp only [Nat.beq_refl, Nat.testBit_or, Bool.or_eq_true, one, true_and]
+        · simp [beq_false ho, ho]
+    · rename_i hb
+      have hb : org ≠ o₁ := by rintro rfl; simp at hb
+      split at h
+      · cases h
+      · rename_i ss₁ hs
+        cases h
+        simp only [seenAt]
+        by_cases ho : o = o₁
+        · subst ho; simp [Ne.symm hb]
+        · simp only [beq_false ho]; exact ih hs o B
 
 /-- The item of a predicted production of which nothing is matched yet. These are not kept: `mask`
 stands for them. -/
@@ -159,6 +195,7 @@ structure CurRight (C : CG) (I : Input) (goals : List Nat) (i : Nat) (s : Cur) :
   done : ∀ d ∈ s.done, ∃ θ, Item C I goals i θ ∧ θ.rest = [] ∧ d = ⟨θ.org, θ.nt, θ.tree⟩
   done_all : ∀ θ, Item C I goals i θ → θ.rest = [] → ⟨θ.org, θ.nt, θ.tree⟩ ∈ s.done
   uniq : ∀ d ∈ s.done, ∀ d' ∈ s.done, d.org = d'.org → d.nt = d'.nt → d = d'
+  seen : ∀ o A, (seenAt o s.seen).testBit A = true ↔ ∃ d ∈ s.done, d.org = o ∧ d.nt = A
 
 /-- The columns of the boundaries before `i` are right. -/
 def ColsRight (C : CG) (I : Input) (goals : List Nat) (i : Nat) (cols : Tab Col) : Prop :=
@@ -173,6 +210,7 @@ structure Inv (C : CG) (I : Input) (goals : List Nat) (cols : Tab Col) (i : Nat)
   scan : ∀ θ, θ ∈ s.scan ↔ P θ ∧ ∃ a rest, θ.rest = .t a :: rest
   done : ∀ d, d ∈ s.done ↔ ∃ θ, P θ ∧ θ.rest = [] ∧ d = ⟨θ.org, θ.nt, θ.tree⟩
   uniq : ∀ d ∈ s.done, ∀ d' ∈ s.done, d.org = d'.org → d.nt = d'.nt → d = d'
+  seen : ∀ o A, (seenAt o s.seen).testBit A = true ↔ ∃ d ∈ s.done, d.org = o ∧ d.nt = A
   e : ∀ θ, P θ → ∀ r rest, θ.rest = .e r :: rest →
     P (θ.step rest (.raw r)) ∨ θ.step rest (.raw r) ∈ todo
   z : ∀ θ, P θ → ∀ c rest, θ.rest = .z c :: rest → I.zw i c (θ.kids.map Kid.full) →
@@ -303,6 +341,7 @@ theorem Inv.work {cols : Tab Col} {i : Nat} {P : Thread → Prop} {θ : Thread} 
     (scan : ∀ x, x ∈ s₁.scan ↔ x ∈ s.scan ∨ (x = θ ∧ ∃ a rest, θ.rest = .t a :: rest))
     (done : ∀ d, d ∈ s₁.done ↔ d ∈ s.done ∨ (θ.rest = [] ∧ d = ⟨θ.org, θ.nt, θ.tree⟩))
     (uniq : ∀ d ∈ s₁.done, ∀ d' ∈ s₁.done, d.org = d'.org → d.nt = d'.nt → d = d')
+    (seen : ∀ o A, (seenAt o s₁.seen).testBit A = true ↔ ∃ d ∈ s₁.done, d.org = o ∧ d.nt = A)
     (e : ∀ r rest, θ.rest = .e r :: rest → θ.step rest (.raw r) ∈ todo')
     (z : ∀ c rest, θ.rest = .z c :: rest → I.zw i c (θ.kids.map Kid.full) → θ.skip rest ∈ todo')
     (into : ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = true →
@@ -329,7 +368,7 @@ theorem Inv.work {cols : Tab Col} {i : Nat} {P : Thread → Prop} {θ : Thread} 
       · rcases new x hx with hx | hx
         · exact inv.item x (.inr (List.mem_cons_of_mem _ hx))
         · exact hx
-    mask, uniq, closed
+    mask, uniq, seen, closed
     wait := fun x => by
       rw [wait x, inv.wait x]
       constructor
@@ -419,15 +458,15 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
       cases hr : θ.rest with
       | nil =>
         simp only [close, hr] at h
-        by_cases hd : isDone θ.org θ.nt s.done = true
-        · simp [hd] at h
-        · simp only [hd, Bool.false_eq_true, ite_false] at h
+        split at h
+        · cases h
+        · rename_i seen hm
           have sub : ∀ x ∈ todo, x ∈ returns C cols θ.org θ.nt θ.tree todo :=
             fun x hx => mem_returns.mpr (.inl hx)
-          have hd : ∀ d ∈ s.done, d.org = θ.org → d.nt = θ.nt → False := fun d hm h₁ h₂ =>
-            hd (isDone_iff.mpr ⟨d, hm, h₁, h₂⟩)
+          have hd : ∀ d ∈ s.done, d.org = θ.org → d.nt = θ.nt → False := fun d hd h₁ h₂ => by
+            rw [mark_none.mpr ((inv.seen _ _).mpr ⟨d, hd, h₁, h₂⟩)] at hm; cases hm
           refine finish _ _ h sub (fun _ h => h) (inv.work sub ?_ (fun _ h => h) inv.mask ?_ ?_ ?_ ?_
-            ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+            ?_ ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
           · intro x hx
             rcases mem_returns.mp hx with hx | hx
             · exact .inl hx
@@ -441,6 +480,15 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
             · exact (hd d' hd₂ h₁.symm h₂.symm).elim
             · exact (hd d hd₁ h₁ h₂).elim
             · exact inv.uniq d hd₁ d' hd₂ h₁ h₂
+          · intro o A
+            simp only [mark_some hm, inv.seen, List.mem_cons, exists_eq_or_imp]
+            constructor
+            · rintro (h | ⟨rfl, rfl⟩)
+              · exact .inr h
+              · exact .inl ⟨rfl, rfl⟩
+            · rintro (⟨rfl, rfl⟩ | h)
+              · exact .inr ⟨rfl, rfl⟩
+              · exact .inl h
           · intro r rest h; rw [hr] at h; cases h
           · intro r rest h; rw [hr] at h; cases h
           · intro r rest h; rw [hr] at h; cases h
@@ -452,7 +500,7 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
         | t a =>
           simp only [close, hr] at h
           refine finish _ _ h (fun _ h => h) (fun _ h => h) (inv.work (fun _ h => h)
-            (fun _ h => .inl h) (fun _ h => h) inv.mask ?_ ?_ ?_ inv.uniq ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+            (fun _ h => .inl h) (fun _ h => h) inv.mask ?_ ?_ ?_ inv.uniq inv.seen ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
           · intro x; simp [hr]
           · intro x
             simp only [List.mem_cons, hr, List.cons.injEq, Sym.t.injEq, exists_and_left,
@@ -468,7 +516,7 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
         | e r =>
           simp only [close, hr] at h
           refine finish _ _ h (fun _ h => List.mem_cons_of_mem _ h) (fun _ h => h) (inv.work
-            (fun _ h => List.mem_cons_of_mem _ h) ?_ (fun _ h => h) inv.mask ?_ ?_ ?_ inv.uniq
+            (fun _ h => List.mem_cons_of_mem _ h) ?_ (fun _ h => h) inv.mask ?_ ?_ ?_ inv.uniq inv.seen
             ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
           · intro x hx
             rcases List.mem_cons.mp hx with rfl | hx
@@ -485,12 +533,14 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
           · intro A h h'; exact (same h h').elim
         | z c =>
           simp only [close, hr] at h
+          have h : close C cols zw i f (if zw c θ.kids then θ.skip rest :: todo else todo) s = .ok s' := by
+            cases hz : zw c θ.kids <;> simpa only [hz, Bool.false_eq_true, ite_true, ite_false] using h
           have sub : ∀ x ∈ todo, x ∈ (if zw c θ.kids then θ.skip rest :: todo else todo) := by
             intro x hx; split
             · exact List.mem_cons_of_mem _ hx
             · exact hx
           refine finish _ _ h sub (fun _ h => h) (inv.work sub ?_ (fun _ h => h) inv.mask ?_ ?_ ?_
-            inv.uniq ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+            inv.uniq inv.seen ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
           · intro x hx
             split at hx
             · rename_i hz
@@ -512,11 +562,11 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
         | n A =>
           simp only [close, hr] at h
           by_cases ht : C.isTail A rest = true
-          · simp only [ht, ite_true] at h
+          · simp only [ht] at h
             have sub : ∀ x ∈ todo, x ∈ startInto θ (C.prodsOf A) todo :=
               fun x hx => mem_startInto.mpr (.inl hx)
             refine finish _ _ h sub (fun _ h => h) (inv.work sub ?_ (fun _ h => h) inv.mask ?_ ?_ ?_
-              inv.uniq ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
+              inv.uniq inv.seen ?_ ?_ ?_ ?_ ?_ inv.closed ?_)
             · intro x hx
               rcases mem_startInto.mp hx with hx | ⟨q, hq, rfl⟩
               · exact .inl hx
@@ -538,7 +588,7 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
             · intro h; rw [hr] at h; cases h
             · intro A h h'; exact (same h h').elim
           · have ht : C.isTail A rest = false := by simpa using ht
-            simp only [ht, Bool.false_eq_true, ite_false] at h
+            simp only [ht] at h
             have sub : ∀ x ∈ todo, x ∈ start s.mask i (C.specOf A) todo :=
               fun x hx => mem_start.mpr (.inl hx)
             have bit : ∀ B, (s.mask ||| C.preOf A).testBit B = true ↔
@@ -558,7 +608,7 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
                 exact .call (hB q hq) hrhs ht' hq'
               · simp at hf
             refine finish _ _ h sub (fun B hB => (bit B).mpr (.inl hB)) (inv.work sub ?_
-              (fun B hB => (bit B).mpr (.inl hB)) ?_ ?_ ?_ ?_ inv.uniq ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+              (fun B hB => (bit B).mpr (.inl hB)) ?_ ?_ ?_ ?_ inv.uniq inv.seen ?_ ?_ ?_ ?_ ?_ ?_ ?_)
             · intro x hx
               rcases mem_start.mp hx with hx | ⟨q, hq, _, rfl⟩
               · exact .inl hx
@@ -674,7 +724,7 @@ theorem Inv.right (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
     CurRight C I goals i s := by
   have all := inv.all hC hcols init shifted
   refine ⟨⟨fun θ h => ?_, inv.mask, fun θ A rest h hr ht => ?_⟩, fun θ h => ?_,
-    fun θ a rest h hr => ?_, fun d h => ?_, fun θ h hr => ?_, inv.uniq⟩
+    fun θ a rest h hr => ?_, fun d h => ?_, fun θ h hr => ?_, inv.uniq, inv.seen⟩
   · obtain ⟨hp, h⟩ := (inv.wait θ).mp h; exact ⟨inv.item θ (.inl hp), h⟩
   · rcases all θ h with hp | hp
     · exact .inl ((inv.wait θ).mpr ⟨hp, A, rest, hr, ht⟩)
@@ -754,13 +804,14 @@ theorem Inv.start {cols : Tab Col} {i : Nat} {todo : List Thread} {mask : Nat}
       CG.firstN C.tail q = some D → mask.testBit D = true)
     (spec : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, CG.plain C.tail q = false →
       fresh q A i ∈ todo) :
-    Inv C I goals cols i (fun _ => False) todo { mask, wait := [], scan := [], done := [] } where
+    Inv C I goals cols i (fun _ => False) todo (.start mask) where
   item := fun θ h => item θ (h.resolve_left id)
   mask := hmask
-  wait := by simp
-  scan := by simp
-  done := by simp
-  uniq := by simp
+  wait := by simp [Cur.start]
+  scan := by simp [Cur.start]
+  done := by simp [Cur.start]
+  uniq := by simp [Cur.start]
+  seen := by simp [Cur.start, seenAt]
   e := fun _ h => h.elim
   z := fun _ h => h.elim
   into := fun _ h => h.elim
@@ -810,7 +861,7 @@ structure Right (C : CG) (I : Input) (goals : List Nat) (s : St) : Prop where
 theorem init_right (hC : C.Ok) {zw : Nat → List Kid → Bool}
     (hzw : ∀ c ks, zw c ks = true ↔ I.zw 0 c (ks.map Kid.full))
     {s : St} (h : init C goals zw = .ok s) : s.Right C I goals ∧ s.i = 0 := by
-  simp only [init] at h
+  simp only [init, initFrom] at h
   split at h
   · rename_i cur hc
     cases h
@@ -831,7 +882,7 @@ theorem init_right (hC : C.Ok) {zw : Nat → List Kid → Bool}
         exact .call (hB q hq) hrhs ht' hq'
       · simp at hf
     have inv : Inv C I goals .nil 0 (fun _ => False) (St.goals C goals).1
-        { mask := (St.goals C goals).2, wait := [], scan := [], done := [] } := by
+        (.start (St.goals C goals).2) := by
       refine Inv.start (fun θ h => ?_) (fun B hB => ?_) (fun B hB q hq D hD => ?_) g₃
       · obtain ⟨A, hA, q, hq, rfl⟩ := g₂ θ h
         obtain ⟨h₁, h₂, _⟩ := (hC.spec _ _).mp hq
@@ -868,7 +919,7 @@ theorem feed_right (hC : C.Ok) {s s' : St} (right : s.Right C I goals) {k : Tok}
           · obtain ⟨c, hc, hr⟩ := right.cols j (by omega)
             exact ⟨c, by rw [Tab.get?_set _ _ _ _ fit]; simp [e, hc], hr⟩
         have inv : Inv C I goals (s.cols.set s.i s.cur.toCol) (s.i + 1) (fun _ => False) (θ :: θs)
-            { mask := 0, wait := [], scan := [], done := [] } := by
+            (.start 0) := by
           rw [← hs]
           exact Inv.start (fun θ h => shift_item hC right.cur hk h) (by simp) (by simp) (by simp)
         obtain ⟨P, inv', hP, _⟩ := close_inv hC hcols hzw _ _ _ _ _ inv hc
@@ -885,7 +936,7 @@ theorem feed_right (hC : C.Ok) {s s' : St} (right : s.Right C I goals) {k : Tok}
 theorem Right.permits_iff (hC : C.Ok) {s : St} (right : s.Right C I goals) (a : Nat) :
     s.permits C a = true ↔ Permits C I goals s.i a := by
   rw [EcmaParse.permits_iff]
-  simp only [permits, Bool.or_eq_true, List.any_eq_true]
+  simp only [permits, Bool.or_eq_true, List.any_eq_true, hasBit_eq]
   constructor
   · rintro (⟨θ, hs, h⟩ | ⟨q, hq, hb⟩)
     · split at h
@@ -961,16 +1012,21 @@ theorem find_none {A : Nat} : ∀ {ds : List Done}, result.find A ds = none →
       · simp at hd
       · exact ih h t hm
 
-/-- A tree that the engine returns is a derivation, and the only one. -/
-theorem Right.result_sound {s : St} (right : s.Right C I goals) {A : Nat} (hA : A ∈ goals)
-    {t : Raw} (h : s.result A = some t) :
-    Der C I A 0 s.i t ∧ ∀ t', Der C I A 0 s.i t' → t' = t := by
+/-- A tree that the engine returns is a derivation. -/
+theorem Right.result_der {s : St} (right : s.Right C I goals) {A : Nat} {t : Raw}
+    (h : s.result A = some t) : Der C I A 0 s.i t := by
   obtain ⟨k, hm, rfl⟩ := find_some h
   obtain ⟨θ, hi, hr, hd⟩ := right.cur.done _ hm
   simp only [Done.mk.injEq] at hd
   obtain ⟨ho, hn, ht⟩ := hd
-  refine ⟨by rw [ho, hn, ht]; exact hi.der hr, fun t' h' => ?_⟩
-  clear ho hn ht
+  rw [ho, hn, ht]; exact hi.der hr
+
+/-- A tree that the engine returns is a derivation, and the only one. -/
+theorem Right.result_sound {s : St} (right : s.Right C I goals) {A : Nat} (hA : A ∈ goals)
+    {t : Raw} (h : s.result A = some t) :
+    Der C I A 0 s.i t ∧ ∀ t', Der C I A 0 s.i t' → t' = t := by
+  refine ⟨right.result_der h, fun t' h' => ?_⟩
+  obtain ⟨k, hm, rfl⟩ := find_some h
   obtain ⟨θ', hi', hr', ho, hn, rfl⟩ := Item.of_der hA h'
   have hm' := right.cur.done_all θ' hi' hr'
   have := right.cur.uniq _ hm _ hm' ho.symm hn.symm
@@ -988,19 +1044,17 @@ theorem Right.result_complete {s : St} (right : s.Right C I goals) {A : Nat} (hA
   | some t' => exact congrArg some ((right.result_sound hA hf).2 t h).symm
 
 /-- `has` tells whether there is a tree. -/
-theorem has_iff {s : St} {A : Nat} : s.has A = true ↔ ∃ t, s.result A = some t := by
-  unfold has result
-  induction s.cur.done with
-  | nil => simp [isDone, result.find]
-  | cons d ds ih =>
-    simp only [isDone, result.find]
-    by_cases h : Nat.beq d.org 0 && Nat.beq A d.nt
-    · have h' : Nat.beq 0 d.org && Nat.beq A d.nt := by
-        simp only [Bool.and_eq_true, Nat.beq_eq] at h ⊢; exact ⟨h.1.symm, h.2⟩
-      simp [h, h']
-    · have h' : ¬ (Nat.beq 0 d.org && Nat.beq A d.nt) = true := by
-        simp only [Bool.and_eq_true, Nat.beq_eq] at h ⊢; exact fun hh => h ⟨hh.1.symm, hh.2⟩
-      simp [h, h', ih]
+theorem Right.has_iff {s : St} (right : s.Right C I goals) {A : Nat} :
+    s.has A = true ↔ ∃ t, s.result A = some t := by
+  rw [has, hasBit_eq, right.cur.seen]
+  constructor
+  · rintro ⟨⟨_, _, k⟩, hd, rfl, rfl⟩
+    cases hf : s.result _ with
+    | none => exact absurd hd (find_none hf k)
+    | some t => exact ⟨t, rfl⟩
+  · rintro ⟨t, h⟩
+    obtain ⟨k, hk, _⟩ := find_some h
+    exact ⟨_, hk, rfl, rfl⟩
 
 /-- An item after some input came through every boundary before it. -/
 theorem _root_.EcmaParse.Item.through {i : Nat} {θ : Thread} (h : Item C I goals i θ) :
@@ -1074,7 +1128,8 @@ theorem Right.congr (hC : C.Ok) {I' : Input} {s : St} (right : s.Right C I goals
       done := fun d hd => by
         obtain ⟨θ, hθ, h⟩ := right.cur.done d hd; exact ⟨θ, (to le).mp hθ, h⟩
       done_all := fun θ hθ => right.cur.done_all θ ((to le).mpr hθ)
-      uniq := right.cur.uniq } }
+      uniq := right.cur.uniq
+      seen := right.cur.seen } }
 
 end St
 end EcmaParse

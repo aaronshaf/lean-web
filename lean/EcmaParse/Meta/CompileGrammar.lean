@@ -41,6 +41,10 @@ deriving instance ToExpr for Cover
 deriving instance ToExpr for Role
 deriving instance ToExpr for TokElem
 deriving instance ToExpr for LexIds
+deriving instance ToExpr for Kid
+deriving instance ToExpr for Thread
+deriving instance ToExpr for Lexer.Goal
+deriving instance ToExpr for Goals
 
 /-- A numeral of data is a literal of the kernel, without the instance that `toExpr` puts around it: a
 grammar has a hundred thousand of them. -/

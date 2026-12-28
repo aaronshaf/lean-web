@@ -41,6 +41,15 @@ structure Prod where
   rhs  : List Sym
 deriving Repr, Inhabited
 
+/-- Is `n` in the set `m`? Sets of numbers are held as the bits of one number. This is `Nat.testBit`, said
+with functions that the kernel computes itself (spec 011 FR14). -/
+def hasBit (m n : Nat) : Bool := Nat.beq (Nat.land (Nat.shiftRight m n) 1) 1
+
+theorem hasBit_eq (m n : Nat) : hasBit m n = m.testBit n := by
+  have h : Nat.land (Nat.shiftRight m n) 1 = (m >>> n) % 2 := Nat.and_one_is_mod _
+  rw [hasBit, h, Nat.testBit_eq_decide_div_mod_eq, Nat.shiftRight_eq_div_pow, Bool.eq_iff_iff]
+  simp
+
 /-- A compiled grammar: the productions by left-hand side, and tables computed from them. -/
 structure CG where
   /-- The productions of each nonterminal. This alone is the grammar. -/

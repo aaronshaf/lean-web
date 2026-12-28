@@ -87,6 +87,34 @@ theorem get?_set (t : Tab α) (n m : Nat) (a : α) (h : n + 1 < 2 ^ depth) :
     (t.set n a).get? m = if m = n then some a else t.get? m :=
   look_store depth t n m a h
 
+theorem get?_nil (n : Nat) : (.nil : Tab α).get? n = none := look_nil _ _
+
+/-- What the table of a list holds. -/
+theorem get?_ofList {as : List α} (h : as.length < 2 ^ 63) (n : Nat) : (ofList as).get? n = as[n]? := by
+  have key : ∀ (as : List α) (t : Tab α) (i : Nat), i + as.length < 2 ^ 63 →
+      (as.foldl (fun (t, i) a => (t.set i a, i + 1)) (t, i)).1.get? n =
+        if i ≤ n ∧ n < i + as.length then as[n - i]? else t.get? n := by
+    intro as
+    induction as with
+    | nil => intro t i _; simp; omega
+    | cons a as ih =>
+      intro t i hi
+      simp only [List.length_cons] at hi ⊢
+      have fit : i + 1 < 2 ^ depth := by simp only [depth]; omega
+      rw [List.foldl_cons, ih _ _ (by omega), get?_set _ _ _ _ fit]
+      by_cases e : n = i
+      · subst e; simp; intro h; omega
+      · by_cases hl : i + 1 ≤ n ∧ n < i + 1 + as.length
+        · have h' : i ≤ n ∧ n < i + (as.length + 1) := by omega
+          rw [ite_eq_left hl, ite_eq_left h', show n - i = n - (i + 1) + 1 by omega, List.getElem?_cons_succ]
+        · have h' : ¬ (i ≤ n ∧ n < i + (as.length + 1)) := by omega
+          rw [ite_eq_right hl, ite_eq_right h', ite_eq_right e]
+  rw [ofList, key as .nil 0 (by omega)]
+  simp only [Nat.zero_le, true_and, Nat.zero_add, Nat.sub_zero, get?_nil]
+  split
+  · rfl
+  · rename_i hn; exact (List.getElem?_eq_none (by omega)).symm
+
 /-- Does `p` hold of every index of the table with its value? Index `n` of the subtree is index
 `n * m + a` of the whole. -/
 def allFrom (p : Nat → α → Bool) : Tab α → (m a : Nat) → Bool

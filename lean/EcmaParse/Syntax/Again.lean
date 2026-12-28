@@ -44,7 +44,7 @@ def readTokens : (ks : List Token) → Work → Res (Option Work)
 /-- The parse tree of the tokens `ts` as an instance of `nt` with the parameters `mask`, or that there is
 none. `src` is the source after the token before them, and `c` the goal symbol of its first input
 element, for restrictions. The outer `none` when the compiled grammar has no such goal. -/
-def again (nt : Name) (mask c : Nat) (src : List Ch) (ts : List Token) :
+def again (nt : Name) (mask : Nat) (c : Lexer.Goal) (src : List Ch) (ts : List Token) :
     Option (Res (Option Raw)) :=
   match P.X.instId nt mask with
   | none => none

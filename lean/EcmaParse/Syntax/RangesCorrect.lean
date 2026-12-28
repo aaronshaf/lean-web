@@ -623,7 +623,7 @@ theorem Parse.ranged {G : Prods} {P : Parser} {Ro : Roles} (ok : P.Ok G) (ro : R
       have good : Ranges.Good ts n' a 0 ts.length := by
         refine Ranges.nodeTo_good ok ro placed coverDepth _ _ _ _ _ _ _ hk ⟨rfl, rfl, ?_⟩ rfl
           (Nat.zero_le _) hn
-        exact ok.first nt 0 ok.div
+        exact ok.start nt
       refine ⟨good.1, good.2.1.widen (Nat.zero_le _) ?_⟩
       simp only [Ranges.offset, List.take_length]; exact stop
     · cases h

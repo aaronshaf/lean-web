@@ -72,7 +72,8 @@ theorem readOn_spec (ok : L.Ok G) {goals : List Nat} {cs₀ : List Ch} :
 or none of them derives those. -/
 theorem exactly_spec (ok : L.Ok G) {goals : List Nat} {cs : List Ch} {n : Nat} {r : Option St}
     (h : L.exactly goals cs n = .ok r) :
-    (∀ s, r = some s → s.i = n ∧ ∀ nt A, L.Named nt A → A ∈ goals → ∀ t,
+    (∀ s, r = some s → s.i = n ∧ (∀ A, s.has A = true ↔ ∃ t, s.result A = some t) ∧
+      ∀ nt A, L.Named nt A → A ∈ goals → ∀ t,
       s.result A = some t ↔ LexDerives G L.U nt cs n t) ∧
     (r = none → ∀ nt A, L.Named nt A → A ∈ goals → ∀ t, ¬ LexDerives G L.U nt cs n t) := by
   have hC : L.C.Ok := ok.compiled.ok
@@ -85,7 +86,7 @@ theorem exactly_spec (ok : L.Ok G) {goals : List Nat} {cs : List Ch} {n : Nat} {
     constructor
     · intro s' e
       obtain ⟨right', hi'⟩ := h₁ s' e
-      refine ⟨hi', fun nt A hA hm t => ?_⟩
+      refine ⟨hi', fun _ => right'.has_iff, fun nt A hA hm t => ?_⟩
       rw [lexDerives_iff ok hA, ← hi']
       exact ⟨fun ht => (right'.result_sound hm ht).1, fun hd => right'.result_complete hm hd⟩
     · intro e nt A hA hm t hd
@@ -211,7 +212,7 @@ theorem derives_slice {nt : Name} {mask : Nat} {t : Raw} :
 end slice
 
 namespace Parser
-variable {G : Prods} {P : Parser} {nt g₀ : Name} {mask A c : Nat} {src : List Ch}
+variable {G : Prods} {P : Parser} {nt g₀ : Name} {mask A : Nat} {src : List Ch}
 
 /-- `termsOf` gives what a token is. -/
 theorem termsOf_gives (ok : P.Ok G) {ts : List Token} {w : Work} (h : Right G P g₀ A src ts w)
@@ -231,16 +232,19 @@ theorem termsOf_gives (ok : P.Ok G) {ts : List Token} {w : Work} (h : Right G P 
       rename_i hx
       simp only [Res.ok.injEq] at hk; subst hk
       refine tokenTerms_gives ok (st := { w.st with i := n }) (fun a t => term_last) (by simp) (by simp)
-        fun e he hp nt' hN t hd => ?_
+        (by simp) fun e he hp nt' hN t hd => ?_
       refine absurd hd ((Lexer.exactly_spec ok.lexer hx).2 rfl nt' e.nt hN ?_ t)
       exact List.mem_map.mpr ⟨e, List.mem_filter.mpr ⟨he, permits _ hp⟩, rfl⟩
     · rename_i m hx
       simp only [Res.ok.injEq] at hk; subst hk
-      obtain ⟨hi, answers⟩ := (Lexer.exactly_spec ok.lexer hx).1 m rfl
+      obtain ⟨hi, has, answers⟩ := (Lexer.exactly_spec ok.lexer hx).1 m rfl
       subst hi
       refine tokenTerms_gives ok (fun a t => term_last) (fun e he => (List.mem_filter.mp he).1)
-        (fun e he nt' hN t => answers nt' e.nt hN (List.mem_map.mpr ⟨e, he, rfl⟩) t)
-        fun e he hp _ _ _ _ => List.mem_filter.mpr ⟨he, permits _ hp⟩
+        (fun _ _ => has _)
+        (fun e he nt' hN t => (answers nt' e.nt hN (List.mem_map.mpr ⟨e, he, rfl⟩) t).mp)
+        fun e he hp nt' hN t hd => ?_
+      have he : e ∈ P.toks.filter fun e => w.st.permits P.C e.id := List.mem_filter.mpr ⟨he, permits _ hp⟩
+      exact ⟨he, (answers nt' e.nt hN (List.mem_map.mpr ⟨e, he, rfl⟩) t).mpr hd⟩
     · cases hk
     · cases hk
 
@@ -312,7 +316,8 @@ theorem readTokens_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
 
 /-- What `again` returns is the parse tree of the tokens with the goal symbol `nt`, and the only one; when
 it returns nothing, there is none. -/
-theorem again_spec (ok : P.Ok G) (hc : P.L.Named g₀ c) {ts : List Token} {r : Option Raw}
+theorem again_spec (ok : P.Ok G) {c : Lexer.Goal} (hc : P.LooksFor P.divTokens g₀ c) {ts : List Token}
+    {r : Option Raw}
     (h : P.again nt mask c src ts = some (.ok r)) (t : Raw) :
     r = some t ↔ Derives G .tokens (tokenReading G P.L.U g₀ src ts) nt mask 0 ts.length t := by
   simp only [again] at h

@@ -83,8 +83,10 @@ theorem mem_semiElems {a : Nat} {s : Semi} : ∀ {es : List (Nat × Elem)},
 
 theorem mem_tokElems {L : Lexer} : ∀ {es : List (Nat × Elem)} {ts : List TokElem},
     tokElems L es = some ts →
-    (∀ a nt ex, (a, .token nt ex) ∈ es → ∃ A, L.X.instId nt 0 = some A ∧ ⟨a, ex, A⟩ ∈ ts) ∧
-    (∀ t ∈ ts, ∃ nt, (t.id, .token nt t.excluded) ∈ es ∧ L.X.instId nt 0 = some t.nt) := by
+    (∀ a nt ex, (a, .token nt ex) ∈ es → ∃ A, L.X.instId nt 0 = some A ∧
+      ⟨a, ex, keysOf ex, A⟩ ∈ ts) ∧
+    (∀ t ∈ ts, ∃ nt, (t.id, .token nt t.excluded) ∈ es ∧ L.X.instId nt 0 = some t.nt ∧
+      t.keys = keysOf t.excluded) := by
   intro es
   induction es with
   | nil => intro ts h; cases h; simp
@@ -105,7 +107,7 @@ theorem mem_tokElems {L : Lexer} : ∀ {es : List (Nat × Elem)} {ts : List TokE
           · obtain ⟨A', h, hm⟩ := h₁ a nt' ex' hm; exact ⟨A', h, List.mem_cons_of_mem _ hm⟩
         · intro t ht
           rcases List.mem_cons.mp ht with rfl | ht
-          · exact ⟨nt, List.mem_cons_self, hA⟩
+          · exact ⟨nt, List.mem_cons_self, hA, rfl⟩
           · obtain ⟨nt', hm, h⟩ := h₂ t ht; exact ⟨nt', List.mem_cons_of_mem _ hm, h⟩
       · cases h
     | _ =>
@@ -169,7 +171,7 @@ theorem push_fits (ok : P.Ok G) {ts : List Token} {w : Work} (h : Right G P g₀
     simp only [push] at hw
     split at hw
     · rename_i ahead held hl
-      obtain ⟨hx, hheld⟩ := look_spec ok ok.div hl
+      obtain ⟨hx, hheld⟩ := look_spec ok ok.looks.1 hl
       split at hw
       · cases hw
       · rename_i st' hf
@@ -234,27 +236,51 @@ theorem push_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List To
 
 /-! ## What a token is -/
 
+theorem mem_keysOf {text : List Nat} : ∀ {texts : List (List Nat)}, text ∈ texts →
+    (keysOf texts).testBit (textKey text) = true := by
+  intro texts
+  induction texts with
+  | nil => intro h; cases h
+  | cons t ts ih =>
+    intro h
+    rw [keysOf, Nat.testBit_or, Bool.or_eq_true]
+    rcases List.mem_cons.mp h with rfl | h
+    · right; rw [Nat.one_shiftLeft, Nat.testBit_two_pow]; simp
+    · exact .inl (ih h)
+
+theorem excludes_iff {e : TokElem} (h : e.keys = keysOf e.excluded) (text : List Nat) :
+    e.excludes (textKey text) text = true ↔ text ∈ e.excluded := by
+  rw [TokElem.excludes, hasBit_eq, h]
+  constructor
+  · intro hx
+    split at hx
+    · simpa using hx
+    · cases hx
+  · intro hm
+    rw [mem_keysOf hm]; simpa using hm
+
 /-- The number of an element of the lexical grammar names its nonterminal in the lexer. -/
 theorem Ok.tok (ok : P.Ok G) {e : TokElem} (he : e ∈ P.toks) :
     ∃ nt, P.X.elems[e.id]? = some (.token nt e.excluded) ∧ P.L.Named nt e.nt := by
   obtain ⟨_, _, ht, _⟩ := ok.fields
-  obtain ⟨nt, hn, hi⟩ := (mem_tokElems ht).2 e he
+  obtain ⟨nt, hn, hi, _⟩ := (mem_tokElems ht).2 e he
   exact ⟨nt, mem_elems.mp hn, ok.named hi (by
     simp only [List.mem_cons, List.mem_append, List.mem_map]
     exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨e, he, rfl⟩))))))))⟩
 
 /-- `tokenTerms` gives what a token of the source is, at a boundary `j` of any input that has it
-there. `st` is the lexer's state after the token, which answers for the elements `toks`: at least
-those that may come next. -/
+there. `st` is the lexer's state after the token. What it says about the elements `toks` is right, and it
+has everything that may come next. -/
 theorem tokenTerms_gives (ok : P.Ok G) {I : Input} {goals : List Nat} {j : Nat} {s : List Ch}
     {st : St} {toks : List TokElem}
     (term : ∀ a t, I.term j a t ↔ ∃ e, P.X.elems[a]? = some e ∧
       (Token.source s st.i).Is G P.L.U e t)
     (sub : ∀ e ∈ toks, e ∈ P.toks)
-    (answers : ∀ e ∈ toks, ∀ nt, P.L.Named nt e.nt → ∀ t,
-      st.result e.nt = some t ↔ LexDerives G P.L.U nt s st.i t)
+    (has : ∀ e ∈ toks, st.has e.nt = true ↔ ∃ t, st.result e.nt = some t)
+    (sound : ∀ e ∈ toks, ∀ nt, P.L.Named nt e.nt → ∀ t,
+      st.result e.nt = some t → LexDerives G P.L.U nt s st.i t)
     (all : ∀ e ∈ P.toks, Permits P.C I goals j e.id → ∀ nt, P.L.Named nt e.nt → ∀ t,
-      LexDerives G P.L.U nt s st.i t → e ∈ toks) :
+      LexDerives G P.L.U nt s st.i t → e ∈ toks ∧ st.result e.nt = some t) :
     Engine.Gives P.C I goals j (P.tokenTerms toks s st) := by
   obtain ⟨hw, hs, ht, _, _⟩ := ok.fields
   obtain ⟨t₁, t₂⟩ := mem_tokElems ht
@@ -283,11 +309,15 @@ theorem tokenTerms_gives (ok : P.Ok G) {I : Input} {goals : List Nat} {j : Nat} 
       · cases h
     · split at h
       · cases h
-      · rename_i hex
-        obtain ⟨t', ht', h⟩ := Option.map_eq_some_iff.mp h
-        cases h
-        obtain ⟨nt', hn, hN⟩ := ok.tok (sub e he)
-        exact ⟨_, hn, t', (answers e he nt' hN t').mp ht', hex, rfl⟩
+      · split at h
+        · cases h
+        · rename_i hex
+          obtain ⟨t', ht', h⟩ := Option.map_eq_some_iff.mp h
+          cases h
+          obtain ⟨nt', hn, hN⟩ := ok.tok (sub e he)
+          obtain ⟨_, _, _, hk⟩ := t₂ e (sub e he)
+          refine ⟨_, hn, t', sound e he nt' hN t' ht', fun hm => ?_, rfl⟩
+          rw [(excludes_iff hk _).mpr hm] at hex; cases hex
   · intro a t ht' hp
     rw [term] at ht'
     obtain ⟨e, he, hk⟩ := ht'
@@ -309,10 +339,17 @@ theorem tokenTerms_gives (ok : P.Ok G) {I : Input} {goals : List Nat} {j : Nat} 
       obtain ⟨t', hd, hex, rfl⟩ := hk
       obtain ⟨A', hi, hmem⟩ := t₁ a nt' ex (mem_elems.mpr he)
       obtain ⟨nt'', hn, hN⟩ := ok.tok hmem
+      obtain ⟨_, _, _, hkeys⟩ := t₂ _ hmem
       rw [he] at hn; cases hn
-      have hmem' := all _ hmem hp _ hN _ hd
+      obtain ⟨hmem', hr⟩ := all _ hmem hp _ hN _ hd
       refine .inr (.inr ⟨_, hmem', ?_⟩)
-      rw [ite_eq_right hex, (answers _ hmem' _ hN t').mpr hd]
+      have hx : TokElem.excludes ⟨a, ex, keysOf ex, A'⟩ (textKey (Token.source s st.i).text)
+          (Token.source s st.i).text = false := by
+        cases hc : TokElem.excludes ⟨a, ex, keysOf ex, A'⟩ (textKey (Token.source s st.i).text)
+            (Token.source s st.i).text with
+        | false => rfl
+        | true => exact absurd ((excludes_iff hkeys _).mp hc) hex
+      simp only [(has _ hmem').mpr ⟨_, hr⟩, hx, hr]
       rfl
     | char c => cases hk
     | cls d => cases hk
@@ -344,14 +381,25 @@ theorem semiTerms_gives (ok : P.Ok G) (ts : List Token) (doWhile : Bool) (pos : 
 
 /-! ## The next token under the right goal symbol -/
 
-/-- The number of the goal symbol of a first input element. -/
-theorem Ok.first (ok : P.Ok G) (nt : Name) (j : Nat) {gN : Name} {g : Nat} (hg : P.L.Named gN g) :
-    P.L.Named (firstGoal nt j gN)
-      (if Nat.beq j 0 && startsScript nt then P.ids.hashbang else g) := by
+theorem readable_all {toks : List TokElem} {skip : List Nat} {B : Nat} (h : B ∈ readable toks skip) :
+    B ∈ readable toks [] := by
+  obtain ⟨e, he, _, h⟩ := mem_readable.mp h
+  exact mem_readable.mpr ⟨e, he, by simp, h⟩
+
+/-- The goal symbol of a first input element. -/
+theorem Ok.first (ok : P.Ok G) (nt : Name) (j : Nat) {gN : Name} {g : Lexer.Goal} {others : List Nat}
+    (hg : P.LooksFor others gN g) (sub : ∀ B ∈ others, B ∈ readable P.toks []) :
+    P.LooksFor others (firstGoal nt j gN)
+      (if Nat.beq j 0 && startsScript nt then P.goals.hashbang else g) := by
   unfold firstGoal startsScript
   by_cases h : (Nat.beq j 0 && (Nat.beq nt n%"Script" || Nat.beq nt n%"Module")) = true
-  · rw [ite_eq_left h, ite_eq_left h]; exact ok.named ok.ids.2.2.2.2.1 (by simp)
+  · rw [ite_eq_left h, ite_eq_left h]; exact ok.looks.2.2.2.2.mono sub
   · rw [ite_eq_right h, ite_eq_right h]; exact hg
+
+/-- The goal symbol of the first input element of a parse, in restrictions. -/
+theorem Ok.start (ok : P.Ok G) (nt : Name) :
+    P.LooksFor P.divTokens (start nt) (if startsScript nt then P.goals.hashbang else P.goals.div) :=
+  ok.first nt 0 ok.looks.1 fun _ => readable_all
 
 theorem Right.isEmpty {ts : List Token} {w : Work} (h : Right G P (start nt) A src ts w) :
     w.ts.isEmpty = ts.isEmpty := by
@@ -367,15 +415,36 @@ theorem Right.any (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List To
   · rintro ⟨a, ha, hp⟩; exact ⟨a, mem_elemsOf.mp ha, hp⟩
   · rintro ⟨a, ha, hp⟩; exact ⟨a, mem_elemsOf.mpr ha, hp⟩
 
+/-- The grammar asks for one of the goal symbols. -/
+theorem GoalAfter.exists (G : Prods) (U : Unicode) (nt : Name) (mask : Nat) (src : List Ch) (ts : List Token) :
+    ∃ g ∈ goalNames, GoalAfter G U nt mask src ts g := by
+  by_cases h₁ : PermitsAfter G U nt mask src ts (.token n%"RegularExpressionLiteral" []) <;>
+    by_cases h₂ : PermitsAfter G U nt mask src ts (.token n%"TemplateMiddle" []) ∨
+      PermitsAfter G U nt mask src ts (.token n%"TemplateTail" [])
+  · exact ⟨_, by simp [goalNames], .inl ⟨h₁, h₂, rfl⟩⟩
+  · exact ⟨_, by simp [goalNames], .inr (.inl ⟨h₁, h₂, rfl⟩)⟩
+  · exact ⟨_, by simp [goalNames], .inr (.inr (.inl ⟨h₁, h₂, rfl⟩))⟩
+  · exact ⟨_, by simp [goalNames], .inr (.inr (.inr ⟨h₁, h₂, rfl⟩))⟩
+
+/-- What is read alike under every goal symbol is read alike from each of them. -/
+theorem Alike.to {g c g' c' : Name} {cs s : List Ch} {b : Bool} {n : Nat} (h : Alike G P g c cs b s n)
+    (hg : g ∈ goalNames) (hc : c' = c ∨ c ∈ goalNames ∧ c' ∈ goalNames) : Alike G P g' c' cs b s n := by
+  refine ⟨h.1, fun g₂ c₂ _ hg₂ hc₂ => h.2 g₂ c₂ hg hg₂ ?_⟩
+  rcases hc with rfl | ⟨h₁, h₂⟩
+  · exact hc₂
+  · rcases hc₂ with rfl | ⟨_, h₃⟩
+    · exact .inr ⟨h₁, h₂⟩
+    · exact .inr ⟨h₁, h₃⟩
+
 /-- `nextToken` goes to the next token under the goal symbol of §12, and its match answers for every
 token that is permitted. -/
 theorem nextToken_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : List Token}
     {w : Work} (h : Right G P (start nt) A src ts w) {x : Next}
-    (hx : (P.nextToken (startsScript nt) w).1 = .ok x) :
+    (hx : P.nextToken (startsScript nt) w = .ok x) :
     ∃ g others, GoalAfter G P.L.U nt mask src ts g ∧
       NextIs G P others g (firstGoal nt ts.length g) (restAt src ts ts.length) false x ∧
-      (∀ e ∈ (P.nextToken (startsScript nt) w).2, e ∈ P.toks ∧ e.nt ∈ others) ∧
-      (∀ e ∈ P.toks, w.st.permits P.C e.id = true → e ∈ (P.nextToken (startsScript nt) w).2) := by
+      ∀ nl s m any, x = .tok nl s m any → ∀ e ∈ P.toks, w.st.permits P.C e.id = true →
+        ∀ nt' t, P.L.Named nt' e.nt → LexDerives G P.L.U nt' s m.st.i t → m.st.result e.nt = some t := by
   obtain ⟨_, _, _, hr, ht⟩ := ok.fields
   have regExp : P.regExp.any (w.st.permits P.C) = true ↔
       PermitsAfter G P.L.U nt mask src ts (.token n%"RegularExpressionLiteral" []) := by
@@ -385,61 +454,77 @@ theorem nextToken_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) {ts : Li
         PermitsAfter G P.L.U nt mask src ts (.token n%"TemplateTail" []) := by
     rw [← h.any ok hA, ← h.any ok hA, ht, List.any_eq_true]
     simp only [List.mem_append, or_and_right, exists_or]
-  obtain ⟨i₁, i₂, i₃, i₄, i₅, _⟩ := ok.ids
+  obtain ⟨_, l₂, l₃, l₄, _⟩ := ok.looks
+  -- a match that answers for all but the elements `skip`, when none of these is permitted
+  have answers : ∀ {skip : List Nat}, (∀ a ∈ skip, ¬ w.st.permits P.C a = true) → ∀ {g c : Name} {x : Next},
+      NextIs G P (readable P.toks skip) g c (restAt src ts ts.length) false x →
+      ∀ nl s m any, x = .tok nl s m any → ∀ e ∈ P.toks, w.st.permits P.C e.id = true →
+        ∀ nt' t, P.L.Named nt' e.nt → LexDerives G P.L.U nt' s m.st.i t → m.st.result e.nt = some t := by
+    rintro skip hs g c x hn nl s m any rfl e he hp nt' t hN hd
+    obtain ⟨_, _, A', goals, _, _, _, _, _, _, hm, sub, _⟩ := hn
+    exact (Lexer.Match.answers ok.lexer hm hN
+      (sub _ (mem_readable.mpr ⟨e, he, fun hm => hs _ hm hp, rfl⟩)) t).mpr hd
   -- reading under a goal symbol
-  have read : ∀ {gN : Name} {g : Nat}, P.L.X.instId gN 0 = some g →
-      g ∈ [P.ids.div, P.ids.regExp, P.ids.regExpOrTail, P.ids.tail] → ∀ {others : List Nat},
-      P.next g others nextFuel (P.firstGoalId (startsScript nt) w g) w.rest false = .ok x →
-      NextIs G P others gN (firstGoal nt ts.length gN) (restAt src ts ts.length) false x := by
-    intro gN g hg hm others hx
-    have hg : P.L.Named gN g := ok.named hg (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
-      rcases hm with rfl | rfl | rfl | rfl <;> simp)
-    have hc : P.L.Named (firstGoal nt ts.length gN) (P.firstGoalId (startsScript nt) w g) := by
+  have read : ∀ {gN : Name} {g : Lexer.Goal} {skip : List Nat}, P.LooksFor (readable P.toks skip) gN g →
+      P.next g nextFuel (P.firstGoalOf (startsScript nt) w g) w.rest false true = .ok x →
+      NextIs G P (readable P.toks skip) gN (firstGoal nt ts.length gN) (restAt src ts ts.length) false x := by
+    intro gN g skip hg hx
+    have hc : P.LooksFor (readable P.toks skip) (firstGoal nt ts.length gN)
+        (P.firstGoalOf (startsScript nt) w g) := by
       have : ts.isEmpty = Nat.beq ts.length 0 := by cases ts <;> rfl
-      rw [firstGoalId, h.isEmpty, this]; exact ok.first nt _ hg
+      rw [firstGoalOf, h.isEmpty, this]
+      exact ok.first nt _ hg fun _ => readable_all
     rw [← h.rest]
     exact next_spec ok hg nextFuel hc hx
-  have toks : (P.nextToken (startsScript nt) w).2 =
-      P.toks.filter fun e => w.st.permits P.C e.id := rfl
-  have all : ∀ e ∈ P.toks, w.st.permits P.C e.id = true →
-      e ∈ (P.nextToken (startsScript nt) w).2 := by
-    intro e he hp; rw [toks]; exact List.mem_filter.mpr ⟨he, hp⟩
-  have sub : ∀ e ∈ (P.nextToken (startsScript nt) w).2, e ∈ P.toks ∧
-      e.nt ∈ (P.toks.filter fun e => w.st.permits P.C e.id).map (·.nt) := by
-    intro e he; rw [toks] at he
-    exact ⟨(List.mem_filter.mp he).1, List.mem_map.mpr ⟨e, he, rfl⟩⟩
+  have none : ∀ {as : List Nat}, ¬ as.any (w.st.permits P.C) = true → ∀ a ∈ as, ¬ w.st.permits P.C a = true :=
+    fun h a ha hp => h (List.any_eq_true.mpr ⟨a, ha, hp⟩)
+  have ahead := h.ahead
+  rw [start_eq, h.rest] at ahead
   simp only [nextToken] at hx
   split at hx
-  · rename_i hR hT
-    exact ⟨_, _, .inl ⟨regExp.mp hR, tail.mp hT, rfl⟩, read i₃ (by simp) hx, sub, all⟩
-  · rename_i hR hT
-    have hT : ¬ P.tail.any (w.st.permits P.C) = true := by rw [hT]; simp
-    exact ⟨_, _, .inr (.inl ⟨regExp.mp hR, fun h => hT (tail.mpr h), rfl⟩),
-      read i₂ (by simp) hx, sub, all⟩
-  · rename_i hR hT
-    have hR : ¬ P.regExp.any (w.st.permits P.C) = true := by rw [hR]; simp
-    exact ⟨_, _, .inr (.inr (.inl ⟨fun h => hR (regExp.mpr h), tail.mp hT, rfl⟩)),
-      read i₄ (by simp) hx, sub, all⟩
-  · rename_i hR hT
-    have hR' : ¬ P.regExp.any (w.st.permits P.C) = true := by rw [hR]; simp
-    have hT' : ¬ P.tail.any (w.st.permits P.C) = true := by rw [hT]; simp
-    have goal : GoalAfter G P.L.U nt mask src ts n%"InputElementDiv" :=
-      .inr (.inr (.inr ⟨fun h => hR' (regExp.mpr h), fun h => hT' (tail.mpr h), rfl⟩))
-    -- the state of the parse has it already
+  · -- every goal symbol reads what the state of the parse has
+    rename_i nl s m hw
     cases hx
-    refine ⟨_, P.divTokens, goal, by rw [← h.rest, ← start_eq]; exact h.ahead, fun e he => ?_, all⟩
-    rw [toks] at he
-    obtain ⟨he, hp⟩ := List.mem_filter.mp he
-    refine ⟨he, List.mem_map.mpr ⟨e, List.mem_filter.mpr ⟨he, ?_⟩, rfl⟩⟩
-    simp only [Bool.not_eq_true', Bool.or_eq_false_iff]
-    constructor
-    · cases hc : P.regExp.contains e.id with
-      | false => rfl
-      | true => exact absurd (List.any_eq_true.mpr ⟨_, List.contains_iff_mem.mp hc, hp⟩) hR'
-    · cases hc : P.tail.contains e.id with
-      | false => rfl
-      | true => exact absurd (List.any_eq_true.mpr ⟨_, List.contains_iff_mem.mp hc, hp⟩) hT'
+    rw [hw] at ahead ⊢
+    obtain ⟨g, hg, hgoal⟩ := GoalAfter.exists G P.L.U nt mask src ts
+    obtain ⟨b, c', A', goals, _, hb, hne, _, htr, hsep, hm, sub, alike⟩ := ahead
+    have alike := alike rfl
+    have hdiv : n%"InputElementDiv" ∈ goalNames := by simp [goalNames]
+    have hc : firstGoal nt ts.length g = firstGoal nt ts.length n%"InputElementDiv" ∨
+        firstGoal nt ts.length n%"InputElementDiv" ∈ goalNames ∧ firstGoal nt ts.length g ∈ goalNames := by
+      unfold firstGoal
+      split
+      · exact .inl rfl
+      · exact .inr ⟨hdiv, hg⟩
+    obtain ⟨c'', hs, hl⟩ := alike.2 g _ hdiv hg hc
+    refine ⟨g, P.divTokens, hgoal, ⟨b, c'', A', goals, hs, hb, hne, hl, htr, hsep, hm, sub,
+      fun _ => alike.to hdiv hc⟩, ?_⟩
+    rintro _ _ _ _ ⟨⟩ e he hp nt' t hN hd
+    obtain ⟨⟨x, xs, rfl, hx⟩, _⟩ := alike
+    by_cases hs : e.id ∈ P.regExp ++ P.tail
+    · exact absurd hd (ok.not_apart he hs hN hx)
+    · exact (Lexer.Match.answers ok.lexer hm hN (sub _ (mem_readable.mpr ⟨e, he, hs, rfl⟩)) t).mpr hd
+  · split at hx
+    · rename_i hR hT
+      have hn := read l₃ hx
+      exact ⟨_, _, .inl ⟨regExp.mp hR, tail.mp hT, rfl⟩, hn, answers (by simp) hn⟩
+    · rename_i hR hT
+      have hT : ¬ P.tail.any (w.st.permits P.C) = true := by rw [hT]; simp
+      have hn := read l₂ hx
+      exact ⟨_, _, .inr (.inl ⟨regExp.mp hR, fun h => hT (tail.mpr h), rfl⟩), hn, answers (none hT) hn⟩
+    · rename_i hR hT
+      have hR : ¬ P.regExp.any (w.st.permits P.C) = true := by rw [hR]; simp
+      have hn := read l₄ hx
+      exact ⟨_, _, .inr (.inr (.inl ⟨fun h => hR (regExp.mpr h), tail.mp hT, rfl⟩)), hn, answers (none hR) hn⟩
+    · rename_i hR hT
+      have hR : ¬ P.regExp.any (w.st.permits P.C) = true := by rw [hR]; simp
+      have hT : ¬ P.tail.any (w.st.permits P.C) = true := by rw [hT]; simp
+      cases hx
+      refine ⟨_, _, .inr (.inr (.inr ⟨fun h => hR (regExp.mpr h), fun h => hT (tail.mpr h), rfl⟩)), ahead,
+        answers (fun a ha => ?_) ahead⟩
+      rcases List.mem_append.mp ha with ha | ha
+      · exact none hR a ha
+      · exact none hT a ha
 
 /-- There is one goal symbol. -/
 theorem GoalAfter.unique {U : Unicode} {ts : List Token} {g g' : Name} (h : GoalAfter G U nt mask src ts g)
@@ -590,7 +675,7 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
     · trivial
     · -- no input element: no parse goes on from here
       rename_i s hx
-      obtain ⟨g, others, hg, hn, _, _⟩ := nextToken_spec ok hA h hx
+      obtain ⟨g, others, hg, hn, _⟩ := nextToken_spec ok hA h hx
       obtain ⟨n₁, n₂⟩ := NextIs.bad ok hn
       rintro ts' t ⟨ts₁, hp, hr₁, hf, _⟩
       rcases hr₁.next hp with rfl | ⟨k, hk, _⟩
@@ -602,7 +687,7 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
         | doWhile hg' h' _ _ _ _ => rw [← GoalAfter.unique hg hg'] at h'; exact n₁ _ _ _ h'
     · -- the end of the source
       rename_i nl hx
-      obtain ⟨g, others, hg, hn, _, _⟩ := nextToken_spec ok hA h hx
+      obtain ⟨g, others, hg, hn, _⟩ := nextToken_spec ok hA h hx
       obtain ⟨n₁, n₂⟩ := NextIs.fin ok hn
       have fin : Finished G P.L.U nt mask src ts := ⟨g, hg, n₁⟩
       -- so a parse that goes on from here ends here
@@ -662,12 +747,11 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
           -- a tree over the semicolon would have it allowed
           exact p₂ hw (h.allowed_of_tree ok hA (semi hp).2)
     · -- a token
-      rename_i nl s m hx
-      obtain ⟨g, others, hg, hn, sub, all⟩ := nextToken_spec ok hA h hx
+      rename_i nl s m any hx
+      obtain ⟨g, others, hg, hn, all⟩ := nextToken_spec ok hA h hx
       obtain ⟨n₁, n₂⟩ := NextIs.tok ok hn
-      have hm : ∃ g', m.Right P.L g' (g' :: (P.ids.trivia ++ P.ids.numeric :: others)) s := by
-        obtain ⟨_, _, g', _, _, _, _, _, _, hm⟩ := hn; exact ⟨g', hm⟩
-      obtain ⟨g', hm⟩ := hm
+      obtain ⟨g', goals, hm⟩ : ∃ g' goals, m.Right P.L g' goals s := by
+        obtain ⟨_, _, g', goals, _, _, _, _, _, _, hm, _⟩ := hn; exact ⟨g', goals, hm⟩
       have next : NextToken G P.L.U g (firstGoal nt ts.length g) (restAt src ts ts.length) nl s m.st.i :=
         (n₁ _ _ _).mpr ⟨rfl, rfl, rfl⟩
       have more : ¬ Finished G P.L.U nt mask src ts := by
@@ -680,10 +764,10 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
         · exact more hf
         · exact none k hk
       obtain ⟨p₁, p₂⟩ := push_spec ok hA h (k := .source s m.st.i)
-        (tokenTerms_gives ok (fun a t => term_last) (fun e he => (sub e he).1)
-          (fun e he nt hN t => Lexer.Match.answers ok.lexer hm hN (by simp [(sub e he).2]) t)
-          (fun e he hp _ _ _ _ => all e he
-            (((h.snoc ok _).permits_iff ok.engine e.id).mpr (by rw [h.i]; exact hp))))
+        (tokenTerms_gives ok (fun a t => term_last) (fun _ he => he) (fun _ _ => hm.right.has_iff)
+          (fun _ _ _ hN t ht => (Lexer.lexDerives_iff ok.lexer hN).mpr (hm.right.result_der ht))
+          (fun e he hp nt' hN t hd => ⟨he, all _ _ _ _ rfl e he
+            (((h.snoc ok _).permits_iff ok.engine e.id).mpr (by rw [h.i]; exact hp)) nt' t hN hd⟩))
       split
       · -- it is allowed
         rename_i w' hw
@@ -776,7 +860,7 @@ theorem loop_spec (ok : P.Ok G) (hA : P.X.instId nt mask = some A) :
             exact hc (by rw [paren.mpr hc', Bool.or_true])
 
 /-- A parse starts right. -/
-theorem start_spec (ok : P.Ok G) {c : Nat} (hc : P.L.Named g₀ c) {w : Work}
+theorem start_spec (ok : P.Ok G) {c : Lexer.Goal} (hc : P.LooksFor P.divTokens g₀ c) {w : Work}
     (h : P.start? A c src = .ok w) : Right G P g₀ A src [] w := by
   simp only [start?] at h
   split at h
@@ -806,7 +890,7 @@ theorem run_spec (ok : P.Ok G) {o : Outcome} (h : P.run nt mask src = some o) :
     · subst h; trivial
     · rename_i w hw
       rw [← h]
-      exact loop_spec ok hA _ (start_spec ok (ok.first nt 0 ok.div) hw) .nil
+      exact loop_spec ok hA _ (start_spec ok (ok.start nt) hw) .nil
 
 end Parser
 

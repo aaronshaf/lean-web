@@ -44,9 +44,28 @@ structure Lexer where
   chars : Tab (List (Nat × Elem))
   /-- The other elements. -/
   classes : List (Nat × Elem)
+  /-- For each code point below 128, the numbers of the elements that it is. -/
+  ascii : Tab (List Nat)
   U : Unicode
 
 namespace Lexer
+
+/-- The numbers of the elements among `es` that hold of `c`. -/
+def classIds (U : Unicode) (c : Nat) : List (Nat × Elem) → List Nat
+  | [] => []
+  | (a, e) :: es => match e.holds U c with
+    | true => a :: classIds U c es
+    | false => classIds U c es
+
+/-- The numbers of the elements that the code point `c` is, by a lookup and a test of the others. -/
+def idsAt (U : Unicode) (chars : Tab (List (Nat × Elem))) (classes : List (Nat × Elem)) (c : Nat) :
+    List Nat :=
+  (chars.list c).map (·.1) ++ classIds U c classes
+
+/-- `idsAt` for every code point below 128. Most source text is made of these. -/
+def asciiOf (U : Unicode) (chars : Tab (List (Nat × Elem))) (classes : List (Nat × Elem)) :
+    Tab (List Nat) :=
+  .ofList ((List.range 128).map (idsAt U chars classes))
 
 /-- The lexer of a compiled grammar. -/
 def ofTables (X : Tables) (C : CG) (U : Unicode) : Lexer where
@@ -54,6 +73,8 @@ def ofTables (X : Tables) (C : CG) (U : Unicode) : Lexer where
   C := C
   chars := .file Elem.char? (number 0 X.elems)
   classes := (number 0 X.elems).filter fun e => (Elem.char? e).isNone
+  ascii := asciiOf U (.file Elem.char? (number 0 X.elems))
+    ((number 0 X.elems).filter fun e => (Elem.char? e).isNone)
   U := U
 
 /-- What the lexer relies on. -/
@@ -64,15 +85,13 @@ structure Ok (G : Prods) (L : Lexer) : Prop where
 
 variable (L : Lexer)
 
-/-- The elements among a list that hold of `c`, each with the tree `r`. -/
-def classTerms (c : Nat) (r : Raw) : List (Nat × Elem) → List (Nat × Raw)
-  | [] => []
-  | (a, e) :: es => if e.holds L.U c then (a, r) :: classTerms c r es else classTerms c r es
-
-/-- A code point as an input element of the engine. -/
+/-- A code point as an input element of the engine: each element that it is, with its leaf. -/
 def tok (c : Ch) : Tok :=
   let r := .leaf c.start c.stop c.cp
-  ⟨(L.chars.list c.cp).map (fun e => (e.1, r)) ++ L.classTerms c.cp r L.classes⟩
+  let ids := match L.ascii.get? c.cp with
+    | some as => as
+    | none => idsAt L.U L.chars L.classes c.cp
+  ⟨ids.map fun a => (a, r)⟩
 
 /-- The tree of the last child; no restriction looks at the others. -/
 def lastKid : List Kid → List Raw
@@ -93,6 +112,23 @@ structure Match where
   st : St
   rest : List Ch
 
+/-- A goal symbol, or another nonterminal, to look for in source text. What the engine starts from is
+part of it, so that it is worked out once and not at every token. -/
+structure Goal where
+  /-- The number of the nonterminal. -/
+  id : Nat
+  /-- What a match answers for: the nonterminal, and others. -/
+  all : List Nat
+  /-- The first items for them. -/
+  start : List Thread × Nat
+deriving Repr, Inhabited
+
+/-- Look for `id`; a match answers for `others` too. -/
+def goal (id : Nat) (others : List Nat) : Goal where
+  id := id
+  all := id :: others
+  start := St.goals L.C (id :: others)
+
 /-- Read on from the state `s`, keeping the last boundary where the instance number `g` is
 complete. -/
 def scan (g : Nat) : List Ch → St → Option Match → Res (Option Match)
@@ -105,11 +141,11 @@ def scan (g : Nat) : List Ch → St → Option Match → Res (Option Match)
     | some .ambiguous => .ambiguous
     | some .limit => .limit
 
-/-- The longest match of the instance number `g` at the start of `cs`. The state it comes with also
-tells which of `others` match exactly the same text. -/
-def longest (g : Nat) (others : List Nat) (cs : List Ch) : Res (Option Match) :=
-  match St.init L.C (g :: others) (L.check cs) with
-  | .ok s => L.scan g cs s none
+/-- The longest match of the goal `g` at the start of `cs`. The state it comes with also tells which of
+`g.all` match exactly the same text. -/
+def longest (g : Goal) (cs : List Ch) : Res (Option Match) :=
+  match St.initFrom L.C g.start (L.check cs) with
+  | .ok s => L.scan g.id cs s none
   | .ambiguous => .ambiguous
   | .limit => .limit
 
@@ -134,31 +170,31 @@ def exactly (goals : List Nat) (cs : List Ch) (n : Nat) : Res (Option St) :=
 
 variable {L} {G : Prods}
 
-theorem mem_classTerms {c : Nat} {r r' : Raw} {a : Nat} : ∀ {es : List (Nat × Elem)},
-    (a, r') ∈ L.classTerms c r es ↔ r' = r ∧ ∃ e, (a, e) ∈ es ∧ e.holds L.U c = true := by
+theorem mem_classIds {U : Unicode} {c a : Nat} : ∀ {es : List (Nat × Elem)},
+    a ∈ classIds U c es ↔ ∃ e, (a, e) ∈ es ∧ e.holds U c = true := by
   intro es
   induction es with
-  | nil => simp [classTerms]
+  | nil => simp [classIds]
   | cons x es ih =>
     obtain ⟨b, e⟩ := x
-    simp only [classTerms]
-    split
-    · rename_i h
-      simp only [List.mem_cons, _root_.Prod.mk.injEq, ih]
+    simp only [classIds]
+    cases h : e.holds U c with
+    | true =>
+      simp only [List.mem_cons, ih, _root_.Prod.mk.injEq]
       constructor
-      · rintro (⟨rfl, rfl⟩ | ⟨rfl, e', h₁, h₂⟩)
-        · exact ⟨rfl, e, .inl ⟨rfl, rfl⟩, h⟩
-        · exact ⟨rfl, e', .inr h₁, h₂⟩
-      · rintro ⟨rfl, e', ⟨rfl, rfl⟩ | h₁, h₂⟩
-        · exact .inl ⟨rfl, rfl⟩
-        · exact .inr ⟨rfl, e', h₁, h₂⟩
-    · rename_i h
-      simp only [List.mem_cons, _root_.Prod.mk.injEq, ih]
+      · rintro (rfl | ⟨e', h₁, h₂⟩)
+        · exact ⟨e, .inl ⟨rfl, rfl⟩, h⟩
+        · exact ⟨e', .inr h₁, h₂⟩
+      · rintro ⟨e', ⟨rfl, rfl⟩ | h₁, h₂⟩
+        · exact .inl rfl
+        · exact .inr ⟨e', h₁, h₂⟩
+    | false =>
+      simp only [List.mem_cons, ih, _root_.Prod.mk.injEq]
       constructor
-      · rintro ⟨rfl, e', h₁, h₂⟩; exact ⟨rfl, e', .inr h₁, h₂⟩
-      · rintro ⟨rfl, e', ⟨rfl, rfl⟩ | h₁, h₂⟩
-        · exact absurd h₂ h
-        · exact ⟨rfl, e', h₁, h₂⟩
+      · rintro ⟨e', h₁, h₂⟩; exact ⟨e', .inr h₁, h₂⟩
+      · rintro ⟨e', ⟨rfl, rfl⟩ | h₁, h₂⟩
+        · rw [h] at h₂; cases h₂
+        · exact ⟨e', h₁, h₂⟩
 
 theorem holds_char {U : Unicode} {c : Nat} {e : Nat × Elem} {d : Nat} (h : Elem.char? e = some d) :
     e.2.holds U c = true ↔ d = c := by
@@ -172,24 +208,39 @@ theorem tok_terms (ok : L.Ok G) (c : Ch) (a : Nat) (r : Raw) : (a, r) ∈ (L.tok
   have hc : L.chars = .file Elem.char? (number 0 L.X.elems) := by rw [ok.tables]; rfl
   have hs : L.classes = (number 0 L.X.elems).filter fun e => (Elem.char? e).isNone := by
     rw [ok.tables]; rfl
+  have ha : L.ascii = asciiOf L.U L.chars L.classes := by rw [ok.tables]; rfl
   have num : ∀ a e, (a, e) ∈ number 0 L.X.elems ↔ L.X.elems[a]? = some e := by
     intro a e; rw [mem_number]
     constructor
     · rintro ⟨k, rfl, h⟩; simpa using h
     · intro h; exact ⟨a, by omega, h⟩
-  simp only [tok, List.mem_append, List.mem_map, mem_classTerms, hc, hs,
-    Tab.mem_file _ _ ok.fits, List.mem_filter, _root_.Prod.mk.injEq]
+  -- the table of the first code points says what `idsAt` says
+  have ids : (L.tok c).terms = (idsAt L.U L.chars L.classes c.cp).map fun a =>
+      (a, .leaf c.start c.stop c.cp) := by
+    simp only [tok]
+    split
+    · rename_i as h
+      rw [ha, asciiOf, Tab.get?_ofList (by simp)] at h
+      simp only [List.getElem?_map, Option.map_eq_some_iff] at h
+      obtain ⟨n, hn, rfl⟩ := h
+      rw [List.getElem?_range (by have := (List.getElem?_eq_some_iff.mp hn).1; simpa using this)] at hn
+      cases hn; rfl
+    · rfl
+  rw [ids]
+  simp only [idsAt, List.mem_map, List.mem_append, mem_classIds, hc, hs, Tab.mem_file _ _ ok.fits,
+    List.mem_filter, _root_.Prod.mk.injEq]
   constructor
-  · rintro (⟨e, ⟨h₁, h₂⟩, rfl, rfl⟩ | ⟨rfl, e, ⟨h₁, _⟩, h₂⟩)
+  · rintro ⟨a, ⟨e, ⟨h₁, h₂⟩, rfl⟩ | ⟨e, ⟨h₁, _⟩, h₂⟩, rfl, rfl⟩
     · exact ⟨rfl, e.2, (num _ _).mp h₁, (holds_char h₂).mpr rfl⟩
     · exact ⟨rfl, e, (num _ _).mp h₁, h₂⟩
   · rintro ⟨rfl, e, h₁, h₂⟩
+    refine ⟨a, ?_, rfl, rfl⟩
     cases hd : Elem.char? (a, e) with
-    | none => exact .inr ⟨rfl, e, ⟨(num _ _).mpr h₁, by simp [hd]⟩, h₂⟩
+    | none => exact .inr ⟨e, ⟨(num _ _).mpr h₁, by simp [hd]⟩, h₂⟩
     | some d =>
       have := (holds_char (U := L.U) (c := c.cp) hd).mp h₂
       subst this
-      exact .inl ⟨(a, e), ⟨(num _ _).mpr h₁, hd⟩, rfl, rfl⟩
+      exact .inl ⟨(a, e), ⟨(num _ _).mpr h₁, hd⟩, rfl⟩
 
 /-- The code point `c` after boundary `j`, as an input element. -/
 theorem gives (ok : L.Ok G) {cs : List Ch} {j : Nat} {c : Ch} (hc : cs[j]? = some c)
@@ -285,13 +336,13 @@ theorem scan_spec (ok : L.Ok G) {g : Nat} {goals : List Nat} (hg : g ∈ goals) 
         split at hm
         · rename_i ht
           cases hm
-          exact ⟨⟨right', by rw [hi]; exact hcs', by simp only; omega, St.has_iff.mp ht⟩,
+          exact ⟨⟨right', by rw [hi]; exact hcs', by simp only; omega, right'.has_iff.mp ht⟩,
             Nat.le_refl _, fun i t _ h => h⟩
         · rename_i ht
           obtain ⟨h₁, h₂, h₃⟩ := hb m hm
           refine ⟨h₁, by omega, fun i t hd hi' => ?_⟩
           by_cases e : i = s'.i
-          · subst e; exact absurd (St.has_iff.mpr ⟨t, right'.result_complete hg hd⟩) ht
+          · subst e; exact absurd (right'.has_iff.mpr ⟨t, right'.result_complete hg hd⟩) ht
           · exact h₃ i t hd (by omega)
       · intro hm i t hd
         split at hm
@@ -299,7 +350,7 @@ theorem scan_spec (ok : L.Ok G) {g : Nat} {goals : List Nat} (hg : g ∈ goals) 
         · rename_i ht
           have := hn hm i t hd
           by_cases e : i = s'.i
-          · subst e; exact absurd (St.has_iff.mpr ⟨t, right'.result_complete hg hd⟩) ht
+          · subst e; exact absurd (right'.has_iff.mpr ⟨t, right'.result_complete hg hd⟩) ht
           · omega
     · cases h
     · cases h
@@ -307,7 +358,7 @@ theorem scan_spec (ok : L.Ok G) {g : Nat} {goals : List Nat} (hg : g ∈ goals) 
 /-- `longest` finds the longest match of `g`, or that there is none, and the state of a match
 answers for every goal. -/
 theorem longest_spec (ok : L.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} {r : Option Match}
-    (h : L.longest g others cs = .ok r) :
+    (h : L.longest (L.goal g others) cs = .ok r) :
     (∀ m, r = some m → m.Right L g (g :: others) cs ∧
       ∀ i t, Der L.C (L.input cs) g 0 i t → i ≤ m.st.i) ∧
     (r = none → ∀ i t, ¬ Der L.C (L.input cs) g 0 i t) := by
@@ -315,7 +366,8 @@ theorem longest_spec (ok : L.Ok G) {g : Nat} {others : List Nat} {cs : List Ch} 
   simp only [longest] at h
   split at h
   · rename_i s hs
-    obtain ⟨right, hi⟩ := St.init_right (I := L.input cs) hC (fun c ks => check_iff cs 0 c ks) hs
+    obtain ⟨right, hi⟩ := St.init_right (goals := g :: others) (I := L.input cs) hC
+      (fun c ks => check_iff cs 0 c ks) hs
     refine scan_spec ok List.mem_cons_self cs s none r h right (by simp [hi]) (by omega)
       (fun m hm => by cases hm) (fun _ i t hd => ?_)
     have := Engine.Der.lt hC hd; omega

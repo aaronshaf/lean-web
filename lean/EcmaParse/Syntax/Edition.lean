@@ -1,4 +1,4 @@
-import EcmaParse.Grammar.Compile
+import EcmaParse.Lex.Apart
 
 /-!
 # What the parser's definitions assume of a transcription
@@ -13,14 +13,14 @@ open Ecma Ecma.Notation
 /-- Restrictions are read with one goal symbol, because “it is considered an editorial error for a
 token sequence … to appear in a lookahead restriction … if the choices of lexical goal symbols to use
 could change” the answer (§5.1.5.7). The goal symbols read text differently only where it starts with
-`/` or `}` (§12), so no token of a restriction may. -/
+`/` or `}` (§12; `Parser.Ok.alike`), so no token of a restriction may. -/
 def goalsAgree (checks : List Check) : Bool :=
   checks.all fun
     | .lookahead _ seqs => seqs.all (·.all token)
     | _ => true
 where
   token : Ahead → Bool
-    | .elem (.word (c :: _)) => !(Nat.beq c 0x2F || Nat.beq c 0x7D)
+    | .elem (.word (c :: _)) => !isApart c
     | .elem _ => false
     | .noLineTerminator => true
 

@@ -196,7 +196,7 @@ def cover (c : Cover) (mask : Nat) (strict : Bool) (k : Raw) (n : ParseNode) (a 
     -- the same right-hand side, so the same children
     .ok (withCover (.node id alt mask strict n.start n.stop n.kids []) n, id + 1)
   | none =>
-    match P.again c.nt mask (if a.first then P.ids.hashbang else P.ids.div) a.rest
+    match P.again c.nt mask (if a.first then P.goals.hashbang else P.goals.div) a.rest
         (a.ts.take k.tokens) with
     | none => .error (.unsupported c.nt)
     | some .ambiguous => .error (.unsupported n%"ambiguous")
