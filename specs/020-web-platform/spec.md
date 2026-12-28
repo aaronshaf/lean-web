@@ -43,11 +43,11 @@ Like ECMA-262, the WHATWG standards are written as algorithms in prose, so they 
 | FR2 | `suite wpt/webidl/ecmascript-binding`; idlharness tests of each directory | conformance |
 | FR3 | `suite wpt/dom/nodes`, `suite wpt/dom/events`, `suite wpt/dom/collections`, `suite wpt/dom/abort` | conformance |
 | FR4 | `suite wpt/html/dom`; `TODO restricted_html_subset_cases` | conformance, unit |
-| FR5 | `suite wpt/html/webappapis/microtask-queuing`, `suite wpt/html/webappapis/scripting/event-loops`, `suite wpt/webmessaging`, `suite wpt/html/webappapis/structured-clone` | conformance |
-| FR6 | `suite wpt/html/webappapis/timers` | conformance |
-| FR7 | `suite wpt/uievents/order-of-events`; `TODO click_sequence_matches_chromium` | conformance, differential |
-| FR8 | `TODO every_fetch_site_logs_effect` (one test per item of the list); `TODO xtask effects --audit` | unit, integration |
-| FR9 | `suite wpt/fetch/api/*` | conformance |
+| FR5 | `next_task_within_rules`, `queue_gives_its_first_task`; `suite wpt/html/webappapis/microtask-queuing`, `suite wpt/html/webappapis/scripting/event-loops`, `suite wpt/webmessaging`, `suite wpt/html/webappapis/structured-clone` | unit, conformance |
+| FR6 | `timer_fires_only_when_due`, `equal_timers_fire_in_order`, `shorter_timer_does_not_wait`, `due_timer_may_be_late`; `suite wpt/html/webappapis/timers` | unit, conformance |
+| FR7 | `events_run_out`; `suite wpt/uievents/order-of-events`; `TODO click_sequence_matches_chromium` | unit, conformance, differential |
+| FR8 | `request_logs_effect`; `TODO every_fetch_site_logs_effect` (one test per item of the list); `TODO xtask effects --audit` | unit, integration |
+| FR9 | `response_answers_open_request`, `no_route_no_response`; `suite wpt/fetch/api/*` | unit, conformance |
 | FR10 | `suite wpt/url`, `suite wpt/encoding`, `suite wpt/webstorage`, `suite wpt/console` | conformance |
 | FR11 | `TODO xtask conformance wpt` | conformance |
 | FR12 | `TODO layout_values_are_choices` | unit |

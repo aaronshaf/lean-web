@@ -11,11 +11,11 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): a web e
 | File | Holds |
 |---|---|
 | `spec-data/{dom,html,fetch,webidl}/<version>/` | the algorithms, in the notation (FR1), from each standard's latest published Review Draft |
-| `lean/Web/State.lean` | the host state: task queues, microtask queue, timers, open requests, the ledger (spec 014 FR10) |
+| `lean/Web/State.lean` | the host state: task queues, microtask queue, timers, open requests, the clock, what the scenario still allows, the ledger (spec 014 FR10); `State.offers`, the choices allowed in a state |
 | `lean/Web/Ops.lean` | the atomic host operations: the choice and effect points, and the queues |
-| `lean/Web/Host.lean` | the environment as a `Host.Host` |
-| `lean/Web/Laws.lean` | `Web.hostLaws` (spec 014 FR2) |
-| `lean/Web/Tests/` | the unit tests below |
+| `lean/Web/Laws.lean` | the environment as a `Host.Host`, with `Web.hostLaws` (spec 014 FR2) |
+| `lean/Web/Choices.lean` | `Web.choices_complete`: where a page waits, the machine accepts exactly what `State.offers` lists (spec 050 FR3) |
+| `lean/Web/Cases.lean` | the unit tests below, computed by the kernel |
 
 ## Tasks, in order
 
@@ -29,6 +29,8 @@ Written by the check agent for milestone M1 (spec 006, "M1 assignment"): a web e
 - Everything with several steps is an algorithm in the notation. Lean code in `lean/Web/` holds the host state and one-step operations on it (spec 011 FR12).
 - The event loop draws one choice per turn: run a task of a queue that has a runnable one, fire a timer whose time has come, answer an open request, inject a user event of the scenario, or move the clock.
 - A state in which nothing is left to choose is the end of a run (the page is idle).
+- The clock moves from one timer's time to the next, and may move on while a due timer has not fired: the standard lets an implementation wait longer, so both orders of two timers that are due at different times are runs. A scenario that wants timers on time says so (spec 041 FR7).
+- A request whose method and URL no route of the server model names stays open: the report has to say so (spec 041 FR9).
 
 ## Needed from other lanes
 
