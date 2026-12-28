@@ -45,6 +45,15 @@ run hmac_sha3_512
 run hmac_sha512
 run hmac_sha512_224
 run hmac_sha512_256
+run mldsa_44_sign_noseed
+run mldsa_44_sign_seed
+run mldsa_44_verify
+run mldsa_65_sign_noseed
+run mldsa_65_sign_seed
+run mldsa_65_verify
+run mldsa_87_sign_noseed
+run mldsa_87_sign_seed
+run mldsa_87_verify
 run mlkem_1024
 run mlkem_1024_encaps
 run mlkem_1024_keygen_seed

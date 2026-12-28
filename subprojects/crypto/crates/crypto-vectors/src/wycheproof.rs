@@ -14,6 +14,8 @@ type Reader = fn(&File, group: &Value, test: &Value) -> Result<Asked>;
 
 struct File {
     hash: Option<&'static str>,
+    /// The parameter set of ML-DSA.
+    set: Option<&'static str>,
 }
 
 /// Who reads the files whose names begin so. The first line that fits counts, here and below, before `NOT_YET` and `LEFT_OUT`.
@@ -44,6 +46,9 @@ const READ: &[(&str, Reader)] = &[
     ("mlkem_512_", ml_kem),
     ("mlkem_768_", ml_kem),
     ("mlkem_1024_", ml_kem),
+    ("mldsa_44_", ml_dsa),
+    ("mldsa_65_", ml_dsa),
+    ("mldsa_87_", ml_dsa),
 ];
 
 /// The files of signatures of ECDSA as r and s one after the other, which IEEE 1363 writes.
@@ -64,7 +69,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("x448", "X448 is not there yet"),
     ("rsa_pss_", "the formats of keys are not there yet"),
     ("primality", "Node's tests of primality are not there yet (spec 063 FR19)"),
-    ("mldsa_", "ML-DSA is not there yet"),
     ("hpke_", "HPKE is not there yet"),
     ("json_web_", "the formats of keys are not there yet"),
     ("kmac", "KMAC is not there yet"),
@@ -153,7 +157,7 @@ impl Suite for Wycheproof {
             let stem =
                 found.path.file_stem().and_then(|name| name.to_str()).context("a file without a name")?;
             let name = stem.strip_suffix("_test").unwrap_or(stem);
-            let file = File { hash: hash(name) };
+            let file = File { hash: hash(name), set: parameter_set(name) };
             cases.extend(json::cases(&found.path, name, |group, test| (found.reader)(&file, group, test))?);
         }
         Ok(cases)
@@ -166,6 +170,12 @@ impl Suite for Wycheproof {
     fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
         Ok(sorted(inputs)?.left_out)
     }
+}
+
+/// The parameter set of ML-DSA that a file's name has: `mldsa_44_verify`.
+fn parameter_set(name: &str) -> Option<&'static str> {
+    let sets = [("mldsa_44_", "ML-DSA-44"), ("mldsa_65_", "ML-DSA-65"), ("mldsa_87_", "ML-DSA-87")];
+    sets.iter().find(|(start, _)| name.starts_with(start)).map(|(_, set)| *set)
 }
 
 /// The hash function in the name of a file.
@@ -530,4 +540,45 @@ fn ml_kem(_: &File, group: &Value, test: &Value) -> Result<Asked> {
         other => bail!("a group of the type {other:?}"),
     };
     Ok(vec![("", request, right_or_error(test, expected)?)])
+}
+
+/// ML-DSA (FIPS 204): signatures by a private key or by a seed, deterministic ones but for those with an `rnd`, and verification. A test has a
+/// message with its context, and mostly its representative μ too, or that alone for the internal functions.
+fn ml_dsa(file: &File, group: &Value, test: &Value) -> Result<Asked> {
+    let set = file.set.context("no parameter set in the file's name")?;
+    let mut message = json!({ "set": set });
+    if let Some(text) = test.get("msg") {
+        message["message"] = text.clone();
+        message["context"] = test.get("ctx").cloned().unwrap_or(json!(""));
+    } else {
+        message["mu"] = test["mu"].clone();
+    }
+    match group["type"].as_str() {
+        Some("MlDsaVerify") => {
+            message["op"] = json!("ml-dsa verify");
+            message["pk"] = group["publicKey"].clone();
+            message["signature"] = test["sig"].clone();
+            Ok(vec![("", message, json!({ "valid": test["result"] == "valid" }))])
+        }
+        Some("MlDsaSign") => {
+            let mut representative = message.clone();
+            message["op"] = json!("ml-dsa sign");
+            message["rnd"] = test.get("rnd").cloned().unwrap_or(json!("00".repeat(32)));
+            match (group.get("privateKey"), group.get("privateSeed")) {
+                (Some(key), None) => message["sk"] = key.clone(),
+                (None, Some(seed)) => message["seed"] = seed.clone(),
+                other => bail!("the private key {other:?}"),
+            }
+            let mut asked = vec![("", message, right_or_error(test, json!({ "signature": test["sig"] }))?)];
+            if let (Some(_), Some(mu), true) =
+                (test.get("msg"), test.get("mu"), group["publicKey"].is_string())
+            {
+                representative["op"] = json!("ml-dsa representative");
+                representative["pk"] = group["publicKey"].clone();
+                asked.push(("mu", representative, json!({ "mu": mu })));
+            }
+            Ok(asked)
+        }
+        other => bail!("a group of the type {other:?}"),
+    }
 }

@@ -1,7 +1,8 @@
+import Crypto.Lattice.MlDsa
 import Crypto.Lattice.MlKem
 import Crypto.Run.Request
 
-/-! # ML-KEM -/
+/-! # ML-KEM and ML-DSA -/
 
 namespace Crypto.Run
 
@@ -38,5 +39,54 @@ def kemDecapsulate (r : Json) : Answer := withKem r fun P => do
 def kemCheck (r : Json) : Answer := withKem r fun P => do
   if (r.field? "ek").isSome then return .obj [("valid", .bool (MlKem.isEncapsulationKey P (← bytes r "ek")))]
   return .obj [("valid", .bool (MlKem.isDecapsulationKey P (← bytes r "dk")))]
+
+/-- What a request asks of ML-DSA with the parameter set that it names. -/
+def withDsa (r : Json) (f : MlDsa.Params → Answer) : Answer := do
+  match ← string r "set" with
+  | "ML-DSA-44" => f MlDsa.mlDsa44
+  | "ML-DSA-65" => f MlDsa.mlDsa65
+  | "ML-DSA-87" => f MlDsa.mlDsa87
+  | other => throw s!"no parameter set `{other}`"
+
+/-- The key pair of a seed ξ. -/
+def dsaKeyPair (r : Json) : Answer := withDsa r fun P => do
+  match MlDsa.keyGen P (← bytes r "seed") with
+  | some (pk, sk) => return .obj [("pk", Json.ofHex pk), ("sk", Json.ofHex sk)]
+  | none => return failed "a seed of another length"
+
+/-- What a request signs or verifies: a message representative μ (FIPS 204, Algorithm 7, step 6), a formatted message M', or a message
+with its context, as the μ that it has for a key with the digest `tr`. `none` for a context that is too long. -/
+def dsaRepresentative (r : Json) (tr : ByteArray) : Except String (Option ByteArray) := do
+  if (r.field? "mu").isSome then return some (← bytes r "mu")
+  if (r.field? "formatted message").isSome then return some (MlDsa.representative tr (← bytes r "formatted message"))
+  let context ← bytes r "context"
+  let message ← bytes r "message"
+  return if context.size ≤ 255 then some (MlDsa.representative tr (MlDsa.header context ++ message)) else none
+
+/-- A signature by a private key, or by the one that a seed makes. -/
+def dsaSign (r : Json) : Answer := withDsa r fun P => do
+  let rnd ← bytes r "rnd"
+  let sk ← (if (r.field? "sk").isSome then return some (← bytes r "sk")
+    else return (MlDsa.keyGen P (← bytes r "seed")).map (·.2) : Except String (Option ByteArray))
+  let some sk := sk | return failed "a seed of another length"
+  if (r.field? "message").isSome then
+    return value? "signature" (MlDsa.sign P sk (← bytes r "message") (← bytes r "context") rnd) "no signature"
+  match MlDsa.Secret.decode P sk with
+  | none => return failed "a malformed private key"
+  | some secret =>
+    let mu ← dsaRepresentative r secret.tr
+    return value? "signature" (mu.bind fun mu => MlDsa.signRepresentative P secret mu rnd) "no signature"
+
+def dsaVerify (r : Json) : Answer := withDsa r fun P => do
+  let pk ← bytes r "pk"
+  let signature ← bytes r "signature"
+  if (r.field? "message").isSome then
+    return .obj [("valid", .bool (MlDsa.verify P pk (← bytes r "message") (← bytes r "context") signature))]
+  let mu ← dsaRepresentative r (MlDsa.H pk 64)
+  return .obj [("valid", .bool (mu.any fun mu => MlDsa.verifyRepresentative P pk mu signature))]
+
+/-- The message representative for a public key. -/
+def dsaMu (r : Json) : Answer := do
+  return value? "mu" (← dsaRepresentative r (MlDsa.H (← bytes r "pk") 64)) "a context of more than 255 bytes"
 
 end Crypto.Run

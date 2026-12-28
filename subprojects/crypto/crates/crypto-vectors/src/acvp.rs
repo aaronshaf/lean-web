@@ -42,6 +42,10 @@ const READ: &[(&str, Reader)] = &[
     ("ML-KEM-keyGen-FIPS203", ml_kem_key_pair),
     ("ML-KEM-encapDecap-FIPS203", ml_kem),
     ("ML-KEM-encapDecap-FIPS203-tr1", ml_kem),
+    ("ML-DSA-keyGen-FIPS204", ml_dsa_key_pair),
+    ("ML-DSA-sigGen-FIPS204", ml_dsa_sign),
+    ("ML-DSA-sigGen-FIPS204-tr1", ml_dsa_sign),
+    ("ML-DSA-sigVer-FIPS204", ml_dsa_verify),
 ];
 
 /// The algorithms that spec 063 has, and the library not yet, by the beginnings of their names.
@@ -50,7 +54,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("KMAC-", "KMAC is not there yet"),
     ("ECDSA-", "ECDSA of FIPS 186-4 is not there yet (spec 063 FR19)"),
     ("X-WING-", "ML-KEM with X25519 is not there yet"),
-    ("ML-DSA-", "ML-DSA is not there yet"),
     ("TLS-", "TLS's key derivation is not there yet"),
     ("kdf-components-srtp-", "SRTP's key derivation is not there yet"),
 ];
@@ -441,6 +444,62 @@ fn ml_kem(group: &Value, test: &Value) -> Result<Asked> {
     })
 }
 
+/// The keys of ML-DSA from the seed (FIPS 204, Algorithm 6).
+fn ml_dsa_key_pair(group: &Value, test: &Value) -> Result<Asked> {
+    let request =
+        json!({ "op": "ml-dsa key pair", "set": text(group, "parameterSet")?, "seed": hex(test, "seed")? });
+    Ok(vec![("", request, json!({ "pk": hex(test, "pk")?, "sk": hex(test, "sk")? }))])
+}
+
+/// What a test of ML-DSA signs or verifies, in the fields of a request: a message with its context through the external interface, and
+/// through the internal one the formatted message or its representative μ. HashML-DSA, which nothing in scope signs with (spec 063
+/// DEC-3), has a name of its own, which the runner answers as unsupported.
+fn ml_dsa(group: &Value, test: &Value, what: &str) -> Result<Value> {
+    let op = |name: &str| json!({ "op": format!("{name} {what}"), "set": group["parameterSet"] });
+    let interface =
+        (text(group, "signatureInterface")?, text(group, "preHash")?, group["externalMu"].as_bool());
+    let (mut request, fields) = match interface {
+        ("external", "pure", Some(false)) => {
+            (op("ml-dsa"), &[("message", "message"), ("context", "context")][..])
+        }
+        ("external", "preHash", Some(false)) => (op("hash-ml-dsa"), &[][..]),
+        ("internal", "none", Some(true)) => (op("ml-dsa"), &[("mu", "mu")][..]),
+        ("internal", "none", Some(false)) => (op("ml-dsa"), &[("formatted message", "message")][..]),
+        other => bail!("the interface {other:?}"),
+    };
+    for (field, from) in fields {
+        request[*field] = json!(hex(test, from)?);
+    }
+    Ok(request)
+}
+
+/// Signatures with the random value of the file, or with zeros for the deterministic variant; by the private key, and by its seed where the
+/// group says so.
+fn ml_dsa_sign(group: &Value, test: &Value) -> Result<Asked> {
+    let mut request = ml_dsa(group, test, "sign")?;
+    request["rnd"] = match group["deterministic"].as_bool() {
+        Some(true) => json!("00".repeat(32)),
+        Some(false) => json!(hex(test, "rnd")?),
+        None => bail!("no `deterministic`"),
+    };
+    let expected = json!({ "signature": hex(test, "signature")? });
+    let mut by_seed = request.clone();
+    request["sk"] = json!(hex(test, "sk")?);
+    let mut asked = vec![("", request, expected.clone())];
+    if group.get("keyFormat") == Some(&json!("seed")) {
+        by_seed["seed"] = json!(hex(test, "seed")?);
+        asked.push(("seed", by_seed, expected));
+    }
+    Ok(asked)
+}
+
+fn ml_dsa_verify(group: &Value, test: &Value) -> Result<Asked> {
+    let mut request = ml_dsa(group, test, "verify")?;
+    request["pk"] = json!(hex(test, "pk")?);
+    request["signature"] = json!(hex(test, "signature")?);
+    Ok(vec![("", request, json!({ "valid": is_right(test)? }))])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -472,5 +531,36 @@ mod tests {
         assert_eq!(request["uses"], json!([{ "info": "01020300000400", "size": 128 }]));
         assert_eq!(judge(expected, &json!({ "keys": ["dd"] })), Verdict::pass());
         assert_ne!(judge(expected, &json!({ "keys": ["cc"] })), Verdict::pass());
+    }
+
+    /// spec 063 FR7: a group of ML-DSA's signatures is asked by its interface: a message with its context, a formatted message, or
+    /// the representative μ; HashML-DSA by a name of its own (DEC-3); zeros for the deterministic variant; and by the seed too, where
+    /// the group gives the key both ways.
+    #[test]
+    fn ml_dsa_is_asked_by_its_interface() {
+        let test = json!({ "message": "AA", "context": "BB", "mu": "CC", "rnd": "DD", "sk": "EE", "seed": "FF", "signature": "11" });
+        let asked = |group: Value| ml_dsa_sign(&group, &test).unwrap();
+        let group = |interface: &str, pre: &str, mu: bool| {
+            json!({ "parameterSet": "ML-DSA-65", "signatureInterface": interface, "preHash": pre, "externalMu": mu,
+                    "deterministic": false })
+        };
+        let external = asked(group("external", "pure", false));
+        assert_eq!(external[0].1["op"], "ml-dsa sign");
+        assert_eq!(
+            (&external[0].1["message"], &external[0].1["context"], &external[0].1["rnd"]),
+            (&json!("aa"), &json!("bb"), &json!("dd"))
+        );
+        assert_eq!(asked(group("internal", "none", true))[0].1["mu"], "cc");
+        let formatted = &asked(group("internal", "none", false))[0].1;
+        assert_eq!((&formatted["formatted message"], formatted.get("context")), (&json!("aa"), None));
+        assert_eq!(asked(group("external", "preHash", false))[0].1["op"], "hash-ml-dsa sign");
+        let mut deterministic = group("external", "pure", false);
+        deterministic["deterministic"] = json!(true);
+        assert_eq!(asked(deterministic)[0].1["rnd"], "00".repeat(32));
+        let mut seeded = group("external", "pure", false);
+        seeded["keyFormat"] = json!("seed");
+        let both = asked(seeded);
+        assert_eq!((both.len(), &both[0].1["sk"], &both[1].1["seed"]), (2, &json!("ee"), &json!("ff")));
+        assert!(ml_dsa_sign(&group("external", "none", false), &test).is_err());
     }
 }
