@@ -275,6 +275,10 @@ inductive Prim where
   /-- “toUppercase(`a`), according to the Unicode Default Case Conversion algorithm”, on code points
   (§22.1.3.30, §22.2.2.7.3) -/
   | toUppercase
+  /-- “a Number other than *NaN* representing the result of an implementation-defined locale-sensitive String comparison
+  of” `a` “with” `b`: negative when `a` is ordered before `b`, positive when it is after `b`, and *+0*𝔽 when they are
+  canonically equivalent (§22.1.3.12) -/
+  | localeCompare
   /-- “the String value that is a copy of `a` with leading white space removed” when the enum `b` is `start`,
   trailing white space for `end`, both for `start+end` (§22.1.3.32.1) -/
   | trim

@@ -200,7 +200,7 @@ A name for a type is a line `name | one | several` under `[typenames]`. `[claims
 
 `[operations]` has operations of our own, in the notation, for words whose meaning needs steps, by the clause with those words: “If _R_ contains any |GroupName|” asks for the pattern that an object was made from. They are generated into `Clauses/OwnOperations.lean`.
 
-`[prose]` is for the built-in functions that the standard describes in a sentence instead of steps: the pattern has the steps that the sentence means, with `;` between them. A function without steps and without such a sentence is in the notation as `untranscribed`, so that its object is there and a call of it stops as unsupported.
+`[prose]` is for the built-in functions that the standard describes in a sentence instead of steps: the pattern has the steps that the sentence means, with `;` between them. A function without steps and without such a sentence is in the notation as `untranscribed`, so that its object is there and a call of it stops as unsupported. Where the sentence comes after steps that do not end with a result, it is a fact of the function, `where result(#localeCompare(S, thatValue))`: the last step. Every algorithm that gives a result has to give one wherever its steps end.
 
 **One reading.** The words of a line must have exactly one reading; `draft` refuses a line with several, and `gen --check` reads the standard's text again and compares what it reads with the transcription. Without that, two constructs with the same words could be mixed up and still print the right text. A wording without any place says what exactly that text means, as a whole, and no other reading of it counts. A line with more readings than can be looked at is refused too.
 

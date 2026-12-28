@@ -778,6 +778,32 @@ clause sec-typedarrays
         }
     }
 
+    /// spec 010 FR4, spec 002 FR13: an algorithm that gives a result gives one wherever its steps end. A sentence
+    /// after the steps can say what it is.
+    #[test]
+    fn steps_do_not_end_without_a_result() {
+        let compare = |fact: &str, end: &str| {
+            format!(
+                "clause sec-compare\n\n  function compare(a, b)\n{fact}    if a is b then\n      return 0\n{end}"
+            )
+        };
+        let error = generate_from("sec-compare", &compare("", "")).expect_err("a and b can differ");
+        assert!(format!("{error:#}").ends_with("the steps of compare can end without a result"), "{error:#}");
+        for (fact, end) in [
+            ("", "    else throw TypeError\n"),
+            ("", "    else if a is 1 then return 1\n    else\n      return 2\n"),
+            ("", "    repeat\n      let c = a\n"),
+            ("    where result(#sub(a, b))\n", ""),
+        ] {
+            generate_from("sec-compare", &compare(fact, end)).expect("every way ends with a result");
+        }
+        let lean =
+            generated("sec-compare", &compare("    where result(#sub(a, b))\n", ""), "Clauses/Compare.lean");
+        assert!(lean.contains(".return_ 0x02 (.prim .sub [.var n%\"a\", .var n%\"b\"])"), "{lean}");
+        let open = "    else if a is 1 then\n      let c = a\n    else return 2\n";
+        generate_from("sec-compare", &compare("", open)).expect_err("one way has no result");
+    }
+
     /// spec 010 FR1: “a List consisting of each _x_ of _xs_ such that …” is a new List, and a loop that
     /// appends the elements that fit.
     #[test]

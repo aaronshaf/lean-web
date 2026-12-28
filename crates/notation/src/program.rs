@@ -23,7 +23,7 @@ use crate::lean::{Writer, lookup, production};
 use crate::phrase::Phrasebook;
 use crate::print;
 use crate::realm::{self, Realm};
-use crate::term::{Line, Term, untranscribed};
+use crate::term::{Line, Term, UNTRANSCRIBED, untranscribed};
 
 /// The generated files, by their path under the standard's directory.
 pub type Files = BTreeMap<String, String>;
@@ -448,6 +448,14 @@ fn clause_code(
                     }
                     _ => {
                         let id = alg_id(header)?;
+                        let lines = &with_result(header, lines);
+                        ensure!(
+                            header.returns.is_none() && header.kind != Kind::Function
+                                || lines.is_empty()
+                                || !can_end(lines),
+                            "the steps of {} can end without a result",
+                            header.name
+                        );
                         let body = match (header.kind, lines.is_empty()) {
                             (Kind::Host | Kind::Implementation, true) => atom(".hostDefined"),
                             (Kind::Host | Kind::Implementation, false) if !untranscribed(lines) => {
@@ -535,6 +543,42 @@ fn clause_code(
         }
     }
     Ok(())
+}
+
+/// The steps of a built-in function, with the result that a sentence after them gives.
+fn with_result(header: &Header, lines: &[Line]) -> Vec<Line> {
+    let results = header.facts.iter().filter(|fact| fact.parts()[0].text() == "result");
+    let results = results.map(|fact| Line::of(Term::node("return", fact.parts()[1].parts().to_vec())));
+    lines.iter().cloned().chain(results).collect()
+}
+
+/// Whether the steps can come to their end without a result.
+fn can_end(lines: &[Line]) -> bool {
+    fn step(term: &Term) -> bool {
+        match term {
+            Term::Node("return" | "throw", _) => false,
+            Term::Node("steps", steps) => steps[0].parts().last().is_none_or(step),
+            Term::Node("ifthenelse", parts) => step(&parts[1]) || step(&parts[2]),
+            _ => true,
+        }
+    }
+    let Some((last, before)) = lines.split_last() else { return true };
+    let branch = |line: &Line| match (&line.step, line.step.parts()) {
+        (Term::Node("ifthen" | "elseifthen", _), [_, then]) | (Term::Node("elsedo", _), [then]) => step(then),
+        _ => can_end(&line.body),
+    };
+    match &last.step {
+        // A loop without an end goes on until it returns. A table has a case for every type.
+        // A loop without an end goes on until it returns.
+        Term::Node("repeat" | UNTRANSCRIBED, _) => false,
+        Term::Node("else" | "elsedo", _) => {
+            let chain = before.iter().rev();
+            let first = |line: &&Line| matches!(line.step, Term::Node("if" | "ifthen", _));
+            let more = chain.clone().position(|line| first(&line)).map_or(0, |at| at + 1);
+            branch(last) || chain.take(more).any(branch)
+        }
+        other => step(other),
+    }
 }
 
 /// “This production has a [Yield] parameter”, with the parameter's position among those of the

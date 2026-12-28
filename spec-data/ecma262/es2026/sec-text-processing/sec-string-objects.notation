@@ -229,6 +229,7 @@ clause sec-string.prototype.lastindexof
 clause sec-string.prototype.localecompare
 
   function String.prototype.localeCompare(that, optional reserved1, optional reserved2)
+    where result(#localeCompare(S, thatValue))
     let O = this
     perform ? RequireObjectCoercible(O)
     let S = ? ToString(O)

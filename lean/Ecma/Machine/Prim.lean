@@ -1659,6 +1659,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .characterIndex => notYet n%"characterIndex"
   | .syntaxErrors => notYet n%"syntaxErrors"
   | .nodesIn => notYet n%"nodesIn"
+  | .localeCompare => notYet n%"localeCompare"
   | .resume => lowered
   | .resumeCaller => lowered
 
