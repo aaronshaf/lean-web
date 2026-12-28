@@ -121,6 +121,63 @@ theorem ofNatLE_toNatLE (bytes : ByteArray) : ofNatLE bytes.size (toNatLE bytes)
   rw [ofNatLE, get!_tabulate _ hi, Nat.toUInt8, UInt8.toNat_ofNat', toNatLE, toNatLE_go_shift bytes i bytes.size 0 hi,
     Nat.zero_add]
 
+theorem toNatBE_go_ofNatBE (length n : Nat) (m i before : Nat) (h : i + m = length) :
+    toNatBE.go (ofNatBE length n) m i before = before * 256 ^ m + n % 256 ^ m := by
+  induction m generalizing i before with
+  | zero => rw [toNatBE.go, Nat.pow_zero, Nat.mod_one, Nat.mul_one, Nat.add_zero]
+  | succ m ih =>
+    have split : n % 256 ^ (m + 1) = n % 256 ^ m + 256 ^ m * (n / 256 ^ m % 256) := by rw [Nat.pow_succ]; exact Nat.mod_mul
+    rw [toNatBE.go, ih (i + 1) _ (by omega), ofNatBE, get!_tabulate _ (by omega), Nat.toUInt8, UInt8.toNat_ofNat',
+      show length - 1 - i = m by omega, Nat.shiftRight_eq_div_pow, show 2 ^ (8 * m) = 256 ^ m by rw [Nat.pow_mul], split]
+    show (before * 256 + n / 256 ^ m % 256) * 256 ^ m + n % 256 ^ m = _
+    rw [Nat.pow_succ, Nat.add_mul, Nat.mul_assoc, Nat.mul_comm 256, Nat.mul_comm (n / 256 ^ m % 256)]
+    omega
+
+/-- The bytes of a number that has room in them are read back as the number: OS2IP undoes I2OSP (RFC 8017, 4). -/
+theorem toNatBE_ofNatBE {length n : Nat} (h : n < 256 ^ length) : toNatBE (ofNatBE length n) = n := by
+  rw [toNatBE, size_ofNatBE, toNatBE_go_ofNatBE length n length 0 0 (by omega), Nat.zero_mul, Nat.zero_add, Nat.mod_eq_of_lt h]
+
+theorem toNatBE_go_eq (bytes : ByteArray) (m i before : Nat) :
+    toNatBE.go bytes m i before = before * 256 ^ m + toNatBE.go bytes m i 0 ∧ toNatBE.go bytes m i 0 < 256 ^ m := by
+  induction m generalizing i before with
+  | zero => simp [toNatBE.go]
+  | succ m ih =>
+    have lt := (bytes.get! i).toNat_lt
+    obtain ⟨e, _⟩ := ih (i + 1) (before * 256 + (bytes.get! i).toNat)
+    obtain ⟨e0, small⟩ := ih (i + 1) (0 * 256 + (bytes.get! i).toNat)
+    rw [toNatBE.go, toNatBE.go, e, e0, Nat.pow_succ]
+    generalize toNatBE.go bytes m (i + 1) 0 = rest at small ⊢
+    generalize 256 ^ m = power at small ⊢
+    refine ⟨?_, ?_⟩
+    · rw [Nat.add_mul, Nat.zero_mul, Nat.zero_add, Nat.mul_assoc, Nat.mul_comm 256 power]; omega
+    · have := Nat.mul_le_mul_right power (show (bytes.get! i).toNat ≤ 255 by omega)
+      rw [Nat.zero_mul, Nat.zero_add]; omega
+
+/-- The number that bytes stand for has room in as many bytes. -/
+theorem toNatBE_lt (bytes : ByteArray) : toNatBE bytes < 256 ^ bytes.size := (toNatBE_go_eq bytes _ _ 0).2
+
+theorem toNatBE_go_shift (bytes : ByteArray) (m i before k : Nat) (h : k < m) :
+    (toNatBE.go bytes m i before >>> (8 * (m - 1 - k))) % 256 = (bytes.get! (i + k)).toNat := by
+  induction m generalizing i before k with
+  | zero => omega
+  | succ m ih =>
+    rw [toNatBE.go]
+    cases k with
+    | zero =>
+      have lt := (bytes.get! i).toNat_lt
+      obtain ⟨e, small⟩ := toNatBE_go_eq bytes m (i + 1) (before * 256 + (bytes.get! i).toNat)
+      rw [e, show m + 1 - 1 - 0 = m by omega, Nat.shiftRight_eq_div_pow, show 2 ^ (8 * m) = 256 ^ m by rw [Nat.pow_mul],
+        Nat.mul_comm, Nat.mul_add_div (Nat.pow_pos (by omega)), Nat.div_eq_of_lt small, Nat.add_zero i]
+      omega
+    | succ k => rw [show m + 1 - 1 - (k + 1) = m - 1 - k by omega, ih (i + 1) _ k (by omega), show i + 1 + k = i + (k + 1) by omega]
+
+/-- The bytes that a number was read from are its bytes: I2OSP undoes OS2IP. -/
+theorem ofNatBE_toNatBE (bytes : ByteArray) : ofNatBE bytes.size (toNatBE bytes) = bytes := by
+  refine ext_get! (size_ofNatBE _ _) fun i hi => ?_
+  rw [size_ofNatBE] at hi
+  apply UInt8.toNat_inj.mp
+  rw [ofNatBE, get!_tabulate _ hi, Nat.toUInt8, UInt8.toNat_ofNat', toNatBE, toNatBE_go_shift bytes bytes.size 0 0 i hi, Nat.zero_add]
+
 /-! ## Words of 32 bits -/
 
 @[simp] theorem wordBE_bytes (w : UInt32) :

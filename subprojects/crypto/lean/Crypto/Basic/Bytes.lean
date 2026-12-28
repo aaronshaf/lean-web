@@ -23,7 +23,12 @@ def zeros (n : Nat) : ByteArray := tabulate n fun _ => 0
 def xor (a b : ByteArray) : ByteArray := tabulate (min a.size b.size) fun i => a.get! i ^^^ b.get! i
 
 /-- The number that bytes stand for, the first one the most significant: OS2IP (RFC 8017, 4.2). -/
-def toNatBE (bytes : ByteArray) : Nat := bytes.foldl (fun n byte => n * 256 + byte.toNat) 0
+def toNatBE (bytes : ByteArray) : Nat := go bytes.size 0 0
+where
+  /-- The number that `n` bytes from the one at `i` on stand for, after the bytes that `before` stands for. -/
+  go : (n i before : Nat) → Nat
+    | 0, _, before => before
+    | n + 1, i, before => go n (i + 1) (before * 256 + (bytes.get! i).toNat)
 
 /-- The number that bytes stand for, the first one the least significant. -/
 def toNatLE (bytes : ByteArray) : Nat := go bytes.size 0
