@@ -1,0 +1,18 @@
+[package]
+name = "compression-tables"
+description = "The tables of the compressed formats, from the texts of their standards, as Lean (spec 062 FR10, FR11)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Compression/Gen/"
+
+[dependencies]
+anyhow.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true
