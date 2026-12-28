@@ -38,7 +38,7 @@ Everything above reads through this one library: PNG's image data, color profile
   4. an input that is refused is refused whatever follows it, with the same error.
 
   For every encoder relation of FR3, a theorem MUST say that decoding a stream of the relation gives its input and uses all of it; for each format that stores bytes uncompressed, a theorem MUST say it of an encoder that only stores. For prefix codes, a theorem MUST say that the codes a list of lengths gives (RFC 1951 §3.2.2) are prefix-free exactly when the lengths satisfy Kraft's inequality, and complete exactly when they reach it.
-- **FR5 — Conformance.** Every published vector of FR15 MUST decode to what it says, and every stream that the reference encoders write from the inputs of FR15, at every level, strategy, window and memory setting, with and without dictionaries and checksums, MUST decode to its input. `cargo xtask differential --compression` MUST write streams, damage them (bits, bytes, truncation, repetition, splicing of two streams), and compare for each the ending, the error by name, the output and the used bytes with the reference decoder's. `cargo xtask differential <browser> --compression` MUST do the same for `DecompressionStream`, for a response with each content coding, and for `CompressionStream`'s bytes.
+- **FR5 — Conformance.** Every published vector of FR15 MUST decode to what it says, and every stream that the reference encoders write from the inputs of FR15, at every level, strategy, window and memory setting, with and without dictionaries and checksums, MUST decode to its input. `cargo xtask differential compression/node` MUST write streams, damage them (bits, bytes, truncation, repetition, splicing of two streams), and compare for each the ending, the error by name, the byte that shows it, the output and the used bytes with the reference decoder's. `cargo xtask differential compression/<browser>` MUST do the same for `DecompressionStream`, for a response with each content coding, and for `CompressionStream`'s bytes.
 - **FR6 — One interface.** Every decoder MUST be a function from a byte string, limits, rules and what else its format takes (a dictionary, a minimum code size) to one type of result, `Decoded ε`:
 
   ```lean
@@ -91,21 +91,21 @@ Everything above reads through this one library: PNG's image data, color profile
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO suite compression/vectors`; `hello_in_every_kind_of_block`, `hello_in_two_blocks`, `codes_of_the_standard`, `fixed_codes_of_the_standard` (the examples of RFC 7692 and RFC 1951); `zlib_streams`, `zlib_dictionary`, `gzip_members`, `gzip_files` | conformance, unit |
+| FR1 | `suite compression/vectors`; `hello_in_every_kind_of_block`, `hello_in_two_blocks`, `codes_of_the_standard`, `fixed_codes_of_the_standard` (the examples of RFC 7692 and RFC 1951); `zlib_streams`, `zlib_dictionary`, `gzip_members`, `gzip_files` | conformance, unit |
 | FR2 | `decompression_bombs_stop_at_a_limit`; `theorem Compression.Format.decode_allows`, `theorem Compression.Format.decode_cut`; `TODO windows_above_the_limit_are_refused` | unit, proof |
 | FR3 | `TODO encoded_streams_decode_to_their_input` | proof |
 | FR4 | `theorem Compression.Deflate.inflate_consumes_its_stream`, `theorem Compression.Zlib.zlib_consumes_its_stream`, `theorem Compression.Gzip.gzip_consumes_its_stream`; `theorem Compression.Format.decode_same`, `theorem Compression.Format.decode_needsInput`, `theorem Compression.Format.decode_more`; `TODO theorem Compression.Deflate.stored_blocks_decode_to_their_contents` | proof |
-| FR5 | `TODO xtask differential --compression`; `TODO xtask differential chromium --compression` | differential |
+| FR5 | `suite compression/encoders` (every setting of zlib's encoder); `xtask differential compression/node` (DEFLATE, zlib and gzip); `TODO suite compression/encoders` with Brotli's and Zstandard's, `TODO xtask differential compression/chromium` | conformance, differential |
 | FR6 | `TODO every_decoder_has_the_one_interface` | unit |
 | FR7 | `every_error_has_a_name`; `TODO every_error_of_brotli_has_a_stream`, `TODO every_error_of_zstandard_has_a_frame` | unit |
-| FR8 | `every_error_has_a_name`, `a_copy_may_overlap_itself`; `TODO suite compression/vectors` | unit, conformance |
+| FR8 | `every_error_has_a_name`, `a_copy_may_overlap_itself`; `suite compression/vectors` (zlib's), `suite compression/encoders` | unit, conformance |
 | FR9 | `zlib_dictionary`, `hello_again`; `TODO dictionaries_of_each_format`; `TODO dcb_and_dcz_bodies` | unit |
 | FR10 | `TODO suite compression/vectors`; `TODO brotli_tables_have_their_check_values` | conformance, unit |
 | FR11 | `TODO suite compression/vectors`; `TODO default_tables_are_those_of_the_standard` | conformance, unit |
 | FR12 | `hello_again`; `TODO messages_take_over_the_window`; `theorem Compression.Format.decode_more` | unit, proof |
-| FR13 | `TODO rules_match_their_decoders` (each line of the README, on the pinned decoders) | differential |
+| FR13 | `distance_codes_by_rules`; `xtask differential compression/node`; `TODO rules_match_their_decoders` (each line of the README, on the pinned decoders) | differential |
 | FR14 | `TODO comparisons_name_their_decoders` | unit |
-| FR15 | `TODO suite compression/vectors` | conformance |
+| FR15 | `suite compression/vectors` (zlib's); `TODO suite compression/vectors` with Wuffs', Brotli's and Zstandard's | conformance |
 | FR16 | `TODO bodies_that_are_not_their_coding` (each rule, against each browser) | differential |
 | FR17 | `TODO chromium_writes_these_bytes` | differential |
 | FR18 | `checksums`; `TODO theorem Compression.Crc32.update_append` | unit, proof |
