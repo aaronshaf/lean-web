@@ -2259,6 +2259,10 @@ clause sec-%typedarray%.prototype.tolocalestring
 # with side effects can see it. It is TimSort: runs that are in order already are found, or made by inserting, and merged,
 # with leaps where one of the two wins again and again. Fewer than 8 values are inserted one by one, and the values of a
 # TypedArray are sorted by halves. *undefined* is last without a comparison.
+#
+# TimSort is Python's, and V8 ported it. Copyright (c) 2001-2018 Python Software Foundation; All Rights Reserved.
+# Copyright 2019 the V8 project authors. All rights reserved. The licenses, and what is changed here, are in
+# spec-data/v8/14.6.202.34/LICENSE.md.
 
 [operations]
 clause sec-sortindexedproperties

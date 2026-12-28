@@ -1,12 +1,17 @@
 # Copyright and license of what is taken from V8
 
-These files are ported from [V8](https://github.com/v8/v8) 14.6.202.34, the version in the Node release that `external.toml` pins:
+These parts of the repository are ported from [V8](https://github.com/v8/v8) 14.6.202.34, the version in the Node release that
+`external.toml` pins:
 
 - `lean/EcmaEngine/V8/Fdlibm.lean`, from `src/base/ieee754.cc`, which V8 adapted from fdlibm;
 - `lean/EcmaEngine/V8/Dates.lean`, from `src/date/dateparser.h`, `src/date/dateparser-inl.h` and `src/date/dateparser.cc`;
-- `lean/EcmaEngine/V8/Power.lean`, from `src/numbers/ieee754.cc`.
+- `lean/EcmaEngine/V8/Power.lean`, from `src/numbers/ieee754.cc`;
+- the operations of "How V8 sorts" in `spec-data/ecma262/es2026/phrasebook.txt`, from `third_party/v8/builtins/array-sort.tq`, which
+  V8 ported from Python's `Objects/listobject.c`, and `SortHalves` among them from `src/builtins/typed-array-sort.tq`. The modules
+  that are generated from the phrasebook have them too.
 
-The changes: they are written in Lean, with exact arithmetic in the place of the hardware's.
+The changes to the first three: they are written in Lean, with exact arithmetic in the place of the hardware's. Those to the sort
+are under "Python" below.
 
 They are under the notices and licenses below, and not under the MIT license of the rest of the repository.
 
@@ -36,3 +41,19 @@ Copyright (C) 1993-2004 by Sun Microsystems, Inc. All rights reserved.
 
 Developed at SunSoft, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely
 granted, provided that this notice is preserved.
+
+## Python
+
+Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018 Python
+Software Foundation; All Rights Reserved
+
+The license is in [LICENSE.python](LICENSE.python), as V8 has it in `third_party/v8/builtins/LICENSE`. It asks for a brief summary
+of the changes:
+
+- The sort is written again as steps in this project's notation of the standard, after reading V8's port of it to Torque. No code
+  is copied.
+- It calls the comparator with the same values in the same order as V8 does. That is what a program can see of it, and the reason
+  for having it.
+- Lists of the notation take the place of the arrays, of the stack of runs and of the temporary array: a run is found, merged and
+  put back as a List of its own.
+- What V8 has for each kind of elements, and what only serves speed, is left out.
