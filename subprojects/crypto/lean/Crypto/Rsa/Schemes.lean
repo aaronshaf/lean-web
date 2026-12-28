@@ -151,7 +151,8 @@ def pkcs1Sign (key : PrivateKey) (algorithm : DigestAlgorithm) (message : ByteAr
   let em ← pkcs1Encode algorithm message k
   i2osp (← dp key (os2ip em)) k
 
-/-- RSASSA-PKCS1-V1_5-VERIFY (8.2.2): the encoding that the signature opens to is the message's, byte for byte. -/
+/-- RSASSA-PKCS1-V1_5-VERIFY (8.2.2): the encoding that the signature opens to is the message's, byte for byte. A modulus too short for
+any encoding, for which step 3 has an error of its own, verifies nothing. -/
 def pkcs1Verify (key : PublicKey) (algorithm : DigestAlgorithm) (message signature : ByteArray) : Bool :=
   let k := byteLength key.n
   signature.size = k && (do

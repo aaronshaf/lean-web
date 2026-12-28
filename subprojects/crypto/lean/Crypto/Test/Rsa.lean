@@ -27,12 +27,12 @@ def plain : PrivateKey := .exponent pub.n made.2.1
 def bytes (n : Nat) : ByteArray := tabulate n fun i => (i + 1).toUInt8
 
 set_option maxRecDepth 100000 in
-/-- spec 063 FR15: a key needs two different odd primes and an e from 3 on with an inverse modulo λ(n) (RFC 8017, 3.1): 3 divides
-p - 1, and 2 divides every λ(n). -/
+/-- spec 063 FR15: a key needs two different odd primes and an e from 3 to n - 1 with an inverse modulo λ(n) (RFC 8017, 3.1): 3 divides
+p - 1, and 2 divides every λ(n); and 13 is below 3 · 5 and has an inverse modulo 4, as 17 has, which is above. -/
 theorem rsa_key_limits :
     (ofPrimes p q 65537).isSome ∧ ofPrimes p p 65537 = none ∧ ofPrimes p q 3 = none ∧ ofPrimes p q 2 = none ∧ ofPrimes p q 1 = none ∧
-      ofPrimes 2 q 65537 = none := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+      ofPrimes 2 q 65537 = none ∧ (ofPrimes 3 5 13).isSome ∧ ofPrimes 3 5 17 = none := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- spec 063 FR15: the primitives take numbers below n (5), and I2OSP one that has room (4.1); the greatest, n - 1, is its own

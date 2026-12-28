@@ -3,7 +3,7 @@ import Crypto.Rsa.Signing
 /-!
 # What RSA's encryptions are
 
-For the keys that `ofPrimes` makes of two primes and every message (RFC 8017, 7): RSAES-OAEP and RSAES-PKCS1-v1_5 give a
+For every private key that belongs to a public key and every message (RFC 8017, 7): RSAES-OAEP and RSAES-PKCS1-v1_5 give a
 ciphertext exactly when the modulus has room (`oaepEncrypt_isSome`, `pkcs1Encrypt_isSome`), and decryption gives a message exactly
 for the ciphertexts that encryption gives for it, with some seed or some padding (`oaepDecrypt_iff`, `pkcs1Decrypt_iff`).
 -/
@@ -13,8 +13,7 @@ namespace Crypto.Rsa
 /-! ## The RSA operation around an encoding -/
 
 /-- What was encrypted is what the ciphertext opens to. -/
-theorem opens_private {p q e d length : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) {em ciphertext : ByteArray}
+theorem opens_private {length : Nat} {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {em ciphertext : ByteArray}
     (encrypted : (ep k (os2ip em)).bind (fun c => i2osp c length) = some ciphertext) :
     ciphertext.size = length ∧ (dp key (os2ip ciphertext)).bind (fun m => i2osp m em.size) = some em := by
   obtain ⟨c, hc, hi⟩ := Option.bind_eq_some_iff.mp encrypted
@@ -23,27 +22,26 @@ theorem opens_private {p q e d length : Nat} {k : PublicKey} {key : PrivateKey} 
     unfold ep at hc; split at hc
     · assumption
     · simp at hc
-  have back := dp_ep hp hq h lt
+  have back := dp_ep h lt
   rw [hc, Option.bind_some] at back
   rw [number, back, Option.bind_some, i2osp_os2ip]
   exact ⟨size, rfl⟩
 
 /-- What a ciphertext opens to encrypts to it again. -/
-theorem opens_private_unique {p q e d length : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) {em ciphertext : ByteArray} (size : ciphertext.size = byteLength k.n)
+theorem opens_private_unique {length : Nat} {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {em ciphertext : ByteArray} (size : ciphertext.size = byteLength k.n)
     (opened : (dp key (os2ip ciphertext)).bind (fun m => i2osp m length) = some em) :
     (ep k (os2ip em)).bind (fun c => i2osp c (byteLength k.n)) = some ciphertext := by
   obtain ⟨m, hm, hi⟩ := Option.bind_eq_some_iff.mp opened
   obtain ⟨_, number⟩ := i2osp_spec hi
-  have back := ep_dp hp hq h (modulus_ofPrimes h ▸ lt_of_dp hm)
+  have back := ep_dp h (h.modulus ▸ lt_of_dp hm)
   rw [hm, Option.bind_some] at back
   rw [number, back, Option.bind_some, ← size, i2osp_os2ip]
 
 /-- An encoding of k bytes whose first is 0 is encrypted. -/
-theorem encrypts {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q) (h : ofPrimes p q e = some (k, d, key))
+theorem encrypts {k : PublicKey} {key : PrivateKey} (h : Belongs k key)
     {em : ByteArray} (size : em.size = byteLength k.n) (pos : 0 < em.size) (first : em.get! 0 = 0) :
     ((ep k (os2ip em)).bind fun c => i2osp c (byteLength k.n)).isSome := by
-  have npos := pos_of_ofPrimes hp hq h
+  have npos := h.pos
   have ⟨low, high⟩ := byteLength_spec npos
   have lt : os2ip em < k.n := by
     have := os2ip_lt (bytes := em) (m := byteLength k.n - 1) (by omega)
@@ -212,9 +210,8 @@ theorem size_oaepEncode {hash : Hash} {mgf : Mgf} {message label seed em : ByteA
   · simp at h
 
 /-- **RSAES-OAEP encrypts every message for which the modulus has room** (7.1.1, step 1.b), with a seed as long as a digest, where
-the mask generation function reaches, for the keys that `ofPrimes` makes of two primes (spec 063 FR14). -/
-theorem oaepEncrypt_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (hash : Hash) (mgf : Mgf) (message label seed : ByteArray) :
+the mask generation function reaches, for every private key that belongs to the public key (spec 063 FR14). -/
+theorem oaepEncrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message label seed : ByteArray) :
     (oaepEncrypt k hash mgf message label seed).isSome ↔
       (message.size + 2 * hash.outputSize + 2 ≤ byteLength k.n ∧ seed.size = hash.outputSize) ∧
         mgf.Reaches (byteLength k.n - hash.outputSize - 1) ∧ mgf.Reaches hash.outputSize := by
@@ -245,16 +242,15 @@ theorem oaepEncrypt_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (h
     obtain ⟨em, encoded⟩ := some'
     obtain ⟨size, first, pos⟩ := size_oaepEncode encoded
     rw [encoded, Option.bind_some]
-    exact encrypts hp hq h size pos first
+    exact encrypts h size pos first
 
 /-- **RSAES-OAEP decrypts exactly what it encrypts**: a ciphertext decrypts to a message exactly when encryption gives it for that
 message with some seed, for the same keys (7.1; spec 063 FR14). -/
-theorem oaepDecrypt_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (hash : Hash) (mgf : Mgf) (ciphertext label message : ByteArray) :
+theorem oaepDecrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (ciphertext label message : ByteArray) :
     oaepDecrypt key hash mgf ciphertext label = some message ↔
       ∃ seed, oaepEncrypt k hash mgf message label seed = some ciphertext := by
   unfold oaepDecrypt oaepEncrypt
-  rw [modulus_ofPrimes h]
+  rw [h.modulus]
   constructor
   · intro decrypted
     split at decrypted
@@ -265,11 +261,11 @@ theorem oaepDecrypt_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp :
       rw [(i2osp_spec hem).1] at encoded
       refine ⟨seed, ?_⟩
       rw [encoded, Option.bind_some]
-      exact opens_private_unique hp hq h size (by rw [hm, Option.bind_some]; exact hem)
+      exact opens_private_unique h size (by rw [hm, Option.bind_some]; exact hem)
     · simp at decrypted
   · intro ⟨seed, encrypted⟩
     obtain ⟨em, encoded, encrypted⟩ := Option.bind_eq_some_iff.mp encrypted
-    obtain ⟨size, opened⟩ := opens_private hp hq h encrypted
+    obtain ⟨size, opened⟩ := opens_private h encrypted
     have emSize := (size_oaepEncode encoded).1
     rw [emSize] at opened
     obtain ⟨m, hm, hem⟩ := Option.bind_eq_some_iff.mp opened
@@ -395,9 +391,8 @@ theorem size_pkcs1Pad {message ps em : ByteArray} {k : Nat} (h : pkcs1Pad messag
   · simp at h
 
 /-- **RSAES-PKCS1-v1_5 encrypts every message for which the modulus has room** (7.2.1, step 1), with a padding of the length that
-is left and without a byte 0, for the keys that `ofPrimes` makes of two primes (spec 063 FR14). -/
-theorem pkcs1Encrypt_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (message ps : ByteArray) :
+is left and without a byte 0, for every private key that belongs to the public key (spec 063 FR14). -/
+theorem pkcs1Encrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (message ps : ByteArray) :
     (pkcs1Encrypt k message ps).isSome ↔
       message.size + 11 ≤ byteLength k.n ∧ ps.size = byteLength k.n - message.size - 3 ∧ ∀ i < ps.size, ps.get! i ≠ 0 := by
   unfold pkcs1Encrypt
@@ -414,15 +409,14 @@ theorem pkcs1Encrypt_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (
     obtain ⟨em, encoded⟩ := some'
     obtain ⟨size, first, eleven⟩ := size_pkcs1Pad encoded
     rw [encoded, Option.bind_some]
-    exact encrypts hp hq h size (by omega) first
+    exact encrypts h size (by omega) first
 
 /-- **RSAES-PKCS1-v1_5 decrypts exactly what it encrypts**: a ciphertext decrypts to a message exactly when encryption gives it
 for that message with some padding, for the same keys (7.2; spec 063 FR14). -/
-theorem pkcs1Decrypt_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (ciphertext message : ByteArray) :
+theorem pkcs1Decrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (ciphertext message : ByteArray) :
     pkcs1Decrypt key ciphertext = some message ↔ ∃ ps, pkcs1Encrypt k message ps = some ciphertext := by
   unfold pkcs1Decrypt pkcs1Encrypt
-  rw [modulus_ofPrimes h]
+  rw [h.modulus]
   constructor
   · intro decrypted
     split at decrypted
@@ -433,11 +427,11 @@ theorem pkcs1Decrypt_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp 
       rw [(i2osp_spec hem).1] at encoded
       refine ⟨ps, ?_⟩
       rw [encoded, Option.bind_some]
-      exact opens_private_unique hp hq h room.1 (by rw [hm, Option.bind_some]; exact hem)
+      exact opens_private_unique h room.1 (by rw [hm, Option.bind_some]; exact hem)
     · simp at decrypted
   · intro ⟨ps, encrypted⟩
     obtain ⟨em, encoded, encrypted⟩ := Option.bind_eq_some_iff.mp encrypted
-    obtain ⟨size, opened⟩ := opens_private hp hq h encrypted
+    obtain ⟨size, opened⟩ := opens_private h encrypted
     obtain ⟨emSize, _, eleven⟩ := size_pkcs1Pad encoded
     rw [emSize] at opened eleven
     obtain ⟨m, hm, hem⟩ := Option.bind_eq_some_iff.mp opened
@@ -447,16 +441,14 @@ theorem pkcs1Decrypt_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp 
 /-! ## Whether a ciphertext is one that some random value gives -/
 
 /-- What `isOaepCiphertext` answers is whether some seed gives the ciphertext (spec 063 FR14). -/
-theorem isOaepCiphertext_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (hash : Hash) (mgf : Mgf) (message label ciphertext : ByteArray) :
+theorem isOaepCiphertext_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message label ciphertext : ByteArray) :
     isOaepCiphertext key hash mgf message label ciphertext = true ↔
       ∃ seed, oaepEncrypt k hash mgf message label seed = some ciphertext := by
-  rw [← oaepDecrypt_iff hp hq h, isOaepCiphertext, beq_iff_eq]
+  rw [← oaepDecrypt_iff h, isOaepCiphertext, beq_iff_eq]
 
 /-- What `isPkcs1Ciphertext` answers is whether some padding gives the ciphertext (spec 063 FR14). -/
-theorem isPkcs1Ciphertext_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (message ciphertext : ByteArray) :
+theorem isPkcs1Ciphertext_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (message ciphertext : ByteArray) :
     isPkcs1Ciphertext key message ciphertext = true ↔ ∃ ps, pkcs1Encrypt k message ps = some ciphertext := by
-  rw [← pkcs1Decrypt_iff hp hq h, isPkcs1Ciphertext, beq_iff_eq]
+  rw [← pkcs1Decrypt_iff h, isPkcs1Ciphertext, beq_iff_eq]
 
 end Crypto.Rsa

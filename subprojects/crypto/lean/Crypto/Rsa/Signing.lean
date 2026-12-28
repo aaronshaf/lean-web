@@ -4,18 +4,16 @@ import Crypto.Rsa.Schemes
 /-!
 # What RSA's signatures are
 
-For the keys that `ofPrimes` makes of two primes, every hash function and every message (RFC 8017, 8): signing gives a signature
+For every private key that belongs to a public key, every hash function and every message (RFC 8017, 8): signing gives a signature
 exactly when the modulus has room for it (`pkcs1Sign_isSome`, `pssSign_isSome`), and verification accepts exactly the signatures
 that signing gives, for PSS with some salt of the length that it is told (`pkcs1Verify_iff`, `pssVerify_iff`).
 -/
 
 namespace Crypto.Rsa
 
-/-- The key that `ofPrimes` makes has the modulus of the public key. -/
-theorem modulus_ofPrimes {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (h : ofPrimes p q e = some (k, d, key)) :
-    key.modulus = k.n := by
-  obtain ⟨_, _, _, rfl, _, _, _, _, _, rfl⟩ := ofPrimes_spec h
-  rfl
+theorem Belongs.modulus {k : PublicKey} {key : PrivateKey} (h : Belongs k key) : key.modulus = k.n := (belongs_spec h).1
+
+theorem Belongs.pos {k : PublicKey} {key : PrivateKey} (h : Belongs k key) : 0 < k.n := (belongs_spec h).2.choose_spec.1.2.1
 
 theorem lt_of_dp {key : PrivateKey} {c m : Nat} (h : dp key c = some m) : c < key.modulus := by
   unfold dp at h
@@ -38,12 +36,12 @@ theorem i2osp_os2ip (bytes : ByteArray) : i2osp (os2ip bytes) bytes.size = some 
 
 /-- What is signed is what the signature opens to: for an encoded message `em` below n, the signature of k bytes that the private
 key gives, opened with the public key and written with as many bytes as `em` has, is `em`. -/
-theorem opens {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q) (h : ofPrimes p q e = some (k, d, key))
+theorem opens {k : PublicKey} {key : PrivateKey} (h : Belongs k key)
     {em signature : ByteArray} {length : Nat} (signed : (dp key (os2ip em)).bind (fun s => i2osp s length) = some signature) :
     signature.size = length ∧ (ep k (os2ip signature)).bind (fun m => i2osp m em.size) = some em := by
   obtain ⟨s, hs, hi⟩ := Option.bind_eq_some_iff.mp signed
   obtain ⟨size, number⟩ := i2osp_spec hi
-  have back := ep_dp hp hq h (modulus_ofPrimes h ▸ lt_of_dp hs)
+  have back := ep_dp h (h.modulus ▸ lt_of_dp hs)
   rw [hs, Option.bind_some] at back
   rw [number, back, Option.bind_some, i2osp_os2ip]
   exact ⟨size, rfl⟩
@@ -59,15 +57,13 @@ theorem size_pkcs1Encode {algorithm : DigestAlgorithm} {message em : ByteArray} 
     omega
   · simp at h
 
-/-- **A signature of RSASSA-PKCS1-v1_5 that signing gives is one that verification accepts**, for the keys that `ofPrimes` makes
-of two primes, every hash function and every message (8.2). -/
-theorem pkcs1Verify_sign {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) {algorithm : DigestAlgorithm} {message signature : ByteArray}
+/-- **A signature of RSASSA-PKCS1-v1_5 that signing gives is one that verification accepts**, for every private key that belongs to the public key, every hash function and every message (8.2). -/
+theorem pkcs1Verify_sign {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {algorithm : DigestAlgorithm} {message signature : ByteArray}
     (signed : pkcs1Sign key algorithm message = some signature) : pkcs1Verify k algorithm message signature = true := by
   unfold pkcs1Sign at signed
-  rw [modulus_ofPrimes h] at signed
+  rw [h.modulus] at signed
   obtain ⟨em, encoded, signed⟩ := Option.bind_eq_some_iff.mp signed
-  obtain ⟨size, opened⟩ := opens hp hq h signed
+  obtain ⟨size, opened⟩ := opens h signed
   rw [size_pkcs1Encode encoded] at opened
   obtain ⟨m, hm, hem⟩ := Option.bind_eq_some_iff.mp opened
   unfold pkcs1Verify
@@ -225,16 +221,14 @@ theorem pssOpen_encode {hash : Hash} {mgf : Mgf} {message salt em : ByteArray} {
       show emLen - hash.outputSize - 1 - salt.size = z + 1 by omega, show emLen - hash.outputSize - 1 = z + 1 + salt.size by omega, dbSalt]
   · simp at h
 
-/-- **A signature of RSASSA-PSS that signing gives is one that verification accepts**, for the keys that `ofPrimes` makes of two
-primes, every hash function, mask generation function, message and salt (8.1). -/
-theorem pssVerify_sign {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) {hash : Hash} {mgf : Mgf} {message salt signature : ByteArray}
+/-- **A signature of RSASSA-PSS that signing gives is one that verification accepts**, for every private key that belongs to the public key, every hash function, mask generation function, message and salt (8.1). -/
+theorem pssVerify_sign {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {hash : Hash} {mgf : Mgf} {message salt signature : ByteArray}
     (signed : pssSign key hash mgf message salt = some signature) :
     pssVerify k hash mgf message signature salt.size = true := by
   unfold pssSign at signed
-  rw [modulus_ofPrimes h] at signed
+  rw [h.modulus] at signed
   obtain ⟨em, encoded, signed⟩ := Option.bind_eq_some_iff.mp signed
-  obtain ⟨size, opened⟩ := opens hp hq h signed
+  obtain ⟨size, opened⟩ := opens h signed
   obtain ⟨emSize, found⟩ := pssOpen_encode encoded
   rw [emSize] at opened
   obtain ⟨m, hm, hem⟩ := Option.bind_eq_some_iff.mp opened
@@ -257,36 +251,26 @@ theorem os2ip_lt {bytes : ByteArray} {m : Nat} (h : bytes.size = m + 1) : os2ip 
   rw [e, Nat.zero_mul, Nat.zero_add, Nat.add_mul, Nat.one_mul]
   omega
 
-/-- The private key of two primes gives a number below n for every number below n, and nothing else. -/
-theorem dp_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q) (h : ofPrimes p q e = some (k, d, key))
-    (c : Nat) : c < k.n ↔ ∃ s, s < k.n ∧ dp key c = some s := by
-  rw [dp_ofPrimes hp hq h]
-  obtain ⟨_, _, _, rfl, _⟩ := ofPrimes_spec h
+/-- A private key gives a number below n for every number below n, and nothing else. -/
+theorem dp_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (c : Nat) : c < k.n ↔ ∃ s, s < k.n ∧ dp key c = some s := by
   constructor
   · intro lt
-    refine ⟨Nat.powMod c d (p * q), ?_, ?_⟩
-    · rw [Nat.powMod_def]; exact Nat.mod_lt _ (Nat.mul_pos hp.pos hq.pos)
-    · simp only [dp, PrivateKey.modulus]; exact ite_eq_left lt
+    obtain ⟨_, _, _, gives⟩ := belongs_spec h
+    obtain ⟨s, hs, small, _⟩ := gives c lt
+    exact ⟨s, small, hs⟩
   · intro ⟨s, _, hs⟩
-    exact lt_of_dp hs
-
-theorem pos_of_ofPrimes {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) : 0 < k.n := by
-  obtain ⟨_, _, _, rfl, _⟩ := ofPrimes_spec h
-  exact Nat.mul_pos hp.pos hq.pos
+    exact h.modulus ▸ lt_of_dp hs
 
 /-- An encoded message that stands for a number below n is signed, and the signature has the length of the modulus. -/
-theorem signs {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q) (h : ofPrimes p q e = some (k, d, key))
+theorem signs {k : PublicKey} {key : PrivateKey} (h : Belongs k key)
     {em : ByteArray} (lt : os2ip em < k.n) : ((dp key (os2ip em)).bind fun s => i2osp s (byteLength k.n)).isSome := by
-  obtain ⟨s, small, hs⟩ := (dp_isSome hp hq h _).mp lt
-  rw [hs, Option.bind_some, i2osp, ite_eq_left (Nat.lt_trans small (byteLength_spec (pos_of_ofPrimes hp hq h)).2)]
+  obtain ⟨s, small, hs⟩ := (dp_isSome h _).mp lt
+  rw [hs, Option.bind_some, i2osp, ite_eq_left (Nat.lt_trans small (byteLength_spec (h.pos)).2)]
   rfl
 
 /-- What a signature opens to is the bytes of its power e modulo n (5.2.2, 4.1). -/
-theorem opened_eq {p q e d length : Nat} {k : PublicKey} {key : PrivateKey} (h : ofPrimes p q e = some (k, d, key))
-    {em signature : ByteArray} (opened : (ep k (os2ip signature)).bind (fun m => i2osp m length) = some em) :
-    em = ofNatBE length (os2ip signature ^ e % k.n) := by
-  obtain ⟨_, _, _, rfl, _⟩ := ofPrimes_spec h
+theorem opened_eq {k : PublicKey} {length : Nat} {em signature : ByteArray}
+    (opened : (ep k (os2ip signature)).bind (fun m => i2osp m length) = some em) : em = ofNatBE length (os2ip signature ^ k.e % k.n) := by
   obtain ⟨m, hm, hi⟩ := Option.bind_eq_some_iff.mp opened
   unfold ep at hm
   split at hm
@@ -298,8 +282,7 @@ theorem opened_eq {p q e d length : Nat} {k : PublicKey} {key : PrivateKey} (h :
   · simp at hm
 
 /-- What opens to an encoded message is its signature: there is no other. -/
-theorem opens_unique {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) {em signature : ByteArray} {length : Nat} (size : signature.size = byteLength k.n)
+theorem opens_unique {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {em signature : ByteArray} {length : Nat} (size : signature.size = byteLength k.n)
     (opened : (ep k (os2ip signature)).bind (fun m => i2osp m length) = some em) :
     (dp key (os2ip em)).bind (fun s => i2osp s (byteLength k.n)) = some signature := by
   obtain ⟨m, hm, hi⟩ := Option.bind_eq_some_iff.mp opened
@@ -308,7 +291,7 @@ theorem opens_unique {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Pr
     unfold ep at hm; split at hm
     · assumption
     · simp at hm
-  have back := dp_ep hp hq h lt
+  have back := dp_ep h lt
   rw [hm, Option.bind_some] at back
   rw [number, back, Option.bind_some, ← size, i2osp_os2ip]
 
@@ -319,13 +302,11 @@ theorem eq_some_of_getD {x : Option Bool} (h : x.getD false = true) : x = some t
 
 /-! ## RSASSA-PKCS1-v1_5, exactly -/
 
-/-- **RSASSA-PKCS1-v1_5 signs every message for which the modulus has room**, 11 bytes more than DigestInfo has (9.2, step 3),
-with the keys that `ofPrimes` makes of two primes (spec 063 FR5). -/
-theorem pkcs1Sign_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (algorithm : DigestAlgorithm) (message : ByteArray) :
+/-- **RSASSA-PKCS1-v1_5 signs every message for which the modulus has room**, 11 bytes more than DigestInfo has (9.2, step 3), with every private key that belongs to the public key (spec 063 FR5). -/
+theorem pkcs1Sign_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (algorithm : DigestAlgorithm) (message : ByteArray) :
     (pkcs1Sign key algorithm message).isSome ↔ (digestInfo algorithm message).size + 11 ≤ byteLength k.n := by
   unfold pkcs1Sign
-  rw [modulus_ofPrimes h]
+  rw [h.modulus]
   constructor
   · intro signed
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp signed
@@ -349,19 +330,18 @@ theorem pkcs1Sign_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp 
     have lt : os2ip em < k.n := by
       have := os2ip_lt (bytes := em) (m := byteLength k.n - 1) (by omega)
       rw [first] at this
-      have low := (byteLength_spec (pos_of_ofPrimes hp hq h)).1
+      have low := (byteLength_spec (h.pos)).1
       simp at this
       omega
     show ((pkcs1Encode algorithm message (byteLength k.n)).bind _).isSome
     rw [encoded, Option.bind_some]
-    exact signs hp hq h lt
+    exact signs h lt
 
 /-- **Verification of RSASSA-PKCS1-v1_5 accepts exactly the signature that signing gives**, for the same keys: none other, and
 none where signing gives none (8.2; spec 063 FR5). -/
-theorem pkcs1Verify_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (algorithm : DigestAlgorithm) (message signature : ByteArray) :
+theorem pkcs1Verify_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (algorithm : DigestAlgorithm) (message signature : ByteArray) :
     pkcs1Verify k algorithm message signature = true ↔ pkcs1Sign key algorithm message = some signature := by
-  refine ⟨fun accepted => ?_, pkcs1Verify_sign hp hq h⟩
+  refine ⟨fun accepted => ?_, pkcs1Verify_sign h⟩
   unfold pkcs1Verify at accepted
   simp only [Bool.and_eq_true, decide_eq_true_eq] at accepted
   obtain ⟨size, accepted⟩ := accepted
@@ -371,10 +351,10 @@ theorem pkcs1Verify_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp :
   have same : em = expected := by simpa using same
   subst same
   unfold pkcs1Sign
-  rw [modulus_ofPrimes h]
+  rw [h.modulus]
   show (pkcs1Encode algorithm message (byteLength k.n)).bind _ = _
   rw [encoded, Option.bind_some]
-  exact opens_unique hp hq h size (by rw [hm, Option.bind_some]; exact hem)
+  exact opens_unique h size (by rw [hm, Option.bind_some]; exact hem)
 
 /-! ## RSASSA-PSS, exactly -/
 
@@ -420,13 +400,12 @@ theorem os2ip_pssEncode_lt {hash : Hash} {mgf : Mgf} {message salt em : ByteArra
   · simp at h
 
 /-- **RSASSA-PSS signs every message for which the modulus has room** for the digest, the salt and two bytes (9.1.1, step 3), and
-for which the mask generation function reaches, with the keys that `ofPrimes` makes of two primes (spec 063 FR5). -/
-theorem pssSign_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (hash : Hash) (mgf : Mgf) (message salt : ByteArray) :
+for which the mask generation function reaches, with every private key that belongs to the public key (spec 063 FR5). -/
+theorem pssSign_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message salt : ByteArray) :
     (pssSign key hash mgf message salt).isSome ↔ hash.outputSize + salt.size + 2 ≤ (modBits k.n - 1 + 7) / 8 ∧
       mgf.Reaches ((modBits k.n - 1 + 7) / 8 - hash.outputSize - 1) := by
   unfold pssSign
-  rw [modulus_ofPrimes h]
+  rw [h.modulus]
   constructor
   · intro signed
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp signed
@@ -447,12 +426,12 @@ theorem pssSign_isSome {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : 
         ((Mgf.mask_isSome (seed := hash.digest (zeros 8 ++ hash.digest message ++ salt))).mpr reaches)
       exact ⟨_, by show (mgf.mask _ _).bind _ = _; rw [hmask, Option.bind_some]⟩
     obtain ⟨em, encoded⟩ := some'
-    have pos := pos_of_ofPrimes hp hq h
+    have pos := h.pos
     have lt : os2ip em < k.n := Nat.lt_of_lt_of_le (os2ip_pssEncode_lt encoded)
       (by rw [modBits, Nat.add_sub_cancel]; exact Nat.log2_self_le (Nat.pos_iff_ne_zero.mp pos))
     show ((pssEncode hash mgf message (modBits k.n - 1) salt).bind _).isSome
     rw [encoded, Option.bind_some]
-    exact signs hp hq h lt
+    exact signs h lt
 
 /-- DB, whose first bytes are 0 and then 1, is zeros, the byte 1 and what comes after it. -/
 theorem db_eq {db : ByteArray} {z : Nat} (room : z < db.size) (zero : ∀ i < z, db.get! i = 0) (one : db.get! z = 1) :
@@ -533,9 +512,8 @@ theorem pssEncode_open {hash : Hash} {mgf : Mgf} {message salt digest em : ByteA
   · simp at h
 
 /-- **Verification of RSASSA-PSS accepts exactly the signatures that signing gives with some salt** of the length that it is
-given, for the keys that `ofPrimes` makes of two primes (8.1; spec 063 FR5, FR14). -/
-theorem pssVerify_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : Prime p) (hq : Prime q)
-    (h : ofPrimes p q e = some (k, d, key)) (hash : Hash) (mgf : Mgf) (message signature : ByteArray) (sLen : Nat) :
+given, for every private key that belongs to the public key (8.1; spec 063 FR5, FR14). -/
+theorem pssVerify_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (hash : Hash) (mgf : Mgf) (message signature : ByteArray) (sLen : Nat) :
     pssVerify k hash mgf message signature sLen = true ↔
       ∃ salt : ByteArray, salt.size = sLen ∧ pssSign key hash mgf message salt = some signature := by
   constructor
@@ -553,12 +531,12 @@ theorem pssVerify_iff {p q e d : Nat} {k : PublicKey} {key : PrivateKey} (hp : P
       obtain ⟨saltSize, encoded⟩ := pssEncode_open found same
       refine ⟨salt, saltSize, ?_⟩
       unfold pssSign
-      rw [modulus_ofPrimes h]
+      rw [h.modulus]
       show (pssEncode hash mgf message (modBits k.n - 1) salt).bind _ = _
       rw [encoded, Option.bind_some]
-      exact opens_unique hp hq h size (by rw [hm, Option.bind_some]; exact hem)
+      exact opens_unique h size (by rw [hm, Option.bind_some]; exact hem)
     · simp at consistent
   · intro ⟨salt, size, signed⟩
     rw [← size]
-    exact pssVerify_sign hp hq h signed
+    exact pssVerify_sign h signed
 end Crypto.Rsa
