@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, ensure};
 use sha2::{Digest as _, Sha256};
-use versions::{Latest, Version, Versions};
+use versions::{Latest, Version, VersionSet, Versions};
 
 use crate::cli::{self, Args, Verdict};
 use crate::repo::{self, Repo};
@@ -20,19 +20,31 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("latest") {
         return latest(repo, &versions);
     }
+    bring_set(repo, &versions, set, &args.positional, args.flag("verify"))
+}
+
+/// Bring the inputs of a set, or with `verify` check the ones that are there: the named ones, or those
+/// that some command reads.
+pub fn bring_set(
+    repo: &Repo,
+    versions: &Versions,
+    set: VersionSet<'_>,
+    names: &[String],
+    only_verify: bool,
+) -> Result<Verdict> {
     let mut chosen = Vec::new();
     let mut unused = Vec::new();
     for (name, version, pin) in set.picks() {
-        if args.positional.is_empty() && !is_used(&versions, name) {
+        if names.is_empty() && !is_used(versions, name) {
             unused.push(name);
-        } else if args.positional.is_empty() || args.positional.iter().any(|n| n == name) {
+        } else if names.is_empty() || names.iter().any(|n| n == name) {
             chosen.push((name, version, pin));
         }
     }
     let mut good = true;
     for (name, version, pin) in chosen {
         let directory = versions.directory(name, version);
-        let state = if args.flag("verify") {
+        let state = if only_verify {
             verify(&directory, pin)?
         } else if stamp(&directory).is_some_and(|hash| hash == pin.hash) {
             Ok("already here".to_string())

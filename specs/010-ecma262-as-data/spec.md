@@ -45,7 +45,7 @@ The JavaScript semantics is the text of ECMA-262, transcribed into a formal nota
 | FR6 | `TODO machine_stops_on_failed_assert`; `suite test262` | unit, conformance |
 | FR7 | `review: docs/spec-issues/ entries have a minimal program that runs` ; `TODO xtask spec-issues --run` | review, integration |
 | FR8 | `TODO xtask conformance test262 --step-coverage` | integration |
-| FR9 | `TODO xtask gen --check` for every edition in `external.toml`; `TODO xtask versions --check` | integration |
+| FR9 | `TODO xtask gen --check` for every edition in `external.toml`; `xtask versions --check` | integration |
 | FR10 | `review` | review |
 | FR11 | `theorem Ecma.Notation.Test.link_fills`, `theorem Ecma.Notation.Test.link_alone`, `theorem Ecma.Notation.Test.link_refuses_double_definition`, `theorem Ecma.Notation.Test.link_refuses_undeclared` | proof |
 

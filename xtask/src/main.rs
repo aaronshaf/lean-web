@@ -217,6 +217,13 @@ pub const COMMANDS: &[Command] = &[
         ],
         run: gates::full_check,
     },
+    Command {
+        name: "versions",
+        summary: "Build and test every version set of versions.toml.",
+        serves: &[Req(3, 13), Req(1, 12), Req(4, 15)],
+        args: &[Arg::Flag { name: "check", help: "do it; there is nothing else to do" }],
+        run: gates::versions_check,
+    },
 ];
 
 fn main() -> ExitCode {

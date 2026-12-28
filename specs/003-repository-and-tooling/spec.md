@@ -112,7 +112,7 @@ slean-typescript/
 | FR10 | `review: .github/ holds release workflows only` | review |
 | FR11 | `xtask full-check --landing` on a fresh machine, monthly | integration |
 | FR12 | `versions_toml_has_latest`, `sets_pick_every_input`, `cli_takes_versions_flag` | unit |
-| FR13 | `TODO xtask versions --check`; `no_version_checks_outside_records` | integration, unit |
+| FR13 | `xtask versions --check`; `no_version_checks_outside_records` | integration, unit |
 | FR14 | `xtask spec-data --check` (every version directory has its LICENSE.md); `spec_data_has_licenses`; `review: README license line` | integration, review |
 
 ## Decision log

@@ -6,13 +6,14 @@ use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use serde::Deserialize;
+use versions::Versions;
 
 use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
 use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
-use crate::{axioms, commits, deps, files, generate, lake, public_check, spec_check, specs};
+use crate::{axioms, commits, deps, fetch, files, generate, lake, public_check, spec_check, specs};
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
 pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -115,8 +116,23 @@ pub fn full_check(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)))
 }
 
-/// The slices of a landing: nothing unexpected, and no line left in the expectations that is not
-/// true any more (spec 004 FR5).
+/// `cargo xtask versions --check`: every version set there is, built and tested (spec 003 FR13). The
+/// generated Lean and the libraries hold every edition, so they are built once.
+pub fn versions_check(repo: &Repo, args: &Args) -> Result<Verdict> {
+    ensure!(args.flag("check"), "what to do: `versions --check`");
+    let versions = Versions::load(&repo.root)?;
+    let mut steps = Steps::start();
+    steps.step("gen --check", || generate::check(repo));
+    steps.step("lean: every library builds", || lake::build_all(repo));
+    for set in versions.sets() {
+        steps.step(&format!("{}: inputs", set.name), || fetch::bring_set(repo, &versions, set, &[], true));
+        steps.step(&format!("{}: test262", set.name), || test262(repo, set.name, &BTreeSet::new()));
+    }
+    Ok(steps.finish("versions --check", None))
+}
+
+/// Slices of test262, or without any all that the expectations name: nothing unexpected, and no line left
+/// in the expectations that is not true any more (spec 004 FR5).
 fn test262(repo: &Repo, set: &str, slices: &BTreeSet<String>) -> Result<Verdict> {
     let settings = Settings {
         program: suites::lean_runner(repo)?,
