@@ -112,14 +112,6 @@ fail (docs/open-points.md): TypeError (runtime)
 fail (docs/spec-issues/await-in-field-initializers.md): expected SyntaxError (parse), got Test262: This statement should not be evaluated. (runtime)
   staging/sm/fields/await-identifier-module-3.js [module]
 
-timeout (spec 011 FR8): limit: BigInt size
-  staging/sm/BigInt/large-bit-length.js [non-strict, strict]
-
-timeout (spec 011 FR8): limit: List length
-  built-ins/Array/prototype/findLast/maximum-index.js [non-strict, strict]
-  built-ins/Array/prototype/findLastIndex/maximum-index.js [non-strict, strict]
-  staging/sm/Array/to-length.js [non-strict, strict]
-
 crash: out of memory
   built-ins/String/prototype/repeat/empty-string-returns-empty.js [non-strict, strict]
 
@@ -255,14 +247,6 @@ skip: unsupported: Data Block
   built-ins/Array/prototype/findIndex/resizable-buffer-grow-mid-iteration.js [non-strict, strict]
   built-ins/Array/prototype/findIndex/resizable-buffer-shrink-mid-iteration.js [non-strict, strict]
   built-ins/Array/prototype/findIndex/resizable-buffer.js [non-strict, strict]
-  built-ins/Array/prototype/findLast/callbackfn-resize-arraybuffer.js [non-strict, strict]
-  built-ins/Array/prototype/findLast/resizable-buffer-grow-mid-iteration.js [non-strict, strict]
-  built-ins/Array/prototype/findLast/resizable-buffer-shrink-mid-iteration.js [non-strict, strict]
-  built-ins/Array/prototype/findLast/resizable-buffer.js [non-strict, strict]
-  built-ins/Array/prototype/findLastIndex/callbackfn-resize-arraybuffer.js [non-strict, strict]
-  built-ins/Array/prototype/findLastIndex/resizable-buffer-grow-mid-iteration.js [non-strict, strict]
-  built-ins/Array/prototype/findLastIndex/resizable-buffer-shrink-mid-iteration.js [non-strict, strict]
-  built-ins/Array/prototype/findLastIndex/resizable-buffer.js [non-strict, strict]
   built-ins/Array/prototype/flatMap/array-like-objects-nested.js [non-strict, strict]
   built-ins/Array/prototype/flatMap/array-like-objects-typedarrays.js [non-strict, strict]
   built-ins/Array/prototype/forEach/callbackfn-resize-arraybuffer.js [non-strict, strict]
@@ -3132,8 +3116,6 @@ skip: unsupported: nodesIn
   built-ins/Array/prototype/filter/15.4.4.20-9-c-iii-23.js [non-strict, strict]
   built-ins/Array/prototype/find/predicate-is-not-callable-throws.js [non-strict, strict]
   built-ins/Array/prototype/findIndex/predicate-is-not-callable-throws.js [non-strict, strict]
-  built-ins/Array/prototype/findLast/predicate-is-not-callable-throws.js [non-strict, strict]
-  built-ins/Array/prototype/findLastIndex/predicate-is-not-callable-throws.js [non-strict, strict]
   built-ins/Array/prototype/forEach/15.4.4.18-1-12.js [non-strict, strict]
   built-ins/Array/prototype/forEach/15.4.4.18-5-16.js [non-strict, strict]
   built-ins/Array/prototype/indexOf/15.4.4.14-1-12.js [non-strict, strict]
