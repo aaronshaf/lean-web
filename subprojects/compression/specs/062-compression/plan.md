@@ -6,7 +6,7 @@ Lane: compression. Order of work; each task names the requirements it serves and
 2. **DEFLATE, zlib and gzip** (FR1, FR4). Shown by `theorem Compression.Deflate.inflate_consumes_its_stream` and its siblings for zlib and gzip, the examples of RFC 7692 §7.2.3 run by the kernel, and task 3.
 3. **Suites and the comparison** (FR5). `lean-web-compression`, a program that decodes what it is asked to; a crate that runs the published vectors through it (`suite compression/vectors`) and the streams of every encoder and level of the pinned Node (`suite compression/encoders`), and one command that writes streams, damages them, and compares every result, error and used byte with Node's decoders (`xtask differential compression/node`).
 4. **LZW of GIF** (FR1, FR4). Shown by the same comparison with the browsers' decoders, through the images lane, and `theorem Compression.Lzw.lzw_consumes_its_stream`.
-5. **Brotli** (FR1, FR4, FR5). The dictionary and the list of word transformations are generated from the pinned text of RFC 7932 (`xtask gen --check`), whose check values the generator compares. Shown by Brotli's own test data and the comparison, and `theorem Compression.Brotli.brotli_consumes_its_stream`.
+5. **Brotli** (FR1, FR4, FR5, FR9, FR10), with the LZ77 dictionary and the large windows of RFC 9841, which the reference decoder has too. The dictionary and the list of word transformations are generated from the pinned text of RFC 7932 (`xtask gen --check`), whose check values the generator compares. Shown by Brotli's own test data, every word with every transformation, the comparison, and `theorem Compression.Brotli.brotli_consumes_its_stream`.
 6. **Zstandard** (FR1, FR4, FR5), with its dictionaries, skippable frames and XXH64. Shown by Zstandard's golden files and the comparison, the decoding tables of RFC 8878's appendix A, and `theorem Compression.Zstd.zstd_consumes_its_stream`.
 7. **What an encoder may write** (FR3, FR4). The valid streams of a format as a relation between a sequence of elements and its bits, for which decoding gives back the elements: `theorem Compression.Deflate.stored_blocks_decode_to_their_contents`, one for each format that stores, and `encoded_streams_decode_to_their_input`. An environment then takes any member of the set.
 8. **Pinned encoders** (FR3, FR4): the DEFLATE encoder of the engines' `CompressionStream`, level by level, with the theorem that decoding its output gives its input. Shown by comparing its bytes with the engines'.
@@ -28,6 +28,6 @@ Lane: compression. Order of work; each task names the requirements it serves and
 
 ## Not yet
 
-- Brotli's large windows and shared dictionaries (RFC 9841), and the content codings `dcb` and `dcz` (RFC 9842): FR1 names RFC 7932.
+- Brotli's custom static dictionaries (RFC 9841 §3.1, §5) and framing format (§8), and the content codings `dcb` and `dcz` (RFC 9842).
 - Zstandard's frames of versions before 0.8, which RFC 8878 leaves out.
 - Encoders beyond the pinned one of task 8.

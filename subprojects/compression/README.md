@@ -24,7 +24,10 @@ Compression.Zlib.decode data { output := some 1_000_000 }
 | DEFLATE (RFC 1951) | `Compression.Deflate.Inflate` | `Deflate.decode`, with a text that both sides know before it |
 | zlib (RFC 1950) | `Compression.Zlib` | `Zlib.decode`, with preset dictionaries |
 | gzip (RFC 1952) | `Compression.Gzip` | `Gzip.decode` for one member, `Gzip.decodeFile` for all of a file |
+| Brotli (RFC 7932) | `Compression.Brotli.Stream` | `Brotli.decode`, with the LZ77 dictionary and, by a rule, the large windows of RFC 9841 |
 | CRC-32, Adler-32 | `Compression.Crc32`, `Compression.Adler32` | `of`, and `update` for the next piece |
+
+`{ window := some n }` refuses a stream that asks for a window of more than `n` bytes. Brotli's static dictionary, its transformations and its context tables are written by `cargo xtask gen` from the text of RFC 7932 into `Compression/Gen/`, and checked against the check values that the text gives.
 
 A format is the reading of one element (`Format.next`), and one loop runs them all. What holds for every format is proved about that loop, in `Compression/Decode.lean`: a stream is exactly the bytes that are used, whatever follows them; fewer bytes ask for more; a decoder goes on from where it stopped (`Format.runFrom`, `Stop.goOn`); and limits only cut the output short.
 
@@ -44,6 +47,13 @@ A decoder has to do something with every input, and the standards do not always 
 | RFC 1950 §2.2, a distance beyond the window that CINFO gives | Nothing | Taken, as in all browsers. Node's own streams make it depend on where the output is cut |
 | RFC 1952 §2.3.1, CRC16, CRC32 and ISIZE | A decompressor “need not examine” them (§2.3.1.2) | Checked, as in zlib |
 | RFC 1952 §2.2, after the last member | Nothing | `Gzip.decode` leaves it to whoever asked; `Gzip.decodeFile` takes it for a member |
+| RFC 7932 §9.3, the block switch before an implicit distance | It appears when the count of the block is zero; §10 has none where the distance code is an implicit zero | §10 is followed: an implicit distance reads no block switch, and does not count as a symbol of its block. Erratum 6977, reported and not verified, corrects §9.3 to say so too; the reference decoder does it |
+| RFC 7932 §6, a block that ends in a category with one block type | “set block count, BLEN_i to 16777216”, and then a code that is not there | An error, `blockSwitch`, as in the reference decoder. Only commands that give nothing can be so many |
+| RFC 7932 §6, §7.3, block types and prefix codes that no symbol uses | NBLTYPES “must equal to the largest block type plus one”, NTREES “the number of different values in the context map” | Not checked, as in the reference decoder |
+| RFC 7932 §8, a word that its transformation leaves empty | Nothing | It adds nothing. Such words are so far away that their distances have extra bits, so there are never more of them than bits |
+| RFC 7932 §9.3, more literals than MLEN has | The stream is invalid | Found when the command is read, before its literals. The reference decoder does so when it has to give out what it has, and otherwise after the literals, or at another error in them |
+| RFC 9841 §3.2, a copy that goes over the end of the LZ77 dictionary | It “continues to copy […] from the regular LZ77 window starting at the beginning” | `Rules.standard` does so. `Rules.reference` refuses it, as the reference decoder does |
+| RFC 9841 §6, a distance symbol that stands for too much | It may not be in the alphabet | `Rules.shared` leaves it out. `Rules.referenceLarge` leaves out all that differ from it only in their postfix, as the reference decoder does: of the 64 pairs of NPOSTFIX and NDIRECT that is another alphabet for 3 and 32 |
 
 ## Checking
 
@@ -59,7 +69,9 @@ What it is checked against:
 ```
 cargo xtask conformance compression/vectors
 cargo xtask conformance compression/encoders
+cargo xtask conformance compression/corpora
+cargo xtask conformance compression/words
 cargo xtask differential compression/node
 ```
 
-`vectors` are streams that others publish with what is right: those of zlib's own tests. `encoders` are streams that the encoders of the pinned Node write, at every level and with every other setting. The comparison writes streams of its own, damages them, and asks Node's decoders and these how they end, after which byte, and with what output; it keeps what differs in `target/differential/compression/node/`, for `--case`. `crates/compression-tests/` has all three.
+`vectors` are streams that others publish with what is right: those of zlib's and Brotli's own tests. `encoders` are streams that the encoders of the pinned Node write, at every level, with every other setting at one or two levels, and with each kind of flush. `corpora` are the same for the texts of Brotli's tests; the one with more than a megabyte, `bb.binast`, only has every level and every large window. `words` is every word of Brotli's static dictionary with each of its 121 transformations. The comparison writes streams of its own, damages them, and asks Node's decoders and these how they end, after which byte, and with what output; it keeps what differs in `target/differential/compression/node/`, for `--case`. `crates/compression-tests/` has all of them, and `crates/compression-tables/` writes the generated tables.
