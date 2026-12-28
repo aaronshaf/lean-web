@@ -22,31 +22,50 @@ def merge : (fuel : Nat) → List (Name × α) → List (Name × α) → List (N
   | 0, _, _ => []
   | _ + 1, [], ys => ys
   | _ + 1, xs, [] => xs
-  | fuel + 1, (j, v) :: xs, (k, w) :: ys => match Nat.beq j k with
-    | true => merge fuel ((j, v) :: xs) ys
-    | false => match Nat.ble j k with
-      | true => (j, v) :: merge fuel xs ((k, w) :: ys)
+  | fuel + 1, (j, v) :: xs, (k, w) :: ys => match Nat.blt j k with
+    | true => (j, v) :: merge fuel xs ((k, w) :: ys)
+    | false => match Nat.beq j k with
+      | true => merge fuel ((j, v) :: xs) ys
       | false => (k, w) :: merge fuel ((j, v) :: xs) ys
 
-/-- Neighbours merged two by two. -/
-def mergePairs : List (List (Name × α)) → List (List (Name × α))
-  | xs :: ys :: rest => merge (xs.length + ys.length + 1) xs ys :: mergePairs rest
+/-- Neighbours merged two by two. `fuel` bounds the length of all lists together. -/
+def mergePairs (fuel : Nat) : List (List (Name × α)) → List (List (Name × α))
+  | xs :: ys :: rest => merge fuel xs ys :: mergePairs fuel rest
   | rest => rest
 
 /-- All the lists merged. `rounds` bounds how often their number is halved. -/
-def mergeAll : (rounds : Nat) → List (List (Name × α)) → List (Name × α)
+def mergeAll (fuel : Nat) : (rounds : Nat) → List (List (Name × α)) → List (Name × α)
   | 0, _ => []
   | _ + 1, [] => []
   | _ + 1, [xs] => xs
-  | rounds + 1, lists => mergeAll rounds (mergePairs lists)
+  | rounds + 1, lists => mergeAll fuel rounds (mergePairs fuel lists)
 
-/-- The entries in increasing order of names, each name once. -/
+/-- A list cut where it stops increasing. The first part starts with the entries of `run`, the last one first, and
+`last` is the name of its last one. -/
+def runsAfter : List (Name × α) → (last : Name) → (run : List (Name × α)) → List (List (Name × α))
+  | [], _, run => [run.reverse]
+  | (k, v) :: rest, last, run => match Nat.blt last k with
+    | true => runsAfter rest k ((k, v) :: run)
+    | false => run.reverse :: runsAfter rest k [(k, v)]
+
+/-- The entries in increasing order of names, each name once. The kernel does this for the whole of a standard (spec 011
+FR14), so entries that are in order already stay together, and the last of these runs is merged only once: that is where a
+long one belongs. -/
 def sorted (entries : List (Name × α)) : List (Name × α) :=
-  mergeAll (entries.length + 1) (entries.map fun e => [e])
+  match entries with
+  | [] => []
+  | (k, v) :: rest =>
+    let n := entries.length + 1
+    match (runsAfter rest k [(k, v)]).reverse with
+    | [] => []
+    | last :: runs => merge n (mergeAll n n runs.reverse) last
 
 /-- The balanced map with these entries. Of several with the same name, the first counts. -/
 def ofEntries (entries : List (Name × α)) : NameMap α := ofSorted (sorted entries)
 
 example : (sorted [(3, 'c'), (1, 'a'), (2, 'b'), (1, 'z')]) = [(1, 'a'), (2, 'b'), (3, 'c')] := by decide
+
+example : sorted ([5, 6, 1, 2, 3, 3, 9, 4, 0].map fun k => (k, k)) = [0, 1, 2, 3, 4, 5, 6, 9].map fun k => (k, k) := by
+  decide
 
 end Ecma.Notation.NameMap

@@ -175,13 +175,6 @@ def lowerSdo (productions : NameMap Production) (o : Sdo) : SdoTable where
   rules := o.rules.mapWith (rulesFor productions)
   otherwise := o.otherwise.map fun a => { optionals := [], proc := a.id, kids := [] }
 
-/-- The definitions of each of an operation's rules. -/
-def defineSdo (grammar : NameMap Production) (o : Sdo) : List (Name × List (Name × Def)) :=
-  (o.rules.toList.flatMap fun (_, cases) => cases.map fun c => (c.alg.id, defineRule grammar c.alg)) ++
-    match o.otherwise with
-    | some a => [(a.id, defineRule grammar a)]
-    | none => []
-
 /-! ## Early errors (§17) -/
 
 /-- An early error rule as a step: it returns *true* when there is an error. The parser finds the errors of
@@ -222,13 +215,52 @@ def defineEarly (grammar : NameMap Production) (alt : Name) : (i : Nat) → List
 
 /-! ## Programs -/
 
-/-- The definitions of each algorithm, rule and alternative with early errors, in no order. A rule for several
-productions is there several times. The names do not depend on the definitions. -/
-def definitions (p : Notation.Program) : List (Name × List (Name × Def)) :=
-  (p.algs.toList.map fun (_, a) => (a.id, defineAlg p.productions a)) ++
-    (Prose.algorithms.map fun a => (a.id, defineAlg p.productions a)) ++
-    (p.sdos.toList.flatMap fun (_, o) => defineSdo p.productions o) ++
-    p.earlyErrors.toList.map fun (alt, cs) => (earlyOwner alt, defineEarly p.productions alt 1 cs)
+/-- Where definitions of a program come from. -/
+inductive Source where
+  /-- An algorithm that is called by name. -/
+  | alg (id : Name)
+  /-- Number `i` of `Prose.algorithms`. -/
+  | prose (i : Nat)
+  /-- Definition number `i` of an operation for an alternative. -/
+  | rule (op alt : Name) (i : Nat)
+  /-- The definition of an operation for the alternatives without a rule. -/
+  | otherwise (op : Name)
+  /-- The early errors of an alternative. -/
+  | early (alt : Name)
+deriving DecidableEq, Repr, Inhabited
+
+/-- The sources of the definitions of an operation, each under the name of its algorithm. A definition for several
+productions is there several times. -/
+def sdoSources (op : Name) (o : Sdo) : List (Name × Source) :=
+  (o.rules.toList.flatMap fun (alt, cases) => cases.zipIdx.map fun (c, i) => (c.alg.id, .rule op alt i)) ++
+    match o.otherwise with
+    | some a => [(a.id, .otherwise op)]
+    | none => []
+
+/-- Every source of a program, in no order, under the name its definitions are kept by. This lowers nothing. -/
+def sources (p : Notation.Program) : List (Name × Source) :=
+  (p.sdos.toList.flatMap fun (op, o) => sdoSources op o) ++
+    (Prose.algorithms.zipIdx.map fun (a, i) => (a.id, .prose i)) ++
+    (p.earlyErrors.toList.map fun (alt, _) => (earlyOwner alt, .early alt)) ++
+    p.algs.toList.map fun (id, _) => (id, .alg id)
+
+/-- The definitions from a source. -/
+def Source.define (p : Notation.Program) : Source → List (Name × Def)
+  | .alg id => match p.algs.find? id with
+    | some a => defineAlg p.productions a
+    | none => []
+  | .prose i => match Prose.algorithms[i]? with
+    | some a => defineAlg p.productions a
+    | none => []
+  | .rule op alt i => match (p.sdos.find? op).bind fun o => (o.rules.find? alt).bind fun cases => cases[i]? with
+    | some c => defineRule p.productions c.alg
+    | none => []
+  | .otherwise op => match (p.sdos.find? op).bind (·.otherwise) with
+    | some a => defineRule p.productions a
+    | none => []
+  | .early alt => match p.earlyErrors.find? alt with
+    | some cs => defineEarly p.productions alt 1 cs
+    | none => []
 
 end Ecma.Lower
 
@@ -236,7 +268,7 @@ namespace Ecma
 
 /-- The machine's program for a standard's, with the parser its algorithms call (spec 011 FR4). -/
 def lower (p : Notation.Program) (parser : ParserOps) : Machine.Program where
-  defs := .ofEntries (Lower.definitions p)
+  defs := (Notation.NameMap.ofEntries (Lower.sources p)).mapWith fun _ s => s.define p
   sdos := p.sdos.mapWith fun _ o => Lower.lowerSdo p.productions o
   earlyErrors := p.earlyErrors.mapWith fun alt cs => Lower.earlyRules p.productions alt 1 cs
   schemas := p.schemas
