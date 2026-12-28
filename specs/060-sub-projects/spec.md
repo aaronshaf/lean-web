@@ -35,6 +35,10 @@ The whole stack a browser runs, formalized in Lean so that browsers can be check
 - **FR4 — Self-contained.** *(review)* A sub-project's folder MUST NOT depend on a file outside it other than the shared tools (`xtask`, `crates/notation`, `crates/versions`, and the notation's Lean types once they are the library `Notation`, FR2), and the main project MUST reach it only through its libraries' modules.
 - **FR5 — One cap, one queue.** *(review)* All sub-projects together MUST stay within spec 006 FR4's cap of agents and land through the coordinator (spec 006 FR10). A sub-project is not a project of its own for the cap unless vjeux says so.
 - **FR6 — One profile through every sub-project.** Where a sub-project models what a standard leaves to the implementation, it MUST take the engine or browser profile (spec 012 FR8, spec 001 FR13) as a parameter, so that an environment passes one profile through every sub-project it binds.
+- **FR7 — Comparisons by sub-project.** A sub-project's comparisons with other implementations MUST be named `cargo xtask differential <sub-project>/<engine>` (for example `raster/chromium`, `fonts/chromium`, `codecs/firefox`, `unicode/node`, `compression/node`, `wasm/node`), declared by the metadata of its crates (spec 003's `package.metadata.comparisons`), so that a sub-project adds a comparison without a change to `xtask`; only the main project's parts stay options of an engine (`--numbers`, `--parse`, `--regexp`, `--env`, `--intl`, `--layout`, `--audio`, `--media`, `--policies`).
+- **FR8 — Runners apart from libraries.** A sub-project's runner executables (the programs that its suites and comparisons drive) MUST be modules `<Lib>.Run.*` beside its library, importing `Protocol` (spec 003 FR2), which nothing else imports; its library MUST NOT import `Protocol` or any runner.
+- **FR9 — The import graph.** Which sub-projects a sub-project imports MUST be exactly spec 003 FR2's list, changed only with the spec that needs it: `Fonts` imports `Unicode`, `Compression` and `Raster` (WOFF 2's Brotli, outlines); `Images` imports `Compression`, `Raster` and `Codecs` (PNG's DEFLATE, lossy WebP's VP8, AVIF's AV1); `Codecs` imports `Raster` and `Compression` (Matroska's `ContentCompression`, spec 068 FR2); `Shaders` imports `Raster`; `Net` imports `Compression` and `Crypto`; the others import none.
+- **FR10 — A new sub-project needs vjeux's word.** *(review)* The list of FR1 MUST change only by vjeux's decision, recorded here with his words: a part of the stack that has no sub-project yet (for example a model of SQLite's SQL for Node's `node:sqlite`, spec 021 FR17) stays outside, through choices and effects, until he decides.
 
 ## Verification plan
 
@@ -46,6 +50,10 @@ The whole stack a browser runs, formalized in Lean so that browsers can be check
 | FR4 | `review: a sub-project builds and checks with only its folder and the shared tools`; `generators_exist_and_write_ignored_files` (its generators write in its folder) | review, unit |
 | FR5 | `review` | review |
 | FR6 | `TODO profile_reaches_every_binding` | unit |
+| FR7 | `TODO comparisons_are_declared_by_crates` (each `differential <sub-project>/<engine>` found from crate metadata) | unit |
+| FR8 | `xtask deps` (no library imports `Protocol` or a runner) | integration |
+| FR9 | `xtask deps` (the import graph of spec 003 FR2) | integration |
+| FR10 | `review: the list of FR1 changes only with vjeux's words in this spec` | review |
 
 ## Decision log
 
@@ -56,3 +64,7 @@ vjeux, Dec 28 2026, 11:48 Paris, on the plan for the whole stack: "You may want 
 ### DEC-2 — The main project stays at the root
 
 The JavaScript semantics, the environments and checking bind every sub-project, and five lanes work in them; moving them into a folder of their own would rename every path those lanes use and gain a reader nothing. Coordinator's decision, Dec 28 2026.
+
+### DEC-3 — Exhaustive: comparisons, runners, the graph, and new sub-projects
+
+vjeux, Dec 28 2026, 13:08 Paris: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." This spec now says how a sub-project names its comparisons (the tooling lane's proposal of Dec 28, accepted), where its runners live, which sub-projects import which (`Codecs` now imports `Compression` for Matroska's `ContentCompression`, spec 068 FR2), and that a new sub-project needs vjeux's word. Coordinator's decision, Dec 28 2026.
