@@ -143,9 +143,10 @@ theorem strict_mode_more_cases :
 unsupported and not syntax errors; what Annex B does not change is still refused. -/
 theorem annex_b_cases :
     ([u%"if (a(b)) function f() {}", u%"if (a) b; else function f() {}", u%"for (var a = 0 in b);",
-      u%"a <!-- b", u%"a\n/**/ --> b"].all fun s =>
+      u%"if (a) /**/ function f() {}", u%"a <!-- b", u%"a\n/**/ --> b"].all fun s =>
         edition.parse n%"Script" 0 false s.units matches .error (.unsupported _)) = true ∧
-    ([u%"while (a) function f() {}", u%"'use strict'; if (a) function f() {}"].all fun s =>
+    ([u%"while (a) function f() {}", u%"'use strict'; if (a) function f() {}", u%"if (a) function* f() {}",
+      u%"var in = 1"].all fun s =>
         edition.parse n%"Script" 0 false s.units matches .error (.syntaxError _)) = true ∧
     edition.parse n%"Script" 0 false u%"a --> b".units matches .ok _ := by
   decide +kernel

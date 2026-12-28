@@ -1,4 +1,5 @@
 import EcmaParse.Meta.CompileGrammar
+import EcmaParse.Syntax.AnnexB
 import EcmaParse.Syntax.Correct
 import Ecma.Utf16
 
@@ -164,6 +165,25 @@ theorem semicolon_cases :
     parse u%"a={}" = .tokens [(0, 1), (1, 2), (2, 3), (3, 4), (4, 4)] ∧
     parse u%"\n" = .tokens [] ∧
     parse u%"function f()\n" = .refused 12 := by
+  decide +kernel
+
+/-- spec 004 FR17: where Annex B.3.3 or B.3.5 could apply, by the text around a place. A comment, a string
+or a regular expression in the way leaves it open, and then the answer is that they could. -/
+theorem annex_b_places :
+    ([(u%"if (a(b)) ", u%"function f() {}"), (u%"if (a) b; else ", u%"function f() {}"),
+      (u%"if (a) /* b */ ", u%"function f() {}"), (u%"if (a) // b\n", u%"function f() {}"),
+      (u%"if (a) b; else // c\n", u%"function f() {}"), (u%"if (/[(]/.a) ", u%"function f() {}"),
+      (u%"if (')') ", u%"function f() {}"), (u%"if /**/ (a) ", u%"function f() {}"),
+      (u%"for (var a = 0 ", u%"in b);"), (u%"for (var a = 'x' ", u%"in b);"),
+      (u%"for /**/ (var a = (0) ", u%"in b);")].all fun (before, after) =>
+        AnnexB.couldAccept before.units.reverse after.units) = true ∧
+    ([(u%"if (a) ", u%"function* f() {}"), (u%"while (a) ", u%"function f() {}"),
+      (u%"(a) ", u%"function f() {}"), (u%"var ", u%"in = 1"), (u%"", u%"instanceof = 1"),
+      (u%"for (let a = 0 ", u%"in b);"), (u%"for (a = 0 ", u%"in b);"),
+      (u%"while (var a = 0 ", u%"in b);")].any fun (before, after) =>
+        AnnexB.couldAccept before.units.reverse after.units) = false ∧
+    AnnexB.beginsStrict u%"'use strict' ; a".units = true ∧
+    AnnexB.beginsStrict u%"'use strict'\n+ 1".units = false := by
   decide +kernel
 
 end EcmaParse.Syntax.Test
