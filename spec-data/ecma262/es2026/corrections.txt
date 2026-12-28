@@ -65,3 +65,22 @@ correction loosely-equal-with-a-boolean
     if y is a Boolean then return ! IsLooselyEqual(x, ! ToNumber(y))
   becomes
     if y is a Boolean then return ? IsLooselyEqual(x, ! ToNumber(y))
+
+correction split-by-nothing
+  in sec-string.prototype.split String.prototype.split
+  step 10
+    if separatorLength = 0 then
+      let strLen = #stringLength(S)
+      let outLen = #clamp(lim, 0, strLen)
+      let head = #substring(S, 0, outLen)
+      let codeUnits = #codeUnits(head)
+      return CreateArrayFromList(codeUnits)
+  becomes
+    if separatorLength = 0 then
+      let strLen = #stringLength(S)
+      let outLen = #clamp(lim, 0, strLen)
+      let head = #substring(S, 0, outLen)
+      let codeUnits = « »
+      for each i in #integersFromTo(0, outLen - 1)
+        #append(#substring(head, i, i + 1), codeUnits)
+      return CreateArrayFromList(codeUnits)

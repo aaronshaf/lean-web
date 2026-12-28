@@ -17,7 +17,7 @@ The transcription says what the standard says, word for word, and the semantics 
 | [loosely-equal-with-a-boolean](loosely-equal-with-a-boolean.md) | §7.2.13 IsLooselyEqual | `!` on a call that can throw | steps 9 and 10 corrected: `?` |
 | [module-context-private-environment](module-context-private-environment.md) | §16.2.1.7.3.2 ExecuteModule | A component of the module's execution context that no step sets | what Table 25 says the component is without a class: *null* |
 | [private-names-in-new-function](private-names-in-new-function.md) | §20.2.1.1.1 CreateDynamicFunction | No rule is against a private name that no class declares in the body of `new Function` | step 24 corrected: it is a *SyntaxError* |
-| [split-by-nothing](split-by-nothing.md) | §22.1.3.23 `String.prototype.split` | Code units where language values are needed | the text: the run stops there |
+| [split-by-nothing](split-by-nothing.md) | §22.1.3.23 `String.prototype.split` | Code units where language values are needed | step 10 corrected: Strings of one code unit |
 | [zero-times-a-negative](zero-times-a-negative.md) | §6.1.6.1.4 Number::multiply | `0 * -5` is *+0* by the steps, and *-0* by the rules that the clause names | steps 4 and 5 corrected |
 
 A public list with the same purpose is that of [ecma-formal](https://drcarney66.github.io/ecma-formal/errata.html), a transcription of ECMA-262 into another formal language; a page names its entry when it has one for the same place. The pages here are written from the standard's text and from runs of our own.

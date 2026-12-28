@@ -63,3 +63,12 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **All three engines** give the exception to the program.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.CorrectionsTest.loosely_equal_throws`, which runs the generated steps. No run of test262's `language/expressions/equals` and `does-not-equals` depends on it.
+
+### `"abc".split("")` gives Strings (ES2026 §22.1.3.23, step 10.d)
+
+- **The reference**: with the empty String as separator, the elements of the Array are “the sequence of code units that are the elements of _head_”. A code unit is a number and no ECMAScript language value, so there is no value to put in the Array.
+- **Here** ([split-by-nothing](docs/spec-issues/split-by-nothing.md)): each element is the String that holds the code unit.
+- **Why**: CreateArrayFromList takes language values only, and the standard says “the String value consisting of” a code unit everywhere else.
+- **All three engines** give `["a", "b", "c"]`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262: 12 runs, in `built-ins/String/prototype/split` and `built-ins/RegExp/escape`, that stop as unsupported at the List of code units without the correction and pass with it.
