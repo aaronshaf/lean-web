@@ -511,7 +511,7 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
     | _ => false)
   -- Lowering turns these into code.
   | .isReservedWord, _ | .hasDuplicateProto, _ | .duplicatesAreFunctions, _ | .hasPrivateNameConflict, _
-  | .isReplaceable, _ =>
+  | .areReplaceable, _ =>
     .error (.stuck n%"not a condition")
   -- Not implemented yet, each used by a transcribed clause.
   | .isSingleCodePoint, _ => .error (.unsupported n%"isSingleCodePoint")

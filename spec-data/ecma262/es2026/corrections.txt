@@ -105,3 +105,24 @@ correction function-in-a-block-value
     return ~unused~
   becomes
     return ~empty~
+
+correction functions-of-one-name-in-a-block
+  in sec-globaldeclarationinstantiation GlobalDeclarationInstantiation
+  step 12.2.2.2
+    if #isReplaceable(f, F, script) then …
+  becomes
+    if #areReplaceable(f, F, script) then …
+
+correction functions-of-one-name-in-a-block
+  in sec-evaldeclarationinstantiation EvalDeclarationInstantiation
+  step 13.2.2
+    if #isReplaceable(f, F, body) then …
+  becomes
+    if #areReplaceable(f, F, body) then …
+
+correction functions-of-one-name-in-a-block
+  in sec-functiondeclarationinstantiation FunctionDeclarationInstantiation
+  step 32.1.1.2
+    if #isReplaceable(f, F, func) and parameterNames does not contain F then …
+  becomes
+    if #areReplaceable(f, F, func) and parameterNames does not contain F then …

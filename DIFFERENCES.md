@@ -82,6 +82,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `replaced_evaluations_have_no_value`, `corrections_have_a_page_and_fit`. We found no test262 test for it.
 
+### Two functions of one name in a block also reach the code around it (ES2026 §B.3.2, in §10.2.11, §16.1.7 and §19.2.1.3)
+
+- **The reference**: outside strict mode, a function in a block is also a `var` of the code around it, if replacing its declaration by a `var` “would not produce any Early Errors”. With two of one name in the block, the other one is such an error for each of them, so `{ function f() { return 1; } function f() { return 2; } } f()` throws a *ReferenceError*.
+- **Here** ([functions-of-one-name-in-a-block](docs/spec-issues/functions-of-one-name-in-a-block.md)): the question is asked with all functions of that name in the block replaced at once, so `f` is the second one. A declaration of the name further out still stands in the way.
+- **Why**: §14.2.1 allows the two functions, and only this question forgets them.
+- **All three engines** return `2`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262's `staging/sm/lexical-environment/block-scoped-functions-deprecated-redecl.js`, which fails without the correction and passes with it.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

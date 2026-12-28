@@ -351,7 +351,7 @@ def lowerPred (c : Ctx) (p : Pred) (ps : List (Piece Exp)) : L (Piece Test) := f
   | .duplicatesAreFunctions => ask c Prose.duplicatesAreFunctions ps s
   | .hasPrivateNameConflict => ask c Prose.hasPrivateNameConflict ps s
   -- The third argument is the function, script or body that _f_ is in.
-  | .isReplaceable => ask c Prose.isReplaceable (ps.take 2) s
+  | .areReplaceable => ask c Prose.areReplaceable (ps.take 2) s
   | .isReservedWord => match ps with
     | [x, ⟨_, .list except⟩] => (⟨x.code, .isOneOf x.result (reservedWords c.grammar except)⟩, s)
     | _ => combine c (.pred .isReservedWord) ps s

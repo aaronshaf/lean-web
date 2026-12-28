@@ -685,8 +685,9 @@ inductive Pred where
   (§10.1.13) -/
   | isIntrinsicName
   /-- “replacing the |FunctionDeclaration| `a` with a |VariableStatement| that has `b` as a
-  |BindingIdentifier| would not produce any Early Errors for `c`” (§10.2.11) -/
-  | isReplaceable
+  |BindingIdentifier| would not produce any Early Errors for `c`” (§10.2.11), when the other |FunctionDeclaration|s of that
+  name in the same block are replaced too (`functions-of-one-name-in-a-block` in DIFFERENCES.md) -/
+  | areReplaceable
 
   /- ## Environments (§9.1.1) -/
   /-- “`a` has a binding for `b`” (§9.1.1.1.1) -/

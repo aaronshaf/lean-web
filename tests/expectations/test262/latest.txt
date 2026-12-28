@@ -79,7 +79,6 @@ long: passes, with more steps than a landing waits for
 
 fail (docs/open-points.md): ReferenceError (runtime)
   staging/sm/lexical-environment/block-scoped-functions-annex-b-label.js [non-strict]
-  staging/sm/lexical-environment/block-scoped-functions-deprecated-redecl.js [non-strict]
 
 fail (docs/spec-issues/await-in-field-initializers.md): SyntaxError (parse)
   staging/sm/fields/await-identifier-script.js [non-strict, strict]

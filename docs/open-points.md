@@ -50,7 +50,6 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | §18 Built-in objects | In which order a built-in object gets its properties, which `Reflect.ownKeys` shows | `length`, `name`, `prototype`, `groupBy`, `Symbol.species` for `Map` (*seen*) | Its own order | Its own order | same everywhere: the order of the standard's clauses, which is no engine's |
 | §20.2.3.5 Function.prototype.toString | Any `NativeFunction` text for built-in functions | `function map() { [native code] }`, without a name for a bound function (*seen*) | Line breaks around `[native code]` | Line breaks around `[native code]` | profile (`nativeCode`) |
 | Annex B | Normative for web browsers only | On | On | On | profile (`annexB`; off in `strictSpec`) |
-| Annex B.3.2 Functions in blocks | Two functions with one name in the same block: read literally, neither also becomes a `var` binding, because replacing one with a `var` conflicts with the other | The name becomes a `var` binding (*seen*) | ? | ? | same everywhere: as the text says. test262 has no test for it |
 | Annex B.3.6 [[IsHTMLDDA]] | Hosts may have such objects | `document.all` in Chromium, none in Node | `document.all` | `document.all` | host |
 
 ## Math

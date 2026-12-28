@@ -99,14 +99,18 @@ def hasPrivateNameConflict : Alg :=
 not produce any Early Errors" (Annex B.3.2.1 to B.3.2.3). `var F` would be an error where something around _f_, up
 to the function or script, declares _F_ lexically: a block (§14.2.1, §14.12.1), the head of a `for` statement
 (§14.7.4.1, §14.7.5.1), a pattern in `catch` (§14.15.1; Annex B.3.4 allows a single name), or the top level
-(§15.2.1, §16.1.1). _f_ itself would no longer declare it. -/
-def isReplaceable : Alg :=
+(§15.2.1, §16.1.1).
+
+The block of _f_ is not in the way: whatever declares _F_ there is _f_ itself, or more than one function (§14.2.1). As the
+text has it, two functions of one name would each stand in the way of the other (`functions-of-one-name-in-a-block` in
+DIFFERENCES.md). -/
+def areReplaceable : Alg :=
   let is (nt : Name) : Cond := .pred .isInstanceOf [var n%"n", .lit (.nonterminal nt)]
   let childIs (nt : Name) : Cond := .pred .isInstanceOf [var n%"child", .lit (.nonterminal nt)]
   let names (x : Name) : Expr := .sdo n%"BoundNames" (var x) []
   let symbols := [n%"Block", n%"CaseBlock", n%"ForStatement", n%"ForInOfStatement", n%"Catch", n%"FunctionBody",
     n%"ScriptBody"]
-  question n%"#isReplaceable" n%"sec-block-level-function-declarations-web-legacy-compatibility-semantics"
+  question n%"#areReplaceable" n%"sec-block-level-function-declarations-web-legacy-compatibility-semantics"
     [n%"f", n%"F"] [
     .let_ 1 n%"n" (var n%"f"),
     .repeat_ 2 [
@@ -121,16 +125,15 @@ def isReplaceable : Alg :=
                     (.pred .isInstanceOf [var n%"part", .lit (.nonterminal n%"BindingIdentifier")]))]],
               .contains (names n%"child") (var n%"F")])
             [.return_ 0x0202010101 no] []]]
-        [.let_ 0x020202 n%"declared" (.sdo n%"LexicallyDeclaredNames" (var n%"n") []),
-          .let_ 0x020203 n%"most" (int 0),
-          .if_ 0x020204 (.contains (.sdo n%"LexicallyScopedDeclarations" (var n%"n") []) (var n%"f"))
-            [.set 0x02020401 (.var n%"most") (int 1)] [],
-          .if_ 0x020205 (.compare .gt (.prim .occurrences [var n%"declared", var n%"F"]) (var n%"most"))
-            [.return_ 0x02020501 no] [],
-          .if_ 0x020206 (.or [is n%"FunctionBody", is n%"ScriptBody"]) [.return_ 0x02020601 yes] []]]]
+        [.if_ 0x020202
+            (.and [
+              .contains (.sdo n%"LexicallyDeclaredNames" (var n%"n") []) (var n%"F"),
+              .not (.contains (.sdo n%"LexicallyScopedDeclarations" (var n%"n") []) (var n%"f"))])
+            [.return_ 0x02020201 no] [],
+          .if_ 0x020203 (.or [is n%"FunctionBody", is n%"ScriptBody"]) [.return_ 0x02020301 yes] []]]]
 
 /-- All of them. They become part of every program. -/
 def algorithms : List Alg :=
-  [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, isReplaceable]
+  [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable]
 
 end Ecma.Lower.Prose
