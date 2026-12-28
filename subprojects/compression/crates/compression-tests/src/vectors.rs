@@ -177,6 +177,7 @@ const PUFF: [(i32, &str); 13] = [
     (-2, "error.storedLengths"),
     (-3, "error.tooManySymbols"),
     (-4, "error.codeLengthCode"),
+    // See `puff`.
     (-5, "error.lengthRepeat"),
     (-6, "error.lengthRepeat"),
     (-7, "error.literalLengths"),
@@ -198,11 +199,10 @@ fn puff(makefile: &str) -> Result<Vec<Case>> {
         let status = if status > 127 { status - 256 } else { status };
         let ended = PUFF.iter().find(|(code, _)| *code == status);
         let (_, ended) = ended.with_context(|| format!("puff has no status {status}"))?;
-        let mut data = spaced_hex(digits)?;
-        if status == -5 {
-            // It sees that there is nothing to repeat before it reads how often; zlib, and so the decoder here, after.
-            data.push(0);
-        }
+        let data = spaced_hex(digits)?;
+        // Puff sees that there is nothing to repeat before it reads how often. zlib, and so the decoder here, sees it after
+        // that, and asks for it here: infcover.c has the same stream with a byte more, and the error.
+        let ended = if status == -5 { "needsInput" } else { ended };
         let id = id("puff", cases.len() + 1, digits);
         cases.push(case(id, Format::Deflate, data, json!({ "ended": ended })));
     }
@@ -372,12 +372,26 @@ mod tests {
         );
     }
 
+    /// A line of puff's Makefile.
+    fn line(digits: &str, status: u8) -> String {
+        format!("\t@echo '{digits}' | xxd -r -p | puft 2> /dev/null || test $$? -eq {status}\n")
+    }
+
+    /// spec 062 FR15: a stream has the bytes that puff's Makefile gives it, also where puff sees what is wrong a byte before
+    /// zlib does.
+    #[test]
+    fn streams_of_puff_are_as_published() {
+        let cases = puff(&line("04 00 24 49", 251).repeat(11)).unwrap();
+        assert_eq!(
+            cases[0].request,
+            json!({ "format": "deflate", "data": "04002449", "rules": "reference" })
+        );
+        assert_eq!(cases[0].expected, json!({ "ended": "needsInput" }));
+    }
+
     /// spec 062 FR15: a status above 127 is a negative one, and names an error.
     #[test]
     fn statuses_of_puff_are_errors() {
-        let line = |digits: &str, status: u8| {
-            format!("\t@echo '{digits}' | xxd -r -p | puft 2> /dev/null || test $$? -eq {status}\n")
-        };
         let mut makefile = line("04", 2) + &line("0c c0", 245);
         makefile += &line("00", 2).repeat(9);
         let cases = puff(&makefile).unwrap();
