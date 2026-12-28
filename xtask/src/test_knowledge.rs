@@ -1,0 +1,1052 @@
+//! `cargo xtask test-knowledge`: nothing of a test suite is in the libraries (spec 002 FR17). A module that has a test's
+//! name, its input or its answer in it may have been written for the test, and not from the text that the test is about.
+//!
+//! What a module says are the strings, the numbers and the lists of numbers in its code. What a test says too, and no text
+//! that the project is written from, is refused, unless `xtask/literals.toml` says where it comes from. Both sides are read
+//! in the same way, so that it does not matter how either writes something: a number in another base, bytes as a list or as
+//! hexadecimal digits, a character as an escape. What a module calculates, no such check can see.
+//!
+//! The runners are read like the libraries, for a table of answers would do most in the program that is asked. But they speak
+//! to our own programs, and what those say as a string too is a name of what they agreed on: `x25519 public key`.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::ops::Range;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use anyhow::{Context as _, Result, ensure};
+use serde::Deserialize;
+use versions::Versions;
+
+use crate::cli::{Args, Verdict};
+use crate::layout;
+use crate::literals::{
+    Base, LEAST, LEAST_NUMBERS, Literal, decimals, decoded, hex, in_lists, is_binary64, joined, literals,
+    number, sequences, without_escapes, without_references, words,
+};
+use crate::modules::{self, Module};
+use crate::repo::Repo;
+use crate::tree::{self, Finding};
+use crate::{deps, differential, fetch, generate, processes};
+
+/// Where the exceptions are, each with its origin.
+const LIST: &str = "xtask/literals.toml";
+
+/// Something longer is looked for in parts: a table that is written as one list or as one string is in no test as a whole,
+/// and has the answers of many in it. So many bytes of a list are a part, and so many of a string, whose words a test can have
+/// by chance.
+const PART: usize = 16;
+const PART_OF_A_STRING: usize = 32;
+
+/// What the inputs have that are not all of one kind: the tests, and the texts that say what is right or what a host has to
+/// do, by the beginnings of their paths. The rest of these inputs is neither.
+const PARTS: &[(&str, &[&str], &[&str])] = &[
+    ("node", &["test/"], &["doc/", "lib/"]),
+    ("test262", &["harness/", "src/", "test/"], &["INTERPRETING.md"]),
+    ("unicode", &["NormalizationTest.txt"], &[""]),
+    ("wasm", &["test/"], &["document/", "specification/", "spectec/"]),
+];
+
+/// Our own tests, but for what is expected of a suite, which our own programs said.
+const OWN: (&str, &str) = ("tests/", "tests/expectations/");
+
+/// The exceptions: what comes from an engine, or from a text that is not fetched.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Listed {
+    /// Strings, and lists of numbers as the check shows them.
+    #[serde(default)]
+    strings: BTreeMap<String, String>,
+    /// As the module writes them, in lowercase and without separators.
+    #[serde(default)]
+    numbers: BTreeMap<String, String>,
+    /// In hexadecimal digits.
+    #[serde(default)]
+    bytes: BTreeMap<String, String>,
+}
+
+/// One line of the exceptions.
+struct Line {
+    table: &'static str,
+    key: String,
+    /// The bytes that it stands for.
+    forms: Vec<Vec<u8>>,
+}
+
+impl Line {
+    /// Whether it is about this part of a literal.
+    fn has(&self, literal: &Literal, part: &Key) -> bool {
+        match (literal, part) {
+            (Literal::Number(number) | Literal::Decimal(number), Key::Number(..) | Key::Binary64(_)) => {
+                self.table == "numbers" && self.key == *number
+            }
+            (_, Key::Bytes(part)) => {
+                self.forms.iter().any(|form| form.windows(part.len()).any(|window| window == part))
+            }
+            _ => false,
+        }
+    }
+}
+
+impl Listed {
+    fn read(text: &str) -> Result<Listed> {
+        let listed: Listed = toml::from_str(text)?;
+        for (literal, why) in listed.strings.iter().chain(&listed.numbers).chain(&listed.bytes) {
+            ensure!(!why.trim().is_empty(), "`{literal}` does not say where it comes from");
+        }
+        Ok(listed)
+    }
+
+    fn lines(&self) -> Vec<Line> {
+        let strings = self.strings.keys().map(|key| ("strings", key, Literal::Text(key.clone())));
+        let numbers = self.numbers.keys().map(|key| ("numbers", key, Literal::Number(key.clone())));
+        let bytes = self.bytes.keys().map(|key| ("bytes", key, Literal::Bytes(decoded(key.as_bytes()))));
+        let all = strings.chain(numbers).chain(bytes);
+        all.map(|(table, key, literal)| Line { table, key: key.clone(), forms: sequences(&literal) })
+            .collect()
+    }
+}
+
+/// A file of an input or of ours: what to call it, and where it is.
+type Source = (String, PathBuf);
+
+/// Everything there is to compare with.
+#[derive(Debug, Default)]
+struct Corpus {
+    tests: Vec<Source>,
+    texts: Vec<Source>,
+    /// The names of the suites.
+    suites: BTreeSet<String>,
+    /// What our own programs are written in, each by its path.
+    programs: Vec<(String, String)>,
+}
+
+pub fn test_knowledge(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let modules = modules::after(repo, generate::write)?;
+    check(repo, args.value("versions").unwrap_or(versions::DEFAULT_SET), &modules)
+}
+
+/// Check the modules there are, for a caller that has written the generated ones or changed none.
+pub fn check_present(repo: &Repo, set: &str) -> Result<Verdict> {
+    check(repo, set, &modules::load(repo)?)
+}
+
+fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
+    let text = std::fs::read_to_string(repo.path(LIST)).with_context(|| format!("reading {LIST}"))?;
+    let listed = Listed::read(&text).with_context(|| format!("reading {LIST}"))?;
+    let corpus = Corpus::load(repo, set)?;
+    let said = said(modules);
+    let mut findings = compare(&said, &corpus, &listed)?;
+    let verdict = tree::report("test-knowledge", &mut findings);
+    println!(
+        "test-knowledge: {} strings, numbers and lists of {} modules against {} files of {} suites and of our tests, and \
+         {} of the texts",
+        said.len(),
+        modules.iter().filter(|module| !deps::is_test(&module.name)).count(),
+        corpus.tests.len(),
+        corpus.suites.len(),
+        corpus.texts.len()
+    );
+    Ok(verdict)
+}
+
+/// What the modules say, and where each first says it, in a generated module only if no other says it, and in a runner only if
+/// no library does. A module of test cases has them by its nature.
+fn said(modules: &[Module]) -> BTreeMap<Literal, (String, usize)> {
+    let mut said = BTreeMap::new();
+    let mut modules: Vec<&Module> = modules.iter().filter(|module| !deps::is_test(&module.name)).collect();
+    // What a library says too is not only a runner's.
+    modules.sort_by_key(|module| (deps::is_of_a_program(&module.name), generate::is_generated(&module.path)));
+    for module in modules {
+        for (line, literal) in literals(&module.text) {
+            said.entry(literal).or_insert_with(|| (module.path.clone(), line));
+        }
+    }
+    said
+}
+
+/// What is in the tests and in no text, and is not listed; and what is listed and not needed.
+fn compare(
+    said: &BTreeMap<Literal, (String, usize)>,
+    corpus: &Corpus,
+    listed: &Listed,
+) -> Result<Vec<Finding>> {
+    let lines = listed.lines();
+    let mut needed: HashSet<usize> = HashSet::new();
+    let mut findings = Vec::new();
+    let mut refuse = |literal: &Literal, what: String| {
+        let (path, line) = &said[literal];
+        findings.push(Finding::new(path, *line, what));
+    };
+    let mut wanted = Wanted::default();
+    for literal in said.keys() {
+        let is_agreed = corpus.is_agreed(literal, &said[literal].0);
+        match literal {
+            // In a runner too: what asks a suite says its name, and what is asked has no use for it but to know it.
+            Literal::Text(text) if corpus.suites.contains(text) => {
+                match lines.iter().position(|line| line.table == "strings" && line.key == *text) {
+                    Some(line) => drop(needed.insert(line)),
+                    None => refuse(
+                        literal,
+                        format!("{literal} is the name of a suite: a library knows none (spec 002 FR17)"),
+                    ),
+                }
+            }
+            _ => wanted.add(literal, is_agreed),
+        }
+    }
+    let in_tests = look(&corpus.tests, &wanted.index())?;
+    let extensions: HashSet<&str> = corpus
+        .tests
+        .iter()
+        .filter_map(|(name, _)| name.rsplit_once('.'))
+        .map(|(_, extension)| extension)
+        .collect();
+    // The words of the names that a generator may have put together.
+    let names = |literal: &Literal| match literal {
+        Literal::Text(text) if generate::is_generated(&said[literal].0) => words_of_a_name(text, &extensions),
+        _ => None,
+    };
+    let words: Vec<Key> = said.keys().filter_map(names).flatten().collect();
+    let in_texts = look(&corpus.texts, &Index::of(in_tests.keys().chain(&words)))?;
+    let mut last = None;
+    for Sought { literal, bytes, parts, .. } in wanted.found(&in_tests) {
+        // The first of its parts that a test has, and no text and no line, and as much as follows it without a gap.
+        let mut wrong: Option<(Range<usize>, &str)> = None;
+        for (place, key) in parts {
+            let Some(test) = in_tests.get(&key).filter(|_| !in_texts.contains_key(&key)) else { continue };
+            let its: Vec<usize> = (0..lines.len()).filter(|i| lines[*i].has(literal, &key)).collect();
+            if its.is_empty() {
+                match &mut wrong {
+                    None => wrong = Some((place, test)),
+                    Some((all, _)) if place.start <= all.end => all.end = all.end.max(place.end),
+                    Some(_) => {}
+                }
+            }
+            needed.extend(its);
+        }
+        // One finding for a literal, although it can be looked for in several forms.
+        let Some((place, test)) = wrong.filter(|_| last != Some(literal)) else { continue };
+        if names(literal).is_some_and(|words| words.iter().all(|word| in_texts.contains_key(word))) {
+            continue;
+        }
+        last = Some(literal);
+        let part = &bytes[place];
+        let shown = match (literal, std::str::from_utf8(part)) {
+            _ if part == bytes => String::new(),
+            (Literal::Text(_) | Literal::Numbers(_), Ok(words)) => {
+                format!("{:?} of ", words.trim_matches(','))
+            }
+            _ => format!("the bytes {} of ", hex(part)),
+        };
+        refuse(
+            literal,
+            format!(
+                "{shown}{} is in {test} and in no text that this is written from: what a test says has no place in a \
+                 library (spec 002 FR17). If it comes from somewhere else, {LIST} says from where",
+                conformance::excerpt(&literal.to_string())
+            ),
+        );
+    }
+    for Line { table, key, .. } in (0..lines.len()).filter(|i| !needed.contains(i)).map(|i| &lines[i]) {
+        let message =
+            format!("`{key}` in [{table}] is not needed: no library says it, or no test, or a text does too");
+        findings.push(Finding::new(LIST, 0, message));
+    }
+    Ok(findings)
+}
+
+/// The words of a name that a generator puts together from a text, by the standard's own rules: `%Array.prototype.sort%`
+/// (§6.1.7.4), `get dotAll` (§18), `BoundNames@ForBinding.2`, and `Evaluation@DefaultClause.1-2` for an alternative without
+/// what is optional in it. What is called like a file of a test is no such name.
+fn words_of_a_name(text: &str, extensions: &HashSet<&str>) -> Option<Vec<Key>> {
+    let name = text.strip_prefix('%').and_then(|text| text.strip_suffix('%')).unwrap_or(text);
+    let name = ["get ", "set "].iter().find_map(|kind| name.strip_prefix(kind)).unwrap_or(name);
+    let is_alternative = |last: &str| {
+        last.starts_with(|c: char| c.is_ascii_digit())
+            && last.bytes().all(|byte| byte.is_ascii_digit() || b"+-".contains(&byte))
+    };
+    let name = name.rsplit_once('.').filter(|(_, last)| is_alternative(last)).map_or(name, |(name, _)| name);
+    let words: Vec<&str> = name.split(['.', '@']).collect();
+    let is_word = |word: &&str| {
+        !word.is_empty() && word.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_$".contains(&byte))
+    };
+    // One word is a name of the text only as it is.
+    let is_composed = name != text || words.len() > 1;
+    let is_name = is_composed && words.iter().all(is_word) && !extensions.contains(words.last()?);
+    is_name.then(|| words.into_iter().map(|word| Key::Word(word.as_bytes().to_vec())).collect())
+}
+
+impl Corpus {
+    /// What there is in a version set, of the inputs that commands read, and in our own `tests/`. `spec-data/` is neither
+    /// a test nor a text: what is generated from it is a library, and what it has from a standard is in the standard.
+    fn load(repo: &Repo, set: &str) -> Result<Corpus> {
+        let versions = Versions::load(&repo.root)?;
+        let set = versions.set(set)?;
+        let mut corpus = Corpus::default();
+        for (name, input) in versions.inputs().filter(|(name, _)| fetch::is_used(&versions, name)) {
+            let is_suite = input.used_by.iter().any(|line| line.starts_with("conformance "));
+            let is_engine = differential::ENGINES.contains(&name);
+            let is_text = input.used_by.iter().any(|line| line == "gen");
+            let part = PARTS.iter().find(|(part, ..)| *part == name);
+            let (tests, texts): (&[&str], &[&str]) = match part {
+                Some((_, tests, texts)) => (tests, texts),
+                None if is_suite => (&[""], &[]),
+                None if is_text => (&[], &[""]),
+                // An engine.
+                None => continue,
+            };
+            if is_suite && !is_engine {
+                corpus.suites.insert(name.to_string());
+            }
+            for directory in [set.directory(name)?, set.directory_of_profiles(name)?] {
+                corpus.add(name, &directory, tests, texts)?;
+            }
+        }
+        for folder in layout::folders() {
+            let crates = format!("{folder}crates/");
+            if repo.path(&crates).is_dir() {
+                for (path, place) in files(&crates, &repo.path(&crates))? {
+                    if path.ends_with(".rs") {
+                        let text =
+                            std::fs::read_to_string(&place).with_context(|| format!("reading {path}"))?;
+                        // Its own tests may have a string of a suite.
+                        let program = text.split("#[cfg(test)]").next().unwrap_or_default();
+                        corpus.programs.push((path, program.to_string()));
+                    }
+                }
+            }
+        }
+        let (tests, expected) = OWN;
+        for folder in layout::folders() {
+            let (tests, expected) = (format!("{folder}{tests}"), format!("{folder}{expected}"));
+            if repo.path(&tests).is_dir() {
+                let files = files(&tests, &repo.path(&tests))?;
+                corpus.tests.extend(files.into_iter().filter(|(name, _)| !name.starts_with(&expected)));
+            }
+        }
+        for sources in [&mut corpus.tests, &mut corpus.texts] {
+            sources.sort();
+            sources.dedup();
+        }
+        Ok(corpus)
+    }
+
+    /// Whether a module of a runner says this, and one of the programs of the same part of the project has it as a string:
+    /// then it is a name that the two agreed on.
+    fn is_agreed(&self, literal: &Literal, module: &str) -> bool {
+        let Literal::Text(text) = literal else { return false };
+        let (folder, _) = layout::part(module);
+        let name = Module::new(module, "").name;
+        let written = format!("{text:?}");
+        let has = |(path, program): &(String, String)| {
+            path.starts_with(&format!("{folder}crates/")) && program.contains(&written)
+        };
+        deps::is_of_a_program(&name) && self.programs.iter().any(has)
+    }
+
+    /// The files of an input.
+    fn add(&mut self, name: &str, directory: &Path, tests: &[&str], texts: &[&str]) -> Result<()> {
+        ensure!(directory.is_dir(), "{} is not there: `cargo xtask fetch {name}`", directory.display());
+        for (path, place) in files("", directory)? {
+            let is_in = |beginnings: &[&str]| beginnings.iter().any(|start| path.starts_with(start));
+            let source = (format!("{name}/{path}"), place);
+            if is_in(tests) {
+                self.tests.push(source);
+            } else if is_in(texts) {
+                self.texts.push(source);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The files below a directory, each called by `name` and its path from there.
+fn files(name: &str, directory: &Path) -> Result<Vec<Source>> {
+    let mut found = Vec::new();
+    let mut open = vec![(name.to_string(), directory.to_path_buf())];
+    while let Some((name, directory)) = open.pop() {
+        let entries = std::fs::read_dir(&directory);
+        for entry in entries.with_context(|| format!("reading {}", directory.display()))? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            // What a link leads to is there by itself, or is of somebody else.
+            let called = format!("{name}{}", entry.file_name().to_string_lossy());
+            if kind.is_dir() {
+                open.push((format!("{called}/"), entry.path()));
+            } else if kind.is_file() {
+                found.push((called, entry.path()));
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// How many different steps lead from one number to the next. Bytes with one or two say nothing: `0, 1, 2, 3, 0, 1, 2, 3`.
+fn steps(numbers: impl Iterator<Item = u64> + Clone) -> usize {
+    let next = numbers.clone().skip(1);
+    numbers.zip(next).map(|(one, next)| next.wrapping_sub(one)).collect::<BTreeSet<u64>>().len()
+}
+
+/// Whether bytes are more than even steps, more than half of them are not 0, and in a string they are no round number.
+fn says_something(bytes: &[u8], is_text: bool) -> bool {
+    let number = is_text.then(|| number(bytes, Base::Decimal)).flatten();
+    steps(bytes.iter().map(|byte| u64::from(*byte))) > 2
+        && 2 * bytes.iter().filter(|byte| **byte != 0).count() > bytes.len()
+        && number.is_none_or(|number| number.says_something())
+}
+
+/// A word or two in small letters, the first of which may be a capital, and no more than eleven characters.
+fn is_a_phrase(text: &[u8]) -> bool {
+    let is_word = |(i, word): (usize, &[u8])| {
+        let rest = word.strip_prefix(&word[..usize::from(i == 0).min(word.len())]).unwrap_or(word);
+        word.iter().all(u8::is_ascii_alphabetic)
+            && !word.is_empty()
+            && rest.iter().all(u8::is_ascii_lowercase)
+    };
+    let words = || text.split(|byte| *byte == b' ');
+    text.len() < 12 && words().count() <= 2 && words().enumerate().all(is_word)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum Key {
+    Bytes(Vec<u8>),
+    /// By its digits in hexadecimal and in decimal.
+    Number(Vec<u8>, Vec<u8>),
+    /// By its bits.
+    Binary64(u64),
+    /// A whole word.
+    Word(Vec<u8>),
+}
+
+/// Something that is looked for: a literal in one of its forms, by its parts.
+struct Sought<'a> {
+    literal: &'a Literal,
+    bytes: Vec<u8>,
+    /// The bytes are the characters of a string.
+    is_text: bool,
+    parts: Vec<(Range<usize>, Key)>,
+}
+
+impl Sought<'_> {
+    /// Whether something that a test has as a whole, between quotes or as a list, is at this place. In a string, it neither
+    /// begins nor ends within a word, and a word or two of English there are no test's: `no cause` in `it keeps no cause`.
+    fn has(&self, at: usize, whole: &[u8]) -> bool {
+        let is_word =
+            |at: usize| self.bytes.get(at).is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte >= 0x80);
+        let is_within = |at: usize| self.is_text && at > 0 && is_word(at - 1) && is_word(at);
+        let is_english = || self.is_text && self.bytes.trim_ascii() != whole && is_a_phrase(whole);
+        self.bytes[at..].starts_with(whole) && !is_within(at) && !is_within(at + whole.len()) && !is_english()
+    }
+}
+
+/// Everything that is looked for.
+#[derive(Default)]
+struct Wanted<'a> {
+    all: Vec<Sought<'a>>,
+}
+
+impl<'a> Wanted<'a> {
+    /// Look for a literal in all its forms, but as a string only if it is no name that is agreed on. Digits stay digits.
+    fn add(&mut self, literal: &'a Literal, is_agreed: bool) {
+        for (i, bytes) in sequences(literal).into_iter().enumerate().skip(usize::from(is_agreed)) {
+            let is_text = i == 0 && matches!(literal, Literal::Text(_));
+            let windows = |length: usize| {
+                let starts = 0..bytes.len().saturating_sub(length) + 1;
+                let places = starts.map(|start| start..bytes.len().min(start + length));
+                let says = |place: &Range<usize>| {
+                    place.len() >= LEAST && says_something(&bytes[place.clone()], is_text)
+                };
+                places.filter(says).map(|place| (place.clone(), Key::Bytes(bytes[place].to_vec()))).collect()
+            };
+            let parts: Vec<(Range<usize>, Key)> = match (literal, i) {
+                (Literal::Number(_) | Literal::Decimal(_), 0) => {
+                    of_a_number(&bytes).into_iter().map(|key| (0..bytes.len(), key)).collect()
+                }
+                (Literal::Text(_), 0) => windows(PART_OF_A_STRING),
+                (Literal::Numbers(numbers), 0) => of_numbers(numbers),
+                _ => windows(PART),
+            };
+            self.all.push(Sought { literal, bytes, is_text, parts });
+        }
+    }
+
+    fn index(&self) -> Index<'_> {
+        let mut index = Index::of(self.all.iter().flat_map(|sought| &sought.parts).map(|(_, key)| key));
+        for sought in &self.all {
+            index.look_inside(sought);
+        }
+        index
+    }
+
+    /// What was found of each, with what a test has as a whole and one of these has in it.
+    fn found(self, in_tests: &HashMap<Key, String>) -> impl Iterator<Item = Sought<'a>> {
+        // By their beginnings, for there can be many.
+        let mut wholes: HashMap<&[u8], Vec<&[u8]>> = HashMap::new();
+        for key in in_tests.keys() {
+            if let Key::Bytes(bytes) = key {
+                wholes.entry(&bytes[..LEAST]).or_default().push(bytes);
+            }
+        }
+        self.all.into_iter().map(move |mut sought| {
+            let mut inside = Vec::new();
+            for (at, start) in sought.bytes.windows(LEAST).enumerate() {
+                let here = wholes.get(start).into_iter().flatten().filter(|whole| sought.has(at, whole));
+                inside.extend(here.map(|whole| (at..at + whole.len(), Key::Bytes(whole.to_vec()))));
+            }
+            sought.parts.extend(inside);
+            sought.parts.sort_by_key(|(place, _)| (place.start, place.end));
+            sought
+        })
+    }
+}
+
+/// What a number is looked for as. The bits of a binary64 and its decimal digits are the same number.
+fn of_a_number(written: &[u8]) -> Vec<Key> {
+    let whole = |written: &[u8]| {
+        let number = number(written, Base::Decimal)?;
+        let (hexadecimal, decimal) = number.both();
+        Some((Key::Number(hexadecimal, decimal), number.value()))
+    };
+    let mut keys = Vec::new();
+    decimals(written, |_, bits| {
+        keys.push(Key::Binary64(bits));
+        keys.extend(whole(bits.to_string().as_bytes()).map(|(key, _)| key));
+    });
+    if let Some((key, value)) = whole(written) {
+        keys.push(key);
+        keys.extend(value.filter(|bits| is_binary64(*bits)).map(Key::Binary64));
+    }
+    keys
+}
+
+fn of_numbers(numbers: &[u64]) -> Vec<(Range<usize>, Key)> {
+    let mut parts = Vec::new();
+    let mut at = 0;
+    for four in numbers.windows(LEAST_NUMBERS) {
+        let bytes = joined(four);
+        if four.iter().any(|number| *number > 0xff) && steps(four.iter().copied()) > 1 {
+            parts.push((at..at + bytes.len(), Key::Bytes(bytes)));
+        }
+        at += four[0].to_string().len() + 1;
+    }
+    parts
+}
+
+/// What is looked for, in a form in which a gigabyte is read in seconds.
+struct Index<'a> {
+    /// By their first eight bytes.
+    sequences: HashMap<&'a [u8], Vec<&'a [u8]>>,
+    /// The places where something that a test has as a whole could begin, by the eight bytes there.
+    places: HashMap<&'a [u8], Vec<(&'a Sought<'a>, usize)>>,
+    /// A bit for each beginning of the two, by its hash: most places of a text are no beginning.
+    beginnings: Vec<u64>,
+    /// By their digits, in hexadecimal and in decimal.
+    numbers: [HashMap<&'a [u8], &'a Key>; 2],
+    binary64: HashSet<u64>,
+    words: HashMap<&'a [u8], &'a Key>,
+}
+
+const HASH_BITS: u32 = 24;
+
+fn hash(start: &[u8]) -> usize {
+    let start = start.first_chunk::<LEAST>().map_or(0, |start| u64::from_le_bytes(*start));
+    (start.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> (64 - HASH_BITS)) as usize
+}
+
+impl<'a> Index<'a> {
+    fn of(keys: impl Iterator<Item = &'a Key>) -> Index<'a> {
+        let mut index = Index {
+            sequences: HashMap::new(),
+            places: HashMap::new(),
+            beginnings: vec![0; 1 << (HASH_BITS - 6)],
+            numbers: Default::default(),
+            binary64: HashSet::new(),
+            words: HashMap::new(),
+        };
+        for key in keys.collect::<HashSet<_>>() {
+            match key {
+                Key::Bytes(bytes) => {
+                    index.mark(&bytes[..LEAST]);
+                    index.sequences.entry(&bytes[..LEAST]).or_default().push(bytes);
+                }
+                Key::Number(hexadecimal, decimal) => {
+                    index.numbers[0].insert(hexadecimal, key);
+                    index.numbers[1].insert(decimal, key);
+                }
+                Key::Binary64(bits) => drop(index.binary64.insert(*bits)),
+                Key::Word(word) => drop(index.words.insert(word, key)),
+            }
+        }
+        index
+    }
+
+    fn mark(&mut self, start: &[u8]) {
+        let hash = hash(start);
+        self.beginnings[hash / 64] |= 1 << (hash % 64);
+    }
+
+    fn is_marked(&self, start: &[u8]) -> bool {
+        let hash = hash(start);
+        self.beginnings[hash / 64] >> (hash % 64) & 1 == 1
+    }
+
+    /// What a test has as a whole is looked for in this.
+    fn look_inside(&mut self, sought: &'a Sought<'a>) {
+        for (at, start) in sought.bytes.windows(LEAST).enumerate() {
+            if sought.has(at, &sought.bytes[at..]) {
+                self.mark(start);
+                self.places.entry(start).or_default().push((sought, at));
+            }
+        }
+    }
+
+    /// Something that a file has as a whole: a string if `is_text`, otherwise a list.
+    fn as_a_whole(&self, whole: &[u8], is_text: bool, found: &mut HashSet<Key>) {
+        if whole.len() < LEAST || !self.is_marked(&whole[..LEAST]) {
+            return;
+        }
+        let mut places = self.places.get(&whole[..LEAST]).into_iter().flatten();
+        if places.any(|(sought, at)| sought.is_text == is_text && sought.has(*at, whole))
+            && says_something(whole, is_text)
+        {
+            found.insert(Key::Bytes(whole.to_vec()));
+        }
+    }
+
+    /// What is in these bytes.
+    fn in_bytes(&self, bytes: &[u8], found: &mut HashSet<Key>) {
+        for (at, start) in bytes.windows(LEAST).enumerate().filter(|(_, start)| self.is_marked(start)) {
+            for whole in self.sequences.get(start).into_iter().flatten() {
+                if bytes[at..].starts_with(whole) {
+                    found.insert(Key::Bytes(whole.to_vec()));
+                }
+            }
+        }
+    }
+
+    /// What is between quotes in a text, and each line of it.
+    fn in_quotes(&self, text: &[u8], found: &mut HashSet<Key>) {
+        text.split(|byte| *byte == b'\n').for_each(|line| self.as_a_whole(line.trim_ascii(), true, found));
+        for (at, quote) in text.iter().enumerate().filter(|(_, byte)| b"'\"`".contains(byte)) {
+            let rest = &text[at + 1..];
+            let mut end = 0;
+            while end < rest.len() && rest[end] != *quote && rest[end] != b'\n' {
+                end += if rest[end] == b'\\' { 2 } else { 1 };
+            }
+            if rest.get(end) != Some(quote) || end < LEAST {
+                continue;
+            }
+            self.as_a_whole(without_escapes(&rest[..end], false).trim_ascii(), true, found);
+        }
+    }
+
+    /// What a file has, in its name or in what it says: as it is, with what its escapes stand for, between quotes, in its
+    /// lists, and as numbers.
+    fn in_file(&self, name: &str, text: &[u8]) -> HashSet<Key> {
+        let mut found = HashSet::new();
+        self.in_bytes(name.as_bytes(), &mut found);
+        self.in_bytes(text, &mut found);
+        if text.contains(&b'\\') {
+            self.in_bytes(&without_escapes(text, false), &mut found);
+            if text.windows(2).any(|two| two == b"\\x") {
+                self.in_bytes(&without_escapes(text, true), &mut found);
+            }
+        }
+        if !self.places.is_empty() {
+            self.in_quotes(text, &mut found);
+        }
+        // As HTML writes these characters.
+        if let Some(plain) = without_references(text) {
+            self.in_bytes(&plain, &mut found);
+        }
+        in_lists(text, &mut |bytes| {
+            self.in_bytes(bytes, &mut found);
+            self.as_a_whole(bytes, false, &mut found);
+        });
+        decimals(text, |_, bits| found.extend(self.binary64.get(&bits).map(|bits| Key::Binary64(*bits))));
+        words(text, |_, word| {
+            found.extend(self.words.get(word).map(|key| (*key).clone()));
+            let Some(number) = (word.len() >= LEAST).then(|| number(word, Base::Either)).flatten() else {
+                return;
+            };
+            let of = |base: usize| self.numbers[base].get(&number.digits[..]).map(|key| (*key).clone());
+            found.extend(of(0));
+            // Digits alone can be meant in either base.
+            if !number.is_hexadecimal {
+                found.extend(of(1));
+            }
+        });
+        found
+    }
+}
+
+/// What is in these files, each with the first file that has it.
+fn look(sources: &[Source], index: &Index) -> Result<HashMap<Key, String>> {
+    let next = AtomicUsize::new(0);
+    let found: Mutex<HashMap<Key, usize>> = Mutex::default();
+    let work = || -> Result<()> {
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            let Some((name, path)) = sources.get(i) else { return Ok(()) };
+            let text = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+            let here = index.in_file(name, &text);
+            let mut found = found.lock().expect("no thread panicked");
+            for key in here {
+                let first = found.entry(key).or_insert(i);
+                *first = i.min(*first);
+            }
+        }
+    };
+    std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..processes::jobs(256)).map(|_| scope.spawn(work)).collect();
+        threads.into_iter().try_for_each(|thread| thread.join().expect("no thread panicked"))
+    })?;
+    let found = found.into_inner().expect("no thread panicked");
+    Ok(found.into_iter().map(|(key, i)| (key, sources[i].0.clone())).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A directory of its own with the files of a suite and a text, removed at the end.
+    struct Demo {
+        root: PathBuf,
+        corpus: Corpus,
+    }
+
+    impl Demo {
+        fn new(name: &str) -> Demo {
+            let root = std::env::temp_dir().join(format!("lean-web-known-{name}-{}", std::process::id()));
+            let write = |files: &[(&str, &str)]| -> Vec<Source> {
+                let place = |(name, text): &(&str, &str)| {
+                    let path = root.join(name);
+                    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                    std::fs::write(&path, text).unwrap();
+                    (name.to_string(), path)
+                };
+                files.iter().map(place).collect()
+            };
+            let (tests, texts) = (write(TESTS), write(TEXTS));
+            let programs = PROGRAMS.iter().map(|(path, text)| (path.to_string(), text.to_string())).collect();
+            Demo { corpus: Corpus { tests, texts, suites: ["demo262".to_string()].into(), programs }, root }
+        }
+
+        /// What is refused in a library module with this text, each with its line.
+        fn refused(&self, module: &str, listed: &str) -> Vec<String> {
+            let modules = [Module::new("lean/Ecma/A.lean", module)];
+            let found = compare(&said(&modules), &self.corpus, &Listed::read(listed).unwrap()).unwrap();
+            found.iter().map(|finding| format!("{}: {}", finding.line, finding.message)).collect()
+        }
+
+        /// Each of these modules says something of this test and is refused for it.
+        fn refuses(&self, test: &str, modules: &[&str]) {
+            for module in modules {
+                let found = self.refused(module, "");
+                assert!(!found.is_empty() && found.iter().all(|f| f.contains(test)), "{module}: {found:?}");
+            }
+        }
+    }
+
+    impl Drop for Demo {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+
+    const JS: &str = "demo262/test/S15.4.2_A1.js";
+    const VECTORS: &str = "demo262/test/vectors.rsp";
+    const SPACED: &str = "demo262/test/spaced.txt";
+    const C: &str = "demo262/test/list.c";
+    const DATA: &str = "demo262/test/tree.dat";
+    const FLOATS: &str = "demo262/test/floats.js";
+    const TESTS: &[(&str, &str)] = &[
+        (
+            JS,
+            "assert.sameValue(f('an odd input'), \"what it gives\"); g(0x3fd62e42); h('t\\u00e9l\\xe9phone\\n'); 'a < b && c'; 'get dotAll'; 'table.js'; 'no cause'; 'callCount'; 'no causes at'",
+        ),
+        (
+            VECTORS,
+            "Msg = 00d1a5b2c3e4f60718293a4b5c6d7e8f\nMD = 9f86d081884c7d659a2feaa0c55ad015\nCount = 1717986918400123\nDigits = 34323631373430353530",
+        ),
+        (
+            SPACED,
+            "key: c0 c1 c2 07 c4 05 c6 c7, iv = 51:e2:53:54:55:06:57:58, s = \"\\x71\\x02\\x73\\x74\\x05\\x76\\xf7\\x78\"",
+        ),
+        (
+            C,
+            "int code[] = { 16, 17, 18, 0, 8, 7,\n  9, 6, 10 }; short wide[] = {1000, 2001, 3002, 4004}, small[] = {31, 41, 59, 26, 53, 258};",
+        ),
+        (DATA, "#data\n<p>one<p>two\n#document\n"),
+        (
+            FLOATS,
+            "sum(0.30000000000000004, -1.7976931348623157E+308); view.setBigUint64(0, 0x400921fb54442d18n);",
+        ),
+    ];
+    const PROGRAMS: &[(&str, &str)] = &[
+        ("crates/demo/src/main.rs", "ask(\"get dotAll\", \"demo262\")"),
+        (
+            "subprojects/crypto/crates/vectors/src/main.rs",
+            "json!({\"op\": \"an odd input\", \"md\": \"9f86d081884c7d659a2feaa0c55ad015\"})",
+        ),
+    ];
+    const TEXTS: &[(&str, &str)] = &[(
+        "ecma262/spec.html",
+        "Return *\"what it gives\"*. A table: 16, 17, 18, 0, 8, 7, 9. a &lt; b &amp;&amp; c dotAll",
+    )];
+
+    /// spec 002 FR17: a library module does not say what a test says, however either of them writes it: the name of a suite
+    /// or of a test, a string, a number in any base, bytes.
+    #[test]
+    fn no_test_knowledge_in_libraries() {
+        let demo = Demo::new("libraries");
+        demo.refuses(
+            JS,
+            &[
+                "def a := if x == \"an odd input\" then 1 else 2",
+                "def a := s!\"{x}an odd input{y}\"",
+                "def a := path.endsWith \"S15.4.2_A1.js\"",
+                "def a := \"t\\u00e9l\\u00e9phone\"",
+                "def a := \"téléphone\"",
+                "def a := 0x3FD6_2E42",
+                "def a := 1071001154",
+                "def a := 0b0011_1111_1101_0110_0010_1110_0100_0010",
+                "def a := ['a', 'n', ' ', 'o', 'd', 'd', ' ', 'i', 'n']",
+                "def a := 'a' :: 'n' :: ' ' :: 'o' :: 'd' :: 'd' :: ' ' :: 'i' :: rest",
+                "def a := [97, 110, 32, 111, 100, 100, 32, 105]",
+                "def a := r\"an odd input\"",
+                "def a := r#\"x\"y\"# ++ \"an odd input\"",
+            ],
+        );
+        demo.refuses(
+            VECTORS,
+            &[
+                "def a := 0xd1a5b2c3e4f60718293a4b5c6d7e8f",
+                "def a := #[0xc3, 0xe4, 0xf6, 0x07, 0x18, 0x29, 0x3a, 0x4b]",
+                "def a := #[195, 228, 246, 7, 24, 41,\n  58, 75]",
+                "def a := 195 :: 228 :: 246 :: 7 :: 24 :: 41 :: 58 :: 75 :: rest",
+                "def a := [(195 : UInt8), (228 : UInt8), 246, 7, 24, 41, 58, 75]",
+                "def a := [195#8, 228#8, 246#8, 7#8, 24#8, 41#8, 58#8, 75#8]",
+                "def a := [-195, 228, -246, 7, -24, 41, -58, 75]",
+                "def a := \"00D1A5B2C3E4F60718293A4B5C6D7E8F\"",
+                "def a := \"293a4b5c6d\"",
+                "def a := #[52, 50, 54, 49, 55, 52, 48, 53, 53, 48]",
+                "def a := 1717986918400123",
+                "def a := #[0x9f86d081, 0x884c7d65, 0x9a2feaa0, 0xc55ad015]",
+                "def a := #[0x81d0869f, 0x657d4c88, 0xa0ea2f9a, 0x15d05ac5]",
+                "def a := [0x9f86, 0xd081, 0x884c, 0x7d65, 0x9a2f, 0xeaa0]",
+                "def a := [0x9f86d081884c7d65, 0x9a2feaa0c55ad015, 0x1, 0x2]",
+                "def a := 0x61A800000007B",
+            ],
+        );
+        demo.refuses(
+            SPACED,
+            &[
+                "def a := 0xc0c1c207c405c6c7",
+                "def a := #[0x51, 0xe2, 0x53, 0x54, 0x55, 0x06, 0x57, 0x58]",
+                "def a := [113, 2, 115, 116, 5, 118, 247, 120]",
+            ],
+        );
+        demo.refuses(C, &["def a := [16, 17, 18, 0, 8, 7, 9, 6]", "def a := [0x3e8, 2001, 3002, 4004]"]);
+        demo.refuses(
+            FLOATS,
+            &[
+                "def a := 0.30000000000000004",
+                "def a := 300.00000000000004e-3",
+                "def a := 1.7976931348623157e308",
+                "def a : UInt64 := 0x3FD3333333333334",
+                "def a := 4599075939470750516",
+                "def a := 3.141592653589793",
+            ],
+        );
+        assert!(demo.refused("def a := \"demo262\"", "")[0].contains("the name of a suite"));
+        // Where it is, and what of it.
+        let found = demo.refused("def a := 1\ndef b := \"say an odd input=1\"", "");
+        assert!(
+            found.len() == 1 && found[0].starts_with("2: \"an odd input\" of \"say an odd input=1\" is in")
+        );
+    }
+
+    /// spec 002 FR17: a table of answers is not in a test as a whole, and each of its answers is.
+    #[test]
+    fn a_table_is_looked_for_in_parts() {
+        let demo = Demo::new("tables");
+        let digests = "00d1a5b2c3e4f60718293a4b5c6d7e8f9f86d081884c7d659a2feaa0c55ad015";
+        let bytes: Vec<String> = decoded(digests.as_bytes()).iter().map(u8::to_string).collect();
+        demo.refuses(
+            VECTORS,
+            &[&format!("def a := #[{}]", bytes.join(", ")), &format!("def a := 0x{digests}")],
+        );
+        demo.refuses(VECTORS, &[&format!("def a := \"1={digests};2=77\"")]);
+        demo.refuses(DATA, &["def a := \"<p>one<p>two=1;<p>three=2\""]);
+        // One shorter than a part is there as a whole.
+        demo.refuses(
+            SPACED,
+            &["def a := #[1, 9, 7, 0x51, 0xe2, 0x53, 0x54, 0x55, 6, 0x57, 0x58, 3, 200, 1, 7, 7, 9]"],
+        );
+        // What is refused is the part of a test, and not what is around it.
+        let long = "assert.sameValue(f('an odd input'), what is";
+        let found = demo.refused(&format!("def a := \"x1y2z3 {long}\""), "");
+        assert!(
+            found.len() == 1 && found[0].contains("\"assert.sameValue(f('an odd input'), \" of "),
+            "{found:?}"
+        );
+    }
+
+    /// spec 002 FR17: a word or two of English that a test has are its own only when they are all that a module says.
+    #[test]
+    fn a_message_can_have_the_words_of_a_test() {
+        let demo = Demo::new("phrases");
+        for message in
+            ["it keeps no cause", "no cause was entered", "an element keeps no cause", "No cause: it is gone"]
+        {
+            assert_eq!(
+                demo.refused(&format!("def a := \"{message}\""), ""),
+                Vec::<String>::new(),
+                "{message}"
+            );
+        }
+        demo.refuses(
+            JS,
+            &[
+                "def a := \"no cause\"",
+                "def a := \" no cause \"",
+                "def a := \"1=callCount\"",
+                "def a := \"there are no causes at all\"",
+                "def a := ['n', 'o', ' ', 'c', 'a', 'u', 's', 'e']",
+            ],
+        );
+        let is: Vec<bool> = [
+            "no cause",
+            "No cause",
+            "gregorian",
+            "",
+            "a  b",
+            "no Cause",
+            "callCount",
+            "a b c",
+            "0 cause",
+            "minutes left",
+            "mar\u{e9}e",
+        ]
+        .map(|text| is_a_phrase(text.as_bytes()))
+        .into();
+        assert_eq!(is, [true, true, true, false, false, false, false, false, false, false, false]);
+    }
+
+    /// spec 002 FR17: what a text says is no test's, and neither is what only shows something.
+    #[test]
+    fn what_a_text_says_is_no_test_knowledge() {
+        let demo = Demo::new("texts");
+        for module in [
+            "def a := \"what it gives\"",
+            "-- an odd input: \"an odd input\"\ndef a := 1",
+            "#guard f \"an odd input\" ==\n  0x3fd62e42\n/-- \"an odd input\" -/\ndef a := 1",
+            "def a := \"an odd\"",
+            "def a := \"an odd inputs\"",
+            "def a := 0x3fd62e43",
+            "def a := 0.3000000000000001 + 0.5 + 1.25",
+            // As words of 16 bits, a list of small numbers has a 0 beside each, as this one has.
+            "def a := #[31, 0, 41, 0, 59, 0, 26, 0, 53, 0]",
+            "def a := [16, 17, 18, 0, 8, 7, 9]",
+            "def a := 'a' -- '\ndef b := 1000 + 2001 + 3002 + 4004",
+            "def holds : Bool :=\n  f \"an odd input\"\n#guard holds\ndef b := 1",
+            "def a := \"a < b && c\"",
+        ] {
+            assert_eq!(demo.refused(module, ""), Vec::<String>::new(), "{module}");
+        }
+        // An example ends where something is declared.
+        for example in [
+            "example : 1 = 1 := by decide\n  def a := \"an odd input\"",
+            "#eval 1\ndef a := \"an odd input\"",
+            "def holds : Bool := true\ndef a := \"an odd input\"\n#guard holds",
+            "def f (s : String) := s == \"an odd input\"\n#guard f \"x\" == false",
+        ] {
+            assert_eq!(demo.refused(example, "").len(), 1, "{example}");
+        }
+    }
+
+    /// spec 002 FR17: a name that a generator puts together from the words of a text is no test's, and one that somebody writes
+    /// into a module is one. A file's name is never such a name.
+    #[test]
+    fn a_generator_can_put_names_together() {
+        let demo = Demo::new("names");
+        let refused = |path: &str, text: &str| {
+            let modules = [Module::new(path, &format!("def a := \"{text}\""))];
+            compare(&said(&modules), &demo.corpus, &Listed::default()).unwrap().len()
+        };
+        let (generated, written) = ("lean/Ecma/Gen/Es2026/A.lean", "lean/Ecma/A.lean");
+        assert_eq!((refused(generated, "get dotAll"), refused(written, "get dotAll")), (0, 1));
+        assert_eq!((refused(generated, "table.js"), refused(generated, "an odd input")), (1, 1));
+        let words = |text: &str| words_of_a_name(text, &["js"].into()).map(|words| words.len());
+        let names =
+            ["%A.prototype.b%", "set __proto__", "B@F.2", "B@F.1+2-3", "one", "a b", "a..b", "a.js", "1.2"];
+        let expected = [Some(3), Some(1), Some(2), Some(2), None, None, None, None, Some(1)];
+        assert_eq!(names.map(words), expected);
+        // One that is in both is one that somebody wrote.
+        let modules = [generated, written].map(|path| Module::new(path, "def a := \"get dotAll\""));
+        assert_eq!(said(&modules)[&Literal::Text("get dotAll".into())].0, written);
+    }
+
+    /// spec 002 FR17: what is listed says where it comes from, and goes when nothing needs it.
+    #[test]
+    fn the_list_has_what_is_needed() {
+        let demo = Demo::new("list");
+        let module = "def a := (\"an odd input\", 0x3FD6_2E42, [16, 17, 18, 0, 8, 7, 9, 6])";
+        let listed = "[strings]\n\"an odd input\" = \"an engine\"\n[numbers]\n\"0x3fd62e42\" = \"fdlibm\"\n\
+            [bytes]\n\"1011120008070906\" = \"RFC 1951\"\n";
+        assert_eq!(demo.refused(module, "").len(), 3);
+        assert_eq!(demo.refused(module, listed), Vec::<String>::new());
+        let found = demo.refused("def a := 1", listed);
+        assert!(found.len() == 3 && found.iter().all(|line| line.contains("is not needed")), "{found:?}");
+        assert!(Listed::read("[strings]\n\"an odd input\" = \"\"\n").is_err());
+    }
+
+    /// spec 002 FR17, spec 060 FR8: a runner has the names that our own programs of its part have too, and nothing else of a
+    /// test: neither the name of a suite, nor the bytes that such a name is, nor what only another part says. A library has none
+    /// of them.
+    #[test]
+    fn runners_have_the_names_that_are_agreed_on() {
+        let demo = Demo::new("runners");
+        let count = |path: &str, text: &str| {
+            let modules = [Module::new(path, &format!("def a := {text}"))];
+            compare(&said(&modules), &demo.corpus, &Listed::default()).unwrap().len()
+        };
+        let (runner, main) = ("subprojects/crypto/lean/Crypto/Run/Main.lean", "lean/Run/Test262.lean");
+        let library = "subprojects/crypto/lean/Crypto/Hash.lean";
+        let input = "\"an odd input\"";
+        assert_eq!((count(runner, input), count(library, input), count(main, input)), (0, 1, 1));
+        let names = "(\"get dotAll\", \"demo262\")";
+        assert_eq!(
+            (count(main, names), count(runner, names), count("lean/Host/Test/Program.lean", names)),
+            (1, 2, 2)
+        );
+        assert_eq!((count(main, "\"get dotAll\""), count(main, "\"demo262\"")), (0, 1));
+        for answer in
+            ["\"9f86d081884c7d659a2feaa0c55ad015\"", "0x3fd62e42", "[195, 228, 246, 7, 24, 41, 58, 75]"]
+        {
+            assert_eq!((count(runner, answer), count(main, answer)), (1, 1), "{answer}");
+        }
+        // What a library says too is the library's.
+        let modules = [runner, library].map(|path| Module::new(path, "def a := \"an odd input\""));
+        assert_eq!(said(&modules)[&Literal::Text("an odd input".into())].0, library);
+    }
+
+    /// spec 002 FR17: a module of test cases may have them. One that is written by a generator is no other than the rest: what
+    /// it has from a standard is in the standard.
+    #[test]
+    fn modules_of_test_cases_are_left_out() {
+        for (path, is_read) in [
+            ("lean/EcmaEngine/MathTest.lean", false),
+            ("subprojects/crypto/lean/Crypto/Test/Hash.lean", false),
+            ("lean/Ecma/Gen/Es2026/A.lean", true),
+            ("lean/Host/Test/Program.lean", true),
+            ("lean/Run/Test262.lean", true),
+            ("subprojects/crypto/lean/Crypto/Hash.lean", true),
+        ] {
+            assert_eq!(said(&[Module::new(path, "def a := \"a b\"")]).len(), usize::from(is_read), "{path}");
+        }
+    }
+}

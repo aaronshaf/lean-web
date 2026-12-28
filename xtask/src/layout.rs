@@ -42,6 +42,11 @@ pub fn inside<'a>(path: &'a str, directory: &str) -> Option<&'a str> {
     part(path).1.strip_prefix(directory)
 }
 
+/// The folder of every part, the main project's first.
+pub fn folders() -> impl Iterator<Item = String> {
+    [String::new()].into_iter().chain(SUB_PROJECTS.iter().map(|(name, _)| folder(name)))
+}
+
 pub fn is_sub_project(name: &str) -> bool {
     SUB_PROJECTS.iter().any(|(known, _)| *known == name)
 }

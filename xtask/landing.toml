@@ -9,6 +9,7 @@
 #                  are the libraries with modules that import it, however indirectly; for one to the tools or
 #                  the data of a sub-project, the same for its own modules (spec 060 FR3); for any other
 #                  file, every library;
+#         `test-knowledge` = `cargo xtask test-knowledge`: nothing of a test suite is in the libraries;
 #         `profiles` = `cargo xtask profiles`: what each profile and its engine print for tests/profiles.
 # reaches: modules. A rule is for a change to these too, and to whatever they import, however indirectly.
 # test262: slices to run; they are in tests/expectations/test262/latest.txt.
@@ -52,6 +53,21 @@ paths = [
   "xtask/lean/**",
 ]
 checks = ["lean"]
+
+# What a library says, written by hand or by a generator, and what it is compared with: the suites, our own tests
+# and the texts.
+[[rule]]
+paths = [
+  "lean/**.lean", "subprojects/*/lean/**.lean", "crates/notation/**", "crates/unicode/**", "spec-data/**",
+  "subprojects/*/crates/**", "subprojects/*/spec-data/**", "tests/**", "subprojects/*/tests/**", "external.toml",
+  "versions.toml", "xtask/literals.toml", "xtask/src/deps.rs", "xtask/src/lean.rs", "xtask/src/literals.rs",
+  "xtask/src/test_knowledge.rs",
+]
+checks = ["test-knowledge"]
+
+[[rule]]
+paths = ["xtask/literals.toml"]
+checks = ["rust"]
 
 # The tools and the data of a sub-project, which its generated Lean comes from, and its own cases.
 [[rule]]

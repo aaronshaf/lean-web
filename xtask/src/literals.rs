@@ -1,0 +1,631 @@
+//! What a Lean module says: the strings, the numbers and the lists in its code, and the same in any other text, however it
+//! writes them. `cargo xtask test-knowledge` compares the two.
+
+use std::collections::BTreeSet;
+use std::ops::Range;
+
+use crate::lean;
+
+/// How many bytes in a row, or digits of a number, say something. Fewer are everywhere.
+pub const LEAST: usize = 8;
+
+/// So many numbers in a row are a list when one of them is no byte.
+pub const LEAST_NUMBERS: usize = 4;
+
+/// Something that a module says, as it stands there.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Literal {
+    Text(String),
+    /// A whole number, in lowercase and without separators.
+    Number(String),
+    /// One with a fraction or an exponent, the same.
+    Decimal(String),
+    /// A list of numbers below 256.
+    Bytes(Vec<u8>),
+    /// A list with greater ones.
+    Numbers(Vec<u64>),
+}
+
+impl std::fmt::Display for Literal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Literal::Text(text) => write!(f, "{text:?}"),
+            Literal::Number(number) | Literal::Decimal(number) => write!(f, "{number}"),
+            Literal::Bytes(bytes) => write!(f, "the bytes {}", hex(bytes)),
+            Literal::Numbers(numbers) => write!(f, "the list {numbers:?}"),
+        }
+    }
+}
+
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Every string, number and list in the code of a module, with its line. What only shows or checks something, as `#guard`
+/// does, is no part of what a library does.
+pub fn literals(source: &str) -> Vec<(usize, Literal)> {
+    let split = lean::split(source);
+    let is_guarded = |declaration: &lean::Declaration| {
+        matches!(declaration.kind, lean::Kind::Definition { guarded: true })
+    };
+    let checks = lean::declarations(source).into_iter().filter(is_guarded).map(|check| check.start).collect();
+    let (code, left_out) = without_examples(&split.code, &checks);
+    let ends: Vec<usize> = code.match_indices('\n').map(|(at, _)| at).collect();
+    let line_at = |at: usize| 1 + ends.partition_point(|end| *end < at);
+    let mut found = Vec::new();
+    // Characters one after another are a string too.
+    let mut chars: Option<(usize, usize, String)> = None;
+    let is_there = |place: &Range<usize>| !left_out.iter().any(|out| out.contains(&place.start));
+    for literal in split.literals.iter().filter(|literal| is_there(&literal.place)) {
+        let text = if literal.is_raw { literal.text.clone() } else { unescaped(&literal.text) };
+        if !literal.is_char {
+            found.push((literal.line, Literal::Text(text)));
+            continue;
+        }
+        match &mut chars {
+            Some((_, end, all)) if code.as_bytes()[*end..literal.place.start].iter().all(is_separator) => {
+                all.push_str(&text);
+                *end = literal.place.end;
+            }
+            _ => {
+                found.extend(chars.take().map(|(line, _, all)| (line, Literal::Text(all))));
+                chars = Some((literal.line, literal.place.end, text));
+            }
+        }
+    }
+    found.extend(chars.map(|(line, _, all)| (line, Literal::Text(all))));
+    let mut lists = Lists { base: Base::Decimal, ..Lists::default() };
+    let mut all = Vec::new();
+    let mut decimals = Vec::new();
+    self::decimals(code.as_bytes(), |place, _| decimals.push(place));
+    let is_in_a_decimal = |at: usize| {
+        let next = decimals.partition_point(|place: &Range<usize>| place.end <= at);
+        decimals.get(next).is_some_and(|place| place.contains(&at))
+    };
+    for place in &decimals {
+        let written = code[place.clone()].replace('_', "").to_lowercase();
+        found.push((line_at(place.start), Literal::Decimal(written)));
+    }
+    words(code.as_bytes(), |at, word| {
+        if is_in_a_decimal(at) {
+            return;
+        }
+        if let Some(number) = number(word, Base::Decimal).filter(Number::says_something) {
+            let written = String::from_utf8_lossy(&number.written).into_owned();
+            found.push((line_at(at), Literal::Number(written)));
+        }
+        lists.next(code.as_bytes(), at, word, &mut |at, list| all.push((at, list)));
+    });
+    lists.end(&mut |at, list| all.push((at, list)));
+    found.extend(all.into_iter().map(|(at, list)| (line_at(at), list)));
+    found
+}
+
+/// The code without the commands that only show or check something, and where those are: those of Lean, and the definitions
+/// that a `#guard` runs by their names, which are true or false and start at `checks`. Such a command ends at the next line
+/// that starts at the margin, or where something is declared.
+fn without_examples(code: &str, checks: &BTreeSet<usize>) -> (String, Vec<Range<usize>>) {
+    const DECLARES: [&str; 21] = [
+        "abbrev",
+        "class",
+        "def",
+        "elab",
+        "elab_rules",
+        "inductive",
+        "infix",
+        "infixl",
+        "infixr",
+        "initialize",
+        "instance",
+        "lemma",
+        "macro",
+        "macro_rules",
+        "namespace",
+        "notation",
+        "opaque",
+        "postfix",
+        "structure",
+        "syntax",
+        "theorem",
+    ];
+    let shows = |word: &str| {
+        word == "example"
+            || ["#guard", "#eval", "#check", "#print", "#reduce"].iter().any(|c| word.starts_with(c))
+    };
+    let mut left_out = Vec::new();
+    let mut start = None;
+    let mut at = 0;
+    for line in code.split_inclusive('\n') {
+        let is_at_the_margin = line.chars().next().is_some_and(|c| !c.is_whitespace());
+        let mut from = at;
+        for word in line.split(char::is_whitespace) {
+            if from == at && is_at_the_margin || DECLARES.contains(&word) {
+                left_out.extend(start.take().map(|start| start..from));
+            }
+            if start.is_none() && (shows(word) || checks.contains(&from)) {
+                start = Some(from);
+            }
+            // Every whitespace of the code but a newline is one byte.
+            from += word.len() + 1;
+        }
+        at += line.len();
+    }
+    left_out.extend(start.map(|start| start..code.len()));
+    let mut out = code.as_bytes().to_vec();
+    for place in &left_out {
+        out[place.clone()].iter_mut().filter(|byte| **byte != b'\n').for_each(|byte| *byte = b' ');
+    }
+    (String::from_utf8(out).expect("a command ends between two characters"), left_out)
+}
+
+/// What a string of Lean stands for.
+fn unescaped(text: &str) -> String {
+    String::from_utf8_lossy(&without_escapes(text.as_bytes(), false)).into_owned()
+}
+
+/// A text with what its escapes stand for, as Lean, JavaScript, C and JSON write them. `\x` is a character in the first two,
+/// and a byte in C.
+pub fn without_escapes(text: &[u8], is_x_a_byte: bool) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len());
+    let mut at = 0;
+    let digits = |from: usize, count: usize| -> Option<u32> {
+        let digits = text.get(from..from + count).filter(|digits| !digits.is_empty())?;
+        digits.iter().try_fold(0, |value, digit| Some(value * 16 + char::from(*digit).to_digit(16)?))
+    };
+    let character = |out: &mut Vec<u8>, code: u32| {
+        // Half of a surrogate pair has no place in UTF-8.
+        let c = char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER);
+        out.extend(c.encode_utf8(&mut [0; 4]).bytes());
+    };
+    while at < text.len() {
+        let next = text[at..].iter().position(|byte| *byte == b'\\').map_or(text.len(), |n| at + n);
+        out.extend(&text[at..next]);
+        let Some(kind) = text.get(next + 1) else {
+            out.extend(&text[next..]);
+            break;
+        };
+        at = next + 2;
+        match kind {
+            b'n' => out.push(b'\n'),
+            b't' => out.push(b'\t'),
+            b'r' => out.push(b'\r'),
+            b'0' => out.push(0),
+            b'x' if digits(at, 2).is_some() => {
+                let code = digits(at, 2).unwrap_or_default();
+                if is_x_a_byte {
+                    out.push(code as u8)
+                } else {
+                    character(&mut out, code)
+                }
+                at += 2;
+            }
+            b'u' if text.get(at) == Some(&b'{') => {
+                let end = text[at..].iter().position(|byte| *byte == b'}').map_or(text.len(), |n| at + n);
+                character(&mut out, digits(at + 1, end.saturating_sub(at + 1).min(6)).unwrap_or(u32::MAX));
+                at = (end + 1).min(text.len());
+            }
+            b'u' if digits(at, 4).is_some() => {
+                let first = digits(at, 4).unwrap_or_default();
+                at += 4;
+                let second = text[at..].starts_with(b"\\u").then(|| digits(at + 2, 4)).flatten();
+                match second.filter(|second| first >> 10 == 0x36 && second >> 10 == 0x37) {
+                    Some(second) => {
+                        character(&mut out, 0x10000 + ((first & 0x3ff) << 10 | second & 0x3ff));
+                        at += 6;
+                    }
+                    None => character(&mut out, first),
+                }
+            }
+            // A line that goes on below: Lean leaves out how far it is indented.
+            b'\n' => at += text[at..].iter().take_while(|byte| byte.is_ascii_whitespace()).count(),
+            other => out.push(*other),
+        }
+    }
+    out
+}
+
+/// A text with the characters that HTML and XML write as references, if it has any: `a &lt; b`.
+pub fn without_references(text: &[u8]) -> Option<Vec<u8>> {
+    const REFERENCES: [(&[u8], &[u8]); 6] = [
+        (b"&lt;", b"<"),
+        (b"&gt;", b">"),
+        (b"&amp;", b"&"),
+        (b"&quot;", b"\""),
+        (b"&apos;", b"'"),
+        (b"&nbsp;", b"\xc2\xa0"),
+    ];
+    let mut out = Vec::new();
+    let mut last = 0;
+    for (at, _) in text.iter().enumerate().filter(|(_, byte)| **byte == b'&') {
+        if let Some((name, stands_for)) = REFERENCES.iter().find(|(name, _)| text[at..].starts_with(name)) {
+            out.extend(&text[last..at]);
+            out.extend(*stands_for);
+            last = at + name.len();
+        }
+    }
+    out.extend(&text[last..]);
+    (last > 0).then_some(out)
+}
+
+/// The words of a text, each with where it starts: letters, digits and `_`.
+pub fn words<'a>(text: &'a [u8], mut each: impl FnMut(usize, &'a [u8])) {
+    let is_word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_' || byte >= 0x80;
+    let mut at = 0;
+    while at < text.len() {
+        if !is_word(text[at]) {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        while at < text.len() && is_word(text[at]) {
+            at += 1;
+        }
+        each(start, &text[start..at]);
+    }
+}
+
+/// The decimal numbers of a text that have a fraction or an exponent and as many significant digits as it takes, each with
+/// the bits of the binary64 that is nearest: `0.30000000000000004`, `1.7976931348623157e+308`, `.30000000000000004`.
+pub fn decimals(text: &[u8], mut each: impl FnMut(Range<usize>, u64)) {
+    let is_digit = |at: usize| text.get(at).is_some_and(|byte| byte.is_ascii_digit() || *byte == b'_');
+    let is_word =
+        |at: usize| text.get(at).is_some_and(|byte| byte.is_ascii_alphanumeric() || b"_.".contains(byte));
+    let after_digits = |at: usize| (at..).find(|at| !is_digit(*at)).unwrap_or(at);
+    let mut at = 0;
+    while at < text.len() {
+        let is_start = text[at].is_ascii_digit() || text[at] == b'.' && is_digit(at + 1);
+        if !is_start || at > 0 && is_word(at - 1) {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        let whole = after_digits(start);
+        let mantissa = if text.get(whole) == Some(&b'.') { after_digits(whole + 1) } else { whole };
+        let sign = usize::from(matches!(text.get(mantissa + 1), Some(b'+' | b'-')));
+        let has_exponent = matches!(text.get(mantissa), Some(b'e' | b'E')) && is_digit(mantissa + 1 + sign);
+        let end = if has_exponent { after_digits(mantissa + 1 + sign) } else { mantissa };
+        at = end.max(start + 1);
+        // A full stop can follow, and in `1.2.3` another part.
+        if end == whole || is_word(end) && !(text[end] == b'.' && !is_word(end + 1)) {
+            continue;
+        }
+        let digits: Vec<u8> = text[start..mantissa].iter().copied().filter(u8::is_ascii_digit).collect();
+        let written: String =
+            text[start..end].iter().filter(|byte| **byte != b'_').map(|byte| char::from(*byte)).collect();
+        if let Ok(value) = written.parse::<f64>()
+            && significant(&digits) >= LEAST
+            && value.is_normal()
+        {
+            each(start..end, value.to_bits());
+        }
+    }
+}
+
+/// How many digits are between the zeros at the start and at the end.
+fn significant(digits: &[u8]) -> usize {
+    let first = digits.iter().position(|digit| *digit != b'0').unwrap_or(digits.len());
+    let last = digits.iter().rposition(|digit| *digit != b'0').map_or(first, |last| last + 1);
+    last - first
+}
+
+/// Whether these are the bits of a binary64 that takes that many digits to write down.
+pub fn is_binary64(bits: u64) -> bool {
+    let value = f64::from_bits(bits);
+    let written = format!("{value:e}");
+    let mantissa = written.split('e').next().unwrap_or_default();
+    let digits: Vec<u8> = mantissa.bytes().filter(u8::is_ascii_digit).collect();
+    value.is_normal() && significant(&digits) >= LEAST
+}
+
+/// How a number is read that does not say its base.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Base {
+    /// As decimal: it is in a program.
+    Decimal,
+    /// As hexadecimal when it has a letter: it may be in a list of test vectors.
+    Either,
+}
+
+/// A number, by its digits.
+pub struct Number {
+    /// In lowercase, without separators.
+    written: Vec<u8>,
+    pub is_hexadecimal: bool,
+    /// Without zeros at the start.
+    pub digits: Vec<u8>,
+}
+
+pub fn number(word: &[u8], base: Base) -> Option<Number> {
+    let first = *word.first()?;
+    if !first.is_ascii_hexdigit() || base == Base::Decimal && !first.is_ascii_digit() {
+        return None;
+    }
+    let mut written: Vec<u8> =
+        word.iter().filter(|byte| **byte != b'_').map(u8::to_ascii_lowercase).collect();
+    // `10n` is a BigInt of JavaScript, and `10UL` a number of C.
+    while written.len() > 1 && written.last().is_some_and(|byte| b"nul".contains(byte)) {
+        written.pop();
+    }
+    if let Some(digits) =
+        written.strip_prefix(b"0b").filter(|digits| digits.iter().all(|d| b"01".contains(d)))
+    {
+        // Four of them are one in hexadecimal.
+        let digits: Vec<u8> = digits
+            .rchunks(4)
+            .rev()
+            .map(|four| four.iter().fold(0, |value, digit| 2 * value + u32::from(digit - b'0')))
+            .map(|value| char::from_digit(value, 16).unwrap_or('0') as u8)
+            .skip_while(|digit| *digit == b'0')
+            .collect();
+        return Some(Number { written, is_hexadecimal: true, digits });
+    }
+    let (is_hexadecimal, digits) = match written.strip_prefix(b"0x") {
+        Some(digits) => (true, digits),
+        None => (base == Base::Either && !written.iter().all(u8::is_ascii_digit), &written[..]),
+    };
+    let is_digit = |byte: &u8| if is_hexadecimal { byte.is_ascii_hexdigit() } else { byte.is_ascii_digit() };
+    if digits.is_empty() || !digits.iter().all(is_digit) {
+        return None;
+    }
+    let zeros = digits.iter().take_while(|byte| **byte == b'0').count();
+    let digits = digits[zeros..].to_vec();
+    Some(Number { written, is_hexadecimal, digits })
+}
+
+impl Number {
+    /// The digits in the other base.
+    fn converted(&self) -> Vec<u8> {
+        let (from, to) = if self.is_hexadecimal { (16, 10) } else { (10, 16) };
+        // The value, by its digits in the other base, the last first.
+        let mut value: Vec<u32> = Vec::new();
+        for digit in &self.digits {
+            let mut carry = char::from(*digit).to_digit(from).unwrap_or(0);
+            for place in &mut value {
+                carry += *place * from;
+                *place = carry % to;
+                carry /= to;
+            }
+            while carry > 0 {
+                value.push(carry % to);
+                carry /= to;
+            }
+        }
+        value.iter().rev().map(|digit| char::from_digit(*digit, to).unwrap_or('0') as u8).collect()
+    }
+
+    /// Its digits in hexadecimal and in decimal.
+    pub fn both(&self) -> (Vec<u8>, Vec<u8>) {
+        match self.is_hexadecimal {
+            true => (self.digits.clone(), self.converted()),
+            false => (self.converted(), self.digits.clone()),
+        }
+    }
+
+    pub fn value(&self) -> Option<u64> {
+        if self.digits.is_empty() {
+            return Some(0);
+        }
+        let base = if self.is_hexadecimal { 16 } else { 10 };
+        u64::from_str_radix(std::str::from_utf8(&self.digits).ok()?, base).ok()
+    }
+
+    /// Whether it has as many decimal digits as it takes, and is no round number: at most three of its digits are something
+    /// else than 0, or 0 and `f` in hexadecimal, as in 2^53 - 1.
+    pub fn says_something(&self) -> bool {
+        // Fewer digits in either base are not that many decimal ones, which saves the conversion.
+        if self.digits.len() + 2 < LEAST {
+            return false;
+        }
+        let (hexadecimal, decimal) = self.both();
+        let others = |digits: &[u8], round: &[u8]| digits.iter().filter(|d| !round.contains(d)).count();
+        decimal.len() >= LEAST && others(&hexadecimal, b"0f") > 3 && others(&decimal, b"0") > 3
+    }
+}
+
+/// The bytes of hexadecimal digits.
+pub fn decoded(digits: &[u8]) -> Vec<u8> {
+    let value = |digit: &u8| char::from(*digit).to_digit(16).unwrap_or(0) as u8;
+    let padded = if digits.len() % 2 == 1 { [b"0", digits].concat() } else { digits.to_vec() };
+    padded.chunks(2).map(|two| value(&two[0]) << 4 | value(&two[1])).collect()
+}
+
+/// What can be between two elements of a list: `1, 2`, `1 :: 2`, `(1 : UInt8), (2 : UInt8)`, `00:d1`, `| 1 | 2 |`. A sign is
+/// left out on both sides.
+fn is_separator(byte: &u8) -> bool {
+    byte.is_ascii_whitespace() || b",;:()[]{}#|-".contains(byte)
+}
+
+/// The list that a text is in: numbers, or bytes as hexadecimal digits, with only separators and the names of types between.
+struct Lists {
+    /// Of numbers that do not say it.
+    base: Base,
+    /// Each with where it is.
+    numbers: Vec<(usize, u64)>,
+    /// Digits that may be hexadecimal, as in `00d1 a5b2`, and where they start.
+    digits: Vec<u8>,
+    start: usize,
+    end: usize,
+}
+
+impl Default for Lists {
+    fn default() -> Lists {
+        Lists { base: Base::Either, numbers: Vec::new(), digits: Vec::new(), start: 0, end: 0 }
+    }
+}
+
+impl Lists {
+    fn next(&mut self, text: &[u8], at: usize, word: &[u8], each: &mut impl FnMut(usize, Literal)) {
+        if !text[self.end..at].iter().all(is_separator) {
+            self.end(each);
+        }
+        let is_type = [&b"UInt8"[..], b"UInt16", b"UInt32", b"UInt64", b"Nat", b"BitVec"].contains(&word);
+        // The size of a `BitVec`: `6#8`, `(6 : BitVec 8)`.
+        let is_size = text[..at].ends_with(b"BitVec ")
+            || text[..at].ends_with(b"#") && at >= 2 && text[at - 2].is_ascii_hexdigit();
+        if is_type || is_size {
+            self.end = at + word.len();
+            return;
+        }
+        match number(word, Base::Decimal).and_then(|number| number.value()) {
+            Some(value) => self.numbers.push((at, value)),
+            None => self.end_numbers(each),
+        }
+        let digits = word.strip_prefix(b"0x").unwrap_or(word);
+        if self.base == Base::Either && digits.len() % 2 == 0 && digits.iter().all(u8::is_ascii_hexdigit) {
+            if self.digits.is_empty() {
+                self.start = at;
+            }
+            self.digits.extend(digits);
+        } else {
+            self.end_digits(each);
+        }
+        self.end = at + word.len();
+    }
+
+    /// The list is over: `each` gets what it says.
+    fn end(&mut self, each: &mut impl FnMut(usize, Literal)) {
+        self.end_numbers(each);
+        self.end_digits(each);
+    }
+
+    fn end_numbers(&mut self, each: &mut impl FnMut(usize, Literal)) {
+        for bytes in self.numbers.split(|(_, value)| *value > 0xff).filter(|bytes| bytes.len() >= LEAST) {
+            each(bytes[0].0, Literal::Bytes(bytes.iter().map(|(_, value)| *value as u8).collect()));
+        }
+        if self.numbers.len() >= LEAST_NUMBERS && self.numbers.iter().any(|(_, value)| *value > 0xff) {
+            each(self.numbers[0].0, Literal::Numbers(self.numbers.iter().map(|(_, value)| *value).collect()));
+        }
+        self.numbers.clear();
+    }
+
+    fn end_digits(&mut self, each: &mut impl FnMut(usize, Literal)) {
+        if self.digits.len() >= 2 * LEAST {
+            each(self.start, Literal::Bytes(decoded(&self.digits)));
+        }
+        self.digits.clear();
+    }
+}
+
+/// The bytes that a literal is looked for as. A string can also have a list in it, and a long number is one.
+pub fn sequences(literal: &Literal) -> Vec<Vec<u8>> {
+    let written = match literal {
+        Literal::Text(written) | Literal::Number(written) => written.as_bytes(),
+        Literal::Decimal(written) => return vec![written.as_bytes().to_vec()],
+        Literal::Bytes(bytes) => return vec![bytes.clone()],
+        Literal::Numbers(numbers) => return of_a_list(numbers),
+    };
+    let mut all = vec![written.to_vec()];
+    in_lists(written, &mut |bytes| all.push(bytes.to_vec()));
+    all
+}
+
+/// The bytes that a list with greater numbers is compared as: its numbers in decimal; and those of each number, as wide as the
+/// widest asks for, the first byte first or last, for a digest can be written as words of 32 bits.
+fn of_a_list(numbers: &[u64]) -> Vec<Vec<u8>> {
+    let largest = numbers.iter().copied().max().unwrap_or(0);
+    let width = [2, 4].into_iter().find(|width| largest >> (8 * width) == 0).unwrap_or(8);
+    let first = numbers.iter().flat_map(|number| number.to_be_bytes().into_iter().skip(8 - width)).collect();
+    let last = numbers.iter().flat_map(|number| number.to_le_bytes().into_iter().take(width)).collect();
+    vec![joined(numbers), first, last]
+}
+
+/// Numbers in decimal, each between commas.
+pub fn joined(numbers: &[u64]) -> Vec<u8> {
+    let all: Vec<String> = numbers.iter().map(u64::to_string).collect();
+    format!(",{},", all.join(",")).into_bytes()
+}
+
+/// The bytes of every list in a text.
+pub fn in_lists(text: &[u8], each: &mut impl FnMut(&[u8])) {
+    let mut lists = Lists::default();
+    let mut give = |_: usize, list: Literal| match list {
+        Literal::Bytes(bytes) => each(&bytes),
+        Literal::Numbers(numbers) => of_a_list(&numbers).iter().for_each(|bytes| each(bytes)),
+        _ => {}
+    };
+    words(text, |at, word| lists.next(text, at, word, &mut give));
+    lists.end(&mut give);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 002 FR17: numbers are compared by their digits in both bases, and a round one says nothing.
+    #[test]
+    fn numbers_are_the_same_in_both_bases() {
+        let read = |word: &str| number(word.as_bytes(), Base::Decimal).unwrap();
+        for (one, other) in
+            [("0x3fd62e42", "1071001154"), ("0xFFFF_FFFF_FFFF_FFFF_1", "295147905179352825841")]
+        {
+            let (one, other) = (read(one), read(other));
+            assert_eq!(one.both(), other.both());
+        }
+        for round in
+            ["9007199254740991", "0x7ff00000", "8640000000000000", "4294967296", "0x3ffffffe", "1234567"]
+        {
+            assert!(!read(round).says_something(), "{round}");
+        }
+        assert!(read("0xedb88320").says_something() && number(b"deadbeef", Base::Decimal).is_none());
+        // As many decimal digits have one less in hexadecimal.
+        for eight in ["19761118", "0x12D87DE", "0b1_0010_1101_1000_0111_1101_1110"] {
+            assert!(read(eight).says_something(), "{eight}");
+        }
+        assert_eq!(decoded(b"abc"), [0x0a, 0xbc]);
+        assert_eq!(read("0xedb88320n").digits, read("0xEDB8_8320UL").digits);
+        assert!(number(b"n", Base::Either).is_none() && number(b"null", Base::Either).is_none());
+    }
+
+    /// spec 002 FR17: a decimal number is read whole, and is the binary64 that it stands for.
+    #[test]
+    fn decimals_are_read() {
+        let read = |text: &str| {
+            let mut found = Vec::new();
+            decimals(text.as_bytes(), |place, bits| found.push((text[place].to_string(), bits)));
+            found
+        };
+        for (text, value) in [
+            ("0.30000000000000004", 0.1 + 0.2),
+            (".30000000000000004", 0.1 + 0.2),
+            ("300.00000000000004e-3", 0.1 + 0.2),
+            ("1.7976931348623157e+308", f64::MAX),
+            ("17976931348623157E292", f64::MAX),
+            ("1.000_000_0000000002", 1.0 + f64::EPSILON),
+        ] {
+            assert_eq!(read(text), [(text.to_string(), value.to_bits())], "{text}");
+            assert_eq!(read(&format!("(-{text}, x{text}).")).len(), 1, "{text}");
+            assert!(is_binary64(value.to_bits()));
+        }
+        assert_eq!(read("3.141592653589793.").len(), 1);
+        for nothing in [
+            "1.5",
+            "12345678",
+            "1.2.3456789012",
+            "0.12500000000",
+            "1e400",
+            "0x1.23456789",
+            "v1.23456789",
+            "5.0e-324",
+        ] {
+            assert_eq!(read(nothing), [], "{nothing}");
+        }
+        assert!(!is_binary64(1.5_f64.to_bits()) && !is_binary64(12345678) && !is_binary64(u64::MAX));
+    }
+
+    /// spec 002 FR17: escapes stand for the same in every language that writes them.
+    #[test]
+    fn escapes_are_read() {
+        let read = |text: &str| String::from_utf8(without_escapes(text.as_bytes(), false)).unwrap();
+        for (written, meant) in [
+            ("a\\n\\t\\\\\\\"", "a\n\t\\\""),
+            ("\\x41\\u0042\\u{43}\\u{1F600}\\uD83D\\uDE00", "ABC\u{1F600}\u{1F600}"),
+            ("\\uD83D!", "\u{FFFD}!"),
+            ("one\\\n   line", "oneline"),
+            ("\\xZ\\u{", "xZ\u{FFFD}"),
+            ("ends\\", "ends\\"),
+        ] {
+            assert_eq!(read(written), meant, "{written}");
+        }
+        assert_eq!(without_escapes(b"\\xe9\\x00", true), [0xe9, 0]);
+    }
+}

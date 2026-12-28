@@ -177,11 +177,11 @@ run <slice>
 [[rule]]
 paths = ["<pattern>", …]     # `*` is any text without `/`, `**` any text
 reaches = ["<module>", …]    # the rule also holds for a change to these modules or to anything they import
-checks = ["rust", "gen", "lean", "profiles"]
+checks = ["rust", "gen", "lean", "test-knowledge", "profiles"]
 test262 = ["<slice>", …]
 ```
 
-- `rust` is format, `clippy` and the tests of every crate. `gen` is `gen --check`. `lean` is the build of the libraries that the change reaches, by what imports what, and the axioms of their theorems; for a file that is no module, every library, or those of its sub-project. `profiles` is FR20.
+- `rust` is format, `clippy` and the tests of every crate. `gen` is `gen --check`. `lean` is the build of the libraries that the change reaches, by what imports what, and the axioms of their theorems; for a file that is no module, every library, or those of its sub-project. `test-knowledge` is spec 002 FR17. `profiles` is FR20.
 - A file that no rule matches fails the landing. Without a change since the base, everything that the map has runs.
 - A suite of a sub-project needs no rule: it runs when the change reaches the module that its program starts in, or touches its crate or the sub-project's `tests/`.
 
@@ -261,7 +261,7 @@ A sub-project's comparisons are in its spec: `unicode/<engine>` and `unicode/<br
 1. the files, and the rules on the commits: each names what it serves, a fix has its sweep and its test, added expectations are explained, somebody else has read each, each hand-off says how far its requirements are, and what cites a requirement with a new title was looked at (spec 002 FR7, FR11, FR15, FR17; spec 003 FR18); the branch starts at the newest `main`;
 2. `spec-check`; `gen`, which writes; [`gen --check`]; `deps --external`;
 3. [Rust: format, `clippy`, the tests]; [Lean: the libraries that the change reaches, and the axioms of their theorems];
-4. [`profiles`]; [the slices of test262]; [the suites of the sub-projects, their landing slices].
+4. [`test-knowledge`]; [`profiles`]; [the slices of test262]; [the suites of the sub-projects, their landing slices].
 
 `public-check` is not among them: whoever pushes runs it, with the private list (spec 006 FR10).
 
@@ -269,7 +269,7 @@ A sub-project's comparisons are in its spec: `unicode/<engine>` and `unicode/<br
 
 1. `fetch --verify`; `files`; `spec-check`; `gen --check`; `deps --external`; Rust's format, `clippy` and tests;
 2. the build of every library; `axioms`; `replay`;
-3. new calculations with Node for half a minute (`--numbers`); `profiles`; every suite in full, with the cycle's budget;
+3. `test-knowledge`; new calculations with Node for half a minute (`--numbers`); `profiles`; every suite in full, with the cycle's budget;
 4. searches for finds, which do not make it red: programs with Node for a minute, texts that are only parsed for a minute, and each comparison of a sub-project for the seconds that its crate says.
 
 Still to come, each when it is there: the suites on the fastest stack (FR8); test262 with the engines' profiles (FR1); the other engines and the browsers in turn, a different one each cycle; `counterexample-replay`, `replay-determinism`, `effects`, `layers`, `open-points`, `overrides`, `web-apis` and `check-browser`.

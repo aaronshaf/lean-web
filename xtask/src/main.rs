@@ -20,6 +20,7 @@ mod generate;
 mod lake;
 mod layout;
 mod lean;
+mod literals;
 mod modules;
 mod own_comparisons;
 mod own_suites;
@@ -31,6 +32,7 @@ mod spec_check;
 mod specs;
 mod steps;
 mod suites;
+mod test_knowledge;
 mod tree;
 
 use std::process::ExitCode;
@@ -87,6 +89,13 @@ pub const COMMANDS: &[Command] = &[
             help: "also check that there are no packages and that `Lean` is imported only under Meta/ or Tactic/",
         }],
         run: deps::deps,
+    },
+    Command {
+        name: "test-knowledge",
+        summary: "Refuse a library module that has a test's name, input or answer in it, unless xtask/literals.toml says from where.",
+        serves: &[Req(2, 17)],
+        args: &[VERSIONS],
+        run: test_knowledge::test_knowledge,
     },
     Command {
         name: "public-check",

@@ -115,7 +115,7 @@ fn absent(why: &str, kept_for: Option<&str>) -> State {
 }
 
 /// Whether a command that exists reads the input.
-fn is_used(versions: &Versions, name: &str) -> bool {
+pub fn is_used(versions: &Versions, name: &str) -> bool {
     let input = versions.inputs().find(|(n, _)| *n == name).map(|(_, input)| input);
     input.into_iter().flat_map(|i| &i.used_by).any(|line| {
         let argv: Vec<String> = line.split_whitespace().map(str::to_string).collect();

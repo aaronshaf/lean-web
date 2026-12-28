@@ -106,6 +106,8 @@ fn checks(set: &str, own_suites: &[OwnSuite]) -> Vec<Check> {
     // Half a minute of new cases each time, for the cycle goes on all the time.
     let numbers = ["differential", "node", "--numbers", "--seconds", "30", "--versions", set];
     checks.push(check(&format!("numbers-{set}"), "differential node: Numbers", Line::xtask(&numbers)));
+    let knowledge = ["test-knowledge", "--versions", set];
+    checks.push(check(&format!("test-knowledge-{set}"), "test-knowledge", Line::xtask(&knowledge)));
     let profiles = ["profiles", "--versions", set];
     checks.push(check(&format!("profiles-{set}"), "profiles", Line::xtask(&profiles)));
     checks.extend(suites::SUITES.iter().map(|suite| Check::of_suite(suite, set)));
@@ -543,7 +545,9 @@ mod tests {
             let missing =
                 whole.iter().filter(|check| !check.name.contains('/')).map(|check| check.id.as_str());
             let missing: Vec<&str> = missing.filter(|id| !ids.contains(*id)).collect();
-            assert_eq!(missing, ["numbers-latest", "profiles-latest", "test262-latest"]);
+            // The whole cycle holds its modules to every suite.
+            let others = ["numbers-latest", "test-knowledge-latest", "profiles-latest", "test262-latest"];
+            assert_eq!(missing, others);
             for check in &checks {
                 let words = match &check.line {
                     Line::Cargo(words) => words,

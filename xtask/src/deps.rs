@@ -51,16 +51,25 @@ const GRAPH: &[(&str, &[&str])] = &[
 const PROTOCOL: &str = "Protocol";
 
 /// The modules of a sub-project's runners, `Crypto.Run.…`: the programs that answer its suites. They speak the
-/// protocol of the tools, and nothing else of the library is about it (spec 003 FR2, spec 060 FR3).
+/// protocol of the tools, and nothing else of the library is about it (spec 003 FR2, spec 060 FR8).
 fn is_runner(module: &str) -> bool {
     let mut words = module.split('.');
     let library = words.next().unwrap_or_default();
     layout::source_directory(library) != "lean" && words.next() == Some("Run")
 }
 
-/// The modules that only hold others to something, by theorems and `#guard`s: `EcmaEngine.MathTest`.
-fn is_test(module: &str) -> bool {
-    module.rsplit('.').next().is_some_and(|last| last.ends_with("Test"))
+/// The modules of every program that our own programs talk to: those runners, and the main project's, `Run.Test262`.
+pub fn is_of_a_program(module: &str) -> bool {
+    is_runner(module) || module.starts_with("Run.")
+}
+
+/// The modules of test cases: `EcmaEngine.MathTest`, and in a sub-project also what is in a directory of them,
+/// `Crypto.Test.Hash`. In the main project, `Host.Test` is the host of test262.
+pub fn is_test(module: &str) -> bool {
+    let mut words = module.split('.');
+    let library = words.next().unwrap_or_default();
+    let is_in_a_directory = layout::source_directory(library) != "lean" && words.next() == Some("Test");
+    is_in_a_directory || module.ends_with("Test")
 }
 
 /// What ships with Lean and any module may import. `Lean` itself is for tactics and code

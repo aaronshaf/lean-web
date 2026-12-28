@@ -27,6 +27,6 @@ pub use log::Log;
 pub use metadata::Metadata;
 pub use protocol::check as check_protocol;
 pub use report::report;
-pub use runner::{Answer, Completion, Limits, Outcome, Program, Request, Thrown, Worker};
+pub use runner::{Answer, Completion, Limits, Outcome, Program, Request, Thrown, Worker, excerpt};
 pub use runs::{Mode, Skips, modes, tests};
 pub use test262::Test262;

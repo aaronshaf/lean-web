@@ -18,7 +18,7 @@ use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
     axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
-    spec_check, specs,
+    spec_check, specs, test_knowledge,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -136,6 +136,9 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         steps.step("lean: axioms", || axioms::check_libraries(repo, &libraries, true));
     }
     let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
+    if has(Check::TestKnowledge) {
+        steps.step("test-knowledge", || test_knowledge::check_present(repo, set));
+    }
     if has(Check::Profiles) {
         steps.step("profiles", || differential::hold_profiles(repo, set, Vec::new(), false));
     }
@@ -200,6 +203,8 @@ enum Check {
     Gen,
     /// The build of the libraries that the change reaches, and the axioms of their theorems.
     Lean,
+    /// `test-knowledge`: nothing of a test suite is in the libraries.
+    TestKnowledge,
     /// `profiles`: what each profile prints for the programs of `tests/profiles/`, and its engine.
     Profiles,
 }
@@ -211,9 +216,10 @@ pub fn landing_checks() -> impl Iterator<Item = &'static str> {
         Check::Rust => &["format", "clippy", "rust-tests"][..],
         Check::Gen => &["gen"],
         Check::Lean => &["build", "axioms"],
+        Check::TestKnowledge => &["test-knowledge-latest"],
         Check::Profiles => &["profiles-latest"],
     };
-    let asked = [Check::Rust, Check::Gen, Check::Lean, Check::Profiles];
+    let asked = [Check::Rust, Check::Gen, Check::Lean, Check::TestKnowledge, Check::Profiles];
     ["files", "spec-check", "deps"].into_iter().chain(asked.iter().flat_map(of).copied().collect::<Vec<_>>())
 }
 
@@ -533,13 +539,14 @@ mod tests {
             let plan = |inside: &str| map.plan(&[format!("{folder}{inside}")], &[]).unwrap();
             assert_eq!(plan("README.md"), Plan { reached: Some(BTreeSet::new()), ..Plan::default() });
             let library = libraries[0];
+            let generates = [Check::Rust, Check::Gen, Check::Lean, Check::TestKnowledge];
             for (inside, checks) in [
-                (&*format!("lean/{library}/Decode.lean"), &[Check::Lean][..]),
-                ("spec-data/rfc/1/a.txt", &[Check::Rust, Check::Gen, Check::Lean]),
-                ("crates/tables/src/main.rs", &[Check::Rust, Check::Gen, Check::Lean]),
-                ("crates/tables/Cargo.toml", &[Check::Rust, Check::Gen, Check::Lean]),
-                ("tests/expectations/vectors/latest.txt", &[Check::Rust]),
-                ("tests/bomb.gz", &[Check::Rust]),
+                (&*format!("lean/{library}/Decode.lean"), &[Check::Lean, Check::TestKnowledge][..]),
+                ("spec-data/rfc/1/a.txt", &generates),
+                ("crates/tables/src/main.rs", &generates),
+                ("crates/tables/Cargo.toml", &generates),
+                ("tests/expectations/vectors/latest.txt", &[Check::Rust, Check::TestKnowledge]),
+                ("tests/bomb.gz", &[Check::Rust, Check::TestKnowledge]),
             ] {
                 let plan = plan(inside);
                 assert_eq!(plan.checks, checks.iter().copied().collect(), "{folder}{inside}");

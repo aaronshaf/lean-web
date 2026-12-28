@@ -55,7 +55,8 @@ lean-web/
     numbers/                     Number arithmetic against Node's, an operation at a time (spec 012 FR10)
     report/                      reading checker and runner output for humans and agents (spec 041)
   xtask/                         `cargo xtask` (FR6), and what it reads: landing.toml, the landing map (spec 004
-                                 FR10); public.toml (FR9); lean/Axioms.lean, the program behind `axioms`
+                                 FR10); public.toml (FR9); literals.toml (spec 002 FR17); lean/Axioms.lean, the
+                                 program behind `axioms`
   subprojects/                   the sub-projects, a folder each (spec 060): unicode/, compression/, crypto/,
                                  fonts/, raster/, images/, shaders/, codecs/, net/, wasm/; each with its
                                  README.md, specs/, lean/, spec-data/ and tests/
@@ -88,7 +89,7 @@ lean-web/
   - `Effects`: `Logic` and below. `React`: `Effects`, `Models` and below.
   - `Run`: any library.
 
-  A module MUST NOT have the name of a directory that has modules (`X.lean` beside `X/`): `leanchecker`, which replays a module (spec 005 FR3), takes a name for the beginning of names, and would check all of them with it. A module of test cases, which holds others to something for the inputs that it names, ends in `Test`, and only other such modules import it; theorems about all inputs are no test cases.
+  A module MUST NOT have the name of a directory that has modules (`X.lean` beside `X/`): `leanchecker`, which replays a module (spec 005 FR3), takes a name for the beginning of names, and would check all of them with it. A module of test cases, which holds others to something for the inputs that it names, ends in `Test`, or in a sub-project is in `<Lib>.Test.*`, and only other such modules import it; theorems about all inputs are no test cases.
 - **FR3 — Lean version.** The workspace MUST pin the latest published stable Lean release in `lean-toolchain` and build and check with stock Lean's toolchain only (DEC-7): no other toolchain is part of a landing, a cycle or a release. Moving to a new release is one commit that moves everything.
 - **FR4 — Only Lean's own library (DEC-4).** Every Lean library MUST use only what ships with the pinned Lean toolchain: `Init` (imported by default), `Std`, and `Lean` (only in modules under a `Meta/` or `Tactic/` directory, for tactics and code generation). There MUST NOT be any Lake package dependency (no Mathlib, Batteries, Aesop or any other package): `lake-manifest.json` lists no packages.
 - **FR5 — Rust workspace.** Tools MUST be crates in one Cargo workspace with a pinned toolchain (`rust-toolchain.toml`) and `Cargo.lock` committed. `#![forbid(unsafe_code)]` in every crate. The format of `rustfmt.toml` and `clippy` with every warning refused are part of every landing that touches Rust.
@@ -190,6 +191,7 @@ The first cell of a row is the command as its `--help` shows it, and a test hold
 | `spec-check [--coverage] [--citations]` | Every spec against the rules of `specs/README.md`, and every citation of a spec, a requirement or a decision anywhere in the repository. `--coverage` prints how the verification of each requirement stands: it resolves, it is to be built, or it is by review. `--citations` prints every citation with the title of what it cites (FR18). | every landing, cycle, `pre-push` |
 | `files` | What is committed: no script (spec 002 FR2), `forbid(unsafe_code)` in every crate and no unlisted dependency (FR5), nothing generated (FR8), no version named in code (FR13), licenses beside standards' text (FR14), nothing of a sub-project outside its layout (spec 060 FR1), nothing named by a sub-project's crate that is not there (Annex B), no link that leads nowhere (FR15), no expectations file that cannot be read or explains a run by something that does not exist (spec 004 FR5). | every landing, cycle, `pre-push` |
 | `deps [--external]` | Every import of every Lean module, those of generated modules too, against the graph of FR2. With `--external` also that there is no package, and that `Lean` is imported only under `Meta/` and `Tactic/` (FR4). | every landing, cycle, `pre-push` |
+| `test-knowledge [--versions <set>]` | That nothing of a test suite is in the libraries (spec 002 FR17). It takes every string, number and list from the code of each module that is no module of test cases, those that a generator writes included, and looks for it in every file of the suites that are fetched and of `tests/`, and in the files' names. What a test has there and no text that is fetched is refused, and so is a string that is the name of a suite, unless `xtask/literals.toml` says where it comes from (Annex B). How it compares is below. | landings that touch Lean, its generators and their data, or tests; cycle |
 | `public-check [--base <rev>] [--history]` | FR9, on the commits of the branch and on what is not committed; with `--history` on every commit there is. | `pre-push`, and whoever pushes |
 | `fetch [--versions <set>] [--verify] [--latest] [--sub-project <name>] [<input>...]` | Brings the inputs of a version set (FR7): the named ones, or those that some command reads, or those that one sub-project cannot be checked without. It says which it leaves out, and why. `--verify` brings nothing: it computes the hash of everything that is there. `--latest` brings nothing either: it compares every default, and the pinned Lean and Rust, with the newest published version, and exits with 1 when one is behind. | by hand; `--verify` in the cycle, `--latest` before a default moves and before a release |
 | `gen [--check] [--coverage]` | Writes the generated Lean (FR8). `--check` then checks that writing it again gives the same bytes and that every transcribed clause prints as its standard has it; `--coverage` lists the clauses that are not transcribed. | every landing and `pre-push` write it; `--check` in the landings that touch a generator, its data or a pinned version, and in the cycle |
@@ -203,6 +205,18 @@ The first cell of a row is the command as its `--help` shows it, and a test hold
 | `pre-push [--base <rev>] [--no-public-check]` | Everything fast, before a branch is handed over: format, `files`, the rules on the branch's commits (spec 002 FR7, FR15, spec 004 FR5), `spec-check`, `gen`, `deps --external`, `public-check`, `clippy` on every target and a build of every library. `--no-public-check` leaves that one to whoever pushes, and says so. | before every hand-off |
 | `full-check [--landing] [--cycle] [--good <commit>] [--sub-project <name>] [--base <rev>] [--versions <set>]` | The checks of spec 004 FR10, whose steps are in its Annex D. `--good` says where the search for a bad commit starts, and `--sub-project` leaves out what is not one sub-project's. | landing, cycle |
 | `versions [--check]` | Builds everything, then brings the inputs of every version set and runs the suites with it (FR13). | once a day |
+
+**How `test-knowledge` compares.** Both sides are read in the same way, whatever form they have:
+
+- A string by its characters, with what its escapes stand for, and characters one after another as one string. All of it, when it has at most 32 bytes; of a longer one each part of 32 bytes; and whatever a test has between quotes, or as a line of its own, wherever it is in the string between two words. A word or two of English in a longer string, fewer than 12 characters in small letters, say nothing: `no cause` in the message `it keeps no cause`.
+- A whole number by its value, in any base. It has 8 digits or more, and is not round: more than three of its digits are something else than 0, or in hexadecimal than 0 and f. One with a fraction or an exponent by the binary64 that is nearest, when it has 8 digits or more between the first and the last that are not 0; the 64 bits of that binary64 are the same number.
+- A list of bytes, written as numbers or as hexadecimal digits, by each part of 16 bytes, or as a whole when it has 8 to 16; a list with greater numbers by each four of them, and by the bytes of its numbers in both orders, for a digest can be written as words. Lists that go on in even steps say nothing, and neither do bytes of which half or more are 0.
+- Eight bytes are the least that says something.
+- Comments are no part of a module's code, and neither are `#guard`, `#eval`, `#check`, `#print`, `#reduce`, `example`, and a definition that a `#guard` runs by its name alone.
+- The programs that suites and comparisons ask (`Run.*`, and `<Lib>.Run.*` of a sub-project, spec 060 FR8) are read like the libraries, for a table of answers would do most there. But a string that a crate of the same part of the project has too, outside of its tests, is a name that the two agreed on, such as `x25519 public key`: the key of a request, an operation, the name of a format. Digits in such a string are still compared as bytes, and the name of a suite is refused as in a library: a crate that asks one always says it.
+- The texts are the fetched standards, Node's documentation and its library, and test262's description of its host. A name that a generator puts together from words of a text, as `%Array.prototype.sort%`, `get dotAll` or `BoundNames@ForBinding.2`, is the text's. `spec-data/` is no such text: what comes from a standard is in the standard.
+
+It cannot see what a module calculates, or what is shorter. Readings, audits and `mutate` are for that.
 
 ### The commands to be built
 
@@ -274,6 +288,8 @@ unicode = "17.0.0"
 **The private word list** (FR9) is outside the repository. It has an entry on each line, which matches without regard to case; `<word>` matches only as a whole word, between characters that are not letters or digits. Blank lines and lines that start with `#` say nothing. A list without an entry is refused.
 
 **`xtask/public.toml`** has a line `"<string>" = "<why it is public>"` for each string that is public although an entry of that list matches in it. It lets a match pass only inside the string, written exactly so and standing by itself. A string that is no more than an entry is refused.
+
+**`xtask/literals.toml`** has what the libraries say that a test says too and no text that is fetched (`test-knowledge`), in three tables: `[strings]`, each whole or only the part that the check names, `[numbers]` as the module writes them, in lowercase and without `_`, and `[bytes]` in hexadecimal digits. Each line is `"<literal>" = "<where it comes from>"`: an engine whose behavior a profile has, a standard that is not fetched, or the project itself. Whoever reads a change checks the origin of each new line, and a line that nothing needs is refused.
 
 **The `Cargo.toml` of a sub-project's crate** says to the tools what it adds (spec 060 FR3), so that a sub-project changes nothing outside its folder but `lakefile.toml` and `external.toml`:
 
