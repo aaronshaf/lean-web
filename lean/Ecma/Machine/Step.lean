@@ -93,7 +93,7 @@ end
 /-- Whether the steps of a closure are the behaviour of a built-in function and refer to its *this* value or
 NewTarget. -/
 def isBehaviour (P : Program) (a : AlgId) : Bool :=
-  match P.defs.find? a with
+  match P.def? a with
   | some (.proc p) => match p.kind with
     | .builtin => true
     | .operation => false
@@ -251,7 +251,7 @@ step. -/
 def answered (P : Program) (d : Nat) (σ₀ : M.Store) (h₀ : H.State) :
     HostAnswer M H.State H.Choice → StepResult M H
   | .value v σ h => goOnWith alg pc L dst fs cx ag h k d v σ
-  | .call a args σ h => match P.defs.find? a with
+  | .call a args σ h => match P.def? a with
     | some (.proc q) => started alg pc L dst fs cx ag h k p q d (bindArgs false q.params args σ)
     | some .host => stopHere alg pc L dst fs cx ag h k p (.stuck a) σ
     | none => stopHere alg pc L dst fs cx ag h k p (.unsupported a) σ
@@ -263,7 +263,7 @@ def answered (P : Program) (d : Nat) (σ₀ : M.Store) (h₀ : H.State) :
 /-- Run the target of a call. -/
 def enter (P : Program) (H : HostOps M) (h : H.State) (d : Nat) (σ₀ σ : M.Store) :
     Except Fault (Target M) → StepResult M H
-  | .ok t => match P.defs.find? t.alg with
+  | .ok t => match P.def? t.alg with
     | some (.proc q) =>
       started alg pc L dst fs cx ag h k p q d (bindArgs t.lenient q.params t.args σ)
     | some .host => answered alg pc L dst fs cx ag k p P d σ₀ h (H.op t.alg t.args k σ h)
@@ -381,7 +381,7 @@ end
 
 /-- The instruction at a position of an algorithm. -/
 def fetch (P : Program) (alg : AlgId) (pc : Nat) : Option Line :=
-  match P.defs.find? alg with
+  match P.def? alg with
   | some (.proc p) => item? p.code pc
   | _ => none
 

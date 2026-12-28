@@ -886,7 +886,7 @@ def emptyNode (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value 
 def nodeOfFrames (P : Program) : List (Frame M.toSorts) → Option (Value M)
   | [] => none
   | .resumed .. :: fs => nodeOfFrames P fs
-  | .alg id _ locals _ :: fs => match P.defs.find? id with
+  | .alg id _ locals _ :: fs => match P.def? id with
     | some (.proc p) => match p.node with
       | some slot => some (locals.toList.getD slot .absent)
       | none => nodeOfFrames P fs
@@ -1069,7 +1069,7 @@ def methodOf (E : Env M) (kind m : Name) : Value M :=
 
 /-- Whether an algorithm is the behaviour of a constructor (§10.3). -/
 def isConstructorSteps (E : Env M) : Value M → Bool
-  | .alg a | .closure a _ => match E.prog.defs.find? a with
+  | .alg a | .closure a _ => match E.prog.def? a with
     | some (.proc p) => p.isConstructor
     | _ => false
   | _ => false

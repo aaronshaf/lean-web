@@ -341,7 +341,7 @@ def startOf (q : Proc) (c : Ref) (cx : List Ref) : Res M (List (Value M)) → Ac
 
 def setResumption (E : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [.record c, .closure a captured] => match E.prog.defs.find? a with
+  | [.record c, .closure a captured] => match E.prog.def? a with
     | some (.proc q) => startOf q c cx (bindArgs false q.params captured σ)
     | _ => .fail (.stuck a) σ
   | _ => badArgs σ

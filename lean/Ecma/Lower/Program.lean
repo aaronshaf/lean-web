@@ -175,11 +175,11 @@ def lowerSdo (productions : NameMap Production) (o : Sdo) : SdoTable where
   rules := o.rules.mapWith (rulesFor productions)
   otherwise := o.otherwise.map fun a => { optionals := [], proc := a.id, kids := [] }
 
-/-- The definitions of an operation's rules. -/
-def defineSdo (grammar : NameMap Production) (o : Sdo) : List (Name × Def) :=
-  (o.rules.toList.flatMap fun (_, cases) => cases.flatMap fun c => defineRule grammar c.alg) ++
+/-- The definitions of each of an operation's rules. -/
+def defineSdo (grammar : NameMap Production) (o : Sdo) : List (Name × List (Name × Def)) :=
+  (o.rules.toList.flatMap fun (_, cases) => cases.map fun c => (c.alg.id, defineRule grammar c.alg)) ++
     match o.otherwise with
-    | some a => defineRule grammar a
+    | some a => [(a.id, defineRule grammar a)]
     | none => []
 
 /-! ## Early errors (§17) -/
@@ -201,9 +201,11 @@ def earlyAlg (id : AlgId) (c : EarlyCase) : Alg where
 /-- How many bytes a name has. -/
 def nameLength (x : Name) : Nat := Nat.div (Nat.log2 x) 8 + 1
 
+/-- What the early error rules of an alternative are kept under: `EarlyErrors@IfStatement.1`. -/
+def earlyOwner (alt : Name) : AlgId := n%"EarlyErrors@" * 256 ^ nameLength alt + alt
+
 /-- The id of the early error rules number `i` of an alternative: `EarlyErrors@IfStatement.1#01`. -/
-def earlyId (alt : Name) (i : Nat) : AlgId :=
-  closureId (n%"EarlyErrors@" * 256 ^ nameLength alt + alt) i
+def earlyId (alt : Name) (i : Nat) : AlgId := closureId (earlyOwner alt) i
 
 /-- The rules for one alternative, from number `i`. -/
 def earlyRules (productions : NameMap Production) (alt : Name) : (i : Nat) → List EarlyCase → List Rule
@@ -220,12 +222,13 @@ def defineEarly (grammar : NameMap Production) (alt : Name) : (i : Nat) → List
 
 /-! ## Programs -/
 
-/-- Every definition of a program, in no order. A rule for several productions is there several times. -/
-def definitions (p : Notation.Program) : List (Name × Def) :=
-  (p.algs.toList.flatMap fun (_, a) => defineAlg p.productions a) ++
-    Prose.algorithms.flatMap (defineAlg p.productions) ++
+/-- The definitions of each algorithm, rule and alternative with early errors, in no order. A rule for several
+productions is there several times. The names do not depend on the definitions. -/
+def definitions (p : Notation.Program) : List (Name × List (Name × Def)) :=
+  (p.algs.toList.map fun (_, a) => (a.id, defineAlg p.productions a)) ++
+    (Prose.algorithms.map fun a => (a.id, defineAlg p.productions a)) ++
     (p.sdos.toList.flatMap fun (_, o) => defineSdo p.productions o) ++
-    p.earlyErrors.toList.flatMap fun (alt, cs) => defineEarly p.productions alt 1 cs
+    p.earlyErrors.toList.map fun (alt, cs) => (earlyOwner alt, defineEarly p.productions alt 1 cs)
 
 end Ecma.Lower
 

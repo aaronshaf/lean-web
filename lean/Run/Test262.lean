@@ -44,7 +44,7 @@ abbrev Conf := Config M H
 
 /-- The configuration in which an algorithm of the host runs next, when the one before it has returned. -/
 def call (P : Machine.Program) (alg : AlgId) (args : List (Value M)) (c : Conf) : Except Stop Conf :=
-  match P.defs.find? alg with
+  match P.def? alg with
   | some (.proc p) => match bindArgs false p.params args c.store with
     | .ok vs σ => .ok { c with frames := [.alg alg 0 (initialLocals vs p.size) 0], store := σ }
     | .fail why _ => .error (why.stop alg 0)

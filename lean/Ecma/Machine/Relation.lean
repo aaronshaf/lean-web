@@ -65,7 +65,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
       (hd : tooDeep σ c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
-      (hp : P.defs.find? t.alg = some (.proc q))
+      (hp : P.def? t.alg = some (.proc q))
       (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ') :
       Step P H c none { tick c with
         frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ' }
@@ -83,7 +83,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
       (hd : tooDeep σ c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
-      (hp : P.defs.find? t.alg = some .host)
+      (hp : P.def? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .value v σ' s) :
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) (setLocal L d v) dst :: fs, store := σ', host := s }
@@ -93,9 +93,9 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
       (hd : tooDeep σ c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
-      (hp : P.defs.find? t.alg = some .host)
+      (hp : P.def? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .call a as σ' s)
-      (ha : P.defs.find? a = some (.proc q))
+      (ha : P.def? a = some (.proc q))
       (hb : bindArgs false q.params as σ' = .ok vs' σ'') :
       Step P H c none { tick c with
         frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ'',
@@ -106,7 +106,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
       (hd : tooDeep σ c.context f = false)
       (ht : resolve (env P c fs) σ f vs = .ok t)
-      (hp : P.defs.find? t.alg = some .host)
+      (hp : P.def? t.alg = some .host)
       (ho : H.op t.alg t.args (c.steps + 1) σ c.host = .choose answer)
       (hx : answer x = some (v, σ', s)) :
       Step P H c (some x) { tick c with

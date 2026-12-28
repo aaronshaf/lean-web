@@ -177,10 +177,26 @@ inductive Def where
   | host
 deriving Inhabited
 
+/-- The id of closure number `n` in the steps of an algorithm: `Foo#01`. -/
+def closureId (owner : AlgId) (n : Nat) : AlgId :=
+  ((owner * 256 + 0x23) * 256 + (0x30 + n / 10)) * 256 + (0x30 + n % 10)
+
+/-- The algorithm whose steps have a closure in them, directly or in another closure: `Foo` for `Foo#01#02`, and
+for `Foo` itself. `fuel` bounds how deep closures are nested. -/
+def ownerOf : (fuel : Nat) → AlgId → AlgId
+  | 0, id => id
+  | fuel + 1, id => match Nat.beq (Nat.land id 0xFF0000) 0x230000 with
+    | true => ownerOf fuel (Nat.shiftRight id 24)
+    | false => id
+
+example : ownerOf 8 (closureId (closureId n%"Foo" 1) 12) = n%"Foo" ∧ ownerOf 8 n%"Foo" = n%"Foo" ∧
+    ownerOf 8 n%"#hasDuplicateProto" = n%"#hasDuplicateProto" := by decide
+
 /-- A program as the machine runs it. `Ecma.lower` makes it from the notation. -/
 structure Program where
-  /-- Every algorithm, by id. -/
-  defs : NameMap Def := .leaf
+  /-- The definitions of each algorithm: its own and those of the closures in its steps, by their ids. Which algorithms
+  there are is known without lowering any, so the kernel lowers those that a run calls (spec 011 FR14). -/
+  defs : NameMap (List (AlgId × Def)) := .leaf
   /-- The syntax-directed operations, by name. -/
   sdos : NameMap SdoTable := .leaf
   /-- The early error rules, by alternative (§17). -/
@@ -201,5 +217,11 @@ structure Program where
   globals : List PropertyDef := []
   /-- The parser (spec 015). -/
   parser : ParserOps
+
+/-- What an id stands for in a program. -/
+def Program.def? (P : Program) (id : AlgId) : Option Def :=
+  match P.defs.find? (ownerOf 8 id) with
+  | some ds => find? id ds
+  | none => none
 
 end Ecma.Machine

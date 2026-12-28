@@ -221,7 +221,7 @@ why `main` cannot start. -/
 def start (P : Program) (H : HostOps M) (main : AlgId) (args : List (Value M)) (host : H.State) :
     Except Stop (Config M H) :=
   match createAgent P M with
-  | (agent, σ) => match P.defs.find? main with
+  | (agent, σ) => match P.def? main with
     | some (.proc p) => match bindArgs false p.params args σ with
       | .ok vs σ => .ok ⟨[.alg main 0 (initialLocals vs p.size) 0], [], agent, σ, host, 0⟩
       | .fail why _ => .error (why.stop main 0)

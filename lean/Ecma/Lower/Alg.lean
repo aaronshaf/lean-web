@@ -73,10 +73,6 @@ def stable : Exp → Bool
   | .var _ | .lit _ => true
   | _ => false
 
-/-- The id of closure number `n` of an algorithm: `Foo#01`. -/
-def closureId (owner : AlgId) (n : Nat) : AlgId :=
-  ((owner * 256 + 0x23) * 256 + (0x30 + n / 10)) * 256 + (0x30 + n % 10)
-
 /-! ## Pieces of code -/
 
 /-- Code before an expression or a condition, and the expression or condition without its calls. -/
