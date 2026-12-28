@@ -113,19 +113,19 @@ theorem Kernel.runs_small : outcome 1000 n%"Sum" [10] = .returns 55 44 0 := by d
 /-- spec 011 FR5, FR14: calls and returns. -/
 example : outcome 1000 n%"Factorial" [10] = .returns 3628800 32 0 := by decide +kernel
 
-/-- spec 011 FR5 (`run_reports_out_of_steps`): a program that never ends uses up any budget. -/
-example : outcome 200 n%"Forever" [] = .outOfSteps := by decide +kernel
-
-/-- spec 011 FR5: a budget one step too small, and one that is enough. -/
-example : outcome 43 n%"Sum" [10] = .outOfSteps ∧ outcome 44 n%"Sum" [10] = .returns 55 44 0 := by
+/-- spec 011 FR5: a program that never ends uses up any budget; one that ends, a budget one step too
+small. -/
+theorem run_reports_out_of_steps :
+    outcome 200 n%"Forever" [] = .outOfSteps ∧
+    outcome 43 n%"Sum" [10] = .outOfSteps ∧ outcome 44 n%"Sum" [10] = .returns 55 44 0 := by
   decide +kernel
 
-/-- spec 011 FR9 (`machine_stops_on_failed_assert`): the stop names the algorithm and its step. -/
-example : outcome 100 n%"Wrong" [] = .stops (.assertionFailed n%"Wrong" 2) := by decide +kernel
+/-- spec 011 FR9: the stop names the algorithm and its step. -/
+theorem machine_stops_on_failed_assert : outcome 100 n%"Wrong" [] = .stops (.assertionFailed n%"Wrong" 2) := by decide +kernel
 
-/-- spec 011 FR12 (`host_defined_calls_go_through_op`): an algorithm without steps is one call of the host's
-operation, which takes a choice and changes the host's state. -/
-example : outcome 100 n%"Ask" [5] [7] = .returns 13 2 1 := by decide +kernel
+/-- spec 011 FR12: an algorithm without steps is one call of the host's operation, which takes a choice and
+changes the host's state. -/
+theorem host_defined_calls_go_through_op : outcome 100 n%"Ask" [5] [7] = .returns 13 2 1 := by decide +kernel
 
 /-- spec 011 FR12, spec 014 FR3: a choice the operation does not allow, and one that is missing. -/
 example : outcome 100 n%"Ask" [5] [10] = .stops .invalidChoice ∧ outcome 100 n%"Ask" [5] = .needsChoice := by
@@ -134,9 +134,9 @@ example : outcome 100 n%"Ask" [5] [10] = .stops .invalidChoice ∧ outcome 100 n
 /-- The profile with room for `n` execution contexts. -/
 def shallow (n : Nat) : Profile := { Profile.v8 with limits := { Profile.v8.limits with callDepth := n } }
 
-/-- spec 011 FR8 (`limits_are_profile_parameters`): the call that does not fit in the execution context
-stack throws a *RangeError*, and how many fit is up to the profile. -/
-example : outcome 1000 n%"RecurseMain" [] (p := shallow 3) = .throws 22 ∧
+/-- spec 011 FR8: the call that does not fit in the execution context stack throws a *RangeError*, and how
+many fit is up to the profile. -/
+theorem limits_are_profile_parameters : outcome 1000 n%"RecurseMain" [] (p := shallow 3) = .throws 22 ∧
     outcome 1000 n%"RecurseMain" [] (p := shallow 5) = .throws 34 := by
   decide +kernel
 

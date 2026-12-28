@@ -21,36 +21,32 @@ def code (body : List Step) (wrap : Bool := false) : List (StepPath × Instr) :=
 def x : Expr := .var n%"x"
 def y : Expr := .var n%"y"
 
-/-- spec 011 FR4 (`lower_shorthands`): `? F(x)` is a call, then `ReturnIfAbrupt` (§5.2.4.3). -/
-example : code [.let_ 1 n%"r" (.returnIfAbrupt (.call n%"F" [x])), .return_ 2 (.var n%"r")] =
-    [(1, .call 3 (.alg n%"F") [.var 0]), (1, .returnIfAbrupt 2 (.var 3)), (2, .ret (.var 2))] := rfl
-
-/-- spec 011 FR4 (`lower_shorthands`): `! F(x)` asserts a normal completion (§5.2.4.3). -/
-example : code [.perform 1 (.mustBeNormal (.call n%"F" [x]))] =
-    [(1, .call 2 (.alg n%"F") [.var 0]), (1, .mustBeNormal 2 (.var 2))] := rfl
-
-/-- spec 011 FR4 (`lower_shorthands`): "Throw a *TypeError* exception" returns a throw completion
-(§5.2.4.2). -/
-example : code [.throw_ 1 n%"TypeError"] =
-    [(1, .ret (completionOf n%"throw" (.prim .newError [.lit (.enum n%"TypeError")])))] := rfl
-
-/-- spec 011 FR4 (`lower_shorthands`): a returned value is passed to NormalCompletion in an algorithm that
-returns Completion Records (§5.2.4.4). -/
-example : code (wrap := true) [.return_ 1 x] = [(1, .ret (completionOf n%"normal" (.var 0)))] := rfl
-
-/-- spec 011 FR4 (`lower_shorthands`): it is not when the step marks it as a Completion Record (§5.2.4.4). -/
-example : code (wrap := true) [.return_ 1 (.call n%"Completion" [x])] =
-    [(1, .call 2 (.alg n%"Completion") [.var 0]), (1, .ret (.var 2))] := rfl
-
-/-- spec 011 FR4 (`lower_shorthands`): `Return ? F(x)` returns an abrupt completion as it is and passes the
-value of a normal one to NormalCompletion (§5.2.4.4, the note on `?`). -/
-example : code (wrap := true) [.return_ 1 (.returnIfAbrupt (.call n%"F" [x]))] =
-    [(1, .call 2 (.alg n%"F") [.var 0]), (1, .returnIfAbrupt 2 (.var 2)),
-      (1, .ret (completionOf n%"normal" (.var 2)))] := rfl
+/-- spec 011 FR4: each shorthand of §5.2.4 is what the clause says it stands for. -/
+theorem lower_shorthands :
+    -- `? F(x)` is a call, then ReturnIfAbrupt (§5.2.4.3)
+    code [.let_ 1 n%"r" (.returnIfAbrupt (.call n%"F" [x])), .return_ 2 (.var n%"r")] =
+      [(1, .call 3 (.alg n%"F") [.var 0]), (1, .returnIfAbrupt 2 (.var 3)), (2, .ret (.var 2))] ∧
+    -- `! F(x)` asserts a normal completion (§5.2.4.3)
+    code [.perform 1 (.mustBeNormal (.call n%"F" [x]))] =
+      [(1, .call 2 (.alg n%"F") [.var 0]), (1, .mustBeNormal 2 (.var 2))] ∧
+    -- "Throw a *TypeError* exception" returns a throw completion (§5.2.4.2)
+    code [.throw_ 1 n%"TypeError"] =
+      [(1, .ret (completionOf n%"throw" (.prim .newError [.lit (.enum n%"TypeError")])))] ∧
+    -- a returned value is passed to NormalCompletion where Completion Records are returned (§5.2.4.4)
+    code (wrap := true) [.return_ 1 x] = [(1, .ret (completionOf n%"normal" (.var 0)))] ∧
+    -- unless the step marks it as a Completion Record (§5.2.4.4)
+    code (wrap := true) [.return_ 1 (.call n%"Completion" [x])] =
+      [(1, .call 2 (.alg n%"Completion") [.var 0]), (1, .ret (.var 2))] ∧
+    -- `Return ? F(x)` returns an abrupt completion as it is, and passes the value of a normal one to
+    -- NormalCompletion (§5.2.4.4, the note on `?`)
+    code (wrap := true) [.return_ 1 (.returnIfAbrupt (.call n%"F" [x]))] =
+      [(1, .call 2 (.alg n%"F") [.var 0]), (1, .returnIfAbrupt 2 (.var 2)),
+        (1, .ret (completionOf n%"normal" (.var 2)))] :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- spec 011 FR4: nested calls go left to right, inside out, and what is on the left of a call is read before
 it (§5.2, Evaluation Order). -/
-example : code [.return_ 1 (.call n%"F" [.field x n%"A", .call n%"G" [y], y])] =
+theorem lower_evaluation_order : code [.return_ 1 (.call n%"F" [.field x n%"A", .call n%"G" [y], y])] =
     [(1, .eval 3 (.field (.var 0) n%"A")), (1, .call 2 (.alg n%"G") [.var 1]),
       (1, .call 4 (.alg n%"F") [.var 3, .var 2, .var 1]), (1, .ret (.var 4))] := rfl
 
