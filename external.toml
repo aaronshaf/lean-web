@@ -796,6 +796,47 @@ files = { "rfc7932.txt" = "https://www.rfc-editor.org/rfc/rfc7932.txt" }
 hash = "sha256:d79c1c5acf420ddd4fc9f4c671b2bbfd406752b30f630cba9af68f1a012de1b9"
 license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
+[wuffs]
+title = "Wuffs, whose tests have streams and texts. Chromium decodes GIFs with it"
+used-by = ["conformance compression/vectors"]
+latest = { tags = "https://github.com/google/wuffs", pattern = "refs/tags/v{version}\n" }
+
+[wuffs.versions."0.3.6"]
+git = "https://github.com/google/wuffs"
+commit = "b69ebf4606d8dbf2a67accf6ca2ce88434c5062a"
+paths = [
+  "LICENSE",
+  "test/data/256.bytes",
+  "test/data/256.bytes.gz",
+  "test/data/DCI-P3-D65.icc",
+  "test/data/DCI-P3-D65.icc.zlib",
+  "test/data/archive.tar",
+  "test/data/archive.tar.gz",
+  "test/data/artificial-deflate",
+  "test/data/artificial-gif",
+  "test/data/bricks-dither.indexes",
+  "test/data/bricks-dither.indexes.giflzw",
+  "test/data/bricks-gray.indexes",
+  "test/data/bricks-gray.indexes.giflzw",
+  "test/data/bricks-nodither.indexes",
+  "test/data/bricks-nodither.indexes.giflzw",
+  "test/data/midsummer.txt",
+  "test/data/midsummer.txt.gz",
+  "test/data/midsummer.txt.zlib",
+  "test/data/pi.txt",
+  "test/data/pi.txt.giflzw",
+  "test/data/pi.txt.gz",
+  "test/data/pi.txt.zlib",
+  "test/data/romeo.txt",
+  "test/data/romeo.txt.deflate",
+  "test/data/romeo.txt.fixed-huff.deflate",
+  "test/data/romeo.txt.gz",
+  "test/data/romeo.txt.zlib",
+  "test/data/romeo.txt.zst",
+]
+hash = "sha256:0e9cb4c28eb909f5438ee7fba48b8a45086cf47af8694e52ba701560f59f936a"
+license = "Apache-2.0 (LICENSE)"
+
 [zlib]
 title = "zlib, whose tests have a stream for each thing that is wrong with one"
 used-by = ["conformance compression/vectors"]
