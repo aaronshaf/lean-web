@@ -254,7 +254,10 @@ license = "BSD-3-Clause (LICENSE.md)"
 
 [node]
 title = "Node: its documentation, its library sources, its tests, and the program"
-used-by = ["conformance node", "differential node", "differential node --parse", "conformance compression/encoders", "differential compression/node"]
+used-by = [
+  "conformance node", "differential node", "differential node --parse", "conformance compression/encoders",
+  "conformance compression/corpora", "conformance compression/words", "differential compression/node",
+]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 
 [node.versions."26.15.1"]
@@ -392,6 +395,28 @@ hash = "sha256:bc271cfb130fc120b78bdc9fcc8ed15d2223e21aeb480661e5cf40dbfa3faab0"
 license = "LGPL-2.1-or-later and BSD-2-Clause"
 
 # What the sub-projects read (spec 060 FR3).
+
+[brotli]
+title = "Brotli's reference implementation, whose tests have streams and texts"
+used-by = ["conformance compression/vectors", "conformance compression/corpora"]
+latest = { tags = "https://github.com/google/brotli", pattern = "refs/tags/v{version}\n" }
+
+[brotli.versions."1.2.1"]
+git = "https://github.com/google/brotli"
+commit = "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d"
+paths = ["LICENSE", "js/decode_synth_test.ts", "js/test_data.tar", "tests/testdata"]
+hash = "sha256:0b73f8f3206557edb163d46b155ebc5a27709633578ccbd22b1181d06327100e"
+license = "MIT"
+
+[rfc7932]
+title = "RFC 7932, Brotli Compressed Data Format: its dictionary, transformations and lookup tables are generated from it"
+used-by = ["gen"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7932.versions."2016-07"]
+files = { "rfc7932.txt" = "https://www.rfc-editor.org/rfc/rfc7932.txt" }
+hash = "sha256:d79c1c5acf420ddd4fc9f4c671b2bbfd406752b30f630cba9af68f1a012de1b9"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
 [zlib]
 title = "zlib, whose tests have a stream for each thing that is wrong with one"
