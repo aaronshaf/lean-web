@@ -77,7 +77,7 @@ Everything above reads through this one library: PNG's image data, color profile
   - Zstandard's reference decoder limits the window to 2²⁷ bytes unless told otherwise, and browsers to 8 MB for the `zstd` coding (RFC 9659).
 - **FR14 — The reference decoders are pinned.** Comparisons MUST run against the zlib, Brotli and Zstandard inside the pinned Node release, whose versions the comparison prints, and against each browser of the version set. What a browser's build takes from the system it runs on (WebKit's Linux builds take zlib, Brotli and Zstandard from there) MUST be pinned with it, or its results are not a profile.
 - **FR15 — Vectors and corpora.** The suite `compression/vectors` MUST run, each from its pinned upstream (spec 003 FR7):
-  - RFC 7692 §7.2.3: the six examples; RFC 1952 §8 and RFC 1950 §9: the check values of their sample code;
+  - RFC 7692 §7.2.3: the six examples;
   - madler/zlib: the streams of `test/infcover.c` with the endings it asserts, and `contrib/puff/zeros.raw`;
   - google/wuffs: `test/data/artificial-deflate/*.deflate`, the `.deflate`, `.zlib` and `.gz` files of `test/data/`, its `.giflzw` files, and the LZW data of `test/data/artificial-gif/pixel-data-*.gif`;
   - google/brotli: `tests/testdata/*.compressed*`, the synthetic streams of `js/decode_synth_test.ts`, valid and not, and the streams in `js/test_data.tar`, whose names have the check value of their output;
@@ -110,7 +110,7 @@ Everything above reads through this one library: PNG's image data, color profile
 | FR15 | `suite compression/vectors` (zlib's, Brotli's and Wuffs'), `suite compression/corpora`; `TODO suite compression/vectors` with Zstandard's | conformance |
 | FR16 | `TODO bodies_that_are_not_their_coding` (each rule, against each browser) | differential |
 | FR17 | `TODO chromium_writes_these_bytes` | differential |
-| FR18 | `Compression.Deflate.Test.checksums`; `TODO theorem Compression.Crc32.update_append` | unit, proof |
+| FR18 | `Compression.ChecksumTest.checksums`; `theorem Compression.Crc32.update_append`, `theorem Compression.Adler32.update_append`; wrong ones: `theorem Compression.ChecksumTest.wrong_checksums_are_refused`; `TODO digests_of_xxh64` | unit, proof |
 
 ## Decision log
 
@@ -129,3 +129,7 @@ The same broken stream is a failed `DecompressionStream`, a body that HTTP cuts 
 ### DEC-4 — One definition, compiled and proved
 
 Decoders are written once, as the reading of one element and a loop that carries elements out. Compiled, that decodes some 30 MB each second, enough for pages, fonts and images, so there is no second, faster implementation that would have to be proved equal to it.
+
+### DEC-5 — No check values from RFC 1950 and RFC 1952
+
+FR15 asked for "the check values of their sample code", and the sample code of RFC 1952 §8 and RFC 1950 §9 has none: it is the definition itself, which `Crc32.update` and `Adler32.update` are, line by line. Their check values are those of "123456789", which catalogues of checksums give, and the check values in the streams of the other vectors. Lane's decision, Dec 29 2026.

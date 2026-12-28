@@ -147,12 +147,4 @@ theorem gzip_files :
     Gzip.decode member { output := some 2 } = ⟨⟨#[0x48, 0x65]⟩, 14, .limit .output⟩ := by
   decide +kernel
 
-/-- spec 062 FR18: the check values of "123456789", which the catalogues of checksums give, and those of nothing. -/
-theorem checksums :
-    let digits : ByteArray := ⟨#[0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39]⟩
-    Crc32.of digits = 0xCBF43926 ∧ Adler32.of digits = 0x091E01DE ∧ Crc32.of .empty = 0 ∧ Adler32.of .empty = 1 ∧
-    Crc32.update (Crc32.of (digits.extract 0 4)) (digits.extract 4 9) = Crc32.of digits ∧
-    Adler32.update (Adler32.of (digits.extract 0 4)) (digits.extract 4 9) = Adler32.of digits := by
-  decide +kernel
-
 end Compression.Deflate.Test
