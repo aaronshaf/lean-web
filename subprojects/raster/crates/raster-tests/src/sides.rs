@@ -20,8 +20,8 @@ pub struct Sides {
     pub pages: PathBuf,
 }
 
-/// A scene that the two draw differently, each with the coverage of its pixels in hexadecimal digits, row by row, or
-/// with what went wrong.
+/// A scene that the two draw differently, each with the coverage of its pixels in hexadecimal digits, row by row, and
+/// with the names of what its calls threw, or with what went wrong.
 pub struct Different {
     pub scene: Scene,
     ours: String,
@@ -56,7 +56,14 @@ impl Sides {
         let mut drawn = Vec::new();
         for line in String::from_utf8(output.stdout)?.lines() {
             let answer: serde_json::Value = serde_json::from_str(line)?;
-            drawn.push(answer["coverage"].as_str().map_or_else(|| line.to_string(), str::to_string));
+            let coverage = answer["coverage"].as_str().zip(answer["thrown"].as_array());
+            drawn.push(coverage.map_or_else(
+                || line.to_string(),
+                |(coverage, thrown)| {
+                    let thrown = thrown.iter().filter_map(serde_json::Value::as_str);
+                    std::iter::once(coverage).chain(thrown).collect::<Vec<_>>().join(" ")
+                },
+            ));
         }
         ensure!(drawn.len() == scenes.len(), "{} answers to {} scenes", drawn.len(), scenes.len());
         Ok(drawn)
@@ -100,6 +107,12 @@ impl fmt::Display for Different {
                 u8::from_str_radix(digits, 16).map_or(digits.to_string(), |alpha| alpha.to_string())
             })
         };
+        let thrown =
+            |line: &str| line.split_once(' ').map_or("nothing".to_string(), |(_, names)| names.to_string());
+        let (ours, theirs) = (thrown(&self.ours), thrown(&self.theirs));
+        if ours != theirs {
+            write!(f, "the calls throw {ours}, the browser's {theirs}; ")?;
+        }
         let Scene { width, height, .. } = self.scene;
         let different: Vec<usize> =
             (0..width * height).filter(|i| at(&self.ours, *i) != at(&self.theirs, *i)).collect();

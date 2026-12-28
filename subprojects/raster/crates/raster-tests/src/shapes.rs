@@ -2,7 +2,7 @@
 //! pixels and off it.
 
 use crate::random::Random;
-use crate::scene::{Scene, Step};
+use crate::scene::{Call, Scene};
 
 /// Where the numbers of a shape are: the area with something around it, and the grid that they are on.
 struct Place {
@@ -15,7 +15,9 @@ struct Place {
 }
 
 impl Place {
-    fn new(random: &mut Random, width: f64, height: f64) -> Self {
+    /// Somewhere around an area, given by its edges.
+    fn new(random: &mut Random, [x0, y0, x1, y1]: [f64; 4]) -> Self {
+        let (width, height) = (x1 - x0, y1 - y0);
         let grid = match random.below(8) {
             0 => Some(1.0),
             1 => Some(2.0),
@@ -30,8 +32,8 @@ impl Place {
             2 => -random.between(0.0, 0.5),
             _ => 0.0,
         };
-        let (left, right) = (-around(random) * 1.0, width + around(random));
-        let (top, bottom) = (-around(random) * 1.0, height + around(random));
+        let (left, right) = (x0 - around(random), x1 + around(random));
+        let (top, bottom) = (y0 - around(random), y1 + around(random));
         // Skia gives up on numbers that are close to the largest ones.
         if random.one_in(200) {
             let far = 10_f64.powf(random.between(3.0, 38.4));
@@ -39,8 +41,8 @@ impl Place {
         }
         // Some are small.
         if random.one_in(4) {
-            let (x, y) = (random.between(0.0, width), random.between(0.0, height));
-            let size = random.between(0.1, 6.0);
+            let (x, y) = (random.between(x0, x1), random.between(y0, y1));
+            let size = random.between(0.1, 6.0_f64.min(width.max(height)));
             return Self { left: x - size, right: x + size, top: y - size, bottom: y + size, grid };
         }
         Self { left, right, top, bottom, grid }
@@ -72,18 +74,47 @@ pub fn shape(random: &mut Random) -> (&'static str, Scene) {
         }
     }
     #[expect(clippy::cast_precision_loss, reason = "sides are small")]
-    let place = Place::new(random, width as f64, height as f64);
-    let (kind, path) = match random.below(10) {
+    let (w, h) = (width as f64, height as f64);
+    let matrix = random.one_in(4).then(|| matrix(random, w, h));
+    let place = Place::new(random, before(matrix, w, h));
+    let (kind, mut path) = match random.below(14) {
         0 => ("rectangles, or almost", rectangle(random, &place)),
         1 | 2 => ("round, or with corners on an ellipse", round(random, &place)),
         3 => ("many short sides", many(random, &place)),
+        4..=7 => ("arcs and whole shapes", arcs(random, &place)),
         _ => ("any steps", any(random, &place)),
     };
-    let is_near = path.iter().flat_map(|step| &step.numbers).all(|number| number.abs() < 16384.0);
-    let aliased = random.one_in(4) && is_near;
-    let mut scene = Scene { width, height, aliased, even_odd: random.one_in(3), path };
+    // An SVG image has the first five calls only, and its numbers are read as integers.
+    let has_image = |call: &Call| {
+        matches!(call.name, "M" | "L" | "Q" | "C" | "Z")
+            && call.numbers.iter().all(|number| number.abs() < 16384.0)
+    };
+    let aliased = random.one_in(4) && matrix.is_none() && path[0].name == "M" && path.iter().all(has_image);
+    let more = !aliased && random.one_in(if matrix.is_some() { 3 } else { 20 });
+    if more {
+        path = if matrix.is_some() && random.one_in(2) {
+            counted(random, before(matrix, w, h))
+        } else {
+            several(random, &place, path)
+        };
+    }
+    if !aliased && random.one_in(40) {
+        // the path ends with a `moveTo` that a matrix can take beyond all numbers
+        let far = |random: &mut Random| random.between(-1.0, 1.0) * 10_f64.powf(random.between(20.0, 38.5));
+        path.push(Call::new("M", &[far(random), far(random)]));
+    }
+    let mut scene = Scene { width, height, aliased, even_odd: random.one_in(3), matrix, path };
+    if !scene.aliased && random.one_in(100) {
+        // a number that is none, which makes a canvas pass over the call
+        let i = random.below(scene.path.len());
+        let count = scene.path[i].numbers.len();
+        if count > 0 {
+            let j = random.below(count);
+            scene.path[i].numbers[j] = [f64::INFINITY, f64::NEG_INFINITY, f64::NAN][random.below(3)];
+        }
+    }
     if scene.aliased {
-        for number in scene.path.iter_mut().flat_map(|step| &mut step.numbers) {
+        for number in scene.path.iter_mut().flat_map(|call| &mut call.numbers) {
             *number = (*number * 1024.0).round() / 1024.0;
         }
     }
@@ -91,14 +122,145 @@ pub fn shape(random: &mut Random) -> (&'static str, Scene) {
         "beyond 8191 pixels"
     } else if scene.aliased {
         "without antialiasing"
+    } else if more {
+        "several on one canvas"
+    } else if scene.matrix.is_some() {
+        "under a matrix"
     } else {
         kind
     };
     (kind, scene)
 }
 
+/// More than one path on a canvas: this one again, as it is after it was filled or made anew, or others before it. A canvas
+/// looks at the first six paths that are not convex more closely, but for small ones that may be drawn again.
+fn several(random: &mut Random, place: &Place, path: Vec<Call>) -> Vec<Call> {
+    let again = random.one_in(4);
+    let mut calls = Vec::new();
+    for _ in 0..1 + random.below(8) {
+        if again {
+            calls.push(Call::new("fill", &[]));
+            continue;
+        }
+        let mut other = match random.below(4) {
+            0 => path.clone(),
+            1 => round(random, place),
+            _ => any(random, place),
+        };
+        // The first `moveTo` is not the only way to begin on what `beginPath` leaves.
+        if other[0].name == "M" {
+            match random.below(4) {
+                0 => other[0].name = "L",
+                1 => other.insert(1, Call::new("Z", &[])),
+                _ => (),
+            }
+        }
+        calls.extend(other);
+        calls.push(Call::new("fill", &[]));
+        // Without it the path goes on.
+        if !random.one_in(6) {
+            calls.push(Call::new("beginPath", &[]));
+        }
+    }
+    if again {
+        return path.into_iter().chain(calls).collect();
+    }
+    calls.extend(path);
+    calls
+}
+
+/// About as many paths as a canvas counts that are not convex, and then one of which rounding decides whether it is, so that
+/// the matrix can change the answer. A canvas asks before the matrix as long as it counts, and Skia after it from then on.
+fn counted(random: &mut Random, [x0, y0, x1, y1]: [f64; 4]) -> Vec<Call> {
+    let mut calls = Vec::new();
+    for i in 0..4 + random.below(4) {
+        // Two thin arms, which leave most of the area as it is. One below 64 may not count: the first path, mostly.
+        let size = if random.one_in(if i == 0 { 2 } else { 8 }) {
+            random.between(4.0, 63.0)
+        } else {
+            random.between(65.0, 300.0)
+        };
+        let (x, y) = (random.between(x0 - size, x1), random.between(y0 - size, y1));
+        let mut corners = [[x, y], [x + size, y], [x + size / 64.0, y + size / 64.0], [x, y + size]];
+        corners.rotate_left(random.below(4));
+        let mut path = polygon(&corners);
+        match random.below(3) {
+            0 => path[0].name = "L",
+            1 => path.insert(1, Call::new("Z", &[])),
+            _ => (),
+        }
+        calls.extend(path);
+        calls.extend([Call::new("fill", &[]), Call::new("beginPath", &[])]);
+    }
+    // A point on a side of a convex shape is beside it by the last bit, on either side.
+    let on = |random: &mut Random| [random.between(x0, x1), random.between(y0, y1)];
+    let mut corners = vec![on(random), on(random), on(random)];
+    let part = random.between(0.1, 0.9);
+    let ([a, b], [c, d]) = (corners[0], corners[1]);
+    corners.insert(1, [a + (c - a) * part, b + (d - b) * part]);
+    calls.extend(polygon(&corners));
+    calls
+}
+
+/// The six numbers of a matrix for an area of this size: it scales, moves, turns, does all of that and more, or has no
+/// inverse.
+fn matrix(random: &mut Random, width: f64, height: f64) -> [f64; 6] {
+    let scale = |random: &mut Random| {
+        let size = if random.one_in(3) {
+            [0.25, 0.5, 1.5, 2.0, 3.0][random.below(5)]
+        } else {
+            random.between(0.05, 6.0)
+        };
+        if random.one_in(4) { -size } else { size }
+    };
+    let [x, y] = [random.between(-width, width), random.between(-height, height)];
+    let (sx, sy) = (scale(random), scale(random));
+    match random.below(10) {
+        0 => [sx, 0.0, 0.0, sx, 0.0, 0.0],
+        1 => [sx, 0.0, 0.0, sy, x, y],
+        2 => [1.0, 0.0, 0.0, 1.0, x.round(), y.round()],
+        3 => [1.0, 0.0, 0.0, 1.0, x, y],
+        4 => [0.0, sx, sy, 0.0, x, y],
+        5 | 6 => {
+            let (sin, cos) = random.between(0.0, std::f64::consts::TAU).sin_cos();
+            // around the middle of the area
+            let (u, v) = (width / 2.0, height / 2.0);
+            [
+                sx * cos,
+                sx * sin,
+                -sy * sin,
+                sy * cos,
+                u - sx * cos * u + sy * sin * v,
+                v - sx * sin * u - sy * cos * v,
+            ]
+        }
+        7 | 8 => [sx, scale(random) / 2.0, scale(random) / 2.0, sy, x, y],
+        _ => match random.below(4) {
+            0 => [0.0, 0.0, 0.0, sy, x, y],
+            1 => [sx, sy, sx, sy, x, y],
+            2 => [0.0; 6],
+            // almost none
+            _ => [sx * 1e-20, 0.0, 0.0, sy * 1e-20, x, y],
+        },
+    }
+}
+
+/// The edges of the area as it is before the matrix, or of what is around that.
+fn before(matrix: Option<[f64; 6]>, width: f64, height: f64) -> [f64; 4] {
+    let Some([a, b, c, d, e, f]) = matrix else { return [0.0, 0.0, width, height] };
+    let det = a * d - b * c;
+    if det.abs() < 1e-9 {
+        return [0.0, 0.0, width, height];
+    }
+    let corners = [[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]]
+        .map(|[x, y]| [(d * (x - e) - c * (y - f)) / det, (a * (y - f) - b * (x - e)) / det]);
+    let least = |i: usize| corners.iter().map(|corner| corner[i]).fold(f64::INFINITY, f64::min);
+    let most = |i: usize| corners.iter().map(|corner| corner[i]).fold(f64::NEG_INFINITY, f64::max);
+    [least(0), least(1), most(0), most(1)]
+}
+
 /// A rectangle, or something near one.
-fn rectangle(random: &mut Random, place: &Place) -> Vec<Step> {
+fn rectangle(random: &mut Random, place: &Place) -> Vec<Call> {
     let ([a, b], [c, d]) = (place.point(random), place.point(random));
     let mut corners = vec![[a, b], [c, b], [c, d], [a, d]];
     if random.one_in(2) {
@@ -115,20 +277,20 @@ fn rectangle(random: &mut Random, place: &Place) -> Vec<Step> {
     }
     let mut path = polygon(&corners);
     if random.one_in(3) {
-        path.push(Step::new('L', &corners[0]));
+        path.push(Call::new("L", &corners[0]));
     }
     if random.one_in(2) {
-        path.push(Step::new('Z', &[]));
+        path.push(Call::new("Z", &[]));
     }
     path
 }
 
-fn polygon(corners: &[[f64; 2]]) -> Vec<Step> {
-    corners.iter().enumerate().map(|(i, p)| Step::new(if i == 0 { 'M' } else { 'L' }, p)).collect()
+fn polygon(corners: &[[f64; 2]]) -> Vec<Call> {
+    corners.iter().enumerate().map(|(i, p)| Call::new(if i == 0 { "M" } else { "L" }, p)).collect()
 }
 
 /// A shape that turns one way only: a polygon in an ellipse, with straight sides or curves around it.
-fn round(random: &mut Random, place: &Place) -> Vec<Step> {
+fn round(random: &mut Random, place: &Place) -> Vec<Call> {
     let ([a, b], [c, d]) = (place.point(random), place.point(random));
     let (x, y, w, h) = ((a + c) / 2.0, (b + d) / 2.0, (c - a) / 2.0, (d - b) / 2.0);
     let most = if random.one_in(5) { 60 } else { 8 };
@@ -142,7 +304,7 @@ fn round(random: &mut Random, place: &Place) -> Vec<Step> {
     // straight sides, quadratic curves, cubic ones, or all of them
     let sides = random.below(4);
     let curved = sides > 0;
-    let mut path = vec![Step::new('M', &on(angles[0], 1.0))];
+    let mut path = vec![Call::new("M", &on(angles[0], 1.0))];
     for i in 1..count + usize::from(curved) {
         let (from, mut to) = (angles[i - 1], angles[i % count]);
         if i == count {
@@ -157,60 +319,137 @@ fn round(random: &mut Random, place: &Place) -> Vec<Step> {
             sides
         };
         path.push(match side {
-            0 => Step::new('L', &[p, q]),
+            0 => Call::new("L", &[p, q]),
             1 => {
                 let [u, v] = on(from + half, 1.0 / half.cos());
-                Step::new('Q', &[u, v, p, q])
+                Call::new("Q", &[u, v, p, q])
             }
             _ => {
                 // the cubic curve that is nearest to the part of the ellipse
                 let k = 4.0 / 3.0 * (half / 2.0).tan();
                 let [a, b] = on(from + k.atan(), k.hypot(1.0));
                 let [c, d] = on(to - k.atan(), k.hypot(1.0));
-                Step::new('C', &[a, b, c, d, p, q])
+                Call::new("C", &[a, b, c, d, p, q])
             }
         });
     }
     if random.one_in(2) {
-        path.push(Step::new('Z', &[]));
+        path.push(Call::new("Z", &[]));
     }
     path
 }
 
 /// A path with many short sides.
-fn many(random: &mut Random, place: &Place) -> Vec<Step> {
+fn many(random: &mut Random, place: &Place) -> Vec<Call> {
     let [mut x, mut y] = place.point(random);
-    let mut path = vec![Step::new('M', &[x, y])];
+    let mut path = vec![Call::new("M", &[x, y])];
     let size = random.between(0.2, 12.0);
     for _ in 0..20 + random.below(150) {
         x = place.snap((x + random.between(-size, size)).clamp(place.left, place.right.max(place.left)));
         y = place.snap((y + random.between(-size, size)).clamp(place.top, place.bottom.max(place.top)));
-        path.push(Step::new('L', &[x, y]));
+        path.push(Call::new("L", &[x, y]));
     }
     path
 }
 
 /// Any steps, in one part or more.
-fn any(random: &mut Random, place: &Place) -> Vec<Step> {
+fn any(random: &mut Random, place: &Place) -> Vec<Call> {
     let mut path = Vec::new();
     let straight = random.one_in(3);
     for _ in 0..1 + random.below(3) {
         let start = place.point(random);
-        path.push(Step::new('M', &start));
+        path.push(Call::new("M", &start));
         for _ in 0..2 + random.below(6) {
             let [a, b] = place.point(random);
             let [c, d] = place.point(random);
             let [e, f] = place.point(random);
             path.push(match random.below(4) {
-                _ if straight => Step::new('L', &[a, b]),
-                0 => Step::new('Q', &[a, b, c, d]),
-                1 => Step::new('C', &[a, b, c, d, e, f]),
-                _ => Step::new('L', &[a, b]),
+                _ if straight => Call::new("L", &[a, b]),
+                0 => Call::new("Q", &[a, b, c, d]),
+                1 => Call::new("C", &[a, b, c, d, e, f]),
+                _ => Call::new("L", &[a, b]),
             });
         }
         if random.one_in(2) {
-            path.push(Step::new('Z', &[]));
+            path.push(Call::new("Z", &[]));
         }
+    }
+    path
+}
+
+/// An angle, on an axis or beside one as often as anywhere.
+fn angle(random: &mut Random) -> f64 {
+    let axis = random.between(-6.5, 6.5).round() * std::f64::consts::FRAC_PI_2;
+    match random.below(8) {
+        0..=2 => axis,
+        3 => axis + random.between(-1.0, 1.0) * 10_f64.powf(random.between(-8.0, -1.0)),
+        4 => random.between(-1.0, 1.0) * 10_f64.powf(random.between(1.0, 9.0)),
+        _ => random.between(-7.0, 7.0),
+    }
+}
+
+/// A radius: most are as long as something in the area, and some are none, or tiny, or less than none.
+fn radius(random: &mut Random, place: &Place, most: f64) -> f64 {
+    match random.below(20) {
+        0 | 1 => 0.0,
+        2 => 10_f64.powf(random.between(-9.0, 0.5)),
+        3 => random.between(0.0, 4.0 * most),
+        4 if random.one_in(4) => -random.between(0.0, most),
+        _ => place.snap(random.between(0.0, most)),
+    }
+}
+
+/// Arcs, ellipses, rectangles and round ones, alone or with other steps.
+fn arcs(random: &mut Random, place: &Place) -> Vec<Call> {
+    let (width, height) = ((place.right - place.left).abs() / 2.0, (place.bottom - place.top).abs() / 2.0);
+    let back = |random: &mut Random| if random.one_in(2) { 1.0 } else { 0.0 };
+    let mut path = Vec::new();
+    let count = if random.one_in(2) { 1 } else { 1 + random.below(6) };
+    for _ in 0..count {
+        let [a, b] = place.point(random);
+        let [c, d] = place.point(random);
+        let [e, f] = place.point(random);
+        path.push(match random.below(16) {
+            0..=3 => {
+                let radius = radius(random, place, width.min(height));
+                let start = angle(random);
+                let stop = if random.one_in(12) { start } else { angle(random) };
+                Call::new("arc", &[a, b, radius, start, stop, back(random)])
+            }
+            4..=6 => {
+                let (rx, ry) = (radius(random, place, width), radius(random, place, height));
+                let turn = if random.one_in(3) { 0.0 } else { angle(random) };
+                let start = angle(random);
+                let stop = if random.one_in(12) { start } else { angle(random) };
+                Call::new("ellipse", &[a, b, rx, ry, turn, start, stop, back(random)])
+            }
+            7..=9 => Call::new("arcTo", &[a, b, c, d, radius(random, place, width)]),
+            10 | 11 => {
+                let (w, h) =
+                    (if random.one_in(8) { 0.0 } else { c - a }, if random.one_in(8) { 0.0 } else { d - b });
+                if random.one_in(2) {
+                    Call::new("rect", &[a, b, w, h])
+                } else {
+                    let mut numbers = vec![a, b, w, h];
+                    let circles = random.one_in(2);
+                    // no radius and five are errors
+                    let count = if random.one_in(30) { 5 * random.below(2) } else { 1 + random.below(4) };
+                    for _ in 0..count {
+                        let [rx, ry] = [radius(random, place, w.abs()), radius(random, place, h.abs())];
+                        numbers.extend([rx, if circles { rx } else { ry }]);
+                    }
+                    Call::new("roundRect", &numbers)
+                }
+            }
+            12 => Call::new("M", &[a, b]),
+            13 => Call::new("L", &[a, b]),
+            14 if random.one_in(2) => Call::new("Q", &[a, b, c, d]),
+            14 => Call::new("C", &[a, b, c, d, e, f]),
+            _ => Call::new("Z", &[]),
+        });
+    }
+    if random.one_in(3) {
+        path.push(Call::new("Z", &[]));
     }
     path
 }
