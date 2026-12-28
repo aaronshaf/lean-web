@@ -356,7 +356,7 @@ license = "MIT"
 # The browsers, headless. Two come as zip files, kept as they are.
 
 [chromium]
-title = "Chromium: the headless shell of Chrome for Testing"
+title = "Chromium: Chrome for Testing, its full browser for what a page sees and its headless shell for frames (spec 004 FR19)"
 used-by = ["differential chromium", "differential raster/chromium"]
 
 [chromium.latest]
@@ -364,9 +364,9 @@ page = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-ve
 pattern = '"channel":"Stable","version":"{version}"'
 
 [chromium.versions."159.0.8154.112"]
-archives = { shell = "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip" }
-hash = "sha256:181423737b4b1da4bba971f6e0b03f4fb81a8fe7cac03e42422689e486dfa228"
-license = "BSD-3-Clause, and the licenses of its parts (LICENSE.headless_shell in the archive)"
+archives = { shell = "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip", chrome = "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-linux64.zip" }
+hash = "sha256:030b6920141bad181d4f7909220246a34c70465cac5ac4479a58ea043c17ebc8"
+license = "the shell: BSD-3-Clause and the licenses of its parts (LICENSE.headless_shell); the browser: Google Chrome for Testing under Google's terms (chrome://terms), made of Chromium's BSD-3-Clause code and the open source parts that chrome://credits lists, with Widevine's CDM (WidevineCdm/LICENSE), which lean-web never loads (spec 027 leaves commercial DRM out)"
 
 # What Chromium draws with. The Lean port of its scan converter names the functions it follows (spec 065 FR2, FR12).
 [skia]
