@@ -15,13 +15,36 @@ pub type Key = (String, Mode);
 pub struct Expectations {
     /// The slices that are run: directories or files, from `test/`.
     pub slices: BTreeSet<String>,
-    entries: BTreeMap<Key, Verdict>,
+    entries: BTreeMap<Key, Expected>,
+}
+
+/// A run that is expected not to pass.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Expected {
+    status: Status,
+    /// What the run said when the line was written, on one line.
+    why: String,
+    /// Where it is explained: a page of this repository, or a requirement. An explanation is about one way
+    /// to go wrong, so the run has to go on saying the same.
+    explained: Option<String>,
+}
+
+impl Expected {
+    fn of(result: &Verdict) -> Expected {
+        let why = result.why.replace('\n', " ").trim().to_string();
+        Expected { status: result.status, why, explained: None }
+    }
+
+    fn is(&self, result: &Verdict) -> bool {
+        self.status == result.status && (self.explained.is_none() || self.why == Expected::of(result).why)
+    }
 }
 
 /// How results differ from what is expected.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Comparison {
-    /// Runs that do not pass, and are not listed with the status they have. They fail the suite.
+    /// Runs that do not pass, and are not listed with the status they have, or whose line explains another
+    /// way to go wrong. They fail the suite.
     pub unexpected: Vec<Key>,
     /// Listed runs that pass now: their lines have to go.
     pub passing: Vec<Key>,
@@ -45,7 +68,8 @@ impl Expectations {
         Ok(read)
     }
 
-    /// `run <slice>`, or `<status> <test> [<modes>]: <why>`.
+    /// `run <slice>`, or `<status> <test> [<modes>]: <why>`, with `(<where it is explained>)` before the
+    /// colon where it is.
     fn line(&mut self, line: &str) -> Result<()> {
         let (word, rest) = line.split_once(' ').context("one word")?;
         if word == "run" {
@@ -55,12 +79,20 @@ impl Expectations {
         let status = Status::ALL.into_iter().find(|s| s.name() == word && *s != Status::Pass);
         let status = status.with_context(|| format!("`{word}` is no status that needs a line"))?;
         let (test, rest) = rest.split_once(" [").context("no modes")?;
-        let (modes, why) = rest.split_once("]: ").context("no reason")?;
+        let (modes, rest) = rest.split_once(']').context("no reason")?;
+        let (explained, why) = match rest.strip_prefix(" (") {
+            Some(rest) => {
+                let (page, why) = rest.split_once("): ").context("no reason")?;
+                ensure!(!page.trim().is_empty(), "nothing between the parentheses");
+                (Some(page.to_string()), why)
+            }
+            None => (None, rest.strip_prefix(": ").context("no reason")?),
+        };
         ensure!(!why.trim().is_empty(), "no reason");
         for name in modes.split(", ") {
             let mode = Mode::ALL.into_iter().find(|m| m.name() == name);
             let key = (test.to_string(), mode.with_context(|| format!("`{name}` is no mode"))?);
-            let entry = Verdict { status, why: why.to_string() };
+            let entry = Expected { status, why: why.trim().to_string(), explained: explained.clone() };
             if self.entries.insert(key, entry).is_some() {
                 bail!("the run is there twice");
             }
@@ -73,7 +105,10 @@ impl Expectations {
         let mut text = format!(
             "# {suite} with the version set `{set}`: the slices that run, and every run that does not pass\n\
              # (spec 004 FR4, FR5). `cargo xtask conformance {suite} --update` writes this file from a run;\n\
-             # a commit that adds a line says why in its message.\n#\n# <status> <test> [<modes>]: <why>\n\n"
+             # a commit that adds a line says why in its message.\n#\n\
+             # <status> <test> [<modes>]: <why>\n\
+             # <status> <test> [<modes>] (<page or requirement that explains it>): <why>\n#\n\
+             # An explanation is written by hand. It stays as long as the run says the same.\n\n"
         );
         for slice in &self.slices {
             text.push_str(&format!("run {slice}\n"));
@@ -85,13 +120,9 @@ impl Expectations {
             while let Some(((_, other), _)) = entries.next_if(|((t, _), e)| t == test && *e == entry) {
                 modes.push(other.name());
             }
-            let why = entry.why.replace('\n', " ");
-            text.push_str(&format!(
-                "{} {test} [{}]: {}\n",
-                entry.status.name(),
-                modes.join(", "),
-                why.trim()
-            ));
+            let explained = entry.explained.as_ref().map_or(String::new(), |page| format!(" ({page})"));
+            let (status, modes) = (entry.status.name(), modes.join(", "));
+            text.push_str(&format!("{status} {test} [{modes}]{explained}: {}\n", entry.why));
         }
         text
     }
@@ -106,6 +137,11 @@ impl Expectations {
         self.entries.values().filter(|entry| entry.status == status).count()
     }
 
+    /// Everything that explains a run, once each.
+    pub fn explanations(&self) -> BTreeSet<&str> {
+        self.entries.values().filter_map(|entry| entry.explained.as_deref()).collect()
+    }
+
     /// Compare the results of running `slices`.
     pub fn compare(&self, slices: &[String], results: &BTreeMap<Key, Verdict>) -> Comparison {
         let mut comparison = Comparison::default();
@@ -113,7 +149,7 @@ impl Expectations {
             let expected = self.entries.get(key);
             if result.status == Status::Pass {
                 comparison.passing.extend(expected.map(|_| key.clone()));
-            } else if expected.is_none_or(|e| e.status != result.status) {
+            } else if !expected.is_some_and(|e| e.is(result)) {
                 comparison.unexpected.push(key.clone());
             }
         }
@@ -123,17 +159,32 @@ impl Expectations {
         comparison
     }
 
-    /// Make the file say what running `slices` gave.
-    pub fn update(&mut self, slices: &[String], results: &BTreeMap<Key, Verdict>) {
-        self.entries.retain(|(test, _), _| !slices.iter().any(|slice| is_in(test, slice)));
-        let not_passing = results.iter().filter(|(_, result)| result.status != Status::Pass);
-        self.entries.extend(not_passing.map(|(key, result)| (key.clone(), result.clone())));
+    /// Make the file say what running `slices` gave. An explanation stays with a run that still goes wrong
+    /// as it did; the result is the runs that lost theirs, because they go wrong in another way.
+    pub fn update(&mut self, slices: &[String], results: &BTreeMap<Key, Verdict>) -> Vec<Key> {
+        let was_run = |test: &str| slices.iter().any(|slice| is_in(test, slice));
+        let (before, others) =
+            std::mem::take(&mut self.entries).into_iter().partition(|(k, _)| was_run(&k.0));
+        self.entries = others;
+        let before: BTreeMap<Key, Expected> = before;
+        let mut lost = Vec::new();
+        for (key, result) in results.iter().filter(|(_, result)| result.status != Status::Pass) {
+            let mut entry = Expected::of(result);
+            if let Some(old) = before.get(key).filter(|old| old.explained.is_some()) {
+                match old.is(result) {
+                    true => entry.explained.clone_from(&old.explained),
+                    false => lost.push(key.clone()),
+                }
+            }
+            self.entries.insert(key.clone(), entry);
+        }
         for slice in slices {
             if !self.runs(slice) {
                 self.slices.retain(|known| !is_in(known, slice));
                 self.slices.insert(slice.clone());
             }
         }
+        lost
     }
 }
 
@@ -208,6 +259,45 @@ mod tests {
         assert_eq!(found.unexpected, []);
         assert_eq!(found.passing, [("a/b/x.js".to_string(), Mode::NonStrict)]);
         assert_eq!(found.gone, [("a/b/y.js".to_string(), Mode::Strict)]);
+    }
+
+    /// spec 004 FR5: an explanation is about one way to go wrong. The run is expected as long as it says the
+    /// same, and an update keeps the explanation exactly as long.
+    #[test]
+    fn explanations_are_of_one_way_to_go_wrong() {
+        let line = "fail a/x.js [strict] (docs/x.md): 1 is not 2";
+        let text = format!("run a\n\n{line}\nskip a/y.js [strict]: unsupported: z\n");
+        let expected = Expectations::read(&text).unwrap();
+        assert_eq!(expected.explanations(), BTreeSet::from(["docs/x.md"]));
+        assert!(expected.print("test262", "latest").ends_with(&text));
+
+        let x = ("a/x.js".to_string(), Mode::Strict);
+        let run = |status, why: &str| {
+            let mut now = results(&[("a/y.js", Mode::Strict, Status::Skip)]);
+            now.insert(x.clone(), Verdict { status, why: why.into() });
+            now
+        };
+        for (status, why, same) in [
+            (Status::Fail, "1 is not 2", true),
+            (Status::Fail, "1 is not\n2 ", true),
+            (Status::Fail, "1 is not 3", false),
+            (Status::Crash, "1 is not 2", false),
+        ] {
+            let now = run(status, why);
+            let unexpected = expected.compare(&slices(&["a"]), &now).unexpected;
+            let mut updated = expected.clone();
+            let lost = updated.update(&slices(&["a"]), &now);
+            let changed = if same { vec![] } else { vec![x.clone()] };
+            assert_eq!((unexpected, lost), (changed.clone(), changed), "{why}");
+            assert_eq!(updated.print("test262", "latest").contains(line), same, "{why}");
+        }
+        for bad in ["fail a.js [strict] (docs/x.md)", "fail a.js [strict] (): x", "fail a.js [strict] (x: y"]
+        {
+            assert!(Expectations::read(bad).is_err(), "`{bad}` was accepted");
+        }
+        // What a run says itself is no explanation, whatever it looks like.
+        let said = Expectations::read("fail a/x.js [strict]: got (docs/x.md): 3\n").unwrap();
+        assert!(said.explanations().is_empty());
     }
 
     /// spec 004 FR5: updating writes what the slices gave and keeps the other lines.

@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use anyhow::{Context as _, Result};
 use versions::Versions;
 
+use crate::citations;
 use crate::cli::{Args, Verdict};
 use crate::generate;
 use crate::repo::Repo;
@@ -24,7 +25,33 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     let mut findings = check(tree);
     findings.extend(check_spec_data(tree).0);
     findings.extend(check_versions(tree, &names));
+    findings.extend(check_expectations(tree));
     Ok(findings)
+}
+
+/// Every expectations file can be read, and what explains a run in one is there: a page of this repository,
+/// or a requirement, which `spec-check` finds (spec 004 FR5).
+fn check_expectations(tree: &Tree) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for (path, text) in tree.under("tests/expectations/", ".txt") {
+        match conformance::Expectations::read(text) {
+            Err(why) => findings.push(Finding::new(path, 0, format!("cannot be read: {why:#}"))),
+            Ok(expected) => {
+                let is_there = |page: &str| {
+                    tree.files.contains_key(page)
+                        || citations::citations(page).iter().any(|c| c.item.is_some())
+                };
+                for page in expected.explanations().into_iter().filter(|page| !is_there(page)) {
+                    findings.push(Finding::new(
+                        path,
+                        0,
+                        format!("is explained by `{page}`, which is not there"),
+                    ));
+                }
+            }
+        }
+    }
+    findings
 }
 
 /// Where code may name a version of an input: the records of what differs between releases, and the
@@ -171,6 +198,24 @@ mod tests {
             ("spec-data/a/1/Gen/x.txt", ""),
         ]);
         assert_eq!(found(check(&tree)), ["lean/Ecma/Gen/A.lean"]);
+    }
+
+    /// spec 004 FR5: an expectations file that cannot be read is refused, and so is an explanation that is
+    /// neither a page nor a requirement.
+    #[test]
+    fn explanations_of_expectations_exist() {
+        let requirement = "fail a.js [strict] (§ 901 FR1): x".replace('§', "spec");
+        for (line, refused) in [
+            ("fail a.js [strict] (docs/a.md): x", false),
+            (requirement.as_str(), false),
+            ("fail a.js [strict]: x", false),
+            ("fail a.js [strict] (docs/b.md): x", true),
+            ("fail a.js [strict] (a gap in the standard): x", true),
+            ("fails a.js [strict]: x", true),
+        ] {
+            let tree = Tree::of(&[("tests/expectations/suite/latest.txt", line), ("docs/a.md", "")]);
+            assert_eq!(check_expectations(&tree).len(), usize::from(refused), "{line}");
+        }
     }
 
     /// spec 003 FR5: every crate forbids `unsafe`, in each file that starts one.

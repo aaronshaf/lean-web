@@ -118,14 +118,15 @@ where
         stale: comparison.passing.len() + comparison.gone.len(),
         counts: count(verdicts.values().map(|v| v.status)),
     };
+    let name = |key: &Key| format!("{} [{}]", key.0, key.1.name());
     if options.update {
-        expected.update(&slices, &verdicts);
+        let lost = expected.update(&slices, &verdicts);
         std::fs::write(&file, expected.print("test262", &options.set))
             .with_context(|| format!("writing {}", file.display()))?;
         println!("wrote {}", file.display());
+        list("lost their explanation, because they go wrong in another way", &lost, name);
         return Ok(Summary { unexpected: 0, stale: 0, ..summary });
     }
-    let name = |key: &Key| format!("{} [{}]", key.0, key.1.name());
     let result = |key: &Key| {
         let Verdict { status, why } = &verdicts[key];
         let why = if why.is_empty() { String::new() } else { format!(": {why}") };
