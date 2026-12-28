@@ -51,6 +51,13 @@ structure FRect where
   bottom : Float32
 deriving Inhabited, Repr, BEq
 
+/-- The part of a rectangle that is inside of another one, if there is one (`SkRect::intersect`). -/
+def FRect.inter (r s : FRect) : Option FRect :=
+  let larger (a b : Float32) : Float32 := if a < b then b else a
+  let smaller (a b : Float32) : Float32 := if b < a then b else a
+  let t : FRect := ⟨larger r.left s.left, larger r.top s.top, smaller r.right s.right, smaller r.bottom s.bottom⟩
+  if t.left < t.right && t.top < t.bottom then some t else none
+
 /-- The rectangle between two corners. -/
 def FRect.of (p q : FPoint) : FRect :=
   let (l, r) := if q.x < p.x then (q.x, p.x) else (p.x, q.x)
@@ -62,24 +69,39 @@ namespace Path
 /-! ## Making paths -/
 
 /-- What `SkPathBuilder` does with a step: a `move` takes the place of the one before it, and anything else that has no `move`
-before it goes on from where the last part of the path began. -/
+before it goes on from where the last part of the path began. A conic whose weight makes it something simpler becomes that. -/
 def step (verbs : Array Verb) (v : Verb) : Array Verb :=
-  let last := verbs.back?
-  match v, last with
+  let steps : Array Verb := match v with
+    | .conic p₁ p₂ w =>
+      if w ≤ 0 then #[.line p₂] else if w == 1 then #[.quad p₁ p₂] else if w.isFinite then #[v] else #[.line p₁, .line p₂]
+    | v => #[v]
+  match v, verbs.back? with
   | .move _, some (.move _) => verbs.pop.push v
   | .move _, _ => verbs.push v
   | .close, none | .close, some .close => verbs
-  | _, none => (verbs.push (.move ⟨0, 0⟩)).push v
+  | _, none => verbs.push (.move ⟨0, 0⟩) ++ steps
   | _, some .close =>
     let start := verbs.foldl (init := ⟨0, 0⟩) fun start v => match v with
       | .move p => p
       | _ => start
-    (verbs.push (.move start)).push v
-  | _, _ => verbs.push v
+    verbs.push (.move start) ++ steps
+  | _, _ => verbs ++ steps
 
 /-- The path that some calls of `SkPathBuilder` make. -/
 def ofSteps (steps : List Verb) (rule : FillRule := .nonzero) : Path :=
   ⟨(steps.foldl step #[]).toList, rule⟩
+
+/-- The path with every point (x, y) at (x · scale + dx, y + dy). -/
+def place (p : Path) (scale dx dy : Float32) : Path :=
+  let move (q : FPoint) : FPoint := ⟨q.x * scale + dx, q.y + dy⟩
+  { p with
+    verbs := p.verbs.map fun
+      | .move q => .move (move q)
+      | .line q => .line (move q)
+      | .quad q r => .quad (move q) (move r)
+      | .conic q r w => .conic (move q) (move r) w
+      | .cubic q r s => .cubic (move q) (move r) (move s)
+      | .close => .close }
 
 /-! ## The segments of a path -/
 

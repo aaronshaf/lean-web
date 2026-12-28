@@ -1,4 +1,4 @@
-import Raster.Skia.Fixed
+import Raster.Skia.Path
 
 /-!
 # What the scan converter gives to the device
@@ -35,7 +35,17 @@ def inter (r s : IRect) : IRect := ⟨max r.left s.left, max r.top s.top, min r.
 def contains (r s : IRect) : Bool :=
   !r.isEmpty && !s.isEmpty && r.left ≤ s.left && r.top ≤ s.top && s.right ≤ r.right && s.bottom ≤ r.bottom
 
+/-- The rectangle somewhere else. -/
+def translate (r : IRect) (dx dy : Int) : IRect := ⟨r.left + dx, r.top + dy, r.right + dx, r.bottom + dy⟩
+
+/-- The rectangle in floating point. -/
+def toFloat (r : IRect) : FRect := ⟨.ofInt r.left, .ofInt r.top, .ofInt r.right, .ofInt r.bottom⟩
+
 end IRect
+
+/-- `SkRect::roundOut`: the pixels that a rectangle touches. -/
+def FRect.roundOut (r : FRect) : IRect :=
+  ⟨(floor2int r.left).toInt, (floor2int r.top).toInt, (ceil2int r.right).toInt, (ceil2int r.bottom).toInt⟩
 
 /-- What a device is asked to draw. Coverage goes from 0 to 255. -/
 inductive Blit where
@@ -313,5 +323,36 @@ def trapezoid (p : Painter) (y : Int) (ul ur ll lr leftSlope rightSlope : Fixed)
         else p
 
 end Painter
+
+/-! ## Clipping what is drawn -/
+
+/-- `SkRectClipBlitter::blitAntiH`. -/
+def clipRuns (c : IRect) (x y : Int) (alphas : ByteArray) : List Blit :=
+  let (l, r) := (max x c.left, min (x + alphas.size) c.right)
+  if y < c.top || c.bottom ≤ y || r ≤ l then [] else [.runs l y (alphas.extract (l - x).toNat (r - x).toNat)]
+
+/-- `SkRectClipBlitter`: the part of a piece that is inside of a rectangle, as the pieces that Skia makes of it. -/
+def Blit.clip (c : IRect) : Blit → List Blit
+  | .row x y width =>
+    let (l, r) := (max x c.left, min (x + width) c.right)
+    if y < c.top || c.bottom ≤ y || r ≤ l then [] else [.row l y (r - l).toNat]
+  | .runs x y alphas => clipRuns c x y alphas
+  | .two x y a b => clipRuns c x y ⟨#[a, b]⟩
+  | .column x y height alpha =>
+    let (t, b) := (max y c.top, min (y + height) c.bottom)
+    if x < c.left || c.right ≤ x || b ≤ t then [] else [.column x t (b - t).toNat alpha]
+  | .rect x y width height =>
+    let r := (IRect.mk x y (x + width) (y + height)).inter c
+    if r.isEmpty then [] else [.rect r.left r.top r.width.toNat r.height.toNat]
+  | .antiRect x y width height a b =>
+    let r := (IRect.mk x y (x + width + 2) (y + height)).inter c
+    if r.isEmpty then []
+    else
+      let a := if r.left == x then a else 255
+      let b := if r.right == x + width + 2 then b else 255
+      if a == 255 && b == 255 then [.rect r.left r.top r.width.toNat r.height.toNat]
+      else if r.width == 1 then [.column r.left r.top r.height.toNat (if r.left == x then a else b)]
+      else [.antiRect r.left r.top (r.width - 2).toNat r.height.toNat a b]
+  | .mask bounds clip alphas => let r := clip.inter c; if r.isEmpty then [] else [.mask bounds r alphas]
 
 end Raster.Skia

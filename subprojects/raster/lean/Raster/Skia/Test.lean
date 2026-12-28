@@ -9,17 +9,24 @@ path. `cargo xtask differential raster/chromium` compares any others.
 
 namespace Raster.Skia.Test
 
-/-- What is drawn in each row of an area, in hexadecimal digits, two for a pixel. -/
-def rows (width height : Nat) (rule : FillRule) (steps : List Verb) : List String :=
-  let area : IRect := ⟨0, 0, width, height⟩
-  match (Path.ofSteps steps rule).fill area with
+/-- What is drawn in each row of an area, each pixel by its coverage. -/
+def drawn (width height : Nat) (rule : FillRule) (steps : List Verb) (isAntialiased : Bool) (pixel : UInt8 → List Char) :
+    List String :=
+  match (Path.ofSteps steps rule).draw width height isAntialiased with
   | .error _ => []
   | .ok blits =>
-    let digit (n : Nat) : Char := if n < 10 then Char.ofNat (48 + n) else Char.ofNat (87 + n)
-    let alphas := Device.argb32.coverage area blits
+    let alphas := Device.argb32.coverage ⟨0, 0, width, height⟩ blits
     (List.range height).map fun j =>
-      String.ofList ((alphas.extract (j * width) ((j + 1) * width)).toList.flatMap fun a =>
-        [digit (a.toNat / 16), digit (a.toNat % 16)])
+      String.ofList ((alphas.extract (j * width) ((j + 1) * width)).toList.flatMap pixel)
+
+/-- With antialiasing: two hexadecimal digits for each pixel. -/
+def rows (width height : Nat) (rule : FillRule) (steps : List Verb) : List String :=
+  let digit (n : Nat) : Char := if n < 10 then Char.ofNat (48 + n) else Char.ofNat (87 + n)
+  drawn width height rule steps true fun a => [digit (a.toNat / 16), digit (a.toNat % 16)]
+
+/-- Without antialiasing: whether each pixel is inside. -/
+def picture (width height : Nat) (rule : FillRule) (steps : List Verb) : List String :=
+  drawn width height rule steps false fun a => if a == 0 then ['.'] else if a == 255 then ['#'] else ['?']
 
 /-- A closed path through some points. -/
 def polygon : List (Float32 × Float32) → List Verb
@@ -96,6 +103,53 @@ def wide_shapes : Bool :=
 
 #guard wide_shapes
 
+/-- spec 065 FR2, FR13: a clip beyond 32,767 pixels is cut to those from 0 up to there, for a row has 16 bits for a place in it.
+A shape in that part stays the same, and nothing is drawn of another one. -/
+def wide_clips : Bool :=
+  let alphas (steps : List Verb) (clip : IRect) : Option ByteArray :=
+    ((Path.ofSteps steps).fill clip).toOption.map (Device.argb32.coverage ⟨-100, -100, 100, 100⟩)
+  let inside := alphas (polygon [(1.25, 0.5), (90.5, 0.5), (50, 37.75)])
+  let outside := alphas (polygon [(-90, -90.5), (-10, -80), (-50, -20.25)])
+  let nothing := some ⟨.replicate 40000 0⟩
+  inside ⟨-100, -100, 100, 100⟩ != nothing && outside ⟨-100, -100, 32767, 100⟩ == outside ⟨-100, -100, 100, 100⟩ &&
+    outside ⟨-100, -100, 32767, 100⟩ != nothing && outside ⟨-100, -100, 32768, 100⟩ == nothing &&
+    [32767, 32768, 40000].all fun width => inside ⟨-100, -100, width, 100⟩ == inside ⟨-100, -100, 100, 100⟩
+
+#guard wide_clips
+
+/-- spec 065 FR2: a pixel is in or out without antialiasing: a path with both fill rules, curves, one that is cut at all sides, and
+convex shapes. -/
+def aliased_shapes : Bool :=
+  let star := polygon [(7, 0.5), (10.75, 12.25), (0.875, 5), (13.125, 5), (3.25, 12.25)]
+  picture 14 13 .nonzero star ==
+    ["..............", "..............", "......##......", "......##......", "......##......", "..##########..", "...########...",
+      "....######....", "....######....", "....######....", "....##..##....", "...#......#...", ".............."] &&
+  picture 14 13 .evenodd star ==
+    ["..............", "..............", "......##......", "......##......", "......##......", "..###....###..", "...##....##...",
+      "....#....#....", "....##..##....", "....######....", "....##..##....", "...#......#...", ".............."] &&
+  picture 12 10 .nonzero [.move ⟨1, 5⟩, .quad ⟨6, -3⟩ ⟨11, 5⟩, .quad ⟨6, 13⟩ ⟨1, 5⟩] ==
+    ["............", "....####....", "...######...", "..########..", ".##########.", ".##########.", "..########..", "...######...",
+      "....####....", "............"] &&
+  picture 12 10 .nonzero [.move ⟨1, 9⟩, .cubic ⟨16, 1⟩ ⟨-4, 1⟩ ⟨11, 9⟩] ==
+    ["............", "............", "............", ".....##.....", ".....##.....", "............", ".....##.....", "....####....",
+      "..########..", "............"] &&
+  picture 12 8 .evenodd [.move ⟨-3, -2⟩, .cubic ⟨20, 3⟩ ⟨-8, 6⟩ ⟨14, 11⟩, .line ⟨6, -4⟩, .close] ==
+    [".....###....", "......###...", ".......##...", "......####..", "......#####.", ".....######.", ".....#######", ".....#######"] &&
+  picture 12 7 .nonzero (polygon [(1.5, 1.5), (9.25, 1.5), (9.25, 5.5), (1.5, 5.5)]) ==
+    ["............", "............", "..#######...", "..#######...", "..#######...", "..#######...", "............"] &&
+  picture 12 7 .nonzero (polygon [(1.25, 1.5), (10.75, 2.25), (3.5, 6.75)]) ==
+    ["............", "............", "..########..", "..#######...", "...####.....", "...###......", "...#........"]
+
+#guard aliased_shapes
+
+/-- spec 065 FR2: a bitmap beyond 8191 pixels is drawn in tiles, as many as the shape needs, and a tile counts from its corner. -/
+theorem large_bitmaps_are_tiled :
+    tiles ⟨0, 0, 8191, 8191⟩ ⟨-5, 3, 9000, 4⟩ = [(⟨0, 0, 8191, 8191⟩, 0, 0)] ∧
+    tiles ⟨0, 0, 9000, 9⟩ ⟨100, 2, 8000, 20⟩ = [(⟨0, 0, 9000, 9⟩, 0, 0)] ∧
+    tiles ⟨0, 0, 9000, 9⟩ ⟨100, 2, 8900, 20⟩ = [(⟨100, 2, 8291, 9⟩, 100, 2), (⟨8291, 2, 9000, 9⟩, 8291, 2)] ∧
+    tiles ⟨0, 0, 9000, 9⟩ ⟨100, 9, 8900, 20⟩ = [] := by
+  decide +kernel
+
 /-- spec 065 FR2: Skia's order of equal edges, when there are more than 32: here 40 of three kinds, in turn. -/
 def equal_edges_in_skias_order : Bool :=
   (Sorting.quick (fun a b => a % 3 < b % 3) (Array.range 40)).toList ==
@@ -119,13 +173,14 @@ theorem inverses :
     [0, 1, 3, 512, 1008, 1023, 1024, -3].map quickInverse = [0, 4194304, 1398101, 8192, 4161, 4100, 4096, -1398101] := by
   decide +kernel
 
-/-- spec 065 FR13: a path with a number that is not finite draws nothing, and one that needs what is not here says so. -/
+/-- spec 065 FR13: a path with a number that is not finite draws nothing, and neither does one that reaches further than Skia computes. -/
 def answers_for_every_path : Bool :=
   let area : IRect := ⟨0, 0, 10000, 4⟩
   let blits (p : Path) : Option Nat := (p.fill area).toOption.map (·.size)
   blits (.ofSteps (polygon [(0, 0), (4, 0), (0.0 / 0.0, 4)])) == some 0 &&
   blits (.ofSteps []) == some 0 && blits (.ofSteps [.move ⟨1, 1⟩, .close]) == some 0 &&
-  (match (Path.ofSteps (polygon [(0, 0), (9000, 0), (0, 4)])).fill area with | .error .tooFar => true | _ => false)
+  -- just not too big to be drawn, and too big
+  blits (.ofSteps (polygon [(1, 1), (8e37, 1), (1, 15)])) != some 0 && blits (.ofSteps (polygon [(1, 1), (1e38, 1), (1, 15)])) == some 0
 
 #guard answers_for_every_path
 

@@ -1,4 +1,4 @@
-import Raster.Skia.Scan
+import Raster.Skia.Draw
 
 /-!
 # From pieces to pixels
@@ -47,18 +47,6 @@ def Device.coverage (device : Device) (area : IRect) (blits : Array Blit) : Byte
         (List.range shared.width.toNat).foldl (init := pixels) fun pixels (i : Nat) =>
           let (x, y) := (shared.left + i, shared.top + j)
           draw pixels x y (alphas.get! ((y - bounds.top) * bounds.width + (x - bounds.left)).toNat)
-
-/-- The path with every point (x, y) at (x · scale + dx, y + dy). -/
-def Path.place (p : Path) (scale dx dy : Float32) : Path :=
-  let move (q : FPoint) : FPoint := ⟨q.x * scale + dx, q.y + dy⟩
-  { p with
-    verbs := p.verbs.map fun
-      | .move q => .move (move q)
-      | .line q => .line (move q)
-      | .quad q r => .quad (move q) (move r)
-      | .conic q r w => .conic (move q) (move r) w
-      | .cubic q r s => .cubic (move q) (move r) (move s)
-      | .close => .close }
 
 /-- `SkScalerContext::GenerateImageFromPath`, up to the filters that follow: the coverage of a glyph's outline in the pixels of
 `bounds`, row by row, with `samples` of them in a row for each pixel. Skia takes 1, or 4 for glyphs with colors of subpixels.

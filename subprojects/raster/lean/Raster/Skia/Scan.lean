@@ -1,3 +1,4 @@
+import Raster.Skia.Aliased
 import Raster.Skia.Analytic
 
 /-!
@@ -6,18 +7,10 @@ import Raster.Skia.Analytic
 `SkScan::AntiFillPath` (`src/core/SkScan_AntiPath.cpp`) and `SkScan::AAAFillPath` (`src/core/SkScan_AAAPath.cpp`): what Skia's
 software rasterizer asks the device to draw for a path. `Raster.Skia.Device` says what a device makes of it.
 
-A path is in the device's coordinates here, where the pixel (i, j) goes from i to i + 1 and from j to j + 1. `Path.fill` does
-not have the paths that reach beyond 8191 pixels, which Skia fills without antialiasing.
+A path is in the device's coordinates here, where the pixel (i, j) goes from i to i + 1 and from j to j + 1.
 -/
 
 namespace Raster.Skia
-
-/-- `SkRect::roundOut`: the pixels that a rectangle touches. -/
-def FRect.roundOut (r : FRect) : IRect :=
-  ⟨(floor2int r.left).toInt, (floor2int r.top).toInt, (ceil2int r.right).toInt, (ceil2int r.bottom).toInt⟩
-
-/-- The rectangle of some pixels in floating point. -/
-def IRect.toFloat (r : IRect) : FRect := ⟨.ofInt r.left, .ofInt r.top, .ofInt r.right, .ofInt r.bottom⟩
 
 /-- `aaa_fill_path`: walks down the edges of a path in the rows of `bounds`, which are where it is. Nothing if that takes more
 steps than there are. -/
@@ -30,7 +23,7 @@ def Path.walk (p : Path) (clip bounds : IRect) (painter : Painter) (inRows : Boo
   let (low, high) := (fixed left, fixed right)
   -- four quarters in every row, each of which a convex shape can find that an edge ended at
   let steps := 8 * (stop - start).toNat + 8
-  let edges := Sorting.quick Edge.isBefore (p.edges (if isInside then none else some clip.toFloat))
+  let edges := Sorting.quick Edge.isBefore (p.edges Edge.maker (if isInside then none else some clip.toFloat))
   match p.isConvex, edges.toList with
   | _, [] => some painter
   | true, l :: r :: edges => Convex.walk low high stop.toInt32 steps painter (max l.upperY r.upperY) l r edges
@@ -66,13 +59,6 @@ def fatRectangle (r : FRect) : List Blit :=
       [.antiRect b.left (b.top + 1) (width - 2) (b.height - 2).toNat (scalarAlpha left) (scalarAlpha right)] else []) ++
     (if 1 < b.height then [row (b.bottom - 1) bottom] else [])
 
-/-- The part of a rectangle that is inside of another one, if there is one (`SkRect::intersect`). -/
-def FRect.inter (r s : FRect) : Option FRect :=
-  let larger (a b : Float32) : Float32 := if a < b then b else a
-  let smaller (a b : Float32) : Float32 := if b < a then b else a
-  let t : FRect := ⟨larger r.left s.left, larger r.top s.top, smaller r.right s.right, smaller r.bottom s.bottom⟩
-  if t.left < t.right && t.top < t.bottom then some t else none
-
 /-- `SkScan::AAAFillPath`: what is drawn for a path at `bounds`. -/
 def Path.fillAt (p : Path) (clip bounds : IRect) (inRows : Bool) : Option (Array Blit) :=
   let isSmall := bounds.width ≤ 32 && (bounds.width + 3) / 4 * 4 * bounds.height ≤ 1024
@@ -86,59 +72,44 @@ def Path.fillAt (p : Path) (clip bounds : IRect) (inRows : Bool) : Option (Array
     | none => walk .mask
   else walk (if p.isConvex then .rows else .rowsSafely)
 
-/-! ## Clipping what is drawn -/
-
-/-- `SkRectClipBlitter::blitAntiH`. -/
-def clipRuns (c : IRect) (x y : Int) (alphas : ByteArray) : List Blit :=
-  let (l, r) := (max x c.left, min (x + alphas.size) c.right)
-  if y < c.top || c.bottom ≤ y || r ≤ l then [] else [.runs l y (alphas.extract (l - x).toNat (r - x).toNat)]
-
-/-- `SkRectClipBlitter`: the part of a piece that is inside of a rectangle, as the pieces that Skia makes of it. -/
-def Blit.clip (c : IRect) : Blit → List Blit
-  | .row x y width =>
-    let (l, r) := (max x c.left, min (x + width) c.right)
-    if y < c.top || c.bottom ≤ y || r ≤ l then [] else [.row l y (r - l).toNat]
-  | .runs x y alphas => clipRuns c x y alphas
-  | .two x y a b => clipRuns c x y ⟨#[a, b]⟩
-  | .column x y height alpha =>
-    let (t, b) := (max y c.top, min (y + height) c.bottom)
-    if x < c.left || c.right ≤ x || b ≤ t then [] else [.column x t (b - t).toNat alpha]
-  | .rect x y width height =>
-    let r := (IRect.mk x y (x + width) (y + height)).inter c
-    if r.isEmpty then [] else [.rect r.left r.top r.width.toNat r.height.toNat]
-  | .antiRect x y width height a b =>
-    let r := (IRect.mk x y (x + width + 2) (y + height)).inter c
-    if r.isEmpty then []
-    else
-      let a := if r.left == x then a else 255
-      let b := if r.right == x + width + 2 then b else 255
-      if a == 255 && b == 255 then [.rect r.left r.top r.width.toNat r.height.toNat]
-      else if r.width == 1 then [.column r.left r.top r.height.toNat (if r.left == x then a else b)]
-      else [.antiRect r.left r.top (r.width - 2).toNat r.height.toNat a b]
-  | .mask bounds clip alphas => let r := clip.inter c; if r.isEmpty then [] else [.mask bounds r alphas]
-
 /-- Why there is no answer to what Skia draws. -/
 inductive Gap where
-  /-- The path reaches beyond 8191 pixels inside of the area, and Skia fills it without antialiasing, which is not here yet. -/
-  | tooFar
   /-- A walk took more steps than there are quarters of a pixel, which none ever did. -/
   | tooManySteps
 deriving DecidableEq, Repr
 
-/-- `SkScan::AntiFillPath` in a rectangle of pixels: what Skia draws for a path. It draws nothing for a path with a number that is
-not finite. -/
-def Path.fill (p : Path) (clip : IRect) (inRows : Bool := false) : Except Gap (Array Blit) :=
+/-- `SkScan::AntiFillPath` in a rectangle of pixels. -/
+def Path.fillAntialiased (p : Path) (clip : IRect) (inRows : Bool := false) : Except Gap (Array Blit) :=
   let bounds := (p.bounds.getD ⟨0, 0, 0, 0⟩).roundOut
   -- so that no width is beyond the integers
   let limit : Int := 536870911
   let bounds := if bounds.isEmpty then bounds else bounds.inter ⟨-limit, -limit, limit, limit⟩
   let shared := bounds.inter clip
   if bounds.isEmpty || shared.isEmpty then .ok #[]
-  else if shared.left < -8192 || shared.top < -8192 || 8191 < shared.right || 8191 < shared.bottom then .error .tooFar
-  else match p.fillAt clip bounds inRows with
-    | none => .error .tooManySteps
-    | some blits =>
-      let isWider := bounds.left < clip.left || clip.right < bounds.right
-      .ok (if isWider then (blits.toList.flatMap (Blit.clip clip)).toArray else blits)
+  else if shared.left < -8192 || shared.top < -8192 || 8191 < shared.right || 8191 < shared.bottom then
+    -- a quarter of a pixel would not fit into 16 bits
+    .ok (p.fillAliased clip).toArray
+  else
+    -- the runs of a row have 16 bits for a place in it
+    let most : Int := 32767
+    let clip := if most < clip.right || most < clip.bottom then clip.inter ⟨0, 0, most, most⟩ else clip
+    if (bounds.inter clip).isEmpty then .ok #[]
+    else match p.fillAt clip bounds inRows with
+      | none => .error .tooManySteps
+      | some blits =>
+        let isWider := bounds.left < clip.left || clip.right < bounds.right
+        .ok (if isWider then (blits.toList.flatMap (Blit.clip clip)).toArray else blits)
+
+/-- `SkPathPriv::TooBigForMath`: whether a rectangle reaches so far that Skia does not draw what is in it. -/
+def FRect.isTooBig (r : FRect) : Bool :=
+  let most : Float32 := Float32.ofBits 0x7F7FFFFF * 0.25
+  !(-most ≤ r.left && -most ≤ r.top && r.right ≤ most && r.bottom ≤ most)
+
+/-- `Draw::drawDevPath` in a rectangle of pixels: what Skia draws for a path. `inRows` says that every piece comes in the order
+of the rows, which a clip that is antialiased itself needs. It draws nothing for a path with a number that is not finite. -/
+def Path.fill (p : Path) (clip : IRect) (isAntialiased : Bool := true) (inRows : Bool := false) : Except Gap (Array Blit) :=
+  if (p.bounds.getD ⟨0, 0, 0, 0⟩).isTooBig then .ok #[]
+  else if isAntialiased then p.fillAntialiased clip inRows
+  else .ok (p.fillAliased clip).toArray
 
 end Raster.Skia

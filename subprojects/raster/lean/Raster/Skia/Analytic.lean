@@ -225,7 +225,8 @@ structure Step where
   side : Option Edge := none
   /-- Where that edge was at the beginning of the step. -/
   start : Fixed
-  /-- How many passed edges are to the right of it; or, when it ended, where the edge before it is. -/
+  /-- How many passed edges are to the right of it; or, when it ended, where the edge before it was: `leftE->fPrev->fX`, which
+  Skia still reads after it has taken `leftE` out of its list. -/
   place : Nat ⊕ Fixed := .inl 0
 deriving Inhabited
 

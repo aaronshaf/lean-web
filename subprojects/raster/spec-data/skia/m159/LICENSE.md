@@ -12,9 +12,13 @@ These parts of the repository are ported from [Skia](https://skia.googlesource.c
 - `lean/Raster/Skia/Clip.lean`, from `src/core/SkLineClipper.cpp` and `src/core/SkEdgeClipper.cpp`;
 - `lean/Raster/Skia/Edge.lean`, from `src/core/SkAnalyticEdge.h` and `src/core/SkAnalyticEdge.cpp`;
 - `lean/Raster/Skia/Builder.lean`, from `src/core/SkEdgeBuilder.cpp`, `src/core/SkTSort.h` and `src/core/SkScan_AAAPath.cpp`;
-- `lean/Raster/Skia/Blit.lean` and `lean/Raster/Skia/Analytic.lean`, from `src/core/SkScan_AAAPath.cpp`;
-- `lean/Raster/Skia/Scan.lean`, from `src/core/SkScan_AntiPath.cpp`, `src/core/SkScan_AAAPath.cpp`, `src/core/SkScan_Path.cpp`
-  and `src/core/SkBlitter.cpp`;
+- `lean/Raster/Skia/Blit.lean`, from `src/core/SkScan_AAAPath.cpp` and `src/core/SkBlitter.cpp`;
+- `lean/Raster/Skia/Analytic.lean`, from `src/core/SkScan_AAAPath.cpp`;
+- `lean/Raster/Skia/Aliased.lean`, from `src/core/SkEdge.h`, `src/core/SkEdge.cpp`, `src/core/SkEdgeBuilder.cpp` and
+  `src/core/SkScan_Path.cpp`;
+- `lean/Raster/Skia/Scan.lean`, from `src/core/SkScan_AntiPath.cpp`, `src/core/SkScan_AAAPath.cpp`, `src/core/SkDraw.cpp` and
+  `src/core/SkPathPriv.h`;
+- `lean/Raster/Skia/Draw.lean`, from `src/core/SkBitmapDevice.cpp`;
 - `lean/Raster/Skia/Device.lean`, from `src/core/SkBlitter_ARGB32.cpp`, `src/core/SkBlitter_A8.cpp` and
   `src/core/SkScalerContext.cpp`.
 

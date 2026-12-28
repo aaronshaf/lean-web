@@ -13,13 +13,23 @@ namespace Raster.Skia
 
 /-! ## Edges -/
 
-/-- `SkAnalyticEdgeBuilder::combineVertical`: what a vertical line makes of the edge before it when they are on one line: one
-edge in the place of both, nothing where they undo each other, or `none` when both stay. Lines that go opposite ways are only
-combined with `cull`, which says that a shape's right side may be missing. -/
+/-- How edges of one kind are made: for coverage (`SkAnalyticEdge`), or for pixels that are in or out (`SkEdge`). -/
+structure Maker (ε : Type) where
+  /-- The edge between two points, or nothing if it has no height. -/
+  ofLine : FPoint → FPoint → Option ε
+  /-- The edge of a curve that turns nowhere. -/
+  ofQuad : Quad → Option ε
+  ofCubic : Cubic → Option ε
+  /-- What a line makes of the edge before it when both are vertical and on one line: one edge in the place of both, nothing
+  where they undo each other, or `none` when both stay. Lines that go opposite ways are only combined with `cull`, which says
+  that a shape's right side may be missing. -/
+  combine : (cull : Bool) → (last edge : ε) → Option (Option ε)
+
+/-- `SkAnalyticEdgeBuilder::combineVertical`. -/
 def combineVertical (cull : Bool) (last edge : Edge) : Option (Option Edge) :=
   let near (a b : Fixed) : Bool := abs (a - b) < 256
   let isLine := match last.kind with | .line => true | _ => false
-  if !isLine || last.dx != 0 || edge.x != last.x then none
+  if edge.dx != 0 || !isLine || last.dx != 0 || edge.x != last.x then none
   else if edge.winding == last.winding then
     if edge.lowerY == last.upperY then some (some { last with upperY := edge.upperY, y := edge.upperY })
     else if near edge.upperY last.lowerY then some (some { last with lowerY := edge.lowerY })
@@ -34,23 +44,26 @@ def combineVertical (cull : Bool) (last edge : Edge) : Option (Option Edge) :=
     else some (some { last with lowerY := last.upperY, upperY := edge.upperY, y := edge.upperY, winding := edge.winding })
   else none
 
+/-- Edges for coverage. -/
+def Edge.maker : Maker Edge := { ofLine, ofQuad, ofCubic, combine := combineVertical }
+
 /-- `addLine`. -/
-def addLine (cull : Bool) (edges : Array Edge) (p q : FPoint) : Array Edge :=
-  match Edge.ofLine p q with
+def Maker.addLine {ε : Type} (m : Maker ε) (cull : Bool) (edges : Array ε) (p q : FPoint) : Array ε :=
+  match m.ofLine p q with
   | none => edges
   | some edge =>
-    match if edge.dx == 0 then edges.back?.bind (combineVertical cull · edge) else none with
+    match edges.back?.bind (m.combine cull · edge) with
     | none => edges.push edge
     | some none => edges.pop
     | some (some last) => edges.pop.push last
 
 /-- The edges of a segment that is not clipped. -/
-def addSegment (cull : Bool) (edges : Array Edge) : Segment → Array Edge
-  | .line p q => addLine cull edges p q
-  | .quad q => q.monotone.foldl (fun edges q => edges ++ (Edge.ofQuad q).toArray) edges
+def Maker.addSegment {ε : Type} (m : Maker ε) (cull : Bool) (edges : Array ε) : Segment → Array ε
+  | .line p q => m.addLine cull edges p q
+  | .quad q => q.monotone.foldl (fun edges q => edges ++ (m.ofQuad q).toArray) edges
   | .conic c => c.quads.foldl (init := edges) fun edges q =>
-    q.monotone.foldl (fun edges q => edges ++ (Edge.ofQuad q).toArray) edges
-  | .cubic c => c.monotone.foldl (fun edges c => edges ++ (Edge.ofCubic c).toArray) edges
+    q.monotone.foldl (fun edges q => edges ++ (m.ofQuad q).toArray) edges
+  | .cubic c => c.monotone.foldl (fun edges c => edges ++ (m.ofCubic c).toArray) edges
 
 /-- What the clip leaves of a segment. -/
 def Segment.clip (clip : FRect) (cull : Bool) : Segment → List Segment
@@ -67,21 +80,21 @@ def Segment.isFinite : Segment → Bool
   | .cubic c => c.p₀.isFinite && c.p₁.isFinite && c.p₂.isFinite && c.p₃.isFinite
 
 /-- The edge of a piece that is clipped, which turns nowhere. -/
-def addPiece (cull : Bool) (edges : Array Edge) : Segment → Array Edge
-  | .quad q => edges ++ (Edge.ofQuad q).toArray
-  | .cubic c => edges ++ (Edge.ofCubic c).toArray
-  | .line p q => addLine cull edges p q
+def Maker.addPiece {ε : Type} (m : Maker ε) (cull : Bool) (edges : Array ε) : Segment → Array ε
+  | .quad q => edges ++ (m.ofQuad q).toArray
+  | .cubic c => edges ++ (m.ofCubic c).toArray
+  | .line p q => m.addLine cull edges p q
   | .conic _ => edges
 
 /-- `SkEdgeBuilder::buildEdges`: the edges of a path, clipped if there is a clip. A convex path keeps its right side, for it is
 walked along with the left one. -/
-def Path.edges (p : Path) (clip : Option FRect) : Array Edge :=
+def Path.edges {ε : Type} (m : Maker ε) (p : Path) (clip : Option FRect) : Array ε :=
   let cull := !p.isConvex
   match clip with
-  | none => p.segments.foldl (addSegment cull) #[]
+  | none => p.segments.foldl (m.addSegment cull) #[]
   | some clip =>
     let pieces := p.segments.flatMap (Segment.clip clip cull)
-    if pieces.all Segment.isFinite then pieces.foldl (addPiece cull) #[] else #[]
+    if pieces.all Segment.isFinite then pieces.foldl (m.addPiece cull) #[] else #[]
 
 /-! ## Their order -/
 

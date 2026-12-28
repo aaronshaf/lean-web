@@ -4,8 +4,8 @@ import Raster.Skia.Device
 /-!
 # The program that draws
 
-It answers what `crates/raster-differential` asks (spec 065 FR7): a path to fill with black on nothing, and the size of the
-area. It gives the coverage of each pixel in hexadecimal digits, as a browser's canvas has it. Numbers are the bits of binary32
+It answers what `crates/raster-tests` asks (spec 065 FR7): a path to fill with black on nothing, with antialiasing or without
+it, and the size of the area. It gives the coverage of each pixel in hexadecimal digits, as a browser's canvas has it. Numbers are the bits of binary32
 numbers, for JSON has only integers here.
 -/
 
@@ -32,11 +32,12 @@ def answer (request : Json) : Except String (IO Json) := do
     | "nonzero" => pure FillRule.nonzero
     | "evenodd" => pure FillRule.evenodd
     | rule => .error s!"no rule `{rule}`"
+  let isAliased ← request.getD "aliased" Json.bool? false
   let steps ← (← request.get "path" Json.arr?).mapM readStep
   let area : Skia.IRect := ⟨0, 0, width, height⟩
-  return match (Skia.Path.ofSteps steps rule).fill area with
+  return match (Skia.Path.ofSteps steps rule).draw width height !isAliased with
     | .ok blits => pure (.obj [("coverage", .ofHex (Skia.Device.argb32.coverage area blits))])
-    | .error .tooFar => pure (Protocol.unsupported "a path beyond 8191 pixels")
+
     | .error .tooManySteps => pure (Protocol.limit "steps")
 
 end Raster.Run

@@ -19,7 +19,7 @@ Lane: raster. Everything is in `subprojects/raster/`; the library is `Raster` an
 | `Paint/` | solid colors, gradients, patterns |
 | `Filter/` | one file for each primitive of Filter Effects |
 | `Resample.lean` | drawing an image scaled or transformed |
-| `Skia/` | what Skia computes, in its own numbers: edges, analytic coverage, strokes, blitters, the raster pipeline |
+| `Skia/` | what Skia computes, in its own numbers: edges, coverage and fills without it, strokes, blitters, the raster pipeline |
 | `Profile.lean` | what each engine does where the standards leave it open: which of the above it uses |
 
 `crates/raster-tests/` generates drawings, runs them in a browser and on the semantics, and compares.
@@ -27,9 +27,9 @@ Lane: raster. Everything is in `subprojects/raster/`; the library is `Raster` an
 ## Tasks, in order
 
 1. **Exact coverage** (FR2, and the paths of FR1). The coverage of a pixel by a region with straight edges, as a rational number; for paths with curves, a lower and an upper bound that close by 4 or more with each halving. Shown by `theorem Raster.exact_coverage_is_area`, `theorem Raster.coverage_between_0_and_1`, `theorem Raster.coverage_adds`, and for curves `theorem Raster.curved_coverage_is_area`, `theorem Raster.coverage_bounds_close` and `theorem Raster.curved_coverage_adds`; values worked out by hand in `coverage_cases`. **Done**, with the interface that the fonts lane codes against.
-2. **Skia's coverage** (FR2). The analytic scan converter that Chromium 159 fills every anti-aliased path with (`SkScan_AAAPath`): edges in 16.16 fixed point, quadratic and cubic edges by forward differences, heights snapped to quarters of a pixel, partial rows, the masks for small paths and the runs for large ones. Shown by generated paths, filled in black on a software canvas and read back, equal bit for bit, and by shapes with the pixels that Chromium has for them (`small_shapes` and the others of `Raster.Skia.Test`). **Done** for antialiased fills. Left: fills without antialiasing, which Skia also does by itself for paths that reach beyond 8191 pixels (`SkScan::FillPath`, with other edges).
+2. **Skia's coverage** (FR2). The analytic scan converter that Chromium 159 fills every anti-aliased path with (`SkScan_AAAPath`): edges in 16.16 fixed point, quadratic and cubic edges by forward differences, heights snapped to quarters of a pixel, partial rows, the masks for small paths and the runs for large ones. Shown by generated paths, filled in black on a software canvas and read back, equal bit for bit, and by shapes with the pixels that Chromium has for them (`small_shapes` and the others of `Raster.Skia.Test`). Then the same without antialiasing (`SkScan::FillPath` and its edges, `aliased_shapes`), and the tiles in which Skia draws on a bitmap beyond 8191 pixels. **Done** for fills. Left: whether a point is in a path, by the winding number and as Skia answers it (`SkPath::contains`).
 3. **The comparison** (FR7), in the same change as the first part of task 2, because it is how that task is checked: `cargo xtask differential raster/chromium` generates drawings from a seed and makes each difference small. The pinned headless shell answers a page of 400 shapes in 0.4 s. **Done** for fills; every later task adds its operations.
-4. **Arcs, rounded rectangles and strokes** (FR1, FR9). HTML's `arcTo`, `ellipse` and `roundRect` and SVG's path data with its elliptical arcs; lengths along a path; "trace a path" with its caps, joins, miter limit and dashes. Shown by `path_building_cases`, `path_data_cases`, `arcs_cases`, `dash_positions_cases` and `stroke_outlines_cases`, and by `theorem Raster.stroke_of_a_line`, that a point is in the stroke of a line exactly when its distance and its place along the line say so. Then what Skia does instead: conics, its stroker's quadratic approximations, its dashes.
+4. **Arcs, rounded rectangles and strokes** (FR1, FR9). HTML's `arcTo`, `ellipse` and `roundRect` and SVG's path data with its elliptical arcs; lengths along a path; "trace a path" with its caps, joins, miter limit and dashes. Shown by `path_building_cases`, `path_data_cases`, `arcs_cases`, `dash_positions_cases` and `stroke_outlines_cases`, and by `theorem Raster.stroke_of_a_line`, that a point is in the stroke of a line exactly when its distance and its place along the line say so. Then what Skia does instead: conics, its stroker's quadratic approximations, its dashes, and strokes of one pixel or less, which it draws as lines without width and a coverage (`SkScan_Antihair.cpp`).
 5. **Compositing and blending** (FR3). The Porter–Duff operators and all blend modes of Compositing and Blending on exact premultiplied values; groups. Shown by `theorem Raster.source_over_associative`, by theorems that every operator keeps colors within their alpha and alpha within 0 to 1, and by `blend_modes_examples`. Then Skia's arithmetic for each: 8-bit integers with its rounding, 16-bit fixed point (its low precision pipeline) and binary32 (the high one), and the rule by which it picks one.
 6. **Color** (FR5). The spaces and conversions of CSS Color 4 and 5, exact where the formulas are rational and by closing bounds where they have roots and powers; hue interpolation, `color-mix()`, relative colors, gamut mapping. Shown by `color_conversion_examples`, which runs the examples of both standards, and by theorems that the pairs of conversions undo each other. Then each engine's numbers.
 7. **Paints** (FR8): solid colors; linear, radial and conic gradients as HTML, CSS Images, SVG and OpenType's `COLR` define them; patterns; the tree of drawings that `COLR`, SVG groups and canvas layers share. Shown by `gradient_cases`, `pattern_cases` and by the comparison.
@@ -56,6 +56,8 @@ The spec asks for strokes before coverage. Coverage comes first because the font
 
 The proofs of task 1 are 2,900 lines and build in 12 seconds on 3 processors. The exact coverage of all 400 pixels of a circle of radius 10, as four cubics in 32 parts each, takes 0.5 s in Lean's interpreter.
 
+Skia's scan converter, compiled, fills 12,000 shapes of up to 100 by 100 pixels in 9.4 s on one processor, with reading and writing them as JSON. Chromium has the same pixels.
+
 ## What others get
 
 - **Fonts** (spec 064 FR8): `Path`, `FillRule`, `coverage`, `Path.coverage` and their theorems; Skia's coverage of an outline, `Raster.Skia.Path.glyph`; paints, transforms and composites for `COLR` after tasks 5 and 7.
@@ -78,4 +80,4 @@ The proofs of task 1 are 2,900 lines and build in 12 seconds on 3 processors. Th
 
 - Rasterization on a GPU: it varies with the hardware, so it is an allowed set within a tolerance (spec 023 DEC-2), after the software profiles.
 - Closed rasterizers (Core Graphics, Direct2D): compared within a tolerance once a machine to compare on exists.
-- Lines without width (Skia's hairlines), and everything about glyph masks: gamma, contrast and subpixels are the fonts lane's.
+- Everything about glyph masks after their coverage: gamma, contrast and subpixels are the fonts lane's.
