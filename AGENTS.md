@@ -2,7 +2,7 @@
 
 These rules apply to every contributor, human or agent. The specs in [specs/](specs/README.md) are the source of truth: this file summarizes them (mostly spec 002), and where the two differ, the specs win.
 
-**Status: M1, the walking skeleton, is being built** (spec 006). Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones, lanes and who builds what), then the specs your lane owns.
+**Status: M1, the foundations, holds; ECMA-262 (M2), the web platform (M3) and the sub-projects are being built** (spec 006). The checker, proofs about programs, causes and the effect kinds that only properties read come at the very end (spec 001 DEC-12). Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones, lanes and who builds what), then the specs your lane owns.
 
 ## Rule #1 — Correctness above all
 

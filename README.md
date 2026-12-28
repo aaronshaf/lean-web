@@ -10,7 +10,7 @@ JavaScript, the web platform, style, layout and rendering, graphics, media, netw
 
 An example of what that allows: *after a click on this button, nothing makes a network request because of that click*, for every state an app can reach. It is a demonstration, and it comes last: first the entire browser and the stack under it are complete in Lean, then the example is proved for a TypeScript app, and then for a React app ([spec 001](specs/001-architecture/spec.md) FR10).
 
-**Status: being built. JavaScript runs (test262 runs on every landing that touches it), pages don't yet.** Work started on Dec 28 2026 with milestone M1, the walking skeleton ([spec 006](specs/006-milestones-and-lanes/spec.md)). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
+**Status: being built. JavaScript runs (test262 runs on every landing that touches it), pages don't yet.** Work started on Dec 28 2026; milestone M1, the foundations, holds, and ECMA-262 (M2), the web platform (M3) and the sub-projects under the browser are being built ([spec 006](specs/006-milestones-and-lanes/spec.md)). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
 
 ## How it fits together
 
@@ -31,7 +31,7 @@ your TypeScript ──► front end (Rust): type stripping, module graph, types,
 
 - **L0** is the semantics. Everything else is a faster way to run it, and each layer comes with a theorem that it behaves like L0. A layer without its theorem never runs.
 - Everything outside the program is an explicit **choice**: which task runs next, when a timer fires, what the network answers, what the user clicks, what `Date.now()` and `Math.random()` return. A run is its starting state plus its choices, so every counterexample can be replayed.
-- Every host **effect** (a request, a storage write, a navigation, output) is logged with the **cause** that led to it, so "because of the click" is something the semantics can state.
+- Every host **effect** (a request, a storage write, a navigation, output) is logged, and, from milestone M5 on, with the **cause** that led to it, so that "because of the click" becomes something the semantics can state.
 - Every upstream (ECMA-262, the web standards, Node, React, TypeScript, the bundler) is a **version** chosen by a version set. Each defaults to its latest published version; other versions are added beside it as data and swapped by name.
 
 ## The specs

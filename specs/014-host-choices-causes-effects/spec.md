@@ -33,8 +33,7 @@ structure Cause where
 inductive Effect where
   | request (kind : RequestKind) (method : String) (url : String)  -- a request of Fetch with its
                                                                    -- destination and initiator type,
-                                                                   -- WebSocket, Node's sockets,
-                                                                   -- cssMaybe (spec 020 FR8)
+                                                                   -- WebSocket, Node's sockets
   | connection (origin : String)                                   -- preconnect, dns-prefetch: it
                                                                    -- reaches the network without a
                                                                    -- request (spec 020 FR8)
@@ -160,7 +159,7 @@ structure Host (M : Model) extends Environment M where
 ### Effects
 
 - **FR5 — Effects.** Every operation of an environment that acts on the world outside the program MUST append an `EffectEntry` with the current cause and step, and MUST do so in the environment's algorithm at the point its standard says the effect happens (for `fetch`, when the request is started per the Fetch standard; for `img.src`, when the image's update-the-image-data steps start a fetch). An environment MUST NOT have a way to reach the outside that does not log an effect (spec 052 relies on it). Annex E lists every kind with its fields, the moment it is logged and which properties count it.
-- **FR19 — Kinds of effects are complete.** `Effect.other` is for what no API of the Scope of specs 020 to 029 does; an API of theirs MUST have its kind in Annex E. `Effect.isRequest` MUST hold of exactly the kinds that Annex E says reach the network, a new kind MUST say so there, and spec 041 FR3 has a pattern for each kind. An effect that an environment cannot decide MUST be logged as if it happened (`cssMaybe`), never left out, and what runs outside the semantics MUST count as reaching the network, since nothing says that it does not (a child process, native code).
+- **FR19 — Kinds of effects are complete.** `Effect.other` is for what no API of the Scope of specs 020 to 029 does; an API of theirs MUST have its kind in Annex E. `Effect.isRequest` MUST hold of exactly the kinds that Annex E says reach the network, a new kind MUST say so there, and spec 041 FR3 has a pattern for each kind. An effect that an environment cannot decide MUST be logged as if it happened, never left out, or the run MUST stop as `unsupported`, and what runs outside the semantics MUST count as reaching the network, since nothing says that it does not (a child process, native code).
 
 ### Replay and observation
 
@@ -171,7 +170,7 @@ structure Host (M : Model) extends Environment M where
 
 - **FR9 — The minimal test host.** `TestHost` MUST implement the hooks for test262: a global object with `print`, the `$262` API (`createRealm`, `evalScript`, `detachArrayBuffer`, `gc`, `global`, `IsHTMLDDA`, `AbstractModuleSource` where the edition has it, `agent` with `start`, `broadcast`, `getReport`, `sleep`, `monotonicNow`, and inside an agent `receiveBroadcast`, `report`, `leaving`, `sleep`, `monotonicNow`), FIFO job queue, and module loading from the test's directory.
 - **FR10 — The host fills the machine's seam (spec 011 DEC-3).** Every `Host.Host M` MUST provide `toOps : Ecma.HostOps M` built from its hooks. The effects log, the causes, the current cause, and the task, job and timer queues MUST live in the host state, and `theorem Machine.host_only_through_op` MUST state that a machine step changes the host state only through `HostOps.op`.
-- **FR20 — Order of work.** *(review)* Each kind of choice, effect and origin of Annexes D to F comes with the first requirement that needs it, in the same hand-off, with its reader and its printer (Annex G), its case in the round-trip tests and its pattern or form (spec 041 FR3, FR6). Until then an API that needs it MUST stop as `unsupported` with its name. The plan says which are there.
+- **FR20 — Order of work.** *(review)* Causes (FR4, FR6, FR16, FR17, FR18, Annex F), fairness (FR13), and the effect kinds that only properties read (`forcedLayout`, `layoutShift`, `draw`, `play` and `blocked`, FR19, Annex E) belong to spec 006 M5, with the checker, and not before (spec 001 DEC-12). Where a requirement of any spec says that an effect is logged "with its cause" or a cause chain, the cause comes in M5, and no earlier milestone counts it; until then the effects of FR5 are logged without their causes, as the observation of a run (FR8), and the cause code already on `main` stays as it is. The hooks, the choices and the observation come with the subsystems that need them: each kind of choice (Annex D), and each kind of effect that a test or a browser shows (requests, output, storage, navigation and the like), comes with the first requirement that needs it, in the same hand-off, with its reader and its printer (Annex G) and its case in the round-trip tests; patterns and forms (spec 041 FR3, FR6) come in M5. Until such a choice or effect is there, an API that needs it MUST stop as `unsupported` with its name. Nothing stops for a cause or for an effect kind that only properties read: before M5 it is just not logged. The plan says which are there.
 
 ## Annex A — The hooks
 
@@ -320,7 +319,7 @@ Steps that "await a stable state" (media elements, §4.8.11) queue a microtask f
 
 | Effect | Fields | Logged | Network |
 |---|---|---|---|
-| `request` | the kind: `fetch` with Fetch's destination and initiator type, `webSocket`, `cssMaybe`, `socket`; the method; the URL | when Fetch's fetch algorithm starts (§4), a WebSocket's handshake begins, Node's socket connects or sends a datagram; for `cssMaybe`, when CSS that may load is set or could begin to apply (spec 020 FR8) | yes |
+| `request` | the kind: `fetch` with Fetch's destination and initiator type, `webSocket`, `socket`; the method; the URL | when Fetch's fetch algorithm starts (§4), a WebSocket's handshake begins, Node's socket connects or sends a datagram | yes |
 | `connection` | the origin | when a connection is made or a name looked up without a request, a peer connection's checks included, and when the browser fetches something of its own because of the page (an on-device model, spec 024 FR19) | yes |
 | `navigation` | the URL | when the navigate algorithm goes to another document, or hands the URL to other software (HTML §7.4.2.3.4); not for a fragment of the same document | yes |
 | `window` | what is done; the window's name | when a window or tab is opened, closed, moved, resized or brought to the front, and when fullscreen or picture-in-picture is entered or left | no: what an opened one loads is an effect of its own |
