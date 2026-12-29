@@ -6,7 +6,7 @@ use spectec::subst::Subst;
 
 use super::*;
 use crate::lean::gram::Letter;
-use crate::lean::terms::quoted;
+use crate::lean::terms::{count_of, quoted};
 
 /// The string of a symbol on the left side of an equation. The right side has the same symbol with the same string.
 #[derive(Clone)]
@@ -210,7 +210,7 @@ impl Conditions<'_> {
         all.extend(value.map(|v| v.term));
         all.extend(inner.new.iter().map(|new| self.one(new)));
         (self.symbols, self.uses, self.letters) = (inner.symbols, inner.uses, inner.letters);
-        (self.sizes, self.alternatives) = (inner.sizes, inner.alternatives);
+        (self.sizes, self.alternatives, self.counts) = (inner.sizes, inner.alternatives, inner.counts);
         for k in inner.known_strings {
             let around = [vec![whole(ite)], k.around].concat();
             let term = all.iter().find(|xs| element_of(xs) == k.term).cloned();
@@ -218,13 +218,15 @@ impl Conditions<'_> {
         }
         let Some(first) = all.first().cloned() else {
             // A text that is there again and again: it only matters how often.
+            self.counts += 1;
+            let count = count_of(self.counts);
             match &ite.iter {
-                Iter::Opt => self.relate(word(COUNT), "≤", word("1")),
-                Iter::List1 => self.relate(word(COUNT), "≠", word("0")),
+                Iter::Opt => self.relate(count.clone(), "≤", word("1")),
+                Iter::List1 => self.relate(count.clone(), "≠", word("0")),
                 Iter::List => {}
                 Iter::ListN(..) => self.add(Kind::Holds, unknown("so many texts"), says("count")),
             }
-            return apply("flatten", &[&apply("replicate", &[&word(COUNT), &string])]);
+            return apply("flatten", &[&apply("replicate", &[&count, &string])]);
         };
         match &ite.iter {
             Iter::ListN(n, _) => {

@@ -602,6 +602,25 @@ fn equations_only_use_what_the_left_side_has() {
     assert_eq!(stops(&ambiguous.replace("\"pair\" Tnum", "\"pair\" n:Tnum")), "");
 }
 
+/// spec 016 FR2: two texts of one production that can each be there again have a number of their own, and the comparison sees one in the
+/// place of the other.
+#[test]
+fn repeated_texts_are_told_apart() {
+    let text = "syntax char = U+0000 | ... | U+D7FF | U+E000 | ... | U+10FFFF
+grammar Tstars : () = | \"*\"+ \"a\" \"*\"*";
+    let source = Source::of(&[("6.0-a.spectec".to_string(), text.to_string())]).unwrap();
+    let mut lang = super::exp::Lang::new(&source).unwrap();
+    let out = super::decl::written(&source, &mut lang).unwrap();
+    let lean: String = out.modules.into_iter().map(|(_, text)| text).collect();
+    let stars = "      k ≠ 0 →
+      Spec.Tstars ((List.replicate k \"*\".toList).flatten ++ \"a\".toList ++ (List.replicate k_1 \"*\".toList).flatten)
+";
+    assert!(lean.contains(stars), "{lean}");
+    assert_eq!(super::complete::missing(&source, &lang, &lean), Vec::<String>::new());
+    let other = lean.replace("k ≠ 0", "k_1 ≠ 0");
+    assert_ne!(super::complete::missing(&source, &lang, &other), Vec::<String>::new());
+}
+
 /// spec 016 FR1: what the source says of a length is written or stops the generator, also where nothing in Lean would ask for it.
 #[test]
 fn lengths_are_written_or_refused() {

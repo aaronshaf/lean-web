@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::parse::{NUMBERS, Names, Parser, argument, closed, in_name, open, split, value, without_strings};
 use super::terms::{
-    ANY, COUNT, Kind, Premise, REST, Term, VALUE, all_of, apply, letter_of, parts_of, place_in, sign_of,
-    string_of, unknown, value_of, word,
+    ANY, COUNT, Kind, Premise, REST, Term, VALUE, all_of, apply, count_of, letter_of, parts_of, place_in,
+    sign_of, string_of, unknown, value_of, word,
 };
 
 /// What a constructor says.
@@ -108,7 +108,13 @@ fn is_string(typ: &str) -> bool {
     of(typ).is_some_and(|inner| is_string(&inner))
 }
 
-/// What a variable is that no premise says anything of. A number is a count only where a text is there so many times.
+/// Whether the variable says how often a text is there: `(List.replicate k "_".toList).flatten`.
+fn is_count(constructor: &str, x: &str) -> bool {
+    let start = format!("(List.replicate {x} ");
+    constructor.match_indices(&start).any(|(at, _)| closed(&constructor[at..]).1.starts_with(".flatten"))
+}
+
+/// What a variable is that no premise says anything of. A number is a count only where something is there so many times.
 fn unsaid(constructor: &str, x: &str, typ: &str) -> &'static str {
     match typ {
         "Nat" if constructor.contains(&format!("List.replicate {x} ")) => COUNT,
@@ -365,6 +371,11 @@ pub fn read(
         r.names.insert(x.to_string(), letter_of(i + 1));
     }
     let left: Vec<(&str, &str)> = left.into_iter().filter(|(_, typ)| !is_letter(typ)).collect();
+    let (counts, left): (Vec<_>, Vec<_>) =
+        left.into_iter().partition(|(x, typ)| *typ == "Nat" && is_count(constructor, x));
+    for (i, (x, _)) in counts.iter().enumerate() {
+        r.names.insert(x.to_string(), count_of(i + 1));
+    }
     for (x, typ) in &left {
         let kind = unsaid(constructor, x, typ);
         if kind == ANY || left.iter().filter(|(y, t)| unsaid(constructor, y, t) == kind).count() == 1 {

@@ -62,10 +62,11 @@ pub struct Conditions<'l> {
     /// The parameters that are grammars, and those that are types.
     local: Vec<Name>,
     types: Vec<Name>,
-    /// How many symbols, uses of grammars, and letters without a name were there so far.
+    /// How many symbols, uses of grammars, letters without a name, and texts that can be there again were there so far.
     symbols: usize,
     uses: usize,
     letters: usize,
+    counts: usize,
     /// The strings of symbols, by how these are written.
     sizes: Vec<(String, Term)>,
     /// What got a name that the source does not have, in their order.
@@ -118,6 +119,7 @@ impl<'l> Conditions<'l> {
             symbols: 0,
             uses: 0,
             letters: 0,
+            counts: 0,
             sizes: vec![],
             new: vec![],
             depth: 0,

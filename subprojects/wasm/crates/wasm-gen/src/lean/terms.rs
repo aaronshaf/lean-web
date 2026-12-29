@@ -64,7 +64,7 @@ pub const OPEN: &str = "(";
 pub const CLOSE: &str = ")";
 /// Any of two values, as in `NULL?`.
 pub const ANY: &str = "«any»";
-/// How often a text is there, where the source says only that it can be there again.
+/// How many values there are that are all the same, where the source does not say it.
 pub const COUNT: &str = "«count»";
 /// What follows phrases that are written as one, and the value of what an equation is about.
 pub const REST: &str = "«rest»";
@@ -77,6 +77,11 @@ pub fn word(w: &str) -> Term {
 /// The letter number `n` of those that have no name in the source.
 pub fn letter_of(n: usize) -> Term {
     word(&format!("«letter {n}»"))
+}
+
+/// How often the text number `n` is there, of those that the source says can be there again.
+pub fn count_of(n: usize) -> Term {
+    word(&format!("«count {n}»"))
 }
 
 /// The character with this number, if the term is a number and there is one.
