@@ -9,6 +9,7 @@ mod bisect;
 mod citations;
 mod cli;
 mod commits;
+mod compare_builds;
 mod cycle;
 mod deps;
 mod diff;
@@ -31,6 +32,7 @@ mod repo;
 mod spec_check;
 mod specs;
 mod steps;
+mod stock;
 mod suites;
 mod test_knowledge;
 mod tree;
@@ -159,6 +161,11 @@ pub const COMMANDS: &[Command] = &[
         serves: &[Req(3, 6), Req(2, 16)],
         args: &[
             Arg::Flag { name: "allow-warnings", help: "build even with warnings, while working" },
+            Arg::Flag {
+                name: "stock",
+                help: "build with stock Lean, in a place of its own: what judges the theorems looks at that",
+            },
+            Arg::Flag { name: "from-nothing", help: "with `--stock`: build everything again" },
             Arg::Positional {
                 name: "target",
                 help: "Lake targets, such as `Ecma` or `Ecma.Machine.Step`; all libraries without one",
@@ -187,8 +194,8 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "replay",
-        summary: "Have the kernel check every module again, with Lean's `leanchecker`.",
-        serves: &[Req(5, 3), Req(4, 9)],
+        summary: "Have stock Lean's kernel check every module that stock Lean has built again, with its `leanchecker`.",
+        serves: &[Req(5, 3), Req(5, 11), Req(4, 9)],
         args: &[
             IF_PRESENT,
             Arg::Positional {
@@ -200,6 +207,19 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: replay::replay,
+    },
+    Command {
+        name: "compare-builds",
+        summary: "Compare what slean builds with what stock Lean builds, and refuse a declaration that is not the same.",
+        serves: &[Req(5, 11)],
+        args: &[Arg::Positional {
+            name: "library",
+            help: "libraries to compare; all without one",
+            min: 0,
+            max: usize::MAX,
+            one_of: &[],
+        }],
+        run: compare_builds::compare_builds,
     },
     Command {
         name: "conformance",

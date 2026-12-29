@@ -4,6 +4,7 @@
 
 # The latest published version of each input on the day it was moved.
 [latest]
+lean = "4.37.1"
 ecma262 = "es2026"
 ecma404 = "edition-3"
 test262 = "2026-12-28"

@@ -3,12 +3,13 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::fs;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, ensure};
 
 /// How a program ended, in words. When memory runs out, the system stops a program with signal 9.
 pub fn ended(status: ExitStatus) -> String {
@@ -19,6 +20,15 @@ pub fn ended(status: ExitStatus) -> String {
         Some(signal) => format!("killed by signal {signal}"),
         None => status.to_string(),
     }
+}
+
+/// Give a program its input, and return what it prints.
+pub fn answer(program: &mut Command, input: &str) -> Result<String> {
+    let mut child = program.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().context("starting it")?;
+    child.stdin.take().context("no standard input")?.write_all(input.as_bytes())?;
+    let out = child.wait_with_output()?;
+    ensure!(out.status.success(), "{}", ended(out.status));
+    String::from_utf8(out.stdout).context("what it prints is not UTF-8")
 }
 
 /// A process and the most resident memory it has had, in MiB.

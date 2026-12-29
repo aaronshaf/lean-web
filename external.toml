@@ -5,6 +5,18 @@
 # run `cargo xtask fetch <input>` with the version picked in versions.toml, check what came, and
 # write the hash it prints. `cargo xtask fetch --latest` says which defaults are behind.
 
+# Stock Lean, which checks what slean builds (spec 003 FR3, spec 005 FR11): `lean-toolchain` pins slean for the same version.
+# The archive with links, which is what elan puts under the same name.
+[lean]
+title = "Stock Lean, whose kernel checks every theorem"
+used-by = ["axioms", "compare-builds", "replay"]
+latest = { tags = "https://github.com/leanprover/lean4", pattern = "refs/tags/v{version}\n" }
+
+[lean.versions."4.37.1"]
+archives = { release = "https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst" }
+hash = "sha256:74a3b927a891c6be10d2c5e73ccccd1b82579d71afd047c1a366f6ac659068e1"
+license = "Apache-2.0, and the licenses of its parts (LICENSE, LICENSES)"
+
 [ecma262]
 title = "ECMA-262, the ECMAScript language specification"
 used-by = ["gen"]

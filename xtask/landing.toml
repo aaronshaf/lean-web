@@ -5,10 +5,10 @@
 # checks: `rust` = format, clippy and the tests of every crate;
 #         `gen`  = `cargo xtask gen --check`: the generated Lean, written twice, and what its generators
 #                  promise;
-#         `lean` = the build of libraries and the axioms of their theorems. For a change to a module, these
-#                  are the libraries with modules that import it, however indirectly; for one to the tools or
-#                  the data of a sub-project, the same for its own modules (spec 060 FR3); for any other
-#                  file, every library;
+#         `lean` = the build of libraries, the axioms of their theorems, and stock Lean's second look at the
+#                  modules that the change reaches (`replay`). For a change to a module, the libraries are those
+#                  with modules that import it, however indirectly; for one to the tools or the data of a
+#                  sub-project, the same for its own modules (spec 060 FR3); for any other file, every library;
 #         `test-knowledge` = `cargo xtask test-knowledge`: nothing of a test suite is in the libraries;
 #         `profiles` = `cargo xtask profiles`: what each profile and its engine print for tests/profiles.
 # reaches: modules. A rule is for a change to these too, and to whatever they import, however indirectly.
@@ -43,7 +43,7 @@ checks = ["gen", "lean"]
 [[rule]]
 paths = [
   "xtask/src/axioms.rs", "xtask/src/gates.rs", "xtask/src/lake.rs", "xtask/src/lean.rs",
-  "xtask/src/modules.rs", "xtask/src/repo.rs", "xtask/src/steps.rs",
+  "xtask/src/modules.rs", "xtask/src/replay.rs", "xtask/src/repo.rs", "xtask/src/steps.rs", "xtask/src/stock.rs",
 ]
 checks = ["gen", "lean"]
 

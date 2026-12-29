@@ -17,8 +17,8 @@ use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
-    spec_check, specs, test_knowledge,
+    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, public_check, replay,
+    spec_check, specs, stock, test_knowledge,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -134,7 +134,16 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     if has(Check::Lean) {
         let libraries = plan.libraries();
         steps.step("lean: the libraries build", || lake::build_libraries(repo, &libraries));
+        // What judges the theorems is what stock Lean builds from the sources (spec 005 FR11).
+        steps.step("lean: stock Lean builds them", || stock::build(repo, &libraries, false));
         steps.step("lean: axioms", || axioms::check_libraries(repo, &libraries, true));
+        steps.step("lean: replay", || {
+            let built = stock::built(repo, &libraries)?;
+            let modules = built.modules.iter().map(|module| module.name.clone());
+            let refused =
+                replay::again(repo, &built, modules.filter(|module| plan.reaches(module)).collect())?;
+            Ok(Verdict::pass_if(refused.is_empty()))
+        });
     }
     let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
     if has(Check::TestKnowledge) {
@@ -202,7 +211,8 @@ enum Check {
     Rust,
     /// `gen --check`: the generated Lean, written twice, and what its generators promise.
     Gen,
-    /// The build of the libraries that the change reaches, and the axioms of their theorems.
+    /// The build of the libraries that the change reaches, by slean and by stock Lean, the axioms of their theorems, and stock
+    /// Lean's second look at the modules that it reaches.
     Lean,
     /// `test-knowledge`: nothing of a test suite is in the libraries.
     TestKnowledge,
@@ -216,7 +226,7 @@ pub fn landing_checks() -> impl Iterator<Item = &'static str> {
     let of = |check: &Check| match check {
         Check::Rust => &["format", "clippy", "rust-tests"][..],
         Check::Gen => &["gen"],
-        Check::Lean => &["build", "axioms"],
+        Check::Lean => &["build", "stock", "axioms", "replay"],
         Check::TestKnowledge => &["test-knowledge-latest"],
         Check::Profiles => &["profiles-latest"],
     };
@@ -273,6 +283,11 @@ impl Plan {
     fn add(&mut self, rule: &Rule) {
         self.checks.extend(&rule.checks);
         self.test262.extend(rule.test262.iter().cloned());
+    }
+
+    /// Whether the change can make another one of a module.
+    fn reaches(&self, module: &str) -> bool {
+        self.lean == Libraries::All || self.reached.as_ref().is_none_or(|reached| reached.contains(module))
     }
 
     /// The libraries to build and to check, for Lake: none stands for all of them.
@@ -392,8 +407,8 @@ mod tests {
         }
     }
 
-    /// spec 004 FR10, spec 060 FR3: a landing runs what the rules of its files ask for, together, and refuses a file
-    /// that has no rule.
+    /// spec 004 FR9, FR10, spec 060 FR3: a landing runs what the rules of its files ask for, together, has the modules checked
+    /// again that the change reaches, and refuses a file that has no rule.
     #[test]
     fn landing_plan_follows_the_map() {
         let map = "[[rule]]\npaths = [\"**.md\"]\n[[rule]]\npaths = [\"**.rs\"]\nchecks = [\"rust\"]\n\
@@ -434,6 +449,16 @@ mod tests {
             ("Fonts".to_string(), 0, false)
         );
         assert!(plan(&["a.rs", "new.xyz"]).unwrap_err().to_string().contains("new.xyz"));
+        // Stock Lean looks again at what can be another one now, and at everything when nothing says what that is.
+        let again = |plan: Plan| {
+            let modules = modules.iter().map(|module| module.name.as_str());
+            modules.filter(|module| plan.reaches(module)).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(again(plan(&["lean/Ecma/A.lean"]).unwrap()), "Ecma.A Ecma.Laws Run.Main");
+        assert_eq!(again(plan(&["lean/Host/Old.lean"]).unwrap()), "");
+        let every = modules.iter().map(|module| module.name.as_str()).collect::<Vec<_>>().join(" ");
+        assert_eq!(again(plan(&["lean-toolchain"]).unwrap()), every);
+        assert_eq!(again(map.everything()), every);
         assert_eq!(map.everything().checks.len(), 2);
         assert!(Map::read("[[rule]]\npaths = []\nchecks = [\"rusty\"]").is_err());
     }
@@ -447,6 +472,9 @@ mod tests {
             ("xtask/src/axioms.rs", Check::Lean),
             ("xtask/lean/Axioms.lean", Check::Lean),
             ("xtask/src/lake.rs", Check::Lean),
+            ("xtask/src/replay.rs", Check::Lean),
+            ("xtask/src/stock.rs", Check::Lean),
+            ("lean-toolchain", Check::Lean),
             ("xtask/src/gates.rs", Check::Lean),
             ("xtask/src/gates.rs", Check::Gen),
             ("xtask/src/generate.rs", Check::Gen),

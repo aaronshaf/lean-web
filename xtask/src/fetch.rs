@@ -4,6 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context as _, Result, bail, ensure};
 use sha2::{Digest as _, Sha256};
@@ -12,6 +13,7 @@ use versions::{Latest, Version, VersionSet, Versions};
 use crate::cli::{self, Args, Verdict};
 use crate::layout;
 use crate::repo::{self, Repo};
+use crate::stock::Toolchain;
 
 pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     let versions = Versions::load(&repo.root)?;
@@ -27,15 +29,37 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
         ensure!(names.is_empty(), "either inputs by name, or those of a sub-project");
         names = of_sub_project(&versions, sub_project)?;
     }
-    bring_set(repo, &versions, set, &names, args.flag("verify"))
+    let inputs = bring_set(repo, &versions, set, &names, args.flag("verify"))?;
+    let toolchain = match args.positional.is_empty() && !args.flag("verify") {
+        true => start_toolchain(repo),
+        false => Verdict::Pass,
+    };
+    Ok(Verdict::pass_if(inputs == Verdict::Pass && toolchain == Verdict::Pass))
 }
 
-/// The inputs that a sub-project cannot be checked without: those of its suites and comparisons, and those that Lean is
-/// generated from, which every build needs.
+/// Start the Lean that builds, which elan brings when it is not here. At its first start slean unpacks its library, 1 GB: that is
+/// done now, and not when a check starts it many times at once.
+fn start_toolchain(repo: &Repo) -> Verdict {
+    let start = |lean: Toolchain| {
+        repo::output(lean.run(repo, &lean.program("lean")).arg("--stdin").stdin(std::process::Stdio::null()))
+    };
+    let started = Toolchain::pinned(repo).and_then(start);
+    match &started {
+        Ok(_) => println!("lean-toolchain: it starts"),
+        Err(why) => println!("lean-toolchain: WRONG: {why:#}"),
+    }
+    Verdict::pass_if(started.is_ok())
+}
+
+/// The commands that every sub-project needs: what writes its Lean, and what checks it.
+const FOR_ALL: [&str; 4] = ["gen", "axioms", "replay", "compare-builds"];
+
+/// The inputs that a sub-project cannot be checked without: those of its suites and comparisons, and those that every one needs.
 fn of_sub_project(versions: &Versions, sub_project: &str) -> Result<Vec<String>> {
     ensure!(!layout::libraries(&layout::folder(sub_project)).is_empty(), "no sub-project `{sub_project}`");
     let own = ["conformance", "differential"].map(|command| format!("{command} {sub_project}/"));
-    let is_read = |line: &String| line == "gen" || own.iter().any(|own| line.starts_with(own));
+    let is_read =
+        |line: &String| FOR_ALL.contains(&line.as_str()) || own.iter().any(|own| line.starts_with(own));
     let read = versions
         .inputs()
         .filter(|(name, input)| is_used(versions, name) && input.used_by.iter().any(is_read));
@@ -70,7 +94,7 @@ pub fn bring_set(
         let kept_for = versions.inputs().find(|(n, _)| *n == name).and_then(|(_, i)| i.kept_for.as_deref());
         let state = if only_verify {
             verify(&directory, pin, kept_for)?
-        } else if stamp(&directory).is_some_and(|hash| hash == pin.hash) {
+        } else if is_here(&directory, pin)? {
             State::Good("already here".to_string())
         } else {
             match bring(repo, &directory, pin) {
@@ -134,6 +158,19 @@ fn stamp_path(directory: &Path) -> PathBuf {
 fn stamp(directory: &Path) -> Option<String> {
     let hash = fs::read_to_string(stamp_path(directory)).ok()?;
     directory.is_dir().then(|| hash.trim().to_string())
+}
+
+/// Whether the version is here, also when somebody has put it there by hand, on a machine that cannot fetch it. Then all of it is
+/// read, once.
+fn is_here(directory: &Path, pin: &Version) -> Result<bool> {
+    if stamp(directory).is_some_and(|hash| hash == pin.hash) {
+        return Ok(true);
+    }
+    let is_pinned = directory.is_dir() && tree_hash(directory)?.0 == pin.hash;
+    if is_pinned {
+        fs::write(stamp_path(directory), format!("{}\n", pin.hash)).context("writing the hash")?;
+    }
+    Ok(is_pinned)
 }
 
 /// Give another checkout the inputs that its commit pins, as links to the ones that are here. `fetch` brings
@@ -301,25 +338,44 @@ fn save(repo: &Repo, url: &str, to: &Path) -> Result<()> {
 /// The SHA-256 of a directory and how many files it has: the hash of one line per file, sorted by
 /// path, `<SHA-256 of the content>  <path>`; for a link, the content is `-> ` and its target.
 pub fn tree_hash(directory: &Path) -> Result<(String, usize)> {
-    let mut lines = Vec::new();
+    let mut paths = Vec::new();
     let mut open = vec![directory.to_path_buf()];
     while let Some(next) = open.pop() {
         for entry in fs::read_dir(&next).with_context(|| format!("reading {}", next.display()))? {
-            let path = entry?.path();
-            let kind = path.symlink_metadata()?.file_type();
-            if kind.is_dir() {
-                open.push(path);
-                continue;
+            let entry = entry?;
+            match entry.file_type()?.is_dir() {
+                true => open.push(entry.path()),
+                false => paths.push(entry.path()),
             }
-            let content = if kind.is_symlink() {
-                format!("-> {}", fs::read_link(&path)?.display()).into_bytes()
-            } else {
-                fs::read(&path).with_context(|| format!("reading {}", path.display()))?
-            };
-            let name = path.strip_prefix(directory)?.to_str().context("a path is not UTF-8")?;
-            lines.push((name.replace('\\', "/"), hex(&Sha256::digest(content))));
         }
     }
+    let line = |path: &PathBuf| -> Result<(String, String)> {
+        let content = if path.symlink_metadata()?.is_symlink() {
+            format!("-> {}", fs::read_link(path)?.display()).into_bytes()
+        } else {
+            fs::read(path).with_context(|| format!("reading {}", path.display()))?
+        };
+        let name = path.strip_prefix(directory)?.to_str().context("a path is not UTF-8")?;
+        Ok((name.replace('\\', "/"), sha256(&content)))
+    };
+    // Each thread takes the next file: stock Lean has 18,724 of them with 3.3 GB, and is looked at by whatever has it judge.
+    let next = AtomicUsize::new(0);
+    let threads = std::thread::available_parallelism().map_or(1, usize::from).min(16).min(paths.len().max(1));
+    let take = || -> Result<Vec<(String, String)>> {
+        let mut lines = Vec::new();
+        while let Some(path) = paths.get(next.fetch_add(1, Ordering::Relaxed)) {
+            lines.push(line(path)?);
+        }
+        Ok(lines)
+    };
+    let mut lines = std::thread::scope(|scope| -> Result<Vec<(String, String)>> {
+        let threads: Vec<_> = (0..threads).map(|_| scope.spawn(take)).collect();
+        let mut lines = Vec::new();
+        for thread in threads {
+            lines.extend(thread.join().expect("no thread panicked")?);
+        }
+        Ok(lines)
+    })?;
     lines.sort();
     let mut all = Sha256::new();
     for (path, hash) in &lines {
@@ -330,6 +386,11 @@ pub fn tree_hash(directory: &Path) -> Result<(String, usize)> {
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The SHA-256 of some bytes, in hexadecimal digits.
+pub fn sha256(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
 }
 
 /// Compare every default with the newest published version (spec 003 FR7).
@@ -390,12 +451,13 @@ impl Looked {
 /// A file or a repository, and what a version looks like in it.
 type Place = (&'static str, &'static str);
 
-/// The toolchains (spec 003 FR3, FR5): where each is pinned, and where its releases are.
+/// The toolchains (spec 003 FR3, FR5): where each is pinned, and where its releases are. slean has a release for each
+/// version of Lean, and stock Lean is an input.
 const TOOLCHAINS: [(&str, Place, Place); 2] = [
     (
-        "Lean",
-        ("lean-toolchain", ":v{version}\n"),
-        ("https://github.com/leanprover/lean4", "refs/tags/v{version}\n"),
+        "slean",
+        ("lean-toolchain", ":v{version}-slean.{version}\n"),
+        ("https://github.com/vjeux/slean", "refs/tags/v{version}-slean.{version}\n"),
     ),
     (
         "Rust",
@@ -432,13 +494,19 @@ fn reference(branch: Option<&str>) -> String {
 }
 
 /// The greatest version that `pattern` finds in a listing. `{version}` in it stands for numbers
-/// joined by `.` or `-`, with one more letter allowed (`2026f`); so `27.0.0-alpha.1` is not one.
+/// joined by `.` or `-`, with one more letter allowed (`2026f`); so `27.0.0-alpha.1` is not one. Where it stands twice, the
+/// version is all from the first one to the end of the last.
 fn found(listing: &str, pattern: &str) -> Option<String> {
-    let (before, after) = pattern.split_once("{version}")?;
+    let parts: Vec<&str> = pattern.split("{version}").collect();
+    let [before, between @ .., after] = &parts[..] else { return None };
     let candidates = listing.match_indices(before).filter_map(|(at, _)| {
-        let rest = &listing[at + before.len()..];
-        let version = &rest[..version_length(rest)?];
-        rest[version.len()..].starts_with(after).then_some(version)
+        let text = &listing[at + before.len()..];
+        let mut end = version_length(text)?;
+        for part in between {
+            let rest = text[end..].strip_prefix(part)?;
+            end += part.len() + version_length(rest)?;
+        }
+        text[end..].starts_with(after).then_some(&text[..end])
     });
     candidates.max_by_key(|v| order(v)).map(str::to_string)
 }
@@ -485,6 +553,16 @@ mod tests {
         let zones = "tzdata2026e.tar.gz\" tzdata2026f.tar.gz\" tzdata2026.tar.gz\"";
         assert_eq!(found(zones, "tzdata{version}.tar.gz\"").as_deref(), Some("2026f"));
         assert_eq!(found("nothing", "v{version}\n"), None);
+        // slean's releases are for a version of Lean each: the newest is the newest one for the newest Lean.
+        let (_, (_, pin), (_, tag)) = TOOLCHAINS[0];
+        let slean: String =
+            ["4.36.0-slean.1.28.0", "4.37.1-slean.1.9.0", "4.37.1-slean.1.27.0", "4.38.0-rc1-slean.1.28.0"]
+                .map(|version| format!("aa\trefs/tags/v{version}\n"))
+                .concat();
+        assert_eq!(found(&slean, tag).as_deref(), Some("4.37.1-slean.1.27.0"));
+        assert_eq!(found("vjeux/slean:v4.37.1-slean.1.27.0\n", pin).as_deref(), Some("4.37.1-slean.1.27.0"));
+        assert!(order("4.37.1-slean.1.9.0") < order("4.37.1-slean.1.27.0"));
+        assert!(order("4.37.1-slean.1.27.0") < order("4.38.0-slean.1.26.0"));
         assert_eq!(
             (reference(None).as_str(), reference(Some("gh-pages")).as_str()),
             ("HEAD", "refs/heads/gh-pages")
@@ -502,6 +580,19 @@ mod tests {
     fn pages_in_other_encodings_are_read() {
         let page = b"R\xe9vision <a href=\"T-REC-T.871-201105-I\"> <a href=\"T-REC-T.871-201303-I!Err1\">";
         assert_eq!(found(&text(page), "T-REC-T.871-{version}-I\"").as_deref(), Some("201105"));
+    }
+
+    /// spec 060 FR3, spec 003 FR7: with the inputs of a sub-project come those that every check of Lean needs, and none that
+    /// only another part needs.
+    #[test]
+    fn a_sub_project_brings_what_its_checks_need() {
+        let versions = Versions::load(&Repo::find().unwrap().root).unwrap();
+        let crypto = of_sub_project(&versions, "crypto").unwrap();
+        for (input, expected) in
+            [("cavp", true), ("lean", true), ("ecma262", true), ("zlib", false), ("node", false)]
+        {
+            assert_eq!(crypto.iter().any(|name| name == input), expected, "{input}");
+        }
     }
 
     /// spec 003 FR7: the hash covers every path and every byte, and nothing else.
@@ -545,6 +636,26 @@ mod tests {
         fs::create_dir_all(&directory).unwrap();
         fs::write(directory.join("x"), "something else").unwrap();
         assert!(matches!(verify(Some("a day")), State::Wrong(_)));
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR3, FR7: a version that somebody has put in its place is taken when it is the pinned one, and only then.
+    #[test]
+    fn what_was_put_there_by_hand_is_read() {
+        let base = std::env::temp_dir().join(format!("lean-web-by-hand-{}", std::process::id()));
+        let directory = base.join("v1");
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("x"), "it").unwrap();
+        let hash = tree_hash(&directory).unwrap().0;
+        let pin = |hash: &str| Version { hash: hash.to_string(), ..Version::default() };
+        let other = format!("sha256:{}", "0".repeat(64));
+        assert!(!is_here(&directory, &pin(&other)).unwrap() && stamp(&directory).is_none());
+        assert!(
+            is_here(&directory, &pin(&hash)).unwrap() && stamp(&directory).as_deref() == Some(hash.as_str())
+        );
+        assert!(
+            !is_here(&directory, &pin(&other)).unwrap() && !is_here(&base.join("v2"), &pin(&hash)).unwrap()
+        );
         fs::remove_dir_all(&base).unwrap();
     }
 

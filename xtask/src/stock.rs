@@ -1,0 +1,520 @@
+//! The two Leans: the one that `lean-toolchain` pins, slean, which builds, and stock Lean, which checks what is built (spec 003
+//! FR3, spec 005 FR11). Stock Lean is an input like the others, so that `external.toml` has its hash.
+//!
+//! Both say that they are the same version of Lean, of the same commit, and each can be made to run on the other's library by the
+//! environment: `lake env` does that. So the programs of both run in an environment of their own, are named by their whole
+//! path, and are asked which Lean they are by the files that their process has loaded.
+
+use std::collections::BTreeSet;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::{LazyLock, Mutex, PoisonError};
+
+use anyhow::{Context as _, Result, bail, ensure};
+use versions::Versions;
+
+use crate::cli::Verdict;
+use crate::modules::{self, Module};
+use crate::repo::{self, Repo};
+use crate::tree::{Finding, Tree};
+use crate::{fetch, generate, lake, processes};
+
+/// Where the release is named that builds.
+const PINNED: &str = "lean-toolchain";
+
+/// The input of `external.toml` that stock Lean is.
+const INPUT: &str = "lean";
+
+/// What stock Lean makes: the programs of `xtask/lean/`, and in `build/` the libraries.
+const OUTPUT: &str = "target/stock";
+const BUILD: &str = "build";
+
+/// A Lean, by the directory that it is in.
+#[derive(Clone, Debug)]
+pub struct Toolchain {
+    prefix: PathBuf,
+}
+
+/// Stock Lean, which checks: every file of it is what `external.toml` pins, and it is another Lean than the one that builds.
+pub struct Stock {
+    version: String,
+    pub toolchain: Toolchain,
+    pub identity: Identity,
+}
+
+/// What of the environment a program of Lean's gets. Anything else could make it another program than its path says, or have it do
+/// something else: `LD_LIBRARY_PATH`, which gives stock Lean's programs slean's library, `LEAN_PATH`, `ELAN_TOOLCHAIN`, a cache
+/// of slean's for proofs, and what somebody adds to them tomorrow.
+const KEPT: [&str; 7] = ["PATH", "HOME", "TMPDIR", "LANG", "TERM", "NO_COLOR", lake::THREADS];
+
+/// What keeps Lake from taking a module that is built already from somewhere else. By itself it looks into a cache that every
+/// Lean on the machine shares.
+const NO_CACHE: [(&str, &str); 3] =
+    [("LAKE_NO_CACHE", "true"), ("LAKE_ARTIFACT_CACHE", "false"), ("LAKE_CACHE_DIR", "")];
+
+fn is_kept(name: &str) -> bool {
+    KEPT.contains(&name)
+}
+
+/// The environment for the programs of Lean's.
+fn environment() -> Vec<(OsString, OsString)> {
+    std::env::vars_os().filter(|(name, _)| is_kept(&name.to_string_lossy())).collect()
+}
+
+/// Which Lean a program is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Identity {
+    /// What it says itself, the same for slean and stock Lean.
+    says: String,
+    program: PathBuf,
+    /// How many files its code is in, the program among them, and their hash.
+    files: usize,
+    hash: String,
+}
+
+impl std::fmt::Display for Identity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Identity { says, program, files, hash } = self;
+        write!(f, "{}: Lean {says}, code in {files} files, sha256:{hash}", program.display())
+    }
+}
+
+/// What a Lean is asked: its version, and what is in the memory of its process. It imports nothing for that: with `Lean`, stock
+/// Lean needs five seconds to answer, and without it less than one.
+const WHO: &str = "#eval show IO Unit from do
+  IO.println s!\"says\\t{Lean.versionString} {Lean.githash}\"
+  IO.print (← IO.FS.readFile \"/proc/self/maps\")
+";
+
+impl Toolchain {
+    /// The Lean that builds: the one that `lean-toolchain` says, whatever the environment does. elan brings it when it is not
+    /// here.
+    pub fn pinned(repo: &Repo) -> Result<Toolchain> {
+        let named =
+            std::fs::read_to_string(repo.path(PINNED)).with_context(|| format!("reading {PINNED}"))?;
+        let named = named.trim();
+        let mut elan = repo.command("elan");
+        elan.env_remove("ELAN_TOOLCHAIN").args(["run", "--install", named, "lean", "--print-prefix"]);
+        let prefix = repo::output(&mut elan).with_context(|| format!("asking elan for {named}"))?;
+        Toolchain::at(Path::new(prefix.trim()))
+    }
+
+    /// The Lean in a directory, whose programs call themselves by its real path.
+    fn at(prefix: &Path) -> Result<Toolchain> {
+        let prefix = prefix.canonicalize().with_context(|| format!("no {}", prefix.display()))?;
+        Ok(Toolchain { prefix })
+    }
+
+    pub fn program(&self, name: &str) -> PathBuf {
+        self.prefix.join("bin").join(name)
+    }
+
+    /// Run a program, one of its own or one that it has compiled, with nothing of what the environment says to another Lean.
+    pub fn run(&self, repo: &Repo, program: &Path) -> Command {
+        let mut command = repo.command(&program.to_string_lossy());
+        command.env_clear().envs(environment()).env("LEAN_SYSROOT", &self.prefix);
+        command
+    }
+
+    /// Its Lake, which builds from the sources alone, with as many threads as there is memory for.
+    pub fn lake(&self, repo: &Repo) -> Command {
+        let mut command = self.run(repo, &self.program("lake"));
+        command.envs(NO_CACHE);
+        lake::limit(&mut command);
+        command
+    }
+
+    /// Run one of its programs on the modules in a directory.
+    pub fn on(&self, repo: &Repo, program: &Path, modules: &Path) -> Command {
+        let mut command = self.run(repo, program);
+        command.env("LEAN_PATH", modules);
+        command
+    }
+
+    /// Which Lean it is: a program and libraries of its own, and an error when its process has loaded any other.
+    pub fn identity(&self, repo: &Repo) -> Result<Identity> {
+        self.identity_of(&mut self.run(repo, &self.program("lean")))
+            .with_context(|| format!("asking {} which Lean it is", self.prefix.display()))
+    }
+
+    fn identity_of(&self, lean: &mut Command) -> Result<Identity> {
+        let answer = processes::answer(lean.arg("--stdin"), WHO)?;
+        let says = answer.lines().find_map(|line| line.strip_prefix("says\t")).map(str::to_string);
+        // `00200000-024b9000 r--p 00000000 00:24 534541      /…/bin/lean`
+        let paths = answer.lines().filter_map(|line| Some(&line[line.find('/')?..]));
+        let loaded: BTreeSet<PathBuf> =
+            paths.filter(|path| is_code_of_lean(path)).map(PathBuf::from).collect();
+        let says = says.context("it does not say its version")?;
+        if let Some(other) = loaded.iter().find(|path| !path.starts_with(&self.prefix)) {
+            bail!("it runs with {}", other.display());
+        }
+        ensure!(loaded.contains(&self.program("lean")), "it does not name its program");
+        let mut hashes = String::new();
+        for path in &loaded {
+            let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+            hashes += &format!("{}\n", fetch::sha256(&bytes));
+        }
+        let hash = fetch::sha256(hashes.as_bytes())[..16].to_string();
+        Ok(Identity { says, program: self.program("lean"), files: loaded.len(), hash })
+    }
+}
+
+/// Whether a file in the memory of a Lean is code of Lean's: its program, or one of its libraries.
+fn is_code_of_lean(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or_default();
+    path.ends_with("/bin/lean") || name.ends_with(".so") && path.contains("/lib/lean/")
+}
+
+/// Refuse a Lean that is not what `external.toml` pins, file by file. Its directory can be a link to one that is.
+fn ensure_pinned(directory: &Path, hash: &str) -> Result<()> {
+    let there = directory.canonicalize().with_context(|| format!("no {}", directory.display()))?;
+    let (own, files) = fetch::tree_hash(&there)?;
+    ensure!(
+        own == hash,
+        "what stands in stock Lean's place, {}, is another one: {files} files with the hash {own}, and external.toml says \
+         {hash}; `cargo xtask fetch lean` brings it",
+        directory.display()
+    );
+    Ok(())
+}
+
+/// Refuse two sides that are one Lean: a build would be compared with itself.
+pub fn ensure_different(one: &Identity, other: &Identity) -> Result<()> {
+    ensure!(one.hash != other.hash, "both sides are built by one Lean:\n  {one}\n  {other}");
+    Ok(())
+}
+
+/// What stock Lean has built from the sources: what judges the theorems looks at that, and at nothing that slean has written
+/// (spec 005 FR11).
+pub struct Built {
+    pub stock: Stock,
+    /// Where the modules are.
+    pub directory: PathBuf,
+    /// Those of the libraries that were asked for.
+    pub modules: Vec<Module>,
+}
+
+impl Stock {
+    /// Stock Lean, after a look at every file of it: whatever stands in its place says that it is stock Lean (spec 005 FR11). That
+    /// takes some seconds, and is done once in a run of `xtask`.
+    pub fn find(repo: &Repo) -> Result<Stock> {
+        static LOOKED_AT: LazyLock<Mutex<Vec<(PathBuf, String, Identity)>>> = LazyLock::new(Mutex::default);
+        let versions = Versions::load(&repo.root)?;
+        let set = versions.set(versions::DEFAULT_SET)?;
+        let version = set.version(INPUT)?.to_string();
+        let directory = set.directory(INPUT)?;
+        let (.., pin) =
+            set.picks().find(|(input, ..)| *input == INPUT).context("external.toml pins no Lean")?;
+        let toolchain = Toolchain::at(&directory.join(format!("release/lean-{version}-linux")))?;
+        let mut looked_at = LOOKED_AT.lock().unwrap_or_else(PoisonError::into_inner);
+        let known =
+            looked_at.iter().find(|(prefix, hash, _)| *prefix == toolchain.prefix && *hash == pin.hash);
+        if let Some((.., identity)) = known {
+            return Ok(Stock { version, toolchain, identity: identity.clone() });
+        }
+        ensure_pinned(&directory, &pin.hash)?;
+        let identity = toolchain.identity(repo)?;
+        ensure_different(&Toolchain::pinned(repo)?.identity(repo)?, &identity)?;
+        looked_at.push((toolchain.prefix.clone(), pin.hash.clone(), identity.clone()));
+        Ok(Stock { version, toolchain, identity })
+    }
+
+    /// Run a program on the modules in a directory.
+    pub fn command(&self, repo: &Repo, program: &Path, modules: &Path) -> Command {
+        self.toolchain.on(repo, program, modules)
+    }
+
+    pub fn program(&self, name: &str) -> PathBuf {
+        self.toolchain.program(name)
+    }
+
+    /// A program of `xtask/lean/`, compiled now if it has changed: what judges the theorems is not built by slean either.
+    pub fn compiled(&self, repo: &Repo, name: &str) -> Result<PathBuf> {
+        let source = repo.path("xtask/lean").join(format!("{name}.lean"));
+        let text =
+            std::fs::read_to_string(&source).with_context(|| format!("reading {}", source.display()))?;
+        let directory = repo.path(OUTPUT);
+        std::fs::create_dir_all(&directory).with_context(|| format!("creating {}", directory.display()))?;
+        // Its name says what it is made of and by which Lean, so that no other one is ever taken for it: a program that slean has
+        // compiled in stock Lean's place would go on judging after stock Lean is there again.
+        let made_of = format!("Lean {} {} {}\n{text}", self.version, self.identity.hash, OPTIONS.join(" "));
+        let program = directory.join(format!("{name}-{}", &fetch::sha256(made_of.as_bytes())[..16]));
+        // Two threads that want the same one would write to one file.
+        static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+        if program.is_file() {
+            return Ok(program);
+        }
+        let made = directory.join(format!("making-{name}-{}", std::process::id()));
+        let code = made.with_extension("c");
+        let run = |program: &str| self.toolchain.run(repo, &self.program(program));
+        repo::output(run("lean").args(OPTIONS).arg(&source).arg("-c").arg(&code))?;
+        repo::output(run("leanc").args(["-O3", "-DNDEBUG", "-o"]).arg(&made).arg(&code))?;
+        std::fs::remove_file(&code).with_context(|| format!("removing {}", code.display()))?;
+        // The one that it takes the place of has 130 MB.
+        for entry in
+            std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?
+        {
+            let entry = entry?;
+            if entry.file_name().to_string_lossy().starts_with(&format!("{name}-")) {
+                std::fs::remove_file(entry.path())
+                    .with_context(|| format!("removing {}", entry.path().display()))?;
+            }
+        }
+        std::fs::rename(&made, &program).with_context(|| format!("creating {}", program.display()))?;
+        Ok(program)
+    }
+
+    /// Build libraries, or all of them without one, from their sources in a place of its own; whether they do.
+    pub fn build(&self, repo: &Repo, libraries: &[&str]) -> Result<bool> {
+        let build = format!("{OUTPUT}/{BUILD}");
+        let lakefile =
+            std::fs::read_to_string(repo.path("lakefile.toml")).context("reading lakefile.toml")?;
+        let own = repo.path(OUTPUT).join("lakefile.toml");
+        lake::leave_no_others(&repo.path(&build), &self.program("lean"))?;
+        std::fs::create_dir_all(repo.path(OUTPUT)).with_context(|| format!("creating {OUTPUT}"))?;
+        // Before every table, where the keys of the whole package are.
+        std::fs::write(&own, format!("buildDir = \"{build}\"\n{lakefile}"))
+            .with_context(|| format!("writing {}", own.display()))?;
+        let mut command = self.toolchain.lake(repo);
+        command.arg("--file").arg(&own).args(["build", "--quiet", "--wfail"]).args(libraries);
+        if !repo::run(&mut command)? {
+            println!("stock Lean {} does not build them", self.version);
+            return Ok(false);
+        }
+        lake::ensure_its_own(&repo.path(&build), &self.program("lean"))?;
+        Ok(true)
+    }
+
+    /// The same, on Lean generated just now.
+    fn build_generated(&self, repo: &Repo, libraries: &[&str]) -> Result<Verdict> {
+        if generate::write(repo)? == Verdict::Fail {
+            return Ok(Verdict::Fail);
+        }
+        Ok(Verdict::pass_if(self.build(repo, libraries)?))
+    }
+}
+
+/// `cargo xtask build --stock`: stock Lean builds these libraries, or all of them without one, from their sources, and says which
+/// Lean it is. What it has built before and is up to date stays, unless everything is asked for from nothing.
+pub fn build(repo: &Repo, libraries: &[&str], from_nothing: bool) -> Result<Verdict> {
+    let stock = Stock::find(repo)?;
+    println!("stock Lean: {}", stock.identity);
+    let build = repo.path(OUTPUT).join(BUILD);
+    if from_nothing && build.exists() {
+        std::fs::remove_dir_all(&build).with_context(|| format!("removing {}", build.display()))?;
+    }
+    stock.build_generated(repo, libraries)
+}
+
+/// Have stock Lean build these libraries, or all of them without one, and say what it has built.
+pub fn built(repo: &Repo, libraries: &[&str]) -> Result<Built> {
+    let stock = Stock::find(repo)?;
+    let mut modules = modules::after(repo, |repo| stock.build_generated(repo, libraries))?;
+    modules.retain(|module| libraries.is_empty() || libraries.contains(&module.library()));
+    Ok(Built { stock, directory: repo.path(OUTPUT).join(BUILD).join(lake::MODULES), modules })
+}
+
+/// How the programs of `xtask/lean/` are compiled: as the lakefile has it for the libraries.
+const OPTIONS: [&str; 3] = ["-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true"];
+
+/// The version of Lean that a toolchain is of: `4.37.1` for `vjeux/slean:v4.37.1-slean.1.27.0`, and for
+/// `leanprover/lean4:v4.37.1`.
+pub fn lean_of(toolchain: &str) -> Option<&str> {
+    let (_, version) = toolchain.trim().split_once(":v")?;
+    let version = version.split_once("-slean.").map_or(version, |(lean, _)| lean);
+    let is_number = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    (version.split('.').count() == 3 && version.split('.').all(is_number)).then_some(version)
+}
+
+/// What builds and what checks are of one version of Lean, in every version set (spec 003 FR3).
+pub fn check_version(tree: &Tree, versions: &Versions) -> Result<Vec<Finding>> {
+    let toolchain = tree.files.get(PINNED).map_or("", |text| text.trim());
+    let Some(builds) = lean_of(toolchain) else {
+        return Ok(vec![Finding::new(
+            PINNED,
+            0,
+            format!("`{toolchain}` is no release of Lean (spec 003 FR3)"),
+        )]);
+    };
+    let mut findings = Vec::new();
+    for set in versions.sets() {
+        let checks = set.version(INPUT)?;
+        if checks != builds {
+            let message = format!(
+                "builds with Lean {builds}, and [{}] of versions.toml checks with Lean {checks}: both move together (spec 003 FR3)",
+                set.name
+            );
+            findings.push(Finding::new(PINNED, 0, message));
+        }
+    }
+    Ok(findings)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 003 FR3: the toolchain that builds is a release and says which version of Lean it is, and what checks is of the
+    /// same one in every version set.
+    #[test]
+    fn what_builds_and_what_checks_are_one_version() {
+        for (toolchain, version) in [
+            ("vjeux/slean:v4.37.1-slean.1.27.0\n", Some("4.37.1")),
+            ("leanprover/lean4:v4.38.0", Some("4.38.0")),
+            ("leanprover/lean4:v4.38.0-rc1", None),
+            ("vjeux/slean:v4.37-slean.1.27.0", None),
+            ("leanprover/lean4:nightly-2026-12-28", None),
+            ("stable", None),
+        ] {
+            assert_eq!(lean_of(toolchain), version, "{toolchain}");
+        }
+        let version = |version: &str| {
+            format!(
+                "[lean.versions.\"{version}\"]\nfiles = {{ x = \"https://example.com/x\" }}\nhash = \"sha256:{}\"\n\
+                 license = \"MIT\"\n",
+                "0".repeat(64)
+            )
+        };
+        let external = "[lean]\ntitle = \"x\"\nused-by = [\"replay\"]\nlatest = { fixed = \"it is one\" }\n"
+            .to_string()
+            + &version("4.37.1")
+            + &version("4.36.0");
+        let (latest, old) = ("[latest]\nlean = \"4.37.1\"\n", "[old]\nlean = \"4.36.0\"\n");
+        let versions = |sets: &[&str]| Versions::parse(Path::new("."), &external, &sets.concat()).unwrap();
+        let found = |toolchain: &str, versions: &Versions| {
+            let tree = Tree {
+                files: [("lean-toolchain".to_string(), toolchain.to_string())].into(),
+                ..Tree::default()
+            };
+            let findings = check_version(&tree, versions).unwrap();
+            findings.iter().map(Finding::to_string).collect::<Vec<_>>()
+        };
+        let slean = "vjeux/slean:v4.37.1-slean.1.27.0\n";
+        assert_eq!(found(slean, &versions(&[latest])), Vec::<String>::new());
+        let both = found(slean, &versions(&[latest, old]));
+        assert!(
+            matches!(&both[..], [other] if other.contains("[old]") && other.contains("4.36.0")),
+            "{both:?}"
+        );
+        assert_eq!(found("stable\n", &versions(&[latest])).len(), 1);
+    }
+
+    /// spec 005 FR11: a program that judges theorems is compiled when it has changed, and only then; and what the environment
+    /// says of another Lean does not reach it.
+    #[test]
+    fn programs_are_compiled_when_they_change() {
+        let stock = Stock::find(&Repo::find().unwrap()).unwrap();
+        let root = std::env::temp_dir().join(format!("lean-web-compiled-{}", std::process::id()));
+        let repo = Repo { root };
+        std::fs::create_dir_all(repo.path("xtask/lean")).unwrap();
+        let compiled = |text: &str| {
+            let source = format!("def main : IO Unit := IO.println \"{text}\"\n");
+            std::fs::write(repo.path("xtask/lean/Say.lean"), source).unwrap();
+            let program = stock.compiled(&repo, "Say").unwrap();
+            let made = std::fs::metadata(&program).unwrap().modified().unwrap();
+            (repo::output(&mut Command::new(&program)).unwrap(), program, made)
+        };
+        let (one, again, other) = (compiled("one"), compiled("one"), compiled("other"));
+        let left = std::fs::read_dir(repo.path(OUTPUT)).unwrap().count();
+        // One that another Lean has compiled, of the same version and from the same text, is not taken.
+        let identity = Identity { hash: "of another one".to_string(), ..stock.identity.clone() };
+        let of_another =
+            Stock { version: stock.version.clone(), toolchain: stock.toolchain.clone(), identity };
+        let theirs = of_another.compiled(&repo, "Say").unwrap();
+        std::fs::remove_dir_all(&repo.root).unwrap();
+        assert_eq!(one, again);
+        assert_eq!((one.0.as_str(), other.0.as_str(), left), ("one\n", "other\n", 1));
+        assert_ne!(theirs, other.1);
+        for (name, expected) in [
+            ("LEAN_PATH", false),
+            ("LEAN_SYSROOT", false),
+            ("LAKE_HOME", false),
+            ("LD_LIBRARY_PATH", false),
+            ("ELAN_TOOLCHAIN", false),
+            ("LEAN_NUM_THREADS", true),
+            ("PATH", true),
+        ] {
+            assert_eq!(is_kept(name), expected, "{name}");
+        }
+    }
+
+    /// spec 005 FR11: what judges is stock Lean, file by file as it is pinned. slean in its place says the same version, and is
+    /// refused before anything is judged, and so is a stock Lean in which one file is another one.
+    #[test]
+    fn another_lean_in_its_place_is_refused() {
+        let own = Repo::find().unwrap();
+        let repo = Repo { root: std::env::temp_dir().join(format!("lean-web-place-{}", std::process::id())) };
+        let _ = std::fs::remove_dir_all(&repo.root);
+        std::fs::create_dir_all(&repo.root).unwrap();
+        let why = |release: &dyn Fn(&Path), hash: Option<&str>| {
+            let version = Stock::find(&own).unwrap().version;
+            let place = repo.path("external").join(INPUT).join(&version).join("release");
+            let _ = std::fs::remove_dir_all(&place);
+            std::fs::create_dir_all(&place).unwrap();
+            release(&place.join(format!("lean-{version}-linux")));
+            let pins = Versions::load(&own.root).unwrap();
+            let set = pins.set(versions::DEFAULT_SET).unwrap();
+            let pinned = set.picks().find(|(input, ..)| *input == INPUT).unwrap().2.hash.clone();
+            let external = format!(
+                "[lean]\ntitle = \"x\"\nused-by = [\"replay\"]\nlatest = {{ fixed = \"it is one\" }}\n[lean.versions.\"{version}\"]\n\
+                 files = {{ x = \"https://example.com/x\" }}\nhash = \"{}\"\nlicense = \"MIT\"\n",
+                hash.unwrap_or(&pinned)
+            );
+            std::fs::write(repo.path("external.toml"), external).unwrap();
+            std::fs::write(repo.path("versions.toml"), format!("[latest]\nlean = \"{version}\"\n")).unwrap();
+            Stock::find(&repo).map(|stock| stock.version).unwrap_err().to_string()
+        };
+        let slean = Toolchain::pinned(&own).unwrap().prefix;
+        let linked = why(&|release| std::os::unix::fs::symlink(&slean, release).unwrap(), None);
+        assert!(linked.contains("is another one: 1 files"), "{linked}");
+        // A file more, or another one, in what is otherwise as it was pinned.
+        let write = |release: &Path, text: &str| {
+            std::fs::create_dir_all(release.join("bin")).unwrap();
+            std::fs::write(release.join("bin/lean"), text).unwrap();
+        };
+        write(&repo.path("pinned/release").join("lean-x-linux"), "one");
+        let (hash, _) = fetch::tree_hash(&repo.path("pinned")).unwrap();
+        let changed = why(&|release| write(release, "two"), Some(&hash));
+        assert!(changed.contains("is another one: 1 files"), "{changed}");
+        std::fs::remove_dir_all(&repo.root).unwrap();
+    }
+
+    /// spec 005 FR11: a Lean says by the files that its process has loaded which one it is. slean and stock Lean call themselves the
+    /// same, and are told apart, and stock Lean's program on slean's library is refused.
+    #[test]
+    fn a_lean_says_which_one_it_is() {
+        let repo = Repo::find().unwrap();
+        let (slean, stock) = (Toolchain::pinned(&repo).unwrap(), Stock::find(&repo).unwrap().toolchain);
+        let (one, other) = (slean.identity(&repo).unwrap(), stock.identity(&repo).unwrap());
+        assert!(one.says == other.says && one.says.starts_with("4."), "{one}\n{other}");
+        assert!(ensure_different(&one, &other).is_ok() && ensure_different(&one, &one).is_err());
+        let library = ["lib/lean", "lib"].map(|directory| slean.prefix.join(directory).display().to_string());
+        let mut mixed = stock.run(&repo, &stock.program("lean"));
+        let why = stock.identity_of(mixed.env("LD_LIBRARY_PATH", library.join(":"))).unwrap_err().to_string();
+        assert!(why.contains("it runs with") && why.contains(&*slean.prefix.to_string_lossy()), "{why}");
+    }
+
+    /// spec 005 FR11: what the environment says to a Lean changes neither of the two: not what `lake env` gives to a program, and
+    /// not `ELAN_TOOLCHAIN`. The test above runs again in both.
+    #[test]
+    fn the_environment_makes_no_lean_another_one() {
+        let repo = Repo::find().unwrap();
+        let slean = Toolchain::pinned(&repo).unwrap();
+        // As anybody calls it, by elan.
+        let of_lake = repo::output(repo.command("lake").args(["env", "env"])).unwrap();
+        let of_lake: Vec<(&str, &str)> = of_lake.lines().filter_map(|line| line.split_once('=')).collect();
+        let has = |name: &str| {
+            of_lake.iter().any(|(is, value)| *is == name && value.contains(&*slean.prefix.to_string_lossy()))
+        };
+        assert!(has("LD_LIBRARY_PATH") && has("LEAN_SYSROOT"), "{of_lake:#?}");
+        let version = Stock::find(&repo).unwrap().version;
+        for environment in [of_lake, vec![("ELAN_TOOLCHAIN", &*format!("leanprover/lean4:v{version}"))]] {
+            let mut again = Command::new(std::env::current_exe().unwrap());
+            again.args(["--exact", "stock::tests::a_lean_says_which_one_it_is"]).envs(environment);
+            let said = repo::output(&mut again).unwrap();
+            assert!(said.contains("1 passed"), "{said}");
+        }
+    }
+}

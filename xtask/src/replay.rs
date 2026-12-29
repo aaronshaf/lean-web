@@ -1,20 +1,21 @@
-//! `cargo xtask replay`: every module's declarations checked again by the kernel, from the built
-//! files, with `leanchecker` of the pinned toolchain (spec 005 FR3).
+//! `cargo xtask replay`: every module's declarations checked again by stock Lean's kernel, with its `leanchecker`, from the files
+//! that stock Lean has built from the sources (spec 005 FR3, FR11). What that adds to the build: `lean` writes a declaration
+//! that its kernel has not seen when a source tells it to. What slean has built is not looked at (spec 005 DEC-7).
 //!
 //! Each module gets a process of its own. `leanchecker` can take them all, and then checks as many at once
 //! as there are processors, each with its own copy of the libraries it imports: gigabytes that separate
 //! processes share. A process also says which module needs how much, and which one was killed.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use anyhow::{Result, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::deps;
-use crate::lake;
-use crate::modules;
 use crate::processes::{self, Ended};
 use crate::repo::Repo;
+use crate::stock::{self, Built, Stock};
 
 /// How many of the largest processes are named.
 const NAMED: usize = 5;
@@ -31,32 +32,31 @@ pub fn replay(repo: &Repo, args: &Args) -> Result<Verdict> {
 /// A name that is none is an error, unless `if_present` says to leave it out: another commit may not have it yet.
 pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<String>> {
     let library = |name: &str| name.split('.').next().unwrap_or_default().to_string();
-    let modules = modules::after(repo, |repo| {
-        // Only what is asked for is built, so that a sub-project is checked without the others.
-        let libraries: BTreeSet<String> = named.iter().map(|name| library(name)).collect();
-        let libraries: Vec<&str> =
-            libraries.iter().map(String::as_str).filter(|l| deps::is_library(l)).collect();
-        match !named.is_empty() && libraries.is_empty() {
-            true => Ok(Verdict::Pass),
-            false => lake::build_libraries(repo, &libraries),
-        }
-    })?;
-    let mut names: Vec<String> = modules.into_iter().map(|module| module.name).collect();
+    // Only what is asked for is built, so that a sub-project is checked without the others.
+    let libraries: BTreeSet<String> = named.iter().map(|name| library(name)).collect();
+    let libraries: Vec<&str> = libraries.iter().map(String::as_str).filter(|l| deps::is_library(l)).collect();
+    let built = match named.is_empty() || !libraries.is_empty() {
+        true => Some(stock::built(repo, &libraries)?),
+        false => None,
+    };
+    let mut names: Vec<String> =
+        built.iter().flat_map(|built| &built.modules).map(|module| module.name.clone()).collect();
     if !named.is_empty() {
         let is_known = |name: &String| names.contains(name) || deps::is_library(name);
         let unknown: Vec<&str> = named.iter().filter(|name| !is_known(name)).map(String::as_str).collect();
         ensure!(if_present || unknown.is_empty(), "no module or library {}", unknown.join(", "));
         names.retain(|name| named.contains(name) || named.contains(&library(name)));
     }
-    let lean = lake::Lean::find(repo)?;
-    let command = |module: &str| {
-        let mut command = lean.command(repo, &lean.program("leanchecker"));
-        command.args(["--verbose", module]);
-        command
-    };
-    let count = names.len();
-    let most = usize::try_from(processes::jobs(LARGEST))?;
-    let done = processes::each(names, most, &repo.path(LOGS), command)?;
+    match built {
+        Some(built) => again(repo, &built, names),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// Replay these modules of what stock Lean has built; those that were refused.
+pub fn again(repo: &Repo, built: &Built, modules: Vec<String>) -> Result<Vec<String>> {
+    let count = modules.len();
+    let done = look_again(repo, &built.stock, &built.directory, modules, &repo.path(LOGS))?;
     let refused = refused(&done);
     for (module, why) in &refused {
         println!("replay: {module}: {why}");
@@ -70,6 +70,22 @@ pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<Stri
 
 /// What each process wrote.
 const LOGS: &str = "target/replay";
+
+/// Have stock Lean's kernel check these modules, which are built in a directory.
+fn look_again(
+    repo: &Repo,
+    stock: &Stock,
+    built: &Path,
+    modules: Vec<String>,
+    logs: &Path,
+) -> Result<Vec<Ended>> {
+    let command = |module: &str| {
+        let mut command = stock.command(repo, &stock.program("leanchecker"), built);
+        command.args(["--verbose", module]);
+        command
+    };
+    processes::each(modules, usize::try_from(processes::jobs(LARGEST))?, logs, command)
+}
 
 /// The modules that were not replayed, and why. A process that ends well and does not name its module has
 /// not looked at it, and one that names others too took the module's name for the beginning of theirs.
@@ -108,6 +124,33 @@ fn largest(done: &[Ended]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repo;
+
+    /// spec 005 FR3, FR11, spec 004 FR9: what a source tells stock Lean to write without a check, `leanchecker` refuses, and it
+    /// accepts a proof that is right.
+    #[test]
+    fn stock_lean_refuses_what_was_built_unchecked() {
+        let repo = Repo::find().unwrap();
+        let stock = Stock::find(&repo).unwrap();
+        let built = std::env::temp_dir().join(format!("lean-web-unchecked-{}", std::process::id()));
+        std::fs::create_dir_all(&built).unwrap();
+        for (module, text) in [
+            ("Right", "theorem right : 1 + 1 = 2 := by decide +kernel\n"),
+            ("Wrong", "set_option debug.skipKernelTC true in\ntheorem wrong : 1 = 2 := by decide +kernel\n"),
+        ] {
+            let source = built.join(format!("{module}.lean"));
+            std::fs::write(&source, text).unwrap();
+            let mut lean = stock.command(&repo, &stock.program("lean"), &built);
+            lean.arg("--root").arg(&built).arg(&source).arg("-o").arg(source.with_extension("olean"));
+            repo::output(&mut lean).unwrap();
+        }
+        let modules = ["Right", "Wrong"].map(str::to_string).to_vec();
+        let done = look_again(&repo, &stock, &built, modules, &built.join("logs")).unwrap();
+        std::fs::remove_dir_all(&built).unwrap();
+        let refused = refused(&done);
+        let [(module, why)] = &refused[..] else { panic!("{refused:?}") };
+        assert!(*module == "Wrong" && why.contains("argument has type"), "{module}: {why}");
+    }
 
     /// spec 005 FR3: only a module whose process ended well and names it was replayed.
     #[test]

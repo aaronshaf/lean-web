@@ -4,9 +4,9 @@ Everything goes through one command line, `cargo xtask` (spec 003 FR6). `cargo x
 
 ## What a machine needs
 
-- [rustup](https://rustup.rs) and [elan](https://github.com/leanprover/elan). They install the pinned Rust (`rust-toolchain.toml`) and Lean (`lean-toolchain`) the first time they are used.
-- `git`, `curl` and `tar`, to fetch the upstream inputs.
-- A C linker named `cc`, for Rust. Lean brings its own.
+- [rustup](https://rustup.rs) and [elan](https://github.com/leanprover/elan). They install the pinned Rust (`rust-toolchain.toml`) and Lean (`lean-toolchain`) the first time they are used. The Lean that builds what runs is [slean](https://github.com/vjeux/slean); stock Lean, which builds everything once more and judges the theorems, comes with `cargo xtask fetch`. On a machine that has stock Lean from elan and cannot reach GitHub, copy `~/.elan/toolchains/leanprover--lean4---v<version>` to `external/lean/<version>/release/lean-<version>-linux` (`cp -al` takes no room for it), and `cargo xtask fetch lean` takes it when it is the pinned one.
+- `git`, `curl`, and `tar` with `xz` and `zstd`, to fetch the upstream inputs.
+- A C compiler named `cc` that links, for Rust and for the programs that slean builds. Stock Lean brings its own.
 - `libatomic.so.1`, for the Node that `differential node` compares with. Most systems have it with their C compiler.
 - Libraries of a desktop, for the browser that `differential raster/chromium` compares with: its headless shell shows nothing, and is linked with them all the same. `ldd external/chromium/*/shell/*/chrome-headless-shell` names those that are missing. `deb.deps` beside it has the packages of Debian and Ubuntu. On Fedora and its relatives they are `nss`, `nss-util`, `nspr`, `atk`, `at-spi2-atk`, `at-spi2-core`, `dbus-libs`, `libX11`, `libXcomposite`, `libXdamage`, `libXext`, `libXfixes`, `libXrandr`, `libxcb`, `libxkbcommon`, `mesa-libgbm` and `alsa-lib`.
 
@@ -26,7 +26,9 @@ cargo xtask full-check --landing
 - `cargo xtask gen` only writes the generated Lean. It is in `Gen/` directories, which git ignores, so `lake build` by itself works only after it, and after it again when a generator, its data or the branch has changed.
 - `cargo xtask spec-check` checks the specs, the names in their verification plans and every citation of them; `--coverage` says how each requirement's verification stands, `--citations` prints every citation with the title of what it cites, and `--whole-names` writes the names of a verification plan whole.
 - `cargo xtask test-knowledge` refuses a library module in which something of a test suite is: its name, a test's name, an input or an answer (spec 002 FR17). It compares with every suite that is fetched. What comes from somewhere else, an engine or a standard that is not fetched, gets a line in `xtask/literals.toml` that says from where. The programs that suites ask are read too, but for the names that our crates have as well.
-- `cargo xtask axioms` says what every theorem rests on, and `cargo xtask replay` has the kernel check every module again.
+- `cargo xtask build --stock` has stock Lean build the libraries, in `target/stock/build/`. Whether a theorem is right is judged by that alone: `cargo xtask axioms` says what every theorem rests on, and `cargo xtask replay` has stock Lean's kernel check every module again. `cargo xtask compare-builds` says what is not the same in slean's build.
+- `lake build` by hand works too. slean then keeps modules in files of its own, which `compare-builds` cannot read, so `cargo xtask` builds those again, with `SLEAN_PACK=0`. With that in your environment they are built once.
+- A build of everything takes 2.2 GB of memory with one thread, 3.9 GB with four and 5.9 GB with 174. With 8 threads it ends after one minute, and on a machine with 3 processors after six. Stock Lean's build of everything takes as long there, and 1.5 minutes with 174 processors. `cargo xtask` takes as many threads as there are processors and memory for; `LEAN_NUM_THREADS` says another number. `taskset` limits nothing in some containers, so try it with a program that counts before you believe a time.
 - `cargo xtask conformance test262 language/statements/if` runs a slice of test262, or one file of it. Every run's result is in `target/conformance/`.
 - `tests/expectations/test262/latest.txt` lists what runs, and every run that does not pass, under what it says. Anything else that does not pass fails a landing, and so does a line that is no longer true. `--update` writes it from a run with the cycle's budget, in which what is listed as `long` or `timeout` keeps its line unless its directory is named; `--last --update` writes it from the results of the last run. A commit that adds runs says why, after `Expectations:`.
 - Long runs of test262 take up to 4 GB each, and as many go at once as half of the free memory holds. In a container whose limit cannot be seen from inside, `LEAN_WEB_MEMORY` says how much the suite may take, in megabytes.
@@ -86,6 +88,6 @@ Its program is called as `<package> compare node --runner <executable> --input n
 
 ## The cycle
 
-`cargo xtask full-check --cycle` checks the commit that is checked out with everything there is: the inputs against their hashes, all that a landing can ask for, the kernel's second look at every module (`replay`), and every suite with a budget large enough for its longest runs. On a machine with 3 processors it takes six minutes for M1's slices of test262.
+`cargo xtask full-check --cycle` checks the commit that is checked out with everything there is: the inputs against their hashes, all that a landing can ask for, stock Lean's build of everything from nothing and its kernel's second look at every module (`replay`), and every suite with a budget large enough for its longest runs. On a machine with 3 processors it takes six minutes for M1's slices of test262.
 
 What fails is searched for the commit that broke it. The search starts at the last commit that passed the same check in this checkout (`git for-each-ref refs/cycle` lists them), or at the one that `--good <commit>` names. It tries single tests and modules, not whole suites, in a second working tree at `target/cycle/tree`; what they wrote is in `target/cycle/logs/`, one file for each commit.

@@ -200,12 +200,6 @@ name = "lean-web-raster"
 srcDir = "subprojects/raster/lean"
 root = "Raster.Run.Main"
 
-# What `cargo xtask axioms` runs to see what every theorem rests on (spec 005 FR2).
-[[lean_exe]]
-name = "axioms"
-srcDir = "xtask/lean"
-root = "Axioms"
-
 # The runner of the suites of cryptography: an algorithm and its inputs in, what it gives out (spec 063 FR6).
 [[lean_exe]]
 name = "lean-web-crypto"

@@ -1,17 +1,20 @@
 //! `cargo xtask axioms`: what every theorem rests on (spec 005 FR2, FR5, FR6). `lean/Axioms.lean`, beside
-//! this crate's `src/`, reads the built modules and says what it sees; this file runs it and judges.
+//! this crate's `src/`, reads the modules that stock Lean has built from the sources and says what it sees; this file runs it
+//! and judges. Stock Lean compiles it as well, for `leanchecker` accepts every axiom: what finds one is as much to be trusted
+//! as the kernel (FR11).
 
 use std::collections::BTreeMap;
-use std::io::Write as _;
-use std::process::{Command, Stdio};
+use std::path::Path;
+use std::process::Command;
 
-use anyhow::{Context as _, Result, bail, ensure};
+use anyhow::{Context as _, Result, bail};
 
 use crate::cli::{Args, Verdict};
-use crate::modules::{self, Module};
+use crate::modules::Module;
 use crate::repo::Repo;
+use crate::stock::{self, Built, Stock};
 use crate::tree::{self, Finding};
-use crate::{lake, lean, processes};
+use crate::{lean, processes};
 
 /// The list of accepted overrides (spec 005 FR5).
 const OVERRIDES: &str = "docs/compiled-overrides.md";
@@ -27,20 +30,8 @@ pub fn axioms(repo: &Repo, args: &Args) -> Result<Verdict> {
 /// Check every module of these libraries, or of all without one, built first; `summary` counts the theorems
 /// instead of naming them.
 pub fn check_libraries(repo: &Repo, libraries: &[&str], summary: bool) -> Result<Verdict> {
-    let mut modules = modules::after(repo, |repo| lake::build_libraries(repo, libraries))?;
-    modules.retain(|module| libraries.is_empty() || libraries.contains(&module.library()));
-    let overrides = std::fs::read_to_string(repo.path(OVERRIDES)).unwrap_or_default();
-    let program = lake::executable(repo, "axioms")?;
-    let lean = lake::Lean::find(repo)?;
-    let mut facts = Vec::new();
-    let mut sizes = Vec::new();
-    for group in groups(&modules) {
-        let name = if group.len() == 1 { group[0].to_string() } else { format!("{} modules", group.len()) };
-        let mut command = lean.command(repo, &program);
-        let (found, largest) = processes::watch(|| facts_of(command.args(listed(&overrides)), &group));
-        facts.extend(found.with_context(|| format!("looking at {name}"))?);
-        sizes.extend(largest.map(|largest| format!("{} MB for {name}", largest.megabytes)));
-    }
+    let Built { stock, directory, modules } = stock::built(repo, libraries)?;
+    let (facts, sizes) = facts(repo, &stock, &directory, &modules)?;
     let paths: BTreeMap<&str, &str> = modules.iter().map(|m| (m.name.as_str(), m.path.as_str())).collect();
     let mut findings = not_total(&modules);
     let mut by_axioms: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -69,12 +60,33 @@ pub fn check_libraries(repo: &Repo, libraries: &[&str], summary: bool) -> Result
     Ok(verdict)
 }
 
-/// The Lean program, from the root.
-const PROGRAM: &str = "xtask/lean/Axioms.lean";
+/// What there is to say about modules, which are built in a directory, and how much memory that took.
+pub fn facts(
+    repo: &Repo,
+    stock: &Stock,
+    built: &Path,
+    modules: &[Module],
+) -> Result<(Vec<Fact>, Vec<String>)> {
+    let overrides = std::fs::read_to_string(repo.path(OVERRIDES)).unwrap_or_default();
+    let program = stock.compiled(repo, PROGRAM)?;
+    let mut facts = Vec::new();
+    let mut sizes = Vec::new();
+    for group in groups(modules) {
+        let name = if group.len() == 1 { group[0].to_string() } else { format!("{} modules", group.len()) };
+        let mut command = stock.command(repo, &program, built);
+        let (found, largest) = processes::watch(|| facts_of(command.args(listed(&overrides)), &group));
+        facts.extend(found.with_context(|| format!("looking at {name}"))?);
+        sizes.extend(largest.map(|largest| format!("{} MB for {name}", largest.megabytes)));
+    }
+    Ok((facts, sizes))
+}
+
+/// The Lean program.
+const PROGRAM: &str = "Axioms";
 
 /// What the program says.
-#[derive(Clone, Debug, PartialEq, Eq)]
-enum Fact {
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Fact {
     /// A theorem written in a source file, and the axioms it rests on, separated by commas.
     Theorem {
         name: String,
@@ -87,13 +99,19 @@ enum Fact {
     },
 }
 
+impl Fact {
+    /// The same of a theorem, whatever it rests on.
+    pub fn without_axioms(self) -> Fact {
+        match self {
+            Fact::Theorem { name, .. } => Fact::Theorem { name, axioms: String::new() },
+            wrong => wrong,
+        }
+    }
+}
+
 /// Run the program on modules that can be imported together.
 fn facts_of(program: &mut Command, modules: &[&str]) -> Result<Vec<Fact>> {
-    let mut child = program.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().context("starting it")?;
-    child.stdin.take().context("no standard input")?.write_all(modules.join("\n").as_bytes())?;
-    let out = child.wait_with_output()?;
-    ensure!(out.status.success(), "{PROGRAM}: {}", processes::ended(out.status));
-    let text = String::from_utf8(out.stdout).context("reading what it prints")?;
+    let text = processes::answer(program, &modules.join("\n")).context(PROGRAM)?;
     text.lines()
         .map(|line| match line.split('\t').collect::<Vec<_>>()[..] {
             ["theorem", _, name, axioms] => Ok(Fact::Theorem { name: name.into(), axioms: axioms.into() }),
@@ -173,14 +191,13 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
         let directory = std::env::temp_dir().join(format!("lean-web-axioms-{}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();
         std::fs::write(directory.join("Cases.lean"), CASES).unwrap();
-        // Run where `lean-toolchain` is, so that this is the pinned Lean.
-        let mut compile = repo.command("lean");
+        let stock = Stock::find(&repo).unwrap();
+        let mut compile = stock.command(&repo, &stock.program("lean"), &directory);
         compile.arg("--root").arg(&directory).arg("-o").arg(directory.join("Cases.olean"));
         compile.arg(directory.join("Cases.lean"));
         repo::output(&mut compile).unwrap();
-        let mut program = Command::new(lake::executable(&repo, "axioms").unwrap());
-        program.current_dir(&repo.root).args(listed("| `tested` | a test |\n"));
-        let facts = facts_of(program.env("LEAN_PATH", &directory), &["Cases"]).unwrap();
+        let mut program = stock.command(&repo, &stock.compiled(&repo, PROGRAM).unwrap(), &directory);
+        let facts = facts_of(program.args(listed("| `tested` | a test |\n")), &["Cases"]).unwrap();
         std::fs::remove_dir_all(&directory).unwrap();
 
         let mut wrong: Vec<String> = Vec::new();
