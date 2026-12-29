@@ -30,6 +30,7 @@ Engines ship different versions of this data and tailor some of the algorithms, 
   - `ucd/LineBreak.txt`, `ucd/EastAsianWidth.txt`, `ucd/VerticalOrientation.txt`;
   - `ucd/auxiliary/GraphemeBreakProperty.txt`, `ucd/auxiliary/WordBreakProperty.txt`, `ucd/auxiliary/SentenceBreakProperty.txt`;
   - `ucd/HangulSyllableType.txt`, `ucd/IndicSyllabicCategory.txt`, `ucd/IndicPositionalCategory.txt`, `ucd/ArabicShaping.txt` (Joining_Type and Joining_Group);
+  - `ucd/EquivalentUnifiedIdeograph.txt` (Equivalent_Unified_Ideograph);
   - `ucd/emoji/emoji-data.txt`, `ucd/emoji/emoji-variation-sequences.txt`, `ucd/StandardizedVariants.txt`, `emoji/emoji-sequences.txt`, `emoji/emoji-zwj-sequences.txt`;
   - `ucd/PropertyAliases.txt` and `ucd/PropertyValueAliases.txt`: the names, with the loose matching of UAX #44 §5.9;
   - `idna/IdnaMappingTable.txt` (FR11), and `uca/allkeys.txt` (FR5).
