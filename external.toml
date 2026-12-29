@@ -30,6 +30,14 @@ commit = "d89c03f2db8a597bc915b363a6518d0cc8acdbc0"
 hash = "sha256:6c52e55917caf63071d927093ba32c0159ae5ef2228f6172ae5cc6c6c84d56df"
 license = "Ecma International text and software policies (LICENSE.md)"
 
+# The draft of the next edition, at the commit that spec 010 FR10 names: what is merged there and in no edition yet is transcribed
+# from it, for the engines that ship it. No version set takes it for ECMA-262.
+[ecma262.versions.draft-2026-12-23]
+git = "https://github.com/tc39/ecma262"
+commit = "db75a09a00ea648ad4e66657162e7b43f21922f8"
+hash = "sha256:ec34e94c04a073d6fc35ee7cca10332121386748f28ee72a47173a02b511cc26"
+license = "Ecma International text and software policies (LICENSE.md)"
+
 # The third edition, December 2026, is the first that gives the syntax of JSON as productions. Its source has no tags: this is the
 # commit with the text that was published. The page has the ordinal, so with a fourth edition `fetch --latest` finds nothing.
 [ecma404]
@@ -7990,19 +7998,38 @@ paths = ["LICENSE", "spec.md"]
 hash = "sha256:8f9b523ccdc7f99ff1ff72fed5445ba2b4d0158a121d31075ab8fa18c3ecef91"
 license = "CC0-1.0 (LICENSE)"
 
+# The source of the page, in ecmarkup like that of ECMA-262, so that notation's reader of ECMA-262 reads it. The page on
+# tc39.es (gh-pages be7bb89c, "Deploying to gh-pages from @ b22a3454") is made from this commit.
 [tc39-temporal]
 title = "Temporal"
 used-by = ["coverage"]
-latest = { head = "https://github.com/tc39/proposal-temporal", branch = "gh-pages" }
-
-[tc39-temporal.without]
-"<no location>" = "a slip of the program that wrote the page"
+latest = { head = "https://github.com/tc39/proposal-temporal" }
 
 [tc39-temporal.versions.2026-12-21]
 git = "https://github.com/tc39/proposal-temporal"
-commit = "be7bb89c034a918e72639e8f0174a88e4b16259f"
-paths = ["index.html"]
-hash = "sha256:0ced8e656de9c18cef823660211ebcd761456c432d203e247facd4edc95774a6"
+commit = "b22a34546251139a9782f1bbd898687660b28f00"
+paths = [
+    "LICENSE",
+    "docs/object-model.svg",
+    "docs/persistence-model.svg",
+    "spec.html",
+    "spec/abstractops.html",
+    "spec/biblio.json",
+    "spec/calendar.html",
+    "spec/duration.html",
+    "spec/instant.html",
+    "spec/intl.html",
+    "spec/mainadditions.html",
+    "spec/plaindate.html",
+    "spec/plaindatetime.html",
+    "spec/plainmonthday.html",
+    "spec/plaintime.html",
+    "spec/plainyearmonth.html",
+    "spec/temporal.html",
+    "spec/timezone.html",
+    "spec/zoneddatetime.html",
+]
+hash = "sha256:cd4cdec801a32c61fbcf6ac6767eef439d955216d3feb1c96787391cbdd9c3f6"
 license = """Ecma International's text and software licenses ("Copyright & Software License")"""
 
 [testutils]
