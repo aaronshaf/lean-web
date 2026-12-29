@@ -1333,25 +1333,6 @@ files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webcodecs-20261119/" }
 hash = "sha256:5315b5c53d145be081429a2ac9ff26eba7e7ace7702c400f1ee0f29e8fb92d50"
 license = "W3C Software and Document License"
 
-# Its chapters are pages of their own: the ones that say how something is drawn.
-[svg2]
-title = "Scalable Vector Graphics (SVG) 2"
-used-by = ["gen"]
-latest = { page = "https://www.w3.org/standards/history/SVG2/", pattern = "-SVG2-{version}/" }
-
-[svg2.versions.20261006]
-hash = "sha256:80ac18844b80364cf051a6bca153248029f936603342aad2c780da76a56c8f8d"
-license = "W3C Software and Document License"
-
-[svg2.versions.20261006.files]
-"render.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/render.html"
-"geometry.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/geometry.html"
-"coords.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/coords.html"
-"paths.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/paths.html"
-"shapes.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/shapes.html"
-"painting.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/painting.html"
-"pservers.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/pservers.html"
-
 # The W3C has not published these two yet. So they are the editors' drafts, at the newest commit of the day they are named for
 # (spec 003 FR7).
 [compositing-2]
@@ -5549,3 +5530,159 @@ latest = { fixed = "an RFC does not change" }
 files = { "rfc9849.txt" = "https://www.rfc-editor.org/rfc/rfc9849.txt" }
 hash = "sha256:1622710ed99972dca9891b4435a34df31245d750e5e73b10fc974d7ef30a50ec"
 license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""
+
+[tc39-dynamic-code-brand-checks]
+title = "Dynamic Code Brand Checks"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-dynamic-code-brand-checks" }
+
+[tc39-dynamic-code-brand-checks.versions.2026-11-12]
+git = "https://github.com/tc39/proposal-dynamic-code-brand-checks"
+commit = "a7ecb05c22d56bbca22068397e0a3ec91ea3dd59"
+paths = ["LICENSE", "spec.emu"]
+hash = "sha256:52fd94e1014313d411036aaba27bb467ccf8948b40d8045456be9a0a8cbc1cdd"
+license = "MIT (LICENSE)"
+
+[tc39-temporal]
+title = "Temporal"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-temporal", branch = "gh-pages" }
+
+[tc39-temporal.versions.2026-12-21]
+git = "https://github.com/tc39/proposal-temporal"
+commit = "be7bb89c034a918e72639e8f0174a88e4b16259f"
+paths = ["index.html"]
+hash = "sha256:0ced8e656de9c18cef823660211ebcd761456c432d203e247facd4edc95774a6"
+license = """Ecma International's text and software licenses ("Copyright & Software License")"""
+
+[testutils]
+title = "Test Utils Standard"
+used-by = ["coverage"]
+latest = { page = "https://testutils.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[testutils.versions.2022-03]
+files = { "spec.html" = "https://testutils.spec.whatwg.org/review-drafts/2022-03/" }
+hash = "sha256:f61ddca02bd43d567aaaa6d980c60b70fca8a12d8f9aa1a5f327887366885396"
+license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+[rfc4647]
+title = "RFC 4647, Matching of Language Tags"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4647.versions.2006-09]
+files = { "rfc4647.txt" = "https://www.rfc-editor.org/rfc/rfc4647.txt" }
+hash = "sha256:b1bb29ffdbdc867106f921e1dcda9345b66268e4d50be331fa42bb682805d3b7"
+license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[bluetooth]
+title = "WebBluetooth"
+used-by = ["coverage"]
+latest = { head = "https://github.com/whatwg/bluetooth", branch = "gh-pages" }
+
+[bluetooth.versions.2026-12-28]
+git = "https://github.com/whatwg/bluetooth"
+commit = "46567e62f8e31e4bfd1c5da44fb881a7bc7fe394"
+paths = ["index.html"]
+hash = "sha256:f1c970021afc27f644d98dd14ce7ebc4573819a27ea8926a82bf4540c8dacb6b"
+license = "W3C Community Contributor License Agreement"
+
+[usb]
+title = "WebUSB"
+used-by = ["coverage"]
+latest = { head = "https://github.com/whatwg/usb", branch = "gh-pages" }
+
+[usb.versions.2026-12-28]
+git = "https://github.com/whatwg/usb"
+commit = "e05e820aee2e6e2e5e118f7961a8511021f8349a"
+paths = ["index.html"]
+hash = "sha256:339e116c0925e84840b172cf65afb4826e7e18a265e2513407db96de3dd650e9"
+license = "W3C Community Contributor License Agreement"
+
+[ink-enhancement]
+title = "Ink API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/ink-enhancement", branch = "gh-pages" }
+
+[ink-enhancement.versions.2024-09-16]
+git = "https://github.com/WICG/ink-enhancement"
+commit = "769998eacf793f11631a2a9df806d2d2e0c48cc4"
+paths = ["index.html"]
+hash = "sha256:71f3494946fd0adbd309c7ad70b5d61d5566c88aad40c559d9588fb0bbceace9"
+license = "W3C Community Contributor License Agreement"
+
+[av1-isobmff]
+title = "AV1 Codec ISO Media File Format Binding"
+used-by = ["coverage"]
+latest = { head = "https://github.com/AOMediaCodec/av1-isobmff", branch = "gh-pages" }
+
+[av1-isobmff.versions.2023-12-11]
+git = "https://github.com/AOMediaCodec/av1-isobmff"
+commit = "26eedbd9acdca07bdacdfe134c624a71db987820"
+paths = ["index.html"]
+hash = "sha256:08a16ee7cd62df229534264bbaf616ab021356abf7f0d0cac7e6e6737c72c899"
+license = "the Alliance for Open Media's (http://aomedia.org/license/)"
+
+[av1-spec]
+title = "AV1 Bitstream & Decoding Process Specification"
+used-by = ["coverage"]
+latest = { head = "https://github.com/AOMediaCodec/av1-spec" }
+
+[av1-spec.versions.2023-06-12]
+git = "https://github.com/AOMediaCodec/av1-spec"
+commit = "5e04f3f75e73a5898d7616c47c52f032144b8f80"
+hash = "sha256:4719fd644ba83e999da1315c06e13bb1214281187d291c7c3d98c0656a38b584"
+license = "the Alliance for Open Media's (http://aomedia.org/license/) (LICENSE)"
+
+# The 13th edition of ECMA-402, June 2026: the head of tc39/ecma402's branch es2026, which is its tag
+# es2026-candidate-2026-04-01 (that repository makes a branch for each edition, and no tag `es2026`).
+[ecma402]
+title = "ECMA-402, the ECMAScript Internationalization API Specification"
+used-by = ["coverage"]
+latest = { page = "https://ecma-international.org/publications-and-standards/standards/ecma-402/", pattern = "ecma-item-edition\">{version}th edition, " }
+
+[ecma402.versions.13]
+git = "https://github.com/tc39/ecma402"
+commit = "8ea5ed5bab7165d1ef8ca2612a88582bf2b1ac94"
+paths = ["LICENSE.md", "spec"]
+hash = "sha256:91451630836792bdfac91b8570a06c8301b895e37a17fb76088781c6b2e2faaf"
+license = "Ecma International text and software policies (LICENSE.md)"
+
+[svg2]
+title = "Scalable Vector Graphics (SVG) 2"
+used-by = ["gen", "coverage"]
+latest = { page = "https://www.w3.org/standards/history/SVG2/", pattern = "-SVG2-{version}/" }
+
+[svg2.versions.20261006]
+hash = "sha256:b63a015c25436f435ca771291db6f488efdecd38fd1c51863bc0825ae6227b88"
+license = "W3C Software and Document License"
+
+[svg2.versions.20261006.files]
+"access.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/access.html"
+"animate.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/animate.html"
+"attindex.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/attindex.html"
+"changes.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/changes.html"
+"conform.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/conform.html"
+"coords.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/coords.html"
+"eltindex.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/eltindex.html"
+"embedded.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/embedded.html"
+"geometry.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/geometry.html"
+"idl.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/idl.html"
+"idlindex.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/idlindex.html"
+"implnote.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/implnote.html"
+"interact.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/interact.html"
+"intro.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/intro.html"
+"linking.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/linking.html"
+"mimereg.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/mimereg.html"
+"painting.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/painting.html"
+"paths.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/paths.html"
+"propidx.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/propidx.html"
+"pservers.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/pservers.html"
+"refs.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/refs.html"
+"render.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/render.html"
+"shapes.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/shapes.html"
+"spec.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/"
+"struct.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/struct.html"
+"styling.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/styling.html"
+"text.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/text.html"
+"types.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/types.html"
