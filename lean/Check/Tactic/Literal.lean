@@ -19,7 +19,7 @@ open Lean Meta Ecma Ecma.Machine EcmaEngine
 cell at its root. -/
 inductive Written where
   | leaf
-  | node (source : Trie Cell) (term : Expr) (size : Nat) (cell : Option (Cell × Expr)) (left right : Written)
+  | node (term : Expr) (size : Nat) (cell : Cell × Expr) (left right : Written)
 deriving Inhabited
 
 private unsafe def isTheSameUnsafe {α : Type} (a b : α) : Bool := ptrAddrUnsafe a == ptrAddrUnsafe b
@@ -250,36 +250,35 @@ def cellType : Expr := const ``Cell
 
 def Written.size : Written → Nat
   | .leaf => 0
-  | .node _ _ n _ _ _ => n
+  | .node _ n _ _ _ => n
 
 def Written.term : Written → Expr
-  | .leaf => mkApp (const ``Trie.leaf) cellType
-  | .node _ e _ _ _ _ => e
+  | .leaf => mkApp (const ``Cells.leaf) cellType
+  | .node e _ _ _ _ => e
 
-/-- Write a part of the store at a depth, given what was written there last. What is the same in memory is the same
-term. Every third level has constants, so a changed cell takes a few small ones on the way from the root. -/
-partial def cells (depth : Nat) (t : Trie Cell) (last : Written) : LitM Written := do
-  match t with
-  | .leaf => return .leaf
-  | .node v l r =>
-    let (lastCell, lastLeft, lastRight) : Option (Cell × Expr) × Written × Written := match last with
-      | .leaf => (none, .leaf, .leaf)
-      | .node _ _ _ c l r => (c, l, r)
-    if let .node source .. := last then if isTheSame source t then return last
-    let c ← v.mapM fun c => do
-      if let some (c', e) := lastCell then if isTheSame c c' then return (c, e)
-      return (c, ← cell c)
-    let l ← cells (depth + 1) l lastLeft
-    let r ← cells (depth + 1) r lastRight
-    let size := l.size + r.size + (if c.isSome then 1 else 0)
-    let e := mkApp4 (const ``Trie.node) cellType (optionOf cellType (c.map (·.2))) l.term r.term
-    let e ← if depth % 3 == 0 && size > 1 then constant (mkApp (const ``Trie) cellType) e else pure e
-    return .node t e size c l r
+/-- Write a part of the store, given what was written there last: the cell at the address `b`, and those below it, which are at `a * k + b` for
+a `k` that `Cells` looks up here. A part in which every cell is the same in memory is the same term. Every third level has constants, so a
+changed cell takes a few small ones on the way from the root. -/
+partial def cells (σ : Store) (depth a b : Nat) (last : Written) : LitM Written := do
+  let some c := σ.cell? b | return .leaf
+  let (lastCell, lastLeft, lastRight) : Option (Cell × Expr) × Written × Written := match last with
+    | .leaf => (none, .leaf, .leaf)
+    | .node _ _ c l r => (some c, l, r)
+  let written ← match lastCell with
+    | some (c', e) => if isTheSame c c' then pure (c', e) else pure (c, ← cell c)
+    | none => pure (c, ← cell c)
+  let l ← cells σ (depth + 1) (2 * a) (a + b) lastLeft
+  let r ← cells σ (depth + 1) (2 * a) (2 * a + b) lastRight
+  if let .node _ _ (c', _) l' r' := last then if isTheSame c c' && isTheSame l l' && isTheSame r r' then return last
+  let size := l.size + r.size + 1
+  let e := mkApp4 (const ``Cells.node) cellType (optionOf cellType (some written.2)) l.term r.term
+  let e ← if depth % 3 == 0 && size > 1 then constant (mkApp (const ``Cells) cellType) e else pure e
+  return .node e size written l r
 
 def store (σ : Store) : LitM Expr := do
-  let w ← cells 0 σ.cells (← get).cells
+  let w ← cells σ 0 1 0 (← get).cells
   modify fun s => { s with cells := w }
-  return mkApp2 (const ``Store.mk) (nat σ.size) w.term
+  return mkApp2 (const ``Store.mk) (nat σ.size) (mkApp3 (const ``Memory.of) cellType (nat σ.size) w.term)
 
 /-! ## Configurations -/
 

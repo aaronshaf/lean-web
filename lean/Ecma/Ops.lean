@@ -254,6 +254,11 @@ structure Ops extends Sorts where
   /-- Sets the code evaluation state of an execution context. -/
   setSuspended : Store → Ref → List (Frame toSorts) → Store
 
+  /-- Lets go of what cannot be reached from some addresses: a model need not have it in memory any more. `again` computes the whole store again, in
+  case it is asked for after all: a run is a function of its start and its choices, so there always is one. The number says how much
+  there was to look at in what stays, so that a run can tell how often that is worth it. No step of the standard does this, and none can tell. -/
+  forget : Store → (again : Thunk Store) → (roots : List Ref) → Nat × Store := fun σ _ _ => (0, σ)
+
   -- ## What the specification leaves to an implementation (spec 012 FR8)
 
   /-- "the latest version of the Unicode Standard" that the implementation knows (§12.7; spec 012 FR6). -/

@@ -1,8 +1,9 @@
 import Ecma.Laws
+import Ecma.Refs
 import EcmaEngine.Binary64.Ops
+import EcmaEngine.Cells
 import EcmaEngine.Row
 import EcmaEngine.Text
-import EcmaEngine.Trie
 
 /-!
 # The exact model's store
@@ -53,9 +54,16 @@ def Cell.withElems (c : Cell) (r : Row (Val sorts)) : Cell := { c with before :=
 structure Store where
   /-- How many cells there are: the address of the next one. -/
   size : Nat
-  /-- The cells, by address. What lies at `size` and beyond is not part of the store. -/
-  cells : Trie Cell
-deriving DecidableEq
+  /-- The cells, by address. Some of them may not be in memory (`Cells.gone`). That is no part of what a store is: two that say the same are
+  equal. -/
+  cells : Memory Cell size
+
+instance : DecidableEq Store
+  | ⟨n, cells⟩, ⟨n', cells'⟩ => match decEq n n' with
+    | isTrue h => match decEq (h ▸ cells) cells' with
+      | isTrue h' => isTrue (by subst h; subst h'; rfl)
+      | isFalse h' => isFalse (by subst h; intro e; cases e; exact h' rfl)
+    | isFalse h => isFalse (by intro e; cases e; exact h rfl)
 
 /-! ## Lists of pairs, by name, by key and by String -/
 
@@ -217,43 +225,26 @@ theorem key_lawful : Lawful keySame where
 namespace Store
 
 /-- The cell at an address. -/
-def cell? (σ : Store) (r : Ref) : Option Cell :=
-  match Nat.blt r σ.size with
-  | true => σ.cells.get? r
-  | false => none
+def cell? (σ : Store) (r : Ref) : Option Cell := σ.cells.get? r
 
 /-- The store with one more cell, and its address. -/
-def add (σ : Store) (c : Cell) : Ref × Store :=
-  (σ.size, ⟨σ.size + 1, σ.cells.insert c σ.size⟩)
+def add (σ : Store) (c : Cell) : Ref × Store := (σ.size, ⟨σ.size + 1, σ.cells.push c⟩)
 
 /-- The store with the cell at an address changed, if there is one. -/
-def change (f : Cell → Cell) (σ : Store) (r : Ref) : Store :=
-  ⟨σ.size, σ.cells.modify f r⟩
+def change (f : Cell → Cell) (σ : Store) (r : Ref) : Store := ⟨σ.size, σ.cells.modify f r⟩
 
-theorem blt_succ {r n : Nat} (h : r ≠ n) : Nat.blt r (n + 1) = Nat.blt r n := by
-  rw [Bool.eq_iff_iff, Nat.blt_eq, Nat.blt_eq]; omega
-
-theorem cell?_add (σ : Store) (c : Cell) (r : Ref) :
-    (σ.add c).2.cell? r = if r = σ.size then some c else σ.cell? r := by
-  unfold add cell?
-  simp only [Trie.get?_insert]
-  by_cases h : r = σ.size
-  · subst h
-    simp [show Nat.blt σ.size (σ.size + 1) = true by rw [Nat.blt_eq]; omega]
-  · simp only [h, ite_false]
-    rw [blt_succ h]
+theorem cell?_add (σ : Store) (c : Cell) (r : Ref) : (σ.add c).2.cell? r = if r = σ.size then some c else σ.cell? r :=
+  Memory.get?_push ..
 
 theorem cell?_change (f : Cell → Cell) (σ : Store) (r r' : Ref) :
-    (σ.change f r).cell? r' = if r' = r then (σ.cell? r').map f else σ.cell? r' := by
-  unfold change cell?
-  simp only [Trie.get?_modify]
-  split
-  · split <;> rfl
-  · split <;> rfl
+    (σ.change f r).cell? r' = if r' = r then (σ.cell? r').map f else σ.cell? r' :=
+  Memory.get?_modify ..
 
-theorem cell?_new (σ : Store) (c : Cell) : σ.cell? (σ.add c).1 = none := by
-  unfold add cell?
-  simp [show Nat.blt σ.size σ.size = false by rw [← Bool.not_eq_true, Nat.blt_eq]; omega]
+theorem cell?_new (σ : Store) (c : Cell) : σ.cell? (σ.add c).1 = none := Memory.get?_none _ (Nat.le_refl _)
+
+/-- Two stores of one size are equal when they have the same cells. -/
+theorem ext_cells {n : Nat} {cells cells' : Memory Cell n} (h : ∀ r, cells.get? r = cells'.get? r) :
+    Store.mk n cells = Store.mk n cells' := congrArg _ (Memory.ext fun r _ => h r)
 
 /-! ## The operations of `Ecma.Ops` -/
 
@@ -278,10 +269,18 @@ def setField (σ : Store) (r : Ref) (f : Name) (v : Val sorts) : Store :=
 /-- Several changes of one cell are one change. -/
 theorem foldl_change {β : Type} (f : β → Cell → Cell) (r : Ref) : ∀ (xs : List β) (σ : Store),
     xs.foldl (fun σ x => σ.change (f x) r) σ = σ.change (fun c => xs.foldl (fun c x => f x c) c) r
-  | [], σ => by simp only [List.foldl_nil, change, Trie.modify_id]
+  | [], σ => ext_cells fun r' => by
+    rw [Memory.get?_modify]
+    split
+    · simp only [List.foldl_nil, Option.map_id']
+    · rfl
   | x :: xs, σ => by
     rw [List.foldl_cons, foldl_change f r xs]
-    simp only [change, Trie.modify_modify, List.foldl_cons]
+    refine ext_cells fun r' => ?_
+    simp only [change, Memory.get?_modify, List.foldl_cons]
+    split
+    · simp only [Option.map_map]; rfl
+    · rfl
 
 /-- The fields after each of `fs` is set. -/
 def setAll (cs : List (Name × Val sorts)) : List (Name × Val sorts) → List (Name × Val sorts)
@@ -363,6 +362,32 @@ def suspended (σ : Store) (r : Ref) : List (Frame sorts) :=
 
 def setSuspended (σ : Store) (r : Ref) (fs : List (Frame sorts)) : Store :=
   σ.change (fun c => { c with suspended := fs }) r
+
+/-! ## What stays in memory -/
+
+/-- The addresses of all that a cell refers to, weakly or not, in front of `acc`: a WeakRef gives its target as long as it has one. -/
+def refsOf (c : Cell) (acc : List Ref) : List Ref :=
+  c.fields.foldl (fun acc p => p.2.addRefs acc) <| c.elems.foldl (fun acc v => v.addRefs acc) <|
+    c.props.foldl (fun acc p => p.1.val.addRefs (p.2.addRefs acc)) <| c.bindings.foldl (fun acc p => p.2.refs ++ acc) <|
+      c.suspended.foldl (fun acc f => f.refs ++ acc) acc
+
+/-- How much work a cell is for the search: 32 elements are looked at in about the time that it takes to go to a cell. -/
+def sizeOf (c : Cell) : Nat := 1 + Nat.div c.elems.size 32
+
+/-- The store with only those cells in memory that can be reached from `roots`, and how much work these were. A search follows at most a million million
+references. -/
+def forget (σ : Store) (again : Thunk Store) (roots : List Ref) : Nat × Store :=
+  match σ with
+  | ⟨n, cells⟩ => match cells.forget refsOf sizeOf (again.map cell?) 1000000000000 roots with
+    | (count, cells) => (count, ⟨n, cells⟩)
+
+/-- spec 011 FR15, FR3: which cells are in memory makes no difference: it is the same store. -/
+theorem forget_eq {σ : Store} {again : Thunk Store} (h : again.get = σ) (roots : List Ref) : (σ.forget again roots).2 = σ := by
+  obtain ⟨n, cells⟩ := σ
+  refine congrArg (Store.mk n) (Memory.forget_eq fun k _ => ?_)
+  show again.get.cell? k = _
+  rw [h]
+  rfl
 
 end Store
 

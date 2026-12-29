@@ -50,7 +50,7 @@ open Ecma
   strConcat := Text.append
   strSub := Text.sub
   Store := Store
-  empty := ⟨0, .leaf⟩
+  empty := ⟨0, .of .leaf⟩
   alloc := fun σ k fs => σ.add { kind := k, fields := present fs }
   kind := Store.kind
   field := Store.field
@@ -76,6 +76,7 @@ open Ecma
   bindings := Store.bindings
   suspended := Store.suspended
   setSuspended := Store.setSuspended
+  forget := Store.forget
   unicode := Unicode.database
   limits := p.limits
   hasRoom := fun op x y => match p.operatorRoom, op with
@@ -174,9 +175,8 @@ theorem laws : Laws (ops p) where
   strUnits_sub := Text.units_sub
   contents_empty r := by
     rw [contents_eq]
-    show contentsOf p (Store.cell? ⟨0, .leaf⟩ r) = _
-    unfold Store.cell?
-    split <;> rfl
+    rw [show (ops p).empty.cell? r = none from Memory.get?_none _ (Nat.zero_le _)]
+    rfl
   alloc_new σ k fs := by
     rw [contents_eq]
     show contentsOf p (σ.cell? (σ.add _).1) = _
@@ -275,6 +275,7 @@ theorem laws : Laws (ops p) where
   bindings_spec _ _ _ _ := exists_of_lookup
   setSuspended_eq σ r fs hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]; rfl
+  forget_eq _ _ roots h := Store.forget_eq h roots
   mem_foldSources := Unicode.mem_foldSources
   mem_upperSources _ _ := Unicode.mem_upperSources
   folded_iff := Unicode.folded_iff

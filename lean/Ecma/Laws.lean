@@ -326,6 +326,9 @@ structure Laws (O : Ops) : Prop where
   setSuspended_eq : ∀ σ r fs, O.kind σ r ≠ none → O.Changed σ (O.setSuspended σ r fs) r
     { O.contents σ r with suspended := fs }
 
+  /-- Letting go of values changes nothing: the store is the same one. -/
+  forget_eq : ∀ σ again roots, again.get = σ → (O.forget σ again roots).2 = σ := by intros; rfl
+
   -- ## The Unicode Character Database: its inverse mappings have every code point that a mapping takes elsewhere.
 
   mem_foldSources : ∀ c, O.unicode.fold c = c ∨ c ∈ O.unicode.foldSources (O.unicode.fold c)

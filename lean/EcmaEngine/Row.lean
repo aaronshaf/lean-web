@@ -56,6 +56,13 @@ def blocksOnto (r : Row α) : (n : Nat) → (rest : List α) → List α
 /-- The elements, in order. -/
 def toList (r : Row α) : List α := r.blocksOnto r.blocks r.last.toList
 
+/-- `f` on the elements, one after the other: of the blocks, the last one first. -/
+@[specialize] def foldl {β : Type} (f : β → α → β) (b : β) (r : Row α) : β :=
+  let rec blocks (b : β) : (n : Nat) → β
+    | 0 => b
+    | n + 1 => blocks ((r.block n).toArray.foldl f b) n
+  r.last.foldl f (blocks b r.blocks)
+
 /-- How many elements there are. -/
 def size (r : Row α) : Nat := 32 * r.blocks + r.last.size
 
