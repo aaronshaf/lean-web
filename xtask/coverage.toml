@@ -146,8 +146,11 @@
     "sec2",
     "siphash",
     "sm2",
+    "sm2-draft",
     "sm3",
+    "sm3-draft",
     "sm4",
+    "sm4-draft",
     "sp800-56a",
     "sp800-56c",
     "webcrypto-modern-algos",
@@ -272,6 +275,8 @@
 [no-text]
 acvp = "test vectors"
 acvp-unread = "test vectors that no suite reads yet"
+adobe-core14-metrics = "how wide letters are, for the reader of PDFs"
+adobe-glyph-list = "what the names of glyphs stand for, for the reader of PDFs"
 "av1-spec/98.testing.md" = "trials of the format, and no part of the text, as it says itself"
 "av1-spec/Gemfile*" = "what the page is built with"
 "av1-spec/Gruntfile.coffee" = "what the page is built with"

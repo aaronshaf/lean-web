@@ -3470,11 +3470,10 @@ latest = { fixed = "the server that had it no longer answers" }
 "part3.pdf" = "https://web.archive.org/web/20220123142753id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401673149005052.pdf"
 "part4.pdf" = "https://web.archive.org/web/20220123155846id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401673367034870.pdf"
 "part5.pdf" = "https://web.archive.org/web/20201230160758id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401863206085511.pdf"
-"draft.txt" = "https://www.ietf.org/archive/id/draft-shen-sm2-ecdsa-02.txt"
 
 [sm2.versions.2018-07-24]
-hash = "sha256:de9108b1462dd61e9dc954bfaf4dbd8b2764a7c39bfb341b6c2d32dc9e10d4d1"
-license = "not named in the text; IETF Trust's Legal Provisions for the draft"
+hash = "sha256:410d49bb2e109aa435fdff565258c7ba06afa7960c70305af6208bde587a0ec2"
+license = "not named in the text"
 
 [sm3]
 title = "SM3 Cryptographic Hash Algorithm"
@@ -3483,11 +3482,10 @@ latest = { fixed = "the server that had it no longer answers" }
 
 [sm3.versions.2018-07-24.files]
 "sm3.pdf" = "https://web.archive.org/web/20201230160728id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401392982079739.pdf"
-"draft.txt" = "https://www.ietf.org/archive/id/draft-sca-cfrg-sm3-02.txt"
 
 [sm3.versions.2018-07-24]
-hash = "sha256:e479185ec293486fbae7b60aba638aa427c6959c3ea0da4636c6eb1819dab57a"
-license = "not named in the text; IETF Trust's Legal Provisions for the draft"
+hash = "sha256:6ea24d5df221ad2652b5663f3949e936795daa17f4318748d9c9a108c6446ece"
+license = "not named in the text"
 
 [sm4]
 title = "SM4 Block Cipher Algorithm"
@@ -3496,11 +3494,42 @@ latest = { fixed = "the server that had it no longer answers" }
 
 [sm4.versions.2018-04-04.files]
 "sm4.pdf" = "https://web.archive.org/web/20201230160716id_/http://www.gmbz.org.cn/upload/2018-04-04/1522788048733065051.pdf"
-"draft.txt" = "https://www.ietf.org/archive/id/draft-ribose-cfrg-sm4-10.txt"
 
 [sm4.versions.2018-04-04]
-hash = "sha256:5940faee235c120cb6c6e12e0b7daff52c64bdeb79de74914726b23484336be2"
-license = "not named in the text; IETF Trust's Legal Provisions for the draft"
+hash = "sha256:aaa23772860dfa640ebe49260f80faadc6a6b9bb9a9325f1a76677218b0c7089"
+license = "not named in the text"
+
+# Drafts of the IETF, which have expired: the same algorithms in the words of others, SM4 with its modes, and what the standards leave
+# out, such as the object identifiers.
+[sm2-draft]
+title = "draft-shen-sm2-ecdsa, SM2 Digital Signature Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "it expired in 2014" }
+
+[sm2-draft.versions."02"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-shen-sm2-ecdsa-02.txt" }
+hash = "sha256:d60fbaa6cb70808dbe965e281e34381da81658b665d3ec6f3816e3dbff8902cb"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[sm3-draft]
+title = "draft-sca-cfrg-sm3, The SM3 Cryptographic Hash Function"
+used-by = ["coverage"]
+latest = { fixed = "it expired in 2018" }
+
+[sm3-draft.versions."02"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-sca-cfrg-sm3-02.txt" }
+hash = "sha256:91bb01ccea9529a58fafa980755426cfcfe17d4cd1407b2c91f447658f59c7cb"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[sm4-draft]
+title = "draft-ribose-cfrg-sm4, The SM4 Blockcipher Algorithm And Its Modes Of Operations"
+used-by = ["coverage"]
+latest = { fixed = "it expired in 2018" }
+
+[sm4-draft.versions."10"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ribose-cfrg-sm4-10.txt" }
+hash = "sha256:26d368243b8c5e259985f65bd39302fda041a9edef560b7fdca888929807f209"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
 
 [ripemd160]
 title = "RIPEMD-160: A Strengthened Version of RIPEMD, the paper of its authors"
@@ -3511,6 +3540,48 @@ latest = { fixed = "the paper with its corrections of April 18 1996" }
 files = { "ripemd160.pdf" = "https://homes.esat.kuleuven.be/~bosselae/ripemd160/pdf/AB-9601/AB-9601.pdf" }
 hash = "sha256:5fe303d6f06023941a86d07f455cceb12786db03e5ee1408e6acdb8f13facce5"
 license = "its authors', only to read"
+
+# What the fonts of a PDF leave out, for the reader of texts that are PDFs (`crates/pdf-text`): which characters the names of glyphs
+# stand for, and how wide the letters of the 14 fonts are that a file can name without having them.
+[adobe-glyph-list]
+title = "Adobe's lists of the names of glyphs, with their characters"
+used-by = ["coverage"]
+latest = { head = "https://github.com/adobe-type-tools/agl-aglfn" }
+
+# No releases since: a version is the day of its commit, the newest one.
+[adobe-glyph-list.versions.2019-10-31]
+hash = "sha256:e93bfc5e2fc77a3e6b37fb3a746d3ef71a69906630241f61c31564758daee526"
+license = "BSD-3-Clause (in each file)"
+
+[adobe-glyph-list.versions.2019-10-31.files]
+"glyphlist.txt" = "https://raw.githubusercontent.com/adobe-type-tools/agl-aglfn/4036a9ca80a62f64f9de4f7321a9a045ad0ecfd6/glyphlist.txt"
+"zapfdingbats.txt" = "https://raw.githubusercontent.com/adobe-type-tools/agl-aglfn/4036a9ca80a62f64f9de4f7321a9a045ad0ecfd6/zapfdingbats.txt"
+
+[adobe-core14-metrics]
+title = "The metrics of the 14 standard fonts of PostScript, by Adobe, as Apache PDFBox has them"
+used-by = ["coverage"]
+latest = { fixed = "Adobe's of May 1997, which no longer change" }
+
+[adobe-core14-metrics.versions.1997-05]
+hash = "sha256:799d1a021e8b4e1522c68ad325ed61b9aa6e6ca0aaf67b34acc802b45e641b2c"
+license = "Adobe's, free to use, copy and distribute together with its notice (MustRead.html)"
+
+[adobe-core14-metrics.versions.1997-05.files]
+"Courier.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Courier.afm"
+"Courier-Bold.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Courier-Bold.afm"
+"Courier-BoldOblique.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Courier-BoldOblique.afm"
+"Courier-Oblique.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Courier-Oblique.afm"
+"Helvetica.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Helvetica.afm"
+"Helvetica-Bold.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Helvetica-Bold.afm"
+"Helvetica-BoldOblique.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Helvetica-BoldOblique.afm"
+"Helvetica-Oblique.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Helvetica-Oblique.afm"
+"Symbol.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Symbol.afm"
+"Times-Bold.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Times-Bold.afm"
+"Times-BoldItalic.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Times-BoldItalic.afm"
+"Times-Italic.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Times-Italic.afm"
+"Times-Roman.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/Times-Roman.afm"
+"ZapfDingbats.afm" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/ZapfDingbats.afm"
+"MustRead.html" = "https://raw.githubusercontent.com/apache/pdfbox/9286e47d89d6877005c9d2d0f2fd38793a62519a/pdfbox/src/main/resources/org/apache/pdfbox/resources/afm/MustRead.html"
 
 [blake2]
 title = "BLAKE2: simpler, smaller, fast as MD5, the paper, for the salt and the personalization that RFC 7693 leaves out"
