@@ -5,6 +5,9 @@
 //! that has named none, it is one of the text that the file's first comment names, if that is about one text only. What a
 //! quotation names is cited by the text that it is from, and not by the comment.
 //!
+//! What a text gives a number besides its sections is cited by its name: `FIPS 203, Algorithm 9`, `Algorithms 13 to 15`, and for
+//! what its publisher corrects, `FIPS 186-5, correction 2`.
+//!
 //! A citation says that what the comment is about transcribes the section. One that is only mentioned stands behind `see`:
 //! `TLS asks for the same (see RFC 9846, 4.3.3)`, up to the end of the parenthesis or the sentence.
 
@@ -60,6 +63,11 @@ pub fn citations(comment: &str, of: Option<&str>) -> Cited {
             of = Some(text);
         } else if let Some(errata) = cursor.errata() {
             cited.errata.extend(errata);
+        } else if let Some(parts) = cursor.parts() {
+            let Some(text) = &of else { continue };
+            cited
+                .places
+                .extend(parts.into_iter().map(|part| Citation { text: text.clone(), section: Some(part) }));
         } else if let Some(sections) = cursor.sections_alone() {
             let Some(text) = &of else { continue };
             cited.places.extend(
@@ -305,12 +313,34 @@ impl<'a> Cursor<'a> {
             }
             let name = format!("sp800-{}", self.line[self.at..end].to_lowercase());
             self.at = end;
-            return Some(name);
+            // `SP 800-38A-Add`, the addendum on ciphertext stealing.
+            return Some(if self.eat("-Add") { format!("{name}-add") } else { name });
         }
         for (prefix, name) in [("SEC ", "sec"), ("ECMA-", "ecma")] {
             if self.eat(prefix) {
-                return Some(format!("{name}{}", self.number()?));
+                let name = format!("{name}{}", self.number()?);
+                // Its first version has curves that the second one has not.
+                return Some(if self.eat(" version 1.0") { format!("{name}-1.0") } else { name });
             }
+        }
+        // Texts whose number says nothing of their name here, and papers.
+        const NAMES: [(&str, &str); 13] = [
+            ("GB/T 32918.1", "sm2-1"),
+            ("GB/T 32918.2", "sm2-2"),
+            ("GB/T 32918.3", "sm2-3"),
+            ("GB/T 32918.4", "sm2-4"),
+            ("GB/T 32918.5", "sm2-5"),
+            ("GB/T 32905", "sm3"),
+            ("GB/T 32907", "sm4"),
+            ("PKCS #3", "pkcs3"),
+            ("WAP-261-WTLS", "wtls"),
+            ("[MS-NLMP]", "ms-nlmp"),
+            ("[BLAKE2]", "blake2"),
+            ("[SipHash]", "siphash"),
+            ("[RIPEMD-160]", "ripemd160"),
+        ];
+        if let Some((_, name)) = NAMES.iter().find(|(own, _)| self.eat(own)) {
+            return Some(name.to_string());
         }
         // The ITU's, which have two digits at least: `X.690`, `T.81`, `G.723.1`.
         const LETTERS: [char; 8] = ['E', 'G', 'H', 'I', 'Q', 'T', 'V', 'X'];
@@ -394,6 +424,9 @@ impl<'a> Cursor<'a> {
         let is_after_comma = self.eat(", ")
             || self.eat(" (")
             || self.eat(" ") && self.rest().starts_with(['§', 's', 'a', 'S', 'A']);
+        if is_after_comma && let Some(parts) = self.parts() {
+            return parts;
+        }
         let is_signed = self.sign();
         if !is_after_comma {
             self.at = start;
@@ -620,6 +653,54 @@ impl<'a> Cursor<'a> {
         }
     }
 
+    /// `Algorithm 9`, `Algorithms 13 to 15`, `correction 2`: what has a number of its own.
+    fn parts(&mut self) -> Option<Vec<String>> {
+        let start = self.at;
+        for (words, name) in [
+            (["algorithms ", "algorithm "], "Algorithm"),
+            (["announcements ", "announcement "], "announcement"),
+            (["corrections ", "correction "], "correction"),
+        ] {
+            if !self.eat_word(&words) {
+                continue;
+            }
+            let mut found: Vec<u32> = Vec::new();
+            loop {
+                let before = self.at;
+                let is_range = !found.is_empty() && self.eat(" to ");
+                let is_next = found.is_empty()
+                    || is_range
+                    || self.eat(", and ")
+                    || self.eat(" and ")
+                    || self.eat(" or ")
+                    || self.eat(", ");
+                // `Algorithms 13 to 15, and 4.3` ends before the section.
+                let is_section = |rest: &str| {
+                    let rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+                    rest.strip_prefix('.').is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+                };
+                let is_part = is_next && !is_section(self.rest());
+                let number =
+                    if is_part { self.number().and_then(|number| number.parse().ok()) } else { None };
+                match (number, found.last()) {
+                    (Some(number), Some(first)) if is_range && *first < number && number - first < 100 => {
+                        found.extend(first + 1..=number);
+                    }
+                    (Some(number), _) => found.push(number),
+                    (None, _) => {
+                        self.at = before;
+                        break;
+                    }
+                }
+            }
+            if !found.is_empty() {
+                return Some(found.into_iter().map(|number| format!("{name} {number}")).collect());
+            }
+        }
+        self.at = start;
+        None
+    }
+
     /// `erratum 5930`, `errata 6248 and 6977`.
     fn errata(&mut self) -> Option<Vec<u32>> {
         if !self.eat_word(&["erratum ", "errata "]) {
@@ -715,6 +796,42 @@ mod tests {
             ("RFC 8017, 7.1: a 15\" screen", "rfc8017:7.1"),
         ] {
             assert_eq!(read(comment, None).join(" "), places, "{comment}");
+        }
+    }
+
+    /// spec 004 FR25: what a text gives a number besides its sections, and the texts whose numbers are not their names here.
+    #[test]
+    fn numbered_parts_are_cited() {
+        for (comment, places) in [
+            ("FIPS 203, Algorithm 9: the transform", "fips203:Algorithm 9"),
+            ("FIPS 203, Algorithms 9 and 10", "fips203:Algorithm 9 fips203:Algorithm 10"),
+            (
+                "FIPS 203, Algorithms 13 to 15, and 4.3",
+                "fips203:Algorithm 13 fips203:Algorithm 14 fips203:Algorithm 15",
+            ),
+            (
+                "FIPS 204, 7.1, and its Algorithm 9 (algorithm 10)",
+                "fips204:7.1 fips204:Algorithm 9 fips204:Algorithm 10",
+            ),
+            ("(Algorithm 14)", "rfc8032:Algorithm 14"),
+            ("FIPS 186-5, correction 2", "fips186-5:correction 2"),
+            (
+                "FIPS 204, corrections 1, 3 and 12",
+                "fips204:correction 1 fips204:correction 3 fips204:correction 12",
+            ),
+            ("FIPS 203, announcement 7", "fips203:announcement 7"),
+            ("FIPS 203, Algorithm A of the paper", "fips203:*"),
+            ("SP 800-38A-Add, 2", "sp800-38a-add:2"),
+            ("SEC 2 version 1.0, 2.1; SEC 2, 2.1", "sec2-1.0:2.1 sec2:2.1"),
+            ("GB/T 32918.1, 4.2.8, and GB/T 32918.5, A.2", "sm2-1:4.2.8 sm2-5:A.2"),
+            ("GB/T 32905, 5.3; GB/T 32907, 6.1", "sm3:5.3 sm4:6.1"),
+            ("PKCS #3, 7.1; WAP-261-WTLS, 11.2", "pkcs3:7.1 wtls:11.2"),
+            (
+                "[MS-NLMP], 3.3.1; [BLAKE2], 2.1; [SipHash], 2; [RIPEMD-160], 3.1",
+                "ms-nlmp:3.3.1 blake2:2.1 siphash:2 ripemd160:3.1",
+            ),
+        ] {
+            assert_eq!(read(comment, Some("rfc8032")).join(" "), places, "{comment}");
         }
     }
 
