@@ -10,6 +10,7 @@
 //! | `words the ASCII word characters` | The phrasebook says what these words mean, and the steps that have them are read so. |
 //! | `text ecma402#sup-date.prototype.tolocalestring` | Another text says it, which is one of the inputs: the section there. |
 //! | `choice`, `choice sec-math.random` | It leaves something open, and `docs/open-points.md` says what is chosen there. |
+//! | `issue descriptions-in-tables` | The text says something else elsewhere, and that page of `docs/spec-issues/` has it. |
 //! | `reader` | It tells the reader something: it asks for nothing and defines nothing that is used. |
 //! | `head` | It introduces what stands under it, which has its own unit. |
 //! | `out <reason>` | It is not to be done, for a reason that is one of `REASONS`. |
@@ -42,6 +43,7 @@ pub enum Mark {
     Words(String),
     Text(String),
     Choice(Vec<String>),
+    Issue(Vec<String>),
     Reader,
     Head,
     Out(&'static str),
@@ -69,6 +71,7 @@ impl Mark {
             "words" if !rest.is_empty() => Mark::Words(rest.to_string()),
             "text" => Mark::Text(rest.to_string()),
             "choice" => Mark::Choice(names()),
+            "issue" if !rest.is_empty() => Mark::Issue(names()),
             "reader" if rest.is_empty() => Mark::Reader,
             "head" if rest.is_empty() => Mark::Head,
             "out" => {
@@ -255,6 +258,8 @@ pub struct Known {
     inputs: BTreeMap<String, PathBuf>,
     /// The sections of ECMA-262 that `docs/open-points.md` has a row for.
     choices: BTreeSet<String>,
+    /// The pages of `docs/spec-issues/`.
+    issues: BTreeSet<String>,
     /// What the phrases of the phrasebook mean, by their words.
     words: BTreeMap<String, Vec<String>>,
 }
@@ -277,6 +282,11 @@ impl Known {
             }
         }
         let choices = sections_of_rows(&read(&root.join("docs/open-points.md"))?);
+        let mut issues = BTreeSet::new();
+        for entry in std::fs::read_dir(root.join("docs/spec-issues")).context("reading docs/spec-issues")? {
+            let name = entry?.file_name().to_string_lossy().into_owned();
+            issues.extend(name.strip_suffix(".md").map(str::to_string));
+        }
         let mut words: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for phrase in &book.phrases {
             words
@@ -284,7 +294,7 @@ impl Known {
                 .or_default()
                 .push(format!("{}: {:?}", phrase.text, phrase.pattern));
         }
-        Ok(Known { lean: Declarations::of(&root.join("lean"))?, ids, inputs, choices, words })
+        Ok(Known { lean: Declarations::of(&root.join("lean"))?, ids, inputs, choices, issues, words })
     }
 
     /// Fail unless the marks of a sentence in a clause name what there is.
@@ -310,6 +320,11 @@ impl Known {
                     section.split_once('#').with_context(|| format!("no section of a text: `{section}`"))?;
                 let input = self.inputs.get(name).with_context(|| format!("no input is called `{name}`"))?;
                 ensure!(has_section(input, id)?, "{name} has no section `{id}`");
+            }
+            Mark::Issue(pages) => {
+                for page in pages {
+                    ensure!(self.issues.contains(page), "docs/spec-issues has no page `{page}`");
+                }
             }
             Mark::Choice(ids) => {
                 let own = [clause.to_string()];
@@ -349,14 +364,17 @@ impl Known {
 }
 
 /// The sections of ECMA-262 in the first cells of the rows of `docs/open-points.md`: `| §6.1.6.1.3 Number::exponentiate, §21.3.2.27 Math.pow |`,
-/// `| Annex B.3.6 [[IsHTMLDDA]] |`, `| Longest String, in code units (§6.1.4) |`. Other texts have rows, too: `| #5177 §4.4, \`random\` |`.
+/// `| Annex B.3.6 [[IsHTMLDDA]] |`, `| Longest String, in code units (§6.1.4) |`. The rows for the texts of a sub-project stand under headings of
+/// their own, whose words name it: “Where the texts that `subprojects/fonts/` follows leave a choice”.
 fn sections_of_rows(text: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
+    let mut is_ours = true;
     for line in text.lines() {
-        // The other texts are those that have a section of their own in the document.
-        let Some(cell) = line.strip_prefix("| ").and_then(|line| line.split(" |").next()) else { continue };
-        let is_ours = cell.starts_with('§') || cell.starts_with("Annex ") || cell.contains("(§");
-        if !is_ours || cell.starts_with('#') {
+        let Some(cell) = line.strip_prefix("| ").and_then(|line| line.split(" |").next()) else {
+            is_ours = line.starts_with('#') || is_ours && !line.contains("`subprojects/");
+            continue;
+        };
+        if !is_ours {
             continue;
         }
         for (at, start) in cell.match_indices('§').chain(cell.match_indices("Annex ")) {
@@ -452,9 +470,15 @@ mod tests {
             Mark::read("words the $x, or $y").expect("it is one"),
             Mark::Words("the $x, or $y".to_string())
         );
+        assert_eq!(
+            Mark::read("issue a, b").expect("it is one"),
+            Mark::Issue(vec!["a".to_string(), "b".to_string()])
+        );
         assert_eq!(Mark::read("reader").expect("it is one"), Mark::Reader);
         assert_eq!(marks("Ecma.a; data table-a").expect("they are two").len(), 2);
-        for text in ["nothing", "reader of it", "out because", "Ecma.a and Ecma.b", "", "steps; reader"] {
+        for text in
+            ["nothing", "reader of it", "out because", "Ecma.a and Ecma.b", "", "steps; reader", "issue"]
+        {
             assert!(marks(text).is_err(), "{text}");
         }
     }
@@ -487,15 +511,16 @@ mod tests {
         assert_eq!(lean.said("A.B.top"), None);
     }
 
-    /// spec 010 FR12: what a mark names has to be there: Lean, a clause or a table, an entry of the open points, an input, words of the
-    /// phrasebook. Its number changes with the words, the mark and the Lean.
+    /// spec 010 FR12: what a mark names has to be there: Lean, a clause or a table, an entry of the open points, a page about the text, an
+    /// input, words of the phrasebook. Its number changes with the words, the mark and the Lean.
     #[test]
     fn marks_name_what_there_is() {
         let other = std::env::temp_dir().join(format!("notation-marks-{}", std::process::id()));
         std::fs::create_dir_all(other.join("spec")).expect("a directory for a page");
         std::fs::write(other.join("spec/page.html"), "<h1 id=\"sec-x\">X</h1>").expect("it is written");
-        // A section of another text is none of this one, and neither is one that stands in another column.
-        let rows = "| §4.1.2 Something | see §4.1 |\n| #5177 §4.1, `random` | … |\n| Longest (§4.3) | … |\n";
+        // A section of another text is none of this one, whatever its row begins with, and neither is one in another column.
+        let rows = "## Limits\n\n| §4.1.2 Something | see §4.1 |\n| Longest (§4.3) | … |\n\n## Fonts\n\nThose of `subprojects/fonts/`.\n\n\
+                    | §4.1 A thing | … |\n| #5177 §4.1, `random` | … |\n\n## Dates\n\n| Annex B.2 A date | … |\n";
         let known = |lean_text: &str| {
             let mut lean = Declarations::default();
             lean.add(lean_text);
@@ -505,6 +530,7 @@ mod tests {
                 ids: ids.map(|(id, number)| (id.to_string(), number.to_string())).into(),
                 inputs: BTreeMap::from([("other".to_string(), other.clone())]),
                 choices: sections_of_rows(rows),
+                issues: BTreeSet::from(["a-page".to_string()]),
                 words: BTreeMap::from([("the thing".to_string(), vec!["$x".to_string()])]),
             }
         };
@@ -517,6 +543,7 @@ mod tests {
             "words the thing",
             "text other#sec-x",
             "choice sec-b",
+            "steps; issue a-page",
             "reader",
         ] {
             assert!(says(text), "{text}");
@@ -530,11 +557,12 @@ mod tests {
             "text another#sec-x",
             "text other#sec-y",
             "choice",
+            "issue another-page",
             "steps; A.c",
         ] {
             assert!(!says(text), "{text}");
         }
-        assert_eq!(sections_of_rows(rows), BTreeSet::from(["4.1.2", "4.3"].map(str::to_string)));
+        assert_eq!(sections_of_rows(rows), BTreeSet::from(["4.1.2", "4.3", "B.2"].map(str::to_string)));
         std::fs::remove_dir_all(&other).expect("it is there");
         let number = |known: &Known, says: &str, text: &str| {
             known.number(says, text, &marks(text).expect("it is a mark"))

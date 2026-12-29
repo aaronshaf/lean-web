@@ -253,11 +253,12 @@ Definitions, requirements and other paragraphs that are no data have a mark in t
 | `words the ASCII word characters` | The phrasebook says what these words mean, and every step that has them is read so. |
 | `text ecma402#sec-number.prototype.tolocalestring` | Another input has it. |
 | `choice`, `choice sec-math.random` | It leaves something open, and `docs/open-points.md` has the section. |
+| `issue descriptions-in-tables` | The text says something else elsewhere, so not all of the sentence is true here. The page of `docs/spec-issues/` with that name says what is not. |
 | `reader` | It only tells the reader something. |
 | `head` | It only introduces what stands under it, which has its own units. |
 | `out <reason>` | It is not to be done; the reasons are a list in `crates/notation/src/marks.rs`. |
 
-Several can stand behind each other with `; `. The last three stand alone. The words in a table that is data are units by their cells, `sec-cyclic-module-records/table-1/cell-7-3` in row 7 and column 3, with the mark behind the tag: `<td>{{= steps sec-parsemodule}}`. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference. The mark can have `{x}` too, for the id that is referred to: `data {x}`.
+Several can stand behind each other with `; `. The last three stand alone. Every word of a clause is in a unit, but for headings, notes and examples: `gen --check` tells of others. Words beside data need a mark too, in front of it: `<dd>{{= Ecma.Machine.Realm.functionMethods}}{{for}} (when the method is present)</dd>`. The words in a table that is data are units by their cells, `sec-cyclic-module-records/table-1/cell-7-3` in row 7 and column 3, with the mark behind the tag: `<td>{{= steps sec-parsemodule}}`. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference. The mark can have `{x}` too, for the id that is referred to: `data {x}`.
 
 - `notation units [<unit or clause> …]` prints units with what they wait for, their mark and their words; `--lean` adds what the mark names.
 - `notation mark <file>` writes marks into the layouts, from lines `<unit> <mark>`.
