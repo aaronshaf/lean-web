@@ -68,10 +68,36 @@ theorem mem_addRefsOfList {vs : List (Val S)} {acc : List Ref} {s : Ref} :
 
 end Val
 
+/-! ## Looking at what several values have in common once
+
+A closure has what it captured, and that can be closures again: the matcher of a regular expression has the matchers of its parts. Many values
+can have the same one in them, and `addRefs` goes through it for each. A search through a whole store can do better: it gives `look` something to
+remember where it has been. -/
+
+/-- The addresses in a value, in front of those in `acc`, for a search that has a function for the values with others in them: `look` puts the
+addresses in one of them in front of a list, and gives what the search remembers now. -/
+@[inline] def Val.addRefsBy {S : Sorts} {β : Type} (look : β → Val S → List Ref → β × List Ref) (acc : β × List Ref) (v : Val S) :
+    β × List Ref :=
+  match v with
+  | .sym r | .obj r | .list r | .record r | .node r _ => (acc.1, r :: acc.2)
+  | .completion .. | .closure .. | .rest .. | .prop .. => look acc.1 v acc.2
+  | .undefined | .null | .bool _ | .str _ | .num _ | .big _ | .math _ | .enum _ | .alg _ | .text _ | .real _ | .charSet _ | .interval .. |
+    .absent => acc
+
+/-- They are the addresses in the value, when `look` gives those. -/
+theorem Val.addRefsBy_eq {S : Sorts} {β : Type} (b : β) (acc : List Ref) (v : Val S) :
+    v.addRefsBy (fun b v acc => (b, v.addRefs acc)) (b, acc) = (b, v.addRefs acc) := by
+  cases v <;> rfl
+
 /-- The addresses in the activation of an algorithm. -/
 def Frame.refs {S : Sorts} : Frame S → List Ref
   | .alg _ _ L _ => Val.refsOfList L.toList
   | .resumed c _ => [c]
+
+/-- The addresses in the activation of an algorithm, in front of those in `acc` (`Val.addRefsBy`). -/
+@[inline] def Frame.addRefsBy {S : Sorts} {β : Type} (look : β → Val S → List Ref → β × List Ref) (acc : β × List Ref) : Frame S → β × List Ref
+  | .alg _ _ L _ => L.foldl (Val.addRefsBy look) acc
+  | .resumed c _ => (acc.1, c :: acc.2)
 
 /-- The addresses in an own property, in front of `acc`. -/
 def Property.addRefs {S : Sorts} : Property S → (acc : List Ref) → List Ref
@@ -83,10 +109,22 @@ def Property.refs {S : Sorts} : Property S → List Ref
   | .data v _ _ _ => v.refs
   | .accessor g s _ _ => g.refs ++ s.refs
 
+/-- The addresses in an own property, in front of those in `acc` (`Val.addRefsBy`). -/
+@[inline] def Property.addRefsBy {S : Sorts} {β : Type} (look : β → Val S → List Ref → β × List Ref) (acc : β × List Ref) :
+    Property S → β × List Ref
+  | .data v _ _ _ => v.addRefsBy look acc
+  | .accessor g s _ _ => g.addRefsBy look (s.addRefsBy look acc)
+
 /-- The addresses in a binding: its value, or the module that it refers to. -/
 def Binding.refs {S : Sorts} : Binding S → List Ref
   | .direct v _ _ _ => v.refs
   | .indirect m _ => m.refs
+
+/-- The addresses in a binding, in front of those in `acc` (`Val.addRefsBy`). -/
+@[inline] def Binding.addRefsBy {S : Sorts} {β : Type} (look : β → Val S → List Ref → β × List Ref) (acc : β × List Ref) :
+    Binding S → β × List Ref
+  | .direct v _ _ _ => v.addRefsBy look acc
+  | .indirect m _ => m.addRefsBy look acc
 
 theorem Property.mem_addRefs {S : Sorts} {p : Property S} {acc : List Ref} {s : Ref} :
     s ∈ p.addRefs acc ↔ s ∈ p.refs ∨ s ∈ acc := by

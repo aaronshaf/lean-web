@@ -22,7 +22,7 @@ structure Again (α : Type) where
 
 namespace Again
 
-variable {α β : Type}
+variable {α β γ : Type}
 
 /-- A state that is kept as it is. -/
 def of (a : α) : Again α := { state := a, start := a, changes := [], eq := rfl }
@@ -39,24 +39,25 @@ def again (watch : (Unit → α) → Unit → α) (start : α) (changes : List (
 
 variable {M : Model}
 
-/-- The state with its store reduced to what can be reached from `roots`, and how much that is. -/
+/-- The state with its store reduced to what can be reached from `roots`, and how much that is (`Ops.forget`). -/
 def forget (store : α → M.Store) (withStore : α → M.Store → α) (h : ∀ a, withStore a (store a) = a)
-    (watch : (Unit → α) → Unit → α) (hw : ∀ f, watch f = f) (roots : List Ref) (x : Again α) : Nat × Again α :=
+    (watch : (Unit → α) → Unit → α) (hw : ∀ f, watch f = f) (look : γ → Value M → List Ref → γ × List Ref) (been : γ) (roots : List Ref)
+    (x : Again α) : (γ × Nat) × Again α :=
   match x with
   | { state, start, changes, eq } =>
-    match hf : M.forget (store state) ((again watch start changes).map store) roots with
-    | (size, σ) =>
+    match hf : M.forget look been (store state) ((again watch start changes).map store) roots with
+    | (looked, σ) =>
       have same : ((again watch start changes).map store).get = store state := by
         show store (watch _ ()) = _
         rw [hw, eq]
-      have hσ : σ = store state := (congrArg Prod.snd hf).symm.trans (M.laws.forget_eq _ _ roots same)
-      (size, { state := withStore state σ, start, changes, eq := by rw [hσ, h, eq] })
+      have hσ : σ = store state := (congrArg Prod.snd hf).symm.trans (M.laws.forget_eq _ _ _ _ roots same)
+      (looked, { state := withStore state σ, start, changes, eq := by rw [hσ, h, eq] })
 
 /-- spec 011 FR15, spec 002 FR3: nothing changes when a run lets go of what it can't reach. -/
 theorem forget_state {store : α → M.Store} {withStore : α → M.Store → α} {h : ∀ a, withStore a (store a) = a}
-    {watch : (Unit → α) → Unit → α} {hw : ∀ f, watch f = f} {roots : List Ref} {x : Again α} :
-    (x.forget store withStore h watch hw roots).2.state = x.state :=
-  let y := x.forget store withStore h watch hw roots
+    {watch : (Unit → α) → Unit → α} {hw : ∀ f, watch f = f} {look : γ → Value M → List Ref → γ × List Ref} {been : γ} {roots : List Ref}
+    {x : Again α} : (x.forget store withStore h watch hw look been roots).2.state = x.state :=
+  let y := x.forget store withStore h watch hw look been roots
   have : y.2.start = x.start ∧ y.2.changes = x.changes := ⟨rfl, rfl⟩
   y.2.eq.symm.trans (by rw [this.1, this.2]; exact x.eq)
 

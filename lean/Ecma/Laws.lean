@@ -327,7 +327,8 @@ structure Laws (O : Ops) : Prop where
     { O.contents σ r with suspended := fs }
 
   /-- Letting go of values changes nothing: the store is the same one. -/
-  forget_eq : ∀ σ again roots, again.get = σ → (O.forget σ again roots).2 = σ := by intros; rfl
+  forget_eq : ∀ {β : Type} (look : β → Val O.toSorts → List Ref → β × List Ref) been σ again roots, again.get = σ →
+    (O.forget look been σ again roots).2 = σ := by intros; rfl
 
   -- ## The Unicode Character Database: its inverse mappings have every code point that a mapping takes elsewhere.
 

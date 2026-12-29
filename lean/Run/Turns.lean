@@ -1,3 +1,4 @@
+import Std.Data.HashSet
 import Ecma.Machine.Again
 import Host.Test.Laws
 
@@ -107,10 +108,42 @@ def valuesOf (s : Host.Test.State M) : List (Value M) :=
         mail.flatMap (fun ⟨_agent, buffer, value, _cause, _past⟩ => [buffer, value]) ++ reports.map (fun ⟨text, _past⟩ => text) ++
         lists.flatMap (fun (block, _, wl) => [.record block, .record wl]) ++ inside.map fun x => .record x.1
 
-/-- The addresses that a run can go on from. `held` are the values that the runner itself has. -/
-def rootsOf (held : List (Value M)) (c : Conf M) : List Ref :=
-  let ofAgents := c.cluster.agents.foldl (fun acc a => a.record :: a.context ++ Garbage.addFrames a.frames acc) []
-  Val.addRefsOfList held (Val.addRefsOfList (valuesOf c.host) ofAgents)
+/-- Where in memory the lists inside of values are that a search has been to. -/
+abbrev Been := Std.HashSet Nat
+
+/-- The addresses in `values` and in the lists `more`, in front of `acc`, but for what is in a closure that the search has been to. A closure is where
+its list of captured values is, and that stays where it is as long as the search takes, since it's a part of a value. -/
+private unsafe def addOnce {S : Sorts} (been : Been) (acc : List Ref) : (values : List (Val S)) → (more : List (List (Val S))) → Been × List Ref
+  | [], [] => (been, acc)
+  | [], values :: more => addOnce been acc values more
+  | v :: values, more => match v with
+    | .sym r | .obj r | .list r | .record r | .node r _ => addOnce been (r :: acc) values more
+    | .prop o k => addOnce been (o :: acc) (k :: values) more
+    | .completion _ v w => addOnce been acc (v :: w :: values) more
+    | .closure _ vs | .rest vs =>
+      -- an object is at a multiple of 8
+      match been.containsThenInsert (ptrAddrUnsafe vs >>> 3).toNat with
+      | (true, been) => addOnce been acc values more
+      | (false, been) => addOnce been acc vs (values :: more)
+    | .undefined | .null | .bool _ | .str _ | .num _ | .big _ | .math _ | .enum _ | .alg _ | .text _ | .real _ | .charSet _ | .interval .. |
+      .absent => addOnce been acc values more
+
+private unsafe def lookUnsafe {S : Sorts} (been : Been) (v : Val S) (acc : List Ref) : Been × List Ref := addOnce been acc [v] []
+
+/-- Puts the addresses in a value in front of `acc`. When compiled code calls it, it leaves out what it has been to, and remembers where it has been
+now. A closure can have others in it: the matcher of a regular expression has what is matched after it, and thousands of activations have most of
+that in common. The search goes through it once instead of once for each. What it leaves out was found before, and a search that missed
+something would change no state (`Live.state_drop`). -/
+@[implemented_by lookUnsafe]
+def look {S : Sorts} (been : Been) (v : Val S) (acc : List Ref) : Been × List Ref := (been, v.addRefs acc)
+
+/-- The addresses that a run can go on from, and where the search for them has been. `held` are the values that the runner itself has. -/
+def rootsOf (held : List (Value M)) (c : Conf M) : Been × List Ref :=
+  c.cluster.agents.foldl (fun acc a => a.frames.foldl (Frame.addRefsBy look) (acc.1, a.record :: a.context ++ acc.2))
+    ((valuesOf c.host).foldl (Val.addRefsBy look) (held.foldl (Val.addRefsBy look) ({}, [])))
+
+/-- How many activations there are, of all agents. -/
+def activationsOf (c : Conf M) : Nat := c.cluster.agents.foldl (fun n a => n + a.frames.length) 0
 
 /-- When a run lets go of values, and of which. -/
 structure Dropping where
@@ -124,7 +157,7 @@ structure Live (M : Model) where
   conf : Again (Conf M)
   /-- After how many steps the run last let go of what it couldn't reach. -/
   dropped : Nat := conf.state.steps
-  /-- How much there was to look at then (`Ops.forget`). -/
+  /-- How much there was to look at then: activations, parts of values that can be shared, and what stayed in the store (`Ops.forget`). -/
   stayed : Nat := 0
 
 namespace Live
@@ -137,8 +170,8 @@ def run {β : Type} (r : Live M) (f : Conf M → β × Conf M) : β × Live M :=
   | { conf, dropped, stayed } => match conf.run f with
     | (b, conf) => (b, { conf, dropped, stayed })
 
-/-- When the run lets go of values the next time. The search for what it can reach takes about a step's time for each value that stays, so there are
-eight times as many steps between two of them, and a million at least. -/
+/-- When the run lets go of values the next time. The search for what it can reach takes about a step's time for each thing that it looks at, so there
+are eight times as many steps between two of them, and a million at least. -/
 def dropsAt (d : Dropping) (r : Live M) : Nat :=
   r.dropped + match d.every with
     | some n => max n 1
@@ -153,11 +186,12 @@ theorem withStore_store (c : Conf M) : withStore c c.store = c := rfl
 def drop (d : Dropping) (held : List (Value M)) (r : Live M) : Live M :=
   if r.state.steps < r.dropsAt d then r else
     let steps := r.state.steps
-    let roots := if d.all then [] else rootsOf held r.state
+    let activations := activationsOf r.state
+    let (been, roots) := if d.all then ({}, []) else rootsOf held r.state
     match r with
     | { conf, .. } =>
-      match conf.forget (·.store) withStore withStore_store counted (fun _ => rfl) roots with
-      | (stayed, conf) => { conf, dropped := steps, stayed }
+      match conf.forget (·.store) withStore withStore_store counted (fun _ => rfl) look been roots with
+      | ((been, stayed), conf) => { conf, dropped := steps, stayed := activations + been.size + stayed }
 
 /-- spec 011 FR15, spec 002 FR3: letting go of values changes no state. -/
 theorem state_drop (d : Dropping) (held : List (Value M)) (r : Live M) : (r.drop d held).state = r.state := by

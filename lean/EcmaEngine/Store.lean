@@ -365,24 +365,26 @@ def setSuspended (σ : Store) (r : Ref) (fs : List (Frame sorts)) : Store :=
 
 /-! ## What stays in memory -/
 
-/-- The addresses of all that a cell refers to, weakly or not, in front of `acc`: a WeakRef gives its target as long as it has one. -/
-def refsOf (c : Cell) (acc : List Ref) : List Ref :=
-  c.fields.foldl (fun acc p => p.2.addRefs acc) <| c.elems.foldl (fun acc v => v.addRefs acc) <|
-    c.props.foldl (fun acc p => p.1.val.addRefs (p.2.addRefs acc)) <| c.bindings.foldl (fun acc p => p.2.refs ++ acc) <|
-      c.suspended.foldl (fun acc f => f.refs ++ acc) acc
+/-- The addresses of all that a cell refers to, weakly or not, in front of those in `acc`: a WeakRef gives its target as long as it has one. -/
+@[specialize] def refsOf {β : Type} (look : β → Val sorts → List Ref → β × List Ref) (c : Cell) (acc : β × List Ref) : β × List Ref :=
+  c.fields.foldl (fun acc p => p.2.addRefsBy look acc) <| c.elems.foldl (Val.addRefsBy look) <|
+    c.props.foldl (fun acc p => p.1.val.addRefsBy look (p.2.addRefsBy look acc)) <| c.bindings.foldl (fun acc p => p.2.addRefsBy look acc) <|
+      c.suspended.foldl (Frame.addRefsBy look) acc
 
 /-- How much work a cell is for the search: 32 elements are looked at in about the time that it takes to go to a cell. -/
 def sizeOf (c : Cell) : Nat := 1 + Nat.div c.elems.size 32
 
 /-- The store with only those cells in memory that can be reached from `roots`, and how much work these were. A search follows at most a million million
 references. -/
-def forget (σ : Store) (again : Thunk Store) (roots : List Ref) : Nat × Store :=
+def forget {β : Type} (look : β → Val sorts → List Ref → β × List Ref) (been : β) (σ : Store) (again : Thunk Store) (roots : List Ref) :
+    (β × Nat) × Store :=
   match σ with
-  | ⟨n, cells⟩ => match cells.forget refsOf sizeOf (again.map cell?) 1000000000000 roots with
-    | (count, cells) => (count, ⟨n, cells⟩)
+  | ⟨n, cells⟩ => match cells.forget (refsOf look) sizeOf (again.map cell?) 1000000000000 (been, roots) with
+    | (looked, cells) => (looked, ⟨n, cells⟩)
 
 /-- spec 011 FR15, FR3: which cells are in memory makes no difference: it is the same store. -/
-theorem forget_eq {σ : Store} {again : Thunk Store} (h : again.get = σ) (roots : List Ref) : (σ.forget again roots).2 = σ := by
+theorem forget_eq {β : Type} {look : β → Val sorts → List Ref → β × List Ref} {been : β} {σ : Store} {again : Thunk Store} (h : again.get = σ)
+    (roots : List Ref) : (forget look been σ again roots).2 = σ := by
   obtain ⟨n, cells⟩ := σ
   refine congrArg (Store.mk n) (Memory.forget_eq fun k _ => ?_)
   show again.get.cell? k = _

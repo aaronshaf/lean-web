@@ -21,7 +21,7 @@ inductive Cells (α : Type) where
 
 namespace Cells
 
-variable {α : Type}
+variable {α β : Type}
 
 /-- The value at a key. `k` is what is left of `key` on the way from the root. -/
 def get? (key : Nat) : Cells α → (k : Nat) → Option α
@@ -229,23 +229,24 @@ theorem get?_modify (f : α → α) (t : Cells α) (key key' : Nat) : ∀ (k j :
 /-! ## What stays in memory -/
 
 /-- The values that can be reached from `todo`, among those at the keys below `n`, put into `new`, and the sum of their sizes with the `count`
-before them. `refs` puts the keys that a value refers to in front of a list. `fuel` bounds how many references are followed. -/
-@[specialize] def keep (refs : α → List Nat → List Nat) (size : α → Nat) (old : Cells α) (n : Nat) :
-    (fuel : Nat) → (todo : List Nat) → (count : Nat) → (new : Cells α) → Nat × Cells α
-  | 0, _, count, new | _, [], count, new => (count, new)
-  | fuel + 1, k :: todo, count, new => match Nat.blt k n && !new.isHere k with
-    | false => keep refs size old n fuel todo count new
+before them. `refs` puts the keys that a value refers to in front of a list, and what it remembers comes first. `fuel` bounds how many references are
+followed. -/
+@[specialize] def keep (refs : α → β × List Nat → β × List Nat) (size : α → Nat) (old : Cells α) (n : Nat) :
+    (fuel : Nat) → (todo : β × List Nat) → (count : Nat) → (new : Cells α) → (β × Nat) × Cells α
+  | 0, (been, _), count, new | _, (been, []), count, new => ((been, count), new)
+  | fuel + 1, (been, k :: todo), count, new => match Nat.blt k n && !new.isHere k with
+    | false => keep refs size old n fuel (been, todo) count new
     | true => match old.get? k k with
-      | some a => keep refs size old n fuel (refs a todo) (count + size a) (new.insert a k)
-      | none => keep refs size old n fuel todo count new
+      | some a => keep refs size old n fuel (refs a (been, todo)) (count + size a) (new.insert a k)
+      | none => keep refs size old n fuel (been, todo) count new
 
 /-- What stays and how much it is depends only on what the map says. -/
-theorem keep_congr {refs : α → List Nat → List Nat} {size : α → Nat} {old old' : Cells α} {n : Nat} (h : ∀ k, k < n → old.get? k k = old'.get? k k) :
-    ∀ (fuel : Nat) (todo : List Nat) (count : Nat) (new : Cells α),
+theorem keep_congr {refs : α → β × List Nat → β × List Nat} {size : α → Nat} {old old' : Cells α} {n : Nat}
+    (h : ∀ k, k < n → old.get? k k = old'.get? k k) : ∀ (fuel : Nat) (todo : β × List Nat) (count : Nat) (new : Cells α),
       keep refs size old n fuel todo count new = keep refs size old' n fuel todo count new
   | 0, _, _, _ => by simp only [keep]
-  | _ + 1, [], _, _ => by simp only [keep]
-  | fuel + 1, k :: todo, count, new => by
+  | _ + 1, (_, []), _, _ => by simp only [keep]
+  | fuel + 1, (been, k :: todo), count, new => by
     unfold keep
     split
     · exact keep_congr h fuel ..
@@ -255,13 +256,13 @@ theorem keep_congr {refs : α → List Nat → List Nat} {size : α → Nat} {ol
       split <;> exact keep_congr h fuel ..
 
 /-- Values that are put into a map which says the same don't change what it says. -/
-theorem get?_keep {refs : α → List Nat → List Nat} {size : α → Nat} {old : Cells α} {n : Nat} {says : Nat → Option α}
+theorem get?_keep {refs : α → β × List Nat → β × List Nat} {size : α → Nat} {old : Cells α} {n : Nat} {says : Nat → Option α}
     (h : ∀ k, k < n → old.get? k k = says k) :
-    ∀ (fuel : Nat) (todo : List Nat) (count : Nat) (new : Cells α), (∀ k, k < n → new.get? k k = says k) →
+    ∀ (fuel : Nat) (todo : β × List Nat) (count : Nat) (new : Cells α), (∀ k, k < n → new.get? k k = says k) →
       ∀ k, k < n → (keep refs size old n fuel todo count new).2.get? k k = says k
   | 0, _, _, _, hn => by simpa only [keep] using hn
-  | _ + 1, [], _, _, hn => by simpa only [keep] using hn
-  | fuel + 1, j :: todo, count, new, hn => by
+  | _ + 1, (_, []), _, _, hn => by simpa only [keep] using hn
+  | fuel + 1, (been, j :: todo), count, new, hn => by
     unfold keep
     split
     · exact get?_keep h fuel _ _ _ hn
@@ -288,7 +289,7 @@ def Memory (α : Type) (n : Nat) : Type := Quotient (Cells.agreeing α n)
 
 namespace Memory
 
-variable {α : Type} {n : Nat}
+variable {α β : Type} {n : Nat}
 
 /-- The values that a map has. -/
 def of (t : Cells α) : Memory α n := Quotient.mk (Cells.agreeing α n) t
@@ -349,16 +350,16 @@ theorem get?_modify (f : α → α) (m : Memory α n) (k j : Nat) :
   rw [get?_of, get?_of, Cells.get?_modify f t k j k j Iff.rfl]
   split <;> split <;> rfl
 
-/-- The values, of which only those that can be reached from `roots` are in memory, and the sum of the sizes of these. `says` computes them all
-again. -/
-@[specialize] def forget (refs : α → List Nat → List Nat) (size : α → Nat) (m : Memory α n) (says : Thunk (Nat → Option α)) (fuel : Nat) (roots : List Nat) :
-    Nat × Memory α n :=
+/-- The values, of which only those that can be reached from `roots` are in memory, and the sum of the sizes of these, after what `refs` remembers.
+`says` computes them all again. -/
+@[specialize] def forget (refs : α → β × List Nat → β × List Nat) (size : α → Nat) (m : Memory α n) (says : Thunk (Nat → Option α)) (fuel : Nat)
+    (roots : β × List Nat) : (β × Nat) × Memory α n :=
   Quotient.lift (s := Cells.agreeing α n) (fun t => match t.keep refs size n fuel roots 0 (.allGone says) with
-    | (count, t) => (count, of t)) (fun s t h => by simp only [Cells.keep_congr h]) m
+    | (looked, t) => (looked, of t)) (fun s t h => by simp only [Cells.keep_congr h]) m
 
 /-- What is in memory makes no difference, when `says` says what the values are. -/
-theorem forget_eq {refs : α → List Nat → List Nat} {size : α → Nat} {m : Memory α n} {says : Thunk (Nat → Option α)} {fuel : Nat} {roots : List Nat}
-    (h : ∀ k, k < n → says.get k = m.get? k) : (m.forget refs size says fuel roots).2 = m := by
+theorem forget_eq {refs : α → β × List Nat → β × List Nat} {size : α → Nat} {m : Memory α n} {says : Thunk (Nat → Option α)} {fuel : Nat}
+    {roots : β × List Nat} (h : ∀ k, k < n → says.get k = m.get? k) : (m.forget refs size says fuel roots).2 = m := by
   induction m using Quotient.ind with | _ t =>
   refine Quotient.sound (s := Cells.agreeing α n) (Cells.get?_keep (fun _ _ => rfl) fuel roots 0 (.allGone says) fun k hk => ?_)
   have := h k hk

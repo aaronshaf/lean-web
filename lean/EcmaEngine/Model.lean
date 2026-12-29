@@ -275,7 +275,7 @@ theorem laws : Laws (ops p) where
   bindings_spec _ _ _ _ := exists_of_lookup
   setSuspended_eq σ r fs hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]; rfl
-  forget_eq _ _ roots h := Store.forget_eq h roots
+  forget_eq _ _ _ _ roots h := Store.forget_eq h roots
   mem_foldSources := Unicode.mem_foldSources
   mem_upperSources _ _ := Unicode.mem_upperSources
   folded_iff := Unicode.folded_iff

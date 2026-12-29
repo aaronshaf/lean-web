@@ -29,6 +29,30 @@ theorem dropping_cases :
     droppingOf ["--drop-every", "often", "a.js"] = none ∧ droppingOf ["--drop-every", "-1", "a.js"] = none := by
   decide +kernel
 
+open Ecma in
+/-- A closure with two others in it, and each of these with two others, `n` times: but every two are the same one. -/
+def nested : Nat → Val (EcmaEngine.model .v8).toSorts
+  | 0 => .obj 7
+  | n + 1 => let v := nested n; .closure 1 [v, .record (n + 100), v]
+
+open Ecma in
+/-- Values of every kind that can have others in them, and of every kind that has an address. -/
+def somewhat : List (Val (EcmaEngine.model .v8).toSorts) :=
+  let shared : List (Val (EcmaEngine.model .v8).toSorts) :=
+    [.sym 1, .obj 2, .completion 3 (.list 4) (.closure 5 [.record 6]), .prop 7 (.sym 8), .undefined, .math (.int 9)]
+  [.closure 1 shared, .rest shared, .closure 2 [.closure 1 shared, .obj 10], .list 11, nested 5, .rest [], .null]
+
+open Ecma in
+/-- spec 011 FR15, spec 005 FR5: the search finds in compiled code what its definition says (`docs/compiled-overrides.md`), in whatever order it comes
+to the values. And it goes through what values have in common once: there are 2 ^ 100 ways to the innermost of 100 closures. -/
+def looks_at_everything_once : Bool :=
+  let sorted (l : List Ref) := l.eraseDups.mergeSort
+  let found (vs : List (Val (EcmaEngine.model .v8).toSorts)) := (vs.foldl (Val.addRefsBy look) ({}, [])).2
+  sorted (found somewhat) == sorted (Val.refsOfList somewhat) && sorted (found somewhat.reverse) == sorted (Val.refsOfList somewhat) &&
+    (Val.refsOfList somewhat).length == 83 && (found somewhat).length == 15 &&
+    sorted (found [nested 100]) == 7 :: (List.range 100).map (· + 100)
+#guard looks_at_everything_once
+
 /-- What a request says about how its test runs. -/
 def ways (r : Except String Request) : Option (String × Bool × Nat) :=
   r.toOption.map fun r => (r.mode, r.canBlock, r.steps)
