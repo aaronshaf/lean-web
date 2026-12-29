@@ -119,6 +119,18 @@ theorem literals_in_one_stream_and_in_four :
       ⟨#[0, 1, 2, 4, 5, 0, 0, 0]⟩ := by
   decide +kernel
 
+/-- spec 062 FR7, FR11: literals whose header, or the byte that they repeat, goes beyond their block are `literalsEnd`, whatever
+size the bytes that are there would give: for every first byte of a Raw_Literals_Block and an RLE_Literals_Block (RFC 8878
+§3.1.1.3.1.1), and every block of two bytes and more that is too short for it, where Block_Maximum_Size is 10. -/
+theorem headers_of_literals_are_in_their_block :
+    ∀ format < 64, ∀ kind < 2,
+      let first := 4 * format + kind
+      let header := match format % 4 with | 1 => 2 | 3 => 3 | _ => 1
+      ∀ size < header + kind, 2 ≤ size →
+        let block : ByteArray := ⟨(first.toUInt8 :: List.replicate (size - 1) 0xFF).toArray⟩
+        (match literalsSection .standard 10 none none block with | .error e => some e | .ok _ => none) = some .literalsEnd := by
+  decide +kernel
+
 /-- spec 062 FR1: "Each frame is independent", and skippable ones "simply need to be skipped" (RFC 8878 §3.1). -/
 theorem files_have_frames :
     let hi := frame (block 0 2 [0x68, 0x69])

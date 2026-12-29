@@ -20,7 +20,7 @@ struct Edge {
 /// The content of the dictionary for the frames that are about one. The beginnings of it are dictionaries of raw content too.
 const DICTIONARY: &[u8] = b"ABCDEFGHIJKLMNOP";
 
-const EDGES: [Edge; 64] = [
+const EDGES: [Edge; 67] = [
     // Frame_Content_Size (§3.1.1.1.4), with a window of 1 KiB: the reference decoder sees at once that there is more when the
     // size is at most that of the window, two blocks and 64 bytes, which is 3,136, and otherwise after the last block.
     Edge {
@@ -299,6 +299,22 @@ const EDGES: [Edge; 64] = [
     Edge {
         name: "coded-literals-of-more-than-there-is",
         frame: "28b52ffd00003d000012400180100300",
+        says: Err("error.literalsEnd"),
+    },
+    // Literals whose header says that it has more bytes than the block (§3.1.1.3.1.1).
+    Edge {
+        name: "header-of-3-in-a-block-of-2",
+        frame: "28b52ffd00001500000c00",
+        says: Err("error.literalsEnd"),
+    },
+    Edge {
+        name: "header-of-2-and-no-byte-to-repeat",
+        frame: "28b52ffd00001500000500",
+        says: Err("error.literalsEnd"),
+    },
+    Edge {
+        name: "header-of-3-and-no-byte-to-repeat",
+        frame: "28b52ffd00001d00000d0000",
         says: Err("error.literalsEnd"),
     },
     // Distributions of one symbol, which the text does not allow (§4.1.1) and the reference decoder takes, and of two.

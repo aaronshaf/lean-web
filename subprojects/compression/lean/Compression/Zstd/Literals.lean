@@ -37,13 +37,15 @@ def readFourStreams (tree : Huffman) (streams : ByteArray) (count : Nat) : Excep
   readStream tree (streams.extract start4 streams.size) (count - 3 * each) out
 
 /-- Raw_Literals_Block and RLE_Literals_Block: "Size_Format for Raw_Literals_Block and RLE_Literals_Block uses 1 or 2 bits."
-Gives the size of the header, and Regenerated_Size. -/
-def plainHeader (block : ByteArray) : Nat × Nat :=
-  let byte := block[0]!.toNat
-  match byte / 4 % 4 with
-  | 1 => (2, little block 0 2 / 16)
-  | 3 => (3, little block 0 3 / 16)
-  | _ => (1, byte / 8)
+Gives how many bytes the header has, by its first one. -/
+def plainHeader (first : Nat) : Nat := match first / 4 % 4 with
+  | 1 => 2
+  | 3 => 3
+  | _ => 1
+
+/-- Regenerated_Size in a header of so many bytes, all of which are there. -/
+def plainSize (block : ByteArray) (header : Nat) : Nat :=
+  if header = 1 then block[0]!.toNat / 8 else little block 0 header / 16
 
 /-- Compressed_Literals_Block and Treeless_Literals_Block: "Size_Format […] always uses 2 bits." Gives the size of the header,
 Regenerated_Size and Compressed_Size. -/
@@ -61,9 +63,11 @@ def literalsSection (rules : Rules) (most : Nat) (room : Option Nat) (tree : Opt
   if block.size < 2 then throw .literalsEnd
   let kind := block[0]!.toNat % 4
   if kind < 2 then
-    let (header, size) := plainHeader block
-    let used := header + if kind = 0 then size else 1
+    let header := plainHeader block[0]!.toNat
+    -- The header, and the byte that an RLE_Literals_Block repeats.
     if block.size < header + kind then throw .literalsEnd
+    let size := plainSize block header
+    let used := header + if kind = 0 then size else 1
     if most < size then throw .literalsSize
     if room.any (· < size) then throw .contentSize
     if block.size < used then throw .literalsEnd
