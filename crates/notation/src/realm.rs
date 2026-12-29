@@ -542,8 +542,8 @@ impl<'a> Reader<'a> {
     }
 
     fn finish(mut self, listed: &[(String, Option<String>)]) -> Result<Realm> {
-        // “is the initial value of the *"Math"* property of the global object”: ECMA-262 has a clause for each of these as well, but
-        // a text that comes later can say it here only.
+        // “is the initial value of the *"Object"* property of the global object.” (§20.1.1): ECMA-262 has a clause for each of these as
+        // well (§19.3.23), but a text that comes later can say it here only.
         for (id, object) in &self.objects {
             for args in all(&object.facts, "global") {
                 let key = Key::Text(args[0].parts()[0].text().to_string());
