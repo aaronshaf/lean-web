@@ -1082,6 +1082,380 @@ paths = ["LICENSE", "contrib/puff/Makefile", "contrib/puff/zeros.raw", "test/inf
 hash = "sha256:ad103082dfceb7567cc864c3f60dee2432dad0df11c92ffd785c6842544e3fbc"
 license = "Zlib (LICENSE)"
 
+# How drawing becomes pixels (spec 065), and the pages that CSS and SVG draw. A version is a dated publication of the W3C.
+[geometry]
+title = "Geometry Interfaces Module Level 1"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/geometry-1/", pattern = "-geometry-1-{version}/" }
+
+[geometry.versions.20251204]
+files = { "spec.html" = "https://www.w3.org/TR/2025/CRD-geometry-1-20251204/" }
+hash = "sha256:8bc4ced41ecaa5711f9d2cce9c6e084fc7cb7980998e9e8664483541974a7ba2"
+license = "W3C Software and Document License"
+
+[compositing]
+title = "Compositing and Blending Level 1"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/compositing-1/", pattern = "-compositing-1-{version}/" }
+
+[compositing.versions.20240321]
+files = { "spec.html" = "https://www.w3.org/TR/2024/CRD-compositing-1-20240321/" }
+hash = "sha256:44763b944041388fd5a173053943609506a827e574be2406b6e78bd478201d02"
+license = "W3C Software and Document License"
+
+[filter-effects]
+title = "Filter Effects Module Level 1"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/filter-effects-1/", pattern = "-filter-effects-1-{version}/" }
+
+[filter-effects.versions.20181218]
+files = { "spec.html" = "https://www.w3.org/TR/2018/WD-filter-effects-1-20181218/" }
+hash = "sha256:42d3bc96b435237c24c507881fff14f3cc842db24363b479cc7c0cb48d39bf37"
+license = "W3C Software and Document License"
+
+[filter-effects-2]
+title = "Filter Effects Module Level 2"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/filter-effects-2/", pattern = "-filter-effects-2-{version}/" }
+
+[filter-effects-2.versions.20261124]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-filter-effects-2-20261124/" }
+hash = "sha256:b242163b568c409b53744ab24d46eb67d1f83cf0753a9c565e1633250dbed34d"
+license = "W3C Software and Document License"
+
+[css-masking]
+title = "CSS Masking Module Level 1"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-masking-1/", pattern = "-css-masking-1-{version}/" }
+
+[css-masking.versions.20210805]
+files = { "spec.html" = "https://www.w3.org/TR/2021/CRD-css-masking-1-20210805/" }
+hash = "sha256:a870abb77a3f9f831876fa4ec32541ffbbe17d8cf8883dd8bda0fd1311c7ac2a"
+license = "W3C Software and Document License"
+
+[css-shapes]
+title = "CSS Shapes Module Level 1"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-shapes-1/", pattern = "-css-shapes-1-{version}/" }
+
+[css-shapes.versions.20250612]
+files = { "spec.html" = "https://www.w3.org/TR/2025/CRD-css-shapes-1-20250612/" }
+hash = "sha256:f1d4b5773f2be31223d79f304851d58303f31434f6554e558fb5fc1e3df0e2f4"
+license = "W3C Software and Document License"
+
+[css-backgrounds]
+title = "CSS Backgrounds and Borders Module Level 3"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-backgrounds-3/", pattern = "-css-backgrounds-3-{version}/" }
+
+[css-backgrounds.versions.20240311]
+files = { "spec.html" = "https://www.w3.org/TR/2024/CRD-css-backgrounds-3-20240311/" }
+hash = "sha256:ed5c953975976aabe85991d9a48f290f10e446c42887c1fc7d337bae7a07333c"
+license = "W3C Software and Document License"
+
+[css-borders]
+title = "CSS Borders and Box Decorations Module Level 4"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-borders-4/", pattern = "-css-borders-4-{version}/" }
+
+[css-borders.versions.20251216]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-css-borders-4-20251216/" }
+hash = "sha256:e6c545c62b4cbced5ad58a821f12569ff8dced07b11c8f8b12496cb149c93580"
+license = "W3C Software and Document License"
+
+[css-transforms]
+title = "CSS Transforms Module Level 1"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-transforms-1/", pattern = "-css-transforms-1-{version}/" }
+
+[css-transforms.versions.20190214]
+files = { "spec.html" = "https://www.w3.org/TR/2019/CR-css-transforms-1-20190214/" }
+hash = "sha256:3a18e9a54bd31b56879d9fe8f99cd27b6728cc25a4fb0eec6ec993d85ace3252"
+license = "W3C Software and Document License"
+
+[css-transforms-2]
+title = "CSS Transforms Module Level 2"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-transforms-2/", pattern = "-css-transforms-2-{version}/" }
+
+[css-transforms-2.versions.20211109]
+files = { "spec.html" = "https://www.w3.org/TR/2021/WD-css-transforms-2-20211109/" }
+hash = "sha256:bb4d768de50f109025e986272ad69f7ee51d5ad91026cc2b137ee64d91445344"
+license = "W3C Software and Document License"
+
+[css-images]
+title = "CSS Images Module Level 3"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-images-3/", pattern = "-css-images-3-{version}/" }
+
+[css-images.versions.20231218]
+files = { "spec.html" = "https://www.w3.org/TR/2023/CRD-css-images-3-20231218/" }
+hash = "sha256:c49e514c1608e1864d2e2fab7621636839cba5931f30f8b32d7c0f16fcc3de9e"
+license = "W3C Software and Document License"
+
+[css-images-4]
+title = "CSS Images Module Level 4"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-images-4/", pattern = "-css-images-4-{version}/" }
+
+[css-images-4.versions.20250930]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-css-images-4-20250930/" }
+hash = "sha256:1b521bece52db59596a9fb77b698eed936b44f368325488b3a9e13c6db8f3c74"
+license = "W3C Software and Document License"
+
+[css-color]
+title = "CSS Color Module Level 4"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-color-4/", pattern = "-css-color-4-{version}/" }
+
+[css-color.versions.20261217]
+files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-css-color-4-20261217/" }
+hash = "sha256:9d9cb4993bf47c46ab908245f790bbd4ea5f1d02866783d299f252dd40d5885c"
+license = "W3C Software and Document License"
+
+[css-color-5]
+title = "CSS Color Module Level 5"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-color-5/", pattern = "-css-color-5-{version}/" }
+
+[css-color-5.versions.20261218]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-css-color-5-20261218/" }
+hash = "sha256:adeb3c7d85e218c5d6cf3a0f45f9d14058f897de33ee3c4267aac85a277ea44b"
+license = "W3C Software and Document License"
+
+[css-color-hdr]
+title = "CSS Color HDR Module Level 1"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/css-color-hdr-1/", pattern = "-css-color-hdr-1-{version}/" }
+
+[css-color-hdr.versions.20261117]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-css-color-hdr-1-20261117/" }
+hash = "sha256:9ce056c6a1df4da55249d074bc0dabecef75329553fc8d342d11a5ca0c34b12e"
+license = "W3C Software and Document License"
+
+[webcodecs]
+title = "WebCodecs, whose `ImageDecoder` decodes images for scripts"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs/", pattern = "-webcodecs-{version}/" }
+
+[webcodecs.versions.20261119]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webcodecs-20261119/" }
+hash = "sha256:5315b5c53d145be081429a2ac9ff26eba7e7ace7702c400f1ee0f29e8fb92d50"
+license = "W3C Software and Document License"
+
+# Its chapters are pages of their own: the ones that say how something is drawn.
+[svg2]
+title = "Scalable Vector Graphics (SVG) 2"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/SVG2/", pattern = "-SVG2-{version}/" }
+
+[svg2.versions.20261006]
+hash = "sha256:80ac18844b80364cf051a6bca153248029f936603342aad2c780da76a56c8f8d"
+license = "W3C Software and Document License"
+
+[svg2.versions.20261006.files]
+"render.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/render.html"
+"geometry.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/geometry.html"
+"coords.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/coords.html"
+"paths.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/paths.html"
+"shapes.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/shapes.html"
+"painting.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/painting.html"
+"pservers.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/pservers.html"
+
+# The W3C has not published these two yet. So they are the editors' drafts, at the newest commit of the day they are named for
+# (spec 003 FR7).
+[compositing-2]
+title = "Compositing and Blending Level 2"
+used-by = ["gen"]
+latest = { head = "https://github.com/w3c/csswg-drafts" }
+
+[compositing-2.versions.2026-12-28]
+git = "https://github.com/w3c/csswg-drafts"
+commit = "24cf95edb0319bb93f1cdcb2c7f5a37d684ba7b0"
+paths = ["compositing-2/Overview.bs"]
+hash = "sha256:98e6c1451a57898337f278d5e33b770149a70f366f2137ea62d7c562f1fd28ca"
+license = "W3C Software and Document License"
+
+[css-shapes-2]
+title = "CSS Shapes Module Level 2"
+used-by = ["gen"]
+latest = { head = "https://github.com/w3c/csswg-drafts" }
+
+[css-shapes-2.versions.2026-12-28]
+git = "https://github.com/w3c/csswg-drafts"
+commit = "24cf95edb0319bb93f1cdcb2c7f5a37d684ba7b0"
+paths = ["css-shapes-2/Overview.bs"]
+hash = "sha256:2fd6e642b1eff97b776b7717ec279b0d267438e5d41164fd2c11ea75050ded25"
+license = "W3C Software and Document License"
+
+# Color profiles, and what the code points of a video or an image mean (spec 065 FR5, FR14). The version of a recommendation of the
+# ITU-R is its revision and the month of that.
+[icc]
+title = "ICC.1, Image technology colour management, version 4 of the profile format"
+read-by = "people"
+latest = { fixed = "the last revision of version 4 of the profile format; the ICC lists its specifications on color.org without a page that names the newest" }
+
+[icc.versions.2022-05]
+files = { "icc.pdf" = "https://www.color.org/specification/ICC.1-2022-05.pdf" }
+hash = "sha256:9a8c2cd5f35ecd5639b32a7b0dbe22520269a1277eee901512f7074beb26b772"
+license = "the ICC's, which gives it out free of charge and keeps all rights"
+
+[icc-v2]
+title = "ICC.1, File Format for Color Profiles, version 2, which most profiles in images have"
+read-by = "people"
+latest = { fixed = "the last revision of version 2 of the profile format" }
+
+[icc-v2.versions.2001-04]
+files = { "icc.pdf" = "https://www.color.org/ICC_Minor_Revision_for_Web.pdf" }
+hash = "sha256:adaeec1aff48c26ec4555a41d4070577d1bda6a1d8412fe692883654a20ad01d"
+license = "the ICC's, which permits using and copying it (its section \"Copyright notice\")"
+
+[h273]
+title = "ITU-T H.273, Coding-independent code points for video signal type identification"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-H.273/en", pattern = "T-REC-H.273-{version}-I\"" }
+
+[h273.versions.202407]
+files = { "h273.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-H.273-202407-I!!PDF-E&type=items" }
+hash = "sha256:cc32ad717fe0d2acec168a101c60b35b49c977371cf430af7fdc85137ffa0244"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[bt601]
+title = "ITU-R BT.601, Studio encoding parameters of digital television for standard 4:3 and wide screen 16:9 aspect ratios"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/R-REC-BT.601/en", pattern = "R-REC-BT.601-{version}-I" }
+
+[bt601.versions.7-201103]
+files = { "bt601.pdf" = "https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.601-7-201103-I!!PDF-E.pdf" }
+hash = "sha256:969d75ef23439c5bc5061814e4f382a53d19306de46093f79c7737e36211934b"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[bt709]
+title = "ITU-R BT.709, Parameter values for the HDTV standards"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/R-REC-BT.709/en", pattern = "R-REC-BT.709-{version}-I" }
+
+[bt709.versions.6-201506]
+files = { "bt709.pdf" = "https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.709-6-201506-I!!PDF-E.pdf" }
+hash = "sha256:5e000a4deb51862061f25e8c3e71bd4c51d12f6f33b588e65c5eb2b57c788e45"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[bt2020]
+title = "ITU-R BT.2020, Parameter values for ultra-high definition television systems"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/R-REC-BT.2020/en", pattern = "R-REC-BT.2020-{version}-I" }
+
+[bt2020.versions.2-201510]
+files = { "bt2020.pdf" = "https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2020-2-201510-I!!PDF-E.pdf" }
+hash = "sha256:41b16409bb1fe63c341d12490a9c72964b9de5d2122ea5a2a8312fbe2eb24e17"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[bt2100]
+title = "ITU-R BT.2100, Image parameter values for high dynamic range television"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/R-REC-BT.2100/en", pattern = "R-REC-BT.2100-{version}-I" }
+
+[bt2100.versions.3-202502]
+files = { "bt2100.pdf" = "https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2100-3-202502-I!!PDF-E.pdf" }
+hash = "sha256:76909cc391405fa73321b3b05915e92f5190196daf1e69c4b61ef15a03d408ba"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+# The formats of images (spec 066). GIF89a is among the texts of `Compression` above.
+[png]
+title = "Portable Network Graphics (PNG) Specification, Third Edition"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/png-3/", pattern = "-png-3-{version}/" }
+
+[png.versions.20250624]
+files = { "spec.html" = "https://www.w3.org/TR/2025/REC-png-3-20250624/" }
+hash = "sha256:7088086f76c61583a3518bb5376a54caa027b74beb818706cd96dc18ce2dd2a5"
+license = "W3C Software and Document License"
+
+[t81]
+title = "ITU-T T.81, JPEG: requirements and guidelines for continuous-tone still images"
+read-by = "people"
+latest = { fixed = "the only edition, of 1992; the W3C has a copy whose text can be searched" }
+
+[t81.versions.1992-09]
+files = { "t81.pdf" = "https://www.w3.org/Graphics/JPEG/itu-t81.pdf" }
+hash = "sha256:d4a843a7ae7947a4306d06a3a1e9a62ff68a3453249cb15cf28a3768bccb4fd8"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[t871]
+title = "ITU-T T.871, JPEG File Interchange Format (JFIF)"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-T.871/en", pattern = "T-REC-T.871-{version}-I\"" }
+
+[t871.versions.201105]
+files = { "t871.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.871-201105-I!!PDF-E&type=items" }
+hash = "sha256:cc8cc15fa94a97fc3e665a7dec9257003aef073d9e3ee97d652163020f2148e5"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[t872]
+title = "ITU-T T.872, JPEG for printing systems, with CMYK, YCCK and Adobe's marker"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-T.872/en", pattern = "T-REC-T.872-{version}-I\"" }
+
+[t872.versions.201206]
+files = { "t872.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.872-201206-I!!PDF-E&type=items" }
+hash = "sha256:b3c07df9c0364601a03336258868625d23c9fc2c0090c53d1c6280dc91a1aa16"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[rfc9649]
+title = "RFC 9649, WebP Image Format"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc9649.versions.2024-11]
+files = { "rfc9649.txt" = "https://www.rfc-editor.org/rfc/rfc9649.txt" }
+hash = "sha256:fa02a0fd585c46b925ed89739b933c203665b42bf7a995db726d4ab824b9254f"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc6386]
+title = "RFC 6386, VP8 Data Format and Decoding Guide, whose key frames are WebP's lossy images"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc6386.versions.2011-11]
+files = { "rfc6386.txt" = "https://www.rfc-editor.org/rfc/rfc6386.txt" }
+hash = "sha256:10dd77c0c86c19d1b8e936502614e784687cd5297b36c4096df722f5f92c8a92"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[avif]
+title = "AV1 Image File Format (AVIF)"
+used-by = ["gen"]
+latest = { tags = "https://github.com/AOMediaCodec/av1-avif", pattern = "refs/tags/v{version}\n" }
+
+[avif.versions."1.2.0"]
+files = { "spec.html" = "https://aomediacodec.github.io/av1-avif/v1.2.0.html" }
+hash = "sha256:6eb3d8e9862e25761e7e9c2e31716845331ca68b97d842b6f4584eeeed37e90b"
+license = "the Alliance for Open Media's (http://aomedia.org/license/)"
+
+# Microsoft's pages about the headers of a bitmap (spec 066 FR6). No releases: a version is the newest commit of the day it is named for.
+[win32-docs]
+title = "Microsoft's documentation of Win32: how a bitmap is stored"
+read-by = "people"
+latest = { head = "https://github.com/MicrosoftDocs/win32", branch = "docs" }
+
+[win32-docs.versions.2026-12-28]
+git = "https://github.com/MicrosoftDocs/win32"
+commit = "bc82a65f74ef2c4f2f44a3d7db5f7cfebfdc3583"
+paths = ["LICENSE", "desktop-src/gdi/bitmap-compression.md", "desktop-src/gdi/bitmap-header-types.md", "desktop-src/gdi/bitmap-storage.md"]
+hash = "sha256:623a565b3681939c0eaee5f9e63333b28df7b62859879c71e90b155920f39f35"
+license = "CC-BY-4.0 for the text (LICENSE)"
+
+[sdk-api]
+title = "Microsoft's documentation of the Windows SDK: the headers of a bitmap file"
+read-by = "people"
+latest = { head = "https://github.com/MicrosoftDocs/sdk-api", branch = "docs" }
+
+[sdk-api.versions.2026-12-28]
+git = "https://github.com/MicrosoftDocs/sdk-api"
+commit = "656e9656bfaef34dd29cd7ee9e1146aec17e924c"
+paths = ["LICENSE", "sdk-api-src/content/wingdi/ns-wingdi-bitmapcoreheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapfileheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapinfoheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapv4header.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapv5header.md", "sdk-api-src/content/wingdi/ns-wingdi-rgbquad.md", "sdk-api-src/content/wingdi/ns-wingdi-rgbtriple.md"]
+hash = "sha256:febdcbfb3d674a77d3ae852dbdee297203234c067c44238bb2c276c93f33c4fd"
+license = "CC-BY-4.0 for the text (LICENSE)"
+
 # The test vectors of cryptography (spec 063 FR6). Each archive keeps NIST's name for what it has.
 [cavp]
 title = "NIST's Cryptographic Algorithm Validation Program: the response files"
