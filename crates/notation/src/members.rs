@@ -369,7 +369,7 @@ const AMONG: &[(&str, &str)] = &[
 ];
 
 /// Where the text itself takes less than its table says: the second argument of [[Construct]] is an “Object” in Table 5, and every [[Construct]]
-/// takes “a constructor”, which is all that Construct gives them (§7.3.15).
+/// takes “a constructor”, which is all that Construct gives them (§7.3.14, `docs/spec-issues/new-target-is-any-object.md`).
 fn is_narrower_in_the_text(method: &str, declared: &Term, own: &Term) -> bool {
     let is = |kind: &Term, name: &str| matches!(kind, Term::Node("tname", parts) if parts[0].text() == name);
     method == "[[Construct]]" && is(declared, "Object") && is(own, "constructor")
