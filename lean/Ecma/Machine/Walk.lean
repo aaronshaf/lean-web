@@ -1,0 +1,929 @@
+import Ecma.Machine.Run
+
+/-!
+# Default definitions that walk a tree, in one go
+
+ECMA-262 defines Contains, ContainsArguments and AllPrivateIdentifiersValid by default for every Parse Node: "For each child node _child_ of
+this Parse Node, do": if the operation says so of _child_, return, and after the last one return the opposite (§8.5.1). Most of the steps of
+parsing a program are these.
+
+`run` takes them one by one. Compiled code goes over all nodes without a rule of their own at once, counts the steps, and goes on with the
+configuration that the steps lead to. `run_eq` says that this is the same run, for every program, host, budget and stream of choices: the
+same steps, frames and locals, the same store, and the same stop where one of the steps between cannot go on.
+-/
+
+namespace Ecma.Machine
+
+open Notation
+
+variable {M : Model} {H : HostOps M} {P : Program}
+
+/-! ## What a walk is -/
+
+/-- An algorithm that is a default definition of this kind: where its locals are, and what it does. The local 0 has the Parse Node. -/
+structure Walk where
+  /-- The operation. -/
+  op : Name
+  table : SdoTable := { rules := .leaf }
+  size : Nat := 0
+  /-- The local with the child, the one with the result of the call, and the one with the children to come. -/
+  x : Nat
+  t : Nat
+  r : Nat
+  /-- Whether the operation has a parameter, in the local 1. -/
+  extra : Bool
+  /-- Whether the steps ask first if the child is an instance of the parameter. -/
+  sym : Bool
+  /-- The result of a child that ends the loop. -/
+  stop : Bool
+
+/-- Where the steps ask whether the child is an instance of a nonterminal. The call comes next. -/
+def Walk.isa (w : Walk) : Nat :=
+  match w.sym with
+  | true => 4
+  | false => 2
+
+def Walk.args (w : Walk) : List Exp :=
+  .var w.x :: match w.extra with
+    | true => [.var 1]
+    | false => []
+
+def Walk.params (w : Walk) : List ParamMode :=
+  .required :: match w.extra with
+    | true => [.required]
+    | false => []
+
+/-- What the steps of a walk are. -/
+def Walk.instr (w : Walk) (i : Nat) : Option Instr :=
+  if i = 0 then some (.eval w.r (.childNodes [.var 0]))
+  else if i = 1 then some (.next w.x w.r (w.isa + 3))
+  else if i = 2 ∧ w.sym = true then some (.branch (.pred .isInstanceOf [.var w.x, .var 1]) 1)
+  else if i = w.isa then some (.branch (.isA (.var w.x) (.kind .nonterminalInstance)) 3)
+  else if i = w.isa + 1 then some (.call w.t (.sdo w.op) w.args)
+  else if i = w.isa + 2 then some (.branch (.is (.var w.t) (.lit (.bool w.stop))) 1)
+  else if i = w.isa + 4 then some (.loop (w.isa + 3))
+  else if i = w.isa + 5 then some (.ret (.lit (.bool !w.stop)))
+  else none
+
+/-- `a` is the default definition of an operation, and its steps are those of the walk `w`. -/
+structure Walk.Of (w : Walk) (P : Program) (a : AlgId) : Prop where
+  steps : ∀ i ins, w.instr i = some ins → ∃ p, fetch P a i = some ⟨p, ins⟩
+  proc : ∃ q, P.def? a = some (.proc q) ∧ q.id = a ∧ q.size = w.size ∧ q.params = w.params
+  table : P.sdos.find? w.op = some w.table
+  otherwise : ∃ rule, w.table.otherwise = some rule ∧ rule.proc = a ∧ rule.kids = []
+  notEvaluation : Nat.beq w.op n%"Evaluation" = false
+  locals : (0 < w.x ∧ w.x < w.size) ∧ (0 < w.t ∧ w.t < w.size) ∧ (0 < w.r ∧ w.r < w.size) ∧
+    w.x ≠ w.t ∧ w.x ≠ w.r ∧ w.t ≠ w.r ∧
+    (w.extra = true → 1 < w.x ∧ 1 < w.t ∧ 1 < w.r) ∧ (w.sym = true → w.extra = true)
+
+/-! ## Going over a tree -/
+
+/-- Where a walk comes to, and in how many steps. -/
+inductive Walked (M : Model) where
+  /-- All children are gone over. The next step returns; these are the locals before it. -/
+  | over (locals : Locals M) (steps : Nat)
+  /-- Something else comes next, in these frames. -/
+  | at (frames : List (Frame M.toSorts)) (steps : Nat)
+
+/-- Whether the child is surely not what the operation looks for. -/
+def Walk.passes (w : Walk) (σ : M.Store) (tree : Ref) (s : Value M) (c : ParseNode) : Bool :=
+  match w.sym with
+  | true => match isInstanceOfSymbol σ tree c s with
+    | .ok false => true
+    | _ => false
+  | false => true
+
+section
+variable (w : Walk) (a : AlgId) (σ : M.Store) (limit : Nat)
+
+/-- The arguments of the call for a child. `s` is the argument of the operation, if it has one. -/
+def Walk.values (tree : Ref) (s : Value M) (c : ParseNode) : List (Value M) :=
+  .node tree c :: match w.extra with
+    | true => [s]
+    | false => []
+
+/-- The locals with the next child, before those in `cs`. -/
+def Walk.taken (tree : Ref) (L : Locals M) (c : ParseNode) (cs : List ParseNode) : Locals M :=
+  setLocal (setLocal L w.r (.rest (Prim.presentKids tree cs))) w.x (.node tree c)
+
+mutual
+/-- Go over the children of a node, `k` steps after the start. The activation for it gives its result to the local `dst` of the frames
+`below`. A walk stops where it has gone `d` levels down, so that it needs no more of the stack, and at the first child after `limit` steps, less than
+ten later: neither changes what the run does. -/
+def Walk.visit (tree : Ref) (s : Value M) (dst : Nat) (below : List (Frame M.toSorts)) (d k : Nat) : ParseNode → Walked M
+  | .node i b p st x y ks cs =>
+    Walk.go tree s dst below d (setLocal (initialLocals (w.values tree s (.node i b p st x y ks cs)) w.size) w.r
+      (.rest (Prim.presentKids tree ks))) (k + 1) ks
+  | _ => .at [] 0
+/-- Go over some children. -/
+def Walk.go (tree : Ref) (s : Value M) (dst : Nat) (below : List (Frame M.toSorts)) (d : Nat) (L : Locals M) (k : Nat) :
+    List ParseNode → Walked M
+  | [] => match Nat.ble limit k with
+    | true => .at (.alg a 1 L dst :: below) k
+    | false => .over L (k + 1)
+  | c :: cs => match Nat.ble limit k with
+    | true => .at (.alg a 1 L dst :: below) k
+    | false => match c with
+      | .absent => Walk.go tree s dst below d L k cs
+      | .term u v => match w.passes σ tree s (.term u v) with
+        | true => Walk.go tree s dst below d (w.taken tree L (.term u v) cs) (k + w.isa / 2 + 2) cs
+        | false => .at (.alg a 1 L dst :: below) k
+      | .node i b p st x y ks us => match w.passes σ tree s (.node i b p st x y ks us) with
+        | true => match ruleOf w.table b ks, d with
+          | none, d + 1 =>
+            let L := w.taken tree L (.node i b p st x y ks us) cs
+            match Walk.visit tree s w.t (.alg a (w.isa + 2) L dst :: below) d (k + w.isa / 2 + 2) (.node i b p st x y ks us) with
+            | .over _ k => Walk.go tree s dst below (d + 1) (setLocal L w.t (.bool !w.stop)) (k + 3) cs
+            | .at frames k => .at frames k
+          | _, _ => .at (.alg a (w.isa + 1) (w.taken tree L (.node i b p st x y ks us) cs) dst :: below) (k + w.isa / 2 + 1)
+        | false => .at (.alg a 1 L dst :: below) k
+end
+
+/-- The Parse Nodes that a loop has still to visit, all of one tree. -/
+def kidsOf : Value M → Option (Ref × List ParseNode)
+  | .rest vs => nodesOf vs
+  | _ => none
+where
+  nodesOf : List (Value M) → Option (Ref × List ParseNode)
+    | [] => some (0, [])
+    | [.node t n] => match n.present with
+      | true => some (t, [n])
+      | false => none
+    | .node t n :: vs => match nodesOf vs with
+      | some (t', ns) => match Nat.beq t t' && n.present with
+        | true => some (t, n :: ns)
+        | false => none
+      | none => none
+    | _ => none
+
+/-- How many levels a walk goes down at once. -/
+def Walk.depth : Nat := 1000
+
+/-- After a walk is over: its activation returns, and that below it goes on with its own children, if it is one of the same walk. -/
+def Walk.climb : (fs : List (Frame M.toSorts)) → (L : Locals M) → (dst k : Nat) → List (Frame M.toSorts) × Nat
+  | .alg a' pc L' dst' :: fs, L, dst, k =>
+    match Nat.beq a' a && Nat.beq pc (w.isa + 2) && Nat.beq dst w.t && Nat.beq L'.size w.size && Nat.blt k limit, kidsOf (local? L' w.r) with
+    | true, some (tree, cs) =>
+      match w.go a σ limit tree (local? L' 1) dst' fs Walk.depth (setLocal L' w.t (.bool !w.stop)) (k + 3) cs with
+      | .over L k => Walk.climb fs L dst' k
+      | .at frames k => (frames, k)
+    | _, _ => (.alg a (w.isa + 5) L dst :: .alg a' pc L' dst' :: fs, k)
+  | fs, L, dst, k => (.alg a (w.isa + 5) L dst :: fs, k)
+
+/-- The frames that a walk leads to when the activation of the walk `w` is innermost, with the children `cs` still to visit. -/
+def Walk.on (tree : Ref) (s : Value M) (dst : Nat) (fs : List (Frame M.toSorts)) (L : Locals M) (k : Nat) (cs : List ParseNode) :
+    List (Frame M.toSorts) × Nat :=
+  match w.go a σ limit tree s dst fs Walk.depth L k cs with
+  | .over L k => w.climb a σ limit fs L dst k
+  | .at frames k => (frames, k)
+
+end
+
+/-- Where the walk leads that the innermost activation is at the start of, or in which a call has just returned. -/
+def walked (ws : List (AlgId × Walk)) (limit : Nat) (σ : M.Store) : List (Frame M.toSorts) → Option (List (Frame M.toSorts) × Nat)
+  | .alg a pc L dst :: fs => match Nat.beq pc 0 with
+    | true => match local? L 0 with
+      | .node tree (.node _ _ _ _ _ _ ks _) => match find? a ws with
+        | none => none
+        | some w => match Nat.beq L.size w.size with
+          | false => none
+          | true => some (w.on a σ limit tree (local? L 1) dst fs (setLocal L w.r (.rest (Prim.presentKids tree ks))) 1 ks)
+      | _ => none
+    | false => match Nat.beq pc 4 || Nat.beq pc 6 with
+      | false => none
+      | true => match find? a ws with
+        | none => none
+        | some w => match Nat.beq pc (w.isa + 2) && Nat.beq L.size w.size, local? L w.t, kidsOf (local? L w.r) with
+          | true, .bool b, some (tree, cs) => match b == w.stop with
+            | false => some (w.on a σ limit tree (local? L 1) dst fs L 2 cs)
+            | true => none
+          | _, _, _ => none
+  | _ => none
+
+/-! ## Finding the walks of a program -/
+
+/-- The walk that some steps are. -/
+def Walk.read (code : List Instr) : Option Walk :=
+  match code with
+  | [.eval r (.childNodes [.var z]), .next x r₁ n, .branch (.isA (.var x₁) (.kind .nonterminalInstance)) three,
+      .call t (.sdo op) args, .branch (.is (.var t₁) (.lit (.bool stop))) one, .ret (.lit (.bool _)), .loop back,
+      .ret (.lit (.bool last))] =>
+    match args with
+    | [.var x₂] =>
+      match Nat.beq z 0 && Nat.beq r₁ r && Nat.beq n 5 && Nat.beq x₁ x && Nat.beq three 3 && Nat.beq t₁ t && Nat.beq one 1 && Nat.beq back 5 &&
+          Nat.beq x₂ x && last == !stop with
+      | true => some { op, x, t, r, extra := false, sym := false, stop }
+      | false => none
+    | [.var x₂, .var y] =>
+      match Nat.beq z 0 && Nat.beq r₁ r && Nat.beq n 5 && Nat.beq x₁ x && Nat.beq three 3 && Nat.beq t₁ t && Nat.beq one 1 && Nat.beq back 5 &&
+          Nat.beq x₂ x && last == !stop && Nat.beq y 1 with
+      | true => some { op, x, t, r, extra := true, sym := false, stop }
+      | false => none
+    | _ => none
+  | [.eval r (.childNodes [.var z]), .next x r₁ n, .branch (.pred .isInstanceOf [.var x₃, .var y₁]) one₁, .ret _,
+      .branch (.isA (.var x₁) (.kind .nonterminalInstance)) three, .call t (.sdo op) [.var x₂, .var y],
+      .branch (.is (.var t₁) (.lit (.bool stop))) one, .ret (.lit (.bool _)), .loop back, .ret (.lit (.bool last))] =>
+    match Nat.beq z 0 && Nat.beq r₁ r && Nat.beq n 7 && Nat.beq x₁ x && Nat.beq three 3 && Nat.beq t₁ t && Nat.beq one 1 && Nat.beq back 7 &&
+        Nat.beq x₂ x && last == !stop && Nat.beq y 1 && Nat.beq x₃ x && Nat.beq y₁ 1 && Nat.beq one₁ 1 with
+    | true => some { op, x, t, r, extra := true, sym := true, stop }
+    | false => none
+  | _ => none
+
+/-- Whether the locals of a walk are there, and are different ones. -/
+def Walk.isApart (w : Walk) (size : Nat) : Bool :=
+  Nat.blt 0 w.x && Nat.blt w.x size && Nat.blt 0 w.t && Nat.blt w.t size && Nat.blt 0 w.r && Nat.blt w.r size &&
+    !Nat.beq w.x w.t && !Nat.beq w.x w.r && !Nat.beq w.t w.r &&
+    (!w.extra || (Nat.blt 1 w.x && Nat.blt 1 w.t && Nat.blt 1 w.r)) && (!w.sym || w.extra)
+
+/-- Whether an algorithm has the parameters of a walk. -/
+def Walk.takes (w : Walk) (params : List ParamMode) : Bool :=
+  match params, w.extra with
+  | [.required], false => true
+  | [.required, .required], true => true
+  | _, _ => false
+
+/-- The walk that an algorithm is, if it is one: the default definition of the operation that it calls. -/
+def walk? (P : Program) (a : AlgId) : Option Walk :=
+  match P.def? a with
+  | some (.proc q) => match Walk.read (q.code.toList.map (·.instr)) with
+    | none => none
+    | some w => match P.sdos.find? w.op with
+      | none => none
+      | some table => match table.otherwise with
+        | none => none
+        | some rule =>
+          match Nat.beq rule.proc a && Nat.beq q.id a && rule.kids.isEmpty && !Nat.beq w.op n%"Evaluation" && w.isApart q.size &&
+              w.takes q.params with
+          | true => some { w with table, size := q.size }
+          | false => none
+  | _ => none
+
+/-- The walks of a program, each with its algorithm. -/
+def walksOf (P : Program) : List (AlgId × Walk) :=
+  P.sdos.toList.filterMap fun (_, table) => match table.otherwise with
+    | some rule => match walk? P rule.proc with
+      | some w => some (rule.proc, w)
+      | none => none
+    | none => none
+
+/-! ## Running -/
+
+/-- What becomes of a run after a step. -/
+@[inline] def afterStep (again : Config M H → List H.Choice → RunResult M H) (cs : List H.Choice) : StepResult M H → RunResult M H
+  | .next c' => again c' cs
+  | .needs c k => match cs with
+    | [] => .needsChoice c
+    | x :: cs => match k x with
+      | some c' => again c' cs
+      | none => .stop .invalidChoice c cs
+  | .done v c' => .done v c' cs
+  | .stop why c' => .stop why c' cs
+
+/-- `run`, which takes the walks `ws` in one go. `fuel` is the budget it began with, which bounds how often it goes on. -/
+def runWith (ws : List (AlgId × Walk)) (P : Program) (H : HostOps M) :
+    (fuel budget : Nat) → (c : Config M H) → (cs : List H.Choice) → RunResult M H
+  | 0, _, c, cs => .outOfSteps c cs
+  | fuel + 1, budget, c, cs => match budget with
+    | 0 => .outOfSteps c cs
+    | n + 1 => match walked ws (n - 20) c.store c.frames with
+      | some (frames, j + 1) => match Nat.ble j n with
+        | true => runWith ws P H fuel (n - j) { c with frames, steps := c.steps + (j + 1) } cs
+        | false => afterStep (runWith ws P H fuel n) cs (step P H c)
+      | _ => afterStep (runWith ws P H fuel n) cs (step P H c)
+
+/-- `run`, as compiled code does it. -/
+def runWalking (budget : Nat) (P : Program) (H : HostOps M) (c : Config M H) (cs : List H.Choice) : RunResult M H :=
+  runWith (walksOf P) P H budget budget c cs
+
+/-! ## The steps of a walk -/
+
+/-- From the frames `fs` a run comes to the frames `fs'` in `k` steps, whatever its other parts are, and nothing else changes. -/
+def Goes (P : Program) (H : HostOps M) (σ : M.Store) (k : Nat) (fs fs' : List (Frame M.toSorts)) : Prop :=
+  ∀ cx ag h m n cs, run (k + n) P H ⟨fs, cx, ag, σ, h, m⟩ cs = run n P H ⟨fs', cx, ag, σ, h, m + k⟩ cs
+
+variable {σ : M.Store}
+
+theorem Goes.refl (fs : List (Frame M.toSorts)) : Goes P H σ 0 fs fs := fun cx ag h m n cs => by
+  rw [Nat.zero_add, Nat.add_zero]
+
+theorem Goes.trans {j k : Nat} {fs fs' fs'' : List (Frame M.toSorts)} (h₁ : Goes P H σ j fs fs') (h₂ : Goes P H σ k fs' fs'') :
+    Goes P H σ (j + k) fs fs'' := fun cx ag h m n cs => by
+  rw [Nat.add_assoc, h₁ cx ag h m, h₂ cx ag h (m + j), Nat.add_assoc]
+
+/-- One step that goes on with other frames only. -/
+theorem Goes.one {fs fs' : List (Frame M.toSorts)}
+    (hs : ∀ cx ag h m, step P H ⟨fs, cx, ag, σ, h, m⟩ = .next ⟨fs', cx, ag, σ, h, m + 1⟩) : Goes P H σ 1 fs fs' := fun cx ag h m n cs => by
+  rw [Nat.add_comm 1 n]
+  simp only [run, hs]
+
+/-! ### Locals -/
+
+theorem local?_setLocal (L : Locals M) (i j : Nat) (v : Value M) (hi : i < L.size) :
+    local? (setLocal L i v) j = if i = j then v else local? L j := by
+  rw [local?_eq, setLocal_eq]
+  simp only [localAt, setLocalAt, Array.getD_eq_getD_getElem?, Array.getElem?_setIfInBounds]
+  by_cases h : i = j
+  · subst h; simp [hi]
+  · simp [h]
+
+theorem local?_same {L : Locals M} {i : Nat} (v : Value M) (hi : i < L.size) : local? (setLocal L i v) i = v := by
+  rw [local?_setLocal L i i v hi]; simp
+
+theorem local?_other {L : Locals M} {i j : Nat} (v : Value M) (hi : i < L.size) (h : i ≠ j) : local? (setLocal L i v) j = local? L j := by
+  rw [local?_setLocal L i j v hi]; simp [h]
+
+theorem size_setLocal (L : Locals M) (i : Nat) (v : Value M) : (setLocal L i v).size = L.size := by
+  rw [setLocal_eq]; simp [setLocalAt]
+
+theorem length_pad : ∀ (vs : List (Value M)) (n : Nat), vs.length ≤ n → (initialLocals.pad vs n).length = n
+  | [], n, _ => by simp [initialLocals.pad]
+  | v :: vs, n, h => by
+    have h : vs.length + 1 ≤ n := h
+    show (initialLocals.pad vs (n - 1)).length + 1 = n
+    rw [length_pad vs (n - 1) (by omega)]; omega
+
+theorem size_initialLocals {vs : List (Value M)} {n : Nat} (h : vs.length ≤ n) : (initialLocals vs n).size = n := length_pad vs n h
+
+theorem local?_first (v : Value M) (vs : List (Value M)) (n : Nat) : local? (initialLocals (v :: vs) n) 0 = v := rfl
+
+theorem local?_second (v w : Value M) (vs : List (Value M)) (n : Nat) : local? (initialLocals (v :: w :: vs) n) 1 = w := rfl
+
+/-! ### One instruction each -/
+
+theorem Walk.instr_isa (w : Walk) : w.instr w.isa = some (.branch (.isA (.var w.x) (.kind .nonterminalInstance)) 3) := by
+  unfold Walk.instr Walk.isa; cases w.sym <;> rfl
+theorem Walk.instr_call (w : Walk) : w.instr (w.isa + 1) = some (.call w.t (.sdo w.op) w.args) := by
+  unfold Walk.instr Walk.isa; cases w.sym <;> rfl
+theorem Walk.instr_result (w : Walk) : w.instr (w.isa + 2) = some (.branch (.is (.var w.t) (.lit (.bool w.stop))) 1) := by
+  unfold Walk.instr Walk.isa; cases w.sym <;> rfl
+theorem Walk.instr_loop (w : Walk) : w.instr (w.isa + 4) = some (.loop (w.isa + 3)) := by
+  unfold Walk.instr Walk.isa; cases w.sym <;> rfl
+theorem Walk.instr_ret (w : Walk) : w.instr (w.isa + 5) = some (.ret (.lit (.bool !w.stop))) := by
+  unfold Walk.instr Walk.isa; cases w.sym <;> rfl
+
+section
+variable {a : AlgId} {w : Walk} (hw : w.Of P a) {L : Locals M} {dst : Nat} {below : List (Frame M.toSorts)}
+include hw
+
+/-- The step that a walk takes at a position. -/
+theorem Walk.Of.step {i : Nat} {ins : Instr} (hi : w.instr i = some ins) (cx : List Ref) (ag : Ref) (h : H.State) (m : Nat) :
+    ∃ p, step P H ⟨.alg a i L dst :: below, cx, ag, σ, h, m⟩ =
+      seenByProgram P (m + 1) (exec a i L dst below cx ag (m + 1) p H h ⟨P, below, cx, ag⟩ σ ins) := by
+  obtain ⟨p, hp⟩ := hw.steps i ins hi
+  exact ⟨p, by show runLine P H a i L dst below cx ag σ h m (fetch P a i) = _; rw [hp]; rfl⟩
+
+theorem Walk.Of.start {tree : Ref} {n : ParseNode} (h0 : local? L 0 = .node tree n) :
+    Goes P H σ 1 (.alg a 0 L dst :: below) (.alg a 1 (setLocal L w.r (.rest (Prim.presentKids tree n.kids))) dst :: below) :=
+  .one fun cx ag h m => by
+    obtain ⟨p, hp⟩ := hw.step (σ := σ) (L := L) (dst := dst) (below := below) (i := 0) rfl cx ag h m
+    rw [hp]
+    show seenByProgram P (m + 1) (putIn a 0 L dst below cx ag h (m + 1) p w.r (childNodesOf (.ok [local? L 0] σ))) = _
+    rw [h0]
+    rfl
+
+theorem Walk.Of.next {v : Value M} {vs : List (Value M)} (hr : local? L w.r = .rest (v :: vs)) :
+    Goes P H σ 1 (.alg a 1 L dst :: below) (.alg a 2 (setLocal (setLocal L w.r (.rest vs)) w.x v) dst :: below) :=
+  .one fun cx ag h m => by
+    obtain ⟨p, hp⟩ := hw.step (σ := σ) (L := L) (dst := dst) (below := below) (i := 1) rfl cx ag h m
+    rw [hp]
+    show seenByProgram P (m + 1) (nextOf a 1 L dst below cx ag h (m + 1) p w.x w.r (w.isa + 3) σ (local? L w.r)) = _
+    rw [hr]
+    rfl
+
+theorem Walk.Of.last (hr : local? L w.r = .rest []) :
+    Goes P H σ 1 (.alg a 1 L dst :: below) (.alg a (w.isa + 5) L dst :: below) :=
+  .one fun cx ag h m => by
+    obtain ⟨p, hp⟩ := hw.step (σ := σ) (L := L) (dst := dst) (below := below) (i := 1) rfl cx ag h m
+    rw [hp]
+    show seenByProgram P (m + 1) (nextOf a 1 L dst below cx ag h (m + 1) p w.x w.r (w.isa + 3) σ (local? L w.r)) = _
+    rw [hr]
+    show StepResult.next _ = _
+    rw [show 1 + 1 + (w.isa + 3) = w.isa + 5 by omega]
+
+/-- An instruction that goes on with other frames only is a step. -/
+theorem Walk.Of.goes {i : Nat} {ins : Instr} {fs : List (Frame M.toSorts)} (hi : w.instr i = some ins)
+    (he : ∀ cx ag h m p, exec a i L dst below cx ag (m + 1) p H h ⟨P, below, cx, ag⟩ σ ins = .next ⟨fs, cx, ag, σ, h, m + 1⟩) :
+    Goes P H σ 1 (.alg a i L dst :: below) fs :=
+  .one fun cx ag h m => by
+    obtain ⟨p, hp⟩ := hw.step (σ := σ) (L := L) (dst := dst) (below := below) hi cx ag h m
+    rw [hp, he]; rfl
+
+/-- "if _child_ is an instance of _symbol_, return *true*", for a child that is none. -/
+theorem Walk.Of.notSymbol {tree : Ref} {c : ParseNode} {s : Value M} (hx : local? L w.x = .node tree c) (h1 : w.extra = true → local? L 1 = s)
+    (hp : w.passes σ tree s c = true) : Goes P H σ (w.isa / 2 - 1) (.alg a 2 L dst :: below) (.alg a w.isa L dst :: below) := by
+  unfold Walk.passes at hp
+  cases hs : w.sym with
+  | false => rw [show w.isa = 2 by unfold Walk.isa; rw [hs]]; exact .refl _
+  | true =>
+    rw [hs] at hp
+    rw [show w.isa = 4 by unfold Walk.isa; rw [hs]]
+    have h1 := h1 (hw.locals.2.2.2.2.2.2.2 hs)
+    have hq : isInstanceOfSymbol σ tree c s = .ok false := by
+      generalize isInstanceOfSymbol σ tree c s = r at hp ⊢
+      match r, hp with
+      | .ok false, _ => rfl
+    have hv : readLocal s σ = .ok s σ := by
+      cases s <;> first | rfl | (unfold isInstanceOfSymbol at hq; cases hq)
+    refine hw.goes (i := 2) (ins := .branch (.pred .isInstanceOf [.var w.x, .var 1]) 1) (by unfold Walk.instr; simp [hs]) fun cx ag h m p => ?_
+    show branchOn a 2 L dst below cx ag h (m + 1) p 1 (aboutAll (fun vs σ => predicate ⟨P, below, cx, ag⟩ σ .isInstanceOf vs)
+      (andThen (fun σ => andThen (fun σ => .ok [] σ) (readLocal (local? L 1) σ)) (readLocal (local? L w.x) σ))) = _
+    rw [hx, h1]
+    show branchOn a 2 L dst below cx ag h (m + 1) p 1 (aboutAll _ (prependTo _ (andThen _ (readLocal s σ)))) = _
+    rw [hv]
+    show branchOn a 2 L dst below cx ag h (m + 1) p 1 (Res.ofExcept σ (isInstanceOfSymbol σ tree c s)) = _
+    rw [hq]; rfl
+
+/-- "if _child_ is an instance of a nonterminal": it is a terminal, and the loop goes on. -/
+theorem Walk.Of.terminal {tree : Ref} {u v : Nat} (hx : local? L w.x = .node tree (.term u v)) :
+    Goes P H σ 2 (.alg a w.isa L dst :: below) (.alg a 1 L dst :: below) := by
+  refine .trans (j := 1) (k := 1) (fs' := .alg a (w.isa + 4) L dst :: below) (hw.goes w.instr_isa fun cx ag h m p => ?_)
+    (hw.goes w.instr_loop fun cx ag h m p => ?_)
+  · show branchOn a w.isa L dst below cx ag h (m + 1) p 3 (about _ (readLocal (local? L w.x) σ)) = _
+    rw [hx]
+    show StepResult.next _ = _
+    rw [show w.isa + 1 + 3 = w.isa + 4 by omega]
+  · show StepResult.next _ = _
+    rw [show w.isa + 4 - (w.isa + 3) = 1 by omega]
+
+/-- "if _child_ is an instance of a nonterminal": it is. -/
+theorem Walk.Of.nonterminal {tree : Ref} {i b p x y : Nat} {st : Bool} {ks cs : List ParseNode}
+    (hx : local? L w.x = .node tree (.node i b p st x y ks cs)) :
+    Goes P H σ 1 (.alg a w.isa L dst :: below) (.alg a (w.isa + 1) L dst :: below) := by
+  refine hw.goes w.instr_isa fun cx ag h m p => ?_
+  show branchOn a w.isa L dst below cx ag h (m + 1) p 3 (about _ (readLocal (local? L w.x) σ)) = _
+  rw [hx]; rfl
+
+/-- The operation of a child without a rule of its own is the same algorithm. -/
+theorem Walk.Of.call {tree : Ref} {i b p x y : Nat} {st : Bool} {ks cs : List ParseNode} {s : Value M}
+    (hx : local? L w.x = .node tree (.node i b p st x y ks cs)) (h1 : w.extra = true → local? L 1 = s) (hr : ruleOf w.table b ks = none) :
+    Goes P H σ 1 (.alg a (w.isa + 1) L dst :: below)
+      (.alg a 0 (initialLocals (w.values tree s (.node i b p st x y ks cs)) w.size) w.t :: .alg a (w.isa + 2) L dst :: below) := by
+  refine hw.goes w.instr_call fun cx ag h m p' => ?_
+  obtain ⟨q, hq, hid, hsize, hparams⟩ := hw.proc
+  obtain ⟨rule, ho, hproc, hkids⟩ := hw.otherwise
+  have hargs : evalArgs ⟨P, below, cx, ag⟩ L w.args σ = .ok (w.values tree s (.node i b p st x y ks cs)) σ := by
+    unfold Walk.args Walk.values
+    cases he : w.extra with
+    | true =>
+      show prependTo (local? L w.x) (prependTo (local? L 1) (.ok [] σ)) = _
+      rw [hx, h1 he]; rfl
+    | false =>
+      show prependTo (local? L w.x) (.ok [] σ) = _
+      rw [hx]; rfl
+  show callWith a (w.isa + 1) L dst below cx ag (m + 1) p' ⟨P, below, cx, ag⟩ H h w.t (.sdo w.op) σ (evalArgs _ L w.args σ) = _
+  rw [hargs]
+  have hres : resolve ⟨P, below, cx, ag⟩ σ (.sdo w.op) (w.values tree s (.node i b p st x y ks cs)) =
+      .ok ⟨a, w.values tree s (.node i b p st x y ks cs), false⟩ := by
+    unfold Walk.values
+    show (match P.sdos.find? w.op with
+      | some table => match findRule table (.node i b p st x y ks cs) with
+        | some (r, n) => Except.ok (ruleTarget σ w.op tree _ r n)
+        | none => _
+      | none => _) = _
+    rw [hw.table]
+    show (match findRule w.table (.node i b p st x y ks cs) with
+      | some (r, n) => Except.ok (ruleTarget σ w.op tree _ r n)
+      | none => _) = _
+    have hf : findRule w.table (.node i b p st x y ks cs) = some (rule, .node i b p st x y ks cs) := by
+      unfold findRule; rw [hr, ho]
+    rw [hf]
+    show Except.ok (ruleTarget ..) = _
+    unfold ruleTarget
+    rw [hw.notEvaluation, hproc, hkids]
+    rfl
+  show enter a (w.isa + 1) L dst below cx ag (m + 1) p' P H h w.t σ σ (resolve ⟨P, below, cx, ag⟩ σ (.sdo w.op) _) = _
+  rw [hres]
+  show (match P.def? a with
+    | some (.proc q) => started a (w.isa + 1) L dst below cx ag h (m + 1) p' q w.t (bindArgs false q.params _ σ)
+    | some .host => _
+    | none => _) = _
+  rw [hq]
+  show started a (w.isa + 1) L dst below cx ag h (m + 1) p' q w.t (bindArgs false q.params _ σ) = _
+  have hb : bindArgs false q.params (w.values tree s (.node i b p st x y ks cs)) σ = .ok (w.values tree s (.node i b p st x y ks cs)) σ := by
+    rw [hparams]; unfold Walk.params Walk.values; cases w.extra <;> rfl
+  rw [hb]
+  show StepResult.next _ = _
+  rw [hid, hsize]
+
+/-- The result of a child was not the one that ends the loop. -/
+theorem Walk.Of.goOn {b : Bool} (ht : local? L w.t = .bool b) (hb : (b == w.stop) = false) :
+    Goes P H σ 2 (.alg a (w.isa + 2) L dst :: below) (.alg a 1 L dst :: below) := by
+  refine .trans (j := 1) (k := 1) (fs' := .alg a (w.isa + 4) L dst :: below) (hw.goes w.instr_result fun cx ag h m p => ?_)
+    (hw.goes w.instr_loop fun cx ag h m p => ?_)
+  · show branchOn a (w.isa + 2) L dst below cx ag h (m + 1) p 1 (aboutAll areSame (andThen _ (readLocal (local? L w.t) σ))) = _
+    rw [ht]
+    show branchOn a (w.isa + 2) L dst below cx ag h (m + 1) p 1 (.ok (b == w.stop) σ) = _
+    rw [hb]
+    show StepResult.next _ = _
+    rw [show w.isa + 2 + 1 + 1 = w.isa + 4 by omega]
+  · show StepResult.next _ = _
+    rw [show w.isa + 4 - (w.isa + 3) = 1 by omega]
+
+end
+
+/-- After the last child a walk returns, and the loop below it goes on with its next child. -/
+theorem Walk.Of.back {a : AlgId} {w : Walk} (hw : w.Of P a) {L L' : Locals M} {dst : Nat} {below : List (Frame M.toSorts)} (hs : L.size = w.size) :
+    Goes P H σ 3 (.alg a (w.isa + 5) L' w.t :: .alg a (w.isa + 2) L dst :: below) (.alg a 1 (setLocal L w.t (.bool !w.stop)) dst :: below) := by
+  refine .trans (j := 1) (k := 2) (fs' := .alg a (w.isa + 2) (setLocal L w.t (.bool !w.stop)) dst :: below)
+    (hw.goes w.instr_ret fun cx ag h m p => rfl)
+    (hw.goOn (local?_same _ (by rw [hs]; exact hw.locals.2.1.2)) (by cases w.stop <;> rfl))
+
+/-! ## Walks are runs -/
+
+/-- After `k` steps from the frames `fs`, a walk whose activation gives its result to `dst` comes to `r`. -/
+def Walked.Is (P : Program) (H : HostOps M) (σ : M.Store) (a : AlgId) (w : Walk) (dst : Nat) (below : List (Frame M.toSorts)) (k : Nat)
+    (fs : List (Frame M.toSorts)) : Walked M → Prop
+  | .over L k' => ∃ j, k' = k + j ∧ Goes P H σ j fs (.alg a (w.isa + 5) L dst :: below)
+  | .at frames k' => ∃ j, k' = k + j ∧ Goes P H σ j fs frames
+
+theorem Walked.Is.after {a : AlgId} {w : Walk} {dst : Nat} {below : List (Frame M.toSorts)} {k i : Nat} {fs fs' : List (Frame M.toSorts)}
+    {r : Walked M} (h : Goes P H σ i fs fs') (hr : r.Is P H σ a w dst below (k + i) fs') : r.Is P H σ a w dst below k fs := by
+  cases r with
+  | over L k' => obtain ⟨j, hj, hg⟩ := hr; exact ⟨i + j, by omega, h.trans hg⟩
+  | «at» frames k' => obtain ⟨j, hj, hg⟩ := hr; exact ⟨i + j, by omega, h.trans hg⟩
+
+section
+variable {a : AlgId} {w : Walk} (hw : w.Of P a) (limit : Nat)
+include hw
+
+theorem Walk.Of.apart : w.x < w.size ∧ w.t < w.size ∧ w.r < w.size ∧ w.x ≠ w.t ∧ w.x ≠ w.r ∧ w.t ≠ w.r ∧
+    (w.extra = true → w.x ≠ 1 ∧ w.t ≠ 1 ∧ w.r ≠ 1) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, _⟩ := hw.locals
+  exact ⟨h1.2, h2.2, h3.2, h4, h5, h6, fun h => ⟨by have := h7 h; omega, by have := h7 h; omega, by have := h7 h; omega⟩⟩
+
+theorem Walk.Of.size_values (tree : Ref) (s : Value M) (c : ParseNode) : (w.values tree s c).length ≤ w.size := by
+  obtain ⟨h1, _, _, _, _, _, h7, _⟩ := hw.locals
+  unfold Walk.values
+  cases he : w.extra with
+  | true => have := h7 he; show 2 ≤ _; omega
+  | false => show 1 ≤ _; omega
+
+/-- What a loop's locals have when the next child is in its local. -/
+theorem Walk.Of.taken_spec {tree : Ref} {s : Value M} {L : Locals M} {c : ParseNode} {cs : List ParseNode} (hs : L.size = w.size)
+    (h1 : w.extra = true → local? L 1 = s) :
+    (w.taken tree L c cs).size = w.size ∧ local? (w.taken tree L c cs) w.x = .node tree c ∧
+      local? (w.taken tree L c cs) w.r = .rest (Prim.presentKids tree cs) ∧ (w.extra = true → local? (w.taken tree L c cs) 1 = s) := by
+  obtain ⟨hx, ht, hr, _, hxr, _, he⟩ := hw.apart
+  unfold Walk.taken
+  have hl : (setLocal L w.r (.rest (Prim.presentKids tree cs)) : Locals M).size = w.size := by rw [size_setLocal, hs]
+  refine ⟨by rw [size_setLocal, hl], local?_same _ (by rw [hl]; exact hx), ?_, fun h => ?_⟩
+  · rw [local?_other _ (by rw [hl]; exact hx) hxr, local?_same _ (by rw [hs]; exact hr)]
+  · rw [local?_other _ (by rw [hl]; exact hx) (he h).1, local?_other _ (by rw [hs]; exact hr) (he h).2.2, h1 h]
+
+mutual
+theorem Walk.Of.visit_spec (tree : Ref) (s : Value M) : ∀ (c : ParseNode) (dst : Nat) (below : List (Frame M.toSorts)) (d k : Nat),
+    (∃ i b p st x y ks cs, c = .node i b p st x y ks cs) →
+    (Walk.visit w a σ limit tree s dst below d k c).Is P H σ a w dst below k (.alg a 0 (initialLocals (w.values tree s c) w.size) dst :: below)
+  | .node i b p st x y ks cs, dst, below, d, k, _ => by
+    obtain ⟨hx, ht, hr, _, _, _, he⟩ := hw.apart
+    have hl := size_initialLocals (hw.size_values tree s (.node i b p st x y ks cs))
+    have h1 : w.extra = true → local? (initialLocals (w.values tree s (.node i b p st x y ks cs)) w.size) 1 = s := fun h => by
+      unfold Walk.values; rw [h]; rfl
+    unfold Walk.visit
+    refine .after (hw.start (n := .node i b p st x y ks cs) (by unfold Walk.values; rfl)) ?_
+    exact Walk.Of.go_spec tree s ks dst below d _ (k + 1) (by rw [size_setLocal, hl])
+      (local?_same _ (by rw [hl]; exact hr)) (fun h => by rw [local?_other _ (by rw [hl]; exact hr) (he h).2.2]; exact h1 h)
+  | .absent, _, _, _, _, h => by obtain ⟨_, _, _, _, _, _, _, _, h⟩ := h; cases h
+  | .term _ _, _, _, _, _, h => by obtain ⟨_, _, _, _, _, _, _, _, h⟩ := h; cases h
+theorem Walk.Of.go_spec (tree : Ref) (s : Value M) : ∀ (cs : List ParseNode) (dst : Nat) (below : List (Frame M.toSorts)) (d : Nat)
+    (L : Locals M) (k : Nat), L.size = w.size → local? L w.r = .rest (Prim.presentKids tree cs) → (w.extra = true → local? L 1 = s) →
+    (Walk.go w a σ limit tree s dst below d L k cs).Is P H σ a w dst below k (.alg a 1 L dst :: below)
+  | [], dst, below, d, L, k, hs, hr, h1 => by
+    unfold Walk.go
+    split
+    · exact ⟨0, rfl, .refl _⟩
+    · exact ⟨1, rfl, hw.last hr⟩
+  | c :: cs, dst, below, d, L, k, hs, hr, h1 => by
+    unfold Walk.go
+    split
+    · exact ⟨0, rfl, .refl _⟩
+    · cases c with
+      | absent => exact Walk.Of.go_spec tree s cs dst below d L k hs hr h1
+      | term u v =>
+        obtain ⟨hs', hx', hr', h1'⟩ := hw.taken_spec (c := .term u v) (cs := cs) (tree := tree) hs h1
+        simp only
+        split
+        · next hp =>
+          have := (hw.next (σ := σ) (H := H) (dst := dst) (below := below) hr).trans ((hw.notSymbol (dst := dst) (below := below) hx' h1' hp).trans
+            (hw.terminal hx'))
+          rw [show 1 + (w.isa / 2 - 1 + 2) = w.isa / 2 + 2 by unfold Walk.isa; cases w.sym <;> rfl] at this
+          refine .after this ?_
+          rw [← Nat.add_assoc]; exact Walk.Of.go_spec tree s cs dst below d _ _ hs' hr' h1'
+        · exact ⟨0, rfl, .refl _⟩
+      | node i b p st x y ks us =>
+        obtain ⟨hs', hx', hr', h1'⟩ := hw.taken_spec (c := .node i b p st x y ks us) (cs := cs) (tree := tree) hs h1
+        simp only
+        split
+        · next hp =>
+          have to_call := (hw.next (σ := σ) (H := H) (dst := dst) (below := below) hr).trans
+            ((hw.notSymbol (dst := dst) (below := below) hx' h1' hp).trans (hw.nonterminal hx'))
+          rw [show 1 + (w.isa / 2 - 1 + 1) = w.isa / 2 + 1 by unfold Walk.isa; cases w.sym <;> rfl] at to_call
+          split
+          · next d hrule =>
+            have inside := Walk.Of.visit_spec tree s (.node i b p st x y ks us) w.t
+              (.alg a (w.isa + 2) (w.taken tree L (.node i b p st x y ks us) cs) dst :: below) d (k + w.isa / 2 + 2) ⟨_, _, _, _, _, _, _, _, rfl⟩
+            have to_inside := to_call.trans (hw.call hx' h1' hrule)
+            split
+            · next L' k' hv =>
+              rw [hv] at inside
+              obtain ⟨j, hj, hg⟩ := inside
+              have back := (to_inside.trans hg).trans (hw.back hs')
+              refine .after (i := w.isa / 2 + 1 + 1 + j + 3) back ?_
+              rw [show k + (w.isa / 2 + 1 + 1 + j + 3) = k' + 3 by omega]
+              obtain ⟨_, ht, _, _, _, htr, he⟩ := hw.apart
+              exact Walk.Of.go_spec tree s cs dst below (d + 1) _ _ (by rw [size_setLocal, hs'])
+                (by rw [local?_other _ (by rw [hs']; exact ht) htr]; exact hr')
+                (fun h => by rw [local?_other _ (by rw [hs']; exact ht) (he h).2.1]; exact h1' h)
+            · next frames k' hv =>
+              rw [hv] at inside
+              obtain ⟨j, hj, hg⟩ := inside
+              exact ⟨w.isa / 2 + 1 + 1 + j, by omega, to_inside.trans hg⟩
+          · exact ⟨w.isa / 2 + 1, by omega, to_call⟩
+        · exact ⟨0, rfl, .refl _⟩
+end
+
+end
+
+/-- The nodes that are read from what a loop has to visit are what it visits. -/
+theorem kidsOf_spec {v : Value M} {tree : Ref} {cs : List ParseNode} (h : kidsOf v = some (tree, cs)) : v = .rest (Prim.presentKids tree cs) := by
+  have : ∀ (vs : List (Value M)) (tree : Ref) (cs : List ParseNode), kidsOf.nodesOf vs = some (tree, cs) → vs = Prim.presentKids tree cs := by
+    intro vs
+    induction vs with
+    | nil => intro tree cs h; cases h; rfl
+    | cons v vs ih =>
+      intro tree cs h
+      unfold kidsOf.nodesOf at h
+      split at h
+      · cases ‹_ :: _ = []›
+      · next t n he =>
+        cases he
+        split at h
+        · next hp => cases h; simp only [Prim.presentKids, hp]
+        · cases h
+      · next t n vs' _ he =>
+        cases he
+        split at h
+        · next t' ns hn =>
+          split at h
+          · next hp =>
+            cases h
+            rw [Bool.and_eq_true, Nat.beq_eq] at hp
+            obtain ⟨rfl, hp⟩ := hp
+            simp only [Prim.presentKids, hp]
+            rw [ih _ _ hn]
+          · cases h
+        · cases h
+      · cases h
+  unfold kidsOf at h
+  split at h
+  · rw [this _ _ _ h]
+  · cases h
+
+section
+variable {a : AlgId} {w : Walk} (hw : w.Of P a) (limit : Nat)
+include hw
+
+theorem Walk.Of.climb_spec : ∀ (fs : List (Frame M.toSorts)) (L : Locals M) (dst k : Nat),
+    ∃ j, (w.climb a σ limit fs L dst k).2 = k + j ∧
+      Goes P H σ j (.alg a (w.isa + 5) L dst :: fs) (w.climb a σ limit fs L dst k).1
+  | [], L, dst, k => ⟨0, rfl, .refl _⟩
+  | .resumed _ _ :: _, L, dst, k => ⟨0, rfl, .refl _⟩
+  | .alg a' pc L' dst' :: fs, L, dst, k => by
+    have ih := Walk.Of.climb_spec fs
+    unfold Walk.climb
+    split
+    · next hb hk =>
+      simp only [Bool.and_eq_true, Nat.beq_eq] at hb
+      obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, hs⟩, _⟩ := hb
+      obtain ⟨_, ht, _, _, _, htr, he⟩ := hw.apart
+      have hg := hw.go_spec (H := H) (σ := σ) limit _ (local? L' 1) _ dst' fs Walk.depth (setLocal L' w.t (.bool !w.stop)) (k + 3)
+        (by rw [size_setLocal, hs]) (by rw [local?_other _ (by rw [hs]; exact ht) htr]; exact kidsOf_spec hk)
+        (fun h => local?_other _ (by rw [hs]; exact ht) (he h).2.1)
+      have back := hw.back (σ := σ) (H := H) (L' := L) (dst := dst') (below := fs) hs
+      split
+      · next L'' k' hv =>
+        rw [hv] at hg
+        obtain ⟨j, hj, hg⟩ := hg
+        obtain ⟨j', hj', hc⟩ := ih L'' dst' k'
+        exact ⟨3 + j + j', by rw [hj']; omega, (back.trans hg).trans hc⟩
+      · next frames k' hv =>
+        rw [hv] at hg
+        obtain ⟨j, hj, hg⟩ := hg
+        exact ⟨3 + j, by show k' = _; omega, back.trans hg⟩
+    · exact ⟨0, rfl, .refl _⟩
+
+theorem Walk.Of.on_spec (tree : Ref) (s : Value M) (dst : Nat) (fs : List (Frame M.toSorts)) (L : Locals M) (k : Nat) (cs : List ParseNode)
+    (hs : L.size = w.size) (hr : local? L w.r = .rest (Prim.presentKids tree cs)) (h1 : w.extra = true → local? L 1 = s) :
+    ∃ j, (w.on a σ limit tree s dst fs L k cs).2 = k + j ∧ Goes P H σ j (.alg a 1 L dst :: fs) (w.on a σ limit tree s dst fs L k cs).1 := by
+  have hg := hw.go_spec (H := H) (σ := σ) limit tree s cs dst fs Walk.depth L k hs hr h1
+  unfold Walk.on
+  split
+  · next L' k' hv =>
+    rw [hv] at hg
+    obtain ⟨j, hj, hg⟩ := hg
+    obtain ⟨j', hj', hc⟩ := hw.climb_spec (H := H) (σ := σ) limit fs L' dst k'
+    exact ⟨j + j', by rw [hj']; omega, hg.trans hc⟩
+  · next frames k' hv =>
+    rw [hv] at hg
+    obtain ⟨j, hj, hg⟩ := hg
+    exact ⟨j, hj, hg⟩
+
+end
+
+/-- `walked` is the steps that the machine takes from there. -/
+theorem walked_spec {ws : List (AlgId × Walk)} (hws : ∀ a w, find? a ws = some w → w.Of P a) {limit k : Nat} {fs fs' : List (Frame M.toSorts)}
+    (h : walked ws limit σ fs = some (fs', k)) : Goes P H σ k fs fs' := by
+  unfold walked at h
+  split at h
+  case h_2 => cases h
+  case h_1 a pc L dst fs =>
+    split at h
+    · next hpc =>
+      obtain rfl := Nat.eq_of_beq_eq_true hpc
+      split at h
+      case h_2 => cases h
+      case h_1 tree i b p st x y ks cs h0 =>
+        split at h
+        · cases h
+        · next w hw =>
+          have hw := hws _ _ hw
+          split at h
+          · cases h
+          · next hs =>
+            have hs := Nat.eq_of_beq_eq_true hs
+            obtain ⟨_, _, hr, _, _, _, he⟩ := hw.apart
+            obtain ⟨j, hj, hg⟩ := hw.on_spec (H := H) (σ := σ) limit tree (local? L 1) dst fs (setLocal L w.r (.rest (Prim.presentKids tree ks))) 1 ks
+              (by rw [size_setLocal, hs]) (local?_same _ (by rw [hs]; exact hr)) (fun h => local?_other _ (by rw [hs]; exact hr) (he h).2.2)
+            injection h with h
+            rw [h] at hj hg
+            simp only at hj hg
+            rw [hj]
+            exact (hw.start (n := .node i b p st x y ks cs) h0).trans hg
+    · split at h
+      · cases h
+      · split at h
+        · cases h
+        · next w hw =>
+          have hw := hws _ _ hw
+          split at h
+          case h_2 => cases h
+          case h_1 b tree cs hb ht hk =>
+            simp only [Bool.and_eq_true, Nat.beq_eq] at hb
+            obtain ⟨rfl, hs⟩ := hb
+            split at h
+            · next hstop =>
+              obtain ⟨j, hj, hg⟩ := hw.on_spec (H := H) (σ := σ) limit tree (local? L 1) dst fs L 2 cs hs (kidsOf_spec hk) (fun _ => rfl)
+              injection h with h
+              rw [h] at hj hg
+              simp only at hj hg
+              rw [hj]
+              exact (hw.goOn ht hstop).trans hg
+            · cases h
+
+/-! ## The walks of a program are walks -/
+
+theorem mem_of_find? {α : Type} {f : Name} {v : α} : ∀ {l : List (Name × α)}, find? f l = some v → (f, v) ∈ l
+  | [], h => by cases h
+  | (g, w) :: l, h => by
+    unfold find? at h
+    split at h
+    · next hg => cases h; rw [Nat.eq_of_beq_eq_true hg]; exact .head _
+    · exact .tail _ (mem_of_find? h)
+
+/-- The steps that are read as a walk are its steps. -/
+theorem Walk.read_spec {code : List Instr} {w : Walk} (h : Walk.read code = some w) : ∀ i ins, w.instr i = some ins → code[i]? = some ins := by
+  unfold Walk.read at h
+  split at h
+  · split at h
+    · split at h
+      · next hb =>
+        cases h
+        simp only [Bool.and_eq_true, Nat.beq_eq, beq_iff_eq] at hb
+        obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := hb
+        intro i ins hi
+        match i with
+        | 0 | 1 | 2 | 3 | 4 | 6 | 7 => exact hi
+        | 5 => cases hi
+        | i + 8 => simp [Walk.instr, Walk.isa] at hi
+      · cases h
+    · split at h
+      · next hb =>
+        cases h
+        simp only [Bool.and_eq_true, Nat.beq_eq, beq_iff_eq] at hb
+        obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := hb
+        intro i ins hi
+        match i with
+        | 0 | 1 | 2 | 3 | 4 | 6 | 7 => exact hi
+        | 5 => cases hi
+        | i + 8 => simp [Walk.instr, Walk.isa] at hi
+      · cases h
+    · cases h
+  · split at h
+    · next hb =>
+      cases h
+      simp only [Bool.and_eq_true, Nat.beq_eq, beq_iff_eq] at hb
+      obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := hb
+      intro i ins hi
+      match i with
+      | 0 | 1 | 2 | 4 | 5 | 6 | 8 | 9 => exact hi
+      | 3 | 7 => cases hi
+      | i + 10 => simp [Walk.instr, Walk.isa] at hi
+    · cases h
+  · cases h
+
+theorem walk?_spec {a : AlgId} {w : Walk} (h : walk? P a = some w) : w.Of P a := by
+  unfold walk? at h
+  split at h
+  case h_2 => cases h
+  case h_1 q hq =>
+    split at h
+    · cases h
+    · next w hread =>
+      split at h
+      · cases h
+      · next table ht =>
+        split at h
+        · cases h
+        · next rule ho =>
+          split at h
+          · next hb =>
+            cases h
+            simp only [Bool.and_eq_true, Nat.beq_eq, Bool.not_eq_true', List.isEmpty_iff] at hb
+            obtain ⟨⟨⟨⟨⟨hproc, hid⟩, hkids⟩, hop⟩, hap⟩, htakes⟩ := hb
+            refine ⟨fun i ins hi => ?_, ⟨q, hq, hid, rfl, ?_⟩, ht, ⟨rule, ho, hproc, hkids⟩, hop, ?_⟩
+            · have hi := Walk.read_spec hread i ins hi
+              rw [List.getElem?_map, Option.map_eq_some_iff] at hi
+              obtain ⟨⟨p, ins'⟩, hl, rfl⟩ := hi
+              refine ⟨p, ?_⟩
+              unfold fetch
+              rw [hq]
+              show nth? q.code.toList i = _
+              rw [nth?_eq, hl]
+            · unfold Walk.takes at htakes
+              unfold Walk.params
+              split at htakes
+              · next h1 h2 => rw [h1]; simp only; rw [h2]
+              · next h1 h2 => rw [h1]; simp only; rw [h2]
+              · cases htakes
+            · simp only [Walk.isApart, Bool.and_eq_true, Nat.blt_eq, Bool.not_eq_true', Bool.or_eq_true, ← Bool.not_eq_true, Nat.beq_eq] at hap
+              obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩ := hap
+              exact ⟨⟨h1, h2⟩, ⟨h3, h4⟩, ⟨h5, h6⟩, h7, h8, h9, fun h => (h10.resolve_left fun h' => h' h).elim fun h => h.elim fun h h' h'' => ⟨h, h', h''⟩,
+                fun h => h11.resolve_left fun h' => h' h⟩
+          · cases h
+
+theorem walksOf_spec {a : AlgId} {w : Walk} (h : find? a (walksOf P) = some w) : w.Of P a := by
+  have h := mem_of_find? h
+  unfold walksOf at h
+  rw [List.mem_filterMap] at h
+  obtain ⟨⟨op, table⟩, _, h⟩ := h
+  simp only at h
+  split at h
+  · split at h
+    · next hw => cases h; exact walk?_spec hw
+    · cases h
+  · cases h
+
+/-! ## The same run -/
+
+theorem runWith_eq {ws : List (AlgId × Walk)} (hws : ∀ a w, find? a ws = some w → w.Of P a) :
+    ∀ (fuel budget : Nat) (c : Config M H) (cs : List H.Choice), budget ≤ fuel → runWith ws P H fuel budget c cs = run budget P H c cs
+  | 0, 0, _, _, _ => rfl
+  | fuel + 1, 0, _, _, _ => rfl
+  | fuel + 1, n + 1, c, cs, hb => by
+    have ih := runWith_eq hws fuel
+    have one : afterStep (runWith ws P H fuel n) cs (step P H c) = run (n + 1) P H c cs := by
+      unfold afterStep run
+      cases step P H c with
+      | next c' => exact ih n c' cs (by omega)
+      | needs c k => cases cs with
+        | nil => rfl
+        | cons x cs =>
+          simp only
+          cases k x with
+          | none => rfl
+          | some c' => exact ih n c' cs (by omega)
+      | done v c' => rfl
+      | stop why c' => rfl
+    unfold runWith
+    simp only
+    split
+    · next frames j hj =>
+      split
+      · next hn =>
+        have hn : j ≤ n := by rwa [Nat.ble_eq] at hn
+        rw [ih (n - j) _ _ (by omega)]
+        obtain ⟨fs, cx, ag, σ, h, m⟩ := c
+        have := walked_spec (H := H) hws hj cx ag h m (n - j) cs
+        rw [show j + 1 + (n - j) = n + 1 by omega] at this
+        exact this.symm
+      · exact one
+    · exact one
+
+/-- spec 011 FR5, spec 001 FR1, spec 002 FR3: compiled code takes the walks of a program in one go, and its runs are those of the steps one by one, for
+every program, host, configuration, budget and stream of choices. -/
+@[csimp] theorem run_eq : @run = @runWalking := by
+  funext M budget P H c cs
+  exact (runWith_eq (fun _ _ => walksOf_spec) budget budget c cs (Nat.le_refl _)).symm
+
+end Ecma.Machine
+

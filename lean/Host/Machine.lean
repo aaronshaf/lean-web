@@ -1,4 +1,4 @@
-import Ecma.Machine.Run
+import Ecma.Machine.Walk
 import Host.Interface
 
 /-!

@@ -8,6 +8,7 @@ Compiled code is faster than its definition in one way that needs no entry here:
 
 - `lean/Ecma/Machine/Locals.lean`, for the arrays that hold an algorithm's locals;
 - `Machine.Program.def?_eq`, for the search trees that find the definition of an algorithm: each value in an `Ecma.Memo` comes with the proof that it is the function's;
+- `Machine.run_eq`, for the walks of `Contains`, `ContainsArguments` and `AllPrivateIdentifiersValid` over a tree: `run` takes all steps of such a walk in one go, counts them, and comes to the same configuration;
 - `Utf16.ofUnits_eq` and `log2_eq_nat`, for packing code units and for the highest bit of a number.
 
 Hardware floating point will come the same way (spec 012 DEC-1): since Lean 4.37 the arithmetic of `Float` has a logical model, so an exact operation can be proved equal to the hardware's instead of being replaced by it.
