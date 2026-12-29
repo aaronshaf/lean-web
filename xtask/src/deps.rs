@@ -187,13 +187,7 @@ fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
         let globs = globs.filter_map(toml::Value::as_str).collect();
         libraries.insert(text("name"), (globs, text("srcDir")));
     }
-    let defaults: Vec<&str> = lakefile
-        .get("defaultTargets")
-        .and_then(toml::Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(toml::Value::as_str)
-        .collect();
+    let defaults = default_targets(&lakefile);
     for (library, _) in GRAPH {
         let directory = layout::source_directory(library);
         let has_begun = tree.under(&format!("{directory}/{library}/"), "").next().is_some();
@@ -211,11 +205,17 @@ fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
             let message = format!("{library} has its modules in `srcDir = \"{directory}\"`");
             findings.push(Finding::new(path, 0, message));
         }
-        if !defaults.contains(library) {
+        if !defaults.iter().any(|name| name == library) {
             findings.push(Finding::new(path, 0, format!("`defaultTargets` leaves out {library}")));
         }
     }
     Ok(findings)
+}
+
+/// What `lake build` builds when it is told no name: every library that there is, which `check` holds it to.
+pub fn default_targets(lakefile: &toml::Table) -> Vec<String> {
+    let targets = lakefile.get("defaultTargets").and_then(toml::Value::as_array);
+    targets.into_iter().flatten().filter_map(toml::Value::as_str).map(str::to_string).collect()
 }
 
 fn parse_lakefile(tree: &Tree) -> Result<toml::Table> {

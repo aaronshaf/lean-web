@@ -133,9 +133,9 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     if has(Check::Lean) {
         let libraries = plan.libraries();
-        steps.step("lean: the libraries build", || lake::build_libraries(repo, &libraries));
-        // What judges the theorems is what stock Lean builds from the sources (spec 005 FR11).
-        steps.step("lean: stock Lean builds them", || stock::build(repo, &libraries, false));
+        // slean's build is what runs, and stock Lean's what the theorems are judged by (spec 005 FR11).
+        let programs = plan.programs(&own);
+        steps.step("lean: both Leans build", || lake::build_both(repo, &libraries, &programs));
         steps.step("lean: axioms", || axioms::check_libraries(repo, &libraries, true));
         steps.step("lean: replay", || {
             let built = stock::built(repo, &libraries)?;
@@ -288,6 +288,12 @@ impl Plan {
     /// Whether the change can make another one of a module.
     fn reaches(&self, module: &str) -> bool {
         self.lean == Libraries::All || self.reached.as_ref().is_none_or(|reached| reached.contains(module))
+    }
+
+    /// The programs in Lean that the steps after the builds run, with these suites of the sub-projects.
+    fn programs<'a>(&self, own: &'a [OwnSuite]) -> BTreeSet<&'a str> {
+        let is_asked = self.checks.contains(&Check::Profiles) || !self.test262.is_empty();
+        own.iter().map(OwnSuite::runner).chain(is_asked.then_some(suites::RUNNER.0)).collect()
     }
 
     /// The libraries to build and to check, for Lake: none stands for all of them.
@@ -461,6 +467,20 @@ mod tests {
         assert_eq!(again(map.everything()), every);
         assert_eq!(map.everything().checks.len(), 2);
         assert!(Map::read("[[rule]]\npaths = []\nchecks = [\"rusty\"]").is_err());
+    }
+
+    /// spec 004 FR10, spec 002 FR10: what later steps run is built while stock Lean still builds: the runner of test262 when one of
+    /// its slices is asked for or the profiles are, and the programs of the sub-projects' suites.
+    #[test]
+    fn programs_are_built_with_the_libraries() {
+        let own = own_suites::tests::suites(&[("codecs", "a"), ("net", "b")]);
+        let none = Plan::default();
+        assert!(none.programs(&[]).is_empty());
+        assert_eq!(none.programs(&own), ["r"].into());
+        let of_test262 = Plan { test262: ["a".to_string()].into(), ..Plan::default() };
+        assert_eq!(of_test262.programs(&[]), ["lean-web-run"].into());
+        let profiles = Plan { checks: [Check::Profiles].into(), ..Plan::default() };
+        assert_eq!(profiles.programs(&own), ["lean-web-run", "r"].into());
     }
 
     /// spec 004 FR10: by the committed map, a change to what a check is made of runs that check.

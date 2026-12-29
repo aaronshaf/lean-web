@@ -117,11 +117,10 @@ impl Toolchain {
         command
     }
 
-    /// Its Lake, which builds from the sources alone, with as many threads as there is memory for.
-    pub fn lake(&self, repo: &Repo) -> Command {
+    /// Its Lake, which builds from the sources alone, with this many threads.
+    pub fn lake(&self, repo: &Repo, threads: u64) -> Command {
         let mut command = self.run(repo, &self.program("lake"));
-        command.envs(NO_CACHE);
-        lake::limit(&mut command);
+        command.envs(NO_CACHE).env(lake::THREADS, threads.to_string());
         command
     }
 
@@ -267,7 +266,7 @@ impl Stock {
     }
 
     /// Build libraries, or all of them without one, from their sources in a place of its own; whether they do.
-    pub fn build(&self, repo: &Repo, libraries: &[&str]) -> Result<bool> {
+    pub fn build(&self, repo: &Repo, libraries: &[&str], threads: u64) -> Result<bool> {
         let build = format!("{OUTPUT}/{BUILD}");
         let lakefile =
             std::fs::read_to_string(repo.path("lakefile.toml")).context("reading lakefile.toml")?;
@@ -277,7 +276,7 @@ impl Stock {
         // Before every table, where the keys of the whole package are.
         std::fs::write(&own, format!("buildDir = \"{build}\"\n{lakefile}"))
             .with_context(|| format!("writing {}", own.display()))?;
-        let mut command = self.toolchain.lake(repo);
+        let mut command = self.toolchain.lake(repo, threads);
         command.arg("--file").arg(&own).args(["build", "--quiet", "--wfail"]).args(libraries);
         if !repo::run(&mut command)? {
             println!("stock Lean {} does not build them", self.version);
@@ -292,7 +291,7 @@ impl Stock {
         if generate::write(repo)? == Verdict::Fail {
             return Ok(Verdict::Fail);
         }
-        Ok(Verdict::pass_if(self.build(repo, libraries)?))
+        Ok(Verdict::pass_if(self.build(repo, libraries, lake::threads())?))
     }
 }
 

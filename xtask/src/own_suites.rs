@@ -134,6 +134,11 @@ pub fn of_plan(tree: &Tree, changed: &[String], reached: Option<&BTreeSet<String
 }
 
 impl OwnSuite {
+    /// The executable that answers its cases.
+    pub fn runner(&self) -> &str {
+        &self.entry.runner
+    }
+
     /// Whether a landing runs anything of it. `landing = []` leaves all of it to the cycle.
     pub fn is_in_landings(&self) -> bool {
         self.entry.landing.as_ref().is_none_or(|slices| !slices.is_empty())

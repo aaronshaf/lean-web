@@ -1,15 +1,16 @@
 //! Building the Lean side with Lake. The generated Lean is not committed, so every build starts by
 //! writing it (spec 003 FR8).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
-use crate::stock::{self, Toolchain};
-use crate::{generate, processes};
+use crate::stock::{self, Stock, Toolchain};
+use crate::{deps, generate, processes};
 
 /// Every Lean library, warnings refused.
 pub fn build_all(repo: &Repo) -> Result<Verdict> {
@@ -18,8 +19,11 @@ pub fn build_all(repo: &Repo) -> Result<Verdict> {
 
 /// These Lean libraries, or all of them without one, warnings refused.
 pub fn build_libraries(repo: &Repo, libraries: &[&str]) -> Result<Verdict> {
-    lake(repo, &["--quiet", "--wfail"], libraries)
+    lake(repo, STRICT, libraries)
 }
+
+/// How the checks build: warnings are refused.
+const STRICT: &[&str] = &["--quiet", "--wfail"];
 
 /// `cargo xtask build [<target>...]`: warnings are refused unless they are asked for.
 pub fn build(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -38,9 +42,74 @@ pub fn lake(repo: &Repo, options: &[&str], targets: &[&str]) -> Result<Verdict> 
     if generate::write(repo)? == Verdict::Fail {
         return Ok(Verdict::Fail);
     }
+    build_generated(repo, options, targets, threads())
+}
+
+/// Both Leans build these libraries, or all of them without one, on Lean generated just now. They do it at the same time, with half
+/// of the threads each, where there are enough: a landing waits for both. slean needs less time, and builds the programs too that
+/// the landing runs after that.
+pub fn build_both(repo: &Repo, libraries: &[&str], programs: &BTreeSet<&str>) -> Result<Verdict> {
+    if generate::write(repo)? == Verdict::Fail {
+        return Ok(Verdict::Fail);
+    }
+    let stock = Stock::find(repo)?;
+    let targets = with_programs(repo, libraries, programs)?;
+    let targets: Vec<&str> = targets.iter().map(String::as_str).collect();
+    let slean = |threads| build_generated(repo, STRICT, &targets, threads);
+    let stock = |threads| Ok(Verdict::pass_if(stock.build(repo, libraries, threads)?));
+    let (slean, stock) = both(threads(), slean, stock);
+    let mut good = true;
+    for (whose, (verdict, time)) in [("slean", slean), ("stock Lean", stock)] {
+        let is_built = verdict.with_context(|| format!("the build of {whose}"))? == Verdict::Pass;
+        println!("{whose}: {} in {:.1} s", if is_built { "built" } else { "NOT built" }, time.as_secs_f64());
+        good &= is_built;
+    }
+    Ok(Verdict::pass_if(good))
+}
+
+/// The names for one call of Lake that builds these libraries, or all of them without one, and these programs: a program's modules
+/// are compiled then while other modules are still built.
+fn with_programs(repo: &Repo, libraries: &[&str], programs: &BTreeSet<&str>) -> Result<Vec<String>> {
+    let mut targets: Vec<String> = libraries.iter().map(|library| library.to_string()).collect();
+    if targets.is_empty() && !programs.is_empty() {
+        // Lake builds everything for no name, and has no name for everything.
+        let lakefile =
+            std::fs::read_to_string(repo.path("lakefile.toml")).context("reading lakefile.toml")?;
+        targets = deps::default_targets(&lakefile.parse().context("reading lakefile.toml")?);
+        ensure!(!targets.is_empty(), "lakefile.toml has no `defaultTargets`");
+    }
+    targets.extend(programs.iter().map(|program| program.to_string()));
+    Ok(targets)
+}
+
+/// With fewer threads than this, one build comes after the other: two at once need more memory than there is then.
+const ENOUGH_FOR_BOTH: u64 = 16;
+
+/// Run two builds with this many threads together, and say how each ended and how long it took.
+fn both<A: Send, B: Send>(
+    threads: u64,
+    one: impl FnOnce(u64) -> A + Send,
+    other: impl FnOnce(u64) -> B + Send,
+) -> ((A, Duration), (B, Duration)) {
+    fn timed<T>(threads: u64, build: impl FnOnce(u64) -> T) -> (T, Duration) {
+        let started = Instant::now();
+        (build(threads), started.elapsed())
+    }
+    if threads < ENOUGH_FOR_BOTH {
+        return (timed(threads, one), timed(threads, other));
+    }
+    let half = threads / 2;
+    std::thread::scope(|scope| {
+        let other = scope.spawn(move || timed(half, other));
+        (timed(half, one), other.join().expect("no thread panicked"))
+    })
+}
+
+/// slean's build of what is there, with this many threads.
+fn build_generated(repo: &Repo, options: &[&str], targets: &[&str], threads: u64) -> Result<Verdict> {
     let pinned = Toolchain::pinned(repo)?;
     leave_no_others(&repo.path(BUILD), &pinned.program("lean"))?;
-    let mut command = pinned.lake(repo);
+    let mut command = pinned.lake(repo, threads);
     // slean keeps a module in a file of its own form. With this it also writes the files that stock Lean writes, which
     // `compare-builds` reads (spec 005 FR11).
     command.env("SLEAN_PACK", "0").arg("build").args(options).args(targets);
@@ -114,11 +183,10 @@ fn is_built_by(trace: &str, lean: &Path) -> bool {
     messages.into_iter().any(is_its_own)
 }
 
-/// Let a program of Lean's take no more threads than the memory that there is lets it, unless the environment says how many.
-pub fn limit(command: &mut Command) {
-    if std::env::var_os(THREADS).is_none() {
-        command.env(THREADS, processes::jobs(MODULE).to_string());
-    }
+/// How many threads a build may have: as many as the memory that there is lets it, unless the environment says how many.
+pub fn threads() -> u64 {
+    let said = std::env::var(THREADS).ok().and_then(|number| number.trim().parse().ok());
+    said.unwrap_or_else(|| processes::jobs(MODULE))
 }
 
 /// Where Lake puts what it builds, and where the modules are in it.
@@ -135,6 +203,47 @@ const MODULE: u64 = 1_536;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 002 FR10, spec 004 FR10: the two builds of a landing go at the same time where there are threads for both, which they
+    /// share, and one after the other where there are not.
+    #[test]
+    fn both_leans_build_at_once_where_there_is_room() {
+        for (threads, each, is_at_once) in [(160, 80, true), (16, 8, true), (15, 15, false), (1, 1, false)] {
+            let going = std::sync::atomic::AtomicUsize::new(0);
+            let build = |threads: u64| {
+                going.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                std::thread::sleep(Duration::from_millis(200));
+                let beside = going.load(std::sync::atomic::Ordering::SeqCst);
+                std::thread::sleep(Duration::from_millis(200));
+                going.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                (threads, beside)
+            };
+            let ((one, time), (other, _)) = both(threads, build, build);
+            let beside = if is_at_once { 2 } else { 1 };
+            assert_eq!((one, other), ((each, beside), (each, beside)), "{threads}");
+            assert!(time >= Duration::from_millis(400));
+        }
+    }
+
+    /// spec 004 FR10: with programs, a build of everything names each library of the lakefile, and one of some names only those.
+    #[test]
+    fn everything_is_named_beside_programs() {
+        let repo = Repo::find().unwrap();
+        let named = |libraries: &[&str], programs: &[&str]| {
+            with_programs(&repo, libraries, &programs.iter().copied().collect()).unwrap()
+        };
+        assert_eq!(named(&["Net"], &["b", "a"]), ["Net", "a", "b"]);
+        assert_eq!(named(&["Net"], &[]), ["Net"]);
+        assert_eq!(named(&[], &[]), Vec::<String>::new());
+        let lakefile: toml::Table =
+            std::fs::read_to_string(repo.path("lakefile.toml")).unwrap().parse().unwrap();
+        let libraries = lakefile["lean_lib"].as_array().unwrap();
+        let every = named(&[], &["a"]);
+        assert_eq!(every.len(), libraries.len() + 1);
+        for library in libraries {
+            assert!(every.iter().any(|name| Some(name.as_str()) == library["name"].as_str()), "{library}");
+        }
+    }
 
     /// spec 003 FR3, spec 005 FR11: what another Lean has built is found by its trace, and so is what nobody says the Lean of;
     /// then nothing of that build stays.
