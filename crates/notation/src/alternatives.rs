@@ -99,6 +99,15 @@ fn fit(defined: &[&Symbol], written: &[&Symbol], at: usize) -> Option<Vec<(usize
     if same_symbol(first, w) { fit(rest, more, at + 1) } else { None }
 }
 
+/// Whether a symbol is a nonterminal with arguments.
+fn has_arguments(symbol: &Symbol) -> bool {
+    match symbol {
+        Symbol::Nonterminal(_, arguments) => !arguments.is_empty(),
+        Symbol::Optional(inner) | Symbol::ButNot(inner, ..) => has_arguments(inner),
+        _ => false,
+    }
+}
+
 impl Alternatives {
     /// The alternatives that the transcription defines.
     pub fn new(transcribed: &[&Transcribed]) -> Result<Alternatives> {
@@ -173,10 +182,12 @@ impl Alternatives {
                 a.symbols.iter().filter(shown).map(grammar::show_symbol).collect::<Vec<_>>()
             };
             found.retain(|(a, _)| restrictions(a) == restrictions(written));
-            // And those that differ in arguments, `Separator[+Extended]` and `Separator[~Extended]`, when the rule has them.
-            let is_written =
-                |(a, _): &(&Alternative, Case)| children(&a.symbols) == children(&written.symbols);
-            if found.iter().any(is_written) {
+            // And those that differ in arguments, `Separator[+Extended]` and `Separator[~Extended]`, when the rule has them. One without any
+            // says nothing about them.
+            let own = children(&written.symbols);
+            let is_written = |(a, _): &(&Alternative, Case)| children(&a.symbols) == own;
+            let is_silent = own.iter().all(|symbol| !has_arguments(symbol));
+            if found.iter().any(is_written) && !is_silent {
                 found.retain(is_written);
             }
             let guards = |i: usize| &found[i].0.guards;

@@ -108,12 +108,18 @@ impl Place {
     }
 }
 
+/// The number that a line has in a clause. One of another file, which stands in the clause because it is imported there, has none.
+fn line_of(spec: &Spec, clause: &Clause, i: usize) -> Option<usize> {
+    let (first, there) = (&spec.places[clause.start], &spec.places[i]);
+    (there.file == first.file).then(|| there.line + 1 - first.line)
+}
+
 /// Some lines of a clause as one, counted from the one with its opening tag.
 fn lines_of(spec: &Spec, id: &str, lines: &RangeInclusive<usize>) -> Result<String> {
     let clause = spec.all().into_iter().find(|clause| clause.id == id);
     let clause = clause.with_context(|| format!("the text has no {id}"))?;
-    let first = spec.places[clause.start].line;
-    let there = (clause.start..clause.end).filter(|i| lines.contains(&(spec.places[*i].line + 1 - first)));
+    let there = (clause.start..clause.end)
+        .filter(|&i| line_of(spec, clause, i).is_some_and(|line| lines.contains(&line)));
     let there: Vec<&str> = there.map(|i| spec.lines[i].trim()).collect();
     ensure!(!there.is_empty(), "{id} has no line {}", lines.start());
     Ok(there.join(" "))
@@ -267,12 +273,13 @@ impl<'a> Lines<'a> {
             for clause in spec.all() {
                 let is_own =
                     |i: usize| !clause.children.iter().any(|c: &Clause| (c.start..c.end).contains(&i));
-                let number = |i: usize| spec.places[i].line + 1 - spec.places[clause.start].line;
+                let number = |i: usize| line_of(spec, clause, i);
                 for i in clause.start..clause.end.saturating_sub(count - 1) {
+                    let Some((first, last)) = number(i).zip(number(i + count - 1)) else { continue };
                     if (i..i + count).all(is_own) {
                         let words = spec.lines[i..i + count].iter().map(|line| line.trim());
                         let words = words.collect::<Vec<_>>().join(" ");
-                        out.push((clause.id.as_str(), number(i)..=number(i + count - 1), words));
+                        out.push((clause.id.as_str(), first..=last, words));
                     }
                 }
             }
@@ -449,5 +456,25 @@ clause sec-b
         {
             assert_eq!(words(text, &spec()).expect("it stays"), text);
         }
+    }
+
+    /// spec 010 FR10: the lines of a clause are counted in the file that its opening tag is in. What is imported in the middle of one has no
+    /// place there, and a clause that begins in the imported file has its own lines.
+    #[test]
+    fn the_lines_of_an_imported_file_are_its_own() {
+        let text = "\n\n\n\n<emu-clause id=\"sec-a\">\n<p>First.</p>\n<emu-import href=\"b.html\"></emu-import>\n<p>Last.</p>\n</emu-clause>";
+        let import = |_: &str| {
+            Ok("<p>Second.</p>\n<emu-clause id=\"sec-b\">\n<p>Third.</p>\n</emu-clause>".to_string())
+        };
+        let spec = Spec::cut(text, &import, crate::spec::Changes::None).expect("it has clauses");
+        let of = |words: &str| places(&format!("[claims]\n{words}\n"), &spec).map_err(|e| e.to_string());
+        for (said, place) in
+            [("First.", "@sec-a:2.4-9 "), ("Last.", "@sec-a:4.4-8 "), ("Third.", "@sec-b:2.4-9 ")]
+        {
+            let by_place = of(said).expect("it has a place");
+            assert!(by_place.contains(place), "{by_place}");
+            assert_eq!(words(&by_place, &spec).expect("they are there"), format!("[claims]\n{said}\n"));
+        }
+        assert_eq!(of("Second."), Err("line 2: the text has no `Second.`".to_string()));
     }
 }

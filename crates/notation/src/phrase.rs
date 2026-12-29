@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::file::{self, Clause, Item};
+use crate::lean;
 use crate::parse;
 use crate::prose::{self, Kind, Mark, Token};
 use crate::read;
@@ -571,6 +572,11 @@ impl Phrasebook {
             let of_ours = declared.contains(&operation.as_str());
             if !unnamed.contains(&operation) && !host.iter().any(of_host) && !of_ours {
                 problems.push(format!("phrasebook line {line}: the words do not name {operation}"));
+            }
+        }
+        for (i, (name, _)) in types.iter().enumerate() {
+            if lean::is_known_type(name) || types[..i].iter().any(|(other, _)| other == name) {
+                problems.push(format!("[typenames] says what `{name}` is, which has a meaning already"));
             }
         }
         problems.extend(
@@ -1352,6 +1358,11 @@ some a in $xs satisfies (some b in $xs satisfies (a is not b))
         let error = of("hat = List of tie\ntie = hat | String").err().expect("it goes round").to_string();
         assert!(error.contains("says what `hat` is with `hat` itself"), "{error}");
         assert!(of("hat = hat").is_err());
+        // Another meaning for a name that has one, from the generator or from a phrasebook before this one.
+        for twice in ["code unit = String", "hat = String\nhat = List of String"] {
+            let error = of(twice).err().expect("it has one").to_string();
+            assert!(error.contains("which has a meaning already"), "{error}");
+        }
     }
 
     /// spec 010 FR2, FR3: a list can be joined with “, and” or “, or” between any two of its items.

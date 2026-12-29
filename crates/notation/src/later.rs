@@ -8,6 +8,10 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::corrections::Correction;
 use crate::edition::Transcribed;
 use crate::file::{Clause, Item, Kind};
+use crate::grammar;
+use crate::instances;
+use crate::places;
+use crate::print;
 use crate::program::alg_id;
 use crate::term::{Line, Term};
 
@@ -16,9 +20,17 @@ pub struct Later {
     /// The name of its directory in `spec-data/`: `temporal`.
     pub name: String,
     pub parts: Vec<Transcribed>,
-    /// Productions that it has in the place of the edition's, where only its words say so: the name of each, and the clause of the edition
-    /// that has the old one.
-    pub instead: Vec<(String, String)>,
+    pub instead: Vec<Instead>,
+}
+
+/// A production that a text has in the place of the edition's, where only its words say so.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Instead {
+    pub name: String,
+    /// The clause of the edition that has the old one.
+    pub clause: String,
+    /// Made of the old one, so that somebody looks at it again when the edition has another.
+    pub number: String,
 }
 
 /// The names of everything that the parts define and that has to be there once.
@@ -50,6 +62,7 @@ pub fn merge(
     declared: &BTreeSet<String>,
 ) -> Result<Vec<Option<String>>> {
     let mut of: Vec<Option<String>> = parts.iter().map(|_| None).collect();
+    let known = defined(parts)?;
     // What of the edition is another one by now, and the text that says so: no two can change the same.
     let mut changed: BTreeMap<String, String> = BTreeMap::new();
     for text in texts {
@@ -59,6 +72,11 @@ pub fn merge(
     }
     if !texts.is_empty() {
         all_called_are_there(parts, declared)?;
+        let now = defined(parts)?;
+        let gone = |name: &str| known.contains(&format!("|{name}|")) && !now.contains(&format!("|{name}|"));
+        for (name, by) in instances::uses(parts) {
+            ensure!(!gone(&name), "|{}| still has |{name}|, and nothing defines it any more", by[0].0);
+        }
     }
     Ok(of)
 }
@@ -73,19 +91,22 @@ fn put_in(
         Some(other) => bail!("it changes {what} of the edition, and {other} does too"),
         None => Ok(()),
     };
-    for (name, clause) in &text.instead {
+    for Instead { name, clause, number } in &text.instead {
         change(&format!("|{name}|"))?;
         let old =
             clause_of(parts, clause).with_context(|| format!("the edition's {clause} defines nothing"))?;
-        let mut found = false;
+        let mut gone = Vec::new();
         for item in &mut old.items {
             if let Item::Grammar(productions) = item {
-                let before = productions.len();
-                productions.retain(|production| production.name != *name);
-                found |= productions.len() < before;
+                gone.extend(productions.extract_if(.., |production| production.name == *name));
             }
         }
-        ensure!(found, "the edition's {clause} has no production {name}");
+        ensure!(!gone.is_empty(), "the edition's {clause} has no production {name}");
+        let there = places::number_of(&grammar::show_productions(&gone).join("\n"));
+        ensure!(
+            there == *number,
+            "the edition's production of {name} has the number {there}, and not {number}"
+        );
     }
     let mut own = Vec::new();
     for part in &text.parts {
@@ -113,12 +134,25 @@ fn put_in(
     Ok(own)
 }
 
-/// Fail when a clause takes the place of one that is corrected: the edition's correction is gone with its clause. The text can have one
-/// with that name itself.
-pub fn keeps_corrections(parts: &[Transcribed], edition: &[Correction], own: &[Correction]) -> Result<()> {
+/// Fail when a clause or a production takes the place of one that is corrected: the edition's correction is gone with it. The text can have
+/// one with that name itself.
+pub fn keeps_corrections(
+    parts: &[Transcribed],
+    instead: &[Instead],
+    edition: &[Correction],
+    own: &[Correction],
+) -> Result<()> {
+    let is_kept = |lost: &Correction| own.iter().any(|correction| correction.name == lost.name);
+    for Instead { name, clause, .. } in instead {
+        let of_it =
+            |correction: &&Correction| correction.clause == *clause && correction.production() == Some(name);
+        if let Some(lost) = edition.iter().filter(of_it).find(|lost| !is_kept(lost)) {
+            bail!("it takes the place of |{name}|, which the correction {} is about", lost.name);
+        }
+    }
     for of in parts.iter().flat_map(|part| &part.clauses).filter_map(|clause| clause.of.as_ref()) {
         let mut lost = edition.iter().filter(|correction| !of.adds && correction.clause == of.clause);
-        let lost = lost.find(|lost| !own.iter().any(|correction| correction.name == lost.name));
+        let lost = lost.find(|lost| !is_kept(lost));
         if let Some(lost) = lost {
             bail!("it takes the place of {}, which the correction {} is about", of.clause, lost.name);
         }
@@ -143,6 +177,10 @@ fn add(old: &mut Clause, item: &Item) -> Result<()> {
     let known = known.with_context(|| format!("the edition's {} has no {}", old.id, more.id))?;
     let width = |rows: &[Term]| rows.first().map(|row| row.parts().len());
     ensure!(width(&known.rows) == width(&more.rows), "rows of another width for {}", more.id);
+    let key = |row: &Term| row.parts()[0].clone();
+    if let Some(twice) = more.rows.iter().map(key).find(|new| known.rows.iter().any(|row| key(row) == *new)) {
+        bail!("{} has a row for {} already", more.id, print::expr(&twice));
+    }
     known.rows.extend(more.rows.iter().cloned());
     Ok(())
 }
@@ -362,7 +400,7 @@ $n - 2
   the lid that sits on $n
 "##;
 
-    const ABOUT: &str = "instead: Letter of sec-letters\n";
+    const ABOUT: &str = "instead: Letter of sec-letters #91c2fca49b667914\n";
 
     /// The two texts in a directory of their own, with the words of the proposal by their place.
     struct Texts {
@@ -497,13 +535,13 @@ $n - 2
         let texts = Texts::new("there");
         about(&texts, "");
         assert!(texts.error().contains("it defines |Letter|, which the edition has"), "{}", texts.error());
-        about(&texts, "instead: Letter of sec-old\n");
+        about(&texts, "instead: Letter of sec-old #0\n");
         assert!(
             texts.error().contains("the edition's sec-old has no production Letter"),
             "{}",
             texts.error()
         );
-        about(&texts, "instead: Letter of sec-new\n");
+        about(&texts, "instead: Letter of sec-new #0\n");
         assert!(texts.error().contains("the edition's sec-new defines nothing"), "{}", texts.error());
         about(&texts, ABOUT);
         texts.change("lids.html", "Lid ( _n_: an integer )", "Old ( _n_: an integer )");
@@ -516,6 +554,17 @@ $n - 2
         texts.change("spec.html", "#sec-sizes", "#sec-letters");
         assert!(texts.error().contains("the edition's sec-letters has no table-sizes"), "{}", texts.error());
         texts.change("spec.html", "#sec-letters", "#sec-sizes");
+        texts.change("spec.html", "#sec-sizes", "#sec-width");
+        assert!(
+            texts.error().contains("the heading leads to sec-width, which the edition does not have"),
+            "{}",
+            texts.error()
+        );
+        texts.change("spec.html", "#sec-width", "#sec-sizes");
+        // A row for something that has one.
+        texts.change("spec.html", "<td>~large~</td>", "<td>~small~</td>");
+        assert!(texts.error().contains("table-sizes has a row for ~small~ already"), "{}", texts.error());
+        texts.change("spec.html", "<td>~small~</td>", "<td>~large~</td>");
         // One clause can not be in the place of two.
         texts.change("spec.html", "id=\"sec-boxof\"", "id=\"sec-boxof\" oldids=\"sec-old\"");
         assert!(
@@ -525,7 +574,7 @@ $n - 2
         );
     }
 
-    /// spec 010 FR10: an operation that a text has under another name now is called by its new one.
+    /// spec 010 FR10: an operation that a text has under another name now is called by its new one, and so is a nonterminal.
     #[test]
     fn an_operation_that_is_gone_is_not_called() {
         let texts = Texts::new("gone");
@@ -535,6 +584,13 @@ $n - 2
             "{}",
             texts.error()
         );
+        texts.change("spec.html", "<h1>BoxFor (", "<h1>BoxOf (").change(
+            "lids.html",
+            "Letter :::",
+            "Lidded :::",
+        );
+        let expected = "|Word| still has |Letter|, and nothing defines it any more";
+        assert!(texts.error().contains(expected), "{}", texts.error());
     }
 
     /// spec 010 FR10: two texts that change the same clause do not fit together, and neither do two that define the same.
@@ -583,6 +639,11 @@ $n - 2
         assert_eq!(texts.error(), expected);
         texts.write(&texts.proposal.data.join("corrections.txt"), &text("return n - Lid(n)", "return n"));
         assert!(texts.made().is_ok());
+        // The production that the text has another one for.
+        let production = "correction no-b\n  in sec-letters\n  production\n    Letter :::\n      `a`\n      `b`\n  becomes\n    Letter :::\n      `a`\n";
+        texts.write(&texts.edition.data.join("corrections.txt"), production);
+        let expected = "in the text lids: it takes the place of |Letter|, which the correction no-b is about";
+        assert_eq!(texts.error(), expected);
     }
 
     /// spec 010 FR10: a clause in the place of another was written for the steps that the edition has, or somebody has looked at what differs.
@@ -609,6 +670,36 @@ $n - 2
         assert_eq!(check(), Ok(true));
         texts.write(&edition, EDITION);
         assert!(check().unwrap_err().contains("nothing differs like this any more: sec-boxof #"));
+        // Another heading, by now.
+        texts.write(&about, ABOUT);
+        texts.write(
+            &edition,
+            &EDITION.replace("BoxOf ( _n_: an integer )", "BoxOf ( _n_: an integer, _m_: an integer )"),
+        );
+        let error = check().unwrap_err();
+        assert!(
+            error.contains("has:\n    BoxOf ( _n_: an integer, _m_: an integer ): an integer"),
+            "{error}"
+        );
+        // A production that has another alternative by now, in the place of which the text has its own.
+        texts.write(&edition, &EDITION.replace("        `b`\n", "        `b`\n        `z`\n"));
+        assert!(
+            texts.error().contains("the edition's production of Letter has the number"),
+            "{}",
+            texts.error()
+        );
+        // A row that is there to show where the new one goes: it might not be the edition's any more.
+        texts.write(&edition, EDITION);
+        texts.change("spec.html", "        <ins class=\"block\">\n        <tr>", "        <tr>\n          <td>~tiny~</td>\n          <td>1</td>\n        </tr>\n        <ins class=\"block\">\n        <tr>");
+        let error =
+            Read::new(&texts.proposal).expect("it reads").check(&texts.proposal.text().expect("it reads"));
+        let error = format!("{:#}", error.unwrap_err());
+        assert!(
+            error.contains(
+                "sec-more-sizes shows a row that is not new, and only new ones are read: <td>~tiny~</td>"
+            ),
+            "{error}"
+        );
     }
 
     /// spec 010 FR1, FR10: an operation that a text leaves to an implementation has the steps that ours has, and only one that it leaves.

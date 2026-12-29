@@ -49,15 +49,15 @@ input: tc39-temporal
 file: spec.html
 edition: es2026
 without: sec-temporal-intl amends ECMA-402
-instead: UTCOffset of sec-time-zone-offset-strings
-differs: sec-timestring #eb254e9c4890c13f
+instead: UTCOffset of sec-time-zone-offset-strings #667a3db4d1306faf
+differs: sec-timestring #cbce06c0e539b631
 ```
 
 - **`input` and `file`** say where its text is, and `edition` what it adds to. `without` names a chapter that is about another standard.
 - **It uses the edition's words**, and `phrasebook.txt` has those that are its own. Its `corrections.txt` is like that of an edition.
 - **Between `<ins>` and `</ins>`** it has what it adds to the edition's text, and between `<del>` and `</del>` what it takes out: it is read with these changes made.
-- **A clause can change one of the edition**: its id is that clause's, now or in `oldids`, or its heading is a link there. The notation says so, `clause sec-temporal-date in the place of sec-date`. One with `[...]` in it, or with rows of a table and no headings, adds to the clause: `clause sec-more-sizes adds to sec-sizes`. A production that takes the place of another in words only has a line `instead`.
-- **What is changed is there.** `gen` fails when the clause or the production is not in the edition, when two texts change the same, when a text defines something again without saying what it takes the place of, when a step still calls what is gone, and when a clause takes the place of one that has a correction, unless the text corrects it too. `gen --check` also compares the steps that such a clause had before its changes with those of the edition, since the text can have been written for an older one: `differs` has the clauses in which somebody has looked at what is not the same, with a number that is made of both.
+- **A clause can change one of the edition**: its id is that clause's, now or in `oldids`, or its heading is a link there. The notation says so, `clause sec-temporal-date in the place of sec-date`. One with `[...]` in it, or with rows of a table and no headings, adds to the clause: `clause sec-more-sizes adds to sec-sizes`. A production that takes the place of another in words only has a line `instead`, with a number that is made of the one that is there.
+- **What is changed is there.** `gen` fails when the clause or the production is not in the edition or is another one there, when a heading leads to nothing, when two texts change the same, when a text defines something again without saying what it takes the place of, when a table gets a second row for the same key, when a step still calls or a production still has what is gone, and when a correction of the edition is about what goes, unless the text corrects it too. `gen --check` also compares the heading, the steps and the grammar that such a clause had before its changes with those of the edition, since the text can have been written for an older one: `differs` has the clauses in which somebody has looked at what is not the same, with a number that is made of both.
 
 **Where the terms of a text do not let us write down what it says**, it has no `contents.txt`, no notation and no layouts. `gen` reads it from the pinned source each time, and every line has to be read; `gen --check` prints it back all the same.
 
@@ -267,7 +267,7 @@ let $x = #floor($q)
   @sec-round:12.4-61 $x=9 $x=42 $q=48-60 #7c0361be6c297fee {largest}
 ```
 
-That is line 12 of the clause, counted from its opening tag, and there the characters 4 to 61, with `$x` in the place of the 9th and the 42nd, and `$q` in that of the 48th to the 60th. The number at the end is made of the words, so that `gen` refuses a meaning whose words have changed. Several lines are one with a space between them: `@sec-round:12-14.4-161`. A place can stand wherever words do, also under `[typenames]` and `[asides]`.
+That is line 12 of the clause, counted from its opening tag in the file that has this tag, and there the characters 4 to 61, with `$x` in the place of the 9th and the 42nd, and `$q` in that of the 48th to the 60th. The number at the end is made of the words, so that `gen` refuses a meaning whose words have changed. Several lines are one with a space between them: `@sec-round:12-14.4-161`. A place can stand wherever words do, also under `[typenames]` and `[asides]`.
 
 - `notation places --edition <name> <file>` takes a phrasebook with words and prints it by places. For each wording it takes the first place in the text that has it.
 - `notation words --edition <name>` prints the phrasebook of a text with the words at its places, to read it or to add to it.

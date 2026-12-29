@@ -1353,7 +1353,13 @@ impl Drafter<'_> {
         let ids = ids.chain(spec::attribute(tag, "oldids").into_iter().flat_map(|old| old.split(',')));
         let heading = self.lines[start..].iter().take(6).find_map(|line| line.trim().strip_prefix("<h1>"));
         let link = heading.and_then(|heading| spec::attribute(names::linked(heading).0, "href"));
-        let ids = ids.chain(link.and_then(|link| link.split_once('#')).map(|(_, id)| id));
+        let link = link.and_then(|link| link.split_once('#')).map(|(_, id)| id);
+        if let Some(gone) =
+            link.filter(|id| !self.names.edition.is_empty() && !self.names.edition.contains(*id))
+        {
+            bail!("the heading leads to {gone}, which the edition does not have");
+        }
+        let ids = ids.chain(link);
         let mut known: Vec<&str> = ids.filter(|id| self.names.edition.contains(*id)).collect();
         known.dedup();
         let clause = match known.as_slice() {

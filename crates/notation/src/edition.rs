@@ -12,6 +12,7 @@ use versions::Versions;
 
 use crate::corrections::{self, Correction};
 use crate::file::{self, Clause};
+use crate::later::Instead;
 use crate::layout::{Filler, Words};
 use crate::names::Names;
 use crate::phrase::Phrasebook;
@@ -197,9 +198,17 @@ impl Edition {
         let mut open: Vec<&String> = known.iter().collect();
         let mut problems = Vec::new();
         for clause in transcribed.iter().flat_map(|part| &part.clauses) {
-            let Some(old) = clause.of.as_ref().filter(|of| !of.adds) else { continue };
+            let Some(old) = &clause.of else { continue };
+            if old.adds {
+                let shown = words_of_rows(&before, &clause.id);
+                let shows = |line: &String| {
+                    format!("{} shows a row that is not new, and only new ones are read: {line}", clause.id)
+                };
+                problems.extend(shown.first().map(shows));
+                continue;
+            }
             // A clause that is all new says nothing about what was there.
-            let (was, is) = (steps_of(&before, &clause.id), steps_of(&now, &old.clause));
+            let (was, is) = (own_words_of(&before, &clause.id), own_words_of(&now, &old.clause));
             if was == is || was.is_empty() {
                 continue;
             }
@@ -280,12 +289,19 @@ impl Edition {
         self.without.iter().any(|id| id == top)
     }
 
-    /// The productions that a later text has in the place of some of the edition: `instead: UTCOffset of sec-time-zone-offset-strings`.
-    pub fn instead(&self) -> Result<Vec<(String, String)>> {
+    /// The productions that a later text has in the place of some of the edition: `instead: Hat of sec-hats #<number>`.
+    pub fn instead(&self) -> Result<Vec<Instead>> {
         let one = |line: String| {
-            let (name, clause) =
-                line.split_once(" of ").with_context(|| format!("not `<name> of <clause>`: {line}"))?;
-            Ok((name.to_string(), clause.to_string()))
+            let read = || {
+                let (name, rest) = line.split_once(" of ")?;
+                let (clause, number) = rest.split_once(" #")?;
+                Some(Instead {
+                    name: name.to_string(),
+                    clause: clause.to_string(),
+                    number: number.to_string(),
+                })
+            };
+            read().with_context(|| format!("not `<name> of <clause> #<number>`: {line}"))
         };
         self.about("instead")?.into_iter().map(one).collect()
     }
@@ -486,19 +502,51 @@ impl Transcribed {
     }
 }
 
-/// The steps of a clause without those of the clauses under it.
-fn steps_of(spec: &Spec, id: &str) -> Vec<String> {
+/// The lines of a clause that are in no clause under it.
+fn own_lines_of<'a>(spec: &'a Spec, id: &str) -> Vec<&'a str> {
     let all = spec.all();
     let Some(clause) = all.iter().find(|clause| clause.id == id) else { return vec![] };
     let is_own = |i: &usize| !clause.children.iter().any(|child| (child.start..child.end).contains(i));
+    (clause.start..clause.end).filter(is_own).map(|i| spec.lines[i].trim()).collect()
+}
+
+/// What a clause defines, in the words of the text: its heading without the link that it can be, its steps and its grammars. Of a clause that
+/// has only the heading there is nothing.
+fn own_words_of(spec: &Spec, id: &str) -> Vec<String> {
     let mut out = Vec::new();
-    let mut is_inside = false;
-    for line in (clause.start..clause.end).filter(is_own).map(|i| spec.lines[i].trim()) {
-        match line {
-            "</emu-alg>" => is_inside = false,
-            _ if is_inside => out.push(line.to_string()),
-            _ => is_inside = line.starts_with("<emu-alg"),
+    let mut heading = String::new();
+    // What ends the block that a line is in.
+    let mut end = None;
+    for line in own_lines_of(spec, id) {
+        match end {
+            Some(last) if line == last => end = None,
+            Some("</h1>") => heading += &format!(" {line}"),
+            Some(_) => out.push(line.to_string()),
+            None => {
+                let blocks =
+                    [("<emu-alg", "</emu-alg>"), ("<emu-grammar", "</emu-grammar>"), ("<h1", "</h1>")];
+                let block = blocks.iter().find(|(start, _)| line.starts_with(start));
+                match line.strip_prefix("<h1>").and_then(|line| line.strip_suffix("</h1>")) {
+                    Some(whole) => heading = whole.to_string(),
+                    None => end = block.filter(|(_, last)| !line.ends_with(last)).map(|(_, last)| *last),
+                }
+            }
         }
+    }
+    if !out.is_empty() {
+        out.insert(0, crate::names::linked(heading.trim()).1.trim().to_string());
+    }
+    out
+}
+
+/// What stands in the rows of the tables of a clause.
+fn words_of_rows(spec: &Spec, id: &str) -> Vec<String> {
+    let mut is_inside = false;
+    let mut out = Vec::new();
+    for line in own_lines_of(spec, id) {
+        is_inside = is_inside && line != "</tr>" || line == "<tr>";
+        let words = crate::terms::without_tags(line);
+        out.extend((is_inside && !words.trim().is_empty()).then(|| line.to_string()));
     }
     out
 }

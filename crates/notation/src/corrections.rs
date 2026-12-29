@@ -330,6 +330,15 @@ pub fn apply(mut parts: Vec<Transcribed>, corrections: &[Correction]) -> Result<
 }
 
 impl Correction {
+    /// The production that it is about, if it is about one.
+    pub fn production(&self) -> Option<&str> {
+        match &self.change {
+            Change::Production(change) => Some(&change.0.name),
+            Change::Alternative(change) => Some(&change.production),
+            _ => None,
+        }
+    }
+
     fn apply(&self, parts: &mut [Transcribed]) -> Result<()> {
         let clause = parts.iter_mut().flat_map(|part| &mut part.clauses).find(|c| c.id == self.clause);
         let clause = clause.with_context(|| format!("no clause {}", self.clause))?;

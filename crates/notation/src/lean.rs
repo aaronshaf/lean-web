@@ -379,6 +379,11 @@ const TYPES: &[(&str, &str)] = &[
     ),
 ];
 
+/// Whether a name of a type has a meaning here.
+pub fn is_known_type(name: &str) -> bool {
+    TYPES.iter().any(|(known, _)| *known == name)
+}
+
 /// Schemas whose names do not end in “Record”.
 const SCHEMAS: &[&str] =
     &["Property Descriptor", "PrivateElement", "MatchState", "CaptureRange", "AsyncGeneratorRequest"];

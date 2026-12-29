@@ -282,15 +282,15 @@ fn lean_of(own: &Read, later: &[Read]) -> Result<Files> {
     let (main, annex) = main_and_annex(&corrected);
     let mut texts = LaterTexts::default();
     for read in later {
-        let more = read.edition.corrections()?;
-        later::keeps_corrections(&read.transcribed, &corrections, &more)
+        let (more, instead) = (read.edition.corrections()?, read.edition.instead()?);
+        later::keeps_corrections(&read.transcribed, &instead, &corrections, &more)
             .with_context(|| format!("in the text {}", read.edition.name))?;
         let mut parts = corrections::apply(read.transcribed.clone(), &more)?;
         // Its phrasebook has what the edition's has first.
         program::implement(&mut parts, &read.book.implementation[own.book.implementation.len()..])?;
         parts.extend(program::own_operations(&read.book.operations[own.book.operations.len()..]));
         corrections.extend(more);
-        texts.texts.push(Later { name: read.edition.name.clone(), parts, instead: read.edition.instead()? });
+        texts.texts.push(Later { name: read.edition.name.clone(), parts, instead });
     }
     if !later.is_empty() {
         let editions: Vec<&Edition> = later.iter().map(|read| &read.edition).collect();
