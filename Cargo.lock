@@ -291,6 +291,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pdf-text"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "flate2",
+]
+
+[[package]]
 name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,15 @@
+[package]
+name = "pdf-text"
+description = "Reads the text of PDFs: characters with their places, lines, paragraphs and sections, and which sections the libraries have (spec 004 FR25)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+flate2.workspace = true
+
+[lints]
+workspace = true
