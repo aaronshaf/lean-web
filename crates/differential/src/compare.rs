@@ -114,6 +114,7 @@ pub fn with_profile(runner: &Program, profile: &str) -> Program {
 /// The runners of spec 004 FR18 for one engine: one around it, and the semantics' with its profile.
 struct Side {
     engine: Engine,
+    program: Program,
     theirs: Worker,
     ours: Worker,
 }
@@ -122,7 +123,7 @@ struct Side {
 /// differs.
 pub struct Sides {
     engines: Vec<Side>,
-    steps: u64,
+    limits: Limits,
     prelude: String,
     /// Where the program is written for them.
     file: PathBuf,
@@ -140,11 +141,12 @@ impl Sides {
             let worker = |program| Worker::new(program, limits);
             Side {
                 engine: *engine,
+                program: program.clone(),
                 theirs: worker(program.clone()),
                 ours: worker(with_profile(ours, engine.profile)),
             }
         });
-        Sides { engines: engines.collect(), steps: limits.steps, prelude, file }
+        Sides { engines: engines.collect(), limits, prelude, file }
     }
 
     fn request(&self, program: &str, way: Way) -> Result<Request> {
@@ -153,26 +155,39 @@ impl Sides {
             test,
             mode: way.mode,
             preludes: [self.prelude.clone()].into_iter().chain(before).collect(),
-            steps: self.steps,
+            steps: self.limits.steps,
             can_block: None,
             parse: way.parse,
         })
     }
 
-    /// Compare the semantics with the first engine.
+    /// Compare the semantics with the first engine. One process of the engine runs many programs, and V8 remembers for all of them that
+    /// some program has changed the constructor of a RegExp, or `RegExp[Symbol.species]`: it takes another way through `split`
+    /// from then on. So a difference counts only when the program shows it in a process of its own.
     pub fn compare(&mut self, program: &str, way: Way) -> Result<Found> {
         let request = self.request(program, way)?;
         if way.parse {
             return self.parse(&request);
         }
+        match self.run(&request)? {
+            Found::Different(_) => {
+                let side = &mut self.engines[0];
+                side.theirs = Worker::new(side.program.clone(), self.limits);
+                self.run(&request)
+            }
+            found => Ok(found),
+        }
+    }
+
+    fn run(&mut self, request: &Request) -> Result<Found> {
         // The engine is faster, and says first whether it is a program at all.
         let side = &mut self.engines[0];
-        let theirs = match side.theirs.ask::<Answer>(&request)? {
+        let theirs = match side.theirs.ask::<Answer>(request)? {
             Outcome::Answer(answer) if answer.completion != Completion::OutOfSteps => answer,
             Outcome::Broken(why) => anyhow::bail!("the engine's runner ended: {why}"),
             _ => return Ok(Found::TooLong),
         };
-        Ok(judge(side.engine.name, &side.ours.ask(&request)?, &theirs))
+        Ok(judge(side.engine.name, &side.ours.ask(request)?, &theirs))
     }
 
     /// Whether each engine and the semantics with its profile agree that it is a program, or that it is none.
@@ -391,6 +406,34 @@ mod tests {
             "stops with assertfailed: Foo, step 1"
         );
         assert_eq!(says(Completion::Limit, Some(("limit", "depth"))), "stops with limit: depth");
+    }
+
+    /// spec 004 FR6: a difference that comes from the programs before it is none, and one that the program shows alone stays.
+    #[test]
+    fn a_program_differs_alone() {
+        // A runner that prints `said`, in which `N` is the how manieth question this is for the process.
+        let runner = |said: &str| {
+            let answer = format!(
+                r#"{{"completion":"normal","in":null,"error":null,"printed":["{said}"],"async":null,"steps":1,"recomputed":0}}"#
+            );
+            let script = format!(
+                "n=0; while read -r line; do n=$((n+1)); printf '%s\\n' '{answer}' | sed \"s/N/$n/\"; done"
+            );
+            Program { path: "sh".into(), args: vec!["-c".into(), script] }
+        };
+        let engine = Engine { name: "V8", profile: "v8" };
+        let limits = Limits { steps: 1, time: std::time::Duration::from_secs(20), memory: 4096 };
+        let file = std::env::temp_dir().join(format!("lean-web-alone-{}.js", std::process::id()));
+        let sides = |ours: &str| {
+            Sides::new(&runner(ours), &[(engine, runner("N"))], limits, "prelude.js".into(), file.clone())
+        };
+        let way = Way { mode: "strict", parse: false };
+        let mut same = sides("1");
+        for _ in 0..3 {
+            assert!(matches!(same.compare("1;", way).unwrap(), Found::Same));
+        }
+        assert!(matches!(sides("5").compare("1;", way).unwrap(), Found::Different(_)));
+        std::fs::remove_file(&file).unwrap();
     }
 
     /// spec 004 FR6: a difference says who is alone with it.

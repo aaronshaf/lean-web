@@ -10,7 +10,7 @@
 //! * `// open since: <date>`: since when nobody has said who is right
 //!
 //! A line `// later` begins another script, which runs when the jobs of the one before it are done, and the callbacks that
-//! garbage collection left. All of them have `$262.gc`.
+//! garbage collection left. All of them have `$262.gc`, and `$262.createRealm`, whose result has the new realm's `global`.
 //!
 //! The comment at its end says what each profile prints, `all:` for what they all do:
 //! ```js
@@ -257,7 +257,6 @@ fn say(
     cases: &[(PathBuf, Case)],
 ) -> Result<Vec<Said>> {
     let mut ours = Worker::new(crate::compare::with_profile(ours, profile), limits);
-    let mut engine = engine.map(|program| Worker::new(program.clone(), limits));
     let [also, scripts] =
         ["also", "script"].map(|name| Path::new(prelude).with_file_name(format!("{name}-{profile}.js")));
     let said = cases.iter().map(|(path, case)| {
@@ -273,8 +272,10 @@ fn say(
             can_block: None,
             parse: case.way.parse,
         };
-        let theirs = match &mut engine {
+        let theirs = match engine {
             Some(engine) => {
+                // A process for each program: what one does to `RegExp[Symbol.species]`, V8 remembers for all realms.
+                let mut engine = Worker::new(engine.clone(), limits);
                 Some(say_all(&request, case, &also, |request| answered(engine.ask(request)?, path))?)
             }
             None => None,
@@ -547,6 +548,26 @@ mod tests {
         assert_eq!(name("g()--", "strict", alone), None);
         assert_eq!(name("g()++", "non-strict", alone), None);
         assert_eq!(name("g()++", "strict", [TAKES, REFUSES]), None);
+    }
+
+    /// spec 002 FR1, spec 012 FR8: every program gets an engine that has run no other one, for an engine can remember what a program did in
+    /// a realm of its own. The semantics remembers nothing, so one process answers for all.
+    #[test]
+    fn an_engine_has_run_no_other_program() {
+        // It prints the how manieth question this is.
+        let answer = r#"{"completion":"normal","in":null,"error":null,"printed":["N"],"async":null,"steps":1,"recomputed":0}"#;
+        let script = format!(
+            "n=0; while read -r line; do n=$((n+1)); printf '%s\\n' '{answer}' | sed \"s/N/$n/\"; done"
+        );
+        let stand_in = Program { path: "sh".into(), args: vec!["-c".into(), script] };
+        let limits = Limits { steps: 1, time: std::time::Duration::from_secs(20), memory: 4096 };
+        let case = |name: &str| (PathBuf::from(name), Case::read("log(1);\n").unwrap());
+        let cases = [case("a.js"), case("b.js"), case("c.js")];
+        let said = say("v8", &stand_in, Some(&stand_in), limits, "prelude.js", &cases).unwrap();
+        let of =
+            |lines: fn(&Said) -> &Lines| said.iter().map(|said| lines(said).join(" ")).collect::<Vec<_>>();
+        assert_eq!(of(|said| said.theirs.as_ref().unwrap()), ["1", "1", "1"]);
+        assert_eq!(of(|said| &said.ours), ["1", "2", "3"]);
     }
 
     /// spec 002 FR1, spec 012 FR8, spec 004 FR20: a profile and its engine are held to what a program says of them, and

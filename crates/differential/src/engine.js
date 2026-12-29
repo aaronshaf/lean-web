@@ -189,7 +189,7 @@ const answering = function* ({ test, mode, preludes, steps, parse }) {
   }
   if (mode === 'module') return ended('unsupported', null, { name: 'unsupported', message: 'modules' });
   const realm = engine.realm();
-  const host = { print: (text) => void printed.push(text), collect: engine.collect };
+  const host = { print: (text) => void printed.push(text), collect: engine.collect, make: engine.realm };
   Object.defineProperty(realm, 'host', { value: host, configurable: true });
   engine.run(realm, HOST);
   for (const file of [...preludes, test]) {
@@ -221,10 +221,11 @@ const answering = function* ({ test, mode, preludes, steps, parse }) {
 
 // What the test host has too. These are functions of the realm that uses them, for that is where a promise job runs them.
 const HOST = `{
-  const { print: write, collect } = host;
+  const { print: write, collect, make } = host;
   delete globalThis.host;
   const { print, gc } = { print(value) { write(\`\${value}\`); }, gc() { collect(); } };
-  for (const [name, value] of [['print', print], ['$262', { gc }]]) {
+  const createRealm = () => ({ global: make() });
+  for (const [name, value] of [['print', print], ['$262', { gc, createRealm }]]) {
     Object.defineProperty(globalThis, name, { value, writable: true, enumerable: false, configurable: true });
   }
 }`;
