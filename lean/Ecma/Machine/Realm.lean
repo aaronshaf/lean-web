@@ -131,13 +131,16 @@ def tableProperty (K : Making M) (σ : M.Store) : PropertyDef → Res M (Key M.t
   | .data k v w e c => bind (fun v => property K k (.data v w e c)) (tableValue K v σ)
   | .accessor k g s e c => bind (fun g => bind (fun s => property K k (.accessor g s e c)) ∘ accessorValue K s)
       (accessorValue K g σ)
+  | .only .. => .fail (.stuck n%"property") σ
 
 /-- The properties that table entries describe, in the order of the table, after `made`, which has the last one
-first. -/
+first. Those that the profile does not have are left out. -/
 def tableProperties (K : Making M) : List PropertyDef → (made : List (Key M.toSorts × Property M.toSorts)) → M.Store →
     Res M (List (Key M.toSorts × Property M.toSorts))
   | [], made, σ => .ok made.reverse σ
-  | p :: ps, made, σ => bind (fun q => tableProperties K ps (q :: made)) (tableProperty K σ p)
+  | p :: ps, made, σ => match p.under M.has with
+    | some p => bind (fun q => tableProperties K ps (q :: made)) (tableProperty K σ p)
+    | none => tableProperties K ps made σ
 
 /-- The values of internal slots, after `made`, which has the last one first. -/
 def tableSlots (K : Making M) : List (Name × Lit) → (made : List (Name × Value M)) → M.Store →

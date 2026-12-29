@@ -118,7 +118,17 @@ deriving DecidableEq, Repr
 inductive PropertyDef where
   | data (key : PropKey) (value : PropValue) (writable enumerable configurable : Bool)
   | accessor (key : PropKey) (get set : Option PropValue) (enumerable configurable : Bool)
+  /-- A property that only some profiles have: those with the correction `name` when `has` is true, and those without it when it is
+  false (DIFFERENCES.md). -/
+  | only (name : Name) (has : Bool) (property : PropertyDef)
 deriving DecidableEq, Repr
+
+/-- The property that a realm has, if it has one, where `corrected` says which corrections the profile has. -/
+def PropertyDef.under (corrected : Name → Bool) : PropertyDef → Option PropertyDef
+  | .only x b p => match corrected x, b with
+    | true, true | false, false => p.under corrected
+    | _, _ => none
+  | p => some p
 
 /-- What kind of object an intrinsic is. -/
 inductive IntrinsicKind where

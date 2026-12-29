@@ -217,10 +217,17 @@ def slotsOf (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M)
     | none => .fail (.unsupported kind) σ
   | _ => badArgs σ
 
+/-- The numbers of the properties that the profile has, from `i` on. -/
+def numbersInTable (i : Nat) : List PropertyDef → List (Value M)
+  | [] => []
+  | p :: ps => match p.under M.has with
+    | some _ => .math (.int i) :: numbersInTable (i + 1) ps
+    | none => numbersInTable (i + 1) ps
+
 /-- A property of the global object is its number in the table (§19). -/
 def globalProperties (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [] => newList (Val.integers false 0 E.prog.globals.length) σ
+  | [] => newList (numbersInTable 0 E.prog.globals) σ
   | _ => badArgs σ
 
 /-- The key of a table entry. -/
@@ -232,6 +239,7 @@ def keyOf (E : Env M) (σ : M.Store) : PropKey → Value M
 def tableKey : PropertyDef → PropKey
   | .data k .. => k
   | .accessor k .. => k
+  | .only _ _ p => tableKey p
 
 def propertyName (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
@@ -265,7 +273,7 @@ def globalValue (realm : Ref) (σ : M.Store) : PropValue → Option (Value M)
 
 def propertyDescriptor (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.math (.int (.ofNat i)), .record realm] => match E.prog.globals[i]? with
+  | [.math (.int (.ofNat i)), .record realm] => match E.prog.globals[i]?.bind (·.under M.has) with
     | some (.data _ v w e c) => match globalValue realm σ v with
       | some v => dataDescriptor v w e c σ
       | none => .fail (.unsupported n%"global property") σ
