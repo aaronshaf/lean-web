@@ -40,7 +40,7 @@ Nothing of ECMA-402 is out of scope. Its parts come in the order of FR24.
   - in DisplayNames: the localized names (12.2.3);
   - in DurationFormat: the `nu` values per locale and the digital formatting configuration per locale (13.2.3);
   - in ListFormat: the patterns (14.2.3);
-  - in Locale: support for `kf`, `kn`, `caseFirst` and `numeric` (15.1.1); the preferred calendars, collations, hour cycles, numbering systems and time zones per locale (15.5.9 to 15.5.13); the default ordering of characters within a line per locale (15.5.14); the first day of the week and the weekend per locale (15.5.17);
+  - in Locale: support for `kf`, `kn`, `caseFirst` and `numeric` (15.1.1); what a locale prefers, by 15.5.9 to 15.5.13; the direction of its lines, by 15.5.14; its week, by 15.5.17;
   - in NumberFormat: the `nu` values per locale (16.2.3); the patterns for decimal, percent, currency and unit values in every notation, sign display and currency sign (16.5.6); the fraction digits of currencies; the localized NaN and Infinity, decimal and grouping separators, plus and minus signs, grouping schemata, compact thresholds and symbols, scientific symbols, currency and unit symbols and names (16.5.6); numbering systems not in Table 30 (16.5.6);
   - in PluralRules: the plural categories per locale and their order (17.1.1);
   - in RelativeTimeFormat: the `nu` values per locale and the patterns (18.2.3);
