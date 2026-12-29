@@ -19,7 +19,7 @@ Lane: unicode. The texts are taken whole (spec 002 FR18, spec 060 FR11), in the 
 
 - **A class for each code point.** Code points with the same value of every property that is no mapping are one class: 5,191 of them in both versions together. A version has one tree from code points to classes, and each property one small tree from classes to values, which all versions share. So a version costs what is new in it (FR7), a lookup in compiled code takes 0.06 µs (measured on Dec 29 2026 for General_Category, over all code points), and what is checked of all 8,192 numbers that a class can have holds for every code point of every version. The theorem about the derived properties is proved that way, on sets of classes that are one number each: its module takes 1.5 s and 0.7 GB.
 - **Mappings have trees of their own**, with the sequences in one pool; strings (contractions, emoji, variations) are search trees that are proved to find what they have and nothing else.
-- **The files decide.** "The values in that file are the normative property values", and UAX #29's tables only illustrate them. Where a table or a header says something else, a page in `docs/spec-issues/` says what.
+- **The files decide.** UAX #29's tables only illustrate the values in them (§3.1, §4.1, §5.1). Where a table or a header says something else, a page in `docs/spec-issues/` says what.
 - **Two readers of the files.** The generator and the suite read them each in their own way, so that a mistake of one of them shows.
 - **Versions by number and by role.** `v18_0_0` is a version; `reference` and `ofProfiles` are those that the version set names, so that nothing else has to know which one is the newest.
 

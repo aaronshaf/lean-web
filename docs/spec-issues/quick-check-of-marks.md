@@ -2,17 +2,13 @@
 
 **Clause**: UAX #15, Unicode 17.0.0 and 18.0.0, §9, table 9, beside `DerivedNormalizationProps.txt` of the Unicode Character Database.
 
-**What the text says.** Table 9 describes the values of the four properties that tell whether a character can be in a normalization form. That of Yes begins:
-
-> The code point is a starter and can occur in the Normalization Form.
-
-A starter is a code point “with combining class of zero” (the Unicode Standard, §3.11.4, D107).
+**What the text says.** Table 9 describes the values of the four properties that tell whether a character can be in a normalization form. The first thing that it says of a code point with Yes is that it is a starter, so that its combining class is 0 (the Unicode Standard, §3.11.4, D107).
 
 **The problem.** Almost all characters that are no starters have Yes too: 998 of the 1,002 in 18.0.0 for NFD and NFKD, and 959 for NFC and NFKC; in 17.0.0 it is 964 and 925 of 968. U+0323 COMBINING DOT BELOW is one of them for NFD. It can be in a text in that form, but not everywhere: after U+0307, which has a higher combining class, it can't.
 
-Whoever takes the table at its word looks only at these properties, and says that `<0071, 0307, 0323>` is in NFD. The same section does not: its sample `quickCheck` compares the combining classes as well, and returns NO where one is smaller than the one before. The rest of the row is right for every character of both versions: none with Yes “composes with a previous character”, and the first character of its decomposition has Yes too.
+Whoever takes the table at its word looks only at these properties, and says that `<0071, 0307, 0323>` is in NFD. The same section does not: its sample `quickCheck` compares the combining classes as well, and returns NO where one is smaller than the one before. The rest of the row is right for every character of both versions: none with Yes is composed with a character before it, and the first character of its decomposition has Yes too.
 
-UAX #44 describes the values without that word (§5.7.5, table 16): Yes are “All other characters.”, those that neither “cannot ever occur in the respective normalization form” nor “may occur in the respective normalization, depending on the context”.
+UAX #44 describes the values without that word (§5.7.5, table 16): No is for what is in no text of the form, Maybe for what depends on the characters around it, and Yes for all the others.
 
 **A program.**
 

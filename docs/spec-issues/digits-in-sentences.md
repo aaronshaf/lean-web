@@ -2,11 +2,7 @@
 
 **Clause**: UAX #29, Unicode 17.0.0 and 18.0.0, §5.1, table 4, the rows Format and Numeric, beside `auxiliary/SentenceBreakProperty.txt` of the Unicode Character Database.
 
-**What the text says.** Numeric is
-
-> Line_Break = Numeric
-
-and Format is “General_Category = Format and not U+200C ZERO WIDTH NON-JOINER (ZWNJ) and not U+200D ZERO WIDTH JOINER (ZWJ)”. The row of Format is above that of Numeric, and “rows higher in the table have precedence in terms of assigning property values to characters” (§1.1).
+**What the text says.** The row of Numeric has the characters whose Line_Break is Numeric, and that of Format those whose General_Category is Format, without the two joiners U+200C and U+200D. The row of Format is above that of Numeric, and a character that two rows have belongs to the higher one (§1.1).
 
 **The problem.** The file has more digits than the table, in two ways:
 
@@ -15,9 +11,9 @@ and Format is “General_Category = Format and not U+200C ZERO WIDTH NON-JOINER 
 
 It matters where a full stop stands before one of them. No sentence ends there when it is Numeric (SB6), and one does after `a.` when it is another character that begins none (SB11). A Format character is passed over (SB5), so that the character after it decides.
 
-The table of words in the same annex, table 3, has “Line_Break = Numeric or General_Category = Decimal_Number”, and leaves out of Format what is “Grapheme_Cluster_Break = Prepend”, as the 12 signs are. The first of these in table 4, and its row of Numeric above that of Format, would say what the file has. To leave out what is Prepend would not: U+070F SYRIAC ABBREVIATION MARK is Prepend too, and the file has it as Format.
+The table of words in the same annex, table 3, has every decimal digit in its row of Numeric too, by General_Category, and leaves out of Format what Grapheme_Cluster_Break has as Prepend, as the 12 signs are. The first of these in table 4, and its row of Numeric above that of Format, would say what the file has. To leave out what is Prepend would not: U+070F SYRIAC ABBREVIATION MARK is Prepend too, and the file has it as Format.
 
-The text says which of the two counts: “The values in that file are the normative property values. For illustration, property values are summarized in Table 4, but the lists of characters are illustrative.”
+The text says which of the two counts: the values are those of the file, and the table is only an illustration (§5.1).
 
 **A program.**
 

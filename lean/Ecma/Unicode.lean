@@ -56,21 +56,20 @@ def spaceSeparators : Chars :=
   | some s => s
   | none => []
 
-/-- toUppercase(X): "Map each character C in X to Uppercase_Mapping(C)." -/
+/-- toUppercase(X) (the Unicode Standard, §3.13.2, R1): each character by its full mapping. -/
 def toUppercase (text : List Nat) : List Nat := text.flatMap U.upper
 
-/-- Whether zero or more case-ignorable characters and then a cased one come first. The expressions of Table 3-17 consume "as
-many characters as possible, with no backup": a character that is both, as U+0345, is passed over. -/
+/-- Whether the first character that is not case-ignorable is a cased one. The expressions of table 3-17 take as much as they can
+and give nothing back: a character that is both, as U+0345, is passed over. -/
 def isNextToCased : List Nat → Bool
   | [] => false
   | c :: cs => match U.isCaseIgnorable c with
     | true => isNextToCased cs
     | false => U.isCased c
 
-/-- toLowercase(X): "Map each character C in X to Lowercase_Mapping(C)", with the one context of SpecialCasing.txt that does not
-depend on a language. Final_Sigma: "C is preceded by a sequence consisting of a cased letter and then zero or more
-case-ignorable characters, and C is not followed by a sequence consisting of zero or more case-ignorable characters and then
-a cased letter" (Table 3-17). `before` has what precedes the text, the last one first. -/
+/-- toLowercase(X) (§3.13.2, R2): each character by its full mapping, with the one context of SpecialCasing.txt that does not
+depend on a language, Final_Sigma (table 3-17): a cased character is before the sigma and none is after it, when what is
+case-ignorable does not count. `before` has what precedes the text, the last one first. -/
 def lowercaseAfter : (before : List Nat) → List Nat → List Nat
   | _, [] => []
   | before, c :: rest =>
@@ -151,8 +150,8 @@ def insertMarkByLoop (k c : Nat) (marks : List (Nat × Nat)) : List (Nat × Nat)
 @[csimp] theorem insertMark_eq : @insertMark = @insertMarkByLoop := by
   funext k c marks; rw [insertMarkByLoop, insertMarkLoop_eq]; rfl
 
-/-- Canonical Ordering Algorithm (D109): "exchange the positions of the characters in each Reorderable Pair until the sequence
-contains no more Reorderable Pairs". Characters come with their combining classes; `marks` are those since the last
+/-- The Canonical Ordering Algorithm (D109): the characters between two starters are put in the order of their combining classes,
+and those with the same one stay as they are. Characters come with their combining classes; `marks` are those since the last
 starter, in order. -/
 def reorder : (marks : List (Nat × Nat)) → List Nat → List (Nat × Nat)
   | marks, [] => marks
@@ -187,11 +186,10 @@ def compositeOf (l c : Nat) : Option Nat :=
     | true => some (l + (c - 0x11A7))
     | false => U.composite l c
 
-/-- Canonical Composition Algorithm (D117) after the starter `l`: "If there is such an L, and C is not blocked from L, and there
-exists a Primary Composite P which is canonically equivalent to the sequence <L, C>, then replace L by P in the sequence and
-delete C". `passed` are the characters after `l` that stay, the last one first, and `last` is the class of the last one. C is
-blocked when one of them has the class 0, or one that is not smaller than C's (D115); they are in order, so the last one
-decides. -/
+/-- The Canonical Composition Algorithm (D117) after the starter `l`: the first of the other characters goes when it has a primary
+composite with `l` and is not blocked from it, and the composite takes the place of `l` (R2). `passed` are the characters after
+`l` that stay, the last one first, and `last` is the class of the last one. It is blocked when one of them has the class 0, or one
+that is not smaller than its own (D115); they are in order, so the last one decides. -/
 def composeAfter (l : Nat) : (passed : List Nat) → (last : Option Nat) → List (Nat × Nat) → List Nat
   | passed, _, [] => l :: passed.reverse
   | passed, last, (k, c) :: rest =>

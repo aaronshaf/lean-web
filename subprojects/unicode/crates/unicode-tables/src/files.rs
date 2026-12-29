@@ -59,8 +59,8 @@ impl Files {
         each(self.text(name)?, read).with_context(|| format!("{name} of {}", self.version))
     }
 
-    /// The default values that the lines of a file with "@missing" give, each for a range: "Each successive @missing line
-    /// specifies an overriding range value for all previous @missing definitions" (§4.2.10).
+    /// The default values that the lines of a file with `@missing` give, each for a range. A later one counts before an earlier one
+    /// (§4.2.10).
     pub fn missing(&self, name: &str) -> Result<Vec<(Range, Vec<String>)>> {
         let lines = self.text(name)?.lines().filter_map(|line| line.strip_prefix("# @missing:"));
         lines
@@ -84,8 +84,8 @@ impl Files {
     }
 }
 
-/// What `read` makes of the fields of each line that has data: "all characters from the number sign to the end of the line are
-/// considered part of the comment", and semicolons are between the fields (§4.2.4, §4.2.2).
+/// What `read` makes of the fields of each line that has data. A comment goes from a number sign up to where the line ends, and
+/// semicolons are between the fields (§4.2.4, §4.2.1).
 pub fn each(text: &str, mut read: impl FnMut(&[&str]) -> Result<()>) -> Result<()> {
     for (number, line) in text.lines().enumerate() {
         let data = line.split('#').next().unwrap_or_default().trim();

@@ -3,10 +3,8 @@ import Unicode.Normalization.Forms
 /-!
 # The results of an older version (UAX #15 §3, §11)
 
-Since Unicode 4.1 "the results of normalizing a string on one version will always be the same as normalizing it on any other
-version, as long as the string contains only assigned characters according to both versions" (§3). For versions before that, §11.3
-says how a later one gives what the older one gave: `normalizeAsIn`. That is for 3.1 and later: "This guarantee has been in place
-for Unicode 3.1 and after."
+Since Unicode 4.1 a text has the same forms in every version in which all of its characters are assigned (§3). For versions before
+that, §11.3 says how a later one gives what the older one gave: `normalizeAsIn`. That is for 3.1 and later (§11).
 -/
 
 namespace Unicode
@@ -29,26 +27,22 @@ namespace Database
 
 variable (db : Database)
 
-/-- "The Derived_Age property in the Unicode Character Database can be used to determine whether a code point is assigned for any
-particular version of the standard." -/
+/-- Whether a version has a code point as an assigned one, by the property Age (UAX #15 §11.3). -/
 def isAssignedIn (version : Nat × Nat) (c : Nat) : Bool :=
   match (Named.names (db.age c)).head?.bind versionOf with
   | some age => !isEarlier version age
   | none => false
 
-/-- Step 1: "Premap a maximum of seven (rare) characters according to whatever corrigenda came between the two versions". The six
-of Corrigenda #3 and #4 are in the file; the one of Corrigendum #2, U+FB1D, was corrected before 3.1. -/
+/-- Step 1: a character whose mapping a corrigendum after that version changed gets the mapping that it had. The six of Corrigenda
+#3 and #4 are in the file; the one of Corrigendum #2, U+FB1D, was corrected before 3.1. -/
 def premap (version : Nat × Nat) (c : Nat) : List Nat :=
   let isBetween (own : NormalizationCorrection) : Bool := (versionOf own.version).any (isEarlier version)
   match db.corrections.find? fun own => own.point = c && isBetween own with
   | some own => own.original
   | none => [c]
 
-/-- Step 3, for a text in a composed form: "Reorder the sequences listed in Table 10 of Section 11.5, Corrigendum 5 Sequences",
-which are a first character, "One or more characters with a non-zero Canonical Combining Class property value" and a last
-character, so that the last one follows the first one, and "Replace the first_character and last_character sequence with the
-canonically equivalent composed character, according to the Canonical Composition Algorithm." `between` has what is between them,
-the last one first. -/
+/-- Step 3, for a text in a composed form: the sequences of table 10 (§11.5), a first and a last character that compose, with
+marks between them. The two are composed, and the marks follow. `between` has what is between them, the last one first. -/
 def composeOver (first : Nat) (between : List Nat) : (rest : List Nat) → List Nat
   | [] => first :: between.reverse
   | c :: rest => match db.isStarter c, between, db.composite? first c with
@@ -56,19 +50,18 @@ def composeOver (first : Nat) (between : List Nat) : (rest : List Nat) → List 
     | true, _ :: _, some p => composeOver p between rest
     | true, _, _ => first :: (between.reverse ++ composeOver c [] rest)
 
-/-- What an older version makes of a text that has only its characters. `isByLetter` is whether that is an implementation "that
-followed the letter of the specification prior to version 4.1": "Step 3 can be omitted when interoperating with implementations
-that behaved as if Corrigendum #5 had already been applied." -/
+/-- What an older version makes of a text that has only its characters. `isByLetter` is whether that is an implementation that did
+what the specification said before version 4.1. Others did already what Corrigendum #5 made of it, and for them step 3 is left
+out. -/
 def normalizePiece (version : Nat × Nat) (isByLetter : Bool) (form : Form) (text : List Nat) : List Nat :=
   let result := db.normalize form (text.flatMap (db.premap version))
   match result, isByLetter && form.isComposed && isEarlier version (4, 1) with
   | first :: rest, true => db.composeOver first [] rest
   | result, _ => result
 
-/-- The form that an older version gives a text (§11.3), from 3.1 on. Step 2: "Handle any code points that were not defined in the
-earlier version as if they were unassigned: such code points will not decompose or compose, and their Canonical_Combining_Class
-value will be zero." So each stays, and what is before it has nothing to do with what follows it. `piece` has what was read since
-the last one, the last character first. -/
+/-- The form that an older version gives a text (§11.3), from 3.1 on. By step 2 a code point that it does not have is a starter
+that nothing decomposes or composes. So each stays, and what is before it has nothing to do with what follows it. `piece` has what
+was read since the last one, the last character first. -/
 def normalizeAsIn (version : Nat × Nat) (form : Form) (text : List Nat) (isByLetter : Bool := false) : List Nat :=
   go [] text
 where

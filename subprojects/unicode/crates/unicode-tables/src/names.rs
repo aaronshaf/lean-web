@@ -96,7 +96,7 @@ pub fn combining_classes(values: &[Value]) -> String {
 }
 
 /// A property as `Unicode.Property`: its names, and the function that gives its values. `others` are values of the same type that it
-/// has in no version: NFD_Quick_Check is never "Maybe".
+/// has in no version: NFD_Quick_Check is never `Maybe`.
 pub fn as_value(property: &Property, others: &[Value]) -> String {
     let Property { short, long, kind, .. } = property;
     let own = function(&type_name(long));

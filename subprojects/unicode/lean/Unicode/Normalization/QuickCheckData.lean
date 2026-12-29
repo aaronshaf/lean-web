@@ -376,7 +376,7 @@ theorem editions_are_quick {db : Database} (hdb : db ∈ editions) : db.IsQuick 
 
 /-! ## The answers, for the versions -/
 
-/-- spec 061 FR2, FR20: "For NO or YES, the answer is definite" (UAX #15 §9): after `Yes`, a text is in the form. -/
+/-- spec 061 FR2, FR20: a text whose quick check gives `Yes` is in the form (UAX #15 §9). -/
 theorem isNormalized_of_quickCheck_yes {db : Database} (h : db ∈ editions) {form : Form} {text : List Nat}
     (hy : db.quickCheck form text = .Yes) : db.isNormalized form text = true := by
   rw [isNormalized, beq_iff_eq]; exact (editions_are_quick h).normalize_of_quickCheck_yes hy

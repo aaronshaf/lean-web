@@ -3,10 +3,9 @@ import Unicode.Normalization.Data
 /-!
 # The Stream-Safe Text Process gives texts in Stream-Safe Text Format (UAX #15 §13)
 
-"The Stream-Safe Text Process ensures not only that the resulting text is in Stream-Safe Text Format, but that any normalization
-of the result is also in Stream-Safe Text Format": `isStreamSafe_streamSafe` and `isStreamSafe_normalize`. All that counts is
-which characters are starters. The canonical ordering does not change that at any place, and no character is decomposed to more
-than 30.
+What the process gives is in the format (`isStreamSafe_streamSafe`), and so are all of its normalization forms
+(`isStreamSafe_normalize`). All that counts is which characters are starters. The canonical ordering does not change that at any
+place, and no character is decomposed to more than 30.
 -/
 
 namespace Unicode.Database
@@ -112,7 +111,7 @@ theorem map_isStarter_order (text : List Nat) : (db.order text).map db.isStarter
 
 /-! ## The process -/
 
-/-- Which characters of the compatibility decomposition of a character are starters. -/
+/-- Which characters are starters in what a character is decomposed to by the compatibility mappings. -/
 def startersOf (c : Nat) : List Bool := (db.decompose true c).map db.isStarter
 
 theorem map_isStarter_nfkd (text : List Nat) :
@@ -124,8 +123,7 @@ variable {db}
 
 /-- What the process asks of the data of a version. -/
 structure IsStreamable (db : Database) : Prop where
-  /-- "NFKD … produces the potentially longest sequences of non-starters from the same text": what a character is decomposed to is
-  short. -/
+  /-- What a character is decomposed to is short, also in NFKD, whose rows of non-starters are the longest of all forms. -/
   length_le (c : Nat) : (db.decompose true c).length ≤ 30
   /-- U+034F is a starter that is not decomposed. -/
   ofJoiner : db.decompose true graphemeJoiner = [graphemeJoiner] ∧ db.isStarter graphemeJoiner = true
@@ -179,7 +177,7 @@ theorem lastRun_le_longestRun (now : Nat) (a b : List Bool) : longestRun (lastRu
     | true => exact Nat.le_trans (ih 0) (Nat.le_max_right ..)
     | false => exact ih (now + 1)
 
-/-- "However, the Stream-Safe Text Format will not modify ordinary texts": the process leaves a text in the format as it is. -/
+/-- The process leaves a text in the format as it is. -/
 theorem streamSafeAfter_of_le {count : Nat} {text : List Nat} (h : longestRun count (text.flatMap db.startersOf) ≤ 30) :
     db.streamSafeAfter count text = text := by
   induction text generalizing count with
@@ -290,14 +288,13 @@ theorem editions_are_streamable {db : Database} (h : db ∈ editions) : db.IsStr
         rwa [lengthOf_eq] at this
       | false => exact show 1 ≤ 30 by omega
 
-/-- spec 061 FR2: "The Stream-Safe Text Process ensures … that the resulting text is in Stream-Safe Text Format" (UAX #15 §13). It
-is so of code points that are not assigned as well. -/
+/-- spec 061 FR2: what the process gives is in the format (UAX #15 §13). It is so of code points that are not assigned as well. -/
 theorem isStreamSafe_streamSafe {db : Database} (h : db ∈ editions) (text : List Nat) :
     db.isStreamSafe (db.streamSafe text) = true :=
   (editions_are_streamable h).isStreamSafe text
 
-/-- spec 061 FR2: "… but that any normalization of the result is also in Stream-Safe Text Format": whether a text is, its
-normalizations decide with it. -/
+/-- spec 061 FR2: a text is in the format exactly when any of its normalization forms is, so those of the result are too (UAX #15
+§13). -/
 theorem isStreamSafe_normalize {db : Database} (h : db ∈ editions) (form : Form) (text : List Nat) :
     db.isStreamSafe (db.normalize form text) = db.isStreamSafe text := by
   rw [Database.isStreamSafe, normalize_normalize h, Database.isStreamSafe]

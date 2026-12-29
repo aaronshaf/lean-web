@@ -20,7 +20,7 @@ def ending (codes : List (Nat × Nat)) (rules : Rules := .standard) (size : Nat 
   (d.ended, d.output.toList)
 
 /-- spec 062 FR1: a code may stand for the entry that it makes itself. After End of Information nothing counts, and before it a
-decoder asks for more. "Encoders should output a Clear code as the first code of each image data stream", and need not. -/
+decoder asks for more. A stream need not begin with a Clear code (GIF89a, appendix F). -/
 theorem series_of_values :
     ending [(4, 3), (1, 3), (2, 3), (6, 3), (5, 4)] = (.done, [1, 2, 1, 2]) ∧
     ending [(4, 3), (1, 3), (6, 3), (5, 3)] = (.done, [1, 1, 1]) ∧
@@ -143,9 +143,9 @@ theorem codes_of_other_sizes :
       ending [(512, 10), (200, 10), (300, 10), (513, 10)] rules 9 = (.done, [200, 44]) := by
   decide +kernel
 
-/-- spec 062 FR1: "when the decoder's table is full, it must not change the table until a clear code is received. The Code Size
-is that of the maximum Code Size" (cover sheet). After the first value every other one makes an entry, so the last one, 4,095,
-stands for the values 4,089 and 4,090. The decoders that go on do the same. -/
+/-- spec 062 FR1: a table that is full stays as it is, with codes of 12 bits, until a Clear code (cover sheet). After the first
+value every other one makes an entry, so the last one, 4,095, stands for the values 4,089 and 4,090. The decoders that go on do
+the same. -/
 def a_full_table_stays : Bool :=
   [Rules.standard, .wuffs, .firefox, .webkit].all fun rules =>
     let values := (List.range 6000).map fun i => (i % 4, min 12 (Nat.log2 (i + 5) + 1))

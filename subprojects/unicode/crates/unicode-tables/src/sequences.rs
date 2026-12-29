@@ -55,7 +55,7 @@ pub fn idna(files: &Files) -> Result<Idna> {
     Ok(Idna { runs, mappings })
 }
 
-/// A collation element: "an ordered list of … weights", and whether it is a variable one (UTS #10 §9.1).
+/// A collation element: its weights, one for each level, and whether it is a variable one (UTS #10 §3.1, §12.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Element {
     pub is_variable: bool,
@@ -71,11 +71,11 @@ impl Element {
     }
 }
 
-/// `allkeys.txt`, the Default Unicode Collation Element Table.
+/// `allkeys.txt`, the default table of collation elements (DUCET).
 pub struct Keys {
     /// By the characters: one, or several for a contraction.
     pub elements: BTreeMap<Vec<u32>, Vec<Element>>,
-    /// "@implicitweights": the ranges of scripts whose characters have weights by a base (UTS #10 §10.1.3).
+    /// `@implicitweights`: the ranges of scripts whose characters have weights by a base (UTS #10 §10.1.3).
     pub implicit: Vec<(Range, u32)>,
 }
 
@@ -100,7 +100,7 @@ pub fn keys(files: &Files) -> Result<Keys> {
     Ok(Keys { elements, implicit })
 }
 
-/// `[.1C47.0020.0002][*0209.0020.0002]`: "the collation elements … in hexadecimal", a variable one with a star.
+/// `[.1C47.0020.0002][*0209.0020.0002]`: collation elements as the file writes them, a variable one with a star.
 fn elements_of(text: &str) -> Result<Vec<Element>> {
     let mut found = Vec::new();
     for own in text.split_inclusive(']') {

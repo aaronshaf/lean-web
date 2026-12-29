@@ -103,8 +103,8 @@ impl Derivation<'_> {
         Ok(())
     }
 
-    /// A property has these values, each for these code points, and its default for the others: "In case of conflict, rows higher
-    /// in the table have precedence" (UAX #29).
+    /// A property has these values, each for these code points, and its default for the others. Of two that a code point could have the
+    /// first one counts, as in the tables of UAX #29 (§1.1).
     fn same_values(&self, short: &str, derived: &[(&str, Set)]) -> Result<()> {
         let values: Vec<u32> =
             derived.iter().map(|(name, _)| self.data.value(short, name)).collect::<Result<_>>()?;
@@ -144,8 +144,8 @@ impl Derivation<'_> {
         self.same("Gr_Base", &Set::all().without(&others).without(&extend))
     }
 
-    /// The properties of UAX #29, by its tables 2, 3 and 4, and Indic_Conjunct_Break, by UAX #44. The files "are the normative
-    /// property values", and "the lists of characters are illustrative": in two places they are not the same.
+    /// The properties of UAX #29, by its tables 2, 3 and 4, and Indic_Conjunct_Break, by UAX #44. The files count, and the tables only
+    /// illustrate them (§3.1, §4.1, §5.1): in two places they are not the same.
     fn breaks(&self) -> Result<()> {
         let gc = |names: &[&str]| self.value("gc", names);
         let lb = |names: &[&str]| self.value("lb", names);
@@ -280,7 +280,7 @@ impl Derivation<'_> {
         )
     }
 
-    /// Sentence_Break, by table 4 of UAX #29. There Numeric is "Line_Break = Numeric" and below Format; in the file it is above
+    /// Sentence_Break, by table 4 of UAX #29. There Numeric is what Line_Break has as Numeric, and below Format; in the file it is above
     /// Format, and has every decimal digit.
     fn sentences(&self) -> Result<()> {
         let gc = |names: &[&str]| self.value("gc", names);
@@ -355,8 +355,8 @@ impl Derivation<'_> {
             for c in (0..0x11_0000).filter(|c| !forms.is_inert(*c)) {
                 no.0[c as usize] = forms.normalize(&[c], is_compatible, is_composed) != [c];
             }
-            // A character can change after others when its decomposition begins with one that composes with what is before it: "the
-            // relevant characters with canonical decomposition mappings have NFC_Quick_Check=Maybe" (UAX #15 §9).
+            // A character can change after others when its decomposition begins with one that composes with what is before it, and has
+            // Maybe too (UAX #15 §9.2).
             let mut maybe = seconds.clone();
             for c in (0..0x11_0000).filter(|c| !forms.is_inert(*c)) {
                 maybe.0[c as usize] |= seconds.has(forms.normalize(&[c], false, false)[0]);
@@ -371,7 +371,7 @@ impl Derivation<'_> {
         }
         self.cases(forms)?;
         self.foldings(forms)?;
-        // "ID_Start modified for closure under NFKx": a character stays when it is an identifier in each form (UAX #31 §5.1).
+        // XID_Start and XID_Continue: a character stays when it is an identifier in each form (UAX #31 §5.1).
         let (start, next) = (self.is("IDS")?, self.is("IDC")?);
         let is_closed = |c: u32, first: &Set| {
             [(false, false), (false, true), (true, false), (true, true)].iter().all(
@@ -390,7 +390,7 @@ impl Derivation<'_> {
         self.same("XIDC", &closed.1)
     }
 
-    /// The properties about what a case mapping changes: "toLowercase(toNFD(X)) != toNFD(X)".
+    /// The properties about what a case mapping changes, of the NFD of a character (the Unicode Standard, §3.13.4).
     fn cases(&self, forms: &Normalizer) -> Result<()> {
         let mapped = |mapping: &Mapping, c: u32| mapping.get(&c).cloned().unwrap_or_else(|| vec![c]);
         let cased = self.is("Cased")?;
@@ -398,8 +398,8 @@ impl Derivation<'_> {
         let each = |mapping: &Mapping, text: &[u32]| -> Vec<u32> {
             text.iter().flat_map(|c| mapped(mapping, *c)).collect()
         };
-        // "find the first cased character F following the word boundary … map F to Titlecase_Mapping(F); then map all characters C
-        // between F and the following word boundary to Lowercase_Mapping(C)" (R3). One character is one word.
+        // R3 of §3.13.2: in a word the first cased character gets its mapping for titles, and those after it the small one. One character
+        // is one word.
         let titled = |text: &[u32]| -> Vec<u32> {
             let first = text.iter().position(|c| cased.has(*c)).unwrap_or(text.len());
             let mut out = text[..first].to_vec();
@@ -459,8 +459,8 @@ impl Derivation<'_> {
     /// The statuses and mappings of `IdnaMappingTable.txt`, by the steps of UTS #46 §6.
     fn idna(&self, forms: &Normalizer) -> Result<()> {
         let one = |c: u32| Set::of(&[(c, c)]);
-        // Step 1: "Map label separator characters to U+002E", "all Bidi_Control characters to themselves", "U+1E9E … to U+00DF", and
-        // "each other character to its NFKC_Casefold value".
+        // Step 1: the four full stops, the controls of the bidirectional algorithm and U+1E9E have a mapping of their own, and NFKC_Casefold
+        // is that of all others.
         let separators = [0x2E, 0xFF0E, 0x3002, 0xFF61];
         let controls = self.is("Bidi_C")?;
         let folded = &self.data.mappings["NFKC_CF"];
@@ -493,9 +493,8 @@ impl Derivation<'_> {
                 _ => number("mapped"),
             });
         }
-        // Step 7: "Iterate through the set of characters with a Status of mapped. Any whose mapping values are not wholly in the union
-        // of the valid set and the deviation set, make disallowed. Recursively apply these actions until there are no more Status
-        // changes." Once is enough: this changes no character that is valid or a deviation, and what it asks is only about those.
+        // Step 7: a character that is mapped to one that is neither valid nor a deviation is disallowed. The text does so until nothing
+        // changes. Once is enough: this changes no character that is valid or a deviation, and what it asks is only about those.
         let is_good =
             |found: &[usize], c: &u32| [number("valid"), number("deviation")].contains(&found[*c as usize]);
         let changed: Vec<u32> = (ALL.0..=ALL.1)
@@ -515,9 +514,8 @@ impl Derivation<'_> {
                 given == has_mapping.then(|| base(c)).as_ref(),
                 "the mapping of U+{c:04X} is {given:04X?}"
             );
-            // "NV8 is only present if the Status is valid but the character is excluded by IDNA2008 from all domain names for all
-            // versions of Unicode. XV8 is present when the character is excluded by IDNA2008 for the current version" (§5). That one
-            // is U+19DA, whose General_Category changed after Unicode 5.2 (RFC 6452 §2).
+            // §5: a valid character that IDNA2008 has in no version of Unicode has the note NV8, and one that it has not in this version
+            // XV8. That one is U+19DA, whose General_Category changed after Unicode 5.2 (RFC 6452 §2).
             let is_excluded = STATUSES[own] == "valid" && !self.is_of_idna_2008(c, forms)?;
             let derived = match c {
                 // The full stop is between labels and in none, and the file has no note at it.
@@ -551,7 +549,7 @@ impl Derivation<'_> {
         if is_ldh || self.data.has("Join_C", "", c)? {
             return Ok(true);
         }
-        // Unstable (B): "toNFKC(toCaseFold(toNFKC(cp))) != cp".
+        // Unstable (B): its NFKC with the case folded, and that in NFKC again, is something else.
         let fold = &self.data.mappings["cf"];
         if !forms.is_inert(c) || fold.contains_key(&c) {
             let text = forms.normalize(&[c], true, true);
@@ -582,8 +580,8 @@ impl Derivation<'_> {
         gc(&["Ll", "Lu", "Lo", "Nd", "Lm", "Mn", "Mc"])
     }
 
-    /// Bidi_Paired_Bracket and its type: "two characters, A and B, form a bracket pair if A has gc=Ps and B has gc=Pe, both have bc=ON
-    /// and Bidi_M=Y, and bmg of A is B" (`BidiBrackets.txt`).
+    /// Bidi_Paired_Bracket and its type, by `BidiBrackets.txt`: a pair is an opening and a closing character, Ps and Pe, of which the
+    /// second one is the mirroring glyph of the first one, both with ON and Bidi_Mirrored.
     fn brackets(&self) -> Result<()> {
         let mirrored = self.value("bc", &["ON"])?.and(&self.is("Bidi_M")?);
         let (open, close) = (self.value("gc", &["Ps"])?, self.value("gc", &["Pe"])?);
@@ -602,9 +600,8 @@ impl Derivation<'_> {
         self.same_values("bpt", &kinds)
     }
 
-    /// What is not assigned and has another value than most, where no line with "@missing" says so. Of Vertical_Orientation the comments
-    /// of its file say "all unassigned code points default to U" in some ranges, and Extended_Pictographic "defaults to Y (= True) for
-    /// unassigned code points in blocks in the ranges U+1F000..U+1FAFF and U+1FC00..U+1FFFD" (UAX #44 §4.2.9.1).
+    /// What is not assigned and has another value than most, where no line with `@missing` says so: Vertical_Orientation is U in the ranges
+    /// that the comments of its file name, and Extended_Pictographic is Yes in two ranges (UAX #44 §4.2.9.1).
     fn defaults(&self) -> Result<()> {
         let unassigned = self.value("gc", &["Cn"])?;
         ensure!(
@@ -623,8 +620,7 @@ impl Derivation<'_> {
         Ok(())
     }
 
-    /// Joining_Type and Joining_Group: what `ArabicShaping.txt` has, and "Those that are not explicitly listed and that are of
-    /// General_Category Mn, Me, or Cf are Joining_Type=T".
+    /// Joining_Type and Joining_Group: what `ArabicShaping.txt` has, and T for what it does not have and is Mn, Me or Cf.
     fn joining(&self) -> Result<()> {
         let mut transparent = self.value("gc", &["Mn", "Me", "Cf"])?;
         for (c, kind, group) in &self.data.shaping {

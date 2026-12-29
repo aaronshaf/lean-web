@@ -4,15 +4,13 @@ import Unicode.Gen.Properties
 /-!
 # The Character Database
 
-`Unicode.Gen.Database` has a function for each property. Here is what the other files say, by functions of the same kind, and how a
-property is found by its name. A version is a value of `Database`: every function takes one, so several versions answer side by side
-(spec 061 FR7).
--/
+`Unicode.Gen.Database` has a function for each property. Here is what the other files say, by functions of the same kind, and how
+a property is found by its name. A version is a value of `Database`: every function takes one, so several versions answer side by
+side (spec 061 FR7). -/
 
 namespace Unicode
 
-/-- The property with a name, exactly as `PropertyAliases.txt` has it: "no alias for one property will match an alias for another
-property" (UAX #44 §5.8.1). -/
+/-- The property with a name, exactly as `PropertyAliases.txt` has it. No two have the same (UAX #44 §5.8.1). -/
 def property? (name : String) : Option Property := properties.find? (·.names.contains name)
 
 /-- The property with a name, by loose matching (UAX44-LM3). -/
@@ -36,7 +34,7 @@ def collationElements (number : Nat) : List CollationElement :=
     let place := Nat.sub number 0x80000000
     (db.collationPoolTable.slice (Nat.mod place 32) (Nat.div place 32)).map .ofNumber
 
-/-- The entry of the Default Unicode Collation Element Table for a string, if it has one: a character, or a contraction. -/
+/-- The entry of the default table of collation elements (DUCET) for a string, if it has one: a character, or a contraction. -/
 def collationEntry? : (string : List Nat) → Option (List CollationElement)
   | [] => none
   | [c] => match db.collationTable.get c with
@@ -46,7 +44,7 @@ def collationEntry? : (string : List Nat) → Option (List CollationElement)
     | 0 => none
     | n => some (db.collationElements n)
 
-/-- The base of a character's implicit weights, if its script has one: "@implicitweights" in `allkeys.txt` (UTS #10 §10.1.3). -/
+/-- The base of a character's implicit weights, if its script has one: `@implicitweights` in `allkeys.txt` (UTS #10 §10.1.3). -/
 def implicitBase? (c : Nat) : Option Nat :=
   (db.implicitWeights.find? fun (first, last, _) => first ≤ c ∧ c ≤ last).map (·.2.2)
 
@@ -66,8 +64,8 @@ def variation? (c selector : Nat) : Option Variation :=
   -- 4 and, for the places that it is for, 8, 16, 32 and 64.
   | n => some (.glyph (if n = 4 then none else some ⟨n.testBit 3, n.testBit 4, n.testBit 5, n.testBit 6⟩))
 
-/-- spec 061 FR20: the strings of each version are in order. By `Strings.find_iff` each has the one number that is in its tree, and
-no other string has any. -/
+/-- spec 061 FR20: the strings of each version are in order. By `Strings.find_iff` each has the one number that is in its tree,
+and no other string has any. -/
 theorem strings_are_ordered : ∀ db ∈ editions, db.contractions.isOrdered 0 codePoints = true ∧
     db.emoji.isOrdered 0 codePoints = true ∧ db.variations.isOrdered 0 codePoints = true := by
   decide +kernel

@@ -4,8 +4,8 @@ import Compression.UpTo
 /-!
 # LZW as GIF has it (GIF89a, appendix F)
 
-"The LZW algorithm converts a series of data values into a series of codes which may be raw values or a code designating a series
-of values." The codes here are those of the image's data sub-blocks one after the other, without the bytes that count them.
+An image is a row of codes, each for one value or for several that came before. The codes here are those of the image's data
+sub-blocks one after the other, without the bytes that count them.
 
 GIF89a does not say what a code is that the table does not have. Chromium's decoder, which is Wuffs, refuses it. Those of Firefox
 and WebKit go on, and what they do then follows from how they keep the table (`Rules.goesOn`).
@@ -15,18 +15,15 @@ namespace Compression.Lzw
 
 /-- What makes a series of codes malformed. -/
 inductive Error where
-  /-- The minimum code size is "the minimum number of bits required to represent the set of actual pixel values. Normally this
-  will be the same as the number of color bits", of which there are eight at most. "Because of some algorithmic constraints
-  however, black & white images which have one color bit must be indicated as having a code size of 2." -/
+  /-- The minimum code size is none that the values of an image can have: as many bits as they need, which are eight at most, and
+  two when they need only one. -/
   | codeSize
-  /-- The first code of a new table is no value: the Clear code "resets all compression/decompression parameters and tables to a
-  start-up state", and in that a table has no entry. -/
+  /-- The first code of a new table is no value: a Clear code leaves the table without any entry. -/
   | firstCode
-  /-- The table does not have the code, nor will it have it next: codes are "raw values or a code designating a series of
-  values", and "The expander takes input from the compressed data stream and builds the code or translation table from it". -/
+  /-- The table does not have the code, nor will it have it next: a code is a value, or an entry that the codes before it made. -/
   | unknownCode
-  /-- What a code stands for is no "series of values": the codes that it leads to lead to one another, or there is no room for
-  all of them (`next`). Both take a decoder that goes on. -/
+  /-- What a code stands for has no end: the codes that it leads to lead to one another, or there is no room for all of them
+  (`next`). Both take a decoder that goes on. -/
   | endlessSeries
 deriving Repr, DecidableEq
 
@@ -55,10 +52,10 @@ def Rules.firefox : Rules := { least := 0, most := 12, goesOn := true, startsAne
 /-- What WebKit does. -/
 def Rules.webkit : Rules := { least := 0, most := 11, goesOn := true }
 
-/-- "The value of this code is 2**<code size>." -/
+/-- The Clear code, the first one above all values. -/
 def clearCode (size : Nat) : Nat := 1 <<< size
 
-/-- "The first available compression code value is <Clear code>+2." The one between, "<Clear code>+1", is End of Information. -/
+/-- The first code for an entry. The one between is End of Information. -/
 def firstCode (size : Nat) : Nat := clearCode size + 2
 
 /-- How many codes a decoder has room for. None of 4,096 and more gets an entry, but what the memory of a table had may lead
@@ -81,8 +78,7 @@ structure State where
   entry : Option Entry
   /-- The first code without an entry. -/
   next : Nat
-  /-- The code size. "This code size value also implies that the compression codes must start out one bit longer", and they stay
-  one bit longer than this. -/
+  /-- The code size, the minimum one at first. A code has one bit more. -/
   size : Nat
   /-- The bits of a code that count, as a number: all of them, but see `State.growMask`. -/
   mask : Nat
@@ -90,13 +86,12 @@ structure State where
   before : Option (Nat × UInt8)
 deriving Repr, DecidableEq
 
-/-- After a Clear code, which "resets all compression/decompression parameters and tables to a start-up state". The entries stay
-where they are, which only a decoder that goes on can tell. -/
+/-- After a Clear code, with the code size and the first entry of the beginning. The entries stay where they are, which only a
+decoder that goes on can tell. -/
 def State.new (size : Nat) (table : Table) : State :=
   { table, entry := none, next := firstCode size, size, mask := 1 <<< (size + 1) - 1, before := none }
 
-/-- "Whenever the LZW code value would exceed the current code length, the code length is increased by one", "up to 12 bits per
-code". -/
+/-- Codes get a bit longer when the next one needs it, and never have more than 12. -/
 def State.grow (s : State) : State :=
   if s.mask < s.next && s.size < 11 then { s with size := s.size + 1, mask := 1 <<< (s.size + 2) - 1 } else s
 
@@ -123,9 +118,8 @@ def seriesOf (table : Table) (size : Nat) : (fuel code : Nat) → (after : List 
       seriesOf table size fuel e.before (e.last :: after)
     else none
 
-/-- After a code that stands for a series with this first value: "each new pattern is entered into the table", and it is what
-the code before stands for with this value after it. "When the decoder's table is full, it must not change the table until a
-clear code is received" (cover sheet). -/
+/-- After a code that stands for a series with this first value: the table gets an entry, what the code before stands for with
+this value after it. A table that is full stays as it is until a Clear code (cover sheet). -/
 def State.enter (s : State) (rules : Rules) (code : Nat) (first : UInt8) : State :=
   let s := match s.before with
     | none => if rules.goesOn then s else s.grow
@@ -142,10 +136,10 @@ def State.settle (s : State) : State :=
   | none => s
   | some e => { s with table := s.table.enter (s.next - 1) e, entry := none }
 
-/-- The next code, for a minimum code size. "The Clear code can appear at any point in the image data stream", and at the End of
-Information code "LZW processing terminates". A decoder is one entry behind the encoder, so a code may stand for the entry that
-it makes itself: the values of the code before, and the first of them again. Firefox and WebKit have as much room for the values
-of a code as they have places for codes, so there may be one fewer before that first one. -/
+/-- The next code, for a minimum code size. A Clear code can be everywhere, and nothing counts after End of Information. A decoder
+is one entry behind the encoder, so a code may stand for the entry that it makes itself: the values of the code before, and the
+first of them again. Firefox and WebKit have as much room for the values of a code as they have places for codes, so there may be
+one fewer before that first one. -/
 def next (rules : Rules) (size : Nat) (s : State) : Reader Error (Next State) := do
   let code ← readCode (s.size + 1) s.mask
   if code = clearCode size then pure (.more .nothing (.new size s.table))

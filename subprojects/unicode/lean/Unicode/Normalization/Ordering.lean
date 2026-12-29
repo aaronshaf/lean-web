@@ -21,7 +21,7 @@ inductive Exchanges : List Nat → List Nat → Prop where
   | none (text : List Nat) : Exchanges text text
   | more {a b c : List Nat} (first : db.Exchange a b) (rest : Exchanges b c) : Exchanges a c
 
-/-- "until the sequence contains no more Reorderable Pairs". -/
+/-- Whether a text has no reorderable pair (D109). -/
 def IsOrdered : List Nat → Prop
   | a :: b :: rest => db.isReorderable a b = false ∧ IsOrdered (b :: rest)
   | _ => True
@@ -126,8 +126,8 @@ theorem order_of_exchange {text text' : List Nat} (h : db.Exchange text text') :
   | here rest h => exact db.insert_insert h _
   | later a _ ih => rw [order, ih, order]
 
-/-- spec 061 FR2, FR20: in whatever order the Reorderable Pairs are exchanged, "until the sequence contains no more Reorderable
-Pairs", the result is that of `order`. -/
+/-- spec 061 FR2, FR20: in whatever order the reorderable pairs are exchanged, the result is that of `order` when there is none
+left (D109). -/
 theorem order_unique {text text' : List Nat} (h : db.Exchanges text text') (hend : db.IsOrdered text') : text' = db.order text :=
     by
   induction h with

@@ -3,9 +3,9 @@ import Unicode.Sets
 /-!
 # The core properties that are derived from others
 
-`DerivedCoreProperties.txt` says in the header of each property what it is generated from. Here that is said of the tables, for every code
-point of every version. `cargo xtask gen --check` holds the files to it, and all the other derived properties as well.
--/
+`DerivedCoreProperties.txt` says in the header of each property what it is generated from. Here that is said of the tables, for
+every code point of every version, by the short names of the values. `cargo xtask gen --check` holds the files to it, and all the
+other derived properties as well. -/
 
 namespace Unicode
 
@@ -38,24 +38,16 @@ def CoreProperties.AreDerived (p : CoreProperties) : Prop :=
   let gc (values : List GeneralCategory) := values.contains p.generalCategory
   let letters := gc [.Lu, .Ll, .Lt, .Lm, .Lo, .Nl]
   let pattern := p.isPatternSyntax || p.isPatternWhiteSpace
-  -- "Generated from: Sm + Other_Math"
   p.isMath = (gc [.Sm] || p.isOtherMath) ∧
-  -- "Generated from: Ll + Other_Lowercase", and "Lu + Other_Uppercase"
   p.isLowercase = (gc [.Ll] || p.isOtherLowercase) ∧ p.isUppercase = (gc [.Lu] || p.isOtherUppercase) ∧
-  -- "C has the Lowercase or Uppercase property or has a General_Category value of Titlecase_Letter."
+  -- D135 of the Unicode Standard, chapter 3.
   p.isCased = (p.isLowercase || p.isUppercase || gc [.Lt]) ∧
-  -- "Word_Break(C) = MidLetter or MidNumLet or Single_Quote, or General_Category(C) = Nonspacing_Mark (Mn), Enclosing_Mark (Me), Format
-  -- (Cf), Modifier_Letter (Lm), or Modifier_Symbol (Sk)."
+  -- D136.
   p.isCaseIgnorable = (gc [.Mn, .Me, .Cf, .Lm, .Sk] || [.MidLetter, .MidNumLet, .Single_Quote].contains p.wordBreak) ∧
-  -- "Generated from: Uppercase + Lowercase + Lt + Lm + Lo + Nl + Other_Alphabetic"
   p.isAlphabetic = (p.isUppercase || p.isLowercase || gc [.Lt, .Lm, .Lo, .Nl] || p.isOtherAlphabetic) ∧
-  -- "Lu + Ll + Lt + Lm + Lo + Nl + Other_ID_Start - Pattern_Syntax - Pattern_White_Space"
   p.isIdStart = ((letters || p.isOtherIdStart) && !pattern) ∧
-  -- "ID_Start + Mn + Mc + Nd + Pc + Other_ID_Continue - Pattern_Syntax - Pattern_White_Space"
   p.isIdContinue = ((p.isIdStart || gc [.Mn, .Mc, .Nd, .Pc] || p.isOtherIdContinue) && !pattern) ∧
-  -- "Generated from: Me + Mn + Other_Grapheme_Extend"
   p.isGraphemeExtend = (gc [.Me, .Mn] || p.isOtherGraphemeExtend) ∧
-  -- "Generated from: [0..10FFFF] - Cc - Cf - Cs - Co - Cn - Zl - Zp - Grapheme_Extend"
   p.isGraphemeBase = !(gc [.Cc, .Cf, .Cs, .Co, .Cn, .Zl, .Zp] || p.isGraphemeExtend)
 
 /-- What the characters of a class have. -/

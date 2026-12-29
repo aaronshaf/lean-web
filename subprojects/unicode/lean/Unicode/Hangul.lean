@@ -1,41 +1,40 @@
 /-!
 # Hangul syllables
 
-"The Unicode Standard contains both a large set of precomposed modern Hangul syllables and a set of conjoining Hangul jamo" (chapter 3,
-§3.12). Their decomposition and composition are arithmetic, so no table has them (spec 061 FR2). The names of the constants
-are the standard's.
--/
+The syllables of modern Korean are characters, and so are their consonants and vowels, the jamo (chapter 3, §3.12). The
+decomposition and composition of the ones into the others are arithmetic, so no table has them (spec 061 FR2). The names of the
+constants are the standard's. -/
 
 namespace Unicode.Hangul
 
 def SBase : Nat := 0xAC00
 def LBase : Nat := 0x1100
 def VBase : Nat := 0x1161
-/-- "one less than the beginning of the range of trailing consonants". -/
+/-- The one before the first trailing consonant: a syllable without one counts as the first kind. -/
 def TBase : Nat := 0x11A7
 def LCount : Nat := 19
 def VCount : Nat := 21
-/-- "one more than the number of trailing consonants". -/
+/-- The 27 trailing consonants, and none. -/
 def TCount : Nat := 28
 /-- `VCount * TCount`. -/
 def NCount : Nat := 588
 /-- `LCount * NCount`. -/
 def SCount : Nat := 11172
 
-/-- The index of a precomposed syllable, "SIndex = s - SBase". -/
+/-- The index of a precomposed syllable, SIndex. -/
 def index? (s : Nat) : Option Nat := match Nat.ble SBase s && Nat.blt s (SBase + SCount) with
   | true => some (Nat.sub s SBase)
   | false => none
 
-/-- The arithmetic decomposition mapping of a precomposed syllable (§3.12.2): of an LV syllable its two jamo, and of an LVT syllable the
-LV syllable and the last jamo. -/
+/-- The arithmetic decomposition mapping of a precomposed syllable (§3.12.2): of an LV syllable its two jamo, and of an LVT
+syllable the LV syllable and the last jamo. -/
 def mapping? (s : Nat) : Option (List Nat) := match index? s with
   | none => none
   | some i => match Nat.mod i TCount with
     | 0 => some [LBase + Nat.div i NCount, VBase + Nat.div (Nat.mod i NCount) TCount]
     | t => some [SBase + Nat.mul (Nat.div i TCount) TCount, TBase + t]
 
-/-- The full canonical decomposition of a precomposed syllable. -/
+/-- What a precomposed syllable is decomposed to in full: two jamo, or three. -/
 def decomposition? (s : Nat) : Option (List Nat) := match index? s with
   | none => none
   | some i =>
@@ -45,8 +44,7 @@ def decomposition? (s : Nat) : Option (List Nat) := match index? s with
     | 0 => some [l, v]
     | t => some [l, v, TBase + t]
 
-/-- The precomposed syllable of two characters: of a leading consonant and a vowel, or of an LV syllable and a trailing consonant
-(§3.12.3). -/
+/-- The precomposed syllable of two characters (§3.12.3): of L and V, or of an LV syllable with a T behind it. -/
 def compose? (a b : Nat) : Option Nat :=
   match Nat.ble LBase a && Nat.blt a (LBase + LCount) && Nat.ble VBase b && Nat.blt b (VBase + VCount) with
   | true => some (SBase + Nat.mul (Nat.sub a LBase) NCount + Nat.mul (Nat.sub b VBase) TCount)
@@ -144,7 +142,8 @@ theorem compose_iff {a b s : Nat} : compose? a b = some s ↔ mapping? s = some 
     · exact .inl ⟨by omega, by omega, by omega, by omega, by omega⟩
     · exact .inr ⟨i / 28 * 28, by omega, by omega, by omega, by omega, by omega, by omega⟩
 
-/-- spec 061 FR20: the full decomposition of a syllable is its mapping with the first character's in its place, if that has one. -/
+/-- spec 061 FR20: the full decomposition of a syllable is its mapping with the first character's in its place, if that has
+one. -/
 theorem decomposition?_eq (s : Nat) : decomposition? s = (mapping? s).map fun text => match text with
     | a :: rest => (mapping? a).getD [a] ++ rest
     | [] => [] := by

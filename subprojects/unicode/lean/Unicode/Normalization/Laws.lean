@@ -4,9 +4,8 @@ import Unicode.Normalization.Ordering
 /-!
 # What the normalization forms come to, one after the other
 
-UAX #15 §7: "any chain of normalizations is equivalent to a single normalization, which is: a compatibility normalization, if any
-normalization is a compatibility normalization", and "a composition normalization, if the final normalization is a composition
-normalization". That is `normalize_normalize`, and "[a]ll of the transformations are idempotent" is a case of it.
+UAX #15 §7: one form after the other is a single form. It is one with the compatibility mappings when any of them is, and a
+composed one when the last one is. That is `normalize_normalize`, and goal 1.3, that each form is idempotent, is a case of it.
 
 What it takes of the data is in `IsNormalizing`: decompositions end, composites are what they are decomposed to, and no mark has a
 compatibility mapping. `editions_are_normalizing` says that it is so of every version that is here.
@@ -20,9 +19,9 @@ variable (db : Database)
 
 /-- What the laws of the normalization forms ask of the data of a version. -/
 structure IsNormalizing : Prop where
-  /-- "until no characters can be further decomposed" (D64): what a full decomposition has can't be. -/
+  /-- What a full decomposition has cannot be decomposed again (D64). -/
   isFull (isCompatible : Bool) (c : Nat) : ∀ d ∈ db.decompose isCompatible c, db.mapping? isCompatible d = none
-  /-- "a Primary Composite P which is canonically equivalent to the sequence <L, C>" (D117). -/
+  /-- A composite is decomposed to the two that it is composed of (D117). -/
   ofComposite {l c p : Nat} : db.composite? l c = some p → db.mapping? false p = some [l, c]
   /-- A mapping says something. -/
   ofMapping {isCompatible : Bool} {c : Nat} {text : List Nat} : db.mapping? isCompatible c = some text → text ≠ []
@@ -269,8 +268,7 @@ theorem IsNormalizing.decomposition_normalize (h : db.IsNormalizing) (k : Bool) 
   · exact h.decomposition_decomposition k _ text
   · exact h.decomposition_compose k _ text
 
-/-- UAX #15 §7: "any chain of normalizations is equivalent to a single normalization", for the data of a version that is as it has
-to be. -/
+/-- UAX #15 §7: two forms, one after the other, are a single one, for the data of a version that is as it has to be. -/
 theorem IsNormalizing.normalize_normalize (h : db.IsNormalizing) (f g : Form) (text : List Nat) :
     db.normalize f (db.normalize g text) = db.normalize (.of (f.isCompatible || g.isCompatible) f.isComposed) text := by
   have hof (a b : Bool) : (Form.of a b).isCompatible = a ∧ (Form.of a b).isComposed = b := by cases a <;> cases b <;> exact ⟨rfl,

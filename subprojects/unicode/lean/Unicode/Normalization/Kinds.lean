@@ -13,56 +13,50 @@ variable (db : Database)
 
 /-! ## Decompositions -/
 
-/-- D63, a decomposable character: "A character that is equivalent to a sequence of one or more other characters, according to the
-decomposition mappings found in the Unicode Character Database, and those described in Section 3.12, Conjoining Jamo Behavior." -/
+/-- D63, a decomposable character: it has a decomposition mapping of either kind, in the Character Database or by the arithmetic
+of Hangul (§3.12). -/
 def isDecomposable (c : Nat) : Bool := (db.mapping? true c).isSome
 
-/-- D69, a canonical decomposable character: "A character that is not identical to its canonical decomposition." -/
+/-- D69, a canonical decomposable character: its canonical decomposition is something else. -/
 def isCanonicalDecomposable (c : Nat) : Bool := db.decomposition false [c] != [c]
 
-/-- D66, a compatibility decomposable character: "A character whose compatibility decomposition is not identical to its canonical
-decomposition." -/
+/-- D66, a compatibility decomposable character: its two decompositions differ. -/
 def isCompatibilityDecomposable (c : Nat) : Bool := db.decomposition true [c] != db.decomposition false [c]
 
-/-- D110, a singleton decomposition: "A canonical decomposition mapping from a character to a different single character." -/
+/-- D110, a singleton decomposition: the canonical mapping is one other character. -/
 def isSingleton (c : Nat) : Bool := match db.mapping? false c with
   | some [d] => d != c
   | _ => false
 
-/-- D110a, an expanding canonical decomposition: "A canonical decomposition mapping from a character to a sequence of more than
-one character." -/
+/-- D110a, an expanding canonical decomposition: the canonical mapping is several characters. -/
 def isExpanding (c : Nat) : Bool := match db.mapping? false c with
   | some (_ :: _ :: _) => true
   | _ => false
 
-/-- D110b, a starter decomposition: "An expanding canonical decomposition for which both the character being mapped and the first
-character of the resulting sequence are Starters." -/
+/-- D110b, a starter decomposition: an expanding one from a starter to a sequence that begins with another starter. -/
 def isStarterDecomposition (c : Nat) : Bool := match db.mapping? false c with
   | some (d :: _ :: _) => db.isStarter c && db.isStarter d
   | _ => false
 
-/-- D111, a non-starter decomposition: "An expanding canonical decomposition which is not a starter decomposition." -/
+/-- D111, a non-starter decomposition: any other expanding one. -/
 def isNonStarterDecomposition (c : Nat) : Bool := db.isExpanding c && !db.isStarterDecomposition c
 
 /-! ## Combining classes -/
 
-/-- D104, a combining class, "[a] numeric value in the range 0..254 given to each Unicode code point", is
-`canonicalCombiningClass`. D105, a fixed position class: "any value in the range 10..199". -/
+/-- D105, a fixed position class: 10 to 199. D104, the combining class of a code point, is `canonicalCombiningClass`. -/
 def isFixedPosition (class' : Nat) : Bool := Nat.ble 10 class' && Nat.ble class' 199
 
 /-! ## Composition -/
 
-/-- D116, whether a pair is non-blocked, as the characters that begin and end a sequence: "A pair of characters <A, ... C> in a
-coded character sequence, in which C is not blocked from A" (D115). -/
+/-- D116, whether a pair is non-blocked, as the characters that begin and end a sequence: the last one is not blocked from the
+first one (D115). -/
 def isNonBlockedPair (sequence : List Nat) : Bool := match sequence, sequence.reverse with
   | a :: _ :: _, c :: before => !(db.isStarter a && db.isBlocked before.dropLast c)
   | _, _ => false
 
-/-- What is checked of one entry of the table of mappings: D113, "Full composition exclusions consist of the entire list of
-composition exclusions plus all characters with singleton decompositions or with non-starter decompositions", of which D112 is the
-list; and "there are no instances of the third possible situation: a non-starter character with an expanding canonical
-decomposition to a sequence whose first character is a Starter". `class'` is the class of the character, and `text` its mapping.
--/
+/-- What is checked of one entry of the table of mappings: by D113 a character is a full composition exclusion when it is on the
+list of D112, or has a singleton decomposition or a non-starter decomposition; and, as the text at D111 says, no character that is
+no starter has a decomposition that begins with one. `class'` is the class of the character, and `text` its mapping. -/
 def isExcludedAsDefined (class' : Nat) (text : List Nat) : Bool :=
   match Nat.beq (Gen.decompositionTypeOfClass.get class') 0, text with
   | true, [_] => Class.isFullCompositionExclusion class'
@@ -159,8 +153,7 @@ theorem of_compositesArePrimary (hdb : db ∈ editions) {c : Nat} (hc : c < 0x20
       rw [testBit_lor, Bool.or_eq_true, excluded] at this
       exact this.imp id fun h => .inr (testBit_compositePoints h)
 
-/-- D114, a primary composite: "A Canonical Decomposable Character (D69) which is not a Full Composition Exclusion." Such a
-character has a canonical mapping. -/
+/-- D114, a primary composite: a character with a canonical mapping that is no full composition exclusion. -/
 def isPrimaryComposite (db : Database) (c : Nat) : Bool := (db.mapping? false c).isSome && !db.isFullCompositionExclusion c
 
 /-- spec 061 FR2: what `composite?` finds for two characters is the primary composite that is canonically equivalent to them
@@ -250,9 +243,8 @@ theorem singleton_ne (hdb : db ∈ editions) {c : Nat} (hm : db.mapping? false c
   have := hf c (by rw [show db.decompose false c = [c] from hd _]; simp)
   rw [hm] at this; cases this
 
-/-- spec 061 FR1, FR2: D113: "Full composition exclusions consist of the entire list of composition exclusions plus all characters
-with singleton decompositions or with non-starter decompositions", for every character that is decomposed; and no other one is
-excluded. -/
+/-- spec 061 FR1, FR2: D113 for every character: the full composition exclusions are those of the list, and the characters with a
+singleton decomposition or a non-starter decomposition. -/
 theorem exclusions_are_three_kinds (hdb : db ∈ editions) (c : Nat) : db.isFullCompositionExclusion c =
     (db.isCompositionExclusion c || db.isSingleton c || db.isNonStarterDecomposition c) := by
   -- A code point beyond the table has the class 0, which is of none of these kinds.

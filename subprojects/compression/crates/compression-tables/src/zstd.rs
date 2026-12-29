@@ -129,9 +129,8 @@ fn distribution(lines: &[&str], title: &str, log: usize) -> Result<Vec<i32>> {
     Ok(points)
 }
 
-/// The rows of a table of appendix A: the symbol, the number of bits and the base of each state. "Each of the three tables in
-/// Appendix A contain two entries for state 0, the first of which in each case incorrectly reports the Number_Of_Bits as 0.
-/// The all-zero rows should be removed" (erratum 6441, verified).
+/// The rows of a table of appendix A: the symbol, the number of bits and the base of each state. The first row of each table is one too
+/// many (erratum 6441, verified).
 fn decoding_table(lines: &[&str], from: &str, to: &str, states: usize) -> Result<Vec<[usize; 3]>> {
     let at = |heading: &str| lines.iter().position(|line| *line == heading);
     let part = lines.get(at(from).context("no such heading")?..at(to).with_context(|| format!("no `{to}`"))?);

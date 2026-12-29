@@ -1,9 +1,9 @@
 /-!
 # Tables
 
-`cargo xtask gen` writes the Character Database as trees that these functions read (spec 061 FR1). A tree has a number for each of its
-places, so no code point is left out and none has two. Its parts that are the same are there once, also those of two versions (FR7).
--/
+`cargo xtask gen` writes the Character Database as trees that these functions read (spec 061 FR1). A tree has a number for each of
+its places, so no code point is left out and none has two. Its parts that are the same are there once, also those of two versions
+(FR7). -/
 
 namespace Unicode
 
@@ -14,8 +14,8 @@ def codePoints : Nat := 0x110000
 inductive Trie where
   /-- All of them have this one. -/
   | all (value : Nat)
-  /-- The places have the digits of these numbers, those of the first one before those of the next, and in each the lowest digit first.
-  How wide a digit is and how many a number has belongs to the table. -/
+  /-- The places have the digits of these numbers, those of the first one before those of the next, and in each the lowest digit
+  first. How wide a digit is and how many a number has belongs to the table. -/
   | leaf (a b c d e f g h : Nat)
   /-- The lower half of the places, and the upper one. -/
   | node (low high : Trie)
@@ -66,20 +66,20 @@ def Table.slice (t : Table) : (count start : Nat) → List Nat
   | 0, _ => []
   | count + 1, start => t.get start :: t.slice count (start + 1)
 
-/-- What a table of mappings has for a code point: nothing (0), one code point, or from 200000 on 32 times the place in the pool of all
-sequences where its own begins, and how many code points it has. -/
+/-- What a table of mappings has for a code point: nothing (0), one code point, or from 200000 on 32 times the place in the pool
+of all sequences where its own begins, and how many code points it has. -/
 def Table.sequence (t pool : Table) (c : Nat) : Option (List Nat) := match t.get c with
   | 0 => none
   | n => match Nat.blt n 0x200000 with
     | true => some [n]
     | false => some (pool.slice (Nat.mod (Nat.sub n 0x200000) 32) (Nat.div (Nat.sub n 0x200000) 32))
 
-/-- A number for each of some strings of code points: a search tree for the first one, whose nodes have the strings that begin with
-theirs. -/
+/-- A number for each of some strings of code points: a search tree for the first one, whose nodes have the strings that begin
+with theirs. -/
 inductive Strings where
   | none
-  /-- `number` is that of the string that ends with this code point, or 0 when there is none. Then come the strings whose code point
-  here is below this one, those where it is above, and what the longer strings with this one go on with. -/
+  /-- `number` is that of the string that ends with this code point, or 0 when there is none. Then come the strings whose code
+  point here is below this one, those where it is above, and what the longer strings with this one go on with. -/
   | node (point number : Nat) (below above after : Strings)
 
 /-- The number of a string, 0 when it has none. -/

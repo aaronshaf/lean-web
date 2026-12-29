@@ -1,14 +1,10 @@
 # Tag characters in grapheme clusters
 
-**Clause**: UAX #29, Unicode 17.0.0 and 18.0.0, §3.1, table 2, beside `auxiliary/GraphemeBreakProperty.txt` of the Unicode Character Database, for U+E0020 to U+E007F.
+**Clause**: UAX #29, Unicode 17.0.0 and 18.0.0, §3.1, table 2, beside `auxiliary/GraphemeBreakProperty.txt`, for U+E0020 to U+E007F.
 
-**What the text says.** Table 2 gives the values of Grapheme_Cluster_Break, and “In case of conflict, rows higher in the table have precedence in terms of assigning property values to characters” (§1.1). The row of Control is above that of Extend:
+**What the text says.** Table 2 gives the values of Grapheme_Cluster_Break, and a character that two rows have belongs to the higher one (§1.1). The row of Control has the characters whose General_Category is Format, and among what it leaves out of those are no tag characters. The row of Extend is below it, and has the characters with Grapheme_Extend, which they have too.
 
-> General_Category = Format
-
-and among what it leaves out of that are no tag characters. The row of Extend has “Grapheme_Extend = Yes”, which they have too.
-
-**The problem.** By the table the 96 tag characters are Control, since their General_Category is Format, and there is a break before each of them (GB5). In the file they are Extend, and there is none (GB9). The text says which of the two counts: “The values in that file are the normative property values. For illustration, property values are summarized in Table 2, but the lists of characters are illustrative.”
+**The problem.** By the table the 96 tag characters are Control, since their General_Category is Format, and there is a break before each of them (GB5). In the file they are Extend, and there is none (GB9). The text says which of the two counts: the values are those of the file, and the table is only an illustration (§3.1).
 
 **A program.**
 

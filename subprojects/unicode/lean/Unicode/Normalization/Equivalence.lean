@@ -78,9 +78,8 @@ theorem order_exchange {others : List Nat} : {marks : List Nat} →
     rw [List.cons_append, order, ih, ← order, db.order_move (h a (by simp)), List.cons_append]
 
 variable {db} in
-/-- spec 061 FR2: P5: "Nonspacing marks with different, non-zero combining classes may occur in different orders without affecting
-either the visual display of a combining character sequence or the interpretation of that sequence": the two texts are canonically
-equivalent. -/
+/-- spec 061 FR2: P5: in which order two marks stand means nothing when their combining classes are different and neither is 0:
+the two texts are canonically equivalent. -/
 theorem areEquivalent_exchange (h : db ∈ editions) (before after : List Nat) {a b : Nat} (ha : db.canonicalCombiningClass a ≠ 0)
     (hb : db.canonicalCombiningClass b ≠ 0) (hne : db.canonicalCombiningClass a ≠ db.canonicalCombiningClass b) :
     db.areEquivalent false (before ++ a :: b :: after) (before ++ b :: a :: after) = true := by
@@ -99,14 +98,12 @@ theorem areEquivalent_exchange (h : db ∈ editions) (before after : List Nat) {
 
 /-! ## Processes and offsets (UAX #15 §10) -/
 
-/-- "A process (or function) respects canonical equivalence when canonical-equivalent inputs always produce canonical-equivalent
-outputs." `same` is what that means for what the process gives: for a text `db.areEquivalent false`, and for a yes or no that it
-is the same one. -/
+/-- Whether a process respects canonical equivalence (UAX #15 §10): it does the same for equivalent texts. `same` is what that
+means for what the process gives: for a text `db.areEquivalent false`, and for a yes or no that it is the same one. -/
 def Respects {β : Type} (same : β → β → Prop) (process : List Nat → β) : Prop :=
   ∀ a b, db.areEquivalent false a b = true → same (process a) (process b)
 
-/-- "Offset P into string X is canonically equivalent to offset Q into string Y if and only if both of the following conditions
-are true: X[0, P] ≈ Y[0, Q], and X[P, len(X)] ≈ Y[Q, len(Y)]". -/
+/-- Equivalent offsets (UAX #15 §10): what is before them is canonically equivalent, and so is what is after them. -/
 def areOffsetsEquivalent (x : List Nat) (p : Nat) (y : List Nat) (q : Nat) : Bool :=
   db.areEquivalent false (x.take p) (y.take q) && db.areEquivalent false (x.drop p) (y.drop q)
 
@@ -121,15 +118,14 @@ theorem respects_normalize (h : db ∈ editions) (form : Form) : db.Respects Eq 
     show Form.of form.isCompatible form.isComposed = form by cases form <;> rfl] at this
 
 /-- spec 061 FR2: two texts in a canonical form that are equivalent are the same. So a process whose texts are all in that form
-respects canonical equivalence: "A process that preserves a canonical Normalization Form respects canonical equivalence, but the
-reverse is not necessarily true." -/
+respects canonical equivalence (UAX #15 §10). -/
 theorem eq_of_areEquivalent (h : db ∈ editions) {form : Form} (hf : form.isCompatible = false) {a b : List Nat}
     (ha : db.isNormalized form a = true) (hb : db.isNormalized form b = true) (he : db.areEquivalent false a b = true) : a = b := by
   rw [isNormalized, beq_iff_eq] at ha hb
   rw [← ha, ← hb]
   exact (areEquivalent_iff h form a b).1 (hf ▸ he)
 
-/-- "Note that whenever X and Y are canonically equivalent, it follows that 0X ≈ 0Y and len(X)X ≈ len(Y)Y." -/
+/-- The beginnings of two equivalent texts are equivalent offsets, and so are their ends (UAX #15 §10). -/
 theorem areOffsetsEquivalent_ends {x y : List Nat} (h : db.areEquivalent false x y = true) :
     db.areOffsetsEquivalent x 0 y 0 = true ∧ db.areOffsetsEquivalent x x.length y y.length = true := by
   have hn : db.areEquivalent false [] [] = true := by rw [areEquivalent, beq_self_eq_true]
@@ -139,10 +135,9 @@ end Database
 
 /-! ## Legacy encodings (UAX #15 §8) -/
 
-/-- UAX15-D1, an invertible transcoding T for a legacy character set L: "a one-to-one mapping from characters encoded in L to
-characters in Unicode with an associated mapping T-1 such that for any string S in L, T-1(T(S)) = S." Both map whole texts, as "if
-a legacy string uses visual encoding for Hebrew, then its first character might be the last character in the Unicode string". A
-text with a character that L does not have is mapped to nothing. -/
+/-- UAX15-D1, an invertible transcoding of a legacy character set: the way to Unicode, and the way back, which gives every text
+again. Both map whole texts, because the order of the characters can be another one, as in old encodings of Hebrew. A text with a
+character that the set does not have is mapped to nothing. -/
 structure Transcoding (α : Type) where
   toUnicode : List α → List Nat
   ofUnicode? : List Nat → Option (List α)
@@ -152,17 +147,16 @@ namespace Transcoding
 
 variable {α : Type} (t : Transcoding α) (db : Database) (form : Form)
 
-/-- UAX15-D2, "the Normalization Form X of S under T": "the result of mapping to Unicode, normalizing to Unicode Normalization
-Form X, and mapping back to the legacy character encoding—for example, T-1(toNFx(T(S)))". -/
+/-- UAX15-D2, the form of a text of such a set: that of its Unicode text, mapped back. -/
 def normalize? (s : List α) : Option (List α) := t.ofUnicode? (db.normalize form (t.toUnicode s))
 
-/-- "Prenormalized. Any string in the character set is already in Normalization Form X." -/
+/-- Prenormalized (UAX #15 §8): all texts of the set are in the form already. -/
 def IsPrenormalized : Prop := ∀ s, db.isNormalized form (t.toUnicode s) = true
 
-/-- "Normalizable. Although the set is not prenormalized, any string in the set can be normalized to Normalization Form X." -/
+/-- Normalizable (UAX #15 §8): not all are, but the form of each is a text of the set too. -/
 def IsNormalizable : Prop := ¬t.IsPrenormalized db form ∧ ∀ s, (t.normalize? db form s).isSome
 
-/-- "Unnormalizable. Some strings in the character set cannot be normalized into Normalization Form X." -/
+/-- Unnormalizable (UAX #15 §8): of some text the form is none of the set. -/
 def IsUnnormalizable : Prop := ∃ s, t.normalize? db form s = none
 
 variable {t db form}
@@ -213,7 +207,7 @@ def latin1 : Transcoding UInt8 where
 theorem firstCharacters_are_quick :
     ∀ db ∈ editions, (List.range 256).all (fun c => db.isStarter c && db.quickCheckOf .nfc c = .Yes) = true := by decide +kernel
 
-/-- spec 061 FR2: "ISO 8859-1 is prenormalized in NFC", for every text. -/
+/-- spec 061 FR2: every text in ISO 8859-1 is in NFC (UAX #15 §8). -/
 theorem latin1_isPrenormalized {db : Database} (h : db ∈ editions) : latin1.IsPrenormalized db .nfc := by
   intro s
   refine Database.isNormalized_of_quickCheck_yes h ?_

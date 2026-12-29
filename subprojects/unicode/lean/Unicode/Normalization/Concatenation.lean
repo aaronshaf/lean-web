@@ -3,10 +3,8 @@ import Unicode.Normalization.QuickCheckData
 /-!
 # Texts one after the other (UAX #15 §1.4, §9.1)
 
-"[N]one of the Normalization Forms are closed under string concatenation", but "it is possible to produce an optimized function
-that concatenates two normalized strings and does guarantee that the result is normalized". `concatenate` is that function, and
-`concatenate_eq` says that it gives what the normalization of both together gives.
--/
+Two texts in a form, one after the other, need not be in that form. `concatenate` normalizes only the part around the place where
+they meet, and `concatenate_eq` says that it gives what the normalization of both together gives. -/
 
 namespace Unicode.Database
 
@@ -169,7 +167,7 @@ theorem IsQuick.concatenate_eq (h : db.IsQuick) {form : Form} {a b : List Nat} (
   rw [List.append_assoc, part _ _ hl, h5, ← List.append_assoc last, part _ _ (.inr h4), h6]
 
 /-- spec 061 FR2: two texts in a form, one after the other as UAX #15 §9.1 does it, are what the normalization of both together
-gives: "The result will then be normalized." -/
+gives. -/
 theorem concatenate_eq {db : Database} (h : db ∈ editions) {form : Form} {a b : List Nat} (ha : db.isNormalized form a = true)
     (hb : db.isNormalized form b = true) : db.concatenate form a b = db.normalize form (a ++ b) :=
   (editions_are_quick h).concatenate_eq (beq_iff_eq.1 ha) (beq_iff_eq.1 hb)

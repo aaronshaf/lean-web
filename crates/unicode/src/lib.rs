@@ -114,8 +114,8 @@ fn case(files: &Files, core: &Values) -> Result<Module> {
     let special =
         read::read_special_casing(&files.text("SpecialCasing.txt")?).context("SpecialCasing.txt")?;
     let folding = read::read_simple_folding(&files.text("CaseFolding.txt")?).context("CaseFolding.txt")?;
-    // "All code points not listed in this file that do not have simple case mappings in UnicodeData.txt map to
-    // themselves" (SpecialCasing.txt), and the full mapping of one that is listed counts.
+    // A code point that neither `UnicodeData.txt` nor `SpecialCasing.txt` has a mapping for is mapped to itself, and the full mapping of
+    // one that the second file has counts.
     let mut upper: BTreeMap<u32, Vec<u32>> =
         characters.iter().filter_map(|(c, character)| Some((*c, vec![character.upper?]))).collect();
     let mut lower: BTreeMap<u32, Vec<u32>> =
@@ -162,7 +162,7 @@ fn normalization(files: &Files) -> Result<Module> {
         let Some((compatibility, mapping)) = &character.decomposition else { continue };
         decompositions
             .insert(*c, std::iter::once(u32::from(*compatibility)).chain(mapping.iter().copied()).collect());
-        // "A Canonical Decomposable Character … which is not a Full Composition Exclusion" (D114)
+        // A primary composite (D114).
         if !compatibility && !excluded.iter().any(|(low, high)| low <= c && c <= high) {
             let [first, second] = mapping[..] else {
                 bail!("U+{c:04X} is a composite of {} characters", mapping.len())
@@ -253,8 +253,7 @@ fn properties(files: &Files, core: Values, categories: Values) -> Result<Module>
     let listed = joined(scripts.values().flatten().copied().collect());
     let mut points: BTreeMap<&str, Vec<Range>> = BTreeMap::new();
     for value in &known {
-        // "All code points not explicitly listed for Script have the value Unknown (Zzzz)" (Scripts.txt). No code point has
-        // `Katakana_Or_Hiragana`.
+        // What Scripts.txt does not list is Unknown (UAX #44 §4.2.9, table 4). No code point has `Katakana_Or_Hiragana`.
         let ranges = if value.name == "Unknown" {
             complement(&listed)
         } else {
@@ -272,8 +271,7 @@ fn properties(files: &Files, core: Values, categories: Values) -> Result<Module>
     }
     values(&mut module, "scripts", "Script", &known, &points)?;
 
-    // "All code points not explicitly listed for Script_Extensions have as their value the corresponding Script property
-    // value" (ScriptExtensions.txt).
+    // What ScriptExtensions.txt does not list has its Script (UAX #44 §4.2.10).
     let extensions =
         read::read_script_extensions(&files.text("ScriptExtensions.txt")?).context("ScriptExtensions.txt")?;
     let listed = joined(extensions.values().flatten().copied().collect());

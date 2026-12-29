@@ -69,7 +69,7 @@ pub fn hex(c: u32) -> String {
     format!("{c:04X}")
 }
 
-/// The elements for code points: "it is useful to split them into four types" (§4.2).
+/// The elements for code points, one for each of their four types (§4.2).
 const CODE_POINTS: [&str; 4] = ["char", "reserved", "surrogate", "noncharacter"];
 
 impl Ucd {
@@ -96,8 +96,7 @@ impl Ucd {
                 }
             }
             match name {
-                // "If a code point inside a group does not list explicitly a property but the group lists it, then the code point
-                // inherits that property from its group" (§4.3).
+                // A code point has the properties of its group that it does not say itself (§4.3).
                 "group" => group = own,
                 "/group" => group.clear(),
                 "standardized-variant" => {
@@ -122,8 +121,7 @@ impl Ucd {
                     let own_number = hex(first);
                     for (place, column) in columns.iter_mut().enumerate() {
                         let value = own.get(place).copied().flatten().unwrap_or_default();
-                        // "if the value of a decomposition mapping is the character itself, we use the attribute value #" (§4.4.8). It
-                        // may be written out too.
+                        // A mapping to the character itself is `#` (§4.4.8). It may be written out too.
                         let value = if first == last && value == own_number { "#" } else { value };
                         if column.is_empty() && first > 0 {
                             column.push((0, String::new()));

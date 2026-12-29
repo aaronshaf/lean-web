@@ -3,9 +3,9 @@ import Unicode.Normalization.Laws
 /-!
 # The quick checks are right (UAX #15 §9)
 
-"For NO or YES, the answer is definite." `normalize_of_quickCheck_yes` and `normalize_of_quickCheck_no` say so of every text and
-form, for data that fulfills `IsQuick`; `Normalization/QuickCheckData.lean` shows that of the versions that are here.
--/
+A text is in a form when its quick check gives Yes, and is not when it gives No: `normalize_of_quickCheck_yes` and
+`normalize_of_quickCheck_no`, for every text and form, and for data that fulfills `IsQuick`; `Normalization/QuickCheckData.lean`
+shows that of the versions that are here. -/
 
 namespace Unicode.Database
 
@@ -14,17 +14,16 @@ variable {db : Database}
 /-- What the quick checks ask of the data of a version. -/
 structure IsQuick (db : Database) : Prop where
   normal : db.IsNormalizing
-  /-- `No`: "The code point cannot occur in that Normalization Form", for it is decomposed … -/
+  /-- `No`: no text in the form has the character, for it is decomposed … -/
   ofNo {form : Form} {c : Nat} : db.quickCheckOf form c = .No → db.mapping? form.isCompatible c ≠ none
   /-- … and is not composed again, unless of a first part that cannot occur either. -/
   ofNoComposite {form : Form} {l d p : Nat} : form.isComposed = true → db.composite? l d = some p → db.quickCheckOf form p = .No →
     db.quickCheckOf form l = .No
-  /-- `Yes`: "if the Decomposition_Mapping of the character is more than one code point in length, the first code point in that
-  Decomposition_Mapping must also have the corresponding Quick_Check value YES", and the two are composed again. -/
+  /-- `Yes`: when the character is decomposed, it is to two whose first one has Yes too, and they are composed again. -/
   ofYes {form : Form} {c : Nat} {text : List Nat} : db.mapping? form.isCompatible c = some text → db.quickCheckOf form c = .Yes →
     form.isComposed = true ∧ ∃ l d, text = [l, d] ∧ db.composite? l d = some c ∧ db.quickCheckOf form l = .Yes ∧
       db.mapping? form.isCompatible d = none ∧ ∀ e ∈ (db.decompose form.isCompatible l).tail, db.isReorderable e d = false
-  /-- "it never composes with a previous character" unless it is `Maybe`. -/
+  /-- Only what has `Maybe` is composed with a character before it. -/
   ofSecond {form : Form} {l d p : Nat} : form.isComposed = true → db.composite? l d = some p → db.quickCheckOf form d = .Maybe
   /-- A composite is a starter, and so is its first part. -/
   ofParts {l d p : Nat} : db.composite? l d = some p → db.isStarter l = true ∧ db.isStarter p = true
@@ -239,7 +238,7 @@ theorem quickCheckAfter_eq {form : Form} {text : List Nat} (hn : ∀ c ∈ text,
     | Maybe => exact ih hrest hnext h2 (by simp)
     | Yes => exact ih hrest hnext h2 hr
 
-/-- "For NO … the answer is definite": the text is not in the form. -/
+/-- `No`: the text is not in the form. -/
 theorem IsQuick.normalize_of_quickCheck_no (h : db.IsQuick) {form : Form} {text : List Nat}
     (hno : db.quickCheck form text = .No) : db.normalize form text ≠ text := by
   intro he
@@ -470,7 +469,7 @@ theorem IsQuick.compose_decomposition (h : db.IsQuick) {form : Form} (hf : form.
           rw [hys, order_starter hsy, composeAfter_starter hsy hiy, List.reverse_reverse]
           exact congrArg (fun rest => c :: (marks ++ rest)) hrec
 
-/-- "For … YES, the answer is definite": the text is in the form. -/
+/-- `Yes`: the text is in the form. -/
 theorem IsQuick.normalize_of_quickCheck_yes (h : db.IsQuick) {form : Form} {text : List Nat}
     (hy : db.quickCheck form text = .Yes) : db.normalize form text = text := by
   obtain ⟨_, hy, _, ho⟩ := quickCheckAfter_yes hy

@@ -1,6 +1,5 @@
 //! `unicode/normalization`: `NormalizationTest.txt`, which Unicode publishes with each version (spec 061 FR2, FR17). Its header says what
-//! has to hold: "The following invariants must be true for all conformant implementations", of each line and each form, and that every
-//! assigned code point that part 1 does not list is its own form.
+//! has to hold of each line and each form, and that every assigned code point that part 1 does not list is its own form.
 
 use std::collections::BTreeSet;
 
@@ -19,7 +18,7 @@ struct Line {
     part: usize,
     /// Which line of the file it is.
     number: usize,
-    /// "source; NFC; NFD; NFKC; NFKD".
+    /// A text, and its NFC, NFD, NFKC and NFKD.
     columns: [Points; 5],
 }
 
@@ -47,8 +46,8 @@ fn read(text: &str) -> Result<Vec<Line>> {
     Ok(found)
 }
 
-/// The forms, in the order in which the program gives them, each with the columns that it makes of the five: "c2 == toNFC(c1) == toNFC(c2)
-/// == toNFC(c3)" and "c4 == toNFC(c4) == toNFC(c5)", and so on.
+/// The forms, in the order in which the program gives them, each with the columns that it makes of the five: NFC makes the second one of the
+/// first three, and the fourth one of the others, and so on.
 const FORMS: [(&str, [usize; 5]); 4] =
     [("NFC", [1, 1, 1, 3, 3]), ("NFD", [2, 2, 2, 4, 4]), ("NFKC", [3; 5]), ("NFKD", [4; 5])];
 
@@ -82,9 +81,8 @@ impl Suite for Normalization {
                     expected: json!([of(0), of(1), of(2), of(3), of(4)]),
                 });
             }
-            // "For every code point X assigned in this version of Unicode that is not specifically listed in Part 1 … X == toNFC(X) ==
-            // toNFD(X) == toNFKC(X) == toNFKD(X)." Those that are not assigned have no mapping, and no form changes them either. The other
-            // way round, part 1 has a character only if some form changes it.
+            // No form changes an assigned code point that part 1 does not list. Those that are not assigned have no mapping, and no form
+            // changes them either. The other way round, part 1 has a character only if some form changes it.
             cases.push(Case {
                 id: format!("others/{version}"),
                 request: json!({ "version": version, "ask": "changed" }),

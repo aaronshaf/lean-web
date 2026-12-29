@@ -27,14 +27,13 @@ deriving DecidableEq
 structure Property where
   /-- The short name, the long one and the others (`PropertyAliases.txt`). -/
   names : List String
-  /-- The names of each of its values, by their places, for a property that has named ones (`PropertyValueAliases.txt`). Those of a
-  binary one are no and yes. A place without a value has no names. -/
+  /-- The names of each of its values, by their places, for a property that has named ones (`PropertyValueAliases.txt`). Those of
+  a binary one are no and yes. A place without a value has no names. -/
   values : List (List String) := []
   /-- The value of a code point in a version. -/
   value : Database → Nat → PropertyValue
 
-/-- "[F]or binary properties, the abbreviated alias for the True value is "Y", and the long alias is "Yes", but each entry also
-specifies "T" and "True" as additional aliases for that value, as shown in Table 18" (UAX #44 §5.8.2). -/
+/-- The values of a binary property have four names each (UAX #44 §5.8.2, table 18). -/
 instance : Named Bool := ⟨[(false, ["N", "No", "F", "False"]), (true, ["Y", "Yes", "T", "True"])]⟩
 
 namespace Property
@@ -42,8 +41,8 @@ namespace Property
 def ofBinary (names : List String) (is : Database → Nat → Bool) : Property :=
   { names, values := (Named.all (α := Bool)).map (·.2), value := fun db c => .binary (is db c) }
 
-/-- `place` is where a value is in the list of all: its number as a constructor. A value of the type that this property never has is
-one of `without`, and has no names. -/
+/-- `place` is where a value is in the list of all: its number as a constructor. A value of the type that this property never has
+is one of `without`, and has no names. -/
 def ofNamed {α : Type} [Named α] (names : List String) (place : α → Nat) (value : Database → Nat → α) (without : List α := []) :
     Property :=
   { names

@@ -5,14 +5,14 @@ import Unicode.Normalization.Forms
 /-!
 # The program for the suites (spec 061 FR17)
 
-`lean-web-unicode` answers a line of JSON for each line of JSON. A request has the `"version"` of the standard, and `"ask"` says what
-is asked. Values are written as the files of the Character Database write them:
+`lean-web-unicode` answers a line of JSON for each line of JSON. A request has the `"version"` of the standard, and `"ask"` says
+what is asked. Values are written as the files of the Character Database write them:
 
-* `property`, with its `"name"`: `{"runs": [[0, "Cc"], [32, "Zs"], …]}`, from which code point on it has which value. A code point that
-  a mapping has as itself is `#`, and where there is no value it is empty;
+* `property`, with its `"name"`: `{"runs": [[0, "Cc"], [32, "Zs"], …]}`, from which code point on it has which value. A code point
+  that a mapping has as itself is `#`, and where there is no value it is empty;
 * `domains`: the same for the status, the mapping and the note of `IdnaMappingTable.txt`, with semicolons between them;
-* `collation`, `emoji` and `variations`, each with `"strings"`: `{"of": […], "strings": […], "count": …}`: what every code point has by
-  itself, then each of the strings, and how many strings are in the tree;
+* `collation`, `emoji` and `variations`, each with `"strings"`: `{"of": […], "strings": […], "count": …}`: what every code point
+  has by itself, then each of the strings, and how many strings are in the tree;
 * `names`: every property with its names, and those of its values;
 * `lists`: what the other files say that is about a few characters;
 * `normalize`, with `"texts"`: `{"texts": [[…], …]}`: of each text its NFC, NFD, NFKC and NFKD;

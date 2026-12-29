@@ -1,7 +1,7 @@
 /-!
 # The table of LZW
 
-"The expander takes input from the compressed data stream and builds the code or translation table from it" (GIF89a, appendix F).
+A decoder makes it from the codes that it reads (GIF89a, appendix F).
 -/
 
 namespace Compression.Lzw

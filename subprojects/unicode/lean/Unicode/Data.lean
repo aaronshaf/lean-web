@@ -3,23 +3,21 @@ import Unicode.Table
 /-!
 # What the files of the Character Database say
 
-The types of what is not the value of a property: the conditions of case mappings, the statuses of domain names, collation elements, and
-the sequences of emoji. The values of the properties are generated (`Unicode.Gen.Values`), and how they are found by their names is
-here.
--/
+The types of what is not the value of a property: the conditions of case mappings, the statuses of domain names, collation
+elements, and the sequences of emoji. The values of the properties are generated (`Unicode.Gen.Values`), and how they are found by
+their names is here. -/
 
 namespace Unicode
 
 /-! ## Names -/
 
-/-- A type whose values have names: "Property aliases and property value aliases are symbolic values" (UAX #44 §5.9.3). -/
+/-- A type whose values have names (UAX #44 §5.8.2). -/
 class Named (α : Type) where
   /-- Each value with its names: the short one, the long one and the others. -/
   all : List (α × List String)
 
-/-- What of a name counts in loose matching: "Ignore case, whitespace, underscore ('_'), hyphens, and any initial prefix string "is""
-(UAX44-LM3). A name that is only "is" keeps it: "For lb=IS, note that the "IS" is the entire property value alias, and is not a
-prefix." -/
+/-- What of a name counts in loose matching (UAX44-LM3): all of it but white space, `_`, `-` and a first `is`, in small letters.
+The name of a value that is only `IS` keeps it. -/
 def looseName (name : String) : List Char :=
   let own := (name.toList.filter fun c => !c.isWhitespace && c != '_' && c != '-').map Char.toLower
   match own with
@@ -36,7 +34,8 @@ def Named.names {α : Type} [Named α] [DecidableEq α] (value : α) : List Stri
 def Named.ofName? (α : Type) [Named α] (name : String) : Option α :=
   ((Named.all (α := α)).find? (·.2.contains name)).map (·.1)
 
-/-- The value with a name, by loose matching. No two values of a type have names that are the same then: `cargo xtask gen` looks. -/
+/-- The value with a name, by loose matching. No two values of a type have names that are the same then: `cargo xtask gen`
+looks. -/
 def Named.ofLooseName? (α : Type) [Named α] (name : String) : Option α :=
   ((Named.all (α := α)).find? (·.2.any (looseName · = looseName name))).map (·.1)
 
@@ -47,13 +46,12 @@ inductive CaseContext where
   | finalSigma
   | afterSoftDotted
   | moreAbove
-  /-- The file asks for it as "Not_Before_Dot". -/
+  /-- `Not_Before_Dot` in the file. -/
   | notBeforeDot
   | afterI
 deriving Repr, DecidableEq
 
-/-- A case mapping that holds in a language, in a context, or in both: "A condition list overrides the normal behavior if all of the
-listed conditions are true." -/
+/-- A case mapping that holds in a language, in a context, or in both, in the place of the usual one. -/
 structure SpecialCase where
   point : Nat
   lower : List Nat
@@ -74,12 +72,12 @@ inductive IdnaStatus where
   | disallowed
 deriving Repr, DecidableEq, Inhabited
 
-/-- What the file says of valid characters that IDNA2008 has not. "These are not normative values." -/
+/-- What the file says of valid characters that IDNA2008 has not. Nothing has to follow it (UTS #46 §5). -/
 inductive Idna2008 where
   | allowed
-  /-- "NV8": it is "excluded by IDNA2008 from all domain names for all versions of Unicode". -/
+  /-- `NV8`: IDNA2008 has it in no version of Unicode. -/
   | nv8
-  /-- "XV8": it is "excluded by IDNA2008 for the current version of Unicode". -/
+  /-- `XV8`: IDNA2008 has it not in this one. -/
   | xv8
 deriving Repr, DecidableEq, Inhabited
 
@@ -121,8 +119,7 @@ deriving Repr, DecidableEq
 inductive Variation where
   | textStyle
   | emojiStyle
-  /-- Another glyph than the usual one, "where the appearance is only different in particular shaping environments" for some places
-  only. -/
+  /-- Another glyph than the usual one, in some places of a word only, where the file names any. -/
   | glyph (only : Option Shapes)
 deriving Repr, DecidableEq
 

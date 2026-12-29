@@ -41,7 +41,7 @@ fn is_left_out(long: &str) -> Option<&'static str> {
     known.or(is_of_ideographs.then_some("nothing in a browser reads what the sources of ideographs say"))
 }
 
-/// What of a name counts in loose matching, but for a first "is", which these files never have.
+/// What of a name counts in loose matching, but for a first `is`, which these files never have.
 fn loose(name: &str) -> String {
     name.to_lowercase().replace(['_', '-', ' '], "")
 }
@@ -76,7 +76,7 @@ fn values(short: &str, runs: &Runs, names: &BTreeMap<String, Vec<Vec<String>>>) 
                     value.split(' ').map(|script| name("sc", script)).collect::<Result<BTreeSet<_>>>()?;
                 all.into_iter().collect::<Vec<_>>().join(" ")
             }
-            // "#" is the code point itself, and there is none: "<none>" in BidiBrackets.txt.
+            // `#` is the code point itself, and there is none: `<none>` in BidiBrackets.txt.
             "bpb" if value == "#" => String::new(),
             _ if names.contains_key(short) => name(short, value)?,
             _ => value.clone(),

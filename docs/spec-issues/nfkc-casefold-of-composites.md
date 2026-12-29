@@ -10,7 +10,7 @@
 
 With one more normalization at the end, or with NFKC as the last of the three steps instead of the first, the process gives what the file has for every code point of both versions.
 
-The text says which of the two counts: “The mapping NFKC_Casefold (short alias NFKC_CF) is specified in the data file DerivedNormalizationProps.txt in the Unicode Character Database” (the Unicode Standard, §3.13.3).
+The text says which of the two counts: the mapping is the one in the lines of the file (the Unicode Standard, §3.13.3).
 
 **A program.**
 

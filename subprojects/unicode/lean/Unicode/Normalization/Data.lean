@@ -177,7 +177,7 @@ theorem isFull_of_hangul (h : db.jamoAreAlone = true) (isCompatible : Bool) {c :
     · exact lv (by omega) (by omega)
     · exact isFull_of_isAlone (ht _ (by omega)) _ _
 
-/-- A class with a combining class that is not 0 has no compatibility mapping. -/
+/-- Where the combining class is not 0, there is no compatibility mapping. -/
 theorem isCompatibilityType_of_mark {k : Nat} (hk : k < 8192)
     (hs : Nat.beq (Gen.canonicalCombiningClassOfClass.get k) 0 = false) :
     isCompatibilityType (Gen.decompositionTypeOfClass.get k) = false := by
@@ -277,14 +277,13 @@ theorem editions_are_normalizing {db : Database} (h : db ∈ editions) : db.IsNo
 
 /-! ## The laws, for the versions -/
 
-/-- spec 061 FR2, FR20: UAX #15 §7: "any chain of normalizations is equivalent to a single normalization, which is: a
-compatibility normalization, if any normalization is a compatibility normalization", and "a composition normalization, if the
-final normalization is a composition normalization". -/
+/-- spec 061 FR2, FR20: UAX #15 §7: one form after another is a single form: with the compatibility mappings when either has them,
+and composed when the second one is. -/
 theorem normalize_normalize {db : Database} (h : db ∈ editions) (f g : Form) (text : List Nat) :
     db.normalize f (db.normalize g text) = db.normalize (.of (f.isCompatible || g.isCompatible) f.isComposed) text :=
   (editions_are_normalizing h).normalize_normalize f g text
 
-/-- spec 061 FR20: "All of the transformations are idempotent" (UAX #15 §7, goal 1.3). -/
+/-- spec 061 FR20: a form of a text in that form is the text (UAX #15 §7, goal 1.3). -/
 theorem normalize_idempotent {db : Database} (h : db ∈ editions) (form : Form) (text : List Nat) :
     db.normalize form (db.normalize form text) = db.normalize form text := by
   rw [normalize_normalize h]; cases form <;> rfl

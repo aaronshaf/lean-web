@@ -96,9 +96,9 @@ pub struct Data {
     pub turkic: Mapping,
     /// The lines of `ArabicShaping.txt`: a character with its Joining_Type and its Joining_Group.
     pub shaping: Vec<(u32, String, String)>,
-    /// The characters whose mirroring glyph is only a "BEST FIT".
+    /// The characters whose mirroring glyph is only a `[BEST FIT]`.
     pub best_fits: Vec<u32>,
-    /// The ranges of which `VerticalOrientation.txt` says in its comments that "all unassigned code points default to U".
+    /// The ranges in which `VerticalOrientation.txt` has U for what is not assigned, by its comments.
     pub upright: Vec<Range>,
     pub corrections: Vec<Correction>,
     pub idna: Idna,
@@ -152,7 +152,7 @@ pub fn fraction(number: &str) -> Result<(i64, i64)> {
     Ok((above, below))
 }
 
-/// "Apply numeric equivalences" (UAX44-LM1, §5.9.1).
+/// Whether two numbers are the same, however they are written (UAX44-LM1, UAX #44 §5.9.1).
 fn is_same_number(one: &str, other: &str) -> Result<bool> {
     let ((a, b), (c, d)) = (fraction(one)?, fraction(other)?);
     Ok(i128::from(a) * i128::from(d) == i128::from(c) * i128::from(b))
@@ -164,8 +164,7 @@ pub fn at(runs: &Runs, c: u32) -> u32 {
     runs[after - 1].1
 }
 
-/// Whether two names are the same by UAX44-LM3: "Ignore case, whitespace, underscore ('_'), hyphens, and any initial prefix string
-/// "is"" (§5.9.3).
+/// Whether two names are the same by UAX44-LM3 (§5.9.3): in all but white space, `_`, `-`, a first `is`, and whether letters are large.
 pub fn is_same_name(one: &str, other: &str) -> bool {
     loose(one) == loose(other)
 }
@@ -176,7 +175,7 @@ fn loose(name: &str) -> String {
         .filter(|c| !c.is_whitespace() && *c != '_' && *c != '-')
         .map(|c| c.to_ascii_lowercase())
         .collect();
-    // "For lb=IS, note that the "IS" is the entire property value alias, and is not a prefix."
+    // The name of a value of Line_Break is only `IS`, and keeps it.
     name.strip_prefix("is").filter(|rest| !rest.is_empty()).unwrap_or(&name).to_string()
 }
 
@@ -243,7 +242,7 @@ fn named_values(files: &Files) -> Result<BTreeMap<String, Vec<Value>>> {
             continue;
         }
         let fields: Vec<String> = data.split(';').map(|field| field.trim().to_string()).collect();
-        // "In the case of Canonical_Combining_Class (ccc), there are 4 fields: The second field is numeric".
+        // For Canonical_Combining_Class a number comes before the names.
         let first = if fields[0] == "ccc" { 2 } else { 1 };
         ensure!(fields.len() > first + 1, "`{line}` in PropertyValueAliases.txt has too few fields");
         let parts = match comment.contains('|') {
@@ -526,7 +525,7 @@ fn shaping(files: &Files) -> Result<Vec<(u32, String, String)>> {
     Ok(found)
 }
 
-/// "A comment indicates where the characters are "BEST FIT" mirroring" (`BidiMirroring.txt`).
+/// The characters whose line in `BidiMirroring.txt` has the comment `[BEST FIT]`.
 fn best_fits(files: &Files) -> Result<Vec<u32>> {
     let lines = files.text("BidiMirroring.txt")?.lines().filter(|line| !line.starts_with('#'));
     let own = lines.filter(|line| line.contains("# [BEST FIT] "));
@@ -557,7 +556,7 @@ fn numbers(reading: &mut Reading) -> Result<Vec<String>> {
     Ok(numbers)
 }
 
-/// Script_Extensions: "<script>", "the value equal to the Script property value for this code point", where the file says nothing.
+/// Script_Extensions: that of Script, `<script>`, where the file says nothing (UAX #44 §4.2.10).
 fn scripts(reading: &mut Reading) -> Result<Vec<Vec<String>>> {
     let files = reading.files;
     let missing = files.missing("ScriptExtensions.txt")?;
@@ -580,8 +579,8 @@ fn scripts(reading: &mut Reading) -> Result<Vec<Vec<String>>> {
     Ok(sets)
 }
 
-/// The mappings of `UnicodeData.txt` and `SpecialCasing.txt`, only where they are not the code point itself: "All code points not
-/// listed in this file that do not have simple case mappings in UnicodeData.txt map to themselves".
+/// The mappings of `UnicodeData.txt` and `SpecialCasing.txt`, only where they are not the code point itself, as it is where neither
+/// file has one.
 fn mappings(reading: &mut Reading) -> Result<Vec<Conditional>> {
     let mut own: BTreeMap<&str, Mapping> =
         ["dm", "suc", "slc", "stc", "uc", "lc", "tc"].map(|p| (p, Mapping::new())).into();
@@ -595,7 +594,7 @@ fn mappings(reading: &mut Reading) -> Result<Vec<Conditional>> {
             let mapping = fields[5].rsplit_once('>').map_or(&fields[5][..], |(_, mapping)| mapping);
             put("dm", points(mapping)?)?;
         }
-        // "If this field is null, then the Simple_Titlecase_Mapping is the same as the Simple_Uppercase_Mapping" (table 9).
+        // Without one for titles, the one for capitals counts (UAX #44 §5.3, table 9).
         let title = if fields[14].is_empty() { &fields[12] } else { &fields[14] };
         for (simple, full, field) in
             [("suc", "uc", &fields[12]), ("slc", "lc", &fields[13]), ("stc", "tc", title)]
@@ -640,8 +639,8 @@ impl EntryMut for BTreeMap<&str, Mapping> {
     }
 }
 
-/// `CaseFolding.txt`: "The mappings with status C + S" are the simple ones, and those "with status C + F" the full ones. Those with
-/// the status T, which take the place of others for Turkic languages, are apart.
+/// `CaseFolding.txt`: the lines with the status C or S are the simple mapping, and those with C or F the full one. Those with the
+/// status T, which take the place of others for Turkic languages, are apart.
 fn folding(reading: &mut Reading) -> Result<Mapping> {
     let (mut simple, mut full, mut turkic) = (Mapping::new(), Mapping::new(), Mapping::new());
     reading.files.each("CaseFolding.txt", |fields| {
@@ -664,7 +663,7 @@ fn folding(reading: &mut Reading) -> Result<Mapping> {
     Ok(turkic)
 }
 
-/// Bidi_Paired_Bracket with its type, Bidi_Mirroring_Glyph and Equivalent_Unified_Ideograph: "<none>" where the files say nothing.
+/// Bidi_Paired_Bracket with its type, Bidi_Mirroring_Glyph and Equivalent_Unified_Ideograph: `<none>` where the files say nothing.
 fn brackets(reading: &mut Reading) -> Result<()> {
     let mut pairs = Mapping::new();
     let none = reading.value("bpt", "None")?;
@@ -760,7 +759,7 @@ impl Data {
             // With Numeric_Type=Decimal the number is in the fields 6, 7 and 8, with Digit in 7 and 8, and else in 8 alone (table 9).
             let kind = match (&fields[6][..], &fields[7][..], &fields[8][..]) {
                 ("", "", "") => {
-                    // "Some characters have these properties based on values from the Unihan data files" (table 9).
+                    // Some have theirs from the files of Unihan (UAX #44 §5.3, table 9).
                     let is_number = [points.0, points.1].map(|c| self.has("nt", "None", c).map(|none| !none));
                     let [first, last] = is_number;
                     ensure!(
@@ -889,7 +888,7 @@ mod tests {
         20A7 ; PO # Sc PESETA SIGN\n20AA..20AB;XX\n";
     const ALONE: &str = "# @missing: 0000..10FFFF; Unknown\n";
 
-    /// spec 061 FR1: a code point that no line has gets the value of the last "@missing" line that has it, also in the middle of what is
+    /// spec 061 FR1: a code point that no line has gets the value of the last `@missing` line that has it, also in the middle of what is
     /// listed; and all of them get one.
     #[test]
     fn missing_values_are_those_of_the_files() {

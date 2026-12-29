@@ -20,45 +20,41 @@ def both (nfd nfc : List Nat) : List (List Nat) := [nfd, nfc, nfd, nfc]
 
 /-! ## The examples of the texts -/
 
-/-- spec 061 FR2: UAX #15, table 6, "Basic Examples", from a to k. -/
+/-- spec 061 FR2: UAX #15, table 6, the examples from a to k. -/
 theorem basic_examples :
-    -- D-dot_above, and D + dot_above.
+    -- A D with a dot above, as one character and as two.
     forms [0x1E0A] = both [0x44, 0x307] [0x1E0A] ∧ forms [0x44, 0x307] = both [0x44, 0x307] [0x1E0A] ∧
-    -- With dot_below: "The dot_above cannot be combined with the D because the D has already combined with the intervening
-    -- dot_below."
+    -- With a dot below, which comes first in the canonical order: the D is composed with that one, and nothing has both.
     forms [0x1E0C, 0x307] = both [0x44, 0x323, 0x307] [0x1E0C, 0x307] ∧
     forms [0x1E0A, 0x323] = both [0x44, 0x323, 0x307] [0x1E0C, 0x307] ∧
     forms [0x44, 0x307, 0x323] = both [0x44, 0x323, 0x307] [0x1E0C, 0x307] ∧
-    -- With a horn: "There may be intervening combining marks, so long as the result of the combination is canonically
-    -- equivalent."
+    -- With a horn between them, which does not block the dot below.
     forms [0x44, 0x307, 0x31B, 0x323] = both [0x44, 0x31B, 0x323, 0x307] [0x1E0C, 0x31B, 0x307] ∧
-    -- E-macron-grave, E-macron + grave, and E-grave + macron, which stays.
+    -- An E with a macron and a grave accent; with the accent before the macron it is another text, and stays.
     forms [0x1E14] = both [0x45, 0x304, 0x300] [0x1E14] ∧ forms [0x112, 0x300] = both [0x45, 0x304, 0x300] [0x1E14] ∧
     forms [0xC8, 0x304] = both [0x45, 0x300, 0x304] [0xC8, 0x304] ∧
-    -- The angstrom sign, and A-ring.
+    -- U+212B, the sign of the unit, and the letter that it is equivalent to.
     forms [0x212B] = both [0x41, 0x30A] [0xC5] ∧ forms [0xC5] = both [0x41, 0x30A] [0xC5] := by
   decide +kernel
 
 /-- spec 061 FR2: UAX #15, tables 7 and 8, from l to u: what the canonical forms keep and the compatibility forms don't. -/
 theorem compatibility_examples :
-    -- "Äffin", with the letters and with the ligature ffi.
+    -- Äffin, with the letters and with the ligature ffi.
     forms [0xC4, 0x66, 0x66, 0x69, 0x6E] = both [0x41, 0x308, 0x66, 0x66, 0x69, 0x6E] [0xC4, 0x66, 0x66, 0x69, 0x6E] ∧
     forms [0xC4, 0xFB03, 0x6E] = [[0x41, 0x308, 0xFB03, 0x6E], [0xC4, 0xFB03, 0x6E], [0x41, 0x308, 0x66, 0x66, 0x69, 0x6E],
       [0xC4, 0x66, 0x66, 0x69, 0x6E]] ∧
-    -- "IV", as letters and as ROMAN NUMERAL FOUR.
+    -- IV, as letters and as ROMAN NUMERAL FOUR.
     forms [0x49, 0x56] = both [0x49, 0x56] [0x49, 0x56] ∧ forms [0x2163] = [[0x2163], [0x2163], [0x49, 0x56], [0x49, 0x56]] ∧
-    -- "Different compatibility equivalents of a single Japanese character": ga, ka + ten, hw_ka + hw_ten, ka + hw_ten, hw_ka +
-    -- ten.
+    -- GA of Katakana: as one character, and as KA and the voicing mark, each of which has a halfwidth one too.
     forms [0x30AC] = both [0x30AB, 0x3099] [0x30AC] ∧ forms [0x30AB, 0x3099] = both [0x30AB, 0x3099] [0x30AC] ∧
     ([[0xFF76, 0xFF9E], [0x30AB, 0xFF9E], [0xFF76, 0x3099]].all fun text =>
       forms text = [text, text, [0x30AB, 0x3099], [0x30AC]]) = true ∧
-    -- "Hangul syllables are maintained under normalization": kaks, which is k, a and ks.
+    -- A Hangul syllable of three jamo, which the composed forms have as it is.
     forms [0xAC03] = both [0x1100, 0x1161, 0x11AA] [0xAC03] := by
   decide +kernel
 
-/-- spec 061 FR2: chapter 3, §3.12: the syllable U+D4DB, whose mapping is "<U+D4CC, U+11B6>, but in computing the full canonical
-decomposition, that sequence would only be an intermediate step"; and a character between two jamo blocks them (table 2, and
-D115). -/
+/-- spec 061 FR2: chapter 3, §3.12: the syllable U+D4DB, whose mapping is <D4CC, 11B6>, and whose full decomposition takes the
+first of these apart too; and a character between two jamo blocks them (D115). -/
 theorem hangul_examples :
     reference.mapping? false 0xD4DB = some [0xD4CC, 0x11B6] ∧ forms [0xD4DB] = both [0x1111, 0x1171, 0x11B6] [0xD4DB] ∧
     forms [0xD4CC, 0x11B6] = both [0x1111, 0x1171, 0x11B6] [0xD4DB] ∧

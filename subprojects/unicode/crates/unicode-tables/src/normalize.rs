@@ -22,7 +22,7 @@ pub struct Normalizer {
     classes: BTreeMap<u32, u8>,
     /// The primary composites but for Hangul syllables, by what they are decomposed to (D114).
     pub composites: BTreeMap<(u32, u32), u32>,
-    /// "Composition Exclusions + Singletons + Non-Starter Decompositions" (DerivedNormalizationProps.txt).
+    /// Full_Composition_Exclusion: those of the list, and by their decompositions the singletons and the non-starters (D113).
     pub excluded: Vec<u32>,
 }
 
@@ -114,8 +114,7 @@ impl Normalizer {
         let mut starter: Option<usize> = None;
         for c in text {
             let class = self.class(*c);
-            // "C is blocked from A if and only if ccc(A) = 0 and there exists some character B between A and C in the coded character
-            // sequence, i.e., <A, ... B, ... C>, and either ccc(B) = 0 or ccc(B) >= ccc(C)" (D115). The text is in canonical order.
+            // D115: what is between them is in canonical order, so the last one of it says whether one blocks the other.
             let is_blocked =
                 starter.is_some_and(|s| s + 1 < out.len() && self.class(out[out.len() - 1]) >= class);
             let found = starter.filter(|_| !is_blocked).and_then(|s| Some((s, self.composite(out[s], *c)?)));

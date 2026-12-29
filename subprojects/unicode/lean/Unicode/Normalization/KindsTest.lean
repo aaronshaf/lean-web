@@ -17,7 +17,7 @@ open Database
 /-! ## Characters that combine (§3.6) -/
 
 /-- spec 061 FR2: D50 to D55: a letter, a private-use character by either choice, a line separator and a format character; an
-acute accent, "U+20DD COMBINING ENCLOSING CIRCLE", and "U+093F DEVANAGARI VOWEL SIGN I", which is a spacing mark. -/
+acute accent, the enclosing mark U+20DD, and U+093F, which is a spacing mark. -/
 theorem kinds_of_characters :
     [0x41, 0x20, 0xE000, 0x2028, 0xAD, 0x301, 0x20DD, 0x93F].map (fun c => (reference.isGraphic c, reference.isBase c)) =
       [(true, true), (true, true), (true, true), (false, false), (false, false), (true, false), (true, false), (true, false)] ∧
@@ -31,10 +31,8 @@ theorem kinds_of_characters :
 def classesImply (p q : Nat → Bool) : Bool := (List.range 8192).all fun k => !p k || q k
 
 /-- spec 061 FR2: what §3.6 says of kinds of characters, for every class of code points, so for every character of every version:
-"All characters with non-zero canonical combining class are combining characters"; "Every variation selector has the
-Default_Ignorable_Code_Point (DI) property and has Canonical_Combining_Class=0", and "any variation selector is a combining
-character"; and "The set of characters with the Grapheme_Extend property and the set of characters with the Grapheme_Base property
-are disjoint, by definition." -/
+what has a combining class above 0 is a mark; every variation selector is a mark with the class 0 and
+Default_Ignorable_Code_Point; and no character has both Grapheme_Extend and Grapheme_Base. -/
 theorem kinds_are_as_stated :
     let isMark (k : Nat) : Bool := match Class.generalCategory k with | .Mn | .Mc | .Me => true | _ => false
     let isStarter (k : Nat) : Bool := Nat.beq (Class.canonicalCombiningClass k) 0
@@ -43,10 +41,9 @@ theorem kinds_are_as_stated :
     classesImply Class.isGraphemeExtend (!Class.isGraphemeBase ·) = true := by
   decide +kernel
 
-/-- spec 061 FR2: D56 and D57: "in the sequence <c, dot-below, caron, acute, a>, the entire sequence <c, dot-below, caron, acute>
-is identified as the combining character sequence"; a word joiner interrupts one; and what follows a control character is
-defective. A base without a mark is no sequence, and each of the two joiners makes one. D61a: the base of a mark, which a defective
-sequence does not have. -/
+/-- spec 061 FR2: D56 and D57: in the example of D56, `c` with a dot below, a caron and an acute accent before an `a`, the first
+four are one sequence; a word joiner interrupts one; and what follows a control character is defective. A base without a mark is
+no sequence, and each of the two joiners makes one. D61a: the base of a mark, which a defective sequence does not have. -/
 theorem combining_sequences_examples :
     reference.combiningSequences [0x63, 0x323, 0x30C, 0x301, 0x61] = [⟨0, 1, 3⟩] ∧
     reference.combiningSequences [0x61, 0x323, 0x2060, 0x301] = [⟨0, 1, 1⟩, ⟨3, 0, 1⟩] ∧
@@ -71,15 +68,15 @@ def textsOf (letters : List Nat) : (length : Nat) → List (List Nat)
   | 0 => [[]]
   | length + 1 => [] :: letters.flatMap fun c => (textsOf letters length).map (c :: ·)
 
-/-- D134 by its words: "A sequence of one or more L followed by a sequence of one or more V and a sequence of zero or more T". -/
+/-- D134 in jamo: some L, some V, and as many T as there are, or none. -/
 def isPlainBlock (text : List Nat) : Bool :=
   let rest := text.dropWhile reference.isLeadingJamo
   let last := rest.dropWhile reference.isVowelJamo
   rest.length < text.length && last.length < rest.length && last.all reference.isTrailingJamo
 
 /-- spec 061 FR2: D122 to D134: for all texts of at most four of these: two leading consonants (the second one is the filler), a
-vowel, a trailing consonant, syllables of both kinds, and a letter. "[A]ny other sequence that is canonically equivalent" is a
-block as well. -/
+vowel, a trailing consonant, syllables of both kinds, and a letter. What is canonically equivalent to a block of jamo is one
+too. -/
 theorem syllable_blocks_are_as_defined :
     ((textsOf [0x1100, choseongFiller, 0x1161, 0x11A8, 0xAC00, 0xAC01, 0x61] 4).all fun text =>
       reference.isSyllableBlock text == isPlainBlock (reference.decomposition false text)) = true ∧
@@ -94,11 +91,9 @@ theorem syllable_blocks_are_as_defined :
 
 /-! ## Variation sequences (§3.6.2) -/
 
-/-- spec 061 FR2: D57b: "the following types of characters cannot be a variation base: Control codes, format control characters,
-most diacritics, some Indic dependent vowels, most viramas, Hangul Jamo medial vowels, and canonical composite characters": one of
-each, and a variation selector; but a mark can be one, as U+1031 is. D57c and D57d: the examples "<0030, FE00, 20E3>", of which
-<0030, FE00> is a "short diagonal stroke form", and "<1000, FE00, 1031, FE00>", which "is a single combining character sequence
-with two variation sequences". -/
+/-- spec 061 FR2: one of each kind of character that the text at D57b names as no variation base, and a variation selector; but a
+mark can be one, as U+1031 is. D57c and D57d: of the examples <0030, FE00, 20E3> and <1000, FE00, 1031, FE00> the first one has
+one variation sequence, and the second one is one combining character sequence and has two of them. -/
 theorem variation_sequences_examples :
     [0x0A, 0x2060, 0x301, 0x9BE, 0x94D, 0x1161, 0xC5, 0xFE00].map reference.isVariationBase = .replicate 8 false ∧
     [0x30, 0x1000, 0x1031, 0x4E00].map (reference.isVariationBase ·) = .replicate 4 true ∧
@@ -109,7 +104,7 @@ theorem variation_sequences_examples :
     reference.isVariationSequence 0x61 0xFE00 = true ∧ reference.assignedVariation? 0x61 0xFE00 = none := by
   decide +kernel
 
-/-- spec 061 FR2: D57h: "in each case the VS1 is a misplaced variation selector": "<CR, VS1>", "<VS1, a>" and "<a, VS2, VS1>". -/
+/-- spec 061 FR2: D57h, its three examples: U+FE00 after a control character, at the beginning, and after another selector. -/
 theorem misplaced_selectors_examples :
     [[0x0D, 0xFE00], [0xFE00, 0x61], [0x61, 0xFE01, 0xFE00], [0x61, 0xFE00, 0x62, 0xFE00]].map reference.misplacedSelectors =
       [[1], [0], [2], []] := by
@@ -125,9 +120,8 @@ theorem assigned_sequences_are_variation_sequences : ∀ db ∈ editions, (db.va
 /-! ## Kinds of decompositions (§3.7, §3.11) -/
 
 /-- spec 061 FR2: the pairs of §3.11.5, D108: <a, acute>, <acute, a>, <diaeresis, acute>, <cedilla, acute> and <acute, cedilla>,
-of which only the last one is reorderable. D110: "U+2126 OHM SIGN has a singleton decomposition". D111: "U+0344 has a non-starter
-decomposition", and "U+0F73 has a non-starter decomposition, even though U+0F73 is a Starter"; and U+00C5 has a starter
-decomposition. -/
+of which only the last one is reorderable. D110: the singleton decomposition of U+2126. D111: the non-starter decompositions of
+U+0344 and U+0F73, of which the second one is a starter itself; and U+00C5 has a starter decomposition. -/
 theorem kinds_of_decompositions :
     [(0x61, 0x301), (0x301, 0x61), (0x308, 0x301), (0x327, 0x301), (0x301, 0x327)].map
       (fun (a, b) => reference.isReorderable a b) = [false, false, false, false, true] ∧
@@ -143,9 +137,8 @@ theorem kinds_of_decompositions :
     [9, 10, 199, 200].map isFixedPosition = [false, true, true, false] := by
   decide +kernel
 
-/-- spec 061 FR2: D116 and D117: in "<U+007A z, U+0335 short stroke overlay, U+0327 cedilla, U+0324 diaeresis below, U+0301
-acute>" the last one is a non-blocked pair with the first, and "R2 mandates the replacement of the sequence <U+007A z, ... U+0301
-acute> with <U+017A z-acute, ...>". "[T]he character C in R1 is not necessarily a non-starter": two vowel signs of Bengali. -/
+/-- spec 061 FR2: D116 and D117: in <007A, 0335, 0327, 0324, 0301> the last one is a non-blocked pair with the first, and by R2
+the two become U+017A. What is composed with a starter can be one itself: two vowel signs of Bengali. -/
 theorem non_blocked_pairs_examples :
     reference.isNonBlockedPair [0x7A, 0x335, 0x327, 0x324, 0x301] = true ∧
     reference.normalize .nfc [0x7A, 0x335, 0x327, 0x324, 0x301] = [0x17A, 0x335, 0x327, 0x324] ∧
@@ -175,9 +168,9 @@ theorem wrong_exchanges_are_refused :
     reference.areEquivalent false [0x61, 0x301, 0x62] [0x61, 0x62, 0x301] = false := by
   decide +kernel
 
-/-- spec 061 FR2: UAX #15 §10, example 1: of "X = <angstrom sign, semicolon>" and "Y = <A, combining ring above, greek question
-mark>" the offsets 0, 1 and 2 of X are equivalent to 0, 2 and 3 of Y, and "1Y has no canonically equivalent offset in X". In texts
-that are not equivalent, what is after the offsets counts as well as what is before them. -/
+/-- spec 061 FR2: UAX #15 §10, example 1: the offsets 0, 1 and 2 of <212B, 003B> are equivalent to 0, 2 and 3 of <0041, 030A,
+037E>, and none is to 1, between the letter and its mark. In texts that are not equivalent, what is after the offsets counts as
+well as what is before them. -/
 theorem equivalent_offsets_examples :
     let x := [0x212B, 0x3B]
     let y := [0x41, 0x30A, 0x37E]
@@ -190,8 +183,8 @@ theorem equivalent_offsets_examples :
 /-- NFD without the ordering. -/
 def unordered (text : List Nat) : List Nat := text.flatMap (reference.decompose false)
 
-/-- spec 061 FR2, spec 005 FR13: §10: "A function that does a binary comparison of strings will also find these two sequences
-different", so `Respects` refuses it, and `respects_normalize` a form that leaves out the ordering. -/
+/-- spec 061 FR2, spec 005 FR13: a comparison character by character tells equivalent texts apart (UAX #15 §10), so `Respects`
+refuses it, and `respects_normalize` a form that leaves out the ordering. -/
 theorem wrong_processes_are_refused :
     ¬reference.Respects Eq (fun text => text == [0x212B, 0x3B]) ∧
     ¬reference.Respects Eq unordered :=
@@ -202,9 +195,9 @@ theorem wrong_processes_are_refused :
 def lettersAndMark : Transcoding (Fin 3) := .ofPoints [0x61, 0x302, 0xE2] (by decide)
 def withoutLetter : Transcoding (Fin 2) := .ofPoints [0x61, 0x302] (by decide)
 
-/-- spec 061 FR2: UAX15-D2 and the three categories: ISO 8859-1 is prenormalized in NFC and not in NFD; a set that "contains
-combining marks but not composites" is unnormalizable in NFC and prenormalized in NFD, for these texts; and with the composite it
-can be normalized. -/
+/-- spec 061 FR2: UAX15-D2 and the three categories: ISO 8859-1 is prenormalized for NFC and not for NFD; a set with marks and
+without composites is unnormalizable for NFC and prenormalized for NFD, for these texts; and with the composite it can be
+normalized. -/
 theorem legacy_encodings_examples :
     latin1.normalize? reference .nfc [0x41, 0xC5] = some [0x41, 0xC5] ∧ latin1.normalize? reference .nfd [0xC5] = none ∧
     lettersAndMark.normalize? reference .nfc [0, 1, 0] = some [2, 0] ∧
@@ -226,9 +219,9 @@ theorem older_versions_examples :
     ["3.2.0", "12.10", "3", "x.y", ""].map versionOf = [some (3, 2), some (12, 10), none, none, none] := by
   decide +kernel
 
-/-- spec 061 FR2: UAX #15 §11.5, table 10: a vowel sign of Oriya, a mark and the other vowel sign, by the letter of the
-specification before 4.1; and three jamo with marks after the first one, of which two make a "[:HangulSyllableType=LV:]", which is
-a first character too. With none between them, and in 4.1, nothing is different. -/
+/-- spec 061 FR2: UAX #15 §11.5, table 10: a vowel sign of Oriya, a mark and the other vowel sign, as the words of the
+specification had it before 4.1; and three jamo with marks after the first one, of which two make an LV syllable, which is a first
+character too. With none between them, and in 4.1, nothing is different. -/
 theorem problem_sequences_examples :
     reference.normalizeAsIn (3, 2) .nfc [0xB47, 0x301, 0xB3E] (isByLetter := true) = [0xB4B, 0x301] ∧
     reference.normalizeAsIn (3, 2) .nfc [0x1100, 0x300, 0x301, 0x1161, 0x11A8] (isByLetter := true) = [0xAC01, 0x300, 0x301] ∧

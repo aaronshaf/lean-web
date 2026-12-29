@@ -4,14 +4,13 @@ import Unicode.Derived
 /-!
 # Test cases for the Character Database
 
-What the files say of some code points, looked up by the kernel. `unicode/database` compares every property of every code point with
-the database that Unicode publishes in XML.
--/
+What the files say of some code points, looked up by the kernel. `unicode/database` compares every property of every code point
+with the database that Unicode publishes in XML. -/
 
 namespace Unicode.DatabaseTest
 
-/-- spec 061 FR7: two versions answer side by side. A character that only the later one has, some whose properties changed, and one that
-changed in nothing. -/
+/-- spec 061 FR7: two versions answer side by side. A character that only the later one has, some whose properties changed, and
+one that changed in nothing. -/
 theorem versions_answer_side_by_side :
     -- U+18E00, a Jurchen character of version 18.0.0.
     (v17_0_0.generalCategory 0x18E00, v17_0_0.script 0x18E00, v17_0_0.age 0x18E00) = (.Cn, .Unknown, .Unassigned) ∧
@@ -24,8 +23,8 @@ theorem versions_answer_side_by_side :
     v17_0_0.classOf 0x41 = v18_0_0.classOf 0x41 := by
   decide +kernel
 
-/-- spec 061 FR1: code points that a file does not list have the values of its "@missing" lines and of UAX #44's table 4, which are not
-the same in every block. -/
+/-- spec 061 FR1: code points that a file does not list have the values of its `@missing` lines and of UAX #44's table 4, which
+are not the same in every block. -/
 theorem values_that_no_line_has :
     -- Not assigned: in no block, in a Hebrew one, in an Arabic one, among the currency signs and among the ideographs.
     ([0x378, 0x5FF, 0x74B, 0x20C5, 0x2FFFD].map reference.generalCategory).all (· = .Cn) = true ∧
@@ -41,8 +40,8 @@ theorem values_that_no_line_has :
     (reference.lineBreak 0xD800, reference.lineBreak 0x110000, reference.idnaStatus 0x110000) = (.SG, .XX, .disallowed) := by
   decide +kernel
 
-/-- spec 061 FR1: `derived_properties_follow_from_the_others` refuses a character with any one of the ten properties the wrong way round:
-the letters of the first line and the signs of the second one between them have and have not each of them. -/
+/-- spec 061 FR1: `derived_properties_follow_from_the_others` refuses a character with any one of the ten properties the wrong way
+round: the letters of the first line and the signs of the second one between them have and have not each of them. -/
 theorem wrong_core_properties_are_refused :
     ∀ c ∈ [0x41, 0x61, 0x1C5, 0x5D0, 0x300, 0x33, 0x2160,
         0x20, 0x2B, 0x2D, 0x5E, 0xAD, 0x600, 0x2E2F, 0x378],
@@ -63,8 +62,8 @@ theorem trees_out_of_order_are_refused :
       wrong.isOrdered 0 codePoints = false ∧ ([8], 2) ∈ wrong.toList ∧ wrong.find [8] = 0 := by
   decide +kernel
 
-/-- spec 061 FR20: which statements about the arithmetic of Hangul are wrong: with one trailing consonant more, the first one of the next
-syllable would be composed. -/
+/-- spec 061 FR20: which statements about the arithmetic of Hangul are wrong: with one trailing consonant more, the first one of
+the next syllable would be composed. -/
 theorem wrong_hangul_is_refused :
     let wrong (a b : Nat) := match Hangul.index? a, Nat.ble b (Hangul.TBase + Hangul.TCount) with
       | some i, true => if i % Hangul.TCount = 0 then some (a + (b - Hangul.TBase)) else none
@@ -105,7 +104,8 @@ theorem entries_of_the_other_files :
     reference.specialCases.length = 16 ∧ reference.turkicFoldings = [(0x49, [0x131]), (0x130, [0x69])] := by
   decide +kernel
 
-/-- spec 061 FR1, FR12: the names of properties and values, exactly and by loose matching (UAX44-LM3), whose examples these are. -/
+/-- spec 061 FR1, FR12: the names of properties and values, exactly and by loose matching (UAX44-LM3), whose examples these
+are. -/
 theorem names_are_matched_loosely :
     ["linebreak", "Line-break", "LB", "is line break"].all
       (fun name => (propertyByLooseName? name).map (·.names) = some ["lb", "Line_Break"]) = true ∧
@@ -119,7 +119,7 @@ theorem names_are_matched_loosely :
     ["Greek", "isGreek", "Is_Greek", "grek"].all (fun name => Named.ofLooseName? Script name = some .Greek) = true ∧
     Named.ofName? Script "isGreek" = none ∧ Named.ofName? Script "Qaai" = some .Inherited ∧
     Named.names (α := Script) .Inherited = ["Zinh", "Inherited", "Qaai"] ∧
-    -- "dt=Iso (Decomposition_Type=Isolated)": the only value whose name begins with "is".
+    -- Isolated of Decomposition_Type is the only value whose name begins with `is`.
     Named.ofLooseName? DecompositionType "iso" = some .Isolated ∧
     (edition? v17_0_0.version).map (·.version) = some v17_0_0.version ∧ (edition? "1.0").isNone = true := by
   decide +kernel
