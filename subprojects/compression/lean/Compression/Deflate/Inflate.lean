@@ -1,8 +1,17 @@
 import Compression.Format
+import Compression.Gen.Deflate.Tables
 import Compression.PrefixCode
 
 /-!
 # DEFLATE (RFC 1951)
+
+"The specification specifies a method for representing a sequence of bytes as a (usually shorter) sequence of bits, and a method for
+packing the latter bit sequence into bytes" (§1.3). "A compressed data set consists of a series of blocks, corresponding to successive
+blocks of input data. The block sizes are arbitrary, except that non-compressible blocks are limited to 65,535 bytes. […] The Huffman
+trees for each block are independent of those for previous or subsequent blocks; the LZ77 algorithm may use a reference to a duplicated
+string occurring in a previous block, up to 32K input bytes before" (§2).
+
+§1.2 says who the text is for, §1.6 what is new in it, and §7 where the sources of zlib are.
 -/
 
 namespace Compression.Deflate
@@ -48,8 +57,9 @@ structure Rules where
   distanceCodes : Nat
 deriving Repr, DecidableEq
 
-/-- What the text says. -/
-def Rules.standard : Rules := { distanceCodes := 32 }
+/-- What the text says: "A compliant decompressor must accept the full range of possible values defined in the previous section, and must
+accept blocks of arbitrary size" (§3.3). -/
+def Rules.standard : Rules := { distanceCodes := Gen.Deflate.HDIST.most }
 /-- What zlib does. -/
 def Rules.zlib : Rules := { distanceCodes := 30 }
 
@@ -74,49 +84,35 @@ def endOfBlock (last : Bool) (p : Piece) : Next State := if last then .last p el
 
 /-! ## Lengths and distances (§3.2.5) -/
 
-/-- The first length of the codes from 257 to 285, and their numbers of extra bits. With five bits of 1, code 284 is 258 as
-code 285 is. The table of the text ends that row at 257; zlib takes it. -/
-def lengthTable : Array (Nat × Nat) := #[
-  (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (8, 0), (9, 0), (10, 0), (11, 1), (13, 1), (15, 1), (17, 1), (19, 2), (23, 2),
-  (27, 2), (31, 2), (35, 3), (43, 3), (51, 3), (59, 3), (67, 4), (83, 4), (99, 4), (115, 4), (131, 5), (163, 5), (195, 5),
-  (227, 5), (258, 0)]
-
-/-- The first distance of the codes from 0 to 29, and their numbers of extra bits. -/
-def distanceTable : Array (Nat × Nat) := #[
-  (1, 0), (2, 0), (3, 0), (4, 0), (5, 1), (7, 1), (9, 2), (13, 2), (17, 3), (25, 3), (33, 4), (49, 4), (65, 5), (97, 5),
-  (129, 6), (193, 6), (257, 7), (385, 7), (513, 8), (769, 8), (1025, 9), (1537, 9), (2049, 10), (3073, 10), (4097, 11),
-  (6145, 11), (8193, 12), (12289, 12), (16385, 13), (24577, 13)]
-
-/-- The first length and the number of extra bits of a code above 256; "literal/length values 286-287 will never actually
-occur" (§3.2.6). -/
-def lengthOf (value : Nat) : Option (Nat × Nat) := lengthTable[value - 257]?
+/-- The first length and the number of extra bits of a value above 256; "literal/length values 286-287 will never actually occur"
+(§3.2.6). With five bits of 1, code 284 is 258 as code 285 is. The table of the text ends that row at 257; zlib takes it. -/
+def lengthOf (value : Nat) : Option (Nat × Nat) := Gen.Deflate.lengths[value - Gen.Deflate.firstLength]?
 
 /-- The first distance and the number of extra bits of a code; "distance codes 30-31 will never actually occur" (§3.2.6). -/
-def distanceOf (code : Nat) : Option (Nat × Nat) := distanceTable[code]?
+def distanceOf (code : Nat) : Option (Nat × Nat) := Gen.Deflate.distances[code]?
 
 /-! ## Codes (§3.2.6, §3.2.7) -/
 
+/-- The length of the code of each value, from rows that say how many values have which. -/
+def lengthsOfRows (rows : List (Nat × Nat)) : List Nat := rows.flatMap fun (count, bits) => List.replicate count bits
+
 /-- The lengths of the fixed code for literals and lengths (§3.2.6). -/
-def fixedLiterals : List Nat :=
-  List.replicate 144 8 ++ List.replicate 112 9 ++ List.replicate 24 7 ++ List.replicate 8 8
+def fixedLiterals : List Nat := lengthsOfRows Gen.Deflate.fixedLiterals
 
 /-- "Distance codes 0-31 are represented by (fixed-length) 5-bit codes" (§3.2.6). -/
-def fixedDistances : List Nat := List.replicate 32 5
+def fixedDistances : List Nat := lengthsOfRows Gen.Deflate.fixedDistances
 
 /-- The fixed codes (§3.2.6). -/
 def fixedCodes : Codes :=
   ⟨(Code.ofLengths 15 fixedLiterals).getD ⟨.unused, .unused⟩, (Code.ofLengths 15 fixedDistances).getD ⟨.unused, .unused⟩⟩
 
-/-- "code lengths for the code length alphabet given just above, in the order: 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3,
-13, 2, 14, 1, 15" (§3.2.7) -/
-def order : List Nat := [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
-
-/-- The lengths of the code length code: `count` of them, three bits each, and 0 for the others. -/
+/-- The lengths of the code length code: `count` of them, "code lengths for the code length alphabet given just above, in the order:
+16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15" (§3.2.7), and 0 for the others. -/
 def readCodeLengthLengths : (count : Nat) → (order : List Nat) → (lengths : Array Nat) → Reader Error (Array Nat)
   | 0, _, lengths => pure lengths
   | _, [], lengths => pure lengths
   | count + 1, s :: order, lengths => do
-    let length ← .number 3
+    let length ← .number Gen.Deflate.codeLengthBits
     readCodeLengthLengths count order (lengths.set! s length)
 
 /-- The code length code. The text does not say what it is when all of its lengths are 0. For zlib, and here, every bit is then a
@@ -128,22 +124,27 @@ def codeLengthCode (lengths : List Nat) : Reader Error Code :=
     | none => .fail .codeLengthCode
 
 /-- The lengths of the two codes, which "form a single sequence of HLIT + HDIST + 258 values" (§3.2.7): `left` of them after the
-ones in `read`, the last one first. The next `again` of them are the one before once more. -/
+ones in `read`, the last one first. The next `again` of them are the one before once more. The first symbol after those that "[r]epresent
+code lengths" says to "[c]opy the previous code length", and the others to "[r]epeat a code length of 0". -/
 def readLengths (code : Code) : (left again : Nat) → (read : List Nat) → Reader Error (List Nat)
   | 0, _, read => pure read.reverse
   | left + 1, again + 1, read => readLengths code left again (read.headD 0 :: read)
   | left + 1, 0, read => do
     let some s ← code.read | .fail .codeLengthCode
-    if s < 16 then readLengths code left 0 (s :: read)
+    if s ≤ Gen.Deflate.mostCodeLength then readLengths code left 0 (s :: read)
     else
-      let more ← .number (if s = 16 then 2 else if s = 17 then 3 else 7)
-      if s = 16 && read.isEmpty then .fail .lengthRepeat
+      let symbol := s - (Gen.Deflate.mostCodeLength + 1)
+      let (least, bits) := Gen.Deflate.repeats[symbol]!
+      let more ← .number bits
+      if symbol = 0 && read.isEmpty then .fail .lengthRepeat
       else
-        let count := (if s = 18 then 11 else 3) + more
+        let count := least + more
         if left + 1 < count then .fail .lengthRepeat
-        else readLengths code left (count - 1) ((if s = 16 then read.headD 0 else 0) :: read)
+        else readLengths code left (count - 1) ((if symbol = 0 then read.headD 0 else 0) :: read)
 
-/-- The code with these lengths, if there is one. In a prefix code every node of the tree that is no symbol has "two edges
+/-- The code with these lengths, if there is one. "A code length of 0 indicates that the corresponding symbol in the literal/length or
+distance alphabet will not occur in the block, and should not participate in the Huffman code construction algorithm given earlier"
+(§3.2.7). In a prefix code every node of the tree that is no symbol has "two edges
 descending" from it (§3.2.1), so a code that leaves a sequence of bits unused is none, with two exceptions: "If only one distance
 code is used, it is encoded using one bit, not zero bits; in this case there is a single code length of one, with one unused
 code. One distance code of zero bits means that there are no distance codes used at all" (§3.2.7). The text does not say whether
@@ -155,15 +156,16 @@ def codeOf (lengths : List Nat) : Option Code :=
 
 /-- The codes of a block with dynamic codes, from what follows its type. -/
 def dynamicCodes (rules : Rules) : Reader Error Codes := do
-  let header ← .number 14
-  let literals := header % 32 + 257
-  let distances := header / 32 % 32 + 1
-  if literals > 286 || distances > rules.distanceCodes then .fail .tooManySymbols
+  let header ← .number Gen.Deflate.countBits
+  let literals := Gen.Deflate.HLIT.of header
+  let distances := Gen.Deflate.HDIST.of header
+  if literals > Gen.Deflate.HLIT.most || distances > rules.distanceCodes then .fail .tooManySymbols
   else
-    let lengths ← readCodeLengthLengths (header / 1024 + 4) order (Array.replicate 19 0)
+    let order := Gen.Deflate.order
+    let lengths ← readCodeLengthLengths (Gen.Deflate.HCLEN.of header) order (Array.replicate order.length 0)
     let code ← codeLengthCode lengths.toList
     let lengths ← readLengths code (literals + distances) 0 []
-    if lengths.getD 256 0 = 0 then .fail .noEndOfBlock
+    if lengths.getD Gen.Deflate.endOfBlock 0 = 0 then .fail .noEndOfBlock
     else
       let some literalCode := codeOf (lengths.take literals) | .fail .literalLengths
       let some distanceCode := codeOf (lengths.drop literals) | .fail .distanceLengths
@@ -171,32 +173,34 @@ def dynamicCodes (rules : Rules) : Reader Error Codes := do
 
 /-! ## Blocks (§3.2.3) -/
 
-/-- The header of a block. -/
+/-- "Each block of compressed data begins with 3 header bits": BFINAL and BTYPE. "Note that the header bits do not necessarily begin on a
+byte boundary, since a block does not necessarily occupy an integral number of bytes" (§3.2.3). In a stored one "[a]ny bits of input up
+to the next byte boundary are ignored" (§3.2.4). -/
 def header (rules : Rules) : Reader Error (Next State) := do
-  let bits ← .number 3
-  let last := bits % 2 == 1
-  match bits / 2 with
-  | 0 =>
+  let bits ← .number Gen.Deflate.headerBits
+  let last := Gen.Deflate.BFINAL.of bits == 1
+  match Gen.Deflate.BlockType.of (Gen.Deflate.BTYPE.of bits) with
+  | .stored =>
     .align
     let lengths ← .number 32
-    let length := lengths % 65536
-    if length + lengths / 65536 ≠ 65535 then .fail .storedLengths
+    let length := Gen.Deflate.LEN.of lengths
+    if length + Gen.Deflate.NLEN.of lengths ≠ 65535 then .fail .storedLengths
     else match length with
       | 0 => pure (endOfBlock last .nothing)
       | more + 1 => pure (.more .nothing (.stored more last))
-  | 1 => pure (.more .nothing (.coded fixedCodes last))
-  | 2 => return .more .nothing (.coded (← dynamicCodes rules) last)
-  | _ => .fail .reservedBlockType
+  | .fixed => pure (.more .nothing (.coded fixedCodes last))
+  | .dynamic => return .more .nothing (.coded (← dynamicCodes rules) last)
+  | .reserved => .fail .reservedBlockType
 
 /-- An element of a compressed block. The extra bits are numbers like all others here, the least-significant bit first
-(§3.1.1). §3.2.5 says "most-significant bit first, e.g., bits 1110 represent the value 14", which zlib does not do either (erratum
-7764, reported and not verified). "A distance cannot refer past the beginning of the output stream. (An application using a
+(§3.1.1). §3.2.5 says otherwise: "The extra bits should be interpreted as a machine integer stored with the most-significant bit first,
+e.g., bits 1110 represent the value 14." No decoder does so, and erratum 7764, reported and not verified, corrects it. "A distance cannot refer past the beginning of the output stream. (An application using a
 preset dictionary might discard part of the output stream; a distance can refer to that part of the output stream anyway)"
 (§3.2.3): that part is `history`. The stream's own output is what `out` has from `start` on. -/
 def element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (out : ByteArray) : Reader Error (Next State) := do
   let some value ← codes.literals.read | .fail .literalCode
-  if value < 256 then pure (.more (.byte value.toUInt8) (.coded codes last))
-  else if value = 256 then pure (endOfBlock last .nothing)
+  if value < Gen.Deflate.endOfBlock then pure (.more (.byte value.toUInt8) (.coded codes last))
+  else if value = Gen.Deflate.endOfBlock then pure (endOfBlock last .nothing)
   else
     let some (base, extra) := lengthOf value | .fail .literalCode
     let length ← .number extra

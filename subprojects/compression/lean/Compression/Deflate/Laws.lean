@@ -98,20 +98,20 @@ theorem next_within {rules : Rules} {history : ByteArray} {s : State} {out data 
     unfold next header at h
     obtain ⟨bits, _, _, h⟩ := bind_ok h
     dsimp only at h
-    generalize bits / 2 = type at h
+    generalize Gen.Deflate.BlockType.of _ = type at h
     match type with
-    | 0 =>
+    | .stored =>
       obtain ⟨_, _, _, h⟩ := bind_ok h
       obtain ⟨lengths, _, _, h⟩ := bind_ok h
       split at h
       · cases h
-      generalize lengths % 65536 = length at h
+      generalize Gen.Deflate.LEN.of lengths = length at h
       cases length <;> cases h
       · exact ends trivial
       · trivial
-    | 1 => cases h; trivial
-    | 2 => obtain ⟨_, _, _, h⟩ := bind_ok h; cases h; trivial
-    | _ + 3 => cases h
+    | .fixed => cases h; trivial
+    | .dynamic => obtain ⟨_, _, _, h⟩ := bind_ok h; cases h; trivial
+    | .reserved => cases h
   | stored more last =>
     unfold next at h
     obtain ⟨_, _, _, h⟩ := bind_ok h

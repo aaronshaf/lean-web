@@ -41,7 +41,7 @@ X,Y,X,Y,X to the output stream" (RFC 1951 §3.2.3). -/
 theorem a_copy_may_overlap_itself : Piece.add ⟨#[1, 2, 3]⟩ (.copy 5 2) = ⟨#[1, 2, 3, 2, 3, 2, 3, 2]⟩ := by decide +kernel
 
 /-- spec 062 FR1: streams in which two errata of RFC 1951 matter, neither of them verified. In the first one the extra bits of a
-length are 1 and 0. By erratum 7764 that is 1, "the least-significant bit first", so the length is 19 + 1; as §3.2.5 has it, it
+length are 1 and 0. By erratum 7764 the first one of them is the lowest, so that is 1 and the length is 19 + 1; as §3.2.5 has it, it
 would be 19 + 2. In the second one the only distance code has a length of 0. By erratum 8429 that "means that there are no
 distance codes used at all"; §3.2.7 speaks of a code of zero bits. zlib decodes both like this. -/
 theorem errata_of_deflate :

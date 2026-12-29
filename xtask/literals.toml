@@ -124,9 +124,6 @@
 "0x1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409" = "P-521: the order of its group, as SP 800-186 gives it; compared with OpenSSL's parameters of the curve"
 
 [bytes]
-"10111200080709060a050b040c030d020e010f" = "RFC 1951 §3.2.7: the order of the code lengths"
-"030405060708090a0b0d0f1113171b1f232b333b4353637383a3c3e3" = "RFC 1951 §3.2.5: the first length of the codes 257 to 284, of Inflate's `lengthTable`"
-"010203040507090d11192131416181c1" = "RFC 1951 §3.2.5: the first distance of the codes 0 to 15, of its `distanceTable`"
 
 # The name of a suite is also the name of something else, in these modules only.
 

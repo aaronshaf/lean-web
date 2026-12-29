@@ -3,9 +3,12 @@ import Compression.Steady
 /-!
 # Prefix codes
 
-"We define a prefix code in terms of a binary tree in which the two edges descending from each non-leaf node are labeled 0 and
-1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of the alphabet" (RFC 1951 §3.2.1;
-RFC 7932 §3.1 has the same text). A code is given by the lengths of its symbols' codes, from which the codes themselves follow
+"Prefix coding represents symbols from an a priori known alphabet by bit sequences (codes), one code for each symbol, in a manner such
+that different symbols may be represented by bit sequences of different lengths, but a parser can always parse an encoded string
+unambiguously symbol-by-symbol. We define a prefix code in terms of a binary tree in which the two edges descending from each non-leaf
+node are labeled 0 and 1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of the alphabet; then the
+code for a symbol is the sequence of 0's and 1's on the edges leading from the root to the leaf labeled with that symbol" (RFC 1951
+§3.2.1; RFC 7932 §3.1 has the same text). A code is given by the lengths of its symbols' codes, from which the codes themselves follow
 (RFC 1951 §3.2.2, RFC 7932 §3.2).
 -/
 
@@ -75,15 +78,17 @@ def codeBits : (length code : Nat) → List Bool
   | length + 1, code => code.testBit length :: codeBits length code
 
 /-- "Assign numerical values to all codes, using consecutive values for all codes of the same length with the base values
-determined at step 2. Codes that are never used (which have a bit length of zero) must not be assigned a value." Gives each
-symbol from `s` on that has a code with its code. -/
+determined at step 2. Codes that are never used (which have a bit length of zero) must not be assigned a value" (RFC 1951 §3.2.2, RFC
+7932 §3.2). Gives each symbol from `s` on that has a code with its code. -/
 def assignCodes (next : Array Nat) : (s : Nat) → (lengths : List Nat) → List (Nat × List Bool)
   | _, [] => []
   | s, 0 :: lengths => assignCodes next (s + 1) lengths
   | s, length :: lengths =>
     (s, codeBits length next[length]!) :: assignCodes (next.set! length (next[length]! + 1)) (s + 1) lengths
 
-/-- The code of each symbol that has one, from the lengths of the codes of all symbols, which are at most `most`. -/
+/-- The code of each symbol that has one, from the lengths of the codes of all symbols, which are at most `most`: "in the "deflate"
+format, the Huffman codes for the various alphabets must not exceed certain maximum code lengths" (RFC 1951 §3.2.1), and "In the brotli
+format, note that the prefix codes for the various alphabets must not exceed certain maximum code lengths" (RFC 7932 §3.1). -/
 def codesOf (most : Nat) (lengths : List Nat) : List (Nat × List Bool) :=
   assignCodes (0 :: smallestCodes lengths most 1 0).toArray 0 lengths
 
@@ -154,6 +159,10 @@ theorem Tree.steady_read {ε : Type} (t : Tree) : (t.read : Reader ε (Option Na
   | unused => exact Reader.steady_pure _
   | symbol s => exact Reader.steady_pure _
   | node l r hl hr => exact Reader.steady_branch hl hr
+
+/-- A tree with two edges takes a bit at least. -/
+theorem Tree.eager_read {ε : Type} (l r : Tree) : ((node l r).read : Reader ε (Option Nat)).Eager :=
+  Reader.eager_branch l.steady_read r.steady_read
 
 theorem Full.steady_read {ε : Type} (t : Full) : (t.read : Reader ε Nat).Steady := by
   induction t with

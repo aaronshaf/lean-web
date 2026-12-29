@@ -9,10 +9,11 @@ publish.workspace = true
 
 [package.metadata.gen]
 writes = "lean/Compression/Gen/"
-reads = ["rfc7932", "rfc8878"]
+reads = ["rfc1951", "rfc7932", "rfc8878"]
 
 [dependencies]
 anyhow.workspace = true
+rfc-text = { path = "../../../../crates/rfc-text" }
 versions.workspace = true
 
 [lints]

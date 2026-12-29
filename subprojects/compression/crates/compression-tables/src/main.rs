@@ -3,7 +3,9 @@
 //! pinned texts (spec 062 FR10, FR11; spec 003 FR8).
 
 mod brotli;
+mod deflate;
 mod lean;
+mod ranges;
 mod zstd;
 
 use std::path::{Path, PathBuf};
@@ -41,6 +43,7 @@ fn run(arguments: &[String]) -> Result<bool> {
     };
     let mut files = brotli::files(&text("rfc7932")?).context("RFC 7932")?;
     files.extend(zstd::files(&text("rfc8878")?).context("RFC 8878")?);
+    files.extend(deflate::files(&text("rfc1951")?).context("RFC 1951")?);
     let paths = files.iter().map(|(name, lean)| (Path::new(DIRECTORY).join(name), lean));
     let stale: Vec<(PathBuf, &String)> =
         paths.filter(|(path, lean)| !std::fs::read_to_string(path).is_ok_and(|old| old == **lean)).collect();

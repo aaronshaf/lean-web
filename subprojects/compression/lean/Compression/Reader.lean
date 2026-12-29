@@ -1,12 +1,18 @@
 /-!
 # Reading bits
 
-A compressed stream is a sequence of data elements of various bit lengths: "Data elements are packed into bytes in order of
-increasing bit number within the byte, i.e., starting with the least-significant bit of the byte" (RFC 1951 §3.1.1; RFC 7932
-§1.5.1 and GIF89a, appendix F, do the same). A position in a stream is a number of bits.
+"Byte: 8 bits stored or transmitted as a unit (same as an octet). For this specification, a byte is exactly 8 bits, even on machines
+which store a character on a number of bits different from eight" (RFC 1951 §1.5; RFC 1950 §1.5, RFC 1952 §1.5 and RFC 7932 §1.5 say
+the same in other words), and a "String: a sequence of arbitrary bytes" is a `ByteArray`.
 
-A reader takes an element from a position on. It says where it got to, or that the input ends before the element does, or
-what is wrong with the element.
+A compressed stream is "a sequence of data elements of various bit lengths, not a sequence of bytes. We must therefore specify how to
+pack these data elements into bytes to form the final compressed byte sequence": "Data elements are packed into bytes in order of
+increasing bit number within the byte, i.e., starting with the least-significant bit of the byte" (RFC 1951 §3.1.1). "Therefore, we must
+specify how to pack these data elements into bytes to form the final compressed byte sequence" (RFC 7932 §1.5.1), which is the same way,
+and so is that of GIF89a, appendix F. A position in a stream is a number of bits.
+
+A reader takes an element from a position on. It says where it got to, or that the input ends before the element does, or what is wrong
+with the element.
 -/
 
 namespace Compression

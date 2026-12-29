@@ -10,7 +10,10 @@ them: it carries the elements out, holds the output to its limits, and stops at 
 input, or at an error.
 
 An element is read whole or not at all. A run that needs more input can go on where it stopped when there is more
-(`Format.run` from the position, the output and the state in its `Stop`), and gives what a run on all of the input gives.
+(`Format.run` from the position, the output and the state in its `Stop`), and gives what a run on all of the input gives. So the formats
+"[c]an be produced or consumed, even for an arbitrarily long sequentially presented input data stream" (RFC 1950 §1.1, RFC 1951 §1.1, RFC
+1952 §1.1, RFC 7932 §1.1), and a decoder is one function of bytes, "independent of CPU type, operating system, file system, and character
+set". What it needs of the output before is the window; the output here is all there.
 -/
 
 namespace Compression
@@ -73,7 +76,17 @@ end Piece
 /-! ## Limits -/
 
 /-- The limits that a run is held to (spec 062 FR2), so that a small input can not exhaust the memory. Without a limit the
-output is what the stream says. -/
+output is what the stream says.
+
+The texts of Brotli and Zstandard ask for them: "Decompressor implementations in systems where memory or storage is constrained should
+perform a sanity-check on these two parameters", the size of a meta-block and that of the window. "The uncompressed meta-block size that
+was decoded from the compressed stream should be compared against either a hard limit, given by the system's constraints or some
+expectation about the uncompressed data, or against a certain multiple of the size of the compressed data. If the uncompressed meta-block
+size is determined to be too high, the compressed data should be rejected. Likewise, when the complete uncompressed stream is kept in the
+system containing the decompressor implementation, the total uncompressed size of the stream should be checked before decompressing each
+additional meta-block" (RFC 7932 §12). `output` is the hard limit and `ratio` the multiple, and both hold for all of the output instead
+of one meta-block. "A decoder must always control memory requirements and enforce some (system-specific) limits in order to protect
+memory usage from such scenarios" (RFC 8878 §8). -/
 structure Limits where
   /-- How many bytes the output may have. -/
   output : Option Nat := none
