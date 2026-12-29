@@ -15,6 +15,8 @@ lake exe lean-web-run --host test262 script.js
 
 It answers with a line of JSON, which has `"printed":["1-2-3"]`. The first time it compiles the runner, which takes a few minutes; after that a script takes about half a second.
 
+`--module main.js` runs a module, with what it imports from the files beside it, and `--profile v8` does as V8 does.
+
 **Run a script in Lean.** The runner is in `Run.Test262`. This function gives what a script prints, and how it ended if it did not end normally:
 
 ```lean
@@ -46,12 +48,18 @@ def js (source : String) (p : Profile := .test262) (steps : Nat := 100000000) : 
 #eval js "while (true) {}" (steps := 100000)
 -- ["out-of-steps", "out-of-steps", ""]
 
+-- something that is not there yet
+#eval js "print((1234.5).toLocaleString('de'))"
+-- ["unsupported", "unsupported", "locales"]
+
 -- as V8 does it, where the standard leaves the choice to engines
-#eval js "print(new Date(0).toISOString()); Promise.resolve(7).then(print)" (p := .v8)
--- ["1970-01-01T00:00:00.000Z", "7"]
+#eval js "print(new Date(0))" (p := .v8)
+-- ["Thu Jan 01 1970 00:00:00 GMT+0000 (Coordinated Universal Time)"]
+#eval js "print(new Date(0))"
+-- ["Thu Jan 01 1970 00:00:00 GMT+0000"]
 ```
 
-`print` is how a script says something; there is no `console` and no page. The profiles are `.v8`, `.spidermonkey`, `.javascriptcore`, and `.test262`, which does what the standard's test suite expects. The first `#eval` takes about four seconds and each later one about a second.
+`print` is how a script says something. It prints its first argument only; there is no `console` and no page. The profiles are `.v8`, `.spidermonkey`, `.javascriptcore`, `.strictSpec`, which is the standard without its Annex B, and `.test262`, which does what the standard's test suite expects. The first `#eval` takes about four seconds and each later one about a second.
 
 **Read an algorithm of the standard.** What runs is the standard's own text. Each algorithm of ECMA-262 is in `spec-data/ecma262/es2026/`, under the name that the standard gives it:
 
@@ -78,7 +86,7 @@ open Ecma
 -- 1201
 ```
 
-`#print Ecma.Gen.Es2026.ToBoolean` shows its steps.
+These are the algorithms that are called by name. The rules for each piece of syntax, such as Evaluation, are in `program.sdos`. `#print Ecma.Gen.Es2026.ToBoolean` shows the steps as data, in which a name is a number: `Name.toString 7021788523068223092` is `"argument"`.
 
 **Prove something.** The arithmetic that scripts run on is defined in Lean, so you can prove what it does:
 
@@ -93,4 +101,9 @@ example : Binary64.add (.ofRat (1/10)) (.ofRat (2/10)) ≠ .ofRat (3/10) := by d
 
 A larger one is in `lean/EcmaEngine/KernelTest.lean`: Lean's kernel runs the standard's steps that create all of JavaScript's built-in objects.
 
-**Not there yet:** a script that throws loses the promise jobs that it left, which engines still run.
+**Not there yet:**
+
+- `Intl` and `Temporal`, and what needs a language: `toLocaleString('de')`, or `localeCompare` with letters beyond ASCII.
+- With `.spidermonkey` and `.javascriptcore`: `Math.sin` and the functions like it, and dates in other forms than ISO's. `.v8` and `.test262` have both.
+- Another time zone than UTC.
+- A script that throws loses the promise jobs that it left, which engines still run.
