@@ -556,6 +556,7 @@ name = "wasm-gen"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "serde_json",
  "sha2",
  "spectec",
  "versions",

@@ -11,8 +11,12 @@ publish.workspace = true
 writes = "lean/Wasm/Gen/"
 transcribes = true
 
+[package.metadata.coverage]
+inputs = ["wasm"]
+
 [dependencies]
 anyhow.workspace = true
+serde_json.workspace = true
 sha2.workspace = true
 spectec = { path = "../spectec" }
 versions.workspace = true

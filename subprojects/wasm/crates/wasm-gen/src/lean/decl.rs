@@ -72,6 +72,11 @@ pub fn generate(source: &Source, measures: Option<Again>) -> Result<Generated> {
     Ok(out)
 }
 
+/// The language without its examples and without holding it to the source, which take longer.
+pub fn language(source: &Source) -> Result<Generated> {
+    written(source, &mut Lang::new(source)?)
+}
+
 /// Writes the definitions.
 pub fn written(source: &Source, lang: &mut Lang) -> Result<Generated> {
     // Once to see which coercions there are, and once with each after its types.

@@ -3,6 +3,7 @@
 //!
 //! ```text
 //! wasm-gen gen [--check] [--coverage]
+//! wasm-gen coverage --input wasm=<directory>
 //! ```
 //!
 //! `gen` reads the source and writes the language in Lean, a module for each file, unless nothing has changed since the
@@ -10,8 +11,11 @@
 //! to what the official tool says of the same source. With `--coverage` it lists every definition that is not generated,
 //! with the reason.
 //!
+//! `coverage` prints every unit of the text, a JSON object in a line of its own, with what holds it back (spec 004 FR25).
+//!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
+mod coverage;
 mod given;
 mod lean;
 mod official;
@@ -63,7 +67,11 @@ fn run(args: &[String]) -> Result<bool> {
                 }
             }
         }
-        _ => bail!("the commands: gen [--check] [--coverage]"),
+        [command, input, directory] if command == "coverage" && input == "--input" => {
+            let directory = directory.strip_prefix("wasm=").context("the input is wasm=<directory>")?;
+            return show_units(Path::new(directory));
+        }
+        _ => bail!("the commands: gen [--check] [--coverage], and coverage --input wasm=<directory>"),
     }
     let versions = Versions::load(Path::new("."))?;
     let latest = versions.set(versions::DEFAULT_SET)?;
@@ -138,6 +146,18 @@ fn run(args: &[String]) -> Result<bool> {
         show_coverage(&generated);
     }
     Ok(good)
+}
+
+fn show_units(directory: &Path) -> Result<bool> {
+    let source = Source::read(directory)?;
+    for unit in coverage::units(&source, directory)? {
+        let waits: Vec<&str> = unit.waits.into_iter().collect();
+        let line = serde_json::json!({
+            "text": "wasm", "unit": unit.name, "kind": unit.kind, "waits": waits, "uses": unit.uses,
+        });
+        println!("{line}");
+    }
+    Ok(true)
 }
 
 /// How many definitions there are of each kind.
