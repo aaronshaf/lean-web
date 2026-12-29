@@ -231,20 +231,30 @@ partial def rounds (b : ByteArray) (n : Nat) : UInt8 := if n = 0 then b.get! 0 e
 def matched (b : ByteArray) : Nat → UInt8 | 0 => 0 | n + 1 => b.get! n + matched b n
 ";
 
-    /// What is wrong in a module of a test, which stock Lean builds from its source, and what each of its theorems rests on.
-    fn look(module: &str, source: &str, overrides: &str) -> (Vec<String>, BTreeMap<String, String>) {
+    /// The facts about modules of a test, which stock Lean builds from their sources, each by itself.
+    fn facts_about(modules: &[(&str, &str)], overrides: &str) -> Vec<Fact> {
         let repo = Repo::find().unwrap();
-        let directory = std::env::temp_dir().join(format!("lean-web-axioms-{module}-{}", std::process::id()));
+        let names: Vec<&str> = modules.iter().map(|(module, _)| *module).collect();
+        let directory =
+            std::env::temp_dir().join(format!("lean-web-axioms-{}-{}", names.join("-"), std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();
-        let file = directory.join(format!("{module}.lean"));
-        std::fs::write(&file, source).unwrap();
         let stock = Stock::find(&repo).unwrap();
-        let mut compile = stock.command(&repo, &stock.program("lean"), &directory);
-        compile.arg("--root").arg(&directory).arg("-o").arg(file.with_extension("olean")).arg(&file);
-        repo::output(&mut compile).unwrap();
+        for (module, source) in modules {
+            let file = directory.join(format!("{module}.lean"));
+            std::fs::write(&file, source).unwrap();
+            let mut compile = stock.command(&repo, &stock.program("lean"), &directory);
+            compile.arg("--root").arg(&directory).arg("-o").arg(file.with_extension("olean")).arg(&file);
+            repo::output(&mut compile).unwrap();
+        }
         let mut program = stock.command(&repo, &stock.compiled(&repo, PROGRAM).unwrap(), &directory);
-        let facts = facts_of(program.args(listed(overrides)), &[module]).unwrap();
+        let facts = facts_of(program.args(listed(overrides)), &names).unwrap();
         std::fs::remove_dir_all(&directory).unwrap();
+        facts
+    }
+
+    /// What is wrong in one module, and what each of its theorems rests on.
+    fn look(module: &str, source: &str, overrides: &str) -> (Vec<String>, BTreeMap<String, String>) {
+        let facts = facts_about(&[(module, source)], overrides);
         let (mut wrong, mut rests) = (Vec::new(), BTreeMap::new());
         for fact in facts {
             match fact {
@@ -312,6 +322,31 @@ def matched (b : ByteArray) : Nat → UInt8 | 0 => 0 | n + 1 => b.get! n + match
         for module in ["Crypto.Test.Hash", "EcmaEngine.MathTest"] {
             assert_eq!(of(module, "ByteArray.get!"), None);
         }
+    }
+
+    /// spec 005 FR15: a private definition is found by the name that it has in the source, in every module: those of two modules can have the
+    /// same one, and one in a module of test cases, where it may be, hides no other.
+    #[test]
+    fn silent_reads_of_private_definitions_are_found() {
+        let first = "private def hidden (b : ByteArray) : UInt8 := b.get! 0\n\
+                     private partial def other (b : ByteArray) (n : Nat) : UInt8 := if n = 0 then b.get! 0 else other b (n - 1)\n";
+        let second = "private def hidden (b : ByteArray) : UInt8 := b.get! 0\n\
+                      def shown (b : ByteArray) : UInt8 := hidden b + inner 1 where inner (n : Nat) : UInt8 := b.get! n\n";
+        let mut found: Vec<String> = facts_about(&[("CasesTest", first), ("Words", second)], "")
+            .into_iter()
+            .filter_map(|fact| match fact {
+                Fact::Silent { module, name, function } => Some(format!("{module}: {name} uses {function}")),
+                _ => None,
+            })
+            .collect();
+        found.sort();
+        let expected = [
+            "CasesTest: hidden uses ByteArray.get!",
+            "CasesTest: other uses ByteArray.get!",
+            "Words: hidden uses ByteArray.get!",
+            "Words: shown.inner uses ByteArray.get!",
+        ];
+        assert_eq!(found, expected);
     }
 
     /// spec 005 FR2: the three axioms are those of Lean's own library. A module that does not import it can declare another one with

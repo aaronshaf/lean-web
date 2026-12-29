@@ -66,10 +66,12 @@ check that has programs end at their first panic, as spec 004 FR4 does, sees not
 def silent : Array Name :=
   #[``ByteArray.get!, ``ByteArray.set!, ``FloatArray.get!, ``FloatArray.set!, ``ByteSlice.get!, ``Subarray.get!]
 
-/-- The name that is in the source of what Lean makes of a definition: `loop` for `loop._unsafe_rec` and `loop._f`. -/
+/-- The name that is in the source of what Lean makes of a definition: `loop` for `loop._unsafe_rec` and `loop._f`, and `word` for the
+`_private.Crypto.Bytes.0.word` of a private one. A name that nobody has written stays as it is. -/
 def inSource (name : Name) : Name :=
   let isMade := fun | .str _ s => s.startsWith "_" | _ => false
-  (name.components.takeWhile (!isMade ·)).foldl (· ++ ·) .anonymous
+  let own := (((privateToUserName? name).getD name).components.takeWhile (!isMade ·)).foldl (· ++ ·) .anonymous
+  if own.isAnonymous then name else own
 
 /-- Tactics and code generation: modules under a `Meta/` or `Tactic/` directory (spec 003 FR4). -/
 def isTactic (module : Name) : Bool :=
@@ -148,12 +150,12 @@ def judge (modules : Array Name) (listed : NameSet) : IO Unit := do
     if written name then
       let its := axioms.filterMap fun (ax, next) => if next.contains name then some ax.toString else none
       fact ["theorem", module.toString, name.toString, ",".intercalate (its.qsort (· < ·)).toList]
-  -- A theorem is not run, and may say something about them.
-  let mut said : NameHashSet := {}
+  -- A theorem is not run, and may say something about them. Private definitions of two modules can have one name.
+  let mut said : Std.HashSet (Name × Name × Name) := {}
   for (module, name, info) in mine.filter (·.2.2 matches .defnInfo _ | .opaqueInfo _) do
     for other in silent.filter (uses info).contains do
-      unless said.contains (inSource name ++ other) do
-        said := said.insert (inSource name ++ other)
+      unless said.contains (module, inSource name, other) do
+        said := said.insert (module, inSource name, other)
         fact ["silent", module.toString, (inSource name).toString, other.toString]
   -- An axiom is wrong wherever it is, and so is an override that is not listed, outside tactic
   -- code; anything else is wrong where a theorem reaches it.
