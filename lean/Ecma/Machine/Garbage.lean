@@ -252,7 +252,8 @@ theorem mem_kept {r s : Ref} {acc : List Ref} : s ∈ kept home σ r acc ↔ Kee
 
 /-! ## Sets of addresses -/
 
-/-- A set of addresses: a List of its own in a copy of the store, with *true* at the indices that are in the set. -/
+/-- A set of addresses: a List of its own in a copy of the store, with *true* at the indices that are in the set. At the index of one that is not,
+there can be values that wait for it. -/
 structure Marks (M : Model) where
   store : M.Store
   list : Ref
@@ -264,22 +265,37 @@ def new (σ : M.Store) : Marks M :=
   match M.alloc σ n%"List" [] with
   | (list, store) => { store, list }
 
-/-- Whether an element is *true*. -/
-def isTrue : Option (Value M) → Bool
-  | some (.bool b) => b
+/-- What the List has at an index; *false* where it ends before that. -/
+def «at» (m : Marks M) (r : Ref) : Value M :=
+  match M.elem m.store m.list r with
+  | some v => v
+  | none => .bool false
+
+def has (m : Marks M) (r : Ref) : Bool :=
+  match m.at r with
+  | .bool b => b
   | _ => false
 
-def has (m : Marks M) (r : Ref) : Bool := isTrue (M.elem m.store m.list r)
+/-- The values that wait for an address. -/
+def waiting (m : Marks M) (r : Ref) : List (Value M) :=
+  match m.at r with
+  | .rest vs => vs
+  | _ => []
 
 /-- Makes the List longer by `n`. -/
 def extend (list : Ref) : (n : Nat) → M.Store → M.Store
   | 0, σ => σ
   | n + 1, σ => extend list n (M.push σ list (.bool false))
 
-def add (m : Marks M) (r : Ref) : Marks M :=
+/-- Puts a value at an index. -/
+def put (m : Marks M) (r : Ref) (v : Value M) : Marks M :=
   match m with
-  | { store, list } =>
-    { store := M.setElem (extend list (r + 1 - M.length store list) store) list r (.bool true), list }
+  | { store, list } => { store := M.setElem (extend list (r + 1 - M.length store list) store) list r v, list }
+
+def add (m : Marks M) (r : Ref) : Marks M := m.put r (.bool true)
+
+/-- Lets a value wait for an address that is not in the set. -/
+def wait (m : Marks M) (r : Ref) (v : Value M) : Marks M := m.put r (.rest (v :: m.waiting r))
 
 def addAll : List Ref → Marks M → Marks M
   | [], m => m
@@ -291,7 +307,7 @@ def hasAny (m : Marks M) (v : Value M) : Bool := v.refs.any m.has
 /-- The List is there. -/
 def Ok (m : Marks M) : Prop := M.kind m.store m.list ≠ none
 
-theorem new_spec (σ : M.Store) : (new σ).Ok ∧ ∀ r, (new σ).has r = false := by
+theorem new_spec (σ : M.Store) : (new σ).Ok ∧ ∀ r, (new σ).at r = .bool false := by
   have h := M.laws.alloc_contents σ n%"List" [] (M.alloc σ n%"List" []).1
   simp only [↓reduceIte] at h
   constructor
@@ -299,10 +315,9 @@ theorem new_spec (σ : M.Store) : (new σ).Ok ∧ ∀ r, (new σ).has r = false 
     rw [show M.kind _ _ = some n%"List" from congrArg Contents.kind h]
     simp
   · intro r
-    unfold has
+    unfold «at»
     rw [show M.elem (new σ).store (new σ).list r = none by
       rw [M.laws.elem_eq, show M.elems (new σ).store (new σ).list = [] from congrArg Contents.elems h]; rfl]
-    rfl
 
 theorem extend_spec {list : Ref} : ∀ {n : Nat} {σ : M.Store}, M.kind σ list ≠ none →
     M.kind (extend list n σ) list ≠ none ∧ M.elems (extend list n σ) list = M.elems σ list ++ List.replicate n (.bool false)
@@ -318,43 +333,74 @@ theorem extend_spec {list : Ref} : ∀ {n : Nat} {σ : M.Store}, M.kind σ list 
     rw [extend, ih.2, he, List.replicate_succ, List.append_assoc]
     rfl
 
-theorem isTrue_set (vs : List (Value M)) (r s : Nat) :
-    isTrue ((vs ++ List.replicate (r + 1 - vs.length) (Val.bool false)).set r (.bool true))[s]? = true ↔
-      s = r ∨ isTrue vs[s]? = true := by
+theorem getElem?_set_extended (vs : List (Value M)) (r s : Nat) (v : Value M) :
+    (((vs ++ List.replicate (r + 1 - vs.length) (Val.bool false)).set r v)[s]?).getD (.bool false) =
+      if s = r then v else (vs[s]?).getD (.bool false) := by
   rw [List.getElem?_set]
   by_cases hs : r = s
   · subst hs
     have : r < (vs ++ List.replicate (r + 1 - vs.length) (Val.bool false)).length := by
       rw [List.length_append, List.length_replicate]; omega
-    simp only [this, ↓reduceIte, isTrue, true_or]
-  · simp only [hs, ↓reduceIte, Ne.symm hs, false_or]
+    simp only [this, ↓reduceIte, Option.getD_some]
+  · simp only [hs, ↓reduceIte, Ne.symm hs]
     rcases Nat.lt_or_ge s vs.length with hl | hl
     · rw [List.getElem?_append_left hl]
     · rw [List.getElem?_append_right hl, List.getElem?_replicate, List.getElem?_eq_none hl]
-      split <;> simp [isTrue]
+      split <;> rfl
 
-theorem add_spec {m : Marks M} (hm : m.Ok) (r : Ref) : (m.add r).Ok ∧ ∀ s, (m.add r).has s = true ↔ s = r ∨ m.has s = true := by
+theorem at_eq (m : Marks M) (r : Ref) : m.at r = ((M.elems m.store m.list)[r]?).getD (.bool false) := by
+  unfold «at»
+  rw [M.laws.elem_eq]
+  cases (M.elems m.store m.list)[r]? <;> rfl
+
+theorem put_spec {m : Marks M} (hm : m.Ok) (r : Ref) (v : Value M) :
+    (m.put r v).Ok ∧ ∀ s, (m.put r v).at s = if s = r then v else m.at s := by
   obtain ⟨σ, l⟩ := m
   have hm : M.kind σ l ≠ none := hm
   obtain ⟨hk, he⟩ := extend_spec (n := r + 1 - M.length σ l) hm
-  have h := M.laws.setElem_eq (extend l (r + 1 - M.length σ l) σ) l r (.bool true) hk l
+  have h := M.laws.setElem_eq (extend l (r + 1 - M.length σ l) σ) l r v hk l
   simp only [↓reduceIte] at h
   have hk' := congrArg Contents.kind h
   have he' := congrArg Contents.elems h
-  refine ⟨?_, fun s => ?_⟩
-  · exact fun hn => hk (hk'.symm.trans hn)
-  · show isTrue (M.elem (M.setElem (extend l (r + 1 - M.length σ l) σ) l r (.bool true)) l s) = true ↔
-      s = r ∨ isTrue (M.elem σ l s) = true
-    rw [M.laws.elem_eq, M.laws.elem_eq, ← isTrue_set]
-    refine iff_of_eq (congrArg (fun vs => isTrue (vs[s]?) = true) (he'.trans ?_))
-    show (M.elems (extend l (r + 1 - M.length σ l) σ) l).set r (.bool true) = _
-    rw [he, M.laws.length_eq]
+  refine ⟨fun hn => hk (hk'.symm.trans hn), fun s => ?_⟩
+  rw [at_eq, at_eq, ← getElem?_set_extended]
+  refine congrArg (fun vs : List (Value M) => (vs[s]?).getD (.bool false)) (he'.trans ?_)
+  show (M.elems (extend l (r + 1 - M.length σ l) σ) l).set r v = _
+  rw [he, M.laws.length_eq]
+
+theorem add_spec {m : Marks M} (hm : m.Ok) (r : Ref) : (m.add r).Ok ∧ (∀ s, (m.add r).has s = true ↔ s = r ∨ m.has s = true) ∧
+    ∀ s, (m.add r).waiting s = if s = r then [] else m.waiting s := by
+  obtain ⟨hk, h⟩ := put_spec hm r (.bool true)
+  refine ⟨hk, fun s => ?_, fun s => ?_⟩
+  · unfold has add
+    rw [h s]
+    by_cases hs : s = r <;> simp [hs]
+  · unfold waiting add
+    rw [h s]
+    by_cases hs : s = r <;> simp [hs]
+
+theorem wait_spec {m : Marks M} (hm : m.Ok) {r : Ref} (hr : m.has r = false) (v : Value M) : (m.wait r v).Ok ∧
+    (∀ s, (m.wait r v).has s = m.has s) ∧ ∀ s, (m.wait r v).waiting s = if s = r then v :: m.waiting r else m.waiting s := by
+  obtain ⟨hk, h⟩ := put_spec hm r (.rest (v :: m.waiting r))
+  refine ⟨hk, fun s => ?_, fun s => ?_⟩
+  · by_cases hs : s = r
+    · subst hs
+      rw [hr]
+      unfold has wait
+      rw [h s, ite_eq_left rfl]
+    · unfold has wait
+      rw [h s, ite_eq_right hs]
+  · show (match (m.put r (.rest (v :: m.waiting r))).at s with | .rest vs => vs | _ => []) = _
+    rw [h s]
+    by_cases hs : s = r
+    · rw [ite_eq_left hs, ite_eq_left hs]
+    · rw [ite_eq_right hs, ite_eq_right hs]; rfl
 
 theorem addAll_spec : ∀ (rs : List Ref) {m : Marks M}, m.Ok →
     (addAll rs m).Ok ∧ ∀ s, (addAll rs m).has s = true ↔ s ∈ rs ∨ m.has s = true
   | [], m, hm => ⟨hm, by simp [addAll]⟩
   | r :: rs, m, hm => by
-    obtain ⟨hk, h⟩ := add_spec hm r
+    obtain ⟨hk, h, _⟩ := add_spec hm r
     obtain ⟨hk', h'⟩ := addAll_spec rs hk
     refine ⟨hk', fun s => ?_⟩
     rw [addAll, h' s, h s, List.mem_cons]
@@ -384,170 +430,107 @@ def isHolder (σ : M.Store) (r : Ref) : Bool := (M.fields σ r).any fun p => isH
 /-- What a search has found. -/
 structure Found (M : Model) where
   marks : Marks M
-  count : Nat := 0
   /-- Those that hold something weakly, the last one first. -/
   holders : List Ref := []
 
-/-- Finds everything that can be reached from `todo`. `fuel` bounds how many references it follows; without enough of it there is no
-answer. -/
+/-- The addresses of the key and the value of each entry of a WeakMap. -/
+def pairsOf (σ : M.Store) (map : Ref) : List (Ref × Value M) :=
+  (entriesOf σ map).flatMap fun p => (M.field σ p n%"Key").refs.map fun k => (k, M.field σ p n%"Value")
+
+/-- For each entry of a WeakMap: when its key was found, its value is to be followed, in front of `todo`. Otherwise it waits for the key. -/
+def addPairs : List (Ref × Value M) → Marks M → (todo : List Ref) → Marks M × List Ref
+  | [], m, todo => (m, todo)
+  | (k, v) :: ps, m, todo => match m.has k with
+    | true => addPairs ps m (v.addRefs todo)
+    | false => addPairs ps (m.wait k v) todo
+
+/-- Finds everything that can be reached from `todo`. Something new comes with all that it keeps alive, and with the values that waited for it.
+Each reference is followed once, so a chain of WeakMap keys takes no longer than as many objects in one another. `fuel` bounds how many
+references there are; without enough of it there is no answer. -/
 def search (home : Name) (σ : M.Store) : (fuel : Nat) → (todo : List Ref) → Found M → Option (Found M)
   | _, [], F => some F
   | 0, _ :: _, _ => none
-  | n + 1, r :: todo, F => match F.marks.has r with
-    | true => search home σ n todo F
-    | false => search home σ n (kept home σ r todo)
-      { marks := F.marks.add r
-        count := F.count + 1
-        holders := match isHolder σ r with
-          | true => r :: F.holders
-          | false => F.holders }
-
-/-- The values in the entries of WeakMaps whose keys were found. -/
-def valuesOfFoundKeys (σ : M.Store) (F : Found M) : List Ref :=
-  (F.holders.flatMap (entriesOf σ)).flatMap fun p => match F.marks.hasAny (M.field σ p n%"Key") with
-    | true => (M.field σ p n%"Value").refs
-    | false => []
-
-/-- Goes on from those values as long as that finds something new. -/
-def close (home : Name) (σ : M.Store) (fuel : Nat) : (rounds : Nat) → Found M → Option (Found M)
-  | 0, _ => none
-  | n + 1, F => match search home σ fuel (valuesOfFoundKeys σ F) F with
-    | none => none
-    | some F' => match Nat.beq F'.count F.count with
-      | true => some F'
-      | false => close home σ fuel n F'
+  | n + 1, r :: todo, { marks, holders } => match marks.has r with
+    | true => search home σ n todo { marks, holders }
+    | false =>
+      -- What waits is read first: nothing else uses `marks` then, and adding to it copies nothing.
+      let todo := kept home σ r (Val.addRefsOfList (marks.waiting r) todo)
+      let marks := marks.add r
+      match isHolder σ r with
+      | true => match addPairs (pairsOf σ r) marks todo with
+        | (marks, todo) => search home σ n todo { marks, holders := r :: holders }
+      | false => search home σ n todo { marks, holders }
 
 /-- Finds everything that is alive. A search follows at most a million million references. -/
 def reached (home : Name) (σ : M.Store) (roots : List Ref) : Option (Found M) :=
-  match search home σ 1000000000000 roots { marks := .new σ } with
-  | none => none
-  | some F => close home σ 1000000000000 1000000000000 F
+  search home σ 1000000000000 roots { marks := .new σ }
 
-/-- What holds of the result of every search. -/
-structure Searched (home : Name) (σ : M.Store) (todo : List Ref) (F F' : Found M) : Prop where
-  ok : F'.marks.Ok
-  mono : ∀ s, F.marks.has s = true → F'.marks.has s = true
-  found : ∀ s ∈ todo, F'.marks.has s = true
-  /-- What is new comes with everything that it keeps alive, and is noted if it holds something weakly. -/
-  closed : ∀ r, F'.marks.has r = true → F.marks.has r = true ∨
-    (∀ s, Keeps home σ r s → F'.marks.has s = true) ∧ (isHolder σ r = true → r ∈ F'.holders)
-  holders : ∀ r ∈ F.holders, r ∈ F'.holders
-  count : F.count ≤ F'.count
-  same : F'.count = F.count → F' = F
-  /-- It finds nothing else. -/
-  only : ∀ A : Ref → Prop, (∀ r s, A r → Keeps home σ r s → A s) → (∀ r ∈ todo, A r) → (∀ r, F.marks.has r = true → A r) →
-    (∀ r ∈ F.holders, A r) → (∀ r, F'.marks.has r = true → A r) ∧ ∀ r ∈ F'.holders, A r
+/-- What `addPairs` does: everything that is to be followed is still there, no address is found, and each value is to be followed or waits. -/
+structure Added (ps : List (Ref × Value M)) (m : Marks M) (todo : List Ref) (m' : Marks M) (todo' : List Ref) : Prop where
+  ok : m'.Ok
+  has : ∀ s, m'.has s = m.has s
+  follows : ∀ s ∈ todo, s ∈ todo'
+  waiting : ∀ k, ∀ v ∈ m.waiting k, v ∈ m'.waiting k
+  found : ∀ p ∈ ps, m.has p.1 = true → ∀ s ∈ p.2.refs, s ∈ todo'
+  waits : ∀ p ∈ ps, m.has p.1 = false → p.2 ∈ m'.waiting p.1
+  only : ∀ s ∈ todo', s ∈ todo ∨ ∃ p ∈ ps, m.has p.1 = true ∧ s ∈ p.2.refs
+  only' : ∀ k, ∀ v ∈ m'.waiting k, v ∈ m.waiting k ∨ (k, v) ∈ ps
 
-theorem search_spec : ∀ (n : Nat) (todo : List Ref) (F F' : Found M), F.marks.Ok → search home σ n todo F = some F' →
-    Searched home σ todo F F'
-  | n, [], F, F', hF, h => by
-    obtain rfl : F = F' := by cases n <;> simpa [search] using h
-    exact ⟨hF, fun _ h => h, by simp, fun _ h => .inl h, fun _ h => h, Nat.le_refl _, fun _ => rfl, fun _ _ _ h h' => ⟨h, h'⟩⟩
-  | 0, _ :: _, _, _, _, h => by simp [search] at h
-  | n + 1, r :: todo, F, F', hF, h => by
-    unfold search at h
-    split at h
-    · next hr =>
-      have ih := search_spec n todo F F' hF h
-      refine { ih with found := fun s hs => ?_, only := fun A hA ht => ih.only A hA fun r hr => ht r (.tail _ hr) }
-      rcases List.mem_cons.1 hs with rfl | hs
-      · exact ih.mono s hr
-      · exact ih.found s hs
-    · next hr =>
-      obtain ⟨hok, hadd⟩ := Marks.add_spec hF r
-      have ih := search_spec n _ _ F' hok h
-      have hr' : F'.marks.has r = true := ih.mono r ((hadd r).2 (.inl rfl))
-      refine ⟨ih.ok, fun s hs => ih.mono s ((hadd s).2 (.inr hs)), fun s hs => ?_, fun s hs => ?_, fun s hs => ?_,
-        Nat.le_trans (Nat.le_succ _) ih.count, fun he => ?_, fun A hA ht hm hh => ?_⟩
-      · rcases List.mem_cons.1 hs with rfl | hs
-        · exact hr'
-        · exact ih.found s (mem_kept.2 (.inr hs))
-      · rcases ih.closed s hs with hs | hs
-        · rcases (hadd s).1 hs with rfl | hs
-          · refine .inr ⟨fun t ht => ih.found t (mem_kept.2 (.inl ht)), fun hh => ih.holders s ?_⟩
-            simp only [hh, List.mem_cons, true_or]
+theorem addPairs_spec : ∀ (ps : List (Ref × Value M)) {m : Marks M} {todo : List Ref}, m.Ok →
+    Added ps m todo (addPairs ps m todo).1 (addPairs ps m todo).2
+  | [], m, todo, hm => ⟨hm, fun _ => rfl, fun _ h => h, fun _ _ h => h, nofun, nofun, fun _ h => .inl h, fun _ _ h => .inl h⟩
+  | (k, v) :: ps, m, todo, hm => by
+    unfold addPairs
+    cases hk : m.has k with
+    | true =>
+      have ih := addPairs_spec ps (todo := v.addRefs todo) hm
+      refine ⟨ih.ok, ih.has, fun s hs => ih.follows s (Val.mem_addRefs.2 (.inr hs)), ih.waiting, fun p hp hf s hs => ?_, fun p hp hf => ?_,
+        fun s hs => ?_, fun j w hw => (ih.only' j w hw).imp id (.tail _)⟩
+      · rcases List.mem_cons.1 hp with rfl | hp
+        · exact ih.follows s (Val.mem_addRefs.2 (.inl hs))
+        · exact ih.found p hp hf s hs
+      · rcases List.mem_cons.1 hp with rfl | hp
+        · rw [hk] at hf; cases hf
+        · exact ih.waits p hp hf
+      · rcases ih.only s hs with hs | ⟨p, hp, h⟩
+        · rcases Val.mem_addRefs.1 hs with hs | hs
+          · exact .inr ⟨(k, v), .head _, hk, hs⟩
           · exact .inl hs
-        · exact .inr hs
-      · refine ih.holders s ?_
-        simp only
+        · exact .inr ⟨p, .tail _ hp, h⟩
+    | false =>
+      obtain ⟨hm', hh, hw⟩ := Marks.wait_spec hm hk v
+      have ih := addPairs_spec ps (todo := todo) hm'
+      have hhas : ∀ s, (addPairs ps (m.wait k v) todo).1.has s = m.has s := fun s => (ih.has s).trans (hh s)
+      refine ⟨ih.ok, hhas, ih.follows, fun j w hj => ih.waiting j w ?_, fun p hp hf s hs => ?_, fun p hp hf => ?_, fun s hs => ?_, fun j w hj => ?_⟩
+      · rw [hw j]
         split
-        · exact .tail _ hs
-        · exact hs
-      · have := ih.count
-        simp only at this
-        omega
-      · have hAr : A r := ht r (.head _)
-        refine ih.only A hA (fun s hs => ?_) (fun s hs => ?_) (fun s hs => ?_)
-        · rcases mem_kept.1 hs with hs | hs
-          · exact hA r s hAr hs
-          · exact ht s (.tail _ hs)
-        · rcases (hadd s).1 hs with rfl | hs
-          · exact hAr
-          · exact hm s hs
-        · simp only at hs
-          split at hs
-          · rcases List.mem_cons.1 hs with rfl | hs
-            · exact hAr
-            · exact hh s hs
-          · exact hh s hs
+        · next h => subst h; exact .tail _ hj
+        · exact hj
+      · rcases List.mem_cons.1 hp with rfl | hp
+        · rw [hk] at hf; cases hf
+        · exact ih.found p hp (by rw [hh]; exact hf) s hs
+      · rcases List.mem_cons.1 hp with rfl | hp
+        · exact ih.waiting k v (by rw [hw k, ite_eq_left rfl]; exact .head _)
+        · exact ih.waits p hp (by rw [hh]; exact hf)
+      · rcases ih.only s hs with hs | ⟨p, hp, hf, h⟩
+        · exact .inl hs
+        · exact .inr ⟨p, .tail _ hp, by rw [← hh]; exact hf, h⟩
+      · rcases ih.only' j w hj with h | h
+        · rw [hw j] at h
+          split at h
+          · next hj' =>
+            subst hj'
+            rcases List.mem_cons.1 h with rfl | h
+            · exact .inr (.head _)
+            · exact .inl h
+          · exact .inl h
+        · exact .inr (.tail _ h)
 
-/-- What a search has found that began at `roots`. -/
-structure From (home : Name) (σ : M.Store) (roots : List Ref) (F : Found M) : Prop where
-  ok : F.marks.Ok
-  begun : ∀ s ∈ roots, F.marks.has s = true
-  keeps : ∀ r, F.marks.has r = true → ∀ s, Keeps home σ r s → F.marks.has s = true
-  holders : ∀ r, F.marks.has r = true → isHolder σ r = true → r ∈ F.holders
-  alive : ∀ r, F.marks.has r = true → Alive home σ roots r
-  alive' : ∀ r ∈ F.holders, Alive home σ roots r
-
-theorem From.search {roots todo : List Ref} {F F' : Found M} (h : From home σ roots F) (ht : ∀ r ∈ todo, Alive home σ roots r)
-    (hs : Searched home σ todo F F') : From home σ roots F' where
-  ok := hs.ok
-  begun s hr := hs.mono s (h.begun s hr)
-  keeps r hr s hrs := by
-    rcases hs.closed r hr with hr | hr
-    · exact hs.mono s (h.keeps r hr s hrs)
-    · exact hr.1 s hrs
-  holders r hr hh := by
-    rcases hs.closed r hr with hr | hr
-    · exact hs.holders r (h.holders r hr hh)
-    · exact hr.2 hh
-  alive := (hs.only _ (fun _ _ => .keeps) ht h.alive h.alive').1
-  alive' := (hs.only _ (fun _ _ => .keeps) ht h.alive h.alive').2
-
-theorem mem_valuesOfFoundKeys {F : Found M} {s : Ref} : s ∈ valuesOfFoundKeys σ F ↔
-    ∃ map ∈ F.holders, ∃ p ∈ entriesOf σ map, (∃ k ∈ (M.field σ p n%"Key").refs, F.marks.has k = true) ∧
-      s ∈ (M.field σ p n%"Value").refs := by
-  unfold valuesOfFoundKeys
-  simp only [List.mem_flatMap]
-  constructor
-  · rintro ⟨p, ⟨map, hm, hp⟩, hs⟩
-    split at hs
-    · next h => exact ⟨map, hm, p, hp, Marks.hasAny_iff.1 h, hs⟩
-    · cases hs
-  · rintro ⟨map, hm, p, hp, hk, hs⟩
-    refine ⟨p, ⟨map, hm, hp⟩, ?_⟩
-    rw [Marks.hasAny_iff.2 hk]
-    exact hs
-
-theorem close_spec {roots : List Ref} {fuel : Nat} : ∀ (n : Nat) (F F' : Found M), From home σ roots F → close home σ fuel n F = some F' →
-    From home σ roots F' ∧ ∀ s ∈ valuesOfFoundKeys σ F', F'.marks.has s = true
-  | 0, _, _, _, h => by cases h
-  | n + 1, F, F', hF, h => by
-    unfold close at h
-    split at h
-    · cases h
-    · next F₁ hs =>
-      have hs := search_spec _ _ _ _ hF.ok hs
-      split at h
-      · next hc =>
-        cases h
-        have he := hs.same (Nat.beq_eq.mp hc)
-        subst he
-        exact ⟨hF, hs.found⟩
-      · refine close_spec n F₁ F' (hF.search (fun s hs => ?_) hs) h
-        obtain ⟨map, hm, p, hp, ⟨k, hk, hk'⟩, hs⟩ := mem_valuesOfFoundKeys.1 hs
-        exact .value (hF.alive' map hm) hp hk (hF.alive k hk') hs
+theorem mem_pairsOf {map k : Ref} {v : Value M} : (k, v) ∈ pairsOf σ map ↔
+    ∃ p ∈ entriesOf σ map, k ∈ (M.field σ p n%"Key").refs ∧ v = M.field σ p n%"Value" := by
+  unfold pairsOf
+  simp only [List.mem_flatMap, List.mem_map, Prod.mk.injEq]
+  exact ⟨fun ⟨p, hp, j, hj, hk, hv⟩ => ⟨p, hp, hk ▸ hj, hv.symm⟩, fun ⟨p, hp, hk, hv⟩ => ⟨p, hp, k, hk, rfl, hv.symm⟩⟩
 
 theorem isHolder_of_field {r : Ref} {f : Name} (hf : isHolding f = true) (h : M.field σ r f ≠ .absent) : isHolder σ r = true := by
   rw [M.laws.fields_eq] at h
@@ -564,39 +547,206 @@ theorem isHolder_of_field {r : Ref} {f : Name} (hf : isHolding f = true) (h : M.
   obtain ⟨v, hv⟩ := this _ h
   exact List.any_eq_true.2 ⟨_, hv, hf⟩
 
-theorem reached_from {roots : List Ref} {F : Found M} (h : reached home σ roots = some F) :
-    From home σ roots F ∧ ∀ s ∈ valuesOfFoundKeys σ F, F.marks.has s = true := by
-  unfold reached at h
-  split at h
-  · cases h
-  · next F₁ hs =>
-    obtain ⟨hok, hnew⟩ := Marks.new_spec (M := M) σ
-    have hs := search_spec _ _ _ _ hok hs
-    have hno : ∀ r, (Marks.new σ).has r = true → False := fun r hr => by rw [hnew r] at hr; cases hr
-    have ho := hs.only (Alive home σ roots) (fun _ _ => .keeps) (fun _ => .root) (fun r hr => (hno r hr).elim) (by simp)
-    refine close_spec _ _ _ ⟨hs.ok, hs.found, fun r hr => ?_, fun r hr => ?_, ho.1, ho.2⟩ h
-    · exact (hs.closed r hr).elim (fun hr => (hno r hr).elim) (·.1)
-    · exact (hs.closed r hr).elim (fun hr => (hno r hr).elim) (·.2)
+/-- What holds while a search that began at `roots` goes on from `todo`: an address is found or to be followed when something found keeps it
+alive, a value of a WeakMap that was found is too when its key was found, and otherwise it waits for the key. And everything there is alive. -/
+structure Searching (home : Name) (σ : M.Store) (roots todo : List Ref) (F : Found M) : Prop where
+  ok : F.marks.Ok
+  begun : ∀ s ∈ roots, F.marks.has s = true ∨ s ∈ todo
+  keeps : ∀ r, F.marks.has r = true → ∀ s, Keeps home σ r s → F.marks.has s = true ∨ s ∈ todo
+  holders : ∀ r, F.marks.has r = true → isHolder σ r = true → r ∈ F.holders
+  found : ∀ map ∈ F.holders, ∀ p ∈ pairsOf σ map, F.marks.has p.1 = true → ∀ s ∈ p.2.refs, F.marks.has s = true ∨ s ∈ todo
+  waits : ∀ map ∈ F.holders, ∀ p ∈ pairsOf σ map, F.marks.has p.1 = false → p.2 ∈ F.marks.waiting p.1
+  alive : ∀ r, F.marks.has r = true → Alive home σ roots r
+  aliveHolders : ∀ r ∈ F.holders, Alive home σ roots r
+  aliveTodo : ∀ r ∈ todo, Alive home σ roots r
+  aliveWaiting : ∀ k, ∀ v ∈ F.marks.waiting k, Alive home σ roots k → ∀ s ∈ v.refs, Alive home σ roots s
+
+theorem pairsOf_holder {map : Ref} {p : Ref × Value M} (h : p ∈ pairsOf σ map) : isHolder σ map = true := by
+  obtain ⟨k, v⟩ := p
+  obtain ⟨e, he, _⟩ := mem_pairsOf.1 h
+  refine isHolder_of_field (f := n%"WeakMapData") (by decide) fun hn => ?_
+  unfold entriesOf at he
+  rw [hn] at he
+  cases he
+
+theorem search_spec {roots : List Ref} : ∀ (n : Nat) (todo : List Ref) (F F' : Found M), Searching home σ roots todo F →
+    search home σ n todo F = some F' → Searching home σ roots [] F'
+  | n, [], F, F', hF, h => by
+    obtain rfl : F = F' := by cases n <;> simpa [search] using h
+    exact hF
+  | 0, _ :: _, _, _, _, h => by simp [search] at h
+  | n + 1, r :: todo, ⟨m, hs⟩, F', hF, h => by
+    unfold search at h
+    cases hr : m.has r with
+    | true =>
+      rw [hr] at h
+      simp only at h
+      refine search_spec n todo _ F' ?_ h
+      have go : ∀ {s}, m.has s = true ∨ s ∈ r :: todo → m.has s = true ∨ s ∈ todo := fun h => h.elim .inl fun h =>
+        (List.mem_cons.1 h).elim (fun h => .inl (h ▸ hr)) .inr
+      exact { hF with
+        begun := fun s h => go (hF.begun s h)
+        keeps := fun s hs t ht => go (hF.keeps s hs t ht)
+        found := fun map hm p hp hk s hs => go (hF.found map hm p hp hk s hs)
+        aliveTodo := fun s hs => hF.aliveTodo s (.tail _ hs) }
+    | false =>
+      rw [hr] at h
+      simp only at h
+      obtain ⟨hok, hadd, hwait⟩ := Marks.add_spec hF.ok r
+      have hAr : Alive home σ roots r := hF.aliveTodo r (.head _)
+      -- what is to be followed after `r` is found, but for the entries of `r`
+      have mem_next : ∀ {s}, s ∈ kept home σ r (Val.addRefsOfList (m.waiting r) todo) ↔
+          Keeps home σ r s ∨ (∃ v ∈ m.waiting r, s ∈ v.refs) ∨ s ∈ todo := by
+        intro s; rw [mem_kept, Val.mem_addRefsOfList]
+      generalize kept home σ r (Val.addRefsOfList (m.waiting r) todo) = next at h mem_next
+      have go : ∀ {s}, m.has s = true ∨ s ∈ r :: todo → (m.add r).has s = true ∨ s ∈ next := fun h => h.elim
+        (fun h => .inl ((hadd _).2 (.inr h))) fun h => (List.mem_cons.1 h).elim (fun h => .inl ((hadd _).2 (.inl h)))
+          fun h => .inr (mem_next.2 (.inr (.inr h)))
+      have notHere : ∀ {s}, (m.add r).has s = false → s ≠ r ∧ m.has s = false := by
+        intro s h
+        constructor
+        · intro e
+          rw [(hadd s).2 (.inl e)] at h
+          cases h
+        · rw [← Bool.not_eq_true]
+          intro e
+          rw [(hadd s).2 (.inr e)] at h
+          cases h
+      have aliveNext : ∀ s ∈ next, Alive home σ roots s := fun s hs => by
+        rcases mem_next.1 hs with hs | ⟨v, hv, hs⟩ | hs
+        · exact .keeps hAr hs
+        · exact hF.aliveWaiting r v hv hAr s hs
+        · exact hF.aliveTodo s (.tail _ hs)
+      -- all that is asked, but that `r` is noted when it holds something weakly
+      have hF₁ : ∀ hs' : List Ref, (∀ x ∈ hs, x ∈ hs') → (∀ x ∈ hs', x ∈ hs ∨ x = r) → (isHolder σ r = true → r ∈ hs') →
+          (∀ p ∈ pairsOf σ r, False) → Searching home σ roots next ⟨m.add r, hs'⟩ := by
+        intro hs' hin hout hr' hno
+        have old : ∀ {map : Ref} {p : Ref × Value M}, map ∈ hs' → p ∈ pairsOf σ map → map ∈ hs := fun hm hp =>
+          (hout _ hm).elim id fun e => (hno _ (e ▸ hp)).elim
+        refine ⟨hok, fun s hs => go (hF.begun s hs), fun s hs t ht => ?_, fun s hs hh => ?_, fun map hm p hp hk s hs => ?_,
+          fun map hm p hp hk => ?_, fun s hs => ?_, fun s hs => ?_, aliveNext, fun k v hv => ?_⟩
+        · rcases (hadd s).1 hs with rfl | hs
+          · exact .inr (mem_next.2 (.inl ht))
+          · exact go (hF.keeps s hs t ht)
+        · rcases (hadd s).1 hs with rfl | hs
+          · exact hr' hh
+          · exact hin s (hF.holders s hs hh)
+        · rcases (hadd p.1).1 hk with hk | hk
+          · refine .inr (mem_next.2 (.inr (.inl ⟨p.2, ?_, hs⟩)))
+            rw [← hk]
+            exact hF.waits map (old hm hp) p hp (by rw [hk]; exact hr)
+          · exact go (hF.found map (old hm hp) p hp hk s hs)
+        · obtain ⟨hne, hk⟩ := notHere hk
+          show p.2 ∈ (m.add r).waiting p.1
+          rw [hwait, ite_eq_right hne]
+          exact hF.waits map (old hm hp) p hp hk
+        · rcases (hadd s).1 hs with rfl | hs
+          · exact hAr
+          · exact hF.alive s hs
+        · rcases hout s hs with hs | rfl
+          · exact hF.aliveHolders s hs
+          · exact hAr
+        · rw [show (Found.mk (m.add r) hs').marks.waiting k = _ from hwait k] at hv
+          split at hv
+          · cases hv
+          · exact hF.aliveWaiting k v hv
+      cases hh : isHolder σ r with
+      | false =>
+        rw [hh] at h
+        simp only at h
+        refine search_spec n _ _ F' (hF₁ hs (fun _ h => h) (fun _ h => .inl h) (fun h => by rw [hh] at h; cases h) fun p hp => ?_) h
+        rw [pairsOf_holder hp] at hh; cases hh
+      | true =>
+        rw [hh] at h
+        simp only at h
+        have hA := addPairs_spec (pairsOf σ r) (todo := next) hok
+        generalize addPairs (pairsOf σ r) (m.add r) next = res at h hA
+        obtain ⟨m', next'⟩ := res
+        simp only at h hA
+        have go' : ∀ {s}, (m.add r).has s = true ∨ s ∈ next → m'.has s = true ∨ s ∈ next' := fun h =>
+          h.elim (fun h => .inl (by rw [hA.has]; exact h)) fun h => .inr (hA.follows _ h)
+        refine search_spec n _ _ F' ⟨hA.ok, fun s hs => go' (go (hF.begun s hs)), fun s hs t ht => ?_, fun s hs hh => ?_,
+          fun map hm p hp hk s hs => ?_, fun map hm p hp hk => ?_, fun s hs => ?_, fun s hs => ?_, fun s hs => ?_, fun k v hv => ?_⟩ h
+        · rw [show m'.has s = _ from hA.has s] at hs
+          rcases (hadd s).1 hs with rfl | hs
+          · exact go' (.inr (mem_next.2 (.inl ht)))
+          · exact go' (go (hF.keeps s hs t ht))
+        · rw [show m'.has s = _ from hA.has s] at hs
+          rcases (hadd s).1 hs with rfl | hs
+          · exact .head _
+          · exact .tail _ (hF.holders s hs hh)
+        · rw [show m'.has p.1 = _ from hA.has p.1] at hk
+          rcases List.mem_cons.1 hm with rfl | hm
+          · exact .inr (hA.found p hp hk s hs)
+          · rcases (hadd p.1).1 hk with hk | hk
+            · refine go' (.inr (mem_next.2 (.inr (.inl ⟨p.2, ?_, hs⟩))))
+              rw [← hk]
+              exact hF.waits map hm p hp (by rw [hk]; exact hr)
+            · exact go' (go (hF.found map hm p hp hk s hs))
+        · rw [show m'.has p.1 = _ from hA.has p.1] at hk
+          rcases List.mem_cons.1 hm with rfl | hm
+          · exact hA.waits p hp hk
+          · obtain ⟨hne, hk'⟩ := notHere hk
+            refine hA.waiting p.1 p.2 ?_
+            rw [hwait, ite_eq_right hne]
+            exact hF.waits map hm p hp hk'
+        · rw [show m'.has s = _ from hA.has s] at hs
+          rcases (hadd s).1 hs with rfl | hs
+          · exact hAr
+          · exact hF.alive s hs
+        · rcases List.mem_cons.1 hs with rfl | hs
+          · exact hAr
+          · exact hF.aliveHolders s hs
+        · rcases hA.only s hs with hs | ⟨⟨k, v⟩, hp, hk, hs⟩
+          · exact aliveNext s hs
+          · obtain ⟨p, he, hk', rfl⟩ := mem_pairsOf.1 hp
+            refine .value hAr he hk' ?_ hs
+            rcases (hadd k).1 hk with rfl | hk
+            · exact hAr
+            · exact hF.alive k hk
+        · intro ha s hs
+          rcases hA.only' k v hv with hv | hp
+          · rw [hwait] at hv
+            split at hv
+            · cases hv
+            · exact hF.aliveWaiting k v hv ha s hs
+          · obtain ⟨p, he, hk', rfl⟩ := mem_pairsOf.1 hp
+            exact .value hAr he hk' ha hs
+
+theorem reached_from {roots : List Ref} {F : Found M} (h : reached home σ roots = some F) : Searching home σ roots [] F := by
+  obtain ⟨hok, hnew⟩ := Marks.new_spec (M := M) σ
+  have hno : ∀ r, (Marks.new σ).has r = true → False := fun r hr => by unfold Marks.has at hr; rw [hnew r] at hr; cases hr
+  have hw : ∀ r, (Marks.new σ).waiting r = [] := fun r => by unfold Marks.waiting; rw [hnew r]
+  refine search_spec _ _ _ _ ?_ h
+  exact {
+    ok := hok
+    begun := fun _ h => .inr h
+    keeps := fun r hr => (hno r hr).elim
+    holders := fun r hr => (hno r hr).elim
+    found := by simp
+    waits := by simp
+    alive := fun r hr => (hno r hr).elim
+    aliveHolders := by simp
+    aliveTodo := fun _ => .root
+    aliveWaiting := fun k v hv => by rw [show (Marks.new σ).waiting k = [] from hw k] at hv; cases hv }
 
 /-- spec 013 FR5, §9.9.2: the search finds exactly what is alive. -/
 theorem reached_iff {roots : List Ref} {F : Found M} (h : reached home σ roots = some F) (r : Ref) :
     F.marks.has r = true ↔ Alive home σ roots r := by
-  obtain ⟨hF, hv⟩ := reached_from h
+  have hF := reached_from h
+  have done : ∀ {s}, F.marks.has s = true ∨ s ∈ [] → F.marks.has s = true := fun h => h.elim id nofun
   refine ⟨hF.alive r, fun ha => ?_⟩
   induction ha with
-  | root hr => exact hF.begun _ hr
-  | keeps _ hs ih => exact hF.keeps _ ih _ hs
-  | @value map p k s _ hp hk _ hs ih ih' =>
-    refine hv s (mem_valuesOfFoundKeys.2 ⟨map, hF.holders map ih ?_, p, hp, ⟨k, hk, ih'⟩, hs⟩)
-    refine isHolder_of_field (f := n%"WeakMapData") (by decide) fun he => ?_
-    unfold entriesOf at hp
-    rw [he] at hp
-    cases hp
+  | root hr => exact done (hF.begun _ hr)
+  | keeps _ hs ih => exact done (hF.keeps _ ih _ hs)
+  | value _ hp hk _ hs ih ih' =>
+    have hp := mem_pairsOf.2 ⟨_, hp, hk, rfl⟩
+    exact done (hF.found _ (hF.holders _ ih (pairsOf_holder hp)) _ hp ih' _ hs)
 
 /-- What holds something weakly and is alive is among the holders, and nothing else. -/
 theorem mem_holders {roots : List Ref} {F : Found M} (h : reached home σ roots = some F) {r : Ref} (hh : isHolder σ r = true) :
     r ∈ F.holders ↔ Alive home σ roots r :=
-  ⟨(reached_from h).1.alive' r, fun hr => (reached_from h).1.holders r ((reached_iff h r).2 hr) hh⟩
+  ⟨(reached_from h).aliveHolders r, fun hr => (reached_from h).holders r ((reached_iff h r).2 hr) hh⟩
 
 /-! ## What is held weakly -/
 
@@ -785,7 +935,7 @@ theorem together_spec {roots : List Ref} {chosen : List (Value M)} {t : Taking M
           · obtain ⟨o, ho, ho'⟩ := Marks.hasAny_iff.1 hv.1
             rcases (hasked o).1 ho' with ho' | ho'
             · exact ⟨o, ho, ho'⟩
-            · rw [hnone o] at ho'; cases ho'
+            · unfold Marks.has at ho'; rw [hnone o] at ho'; cases ho'
           · have := Marks.hasAny_iff.2 ⟨o, ho, hmono ha⟩
             rw [this] at hv; cases hv.2
         · obtain ⟨k, hk⟩ := refs_of_isTarget (isTarget_of_held hv)
@@ -794,7 +944,7 @@ theorem together_spec {roots : List Ref} {chosen : List (Value M)} {t : Taking M
             rcases hn with hn | hn
             · have hmem : v ∈ F₁.holders.reverse.flatMap (held σ) := List.mem_flatMap.2
                 ⟨r, List.mem_reverse.2 ((mem_holders hF₁ (isHolder_of_held hv)).2 hr), hv⟩
-              rcases mem_others (reached_from hF₁).1.ok hmem (o := k) (by rw [hk]; exact .head _) with ⟨j, hj, hj'⟩ | ⟨u, hu, j, hj, hj'⟩
+              rcases mem_others (reached_from hF₁).ok hmem (o := k) (by rw [hk]; exact .head _) with ⟨j, hj, hj'⟩ | ⟨u, hu, j, hj, hj'⟩
               · rw [hk, List.mem_singleton] at hj
                 subst hj
                 exact hmono ((reached_iff hF₁ _).1 hj')

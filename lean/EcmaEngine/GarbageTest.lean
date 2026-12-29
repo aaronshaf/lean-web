@@ -90,6 +90,67 @@ theorem collects_what_is_not_alive :
         members := [.obj 2, gone], registries := [16] } := by
   decide +kernel
 
+/-! ## The search -/
+
+/-- What a search has to find: exactly what is alive. -/
+def Finds (f : (home : Name) → M.Store → (roots : List Ref) → Option (Garbage.Found M)) : Prop :=
+  ∀ home σ roots F, f home σ roots = some F → ∀ r, F.marks.has r = true ↔ Garbage.Alive home σ roots r
+
+/-- spec 013 FR5 (§9.9.2): the search finds what is alive, and nothing else. -/
+theorem search_finds : Finds Garbage.reached := fun _ _ _ _ h r => Garbage.reached_iff h r
+
+/-- A WeakMap and the chain of its keys: the value for each of the `n` keys is the next one. 0 is the map, the entries are at 2 and after that,
+the one of the last key first, and the keys come after them. -/
+def chain (n : Nat) : M.Store :=
+  let entry (i : Nat) : List (Name × Val sorts) × List (Val sorts) :=
+    ([(n%"Key", .obj (2 * n + 1 - i)), (n%"Value", .obj (2 * n + 2 - i))], [])
+  let map : List (List (Name × Val sorts) × List (Val sorts)) :=
+    [([(n%"WeakMapData", .list 1)], []), ([], (List.range n).map fun i => .record (i + 2))]
+  (map ++ (List.range n).map entry ++ List.replicate (n + 1) ([], [])).foldl (fun σ (fields, elems) =>
+    match M.alloc σ n%"Record" fields with | (r, σ) => M.setElems σ r elems) M.empty
+
+/-- spec 013 FR5 (§9.9.2): each value of a chain is alive because the one before is, also when the entries come in the other order, and
+nothing of the chain is when its first key isn't. The search follows one reference for the map and one for each object of the chain, 42 for
+40 entries, so it doesn't go through the entries again for each key. -/
+theorem chains_take_one_search :
+    Garbage.garbage 0 (chain 40) [0, 42] = some [] ∧ Garbage.garbage 0 (chain 40) [42] = some [] ∧
+    Garbage.garbage 0 (chain 40) [0] = some ((List.range 40).map fun i => .obj (42 + i)) ∧
+    (Garbage.search 0 (chain 40) 42 [0, 42] { marks := .new (chain 40) }).isSome = true ∧
+    (Garbage.search 0 (chain 40) 41 [0, 42] { marks := .new (chain 40) }).isNone = true := by
+  decide +kernel
+
+/-- A search for which a WeakMap holds the values of all its entries, as a Map does. -/
+def holdsStrongly (home : Name) (σ : M.Store) (roots : List Ref) : Option (Garbage.Found M) :=
+  Garbage.reached home σ (roots ++ roots.flatMap fun r => (Garbage.pairsOf σ r).flatMap fun p => p.2.refs)
+
+/-- A search that asks about an entry only once, when it finds the WeakMap: a key that is found after that brings nothing. -/
+def asksOnce (home : Name) (σ : M.Store) (roots : List Ref) : Option (Garbage.Found M) :=
+  (Garbage.reached home σ roots).map fun F => { F with marks := (roots.foldl Garbage.Marks.add (.new σ)) }
+
+/-- spec 005 FR13, spec 013 FR5: `Finds` refuses a WeakMap that holds its values strongly, and a search that asks about each entry once. -/
+theorem not_finds : ¬ Finds holdsStrongly ∧ ¬ Finds asksOnce := by
+  have entry : ∀ {i}, i ∈ [2, 3] → i ∈ Garbage.entriesOf (chain 2) 0 := by decide +kernel
+  constructor
+  · intro h
+    -- 6 is the value for 5, and 5 is not alive
+    have found : ∃ F, holdsStrongly 0 (chain 2) [0] = some F ∧ F.marks.has 6 = true := by
+      refine ⟨_, (Option.some_get (x := holdsStrongly 0 (chain 2) [0]) (by decide +kernel)).symm, by decide +kernel⟩
+    obtain ⟨F, hF, h6⟩ := found
+    have alive := (h _ _ _ _ hF 6).1 h6
+    have right : ∃ F, Garbage.reached 0 (chain 2) [0] = some F ∧ F.marks.has 6 = false :=
+      ⟨_, (Option.some_get (x := Garbage.reached 0 (chain 2) [0]) (by decide +kernel)).symm, by decide +kernel⟩
+    obtain ⟨G, hG, hn⟩ := right
+    rw [(search_finds _ _ _ _ hG 6).2 alive] at hn
+    cases hn
+  · intro h
+    have found : ∃ F, asksOnce 0 (chain 2) [0, 4] = some F ∧ F.marks.has 5 = false :=
+      ⟨_, (Option.some_get (x := asksOnce 0 (chain 2) [0, 4]) (by decide +kernel)).symm, by decide +kernel⟩
+    obtain ⟨F, hF, hn⟩ := found
+    have alive : Garbage.Alive 0 (chain 2) [0, 4] 5 :=
+      .value (map := 0) (p := 3) (k := 4) (.root (by decide)) (entry (by decide)) (by decide +kernel) (.root (by decide)) (by decide +kernel)
+    rw [(h _ _ _ _ hF 5).2 alive] at hn
+    cases hn
+
 /-! ## WeakRefDeref -/
 
 def program : Machine.Program :=
