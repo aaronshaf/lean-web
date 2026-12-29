@@ -35,7 +35,7 @@ theorem faults_of_charstrings :
   decide +kernel
 
 /-- spec 064 FR2, FR10: how many numbers there can be before an operator: 48 in `CFF ` and 513 in `CFF2`, in a charstring (Adobe #5177,
-Appendix B; `cff2#appendix-b-cff2-charstring-implementation-limits`) and in a DICT (Adobe #5176 §4). -/
+Appendix B; `cff2#stack-based-cff2-decoding`) and in a DICT (Adobe #5176 §4). -/
 def most_numbers : Bool :=
   [(false, 48), (true, 513)].all fun (cff2, most) =>
     let glyph (count : Nat) := fault (glyphSteps (alone cff2 (List.replicate count (n 1) ++ if cff2 then [] else [1, 14])) 0 1000)

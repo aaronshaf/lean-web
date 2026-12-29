@@ -279,17 +279,17 @@ def endchar (env : Env) (s : State) : Read State := do
 /-- The four operators for two curves that can be drawn as a line. -/
 def flex (env : Env) (s : State) (operator : Nat) : Read State := do
   match operator with
-  | 34 =>  -- hflex: dx1 dx2 dy2 dx3 dx4 dx5 dx6
+  | CharString.hflex =>  -- dx1 dx2 dy2 dx3 dx4 dx5 dx6
     let (a, s) ← s.takePath env (· = 7)
     return ((s.add (.flex 50)).curve a[0]! 0 a[1]! a[2]! a[3]! 0).curve a[4]! 0 a[5]! (-a[2]!) a[6]! 0
-  | 35 =>  -- flex: dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 dx6 dy6 fd
+  | CharString.flex =>  -- dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 dx6 dy6 fd
     let (a, s) ← s.takePath env (· = 13)
     return (s.add (.flex a[12]!)).curves a 0 2
-  | 36 =>  -- hflex1: dx1 dy1 dx2 dy2 dx3 dx4 dx5 dy5 dx6
+  | CharString.hflex1 =>  -- dx1 dy1 dx2 dy2 dx3 dx4 dx5 dy5 dx6
     let (a, s) ← s.takePath env (· = 9)
     let back := -(a[1]! + a[3]! + a[7]!)
     return ((s.add (.flex 50)).curve a[0]! a[1]! a[2]! a[3]! a[4]! 0).curve a[5]! 0 a[6]! a[7]! a[8]! back
-  | _ =>  -- flex1: dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 d6
+  | _ =>  -- `flex1`: dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 d6
     let (a, s) ← s.takePath env (· = 11)
     let sum (first : Nat) : Rat := (List.range 5).foldl (fun sum k => sum + a[first + 2 * k]!) 0
     let (dx, dy) := (sum 0, sum 1)
@@ -297,48 +297,49 @@ def flex (env : Env) (s : State) (operator : Nat) : Read State := do
     let (dx6, dy6) := if dx.abs > dy.abs then (a[10]!, -dy) else (-dx, a[10]!)
     return ((s.add (.flex 50)).curves a 0 1).curve a[6]! a[7]! a[8]! a[9]! dx6 dy6
 
-/-- The operators of `CFF ` with two bytes that compute (§4.4 to §4.6), by the second one. -/
+/-- The operators of `CFF ` with two bytes that compute (§4.4 to §4.6). -/
 def compute (env : Env) (s : State) (operator : Nat) : Read State := do
   let truth (b : Bool) : Rat := if b then 1 else 0
   let one (f : Rat → Read Rat) : Read State := do let (a, s) ← s.pop; s.push env (← f a)
   let two (f : Rat → Rat → Read Rat) : Read State := do let (b, s) ← s.pop; let (a, s) ← s.pop; s.push env (← f a b)
   match operator with
-  | 3 => two fun a b => return truth (a ≠ 0 ∧ b ≠ 0)  -- and
-  | 4 => two fun a b => return truth (a ≠ 0 ∨ b ≠ 0)  -- or
-  | 5 => one fun a => return truth (a = 0)  -- not
-  | 9 => one fun a => return a.abs
-  | 10 => two fun a b => return a + b
-  | 11 => two fun a b => return a - b
-  | 12 => two fun a b => if b = 0 then throw "a division by zero" else return a / b  -- a sum that is too large is not defined (§4.4)
-  | 14 => one fun a => return -a  -- neg
-  | 15 => two fun a b => return truth (a = b)  -- eq
-  | 18 => return (← s.pop).2  -- drop
-  | 20 =>  -- put
+  | CharString.and => two fun a b => return truth (a ≠ 0 ∧ b ≠ 0)
+  | CharString.or => two fun a b => return truth (a ≠ 0 ∨ b ≠ 0)
+  | CharString.not => one fun a => return truth (a = 0)
+  | CharString.abs => one fun a => return a.abs
+  | CharString.add => two fun a b => return a + b
+  | CharString.sub => two fun a b => return a - b
+  -- a quotient that is too large is not defined (§4.4), and there is none here
+  | CharString.div => two fun a b => if b = 0 then throw "a division by zero" else return a / b
+  | CharString.neg => one fun a => return -a
+  | CharString.eq => two fun a b => return truth (a = b)
+  | CharString.drop => return (← s.pop).2
+  | CharString.put =>
     let (i, s) ← s.popInt; let (v, s) ← s.pop
     if i < 0 ∨ i ≥ 32 then throw "a place that is not in the transient array"
     let t := if s.transient.isEmpty then Array.replicate 32 none else s.transient
     return { s with transient := t.set! i.toNat (some v) }
-  | 21 =>  -- get: what was never put there is not defined (§4.5)
+  | CharString.get =>  -- what was never put there is not defined (§4.5)
     let (i, s) ← s.popInt
     let some (some v) := if i < 0 then none else s.transient[i.toNat]? | throw "get without put"
     s.push env v
-  | 22 =>  -- ifelse: s1 s2 v1 v2
+  | CharString.ifelse =>  -- s1 s2 v1 v2
     let (v2, s) ← s.pop; let (v1, s) ← s.pop; let (s2, s) ← s.pop; let (s1, s) ← s.pop
     s.push env (if v1 ≤ v2 then s1 else s2)
-  | 23 => do  -- random
+  | CharString.random => do
     let s ← s.push env (env.random s.drawn).val
     return { s with drawn := s.drawn + 1 }
-  | 24 => two fun a b => return a * b
-  | 26 => one fun a =>  -- sqrt: the root of a number below 0 is not defined (§4.4)
+  | CharString.mul => two fun a b => return a * b
+  | CharString.sqrt => one fun a =>  -- the root of a number below 0 is not defined (§4.4)
     if a < 0 then throw "the root of a negative number" else return root a
-  | 27 => do let (a, _) ← s.pop; s.push env a  -- dup
-  | 28 => do let (b, s) ← s.pop; let (a, s) ← s.pop; (← s.push env b).push env a  -- exch
-  | 29 =>  -- index: below 0 it is the uppermost one, and beyond the last one it is not defined (§4.6)
+  | CharString.dup => do let (a, _) ← s.pop; s.push env a
+  | CharString.exch => do let (b, s) ← s.pop; let (a, s) ← s.pop; (← s.push env b).push env a
+  | CharString.index =>  -- below 0 it is the uppermost one, and beyond the last one it is not defined (§4.4)
     let (i, s) ← s.popInt
     let i := i.toNat
     if i ≥ s.stack.size then throw "index beyond the bottom of the stack"
     s.push env s.stack[s.stack.size - 1 - i]!
-  | 30 =>  -- roll: N J, and N is a whole number from 0 on (§4.6)
+  | CharString.roll =>  -- N J, and N is a whole number from 0 on (§4.4)
     let (j, s) ← s.popInt; let (n, s) ← s.popInt
     if n < 0 ∨ n.toNat > s.stack.size then throw "roll of more numbers than there are"
     let n := n.toNat
@@ -368,56 +369,58 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
     else if b0 ≤ 254 then number (-((b0 : Int) - 251) * 256 - (← b.u8 (offset + 1)) - 108 : Int) 1
     else number (mkRat (← b.i32 (offset + 1)) 0x10000) 4
   else match b0 with
-  | 28 => number (← b.i16 (offset + 1)) 2
-  | 1 | 18 => return .go 0 (← stems env s true)
-  | 3 | 23 => return .go 0 (← stems env s false)
-  | 19 | 20 =>
-    let s ← beginMask env s (b0 = 19)
+  | CharString.shortint => number (← b.i16 (offset + 1)) 2
+  | CharString.hstem | CharString.hstemhm => return .go 0 (← stems env s true)
+  | CharString.vstem | CharString.vstemhm => return .go 0 (← stems env s false)
+  | CharString.hintmask | CharString.cntrmask =>
+    let isHint := b0 = CharString.hintmask
+    let s ← beginMask env s isHint
     let size := (s.stems + 7) / 8
     -- CFF2 has as many stems as there are numbers for them, so a mask can be as long
     if s.masks + size > env.mostMasks then .error (.limit "operators of a charstring")
     let mask ← readMask b (offset + 1) s.stems
     let s := { s with masks := s.masks + size }
-    return .go size (s.add (if b0 = 19 then .hintmask mask else .cntrmask mask))
+    return .go size (s.add (if isHint then .hintmask mask else .cntrmask mask))
   -- the path (§4.1)
-  | 21 => do let (a, s) ← s.take env (· = 2); return .go 0 (s.move a[0]! a[1]!)  -- rmoveto
-  | 22 => do let (a, s) ← s.take env (· = 1); return .go 0 (s.move a[0]! 0)  -- hmoveto
-  | 4 => do let (a, s) ← s.take env (· = 1); return .go 0 (s.move 0 a[0]!)  -- vmoveto
-  | 5 => do  -- rlineto
+  | CharString.rmoveto => do let (a, s) ← s.take env (· = 2); return .go 0 (s.move a[0]! a[1]!)
+  | CharString.hmoveto => do let (a, s) ← s.take env (· = 1); return .go 0 (s.move a[0]! 0)
+  | CharString.vmoveto => do let (a, s) ← s.take env (· = 1); return .go 0 (s.move 0 a[0]!)
+  | CharString.rlineto => do
     let (a, s) ← s.takePath env fun n => n ≥ 2 ∧ n % 2 = 0
     return .go 0 (s.lines a 0 (a.size / 2))
-  | 6 | 7 => do  -- hlineto, vlineto
+  | CharString.hlineto | CharString.vlineto => do
     let (a, s) ← s.takePath env (· ≥ 1)
     return .go 0 ((List.range a.size).foldl (init := s) fun s k =>
-      if decide (b0 = 6) = (k % 2 = 0) then s.line a[k]! 0 else s.line 0 a[k]!)
-  | 8 => do  -- rrcurveto
+      if decide (b0 = CharString.hlineto) = (k % 2 = 0) then s.line a[k]! 0 else s.line 0 a[k]!)
+  | CharString.rrcurveto => do
     let (a, s) ← s.takePath env fun n => n ≥ 6 ∧ n % 6 = 0
     return .go 0 (s.curves a 0 (a.size / 6))
-  | 24 => do  -- rcurveline
+  | CharString.rcurveline => do
     let (a, s) ← s.takePath env fun n => n ≥ 8 ∧ n % 6 = 2
     return .go 0 ((s.curves a 0 (a.size / 6)).lines a (a.size - 2) 1)
-  | 25 => do  -- rlinecurve
+  | CharString.rlinecurve => do
     let (a, s) ← s.takePath env fun n => n ≥ 8 ∧ n % 2 = 0
     return .go 0 ((s.lines a 0 ((a.size - 6) / 2)).curves a (a.size - 6) 1)
-  | 26 | 27 | 30 | 31 => do  -- vvcurveto, hhcurveto, vhcurveto, hvcurveto
+  | CharString.vvcurveto | CharString.hhcurveto | CharString.vhcurveto | CharString.hvcurveto => do
     let (a, s) ← s.takePath env fun n => n ≥ 4 ∧ n % 4 ≤ 1
-    let isHorizontal := b0 = 27 ∨ b0 = 31
-    return .go 0 (if b0 ≤ 27 then alongCurves s isHorizontal a else turningCurves s isHorizontal a)
+    let isHorizontal := b0 = CharString.hhcurveto ∨ b0 = CharString.hvcurveto
+    return .go 0 (if b0 = CharString.vvcurveto ∨ b0 = CharString.hhcurveto then alongCurves s isHorizontal a
+      else turningCurves s isHorizontal a)
   -- subroutines (§4.7)
-  | 10 => do let (n, s) ← s.popInt; return .call (← subroutine env.localSubrs n) 0 s
-  | 29 => do let (n, s) ← s.popInt; return .call (← subroutine env.globalSubrs n) 0 s
-  | 12 =>
-    let operator ← b.u8 (offset + 1)
-    if 34 ≤ operator ∧ operator ≤ 37 then return .go 1 (← flex env s operator)
+  | CharString.callsubr => do let (n, s) ← s.popInt; return .call (← subroutine env.localSubrs n) 0 s
+  | CharString.callgsubr => do let (n, s) ← s.popInt; return .call (← subroutine env.globalSubrs n) 0 s
+  | CharString.escape =>
+    let operator := 0x0C00 + (← b.u8 (offset + 1))
+    if CharString.hflex ≤ operator ∧ operator ≤ CharString.flex1 then return .go 1 (← flex env s operator)
     -- CFF2: an operator that nobody knows does nothing but clear the stack
     else if env.cff2 then return .go 1 { s with stack := #[] }
     -- `dotsection` does nothing (Appendix C)
-    else if operator = 0 then do let (_, s) ← s.take env (· = 0); return .go 1 s
+    else if operator = CharString.dotsection then do let (_, s) ← s.take env (· = 0); return .go 1 s
     else return .go 1 (← compute env s operator)
   | _ =>
     if env.cff2 then match b0 with
-      | 15 => return .go 0 (← pickRegions env s)
-      | 16 =>
+      | CharString2.vsindex => return .go 0 (← pickRegions env s)
+      | CharString2.blend =>
         -- no other list can be picked after the first `blend`, so its scalars stay the same
         let scalars ← match s.scalars? with
           | some scalars => pure scalars
@@ -426,13 +429,13 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
         return .go 0 { s with stack, canPick := false, scalars? := some scalars }
       | _ => return .go 0 { s with stack := #[] }
     else match b0 with
-      | 11 => return .back s
-      | 14 => return .done (← endchar env s)
+      | CharString.return => return .back s
+      | CharString.endchar => return .done (← endchar env s)
       | _ => throw "an operator that is not defined"
 
 /-- Run the bytes from an offset on, for at most `fuel` operators. `callers` are the places that subroutines go back to, the innermost
 first. In CFF2 the end of the bytes is the end of the charstring, or of the subroutine; in `CFF ` a charstring ends with `endchar`, and a
-subroutine with that or with `return` (§4.7). -/
+subroutine with that or with `return` (§3, §2.3). -/
 def run (env : Env) : (fuel : Nat) → (callers : List (Bytes × Nat)) → Bytes → (offset : Nat) → State → Read State
   | 0, _, _, _, _ => .error (.limit "operators of a charstring")
   | fuel + 1, callers, b, offset, s => do
@@ -466,11 +469,11 @@ that `random` gives; without them they come from the seed in the Private DICT of
 def glyphSteps (t : Table) (glyph : Nat) (mostOperators : Nat) (random? : Option (Nat → Fraction) := none)
     (mostBits : Nat := mostBits) : Read GlyphSteps := do
   -- OpenType has charstrings of type 2 only (`cff#:3`)
-  if !t.cff2 ∧ (← t.top.natural? 0x0C06).getD 2 ≠ 2 then throw "charstrings of a type other than 2"
+  if !t.cff2 ∧ (← t.top.natural? TopDict.CharstringType).getD 2 ≠ 2 then throw "charstrings of a type other than 2"
   let scalars := (scalars t.variations? t.instance_ · mostBits)
   let run1 (glyph : Nat) (x y : Rat) (drawn : Nat) : Read State := do
     let f ← t.font glyph
-    let seed ← match f.privateDict.get? 0x0C13 with
+    let seed ← match f.privateDict.get? PrivateDict.initialRandomSeed with
       | none => pure 0
       | some #[seed] => pure seed.floor
       | some _ => throw "an initialRandomSeed that is not one number"
@@ -570,7 +573,7 @@ an em, across and up, for what depends on them. -/
 def exactOutline (t : Table) (unitsPerEm glyph mostOperators : Nat) (size? : Option (Rat × Rat) := none)
     (random? : Option (Nat → Fraction) := none) (mostBits : Nat := mostBits) : Read (Outline Rat) := do
   -- a path is filled when PaintType is 0, the default
-  let isStroked (d : Dict) : Bool := (d.get? 0x0C05).any (· ≠ #[0])
+  let isStroked (d : Dict) : Bool := (d.get? TopDict.PaintType).any (· ≠ #[0])
   if !t.cff2 ∧ (isStroked t.top ∨ isStroked (← t.font glyph).dict) then
     unsupported "glyphs that are stroked and not filled (Adobe #5176, Table 9, PaintType)"
   let g ← glyphSteps t glyph mostOperators random? mostBits

@@ -1,4 +1,5 @@
 import Fonts.Gen.Cff
+import Fonts.Cff.Operators
 import Fonts.Cff.Standard
 import Fonts.Table.Head
 import Fonts.Variations.Store
@@ -32,8 +33,7 @@ namespace Index
 
 /-- The row of the standard's table for CFF2. -/
 def layouts : List Layout := [{ page := "cff2", caption := "INDEX table", name := "INDEX", rows := [
-  ("uint32", "count"), ("uint8", "offsetSize"),
-  ("Offset8 or Offset16 or Offset24 or Offset32", "offsets[count+1]"), ("uint8", "data[variable]")] }]
+  ("uint32", "count"), ("uint8", "offsetSize"), ("Offset8 or Offset16 or Offset24 or Offset32", "offsets[count+1]"), ("uint8", "data[variable]")] }]
 
 /-- An INDEX without objects. -/
 def empty : Index := default
@@ -124,10 +124,6 @@ def readReal (cff2 : Bool) (b : Bytes) (offset : Nat) (mostBits : Nat := mostBit
   unless ended do throw "a real number without an end"
   return (← decimalOf cff2 nibbles.reverse mostBits, offset)
 
-/-- The operators that the DICTs of `CFF2` can have: those of the TopDICT, of a FontDICT and of a PrivateDICT, but for `blend`. -/
-def operators2 : List Nat := [17, 24, 0x0C07, 0x0C24, 0x0C25, 18, 6, 7, 8, 9, 0x0C09, 0x0C0A, 0x0C0B, 10, 11, 0x0C0C, 0x0C0D, 0x0C11,
-  0x0C12, 19, 22]
-
 /-- The operators of a DICT and their numbers (§4). `blend` is what the CFF2 operator of that name does to the numbers
 before it; `none` where there is none. -/
 def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Rat)) := none)
@@ -163,7 +159,7 @@ def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Ra
       dict := (0x0C00 + (← b.u8 (offset + 1)), operands) :: dict
       operands := #[]
       offset := offset + 2
-    else if h : b0 = 23 ∧ blend.isSome then
+    else if h : b0 = PrivateDict2.blend ∧ blend.isSome then
       operands ← blend.get h.2 operands
       offset := offset + 1
     -- 22 to 27 and 31 "are reserved"; in CFF2 what nobody knows is ignored
@@ -487,19 +483,19 @@ the Private DICT. `scalars` are those of `blend`, by `vsindex`. -/
 def readFont (b : Bytes) (cff2 : Bool) (dict : Dict) (scalars : Nat → Read (Array Rat)) (mostBits : Nat := Fonts.mostBits) :
     Read FontDict := do
   -- "The Private operator" has a size and an offset. Without glyphs a font needs none; CFF2 requires it.
-  let some place ← dict.naturals? 18
+  let some place ← dict.naturals? TopDict.Private
     | if cff2 then throw "a Font DICT without a Private DICT" else return { dict, privateDict := [], subrs := .empty }
   let [size, offset] := place | throw "a Private DICT without a size and an offset"
   let bytes ← b.sub offset size
   -- the operators of a DICT are in any order, so `vsindex` is read before what is blended
   let unblended ← Dict.read cff2 bytes (if cff2 then some fun _ => .ok #[] else none) mostBits
-  let vsindex ← if cff2 then unblended.natural? 22 else pure none
+  let vsindex ← if cff2 then unblended.natural? PrivateDict2.vsindex else pure none
   let vsindex := vsindex.getD 0
   -- a value, so that it is computed once for all of the DICT; it only has to be there when there is a `blend`
   let scalars := scalars vsindex
   let blended (operands : Array Rat) : Read (Array Rat) := do (← blend (← scalars) operands).mapM (bounded mostBits)
   let privateDict ← Dict.read cff2 bytes (if cff2 then some blended else none) mostBits
-  let subrs ← match ← privateDict.natural? 19 with
+  let subrs ← match ← privateDict.natural? PrivateDict.Subrs with
     | some o => (·.1) <$> Index.read cff2 b (offset + o)
     | none => pure .empty
   return { dict, privateDict, subrs, vsindex }
@@ -515,14 +511,14 @@ def read (b : Bytes) (mostBits : Nat := Fonts.mostBits) : Read Table := do
   let (globalSubrs, _) ← Index.read false b offset
   let top ← Dict.read false (← tops.get 0) none mostBits
   -- a synthetic font has its glyphs from another font of the table, which is none itself (§17)
-  if (top.get? 0x0C14).isSome then throw "a synthetic font, whose base would have to be another font of the table"
-  let some offset ← top.natural? 17 | throw "no CharStrings INDEX"
+  if (top.get? TopDict.SyntheticBase).isSome then throw "a synthetic font, whose base would have to be another font of the table"
+  let some offset ← top.natural? TopDict.CharStrings | throw "no CharStrings INDEX"
   let (charStrings, _) ← Index.read false b offset
   -- a CIDFont (§18) begins with ROS and has an array of Font DICTs
-  if (top.get? 0x0C1E).isSome then
-    let some offset ← top.natural? 0x0C24 | throw "a CIDFont without an FDArray"
+  if (top.get? TopDict.ROS).isSome then
+    let some offset ← top.natural? TopDict.FDArray | throw "a CIDFont without an FDArray"
     let (dicts, _) ← Index.read false b offset
-    let some offset ← top.natural? 0x0C25 | throw "a CIDFont without an FDSelect"
+    let some offset ← top.natural? TopDict.FDSelect | throw "a CIDFont without an FDSelect"
     let select ← FontSelect.read false b offset charStrings.count
     return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings, dicts? := dicts, select, mostBits }
   else return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings, select := .one, mostBits }
@@ -540,23 +536,21 @@ def read2 (b : Bytes) (instance_ : Array Int) (axisCount : Nat) (mostBits : Nat 
   if header.majorVersion ≠ 2 then throw "an unknown version of CFF2"
   let top ← Dict.read true (← b.sub header.headerSize header.topDICTSize) none mostBits
   let (globalSubrs, _) ← Index.read true b (header.headerSize + header.topDICTSize)
-  let some offset ← top.natural? 17 | throw "no CharStringINDEX"
+  let some offset ← top.natural? TopDict2.CharStringINDEXOffset | throw "no CharStringINDEX"
   let (charStrings, _) ← Index.read true b offset
-  let some offset ← top.natural? 0x0C24 | throw "no FontDICTINDEX"
+  let some offset ← top.natural? TopDict2.FontDICTINDEXOffset | throw "no FontDICTINDEX"
   let (dicts, _) ← Index.read true b offset
-  let select ← match ← top.natural? 0x0C25 with
+  let select ← match ← top.natural? TopDict2.FontDICTSelectOffset with
     | some offset => FontSelect.read true b offset charStrings.count
     | none => if dicts.count = 1 then pure .one else throw "Font DICTs without a FontDICTSelect"
-  let variations? ← match ← top.natural? 24 with
+  let variations? ← match ← top.natural? TopDict2.VariationStoreOffset with
     | some offset => some <$> readVariations b offset axisCount
     | none => pure none
   return {
     bytes := b, cff2 := true, top, strings := .empty, globalSubrs, charStrings, dicts? := dicts, select, variations?, instance_, mostBits }
 
-/-- The Font DICT of a glyph, with its Private DICT and subroutines. It is read for the glyph: what is wrong with another one does
-not matter to it. -/
-def font (t : Table) (glyph : Nat) : Read FontDict := do
-  let k ← t.select.get glyph
+/-- A Font DICT by its number, with its Private DICT and subroutines. -/
+def fontDict (t : Table) (k : Nat) : Read FontDict := do
   let dict ← match t.dicts? with
     | none => pure t.top
     | some dicts =>
@@ -564,8 +558,11 @@ def font (t : Table) (glyph : Nat) : Read FontDict := do
       Dict.read t.cff2 (← dicts.get k) none t.mostBits
   readFont t.bytes t.cff2 dict (scalars t.variations? t.instance_ · t.mostBits) t.mostBits
 
+/-- The Font DICT of a glyph. It is read for the glyph: what is wrong with another one does not matter to it. -/
+def font (t : Table) (glyph : Nat) : Read FontDict := do t.fontDict (← t.select.get glyph)
+
 /-- Whether the glyphs have CIDs in place of names (§18). -/
-def isCid (t : Table) : Bool := (t.top.get? 0x0C1E).isSome
+def isCid (t : Table) : Bool := (t.top.get? TopDict.ROS).isSome
 
 /-- What takes the charstring of a glyph to units of the font; `none` when they are the same.
 
@@ -577,7 +574,7 @@ A Font DICT can have a matrix too, for its glyphs alone (§18 gives it a DICT of
 system is defined by the concatenation" of the two (PostScript Language Reference, third edition, §5.11, after Table 5.14), so
 only what they do together counts, and not which part of the scale is in which. -/
 def matrix? (t : Table) (unitsPerEm : Nat) (glyph : Nat) : Read (Option FontMatrix) := do
-  let read (d : Dict) : Read (Option FontMatrix) := match d.get? 0x0C07 with
+  let read (d : Dict) : Read (Option FontMatrix) := match d.get? TopDict.FontMatrix with
     | none => return none
     | some numbers => some <$> FontMatrix.ofNumbers numbers t.cff2
   let units : Rat := unitsPerEm
@@ -595,30 +592,80 @@ def string (t : Table) (sid : Nat) : Read String := do
     let b ← t.strings.get (sid - standardStrings.size)
     return String.ofList (b.toByteArray.data.toList.map fun c => Char.ofNat c.toNat)
 
+/-- A charset of so many glyphs at an offset (§13), and the offset after it. Nothing says how many ranges there are: they go on until
+every glyph has its SID. -/
+def readCharset (b : Bytes) (numGlyphs offset : Nat) : Read (Array Nat × Nat) := do
+  let format ← b.u8 offset
+  if format = 0 then
+    return (#[0] ++ (← (← Elems.of uint16 b (offset + 1) (numGlyphs - 1)).toArray), offset + 1 + 2 * (numGlyphs - 1))
+  unless format = 1 ∨ format = 2 do throw "an unknown format of a charset"
+  let mut sids := #[0]
+  let mut offset := offset + 1
+  for _ in [1:numGlyphs] do
+    if sids.size ≥ numGlyphs then break
+    let first ← b.u16 offset
+    let left ← if format = 1 then b.u8 (offset + 2) else b.u16 (offset + 2)
+    sids := sids ++ (Array.range (left + 1)).map (first + ·)
+    offset := offset + if format = 1 then 3 else 4
+  return (sids.extract 0 numGlyphs, offset)
+
 /-- The SIDs of the glyphs in order, or the CIDs in a CIDFont (§13). Glyph 0 is `.notdef`, which no charset lists. A CIDFont has one of
 its own. -/
 def charset (t : Table) : Read (Array Nat) := do
-  let b := t.bytes
   let numGlyphs := t.charStrings.count
   let predefined (charset : Array Nat) : Read (Array Nat) :=
     if t.isCid then throw "a CIDFont with a charset of names" else .ok (charset.extract 0 numGlyphs)
-  match ← t.top.natural? 15 with
+  match ← t.top.natural? TopDict.charset with
   | none | some 0 => predefined isoAdobeCharset
   | some 1 => predefined expertCharset
   | some 2 => predefined expertSubsetCharset
+  | some offset => (·.1) <$> readCharset t.bytes numGlyphs offset
+
+/-- An encoding at an offset (§12), and the offset after it: codes with the index of their glyph, in the order of the font. The first code
+is that of glyph 1, in both formats, and the highest bit of the format says that more codes follow, each with the SID of its glyph. `sids`
+are those of the glyphs. -/
+def readEncoding (b : Bytes) (sids : Array Nat) (offset : Nat) : Read (Array (Nat × Nat) × Nat) := do
+  let format ← b.u8 offset
+  let count ← b.u8 (offset + 1)
+  let mut offset := offset + 2
+  let mut codes : Array Nat := #[]
+  match format % 128 with
+  | 0 =>
+    codes ← (← Elems.of uint8 b offset count).toArray
+    offset := offset + count
+  | 1 =>
+    for _ in [0:count] do
+      let (first, left) := (← b.u8 offset, ← b.u8 (offset + 1))
+      codes := codes ++ (Array.range (left + 1)).map (first + ·)
+      offset := offset + 2
+  | _ => throw "an unknown format of an encoding"
+  let mut all := codes.mapIdx fun k code => (code, k + 1)
+  if format ≥ 128 then
+    let more ← b.u8 offset
+    offset := offset + 1
+    for _ in [0:more] do
+      let (code, sid) := (← b.u8 offset, ← b.u16 (offset + 1))
+      let some glyph := sids.findIdx? (· = sid) | throw "a code for a glyph that is not in the font"
+      all := all.push (code, glyph)
+      offset := offset + 3
+  return (all, offset)
+
+/-- The glyph of each of the 256 codes, 0 for those that have none (§12): A glyph that is not in the encoding has no code, and a CIDFont
+has no encoding. Of two glyphs with one code the last one counts, which the text leaves open (`docs/open-points.md`), and what is beyond
+the glyphs or beyond 255 is for nothing. A font in OpenType has its characters in `cmap`. -/
+def encoding (t : Table) : Read (Array Nat) := do
+  let none := Array.replicate 256 0
+  if t.isCid then return none
+  let sids ← t.charset
+  let predefined (encoding : Array Nat) : Array Nat :=
+    encoding.map fun sid => if sid = 0 then 0 else (sids.findIdx? (· = sid)).getD 0
+  match ← t.top.natural? TopDict.Encoding with
+  | .none | some 0 => return predefined standardEncoding
+  | some 1 => return predefined expertEncoding
   | some offset =>
-    let format ← b.u8 offset
-    if format = 0 then return #[0] ++ (← (← Elems.of uint16 b (offset + 1) (numGlyphs - 1)).toArray)
-    unless format = 1 ∨ format = 2 do throw "an unknown format of a charset"
-    let mut sids := #[0]
-    let mut offset := offset + 1
-    for _ in [1:numGlyphs] do
-      if sids.size ≥ numGlyphs then break
-      let first ← b.u16 offset
-      let left ← if format = 1 then b.u8 (offset + 2) else b.u16 (offset + 2)
-      sids := sids ++ (Array.range (left + 1)).map (first + ·)
-      offset := offset + if format = 1 then 3 else 4
-    return sids.extract 0 numGlyphs
+    let (all, _) ← readEncoding t.bytes sids offset
+    return all.foldl (init := none) fun codes (code, glyph) =>
+      if code < 256 ∧ glyph < sids.size then codes.set! code glyph else codes
 
 end Table
 

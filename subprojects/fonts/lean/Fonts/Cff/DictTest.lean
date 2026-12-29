@@ -1,7 +1,7 @@
 import Fonts.Cff.Test
 
 /-!
-# DICTs, and what they lead to: FDSelect, charsets and INDEXes
+# DICTs, and what they lead to: FDSelect, charsets, encodings and INDEXes
 -/
 
 namespace Fonts.Cff.Test
@@ -76,6 +76,29 @@ theorem formats_of_charsets :
     fault (get 3 0 [] [(0x0C1E, #[1, 2, 0])]) = some (.broken "a CIDFont with a charset of names") := by
   decide +kernel
 
+/-- spec 064 FR1: the glyph of each code (Adobe #5176 §12): an array, ranges, and codes for glyphs that have one already. The font has the
+glyphs `.notdef`, `A`, `B` and `C`. A predefined encoding is one of names, a font with CIDs has none, and codes beyond the glyphs or
+beyond 255 are for nothing. -/
+theorem formats_of_encodings :
+    let get (bytes : List UInt8) (operator : Dict := [(16, #[11])]) (others : Dict := []) : Read (List (Nat × Nat)) := do
+      let glyphs ← Table.encoding {
+        (default : Table) with
+        -- the charset is at 4, and the encoding after it
+        bytes := window ([0, 0, 0, 0, 0] ++ words [34, 35, 36] ++ bytes), top := operator ++ (15, #[4]) :: others
+        charStrings := { (default : Index) with count := 4 } }
+      return (glyphs.toList.zipIdx.filter (·.1 ≠ 0)).map fun (glyph, code) => (code, glyph)
+    (get [0, 2, 80, 70]).toOption = some [(70, 2), (80, 1)] ∧ (get [0, 5, 80, 70, 60, 50, 40]).toOption = some [(60, 3), (70, 2), (80, 1)] ∧
+    (get [1, 2, 70, 0, 50, 1]).toOption = some [(50, 2), (51, 3), (70, 1)] ∧ (get [1, 1, 254, 2]).toOption = some [(254, 1), (255, 2)] ∧
+    -- the last glyph of a code counts, also one that is added
+    (get [0, 2, 70, 70]).toOption = some [(70, 2)] ∧
+    (get ([0x80, 2, 80, 70, 2, 70] ++ words [36] ++ [90] ++ words [34])).toOption = some [(70, 3), (80, 1), (90, 1)] ∧
+    (get ([0x81, 1, 70, 1, 1, 90] ++ words [34])).toOption = some [(70, 1), (71, 2), (90, 1)] ∧
+    fault (get ([0x80, 0, 1, 70] ++ words [99])) = some (.broken "a code for a glyph that is not in the font") ∧
+    fault (get [2, 0]) = some (.broken "an unknown format of an encoding") ∧
+    (get [] []).toOption = some [(65, 1), (66, 2), (67, 3)] ∧ (get [] [(16, #[0])]).toOption = some [(65, 1), (66, 2), (67, 3)] ∧
+    (get [] [(16, #[1])]).toOption = some [] ∧ (get [0, 1, 70] [(16, #[11])] [(0x0C1E, #[1, 2, 0])]).toOption = some [] := by
+  decide +kernel
+
 /-- spec 064 FR1, FR2: the offsets of an INDEX begin with 1 and go up (Adobe #5176 §5). -/
 theorem offsets_of_an_index :
     let get (offsets : List UInt8) := do
@@ -84,7 +107,5 @@ theorem offsets_of_an_index :
     (get [1, 3]).toOption = some [7, 8] ∧ (get [2, 3]).toOption = some [8] ∧ (get [2, 2]).toOption = some [] ∧
     ∀ offsets ∈ [[0, 3], [3, 2]], fault (get offsets) = some (.broken "the offsets of an INDEX are not in order") := by
   decide +kernel
-
-/-! ## Contours and subroutines -/
 
 end Fonts.Cff.Test
