@@ -321,4 +321,75 @@ theorem exponents_can_be_left_out : Spec.Tfloat "1".toList 1 :=
 theorem hexadecimal_exponents_can_be_left_out : Spec.Thexfloat "0x1".toList 1 :=
   .hexmant (.hexnum (k := 0) (.hexdigit (.digit .mk_2)) (by decide))
 
+/-! ## Contexts -/
+
+/-- A context where nothing is declared. -/
+def nothing : IdCtxt := Spec.concat_idctxt []
+
+/-- spec 016 FR2 (`wasm-identifiers-are-names`): the context of `(module)` is well-formed. -/
+theorem empty_context_is_ok : Spec.Idctxt_ok nothing :=
+  .mk (fieldss := []) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp) rfl
+
+/-- spec 016 FR2 (`wasm-identifiers-are-names`): two types can have fields of one name, and one type cannot. -/
+theorem fields_are_unique_in_a_type (x : Name) :
+    Spec.Idctxt_ok { nothing with FIELDS := [[some x, none], [some x]] } ∧
+      ¬Spec.Idctxt_ok { nothing with FIELDS := [[some x, some x]] } := by
+  constructor
+  · exact .mk (fieldss := [[some x, none], [some x]]) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+      (by simp [Spec.concatopt_, Spec.concat_, Spec.disjoint_]) rfl
+  · intro h
+    cases h with
+    | mk _ _ _ _ _ _ _ _ _ _ each e => subst e; simp [Spec.concatopt_, Spec.concat_, Spec.disjoint_] at each
+
+/-- spec 016 FR2 (`wasm-identifiers-are-names`): what has no name has none, and not an empty one: `(memory 1)`. -/
+theorem unnamed_memory : ∃ mt, Spec.Tmem_ I ["(", "memory", "1", ")"] (.MEMORY mt, { nothing with MEMS := [none] }) := by
+  have one : Lexeme Spec.Tu64 ["1"] (1 : U64) := .token (by decide) (.mk (.num (.digit .mk_2) (by decide) rfl))
+  exact ⟨_, .mk (id? := none) (bs? := none) (bs_1 := ["1"]) rfl (by simp [zip?]) (.mk (bs := []) (.abbrev .I32) (.u64 one))⟩
+
+/-- The type of a function from two integers to nothing. -/
+def ofTwo : CompType := .FUNC [.I32, .I32] []
+
+/-- A context with that type alone, which has no name. -/
+def oneType (final? : Option Final) : IdCtxt :=
+  { nothing with TYPES := [none], TYPEDEFS := [some (.DEF (.REC [.SUB final? [] ofTwo]) 0)] }
+
+theorem zero_is_read (ids : List (Option Name)) : Spec.Tidx_ ids ["0"] 0 :=
+  .u32 (.token (by decide) (.mk (.num (.digit .mk) (by decide) rfl)))
+
+/-- spec 016 FR2 (`wasm-unnamed-locals`): the parameters that a type use only counts have no names, so two of them are no names twice:
+`(type 0)` for a function of two integers. -/
+theorem counted_parameters_have_no_names :
+    ∃ I', Spec.Ttypeuse_ (oneType (some .FINAL)) ["(", "type", "0", ")"] (0, I') ∧ I'.LOCALS = [none, none] ∧ Spec.Idctxt_ok I' :=
+  ⟨_, .typeidx (bs := ["0"]) (.mk (zero_is_read _)) rfl rfl rfl, rfl,
+    .mk (fieldss := []) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp) rfl⟩
+
+/-- spec 016 FR2 (`wasm-unnamed-locals`): a block can have such a type, whose parameters have no names. -/
+theorem blocks_can_have_parameters (final? : Option Final) :
+    Spec.Tblocktype_ (oneType final?) ["(", "type", "0", ")"] (.IDX 0) :=
+  .IDX (id?s := [none, none]) (.typeidx (bs := ["0"]) (.mk (zero_is_read _)) rfl rfl rfl) rfl (by simp)
+
+/-- spec 016 FR2 (`wasm-unnamed-locals`): so can the function that a call finds in a table. -/
+theorem calls_can_have_parameters (final? : Option Final) :
+    Spec.Tplaininstr_ (oneType final?) ["call_indirect", "0", "(", "type", "0", ")"] (.CALL_INDIRECT 0 (.IDX 0)) ∧
+      Spec.Tplaininstr_ (oneType final?) ["return_call_indirect", "0", "(", "type", "0", ")"] (.RETURN_CALL_INDIRECT 0 (.IDX 0)) :=
+  ⟨.CALL_INDIRECT_IDX (id?s := [none, none]) (bs := ["0"]) (.mk (zero_is_read _))
+      (.typeidx (bs := ["0"]) (.mk (zero_is_read _)) rfl rfl rfl) rfl (by simp),
+    .RETURN_CALL_INDIRECT_IDX (id?s := [none, none]) (bs := ["0"]) (.mk (zero_is_read _))
+      (.typeidx (bs := ["0"]) (.mk (zero_is_read _)) rfl rfl rfl) rfl (by simp)⟩
+
+/-- spec 016 FR2 (`wasm-any-function-type`): a type use can name a type that is not final. -/
+theorem open_types_can_be_used : ∃ I', Spec.Ttypeuse_ (oneType none) ["(", "type", "0", ")"] (0, I') :=
+  ⟨_, .typeidx (bs := ["0"]) (.mk (zero_is_read _)) rfl rfl rfl⟩
+
+theorem parameter_is_read : Spec.Tparam_.many I ["(", "param", "i32", ")"] [(.I32, none)] :=
+  .cons (rest := []) (.mk (id? := none) (bs? := none) (bs_1 := ["i32"]) rfl (by simp [zip?]) (.numtype (nt := .I32) .I32)) .nil
+
+/-- spec 016 FR2 (`wasm-any-function-type`): so it can with its parameters beside it. -/
+theorem open_types_can_have_parameters :
+    ∃ I', Spec.Ttypeuse_ (oneType none) ["(", "type", "0", ")", "(", "param", "i32", ")", "(", "param", "i32", ")"] (0, I') :=
+  ⟨_, .result (id?s := [none, none]) (t_1s := [.I32, .I32]) (t_2s := []) (bs := ["0"])
+    (bs_1 := ["(", "param", "i32", ")"] ++ (["(", "param", "i32", ")"] ++ [])) (bs_2 := []) (.mk (zero_is_read _)) rfl
+    (.cons (.mk (id? := none) (bs? := none) (bs_1 := ["i32"]) rfl (by simp [zip?]) (.numtype (nt := .I32) .I32)) parameter_is_read) .nil
+    rfl rfl rfl (.mk (fieldss := []) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp) rfl)⟩
+
 end Wasm.Test.Corrections

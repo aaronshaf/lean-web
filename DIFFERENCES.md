@@ -403,3 +403,30 @@ The reference is the source of the core specification in SpecTec, at the commit 
 - **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Wasm.Test.Corrections.exponents_can_be_left_out`; `corrections_have_a_page_and_an_entry`.
+
+### What has no name has none (`6.1-text.values.spectec`)
+
+- **The reference**: nothing declares a type for the variables `id` and `field`. As SpecTec reads them, an identifier is one character or the empty string, and a context has the fields of exactly one type. `(module (func) (func $foo))` has no derivation.
+- **Here** ([wasm-identifiers-are-names](docs/spec-issues/wasm-identifiers-are-names.md)): `id` is a name, and `field` an optional one.
+- **Why**: the document says that “unnamed indices are associated with empty (`eps`) entries”, and nearly no module can be read otherwise.
+- **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.unnamed_memory`, `empty_context_is_ok`, `fields_are_unique_in_a_type`; `corrections_have_a_page_and_an_entry`.
+
+### Parameters that are only counted have no names (`6.2-text.types.spectec`, line 165; `6.3-text.instructions.spectec`, lines 60, 115 and 120)
+
+- **The reference**: an entry without a name is written `(eps)`, which is an entry with the empty name. Two such parameters are one name twice, and a block type with a parameter has no derivation.
+- **Here** ([wasm-unnamed-locals](docs/spec-issues/wasm-unnamed-locals.md)): such an entry has no name.
+- **Why**: the document says that these contexts “must only contain unnamed entries”.
+- **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.counted_parameters_have_no_names`; `corrections_have_a_page_and_an_entry`.
+
+### A type use can name any function type (`6.2-text.types.spectec`, lines 161 to 171)
+
+- **The reference**: `(type $t)` can only name a function type that is final and has no supertype.
+- **Here** ([wasm-any-function-type](docs/spec-issues/wasm-any-function-type.md)): it can name every function type. Where the index is left out, the type that is found is final, as before.
+- **Why**: the document asks for a final type only there.
+- **Who does so**: `gc/type-subtyping.wast` of the core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.open_types_can_be_used`; `corrections_have_a_page_and_an_entry`.

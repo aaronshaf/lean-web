@@ -66,3 +66,63 @@ correction wasm-optional-exponent
   becomes
     grammar Thexfloat : rat =
       | "0x" p:Thexmant => p
+
+correction wasm-identifiers-are-names
+  in 6.1-text.values.spectec
+    grammar Tsign : int =
+  becomes
+    var id : name
+    var field : name?
+
+    grammar Tsign : int =
+
+correction wasm-unnamed-locals
+  in 6.2-text.types.spectec
+        -- if I' = {LOCALS (eps)^(|t_1*|)}
+  becomes
+        -- if I' = {LOCALS eps^(|t_1*|)}
+  in 6.3-text.instructions.spectec
+      | (x,I'):Ttypeuse_(I) => _IDX x
+        ----
+        -- if I' = {LOCALS (eps)*}
+  becomes
+      | (x,I'):Ttypeuse_(I) => _IDX x
+        ----
+        -- if I' = {LOCALS (id?)*}
+        -- (if id? = eps)*
+  in 6.3-text.instructions.spectec
+      | "call_indirect" x:Ttableidx_(I) (y,I'):Ttypeuse_(I) => CALL_INDIRECT x $($(_IDX y))
+        -- if I' = {LOCALS (eps)*}
+  becomes
+      | "call_indirect" x:Ttableidx_(I) (y,I'):Ttypeuse_(I) => CALL_INDIRECT x $($(_IDX y))
+        -- if I' = {LOCALS (id?)*}
+        -- (if id? = eps)*
+  in 6.3-text.instructions.spectec
+      | "return_call_indirect" x:Ttableidx_(I) (y,I'):Ttypeuse_(I) => RETURN_CALL_INDIRECT x $($(_IDX y))
+        -- if I' = {LOCALS (eps)*}
+  becomes
+      | "return_call_indirect" x:Ttableidx_(I) (y,I'):Ttypeuse_(I) => RETURN_CALL_INDIRECT x $($(_IDX y))
+        -- if I' = {LOCALS (id?)*}
+        -- (if id? = eps)*
+
+correction wasm-any-function-type
+  in 6.2-text.types.spectec
+      | "(" "type" x:Ttypeidx_(I) ")" => (x, I')
+        ----
+        -- if I.TYPEDEFS[x] = _DEF (REC st*) i
+        -- if st*[i] = SUB FINAL (FUNC t_1* -> t_2*)
+  becomes
+      | "(" "type" x:Ttypeidx_(I) ")" => (x, I')
+        ----
+        -- if I.TYPEDEFS[x] = _DEF (REC st*) i
+        -- if st*[i] = SUB final? yy* (FUNC t_1* -> t_2*)
+  in 6.2-text.types.spectec
+      | "(" "type" x:Ttypeidx_(I) ")" (t_1,id?)*:Tparam_(I)* t_2*:Tresult_(I)* => (x, I')
+        ----
+        -- if I.TYPEDEFS[x] = _DEF (REC st*) i
+        -- if st*[i] = SUB FINAL (FUNC t_1* -> t_2*)
+  becomes
+      | "(" "type" x:Ttypeidx_(I) ")" (t_1,id?)*:Tparam_(I)* t_2*:Tresult_(I)* => (x, I')
+        ----
+        -- if I.TYPEDEFS[x] = _DEF (REC st*) i
+        -- if st*[i] = SUB final? yy* (FUNC t_1* -> t_2*)
