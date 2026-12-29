@@ -32,3 +32,37 @@ correction wasm-nested-annotations
     grammar Tannotitem =
       | Tspace | Tkeyword | TuNplain | TsNplain | TfNplain | Tstring | Tid | Treserved
       | "(" Tannotitem* ")"
+
+correction wasm-fraction-digits
+  in 6.1-text.values.spectec
+      | d:Tdigit "_"? p:Tfrac => $((d + p/10) / 10)
+  becomes
+      | d:Tdigit "_"? p:Tfrac => $((d + p) / 10)
+  in 6.1-text.values.spectec
+      | h:Thexdigit "_"? p:Thexfrac => $((h + p/16) / 16)
+  becomes
+      | h:Thexdigit "_"? p:Thexfrac => $((h + p) / 16)
+
+correction wasm-negative-exponents
+  in 6.1-text.values.spectec
+      | p:Tmant ("E" | "e") s:Tsign ee:Tnum => $(p * 10^(s * ee))
+  becomes
+      | p:Tmant ("E" | "e") $((+1)):Tsign ee:Tnum => $(p * 10^ee)
+      | p:Tmant ("E" | "e") $((-1)):Tsign ee:Tnum => $(p / 10^ee)
+  in 6.1-text.values.spectec
+      | "0x" p:Thexmant ("P" | "p") s:Tsign ee:Tnum => $(p * 2^(s * ee))
+  becomes
+      | "0x" p:Thexmant ("P" | "p") $((+1)):Tsign ee:Tnum => $(p * 2^ee)
+      | "0x" p:Thexmant ("P" | "p") $((-1)):Tsign ee:Tnum => $(p / 2^ee)
+
+correction wasm-optional-exponent
+  in 6.1-text.values.spectec
+    grammar Tfloat : rat =
+  becomes
+    grammar Tfloat : rat =
+      | p:Tmant => p
+  in 6.1-text.values.spectec
+    grammar Thexfloat : rat =
+  becomes
+    grammar Thexfloat : rat =
+      | "0x" p:Thexmant => p

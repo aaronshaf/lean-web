@@ -274,4 +274,51 @@ and comments are text, and do not count. -/
 theorem annotations_are_nested : ¬Spec.Tannot "(@x ()".toList ∧ ¬Spec.Tannot "(@x))".toList :=
   ⟨fun h => absurd (annotation_is_balanced h (by decide)) (by decide), fun h => absurd (annotation_is_balanced h (by decide)) (by decide)⟩
 
+/-! ## Numbers -/
+
+/-- spec 016 FR2 (`wasm-fraction-digits`): the digits `25` after a point are a quarter. -/
+theorem two_digits_are_hundredths : Spec.Tfrac "25".toList (1 / 4) := by
+  have five : Spec.Tfrac "5".toList (((5 : Nat) : Rat) / 10) := .digit .mk_6
+  have all := Spec.Tfrac.frac (k := 0) (bs := "2".toList) .mk_3 (by decide) five
+  have e : (((2 : Nat) : Rat) + ((5 : Nat) : Rat) / 10) / 10 = 1 / 4 := by decide +kernel
+  exact e ▸ all
+
+/-- spec 016 FR2 (`wasm-fraction-digits`): so are the digits `18` in a hexadecimal number 24 parts of 256. -/
+theorem two_hexadecimal_digits : Spec.Thexfrac "18".toList (24 / 256) := by
+  have eight : Spec.Thexfrac "8".toList (((8 : Nat) : Rat) / 16) := .hexdigit (.digit .mk_9)
+  have all := Spec.Thexfrac.hexfrac (k := 0) (bs := "1".toList) (.digit .mk_2) (by decide) eight
+  have e : (((1 : Nat) : Rat) + ((8 : Nat) : Rat) / 16) / 16 = 24 / 256 := by decide +kernel
+  exact e ▸ all
+
+/-- spec 016 FR2 (`wasm-negative-exponents`): `1e-3` is a number that is no integer. -/
+theorem exponents_can_be_negative : Spec.Tfloat "1e-3".toList (1 / 1000) := by
+  have one : Spec.Tmant "1".toList ((1 : Nat) : Rat) := .num (k := 0) (.digit .mk_2) (by decide)
+  have all := Spec.Tfloat.num_2 one .case_2 .mk_3 (.digit .mk_4) (by decide)
+  have e : ((1 : Nat) : Rat) / ((10 ^ 3 : Nat) : Rat) = 1 / 1000 := by decide +kernel
+  exact e ▸ all
+
+/-- spec 016 FR2 (`wasm-negative-exponents`): so is `0x1p-1`, and with a positive exponent nothing changes: `1e2` and `0x1p+1`. -/
+theorem exponents_have_signs :
+    Spec.Thexfloat "0x1p-1".toList (1 / 2) ∧ Spec.Tfloat "1e2".toList 100 ∧ Spec.Thexfloat "0x1p+1".toList 2 := by
+  have one : Spec.Tmant "1".toList ((1 : Nat) : Rat) := .num (k := 0) (.digit .mk_2) (by decide)
+  have hexadecimal : Spec.Thexmant "1".toList ((1 : Nat) : Rat) := .hexnum (k := 0) (.hexdigit (.digit .mk_2)) (by decide)
+  refine ⟨?_, ?_, ?_⟩
+  · have all := Spec.Thexfloat.num_2 hexadecimal .case_2 .mk_3 (.digit .mk_2) (by decide)
+    have e : ((1 : Nat) : Rat) / ((2 ^ 1 : Nat) : Rat) = 1 / 2 := by decide +kernel
+    exact e ▸ all
+  · have all := Spec.Tfloat.num one .case_2 .mk (.digit .mk_3)
+    have e : ((1 : Nat) : Rat) * ((10 ^ 2 : Nat) : Rat) = 100 := by decide +kernel
+    exact e ▸ all
+  · have all := Spec.Thexfloat.num hexadecimal .case_2 .mk_2 (.digit .mk_2)
+    have e : ((1 : Nat) : Rat) * ((2 ^ 1 : Nat) : Rat) = 2 := by decide +kernel
+    exact e ▸ all
+
+/-- spec 016 FR2 (`wasm-optional-exponent`): a number needs no exponent. -/
+theorem exponents_can_be_left_out : Spec.Tfloat "1".toList 1 :=
+  .mant (.num (k := 0) (.digit .mk_2) (by decide))
+
+/-- spec 016 FR2 (`wasm-optional-exponent`): nor does a hexadecimal one: `0x1`. -/
+theorem hexadecimal_exponents_can_be_left_out : Spec.Thexfloat "0x1".toList 1 :=
+  .hexmant (.hexnum (k := 0) (.hexdigit (.digit .mk_2)) (by decide))
+
 end Wasm.Test.Corrections

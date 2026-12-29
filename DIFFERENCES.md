@@ -376,3 +376,30 @@ The reference is the source of the core specification in SpecTec, at the commit 
 - **Who does so**: `annotations.wast` of the core suite, lines 82 to 89, the reference interpreter and SpiderMonkey 162.0.2.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Wasm.Test.Corrections.annotations_are_nested`, `annotation_is_balanced`; `corrections_have_a_page_and_an_entry`.
+
+### `0.25` is a quarter (`6.1-text.values.spectec`, lines 40 and 44)
+
+- **The reference**: each digit after the first one of a fraction is divided by the base twice, so `0.25` is 0.205.
+- **Here** ([wasm-fraction-digits](docs/spec-issues/wasm-fraction-digits.md)): each digit has its place: `(d + p) / 10`, and `(h + p) / 16` in hexadecimal.
+- **Why**: every number with two digits after the point has a wrong value otherwise.
+- **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.two_digits_are_hundredths`, `two_hexadecimal_digits`; `corrections_have_a_page_and_an_entry`.
+
+### `1e-3` is a thousandth (`6.1-text.values.spectec`, lines 60 and 63)
+
+- **The reference**: the exponent of a power is a natural number in SpecTec, so a number with a negative exponent has no value.
+- **Here** ([wasm-negative-exponents](docs/spec-issues/wasm-negative-exponents.md)): a negative exponent divides.
+- **Why**: the document computes with real numbers there.
+- **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.exponents_can_be_negative`; `corrections_have_a_page_and_an_entry`.
+
+### A floating-point number needs no exponent (`6.1-text.values.spectec`, lines 59 to 63)
+
+- **The reference**: the only production has an exponent, so `f64.const 1` has no derivation.
+- **Here** ([wasm-optional-exponent](docs/spec-issues/wasm-optional-exponent.md)): the number alone is one too, decimal and hexadecimal.
+- **Why**: the text before SpecTec has these productions, and the document's prose asks for no exponent.
+- **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.exponents_can_be_left_out`; `corrections_have_a_page_and_an_entry`.

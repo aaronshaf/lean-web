@@ -26,6 +26,12 @@ theorem numbers_have_separators : Spec.Tnum "1_0".toList 10 := .digit_2 (k := 1)
 theorem numbers_can_be_hexadecimal : Spec.TuN 32 "0x1f".toList 31 :=
   .hexnum (bs := "1f".toList) (.hexdigit_2 (k := 0) (.hexdigit (.digit .mk_2)) (by decide) .mk_12) (by decide) rfl
 
+/-- spec 016 FR2: a number with a point is computed in the rationals: `1.5`. -/
+theorem numbers_have_fractions : Spec.Tmant "1.5".toList (3 / 2) := by
+  have all := Spec.Tmant.frac (.digit .mk_2) (Spec.Tfrac.digit .mk_6)
+  have e : ((1 : Nat) : Rat) + ((5 : Nat) : Rat) / 10 = 3 / 2 := by decide +kernel
+  exact e ▸ all
+
 theorem digit_is_a_digit {s : List Char} {n : Nat} (h : Spec.Tdigit s n) : s.head? ≠ some '_' ∧ s ≠ [] := by
   cases h <;> decide
 
