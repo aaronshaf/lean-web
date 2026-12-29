@@ -18,8 +18,8 @@ use crate::steps::Steps;
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    axioms, commits, cycle, deps, differential, fetch, files, generate, lake, layout, public_check, replay,
-    spec_check, specs, stock, test_knowledge,
+    axioms, commits, coverage, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
+    replay, spec_check, specs, stock, test_knowledge,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -166,6 +166,9 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     if has(Check::TestKnowledge) {
         steps.step("test-knowledge", || test_knowledge::check_present(repo, set));
     }
+    if has(Check::Coverage) {
+        steps.step("coverage --check", || coverage::check(repo, &base));
+    }
     if has(Check::Profiles) {
         steps.step("profiles", || differential::hold_profiles(repo, set, Vec::new(), false));
     }
@@ -239,6 +242,8 @@ enum Check {
     TestKnowledge,
     /// `profiles`: what each profile prints for the programs of `tests/profiles/`, and its engine.
     Profiles,
+    /// `coverage --check`: nothing of the texts that was done is not any more.
+    Coverage,
 }
 
 /// The checks that a landing can run besides the suites, by their names in the cycle, which has them all.
@@ -250,8 +255,10 @@ pub fn landing_checks() -> impl Iterator<Item = &'static str> {
         Check::LeanOfAll => &["build", "stock", "axioms", "replay"],
         Check::TestKnowledge => &["test-knowledge-latest"],
         Check::Profiles => &["profiles-latest"],
+        Check::Coverage => &["coverage"],
     };
-    let asked = [Check::Rust, Check::Gen, Check::LeanOfAll, Check::TestKnowledge, Check::Profiles];
+    let asked =
+        [Check::Rust, Check::Gen, Check::LeanOfAll, Check::TestKnowledge, Check::Profiles, Check::Coverage];
     ["files", "spec-check", "deps"].into_iter().chain(asked.iter().flat_map(of).copied().collect::<Vec<_>>())
 }
 
@@ -643,11 +650,15 @@ mod tests {
             ("xtask/src/test_knowledge.rs", Check::TestKnowledge),
             ("xtask/src/differential.rs", Check::Profiles),
             ("xtask/src/suites.rs", Check::Profiles),
+            ("xtask/src/coverage.rs", Check::Coverage),
+            ("xtask/src/map.rs", Check::Coverage),
+            ("crates/units/src/sentences.rs", Check::Coverage),
+            ("docs/open-points.md", Check::Coverage),
             ("xtask/landing.toml", Check::Rust),
         ] {
             assert!(of(path).contains(&check), "{path}: no {check:?}");
         }
-        for path in ["xtask/src/cli.rs", "xtask/src/pin.rs", "xtask/src/coverage.rs"] {
+        for path in ["xtask/src/cli.rs", "xtask/src/pin.rs"] {
             assert_eq!(of(path), [Check::Rust].into(), "{path}");
         }
         // Whoever renames a module changes the map.
@@ -765,8 +776,15 @@ mod tests {
             map.plan(&changed, &BTreeSet::new(), &[]).unwrap()
         };
         let checks = |command: &str| of(command).checks.into_iter().collect::<Vec<_>>();
-        assert_eq!(checks("coverage"), []);
-        assert_eq!(checks("gen"), [Check::TestKnowledge]);
+        assert_eq!(checks("coverage"), [Check::Coverage]);
+        assert_eq!(checks("gen"), [Check::TestKnowledge, Check::Coverage]);
+        // Every crate that counts units, too.
+        for own in layout::all_crates(&Tree::load(&repo).unwrap()).unwrap() {
+            let changed = Differences { crates: set(&[&own.name]), ..Differences::default() };
+            let plan = map.plan(&changed, &BTreeSet::new(), &[]).unwrap();
+            let counts = own.metadata.coverage.is_some();
+            assert!(!counts || plan.checks.contains(&Check::Coverage), "{} counts units", own.name);
+        }
         assert_eq!(checks("replay"), [Check::LeanOfAll]);
         assert_eq!(checks("conformance crypto/cavp"), [Check::TestKnowledge]);
         assert_eq!(checks("conformance test262"), [Check::TestKnowledge, Check::Profiles]);
@@ -802,8 +820,8 @@ mod tests {
             let library = libraries[0];
             for (inside, checks, own) in [
                 ("README.md", &[][..], ""),
-                (&format!("lean/{library}/Decode.lean"), &[Check::TestKnowledge], library),
-                ("spec-data/rfc/1/a.txt", &[Check::Rust], ""),
+                (&format!("lean/{library}/Decode.lean"), &[Check::TestKnowledge, Check::Coverage], library),
+                ("spec-data/rfc/1/a.txt", &[Check::Rust, Check::Coverage], ""),
                 ("crates/tables/src/main.rs", &[Check::Rust], ""),
                 ("crates/tables/Cargo.toml", &[Check::Rust], ""),
                 ("crates/tables/src/page.js", &[Check::Rust], ""),

@@ -9,6 +9,9 @@ use anyhow::Result;
 use crate::fetch;
 use crate::repo::{self, Repo};
 
+/// The tree for the commit that a branch starts from: its generators write there, and its readers count.
+pub const BASE: &str = "target/landing/base";
+
 /// The tree in this directory of the checkout.
 pub fn open(repo: &Repo, directory: &str) -> Result<Repo> {
     let tree = Repo { root: repo.path(directory) };

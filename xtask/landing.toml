@@ -14,6 +14,7 @@
 #         `lean-of-all`    every library built by both Leans, the axioms of every theorem, and `replay` of every module;
 #         `test-knowledge` nothing of a test suite is in the libraries;
 #         `profiles`       what each profile and its engine print for tests/profiles.
+#         `coverage`       `cargo xtask coverage --check`: every unit of a text that was transcribed or closed at the base still is.
 # test262: slices to run; they are in tests/expectations/test262/latest.txt.
 #
 # Three things need no rule. The modules of Lean that the change reaches, by what imports what, are built by both Leans, their
@@ -65,6 +66,18 @@ paths = [
 tools = ["test_knowledge"]
 inputs = ["gen", "conformance **", "differential **"]
 checks = ["test-knowledge"]
+
+# What says how much of the texts is done: the comments of the libraries, the open points, the decisions and Scopes of the specs, the
+# transcriptions, the texts, and the crates that read them.
+[[rule]]
+paths = [
+  "lean/**.lean", "subprojects/*/lean/**.lean", "specs/**/spec.md", "subprojects/*/specs/**/spec.md", "docs/open-points.md",
+  "spec-data/**", "subprojects/*/spec-data/**", "xtask/coverage.toml",
+]
+crates = ["notation", "rfc-text", "wasm-gen"]
+tools = ["coverage"]
+inputs = ["coverage", "gen"]
+checks = ["coverage"]
 
 # The comparison with real engines, and what each profile prints.
 [[rule]]

@@ -209,6 +209,22 @@ pub fn write_there(
     Ok(())
 }
 
+/// The same for every generator of a tree, by its own cargo.
+pub fn write_quietly(tree: &Repo, cargo: &dyn Fn() -> Command) -> Result<()> {
+    let own: Vec<_> = packages(&Tree::load(tree)?)?.into_iter().collect();
+    write_there(tree, &own, &|_| Program::Built(cargo()))
+}
+
+/// Write everything in this checkout, for a command that is about something else. It says nothing; an error has what a generator said.
+pub fn write_silently(repo: &Repo) -> Result<()> {
+    let generators = generators(&Tree::load(repo)?)?;
+    for said in at_once(repo, &generators, &["gen"]) {
+        let (verdict, text) = said?;
+        ensure!(verdict == Verdict::Pass, "a generator does not write:\n{text}");
+    }
+    remove_left_over(repo, &generators)
+}
+
 fn remove_left_over(repo: &Repo, generators: &[Generator]) -> Result<()> {
     let modules = modules::load(repo)?;
     for path in modules.iter().map(|m| m.path.as_str()).filter(|path| is_left_over(path, generators)) {

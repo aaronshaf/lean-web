@@ -171,7 +171,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `review: milestone exit criteria checked by their commands`; `review: each agent has one subsystem in flight and takes it to complete (the map); no lane holds back work for its milestone's number, and none starts M5 to M8 or M24 early`; `TODO xtask coverage --check` (spec 004 FR25) | review, integration |
+| FR1 | `review: milestone exit criteria checked by their commands`; `review: each agent has one subsystem in flight and takes it to complete (the map); no lane holds back work for its milestone's number, and none starts M5 to M8 or M24 early`; `xtask coverage --check` (spec 004 FR25) | review, integration |
 | FR2 | `TODO xtask owners --check` (every directory listed in `OWNERS.toml`, generated from this spec) | integration |
 | FR3 | `xtask spec-check` (a lane's spec has `plan.md` once a test protects it) | integration |
 | FR4 | `review` | review |

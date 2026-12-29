@@ -8,24 +8,28 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use conformance::Status;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use versions::{DEFAULT_SET, VersionSet, Versions};
 
 use crate::cli::{Args, Verdict};
 use crate::layout::{self, Counts};
 use crate::map::{self, Row};
 use crate::repo::{self, Repo};
-use crate::tree::Tree;
-use crate::{own_suites, suites, texts};
+use crate::tree::{self, Finding, Tree};
+use crate::{commits, generate, own_suites, second_tree, suites, texts};
 
 /// What the specs do not say.
 const WHOSE: &str = "xtask/coverage.toml";
 
 /// What a unit waits for that nobody but its writer has read.
 const SECOND_READER: &str = "a second reader";
+
+/// What a paragraph waits for that nobody has looked at.
+const UNSEEN: &str = "somebody to look at it";
 
 /// How many of the constructs are shown when no subsystem is named.
 const SHOWN: usize = 25;
@@ -121,6 +125,13 @@ impl Unit {
     fn is_read_once(&self) -> bool {
         self.excluded.is_none() && self.waits == [SECOND_READER]
     }
+
+    /// Whether it is a paragraph that nobody has looked at yet. One that somebody has is a unit like any other.
+    fn is_unseen(&self) -> bool {
+        self.excluded.is_none()
+            && self.kind == Some(Kind::Prose)
+            && self.waits.iter().any(|what| what == UNSEEN)
+    }
 }
 
 /// How many units there are, and how many of them are done.
@@ -198,50 +209,476 @@ struct Counted {
     unread: BTreeSet<String>,
     /// The texts whose reader does not say what a unit calls.
     without_calls: BTreeSet<String>,
+    /// The texts that `xtask/coverage.toml` leaves out as a whole.
+    left_out: BTreeSet<String>,
 }
 
 pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
-    let tree = Tree::load(repo)?;
-    let rows = map::rows(&tree)?;
-    for name in &args.positional {
-        let known = || rows.iter().map(|row| format!("`{}`", row.subsystem)).collect::<Vec<_>>().join(", ");
-        ensure!(
-            rows.iter().any(|row| row.subsystem == *name),
-            "no subsystem `{name}`: there are {}",
-            known()
-        );
+    // Comments of generated modules count too, and git has none of them.
+    generate::write_silently(repo)?;
+    if let Some(file) = args.value("counts") {
+        ensure!(args.positional.is_empty() && !args.flag("check"), "`--counts` is about every text");
+        let known = Known::of(repo)?;
+        let counted = known.count(repo, &|package| of_this_checkout(repo, package))?;
+        write(Path::new(file), &Tally::of(&known, &counted)?)?;
+        return Ok(Verdict::Pass);
     }
-    let versions = Versions::load(&repo.root)?;
-    let set = versions.set(DEFAULT_SET)?;
-    let about = texts::of_specs(repo)?;
-    let whose = std::fs::read_to_string(repo.path(WHOSE)).with_context(|| format!("reading {WHOSE}"))?;
-    let whose: Whose = toml::from_str(&whose).with_context(|| format!("reading {WHOSE}"))?;
-    let texts = whose_is_each(&rows, &about, &versions, set, &whose)?;
-    let (there, gone): (Vec<Text>, Vec<Text>) = texts.into_iter().partition(|text| text.directory.is_dir());
-    let is_asked = |text: &&Text| args.positional.is_empty() || args.positional.contains(&text.subsystem);
-    let needed: Vec<&str> = gone
-        .iter()
-        .filter(is_asked)
-        .filter(|text| !may_be_gone(&versions, &text.input))
-        .map(|text| text.input.as_str())
-        .collect();
-    ensure!(needed.is_empty(), "not here: `cargo xtask fetch {}`", needed.join(" "));
-    let units = read(repo, &tree, set, &there)?;
-    let counted = Counted::new(rows, units, &there, &whose)?;
-    print!("{}", counted.show(&args.positional, &there));
-    if !gone.is_empty() {
-        let names: BTreeSet<&str> = gone.iter().map(|text| text.input.as_str()).collect();
+    if args.flag("check") {
+        ensure!(args.positional.is_empty(), "`--check` is about every text");
+        let base = args.value("base").map_or_else(|| repo.merge_base(), |rev| Ok(rev.to_string()))?;
+        return check(repo, &base);
+    }
+    let known = Known::of(repo)?;
+    for name in &args.positional {
+        let is_one = known.rows.iter().any(|row| row.subsystem == *name);
+        let all: Vec<String> = known.rows.iter().map(|row| format!("`{}`", row.subsystem)).collect();
+        ensure!(is_one, "no subsystem `{name}`: there are {}", all.join(", "));
+    }
+    known.has_what_can_be_fetched(|text| {
+        args.positional.is_empty() || args.positional.contains(&text.subsystem)
+    })?;
+    let counted = known.count(repo, &|package| of_this_checkout(repo, package))?;
+    print!("{}", counted.show(&args.positional, &known.there));
+    if !known.gone.is_empty() {
+        let names: BTreeSet<&str> = known.gone.iter().map(|text| text.input.as_str()).collect();
         let names: Vec<&str> = names.into_iter().collect();
         println!(
             "\nNot here, and so not counted, and nothing that calls them is closed: `cargo xtask fetch {}`",
             names.join(" ")
         );
     }
-    print!("{}", not_pinned(&counted.rows, &about, &whose, &args.positional));
+    print!("{}", not_pinned(&counted.rows, &known.about, &known.whose, &args.positional));
     if args.positional.is_empty() {
-        println!("\n{}", of_suites(repo, &tree, set)?);
+        println!("\n{}", of_suites(repo, &known.tree, known.versions.set(DEFAULT_SET)?)?);
     }
     Ok(Verdict::Pass)
+}
+
+/// What a checkout says of its texts, before anybody reads them.
+struct Known {
+    tree: Tree,
+    rows: Vec<Row>,
+    versions: Versions,
+    about: BTreeMap<u16, texts::About>,
+    whose: Whose,
+    /// The texts that are here, and those that are not.
+    there: Vec<Text>,
+    gone: Vec<Text>,
+}
+
+impl Known {
+    fn of(repo: &Repo) -> Result<Known> {
+        let tree = Tree::load(repo)?;
+        let rows = map::rows(&tree)?;
+        let versions = Versions::load(&repo.root)?;
+        let about = texts::of_specs(repo)?;
+        let whose = std::fs::read_to_string(repo.path(WHOSE)).with_context(|| format!("reading {WHOSE}"))?;
+        let whose: Whose = toml::from_str(&whose).with_context(|| format!("reading {WHOSE}"))?;
+        let texts = whose_is_each(&rows, &about, &versions, versions.set(DEFAULT_SET)?, &whose)?;
+        let (there, gone) = texts.into_iter().partition(|text: &Text| text.directory.is_dir());
+        Ok(Known { tree, rows, versions, about, whose, there, gone })
+    }
+
+    /// An error when one of these texts is not here and `fetch` could bring it.
+    fn has_what_can_be_fetched(&self, is_asked: impl Fn(&Text) -> bool) -> Result<()> {
+        let needed =
+            self.gone.iter().filter(|text| is_asked(text) && !may_be_gone(&self.versions, &text.input));
+        let needed: Vec<&str> = needed.map(|text| text.input.as_str()).collect();
+        ensure!(needed.is_empty(), "not here: `cargo xtask fetch {}`", needed.join(" "));
+        Ok(())
+    }
+
+    /// The units of every text that is here, each by the program that `reader` starts for a crate.
+    fn count(&self, repo: &Repo, reader: &Start<'_>) -> Result<Counted> {
+        let units = read(&self.tree, self.versions.set(DEFAULT_SET)?, &self.there, reader)?;
+        Counted::new(self.rows.clone(), units, &self.there, &self.whose)
+            .with_context(|| format!("counting in {}", repo.root.display()))
+    }
+}
+
+/// Starts the program of a crate, at the root of the checkout whose texts it counts.
+type Start<'a> = dyn Fn(&str) -> Command + Sync + 'a;
+
+fn of_this_checkout(repo: &Repo, package: &str) -> Command {
+    let mut command = repo::cargo(repo);
+    command.args(["run", "--quiet", "--release", "--package", package, "--"]);
+    command
+}
+
+/// The units of a text that are done.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct Done {
+    /// All that its reader finds, the paragraphs that nobody has looked at among them; none for a text without a reader.
+    units: BTreeSet<String>,
+    transcribed: BTreeSet<String>,
+    /// Those of them that are closed; none when the reader does not say what units call.
+    closed: BTreeSet<String>,
+}
+
+impl Done {
+    /// What another way to count makes of the same text and the same tree: `units 20 -> 17 (3 gone), transcribed 3 -> 3, closed 3 -> 3`, with
+    /// how many of the old ones are not among the new, by their names.
+    fn change(&self, new: &Done) -> String {
+        let of = |old: &BTreeSet<String>, new: &BTreeSet<String>| {
+            let gone = old.difference(new).count();
+            let gone = if gone > 0 { format!(" ({} gone)", grouped(gone)) } else { String::new() };
+            format!("{} -> {}{gone}", grouped(old.len()), grouped(new.len()))
+        };
+        format!(
+            "units {}, transcribed {}, closed {}",
+            of(&self.units, &new.units),
+            of(&self.transcribed, &new.transcribed),
+            of(&self.closed, &new.closed)
+        )
+    }
+}
+
+/// What is done of each text, by its name and its pinned version: another version is another text.
+type AllDone = BTreeMap<String, Done>;
+
+/// What a commit has. Its own program writes it for the check of a later one (`--counts`), so that a field can only be added with a default.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct Tally {
+    done: AllDone,
+    /// The texts that were not there when it was counted, by the same names.
+    gone: BTreeSet<String>,
+}
+
+impl Tally {
+    fn of(known: &Known, counted: &Counted) -> Result<Tally> {
+        let set = known.versions.set(DEFAULT_SET)?;
+        let name = |text: &Text| Ok(format!("{} {}", text.name, set.version(&text.input)?));
+        let gone = known.gone.iter().map(name).collect::<Result<_>>()?;
+        Ok(Tally { done: counted.done(&known.versions)?, gone })
+    }
+}
+
+/// Where the counts of commits are kept, by the hashes of their trees.
+const COUNTS: &str = "target/coverage/counts";
+
+/// `coverage --check`: every unit that is transcribed or closed at the base still is, whatever else is done, and every reader finds all units
+/// that it found. The base is counted in its own tree by its own program and its own readers, so that nothing of a change is held to itself. A
+/// commit says which units were found wrong, `Undone: <text>:<unit>: <why>`, and a decision can give one up: such units are put back before
+/// the two are compared, with what they take from others. `Recounted: <text>: <change>: <why>` is for a change of a reader, or of this program,
+/// that counts in another way: then the base is counted by this checkout too, and what that changes, with everything else as it was, has to be
+/// what the line says.
+pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
+    let commit = format!("{base}^{{commit}}");
+    let commit =
+        repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?.trim().to_string();
+    let known = Known::of(repo)?;
+    known.has_what_can_be_fetched(|_| true)?;
+    let messages: Vec<String> =
+        commits::since(repo, base)?.into_iter().map(|commit| commit.message).collect();
+    let said = Said::read(&messages)?;
+    let counted = known.count(repo, &|package| of_this_checkout(repo, package))?;
+    let now = Tally::of(&known, &counted)?;
+    keep(repo, &now)?;
+    let mut before =
+        at_base(repo, &commit, &|commit, tree, kept| by_itself(commit, tree, kept, &second_tree::cargo))?;
+    let mut findings = Vec::new();
+    if !said.recounted.is_empty() {
+        let again = by_ours(repo, &commit)?;
+        findings.extend(said.recount(&mut before, &again.done));
+    }
+    findings.extend(not_known(&before, &now));
+    findings.extend(said.wrong(&before.done, &now.done));
+    let put_back = counted.with(&said.undone, &before.done);
+    findings.extend(fewer(&before.done, &Tally { done: put_back.done(&known.versions)?, ..now.clone() }));
+    let verdict = tree::report("coverage --check", &mut findings);
+    for line in counted.given_up(&before.done).into_iter().chain(newer(&before, &now.done)) {
+        println!("{line}");
+    }
+    for name in before.done.keys().filter(|name| now.gone.contains(*name)) {
+        println!("not here, and so not compared: {name}");
+    }
+    // What a text has is the same in both, so that the readers make the difference.
+    for (name, old) in &before.done {
+        if let Some(new) = now.done.get(name).filter(|new| new.units != old.units && !old.units.is_empty()) {
+            println!("{name}: {}", old.change(new));
+        }
+    }
+    let sum = |all: &AllDone| {
+        let of = |count: fn(&Done) -> usize| grouped(all.values().map(count).sum());
+        format!(
+            "{} transcribed and {} closed",
+            of(|done| done.transcribed.len()),
+            of(|done| done.closed.len())
+        )
+    };
+    println!("coverage --check: {} at {}, {} here", sum(&before.done), &commit[..10], sum(&now.done));
+    Ok(verdict)
+}
+
+/// `rfc8032` of `rfc8032 2017-01`.
+fn text_of(name: &str) -> &str {
+    name.split(' ').next().unwrap_or(name)
+}
+
+/// Whether another version of a text has taken the place of this one, by their names.
+fn is_newer(name: &str, now: &AllDone) -> bool {
+    !now.contains_key(name) && now.keys().any(|other| text_of(other) == text_of(name))
+}
+
+/// The texts in which something that was done is not any more, each with some of it, and those that have lost units. A text in another
+/// version is another one, and its units are others. One that this machine does not have is not compared.
+fn fewer(before: &AllDone, now: &Tally) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    let nothing = Done::default();
+    for (name, old) in before.iter().filter(|(name, _)| !now.gone.contains(*name)) {
+        if is_newer(name, &now.done) {
+            continue;
+        }
+        let new = now.done.get(name).unwrap_or(&nothing);
+        let mut find = |message: String| findings.push(Finding::new(text_of(name), 0, message));
+        let lost = |old: &BTreeSet<String>, new: &BTreeSet<String>| {
+            let lost: Vec<&str> = old.difference(new).map(String::as_str).collect();
+            let some = lost[..lost.len().min(5)].join(", ");
+            let more = if lost.len() > 5 { ", …" } else { "" };
+            (!lost.is_empty()).then(|| (grouped(lost.len()), format!("{some}{more}")))
+        };
+        for (what, old, new) in
+            [("transcribed", &old.transcribed, &new.transcribed), ("closed", &old.closed, &new.closed)]
+        {
+            if let Some((count, some)) = lost(old, new) {
+                find(format!(
+                    "{count} units are not {what} any more: {some}. What is done stays done, unless a commit says \
+                     `Undone: <text>:<unit>: <why>` (spec 004 FR25)"
+                ));
+            }
+        }
+        if let Some((count, some)) = lost(&old.units, &new.units) {
+            find(format!(
+                "its reader does not find {count} units any more that it found at the base: {some}. If it is right not to, a commit says \
+                 so: `Recounted: <text>: <change>: <why>` (spec 004 FR25)"
+            ));
+        }
+    }
+    findings
+}
+
+/// Every unit that is transcribed, by its text and its name.
+fn transcribed(all: &AllDone) -> BTreeSet<(&str, &str)> {
+    all.iter()
+        .flat_map(|(name, done)| done.transcribed.iter().map(move |unit| (text_of(name), unit.as_str())))
+        .collect()
+}
+
+/// The texts of which another version is here now, with what was done of the old one, where somebody can say it, and what is of the new.
+fn newer(before: &Tally, now: &AllDone) -> Vec<String> {
+    let done = before.done.iter().filter(|(_, done)| !done.transcribed.is_empty());
+    let old = done.map(|(name, done)| (name, format!("{} transcribed", grouped(done.transcribed.len()))));
+    let old =
+        old.chain(before.gone.iter().map(|name| (name, "nobody can say what was done of it".to_string())));
+    let shown = old.filter(|(name, _)| is_newer(name, now)).flat_map(|(name, old)| {
+        let new = now.iter().filter(|(other, _)| text_of(other) == text_of(name));
+        new.map(move |(other, new)| {
+            let new = grouped(new.transcribed.len());
+            format!("another version, whose units are others: {name}: {old}; {other}: {new} transcribed")
+        })
+    });
+    shown.collect()
+}
+
+/// What a commit has to say of a text that the base pins with files that are not here.
+const NOT_KNOWN: &str = "not known";
+
+/// The texts that are here, or that nobody pins any more, and that could not be counted at the base, for the files that the base pins are not
+/// here: a pin can get other files under the same version.
+fn not_known(before: &Tally, now: &Tally) -> Vec<Finding> {
+    let is_one = |name: &&String| !now.gone.contains(*name) && !is_newer(name, &now.done);
+    let message = format!(
+        "nobody can say what was done of it at the base, for the files that the base pins are not here. Its counts are kept where the check \
+         runs on the base while they are; or a commit says `Recounted: <text>: {NOT_KNOWN}: <why>` (spec 004 FR25)"
+    );
+    before.gone.iter().filter(is_one).map(|name| Finding::new(text_of(name), 0, message.clone())).collect()
+}
+
+/// What the commits say of counts that fall.
+#[derive(Debug, Default)]
+struct Said {
+    /// The units that were found wrong, by text and name, each with why.
+    undone: BTreeMap<(String, String), String>,
+    /// The texts that are counted in another way, each with what that changes and why.
+    recounted: BTreeMap<String, (String, String)>,
+}
+
+impl Said {
+    fn read(messages: &[String]) -> Result<Said> {
+        let mut said = Said::default();
+        for message in messages {
+            for line in commits::labelled(message, "Undone:") {
+                let parsed = line.split_once(':').and_then(|(text, rest)| {
+                    let (unit, why) = rest.split_once(": ")?;
+                    let is_whole = [text, unit, why].iter().all(|part| !part.trim().is_empty());
+                    is_whole.then(|| ((text.trim().to_string(), unit.trim().to_string()), why.to_string()))
+                });
+                let (unit, why) = parsed
+                    .with_context(|| format!("`Undone: {line}` is not `Undone: <text>:<unit>: <why>`"))?;
+                said.undone.insert(unit, why);
+            }
+            for line in commits::labelled(message, "Recounted:") {
+                let parsed = line.split_once(": ").and_then(|(text, rest)| {
+                    let (change, why) = rest.split_once(": ")?;
+                    let is_whole = [text, change, why].iter().all(|part| !part.trim().is_empty());
+                    is_whole.then(|| (text.trim().to_string(), (change.trim().to_string(), why.to_string())))
+                });
+                let (text, change) = parsed.with_context(|| {
+                    format!("`Recounted: {line}` is not `Recounted: <text>: <change>: <why>`; the check says what the change is")
+                })?;
+                said.recounted.insert(text, change);
+            }
+        }
+        Ok(said)
+    }
+
+    /// Take what this checkout counts at the base for the texts that it counts in another way. What that changes is measured, so that a line for
+    /// three units cannot cover thirty: one that says something else is refused.
+    fn recount(&self, before: &mut Tally, again: &AllDone) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        for (text, (said, _)) in &self.recounted {
+            let of = |name: &&String| text_of(name) == text;
+            let names: Vec<String> = before.done.keys().chain(&before.gone).filter(of).cloned().collect();
+            let mut find = |message: String| findings.push(Finding::new(text, 0, message));
+            if names.is_empty() {
+                find("is said to be recounted, and the base has no such text (spec 004 FR25)".to_string());
+            }
+            for name in names {
+                // One that is counted by its parts now has other names, and nothing under this one.
+                let new = again.get(&name).cloned().unwrap_or_default();
+                let old = before.done.get(&name);
+                let change = old.map_or(NOT_KNOWN.to_string(), |old| old.change(&new));
+                if change != *said {
+                    find(format!(
+                        "is said to be recounted with the change `{said}`, and this checkout makes this one: `{change}` \
+                         (spec 004 FR25)"
+                    ));
+                } else if !before.gone.remove(&name) {
+                    before.done.insert(name, new);
+                }
+            }
+        }
+        findings
+    }
+
+    /// The units that a commit calls undone and that were not done at the base, or have lost nothing: one can have been corrected, and call
+    /// something now that is open.
+    fn wrong(&self, before: &AllDone, now: &AllDone) -> Vec<Finding> {
+        // 0, or 1 for one that is transcribed, or 2 for one that is closed.
+        let how_far = |all: &AllDone, (text, unit): &(String, String)| {
+            let own = all.iter().filter(|(name, _)| text_of(name) == text).map(|(_, done)| {
+                usize::from(done.transcribed.contains(unit)) + usize::from(done.closed.contains(unit))
+            });
+            own.max().unwrap_or(0)
+        };
+        let wrong = self.undone.keys().filter(|unit| how_far(before, unit) <= how_far(now, unit));
+        let message =
+            "is said to be undone, and was not done at the base, or is as far as it was (spec 004 FR25)";
+        wrong.map(|(text, unit)| Finding::new(&format!("{text}:{unit}"), 0, message)).collect()
+    }
+}
+
+/// Counts what a commit has, in its own tree, and may leave that in a file for the next time.
+type Counting<'a> = dyn Fn(&str, &Repo, &Path) -> Result<Tally> + 'a;
+
+/// What the base has. It is counted once, unless a text has come since that was not there.
+fn at_base(repo: &Repo, commit: &str, count: &Counting<'_>) -> Result<Tally> {
+    let kept = kept(repo, &format!("{commit}^{{tree}}"))?;
+    if kept.is_file() {
+        let counts = read_counts(&kept)?;
+        if !has_come(repo, commit, &counts.gone)? {
+            return Ok(counts);
+        }
+    }
+    let tree = second_tree::open(repo, second_tree::BASE)?;
+    second_tree::go_to(repo, &tree, commit)?;
+    count(commit, &tree, &kept)
+}
+
+/// Whether one of these texts of a commit is here now, with the files that it pins.
+fn has_come(repo: &Repo, commit: &str, gone: &BTreeSet<String>) -> Result<bool> {
+    if gone.is_empty() {
+        return Ok(false);
+    }
+    let own = |file: &str| repo::output(repo.command("git").args(["show", &format!("{commit}:{file}")]));
+    let pins = Versions::parse(&repo.root, &own("external.toml")?, &own("versions.toml")?)?;
+    let is_here = |name: &String| {
+        let input = text_of(name).split('/').next().unwrap_or_default();
+        let version = name.split_once(' ').map_or("", |(_, version)| version);
+        matches!(pins.if_there(input, version), Ok(Some(_)))
+    };
+    Ok(gone.iter().any(is_here))
+}
+
+/// The program of the base counts its texts: whatever a change makes of this one, or of what it is built from, nothing is held to the rules of
+/// the change. A commit from before it could do so is counted by this one, with its own readers, and those counts are not kept.
+fn by_itself(
+    commit: &str,
+    tree: &Repo,
+    kept: &Path,
+    cargo: &(dyn Fn(&Path) -> Command + Sync),
+) -> Result<Tally> {
+    let commands =
+        std::fs::read_to_string(tree.path("xtask/src/main.rs")).context("the commands of the base")?;
+    if !commands.contains("name: \"counts\"") {
+        println!(
+            "{} cannot count its texts for others, and is counted by the rules of this checkout",
+            &commit[..10]
+        );
+        return in_tree(tree, &|package| {
+            let mut command = cargo(&tree.root);
+            command.args(["run", "--quiet", "--release", "--package", package, "--"]);
+            command
+        });
+    }
+    std::fs::create_dir_all(kept.parent().context("a file is in a directory")?)?;
+    let mut command = cargo(&tree.root);
+    command.args(["run", "--quiet", "--package", "xtask", "--", "coverage", "--counts"]).arg(kept);
+    repo::output(&mut command).with_context(|| format!("counting the texts of {}", &commit[..10]))?;
+    read_counts(kept)
+}
+
+/// What this checkout makes of the base: this program, and the readers that were built when this checkout was counted.
+fn by_ours(repo: &Repo, commit: &str) -> Result<Tally> {
+    let tree = second_tree::open(repo, second_tree::BASE)?;
+    second_tree::go_to(repo, &tree, commit)?;
+    in_tree(&tree, &|package| {
+        let mut command = Command::new(repo.path("target/release").join(package));
+        command.current_dir(&tree.root);
+        command
+    })
+}
+
+/// What this program counts in another tree, with these readers.
+fn in_tree(tree: &Repo, reader: &Start<'_>) -> Result<Tally> {
+    generate::write_quietly(tree, &|| second_tree::cargo(&tree.root))?;
+    let known = Known::of(tree)?;
+    Tally::of(&known, &known.count(tree, reader)?)
+}
+
+/// Where the counts of a tree of git are kept, which its own program has made: whatever decides them is in the tree.
+fn kept(repo: &Repo, tree: &str) -> Result<PathBuf> {
+    let hash = repo::output(repo.command("git").args(["rev-parse", "--verify", tree]))?;
+    Ok(repo.path(COUNTS).join(format!("{}.json", hash.trim())))
+}
+
+fn read_counts(path: &Path) -> Result<Tally> {
+    let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    serde_json::from_str(&text).with_context(|| format!("reading {}", path.display()))
+}
+
+fn write(path: &Path, counts: &Tally) -> Result<()> {
+    std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
+    std::fs::write(path, serde_json::to_string(counts)?)
+        .with_context(|| format!("writing {}", path.display()))
+}
+
+/// Keep the counts of this commit, which is the base of the next one; not when something here is in no commit.
+fn keep(repo: &Repo, counts: &Tally) -> Result<()> {
+    if repo::output(repo.command("git").args(["status", "--porcelain"]))?.is_empty() {
+        write(&kept(repo, "HEAD^{tree}")?, counts)?;
+    }
+    Ok(())
 }
 
 /// The texts that nobody has pinned yet: they are not in the counts, and are named for that.
@@ -418,7 +855,7 @@ fn matches(pattern: &str, name: &str) -> bool {
 }
 
 /// The units of every text: from its reader, or else its sections.
-fn read(repo: &Repo, tree: &Tree, set: VersionSet<'_>, texts: &[Text]) -> Result<Vec<Unit>> {
+fn read(tree: &Tree, set: VersionSet<'_>, texts: &[Text], start: &Start<'_>) -> Result<Vec<Unit>> {
     let all: Vec<Reader> = layout::all_crates(tree)?
         .into_iter()
         .filter_map(|own| Some(Reader { package: own.name, counts: own.metadata.coverage? }))
@@ -430,8 +867,10 @@ fn read(repo: &Repo, tree: &Tree, set: VersionSet<'_>, texts: &[Text]) -> Result
     let (of_each, mut unread) = readers(&all, texts, files)?;
     let of_each: Vec<_> = of_each.into_iter().filter(|(_, own)| !own.is_empty()).collect();
     let all_lines: Vec<Result<String>> = std::thread::scope(|scope| {
-        let ask = |(reader, own)| scope.spawn(move || ask(repo, set, reader, own));
-        let asked: Vec<_> = of_each.iter().map(|(reader, own)| ask((*reader, &own[..]))).collect();
+        let mut asked = Vec::new();
+        for (reader, own) in &of_each {
+            asked.push(scope.spawn(move || ask(start(&reader.package), set, reader, own)));
+        }
         asked.into_iter().map(|reader| reader.join().expect("no thread panicked")).collect()
     });
     let mut units = Vec::new();
@@ -459,9 +898,8 @@ fn read(repo: &Repo, tree: &Tree, set: VersionSet<'_>, texts: &[Text]) -> Result
 }
 
 /// What a reader prints about its texts.
-fn ask(repo: &Repo, set: VersionSet<'_>, reader: &Reader, texts: &[&Text]) -> Result<String> {
-    let mut command = repo::cargo(repo);
-    command.args(["run", "--quiet", "--release", "--package", &reader.package, "--", "coverage"]);
+fn ask(mut command: Command, set: VersionSet<'_>, reader: &Reader, texts: &[&Text]) -> Result<String> {
+    command.arg("coverage");
     let mut given: Vec<(&str, PathBuf)> =
         texts.iter().map(|text| (text.name.as_str(), text.place())).collect();
     for name in &reader.counts.reads {
@@ -728,16 +1166,80 @@ impl Counted {
             without_calls.remove(&unit.text);
         }
         let is_closed = closed(&found);
-        Ok(Counted { rows, units: found, is_closed, unread, without_calls })
+        let left_out = whose.left_out.keys().cloned().collect();
+        Ok(Counted { rows, units: found, is_closed, unread, without_calls, left_out })
+    }
+
+    /// What is done, by text and version. A part of an input has the version of the input.
+    fn done(&self, versions: &Versions) -> Result<AllDone> {
+        let set = versions.set(DEFAULT_SET)?;
+        let mut all = AllDone::new();
+        for ((_, unit), is_closed) in self.units.iter().zip(&self.is_closed) {
+            let input = unit.text.split('/').next().unwrap_or_default();
+            let done = all.entry(format!("{} {}", unit.text, set.version(input)?)).or_default();
+            if unit.kind.is_some() {
+                done.units.insert(unit.unit.clone());
+            }
+            if unit.is_transcribed() {
+                done.transcribed.insert(unit.unit.clone());
+                if *is_closed && !self.without_calls.contains(&unit.text) {
+                    done.closed.insert(unit.unit.clone());
+                }
+            }
+        }
+        Ok(all)
+    }
+
+    /// Whether a decision gives a unit up, which its reader has read there. A line that leaves a whole text out names a decision too, whatever
+    /// that says of the text: it gives up nothing that was done.
+    fn is_given_up(&self, unit: &Unit) -> bool {
+        let is_by_a_decision =
+            unit.excluded.as_ref().is_some_and(|why| why.starts_with("spec ") && why.contains(" DEC-"));
+        is_by_a_decision && !self.left_out.contains(&unit.text)
+    }
+
+    /// The same with these units done, and those that a decision gives up: nothing that calls one of them waits for it then. Only what was
+    /// done at the base is put back, or a unit that was given up long ago would make up for one that is lost.
+    fn with(&self, undone: &BTreeMap<(String, String), String>, before: &AllDone) -> Counted {
+        let had = transcribed(before);
+        let mut units = self.units.clone();
+        for (_, unit) in &mut units {
+            let is_said = undone.contains_key(&(unit.text.clone(), unit.unit.clone()));
+            if (is_said || self.is_given_up(unit)) && had.contains(&(unit.text.as_str(), unit.unit.as_str()))
+            {
+                (unit.excluded, unit.waits, unit.uses) = (None, Vec::new(), Vec::new());
+            }
+        }
+        let is_closed = closed(&units);
+        Counted {
+            rows: self.rows.clone(),
+            units,
+            is_closed,
+            unread: self.unread.clone(),
+            without_calls: self.without_calls.clone(),
+            left_out: self.left_out.clone(),
+        }
+    }
+
+    /// The units that were done and that a decision gives up now, each with that.
+    fn given_up(&self, before: &AllDone) -> Vec<String> {
+        let had = transcribed(before);
+        let is_lost =
+            |unit: &&Unit| self.is_given_up(unit) && had.contains(&(unit.text.as_str(), unit.unit.as_str()));
+        let lost = self.units.iter().map(|(_, unit)| unit).filter(is_lost);
+        let why = |unit: &Unit| unit.excluded.clone().unwrap_or_default();
+        lost.map(|unit| format!("done, and given up by {}: {}:{}", why(unit), unit.text, unit.unit)).collect()
     }
 
     /// The counts of the units that this is true of.
     fn count(&self, is_in: impl Fn(&str, &Unit) -> bool) -> Count {
         let mut count = Count::default();
         for ((subsystem, unit), is_closed) in self.units.iter().zip(&self.is_closed) {
-            if is_in(subsystem, unit) && unit.kind == Some(Kind::Prose) {
-                count.prose += usize::from(unit.excluded.is_none());
-            } else if is_in(subsystem, unit) {
+            // A paragraph that turned out to ask for nothing is shown with why, and is no unit.
+            let is_none = unit.kind == Some(Kind::Prose) && unit.excluded.is_some();
+            if is_in(subsystem, unit) && unit.is_unseen() {
+                count.prose += 1;
+            } else if is_in(subsystem, unit) && !is_none {
                 let is_known = !self.without_calls.contains(&unit.text);
                 count.add(Count {
                     units: 1,
@@ -813,7 +1315,7 @@ impl Counted {
     /// What holds units back, the most first.
     fn constructs(&self, is_named: impl Fn(&str) -> bool) -> Vec<(&str, usize)> {
         let mut held: BTreeMap<&str, usize> = BTreeMap::new();
-        let is_open = |unit: &Unit| unit.excluded.is_none() && unit.kind != Some(Kind::Prose);
+        let is_open = |unit: &Unit| unit.excluded.is_none() && !unit.is_unseen();
         for (_, unit) in self.units.iter().filter(|(of, unit)| is_named(of) && is_open(unit)) {
             let own: BTreeSet<&str> = unit.waits.iter().map(String::as_str).collect();
             own.into_iter().for_each(|what| *held.entry(what).or_default() += 1);
@@ -825,7 +1327,7 @@ impl Counted {
 }
 
 /// Which units are closed: transcribed, with everything that they call, and what that calls. The number of a section means what is
-/// below it too. A name without a unit leaves the caller open, for nobody knows whether what it calls is there.
+/// below it too, and the name of a text all of it. A name without a unit leaves the caller open, for nobody knows whether what it calls is there.
 fn closed(units: &[(String, Unit)]) -> Vec<bool> {
     let places: BTreeMap<(&str, &str), usize> =
         units.iter().enumerate().map(|(i, (_, unit))| ((&unit.text[..], &unit.unit[..]), i)).collect();
@@ -846,6 +1348,11 @@ fn closed(units: &[(String, Unit)]) -> Vec<bool> {
                 let sections = places.range((text, &below[..])..);
                 let sections = sections.take_while(|((of, name), _)| *of == text && name.starts_with(&below));
                 called.extend(sections.map(|(_, callee)| *callee));
+            }
+            // `rfc6066` means all of that text that is to do.
+            if called.is_empty() && texts.contains(&used[..]) {
+                let all = places.range((&used[..], "")..).take_while(|((of, _), _)| *of == used);
+                called.extend(all.map(|(_, unit)| *unit).filter(|unit| units[*unit].1.excluded.is_none()));
             }
             is_closed[i] &= !called.is_empty();
             called.into_iter().for_each(|callee| callers[callee].push(i));
@@ -904,6 +1411,7 @@ fn of_suites(repo: &Repo, tree: &Tree, set: VersionSet<'_>) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repo::Scratch;
 
     fn rows() -> Vec<Row> {
         let row = |subsystem: &str, spec: u16| Row {
@@ -959,6 +1467,18 @@ mod tests {
         );
         // A paragraph that nobody has looked at is in no other count.
         assert_eq!(of("Words"), Count { units: 3, transcribed: 1, unknown: 1, prose: 1, ..Count::default() });
+        // One that somebody has looked at is a unit: read once, transcribed, or none, with the reason.
+        let seen = |said: &str| {
+            let lines = LINES.replace(r#""waits":["somebody to look at it"]"#, said);
+            let texts = [text("one", "Shapes"), text("two", "Words")];
+            Counted::new(rows(), units(&lines), &texts, &Whose::default())
+                .unwrap()
+                .count(|name, _| name == "Words")
+        };
+        let two = Count { units: 3, transcribed: 1, unknown: 1, ..Count::default() };
+        assert_eq!(seen(r#""waits":["a second reader"]"#), Count { units: 4, read_once: 1, ..two });
+        assert_eq!(seen(r#""waits":[]"#), Count { units: 4, transcribed: 2, unknown: 2, ..two });
+        assert_eq!(seen(r#""excluded":"it only tells what the section is about""#), two);
         assert_eq!(of("Shapes").cells(), "6 | 1 | 4 (80.0 %) | 1 | 1 | 0 | 0");
         assert_eq!(of("Words").cells(), "3 | 0 | 1 (33.3 %) | not known | 0 | 0 | 1");
         assert_eq!(grouped(1_234_567) + &grouped(999), "1,234,567999");
@@ -994,7 +1514,218 @@ mod tests {
         };
         assert!(calls("2") && calls("one:2") && calls("one#2") && calls("a"));
         assert!(!calls("7.1") && !calls("B.2") && !calls("one:3") && !calls("2.1"));
+        // A whole text, which has another unit that waits, or none.
+        let of_all = |waits: &str| {
+            let caller = "{\"text\":\"one\",\"unit\":\"a\",\"kind\":\"data\",\"uses\":[\"two\"]}";
+            let two = format!(
+                "{{\"text\":\"two\",\"unit\":\"1\",\"kind\":\"data\"}}\n{{\"text\":\"two\",\"unit\":\"2\",\"kind\":\"data\"{waits}}}"
+            );
+            of(&format!("{caller}\n{two}"))[0]
+        };
+        assert!(of_all("") && of_all(",\"excluded\":\"thanks\"") && !of_all(",\"waits\":[\"a table\"]"));
         assert!(!calls("dfn-throw") && !calls("one:dfn-throw") && !calls("other:2") && !calls(""));
+    }
+
+    /// Two texts by `LINES` with these changes, and their pins.
+    fn changed(changes: &[(&str, &str)]) -> (Counted, Versions) {
+        let mut lines = LINES.replace("[\"4\",\"9\"]", "[\"4.1\"]");
+        for (from, to) in changes {
+            assert!(lines.contains(from), "{from}");
+            lines = lines.replace(from, to);
+        }
+        let texts = [text("one", "Shapes"), text("two", "Words")];
+        let counted = Counted::new(rows(), units(&lines), &texts, &Whose::default()).unwrap();
+        let input = |name: &str| {
+            format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"coverage\"]\nlatest = {{ fixed = \"it is old\" }}\n[{name}.versions.1]\n\
+                 files = {{ a = \"https://example.com/a\" }}\nhash = \"sha256:{}\"\nlicense = \"MIT\"\n",
+                "0".repeat(64)
+            )
+        };
+        let sets = "[latest]\none = \"1\"\ntwo = \"1\"\n";
+        let versions = Versions::parse(Path::new(""), &(input("one") + &input("two")), sets).unwrap();
+        (counted, versions)
+    }
+
+    /// spec 004 FR25, spec 002 FR18: a landing with fewer units transcribed or closed in a text than at the base is refused, also when another
+    /// text has more, but for a unit that a commit calls undone, with those that call it, and for one that a decision gives up.
+    #[test]
+    fn coverage_check_refuses_fewer_done_units() {
+        let (counted, versions) = changed(&[]);
+        let before = counted.done(&versions).unwrap();
+        assert_eq!(before["one 1"].transcribed.len(), 4);
+        assert_eq!(before["one 1"].closed, ["4.1", "5"].map(str::to_string).into());
+        let refused = |now: &AllDone| fewer(&before, &Tally { done: now.clone(), ..Tally::default() }).len();
+        assert_eq!(refused(&before), 0);
+        // One that waits again, which closes nothing that calls it: both counts fall.
+        let waits = (
+            r#""unit":"4.1","kind":"production","waits":[]"#,
+            r#""unit":"4.1","kind":"production","waits":["a table"]"#,
+        );
+        let more = (
+            r#""unit":"a","kind":"algorithm","waits":["a table"]"#,
+            r#""unit":"a","kind":"algorithm","waits":[]"#,
+        );
+        let (counted, _) = changed(&[waits, more]);
+        let now = counted.done(&versions).unwrap();
+        assert_eq!(refused(&now), 2);
+        // Another unit of the same text that is done now makes up for nothing.
+        let done_now = (r#""waits":["a second reader"]"#, r#""waits":[]"#);
+        assert_eq!(refused(&changed(&[waits, done_now]).0.done(&versions).unwrap()), 2);
+        assert_eq!(refused(&changed(&[done_now]).0.done(&versions).unwrap()), 0);
+        let with = |counted: &Counted, undone: &BTreeMap<_, _>| {
+            counted.with(undone, &before).done(&versions).unwrap()
+        };
+        let said = |message: &str| Said::read(&[message.to_string()]);
+        let undone = said("A fix\n\nUndone: one:4.1: it left out a step").unwrap();
+        assert_eq!(refused(&with(&counted, &undone.undone)), 0);
+        assert!(undone.wrong(&before, &now).is_empty());
+        // What is said has to be so.
+        assert_eq!(undone.wrong(&before, &before).len(), 1);
+        assert_eq!(said("Undone: one:3.3: it is wrong").unwrap().wrong(&before, &now).len(), 1);
+        // One that was corrected, and calls something open now: it is transcribed as before, and not closed.
+        let (corrected, _) = changed(&[(r#""uses":["4.1"]"#, r#""uses":["4.1","3.3"]"#)]);
+        let calls = corrected.done(&versions).unwrap();
+        assert_eq!(refused(&calls), 1);
+        let undone = said("Undone: one:5: it calls 3.3 too").unwrap();
+        assert_eq!((refused(&with(&corrected, &undone.undone)), undone.wrong(&before, &calls).len()), (0, 0));
+        for wrong in [
+            "Undone: one:4.1",
+            "Undone: one: it is wrong",
+            "Undone: one:4.1: ",
+            "Recounted: one: notes do not count",
+        ] {
+            assert!(said(wrong).is_err(), "{wrong}");
+        }
+        // A decision gives a unit up, and is named; what the text says of itself is no decision. `6` is given up at the base already, and makes
+        // up for nothing.
+        for (why, expected) in [("spec 001 DEC-9", 0), ("its section is informative", 2)] {
+            let left_out =
+                format!("\"unit\":\"4.1\",\"excluded\":\"{why}\",\"kind\":\"production\",\"waits\":[]");
+            let (counted, _) = changed(&[(r#""unit":"4.1","kind":"production","waits":[]"#, &left_out)]);
+            assert_eq!(refused(&with(&counted, &BTreeMap::new())), expected, "{why}");
+            let given_up = ["done, and given up by spec 001 DEC-9: one:4.1".to_string()];
+            assert_eq!(counted.given_up(&before), given_up[..1 - expected / 2], "{why}");
+        }
+        // A line that leaves out a whole text names a decision that may say nothing of it: what was done there has to be named.
+        let left_out = [("one".to_string(), "spec 001 DEC-9 gives it up".to_string())].into();
+        let whose = Whose { left_out, ..Whose::default() };
+        let texts = [text("one", "Shapes"), text("two", "Words")];
+        let all = Counted::new(rows(), units(LINES), &texts, &whose).unwrap();
+        assert_eq!((refused(&with(&all, &BTreeMap::new())), all.given_up(&before).len()), (2, 0));
+        let undone = ["3.1", "3.2", "4.1", "5"].map(|unit| format!("Undone: one:{unit}: it was wrong\n"));
+        assert_eq!(refused(&with(&all, &said(&undone.concat()).unwrap().undone)), 0);
+        // `5` calls `6` now, which was given up long ago and never done: that is no reason for `5` to count as closed.
+        let (calls, _) = changed(&[(r#""uses":["4.1"]"#, r#""uses":["4.1","6"]"#)]);
+        assert_eq!(refused(&with(&calls, &BTreeMap::new())), 1);
+        // A reader finds the units that it found, by their names, though none was done; a text without one has none that can be lost.
+        let (mut less, _) = changed(&[]);
+        less.units.retain(|(_, unit)| unit.unit != "c");
+        assert_eq!(refused(&less.done(&versions).unwrap()), 1);
+        let (renamed, _) = changed(&[(r#""unit":"c""#, r#""unit":"C""#)]);
+        assert_eq!(refused(&renamed.done(&versions).unwrap()), 1);
+    }
+
+    /// spec 004 FR25: who counts in another way says what that changes, as it is measured, and hides nothing else. A text that nobody could
+    /// count at the base is named too, and one that is in another version, or not on this machine, is not compared.
+    #[test]
+    fn coverage_check_measures_another_way_to_count() {
+        let (counted, versions) = changed(&[]);
+        let before = Tally { done: counted.done(&versions).unwrap(), ..Tally::default() };
+        let (mut other, _) = changed(&[]);
+        other.units.retain(|(_, unit)| unit.unit != "4.1");
+        other.is_closed = closed(&other.units);
+        let again = other.done(&versions).unwrap();
+        let said = |message: &str| Said::read(&[message.to_string()]).unwrap();
+        let recount = |before: &Tally, change: &str| {
+            let mut base = before.clone();
+            let found =
+                said(&format!("Recounted: one: {change}: a title is no unit")).recount(&mut base, &again);
+            (found.len(), base)
+        };
+        let change = "units 6 -> 5 (1 gone), transcribed 4 -> 3 (1 gone), closed 2 -> 0 (2 gone)";
+        assert_eq!(recount(&before, change), (0, Tally { done: again.clone(), ..Tally::default() }));
+        for wrong in ["units 6 -> 5, transcribed 4 -> 4, closed 2 -> 2", "not known"] {
+            assert_eq!(recount(&before, wrong), (1, before.clone()), "{wrong}");
+        }
+        let now = |done: &AllDone| Tally { done: done.clone(), ..Tally::default() };
+        assert!(fewer(&recount(&before, change).1.done, &now(&again)).is_empty());
+        // Beside that, this checkout has lost `3.1`.
+        let mut lost = again.clone();
+        assert!(lost.get_mut("one 1").unwrap().transcribed.remove("3.1"));
+        assert_eq!(fewer(&recount(&before, change).1.done, &now(&lost)).len(), 1);
+        let unknown = said("Recounted: three: units 1 -> 0: x").recount(&mut before.clone(), &again);
+        assert_eq!(unknown.len(), 1);
+        // Another version is another text, and one that nobody has pinned any more is gone with what was done.
+        let of = |names: &[&str]| -> AllDone {
+            let own = |name: &&str| (name.to_string(), before.done.get(*name).cloned().unwrap_or_default());
+            names.iter().map(own).collect()
+        };
+        assert_eq!(fewer(&before.done, &now(&of(&["one 2", "two 1"]))).len(), 0);
+        let line = "another version, whose units are others: one 1: 4 transcribed; one 2: 0 transcribed";
+        assert_eq!(newer(&before, &of(&["one 2", "two 1"])), [line]);
+        assert_eq!(fewer(&before.done, &now(&of(&["two 1"]))).len(), 3);
+        // Nor is one lost that is only not on this machine.
+        let absent = Tally { done: of(&["two 1"]), gone: ["one 1".to_string()].into() };
+        assert_eq!((fewer(&before.done, &absent).len(), not_known(&before, &absent).len()), (0, 0));
+        // At the base the files of `one` were not there: what was done of it is not known, which has to be said.
+        assert_eq!(not_known(&absent, &before).len(), 1);
+        assert_eq!(recount(&absent, "not known"), (0, Tally { gone: BTreeSet::new(), ..absent.clone() }));
+        assert_eq!(recount(&absent, change), (1, absent.clone()));
+        assert_eq!(not_known(&absent, &absent).len(), 0);
+        assert_eq!(not_known(&absent, &now(&of(&["one 2", "two 1"]))).len(), 0);
+        assert_eq!(newer(&absent, &of(&["one 2"])).len(), 1);
+    }
+
+    /// spec 004 FR25: the base is counted by its own program, so that no rule of a change counts for what it is held to. What was counted is
+    /// kept, and counted again when a text has come that was not there.
+    #[test]
+    fn coverage_counts_the_base_by_itself() {
+        let scratch = Scratch::new("coverage-base");
+        std::fs::create_dir_all(scratch.0.path("xtask/src")).unwrap();
+        let pins = "[one]\ntitle = \"x\"\nused-by = [\"coverage\"]\nlatest = { fixed = \"it is one\" }\n[one.versions.1]\n\
+                    files = { a = \"https://example.com/a\" }\nhash = \"sha256:HASH\"\nlicense = \"MIT\"\n";
+        let pins = pins.replace("HASH", &"0".repeat(64));
+        let files = [
+            ("external.toml", Some(&pins[..])),
+            ("versions.toml", Some("[latest]\none = \"1\"\n")),
+            ("xtask/src/main.rs", Some("name: \"counts\",")),
+        ];
+        scratch.commit(&files, "x");
+        let commit = scratch.git(&["rev-parse", "HEAD"]).trim().to_string();
+        let repo = &scratch.0;
+        let asked = std::cell::Cell::new(0);
+        let gone = Tally { gone: ["one 1".to_string()].into(), ..Tally::default() };
+        let count = |_: &str, tree: &Repo, kept: &Path| -> Result<Tally> {
+            asked.set(asked.get() + 1);
+            assert!(tree.path("xtask/src/main.rs").is_file());
+            write(kept, &gone)?;
+            Ok(gone.clone())
+        };
+        let at_base = || at_base(repo, &commit, &count).unwrap();
+        assert_eq!((at_base(), at_base(), asked.get()), (gone.clone(), gone.clone(), 1));
+        // The text is there, but with other files than those that the commit pins.
+        let place = repo.path("external/one/1");
+        std::fs::create_dir_all(&place).unwrap();
+        let stamp =
+            |hash: &str| std::fs::write(versions::stamp_path(&place), format!("sha256:{hash}\n")).unwrap();
+        stamp(&"1".repeat(64));
+        at_base();
+        assert_eq!(asked.get(), 1);
+        stamp(&"0".repeat(64));
+        at_base();
+        assert_eq!(asked.get(), 2);
+        // Its own program is asked, with a file to write to, and what that says counts.
+        let kept = repo.path("counts/a.json");
+        let own = |_: &Path| {
+            let mut command = Command::new("sh");
+            command.args(["-c", "shift 7; echo '{\"done\":{},\"gone\":[\"two 1\"]}' > \"$1\"", "cargo"]);
+            command
+        };
+        let said = by_itself(&commit, repo, &kept, &own).unwrap();
+        assert_eq!(said, Tally { gone: ["two 1".to_string()].into(), ..Tally::default() });
+        let fails = |_: &Path| Command::new("false");
+        assert!(by_itself(&commit, repo, &kept, &fails).is_err());
     }
 
     /// spec 004 FR25: the constructs come largest first, each with all the units that wait for it, and those of one subsystem alone when

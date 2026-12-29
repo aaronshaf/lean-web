@@ -95,13 +95,25 @@ pub const COMMANDS: &[Command] = &[
         name: "coverage",
         summary: "Count how much of every subsystem is done, from its texts, and what the rest waits for.",
         serves: &[Req(4, 25), Req(2, 18), Req(6, 13)],
-        args: &[Arg::Positional {
-            name: "subsystem",
-            help: "a row of spec 006's map, for its texts and all that they wait for; every subsystem without one",
-            min: 0,
-            max: usize::MAX,
-            one_of: &[],
-        }],
+        args: &[
+            Arg::Flag {
+                name: "check",
+                help: "refuse a unit that was transcribed or closed at the base and is not here, unless a commit says which and why",
+            },
+            BASE,
+            Arg::Value {
+                name: "counts",
+                value: "file",
+                help: "write which units of every text are done, as the check of a later commit reads it",
+            },
+            Arg::Positional {
+                name: "subsystem",
+                help: "a row of spec 006's map, for its texts and all that they wait for; every subsystem without one",
+                min: 0,
+                max: usize::MAX,
+                one_of: &[],
+            },
+        ],
         run: coverage::coverage,
     },
     Command {

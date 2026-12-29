@@ -114,6 +114,8 @@ fn checks(set: &str, own_suites: &[OwnSuite]) -> Vec<Check> {
     checks.push(check(&format!("test-knowledge-{set}"), "test-knowledge", Line::xtask(&knowledge)));
     let profiles = ["profiles", "--versions", set];
     checks.push(check(&format!("profiles-{set}"), "profiles", Line::xtask(&profiles)));
+    // A landing compares it with its base; here, that every text can be counted.
+    checks.push(check("coverage", "coverage", Line::xtask(&["coverage"])));
     checks.extend(suites::SUITES.iter().map(|suite| Check::of_suite(suite, set)));
     checks.extend(own_suites.iter().map(|suite| Check::of_suite(&suite.name, set)));
     checks
@@ -531,8 +533,10 @@ mod tests {
             let missing =
                 whole.iter().filter(|check| !check.name.contains('/')).map(|check| check.id.as_str());
             let missing: Vec<&str> = missing.filter(|id| !ids.contains(*id)).collect();
-            // The whole cycle holds its modules to every suite.
-            let others = ["numbers-latest", "test-knowledge-latest", "profiles-latest", "test262-latest"];
+            // The whole cycle holds its modules to every suite, and counts every text once: a sub-project has no texts of
+            // its own to count apart.
+            let others =
+                ["numbers-latest", "test-knowledge-latest", "profiles-latest", "coverage", "test262-latest"];
             assert_eq!(missing, others);
             for check in &checks {
                 let words = match &check.line {

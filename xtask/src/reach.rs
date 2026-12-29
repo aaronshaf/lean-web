@@ -347,9 +347,6 @@ fn of_the_workspace(old: &str, new: &str) -> Option<BTreeSet<String>> {
     (old_rest == new_rest).then(|| names.cloned().collect())
 }
 
-/// Where the generators of the base write.
-const BASE: &str = "target/landing/base";
-
 /// The generated modules that are not what the generators of the base write from its data and its inputs, by name. Those of this checkout are
 /// written already, and only the generators that are other ones or have other data are asked: `changed` says which. When those of the base
 /// cannot write, every module of theirs counts as another one. A generator that is gone is in no list: what imports a module of its has changed
@@ -367,7 +364,7 @@ pub fn generated(repo: &Repo, base: &str, changed: &Differences) -> Result<BTree
         Ok(modules::load(tree)?.into_iter().filter(is_own).collect())
     };
     let written = || -> Result<Vec<Module>> {
-        let tree = second_tree::open(repo, BASE)?;
+        let tree = second_tree::open(repo, second_tree::BASE)?;
         second_tree::go_to(repo, &tree, commit.trim())?;
         // One that is new has nothing there.
         let own = of_changed(&tree)?;
