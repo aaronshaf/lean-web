@@ -150,6 +150,9 @@ pub struct Generates {
     /// Whether it lists the clauses of a standard, and which are transcribed.
     #[serde(default)]
     pub transcribes: bool,
+    /// The inputs that `gen` reads: all that somebody needs who only builds the library.
+    #[serde(default)]
+    pub reads: Vec<String>,
     /// What `gen --check` reads besides its data and its inputs, such as the comments of the library: patterns of paths from the folder of the
     /// sub-project, where `*` is any part of a name and `**` any part of a path.
     #[serde(default)]

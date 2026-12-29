@@ -9,9 +9,10 @@ use std::process::Command;
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
+use crate::modules::{self, Module};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
-use crate::{gates, layout, modules};
+use crate::{deps, gates, layout, lean, own_suites};
 
 /// A crate whose program writes generated Lean. `<package> gen` writes it, and `<package> gen --check`
 /// checks it; both exit with 0 when all is well, 1 when something is wrong, and 2 when they could not
@@ -23,28 +24,34 @@ struct Generator {
     /// Whether it transcribes a standard: `<package> gen --coverage` lists the standard's clauses, and
     /// which are transcribed.
     transcribes: bool,
+    /// The inputs that `<package> gen` reads. Its check can read more, of those that say `gen`.
+    reads: Vec<String>,
     /// What `<package> gen --check` reads besides its data and its inputs: patterns of paths.
     checks: Vec<String>,
 }
 
 /// The main project's.
-const GENERATORS: &[(&str, &[&str], bool)] =
-    &[("unicode", &["lean/EcmaEngine/Gen/Unicode/"], false), ("notation", &["lean/Ecma/Gen/"], true)];
+const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
+    ("unicode", &["lean/EcmaEngine/Gen/Unicode/"], false, &["unicode"]),
+    // ECMA-262 is in `spec-data/`.
+    ("notation", &["lean/Ecma/Gen/"], true, &["ecma404"]),
+];
 
 /// Every generator: those of the sub-projects are the crates that say so in their `Cargo.toml`.
 fn generators(tree: &Tree) -> Result<Vec<Generator>> {
-    let of_main = GENERATORS.iter().map(|&(package, writes, transcribes)| Generator {
+    let of_main = GENERATORS.iter().map(|&(package, writes, transcribes, reads)| Generator {
         package: package.to_string(),
         writes: writes.iter().map(|directory| directory.to_string()).collect(),
         transcribes,
+        reads: reads.iter().map(|input| input.to_string()).collect(),
         checks: Vec::new(),
     });
     let of_crate = |own: layout::Crate| {
-        let layout::Generates { writes, transcribes, checks } = own.metadata.generates?;
+        let layout::Generates { writes, transcribes, reads, checks } = own.metadata.generates?;
         let folder = layout::folder(own.sub_project);
         let writes = vec![format!("{folder}{writes}")];
         let checks = checks.iter().map(|pattern| format!("{folder}{pattern}")).collect();
-        Some(Generator { package: own.name, writes, transcribes, checks })
+        Some(Generator { package: own.name, writes, transcribes, reads, checks })
     };
     let all: Vec<Generator> = of_main.chain(layout::crates(tree)?.into_iter().filter_map(of_crate)).collect();
     write_apart(&all)?;
@@ -127,6 +134,11 @@ pub fn holding(tree: &Tree, files: &[String]) -> Result<BTreeSet<String>> {
     Ok(generators(tree)?.into_iter().filter(reads).map(|generator| generator.package).collect())
 }
 
+/// The program of a generator, where Cargo puts it.
+pub fn program(repo: &Repo, package: &str) -> PathBuf {
+    repo.path("target/release").join(package)
+}
+
 /// The crates that generate Lean, each with the directories that it writes.
 pub fn packages(tree: &Tree) -> Result<BTreeMap<String, Vec<String>>> {
     Ok(generators(tree)?.into_iter().map(|generator| (generator.package, generator.writes)).collect())
@@ -136,7 +148,7 @@ pub fn packages(tree: &Tree) -> Result<BTreeMap<String, Vec<String>>> {
 /// don't, each with what it says.
 pub fn write_in(repo: &Repo, place: &Repo, packages: &[&str]) -> Result<BTreeMap<String, String>> {
     let write = |package: &str| -> Result<Option<String>> {
-        let program = repo.path("target/release").join(package);
+        let program = program(repo, package);
         ensure!(program.is_file(), "{} is not built: `cargo xtask gen` builds it", program.display());
         let output = Command::new(&program).arg("gen").current_dir(&place.root).output();
         let output = output.with_context(|| format!("running {package}"))?;
@@ -152,15 +164,105 @@ pub fn write_in(repo: &Repo, place: &Repo, packages: &[&str]) -> Result<BTreeMap
     Ok(ended.collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
 }
 
+/// The inputs that each generator reads to write, by its package.
+pub fn reads(tree: &Tree) -> Result<BTreeMap<String, BTreeSet<String>>> {
+    let of = |generator: Generator| (generator.package, generator.reads.into_iter().collect());
+    Ok(generators(tree)?.into_iter().map(of).collect())
+}
+
+/// The library that a directory of generated modules is in.
+fn library_of(directory: &str) -> &str {
+    let inside = layout::inside(directory, "lean/").unwrap_or_default();
+    inside.split('/').next().unwrap_or_default()
+}
+
+/// These libraries, and those that their modules import, however indirectly.
+fn with_imports(modules: &[Module], libraries: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut of: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for module in modules {
+        let imports = lean::header(&module.text).imports.into_iter();
+        let others = imports.map(|import| import.module.split('.').next().unwrap_or_default().to_string());
+        of.entry(module.library()).or_default().extend(others.filter(|library| deps::is_library(library)));
+    }
+    let mut found = BTreeSet::new();
+    let mut open: Vec<String> = libraries.iter().cloned().collect();
+    while let Some(library) = open.pop() {
+        if found.insert(library.clone()) {
+            open.extend(of.get(library.as_str()).into_iter().flatten().cloned());
+        }
+    }
+    found
+}
+
+/// The generators that write modules of one of these libraries.
+fn of_libraries(generators: Vec<Generator>, libraries: &BTreeSet<String>) -> Vec<Generator> {
+    let is_one = |generator: &Generator| {
+        generator.writes.iter().any(|directory| libraries.contains(library_of(directory)))
+    };
+    generators.into_iter().filter(is_one).collect()
+}
+
+/// The inputs that these libraries and what they import are generated from, or every library without one.
+pub fn inputs_of(repo: &Repo, libraries: &[String]) -> Result<BTreeSet<String>> {
+    for name in libraries {
+        let like = deps::libraries().find(|library| library.eq_ignore_ascii_case(name));
+        let like = like.map_or(String::new(), |library| format!("; there is `{library}`"));
+        ensure!(deps::is_library(name), "no library is called `{name}`{like}");
+    }
+    let mut generators = generators(&Tree::load(repo)?)?;
+    if !libraries.is_empty() {
+        let libraries = with_imports(&modules::load(repo)?, &libraries.iter().cloned().collect());
+        generators = of_libraries(generators, &libraries);
+    }
+    Ok(generators.into_iter().flat_map(|generator| generator.reads).collect())
+}
+
+/// Write what these targets of Lake need, so that nobody has to have the inputs of the others: the modules of their libraries, and of
+/// those that they import. Without one, and for a target that is no library, no module of one and no program, that is everything. What
+/// no generator writes is removed, as `write` does.
+pub fn write_for(repo: &Repo, targets: &[&str]) -> Result<Verdict> {
+    let tree = Tree::load(repo)?;
+    let library = |target: &&str| -> Result<Option<String>> {
+        let name = target.trim_start_matches('+').split(':').next().unwrap_or_default();
+        let module = own_suites::root(&tree, name)?.unwrap_or_else(|| name.to_string());
+        let library = module.split('.').next().unwrap_or_default();
+        Ok(deps::is_library(library).then(|| library.to_string()))
+    };
+    let libraries: Option<BTreeSet<String>> = targets.iter().map(library).collect::<Result<_>>()?;
+    let Some(libraries) = libraries.filter(|libraries| !libraries.is_empty()) else { return write(repo) };
+    let mut written = BTreeSet::new();
+    loop {
+        // What a generated module imports is known when it is there.
+        let needed = with_imports(&modules::load(repo)?, &libraries);
+        let mut next = of_libraries(generators(&tree)?, &needed);
+        next.retain(|generator| written.insert(generator.package.clone()));
+        if next.is_empty() {
+            remove_left_over(repo, &generators(&tree)?)?;
+            return Ok(Verdict::Pass);
+        }
+        if write_these(repo, &next)? == Verdict::Fail {
+            return Ok(Verdict::Fail);
+        }
+    }
+}
+
 /// Write everything, and remove what no generator writes: git ignores generated files, so those of
-/// another branch stay behind when the branch changes, and Lake would build them. All generators write at the same time,
-/// and each says what it has to say in one piece.
+/// another branch stay behind when the branch changes, and Lake would build them.
 pub fn write(repo: &Repo) -> Result<Verdict> {
     let generators = generators(&Tree::load(repo)?)?;
+    let verdict = write_these(repo, &generators)?;
+    if verdict == Verdict::Pass {
+        remove_left_over(repo, &generators)?;
+    }
+    Ok(verdict)
+}
+
+/// Have these generators write, all at the same time, each saying what it has to say in one piece.
+fn write_these(repo: &Repo, generators: &[Generator]) -> Result<Verdict> {
     // Cargo builds one after the other in any case, and all of them at once is quicker.
     let mut build = repo::cargo(repo);
     build.args(["build", "--quiet", "--release"]);
-    for generator in &generators {
+    for generator in generators {
         build.args(["--package", &generator.package]);
     }
     if !repo::run(&mut build)? {
@@ -168,13 +270,10 @@ pub fn write(repo: &Repo) -> Result<Verdict> {
         return Ok(Verdict::Fail);
     }
     let mut good = true;
-    for ended in at_once(repo, &generators, &["gen"]) {
+    for ended in at_once(repo, generators, &["gen"]) {
         let (verdict, said) = ended?;
         good &= verdict == Verdict::Pass;
         print!("{said}");
-    }
-    if good {
-        remove_left_over(repo, &generators)?;
     }
     Ok(Verdict::pass_if(good))
 }
@@ -307,8 +406,9 @@ fn verdict(generator: &Generator, args: &[&str], status: std::process::ExitStatu
         Some(0) => Ok(Verdict::Pass),
         Some(1) => Ok(Verdict::Fail),
         _ => bail!(
-            "`{package} {}` could not run ({status}); `cargo xtask fetch` brings its inputs",
-            args.join(" ")
+            "`{package} {}` could not run ({status}); `cargo xtask fetch {}` brings what it reads",
+            args.join(" "),
+            generator.reads.join(" ")
         ),
     }
 }
@@ -350,6 +450,51 @@ mod tests {
         }
     }
 
+    /// spec 003 FR8, FR19: who builds some libraries needs the generators that write their modules, or those of a library that they import, and
+    /// the inputs of these alone.
+    #[test]
+    fn a_library_needs_its_own_generators() {
+        let modules = [
+            ("lean/EcmaParse/A.lean", "import Ecma.Gen.A\nimport EcmaEngine.B"),
+            ("lean/EcmaEngine/B.lean", "import Ecma.Notation\nimport Lean"),
+            ("lean/Ecma/Gen/A.lean", ""),
+            ("subprojects/crypto/lean/Crypto/A.lean", "import Protocol.Json"),
+            ("subprojects/unicode/lean/Unicode/A.lean", "import Init"),
+        ]
+        .map(|(path, text)| Module::new(path, text));
+        let set =
+            |names: &[&str]| -> BTreeSet<String> { names.iter().map(|name| name.to_string()).collect() };
+        let of = |names: &[&str]| -> Vec<String> {
+            let libraries = with_imports(&modules, &set(names));
+            let all = generators(&Tree::load(&Repo::find().unwrap()).unwrap()).unwrap();
+            of_libraries(all, &libraries).into_iter().map(|generator| generator.package).collect()
+        };
+        assert_eq!(with_imports(&modules, &set(&["Crypto"])), set(&["Crypto", "Protocol"]));
+        assert_eq!(with_imports(&modules, &set(&["EcmaParse"])), set(&["Ecma", "EcmaEngine", "EcmaParse"]));
+        assert!(of(&["Crypto"]).is_empty());
+        assert_eq!(of(&["EcmaParse"]), ["unicode", "notation"]);
+        assert_eq!(of(&["Unicode", "Crypto"]), ["unicode-tables"]);
+        assert_eq!(library_of("subprojects/unicode/lean/Unicode/Gen/"), "Unicode");
+
+        let repo = Repo::find().unwrap();
+        let inputs =
+            |names: &[&str]| inputs_of(&repo, &names.iter().map(|name| name.to_string()).collect::<Vec<_>>());
+        assert_eq!(inputs(&["Compression"]).unwrap(), set(&["rfc7932", "rfc8878"]));
+        assert_eq!(inputs(&["Crypto"]).unwrap(), set(&[]));
+        assert_eq!(inputs(&["Run"]).unwrap(), set(&["ecma404", "unicode"]));
+        assert!(inputs(&["Nothing"]).is_err());
+        assert!(inputs(&["compression"]).unwrap_err().to_string().contains("there is `Compression`"));
+        // What each reads is an input, and one that says so.
+        let versions = versions::Versions::load(&repo.root).unwrap();
+        for input in inputs(&[]).unwrap() {
+            let found = versions.inputs().find(|(name, _)| *name == input);
+            assert!(
+                found.is_some_and(|(_, input)| input.used_by.iter().any(|line| line == "gen")),
+                "{input}"
+            );
+        }
+    }
+
     /// spec 003 FR8: a generator can write in several directories. All of them are its own, and none is in another one.
     #[test]
     fn a_generator_writes_in_directories_of_its_own() {
@@ -357,6 +502,7 @@ mod tests {
             package: package.to_string(),
             writes: writes.iter().map(|directory| directory.to_string()).collect(),
             transcribes: false,
+            reads: Vec::new(),
             checks: Vec::new(),
         };
         let both = of("notation", &["lean/Ecma/Gen/", "lean/Web/Gen/"]);

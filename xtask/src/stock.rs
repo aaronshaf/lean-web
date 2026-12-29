@@ -288,7 +288,7 @@ impl Stock {
 
     /// The same, on Lean generated just now.
     fn build_generated(&self, repo: &Repo, libraries: &[&str]) -> Result<Verdict> {
-        if generate::write(repo)? == Verdict::Fail {
+        if generate::write_for(repo, libraries)? == Verdict::Fail {
             return Ok(Verdict::Fail);
         }
         Ok(Verdict::pass_if(self.build(repo, libraries, lake::threads())?))

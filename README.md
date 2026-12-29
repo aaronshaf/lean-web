@@ -16,12 +16,12 @@ An example of what that allows: *after a click on this button, nothing makes a n
 
 lean-web is a Lean package with no dependencies but Lean itself. You need [rustup](https://rustup.rs) and [elan](https://github.com/leanprover/elan); [docs/building.md](docs/building.md) has the rest.
 
-**1. Get it and build what you want to use.** A part of the Lean is generated from the standards, so it is made on your machine. `fetch` brings the standards: about 4 GB for now.
+**1. Get it and build what you want to use.** A part of the Lean is generated from the standards, so it is made on your machine. `fetch --to-build` brings only the standards that the libraries you name are made from: 30 MB for these three, nearly all of it Unicode's data. The first time, elan and rustup also bring Lean and Rust.
 
 ```
 git clone https://github.com/vjeux/lean-web
 cd lean-web
-cargo xtask fetch --sub-project compression
+cargo xtask fetch --to-build Crypto Compression Unicode
 cargo xtask build Crypto Compression Unicode
 ```
 

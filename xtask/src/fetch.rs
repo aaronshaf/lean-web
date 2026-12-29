@@ -11,11 +11,11 @@ use sha2::{Digest as _, Sha256};
 use versions::{Latest, Version, VersionSet, Versions, stamp, stamp_path};
 
 use crate::cli::{self, Args, Verdict};
-use crate::layout;
 use crate::pin::{self, Outside};
 use crate::repo::{self, Repo};
 use crate::stock::Toolchain;
 use crate::whole;
+use crate::{generate, layout};
 
 pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("pin") {
@@ -23,19 +23,29 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     let versions = Versions::load(&repo.root)?;
     let set = versions.set(args.value("versions").unwrap_or(versions::DEFAULT_SET))?;
-    for name in &args.positional {
-        set.version(name)?;
+    if !args.flag("to-build") {
+        for name in &args.positional {
+            set.version(name)?;
+        }
     }
     if args.flag("latest") {
         return latest(repo, &versions);
     }
     let mut names = args.positional.clone();
+    if args.flag("to-build") {
+        ensure!(args.value("sub-project").is_none(), "either `--to-build` or `--sub-project`");
+        names = generate::inputs_of(repo, &names)?.into_iter().collect();
+    }
     if let Some(sub_project) = args.value("sub-project") {
         ensure!(names.is_empty(), "either inputs by name, or those of a sub-project");
         names = of_sub_project(&versions, sub_project)?;
     }
-    let inputs = bring_set(repo, &versions, set, &names, args.flag("verify"))?;
-    let toolchain = match args.positional.is_empty() && !args.flag("verify") {
+    let inputs = match args.flag("to-build") && names.is_empty() {
+        // No name stands for every input.
+        true => Verdict::Pass,
+        false => bring_set(repo, &versions, set, &names, args.flag("verify"))?,
+    };
+    let toolchain = match (args.positional.is_empty() || args.flag("to-build")) && !args.flag("verify") {
         true => start_toolchain(repo),
         false => Verdict::Pass,
     };

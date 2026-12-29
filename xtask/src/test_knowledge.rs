@@ -306,43 +306,55 @@ fn tests_apart(path: &str, text: &str) -> Option<String> {
 /// checkout, so that what is above it is no way to the tests.
 const WRITTEN: &str = "target/test-knowledge/generators.json";
 
-/// Have the generators write in a place of its own, where the only inputs are those that say `gen`, without what of them is a test
-/// (`PARTS`), and refuse a module that is another one there: what it says can be from a test. What a generator has written there once,
-/// has come from no test, so it is not asked again while its modules are the same and it may read the same.
+/// Have each generator write in a place of its own, where the only inputs are those that it says it reads, without what of them is a test
+/// (`PARTS`), and refuse a module that is another one there: what it says can be from a test, or somebody who only wants the library would
+/// miss an input. What a generator has written there once, has come from no test, so it is not asked again while its program and its modules
+/// are the same and it may read the same.
 fn write_without_tests(
     repo: &Repo,
     tree: &Tree,
     modules: &[Module],
-    write: impl Fn(&Repo, &[&str]) -> Result<BTreeMap<String, String>>,
+    write: impl Fn(&Repo, &[&str]) -> Result<BTreeMap<String, String>> + Sync,
 ) -> Result<Vec<Finding>> {
     let (allowed, mut findings) = allowed(repo)?;
     let is_of = |writes: &[String], module: &Module| writes.iter().any(|own| module.path.starts_with(own));
-    let hash = |writes: &[String], modules: &[Module]| {
+    let generators = generate::packages(tree)?;
+    let reads = generate::reads(tree)?;
+    let hash = |package: &str, writes: &[String], modules: &[Module]| {
         let own = modules.iter().filter(|module| is_of(writes, module));
         let own = own.map(|module| format!("{} {}\n", module.path, fetch::sha256(module.text.as_bytes())));
-        fetch::sha256(format!("{}{}", allowed.says, own.collect::<String>()).as_bytes())
+        let says = allowed.of(&reads[package]).says;
+        // Another one can read something else and write the same.
+        let program = std::fs::read(generate::program(repo, package)).unwrap_or_default();
+        let program = fetch::sha256(&program);
+        fetch::sha256(format!("{program}\n{says}{}", own.collect::<String>()).as_bytes())
     };
-    let generators = generate::packages(tree)?;
     let record = std::fs::read_to_string(repo.path(WRITTEN)).unwrap_or_default();
     let mut written: BTreeMap<String, String> = serde_json::from_str(&record).unwrap_or_default();
-    let is_new = |package: &str, writes: &[String]| written.get(package) != Some(&hash(writes, modules));
+    let is_new =
+        |package: &str, writes: &[String]| written.get(package) != Some(&hash(package, writes, modules));
     let new: BTreeMap<&String, &Vec<String>> =
         generators.iter().filter(|(package, writes)| is_new(package, writes)).collect();
     if new.is_empty() {
         return Ok(findings);
     }
-    let place = std::env::temp_dir().join(format!("lean-web-without-tests-{}", std::process::id()));
-    let place = Repo { root: place };
-    let there = allowed.lay_out(&place).and_then(|()| {
-        let packages: Vec<&str> = new.keys().map(|package| package.as_str()).collect();
-        Ok((write(&place, &packages)?, modules::load(&place)?))
+    let places = std::env::temp_dir().join(format!("lean-web-without-tests-{}", std::process::id()));
+    let there = |package: &str| -> Result<(BTreeMap<String, String>, Vec<Module>)> {
+        let place = Repo { root: places.join(package) };
+        allowed.of(&reads[package]).lay_out(&place)?;
+        Ok((write(&place, &[package])?, modules::load(&place)?))
+    };
+    let there: Vec<Result<_>> = std::thread::scope(|scope| {
+        let running: Vec<_> = new.keys().map(|package| scope.spawn(|| there(package))).collect();
+        running.into_iter().map(|one| one.join().expect("no generator panics here")).collect()
     });
-    let _ = std::fs::remove_dir_all(&place.root);
-    let (failed, there) = there?;
-    for (package, writes) in new {
+    let _ = std::fs::remove_dir_all(&places);
+    for ((package, writes), there) in new.into_iter().zip(there) {
+        let (failed, there) = there?;
         if let Some(why) = failed.get(package) {
             let message = format!(
-                "does not write where it finds only its own inputs, without their tests (spec 002 FR17): {why}"
+                "does not write where it finds only the inputs that it says it reads, without their tests (`reads`, spec 003 FR8; spec 002 \
+                 FR17): {why}"
             );
             findings.push(Finding::new(package, 0, message));
             continue;
@@ -358,12 +370,12 @@ fn write_without_tests(
             .map(|(path, _)| path)
             .collect();
         if others.is_empty() {
-            written.insert(package.clone(), hash(writes, modules));
+            written.insert(package.clone(), hash(package, writes, modules));
         }
         findings.extend(others.iter().map(|path| {
             let message = match there.contains_key(path) {
-                true => format!("{package} writes another one where it finds only the inputs that say `gen`, without their tests: it has read something else (spec 002 FR17)"),
-                false => format!("{package} does not write it where it finds only the inputs that say `gen`, without their tests: it has read something else (spec 002 FR17), or the module is left over from another branch and can be removed"),
+                true => format!("{package} writes another one where it finds only the inputs that it says it reads, without their tests: it has read something else (spec 002 FR17)"),
+                false => format!("{package} does not write it where it finds only the inputs that it says it reads, without their tests: it has read something else (spec 002 FR17), or the module is left over from another branch and can be removed"),
             };
             Finding::new(path, 0, message)
         }));
@@ -375,7 +387,7 @@ fn write_without_tests(
     Ok(findings)
 }
 
-/// What the generators may read.
+/// What generators may read.
 struct Allowed {
     /// Each with where it is in a place of their own.
     files: Vec<(PathBuf, String)>,
@@ -431,6 +443,21 @@ fn allowed(repo: &Repo) -> Result<(Allowed, Vec<Finding>)> {
 }
 
 impl Allowed {
+    /// What a generator may read that says that it reads these inputs.
+    fn of(&self, inputs: &BTreeSet<String>) -> Allowed {
+        let is_its_own =
+            |path: &str| match path.strip_prefix("external/").and_then(|rest| rest.split('/').next()) {
+                Some(input) => inputs.contains(input),
+                None => true,
+            };
+        let says =
+            self.says.lines().filter(|line| line.split(' ').next().is_some_and(|name| inputs.contains(name)));
+        Allowed {
+            files: self.files.iter().filter(|(_, path)| is_its_own(path)).cloned().collect(),
+            says: says.map(|line| format!("{line}\n")).collect(),
+        }
+    }
+
     /// Links to all of it in this place.
     fn lay_out(&self, place: &Repo) -> Result<()> {
         std::fs::create_dir_all(place.path("lean"))
@@ -1599,7 +1626,7 @@ mod tests {
             ),
             (
                 "subprojects/net/crates/tables/Cargo.toml",
-                "[package]\nname = \"tables\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\n[dependencies]\nmarks = { path = \"../marks\" }\n",
+                "[package]\nname = \"tables\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\nreads = [\"unicode\"]\n[dependencies]\nmarks = { path = \"../marks\" }\n",
             ),
             (
                 "subprojects/net/crates/tables/src/main.rs",
@@ -1757,6 +1784,11 @@ mod tests {
         assert_eq!(asked.swap(0, Ordering::Relaxed), 3);
         assert_eq!(check(&modules, &[data]), Vec::<String>::new());
         assert_eq!(asked.load(Ordering::Relaxed), 0);
+        // Another program can read something else and write the same.
+        std::fs::create_dir_all(repo.path("target/release")).unwrap();
+        std::fs::write(generate::program(&repo, "tables"), "another one").unwrap();
+        assert_eq!(check(&modules, &[data]), Vec::<String>::new());
+        assert_eq!(asked.swap(0, Ordering::Relaxed), 1);
         let others = [Module::new(&modules[0].path, "def a := [49374, 57005, 51966, 47806]\n")];
         let found = check(&others, &[data, test]);
         assert!(
@@ -1770,6 +1802,18 @@ mod tests {
         let left_over = Module::new("subprojects/net/lean/Net/Gen/B.lean", "");
         let found = check(&[modules[0].clone(), left_over], &[data]);
         assert!(found.len() == 1 && found[0].contains("left over"), "{found:?}");
+        // One that does not say that it reads an input does not find it, and nobody who only wants its library would have it.
+        let mut silent = tree.clone();
+        let manifest = "subprojects/net/crates/tables/Cargo.toml".to_string();
+        let without = silent.files[&manifest].replace("reads = [\"unicode\"]\n", "");
+        silent.files.insert(manifest, without);
+        let write = |place: &Repo, _: &[&str]| -> Result<BTreeMap<String, String>> {
+            let is_there = place.path(data).is_file();
+            let failed = (!is_there).then(|| ("tables".to_string(), "no Data.txt".to_string()));
+            Ok(failed.into_iter().collect())
+        };
+        let found = write_without_tests(&repo, &silent, &others, write).unwrap();
+        assert!(found.len() == 1 && found[0].message.ends_with("no Data.txt"), "{found:?}");
         // An input that generators and a suite read has to say what of it is a test.
         let external = std::fs::read_to_string(repo.path("external.toml")).unwrap().replace("unicode", "ucd");
         std::fs::write(repo.path("external.toml"), external).unwrap();

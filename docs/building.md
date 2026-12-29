@@ -18,11 +18,11 @@ cargo xtask fetch
 cargo xtask full-check --landing
 ```
 
-`fetch` brings the inputs that some command reads into `external/`, each checked against its hash in `external.toml`. `full-check --landing` runs what the change can affect: it compares with where the branch left `origin/main`, says what is different, and runs what `xtask/landing.toml` asks for then, or everything in it when nothing has changed. The first time it builds the generators of that commit too, in `target/landing/base`.
+`fetch` brings the inputs that some command reads into `external/`, each checked against its hash in `external.toml`: some 4 GB, for the checks compare with engines and suites. Whoever only builds a library needs what it is generated from and nothing else, which `cargo xtask fetch --to-build Compression` brings. `full-check --landing` runs what the change can affect: it compares with where the branch left `origin/main`, says what is different, and runs what `xtask/landing.toml` asks for then, or everything in it when nothing has changed. The first time it builds the generators of that commit too, in `target/landing/base`.
 
 ## While working
 
-- `cargo xtask build [<target>]` writes the generated Lean, then builds the libraries and refuses warnings, `sorry` among them; `--allow-warnings` accepts them for now.
+- `cargo xtask build [<target>]` writes the generated Lean that the target needs, then builds the libraries and refuses warnings, `sorry` among them; `--allow-warnings` accepts them for now.
 - `cargo xtask gen` only writes the generated Lean. It is in `Gen/` directories, which git ignores, so `lake build` by itself works only after it, and after it again when a generator, its data or the branch has changed.
 - `cargo xtask spec-check` checks the specs, the names in their verification plans and every citation of them; `--coverage` says how each requirement's verification stands, `--citations` prints every citation with the title of what it cites, and `--whole-names` writes the names of a verification plan whole.
 - `cargo xtask coverage` says how much of every subsystem is done, counted from the texts themselves, and which constructs hold the most back; `cargo xtask coverage Compression` shows the texts of one, and all that they wait for (spec 004 FR25). It needs the texts: `cargo xtask fetch` brings them.
@@ -55,6 +55,8 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
   [package.metadata.gen]
   writes = "lean/Unicode/Gen/"
   ```
+
+  It also says which inputs it reads to write, `reads = ["unicode"]`, and `test-knowledge` has it write where it finds only those. So whoever wants the library fetches no more than that.
 
   A landing runs its check when the crate, the sub-project's `spec-data/` or a pinned input has changed. When the check reads something else too, such as the comments of the library, the crate says so: `checks = ["lean/Unicode/**.lean"]`.
 

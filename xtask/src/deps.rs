@@ -102,9 +102,14 @@ fn check(repo: &Repo, modules: &[Module], external: bool) -> Result<Verdict> {
     Ok(verdict)
 }
 
+/// The libraries of the layout.
+pub fn libraries() -> impl Iterator<Item = &'static str> {
+    GRAPH.iter().map(|(library, _)| *library)
+}
+
 /// Whether the layout has a library of this name.
 pub fn is_library(name: &str) -> bool {
-    GRAPH.iter().any(|(library, _)| *library == name)
+    libraries().any(|library| library == name)
 }
 
 /// Every library a library may import.

@@ -9,6 +9,7 @@ publish.workspace = true
 
 [package.metadata.gen]
 writes = "lean/Compression/Gen/"
+reads = ["rfc7932", "rfc8878"]
 
 [dependencies]
 anyhow.workspace = true

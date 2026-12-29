@@ -37,9 +37,9 @@ pub fn build(repo: &Repo, args: &Args) -> Result<Verdict> {
     lake(repo, options, &targets)
 }
 
-/// `lake build`, on Lean generated just now.
+/// `lake build`, on Lean generated just now: as much of it as these targets need.
 pub fn lake(repo: &Repo, options: &[&str], targets: &[&str]) -> Result<Verdict> {
-    if generate::write(repo)? == Verdict::Fail {
+    if generate::write_for(repo, targets)? == Verdict::Fail {
         return Ok(Verdict::Fail);
     }
     build_generated(repo, options, targets, threads())

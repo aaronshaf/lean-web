@@ -172,6 +172,10 @@ pub const COMMANDS: &[Command] = &[
                 value: "name",
                 help: "only what the suites of one folder of subprojects/ read, and what Lean is generated from",
             },
+            Arg::Flag {
+                name: "to-build",
+                help: "the names are libraries: only what they, and what they import, are generated from",
+            },
             Arg::Positional {
                 name: "input",
                 help: "inputs of external.toml; without one, those that some command reads",

@@ -109,7 +109,7 @@ pub fn check_named(
 }
 
 /// The module that an executable of the lakefile starts in.
-fn root(tree: &Tree, executable: &str) -> Result<Option<String>> {
+pub fn root(tree: &Tree, executable: &str) -> Result<Option<String>> {
     let lakefile: toml::Table = tree.files.get("lakefile.toml").context("no lakefile.toml")?.parse()?;
     let executables = lakefile.get("lean_exe").and_then(toml::Value::as_array).into_iter().flatten();
     let text =

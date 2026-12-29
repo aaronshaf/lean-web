@@ -9,6 +9,7 @@ publish.workspace = true
 
 [package.metadata.gen]
 writes = "lean/Unicode/Gen/"
+reads = ["unicode"]
 
 [dependencies]
 anyhow.workspace = true
