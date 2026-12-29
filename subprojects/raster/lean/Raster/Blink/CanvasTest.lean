@@ -1,4 +1,4 @@
-import Raster.Blink.Canvas
+import Raster.Blink.Playback
 import Raster.Blink.Test
 
 /-!
@@ -341,5 +341,91 @@ def pixels_that_are_read : Bool :=
         "000010bedf40000000000000", "000000080c00000000000000"]
 
 #guard pixels_that_are_read
+
+/-- What is drawn for a path of an SVG image, in 1024ths of a pixel, with `shape-rendering: crispEdges`. -/
+def crisp (width height : Nat) (pen : Skia.Pen) (steps : List Skia.Verb) (dashes : Option Skia.Dashes := none) : List String :=
+  let flags : Flags := { style := .stroke { pen with miterLimit := 4 } dashes, isAntialiased := false }
+  match flags.drawPath (.ofSteps steps) width height (.scale (1 / 1024) (1 / 1024)) with
+  | .ok coats => Skia.Test.written width (Skia.alphas width height coats) Skia.Test.digits
+  | .error _ => []
+
+/-- spec 065 FR2, FR9, FR12: strokes without antialiasing: with round joins and square ends, along a curve, in dashes, and around a
+rectangle. -/
+def crisp_strokes : Bool :=
+  crisp 12 10 { width := 2560, join := .round, cap := .square } [.move ⟨2048, 8192⟩, .line ⟨5120, 2048⟩, .line ⟨9216, 7168⟩] ==
+    ["000000000000000000000000", "00000000ffff000000000000", "000000ffffffff0000000000", "000000ffffffffff00000000",
+      "0000ffffffffffffff000000", "0000ffffff00ffffff000000", "00ffffff000000ffffff0000", "00ffffff00000000ffff0000",
+      "ffffff000000000000000000", "0000ff000000000000000000"] &&
+  crisp 12 10 { width := 1536 } [.move ⟨1536, 8704⟩, .quad ⟨6144, -6144⟩ ⟨10240, 8704⟩] ==
+    ["000000000000000000000000", "00000000ffffffff00000000", "000000ffff0000ff00000000", "000000ff000000ffff000000",
+      "0000ffff00000000ff000000", "0000ff0000000000ffff0000", "00ffff000000000000ff0000", "00ffff000000000000ff0000",
+      "000000000000000000ff0000", "000000000000000000000000"] &&
+  crisp 12 8 { width := 2048 } [.move ⟨1024, 6144⟩, .line ⟨10240, 2048⟩] (Skia.Dashes.of [3072, 1536] 0) ==
+    ["000000000000000000000000", "000000000000000000ff0000", "000000000000ffff00ff0000", "0000000000ffffff00000000",
+      "0000ffff00ffff0000000000", "00ffffff0000000000000000", "00ff00000000000000000000", "000000000000000000000000"] &&
+  (({ style := .stroke { width := 1536 }, isAntialiased := false } : Flags).drawRect ⟨1792, 2048, 8448, 6144⟩ 10 8
+      (.scale (1 / 1024) (1 / 1024))).toOption.map (fun coats => Skia.Test.written 10 (Skia.alphas 10 8 coats) Skia.Test.digits) ==
+    some ["00000000000000000000", "00ffffffffffffffff00", "00ffffffffffffffff00", "00ffff0000000000ff00", "00ffff0000000000ff00",
+      "00ffffffffffffffff00", "00ffffffffffffffff00", "00000000000000000000"]
+
+#guard crisp_strokes
+
+/-- spec 065 FR9, FR12: a stroke without antialiasing that is thinner than a pixel, which Chromium makes a line of a pixel's width with
+less alpha, or antialiases if its ends or corners are not the plain ones. -/
+def thin_crisp_strokes : Bool :=
+  let line : List Skia.Verb := [.move ⟨1024, 6144⟩, .line ⟨8192, 2048⟩]
+  crisp 10 8 { width := 640 } line ==
+    ["00000000000000000000", "00000000000000000000", "0000000000009f9f0000", "00000000009f00000000", "0000009f9f0000000000",
+      "009f9f00000000000000", "00000000000000000000", "00000000000000000000"] &&
+  crisp 10 8 { width := 640, cap := .round } line ==
+    ["00000000000000000000", "00000000000000242a00", "00000000000d687a0a00", "00000000519136000000", "00003b954d0000000000",
+      "0c7e6409000000000000", "2a200000000000000000", "00000000000000000000"] &&
+  crisp 12 8 { width := 512 } [.move ⟨1024, 7168⟩, .cubic ⟨17408, 0⟩ ⟨-5120, 0⟩ ⟨11264, 7168⟩] ==
+    ["000000000000000000000000", "000000000080800000000000", "000000008000008000000000", "000000000080800000000000",
+      "000000000080800000000000", "000000808000008080000000", "008080000000000000808000", "000000000000000000000000"] &&
+  -- a pixel wide, which is not thinner; and twice as wide in one direction as in the other
+  crisp 10 8 { width := 1024 } line ==
+    ["00000000000000000000", "00000000000000000000", "000000000000ffff0000", "00000000ffff00000000", "000000ffff0000000000",
+      "00ffff00000000000000", "00000000000000000000", "00000000000000000000"] &&
+  ((({ style := .stroke { width := 400 }, isAntialiased := false } : Flags).drawPath
+      (.ofSteps [.move ⟨512, 3072⟩, .line ⟨4096, 1024⟩]) 12 4 (.scale (1 / 512) (1 / 1024))).toOption.map fun coats =>
+        Skia.Test.written 12 (Skia.alphas 12 4 coats) Skia.Test.digits) ==
+    some ["000000000000000000000000", "00000000008d8d8d00000000", "008d8d8d8d00000000000000", "000000000000000000000000"] &&
+  ((({ style := .stroke { width := 400 }, isAntialiased := false } : Flags).drawRect ⟨1536, 1536, 7680, 5632⟩ 10 8
+      (.scale (1 / 1024) (1 / 1024))).toOption.map fun coats => Skia.Test.written 10 (Skia.alphas 10 8 coats) Skia.Test.digits) ==
+    some ["00000000000000000000", "00646464646464640000", "00640000000000640000", "00640000000000640000", "00640000000000640000",
+      "00646464646464640000", "00000000000000000000", "00000000000000000000"]
+
+#guard thin_crisp_strokes
+
+/-- What is drawn for a filled path of an SVG image with a matrix, all in 1024ths of a pixel. -/
+def imaged (width height : Nat) (m : Skia.Matrix) (steps : List Skia.Verb) : List String :=
+  let small (x : Float32) : Float32 := x / 1024
+  let m : Skia.Matrix := { sx := small m.sx, kx := small m.kx, tx := small m.tx, ky := small m.ky, sy := small m.sy, ty := small m.ty }
+  let path : Skia.Path := .ofSteps steps
+  let coats := if isLeftOut path .fill then .ok #[] else ({} : Flags).drawPath path width height m
+  match coats with
+  | .ok coats => Skia.Test.written width (Skia.alphas width height coats) Skia.Test.digits
+  | .error _ => []
+
+/-- spec 065 FR2, FR12, FR13: a path is asked whether it is convex when it is recorded: this one is, and the matrix puts all of it on
+one line, where a path that is asked then draws nothing. -/
+def convex_before_the_matrix : Bool :=
+  let steps : List Skia.Verb := [.move ⟨25600, 48128⟩, .line ⟨38912, 45056⟩, .quad ⟨20480, 54272⟩ ⟨25572, 48128⟩]
+  imaged 4 6 { sx := 2, kx := -2, tx := 15516, ky := -3, sy := 3, ty := -18744 } steps ==
+    ["00000200", "00030400", "00080000", "05000000", "00000000", "00000000"]
+
+#guard convex_before_the_matrix
+
+/-- spec 065 FR2, FR12, FR13: what a page draws of a filled path that has no height at all, which is nothing, although a matrix
+gives it one, and of a path that is a thousandth of a pixel high. -/
+def flat_paths_are_left_out : Bool :=
+  let curve (y : Float32) : List Skia.Verb := [.move ⟨1022, 1024⟩, .quad ⟨713, y⟩ ⟨781, 1024⟩]
+  let drawn (y : Float32) : List String :=
+    (imaged 6 9 { sx := 3, kx := 1, tx := 1619, ky := -2, sy := 2, ty := 3008 } (curve y)).drop 3
+  (drawn 1024).all (· == "000000000000") && (drawn 1025).head? == some "000000000509" &&
+    !isLeftOut (.ofSteps (curve 1024)) (.stroke { width := 1 })
+
+#guard flat_paths_are_left_out
 
 end Raster.Blink.CanvasTest

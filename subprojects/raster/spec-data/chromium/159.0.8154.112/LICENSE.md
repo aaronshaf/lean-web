@@ -13,7 +13,9 @@ These parts of the repository are ported from [Chromium](https://chromium.google
   `base/numerics/angle_conversions.h`, `cc/paint/paint_op.cc` and `cc/paint/paint_op_buffer.h`;
 - `lean/Raster/Blink/Canvas.lean`, from `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc` and `.h`,
   `canvas_rendering_context_2d_state.cc` and `.h` beside it, `third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h`,
-  `cc/paint/record_paint_canvas.cc` and `.h`, `cc/paint/paint_op_buffer.h`, `cc/paint/paint_op.cc` and `cc/paint/path_effect.cc`.
+  `cc/paint/record_paint_canvas.cc` and `.h`, `cc/paint/paint_op_buffer.h`, `cc/paint/paint_op.cc` and `cc/paint/path_effect.cc`;
+- `lean/Raster/Blink/Playback.lean`, from `cc/paint/scoped_raster_flags.cc` and `.h`, `cc/paint/paint_op.cc` and, in
+  `third_party/blink/renderer/platform/graphics/compositing/`, `paint_chunks_to_cc_layer.cc` and `chunk_to_layer_mapper.cc`.
 
 The changes: they are written in Lean, on values that do not change, and without what only makes them faster.
 
