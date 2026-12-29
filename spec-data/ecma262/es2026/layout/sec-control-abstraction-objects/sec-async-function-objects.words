@@ -6,9 +6,7 @@ sec-async-function-constructor-prototype 1 f2 3=bare
 sec-async-function-prototype-%symbol.tostringtag% 1 f1 0=string
 sec-async-function-prototype-%symbol.tostringtag% 1 f2 3=bare
 sec-async-function-prototype-properties-constructor 1 f2 3=bare
-sec-async-functions-abstract-operations-async-function-start 1 p2 7=an 9=no-params
-sec-asyncblockstart 1 2.3.1 4=no-params
+sec-async-functions-abstract-operations-async-function-start 1 p2 7=an
 sec-asyncblockstart 1 2.7.1 2=user-code
 sec-asyncblockstart 1 5 0=start
 sec-asyncblockstart 1 7 1=async-start
-sec-asyncblockstart 1 p2 7=no-params

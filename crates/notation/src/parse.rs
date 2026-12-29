@@ -659,6 +659,12 @@ impl Parser {
                     self.at += 1;
                     return Ok(Term::node("tany", vec![]));
                 }
+                if name == "closure" && matches!(self.peek_at(1), Some(Tok::Sym("("))) {
+                    self.at += 2;
+                    let params = self.items(")", Parser::ty)?;
+                    self.symbol(":")?;
+                    return Ok(Term::node("tclosure", vec![params, self.base_type()?]));
+                }
                 if name == "Record" && matches!(self.peek_at(1), Some(Tok::Sym("{"))) {
                     self.at += 2;
                     let fields = self.items("}", |p| {

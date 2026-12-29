@@ -800,7 +800,7 @@ clause sec-array.prototype.sort
 
 clause sec-sortindexedproperties
 
-  operation SortIndexedProperties(obj: Object, len: nonnegative integer, SortCompare: Abstract Closure, holes: ~skip-holes~ | ~read-through-holes~): normal(List of language value) | throw
+  operation SortIndexedProperties(obj: Object, len: nonnegative integer, SortCompare: closure(anything, anything): anything, holes: ~skip-holes~ | ~read-through-holes~): normal(List of language value) | throw
     let items = « »
     let k = 0
     while k < len

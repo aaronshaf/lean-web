@@ -360,6 +360,7 @@ const TYPES: &[(&str, &str)] = &[
     ("iterator object", ".object"),
     ("CharSet", ".kind .charSet"),
     ("character", ".kind .codePoint"),
+    ("Record of intrinsics", ".kind .record"),
     ("Matcher", ".kind .closure"),
     ("MatcherContinuation", ".kind .closure"),
     ("RegExp instance", ".withSlot n%\"RegExpMatcher\""),
@@ -633,6 +634,8 @@ impl Writer<'_> {
                 let types = each(&parts[0], |f| self.ty(&f.parts()[1]))?;
                 apply(".recordWith", vec![Code::List(fields), types])
             }
+            // What it takes and returns is for the generator to compare (`closures.rs`).
+            "tclosure" => apply(".kind", vec![atom(".closure")]),
             "tslot" => apply(".withSlot", vec![name(text(1))]),
             "texcept" => apply(".butNot", vec![ty(0)?, ty(1)?]),
             // The value that it has at first is said beside it.

@@ -566,7 +566,7 @@ clause sec-pattern-notation
 
   fields CaptureRange
     [[StartIndex]]: integer
-    [[EndIndex]]: integer
+    [[EndIndex]]: integer from [[StartIndex]]
 
   fields MatchState
     [[Input]]: List of character
@@ -589,7 +589,7 @@ clause sec-regexp-records
 
 clause sec-compilepattern
 
-  sdo CompilePattern(rer: RegExp Record): Abstract Closure
+  sdo CompilePattern(rer: RegExp Record): closure(List of character, nonnegative integer): (MatchState | ~failure~)
 
   rule Pattern :: Disjunction
     let m = CompileSubpattern of |Disjunction| with (rer, ~forward~)

@@ -1,4 +1,3 @@
-sec-code-realms 1 m2 0=intrinsics
 sec-createintrinsics 1 2 @declared="steps,name,length,slots,prototype,async"
 sec-initializehostdefinedrealm 1 10 1=host
 sec-initializehostdefinedrealm 1 10.1 0=host

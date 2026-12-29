@@ -2,7 +2,6 @@ sec-createiteratorfromclosure 1 10 1=of
 sec-createiteratorfromclosure 1 11 1=of
 sec-createiteratorfromclosure 1 2 8=new
 sec-createiteratorfromclosure 1 9 1=of
-sec-createiteratorfromclosure 1 p1 3=no-params
 sec-createiteratorfromclosure 1 p4 4=names
 sec-generator.prototype-%symbol.tostringtag% 1 f1 0=string
 sec-generator.prototype-%symbol.tostringtag% 1 f2 3=bare
@@ -15,8 +14,6 @@ sec-generatorresumeabrupt 1 10 0=completion
 sec-generatorresumeabrupt 1 returns 0=either
 sec-generatorstart 1 3 1=component
 sec-generatorstart 1 4.2 2=component
-sec-generatorstart 1 4.4.1 4=no-params
-sec-generatorstart 1 p2 7=no-params
 sec-generatorvalidate 1 returns 0=comma-or 4=one-of
 sec-generatoryield 1 2 1=of-generator
 sec-generatoryield 1 3 2=component-value

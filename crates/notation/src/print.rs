@@ -261,6 +261,9 @@ pub fn ty(term: &Term) -> String {
             };
             format!("Record {{ {} }}", joined(fields, ", ", field))
         }
+        ("tclosure", [params, returns]) => {
+            format!("closure({}): {}", joined(params, ", ", ty), single_type(returns))
+        }
         ("tslot", [words, slot]) => format!("{} with slot [[{}]]", name(words), name(slot)),
         ("texcept", [kind, other]) => format!("{} except {}", single_type(kind), single_type(other)),
         ("tfrom", [kind, field]) => format!("{} from [[{}]]", single_type(kind), name(field)),
@@ -435,6 +438,7 @@ const TYPES: &[&str] = &[
     "tnonempty",
     "tcompletion",
     "trecord",
+    "tclosure",
     "tslot",
     "texcept",
     "tdefault",

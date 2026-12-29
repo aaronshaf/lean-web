@@ -69,5 +69,4 @@ sec-isconcatspreadable 1 returns 0=either
 sec-properties-of-the-array-prototype-object 1 f3 7=bare
 sec-sortindexedproperties 1 1 2=new
 sec-sortindexedproperties 1 4 0=implementation
-sec-sortindexedproperties 1 p3 3=two-params
 sec-sortindexedproperties 1 returns 0=either

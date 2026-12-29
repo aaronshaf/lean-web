@@ -2,7 +2,7 @@ clause sec-code-realms
 
   fields Realm Record
     [[AgentSignifier]]: agent signifier
-    [[Intrinsics]]: Record
+    [[Intrinsics]]: Record of intrinsics
     [[GlobalObject]]: Object
     [[GlobalEnv]]: Global Environment Record
     [[TemplateMap]]: List of Record { [[Site]]: |TemplateLiteral|, [[Array]]: Array }

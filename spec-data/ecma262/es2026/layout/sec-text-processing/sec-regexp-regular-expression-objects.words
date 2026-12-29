@@ -59,7 +59,6 @@ sec-compilecharacterclass 3 3 1=the
 sec-compileclasssetstring 1 returns 0=sequence
 sec-compileclasssetstring 2 1 1=characters
 sec-compileclasssetstring 4 3.2 1=concatenation
-sec-compilepattern 1 returns 0=pattern-closure
 sec-compilepattern 2 2.2 1=chain
 sec-compilepattern 2 2.3 0=continuation-of-nothing
 sec-compilepattern 2 2.5 2=the

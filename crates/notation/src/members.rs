@@ -1,8 +1,12 @@
 //! The tables that say what Records, objects and interfaces have, against the steps and headers that use them (spec 010 FR1).
 //!
-//! A table that nothing reads could say anything. So the generator fails when a step makes a Record with a field that its schema does not have,
-//! when a step uses a field or slot that nothing says something has, when an operation returns something else than its table says, when a method has other parameters than the abstract one, when the table of
+//! A table that nothing reads could say anything. So the generator fails when a step makes a Record with a field that its schema does not have
+//! or without one that it has, when a step uses a field or slot that nothing says something has, when a numeric operation returns something
+//! else than its table says or is not in it, when a method takes less than the abstract one or returns something else, when the table of
 //! intrinsics and the realm differ, or when a Proxy asks its handler for another method.
+//!
+//! The notation has no types for aliases. So nobody asks whose field it is that a step reads or sets, or whether the value of a field is of
+//! the type that its table gives it; the machine asks the second where the text asserts it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,10 +23,14 @@ use crate::term::{Line, Term};
 struct Known<'a> {
     parents: &'a [(String, String)],
     fields: BTreeMap<&'a str, Vec<&'a str>>,
+    /// The fields that a Record of a schema can be without, by the schema.
+    free: BTreeSet<(&'a str, &'a str)>,
     /// Every field, slot and internal method that a table, a list of slots, a Record or a sentence names.
     names: BTreeSet<&'a str>,
     /// The state components of execution contexts.
     components: Vec<&'a str>,
+    /// The well-known intrinsic objects: “a Record whose field names are intrinsic keys” (§9.3).
+    intrinsics: BTreeSet<String>,
     abstracts: BTreeMap<&'a str, &'a [Header]>,
     wrong: Vec<String>,
 }
@@ -42,25 +50,40 @@ pub fn check(
     let mut known = Known {
         parents,
         fields: BTreeMap::new(),
+        free: BTreeSet::new(),
         names: BTreeSet::new(),
         components: vec![],
+        intrinsics: intrinsics(parts)?.into_iter().map(|(name, _)| name).collect(),
         abstracts: BTreeMap::new(),
         wrong: vec![],
     };
     for (of, names) in forms {
-        known.fields.entry(of).or_default().extend(names.iter().map(String::as_str));
+        for name in names {
+            // `[[Pattern]]?`
+            let field = name.strip_suffix('?').unwrap_or(name);
+            known.fields.entry(of).or_default().push(field);
+            known.free.extend(name.ends_with('?').then_some((of.as_str(), field)));
+        }
     }
-    known.names.extend(forms.iter().chain(slots).flat_map(|(_, names)| names).map(String::as_str));
+    let named = forms.iter().chain(slots).flat_map(|(_, names)| names);
+    known.names.extend(named.map(|name| name.strip_suffix('?').unwrap_or(name)));
     for item in items() {
         name_all(item, &mut known.names);
         match item {
             Item::Members(members) if members.kind == "fields" => {
-                let names = members.all.iter().map(|member| member.parts()[0].parts()[0].text());
-                known.fields.entry(&members.of).or_default().extend(names);
+                for member in &members.all {
+                    let name = member.parts()[0].parts()[0].text();
+                    known.fields.entry(&members.of).or_default().push(name);
+                    // One that has a value of its own, and one that is only there for some (“Values of the [[Kind]] field for which it is
+                    // present”, §6.2.10).
+                    let is_free = member.parts()[1].is("tdefault") || !member.parts()[2].parts().is_empty();
+                    known.free.extend(is_free.then_some((members.of.as_str(), name)));
+                }
             }
             // “each field's name is an attribute name” (§6.2.6)
             Item::Members(members) if members.kind == "attributes" => {
                 let names = members.all.iter().map(|member| member.parts()[0].parts()[0].text());
+                known.free.extend(names.clone().map(|name| ("Property Descriptor", name)));
                 known.fields.entry("Property Descriptor").or_default().extend(names);
             }
             Item::Members(members) if members.kind == "components" => {
@@ -79,6 +102,7 @@ pub fn check(
                 known.lines(steps);
             }
             Item::Rule(_, steps) | Item::Property(_, _, steps) => known.lines(steps),
+            Item::Errors(_, errors) => errors.iter().for_each(|error| known.term(error)),
             Item::Members(members) if members.kind == "results" => {
                 results(members, items(), &mut known.wrong)
             }
@@ -122,15 +146,22 @@ impl<'a> Known<'a> {
             let schemas = self.above(parts[0].text());
             let fields: Vec<&str> =
                 schemas.iter().filter_map(|schema| self.fields.get(schema)).flatten().copied().collect();
-            for field in parts[1].parts() {
-                let name = field.parts()[0].text();
+            let given: Vec<&str> = parts[1].parts().iter().map(|field| field.parts()[0].text()).collect();
+            for (i, name) in given.iter().enumerate() {
                 if fields.is_empty() {
                     self.wrong.push(format!("nothing says which fields a {} has", schemas[0]));
                     break;
                 }
-                if !fields.contains(&name) {
+                if !fields.contains(name) {
                     self.wrong.push(format!("no table gives a {} the field [[{name}]]", schemas[0]));
                 }
+                if given[..i].contains(name) {
+                    self.wrong.push(format!("a step gives a {} the field [[{name}]] twice", schemas[0]));
+                }
+            }
+            let is_free = |field: &&str| schemas.iter().any(|schema| self.free.contains(&(*schema, *field)));
+            for name in fields.iter().filter(|field| !given.contains(field) && !is_free(field)) {
+                self.wrong.push(format!("a step makes a {} without the field [[{name}]]", schemas[0]));
             }
         }
         if let Term::Node("prim", parts) = term
@@ -150,11 +181,15 @@ impl<'a> Known<'a> {
             Term::Node("fieldname", parts) => Some(parts[0].text()),
             _ => None,
         };
-        if let Some(name) = used
-            && !name.starts_with('%')
-            && !self.names.contains(name)
-        {
-            self.wrong.push(format!("a step uses [[{name}]], which nothing else names"));
+        if let Some(name) = used {
+            let is_there = match name.strip_prefix('%').and_then(|name| name.strip_suffix('%')) {
+                // `%Array.prototype%`, `%_NativeError_.prototype%`: the table has the object that it is a property of.
+                Some(path) => self.intrinsics.contains(path.split('.').next().unwrap_or(path)),
+                None => self.names.contains(name),
+            };
+            if !is_there {
+                self.wrong.push(format!("a step uses [[{name}]], which nothing else names"));
+            }
         }
         term.parts().iter().for_each(|part| self.term(part));
     }
@@ -167,10 +202,14 @@ impl<'a> Known<'a> {
         let (declared, of) = match header.kind {
             Kind::Internal => (vec!["object", "function object"], None),
             Kind::Method => {
-                let owner =
-                    self.parents.iter().map(|(child, _)| child).find(|child| *child == parts[0].text());
-                let owner = owner.map(String::as_str).unwrap_or_default();
-                // Only what stands above: methods of a schema that has no table are its own.
+                let of = parts[0].text();
+                let family = self.parents.iter().flat_map(|(child, parent)| [child.as_str(), parent]);
+                let all = family.chain(self.fields.keys().chain(self.abstracts.keys()).copied());
+                let Some(owner) = all.into_iter().find(|schema| *schema == of) else {
+                    self.wrong
+                        .push(format!("{} is a method of a {of}, which nothing else names", header.name));
+                    return Ok(());
+                };
                 (self.above(owner), Some(owner))
             }
             _ => return Ok(()),
@@ -183,16 +222,23 @@ impl<'a> Known<'a> {
             }
             return Ok(());
         };
+        // “any” in the signature of an internal method: “the value may be any ECMAScript language type” (§6.1.7.2).
+        let read = |kind: &Term| if of.is_none() { any_language_value(kind) } else { kind.clone() };
+        // A parameter whose type the table doesn't give: `[[Get]](propertyKey, Receiver)`.
+        let is_open = |declared: &Term| of.is_none() && declared.is("tany");
+        // It takes all that the abstract one does, and returns nothing else.
         let agree = method.params.len() == header.params.len()
-            && method.params.iter().zip(&header.params).all(|(wide, narrow)| {
-                let (wide, narrow) = (wide.parts(), narrow.parts());
-                wide[0] == narrow[0]
-                    && (of.is_none() || wide[1] == narrow[1])
-                    && (of.is_none() && wide[2].is("tany") || is_within(&narrow[2], &wide[2]))
+            && method.params.iter().zip(&header.params).all(|(declared, own)| {
+                let (declared, own) = (declared.parts(), own.parts());
+                declared[0] == own[0]
+                    && (of.is_none() || declared[1] == own[1])
+                    && (is_open(&declared[2])
+                        || is_within(&read(&declared[2]), &own[2])
+                        || of.is_none() && is_narrower_in_the_text(&header.name, &declared[2], &own[2]))
             })
             && match (&method.returns, &header.returns) {
-                (Some(wide), Some(narrow)) if of.is_none() => is_within(wrapped(narrow), wide),
-                (Some(wide), Some(narrow)) => is_within(narrow, wide),
+                (Some(declared), Some(own)) if of.is_none() => is_within(wrapped(own), &read(declared)),
+                (Some(declared), Some(own)) => is_within(own, declared),
                 _ => false,
             };
         if !agree {
@@ -322,6 +368,23 @@ const AMONG: &[(&str, &str)] = &[
     ("Boolean", "language value"),
 ];
 
+/// Where the text itself takes less than its table says: the second argument of [[Construct]] is an “Object” in Table 5, and every [[Construct]]
+/// takes “a constructor”, which is all that Construct gives them (§7.3.15).
+fn is_narrower_in_the_text(method: &str, declared: &Term, own: &Term) -> bool {
+    let is = |kind: &Term, name: &str| matches!(kind, Term::Node("tname", parts) if parts[0].text() == name);
+    method == "[[Construct]]" && is(declared, "Object") && is(own, "constructor")
+}
+
+/// A type with “any ECMAScript language value” in the place of “any”.
+fn any_language_value(kind: &Term) -> Term {
+    match kind {
+        Term::Node("tany", _) => Term::node("tname", vec![Term::word("language value")]),
+        Term::Node(head, parts) => Term::node(head, parts.iter().map(any_language_value).collect::<Vec<_>>()),
+        Term::List(all) => Term::List(all.iter().map(any_language_value).collect()),
+        Term::Word(_) | Term::Meta(_) => kind.clone(),
+    }
+}
+
 /// Whether every value of a type is one of another type, as far as the headers and the tables need to know.
 fn is_within(narrow: &Term, wide: &Term) -> bool {
     fn all(kind: &Term) -> Vec<&Term> {
@@ -335,8 +398,7 @@ fn is_within(narrow: &Term, wide: &Term) -> bool {
     }
     let one = |narrow: &Term, wide: &Term| match (narrow, wide) {
         _ if narrow == wide => true,
-        // “any” in a signature: “the value may be any ECMAScript language type” (§6.1.7.2).
-        (_, Term::Node("tany", _)) => name(narrow) == Some("language value"),
+        (_, Term::Node("tany", _)) => true,
         (Term::Node("tvalue", value), _) => match value[0] {
             Term::Node("true" | "false", _) => name(wide) == Some("Boolean"),
             Term::Node("undefined", _) => name(wide) == Some("language value"),
@@ -351,8 +413,17 @@ fn is_within(narrow: &Term, wide: &Term) -> bool {
     all(narrow).iter().all(|narrow| all(wide).iter().any(|wide| one(narrow, wide)))
 }
 
-/// The operations of the table return what it says (§6.1.6).
+/// The operations of the table return what it says, and it has all numeric operations (§6.1.6).
 fn results<'a>(members: &Members, items: impl Iterator<Item = &'a Item> + Clone, wrong: &mut Vec<String>) {
+    let listed: Vec<&str> = members.all.iter().map(|member| member.parts()[0].parts()[0].text()).collect();
+    for item in items.clone() {
+        if let Item::Algorithm(header, _) = item
+            && header.kind == Kind::Numeric
+            && !listed.contains(&header.name.as_str())
+        {
+            wrong.push(format!("{} is in no table of numeric operations", header.name));
+        }
+    }
     for member in &members.all {
         let (operation, of) = (member.parts()[0].parts()[0].text(), &member.parts()[1]);
         let returns = items.clone().find_map(|item| match item {
@@ -421,7 +492,7 @@ mod tests {
     /// What `check` says about a transcription with this notation and this layout.
     fn said(notation: &str, layout: &str) -> String {
         let named = |of: &str, names: &str| (of.to_string(), names.split(' ').map(str::to_string).collect());
-        let (forms, slots) = ([named("Told Record", "Here")], [named("told object", "Slotted")]);
+        let (forms, slots) = ([named("Told Record", "Here Free?")], [named("told object", "Slotted")]);
         let clauses = file::parse(notation).expect("it is notation");
         let (id, top) = ("sec-a".to_string(), "sec-a".to_string());
         let part = Transcribed { id, top, clauses, layout: layout.to_string(), words: Default::default() };
@@ -462,6 +533,9 @@ clause sec-a
 
   operation Make(name: String): Small Thing Record
     return Small Thing Record { [[Size]]: 1, [[Name]]: name }
+
+  errors Thing : `thing`
+    error if Make(\"a\").[[Name]] is \"b\"
 ";
 
     /// spec 010 FR13: what the steps and headers say has to be what the tables say: the fields of a Record and of those above it, the
@@ -493,11 +567,54 @@ clause sec-a
                 "Number::add(x: Number, y: Number): String",
                 "Number::add returns String, not Number",
             ),
+            (
+                "[[Size]]: 1, [[Name]]: name }",
+                "[[Size]]: 1 }",
+                "a step makes a Small Thing Record without the field [[Name]]",
+            ),
+            (
+                "[[Size]]: 1, [[Name]]: name }",
+                "[[Size]]: 1, [[Name]]: name, [[Size]]: 2 }",
+                "a step gives a Small Thing Record the field [[Size]] twice",
+            ),
+            // A method that takes less than what it can be given, and one that takes more.
+            (
+                "abstract Thing Record\n    Grow(by: integer)",
+                "abstract Thing Record\n    Grow(by: integer | String)",
+                "Grow",
+            ),
+            (
+                "throw for Small Thing Record as T",
+                "throw for Smal Thing Record as T",
+                "is a method of a Smal Thing Record, which nothing else names",
+            ),
+            (
+                "method Grow(by: integer): normal(true) | throw for Small",
+                "method Grow(by: String): normal(true) | throw for",
+                "Grow",
+            ),
+            (
+                "numeric operation Number::add(x: Number, y: Number): Number",
+                "numeric operation Number::plus(x: Number, y: Number): Number\n    return x + y\n\n  numeric operation Number::add(x: Number, y: Number): Number",
+                "Number::plus is in no table of numeric operations",
+            ),
+            (").[[Name]] is", ").[[Nmae]] is", "a step uses [[Nmae]], which nothing else names"),
         ];
         for (from, to, why) in changed {
             assert!(TABLES.contains(from), "{from}");
             let why_not = said(&TABLES.replace(from, to), "");
             assert!(why_not.contains(why), "{to}: {why_not}");
+        }
+        // A method can take more than what it is given.
+        let more = TABLES.replace("method Grow(by: integer)", "method Grow(by: integer | String)");
+        assert_eq!(said(&more, ""), "");
+        // A field with a value of its own, one that is only there for some, and one of ours that a sentence calls free.
+        for (from, to) in [
+            ("[[Name]]: String", "[[Name]]: String default \"\""),
+            ("[[Name]]: String", "[[Name]] for ~small~: String"),
+        ] {
+            let free = TABLES.replace(from, to).replace("[[Size]]: 1, [[Name]]: name }", "[[Size]]: 1 }");
+            assert_eq!(said(&free, ""), "", "{to}");
         }
         // The text can say itself that a method is not used (§9.1.1.2.3).
         let without = TABLES.replace("method Grow(by", "method Shrink(by");
@@ -514,6 +631,7 @@ clause sec-a
         };
         for lines in [
             "return Told Record { [[Here]]: 1 }",
+            "return Told Record { [[Free]]: 1, [[Here]]: 1 }",
             "return Synchronize { }",
             "return Record { [[Anything]]: 1 }",
             "set x.[[Size]] = 1|set x.[[Get]] = 1|set x.[[Here]] = 1|set x.[[Slotted]] = 1|return ~unused~",

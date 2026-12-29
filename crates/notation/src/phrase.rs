@@ -99,6 +99,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "tdefault" => &[Type, Expr],
         "tfrom" => &[Type, Name],
         "tinterval" | "tbelow" => &[Type, Expr, Expr],
+        "tclosure" => &[Types, Type],
         "closurekind" => &[Name, Types, Type],
         "let" | "foreach" => &[Name, Expr],
         "foreachif" => &[Name, Expr, Cond],
@@ -414,8 +415,12 @@ impl Phrasebook {
             }
             if category == "created" || category == "forms" {
                 let (kind, names) = line.split_once(": ").with_context(at)?;
-                let slot =
-                    |s: &str| s.strip_prefix("[[").and_then(|s| s.strip_suffix("]]")).map(str::to_string);
+                // `[[Pattern]]?`: some have it.
+                let slot = |s: &str| {
+                    let (name, may) = s.strip_suffix('?').map_or((s, ""), |s| (s, "?"));
+                    let name = name.strip_prefix("[[").and_then(|s| s.strip_suffix("]]"))?;
+                    Some(format!("{name}{may}"))
+                };
                 let names = names.split(", ").map(slot).collect::<Option<Vec<_>>>().with_context(at)?;
                 let known = if category == "created" { &mut slots } else { &mut forms };
                 known.push((kind.to_string(), names));

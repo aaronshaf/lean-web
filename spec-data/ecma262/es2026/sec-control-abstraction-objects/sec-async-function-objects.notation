@@ -46,7 +46,7 @@ clause sec-async-function-prototype-%symbol.tostringtag%
 
 clause sec-async-functions-abstract-operations-async-function-start
 
-  operation AsyncFunctionStart(promiseCapability: PromiseCapability Record, asyncFunctionBody: |FunctionBody| | |ExpressionBody| | Abstract Closure): ~unused~
+  operation AsyncFunctionStart(promiseCapability: PromiseCapability Record, asyncFunctionBody: |FunctionBody| | |ExpressionBody| | closure(): anything): ~unused~
     let runningContext = #runningContext()
     let asyncContext = #copy(runningContext)
     note "Copying the execution state is required for AsyncBlockStart to resume its execution. It is ill-defined to resume a currently executing context."
@@ -55,14 +55,14 @@ clause sec-async-functions-abstract-operations-async-function-start
 
 clause sec-asyncblockstart
 
-  operation AsyncBlockStart(promiseCapability: PromiseCapability Record, asyncBody: Parse Node | Abstract Closure, asyncContext: execution context): ~unused~
+  operation AsyncBlockStart(promiseCapability: PromiseCapability Record, asyncBody: Parse Node | closure(): anything, asyncContext: execution context): ~unused~
     let runningContext = #runningContext()
     let closure = closure() captures (promiseCapability, asyncBody)
       let acAsyncContext = #runningContext()
       if asyncBody is a Parse Node then
         let result = Completion(Evaluation of asyncBody)
       else
-        assert asyncBody is an Abstract Closure
+        assert asyncBody is a closure(): anything
         let result = Completion(asyncBody.())
       assert "If we return here, the async function either threw an exception or performed an implicit or explicit return; all awaiting is done"
       #removeContext(acAsyncContext); #resumeTopContext()

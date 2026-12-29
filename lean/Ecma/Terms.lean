@@ -835,17 +835,21 @@ inductive OnChain (σ : M.Store) (obj : Ref) : Ref → Prop where
   | next {r r' : Ref} (h : OnChain σ obj r) (h' : M.field σ r n%"Prototype" = .obj r') : OnChain σ obj r'
 
 /-- §23.1.3.30.1: "An Abstract Closure or function _comparator_ is a consistent comparator for a set of values _S_ if all of the
-requirements below are met for all values _a_, _b_, and _c_ (possibly the same value) in the set _S_". `Calls a b σ v σ'` is that calling
-_comparator_(_a_, _b_) in the store `σ` can return `v` and leave the store `σ'`, and `compare a b` is the Number that it always returns. "_a_ <C _b_
-means ℝ(_comparator_(_a_, _b_)) < 0; _a_ =C _b_ means ℝ(_comparator_(_a_, _b_)) = 0; and _a_ >C _b_ means ℝ(_comparator_(_a_, _b_)) > 0." -/
-structure ConsistentComparator {α : Type} (S : α → Prop) (obj : Ref) (Calls : α → α → M.Store → Value M → M.Store → Prop)
+requirements below are met for all values _a_, _b_, and _c_ (possibly the same value) in the set _S_". `Calls a b σ o` is that calling
+_comparator_(_a_, _b_) in the store `σ` can end with `o`: a value that it returns and the store after it, or `none` when it throws or never
+ends. `compare a b` is the Number that it always returns. "_a_ <C _b_ means ℝ(_comparator_(_a_, _b_)) < 0; _a_ =C _b_ means
+ℝ(_comparator_(_a_, _b_)) = 0; and _a_ >C _b_ means ℝ(_comparator_(_a_, _b_)) > 0." -/
+structure ConsistentComparator {α : Type} (S : α → Prop) (obj : Ref) (Calls : α → α → M.Store → Option (Value M × M.Store) → Prop)
     (compare : α → α → NumberView) : Prop where
-  /-- "Calling _comparator_(_a_, _b_) always returns the same value _v_ when given a specific pair of values _a_ and _b_ as its two arguments." -/
-  same : ∀ a b σ v σ', S a → S b → Calls a b σ v σ' → ∃ x, v = .num x ∧ M.numView x = compare a b
+  /-- "Calling _comparator_(_a_, _b_) always returns the same value _v_ when given a specific pair of values _a_ and _b_ as its two arguments":
+  a call ends in some way, … -/
+  ends : ∀ a b σ, S a → S b → ∃ o, Calls a b σ o
+  /-- … and in no other way than by returning that value. -/
+  same : ∀ a b σ o, S a → S b → Calls a b σ o → ∃ x σ', o = some (.num x, σ') ∧ M.numView x = compare a b
   /-- "Furthermore, _v_ is a Number, and _v_ is not *NaN*." -/
   isNumber : ∀ a b, S a → S b → compare a b ≠ .nan
   /-- "Calling _comparator_(_a_, _b_) does not modify _obj_ or any object on _obj_'s prototype chain." -/
-  keeps : ∀ a b σ v σ', S a → S b → Calls a b σ v σ' → ∀ r, OnChain σ obj r → M.contents σ' r = M.contents σ r
+  keeps : ∀ a b σ v σ', S a → S b → Calls a b σ (some (v, σ')) → ∀ r, OnChain σ obj r → M.contents σ' r = M.contents σ r
   /-- "_a_ =C _a_ (reflexivity)" -/
   reflexive : ∀ a, S a → (compare a a).isZero = true
   /-- "If _a_ =C _b_, then _b_ =C _a_ (symmetry)" -/

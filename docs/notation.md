@@ -192,7 +192,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 
 ## Types
 
-Words name a type (`language value`, `nonnegative integer`, `Property Descriptor`, `Realm Record`, `ordinary object`); `T | U` is either; `List of T`, `nonempty List of T`; `normal(T)`, `throw`, `return`, `break`, `continue`, `abrupt` are completions; `Record { [[K]]: T }`; `T except U`; `integer from 2 to 36`, and `integral Number from +0𝔽 to below @msPerDay` without the upper bound; `Object with slot [[S]]`; `|FormalParameters|` is a Parse Node; `~unused~`, `undefined` and other values are the type with that one value; `anything`.
+Words name a type (`language value`, `nonnegative integer`, `Property Descriptor`, `Realm Record`, `ordinary object`); `T | U` is either; `List of T`, `nonempty List of T`; `normal(T)`, `throw`, `return`, `break`, `continue`, `abrupt` are completions; `Record { [[K]]: T }`; `closure(T, U): V` is an Abstract Closure with those parameters and that result; `T except U`; `integer from 2 to 36`, and `integral Number from +0𝔽 to below @msPerDay` without the upper bound; `Object with slot [[S]]`; `|FormalParameters|` is a Parse Node; `~unused~`, `undefined` and other values are the type with that one value; `anything`.
 
 ## Early errors
 
@@ -257,7 +257,7 @@ Definitions, requirements and other paragraphs that are no data have a mark in t
 | `head` | It only introduces what stands under it, which has its own units. |
 | `out <reason>` | It is not to be done; the reasons are a list in `crates/notation/src/marks.rs`. |
 
-Several can stand behind each other with `; `. The last three stand alone. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference.
+Several can stand behind each other with `; `. The last three stand alone. The words in a table that is data are units by their cells, `sec-cyclic-module-records/table-1/cell-7-3` in row 7 and column 3, with the mark behind the tag: `<td>{{= steps sec-parsemodule}}`. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference. The mark can have `{x}` too, for the id that is referred to: `data {x}`.
 
 - `notation units [<unit or clause> …]` prints units with what they wait for, their mark and their words; `--lean` adds what the mark names.
 - `notation mark <file>` writes marks into the layouts, from lines `<unit> <mark>`.

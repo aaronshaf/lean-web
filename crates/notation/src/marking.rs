@@ -4,16 +4,16 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
 
-use crate::clauses::{Library, general_of, name_of_sentence, units, with_marks};
+use crate::clauses::{Library, general_of, name_of_sentence, units, with_marks, with_reference};
 use crate::coverage::{SECOND, Unit};
 use crate::edition::{Edition, Transcribed, parts};
 use crate::layout::Words;
 use crate::marks::marks;
 use crate::spec::Spec;
 
-/// Whether a unit is named, or its clause.
+/// Whether a unit is named, or what it is in: its clause, or the table that it is a cell of.
 fn is_named(unit: &Unit, name: &str) -> bool {
-    unit.unit == name || unit.unit.split('/').next() == Some(name)
+    unit.unit.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
 /// Print units: those that are named, those of the clauses that are named, or all that wait for something. A line has the unit, its kind,
@@ -102,9 +102,10 @@ pub fn read(edition: &Edition, library: &mut Library, lane: &str, names: &[&str]
         for unit in of_name.into_iter().filter(|unit| unit.waits.contains(SECOND)) {
             let text = unit.mark.as_deref().unwrap_or_default();
             let marks = marks(text)?;
-            let general = general_of(&book, &unit.says).filter(|(of, _)| of == text);
+            let general =
+                general_of(&book, &unit.says).filter(|(of, _)| with_reference(of, &unit.says) == text);
             let (name, number) = match general {
-                Some((_, words)) => (name_of_sentence(words), library.known.number(words, text, &marks)),
+                Some((of, words)) => (name_of_sentence(words), library.known.number(words, of, &marks)),
                 None => (unit.unit.clone(), library.known.number(&unit.says, text, &marks)),
             };
             library.readings.add(&name, number, lane);
