@@ -19,6 +19,7 @@ Compiled code is faster than its definition in one way that needs no entry here:
 - `Machine.run_eq`, for the walks of `Contains`, `ContainsArguments` and `AllPrivateIdentifiersValid` over a tree: `run` takes all steps of such a walk in one go, counts them, and comes to the same configuration;
 - `Utf16.ofUnits_eq` and `log2_eq_nat`, for packing code units and for the highest bit of a number;
 - `Raster.widen_eq` and `Raster.narrow_eq`, for the conversions between binary32 and binary64: a few operations on the bits, in the place of a mantissa and an exponent of any size.
+- `EcmaEngine.Pairs.set_eq`, for the properties of an object and the bindings of an Environment Record: with more than 16 keys they go over from a list to a table;
 - a loop for each function that would take a stack frame for every element of a program's List or String (spec 011 FR17):
   `Ecma.eq_eachOnto`, and the theorems `…_eq` beside functions named `…Loop` and `…ByLoop`, in `Ecma/`, `Ecma/Machine/`,
   `EcmaEngine/`, `EcmaParse/Lex/Chars.lean`, `Host/Test/State.lean` and `Protocol/Json.lean`.

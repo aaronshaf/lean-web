@@ -64,16 +64,16 @@ open Ecma
   extend := Store.extend
   setElem := Store.setElem
   push := Store.push
-  prop := fun σ r k => lookup keySame k (σ.props r)
-  propKeys := fun σ r => (σ.props r).map Prod.fst
-  props := Store.props
+  prop := fun σ r k => (σ.props r).get? k
+  propKeys := fun σ r => (σ.props r).toList.map Prod.fst
+  props := fun σ r => (σ.props r).toList
   setProp := Store.setProp
   setProps := Store.setProps
   removeProp := Store.removeProp
-  binding := fun σ r n => lookup strSame n (σ.bindings r)
+  binding := fun σ r n => (σ.bindings r).get? n
   setBinding := Store.setBinding
   removeBinding := Store.removeBinding
-  bindings := Store.bindings
+  bindings := fun σ r => (σ.bindings r).toList
   suspended := Store.suspended
   setSuspended := Store.setSuspended
   forget := Store.forget
@@ -112,9 +112,9 @@ def contentsOf : Option Cell → Contents (ops p)
     { kind := some c.kind
       fields := c.fields
       elems := (Row.mk c.before c.last).toList
-      prop := fun k => lookup keySame k c.props
-      propKeys := c.props.map Prod.fst
-      binding := fun n => lookup strSame n c.bindings
+      prop := fun k => c.props.get? k
+      propKeys := c.props.toList.map Prod.fst
+      binding := fun n => c.bindings.get? n
       suspended := c.suspended }
 
 theorem contents_eq (σ : Store) (r : Ref) :
@@ -224,10 +224,10 @@ theorem laws : Laws (ops p) where
       unfold Store.elems
       rw [hc]
     rw [this, ← Row.toList_push]; rfl
-  props_spec _ _ _ _ := exists_of_lookup
+  props_spec σ r k a h := exists_of_lookup (((σ.props r).get?_eq k).symm.trans h)
   prop_isSome σ r k := by
     rw [keyIs_eq]
-    exact isSome_lookup ..
+    exact (congrArg _ ((σ.props r).get?_eq k)).trans (isSome_lookup ..)
   setProp_eq σ r k a hk := changed_of_cell p hk fun c hc => by
     have h : σ.props r = c.props := by unfold Store.props; rw [hc]
     rw [contents_eq, hc, keyIs_eq]
@@ -235,12 +235,13 @@ theorem laws : Laws (ops p) where
     simp only [Contents.mk.injEq, true_and, and_true]
     refine ⟨?_, ?_⟩
     · funext k'
-      rw [lookup_write key_lawful]
-      show _ = if keySame k' k = true then some a else lookup keySame k' (σ.props r)
-      rw [h]
-    · show _ = if ((σ.props r).map Prod.fst).any (keySame k) then (σ.props r).map Prod.fst
-        else (σ.props r).map Prod.fst ++ [k]
-      rw [h, keys_write]
+      show (c.props.set k a).get? k' = if keySame k' k = true then some a else (σ.props r).get? k'
+      rw [h, Pairs.get?_eq, Pairs.get?_eq, Pairs.toList_set]
+      exact lookup_write key_lawful ..
+    · show (c.props.set k a).toList.map Prod.fst = if ((σ.props r).toList.map Prod.fst).any (keySame k) then (σ.props r).toList.map Prod.fst
+        else (σ.props r).toList.map Prod.fst ++ [k]
+      rw [h, Pairs.toList_set]
+      exact keys_write ..
   setProps_eq := Store.setProps_eq
   removeProp_eq σ r k hk := changed_of_cell p hk fun c hc => by
     have h : σ.props r = c.props := by unfold Store.props; rw [hc]
@@ -249,30 +250,31 @@ theorem laws : Laws (ops p) where
     simp only [Contents.mk.injEq, true_and, and_true]
     refine ⟨?_, ?_⟩
     · funext k'
-      rw [lookup_erase key_lawful]
-      show _ = if keySame k' k = true then none else lookup keySame k' (σ.props r)
-      rw [h]
-    · show _ = ((σ.props r).map Prod.fst).filter fun k' => !keySame k' k
-      rw [h, keys_erase]
+      show (c.props.remove k).get? k' = if keySame k' k = true then none else (σ.props r).get? k'
+      rw [h, Pairs.get?_eq, Pairs.get?_eq, Pairs.toList_remove]
+      exact lookup_erase key_lawful ..
+    · show (c.props.remove k).toList.map Prod.fst = ((σ.props r).toList.map Prod.fst).filter fun k' => !keySame k' k
+      rw [h, Pairs.toList_remove]
+      exact keys_erase ..
   setBinding_eq σ r n b hk := changed_of_cell p hk fun c hc => by
     have h : σ.bindings r = c.bindings := by unfold Store.bindings; rw [hc]
     rw [contents_eq, hc]
     unfold contentsOf
     simp only [Contents.mk.injEq, true_and, and_true]
     funext n'
-    rw [lookup_write str_lawful]
-    show _ = if strSame n' n = true then some b else lookup strSame n' (σ.bindings r)
-    rw [h]
+    show (c.bindings.set n b).get? n' = if strSame n' n = true then some b else (σ.bindings r).get? n'
+    rw [h, Pairs.get?_eq, Pairs.get?_eq, Pairs.toList_set]
+    exact lookup_write str_lawful ..
   removeBinding_eq σ r n hk := changed_of_cell p hk fun c hc => by
     have h : σ.bindings r = c.bindings := by unfold Store.bindings; rw [hc]
     rw [contents_eq, hc]
     unfold contentsOf
     simp only [Contents.mk.injEq, true_and, and_true]
     funext n'
-    rw [lookup_erase str_lawful]
-    show _ = if strSame n' n = true then none else lookup strSame n' (σ.bindings r)
-    rw [h]
-  bindings_spec _ _ _ _ := exists_of_lookup
+    show (c.bindings.remove n).get? n' = if strSame n' n = true then none else (σ.bindings r).get? n'
+    rw [h, Pairs.get?_eq, Pairs.get?_eq, Pairs.toList_remove]
+    exact lookup_erase str_lawful ..
+  bindings_spec σ r n b h := exists_of_lookup (((σ.bindings r).get?_eq n).symm.trans h)
   setSuspended_eq σ r fs hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]; rfl
   forget_eq _ _ _ _ roots h := Store.forget_eq h roots

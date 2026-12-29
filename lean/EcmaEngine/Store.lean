@@ -2,6 +2,7 @@ import Ecma.Laws
 import Ecma.Refs
 import EcmaEngine.Binary64.Ops
 import EcmaEngine.Cells
+import EcmaEngine.Pairs
 import EcmaEngine.Row
 import EcmaEngine.Text
 
@@ -29,43 +30,7 @@ instance : DecidableEq sorts.Str := inferInstanceAs (DecidableEq Text)
 /-- What a block of elements that isn't there would have. No List of the store lacks one. -/
 instance : Inhabited (Val sorts) := ⟨.undefined⟩
 
-/-- What there is at one address. A cell of one kind leaves the parts of the others empty. -/
-structure Cell where
-  kind : Name
-  fields : List (Name × Val sorts) := []
-  /-- The elements of a List: a `Row` in two parts, which saves an object for each cell. -/
-  before : Blocks (Val sorts) := .none
-  last : Array (Val sorts) := #[]
-  props : List (Key sorts × Property sorts) := []
-  bindings : List (Text × Binding sorts) := []
-  suspended : List (Frame sorts) := []
-
-instance : DecidableEq Cell
-  | ⟨k, f, e, l, p, b, s⟩, ⟨k', f', e', l', p', b', s'⟩ =>
-    decidable_of_iff (k = k' ∧ f = f' ∧ e = e' ∧ l = l' ∧ p = p' ∧ b = b' ∧ s = s') (by simp)
-
-/-- The elements of a cell. -/
-def Cell.elems (c : Cell) : Row (Val sorts) := ⟨c.before, c.last⟩
-
-/-- A cell with other elements. -/
-def Cell.withElems (c : Cell) (r : Row (Val sorts)) : Cell := { c with before := r.before, last := r.last }
-
-/-- The exact store. -/
-structure Store where
-  /-- How many cells there are: the address of the next one. -/
-  size : Nat
-  /-- The cells, by address. Some of them may not be in memory (`Cells.gone`). That is no part of what a store is: two that say the same are
-  equal. -/
-  cells : Memory Cell size
-
-instance : DecidableEq Store
-  | ⟨n, cells⟩, ⟨n', cells'⟩ => match decEq n n' with
-    | isTrue h => match decEq (h ▸ cells) cells' with
-      | isTrue h' => isTrue (by subst h; subst h'; rfl)
-      | isFalse h' => isFalse (by subst h; intro e; cases e; exact h' rfl)
-    | isFalse h => isFalse (by intro e; cases e; exact h rfl)
-
-/-! ## Lists of pairs, by name, by key and by String -/
+/-! ## Keys -/
 
 /-- Whether two Strings are the same (§5.2.8). -/
 def strSame (s t : Text) : Bool := Text.same s t
@@ -75,164 +40,6 @@ def keySame : Key sorts → Key sorts → Bool
   | .str s, .str t => strSame s t
   | .sym r, .sym r' => Nat.beq r r'
   | _, _ => false
-
-section Pairs
-variable {κ α : Type} (same : κ → κ → Bool)
-
-/-- The value of the first pair with a key. -/
-@[specialize] def lookup (k : κ) : List (κ × α) → Option α
-  | [] => none
-  | (j, v) :: ps => match same k j with
-    | true => some v
-    | false => lookup k ps
-
-/-- The pairs with the value at a key replaced, or added at the end. -/
-@[specialize] def write (k : κ) (v : α) : List (κ × α) → List (κ × α)
-  | [] => [(k, v)]
-  | (j, w) :: ps => match same k j with
-    | true => (j, v) :: ps
-    | false => (j, w) :: write k v ps
-
-/-- `write` in a loop. -/
-@[specialize] def writeLoop (k : κ) (v : α) : (done ps : List (κ × α)) → List (κ × α)
-  | done, [] => ((k, v) :: done).reverse
-  | done, (j, w) :: ps => match same k j with
-    | true => done.reverseAux ((j, v) :: ps)
-    | false => writeLoop k v ((j, w) :: done) ps
-
-theorem writeLoop_eq (k : κ) (v : α) : ∀ ps done : List (κ × α), writeLoop same k v done ps = done.reverse ++ write same k v ps
-  | [], done => by simp [writeLoop, write]
-  | (j, w) :: ps, done => by
-    rw [writeLoop, write]
-    split
-    · simp [List.reverseAux_eq]
-    · rw [writeLoop_eq k v ps]; simp
-
-@[specialize] def writeByLoop (k : κ) (v : α) (ps : List (κ × α)) : List (κ × α) := writeLoop same k v [] ps
-
-@[csimp] theorem write_eq : @write = @writeByLoop := by
-  funext κ α same k v ps; rw [writeByLoop, writeLoop_eq]; rfl
-
-/-- The pairs without those of a key. -/
-@[specialize] def erase (k : κ) : List (κ × α) → List (κ × α)
-  | [] => []
-  | (j, w) :: ps => match same j k with
-    | true => erase k ps
-    | false => (j, w) :: erase k ps
-
-/-- `erase` in a loop. -/
-@[specialize] def eraseLoop (k : κ) : (done ps : List (κ × α)) → List (κ × α)
-  | done, [] => done.reverse
-  | done, (j, w) :: ps => match same j k with
-    | true => eraseLoop k done ps
-    | false => eraseLoop k ((j, w) :: done) ps
-
-theorem eraseLoop_eq (k : κ) : ∀ ps done : List (κ × α), eraseLoop same k done ps = done.reverse ++ erase same k ps
-  | [], done => by simp [eraseLoop, erase]
-  | (j, w) :: ps, done => by
-    rw [eraseLoop, erase]
-    split <;> rw [eraseLoop_eq k ps] <;> simp
-
-@[specialize] def eraseByLoop (k : κ) (ps : List (κ × α)) : List (κ × α) := eraseLoop same k [] ps
-
-@[csimp] theorem erase_eq : @erase = @eraseByLoop := by
-  funext κ α same k ps; rw [eraseByLoop, eraseLoop_eq]; rfl
-
-/-- What a comparison of keys has to be for the operations above to be those of a map. -/
-structure Lawful : Prop where
-  refl : ∀ a, same a a = true
-  symm : ∀ a b, same a b = same b a
-  trans : ∀ a b c, same a b = true → same b c = true → same a c = true
-
-variable {same}
-
-theorem Lawful.congr (h : Lawful same) {a b : κ} (hab : same a b = true) (c : κ) :
-    same a c = same b c := by
-  cases hbc : same b c with
-  | true => exact h.trans a b c hab hbc
-  | false =>
-    cases hac : same a c with
-    | false => rfl
-    | true => rw [← hbc]; exact (h.trans b a c (h.symm a b ▸ hab) hac).symm
-
-theorem lookup_write (h : Lawful same) (k : κ) (v : α) (ps : List (κ × α)) (j : κ) :
-    lookup same j (write same k v ps) = if same j k then some v else lookup same j ps := by
-  induction ps with
-  | nil => simp only [write, lookup]; split <;> simp_all
-  | cons p ps ih =>
-    obtain ⟨i, w⟩ := p
-    simp only [write]
-    cases hk : same k i with
-    | true =>
-      simp only [lookup]
-      rw [← h.symm i j, ← h.congr hk j, h.symm k j]
-      cases same j k <;> rfl
-    | false =>
-      simp only [lookup]
-      cases hj : same j i with
-      | false => simp only [ih]
-      | true =>
-        have : same j k = false := by
-          rw [h.congr hj k, h.symm i k]; exact hk
-        simp [this]
-
-theorem lookup_erase (h : Lawful same) (k : κ) (ps : List (κ × α)) (j : κ) :
-    lookup same j (erase same k ps) = if same j k then none else lookup same j ps := by
-  induction ps with
-  | nil => simp [erase, lookup]
-  | cons p ps ih =>
-    obtain ⟨i, w⟩ := p
-    simp only [erase]
-    cases hk : same i k with
-    | true =>
-      simp only [ih, lookup]
-      cases hj : same j i with
-      | false => rfl
-      | true => rw [h.congr hj k, hk]; rfl
-    | false =>
-      simp only [lookup, ih]
-      cases hj : same j i with
-      | false => rfl
-      | true => rw [h.congr hj k, hk]; rfl
-
-theorem exists_of_lookup {k : κ} {a : α} : ∀ {ps : List (κ × α)}, lookup same k ps = some a → ∃ j, (j, a) ∈ ps
-  | [], h => by cases h
-  | (j, b) :: ps, h => by
-    unfold lookup at h
-    split at h
-    · cases h; exact ⟨j, .head _⟩
-    · exact (exists_of_lookup h).imp fun _ => .tail _
-
-theorem isSome_lookup (k : κ) (ps : List (κ × α)) :
-    (lookup same k ps).isSome = (ps.map Prod.fst).any (same k) := by
-  induction ps with
-  | nil => rfl
-  | cons p ps ih =>
-    simp only [lookup, List.map_cons, List.any_cons]
-    cases same k p.1 <;> simp [ih]
-
-theorem keys_write (k : κ) (v : α) (ps : List (κ × α)) :
-    (write same k v ps).map Prod.fst =
-      if (ps.map Prod.fst).any (same k) then ps.map Prod.fst else ps.map Prod.fst ++ [k] := by
-  induction ps with
-  | nil => rfl
-  | cons p ps ih =>
-    simp only [write, List.map_cons, List.any_cons]
-    cases same k p.1 with
-    | true => simp
-    | false =>
-      simp only [List.map_cons, ih, Bool.false_or]
-      split <;> simp
-
-theorem keys_erase (k : κ) (ps : List (κ × α)) :
-    (erase same k ps).map Prod.fst = (ps.map Prod.fst).filter fun j => !same j k := by
-  induction ps with
-  | nil => rfl
-  | cons p ps ih =>
-    simp only [erase, List.map_cons, List.filter_cons]
-    cases same p.1 k <;> simp [ih]
-
-end Pairs
 
 theorem nat_lawful : Lawful Nat.beq where
   refl a := by simp
@@ -259,6 +66,57 @@ theorem key_lawful : Lawful keySame where
   refl a := (keySame_iff a a).2 rfl
   symm a b := by rw [Bool.eq_iff_iff, keySame_iff, keySame_iff]; exact eq_comm
   trans a b c := by simp only [keySame_iff]; exact Eq.trans
+
+/-- A hash of a String: its pieces as the digits of a number, by Horner's rule. With this base and this prime the keys of an Array lie evenly in
+an index: with some others, such as 65,599 and 2^31 - 1, hundreds of them fall together. -/
+def hashPieces (ps : Array Nat) : (n i : Nat) → (h : Nat) → Nat
+  | 0, _, h => h
+  | n + 1, i, h => hashPieces ps n (i + 1) (Nat.mod (Nat.add (Nat.mul h 31) (ps.getD i 0)) 1000000007)
+
+def strHash (s : Text) : Nat := hashPieces s.pieces s.pieces.size 0 s.length
+
+def keyHash : Key sorts → Nat
+  | .str s => strHash s
+  | .sym r => r
+
+instance hashedKey : Hashed (Key sorts) := ⟨keySame, keyHash, keySame_iff⟩
+instance hashedText : Hashed Text := ⟨strSame, strHash, strSame_iff⟩
+
+/-- What there is at one address. A cell of one kind leaves the parts of the others empty. -/
+structure Cell where
+  kind : Name
+  fields : List (Name × Val sorts) := []
+  /-- The elements of a List: a `Row` in two parts, which saves an object for each cell. -/
+  before : Blocks (Val sorts) := .none
+  last : Array (Val sorts) := #[]
+  props : Pairs (Key sorts) (Property sorts) := .empty
+  bindings : Pairs Text (Binding sorts) := .empty
+  suspended : List (Frame sorts) := []
+
+instance : DecidableEq Cell
+  | ⟨k, f, e, l, p, b, s⟩, ⟨k', f', e', l', p', b', s'⟩ =>
+    decidable_of_iff (k = k' ∧ f = f' ∧ e = e' ∧ l = l' ∧ p = p' ∧ b = b' ∧ s = s') (by simp)
+
+/-- The elements of a cell. -/
+def Cell.elems (c : Cell) : Row (Val sorts) := ⟨c.before, c.last⟩
+
+/-- A cell with other elements. -/
+def Cell.withElems (c : Cell) (r : Row (Val sorts)) : Cell := { c with before := r.before, last := r.last }
+
+/-- The exact store. -/
+structure Store where
+  /-- How many cells there are: the address of the next one. -/
+  size : Nat
+  /-- The cells, by address. Some of them may not be in memory (`Cells.gone`). That is no part of what a store is: two that say the same are
+  equal. -/
+  cells : Memory Cell size
+
+instance : DecidableEq Store
+  | ⟨n, cells⟩, ⟨n', cells'⟩ => match decEq n n' with
+    | isTrue h => match decEq (h ▸ cells) cells' with
+      | isTrue h' => isTrue (by subst h; subst h'; rfl)
+      | isFalse h' => isFalse (by subst h; intro e; cases e; exact h' rfl)
+    | isFalse h => isFalse (by intro e; cases e; exact h rfl)
 
 namespace Store
 
@@ -354,44 +212,43 @@ def setElem (σ : Store) (r : Ref) (i : Nat) (v : Val sorts) : Store :=
 def push (σ : Store) (r : Ref) (v : Val sorts) : Store :=
   σ.change (fun c => c.withElems (c.elems.push v)) r
 
-def props (σ : Store) (r : Ref) : List (Key sorts × Property sorts) :=
+def props (σ : Store) (r : Ref) : Pairs (Key sorts) (Property sorts) :=
   match σ.cell? r with
   | some c => c.props
-  | none => []
+  | none => .empty
 
 def setProp (σ : Store) (r : Ref) (k : Key sorts) (p : Property sorts) : Store :=
-  σ.change (fun c => { c with props := write keySame k p c.props }) r
+  σ.change (fun c => { c with props := c.props.set k p }) r
 
 /-- The properties after each of `ps` is set. -/
-def writeAll (cs : List (Key sorts × Property sorts)) :
-    List (Key sorts × Property sorts) → List (Key sorts × Property sorts)
+def writeAll (cs : Pairs (Key sorts) (Property sorts)) : List (Key sorts × Property sorts) → Pairs (Key sorts) (Property sorts)
   | [] => cs
-  | (k, p) :: ps => writeAll (write keySame k p cs) ps
+  | (k, p) :: ps => writeAll (cs.set k p) ps
 
 def setProps (σ : Store) (r : Ref) (ps : List (Key sorts × Property sorts)) : Store :=
   σ.change (fun c => { c with props := writeAll c.props ps }) r
 
 theorem setProps_eq (σ : Store) (r : Ref) (ps : List (Key sorts × Property sorts)) :
     σ.setProps r ps = ps.foldl (fun σ p => σ.setProp r p.1 p.2) σ := by
-  refine .trans ?_ (foldl_change (fun p c => { c with props := write keySame p.1 p.2 c.props }) r ps σ).symm
+  refine .trans ?_ (foldl_change (fun p c => { c with props := c.props.set p.1 p.2 }) r ps σ).symm
   refine congrArg (σ.change · r) (funext fun c => ?_)
   induction ps generalizing c with
   | nil => rfl
-  | cons p ps ih => exact ih { c with props := write keySame p.1 p.2 c.props }
+  | cons p ps ih => exact ih { c with props := c.props.set p.1 p.2 }
 
 def removeProp (σ : Store) (r : Ref) (k : Key sorts) : Store :=
-  σ.change (fun c => { c with props := erase keySame k c.props }) r
+  σ.change (fun c => { c with props := c.props.remove k }) r
 
-def bindings (σ : Store) (r : Ref) : List (Text × Binding sorts) :=
+def bindings (σ : Store) (r : Ref) : Pairs Text (Binding sorts) :=
   match σ.cell? r with
   | some c => c.bindings
-  | none => []
+  | none => .empty
 
 def setBinding (σ : Store) (r : Ref) (n : Text) (b : Binding sorts) : Store :=
-  σ.change (fun c => { c with bindings := write strSame n b c.bindings }) r
+  σ.change (fun c => { c with bindings := c.bindings.set n b }) r
 
 def removeBinding (σ : Store) (r : Ref) (n : Text) : Store :=
-  σ.change (fun c => { c with bindings := erase strSame n c.bindings }) r
+  σ.change (fun c => { c with bindings := c.bindings.remove n }) r
 
 def suspended (σ : Store) (r : Ref) : List (Frame sorts) :=
   match σ.cell? r with
@@ -406,14 +263,14 @@ def setSuspended (σ : Store) (r : Ref) (fs : List (Frame sorts)) : Store :=
 /-- The addresses of all that a cell refers to, weakly or not, in front of those in `acc`: a WeakRef gives its target as long as it has one. -/
 @[specialize] def refsOf {β : Type} (look : β → Val sorts → List Ref → β × List Ref) (c : Cell) (acc : β × List Ref) : β × List Ref :=
   c.fields.foldl (fun acc p => p.2.addRefsBy look acc) <| c.elems.foldl (Val.addRefsBy look) <|
-    c.props.foldl (fun acc p => p.1.val.addRefsBy look (p.2.addRefsBy look acc)) <| c.bindings.foldl (fun acc p => p.2.addRefsBy look acc) <|
-      c.suspended.foldl (Frame.addRefsBy look) acc
+    c.props.toList.foldl (fun acc p => p.1.val.addRefsBy look (p.2.addRefsBy look acc)) <|
+      c.bindings.toList.foldl (fun acc p => p.2.addRefsBy look acc) <| c.suspended.foldl (Frame.addRefsBy look) acc
 
 /-- How much work a cell is for the search: 32 elements are looked at in about the time that it takes to go to a cell. -/
 def sizeOf (c : Cell) : Nat := 1 + Nat.div c.elems.size 32
 
-/-- The store with only those cells in memory that can be reached from `roots`, and how much work these were. A search follows at most a million million
-references. -/
+/-- The store with only those cells in memory that can be reached from `roots`, and how much work these were. A search follows at most a million
+million references. -/
 def forget {β : Type} (look : β → Val sorts → List Ref → β × List Ref) (been : β) (σ : Store) (again : Thunk Store) (roots : List Ref) :
     (β × Nat) × Store :=
   match σ with

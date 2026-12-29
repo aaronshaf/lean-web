@@ -236,14 +236,18 @@ def cell (c : Cell) : LitM Expr := do
   let propertyType := mkApp (const ``Property) sorts
   let bindingType := mkApp (const ``Binding) sorts
   let stringType := const ``Text
-  let pairs {α β : Type} (a b : Expr) (l : List (α × β)) (f : α → Expr) (g : β → LitM Expr) : LitM Expr :=
+  let list {α β : Type} (a b : Expr) (l : List (α × β)) (f : α → Expr) (g : β → LitM Expr) : LitM Expr :=
     return listOf (pairType a b) (← l.mapM fun (x, y) => return pair a b (f x) (← g y))
+  -- Pairs are a list for the kernel, whatever compiled code keeps them in (`Pairs.set_eq`).
+  let pairs {α β : Type} (a b hashed : Expr) (l : List (α × β)) (f : α → Expr) (g : β → LitM Expr) : LitM Expr :=
+    return mkApp4 (const ``Pairs.of) a b hashed (mkApp3 (const ``Layout.few) a b (← list a b l f g))
   let before ← match c.before with
     | .none => pure (mkApp (const ``Blocks.none) valueType)
     | .some n t => return mkApp3 (const ``Blocks.some) valueType (nat n) (← blocks t)
-  let e := mkAppN (const ``Cell.mk) #[nat c.kind, ← pairs nameType valueType c.fields nat value,
-    before, arrayOf valueType (← c.last.toList.mapM value), ← pairs keyType propertyType c.props key property,
-    ← pairs stringType bindingType c.bindings toExpr binding, listOf frameType (← c.suspended.mapM frame)]
+  let e := mkAppN (const ``Cell.mk) #[nat c.kind, ← list nameType valueType c.fields nat value,
+    before, arrayOf valueType (← c.last.toList.mapM value),
+    ← pairs keyType propertyType (const ``EcmaEngine.hashedKey) c.props.toList key property,
+    ← pairs stringType bindingType (const ``EcmaEngine.hashedText) c.bindings.toList toExpr binding, listOf frameType (← c.suspended.mapM frame)]
   constant (const ``Cell) e
 
 def cellType : Expr := const ``Cell
