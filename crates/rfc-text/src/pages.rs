@@ -146,11 +146,29 @@ impl Paragraph {
         let words = text.split_whitespace().filter(|word| word.chars().any(char::is_alphabetic)).count();
         let gaps: usize = self.lines.iter().map(|line| gaps(line)).sum();
         let is_whole = words >= 3 && lines.last().is_some_and(|line| line.ends_with(['.', ':', ';', ',']));
-        (words >= 4 || is_whole)
-            && letters * 10 >= visible * 7
-            && gaps * 4 <= words
-            && gaps < lines.len().max(2)
+        let is_of_words = (words >= 4 || is_whole) && letters * 10 >= visible * 7;
+        is_of_words && gaps * 4 <= words && gaps < lines.len().max(2) || is_a_sentence_with_formulas(&text)
     }
+}
+
+/// Whether a text is a sentence with formulas in it, which have more signs than letters: "If Z is an integer, 0 ≤ Z < 2^{128}, then
+/// Z=2^{64}X + Y, where 0 ≤ X < 2^{64} and 0 ≤ Y < 2^{64}." (FIPS 180-4, 3.1).
+fn is_a_sentence_with_formulas(text: &str) -> bool {
+    let is_plain = |word: &&str| {
+        let word =
+            word.trim_matches(|c: char| matches!(c, '.' | ',' | ';' | ':' | '(' | ')' | '"' | '“' | '”'));
+        word.len() > 1 && word.bytes().all(|b| b.is_ascii_lowercase())
+    };
+    let first = &text[mark(text).unwrap_or(indentation(text))..];
+    let words = first.split_whitespace().filter(|word| word.contains(char::is_alphabetic)).count();
+    let plain = first.split_whitespace().filter(is_plain).count();
+    let ends = first.trim_end().ends_with(['.', ':', ';', ',']);
+    // A line of nothing but digits is data, whatever stands around it.
+    let is_of_digits =
+        |line: &str| line.trim().len() > 30 && line.trim().bytes().all(|b| b.is_ascii_hexdigit());
+    ends && plain >= 4
+        && plain * 3 >= words
+        && first.lines().all(|line| gaps(line) == 0 && !is_of_digits(line))
 }
 
 /// Whether a line is a comment of ASN.1.
@@ -296,6 +314,13 @@ mod tests {
             "   \"seed key\" and then use HMAC-SHA1(seed_key, \"salt\" | user_name) to\n   generate the salts [HMAC]."
         ));
         assert!(is_prose("   describes TLS Version 1.2, which uses the version { 3, 3 }\n   as its number."));
+        assert!(is_prose(
+            "   o  MOST (the longest text that it takes) is 274,877,906,880 bytes, or\n      almost 256 GB."
+        ));
+        assert!(is_prose(
+            // FIPS 180-4, 3.1.
+            "If Z is an integer, 0 ≤ Z < 2^{128}, then Z=2^{64}X + Y, where 0 ≤ X < 2^{64} and 0 ≤ Y < 2^{64}."
+        ));
         for text in [
             "   Certificate  ::=  SEQUENCE  {\n        tbsCertificate       TBSCertificate }",
             "   | Parameter | Value                 |\n   | p         | p of edwards25519 |",
@@ -304,6 +329,7 @@ mod tests {
             "   Name            Length    Notes\n   ALG_ID          2         a number\n   KEY             32        a key",
             "   d75a980182b10ab7d54bfed3c964073a\n   0ee172f3daa62325af021a68f707511a",
             "   T(i) = HMAC(K, T(i-1) | i)",
+            "   0128a1f7837e53b21ee37f0b4d08c76180305d5d854a1bcf3885471610646795\n   7d\n   What comes out of it is a text without a byte.",
             "   {\"busy\": true, \"message\": \"Your call is very important to us\"}",
             "       application_traffic_secret_N+1 =\n           HKDF-Expand-Label(application_traffic_secret_N, the traffic)",
             "   text =                byte-string\n        ;default is to interpret this as UTF8 text.",
