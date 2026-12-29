@@ -56,6 +56,19 @@ impl Number {
         self.path.get(shared).map_or(next.path[shared] <= 2, |last| next.path[shared] == last + 1)
     }
 
+    /// The number that a wrong one stands for, between two others: X.509 has 3.3.23 between 3.5.22 and 3.5.24.
+    pub fn meant(&self, before: &Number, after: &Number) -> Option<Number> {
+        let below = before.path.iter().copied().chain([1]).collect::<Vec<_>>();
+        let next = |depth: usize| {
+            let mut path = before.path[..depth].to_vec();
+            path[depth - 1] += 1;
+            path
+        };
+        let all = [below].into_iter().chain((1..=before.depth()).rev().map(next));
+        let mut all = all.map(|path| Number { is_appendix: before.is_appendix, path });
+        all.find(|number| number.depth() == self.depth() && number.is_followed_by(after))
+    }
+
     pub fn is_below(&self, other: &Number) -> bool {
         self.is_appendix == other.is_appendix
             && self.depth() > other.depth()
@@ -499,6 +512,19 @@ mod tests {
             ("1", "1"),
         ] {
             assert!(!number(one).is_followed_by(&number(next)), "{one} {next}");
+        }
+        // What a wrong one between two others stands for: as deep as it is, and one that the third can follow.
+        for (before, wrong, after, meant) in [
+            ("3.5.22", "3.3.23", "3.5.24", Some("3.5.23")),
+            ("A.2.1.4.1", "A.2.4.1.2", "A.2.1.4.3", Some("A.2.1.4.2")),
+            ("2", "3.1", "2.2", Some("2.1")),
+            ("2.1.3", "4", "3.1", Some("3")),
+            ("2.1.3", "4.1", "2.3", Some("2.2")),
+            ("3.5.22", "3.3", "3.5.24", None),
+            ("3.5.22", "3.3.23", "3.5.25", None),
+        ] {
+            let found = number(wrong).meant(&number(before), &number(after)).map(|number| number.to_string());
+            assert_eq!(found.as_deref(), meant, "{before} {wrong} {after}");
         }
     }
 

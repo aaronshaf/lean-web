@@ -2,12 +2,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, ensure};
 use rfc_text::sections::{Number, numbered, words};
 
 use crate::content::Reading;
 use crate::file::File;
-use crate::lines::{Line, with_what_is_left};
+use crate::lines::{Line, line, rows, with_what_is_left};
 use crate::names::Names;
 use crate::object::{Dictionary, Object};
 
@@ -53,6 +53,8 @@ pub struct Document {
     pub front: Vec<Block>,
     /// The entries of the file's outline and of its own table of contents that have a number, and that no heading was found for.
     pub missing: Vec<String>,
+    /// The lines that begin with a number as a heading does, by the page, and that are none.
+    pub passed_over: Vec<(usize, String)>,
     /// The headers and footers that the file does not mark.
     pub edges: Vec<Placed>,
     /// Glyphs of which nobody knows the character, by their font and code.
@@ -69,7 +71,7 @@ impl Document {
         let mut reading = Reading::new(&file, names);
         let mut document = Document::default();
         let mut pages: Vec<Vec<Line>> = Vec::new();
-        let mut has_marks = false;
+        let mut marked: Vec<Vec<Line>> = Vec::new();
         let all = file.pages()?;
         for (i, page) in all.iter().enumerate() {
             let shown = reading.page(page).with_context(|| format!("page {}", i + 1))?;
@@ -77,15 +79,15 @@ impl Document {
                 let glyph = (shown.glyphs[*i].font.name.clone(), *code);
                 *document.unknown.entry(glyph).or_default() += 1;
             }
-            has_marks |= shown.has_marks;
             let (lines, left) = with_what_is_left(&shown);
+            marked.push(rows(shown.of_page.clone()).into_iter().map(line).collect());
             document.unread.extend(left.iter().map(|place| (i + 1, place.left, place.bottom)));
             pages.push(lines);
         }
         let numbers: BTreeMap<u32, usize> =
             all.iter().enumerate().map(|(i, page)| (page.number, i + 1)).collect();
         let outline = outline(&file, &numbers)?;
-        let (pages, edges) = without_edges(pages, has_marks);
+        let (pages, edges) = without_edges(pages, &marked);
         document.edges = edges;
         let lines: Vec<Placed> = pages
             .into_iter()
@@ -102,7 +104,18 @@ impl Document {
             }
         }
         let headings = headings(&lines, &outline);
+        for two in headings.found.windows(2) {
+            ensure!(
+                two[0].at + two[0].lines <= two[1].at,
+                "page {}: the headings `{}` and `{}` have a line in common",
+                lines[two[1].at].page,
+                two[0].title,
+                two[1].title
+            );
+        }
         document.missing = headings.missing;
+        document.passed_over =
+            headings.passed_over.iter().map(|at| (lines[*at].page, lines[*at].line.text())).collect();
         for (number, title) in contents(&lines) {
             if !headings.found.iter().any(|heading| heading.number.as_ref() == Some(&number)) {
                 document.missing.push(format!("{number} {title}"));
@@ -114,7 +127,7 @@ impl Document {
         let ends = headings.found.iter().skip(1).map(|heading| heading.at).chain([lines.len()]);
         for (heading, end) in headings.found.iter().zip(ends) {
             document.sections.push(Section {
-                name: heading.number.as_ref().map_or_else(|| heading.title.clone(), Number::to_string),
+                name: heading.name.clone(),
                 number: heading.number.clone(),
                 title: heading.title.clone(),
                 page: lines[heading.at].page,
@@ -265,10 +278,12 @@ fn text_string(bytes: &[u8]) -> String {
 /// So many lines at the top and at the bottom of a page can be a header or a footer.
 const EDGE: usize = 3;
 
-/// The pages without headers and footers, and the lines that were taken out. In a file that marks them, only what is an artifact of
-/// another kind can be one, and stands on more than one page. In others they are lines at an edge of the page that stand at the same
-/// height on a good part of the pages, but for the number of the page and for the name of the section.
-fn without_edges(mut pages: Vec<Vec<Line>>, has_marks: bool) -> (Vec<Vec<Line>>, Vec<Placed>) {
+/// The pages without headers and footers, and the lines that were taken out. `marked` are those that the file marks as such, for each page.
+/// Where it marks some, only an artifact of another kind can be one, or what it marks at the same height of most other pages: some files
+/// forget it on a page. In others they are lines at an edge of the page that stand at the same height on a good part of the pages, but for
+/// the number of the page and for the name of the section.
+fn without_edges(mut pages: Vec<Vec<Line>>, marked: &[Vec<Line>]) -> (Vec<Vec<Line>>, Vec<Placed>) {
+    let has_marks = marked.iter().any(|lines| !lines.is_empty());
     let height = |line: &Line| (line.base / 3.0).round() as i64;
     let is_number = |word: &str| {
         let is_roman = word.len() < 7 && word.bytes().all(|b| b"ivxl".contains(&b));
@@ -278,28 +293,49 @@ fn without_edges(mut pages: Vec<Vec<Line>>, has_marks: bool) -> (Vec<Vec<Line>>,
         let words = cell.split_whitespace().map(|word| if is_number(word) { "#" } else { word });
         words.collect::<Vec<_>>().join(" ")
     };
-    let mut seen: BTreeMap<(String, i64), usize> = BTreeMap::new();
-    for lines in &pages {
-        for (i, line) in lines.iter().enumerate() {
-            if i < EDGE || i + EDGE >= lines.len() {
-                for cell in &line.cells {
-                    *seen.entry((plain(&cell.text), height(line))).or_default() += 1;
-                }
-            }
+    // How often each piece stands at an edge, and how often it is marked there.
+    let mut seen: BTreeMap<(String, i64), (usize, usize)> = BTreeMap::new();
+    let mut add = |line: &Line, is_marked: bool| {
+        for cell in &line.cells {
+            let (all, own) = seen.entry((plain(&cell.text), height(line))).or_default();
+            *all += 1;
+            *own += usize::from(is_marked);
         }
+    };
+    marked.iter().flatten().for_each(|line| add(line, true));
+    for lines in &pages {
+        let at_an_edge = lines.iter().enumerate().filter(|(i, _)| *i < EDGE || i + EDGE >= lines.len());
+        at_an_edge.for_each(|(_, line)| add(line, false));
     }
     let least = if has_marks { 2 } else { (pages.len() / 4).max(3) };
     let is_edge = |line: &Line| {
-        let is_often = |cell: &str| {
-            let near = [height(line) - 1, height(line), height(line) + 1];
-            near.iter().filter_map(|h| seen.get(&(plain(cell), *h))).sum::<usize>() >= least
+        let near = [height(line) - 1, height(line), height(line) + 1];
+        let times = |cell: &str| {
+            let there = near.iter().filter_map(|h| seen.get(&(plain(cell), *h)));
+            there.fold((0, 0), |sum, (all, marked)| (sum.0 + all, sum.1 + marked))
+        };
+        let is_often = |cell: &str| times(cell).0 >= least;
+        let is_mostly_marked = |cell: &str| 2 * times(cell).1 > times(cell).0;
+        // The name of the text in one piece with the title of a section, `SEC 2 (Draft) Ver. 2.0 3.3 Recommended`.
+        let has_often = |cell: &str| {
+            let cell = plain(cell);
+            seen.iter().any(|((name, h), (all, _))| {
+                near.contains(h)
+                    && *all >= least
+                    && name.split(' ').count() > 3
+                    && (cell.starts_with(name) || cell.ends_with(name))
+            })
         };
         let cells: Vec<&str> = line.cells.iter().map(|cell| cell.text.as_str()).collect();
+        let are_words = |cell: &str| cell.split_whitespace().count() > 1;
         // The name of the text, whatever stands beside it, or the number of the page alone.
-        let has_name = cells.iter().any(|cell| cell.split_whitespace().count() > 1 && is_often(cell));
+        let has_name = cells.iter().any(|cell| are_words(cell) && (is_often(cell) || has_often(cell)));
         let is_page = |cell: &str| cell.split_whitespace().all(is_number);
-        (line.is_artifact || !has_marks)
-            && (has_name || cells.iter().all(|cell| is_page(cell) && (line.is_artifact || is_often(cell))))
+        let is_forgotten = cells.iter().all(|cell| is_mostly_marked(cell));
+        is_forgotten
+            || (line.is_artifact || !has_marks)
+                && (has_name
+                    || cells.iter().all(|cell| is_page(cell) && (line.is_artifact || is_often(cell))))
     };
     let mut taken = Vec::new();
     for (i, lines) in pages.iter_mut().enumerate() {
@@ -319,13 +355,25 @@ fn without_edges(mut pages: Vec<Vec<Line>>, has_marks: bool) -> (Vec<Vec<Line>>,
 struct Heading {
     at: usize,
     lines: usize,
+    /// The one that it stands for, where the text has a mistake.
     number: Option<Number>,
+    /// Its number as it is written, or its title.
+    name: String,
     title: String,
+}
+
+impl Heading {
+    fn new(at: usize, lines: usize, number: Option<Number>, title: String) -> Heading {
+        let name = number.as_ref().map_or_else(|| title.clone(), Number::to_string);
+        Heading { at, lines, number, name, title }
+    }
 }
 
 struct Headings {
     found: Vec<Heading>,
     missing: Vec<String>,
+    /// The lines behind the first heading that begin as one does, and are none.
+    passed_over: Vec<usize>,
 }
 
 /// A line that begins with the number of a section, at the margin, in bold or large letters, or the line of an annex.
@@ -375,9 +423,18 @@ fn contents(lines: &[Placed]) -> Vec<(Number, String)> {
     found
 }
 
+/// Whether a line begins a definition, `3.2   block: Some bytes that are`: its term is bold, and all behind the colon is not.
+fn defines(line: &Line) -> bool {
+    let text = line.text();
+    let behind =
+        text.split_once(": ").map(|(_, behind)| behind.chars().filter(|c| !c.is_whitespace()).count());
+    line.bold > 0 && behind.is_some_and(|count| count > 0 && line.plain >= count)
+}
+
 /// The headings of a document: what its outline has, and each number at the margin that can follow the one before it.
 fn headings(lines: &[Placed], outline: &[Entry]) -> Headings {
-    let margin = margin(lines);
+    // The pages on the left can have another margin than those on the right.
+    let margins = [0, 1].map(|side| margin(lines.iter().filter(|placed| placed.page % 2 == side)));
     let body = body(lines);
     let candidates: Vec<Candidate> = lines
         .iter()
@@ -388,17 +445,21 @@ fn headings(lines: &[Placed], outline: &[Entry]) -> Headings {
             if let Some(annex) = annex(lines, at, body) {
                 return Some(annex);
             }
-            let (number, title) = numbered(&heading(line, body)).filter(|_| line.left() < margin + 3.0)?;
+            let (number, title) = numbered(&heading(line, body)).filter(|_| {
+                line.left() < margins[placed.page % 2] + 3.0 || line.is_bold && line.size > body + 2.5
+            })?;
             let own = number.to_string();
             // All of its number in other letters than the text.
             let is_marked = line.bold.max(line.italic) >= own.len() || line.size > body + 1.0;
             // `A` is a word as well, and `11:` the step of an algorithm.
             let is_word = own.chars().all(|c| c.is_ascii_uppercase()) && !line.is_bold;
             let is_step = line.text().trim_start().starts_with(&format!("{own}:"));
-            let is_heading = line.is_bold || line.is_italic || line.size > body + 1.0;
+            // `4 of Rec. ITU-T X.501` goes on with a sentence.
+            let goes_on = !own.contains('.') && title.starts_with(char::is_lowercase);
+            let is_heading = (line.is_bold || line.is_italic || line.size > body + 1.0) && !defines(line);
             let title = if is_heading { title } else { String::new() };
             let lines = usize::from(is_heading);
-            (is_marked && !is_word && !is_step).then_some(Candidate { at, lines, number, title })
+            (is_marked && !is_word && !is_step && !goes_on).then_some(Candidate { at, lines, number, title })
         })
         .collect();
     let mut found: Vec<Heading> = Vec::new();
@@ -414,7 +475,7 @@ fn headings(lines: &[Placed], outline: &[Entry]) -> Headings {
         }
         match place(entry, lines, &candidates, from, body) {
             Some(heading) => {
-                from = heading.at + 1;
+                from = heading.at + heading.lines;
                 found.push(heading);
             }
             None if numbered(&entry.title).is_some() => missing.push(entry.title.clone()),
@@ -431,13 +492,21 @@ fn headings(lines: &[Placed], outline: &[Entry]) -> Headings {
     } else {
         longest(&free)
     };
-    let more = free.into_iter().enumerate().filter(|(i, _)| chosen.contains(i)).map(|(_, candidate)| {
-        let Candidate { at, lines, number, title, .. } = candidate;
-        Heading { at, lines, number: Some(number), title }
-    });
-    found.extend(more);
+    let mut others = Vec::new();
+    for (i, candidate) in free.into_iter().enumerate() {
+        match chosen.get(&i) {
+            Some(number) => {
+                let Candidate { at, lines, number: written, title } = candidate;
+                let heading = Heading::new(at, lines, Some(written), title);
+                found.push(Heading { number: Some(number.clone()), ..heading });
+            }
+            None => others.push(candidate.at),
+        }
+    }
     found.sort_by_key(|heading| heading.at);
-    Headings { found, missing }
+    // The items of an announcement stand in front of the first clause, with numbers of their own.
+    let first = found.iter().find(|heading| heading.number.is_some()).map_or(0, |heading| heading.at);
+    Headings { found, missing, passed_over: others.into_iter().filter(|at| *at > first).collect() }
 }
 
 /// The text of a line that can be a heading. TeX writes `A   Glossary` for an appendix, and NIST `A Security` in large letters. In a
@@ -515,7 +584,7 @@ fn place(
     let of_entry = numbered(&entry.title.replace("— ", "—"));
     let wanted = letters(&entry.title);
     let title = of_entry.as_ref().map_or(wanted.clone(), |(_, title)| letters(title));
-    let fits = |at: usize| {
+    let fits = |at: usize, with_number: bool| {
         let first = letters(&lines[at].line.text());
         let is_start = !first.is_empty()
             && (wanted.starts_with(&first) || first.contains(&title) || title.starts_with(&first));
@@ -525,63 +594,84 @@ fn place(
             let own = numbered(&text).map(|(_, title)| letters(&title));
             letters(&text) == wanted
                 || of_entry.is_none() && own.is_some_and(|own| own == title)
-                || of_entry.is_some() && is_marked && letters(&text) == title
+                || of_entry.is_some() && !with_number && is_marked && letters(&text) == title
         };
         (1..=4).filter(|_| is_start).find(same)
     };
-    let mut near = (from..lines.len()).filter(|at| is_near(*at) && !is_of_contents(&lines[*at].line));
+    let near: Vec<usize> =
+        (from..lines.len()).filter(|at| is_near(*at) && !is_of_contents(&lines[*at].line)).collect();
     let of_entry = of_entry.as_ref().map(|(number, _)| number);
-    if let Some((at, count)) = near.find_map(|at| Some((at, fits(at)?))) {
+    // An annex and its first clause can have the same title: the line with the number is the clause's.
+    let line = |with_number: bool| near.iter().find_map(|at| Some((*at, fits(*at, with_number)?)));
+    if let Some((at, count)) = line(true).or_else(|| line(false)) {
         let (number, title) = split(&whole(at, count));
-        return Some(Heading { at, lines: count, number: number.or(of_entry.cloned()), title });
+        return Some(Heading::new(at, count, number.or(of_entry.cloned()), title));
     }
     // The one with its number, where a formula is written in another way.
     let mut candidates = candidates.iter().filter(|candidate| candidate.at >= from && is_near(candidate.at));
     let candidate = candidates.find(|candidate| Some(&candidate.number) == of_entry)?;
-    let title = candidate.title.clone();
-    Some(Heading {
-        at: candidate.at,
-        lines: candidate.lines.max(1),
-        number: Some(candidate.number.clone()),
-        title,
-    })
+    let number = Some(candidate.number.clone());
+    Some(Heading::new(candidate.at, candidate.lines.max(1), number, candidate.title.clone()))
 }
 
-/// The candidates that can follow the heading, or the candidate, before them.
-fn between(candidates: &[Candidate], fixed: &[(usize, Option<Number>)]) -> Vec<usize> {
-    let mut chosen = Vec::new();
-    let mut current: Option<&Number> = None;
+/// Whether the section `next` can come behind `before`. T.81 has no Annex I, whose letter looks like a number.
+fn follows(before: &Number, next: &Number) -> bool {
+    before.is_followed_by(next) || next.to_string() == "J" && before.to_string().starts_with('H')
+}
+
+/// The candidates that can follow the heading, or the candidate, before them, with the number that each stands for. A wrong one is told by
+/// those before and behind it.
+fn between(candidates: &[Candidate], fixed: &[(usize, Option<Number>)]) -> BTreeMap<usize, Number> {
+    let mut chosen = BTreeMap::new();
+    let mut current: Option<Number> = None;
     let mut next = fixed.iter().peekable();
     for (i, candidate) in candidates.iter().enumerate() {
         while let Some((_, number)) = next.next_if(|(at, _)| *at < candidate.at) {
-            current = number.as_ref().or(current);
+            current = number.clone().or(current);
         }
-        if current.is_some_and(|current| current.is_followed_by(&candidate.number)) {
-            chosen.push(i);
-            current = Some(&candidate.number);
+        let Some(before) = &current else { continue };
+        let of_fixed = next.peek().map(|(at, number)| (*at, number.as_ref()));
+        let of_candidate = candidates.get(i + 1).map(|after| (after.at, Some(&after.number)));
+        let after = of_fixed.into_iter().chain(of_candidate).min_by_key(|(at, _)| *at);
+        let number = match follows(before, &candidate.number) {
+            true => Some(candidate.number.clone()),
+            false => after.and_then(|(_, after)| candidate.number.meant(before, after?)),
+        };
+        if let Some(number) = number {
+            chosen.insert(i, number.clone());
+            current = Some(number);
         }
     }
     chosen
 }
 
-/// The longest run of candidates from the first section on, where each can follow the one before. A standard of NIST has another one in
-/// front, about itself.
-fn longest(candidates: &[Candidate]) -> Vec<usize> {
-    let mut best: Vec<(usize, Option<usize>)> = Vec::new();
+/// The longest run of candidates from the first section on, where each can follow the one before, or stands between two of which one could
+/// follow the other. A standard of NIST has another one in front, about itself.
+fn longest(candidates: &[Candidate]) -> BTreeMap<usize, Number> {
+    // How long the best run up to each is, which one is before it, and whether one with a wrong number is between them.
+    let mut best: Vec<(usize, Option<(usize, bool)>)> = Vec::new();
     for (i, candidate) in candidates.iter().enumerate() {
-        let before =
-            (0..i).filter(|j| best[*j].0 > 0 && candidates[*j].number.is_followed_by(&candidate.number));
-        let own = match before.max_by_key(|j| (best[*j].0, *j)) {
-            Some(j) => (best[j].0 + 1, Some(j)),
+        let follows = |j: usize| follows(&candidates[j].number, &candidate.number);
+        let plain = (0..i).filter(|j| best[*j].0 > 0 && follows(*j)).map(|j| (best[j].0 + 1, j, false));
+        let is_meant = |j: usize| candidates[i - 1].number.meant(&candidates[j].number, &candidate.number);
+        let wrong = i.checked_sub(2).filter(|j| best[*j].0 > 0 && is_meant(*j).is_some());
+        let own = match plain.chain(wrong.map(|j| (best[j].0 + 2, j, true))).max_by_key(|(n, j, _)| (*n, *j))
+        {
+            Some((length, j, is_wrong)) => (length, Some((j, is_wrong))),
             None => (usize::from(candidate.number.to_string() == "1"), None),
         };
         best.push(own);
     }
-    let mut chosen = Vec::new();
+    let mut chosen = BTreeMap::new();
     let mut last = (0..best.len()).max_by_key(|i| (best[*i].0, *i)).filter(|i| best[*i].0 > 0);
     while let Some(i) = last {
-        chosen.push(i);
-        last = best[i].1;
+        let number = &candidates[i].number;
+        chosen.insert(i, number.clone());
+        if let Some((j, true)) = best[i].1 {
+            let meant = candidates[i - 1].number.meant(&candidates[j].number, number);
+            chosen.extend(meant.map(|meant| (i - 1, meant)));
+        }
+        last = best[i].1.map(|(j, _)| j);
     }
     chosen
 }
@@ -595,8 +685,8 @@ fn split(heading: &str) -> (Option<Number>, String) {
 }
 
 /// Where most lines begin.
-fn margin(lines: &[Placed]) -> f64 {
-    most(lines.iter().map(|placed| placed.line.left().round() as i64)) as f64
+fn margin<'a>(lines: impl Iterator<Item = &'a Placed>) -> f64 {
+    most(lines.map(|placed| placed.line.left().round() as i64)) as f64
 }
 
 /// The size of the letters of most lines.
@@ -660,8 +750,8 @@ fn joins(block: &Block, placed: &Placed, next: Option<&Placed>, leading: &BTreeM
     if part(&block.lines[0].line.text()).is_some() && block.lines.len() == 1 {
         return line.left() > before.left() + 3.0 && line.base - before.base < 1.3 * size;
     }
-    // A notation in bold letters, and what is no notation.
-    if line.is_bold != before.is_bold || line.is_fixed != before.is_fixed {
+    // A notation in bold letters, and what is no notation. The first line of a definition can be bold for the most part.
+    if line.is_bold != before.is_bold && !defines(before) || line.is_fixed != before.is_fixed {
         return false;
     }
     if last.page != placed.page {
@@ -719,7 +809,7 @@ mod tests {
     use super::*;
 
     /// A PDF with these pages, each a list of texts with their places and the font: `F1` is Times, `F2` its bold one, and `F3` a font of
-    /// two bytes with a map. The last page and its font are in a stream of objects, and the cross references too.
+    /// two bytes with a map. A text whose font has a `*` behind it is one that the file marks as a header.
     fn pdf(pages: &[&[(&str, f64, f64, &str)]], outline: &[(&str, usize)]) -> Vec<u8> {
         let mut objects: Vec<String> = Vec::new();
         let kids: Vec<String> = (0..pages.len()).map(|i| format!("{} 0 R", 10 + 2 * i)).collect();
@@ -753,7 +843,10 @@ mod tests {
         objects.push(format!("8 0 obj << /Length {} >> stream\n{map}\nendstream endobj\n", map.len()));
         for (i, texts) in pages.iter().enumerate() {
             let show = |(text, x, y, font): &(&str, f64, f64, &str)| {
-                format!("BT /{font} 10 Tf 1 0 0 1 {x} {y} Tm {text} Tj ET\n")
+                let own = font.trim_end_matches('*');
+                let shown = format!("BT /{own} 10 Tf 1 0 0 1 {x} {y} Tm {text} Tj ET\n");
+                let is_marked = own.len() < font.len();
+                if is_marked { format!("/Artifact << /Type /Pagination >> BDC {shown}EMC\n") } else { shown }
             };
             let contents: String = texts.iter().map(show).collect();
             objects.push(format!(
@@ -847,6 +940,140 @@ mod tests {
         assert_eq!(shown(&read(&pages, &[]))[..3], expected[..3]);
         // An entry that is nowhere is told.
         assert_eq!(read(&pages, &[("1 Scope", 1), ("7 Nothing", 2)]).missing, ["7 Nothing"]);
+    }
+
+    fn names(document: &Document) -> Vec<&str> {
+        document.sections.iter().map(|section| section.name.as_str()).collect()
+    }
+
+    /// spec 004 FR25: an annex and its first clause can have the same title, as four annexes of H.222.0 do. The line with the number is
+    /// that of the clause.
+    #[test]
+    fn annexes_have_the_title_of_a_clause() {
+        let page: &[(&str, f64, f64, &str)] = &[
+            ("(1   Scope)", 60.0, 700.0, "F2"),
+            ("(Annex A)", 280.0, 660.0, "F2"),
+            ("(Models)", 280.0, 640.0, "F2"),
+            ("(\\(This annex is for those who build.\\))", 200.0, 620.0, "F1"),
+            ("(A.1   Models)", 60.0, 600.0, "F2"),
+            ("(Of keys.)", 60.0, 580.0, "F1"),
+        ];
+        let document = read(&[page], &[("1 Scope", 1), ("Annex A Models", 1), ("A.1 Models", 1)]);
+        let expected =
+            ["1 Scope: ", "A Models: (This annex is for those who build.)", "A.1 Models: Of keys."];
+        assert_eq!(shown(&document), expected);
+    }
+
+    /// spec 004 FR25: the name of a production can read like the title of the next clause: `SubtypeElements` stands in X.680, 50.6, in
+    /// front of clause 51. The heading is the line with the number.
+    #[test]
+    fn a_heading_has_its_number() {
+        let page: &[(&str, f64, f64, &str)] = &[
+            ("(1   Elements)", 60.0, 700.0, "F2"),
+            ("(KeyElements)", 100.0, 680.0, "F2"),
+            ("(1.1)", 60.0, 660.0, "F2"),
+            ("(They have an order.)", 100.0, 660.0, "F1"),
+            ("(2   Key elements)", 60.0, 640.0, "F2"),
+            ("(They have none.)", 60.0, 620.0, "F1"),
+        ];
+        let expected =
+            ["1 Elements: KeyElements", "1.1 : 1.1   They have an order.", "2 Key elements: They have none."];
+        assert_eq!(shown(&read(&[page], &[("1 Elements", 1), ("2 Key elements", 1)])), expected);
+    }
+
+    /// spec 004 FR25: a number with a mistake is told by those around it, and stays as it is written: X.509 has 3.3.23 between 3.5.22 and
+    /// 3.5.24, and SM2's standard A.2.4.1.2 behind A.2.1.4.1. One that follows none is told.
+    #[test]
+    fn numbers_with_a_mistake() {
+        let numbered = |numbers: &[&str]| {
+            let lines: Vec<String> = numbers.iter().map(|number| format!("({number}   Of keys)")).collect();
+            let page: Vec<(&str, f64, f64, &str)> = lines
+                .iter()
+                .enumerate()
+                .map(|(i, line)| (line.as_str(), 60.0, 700.0 - 20.0 * i as f64, "F2"))
+                .collect();
+            let documents = [read(&[&page], &[]), read(&[&page], &[("1 Of keys", 1)])];
+            documents.map(|document| {
+                let over: Vec<&str> = document
+                    .passed_over
+                    .iter()
+                    .map(|(_, line)| line.split(' ').next().unwrap_or_default())
+                    .collect();
+                (names(&document).join(" "), over.join(" "))
+            })
+        };
+        let all = |names: &str, over: &str| [0, 1].map(|_| (names.to_string(), over.to_string()));
+        assert_eq!(numbered(&["1", "2", "2.1", "2.2", "1.3", "2.4", "3"]), all("1 2 2.1 2.2 1.3 2.4 3", ""));
+        assert_eq!(numbered(&["1", "1.1", "1.1.1", "1.2.1", "1.1.3"]), all("1 1.1 1.1.1 1.2.1 1.1.3", ""));
+        assert_eq!(numbered(&["1", "2", "7", "2.1", "3"]), all("1 2 2.1 3", "7"));
+        // T.81 has no Annex I.
+        assert_eq!(
+            numbered(&["1", "Annex A", "Annex C"]).map(|(names, over)| names + &over),
+            ["1 AAnnex"; 2]
+        );
+        let letters = ["1", "Annex A", "Annex B", "Annex C", "Annex D", "Annex E", "Annex F", "Annex G"];
+        let more = ["Annex H", "H.1", "Annex J", "J.1", "Annex K"];
+        assert_eq!(numbered(&[&letters[..], &more].concat()), all("1 A B C D E F G H H.1 J J.1 K", ""));
+    }
+
+    /// spec 004 FR25: a definition's term is bold, and what it says of it is no title, however much of the line the term has.
+    #[test]
+    fn terms_are_no_titles() {
+        let page: &[(&str, f64, f64, &str)] = &[
+            ("(1   Terms)", 60.0, 700.0, "F2"),
+            ("(1.1   long term private key:)", 60.0, 680.0, "F2"),
+            ("(One kept for)", 205.0, 680.0, "F1"),
+            ("(years.)", 60.0, 668.0, "F1"),
+            ("(1.2   Keys: two kinds)", 60.0, 640.0, "F2"),
+            ("(Of both.)", 60.0, 620.0, "F1"),
+        ];
+        let expected = [
+            "1 Terms: ",
+            "1.1 : 1.1   long term private key: One kept for/years.",
+            "1.2 Keys: two kinds: Of both.",
+        ];
+        assert_eq!(shown(&read(&[page], &[])), expected);
+    }
+
+    /// spec 004 FR25: a header can be in one piece with the title of a section, as in SEC 2, and the mark of one can be forgotten on a
+    /// page, as in FIPS 197. The pages on the left can have another margin, as those of the ICC's profile format.
+    #[test]
+    fn headers_of_every_kind() {
+        let head = "(A Standard Of Keys 2.0)";
+        let pages: [&[(&str, f64, f64, &str)]; 5] = [
+            &[(head, 60.0, 780.0, "F1"), ("(1   Scope)", 60.0, 700.0, "F2"), ("(First.)", 60.0, 680.0, "F1")],
+            &[
+                (head, 90.0, 780.0, "F1"),
+                ("(2   Terms)", 90.0, 700.0, "F2"),
+                ("(Second.)", 90.0, 680.0, "F1"),
+            ],
+            &[(head, 60.0, 780.0, "F1"), ("(3   Keys)", 60.0, 700.0, "F2"), ("(Third.)", 60.0, 680.0, "F1")],
+            &[
+                ("(A Standard Of Keys 2.0 4 Uses)", 90.0, 780.0, "F1"),
+                ("(4   Uses)", 90.0, 700.0, "F2"),
+                ("(Fourth.)", 90.0, 680.0, "F1"),
+            ],
+            &[("(4 Uses A Standard Of Keys 2.0)", 60.0, 780.0, "F1"), ("(Fifth.)", 60.0, 680.0, "F1")],
+        ];
+        let expected = ["1 Scope: First.", "2 Terms: Second.", "3 Keys: Third.", "4 Uses: Fourth. | Fifth."];
+        assert_eq!(shown(&read(&pages, &[])), expected);
+        let pages: [&[(&str, f64, f64, &str)]; 4] = [
+            &[
+                (head, 60.0, 780.0, "F1*"),
+                ("(1   Scope)", 60.0, 700.0, "F2"),
+                ("(First.)", 60.0, 680.0, "F1"),
+            ],
+            &[
+                (head, 60.0, 780.0, "F1*"),
+                ("(2   Terms)", 60.0, 700.0, "F2"),
+                ("(Second.)", 60.0, 680.0, "F1"),
+            ],
+            &[(head, 60.0, 780.0, "F1"), ("(Third.)", 60.0, 680.0, "F1")],
+            // What stands there once and is not marked is text.
+            &[("(Of the keys and more)", 60.0, 780.0, "F1"), ("(Fourth.)", 60.0, 680.0, "F1")],
+        ];
+        let expected = ["1 Scope: First.", "2 Terms: Second. | Third. | Of the keys and more | Fourth."];
+        assert_eq!(shown(&read(&pages, &[])), expected);
     }
 
     /// spec 004 FR25: the line that names an algorithm, and sentences that are about one.

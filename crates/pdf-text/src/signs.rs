@@ -40,6 +40,7 @@ pub fn of_a_picture(place: &Rule) -> Line {
         is_turned: false,
         bold: 0,
         italic: 0,
+        plain: 0,
         is_artifact: false,
     }
 }

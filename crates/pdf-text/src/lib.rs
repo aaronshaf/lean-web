@@ -109,6 +109,12 @@ fn read(path: &Path, names: &Names) -> Result<Document> {
     ensure!(!document.sections.is_empty(), "{} has no sections", path.display());
     let missing = &document.missing;
     ensure!(missing.is_empty(), "{}: its contents have what the text has not: {missing:?}", path.display());
+    let over = &document.passed_over;
+    ensure!(
+        over.is_empty(),
+        "{}: lines that begin as headings do, by page, whose numbers follow none: {over:?}",
+        path.display()
+    );
     Ok(document)
 }
 

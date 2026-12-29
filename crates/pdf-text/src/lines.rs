@@ -27,6 +27,8 @@ pub struct Line {
     pub bold: usize,
     /// How many it begins with that are italic.
     pub italic: usize,
+    /// How many it ends with that are not bold.
+    pub plain: usize,
     /// Whether the file marks all of it as an artifact.
     pub is_artifact: bool,
 }
@@ -484,10 +486,23 @@ pub fn line(row: Row) -> Line {
     let mut order: Vec<&&Glyph> = letters.iter().collect();
     order.sort_by(|a, b| a.left.total_cmp(&b.left));
     let bold = order.iter().take_while(|glyph| glyph.font.is_bold).count();
+    let plain = order.iter().rev().take_while(|glyph| !glyph.font.is_bold).count();
     let italic = order.iter().take_while(|glyph| glyph.font.is_italic).count();
     let is_artifact = glyphs.iter().all(|glyph| glyph.is_artifact);
     let cells = write(glyphs, base, size, true);
-    Line { cells, base, size, is_bold, is_italic, is_fixed, is_turned: false, bold, italic, is_artifact }
+    Line {
+        cells,
+        base,
+        size,
+        is_bold,
+        is_italic,
+        is_fixed,
+        is_turned: false,
+        bold,
+        italic,
+        plain,
+        is_artifact,
+    }
 }
 
 #[cfg(test)]

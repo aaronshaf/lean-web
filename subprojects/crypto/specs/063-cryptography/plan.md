@@ -6,16 +6,16 @@ Lane: crypto. Each task below names the requirements it serves and the test that
 
 By the texts, since Dec 29 2026 (spec 006 DEC-9, spec 060 FR12; decided with the coordinator): one piece is complete before the next one begins. A piece is complete when `cargo xtask coverage Cryptography` has every unit of its texts transcribed and closed, or left out by a decision; when what the texts have formally (pseudocode, tables, structures, modules of ASN.1) is generated from them and prints them back; when no paragraph is left that nobody has looked at; and when every case of its suites passes, or is explained where the project keeps its departures (spec 004 FR26). Lean that was written by hand before is held to the text again, and what is generated replaces it.
 
-The units and paragraphs are what `coverage` counts on Dec 29 2026, and the cases are those of the pinned suites that nothing reads yet.
+The units and paragraphs are what `coverage` counts on Dec 30 2026, and the cases are those of the pinned suites that nothing reads yet.
 
 | | Piece | Tasks | Units, and done | Paragraphs | Cases |
 |---|---|---|---|---|---|
-| 1 | **ASN.1 and DER**: a reader of the texts that are PDFs; X.680 to X.683 and X.690; the 66 modules that the texts of all pieces print, with their errata, as Lean | 11 | 1,498, 3 | 6 | 7,256 |
+| 1 | **ASN.1 and DER**: a reader of the texts that are PDFs; X.680 to X.683 and X.690; the 66 modules that the texts of all pieces print, with their errata, as Lean | 11 | 1,502, 3 | 6 | 7,256 |
 | 2 | **ML-KEM, ML-DSA and SLH-DSA** from the 95 algorithms of FIPS 203, 204 and 205 | 10, 18 | 257, 73 | 37 | 2,940 |
-| 3 | **Curves and RSA**: every curve, X448, Ed448, SM2, and the schemes on them | 6 to 9, 18, 20 | 1,470, 37 | 102 | 31,237, and 5,399 that are skipped |
+| 3 | **Curves and RSA**: every curve, X448, Ed448, SM2, and the schemes on them | 6 to 9, 18, 20 | 1,472, 37 | 102 | 31,237, and 5,399 that are skipped |
 | 4 | **Ciphers**, each with every mode | 4, 5, 18, 20 | 573, 36 | 52 | 82,852 |
 | 5 | **Hashes, codes and derivation of keys** | 1, 2, 18, 20 | 472, 42 | 63 | 26,378 |
-| 6 | **Keys, certificates, paths, revocation**, JOSE and COSE | 12 to 16 | 2,676, 2 | 256 | 11,538, x509-limbo's 9,810 and PKITS |
+| 6 | **Keys, certificates, paths, revocation**, JOSE and COSE | 12 to 16 | 2,731, 2 | 256 | 11,538, x509-limbo's 9,810 and PKITS |
 | 7 | **What several specs share**: HPKE, TLS, QUIC, SRTP, Web Push, WebAuthn, encrypted media, and what Web Crypto's drafts ask for | 17 | 817, 0 | 341 | about 670 |
 | 8 | **The rest of Node**: DSA, Diffie-Hellman, primality | 20 | those of 3 | | about 4,100 |
 | 9 | **Profiles** | 19 | | | with the browsers |
