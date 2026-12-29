@@ -17,12 +17,16 @@ mod reasons;
 mod zlib;
 mod zstd;
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Context as _, Result, bail, ensure};
 use rfc_text::changes::unnoticed;
+use rfc_text::errata::Published;
 use rfc_text::reading::Reading;
+use rfc_text::{corrections, errata};
+use units::{Role, Tree};
 use versions::{DEFAULT_SET, Versions};
 
 /// What reads a text and gives its files.
@@ -37,6 +41,9 @@ const TEXTS: &[(&str, Reader)] = &[
     ("rfc1951", deflate::files),
     ("rfc1952", gzip::files),
 ];
+
+/// Where the corrections of the texts are, `<text>/<version>/corrections.txt`, from the root of the repository.
+pub const DATA: &str = "subprojects/compression/spec-data";
 
 /// Where the files go, from the root of the repository.
 const DIRECTORY: &str = "subprojects/compression/lean/Compression/Gen";
@@ -62,18 +69,44 @@ fn run(arguments: &[String]) -> Result<bool> {
         _ => bail!("the commands are `compression-tables gen [--check]` and `compression-tables left-out`"),
     };
     let versions = Versions::load(Path::new("."))?;
-    let text = |rfc: &str| -> Result<String> {
-        let path = versions.set(DEFAULT_SET)?.directory(rfc)?.join(format!("{rfc}.txt"));
-        std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
+    let set = versions.set(DEFAULT_SET)?;
+    let names: Vec<&str> = TEXTS.iter().map(|(name, _)| *name).collect();
+    // The RFC Editor changes the pages of the later errata in their places, so they may be gone. A build does without them, for nothing that
+    // is generated depends on them, and `--check` holds it to that where they are here.
+    let list = set.directory(errata::INPUT)?;
+    let pages = set.if_there(errata::LATER)?;
+    let of_the_list = errata::published(&list, None, &names)?;
+    let errata = errata::published(&list, pages.as_deref(), &names)?;
+    // A text with those of its corrections that are here, and the errata among the others.
+    let reading = |rfc: &str, errata: &BTreeMap<u32, Published>| -> Result<(Reading, Vec<u32>)> {
+        let path = set.directory(rfc)?.join(format!("{rfc}.txt"));
+        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let path = Path::new(DATA).join(rfc).join(set.version(rfc)?).join("corrections.txt");
+        if !path.is_file() {
+            return Ok((Reading::new(&text), Vec::new()));
+        }
+        let file = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let read = corrections::parse_what_is_here(&file, rfc, errata)
+            .and_then(|(found, gone)| Ok((Reading::corrected(&text, &found)?, gone)));
+        read.with_context(|| format!("the corrections in {}", path.display()))
+    };
+    let written = |name: &str, rfc: &mut Reading, read: &Reader| {
+        read(rfc).and_then(|files| rfc.end().map(|()| files)).with_context(|| name.to_string())
     };
     let mut files = Vec::new();
     let mut open = Vec::new();
-    let mut is_all_noticed = true;
+    let (mut is_all_noticed, mut is_same_without) = (true, true);
     for (name, read) in TEXTS {
-        let mut rfc = Reading::new(&text(name)?);
-        let own = read(&mut rfc)
-            .and_then(|files| rfc.end().map(|()| files))
-            .with_context(|| (*name).to_string())?;
+        let (mut rfc, gone) = reading(name, &errata)?;
+        ensure!(pages.is_none() || gone.is_empty(), "{name}: the errata {gone:?} are nowhere");
+        let own = written(name, &mut rfc, read)?;
+        if is_check && !gone.is_empty() {
+            println!("{name}: NOT READ WITH the errata {gone:?}: their pages are not here");
+        }
+        if is_check && pages.is_some() && written(name, &mut reading(name, &of_the_list)?.0, read)? != own {
+            println!("{name}: what is generated depends on errata whose pages may be gone");
+            is_same_without = false;
+        }
         if is_check {
             let (unnoticed, count) = unnoticed(&rfc, &own, read);
             unnoticed.iter().for_each(|change| println!("{name} {change}: nobody would notice"));
@@ -83,7 +116,7 @@ fn run(arguments: &[String]) -> Result<bool> {
         files.extend(own);
         open.push((name, rfc));
     }
-    let deflate = Reading::new(&text("rfc1951")?);
+    let (deflate, _) = reading("rfc1951", &errata)?;
     for (_, rfc) in open.iter_mut().filter(|(name, _)| **name == "rfc7932") {
         brotli::shared(rfc, &deflate).context("RFC 7932")?;
     }
@@ -101,10 +134,12 @@ fn run(arguments: &[String]) -> Result<bool> {
     if is_check {
         stale.iter().for_each(|(path, _)| println!("{} is not what its standard gives", path.display()));
         // What the texts say besides, by what the library quotes.
-        let tree = units::Tree::read(Path::new("."))?;
+        let tree = Tree::read(Path::new("."))?;
         let mut count = 0;
         for (name, rfc) in &open {
-            for (section, sentence) in rfc.open(name, tree.quotations(name)) {
+            let is_cited =
+                |number| tree.told_of_erratum(number).is_some_and(|told| told.is_by(Role::Library));
+            for (section, sentence) in rfc.open(name, tree.quotations(name), is_cited) {
                 println!("{name} {section}: {sentence}");
                 count += 1;
             }
@@ -118,7 +153,7 @@ fn run(arguments: &[String]) -> Result<bool> {
                 is_all_there = false;
             }
         }
-        return Ok(stale.is_empty() && count == 0 && is_all_noticed && is_all_there);
+        return Ok(stale.is_empty() && count == 0 && is_all_noticed && is_same_without && is_all_there);
     }
     for (path, lean) in &stale {
         std::fs::create_dir_all(path.parent().context("the file has a directory")?)?;

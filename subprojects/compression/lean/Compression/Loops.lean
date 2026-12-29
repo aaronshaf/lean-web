@@ -26,7 +26,8 @@ theorem count_add {β : Type} (f : Nat → β → β) (left more i : Nat) (b : �
     count f (left + more) i b = count f more (i + left) (count f left i b) := by
   induction left generalizing i b with
   | zero => rw [Nat.zero_add]; rfl
-  | succ left ih => rw [show left + 1 + more = (left + more) + 1 by omega, count, count, ih, show i + 1 + left = i + (left + 1) by omega]
+  | succ left ih =>
+    rw [show left + 1 + more = (left + more) + 1 by omega, count, count, ih, show i + 1 + left = i + (left + 1) by omega]
 
 /-- Two loops do the same when each round does, wherever they begin to count. -/
 theorem count_congr {β : Type} {f g : Nat → β → β} (left i j : Nat) (b : β) (h : ∀ k < left, ∀ b, f (i + k) b = g (j + k) b) :

@@ -278,8 +278,8 @@ theorem wrong_files_are_refused :
 
 /-! ## Codes that are not those of the texts -/
 
-/-- What spec 062 FR1 and FR10 ask of the codes for the lengths of all symbols: that they are the integers that the C code of RFC 1951
-§3.2.2 computes, from the most-significant bit on. -/
+/-- What spec 062 FR1 and FR10 ask of the codes for the lengths of all symbols: that they are the integers that the C code of RFC
+1951 §3.2.2 computes, from the most-significant bit on. -/
 def AreThoseOfTheText (codes : (most : Nat) → (lengths : List Nat) → List (Nat × List Bool)) : Prop :=
   ∀ most lengths, asIntegers (codes most lengths) = withLengths 0 lengths (codesByText most lengths).toList
 

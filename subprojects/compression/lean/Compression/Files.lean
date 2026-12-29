@@ -574,7 +574,8 @@ theorem runFrom_asked (hF : F.Lawful) {isBetween : σ → Bool} (hs : F.SaysWind
 
 /-- A limit of the window stops a run over a file exactly where a stream asks for more that begins after a file which is taken. -/
 theorem window_in_run (hF : F.Lawful) (hg : F.GoesOn) {isBetween : σ → Bool} (hs : F.SaysWindows isBetween)
-    (same : F.SaysTheSame) (limits : Limits) (data : ByteArray) : (F.decode data limits).ended = .limit .window ↔ ∃ n, limits.window = some n ∧
+    (same : F.SaysTheSame) (limits : Limits) (data : ByteArray) :
+    (F.decode data limits).ended = .limit .window ↔ ∃ n, limits.window = some n ∧
       ∃ i ≤ data.size, (i = 0 ∨ (F.decodeAll isBetween (data.extract 0 i) { limits with window := none }).ended = .done) ∧
         n < F.askedAt data i := by
   have none_used used : limits.Allows used (ByteArray.empty).size := ⟨fun _ _ => Nat.zero_le _, fun _ _ => Nat.zero_le _⟩
@@ -673,8 +674,8 @@ theorem window_in_run (hF : F.Lawful) (hg : F.GoesOn) {isBetween : σ → Bool} 
         exact runFrom_asked hF hs same hn ha allowed
 
 /-- The first element of a stream in a file asks for the window that it asks for by itself. -/
-theorem said_start (hs : G.SaysWindows isBetween) (h : F.Repeats G isBetween place) (hw : ∀ n s, G.window (place n s) = F.window s)
-    (h0 : F.window F.start = 0) (out data : ByteArray) (pos : Nat) :
+theorem said_start (hs : G.SaysWindows isBetween) (h : F.Repeats G isBetween place)
+    (hw : ∀ n s, G.window (place n s) = F.window s) (h0 : F.window F.start = 0) (out data : ByteArray) (pos : Nat) :
     G.said (G.next G.start out data pos) = F.said (F.next F.start .empty data pos) := by
   have hn := h.next out .empty F.start data pos
   rw [ByteArray.append_empty, hs.between.1 (h.between.2 rfl)] at hn
@@ -702,8 +703,8 @@ theorem askedAt_append (hF : F.Lawful) (hs : G.SaysWindows isBetween) (h : F.Rep
 /-- spec 062 FR2: a limit of the window stops a file exactly when one of its streams asks for more: the first one, or one that
 comes after a file which is taken. -/
 theorem window_in_files (hF : F.Lawful) (hG : G.Lawful) (hg : G.GoesOn) (hs : G.SaysWindows isBetween)
-    (h : F.Repeats G isBetween place) (hw : ∀ n s, G.window (place n s) = F.window s) (h0 : F.window F.start = 0) (limits : Limits)
-    (data : ByteArray) : (G.decode data limits).ended = .limit .window ↔
+    (h : F.Repeats G isBetween place) (hw : ∀ n s, G.window (place n s) = F.window s) (h0 : F.window F.start = 0)
+    (limits : Limits) (data : ByteArray) : (G.decode data limits).ended = .limit .window ↔
       ∃ n, limits.window = some n ∧ F.AsksInFile (G.decodeAll isBetween · { limits with window := none }) data n := by
   have first (data : ByteArray) : G.askedAt data 0 = F.asked data := by
     have := askedAt_append hF hs h hw h0 .empty data

@@ -1,0 +1,11 @@
+# What is read of RFC 7932 otherwise than it is written (spec 062 FR1): an erratum that the RFC Editor verified belongs to the text, and
+# every other correction has a page in docs/spec-issues/ and an entry in DIFFERENCES.md. The words of an erratum are the RFC Editor's,
+# and read from there.
+
+erratum 5948 (§3.5)
+correction brotli-implicit-distances, erratum 6977 (§9.3)
+
+correction brotli-first-block-types (§10)
+    initialize second-to-last and last block types to 0 and 1
+  becomes
+    initialize second-to-last and last block types to 1 and 0

@@ -317,7 +317,8 @@ def afterAll (n : Nat) : Next State → Next State
   | element => element
 
 /-- What a block is decoded in, after some more output. -/
-def Context.after (before : ByteArray) (c : Context) : Context := { c with out := before ++ c.out, start := before.size + c.start }
+def Context.after (before : ByteArray) (c : Context) : Context :=
+  { c with out := before ++ c.out, start := before.size + c.start }
 
 theorem execute_after (before : ByteArray) (c : Context) (literals : ByteArray) (literalsLength matchLength offset used : Nat)
     (content : ByteArray) : execute (c.after before) literals literalsLength matchLength offset used content =
@@ -336,7 +337,8 @@ theorem runSequences_after (before : ByteArray) (c : Context) (t : Tables) (lite
       runSequences c t literals stream count pos s e
   | 0, _, _, _ => by unfold runSequences; rfl
   | count + 1, pos, s, e => by
-    have zero pos s e : runSequences (c.after before) t literals stream 0 pos s e = runSequences c t literals stream 0 pos s e := by
+    have zero pos s e :
+        runSequences (c.after before) t literals stream 0 pos s e = runSequences c t literals stream 0 pos s e := by
       unfold runSequences; rfl
     unfold runSequences
     simp only [execute_after, runSequences_after before c t literals stream count, zero]
@@ -355,8 +357,8 @@ theorem after_pure (n : Nat) (element : Next State) : IsAfter n (pure element) (
 
 theorem after_fail (n : Nat) (e : Error) : IsAfter n (Reader.fail e) (Reader.fail e) := rfl
 
-theorem after_bind {n : Nat} {α : Type} (r : Reader Error α) {f f' : α → Reader Error (Next State)} (h : ∀ a, IsAfter n (f a) (f' a)) :
-    IsAfter n (r >>= f) (r >>= f') := by
+theorem after_bind {n : Nat} {α : Type} (r : Reader Error α) {f f' : α → Reader Error (Next State)}
+    (h : ∀ a, IsAfter n (f a) (f' a)) : IsAfter n (r >>= f) (r >>= f') := by
   funext data pos
   show Reader.bind r f' data pos = Reader.bind (Reader.bind r f) _ data pos
   unfold Reader.bind
@@ -408,7 +410,8 @@ theorem next_after (before : ByteArray) (s : State) (out : ByteArray) :
     simp only [next, State.after, decoded]
     exact after_bind _ fun b => after_ite (after_fail ..) (after_ite (after_fail ..) (endBlock_after ..))
   | compressed f e isLast more =>
-    have context : (f.after before.size).context rules dictionary (before ++ out) = (f.context rules dictionary out).after before := by
+    have context :
+        (f.after before.size).context rules dictionary (before ++ out) = (f.context rules dictionary out).after before := by
       unfold Frame.context
       simp only [decoded]
       rfl

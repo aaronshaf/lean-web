@@ -48,13 +48,14 @@ def readSymbols (a : Alphabet) : (count : Nat) → (read : List Nat) → Reader 
     let s ← .number a.bits
     if a.size ≤ s then .fail .symbolRange else readSymbols a count (read ++ [s])
 
-/-- "The (non-zero) code lengths of the symbols", in the order of the symbols: "the code lengths (in order of symbols decoded) depend
-on the tree-select bit" when there are four. -/
+/-- "The (non-zero) code lengths of the symbols", in the order of the symbols: "the code lengths (in order of symbols decoded)
+depend on the tree-select bit" when there are four. -/
 def simpleLengths (symbols : List Nat) (select : Bool) : List Nat :=
   Gen.Brotli.simpleLengths[symbols.length - 1 + select.toNat]!
 
-/-- The lengths of the codes of a whole alphabet, from those of some symbols. "Note that the NSYM symbols may not be presented in sorted
-order. Prefix codes of the same bit length must be assigned to the symbols in sorted order" (§3.4), which is the order that these have. -/
+/-- The lengths of the codes of a whole alphabet, from those of some symbols. "Note that the NSYM symbols may not be presented in
+sorted order. Prefix codes of the same bit length must be assigned to the symbols in sorted order" (§3.4), which is the order that
+these have. -/
 def lengthsOf (a : Alphabet) (symbols lengths : List Nat) : List Nat :=
   (symbols.zip lengths).foldl (fun all (s, length) => all.set s length) (List.replicate a.size 0)
 
@@ -126,7 +127,7 @@ of the symbol after those that "[r]epresent code lengths". "Note that a code of 
 modifies the previous repeat count, which becomes the new repeat count. The same is true for a 17 following a 17. A sequence of
 three or more 16 codes in a row or three of more 17 codes in a row is possible, modifying the count each time. Only the final
 repeat count is used. The modification only applies if the same code follows. A 16 repeat does not modify an immediately preceding
-17 count nor vice versa" (§3.5): erratum 5948, verified, has "three or more" for "three of more". -/
+17 count nor vice versa" (§3.5); erratum 5948, which is verified, corrects a word of it. -/
 def Repeat.again (r : Repeat) (symbol more : Nat) : Repeat :=
   let (times, less) := Gen.Brotli.repeatsAgain[symbol]!
   let before := if r.symbol = some symbol then times * (r.count - less) else 0

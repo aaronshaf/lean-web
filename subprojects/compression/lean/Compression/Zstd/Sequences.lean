@@ -88,10 +88,10 @@ structure SequencesHeader where
 header, followed by optional probability tables for each symbol type, followed by the bitstream. Sequences_Section_Header
 [Literals_Length_Table] [Offset_Table] [Match_Length_Table] bitStream" (§3.1.1.3.2) "if (byte0 == 0): there are no sequences. The
 sequence section stops here. Decompressed content is defined entirely as Literals_Section content. The FSE tables used in
-Repeat_Mode are not updated" (§3.1.1.3.2.1): the test is about the number and not its first byte (erratum 9267), so 0 in two bytes
-has no sequences either. "Symbol_Compression_Modes is a single byte, defining the compression mode of each symbol type."
-"Literals_Lengths_Mode, Offsets_Mode, and Match_Lengths_Mode define the Compression_Mode of literals length codes, offset codes,
-and match length codes, respectively. They follow the same enumeration" (§3.1.1.3.2.1). -/
+Repeat_Mode are not updated" (§3.1.1.3.2.1). The number 0 fits in two bytes too, and means the same there, by erratum 9267
+(`docs/spec-issues/zstandard-no-sequences.md`). "Symbol_Compression_Modes is a single byte, defining the compression mode of each
+symbol type." "Literals_Lengths_Mode, Offsets_Mode, and Match_Lengths_Mode define the Compression_Mode of literals length codes,
+offset codes, and match length codes, respectively. They follow the same enumeration" (§3.1.1.3.2.1). -/
 def readSequencesHeader (rules : Rules) (block : ByteArray) (start : Nat) (before : Option Tables) :
     Except Error (Option SequencesHeader) := do
   let (count, start) ← readCount block start
@@ -186,7 +186,8 @@ sequence consists of a tuple of (literals_length, offset_value, match_length), d
 match_length bytes are copied from previous decoded data." "The offset is defined as from the current position (after copying the
 literals), so an offset of 6 and a match length of 3 means that 3 bytes should be copied from 6 bytes back. Note that all offsets
 leading to previously decoded data must be smaller than Window_Size defined in Frame_Header_Descriptor (Section 3.1.1.1.1)"
-(§3.1.1.4). `content` is what the block has so far, and `used` how many of its literals are in there.
+(§3.1.1.4). One of Window_Size is right too, so that is corrected (`docs/spec-issues/zstandard-offsets-of-the-window.md`): they
+"must not be larger than Window_Size". `content` is what the block has so far, and `used` how many of its literals are in there.
 
 "As long as the amount of data decoded from this frame is less than or equal to Window_Size, sequence commands may specify offsets
 longer than the total length of decoded output so far to reference back to the dictionary, even parts of the dictionary with

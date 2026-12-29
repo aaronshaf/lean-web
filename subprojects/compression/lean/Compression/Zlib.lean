@@ -13,8 +13,8 @@ compressed data format that can be used for in-memory compression of a sequence 
 between a header of two bytes and the Adler-32 checksum of what it decodes to. "Can use a number of different compression methods"
 (§1.1), but "Other compressed data formats are not specified in this version of the zlib specification" (§2.2).
 
-"Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any data set that conforms to all
-the specifications presented here" (§1.4). "A compliant decompressor must check CMF, FLG, and ADLER32, and provide an error
+"Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any data set that conforms to
+all the specifications presented here" (§1.4). "A compliant decompressor must check CMF, FLG, and ADLER32, and provide an error
 indication if any of these have incorrect values" (§2.3).
 
 What the text says to compressors is not here yet (§1.4, §2.3).
@@ -111,11 +111,12 @@ reads that format gives them here.
 
 "The decompressor can be initialized with the appropriate context by virtually decompressing a compressed version of the
 dictionary without producing any output. However for certain compression algorithms such as the deflate algorithm this operation
-can be achieved without actually performing any decompression" (§8.1): the dictionary is the `history` of `Deflate.next`. "The compressor and the decompressor must use exactly the same dictionary. The
-dictionary may be fixed or may be chosen among a certain number of predefined dictionaries, according to the kind of input data.
-The decompressor can determine which dictionary has been chosen by the compressor by checking the dictionary identifier. This
-document does not specify the contents of predefined dictionaries, since the optimal dictionaries are application specific.
-Standard data formats using this feature of the zlib specification must precisely define the allowed dictionaries" (§8.1) -/
+can be achieved without actually performing any decompression" (§8.1): the dictionary is the `history` of `Deflate.next`. "The
+compressor and the decompressor must use exactly the same dictionary. The dictionary may be fixed or may be chosen among a certain
+number of predefined dictionaries, according to the kind of input data. The decompressor can determine which dictionary has been
+chosen by the compressor by checking the dictionary identifier. This document does not specify the contents of predefined
+dictionaries, since the optimal dictionaries are application specific. Standard data formats using this feature of the zlib
+specification must precisely define the allowed dictionaries" (§8.1) -/
 def decode (data : ByteArray) (limits : Limits := {}) (rules : Deflate.Rules := .standard)
     (dictionaries : List ByteArray := []) : Decoded Error :=
   (format rules dictionaries).decode data limits
@@ -123,7 +124,8 @@ def decode (data : ByteArray) (limits : Limits := {}) (rules : Deflate.Rules := 
 /-! ## What a header says -/
 
 /-- FLEVEL, of a header that is taken: "The information in FLEVEL is not needed for decompression; it is there to indicate if
-recompression might be worthwhile" (§2.2). A stream with a preset dictionary says it too, whether the dictionary is known or not. -/
+recompression might be worthwhile" (§2.2). A stream with a preset dictionary says it too, whether the dictionary is known or
+not. -/
 def levelOf? (data : ByteArray) : Option Gen.Zlib.Level :=
   match header [] data 0 with
   | .ok .. | .error .dictionary => some (.of (Gen.Zlib.FLEVEL.of data[1]!.toNat))

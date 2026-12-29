@@ -523,7 +523,8 @@ theorem inside_command {rules : Rules} {m : MetaBlock} {data : ByteArray} {pos p
   exact MetaBlock.inside_inCommand _ _ _ _
 
 theorem inside_literal {rules : Rules} {m : MetaBlock} {more length : Nat} {d : Option Nat} {out data : ByteArray}
-    {pos pos' : Nat} {p : Piece} {s : State} (h : literal rules m more length d out data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
+    {pos pos' : Nat} {p : Piece} {s : State} (h : literal rules m more length d out data pos = .ok (.more p s) pos') :
+    s.Inside m.header.window := by
   unfold literal at h
   obtain ⟨_, _, _, h⟩ := bind_ok h
   obtain ⟨_, _, _, h⟩ := bind_ok h

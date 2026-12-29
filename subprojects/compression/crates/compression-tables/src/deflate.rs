@@ -155,18 +155,17 @@ fn lengths_and_distances(rfc: &mut Reading, out: &mut Module, examples: &mut Mod
     let lengths = rfc.columns_with_gaps("§3.2.5", &of(["Length(s)", "Lengths", "Length(s)"]))?;
     let lengths = ranges(&lengths, first, drawn[2], Some(284)).context("the lengths")?;
     ensure!(first + lengths.len() as u64 == last + 1, "the last length code is not {last}");
-    // Erratum 7764, reported, has "bits 0111".
     let values = rfc.says(
         "§3.2.5",
-        "The extra bits should be interpreted as a machine integer stored with the most-significant bit first, e.g., bits {w} represent the \
-         value {n}.",
+        "The extra bits should be interpreted as a machine integer stored with the {w} bit first, e.g., bits {w} represent the value {n}.",
     )?;
-    let (shown, value) = (&values[0], number(&values[1])?);
-    ensure!(u64::from_str_radix(shown, 2)? == value, "the bits {shown} are not {value}");
+    ensure!(values[0] == "least-significant", "the first bit is the {} one", values[0]);
+    let (shown, value) = (&values[1], number(&values[2])?);
+    let highest_first: String = shown.chars().rev().collect();
+    ensure!(u64::from_str_radix(&highest_first, 2)? == value, "the bits {shown} are not {value}");
     examples.define(
         "extraBits",
-        "\"bits 1110 represent the value 14\" (§3.2.5): the first bit is the most-significant one here, and by erratum 7764 it is the \
-         least-significant one, so that they are 7.",
+        "Some extra bits and their value (§3.2.5, with its correction): the first one is the least-significant one.",
         "List Nat × Nat",
         format!("({}, {value})", bits(shown)?),
     );

@@ -90,7 +90,8 @@ inductive State where
   | literal (m : MetaBlock) (more length : Nat) (distance : Option Nat)
   /-- At the distance of a copy of `length` bytes. -/
   | distance (m : MetaBlock) (length : Nat)
-  /-- At a copy of `length` bytes. `isLast` says that the distance is the last one again, and `isFree` that it took no extra bits. -/
+  /-- At a copy of `length` bytes. `isLast` says that the distance is the last one again, and `isFree` that it took no extra
+  bits. -/
   | copy (m : MetaBlock) (length distance : Nat) (isLast isFree : Bool)
   /-- After the last byte of a compressed meta-block. -/
   | whole (m : MetaBlock)
@@ -111,8 +112,8 @@ meta-block may end with the last literal if the total uncompressed length of the
 there is no distance in the last command, and the copy length is ignored" (§2) -/
 def MetaBlock.goOn (m : MetaBlock) (s : State) : State := if m.left = 0 then .whole m else s
 
-/-- The end of a compressed meta-block, "detected by the number of uncompressed bytes produced" (§6). Only here is it known which block
-types it had. -/
+/-- The end of a compressed meta-block, "detected by the number of uncompressed bytes produced" (§6). Only here is it known which
+block types it had. -/
 def MetaBlock.finish (rules : Rules) (m : MetaBlock) : Reader Error (Next State) :=
   let { codes, .. } := m.header
   let areUsed := codes.literalTypes.areUsed m.literals && codes.commandTypes.areUsed m.commands &&
@@ -234,8 +235,8 @@ def literal (rules : Rules) (m : MetaBlock) (more length : Nat) (distance : Opti
 
 /-! ## Distances (§4) -/
 
-/-- The distance of a symbol below 16, which is 0 when it "resolves to a zero or negative value": the last ones, and "last distance
-- 1", "last distance + 1" and so on up to 3, and the same for the "second-to-last distance". -/
+/-- The distance of a symbol below 16, which is 0 when it "resolves to a zero or negative value": the last ones, and "last
+distance - 1", "last distance + 1" and so on up to 3, and the same for the "second-to-last distance". -/
 def Past.special (p : Past) (s : Nat) : Nat :=
   let (which, more) := Gen.Brotli.specialDistances[s]!
   let distance := match which with
@@ -259,7 +260,8 @@ over the distance alphabet, while the extra bits value is encoded as a fixed-wid
   CIDD]" (§7.3). "The context for encoding a distance code is defined by the copy length corresponding to the distance. The
   context IDs are 0, 1, 2, and 3 for copy lengths 2, 3, 4, and more than 4, respectively" (§7.2)
 
-An implicit distance reads none of the three: §10 has it so, and erratum 6977, reported, says it here.
+An implicit distance reads none of the three, which §9.3 says only of the last one and §10 of all. Erratum 6977 corrects §9.3
+(`docs/spec-issues/brotli-implicit-distances.md`).
 
 "If NDIRECT is greater than zero, then the next NDIRECT distance symbols, from 16 to 15 + NDIRECT, represent distances from 1 to
 NDIRECT. Neither the special distance symbols nor the NDIRECT direct distance symbols are followed by any extra bits" (§4) -/
@@ -332,10 +334,10 @@ def copy (rules : Rules) (known : ByteArray) (m : MetaBlock) (length distance : 
 
 /-! ## Streams (§9, §10) -/
 
-/-- The next element of a stream: the size of the window (`readWindow`), the header of a meta-block (`readKind`, `readTypes`, `readCodesOf`),
-its metadata, a byte of an uncompressed one, or a part of a command: its lengths (`command`), a literal (`literal`), its distance (`distance`)
-and what that stands for (`copy`). `Format.run` takes one after the other. "The decoding algorithm that produces the uncompressed
-data is as follows:
+/-- The next element of a stream: the size of the window (`readWindow`), the header of a meta-block (`readKind`, `readTypes`,
+`readCodesOf`), its metadata, a byte of an uncompressed one, or a part of a command: its lengths (`command`), a literal
+(`literal`), its distance (`distance`) and what that stands for (`copy`). `Format.run` takes one after the other. "The decoding
+algorithm that produces the uncompressed data is as follows:
 
     read window size
     do

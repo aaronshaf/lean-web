@@ -9,8 +9,7 @@ comment of the file names the RFC. `…` stands for words that are left out, and
 Line breaks and the marks of lists are left out, and nothing else is changed. `cargo xtask gen --check` holds every quotation that names
 its section to the text.
 
-The quotations are under the notices below, and not under the MIT license of the rest of the repository. They stand here as they stand
-in the text:
+The text's own notices, word for word:
 
 ```
 Status of This Memo
@@ -44,17 +43,3 @@ Copyright Notice
    Trust Legal Provisions and are provided without warranty as described
    in the Revised BSD License.
 ```
-
-What the notice allows is in the IETF Trust's [Legal Provisions Relating to IETF
-Documents](https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/) of March 25, 2015, version 5. For portions of a document
-(section 3.c.iii) they are:
-
-> to copy, publish, display and distribute unmodified portions of IETF Contributions and IETF Documents and translations thereof,
-> provided that:
->
-> (x) each such portion is clearly attributed to IETF and identifies the RFC or other IETF Document or IETF Contribution from which it
-> is taken,
->
-> (y) all IETF legends, legal notices and indications of authorship contained in the original IETF RFC must also be included where any
-> substantial portion of the text of an IETF RFC, and in any event where more than one-fifth of such text, is reproduced in a single
-> document or series of related documents.

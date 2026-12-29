@@ -7,8 +7,8 @@ import Compression.Gzip
 
 namespace Compression.Gzip.Test
 
-/-- A header with every field: a time, the flags for the slowest algorithm, the file system 3, an extra field with two subfields, a
-name with a letter of Latin-1, a comment of two lines, and CRC16 for it. -/
+/-- A header with every field: a time, the flags for the slowest algorithm, the file system 3, an extra field with two subfields,
+a name with a letter of Latin-1, a comment of two lines, and CRC16 for it. -/
 def whole : ByteArray :=
   let head : List UInt8 := [0x1F, 0x8B, 8, 0x1F, 0x80, 0x43, 0x6D, 0x38, 2, 3]
   let extra : List UInt8 := [11, 0, 0x41, 0x70, 1, 0, 7, 0x78, 0x79, 2, 0, 8, 9]
@@ -19,8 +19,9 @@ def whole : ByteArray :=
 /-- A header without optional fields. -/
 def plain : ByteArray := ⟨#[0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF]⟩
 
-/-- spec 062 FR1, FR8: what each field says: the flags, MTIME in seconds, XFL, OS by the table of the text, the subfields with their
-IDs, of which "Ap" is the only one that is defined, the name and the comment "of ISO 8859-1 (LATIN-1) characters" and its lines. -/
+/-- spec 062 FR1, FR8: what each field says: the flags, MTIME in seconds, XFL, OS by the table of the text, the subfields with
+their IDs, of which "Ap" is the only one that is defined, the name and the comment "of ISO 8859-1 (LATIN-1) characters" and its
+lines. -/
 theorem fields_of_a_header :
     ((headerOf whole).map fun h => (h.isText, h.time, h.system)) = some (true, 0x386D4380, 3) ∧
     ((headerOf whole).map fun h => (h.isSmallest, h.isFastest)) = some (true, false) ∧
@@ -38,8 +39,8 @@ theorem headers_without_fields :
     (headerOf plain).map (·.subfields?) = some none := by
   decide +kernel
 
-/-- spec 062 FR1, FR8: one that is not whole, or not right, says nothing: here without the last byte of its CRC16, and with a wrong
-one. An extra field that is no series of subfields has none; an empty one has none either, and is one. -/
+/-- spec 062 FR1, FR8: one that is not whole, or not right, says nothing: here without the last byte of its CRC16, and with a
+wrong one. An extra field that is no series of subfields has none; an empty one has none either, and is one. -/
 theorem headers_that_say_nothing :
     let extra (bytes : List UInt8) := (headerOf ([0x1F, 0x8B, 8, 4, 0, 0, 0, 0, 0, 0xFF] ++ bytes).toByteArray).map (·.subfields?)
     (headerOf (whole.extract 0 (whole.size - 1))).isNone = true ∧ (headerOf (whole.set! 31 (whole[31]! ^^^ 1))).isNone = true ∧

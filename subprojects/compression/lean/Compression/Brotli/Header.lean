@@ -16,8 +16,8 @@ structure LargeWindow where
   bits : Nat
   /-- The largest distance that a symbol of the distance alphabet may stand for. -/
   distance : Nat
-  /-- Whether the symbols of the distance alphabet that differ only in lcode (§4) are all in it or none of them. The text says it of
-  each symbol. The reference decoder leaves out all of them when the last one stands for too much. -/
+  /-- Whether the symbols of the distance alphabet that differ only in lcode (§4) are all in it or none of them. The text says it
+  of each symbol. The reference decoder leaves out all of them when the last one stands for too much. -/
   wholeGroups : Bool
 deriving Repr, DecidableEq
 
@@ -28,8 +28,8 @@ structure Rules where
   /-- Whether a copy may go over the end of the LZ77 dictionary: "the reference continues to copy […] bytes from the regular LZ77
   window starting at the beginning" (RFC 9841 §3.2). The reference decoder refuses such a copy. -/
   copiesCross : Bool := true
-  /-- Whether what the header has more than the stream uses makes the stream invalid: block types and trees that nothing has (§6, §7.3),
-  and a block of the type of the one before (§2). The reference decoder doesn't look at it. -/
+  /-- Whether what the header has more than the stream uses makes the stream invalid: block types and trees that nothing has (§6,
+  §7.3), and a block of the type of the one before (§2). The reference decoder doesn't look at it. -/
   isHeldToUse : Bool := true
 deriving Repr, DecidableEq
 
@@ -63,8 +63,8 @@ def Window.ofBits (bits : Nat) (large : Option LargeWindow := none) : Window := 
 /-- The code of WBITS (§9.1). The "bit pattern 0010001 is invalid and must not be used". -/
 def windowBits : Tree := printed Gen.Brotli.windowBits
 
-/-- The window by the code of WBITS. The pattern that is invalid is, with a 0 after it, the beginning of a large window's: "8 bits:
-Value 00010001 to indicate a large window brotli stream" and "6 bits: WBITS" (RFC 9841 §6). -/
+/-- The window by the code of WBITS. The pattern that is invalid is, with a 0 after it, the beginning of a large window's: "8
+bits: Value 00010001 to indicate a large window brotli stream" and "6 bits: WBITS" (RFC 9841 §6). -/
 def ofWindowBits (rules : Rules) : Option Nat → Reader Error Window
   | some bits => pure (.ofBits bits)
   | none => match rules.largeWindow with
@@ -181,7 +181,8 @@ deriving Repr, DecidableEq
 /-- The current block of a category. "Part of that context is three current block types, one for each category. A block type is in
 the range of 0..255. For each category there is a count of how many elements of that category remain to be decoded using the
 current block type" (§2) "The previous and current block types are initialized to 1 and 0, respectively, at the end of the
-meta-block header" (§6). §10 has these numbers in another order (`docs/spec-issues/brotli-first-block-types.md`). -/
+meta-block header" (§6). §10 has these numbers the other way round, and by its correction
+(`docs/spec-issues/brotli-first-block-types.md`) it is "initialize second-to-last and last block types to 1 and 0". -/
 structure Block where
   /-- Its type. "The block types are numbered from 0 to the maximum block type number of 255, and the first block of each block
   category is type 0" (§2) -/
@@ -382,6 +383,7 @@ def readCodesOf (rules : Rules) (w : Window) (literalTypes commandTypes distance
   let literals ← readCodes { size := Gen.Brotli.literalAlphabet } literalTrees #[]
   let commands ← readCodes { size := Gen.Brotli.commandAlphabet } commandTypes.count #[]
   let distances ← readCodes (distanceAlphabet w npostfix ndirect) distanceTrees #[]
-  pure { literalTypes, commandTypes, distanceTypes, npostfix, ndirect, modes, literalMap, distanceMap, literals, commands, distances }
+  pure {
+    literalTypes, commandTypes, distanceTypes, npostfix, ndirect, modes, literalMap, distanceMap, literals, commands, distances }
 
 end Compression.Brotli

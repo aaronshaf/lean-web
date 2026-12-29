@@ -8,9 +8,8 @@ import Compression.PrefixCode
 
 RFC 1951 §3.2.2 and RFC 7932 §3.2 give an algorithm in C. "The following algorithm generates the codes as integers, intended to be
 read from most- to least-significant bit. The code lengths are initially in tree[I].Len; the codes are produced in tree[I].Code"
-(RFC 1951 §3.2.2) `codesOf`, which the decoders use, is a recursion that the kernel can run fast, and its codes are the integers that
-the code of the texts gives (`codesOf_eq`), whatever the lengths are.
--/
+(RFC 1951 §3.2.2) `codesOf`, which the decoders use, is a recursion that the kernel can run fast, and its codes are the integers
+that the code of the texts gives (`codesOf_eq`), whatever the lengths are. -/
 
 namespace Compression
 
@@ -33,9 +32,9 @@ def valueOf (bits : List Bool) : Nat := bits.foldl (fun value bit => 2 * value +
 def asIntegers (codes : List (Nat × List Bool)) : List (Nat × Nat × Nat) :=
   codes.map fun (s, code) => (s, code.length, valueOf code)
 
-/-- The symbols from `first` on that have a code, with its length and the integer that the text gives: "Codes that are never used (which
-have a bit length of zero) must not be assigned a value". A code is as long as its length says, so of an integer that is larger, which
-only lengths of too many codes have, it is the lowest bits. -/
+/-- The symbols from `first` on that have a code, with its length and the integer that the text gives: "Codes that are never used
+(which have a bit length of zero) must not be assigned a value". A code is as long as its length says, so of an integer that is
+larger, which only lengths of too many codes have, it is the lowest bits. -/
 def withLengths (first : Nat) (lengths codes : List Nat) : List (Nat × Nat × Nat) :=
   ((lengths.zip codes).zipIdx first).filterMap fun ((length, code), s) =>
     if length = 0 then none else some (s, length, code % 2 ^ length)
@@ -100,7 +99,8 @@ theorem count_round2 (most : Nat) (lengths : List Nat) (left l : Nat) (next : Ar
       · rw [ite_eq_left h1, ite_eq_left (by omega)]
       · rw [ite_eq_right h1, ite_eq_right (by omega)]
     show (count _ left (l + 1) (next.set! l _, _)).1.toList = _
-    rw [value, ih (l + 1) _ _ (by omega) (by rw [Array.set!_eq_setIfInBounds, Array.size_setIfInBounds, hn]) (by omega), smallestCodes]
+    rw [value, ih (l + 1) _ _ (by omega) (by rw [Array.set!_eq_setIfInBounds, Array.size_setIfInBounds, hn]) (by omega),
+      smallestCodes]
     have : l < next.toList.length := by rw [Array.length_toList]; omega
     rw [Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, List.take_add_one, List.take_set_of_le (Nat.le_refl _),
       List.getElem?_set_self this, Option.toList_some, List.append_assoc]
@@ -158,7 +158,8 @@ theorem assignCodes_eq (next : Array Nat) (s : Nat) (lengths : List Nat) :
       · exact (congrArg (· :: _) first).trans (congrArg (_ :: ·) (ih _ _))
       · exact Nat.succ_ne_zero l
 
-theorem count_round3 (lens : List Nat) (done lengths : List Nat) (hl : lens = done ++ lengths) (codes next : Array Nat) (len : Nat)
+theorem count_round3 (lens : List Nat) (done lengths : List Nat) (hl : lens = done ++ lengths)
+    (codes next : Array Nat) (len : Nat)
     (hs : codes.toList.drop done.length = List.replicate lengths.length 0) (hc : codes.size = lens.length) (more : Nat) :
     (count (round3 lens.toArray) (lengths.length + more) done.length (codes, next, len)).1.toList =
       codes.toList.take done.length ++ numbersOf next lengths := by
@@ -216,8 +217,8 @@ theorem count_round3 (lens : List Nat) (done lengths : List Nat) (hl : lens = do
       · simp
       · simp
 
-/-- spec 062 FR1, FR10: the codes of the decoders are the integers that the C code of RFC 1951 §3.2.2 and RFC 7932 §3.2 computes, "read
-from most- to least-significant bit", for all lengths of codes, in any number. -/
+/-- spec 062 FR1, FR10: the codes of the decoders are the integers that the C code of RFC 1951 §3.2.2 and RFC 7932 §3.2 computes,
+"read from most- to least-significant bit", for all lengths of codes, in any number. -/
 theorem codesOf_eq (most : Nat) (lengths : List Nat) :
     asIntegers (codesOf most lengths) = withLengths 0 lengths (codesByText most lengths).toList := by
   unfold codesOf codesByText

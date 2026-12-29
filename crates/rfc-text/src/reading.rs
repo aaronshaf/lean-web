@@ -9,6 +9,10 @@
 //!   (`Reading::open`).
 //! - What is read is used: with another word, sign or line in its place, the reader of the text writes something else or refuses it
 //!   (`crate::changes`).
+//!
+//! A text can have corrections (`crate::corrections`). Then all of this is about the corrected one: also what a correction puts in is read,
+//! left out or quoted. The library can quote the words that a correction leaves from the text itself, and only what is there has a section
+//! behind it. The words of an erratum are the RFC Editor's, and nobody quotes them (spec 003 FR14): the library cites its number.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
@@ -17,6 +21,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use units::citations::Citation;
 use units::sentences::{Form, Passage, Quotation};
 
+use crate::corrections::{Changed, Correction, corrected, in_the_corrected, of_errata};
 use crate::notation::{Named, form};
 use crate::pages::{Paragraph, mark, paragraphs};
 use crate::phrases::{self, Said};
@@ -26,6 +31,9 @@ use crate::units::is_apart;
 
 pub struct Reading {
     pub(crate) rfc: Rfc,
+    /// The text itself, when `rfc` is with corrections, and what these do to the words of its sections, by their numbers.
+    original: Option<Rfc>,
+    changed: BTreeMap<usize, Vec<Changed>>,
     named: Named,
     /// The paragraphs that are no prose, by the numbers of their section and their own.
     formal: BTreeSet<(usize, usize)>,
@@ -49,6 +57,12 @@ impl Reading {
         Reading::of(Rfc::read(text), Named::of(text))
     }
 
+    /// The text with corrections.
+    pub fn corrected(text: &str, corrections: &[Correction]) -> Result<Reading> {
+        let (own, changed) = corrected(text, corrections)?;
+        Ok(Reading { original: Some(Rfc::read(text)), changed, ..Reading::new(&own) })
+    }
+
     /// A text that nobody has read yet.
     pub(crate) fn of(rfc: Rfc, named: Named) -> Reading {
         let mut formal = BTreeSet::new();
@@ -63,6 +77,8 @@ impl Reading {
     fn unread(rfc: Rfc, named: Named) -> Reading {
         Reading {
             rfc,
+            original: None,
+            changed: BTreeMap::new(),
             named,
             formal: BTreeSet::new(),
             done: BTreeSet::new(),
@@ -313,6 +329,8 @@ impl Reading {
         let mut last = None;
         for beginning in beginnings {
             let (own, place, sentence) = self.sentence(name, beginning)?;
+            let itself = phrases::in_one_line(&self.own_sections()[own].paragraphs).0;
+            ensure!(itself.contains(&sentence), "`{sentence}` is a correction, and not what {name} says");
             match last {
                 Some(end) if place.start > end && place.start <= end + 1 => {
                     out.truncate(out.len() - 1);
@@ -389,34 +407,49 @@ impl Reading {
         Ok(())
     }
 
+    /// The sections of the text itself.
+    fn own_sections(&self) -> &[Section] {
+        &self.original.as_ref().unwrap_or(&self.rfc).sections
+    }
+
     /// The sentences that nobody accounts for, each with its section: those that are neither read nor left out here, nor quoted in one of
     /// these comments of the library, word for word, whole, and with no other section behind it. And those that are left out here though
-    /// the library quotes them. `name` is that of the text, `rfc1951`.
-    pub fn open(&self, name: &str, quotations: &[Quotation]) -> Vec<(String, String)> {
+    /// the library quotes them. `name` is that of the text, `rfc1951`, and `is_cited` says whether the library cites an erratum.
+    pub fn open(
+        &self,
+        name: &str,
+        quotations: &[Quotation],
+        is_cited: impl Fn(u32) -> bool,
+    ) -> Vec<(String, String)> {
         let mut open = Vec::new();
-        for (own, section) in self.rfc.sections.iter().enumerate().filter(|(_, section)| !is_apart(section)) {
+        let sections = self.rfc.sections.iter().enumerate();
+        for (own, section) in sections.filter(|(_, section)| !is_apart(section)) {
             let quotations: Vec<&Quotation> =
                 quotations.iter().filter(|one| one.is_from(name, &section.name)).collect();
+            let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
             let (text, ends) = phrases::in_one_line(&section.paragraphs);
             let starts = [0].into_iter().chain(ends.iter().copied());
             let mut said = self.said.get(&own).cloned().unwrap_or_default();
             for (i, (start, end)) in starts.zip(ends.iter().copied()).enumerate() {
-                let paragraph = &section.paragraphs[i];
-                let is_left_out = self
-                    .skipped
-                    .get(&own)
-                    .is_some_and(|all| all.iter().any(|(place, _)| place.end >= end && place.start <= start));
+                let is_left_out = skipped.iter().any(|(place, _)| place.start <= start && end <= place.end);
                 if self.done.contains(&(own, i)) && !is_left_out {
                     said.push(start..end);
-                } else if mark(&paragraph.lines[0]).is_some() {
+                }
+                if let Some(paragraph) = section.paragraphs.get(i)
+                    && mark(&paragraph.lines[0]).is_some()
+                {
                     // The mark of an item: `o`, `1.`.
                     let word = paragraph.lines[0].trim_start().split(' ').next().unwrap_or_default();
                     said.push(start..start + word.len());
                 }
             }
+            if let (Some(changes), Some(original)) = (self.changed.get(&own), &self.original) {
+                let quoted = passage(&original.sections[own], self.named).places_quoted(&quotations);
+                said.extend(in_the_corrected(quoted, changes));
+                said.extend(of_errata(changes, &is_cited));
+            }
             let passage = passage(section, self.named);
             let mut tell = |sentence: &str| open.push((section.name.clone(), sentence.to_string()));
-            let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
             for (place, _) in skipped.iter().filter(|(place, _)| passage.is_said(&quotations, &said, place)) {
                 tell(&format!("left out here, and quoted by the library: {}", &text[place.clone()]));
             }
@@ -430,7 +463,7 @@ impl Reading {
     pub fn has(&self, name: &str, quotation: &str, places: &[Citation]) -> bool {
         let mut own = places.iter().filter(|place| place.text == name).peekable();
         let is_in = |place: &Citation| {
-            let sections = self.rfc.sections.iter();
+            let sections = self.own_sections().iter();
             let mut named = sections.filter(|one| place.section.as_deref().is_none_or(|own| own == one.name));
             named.any(|section| passage(section, self.named).has(quotation))
         };
@@ -610,7 +643,7 @@ mod tests {
                 reading.skip("§1", "it says where more is", &["It can be 0.", "See Section"]).unwrap();
                 reading.skip_section("§2", "it says nothing").unwrap();
             }
-            let open = reading.open("rfc1", &units::sentences::quotations(quoted, Some("rfc1")));
+            let open = reading.open("rfc1", &units::sentences::quotations(quoted, Some("rfc1")), |_| false);
             open.into_iter().map(|(section, sentence)| format!("{section} {sentence}")).collect::<Vec<_>>()
         };
         assert_eq!(read("", false), ["1 It can be 0.", "1 See Section 2.", "2 Nothing is said here."]);
@@ -643,10 +676,10 @@ mod tests {
         reading.skip_section("§1", "why").unwrap();
         reading.skip_words("§2", "it is for others", "is said here").unwrap();
         let own = units::sentences::quotations("\"Nothing is said there\"", None);
-        assert_eq!(reading.open("rfc1", &own).len(), 1);
+        assert_eq!(reading.open("rfc1", &own, |_| false).len(), 1);
         reading.skip_words("§2", "it is for nobody", "Nothing").unwrap();
         assert!(
-            reading.open("rfc1", &own).is_empty()
+            reading.open("rfc1", &own, |_| false).is_empty()
                 && reading.skip_words("§2", "why", "is said there").is_err()
         );
         let mut reading = Reading::new(FIELDS);
@@ -656,6 +689,46 @@ mod tests {
             reading.skip("§1", "why", &["has these parts"]).is_err()
                 && reading.skip("§1", "why", &["LEN"]).is_err()
         );
+    }
+
+    /// spec 003 FR8, FR14, spec 010 FR7: of a text with corrections the corrected words are read, and what is quoted with a section is its
+    /// own. The words that an erratum puts in are accounted for when the library cites it.
+    #[test]
+    fn corrected_texts_are_quoted_as_they_are() {
+        use crate::errata::{Published, Status};
+        // The change goes over two sentences, and only the first one is read.
+        let words = ["LEN has 2 bytes. It can be 0.", "LEN has 4 bytes. It is never 0."].map(str::to_string);
+        let own = format!("correction long-fields (§1)\n    {}\n  becomes\n    {}\n", words[0], words[1]);
+        let [written, becomes] = words;
+        let erratum = Published { text: "rfc1".into(), status: Status::Verified, written, becomes };
+        let errata = [(7, erratum)].into();
+        for (file, is_erratum) in [(own.as_str(), false), ("erratum 7 (§1)\n", true)] {
+            let corrections = crate::corrections::parse(file, "rfc1", &errata).unwrap();
+            let read = |quoted: &str, is_cited: bool| {
+                let mut reading = Reading::corrected(FIELDS, &corrections).unwrap();
+                reading.parts("§1", "+---+", Some("LEN has")).unwrap();
+                assert_eq!(reading.numbers::<1>("§1", "LEN has {n} bytes.").unwrap(), [4]);
+                reading.skip("§1", "it introduces them", &["A header has"]).unwrap();
+                reading.skip("§1", "it says where more is", &["See Section"]).unwrap();
+                reading.skip_section("§2", "it says nothing").unwrap();
+                let quoted = units::sentences::quotations(quoted, Some("rfc1"));
+                let place = Citation { text: "rfc1".into(), section: Some("1".into()) };
+                let has = |quotation: &str| reading.has("rfc1", quotation, std::slice::from_ref(&place));
+                assert_eq!((has("It can be 0."), has("It is never 0.")), (true, false));
+                let open = reading.open("rfc1", &quoted, |number| is_cited && number == 7);
+                open.into_iter().map(|(_, sentence)| sentence).collect::<Vec<_>>()
+            };
+            assert_eq!(read("", false), ["It is never 0."]);
+            assert_eq!(read("\"LEN has 2 bytes. It can be 0\"", false), ["It is never 0."]);
+            assert_eq!(read("\"It is never 0\"", false), Vec::<String>::new());
+            // The number accounts for the words that are new, and what is quoted for those around them.
+            assert_eq!(read("", true), ["It is never 0."]);
+            assert_eq!(read("\"LEN has 2 bytes. It can be 0\"", true).is_empty(), is_erratum);
+            // A comment of what is generated does not say that the text has them.
+            let mut reading = Reading::corrected(FIELDS, &corrections).unwrap();
+            assert!(reading.quote("§1", &["It is never 0."]).is_err());
+            assert!(reading.quote("§1", &["See Section 2."]).is_ok());
+        }
     }
 
     /// spec 003 FR8: a paragraph is left out by all its words, and one with the address of a person without writing that down.
@@ -699,7 +772,7 @@ mod tests {
         let mut reading = Reading::new(FIELDS);
         reading.same("§1", &["LEN has", "It can"], (&other, "§1"), &words).unwrap();
         // What is left are the five parts before them, and the sentence behind each.
-        assert_eq!(reading.open("rfc1", &[]).len(), 4 + 2);
+        assert_eq!(reading.open("rfc1", &[], |_| false).len(), 4 + 2);
         assert!(reading.same("§1", &["LEN has"], (&other, "§1"), &[]).is_err());
         assert!(reading.same("§1", &["It can"], (&other, "§2"), &words).is_err());
     }

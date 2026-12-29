@@ -161,20 +161,18 @@ fn subfields(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     }
     let mut ids = Vec::new();
     for row in &rfc.columns("§2.3.1.1", &["SI1", "SI2", "Data"])?.rows {
-        // `0x41 ('A')`: a number and its letter. Erratum 7517, verified, has `('p')` for 0x70, where the text has a capital.
-        let id = |cell: &str, corrected: Option<(&str, &str)>| -> Result<u64> {
-            let cell = corrected.filter(|(own, _)| *own == cell).map_or(cell, |(_, other)| other);
+        // `0x41 ('A')`: a number and its letter.
+        let id = |cell: &str| -> Result<u64> {
             let (value, letter) = cell.split_once(' ').with_context(|| format!("`{cell}` has no letter"))?;
             let value = number(value)?;
             let own = u8::try_from(value).ok().map(|own| format!("('{}')", char::from(own)));
             ensure!(own.as_deref() == Some(letter), "{value} is not the letter {letter}");
             Ok(value)
         };
-        let second = id(&row[1], Some(("0x70 ('P')", "0x70 ('p')")))?;
-        ids.push(format!("({}, {second}, \"{}\")", id(&row[0], None)?, row[2]));
+        ids.push(format!("({}, {}, \"{}\")", id(&row[0])?, id(&row[1])?, row[2]));
     }
-    let about = "The subfields that are defined: SI1, SI2, and what they are (§2.3.1.1). The text calls the letter of 0x70 a capital, and \
-                 erratum 7517, verified, has `p`.";
+    let about =
+        "The subfields that are defined: SI1, SI2, and what they are (§2.3.1.1, with its correction).";
     out.define("subfields", about, "List (Nat × Nat × String)", list(&ids, 1));
     let [initial] = rfc.numbers::<1>(
         "§2.3.1.1",

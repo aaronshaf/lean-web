@@ -30,20 +30,21 @@ theorem a_copy_of_brotli_may_overlap_itself :
       (.done, "abababab") := by
   decide +kernel
 
-/-- A header for `length` bytes with two block types of one category of symbols, whose first block has one symbol: `distances` says
-that these are the distances, and otherwise they are the commands. The next block has the type that the symbol `next` says and one
-symbol, for which only the extra bits of its count are read, two zeros. Then come the codes of `literals`, `commands` and distances, of
-which there is only "last distance", and of commands one for each block type. -/
-def twoTypes (length : Nat) (distances : Bool) (next : Nat) (literals : List Nat) (commands : List (List Nat)) : List (Nat × Nat) :=
+/-- A header for `length` bytes with two block types of one category of symbols, whose first block has one symbol: `distances`
+says that these are the distances, and otherwise they are the commands. The next block has the type that the symbol `next` says
+and one symbol, for which only the extra bits of its count are read, two zeros. Then come the codes of `literals`, `commands` and
+distances, of which there is only "last distance", and of commands one for each block type. -/
+def twoTypes (length : Nat) (distances : Bool) (next : Nat) (literals : List Nat) (commands : List (List Nat)) :
+    List (Nat × Nat) :=
   let two : List (Nat × Nat) := (1, 4) :: simple 2 [next] ++ simple 5 [0] ++ [(0, 2)]
   [(0, 1), (1, 1), (0, 1), (0, 2), (length - 1, 16), (0, 1)] ++ (if distances then (0, 1) :: two else two ++ [(0, 1)]) ++
     [(0, 6), (0, 2), (0, 2)] ++ simple 8 literals ++ (if literals.length = 4 then [(0, 1)] else []) ++
     commands.flatMap (simple 10) ++ simple 6 [0]
 
 /-- spec 062 FR1: a stream in which erratum 6977 of RFC 7932 matters, which is not verified. There are two types of blocks of
-distances, and the first block has one distance, the last one: 4. The second command has an implicit distance. By the erratum, and by
-§10, that reads no block switch; by §9.3 as it stands it would, because the count is zero, and the stream would be another one. The
-third command has a distance of the second type. The reference decoder decodes it like this. -/
+distances, and the first block has one distance, the last one: 4. The second command has an implicit distance. By the erratum, and
+by §10, that reads no block switch; by §9.3 as it stands it would, because the count is zero, and the stream would be another one.
+The third command has a distance of the second type. The reference decoder decodes it like this. -/
 theorem erratum_of_brotli :
     let fields := twoTypes 12 true 1 [97, 98, 99, 100] [[162, 0, 128]] ++
       -- "abcd" and four bytes from 4 before; two more without a distance; and two after the block switch.
@@ -93,15 +94,15 @@ theorem every_error_of_brotli_has_a_stream :
     Types.next .standard ⟨1, none⟩ { left := 0 } ⟨#[0]⟩ 0 = .error .blockSwitch := by
   decide +kernel
 
-/-- A block of one byte with two trees for literals, of which the first one has only "a" and the second one only "b". `map` is the code
-of the context map's values, and the values, and `transform` its IMTF bit. -/
+/-- A block of one byte with two trees for literals, of which the first one has only "a" and the second one only "b". `map` is the
+code of the context map's values, and the values, and `transform` its IMTF bit. -/
 def twoTrees (map : List (Nat × Nat)) (transform : Nat := 0) : List (Nat × Nat) :=
   (begin 1).take 8 ++ [(1, 4), (0, 1)] ++ map ++ [(transform, 1), (0, 1)] ++ simple 8 [97] ++ simple 8 [98] ++ simple 10 [136] ++
     simple 6 [0]
 
-/-- spec 062 FR1, FR13: a tree is used when its number is in the context map after "an inverse move-to-front transform on the values in the
-context map to get the prefix code indexes" (RFC 7932 §7.3). Of the values 1, 1, 1 and so on it makes 1, 0, 1, 0, which has both trees, and
-of 1, 0, 0 and so on 1, 1, 1, which has only one of them. -/
+/-- spec 062 FR1, FR13: a tree is used when its number is in the context map after "an inverse move-to-front transform on the
+values in the context map to get the prefix code indexes" (RFC 7932 §7.3). Of the values 1, 1, 1 and so on it makes 1, 0, 1, 0,
+which has both trees, and of 1, 0, 0 and so on 1, 1, 1, which has only one of them. -/
 theorem trees_are_counted_after_the_transform :
     ending (twoTrees (simple 1 [1]) 1) = (.done, "b") ∧
     ending (twoTrees (simple 1 [0, 1] ++ [(1, 64)]) 1) = (.error .unusedTree, "") ∧
@@ -109,8 +110,8 @@ theorem trees_are_counted_after_the_transform :
   decide +kernel
 
 /-- spec 062 FR7, FR13: what a header says and the stream does not use: a block type that no command has (§6), a block of the type
-of the one before it (§2), and a prefix code that is nowhere in the context map (§7.3). By `standard` these streams are none, and the
-reference decoder does not look. -/
+of the one before it (§2), and a prefix code that is nowhere in the context map (§7.3). By `standard` these streams are none, and
+the reference decoder does not look. -/
 theorem block_types_and_trees_are_all_used :
     -- The commands of the first type have four literals and copy four bytes; those of the second type have one and copy two.
     let commands := [[162], [136]]
@@ -125,10 +126,10 @@ theorem block_types_and_trees_are_all_used :
     ending (twoTrees (simple 1 [0])) = (.error .unusedTree, "") ∧ ending (twoTrees (simple 1 [0])) .reference = (.done, "a") := by
   decide +kernel
 
-/-- spec 062 FR1: what each symbol of a block type means (RFC 7932 §6), in three blocks with one command each. 0 is "the block type that
-preceded the current type", which is 1 before the first block, so the types are 0, 1 and 0. 1 is "the current block type plus one", and at
-the last type it "results in wrapping to a new block type of 0", so they are the same. §10 says otherwise what precedes the first block:
-`docs/spec-issues/brotli-first-block-types.md`, whose stream is the last one here. -/
+/-- spec 062 FR1: what each symbol of a block type means (RFC 7932 §6), in three blocks with one command each. 0 is "the block
+type that preceded the current type", which is 1 before the first block, so the types are 0, 1 and 0. 1 is "the current block type
+plus one", and at the last type it "results in wrapping to a new block type of 0", so they are the same. §10 says otherwise what
+precedes the first block: `docs/spec-issues/brotli-first-block-types.md`, whose stream is the last one here. -/
 theorem block_types_go_back_and_around :
     -- A command of the type 0 has four literals and copies four bytes, and one of the type 1 has one and copies two.
     let blocks (length next : Nat) := twoTypes length false next [97] [[162], [136]]
@@ -139,8 +140,8 @@ theorem block_types_go_back_and_around :
       ⟨#[0x42, 0x01, 0x40, 0x04, 0x01, 0x00, 0x40, 0x84, 0x85, 0x28, 0x81, 0x48, 0x00, 0x00]⟩ := by
   decide +kernel
 
-/-- spec 062 FR1: "The context IDs are 0, 1, 2, and 3 for copy lengths 2, 3, 4, and more than 4, respectively" (RFC 7932 §7.2). There are
-four codes for distances, which have only the distance 4, 3, 2 or 1, and copies of 2, 3, 4 and `last` bytes. -/
+/-- spec 062 FR1: "The context IDs are 0, 1, 2, and 3 for copy lengths 2, 3, 4, and more than 4, respectively" (RFC 7932 §7.2).
+There are four codes for distances, which have only the distance 4, 3, 2 or 1, and copies of 2, 3, 4 and `last` bytes. -/
 theorem distances_have_the_context_of_their_length :
     let fields (last : Nat) := (begin (13 + last)).take 6 ++
       -- Four direct distances, whose symbols are 16 to 19; the context mode 0; one tree for literals, and four for distances.
@@ -155,18 +156,20 @@ theorem distances_have_the_context_of_their_length :
     ending (fields 6) = (.done, "abcd" ++ "ab" ++ "dab" ++ "abab" ++ "bbbbbb") := by
   decide +kernel
 
-/-- Whether the "Trivial Compressor" of the text gives a stream for some bytes that decodes to them, "with a valid brotli stream that is
-not longer than N + (3 * (N >> 16) + 5) bytes" (§11.1). -/
+/-- Whether the "Trivial Compressor" of the text gives a stream for some bytes that decodes to them, "with a valid brotli stream
+that is not longer than N + (3 * (N >> 16) + 5) bytes" (§11.1). -/
 def isStored (u : ByteArray) : Bool :=
   let stream := Gen.Brotli.BrotliCompressTrivial u
   decode stream = ⟨u, stream.size, .done⟩ && stream.size ≤ Gen.Brotli.S u.size
 
-/-- spec 062 FR10: what the code of §11.1 writes for nothing, for some bytes, and for 33, whose number has bits in two of its bytes. -/
+/-- spec 062 FR10: what the code of §11.1 writes for nothing, for some bytes, and for 33, whose number has bits in two of its
+bytes. -/
 theorem the_trivial_compressor_writes_streams :
     [ByteArray.empty, "a".toUTF8, "brotli".toUTF8, ⟨Array.replicate 33 7⟩].all isStored = true := by
   decide +kernel
 
-/-- spec 062 FR10: the same for one meta-block that is full, for a byte more, and for two that are full. The kernel would take long. -/
+/-- spec 062 FR10: the same for one meta-block that is full, for a byte more, and for two that are full. The kernel would take
+long. -/
 def the_trivial_compressor_writes_full_blocks : Bool :=
   [65535, 65536, 65537, 131072].all fun size => isStored ⟨Array.ofFn (n := size) fun i => (i.val * 7).toUInt8⟩
 
@@ -204,8 +207,8 @@ theorem windows_of_the_standard :
     asked 0b0010001 7 = 0 := by
   decide +kernel
 
-/-- spec 062 FR10: the table of §9.1 has every sequence of bits but one, the "bit pattern 0010001", which "is invalid and must not be
-used". -/
+/-- spec 062 FR10: the table of §9.1 has every sequence of bits but one, the "bit pattern 0010001", which "is invalid and must not
+be used". -/
 theorem one_bit_pattern_is_invalid :
     windowBits.isComplete = false ∧
     ((windowBits.insert 0 (Gen.Brotli.invalidWindow.map (· = 1))).map (·.isComplete)) = some true := by

@@ -82,8 +82,8 @@ def codeBits : (length code : Nat) → List Bool
   | length + 1, code => code.testBit length :: codeBits length code
 
 /-- "Assign numerical values to all codes, using consecutive values for all codes of the same length with the base values
-determined at step 2. Codes that are never used (which have a bit length of zero) must not be assigned a value" (RFC 1951 §3.2.2, RFC
-7932 §3.2). Gives each symbol from `s` on that has a code with its code. -/
+determined at step 2. Codes that are never used (which have a bit length of zero) must not be assigned a value" (RFC 1951 §3.2.2,
+RFC 7932 §3.2). Gives each symbol from `s` on that has a code with its code. -/
 def assignCodes (next : Array Nat) : (s : Nat) → (lengths : List Nat) → List (Nat × List Bool)
   | _, [] => []
   | s, 0 :: lengths => assignCodes next (s + 1) lengths

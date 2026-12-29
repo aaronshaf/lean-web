@@ -1,7 +1,6 @@
 //! RFC 8878, for what it says formally (spec 062 FR1, FR11): the fields of frames (§3.1.1.1, §3.1.2), blocks (§3.1.1.2), literals
 //! (§3.1.1.3.1) and sequences (§3.1.1.3.2), the codes of lengths and the default distributions, what describes a table (§4.1.1) and a
-//! tree (§4.2.1), and dictionaries (§5). The decoding tables of appendix A, and the other examples, are for the tests. An erratum that
-//! changes one of these parts is named here.
+//! tree (§4.2.1), and dictionaries (§5). The decoding tables of appendix A, and the other examples, are for the tests.
 
 use std::collections::BTreeMap;
 
@@ -19,7 +18,7 @@ use crate::reasons::*;
 pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
     let about = "The fields, codes and distributions of RFC 8878.";
     let mut tables = Module::new("Zstd", "Tables", "8878", about).import("Compression.Fields");
-    let about = "The examples of RFC 8878 (§3.1.1.5, §4.1.1, §4.2, appendix A), with their errata.";
+    let about = "The examples of RFC 8878 (§3.1.1.5, §4.1.1, §4.2, appendix A), with their corrections.";
     let mut examples = Module::new("Zstd", "Examples", "8878", about);
     let (magic, reserved) = frames(rfc, &mut tables)?;
     blocks(rfc, &mut tables)?;
@@ -465,6 +464,8 @@ struct Format {
     streams: u64,
     /// How many bytes the header has.
     header: u64,
+    /// The smallest Regenerated_Size.
+    least: u64,
     /// Where Regenerated_Size and Compressed_Size are in it.
     regenerated: (u64, u64),
     compressed: Option<(u64, u64)>,
@@ -519,7 +520,8 @@ fn literals(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         2 + format == shift && shift + size == 8 * header && most == (1 << size) - 1,
         "the short format is another one"
     );
-    let one = Format { streams: 1, header, regenerated: (shift, shift + size - 1), compressed: None };
+    let one =
+        Format { streams: 1, header, least: 0, regenerated: (shift, shift + size - 1), compressed: None };
     let long = "Size_Format == 01: Size_Format uses {n} bits. Regenerated_Size uses {n} bits (values 0-{n}). \
                 Literals_Section_Header uses {n} bytes. Regenerated_Size = (Literals_Section_Header[0]>>{n}) + \
                 (Literals_Section_Header[1]<<{n}).";
@@ -528,15 +530,17 @@ fn literals(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         2 + format == shift && second == 8 - shift && shift + size == 8 * header && most == (1 << size) - 1,
         "01"
     );
-    let two = Format { streams: 1, header, regenerated: (shift, shift + size - 1), compressed: None };
+    let two =
+        Format { streams: 1, header, least: 0, regenerated: (shift, shift + size - 1), compressed: None };
     let longer = "Size_Format == 11: Size_Format uses {n} bits. Regenerated_Size uses {n} bits (values 0-{n}). \
                   Literals_Section_Header uses {n} bytes. Regenerated_Size = (Literals_Section_Header[0]>>{n}) + \
                   (Literals_Section_Header[1]<<{n}) + (Literals_Section_Header[2]<<{n}).";
     let [format, size, most, header, shift, second, third] = rfc.numbers::<7>(section, longer)?;
     let follows = second == 8 - shift && third == 16 - shift && shift + size == 8 * header;
     ensure!(2 + format == shift && follows && most == (1 << size) - 1, "11");
-    let three = Format { streams: 1, header, regenerated: (shift, shift + size - 1), compressed: None };
-    let short = || Format { streams: 1, header: one.header, regenerated: one.regenerated, compressed: None };
+    let three =
+        Format { streams: 1, header, least: 0, regenerated: (shift, shift + size - 1), compressed: None };
+    let short = || Format { regenerated: one.regenerated, compressed: None, ..one };
     let plain = [short(), two, short(), three];
     let about = "How the header of a Raw_Literals_Block or RLE_Literals_Block is, by two bits: Size_Format is only the first of them when \
                  that is 0 (§3.1.1.3.1.1).";
@@ -548,20 +552,26 @@ fn literals(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         [("00", "A single stream."), ("01", "{n} streams."), ("10", "{n} streams."), ("11", "{n} streams.")]
     {
         let sentence = format!(
-            "Size_Format == {value}: {streams} Both Regenerated_Size and Compressed_Size use {{n}} bits (values 0-{{n}}). \
+            "Size_Format == {value}: {streams} Both Regenerated_Size and Compressed_Size use {{n}} bits (values {{n}}-{{n}}). \
              Literals_Section_Header uses {{n}} bytes."
         );
         let values: Vec<u64> =
             rfc.says(section, &sentence)?.iter().map(|value| number(value)).collect::<Result<_>>()?;
         let (streams, values) = if value == "00" { (1, &values[..]) } else { (values[0], &values[1..]) };
-        let [size, most, header] = values[..] else { bail!("{values:?}") };
+        let [size, least, most, header] = values[..] else { bail!("{values:?}") };
         ensure!(
             most == (1 << size) - 1 && 4 + 2 * size == 8 * header,
             "the sizes of {value} do not fill the header"
         );
+        // Each stream but the last one has a quarter of them, rounded up, and that one has the rest.
+        ensure!(
+            (streams - 1) * least.div_ceil(streams) == least,
+            "{least} literals are not for {streams} streams"
+        );
         formats.push(Format {
             streams,
             header,
+            least,
             regenerated: (4, 3 + size),
             compressed: Some((4 + size, 3 + 2 * size)),
         });
@@ -606,7 +616,7 @@ fn put_formats(out: &mut Module, name: &str, about: &str, formats: &[Format]) {
         .map(|one| {
             let compressed = one.compressed.map_or("⟨0, 0⟩".to_string(), |(low, high)| field(low, high));
             let regenerated = field(one.regenerated.0, one.regenerated.1);
-            format!("⟨{}, {}, {regenerated}, {compressed}⟩", one.streams, one.header)
+            format!("⟨{}, {}, {}, {regenerated}, {compressed}⟩", one.streams, one.header, one.least)
         })
         .collect();
     out.define(name, about, "Array SizeFormat", format!("#{}", list(&shown, 2)));
@@ -754,8 +764,7 @@ fn codes(table: &Boxed, more: u64) -> Result<Vec<[u64; 2]>> {
     Ok(found)
 }
 
-/// §3.1.1.5, with table 18 and its errata: 6442 has the offset value 3 for the sequence that uses Repeated_Offset1 less 1, and 8085 the
-/// offsets 2222, 2221 and 1111 at the end.
+/// §3.1.1.5, with table 18.
 fn offsets(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> Result<()> {
     let sentence = "Repeated_Offset1 ({n}), Repeated_Offset2 ({n}), and Repeated_Offset3 ({n}), unless a dictionary is used";
     let first = rfc.numbers::<3>("§3.1.1.5", sentence)?;
@@ -795,14 +804,8 @@ fn offsets(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> Result
     for row in rows {
         found.push(cells(&row[..5])?.try_into().ok().context("five numbers")?);
     }
-    ensure!(
-        found[7] == [1, 0, 2221, 2222, 1111] && found[8] == [1, 0, 2222, 2221, 3333],
-        "table 18 is not as its errata have it"
-    );
-    found[7][0] = 3;
-    found[8][4] = 1111;
-    let about = "Table 18 (§3.1.1.5): the offset value and the literals length of each sequence, and the three offsets after it. Erratum \
-                 6442 has the value 3 in the last row but one, and erratum 8085 the offset 1111 at the end of the last one.";
+    let about = "Table 18 (§3.1.1.5), with its corrections: the offset value and the literals length of each sequence, and the three offsets \
+                 after it.";
     let of = "List (Nat × Nat × Nat × Nat × Nat)";
     examples.define("repeatedOffsets", about, of, list(&tuples(&found), 4));
     Ok(())
@@ -896,7 +899,7 @@ fn distributions(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> 
         let table = named(rfc, section, &["State", "Symbol", "Number_Of_Bits", "Base"], below)?;
         let cells = decoding_table(&table, states).with_context(|| title)?;
         let about = format!(
-            "{title}: the Symbol, the Number_Of_Bits and the Base of each state (appendix {section}, with erratum 6441)."
+            "{title}: the Symbol, the Number_Of_Bits and the Base of each state (appendix {section}, with its correction)."
         );
         examples.define(name, &about, "List (Nat × Nat × Nat)", list(&tuples(&cells), 12));
     }
@@ -917,12 +920,9 @@ fn distribution(text: &str, title: &str, log: u64) -> Result<Vec<i64>> {
     Ok(points)
 }
 
-/// The rows of a table of appendix A: the symbol, the number of bits and the base of each state. The first row of each table is one too
-/// many (erratum 6441, verified).
+/// The rows of a table of appendix A: the symbol, the number of bits and the base of each state.
 fn decoding_table(table: &Boxed, states: u64) -> Result<Vec<[u64; 3]>> {
-    let mut rows =
-        table.rows.iter().map(|row| row.iter().map(|cell| number(cell)).collect::<Result<Vec<_>>>());
-    ensure!(rows.next().context("no rows")?? == [0, 0, 0, 0], "the first row is not the one of the erratum");
+    let rows = table.rows.iter().map(|row| row.iter().map(|cell| number(cell)).collect::<Result<Vec<_>>>());
     let mut found = Vec::new();
     for row in rows {
         let [state, symbol, bits, base] = row?[..] else { bail!("a row without four cells") };
@@ -1078,8 +1078,7 @@ fn trees(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> Result<(
     stream(rfc, examples, &codes)
 }
 
-/// §4.2.2: the literal sequence "0145" by the codes of table 25. Table 26 "has the encodings of the symbols 4 and 5 swapped" (erratum
-/// 8195, reported), and so has the stream that the text gives.
+/// §4.2.2: the literal sequence "0145" by the codes of table 25.
 fn stream(rfc: &mut Reading, examples: &mut Module, codes: &BTreeMap<u64, String>) -> Result<()> {
     let literals = rfc
         .says(
@@ -1096,27 +1095,25 @@ fn stream(rfc: &mut Reading, examples: &mut Module, codes: &BTreeMap<u64, String
     }
     let literals: Vec<u64> =
         literals.chars().map(|digit| number(&digit.to_string())).collect::<Result<_>>()?;
+    ensure!(
+        own.iter().all(|(symbol, code)| codes.get(symbol) == Some(code)),
+        "table 26 has not the codes of table 25"
+    );
     // The first symbol is behind the padding in the last byte, and what comes after it is in lower bits and in the bytes before.
-    let written = |codes: &BTreeMap<u64, String>| -> Result<Vec<String>> {
-        let mut bits = padding[1].clone();
-        for literal in &literals {
-            bits += codes.get(literal).with_context(|| format!("no code for {literal}"))?;
-        }
-        ensure!(bits.len().is_multiple_of(8), "the stream has {} bits", bits.len());
-        Ok(bits.as_bytes().chunks(8).rev().map(|byte| String::from_utf8_lossy(byte).into_owned()).collect())
-    };
+    let mut all = padding[1].clone();
+    for literal in &literals {
+        all += own.get(literal).with_context(|| format!("no code for {literal}"))?;
+    }
+    ensure!(all.len().is_multiple_of(8), "the stream has {} bits", all.len());
+    let written: Vec<_> = all.as_bytes().chunks(8).rev().map(String::from_utf8_lossy).collect();
     let [bytes] = rfc.numbers::<1>("§4.2.2", "This results in the following {n}-byte bitstream:")?;
-    let printed = rfc.paragraph("§4.2.2", "00010000")?.text();
-    ensure!(printed.split_whitespace().count() as u64 == bytes, "`{}` has not {bytes} bytes", printed.trim());
-    ensure!(printed.trim() == written(&own)?.join(" "), "`{}` is not what table 26 gives", printed.trim());
-    let apart = rfc.paragraph("§4.2.2", "0001_0000")?.text().replace('_', "");
+    ensure!(written.len() as u64 == bytes, "the stream has {} bytes, and not {bytes}", written.len());
+    let printed = rfc.paragraph("§4.2.2", &written[0])?.text();
+    ensure!(printed.trim() == written.join(" "), "`{}` is not what table 26 gives", printed.trim());
+    let apart = rfc.paragraph("§4.2.2", &format!("{}_", &written[0][..4]))?.text().replace('_', "");
     ensure!(apart.trim() == printed.trim(), "the stream with underscores is another one");
-    let swapped = [(4, 5), (5, 4), (0, 0), (1, 1)].iter().all(|(a, b)| own.get(a) == codes.get(b));
-    ensure!(swapped, "table 26 is not as erratum 8195 has it");
-    let bytes: Vec<u8> =
-        written(codes)?.iter().map(|byte| u8::from_str_radix(byte, 2)).collect::<Result<_, _>>()?;
-    let about = "The literal sequence \"0145\" and its stream (§4.2.2), by the codes of table 25: table 26 has those of 4 and 5 swapped \
-                 (erratum 8195).";
+    let bytes: Vec<u8> = written.iter().map(|byte| u8::from_str_radix(byte, 2)).collect::<Result<_, _>>()?;
+    let about = "The literal sequence \"0145\" and its stream (§4.2.2), with its correction: by the codes of table 25.";
     examples.define(
         "stream",
         about,
@@ -1263,14 +1260,14 @@ mod tests {
         );
     }
 
-    /// spec 062 FR11: the states of a decoding table are all there, without the row that the erratum removes.
+    /// spec 062 FR11: the states of a decoding table are all there, and once.
     #[test]
     fn decoding_tables_have_every_state() {
-        const ROWS: [&str; 4] = ["State |Symbol|Number|Base", "0|0|0|0", "0|0|4|0", "1|3|5|32"];
+        const ROWS: [&str; 3] = ["State |Symbol|Number|Base", "0|0|4|0", "1|3|5|32"];
         assert_eq!(decoding_table(&boxed(&ROWS), 2).unwrap(), [[0, 4, 0], [3, 5, 32]]);
         assert!(decoding_table(&boxed(&ROWS), 3).is_err());
-        assert!(decoding_table(&boxed(&[ROWS[0], ROWS[2], ROWS[3]]), 2).is_err());
-        assert!(decoding_table(&boxed(&[ROWS[0], ROWS[1], ROWS[3]]), 1).is_err());
+        assert!(decoding_table(&boxed(&[ROWS[0], ROWS[2]]), 1).is_err());
+        assert!(decoding_table(&boxed(&[ROWS[0], "0|0|0|0", ROWS[1], ROWS[2]]), 2).is_err());
     }
 
     /// spec 062 FR11: pseudocode with two cases, the one for 0 first or last.

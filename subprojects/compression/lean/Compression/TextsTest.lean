@@ -38,8 +38,8 @@ theorem elements_are_packed_as_drawn :
     Test.stream (numbers.take 2 ++ codes ++ numbers.drop 2) = example_ := by
   decide +kernel
 
-/-- spec 062 FR1: RFC 1950 §2.2: with every CMF and all other bits of FLG there is a FCHECK "such that CMF and FLG, when viewed as a 16-bit
-unsigned integer stored in MSB order (CMF*256 + FLG), is a multiple of 31". And FLEVEL is in FLG above FDICT. -/
+/-- spec 062 FR1: RFC 1950 §2.2: with every CMF and all other bits of FLG there is a FCHECK "such that CMF and FLG, when viewed as
+a 16-bit unsigned integer stored in MSB order (CMF*256 + FLG), is a multiple of 31". And FLEVEL is in FLG above FDICT. -/
 theorem every_header_of_zlib_has_check_bits :
     (∀ cmf < 256, ∀ rest < 8, ∃ check < 2 ^ Gen.Zlib.FCHECK.count,
       let flg := 2 ^ Gen.Zlib.FCHECK.count * rest + check
@@ -67,15 +67,15 @@ def symbolsOf (codes : List (List Nat)) : Option (List Nat) := do
 /-- The codes by their lengths, as lists of bits. -/
 def codesFrom (lengths : List Nat) : List (List Nat) := (codesOf 15 lengths).map fun (_, code) => code.map Bool.toNat
 
-/-- spec 062 FR1: the tree that is drawn in RFC 1951 §3.2.1 and RFC 7932 §3.1 is that of its codes, and "A parser can decode the next
-symbol from an encoded input stream by walking down the tree from the root" (RFC 1951 §3.2.1). -/
+/-- spec 062 FR1: the tree that is drawn in RFC 1951 §3.2.1 and RFC 7932 §3.1 is that of its codes, and "A parser can decode the
+next symbol from an encoded input stream by walking down the tree from the root" (RFC 1951 §3.2.1). -/
 theorem the_drawn_tree_reads_its_codes :
     Gen.Brotli.Examples.treeCodes = Gen.Deflate.Examples.treeCodes ∧
     symbolsOf Gen.Deflate.Examples.treeCodes = some [0, 1, 2, 3] := by
   decide +kernel
 
-/-- spec 062 FR1: RFC 1951 §3.2.2, RFC 7932 §3.2: the codes of ABCD and of ABCDEFGH from their lengths, with bl_count after step 1 and
-next_code after step 2, by the C code of the text and by the recursion that the decoders use. -/
+/-- spec 062 FR1: RFC 1951 §3.2.2, RFC 7932 §3.2: the codes of ABCD and of ABCDEFGH from their lengths, with bl_count after step 1
+and next_code after step 2, by the C code of the text and by the recursion that the decoders use. -/
 theorem codes_are_those_of_the_examples :
     let lengths := Gen.Deflate.Examples.lengths
     let next := (Gen.Deflate.step2 (blCount 4 lengths) (.replicate 5 0) 4).2
@@ -101,8 +101,8 @@ theorem both_texts_have_the_same_examples :
 def written (codes : List (Nat × List Bool)) (symbols : List (Nat × Nat × Nat)) : List (Nat × Nat) :=
   symbols.flatMap fun (s, more, bits) => ((codes.lookup s).getD []).map (fun bit => (bit.toNat, 1)) ++ [(more, bits)]
 
-/-- spec 062 FR8: RFC 1951 §3.2.7: "Codes 8, 16 (+2 bits 11), 16 (+2 bits 10) will expand to 12 code lengths of 8 (1 + 6 + 5)". The code
-has a bit for each of the two. -/
+/-- spec 062 FR8: RFC 1951 §3.2.7: "Codes 8, 16 (+2 bits 11), 16 (+2 bits 10) will expand to 12 code lengths of 8 (1 + 6 + 5)".
+The code has a bit for each of the two. -/
 theorem repeated_lengths_of_deflate :
     let (symbols, count, length) := Gen.Deflate.Examples.repeated
     let codes := codesOf 7 ((List.range 19).map fun s => if s = 8 || s = 16 then 1 else 0)
@@ -112,8 +112,8 @@ theorem repeated_lengths_of_deflate :
       | _ => none) = some (List.replicate count length) := by
   decide +kernel
 
-/-- spec 062 FR10: RFC 7932 §3.5: "Codes 7, 16 (+2 bits 11), 16 (+2 bits 10) will expand to 22 code lengths of 7 (1 + 4 * (6 - 2) + 5)".
-Behind them the rest of the code is used up, by 8 lengths of 7 more and three of 2. -/
+/-- spec 062 FR10: RFC 7932 §3.5: "Codes 7, 16 (+2 bits 11), 16 (+2 bits 10) will expand to 22 code lengths of 7 (1 + 4 * (6 - 2)
++ 5)". Behind them the rest of the code is used up, by 8 lengths of 7 more and three of 2. -/
 theorem repeated_lengths_of_brotli :
     let (symbols, count, length) := Gen.Brotli.Examples.repeated
     let codes := codesOf 5 ((List.range 18).map fun s => if s = 7 then 1 else if s = 16 || s = 1 then 2 else 0)
@@ -130,8 +130,8 @@ def reads {α : Type} (r : Reader Brotli.Error α) (bits : List Nat) : Option (�
   | .ok a pos => some (a, pos)
   | _ => none
 
-/-- spec 062 FR10: RFC 7932 §7.3, "so 01001 is 5", §9.2, "so 0110111 has the value 12", and §3.4, "for the alphabet of literal bytes,
-ALPHABET_BITS is 8". -/
+/-- spec 062 FR10: RFC 7932 §7.3, "so 01001 is 5", §9.2, "so 0110111 has the value 12", and §3.4, "for the alphabet of literal
+bytes, ALPHABET_BITS is 8". -/
 theorem numbers_of_brotli :
     let (runs, five) := Gen.Brotli.Examples.runs
     let (count, twelve) := Gen.Brotli.Examples.count
@@ -140,26 +140,26 @@ theorem numbers_of_brotli :
     Brotli.Alphabet.bits { size := Gen.Brotli.literalAlphabet } = Gen.Brotli.Examples.literalBits := by
   decide +kernel
 
-/-- spec 062 FR1: RFC 1951 §3.2.5 has "bits 1110 represent the value 14" for the bits as they come. No decoder reads them so, and by
-erratum 7764 the first bit is the least-significant one: then they are 7. -/
+/-- spec 062 FR1: the extra bits of the example in RFC 1951 §3.2.5, with its correction, erratum 7764: read as every number is,
+they have the value that it says, and in the other order they do not. -/
 theorem extra_bits_are_numbers :
-    let (bits, value) := Gen.Deflate.Examples.extraBits
-    (Reader.number 4 : Reader Unit Nat) (Test.stream (bits.map (·, 1))) 0 = .ok 7 4 ∧
-    (Reader.number 4 : Reader Unit Nat) (Test.stream (bits.reverse.map (·, 1))) 0 = .ok value 4 := by
+        let (bits, value) := Gen.Deflate.Examples.extraBits
+    (Reader.number 4 : Reader Unit Nat) (Test.stream (bits.map (·, 1))) 0 = .ok value 4 ∧
+    (Reader.number 4 : Reader Unit Nat) (Test.stream (bits.reverse.map (·, 1))) 0 ≠ .ok value 4 := by
   decide +kernel
 
-/-- The bits of an element of the example's layout. The symbols of each category have the codes that `exampleHeader` gives them, and a
-block switch has a bit for its type and two for its count less 1. -/
+/-- The bits of an element of the example's layout. The symbols of each category have the codes that `exampleHeader` gives them,
+and a block switch has a bit for its type and two for its count less 1. -/
 def bitsOfElement : Nat × Nat × Nat → List Nat
   | (0, s, 0) => [1 - s % 2]
   | (1, s, 0) => [[0], [1, 0], [0], [1, 0], [1, 1], [1, 1]][s]!
   | (2, s, 0) => [[], [0], [1, 0], [1, 1]][s]!
   | (_, type, count) => [type, (count - 1) % 2, (count - 1) / 2]
 
-/-- The header of a stream for the example of RFC 7932 §2: two block types for each category, with the first blocks of the example, and
-for each type a code of its own, so that a symbol with the wrong type is another one. The literals L0 to L5 are "a" to "f": the first
-type has "a", "b" and "f", and the second one "c", "d" and "e". IaC0 to IaC3 have 3, 0, 2 and 1 literals and copy two bytes. D0 is the
-last distance less 1, and D1 to D3 are the last one, one more, and two less. -/
+/-- The header of a stream for the example of RFC 7932 §2: two block types for each category, with the first blocks of the
+example, and for each type a code of its own, so that a symbol with the wrong type is another one. The literals L0 to L5 are "a"
+to "f": the first type has "a", "b" and "f", and the second one "c", "d" and "e". IaC0 to IaC3 have 3, 0, 2 and 1 literals and
+copy two bytes. D0 is the last distance less 1, and D1 to D3 are the last one, one more, and two less. -/
 def exampleHeader : List (Nat × Nat) :=
   let simple (bits : Nat) (symbols : List Nat) : List (Nat × Nat) := (1, 2) :: (symbols.length - 1, 2) :: symbols.map ((·, bits))
   let first (category : Nat) : Nat := (Gen.Brotli.Examples.firstBlocks[category]!).2
@@ -170,10 +170,10 @@ def exampleHeader : List (Nat × Nat) :=
     simple 8 [97, 98, 102] ++ simple 8 [99, 100, 101] ++ simple 10 [128, 152] ++ simple 10 [136, 144] ++
     simple 6 [4] ++ simple 6 [0, 5, 6]
 
-/-- spec 062 FR10: RFC 7932 §2: the "physical layout" of the example, as a stream: "abc", "ab" from 3 before, "ca" from 3 before, "de", "ca"
-from 4 before, "f", and "af" from 2 before. "In this example, note that DBlockSwitch(1, 3) immediately precedes the next required
-distance, D1. It does not follow the last distance of the previous block, D0": when it does, or when there is no switch, the stream is
-another one. -/
+/-- spec 062 FR10: RFC 7932 §2: the "physical layout" of the example, as a stream: "abc", "ab" from 3 before, "ca" from 3 before,
+"de", "ca" from 4 before, "f", and "af" from 2 before. "In this example, note that DBlockSwitch(1, 3) immediately precedes the
+next required distance, D1. It does not follow the last distance of the previous block, D0": when it does, or when there is no
+switch, the stream is another one. -/
 theorem layout_of_a_meta_block :
     let layout := Gen.Brotli.Examples.layout
     let decoded (layout : List (Nat × Nat × Nat)) :=
@@ -188,7 +188,8 @@ theorem layout_of_a_meta_block :
 /-! ## Zstandard (RFC 8878) -/
 
 open Zstd in
-/-- spec 062 FR11: the tables that the default distributions give are those of appendix A. -/
+/-- spec 062 FR11: the tables that the default distributions give are those of appendix A, without the first row of each, which
+erratum 6441 takes out. -/
 theorem default_tables_are_those_of_the_standard :
     let shown (t : Table) := t.cells.toList.map fun c => (c.symbol, c.bits, c.base)
     shown predefined.literalsLengths = Gen.Zstd.literalsLengthTable ∧
@@ -201,8 +202,8 @@ def readsRow (most : Nat) (row : Nat × Nat × Nat × Nat) : Bool :=
   let (first, last, value, bits) := row
   (List.range (last + 1 - first)).all fun i => Zstd.readValue most ⟨#[(first + i).toUInt8]⟩ 0 == .ok (value + i) bits
 
-/-- spec 062 FR11: "presuming values from 0 to 157, inclusive, are possible" (RFC 8878 §4.1.1): what each of the 256 values of a byte
-is read as, and with how many bits. -/
+/-- spec 062 FR11: "presuming values from 0 to 157, inclusive, are possible" (RFC 8878 §4.1.1): what each of the 256 values of a
+byte is read as, and with how many bits. -/
 theorem small_values_take_a_bit_less :
     Gen.Zstd.smallValues.all (readsRow 157) = true ∧ (Gen.Zstd.smallValues.map fun row => row.2.1 + 1 - row.1).sum = 256 := by
   decide +kernel
@@ -218,8 +219,8 @@ def cellsOf (depth : Nat) (codes : List (Nat × List Nat)) : List (Nat × Nat) :
   codes.flatMap fun (s, code) => List.replicate (2 ^ (depth - code.length)) (s, code.length)
 
 open Zstd in
-/-- spec 062 FR11: the example of RFC 8878 §4.2.1: from its Number_of_Bits to its weights and back, "Weight[5] = 16 - 15 = 1", which is
-left out, and its prefix codes. -/
+/-- spec 062 FR11: the example of RFC 8878 §4.2.1: from its Number_of_Bits to its weights and back, "Weight[5] = 16 - 15 = 1",
+which is left out, and its prefix codes. -/
 theorem weights_give_the_codes_of_the_standard :
     let weights := Gen.Zstd.treeWeights
     let depth := Gen.Zstd.treeDepth
@@ -230,8 +231,8 @@ theorem weights_give_the_codes_of_the_standard :
   decide +kernel
 
 open Zstd in
-/-- spec 062 FR11: the literal sequence "0145" and its stream (RFC 8878 §4.2.2). Another marker, one symbol less, or one more, does not
-take all of the bits. -/
+/-- spec 062 FR11: the literal sequence "0145" and its stream (RFC 8878 §4.2.2). Another marker, one symbol less, or one more,
+does not take all of the bits. -/
 theorem symbols_take_all_of_their_stream :
     let (literals, stream) := Gen.Zstd.stream
     let read (count : Nat) (stream : List UInt8) := do
@@ -243,8 +244,8 @@ theorem symbols_take_all_of_their_stream :
   decide +kernel
 
 open Zstd in
-/-- spec 062 FR11: the offsets that repeat, after each sequence of RFC 8878 §3.1.1.5, table 18, with its errata 6442 and 8085. After
-them the last case of all, which the table has not: Repeated_Offset3 for a sequence without literals. -/
+/-- spec 062 FR11: the offsets that repeat, after each sequence of RFC 8878 §3.1.1.5, table 18, with its errata 6442 and 8085.
+After them the last case of all, which the table has not: Repeated_Offset3 for a sequence without literals. -/
 theorem offsets_repeat_as_in_the_standard :
     let next := fun ((r, seen) : Recent × List (Nat × Nat × Nat × Nat × Nat)) (value, length, _) =>
       let r := (r.resolve value length).2

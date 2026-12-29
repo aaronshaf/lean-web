@@ -34,7 +34,8 @@ def pack (s : UInt32 × UInt32) : UInt32 := (s.2 <<< 16) + s.1
 /-- The sums that a checksum has. -/
 def unpack (adler : UInt32) : UInt32 × UInt32 := (adler &&& 0xFFFF, (adler >>> 16) &&& 0xFFFF)
 
-theorem update_eq (adler : UInt32) (data : ByteArray) : update adler data = pack (count (round data) data.size 0 (unpack adler)) := by
+theorem update_eq (adler : UInt32) (data : ByteArray) :
+    update adler data = pack (count (round data) data.size 0 (unpack adler)) := by
   unfold update Gen.Zlib.update_adler32
   exact congrArg pack (forIn_range 0 data.size (unpack adler) (round data))
 

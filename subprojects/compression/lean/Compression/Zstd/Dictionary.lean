@@ -42,8 +42,8 @@ there is no registry. A decoder does the same with all identifiers that it does 
 for those who write frames. -/
 def isReservedId (id : Nat) : Bool := id < Gen.Zstd.reservedBelow || Gen.Zstd.reservedFrom ≤ id
 
-/-- "Each repeat offset must have a value less than the dictionary size", which erratum 9266, held for a next version of the
-text, corrects: from 1 to the size of the content, because only that can be copied. -/
+/-- "Each repeat offset must have a value less than the dictionary size" (§5). Only its content can be copied: an offset is at
+least 1 and at most the size of that, by erratum 9266 (`docs/spec-issues/zstandard-dictionary-offsets.md`). -/
 def readRecent (bytes : ByteArray) (start : Nat) : Except Error Recent :=
   let offset (i : Nat) := little bytes (start + Gen.Zstd.dictionaryOffsetBytes * i) Gen.Zstd.dictionaryOffsetBytes
   let content := start + 3 * Gen.Zstd.dictionaryOffsetBytes

@@ -1,8 +1,9 @@
-//! The errata of RFCs, from the RFC Editor's list of all of them.
+//! The errata of RFCs, from the RFC Editor's list of all of them, and from the pages of those that are younger than its copy here.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
-use anyhow::{Context as _, Result, ensure};
+use anyhow::{Context as _, Result, bail, ensure};
 use flate2::read::GzDecoder;
 use serde::Deserialize;
 
@@ -10,6 +11,9 @@ use crate::sections::Number;
 
 /// The input with the list.
 pub const INPUT: &str = "rfc-errata";
+
+/// The input with the pages, `rfc8878-9223.html`. The RFC Editor changes a page in its place, so it may be gone (`kept-for`).
+pub const LATER: &str = "rfc-errata-later";
 
 /// The file of that input.
 const FILE: &str = "errata.json.gz";
@@ -32,17 +36,115 @@ struct Entry {
     errata_status_code: String,
     errata_type_code: String,
     section: Option<String>,
+    #[serde(default)]
+    orig_text: Option<String>,
+    #[serde(default)]
+    correct_text: Option<String>,
+}
+
+/// What the RFC Editor makes of an erratum.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    Verified,
+    Held,
+    Reported,
+    Rejected,
+}
+
+impl Status {
+    fn named(name: &str) -> Result<Status> {
+        Ok(match name {
+            "Verified" => Status::Verified,
+            "Held for Document Update" => Status::Held,
+            "Reported" => Status::Reported,
+            "Rejected" => Status::Rejected,
+            _ => bail!("no status `{name}`"),
+        })
+    }
+}
+
+/// An erratum with its words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Published {
+    /// `rfc8032`
+    pub text: String,
+    pub status: Status,
+    /// What the text says, and what it should say.
+    pub written: String,
+    pub becomes: String,
+}
+
+/// The errata of some texts with their words, by their numbers: those of the list, and those that have a page, where the pages are here.
+pub fn published(list: &Path, pages: Option<&Path>, texts: &[&str]) -> Result<BTreeMap<u32, Published>> {
+    let mut found = BTreeMap::new();
+    for entry in entries(list)? {
+        let text = name_of(&entry.text);
+        if !texts.contains(&text.as_str()) {
+            continue;
+        }
+        let number = entry.errata_id.parse().with_context(|| format!("erratum {}", entry.errata_id))?;
+        let status = Status::named(&entry.errata_status_code).with_context(|| format!("erratum {number}"))?;
+        let [written, becomes] = [entry.orig_text, entry.correct_text].map(Option::unwrap_or_default);
+        found.insert(number, Published { text, status, written, becomes });
+    }
+    let Some(pages) = pages else { return Ok(found) };
+    for entry in std::fs::read_dir(pages).with_context(|| format!("reading {}", pages.display()))? {
+        let path = entry?.path();
+        let name = path.file_stem().and_then(|name| name.to_str()).context("a file has a name")?;
+        let (text, number) = name.split_once('-').with_context(|| format!("`{name}` names no erratum"))?;
+        if texts.contains(&text) {
+            let page =
+                std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+            let own = of_page(text, &page).with_context(|| path.display().to_string())?;
+            found.insert(number.parse().with_context(|| format!("erratum {number}"))?, own);
+        }
+    }
+    Ok(found)
+}
+
+/// An erratum by its page: the status, and the two texts, which are between `says:`, `It should say:` and `Notes:`.
+fn of_page(text: &str, page: &str) -> Result<Published> {
+    let after = |start: &str| page.split_once(start).map(|(_, rest)| rest);
+    let status = after("Status:").and_then(|rest| rest.split_once("<dd")).context("no status")?.1;
+    let status = status.split_once("</dd>").context("no status")?.0;
+    // What is outside of the marks of elements.
+    let status: String =
+        status.split('<').filter_map(|part| part.split_once('>')).map(|(_, text)| text).collect();
+    let words = |before: &str| -> Result<String> {
+        let inside = after(before).and_then(|rest| rest.split_once("<pre")).context("no text")?.1;
+        let inside = inside.split_once("<code>").and_then(|(_, rest)| rest.split_once("</code></pre>"));
+        let inside = inside.with_context(|| format!("nothing after `{before}`"))?.0;
+        ensure!(!inside.contains('<'), "`{before}` has other elements");
+        let signs =
+            [("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#x27;", "'"), ("&#39;", "'"), ("&amp;", "&")];
+        Ok(signs.iter().fold(inside.to_string(), |text, (name, sign)| text.replace(name, sign)))
+    };
+    Ok(Published {
+        text: text.to_string(),
+        status: Status::named(&status.split_whitespace().collect::<Vec<_>>().join(" "))?,
+        written: words(" says:")?,
+        becomes: words("It should say:")?,
+    })
 }
 
 /// The technical errata that the RFC Editor verified, or holds for the next version of the text. A rejected one is wrong, a
 /// reported one nobody has looked at yet, and an editorial one changes nothing that a text says.
 pub fn read(directory: &Path) -> Result<Vec<Erratum>> {
+    of_list(entries(directory)?)
+}
+
+fn entries(directory: &Path) -> Result<Vec<Entry>> {
     let path = directory.join(FILE);
     let file = std::fs::File::open(&path).with_context(|| format!("opening {}", path.display()))?;
     let entries: Vec<Entry> = serde_json::from_reader(GzDecoder::new(file))
         .with_context(|| format!("reading {}", path.display()))?;
     ensure!(entries.len() > 1000, "{} has only {} errata", path.display(), entries.len());
-    of_list(entries)
+    Ok(entries)
+}
+
+/// `rfc793` of `RFC0793`.
+fn name_of(text: &str) -> String {
+    format!("rfc{}", text.trim_start_matches("RFC").trim_start_matches('0'))
 }
 
 fn of_list(entries: Vec<Entry>) -> Result<Vec<Erratum>> {
@@ -53,9 +155,8 @@ fn of_list(entries: Vec<Entry>) -> Result<Vec<Erratum>> {
     let mut found = Vec::new();
     for entry in entries.into_iter().filter(counts) {
         let id = entry.errata_id.parse().with_context(|| format!("erratum {}", entry.errata_id))?;
-        let digits = entry.text.trim_start_matches("RFC").trim_start_matches('0');
         let section = entry.section.as_deref().and_then(section);
-        found.push(Erratum { id, text: format!("rfc{digits}"), section });
+        found.push(Erratum { id, text: name_of(&entry.text), section });
     }
     found.sort_by_key(|erratum| erratum.id);
     Ok(found)
@@ -76,6 +177,26 @@ fn section(field: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 003 FR8: a page has the words of its erratum with their signs, and one without them is refused.
+    #[test]
+    fn pages_have_the_words() {
+        let page = "<dt>Status:</dt>\n <dd\n class=\"a\">\n <span class=\"c\">Held for  Document Update</span> </dd><p> Section 3 says:\n</p><pre class=\"b\"><code>a &lt; b\n  \
+                    &amp;amp;</code></pre><p>It should say:</p><pre><code>&quot;c&quot;</code></pre><p>Notes:</p><pre><code>d</code></pre>";
+        let own = of_page("rfc1", page).unwrap();
+        assert_eq!(
+            (own.status, own.written.as_str(), own.becomes.as_str()),
+            (Status::Held, "a < b\n  &amp;", "\"c\"")
+        );
+        for (from, to) in [
+            ("Held for", "Kept for"),
+            ("It should say:", "It should be:"),
+            ("&quot;c", "<b>c"),
+            ("Status:", "State:"),
+        ] {
+            assert!(of_page("rfc1", &page.replace(from, to)).is_err(), "{to}");
+        }
+    }
 
     /// spec 004 FR25: an erratum counts when it is technical, and verified or held; its section is read where it is one.
     #[test]

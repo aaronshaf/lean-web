@@ -3,7 +3,8 @@
 
 pub mod c;
 pub mod changes;
-mod errata;
+pub mod corrections;
+pub mod errata;
 pub mod notation;
 pub mod pages;
 pub mod phrases;

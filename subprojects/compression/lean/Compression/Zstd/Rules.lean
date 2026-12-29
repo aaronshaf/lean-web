@@ -11,9 +11,8 @@ structure Rules where
   /-- The longest code of a Huffman tree. "This specification limits the maximum code length to 11 bits" (§4.2.1), and the
   reference decoder takes 12. -/
   depth : Nat
-  /-- How many symbols the distribution of a tree's weights may have, when its accuracy log is 5 and when it is 6. "If the
-  number of symbols decoded is not equal to the expected, the header should be considered corrupt" (§4.1.1), and weights are
-  from 0 to 11. The reference decoder takes as many as it has memory for. -/
+  /-- How many symbols the distribution of a tree's weights may have, when its accuracy log is 5 and when it is 6: at most as many
+  as are expected (`readDistribution`), and weights are from 0 to 11. The reference decoder takes as many as it has memory for. -/
   weights : Nat × Nat
   /-- Whether a block reaches the dictionary when it begins before Window_Size bytes are decoded, and all of it does. The text
   says it of each sequence: "As long as the amount of data decoded from this frame is less than or equal to Window_Size" (§5). -/
@@ -26,10 +25,10 @@ structure Rules where
   former that "they must be at least 8 bytes", and "Dictionary_ID can be any value, except 0" (§5). The reference decoder takes
   both. -/
   anyDictionary : Bool
-  /-- The largest offset code: "Offset codes are values ranging from 0 to N. A decoder is free to limit its maximum supported value for N.
-  Support for values of at least 22 is recommended. At the time of this writing, the reference decoder supports a maximum N value of 31"
-  (§3.1.1.3.2.1.1). "That expected number of symbols never exceeds 256" (§4.1.1), so without such a limit it is 255, and an offset that
-  goes beyond the window is an error where it is used. -/
+  /-- The largest offset code: "Offset codes are values ranging from 0 to N. A decoder is free to limit its maximum supported
+  value for N. Support for values of at least 22 is recommended. At the time of this writing, the reference decoder supports a
+  maximum N value of 31" (§3.1.1.3.2.1.1). "That expected number of symbols never exceeds 256" (§4.1.1), so without such a limit
+  it is 255, and an offset that goes beyond the window is an error where it is used. -/
   offsetCode : Nat
 deriving Repr, DecidableEq
 

@@ -8,9 +8,8 @@ import Compression.Loops
 
 The cyclic redundancy check of gzip, "computed according to CRC-32 algorithm used in the ISO 3309 standard and in section
 8.1.1.6.2 of ITU-T recommendation V.42" (§2.3.1). The code of the text computes it, and it is what runs here
-(`Compression.Gen.Gzip.update_crc`). PNG uses it too, and RFC 7932 gives check values of its tables, with another code for the same
-function (appendix C).
--/
+(`Compression.Gen.Gzip.update_crc`). PNG uses it too, and RFC 7932 gives check values of its tables, with another code for the
+same function (appendix C). -/
 
 namespace Compression.Crc32
 
@@ -18,8 +17,8 @@ namespace Compression.Crc32
 def divide (c : UInt32) : UInt32 :=
   count (fun _ c => if (c &&& 1) ≠ 0 then (0xEDB88320 : UInt32) ^^^ (c >>> 1) else c >>> 1) 8 0 c
 
-/-- "Table of CRCs of all 8-bit messages". It is what `make_crc_table` fills an array with (`table_eq_text`); by that loop the kernel would
-take seconds for each check value. -/
+/-- "Table of CRCs of all 8-bit messages". It is what `make_crc_table` fills an array with (`table_eq_text`); by that loop the
+kernel would take seconds for each check value. -/
 def table : Array UInt32 := ((List.range 256).map fun n => divide n.toUInt32).toArray
 
 /-- The inner loop as the code has it. -/
@@ -35,7 +34,8 @@ theorem make_eq (crc_table : Array UInt32) (computed : Nat) :
   -- The code has the choice around the assignment.
   have choice : (fun (_ : Nat) (c : UInt32) => (if (c &&& 1) ≠ 0 then pure (ForInStep.yield ((0xEDB88320 : UInt32) ^^^ (c >>> 1)))
       else pure (ForInStep.yield (c >>> 1)) : Id (ForInStep UInt32))) =
-      fun (_ : Nat) (c : UInt32) => pure (ForInStep.yield (if (c &&& 1) ≠ 0 then (0xEDB88320 : UInt32) ^^^ (c >>> 1) else c >>> 1)) := by
+      fun (_ : Nat) (c : UInt32) =>
+        pure (ForInStep.yield (if (c &&& 1) ≠ 0 then (0xEDB88320 : UInt32) ^^^ (c >>> 1) else c >>> 1)) := by
     funext _ c
     split <;> rfl
   have rounds : (fun (n : Nat) (s : Array UInt32 × UInt32) => (do
@@ -51,7 +51,8 @@ theorem make_eq (crc_table : Array UInt32) (computed : Nat) :
   unfold Gen.Gzip.make_crc_table
   exact congrArg (fun s : Array UInt32 × UInt32 => s.1) loop
 
-/-- spec 062 FR18: "Make the table for a fast CRC": the code of the text gives this table, from what its variables are at first. -/
+/-- spec 062 FR18: "Make the table for a fast CRC": the code of the text gives this table, from what its variables are at
+first. -/
 theorem table_eq_text : (Gen.Gzip.make_crc_table Gen.Gzip.crc_table_at_first Gen.Gzip.crc_table_computed_at_first).1 = table := by
   unfold Gen.Gzip.crc_table_at_first
   rw [make_eq]
@@ -94,7 +95,8 @@ theorem update_append (crc : UInt32) (a b : ByteArray) : update crc (a ++ b) = u
 
 /-! ## The code of RFC 7932 -/
 
-/-- What one byte does in the code of RFC 7932, appendix C, whose inner loop is that of `make_crc_table`: to the remainder, and to the variable of the inner loop. -/
+/-- What one byte does in the code of RFC 7932, appendix C, whose inner loop is that of `make_crc_table`: to the remainder, and to
+the variable of the inner loop. -/
 def roundOfBrotli (data : ByteArray) (i : Nat) (s : UInt32 × UInt32) : UInt32 × UInt32 :=
   let c := divide ((s.1 ^^^ data[i]!.toUInt32) &&& 0xFF)
   (c ^^^ (s.1 >>> 8), c)
@@ -121,8 +123,8 @@ theorem brotli_eq (data : ByteArray) :
   unfold Gen.Brotli.CRC32
   exact congrArg (fun s : UInt32 × UInt32 => s.1 ^^^ (0xFFFFFFFF : UInt32)) loop
 
-/-- spec 062 FR18: "we define the CRC-32 check value of a byte sequence with the following C language function" (RFC 7932, appendix C): it
-is that of gzip, for every byte string. -/
+/-- spec 062 FR18: "we define the CRC-32 check value of a byte sequence with the following C language function" (RFC 7932,
+appendix C): it is that of gzip, for every byte string. -/
 theorem of_eq_brotli (data : ByteArray) : Gen.Brotli.CRC32 data data.size = of data := by
   have same (left i : Nat) (c d : UInt32) : (count (roundOfBrotli data) left i (c, d)).1 = count (round data) left i c := by
     induction left generalizing i c d with

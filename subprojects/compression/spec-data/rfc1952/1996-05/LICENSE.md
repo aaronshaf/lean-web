@@ -9,8 +9,7 @@ comment of the file names the RFC. `…` stands for words that are left out, and
 Line breaks and the marks of lists are left out, and nothing else is changed. `cargo xtask gen --check` holds every quotation that names
 its section to the text.
 
-The quotations are under the notices below, and not under the MIT license of the rest of the repository. They stand here as they stand
-in the text:
+The text's own notices, word for word:
 
 ```
 Status of This Memo

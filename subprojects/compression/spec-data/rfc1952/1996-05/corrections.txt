@@ -1,0 +1,5 @@
+# What is read of RFC 1952 otherwise than it is written (spec 062 FR1): an erratum that the RFC Editor verified belongs to the text, and
+# every other correction has a page in docs/spec-issues/ and an entry in DIFFERENCES.md. The words of an erratum are the RFC Editor's,
+# and read from there.
+
+erratum 7517 (§2.3.1.1)

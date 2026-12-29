@@ -18,9 +18,8 @@ of a series of "members" (compressed data sets)" (§2.2). A member is a DEFLATE 
 of what it decodes to. "Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any file
 that conforms to all the specifications presented here" (§1.4).
 
-What the text says to compressors is not here yet (§1.4, §2.3.1.2). "The material in the appendices is not part of the specification per
-se and is not relevant to compliance" (§1.4), and nor is §7, about the program gzip.
--/
+What the text says to compressors is not here yet (§1.4, §2.3.1.2). "The material in the appendices is not part of the
+specification per se and is not relevant to compliance" (§1.4), and nor is §7, about the program gzip. -/
 
 namespace Compression.Gzip
 
@@ -49,8 +48,8 @@ inductive Error where
   | lengthCheck
 deriving Repr, DecidableEq
 
-/-- What the header of a member says (§2.3.1), as far as it is read. Decoding needs little of it: "a decompressor may ignore FTEXT and OS
-and always produce binary output, and still be compliant" (§2.3.1.2). -/
+/-- What the header of a member says (§2.3.1), as far as it is read. Decoding needs little of it: "a decompressor may ignore FTEXT
+and OS and always produce binary output, and still be compliant" (§2.3.1.2). -/
 structure Header where
   /-- FLG. -/
   flags : Nat
@@ -99,12 +98,13 @@ def Header.with (h : Header) : (count value : Nat) → Header
   | 0, _ => h
   | count + 1, value => Header.with { h with crc := Crc32.update h.crc ⟨#[value.toUInt8]⟩ } count (value / 256)
 
-/-- The state after the file comment, if there is one. "If FHCRC is set, a CRC16 for the gzip header is present, immediately before the
-compressed data." -/
+/-- The state after the file comment, if there is one. "If FHCRC is set, a CRC16 for the gzip header is present, immediately
+before the compressed data." -/
 def afterComment (h : Header) : State := if Gen.Gzip.FHCRC.of h.flags = 1 then .headerCheck h else .body h .header
 /-- The state after the original file name, if there is one. "If FCOMMENT is set, a zero-terminated file comment is present." -/
 def afterName (h : Header) : State := if Gen.Gzip.FCOMMENT.of h.flags = 1 then .comment h else afterComment h
-/-- The state after the extra field, if there is one. "If FNAME is set, an original file name is present, terminated by a zero byte." -/
+/-- The state after the extra field, if there is one. "If FNAME is set, an original file name is present, terminated by a zero
+byte." -/
 def afterExtra (h : Header) : State := if Gen.Gzip.FNAME.of h.flags = 1 then .name h else afterName h
 
 /-- The part of the header that every member has: "ID1 = 31 (0x1f, \037), ID2 = 139 (0x8b, \213)", CM, FLG, MTIME, XFL and OS. "A
@@ -132,16 +132,17 @@ def header : Reader Error (Next State) := do
       let h := h.with Gen.Gzip.headBytes head
       pure (.more .nothing (if Gen.Gzip.FEXTRA.of h.flags = 1 then .extraLength h else afterExtra h))
 
-/-- A byte of a text that ends with a zero byte. `keep` puts it to the header, and `same` and `after` are the states that follow. -/
+/-- A byte of a text that ends with a zero byte. `keep` puts it to the header, and `same` and `after` are the states that
+follow. -/
 def text (h : Header) (keep : Header → UInt8 → Header) (same after : Header → State) : Reader Error (Next State) := do
   let b ← .number 8
   let h := h.with 1 b
   pure (.more .nothing (if b = 0 then after h else same (keep h b.toUInt8)))
 
-/-- CRC32 and ISIZE. "It is recommended that systems using this data format provide some means of validating the integrity of the compressed
-data, such as by setting and checking the CRC-32 check value" (§4), though a decompressor "need not examine any other part of the header or
-trailer" than those that it needs (§2.3.1.2). zlib does, and "It is an error if CRC32 or ISIZE do not match the decompressed data" for
-`DecompressionStream` (Compression Standard §3), so this one does too. -/
+/-- CRC32 and ISIZE. "It is recommended that systems using this data format provide some means of validating the integrity of the
+compressed data, such as by setting and checking the CRC-32 check value" (§4), though a decompressor "need not examine any other
+part of the header or trailer" than those that it needs (§2.3.1.2). zlib does, and "It is an error if CRC32 or ISIZE do not match
+the decompressed data" for `DecompressionStream` (Compression Standard §3), so this one does too. -/
 def trailer (out : ByteArray) : Reader Error (Next State) := do
   .align
   let crc ← .number (8 * Gen.Gzip.crc32Bytes)
@@ -190,7 +191,8 @@ def State.header? : State → Option Header
   | .body h _ | .trailer h => some h
   | _ => none
 
-/-- What the header of a member says: some bytes that begin with one, or have only its beginning, as long as the header is whole. -/
+/-- What the header of a member says: some bytes that begin with one, or have only its beginning, as long as the header is
+whole. -/
 def headerOf (data : ByteArray) : Option Header := ((format .standard).runFrom {} data 0 .empty .header).state.header?
 
 /-- "If FTEXT is set, the file is probably ASCII text. This is an optional indication, which the compressor may set by checking a
@@ -237,8 +239,9 @@ structure Subfield where
   data : ByteArray
 deriving DecidableEq
 
-/-- The subfields in some bytes from `i` on, at most `fuel` of them: "a series of subfields, each of the form" SI1, SI2, LEN and data.
-"LEN gives the length of the subfield data, excluding the 4 initial bytes" (§2.3.1.1). None if the bytes are no such series. -/
+/-- The subfields in some bytes from `i` on, at most `fuel` of them: "a series of subfields, each of the form" SI1, SI2, LEN and
+data. "LEN gives the length of the subfield data, excluding the 4 initial bytes" (§2.3.1.1). None if the bytes are no such
+series. -/
 def subfieldsFrom (extra : ByteArray) : (fuel i : Nat) → Option (List Subfield)
   | 0, _ => none
   | fuel + 1, i =>
@@ -251,8 +254,8 @@ def subfieldsFrom (extra : ByteArray) : (fuel i : Nat) → Option (List Subfield
       let rest ← subfieldsFrom extra fuel stop
       return ⟨(Gen.Gzip.SI1.of head, Gen.Gzip.SI2.of head), extra.extract start stop⟩ :: rest
 
-/-- What a subfield is, when its ID is one of those that "are currently defined". "Subfield IDs with SI2 = 0 are reserved for future use"
-(§2.3.1.1). -/
+/-- What a subfield is, when its ID is one of those that "are currently defined". "Subfield IDs with SI2 = 0 are reserved for
+future use" (§2.3.1.1). The second letter of Apollo's is a small one: 0x70, by its code and by erratum 7517. -/
 def Subfield.about? (s : Subfield) : Option String :=
   (Gen.Gzip.subfields.find? fun (first, second, _) => (first, second) = s.id).map (·.2.2)
 

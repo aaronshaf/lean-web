@@ -75,8 +75,8 @@ theorem headers_of_literals_are_in_their_block :
         (match literalsSection .standard 10 none none block with | .error e => some e | .ok _ => none) = some .literalsEnd := by
   decide +kernel
 
-/-- spec 062 FR1: "Each frame is independent and can be decompressed independently of other frames" (RFC 8878 §3.1), and skippable ones
-"simply need to be skipped" (RFC 8878 §3.1.2). -/
+/-- spec 062 FR1: "Each frame is independent and can be decompressed independently of other frames" (RFC 8878 §3.1), and skippable
+ones "simply need to be skipped" (RFC 8878 §3.1.2). -/
 theorem files_have_frames :
     let hi := frame (block 0 2 [0x68, 0x69])
     let skipped : ByteArray := ⟨#[0x5F, 0x2A, 0x4D, 0x18, 0x03, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03]⟩
@@ -89,8 +89,8 @@ theorem files_have_frames :
     decodeFrames .empty = ⟨.empty, 0, .needsInput⟩ := by
   decide +kernel
 
-/-- spec 062 FR11: the skippable frames of a file, with their magic numbers and data, before, between and after others; and those before
-a frame that is not whole (RFC 8878 §3.1.2). -/
+/-- spec 062 FR11: the skippable frames of a file, with their magic numbers and data, before, between and after others; and those
+before a frame that is not whole (RFC 8878 §3.1.2). -/
 theorem skippable_frames_are_found :
     let one : ByteArray := ⟨#[0x5F, 0x2A, 0x4D, 0x18, 0x03, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03]⟩
     let two : ByteArray := ⟨#[0x50, 0x2A, 0x4D, 0x18, 0x00, 0x00, 0x00, 0x00]⟩
@@ -100,13 +100,13 @@ theorem skippable_frames_are_found :
     skippables hi = [] ∧ skippables .empty = [] := by
   decide +kernel
 
-/-- spec 062 FR11, FR13: they are found behind whatever is a frame by the rules, as `decodeFrames` reads the file: here behind one that
-copies from its dictionary. By the text all of the copy is in reach, and the reference decoder finds that the block goes too far
-(`Rules.dictionaryByBlock`). -/
+/-- spec 062 FR11, FR13: they are found behind whatever is a frame by the rules, as `decodeFrames` reads the file: here behind one
+that copies from its dictionary. By the text all of the copy is in reach, and the reference decoder finds that the block goes too
+far (`Rules.dictionaryByBlock`). -/
 theorem skippable_frames_are_found_by_the_rules :
     let known := (Dictionary.raw "dictiona".toUTF8).toOption.getD .none
-    let file : ByteArray := ⟨#[0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x00, 0x02, 0x20, 0x00, 0x61, 0x45, 0x00, 0x00, 0x00, 0x01, 0x54, 0x00, 0x0A,
-      0x00, 0x07, 0x04, 0x53, 0x2A, 0x4D, 0x18, 0x01, 0x00, 0x00, 0x00, 0x07]⟩
+    let file : ByteArray := ⟨#[0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x00, 0x02, 0x20, 0x00, 0x61, 0x45, 0x00, 0x00, 0x00, 0x01, 0x54,
+      0x00, 0x0A, 0x00, 0x07, 0x04, 0x53, 0x2A, 0x4D, 0x18, 0x01, 0x00, 0x00, 0x00, 0x07]⟩
     skippables file .standard known = [⟨3, ⟨#[7]⟩⟩] ∧ (decodeFrames file {} .standard known).ended = .done ∧
     skippables file .reference known = [] ∧ (decodeFrames file {} .reference known).ended = .error .offset := by
   decide +kernel
@@ -155,8 +155,8 @@ theorem windows_of_frames :
     (format .standard .none).asked ⟨#[0x50, 0x2A, 0x4D, 0x18, 0x01, 0x00, 0x00, 0x00, 0x00]⟩ = 0 := by
   decide +kernel
 
-/-- spec 062 FR1, FR2: the content coding `zstd` (RFC 9659 §3, §4): a window of 8 MB is taken, and the next larger one is not; what the
-two RFCs say of the least and the largest window is the same (RFC 9659 §1, RFC 8878 §3.1.1.1.2). -/
+/-- spec 062 FR1, FR2: the content coding `zstd` (RFC 9659 §3, §4): a window of 8 MB is taken, and the next larger one is not;
+what the two RFCs say of the least and the largest window is the same (RFC 9659 §1, RFC 8878 §3.1.1.1.2). -/
 theorem windows_of_the_content_coding :
     let ends (descriptor : UInt8) :=
       (decode ⟨([0x28, 0xB5, 0x2F, 0xFD, 0x00, descriptor] ++ block 0 2 [0x68, 0x69]).toArray⟩ codingLimits).ended
@@ -201,7 +201,8 @@ theorem every_error_of_zstandard_has_a_frame :
     block' [0x00, 0x01, 0x80, 0x10, 0xFE, 0xFF, 0xFF, 0xFF] = some .distribution ∧
     block' [0x00, 0x01, 0x00, 0x00] = some .sequencesStream ∧ block' [0x00, 0x01, 0x54, 0, 2, 0, 0x01] = some .sequencesStream ∧
     -- "a" and three bytes from one before take no bits, so one that is there is too many, and so is a byte.
-    block' [0x08, 0x61, 0x01, 0x54, 1, 0, 0, 0x01] = none ∧ block' [0x08, 0x61, 0x01, 0x54, 1, 0, 0, 0x02] = some .sequencesStream ∧
+    block' [0x08, 0x61, 0x01, 0x54, 1, 0, 0, 0x01] = none ∧
+    block' [0x08, 0x61, 0x01, 0x54, 1, 0, 0, 0x02] = some .sequencesStream ∧
     block' [0x08, 0x61, 0x01, 0x54, 1, 0, 0, 0x00, 0x01] = some .sequencesStream ∧
     block' [0x00, 0x01, 0x54, 1, 2, 0, 0x04] = some .literalsUsed ∧
     block' (copy 2) = some .offset ∧ block' [0x00, 0x01, 0x54, 0, 1, 0, 0x03] = some .offset ∧
@@ -248,7 +249,8 @@ def dictionaries_are_in_reach_for_a_window : Bool :=
   let ends (bytes literals : Nat) :=
     -- The distance and 3, without its highest bit, are the 10 bits after the one that ends the stream.
     let offset := bytes + literals + 2 + 3
-    let copy := [(8 * literals).toUInt8] ++ List.replicate literals 0x65 ++ [0x01, 0x54, literals.toUInt8, 0x0A, 0x00, offset.toUInt8, 0x04]
+    let copy := [(8 * literals).toUInt8] ++ List.replicate literals 0x65 ++
+      [0x01, 0x54, literals.toUInt8, 0x0A, 0x00, offset.toUInt8, 0x04]
     endings (frame (block 1 bytes [0x78] false ++ compressed copy))
       ((Dictionary.raw "ABCDEFGHIJKLMNOP".toUTF8).toOption.getD .none)
   ends 1020 3 = (.done, .done) && ends 1020 4 = (.done, .done) && ends 1020 5 = (.error .windowOffset, .done) &&
@@ -280,9 +282,11 @@ def offset_codes_by_rules : Bool :=
 /-- spec 062 FR9, FR13: which bytes are a dictionary. Raw ones "must be at least 8 bytes", "Dictionary_ID can be any value, except
 0", and a table of a dictionary has two symbols too (§5): the last one here is as in facebook/zstd's document. -/
 def dictionaries_by_rules : Bool :=
-  let isOne (bytes : ByteArray) := ((Dictionary.of bytes .standard).toOption.isSome, (Dictionary.of bytes .reference).toOption.isSome)
+  let isOne (bytes : ByteArray) :=
+    ((Dictionary.of bytes .standard).toOption.isSome, (Dictionary.of bytes .reference).toOption.isSome)
   isOne formatted = (true, true) && isOne (formatted.set! 4 0) = (false, true) &&
-  isOne (formatted.extract 28 36) = (true, true) && isOne (formatted.extract 28 35) = (false, true) && isOne .empty = (false, true) &&
+  isOne (formatted.extract 28 36) = (true, true) && isOne (formatted.extract 28 35) = (false, true) &&
+  isOne .empty = (false, true) &&
   isOne (((formatted.set! 10 0xF0).set! 11 0x03)) = (false, true) && isOne (formatted.set! 24 0x11) = (false, false)
 
 #guard dictionaries_by_rules

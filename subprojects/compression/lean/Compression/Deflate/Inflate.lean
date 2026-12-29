@@ -68,13 +68,13 @@ deriving Repr, DecidableEq
 /-- Where the text and the decoders of browsers differ (spec 060 FR6). -/
 structure Rules where
   /-- How many distance codes a block may have. The text allows 32: "HDIST, # of Distance codes - 1 (1 - 32)" (§3.2.7), and "A
-  compliant decompressor must accept the full range of possible values defined in the previous section" (§3.3). There are only 30 that
-  can occur, and zlib refuses a block with more. -/
+  compliant decompressor must accept the full range of possible values defined in the previous section" (§3.3). There are only 30
+  that can occur, and zlib refuses a block with more. -/
   distanceCodes : Nat
 deriving Repr, DecidableEq
 
-/-- What the text says: "A compliant decompressor must accept the full range of possible values defined in the previous section, and must
-accept blocks of arbitrary size" (§3.3). -/
+/-- What the text says: "A compliant decompressor must accept the full range of possible values defined in the previous section,
+and must accept blocks of arbitrary size" (§3.3). -/
 def Rules.standard : Rules := { distanceCodes := Gen.Deflate.HDIST.most }
 /-- What zlib does. -/
 def Rules.zlib : Rules := { distanceCodes := 30 }
@@ -100,12 +100,13 @@ def endOfBlock (last : Bool) (p : Piece) : Next State := if last then .last p el
 
 /-! ## Lengths and distances (§3.2.5) -/
 
-/-- The first length and the number of extra bits of a value above 256. "Literal/length values 286-287 will never actually occur in
-the compressed data" (§3.2.6). With five bits of 1, code 284 is 258 as code 285 is. The table of the text ends that row at 257; zlib takes it. -/
+/-- The first length and the number of extra bits of a value above 256. "Literal/length values 286-287 will never actually occur
+in the compressed data" (§3.2.6). With five bits of 1, code 284 is 258 as code 285 is. The table of the text ends that row at 257;
+zlib takes it. -/
 def lengthOf (value : Nat) : Option (Nat × Nat) := Gen.Deflate.lengths[value - Gen.Deflate.firstLength]?
 
-/-- The first distance and the number of extra bits of a code. "Note that distance codes 30-31 will never actually occur in the compressed
-data" (§3.2.6). -/
+/-- The first distance and the number of extra bits of a code. "Note that distance codes 30-31 will never actually occur in the
+compressed data" (§3.2.6). -/
 def distanceOf (code : Nat) : Option (Nat × Nat) := Gen.Deflate.distances[code]?
 
 /-! ## Codes (§3.2.6, §3.2.7) -/
@@ -166,13 +167,14 @@ def readLengths (code : Code) : (left again : Nat) → (read : List Nat) → Rea
         if left + 1 < count then .fail .lengthRepeat
         else readLengths code left (count - 1) ((if symbol = 0 then read.headD 0 else 0) :: read)
 
-/-- The code with these lengths, if there is one. "A code length of 0 indicates that the corresponding symbol in the literal/length or
-distance alphabet will not occur in the block, and should not participate in the Huffman code construction algorithm given earlier"
-(§3.2.7). In a prefix code every node of the tree that is no symbol has "two edges
-descending" from it (§3.2.1), so a code that leaves a sequence of bits unused is none, with two exceptions: "If only one distance
-code is used, it is encoded using one bit, not zero bits; in this case there is a single code length of one, with one unused
-code. One distance code of zero bits means that there are no distance codes used at all (the data is all literals)" (§3.2.7). The text does not say whether
-a literal/length code may have a single code of one bit too. zlib takes it, and so does this. -/
+/-- The code with these lengths, if there is one. "A code length of 0 indicates that the corresponding symbol in the
+literal/length or distance alphabet will not occur in the block, and should not participate in the Huffman code construction
+algorithm given earlier" (§3.2.7). In a prefix code every node of the tree that is no symbol has "two edges descending" from it
+(§3.2.1), so a code that leaves a sequence of bits unused is none, with two exceptions: "If only one distance code is used, it is
+encoded using one bit, not zero bits; in this case there is a single code length of one, with one unused code. One distance code
+of zero bits means that there are no distance codes used at all (the data is all literals)" (§3.2.7). No code has zero bits: the
+last sentence is about a code length of zero, by erratum 8429 (`docs/spec-issues/deflate-no-distance-codes.md`). The text does not
+say whether a literal/length code may have a single code of one bit too. zlib takes it, and so does this (docs/open-points.md). -/
 def codeOf (lengths : List Nat) : Option Code :=
   match Code.ofLengths 15 lengths with
   | some t => if t.isComplete || lengths.all (· == 0) || (lengths.all (· ≤ 1) && lengths.count 1 == 1) then some t else none
@@ -222,9 +224,9 @@ def header (rules : Rules) : Reader Error (Next State) := do
   | .dynamic => return .more .nothing (.coded (← dynamicCodes rules) last)
   | .reserved => .fail .reservedBlockType
 
-/-- An element of a compressed block. The extra bits are numbers like all others here, the least-significant bit first (§3.1.1).
-§3.2.5 says otherwise: "The extra bits should be interpreted as a machine integer stored with the most-significant bit first,
-e.g., bits 1110 represent the value 14." No decoder does so, and erratum 7764, reported and not verified, corrects it.
+/-- An element of a compressed block. "The extra bits should be interpreted as a machine integer stored with the most-significant
+bit first, e.g., bits 1110 represent the value 14" (§3.2.5). They are stored as every number here is (§3.1.1), the other way
+round: erratum 7764 corrects it (`docs/spec-issues/deflate-extra-bits.md`).
 
 "Note that a duplicated string reference may refer to a string in a previous block; i.e., the backward distance may cross one or
 more block boundaries. However a distance cannot refer past the beginning of the output stream. (An application using a preset
@@ -248,9 +250,9 @@ def element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (o
       pure (.more (.bytes (copyFrom history out start (first + distance) (base + length) .empty)) (.coded codes last))
     else .fail .distanceTooFar
 
-/-- The next element of a stream, whose output is what `out` has from `start` on: the header of a block with the representation of its codes
-(`header`), a byte of a stored block, or an element of a compressed one (`element`). `Format.run` takes one after the other until the last
-block ends. "In all cases, the decoding algorithm for the actual data is as follows:
+/-- The next element of a stream, whose output is what `out` has from `start` on: the header of a block with the representation of
+its codes (`header`), a byte of a stored block, or an element of a compressed one (`element`). `Format.run` takes one after the
+other until the last block ends. "In all cases, the decoding algorithm for the actual data is as follows:
 
     do
        read block header from input stream.

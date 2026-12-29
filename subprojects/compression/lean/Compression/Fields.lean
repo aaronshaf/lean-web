@@ -19,7 +19,8 @@ deriving Repr, DecidableEq, Inhabited
 /-- The value of a field: `FDICT.of flg`. -/
 def Field.of (f : Field) (value : Nat) : Nat := (value >>> f.low) % (1 <<< f.count)
 
-/-- A number of things that a field says: they are at least `least`, so the field has only what is above it, and at most `most`. -/
+/-- A number of things that a field says: they are at least `least`, so the field has only what is above it, and at most
+`most`. -/
 structure Count where
   field : Field
   least : Nat
@@ -35,6 +36,8 @@ structure SizeFormat where
   streams : Nat
   /-- How many bytes the header has. -/
   bytes : Nat
+  /-- The smallest Regenerated_Size. -/
+  least : Nat
   /-- Regenerated_Size. -/
   regenerated : Field
   /-- Compressed_Size, without any bits when it is not there. -/

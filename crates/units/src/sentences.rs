@@ -197,6 +197,12 @@ impl Passage {
         found
     }
 
+    /// Where the words and signs are that are in the quotations.
+    pub fn places_quoted(&self, quotations: &[&Quotation]) -> Vec<Range<usize>> {
+        let all = self.tokens_quoted(quotations).into_iter().filter(|(_, is_quoted)| *is_quoted);
+        all.map(|(token, _)| token.place).collect()
+    }
+
     /// Whether a part of the text is in the quotations and in these other parts of it, all of it.
     pub fn is_said(&self, quotations: &[&Quotation], said: &[Range<usize>], part: &Range<usize>) -> bool {
         let own = self.tokens_quoted(quotations).into_iter().filter(|(token, _)| token.is_in(part));

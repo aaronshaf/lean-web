@@ -64,8 +64,8 @@ def sizeFormat (type : Gen.Zstd.LiteralsBlockType) (first : Nat) : SizeFormat :=
 
 /-- The Literals_Section at the beginning of a block. "This field describes how literals are packed" (§3.1.1.3.1.1) It is one of
 
-* "Raw_Literals_Block: Literals are stored uncompressed. Literals_Section_Content is Regenerated_Size" (§3.1.1.3.1.1). "The data in
-  Stream_1 is Regenerated_Size bytes long. It contains the raw literals data to be used during Sequence Execution (Section
+* "Raw_Literals_Block: Literals are stored uncompressed. Literals_Section_Content is Regenerated_Size" (§3.1.1.3.1.1). "The data
+  in Stream_1 is Regenerated_Size bytes long. It contains the raw literals data to be used during Sequence Execution (Section
   3.1.1.3.2)" (§3.1.1.3.1.2)
 * "RLE_Literals_Block: Literals consist of a single-byte value repeated Regenerated_Size times. Literals_Section_Content is 1"
   (§3.1.1.3.1.1). "Stream_1 consists of a single byte that should be repeated Regenerated_Size times to generate the decoded
@@ -78,7 +78,8 @@ def sizeFormat (type : Gen.Zstd.LiteralsBlockType) (first : Nat) : SizeFormat :=
   as data corruption. Literals_Section_Content is Compressed_Size" (§3.1.1.3.1.1)
 
 "Both of these modes contain Huffman-coded data. For Treeless_Literals_Block, the Huffman table comes from the previously
-compressed literals block, or from a dictionary; see Section 5" (§3.1.1.3.1.4). "This section is only present when the
+compressed literals block, or from a dictionary; see Section 5" (§3.1.1.3.1.4): that is the last block with a tree of its own, by
+erratum 8668 (`docs/spec-issues/zstandard-treeless-literals.md`) and as said above. "This section is only present when the
 Literals_Block_Type type is Compressed_Literals_Block (2). The format of Huffman_Tree_Description can be found in Section 4.2.1.
 The size of Huffman_Tree_Description is determined during the decoding process. It must be used to determine where streams begin."
 "Total_Streams_Size = Compressed_Size - Huffman_Tree_Description_Size" (§3.1.1.3.1.5), as "Note that Compressed_Size includes the
@@ -112,7 +113,7 @@ def literalsSection (rules : Rules) (most : Nat) (room : Option Nat) (tree : Opt
     let size := format.regenerated.of header
     let used := format.bytes + format.compressed.of header
     if most < size then throw .literalsSize
-    if format.streams ≠ 1 && size < 6 then throw .fewLiterals
+    if size < format.least then throw .fewLiterals
     if block.size < used then throw .literalsEnd
     if room.any (· < size) then throw .contentSize
     let own := block.extract format.bytes used

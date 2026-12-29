@@ -25,15 +25,16 @@ compressed data, while skippable frames contain custom user metadata" (§3.1)
 "A compliant decompressor must be able to decompress at least one working set of parameters that conforms to the specifications
 presented here. It may also ignore informative fields, such as the checksum. Whenever it does not support a parameter defined in
 the compressed stream, it must produce an unambiguous error code and associated error message explaining which parameter is
-unsupported" (§3): `Rules.standard` supports all parameters, a limit has its own name (`Limit`), and an informative field that is
-there is checked. "It is highly recommended to fuzz-test (i.e., provide invalid, unexpected, or random input and verify safe
-operation of) decoder implementations to test and harden their capability to detect bad frames and deal with them without any
-adverse system side effect" (§8): `cargo xtask differential compression/node` does that against the reference decoder. "A decoder
-has to demonstrate capabilities to detect and prevent any kind of data tampering in the compressed frame from triggering system
-faults, such as reading or writing beyond allowed memory ranges. This can be guaranteed by either the implementation language or
-careful bound checkings. Of particular note is the encoding of Number_of_Sequences values that cause the decoder to read into the
-block header (and beyond), as well as the indication of a Frame_Content_Size that is smaller than the actual decompressed data, in
-an attempt to trigger a buffer overflow" (§8): it is a function of bytes in Lean, which reads nothing beyond an array.
+unsupported" (§3): `Rules.standard` supports all parameters, and a limit has its own name (`Limit`). A checksum is not ignored,
+but checked: erratum 9228 corrects this paragraph (`docs/spec-issues/zstandard-checksums.md`). "It is highly recommended to
+fuzz-test (i.e., provide invalid, unexpected, or random input and verify safe operation of) decoder implementations to test and
+harden their capability to detect bad frames and deal with them without any adverse system side effect" (§8): `cargo xtask
+differential compression/node` does that against the reference decoder. "A decoder has to demonstrate capabilities to detect and
+prevent any kind of data tampering in the compressed frame from triggering system faults, such as reading or writing beyond
+allowed memory ranges. This can be guaranteed by either the implementation language or careful bound checkings. Of particular note
+is the encoding of Number_of_Sequences values that cause the decoder to read into the block header (and beyond), as well as the
+indication of a Frame_Content_Size that is smaller than the actual decompressed data, in an attempt to trigger a buffer overflow"
+(§8): it is a function of bytes in Lean, which reads nothing beyond an array.
 
 An element is the header of a frame, that of a block, a block, or a byte of one that is not compressed. A compressed block is read
 whole, because its streams begin at their ends.
@@ -150,9 +151,9 @@ inductive State where
   /-- At Content_Checksum. -/
   | checksum (f : Frame)
 
-/-- The byte `i` of a magic number, "4 bytes, little-endian format": 0xFD2FB528 for a Zstandard frame (§3.1.1), and for a skippable one
-"0x184D2A5?, which means any value from 0x184D2A50 to 0x184D2A5F" (§3.1.2). A decoder sees at once when the number begins
-like neither. Gives which of the two are still possible. -/
+/-- The byte `i` of a magic number, "4 bytes, little-endian format": 0xFD2FB528 for a Zstandard frame (§3.1.1), and for a
+skippable one "0x184D2A5?, which means any value from 0x184D2A50 to 0x184D2A5F" (§3.1.2). A decoder sees at once when the number
+begins like neither. Gives which of the two are still possible. -/
 def magicByte (i : Nat) (possible : Bool × Bool) : Reader Error (Bool × Bool) := do
   let b ← .number 8
   let own (magic : Nat) : Nat := magic / 256 ^ i % 256
@@ -290,10 +291,10 @@ def decode (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standar
   window := State.window
 
 /-- What a file of frames decodes to, or a body with the content coding `Gen.Zstd.coding`, "A stream of bytes compressed using the
-Zstandard protocol" (§7.2). IANA registered more names for such data (§7): the media type `Gen.Zstd.mediaType` with the file extension
-`Gen.Zstd.extension`, and the suffix `Gen.Zstd.suffix` of other media types. The text before this one had no limit of the block's size for a
-Raw_Block; here every block has it. "The decompressed content of multiple concatenated frames is the concatenation of each
-frame's decompressed content" (§3.1). -/
+Zstandard protocol" (§7.2). IANA registered more names for such data (§7): the media type `Gen.Zstd.mediaType` with the file
+extension `Gen.Zstd.extension`, and the suffix `Gen.Zstd.suffix` of other media types. The text before this one had no limit of
+the block's size for a Raw_Block; here every block has it. "The decompressed content of multiple concatenated frames is the
+concatenation of each frame's decompressed content" (§3.1). -/
 def decodeFrames (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (dictionary : Dictionary := .none) :
     Decoded Error :=
   (frames rules dictionary).decodeAll (· matches .start) data limits
@@ -340,11 +341,12 @@ def skippablesFrom (rules : Rules) (dictionary : Dictionary) (data : ByteArray) 
       | .done => skippablesFrom rules dictionary data fuel (start + frame.used)
       | _ => []
 
-/-- The skippable frames of a file, whose other frames are whole by `rules`, as in `decodeFrames`. "It should be noted that a skippable frame can be used to watermark a stream of concatenated
-frames embedding any kind of tracking information (even just a Universally Unique Identifier (UUID)). Users wary of such
-possibility should scan the stream of concatenated frames in an attempt to detect such frames for analysis or removal" (§3.1.2).
-"As discussed in Section 3.1.2, it is possible to store arbitrary user metadata in skippable frames. While such frames are ignored
-during decompression of the data, they can be used as a watermark to track the path of the compressed payload" (§8) -/
+/-- The skippable frames of a file, whose other frames are whole by `rules`, as in `decodeFrames`. "It should be noted that a
+skippable frame can be used to watermark a stream of concatenated frames embedding any kind of tracking information (even just a
+Universally Unique Identifier (UUID)). Users wary of such possibility should scan the stream of concatenated frames in an attempt
+to detect such frames for analysis or removal" (§3.1.2). "As discussed in Section 3.1.2, it is possible to store arbitrary user
+metadata in skippable frames. While such frames are ignored during decompression of the data, they can be used as a watermark to
+track the path of the compressed payload" (§8) -/
 def skippables (data : ByteArray) (rules : Rules := .standard) (dictionary : Dictionary := .none) : List Skippable :=
   skippablesFrom rules dictionary data data.size 0
 
