@@ -66,22 +66,28 @@ def properties : List (Case × Int) := [
   ({ pattern := u%"\\p{AHex}", text := u%"a", u := true }, 1),
   ({ pattern := u%"[\\p{Lt}&&\u01C6]", text := u%"\u01C6", v := true, i := true }, 1)]
 
-/-- Patterns that only Annex B has, and what they give. -/
-def annexB : List (Case × Int) := [
+/-- Patterns that only Annex B has, and what they give: with modifiers, -/
+def modifiers : List (Case × Int) := [
   ({ pattern := u%"(?ii:a)", text := u%"a" }, -2),
   ({ pattern := u%"(?i-i:a)", text := u%"a" }, -2),
   ({ pattern := u%"(?-:a)", text := u%"a" }, -2),
-  ({ pattern := u%"(?i-:a)", text := u%"A" }, 1),
+  ({ pattern := u%"(?i-:a)", text := u%"A" }, 1)]
+
+/-- with a `\` in front of `c`, -/
+def backslashes : List (Case × Int) := [
   ({ pattern := u%"[\\c]", text := u%"\\", u := true }, -2),
   ({ pattern := u%"[\\c]", text := u%"\\" }, 1),
-  ({ pattern := u%"(?=a)*a", text := u%"a" }, 1),
-  ({ pattern := u%"(?!a){2}b", text := u%"b" }, 1),
   ({ pattern := u%"[\\c1-\\c5]", text := u%"\u0015" }, 1)]
+
+/-- and with a quantifier after a lookahead. -/
+def quantified : List (Case × Int) := [
+  ({ pattern := u%"(?=a)*a", text := u%"a" }, 1),
+  ({ pattern := u%"(?!a){2}b", text := u%"b" }, 1)]
 
 /-- The algorithms that these matches run. -/
 def used : List AlgId :=
   let P := lower Es edition.ops
-  (properties ++ annexB).foldl (fun seen (c, _) => match c.start P with
+  (properties ++ modifiers ++ backslashes ++ quantified).foldl (fun seen (c, _) => match c.start P with
     | .ok c => Meta.calledBy P 5000 c 0 seen
     | .error _ => seen) []
 
@@ -101,10 +107,21 @@ theorem lone_properties : allGive properties = true := by
   rw [Es2026.eq_lower]
   kernel_decides
 
-/-- spec 010 FR7 (§B.1.2, `annex-b-modifier-errors`, `backslash-c-in-a-class`, `annex-b-quantified-assertion`,
-`control-letter-in-a-range`): the errors for modifiers hold in Annex B's alternatives too; a `\` in front of `c` stands for itself
-in a class, but not with the flag `u`; a lookahead can have a quantifier; and `\c1` can be an end of a range. -/
-theorem patterns_of_annex_b : allGive annexB = true := by
+/-- spec 010 FR7 (§B.1.2, `annex-b-modifier-errors`): the errors for modifiers hold in Annex B's alternatives too. -/
+theorem modifiers_have_their_errors : allGive modifiers = true := by
+  unfold allGive
+  rw [Es2026.eq_lower]
+  kernel_decides
+
+/-- spec 010 FR7 (§B.1.2, §B.1.2.3, `backslash-c-in-a-class`, `control-letter-in-a-range`): a `\` in front of `c` stands for itself in a
+class, but not with the flag `u`, and `\c1` can be an end of a range. -/
+theorem backslash_c_in_a_class : allGive backslashes = true := by
+  unfold allGive
+  rw [Es2026.eq_lower]
+  kernel_decides
+
+/-- spec 010 FR7 (§B.1.2, `annex-b-quantified-assertion`): a lookahead can have a quantifier. -/
+theorem lookaheads_have_quantifiers : allGive quantified = true := by
   unfold allGive
   rw [Es2026.eq_lower]
   kernel_decides
