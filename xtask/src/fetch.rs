@@ -416,9 +416,14 @@ fn newest(repo: &Repo, latest: &Latest) -> Result<String> {
         Latest::Tags { tags, pattern } => {
             (repo::output(git(repo).args(["ls-remote", "--tags", "--refs", tags]))?, pattern)
         }
-        Latest::Page { page, pattern } => (repo::output(curl(repo, &PATIENCE).arg(page))?, pattern),
+        Latest::Page { page, pattern } => (text(&repo::bytes(curl(repo, &PATIENCE).arg(page))?), pattern),
     };
     found(&listing, pattern).with_context(|| format!("nothing matches `{}`", pattern.trim_end()))
+}
+
+/// A page in some encoding that has the characters of ASCII. A version and what is around it are of those.
+fn text(page: &[u8]) -> String {
+    String::from_utf8_lossy(page).into_owned()
 }
 
 /// What a repository calls the newest commit of a branch, or without one of its main branch.
@@ -489,6 +494,14 @@ mod tests {
                 && order("1.9") < order("1.10")
                 && order("8.4.6") == order("8.4.6")
         );
+    }
+
+    /// spec 003 FR7: a version is found on a page that is not in UTF-8, as the ITU's are, whose links to corrections go on after the
+    /// name of a recommendation.
+    #[test]
+    fn pages_in_other_encodings_are_read() {
+        let page = b"R\xe9vision <a href=\"T-REC-T.871-201105-I\"> <a href=\"T-REC-T.871-201303-I!Err1\">";
+        assert_eq!(found(&text(page), "T-REC-T.871-{version}-I\"").as_deref(), Some("201105"));
     }
 
     /// spec 003 FR7: the hash covers every path and every byte, and nothing else.

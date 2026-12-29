@@ -60,11 +60,17 @@ pub fn run(command: &mut Command) -> Result<bool> {
 /// Run a command and return its standard output; an error, with its standard error, if it fails.
 pub fn output(command: &mut Command) -> Result<String> {
     let shown = show(command);
+    String::from_utf8(bytes(command)?).with_context(|| format!("`{shown}` printed text that is not UTF-8"))
+}
+
+/// The same for output that may be anything.
+pub fn bytes(command: &mut Command) -> Result<Vec<u8>> {
+    let shown = show(command);
     let out = command.output().with_context(|| format!("running `{shown}`"))?;
     if !out.status.success() {
         bail!("`{shown}` failed ({}): {}", out.status, String::from_utf8_lossy(&out.stderr).trim());
     }
-    String::from_utf8(out.stdout).with_context(|| format!("`{shown}` printed text that is not UTF-8"))
+    Ok(out.stdout)
 }
 
 fn show(command: &Command) -> String {
