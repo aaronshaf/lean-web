@@ -4,9 +4,9 @@ import Fonts.Outline
 /-!
 # Charstrings
 
-The glyphs of a CFF font are programs: numbers go on a stack, and operators take them to draw lines and curves, to
-declare hints and to compute (Adobe Technical Note #5177, "The Type 2 Charstring Format", whose section numbers these
-are; CFF2, "CharString", has fewer operators and two for variations).
+The glyphs of a CFF font are programs: numbers go on a stack, and operators take them to draw lines and curves, to declare hints and to
+compute (Adobe Technical Note #5177, whose section numbers these are; `CFF2` has fewer operators and two for variations,
+`cff2#charstring`).
 
 A program is run into the steps it takes, in order: the stems it declares, the masks, and the path. A program that the
 format does not allow, or whose result it calls undefined, has none: what an engine makes of it is the engine's.
@@ -35,7 +35,7 @@ deriving Repr, DecidableEq, Inhabited
 
 /-! ## Random numbers -/
 
-/-- A number "greater than zero and less than or equal to one" (§4.4, random). -/
+/-- A number above 0 and up to 1 (§4.4, random). -/
 abbrev Fraction := { r : Rat // 0 < r ∧ r ≤ 1 }
 
 /-- One of 65,536 fractions. -/
@@ -48,9 +48,9 @@ def Fraction.of (n : Fin 0x10000) : Fraction :=
     rw [Rat.div_mul_cancel (Rat.ne_of_gt h), Rat.one_mul]
     exact_mod_cast n.isLt⟩
 
-/-- What `random` gives when nobody says something else: the k-th number of a generator that begins at a seed. The text asks
-for "a pseudo random number" and does not say which. This is SplitMix64 (G. L. Steele, D. Lea and C. H. Flood, "Fast
-splittable pseudorandom number generators", 2014), whose highest 16 bits count. -/
+/-- What `random` gives when nobody says something else: the k-th number of a generator that begins at a seed. The text asks for a number
+that seems random and does not say which. This is SplitMix64 (G. L. Steele, D. Lea and C. H. Flood, "Fast splittable pseudorandom number
+generators", 2014), whose highest 16 bits count. -/
 def pseudoRandom (seed : Int) (k : Nat) : Fraction :=
   let z : UInt64 := UInt64.ofInt seed + UInt64.ofNat (k + 1) * 0x9e3779b97f4a7c15
   let z := (z ^^^ (z >>> 30)) * 0xbf58476d1ce4e5b9
@@ -131,7 +131,7 @@ def popInt (s : State) : Read (Int × State) := do
   if v.den ≠ 1 then throw "a number that has to be an integer"
   return (v.num, s)
 
-/-- "All stack operations must observe the stack limit" (Appendix B; CFF2, "Stack-based CFF2 decoding"). -/
+/-- No operator puts more on the stack than fits (Appendix B; `cff2#stack-based-cff2-decoding`). -/
 def push (env : Env) (s : State) (v : Rat) : Read State :=
   if s.stack.size ≥ (if env.cff2 then 513 else 48) then throw "too many numbers on the stack"
   else return { s with stack := s.stack.push (← bounded env.mostBits v) }
@@ -172,7 +172,7 @@ def curve (s : State) (dxa dya dxb dyb dxc dyc : Rat) : State :=
   let y3 := y2 + dyc
   { s with x := x3, y := y3, steps := s.steps.push (.curveTo x1 y1 x2 y2 x3 y3) }
 
-/-- "Every character path and subpath must begin with one of the moveto operators" (§4.1). -/
+/-- A contour begins with a move (§4.1). -/
 def takePath (env : Env) (s : State) (takes : Nat → Bool) : Read (Array Rat × State) := do
   if s.part ≠ .path then throw "a path that does not begin with a move"
   s.take env takes
@@ -202,29 +202,28 @@ def declare (env : Env) (s : State) (isHorizontal : Bool) (a : Array Rat) : Read
 
 end State
 
-/-- `hstem`, `vstem` and the two for charstrings with masks. "All hints must be declared at the beginning" (§4.3). -/
+/-- `hstem`, `vstem` and the two for charstrings with masks. They come before everything else (§4.3). -/
 def stems (env : Env) (s : State) (isHorizontal : Bool) : Read State := do
   unless s.part = .horizontal ∨ s.part = .vertical ∧ !isHorizontal do throw "a stem after what has to follow it"
   let (a, s) ← s.take env fun n => n ≥ 2 ∧ n % 2 = 0
   s.declare env isHorizontal a
 
-/-- `hintmask` and `cntrmask`, before the bits. Numbers before the first of them are vertical stems whose operator was
-left out: "If hstem and vstem hints are both declared at the beginning of a charstring", then "the vstem hint operator
-need not be included" (§4.3, hintmask). Fonts leave it out without horizontal stems too, and the numbers can be nothing
+/-- `hintmask` and `cntrmask`, before the bits. Numbers before the first of them are vertical stems whose operator was left out, which a
+charstring with horizontal stems can do (§4.3, hintmask). Fonts leave it out without horizontal stems too, and the numbers can be nothing
 else then. -/
 def beginMask (env : Env) (s : State) (isHint : Bool) : Read State := do
   let (a, s) ← s.take env (· % 2 = 0)
   let s ← if a.isEmpty then pure s else
     if s.part = .horizontal ∨ s.part = .vertical then s.declare env false a
     else throw "numbers before a mask that are no stems"
-  -- "cntrmask and/or hintmask must not occur if the charstring has no stem hints" (§3.1)
+  -- a mask is for a charstring with stems (§3.1)
   if s.stems = 0 then throw "a mask without stems"
   if isHint then return if s.part = .path then s else { s with part := .masks }
   if s.part = .masks ∨ s.part = .path then throw "counters after a mask"
   return { s with part := .counters }
 
-/-- The bits of a mask, one for each stem, the highest bit of the first byte first. "Unused bits in the mask, if any,
-must be zero", and mean nothing when they are not. -/
+/-- The bits of a mask, one for each stem, the highest bit of the first byte first. The bits that are left are 0 (§4.3), and mean nothing
+when they are not. -/
 def readMask (b : Bytes) (offset stems : Nat) : Read (Array Bool) := do
   let bits ← (List.range ((stems + 7) / 8 * 8)).mapM fun k => return (← b.u8 (offset + k / 8)).testBit (7 - k % 8)
   return (bits.take stems).toArray
@@ -246,8 +245,8 @@ inductive Next where
 def bias (count : Nat) : Int :=
   if count < 1240 then 107 else if count < 33900 then 1131 else 32768
 
-/-- The subroutine that a number means. "Calling an undefined subr (gsubr) has undefined results." Appendix B allows 65,536 of them,
-and no INDEX of `CFF ` can have more. -/
+/-- The subroutine that a number means. What a number means that names none is not defined (§4.7). Appendix B allows 65,536 of them, and
+no INDEX of `CFF ` can have more. -/
 def subroutine (subrs : Index) (n : Int) : Read Bytes := do
   let k := n + bias subrs.count
   if k < 0 then throw "no subroutine with this number"
@@ -294,7 +293,7 @@ def flex (env : Env) (s : State) (operator : Nat) : Read State := do
     let (a, s) ← s.takePath env (· = 11)
     let sum (first : Nat) : Rat := (List.range 5).foldl (fun sum k => sum + a[first + 2 * k]!) 0
     let (dx, dy) := (sum 0, sum 1)
-    -- "If abs(dx) > abs(dy), then the last point's x-value is given by d6, and its y-value is equal to y."
+    -- the last number goes on in the direction in which the curves reach further, and back to the start in the other (§4.1, flex1)
     let (dx6, dy6) := if dx.abs > dy.abs then (a[10]!, -dy) else (-dx, a[10]!)
     return ((s.add (.flex 50)).curves a 0 1).curve a[6]! a[7]! a[8]! a[9]! dx6 dy6
 
@@ -310,7 +309,7 @@ def compute (env : Env) (s : State) (operator : Nat) : Read State := do
   | 9 => one fun a => return a.abs
   | 10 => two fun a b => return a + b
   | 11 => two fun a b => return a - b
-  | 12 => two fun a b => if b = 0 then throw "a division by zero" else return a / b  -- "undefined if overflow occurs"
+  | 12 => two fun a b => if b = 0 then throw "a division by zero" else return a / b  -- a sum that is too large is not defined (§4.4)
   | 14 => one fun a => return -a  -- neg
   | 15 => two fun a b => return truth (a = b)  -- eq
   | 18 => return (← s.pop).2  -- drop
@@ -319,7 +318,7 @@ def compute (env : Env) (s : State) (operator : Nat) : Read State := do
     if i < 0 ∨ i ≥ 32 then throw "a place that is not in the transient array"
     let t := if s.transient.isEmpty then Array.replicate 32 none else s.transient
     return { s with transient := t.set! i.toNat (some v) }
-  | 21 =>  -- get: "If get is executed prior to put for i …, the value returned is undefined"
+  | 21 =>  -- get: what was never put there is not defined (§4.5)
     let (i, s) ← s.popInt
     let some (some v) := if i < 0 then none else s.transient[i.toNat]? | throw "get without put"
     s.push env v
@@ -330,16 +329,16 @@ def compute (env : Env) (s : State) (operator : Nat) : Read State := do
     let s ← s.push env (env.random s.drawn).val
     return { s with drawn := s.drawn + 1 }
   | 24 => two fun a b => return a * b
-  | 26 => one fun a =>  -- sqrt: "If num is negative, the result is undefined"
+  | 26 => one fun a =>  -- sqrt: the root of a number below 0 is not defined (§4.4)
     if a < 0 then throw "the root of a negative number" else return root a
   | 27 => do let (a, _) ← s.pop; s.push env a  -- dup
   | 28 => do let (b, s) ← s.pop; let (a, s) ← s.pop; (← s.push env b).push env a  -- exch
-  | 29 =>  -- index: "If i is negative, the top element is copied. If i is greater than X, the operation is undefined."
+  | 29 =>  -- index: below 0 it is the uppermost one, and beyond the last one it is not defined (§4.6)
     let (i, s) ← s.popInt
     let i := i.toNat
     if i ≥ s.stack.size then throw "index beyond the bottom of the stack"
     s.push env s.stack[s.stack.size - 1 - i]!
-  | 30 =>  -- roll: N J, "N must be a non-negative integer"
+  | 30 =>  -- roll: N J, and N is a whole number from 0 on (§4.6)
     let (j, s) ← s.popInt; let (n, s) ← s.popInt
     if n < 0 ∨ n.toNat > s.stack.size then throw "roll of more numbers than there are"
     let n := n.toNat
@@ -348,10 +347,10 @@ def compute (env : Env) (s : State) (operator : Nat) : Read State := do
     -- an upward motion by J: what was at place k from the bottom goes to place k + J
     let turned := (Array.range n).map fun (k : Nat) => part[(((k : Int) - j) % n).toNat]!
     return { s with stack := s.stack.extract 0 base ++ turned }
-  -- "The behavior of undefined operators is unspecified" (§3.3)
+  -- what an operator does that nobody knows is left open (§3.3)
   | _ => throw "an operator that is not defined"
 
-/-- `vsindex`, which "may be used only once in a CharString and must precede the first use of the blend operator". -/
+/-- `vsindex`, which a charstring has once at most, and before its first `blend` (`cff2#variation-operators:1`). -/
 def pickRegions (env : Env) (s : State) : Read State := do
   if !s.canPick then throw "vsindex after blend, or a second time"
   let (a, s) ← s.take env (· = 1)
@@ -410,9 +409,9 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
   | 12 =>
     let operator ← b.u8 (offset + 1)
     if 34 ≤ operator ∧ operator ≤ 37 then return .go 1 (← flex env s operator)
-    -- "if an unrecognized operator is encountered while decoding, it is ignored and the stack is cleared"
+    -- CFF2: an operator that nobody knows does nothing but clear the stack
     else if env.cff2 then return .go 1 { s with stack := #[] }
-    -- `dotsection` "has always been treated as a no-op" (Appendix C)
+    -- `dotsection` does nothing (Appendix C)
     else if operator = 0 then do let (_, s) ← s.take env (· = 0); return .go 1 s
     else return .go 1 (← compute env s operator)
   | _ =>
@@ -431,9 +430,9 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
       | 14 => return .done (← endchar env s)
       | _ => throw "an operator that is not defined"
 
-/-- Run the bytes from an offset on, for at most `fuel` operators. `callers` are the places that subroutines go back to,
-the innermost first. In CFF2 the end of the bytes is the end of the charstring, or of the subroutine; in `CFF ` a
-charstring "must end with an endchar operator", and a subroutine "with either an endchar or a return operator". -/
+/-- Run the bytes from an offset on, for at most `fuel` operators. `callers` are the places that subroutines go back to, the innermost
+first. In CFF2 the end of the bytes is the end of the charstring, or of the subroutine; in `CFF ` a charstring ends with `endchar`, and a
+subroutine with that or with `return` (§4.7). -/
 def run (env : Env) : (fuel : Nat) → (callers : List (Bytes × Nat)) → Bytes → (offset : Nat) → State → Read State
   | 0, _, _, _, _ => .error (.limit "operators of a charstring")
   | fuel + 1, callers, b, offset, s => do
@@ -466,7 +465,7 @@ deriving Inhabited
 that `random` gives; without them they come from the seed in the Private DICT of the glyph (#5176, Table 23, initialRandomSeed). -/
 def glyphSteps (t : Table) (glyph : Nat) (mostOperators : Nat) (random? : Option (Nat → Fraction) := none)
     (mostBits : Nat := mostBits) : Read GlyphSteps := do
-  -- "The CFF Top DICT must specify a CharstringType value of 2" (OpenType, "CFF")
+  -- OpenType has charstrings of type 2 only (`cff#:3`)
   if !t.cff2 ∧ (← t.top.natural? 0x0C06).getD 2 ≠ 2 then throw "charstrings of a type other than 2"
   let scalars := (scalars t.variations? t.instance_ · mostBits)
   let run1 (glyph : Nat) (x y : Rat) (drawn : Nat) : Read State := do
@@ -485,7 +484,7 @@ def glyphSteps (t : Table) (glyph : Nat) (mostOperators : Nat) (random? : Option
   match s.accent? with
   | none => return { width? := s.width?, parts := #[s.steps] }
   | some (adx, ady, bchar, achar) =>
-    -- "The bchar and achar refer to glyph names in StandardEncoding" (Appendix C), and glyphs with CIDs have no names
+    -- the two codes are those of names in the Standard Encoding (Appendix C), and glyphs with CIDs have no names
     if t.isCid then throw "a glyph made of two in a font without names"
     let sids ← t.charset
     let named (code : Nat) : Read Nat := do
@@ -494,7 +493,7 @@ def glyphSteps (t : Table) (glyph : Nat) (mostOperators : Nat) (random? : Option
       return glyph
     let accent ← run1 (← named achar) adx ady s.drawn
     let base ← run1 (← named bchar) 0 0 accent.drawn
-    -- "This construct may not be nested."
+    -- a glyph of this kind is not made of others of its kind (Appendix C)
     if accent.accent?.isSome ∨ base.accent?.isSome then throw "a part of a glyph that has parts of its own"
     return { width? := s.width?, parts := #[s.steps, accent.steps, base.steps] }
 
@@ -508,8 +507,8 @@ structure Pen where
 
 namespace Pen
 
-/-- End a contour. "If the current path is open when a moveto operator is encountered, the path is closed" (§4.1), with a
-line, so a last point that is the first one is left out. A contour of one point draws nothing. -/
+/-- End a contour. The next move closes it (§4.1), with a line, so a last point that is the first one is left out. A contour of one point
+draws nothing. -/
 def close (p : Pen) : Pen :=
   let { outline := { points, ends }, first, start } := p
   let isBack := points.size > first + 1 ∧ (points.back?.any fun q => q.kind = .on ∧ (q.x, q.y) = start) = true
@@ -528,10 +527,10 @@ def add (p : Pen) (points : List (OutlinePoint Rat)) : Pen :=
 
 end Pen
 
-/-- Whether two curves are drawn as a line, on a device that takes charstrings to pixels by `device`: "when the flex depth is
-less than fd/100 device pixels". The depth is how far the point where they join is from the last one, up or down when the
-curves are more horizontal than vertical, and across when not. Which one they are says how far the last control point is from
-where they start (§4.1, flex and flex1 with Figure 3). -/
+/-- Whether two curves are drawn as a line, on a device that takes charstrings to pixels by `device`: when the depth of the flex is less
+than a hundredth of `fd` in pixels (`cff2#path-operators-that-draw-curves:1`). The depth is how far the point where they join is from the
+last one, up or down when the curves are more horizontal than vertical, and across when not. Which one they are says how far the last
+control point is from where they start (§4.1, flex and flex1 with Figure 3). -/
 def isShallow (device : FontMatrix) (fd : Rat) (first join control last : Rat × Rat) : Bool :=
   let isHorizontal := (control.1 - first.1).abs > (control.2 - first.2).abs
   let (x, y) := if isHorizontal then (0, join.2 - last.2) else (join.1 - last.1, 0)

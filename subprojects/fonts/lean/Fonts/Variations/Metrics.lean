@@ -103,7 +103,7 @@ def Font.mvar? (f : Font) : Read (Option ValueVariations) := do
   let t ← Mvar.read b
   if t.majorVersion ≠ 1 then throw "an unknown version of MVAR"
   if t.valueRecordCount = 0 then return none
-  -- "Implementations must use the valueRecordSize field to determine the start of each record."
+  -- each record begins so many bytes after the one before it as `valueRecordSize` says (`mvar#table-formats:1`)
   if t.valueRecordSize < ValueRecord.shape.size then throw "the values of MVAR are too short"
   let records ← Elems.of { ValueRecord.shape with size := t.valueRecordSize } b t.valueRecords.start t.valueRecordCount
   return some { records := ← records.toArray, store := ← ItemVariations.read (← b.drop t.itemVariationStoreOffset) axisCount }

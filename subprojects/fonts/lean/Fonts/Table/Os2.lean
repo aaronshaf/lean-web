@@ -3,10 +3,8 @@ import Fonts.Sfnt
 /-!
 # OS/2 and Windows metrics
 
-Each version of the table has the fields of the one before it and some more. A version 0 table can end after
-`usLastCharIndex`: Apple's documentation stops there, and "applications should check the table length for a version 0
-OS/2 table before reading these fields".
--/
+Each version of the table has the fields of the one before it and some more. A version 0 table can end after `usLastCharIndex`: Apple's
+documentation stops there, and how long a table of version 0 is says whether it has the others (`os2#version-0:1`). -/
 
 namespace Fonts
 

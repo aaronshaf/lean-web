@@ -3,10 +3,9 @@ import Fonts.Sfnt
 /-!
 # The axes of a variable font
 
-`fvar` says which axes a font has and from where to where each goes, in the units that a user picks a value in, and
-`avar` bends them. A place on an axis is normalized before anything else uses it: the lowest value is -1, the default 0
-and the highest 1 (OpenType, "OpenType Font Variations overview", Coordinate Scales and Normalization).
--/
+`fvar` says which axes a font has and from where to where each goes, in the units that a user picks a value in, and `avar` bends them. A
+place on an axis is normalized before anything else uses it: the lowest value is -1, the default 0 and the highest 1
+(`otvaroverview#coordinate-scales-and-normalization`). -/
 
 namespace Fonts
 
@@ -41,7 +40,7 @@ record InstanceRecord (axisCount instanceSize : Nat) in "fvar" "InstanceRecord" 
   coordinates : UserTuple(axisCount)
   postScriptNameID : uint16 if (instanceSize ≥ 4 * axisCount + 6)
 
-/-- "Implementations must use the axisSize and instanceSize fields to determine the start of each record." -/
+/-- Each record begins so many bytes after the one before it as `axisSize` or `instanceSize` says (`fvar#fvar-header`). -/
 def InstanceRecord.shape (axisCount instanceSize : Nat) : Shape InstanceRecord :=
   ⟨instanceSize, fun b offset => InstanceRecord.read axisCount instanceSize b offset⟩
 
@@ -60,14 +59,15 @@ def Font.fvar? (f : Font) : Read (Option (Fvar × Bytes)) := do
 /-- How many axes the font has. -/
 def Font.axisCount (f : Font) : Read Nat := return ((← f.fvar?).map (·.1.axisCount)).getD 0
 
-/-- A table that is about variations, and how many axes there are. "If axisCount is zero, then the font […] must be treated as
-a non-variable font; any variation-specific tables or data is ignored." -/
+/-- A table that is about variations, and how many axes there are. A font whose `fvar` has no axes is none that varies, and no such table
+of it counts (`fvar#fvar-header:3`). -/
 def Font.variationTable? (f : Font) (tag : Tag) : Read (Option (Bytes × Nat)) := do
   let axisCount ← f.axisCount
   if axisCount = 0 then return none
   return (← f.table? tag).map (·, axisCount)
 
-/-- What a table says of the number of axes "must be the same number as axisCount in the 'fvar' table". -/
+/-- The number of axes is that of `fvar` in every table that says one (`avar/Axis variation table:1`, `gvar/'gvar' header:1`,
+`otvarcommonformats/VariationRegionList:1`). -/
 def sameAxes (axisCount said : Nat) : Read Unit := do
   unless said = axisCount do throw "a table for another number of axes than fvar has"
 
@@ -117,9 +117,8 @@ def Font.avar? (f : Font) : Read (Option Avar) := do
 
 /-! ## Normalization
 
-"The math calculations for normalization … are done in 16.16": the values here count in 1/65536. How a quotient is
-rounded to 16.16 the standard does not say. It is rounded to the nearest here, halves away from zero, as FreeType
-does. -/
+Normalization goes in 16.16 (`otvaroverview#coordinate-scales-and-normalization`): the values here count in 1/65536. How a quotient is
+rounded to 16.16 the standard does not say. It is rounded to the nearest here, halves away from zero, as FreeType does. -/
 
 /-- A quotient of integers rounded to the nearest one, halves away from zero. -/
 def roundedQuotient (a b : Int) : Int :=
@@ -153,7 +152,7 @@ line. -/
 def bend (maps : List AxisValueMap) (value : Int) : Int :=
   let of (x : Int) := x * 4  -- from 1/16384 to 1/65536
   let maps := inOrder maps
-  -- "If any of these is missing, then no modification to axis coordinate values will be made for that axis."
+  -- without one of the three an axis is not bent at all (`avar#table-formats`)
   if [-0x4000, 0, 0x4000].all fun x => maps.any fun m => m.fromCoordinate = x ∧ m.toCoordinate = x then
     go of maps value
   else value
@@ -306,8 +305,7 @@ theorem bend.go_at {maps : List AxisValueMap} (rising : IsRising maps) {m : Axis
           | nil => cases hr
           | cons _ _ => simp
 
-/-- "An 'avar' table does not affect the mapping of minimum, default, and maximum values to -1, 0 and 1", and what is between them
-stays between them. -/
+/-- `avar` leaves -1, 0 and 1 where they are, and what is between them stays between them. -/
 def KeepsSides (bend : List AxisValueMap → Int → Int) : Prop :=
   ∀ maps, bend maps (-0x10000) = -0x10000 ∧ bend maps 0 = 0 ∧ bend maps 0x10000 = 0x10000 ∧
     (∀ value, -0x10000 ≤ value → value ≤ 0 → -0x10000 ≤ bend maps value ∧ bend maps value ≤ 0) ∧
@@ -359,8 +357,7 @@ theorem bend_keepsSides : KeepsSides bend := by
 theorem bend_out_of_order_is_wrong : ¬ KeepsSides (bend.go (· * 4)) :=
   fun h => absurd (h [⟨-0x4000, -0x4000⟩, ⟨0, 0x2000⟩, ⟨0, 0⟩, ⟨0x4000, 0x4000⟩]).2.1 (by decide +kernel)
 
-/-- "Convert the final, normalized 16.16 coordinate value to 2.14 by this method: add 0x00000002, and sign-extend shift
-to the right by 2." -/
+/-- From 16.16 to 2.14: 2 more, and a shift to the right by 2 that keeps the sign. -/
 def toF2Dot14 (x : Int) : Int := (x + 2) / 4
 
 /-- The normalized coordinates of an instance, in 1/16384. `value` is what is asked for on each axis, by its place among

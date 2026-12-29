@@ -18,7 +18,7 @@ deriving DecidableEq, Inhabited, Repr
 
 namespace Tag
 
-/-- The tag of up to four characters, filled with spaces ("padded with trailing spaces"). -/
+/-- The tag of up to four characters, filled with spaces (`otff#data-types:2`). -/
 def of (s : String) : Tag :=
   ⟨((s.toList.map Char.toNat ++ [0x20, 0x20, 0x20, 0x20]).take 4).foldl (fun n c => n * 0x100 + c % 0x100) 0⟩
 

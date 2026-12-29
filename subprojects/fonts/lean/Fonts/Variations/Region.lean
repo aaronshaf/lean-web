@@ -3,9 +3,8 @@ import Fonts.Sfnt
 /-!
 # Regions of the variation space
 
-A variable font has deltas: what a value changes by at one place of the space of its axes. How much of a delta an
-instance gets is a scalar from 0 to 1, by where the instance is in the region of the delta (OpenType, "OpenType Font
-Variations overview", Algorithm for Interpolation of Instance Values).
+A variable font has deltas: what a value changes by at one place of the space of its axes. How much of a delta an instance gets is a
+scalar from 0 to 1, by where the instance is in the region of the delta (`otvaroverview#algorithm-for-interpolation-of-instance-values`).
 
 Coordinates are normalized: the default of an axis is 0, its ends are -1 and 1. They count in 1/16384.
 -/
@@ -20,8 +19,7 @@ record RegionAxisCoordinates in "otvarcommonformats" "RegionAxisCoordinates reco
 
 namespace RegionAxisCoordinates
 
-/-- The region on one axis that only its peak describes: from the default to the peak ("In this case, the start and end
-coordinates are implicit: one is the same as the peak, and the other is the zero origin"). -/
+/-- The region on one axis that only its peak describes: from the default to the peak (`otvaroverview#variation-data`). -/
 def ofPeak (peak : Int) : RegionAxisCoordinates := ⟨min peak 0, peak, max peak 0⟩
 
 /-- What one axis gives to the scalar of a region, for an instance at a coordinate: the variable `AS` of the standard's
@@ -44,7 +42,7 @@ def regionScalar : List RegionAxisCoordinates → List Int → Rat
   | [], _ => 1
   | r :: region, instance_ => r.scalar (instance_.headD 0) * regionScalar region instance_.tail
 
-/-- The scalars of the axes "are multiplied together to produce an overall scalar". -/
+/-- The scalars of the axes make one by multiplication. -/
 def IsProduct (scalar : List RegionAxisCoordinates → List Int → Rat) : Prop :=
   (∀ c, scalar [] c = 1) ∧ ∀ r region c, scalar (r :: region) c = r.scalar (c.headD 0) * scalar region c.tail
 
@@ -60,8 +58,8 @@ def smallestScalar : List RegionAxisCoordinates → List Int → Rat
 theorem smallestScalar_is_wrong : ¬ IsProduct smallestScalar :=
   fun h => absurd (h.2 ⟨0, 2, 2⟩ [⟨0, 2, 2⟩] [1, 1]) (by decide +kernel)
 
-/-- What the deltas of a region count at an instance. The default instance "uses the default values for such items without any
-adjustments", also where a region has its peak at the default on every axis, and is everywhere by the algorithm alone. -/
+/-- What the deltas of a region count at an instance. The default instance has the default values and no deltas, also where a region has
+its peak at the default on every axis, and is everywhere by the algorithm alone. -/
 def deltaScalar (region : List RegionAxisCoordinates) (instance_ : List Int) : Rat :=
   if instance_.all (· = 0) then 0 else regionScalar region instance_
 
@@ -146,8 +144,8 @@ theorem readScalar_default {region : List RegionAxisCoordinates} {c : List Int} 
 
 /-! ## The scalar is a part of the whole -/
 
-/-- What the text asks of a region on an axis: "the start axis coordinate must be less than or equal to the peak coordinate, and
-the peak coordinate must be less than or equal to the end", and they "cannot cross zero" unless the peak is there. -/
+/-- What the text asks of a region on an axis: its start, its peak and its end are in this order
+(`otvaroverview#algorithm-for-interpolation-of-instance-values:2`), and it does not reach over 0 unless the peak is there. -/
 def RegionAxisCoordinates.IsOrdered (r : RegionAxisCoordinates) : Prop :=
   r.startCoord ≤ r.peakCoord ∧ r.peakCoord ≤ r.endCoord ∧ (r.peakCoord ≠ 0 → 0 ≤ r.startCoord ∨ r.endCoord ≤ 0)
 

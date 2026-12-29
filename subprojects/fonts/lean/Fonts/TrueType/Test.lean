@@ -279,8 +279,8 @@ theorem metrics_of_a_turned_component :
         some (.broken "the metrics of a component that is turned") := by
   decide +kernel
 
-/-- spec 064 FR3: the phantom points of a composite glyph vary too, the first two across only: their y does not count (`gvar`, "the
-net X delta adjustments, and ignore Y deltas"). A component that is placed by such a point goes with it. -/
+/-- spec 064 FR3: the phantom points of a composite glyph vary too, the first two across only: their y does not count
+(`gvar#point-numbers-and-processing-for-composite-glyphs`). A component that is placed by such a point goes with it. -/
 theorem phantom_points_of_composites :
     -- deltas of 40 across and 7 up for the point 3 of the glyph 1: two components, and where the next glyph starts
     let deltas : List UInt8 := words [1, 10, 7, 0xA000 - 0x10000, 0x4000] ++ [1, 0, 3, 0, 40, 0, 7, 0]
@@ -292,8 +292,8 @@ theorem phantom_points_of_composites :
     points (get data 1 #[0x4000]) = some [(0, 0), (10, 0), (0, 20), (131, 0), (141, 0), (131, 20)] := by
   decide +kernel
 
-/-- spec 064 FR3: the vertical phantom points of a composite glyph vary up and down only ("For AH and TSB points, apply the net Y
-delta adjustments, and ignore X deltas"). -/
+/-- spec 064 FR3: the vertical phantom points of a composite glyph vary up and down only
+(`gvar#point-numbers-and-processing-for-composite-glyphs`). -/
 theorem vertical_phantom_points_of_composites :
     let deltas : List UInt8 := words [1, 10, 7, 0xA000 - 0x10000, 0x4000] ++ [1, 0, 4, 0, 40, 0, 7, 0]
     let data := font [triangle, composite [(offsets, 0, [0, 0]), (0, 0, [5, 0])]] ([
@@ -314,7 +314,7 @@ theorem deltas_without_points :
     get (0xA000 - 0x10000) [1, 0, 1, 0, 5, 0x80, 0, 0, 0, 0, 0, 0] = some [(5, 0), (15, 0), (5, 20)] := by
   decide +kernel
 
-/-- spec 064 FR3: a point that is named twice gets both of its deltas ("applied cumulatively to the given point"). -/
+/-- spec 064 FR3: a point that is named twice gets both of its deltas (`otvarcommonformats#packed-point-numbers:1`). -/
 theorem points_that_are_named_twice :
     let v : TupleVariation := { peak := tuple [10], data := window [2, 1, 1, 0, 3, 3, 4, 5, 6], shared := none }
     (glyphDeltas #[v] #[10] #[] (.replicate 3 0) (.replicate 3 0) 100).toOption.map (·.1) = some #[(0, 0), (7, 11), (0, 0)] := by
@@ -389,8 +389,8 @@ theorem unknown_fvar :
       some (.broken "an unknown version of fvar") := by
   decide +kernel
 
-/-- spec 064 FR3: "If axisCount is zero, then the font is not functional as a variable font", and what is about variations "is
-ignored". It is in a font without `fvar`, too. -/
+/-- spec 064 FR3: a font whose `fvar` has no axes is none that varies, and nothing that is about variations counts
+(`fvar#fvar-header:3`). It is in a font without `fvar`, too. -/
 theorem variations_without_axes :
     refused [("fvar", axes 0), avar 3, gvar 1 2] = none ∧ refused [avar 3, gvar 1 2] = none := by
   decide +kernel

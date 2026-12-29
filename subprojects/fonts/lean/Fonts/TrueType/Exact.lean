@@ -13,8 +13,8 @@ namespace Fonts.TrueType
 
 /-! ## Deltas -/
 
-/-- The delta that a point without one gets in one direction, from the nearest points before and after it that have
-one, each with its coordinate and its delta (gvar, "Inferred deltas for un-referenced point numbers"). -/
+/-- The delta that a point without one gets in one direction, from the nearest points before and after it that have one, each with its
+coordinate and its delta (`gvar#inferred-deltas-for-un-referenced-point-numbers`). -/
 def inferredDelta (before after : Int × Int) (coord : Int) : Rat :=
   if before.1 = after.1 then if before.2 = after.2 then before.2 else 0
   else
@@ -132,7 +132,7 @@ def place (c : Component) (offset : Rat × Rat) (whole part : ExactGlyph) (mostB
     (unit c.xscale * x + unit c.scale10 * y, unit c.scale01 * x + unit c.yscale * y)
   let (dx, dy) ← match c.placement with
     | .offset .. =>
-      -- "If a font has both flags set, this is invalid; the rasterizer should use its default behavior", which is not to scale
+      -- with both flags it is as with none, which is not to scale (`glyf#composite-glyph-description:7`)
       pure (if c.scaledComponentOffset ∧ !c.unscaledComponentOffset then turn offset.1 offset.2 else offset)
     | .points inParent inChild =>
       match whole.point? inParent, part.point? inChild with
@@ -148,9 +148,9 @@ def place (c : Component) (offset : Rat × Rat) (whole part : ExactGlyph) (mostB
 /-- Whether a component is turned: the x axis does not stay where it is, or both axes point the other way. -/
 def isTurned (c : Component) : Bool := c.scale01 ≠ 0 ∨ c.xscale < 0 ∧ c.yscale < 0
 
-/-- The glyph, and what is left of `work`, which counts numbers that are read and computed: 1 for a glyph and for each point that is
-read, what its variations take, and 8 for each point of a component when it is placed. `nesting` is how many glyphs can still be
-inside of each other, and `parents` are those around this one: "this graph must be acyclic". -/
+/-- The glyph, and what is left of `work`, which counts numbers that are read and computed: 1 for a glyph and for each point that is read,
+what its variations take, and 8 for each point of a component when it is placed. `nesting` is how many glyphs can still be inside of each
+other, and `parents` are those around this one: none of them is inside of itself (`glyf#composite-glyph-description:2`). -/
 def glyph (s : Source) : (nesting : Nat) → (parents : List Nat) → (glyph work : Nat) → Read (ExactGlyph × Nat)
   | 0, _, _, _ => .error (.limit "composite glyphs inside of each other")
   | nesting + 1, parents, glyph, work => do
@@ -174,20 +174,20 @@ def glyph (s : Source) : (nesting : Nat) → (parents : List Nat) → (glyph wor
             ends := g.endPtsOfContours }
           phantoms := points.extract n (n + 4) }, work)
       | .composite g =>
-        -- "The glyph components of a composite glyph are assigned these pseudo-point numbers"
+        -- the numbers of points are those of the components (`gvar#point-numbers-and-processing-for-composite-glyphs`)
         let offsets := g.components.map fun c => match c.placement with
           | .offset x y => (x, y)
           | .points .. => (0, 0)
         let (moved, work) ← s.vary glyph #[] (offsets ++ own) work
         let n := offsets.size
-        -- gvar: "For AW and LSB points, apply the net X delta adjustments, and ignore Y deltas. For AH and TSB points,
-        -- apply the net Y delta adjustments, and ignore X deltas."
+        -- the first two phantom points move across only, and the other two up and down only
+        -- (`gvar#point-numbers-and-processing-for-composite-glyphs`)
         let phantoms := own.mapIdx fun k (x, y) => if k < 2 then (moved[n + k]!.1, (y : Rat)) else ((x : Rat), moved[n + k]!.2)
         let mut whole : ExactGlyph := { phantoms }
         let mut work := work
         for h : k in [0:g.components.size] do
           let c := g.components[k]
-          -- "the behavior of the USE_MY_METRICS operation is undefined for rotated component glyphs"
+          -- the text leaves open what USE_MY_METRICS does with a component that is turned
           if c.useMyMetrics ∧ isTurned c then throw "the metrics of a component that is turned"
           let (part, left) ← s.glyph nesting (glyph :: parents) c.glyph work
           work ← spend left (8 * part.outline.points.size)

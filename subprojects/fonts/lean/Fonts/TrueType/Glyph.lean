@@ -107,8 +107,7 @@ inductive GlyphShape where
   | composite (g : CompositeGlyph)
 deriving Inhabited
 
-/-- The description of a glyph. A glyph can have none: a space ("if a glyph has no outline or instructions, then
-loca[n] = loca[n+1]"). -/
+/-- The description of a glyph. A glyph can have none: a space, which has the same offset in `loca` as the glyph after it. -/
 structure GlyphDescription where
   header : GlyphHeader
   shape : GlyphShape
@@ -204,9 +203,9 @@ where
       let (c, offset) ← readComponent b offset
       if c.has 0x0020 then go fuel (components.push c) offset else return (components.push c, offset)
 
-/-- The components from an offset, and the instructions after them, if the last component says that there are any
-(WE_HAVE_INSTRUCTIONS). "If the flag is set on any component glyph" they follow the last one, says the prose; the
-pseudo-code tests the flags of the last one, as is done here. -/
+/-- The components from an offset, and the instructions after them, if the last component says that there are any (WE_HAVE_INSTRUCTIONS).
+The prose says that they follow the last one when any of them has the flag; the pseudo-code tests the flags of the last one, as is done
+here. -/
 def readCompositeGlyph (b : Bytes) (offset : Nat) : Read CompositeGlyph := do
   let (components, offset) ← readComponents b offset
   if components.back?.any (·.has 0x0100) then
@@ -220,7 +219,7 @@ def readGlyph (b : Bytes) : Read (Option GlyphDescription) := do
   let (header, offset) ← GlyphHeader.readThen b
   if header.numberOfContours ≥ 0 then
     if header.numberOfContours = 0 ∧ b.size ≤ offset + 1 then
-      -- "If a glyph has zero contours, no additional glyph data beyond the header is required."
+      -- a glyph without contours can end after its header (`glyf#simple-glyph-description:1`)
       return some { header, shape := .simple { (default : SimpleGlyph) with endPtsOfContours := #[] } }
     return some { header, shape := .simple (← readSimpleGlyph b header.numberOfContours.toNat offset) }
   else return some { header, shape := .composite (← readCompositeGlyph b offset) }

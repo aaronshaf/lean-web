@@ -32,9 +32,9 @@ inductive Outlines where
 HarfBuzz's authors for the next Open Font Format (github.com/harfbuzz/boring-expansion-spec), each in a page of its own. -/
 def notYet : List (String × String) := [("GLYF", "beyond-64k.md"), ("VARC", "VARC.md")]
 
-/-- The outlines of a font at an instance. A font can have several kinds; its version says which one counts: 'OTTO' "should" be
-that of fonts with `CFF ` or `CFF2` ("Organization of an OpenType Font"), and one that has only the other kind is read, too.
-`mostBits` is how long its numbers can be. -/
+/-- The outlines of a font at an instance. A font can have several kinds; its version says which one counts: 'OTTO' is that of fonts with
+`CFF ` or `CFF2` (`otff#table-directory:2`), and one that has only the other kind is read, too. `mostBits` is how long its numbers can be.
+-/
 def Font.outlines (f : Font) (instance_ : Coordinates := #[]) (mostBits : Nat := Fonts.mostBits) : Read Outlines := do
   if let some (tag, page) := notYet.find? fun (tag, _) => f.tables.any (·.tableTag = .of tag) then
     unsupported s!"the table {tag} (boring-expansion-spec, {page})"
@@ -64,7 +64,7 @@ structure OutlineOptions where
   mostOperators : Nat := 1000000
   /-- How much work a TrueType glyph can be (`Source.glyph` says what counts). -/
   mostWork : Nat := 10000000
-  /-- How many glyphs can be inside of each other. "There is no minimum nesting depth that must be supported." -/
+  /-- How many glyphs can be inside of each other. The standard asks for no number (`glyf#composite-glyph-description:3`). -/
   mostNesting : Nat := 100
   /-- How many bits a number can have, its numerator and its denominator together. -/
   mostBits : Nat := Fonts.mostBits

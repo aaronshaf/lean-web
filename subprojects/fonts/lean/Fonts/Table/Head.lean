@@ -186,8 +186,8 @@ end Metrics
 
 /-! ## The tables of a font
 
-"Implementations reading tables must include code to check version numbers": a table with a major version that is known is read,
-whatever its minor version is, and one with another is a fault ("Table Version Numbers"). -/
+The version of a table is looked at before the table is read (`otff#table-version-numbers:1`): one with a major version that is known is
+read, whatever its minor version is, and one with another is a fault. -/
 
 namespace Font
 

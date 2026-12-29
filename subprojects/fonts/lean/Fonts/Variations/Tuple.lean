@@ -5,10 +5,8 @@ import Fonts.Variations.Space
 /-!
 # Tuple variation stores
 
-Where a font keeps the deltas of all points of a glyph (`gvar`), or of the values that its instructions use (`cvar`):
-for each region the numbers of the points that move, and how far each one does (OpenType, "OpenType Font Variations
-Common Table Formats", Tuple Variation Store).
--/
+Where a font keeps the deltas of all points of a glyph (`gvar`), or of the values that its instructions use (`cvar`): for each region the
+numbers of the points that move, and how far each one does (`otvarcommonformats#tuple-variation-store`). -/
 
 namespace Fonts
 
@@ -131,9 +129,8 @@ def readTupleVariations (b : Bytes) (count dataOffset : Nat) (headers : Array Tu
 
 namespace TupleVariation
 
-/-- The points of a variation, `none` for all of them, and its deltas: `lists` lists, the second one after the first
-(x and y in `gvar`). They are one sequence, "the total logical delta count is two times the point number count", so a run can go on
-from one list to the next. -/
+/-- The points of a variation, `none` for all of them, and its deltas: `lists` lists, the second one after the first (x and y in `gvar`).
+They are one sequence, twice as many numbers as there are points, so a run can go on from one list to the next. -/
 def deltas (v : TupleVariation) (pointCount lists : Nat) : Read (Option (Array Nat) × Array (Array Int)) := do
   let (points, offset) ← match v.shared with
     | some points => pure (points, 0)
@@ -182,7 +179,7 @@ def Font.glyphVariations? (f : Font) : Read (Option GlyphVariations) := do
   let header ← Gvar.read bytes
   if header.majorVersion ≠ 1 then throw "an unknown version of gvar"
   sameAxes axisCount header.axisCount
-  -- glyphCount "must match the number of glyphs stored elsewhere in the font"
+  -- the number of glyphs is that of the font (`gvar/'gvar' header:2`)
   unless header.glyphCount = (← f.numGlyphs) do throw "gvar has another number of glyphs than maxp"
   let shared ← SharedTuples.read header.axisCount header.sharedTupleCount bytes header.sharedTuplesOffset
   return some { bytes, header, sharedTuples := shared.sharedTuples }

@@ -4,10 +4,8 @@ import Fonts.Variations.Space
 /-!
 # Item variation stores
 
-Where a font keeps the deltas of single values: advances, metrics, anchors, paints (OpenType, "OpenType Font Variations
-Common Table Formats", Item Variation Store). An item has a row of deltas, one for each region that its part of the
-store names. A value finds its row by two numbers, or through a map.
--/
+Where a font keeps the deltas of single values: advances, metrics, anchors, paints (`otvarcommonformats#item-variation-store`). An item
+has a row of deltas, one for each region that its part of the store names. A value finds its row by two numbers, or through a map. -/
 
 namespace Fonts
 
