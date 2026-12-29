@@ -346,14 +346,133 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 
 ## Compression formats
 
+The references are RFC 1951 (DEFLATE), RFC 7932 (Brotli) and RFC 8878 (Zstandard). Each difference with a page is a correction in `subprojects/compression/spec-data/<text>/<version>/corrections.txt`, by the name of that page: what is generated is from the text with these changes, and so is what the library is held to. An erratum that the RFC Editor verified belongs to the text and is no difference (5948, 6441, 6442, 7297 and 7517). The streams of the pages ran on Dec 29 2026.
+
 ### More than 30 distance codes are refused, by profile (RFC 1951 §3.2.7, §3.3)
 
-- **Reference:** a block of DEFLATE says how many distance codes it has in “5 Bits: HDIST, # of Distance codes - 1 (1 - 32)”, and “a compliant decompressor must accept the full range of possible values defined in the previous section”. The codes 30 and 31 “will never actually occur in the compressed data” (§3.2.6), but may have a length.
-- **What is live:** zlib refuses a block with 31 or 32 distance codes, “too many length or distance symbols”. So do Node 26.15.1 and `DecompressionStream` in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, which ran the three streams of the test on Dec 28 2026: each decodes the one with 30 codes, and ends with a *TypeError* at the other two.
+- **Reference:** a block of DEFLATE says how many distance codes it has in “5 Bits: HDIST, # of Distance codes - 1 (1 - 32)”, and “A compliant decompressor must accept the full range of possible values defined in the previous section” (§3.3). The codes 30 and 31 “will never actually occur in the compressed data” (§3.2.6), but may have a length.
+- **What is live:** zlib refuses a block with 31 or 32 distance codes, with the message `too many length or distance symbols`. So do Node 26.15.1 and `DecompressionStream` in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, which ran the three streams of the test on Dec 28 2026: each decodes the one with 30 codes, and ends with a *TypeError* at the other two.
 - **What lean-web does:** how many codes a block may have is a parameter of the decoder. `Deflate.Rules.standard` accepts all 32, as the text says it must; the profiles of Node and the three browsers take `Deflate.Rules.zlib`, which refuses more than 30.
 - **Why:** no encoder is known to write such a block, so no page meets one by chance, but a program can see the difference.
 - **Approval:** vjeux's rule above, Dec 28 2026; coordinator's decision for this case, Dec 28 2026.
-- **Tests:** `Compression.Deflate.Test.distance_codes_by_rules` (each rule); `cargo xtask differential compression/node`, whose streams have such blocks.
+- **Tests:** `Compression.Deflate.Test.distance_codes_by_rules` (each rule); the cases `rfc1951/distance-codes-31` and `rfc1951/distance-codes-32`; `cargo xtask differential compression/node`, whose streams have such blocks.
+
+### The extra bits of a length have their lowest bit first (RFC 1951 §3.2.5)
+
+- **The reference**: their highest bit comes first, “e.g., bits 1110 represent the value 14”.
+- **Here** ([deflate-extra-bits](docs/spec-issues/deflate-extra-bits.md)): the lowest one comes first, as erratum 7764 says.
+- **Why**: §3.1.1 packs everything but codes “starting with the least-significant bit of the data element”.
+- **Who does so**: Node 26.15.1, Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.Deflate.Test.errata_of_deflate`, `Compression.TextsTest.extra_bits_are_numbers`; `errata/7764` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### A block without distances has a code length of zero (RFC 1951 §3.2.7)
+
+- **The reference**: “One distance code of zero bits means that there are no distance codes used at all”.
+- **Here** ([deflate-no-distance-codes](docs/spec-issues/deflate-no-distance-codes.md)): it is about a code length of zero, as erratum 8429 says, and a block whose distance codes all have that has no distances.
+- **Why**: no lengths give a code of zero bits (§3.2.2).
+- **Who does so**: Node 26.15.1, Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.Deflate.Test.errata_of_deflate`; `errata/8429` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### A distance that is not written takes no new block (RFC 7932 §9.3)
+
+- **The reference**: a new block of distances comes before every distance once the block before is used up.
+- **Here** ([brotli-implicit-distances](docs/spec-issues/brotli-implicit-distances.md)): not before an implicit distance, as erratum 6977 says.
+- **Why**: the decoding algorithm of §10 has it so.
+- **Who does so**: Node 26.15.1, Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.Brotli.Test.erratum_of_brotli`; `errata/6977` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### The block type before the first one is 1 (RFC 7932 §10)
+
+- **The reference**: “initialize second-to-last and last block types to 0 and 1”.
+- **Here** ([brotli-first-block-types](docs/spec-issues/brotli-first-block-types.md)): to 1 and 0.
+- **Why**: §6 says so: “The previous and current block types are initialized to 1 and 0, respectively, at the end of the meta-block header”.
+- **Who does so**: Node 26.15.1, Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.Brotli.Test.block_types_go_back_and_around`; the case `rfc7932/first-block-types`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### A wrong checksum is an error (RFC 8878 §3)
+
+- **The reference**: a decompressor “may also ignore informative fields, such as the checksum”.
+- **Here** ([zstandard-checksums](docs/spec-issues/zstandard-checksums.md)): the checksum is checked, as erratum 9228 says, and another one is an error after all of the content.
+- **Why**: with a choice there, two decoders would give two results for one frame.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1, Chromium 159.0.8154.112 and Firefox 162.0.2. WebKit 2413 decodes no `zstd`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.Zstd.Test.every_error_of_zstandard_has_a_frame`; `errata/9228` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### A dictionary that is not there is an error, whatever its number is (RFC 8878 §3.1.1.1.3)
+
+- **The reference**: “Any payload presented for decompression that references an unregistered reserved dictionary ID results in an error.”
+- **Here** ([zstandard-missing-dictionaries](docs/spec-issues/zstandard-missing-dictionaries.md)): so does any that names a dictionary which the decoder does not have, as erratum 9223 says.
+- **Why**: there is no register of dictionaries (§7.4), and no decoder can go on without the one that it needs.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1, Chromium 159.0.8154.112 and Firefox 162.0.2. WebKit 2413 decodes no `zstd`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.Zstd.Test.every_error_of_zstandard_has_a_frame`, `Compression.Zstd.Test.dictionaries_of_zstandard`; `errata/9223` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### Literals without a tree use that of the last block with one (RFC 8878 §3.1.1.3.1.4)
+
+- **The reference**: the tree is that of “the previously compressed literals block”.
+- **Here** ([zstandard-treeless-literals](docs/spec-issues/zstandard-treeless-literals.md)): it is that of the last Compressed_Literals_Block, as erratum 8668 says.
+- **Why**: §3.1.1.3.1.1 says so, and no other block has a tree.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1, Chromium 159.0.8154.112 and Firefox 162.0.2. WebKit 2413 decodes no `zstd`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `errata/8668` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### No sequences are none in two bytes too (RFC 8878 §3.1.1.3.2.1)
+
+- **The reference**: only a first byte of 0 says that “there are no sequences”, and that the section ends there.
+- **Here** ([zstandard-no-sequences](docs/spec-issues/zstandard-no-sequences.md)): it ends there whenever the number is 0, as erratum 9267 says, and the tables stay.
+- **Why**: the text does not say what follows the number 0 in two bytes.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1, Chromium 159.0.8154.112 and Firefox 162.0.2. WebKit 2413 decodes no `zstd`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `errata/9267` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### An offset can be as large as the window (RFC 8878 §3.1.1.4)
+
+- **The reference**: “all offsets leading to previously decoded data must be smaller than Window_Size”.
+- **Here** ([zstandard-offsets-of-the-window](docs/spec-issues/zstandard-offsets-of-the-window.md)): they must not be larger.
+- **Why**: a decoder needs the decoded data “up to a distance of Window_Size” (§3.1.1.3), and the reference encoder writes such offsets.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1, Chromium 159.0.8154.112 and Firefox 162.0.2. WebKit 2413 decodes no `zstd`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.Zstd.Test.every_error_of_zstandard_has_a_frame`; `zstd/edges/an-offset-of-the-window` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### An example of offsets follows its rules (RFC 8878 §3.1.1.5, table 18)
+
+- **The reference**: the last row has 3,333 as the third offset.
+- **Here** ([zstandard-example-offsets](docs/spec-issues/zstandard-example-offsets.md)): it has 1,111 there, as erratum 8085 says.
+- **Why**: the rules above the table give that. No stream is decoded in another way.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1, Chromium 159.0.8154.112 and Firefox 162.0.2. WebKit 2413 decodes no `zstd`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.TextsTest.offsets_repeat_as_in_the_standard`; `errata/8085` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### A table can have fewer symbols than there are (RFC 8878 §4.1.1)
+
+- **The reference**: “If the number of symbols decoded is not equal to the expected, the header should be considered corrupt.”
+- **Here** ([zstandard-number-of-symbols](docs/spec-issues/zstandard-number-of-symbols.md)): only if there are more.
+- **Why**: a description has “all symbols from 0 to the last present one (included)”, and that sentence alone would refuse nearly every compressed frame that exists.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1, Chromium 159.0.8154.112 and Firefox 162.0.2. WebKit 2413 decodes no `zstd`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: the case `rfc8878/fewer-symbols`; `compression/encoders`, whose frames have such tables; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### An example of a stream has the codes of its table (RFC 8878 §4.2.2, table 26)
+
+- **The reference**: the literals 4 and 5 have the codes `0001` and `0000`.
+- **Here** ([zstandard-example-stream](docs/spec-issues/zstandard-example-stream.md)): the other way round, as erratum 8195 says, and so in the bytes of the example.
+- **Why**: table 25 has them so. No stream is decoded in another way.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1, Chromium 159.0.8154.112 and Firefox 162.0.2. WebKit 2413 decodes no `zstd`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.TextsTest.symbols_take_all_of_their_stream`; `errata/8195` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
+
+### The first offsets of a dictionary lead into its content (RFC 8878 §5)
+
+- **The reference**: “Each repeat offset must have a value less than the dictionary size.”
+- **Here** ([zstandard-dictionary-offsets](docs/spec-issues/zstandard-dictionary-offsets.md)): each is from 1 to the size of the content, as erratum 9266 says.
+- **Why**: the size of a dictionary counts its tables, where nothing can be copied from.
+- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1 is the only witness: no browser reads such a dictionary as one with tables.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Compression.Zstd.Test.every_error_of_zstandard_has_a_frame`; `errata/9266-16`, `errata/9266-17` and `errata/9266-0` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
 
 ## WebAssembly
 

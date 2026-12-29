@@ -1068,6 +1068,11 @@ mod tests {
             ("#define TWO 1 + 1\n int f(int a) { return TWO * a; }", 0),
             ("int f(int a) { int n; int n; for (n = 0; n < a; n++) { a = a + 1; } return a; }", 0),
             ("int f(int a) { int s = 0; for (n = 0; n < a; n++) { s = s + 1; } int n; return s; }", 0),
+            // One variable for two loops, one inside of the other: C goes on in the outer one with what the inner one left.
+            (
+                "int f(int a) { int n; int s = 0; for (n = 0; n < a; n++) { for (n = 0; n < 3; n++) { s = s + 1; } } return s; }",
+                0,
+            ),
         ] {
             let bounds = vec![bound; bounds];
             let error = lean(&format!("{step}{text}"), &bounds);

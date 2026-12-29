@@ -1,7 +1,8 @@
 #![forbid(unsafe_code)]
 //! `compression-tables gen [--check]`: the tables that the standards of compressed formats print, as Lean, from their
 //! pinned texts (spec 062 FR10, FR11; spec 003 FR8). `--check` holds the files to the texts, and the texts to the library: every sentence is
-//! read here, quoted there, or left out with a reason, and every change of what is read is noticed.
+//! read here, quoted there, or left out with a reason, and every change of what is read is noticed. What the pages and lists of `docs/` quote
+//! is in the texts as well.
 //!
 //! `compression-tables left-out`: what is left out, with the reasons.
 
@@ -12,6 +13,7 @@ mod drawn;
 mod gzip;
 mod layout;
 mod lean;
+mod pages;
 mod ranges;
 mod reasons;
 mod zlib;
@@ -26,6 +28,7 @@ use rfc_text::changes::unnoticed;
 use rfc_text::errata::Published;
 use rfc_text::reading::Reading;
 use rfc_text::{corrections, errata};
+use units::citations::Citation;
 use units::{Role, Tree};
 use versions::{DEFAULT_SET, Versions};
 
@@ -151,6 +154,17 @@ fn run(arguments: &[String]) -> Result<bool> {
             for (name, _) in open.iter().filter(|(name, rfc)| !rfc.has(name, quotation, places)) {
                 println!("{at}: \"{quotation}\" is not in the places that it names of {name}");
                 is_all_there = false;
+            }
+        }
+        for page in pages::quoted(Path::new("."))? {
+            for (name, rfc) in open.iter().filter(|(name, _)| **name == page.text) {
+                let place = Citation { text: (*name).to_string(), section: None };
+                for quotation in
+                    page.quotations.iter().filter(|own| !rfc.has(name, own, std::slice::from_ref(&place)))
+                {
+                    println!("{}: \"{quotation}\" is not in {name}", page.at);
+                    is_all_there = false;
+                }
             }
         }
         return Ok(stale.is_empty() && count == 0 && is_all_noticed && is_same_without && is_all_there);
