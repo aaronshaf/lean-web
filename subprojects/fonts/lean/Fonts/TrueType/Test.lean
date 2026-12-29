@@ -139,8 +139,9 @@ theorem moved_glyph_is_wrong :
 
 /-! ## Composite glyphs -/
 
-/-- A font `glyf` with these glyphs, all of them with an advance of 100 and their left edge at 0, and other tables. -/
-def font (glyphs : List (List UInt8)) (others : List (String × List UInt8) := []) : ByteArray :=
+/-- A font `glyf` with these glyphs, all of them with an advance of 100 and their left edge at 0, and other tables, which count in
+place of its own when they have the same tag. -/
+def font (glyphs : List (List UInt8)) (others : List (String × List UInt8) := []) (version : Nat := 0x00010000) : ByteArray :=
   let ends := glyphs.foldl (init := [0]) fun ends g => ends ++ [ends.getLast! + g.length / 2]
   let count := glyphs.length
   let tables := others ++ [
@@ -150,7 +151,7 @@ def font (glyphs : List (List UInt8)) (others : List (String × List UInt8) := [
     ("hmtx", words ((List.range count).flatMap fun (k : Nat) => [(100 + k : Int), 0])),
     ("loca", words (ends.map Int.ofNat)),
     ("maxp", words [0, 0x5000, count])]
-  fontFile 0x00010000 tables
+  fontFile version tables
 
 /-- A triangle: (0, 0), (10, 0), (0, 20). -/
 def triangle : List UInt8 := words [1, 0, 0, 10, 20, 2, 0] ++ [0x31, 0x33, 0x27, 10, 10, 20]
@@ -275,6 +276,16 @@ theorem lengths_of_coordinates :
   decide +kernel
 
 /-! ## Tables that need each other -/
+
+/-- spec 064 FR1: of `glyf` and `CFF ` in one font its version says which one counts, and one that is alone counts whatever the
+version is. -/
+theorem outlines_by_the_version :
+    let get (others : List (String × List UInt8)) (version : String) :=
+      get (font [triangle] others (if version = "1.0" then 0x00010000 else (Tag.of version).code)) 0
+    let all := some [(0, 0), (10, 0), (0, 20)]
+    points (get [("CFF ", [])] "1.0") = all ∧ points (get [("CFF ", [])] "true") = all ∧ points (get [] "OTTO") = all ∧
+    fault (get [("CFF ", [])] "OTTO") = some (.broken "a read beyond the end") := by
+  decide +kernel
 
 /-- Tables without any variations, for so many axes and glyphs. -/
 def gvar (axisCount glyphCount : Int) : String × List UInt8 := ("gvar", words ([1, 0, axisCount, 0, 0, 22 + 2 * glyphCount,

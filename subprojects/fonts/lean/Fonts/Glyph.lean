@@ -32,13 +32,15 @@ inductive Outlines where
 HarfBuzz's authors for the next Open Font Format (github.com/harfbuzz/boring-expansion-spec), each in a page of its own. -/
 def notYet : List (String × String) := [("GLYF", "beyond-64k.md"), ("VARC", "VARC.md")]
 
-/-- The outlines of a font at an instance. A font can have several kinds; its version says which one counts: 'OTTO' is
-for `CFF ` and `CFF2` ("Organization of an OpenType Font"). `mostBits` is how long its numbers can be. -/
+/-- The outlines of a font at an instance. A font can have several kinds; its version says which one counts: 'OTTO' "should" be
+that of fonts with `CFF ` or `CFF2` ("Organization of an OpenType Font"), and one that has only the other kind is read, too.
+`mostBits` is how long its numbers can be. -/
 def Font.outlines (f : Font) (instance_ : Coordinates := #[]) (mostBits : Nat := Fonts.mostBits) : Read Outlines := do
   if let some (tag, page) := notYet.find? fun (tag, _) => f.tables.any (·.tableTag = .of tag) then
     unsupported s!"the table {tag} (boring-expansion-spec, {page})"
   let isCff := f.sfntVersion = (Tag.of "OTTO").code
-  if !isCff then
+  let hasCff := ["CFF ", "CFF2"].any fun tag => f.tables.any (·.tableTag = .of tag)
+  unless isCff ∧ hasCff do
     if let some glyphs ← f.glyphs? then
       return .trueType {
         glyphs, horizontal := ← f.horizontalMetrics, vertical? := ← f.verticalMetrics?

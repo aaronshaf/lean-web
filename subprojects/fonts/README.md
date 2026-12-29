@@ -51,6 +51,8 @@ What breaks a rule of the format and still has one meaning is read, and what has
 | A row of a store that names a region that is not there | Nothing | A fault |
 | `CFF2`, a store that says a length of 65,535 | Nothing | It goes as far as its own parts do, as in HarfBuzz |
 | Item variation stores, a row that is not there | It does not vary, if its part of the store is not there; nothing for a number that is too large | It does not vary in both cases |
+| `CFF ` and `CFF2` in one font | Nothing | `CFF2` counts, as in FreeType, HarfBuzz and skrifa |
+| A font of version `OTTO` with `glyf` alone, or of version 1.0 with `CFF ` alone | The version "should" be another one | The outlines that are there are read, as in HarfBuzz and skrifa. FreeType refuses both |
 | `gvar`, deltas that have neither points of their own nor shared ones | Nothing | They are for all points |
 | `gvar`, phantom points of a font without vertical metrics | Nothing | They stay at 0 |
 | `glyf`, instructions after components (WE_HAVE_INSTRUCTIONS) | The prose has them when any component has the flag, the pseudo-code when the last one has it | The last one counts |

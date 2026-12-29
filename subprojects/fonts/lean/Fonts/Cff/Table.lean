@@ -660,13 +660,13 @@ end Table
 end Cff
 
 /-- The table `CFF ` of a font, or its table `CFF2` at an instance, if it has one. In both the number of charstrings "must be the
-same" as that of `maxp`. -/
+same" as that of `maxp`. Of both in one font it is `CFF2`, as engines take it; the standard does not say. -/
 def Font.cff? (f : Font) (instance_ : Array Int := #[]) (mostBits : Nat := Fonts.mostBits) : Read (Option Cff.Table) := do
-  let table ← match ← f.table? (.of "CFF ") with
-    | some b => Cff.Table.read b mostBits
+  let table ← match ← f.table? (.of "CFF2") with
+    | some b => Cff.Table.read2 b instance_ (← f.axisCount) mostBits
     | none =>
-      let some b ← f.table? (.of "CFF2") | return none
-      Cff.Table.read2 b instance_ (← f.axisCount) mostBits
+      let some b ← f.table? (.of "CFF ") | return none
+      Cff.Table.read b mostBits
   unless table.charStrings.count = (← f.numGlyphs) do throw "CFF has another number of glyphs than maxp"
   return some table
 

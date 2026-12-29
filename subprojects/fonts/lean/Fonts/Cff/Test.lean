@@ -115,9 +115,9 @@ theorem products_of_matrices :
 def number (k : Int) : List UInt8 := 28 :: words [k]
 
 /-- A font `CFF ` whose Top DICT and Private DICT begin with these bytes, and whose `maxp` says so many glyphs. `charset?` has the
-SIDs of the glyphs after the first one. -/
+SIDs of the glyphs after the first one, `others` are more tables, and `afterPrivate` is what follows the Private DICT. -/
 def cff (charStrings : List (List UInt8)) (top privateDict : List UInt8 := []) (glyphCount : Nat := charStrings.length)
-    (charset? : Option (List Int) := none) : ByteArray :=
+    (charset? : Option (List Int) := none) (others : List (String × List UInt8) := []) (afterPrivate : List UInt8 := []) : ByteArray :=
   let dict (at_ privateAt charsetAt : Nat) :=
     top ++ (if charset?.isSome then number charsetAt ++ [15] else []) ++ number at_ ++ [17] ++
       number privateDict.length ++ number privateAt ++ [18]
@@ -125,16 +125,18 @@ def cff (charStrings : List (List UInt8)) (top privateDict : List UInt8 := []) (
   let start := (before (dict 0 0 0)).length
   let glyphs := index charStrings
   let private_ := start + glyphs.length
-  fontFile (Tag.of "OTTO").code [
-    ("CFF ", before (dict start private_ (private_ + privateDict.length)) ++ glyphs ++ privateDict ++
-      (charset?.map fun sids => 0 :: words sids).getD []),
+  fontFile (Tag.of "OTTO").code ([
+    ("CFF ", before (dict start private_ (private_ + privateDict.length + afterPrivate.length)) ++ glyphs ++ privateDict ++
+      afterPrivate ++ (charset?.map fun sids => 0 :: words sids).getD []),
     ("head", headTable 1000 200),
-    ("maxp", words [0, 0x5000, glyphCount])]
+    ("maxp", words [0, 0x5000, glyphCount])] ++ others)
 
 /-- A font `CFF2` with an axis, and with one region on it that has this peak and end, unless `regions` has others, each with its
-start, peak and end. `length?` is what the store says of its own length, and `axisCount` how many axes `fvar` has. -/
+start, peak and end. `length?` is what the store says of its own length, `axisCount` how many axes `fvar` has, and `others` are more
+tables. -/
 def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : List (List Int) := [[0, peak, peak]])
-    (length? : Option Nat := none) (axisCount : Nat := 1) : ByteArray :=
+    (length? : Option Nat := none) (axisCount : Nat := 1) (others : List (String × List UInt8) := [])
+    (privateDict : List UInt8 := []) : ByteArray :=
   let index2 (objects : List (List UInt8)) : List UInt8 := words [0] ++ index objects
   let count : Int := regions.length
   let length : Int := (length?.map fun n => (n : Int)).getD (22 + 8 * count)
@@ -144,13 +146,13 @@ def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : Lis
   let before (d : List UInt8) := [2, 0, 5] ++ words [d.length] ++ d ++ index2 []
   let start := (before (dict 0 0 0)).length
   let glyphs := index2 charStrings
-  let fonts (at_ : Nat) := index2 [number 0 ++ number at_ ++ [18]]
+  let fonts (at_ : Nat) := index2 [number privateDict.length ++ number at_ ++ [18]]
   let regions := start + glyphs.length + (fonts 0).length
-  fontFile (Tag.of "OTTO").code [
-    ("CFF2", before (dict start (start + glyphs.length) regions) ++ glyphs ++ fonts regions ++ store),
+  fontFile (Tag.of "OTTO").code ([
+    ("CFF2", before (dict start (start + glyphs.length) regions) ++ glyphs ++ fonts (regions + store.length) ++ store ++ privateDict),
     ("fvar", axes axisCount),
     ("head", headTable 1000 200),
-    ("maxp", words [0, 0x5000, charStrings.length])]
+    ("maxp", words [0, 0x5000, charStrings.length])] ++ others)
 
 /-- A glyph of a font at normalized coordinates. -/
 def glyphAt (data : ByteArray) (instance_ : Coordinates) (glyph : Nat) (options : OutlineOptions := {}) : Read (Outline Rat) := do
@@ -312,6 +314,14 @@ theorem ranges_of_glyphs :
     fault (read [0, 3] 6) = some (.broken "a sentinel that is not the number of glyphs") ∧
     ∀ firsts ∈ [[1, 3], [0, 3, 3], [0, 3, 2], [0, 5], []],
       fault (read firsts 5) = some (.broken "ranges of glyphs that are not in order") := by
+  decide +kernel
+
+/-- spec 064 FR1: of `CFF ` and `CFF2` in one font `CFF2` counts, as in engines. One of them counts without `glyf` in a font that says
+it is one of version 1.0, too. -/
+theorem both_versions :
+    points ((((cff [[14], triangle]).set! 0 0).set! 1 1).set! 2 0 |>.set! 3 0) = some [(0, 0), (9, 0), (9, 9), (0, 9)] ∧
+    points (cff2 [[], longer] (others := [("CFF ", [])])) = some [(10, 20), (110, 20), (110, 70)] ∧
+    fault (glyphAt (cff [[14], triangle] (others := [("CFF2", [])])) #[] 1) = some (.broken "a read beyond the end") := by
   decide +kernel
 
 end Fonts.Cff.Test
