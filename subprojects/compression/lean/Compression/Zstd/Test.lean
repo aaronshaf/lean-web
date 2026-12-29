@@ -213,13 +213,49 @@ theorem every_error_of_zstandard_has_a_frame :
     error ⟨([0x28, 0xB5, 0x2F, 0xFD, 0x04, 0x00] ++ block 0 0 [0x00, 0x00, 0x00, 0x00]).toArray⟩ = some .checksum := by
   decide +kernel
 
-/-- spec 062 FR13: the reference decoder takes a tree of 12 bits, and the text's limit is 11 (§4.2.1). Its 4,096 numbers are too
-many for the kernel. -/
+/-! ## Where the reference decoder parts from the text
+
+`compression/vectors` holds `Rules.reference` to the reference decoder in frames like these. That `Rules.standard` is the text is
+shown here alone. The kernel would take long for them. -/
+
+/-- How a frame ends by the text and by the reference decoder. -/
+def endings (data : ByteArray) (dictionary : Dictionary := .none) : End Error × End Error :=
+  ((decode data {} .standard dictionary).ended, (decode data {} .reference dictionary).ended)
+
+/-- A literal by a code that is written before it: the one whose code has only ones, and a bit that ends the stream. -/
+def literal (description : List UInt8) : ByteArray :=
+  let size := description.length + 1
+  frame (compressed ([0x12, (64 * size).toUInt8, (size / 4).toUInt8] ++ description ++ [0x03, 0x00]))
+
+/-- spec 062 FR13: a tree of 11 bits, by the weights 11, 10 and so on to 1 and another 1; and one of 12 bits, which the text does
+not allow (§4.2.1). -/
 def trees_of_twelve_bits_by_rules : Bool :=
-    -- The weights 12, 11 and so on to 1, and another 1.
-    let data := frame (compressed [0x12, 0x00, 0x02, 0x8B, 0xCB, 0xA9, 0x87, 0x65, 0x43, 0x21, 0x03, 0x00])
-    decode data = ⟨.empty, 9, .error .treeDepth⟩ ∧ decode data {} .reference = ⟨⟨#[0]⟩, data.size, .done⟩
+  endings (literal [0x8A, 0xBA, 0x98, 0x76, 0x54, 0x32, 0x10]) = (.done, .done) &&
+  endings (literal [0x8B, 0xCB, 0xA9, 0x87, 0x65, 0x43, 0x21]) = (.error .treeDepth, .done)
 
 #guard trees_of_twelve_bits_by_rules
+
+/-- spec 062 FR13: weights whose distribution has 12 symbols, for the weights from 0 to 11, and one with 13, "not equal to the
+expected" (§4.1.1). The weights themselves are only 1 in both. -/
+def symbols_of_weights_by_rules : Bool :=
+  endings (literal [0x06, 0x10, 0xF0, 0x7B, 0x07, 0x00, 0x04]) = (.done, .done) &&
+  endings (literal [0x06, 0x10, 0xF0, 0xFB, 0x19, 0x00, 0x04]) = (.error .distribution, .done)
+
+#guard symbols_of_weights_by_rules
+
+/-- spec 062 FR9, FR13: a dictionary is in reach "[a]s long as the amount of data decoded from this frame is less than or equal to
+Window_Size" (§5): here 1,024 bytes. A block of some bytes, some literals, and a copy from two bytes before the frame: by the
+text it counts what is decoded before the copy, and by the reference decoder before the block. -/
+def dictionaries_are_in_reach_for_a_window : Bool :=
+  let ends (bytes literals : Nat) :=
+    -- The distance and 3, without its highest bit, are the 10 bits after the one that ends the stream.
+    let offset := bytes + literals + 2 + 3
+    let copy := [(8 * literals).toUInt8] ++ List.replicate literals 0x65 ++ [0x01, 0x54, literals.toUInt8, 0x0A, 0x00, offset.toUInt8, 0x04]
+    endings (frame (block 1 bytes [0x78] false ++ compressed copy)) (.raw "ABCDEFGHIJKLMNOP".toUTF8)
+  ends 1020 3 = (.done, .done) && ends 1020 4 = (.done, .done) && ends 1020 5 = (.error .windowOffset, .done) &&
+  ends 1023 1 = (.done, .done) && ends 1023 2 = (.error .windowOffset, .done) &&
+  ends 1024 1 = (.error .windowOffset, .error .offset)
+
+#guard dictionaries_are_in_reach_for_a_window
 
 end Compression.Zstd.Test

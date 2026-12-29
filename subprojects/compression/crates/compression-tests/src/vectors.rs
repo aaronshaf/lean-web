@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::case::{Format, Hex, crc32, read_hex};
 use crate::node::{self, LIMITS, Node, name_of};
-use crate::{errata, golden, rfc7692, wuffs};
+use crate::{edges, errata, golden, rfc7692, wuffs};
 
 pub struct Vectors;
 
@@ -34,6 +34,7 @@ impl Suite for Vectors {
         cases.extend(archived(&brotli.join("js/test_data.tar"))?);
         cases.extend(wuffs::cases(&inputs.directory("wuffs")?.join("test/data"))?);
         cases.extend(golden::cases(inputs.directory("zstd")?, &mut node)?);
+        cases.extend(edges::cases(&mut node)?);
         Ok(cases)
     }
 

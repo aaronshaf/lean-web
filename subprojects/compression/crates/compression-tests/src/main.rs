@@ -10,6 +10,7 @@ mod brotli;
 mod case;
 mod compare;
 mod deflate;
+mod edges;
 mod encoders;
 mod errata;
 mod golden;

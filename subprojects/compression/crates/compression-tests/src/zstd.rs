@@ -609,7 +609,7 @@ impl Writer<'_> {
         let end = self.past.len() + room;
         // The reference decoder drops the dictionary here when all of the window is decoded, which is a byte too soon by the text.
         let decoded = self.past.len() - self.known;
-        let has_dictionary = decoded < self.window || decoded == 0;
+        let has_dictionary = decoded < self.window;
         let letters: Vec<u8> =
             (0..*self.random.pick(&[1, 2, 3, 6, 20, 100, 300])).map(|_| self.random.byte()).collect();
         let mut count = *self.random.pick(&[0, 1, 1, 2, 5, 20, 100, 400]);

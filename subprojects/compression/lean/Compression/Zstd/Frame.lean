@@ -139,7 +139,7 @@ def State.window : State → Nat
 /-- What the next block of a frame is decoded in. -/
 def Frame.context (rules : Rules) (dictionary : Dictionary) (f : Frame) (out : ByteArray) : Context :=
   let decoded := out.size - f.start
-  let isKnown := !rules.dictionaryByBlock || decoded < f.header.window || decoded = 0
+  let isKnown := !rules.dictionaryByBlock || decoded < f.header.window
   { rules
     window := f.header.window
     most := f.header.most

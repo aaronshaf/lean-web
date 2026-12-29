@@ -85,7 +85,7 @@ pub fn files(directory: &Path) -> Result<Vec<(String, Vec<u8>)>> {
 }
 
 /// A case whose frame has to be taken, with what the pinned decoder makes of it.
-fn taken(node: &mut Node, case: Case) -> Result<Case> {
+pub fn taken(node: &mut Node, case: Case) -> Result<Case> {
     let expected = of_reference(node, &case.request)?;
     ensure!(expected["ended"] == "done", "the pinned decoder refuses {}: {expected}", case.id);
     Ok(Case { expected, ..case })
