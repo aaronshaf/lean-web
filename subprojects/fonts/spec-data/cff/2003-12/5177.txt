@@ -1,0 +1,91 @@
+# Rows of the tables of Adobe Technical Note #5177, "The Type 2 Charstring Format", of March 16 2000, as its text has them.
+# `fonts-tables gen` reads them, and compares what the note says twice (spec 064 FR23). Not under the license of the rest of the repository: see LICENSE.md.
+
+5177 | Appendix A One-byte Type 2 Operators
+  0 | 00 | –Reserved–
+  1 | 01 | hstem
+  2 | 02 | –Reserved–
+  3 | 03 | vstem
+  4 | 04 | vmoveto
+  5 | 05 | rlineto
+  6 | 06 | hlineto
+  7 | 07 | vlineto
+  8 | 08 | rrcurveto
+  9 | 09 | –Reserved–
+  10 | 0a | callsubr
+  11 | 0b | return
+  12 | 0c | escape | First byte of a 2-byte operator.
+  13 | 0d | –Reserved–
+  14 | 0e | endchar
+  15 | 0f | –Reserved–
+  16 | 10 | –Reserved–
+  17 | 11 | –Reserved–
+  18 | 12 | hstemhm
+  19 | 13 | hintmask
+  20 | 14 | cntrmask
+  21 | 15 | rmoveto
+  22 | 16 | hmoveto
+  23 | 17 | vstemhm
+  24 | 18 | rcurveline
+  25 | 19 | rlinecurve
+  26 | 1a | vvcurveto
+  27 | 1b | hhcurveto
+  28 | 1c | shortint | First byte of a 3-byte sequence specifying a number.
+  29 | 1d | callgsubr
+  30 | 1e | vhcurveto
+  31 | 1f | hvcurveto
+  32–246 | 20–f6 | <numbers>
+  247–254 | f7–fe | <numbers> | First byte of a 2-byte sequence specifying a number.
+  255 | ff | <number> | First byte of a 5-byte sequence specifying a number.
+
+5177 | Appendix A Two-byte Type 2 Operators
+  12 0 | 0c 00 | –Reserved– | 12 0 dotsection is deprecated, see Appendix C “Compatibility and Deprecated Operators.”
+  12 1 | 0c 01 | –Reserved–
+  12 2 | 0c 02 | –Reserved–
+  12 3 | 0c 03 | and
+  12 4 | 0c 04 | or
+  12 5 | 0c 05 | not
+  12 6 | 0c 06 | –Reserved–
+  12 7 | 0c 07 | –Reserved–
+  12 8 | 0c 08 | –Reserved–
+  12 9 | 0c 09 | abs
+  12 10 | 0c 0a | add
+  12 11 | 0c 0b | sub
+  12 12 | 0c 0c | div
+  12 13 | 0c 0d | –Reserved–
+  12 14 | 0c 0e | neg
+  12 15 | 0c 0f | eq
+  12 16 | 0c 10 | –Reserved–
+  12 17 | 0c 11 | –Reserved–
+  12 18 | 0c 12 | drop
+  12 19 | 0c 13 | –Reserved–
+  12 20 | 0c 14 | put
+  12 21 | 0c 15 | get
+  12 22 | 0c 16 | ifelse
+  12 23 | 0c 17 | random
+  12 24 | 0c 18 | mul
+  12 25 | 0c 19 | –Reserved–
+  12 26 | 0c 1a | sqrt
+  12 27 | 0c 1b | dup
+  12 28 | 0c 1c | exch
+  12 29 | 0c 1d | index
+  12 30 | 0c 1e | roll
+  12 31 | 0c 1f | –Reserved–
+  12 32 | 0c 20 | –Reserved–
+  12 33 | 0c 21 | –Reserved–
+  12 34 | 0c 22 | hflex
+  12 35 | 0c 23 | flex
+  12 36 | 0c 24 | hflex1
+  12 37 | 0c 25 | flex1
+  12 38–12 255 | 0c 26–0c ff | –Reserved–
+
+5177 | Appendix C Compatibility and Deprecated Operators
+  12 0 | dotsection
+
+5177 | Appendix B Type 2 Charstring Implementation Limits
+  48 | Argument stack
+  96 | Number of stem hints (H/V total)
+  10 | Subr nesting, stack limit
+  65535 | Charstring length
+  65536 | maximum (g)subrs count
+  32 | TransientArray elements

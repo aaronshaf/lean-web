@@ -58,7 +58,6 @@
 # Of fonts (spec 064).
 " A B C D E F G H I J K L M N O P Q R S T U V W X Y Z " = "names of glyphs, by Adobe's Technical Note #5176, Appendix A"
 " a b c d e f g h i j k l m n o p q r s t u v w x y z" = "names of glyphs, by Adobe's Technical Note #5176, Appendix A"
-"257,0,0,0" = "codes of the Expert Encoding of Adobe's Technical Note #5176, Appendix B"
 "AttachList" = "a structure on OpenType's page about `GDEF`"
 "Bitstream Inc" = "a value of `typeFamily`, on OpenType's page about `PCLT`"
 "ColorLine" = "a structure on OpenType's page about `COLR`"

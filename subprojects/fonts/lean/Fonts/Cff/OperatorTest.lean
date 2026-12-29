@@ -14,7 +14,8 @@ open Fonts.FileTest Fonts.Cff.Test
 def runs (charString : List UInt8) (globals locals : List (List UInt8) := []) : Read State := do
   let (globalSubrs, _) ← Index.read false (window (index globals)) 0
   let (localSubrs, _) ← Index.read false (window (index locals)) 0
-  run { cff2 := false, globalSubrs, localSubrs, scalars := scalars none #[] } 1000 [] (window charString) 0 { x := 0, y := 0, widthDone := false }
+  let env : Env := { cff2 := false, globalSubrs, localSubrs, scalars := scalars none #[] }
+  run env 1000 [] (window charString) 0 { x := 0, y := 0, widthDone := false }
 
 /-- What an operator draws from (0, 0) on, with these numbers before it. -/
 def path (numbers : List Int) (operator : List UInt8) : Option (List Step) :=
@@ -222,7 +223,8 @@ theorem formats_of_fdselect :
     fault (FontSelect.read true (window [5]) 0 4) = unknown ∧
     -- no ranges for no glyphs
     fault (FontSelect.read true (window ([3] ++ words [0, 0])) 0 0) = none ∧
-    fault (FontSelect.read true (window ([3] ++ words [0, 0])) 0 0 >>= (·.get 0)) = some (.broken "an index beyond the end of an array") := by
+    fault (FontSelect.read true (window ([3] ++ words [0, 0])) 0 0 >>= (·.get 0)) =
+      some (.broken "an index beyond the end of an array") := by
   decide +kernel
 
 end Fonts.Cff.OperatorTest

@@ -1,5 +1,6 @@
 //! The files that `fonts-tables take` writes into `spec-data/opentype/<version>/` and `gen` reads: what the pages give formally, the rows
-//! of every table that describes a structure, and those of every table that gives numbers a meaning.
+//! of every table that describes a structure, and those of every table that gives numbers a meaning. The files of `spec-data/cff/` have the
+//! rows of Adobe's notes in the same form.
 //!
 //! ```text
 //! gpos | GPOS Header, version 1.0
@@ -70,10 +71,10 @@ pub fn place(line: &str) -> Result<Place> {
 }
 
 fn row(line: &str) -> Vec<String> {
-    let mut cells = line.split(" |").map(|cell| cell.strip_prefix(' ').unwrap_or(cell));
-    let mut row: Vec<String> = (0..2).map(|_| cells.next().unwrap_or_default().to_string()).collect();
+    let mut row: Vec<String> =
+        line.split(" |").map(|cell| cell.strip_prefix(' ').unwrap_or(cell).to_string()).collect();
     if is_offset(&row[0]) {
-        let marked: Vec<&str> = cells.collect();
+        let marked = row.split_off(2);
         let after = |mark: &str| marked.iter().find_map(|cell| cell.strip_prefix(mark)).unwrap_or_default();
         row.extend(MARKS.map(|mark| after(mark).to_string()));
     }

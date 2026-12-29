@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use crate::data::Place;
 use crate::model::{Field, Formats, Item, Numbers, Own, Structure, To, is_bytes};
 
-/// How many characters a line of Lean has at most (docs/style.md).
+/// How many characters a line has at most, as in the modules that are written by hand.
 const WIDTH: usize = 140;
 
 pub fn module(own: &Own) -> String {

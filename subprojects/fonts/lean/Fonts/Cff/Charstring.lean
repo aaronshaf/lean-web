@@ -133,7 +133,7 @@ def popInt (s : State) : Read (Int × State) := do
 
 /-- No operator puts more on the stack than fits (Appendix B; `cff2#stack-based-cff2-decoding`). -/
 def push (env : Env) (s : State) (v : Rat) : Read State :=
-  if s.stack.size ≥ (if env.cff2 then 513 else 48) then throw "too many numbers on the stack"
+  if s.stack.size ≥ (if env.cff2 then 513 else Limit.stack) then throw "too many numbers on the stack"
   else return { s with stack := s.stack.push (← bounded env.mostBits v) }
 
 /-- The numbers of an operator that takes all of the stack, if it can have so many: `takes` says how many. The width
@@ -197,7 +197,7 @@ def declare (env : Env) (s : State) (isHorizontal : Bool) (a : Array Rat) : Read
     (steps.push (if isHorizontal then .hstem low high else .vstem low high), high)
   let stems := s.stems + a.size / 2
   -- Appendix B; CFF2 has no such limit
-  if stems > 96 ∧ !env.cff2 then throw "too many stems"
+  if stems > Limit.stems ∧ !env.cff2 then throw "too many stems"
   return { s with stems, steps, part := if isHorizontal then .horizontal else .vertical }
 
 end State
@@ -316,8 +316,8 @@ def compute (env : Env) (s : State) (operator : Nat) : Read State := do
   | CharString.drop => return (← s.pop).2
   | CharString.put =>
     let (i, s) ← s.popInt; let (v, s) ← s.pop
-    if i < 0 ∨ i ≥ 32 then throw "a place that is not in the transient array"
-    let t := if s.transient.isEmpty then Array.replicate 32 none else s.transient
+    if i < 0 ∨ i ≥ Limit.transient then throw "a place that is not in the transient array"
+    let t := if s.transient.isEmpty then Array.replicate Limit.transient none else s.transient
     return { s with transient := t.set! i.toNat (some v) }
   | CharString.get =>  -- what was never put there is not defined (§4.5)
     let (i, s) ← s.popInt
@@ -450,7 +450,7 @@ def run (env : Env) : (fuel : Nat) → (callers : List (Bytes × Nat)) → Bytes
       run env fuel callers b (offset + 1 + bytes) s
     | .call subr bytes s, _ =>
       -- Appendix B; CFF2, "Subroutines"
-      if callers.length ≥ 10 then throw "subroutines are nested too deep"
+      if callers.length ≥ Limit.nesting then throw "subroutines are nested too deep"
       run env fuel ((b, offset + 1 + bytes) :: callers) subr 0 s
     | .back s, (b, offset) :: callers => run env fuel callers b offset s
     | .back _, [] => throw "return outside of a subroutine"
@@ -481,7 +481,7 @@ def glyphSteps (t : Table) (glyph : Nat) (mostOperators : Nat) (random? : Option
       cff2 := t.cff2, globalSubrs := t.globalSubrs, localSubrs := f.subrs, random := random?.getD (pseudoRandom seed), scalars
       mostBits, mostMasks := mostOperators }
     let b ← t.charStrings.get glyph
-    if b.size > 65535 then throw "a charstring that is too long"
+    if b.size > Limit.length then throw "a charstring that is too long"
     run env mostOperators [] b 0 { x, y, drawn, vsindex := f.vsindex, widthDone := t.cff2 }
   let s ← run1 glyph 0 0 0
   match s.accent? with

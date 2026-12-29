@@ -1,6 +1,5 @@
 import Fonts.Gen.Cff
 import Fonts.Cff.Operators
-import Fonts.Cff.Standard
 import Fonts.Table.Head
 import Fonts.Variations.Store
 
@@ -570,9 +569,9 @@ A FontMatrix goes from the units of charstrings to ems, and `unitsPerEm` of `hea
 say the same of a font, and in CFF2 the two "must correspond": so `unitsPerEm` is what counts of the scale of a matrix in
 the Top DICT alone.
 
-A Font DICT can have a matrix too, for its glyphs alone (§18 gives it a DICT of its own). With both "the glyph coordinate
-system is defined by the concatenation" of the two (PostScript Language Reference, third edition, §5.11, after Table 5.14), so
-only what they do together counts, and not which part of the scale is in which. -/
+A Font DICT can have a matrix too, for its glyphs alone (§18 gives it a DICT of its own). With both, a point goes through the matrix of the
+Font DICT and then through that of the Top DICT, as in PostScript (PostScript Language Reference, third edition, §5.11). So only what they do
+together counts, and not which part of the scale is in which. -/
 def matrix? (t : Table) (unitsPerEm : Nat) (glyph : Nat) : Read (Option FontMatrix) := do
   let read (d : Dict) : Read (Option FontMatrix) := match d.get? TopDict.FontMatrix with
     | none => return none

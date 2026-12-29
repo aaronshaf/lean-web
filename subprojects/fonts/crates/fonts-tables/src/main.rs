@@ -2,7 +2,8 @@
 //! `fonts-tables`: the structures and the tables of numbers of the OpenType specification, as Lean (spec 064 FR23; spec 003 FR8).
 //!
 //! - `take` writes the rows of the pages in `external/opentype/` into `spec-data/opentype/<version>/`.
-//! - `gen` makes the modules from these rows, and from what the pages say in prose, which is in `prose.txt` by hand.
+//! - `gen` makes the modules from these rows, and from what the pages say in prose, which is in `prose.txt` by hand; and one from the
+//!   tables of Adobe's notes on CFF, whose rows are in `spec-data/cff/`.
 //! - `gen --check` compares the modules with what `gen` writes, and where the pages are there, the rows with those that `take` finds.
 //!
 //! The suites `fonts/structures` and `fonts/values` compare what the modules say with the pages again.
@@ -10,6 +11,7 @@
 mod data;
 mod lean;
 mod model;
+mod notes;
 mod prose;
 mod rows;
 
@@ -25,6 +27,7 @@ use crate::data::{Tables, tables};
 /// Where the modules are, and where the rows are by the version of the pages, both from the root of the repository.
 const OUT: &str = "subprojects/fonts/lean/Fonts/Gen/";
 const ROWS: &str = "subprojects/fonts/spec-data/opentype/";
+const NOTES: &str = "subprojects/fonts/spec-data/cff/";
 
 /// The files of the rows.
 const STRUCTURES: &str = "structures.txt";
@@ -50,20 +53,26 @@ fn run(arguments: &[String]) -> Result<bool> {
     let set = versions.set(DEFAULT_SET)?;
     let pages = set.directory("opentype")?;
     let rows = Path::new(ROWS).join(set.version("opentype")?);
+    let notes = Path::new(NOTES).join(set.version("cff")?);
+    let made = || -> Result<Files> {
+        let mut modules = modules(&read(&rows, STRUCTURES)?, &read(&rows, NUMBERS)?, PROSE)?;
+        let of = |name: &str| read(&notes, &format!("{name}.txt"));
+        modules.push(("CffNotes.lean".to_string(), notes::module(&of(notes::CFF)?, &of(notes::TYPE_2)?)?));
+        Ok(modules)
+    };
     match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["take"] => {
             write(&rows, &taken(&fonts_pages::pages(&pages)?)?)?;
             Ok(true)
         }
         ["gen"] => {
-            let modules = modules(&read(&rows, STRUCTURES)?, &read(&rows, NUMBERS)?, PROSE)?;
+            let modules = made()?;
             write(Path::new(OUT), &modules)?;
             println!("fonts-tables: {} modules written", modules.len());
             Ok(true)
         }
         ["gen", "--check"] => {
-            let modules = modules(&read(&rows, STRUCTURES)?, &read(&rows, NUMBERS)?, PROSE)?;
-            let mut is_good = is_written(Path::new(OUT), &modules, "gen");
+            let mut is_good = is_written(Path::new(OUT), &made()?, "gen");
             if pages.is_dir() {
                 is_good &= is_written(&rows, &taken(&fonts_pages::pages(&pages)?)?, "take");
             } else {
