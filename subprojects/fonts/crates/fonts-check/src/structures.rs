@@ -10,6 +10,7 @@ use anyhow::{Result, ensure};
 use conformance::{Case, Inputs, Suite, Verdict};
 use serde_json::{Value, json};
 
+use crate::coverage;
 use fonts_pages::{Named, Page, pages, structures, values, version, words};
 
 pub struct Structures;
@@ -20,6 +21,8 @@ impl Suite for Structures {
     }
 
     fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
+        // The library says what it follows by addresses of the pages. One that no page has is a slip.
+        coverage::check(&inputs.own().join("../../.."), inputs.directory("opentype")?)?;
         cases_of(inputs, "structure", "structures", structures)
     }
 

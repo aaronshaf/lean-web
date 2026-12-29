@@ -8223,7 +8223,7 @@ license = "MIT-Modern-Variant (COPYING), and the licenses of the fonts"
 # may be in the repository, so nothing is built without them.
 [opentype]
 title = "The OpenType specification, and Microsoft's pages on shaping scripts"
-used-by = ["gen", "conformance fonts/structures", "conformance fonts/values", "conformance fonts/examples"]
+used-by = ["gen", "conformance fonts/structures", "conformance fonts/values", "conformance fonts/examples", "coverage"]
 kept-for = "as long as it does not publish the page again"
 latest = { page = "https://learn.microsoft.com/en-us/typography/opentype/spec/head?accept=text/markdown", pattern = "(OpenType {version})" }
 
