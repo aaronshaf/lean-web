@@ -11,6 +11,7 @@ use conformance::{Case, Inputs, Limits, Program, Suite, Verdict};
 use serde_json::{Map, Value, json};
 
 use crate::case::{Format, Hex, crc32};
+use crate::golden::files;
 use crate::node::{self, Node};
 use crate::random::Random;
 
@@ -36,6 +37,8 @@ struct Job {
     options: Map<String, Value>,
     flush: Option<&'static str>,
     dictionary: Option<Hex>,
+    /// Whether the rules are those of the reference decoder. Without them they are the text's.
+    is_by_reference: bool,
 }
 
 pub struct Text {
@@ -43,6 +46,14 @@ pub struct Text {
     bytes: Vec<u8>,
     /// The number of bits of the window that it is about, if it is about one.
     window: Option<usize>,
+    /// The dictionary that Zstandard's tests have for it.
+    dictionary: Option<Vec<u8>>,
+}
+
+impl Text {
+    fn of(name: impl Into<String>, bytes: Vec<u8>) -> Text {
+        Text { name: name.into(), bytes, window: None, dictionary: None }
+    }
 }
 
 /// From this size on a text has only every level, and every large window: the other settings would take minutes. One that is about
@@ -52,6 +63,7 @@ const LARGE: usize = 1_000_000;
 /// How an encoder can be told to give out what it has, by the names of Node's constants.
 pub const ZLIB_FLUSHES: [&str; 4] = ["Z_PARTIAL_FLUSH", "Z_SYNC_FLUSH", "Z_FULL_FLUSH", "Z_BLOCK"];
 pub const BROTLI_FLUSHES: [&str; 2] = ["BROTLI_OPERATION_FLUSH", "BROTLI_OPERATION_EMIT_METADATA"];
+pub const ZSTD_FLUSHES: [&str; 1] = ["ZSTD_e_flush"];
 
 impl Encoders {
     pub fn of(name: &'static str, texts: fn(&Inputs) -> Result<Vec<Text>>) -> Encoders {
@@ -67,7 +79,7 @@ impl Suite for Encoders {
     /// The cases, whose requests are the numbers of their jobs.
     fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
         let (mut jobs, mut cases) = (Vec::new(), Vec::new());
-        for Text { name, bytes, window } in (self.texts)(inputs)? {
+        for Text { name, bytes, window, dictionary } in (self.texts)(inputs)? {
             let expected = json!({ "size": bytes.len(), "crc32": crc32(&bytes) });
             // A dictionary is something that the text has too.
             let from = bytes.len() / 3;
@@ -75,19 +87,27 @@ impl Suite for Encoders {
             let is_large = bytes.len() >= LARGE;
             let text = Arc::new(bytes);
             for (format, folder) in FORMATS {
-                for setting in settings(format) {
-                    let is_for_large = match window {
-                        Some(bits) => setting.name.ends_with(&format!("window-{bits}")),
-                        None => setting.is_for_large,
+                let mut settings = settings(format);
+                settings.retain(|setting| match window {
+                    _ if !is_large => true,
+                    Some(bits) => setting.name.ends_with(&format!("window-{bits}")),
+                    None => setting.is_for_large,
+                });
+                if format.is_zstd() && dictionary.is_some() {
+                    settings.extend(own_dictionary_settings());
+                }
+                for Setting { name: setting, options, dictionary: known, flush, .. } in settings {
+                    let dictionary = match known {
+                        Known::Nothing => None,
+                        Known::Part => Some(Hex(part.clone())),
+                        Known::Own => dictionary.clone().map(Hex),
                     };
-                    if is_large && !is_for_large {
-                        continue;
-                    }
-                    let dictionary = setting.has_dictionary.then(|| Hex(part.clone()));
-                    let id = format!("{folder}/{name}/{}", setting.name);
+                    // `http-dict-missing-symbols` has a tree with codes of 12 bits, which RFC 8878 §4.2.1 does not allow.
+                    let is_by_reference = known == Known::Own;
+                    let id = format!("{folder}/{name}/{setting}");
                     cases.push(Case { id, request: json!(jobs.len()), expected: expected.clone() });
-                    let (options, flush) = (setting.options, setting.flush);
-                    jobs.push(Job { format, text: Arc::clone(&text), options, flush, dictionary });
+                    let text = Arc::clone(&text);
+                    jobs.push(Job { format, text, options, flush, dictionary, is_by_reference });
                 }
             }
         }
@@ -134,6 +154,9 @@ impl Kit {
         if let Some(dictionary) = dictionary {
             request["dictionary"] = json!(dictionary);
         }
+        if job.is_by_reference {
+            request["rules"] = json!("reference");
+        }
         Ok(request)
     }
 }
@@ -157,7 +180,7 @@ pub fn made(_: &Inputs) -> Result<Vec<Text>> {
         ("words-100000", words),
         ("zeros-300000", vec![0; 300_000]),
     ];
-    let texts = texts.map(|(name, bytes)| Text { name: name.to_string(), bytes, window: None });
+    let texts = texts.map(|(name, bytes)| Text::of(name, bytes));
     Ok(texts.into_iter().chain((9..19).flat_map(around)).collect())
 }
 
@@ -171,9 +194,8 @@ fn letters(size: usize) -> Vec<u8> {
 fn around(bits: usize) -> [Text; 3] {
     let window = 1 << bits;
     let text = |name: &str, size: usize, bytes: Vec<u8>| Text {
-        name: format!("{name}-{size}"),
-        bytes,
         window: Some(bits),
+        ..Text::of(format!("{name}-{size}"), bytes)
     };
     [
         text("letters", window, letters(window)),
@@ -201,44 +223,66 @@ fn distances(window: usize) -> [usize; 6] {
     [window - 262, window - 261, window - 16, window - 15, window, window + 1]
 }
 
-/// The texts and other files that Brotli's tests encode, and texts for the larger windows.
+/// The texts and other files that Brotli's and Zstandard's tests encode, the dictionaries that Zstandard's have for them, and texts
+/// for the larger windows.
 pub fn published(inputs: &Inputs) -> Result<Vec<Text>> {
-    let directory = inputs.directory("brotli")?.join("tests/testdata");
-    let mut texts = Vec::new();
-    for entry in std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))? {
-        let path = entry?.path();
-        let name = path.file_name().and_then(|name| name.to_str()).context("a name")?.to_string();
-        if !name.contains(".compressed") {
-            texts.push(Text { name, bytes: std::fs::read(&path)?, window: None });
-        }
+    let of_brotli = files(&inputs.directory("brotli")?.join("tests/testdata"))?;
+    let of_brotli = of_brotli.into_iter().filter(|(name, _)| !name.contains(".compressed"));
+    let mut texts: Vec<Text> = of_brotli.map(|(name, bytes)| Text::of(name, bytes)).collect();
+    let zstd = inputs.directory("zstd")?.join("tests");
+    let dictionary = |path: &str| std::fs::read(zstd.join(path)).with_context(|| format!("reading {path}"));
+    for (name, bytes) in files(&zstd.join("golden-compression"))? {
+        // tests/cli-tests/dictionaries/golden.sh
+        let own = if name == "http" {
+            Some(dictionary("golden-dictionaries/http-dict-missing-symbols")?)
+        } else {
+            None
+        };
+        texts.push(Text { dictionary: own, ..Text::of(name, bytes) });
     }
-    texts.sort_by(|a, b| a.name.cmp(&b.name));
+    // tests/playTests.sh, "zero weight dict test"
+    let zero = dictionary("dict-files/zero-weight-dict")?;
+    let zeros = b"0000000000000000000000000\n".to_vec();
+    for (name, bytes) in [("zero-weight-dict", zero.clone()), ("zeros-26", zeros)] {
+        texts.push(Text { dictionary: Some(zero.clone()), ..Text::of(name, bytes) });
+    }
     texts.extend((19..25).flat_map(around));
     Ok(texts)
 }
 
-const FORMATS: [(Format, &str); 5] = [
+const FORMATS: [(Format, &str); 6] = [
     (Format::Deflate, "deflate"),
     (Format::Zlib, "zlib"),
     (Format::Gzip, "gzip"),
     (Format::Brotli, "brotli"),
     (Format::BrotliLarge, "brotli-large"),
+    (Format::Zstd, "zstd"),
 ];
+
+/// What both sides know before the text.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Known {
+    Nothing,
+    /// A part of the text.
+    Part,
+    /// The dictionary that is published with it.
+    Own,
+}
 
 struct Setting {
     name: String,
     options: Map<String, Value>,
-    has_dictionary: bool,
+    dictionary: Known,
     flush: Option<&'static str>,
     /// Whether texts of a megabyte and more have it.
     is_for_large: bool,
 }
 
 impl Setting {
-    fn of(name: impl Into<String>, options: &[(&str, usize)]) -> Setting {
+    fn of(name: impl Into<String>, options: &[(&str, i32)]) -> Setting {
         let options =
             options.iter().map(|(name, value)| ((*name).to_string(), Value::from(*value))).collect();
-        Setting { name: name.into(), options, has_dictionary: false, flush: None, is_for_large: false }
+        Setting { name: name.into(), options, dictionary: Known::Nothing, flush: None, is_for_large: false }
     }
 
     fn for_large(self) -> Setting {
@@ -246,9 +290,11 @@ impl Setting {
     }
 
     /// One for each kind of flush.
-    fn flushed(kinds: &'static [&'static str], options: &[(&str, usize)]) -> Vec<Setting> {
+    fn flushed(kinds: &'static [&'static str], options: &[(&str, i32)]) -> Vec<Setting> {
         let of = |kind: &&'static str| {
-            let name = kind.trim_start_matches("BROTLI_OPERATION_").trim_start_matches("Z_");
+            let name =
+                ["BROTLI_OPERATION_", "ZSTD_e_", "Z_"].iter().find_map(|start| kind.strip_prefix(start));
+            let name = name.unwrap_or(kind);
             let name = name.to_lowercase().replace('_', "-");
             Setting { flush: Some(kind), ..Setting::of(name, options) }
         };
@@ -261,12 +307,17 @@ fn settings(format: Format) -> Vec<Setting> {
         Format::Deflate | Format::Zlib | Format::Gzip => zlib_settings(),
         Format::Brotli => brotli_settings(),
         Format::BrotliLarge => large_settings(),
+        Format::Zstd | Format::ZstdFile => zstd_settings(),
     };
     if format != Format::Gzip {
-        let own: &[(&str, &str, usize)] = match format {
+        let own: &[(&str, &str, i32)] = match format {
             Format::Deflate | Format::Zlib => {
                 &[("dictionary", "level", 6), ("dictionary-level-1", "level", 1)]
             }
+            Format::Zstd | Format::ZstdFile => &[
+                ("dictionary", "ZSTD_c_compressionLevel", 3),
+                ("dictionary-level-19", "ZSTD_c_compressionLevel", 19),
+            ],
             _ => &[
                 ("dictionary", "BROTLI_PARAM_QUALITY", 11),
                 ("dictionary-quality-5", "BROTLI_PARAM_QUALITY", 5),
@@ -277,10 +328,19 @@ fn settings(format: Format) -> Vec<Setting> {
             if format == Format::BrotliLarge {
                 setting.options.insert("BROTLI_PARAM_LARGE_WINDOW".to_string(), Value::from(1));
             }
-            settings.push(Setting { has_dictionary: true, ..setting });
+            settings.push(Setting { dictionary: Known::Part, ..setting });
         }
     }
     settings
+}
+
+/// Three levels with the dictionary that a text of Zstandard's tests has.
+fn own_dictionary_settings() -> Vec<Setting> {
+    let of = |level: i32| {
+        let name = format!("own-dictionary-level-{level}");
+        Setting { dictionary: Known::Own, ..Setting::of(name, &[("ZSTD_c_compressionLevel", level)]) }
+    };
+    [1, 3, 19].map(of).into()
 }
 
 /// Every level; every strategy with a level of each of zlib's three algorithms; every window and amount of memory; and every
@@ -303,7 +363,7 @@ fn zlib_settings() -> Vec<Setting> {
 /// block size, every kind of text, distances with every number of postfix bits, a size that is said before, and every
 /// kind of flush.
 fn brotli_settings() -> Vec<Setting> {
-    let quality = |quality: usize| ("BROTLI_PARAM_QUALITY", quality);
+    let quality = |quality: i32| ("BROTLI_PARAM_QUALITY", quality);
     let qualities = (0..12).map(|q| Setting::of(format!("quality-{q}"), &[quality(q)]).for_large());
     let windows = (10..25)
         .map(|bits| Setting::of(format!("window-{bits}"), &[quality(5), ("BROTLI_PARAM_LGWIN", bits)]));
@@ -331,7 +391,7 @@ fn brotli_settings() -> Vec<Setting> {
 
 /// Large windows (RFC 9841 §6), as far as the reference decoder takes them.
 fn large_settings() -> Vec<Setting> {
-    let of = |(bits, quality): (usize, usize)| {
+    let of = |(bits, quality): (i32, i32)| {
         let options = [
             ("BROTLI_PARAM_LARGE_WINDOW", 1),
             ("BROTLI_PARAM_LGWIN", bits),
@@ -340,6 +400,47 @@ fn large_settings() -> Vec<Setting> {
         Setting::of(format!("quality-{quality}-window-{bits}"), &options).for_large()
     };
     [10, 16, 24, 25, 26, 27, 28, 29, 30].into_iter().flat_map(|bits| [(bits, 1), (bits, 9)]).map(of).collect()
+}
+
+/// Every level, with some of those below 0, whose number is how much faster they are; every strategy, window and shortest
+/// match; the other parameters of a search, and those of the search for long distances, at their least and most; the parts
+/// of a frame that may be there or not; two threads; and a flush.
+fn zstd_settings() -> Vec<Setting> {
+    let level = |level: i32| ("ZSTD_c_compressionLevel", level);
+    let levels = [-131_072, -100, -5, -1].into_iter().chain(1..23);
+    let levels = levels.map(|n| Setting::of(format!("level-{n}"), &[level(n)]).for_large());
+    let of = |(name, option, value, n): (&str, &str, i32, i32)| {
+        Setting::of(format!("level-{n}-{name}-{value}"), &[level(n), (option, value)])
+    };
+    let strategies = (1..10).map(|n| ("strategy", "ZSTD_c_strategy", n, 3));
+    let windows = (10..28).flat_map(|bits| [3, 19].map(|n| ("window", "ZSTD_c_windowLog", bits, n)));
+    let shortest = (3..8).flat_map(|size| [1, 6, 16].map(|n| ("shortest", "ZSTD_c_minMatch", size, n)));
+    let others = [
+        ("hashes", "ZSTD_c_hashLog", 6, 5),
+        ("hashes", "ZSTD_c_hashLog", 30, 5),
+        ("chains", "ZSTD_c_chainLog", 6, 9),
+        ("chains", "ZSTD_c_chainLog", 30, 9),
+        ("searches", "ZSTD_c_searchLog", 1, 9),
+        ("searches", "ZSTD_c_searchLog", 30, 9),
+        ("target", "ZSTD_c_targetLength", 1, 16),
+        ("target", "ZSTD_c_targetLength", 131_072, 16),
+        ("size", "ZSTD_c_contentSizeFlag", 0, 3),
+        ("checksum", "ZSTD_c_checksumFlag", 1, 3),
+        ("threads", "ZSTD_c_nbWorkers", 2, 3),
+    ];
+    let one_by_one = strategies.chain(windows).chain(shortest).chain(others).map(of);
+    // The largest table for long distances has 2^30 entries, and takes 8 GB.
+    let long = [("least", [6, 4, 1, 0]), ("most", [24, 4_096, 8, 25]), ("some", [12, 32, 3, 4])].map(
+        |(name, values)| {
+            let names = ["HashLog", "MinMatch", "BucketSizeLog", "HashRateLog"]
+                .map(|name| format!("ZSTD_c_ldm{name}"));
+            let mut options = vec![level(3), ("ZSTD_c_enableLongDistanceMatching", 1)];
+            options.extend(names.iter().map(String::as_str).zip(values));
+            Setting::of(format!("long-distances-{name}"), &options)
+        },
+    );
+    let flushes = Setting::flushed(&ZSTD_FLUSHES, &[level(3)]);
+    levels.chain(one_by_one).chain(long).chain(flushes).collect()
 }
 
 #[cfg(test)]
@@ -354,17 +455,17 @@ mod tests {
             for (i, one) in settings.iter().enumerate() {
                 let is_new = |other: &Setting| {
                     other.name != one.name
-                        && (&other.options, other.has_dictionary, other.flush)
-                            != (&one.options, one.has_dictionary, one.flush)
+                        && (&other.options, other.dictionary, other.flush)
+                            != (&one.options, one.dictionary, one.flush)
                 };
                 assert!(settings[..i].iter().all(is_new), "{}", one.name);
             }
             settings.len()
         };
-        assert_eq!(FORMATS.map(|(format, _)| count(format)), [43, 43, 41, 60, 20]);
+        assert_eq!(FORMATS.map(|(format, _)| count(format)), [43, 43, 41, 60, 20, 103]);
         let of_large = |format: Format| settings(format).iter().filter(|one| one.is_for_large).count();
-        assert_eq!(FORMATS.map(|(format, _)| of_large(format)), [10, 10, 10, 12, 18]);
-        for Text { name, bytes, window } in made(&Inputs::default()).unwrap() {
+        assert_eq!(FORMATS.map(|(format, _)| of_large(format)), [10, 10, 10, 12, 18, 26]);
+        for Text { name, bytes, window, .. } in made(&Inputs::default()).unwrap() {
             let size = name.rsplit('-').next().and_then(|size| size.parse::<usize>().ok());
             if name.starts_with("again-after-") {
                 let window = 1 << window.unwrap();

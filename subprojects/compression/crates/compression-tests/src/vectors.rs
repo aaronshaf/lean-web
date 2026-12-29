@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::case::{Format, Hex, crc32, read_hex};
 use crate::node::{self, LIMITS, Node, name_of};
-use crate::{errata, rfc7692, wuffs};
+use crate::{errata, golden, rfc7692, wuffs};
 
 pub struct Vectors;
 
@@ -33,6 +33,7 @@ impl Suite for Vectors {
         cases.extend(synthetic(&read(&brotli.join("js/decode_synth_test.ts"))?)?);
         cases.extend(archived(&brotli.join("js/test_data.tar"))?);
         cases.extend(wuffs::cases(&inputs.directory("wuffs")?.join("test/data"))?);
+        cases.extend(golden::cases(inputs.directory("zstd")?, &mut node)?);
         Ok(cases)
     }
 
@@ -57,7 +58,9 @@ impl Suite for Vectors {
     }
 
     fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
-        Ok(infcover(&read(&inputs.directory("zlib")?.join("test/infcover.c"))?)?.left_out)
+        let mut left_out = infcover(&read(&inputs.directory("zlib")?.join("test/infcover.c"))?)?.left_out;
+        left_out.extend(golden::left_out(inputs.directory("zstd")?)?);
+        Ok(left_out)
     }
 }
 
@@ -86,10 +89,11 @@ struct Infcover {
     left_out: Vec<(String, String)>,
 }
 
-/// What zlib itself makes of a stream, whose test says nothing of it, or only how the first of several calls ends.
+/// What the pinned reference decoder makes of a stream, when nothing else says it: zlib's tests have some of which they say
+/// nothing, or only how the first of several calls ends, and Zstandard's say only that a frame is one.
 pub fn of_reference(node: &mut Node, request: &Value) -> Result<Value> {
     let decoded = node.decode(&serde_json::from_value(json!({
-        "format": request["format"], "data": request["data"],
+        "format": request["format"], "data": request["data"], "dictionary": request["dictionary"],
     }))?)?;
     Ok(match decoded.ended.as_str() {
         "done" | "needsInput" => {

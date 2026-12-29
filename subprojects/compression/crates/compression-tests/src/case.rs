@@ -15,6 +15,16 @@ pub enum Format {
     Brotli,
     /// With the large windows of RFC 9841 §6, as far as the reference decoder takes them.
     BrotliLarge,
+    /// One frame.
+    Zstd,
+    /// All the frames of a file.
+    ZstdFile,
+}
+
+impl Format {
+    pub fn is_zstd(self) -> bool {
+        matches!(self, Format::Zstd | Format::ZstdFile)
+    }
 }
 
 /// Bytes, in hexadecimal digits.
@@ -50,7 +60,8 @@ pub fn read_hex(digits: &str) -> Result<Vec<u8>> {
 pub struct Case {
     pub format: Format,
     pub data: Hex,
-    /// What both sides know before the output (RFC 1950 §2.2).
+    /// What both sides know before the output (RFC 1950 §2.2). For Zstandard it is a dictionary if it begins like one, and raw
+    /// content otherwise (RFC 8878 §5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dictionary: Option<Hex>,
 }
@@ -75,11 +86,16 @@ struct Asked<'a> {
     #[serde(flatten)]
     case: &'a Case,
     rules: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    window: Option<usize>,
 }
+
+/// The largest window that Zstandard's reference decoder takes when nothing else is said.
+const WINDOW: usize = (1 << 27) + 1;
 
 /// Ask the Lean program, with the rules of a reference.
 pub fn ask(lean: &mut Worker, case: &Case, rules: &str) -> Result<Decoded> {
-    answer(lean.ask(&Asked { case, rules })?)
+    answer(lean.ask(&Asked { case, rules, window: case.format.is_zstd().then_some(WINDOW) })?)
 }
 
 pub fn answer<A>(outcome: Outcome<A>) -> Result<A> {

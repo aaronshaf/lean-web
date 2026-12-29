@@ -12,12 +12,14 @@ mod compare;
 mod deflate;
 mod encoders;
 mod errata;
+mod golden;
 mod node;
 mod random;
 mod rfc7692;
 mod vectors;
 mod words;
 mod wuffs;
+mod zstd;
 
 use std::process::ExitCode;
 

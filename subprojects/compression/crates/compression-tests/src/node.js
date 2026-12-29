@@ -20,6 +20,7 @@ const DECODERS = {
   gzip: ofZlib(zlib.createGunzip),
   brotli: ofBrotli({}),
   "brotli-large": ofBrotli({ [C.BROTLI_DECODER_PARAM_LARGE_WINDOW]: 1 }),
+  zstd: { create: zlib.createZstdDecompress, options: {}, goOn: C.ZSTD_e_continue, finish: C.ZSTD_e_continue },
 };
 const ENCODERS = {
   deflate: { create: zlib.createDeflateRaw, whole: zlib.deflateRawSync, finish: C.Z_FINISH },
@@ -28,6 +29,7 @@ const ENCODERS = {
   brotli: { create: zlib.createBrotliCompress, whole: zlib.brotliCompressSync, finish: C.BROTLI_OPERATION_FINISH },
 };
 ENCODERS["brotli-large"] = ENCODERS.brotli;
+ENCODERS.zstd = { create: zlib.createZstdCompress, whole: zlib.zstdCompressSync, finish: C.ZSTD_e_end };
 
 const ROOM = 1 << 16;
 
@@ -42,14 +44,18 @@ function run(format, dictionary, data, flush) {
   };
   const pieces = [];
   let used = 0;
+  // Zstandard's decoder has another way for a frame that is all there at the first call, with fewer checks: it gets the first
+  // byte alone.
+  let end = format === "zstd" ? Math.min(1, data.length) : data.length;
   for (;;) {
     const piece = Buffer.allocUnsafe(ROOM);
-    stream._handle.writeSync(operation, data, used, data.length - used, piece, 0, ROOM);
+    stream._handle.writeSync(operation, data, used, end - used, piece, 0, ROOM);
     if (error) break;
     const [left, unused] = stream._writeState;
-    used = data.length - unused;
+    used = end - unused;
     pieces.push(piece.subarray(0, ROOM - left));
-    if (left) break;
+    if (end < data.length) end = data.length;
+    else if (left) break;
   }
   stream._handle.close();
   return { error, used, output: Buffer.concat(pieces) };
@@ -67,6 +73,9 @@ function flushed({ create, finish }, options, data, flush) {
       : [[part, C[flush]]]);
   steps.push([thirds[2], finish]);
   const stream = create(options);
+  stream._handle.onerror = (message) => {
+    throw new Error(`${message}, with ${JSON.stringify(options)}`);
+  };
   const pieces = [];
   for (const [part, operation] of steps) {
     for (let used = 0, left = 0; left === 0; ) {
@@ -81,14 +90,20 @@ function flushed({ create, finish }, options, data, flush) {
   return Buffer.concat(pieces);
 }
 
+// How some data end for a decoder, how much of them it uses, how many bytes it takes to see that end, and what comes out.
 function decode(format, dictionary, data) {
-  const ended = (name, { used, output }, seen) => ({
-    ended: name, used, seen, size: output.length, crc32: zlib.crc32(output),
-  });
   const whole = run(format, dictionary, data, "finish");
-  if (!whole.error) return ended("done", whole, whole.used);
+  if (!whole.error) {
+    // Zstandard's decoder does not say whether a frame has ended: when it has, it leaves the next byte alone.
+    let isDone = true;
+    if (format === "zstd" && whole.used === data.length) {
+      const { error, used } = run(format, dictionary, Buffer.concat([data, Buffer.alloc(1)]), "goOn");
+      isDone = data.length > 0 && !error && used === data.length;
+    }
+    return { ...whole, ended: isDone ? "done" : "needsInput", seen: isDone ? whole.used : data.length };
+  }
   if (whole.error.code === "Z_BUF_ERROR") {
-    return ended("needsInput", run(format, dictionary, data, "goOn"), data.length);
+    return { ...run(format, dictionary, data, "goOn"), ended: "needsInput", seen: data.length };
   }
   // The fewest bytes that show the error: it stays one when more follow, but may get another name in Brotli, whose decoder
   // holds commands to the length of their meta-block only when it gives out what it has.
@@ -101,8 +116,52 @@ function decode(format, dictionary, data) {
     if (found) [high, error] = [middle, found];
     else low = middle + 1;
   }
-  const name = format.startsWith("brotli") ? error.code : error.message;
-  return { ended: `error: ${name}`, used: 0, seen: high, size: 0, crc32: 0 };
+  const name = format.startsWith("brotli") || format === "zstd" ? error.code : error.message;
+  return { ended: `error: ${name}`, used: 0, seen: high, output: Buffer.alloc(0) };
+}
+
+// How many bytes the frame has that some data begin with, by its headers (RFC 8878 §3.1.1, §3.1.2), if they are all there.
+function frameSize(data) {
+  if (data.length < 8) return data.length;
+  if ((data.readUInt32LE(0) & ~15) === 0x184d2a50) return 8 + data.readUInt32LE(4);
+  const descriptor = data[4];
+  const isSingle = descriptor >> 5 & 1;
+  let at = 5 + (1 - isSingle) + [0, 1, 2, 4][descriptor & 3] + [isSingle, 2, 4, 8][descriptor >> 6];
+  for (let isLast = 0; !isLast; ) {
+    if (at + 3 > data.length) return data.length;
+    const header = data.readUIntLE(at, 3);
+    isLast = header & 1;
+    at += 3 + ((header >> 1 & 3) === 1 ? 1 : header >> 3);
+  }
+  return at + 4 * (descriptor >> 2 & 1);
+}
+
+// The frames of a file, one after the other. Node's own way goes over what is no frame after the first one.
+function decodeFrames(dictionary, data) {
+  const pieces = [];
+  let at = 0;
+  for (;;) {
+    const frame = data.subarray(at, at + frameSize(data.subarray(at)));
+    const { ended, used, seen, output } = decode("zstd", dictionary, frame);
+    pieces.push(output);
+    if (ended !== "done" || at + used === data.length) {
+      return { ended, used: at + used, seen: at + seen, output: Buffer.concat(pieces) };
+    }
+    at += used;
+  }
+}
+
+function decoded(format, dictionary, data) {
+  if (format.startsWith("zstd") && dictionary) {
+    try {
+      zlib.createZstdDecompress({ dictionary }).close();
+    } catch {
+      return { ended: "error: ZSTD_error_dictionary_corrupted", used: 0, seen: 0, size: 0, crc32: 0 };
+    }
+  }
+  const { ended, used, seen, output } =
+    format === "zstd-file" ? decodeFrames(dictionary, data) : decode(format, dictionary, data);
+  return { ended, used, seen, size: output.length, crc32: zlib.crc32(output) };
 }
 
 const bytes = (digits) => (typeof digits === "string" ? Buffer.from(digits, "hex") : undefined);
@@ -110,7 +169,7 @@ const bytes = (digits) => (typeof digits === "string" ? Buffer.from(digits, "hex
 function answer({ versions, encode, format, options, flush, dictionary, data }) {
   if (versions) return process.versions;
   if (encode) {
-    const own = format.startsWith("brotli")
+    const own = format.startsWith("brotli") || format === "zstd"
       ? { params: Object.fromEntries(Object.entries(options).map(([name, value]) => [C[name], value])) }
       : options;
     const all = { ...own, ...(dictionary && { dictionary: bytes(dictionary) }) };
@@ -118,7 +177,7 @@ function answer({ versions, encode, format, options, flush, dictionary, data }) 
     const stream = flush ? flushed(encoder, all, bytes(data), flush) : encoder.whole(bytes(data), all);
     return stream.toString("hex");
   }
-  return decode(format, bytes(dictionary), bytes(data));
+  return decoded(format, bytes(dictionary), bytes(data));
 }
 
 require("readline")

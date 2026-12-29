@@ -65,8 +65,59 @@ const BROTLI: [(&str, &str); 17] = [
     ("BLOCK_SWITCH", "blockSwitch"),
 ];
 
-/// The name here of the error that a reference decoder has a message for.
+/// What Zstandard's decoder calls the errors of RFC 8878, and a window that is too large. It has few names.
+const ZSTD: [(&str, &[&str]); 10] = [
+    ("prefix_unknown", &["error.magic"]),
+    ("frameParameter_unsupported", &["error.reserved"]),
+    // A window above 2 GiB is seen before the dictionary, and one above the limit after it.
+    ("frameParameter_windowTooLarge", &["limit.window", "error.dictionary"]),
+    ("dictionary_wrong", &["error.dictionary"]),
+    ("dictionary_corrupted", &["error.dictionaryFormat", "error.noTree"]),
+    ("checksum_wrong", &["error.checksum"]),
+    ("literals_headerWrong", &["error.fewLiterals"]),
+    ("srcSize_wrong", &["error.sequencesEnd", "error.literalsStream"]),
+    // It goes on with bits that are not there, and then has too much content.
+    ("dstSize_tooSmall", &["error.contentSize", "error.blockSize", "error.sequencesStream"]),
+    (
+        "corruption_detected",
+        &[
+            "error.blockType",
+            "error.blockSize",
+            "error.literalsEnd",
+            "error.literalsSize",
+            "error.weights",
+            "error.treeDepth",
+            "error.jumpTable",
+            "error.literalsStream",
+            "error.extraData",
+            "error.reservedModes",
+            "error.tableEnd",
+            "error.symbol",
+            "error.noTable",
+            "error.accuracy",
+            "error.distribution",
+            "error.sequencesStream",
+            "error.literalsUsed",
+            "error.offset",
+            "error.windowOffset",
+            "error.contentSize",
+        ],
+    ),
+];
+
+/// Whether an ending here is what the reference decoder calls the other one.
+pub fn is_called(ours: &str, theirs: &str) -> bool {
+    ours == theirs
+        || theirs
+            .strip_prefix("error.")
+            .is_some_and(|theirs| ZSTD.iter().any(|(name, ends)| *name == theirs && ends.contains(&ours)))
+}
+
+/// The name here of the error that a reference decoder has a message for. Zstandard's keep their own (`is_called`).
 pub fn name_of(format: Format, message: &str) -> Option<String> {
+    if format.is_zstd() {
+        return message.strip_prefix("ZSTD_error_").map(str::to_string);
+    }
     if matches!(format, Format::Brotli | Format::BrotliLarge) {
         if message == "ERR__ERROR_COMPOUND_DICTIONARY" {
             return Some("dictionaryEnd".to_string());

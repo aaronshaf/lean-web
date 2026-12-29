@@ -17,3 +17,4 @@ run brotli-large
 run deflate
 run gzip
 run zlib
+run zstd

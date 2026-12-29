@@ -17,3 +17,4 @@ run errata
 run rfc7692
 run wuffs
 run zlib
+run zstd

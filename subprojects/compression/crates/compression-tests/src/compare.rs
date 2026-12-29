@@ -15,10 +15,10 @@ use conformance::{Program, Worker};
 use serde_json::{Map, Value};
 
 use crate::case::{Case, Decoded, Format, Hex, ask, crc32};
-use crate::encoders::{BROTLI_FLUSHES, ZLIB_FLUSHES};
+use crate::encoders::{BROTLI_FLUSHES, ZLIB_FLUSHES, ZSTD_FLUSHES};
 use crate::node::{self, LIMITS, Node};
 use crate::random::{Random, damage, text};
-use crate::{brotli, deflate};
+use crate::{brotli, deflate, zstd};
 
 /// The most differences that a search looks for.
 const FINDS: usize = 20;
@@ -81,10 +81,11 @@ fn run(options: &Options) -> Result<bool> {
     let versions = Node::new(node.clone(), LIMITS).versions()?;
     let version = |name: &str| versions.get(name).map_or("unknown", String::as_str);
     println!(
-        "comparing with Node {}: zlib {}, Brotli {}",
+        "comparing with Node {}: zlib {}, Brotli {}, Zstandard {}",
         version("node"),
         version("zlib"),
-        version("brotli")
+        version("brotli"),
+        version("zstd")
     );
     let runner = Program { path: options.runner.clone(), args: Vec::new() };
     if !options.cases.is_empty() {
@@ -96,6 +97,9 @@ fn run(options: &Options) -> Result<bool> {
             let case = serde_json::from_str(&text).with_context(|| format!("reading {shown}"))?;
             match sides.compare(&case)? {
                 Compared::Alike(ended) => println!("{shown}: alike, {ended}"),
+                Compared::Known(ended) => {
+                    println!("{shown}: {ended}, which the reference decoder lets through")
+                }
                 Compared::Different(difference) => {
                     println!("{shown}: {difference}");
                     good = false;
@@ -127,12 +131,28 @@ fn search(options: &Options, runner: &Program, node: &Program) -> Result<bool> {
                     let mut own: BTreeMap<String, usize> = BTreeMap::new();
                     let mut own_seen = HashSet::new();
                     while Instant::now() < end && finds.load(Ordering::Relaxed) < FINDS {
-                        let case = sides.next(&mut random)?;
+                        let (case, content) = sides.next(&mut random)?;
                         let mut hasher = DefaultHasher::new();
                         case.hash(&mut hasher);
                         own_seen.insert(hasher.finish());
-                        let ended = match sides.compare(&case)? {
+                        let compared = match sides.compare(&case)? {
+                            Compared::Alike(_) | Compared::Known(_)
+                                if !sides.gives(&case, content.as_deref())? =>
+                            {
+                                let (ours, theirs) = sides.ask(&case)?;
+                                Compared::Different(Difference {
+                                    what: "content than was written",
+                                    ours,
+                                    theirs,
+                                })
+                            }
+                            compared => compared,
+                        };
+                        let ended = match compared {
                             Compared::Alike(ended) => ended,
+                            Compared::Known(ended) => {
+                                format!("{ended}, which the reference decoder lets through")
+                            }
                             Compared::Different(difference) => {
                                 let case = sides.smaller(case.clone(), &difference)?;
                                 let number = finds.fetch_add(1, Ordering::Relaxed);
@@ -180,6 +200,8 @@ fn keep(directory: &Path, number: usize, case: &Case, sides: &mut Sides) -> Resu
 enum Compared {
     /// Both ended like this.
     Alike(String),
+    /// This one ended like this, and the reference decoder goes on where the text says that the data are corrupted.
+    Known(String),
     Different(Difference),
 }
 
@@ -206,8 +228,8 @@ impl Sides {
         Sides { ours: Worker::new(runner.clone(), LIMITS), theirs: Node::new(node.clone(), LIMITS) }
     }
 
-    /// A stream that nobody wrote.
-    fn next(&mut self, random: &mut Random) -> Result<Case> {
+    /// A stream that nobody wrote, and what it decodes to when that is known from writing it.
+    fn next(&mut self, random: &mut Random) -> Result<(Case, Option<Vec<u8>>)> {
         let formats = [
             Format::Deflate,
             Format::Zlib,
@@ -215,10 +237,17 @@ impl Sides {
             Format::Brotli,
             Format::Brotli,
             Format::BrotliLarge,
+            Format::Zstd,
+            Format::Zstd,
+            Format::ZstdFile,
         ];
         let format = *random.pick(&formats);
+        if format.is_zstd() {
+            return self.next_zstd(random, format);
+        }
         let is_brotli = matches!(format, Format::Brotli | Format::BrotliLarge);
         let dictionary = (format != Format::Gzip && random.percent(15)).then(|| Hex(text(random)));
+        let mut content = None;
         let mut stream = if format == Format::Deflate && random.percent(70) {
             deflate::stream(random)
         } else if is_brotli && random.percent(5) {
@@ -237,6 +266,7 @@ impl Sides {
                 false => zlib_options(random),
             };
             let text = text(random);
+            content = Some(text.clone());
             self.theirs.encode(format, options, flush, dictionary.as_ref(), text)?
         };
         if format == Format::Gzip && random.percent(50) {
@@ -244,25 +274,82 @@ impl Sides {
         }
         if random.percent(60) {
             stream = damage(random, &stream);
+            content = None;
         }
         // Now and then the reader has another dictionary than the writer, or none.
-        let dictionary = dictionary.and_then(|own| match random.below(10) {
-            0 => None,
-            1 => Some(Hex(text(random))),
-            _ => Some(own),
-        });
-        Ok(Case { format, data: Hex(stream), dictionary })
+        let dictionary = match dictionary {
+            Some(_) if random.percent(20) => {
+                content = None;
+                random.percent(50).then(|| Hex(text(random)))
+            }
+            own => own,
+        };
+        Ok((Case { format, data: Hex(stream), dictionary }, content))
+    }
+
+    /// Frames of Zstandard, one or for a file up to three.
+    fn next_zstd(&mut self, random: &mut Random, format: Format) -> Result<(Case, Option<Vec<u8>>)> {
+        let mut dictionary =
+            if random.percent(40) { zstd::Dictionary::random(random) } else { zstd::Dictionary::none() };
+        let count = if format == Format::ZstdFile { random.within(1, 3) } else { 1 };
+        let (mut stream, mut content) = (Vec::new(), Some(Vec::new()));
+        for _ in 0..count {
+            let frame = if random.percent(75) {
+                zstd::frame(random, &dictionary)
+            } else {
+                let known = (!dictionary.bytes.is_empty()).then(|| Hex(dictionary.bytes.clone()));
+                let flush = random.percent(20).then(|| *random.pick(&ZSTD_FLUSHES));
+                let (options, text) = (zstd_options(random), text(random));
+                let bytes = self.theirs.encode(Format::Zstd, options, flush, known.as_ref(), text.clone())?;
+                zstd::Frame { bytes, content: Some(text) }
+            };
+            stream.extend(frame.bytes);
+            content = content.zip(frame.content).map(|(before, after)| [before, after].concat());
+        }
+        if random.percent(50) {
+            stream = damage(random, &stream);
+            content = None;
+        }
+        // Now and then the reader has another dictionary, or a damaged one.
+        if random.percent(7) {
+            content = None;
+            match random.percent(50) {
+                true => dictionary = zstd::Dictionary::random(random),
+                false => dictionary.bytes = damage(random, &dictionary.bytes),
+            }
+        }
+        let bytes = dictionary.bytes;
+        let case = Case { format, data: Hex(stream), dictionary: (!bytes.is_empty()).then_some(Hex(bytes)) };
+        Ok((case, content))
+    }
+
+    /// Whether a stream decodes to what it was written from, if that is known.
+    fn gives(&mut self, case: &Case, content: Option<&[u8]>) -> Result<bool> {
+        let Some(content) = content else { return Ok(true) };
+        let ours = ask(&mut self.ours, case, "reference")?;
+        Ok((ours.ended.as_str(), ours.size, ours.crc32) == ("done", content.len(), crc32(content)))
+    }
+
+    /// What both make of a case.
+    fn ask(&mut self, case: &Case) -> Result<(Decoded, Decoded)> {
+        Ok((ask(&mut self.ours, case, "reference")?, self.theirs.decode(case)?))
     }
 
     fn compare(&mut self, case: &Case) -> Result<Compared> {
-        let (ours, theirs) = (ask(&mut self.ours, case, "reference")?, self.theirs.decode(case)?);
+        let (ours, theirs) = self.ask(case)?;
         let output = |decoded: &Decoded| (decoded.size, decoded.crc32);
-        // Node takes what follows a member for the next one: it is asked about this one.
-        if case.format == Format::Gzip && ours.ended == "done" && ours.used < case.data.0.len() {
+        // Node takes what follows a member or a frame for the next one: it is asked about this one.
+        let is_one = matches!(case.format, Format::Gzip | Format::Zstd);
+        if is_one && ours.ended == "done" && ours.used < case.data.0.len() {
             return self.compare(&cut(case, ours.used));
         }
         let what = match ours.ended.as_str() {
-            ended if ended != theirs.ended => "end",
+            "error.literalsStream" | "error.windowOffset" | "error.tableEnd"
+                if theirs.seen > ours.seen || !node::is_called(&ours.ended, &theirs.ended) =>
+            {
+                return Ok(Compared::Known(ours.ended));
+            }
+            ended if !node::is_called(ended, &theirs.ended) => "end",
             "done" if ours.used != theirs.used => "number of bytes used",
             "done" | "needsInput" if output(&ours) != output(&theirs) => "output",
             "done" | "needsInput" => return Ok(Compared::Alike(ours.ended)),
@@ -272,7 +359,13 @@ impl Sides {
                 let before = cut(case, ours.seen.saturating_sub(1));
                 let is_first = ours.seen == 0;
                 match if is_first { Compared::Alike(String::new()) } else { self.compare(&before)? } {
-                    Compared::Alike(ended) if is_first || ended == "needsInput" => {
+                    Compared::Known(ended) => return Ok(Compared::Known(ended)),
+                    // A part of a file may be a whole one.
+                    Compared::Alike(ended)
+                        if is_first
+                            || ended == "needsInput"
+                            || case.format == Format::ZstdFile && ended == "done" =>
+                    {
                         return Ok(Compared::Alike(ours.ended));
                     }
                     Compared::Alike(_) => "end before the error",
@@ -283,13 +376,14 @@ impl Sides {
         Ok(Compared::Different(Difference { what, ours, theirs }))
     }
 
-    /// The case with as little as shows the same difference.
+    /// The case with as little as shows the same difference, as far as that is found soon.
     fn smaller(&mut self, case: Case, difference: &Difference) -> Result<Case> {
+        let end = Instant::now() + Duration::from_secs(10);
         let mut case = case;
         let mut size = case.data.0.len().div_ceil(2);
         while size > 0 {
             let mut place = 0;
-            while place < case.data.0.len() {
+            while place < case.data.0.len() && Instant::now() < end {
                 let mut without = case.clone();
                 without.data.0.drain(place..(place + size).min(case.data.0.len()));
                 match self.compare(&without)? {
@@ -312,6 +406,31 @@ fn zlib_options(random: &mut Random) -> Map<String, Value> {
         ("windowBits", random.within(9, 15)),
     ];
     options.into_iter().map(|(name, value)| (name.to_string(), Value::from(value))).collect()
+}
+
+/// Settings for Zstandard's, by the names of Node's constants.
+fn zstd_options(random: &mut Random) -> Map<String, Value> {
+    let level = match random.below(10) {
+        0 => -*random.pick(&[1, 5, 50]),
+        _ => i32::try_from(random.within(1, 22)).unwrap_or(1),
+    };
+    let mut options = vec![("compressionLevel", level)];
+    let others = [
+        ("windowLog", 10, 20),
+        ("strategy", 1, 9),
+        ("minMatch", 3, 7),
+        ("checksumFlag", 0, 1),
+        ("contentSizeFlag", 0, 1),
+    ];
+    for (name, least, most) in others {
+        if random.percent(35) {
+            options.push((name, i32::try_from(random.within(least, most)).unwrap_or(0)));
+        }
+    }
+    if random.percent(10) {
+        options.push(("enableLongDistanceMatching", 1));
+    }
+    options.into_iter().map(|(name, value)| (format!("ZSTD_c_{name}"), Value::from(value))).collect()
 }
 
 /// Settings for Brotli's, by the names of Node's constants. With one of the two highest qualities, an encoder that does not
