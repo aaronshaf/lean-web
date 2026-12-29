@@ -2,12 +2,11 @@
 
 # Directories of test/, each with its reason.
 [directories]
-"intl402" = "ECMA-402 is out of scope (spec 013 FR7)"
-"staging/intl402" = "ECMA-402 is out of scope (spec 013 FR7)"
+"intl402" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"staging/intl402" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
 
-# Features that no edition of ECMA-262 has, although test262 does not list them as proposed.
+# Features that no edition of ECMA-262 has, although test262 does not list them as proposed: none is left out.
 [features]
-"caller" = "asking a function for its caller is an extension that no edition of ECMA-262 has"
 
 # Features that test262 lists as standard and that came into ECMA-262 after an edition kept in
 # spec-data/, by the first edition that has them. The source is the "Expected Publication Year" of
