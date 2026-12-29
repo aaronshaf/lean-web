@@ -56,7 +56,7 @@ Spec 004 FR10 says what the three checks run: a landing check per change, a cycl
 | FR5 | `TODO revert_carries_revert_of` (the landing check accepts a pure revert with `Revert-of:` and refuses any other change with it); `review: each red cycle's first bad commit or range reverted, with its probes sent` | unit, review |
 | FR6 | `TODO cycle_report_has_every_field`; `xtask public-check` over a report | unit, integration |
 | FR7 | `TODO train_waits_for_no_fail_or_crash`; `review: each release cut by FR7's rule, nothing added after its cut` | unit, review |
-| FR8 | `TODO release_numbers_follow_milestones` (the largest m with M1 to Mm holding) | unit |
+| FR8 | `TODO release_numbers_follow_milestones` (the number of milestones that hold on `main`, in any order, M1 counting once M0 does) | unit |
 | FR9 | `TODO xtask full-check --release` (passes on the release's commit within 24 hours) | integration |
 | FR10 | `TODO xtask fetch --latest` (no drift unlisted at the cut) | integration |
 | FR11 | `TODO notes_numbers_come_from_the_report` (every number of the notes is in the report, and the report has every field of FR11) | unit |
