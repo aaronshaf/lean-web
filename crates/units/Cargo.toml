@@ -1,0 +1,16 @@
+[package]
+name = "units"
+description = "What the readers of texts share: units and what they wait for, the sentences that bind, and what the repository cites and quotes (spec 004 FR25)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

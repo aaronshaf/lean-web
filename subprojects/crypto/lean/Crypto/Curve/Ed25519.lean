@@ -335,7 +335,7 @@ structure Rule where
   refuseSmallOrder : Bool
 
 /-- The rule of RFC 8032 itself: the equation with the cofactor, k whole, the key decoded by 5.1.3, and nothing more refused. The
-texts of certificates (RFC 8410), of TLS (RFC 9846, 4.3.3) and of signatures over HTTP messages (RFC 9421, 3.3.6) ask for it. -/
+texts of certificates (RFC 8410), of TLS (see RFC 9846, 4.3.3) and of signatures over HTTP messages (see RFC 9421, 3.3.6) ask for it. -/
 def Rule.rfc : Rule := { cofactored := true, reduceK := false, strictKey := true, refuseSmallOrder := false }
 
 /-- The rule of the pinned Web Crypto standard (Ed25519, Verify), whatever a browser does: a key or an R that is no point or one

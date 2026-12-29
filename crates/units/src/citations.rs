@@ -1,0 +1,807 @@
+//! Which places of which texts a comment names: `RFC 8032, 5.1.7`, `RFC 1951 §3.2.2`, `RFC 8017, 3.1 and 3.2`,
+//! `FIPS 203, 4.2.1`, `sections 4 and 5 of RFC 4648`, `erratum 5930`.
+//!
+//! A section without a text, `(5.1.3)` or `§3.2`, is one of the text that the same comment names last before it. In a comment
+//! that has named none, it is one of the text that the file's first comment names, if that is about one text only. What a
+//! quotation names is cited by the text that it is from, and not by the comment.
+//!
+//! A citation says that what the comment is about transcribes the section. One that is only mentioned stands behind `see`:
+//! `TLS asks for the same (see RFC 9846, 4.3.3)`, up to the end of the parenthesis or the sentence.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Citation {
+    /// The name that a text has in `external.toml`: `rfc8032`, `fips186-5`, `sp800-38d`, `sec1`, `x690`. A draft has its own,
+    /// without its version: `draft-ietf-tls-mldsa`.
+    pub text: String,
+    /// `5.1.7`, `A.2`; none where the text is named as a whole.
+    pub section: Option<String>,
+}
+
+/// What a comment cites.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cited {
+    pub places: Vec<Citation>,
+    /// The texts that it names, also behind `see`.
+    pub texts: BTreeSet<String>,
+    /// The numbers of errata.
+    pub errata: BTreeSet<u32>,
+}
+
+/// What `comment` cites, where `of` is the text of a section that comes without one.
+pub fn citations(comment: &str, of: Option<&str>) -> Cited {
+    let mut cited = Cited::default();
+    let mut of = of.map(str::to_string);
+    let line = without_quotations(&comment.split_whitespace().collect::<Vec<_>>().join(" "));
+    let mut cursor = Cursor { line: &line, at: 0 };
+    let mut is_only_named = false;
+    while cursor.at < line.len() {
+        is_only_named &= !(cursor.rest().starts_with([')', ';']) || cursor.rest().starts_with(". "));
+        if !cursor.is_start_of_word() {
+            cursor.step();
+            continue;
+        }
+        if cursor.eat_word(&["see ", "cf. "]) {
+            is_only_named = true;
+            continue;
+        }
+        let first = cited.places.len();
+        if let Some(text) = cursor.text() {
+            let sections = cursor.sections_of_a_text();
+            let whole = sections.is_empty().then_some(None);
+            let places = sections.into_iter().map(Some).chain(whole);
+            cited.places.extend(places.map(|section| Citation { text: text.clone(), section }));
+            of = Some(text);
+        } else if let Some((text, sections)) = cursor.sections_before_a_text() {
+            cited.places.extend(
+                sections.into_iter().map(|section| Citation { text: text.clone(), section: Some(section) }),
+            );
+            of = Some(text);
+        } else if let Some(errata) = cursor.errata() {
+            cited.errata.extend(errata);
+        } else if let Some(sections) = cursor.sections_alone() {
+            let Some(text) = &of else { continue };
+            cited.places.extend(
+                sections.into_iter().map(|section| Citation { text: text.clone(), section: Some(section) }),
+            );
+        } else {
+            cursor.step();
+        }
+        cited.texts.extend(cited.places[first..].iter().map(|place| place.text.clone()));
+        if is_only_named {
+            cited.places.truncate(first);
+        }
+    }
+    cited
+}
+
+/// What the labels of a text stand for, by its list of references: `HTTP` is `rfc9110` in one and `rfc2616` in another. One that
+/// is no text with a name here is there with `None`.
+pub type Labels = BTreeMap<String, Option<String>>;
+
+/// What a text refers to, itself the one named `own`: `Section 5.1.3`, `Section 4.2 of RFC 5280`, `[RFC8017], Section 7.1`,
+/// `Section 3 of the RTP profile [X]`, and `[X]` as a whole. In a text, unlike in a comment, a section without a text is always
+/// one of its own. Of a text that has no name here, the reference stays as it stands: `[X]`.
+pub fn references(prose: &str, own: &str, labels: &Labels) -> Vec<Citation> {
+    let line = prose.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut cursor = Cursor { line: &line, at: 0 };
+    let mut found = Vec::new();
+    let mut add = |text: &str, sections: Vec<String>| {
+        let place = |section| Citation { text: text.to_string(), section };
+        let whole = sections.is_empty().then(|| place(None));
+        found.extend(sections.into_iter().map(|section| place(Some(section))).chain(whole));
+    };
+    while cursor.at < line.len() {
+        let start = cursor.at;
+        if cursor.rest().starts_with('[') && !line[..start].ends_with(char::is_alphanumeric) {
+            // `[RFC1034 Section 4.3.4]` has the section in the label.
+            if let Some(label) = cursor.label() {
+                let (name, inside) = of_a_label(label);
+                let is_known =
+                    labels.contains_key(name) || text_of_a_label(name, labels) != format!("[{name}]");
+                let after = cursor.sections_after();
+                let sections = if inside.is_empty() { after } else { inside };
+                if is_known || !sections.is_empty() {
+                    add(&text_of_a_label(name, labels), sections);
+                }
+                continue;
+            }
+        }
+        if !cursor.is_start_of_word() {
+            cursor.step();
+            continue;
+        }
+        if let Some(text) = cursor.text() {
+            add(&text, cursor.sections_after());
+        } else if cursor.sign() {
+            let sections = cursor.list(true);
+            if !sections.is_empty() {
+                let text = cursor.text_after(labels).unwrap_or_else(|| own.to_string());
+                add(&text, sections);
+            }
+        }
+        if cursor.at == start {
+            cursor.step();
+        }
+    }
+    found
+}
+
+/// The text that an entry of a list of references is about, by the form of its label, by what stands outside of the title, or by
+/// the title: `[SHS] NIST, "Secure Hash Standard", FIPS PUB 180-4`.
+pub fn text_of_an_entry(label: &str, entry: &str) -> Option<String> {
+    let own = text_of_a_label(label, &Labels::new());
+    if !own.starts_with('[') {
+        return Some(own);
+    }
+    let line = entry.split_whitespace().collect::<Vec<_>>().join(" ");
+    first_text(&without_quotations(&line)).or_else(|| of_nist(&line)).or_else(|| first_text(&line))
+}
+
+/// The first text that a line names.
+fn first_text(line: &str) -> Option<String> {
+    let mut cursor = Cursor { line, at: 0 };
+    while cursor.at < line.len() {
+        if cursor.is_start_of_word()
+            && let Some(text) = cursor.text()
+        {
+            return Some(text);
+        }
+        cursor.step();
+    }
+    None
+}
+
+/// The text of a digital object identifier of NIST's: `10.6028/NIST.FIPS.186-5`, `10.6028/NIST.SP.800-38D`.
+fn of_nist(line: &str) -> Option<String> {
+    let line = line.to_lowercase();
+    ["nist.fips.", "nist.sp."].iter().find_map(|sign| {
+        let rest = &line[line.find(sign)? + sign.len()..];
+        let end = rest.find(|c: char| !c.is_ascii_alphanumeric() && c != '-').unwrap_or(rest.len());
+        let number = rest[..end].trim_end_matches('-');
+        let series = sign.trim_start_matches("nist.").trim_end_matches('.');
+        (!number.is_empty()).then(|| format!("{series}{number}"))
+    })
+}
+
+/// The name in a label, and the sections that are there too: `RFC1034 Section 4.3.4`, `RFC5280, Section 4.2`.
+fn of_a_label(label: &str) -> (&str, Vec<String>) {
+    let lower = label.to_ascii_lowercase();
+    let sign = [" section", " appendix", " §"].iter().filter_map(|sign| lower.find(sign)).min();
+    let Some(at) = sign else { return (label, vec![]) };
+    let mut cursor = Cursor { line: label, at: at + 1 };
+    let sections = if cursor.sign() { cursor.list(true) } else { vec![] };
+    if sections.is_empty() { (label, vec![]) } else { (label[..at].trim_end_matches(','), sections) }
+}
+
+/// The text that a label stands for, by the list or by its own form: `RFC8446`, `RFC-8446`. Else the label as it stands.
+fn text_of_a_label(label: &str, labels: &Labels) -> String {
+    let number = label.strip_prefix("RFC").map(|rest| rest.trim_start_matches(['-', ' ']));
+    let number = number.filter(|number| !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()));
+    if let Some(number) = number {
+        return format!("rfc{}", number.trim_start_matches('0'));
+    }
+    labels.get(label).cloned().flatten().unwrap_or_else(|| format!("[{label}]"))
+}
+
+/// The line with nothing between `"…"` and `“…”`. A mark without a second one opens nothing.
+fn without_quotations(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    while let Some(open) = rest.find(['"', '“']) {
+        let mark = if rest[open..].starts_with('"') { '"' } else { '“' };
+        let close = if mark == '"' { '"' } else { '”' };
+        let inside = open + mark.len_utf8();
+        out += &rest[..inside];
+        let Some(length) = rest[inside..].find(close) else {
+            return out + &rest[inside..];
+        };
+        out.push(close);
+        rest = &rest[inside + length + close.len_utf8()..];
+    }
+    out + rest
+}
+
+/// The one text that a file is about: what its first comment names, if it names no second one.
+pub fn text_of_a_file(first: &str) -> Option<String> {
+    let texts = citations(first, None).texts;
+    texts.into_iter().next().filter(|text| {
+        // The set has more than one when any other name is in the comment.
+        citations(first, None).places.iter().all(|place| place.text == *text)
+    })
+}
+
+/// A position in a line whose words have one space between them.
+struct Cursor<'a> {
+    line: &'a str,
+    at: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn rest(&self) -> &str {
+        &self.line[self.at..]
+    }
+
+    fn step(&mut self) {
+        self.at += self.rest().chars().next().map_or(1, char::len_utf8);
+    }
+
+    /// Whether what is here is not in the middle of a word or a number.
+    fn is_start_of_word(&self) -> bool {
+        let before = self.line[..self.at].chars().next_back();
+        !before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '.' | '-' | '_'))
+            || self.rest().starts_with('§')
+    }
+
+    fn eat(&mut self, what: &str) -> bool {
+        let is_here = self.rest().starts_with(what);
+        self.at += if is_here { what.len() } else { 0 };
+        is_here
+    }
+
+    /// The first of these that is here, whatever the size of its first letter.
+    fn eat_word(&mut self, words: &[&str]) -> bool {
+        let found = words.iter().find(|word| {
+            let mut here = self.rest().chars();
+            let mut wanted = word.chars();
+            let first = wanted.next().zip(here.next());
+            first.is_some_and(|(a, b)| a == b.to_ascii_lowercase())
+                && here.as_str().starts_with(wanted.as_str())
+        });
+        self.at += found.map_or(0, |word| word.len());
+        found.is_some()
+    }
+
+    /// Digits that no letter follows.
+    fn number(&mut self) -> Option<&str> {
+        let len = self.rest().bytes().take_while(u8::is_ascii_digit).count();
+        if len == 0 || self.rest()[len..].starts_with(char::is_alphanumeric) {
+            return None;
+        }
+        self.at += len;
+        Some(&self.line[self.at - len..self.at])
+    }
+
+    /// The name of a text: that of its input.
+    fn text(&mut self) -> Option<String> {
+        let start = self.at;
+        let found = self.text_here();
+        if found.is_none() {
+            self.at = start;
+        }
+        found
+    }
+
+    fn text_here(&mut self) -> Option<String> {
+        // Old texts write `RFC-1034`.
+        if self.eat("RFC ") || self.eat("RFC-") || self.eat("RFC") {
+            return Some(format!("rfc{}", self.number()?.trim_start_matches('0')));
+        }
+        if self.rest().starts_with("draft-") {
+            let is_of_name = |c: &char| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '-';
+            let len = self.rest().chars().take_while(is_of_name).count();
+            let name = self.rest()[..len].trim_end_matches('-').to_string();
+            self.at += name.len();
+            self.eat("`");
+            return Some(without_version(&name).to_string());
+        }
+        if self.eat("FIPS ") {
+            let _ = self.eat("PUB ") || self.eat("Pub ") || self.eat("Publication ");
+            let name = format!("fips{}", self.number()?);
+            let start = self.at;
+            let part = self.eat("-").then(|| self.number().map(str::to_string)).flatten();
+            if part.is_none() {
+                self.at = start;
+            }
+            return Some(part.map_or(name.clone(), |part| format!("{name}-{part}")));
+        }
+        if self.eat("SP 800-") || self.eat("Special Publication 800-") {
+            let digits = self.rest().bytes().take_while(u8::is_ascii_digit).count();
+            let letters = self.rest()[digits..].bytes().take_while(u8::is_ascii_uppercase).count();
+            let end = self.at + digits + letters;
+            if digits == 0 || letters > 2 || self.line[end..].starts_with(char::is_alphanumeric) {
+                return None;
+            }
+            let name = format!("sp800-{}", self.line[self.at..end].to_lowercase());
+            self.at = end;
+            return Some(name);
+        }
+        for (prefix, name) in [("SEC ", "sec"), ("ECMA-", "ecma")] {
+            if self.eat(prefix) {
+                return Some(format!("{name}{}", self.number()?));
+            }
+        }
+        // The ITU's, which have two digits at least: `X.690`, `T.81`, `G.723.1`.
+        const LETTERS: [char; 8] = ['E', 'G', 'H', 'I', 'Q', 'T', 'V', 'X'];
+        let letter = self.rest().chars().next().filter(|c| LETTERS.contains(c))?;
+        self.at += 1;
+        if !self.eat(".") {
+            return None;
+        }
+        // `E.10` and `I.12` can be sections of appendices.
+        let shortest = if matches!(letter, 'E' | 'I') { 3 } else { 2 };
+        let mut name = letter.to_ascii_lowercase().to_string();
+        name += self.number().filter(|number| number.len() >= shortest)?;
+        let start = self.at;
+        if self.eat(".") {
+            match self.number() {
+                Some(part) => name += &format!(".{part}"),
+                None => self.at = start,
+            }
+        }
+        Some(name)
+    }
+
+    /// `5.1.7`, `A.2`, or one number or letter, for which `is_whole` tells whether it is a section.
+    fn section(&mut self, may_be_letter: bool) -> Option<String> {
+        // `X.690` is a text, and looks like a section of an appendix.
+        let start = self.at;
+        let is_text = self.text().is_some();
+        self.at = start;
+        if is_text {
+            return None;
+        }
+        let bytes = self.rest().as_bytes();
+        let mut len = match bytes.first()? {
+            b'0'..=b'9' => bytes.iter().take_while(|b| b.is_ascii_digit()).count(),
+            b'A'..=b'Z' => 1,
+            _ => return None,
+        };
+        let is_letter = bytes[0].is_ascii_uppercase();
+        let first = len;
+        while bytes.get(len) == Some(&b'.') && bytes.get(len + 1).is_some_and(u8::is_ascii_digit) {
+            len += 1 + bytes[len + 1..].iter().take_while(|b| b.is_ascii_digit()).count();
+        }
+        if self.rest()[len..].starts_with(|c: char| c.is_alphanumeric())
+            || is_letter && len == first && !may_be_letter
+        {
+            return None;
+        }
+        self.at += len;
+        Some(self.line[self.at - len..self.at].to_string())
+    }
+
+    /// Whether nothing goes on after a number, so that it is a section and no quantity: `RFC 2104, 2: …`, and not
+    /// `RFC 2104, 2 bytes`.
+    fn is_closed(&self) -> bool {
+        let rest = self.rest();
+        let ends =
+            |rest: &str| rest.is_empty() || rest.starts_with([',', '.', ':', ';', ')', ']', '’', '\'']);
+        ends(rest)
+            || rest == " -/"
+            || [" and ", " or ", " to ", " (", " -/"].iter().any(|word| rest.starts_with(word))
+    }
+
+    /// `section `, `sections `, `appendix ` and the like, or `§`: what follows is a section even if it is one number.
+    fn sign(&mut self) -> bool {
+        const WORDS: [&str; 8] = [
+            "sections ",
+            "section ",
+            "appendices ",
+            "appendix ",
+            "annexes ",
+            "annex ",
+            "clauses ",
+            "clause ",
+        ];
+        self.eat("§§ ") || self.eat("§§") || self.eat("§ ") || self.eat("§") || self.eat_word(&WORDS)
+    }
+
+    /// `, 5.1 and 5.2`, ` §3.2`, `, sections 4 and 5`, after the name of a text.
+    fn sections_of_a_text(&mut self) -> Vec<String> {
+        let start = self.at;
+        let is_after_comma = self.eat(", ")
+            || self.eat(" (")
+            || self.eat(" ") && self.rest().starts_with(['§', 's', 'a', 'S', 'A']);
+        let is_signed = self.sign();
+        if !is_after_comma {
+            self.at = start;
+            return vec![];
+        }
+        let found = self.list(is_signed);
+        if found.is_empty() {
+            self.at = start;
+            // The only one, without a letter: `RFC 2104, appendix`.
+            if self.eat(", appendix") && self.is_closed() {
+                return vec!["appendix".into()];
+            }
+            self.at = start;
+        }
+        found
+    }
+
+    /// `X` of `[X]`, where one bracket is in no other.
+    fn label(&mut self) -> Option<&'a str> {
+        const LONGEST: usize = 60;
+        let line = self.line;
+        let inside = line[self.at..].strip_prefix('[')?;
+        let len = inside.find(['[', ']']).filter(|len| (1..LONGEST).contains(len))?;
+        if !inside[len..].starts_with(']') {
+            return None;
+        }
+        let from = self.at + 1;
+        self.at = from + len + 1;
+        Some(&line[from..from + len])
+    }
+
+    /// The sections that stand behind the name of a text: `, Section 7.1`, ` (Appendix B)`, `, see Sections 3 and 4`.
+    fn sections_after(&mut self) -> Vec<String> {
+        let start = self.at;
+        // `H.263 (2000) Appendix I`
+        let year = self.rest().strip_prefix(" (").and_then(|rest| rest.split_once(')')).map(|(year, _)| year);
+        if year.is_some_and(|year| year.len() == 4 && year.bytes().all(|b| b.is_ascii_digit())) {
+            self.at += " (2000)".len();
+        }
+        let _ = self.eat(", ") || self.eat(" (") || self.eat(" ") || self.eat("/");
+        let _ = self.eat("in ") || self.eat("see ");
+        let first = self.at;
+        let sections = if self.sign() { self.list(true) } else { vec![] };
+        if sections.is_empty() {
+            self.at = start;
+            return sections;
+        }
+        // `[X], Section 7.1, and Section 4.2 of [Y]`: the last ones are of the text behind them.
+        let read = &self.line[first..self.at];
+        let last = [" Section", " section", " Appendix", " appendix"]
+            .iter()
+            .filter_map(|sign| read.rfind(sign))
+            .max();
+        if let Some(last) = last.filter(|_| self.rest().starts_with(" of ")) {
+            let mut before = Cursor { line: &self.line[..first + last], at: first };
+            let sections = if before.sign() { before.list(true) } else { vec![] };
+            self.at = first + last;
+            return sections;
+        }
+        sections
+    }
+
+    /// The text that stands behind sections, if it is another one: ` of [X]`, ` of RFC 5280`, ` of the RTP profile [X]`, and
+    /// ` of the RTP specification`, which stays as it stands.
+    fn text_after(&mut self, labels: &Labels) -> Option<String> {
+        const OWN: [&str; 3] = ["this ", "these ", "the present "];
+        const TEXTS: [&str; 7] =
+            ["specification", "document", "standard", "recommendation", "memo", "profile", "protocol"];
+        // `Appendix B.2.1. of [RFC8017]`
+        let start = self.at;
+        let _ = self.eat(".");
+        // `Annex A to G.723.1`, but `Section 3 to compute`.
+        if self.eat(" to ") {
+            let text = self.text_of_the_itu();
+            if text.is_none() {
+                self.at = start;
+            }
+            return text;
+        }
+        let is_of = self.eat(" of ");
+        if !is_of && !self.eat(" in ") && !self.eat(" from ") {
+            self.at = start;
+            return None;
+        }
+        let from = self.at;
+        if let Some(text) = self.text_of_the_itu() {
+            return Some(text);
+        }
+        if OWN.iter().any(|word| self.rest().starts_with(word)) {
+            self.at = start;
+            return None;
+        }
+        let is_text = |word: &str| {
+            TEXTS.contains(&word.trim_end_matches(['.', ',', ';', ':', ')']).to_lowercase().as_str())
+        };
+        // The words up to a label, or to the end of what they say.
+        let mut words = 0;
+        while words < if is_of { 10 } else { 4 } {
+            let here = self.at;
+            if let Some(label) = self.label() {
+                // `in the template document [X]`, but `in the case when [X] says`.
+                let is_of_a_text = is_of || words == 0 || self.line[from..here].split(' ').any(is_text);
+                if is_of_a_text {
+                    return Some(text_of_a_label(of_a_label(label).0, labels));
+                }
+                break;
+            }
+            let word = self.rest().split(' ').next().unwrap_or_default();
+            let is_last = word.is_empty() || word.ends_with([',', '.', ';', ':', ')']);
+            if is_last || ["and", "or", "|", "section", "Section"].contains(&word) {
+                break;
+            }
+            self.at += word.len();
+            self.eat(" ");
+            words += 1;
+        }
+        self.at = start;
+        // ` in the case when` is about no text, and ` of the RTP specification` is.
+        let named: Vec<&str> = self.line[from..].split(' ').take(4).collect();
+        let ends = |word: &str| word.ends_with(['.', ',', ';', ':', ')']);
+        let last = named.iter().position(|word| ends(word) || is_text(word)).unwrap_or(named.len() - 1);
+        let is_other = is_of && (is_text(named[last]) || named[0].starts_with(char::is_uppercase));
+        let name = named[..=last].join(" ");
+        is_other.then(|| format!("[{}]", name.trim_end_matches(['.', ',', ';', ':', ')'])))
+    }
+
+    /// The name of a text, also behind the words that the ITU's have before them: `ITU-T Recommendation G.729`.
+    fn text_of_the_itu(&mut self) -> Option<String> {
+        let start = self.at;
+        let _ = self.eat("ITU-T ");
+        let _ = self.eat("Recommendation ") || self.eat("recommendation ") || self.eat("Rec. ");
+        let found = self.text();
+        if found.is_none() {
+            self.at = start;
+        }
+        found
+    }
+
+    /// `section 5 of RFC 4648`.
+    fn sections_before_a_text(&mut self) -> Option<(String, Vec<String>)> {
+        let start = self.at;
+        let found = (|| {
+            if !self.sign() {
+                return None;
+            }
+            let sections = self.list(true);
+            (!sections.is_empty() && self.eat(" of ")).then_some(())?;
+            Some((self.text()?, sections))
+        })();
+        if found.is_none() {
+            self.at = start;
+        }
+        found
+    }
+
+    /// `(5.1.3)`, `(5.1.7, step 2)`, `§3.2`, `appendix A`.
+    fn sections_alone(&mut self) -> Option<Vec<String>> {
+        let start = self.at;
+        if self.sign() {
+            let found = self.list(true);
+            if !found.is_empty() {
+                return Some(found);
+            }
+        } else if self.eat("(") {
+            let is_after_space = start == 0 || self.line[..start].ends_with(' ');
+            let found = self.list(false);
+            let is_dotted = found.iter().all(|section| section.contains('.'));
+            if is_after_space
+                && !found.is_empty()
+                && is_dotted
+                && self.rest().starts_with([')', ',', ';', ':'])
+            {
+                return Some(found);
+            }
+        }
+        self.at = start;
+        None
+    }
+
+    /// Sections with `, `, ` and `, ` or ` or ` to ` between them.
+    fn list(&mut self, is_signed: bool) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        loop {
+            let start = self.at;
+            let mut is_range = false;
+            if !found.is_empty() {
+                is_range = self.eat(" to ") || self.eat("–");
+                let is_joined = is_range || self.eat(", and ") || self.eat(" and ") || self.eat(" or ");
+                // After a comma, a number by itself can be anything.
+                let is_listed = !is_joined && self.eat(", ");
+                if !is_joined && !is_listed {
+                    return found;
+                }
+                let is_signed = self.sign();
+                let has_one_number = |rest: &str| {
+                    let end = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+                    !rest[end..].starts_with('.')
+                        || !rest[end..].chars().nth(1).is_some_and(|c| c.is_ascii_digit())
+                };
+                if is_listed
+                    && !is_signed
+                    && has_one_number(self.rest())
+                    && !self.rest().starts_with(char::is_uppercase)
+                {
+                    self.at = start;
+                    return found;
+                }
+            }
+            let Some(section) = self.section(is_signed) else {
+                self.at = start;
+                return found;
+            };
+            if !section.contains('.') && !is_signed && !self.is_closed() {
+                self.at = start;
+                return found;
+            }
+            match (is_range, found.last()) {
+                (true, Some(first)) => {
+                    let first = first.clone();
+                    found.extend(range(&first, &section));
+                }
+                _ => found.push(section),
+            }
+        }
+    }
+
+    /// `erratum 5930`, `errata 6248 and 6977`.
+    fn errata(&mut self) -> Option<Vec<u32>> {
+        if !self.eat_word(&["erratum ", "errata "]) {
+            return None;
+        }
+        let mut found = Vec::new();
+        while let Some(number) = self.number().and_then(|number| number.parse().ok()) {
+            found.push(number);
+            if !(self.eat(", and ") || self.eat(", ") || self.eat(" and ")) {
+                break;
+            }
+        }
+        Some(found)
+    }
+}
+
+/// The name of a draft, for all of its versions: `draft-ietf-tls-mldsa` of `draft-ietf-tls-mldsa-06`.
+pub fn without_version(draft: &str) -> &str {
+    match draft.rsplit_once('-') {
+        Some((name, version)) if version.len() == 2 && version.bytes().all(|b| b.is_ascii_digit()) => name,
+        _ => draft,
+    }
+}
+
+/// The sections after `first` up to `last`, which are siblings: `2.1 to 2.4`. Otherwise only `last` is known.
+fn range(first: &str, last: &str) -> Vec<String> {
+    let split = |section: &str| -> Option<(String, u32)> {
+        let (parent, number) =
+            section.rsplit_once('.').map_or(("", section), |(parent, number)| (parent, number));
+        Some((parent.to_string(), number.parse().ok()?))
+    };
+    match (split(first), split(last)) {
+        (Some((parent, from)), Some((other, to))) if parent == other && from < to && to - from < 100 => {
+            let dot = if parent.is_empty() { "" } else { "." };
+            (from + 1..=to).map(|n| format!("{parent}{dot}{n}")).collect()
+        }
+        _ => vec![last.to_string()],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(comment: &str, of: Option<&str>) -> Vec<String> {
+        let places = citations(comment, of).places.into_iter();
+        places.map(|place| place.text + ":" + place.section.as_deref().unwrap_or("*")).collect()
+    }
+
+    /// spec 004 FR25: the places that a comment names, in every form that the libraries use.
+    #[test]
+    fn places_are_read() {
+        for (comment, places) in [
+            ("/-- The modulus (RFC 8032, 5.1). -/", "rfc8032:5.1"),
+            ("RFC 8017, 3.1 and 3.2). -/", "rfc8017:3.1 rfc8017:3.2"),
+            ("RFC 8439, 2.1 to 2.4: a stream cipher", "rfc8439:2.1 rfc8439:2.2 rfc8439:2.3 rfc8439:2.4"),
+            ("RFC 8017, 3 to 5: keys", "rfc8017:3 rfc8017:4 rfc8017:5"),
+            ("RFC 2104, 2): a key", "rfc2104:2"),
+            ("RFC 2104, 2. -/", "rfc2104:2"),
+            ("RFC 2104, 2 bytes", "rfc2104:*"),
+            ("(RFC 1951 §3.2.2, RFC 7932 §3.2)", "rfc1951:3.2.2 rfc7932:3.2"),
+            ("RFC 1950 §2.2, §9) Adler-32", "rfc1950:2.2 rfc1950:9"),
+            ("RFC 3629, §3)", "rfc3629:3"),
+            ("RFC 4648, sections 4 and 5)", "rfc4648:4 rfc4648:5"),
+            ("section 5 of RFC 4648", "rfc4648:5"),
+            ("appendix A of RFC 8878", "rfc8878:A"),
+            ("RFC 8878, appendix A", "rfc8878:A"),
+            ("RFC 8878's appendix A", "rfc8878:* rfc8878:A"),
+            ("RFC 2104, appendix) in C", "rfc2104:appendix"),
+            ("RFC 2104, A key", "rfc2104:*"),
+            ("RFC 6979, A.2.5. -/", "rfc6979:A.2.5"),
+            ("RFC 8017, 7.1.1, step 2, and 7.1.2", "rfc8017:7.1.1"),
+            ("RFC 7748, 4.1; RFC 8032, 5.1", "rfc7748:4.1 rfc8032:5.1"),
+            ("RFC 8017,\n   9.2) of", "rfc8017:9.2"),
+            ("RFC 1320 and RFC 1321. Both", "rfc1320:* rfc1321:*"),
+            ("FIPS 186-5, 6.4.1, step 2", "fips186-5:6.4.1"),
+            ("FIPS 203, Appendix B", "fips203:B"),
+            ("SP 800-38D, 6.2", "sp800-38d:6.2"),
+            ("SEC 1, 2.3.3 and 2.3.4", "sec1:2.3.3 sec1:2.3.4"),
+            ("X.690, 8.1.2", "x690:8.1.2"),
+            ("FIPS 180-4, 5.1, X.690, 8.1", "fips180-4:5.1 x690:8.1"),
+            ("RFC 5280, A.1 and X.509", "rfc5280:A.1 x509:*"),
+            ("T.81, B.2.3", "t81:B.2.3"),
+            ("RFC 80321a, RFCs", ""),
+            ("draft-ietf-tls-mldsa-06, 3.1", "draft-ietf-tls-mldsa:3.1"),
+            (
+                "`draft-irtf-cfrg-hybrid-kems`, 5.2 and 5.3",
+                "draft-irtf-cfrg-hybrid-kems:5.2 draft-irtf-cfrg-hybrid-kems:5.3",
+            ),
+            ("section 4 of draft-ietf-hpke-pq", "draft-ietf-hpke-pq:4"),
+            ("a SPARC 5.1", ""),
+            ("RFC 1952 §8) \"section 8.1.1 of V.42\" (§2.3.1)", "rfc1952:8 rfc1952:2.3.1"),
+            ("RFC 8017, 7.1: a 15\" screen", "rfc8017:7.1"),
+        ] {
+            assert_eq!(read(comment, None).join(" "), places, "{comment}");
+        }
+    }
+
+    /// spec 004 FR25: a section without a text is one of the text that the comment names last, or else of the one that the
+    /// file is about.
+    #[test]
+    fn sections_without_a_text() {
+        let of = Some("rfc8032");
+        for (comment, places) in [
+            ("The 32 bytes of a point (5.1.2): y", "rfc8032:5.1.2"),
+            ("(5.1.7, step 1)", "rfc8032:5.1.7"),
+            ("what 5.1.7 says", ""),
+            ("(4.5 MB), f(1.2), (3)", ""),
+            ("(3.1 and 3.2)", "rfc8032:3.1 rfc8032:3.2"),
+            ("§3 and §5.1", "rfc8032:3 rfc8032:5.1"),
+            ("RFC 7748, 4.1, and its ladder (5.2)", "rfc7748:4.1 rfc7748:5.2"),
+        ] {
+            assert_eq!(read(comment, of).join(" "), places, "{comment}");
+        }
+        assert_eq!(read("(5.1.2)", None), Vec::<String>::new());
+        assert_eq!(text_of_a_file("RFC 8032, 5.1: Ed25519 (5.1.3)"), Some("rfc8032".into()));
+        assert_eq!(text_of_a_file("RFC 1320, 3.1) and MD5 (RFC 1321, 3.1)"), None);
+        assert_eq!(text_of_a_file("Points of a curve"), None);
+    }
+
+    /// spec 004 FR25: the sections that a text refers to, of itself and of others.
+    #[test]
+    fn references_are_read() {
+        let labels = [("HTTP", Some("rfc9110")), ("RTP", None), ("3", Some("rfc4566"))];
+        let labels = labels.map(|(label, text)| (label.to_string(), text.map(str::to_string))).into();
+        let read = |prose: &str| {
+            let of = |place: Citation| place.text + ":" + place.section.as_deref().unwrap_or("*");
+            references(prose, "rfc9180", &labels).into_iter().map(of).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(read("As in RFC 5280, the key (see Section 5.1.3) is"), "rfc5280:* rfc9180:5.1.3");
+        assert_eq!(
+            read("Sections 4.1 and 4.2 of RFC 8017 and Section 7"),
+            "rfc8017:4.1 rfc8017:4.2 rfc9180:7"
+        );
+        assert_eq!(read("RFC 8017, Section\n   7.1; RFC 8446 (Section 4)"), "rfc8017:7.1 rfc8446:4");
+        assert_eq!(read("Appendix A.2 has 5.1 MB in (3.1). See Section 3 of [X]."), "rfc9180:A.2 [X]:3");
+        // By the label of a text, in all the forms that RFCs have.
+        for (prose, places) in [
+            ("[RFC8446], Section 7.1, and Section 4.2.8 of [RFC-8446]", "rfc8446:7.1 rfc8446:4.2.8"),
+            ("(Sections 5.1 and 5.2 of [HTTP])", "rfc9110:5.1 rfc9110:5.2"),
+            ("[RFC5280] (see Appendix A.1) or [RFC1034 Section 4.3.4]", "rfc5280:A.1 rfc1034:4.3.4"),
+            ("Appendix B.2.1. of [RFC8017]", "rfc8017:B.2.1"),
+            ("Section 6.2.2 of the RTP/AVPF profile [RTP]", "[RTP]:6.2.2"),
+            ("Section 6.2 of the RTP specification.  It", "[the RTP specification]:6.2"),
+            ("Annexes D and E to ITU-T Recommendation G.729", "g729:D g729:E"),
+            ("Annex A to G.723.1, H.263 (2000) Appendix I and G.729 Annex D", "g723.1:A h263:I g729:D"),
+            ("the symmetric part P(z), Section 3 to compute it", "rfc9180:3"),
+            (
+                "Section 5 of this document, and Section 4 in the case when [HTTP]",
+                "rfc9180:5 rfc9180:4 rfc9110:*",
+            ),
+            ("as in [HTTP] and [3], but not in x[3], [0..7] or [in]", "rfc9110:* rfc4566:*"),
+        ] {
+            assert_eq!(read(prose), places, "{prose}");
+        }
+        assert_eq!(read("NIST Special Publication 800-38D, Section 6.2"), "sp800-38d:6.2");
+    }
+
+    /// spec 004 FR25: what stands behind `see` is mentioned, and nothing says that it is transcribed.
+    #[test]
+    fn mentions_are_no_citations() {
+        for (comment, places) in [
+            (
+                "RFC 8032, 5.1.7, as TLS does (see RFC 9846, 4.3.3, and RFC 9421, 3.3.6) and (5.1.3)",
+                "rfc8032:5.1.7 rfc9421:5.1.3",
+            ),
+            ("See RFC 9846, 4.3.3. The rule of RFC 8032, 5.1.7.", "rfc8032:5.1.7"),
+            ("cf. section 5 of RFC 4648; (RFC 4648, 4)", "rfc4648:4"),
+            ("foresee RFC 4648, 4", "rfc4648:4"),
+        ] {
+            assert_eq!(read(comment, None).join(" "), places, "{comment}");
+        }
+        assert_eq!(citations("see RFC 4648, 4", None).texts, ["rfc4648".to_string()].into());
+        assert_eq!(text_of_a_file("Keys (see RFC 8032, 5.1)"), Some("rfc8032".into()));
+    }
+
+    /// spec 004 FR25: errata by their numbers.
+    #[test]
+    fn errata_are_read() {
+        let errata = |comment: &str| citations(comment, None).errata.into_iter().collect::<Vec<_>>();
+        assert_eq!(errata("which erratum 9266, held for a next version"), [9266]);
+        assert_eq!(errata("Errata 6248 and 6977 of RFC 7932"), [6248, 6977]);
+        assert_eq!(errata("two errata of RFC 1951"), Vec::<u32>::new());
+    }
+}

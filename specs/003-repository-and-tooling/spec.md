@@ -47,6 +47,8 @@ lean-web/
                                  set names, and where it is (FR7, FR12)
     front/                       the TypeScript front end (spec 040)
     notation/                    transcription tools: spec text ↔ notation, generation of Lean (spec 010)
+    units/                       what the readers of texts share: units, the sentences that bind, and what the
+                                 repository cites and quotes (spec 004 FR25)
     unicode/                     Lean tables from the Unicode Character Database (spec 012 FR6)
     conformance/                 what every suite shares, and the runner of each: test262, then WPT, Node,
                                  TypeScript's emit, React and npm packages (spec 004)
