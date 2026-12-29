@@ -1,6 +1,6 @@
+import Raster.Skia.Dash
 import Raster.Skia.Device
 import Raster.Skia.RoundRect
-import Raster.Skia.Stroker
 
 /-!
 # Skia's scan converter, by hand
@@ -307,6 +307,42 @@ def last_points_change : Bool :=
     (b.close.setLast ⟨7, 8⟩).verbs == #[.move ⟨1, 2⟩, .line ⟨3, 4⟩, .line ⟨7, 8⟩, .close]
 
 #guard last_points_change
+
+/-- spec 065 FR9, FR12: the part of a path between two lengths, by `SkPathMeasure::getSegment`, of one that has a line, a quadratic, a
+conic and a cubic curve: parts inside of one of them, over several, with the start and the end of the path, and none. -/
+def parts_of_a_path : Bool :=
+  let p : Path := .ofSteps [.move ⟨1, 1⟩, .line ⟨4, 1⟩, .quad ⟨7, 1⟩ ⟨7, 4⟩, .conic ⟨7, 7⟩ ⟨4, 7⟩ 0.5, .cubic ⟨1, 7⟩ ⟨1, 7⟩ ⟨1, 4⟩]
+  let parts : List ((Float32 × Float32) × List Verb) := [
+    ((0, 3), [.move ⟨1, 1⟩, .line ⟨4, 1⟩]),
+    ((1, 2), [.move ⟨2, 1⟩, .line ⟨3, 1⟩]),
+    ((3, 5), [.move ⟨4, 1⟩, .line ⟨4, 1⟩, .quad ⟨5.26491117, 1⟩ ⟨5.99648905, 1.53333354⟩]),
+    ((4, 6), [.move ⟨5.13157797, 1.13333344⟩, .quad ⟨6.12982225, 1.4000001⟩ ⟨6.59473324, 2.20000029⟩]),
+    ((5, 9), [
+      .move ⟨5.99648905, 1.53333354⟩, .quad ⟨7, 2.26491117⟩ ⟨7, 4⟩, .conic ⟨7, 4.5214982⟩ ⟨6.66752625, 5.12254095⟩ 0.95753926]),
+    ((7.6, 10), [
+      .move ⟨6.99725723, 3.82133436⟩, .quad ⟨7, 3.90929604⟩ ⟨7, 4⟩, .conic ⟨7, 5.08686543⟩ ⟨5.86993742, 6.12464857⟩ 0.847044528]),
+    ((8, 11), [
+      .move ⟨6.98836613, 4.19236231⟩, .conic ⟨6.77977943, 5.96412277⟩ ⟨4.84864426, 6.80276155⟩ 0.718385637]),
+    ((9, 12), [
+      .move ⟨6.66752625, 5.12254095⟩, .conic ⟨5.62898731, 7⟩ ⟨4, 7⟩ 0.728447139,
+      .cubic ⟨3.99397254, 7⟩ ⟨3.98795724, 7⟩ ⟨3.98195386, 7⟩]),
+    ((12, 15), [
+      .move ⟨3.98195386, 7⟩, .cubic ⟨2.23443055, 6.99999285⟩ ⟨1.51101351, 6.99792433⟩ ⟨1.21154273, 6.39363337⟩]),
+    ((13, 14), [
+      .move ⟨2.86784673, 6.99064445⟩, .cubic ⟨2.47986317, 6.97928619⟩ ⟨2.17247057, 6.95413923⟩ ⟨1.92892849, 6.89846325⟩]),
+    ((0, 99), [
+      .move ⟨1, 1⟩, .line ⟨4, 1⟩, .quad ⟨7, 1⟩ ⟨7, 4⟩, .conic ⟨7, 7⟩ ⟨4, 7⟩ 0.5, .cubic ⟨1, 7⟩ ⟨1, 7⟩ ⟨1, 4⟩]),
+    ((2, 14), [
+      .move ⟨3, 1⟩, .line ⟨4, 1⟩, .quad ⟨7, 1⟩ ⟨7, 4⟩, .conic ⟨7, 7⟩ ⟨4, 7⟩ 0.5,
+      .cubic ⟨3.02958965, 7⟩ ⟨2.37307811, 7⟩ ⟨1.92892838, 6.89846325⟩]),
+    ((-5, 1), [.move ⟨1, 1⟩, .line ⟨2, 1⟩]),
+    ((5, 4), []),
+    ((14, 99), [.move ⟨1.92892838, 6.89846325⟩, .cubic ⟨1, 6.68610144⟩ ⟨1, 6.02958965⟩ ⟨1, 4⟩])]
+  match p.measures 1 with
+  | [m] => m.length == 17.3543663 && parts.all fun ((start, stop), steps) => (m.between {} start stop true).path.verbs == steps
+  | _ => false
+
+#guard parts_of_a_path
 
 /-- spec 065 FR12: which way a path goes around its area, by `SkPathPriv::ComputeFirstDirection`: `true` for clockwise. Some are so
 flat that binary32 has no area for them, and binary64 does, and some have none. -/

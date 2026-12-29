@@ -19,15 +19,18 @@ def floor (x : Float32) : Int :=
     if 0 ≤ exponent then n * 2 ^ exponent.toNat else n >>> (-exponent).toNat
   | _ => 0
 
-/-- `fmodf`: what is left of `x` after as many times `y` as fit, with the sign of `x`. It is exact. -/
-def fmod (x y : Float32) : Float32 :=
+/-- `fmod`: what is left of `x` after as many times `y` as fit, with the sign of `x`. It is exact. -/
+def fmodWide (x y : Float) : Float :=
   match x.toModel.unpack, y.toModel.unpack with
   | .finite sign m e _, .finite _ n f _ =>
     let low := min e f
     let rest := (m <<< (e - low).toNat) % (n <<< (f - low).toNat)
-    .ofModel (.pack (if rest = 0 then .zero sign else .round .binary32 sign rest low))
+    .ofModel (.pack (if rest = 0 then .zero sign else .round .binary64 sign rest low))
   | .finite .., .infinity _ | .zero _, .finite .. | .zero _, .infinity _ => x
-  | _, _ => .ofBits 0x7FC00000
+  | _, _ => .nan
+
+/-- `fmodf`, which is exact, too. -/
+def fmod (x y : Float32) : Float32 := narrow (fmodWide (widen x) (widen y))
 
 /-- `nextafterf(x, 0)`, for a number that is not negative: the next one below. -/
 def nextDown (x : Float32) : Float32 := if x == 0 then 0 else .ofBits (x.toBits - 1)

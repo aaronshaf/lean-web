@@ -41,6 +41,14 @@ def dot (p q : FPoint) : Float32 := p.x * q.x + p.y * q.y
 /-- `SkPointPriv::EqualsWithinTolerance`. -/
 def isNear (p q : FPoint) : Bool := (p.x - q.x).abs ≤ 1 / 4096 && (p.y - q.y).abs ≤ 1 / 4096
 
+/-- `SkPoint::Length`, in binary64 where binary32 is too small. -/
+def length (p : FPoint) : Float32 :=
+  let square := p.dot p
+  if square.isFinite then square.sqrt
+  else
+    let (x, y) := (widen p.x, widen p.y)
+    narrow (x * x + y * y).sqrt
+
 end FPoint
 
 /-- A quadratic Bézier curve. -/

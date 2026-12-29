@@ -89,6 +89,32 @@ def mapRect (m : Matrix) (r : FRect) : FRect :=
     let (p, q) := (m.map ⟨r.left, r.top⟩, m.map ⟨r.right, r.bottom⟩)
     ⟨least q.x p.x, least q.y p.y, greatest p.x q.x, greatest p.y q.y⟩
 
+/-- `mapVector`: where a direction goes, which does not move. -/
+def mapVector (m : Matrix) (p : FPoint) : FPoint := { m with tx := 0, ty := 0 }.map p
+
+/-- `invert`: the matrix that undoes this one, if there is one and its numbers are finite. -/
+def inverse (m : Matrix) : Option Matrix :=
+  let i : Matrix :=
+    if !m.hasSkew then
+      if m.hasScale then
+        let (x, y) := (1 / m.sx, 1 / m.sy)
+        { sx := x, sy := y, tx := -m.tx * x, ty := -m.ty * y }
+      else shift (-m.tx) (-m.ty)
+    else
+      let cross (a b c d : Float32) : Float := widen a * widen b - widen c * widen d
+      let det := cross m.sx m.sy m.kx m.ky
+      let i := if (narrow det).abs ≤ 1.4551915228366852e-11 then 0 / 0 else 1 / det
+      let part (x : Float32) : Float32 := narrow (widen x * i)
+      { sx := part m.sy, kx := part (-m.kx), tx := narrow (cross m.kx m.ty m.sy m.tx * i)
+        ky := part (-m.ky), sy := part m.sx, ty := narrow (cross m.ky m.tx m.sx m.ty * i) }
+  if i.sx.isFinite && i.kx.isFinite && i.tx.isFinite && i.ky.isFinite && i.sy.isFinite && i.ty.isFinite then some i else none
+
+/-- `ComputeResScaleForStroking`: how much larger something gets, at most. -/
+def growth (m : Matrix) : Float32 :=
+  let (x, y) := (FPoint.length ⟨m.sx, m.ky⟩, FPoint.length ⟨m.kx, m.sy⟩)
+  let most := greatest x y
+  if x.isFinite && y.isFinite && 0 < most then most else 1
+
 end Matrix
 
 /-- `SkPathData::MakeTransform`: the path that is drawn under a matrix. Whether it is convex is known afterwards only when all of
