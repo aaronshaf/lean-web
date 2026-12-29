@@ -188,8 +188,8 @@ fn sections(text: &str) -> Result<Vec<Section>> {
     // The signs under titles, from the outside in: each is of the level where it comes first.
     let mut signs: Vec<char> = Vec::new();
     let mut titles: Vec<String> = Vec::new();
-    // The directive that what follows belongs to, by how far it stands to the right.
-    let mut inside: Option<(usize, Option<Of>)> = None;
+    // The directives that what follows belongs to, from the outside in, by how far each stands to the right.
+    let mut inside: Vec<(usize, Option<Of>)> = Vec::new();
     let mut i = 0;
     while i < lines.len() {
         if lines[i].is_empty() {
@@ -205,13 +205,21 @@ fn sections(text: &str) -> Result<Vec<Section>> {
             titles.truncate(level);
             titles.push(plain(lines[i]));
             out.push(Section { title: lines[i].to_string(), path: titles.join(", "), blocks: vec![] });
-            inside = None;
+            inside.clear();
             i += 2;
             continue;
         }
         // A directive ends where a line stands as far to the left as it does.
-        let is_inside = inside.is_some_and(|(of, _)| at > of);
-        let name = lines[i].trim_start().strip_prefix("..").filter(|_| !is_inside);
+        while inside.last().is_some_and(|(of, _)| at <= *of) {
+            inside.pop();
+        }
+        // What is in a directive is a part of it, but for an example in a note.
+        let is_new = |name: &&str| match inside.last() {
+            None => true,
+            Some((_, Some(Of::Aside))) => name.trim_start().starts_with("code-block::"),
+            Some(_) => false,
+        };
+        let name = lines[i].trim_start().strip_prefix("..").filter(is_new);
         let mut end = i + 1;
         let is_of = |line: &str| name.is_none() || indent(line) > at;
         while end < lines.len() && !lines[end].is_empty() && is_of(lines[end]) {
@@ -220,17 +228,15 @@ fn sections(text: &str) -> Result<Vec<Section>> {
         let mut text = lines[i..end].join("\n");
         if let Some(name) = name {
             let name = name.trim_start();
-            inside = Some((at, directive(name)?));
+            inside.push((at, directive(name)?));
             // A footnote starts in the line that names it.
             if !name.starts_with("[#") {
                 text = lines[i + 1..end].join("\n");
             }
-        } else if !is_inside {
-            inside = None;
         }
         i = end;
         let Some(section) = out.last_mut() else { continue };
-        let of = match inside {
+        let of = match inside.last().copied() {
             Some((_, None)) => continue,
             // A formula is there from its directive on, and goes on after a blank line.
             Some((_, Some(of @ (Of::Formula | Of::Program)))) => {
@@ -419,7 +425,7 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
         if !is_whole && has_steps && of(Of::Text).any(|b| is_step(&b.text)) {
             add(format!("{path}, the steps"), "algorithm", "the steps that the document writes itself");
         }
-        let (mut paragraphs, mut formulas, mut tables, mut in_steps) = (0, 0, 0, false);
+        let (mut paragraphs, mut formulas, mut tables, mut programs, mut in_steps) = (0, 0, 0, 0, false);
         for Block { of, indent, text } in &section.blocks {
             match of {
                 Of::Quotes => {}
@@ -428,8 +434,13 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
                     add(format!("{path}, paragraph {paragraphs}, a note"), "prose", UNREAD);
                 }
                 _ if is_whole => {}
+                // An example, or what is said to come out of one.
+                Of::Program if name != "algorithm" => {
+                    programs += 1;
+                    add(format!("{path}, example {programs}"), "data", "examples and test vectors");
+                }
                 Of::Program => {
-                    for line in text.lines().map(str::trim).filter(|_| name == "algorithm") {
+                    for line in text.lines().map(str::trim) {
                         for (word, kind) in
                             [("func ", "algorithm"), ("type ", "structure"), ("var ", "structure")]
                         {
@@ -660,6 +671,16 @@ Then go on.
             [
                 "appendix/custom: name | production | the custom sections and annotations",
                 "appendix/custom: map | production | the custom sections and annotations",
+            ]
+        );
+        let example = "Order\n.....\n\n.. note::\n\n   For example,\n\n   .. code-block:: none\n\n      (module\n\n        (@custom \"A\" \"a\"))\n\n   will result in\n\n   .. code-block:: none\n\n      custom section \"A\"\n";
+        assert_eq!(
+            units_of("appendix/custom", example),
+            [
+                "appendix/custom: Order, paragraph 1, a note | prose | somebody to look at it",
+                "appendix/custom: Order, example 1 | data | examples and test vectors",
+                "appendix/custom: Order, paragraph 2, a note | prose | somebody to look at it",
+                "appendix/custom: Order, example 2 | data | examples and test vectors",
             ]
         );
         assert_eq!(
