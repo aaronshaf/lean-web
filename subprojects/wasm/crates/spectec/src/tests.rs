@@ -193,7 +193,7 @@ fn sizes_follow_their_grammar() {
 
 /// spec 016 FR1: a text that means nothing is refused, with the line where it does.
 #[test]
-fn wrong_texts_are_refused() {
+fn wrong_spectec_is_refused() {
     for (text, message) in [
         ("syntax a = | A | A", "1: type error: the type contains `A` twice"),
         ("syntax a = b", "1: type error: undeclared syntax type `b`"),
