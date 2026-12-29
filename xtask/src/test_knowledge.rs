@@ -219,7 +219,7 @@ const BUILT_AT: &str = "CARGO_MANIFEST_DIR";
 fn of_generators(tree: &Tree) -> Result<(Vec<Said>, Vec<Finding>)> {
     let crates = generate::directories(tree)?;
     let packages = generate::packages(tree)?;
-    let data = packages.values().map(|writes| format!("{}spec-data/", layout::part(writes).0));
+    let data = packages.values().flatten().map(|writes| format!("{}spec-data/", layout::part(writes).0));
     let data: BTreeSet<String> = data.collect();
     let in_a_crate =
         |path: &str| crates.iter().find_map(|own| path.strip_prefix(own.as_str())).map(str::to_string);
@@ -314,16 +314,17 @@ fn write_without_tests(
     write: impl Fn(&Repo, &[&str]) -> Result<BTreeMap<String, String>>,
 ) -> Result<Vec<Finding>> {
     let (allowed, mut findings) = allowed(repo)?;
-    let hash = |writes: &str, modules: &[Module]| {
-        let own = modules.iter().filter(|module| module.path.starts_with(writes));
+    let is_of = |writes: &[String], module: &Module| writes.iter().any(|own| module.path.starts_with(own));
+    let hash = |writes: &[String], modules: &[Module]| {
+        let own = modules.iter().filter(|module| is_of(writes, module));
         let own = own.map(|module| format!("{} {}\n", module.path, fetch::sha256(module.text.as_bytes())));
         fetch::sha256(format!("{}{}", allowed.says, own.collect::<String>()).as_bytes())
     };
     let generators = generate::packages(tree)?;
     let record = std::fs::read_to_string(repo.path(WRITTEN)).unwrap_or_default();
     let mut written: BTreeMap<String, String> = serde_json::from_str(&record).unwrap_or_default();
-    let is_new = |package: &str, writes: &str| written.get(package) != Some(&hash(writes, modules));
-    let new: BTreeMap<&String, &String> =
+    let is_new = |package: &str, writes: &[String]| written.get(package) != Some(&hash(writes, modules));
+    let new: BTreeMap<&String, &Vec<String>> =
         generators.iter().filter(|(package, writes)| is_new(package, writes)).collect();
     if new.is_empty() {
         return Ok(findings);
@@ -345,7 +346,7 @@ fn write_without_tests(
             continue;
         }
         let texts = |modules: &[Module]| -> BTreeMap<String, String> {
-            let own = modules.iter().filter(|module| module.path.starts_with(writes.as_str()));
+            let own = modules.iter().filter(|module| is_of(writes, module));
             own.map(|module| (module.path.clone(), module.text.clone())).collect()
         };
         let there = texts(&there);

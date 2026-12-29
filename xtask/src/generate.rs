@@ -18,41 +18,53 @@ use crate::{layout, modules};
 /// run.
 struct Generator {
     package: String,
-    /// The directory it writes, which nothing else writes.
-    writes: String,
+    /// The directories it writes, which nothing else writes.
+    writes: Vec<String>,
     /// Whether it transcribes a standard: `<package> gen --coverage` lists the standard's clauses, and
     /// which are transcribed.
     transcribes: bool,
 }
 
 /// The main project's.
-const GENERATORS: &[(&str, &str, bool)] =
-    &[("unicode", "lean/EcmaEngine/Gen/Unicode/", false), ("notation", "lean/Ecma/Gen/", true)];
+const GENERATORS: &[(&str, &[&str], bool)] =
+    &[("unicode", &["lean/EcmaEngine/Gen/Unicode/"], false), ("notation", &["lean/Ecma/Gen/"], true)];
 
 /// Every generator: those of the sub-projects are the crates that say so in their `Cargo.toml`.
 fn generators(tree: &Tree) -> Result<Vec<Generator>> {
     let of_main = GENERATORS.iter().map(|&(package, writes, transcribes)| Generator {
         package: package.to_string(),
-        writes: writes.to_string(),
+        writes: writes.iter().map(|directory| directory.to_string()).collect(),
         transcribes,
     });
     let of_crate = |own: layout::Crate| {
         let layout::Generates { writes, transcribes } = own.metadata.generates?;
-        let writes = format!("{}{writes}", layout::folder(own.sub_project));
+        let writes = vec![format!("{}{writes}", layout::folder(own.sub_project))];
         Some(Generator { package: own.name, writes, transcribes })
     };
     let all: Vec<Generator> = of_main.chain(layout::crates(tree)?.into_iter().filter_map(of_crate)).collect();
-    for Generator { package, writes, .. } in &all {
+    write_apart(&all)?;
+    Ok(all)
+}
+
+/// An error when a directory is no `Gen/`, or when one is written twice or inside of another one.
+fn write_apart(all: &[Generator]) -> Result<()> {
+    let written: Vec<(&str, &str)> = all
+        .iter()
+        .flat_map(|generator| {
+            generator.writes.iter().map(|writes| (generator.package.as_str(), writes.as_str()))
+        })
+        .collect();
+    for (i, (package, writes)) in written.iter().enumerate() {
         ensure!(
             is_generated(writes) && writes.ends_with('/'),
             "{package} writes {writes}, which is no `Gen/`"
         );
-        let mut others = all.iter().filter(|other| other.package != *package);
-        if let Some(other) = others.find(|other| other.writes.starts_with(writes)) {
-            bail!("{package} and {} write to one place", other.package);
+        let mut others = written.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, other)| other);
+        if let Some((other, inside)) = others.find(|(_, other)| other.starts_with(writes)) {
+            bail!("{other} writes {inside}, and {package} writes {writes}: that is one place");
         }
     }
-    Ok(all)
+    Ok(())
 }
 
 /// The programs that generate Lean: each package, and where its `main.rs` is, in `crates/` or in that of a
@@ -102,8 +114,8 @@ pub fn directories(tree: &Tree) -> Result<BTreeSet<String>> {
     Ok(found)
 }
 
-/// The crates that generate Lean, each with the directory that it writes.
-pub fn packages(tree: &Tree) -> Result<BTreeMap<String, String>> {
+/// The crates that generate Lean, each with the directories that it writes.
+pub fn packages(tree: &Tree) -> Result<BTreeMap<String, Vec<String>>> {
     Ok(generators(tree)?.into_iter().map(|generator| (generator.package, generator.writes)).collect())
 }
 
@@ -128,16 +140,39 @@ pub fn write_in(repo: &Repo, place: &Repo, packages: &[&str]) -> Result<BTreeMap
 }
 
 /// Write everything, and remove what no generator writes: git ignores generated files, so those of
-/// another branch stay behind when the branch changes, and Lake would build them.
+/// another branch stay behind when the branch changes, and Lake would build them. All generators write at the same time,
+/// and each says what it has to say in one piece.
 pub fn write(repo: &Repo) -> Result<Verdict> {
     let generators = generators(&Tree::load(repo)?)?;
+    // Cargo builds one after the other in any case, and all of them at once is quicker.
+    let mut build = repo::cargo(repo);
+    build.args(["build", "--quiet", "--release"]);
     for generator in &generators {
-        if run(repo, generator, &["gen"])? == Verdict::Fail {
-            return Ok(Verdict::Fail);
-        }
+        build.args(["--package", &generator.package]);
     }
-    remove_left_over(repo, &generators)?;
-    Ok(Verdict::Pass)
+    if !repo::run(&mut build)? {
+        println!("the generators do not build");
+        return Ok(Verdict::Fail);
+    }
+    let mut good = true;
+    for ended in at_once(repo, &generators, &["gen"]) {
+        let (verdict, said) = ended?;
+        good &= verdict == Verdict::Pass;
+        print!("{said}");
+    }
+    if good {
+        remove_left_over(repo, &generators)?;
+    }
+    Ok(Verdict::pass_if(good))
+}
+
+/// What each of these generators finds and says, all running at the same time.
+fn at_once(repo: &Repo, generators: &[Generator], args: &[&str]) -> Vec<Result<(Verdict, String)>> {
+    std::thread::scope(|scope| {
+        let start = |generator| scope.spawn(move || said(repo, generator, args));
+        let running: Vec<_> = generators.iter().map(start).collect();
+        running.into_iter().map(|one| one.join().expect("no generator panics here")).collect()
+    })
 }
 
 /// How a generator is run in another tree.
@@ -148,17 +183,18 @@ pub enum Program {
     There(PathBuf),
 }
 
-/// Have generators write in another tree, each with the directory that it writes, saying nothing; an error when one does not. What an
+/// Have generators write in another tree, each with the directories that it writes, saying nothing; an error when one does not. What an
 /// earlier commit wrote there goes first: it can be what no generator writes now.
 pub fn write_there(
     tree: &Repo,
-    generators: &[(String, String)],
+    generators: &[(String, Vec<String>)],
     program: &dyn Fn(&str) -> Program,
 ) -> Result<()> {
     for (package, writes) in generators {
-        let directory = tree.path(writes);
-        if directory.is_dir() {
-            std::fs::remove_dir_all(&directory).with_context(|| format!("removing {writes}"))?;
+        for directory in writes.iter().map(|writes| tree.path(writes)).filter(|directory| directory.is_dir())
+        {
+            std::fs::remove_dir_all(&directory)
+                .with_context(|| format!("removing {}", directory.display()))?;
         }
         let mut command = match program(package) {
             Program::Built(mut cargo) => {
@@ -191,11 +227,7 @@ pub fn check(repo: &Repo, these: Option<&BTreeSet<String>>) -> Result<Verdict> {
     let mut wrong = Vec::new();
     let mut generators = generators(&Tree::load(repo)?)?;
     generators.retain(|generator| these.is_none_or(|these| these.contains(&generator.package)));
-    let said: Vec<Result<(Verdict, String)>> = std::thread::scope(|scope| {
-        let check = |generator| scope.spawn(move || said(repo, generator, &["gen", "--check"]));
-        let running: Vec<_> = generators.iter().map(check).collect();
-        running.into_iter().map(|one| one.join().expect("no check panics")).collect()
-    });
+    let said = at_once(repo, &generators, &["gen", "--check"]);
     for (generator, said) in generators.iter().zip(said) {
         let (verdict, text) = said?;
         print!("{text}");
@@ -217,7 +249,8 @@ pub fn is_generated(path: &str) -> bool {
 }
 
 fn is_left_over(path: &str, generators: &[Generator]) -> bool {
-    is_generated(path) && !generators.iter().any(|generator| path.starts_with(&generator.writes))
+    let mut written = generators.iter().flat_map(|generator| &generator.writes);
+    is_generated(path) && !written.any(|directory| path.starts_with(directory))
 }
 
 fn command(repo: &Repo, generator: &Generator, args: &[&str]) -> std::process::Command {
@@ -262,9 +295,12 @@ mod tests {
         let repo = Repo::find().unwrap();
         let tree = Tree::load(&repo).unwrap();
         for (Generator { writes, .. }, (_, source)) in generators(&tree).unwrap().iter().zip(sources(&tree)) {
-            assert!(writes.starts_with(layout::part(&source).0), "{source} writes {writes}");
-            let ignored = repo::run(repo.command("git").args(["check-ignore", "--quiet", writes])).unwrap();
-            assert!(ignored, "git does not ignore {writes}");
+            for directory in writes {
+                assert!(directory.starts_with(layout::part(&source).0), "{source} writes {directory}");
+                let mut git = repo.command("git");
+                let ignored = repo::run(git.args(["check-ignore", "--quiet", directory])).unwrap();
+                assert!(ignored, "git does not ignore {directory}");
+            }
         }
     }
 
@@ -285,6 +321,30 @@ mod tests {
         }
     }
 
+    /// spec 003 FR8: a generator can write in several directories. All of them are its own, and none is in another one.
+    #[test]
+    fn a_generator_writes_in_directories_of_its_own() {
+        let of = |package: &str, writes: &[&str]| Generator {
+            package: package.to_string(),
+            writes: writes.iter().map(|directory| directory.to_string()).collect(),
+            transcribes: false,
+        };
+        let both = of("notation", &["lean/Ecma/Gen/", "lean/Web/Gen/"]);
+        assert!(write_apart(&[both, of("unicode", &["lean/EcmaEngine/Gen/Unicode/"])]).is_ok());
+        for wrong in [
+            &["lean/Ecma/Gen/", "lean/Ecma/Gen/Es2026/"][..],
+            &["lean/Ecma/Gen/", "lean/Ecma/Gen/"],
+            &["lean/Web/"],
+        ] {
+            assert!(write_apart(&[of("notation", wrong)]).is_err(), "{wrong:?}");
+        }
+        let all = [of("notation", &["lean/Ecma/Gen/", "lean/Web/Gen/"])];
+        let shared = of("unicode", &["lean/Web/Gen/Unicode/"]);
+        assert!(write_apart(&[of("notation", &["lean/Ecma/Gen/", "lean/Web/Gen/"]), shared]).is_err());
+        assert!(!is_left_over("lean/Web/Gen/Dom.lean", &all) && !is_left_over("lean/Ecma/Gen/A.lean", &all));
+        assert!(is_left_over("lean/Host/Gen/A.lean", &all));
+    }
+
     /// spec 060 FR3, spec 003 FR8: a crate of a sub-project is a generator when it says so, and writes in a `Gen/`
     /// of its folder that nobody else writes.
     #[test]
@@ -297,7 +357,7 @@ mod tests {
             let tree = Tree::of(&[("subprojects/net/crates/tables/Cargo.toml", &manifest)]);
             generators(&tree).map(|all| all.last().unwrap().writes.clone())
         };
-        assert_eq!(with("lean/Net/Gen/").unwrap(), "subprojects/net/lean/Net/Gen/");
+        assert_eq!(with("lean/Net/Gen/").unwrap(), ["subprojects/net/lean/Net/Gen/"]);
         assert!(with("lean/Net/Tables/").is_err() && with("lean/Net/Gen").is_err());
         let (one, other) = (manifest("a", "lean/Net/Gen/"), manifest("b", "lean/Net/Gen/Dns/"));
         let one = ("subprojects/net/crates/a/Cargo.toml", one.as_str());

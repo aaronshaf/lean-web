@@ -84,10 +84,11 @@ impl Differences {
         found.crates = crates.others(&files, &before)?;
         found.tools = tools(tree, &files, crates.is_built_otherwise(TOOLS, &files, &before)?);
         for (package, writes) in generate::packages(tree)? {
-            let data = format!("{}spec-data/", layout::part(&writes).0);
+            let data = |writes: &String| format!("{}spec-data/", layout::part(writes).0);
+            let data: Vec<String> = writes.iter().map(data).collect();
             if found.crates.contains(&package)
                 || found.commands.contains(GENERATORS)
-                || files.iter().any(|path| path.starts_with(&data))
+                || files.iter().any(|path| data.iter().any(|data| path.starts_with(data)))
             {
                 found.generators.insert(package);
             }
@@ -355,12 +356,13 @@ const BASE: &str = "target/landing/base";
 pub fn generated(repo: &Repo, base: &str, changed: &Differences) -> Result<BTreeSet<String>> {
     let commit = format!("{base}^{{commit}}");
     let commit = repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?;
-    let of_changed = |tree: &Repo| -> Result<Vec<(String, String)>> {
+    let of_changed = |tree: &Repo| -> Result<Vec<(String, Vec<String>)>> {
         let all = generate::packages(&Tree::load(tree)?)?.into_iter();
         Ok(all.filter(|(package, _)| changed.generators.contains(package)).collect())
     };
-    let modules_of = |tree: &Repo, generators: &[(String, String)]| -> Result<Vec<Module>> {
-        let is_own = |module: &Module| generators.iter().any(|(_, writes)| module.path.starts_with(writes));
+    let modules_of = |tree: &Repo, generators: &[(String, Vec<String>)]| -> Result<Vec<Module>> {
+        let written = generators.iter().flat_map(|(_, writes)| writes);
+        let is_own = |module: &Module| written.clone().any(|writes| module.path.starts_with(writes));
         Ok(modules::load(tree)?.into_iter().filter(is_own).collect())
     };
     let written = || -> Result<Vec<Module>> {
