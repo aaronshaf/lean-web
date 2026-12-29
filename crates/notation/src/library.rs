@@ -103,7 +103,7 @@ pub struct Pinned {
 /// The texts of a set, those that the others call in front.
 pub fn pinned(versions: &Versions, set: &VersionSet) -> Result<Vec<Pinned>> {
     let mut out = Vec::new();
-    for (name, version, pin) in set.picks() {
+    for (name, version, pin) in set.own() {
         let input = versions.inputs().find(|(own, _)| *own == name).context("a set picks inputs")?.1;
         if ECMA.iter().any(|start| name.starts_with(start))
             || !input.used_by.iter().any(|by| READERS.contains(&by.as_str()))
@@ -251,7 +251,7 @@ impl Homes {
         for text in texts {
             let (input, pin) = (
                 versions.inputs().find(|(own, _)| *own == text.name).context("it is an input")?.1,
-                set.picks().find(|(own, ..)| *own == text.name).context("it is picked")?.2,
+                set.own().find(|(own, ..)| *own == text.name).context("it is picked")?.2,
             );
             if let Some(entry) = entry_of(&list, &text.name, &input.latest, pin) {
                 of_series.entry(words(&entry["series"]["shortname"])).or_default().push((entry, &text.name));
@@ -553,5 +553,34 @@ mod tests {
             assert_eq!(homes.target("svg2", link, &ids).as_deref(), target, "{link}");
         }
         assert_eq!(homes.target("html", "https://html.spec.whatwg.org/#①", &ids).as_deref(), Some("#①"));
+    }
+
+    /// spec 004 FR25, spec 003 FR12: a text of which the profiles have another version is one text, and its pages are those of the
+    /// set's own version.
+    #[test]
+    fn a_text_with_two_versions_is_one_text() {
+        let version = |name: &str| {
+            let hash = "sha256:0123456789012345678901234567890123456789012345678901234567890123";
+            format!(
+                "[breaks.versions.\"{name}\"]\nfiles = {{ \"spec.html\" = \"https://example.com/{name}/\" }}\nhash = \"{hash}\"\n\
+                 license = \"MIT\"\n"
+            )
+        };
+        let external = format!(
+            "[breaks]\ntitle = \"Breaks\"\nused-by = [\"coverage\"]\nlatest = {{ page = \"https://example.com/\", pattern = \
+             \"version {{version}}\" }}\n{}{}",
+            version("1.0"),
+            version("2.0")
+        );
+        let root = std::env::temp_dir().join(format!("lean-web-two-versions-{}", std::process::id()));
+        for name in ["1.0", "2.0"] {
+            std::fs::create_dir_all(root.join("external/breaks").join(name)).unwrap();
+        }
+        let sets = "[latest]\nbreaks = \"2.0\"\n[latest.profiles]\nbreaks = \"1.0\"\n";
+        let versions = Versions::parse(&root, &external, sets).unwrap();
+        let texts = pinned(&versions, &versions.set("latest").unwrap()).unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        let found: Vec<_> = texts.iter().map(|text| (text.version.as_str(), text.pages.as_slice())).collect();
+        assert_eq!(found, [("2.0", &[root.join("external/breaks/2.0/spec.html")][..])]);
     }
 }

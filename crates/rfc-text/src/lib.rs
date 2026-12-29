@@ -95,7 +95,7 @@ mod tests {
             pin.files.contains_key(DRAFT)
                 || name.starts_with("rfc") && pin.files.contains_key(&format!("{name}.txt"))
         };
-        for (name, ..) in set.picks().filter(|(name, _, pin)| is_one(name, pin)) {
+        for (name, ..) in set.own().filter(|(name, _, pin)| is_one(name, pin)) {
             // What is not fetched can't be looked at.
             let Ok(directory) = set.directory(name) else { continue };
             let (text, _) = text(name, &directory).unwrap();

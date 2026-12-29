@@ -218,9 +218,20 @@ impl<'a> VersionSet<'a> {
     pub fn picks(&self) -> impl Iterator<Item = (&'a str, &'a str, &'a Version)> {
         let Picks { inputs: own, profiles } = self.picks;
         let of_profiles = profiles.iter().filter(|(input, version)| own.get(*input) != Some(*version));
+        self.pins(own.iter().chain(of_profiles))
+    }
+
+    /// Every input once, with the version this set picks for itself.
+    pub fn own(&self) -> impl Iterator<Item = (&'a str, &'a str, &'a Version)> {
+        self.pins(self.picks.inputs.iter())
+    }
+
+    fn pins(
+        &self,
+        picked: impl Iterator<Item = (&'a String, &'a String)>,
+    ) -> impl Iterator<Item = (&'a str, &'a str, &'a Version)> {
         let inputs = &self.versions.inputs;
-        own.iter()
-            .chain(of_profiles)
+        picked
             .map(move |(input, version)| (input.as_str(), version.as_str(), &inputs[input].versions[version]))
     }
 }
@@ -339,6 +350,9 @@ mod tests {
         );
         let picked: Vec<_> = set.picks().map(|(input, version, _)| (input, version)).collect();
         assert_eq!(picked, [("spec", "es2026"), ("spec", "es2025")]);
+        // Who reads a text once, to count it for example, takes the set's own.
+        let own: Vec<_> = set.own().map(|(input, version, _)| (input, version)).collect();
+        assert_eq!(own, [("spec", "es2026")]);
         let same = parse(EXTERNAL, SETS).unwrap();
         assert_eq!(same.set("latest").unwrap().version_of_profiles("spec").unwrap(), "es2026");
         assert_eq!(same.set("latest").unwrap().picks().count(), 1);

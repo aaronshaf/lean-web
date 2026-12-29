@@ -741,7 +741,7 @@ mod tests {
         let Ok(list) = texts::list(&versions) else { return };
         let set = versions.set(DEFAULT_SET).unwrap();
         let mut tried = 0;
-        for (name, version, pin) in set.picks() {
+        for (name, version, pin) in set.own() {
             let input = versions.inputs().find(|(own, _)| *own == name).unwrap().1;
             let main = ["spec.html".to_string(), "draft.txt".to_string(), format!("{name}.txt")];
             let Some(main) = main.iter().find(|main| pin.files.contains_key(*main)) else { continue };
