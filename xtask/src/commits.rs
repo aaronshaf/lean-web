@@ -134,7 +134,10 @@ pub fn check_read(commits: &[Commit]) -> Vec<Finding> {
         let labels: &[&str] =
             if i + 1 == commits.len() { &["Read-by:", "Ran:", "Not-run:"] } else { &["Read-by:"] };
         for label in labels.iter().filter(|label| !has_line(&commit.message, label)) {
-            let message = format!("has no `{label}` line, and cannot land without it (spec 002 FR11)");
+            let message = match labelled(&commit.message, label).first() {
+                Some(text) => format!("says `{label} {text}`, which says nothing yet (spec 002 FR11)"),
+                None => format!("has no `{label}` line, and cannot land without it (spec 002 FR11)"),
+            };
             findings.push(Finding::new(&format!("commit {}", commit.hash), 0, message));
         }
     }
@@ -245,7 +248,21 @@ fn is_fix(message: &str) -> bool {
 
 /// A line that starts with `label` and says something.
 fn has_line(message: &str, label: &str) -> bool {
-    message.lines().any(|line| line.strip_prefix(label).is_some_and(|rest| !rest.trim().is_empty()))
+    labelled(message, label).iter().any(|text| !is_placeholder(text))
+}
+
+/// Whether a line says nothing yet: it is empty, or has what a template puts where something is to be filled in.
+fn is_placeholder(text: &str) -> bool {
+    let is_mark = |word: &str| {
+        let name = word.strip_prefix('@').and_then(|rest| rest.split_once('@')).map(|(name, _)| name);
+        name.is_some_and(|name| !name.is_empty() && name.chars().all(|c| c.is_ascii_uppercase() || c == '_'))
+    };
+    let whole = text.trim().trim_end_matches(['.', ':', '!', '?', '…', '-']).trim();
+    let is_open = |word: &&str| whole.eq_ignore_ascii_case(word);
+    whole.is_empty()
+        || ["todo", "tbd", "fixme", "xxx"].iter().any(is_open)
+        || whole.starts_with('<') && whole.ends_with('>')
+        || text.split_whitespace().any(is_mark)
 }
 
 /// A line that starts the comment of a test, in Rust or in Lean.
@@ -322,7 +339,53 @@ mod tests {
         assert_eq!(found(&["A", "B"], READ_FROM - 1), Vec::<String>::new());
         assert_refused(&found(&["A", tip], READ_FROM), "has no `Read-by:` line");
         assert_eq!(found(&[read, read], READ_FROM).len(), 2);
-        assert_refused(&found(&["A\n\nRead-by:", tip], READ_FROM), "has no `Read-by:` line");
+        assert_refused(
+            &found(&["A\n\nRead-by:", tip], READ_FROM),
+            "says `Read-by: `, which says nothing yet",
+        );
+    }
+
+    /// spec 002 FR11: a line that says nothing yet is refused, whatever its label: what a template has where something is to be filled
+    /// in, whole or in the middle of what is there, and a line without anything.
+    #[test]
+    fn lines_that_say_nothing_are_refused() {
+        let found = |message: &str| -> Vec<String> {
+            check_read(&[commit(message, READ_FROM)]).into_iter().map(|finding| finding.message).collect()
+        };
+        let line = |label: &str, text: &str| -> String {
+            let lines = [("Read-by:", "parser"), ("Ran:", "all of it"), ("Not-run:", "nothing")];
+            let lines = lines.map(|(own, says)| format!("{own} {}", if own == label { text } else { says }));
+            format!("B\n\n{}", lines.join("\n"))
+        };
+        for label in ["Read-by:", "Ran:", "Not-run:"] {
+            assert_eq!(found(&line(label, "something")), Vec::<String>::new());
+            for text in [
+                "",
+                "@RAN@",
+                "TODO",
+                "todo.",
+                "…",
+                "...",
+                "<what ran>",
+                "TBD",
+                "-",
+                "all steps in @TIME@ seconds",
+            ] {
+                let expected = format!("says `{label} {text}`, which says nothing yet");
+                assert_refused(&found(&line(label, text)), &expected);
+            }
+        }
+        for text in [
+            "the suites, whose rows have a TODO",
+            "nothing of <canvas>",
+            "fetch browser-specs@latest",
+            "a < b > c",
+        ] {
+            assert_eq!(found(&line("Ran:", text)), Vec::<String>::new(), "{text}");
+        }
+        // It goes on in the indented lines below it.
+        assert_eq!(found(&line("Ran:", "\n  every step of the landing check")), Vec::<String>::new());
+        assert!(!has_line("Sweep: @SWEEP@", "Sweep:") && has_line("Sweep: nothing else has it", "Sweep:"));
     }
 
     /// spec 002 FR17: what is handed over says for each requirement that its commits name whether it is complete, and what

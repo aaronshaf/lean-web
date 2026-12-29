@@ -22,7 +22,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 - **FR8 — Contact outside needs approval.** *(review)* No issue, pull request, comment or message to any other project or person MAY be made without vjeux's explicit approval of that item.
 - **FR9 — Nothing internal in the repository.** *(review)* The repository MUST NOT contain secrets, hostnames, internal links, internal tool names or personal paths, in files or commit messages. `cargo xtask pre-push` checks added lines against a list kept outside the repository (spec 003 FR9).
 - **FR10 — Checks before landing take under five minutes.** Everything a landing waits for MUST finish in under five minutes of wall time, all together, for every change. Full suites run on `main` all the time (spec 004 FR10); what they find is reverted at once and repaired beside.
-- **FR11 — Read by someone else.** *(review)* A change MUST NOT land before another contributor has read it. The commit MUST say who read it, what ran on exactly that commit, and what did not: every commit that lands has the line `Read-by: <lane>`, and the last one of a hand-off `Ran: …` and `Not-run: …` too. The landing check refuses commits made from Dec 29 2026 on that lack them.
+- **FR11 — Read by someone else.** *(review)* A change MUST NOT land before another contributor has read it. The commit MUST say who read it, what ran on exactly that commit, and what did not: every commit that lands has the line `Read-by: <lane>`, and the last one of a hand-off `Ran: …` and `Not-run: …` too. A line that is empty, or that still has what a template puts where something is to be filled in (`@…@`, `TODO`), counts as none. The landing check refuses commits made from Dec 29 2026 on that lack them.
 - **FR12 — Claims need evidence.** *(review)* A conformance claim MUST name the suite, its version set and the counts. A speed claim MUST give before and after numbers from the same machine, end to end, with the losing cases shown.
 - **FR13 — Nothing silently dropped.** A run, a check or a build that could not do part of its work MUST say so and MUST NOT report success: a skipped test counts as not passed, a skipped action makes a model check fail unless the harness allows it by name (spec 041 FR9), a timeout is its own status.
 - **FR14 — Specs first.** *(review)* Work MUST start from the spec that covers it. A contributor who finds no spec, or a spec that is wrong, MUST ask vjeux in one line before widening scope. Decisions MUST be recorded as [specs/README.md](../README.md) says.
@@ -45,7 +45,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 | FR8 | `review` | review |
 | FR9 | `xtask public-check` | integration |
 | FR10 | `xtask full-check --landing` prints its wall time and fails past 5 minutes; `steps_fail_late_and_together`, `processes_below_are_found`, `the_module_of_a_process_is_named` | integration, unit |
-| FR11 | `xtask full-check --landing` (each commit says who read it), `what_lands_was_read`; `review` | integration, unit, review |
+| FR11 | `xtask full-check --landing` (each commit says who read it), `what_lands_was_read`, `lines_that_say_nothing_are_refused`; `review` | integration, unit, review |
 | FR12 | `review` | review |
 | FR13 | `runner_never_passes_with_skips`, `unknown_arguments_are_refused`, `xtask_refuses_unknown_arguments`, `a_missing_runner_is_an_error`; `TODO checker_never_passes_with_skips` (spec 050) | unit |
 | FR14 | `review` | review |
