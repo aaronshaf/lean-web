@@ -7,7 +7,7 @@ use rfc_text::sections::{Number, numbered, words};
 
 use crate::content::Reading;
 use crate::file::File;
-use crate::lines::{Line, lines};
+use crate::lines::{Line, with_what_is_left};
 use crate::names::Names;
 use crate::object::{Dictionary, Object};
 
@@ -57,6 +57,8 @@ pub struct Document {
     pub edges: Vec<Placed>,
     /// Glyphs of which nobody knows the character, by their font and code.
     pub unknown: BTreeMap<(String, u32), usize>,
+    /// What a page draws among its letters and no line has, by the page and where it is: a stroke of a sign that nothing reads.
+    pub unread: Vec<(usize, f64, f64)>,
     /// Every word of the text that stands in one line, each with its hyphens too: `well`, `known`, `well-known`.
     pub(crate) words: BTreeSet<String>,
 }
@@ -76,7 +78,9 @@ impl Document {
                 *document.unknown.entry(glyph).or_default() += 1;
             }
             has_marks |= shown.has_marks;
-            pages.push(lines(&shown));
+            let (lines, left) = with_what_is_left(&shown);
+            document.unread.extend(left.iter().map(|place| (i + 1, place.left, place.bottom)));
+            pages.push(lines);
         }
         let numbers: BTreeMap<u32, usize> =
             all.iter().enumerate().map(|(i, page)| (page.number, i + 1)).collect();

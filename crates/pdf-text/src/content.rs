@@ -45,13 +45,31 @@ impl Rule {
     }
 }
 
+/// A straight line that goes neither across nor down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Slant {
+    pub low: (f64, f64),
+    pub high: (f64, f64),
+    /// Whether it is an edge of a small shape that is filled and has no curves, as the head of an arrow is, or a dash of a line
+    /// that is drawn as a thin shape.
+    pub is_of_a_head: bool,
+}
+
+impl Slant {
+    /// Whether it goes from the left below to the right above, as steep and as high as a slash.
+    pub fn is_like_slash(&self) -> bool {
+        let (width, height) = (self.high.0 - self.low.0, self.low.1 - self.high.1);
+        (6.0..30.0).contains(&height) && width > 0.2 * height && width < 0.6 * height
+    }
+}
+
 /// What a page shows.
 #[derive(Clone, Debug, Default)]
 pub struct Shown {
     pub glyphs: Vec<Glyph>,
     pub rules: Vec<Rule>,
-    /// Straight lines from the left below to the right above, as steep as a slash.
-    pub slants: Vec<Rule>,
+    /// Straight lines that go neither across nor down, from their lower end to the upper one.
+    pub slants: Vec<Slant>,
     /// Glyphs of which nobody knows the character: their codes, and which they are.
     pub strangers: Vec<(u32, usize)>,
     /// Outlines with curves that are filled, as letters are that somebody draws.
@@ -161,6 +179,8 @@ struct State {
     rise: f64,
     /// Whether text is written without being shown (9.3.6, table 106).
     is_hidden: bool,
+    /// Whether what is filled, and what is stroked, is white: on a white page it shows nothing.
+    is_white: (bool, bool),
 }
 
 /// Content that is no part of what the author says.
@@ -204,6 +224,7 @@ impl<'a> Reading<'a> {
             leading: 0.0,
             rise: 0.0,
             is_hidden: false,
+            is_white: (false, false),
         };
         let operators = self.file.contents_of(page)?;
         self.run(&operators, &page.resources, state, &mut shown, 0)?;
@@ -318,6 +339,16 @@ impl<'a> Reading<'a> {
                 "TL" => state.leading = number(0),
                 "Ts" => state.rise = number(0),
                 "Tr" => state.is_hidden = matches!(number(0) as i64, 3 | 7),
+                // White in gray, RGB or CMYK (8.6.4). A colour of another space is not white.
+                "g" | "rg" | "k" | "G" | "RG" | "K" | "sc" | "scn" | "SC" | "SCN" => {
+                    let is_white = match (word.as_str(), numbers.as_slice()) {
+                        ("k" | "K", [0.0, 0.0, 0.0, 0.0]) => true,
+                        ("k" | "K", _) => false,
+                        (_, all) => !all.is_empty() && all.len() != 2 && all.iter().all(|n| *n == 1.0),
+                    };
+                    let is_fill = word.chars().next().is_some_and(char::is_lowercase);
+                    if is_fill { state.is_white.0 = is_white } else { state.is_white.1 = is_white }
+                }
                 "Tf" => {
                     let name = before.first().and_then(Object::name).context("a font without a name")?;
                     state.font = Some(self.font(resources, name)?);
@@ -459,10 +490,33 @@ impl<'a> Reading<'a> {
                     (here, start) = (corners[0], corners[0]);
                 }
                 "S" | "s" | "f" | "F" | "f*" | "B" | "B*" | "b" | "b*" => {
-                    if !is_of_page {
+                    let is_filled = !matches!(word.as_str(), "S" | "s");
+                    let is_white = if is_filled { state.is_white.0 } else { state.is_white.1 };
+                    if !is_of_page && !is_white {
                         shown.rules.extend(path.iter().filter_map(rule));
-                        shown.slants.extend(path.iter().filter_map(slant));
-                        let is_filled = !matches!(word.as_str(), "S" | "s");
+                        // A small triangle that is filled is the head of an arrow.
+                        // A file can leave its last edge out, as filling closes it. One that draws it closes it itself.
+                        let is_closed = path.first().zip(path.last()).is_some_and(|(first, last)| {
+                            (first[0].0 - last[1].0).abs() < 0.3 && (first[0].1 - last[1].1).abs() < 0.3
+                        });
+                        let is_small =
+                            path.iter().all(|[from, to]| (from.0 - to.0).hypot(from.1 - to.1) < 8.0);
+                        // Its corners, without a part that goes back to where it began or is no part at all.
+                        let is_point =
+                            |[from, to]: &&[(f64, f64); 2]| (from.0 - to.0).hypot(from.1 - to.1) < 0.05;
+                        let corners = path.iter().filter(|part| !is_point(part)).count();
+                        let is_triangle = match corners {
+                            2 => is_filled,
+                            3 => is_filled || is_closed,
+                            _ => false,
+                        };
+                        // A small shape that is filled and has no curves is of a drawing: the head of an arrow, or a dash of a
+                        // line that is drawn as a thin shape, as in the figures of X.501.
+                        let is_head =
+                            drawing.curves == 0 && is_small && (is_triangle || is_filled && corners > 3);
+                        let parts = path.iter().filter_map(slant);
+                        let parts = parts.map(|slant| Slant { is_of_a_head: is_head, ..slant });
+                        shown.slants.extend(parts);
                         if is_filled && drawing.curves > 0 {
                             shown.drawings.push(drawing.clone());
                         }
@@ -504,12 +558,11 @@ fn rule([from, to]: &[(f64, f64); 2]) -> Option<Rule> {
     (width.min(height) < 0.5 && width.max(height) > 4.0).then_some(rule)
 }
 
-/// A part of a path that is drawn as a slash is.
-fn slant([from, to]: &[(f64, f64); 2]) -> Option<Rule> {
-    let (low, high) = if from.1 > to.1 { (from, to) } else { (to, from) };
-    let (width, height) = (high.0 - low.0, low.1 - high.1);
-    let is_one = (6.0..30.0).contains(&height) && width > 0.2 * height && width < 0.6 * height;
-    is_one.then_some(Rule { left: low.0, top: high.1, right: high.0, bottom: low.1 })
+/// A part of a path that is neither across nor down.
+fn slant([from, to]: &[(f64, f64); 2]) -> Option<Slant> {
+    let (low, high) = if from.1 > to.1 { (*from, *to) } else { (*to, *from) };
+    let is_one = (low.0 - high.0).abs() >= 0.5 && low.1 - high.1 >= 0.5;
+    is_one.then_some(Slant { low, high, is_of_a_head: false })
 }
 
 /// Show a string, and give the matrix of the text after it (9.4.4).

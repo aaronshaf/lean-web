@@ -8,9 +8,11 @@ pub mod document;
 mod file;
 mod filter;
 pub mod font;
+mod formulas;
 pub mod lines;
 pub mod names;
 mod object;
+mod signs;
 pub mod units;
 
 use std::path::{Path, PathBuf};
@@ -97,6 +99,12 @@ fn read(path: &Path, names: &Names) -> Result<Document> {
         "{} has glyphs of which nobody knows the character. Look at them, and add them to `glyphs.txt`: {:?}",
         path.display(),
         document.unknown
+    );
+    ensure!(
+        document.unread.is_empty(),
+        "{} draws strokes among letters that no line has, by page and place: {:?}. Read the sign that they are in `lines`.",
+        path.display(),
+        document.unread
     );
     ensure!(!document.sections.is_empty(), "{} has no sections", path.display());
     let missing = &document.missing;
@@ -186,7 +194,7 @@ mod tests {
                 "4",
                 "In order to define addition and multiplication in GF(2^8), each byte {b_7 b_6 b_5 b_4 b_3 b_2 b_1 b_0} is",
             ),
-            ("sp800-38d", "sp800-38d.pdf", "6.5", "2. Let n = ⎡len(X )/128⎤."),
+            ("sp800-38d", "sp800-38d.pdf", "6.5", "2. Let n = ⌈len(X )/128⌉."),
             ("sec1", "sec1.pdf", "2.3.8", "x = ∑_{i=0}^{mlen−1} 2^{8(mlen−1−i)}M_i."),
             ("sec1", "sec1.pdf", "3.1.1.2.1", "6. Check that h ≤ 2^{t/8}, and that h = ⌊(√p + 1)^2/n⌋."),
             ("fips186-5", "fips186-5.pdf", "C.1", "1.1 For M = 3, 4 …⌊2√(k − 1) − 1⌋   (1)"),
@@ -215,6 +223,43 @@ mod tests {
                 "7: msg ← msg ∥ base_2^b (toByte (csum, ⌈(len_2⋅lg_w)/8⌉) , lg_w, len_2)   ▷ convert to base w",
             ),
             ("sp800-38a", "addendum.pdf", "2", "5.   Let P_n^*=C_{n-1}^* ⊕ Z^*."),
+            // Roots whose sign is drawn, lines over letters, and what is small above or below, as these texts write them.
+            (
+                "fips186-5",
+                "fips186-5.pdf",
+                "A.1.1",
+                "(√2 )(2^{(nlen / 2) – 1}) ≤ p ≤ (2^{nlen / 2}– 1), where nlen is the appropriate length for the",
+            ),
+            (
+                "fips186-4",
+                "fips186-4.pdf",
+                "C.7",
+                "1. Prepare a table of primes less than √c . This can be done by applying the sieve procedure in",
+            ),
+            ("fips186-4", "fips186-4.pdf", "F.1", "1.1 For M = 3, 4 … ⌊2√(k −1) −1⌋   (1)"),
+            (
+                "fips203",
+                "fips203.pdf",
+                "7.1",
+                "2. (Encapsulation key check) Check e̅k̅ as specified in Section 7.2.",
+            ),
+            ("sec1", "sec1.pdf", "3.4", "Q̄_{2,U} = x̄ + 2^{⌈(log_2 n)/2⌉}."),
+            ("fips203", "fips203.pdf", "7.1", "1: d ←^$− B^{32}   ▷ d is 32 random bytes (see Section 3.3)"),
+            ("fips203", "fips203.pdf", "7.1", "2: z ←^$− B^{32}   ▷ z is 32 random bytes (see Section 3.3)"),
+            (
+                "fips186-5",
+                "fips186-5.pdf",
+                "B.3.3",
+                "symbol (D/C) = −1 and GCD (C, (1−D)/4) = 1. See Appendix B.5 for an approved method",
+            ),
+            ("fips186-4", "fips186-4.pdf", "C.3", "Error probability = 2^{−80}"),
+            (
+                "fips203",
+                "fips203.pdf",
+                "2.4.2",
+                "∑_{i←1}^n(i + 3)) will be used for simple summations instead of a “for” loop.",
+            ),
+            ("sp800-186", "sp800-186.pdf", "D.2.1", "Output: Compressed point P̲"),
         ] {
             let Some(document) = pinned(name, file) else { continue };
             let text = text(&document, section);

@@ -2,10 +2,12 @@
 //! a small `n` below it is written `X_n`, and with more than one sign `X_{n-1}`; above it, `^`. What stands over a stroke is divided by
 //! what is below it, `(a + b)/c`.
 
-use std::rc::Rc;
-
-use crate::content::{Drawing, Glyph, Picture, Rule, Shown};
-use crate::font::Font;
+use crate::content::{Drawing, Glyph, Rule, Shown, Slant};
+use crate::formulas::{
+    is_fraction, is_sum, left_over, with_accents, with_fractions, with_indexes, with_limits, with_marks,
+    with_roots, with_slashes,
+};
+use crate::signs::{bars, boxes, of_a_picture, pictures, signs, underscores};
 
 /// A line of text.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,6 +60,11 @@ pub const PICTURE: char = '▯';
 
 /// The lines of a page from the top to the bottom, and then those that are turned.
 pub fn lines(shown: &Shown) -> Vec<Line> {
+    with_what_is_left(shown).0
+}
+
+/// The lines of a page, and what is drawn among its letters and is in none of them.
+pub fn with_what_is_left(shown: &Shown) -> (Vec<Line>, Vec<Rule>) {
     // Acrobat marks places with a letter of no width.
     let is_mark = |glyph: &Glyph| glyph.right - glyph.left < 0.01 && glyph.size < 2.0;
     let is_of = |glyph: &&Glyph, quarters: u8| {
@@ -67,156 +74,21 @@ pub fn lines(shown: &Shown) -> Vec<Line> {
     let mut glyphs: Vec<Glyph> = of(0).collect();
     glyphs.extend(signs(&glyphs, &shown.drawings));
     glyphs.extend(bars(&glyphs, &shown.rules));
+    glyphs.extend(boxes(&glyphs, &shown.rules));
+    glyphs.extend(underscores(&glyphs, &shown.rules));
     let (signs, pictures) = pictures(&glyphs, &shown.pictures);
     glyphs.extend(signs);
-    let mut found = upright(glyphs, &shown.rules, &shown.slants);
+    let drawings: Vec<[f64; 4]> = shown.drawings.iter().map(Drawing::bounds).collect();
+    let (mut found, left) = upright(glyphs, &shown.rules, &shown.slants, &drawings);
     found.extend(pictures.iter().map(of_a_picture));
     found.sort_by(|a, b| a.base.total_cmp(&b.base).then(a.left().total_cmp(&b.left())));
     for quarters in 1..4 {
         let turned = of(quarters).map(|glyph| turn(glyph, shown)).collect();
-        found.extend(upright(turned, &[], &[]).into_iter().map(|line| Line { is_turned: true, ..line }));
+        found.extend(
+            upright(turned, &[], &[], &[]).0.into_iter().map(|line| Line { is_turned: true, ..line }),
+        );
     }
-    found
-}
-
-/// The signs that are drawn, each on the base of the letter beside it.
-fn signs(glyphs: &[Glyph], drawings: &[Drawing]) -> Vec<Glyph> {
-    let of = |drawing: &Drawing| {
-        let text = drawing.sign()?;
-        let [left, right, top, bottom] = drawing.bounds();
-        let gap = |glyph: &Glyph| (left - glyph.right).max(glyph.left - right);
-        let is_beside = |glyph: &&Glyph| {
-            !is_blank(glyph)
-                && glyph.base > top
-                && glyph.base < bottom + 0.1 * glyph.size
-                && gap(glyph) < glyph.size
-                && glyph.size > 0.6 * (bottom - top)
-        };
-        // A script beside it has another base than its line.
-        let order = |a: &&Glyph, b: &&Glyph| b.size.total_cmp(&a.size).then(gap(a).total_cmp(&gap(b)));
-        let letter = glyphs.iter().filter(is_beside).min_by(order)?;
-        Some(Glyph { text: text.to_string(), left, right, ..letter.clone() })
-    };
-    drawings.iter().filter_map(of).collect()
-}
-
-/// The line that stands for a picture.
-fn of_a_picture(place: &Rule) -> Line {
-    let cell = Cell { text: PICTURE.to_string(), left: place.left, right: place.right, is_bold: false };
-    Line {
-        cells: vec![cell],
-        base: place.bottom,
-        size: 0.0,
-        is_bold: false,
-        is_italic: false,
-        is_fixed: false,
-        is_turned: false,
-        bold: 0,
-        italic: 0,
-        is_artifact: false,
-    }
-}
-
-/// The signs that pictures show, each on the base of the letters beside it, and the pictures that are no signs of a line.
-fn pictures(glyphs: &[Glyph], pictures: &[Picture]) -> (Vec<Glyph>, Vec<Rule>) {
-    let font = Rc::new(Font::plain("Picture"));
-    let of = |place: &Rule, text: &str| {
-        let Rule { left, right, top, bottom } = *place;
-        let gap = |glyph: &Glyph| (left - glyph.right).max(glyph.left - right).max(0.0);
-        let is_in =
-            |glyph: &Glyph| glyph.base > top - 0.1 * glyph.size && glyph.base < bottom + 0.6 * glyph.size;
-        let is_beside = |glyph: &&Glyph| {
-            !is_blank(glyph)
-                && is_in(glyph)
-                && gap(glyph) < 3.0 * glyph.size
-                && bottom - top < 2.5 * glyph.size
-        };
-        let order = |a: &&Glyph, b: &&Glyph| b.size.total_cmp(&a.size).then(gap(a).total_cmp(&gap(b)));
-        let letter = glyphs.iter().filter(is_beside).min_by(order)?;
-        let (text, font) = (text.to_string(), font.clone());
-        Some(Glyph { text, left, right, font, quarters: 0, is_artifact: false, ..letter.clone() })
-    };
-    // Text on a picture is that of a figure.
-    let is_under = |place: &Rule| {
-        glyphs.iter().any(|glyph| {
-            let is_across = middle(glyph) > place.left && middle(glyph) < place.right;
-            !is_blank(glyph)
-                && is_across
-                && glyph.base > place.top
-                && glyph.base < place.bottom + 0.2 * glyph.size
-        })
-    };
-    let (mut signs, mut others) = (Vec::new(), Vec::new());
-    for Picture { place, signs: own } in pictures {
-        let mark = if is_under(place) { None } else { of(place, &PICTURE.to_string()) };
-        match (own.is_empty(), mark) {
-            // One without a letter beside it, as the end of a tall brace, stands by itself.
-            (false, _) => signs.extend(own.iter().map(|(place, sign)| {
-                let Rule { left, right, bottom, .. } = *place;
-                let (text, font) = (sign.clone(), font.clone());
-                let alone = Glyph {
-                    text,
-                    left,
-                    right,
-                    base: bottom,
-                    size: 10.0,
-                    font,
-                    quarters: 0,
-                    is_artifact: false,
-                };
-                of(place, sign).unwrap_or(alone)
-            })),
-            (true, Some(mark)) => signs.push(mark),
-            (true, None) => others.push(*place),
-        }
-    }
-    (signs, others)
-}
-
-/// `‖` where a file draws it as two strokes, as FIPS 180-4 does between the words of a hash. Two lines beside each other in a table are
-/// joined to others.
-fn bars(glyphs: &[Glyph], rules: &[Rule]) -> Vec<Glyph> {
-    let is_near = |a: f64, b: f64| (a - b).abs() < 0.7;
-    let mut found = Vec::new();
-    for first in rules.iter().filter(|rule| !rule.is_across()) {
-        let is_second = |other: &&Rule| {
-            let gap = other.left - first.left;
-            !other.is_across()
-                && gap > 1.2
-                && gap < 3.5
-                && is_near(other.top, first.top)
-                && is_near(other.bottom, first.bottom)
-        };
-        let Some(second) = rules.iter().find(is_second) else { continue };
-        let is_joined = rules.iter().any(|other| {
-            let is_over = other.left < second.right + 0.7 && other.right > first.left - 0.7;
-            let ends = [other.top, other.bottom];
-            let touches = |end: f64| ends.iter().any(|own| is_near(*own, end));
-            let is_same =
-                is_near(other.top, first.top) && is_near(other.bottom, first.bottom) && !other.is_across();
-            is_over && !is_same && (touches(first.top) || touches(first.bottom))
-        });
-        let height = first.bottom - first.top;
-        let gap = |glyph: &Glyph| (first.left - glyph.right).max(glyph.left - second.right);
-        let is_beside = |glyph: &&Glyph| {
-            let is_in = glyph.base > first.top && glyph.base < first.bottom + 0.1 * glyph.size;
-            !is_blank(glyph) && is_in && gap(glyph) < 0.8 * glyph.size
-        };
-        let beside: Vec<&Glyph> = glyphs.iter().filter(is_beside).collect();
-        let is_between = beside.iter().any(|glyph| glyph.right < first.left + 1.0)
-            && beside.iter().any(|glyph| glyph.left > second.right - 1.0);
-        let largest = beside.into_iter().max_by(|a, b| a.size.total_cmp(&b.size));
-        let is_of_a_line = |glyph: &&Glyph| height > glyph.size && height < 2.5 * glyph.size;
-        if let Some(letter) = largest.filter(is_of_a_line).filter(|_| is_between && !is_joined) {
-            found.push(Glyph {
-                text: "‖".to_string(),
-                left: first.left,
-                right: second.right,
-                ..letter.clone()
-            });
-        }
-    }
-    found
+    (found, left)
 }
 
 /// A glyph where it is when the page is turned so that its text is upright. How wide it is, is not kept: half its size does.
@@ -230,19 +102,30 @@ fn turn(glyph: Glyph, shown: &Shown) -> Glyph {
     Glyph { left, right, base, ..glyph }
 }
 
-fn upright(glyphs: Vec<Glyph>, rules: &[Rule], slants: &[Rule]) -> Vec<Line> {
-    let glyphs = with_accents(with_indexes(without_doubles(glyphs)));
-    let glyphs = with_limits(with_fractions(with_slashes(glyphs, slants), rules));
-    let mut lines: Vec<Line> = rows(glyphs).into_iter().map(line).collect();
+/// The lines of glyphs that are upright, and what is drawn among them and is in none: strokes of the size of a letter beside letters.
+fn upright(
+    glyphs: Vec<Glyph>,
+    rules: &[Rule],
+    slants: &[Slant],
+    drawings: &[[f64; 4]],
+) -> (Vec<Line>, Vec<Rule>) {
+    let (glyphs, slants) = with_roots(without_doubles(glyphs), rules, slants);
+    let glyphs = with_accents(with_indexes(glyphs));
+    let (glyphs, slants) = with_slashes(glyphs, &slants);
+    let (glyphs, marks) = with_marks(glyphs, rules, &slants, drawings);
+    let (glyphs, strokes) = with_fractions(glyphs, rules);
+    let used = [marks, strokes].concat();
+    let left = left_over(&glyphs, rules, &slants, &used, drawings);
+    let mut lines: Vec<Line> = rows(with_limits(glyphs)).into_iter().map(line).collect();
     lines.sort_by(|a, b| a.base.total_cmp(&b.base).then(a.left().total_cmp(&b.left())));
-    lines
+    (lines, left)
 }
 
-fn is_blank(glyph: &Glyph) -> bool {
+pub fn is_blank(glyph: &Glyph) -> bool {
     glyph.text.trim().is_empty()
 }
 
-fn middle(glyph: &Glyph) -> f64 {
+pub fn middle(glyph: &Glyph) -> f64 {
     (glyph.left + glyph.right) / 2.0
 }
 
@@ -262,213 +145,17 @@ fn without_doubles(glyphs: Vec<Glyph>) -> Vec<Glyph> {
     found
 }
 
-/// The small number over the start of a root says which root it is. It goes in front of the sign: `^3√2`.
-fn with_indexes(mut glyphs: Vec<Glyph>) -> Vec<Glyph> {
-    let roots: Vec<Glyph> = glyphs.iter().filter(|glyph| glyph.text == "√").cloned().collect();
-    for root in roots {
-        let is_index = |glyph: &Glyph| {
-            glyph.size < 0.85 * root.size
-                && !is_blank(glyph)
-                && middle(glyph) < middle(&root)
-                && glyph.right > root.left
-                && glyph.base < root.base - 0.1 * root.size
-                && glyph.base > root.base - root.size
-        };
-        let (index, others): (Vec<Glyph>, Vec<Glyph>) =
-            std::mem::take(&mut glyphs).into_iter().partition(is_index);
-        glyphs = others;
-        let number: String = index.iter().map(|glyph| glyph.text.as_str()).collect();
-        for glyph in glyphs
-            .iter_mut()
-            .filter(|glyph| glyph.text == "√" && glyph.left == root.left && glyph.base == root.base)
-        {
-            glyph.text = if number.is_empty() { "√".to_string() } else { format!("^{number}√") };
-        }
-    }
-    glyphs
-}
-
-/// Accents, and the stroke of `≠`, are glyphs of their own over another one. They go behind it, as Unicode has them.
-fn with_accents(glyphs: Vec<Glyph>) -> Vec<Glyph> {
-    let is_accent = |glyph: &Glyph| glyph.text.chars().count() == 1 && accent(&glyph.text).is_some();
-    let (accents, mut others): (Vec<Glyph>, Vec<Glyph>) = glyphs.into_iter().partition(is_accent);
-    for own in accents {
-        let mark = accent(&own.text).unwrap_or_default();
-        // One without a width stands to the left of its place; the stroke of TeX's fonts to the right.
-        let place = match own.right - own.left < 0.05 * own.size {
-            true if mark == '\u{338}' => own.left + 0.38 * own.size,
-            true => own.left - 0.36 * own.size,
-            false => middle(&own),
-        };
-        let is_under = |glyph: &&mut Glyph| {
-            !is_blank(glyph)
-                && glyph.left - 0.3 * own.size < place
-                && glyph.right + 0.3 * own.size > place
-                && (glyph.base - own.base).abs() < 0.9 * own.size
-        };
-        let far = |glyph: &Glyph| (middle(glyph) - place).abs() + (glyph.base - own.base).abs() / 2.0;
-        match others.iter_mut().filter(is_under).min_by(|a, b| far(a).total_cmp(&far(b))) {
-            Some(glyph) => {
-                glyph.text.push(mark);
-                glyph.text = composed(&glyph.text);
-            }
-            None => others.push(own),
-        }
-    }
-    others
-}
-
-/// The mark that an accent is when it stands over a letter.
-fn accent(text: &str) -> Option<char> {
-    Some(match text.chars().next()? {
-        'ˆ' | '\u{302}' => '\u{302}',
-        '˜' | '\u{303}' => '\u{303}',
-        '¯' | 'ˉ' | '\u{304}' | '\u{305}' => '\u{304}',
-        '´' | '\u{301}' => '\u{301}',
-        '\u{300}' => '\u{300}',
-        '¨' | '\u{308}' => '\u{308}',
-        '˚' | '\u{30A}' => '\u{30A}',
-        'ˇ' | '\u{30C}' => '\u{30C}',
-        '\u{337}' | '\u{338}' => '\u{338}',
-        _ => return None,
-    })
-}
-
-/// One character for what Unicode has one for, among those of the pinned texts.
-fn composed(text: &str) -> String {
-    const ALL: [(&str, &str); 21] = [
-        ("=\u{338}", "≠"),
-        ("∈\u{338}", "∉"),
-        ("≡\u{338}", "≢"),
-        ("a\u{301}", "á"),
-        ("e\u{301}", "é"),
-        ("e\u{300}", "è"),
-        ("i\u{301}", "í"),
-        ("ı\u{301}", "í"),
-        ("o\u{301}", "ó"),
-        ("u\u{301}", "ú"),
-        ("a\u{308}", "ä"),
-        ("e\u{308}", "ë"),
-        ("ı\u{308}", "ï"),
-        ("o\u{308}", "ö"),
-        ("u\u{308}", "ü"),
-        ("O\u{308}", "Ö"),
-        ("U\u{308}", "Ü"),
-        ("c\u{30C}", "č"),
-        ("s\u{30C}", "š"),
-        ("n\u{303}", "ñ"),
-        ("l\u{338}", "ł"),
-    ];
-    ALL.iter().find(|(of, _)| *of == text).map_or(text.to_string(), |(_, one)| one.to_string())
-}
-
-/// A slanted stroke between two glyphs is a slash.
-fn with_slashes(mut glyphs: Vec<Glyph>, slants: &[Rule]) -> Vec<Glyph> {
-    for slant in slants {
-        let is_beside = |glyph: &&Glyph, gap: f64| {
-            !is_blank(glyph)
-                && gap > -0.4 * glyph.size
-                && gap < 0.6 * glyph.size
-                && glyph.base < slant.bottom + 0.1 * glyph.size
-                && glyph.base > slant.top + 0.4 * glyph.size
-        };
-        let before = glyphs.iter().find(|glyph| is_beside(glyph, slant.left - glyph.right));
-        let after = glyphs.iter().find(|glyph| is_beside(glyph, glyph.left - slant.right));
-        let Some((before, after)) = before.zip(after) else { continue };
-        let letter = if is_tall(before) { after } else { before };
-        let (left, right) = (slant.left.max(before.right), slant.right.max(before.right));
-        let slash = Glyph { text: "/".to_string(), left, right, ..letter.clone() };
-        glyphs.push(slash);
-    }
-    glyphs
-}
-
-/// The line over what is in a root, as one glyph: `√(k − 1)`. With one sign it has no brackets.
-fn root(glyphs: &mut Vec<Glyph>, line: &Rule) -> bool {
-    let is_its = |glyph: &Glyph| {
-        glyph.text.ends_with('√')
-            && (line.left - glyph.right).abs() < 0.3 * glyph.size
-            && line.top < glyph.base - 0.4 * glyph.size
-            && line.top > glyph.base - 2.0 * glyph.size
-    };
-    let Some(at) = glyphs.iter().position(is_its) else { return false };
-    let sign = glyphs.remove(at);
-    let is_inside = |glyph: &Glyph| {
-        middle(glyph) > line.left - 0.05 * sign.size
-            && middle(glyph) < line.right + 0.1 * sign.size
-            && glyph.base > line.top
-            && glyph.base < sign.base + 0.8 * sign.size
-    };
-    let (inside, outside): (Vec<Glyph>, Vec<Glyph>) = std::mem::take(glyphs).into_iter().partition(is_inside);
-    *glyphs = outside;
-    let own = rows(inside);
-    // Its first line is that of the root.
-    let base = own.iter().max_by(|a, b| a.size.total_cmp(&b.size)).map_or(sign.base, |row| row.base);
-    let text = own.into_iter().map(|row| self::line(row).text()).collect::<Vec<_>>().join(" ");
-    let text = if text.chars().count() == 1 { text } else { format!("({text})") };
-    glyphs.push(Glyph { text: format!("{}{text}", sign.text), right: line.right, base, ..sign });
-    true
-}
-
-/// Write each fraction and each root as one glyph, the shortest first, since one can be in another. The stroke of a fraction is a third of
-/// the size above the base of the line that it is in, and what is beside it says so: under a line of prose nothing is.
-fn with_fractions(mut glyphs: Vec<Glyph>, rules: &[Rule]) -> Vec<Glyph> {
-    let mut strokes: Vec<&Rule> =
-        rules.iter().filter(|rule| rule.is_across() && rule.right - rule.left < 400.0).collect();
-    strokes.sort_by(|a, b| (a.right - a.left).total_cmp(&(b.right - b.left)));
-    for stroke in strokes {
-        if root(&mut glyphs, stroke) {
-            continue;
-        }
-        let base_of = |glyph: &Glyph| {
-            let gap = (stroke.left - glyph.right).max(glyph.left - stroke.right);
-            let is_beside = !is_blank(glyph) && gap > -0.1 * glyph.size && gap < 0.8 * glyph.size;
-            let below = glyph.base - stroke.top;
-            (is_beside && below > 0.12 * glyph.size && below < 0.42 * glyph.size)
-                .then_some((glyph.base, glyph.size))
-        };
-        let Some((base, size)) = glyphs.iter().find_map(base_of) else { continue };
-        let is_over = |glyph: &Glyph| {
-            // A script of what is above can be higher.
-            let highest = if glyph.size < 0.85 * size { 1.15 } else { 0.8 };
-            middle(glyph) > stroke.left - 0.1 * size
-                && middle(glyph) < stroke.right + 0.1 * size
-                && glyph.base > stroke.top - highest * size
-                && glyph.base < stroke.bottom + 1.2 * size
-        };
-        let (inside, outside): (Vec<Glyph>, Vec<Glyph>) = glyphs.into_iter().partition(is_over);
-        let (above, below): (Vec<Glyph>, Vec<Glyph>) =
-            inside.iter().cloned().partition(|glyph| glyph.base < stroke.top + 0.05 * size);
-        glyphs = outside;
-        let is_one = |part: &[Glyph]| part.iter().any(|glyph| !is_blank(glyph));
-        if !is_one(&above) || !is_one(&below) {
-            glyphs.extend(inside);
-            continue;
-        }
-        let part = |part: Vec<Glyph>| {
-            let lines: Vec<String> = rows(part).into_iter().map(|row| line(row).text()).collect();
-            let text = lines.join(" ");
-            let is_simple = !text.contains([' ', '+', '-', '−', '/', '⋅', '·', '*', '∥']);
-            if is_simple { text } else { format!("({text})") }
-        };
-        let first = above[0].clone();
-        let text = format!("{}/{}", part(above), part(below));
-        glyphs.push(Glyph { text, left: stroke.left, right: stroke.right, base, size, ..first });
-    }
-    glyphs
-}
-
 /// A glyph that has another size than the text beside it, and is no script: tall brackets, sums, roots.
-fn is_tall(glyph: &Glyph) -> bool {
+pub fn is_tall(glyph: &Glyph) -> bool {
     const TALL: &str = "()[]{}|‖∥⟨⟩⌈⌉⌊⌋⎛⎜⎝⎞⎟⎠⎡⎢⎣⎤⎥⎦⎧⎨⎩⎪⎫⎬⎭∑∏∫√⋃⋂";
     glyph.text.chars().count() == 1 && TALL.contains(&glyph.text)
 }
 
 /// A row of glyphs that belong together, with its base and the size of most of its letters.
-struct Row {
-    base: f64,
-    size: f64,
-    glyphs: Vec<Glyph>,
+pub struct Row {
+    pub base: f64,
+    pub size: f64,
+    pub glyphs: Vec<Glyph>,
 }
 
 /// Glyphs next to each other on one base, of one size.
@@ -528,7 +215,7 @@ fn pieces(mut glyphs: Vec<Glyph>) -> Vec<Piece> {
 type Open = (f64, f64, Vec<Piece>);
 
 /// The rows of some glyphs. What is small and beside something larger, a little above or below its base, is in the row of that.
-fn rows(glyphs: Vec<Glyph>) -> Vec<Row> {
+pub fn rows(glyphs: Vec<Glyph>) -> Vec<Row> {
     let mut left = pieces(glyphs);
     // The largest first: what is small may belong to one of them. A tall bracket opens no row while there are others.
     let order = |a: &Piece, b: &Piece| {
@@ -555,12 +242,10 @@ fn rows(glyphs: Vec<Glyph>) -> Vec<Row> {
                 Some(row) => open[row].2.push(piece),
                 None => open.push((piece.base, piece.size, vec![piece])),
             }
-            // A bracket is what the next piece can stand beside.
-            while let Some(i) = left.iter().position(|piece| piece.is_tall && place(piece, &open).is_some()) {
+            // A bracket is what the next piece can stand beside. It waits for a row that is nearer than those there are.
+            while let Some((i, row)) = ready(&left, &waiting, &open) {
                 let tall = left.remove(i);
-                if let Some(row) = place(&tall, &open) {
-                    open[row].2.push(tall);
-                }
+                open[row].2.push(tall);
             }
         }
     }
@@ -570,6 +255,22 @@ fn rows(glyphs: Vec<Glyph>) -> Vec<Row> {
         glyphs: pieces.into_iter().flat_map(|piece| piece.glyphs).collect(),
     };
     open.into_iter().map(row).collect()
+}
+
+/// A tall bracket that can go into a row, and which one, where no row that is still to come is nearer to it.
+fn ready(left: &[Piece], waiting: &[Piece], open: &[Open]) -> Option<(usize, usize)> {
+    let of = |(i, tall): (usize, &Piece)| {
+        let row = place(tall, open).filter(|_| tall.is_tall)?;
+        let far = |base: f64| (base - tall.base).abs();
+        let is_nearer = |other: &Piece| {
+            !other.is_tall
+                && other.size > 0.7 * tall.size
+                && far(other.base) < far(open[row].0) - 0.1 * tall.size
+                && gap(other, tall) < 0.3 * tall.size
+        };
+        (!waiting.iter().chain(left).any(is_nearer)).then_some((i, row))
+    };
+    left.iter().enumerate().find_map(of)
 }
 
 /// The nearest row that a piece can be in.
@@ -584,11 +285,20 @@ fn place(piece: &Piece, open: &[Open]) -> Option<usize> {
         let is_little = far < 0.3 * size && piece.size > 0.8 * size;
         far < 0.08 * size || is_little && !pieces.iter().any(|other| covers(other, piece))
     };
+    // One below the middle of a text begins above its base. Else it is the script of something in the next line.
+    let touches = |other: &Piece| {
+        piece.base - 0.7 * piece.size < other.base + 0.05 * other.size
+            || piece.left > other.right - 0.3 * other.size
+    };
     let is_script = |(base, size, pieces): &Open| {
         piece.size < 0.9 * size
             && piece.base > base - 0.95 * size
             && piece.base < base + 0.6 * size
-            && pieces.iter().any(|other| is_beside(other, piece))
+            && pieces.iter().any(|other| is_beside(other, piece) && touches(other))
+    };
+    // What is small and on the base of another cell of a table can be a script in its own.
+    let is_near = |(_, size, pieces): &Open| {
+        piece.size > 0.9 * size || pieces.iter().any(|other| gap(other, piece) < 1.5 * size)
     };
     let is_bracket = |(base, size, pieces): &Open| {
         let is_beside =
@@ -598,8 +308,13 @@ fn place(piece: &Piece, open: &[Open]) -> Option<usize> {
     if piece.is_tall {
         nearest(&is_on).or_else(|| nearest(&is_bracket))
     } else {
-        nearest(&is_on).or_else(|| nearest(&is_script))
+        nearest(&|row| is_on(row) && is_near(row)).or_else(|| nearest(&is_script)).or_else(|| nearest(&is_on))
     }
+}
+
+/// How far two pieces are from each other across.
+fn gap(a: &Piece, b: &Piece) -> f64 {
+    (a.left - b.right).max(b.left - a.right)
 }
 
 /// Whether two pieces share more than a little of the line.
@@ -634,12 +349,12 @@ fn column(glyphs: &[Glyph], size: f64) -> f64 {
 }
 
 /// Scripts that are open behind a glyph: those above it, or those below.
-struct Scripts {
-    glyphs: Vec<Glyph>,
-    is_above: bool,
-    base: f64,
-    size: f64,
-    right: f64,
+pub struct Scripts {
+    pub glyphs: Vec<Glyph>,
+    pub is_above: bool,
+    pub base: f64,
+    pub size: f64,
+    pub right: f64,
 }
 
 impl Scripts {
@@ -661,7 +376,7 @@ impl Scripts {
     }
 
     /// With more than one sign they have braces.
-    fn text(self) -> String {
+    pub fn text(self) -> String {
         let sign = if self.is_above { '^' } else { '_' };
         let cells = write(self.glyphs, self.base, self.size, false);
         let inside = cells.into_iter().map(|cell| cell.text).collect::<Vec<_>>().join(" ");
@@ -678,6 +393,7 @@ fn write(mut glyphs: Vec<Glyph>, base: f64, size: f64, is_line: bool) -> Vec<Cel
     let mut cell: Option<Cell> = None;
     let mut open: Vec<Scripts> = Vec::new();
     let mut is_after_space = false;
+    let mut is_after_fraction = false;
     let close = |open: &mut Vec<Scripts>, cell: &mut Option<Cell>| {
         open.sort_by_key(|scripts| scripts.is_above);
         for scripts in open.drain(..) {
@@ -735,7 +451,12 @@ fn write(mut glyphs: Vec<Glyph>, base: f64, size: f64, is_line: bool) -> Vec<Cel
             is_bold: true,
         });
         let is_apart = is_after_space && gap > 0.05 * size || gap > SPACE * size;
-        if is_own && is_apart && !own.text.is_empty() {
+        // `3` under a stroke and `2` behind it aren't 32.
+        let is_joined = (is_fraction(glyph) || is_after_fraction)
+            && own.text.ends_with(char::is_alphanumeric)
+            && glyph.text.starts_with(char::is_alphanumeric);
+        is_after_fraction = is_fraction(glyph);
+        if is_own && (is_apart || is_joined) && !own.text.is_empty() {
             own.text.push(' ');
         }
         is_after_space = false;
@@ -752,78 +473,7 @@ fn write(mut glyphs: Vec<Glyph>, base: f64, size: f64, is_line: bool) -> Vec<Cel
     cells
 }
 
-/// Whether a glyph begins with the sign of a sum, a product or a union. Its limits can be there already.
-fn is_sum(glyph: &Glyph) -> bool {
-    glyph.text.starts_with(['∑', '∏', '⋃', '⋂', '⨁'])
-}
-
-/// Write each sum, product and union with what stands under and over it as one glyph on the base of its line.
-fn with_limits(mut glyphs: Vec<Glyph>) -> Vec<Glyph> {
-    let sums: Vec<Glyph> = glyphs.iter().filter(|glyph| is_sum(glyph)).cloned().collect();
-    for sum in sums {
-        let size = sum.size;
-        // Its line is that of the nearest letter: a sum of TeX's hangs down from its own base.
-        let gap = |glyph: &Glyph| (sum.left - glyph.right).max(glyph.left - sum.right);
-        let is_letter = |glyph: &&Glyph| {
-            !is_blank(glyph)
-                && !is_sum(glyph)
-                && !is_tall(glyph)
-                && (glyph.size - size).abs() < 0.3 * size
-                && (glyph.base - sum.base).abs() < 1.2 * size
-                && gap(glyph) > -0.1 * size
-                && gap(glyph) < 3.0 * size
-        };
-        let letter = glyphs.iter().filter(is_letter).min_by(|a, b| gap(a).total_cmp(&gap(b)));
-        let Some((base, size)) = letter.map(|letter| (letter.base, letter.size)) else { continue };
-        let mut text = sum.text.clone();
-        for is_above in [false, true] {
-            let is_there = |glyph: &Glyph| {
-                let far = (glyph.base - base).abs();
-                glyph.size < 0.85 * size
-                    && (glyph.base < base) == is_above
-                    && far > 0.45 * size
-                    && far < 2.4 * size
-            };
-            // The small glyphs next to each other that are over its middle.
-            let small: Vec<Glyph> =
-                glyphs.iter().filter(|glyph| is_there(glyph) && !is_blank(glyph)).cloned().collect();
-            let run = rows(small).into_iter().flat_map(|row| {
-                let mut glyphs = row.glyphs;
-                glyphs.sort_by(|a, b| a.left.total_cmp(&b.left));
-                let mut runs: Vec<Vec<Glyph>> = Vec::new();
-                for glyph in glyphs {
-                    let last = runs.last_mut().filter(|run| {
-                        let right = run.iter().map(|glyph| glyph.right).fold(f64::MIN, f64::max);
-                        glyph.left - right < 0.7 * glyph.size
-                    });
-                    match last {
-                        Some(run) => run.push(glyph),
-                        None => runs.push(vec![glyph]),
-                    }
-                }
-                runs.into_iter().map(move |run| (run, row.base, row.size))
-            });
-            let is_over = |(run, ..): &(Vec<Glyph>, f64, f64)| {
-                let left = run.iter().map(|glyph| glyph.left).fold(f64::MAX, f64::min);
-                let right = run.iter().map(|glyph| glyph.right).fold(f64::MIN, f64::max);
-                left < middle(&sum) && right > middle(&sum)
-            };
-            let far = |(_, own, _): &(Vec<Glyph>, f64, f64)| (own - base).abs();
-            let Some((run, own_base, own_size)) =
-                run.filter(is_over).min_by(|a, b| far(a).total_cmp(&far(b)))
-            else {
-                continue;
-            };
-            glyphs.retain(|glyph| !run.iter().any(|own| own.left == glyph.left && own.base == glyph.base));
-            text += &Scripts { glyphs: run, is_above, base: own_base, size: own_size, right: 0.0 }.text();
-        }
-        glyphs.retain(|glyph| !(is_sum(glyph) && glyph.left == sum.left && glyph.base == sum.base));
-        glyphs.push(Glyph { text, base, size, ..sum });
-    }
-    glyphs
-}
-
-fn line(row: Row) -> Line {
+pub fn line(row: Row) -> Line {
     let Row { base, size, glyphs } = row;
     let letters: Vec<&Glyph> =
         glyphs.iter().filter(|glyph| !is_blank(glyph) && glyph.size > 0.9 * size).collect();
@@ -842,7 +492,11 @@ fn line(row: Row) -> Line {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use super::*;
+    use crate::content::{Picture, Slant};
+    use crate::font::Font;
 
     /// Glyphs next to each other, each half as wide as its size.
     fn text(text: &str, left: f64, base: f64, size: f64) -> Vec<Glyph> {
@@ -864,7 +518,7 @@ mod tests {
         text.chars().enumerate().map(glyph).collect()
     }
 
-    fn read(glyphs: &[Vec<Glyph>], rules: &[Rule], slants: &[Rule]) -> Vec<String> {
+    fn read(glyphs: &[Vec<Glyph>], rules: &[Rule], slants: &[Slant]) -> Vec<String> {
         let (rules, slants) = (rules.to_vec(), slants.to_vec());
         let shown =
             Shown { glyphs: glyphs.concat(), rules, slants, width: 600.0, height: 800.0, ..Shown::default() };
@@ -928,7 +582,7 @@ mod tests {
         ];
         assert_eq!(read(&accents, &[], &[]), ["f\u{302}"]);
         // A slash that is drawn as a line.
-        let slash = Rule { left: 16.0, top: 90.0, right: 20.0, bottom: 102.0 };
+        let slash = Slant { low: (16.0, 102.0), high: (20.0, 90.0), is_of_a_head: false };
         assert_eq!(
             read(&[text("n", 10.0, 100.0, 12.0), text("8", 20.0, 100.0, 12.0)], &[], &[slash]),
             ["n/8"]
@@ -1000,5 +654,284 @@ mod tests {
         };
         assert_eq!(read(&[vec![up(1, "p"), up(0, "u")]], &[], &[]), ["up"]);
         assert_eq!(read(&[text("ab", 10.0, 100.0, 12.0), text("ab", 10.3, 100.0, 12.0)], &[], &[]), ["ab"]);
+    }
+
+    /// A glyph where a page has it: its text, its left and right end, its base and its size.
+    fn glyph(text: &str, left: f64, right: f64, base: f64, size: f64) -> Glyph {
+        let font = Rc::new(Font::plain("Times"));
+        Glyph { text: text.to_string(), left, right, base, size, font, quarters: 0, is_artifact: false }
+    }
+
+    fn rule(left: f64, right: f64, top: f64, bottom: f64) -> Rule {
+        Rule { left, right, top, bottom }
+    }
+
+    fn slant(low: (f64, f64), high: (f64, f64), is_of_a_head: bool) -> Slant {
+        Slant { low, high, is_of_a_head }
+    }
+
+    /// The lines of what a page shows, and how many strokes no line has.
+    fn read_all(glyphs: &[Glyph], rules: &[Rule], slants: &[Slant]) -> (Vec<String>, usize) {
+        let (glyphs, rules, slants) = (glyphs.to_vec(), rules.to_vec(), slants.to_vec());
+        let shown = Shown { glyphs, rules, slants, width: 600.0, height: 800.0, ..Shown::default() };
+        let (lines, left) = with_what_is_left(&shown);
+        (lines.iter().map(Line::text).collect(), left.len())
+    }
+
+    /// spec 004 FR25: a root whose sign is drawn as three strokes and a line over what is in it: FIPS 186-5, A.1.1, page 44, where the
+    /// text is `(√2)(2^{(nlen/2) – 1}) ≤ p`. Without the strokes the root is lost, and the strokes say so.
+    #[test]
+    fn drawn_roots_are_read() {
+        let glyphs = [
+            glyph("T", 144.00, 151.33, 196.02, 12.00),
+            glyph("h", 151.32, 157.32, 196.02, 12.00),
+            glyph("e", 157.32, 162.65, 196.02, 12.00),
+            glyph(" ", 162.66, 165.66, 196.02, 12.00),
+            glyph("p", 165.66, 171.66, 196.02, 12.00),
+            glyph("(", 144.00, 148.00, 211.98, 12.00),
+            glyph("2", 156.72, 162.72, 211.98, 12.00),
+            glyph(" ", 162.72, 165.72, 211.98, 12.00),
+            glyph(")", 165.72, 169.72, 211.98, 12.00),
+        ];
+        let rules = [
+            rule(148.02, 165.72, 214.62, 214.62),
+            rule(165.72, 165.72, 198.60, 214.62),
+            rule(148.02, 165.72, 198.60, 198.60),
+            rule(148.02, 148.02, 198.60, 214.62),
+            rule(156.72, 162.72, 214.68, 214.68),
+            rule(162.72, 162.72, 200.70, 214.68),
+            rule(156.72, 162.72, 200.70, 200.70),
+            rule(156.72, 156.72, 200.70, 214.68),
+            rule(165.72, 165.72, 200.70, 214.68),
+            rule(162.72, 162.72, 200.70, 214.68),
+            rule(155.70, 161.70, 200.58, 200.58),
+        ];
+        let strokes = [
+            slant((148.02, 207.60), (149.52, 206.82), false),
+            slant((153.36, 214.56), (149.52, 206.82), false),
+            slant((153.36, 214.56), (155.70, 200.58), false),
+        ];
+        assert_eq!(read_all(&glyphs, &rules, &strokes), (vec!["The p".to_string(), "(√2 )".to_string()], 0));
+        // Without a line over the 2 it is no root, and the strokes that end at a letter are left: the long one and the one down.
+        let (lines, left) = read_all(&glyphs, &[], &strokes);
+        assert_eq!((lines[1].as_str(), left), ("( 2 )", 2));
+    }
+
+    /// spec 004 FR25: a line over letters as wide as they are marks them: `e̅k̅` and `d̅k̅` in FIPS 203, 7.1, page 45, for a key that is
+    /// not checked yet. A line over one letter of a word is a drawing's. A letter on a line as wide as it is, is underlined: `P̲` in
+    /// SP 800-186, D.2.1, page 56, for a point in its compressed form.
+    #[test]
+    fn lines_over_letters_mark_them() {
+        let key = [
+            glyph(" ", 300.46, 302.55, 127.81, 8.37),
+            glyph("(", 303.83, 308.48, 132.15, 11.96),
+            glyph("e", 308.48, 313.69, 132.15, 11.96),
+            glyph("k", 313.69, 319.36, 132.15, 11.96),
+            glyph(",", 319.36, 322.69, 132.15, 11.96),
+            glyph("d", 324.01, 330.02, 132.15, 11.96),
+            glyph("k", 330.02, 335.69, 132.15, 11.96),
+        ];
+        let lines = [rule(308.48, 319.36, 125.20, 125.20), rule(324.01, 335.69, 125.20, 125.20)];
+        assert_eq!(read_all(&key, &lines, &[]), (vec!["(e̅k̅,d̅k̅".to_string()], 0));
+        // One that is on no page: a line over the first letter alone.
+        assert_eq!(read_all(&key, &[rule(308.48, 313.69, 125.20, 125.20)], &[]).0, ["(ek,dk"]);
+        let point = [
+            glyph("O", 108.00, 116.66, 568.38, 12.00),
+            glyph("b", 116.64, 122.64, 568.38, 12.00),
+            glyph("j", 122.64, 125.98, 568.38, 12.00),
+            glyph("e", 126.00, 131.33, 568.38, 12.00),
+            glyph("c", 131.34, 136.67, 568.38, 12.00),
+            glyph("t", 136.68, 140.02, 568.38, 12.00),
+            glyph(" ", 140.04, 143.04, 568.38, 12.00),
+            glyph("P", 143.04, 150.37, 568.38, 12.00),
+            glyph(" ", 150.30, 153.30, 568.38, 12.00),
+        ];
+        let under = [rule(143.04, 150.30, 570.30, 570.30), rule(143.04, 150.30, 569.70, 569.70)];
+        assert_eq!(read_all(&point, &under, &[]).0, ["Object P̲"]);
+    }
+
+    /// spec 004 FR25: what is small above goes into the line that it is above: in FIPS 203, Algorithm 19, page 44, the `$` over the arrow
+    /// of each step, `←^$−`, and not the next one's.
+    #[test]
+    fn scripts_stay_in_their_line() {
+        let glyphs = [
+            glyph("$", 113.25, 117.32, 559.04, 5.98),
+            glyph(" ", 117.32, 118.82, 559.04, 5.98),
+            glyph("d", 97.72, 103.94, 566.87, 11.96),
+            glyph("←", 106.59, 118.55, 567.86, 11.96),
+            glyph("−", 113.29, 122.59, 567.86, 11.96),
+            glyph(" ", 122.59, 125.58, 567.86, 11.96),
+            glyph("B", 125.23, 132.87, 566.87, 11.96),
+            glyph("$", 112.59, 116.66, 573.49, 5.98),
+            glyph(" ", 116.66, 118.16, 573.49, 5.98),
+            glyph("z", 97.72, 103.28, 581.32, 11.96),
+            glyph("←", 105.94, 117.89, 582.31, 11.96),
+            glyph("−", 112.63, 121.93, 582.31, 11.96),
+            glyph(" ", 121.93, 124.92, 582.31, 11.96),
+            glyph("B", 124.58, 132.21, 581.32, 11.96),
+        ];
+        assert_eq!(read_all(&glyphs, &[], &[]).0, ["d ←^$− B", "z ←^$− B"]);
+    }
+
+    /// spec 004 FR25: a fraction takes what is next to its stroke and no more: `GCD (C, (1−D)/4)` in FIPS 186-5, B.3.3, page 69, has a
+    /// fraction in script size, and its 4 is not of the next line, `If (D/C)`.
+    #[test]
+    fn fractions_take_their_own() {
+        let glyphs = [
+            glyph("(", 263.64, 269.52, 148.68, 12.00),
+            glyph("C", 269.52, 276.68, 148.68, 12.00),
+            glyph(",", 277.20, 279.66, 148.68, 12.00),
+            glyph("1", 281.64, 286.57, 141.66, 8.52),
+            glyph("−", 286.56, 292.76, 141.66, 8.52),
+            glyph("D", 292.73, 298.83, 141.66, 8.52),
+            glyph("4", 287.88, 292.81, 154.74, 8.52),
+            glyph(")", 299.04, 304.92, 148.68, 12.00),
+            glyph("l", 263.88, 267.22, 170.28, 12.00),
+            glyph(".", 267.12, 270.12, 170.28, 12.00),
+            glyph(" ", 269.94, 272.94, 170.28, 12.00),
+            glyph("I", 272.76, 276.76, 170.28, 12.00),
+            glyph("f", 276.60, 280.60, 170.28, 12.00),
+            glyph(" ", 280.50, 283.50, 170.28, 12.00),
+            glyph("(", 283.38, 289.26, 170.28, 12.00),
+            glyph("D", 289.26, 295.36, 163.26, 8.52),
+            glyph("C", 289.62, 294.78, 176.34, 8.52),
+            glyph(")", 295.56, 301.44, 170.28, 12.00),
+        ];
+        let strokes = [
+            rule(281.64, 299.04, 145.68, 145.68),
+            rule(281.64, 299.04, 144.90, 144.90),
+            rule(289.26, 295.56, 167.28, 167.28),
+            rule(289.26, 295.56, 166.50, 166.50),
+        ];
+        assert_eq!(read_all(&glyphs, &strokes, &[]).0, ["(C, (1−D)/4)", "l. If (D/C)"]);
+    }
+
+    /// spec 004 FR25: a sum's line is that of the nearest letter, and its limits are its own and not those of a letter in the line above:
+    /// in FIPS 203, 2.4.2, page 16, `C. Two simple` and then `∑_{i←1}^n(i + 3))`.
+    #[test]
+    fn sums_stay_in_their_line() {
+        let glyphs = [
+            glyph("C", 77.40, 83.84, 629.33, 11.96),
+            glyph(".", 83.84, 86.89, 629.33, 11.96),
+            glyph(" ", 86.89, 89.90, 629.33, 11.96),
+            glyph("T", 89.57, 95.46, 629.33, 11.96),
+            glyph("w", 94.95, 103.58, 629.33, 11.96),
+            glyph("o", 103.47, 109.84, 629.33, 11.96),
+            glyph(" ", 109.84, 112.86, 629.33, 11.96),
+            glyph("s", 112.51, 117.24, 629.33, 11.96),
+            glyph("i", 117.24, 120.01, 629.33, 11.96),
+            glyph("m", 120.01, 129.65, 629.33, 11.96),
+            glyph("p", 129.65, 136.00, 629.33, 11.96),
+            glyph("l", 136.00, 138.77, 629.33, 11.96),
+            glyph("e", 138.77, 144.78, 629.33, 11.96),
+            glyph("∑", 77.40, 90.02, 643.34, 11.96),
+            glyph("n", 90.02, 95.93, 637.36, 8.37),
+            glyph("i", 90.02, 93.40, 648.72, 8.37),
+            glyph("←", 93.40, 101.77, 648.72, 8.37),
+            glyph("1", 101.77, 106.54, 648.72, 8.37),
+            glyph("(", 107.20, 111.86, 643.34, 11.96),
+            glyph("i", 111.86, 115.98, 643.34, 11.96),
+            glyph(" ", 115.98, 118.97, 643.34, 11.96),
+            glyph("+", 117.63, 126.93, 643.34, 11.96),
+            glyph(" ", 126.93, 129.92, 643.34, 11.96),
+            glyph("3", 128.59, 134.57, 643.34, 11.96),
+            glyph(")", 134.57, 139.22, 643.34, 11.96),
+            glyph(")", 139.23, 142.86, 643.34, 11.96),
+        ];
+        assert_eq!(read_all(&glyphs, &[], &[]).0, ["C. Two simple", "∑_{i←1}^n(i + 3))"]);
+    }
+
+    /// spec 004 FR25: strokes of a figure are none of a letter: the heads of arrows in SP 800-38A, figure 2, page 17, and a tick on an
+    /// edge of a tree in SP 800-208, figure 5, page 19.
+    #[test]
+    fn figures_leave_nothing() {
+        let sum = [
+            glyph("⊕", 252.68, 260.33, 397.48, 9.96),
+            glyph(" ", 260.33, 262.82, 397.48, 9.96),
+            glyph("P", 232.76, 237.40, 378.29, 6.96),
+            glyph("L", 237.56, 241.82, 378.29, 6.96),
+            glyph("A", 241.76, 246.79, 378.29, 6.96),
+            glyph("I", 246.79, 248.73, 378.29, 6.96),
+            glyph("N", 248.74, 253.76, 378.29, 6.96),
+            glyph("T", 253.77, 258.02, 378.29, 6.96),
+            glyph("E", 257.97, 262.61, 378.29, 6.96),
+            glyph("X", 262.77, 267.41, 378.29, 6.96),
+            glyph("T", 267.45, 271.70, 378.29, 6.96),
+            glyph(" ", 271.64, 273.58, 378.29, 6.96),
+            glyph("1", 273.68, 277.55, 378.29, 6.96),
+            glyph(" ", 277.56, 279.50, 378.29, 6.96),
+        ];
+        let lines = [
+            rule(285.68, 285.68, 368.92, 380.68),
+            rule(229.04, 285.68, 380.68, 380.68),
+            rule(229.04, 229.04, 368.92, 380.68),
+            rule(256.76, 256.76, 380.56, 387.40),
+            rule(256.52, 256.52, 397.36, 403.48),
+        ];
+        let heads = [
+            slant((249.44, 396.52), (253.28, 394.48), true),
+            slant((253.28, 394.48), (249.44, 392.68), true),
+            slant((256.76, 391.00), (254.72, 387.16), true),
+            slant((256.76, 391.00), (258.56, 387.16), true),
+        ];
+        assert_eq!(read_all(&sum, &lines, &heads).1, 0);
+        let not_heads = heads.map(|head| Slant { is_of_a_head: false, ..head });
+        assert!(read_all(&sum, &lines, &not_heads).1 > 0);
+        let keys = [
+            glyph("k", 258.96, 264.29, 264.36, 12.00),
+            glyph("a", 264.30, 268.29, 264.84, 7.98),
+            glyph(",", 268.32, 270.31, 264.84, 7.98),
+            glyph("0", 270.30, 274.29, 264.84, 7.98),
+            glyph(" ", 274.26, 277.26, 264.36, 12.00),
+            glyph("k", 279.36, 284.69, 263.52, 12.00),
+            glyph("a", 284.70, 288.69, 264.00, 7.98),
+            glyph(",", 288.72, 290.72, 264.00, 7.98),
+            glyph("1", 290.70, 294.69, 264.00, 7.98),
+            glyph(" ", 294.66, 297.66, 263.52, 12.00),
+            glyph("k", 306.18, 311.51, 264.36, 12.00),
+            glyph("a", 311.52, 315.51, 264.84, 7.98),
+            glyph(",", 315.54, 317.54, 264.84, 7.98),
+            glyph("2", 317.52, 321.51, 264.84, 7.98),
+            glyph(" ", 321.48, 324.48, 264.36, 12.00),
+            glyph("k", 330.96, 336.29, 264.36, 12.00),
+            glyph("a", 336.30, 340.29, 264.84, 7.98),
+            glyph(",", 340.32, 342.31, 264.84, 7.98),
+            glyph("3", 342.30, 346.29, 264.84, 7.98),
+            glyph(" ", 346.26, 349.26, 264.36, 12.00),
+        ];
+        let edge = [rule(248.59, 355.59, 270.22, 270.22)];
+        let ticks = [
+            slant((248.59, 270.22), (302.09, 200.87), false),
+            slant((355.59, 270.22), (302.09, 200.87), false),
+            slant((261.25, 273.76), (260.63, 266.69), false),
+            slant((288.56, 273.76), (287.94, 266.69), false),
+            slant((317.09, 273.74), (316.49, 266.69), false),
+            slant((341.91, 274.03), (341.31, 266.98), false),
+        ];
+        assert_eq!(read_all(&keys, &edge, &ticks).1, 0);
+        // One that is on no page: a stroke like these at a letter, where no edge is. Nothing reads it.
+        let at_a_letter = [slant((262.0, 265.0), (262.6, 258.0), false)];
+        assert_eq!(read_all(&keys, &[], &at_a_letter).1, 1);
+    }
+
+    /// spec 004 FR25: `⊞` that a file draws as a box with a cross, between letters, as the one of RIPEMD-160 does. The places are made up.
+    #[test]
+    fn drawn_boxes_are_read() {
+        let words = [text("A", 10.0, 100.0, 10.0), text("B", 25.0, 100.0, 10.0)];
+        let across = |at: f64| Rule { left: 17.0, right: 23.0, top: at, bottom: at + 0.4 };
+        let down = |at: f64| Rule { left: at, right: at + 0.4, top: 93.0, bottom: 99.0 };
+        let cross = [across(93.0), across(96.0), across(99.0), down(17.0), down(20.0), down(23.0)];
+        assert_eq!(read(&words, &cross, &[]), ["A ⊞ B"]);
+    }
+
+    /// spec 004 FR25: `_` that a file draws as a thin box on the base of a line, between two words, is in the line: X.509 writes some
+    /// names so. The underline of a link that goes on under the next words is none. The places are made up.
+    #[test]
+    fn drawn_underscores_are_read() {
+        let words = [text("one", 10.0, 100.0, 10.0), text("two", 30.2, 100.0, 10.0)];
+        let between = rule(25.0, 30.2, 101.5, 101.9);
+        assert_eq!(read(&words, &[between], &[]), ["one_two"]);
+        let link = [between, rule(30.2, 45.0, 101.5, 101.9)];
+        assert_eq!(read(&words, &link, &[]), ["one two"]);
     }
 }

@@ -11,11 +11,8 @@ pub fn apply(name: &str, parameters: &Dictionary, data: &[u8]) -> Result<Vec<u8>
     match name {
         "FlateDecode" | "Fl" => {
             let mut out = Vec::new();
-            let result = flate2::read::ZlibDecoder::new(data).read_to_end(&mut out);
-            // Some writers cut the end of the data, or its checksum. What was there is there.
-            if out.is_empty() && !data.is_empty() {
-                result.context("inflating a stream")?;
-            }
+            // Data that ends early, or without its checksum, can lack text. No pinned file has such.
+            flate2::read::ZlibDecoder::new(data).read_to_end(&mut out).context("inflating a stream")?;
             predicted(out, parameters)
         }
         "LZWDecode" | "LZW" => {
@@ -217,6 +214,10 @@ mod tests {
             [1, 2, 3, 9, 9, 9]
         );
         assert!(apply("DCTDecode", &none, b"").is_err());
+        // Packed by zlib, and the same that ends early: what is left could be without words.
+        let packed = [0x78, 0x9c, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00, 0x05, 0x8c, 0x01, 0xf5];
+        assert_eq!(apply("FlateDecode", &none, &packed).unwrap(), b"Hello");
+        assert!(apply("FlateDecode", &none, &packed[..7]).is_err());
     }
 
     /// spec 004 FR25: each row of a predicted table is read by its own filter.
