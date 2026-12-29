@@ -1,0 +1,277 @@
+import Wasm.Test.TextReading
+import Wasm.Gen.TextModules
+
+/-!
+# What the corrections of the source change
+
+A derivation for each correction in `spec-data/wasm/20261211/corrections.txt` that the source as it is written does not have, and
+what it has and should not. The pages in `docs/spec-issues/` say more.
+-/
+
+namespace Wasm.Test.Corrections
+
+variable {I : IdCtxt}
+
+/-! ## Comments -/
+
+/-- spec 016 FR2 (`wasm-block-comments`): `(;;;)` is a comment. -/
+theorem comments_can_end_with_semicolons : Spec.Tblockcomment "(;;;)".toList := .mk (bss := []) (k := 1) (by simp)
+
+/-- spec 016 FR2 (`wasm-block-comments`): a comment in a comment can follow a semicolon: `(;;(;a;);)`. -/
+theorem comments_nest_after_a_semicolon : Spec.Tblockcomment "(;;(;a;);)".toList :=
+  .mk (bss := [";(;a;)".toList]) (k := 0) (by
+    simp only [List.mem_singleton, forall_eq]
+    exact .blockcomment (k := 1) (k_1 := 0) (.mk (bss := ["a".toList]) (k := 0) (by
+      simp only [List.mem_singleton, forall_eq]
+      exact .char (char_is_read 'a') (by decide) (by decide))))
+
+theorem last_of_both {a b : List Char} (ha : a.getLast? ≠ some '(') (hb : b.getLast? ≠ some '(') :
+    (a ++ b).getLast? ≠ some '(' := by
+  rw [List.getLast?_append]
+  cases h : b.getLast? with
+  | none => simpa using ha
+  | some c => simpa [h] using hb
+
+theorem no_bracket_is_last {s : List Char} (h : Spec.Tblockchar s) : s.getLast? ≠ some '(' := by
+  have last {c : Char} {s : List Char} (h : Spec.Tchar s c) (hc : c ≠ '(') (before : List Char) :
+      (before ++ s).getLast? ≠ some '(' := by
+    cases h <;> simpa using hc
+  cases h with
+  | char h _ hc => exact last h hc []
+  | char_2 _ h _ _ hc => exact last h hc _
+  | char_3 _ h _ hc => exact last h hc _
+  | blockcomment h =>
+    cases h with
+    | mk _ =>
+      have e (a b : List Char) : (a ++ (b ++ ";)".toList)).getLast? = some ')' := by
+        rw [← List.append_assoc, List.getLast?_append]
+        rfl
+      rw [e]
+      decide
+
+theorem no_bracket_is_last_of_all : (bss : List (List Char)) → (∀ bs ∈ bss, Spec.Tblockchar bs) → bss.flatten.getLast? ≠ some '('
+  | [], _ => by simp
+  | bs :: bss, h => by
+    rw [List.flatten_cons]
+    exact last_of_both (no_bracket_is_last (h bs (by simp))) (no_bracket_is_last_of_all bss fun b hb => h b (by simp [hb]))
+
+/-- spec 016 FR2 (`wasm-block-comments`): a comment in a comment has an end of its own: neither `(;(;)` nor `(;;(;)` is one. -/
+theorem comments_are_closed (s : List Char) : ¬Spec.Tblockcomment (s ++ "(;)".toList) := by
+  intro h
+  generalize e : s ++ "(;)".toList = all at h
+  cases h with
+  | @mk bss k inside =>
+    have e : (s ++ ['(']) ++ [';', ')'] = ("(;".toList ++ bss.flatten ++ (List.replicate k ";".toList).flatten) ++ [';', ')'] := by
+      simpa using e
+    have e := congrArg List.getLast? (List.append_cancel_right e)
+    have semicolons : (List.replicate k ";".toList).flatten.getLast? ≠ some '(' := by
+      cases k <;> simp [List.getLast?_replicate]
+    refine last_of_both (last_of_both (a := "(;".toList) (by decide) (no_bracket_is_last_of_all bss inside)) semicolons ?_
+    rw [← e]
+    simp
+
+/-! ## Annotations -/
+
+/-- A character of an identifier is one letter, and no quotation mark or bracket. -/
+theorem idchar_is_one_letter {s : List Char} {c : Char} (h : Spec.Tidchar s c) : ∃ x, s = [x] ∧ x ≠ '"' ∧ x ≠ '(' ∧ x ≠ ')' := by
+  have above {v : Char} {n : Nat} (h : n ≤ v.toNat) (hn : 0x30 ≤ n) : v ≠ '"' ∧ v ≠ '(' ∧ v ≠ ')' := by
+    refine ⟨?_, ?_, ?_⟩ <;> rintro rfl <;> exact absurd (Nat.le_trans hn h) (by decide)
+  cases h with
+  | mk h _ => exact ⟨_, rfl, above h (by decide)⟩
+  | mk_2 h _ => exact ⟨_, rfl, above h (by decide)⟩
+  | mk_3 h _ => exact ⟨_, rfl, above h (by decide)⟩
+  | _ => exact ⟨_, rfl, by decide⟩
+
+theorem element_has_characters {s : List Char} {bs : List Byte} (h : Spec.Tstringelem s bs) : s ≠ [] := by
+  cases h with
+  | stringchar h =>
+    cases h with
+    | char h _ _ _ _ => cases h <;> simp
+    | _ => simp
+  | _ => simp
+
+theorem empty_string {bs : List Byte} (h : Spec.Tstring "\"\"".toList bs) : bs = [] := by
+  generalize e : "\"\"".toList = s at h
+  cases h with
+  | @mk bss bs_1s long each _ =>
+    have none : bs_1s.flatten = [] := by simpa using e
+    cases bs_1s with
+    | nil => rw [List.length_nil, List.length_eq_zero_iff] at long; subst long; rfl
+    | cons s rest =>
+      cases bss with
+      | nil => simp at long
+      | cons bs _ => exact absurd (List.append_eq_nil_iff.mp none).1 (element_has_characters (each bs s (by simp)))
+
+/-- spec 016 FR2 (`wasm-annotation-ids`): the id of an annotation is not the empty string, so `(@"")` is no annotation. -/
+theorem ids_are_not_empty : ¬Spec.Tannotid "\"\"".toList := by
+  intro h
+  generalize e : "\"\"".toList = s at h
+  cases h with
+  | @idchar bss chars some long each =>
+    cases bss with
+    | nil => exact some rfl
+    | cons b rest =>
+      cases chars with
+      | nil => simp at long
+      | cons c cs =>
+        obtain ⟨x, rfl, hx⟩ := idchar_is_one_letter (each b c (by simp))
+        simp at e
+        exact hx.1 e.1.symm
+  | @name cs _ h long =>
+    subst e
+    cases h with
+    | mk h bytes =>
+      rw [empty_string h] at bytes
+      cases cs with
+      | nil => simp at long
+      | cons c cs =>
+        have some : Spec.utf8single c ≠ [] := by
+          unfold Spec.utf8single String.utf8EncodeChar
+          simp only
+          split <;> (try split) <;> (try split) <;> simp
+        simp [Spec.utf8, Spec.concat_] at bytes
+        exact some bytes.1
+
+theorem x_is_an_id : Spec.Tannotid "x".toList :=
+  .idchar (bss := [['x']]) (chars := ['x']) (by simp) rfl (by
+    intro bs c h
+    simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact .mk_3 (by decide) (by decide))
+
+/-- spec 016 FR2 (`wasm-annotation-ids`): a string that is not empty is an id: `(@"a")`. -/
+theorem ids_can_be_strings : Spec.Tannotid "\"a\"".toList :=
+  .name (cs := ['a']) (.mk (.mk (bss := [[0x61]]) (bs_1s := ["a".toList]) rfl (by
+    intro bs bs_1 h
+    simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact .stringchar (.char (char_is_read 'a') (by decide) (by decide) (by decide) (by decide))) (by decide)) (by decide)) (by decide)
+
+/-- spec 016 FR2 (`wasm-nested-annotations`): an annotation can have brackets with anything in them, also an annotation without an id, as
+the core suite has it: `(@x (@) ())`. -/
+theorem annotations_can_have_brackets : Spec.Tannot "(@x (@) ())".toList := by
+  have space : Spec.Tannotitem " ".toList := .space (.mk (bss := [" ".toList]) (by
+    simp only [List.mem_singleton, forall_eq]
+    exact .case_1))
+  have sign : Spec.Tannotitem "@".toList := .reserved (.mk (bss := ["@".toList]) (by simp) (by
+    simp only [List.mem_singleton, forall_eq]
+    exact .case_1 (char := '@') (.mk_20 (v := 64) rfl (by decide))))
+  refine .mk (bs := "x".toList) (bs_1s := [" ".toList, "(@)".toList, " ".toList, "()".toList]) x_is_an_id ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+  exact ⟨space, .annotitem (bss := ["@".toList]) (by simpa using sign), space, .annotitem (bss := []) (by simp)⟩
+
+/-- As many brackets open as close. -/
+def Balanced (s : List Char) : Prop := s.count '(' = s.count ')'
+deriving Decidable
+
+/-- A text without strings and comments, in which brackets are text. -/
+def Plain (s : List Char) : Prop := '"' ∉ s ∧ ';' ∉ s
+deriving Decidable
+
+theorem Balanced.append {a b : List Char} (ha : Balanced a) (hb : Balanced b) : Balanced (a ++ b) := by
+  unfold Balanced at *
+  rw [List.count_append, List.count_append, ha, hb]
+
+theorem all_balanced : (bss : List (List Char)) → (∀ bs ∈ bss, Balanced bs) → Balanced bss.flatten
+  | [], _ => rfl
+  | bs :: bss, h => .append (h bs (by simp)) (all_balanced bss fun b hb => h b (by simp [hb]))
+
+theorem Plain.part {bss : List (List Char)} (h : Plain bss.flatten) {bs : List Char} (hb : bs ∈ bss) : Plain bs :=
+  ⟨fun q => h.1 (List.mem_flatten.mpr ⟨bs, hb, q⟩), fun q => h.2 (List.mem_flatten.mpr ⟨bs, hb, q⟩)⟩
+
+theorem idchar_is_balanced {s : List Char} {c : Char} (h : Spec.Tidchar s c) : Balanced s := by
+  obtain ⟨x, rfl, -, a, b⟩ := idchar_is_one_letter h
+  simp [Balanced, a, b]
+
+theorem idchars_are_balanced {bss : List (List Char)} {chars : List Char} (long : bss.length = chars.length)
+    (each : ∀ bs c, (bs, c) ∈ List.zip bss chars → Spec.Tidchar bs c) : Balanced bss.flatten :=
+  all_balanced bss fun bs hb => by
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hb
+    refine idchar_is_balanced (each _ (chars[i]'(long ▸ hi)) ?_)
+    exact List.mem_iff_getElem.mpr ⟨i, by rw [List.length_zip, ← long, Nat.min_self]; exact hi, by simp⟩
+
+theorem string_has_quotes {s : List Char} {bs : List Byte} (h : Spec.Tstring s bs) : '"' ∈ s := by
+  cases h; simp
+
+theorem comment_has_semicolon {s : List Char} (h : Spec.Tcomment s) : ';' ∈ s := by
+  cases h with
+  | linecomment h => cases h; simp
+  | blockcomment h => cases h; simp
+
+theorem id_is_balanced {s : List Char} (h : Spec.Tannotid s) (p : Plain s) : Balanced s := by
+  cases h with
+  | idchar _ long each => exact idchars_are_balanced long each
+  | name h _ => cases h with | mk h _ => exact absurd (string_has_quotes h) p.1
+
+theorem reserved_is_balanced {s : List Char} (h : Spec.Treserved s) (p : Plain s) : Balanced s := by
+  cases h with
+  | mk _ each =>
+    refine all_balanced _ fun bs hb => ?_
+    cases each bs hb with
+    | case_1 h => exact idchar_is_balanced h
+    | case_2 h => exact absurd (string_has_quotes h) (p.part hb).1
+    | _ => decide
+
+mutual
+/-- White space with what is in the annotations in it. -/
+theorem space_is_balanced {s : List Char} : Spec.Tspace s → Plain s → Balanced s
+  | .mk h, p => all_balanced _ fun bs hb => part_is_balanced (h bs hb) (p.part hb)
+
+theorem part_is_balanced {s : List Char} : Spec.Tspace.or1 s → Plain s → Balanced s
+  | .case_1, _ => by decide
+  | .case_2 h, _ => by cases h with | newline h => cases h <;> decide | mk => decide
+  | .case_3 h, p => absurd (comment_has_semicolon h) p.2
+  | .case_4 h, p => annotation_is_balanced h p
+
+/-- spec 016 FR2 (`wasm-nested-annotations`): in every annotation without quotation marks and semicolons, as many brackets open as close. -/
+theorem annotation_is_balanced {s : List Char} : Spec.Tannot s → Plain s → Balanced s
+  | .mk (bs := bs) (bs_1s := items) id each, p => by
+    have pid : Plain bs := ⟨fun h => p.1 (by simp [h]), fun h => p.2 (by simp [h])⟩
+    have pitems : Plain items.flatten := by
+      constructor
+      · exact fun h => p.1 (List.mem_append_left _ (List.mem_append_right _ h))
+      · exact fun h => p.2 (List.mem_append_left _ (List.mem_append_right _ h))
+    have a := id_is_balanced id pid
+    have b := all_balanced _ fun b hb => item_is_balanced (each b hb) (pitems.part hb)
+    unfold Balanced at *
+    simp only [List.count_append, a, b]
+    have : "(@".toList.count '(' = 1 ∧ "(@".toList.count ')' = 0 ∧ ")".toList.count '(' = 0 ∧ ")".toList.count ')' = 1 := by decide
+    omega
+
+theorem item_is_balanced {s : List Char} : Spec.Tannotitem s → Plain s → Balanced s
+  | .space h, p => space_is_balanced h p
+  | .keyword h, _ => by
+    cases h with
+    | @mk b _ _ low _ long each =>
+      refine .append (a := [b]) ?_ (idchars_are_balanced long each)
+      have hb : b ≠ '(' ∧ b ≠ ')' := by
+        constructor <;> rintro rfl <;> exact absurd low (by decide)
+      simp [Balanced, hb.1, hb.2]
+  | .uNplain h, _ => by cases h; decide
+  | .sNplain h, _ => by cases h; decide
+  | .fNplain h, _ => by cases h; decide
+  | .string h, p => absurd (string_has_quotes h) p.1
+  | .id h, p => by
+    cases h with
+    | idchar _ long each => exact .append (a := "$".toList) (by decide) (idchars_are_balanced long.symm fun bs c h => each c bs (by
+      obtain ⟨i, hi, e⟩ := List.mem_iff_getElem.mp h
+      simp only [List.getElem_zip, Prod.mk.injEq] at e
+      exact List.mem_iff_getElem.mpr ⟨i, by simpa [Nat.min_comm] using hi, by simp [e.1, e.2]⟩))
+    | name h _ => cases h with | mk h _ => exact absurd (by simp [string_has_quotes h]) p.1
+  | .reserved h, p => reserved_is_balanced h p
+  | .annotitem (bss := items) each, p => by
+    have pitems : Plain items.flatten :=
+      ⟨fun h => p.1 (List.mem_append_left _ (List.mem_append_right _ h)), fun h => p.2 (List.mem_append_left _ (List.mem_append_right _ h))⟩
+    have b := all_balanced _ fun b hb => item_is_balanced (each b hb) (pitems.part hb)
+    unfold Balanced at *
+    simp only [List.count_append, b]
+    have : "(".toList.count '(' = 1 ∧ "(".toList.count ')' = 0 ∧ ")".toList.count '(' = 0 ∧ ")".toList.count ')' = 1 := by decide
+    omega
+end
+
+/-- spec 016 FR2 (`wasm-nested-annotations`): the brackets in an annotation are nested, so `(@x ()` and `(@x))` are none. Those in strings
+and comments are text, and do not count. -/
+theorem annotations_are_nested : ¬Spec.Tannot "(@x ()".toList ∧ ¬Spec.Tannot "(@x))".toList :=
+  ⟨fun h => absurd (annotation_is_balanced h (by decide)) (by decide), fun h => absurd (annotation_is_balanced h (by decide)) (by decide)⟩
+
+end Wasm.Test.Corrections

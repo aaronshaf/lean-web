@@ -9,6 +9,7 @@ use spectec::env::Env;
 use spectec::source::Files;
 use spectec::{elab, il, parse};
 
+use crate::corrections::{self, Correction};
 use crate::given;
 
 /// Where the files are in the specification's repository.
@@ -28,7 +29,8 @@ pub struct Source {
 }
 
 impl Source {
-    pub fn read(directory: &Path) -> Result<Source> {
+    /// The source as it is written, or with these corrections.
+    pub fn read(directory: &Path, corrections: &[Correction]) -> Result<Source> {
         let folder = directory.join(FILES);
         let mut names = Vec::new();
         for entry in fs::read_dir(&folder).with_context(|| format!("reading {}", folder.display()))? {
@@ -43,7 +45,8 @@ impl Source {
             let text = fs::read_to_string(folder.join(name)).with_context(|| format!("reading {name}"))?;
             Ok((format!("{FILES}/{name}"), text))
         };
-        let texts: Vec<(String, String)> = names.iter().map(text).collect::<Result<_>>()?;
+        let mut texts: Vec<(String, String)> = names.iter().map(text).collect::<Result<_>>()?;
+        corrections::apply(&mut texts, corrections)?;
         Ok(Source { given: given::calls(&texts)?, is_whole: true, ..Source::of(&texts)? })
     }
 

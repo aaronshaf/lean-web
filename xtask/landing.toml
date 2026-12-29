@@ -36,8 +36,8 @@ checks = ["rust"]
 # Data that the tools and their tests read.
 [[rule]]
 paths = [
-  "external.toml", "versions.toml", "spec-data/**", "docs/engine-disagreements.md", "docs/spec-issues/**", "tests/profiles/**",
-  "tests/expectations/**", "subprojects/*/spec-data/**", "subprojects/*/tests/**",
+  "external.toml", "versions.toml", "spec-data/**", "DIFFERENCES.md", "docs/engine-disagreements.md", "docs/spec-issues/**",
+  "tests/profiles/**", "tests/expectations/**", "subprojects/*/spec-data/**", "subprojects/*/tests/**",
 ]
 checks = ["rust"]
 

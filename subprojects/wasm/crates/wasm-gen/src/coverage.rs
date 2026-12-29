@@ -43,8 +43,9 @@ pub struct Unit {
     pub uses: Vec<String>,
 }
 
-pub fn units(source: &Source, directory: &Path) -> Result<Vec<Unit>> {
-    let mut out = definitions(source)?;
+/// The units of the text. `corrected` is the source that `gen` writes in Lean.
+pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<Vec<Unit>> {
+    let mut out = definitions(source, corrected)?;
     let functions = Functions::of(source, directory)?;
     for chapter in CHAPTERS {
         let folder = directory.join(DOCUMENT).join(chapter);
@@ -76,8 +77,8 @@ pub fn units(source: &Source, directory: &Path) -> Result<Vec<Unit>> {
 // The source.
 
 /// Each definition by its name, which has a `$` if it is a function.
-fn definitions(source: &Source) -> Result<Vec<Unit>> {
-    let generated = lean::language(source)?;
+fn definitions(source: &Source, corrected: &Source) -> Result<Vec<Unit>> {
+    let generated = lean::language(corrected)?;
     ensure!(generated.errors.is_empty(), "the generator stops: {}", generated.errors.join("; "));
     let waits = |status: &Status| match status {
         Status::Generated(_) | Status::Replaced(_) => Some(None),
@@ -694,7 +695,10 @@ Then go on.
     fn definitions_wait_for_what_is_not_generated() {
         let text = "syntax n = nat\ndef $g(n) : n hint(builtin)\ndef $f(n) : n\ndef $f(n) = $g($(n + 1))";
         let source = Source::of(&[("1-test.spectec".to_string(), text.to_string())]).unwrap();
-        let found = definitions(&source).unwrap();
+        // What only a correction adds is no unit: the text does not have it.
+        let corrected =
+            Source::of(&[("1-test.spectec".to_string(), format!("{text}\nsyntax m = nat"))]).unwrap();
+        let found = definitions(&source, &corrected).unwrap();
         let shown: Vec<String> =
             found.iter().map(|u| format!("{} {:?} {}", u.name, u.waits, u.uses.join(" "))).collect();
         assert_eq!(

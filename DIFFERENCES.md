@@ -345,3 +345,34 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Why:** no encoder is known to write such a block, so no page meets one by chance, but a program can see the difference.
 - **Approval:** vjeux's rule above, Dec 28 2026; coordinator's decision for this case, Dec 28 2026.
 - **Tests:** `Compression.Deflate.Test.distance_codes_by_rules` (each rule); `cargo xtask differential compression/node`, whose streams have such blocks.
+
+## WebAssembly
+
+The reference is the source of the core specification in SpecTec, at the commit of the W3C draft of Dec 11 2026. Each difference here is a correction in `subprojects/wasm/spec-data/wasm/20261211/corrections.txt`, with the name in brackets: the reader reads the source as it is, byte for byte what the official tool reads, and the generated Lean is from the source with these changes. All are in the text format, and none changes what a module in the binary format means. V8 and JavaScriptCore have no parser of the text format. The two that there are, the reference interpreter of the same commit and SpiderMonkey's shell of 162.0.2, read the modules of each page on Dec 29 2026 and agree with what is here; where we found that they differ from each other, the page says so. The interpreter passes all 260 files of the core suite.
+
+### Semicolons and brackets in block comments (`6.0-text.lexical.spectec`, lines 56 to 64)
+
+- **The reference**: `(;;;)` and `(;;(;a;);)` are no comments, and `(;;(;)` is one.
+- **Here** ([wasm-block-comments](docs/spec-issues/wasm-block-comments.md)): a comment can end with semicolons, and a comment inside of one is seen after a semicolon too, so the last of the three is not closed.
+- **Why**: the document says that comments can be nested and that only well-bracketed uses of their delimiters are allowed.
+- **Who does so**: The reference interpreter, SpiderMonkey 162.0.2, and the core suite for a comment of semicolons.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.comments_can_end_with_semicolons`, `comments_nest_after_a_semicolon`, `comments_are_closed`; `corrections_have_a_page_and_an_entry`.
+
+### The id of an annotation is not empty (`6.0-text.lexical.spectec`, `Tannotid`)
+
+- **The reference**: `(@"")` is an annotation.
+- **Here** ([wasm-annotation-ids](docs/spec-issues/wasm-annotation-ids.md)): it is none.
+- **Why**: the core suite wants it refused, and the source has the condition for identifiers.
+- **Who does so**: `annotations.wast` of the core suite, line 76, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.ids_are_not_empty`; `corrections_have_a_page_and_an_entry`.
+
+### Brackets in an annotation are nested (`6.0-text.lexical.spectec`, `Tannot`)
+
+- **The reference**: a bracket is a token like any other in an annotation, so `(@x ()` and `(@x))` are two.
+- **Here** ([wasm-nested-annotations](docs/spec-issues/wasm-nested-annotations.md)): what is in one is a token that is no bracket, white space, or such a sequence in brackets.
+- **Why**: the document allows bracketed sequences in annotations “as long as they are well-nested”.
+- **Who does so**: `annotations.wast` of the core suite, lines 82 to 89, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.annotations_are_nested`, `annotation_is_balanced`; `corrections_have_a_page_and_an_entry`.

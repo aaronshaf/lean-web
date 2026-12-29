@@ -49,10 +49,10 @@ theorem strings_are_bytes : Spec.Tstring "\"a\\n\"".toList [0x61, 0x0A] :=
 
 /-- spec 016 FR2: a comment in a comment. -/
 theorem comments_can_be_nested : Spec.Tblockcomment "(;a(;b;);)".toList :=
-  .mk (bss := ["a".toList, "(;b;)".toList]) (by
+  .mk (bss := ["a".toList, "(;b;)".toList]) (k := 0) (by
     have char (c : Char) (h : c ≠ ';') (h' : c ≠ '(') : Spec.Tblockchar [c] := .char (char_is_read c) h h'
     simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨char 'a' (by decide) (by decide), .blockcomment (.mk (bss := ["b".toList]) (by
+    exact ⟨char 'a' (by decide) (by decide), .blockcomment (k := 0) (k_1 := 0) (.mk (bss := ["b".toList]) (k := 0) (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]
       exact char 'b' (by decide) (by decide)))⟩)
 

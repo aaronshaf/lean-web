@@ -15,6 +15,7 @@
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
+mod corrections;
 mod coverage;
 mod given;
 mod lean;
@@ -36,6 +37,9 @@ use written::Written;
 
 /// Where the generated modules are.
 const OUT: &str = "subprojects/wasm/lean/Wasm/Gen";
+
+/// Where the corrections of each version of the source are.
+const CORRECTIONS: &str = "subprojects/wasm/spec-data/wasm";
 
 /// Where `gen` keeps a hash of what it read and wrote.
 const RECORD: &str = "target/wasm-gen/written.txt";
@@ -78,16 +82,23 @@ fn run(args: &[String]) -> Result<bool> {
     let directory = latest.directory("wasm")?;
     let version = latest.version("wasm")?;
     let mut from = written::files(&directory.join(source::FILES))?;
+    let corrections = Path::new(CORRECTIONS).join(version).join("corrections.txt");
+    from.push(corrections.clone());
     from.push(std::env::current_exe().context("finding this program")?);
     let written = Written::new(from, Path::new(OUT), Path::new(RECORD))?;
     if !check && !coverage && written.is_current()? {
         println!("wasm {version}: {OUT} is what this program wrote from the same source");
         return Ok(true);
     }
-    let source = Source::read(&directory)?;
-    let again = || Source::read(&directory);
-    // What the official tool says is compared at the same time.
-    let compare = || official::check(&again()?, &directory).context("comparing with the official tool");
+    let corrections = read_corrections(&corrections)?;
+    let source = Source::read(&directory, &corrections)?;
+    println!("wasm {version}: {} corrections", corrections.len());
+    let again = || Source::read(&directory, &corrections);
+    // What the official tool says is compared at the same time. It reads the source as it is written, without the corrections.
+    let compare = || {
+        let written = Source::read(&directory, &[])?;
+        official::check(&written, &directory).context("comparing with the official tool")
+    };
     let (generated, official) = std::thread::scope(|scope| {
         let official =
             check.then(|| std::thread::Builder::new().stack_size(lean::STACK).spawn_scoped(scope, compare));
@@ -148,9 +159,19 @@ fn run(args: &[String]) -> Result<bool> {
     Ok(good)
 }
 
+fn read_corrections(path: &Path) -> Result<Vec<corrections::Correction>> {
+    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    corrections::parse(&text).with_context(|| format!("in {}", path.display()))
+}
+
 fn show_units(directory: &Path) -> Result<bool> {
-    let source = Source::read(directory)?;
-    for unit in coverage::units(&source, directory)? {
+    let versions = Versions::load(Path::new("."))?;
+    let latest = versions.set(versions::DEFAULT_SET)?;
+    let corrections = Path::new(CORRECTIONS).join(latest.version("wasm")?).join("corrections.txt");
+    // The units are those of the text as it is written, and what is done is what `gen` writes, with the corrections.
+    let written = Source::read(directory, &[])?;
+    let corrected = Source::read(directory, &read_corrections(&corrections)?)?;
+    for unit in coverage::units(&written, &corrected, directory)? {
         let waits: Vec<&str> = unit.waits.into_iter().collect();
         let line = serde_json::json!({
             "text": "wasm", "unit": unit.name, "kind": unit.kind, "waits": waits, "uses": unit.uses,
