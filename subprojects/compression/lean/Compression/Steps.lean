@@ -34,7 +34,7 @@ def withBits (first : Nat) (lengths codes : List Nat) : List (Nat × List Bool) 
 
 /-- What the loop of step 2 does for one length. -/
 def round2 (bl_count : Array Nat) (bits : Nat) (s : Array Nat × Nat) : Array Nat × Nat :=
-  let code := (s.2 + bl_count[bits - 1]!) <<< 1
+  let code := (s.2 + bl_count[minus bits 1]!) <<< 1
   (s.1.set! bits code, code)
 
 theorem step2_eq (bl_count next_code : Array Nat) (most : Nat) :
@@ -61,9 +61,9 @@ theorem count_round2 (most : Nat) (lengths : List Nat) (left l : Nat) (next : Ar
     rw [List.take_of_length_le (by rw [Array.length_toList]; omega)]
     exact (List.append_nil _).symm
   | succ left ih =>
-    have value : (code + ((blCount most lengths).set! 0 0)[l - 1]!) <<< 1 =
+    have value : (code + ((blCount most lengths).set! 0 0)[minus l 1]!) <<< 1 =
         (code + if l = 1 then 0 else lengths.count (l - 1)) * 2 := by
-      rw [getElem!_blCount most lengths (by omega), Nat.shiftLeft_eq, Nat.pow_one]
+      rw [minus_eq (by omega), getElem!_blCount most lengths (by omega), Nat.shiftLeft_eq, Nat.pow_one]
       by_cases h1 : l = 1
       · rw [ite_eq_left h1, ite_eq_left (by omega)]
       · rw [ite_eq_right h1, ite_eq_right (by omega)]

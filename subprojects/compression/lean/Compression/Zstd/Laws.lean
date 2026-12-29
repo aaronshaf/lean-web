@@ -555,7 +555,7 @@ theorem odd_steps_reach_all {s : Nat} (hs : s % 2 = 1) (t : Nat) : ∀ k, ∃ j 
 theorem nextPosition_eq (log position : Nat) : Gen.Zstd.nextPosition (2 ^ log) position =
     (position + (2 ^ log >>> 1 + 2 ^ log >>> 3 + 3)) % 2 ^ log := by
   unfold Gen.Zstd.nextPosition
-  rw [Nat.and_two_pow_sub_one_eq_mod]
+  rw [minus_eq (Nat.pow_pos (by decide)), Nat.and_two_pow_sub_one_eq_mod]
   congr 1
   omega
 

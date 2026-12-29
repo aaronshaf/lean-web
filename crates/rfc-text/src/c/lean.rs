@@ -1,11 +1,15 @@
 //! C as Lean: each function a `do` block with the statements of the text in their order, so that both can be read side by side.
 //!
 //! - `uint8_t` and `unsigned char` are `UInt8`, `uint32_t` and `unsigned long` `UInt32`: a `long` has 32 bits at least, and these
-//!   functions have no larger values. An `int` is a `Nat`, for none of theirs is ever negative. What C converts is converted here.
+//!   functions have no larger values. An `int` is a `Nat`: none of theirs is meant to be negative, and one that gets there is no silent
+//!   0, for `minus` of the library panics. What C converts is converted here.
 //! - An array that a function changes, or a variable outside of it, is an argument and a part of the result. Bytes are changed by
 //!   `setByte`, which the library that has the code defines, because `ByteArray.set!` goes on silently outside of the bounds (spec 005
 //!   FR15).
-//! - A loop that counts is one of Lean's. Any other loop has a bound on how often it runs, which whoever reads the text gives.
+//! - A loop that counts is one of Lean's. Any other loop has a bound on how often it runs, which whoever reads the text gives; when the
+//!   loop would go on beyond it, the function gives a panic.
+//! - What would mean something else in Lean is refused: a variable that is used after the loop that counts with it, an end of a loop that
+//!   changes in the loop, two calls in a statement of which one changes something, and such a call where C may not get to it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -129,7 +133,9 @@ impl Value {
 /// What a function takes and gives.
 #[derive(Clone, Debug)]
 struct Signature {
+    /// Those that it has in C, and after them the variables outside that it uses.
     parameters: Vec<(String, Type)>,
+    declared: usize,
     result: Option<Type>,
     /// What it changes of its parameters and of the variables outside.
     changes: Vec<String>,
@@ -239,6 +245,18 @@ fn all<'a>(statements: &'a [Statement], see: &mut dyn FnMut(&'a Statement)) {
     }
 }
 
+/// Whether the only calls of an expression ask a string for its size.
+fn is_size(expr: &Expr) -> bool {
+    let mut is_it = true;
+    inside(expr, &mut |one| {
+        if let Expr::Call(of, arguments) = one {
+            is_it &= arguments.is_empty()
+                && matches!(&**of, Expr::Member(_, member) if member == "size" || member == "empty");
+        }
+    });
+    is_it
+}
+
 /// Whether some statements end with a value, whichever way they go.
 fn returns(statements: &[Statement]) -> bool {
     match statements.last() {
@@ -248,13 +266,41 @@ fn returns(statements: &[Statement]) -> bool {
     }
 }
 
+/// The variables that an expression has, by the names that they have here.
+fn names(expr: &Expr) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    inside(expr, &mut |one| found.extend(base(one)));
+    found
+}
+
+fn has_call(expr: &Expr) -> bool {
+    let mut has = false;
+    inside(expr, &mut |one| has |= matches!(one, Expr::Call(..)));
+    has
+}
+
+/// The expressions that a statement has itself, and not in the statements inside of it.
+fn own(statement: &Statement) -> Vec<&Expr> {
+    match statement {
+        Statement::Declare(_, variables) => {
+            variables.iter().flat_map(|variable| variable.size.iter().chain(&variable.value)).collect()
+        }
+        Statement::Assign(target, _, value) => vec![target, value],
+        Statement::Step { target, .. } => vec![target],
+        Statement::If(test, ..) | Statement::While(test, _) => vec![test],
+        Statement::For { test, .. } => test.iter().collect(),
+        Statement::Return(value) => value.iter().collect(),
+        Statement::Do(call) => vec![call],
+    }
+}
+
 fn uses(statements: &[Statement], name: &str) -> usize {
     let mut count = 0;
     expressions(statements, &mut |expr| count += usize::from(matches!(expr, Expr::Name(own) if own == name)));
     count
 }
 
-/// `for (n = a; n < b; n++)`, where nothing else changes `n` or `b`: the variable, and from where to where.
+/// `for (n = a; n < b; n++)`, where nothing else changes `n` or anything of `b`: the variable, and from where to where.
 fn count<'a>(
     statement: &'a Statement,
     changed: &dyn Fn(&'a [Statement]) -> BTreeSet<String>,
@@ -267,7 +313,10 @@ fn count<'a>(
     let Statement::Step { target: Expr::Name(stepped), sign: plus, .. } = &**step else { return None };
     let is_it = sign == "=" && plus == "++" && stepped == name && **left == Expr::Name(name.clone());
     let changed = changed(&body.statements);
-    let is_fixed = !changed.contains(name) && base(to).is_none_or(|to| !changed.contains(&to));
+    let is_fixed = !changed.contains(name)
+        && !names(to).contains(name)
+        && names(to).is_disjoint(&changed)
+        && !has_call(to);
     (is_it && is_fixed && matches!(&less[..], "<" | "<=")).then_some((name, from, to, less == "<="))
 }
 
@@ -365,6 +414,10 @@ impl<'a> Writer<'a> {
                 // Lean takes a number on the left for a natural one, unless it says what it is.
                 let is_number = left.of == Type::Literal && !matches!(of, Type::Literal | Type::Int);
                 let (left, right) = (left.to(&of)?, right.to(&of)?);
+                if sign == "-" && matches!(of, Type::Int | Type::Literal) {
+                    let text = format!("minus {} {}", left.apart(), right.apart());
+                    return Ok(Value { text, of, is_one: false });
+                }
                 let left = if is_number { format!("({} : {})", left.text, of.lean()) } else { left.apart() };
                 Value { text: format!("{left} {sign} {}", right.apart()), of, is_one: false }
             }
@@ -395,11 +448,7 @@ impl<'a> Writer<'a> {
             .get(function)
             .cloned()
             .with_context(|| format!("no function `{function}` before"))?;
-        ensure!(
-            own.parameters.len() >= arguments.len(),
-            "`{function}` has not {} parameters",
-            arguments.len()
-        );
+        ensure!(own.declared == arguments.len(), "`{function}` has not {} parameters", arguments.len());
         let mut call = function.to_string();
         for (i, (parameter, of)) in own.parameters.iter().enumerate() {
             let outside = Expr::Name(parameter.clone());
@@ -494,22 +543,89 @@ impl<'a> Writer<'a> {
         statements.iter().try_for_each(|one| self.statement(one))
     }
 
+    /// What a call changes, by the names that it has where the call is; nothing for what is no call of a function that is known here.
+    fn changes_of_call(&self, expr: &Expr) -> BTreeSet<String> {
+        let Expr::Call(..) = expr else { return BTreeSet::new() };
+        self.changes(&[Statement::Do(expr.clone())])
+    }
+
+    /// Refuses calls that Lean would make at another time than C. A call that changes something is made before the statement that it is
+    /// in, so it is the only one there, C always gets to it, and nothing else of the statement has what it changes.
+    fn check_calls(&self, statement: &Statement) -> Result<()> {
+        let all = own(statement);
+        let mut calls = Vec::new();
+        for one in &all {
+            inside(one, &mut |expr| {
+                if !self.changes_of_call(expr).is_empty() {
+                    calls.push(expr);
+                }
+            });
+        }
+        // `c.append(…)` is a statement, and its arguments are no calls.
+        let [call] = calls[..] else {
+            ensure!(
+                calls.is_empty(),
+                "a statement of `{}` has {} calls that change something",
+                self.function,
+                calls.len()
+            );
+            return Ok(());
+        };
+        for one in &all {
+            let mut is_behind = false;
+            inside(one, &mut |expr| {
+                let later: Vec<&Expr> = match expr {
+                    Expr::Binary(sign, _, right) if matches!(&sign[..], "and" | "&&" | "or" | "||") => {
+                        vec![right]
+                    }
+                    Expr::Choice(_, yes, no) => vec![yes, no],
+                    _ => vec![],
+                };
+                later.into_iter().for_each(|later| inside(later, &mut |expr| is_behind |= expr == call));
+            });
+            ensure!(!is_behind, "C may not get to a call of `{}` that changes something", self.function);
+        }
+        for changed in self.changes_of_call(call) {
+            let count = |expr: &Expr| {
+                let mut count = 0;
+                inside(expr, &mut |one| count += usize::from(base(one).as_ref() == Some(&changed)));
+                count
+            };
+            let everywhere: usize = all.iter().map(|one| count(one)).sum();
+            ensure!(
+                everywhere == count(call),
+                "`{changed}` is used next to a call that changes it, in `{}`",
+                self.function
+            );
+        }
+        Ok(())
+    }
+
     /// A loop that does not count.
     fn repeat(&mut self, test: Option<&Expr>, body: &Block, step: Option<&Statement>) -> Result<()> {
         let at = self.bounds.iter().position(|bound| bound.function == self.function);
         let at = at.with_context(|| format!("a loop of `{}` has no bound", self.function))?;
         let bound = self.bounds.remove(at);
+        let test = test.context("a loop without a test")?;
+        // A call would be made in the loop, and once more after it.
+        ensure!(!has_call(test) || is_size(test), "the test of a loop of `{}` has a call", self.function);
         self.put(format!("for _ in [0:{}] do", bound.most));
         self.depth += 1;
-        let test = self.test(test.context("a loop without a test")?)?;
+        let test = self.test(test)?;
         self.put(format!("if ¬ ({test}) then break"));
         self.statements(&body.statements)?;
         step.map_or(Ok(()), |step| self.statement(step))?;
         self.depth -= 1;
+        // As the result: Lean leaves out of its compiled code a panic whose value nobody uses.
+        self.put(format!(
+            "if {test} then return panic! \"a loop of {} goes on beyond its bound\"",
+            self.function
+        ));
         Ok(())
     }
 
     fn statement(&mut self, statement: &Statement) -> Result<()> {
+        self.check_calls(statement)?;
         match statement {
             Statement::Declare(of, variables) => {
                 variables.iter().try_for_each(|one| self.declare(of, one))?
@@ -543,6 +659,12 @@ impl<'a> Writer<'a> {
             Statement::For { first, test, step, body } => {
                 let changed = |statements: &[Statement]| self.changes(statements);
                 if let Some((variable, from, to, is_last)) = count(statement, &changed) {
+                    // In Lean it is another one than what has its name outside.
+                    ensure!(
+                        self.counted.contains(variable),
+                        "`{variable}` of `{}` is used outside of the loop that counts with it",
+                        self.function
+                    );
                     let (from, to) = (self.value(from)?.to(&Type::Int)?, self.value(to)?.to(&Type::Int)?);
                     let to = if is_last { format!("{} + 1", to.apart()) } else { to.text };
                     let variable =
@@ -658,13 +780,20 @@ impl<'a> Writer<'a> {
             .collect();
         let changes = self.changes(body);
         self.changed.clone_from(&changes);
-        let is_array = |of: &Type| matches!(of, Type::Bytes | Type::Array(_));
-        let is_outside = |name: &String, of: &Type| is_array(of) || self.globals.contains_key(name);
-        let given = parameters.iter().filter(|(name, of)| changes.contains(name) && is_outside(name, of));
+        // What is given by `*` or `&` is the caller's, and a string without them is a copy.
+        let is_given_by_place = |own: &String| {
+            function
+                .parameters
+                .iter()
+                .any(|(of, name)| name == own && of.iter().any(|word| word == "*" || word == "&"))
+        };
+        let is_outside = |name: &String| is_given_by_place(name) || self.globals.contains_key(name);
+        let given = parameters.iter().filter(|(name, _)| changes.contains(name) && is_outside(name));
         let own = Signature {
             changes: given.map(|(name, _)| name.clone()).collect(),
             result: Type::of(&function.result)?,
             parameters: parameters.clone(),
+            declared: function.parameters.len(),
         };
         let results =
             own.result.iter().cloned().chain(own.changes.iter().map(|name| self.types[name].clone()));
@@ -723,6 +852,11 @@ impl Source {
         for (item, comment) in &self.items {
             let (own, lean) = match item {
                 Item::Define(own, value) => {
+                    // C puts the words of a macro where its name is, and so `1 + 1` would be no number of its own.
+                    ensure!(
+                        matches!(value, Expr::Number(_) | Expr::Name(_) | Expr::Parentheses(_)),
+                        "the value of `{own}` has no parentheses"
+                    );
                     let value = writer.value(value)?;
                     writer.constants.insert(own.clone());
                     (own, format!("def {} : {} := {}\n", name(own), value.of.lean(), value.text))
@@ -864,10 +998,59 @@ mod tests {
              word := setByte word pos (word[pos]!.toNat ^^^ 32).toUInt8\n  return (1, word)\n\n/-- all -/\n\
              def all (word : ByteArray) (len : Nat) (done : Nat) : ByteArray × Nat := Id.run do\n  let mut word := word\n  \
              let mut done := done\n  let mut i : Nat := 0\n  for _ in [0:len] do\n    if ¬ (i < len) then break\n    \
-             let called := step word i\n    word := called.2\n    i := i + called.1\n  done := 1\n  return (word, done)\n"
+             let called := step word i\n    word := called.2\n    i := i + called.1\n  \
+             if i < len then return panic! \"a loop of all goes on beyond its bound\"\n  done := 1\n  return (word, done)\n"
         );
         // A loop without a bound, and a bound without a loop.
         assert!(lean(text, &[]).is_err() && lean(text, &[bound, bound]).is_err());
+    }
+
+    /// spec 003 FR8: C that would mean something else in Lean is refused: a loop whose end changes in it, a variable that is used after the
+    /// loop that counts with it, calls that C makes in another order or not at all, and a macro without parentheses.
+    #[test]
+    fn what_would_mean_something_else_is_refused() {
+        let step = "int step(uint8_t* word) { word[0] = 1; return 1; }\n int two(int a) { return a + 2; }\n";
+        let bound = Bound { function: "f", most: "9" };
+        for (text, bounds) in [
+            (
+                "int f(int len) { int n; int s = 0; for (n = 0; n < len - 1; n++) { len = len - 1; s = s + n; } return s; }",
+                0,
+            ),
+            ("int f(uint8_t* w, int len) { int n; for (n = 0; n < w[0]; n++) { w[0] = 1; } return len; }", 0),
+            ("int f(int len) { int n; for (n = 0; n < len; n++) { len = len + 0; } return n; }", 0),
+            ("int f(int len) { int n; int s = 0; for (n = 0; n < len; n++) { s = s + 1; } return n; }", 0),
+            (
+                "int f(int s) { int n; for (n = 0; n < 5; n++) { s = s + n; } for (; n < 9; n++) { s = s + n; } return s; }",
+                1,
+            ),
+            ("int f(uint8_t* w) { return step(w) * 10 + step(w); }", 0),
+            ("int f(uint8_t* w) { return step(w) + w[0]; }", 0),
+            ("int f(uint8_t* w) { w[0] = step(w); return 1; }", 0),
+            ("int f(uint8_t* w, int n) { if (n > 0 and step(w)) { return 1; } return 2; }", 0),
+            ("int f(uint8_t* w, int n) { return n ? step(w) : 0; }", 0),
+            ("void f(uint8_t* w) { int i = 0; while (i < step(w)) { i = i + 1; } }", 1),
+            ("int f(int a) { int i = 0; for (; i < two(a); i++) { a = a + 0; } return i; }", 1),
+            ("int f(uint8_t* w) { return step(); }", 0),
+            ("#define TWO 1 + 1\n int f(int a) { return TWO * a; }", 0),
+        ] {
+            let bounds = vec![bound; bounds];
+            let error = lean(&format!("{step}{text}"), &bounds);
+            assert!(error.is_err(), "{text}: {error:?}");
+        }
+        // What changes nothing can be called more than once, wherever it stands.
+        let text = format!("{step}int f(int n) {{ return n ? two(n) + two(1) : 0; }}");
+        assert!(lean(&text, &[]).unwrap().ends_with("  return if n ≠ 0 then (two n) + (two 1) else 0\n"));
+    }
+
+    /// spec 003 FR8: a string that is given by its value is a copy, and what is done to it is the function's own.
+    #[test]
+    fn values_are_copies() {
+        let text = "int g(string s) { s.append(1, 65); return s.size(); } int h(string& s) { s.append(1, 65); return s.size(); }";
+        assert_eq!(
+            lean(text, &[]).unwrap(),
+            "\n/-- g -/\ndef g (s : ByteArray) : Nat := Id.run do\n  let mut s := s\n  s := s.push 65\n  return s.size\n\
+             \n/-- h -/\ndef h (s : ByteArray) : Nat × ByteArray := Id.run do\n  let mut s := s\n  s := s.push 65\n  return (s.size, s)\n"
+        );
     }
 
     /// spec 003 FR8: tests, choices, and members of elements, which are arrays of their own.
@@ -936,7 +1119,7 @@ mod tests {
         let read = equations("h = (d - N) >> P\n x = ((2 + (h & 1)) << b) - 4", &[]).unwrap();
         assert_eq!(
             function_of("f", &["d", "N", "P", "b"], &read).unwrap(),
-            "def f (d N P b : Nat) : Nat :=\n  let h := (d - N) >>> P\n  ((2 + (h &&& 1)) <<< b) - 4\n"
+            "def f (d N P b : Nat) : Nat :=\n  let h := (minus d N) >>> P\n  minus ((2 + (h &&& 1)) <<< b) 4\n"
         );
         assert!(function_of("f", &["d"], &read).is_err());
         let read = equations("x = 16 + (48 << N)", &[]).unwrap();

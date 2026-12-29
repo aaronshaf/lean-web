@@ -167,6 +167,12 @@ impl Columns {
         Ok(table)
     }
 
+    /// Whether every row has something in every column. A cell that is empty can be one whose words stand nearer to another column, so
+    /// whoever reads a table has to know of it.
+    pub fn is_full(&self) -> bool {
+        self.rows.iter().all(|row| row.iter().all(|cell| !cell.is_empty()))
+    }
+
     /// The lines of the columns.
     pub fn print(&self) -> Vec<String> {
         let dashes = self.dashes.iter().map(|count| "-".repeat(*count)).collect::<Vec<_>>().join(" ");
@@ -400,7 +406,13 @@ mod tests {
         assert!(table.side_by_side(4).is_err());
         let with_gap =
             Columns::read(&paragraph(&COLUMNS.replace(" 0    0     0 ", "            0 "))).unwrap();
-        assert!(with_gap.side_by_side(3).is_err());
+        assert!(with_gap.side_by_side(3).is_err() && !with_gap.is_full());
+        // Two words that are nearer to one column leave the other one empty.
+        let shifted = Columns::read(&paragraph("Code Bits\n---- ----\n3 4")).unwrap();
+        assert!(
+            !shifted.is_full()
+                && Columns::read(&paragraph("Code Bits\n---- ----\n 3    4")).unwrap().is_full()
+        );
         assert!(
             Columns::read(&paragraph("Code\n 0")).is_err()
                 && Columns::read(&paragraph("Code\n----")).is_err()

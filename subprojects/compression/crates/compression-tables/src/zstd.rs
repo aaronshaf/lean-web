@@ -977,7 +977,7 @@ mod tests {
         assert_eq!(first, conversion("if W > 0\n N = M + 1 - W\nelse\n N = 0", "N", "W").unwrap());
         assert_eq!(
             function_of("N", &["M", "W"], &first).unwrap(),
-            "def N (M W : Nat) : Nat :=\n  if W = 0 then 0 else (M + 1) - W\n"
+            "def N (M W : Nat) : Nat :=\n  if W = 0 then 0 else minus (M + 1) W\n"
         );
         assert!(
             conversion("if W == 0 N = 1 else N = M", "N", "W").is_err()

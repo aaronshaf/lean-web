@@ -70,7 +70,13 @@ pub fn says(text: &str, sentence: &str) -> Result<Said> {
     // It begins at a word, not inside of one: `0: ` is not in `10: `.
     let is_of_word = |c: char| c.is_alphanumeric();
     let begins_inside = first.starts_with(is_of_word) || first.is_empty();
-    let is_start = |at: usize| !begins_inside || !text[..at].ends_with(is_of_word);
+    let is_start = |at: usize| match (first.is_empty(), holes.first()) {
+        // A number that begins here has nothing before it that is a part of it: `784` is no number of `122,784`, nor `1` of `-1`.
+        (true, Some(Hole::Number | Hole::Numbers)) => {
+            !text[..at].ends_with(|c| is_of_word(c) || ",.^-".contains(c))
+        }
+        _ => !begins_inside || !text[..at].ends_with(is_of_word),
+    };
     let mut found = text.match_indices(first).filter(|(at, _)| is_start(*at)).filter_map(|(at, _)| {
         let (values, length) = fill(&text[at..], &pieces, &holes)?;
         Some((values, at..at + length))
@@ -123,9 +129,14 @@ fn fill(text: &str, pieces: &[&str], holes: &[Hole]) -> Option<(Vec<String>, usi
     Some((values, text.len() - rest.len()))
 }
 
-/// Whether a number that ends here would go on.
+/// Whether a number that ends here would go on: `122` in `122,784`, `2` in `2.5`, `2^16` and `2..4`, `4` in `4-bit`.
 fn is_part_of_number(after: &str) -> bool {
-    after.starts_with(|c: char| c.is_ascii_alphanumeric())
+    let mut next = after.chars();
+    match next.next() {
+        Some(',' | '.') => next.next().is_some_and(|c| c.is_ascii_digit() || c == '.'),
+        Some(c) => c.is_ascii_alphanumeric() || c == '^' || c == '-',
+        None => false,
+    }
 }
 
 #[cfg(test)]
@@ -162,6 +173,17 @@ mod tests {
         assert!(number("4-bit").is_err() && numbers("1, , 2").is_err());
         assert_eq!(says("{n}-bit field"), Some(vec!["4".into()]));
         assert!(says("{n}{w}").is_none());
+        // Not a part of a number.
+        for cut in ["are 122,784 bytes", "is 2.5 more", "is 2^16 more", "is 4-bit", "1..11 bits", "of -1 and"]
+        {
+            for sentence in ["are {n}", "is {n}", "{n}..", "{n} bytes", "{n} more", "{n} bits", "{n} and"] {
+                assert!(
+                    super::says(cut, sentence).is_err() || sentence == "{n}..",
+                    "`{sentence}` in `{cut}`"
+                );
+            }
+        }
+        assert_eq!(super::says("1..11 bits", "{n}..{n} bits").unwrap().0, ["1", "11"]);
         // Not inside of a word: `D1 = ` is there, but only in `ID1 = `.
         assert!(says("D1 = {n}").is_none() && says("(0x1f").is_some());
         // Where it is: here all of the second paragraph but for its last sentence.

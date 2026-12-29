@@ -48,8 +48,18 @@ impl Reading {
         self.first(section, &format!("table with the first row {head:?}"), read)
     }
 
-    /// The columns with these headings.
+    /// The columns with these headings, of which each row has something in each.
     pub fn columns(&mut self, section: &str, head: &[&str]) -> Result<Columns> {
+        let table = self.columns_with_gaps(section, head)?;
+        ensure!(
+            table.is_full(),
+            "the columns with the headings {head:?} in section {section} have an empty cell"
+        );
+        Ok(table)
+    }
+
+    /// The columns with these headings, whose empty cells mean something.
+    pub fn columns_with_gaps(&mut self, section: &str, head: &[&str]) -> Result<Columns> {
         let read = |paragraph: &Paragraph| Columns::read(paragraph).ok().filter(|table| table.head == head);
         self.first(section, &format!("columns with the headings {head:?}"), read)
     }

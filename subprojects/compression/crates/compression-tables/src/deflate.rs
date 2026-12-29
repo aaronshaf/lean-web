@@ -116,12 +116,12 @@ fn lengths_and_distances(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         last.into_iter().flat_map(|last| ["Code", "Extra Bits", last]).collect::<Vec<_>>()
     };
     // The row of code 284 ends at 257, though five extra bits reach to 258, which code 285 stands for too.
-    let lengths = rfc.columns("3.2.5", &of(["Length(s)", "Lengths", "Length(s)"]))?;
+    let lengths = rfc.columns_with_gaps("3.2.5", &of(["Length(s)", "Lengths", "Length(s)"]))?;
     let [first, last] = rfc.numbers::<2>("3.2.5", "values {n}..{n} represent length codes")?;
     let lengths = ranges(&lengths, first, 3, Some(284)).context("the lengths")?;
     ensure!(first + lengths.len() as u64 == last + 1, "the last length code is not {last}");
     let [end] = rfc.numbers::<1>("3.2.5", "the value {n} indicates end-of-block")?;
-    let distances = ranges(&rfc.columns("3.2.5", &of(["Dist", "Dist", "Distance"]))?, 0, 1, None)
+    let distances = ranges(&rfc.columns_with_gaps("3.2.5", &of(["Dist", "Dist", "Distance"]))?, 0, 1, None)
         .context("the distances")?;
     out.define("endOfBlock", "The literal/length value that ends a block (§3.2.5).", "Nat", end);
     out.define("firstLength", "The first literal/length value that is a length code (§3.2.5).", "Nat", first);
@@ -130,8 +130,8 @@ fn lengths_and_distances(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let about = "The first distance and the number of extra bits of each distance code (§3.2.5).";
     out.define("distances", about, "Array (Nat × Nat)", format!("#{}", list(&tuples(&distances), 12)));
 
-    let fixed =
-        rows_with_codes(&rfc.columns("3.2.6", &["Lit Value", "Bits", "Codes"])?).context("the fixed code")?;
+    let fixed = rows_with_codes(&rfc.columns_with_gaps("3.2.6", &["Lit Value", "Bits", "Codes"])?)
+        .context("the fixed code")?;
     let sentence = "Distance codes {n}-{n} are represented by (fixed-length) {n}-bit codes";
     let [first, last, bits] = rfc.numbers::<3>("3.2.6", sentence)?;
     ensure!(first == 0, "the first distance code is {first}");

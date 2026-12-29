@@ -83,8 +83,7 @@ pub fn files(text: &str) -> Result<Vec<(String, String)>> {
         "Code",
         "7932",
         "The code in C of RFC 7932 (§3.2, §7.3, §8, §11.1, appendix C).",
-    )
-    .import("Compression.Bytes");
+    );
     self::code(&mut rfc, &mut code)?;
     let about = "The examples of RFC 7932 (§1.5, §2, §3, §7.3, §9.2).";
     let mut examples = Module::new("Brotli", "Examples", "7932", about).within("Examples");
@@ -288,8 +287,8 @@ fn distances(rfc: &mut Reading, out: &mut Module) -> Result<()> {
 /// §5.
 fn lengths(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let head = ["Code", "Extra Bits", "Lengths"].repeat(3);
-    let insert = ranges(&rfc.columns("5", &head)?, 0, 0, None).context("the insert lengths")?;
-    let copy = ranges(&rfc.columns("5", &head)?, 0, 2, None).context("the copy lengths")?;
+    let insert = ranges(&rfc.columns_with_gaps("5", &head)?, 0, 0, None).context("the insert lengths")?;
+    let copy = ranges(&rfc.columns_with_gaps("5", &head)?, 0, 2, None).context("the copy lengths")?;
     let about = "The first length and the number of extra bits of each insert length code (§5).";
     out.define("insertLengths", about, "Array (Nat × Nat)", format!("#{}", list(&tuples(&insert), 12)));
     let about = "The first length and the number of extra bits of each copy length code (§5).";
@@ -352,7 +351,7 @@ fn lengths(rfc: &mut Reading, out: &mut Module) -> Result<()> {
 /// §6.
 fn block_counts(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let head = ["Code", "Extra Bits", "Lengths"].repeat(3);
-    let counts = ranges(&rfc.columns("6", &head)?, 0, 1, None).context("the block counts")?;
+    let counts = ranges(&rfc.columns_with_gaps("6", &head)?, 0, 1, None).context("the block counts")?;
     let about = "The first count and the number of extra bits of each block count code (§6).";
     out.define("blockCounts", about, "Array (Nat × Nat)", format!("#{}", list(&tuples(&counts), 12)));
     Ok(())

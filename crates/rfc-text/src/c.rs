@@ -112,17 +112,26 @@ const LEVELS: [&[&str]; 10] = [
     &["*", "/", "%"],
 ];
 
-/// A comment of the code, by the number of the token that it stands before.
-type Comment = (usize, String);
+/// A comment of the code.
+struct Comment {
+    /// How many words and signs stand before it.
+    at: usize,
+    text: String,
+    /// Whether it stands in the line of the last of them, and so is about that.
+    is_behind: bool,
+}
 
-/// The words and signs of some C, and its comments, each with the number of words before it.
+/// The words and signs of some C, and its comments.
 fn tokens(text: &str) -> Result<(Vec<String>, Vec<Comment>)> {
     let (mut found, mut comments, mut rest) = (Vec::new(), Vec::new(), text.trim_start());
+    let mut is_new_line = true;
     while !rest.is_empty() {
         if let Some(inside) = rest.strip_prefix("/*") {
             let (comment, after) = inside.split_once("*/").context("a comment without an end")?;
-            comments.push((found.len(), comment.split_whitespace().collect::<Vec<_>>().join(" ")));
+            let text = comment.split_whitespace().collect::<Vec<_>>().join(" ");
+            comments.push(Comment { at: found.len(), text, is_behind: !is_new_line });
             rest = after.trim_start();
+            is_new_line |= after[..after.len() - rest.len()].contains('\n');
             continue;
         }
         let is_of_word = |c: char| c.is_ascii_alphanumeric() || c == '_';
@@ -135,14 +144,16 @@ fn tokens(text: &str) -> Result<(Vec<String>, Vec<Comment>)> {
                 .len()
         };
         found.push(rest[..end].to_string());
-        rest = rest[end..].trim_start();
+        let after = &rest[end..];
+        rest = after.trim_start();
+        is_new_line = after[..after.len() - rest.len()].contains('\n');
     }
     Ok((found, comments))
 }
 
 struct Parser {
     tokens: Vec<String>,
-    comments: Vec<(usize, String)>,
+    comments: Vec<Comment>,
     at: usize,
 }
 
@@ -199,41 +210,55 @@ impl Parser {
         Ok(words)
     }
 
+    /// The items, each with the comments that are about it: those before it, and those behind it in its last line. A comment that stands
+    /// anywhere else is refused, for nothing would tell what it says.
     fn items(&mut self) -> Result<Vec<(Item, Option<String>)>> {
         let mut items = Vec::new();
-        let mut used = 0;
+        let mut comments = std::mem::take(&mut self.comments).into_iter().peekable();
         while self.at < self.tokens.len() {
-            let before = self.comments[used..].iter().take_while(|(at, _)| *at <= self.at).count();
-            used += before;
-            let comment = (before > 0).then(|| self.comments[used - 1].1.clone());
-            if self.is_next("#") {
-                self.take("define")?;
-                let (name, value) = (self.name()?, self.expression()?);
-                items.push((Item::Define(name, value), comment));
-                continue;
-            }
             let start = self.at;
-            let result = self.of_type()?;
-            let name = self.name()?;
-            if !self.is_next("(") {
-                self.at = start;
-                let Statement::Declare(of, variables) = self.declaration()? else { unreachable!() };
-                items.push((Item::Global(of, variables), comment));
-                continue;
+            let mut about = Vec::new();
+            while let Some(comment) = comments.next_if(|comment| comment.at <= start) {
+                about.push(comment.text);
             }
-            let has_void =
-                self.peek() == "void" && self.tokens.get(self.at + 1).is_some_and(|next| next == ")");
-            self.at += usize::from(has_void);
-            let mut parameters = Vec::new();
-            while !self.is_next(")") {
-                ensure!(parameters.is_empty() || self.is_next(","), "a parameter without a comma");
-                parameters.push((self.of_type()?, self.name()?));
+            let item = self.item()?;
+            while let Some(comment) =
+                comments.next_if(|comment| comment.at < self.at || comment.at == self.at && comment.is_behind)
+            {
+                ensure!(comment.at == self.at, "a comment inside of the code: `{}`", comment.text);
+                about.push(comment.text);
             }
-            ensure!(self.peek() == "{", "the function `{name}` has no body");
-            let body = self.block()?;
-            items.push((Item::Function(Function { result, name, parameters, has_void, body }), comment));
+            items.push((item, (!about.is_empty()).then(|| about.join(" "))));
+        }
+        if let Some(comment) = comments.next() {
+            bail!("a comment about nothing: `{}`", comment.text);
         }
         Ok(items)
+    }
+
+    fn item(&mut self) -> Result<Item> {
+        if self.is_next("#") {
+            self.take("define")?;
+            return Ok(Item::Define(self.name()?, self.expression()?));
+        }
+        let start = self.at;
+        let result = self.of_type()?;
+        let name = self.name()?;
+        if !self.is_next("(") {
+            self.at = start;
+            let Statement::Declare(of, variables) = self.declaration()? else { unreachable!() };
+            return Ok(Item::Global(of, variables));
+        }
+        let has_void = self.peek() == "void" && self.tokens.get(self.at + 1).is_some_and(|next| next == ")");
+        self.at += usize::from(has_void);
+        let mut parameters = Vec::new();
+        while !self.is_next(")") {
+            ensure!(parameters.is_empty() || self.is_next(","), "a parameter without a comma");
+            parameters.push((self.of_type()?, self.name()?));
+        }
+        ensure!(self.peek() == "{", "the function `{name}` has no body");
+        let body = self.block()?;
+        Ok(Item::Function(Function { result, name, parameters, has_void, body }))
     }
 
     fn block(&mut self) -> Result<Block> {
@@ -668,7 +693,7 @@ mod tests {
         let source = Source::read(CODE).unwrap();
         let comments: Vec<Option<&str>> =
             source.items.iter().map(|(_, comment)| comment.as_deref()).collect();
-        assert_eq!(comments, [None, Some("Both sums.")]);
+        assert_eq!(comments, [Some("a prime"), Some("Both sums.")]);
         let Item::Function(update) = &source.items[1].0 else { panic!("no function") };
         assert_eq!(
             (update.name.as_str(), update.parameters.len(), update.body.statements.len()),
@@ -682,9 +707,16 @@ mod tests {
             "f(1);",
             "int f() { a; }",
             "int x = 'c';",
+            "int f() { return 1; /* inside */ }",
+            "int f() { return 1; }\n/* after all of it */",
         ] {
             assert!(Source::read(wrong).is_err(), "{wrong}");
         }
+        let source =
+            Source::read("/* One. */\n/* Two. */ int a;\n /* Three. */\n int b; /* Four. */ /* Five. */")
+                .unwrap();
+        let comments: Vec<_> = source.items.iter().map(|(_, comment)| comment.as_deref().unwrap()).collect();
+        assert_eq!(comments, ["One. Two.", "Three. Four. Five."]);
     }
 
     /// spec 003 FR8: what binds more is read first, as in C.
