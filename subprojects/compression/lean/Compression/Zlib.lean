@@ -1,11 +1,16 @@
 import Compression.Adler32
 import Compression.Deflate.Laws
+import Compression.Gen.Zlib.Format
 
 /-!
 # zlib (RFC 1950)
 
-A DEFLATE stream between a header of two bytes and the Adler-32 checksum of what it decodes to. "A compliant decompressor must
+"The specification specifies a compressed data format that can be used for in-memory compression of a sequence of arbitrary bytes"
+(§1.3): a DEFLATE stream between a header of two bytes and the Adler-32 checksum of what it decodes to. "A compliant decompressor must
 check CMF, FLG, and ADLER32, and provide an error indication if any of these have incorrect values" (§2.3).
+
+Nothing of the text is left out but what it says to compressors (§2.3). §1.2 says who it is for, §1.6 what is new in it, and §4 where the
+sources of zlib are.
 -/
 
 namespace Compression.Zlib
@@ -44,19 +49,22 @@ text does not say what a distance beyond the window of CINFO means. zlib takes i
 def header (dictionaries : List ByteArray) : Reader Error (Next State) := do
   let cmf ← .number 8
   let flg ← .number 8
-  if (256 * cmf + flg) % 31 ≠ 0 then .fail .headerCheck
-  else if cmf % 16 ≠ 8 then .fail .method
-  else if cmf / 16 > 7 then .fail .windowSize
-  else if flg / 32 % 2 = 0 then pure (.more .nothing (.body (2 ^ (cmf / 16 + 8)) .empty .header))
+  let window := 2 ^ (Gen.Zlib.CINFO.of cmf + 8)
+  if (256 * cmf + flg) % Gen.Zlib.checkMultiple ≠ 0 then .fail .headerCheck
+  else if Gen.Zlib.CM.of cmf ≠ Gen.Zlib.deflate then .fail .method
+  else if Gen.Zlib.CINFO.of cmf > Gen.Zlib.mostCINFO then .fail .windowSize
+  else if Gen.Zlib.FDICT.of flg = 0 then pure (.more .nothing (.body window .empty .header))
   else
-    let id ← .bigEndian 4 0
+    let id ← .bigEndian Gen.Zlib.dictidBytes 0
     let some dictionary := dictionaries.find? (Adler32.of · == id.toUInt32) | .fail .dictionary
-    pure (.more .nothing (.body (2 ^ (cmf / 16 + 8)) dictionary .header))
+    pure (.more .nothing (.body window dictionary .header))
 
-/-- "This contains a checksum value of the uncompressed data (excluding any dictionary data)" (§2.2). -/
+/-- "This contains a checksum value of the uncompressed data (excluding any dictionary data)" (§2.2). "A decoder that fails to check the
+ADLER32 checksum value may be subject to undetected data corruption" (§5), and "It is recommended that systems using this data format
+provide some means of validating the integrity of the compressed data" (RFC 1951 §6): this is one. -/
 def trailer (out : ByteArray) : Reader Error (Next State) := do
   .align
-  let check ← .bigEndian 4 0
+  let check ← .bigEndian Gen.Zlib.adler32Bytes 0
   if check.toUInt32 = Adler32.of out then pure (.last .nothing) else .fail .dataCheck
 
 /-- The next element of a stream. -/
@@ -76,7 +84,10 @@ def next (rules : Deflate.Rules) (dictionaries : List ByteArray) : State → (ou
     | _ => 0
 
 /-- What a zlib stream decodes to. "When the other format does not use the preset dictionary feature, a compliant decompressor must
-reject any stream in which the FDICT flag is set" (§2.3), so there are no dictionaries unless they are given. -/
+reject any stream in which the FDICT flag is set" (§2.3), so there are no dictionaries unless they are given. "When the zlib data format
+is being used as a part of another standard format, a compliant decompressor must support all the preset dictionaries specified by the
+other format" (§2.3): whoever reads that format gives them here. "The decompressor can determine which dictionary has been chosen by the
+compressor by checking the dictionary identifier" (§8.1), its Adler-32. -/
 def decode (data : ByteArray) (limits : Limits := {}) (rules : Deflate.Rules := .standard)
     (dictionaries : List ByteArray := []) : Decoded Error :=
   (format rules dictionaries).decode data limits
@@ -184,7 +195,8 @@ theorem number_first {data : ByteArray} {n pos : Nat} (h : (Reader.number 8 : Re
 
 /-- What the window is that streams ask for, by their first byte. -/
 def AsksByCinfo (dictionaries : List ByteArray) (asked : ByteArray → Nat) : Prop := ∀ data,
-  (∀ p s pos, header dictionaries data 0 = .ok (.more p s) pos → asked data = 2 ^ (data[0]!.toNat / 16 + 8)) ∧
+  (∀ p s pos, header dictionaries data 0 = .ok (.more p s) pos →
+    asked data = 2 ^ (Gen.Zlib.CINFO.of data[0]!.toNat + 8)) ∧
   ((∀ p s pos, header dictionaries data 0 ≠ .ok (.more p s) pos) → asked data = 0)
 
 /-- spec 062 FR2: the window that a stream asks for, by its first byte, CMF, whose "bits 4 to 7" are CINFO: "CINFO is the base-2

@@ -31,7 +31,7 @@ theorem digests_of_xxh64 :
 def GoesOn (update : UInt32 → ByteArray → UInt32) : Prop := ∀ before a b, update before (a ++ b) = update (update before a) b
 
 /-- CRC-32 without the complement at the beginning, which sees no zeros there; and with one at the end of each piece only. -/
-def withoutComplements (crc : UInt32) (data : ByteArray) : UInt32 := Crc32.remainder data data.size 0 crc ^^^ 0xFFFFFFFF
+def withoutComplements (crc : UInt32) (data : ByteArray) : UInt32 := count (Crc32.round data) data.size 0 crc ^^^ 0xFFFFFFFF
 
 /-- CRC-32 with each byte's highest bit first, where the text has the lowest. -/
 def highestFirst (data : ByteArray) : UInt32 :=
@@ -40,7 +40,8 @@ def highestFirst (data : ByteArray) : UInt32 :=
     (List.range 8).foldl (init := c ^^^ (data[i]!.toUInt32 <<< (24 : UInt32))) fun c _ => step c
 
 /-- Adler-32 whose second sum begins again with each piece. -/
-def forgetsTheSecondSum (adler : UInt32) (data : ByteArray) : UInt32 := Adler32.sums data data.size 0 (adler &&& 0xFFFF) 0
+def forgetsTheSecondSum (adler : UInt32) (data : ByteArray) : UInt32 :=
+  Adler32.pack (count (Adler32.round data) data.size 0 (adler &&& 0xFFFF, 0))
 
 /-- spec 005 FR13, spec 062 FR18: checksums that do not go on from one piece to the next, and one that is another function,
 which the check values refuse. -/

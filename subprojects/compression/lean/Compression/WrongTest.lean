@@ -236,7 +236,7 @@ def countsTheLastMember (data : ByteArray) : Decoded Gzip.Error :=
 /-- It lets a member copy from the ones before it. -/
 def reachesBack (data : ByteArray) : Decoded Gzip.Error :=
   let F := Gzip.files .standard
-  let next (s : Gzip.FileState) := F.next (if s.member matches .body _ then { s with start := 0 } else s)
+  let next (s : Gzip.FileState) := F.next (if s.member matches .body _ _ then { s with start := 0 } else s)
   let keep (start : Nat) : Next Gzip.FileState → Next Gzip.FileState
     | .more p s => .more p (if s.member matches .header then s else { s with start })
     | element => element
