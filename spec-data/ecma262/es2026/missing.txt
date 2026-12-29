@@ -2,18 +2,6 @@
 # tables, by their number. `notation draft --write` writes this list, and `gen --check` checks it.
 sec-syntactic-grammar 1
 sec-weakref-execution 1
-sec-class-definitions-static-semantics-early-errors 1
-sec-example-cyclic-module-record-graphs 9
-sec-number.parsefloat 1
-sec-number.parseint 1
-sec-string.prototype.tolocalelowercase 1
-sec-string.prototype.tolocaleuppercase 1
-sec-array.prototype-%symbol.iterator% 1
-sec-%typedarray%.prototype.tostring 1
-sec-%typedarray%.prototype-%symbol.iterator% 1
-sec-map.prototype-%symbol.iterator% 1
-sec-set.prototype.keys 1
-sec-set.prototype-%symbol.iterator% 1
 sec-event-set 2
 sec-sharedatablockeventset 2
 sec-hosteventset 2

@@ -35,6 +35,7 @@ sec-string.prototype.replaceall 1 15.3.2 2=new
 sec-string.prototype.slice 1 13 8=empty
 sec-string.prototype.split 1 11 4=empty
 sec-string.prototype.split 1 12 2=new
+sec-string.prototype.tolocaleuppercase 1 p 0=locale
 sec-string.prototype.tostring 1 1 5=bare
 sec-string.prototype.towellformed 1 6 2=empty
 sec-string.prototype.towellformed 1 7.2.1 8=bare

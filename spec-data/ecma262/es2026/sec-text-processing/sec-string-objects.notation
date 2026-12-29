@@ -572,12 +572,24 @@ clause sec-string.prototype.substring
 clause sec-string.prototype.tolocalelowercase
 
   function String.prototype.toLocaleLowerCase(optional reserved1, optional reserved2)
-    untranscribed
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let sText = StringToCodePoints(S)
+    let lowerText = #toLowercase(sText)
+    let L = CodePointsToString(lowerText)
+    return L
 
 clause sec-string.prototype.tolocaleuppercase
 
   function String.prototype.toLocaleUpperCase(optional reserved1, optional reserved2)
-    untranscribed
+    let O = this
+    perform ? RequireObjectCoercible(O)
+    let S = ? ToString(O)
+    let sText = StringToCodePoints(S)
+    let upperText = #toUppercase(sText)
+    let L = CodePointsToString(upperText)
+    return L
 
 clause sec-string.prototype.tolowercase
 

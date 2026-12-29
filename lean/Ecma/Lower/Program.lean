@@ -252,13 +252,6 @@ def sources (p : Notation.Program) : List (Name × Source) :=
     (p.earlyErrors.toList.map fun (alt, _) => (earlyOwner alt, .early alt)) ++
     (everyDay, .copy everyDay n%"MakeDay") :: p.algs.toList.map fun (id, _) => (id, .alg id)
 
-/-- The functions that work "exactly the same as" another one "except that it is intended to yield a locale-sensitive result
-corresponding with conventions of the host environment's current locale" (§22.1.3.26, §22.1.3.27). The locale of every profile is
-English, which has no case mappings of its own. -/
-def sameButLocale : List (Name × Name) :=
-  [(n%"%String.prototype.toLocaleLowerCase%", n%"%String.prototype.toLowerCase%"),
-   (n%"%String.prototype.toLocaleUpperCase%", n%"%String.prototype.toUpperCase%")]
-
 /-- The functions with parameters that ECMA-402 gives a meaning to, and how many these are: a locale, and options. -/
 def localeParameters : List (Name × Nat) :=
   [(n%"%String.prototype.toLocaleLowerCase%", 1), (n%"%String.prototype.toLocaleUpperCase%", 1),
@@ -291,11 +284,7 @@ def tellEnvironment (a : Alg) : Alg :=
 /-- The definitions from a source. -/
 def Source.define (p : Notation.Program) : Source → List (Name × Def)
   | .alg id => match p.algs.find? id, localeParameters.lookup id with
-    | some a, some n =>
-      let a := match (sameButLocale.lookup id).bind p.algs.find? with
-        | some b => { a with body := b.body }
-        | none => a
-      (defineAlg p.productions a).map fun (x, d) => (x, refuseLocale n d)
+    | some a, some n => (defineAlg p.productions a).map fun (x, d) => (x, refuseLocale n d)
     | some a, none => defineAlg p.productions (tellEnvironment a)
     | none, _ => []
   | .copy id of => match p.algs.find? of with

@@ -273,9 +273,15 @@ impl Drafter<'_> {
             && let Some(phrase) = self.book.exact("prose", text)
         {
             match items.last_mut() {
-                Some(Drafted { item: Item::Algorithm(header, steps), holes, .. })
+                Some(Drafted { item: Item::Algorithm(header, steps), holes, words, .. })
                     if header.kind == Kind::Function && steps.is_empty() =>
                 {
+                    // Two sentences can mean the same steps.
+                    if let Some(choices) = self.book.solve(&phrase.pattern, "prose", text)
+                        && !choices.is_empty()
+                    {
+                        words.insert("p".to_string(), Wording { choices, ..Wording::default() });
+                    }
                     *steps = phrase.pattern.several().iter().cloned().map(Line::of).collect();
                     holes.push((i, i + 1, vec![format!("{}<p>{{{{prose}}}}</p>", indent(&line))]));
                 }

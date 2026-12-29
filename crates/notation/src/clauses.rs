@@ -110,10 +110,17 @@ fn parts(lines: &Own) -> Vec<Part> {
         part.text.push_str(tag);
         part.text.push('\n');
         if tag.contains(*end) || *end == "</li>" && tag.starts_with("<ul") {
-            out.extend(open.take().map(|(part, _)| part));
+            // `<dd></dd>`: a description that has no words says nothing.
+            let part = open.take().map(|(part, _)| part);
+            out.extend(part.filter(|part| part.is_data || !is_empty(part)));
         }
     }
     out
+}
+
+/// Whether nothing stands between the tags of a paragraph, an item or a label.
+fn is_empty(part: &Part) -> bool {
+    matches!(part.kind, "requirement") && words(&part.text).is_empty()
 }
 
 /// The lines of the layouts with a number in the place of what each hole is, in the order of what stands in them.
@@ -196,6 +203,22 @@ fn words(text: &str) -> &str {
     text.strip_suffix("<ul>").unwrap_or(text).trim_end()
 }
 
+/// Fail unless what a sentence introduces stands under it: another part of its clause, or a clause inside it (`has_more`). Where it says
+/// "the following steps", that has to be an algorithm, and one that is data.
+fn introduces(text: &[Part], i: usize, data: &[Part], has_more: bool) -> Result<()> {
+    let next = text.get(i + 1);
+    match text[i].text.contains("the following steps") {
+        true => ensure!(
+            next.is_some_and(|next| next.kind == "algorithm")
+                && data.get(i + 1).is_some_and(|next| next.is_data),
+            "no steps come after `{}`",
+            words(&text[i].text)
+        ),
+        false => ensure!(next.is_some() || has_more, "nothing comes after `{}`", words(&text[i].text)),
+    }
+    Ok(())
+}
+
 /// Fail when a mark names steps or data, and the clause that it means has none.
 fn is_there(mark: &Mark, own: &spec::Clause, clauses: &BTreeMap<&str, &Clause>, spec: &Spec) -> Result<()> {
     let has_steps = |item: &Item| match item {
@@ -270,13 +293,15 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
     let mut terms = Terms::default();
     // The units of a clause that are data.
     let mut data_of: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for clause in spec.all() {
-        let text = own.get(&clause.id).map(parts).unwrap_or_default();
+    let all = spec.all();
+    for clause in all.iter().copied() {
+        let parts_of = own.get(&clause.id).map(parts).unwrap_or_default();
+        let has_more = all.iter().any(|inner| inner.start > clause.start && inner.end < clause.end);
         // A clause without a layout has nothing that is data.
         let data = layout.get(&clause.id).map(parts).unwrap_or_default();
-        let names_of_parts = names_of(&clause.id, &text, &data)?;
+        let names_of_parts = names_of(&clause.id, &parts_of, &data)?;
         let first = out.len();
-        for (i, part) in text.iter().enumerate() {
+        for (i, part) in parts_of.iter().enumerate() {
             let own: Vec<_> = names_of_parts.iter().filter(|(.., of)| *of == i).collect();
             let kind = own[0].1;
             let holes: Vec<&Held> =
@@ -363,6 +388,10 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
                     let there = known.and_then(|()| {
                         marks.iter().try_for_each(|mark| is_there(mark, clause, &clauses, &spec))
                     });
+                    let there = there.and_then(|()| match marks[0] {
+                        Mark::Head => introduces(&parts_of, i, &data, has_more),
+                        _ => Ok(()),
+                    });
                     there.with_context(|| format!("the mark of {}", new.unit))?;
                     // It is only left out when somebody else says so, too.
                     new.excluded = match marks[0] {
@@ -395,7 +424,7 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
             }
         }
         // A function that the text has only sentences about, such as `Set.prototype.keys`, which is another function.
-        let is_function = !text.iter().any(|part| part.kind == "algorithm")
+        let is_function = !parts_of.iter().any(|part| part.kind == "algorithm")
             && spec.lines[clause.start].contains(" type=\"");
         if is_function {
             let waits = missing.contains_key(&clause.id).then_some("a function that sentences define");
@@ -743,7 +772,7 @@ fn names_in(term: &Term, out: &mut BTreeSet<Name>) {
 
 /// The clauses that the text itself calls informative: the annexes that are not marked as normative, and the sections that say so in
 /// their first sentence, each with what is in it.
-fn informative(spec: &Spec) -> BTreeSet<String> {
+pub fn informative(spec: &Spec) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let mut open: Vec<bool> = Vec::new();
     for clause in spec.all() {
@@ -830,6 +859,34 @@ mod tests {
         let old = "<li>\n  One.\n</li>\n<li>{{= steps}}\n  Two.\n</li>\n";
         assert_eq!(keep_marks(old, &old.replace("{{= steps}}", "")), old);
         assert_eq!(keep_marks(old, "<li>\n  {{data}}\n</li>\n"), "<li>\n  {{data}}\n</li>\n");
+    }
+
+    /// spec 004 FR25: a description without words is no unit, and one with words is.
+    #[test]
+    fn a_label_without_words_is_no_unit() {
+        let own = |text: &str| parts(&text.lines().map(str::to_string).enumerate().collect());
+        let kinds =
+            |text: &str| own(text).iter().map(|part| part.text.trim().to_string()).collect::<Vec<_>>();
+        assert_eq!(kinds("<dt>description</dt>\n<dd></dd>"), ["<dt>description</dt>"]);
+        assert_eq!(kinds("<dd>It adds.</dd>\n<p></p>\n<li>\n</li>"), ["<dd>It adds.</dd>"]);
+        // Data can have a hole for its words.
+        assert_eq!(kinds("<dd>{{0}}</dd>"), ["<dd>{{0}}</dd>"]);
+    }
+
+    /// spec 010 FR12: a sentence that is said to introduce something has it under it, and steps that are data when it says so.
+    #[test]
+    fn what_a_sentence_introduces_is_there() {
+        let own = |text: &str| parts(&text.lines().map(str::to_string).enumerate().collect());
+        let says = |text: &str, layout: &str, has_more: bool| {
+            introduces(&own(text), 0, &own(layout), has_more).is_ok()
+        };
+        let steps = "<p>It performs the following steps when called:</p>\n<emu-alg>\n1. Return.\n</emu-alg>";
+        assert!(says(steps, &steps.replace("1. Return.", "{{0}}"), false));
+        assert!(!says(steps, steps, true));
+        assert!(!says("<p>It performs the following steps when called:</p>\n<p>None.</p>", "", true));
+        assert!(says("<li>has the following properties:</li>", "", true));
+        assert!(says("<p>It has:</p>\n<li>One.</li>", "", false));
+        assert!(!says("<li>has the following properties:</li>", "", false));
     }
 
     /// spec 010 FR12: steps and data that a mark names have to be there, those of its own clause as well.

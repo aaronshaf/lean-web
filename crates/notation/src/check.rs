@@ -100,6 +100,7 @@ pub fn untranscribed(lines: &[String]) -> usize {
     let mut count = 0;
     let mut note = false;
     let mut table = false;
+    let mut condition = false;
     for line in lines {
         let tag = line.trim_start();
         if tag.starts_with("<emu-note") {
@@ -118,10 +119,21 @@ pub fn untranscribed(lines: &[String]) -> usize {
             || (tag.starts_with("<emu-clause") && tag.contains(" type=\""));
         // The body of a hole is a line of its own, right after the tag.
         count += usize::from(defines);
-        if tag.starts_with("{{steps}}") || tag.starts_with("{{grammar") || tag.starts_with("{{use}}") {
+        if tag.starts_with("<emu-alg") {
+            condition = defines;
+        }
+        // The steps of a condition of an early error are lines of the error: `{{more}}`.
+        let is_condition = condition && tag.starts_with("{{more}}");
+        condition &= !is_condition;
+        if tag.starts_with("{{steps}}")
+            || tag.starts_with("{{grammar")
+            || tag.starts_with("{{use}}")
+            || is_condition
+        {
             count = count.saturating_sub(1);
         }
-        if tag.contains("{{header}}") || tag.contains("{{rules}}") {
+        // `Set.prototype.keys ( )` can be a property that has a function of another clause for its value.
+        if ["{{header}}", "{{rules}}", "{{property}}"].iter().any(|said| tag.contains(said)) {
             count = count.saturating_sub(1);
         }
         // An early error that a mark says something about is no gap.
@@ -205,10 +217,11 @@ pub fn coverage<'a>(spec: &'a Spec, transcribed: &[Transcribed]) -> Vec<(&'a Cla
 }
 
 /// The clauses with something that is not transcribed yet, one per line with how much:
-/// `sec-tobigint 1`.
+/// `sec-tobigint 1`. A section that the text itself calls non-normative lacks nothing.
 pub fn missing(spec: &Spec, transcribed: &[Transcribed]) -> Vec<(String, usize)> {
+    let informative = crate::clauses::informative(spec);
     let of = |(clause, status): (&Clause, Status)| match status {
-        Status::Missing(n) => Some((clause.id.clone(), n)),
+        Status::Missing(n) if !informative.contains(&clause.id) => Some((clause.id.clone(), n)),
         _ => None,
     };
     coverage(spec, transcribed).into_iter().filter_map(of).collect()
@@ -673,6 +686,57 @@ Repeated($x)
         assert_eq!(lost(&before, &now), ["sec-pad"]);
         assert_eq!(lost(&now, &before), Vec::<&str>::new());
         assert_eq!(lost(&now, &now), Vec::<&str>::new());
+    }
+
+    /// spec 010 FR2, spec 002 FR13: what counts as missing. A function can be a property with a function of another clause for its value, and
+    /// the condition of an early error can be an algorithm. A section that the text itself calls non-normative lacks nothing. Steps that are
+    /// text are missing in every other place.
+    #[test]
+    fn only_what_is_text_is_missing() {
+        let lines = |text: &str| text.lines().map(str::to_string).collect::<Vec<_>>();
+        let function = "<emu-clause id=\"sec-a\" type=\"built-in function\">\n";
+        let steps = "<emu-alg>\n1. Return 1.\n</emu-alg>";
+        let error = "<li>\n<p>{{error}}</p>\n<emu-alg>\n{{more}}\n{{more}}\n</emu-alg>\n</li>";
+        for (text, count) in [
+            (format!("{function}<h1>{{{{header}}}}</h1>\n<emu-alg>\n{{{{steps}}}}\n</emu-alg>"), 0),
+            (format!("{function}<h1>{{{{property}}}} ( )</h1>\n<p>{{{{fact}}}}</p>"), 0),
+            (format!("{function}<h1>a ( )</h1>\n<p>It is another one.</p>"), 1),
+            (format!("{function}<h1>a ( )</h1>\n{steps}"), 2),
+            (format!("{function}<h1>{{{{property}}}} ( )</h1>\n{steps}"), 1),
+            (error.to_string(), 0),
+            // The first lines are of the error, and the second list of steps is of nothing.
+            (format!("{error}\n{steps}"), 1),
+            (steps.to_string(), 1),
+        ] {
+            assert_eq!(untranscribed(&lines(&text)), count, "{text}");
+        }
+        let section = |says: &str| {
+            let text = format!(
+                "<emu-clause id=\"sec-a\">\n  <h1>A</h1>\n  <p>{says}</p>\n  <emu-alg>\n    1. Return 1.\n  </emu-alg>\n</emu-clause>\n"
+            );
+            missing(&Spec::parse(&text).expect("the standard has clauses"), &[])
+        };
+        assert_eq!(section("It has steps."), [("sec-a".to_string(), 1)]);
+        assert_eq!(section("This non-normative section has examples."), []);
+    }
+
+    /// spec 010 FR3: two sentences can mean the same steps, and each prints as itself.
+    #[test]
+    fn sentences_with_the_same_steps_stay_apart() {
+        let book = format!(
+            "{BOOK}\n[prose]\nreturn n\n  This function gives _n_ back.\n  This function changes nothing. {{nothing}}\n"
+        );
+        for says in ["This function gives _n_ back.", "This function changes nothing."] {
+            let standard = standard_of(
+                &book,
+                &PROSE.replace("This function gives _n_ back, but as an integer less.", says),
+            );
+            assert_eq!(wrong(&standard), Vec::<String>::new());
+            assert_eq!(
+                file::show(&standard.parts[0].clauses),
+                "clause sec-pads\n\n  function pads(n)\n    return n\n"
+            );
+        }
     }
 
     /// The rules of an operation, and the words of what their steps say.
