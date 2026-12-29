@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use spectec::il::*;
+use spectec::order;
 
 use super::Again;
 use super::complete::{self, Noticed};
@@ -185,7 +186,8 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
         [of(0, s.typ), of(1, s.rel), of(2, s.def), of(3, s.gram)].concat()
     };
     let mut all = Vec::new();
-    for d in &source.defs {
+    let defs = order::with_equations(&source.defs).map_err(|e| anyhow!(source.files.describe(&e)))?;
+    for d in &defs {
         let file = d.at.left.file;
         let path = &source.files.0[usize::from(file)];
         for d in members(d) {
@@ -204,7 +206,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
             DecD(x, ..) => hand::defined(&x.it).is_some(),
             _ => false,
         };
-        let used = sorts(free_def(d)).iter().filter_map(|x| ranks.get(x).copied()).max().unwrap_or(0);
+        let used = sorts(order::used(d)).iter().filter_map(|x| ranks.get(x).copied()).max().unwrap_or(0);
         let rank = file.max(used);
         for x in sorts(bound_def(d)) {
             ranks.insert(x, if there { 0 } else { rank });

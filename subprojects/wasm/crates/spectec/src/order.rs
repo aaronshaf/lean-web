@@ -4,8 +4,34 @@ use crate::il::*;
 
 /// Puts definitions after what they use, and those that use each other into one group.
 pub fn recursify(ds: Vec<Def>) -> Result<Vec<Def>, Error> {
+    ordered(ds, free_def)
+}
+
+/// The same definitions in an order where a grammar is also after what its equations use. The official tool leaves equations out,
+/// so `recursify` does not look at them.
+pub fn with_equations(ds: &[Def]) -> Result<Vec<Def>, Error> {
+    let all = ds.iter().flat_map(|d| if let RecD(ds) = &d.it { ds.clone() } else { vec![d.clone()] });
+    ordered(all.collect(), used)
+}
+
+/// What a definition uses, in the equations of grammars too.
+pub fn used(d: &Def) -> Sets {
+    match &d.it {
+        RecD(ds) => all(ds, used),
+        GramD(_, params, _, _, abbrevs) => {
+            let equations = all(abbrevs, |a| {
+                let body = free_sym(&a.left).plus(free_sym(&a.right)).plus(free_prems(&a.prems));
+                free_params(&a.quants).plus(body.minus(&bound_params(&a.quants)))
+            });
+            free_def(d).plus(equations.minus(&bound_params(params)))
+        }
+        _ => free_def(d),
+    }
+}
+
+fn ordered(ds: Vec<Def>, free: impl Fn(&Def) -> Sets) -> Result<Vec<Def>, Error> {
     let bounds: Vec<Sets> = ds.iter().map(bound_def).collect();
-    let frees: Vec<Sets> = ds.iter().map(free_def).collect();
+    let frees: Vec<Sets> = ds.iter().map(free).collect();
     let mut origins: [Map<usize>; 4] = Default::default();
     let sorts = |s: &Sets| [s.typ.clone(), s.rel.clone(), s.def.clone(), s.gram.clone()];
     for (i, bound) in bounds.iter().enumerate() {
