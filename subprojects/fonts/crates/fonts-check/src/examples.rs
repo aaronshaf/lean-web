@@ -313,7 +313,7 @@ impl Suite for Examples {
 
     fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         let version = version(inputs.directory("opentype")?)?;
-        let why = "its DICTs and charstrings are no structures: Fonts.Cff.Test reads it";
+        let why = "its DICTs and charstrings are not compared with its rows yet; Fonts.Cff.Test draws it";
         Ok(vec![(format!("{version}/cff2/Example-CFF2-table"), Cause::left_out(why, None))])
     }
 }
@@ -329,7 +329,8 @@ pub fn with_bytes(page: &Page) -> Vec<usize> {
     (0..page.tables.len()).filter(|at| is_one(&page.tables[*at])).collect()
 }
 
-/// Whether the examples of a page are cases: all but that of `CFF2`, whose DICTs and charstrings are no structures.
+/// Whether the examples of a page are cases: all but that of `CFF2`, whose DICTs and charstrings are no structures. A test in the kernel
+/// draws it.
 pub fn is_compared(page: &Page) -> bool {
     page.name != "cff2"
 }

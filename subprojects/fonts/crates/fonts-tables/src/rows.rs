@@ -109,41 +109,30 @@ fn up_to<'a>(words: &'a str, ends: &[&str]) -> &'a str {
 mod tests {
     use super::*;
 
-    /// spec 064 FR23: what an offset leads to and where it counts from, in every order in which the pages say it.
+    /// spec 064 FR23: what an offset leads to and where it counts from, in every order in which the pages say it. The names are none of
+    /// theirs.
     #[test]
     fn offsets_say_where_they_lead() {
         for (says, to, from) in [
+            ("Offset to B table, from beginning of A subtable.", "B table", "A subtable"),
+            ("Offset from the beginning of A table to the B Array. Set to 0 …", "B Array", "A table"),
             (
-                "Offset to Coverage table, from beginning of PairPos subtable.",
-                "Coverage table",
-                "PairPos subtable",
+                "Array of offsets to B tables. Offsets are from beginning of A subtable, x …",
+                "B tables",
+                "A subtable",
             ),
             (
-                "Offset from the beginning of CPAL table to the Palette Types Array. Set to 0 …",
-                "Palette Types Array",
-                "CPAL table",
+                "Offset in bytes from the beginning of the A table to the start of the b array.",
+                "b array",
+                "A table",
             ),
             (
-                "Array of offsets to PairSet tables. Offsets are from beginning of PairPos subtable, ordered …",
-                "PairSet tables",
-                "PairPos subtable",
+                "Offset to the b subtable, of type x, relative to the start of the A subtable.",
+                "b subtable",
+                "A subtable",
             ),
-            (
-                "Offset in bytes from the beginning of the STAT table to the start of the design axes array.",
-                "design axes array",
-                "STAT table",
-            ),
-            (
-                "Offset to the extension subtable, of lookup type x, relative to the start of the X subtable.",
-                "extension subtable",
-                "X subtable",
-            ),
-            (
-                "Array of offsets to coverage tables for the input sequence.",
-                "coverage tables for the input sequence",
-                "",
-            ),
-            ("Reserved—set to NULL.", "", ""),
+            ("Array of offsets to b tables for the c.", "b tables for the c", ""),
+            ("Nothing yet, so 0.", "", ""),
         ] {
             assert_eq!(leads_to(says), (to, from), "{says}");
         }

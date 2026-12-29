@@ -1,11 +1,11 @@
 # Plan: fonts, shaping and glyph rasterization
 
-Lane: fonts. The order of work is that of the units each step unlocks, across the whole of the texts (spec 002 FR18); each step names the requirements it serves and the test that shows it. The counts are of Dec 29 2026 and made from the texts themselves. `cargo xtask coverage Fonts` has those of OpenType's pages at any time: 1,589 units, of which 484 are transcribed and 483 closed, and 724 paragraphs that nobody has looked at. What holds the others back, the most first: 590 units have a sentence that says what should be and 509 one that says what must be, 176 are tables, 125 features, 119 instructions, 106 have steps and 41 a formula.
+Lane: fonts. The order of work is that of the units each step unlocks, across the whole of the texts (spec 002 FR18); each step names the requirements it serves and the test that shows it. The counts are of Dec 29 2026 and made from the texts themselves. `cargo xtask coverage Fonts` has those of OpenType's pages at any time: 1,589 units, of which 498 are transcribed and 496 closed, and 725 paragraphs that nobody has looked at. What holds the others back, the most first: 589 units have a sentence that says what should be and 506 one that says what must be, 178 are tables, 125 features, 119 instructions, 106 have steps, 41 a formula and 19 are tables of tags.
 
 | Text | Units | Done of all |
 |---|---|---|
 | OpenType 1.9.1, 108 pages | structures: tables of types and names | 350 of 350 |
-| the same | tables of masks and of other numbers with a meaning | 54 of 58; the four of `SROUND` and `SCANCTRL` come with step 3 |
+| the same | tables of masks, of other numbers with a meaning, and of the tags of tables | 63 of 67; the four of `SROUND` and `SCANCTRL` come with step 3 |
 | the same | examples with their bytes | 60 of 60 |
 | the same | opcodes, of 122 instructions | 0 of 219 |
 | the same | registered features; tags of scripts, languages, baselines and values | 0 of 126; of 189, 665, 7 and 38 |
@@ -28,7 +28,7 @@ Lane: fonts. The order of work is that of the units each step unlocks, across th
 8. **Mathematics, matching, fallback and loading** (FR7, FR14, FR18, FR19, FR22): `MATH` and the algorithm that stretches glyphs; CSS Fonts' matching, `@font-face`, `font-display` with time as choices, synthesized styles, and each profile's fallback lists. Shown by `math_table_matches_harfbuzz` and by the `css/css-fonts` directory of WPT.
 9. **Browsers** (FR9, FR22). Text drawn by each pinned browser against its profile. Shown by `xtask differential chromium --text`.
 
-Beside these goes what is there of the outlines: their exact coverage as a path of `Raster` (FR8), which owns coverage, and the outlines as FreeType loads them without hints (FR2, FR3), which `outlines_match_freetype` and `variable_instances_match_freetype` compare with the library. The interface of FR24 grows with the steps: outlines and metrics are there, shaping comes with 4, masks with 7, matching with 8.
+Beside these goes what is there of the outlines: their exact coverage as a path of `Raster` (FR8), which owns coverage, and the outlines as FreeType loads them without hints (FR2, FR3), which `outlines_match_freetype` and `variable_instances_match_freetype` compare with the library. The one example that `fonts/examples` leaves out, a whole table `CFF2`, comes with these, when its DICTs and charstrings can be shown token by token. The interface of FR24 grows with the steps: outlines and metrics are there, shaping comes with 4, masks with 7, matching with 8.
 
 ## Decisions
 

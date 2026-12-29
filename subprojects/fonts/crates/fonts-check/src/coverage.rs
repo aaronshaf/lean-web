@@ -566,8 +566,8 @@ impl Names {
     }
 }
 
-/// What a cell says of an offset, without where it counts from: `Offset to Coverage table, from beginning of SinglePos subtable`, `Offset
-/// from the start of this table to the item variation store table`.
+/// What a cell says of an offset, without where it counts from, which can stand before or behind where it leads: `Offset to A, from B` and
+/// `Offset from B to A`.
 fn without_origin(about: &str) -> String {
     let Some((before, after)) = about.split_once(" from ") else { return about.to_string() };
     let sentence = after.split(". ").next().unwrap_or_default();

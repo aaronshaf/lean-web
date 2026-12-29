@@ -14,13 +14,13 @@ These are described in the fifth edition of ISO/IEC 14496-22 and in the proposal
 
 ## An older version (6)
 
-`CBDT` and `CBLC` of `chromacheck-cbdt.ttf`, `3cf6f8ac….ttf` and `ee39587d….ttf` say version 2.0. OpenType has 3.0 only, and of a major version that is not known it says that it "must not" be read. FreeType and HarfBuzz read both.
+`CBDT` and `CBLC` of `chromacheck-cbdt.ttf`, `3cf6f8ac….ttf` and `ee39587d….ttf` say version 2.0. OpenType has 3.0 only, and of a major version that is not known it says that a table must not be read (`otff#table-version-numbers:5`). FreeType and HarfBuzz read both.
 
 ## Bytes that nothing leads to (24)
 
 | Tables | What they have |
 |---|---|
-| `CFF ` of six `MathTestFont*.otf`, of `55c88ebb….ttf`, `663aef6b….ttf`, `a014549f….ttf`, `341421e6….ttf`, `757ebd57….ttf`, `7e14e788….ttf`, `TestCMAP14.otf`, `TestGPOSTwo.otf`, `TestGSUBOne.otf` and `TestKERNOne.otf` | after an INDEX without objects, `0000`, the two bytes `01 01`: the size of its offsets and its first offset. #5176, §5, says that "an empty INDEX is represented by a count field with a 0 value and no additional fields", and is "2 bytes" long. Offsets lead to everything after them, so nothing goes wrong |
+| `CFF ` of six `MathTestFont*.otf`, of `55c88ebb….ttf`, `663aef6b….ttf`, `a014549f….ttf`, `341421e6….ttf`, `757ebd57….ttf`, `7e14e788….ttf`, `TestCMAP14.otf`, `TestGPOSTwo.otf`, `TestGSUBOne.otf` and `TestKERNOne.otf` | after an INDEX without objects, `0000`, the two bytes `01 01`: the size of its offsets and its first offset. By #5176, §5, an INDEX without objects ends after its count, which is 0, so it has 2 bytes. Offsets lead to everything after them, so nothing goes wrong |
 | `CFF ` of `cff1_encoding_many_codes.otf` | 121 bytes after an encoding of the format 1 with two ranges |
 | `GSUB` of `AdobeVFPrototype.WA.gpos.otf` | 4 zeros after the header of version 1.0: room for the offset that version 1.1 has |
 | `GDEF` of `Cantarell.A.otf`, `Cantarell-VF-ABC.otf`, `RocherColorGX.abc.ttf` and `a232bb73….ttf` | 4 or 6 zeros after the header, for the same reason: a header of version 1.0 or 1.2 with the size of 1.3 |
@@ -34,9 +34,9 @@ These are described in the fifth edition of ISO/IEC 14496-22 and in the proposal
 | `GSUB`, `GPOS` and `glyf` of `36f8e7f3….ttf` and `ecc344a5….ttf` | bytes that a fuzzer changed |
 | `GDEF`, `GSUB`, `GPOS` and `OS/2` of `clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160` | the same, and offsets beyond the end of the file |
 | `CBDT` and `CBLC` of `7b6ce3c3….ttf` and `f1c90411….ttf`, `CBDT` of `738df86a….ttf` | bitmaps for more glyphs than their offsets reach, for the bounds of HarfBuzz's reader |
-| `COLR` of `colr-short-colorline.ttf` | a color line that says it has 2,570 stops, where the table has room for 3 |
-| `COLR` of `NotoColrEmojiGlyf-Regular.subset.ttf` | version 1 with a header that ends before the last three offsets |
-| `STAT` of `stat-current-unknown.ttf` | an axis value of the format 119 |
+| `COLR` of `colr-short-colorline.ttf` | a color line that says it has 4 stops, where the table has room for 3 |
+| `COLR` of `NotoColrEmojiGlyf-Regular.subset.ttf` | version 1 with a header that ends before the last two offsets |
+| `STAT` of `stat-current-unknown.ttf` | an axis value of the format 42 |
 | `GSUB` of `context-format6.ttf` | a context of the format 6 |
 | `CFF2` of `varc-short-cff2.otf` | a FontDICTSelect whose sentinel is not the number of glyphs |
 | `GSUB` of `HarfBust.ttf` | ligatures that share their bytes, and offsets beyond the end: a game that HarfBuzz's authors play with shaping |
