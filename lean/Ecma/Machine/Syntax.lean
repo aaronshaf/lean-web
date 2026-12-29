@@ -21,16 +21,16 @@ def isJust (nt : Name) (start stop : Nat) : ParseNode → Bool
         | _ => false
   | _ => false
 
-/-- The text of a statement that "consists entirely of a |StringLiteral| token followed by a semicolon": where
-the token is. -/
+/-- An |ExpressionStatement| that "consists entirely of a |StringLiteral| token followed by a semicolon" (§11.2.1): where the
+token is. The item is the statement, or the node it stands for by a chain of productions with one symbol each. -/
 def directive? (n : ParseNode) : Option (Nat × Nat) :=
-  match n.items n%"ExpressionStatement" [] with
-  | [s] => match Nat.beq s.start n.start && Nat.beq s.stop n.stop, s.kids with
-    | true, e :: _ => match isJust n%"StringLiteral" e.start e.stop e with
+  match n.as? n%"ExpressionStatement" with
+  | some s => match s.kids with
+    | e :: _ => match isJust n%"StringLiteral" e.start e.stop e with
       | true => some (e.start, e.stop)
       | false => none
-    | _, _ => none
-  | _ => none
+    | [] => none
+  | none => none
 
 /-- Where the tokens of the Directive Prologue are: "the longest sequence of |ExpressionStatement|s occurring
 as the initial |StatementListItem|s or |ModuleItem|s" that are directives (§11.2.1). -/
@@ -40,11 +40,12 @@ def prologue : List ParseNode → List (Nat × Nat)
     | some d => d :: prologue ns
     | none => []
 
-/-- The statements of a |ScriptBody|, |FunctionBody| or |ModuleBody|. -/
+/-- The items of a body: the |ModuleItem|s of a |ModuleBody|, and otherwise the |StatementListItem|s of a |ScriptBody| or a
+|FunctionBody|. A |ModuleBody| has only |ModuleItem|s, and the others have no |ModuleItem| at all, so one walk is enough. -/
 def bodyItems (n : ParseNode) : List ParseNode :=
-  match n.items n%"ModuleItem" [] with
-  | [] => n.items n%"StatementListItem" []
-  | ns => ns
+  match n.isInstance n%"ModuleBody" with
+  | true => n.items n%"ModuleItem" []
+  | false => n.items n%"StatementListItem" []
 
 /-- Whether a nonterminal is the code of a function or class of its own: "Contains" does not look into it
 (§8.5.1), except for what a statement cannot be in. -/

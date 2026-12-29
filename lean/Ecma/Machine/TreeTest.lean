@@ -97,4 +97,53 @@ example :
       tree 30 n%"Block.1" [.term 6 7, list 31 (labelled 33 7), .term 9 10],
       tree 8 n%"FunctionExpression.1" [tree 9 n%"Block.1" [list 10 (function 12 11)]]]) []).map ParseNode.id = [7, 35] := by decide
 
+/-! ## Directive Prologues (§11.2.1) -/
+
+/-- `'ab';` as a |StatementListItem|, from the position `pos`; `between` can put something around the literal. -/
+def directive (id pos : Nat) (between : ParseNode → ParseNode := fun e => e) : ParseNode :=
+  let literal := tree (id + 4) n%"Literal.4" [tree (id + 5) n%"StringLiteral.2" [.term pos (pos + 4)]]
+  above id n%"StatementListItem.1" (above (id + 1) n%"Statement.4"
+    (tree (id + 2) n%"ExpressionStatement.1"
+      [above (id + 3) n%"Expression.1" (between literal), .term (pos + 4) (pos + 5)]))
+
+/-- `{ … }` as a |StatementListItem|. -/
+def block (id : Nat) (items : List ParseNode) : ParseNode :=
+  above id n%"StatementListItem.1" (above (id + 1) n%"Statement.1"
+    (tree (id + 2) n%"Block.1" ([.term 0 1] ++ items ++ [.term 98 99])))
+
+/-- A |StatementList| of these items, as the grammar builds it: one at a time, from the left. -/
+def statements (id : Nat) : List ParseNode → ParseNode
+  | [] => .absent
+  | n :: ns => ns.foldl (fun l n => tree id n%"StatementList.2" [l, n]) (above id n%"StatementList.1" n)
+
+/-- The |FunctionBody| of these items. -/
+def body (ns : List ParseNode) : ParseNode :=
+  above 90 n%"FunctionBody.1" (above 91 n%"FunctionStatementList.1" (statements 92 ns))
+
+/-- spec 011 FR2, spec 015 FR13 (§11.2.1): the Directive Prologue is "the longest sequence of |ExpressionStatement|s occurring as
+the initial |StatementListItem|s" of a body "where each |ExpressionStatement| in the sequence consists entirely of a
+|StringLiteral| token followed by a semicolon". So it ends at the first item that is anything else: another statement, or a string
+with something around it. -/
+theorem directive_prologues :
+    let of := fun ns => prologue (bodyItems (body ns))
+    let called := fun e : ParseNode => tree 80 n%"CallExpression.1" [e, .term e.stop (e.stop + 2)]
+    of [] = [] ∧ of [directive 1 0, directive 11 5] = [(0, 4), (5, 9)] ∧
+    of [directive 1 0, directive 11 5 called, directive 21 12] = [(0, 4)] ∧
+    of [block 1 [directive 11 1], directive 21 6] = [] ∧
+    of [directive 1 0, block 11 [directive 21 5], directive 31 12] = [(0, 4)] ∧
+    of [above 1 n%"StatementListItem.1" (above 2 n%"Statement.11" (tree 3 n%"LabelledStatement.1"
+      [.term 0 1, .term 1 2, above 4 n%"LabelledItem.1" (directive 5 2)])), directive 21 8] = [] := by decide
+
+/-- spec 011 FR2 (§11.2.1): the items of a |ModuleBody| are its |ModuleItem|s, so a directive between two that are no
+|ExpressionStatement| is not in the prologue. -/
+theorem directive_prologues_of_modules :
+    let item := fun id n => above id n%"ModuleItem.3" n
+    let module := fun ns : List ParseNode => tree 90 n%"ModuleBody.1" [match ns with
+      | [] => .absent
+      | n :: ns => ns.foldl (fun l n => tree 91 n%"ModuleItemList.2" [l, n]) (above 91 n%"ModuleItemList.1" n)]
+    let exported := above 40 n%"ModuleItem.2" (tree 41 n%"ExportDeclaration.4" [.term 0 6, directive 42 7])
+    prologue (bodyItems (module [item 1 (directive 2 0), item 11 (directive 12 5)])) = [(0, 4), (5, 9)] ∧
+    prologue (bodyItems (module [exported, item 1 (directive 2 20)])) = [] ∧
+    prologue (bodyItems (module [item 1 (directive 2 0), exported, item 11 (directive 12 20)])) = [(0, 4)] := by decide
+
 end Ecma.Machine.TreeTest
