@@ -45,6 +45,8 @@ What breaks a rule of the format and still has one meaning is read, and what has
 | Where | What the text says | What is done here |
 |---|---|---|
 | OpenType, "Coordinate Scales and Normalization" | Normalization is done in 16.16; not how a quotient is rounded | To the nearest number, halves away from zero |
+| The same, the formula for `avar` | A ratio, and then a product; not whether the ratio is rounded to 16.16 before | It is not: the product comes first, and the quotient is rounded once, as in FreeType. With a rounded ratio about one value in a hundred comes out one step beside it |
+| `avar`, a record that does not come after the one before it, or goes back | It "may be ignored" | It is ignored, so the default and the ends of an axis always stay where they are |
 | The table directory, two tables with one tag | "behaviour is unpredictable" | The first one counts |
 | `maxp`, `fvar`, `gvar`, `CFF ` and the stores: how many glyphs and axes there are | They "must be the same" | Another number is a fault. A font whose `fvar` has no axes has no variations, and what is about them is ignored, as `fvar` says |
 | Regions of a store whose peaks are all 0 | The algorithm gives them a scalar of 1 everywhere; the default instance has no adjustments | They count everywhere but at the default instance |

@@ -141,6 +141,20 @@ theorem coordinates_of_an_instance :
     (at_ bent [("wght", 550), ("wdth", 75)]).toOption = some [0x2000, -8192] := by
   decide +kernel
 
+/-- spec 064 FR3: the value of `avar` is rounded once. In the standard's example a ratio that is rounded first would give -32766 here,
+and -8191 for the 2.14. -/
+theorem roundings_of_avar : bend exampleMaps (-49150) = -32767 ∧ toF2Dot14 (bend exampleMaps (-49150)) = -8192 := by decide +kernel
+
+/-- spec 064 FR3: a correspondence of `avar` that does not come after those before it, or goes back, is left out. When it is one of
+the three that have to be there, `avar` does nothing on that axis. -/
+theorem correspondences_out_of_order :
+    let maps (between : List AxisValueMap) := [⟨-0x4000, -0x4000⟩, ⟨0, 0⟩] ++ between ++ [⟨0x4000, 0x4000⟩]
+    let half := 0x8000
+    bend (maps [⟨0x2000, 0x1000⟩]) half = 0x4000 ∧ bend (maps [⟨0x2000, 0x1000⟩, ⟨0x1000, 0x2000⟩, ⟨0x3000, 0x800⟩]) half = 0x4000 ∧
+    bend (maps [⟨0x2000, 0x1000⟩, ⟨0x2000, 0x3000⟩]) half = 0x4000 ∧ bend (maps [⟨0x2000, 0x6000⟩]) half = half ∧
+    bend [⟨-0x4000, -0x4000⟩, ⟨0, 0x2000⟩, ⟨0, 0⟩, ⟨0x4000, 0x4000⟩] half = half := by
+  decide +kernel
+
 /-! ## Metrics and other values of an instance -/
 
 /-- A font with an axis, and a table whose store has a row for each of these pairs: what it adds at the end of the axis, and at
