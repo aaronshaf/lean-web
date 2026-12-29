@@ -1,3 +1,11 @@
+clause sec-set-records
+
+  fields Set Record
+    [[SetObject]]: Object
+    [[Size]]: nonnegative integer | +∞
+    [[Has]]: function object
+    [[Keys]]: function object
+
 clause sec-getsetrecord
 
   operation GetSetRecord(obj: language value): normal(Set Record) | throw

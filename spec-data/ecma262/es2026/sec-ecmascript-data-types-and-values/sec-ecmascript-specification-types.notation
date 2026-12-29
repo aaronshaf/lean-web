@@ -1,3 +1,10 @@
+clause sec-completion-record-specification-type
+
+  fields Completion Record
+    [[Type]]: ~normal~ | ~break~ | ~continue~ | ~return~ | ~throw~
+    [[Value]]: anything except Completion Record
+    [[Target]]: String | ~empty~
+
 clause sec-normalcompletion
 
   operation NormalCompletion(value: anything except Completion Record): normal skipping return checks
@@ -19,6 +26,14 @@ clause sec-updateempty
     assert if completionRecord is a (return | throw) then completionRecord.[[Value]] is not ~empty~
     if completionRecord.[[Value]] is not ~empty~ then return ? completionRecord
     return Completion Record { [[Type]]: completionRecord.[[Type]], [[Value]]: value, [[Target]]: completionRecord.[[Target]] }
+
+clause sec-reference-record-specification-type
+
+  fields Reference Record
+    [[Base]]: language value | Environment Record | ~unresolvable~
+    [[ReferencedName]]: language value | Private Name
+    [[Strict]]: Boolean
+    [[ThisValue]]: language value | ~empty~
 
 clause sec-ispropertyreference
 
@@ -245,3 +260,23 @@ clause sec-copydatablockbytes
       set fromIndex = fromIndex + 1
       set count = count - 1
     return ~unused~
+
+clause sec-privateelement-specification-type
+
+  fields PrivateElement
+    [[Key]]: Private Name
+    [[Kind]]: ~field~ | ~method~ | ~accessor~
+    [[Value]] for ~field~, ~method~: language value
+    [[Get]] for ~accessor~: function object | undefined
+    [[Set]] for ~accessor~: function object | undefined
+
+clause sec-classfielddefinition-record-specification-type
+
+  fields ClassFieldDefinition Record
+    [[Name]]: Private Name | String | Symbol
+    [[Initializer]]: ECMAScript function object | ~empty~
+
+clause sec-classstaticblockdefinition-record-specification-type
+
+  fields ClassStaticBlockDefinition Record
+    [[BodyFunction]]: ECMAScript function object

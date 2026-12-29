@@ -8,7 +8,7 @@
     </emu-note>
     <p>While an agent's executing thread is executing algorithmic steps, the agent is the <dfn id="surrounding-agent" variants="surrounding agents">surrounding agent</dfn> for those steps. The steps use the surrounding agent to access the specification-level execution objects held within the agent: the running execution context, the execution context stack, and the Agent Record's fields.</p>
     <p>An <dfn variants="agent signifiers">agent signifier</dfn> is a globally-unique opaque value used to identify an Agent.</p>
-    <emu-table id="table-agent-record" caption="Agent Record Fields">
+    <emu-table id="table-agent-record" caption="{{members * Fields}}">
       <table>
         <thead>
           <tr>
@@ -18,48 +18,48 @@
           </tr>
         </thead>
         <tr>
-          <td>[[LittleEndian]]</td>
-          <td>a Boolean</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>The default value computed for the <em>isLittleEndian</em> parameter when it is needed by the algorithms GetValueFromBuffer and SetValueInBuffer. The choice is implementation-defined and should be the alternative that is most efficient for the implementation.</td>
         </tr>
         <tr>
-          <td>[[CanBlock]]</td>
-          <td>a Boolean</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>Determines whether the agent can block or not.</td>
         </tr>
         <tr>
-          <td>[[Signifier]]</td>
-          <td>an agent signifier</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>Uniquely identifies the agent within its agent cluster.</td>
         </tr>
         <tr>
-          <td>[[IsLockFree1]]</td>
-          <td>a Boolean</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>*true* if atomic operations on one-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
         </tr>
         <tr>
-          <td>[[IsLockFree2]]</td>
-          <td>a Boolean</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>*true* if atomic operations on two-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
         </tr>
         <tr>
-          <td>[[IsLockFree8]]</td>
-          <td>a Boolean</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>*true* if atomic operations on eight-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
         </tr>
         <tr>
-          <td>[[CandidateExecution]]</td>
-          <td>a candidate execution Record</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>See the memory model.</td>
         </tr>
         <tr>
-          <td>[[KeptAlive]]</td>
-          <td>a List of either Objects or Symbols</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>Initially a new empty List, representing the list of objects and/or symbols to be kept alive until the end of the current Job</td>
         </tr>
         <tr>
-          <td>[[ModuleAsyncEvaluationCount]]</td>
-          <td>an integer</td>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
           <td>Initially 0, used to assign unique incrementing values to the [[AsyncEvaluationOrder]] field of modules that are asynchronous or have asynchronous dependencies.</td>
         </tr>
       </table>

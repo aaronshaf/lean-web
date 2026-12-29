@@ -8,7 +8,7 @@
       <emu-clause id="sec-iterable-interface">
         <h1>The Iterable Interface</h1>
         <p>The <dfn variants="iterable,iterables,iterable object,iterable objects">iterable interface</dfn> includes the property described in <emu-xref href="#table-iterable-interface-required-properties"></emu-xref>:</p>
-        <emu-table id="table-iterable-interface-required-properties" caption="Iterable Interface Required Properties" oldids="table-52">
+        <emu-table id="table-iterable-interface-required-properties" caption="{{members * Required Properties}}" oldids="table-52">
           <table>
             <thead>
               <tr>
@@ -25,10 +25,10 @@
             </thead>
             <tr>
               <td>
-                `%Symbol.iterator%`
+                {{name}}
               </td>
               <td>
-                a function that returns an iterator object
+                {{type}}
               </td>
               <td>
                 The returned object must conform to the iterator interface.
@@ -41,7 +41,7 @@
       <emu-clause id="sec-iterator-interface">
         <h1>The Iterator Interface</h1>
         <p>An object that implements the <dfn variants="iterator object,iterator objects,iterator,iterators">iterator interface</dfn> must include the property in <emu-xref href="#table-iterator-interface-required-properties"></emu-xref>. Such objects may also implement the properties in <emu-xref href="#table-iterator-interface-optional-properties"></emu-xref>.</p>
-        <emu-table id="table-iterator-interface-required-properties" caption="Iterator Interface Required Properties" oldids="table-53">
+        <emu-table id="table-iterator-interface-required-properties" caption="{{members * Required Properties}}" oldids="table-53">
           <table>
             <thead>
               <tr>
@@ -58,10 +58,10 @@
             </thead>
             <tr>
               <td>
-                *"next"*
+                {{name}}
               </td>
               <td>
-                a function that returns an IteratorResult object
+                {{type}}
               </td>
               <td>
                 The returned object must conform to the IteratorResult interface. If a previous call to the `next` method of an iterator has returned an IteratorResult object whose *"done"* property is *true*, then all subsequent calls to the `next` method of that object should also return an IteratorResult object whose *"done"* property is *true*. However, this requirement is not enforced.
@@ -72,7 +72,7 @@
         <emu-note>
           <p>Arguments may be passed to the `next` function but their interpretation and validity is dependent upon the target iterator. The for-of statement and other common users of iterators do not pass any arguments, so iterator objects that expect to be used in such a manner must be prepared to deal with being called with no arguments.</p>
         </emu-note>
-        <emu-table id="table-iterator-interface-optional-properties" caption="Iterator Interface Optional Properties" oldids="table-54">
+        <emu-table id="table-iterator-interface-optional-properties" caption="{{members * Optional Properties}}" oldids="table-54">
           <table>
             <thead>
               <tr>
@@ -89,10 +89,10 @@
             </thead>
             <tr>
               <td>
-                *"return"*
+                {{name}}
               </td>
               <td>
-                a function that returns an IteratorResult object
+                {{type}}
               </td>
               <td>
                 The returned object must conform to the IteratorResult interface. Invoking this method notifies the iterator object that the caller does not intend to make any more `next` method calls to the iterator. The returned IteratorResult object will typically have a *"done"* property whose value is *true*, and a *"value"* property with the value passed as the argument of the `return` method. However, this requirement is not enforced.
@@ -100,10 +100,10 @@
             </tr>
             <tr>
               <td>
-                *"throw"*
+                {{name}}
               </td>
               <td>
-                a function that returns an IteratorResult object
+                {{type}}
               </td>
               <td>
                 The returned object must conform to the IteratorResult interface. Invoking this method notifies the iterator object that the caller has detected an error condition. The argument may be used to identify the error condition and typically will be an exception object. A typical response is to `throw` the value passed as the argument. If the method does not `throw`, the returned IteratorResult object will typically have a *"done"* property whose value is *true*.
@@ -119,7 +119,7 @@
       <emu-clause id="sec-asynciterable-interface">
         <h1>The Async Iterable Interface</h1>
         <p>The <dfn variants="async iterable,async iterables,async iterable object,async iterable objects">async iterable interface</dfn> includes the properties described in <emu-xref href="#table-async-iterable"></emu-xref>:</p>
-        <emu-table id="table-async-iterable" caption="Async Iterable Interface Required Properties">
+        <emu-table id="table-async-iterable" caption="{{members * Required Properties}}">
           <table>
             <thead>
               <tr>
@@ -129,8 +129,8 @@
               </tr>
             </thead>
             <tr>
-              <td>`%Symbol.asyncIterator%`</td>
-              <td>a function that returns an async iterator object</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The returned object must conform to the async iterator interface.</td>
             </tr>
           </table>
@@ -140,7 +140,7 @@
       <emu-clause id="sec-asynciterator-interface">
         <h1>The Async Iterator Interface</h1>
         <p>An object that implements the <dfn variants="async iterator object,async iterator objects,async iterator,async iterators">async iterator interface</dfn> must include the properties in <emu-xref href="#table-async-iterator-required"></emu-xref>. Such objects may also implement the properties in <emu-xref href="#table-async-iterator-optional"></emu-xref>.</p>
-        <emu-table id="table-async-iterator-required" caption="Async Iterator Interface Required Properties">
+        <emu-table id="table-async-iterator-required" caption="{{members * Required Properties}}">
           <table>
             <thead>
               <tr>
@@ -150,8 +150,8 @@
               </tr>
             </thead>
             <tr>
-              <td>*"next"*</td>
-              <td>a function that returns a promise for an IteratorResult object</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>
                 <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. If a previous call to the `next` method of an async iterator has returned a promise for an IteratorResult object whose *"done"* property is *true*, then all subsequent calls to the `next` method of that object should also return a promise for an IteratorResult object whose *"done"* property is *true*. However, this requirement is not enforced.</p>
 
@@ -163,7 +163,7 @@
         <emu-note>
           <p>Arguments may be passed to the `next` function but their interpretation and validity is dependent upon the target async iterator. The `for`-`await`-`of` statement and other common users of async iterators do not pass any arguments, so async iterator objects that expect to be used in such a manner must be prepared to deal with being called with no arguments.</p>
         </emu-note>
-        <emu-table id="table-async-iterator-optional" caption="Async Iterator Interface Optional Properties">
+        <emu-table id="table-async-iterator-optional" caption="{{members * Optional Properties}}">
           <table>
             <thead>
               <tr>
@@ -173,8 +173,8 @@
               </tr>
             </thead>
             <tr>
-              <td>*"return"*</td>
-              <td>a function that returns a promise for an IteratorResult object</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>
                 <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. Invoking this method notifies the async iterator object that the caller does not intend to make any more `next` method calls to the async iterator. The returned promise will fulfill with an IteratorResult object which will typically have a *"done"* property whose value is *true*, and a *"value"* property with the value passed as the argument of the `return` method. However, this requirement is not enforced.</p>
 
@@ -182,8 +182,8 @@
               </td>
             </tr>
             <tr>
-              <td>*"throw"*</td>
-              <td>a function that returns a promise for an IteratorResult object</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>
                 <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. Invoking this method notifies the async iterator object that the caller has detected an error condition. The argument may be used to identify the error condition and typically will be an exception object. A typical response is to return a rejected promise which rejects with the value passed as the argument.</p>
 
@@ -200,7 +200,7 @@
       <emu-clause id="sec-iteratorresult-interface">
         <h1>The IteratorResult Interface</h1>
         <p>The <dfn variants="IteratorResult object,IteratorResult objects">IteratorResult interface</dfn> includes the properties listed in <emu-xref href="#table-iteratorresult-interface-properties"></emu-xref>:</p>
-        <emu-table id="table-iteratorresult-interface-properties" caption="IteratorResult Interface Properties" oldids="table-55">
+        <emu-table id="table-iteratorresult-interface-properties" caption="{{members * Properties}}" oldids="table-55">
           <table>
             <thead>
               <tr>
@@ -217,10 +217,10 @@
             </thead>
             <tr>
               <td>
-                *"done"*
+                {{name}}
               </td>
               <td>
-                a Boolean
+                {{type}}
               </td>
               <td>
                 This is the result status of an iterator `next` method call. If the end of the iterator was reached *"done"* is *true*. If the end was not reached *"done"* is *false* and a value is available. If a *"done"* property (either own or inherited) does not exist, it is considered to have the value *false*.
@@ -228,10 +228,10 @@
             </tr>
             <tr>
               <td>
-                *"value"*
+                {{name}}
               </td>
               <td>
-                an ECMAScript language value
+                {{type}}
               </td>
               <td>
                 If done is *false*, this is the current iteration element value. If done is *true*, this is the return value of the iterator, if it supplied one. If the iterator does not have a return value, *"value"* is *undefined*. In that case, the *"value"* property may be absent from the conforming object if it does not inherit an explicit *"value"* property.
@@ -591,7 +591,7 @@
       <emu-clause id="sec-properties-of-async-from-sync-iterator-instances">
         <h1>Properties of Async-from-Sync Iterator Instances</h1>
         <p>Async-from-Sync Iterator instances are ordinary objects that inherit properties from the %AsyncFromSyncIteratorPrototype% intrinsic object. Async-from-Sync Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-async-from-sync-iterator-internal-slots"></emu-xref>.</p>
-        <emu-table id="table-async-from-sync-iterator-internal-slots" caption="Internal Slots of Async-from-Sync Iterator Instances">
+        <emu-table id="table-async-from-sync-iterator-internal-slots" caption="{{members Internal Slots of * Instances}}">
           <table>
             <thead>
               <tr>
@@ -608,10 +608,10 @@
             </thead>
             <tr>
               <td>
-                [[SyncIteratorRecord]]
+                {{name}}
               </td>
               <td>
-                an Iterator Record
+                {{type}}
               </td>
               <td>
                 Represents the original synchronous iterator which is being adapted.

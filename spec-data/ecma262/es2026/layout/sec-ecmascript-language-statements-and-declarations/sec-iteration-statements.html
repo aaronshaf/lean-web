@@ -462,7 +462,7 @@
         <emu-clause id="sec-properties-of-for-in-iterator-instances">
           <h1>Properties of For-In Iterator Instances</h1>
           <p>For-In Iterator instances are ordinary objects that inherit properties from the %ForInIteratorPrototype% intrinsic object. For-In Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-for-in-iterator-instance-slots"></emu-xref>.</p>
-          <emu-table id="table-for-in-iterator-instance-slots" caption="Internal Slots of For-In Iterator Instances">
+          <emu-table id="table-for-in-iterator-instance-slots" caption="{{members Internal Slots of * Instances}}">
             <table>
               <thead>
                 <tr>
@@ -479,10 +479,10 @@
               </thead>
               <tr>
                 <td>
-                  [[Object]]
+                  {{name}}
                 </td>
                 <td>
-                  an Object
+                  {{type}}
                 </td>
                 <td>
                   The Object value whose properties are being iterated.
@@ -490,10 +490,10 @@
               </tr>
               <tr>
                 <td>
-                  [[ObjectWasVisited]]
+                  {{name}}
                 </td>
                 <td>
-                  a Boolean
+                  {{type}}
                 </td>
                 <td>
                   *true* if the iterator has invoked [[OwnPropertyKeys]] on [[Object]], *false* otherwise.
@@ -501,10 +501,10 @@
               </tr>
               <tr>
                 <td>
-                  [[VisitedKeys]]
+                  {{name}}
                 </td>
                 <td>
-                  a List of Strings
+                  {{type}}
                 </td>
                 <td>
                   The values that have been emitted by this iterator thus far.
@@ -512,10 +512,10 @@
               </tr>
               <tr>
                 <td>
-                  [[RemainingKeys]]
+                  {{name}}
                 </td>
                 <td>
-                  a List of Strings
+                  {{type}}
                 </td>
                 <td>
                   The values remaining to be emitted for the current object, before iterating the properties of its prototype (if its prototype is not *null*).

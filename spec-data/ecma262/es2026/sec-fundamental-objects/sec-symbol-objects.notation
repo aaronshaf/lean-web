@@ -36,6 +36,10 @@ clause sec-symbol.for
     #append(GlobalSymbolRegistry Record { [[Key]]: stringKey, [[Symbol]]: newSymbol }, #symbolRegistry())
     return newSymbol
 
+  fields GlobalSymbolRegistry Record
+    [[Key]]: String
+    [[Symbol]]: Symbol
+
 clause sec-symbol.hasinstance
 
   property Symbol.hasInstance

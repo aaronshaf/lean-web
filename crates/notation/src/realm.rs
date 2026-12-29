@@ -13,6 +13,7 @@ use crate::corrections::LEFT_OUT;
 use crate::edition::Transcribed;
 use crate::file::{Header, Item, Kind};
 use crate::lean::literal;
+use crate::members;
 use crate::program::alg_id;
 use crate::term::{Line, Term};
 
@@ -385,7 +386,7 @@ pub fn realm<'a>(parts: &[&'a Transcribed]) -> Result<Option<Realm>> {
             _ => {}
         }
     }
-    reader.finish().map(Some)
+    reader.finish(&members::intrinsics(parts)?).map(Some)
 }
 
 impl<'a> Reader<'a> {
@@ -529,7 +530,7 @@ impl<'a> Reader<'a> {
         self.add(owner, Property { key, definition, only: only(facts)? })
     }
 
-    fn finish(mut self) -> Result<Realm> {
+    fn finish(mut self, listed: &[(String, Option<String>)]) -> Result<Realm> {
         for id in &self.named {
             let symbol = id.starts_with("Symbol.") && id != "Symbol.prototype";
             if !symbol && !self.objects.contains_key(id) {
@@ -545,6 +546,16 @@ impl<'a> Reader<'a> {
             entries.push((id.clone(), code));
         }
 
+        for (id, global) in listed {
+            ensure!(self.objects.contains_key(id), "the realm has no %{id}%, which a table lists");
+            if let Some(global) = global {
+                let is_it = |property: &Property| {
+                    property.key == Key::Text(global.clone())
+                        && matches!(&property.definition, Definition::Data { value, .. } if *value == intrinsic(id))
+                };
+                ensure!(self.globals.iter().any(is_it), "`{global}` is not %{id}%, as a table says");
+            }
+        }
         let globals = self.globals.iter().map(definition).collect::<Result<_>>()?;
         Ok(Realm { intrinsics: table(entries), globals: Code::List(globals), simple })
     }

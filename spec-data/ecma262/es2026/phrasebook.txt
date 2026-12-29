@@ -173,10 +173,80 @@ PromiseReaction Record | a PromiseReaction Record | PromiseReaction Records
 SyntaxError object | a *SyntaxError* object | *SyntaxError* objects
 Module Namespace Object | a Module Namespace Object | Module Namespace Objects
 FinalizationRegistry | a FinalizationRegistry | FinalizationRegistries
+ECMAScript code execution context | an ECMAScript code execution context | ECMAScript code execution contexts
+candidate execution Record | a candidate execution Record | candidate execution Records
+Agent Events Record | an Agent Events Record | Agent Events Records
+Chosen Value Record | a Chosen Value Record | Chosen Value Records
+Memory event | a Memory event | Memory events
+Shared Data Block event | a Shared Data Block event | Shared Data Block events
+Synchronize event | a Synchronize event | Synchronize events
+AsyncGeneratorRequest | an AsyncGeneratorRequest | AsyncGeneratorRequest Records
+nonnegative extended mathematical value | a non-negative extended mathematical value | non-negative extended mathematical values
+
+# The types in the signatures of internal methods (§6.1.7.2), and in the table of what numeric operations return (§6.1.6).
+[signature]
+anything
+  <em>any</em>
+null
+  Null
+undefined
+  Undefined
+Object
+  Object
+Boolean
+  Boolean
+Property Descriptor
+  Property Descriptor
+List of property key
+  List of property keys
+List of anything
+  a List of <em>any</em>
+Number
+  Number
+BigInt
+  BigInt
+String
+  String
+Boolean | undefined
+  Boolean or *undefined* (for unordered inputs)
+throw
+  a throw completion
+normal(BigInt) | throw
+  either a normal completion containing a BigInt or a throw completion
+
+# Records whose fields a sentence gives, and no table (§22.2.2.1).
+[record]
+Record { [[StartIndex]]: integer, [[EndIndex]]: integer }
+  A <dfn id="pattern-capturerange" variants="CaptureRanges">CaptureRange</dfn> is a Record { [[StartIndex]], [[EndIndex]] } that represents the range of characters included in a capture, where [[StartIndex]] is an integer representing the start index (inclusive) of the range within _Input_, and [[EndIndex]] is an integer representing the end index (exclusive) of the range within _Input_. For any CaptureRange, these indices must satisfy the invariant that [[StartIndex]] ≤ [[EndIndex]].
+Record { [[Input]]: List of character, [[EndIndex]]: integer, [[Captures]]: List of (CaptureRange | undefined) }
+  A <dfn id="pattern-matchstate" variants="MatchStates" oldids="pattern-matchresult">MatchState</dfn> is a Record { [[Input]], [[EndIndex]], [[Captures]] } where [[Input]] is a List of characters representing the String being matched, [[EndIndex]] is an integer, and [[Captures]] is a List of values, one for each left-capturing parenthesis in the pattern. MatchStates are used to represent partial match states in the regular expression matching algorithms. The [[EndIndex]] is one plus the index of the last input character matched so far by the pattern, while [[Captures]] holds the results of capturing parentheses. The _n_<sup>th</sup> element of [[Captures]] is either a CaptureRange representing the range of characters captured by the _n_<sup>th</sup> set of capturing parentheses, or *undefined* if the _n_<sup>th</sup> set of capturing parentheses hasn't been reached yet. Due to backtracking, many MatchStates may be in use at any time during the matching process.
+
+[members]
+numeric type
+iterable interface
+iterator interface
+async iterable interface
+async iterator interface
+IteratorResult interface
+Generator execution context
 
 [kind]
 anything
   anything
+$t default $v
+  $t:kind (default value is $v:atom)
+Record
+  a Record whose field names are intrinsic keys and whose values are objects {intrinsics}
+function object
+  a callable Object {callable}
+  a function that returns an iterator object {of-iterator}
+  a function that returns an async iterator object {of-async-iterator}
+  a function that returns an IteratorResult object {of-result}
+  a function that returns a promise for an IteratorResult object {of-promise}
+List of List of $t
+  a List of pairs of $t:types {pairs}
+integer from [[$f]]
+  an integer ≥ [[$f]]
 code point
   a Unicode code point {unicode}
 source text
@@ -1872,14 +1942,25 @@ A module namespace exotic object is an exotic object that exposes the bindings
 ". Additional early error rules for * in direct eval are defined in {x}."
 ". NOTE: This sorting is observable only in that hosts are prohibited from changing behaviour based on the order in which attributes are enumerated."
 
+# What a sentence says that Records, values and objects have, and no table lists: "Every Environment Record has an [[OuterEnv]] field" (§9.1),
+# "a ResolvedBinding Record, of the form { [[Module]]: Module Record, [[BindingName]]: String | ~namespace~ }" (§16.2.1.5), "Each Symbol has
+# an immutable [[Description]] internal slot" (§6.1.5), "Each Private Name has an associated immutable [[Description]] internal slot"
+# (§6.2.12), "Symbol instances have a [[SymbolData]] internal slot" (§20.4.4), "BigInt instances also have a [[BigIntData]] internal slot"
+# (§21.2.4), "An [[IsHTMLDDA]] internal slot may exist on host-defined objects" (§B.3.6).
+[forms]
+Environment Record: [[OuterEnv]]
+ResolvedBinding Record: [[Module]], [[BindingName]]
+Symbol: [[Description]]
+Private Name: [[Description]]
+Symbol instance: [[SymbolData]]
+BigInt instance: [[BigIntData]]
+host-defined object: [[IsHTMLDDA]]
+# Ours, and nothing of the standard: `PatternOf` below keeps the pattern there that it has parsed again.
+RegExp Record: [[Pattern]]
+
+# The objects whose internal slots are in a table have them from there.
 [created]
-bound function exotic object: [[BoundTargetFunction]], [[BoundThis]], [[BoundArguments]]
-module namespace exotic object: [[Module]], [[Exports]]
-ECMAScript function object: [[Environment]], [[PrivateEnvironment]], [[FormalParameters]], [[ECMAScriptCode]], [[ConstructorKind]], [[Realm]], [[ScriptOrModule]], [[ThisMode]], [[Strict]], [[HomeObject]], [[SourceText]], [[Fields]], [[PrivateMethods]], [[ClassFieldInitializerName]], [[IsClassConstructor]]
 built-in function object: [[Prototype]], [[Extensible]], [[Realm]], [[InitialName]], [[Async]]
-For-In Iterator: [[Object]], [[ObjectWasVisited]], [[VisitedKeys]], [[RemainingKeys]]
-Array Iterator: [[IteratedArrayLike]], [[ArrayLikeNextIndex]], [[ArrayLikeIterationKind]]
-RegExp String Iterator: [[IteratingRegExp]], [[IteratedString]], [[Global]], [[Unicode]], [[Done]]
 
 # Regular expressions (§22.2). A character is a code unit or a code point, by the flags; a CharSet is a
 # value without identity.

@@ -595,10 +595,10 @@
             A <dfn id="pattern-charset" variants="CharSets">CharSet</dfn> is a mathematical set of CharSetElements.
           </li>
           <li>
-            A <dfn id="pattern-capturerange" variants="CaptureRanges">CaptureRange</dfn> is a Record { [[StartIndex]], [[EndIndex]] } that represents the range of characters included in a capture, where [[StartIndex]] is an integer representing the start index (inclusive) of the range within _Input_, and [[EndIndex]] is an integer representing the end index (exclusive) of the range within _Input_. For any CaptureRange, these indices must satisfy the invariant that [[StartIndex]] ≤ [[EndIndex]].
+            {{record}}
           </li>
           <li>
-            A <dfn id="pattern-matchstate" variants="MatchStates" oldids="pattern-matchresult">MatchState</dfn> is a Record { [[Input]], [[EndIndex]], [[Captures]] } where [[Input]] is a List of characters representing the String being matched, [[EndIndex]] is an integer, and [[Captures]] is a List of values, one for each left-capturing parenthesis in the pattern. MatchStates are used to represent partial match states in the regular expression matching algorithms. The [[EndIndex]] is one plus the index of the last input character matched so far by the pattern, while [[Captures]] holds the results of capturing parentheses. The _n_<sup>th</sup> element of [[Captures]] is either a CaptureRange representing the range of characters captured by the _n_<sup>th</sup> set of capturing parentheses, or *undefined* if the _n_<sup>th</sup> set of capturing parentheses hasn't been reached yet. Due to backtracking, many MatchStates may be in use at any time during the matching process.
+            {{record}}
           </li>
           <li>
             A <dfn id="pattern-matchercontinuation" variants="MatcherContinuations">MatcherContinuation</dfn> is an Abstract Closure that takes one MatchState argument and returns either a MatchState or ~failure~. The MatcherContinuation attempts to match the remaining portion (specified by the closure's captured values) of the pattern against _Input_, starting at the intermediate state given by its MatchState argument. If the match succeeds, the MatcherContinuation returns the final MatchState that it reached; if the match fails, the MatcherContinuation returns ~failure~.
@@ -612,7 +612,7 @@
           <h1>RegExp Records</h1>
           <p>A <dfn variants="RegExp Records">RegExp Record</dfn> is a Record value used to store information about a RegExp that is needed during compilation and possibly during matching.</p>
           <p>It has the following fields:</p>
-          <emu-table id="table-regexp-record-fields" caption="RegExp Record Fields">
+          <emu-table id="table-regexp-record-fields" caption="{{members * Fields}}">
             <table>
               <thead>
                 <tr>
@@ -622,33 +622,33 @@
                 </tr>
               </thead>
               <tr>
-                <td>[[IgnoreCase]]</td>
-                <td>a Boolean</td>
+                <td>{{name}}</td>
+                <td>{{type}}</td>
                 <td>indicates whether *"i"* appears in the RegExp's flags</td>
               </tr>
               <tr>
-                <td>[[Multiline]]</td>
-                <td>a Boolean</td>
+                <td>{{name}}</td>
+                <td>{{type}}</td>
                 <td>indicates whether *"m"* appears in the RegExp's flags</td>
               </tr>
               <tr>
-                <td>[[DotAll]]</td>
-                <td>a Boolean</td>
+                <td>{{name}}</td>
+                <td>{{type}}</td>
                 <td>indicates whether *"s"* appears in the RegExp's flags</td>
               </tr>
               <tr>
-                <td>[[Unicode]]</td>
-                <td>a Boolean</td>
+                <td>{{name}}</td>
+                <td>{{type}}</td>
                 <td>indicates whether *"u"* appears in the RegExp's flags</td>
               </tr>
               <tr>
-                <td>[[UnicodeSets]]</td>
-                <td>a Boolean</td>
+                <td>{{name}}</td>
+                <td>{{type}}</td>
                 <td>indicates whether *"v"* appears in the RegExp's flags</td>
               </tr>
               <tr>
-                <td>[[CapturingGroupsCount]]</td>
-                <td>a non-negative integer</td>
+                <td>{{name}}</td>
+                <td>{{type}}</td>
                 <td>the number of left-capturing parentheses in the RegExp's pattern</td>
               </tr>
             </table>
@@ -2217,7 +2217,7 @@
         <h1>Match Records</h1>
         <p>A <dfn variants="Match Records">Match Record</dfn> is a Record value used to encapsulate the start and end indices of a regular expression match or capture.</p>
         <p>Match Records have the fields listed in <emu-xref href="#table-match-record"></emu-xref>.</p>
-        <emu-table id="table-match-record" caption="Match Record Fields">
+        <emu-table id="table-match-record" caption="{{members * Fields}}">
           <table>
             <thead>
               <tr>
@@ -2227,13 +2227,13 @@
               </tr>
             </thead>
             <tr>
-              <td>[[StartIndex]]</td>
-              <td>a non-negative integer</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The number of code units from the start of a string at which the match begins (inclusive).</td>
             </tr>
             <tr>
-              <td>[[EndIndex]]</td>
-              <td>an integer ≥ [[StartIndex]]</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The number of code units from the start of a string at which the match ends (exclusive).</td>
             </tr>
           </table>
@@ -2330,7 +2330,7 @@
       <emu-clause id="sec-properties-of-regexp-string-iterator-instances">
         <h1>Properties of RegExp String Iterator Instances</h1>
         <p>RegExp String Iterator instances are ordinary objects that inherit properties from the %RegExpStringIteratorPrototype% intrinsic object. RegExp String Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-regexp-string-iterator-instance-slots"></emu-xref>.</p>
-        <emu-table id="table-regexp-string-iterator-instance-slots" caption="Internal Slots of RegExp String Iterator Instances">
+        <emu-table id="table-regexp-string-iterator-instance-slots" caption="{{members Internal Slots of * Instances}}">
           <table>
             <tr>
               <th>Internal Slot</th>
@@ -2338,28 +2338,28 @@
               <th>Description</th>
             </tr>
             <tr>
-              <td>[[IteratingRegExp]]</td>
-              <td>an Object</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The regular expression used for iteration. IsRegExp([[IteratingRegExp]]) is initially *true*.</td>
             </tr>
             <tr>
-              <td>[[IteratedString]]</td>
-              <td>a String</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The String value being iterated upon.</td>
             </tr>
             <tr>
-              <td>[[Global]]</td>
-              <td>a Boolean</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>Indicates whether the [[IteratingRegExp]] is global or not.</td>
             </tr>
             <tr>
-              <td>[[Unicode]]</td>
-              <td>a Boolean</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>Indicates whether the [[IteratingRegExp]] is in Unicode mode or not.</td>
             </tr>
             <tr>
-              <td>[[Done]]</td>
-              <td>a Boolean</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>Indicates whether the iteration is complete or not.</td>
             </tr>
           </table>

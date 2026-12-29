@@ -87,6 +87,22 @@ pub struct Table {
     pub rows: Vec<Term>,
 }
 
+/// What a table says that every Record of a schema has, or every object of a kind, and so on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Members {
+    /// One of `MEMBERS`.
+    pub kind: &'static str,
+    /// `Iterator Record`, `bound function exotic object`.
+    pub of: String,
+    /// `member` terms: the name, the type (`tdefault` with the value that it has at first), and what it is there for, unless for all.
+    pub all: Vec<Term>,
+}
+
+/// Fields of Records, internal slots of objects, attributes of properties, state components of execution contexts, the properties of
+/// interfaces, and what the operations of the numeric types return.
+pub const MEMBERS: &[&str] =
+    &["fields", "slots", "attributes", "components", "properties", "optional properties", "results"];
+
 /// One thing a clause defines.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Item {
@@ -105,6 +121,10 @@ pub enum Item {
     /// Early errors for some alternatives: `error`, `mustcover` and `when` terms.
     Errors(Vec<Production>, Vec<Term>),
     Table(Table),
+    Members(Members),
+    /// The abstract methods of the Records of a schema, which its subclasses have steps for, or the essential internal methods of
+    /// objects: headers. A parameter that the text gives no name is called `_`.
+    Abstract(String, Vec<Header>),
     /// What holds for built-in objects unless a clause says otherwise (§18): `fact` terms.
     Defaults(Vec<Term>),
     /// Constants with their values, for the algorithms of other clauses (§21.4.1.2): `fact` terms.
@@ -186,7 +206,22 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
             "a rule without steps before {}",
             at()
         );
+        let members =
+            MEMBERS.iter().find_map(|kind| Some((*kind, block.head.strip_prefix(kind)?.strip_prefix(' ')?)));
+        if let Some((kind, of)) = members {
+            let all = blocks(block.body, block.line + 1, 4)?;
+            let all =
+                all.iter().map(|line| parse::member(line.head)).collect::<Result<_>>().with_context(at)?;
+            out.push(Item::Members(Members { kind, of: of.to_string(), all }));
+            continue;
+        }
         match word {
+            "abstract" => {
+                let kind = |line: &str| if line.starts_with("[[") { "internal method" } else { "method" };
+                let all = blocks(block.body, block.line + 1, 4)?;
+                let all = all.iter().map(|line| header(&format!("{} {}", kind(line.head), line.head)));
+                out.push(Item::Abstract(rest.to_string(), all.collect::<Result<_>>().with_context(at)?));
+            }
             "grammar" => {
                 let lines: Vec<&str> = block.body.iter().map(|l| l.get(4..).unwrap_or("")).collect();
                 out.push(Item::Grammar(grammar::productions(&lines).with_context(at)?));
@@ -426,6 +461,18 @@ pub fn show(clauses: &[Clause]) -> String {
                     out += &format!("  table {}{columns}\n", table.id);
                     for row in &table.rows {
                         out += &format!("    {}\n", print::row(row));
+                    }
+                }
+                Item::Members(members) => {
+                    out += &format!("  {} {}\n", members.kind, members.of);
+                    members.all.iter().for_each(|member| out += &format!("    {}\n", print::member(member)));
+                }
+                Item::Abstract(of, methods) => {
+                    out += &format!("  abstract {of}\n");
+                    for method in methods {
+                        let shown = show_header(method);
+                        let shown = shown.trim_start_matches("internal ").trim_start_matches("method ");
+                        out += &format!("    {shown}\n");
                     }
                 }
                 Item::Rule(productions, steps) => {

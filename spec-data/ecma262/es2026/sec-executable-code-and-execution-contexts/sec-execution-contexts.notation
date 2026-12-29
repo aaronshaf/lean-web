@@ -1,3 +1,19 @@
+clause sec-execution-contexts
+
+  components execution context
+    ~code evaluation state~
+    ~Function~
+    ~Realm~
+    ~ScriptOrModule~
+
+  components ECMAScript code execution context
+    ~LexicalEnvironment~
+    ~VariableEnvironment~
+    ~PrivateEnvironment~
+
+  components Generator execution context
+    ~Generator~
+
 clause sec-getactivescriptormodule
 
   operation GetActiveScriptOrModule(): Script Record | Module Record | null

@@ -13,19 +13,23 @@ use crate::term::{Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
 
 // Grammars
 
-/// The code points that the grammars name by an abbreviation (§12.1 to §12.3).
-const NAMED: &[(&str, u32)] = &[
-    ("TAB", 0x9),
-    ("VT", 0xB),
-    ("FF", 0xC),
-    ("ZWNBSP", 0xFEFF),
-    ("LF", 0xA),
-    ("CR", 0xD),
-    ("LS", 0x2028),
-    ("PS", 0x2029),
-    ("ZWNJ", 0x200C),
-    ("ZWJ", 0x200D),
-];
+/// What the abbreviations of code points stand for in a grammar, by their names: a terminal or a class of code points.
+pub type Named = BTreeMap<String, Code>;
+
+/// What an abbreviation stands for, from the first column of its table: a code point, or a general category of Unicode.
+pub fn code_points_of(term: &Term) -> Result<Code> {
+    Ok(match term {
+        Term::Node("codepoint", parts) => {
+            let digits = parts[0].text().strip_prefix("U+").unwrap_or_default();
+            let cp = code_point(digits).with_context(|| format!("not a code point: {term:?}"))?;
+            apply(".terminal", vec![Code::List(vec![atom(format!("0x{cp:X}"))])])
+        }
+        Term::Node("enum", parts) if parts[0].text() == "Space_Separator" => {
+            apply(".descriptive", vec![atom(".spaceSeparator")])
+        }
+        _ => bail!("not a code point: {term:?}"),
+    })
+}
 
 fn guard_mode(mode: char) -> Result<Code> {
     match mode {
@@ -35,7 +39,7 @@ fn guard_mode(mode: char) -> Result<Code> {
     }
 }
 
-fn symbol(symbol: &Symbol) -> Result<Code> {
+fn symbol(symbol: &Symbol, named: &Named) -> Result<Code> {
     Ok(match symbol {
         Symbol::Terminal(text) => apply(".terminal", vec![code_points(text)]),
         Symbol::Nonterminal(nt, arguments) => {
@@ -49,16 +53,13 @@ fn symbol(symbol: &Symbol) -> Result<Code> {
             };
             apply(".nonterminal", vec![name(nt), Code::List(arguments.iter().map(argument).collect())])
         }
-        Symbol::Named(abbreviation) if abbreviation == "USP" => {
-            apply(".descriptive", vec![atom(".spaceSeparator")])
-        }
-        Symbol::Named(abbreviation) => {
-            let by_name = NAMED.iter().find(|(n, _)| n == abbreviation).map(|(_, cp)| *cp);
-            let by_number = abbreviation.strip_prefix("U+").and_then(code_point);
-            let cp =
-                by_name.or(by_number).with_context(|| format!("no code point is called <{abbreviation}>"))?;
-            apply(".terminal", vec![Code::List(vec![atom(format!("0x{cp:X}"))])])
-        }
+        Symbol::Named(abbreviation) => match abbreviation.strip_prefix("U+").and_then(code_point) {
+            Some(cp) => apply(".terminal", vec![Code::List(vec![atom(format!("0x{cp:X}"))])]),
+            None => {
+                let known = named.get(abbreviation).cloned();
+                known.with_context(|| format!("no code point is called <{abbreviation}>"))?
+            }
+        },
         Symbol::Interval(low, high) => {
             let end = |digits: &String| -> Result<Code> {
                 let cp = code_point(digits).with_context(|| format!("no code point is U+{digits}"))?;
@@ -66,9 +67,9 @@ fn symbol(symbol: &Symbol) -> Result<Code> {
             };
             apply(".descriptive", vec![apply(".interval", vec![end(low)?, end(high)?])])
         }
-        Symbol::Optional(inner) => apply(".opt", vec![self::symbol(inner)?]),
+        Symbol::Optional(inner) => apply(".opt", vec![self::symbol(inner, named)?]),
         Symbol::ButNot(inner, excluded, _) => {
-            apply(".butNot", vec![self::symbol(inner)?, symbols(excluded)?])
+            apply(".butNot", vec![self::symbol(inner, named)?, symbols(excluded, named)?])
         }
         Symbol::Prose(text) => apply(".descriptive", vec![descriptive(text)?]),
         Symbol::NoLineTerminator => atom(".noLineTerminator"),
@@ -76,10 +77,10 @@ fn symbol(symbol: &Symbol) -> Result<Code> {
             let must = boolean(grammar::must_match(relation)?);
             match compared {
                 Lookahead::Sequence(sequence) => {
-                    apply(".lookahead", vec![must, Code::List(vec![symbols(sequence)?])])
+                    apply(".lookahead", vec![must, Code::List(vec![symbols(sequence, named)?])])
                 }
                 Lookahead::Set(set) => {
-                    let set = set.iter().map(|s| symbols(s)).collect::<Result<Vec<_>>>()?;
+                    let set = set.iter().map(|s| symbols(s, named)).collect::<Result<Vec<_>>>()?;
                     apply(".lookahead", vec![must, Code::List(set)])
                 }
                 Lookahead::Nonterminal(nt) => apply(".lookaheadNonterminal", vec![must, name(nt)]),
@@ -95,8 +96,8 @@ fn code_point(digits: &str) -> Option<u32> {
     u32::from_str_radix(digits, 16).ok().filter(|cp| *cp <= 0x10_FFFF)
 }
 
-fn symbols(list: &[Symbol]) -> Result<Code> {
-    Ok(Code::List(list.iter().map(symbol).collect::<Result<_>>()?))
+fn symbols(list: &[Symbol], named: &Named) -> Result<Code> {
+    Ok(Code::List(list.iter().map(|one| symbol(one, named)).collect::<Result<_>>()?))
 }
 
 /// A descriptive phrase (§5.1.5.10).
@@ -149,7 +150,7 @@ fn only_if(text: &str) -> Result<Code> {
     bail!("no such condition on a right-hand side: {text}")
 }
 
-pub fn production(production: &Production) -> Result<Code> {
+pub fn production(production: &Production, named: &Named) -> Result<Code> {
     let kind = match production.colons.as_str() {
         ":" => ".syntactic",
         "::" => ".lexical",
@@ -171,7 +172,7 @@ pub fn production(production: &Production) -> Result<Code> {
             Ok(Code::Fields(vec![
                 ("id", name(&alternative_id(&production.name, i))),
                 ("guards", Code::List(guards)),
-                ("symbols", symbols(shown)?),
+                ("symbols", symbols(shown, named)?),
             ]))
         })
         .collect::<Result<Vec<_>>>()
@@ -297,6 +298,21 @@ const TYPES: &[(&str, &str)] = &[
     ("Abstract Closure", ".kind .closure"),
     ("Job Abstract Closure", ".kind .jobClosure"),
     ("execution context", ".kind .executionContext"),
+    ("ECMAScript code execution context", ".kind .executionContext"),
+    (
+        "nonnegative extended mathematical value",
+        ".interval (.either [.kind .mathematicalValue, .lit (.infinity false)]) (.math 0 1) (.infinity false)",
+    ),
+    ("Synchronize event", ".record n%\"Synchronize\""),
+    (
+        "Shared Data Block event",
+        ".either [.record n%\"ReadSharedMemory\", .record n%\"WriteSharedMemory\", .record n%\"ReadModifyWriteSharedMemory\"]",
+    ),
+    (
+        "Memory event",
+        ".either [.record n%\"ReadSharedMemory\", .record n%\"WriteSharedMemory\", .record n%\"ReadModifyWriteSharedMemory\", \
+         .record n%\"Synchronize\", .record n%\"host-specific event\"]",
+    ),
     ("Data Block", ".kind .dataBlock"),
     ("Shared Data Block", ".kind .sharedDataBlock"),
     ("byte value", ".kind .byte"),
@@ -363,7 +379,8 @@ const TYPES: &[(&str, &str)] = &[
 ];
 
 /// Schemas whose names do not end in “Record”.
-const SCHEMAS: &[&str] = &["Property Descriptor", "PrivateElement", "MatchState", "CaptureRange"];
+const SCHEMAS: &[&str] =
+    &["Property Descriptor", "PrivateElement", "MatchState", "CaptureRange", "AsyncGeneratorRequest"];
 
 /// The id of the lookup in a table by named columns: the one that is looked up, and that of the value, if
 /// a step asks for one.
@@ -618,6 +635,10 @@ impl Writer<'_> {
             }
             "tslot" => apply(".withSlot", vec![name(text(1))]),
             "texcept" => apply(".butNot", vec![ty(0)?, ty(1)?]),
+            // The value that it has at first is said beside it.
+            "tdefault" => ty(0)?,
+            // An integer from the value of another field on: that field is said beside it, too.
+            "tfrom" => ty(0)?,
             "tinterval" => {
                 let bound = |t: &Term| literal(t)?.with_context(|| format!("not a bound: {t:?}"));
                 apply(".interval", vec![ty(0)?, bound(&parts[1])?, bound(&parts[2])?])

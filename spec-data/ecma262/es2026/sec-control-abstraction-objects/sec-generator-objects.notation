@@ -37,6 +37,13 @@ clause sec-generator.prototype-%symbol.tostringtag%
     where value(%Symbol.toStringTag%, "Generator")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
+clause sec-properties-of-generator-instances
+
+  slots Generator
+    [[GeneratorState]]: ~suspended-start~ | ~suspended-yield~ | ~executing~ | ~completed~
+    [[GeneratorContext]]: execution context
+    [[GeneratorBrand]]: String | ~empty~
+
 clause sec-generatorstart
 
   operation GeneratorStart(generator: Generator, generatorBody: |FunctionBody| | Abstract Closure): ~unused~

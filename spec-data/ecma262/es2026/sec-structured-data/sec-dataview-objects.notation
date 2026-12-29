@@ -1,3 +1,9 @@
+clause sec-dataview-with-buffer-witness-records
+
+  fields DataView With Buffer Witness Record
+    [[Object]]: DataView
+    [[CachedBufferByteLength]]: nonnegative integer | ~detached~
+
 clause sec-makedataviewwithbufferwitnessrecord
 
   operation MakeDataViewWithBufferWitnessRecord(obj: DataView, order: ~seq-cst~ | ~unordered~): DataView With Buffer Witness Record

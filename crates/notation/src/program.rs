@@ -19,7 +19,8 @@ use crate::constants::Constants;
 use crate::edition::Transcribed;
 use crate::file::{self, Clause, Header, Item, Kind, Table};
 use crate::grammar::Production;
-use crate::lean::{Writer, lookup, production};
+use crate::lean::{Named, Writer, lookup, production};
+use crate::members;
 use crate::phrase::Phrasebook;
 use crate::print;
 use crate::realm::{self, Realm};
@@ -81,9 +82,34 @@ struct Tables {
     internal: Vec<Method>,
     /// Definitions of the tables that algorithms look something up in, by their id.
     tables: Vec<String>,
+    /// What tables list the members of, with them, and the names of internal slots by the kind of object.
+    members: BTreeMap<String, Vec<Code>>,
+    slots: Vec<(String, Vec<String>)>,
+    /// The abstract methods of the Records of a schema, by their names.
+    abstracts: BTreeMap<String, Vec<String>>,
     symbols: Vec<String>,
+    /// What the abbreviations of code points stand for in a grammar.
+    named: Named,
     /// Alternatives that are processed as another one (B.3.3).
     as_blocks: Vec<(String, String)>,
+}
+
+/// What the abbreviations of code points stand for: `<TAB>`, `<USP>` (§12.2, §12.3).
+fn named(parts: &[&Transcribed]) -> Result<Named> {
+    let mut out = Named::new();
+    for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
+        let Item::Table(table) = item else { continue };
+        if !["table-white-space-code-points", "table-line-terminator-code-points"]
+            .contains(&table.id.as_str())
+        {
+            continue;
+        }
+        for row in &table.rows {
+            let (point, called) = (&row.parts()[0], row.parts()[1].parts()[0].text());
+            out.insert(called.to_string(), crate::lean::code_points_of(point)?);
+        }
+    }
+    Ok(out)
 }
 
 /// The standard describes the native errors once, for `_NativeError_` (§20.5.6), and the constructors of
@@ -318,9 +344,11 @@ fn modules(
             _ => {}
         }
     }
+    members::check(parts, &book.parents, &book.forms, &book.slots)?;
+    let named = named(parts)?;
     let writer = Writer { shorthands, alternatives, errors, types: target.types };
     let mut out = Modules::new();
-    let mut tables = Tables { as_blocks: as_blocks.to_vec(), ..Tables::default() };
+    let mut tables = Tables { as_blocks: as_blocks.to_vec(), named, ..Tables::default() };
     let mut add = |directory: &str, id: &str, import: &str, doc: String, definitions: Definitions| {
         let name = module_of(id);
         out.insert(
@@ -421,7 +449,7 @@ fn clause_code(
                     // No nonterminal is in two grammars, so its name is enough.
                     ensure!(!tables.productions.contains(&p.name), "`{}` has two productions", p.name);
                     tables.productions.push(p.name.clone());
-                    define(&p.name, "Production", &production(p)?, grammar);
+                    define(&p.name, "Production", &production(p, &tables.named)?, grammar);
                 }
             }
             Item::Extension(..) => bail!("productions that extend others, outside an annex"),
@@ -518,6 +546,21 @@ fn clause_code(
             Item::Defaults(..) | Item::Object(..) | Item::Property(..) => {}
             // Their values are in the steps already.
             Item::Constants(..) => {}
+            Item::Members(members) => {
+                let known = tables.members.entry(members.of.clone()).or_default();
+                for member in &members.all {
+                    known.push(member_code(writer, members.kind, member)?);
+                }
+                if members.kind == "slots" {
+                    let names =
+                        members.all.iter().map(|member| member.parts()[0].parts()[0].text().to_string());
+                    tables.slots.push((members.of.clone(), names.collect()));
+                }
+            }
+            Item::Abstract(of, methods) => {
+                let known = tables.abstracts.entry(of.clone()).or_default();
+                known.extend(methods.iter().map(|header| header.name.clone()));
+            }
             Item::Table(table) if table.id == "table-well-known-symbols" => {
                 for row in &table.rows {
                     let [Term::Node("intrinsic", symbol), Term::Node("string", description)] = row.parts()
@@ -548,6 +591,31 @@ fn clause_code(
         }
     }
     Ok(())
+}
+
+/// A member of a Record, an object or an interface.
+fn member_code(writer: &Writer, kind: &str, member: &Term) -> Result<Code> {
+    let [called, of, only] = member.parts() else { bail!("not a member: {member:?}") };
+    let mut fields = vec![("name", name(called.parts()[0].text()))];
+    if !of.is("tany") {
+        fields.push(("type", writer.ty(of)?));
+    }
+    if let Term::Node("tdefault", parts) = of {
+        let value =
+            crate::lean::literal(&parts[1])?.with_context(|| format!("not a value: {:?}", parts[1]))?;
+        fields.push(("default", apply("some", vec![value])));
+    }
+    if let Term::Node("tfrom", parts) = of {
+        fields.push(("atLeast", apply("some", vec![name(parts[1].text())])));
+    }
+    if !only.parts().is_empty() {
+        fields
+            .push(("only", Code::List(only.parts().iter().map(|one| name(one.parts()[0].text())).collect())));
+    }
+    if kind == "optional properties" {
+        fields.push(("optional", boolean(true)));
+    }
+    Ok(Code::Fields(fields))
 }
 
 /// The steps of a built-in function, with the result that a sentence after them gives.
@@ -763,9 +831,18 @@ fn program(
     define("objects", "NameMap (List (Name × Name))", doc, &table(objects.collect()), &mut out);
     let doc = "The tables that algorithms look something up in, by their ids.";
     define("tables", "NameMap (List (Lit × Lit))", doc, &listed(&tables.tables), &mut out);
-    let slots = book
+    let members = tables.members.iter().map(|(of, all)| (of.clone(), Code::List(all.clone())));
+    let doc = "What the Records of a schema, the objects of a kind, properties, execution contexts and interfaces have.";
+    define("members", "NameMap (List Member)", doc, &table(members.collect()), &mut out);
+    let abstracts = tables.abstracts.iter();
+    let abstracts =
+        abstracts.map(|(of, all)| (of.clone(), Code::List(all.iter().map(|one| name(one)).collect())));
+    let doc = "The abstract methods of the Records of a schema.";
+    define("abstractMethods", "NameMap (List Name)", doc, &table(abstracts.collect()), &mut out);
+    let slots = tables
         .slots
         .iter()
+        .chain(&book.slots)
         .map(|(kind, slots)| (kind.clone(), Code::List(slots.iter().map(|slot| name(slot)).collect())));
     let doc = "The internal slots that objects of a kind are created with.";
     define("slots", "NameMap (List Name)", doc, &table(slots.collect()), &mut out);
@@ -778,7 +855,8 @@ fn program(
         define("symbols", "List Name", "The well-known symbols.", &symbols, &mut out);
     }
     let doc = format!("{}: what is transcribed of it.", target.title);
-    let mut fields = "algs, sdos, earlyErrors, schemas, objects, slots, tables".to_string();
+    let mut fields =
+        "algs, sdos, earlyErrors, schemas, objects, slots, tables, members, abstractMethods".to_string();
     if !tables.productions.is_empty() {
         fields = format!("productions, {fields}");
     }

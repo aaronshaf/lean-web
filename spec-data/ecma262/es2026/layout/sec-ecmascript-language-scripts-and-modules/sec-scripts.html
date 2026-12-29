@@ -62,7 +62,7 @@
 
       <p>A <dfn id="script-record" variants="Script Records">Script Record</dfn> encapsulates information about a script being evaluated. Each script record contains the fields listed in <emu-xref href="#table-script-records"></emu-xref>.</p>
 
-      <emu-table id="table-script-records" caption="Script Record Fields">
+      <emu-table id="table-script-records" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -79,10 +79,10 @@
           </thead>
           <tr>
             <td>
-              [[Realm]]
+              {{name}}
             </td>
             <td>
-              a Realm Record
+              {{type}}
             </td>
             <td>
               The realm within which this script was created.
@@ -90,10 +90,10 @@
           </tr>
           <tr>
             <td>
-              [[ECMAScriptCode]]
+              {{name}}
             </td>
             <td>
-              a |Script| Parse Node
+              {{type}}
             </td>
             <td>
               The result of parsing the source text of this script.
@@ -101,10 +101,10 @@
           </tr>
           <tr>
             <td>
-              [[LoadedModules]]
+              {{name}}
             </td>
             <td>
-              a List of LoadedModuleRequest Records
+              {{type}}
             </td>
             <td>
               A map from the specifier strings imported by this script to the resolved Module Record. The list does not contain two different Records _r1_ and _r2_ such that ModuleRequestsEqual(_r1_, _r2_) is *true*.
@@ -112,10 +112,10 @@
           </tr>
           <tr>
             <td>
-              [[HostDefined]]
+              {{name}}
             </td>
             <td>
-              anything (default value is ~empty~)
+              {{type}}
             </td>
             <td>
               Field reserved for use by host environments that need to associate additional information with a script.

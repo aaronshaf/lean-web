@@ -1127,3 +1127,10 @@ clause sec-%arrayiteratorprototype%-%symbol.tostringtag%
   property %ArrayIteratorPrototype% [ %Symbol.toStringTag% ]
     where value(%Symbol.toStringTag%, "Array Iterator")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-properties-of-array-iterator-instances
+
+  slots Array Iterator
+    [[IteratedArrayLike]]: Object | undefined
+    [[ArrayLikeNextIndex]]: nonnegative integer
+    [[ArrayLikeIterationKind]]: ~key+value~ | ~key~ | ~value~

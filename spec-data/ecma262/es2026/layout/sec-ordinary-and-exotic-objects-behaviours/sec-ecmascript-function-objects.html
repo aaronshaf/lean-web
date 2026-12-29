@@ -2,7 +2,7 @@
     <h1>ECMAScript Function Objects</h1>
     <p>ECMAScript function objects encapsulate parameterized ECMAScript code closed over a lexical environment and support the dynamic evaluation of that code. An ECMAScript function object is an ordinary object and has the same internal slots and the same internal methods as other ordinary objects. The code of an ECMAScript function object may be either strict mode code (<emu-xref href="#sec-strict-mode-code"></emu-xref>) or non-strict code. An ECMAScript function object whose code is strict mode code is called a <dfn id="strict-function" variants="strict functions">strict function</dfn>. One whose code is not strict mode code is called a <dfn id="non-strict-function" variants="non-strict functions">non-strict function</dfn>.</p>
     <p>In addition to [[Extensible]] and [[Prototype]], ECMAScript function objects also have the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>.</p>
-    <emu-table id="table-internal-slots-of-ecmascript-function-objects" caption="Internal Slots of ECMAScript Function Objects" oldids="table-27">
+    <emu-table id="table-internal-slots-of-ecmascript-function-objects" caption="{{members Internal Slots of *s}}" oldids="table-27">
       <table>
         <thead>
           <tr>
@@ -19,10 +19,10 @@
         </thead>
         <tr>
           <td>
-            [[Environment]]
+            {{name}}
           </td>
           <td>
-            an Environment Record
+            {{type}}
           </td>
           <td>
             The Environment Record that the function was closed over. Used as the outer environment when evaluating the code of the function.
@@ -30,10 +30,10 @@
         </tr>
         <tr>
           <td>
-            [[PrivateEnvironment]]
+            {{name}}
           </td>
           <td>
-            a PrivateEnvironment Record or *null*
+            {{type}}
           </td>
           <td>
             The PrivateEnvironment Record for Private Names that the function was closed over. *null* if this function is not syntactically contained within a class. Used as the outer PrivateEnvironment for inner classes when evaluating the code of the function.
@@ -41,10 +41,10 @@
         </tr>
         <tr>
           <td>
-            [[FormalParameters]]
+            {{name}}
           </td>
           <td>
-            a Parse Node
+            {{type}}
           </td>
           <td>
             The root parse node of the source text that defines the function's formal parameter list.
@@ -52,10 +52,10 @@
         </tr>
         <tr>
           <td>
-            [[ECMAScriptCode]]
+            {{name}}
           </td>
           <td>
-            a Parse Node
+            {{type}}
           </td>
           <td>
             The root parse node of the source text that defines the function's body.
@@ -63,10 +63,10 @@
         </tr>
         <tr>
           <td>
-            [[ConstructorKind]]
+            {{name}}
           </td>
           <td>
-            ~base~ or ~derived~
+            {{type}}
           </td>
           <td>
             Whether or not the function is a derived class constructor.
@@ -74,10 +74,10 @@
         </tr>
         <tr>
           <td>
-            [[Realm]]
+            {{name}}
           </td>
           <td>
-            a Realm Record
+            {{type}}
           </td>
           <td>
             The realm in which the function was created and which provides any intrinsic objects that are accessed when evaluating the function.
@@ -85,10 +85,10 @@
         </tr>
         <tr>
           <td>
-            [[ScriptOrModule]]
+            {{name}}
           </td>
           <td>
-            a Script Record or a Module Record
+            {{type}}
           </td>
           <td>
             The script or module in which the function was created.
@@ -96,10 +96,10 @@
         </tr>
         <tr>
           <td>
-            [[ThisMode]]
+            {{name}}
           </td>
           <td>
-            ~lexical~, ~strict~, or ~global~
+            {{type}}
           </td>
           <td>
             Defines how `this` references are interpreted within the formal parameters and code body of the function. ~lexical~ means that `this` refers to the *this* value of a lexically enclosing function. ~strict~ means that the *this* value is used exactly as provided by an invocation of the function. ~global~ means that a *this* value of *undefined* or *null* is interpreted as a reference to the global object, and any other *this* value is first passed to ToObject.
@@ -107,10 +107,10 @@
         </tr>
         <tr>
           <td>
-            [[Strict]]
+            {{name}}
           </td>
           <td>
-            a Boolean
+            {{type}}
           </td>
           <td>
             *true* if this is a strict function, *false* if this is a non-strict function.
@@ -118,10 +118,10 @@
         </tr>
         <tr>
           <td>
-            [[HomeObject]]
+            {{name}}
           </td>
           <td>
-            an Object
+            {{type}}
           </td>
           <td>
             If the function uses `super`, this is the object whose [[GetPrototypeOf]] provides the object where `super` property lookups begin.
@@ -129,10 +129,10 @@
         </tr>
         <tr>
           <td>
-            [[SourceText]]
+            {{name}}
           </td>
           <td>
-            a sequence of Unicode code points
+            {{type}}
           </td>
           <td>
             The <emu-xref href="#sec-source-text">source text</emu-xref> that defines the function.
@@ -140,10 +140,10 @@
         </tr>
         <tr>
           <td>
-            [[Fields]]
+            {{name}}
           </td>
           <td>
-            a List of ClassFieldDefinition Records
+            {{type}}
           </td>
           <td>
             If the function is a class, this is a list of Records representing the non-static fields and corresponding initializers of the class.
@@ -151,10 +151,10 @@
         </tr>
         <tr>
           <td>
-            [[PrivateMethods]]
+            {{name}}
           </td>
           <td>
-            a List of PrivateElements
+            {{type}}
           </td>
           <td>
             If the function is a class, this is a list representing the non-static private methods and accessors of the class.
@@ -162,10 +162,10 @@
         </tr>
         <tr>
           <td>
-            [[ClassFieldInitializerName]]
+            {{name}}
           </td>
           <td>
-            a String, a Symbol, a Private Name, or ~empty~
+            {{type}}
           </td>
           <td>
             If the function is created as the initializer of a class field, the name to use for NamedEvaluation of the field; ~empty~ otherwise.
@@ -173,10 +173,10 @@
         </tr>
         <tr>
           <td>
-            [[IsClassConstructor]]
+            {{name}}
           </td>
           <td>
-            a Boolean
+            {{type}}
           </td>
           <td>
             Indicates whether the function is a class constructor. (If *true*, invoking the function's [[Call]] will immediately throw a *TypeError* exception.)

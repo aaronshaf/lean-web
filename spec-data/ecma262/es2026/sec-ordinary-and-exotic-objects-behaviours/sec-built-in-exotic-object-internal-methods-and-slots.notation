@@ -1,3 +1,10 @@
+clause sec-bound-function-exotic-objects
+
+  slots bound function exotic object
+    [[BoundTargetFunction]]: function object
+    [[BoundThis]]: language value
+    [[BoundArguments]]: List of language value
+
 clause sec-bound-function-exotic-objects-call-thisargument-argumentslist
 
   internal method [[Call]](thisArgument: language value, argumentsList: List of language value): normal(language value) | throw for bound function exotic object as F
@@ -405,6 +412,12 @@ clause sec-typedarray-ownpropertykeys
       #append(P, keys)
     return keys
 
+clause sec-typedarray-with-buffer-witness-records
+
+  fields TypedArray With Buffer Witness Record
+    [[Object]]: TypedArray
+    [[CachedBufferByteLength]]: nonnegative integer | ~detached~
+
 clause sec-maketypedarraywithbufferwitnessrecord
 
   operation MakeTypedArrayWithBufferWitnessRecord(obj: TypedArray, order: ~seq-cst~ | ~unordered~): TypedArray With Buffer Witness Record
@@ -527,6 +540,12 @@ clause sec-isarraybufferviewoutofbounds
       return IsViewOutOfBounds(viewRecord)
     let taRecord = MakeTypedArrayWithBufferWitnessRecord(O, ~seq-cst~)
     return IsTypedArrayOutOfBounds(taRecord)
+
+clause sec-module-namespace-exotic-objects
+
+  slots module namespace exotic object
+    [[Module]]: Module Record
+    [[Exports]]: List of String
 
 clause sec-module-namespace-exotic-objects-getprototypeof
 

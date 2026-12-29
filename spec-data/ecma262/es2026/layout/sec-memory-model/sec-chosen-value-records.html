@@ -1,0 +1,25 @@
+  <emu-clause id="sec-chosen-value-records">
+    <h1>Chosen Value Records</h1>
+    <p>A <dfn variants="Chosen Value Records">Chosen Value Record</dfn> is a Record with the following fields.</p>
+    <emu-table id="table-chosen-value-records" caption="{{members * Fields}}">
+      <table>
+        <thead>
+          <tr>
+            <th>Field Name</th>
+            <th>Value</th>
+            <th>Meaning</th>
+          </tr>
+        </thead>
+        <tr>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
+          <td>The ReadSharedMemory or ReadModifyWriteSharedMemory event that was introduced for this chosen value.</td>
+        </tr>
+        <tr>
+          <td>{{name}}</td>
+          <td>{{type}}</td>
+          <td>The bytes that were nondeterministically chosen during evaluation.</td>
+        </tr>
+      </table>
+    </emu-table>
+  </emu-clause>

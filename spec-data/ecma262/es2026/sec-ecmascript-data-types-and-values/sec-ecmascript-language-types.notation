@@ -37,6 +37,46 @@ clause sec-well-known-symbols
     %Symbol.toStringTag% => "Symbol.toStringTag"
     %Symbol.unscopables% => "Symbol.unscopables"
 
+clause sec-numeric-types
+
+  results numeric type
+    algorithm "Number::unaryMinus": Number
+    algorithm "BigInt::unaryMinus": BigInt
+    algorithm "Number::bitwiseNOT": Number
+    algorithm "BigInt::bitwiseNOT": BigInt
+    algorithm "Number::exponentiate": Number
+    algorithm "BigInt::exponentiate": normal(BigInt) | throw
+    algorithm "Number::multiply": Number
+    algorithm "BigInt::multiply": BigInt
+    algorithm "Number::divide": Number
+    algorithm "BigInt::divide": normal(BigInt) | throw
+    algorithm "Number::remainder": Number
+    algorithm "BigInt::remainder": normal(BigInt) | throw
+    algorithm "Number::add": Number
+    algorithm "BigInt::add": BigInt
+    algorithm "Number::subtract": Number
+    algorithm "BigInt::subtract": BigInt
+    algorithm "Number::leftShift": Number
+    algorithm "BigInt::leftShift": BigInt
+    algorithm "Number::signedRightShift": Number
+    algorithm "BigInt::signedRightShift": BigInt
+    algorithm "Number::unsignedRightShift": Number
+    algorithm "BigInt::unsignedRightShift": throw
+    algorithm "Number::lessThan": Boolean | undefined
+    algorithm "BigInt::lessThan": Boolean
+    algorithm "Number::equal": Boolean
+    algorithm "BigInt::equal": Boolean
+    algorithm "Number::sameValue": Boolean
+    algorithm "Number::sameValueZero": Boolean
+    algorithm "Number::bitwiseAND": Number
+    algorithm "BigInt::bitwiseAND": BigInt
+    algorithm "Number::bitwiseXOR": Number
+    algorithm "BigInt::bitwiseXOR": BigInt
+    algorithm "Number::bitwiseOR": Number
+    algorithm "BigInt::bitwiseOR": BigInt
+    algorithm "Number::toString": String
+    algorithm "BigInt::toString": String
+
 clause sec-numeric-types-number-unaryMinus
 
   numeric operation Number::unaryMinus(x: Number): Number
@@ -437,3 +477,108 @@ clause sec-numeric-types-bigint-tostring
   numeric operation BigInt::toString(x: BigInt, radix: integer from 2 to 36): String
     if x < 0ℤ then return #stringConcat("-", BigInt::toString(- x, radix))
     return #radixString(x, radix)
+
+clause sec-property-attributes
+
+  attributes property
+    [[Value]] for data: language value default undefined
+    [[Writable]] for data: Boolean default false
+    [[Get]] for accessor: (Object | undefined) default undefined
+    [[Set]] for accessor: (Object | undefined) default undefined
+    [[Enumerable]] for data, accessor: Boolean default false
+    [[Configurable]] for data, accessor: Boolean default false
+
+clause sec-object-internal-methods-and-internal-slots
+
+  abstract object
+    [[GetPrototypeOf]](): Object | null
+    [[SetPrototypeOf]](_: Object | null): Boolean
+    [[IsExtensible]](): Boolean
+    [[PreventExtensions]](): Boolean
+    [[GetOwnProperty]](propertyKey): undefined | Property Descriptor
+    [[DefineOwnProperty]](propertyKey, PropertyDescriptor): Boolean
+    [[HasProperty]](propertyKey): Boolean
+    [[Get]](propertyKey, Receiver): anything
+    [[Set]](propertyKey, value, Receiver): Boolean
+    [[Delete]](propertyKey): Boolean
+    [[OwnPropertyKeys]](): List of property key
+
+  abstract function object
+    [[Call]](_, _: List of anything): anything
+    [[Construct]](_: List of anything, _: Object): Object
+
+clause sec-well-known-intrinsic-objects
+
+  table table-well-known-intrinsic-objects
+    %AggregateError% => `AggregateError`
+    %Array% => `Array`
+    %ArrayBuffer% => `ArrayBuffer`
+    %ArrayIteratorPrototype% => ~empty~
+    %AsyncFromSyncIteratorPrototype% => ~empty~
+    %AsyncFunction% => ~empty~
+    %AsyncGeneratorFunction% => ~empty~
+    %AsyncGeneratorPrototype% => ~empty~
+    %AsyncIteratorPrototype% => ~empty~
+    %Atomics% => `Atomics`
+    %BigInt% => `BigInt`
+    %BigInt64Array% => `BigInt64Array`
+    %BigUint64Array% => `BigUint64Array`
+    %Boolean% => `Boolean`
+    %DataView% => `DataView`
+    %Date% => `Date`
+    %decodeURI% => `decodeURI`
+    %decodeURIComponent% => `decodeURIComponent`
+    %encodeURI% => `encodeURI`
+    %encodeURIComponent% => `encodeURIComponent`
+    %Error% => `Error`
+    %eval% => `eval`
+    %EvalError% => `EvalError`
+    %FinalizationRegistry% => `FinalizationRegistry`
+    %Float16Array% => `Float16Array`
+    %Float32Array% => `Float32Array`
+    %Float64Array% => `Float64Array`
+    %ForInIteratorPrototype% => ~empty~
+    %Function% => `Function`
+    %GeneratorFunction% => ~empty~
+    %GeneratorPrototype% => ~empty~
+    %Int8Array% => `Int8Array`
+    %Int16Array% => `Int16Array`
+    %Int32Array% => `Int32Array`
+    %isFinite% => `isFinite`
+    %isNaN% => `isNaN`
+    %Iterator% => `Iterator`
+    %IteratorHelperPrototype% => ~empty~
+    %JSON% => `JSON`
+    %Map% => `Map`
+    %MapIteratorPrototype% => ~empty~
+    %Math% => `Math`
+    %Number% => `Number`
+    %Object% => `Object`
+    %parseFloat% => `parseFloat`
+    %parseInt% => `parseInt`
+    %Promise% => `Promise`
+    %Proxy% => `Proxy`
+    %RangeError% => `RangeError`
+    %ReferenceError% => `ReferenceError`
+    %Reflect% => `Reflect`
+    %RegExp% => `RegExp`
+    %RegExpStringIteratorPrototype% => ~empty~
+    %Set% => `Set`
+    %SetIteratorPrototype% => ~empty~
+    %SharedArrayBuffer% => `SharedArrayBuffer`
+    %String% => `String`
+    %StringIteratorPrototype% => ~empty~
+    %Symbol% => `Symbol`
+    %SyntaxError% => `SyntaxError`
+    %ThrowTypeError% => ~empty~
+    %TypedArray% => ~empty~
+    %TypeError% => `TypeError`
+    %Uint8Array% => `Uint8Array`
+    %Uint8ClampedArray% => `Uint8ClampedArray`
+    %Uint16Array% => `Uint16Array`
+    %Uint32Array% => `Uint32Array`
+    %URIError% => `URIError`
+    %WeakMap% => `WeakMap`
+    %WeakRef% => `WeakRef`
+    %WeakSet% => `WeakSet`
+    %WrapForValidIteratorPrototype% => ~empty~

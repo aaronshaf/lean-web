@@ -257,6 +257,8 @@ pub fn ty(term: &Term) -> String {
         }
         ("tslot", [words, slot]) => format!("{} with slot [[{}]]", name(words), name(slot)),
         ("texcept", [kind, other]) => format!("{} except {}", single_type(kind), single_type(other)),
+        ("tfrom", [kind, field]) => format!("{} from [[{}]]", single_type(kind), name(field)),
+        ("tdefault", [kind, value]) => format!("{} default {}", single_type(kind), at(value, Level::Prefix)),
         ("tinterval" | "tbelow", [kind, low, high]) => {
             let to = if term.is("tbelow") { "to below" } else { "to" };
             let (low, high) = (at(low, Level::Prefix), at(high, Level::Prefix));
@@ -362,6 +364,17 @@ pub fn row(term: &Term) -> String {
     term.parts().iter().map(expr).collect::<Vec<_>>().join(" => ")
 }
 
+/// A member of a Record, an object or an interface.
+pub fn member(term: &Term) -> String {
+    let [name, kind, only] = term.parts() else {
+        unreachable!("a member has a name, a type and what it is for")
+    };
+    let only =
+        if only.parts().is_empty() { String::new() } else { format!(" for {}", joined(only, ", ", expr)) };
+    let kind = if kind.is("tany") { String::new() } else { format!(": {}", ty(kind)) };
+    format!("{}{only}{kind}", expr(name))
+}
+
 /// A row of a table under a step.
 pub fn entry(term: &Term) -> String {
     match term.parts() {
@@ -418,6 +431,8 @@ const TYPES: &[&str] = &[
     "trecord",
     "tslot",
     "texcept",
+    "tdefault",
+    "tfrom",
     "tinterval",
     "tbelow",
 ];

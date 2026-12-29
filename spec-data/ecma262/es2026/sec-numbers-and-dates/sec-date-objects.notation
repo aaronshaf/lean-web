@@ -146,6 +146,12 @@ clause sec-getnamedtimezoneoffsetnanoseconds
     assert timeZoneIdentifier is "UTC"
     return 0
 
+clause sec-time-zone-identifier-record
+
+  fields Time Zone Identifier Record
+    [[Identifier]]: String
+    [[PrimaryIdentifier]]: String
+
 clause sec-availablenamedtimezoneidentifiers
 
   implementation operation AvailableNamedTimeZoneIdentifiers(): List of Time Zone Identifier Record

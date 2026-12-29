@@ -57,7 +57,7 @@
       <h1>The Completion Record Specification Type</h1>
       <p>The <dfn variants="Completion Records">Completion Record</dfn> specification type is used to explain the runtime propagation of values and control flow such as the behaviour of statements (`break`, `continue`, `return` and `throw`) that perform nonlocal transfers of control.</p>
       <p>Completion Records have the fields defined in <emu-xref href="#table-completion-record-fields"></emu-xref>.</p>
-      <emu-table id="table-completion-record-fields" caption="Completion Record Fields" oldids="table-8">
+      <emu-table id="table-completion-record-fields" caption="{{members * Fields}}" oldids="table-8">
         <table>
           <thead>
             <tr>
@@ -74,10 +74,10 @@
           </thead>
           <tr>
             <td>
-              [[Type]]
+              {{name}}
             </td>
             <td>
-              ~normal~, ~break~, ~continue~, ~return~, or ~throw~
+              {{type}}
             </td>
             <td>
               The type of completion that occurred.
@@ -85,10 +85,10 @@
           </tr>
           <tr>
             <td>
-              [[Value]]
+              {{name}}
             </td>
             <td>
-              any value except a Completion Record
+              {{type}}
             </td>
             <td>
               The value that was produced.
@@ -96,10 +96,10 @@
           </tr>
           <tr>
             <td>
-              [[Target]]
+              {{name}}
             </td>
             <td>
-              a String or ~empty~
+              {{type}}
             </td>
             <td>
               The target label for directed control transfers.
@@ -172,7 +172,7 @@
       <p>The <dfn variants="Reference Records">Reference Record</dfn> type is used to explain the behaviour of such operators as `delete`, `typeof`, the assignment operators, the `super` keyword and other language features. For example, the left-hand operand of an assignment is expected to produce a Reference Record.</p>
       <p>A Reference Record is a resolved name or (possibly not-yet-resolved) property binding; its fields are defined by <emu-xref href="#table-reference-record-fields"></emu-xref>.</p>
 
-      <emu-table id="table-reference-record-fields" caption="Reference Record Fields">
+      <emu-table id="table-reference-record-fields" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -182,23 +182,23 @@
             </tr>
           </thead>
           <tr>
-            <td oldids="sec-getbase,ao-getbase">[[Base]]</td>
-            <td>an ECMAScript language value, an Environment Record, or ~unresolvable~</td>
+            <td oldids="sec-getbase,ao-getbase">{{name}}</td>
+            <td>{{type}}</td>
             <td>The value or Environment Record which holds the binding. A [[Base]] of ~unresolvable~ indicates that the binding could not be resolved.</td>
           </tr>
           <tr>
-            <td oldids="sec-getreferencedname,ao-getreferencedname">[[ReferencedName]]</td>
-            <td>an ECMAScript language value or a Private Name</td>
+            <td oldids="sec-getreferencedname,ao-getreferencedname">{{name}}</td>
+            <td>{{type}}</td>
             <td>The name of the binding. Always a String if [[Base]] value is an Environment Record. Otherwise, may be an ECMAScript language value other than a String or a Symbol until ToPropertyKey is performed.</td>
           </tr>
           <tr>
-            <td oldids="sec-isstrictreference,ao-isstrictreference">[[Strict]]</td>
-            <td>a Boolean</td>
+            <td oldids="sec-isstrictreference,ao-isstrictreference">{{name}}</td>
+            <td>{{type}}</td>
             <td>*true* if the Reference Record originated in strict mode code, *false* otherwise.</td>
           </tr>
           <tr>
-            <td>[[ThisValue]]</td>
-            <td>an ECMAScript language value or ~empty~</td>
+            <td>{{name}}</td>
+            <td>{{type}}</td>
             <td>If not ~empty~, the Reference Record represents a property binding that was expressed using the `super` keyword; it is called a <dfn id="super-reference-record" oldids="super-reference" variants="Super Reference Records">Super Reference Record</dfn> and its [[Base]] value will never be an Environment Record. In that case, the [[ThisValue]] field holds the *this* value at the time the Reference Record was created.</td>
           </tr>
         </table>
@@ -452,7 +452,7 @@
       <h1>The PrivateElement Specification Type</h1>
       <p>The PrivateElement type is a Record used in the specification of private class fields, methods, and accessors. Although Property Descriptors are not used for private elements, private fields behave similarly to non-configurable, non-enumerable, writable data properties, private methods behave similarly to non-configurable, non-enumerable, non-writable data properties, and private accessors behave similarly to non-configurable, non-enumerable accessor properties.</p>
       <p>Values of the PrivateElement type are Record values whose fields are defined by <emu-xref href="#table-privateelement-fields"></emu-xref>. Such values are referred to as <dfn variants="PrivateElement">PrivateElements</dfn>.</p>
-      <emu-table id="table-privateelement-fields" caption="PrivateElement Fields">
+      <emu-table id="table-privateelement-fields" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -472,13 +472,13 @@
           </thead>
           <tr>
             <td>
-              [[Key]]
+              {{name}}
             </td>
             <td>
-              All
+              {{only}}
             </td>
             <td>
-              a Private Name
+              {{type}}
             </td>
             <td>
               The name of the field, method, or accessor.
@@ -486,13 +486,13 @@
           </tr>
           <tr>
             <td>
-              [[Kind]]
+              {{name}}
             </td>
             <td>
-              All
+              {{only}}
             </td>
             <td>
-              ~field~, ~method~, or ~accessor~
+              {{type}}
             </td>
             <td>
               The kind of the element.
@@ -500,13 +500,13 @@
           </tr>
           <tr>
             <td>
-              [[Value]]
+              {{name}}
             </td>
             <td>
-              ~field~ and ~method~
+              {{only}}
             </td>
             <td>
-              an ECMAScript language value
+              {{type}}
             </td>
             <td>
               The value of the field.
@@ -514,13 +514,13 @@
           </tr>
           <tr>
             <td>
-              [[Get]]
+              {{name}}
             </td>
             <td>
-              ~accessor~
+              {{only}}
             </td>
             <td>
-              a function object or *undefined*
+              {{type}}
             </td>
             <td>
               The getter for a private accessor.
@@ -528,13 +528,13 @@
           </tr>
           <tr>
             <td>
-              [[Set]]
+              {{name}}
             </td>
             <td>
-              ~accessor~
+              {{only}}
             </td>
             <td>
-              a function object or *undefined*
+              {{type}}
             </td>
             <td>
               The setter for a private accessor.
@@ -548,7 +548,7 @@
       <h1>The ClassFieldDefinition Record Specification Type</h1>
       <p>The ClassFieldDefinition type is a Record used in the specification of class fields.</p>
       <p>Values of the ClassFieldDefinition type are Record values whose fields are defined by <emu-xref href="#table-classfielddefinition-fields"></emu-xref>. Such values are referred to as <dfn variants="ClassFieldDefinition Record">ClassFieldDefinition Records</dfn>.</p>
-      <emu-table id="table-classfielddefinition-fields" caption="ClassFieldDefinition Record Fields">
+      <emu-table id="table-classfielddefinition-fields" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -565,10 +565,10 @@
           </thead>
           <tr>
             <td>
-              [[Name]]
+              {{name}}
             </td>
             <td>
-              a Private Name, a String, or a Symbol
+              {{type}}
             </td>
             <td>
               The name of the field.
@@ -576,10 +576,10 @@
           </tr>
           <tr>
             <td>
-              [[Initializer]]
+              {{name}}
             </td>
             <td>
-              an ECMAScript function object or ~empty~
+              {{type}}
             </td>
             <td>
               The initializer of the field, if any.
@@ -598,7 +598,7 @@
       <h1>The ClassStaticBlockDefinition Record Specification Type</h1>
       <p>A <dfn variants="ClassStaticBlockDefinition Records">ClassStaticBlockDefinition Record</dfn> is a Record value used to encapsulate the executable code for a class static initialization block.</p>
       <p>ClassStaticBlockDefinition Records have the fields listed in <emu-xref href="#table-classstaticblockdefinition-record-fields"></emu-xref>.</p>
-      <emu-table id="table-classstaticblockdefinition-record-fields" caption="ClassStaticBlockDefinition Record Fields">
+      <emu-table id="table-classstaticblockdefinition-record-fields" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -615,10 +615,10 @@
           </thead>
           <tr>
             <td>
-              [[BodyFunction]]
+              {{name}}
             </td>
             <td>
-              an ECMAScript function object
+              {{type}}
             </td>
             <td>
               The function object to be called during static initialization of a class.

@@ -39,6 +39,15 @@ clause sec-ParseJSON
     [step-json-parse-assert-type] assert result is a (String | Number | Boolean | Object | null)
     return Record { [[ParseNode]]: script, [[Value]]: result }
 
+clause sec-json-parse-record
+
+  fields JSON Parse Record
+    [[ParseNode]]: Parse Node
+    [[Key]]: property name
+    [[Value]]: language value
+    [[Elements]]: List of JSON Parse Record
+    [[Entries]]: List of JSON Parse Record
+
 clause sec-createjsonparserecord
 
   operation CreateJSONParseRecord(parseNode: Parse Node, key: property name, val: language value): JSON Parse Record
@@ -236,6 +245,15 @@ clause sec-json.stringify
     perform ! CreateDataPropertyOrThrow(wrapper, "", value)
     let state = JSON Serialization Record { [[ReplacerFunction]]: ReplacerFunction, [[Stack]]: stack, [[Indent]]: indent, [[Gap]]: gap, [[PropertyList]]: PropertyList }
     return ? SerializeJSONProperty(state, "", wrapper)
+
+clause sec-json-serialization-record
+
+  fields JSON Serialization Record
+    [[ReplacerFunction]]: function object | undefined
+    [[PropertyList]]: List of String | undefined
+    [[Gap]]: String
+    [[Stack]]: List of Object
+    [[Indent]]: String
 
 clause sec-serializejsonproperty
 

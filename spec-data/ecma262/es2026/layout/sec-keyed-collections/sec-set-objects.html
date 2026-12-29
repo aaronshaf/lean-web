@@ -10,7 +10,7 @@
         <h1>Set Records</h1>
         <p>A <dfn variants="Set Records">Set Record</dfn> is a Record value used to encapsulate the interface of a Set or similar object.</p>
         <p>Set Records have the fields listed in <emu-xref href="#table-set-record-fields"></emu-xref>.</p>
-        <emu-table id="table-set-record-fields" caption="Set Record Fields">
+        <emu-table id="table-set-record-fields" caption="{{members * Fields}}">
           <table>
             <tr>
               <th>
@@ -25,10 +25,10 @@
             </tr>
             <tr>
               <td>
-                [[SetObject]]
+                {{name}}
               </td>
               <td>
-                an Object
+                {{type}}
               </td>
               <td>
                 the Set or similar object.
@@ -36,10 +36,10 @@
             </tr>
             <tr>
               <td>
-                [[Size]]
+                {{name}}
               </td>
               <td>
-                a non-negative integer or +∞
+                {{type}}
               </td>
               <td>
                 The reported size of the object.
@@ -47,10 +47,10 @@
             </tr>
             <tr>
               <td>
-                [[Has]]
+                {{name}}
               </td>
               <td>
-                a function object
+                {{type}}
               </td>
               <td>
                 The `has` method of the object.
@@ -58,10 +58,10 @@
             </tr>
             <tr>
               <td>
-                [[Keys]]
+                {{name}}
               </td>
               <td>
-                a function object
+                {{type}}
               </td>
               <td>
                 The `keys` method of the object.

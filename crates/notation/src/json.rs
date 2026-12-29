@@ -47,7 +47,7 @@ fn module(version: &str, productions: &[Production]) -> Result<String> {
             &code::definition(&production.name),
             "Production",
             "",
-            &lean::production(production)?,
+            &lean::production(production, &lean::Named::new())?,
             &mut definitions,
         );
     }
@@ -96,7 +96,7 @@ mod tests {
   <emu-grammar type=\"definition\">
     Space :
       &lt;U+0009>
-      &lt;TAB&gt; Space?
+      &lt;U+000D&gt; Space?
   </emu-grammar>
   <emu-grammar type=\"definition\">
     Text :
@@ -119,7 +119,7 @@ mod tests {
         let expected = [
             "Space :",
             "  <U+0009>",
-            "  <TAB> Space?",
+            "  <U+000D> Space?",
             "",
             "Text :",
             "  Any but not one of `\"` or `\\` or U+0000 through U+001F",
@@ -140,6 +140,9 @@ mod tests {
             assert!(lean.contains(part), "{part} in {lean}");
         }
         assert!(productions("<p>nothing</p>").is_err());
+        // ECMA-404 has no table that says what an abbreviation stands for.
+        let named = productions(&SOURCE.replace("U+000D", "CR")).unwrap();
+        assert!(module("edition-3", &named).is_err());
         let beyond = productions(&SOURCE.replace("U+001F", "U+FFFFFF")).unwrap();
         assert!(module("edition-3", &beyond).is_err());
         assert!(productions(&format!("{SOURCE}{SOURCE}")).is_err());

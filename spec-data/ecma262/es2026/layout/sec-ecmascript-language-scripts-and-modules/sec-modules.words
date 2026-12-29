@@ -17,6 +17,7 @@ sec-InnerModuleLoading 1 2.4.2 1=contains-loaded-module
 sec-InnerModuleLoading 1 5.2 0=cyclic-module
 sec-LoadRequestedModules 1 3 2=the
 sec-ModuleRequestsEqual 1 7 0=import-attribute
+sec-abstract-module-records 2 h4returns 0=either
 sec-async-module-execution-fulfilled 1 12 0=cyclic-module
 sec-async-module-execution-fulfilled 1 12.3.1 5=user-code
 sec-async-module-execution-fulfilled 1 12.3.3.3.1 1=same-module
@@ -25,6 +26,8 @@ sec-async-module-execution-fulfilled 1 8 2=new
 sec-async-module-execution-rejected 1 10 0=cyclic-module
 sec-async-module-execution-rejected 1 9.1 1=same-module
 sec-create-default-export-synthetic-module 1 3 1=the
+sec-cyclic-module-records 2 h1returns 0=either
+sec-cyclic-module-records 2 h2returns 0=either
 sec-execute-async-module 1 9 2=user-code
 sec-exports-runtime-semantics-evaluation 6 2 2=sole 5=the
 sec-exports-static-semantics-early-errors 1 e1 1=string-literals 3=the

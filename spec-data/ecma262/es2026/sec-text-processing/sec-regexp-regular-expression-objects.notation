@@ -562,6 +562,27 @@ clause sec-regexpidentifiercodepoint
     let trail = #toCodeUnit(#numericValue(#codePoint(|UnicodeTrailSurrogate|)))
     return UTF16SurrogatePairToCodePoint(lead, trail)
 
+clause sec-pattern-notation
+
+  fields CaptureRange
+    [[StartIndex]]: integer
+    [[EndIndex]]: integer
+
+  fields MatchState
+    [[Input]]: List of character
+    [[EndIndex]]: integer
+    [[Captures]]: List of (CaptureRange | undefined)
+
+clause sec-regexp-records
+
+  fields RegExp Record
+    [[IgnoreCase]]: Boolean
+    [[Multiline]]: Boolean
+    [[DotAll]]: Boolean
+    [[Unicode]]: Boolean
+    [[UnicodeSets]]: Boolean
+    [[CapturingGroupsCount]]: nonnegative integer
+
 clause sec-compilepattern
 
   sdo CompilePattern(rer: RegExp Record): Abstract Closure
@@ -2025,6 +2046,12 @@ clause sec-getstringindex
       set codePointCount = codePointCount + 1
     return len
 
+clause sec-match-records
+
+  fields Match Record
+    [[StartIndex]]: nonnegative integer
+    [[EndIndex]]: integer from [[StartIndex]]
+
 clause sec-getmatchstring
 
   operation GetMatchString(S: String, match: Match Record): String
@@ -2114,3 +2141,12 @@ clause sec-%regexpstringiteratorprototype%-%symbol.tostringtag%
   property %RegExpStringIteratorPrototype% [ %Symbol.toStringTag% ]
     where value(%Symbol.toStringTag%, "RegExp String Iterator")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-properties-of-regexp-string-iterator-instances
+
+  slots RegExp String Iterator
+    [[IteratingRegExp]]: Object
+    [[IteratedString]]: String
+    [[Global]]: Boolean
+    [[Unicode]]: Boolean
+    [[Done]]: Boolean

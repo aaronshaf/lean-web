@@ -1,3 +1,10 @@
+clause sec-promisecapability-records
+
+  fields PromiseCapability Record
+    [[Promise]]: Object
+    [[Resolve]]: function object
+    [[Reject]]: function object
+
 clause sec-ifabruptrejectpromise
 
   shorthand IfAbruptRejectPromise(value, capability)
@@ -6,6 +13,13 @@ clause sec-ifabruptrejectpromise
       perform ? Call(capability.[[Reject]], undefined, « value.[[Value]] »)
       return capability.[[Promise]]
     set value = ! value
+
+clause sec-promisereaction-records
+
+  fields PromiseReaction Record
+    [[Capability]]: PromiseCapability Record | undefined
+    [[Type]]: ~fulfill~ | ~reject~
+    [[Handler]]: JobCallback Record | ~empty~
 
 clause sec-createresolvingfunctions
 
@@ -541,3 +555,12 @@ clause sec-promise.prototype-%symbol.tostringtag%
   property Promise.prototype [ %Symbol.toStringTag% ]
     where value(%Symbol.toStringTag%, "Promise")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause sec-properties-of-promise-instances
+
+  slots Promise
+    [[PromiseState]]: ~pending~ | ~fulfilled~ | ~rejected~
+    [[PromiseResult]]: language value | ~empty~
+    [[PromiseFulfillReactions]]: List of PromiseReaction Record
+    [[PromiseRejectReactions]]: List of PromiseReaction Record
+    [[PromiseIsHandled]]: Boolean

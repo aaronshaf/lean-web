@@ -39,6 +39,7 @@ mod lean;
 mod lex;
 mod marking;
 mod marks;
+mod members;
 mod names;
 mod parse;
 mod phrase;

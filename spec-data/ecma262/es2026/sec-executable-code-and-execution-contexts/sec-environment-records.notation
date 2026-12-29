@@ -1,3 +1,18 @@
+clause sec-the-environment-record-type-hierarchy
+
+  abstract Environment Record
+    HasBinding(N: String): normal(Boolean) | throw
+    CreateMutableBinding(N: String, D: Boolean): normal(~unused~) | throw
+    CreateImmutableBinding(N: String, S: Boolean): normal(~unused~) | throw
+    InitializeBinding(N: String, V: language value): normal(~unused~) | throw
+    SetMutableBinding(N: String, V: language value, S: Boolean): normal(~unused~) | throw
+    GetBindingValue(N: String, S: Boolean): normal(language value) | throw
+    DeleteBinding(N: String): normal(Boolean) | throw
+    HasThisBinding(): Boolean
+    GetThisBinding(): normal(language value) | throw
+    HasSuperBinding(): Boolean
+    WithBaseObject(): Object | undefined
+
 clause sec-declarative-environment-records-hasbinding-n
 
   method HasBinding(N: String): normal(Boolean) for Declarative Environment Record as envRec
@@ -74,6 +89,12 @@ clause sec-declarative-environment-records-withbaseobject
   method WithBaseObject(): undefined for Declarative Environment Record as envRec
     return undefined
 
+clause sec-object-environment-records
+
+  fields Object Environment Record
+    [[BindingObject]]: Object
+    [[IsWithEnvironment]]: Boolean
+
 clause sec-object-environment-records-hasbinding-n
 
   method HasBinding(N: String): normal(Boolean) | throw for Object Environment Record as envRec
@@ -141,6 +162,14 @@ clause sec-object-environment-records-withbaseobject
     if envRec.[[IsWithEnvironment]] is true then return envRec.[[BindingObject]]
     return undefined
 
+clause sec-function-environment-records
+
+  fields Function Environment Record
+    [[ThisValue]]: language value
+    [[ThisBindingStatus]]: ~lexical~ | ~initialized~ | ~uninitialized~
+    [[FunctionObject]]: ECMAScript function object
+    [[NewTarget]]: constructor | undefined
+
 clause sec-bindthisvalue
 
   operation BindThisValue(envRec: Function Environment Record, V: language value): normal(~unused~) | throw
@@ -177,6 +206,13 @@ clause sec-getsuperbase
     if home is undefined then return undefined
     assert home is an ordinary object
     return ! home.[[GetPrototypeOf]]()
+
+clause sec-global-environment-records
+
+  fields Global Environment Record
+    [[ObjectRecord]]: Object Environment Record
+    [[GlobalThisValue]]: Object
+    [[DeclarativeRecord]]: Declarative Environment Record
 
 clause sec-global-environment-records-hasbinding-n
 

@@ -1,3 +1,37 @@
+clause sec-iterable-interface
+
+  properties iterable interface
+    %Symbol.iterator%: function object
+
+clause sec-iterator-interface
+
+  properties iterator interface
+    "next": function object
+
+  optional properties iterator interface
+    "return": function object
+    "throw": function object
+
+clause sec-asynciterable-interface
+
+  properties async iterable interface
+    %Symbol.asyncIterator%: function object
+
+clause sec-asynciterator-interface
+
+  properties async iterator interface
+    "next": function object
+
+  optional properties async iterator interface
+    "return": function object
+    "throw": function object
+
+clause sec-iteratorresult-interface
+
+  properties IteratorResult interface
+    "done": Boolean
+    "value": language value
+
 clause sec-%iteratorhelperprototype%-object
 
   object %IteratorHelperPrototype%
@@ -521,6 +555,11 @@ clause sec-%asyncfromsynciteratorprototype%.throw
       perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~TypeError~) »)
       return promiseCapability.[[Promise]]
     return AsyncFromSyncIteratorContinuation(result, promiseCapability, syncIteratorRecord, true)
+
+clause sec-properties-of-async-from-sync-iterator-instances
+
+  slots Async-from-Sync Iterator
+    [[SyncIteratorRecord]]: Iterator Record
 
 clause sec-asyncfromsynciteratorcontinuation
 

@@ -46,7 +46,7 @@
         <p>The WHATWG HTML specification (<a href="https://html.spec.whatwg.org/">https://html.spec.whatwg.org/</a>), for example, uses the host-defined value to propagate the incumbent settings object for Promise callbacks.</p>
       </emu-note>
       <p>JobCallback Records have the fields listed in <emu-xref href="#table-jobcallback-records"></emu-xref>.</p>
-      <emu-table id="table-jobcallback-records" caption="JobCallback Record Fields">
+      <emu-table id="table-jobcallback-records" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -63,10 +63,10 @@
           </thead>
           <tr>
             <td>
-              [[Callback]]
+              {{name}}
             </td>
             <td>
-              a function object
+              {{type}}
             </td>
             <td>
               The function to invoke when the Job is invoked.
@@ -74,10 +74,10 @@
           </tr>
           <tr>
             <td>
-              [[HostDefined]]
+              {{name}}
             </td>
             <td>
-              anything (default value is ~empty~)
+              {{type}}
             </td>
             <td>
               Field reserved for use by hosts.

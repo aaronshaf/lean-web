@@ -165,6 +165,24 @@ fn to_show(item: &Item) -> Vec<Shown> {
             let cells = cells.flat_map(|(i, row)| (0..row.parts().len()).map(move |j| Shown::Cell(i, j)));
             [Shown::Table].into_iter().chain(cells).collect()
         }
+        Item::Members(members) => {
+            let has_only = members.all.iter().any(|member| !member.parts()[2].parts().is_empty());
+            let columns: &[usize] = match (members.kind, has_only) {
+                ("components", _) => &[0],
+                ("attributes", _) => &[0, 1, 2, 3],
+                (_, true) => &[0, 1, 2],
+                (_, false) => &[0, 2],
+            };
+            let cells = (0..members.all.len()).flat_map(|i| columns.iter().map(move |j| Shown::Cell(i, *j)));
+            [Shown::Table].into_iter().chain(cells).collect()
+        }
+        Item::Abstract(_, methods) => {
+            // The table of internal methods has a column for their names and one for the rest.
+            let columns = |method: &Header| if method.kind == Kind::Internal { 2 } else { 1 };
+            let cells = methods.iter().enumerate();
+            let cells = cells.flat_map(|(i, method)| (0..columns(method)).map(move |j| Shown::Cell(i, j)));
+            [Shown::Table].into_iter().chain(cells).collect()
+        }
         Item::Rule(_, steps) => match untranscribed(steps) {
             true => vec![Shown::Rule],
             false => vec![Shown::Rule, Shown::Steps],
@@ -252,6 +270,9 @@ fn held(clause: &str, item: usize, of: &Item, shown: &[Shown]) -> Held {
             }
             (Shown::Fact(i), Item::Algorithm(header, _)) => held.terms.push(header.facts[*i].clone()),
             (Shown::Cell(i, j), Item::Table(table)) => held.terms.push(table.rows[*i].parts()[*j].clone()),
+            (Shown::Cell(i, 2), Item::Members(members)) => {
+                held.terms.push(members.all[*i].parts()[1].clone())
+            }
             (Shown::Cell(i, _), Item::Algorithm(_, steps)) => {
                 (held.defines, held.is_case) = (true, true);
                 if let Some((_, cases)) = cases(steps) {
@@ -584,6 +605,90 @@ impl Filler<'_> {
                 let Item::Table(table) = at.next(Shown::Table)? else { bail!("no table here") };
                 Ok(vec![table.id.clone()])
             }
+            // What a table lists the members of, in its caption: `{{members Additional Fields of *s}}`.
+            "members" => {
+                let Item::Members(members) = at.next(Shown::Table)? else { bail!("no members here") };
+                ensure!(options.contains('*'), "a caption without a place for the name");
+                Ok(vec![options.replacen('*', &in_caption(members.kind, &members.of), 1)])
+            }
+            // The same in a sentence.
+            "record" => {
+                let Item::Members(members) = at.next(Shown::Table)? else { bail!("no fields here") };
+                while !at.left.is_empty() {
+                    at.show(at.left[0])?;
+                }
+                let field = |member: &Term| {
+                    let [name, of, _] = member.parts() else { unreachable!("a member has three parts") };
+                    Term::node("tfield", vec![name.parts()[0].clone(), of.clone()])
+                };
+                let fields = Term::List(members.all.iter().map(field).collect());
+                let words = self.print(at, "record", &Term::node("trecord", vec![fields]), "record")?;
+                let of = format!(">{}</dfn>", members.of);
+                ensure!(words.contains(&of), "the words are about something else than {}", members.of);
+                Ok(vec![words])
+            }
+            "name" | "only" | "type" | "default" => {
+                let columns = ["name", "only", "type", "default"];
+                let column = columns.iter().position(|name| *name == kind).expect("one of them");
+                let next = at.left.first().copied();
+                let Some(Shown::Cell(i, j)) = next else { bail!("no member is left") };
+                ensure!(j == column, "`{kind}` where column {j} of member {i} comes");
+                at.show(Shown::Cell(i, j))?;
+                let members = match at.current()? {
+                    Item::Members(members) => members,
+                    Item::Abstract(_, methods) => return Ok(vec![methods[i].name.clone()]),
+                    _ => bail!("no members here"),
+                };
+                let [name, of, only] = members.all[i].parts() else { bail!("not a member") };
+                let place = format!("m{}", i + 1);
+                let (of, first) = match of {
+                    Term::Node("tdefault", parts) if members.kind == "attributes" => {
+                        (&parts[0], Some(&parts[1]))
+                    }
+                    _ => (of, None),
+                };
+                // The cell above this one, which has the type, is as high as both.
+                if options == "same" {
+                    let above = i.checked_sub(1).map(|above| &members.all[above].parts()[1]);
+                    ensure!(above == Some(of), "the type of member {i} is not the one above it");
+                    at.show(Shown::Cell(i, 2))?;
+                }
+                let print = |place: &str, term: &Term, category: &str| self.print(at, place, term, category);
+                Ok(vec![match kind {
+                    "name" => member_name(name)?,
+                    "only" => only_text(members.kind, only.parts())?,
+                    "type" => print(&place, of, type_of(members.kind))?,
+                    _ => print(
+                        &format!("{place}d"),
+                        first.context("an attribute without a default value")?,
+                        "atom",
+                    )?,
+                }])
+            }
+            "abstract" => {
+                let Item::Abstract(of, _) = at.next(Shown::Table)? else { bail!("no abstract methods here") };
+                Ok(vec![of.clone()])
+            }
+            "method" => {
+                let next = at.left.first().copied();
+                let Some(Shown::Cell(i, 0)) = next else { bail!("no method is left") };
+                at.show(Shown::Cell(i, 0))?;
+                let Item::Abstract(_, methods) = at.current()? else { bail!("no abstract methods here") };
+                self.header_at(at, &methods[i], &format!("h{}", i + 1), alone)
+            }
+            // `{{internal}}` is the caption of the table with the essential internal methods.
+            "internal" => {
+                let Item::Abstract(of, _) = at.next(Shown::Table)? else { bail!("no internal methods here") };
+                Ok(vec![internal_caption(of)])
+            }
+            "signature" => {
+                let next = at.left.first().copied();
+                let Some(Shown::Cell(i, 1)) = next else { bail!("no signature is left") };
+                at.show(Shown::Cell(i, 1))?;
+                let Item::Abstract(_, methods) = at.current()? else { bail!("no internal methods here") };
+                let print = |term: &Term| self.print(at, &format!("h{}", i + 1), term, "signature");
+                Ok(vec![signature_text(&methods[i], print)?])
+            }
             // The first cell of a row is its key. `same` is for the cells after this one that the text
             // does not write again, because one of the row before is as high as both.
             "key" | "cell" => {
@@ -665,15 +770,20 @@ impl Filler<'_> {
 
     /// A header: on one line, or with a line for each parameter when it has its lines for itself.
     fn header(&self, at: &Position, header: &Header, alone: bool) -> Result<Vec<String>> {
+        self.header_at(at, header, "", alone)
+    }
+
+    /// The same for one of several headers of an item, with `place` in front of the places of its words.
+    fn header_at(&self, at: &Position, header: &Header, place: &str, alone: bool) -> Result<Vec<String>> {
         let returns = match &header.returns {
-            Some(returns) => format!(": {}", self.print(at, "returns", returns, "type")?),
+            Some(returns) => format!(": {}", self.print(at, &format!("{place}returns"), returns, "type")?),
             None => String::new(),
         };
         let params = header
             .params
             .iter()
             .enumerate()
-            .map(|(i, param)| self.print(at, &format!("p{}", i + 1), param, params_of(header.kind)))
+            .map(|(i, param)| self.print(at, &format!("{place}p{}", i + 1), param, params_of(header.kind)))
             .collect::<Result<Vec<_>>>()?;
         if alone {
             let mut out = vec![format!("{} (", header.name)];
@@ -787,12 +897,81 @@ pub fn cell_text(term: &Term) -> Result<String> {
         Term::Node("text", parts) => {
             Ok(parts[0].text().replace('\\', "\\\\").replace('&', "&amp;").replace('<', "&lt;"))
         }
-        Term::Node("math" | "intrinsic" | "codepoint" | "number" | "enum" | "algorithm", parts) => {
-            Ok(parts[0].text().to_string())
-        }
+        Term::Node(
+            "math" | "intrinsic" | "codepoint" | "number" | "enum" | "algorithm" | "fieldname",
+            parts,
+        ) => Ok(parts[0].text().to_string()),
         Term::Node("string", parts) => Ok(parts[0].text().replace('\\', "\\\\")),
         _ => bail!("not in a table: {term:?}"),
     }
+}
+
+/// What a table lists the members of, as its caption has it: with capitals, but for an attribute's property.
+pub fn in_caption(kind: &str, of: &str) -> String {
+    if kind == "attributes" {
+        return of.to_string();
+    }
+    let words = of.split(' ').map(|word| {
+        let mut letters = word.chars();
+        letters.next().into_iter().flat_map(char::to_uppercase).chain(letters).collect::<String>()
+    });
+    words.collect::<Vec<_>>().join(" ")
+}
+
+/// The caption of the table with the essential internal methods of `object`, or with what a `function object` has beside them.
+pub fn internal_caption(of: &str) -> String {
+    match of {
+        "object" => "Essential Internal Methods".to_string(),
+        _ => format!("Additional Essential Internal Methods of {}s", in_caption("", of)),
+    }
+}
+
+/// What a type is read as in a table.
+pub fn type_of(kind: &str) -> &'static str {
+    if kind == "results" { "signature" } else { "type" }
+}
+
+/// The signature of an internal method (§6.1.7.2): `(_propertyKey_, _value_) <b>→</b> Boolean`, `(Object | Null) <b>→</b> Boolean`.
+fn signature_text(header: &Header, print: impl Fn(&Term) -> Result<String>) -> Result<String> {
+    let kinds = |kind: &Term| match kind {
+        Term::Node("teither", parts) => {
+            Ok(parts[0].parts().iter().map(&print).collect::<Result<Vec<_>>>()?.join(" | "))
+        }
+        _ => print(kind),
+    };
+    let one = |param: &Term| match param.parts()[1].text() {
+        "_" => kinds(&param.parts()[2]),
+        named => Ok(format!("_{named}_")),
+    };
+    let params = header.params.iter().map(one).collect::<Result<Vec<_>>>()?.join(", ");
+    let params = if params.is_empty() { " ".to_string() } else { params };
+    Ok(format!("({params}) <b>→</b> {}", kinds(header.returns.as_ref().context("no result")?)?))
+}
+
+/// The name of a member in its table.
+pub fn member_name(name: &Term) -> Result<String> {
+    let [text] = name.parts() else { bail!("not the name of a member: {name:?}") };
+    Ok(match name {
+        Term::Node("fieldname", _) => format!("[[{}]]", text.text()),
+        Term::Node("string", _) => format!("*\"{}\"*", text.text()),
+        Term::Node("intrinsic", _) => format!("`%{}%`", text.text()),
+        Term::Node("enum" | "algorithm", _) => text.text().to_string(),
+        _ => bail!("not the name of a member: {name:?}"),
+    })
+}
+
+/// What a member is there for, in the column that says so.
+pub fn only_text(kind: &str, only: &[Term]) -> Result<String> {
+    let one = |term: &Term| match term {
+        Term::Node("enum", parts) if kind != "attributes" => Ok(format!("~{}~", parts[0].text())),
+        Term::Node("var", parts) if kind == "attributes" => Ok(format!("{} property", parts[0].text())),
+        _ => bail!("not what a member is for: {term:?}"),
+    };
+    if only.is_empty() {
+        return Ok("All".to_string());
+    }
+    let word = if kind == "attributes" { " or " } else { " and " };
+    Ok(only.iter().map(one).collect::<Result<Vec<_>>>()?.join(word))
 }
 
 /// The category of the parameters of a header: those of a built-in function have no types.

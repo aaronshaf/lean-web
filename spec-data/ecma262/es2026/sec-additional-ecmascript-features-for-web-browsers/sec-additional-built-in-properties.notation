@@ -1,3 +1,9 @@
+clause sec-additional-properties-of-the-global-object
+
+  table table-additional-well-known-intrinsic-objects
+    %escape% => `escape`
+    %unescape% => `unescape`
+
 clause sec-escape-string
 
   function escape(string)

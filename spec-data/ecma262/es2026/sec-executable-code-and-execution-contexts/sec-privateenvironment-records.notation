@@ -1,3 +1,9 @@
+clause sec-privateenvironment-records
+
+  fields PrivateEnvironment Record
+    [[OuterPrivateEnvironment]]: PrivateEnvironment Record | null
+    [[Names]]: List of Private Name
+
 clause sec-newprivateenvironment
 
   operation NewPrivateEnvironment(outerPrivateEnv: PrivateEnvironment Record | null): PrivateEnvironment Record

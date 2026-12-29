@@ -1,0 +1,5 @@
+clause sec-chosen-value-records
+
+  fields Chosen Value Record
+    [[Event]]: Shared Data Block event
+    [[ChosenValue]]: List of byte value

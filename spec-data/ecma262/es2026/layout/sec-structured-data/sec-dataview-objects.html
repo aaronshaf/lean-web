@@ -8,7 +8,7 @@
         <h1>DataView With Buffer Witness Records</h1>
         <p>A <dfn variants="DataView With Buffer Witness Records">DataView With Buffer Witness Record</dfn> is a Record value used to encapsulate a DataView along with a cached byte length of the viewed buffer. It is used to help ensure there is a single ReadSharedMemory event of the byte length data block when the viewed buffer is a growable SharedArrayBuffer.</p>
         <p>DataView With Buffer Witness Records have the fields listed in <emu-xref href="#table-dataview-with-buffer-witness-record-fields"></emu-xref>.</p>
-        <emu-table id="table-dataview-with-buffer-witness-record-fields" caption="DataView With Buffer Witness Record Fields">
+        <emu-table id="table-dataview-with-buffer-witness-record-fields" caption="{{members * Fields}}">
           <table>
             <thead>
               <tr>
@@ -25,10 +25,10 @@
             </thead>
             <tr>
               <td>
-                [[Object]]
+                {{name}}
               </td>
               <td>
-                a DataView
+                {{type}}
               </td>
               <td>
                 The DataView object whose buffer's byte length is loaded.
@@ -36,10 +36,10 @@
             </tr>
             <tr>
               <td>
-                [[CachedBufferByteLength]]
+                {{name}}
               </td>
               <td>
-                a non-negative integer or ~detached~
+                {{type}}
               </td>
               <td>
                 The byte length of the object's [[ViewedArrayBuffer]] when the Record was created.

@@ -36,6 +36,14 @@ clause sec-script-semantics-runtime-semantics-evaluation
   rule Script : [empty]
     return undefined
 
+clause sec-script-records
+
+  fields Script Record
+    [[Realm]]: Realm Record
+    [[ECMAScriptCode]]: |Script|
+    [[LoadedModules]]: List of LoadedModuleRequest Record
+    [[HostDefined]]: anything default ~empty~
+
 clause sec-parse-script
 
   operation ParseScript(sourceText: source text, realm: Realm Record, hostDefined): Script Record | nonempty List of SyntaxError object

@@ -79,6 +79,20 @@ clause sec-asyncgenerator-prototype-%symbol.tostringtag%
     where value(%Symbol.toStringTag%, "AsyncGenerator")
     where attributes(Record { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
 
+clause sec-properties-of-asyncgenerator-intances
+
+  slots AsyncGenerator
+    [[AsyncGeneratorState]]: ~suspended-start~ | ~suspended-yield~ | ~executing~ | ~draining-queue~ | ~completed~
+    [[AsyncGeneratorContext]]: execution context
+    [[AsyncGeneratorQueue]]: List of AsyncGeneratorRequest
+    [[GeneratorBrand]]: String | ~empty~
+
+clause sec-asyncgeneratorrequest-records
+
+  fields AsyncGeneratorRequest
+    [[Completion]]: Completion Record
+    [[Capability]]: PromiseCapability Record
+
 clause sec-asyncgeneratorstart
 
   operation AsyncGeneratorStart(generator: AsyncGenerator, generatorBody: |FunctionBody| | Abstract Closure): ~unused~

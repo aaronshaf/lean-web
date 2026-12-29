@@ -69,7 +69,7 @@
         <h1>ModuleRequest Records</h1>
 
         <p>A <dfn id="modulerequest-record" variants="ModuleRequest Records">ModuleRequest Record</dfn> represents the request to import a module with given import attributes. It consists of the following fields:</p>
-        <emu-table id="table-modulerequest-fields" caption="ModuleRequest Record Fields">
+        <emu-table id="table-modulerequest-fields" caption="{{members * Fields}}">
           <table>
             <tr>
               <th>
@@ -84,10 +84,10 @@
             </tr>
             <tr>
               <td>
-                [[Specifier]]
+                {{name}}
               </td>
               <td>
-                a String
+                {{type}}
               </td>
               <td>
                 The module specifier
@@ -95,10 +95,10 @@
             </tr>
             <tr>
               <td>
-                [[Attributes]]
+                {{name}}
               </td>
               <td>
-                a List of ImportAttribute Records
+                {{type}}
               </td>
               <td>
                 The import attributes
@@ -108,7 +108,7 @@
         </emu-table>
 
         <p>A <dfn id="loadedmodulerequest-record" variants="LoadedModuleRequest Records">LoadedModuleRequest Record</dfn> represents the request to import a module together with the resulting Module Record. It consists of the same fields defined in table <emu-xref href="#table-modulerequest-fields"></emu-xref>, with the addition of [[Module]]:</p>
-        <emu-table id="table-loadedmodulerequest-fields" caption="LoadedModuleRequest Record Fields">
+        <emu-table id="table-loadedmodulerequest-fields" caption="{{members * Fields}}">
           <table>
             <tr>
               <th>
@@ -123,10 +123,10 @@
             </tr>
             <tr>
               <td>
-                [[Specifier]]
+                {{name}}
               </td>
               <td>
-                a String
+                {{type}}
               </td>
               <td>
                 The module specifier
@@ -134,10 +134,10 @@
             </tr>
             <tr>
               <td>
-                [[Attributes]]
+                {{name}}
               </td>
               <td>
-                a List of ImportAttribute Records
+                {{type}}
               </td>
               <td>
                 The import attributes
@@ -145,10 +145,10 @@
             </tr>
             <tr>
               <td>
-                [[Module]]
+                {{name}}
               </td>
               <td>
-                a Module Record
+                {{type}}
               </td>
               <td>
                 The loaded module corresponding to this module request
@@ -158,7 +158,7 @@
         </emu-table>
 
         <p>An <dfn id="importattribute-record" variants="ImportAttribute Records">ImportAttribute Record</dfn> consists of the following fields:</p>
-        <emu-table id="table-importattribute-fields" caption="ImportAttribute Record Fields">
+        <emu-table id="table-importattribute-fields" caption="{{members * Fields}}">
           <table>
             <tr>
               <th>
@@ -173,10 +173,10 @@
             </tr>
             <tr>
               <td>
-                [[Key]]
+                {{name}}
               </td>
               <td>
-                a String
+                {{type}}
               </td>
               <td>
                 The attribute key
@@ -184,10 +184,10 @@
             </tr>
             <tr>
               <td>
-                [[Value]]
+                {{name}}
               </td>
               <td>
-                a String
+                {{type}}
               </td>
               <td>
                 The attribute value
@@ -272,7 +272,7 @@
         <p>A <dfn variants="Module Records">Module Record</dfn> encapsulates structural information about the imports and exports of a single module. This information is used to link the imports and exports of sets of connected modules. A Module Record includes four fields that are only used when evaluating a module.</p>
         <p>For specification purposes Module Record values are values of the Record specification type and can be thought of as existing in a simple object-oriented hierarchy where Module Record is an abstract class with both abstract and concrete subclasses. This specification defines the abstract subclass named Cyclic Module Record and its concrete subclass named Source Text Module Record. Other specifications and implementations may define additional Module Record subclasses corresponding to alternative module definition facilities that they defined.</p>
         <p>Module Record defines the fields listed in <emu-xref href="#table-module-record-fields"></emu-xref>. All Module Definition subclasses include at least those fields. Module Record also defines the abstract method list in <emu-xref href="#table-abstract-methods-of-module-records"></emu-xref>. All Module definition subclasses must provide concrete implementations of these abstract methods.</p>
-        <emu-table id="table-module-record-fields" caption="Module Record Fields" oldids="table-36">
+        <emu-table id="table-module-record-fields" caption="{{members * Fields}}" oldids="table-36">
           <table>
             <thead>
               <tr>
@@ -289,10 +289,10 @@
             </thead>
             <tr>
               <td>
-                [[Realm]]
+                {{name}}
               </td>
               <td>
-                a Realm Record
+                {{type}}
               </td>
               <td>
                 The Realm within which this module was created.
@@ -300,10 +300,10 @@
             </tr>
             <tr>
               <td>
-                [[Environment]]
+                {{name}}
               </td>
               <td>
-                a Module Environment Record or ~empty~
+                {{type}}
               </td>
               <td>
                 The Environment Record containing the top level bindings for this module. This field is set when the module is linked.
@@ -311,10 +311,10 @@
             </tr>
             <tr>
               <td>
-                [[Namespace]]
+                {{name}}
               </td>
               <td>
-                an Object or ~empty~
+                {{type}}
               </td>
               <td>
                 The Module Namespace Object (<emu-xref href="#sec-module-namespace-objects"></emu-xref>) if one has been created for this module.
@@ -322,10 +322,10 @@
             </tr>
             <tr>
               <td>
-                [[HostDefined]]
+                {{name}}
               </td>
               <td>
-                anything (default value is *undefined*)
+                {{type}}
               </td>
               <td>
                 Field reserved for use by host environments that need to associate additional information with a module.
@@ -333,7 +333,7 @@
             </tr>
           </table>
         </emu-table>
-        <emu-table id="table-abstract-methods-of-module-records" type="abstract methods" of="Module Records" oldids="table-37">
+        <emu-table id="table-abstract-methods-of-module-records" type="abstract methods" of="{{abstract}}s" oldids="table-37">
           <table>
             <thead>
               <tr>
@@ -350,9 +350,7 @@
             </thead>
             <tr id="abstract-loadrequestedmodules">
               <td>
-                LoadRequestedModules (
-                  optional _hostDefined_: anything,
-                ): a Promise
+                {{method}}
               </td>
               <td>
                 <p>It prepares the module for linking by recursively loading all its dependencies.</p>
@@ -364,9 +362,7 @@
             </tr>
             <tr id="abstract-getexportednames">
               <td>
-                GetExportedNames (
-                  optional _exportStarSet_: a List of Source Text Module Records,
-                ): a List of Strings
+                {{method}}
               </td>
               <td>
                 <p>It returns a list of all names that are either directly or indirectly exported from this module.</p>
@@ -379,10 +375,7 @@
             </tr>
             <tr id="abstract-resolveexport">
               <td>
-                ResolveExport (
-                  _exportName_: a String,
-                  optional _resolveSet_: a List of Records with fields [[Module]] (a Module Record) and [[ExportName]] (a String),
-                ): a ResolvedBinding Record, *null*, or ~ambiguous~
+                {{method}}
               </td>
               <td>
                 <p>It returns the binding of a name exported by this module. Bindings are represented by a <dfn id="resolvedbinding-record" variants="ResolvedBinding Records">ResolvedBinding Record</dfn>, of the form { [[Module]]: Module Record, [[BindingName]]: String | ~namespace~ }. If the export is a Module Namespace Object without a direct binding in any module, [[BindingName]] will be set to ~namespace~. It returns *null* if the name cannot be resolved, or ~ambiguous~ if multiple bindings were found.</p>
@@ -395,7 +388,7 @@
               </td>
             </tr>
             <tr id="abstract-link">
-              <td>Link ( ): either a normal completion containing ~unused~ or a throw completion</td>
+              <td>{{method}}</td>
               <td>
                 <p>It prepares the module for evaluation by transitively resolving all module dependencies and creating a Module Environment Record.</p>
                 <p>LoadRequestedModules must have completed successfully prior to invoking this method.</p>
@@ -406,7 +399,7 @@
               </td>
             </tr>
             <tr id="abstract-evaluate">
-              <td>Evaluate ( ): a Promise</td>
+              <td>{{method}}</td>
               <td>
                 <p>It returns a promise for the evaluation of this module and its dependencies, resolving on successful evaluation or if it has already been evaluated successfully, and rejecting for an evaluation error or if it has already been evaluated unsuccessfully. If the promise is rejected, hosts are expected to handle the promise rejection and rethrow the evaluation error. Unless this module is a Cyclic Module Record, the returned promise must be already settled.</p>
                 <p>Link must have completed successfully prior to invoking this method.</p>
@@ -438,7 +431,7 @@
         <h1>Cyclic Module Records</h1>
         <p>A <dfn id="cyclic-module-record" variants="Cyclic Module Records">Cyclic Module Record</dfn> is used to represent information about a module that can participate in dependency cycles with other modules that are subclasses of the Cyclic Module Record type. Module Records that are not subclasses of the Cyclic Module Record type must not participate in dependency cycles with Source Text Module Records.</p>
         <p>In addition to the fields defined in <emu-xref href="#table-module-record-fields"></emu-xref> Cyclic Module Records have the additional fields listed in <emu-xref href="#table-cyclic-module-fields"></emu-xref></p>
-        <emu-table id="table-cyclic-module-fields" caption="Additional Fields of Cyclic Module Records">
+        <emu-table id="table-cyclic-module-fields" caption="{{members Additional Fields of *s}}">
           <table>
             <thead>
               <tr>
@@ -455,10 +448,10 @@
             </thead>
             <tr>
               <td>
-                [[Status]]
+                {{name}}
               </td>
               <td>
-                ~new~, ~unlinked~, ~linking~, ~linked~, ~evaluating~, ~evaluating-async~, or ~evaluated~
+                {{type}}
               </td>
               <td>
                 Initially ~new~. Transitions to ~unlinked~, ~linking~, ~linked~, ~evaluating~, possibly ~evaluating-async~, ~evaluated~ (in that order) as the module progresses throughout its lifecycle. ~evaluating-async~ indicates this module is queued to execute on completion of its asynchronous dependencies or it is a module whose [[HasTLA]] field is *true* that has been executed and is pending top-level completion.
@@ -466,10 +459,10 @@
             </tr>
             <tr>
               <td>
-                [[EvaluationError]]
+                {{name}}
               </td>
               <td>
-                a throw completion or ~empty~
+                {{type}}
               </td>
               <td>
                 A throw completion representing the exception that occurred during evaluation. *undefined* if no exception occurred or if [[Status]] is not ~evaluated~.
@@ -477,10 +470,10 @@
             </tr>
             <tr>
               <td>
-                [[DFSAncestorIndex]]
+                {{name}}
               </td>
               <td>
-                an integer or ~empty~
+                {{type}}
               </td>
               <td>
                 Auxiliary field used during Link and Evaluate only. If [[Status]] is either ~linking~ or ~evaluating~, this is either the module's depth-first traversal index or that of an "earlier" module in the same strongly connected component.
@@ -488,10 +481,10 @@
             </tr>
             <tr>
               <td>
-                [[RequestedModules]]
+                {{name}}
               </td>
               <td>
-                a List of ModuleRequest Records
+                {{type}}
               </td>
               <td>
                 A List of the ModuleRequest Records associated with the imports in this module. The List is in source text occurrence order of the imports.
@@ -499,10 +492,10 @@
             </tr>
             <tr>
               <td>
-                [[LoadedModules]]
+                {{name}}
               </td>
               <td>
-                a List of LoadedModuleRequest Records
+                {{type}}
               </td>
               <td>
                 A map from the specifier strings used by the module represented by this record to request the importation of a module with the relative import attributes to the resolved Module Record. The list does not contain two different Records _r1_ and _r2_ such that ModuleRequestsEqual(_r1_, _r2_) is *true*.
@@ -510,10 +503,10 @@
             </tr>
             <tr>
               <td>
-                [[CycleRoot]]
+                {{name}}
               </td>
               <td>
-                a Cyclic Module Record or ~empty~
+                {{type}}
               </td>
               <td>
                 The first visited module of the cycle, the root DFS ancestor of the strongly connected component. For a module not in a cycle, this would be the module itself. Once Evaluate has completed, a module's [[DFSAncestorIndex]] is the depth-first traversal index of its [[CycleRoot]].
@@ -521,10 +514,10 @@
             </tr>
             <tr>
               <td>
-                [[HasTLA]]
+                {{name}}
               </td>
               <td>
-                a Boolean
+                {{type}}
               </td>
               <td>
                 Whether this module is individually asynchronous (for example, if it's a Source Text Module Record containing a top-level await). Having an asynchronous dependency does not mean this field is *true*. This field must not change after the module is parsed.
@@ -532,10 +525,10 @@
             </tr>
             <tr>
               <td>
-                [[AsyncEvaluationOrder]]
+                {{name}}
               </td>
               <td>
-                ~unset~, an integer, or ~done~
+                {{type}}
               </td>
               <td>
                 This field is initially set to ~unset~, and remains ~unset~ for fully synchronous modules. For modules that are either themselves asynchronous or have an asynchronous dependency, it is set to an integer that determines the order in which execution of pending modules is queued by <emu-xref href="#sec-async-module-execution-fulfilled"></emu-xref>. Once the pending module is successfully executed, the field is set to ~done~.
@@ -543,10 +536,10 @@
             </tr>
             <tr>
               <td>
-                [[TopLevelCapability]]
+                {{name}}
               </td>
               <td>
-                a PromiseCapability Record or ~empty~
+                {{type}}
               </td>
               <td>
                 If this module is the [[CycleRoot]] of some cycle, and Evaluate() was called on some module in that cycle, this field contains the PromiseCapability Record for that entire evaluation. It is used to settle the Promise object that is returned from the Evaluate() abstract method. This field will be ~empty~ for any dependencies of that module, unless a top-level Evaluate() has been initiated for some of those dependencies.
@@ -554,10 +547,10 @@
             </tr>
             <tr>
               <td>
-                [[AsyncParentModules]]
+                {{name}}
               </td>
               <td>
-                a List of Cyclic Module Records
+                {{type}}
               </td>
               <td>
                 If this module or a dependency has [[HasTLA]] *true*, and execution is in progress, this tracks the parent importers of this module for the top-level execution job. These parent modules will not start executing before this module has successfully completed execution.
@@ -565,10 +558,10 @@
             </tr>
             <tr>
               <td>
-                [[PendingAsyncDependencies]]
+                {{name}}
               </td>
               <td>
-                an integer or ~empty~
+                {{type}}
               </td>
               <td>
                 If this module has any asynchronous dependencies, this tracks the number of asynchronous dependency modules remaining to execute for this module. A module with asynchronous dependencies will be executed when this field reaches 0 and there are no execution errors.
@@ -577,7 +570,7 @@
           </table>
         </emu-table>
         <p>In addition to the methods defined in <emu-xref href="#table-abstract-methods-of-module-records"></emu-xref> Cyclic Module Records have the additional methods listed in <emu-xref href="#table-cyclic-module-methods"></emu-xref>:</p>
-        <emu-table id="table-cyclic-module-methods" type="abstract methods" of="Cyclic Module Records" caption="Additional Abstract Methods of Cyclic Module Records">
+        <emu-table id="table-cyclic-module-methods" type="abstract methods" of="{{abstract}}s" caption="Additional Abstract Methods of Cyclic Module Records">
           <table>
             <thead>
               <tr>
@@ -593,7 +586,7 @@
               </tr>
             </thead>
             <tr id="abstract-initializeenvironment">
-              <td>InitializeEnvironment ( ): either a normal completion containing ~unused~ or a throw completion</td>
+              <td>{{method}}</td>
               <td>
                 It initializes the Environment Record of the module, including resolving all imported bindings, and creates the module's execution context.
               </td>
@@ -604,9 +597,7 @@
             </tr>
             <tr id="abstract-executemodule">
               <td>
-                ExecuteModule (
-                  optional _capability_: a PromiseCapability Record,
-                ): either a normal completion containing ~unused~ or a throw completion
+                {{method}}
               </td>
               <td>
                 It evaluates the module's code within its execution context. If this module has *true* in [[HasTLA]], then a PromiseCapability Record is passed as an argument, and the method is expected to resolve or reject the given capability. In this case, the method must not throw an exception, but instead reject the PromiseCapability Record if necessary.
@@ -620,7 +611,7 @@
         </emu-table>
 
         <p>A <dfn id="graphloadingstate-record" variants="GraphLoadingState Records">GraphLoadingState Record</dfn> is a Record that contains information about the loading process of a module graph. It's used to continue loading after a call to HostLoadImportedModule. Each GraphLoadingState Record has the fields defined in <emu-xref href="#table-graphloadingstate-record-fields"></emu-xref>:</p>
-        <emu-table id="table-graphloadingstate-record-fields" caption="GraphLoadingState Record Fields">
+        <emu-table id="table-graphloadingstate-record-fields" caption="{{members * Fields}}">
           <table>
             <thead>
               <tr>
@@ -637,10 +628,10 @@
             </thead>
             <tr>
               <td>
-                [[PromiseCapability]]
+                {{name}}
               </td>
               <td>
-                a PromiseCapability Record
+                {{type}}
               </td>
               <td>
                 The promise to resolve when the loading process finishes.
@@ -648,10 +639,10 @@
             </tr>
             <tr>
               <td>
-                [[IsLoading]]
+                {{name}}
               </td>
               <td>
-                a Boolean
+                {{type}}
               </td>
               <td>
                 It is true if the loading process has not finished yet, neither successfully nor with an error.
@@ -659,10 +650,10 @@
             </tr>
             <tr>
               <td>
-                [[PendingModulesCount]]
+                {{name}}
               </td>
               <td>
-                a non-negative integer
+                {{type}}
               </td>
               <td>
                 It tracks the number of pending HostLoadImportedModule calls.
@@ -670,10 +661,10 @@
             </tr>
             <tr>
               <td>
-                [[Visited]]
+                {{name}}
               </td>
               <td>
-                a List of Cyclic Module Records
+                {{type}}
               </td>
               <td>
                 It is a list of the Cyclic Module Records that have been already loaded by the current loading process, to avoid infinite loops with circular dependencies.
@@ -681,10 +672,10 @@
             </tr>
             <tr>
               <td>
-                [[HostDefined]]
+                {{name}}
               </td>
               <td>
-                anything (default value is ~empty~)
+                {{type}}
               </td>
               <td>
                 It contains host-defined data to pass from the LoadRequestedModules caller to HostLoadImportedModule.
@@ -1348,7 +1339,7 @@
         <p>A Source Text Module Record can exist in a module graph with other subclasses of the abstract Module Record type, and can participate in cycles with other subclasses of the Cyclic Module Record type.</p>
 
         <p>In addition to the fields defined in <emu-xref href="#table-cyclic-module-fields"></emu-xref>, Source Text Module Records have the additional fields listed in <emu-xref href="#table-additional-fields-of-source-text-module-records"></emu-xref>. Each of these fields is initially set in ParseModule.</p>
-        <emu-table id="table-additional-fields-of-source-text-module-records" caption="Additional Fields of Source Text Module Records" oldids="table-38">
+        <emu-table id="table-additional-fields-of-source-text-module-records" caption="{{members Additional Fields of *s}}" oldids="table-38">
           <table>
             <thead>
               <tr>
@@ -1365,10 +1356,10 @@
             </thead>
             <tr>
               <td>
-                [[ECMAScriptCode]]
+                {{name}}
               </td>
               <td>
-                a Parse Node
+                {{type}}
               </td>
               <td>
                 The result of parsing the source text of this module using |Module| as the goal symbol.
@@ -1376,10 +1367,10 @@
             </tr>
             <tr>
               <td>
-                [[Context]]
+                {{name}}
               </td>
               <td>
-                an ECMAScript code execution context or ~empty~
+                {{type}}
               </td>
               <td>
                 The execution context associated with this module. It is ~empty~ until the module's environment has been initialized.
@@ -1387,10 +1378,10 @@
             </tr>
             <tr>
               <td>
-                [[ImportMeta]]
+                {{name}}
               </td>
               <td>
-                an Object or ~empty~
+                {{type}}
               </td>
               <td>
                 An object exposed through the `import.meta` meta property. It is ~empty~ until it is accessed by ECMAScript code.
@@ -1398,10 +1389,10 @@
             </tr>
             <tr>
               <td>
-                [[ImportEntries]]
+                {{name}}
               </td>
               <td>
-                a List of ImportEntry Records
+                {{type}}
               </td>
               <td>
                 A List of ImportEntry records derived from the code of this module.
@@ -1409,10 +1400,10 @@
             </tr>
             <tr>
               <td>
-                [[LocalExportEntries]]
+                {{name}}
               </td>
               <td>
-                a List of ExportEntry Records
+                {{type}}
               </td>
               <td>
                 A List of ExportEntry records derived from the code of this module that correspond to declarations that occur within the module.
@@ -1420,10 +1411,10 @@
             </tr>
             <tr>
               <td>
-                [[IndirectExportEntries]]
+                {{name}}
               </td>
               <td>
-                a List of ExportEntry Records
+                {{type}}
               </td>
               <td>
                 A List of ExportEntry records derived from the code of this module that correspond to reexported imports that occur within the module or exports from `export * as namespace` declarations.
@@ -1431,10 +1422,10 @@
             </tr>
             <tr>
               <td>
-                [[StarExportEntries]]
+                {{name}}
               </td>
               <td>
-                a List of ExportEntry Records
+                {{type}}
               </td>
               <td>
                 A List of ExportEntry records derived from the code of this module that correspond to `export *` declarations that occur within the module, not including `export * as namespace` declarations.
@@ -1443,7 +1434,7 @@
           </table>
         </emu-table>
         <p>An <dfn id="importentry-record" variants="ImportEntry Records">ImportEntry Record</dfn> is a Record that digests information about a single declarative import. Each ImportEntry Record has the fields defined in <emu-xref href="#table-importentry-record-fields"></emu-xref>:</p>
-        <emu-table id="table-importentry-record-fields" caption="ImportEntry Record Fields" oldids="table-39">
+        <emu-table id="table-importentry-record-fields" caption="{{members * Fields}}" oldids="table-39">
           <table>
             <thead>
               <tr>
@@ -1460,10 +1451,10 @@
             </thead>
             <tr>
               <td>
-                [[ModuleRequest]]
+                {{name}}
               </td>
               <td>
-                a ModuleRequest Record
+                {{type}}
               </td>
               <td>
                 ModuleRequest Record representing the |ModuleSpecifier| and import attributes of the |ImportDeclaration|.
@@ -1471,10 +1462,10 @@
             </tr>
             <tr>
               <td>
-                [[ImportName]]
+                {{name}}
               </td>
               <td>
-                a String or ~namespace-object~
+                {{type}}
               </td>
               <td>
                 The name under which the desired binding is exported by the module identified by [[ModuleRequest]]. The value ~namespace-object~ indicates that the import request is for the target module's namespace object.
@@ -1482,10 +1473,10 @@
             </tr>
             <tr>
               <td>
-                [[LocalName]]
+                {{name}}
               </td>
               <td>
-                a String
+                {{type}}
               </td>
               <td>
                 The name that is used to locally access the imported value from within the importing module.
@@ -1581,7 +1572,7 @@
           </emu-table>
         </emu-note>
         <p>An <dfn id="exportentry-record" variants="ExportEntry Records">ExportEntry Record</dfn> is a Record that digests information about a single declarative export. Each ExportEntry Record has the fields defined in <emu-xref href="#table-exportentry-records"></emu-xref>:</p>
-        <emu-table id="table-exportentry-records" caption="ExportEntry Record Fields" oldids="table-41">
+        <emu-table id="table-exportentry-records" caption="{{members * Fields}}" oldids="table-41">
           <table>
             <thead>
               <tr>
@@ -1598,10 +1589,10 @@
             </thead>
             <tr>
               <td>
-                [[ExportName]]
+                {{name}}
               </td>
               <td>
-                a String or *null*
+                {{type}}
               </td>
               <td>
                 The name used to export this binding by this module.
@@ -1609,10 +1600,10 @@
             </tr>
             <tr>
               <td>
-                [[ModuleRequest]]
+                {{name}}
               </td>
               <td>
-                a ModuleRequest Record or *null*
+                {{type}}
               </td>
               <td>
                 The ModuleRequest Record representing the |ModuleSpecifier| and import attributes of the |ExportDeclaration|. *null* if the |ExportDeclaration| does not have a |ModuleSpecifier|.
@@ -1620,10 +1611,10 @@
             </tr>
             <tr>
               <td>
-                [[ImportName]]
+                {{name}}
               </td>
               <td>
-                a String, *null*, ~all~, or ~all-but-default~
+                {{type}}
               </td>
               <td>
                 The name under which the desired binding is exported by the module identified by [[ModuleRequest]]. *null* if the |ExportDeclaration| does not have a |ModuleSpecifier|. ~all~ is used for `export * as ns from "mod"` declarations. ~all-but-default~ is used for `export * from "mod"` declarations.
@@ -1631,10 +1622,10 @@
             </tr>
             <tr>
               <td>
-                [[LocalName]]
+                {{name}}
               </td>
               <td>
-                a String or *null*
+                {{type}}
               </td>
               <td>
                 The name that is used to locally access the exported value from within the importing module. *null* if the exported value is not locally accessible from within the module.
@@ -1940,7 +1931,7 @@
 
         <p>In addition to the fields defined in <emu-xref href="#table-module-record-fields"></emu-xref> Synthetic Module Records have the additional fields listed in <emu-xref href="#table-synthetic-module-record-fields"></emu-xref>.</p>
 
-        <emu-table id="table-synthetic-module-record-fields" caption="Additional Fields of Synthetic Module Records">
+        <emu-table id="table-synthetic-module-record-fields" caption="{{members Additional Fields of *s}}">
           <table>
             <thead>
               <tr>
@@ -1950,13 +1941,13 @@
               </tr>
             </thead>
             <tr>
-              <td>[[ExportNames]]</td>
-              <td>a List of Strings</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The names of the exports of the module. This list does not contain duplicates.</td>
             </tr>
             <tr>
-              <td>[[EvaluationSteps]]</td>
-              <td>an Abstract Closure</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The initialization logic to perform upon evaluation of the module, taking the Synthetic Module Record as its sole argument. It must not modify [[ExportNames]]. It may return an abrupt completion.</td>
             </tr>
           </table>

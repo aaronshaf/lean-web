@@ -1,3 +1,20 @@
+clause sec-proxy-object-internal-methods-and-internal-slots
+
+  table table-proxy-handler-methods
+    [[GetPrototypeOf]] => `getPrototypeOf`
+    [[SetPrototypeOf]] => `setPrototypeOf`
+    [[IsExtensible]] => `isExtensible`
+    [[PreventExtensions]] => `preventExtensions`
+    [[GetOwnProperty]] => `getOwnPropertyDescriptor`
+    [[DefineOwnProperty]] => `defineProperty`
+    [[HasProperty]] => `has`
+    [[Get]] => `get`
+    [[Set]] => `set`
+    [[Delete]] => `deleteProperty`
+    [[OwnPropertyKeys]] => `ownKeys`
+    [[Call]] => `apply`
+    [[Construct]] => `construct`
+
 clause sec-proxy-object-internal-methods-and-internal-slots-getprototypeof
 
   internal method [[GetPrototypeOf]](): normal(Object | null) | throw for Proxy exotic object as O

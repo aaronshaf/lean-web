@@ -1,0 +1,5 @@
+clause sec-candidate-executions
+
+  fields candidate execution Record
+    [[EventsRecords]]: List of Agent Events Record
+    [[ChosenValues]]: List of Chosen Value Record

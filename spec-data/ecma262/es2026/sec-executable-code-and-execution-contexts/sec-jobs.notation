@@ -1,3 +1,9 @@
+clause sec-jobcallback-records
+
+  fields JobCallback Record
+    [[Callback]]: function object
+    [[HostDefined]]: anything default ~empty~
+
 clause sec-hostmakejobcallback
 
   host operation HostMakeJobCallback(callback: function object): JobCallback Record

@@ -1,0 +1,6 @@
+clause sec-agent-event-records
+
+  fields Agent Events Record
+    [[AgentSignifier]]: agent signifier
+    [[EventList]]: List of Memory event
+    [[AgentSynchronizesWith]]: List of List of Synchronize event

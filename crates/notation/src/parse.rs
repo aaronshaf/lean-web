@@ -18,7 +18,7 @@ const FOLLOWERS: &[&str] =
 
 /// Words that end a type's name.
 const TYPE_ENDS: &[&str] =
-    &["and", "or", "then", "else", "except", "from", "for", "with", "satisfies", "skipping", "as"];
+    &["and", "or", "then", "else", "except", "from", "for", "with", "satisfies", "skipping", "as", "default"];
 
 /// Numeric comparisons: how they are written, and their name.
 pub const COMPARISONS: &[(&str, &str)] =
@@ -595,11 +595,17 @@ impl Parser {
         loop {
             if self.take_word("except") {
                 ty = Term::node("texcept", vec![ty, self.base_type()?]);
+            } else if self.is_word("from") && matches!(self.peek_at(1), Some(Tok::Field(_) | Tok::Sym("[[")))
+            {
+                self.at += 1;
+                ty = Term::node("tfrom", vec![ty, self.field()?]);
             } else if self.take_word("from") {
                 let low = self.prefix()?;
                 self.keyword("to")?;
                 let kind = if self.take_word("below") { "tbelow" } else { "tinterval" };
                 ty = Term::node(kind, vec![ty, low, self.prefix()?]);
+            } else if self.take_word("default") {
+                ty = Term::node("tdefault", vec![ty, self.prefix()?]);
             } else {
                 return Ok(ty);
             }
@@ -1031,6 +1037,25 @@ pub fn row(text: &str) -> Result<Term> {
     }
     parser.finish()?;
     Ok(Term::node("row", cells))
+}
+
+/// A member of a Record, an object or an interface, from text: `[[Value]] for ~field~, ~method~: language value`.
+pub fn member(text: &str) -> Result<Term> {
+    let mut parser = Parser::new(text)?;
+    let name = parser.primary()?;
+    let mut only = Vec::new();
+    if parser.take_word("for") {
+        only.push(parser.primary()?);
+        while parser.take_symbol(",") {
+            only.push(parser.primary()?);
+        }
+    }
+    let of = match parser.take_symbol(":") {
+        true => parser.ty()?,
+        false => Term::node("tany", vec![]),
+    };
+    parser.finish()?;
+    Ok(Term::node("member", vec![name, of, Term::List(only)]))
 }
 
 /// The headings of a table's columns, from text: `("Code Point", "Value")`, or nothing.

@@ -8,9 +8,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::file::{self, Clause, Header, Item, KINDS, Kind};
+use crate::file::{self, Clause, Header, Item, KINDS, Kind, Members};
 use crate::grammar::{self, Production};
-use crate::layout::{Place, Wording, Words, figure, params_of, rule_text, show_path, split_aside};
+use crate::layout::{
+    Place, Wording, Words, figure, in_caption, internal_caption, params_of, rule_text, show_path,
+    split_aside, type_of,
+};
 use crate::names::{self, Names};
 use crate::phrase::Phrasebook;
 use crate::print;
@@ -425,6 +428,38 @@ impl Drafter<'_> {
             let end = self.end_of(i, "</emu-table>");
             match self.table(i, end, table) {
                 Ok(item) => items.push(item),
+                Err(e) => self.problem(i, format!("{e:#}")),
+            }
+            return end;
+        }
+        // `A <dfn>CaptureRange</dfn> is a Record { [[StartIndex]], [[EndIndex]] } …`: a sentence that says what a table says of others.
+        if let Some(phrase) = self.book.exact("record", tag)
+            && let Term::Node("trecord", fields) = &phrase.pattern
+            && let Some((_, name)) = tag.split_once("<dfn").and_then(|(_, rest)| rest.split_once('>'))
+            && let Some((name, _)) = name.split_once("</dfn>")
+        {
+            let member = |field: &Term| {
+                let [name, of] = field.parts() else { unreachable!("a field has a name and a type") };
+                let name = Term::node("fieldname", vec![name.clone()]);
+                Term::node("member", vec![name, of.clone(), Term::List(vec![])])
+            };
+            let all = fields[0].parts().iter().map(member).collect();
+            let mut item = Drafted::new(Item::Members(Members { kind: "fields", of: name.to_string(), all }));
+            item.holes.push((i, i + 1, vec![format!("{}{{{{record}}}}", indent(&line))]));
+            items.push(item);
+            return i + 1;
+        }
+        if tag.starts_with("<emu-table") {
+            let end = self.end_of(i, "</emu-table>");
+            let of_objects =
+                INTERNAL.iter().find(|of| spec::attribute(tag, "caption") == Some(&internal_caption(of)));
+            let item = match (spec::attribute(tag, "type"), of_objects) {
+                (Some("abstract methods"), _) => self.abstract_methods(i, end).map(Some),
+                (_, Some(of)) => self.internal_methods(i, end, of).map(Some),
+                _ => self.members(i, end),
+            };
+            match item {
+                Ok(item) => items.extend(item),
                 Err(e) => self.problem(i, format!("{e:#}")),
             }
             return end;
@@ -1010,6 +1045,230 @@ impl Drafter<'_> {
         Ok(())
     }
 
+    /// The headings of a table, and its other rows with a cell for each column; none where one from above reaches down.
+    fn rows(&self, start: usize, end: usize) -> Result<(Vec<String>, Vec<Row>)> {
+        let mut headings = Vec::new();
+        let mut rows: Vec<Row> = Vec::new();
+        // How many more rows the last cell of each column reaches down.
+        let mut below: Vec<usize> = Vec::new();
+        for i in start..end {
+            let tag = self.lines[i].trim();
+            if tag == "<tr>" || tag.starts_with("<tr ") {
+                rows.push(vec![]);
+            } else if tag.starts_with("<th>") {
+                headings.push(Cell::at(&self.lines, i)?.text);
+                below.push(0);
+            } else if tag.starts_with("<td") {
+                let row = rows.last_mut().context("a cell outside a row")?;
+                while below.get(row.len()).is_some_and(|more| *more > 0) {
+                    below[row.len()] -= 1;
+                    row.push(None);
+                }
+                let cell = Cell::at(&self.lines, i)?;
+                *below.get_mut(row.len()).context("more cells than headings")? = cell.height - 1;
+                row.push(Some(cell));
+            } else if tag == "</tr>"
+                && let Some(row) = rows.last_mut()
+                && !row.is_empty()
+            {
+                while row.len() < headings.len() {
+                    let more = &mut below[row.len()];
+                    *more = more.checked_sub(1).context("a row with too few cells")?;
+                    row.push(None);
+                }
+            }
+        }
+        rows.retain(|row| !row.is_empty());
+        Ok((headings, rows))
+    }
+
+    /// The essential internal methods of objects, from the table with their signatures (§6.1.7.2).
+    fn internal_methods(&mut self, start: usize, end: usize, of: &str) -> Result<Drafted> {
+        let caption = internal_caption(of);
+        let mut holes =
+            vec![(start, start + 1, vec![self.lines[start].replacen(&caption, "{{internal}}", 1)])];
+        let mut words = BTreeMap::new();
+        let mut methods = Vec::new();
+        for (i, row) in self.rows(start, end)?.1.iter().enumerate() {
+            let [Some(called), Some(cell), ..] = row.as_slice() else { bail!("a method without signature") };
+            holes.extend([called.hole("{{name}}"), cell.hole("{{signature}}")]);
+            let place = format!("h{}", i + 1);
+            let mut kinds = |text: &str| -> Result<Term> {
+                let mut one = |text: &str| self.words(&place, text, "signature", &mut words);
+                match text.contains(" | ") {
+                    true => {
+                        let all = text.split(" | ").map(one).collect::<Result<Vec<_>>>()?;
+                        Ok(Term::node("teither", vec![Term::List(all)]))
+                    }
+                    false => one(text),
+                }
+            };
+            let of = cell.text.strip_prefix('(').and_then(|text| text.split_once(") <b>→</b> "));
+            let (inside, returns) = of.with_context(|| format!("not a signature: {}", cell.text))?;
+            let param = |text: &str| -> Result<Term> {
+                let (called, kind) = match text.strip_prefix('_').and_then(|text| text.strip_suffix('_')) {
+                    Some(called) => (called, Term::node("tany", vec![])),
+                    None => ("_", kinds(text)?),
+                };
+                Ok(Term::node("param", vec![Term::word("required"), Term::word(called), kind]))
+            };
+            let params = match inside.trim() {
+                "" => vec![],
+                inside => inside.split(", ").map(param).collect::<Result<_>>()?,
+            };
+            methods.push(Header {
+                kind: Kind::Internal,
+                name: called.text.clone(),
+                params,
+                returns: Some(kinds(returns)?),
+                receiver: None,
+                skip_return_checks: false,
+                facts: vec![],
+            });
+        }
+        let mut item = Drafted::new(Item::Abstract(of.to_string(), methods));
+        (item.holes, item.words) = (holes, words);
+        Ok(item)
+    }
+
+    /// What the Records of a schema, the objects of a kind and so on have, when that is what the table is about.
+    fn members(&mut self, start: usize, end: usize) -> Result<Option<Drafted>> {
+        let caption = spec::attribute(&self.lines[start], "caption").unwrap_or_default().to_string();
+        let Some((kind, of, template)) = self.caption(&caption) else { return Ok(None) };
+        let (headings, rows) = self.rows(start, end)?;
+        let mut words = BTreeMap::new();
+        let tag = self.lines[start].replacen(&caption, &format!("{{{{members {template}}}}}"), 1);
+        let mut holes = vec![(start, start + 1, vec![tag])];
+        let mut all = Vec::new();
+        for (i, row) in rows.iter().enumerate() {
+            let place = format!("m{}", i + 1);
+            let called = row[0].as_ref().context("a member without name")?;
+            let column = |of: &str| {
+                let of: &[&str] = match of {
+                    "only" => &[
+                        "Values of the [[Kind]] field for which it is present",
+                        "Types of property for which it is present",
+                    ],
+                    "type" => &["Value", "Value Type", "Type", "Value Domain", "Result"],
+                    "default" => &["Default Value"],
+                    _ => &[],
+                };
+                headings.iter().position(|heading| of.contains(&heading.as_str()))
+            };
+            let cell = |of: &str| column(of).and_then(|at| row[at].as_ref());
+            let name = member_name(&called.text).with_context(|| format!("not a member: {}", called.text))?;
+            let is_same = column("type").is_some_and(|at| row[at].is_none());
+            holes.push(called.hole(if is_same { "{{name same}}" } else { "{{name}}" }));
+            let mut only = Vec::new();
+            if let Some(cell) = cell("only") {
+                only = only_of(kind, &cell.text)
+                    .with_context(|| format!("not what a member is for: {}", cell.text))?;
+                holes.push(cell.hole("{{only}}"));
+            }
+            let mut of = Term::node("tany", vec![]);
+            if is_same {
+                let above: &Term = all.last().context("no member above this one")?;
+                of = above.parts()[1].clone();
+            } else if kind != "components" {
+                let cell = cell("type").context("no column with the types")?;
+                of = self.words(&place, &cell.text, type_of(kind), &mut words)?;
+                holes.push(cell.hole("{{type}}"));
+            }
+            if let Some(cell) = cell("default") {
+                let value = self.words(&format!("{place}d"), &cell.text, "atom", &mut words)?;
+                of = Term::node("tdefault", vec![of, value]);
+                holes.push(cell.hole("{{default}}"));
+            }
+            all.push(Term::node("member", vec![name, of, Term::List(only)]));
+        }
+        let mut item = Drafted::new(Item::Members(Members { kind, of, all }));
+        (item.holes, item.words) = (holes, words);
+        Ok(Some(item))
+    }
+
+    /// What a table with this caption lists, of what, and the caption with `*` for its name.
+    fn caption(&self, caption: &str) -> Option<(&'static str, String, String)> {
+        let forms = [
+            ("attributes", "Attributes of an Object ", ""),
+            ("components", "State Components for All ", "s"),
+            ("components", "Additional State Components for ", "s"),
+            ("slots", "Internal Slots of ", " Instances"),
+            ("slots", "Internal Slots of ", "s"),
+            ("fields", "Additional Fields of ", "s"),
+            ("fields", "", " Event Fields"),
+            ("fields", "", " Record Fields"),
+            ("fields", "", " Fields"),
+            ("properties", "", " Required Properties"),
+            ("optional properties", "", " Optional Properties"),
+            ("properties", "", " Properties"),
+            ("results", "", " Operations"),
+        ];
+        // The name with the capitals that it has in a sentence.
+        let known = |kind: &str, shown: &str| {
+            let types = self.book.phrases.iter().filter(|phrase| phrase.category == "kind");
+            let types = types
+                .filter(|phrase| phrase.pattern.is("tname"))
+                .map(|phrase| phrase.pattern.parts()[0].text());
+            let mut names = types.chain(self.book.members.iter().map(String::as_str));
+            names.find(|name| in_caption(kind, name) == shown).map(str::to_string)
+        };
+        forms.iter().find_map(|(kind, before, after)| {
+            let shown = caption.strip_prefix(before)?.strip_suffix(after)?;
+            let name = match known(kind, shown) {
+                Some(name) => name,
+                // `Iterator Record Fields`: the Record's own name has the word, too.
+                None if *after == " Record Fields" => return None,
+                None => shown.to_string(),
+            };
+            let is_interface = kind.ends_with("properties");
+            (is_interface == name.ends_with(" interface")).then(|| (*kind, name, format!("{before}*{after}")))
+        })
+    }
+
+    /// The abstract methods of the Records of a schema.
+    fn abstract_methods(&mut self, start: usize, end: usize) -> Result<Drafted> {
+        let several = spec::attribute(&self.lines[start], "of").context("methods of nothing")?.to_string();
+        let of = several.strip_suffix('s').context("methods of one Record")?.to_string();
+        let tag = self.lines[start].replacen(&format!(" of=\"{several}\""), " of=\"{{abstract}}s\"", 1);
+        let (_, rows) = self.rows(start, end)?;
+        let mut item = Drafted::new(Item::Abstract(of, vec![]));
+        item.holes.push((start, start + 1, vec![tag]));
+        let mut methods = Vec::new();
+        for (i, row) in rows.iter().enumerate() {
+            let cell = row[0].as_ref().context("a method without header")?;
+            let line = cell.line;
+            // `<td>HasThisBinding ( ): a Boolean</td>`, or on lines like a heading.
+            let (one, end) = match cell.after.is_empty() {
+                true => (false, self.end_of(line, "</td>") - 1),
+                false => (true, line + 1),
+            };
+            let text = if one { format!("<h1>{}</h1>", cell.text) } else { String::new() };
+            let old = one.then(|| std::mem::replace(&mut self.lines[line], text));
+            // A heading has its tag before it and after it.
+            let (from, to) = if one { (line, line + 1) } else { (line - 1, end + 1) };
+            let drafted = self.header(from, to, Kind::Method);
+            if let Some(old) = old {
+                self.lines[line] = old;
+            }
+            let drafted = drafted?;
+            let Item::Algorithm(header, _) = drafted.item else { bail!("no header") };
+            methods.push(header);
+            item.words.extend(
+                drafted.words.into_iter().map(|(place, words)| (format!("h{}{place}", i + 1), words)),
+            );
+            let hole = match one {
+                true => format!("{}{{{{method}}}}{}", cell.before, cell.after),
+                false => format!("{}{{{{method}}}}", indent(&self.lines[line])),
+            };
+            item.holes.push((line, end, vec![hole]));
+        }
+        item.item = match item.item {
+            Item::Abstract(of, _) => Item::Abstract(of, methods),
+            other => other,
+        };
+        Ok(item)
+    }
+
     /// The columns of a table that algorithms look something up in.
     fn table(&mut self, start: usize, end: usize, table: &Table) -> Result<Drafted> {
         let mut headings = Vec::new();
@@ -1060,7 +1319,8 @@ impl Drafter<'_> {
                     // Nothing is in the cell, not even a line.
                     parts.push(Term::node("enum", vec![Term::word("empty")]));
                     let (_, _, hole) = holes.last_mut().expect("the table's own is first");
-                    hole[0] = hole[0].replacen("{{cell}}", "{{cell empty}}", 1);
+                    let empty = hole[0].replacen("{{key}}", "{{key empty}}", 1);
+                    hole[0] = empty.replacen("{{cell}}", "{{cell empty}}", 1);
                 } else if chosen {
                     // The name of a code point is in the next column.
                     let name = cells.peek().map(|next| next.text.clone());
@@ -1289,6 +1549,11 @@ const TABLES: &[Table] = &[
     Table { id: "table-the-typedarray-constructors", columns: &[0, 1, 2, 3] },
     Table { id: "sec-todatestring-day-names", columns: &[0, 1] },
     Table { id: "sec-todatestring-month-names", columns: &[0, 1] },
+    Table { id: "table-white-space-code-points", columns: &[0, 2] },
+    Table { id: "table-line-terminator-code-points", columns: &[0, 2] },
+    Table { id: "table-proxy-handler-methods", columns: &[0, 1] },
+    Table { id: "table-well-known-intrinsic-objects", columns: &[0, 1] },
+    Table { id: "table-additional-well-known-intrinsic-objects", columns: &[0, 1] },
 ];
 
 /// A cell of a table in the text: the line of its content, what stands around the content there, and
@@ -1301,7 +1566,48 @@ struct Cell {
     height: usize,
 }
 
+/// The cells of a row by their columns; none where a cell from above reaches down.
+type Row = Vec<Option<Cell>>;
+
+/// The kinds of object whose essential internal methods are in a table with their signatures.
+const INTERNAL: &[&str] = &["object", "function object"];
+
+/// The name of a member, from its cell.
+fn member_name(text: &str) -> Option<Term> {
+    let inner = |open: &str, close: &str| text.strip_prefix(open)?.strip_suffix(close);
+    let (head, name) = match (inner("[[", "]]"), inner("*\"", "\"*"), inner("`%", "%`")) {
+        (Some(name), ..) => ("fieldname", name),
+        (_, Some(name), _) => ("string", name),
+        (.., Some(name)) => ("intrinsic", name),
+        _ if text.chars().all(|c| c.is_ascii_alphabetic() || c == ' ') => ("enum", text),
+        _ if text.contains("::") && text.chars().all(|c| c.is_ascii_alphabetic() || c == ':') => {
+            ("algorithm", text)
+        }
+        _ => return None,
+    };
+    Some(Term::node(head, vec![Term::word(name)]))
+}
+
+/// What a member is there for, from its cell; nothing where that is everything.
+fn only_of(kind: &str, text: &str) -> Option<Vec<Term>> {
+    if text == "All" {
+        return Some(vec![]);
+    }
+    if kind == "attributes" {
+        let one = |text: &str| Some(Term::node("var", vec![Term::word(text.strip_suffix(" property")?)]));
+        return text.split(" or ").map(one).collect();
+    }
+    let one =
+        |text: &str| Some(Term::node("enum", vec![Term::word(text.strip_prefix('~')?.strip_suffix('~')?)]));
+    text.split(" and ").map(one).collect()
+}
+
 impl Cell {
+    /// The cell with a hole in the place of its text.
+    fn hole(&self, hole: &str) -> Hole {
+        (self.line, self.line + 1, vec![format!("{}{hole}{}", self.before, self.after)])
+    }
+
     /// The cell whose tag is on line `i`. Its content is on that line too, or on the next.
     fn at(lines: &[String], i: usize) -> Result<Cell> {
         let line = &lines[i];
@@ -1352,6 +1658,12 @@ fn cell_value(text: &str, is_key: bool, name: Option<&str>) -> Option<(String, T
         let term = Term::node("algorithm", vec![Term::word(text)]);
         return Some((String::new(), term, String::new()));
     }
+    // `any code point in general category “Space_Separator”`, `&lt;TAB>`
+    for (before, after) in [("any code point in general category “", "”"), ("&lt;", ">")] {
+        if let Some(name) = text.strip_prefix(before).and_then(|t| t.strip_suffix(after)) {
+            return Some((before.to_string(), Term::node("enum", vec![Term::word(name)]), after.to_string()));
+        }
+    }
     let (mark, inner) = match text.strip_prefix('`').and_then(|t| t.strip_suffix('`')) {
         Some(inner) => ("`", inner),
         None => ("", text),
@@ -1372,7 +1684,13 @@ fn cell_value(text: &str, is_key: bool, name: Option<&str>) -> Option<(String, T
 
 /// A cell of a table: the marks around its value, and the value.
 fn cell(text: &str) -> Option<(String, Term, String)> {
-    for (head, open, close) in [("intrinsic", "<dfn>%", "%</dfn>"), ("string", "*\"", "\"*")] {
+    let marks = [
+        ("intrinsic", "<dfn>%", "%</dfn>"),
+        ("intrinsic", "%", "%"),
+        ("fieldname", "[[", "]]"),
+        ("string", "*\"", "\"*"),
+    ];
+    for (head, open, close) in marks {
         if let Some(inner) = text.strip_prefix(open).and_then(|t| t.strip_suffix(close)) {
             return Some((open.to_string(), Term::node(head, vec![Term::word(inner)]), close.to_string()));
         }

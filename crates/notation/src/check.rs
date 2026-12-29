@@ -133,7 +133,9 @@ pub fn untranscribed(lines: &[String]) -> usize {
         );
         // The table with the cases of an algorithm has no hole for itself, only for what is in it.
         if tag.starts_with("<emu-table") {
-            table = !tag.contains("{{table}}");
+            table = !["{{table}}", "{{members ", "{{abstract}}", "{{internal}}", MARK]
+                .iter()
+                .any(|said| tag.contains(said));
             count += usize::from(table);
         }
         if table && tag.starts_with("{{key}}") {
@@ -844,6 +846,33 @@ clause sec-globals
         assert_eq!(error.to_string(), "the realm has no object for the global property Int8Array");
     }
 
+    /// spec 010 FR13: the realm has every intrinsic object that a table lists, and the global object has it under the name beside it.
+    #[test]
+    fn the_realm_has_what_its_tables_list() {
+        let globals = DEFAULTS.replace("  property Int8Array\n    where see(~sec-typedarrays~)\n", "");
+        let text = |rows: &str| {
+            format!(
+                "{globals}
+  table table-well-known-intrinsic-objects
+{rows}
+  object %A%
+    where is(%A%)
+    where ordinary()
+
+  property A
+    where see(~sec-globals~)
+"
+            )
+        };
+        let why = |rows: &str| {
+            generate_from("sec-globals", &text(rows)).err().map(|e| format!("{e:#}")).unwrap_or_default()
+        };
+        assert_eq!(why("    %A% => `A`\n"), "");
+        assert_eq!(why("    %A% => ~empty~\n"), "");
+        assert_eq!(why("    %A% => `A`\n    %B% => ~empty~\n"), "the realm has no %B%, which a table lists");
+        assert_eq!(why("    %A% => `Another`\n"), "`Another` is not %A%, as a table says");
+    }
+
     /// spec 012 FR8, spec 010 FR4, FR7: a correction gives a property to the profiles that have it, or takes one of the standard's away from
     /// them. Both together put one property in the place of another. The rest is in every realm.
     #[test]
@@ -1029,6 +1058,204 @@ clause sec-positive
             "{lean}"
         );
         assert!(lean.contains(".append [.var n%\"x\", .var n%\"ys\"]"), "{lean}");
+    }
+
+    /// The words of the tables below.
+    const TABLE_BOOK: &str = "
+[members]
+Small execution context
+numeric type
+counting interface
+
+[kind]
+$t default $v
+  $t:kind (default value is $v:atom)
+integer from [[$f]]
+  an amount ≥ [[$f]]
+
+[atom]
+~$e~
+  ~$e~
+
+[signature]
+String
+  String
+List of String
+  a List of <em>any</em>
+Counter Record
+  Counter
+
+[record]
+Record { [[Low]]: integer }
+  A <dfn>Range</dfn> is a Record { [[Low]] } with an integer.
+";
+
+    /// A table of the standard with these headings and rows.
+    fn table(tag: &str, headings: &[&str], rows: &[&[&str]]) -> String {
+        let row = |cells: &[&str], name: &str| {
+            let cell = |text: &&str| match text.strip_prefix("2:") {
+                Some(text) => {
+                    format!("        <{name} rowspan=\"2\">\n          {text}\n        </{name}>\n")
+                }
+                None => format!("        <{name}>\n          {text}\n        </{name}>\n"),
+            };
+            format!("      <tr>\n{}      </tr>\n", cells.iter().map(cell).collect::<String>())
+        };
+        let rows: String = rows.iter().map(|cells| row(cells, "td")).collect();
+        format!(
+            "  <emu-table {tag}>\n    <table>\n{}{rows}    </table>\n  </emu-table>\n",
+            row(headings, "th")
+        )
+    }
+
+    /// spec 010 FR13, FR3: a table that lists what Records, objects and so on have is read as that, and prints back: with what a member
+    /// is there for, with default values, with a type for two rows, as headers of methods, as signatures, and as a sentence.
+    #[test]
+    fn tables_of_members_are_read() {
+        let named = |caption: &str| format!("caption=\"{caption}\"");
+        let spec = [
+            table(
+                &named("Counter Record Fields"),
+                &["Field Name", "Value", "Meaning"],
+                &[
+                    &["[[Count]]", "an integer", "How many."],
+                    &["[[Limit]]", "an amount ≥ [[Count]]", "How many at most."],
+                ],
+            ),
+            table(
+                &named("Part Fields"),
+                &["Field Name", "Values of the [[Kind]] field for which it is present", "Value", "Meaning"],
+                &[
+                    &["[[Kind]]", "All", "a String", "Which."],
+                    &["[[Name]]", "~one~ and ~two~", "a String (default value is *\"a\"*)", "Its name."],
+                ],
+            ),
+            table(
+                &named("Internal Slots of Counter Instances"),
+                &["Internal Slot", "Type", "Description"],
+                &[&["[[Counted]]", "an integer", "It."]],
+            ),
+            table(
+                &named("Attributes of an Object property"),
+                &[
+                    "Attribute Name",
+                    "Types of property for which it is present",
+                    "Value Domain",
+                    "Default Value",
+                    "Description",
+                ],
+                &[
+                    &["[[Writable]]", "data property", "a String", "*\"a\"*", "It."],
+                    &["[[Shown]]", "data property or accessor property", "a String", "*\"b\"*", "It."],
+                ],
+            ),
+            table(
+                &named("Additional State Components for Small Execution Contexts"),
+                &["Component", "Purpose"],
+                &[&["Function", "It."]],
+            ),
+            table(
+                &named("Counting Interface Required Properties"),
+                &["Property", "Value", "Requirements"],
+                &[&["*\"next\"*", "an integer", "It."]],
+            ),
+            table(
+                &named("Numeric Type Operations"),
+                &["Operation", "Example source", "Result"],
+                &[&["Number::one", "2:`x`", "2:String"], &["BigInt::one"]],
+            ),
+            table("type=\"abstract methods\" of=\"Counter Records\"", &["Method", "Purpose"], &[
+                &["Grow (\n            _n_: an integer,\n          ): a String", "It."],
+            ])
+            .replacen("</table>", "  <tr>\n        <td>Reset ( ): a String</td>\n        <td>\n          It.\n        </td>\n      </tr>\n    </table>", 1),
+            table(
+                &named("Essential Internal Methods"),
+                &["Internal Method", "Signature", "Description"],
+                &[
+                    &["[[Get]]", "( ) <b>→</b> String", "It."],
+                    &["[[Put]]", "(_key_, a List of <em>any</em>) <b>→</b> String | Counter", "It."],
+                ],
+            ),
+            "  <p>\n    A <dfn>Range</dfn> is a Record { [[Low]] } with an integer.\n  </p>\n".to_string(),
+        ];
+        let spec = format!("<emu-clause id=\"sec-c\">\n  <h1>C</h1>\n{}</emu-clause>\n", spec.concat());
+        let standard = standard_of(&format!("{BOOK}{TABLE_BOOK}"), &spec);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let notation = "\
+clause sec-c
+
+  fields Counter Record
+    [[Count]]: integer
+    [[Limit]]: integer from [[Count]]
+
+  fields Part
+    [[Kind]]: String
+    [[Name]] for ~one~, ~two~: String default \"a\"
+
+  slots Counter
+    [[Counted]]: integer
+
+  attributes property
+    [[Writable]] for data: String default \"a\"
+    [[Shown]] for data, accessor: String default \"b\"
+
+  components Small execution context
+    ~Function~
+
+  properties counting interface
+    \"next\": integer
+
+  results numeric type
+    algorithm \"Number::one\": String
+    algorithm \"BigInt::one\": String
+
+  abstract Counter Record
+    Grow(n: integer): String
+    Reset(): String
+
+  abstract object
+    [[Get]](): String
+    [[Put]](key, _: List of String): String | Counter Record
+
+  fields Range
+    [[Low]]: integer
+";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+        assert_eq!(missing(&standard.spec, &standard.parts), vec![]);
+    }
+
+    /// spec 010 FR13: what an abbreviation of a code point stands for is what its table says (§12.2), and one that no table has is refused.
+    #[test]
+    fn abbreviations_come_from_their_table() {
+        let row = |name: &str| ["U+0009", "CHARACTER TABULATION", name].map(str::to_string);
+        let spec = |name: &str| {
+            let first = row(name);
+            let cells: Vec<&str> = first.iter().map(String::as_str).collect();
+            let table = table(
+                "id=\"table-white-space-code-points\"",
+                &["Code Points", "Name", "Abbreviation"],
+                &[&cells, &["any code point in general category “Space_Separator”", "", "&lt;USP>"]],
+            );
+            format!(
+                "<emu-clause id=\"sec-w\">\n  <h1>W</h1>\n{table}  <emu-grammar type=\"definition\">\n    Space ::\n      &lt;TAB&gt;\n      &lt;USP&gt;\n  </emu-grammar>\n</emu-clause>\n"
+            )
+        };
+        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let made = |name: &str| {
+            let standard = standard_of(BOOK, &spec(name));
+            assert_eq!(wrong(&standard), Vec::<String>::new());
+            let parts: Vec<&Transcribed> = standard.parts.iter().collect();
+            generate(&target, &standard.book, &parts, &[])
+        };
+        let files = made("&lt;TAB>").expect("it generates");
+        let grammar =
+            files.iter().find(|(path, _)| path.starts_with("Grammar/")).expect("it has a grammar").1;
+        assert!(
+            grammar.contains("[.terminal [0x9]]") && grammar.contains(".descriptive .spaceSeparator"),
+            "{grammar}"
+        );
+        let why = made("&lt;VT>").err().map(|e| format!("{e:#}")).unwrap_or_default();
+        assert!(why.contains("no code point is called <TAB>"), "{why}");
     }
 
     /// spec 010 FR4: the generated Lean says the steps with their places, and is the same every time.

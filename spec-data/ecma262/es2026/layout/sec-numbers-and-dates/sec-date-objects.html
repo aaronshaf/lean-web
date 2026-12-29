@@ -308,7 +308,7 @@
         <h1>Time Zone Identifier Record</h1>
         <p>A <dfn variants="Time Zone Identifier Records">Time Zone Identifier Record</dfn> is a Record used to describe an available named time zone identifier and its corresponding primary time zone identifier.</p>
         <p>Time Zone Identifier Records have the fields listed in <emu-xref href="#table-time-zone-identifier-record-fields"></emu-xref>.</p>
-        <emu-table id="table-time-zone-identifier-record-fields" caption="Time Zone Identifier Record Fields">
+        <emu-table id="table-time-zone-identifier-record-fields" caption="{{members * Fields}}">
           <table>
             <thead>
               <tr>
@@ -318,13 +318,13 @@
               </tr>
             </thead>
             <tr>
-              <td>[[Identifier]]</td>
-              <td>a String</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>An available named time zone identifier that is supported by the implementation.</td>
             </tr>
             <tr>
-              <td>[[PrimaryIdentifier]]</td>
-              <td>a String</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The primary time zone identifier that [[Identifier]] resolves to.</td>
             </tr>
           </table>

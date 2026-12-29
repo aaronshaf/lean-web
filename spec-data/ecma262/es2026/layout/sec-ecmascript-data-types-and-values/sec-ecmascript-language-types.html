@@ -253,7 +253,7 @@
     <emu-clause id="sec-numeric-types">
       <h1>Numeric Types</h1>
       <p>ECMAScript has two built-in numeric types: Number and BigInt. The following abstract operations are defined over these numeric types. The "Result" column shows the return type, along with an indication if it is possible for some invocations of the operation to return an abrupt completion.</p>
-      <emu-table id="table-numeric-type-ops" caption="Numeric Type Operations">
+      <emu-table id="table-numeric-type-ops" caption="{{members * Operations}}">
         <table>
           <thead>
             <tr>
@@ -274,7 +274,7 @@
 
           <tr>
             <td>
-              Number::unaryMinus
+              {{name}}
             </td>
             <td rowspan="2">
               `-x`
@@ -283,21 +283,21 @@
               <emu-xref href="#sec-unary-minus-operator" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::unaryMinus
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::bitwiseNOT
+              {{name}}
             </td>
             <td rowspan="2">
               `~x`
@@ -306,21 +306,21 @@
               <emu-xref href="#sec-bitwise-not-operator" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::bitwiseNOT
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::exponentiate
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;**&nbsp;y`
@@ -330,21 +330,21 @@
               and <emu-xref href="#sec-math.pow" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::exponentiate
+              {{name}}
             </td>
             <td>
-              either a normal completion containing a BigInt or a throw completion
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::multiply
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;*&nbsp;y`
@@ -353,21 +353,21 @@
               <emu-xref href="#sec-multiplicative-operators" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::multiply
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::divide
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;/&nbsp;y`
@@ -376,21 +376,21 @@
               <emu-xref href="#sec-multiplicative-operators" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::divide
+              {{name}}
             </td>
             <td>
-              either a normal completion containing a BigInt or a throw completion
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::remainder
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;%&nbsp;y`
@@ -399,21 +399,21 @@
               <emu-xref href="#sec-multiplicative-operators" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::remainder
+              {{name}}
             </td>
             <td>
-              either a normal completion containing a BigInt or a throw completion
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::add
+              {{name}}
             </td>
             <td rowspan="2">
               `x ++`<br>
@@ -426,21 +426,21 @@
               and <emu-xref href="#sec-addition-operator-plus" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::add
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::subtract
+              {{name}}
             </td>
             <td rowspan="2">
               `x --`<br>
@@ -453,21 +453,21 @@
               and <emu-xref href="#sec-subtraction-operator-minus" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::subtract
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::leftShift
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;&lt;&lt;&nbsp;y`
@@ -476,21 +476,21 @@
               <emu-xref href="#sec-left-shift-operator" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::leftShift
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::signedRightShift
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;>>&nbsp;y`
@@ -499,21 +499,21 @@
               <emu-xref href="#sec-signed-right-shift-operator" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::signedRightShift
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::unsignedRightShift
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;>>>&nbsp;y`
@@ -522,21 +522,21 @@
               <emu-xref href="#sec-unsigned-right-shift-operator" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::unsignedRightShift
+              {{name}}
             </td>
             <td>
-              a throw completion
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::lessThan
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;&lt;&nbsp;y`<br>
@@ -549,22 +549,22 @@
               via <emu-xref href="#sec-islessthan" title></emu-xref>
             </td>
             <td>
-              Boolean or *undefined* (for unordered inputs)
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              BigInt::lessThan
+              {{name}}
             </td>
             <td>
-              Boolean
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::equal
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;==&nbsp;y`<br>
@@ -577,18 +577,18 @@
               via <emu-xref href="#sec-isstrictlyequal" title></emu-xref>
             </td>
             <td rowspan="2">
-              Boolean
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::equal
+              {{name same}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::sameValue
+              {{name}}
             </td>
             <td>
               `Object.is(x, y)`
@@ -599,13 +599,13 @@
               to test exact value equality
             </td>
             <td>
-              Boolean
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::sameValueZero
+              {{name}}
             </td>
             <td>
               `[x].includes(y)`
@@ -615,13 +615,13 @@
               to test value equality, ignoring the difference between *+0*<sub>𝔽</sub> and *-0*<sub>𝔽</sub>, as in Array, Map, and Set methods
             </td>
             <td>
-              Boolean
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::bitwiseAND
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;&amp;&nbsp;y`
@@ -630,61 +630,61 @@
               <emu-xref href="#sec-binary-bitwise-operators" title></emu-xref>
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::bitwiseAND
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::bitwiseXOR
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;^&nbsp;y`
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::bitwiseXOR
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::bitwiseOR
+              {{name}}
             </td>
             <td rowspan="2">
               `x&nbsp;|&nbsp;y`
             </td>
             <td>
-              Number
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::bitwiseOR
+              {{name}}
             </td>
             <td>
-              BigInt
+              {{type}}
             </td>
           </tr>
 
           <tr>
             <td>
-              Number::toString
+              {{name}}
             </td>
             <td rowspan="2">
               `String(x)`
@@ -693,12 +693,12 @@
               Many expressions and built-in functions, via <emu-xref href="#sec-tostring" title></emu-xref>
             </td>
             <td rowspan="2">
-              String
+              {{type}}
             </td>
           </tr>
           <tr>
             <td>
-              BigInt::toString
+              {{name same}}
             </td>
           </tr>
         </table>
@@ -1278,7 +1278,7 @@
       <emu-clause id="sec-property-attributes">
         <h1>Property Attributes</h1>
         <p>Attributes are used in this specification to define and explain the state of Object properties as described in <emu-xref href="#table-object-property-attributes"></emu-xref>. Unless specified explicitly, the initial value of each attribute is its Default Value.</p>
-        <emu-table id="table-object-property-attributes" caption="Attributes of an Object property" oldids="table-2,table-3,table-4,table-data-property-attributes,table-accessor-property-attributes,table-default-attribute-values">
+        <emu-table id="table-object-property-attributes" caption="{{members Attributes of an Object *}}" oldids="table-2,table-3,table-4,table-data-property-attributes,table-accessor-property-attributes,table-default-attribute-values">
           <table>
             <thead>
               <tr>
@@ -1291,16 +1291,16 @@
             </thead>
             <tr>
               <td>
-                [[Value]]
+                {{name}}
               </td>
               <td>
-                data property
+                {{only}}
               </td>
               <td>
-                an ECMAScript language value
+                {{type}}
               </td>
               <td>
-                *undefined*
+                {{default}}
               </td>
               <td>
                 The value retrieved by a get access of the property.
@@ -1308,16 +1308,16 @@
             </tr>
             <tr>
               <td>
-                [[Writable]]
+                {{name}}
               </td>
               <td>
-                data property
+                {{only}}
               </td>
               <td>
-                a Boolean
+                {{type}}
               </td>
               <td>
-                *false*
+                {{default}}
               </td>
               <td>
                 If *false*, attempts by ECMAScript code to change the property's [[Value]] attribute using [[Set]] will not succeed.
@@ -1325,16 +1325,16 @@
             </tr>
             <tr>
               <td>
-                [[Get]]
+                {{name}}
               </td>
               <td>
-                accessor property
+                {{only}}
               </td>
               <td>
-                an Object or *undefined*
+                {{type}}
               </td>
               <td>
-                *undefined*
+                {{default}}
               </td>
               <td>
                 If the value is an Object it must be a function object. The function's [[Call]] internal method (<emu-xref href="#table-additional-essential-internal-methods-of-function-objects"></emu-xref>) is called with an empty arguments list to retrieve the property value each time a get access of the property is performed.
@@ -1342,16 +1342,16 @@
             </tr>
             <tr>
               <td>
-                [[Set]]
+                {{name}}
               </td>
               <td>
-                accessor property
+                {{only}}
               </td>
               <td>
-                an Object or *undefined*
+                {{type}}
               </td>
               <td>
-                *undefined*
+                {{default}}
               </td>
               <td>
                 If the value is an Object it must be a function object. The function's [[Call]] internal method (<emu-xref href="#table-additional-essential-internal-methods-of-function-objects"></emu-xref>) is called with an arguments list containing the assigned value as its sole argument each time a set access of the property is performed. The effect of a property's [[Set]] internal method may, but is not required to, have an effect on the value returned by subsequent calls to the property's [[Get]] internal method.
@@ -1359,16 +1359,16 @@
             </tr>
             <tr>
               <td>
-                [[Enumerable]]
+                {{name}}
               </td>
               <td>
-                data property or accessor property
+                {{only}}
               </td>
               <td>
-                a Boolean
+                {{type}}
               </td>
               <td>
-                *false*
+                {{default}}
               </td>
               <td>
                 If *true*, the property will be enumerated by a for-in enumeration (see <emu-xref href="#sec-for-in-and-for-of-statements"></emu-xref>). Otherwise, the property is said to be non-enumerable.
@@ -1376,16 +1376,16 @@
             </tr>
             <tr>
               <td>
-                [[Configurable]]
+                {{name}}
               </td>
               <td>
-                data property or accessor property
+                {{only}}
               </td>
               <td>
-                a Boolean
+                {{type}}
               </td>
               <td>
-                *false*
+                {{default}}
               </td>
               <td>
                 If *false*, attempts to delete the property, change it from a data property to an accessor property or from an accessor property to a data property, or make any changes to its attributes (other than replacing an existing [[Value]] or setting [[Writable]] to *false*) will fail.
@@ -1420,7 +1420,7 @@
         <p>The “Signature” column of <emu-xref href="#table-essential-internal-methods"></emu-xref> and other similar tables describes the invocation pattern for each internal method. The invocation pattern always includes a parenthesized list of descriptive parameter names. If a parameter name is the same as an ECMAScript type name then the name describes the required type of the parameter value. If an internal method explicitly returns a value, its parameter list is followed by the symbol “→” and the type name of the returned value. The type names used in signatures refer to the types defined in clause <emu-xref href="#sec-ecmascript-data-types-and-values"></emu-xref> augmented by the following additional names. “<em>any</em>” means the value may be any ECMAScript language type.</p>
         <p>In addition to its parameters, an internal method always has access to the object that is the target of the method invocation.</p>
         <p>An internal method implicitly returns a Completion Record, either a normal completion that wraps a value of the return type shown in its invocation pattern, or a throw completion.</p>
-        <emu-table id="table-essential-internal-methods" caption="Essential Internal Methods" oldids="table-5">
+        <emu-table id="table-essential-internal-methods" caption="{{internal}}" oldids="table-5">
           <table>
             <thead>
               <tr>
@@ -1437,10 +1437,10 @@
             </thead>
             <tr>
               <td>
-                [[GetPrototypeOf]]
+                {{name}}
               </td>
               <td>
-                ( ) <b>→</b> Object | Null
+                {{signature}}
               </td>
               <td>
                 Determine the object that provides inherited properties for this object. A *null* value indicates that there are no inherited properties.
@@ -1448,10 +1448,10 @@
             </tr>
             <tr>
               <td>
-                [[SetPrototypeOf]]
+                {{name}}
               </td>
               <td>
-                (Object | Null) <b>→</b> Boolean
+                {{signature}}
               </td>
               <td>
                 Associate this object with another object that provides inherited properties. Passing *null* indicates that there are no inherited properties. Returns *true* indicating that the operation was completed successfully or *false* indicating that the operation was not successful.
@@ -1459,10 +1459,10 @@
             </tr>
             <tr>
               <td>
-                [[IsExtensible]]
+                {{name}}
               </td>
               <td>
-                ( ) <b>→</b> Boolean
+                {{signature}}
               </td>
               <td>
                 Determine whether it is permitted to add additional properties to this object.
@@ -1470,10 +1470,10 @@
             </tr>
             <tr>
               <td>
-                [[PreventExtensions]]
+                {{name}}
               </td>
               <td>
-                ( ) <b>→</b> Boolean
+                {{signature}}
               </td>
               <td>
                 Control whether new properties may be added to this object. Returns *true* if the operation was successful or *false* if the operation was unsuccessful.
@@ -1481,10 +1481,10 @@
             </tr>
             <tr>
               <td>
-                [[GetOwnProperty]]
+                {{name}}
               </td>
               <td>
-                (_propertyKey_) <b>→</b> Undefined | Property Descriptor
+                {{signature}}
               </td>
               <td>
                 Return a Property Descriptor for the own property of this object whose key is _propertyKey_, or *undefined* if no such property exists.
@@ -1492,10 +1492,10 @@
             </tr>
             <tr>
               <td>
-                [[DefineOwnProperty]]
+                {{name}}
               </td>
               <td>
-                (_propertyKey_, _PropertyDescriptor_) <b>→</b> Boolean
+                {{signature}}
               </td>
               <td>
                 Create or alter the own property, whose key is _propertyKey_, to have the state described by _PropertyDescriptor_. Return *true* if that property was successfully created/updated or *false* if the property could not be created or updated.
@@ -1503,10 +1503,10 @@
             </tr>
             <tr>
               <td>
-                [[HasProperty]]
+                {{name}}
               </td>
               <td>
-                (_propertyKey_) <b>→</b> Boolean
+                {{signature}}
               </td>
               <td>
                 Return a Boolean value indicating whether this object already has either an own or inherited property whose key is _propertyKey_.
@@ -1514,10 +1514,10 @@
             </tr>
             <tr>
               <td>
-                [[Get]]
+                {{name}}
               </td>
               <td>
-                (_propertyKey_, _Receiver_) <b>→</b> <em>any</em>
+                {{signature}}
               </td>
               <td>
                 Return the value of the property whose key is _propertyKey_ from this object. If any ECMAScript code must be executed to retrieve the property value, _Receiver_ is used as the *this* value when evaluating the code.
@@ -1525,10 +1525,10 @@
             </tr>
             <tr>
               <td>
-                [[Set]]
+                {{name}}
               </td>
               <td>
-                (_propertyKey_, _value_, _Receiver_) <b>→</b> Boolean
+                {{signature}}
               </td>
               <td>
                 Set the value of the property whose key is _propertyKey_ to _value_. If any ECMAScript code must be executed to set the property value, _Receiver_ is used as the *this* value when evaluating the code. Returns *true* if the property value was set or *false* if it could not be set.
@@ -1536,10 +1536,10 @@
             </tr>
             <tr>
               <td>
-                [[Delete]]
+                {{name}}
               </td>
               <td>
-                (_propertyKey_) <b>→</b> Boolean
+                {{signature}}
               </td>
               <td>
                 Remove the own property whose key is _propertyKey_ from this object. Return *false* if the property was not deleted and is still present. Return *true* if the property was deleted or is not present.
@@ -1547,10 +1547,10 @@
             </tr>
             <tr>
               <td>
-                [[OwnPropertyKeys]]
+                {{name}}
               </td>
               <td>
-                ( ) <b>→</b> List of property keys
+                {{signature}}
               </td>
               <td>
                 Return a List whose elements are all of the own property keys for the object.
@@ -1559,7 +1559,7 @@
           </table>
         </emu-table>
         <p><emu-xref href="#table-additional-essential-internal-methods-of-function-objects"></emu-xref> summarizes additional essential internal methods that are supported by objects that may be called as functions. A <dfn id="function-object" variants="function objects">function object</dfn> is an object that supports the [[Call]] internal method. A <dfn id="constructor" variants="constructors">constructor</dfn> is an object that supports the [[Construct]] internal method. Every object that supports [[Construct]] must support [[Call]]; that is, every constructor must be a function object. Therefore, a constructor may also be referred to as a <em>constructor function</em> or <em>constructor function object</em>.</p>
-        <emu-table id="table-additional-essential-internal-methods-of-function-objects" caption="Additional Essential Internal Methods of Function Objects" oldids="table-6">
+        <emu-table id="table-additional-essential-internal-methods-of-function-objects" caption="{{internal}}" oldids="table-6">
           <table>
             <thead>
               <tr>
@@ -1576,10 +1576,10 @@
             </thead>
             <tr>
               <td>
-                [[Call]]
+                {{name}}
               </td>
               <td>
-                (<em>any</em>, a List of <em>any</em>) <b>→</b> <em>any</em>
+                {{signature}}
               </td>
               <td>
                 Executes code associated with this object. Invoked via a function call expression. The arguments to the internal method are a *this* value and a List whose elements are the arguments passed to the function by a call expression. Objects that implement this internal method are <em>callable</em>.
@@ -1587,10 +1587,10 @@
             </tr>
             <tr>
               <td>
-                [[Construct]]
+                {{name}}
               </td>
               <td>
-                (a List of <em>any</em>, Object) <b>→</b> Object
+                {{signature}}
               </td>
               <td>
                 Creates an object. Invoked via the `new` operator or a `super` call. The first argument to the internal method is a List whose elements are the arguments of the constructor invocation or the `super` call. The second argument is the object to which the `new` operator was initially applied. Objects that implement this internal method are called <em>constructors</em>. A function object is not necessarily a constructor and such non-constructor function objects do not have a [[Construct]] internal method.
@@ -1794,7 +1794,7 @@
         <h1>Well-Known Intrinsic Objects</h1>
         <p>Well-known intrinsics are built-in objects that are explicitly referenced by the algorithms of this specification and which usually have realm-specific identities. Unless otherwise specified each intrinsic object actually corresponds to a set of similar objects, one per realm.</p>
         <p>Within this specification a reference such as %name% means the intrinsic object, associated with the current realm, corresponding to the name. A reference such as %name.a.b% means, as if the *"b"* property of the value of the *"a"* property of the intrinsic object %name% was accessed prior to any ECMAScript code being evaluated. Determination of the current realm and its intrinsics is described in <emu-xref href="#sec-execution-contexts"></emu-xref>. The well-known intrinsics are listed in <emu-xref href="#table-well-known-intrinsic-objects"></emu-xref>.</p>
-        <emu-table id="table-well-known-intrinsic-objects" caption="Well-Known Intrinsic Objects" oldids="table-7">
+        <emu-table id="{{table}}" caption="Well-Known Intrinsic Objects" oldids="table-7">
           <table>
             <thead>
               <tr>
@@ -1811,10 +1811,10 @@
             </thead>
             <tr>
               <td>
-                %AggregateError%
+                %{{key}}%
               </td>
               <td>
-                `AggregateError`
+                `{{cell}}`
               </td>
               <td>
                 The `AggregateError` constructor (<emu-xref href="#sec-aggregate-error-constructor"></emu-xref>)
@@ -1822,10 +1822,10 @@
             </tr>
             <tr>
               <td>
-                %Array%
+                %{{key}}%
               </td>
               <td>
-                `Array`
+                `{{cell}}`
               </td>
               <td>
                 The Array constructor (<emu-xref href="#sec-array-constructor"></emu-xref>)
@@ -1833,10 +1833,10 @@
             </tr>
             <tr>
               <td>
-                %ArrayBuffer%
+                %{{key}}%
               </td>
               <td>
-                `ArrayBuffer`
+                `{{cell}}`
               </td>
               <td>
                 The ArrayBuffer constructor (<emu-xref href="#sec-arraybuffer-constructor"></emu-xref>)
@@ -1844,7 +1844,7 @@
             </tr>
             <tr>
               <td>
-                %ArrayIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -1854,7 +1854,7 @@
             </tr>
             <tr>
               <td>
-                %AsyncFromSyncIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -1864,7 +1864,7 @@
             </tr>
             <tr>
               <td>
-                %AsyncFunction%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -1874,7 +1874,7 @@
             </tr>
             <tr>
               <td>
-                %AsyncGeneratorFunction%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -1884,7 +1884,7 @@
             </tr>
             <tr>
               <td>
-                %AsyncGeneratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -1894,7 +1894,7 @@
             </tr>
             <tr>
               <td>
-                %AsyncIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -1904,10 +1904,10 @@
             </tr>
             <tr>
               <td>
-                %Atomics%
+                %{{key}}%
               </td>
               <td>
-                `Atomics`
+                `{{cell}}`
               </td>
               <td>
                 The `Atomics` object (<emu-xref href="#sec-atomics-object"></emu-xref>)
@@ -1915,10 +1915,10 @@
             </tr>
             <tr>
               <td>
-                %BigInt%
+                %{{key}}%
               </td>
               <td>
-                `BigInt`
+                `{{cell}}`
               </td>
               <td>
                 The BigInt constructor (<emu-xref href="#sec-bigint-constructor"></emu-xref>)
@@ -1926,10 +1926,10 @@
             </tr>
             <tr>
               <td>
-                %BigInt64Array%
+                %{{key}}%
               </td>
               <td>
-                `BigInt64Array`
+                `{{cell}}`
               </td>
               <td>
                 The BigInt64Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -1937,10 +1937,10 @@
             </tr>
             <tr>
               <td>
-                %BigUint64Array%
+                %{{key}}%
               </td>
               <td>
-                `BigUint64Array`
+                `{{cell}}`
               </td>
               <td>
                 The BigUint64Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -1948,10 +1948,10 @@
             </tr>
             <tr>
               <td>
-                %Boolean%
+                %{{key}}%
               </td>
               <td>
-                `Boolean`
+                `{{cell}}`
               </td>
               <td>
                 The Boolean constructor (<emu-xref href="#sec-boolean-constructor"></emu-xref>)
@@ -1959,10 +1959,10 @@
             </tr>
             <tr>
               <td>
-                %DataView%
+                %{{key}}%
               </td>
               <td>
-                `DataView`
+                `{{cell}}`
               </td>
               <td>
                 The DataView constructor (<emu-xref href="#sec-dataview-constructor"></emu-xref>)
@@ -1970,10 +1970,10 @@
             </tr>
             <tr>
               <td>
-                %Date%
+                %{{key}}%
               </td>
               <td>
-                `Date`
+                `{{cell}}`
               </td>
               <td>
                 The Date constructor (<emu-xref href="#sec-date-constructor"></emu-xref>)
@@ -1981,10 +1981,10 @@
             </tr>
             <tr>
               <td>
-                %decodeURI%
+                %{{key}}%
               </td>
               <td>
-                `decodeURI`
+                `{{cell}}`
               </td>
               <td>
                 The `decodeURI` function (<emu-xref href="#sec-decodeuri-encodeduri"></emu-xref>)
@@ -1992,10 +1992,10 @@
             </tr>
             <tr>
               <td>
-                %decodeURIComponent%
+                %{{key}}%
               </td>
               <td>
-                `decodeURIComponent`
+                `{{cell}}`
               </td>
               <td>
                 The `decodeURIComponent` function (<emu-xref href="#sec-decodeuricomponent-encodeduricomponent"></emu-xref>)
@@ -2003,10 +2003,10 @@
             </tr>
             <tr>
               <td>
-                %encodeURI%
+                %{{key}}%
               </td>
               <td>
-                `encodeURI`
+                `{{cell}}`
               </td>
               <td>
                 The `encodeURI` function (<emu-xref href="#sec-encodeuri-uri"></emu-xref>)
@@ -2014,10 +2014,10 @@
             </tr>
             <tr>
               <td>
-                %encodeURIComponent%
+                %{{key}}%
               </td>
               <td>
-                `encodeURIComponent`
+                `{{cell}}`
               </td>
               <td>
                 The `encodeURIComponent` function (<emu-xref href="#sec-encodeuricomponent-uricomponent"></emu-xref>)
@@ -2025,10 +2025,10 @@
             </tr>
             <tr>
               <td>
-                %Error%
+                %{{key}}%
               </td>
               <td>
-                `Error`
+                `{{cell}}`
               </td>
               <td>
                 The Error constructor (<emu-xref href="#sec-error-constructor"></emu-xref>)
@@ -2036,10 +2036,10 @@
             </tr>
             <tr>
               <td>
-                %eval%
+                %{{key}}%
               </td>
               <td>
-                `eval`
+                `{{cell}}`
               </td>
               <td>
                 The `eval` function (<emu-xref href="#sec-eval-x"></emu-xref>)
@@ -2047,10 +2047,10 @@
             </tr>
             <tr>
               <td>
-                %EvalError%
+                %{{key}}%
               </td>
               <td>
-                `EvalError`
+                `{{cell}}`
               </td>
               <td>
                 The EvalError constructor (<emu-xref href="#sec-native-error-types-used-in-this-standard-evalerror"></emu-xref>)
@@ -2058,10 +2058,10 @@
             </tr>
             <tr>
               <td>
-                %FinalizationRegistry%
+                %{{key}}%
               </td>
               <td>
-                `FinalizationRegistry`
+                `{{cell}}`
               </td>
               <td>
                 The FinalizationRegistry constructor (<emu-xref href="#sec-finalization-registry-constructor"></emu-xref>)
@@ -2069,10 +2069,10 @@
             </tr>
             <tr>
               <td>
-                %Float16Array%
+                %{{key}}%
               </td>
               <td>
-                `Float16Array`
+                `{{cell}}`
               </td>
               <td>
                 The Float16Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2080,10 +2080,10 @@
             </tr>
             <tr>
               <td>
-                %Float32Array%
+                %{{key}}%
               </td>
               <td>
-                `Float32Array`
+                `{{cell}}`
               </td>
               <td>
                 The Float32Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2091,10 +2091,10 @@
             </tr>
             <tr>
               <td>
-                %Float64Array%
+                %{{key}}%
               </td>
               <td>
-                `Float64Array`
+                `{{cell}}`
               </td>
               <td>
                 The Float64Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2102,7 +2102,7 @@
             </tr>
             <tr>
               <td>
-                %ForInIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2112,10 +2112,10 @@
             </tr>
             <tr>
               <td>
-                %Function%
+                %{{key}}%
               </td>
               <td>
-                `Function`
+                `{{cell}}`
               </td>
               <td>
                 The Function constructor (<emu-xref href="#sec-function-constructor"></emu-xref>)
@@ -2123,7 +2123,7 @@
             </tr>
             <tr>
               <td>
-                %GeneratorFunction%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2133,7 +2133,7 @@
             </tr>
             <tr>
               <td>
-                %GeneratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2143,10 +2143,10 @@
             </tr>
             <tr>
               <td>
-                %Int8Array%
+                %{{key}}%
               </td>
               <td>
-                `Int8Array`
+                `{{cell}}`
               </td>
               <td>
                 The Int8Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2154,10 +2154,10 @@
             </tr>
             <tr>
               <td>
-                %Int16Array%
+                %{{key}}%
               </td>
               <td>
-                `Int16Array`
+                `{{cell}}`
               </td>
               <td>
                 The Int16Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2165,10 +2165,10 @@
             </tr>
             <tr>
               <td>
-                %Int32Array%
+                %{{key}}%
               </td>
               <td>
-                `Int32Array`
+                `{{cell}}`
               </td>
               <td>
                 The Int32Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2176,10 +2176,10 @@
             </tr>
             <tr>
               <td>
-                %isFinite%
+                %{{key}}%
               </td>
               <td>
-                `isFinite`
+                `{{cell}}`
               </td>
               <td>
                 The `isFinite` function (<emu-xref href="#sec-isfinite-number"></emu-xref>)
@@ -2187,10 +2187,10 @@
             </tr>
             <tr>
               <td>
-                %isNaN%
+                %{{key}}%
               </td>
               <td>
-                `isNaN`
+                `{{cell}}`
               </td>
               <td>
                 The `isNaN` function (<emu-xref href="#sec-isnan-number"></emu-xref>)
@@ -2198,10 +2198,10 @@
             </tr>
             <tr>
               <td>
-                %Iterator%
+                %{{key}}%
               </td>
               <td>
-                `Iterator`
+                `{{cell}}`
               </td>
               <td>
                 The `Iterator` constructor (<emu-xref href="#sec-iterator-constructor"></emu-xref>)
@@ -2209,7 +2209,7 @@
             </tr>
             <tr>
               <td>
-                %IteratorHelperPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2219,10 +2219,10 @@
             </tr>
             <tr>
               <td>
-                %JSON%
+                %{{key}}%
               </td>
               <td>
-                `JSON`
+                `{{cell}}`
               </td>
               <td>
                 The `JSON` object (<emu-xref href="#sec-json-object"></emu-xref>)
@@ -2230,10 +2230,10 @@
             </tr>
             <tr>
               <td>
-                %Map%
+                %{{key}}%
               </td>
               <td>
-                `Map`
+                `{{cell}}`
               </td>
               <td>
                 The Map constructor (<emu-xref href="#sec-map-constructor"></emu-xref>)
@@ -2241,7 +2241,7 @@
             </tr>
             <tr>
               <td>
-                %MapIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2251,10 +2251,10 @@
             </tr>
             <tr>
               <td>
-                %Math%
+                %{{key}}%
               </td>
               <td>
-                `Math`
+                `{{cell}}`
               </td>
               <td>
                 The `Math` object (<emu-xref href="#sec-math-object"></emu-xref>)
@@ -2262,10 +2262,10 @@
             </tr>
             <tr>
               <td>
-                %Number%
+                %{{key}}%
               </td>
               <td>
-                `Number`
+                `{{cell}}`
               </td>
               <td>
                 The Number constructor (<emu-xref href="#sec-number-constructor"></emu-xref>)
@@ -2273,10 +2273,10 @@
             </tr>
             <tr>
               <td>
-                %Object%
+                %{{key}}%
               </td>
               <td>
-                `Object`
+                `{{cell}}`
               </td>
               <td>
                 The Object constructor (<emu-xref href="#sec-object-constructor"></emu-xref>)
@@ -2284,10 +2284,10 @@
             </tr>
             <tr>
               <td>
-                %parseFloat%
+                %{{key}}%
               </td>
               <td>
-                `parseFloat`
+                `{{cell}}`
               </td>
               <td>
                 The `parseFloat` function (<emu-xref href="#sec-parsefloat-string"></emu-xref>)
@@ -2295,10 +2295,10 @@
             </tr>
             <tr>
               <td>
-                %parseInt%
+                %{{key}}%
               </td>
               <td>
-                `parseInt`
+                `{{cell}}`
               </td>
               <td>
                 The `parseInt` function (<emu-xref href="#sec-parseint-string-radix"></emu-xref>)
@@ -2306,10 +2306,10 @@
             </tr>
             <tr>
               <td>
-                %Promise%
+                %{{key}}%
               </td>
               <td>
-                `Promise`
+                `{{cell}}`
               </td>
               <td>
                 The Promise constructor (<emu-xref href="#sec-promise-constructor"></emu-xref>)
@@ -2317,10 +2317,10 @@
             </tr>
             <tr>
               <td>
-                %Proxy%
+                %{{key}}%
               </td>
               <td>
-                `Proxy`
+                `{{cell}}`
               </td>
               <td>
                 The Proxy constructor (<emu-xref href="#sec-proxy-constructor"></emu-xref>)
@@ -2328,10 +2328,10 @@
             </tr>
             <tr>
               <td>
-                %RangeError%
+                %{{key}}%
               </td>
               <td>
-                `RangeError`
+                `{{cell}}`
               </td>
               <td>
                 The RangeError constructor (<emu-xref href="#sec-native-error-types-used-in-this-standard-rangeerror"></emu-xref>)
@@ -2339,10 +2339,10 @@
             </tr>
             <tr>
               <td>
-                %ReferenceError%
+                %{{key}}%
               </td>
               <td>
-                `ReferenceError`
+                `{{cell}}`
               </td>
               <td>
                 The ReferenceError constructor (<emu-xref href="#sec-native-error-types-used-in-this-standard-referenceerror"></emu-xref>)
@@ -2350,10 +2350,10 @@
             </tr>
             <tr>
               <td>
-                %Reflect%
+                %{{key}}%
               </td>
               <td>
-                `Reflect`
+                `{{cell}}`
               </td>
               <td>
                 The `Reflect` object (<emu-xref href="#sec-reflect-object"></emu-xref>)
@@ -2361,10 +2361,10 @@
             </tr>
             <tr>
               <td>
-                %RegExp%
+                %{{key}}%
               </td>
               <td>
-                `RegExp`
+                `{{cell}}`
               </td>
               <td>
                 The RegExp constructor (<emu-xref href="#sec-regexp-constructor"></emu-xref>)
@@ -2372,7 +2372,7 @@
             </tr>
             <tr>
               <td>
-                %RegExpStringIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2382,10 +2382,10 @@
             </tr>
             <tr>
               <td>
-                %Set%
+                %{{key}}%
               </td>
               <td>
-                `Set`
+                `{{cell}}`
               </td>
               <td>
                 The Set constructor (<emu-xref href="#sec-set-constructor"></emu-xref>)
@@ -2393,7 +2393,7 @@
             </tr>
             <tr>
               <td>
-                %SetIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2403,10 +2403,10 @@
             </tr>
             <tr>
               <td>
-                %SharedArrayBuffer%
+                %{{key}}%
               </td>
               <td>
-                `SharedArrayBuffer`
+                `{{cell}}`
               </td>
               <td>
                 The SharedArrayBuffer constructor (<emu-xref href="#sec-sharedarraybuffer-constructor"></emu-xref>)
@@ -2414,10 +2414,10 @@
             </tr>
             <tr>
               <td>
-                %String%
+                %{{key}}%
               </td>
               <td>
-                `String`
+                `{{cell}}`
               </td>
               <td>
                 The String constructor (<emu-xref href="#sec-string-constructor"></emu-xref>)
@@ -2425,7 +2425,7 @@
             </tr>
             <tr>
               <td>
-                %StringIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2435,10 +2435,10 @@
             </tr>
             <tr>
               <td>
-                %Symbol%
+                %{{key}}%
               </td>
               <td>
-                `Symbol`
+                `{{cell}}`
               </td>
               <td>
                 The Symbol constructor (<emu-xref href="#sec-symbol-constructor"></emu-xref>)
@@ -2446,10 +2446,10 @@
             </tr>
             <tr>
               <td>
-                %SyntaxError%
+                %{{key}}%
               </td>
               <td>
-                `SyntaxError`
+                `{{cell}}`
               </td>
               <td>
                 The SyntaxError constructor (<emu-xref href="#sec-native-error-types-used-in-this-standard-syntaxerror"></emu-xref>)
@@ -2457,7 +2457,7 @@
             </tr>
             <tr>
               <td>
-                %ThrowTypeError%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2467,7 +2467,7 @@
             </tr>
             <tr>
               <td>
-                %TypedArray%
+                %{{key empty}}%
               </td>
               <td>
               </td>
@@ -2477,10 +2477,10 @@
             </tr>
             <tr>
               <td>
-                %TypeError%
+                %{{key}}%
               </td>
               <td>
-                `TypeError`
+                `{{cell}}`
               </td>
               <td>
                 The TypeError constructor (<emu-xref href="#sec-native-error-types-used-in-this-standard-typeerror"></emu-xref>)
@@ -2488,10 +2488,10 @@
             </tr>
             <tr>
               <td>
-                %Uint8Array%
+                %{{key}}%
               </td>
               <td>
-                `Uint8Array`
+                `{{cell}}`
               </td>
               <td>
                 The Uint8Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2499,10 +2499,10 @@
             </tr>
             <tr>
               <td>
-                %Uint8ClampedArray%
+                %{{key}}%
               </td>
               <td>
-                `Uint8ClampedArray`
+                `{{cell}}`
               </td>
               <td>
                 The Uint8ClampedArray constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2510,10 +2510,10 @@
             </tr>
             <tr>
               <td>
-                %Uint16Array%
+                %{{key}}%
               </td>
               <td>
-                `Uint16Array`
+                `{{cell}}`
               </td>
               <td>
                 The Uint16Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2521,10 +2521,10 @@
             </tr>
             <tr>
               <td>
-                %Uint32Array%
+                %{{key}}%
               </td>
               <td>
-                `Uint32Array`
+                `{{cell}}`
               </td>
               <td>
                 The Uint32Array constructor (<emu-xref href="#sec-typedarray-objects"></emu-xref>)
@@ -2532,10 +2532,10 @@
             </tr>
             <tr>
               <td>
-                %URIError%
+                %{{key}}%
               </td>
               <td>
-                `URIError`
+                `{{cell}}`
               </td>
               <td>
                 The URIError constructor (<emu-xref href="#sec-native-error-types-used-in-this-standard-urierror"></emu-xref>)
@@ -2543,10 +2543,10 @@
             </tr>
             <tr>
               <td>
-                %WeakMap%
+                %{{key}}%
               </td>
               <td>
-                `WeakMap`
+                `{{cell}}`
               </td>
               <td>
                 The WeakMap constructor (<emu-xref href="#sec-weakmap-constructor"></emu-xref>)
@@ -2554,10 +2554,10 @@
             </tr>
             <tr>
               <td>
-                %WeakRef%
+                %{{key}}%
               </td>
               <td>
-                `WeakRef`
+                `{{cell}}`
               </td>
               <td>
                 The WeakRef constructor (<emu-xref href="#sec-weak-ref-constructor"></emu-xref>)
@@ -2565,10 +2565,10 @@
             </tr>
             <tr>
               <td>
-                %WeakSet%
+                %{{key}}%
               </td>
               <td>
-                `WeakSet`
+                `{{cell}}`
               </td>
               <td>
                 The WeakSet constructor (<emu-xref href="#sec-weakset-constructor"></emu-xref>)
@@ -2576,7 +2576,7 @@
             </tr>
             <tr>
               <td>
-                %WrapForValidIteratorPrototype%
+                %{{key empty}}%
               </td>
               <td>
               </td>

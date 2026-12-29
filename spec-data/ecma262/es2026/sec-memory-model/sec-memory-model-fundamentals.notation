@@ -1,0 +1,25 @@
+clause sec-memory-model-fundamentals
+
+  fields ReadSharedMemory
+    [[Order]]: ~seq-cst~ | ~unordered~
+    [[NoTear]]: Boolean
+    [[Block]]: Shared Data Block
+    [[ByteIndex]]: nonnegative integer
+    [[ElementSize]]: nonnegative integer
+
+  fields WriteSharedMemory
+    [[Order]]: ~seq-cst~ | ~unordered~ | ~init~
+    [[NoTear]]: Boolean
+    [[Block]]: Shared Data Block
+    [[ByteIndex]]: nonnegative integer
+    [[ElementSize]]: nonnegative integer
+    [[Payload]]: List of byte value
+
+  fields ReadModifyWriteSharedMemory
+    [[Order]]: ~seq-cst~
+    [[NoTear]]: true
+    [[Block]]: Shared Data Block
+    [[ByteIndex]]: nonnegative integer
+    [[ElementSize]]: nonnegative integer
+    [[Payload]]: List of byte value
+    [[ModifyOp]]: modification function

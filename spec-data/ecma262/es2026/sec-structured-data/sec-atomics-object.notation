@@ -6,6 +6,20 @@ clause sec-atomics-object
     where ordinary()
     where slot([[Prototype]], %Object.prototype%)
 
+clause sec-waiter-record
+
+  fields Waiter Record
+    [[AgentSignifier]]: agent signifier
+    [[PromiseCapability]]: PromiseCapability Record | ~blocking~
+    [[TimeoutTime]]: nonnegative extended mathematical value
+    [[Result]]: "ok" | "timed-out"
+
+clause sec-waiterlist-records
+
+  fields WaiterList Record
+    [[Waiters]]: List of Waiter Record
+    [[MostRecentLeaveEvent]]: Synchronize event | ~empty~
+
 clause sec-validateintegertypedarray
 
   operation ValidateIntegerTypedArray(typedArray: language value, waitable: Boolean): normal(TypedArray With Buffer Witness Record) | throw

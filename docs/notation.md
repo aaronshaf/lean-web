@@ -72,6 +72,23 @@ A parameter is `x: T`, `optional x: T` or `rest x: T`. A header can end in `skip
 
 **`untranscribed`** in the place of steps, or of an early error, says that the standard defines something here that is not in the notation yet. Its text stays in the layout, `--coverage` counts it, and the generated Lean carries the mark, so that a run which needs it stops as unsupported instead of doing something wrong (spec 004 FR17).
 
+## What Records and objects have
+
+A table that lists what a Record, an object, a property, an execution context or an interface has is an item with that word and what it lists the members of:
+
+| Item | A line under it |
+|---|---|
+| `fields Iterator Record` | `[[Done]]: Boolean`, the name of a field and its type. `for ~field~, ~method~` says for which values of [[Kind]] it is there. |
+| `slots bound function exotic object` | `[[BoundThis]]: language value`, an internal slot and its type. |
+| `attributes property` | `[[Writable]] for data: Boolean default false`: what the attribute is there for, its type and its default value. |
+| `components execution context` | `~Function~`, a state component. |
+| `properties iterator interface`, `optional properties iterator interface` | `"next": function object` |
+| `results numeric type` | `algorithm "Number::add": Number`, an operation and what it returns. |
+| `abstract Environment Record` | `HasBinding(N: String): normal(Boolean) \| throw`: the header of a method that the schema's subclasses have steps for. |
+| `abstract object` | `[[Set]](propertyKey, value, Receiver): Boolean`: an essential internal method. A parameter without a name is `_`. |
+
+`cargo xtask gen` checks them against the steps, the headers of methods and the realm (spec 010 FR13): a step can not make a Record with a field that its schema does not have, nor read, ask for or set a field or slot that no table, list of slots, fact, Record or sentence of the phrasebook gives to anything. In a layout the captions of these tables are `{{members * Fields}}`, `{{abstract}}` or `{{internal}}`, and their cells `{{name}}`, `{{type}}`, `{{only}}`, `{{default}}`, `{{method}}` and `{{signature}}`; `{{name same}}` says that the type of the row above holds for this one, too. A sentence that says what a Record has is `{{record}}`.
+
 ## Objects of a realm
 
 What a clause says about an object, a property or a built-in function is written as facts, one `where …` line for each sentence:
@@ -201,7 +218,7 @@ The first wording is the usual one. Another has a label, and the words file says
 
 A place is `$x`. After a colon it can have a category: `$x:sum` takes a sum or something narrower. Categories are levels of precedence, so that “_a_ + _b_ × _c_” reads one way: `expr`, `sum`, `product`, `power`, `prefix`, `single`, `atom` for expressions; `cond`, `either`, `both`, `test` for conditions; `type`, `onetype`, `kind` for types. A phrase that ends in a place takes as much as fits there. `$x:Step` starts with a capital letter. `$xs{,}`, `$xs{,and}`, `$xs{,or}` are lists, `$xs{•}` one with a line for each item, `$xs{¶}` the rows of a table. `a(n)` is “a” or “an” by the word after it. `@child($n, 2)` is a pattern for what has no notation of its own, by the name of its constructor. `{unread}` marks words that are printed for a pattern but are read as something else first.
 
-A name for a type is a line `name | one | several` under `[typenames]`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which, `[created]` the internal slots that a kind of object is created with. `[asides]` lists what can follow a sentence for the reader only, such as `" (see {x})."`, where `{x}` is a reference to a clause. `[remarks]` lists the sentences about built-in objects that say nothing the data needs, by how they start, or whole clauses, `#sec-…`: any other sentence there has to be a fact.
+A name for a type is a line `name | one | several` under `[typenames]`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which, `[created]` the internal slots that a kind of object is created with, where no table lists them, `[forms]` the fields and slots that only a sentence gives to Records, values and objects, `[members]` what tables list the members of that is no type. `[asides]` lists what can follow a sentence for the reader only, such as `" (see {x})."`, where `{x}` is a reference to a clause. `[remarks]` lists the sentences about built-in objects that say nothing the data needs, by how they start, or whole clauses, `#sec-…`: any other sentence there has to be a fact.
 
 `[operations]` has operations of our own, in the notation, for words whose meaning needs steps, by the clause with those words: “If _R_ contains any |GroupName|” asks for the pattern that an object was made from. They are generated into `Clauses/OwnOperations.lean`.
 
@@ -267,7 +284,7 @@ A unit of ECMA-262 is done when its place in the layout is a hole: `gen --check`
 
 ## The generated Lean
 
-`Ecma.Gen.<Edition>.Program.program` is an `Ecma.Notation.Program` (`lean/Ecma/Notation/Program.lean`): productions, algorithms, syntax-directed operations, early errors, schemas of Records, internal methods, tables, intrinsic objects, well-known symbols and the global object's properties. Every name in it is a number, the name's bytes read as one (`n%"ToBoolean"`), so it does not move when something is added, and the tables are balanced search trees that Lean's kernel can evaluate (spec 011 FR14).
+`Ecma.Gen.<Edition>.Program.program` is an `Ecma.Notation.Program` (`lean/Ecma/Notation/Program.lean`): productions, algorithms, syntax-directed operations, early errors, schemas of Records, what tables list of Records and objects (`members`, `abstractMethods`), internal methods, tables, intrinsic objects, well-known symbols and the global object's properties. Every name in it is a number, the name's bytes read as one (`n%"ToBoolean"`), so it does not move when something is added, and the tables are balanced search trees that Lean's kernel can evaluate (spec 011 FR14).
 
 **With Annex B.** `Ecma.Gen.<Edition>.AnnexB` has `productions`, `earlyErrors` and `program` once more, for the standard with Annex B in it: its productions, rules, early errors and algorithms take the place of those for the same alternative or of the same name, and its objects and properties are added. Only what differs is defined in that namespace. An alternative that the annex adds comes after the others of its production, so their ids stay. Text that “only applies when parsing non-strict code” is an early error for those alternatives, and `asBlocks` says which of them are “processed as if” a function declaration were alone in a block (B.3.3). A profile chooses one of the two programs (spec 012 FR9).
 

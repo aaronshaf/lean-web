@@ -18,7 +18,7 @@
       <h1>Waiter Record</h1>
       <p>A <dfn variants="Waiter Records">Waiter Record</dfn> is a Record value used to denote a particular call to `Atomics.wait` or `Atomics.waitAsync`.</p>
       <p>A Waiter Record has fields listed in <emu-xref href="#table-waiterrecord"></emu-xref>.</p>
-      <emu-table id="table-waiterrecord" caption="Waiter Record Fields">
+      <emu-table id="table-waiterrecord" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -35,10 +35,10 @@
           </thead>
           <tr>
             <td>
-              [[AgentSignifier]]
+              {{name}}
             </td>
             <td>
-              an agent signifier
+              {{type}}
             </td>
             <td>
               The agent that called `Atomics.wait` or `Atomics.waitAsync`.
@@ -46,10 +46,10 @@
           </tr>
           <tr>
             <td>
-              [[PromiseCapability]]
+              {{name}}
             </td>
             <td>
-              a PromiseCapability Record or ~blocking~
+              {{type}}
             </td>
             <td>
               If denoting a call to `Atomics.waitAsync`, the resulting promise, otherwise ~blocking~.
@@ -57,10 +57,10 @@
           </tr>
           <tr>
             <td>
-              [[TimeoutTime]]
+              {{name}}
             </td>
             <td>
-              a non-negative extended mathematical value
+              {{type}}
             </td>
             <td>
               The earliest time by which timeout may be triggered; computed using time values.
@@ -68,10 +68,10 @@
           </tr>
           <tr>
             <td>
-              [[Result]]
+              {{name}}
             </td>
             <td>
-              *"ok"* or *"timed-out"*
+              {{type}}
             </td>
             <td>
               The return value of the call.
@@ -85,7 +85,7 @@
       <h1>WaiterList Records</h1>
       <p>A <dfn variants="WaiterList Records">WaiterList Record</dfn> is used to explain waiting and notification of agents via `Atomics.wait`, `Atomics.waitAsync`, and `Atomics.notify`.</p>
       <p>A WaiterList Record has fields listed in <emu-xref href="#table-waiterlistrecord"></emu-xref>.</p>
-      <emu-table id="table-waiterlistrecord" caption="WaiterList Record Fields">
+      <emu-table id="table-waiterlistrecord" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -102,10 +102,10 @@
           </thead>
           <tr>
             <td>
-              [[Waiters]]
+              {{name}}
             </td>
             <td>
-              a List of Waiter Records
+              {{type}}
             </td>
             <td>
               The calls to `Atomics.wait` or `Atomics.waitAsync` that are waiting on the location with which this WaiterList is associated.
@@ -113,10 +113,10 @@
           </tr>
           <tr>
             <td>
-              [[MostRecentLeaveEvent]]
+              {{name}}
             </td>
             <td>
-              a Synchronize event or ~empty~
+              {{type}}
             </td>
             <td>
               The event of the most recent leaving of its critical section, or ~empty~ if its critical section has never been entered.

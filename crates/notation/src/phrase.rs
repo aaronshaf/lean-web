@@ -96,6 +96,8 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "tfield" => &[Name, Type],
         "tslot" => &[Name, Name],
         "texcept" => &[Type, Type],
+        "tdefault" => &[Type, Expr],
+        "tfrom" => &[Type, Name],
         "tinterval" | "tbelow" => &[Type, Expr, Expr],
         "let" | "foreach" => &[Name, Expr],
         "foreachif" => &[Name, Expr, Cond],
@@ -131,6 +133,7 @@ pub const ROWS: &[&[&str]] = &[
     &["cond", "either", "both", "test"],
     &["type", "onetype", "kind"],
     &["types"],
+    &["signature"],
     &["step"],
     &["line"],
     &["error"],
@@ -142,6 +145,7 @@ pub const ROWS: &[&[&str]] = &[
     &["param"],
     &["argument"],
     &["prose"],
+    &["record"],
 ];
 
 /// The category a place of this sort asks for when the template does not say.
@@ -297,9 +301,14 @@ pub struct Phrasebook {
     pub asides: Vec<String>,
     /// The internal slots that objects of a kind are created with.
     pub slots: Vec<(String, Vec<String>)>,
+    /// The fields that a sentence gives to the Records of a schema, where no table lists them.
+    pub forms: Vec<(String, Vec<String>)>,
     /// Sentences that mean the same wherever they stand, each with its mark in front (`marks.rs`): `…` stands for any text without a
     /// tag, and `{x}` for a reference.
     pub sentences: Vec<(String, String)>,
+    /// What tables list the members of and no type is called, where some word of it is written small: `iterator interface`. The caption of
+    /// a table has every word capitalized.
+    pub members: Vec<String>,
 }
 
 /// What a pattern's places are filled with: the part of the term and its number, counting every
@@ -321,7 +330,9 @@ const SECTIONS: &[&str] = &[
     "remarks",
     "asides",
     "created",
+    "forms",
     "sentences",
+    "members",
 ];
 
 impl Phrasebook {
@@ -334,7 +345,9 @@ impl Phrasebook {
         let mut remarks = Vec::new();
         let mut asides = Vec::new();
         let mut slots = Vec::new();
+        let mut forms = Vec::new();
         let mut sentences = Vec::new();
+        let mut members = Vec::new();
         let mut mark = String::new();
         let mut unnamed = Vec::new();
         let mut own = String::new();
@@ -344,7 +357,7 @@ impl Phrasebook {
         let mut pattern: Option<Term> = None;
         let mut problems: Vec<String> = Vec::new();
         let phrase = |category: &str, pattern: &Term, template: &str, label: Option<String>, line: usize| {
-            let text = template.to_string();
+            let said = template;
             let template = read_template(template, pattern, category)?;
             // `{unread}`, or `{bare, unread}` when it has a label too.
             let labels: Vec<&str> = label.iter().flat_map(|l| l.split(", ")).collect();
@@ -355,6 +368,7 @@ impl Phrasebook {
                 let shown = template.iter().any(|piece| piece.part.place() == Some(name));
                 ensure!(shown, "the words do not say what `${name}` is");
             }
+            let text = said.to_string();
             Ok::<_, anyhow::Error>(Phrase {
                 text,
                 category: category.to_string(),
@@ -396,18 +410,23 @@ impl Phrasebook {
                 unnamed.push(operation.to_string());
                 continue;
             }
-            if category == "created" {
+            if category == "created" || category == "forms" {
                 let (kind, names) = line.split_once(": ").with_context(at)?;
                 let slot =
                     |s: &str| s.strip_prefix("[[").and_then(|s| s.strip_suffix("]]")).map(str::to_string);
                 let names = names.split(", ").map(slot).collect::<Option<Vec<_>>>().with_context(at)?;
-                slots.push((kind.to_string(), names));
+                let known = if category == "created" { &mut slots } else { &mut forms };
+                known.push((kind.to_string(), names));
                 continue;
             }
             if category == "asides" {
                 // Between quotes, because an aside can start with a space.
                 let aside = line.strip_prefix('"').and_then(|l| l.strip_suffix('"')).with_context(at)?;
                 asides.push(aside.to_string());
+                continue;
+            }
+            if category == "members" {
+                members.push(line.to_string());
                 continue;
             }
             if category == "sentences" {
@@ -482,7 +501,19 @@ impl Phrasebook {
             }
         }
         ensure!(problems.is_empty(), "{}", problems.join("\n"));
-        Ok(Phrasebook { phrases, claims, host, operations, parents, remarks, asides, slots, sentences })
+        Ok(Phrasebook {
+            phrases,
+            claims,
+            host,
+            operations,
+            parents,
+            remarks,
+            asides,
+            slots,
+            forms,
+            sentences,
+            members,
+        })
     }
 
     /// The phrases that can stand where `category` is asked for, in order: those of narrower
@@ -912,7 +943,7 @@ fn read_pattern(category: &str, text: &str) -> Result<Term> {
     match category {
         "expr" | "sum" | "product" | "power" | "prefix" | "single" | "atom" => parse::expr(text),
         "cond" | "either" | "both" | "test" => parse::cond(text),
-        "type" | "types" | "onetype" | "kind" => parse::ty(text),
+        "type" | "types" | "onetype" | "kind" | "signature" | "record" => parse::ty(text),
         "step" | "line" | "value" | "prose" => Ok(parse::line(text)?.0),
         "entry" => parse::entry(text),
         "fact" => parse::fact(text),
@@ -998,7 +1029,7 @@ fn places(pattern: &Term, sort: Sort, out: &mut BTreeMap<String, Sort>) -> Resul
 fn whole(category: &str) -> Sort {
     match category {
         "cond" | "either" | "both" | "test" => Sort::Cond,
-        "type" | "types" | "onetype" | "kind" => Sort::Type,
+        "type" | "types" | "onetype" | "kind" | "signature" | "record" => Sort::Type,
         "step" | "line" | "prose" => Sort::Step,
         "error" => Sort::Rule,
         _ => Sort::Expr,

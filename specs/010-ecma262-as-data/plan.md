@@ -10,7 +10,8 @@ Lanes: notation, ecma-language. The edition is ES2026 (17th), the latest publish
 6. **M1's slice of the algorithms** (FR2): §5.2, §6, §7, §8, §9, §10.1 to §10.3, the static and runtime semantics of §12 to §16 that the slice names, §27.2 (`Promise`), with the early errors, the schemas and the intrinsics they use.
 7. **Generation** (FR4) into `lean/Ecma/Gen/Es2026/`: one module per clause of the second level, one for each table, one `Program`. Shown by `gen --check` and by `Ecma.Gen.Es2026` compiling with every table ordered (`NameMap.ordered`, checked by the kernel).
 8. **`notation gen --coverage`** (FR2): every clause id of `spec.html`, and whether it is transcribed, has nothing to transcribe, or is missing.
-9. The rest of the edition (FR2), in the order the machine and parser agents need: the built-ins that test262's harness files use, then the other clauses.
+9. **Everything outside the lists** (FR12, FR13): each table as data, checked against the steps that use it; each sentence tied to the Lean, steps, data or open point that makes it true, by a mark in its layout. Shown by `gen --check`, and by `cargo xtask coverage ECMA-262`, which counts a sentence only when a second agent has read its mark. The definitions of terms are theorems of `Ecma.Terms` where a function of the machine gives them their meaning.
+10. The rest of the edition (FR2), in the order the machine and parser agents need: the built-ins that test262's harness files use, then the other clauses.
 
 ## Decisions
 

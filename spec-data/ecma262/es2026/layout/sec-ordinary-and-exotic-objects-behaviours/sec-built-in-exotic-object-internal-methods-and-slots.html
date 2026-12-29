@@ -9,7 +9,7 @@
       <p>An object is a <dfn id="bound-function-exotic-object" variants="bound function exotic objects">bound function exotic object</dfn> if its [[Call]] and (if applicable) [[Construct]] internal methods use the following implementations, and its other essential internal methods use the definitions found in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>. These methods are installed in BoundFunctionCreate.</p>
 
       <p>Bound function exotic objects do not have the internal slots of ECMAScript function objects listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>. Instead they have the internal slots listed in <emu-xref href="#table-internal-slots-of-bound-function-exotic-objects"></emu-xref>, in addition to [[Prototype]] and [[Extensible]].</p>
-      <emu-table id="table-internal-slots-of-bound-function-exotic-objects" caption="Internal Slots of Bound Function Exotic Objects" oldids="table-28">
+      <emu-table id="table-internal-slots-of-bound-function-exotic-objects" caption="{{members Internal Slots of *s}}" oldids="table-28">
         <table>
           <thead>
             <tr>
@@ -26,10 +26,10 @@
           </thead>
           <tr>
             <td>
-              [[BoundTargetFunction]]
+              {{name}}
             </td>
             <td>
-              a callable Object
+              {{type}}
             </td>
             <td>
               The wrapped function object.
@@ -37,10 +37,10 @@
           </tr>
           <tr>
             <td>
-              [[BoundThis]]
+              {{name}}
             </td>
             <td>
-              an ECMAScript language value
+              {{type}}
             </td>
             <td>
               The value that is always passed as the *this* value when calling the wrapped function.
@@ -48,10 +48,10 @@
           </tr>
           <tr>
             <td>
-              [[BoundArguments]]
+              {{name}}
             </td>
             <td>
-              a List of ECMAScript language values
+              {{type}}
             </td>
             <td>
               A list of values whose elements are used as the first arguments to any call to the wrapped function.
@@ -486,7 +486,7 @@
         <h1>TypedArray With Buffer Witness Records</h1>
         <p>An <dfn variants="TypedArray With Buffer Witness Records">TypedArray With Buffer Witness Record</dfn> is a Record value used to encapsulate a TypedArray along with a cached byte length of the viewed buffer. It is used to help ensure there is a single ReadSharedMemory event of the byte length data block when the viewed buffer is a growable SharedArrayBuffer.</p>
         <p>TypedArray With Buffer Witness Records have the fields listed in <emu-xref href="#table-typedarray-with-buffer-witness-record-fields"></emu-xref>.</p>
-        <emu-table id="table-typedarray-with-buffer-witness-record-fields" oldids="table-integer-indexed-object-with-buffer-witness-record-fields" caption="TypedArray With Buffer Witness Record Fields">
+        <emu-table id="table-typedarray-with-buffer-witness-record-fields" oldids="table-integer-indexed-object-with-buffer-witness-record-fields" caption="{{members * Fields}}">
           <table>
             <thead>
               <tr>
@@ -503,10 +503,10 @@
             </thead>
             <tr>
               <td>
-                [[Object]]
+                {{name}}
               </td>
               <td>
-                a TypedArray
+                {{type}}
               </td>
               <td>
                 The TypedArray whose buffer's byte length is loaded.
@@ -514,10 +514,10 @@
             </tr>
             <tr>
               <td>
-                [[CachedBufferByteLength]]
+                {{name}}
               </td>
               <td>
-                a non-negative integer or ~detached~
+                {{type}}
               </td>
               <td>
                 The byte length of the object's [[ViewedArrayBuffer]] when the Record was created.
@@ -652,7 +652,7 @@
       <p>A module namespace exotic object is an exotic object that exposes the bindings exported from an ECMAScript |Module| (See <emu-xref href="#sec-exports"></emu-xref>). There is a one-to-one correspondence between the String-keyed own properties of a module namespace exotic object and the binding names exported by the |Module|. The exported bindings include any bindings that are indirectly exported using `export *` export items. Each String-valued own property key is the StringValue of the corresponding exported binding name. These are the only String-keyed properties of a module namespace exotic object. Each such property has the attributes { [[Writable]]: *true*, [[Enumerable]]: *true*, [[Configurable]]: *false* }. Module namespace exotic objects are not extensible.</p>
       <p>An object is a <dfn id="module-namespace-exotic-object" variants="module namespace exotic objects">module namespace exotic object</dfn> if its [[GetPrototypeOf]], [[SetPrototypeOf]], [[IsExtensible]], [[PreventExtensions]], [[GetOwnProperty]], [[DefineOwnProperty]], [[HasProperty]], [[Get]], [[Set]], [[Delete]], and [[OwnPropertyKeys]] internal methods use the definitions in this section, and its other essential internal methods use the definitions found in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>. These methods are installed by ModuleNamespaceCreate.</p>
       <p>Module namespace exotic objects have the internal slots defined in <emu-xref href="#table-internal-slots-of-module-namespace-exotic-objects"></emu-xref>.</p>
-      <emu-table id="table-internal-slots-of-module-namespace-exotic-objects" caption="Internal Slots of Module Namespace Exotic Objects" oldids="table-29">
+      <emu-table id="table-internal-slots-of-module-namespace-exotic-objects" caption="{{members Internal Slots of *s}}" oldids="table-29">
         <table>
           <thead>
             <tr>
@@ -669,10 +669,10 @@
           </thead>
           <tr>
             <td>
-              [[Module]]
+              {{name}}
             </td>
             <td>
-              a Module Record
+              {{type}}
             </td>
             <td>
               The Module Record whose exports this namespace exposes.
@@ -680,10 +680,10 @@
           </tr>
           <tr>
             <td>
-              [[Exports]]
+              {{name}}
             </td>
             <td>
-              a List of Strings
+              {{type}}
             </td>
             <td>
               A List whose elements are the String values of the exported names exposed as own properties of this object. The list is sorted according to lexicographic code unit order.

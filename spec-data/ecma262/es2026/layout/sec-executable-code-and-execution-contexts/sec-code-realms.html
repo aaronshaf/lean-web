@@ -2,7 +2,7 @@
     <h1>Realms</h1>
     <p>Before it is evaluated, all ECMAScript code must be associated with a <dfn id="realm" variants="realms">realm</dfn>. Conceptually, a realm consists of a set of intrinsic objects, an ECMAScript global environment, all of the ECMAScript code that is loaded within the scope of that global environment, and other associated state and resources.</p>
     <p>A realm is represented in this specification as a <dfn id="realm-record" variants="Realm Records">Realm Record</dfn> with the fields specified in <emu-xref href="#table-realm-record-fields"></emu-xref>:</p>
-    <emu-table id="table-realm-record-fields" caption="Realm Record Fields" oldids="table-21">
+    <emu-table id="table-realm-record-fields" caption="{{members * Fields}}" oldids="table-21">
       <table>
         <thead>
           <tr>
@@ -19,10 +19,10 @@
         </thead>
         <tr>
           <td>
-            [[AgentSignifier]]
+            {{name}}
           </td>
           <td>
-            an agent signifier
+            {{type}}
           </td>
           <td>
             The agent that owns this realm
@@ -30,10 +30,10 @@
         </tr>
         <tr>
           <td>
-            [[Intrinsics]]
+            {{name}}
           </td>
           <td>
-            a Record whose field names are intrinsic keys and whose values are objects
+            {{type}}
           </td>
           <td>
             The intrinsic values used by code associated with this realm
@@ -41,10 +41,10 @@
         </tr>
         <tr>
           <td>
-            [[GlobalObject]]
+            {{name}}
           </td>
           <td>
-            an Object
+            {{type}}
           </td>
           <td>
             The global object for this realm
@@ -52,10 +52,10 @@
         </tr>
         <tr>
           <td>
-            [[GlobalEnv]]
+            {{name}}
           </td>
           <td>
-            a Global Environment Record
+            {{type}}
           </td>
           <td>
             The global environment for this realm
@@ -63,10 +63,10 @@
         </tr>
         <tr>
           <td>
-            [[TemplateMap]]
+            {{name}}
           </td>
           <td>
-            a List of Records with fields [[Site]] (a |TemplateLiteral| Parse Node) and [[Array]] (an Array)
+            {{type}}
           </td>
           <td>
             <p>Template objects are canonicalized separately for each realm using its Realm Record's [[TemplateMap]]. Each [[Site]] value is a Parse Node that is a |TemplateLiteral|. The associated [[Array]] value is the corresponding template object that is passed to a tag function.</p>
@@ -75,10 +75,10 @@
         </tr>
         <tr>
           <td>
-            [[LoadedModules]]
+            {{name}}
           </td>
           <td>
-            a List of LoadedModuleRequest Records
+            {{type}}
           </td>
           <td>
             <p>A map from the specifier strings imported by this realm to the resolved Module Record. The list does not contain two different Records _r1_ and _r2_ such that ModuleRequestsEqual(_r1_, _r2_) is *true*.</p>
@@ -89,10 +89,10 @@
         </tr>
         <tr>
           <td>
-            [[HostDefined]]
+            {{name}}
           </td>
           <td>
-            anything (default value is *undefined*)
+            {{type}}
           </td>
           <td>
             Field reserved for use by hosts that need to associate additional information with a Realm Record.

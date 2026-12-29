@@ -69,14 +69,30 @@ structure EarlyCase where
   optionals : List (Nat × Bool) := []
   rules : List EarlyRule
 
+/-- What a table of the standard says that every Record of a schema, every object of a kind, every property, every execution context or
+everything that implements an interface has. -/
+structure Member where
+  /-- A field, an internal slot, an attribute, a state component or a property key. -/
+  name : Name
+  /-- What its value is. -/
+  type : Ty := .any
+  /-- The value that it has unless something else is said (§6.1.7.1, §9.3). -/
+  default : Option Lit := none
+  /-- The field whose value it is not below: “an integer ≥ [[StartIndex]]” (§22.2.7.5). -/
+  atLeast : Option Name := none
+  /-- What it is there for, when not for all: “Values of the [[Kind]] field for which it is present” (§6.2.10), or the kinds of property
+  (§6.1.7.1). -/
+  only : List Name := []
+  /-- Whether an object that implements the interface can do without it (§27.1.1.2). -/
+  optional : Bool := false
+deriving Repr, Inhabited
+
 /-- A schema of Records (§6.2.2): Property Descriptor, Function Environment Record. -/
 structure Schema where
   id : Name
   /-- The schema it is a subclass of: a Function Environment Record is a Declarative Environment
   Record (§9.1). -/
   parent : Option Name := none
-  /-- The fields its table lists. -/
-  fields : List Name := []
   /-- Its methods, each with the algorithm that defines it. A method that is not listed is the
   parent's. -/
   methods : List (Name × Name) := []
@@ -190,6 +206,11 @@ structure Program where
   (Annex B.3.3): each with the alternative that has a |Statement| in that place, `IfStatement.3` with
   `IfStatement.1`. -/
   asBlocks : NameMap Name := .leaf
+  /-- What tables list of the Records of a schema, the objects of a kind, properties, execution contexts and interfaces. -/
+  members : NameMap (List Member) := .leaf
+  /-- The methods that the Records of an abstract schema have and that its subclasses define (§9.1.1, §16.2.1.5), and the essential
+  internal methods of objects (§6.1.7.2). -/
+  abstractMethods : NameMap (List Name) := .leaf
 
 /-- Why programs do not link. -/
 inductive LinkError where
@@ -232,7 +253,9 @@ def combine (a b : Program) : Except LinkError Program := do
     intrinsics := ← twice (a.intrinsics.unionDisjoint b.intrinsics)
     globals := a.globals ++ b.globals
     fills := a.fills ++ b.fills
-    asBlocks := ← twice (a.asBlocks.unionDisjoint b.asBlocks) }
+    asBlocks := ← twice (a.asBlocks.unionDisjoint b.asBlocks)
+    members := ← twice (a.members.unionDisjoint b.members)
+    abstractMethods := ← twice (a.abstractMethods.unionDisjoint b.abstractMethods) }
 
 /-- `combine` over a list. -/
 def combineAll : Program → List Program → Except LinkError Program

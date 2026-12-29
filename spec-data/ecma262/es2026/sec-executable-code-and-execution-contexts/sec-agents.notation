@@ -1,3 +1,16 @@
+clause sec-agents
+
+  fields Agent Record
+    [[LittleEndian]]: Boolean
+    [[CanBlock]]: Boolean
+    [[Signifier]]: agent signifier
+    [[IsLockFree1]]: Boolean
+    [[IsLockFree2]]: Boolean
+    [[IsLockFree8]]: Boolean
+    [[CandidateExecution]]: candidate execution Record
+    [[KeptAlive]]: List of (Object | Symbol)
+    [[ModuleAsyncEvaluationCount]]: integer
+
 clause sec-agentsignifier
 
   operation AgentSignifier(): agent signifier

@@ -1,5 +1,12 @@
 clause sec-white-space
 
+  table table-white-space-code-points
+    <U+0009 CHARACTER TABULATION> => ~TAB~
+    <U+000B LINE TABULATION> => ~VT~
+    <U+000C FORM FEED (FF)> => ~FF~
+    <U+FEFF ZERO WIDTH NO-BREAK SPACE> => ~ZWNBSP~
+    ~Space_Separator~ => ~USP~
+
   grammar
     WhiteSpace ::
       <TAB>

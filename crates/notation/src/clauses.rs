@@ -840,7 +840,7 @@ mod tests {
              <emu-clause id=\"sec-b\">\n<h1>B</h1>\n</emu-clause>\n",
         );
         let spec = spec.expect("it has clauses");
-        let read = crate::file::parse("clause sec-a\n\n  table table-a\n    1 => 2\n");
+        let read = crate::file::parse("clause sec-a\n\n  fields A Record\n    [[B]]: String\n");
         let read = read.expect("it is notation");
         let clauses: BTreeMap<&str, &Clause> =
             read.iter().map(|clause| (clause.id.as_str(), clause)).collect();

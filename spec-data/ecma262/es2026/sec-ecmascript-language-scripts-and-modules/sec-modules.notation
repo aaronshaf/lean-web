@@ -45,6 +45,21 @@ clause sec-importedlocalnames
       #append(i.[[LocalName]], localNames)
     return localNames
 
+clause sec-modulerequest-record
+
+  fields ModuleRequest Record
+    [[Specifier]]: String
+    [[Attributes]]: List of ImportAttribute Record
+
+  fields LoadedModuleRequest Record
+    [[Specifier]]: String
+    [[Attributes]]: List of ImportAttribute Record
+    [[Module]]: Module Record
+
+  fields ImportAttribute Record
+    [[Key]]: String
+    [[Value]]: String
+
 clause sec-ModuleRequestsEqual
 
   operation ModuleRequestsEqual(left: ModuleRequest Record | LoadedModuleRequest Record, right: ModuleRequest Record | LoadedModuleRequest Record): Boolean
@@ -114,6 +129,21 @@ clause sec-static-semantics-modulerequests
   rule ExportDeclaration : `export` `default` AssignmentExpression `;`
     return « »
 
+clause sec-abstract-module-records
+
+  fields Module Record
+    [[Realm]]: Realm Record
+    [[Environment]]: Module Environment Record | ~empty~
+    [[Namespace]]: Object | ~empty~
+    [[HostDefined]]: anything default undefined
+
+  abstract Module Record
+    LoadRequestedModules(optional hostDefined): Promise
+    GetExportedNames(optional exportStarSet: List of Source Text Module Record): List of String
+    ResolveExport(exportName: String, optional resolveSet: List of Record { [[Module]]: Module Record, [[ExportName]]: String }): ResolvedBinding Record | null | ~ambiguous~
+    Link(): normal(~unused~) | throw
+    Evaluate(): Promise
+
 clause sec-EvaluateModuleSync
 
   operation EvaluateModuleSync(module: Module Record): normal(~unused~) | throw
@@ -125,6 +155,32 @@ clause sec-EvaluateModuleSync
       set promise.[[PromiseIsHandled]] = true
       return ThrowCompletion(promise.[[PromiseResult]])
     return ~unused~
+
+clause sec-cyclic-module-records
+
+  fields Cyclic Module Record
+    [[Status]]: ~new~ | ~unlinked~ | ~linking~ | ~linked~ | ~evaluating~ | ~evaluating-async~ | ~evaluated~
+    [[EvaluationError]]: throw | ~empty~
+    [[DFSAncestorIndex]]: integer | ~empty~
+    [[RequestedModules]]: List of ModuleRequest Record
+    [[LoadedModules]]: List of LoadedModuleRequest Record
+    [[CycleRoot]]: Cyclic Module Record | ~empty~
+    [[HasTLA]]: Boolean
+    [[AsyncEvaluationOrder]]: ~unset~ | integer | ~done~
+    [[TopLevelCapability]]: PromiseCapability Record | ~empty~
+    [[AsyncParentModules]]: List of Cyclic Module Record
+    [[PendingAsyncDependencies]]: integer | ~empty~
+
+  abstract Cyclic Module Record
+    InitializeEnvironment(): normal(~unused~) | throw
+    ExecuteModule(optional capability: PromiseCapability Record): normal(~unused~) | throw
+
+  fields GraphLoadingState Record
+    [[PromiseCapability]]: PromiseCapability Record
+    [[IsLoading]]: Boolean
+    [[PendingModulesCount]]: nonnegative integer
+    [[Visited]]: List of Cyclic Module Record
+    [[HostDefined]]: anything default ~empty~
 
 clause sec-LoadRequestedModules
 
@@ -399,6 +455,28 @@ clause sec-async-module-execution-rejected
       perform AsyncModuleExecutionRejected(m, error)
     return ~unused~
 
+clause sec-source-text-module-records
+
+  fields Source Text Module Record
+    [[ECMAScriptCode]]: Parse Node
+    [[Context]]: ECMAScript code execution context | ~empty~
+    [[ImportMeta]]: Object | ~empty~
+    [[ImportEntries]]: List of ImportEntry Record
+    [[LocalExportEntries]]: List of ExportEntry Record
+    [[IndirectExportEntries]]: List of ExportEntry Record
+    [[StarExportEntries]]: List of ExportEntry Record
+
+  fields ImportEntry Record
+    [[ModuleRequest]]: ModuleRequest Record
+    [[ImportName]]: String | ~namespace-object~
+    [[LocalName]]: String
+
+  fields ExportEntry Record
+    [[ExportName]]: String | null
+    [[ModuleRequest]]: ModuleRequest Record | null
+    [[ImportName]]: String | null | ~all~ | ~all-but-default~
+    [[LocalName]]: String | null
+
 clause sec-parsemodule
 
   operation ParseModule(sourceText: source text, realm: Realm Record, hostDefined): Source Text Module Record | nonempty List of SyntaxError object
@@ -588,6 +666,12 @@ clause sec-source-text-module-record-execute-module
       assert capability is a PromiseCapability Record
       perform AsyncBlockStart(capability, module.[[ECMAScriptCode]], moduleContext)
     return ~unused~
+
+clause sec-synthetic-module-records
+
+  fields Synthetic Module Record
+    [[ExportNames]]: List of String
+    [[EvaluationSteps]]: Abstract Closure
 
 clause sec-create-default-export-synthetic-module
 

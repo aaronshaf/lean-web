@@ -43,7 +43,7 @@
           {{steps}}
         </emu-alg>
         <p>The <dfn>GlobalSymbolRegistry List</dfn> is an append-only List that is globally available. It is shared by all realms. Prior to the evaluation of any ECMAScript code, it is initialized as a new empty List. Elements of the GlobalSymbolRegistry List are Records with the structure defined in <emu-xref href="#table-globalsymbolregistry-record-fields"></emu-xref>.</p>
-        <emu-table id="table-globalsymbolregistry-record-fields" caption="GlobalSymbolRegistry Record Fields" oldids="table-44">
+        <emu-table id="table-globalsymbolregistry-record-fields" caption="{{members * Fields}}" oldids="table-44">
           <table>
             <thead>
               <tr>
@@ -60,10 +60,10 @@
             </thead>
             <tr>
               <td>
-                [[Key]]
+                {{name}}
               </td>
               <td>
-                a String
+                {{type}}
               </td>
               <td>
                 A string key used to globally identify a Symbol.
@@ -71,10 +71,10 @@
             </tr>
             <tr>
               <td>
-                [[Symbol]]
+                {{name}}
               </td>
               <td>
-                a Symbol
+                {{type}}
               </td>
               <td>
                 A symbol that can be retrieved from any realm.

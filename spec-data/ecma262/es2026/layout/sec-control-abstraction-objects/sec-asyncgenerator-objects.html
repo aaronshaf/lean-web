@@ -52,7 +52,7 @@
     <emu-clause id="sec-properties-of-asyncgenerator-intances">
       <h1>Properties of AsyncGenerator Instances</h1>
       <p>AsyncGenerator instances are initially created with the internal slots described below:</p>
-      <emu-table id="table-internal-slots-of-asyncgenerator-instances" caption="Internal Slots of AsyncGenerator Instances">
+      <emu-table id="table-internal-slots-of-asyncgenerator-instances" caption="{{members Internal Slots of * Instances}}">
         <table>
           <thead>
             <tr>
@@ -62,23 +62,23 @@
             </tr>
           </thead>
           <tr>
-            <td>[[AsyncGeneratorState]]</td>
-            <td>~suspended-start~, ~suspended-yield~, ~executing~, ~draining-queue~, or ~completed~</td>
+            <td>{{name}}</td>
+            <td>{{type}}</td>
             <td>The current execution state of the async generator.</td>
           </tr>
           <tr>
-            <td>[[AsyncGeneratorContext]]</td>
-            <td>an execution context</td>
+            <td>{{name}}</td>
+            <td>{{type}}</td>
             <td>The execution context that is used when executing the code of this async generator.</td>
           </tr>
           <tr>
-            <td>[[AsyncGeneratorQueue]]</td>
-            <td>a List of AsyncGeneratorRequest Records</td>
+            <td>{{name}}</td>
+            <td>{{type}}</td>
             <td>Records which represent requests to resume the async generator. Except during state transitions, it is non-empty if and only if [[AsyncGeneratorState]] is either ~executing~ or ~draining-queue~.</td>
           </tr>
           <tr>
-            <td>[[GeneratorBrand]]</td>
-            <td>a String or ~empty~</td>
+            <td>{{name}}</td>
+            <td>{{type}}</td>
             <td>A brand used to distinguish different kinds of async generators. The [[GeneratorBrand]] of async generators declared by ECMAScript source text is always ~empty~.</td>
           </tr>
         </table>
@@ -92,7 +92,7 @@
         <h1>AsyncGeneratorRequest Records</h1>
         <p>An <dfn variants="AsyncGeneratorRequests">AsyncGeneratorRequest</dfn> is a Record value used to store information about how an async generator should be resumed and contains capabilities for fulfilling or rejecting the corresponding promise.</p>
         <p>They have the following fields:</p>
-        <emu-table caption="AsyncGeneratorRequest Record Fields">
+        <emu-table caption="{{members * Record Fields}}">
           <table>
             <thead>
               <tr>
@@ -102,13 +102,13 @@
               </tr>
             </thead>
             <tr>
-              <td>[[Completion]]</td>
-              <td>a Completion Record</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The Completion Record which should be used to resume the async generator.</td>
             </tr>
             <tr>
-              <td>[[Capability]]</td>
-              <td>a PromiseCapability Record</td>
+              <td>{{name}}</td>
+              <td>{{type}}</td>
               <td>The promise capabilities associated with this request.</td>
             </tr>
           </table>

@@ -196,6 +196,8 @@ fn questions_in(item: &Item, visit: &mut impl FnMut(&Term) -> Result<()>) -> Res
         Item::Rule(_, steps) => (&[], steps),
         Item::Property(_, facts, steps) => (facts, steps),
         Item::Table(table) => (&table.rows, &[]),
+        Item::Members(members) => (&members.all, &[]),
+        Item::Abstract(..) => (&[], &[]),
         Item::Extension(facts, _)
         | Item::Rules(_, facts)
         | Item::Errors(_, facts)

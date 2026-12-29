@@ -1,3 +1,14 @@
+clause sec-code-realms
+
+  fields Realm Record
+    [[AgentSignifier]]: agent signifier
+    [[Intrinsics]]: Record
+    [[GlobalObject]]: Object
+    [[GlobalEnv]]: Global Environment Record
+    [[TemplateMap]]: List of Record { [[Site]]: |TemplateLiteral|, [[Array]]: Array }
+    [[LoadedModules]]: List of LoadedModuleRequest Record
+    [[HostDefined]]: anything default undefined
+
 clause sec-initializehostdefinedrealm
 
   operation InitializeHostDefinedRealm(): normal(~unused~) | throw

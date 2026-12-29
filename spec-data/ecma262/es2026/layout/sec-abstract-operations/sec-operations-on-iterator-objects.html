@@ -6,7 +6,7 @@
       <h1>Iterator Records</h1>
       <p>An <dfn variants="Iterator Records">Iterator Record</dfn> is a Record value used to encapsulate an iterator or async iterator along with the `next` method.</p>
       <p>Iterator Records have the fields listed in <emu-xref href="#table-iterator-record-fields"></emu-xref>.</p>
-      <emu-table id="table-iterator-record-fields" caption="Iterator Record Fields">
+      <emu-table id="table-iterator-record-fields" caption="{{members * Fields}}">
         <table>
           <thead>
             <tr>
@@ -23,10 +23,10 @@
           </thead>
           <tr>
             <td>
-              [[Iterator]]
+              {{name}}
             </td>
             <td>
-              an Object
+              {{type}}
             </td>
             <td>
               An object that conforms to the iterator interface or the async iterator interface.
@@ -34,10 +34,10 @@
           </tr>
           <tr>
             <td>
-              [[NextMethod]]
+              {{name}}
             </td>
             <td>
-              an ECMAScript language value
+              {{type}}
             </td>
             <td>
               The `next` method of the [[Iterator]] object.
@@ -45,10 +45,10 @@
           </tr>
           <tr>
             <td>
-              [[Done]]
+              {{name}}
             </td>
             <td>
-              a Boolean
+              {{type}}
             </td>
             <td>
               Whether the iterator has completed or been closed.

@@ -452,3 +452,11 @@ clause sec-%foriniteratorprototype%.next
       set O.[[Object]] = object
       set O.[[ObjectWasVisited]] = false
       if object is null then return CreateIteratorResultObject(undefined, true)
+
+clause sec-properties-of-for-in-iterator-instances
+
+  slots For-In Iterator
+    [[Object]]: Object
+    [[ObjectWasVisited]]: Boolean
+    [[VisitedKeys]]: List of String
+    [[RemainingKeys]]: List of String
