@@ -90,7 +90,7 @@ theorem mapping?_iff {s : Nat} {text : List Nat} : mapping? s = some text ↔ �
       · rfl
 
 /-- What two characters are composed to. -/
-theorem compose?_iff_of_index {a b s : Nat} : compose? a b = some s ↔
+theorem compose_iff_of_index {a b s : Nat} : compose? a b = some s ↔
     (0x1100 ≤ a ∧ a < 0x1113 ∧ 0x1161 ≤ b ∧ b < 0x1176 ∧ s = 0xAC00 + (a - 0x1100) * 588 + (b - 0x1161) * 28) ∨
       (∃ i, a = 0xAC00 + i ∧ i < 11172 ∧ i % 28 = 0 ∧ 0x11A7 < b ∧ b < 0x11C3 ∧ s = a + (b - 0x11A7)) := by
   have h1 : (Nat.ble LBase a && Nat.blt a (LBase + LCount) && Nat.ble VBase b && Nat.blt b (VBase + VCount)) =
@@ -133,8 +133,8 @@ theorem compose?_iff_of_index {a b s : Nat} : compose? a b = some s ↔
       simp only [TBase, Nat.sub_eq]
 
 /-- spec 061 FR20: what the mapping of a syllable takes apart is composed to that syllable again, and nothing else is composed. -/
-theorem compose?_iff {a b s : Nat} : compose? a b = some s ↔ mapping? s = some [a, b] := by
-  rw [compose?_iff_of_index, mapping?_iff]
+theorem compose_iff {a b s : Nat} : compose? a b = some s ↔ mapping? s = some [a, b] := by
+  rw [compose_iff_of_index, mapping?_iff]
   simp only [List.cons.injEq, and_true]
   constructor
   · rintro (⟨h1, h2, h3, h4, hs⟩ | ⟨i, ha, hi, h0, h1, h2, hs⟩)
