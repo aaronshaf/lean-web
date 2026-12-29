@@ -110,7 +110,7 @@ Everything above reads through this one library: PNG's image data, color profile
 | FR15 | `suite compression/vectors` (RFC 7692's, zlib's, Brotli's and Wuffs'), `suite compression/encoders`, `suite compression/corpora`; `TODO suite compression/vectors` with Zstandard's | conformance |
 | FR16 | `TODO bodies_that_are_not_their_coding` (each rule, against each browser) | differential |
 | FR17 | `TODO chromium_writes_these_bytes` | differential |
-| FR18 | `Compression.ChecksumTest.checksums`; `theorem Compression.Crc32.update_append`, `theorem Compression.Adler32.update_append`; wrong ones: `theorem Compression.ChecksumTest.wrong_checksums_are_refused`; `TODO digests_of_xxh64` | unit, proof |
+| FR18 | `Compression.ChecksumTest.checksums`, `Compression.ChecksumTest.digests_of_xxh64`; `theorem Compression.Crc32.update_append`, `theorem Compression.Adler32.update_append`, `theorem Compression.Xxh64.of_append`; wrong ones: `theorem Compression.ChecksumTest.wrong_checksums_are_refused`, `theorem Compression.ChecksumTest.wrong_digests_are_refused` | unit, proof |
 
 ## Decision log
 

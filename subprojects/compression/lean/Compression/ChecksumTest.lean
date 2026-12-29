@@ -1,5 +1,6 @@
 import Compression.Adler32
 import Compression.Crc32
+import Compression.Xxh64
 
 /-!
 # Tests of the check values, and checksums that are wrong
@@ -13,6 +14,15 @@ theorem checksums :
     Crc32.of digits = 0xCBF43926 ∧ Adler32.of digits = 0x091E01DE ∧ Crc32.of .empty = 0 ∧ Adler32.of .empty = 1 ∧
     Crc32.update (Crc32.of (digits.extract 0 4)) (digits.extract 4 9) = Crc32.of digits ∧
     Adler32.update (Adler32.of (digits.extract 0 4)) (digits.extract 4 9) = Adler32.of digits := by
+  decide +kernel
+
+/-- spec 062 FR18: digests of nothing, of fewer than four bytes, of more than a stripe, and of these in two pieces, as the C code
+that the description refers to gives them. -/
+theorem digests_of_xxh64 :
+    let text := "Zstandard compressed data is made up of one or more frames.".toUTF8
+    Xxh64.of .empty = 0xEF46DB3751D8E999 ∧ Xxh64.of "abc".toUTF8 = 0x44BC2CF5AD770999 ∧
+    Xxh64.of (text.extract 0 36) = 0x3414CDD8C9FEEE31 ∧ Xxh64.of text = 0xFF862CFAE866D6C3 ∧
+    ((Xxh64.State.update {} (text.extract 0 36)).update (text.extract 36 59)).digest = 0xFF862CFAE866D6C3 := by
   decide +kernel
 
 /-! ## Checksums that are wrong (spec 005 FR13) -/
@@ -40,5 +50,24 @@ theorem wrong_checksums_are_refused :
   refine ⟨Crc32.update_append, Adler32.update_append, fun h => ?_, fun h => ?_, by decide +kernel⟩
   · exact absurd (h 0 ⟨#[1]⟩ ⟨#[2]⟩) (by decide +kernel)
   · exact absurd (h 1 ⟨#[1]⟩ ⟨#[2]⟩) (by decide +kernel)
+
+/-- What spec 062 FR18 asks of XXH64, whose state is more than its digest. -/
+def StateGoesOn (update : Xxh64.State → ByteArray → Xxh64.State) : Prop :=
+  ∀ a b, (update {} (a ++ b)).digest = (update (update {} a) b).digest
+
+/-- XXH64 whose stripes begin again with each piece. -/
+def leavesTheRest (s : Xxh64.State) (data : ByteArray) : Xxh64.State :=
+  { s.update data with accumulators := Xxh64.stripes data (data.size / 32) 0 s.accumulators }
+
+/-- XXH64 that does not count the bytes of the pieces before. -/
+def forgetsTheSize (s : Xxh64.State) (data : ByteArray) : Xxh64.State := { s.update data with size := data.size }
+
+/-- spec 005 FR13, spec 062 FR18: digests that are others when the data come in pieces. -/
+theorem wrong_digests_are_refused :
+    StateGoesOn Xxh64.State.update ∧ ¬ StateGoesOn leavesTheRest ∧ ¬ StateGoesOn forgetsTheSize := by
+  let half : ByteArray := ⟨Array.replicate 16 1⟩
+  refine ⟨fun a b => by rw [Xxh64.State.update_append], fun h => ?_, fun h => ?_⟩
+  · exact absurd (h half half) (by decide +kernel)
+  · exact absurd (h half half) (by decide +kernel)
 
 end Compression.ChecksumTest
